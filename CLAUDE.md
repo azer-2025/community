@@ -2,34 +2,72 @@
 
 人和 AI 助手在这个仓库里改代码前都先读这一页。项目背景与运行方式见 `README.md`，计划与分工见计划表。
 
-## 1. 目录约定（谁改、谁审）
+## 1. 功能分工（谁改、谁审）
 
-每个目录只有一个负责人改，另一人审核；`.github/CODEOWNERS` 按下表自动指派审核人。
+按功能分工，不按目录分工：一个功能从中台接口、数据表、MCP 工具、居民端 / 师傅端 / 后台页面到智能体提示词，都由同一个人做完；另一人审核。所以两人都会改 `backend/`、`mcp/`、`web/`、`agents/`，`.github/CODEOWNERS` 对全仓库都是「谁开 PR，就请对方审」。
 
-| 目录 / 文件 | 内容 | 负责 | 审核 |
-|---|---|---|---|
-| `backend/` | 中台接口（FastAPI）、数据表、业务规则常量 | A | B |
-| `mcp/` | MCP 网关与各业务 MCP | A | B |
-| `docker-compose.yml`、`Dockerfile`、`.github/` | 部署与 CI | A | B |
-| `web/admin/` | 物业管理后台（React + Vite） | B | A |
-| `web/resident/` | 居民端 H5 | B | A |
-| `web/worker/` | 师傅端 H5 | B | A |
-| `agents/` | 提示词、知识库、评测集 | B | A |
-| `docs/mcp-tools.md` | MCP 工具清单 | A | B |
-| `docs/rules.md` | 业务规则 | B | A |
-| `docs/api-resident.md`、`docs/api-worker.md` | 居民端、师傅端接口约定 | A | B |
-| `docs/runbook.md`、`docs/environments.md` | 部署、回滚、环境地址 | A | B |
-| `docs/property-survey.md` 等对外资料 | 物业摸底、试点范围、协议、硬件选型 | B | A |
-| `README.md`、`CLAUDE.md` | 仓库说明与本规范 | A | B |
+功能域与负责人如下；每个功能点的编号、具体做法、完成标准和周次见计划表（`汉阳澍数字社区_按功能分工计划表.xlsx`）。
 
-- 不改对方目录。需要对方改的，提 GitHub Issue，打区域标签：`area:backend`、`area:mcp` 归 A；`area:web`、`area:agents`、`area:对外` 归 B。
-- 紧急情况可以直接提 PR 改对方目录，但必须由目录负责人审核，并在 PR 里写明原因。
-- 前端只通过 HTTP 接口拿数据，接口不够用就提 Issue 给 A，不在前端拼凑或绕过。
+| 功能域 | 范围 | 负责 |
+|---|---|---|
+| 工程底座 | 仓库、CI、代码规范、契约测试框架、本规范 | A |
+| 测试环境与部署 | 测试服务器、部署流水线、数据库迁移、调用链日志 | A |
+| MCP 网关 | 智能体调用业务能力的统一入口：鉴权、身份注入、审计、限流 | A |
+| 大模型与编排 | 模型 API、Dify、私有化部署与评估 | A |
+| 居民身份与绑定 | 公众号授权、手机号验证、绑定房屋、身份 MCP | A |
+| 报修建单 | 一句话 + 照片报修、智能体追问建单、表单报修、后台手工建单 | A |
+| 自动派单 | 按技能、排班、负荷自动派单，主管改派，派单 MCP | A |
+| 时限与超时 | 定时任务、超时改派、时限预警、超时统计 | A |
+| 消息通知 | 短信 / 模板消息 / 外呼的统一通道与消息通知 MCP | A |
+| 呼救设备接入 | 设备抽象、模拟器、厂商对接、在线与电量 | A |
+| 呼救链路 | 按键 → 家属 → 值班 → 特急工单、实时推送、银发守护 MCP | A |
+| 未报平安 | 每日报平安、两段式提醒、外出暂停 | A |
+| 审计与计量 | 审计查询、计量核对、智能体与 MCP 服务管理 | A |
+| 安全与运维 | 密钥、安全自查、监控、备份、上线与回滚、线上后端问题 | A |
+| 后台账号与权限 | 员工登录、角色菜单、改密、账号管理、操作日志 | B |
+| 房屋与居民档案 | 楼栋房屋台账、居民、导入、激活统计 | B |
+| 居民端框架与对话 | 居民 H5 工程、首页、对话接口与对话页、适老化 | B |
+| 物业客服问答 | FAQ 知识库、物业客服智能体、问答评测 | B |
+| 工单进度与催单 | 我的工单、查进度与催单（含对应 MCP 工具）、取消、后台工单看板 | B |
+| 师傅端 | 师傅 H5：登录、接单、到场、完工、师傅档案录入 | B |
+| 评价与回访 | 完工评价、差评提醒、满意度统计 | B |
+| 老人档案与授权 | 老人、家属联系人、授权书、健康信息同意 | B |
+| 值班告警处置 | 值班告警页、处置与结案、值班大屏 | B |
+| 设备管理 | 设备登记绑定、状态展示、入户安装记录 | B |
+| 通知与活动 | 后台发布、居民浏览报名、通知与活动 MCP | B |
+| 家庭管家智能体 | 居民主入口智能体：意图分流、挂接各 MCP、评测 | B |
+| 人工转接与坐席 | 人工转接 MCP、坐席接待、下班排队 | B |
+| 看板与数据导出 | 概览看板、运营日报、导出与验收数据、线上前端问题 | B |
+
+现有代码按功能归属（新功能照这个方式放：后端 `backend/app/routers/<功能>.py` + `backend/tests/test_<功能>.py`，MCP `mcp/hys-<功能>/`，后台 `web/admin/src/pages/<功能>.tsx`，智能体 `agents/<智能体>/`）：
+
+| 文件 | 功能域 | 负责 |
+|---|---|---|
+| `routers/auth.py`、`routers/staff.py`、`pages/Login.tsx`、`pages/Staff.tsx`、`session.tsx` | 后台账号与权限 | B |
+| `routers/houses.py`、`pages/Houses.tsx` | 房屋与居民档案 | B |
+| `routers/tickets.py` | 建单、候选师傅与派单归报修建单 / 自动派单（A）；列表、详情、状态变更归工单进度与催单（B） | A / B |
+| `pages/Tickets.tsx` | 工单进度与催单（后台工单看板） | B |
+| `routers/workers.py`、`pages/Workers.tsx` | 师傅档案录入归师傅端（B）；排班与派单要用的在岗规则归自动派单（A） | B / A |
+| `routers/elders.py`、`pages/Elders.tsx` | 老人档案与授权；其中报平安判断归未报平安（A） | B |
+| `routers/alerts.py`、`pages/Alerts.tsx`、`beep.ts` | 值班告警处置 | B |
+| `routers/notices.py`、`pages/Notices.tsx` | 通知与活动 | B |
+| `routers/handoffs.py`、`pages/Handoffs.tsx` | 人工转接与坐席 | B |
+| `routers/dashboard.py`、`routers/export.py`、`pages/Dashboard.tsx`、`pages/Export.tsx` | 看板与数据导出 | B |
+| `routers/audit.py`、`pages/Platform.tsx` | 审计与计量 | A |
+| `rules.py`、`timeutil.py`、`deps.py`、`security.py`、`config.py`、`db.py`、`seed.py`、`.github/`、`Dockerfile`、`docker-compose.yml` | 工程底座 / 测试环境与部署 | A |
+
+两人都会改的公共文件：`backend/app/models.py`、`main.py`、`services.py`、`serial.py`、`seed.py`、`rules.py`，`web/admin/src/App.tsx`、`nav.ts`、`api.ts`、`types.ts`、`ui.tsx`、`styles.css`，`docs/mcp-tools.md`、`docs/rules.md`。改这些文件时：
+
+- 只加自己功能的部分（新表、新字段、新路由、新菜单项、新类型），不顺手重排、改名或格式化别人的代码，减少冲突。
+- 改了会影响对方功能的公共部分（已有表字段、`ui.tsx` 组件、`styles.css` 已有样式、`api.ts` 请求方法、已有规则），在 PR 描述里写明影响到哪些页面或接口，对方审核时要回归自己的功能。
+- 要改对方功能里的代码（不是公共文件），先跟对方说一声或提 Issue 指派给对方；确实要自己改的，PR 描述写明原因。
+- 用对方功能提供的接口或 MCP 工具，不够用就提 Issue 给对方，不在自己这边绕过或拼凑。
+- 前端只通过 HTTP 接口拿数据。
 
 ## 2. 分支、PR 与提交信息
 
-- 不直接推送 `main`（仓库没开分支保护，靠约定），一律走 PR。个人分支命名 `a/任务`、`b/任务`，如 `a/ticket-mcp`、`b/resident-h5`。
-- 一个任务一个 PR，标题写「任务编号 任务名」（如「W3-A07 工单 MCP 补全」）或「类型: 摘要」，CI 的 `pr-title` 会检查；按 PR 模板填写改了什么、怎么测的。
+- 不直接推送 `main`（仓库没开分支保护，靠约定），一律走 PR。个人分支命名 `a/功能`、`b/功能`，如 `a/ticket-mcp`、`b/resident-h5`。
+- 一个功能点一个 PR；同一功能里连着做的几个功能点可以合成一个 PR，描述里列全编号。标题写「编号 功能点」（编号即计划表里的 `A3-07`、`B5-24`、`AB4-02`，如「A3-07 create_ticket 工具」）或「类型: 摘要」，CI 的 `pr-title` 会检查；按 PR 模板填写改了什么、怎么测的。
 - 开工先拉取 `main`；提 PR 前先合并最新 `main`，冲突由提 PR 的人解决。
 - CI（`backend-test`、`admin-build`、`pr-title`）有红叉不合并；对方 1 个工作日内审完。
 - 提交信息格式：`类型: 摘要`，摘要用中文写清改了什么。
@@ -49,10 +87,10 @@
 
 业务规则同时存在两处，**必须在同一个 PR 里一起改**：
 
-- `docs/rules.md`：给人看的规则（B 负责，物业确认后改）；
-- `backend/app/rules.py`：代码里用的常量（A 负责）——报修分类与技能 `CATEGORIES`、紧急度 `URGENCY`、处理时限 `URGENCY_LIMIT`、接单超时、工单状态流转、告警升级时间、角色 `ROLES` 等。
+- `docs/rules.md`：给人看的规则，需物业确认（找物业确认由 B 负责）；
+- `backend/app/rules.py`：代码里用的常量——报修分类与技能 `CATEGORIES`、紧急度 `URGENCY`、处理时限 `URGENCY_LIMIT`、接单超时、工单状态流转、告警升级时间、角色 `ROLES` 等。
 
-流程：B 改 `docs/rules.md` 提 PR → A 在同一个 PR 里同步 `rules.py`。`backend/tests/test_rules_doc.py` 会比对两边（分类、紧急度与时限、接单超时、工单状态、呼救升级时间、处置结果），不一致 CI 就失败；规则文档改了表格结构，测试也要跟着改。代码里不允许出现写死的时限、分类或角色名，一律引用 `rules.py`。
+谁的功能要改规则，谁就在同一个 PR 里把两处一起改，对方审核。`backend/tests/test_rules_doc.py` 会比对两边（分类、紧急度与时限、接单超时、工单状态、呼救升级时间、处置结果），不一致 CI 就失败；规则文档改了表格结构，测试也要跟着改。代码里不允许出现写死的时限、分类或角色名，一律引用 `rules.py`。
 
 ## 4. MCP 规范
 
