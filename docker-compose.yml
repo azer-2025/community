@@ -1,0 +1,27 @@
+# 本地 / 测试服务器一键起：中台接口 + 管理后台 + PostgreSQL
+# 编排平台（Dify）与推理模型按各自官方 compose 单独部署，见 docs/architecture.md
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: hys
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hys_dev_pw}
+      POSTGRES_DB: hys
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hys"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build: .
+    env_file: .env
+    ports:
+      - "8100:8100"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:

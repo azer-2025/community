@@ -1,0 +1,88 @@
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ..db import get_db
+from ..deps import require
+from ..models import Notice, Staff
+from ..serial import notice_out
+
+router = APIRouter(prefix="/api/notices", tags=["通知与活动"])
+managers = require("manager")
+
+
+class NoticeIn(BaseModel):
+    kind: str = Field(pattern="^(notice|activity)$")
+    title: str = Field(min_length=2, max_length=100)
+    body: str = ""
+    place: str = ""
+    start_at: datetime | None = None
+    end_at: datetime | None = None
+    capacity: int = 0
+    published: bool = False
+
+
+def _naive_utc(value: datetime | None) -> datetime | None:
+    """前端传带时区的 ISO 时间，统一转成库里存的 UTC。"""
+    if value and value.tzinfo:
+        return value.astimezone(timezone.utc).replace(tzinfo=None)
+    return value
+
+
+def _apply(notice: Notice, body: NoticeIn) -> None:
+    if body.kind == "activity" and not body.start_at:
+        raise HTTPException(400, "活动需要填写开始时间")
+    data = body.model_dump()
+    data["start_at"], data["end_at"] = _naive_utc(body.start_at), _naive_utc(body.end_at)
+    for key, value in data.items():
+        setattr(notice, key, value)
+
+
+@router.get("")
+def list_notices(kind: str = "", db: Session = Depends(get_db), _: Staff = Depends(managers)):
+    stmt = select(Notice).order_by(Notice.id.desc())
+    if kind:
+        stmt = stmt.where(Notice.kind == kind)
+    return [notice_out(n) for n in db.scalars(stmt).all()]
+
+
+@router.get("/{notice_id}")
+def get_notice(notice_id: int, db: Session = Depends(get_db), _: Staff = Depends(managers)):
+    notice = db.get(Notice, notice_id)
+    if not notice:
+        raise HTTPException(404, "不存在")
+    return notice_out(notice, detail=True)
+
+
+@router.post("")
+def add_notice(body: NoticeIn, db: Session = Depends(get_db), _: Staff = Depends(managers)):
+    notice = Notice()
+    _apply(notice, body)
+    db.add(notice)
+    db.commit()
+    return notice_out(notice, detail=True)
+
+
+@router.put("/{notice_id}")
+def update_notice(notice_id: int, body: NoticeIn, db: Session = Depends(get_db), _: Staff = Depends(managers)):
+    notice = db.get(Notice, notice_id)
+    if not notice:
+        raise HTTPException(404, "不存在")
+    _apply(notice, body)
+    db.commit()
+    return notice_out(notice, detail=True)
+
+
+@router.delete("/{notice_id}")
+def delete_notice(notice_id: int, db: Session = Depends(get_db), _: Staff = Depends(managers)):
+    notice = db.get(Notice, notice_id)
+    if not notice:
+        raise HTTPException(404, "不存在")
+    if notice.signups:
+        raise HTTPException(400, "已有居民报名，不能删除；可改为不发布")
+    db.delete(notice)
+    db.commit()
+    return {"ok": True}
