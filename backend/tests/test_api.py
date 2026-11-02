@@ -88,3 +88,24 @@ def test_import_csv(client):
     csv_text = "楼栋,单元,房号,面积,姓名,手机号,关系\n2栋,1,0101,88,测试甲,13900000001,业主\n2栋,1,0101,88,测试乙,123,家属\n"
     r = client.post("/api/houses/import", files={"file": ("h.csv", csv_text.encode(), "text/csv")}, headers=mgr).json()
     assert r["houses"] == 1 and r["residents"] == 1 and len(r["errors"]) == 1
+
+
+def test_export_catalog_preview_and_files(client):
+    mgr = login(client, "guanjia")
+    cat = client.get("/api/export/catalog", headers=mgr).json()
+    keys = {d["key"] for d in cat["datasets"]}
+    assert "tickets" in keys and "audit" not in keys  # 调用日志仅平台管理员
+    assert cat["metrics"] and cat["period"]["label"]
+    pv = client.get("/api/export/data/residents/preview", headers=mgr).json()
+    assert pv["total"] >= 100 and "****" in pv["rows"][0][6]  # 默认脱敏
+    full = client.get("/api/export/data/residents/preview?mask=false", headers=mgr).json()
+    assert "****" not in full["rows"][0][6]
+    r = client.get("/api/export/data/tickets?format=csv", headers=mgr)
+    assert r.status_code == 200 and r.content.startswith("﻿".encode()) and "filename*=UTF-8''" in r.headers["content-disposition"]
+    r = client.get("/api/export/report?start=2026-01-01&end=2026-12-31", headers=mgr)
+    assert r.status_code == 200 and r.content[:2] == b"PK"
+    assert client.get("/api/export/data/audit", headers=mgr).status_code == 403
+    assert client.get("/api/export/catalog?start=2026-05-01&end=2026-04-01", headers=mgr).status_code == 400
+    logs = client.get("/api/export/logs", headers=mgr).json()
+    assert logs[0]["dataset"] == "运营报表" and logs[1]["format"] == "csv"
+    assert client.get("/api/export/catalog", headers=login(client, "zhiban")).status_code == 403

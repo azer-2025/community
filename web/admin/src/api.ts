@@ -49,16 +49,21 @@ export async function api<T = unknown>(path: string, init: RequestInit & { json?
   return res.json() as Promise<T>;
 }
 
-/** 带登录令牌下载文件（导出 CSV）。 */
+/** 带登录令牌下载文件（导出 CSV / Excel），文件名优先取 RFC 5987 的中文名。 */
 export async function download(path: string) {
   const res = await fetch(path, { headers: { Authorization: `Bearer ${tokenStore.get()}` } });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     throw new ApiError(res.status, detailMessage((data as { detail?: unknown }).detail));
   }
-  const name = /filename=([^;]+)/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? 'export.csv';
+  const disposition = res.headers.get('Content-Disposition') ?? '';
+  const utf8 = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
+  const name = utf8 ? decodeURIComponent(utf8) : /filename=([^;]+)/.exec(disposition)?.[1] ?? 'export.csv';
   const url = URL.createObjectURL(await res.blob());
   const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  document.body.append(a);
   a.click();
-  URL.revokeObjectURL(url);
+  a.remove();
+  // 浏览器在 click 之后才异步开始读取 blob；同步撤销会让下载丢掉文件名甚至失败
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
