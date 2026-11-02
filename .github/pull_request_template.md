@@ -21,7 +21,7 @@
 
 ## 自查
 
-- [ ] CI 通过（backend 测试 + 管理后台构建）
+- [ ] CI 全绿（后端 ruff + 测试、管理后台 biome + 构建、PR 标题）
 - [ ] 只改了自己负责的目录；改到对方目录的已在上面说明原因
 - [ ] 改了业务规则的，`backend/app/rules.py` 和 `docs/rules.md` 一起改了
 - [ ] 改了 MCP 工具定义的，先改了 `docs/mcp-tools.md`，并记入决策记录

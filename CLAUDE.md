@@ -28,10 +28,10 @@
 
 ## 2. 分支、PR 与提交信息
 
-- `main` 受保护，禁止直接推送。个人分支命名 `a/任务`、`b/任务`，如 `a/ticket-mcp`、`b/resident-h5`。
-- 一个任务一个 PR，标题写任务编号 + 任务名，如「W3-A07 工单 MCP 补全」，按 PR 模板填写改了什么、怎么测的。
+- 不直接推送 `main`（仓库没开分支保护，靠约定），一律走 PR。个人分支命名 `a/任务`、`b/任务`，如 `a/ticket-mcp`、`b/resident-h5`。
+- 一个任务一个 PR，标题写「任务编号 任务名」（如「W3-A07 工单 MCP 补全」）或「类型: 摘要」，CI 的 `pr-title` 会检查；按 PR 模板填写改了什么、怎么测的。
 - 开工先拉取 `main`；提 PR 前先合并最新 `main`，冲突由提 PR 的人解决。
-- CI（`backend-test`、`admin-build`）不通过不能合并；对方 1 个工作日内审完。
+- CI（`backend-test`、`admin-build`、`pr-title`）有红叉不合并；对方 1 个工作日内审完。
 - 提交信息格式：`类型: 摘要`，摘要用中文写清改了什么。
 
   | 类型 | 用于 |
@@ -52,7 +52,7 @@
 - `docs/rules.md`：给人看的规则（B 负责，物业确认后改）；
 - `backend/app/rules.py`：代码里用的常量（A 负责）——报修分类与技能 `CATEGORIES`、紧急度 `URGENCY`、处理时限 `URGENCY_LIMIT`、接单超时、工单状态流转、告警升级时间、角色 `ROLES` 等。
 
-流程：B 改 `docs/rules.md` 提 PR → A 在同一个 PR（或紧随的 PR）同步 `rules.py` 并补测试。代码里不允许出现写死的时限、分类或角色名，一律引用 `rules.py`。
+流程：B 改 `docs/rules.md` 提 PR → A 在同一个 PR 里同步 `rules.py`。`backend/tests/test_rules_doc.py` 会比对两边（分类、紧急度与时限、接单超时、工单状态、呼救升级时间、处置结果），不一致 CI 就失败；规则文档改了表格结构，测试也要跟着改。代码里不允许出现写死的时限、分类或角色名，一律引用 `rules.py`。
 
 ## 4. MCP 规范
 
@@ -69,12 +69,15 @@
 
 - 接口按领域放在 `backend/app/routers/`，跨接口复用的业务逻辑放 `services.py`，表结构在 `models.py`。
 - 权限用 `deps.require(*roles)` 声明，不在接口里手写角色判断。
-- 时间：库里存不带时区的 UTC（`timeutil.utcnow()`），输出用 `timeutil.iso()`。
+- 时间：库里存不带时区的 UTC（`timeutil.utcnow()`），输出用 `timeutil.iso()`。「今天」、按天统计一律按北京时间：`timeutil.cn_today()`、`cn_date()`、`cn_day_start()`，不用 `date.today()` / `datetime.now()`（服务器是 UTC，北京时间 0–8 点会算成前一天；ruff 的 DTZ 规则会拦）。
 - 出错就让错误暴露：返回明确的 HTTP 错误码和中文提示，不用 `try/except` 吞掉异常让它"看起来正常"。
-- 新接口、规则变更要带测试（`backend/tests/`），本地跑通再提 PR：
+- 新接口、规则变更要带测试（`backend/tests/`），按领域分文件（如 `test_tickets.py`），避免两人改同一个文件。
+- 格式与检查用 ruff（配置在 `backend/pyproject.toml`），不手调格式。提 PR 前：
 
   ```bash
-  cd backend && python -m pytest -q
+  cd backend
+  ruff check --fix . && ruff format .   # 自动修
+  python -m pytest -q
   ```
 
 ## 6. 前端约定（`web/`）
@@ -82,12 +85,20 @@
 - React + TypeScript + Vite；`npm run build` 会先跑 `tsc --noEmit`，类型错误不能合并。
 - 接口请求统一走 `src/api.ts`；轮询或请求失败要在界面上显示出来，不静默吞掉。
 - 改了页面就在 PR 里贴截图。
+- 格式与检查用 Biome（配置在 `web/admin/biome.json`），不手调格式。确需忽略某条规则时写 `// biome-ignore 规则名: 原因`，原因要写清楚。提 PR 前：
 
-```bash
-npm ci --prefix web/admin && npm run build --prefix web/admin
-```
+  ```bash
+  cd web/admin
+  npm run fix     # 自动修格式、import 顺序
+  npm run lint    # 与 CI 相同的检查
+  npm run build
+  ```
 
-## 7. 不进仓库的东西
+## 7. 换行与编辑器
+
+仓库一律 LF、UTF-8（`.gitattributes`、`.editorconfig` 已配置）。VS Code 装 Ruff 和 Biome 插件并开启保存时格式化，基本就不会被 CI 拦。
+
+## 8. 不进仓库的东西
 
 密钥、服务器密码、`.env`、含居民个人信息的原始名单与导出文件（`.gitignore` 已排除 `.env`、`*.db`、`backend/data/` 等）。环境地址写进 `docs/environments.md`，但不写密码。
 
