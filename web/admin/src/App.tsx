@@ -19,7 +19,7 @@ import Tickets from './pages/Tickets';
 import Workers from './pages/Workers';
 import { type Session, SessionCtx, useSession } from './session';
 import type { Alert, Me, Meta, Role } from './types';
-import { Loading, Modal, ToastHost } from './ui';
+import { Loading, Modal, Presence, ToastHost } from './ui';
 
 const PAGES: Record<string, () => React.JSX.Element> = {
   '/': Dashboard,
@@ -159,52 +159,54 @@ function Shell() {
           <Route path="*" element={<Navigate to={homeFor(me.role)} replace />} />
         </Routes>
       </main>
-      {incoming && (
-        <Modal
-          title={
-            <span className="sos-title">
-              <Siren size={20} /> {incoming.kind === 'sos' ? '紧急呼救' : '未报平安'}
-            </span>
-          }
-          onClose={dismiss}
-          width={440}
-          footer={
-            <>
-              <button className="btn" onClick={dismiss}>
-                稍后
-              </button>
-              <button
-                className="btn danger"
-                onClick={() => {
-                  dismiss();
-                  navigate('/alerts');
-                }}
-              >
-                去处置
-              </button>
-            </>
-          }
-        >
-          <div className="sos-pop">
-            <strong>
-              {incoming.elder.name}（{incoming.elder.age} 岁）
-            </strong>
-            <span>
-              {incoming.elder.house}
-              {incoming.elder.lives_alone ? ' · 独居' : ''}
-            </span>
-            <span className="muted">
-              {ago(incoming.created_at)} · 设备 {incoming.elder.device_id || '—'}
-            </span>
-            {incoming.elder.contacts[0] && (
-              <span>
-                第一联系人：{incoming.elder.contacts[0].relation} {incoming.elder.contacts[0].name}{' '}
-                {incoming.elder.contacts[0].phone}
+      <Presence>
+        {incoming && (
+          <Modal
+            title={
+              <span className="sos-title">
+                <Siren size={20} /> {incoming.kind === 'sos' ? '紧急呼救' : '未报平安'}
               </span>
-            )}
-          </div>
-        </Modal>
-      )}
+            }
+            onClose={dismiss}
+            width={440}
+            footer={
+              <>
+                <button className="btn" onClick={dismiss}>
+                  稍后
+                </button>
+                <button
+                  className="btn danger"
+                  onClick={() => {
+                    dismiss();
+                    navigate('/alerts');
+                  }}
+                >
+                  去处置
+                </button>
+              </>
+            }
+          >
+            <div className="sos-pop">
+              <strong>
+                {incoming.elder.name}（{incoming.elder.age} 岁）
+              </strong>
+              <span>
+                {incoming.elder.house}
+                {incoming.elder.lives_alone ? ' · 独居' : ''}
+              </span>
+              <span className="muted">
+                {ago(incoming.created_at)} · 设备 {incoming.elder.device_id || '—'}
+              </span>
+              {incoming.elder.contacts[0] && (
+                <span>
+                  第一联系人：{incoming.elder.contacts[0].relation} {incoming.elder.contacts[0].name}{' '}
+                  {incoming.elder.contacts[0].phone}
+                </span>
+              )}
+            </div>
+          </Modal>
+        )}
+      </Presence>
     </div>
   );
 }

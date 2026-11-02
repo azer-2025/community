@@ -19,7 +19,7 @@ import {
 import { useMemo, useState } from 'react';
 import { api, download } from '../api';
 import { fmtTime } from '../format';
-import { Badge, Card, Empty, Loading, Modal, PageHead, Segmented, useLoad, useToast } from '../ui';
+import { Badge, Card, Empty, Loading, Modal, PageHead, Presence, Segmented, useLoad, useToast } from '../ui';
 
 interface Metric {
   key: string;
@@ -319,15 +319,17 @@ export default function Export() {
         )}
       </Card>
 
-      {previewing && (
-        <PreviewModal
-          dataset={previewing}
-          query={query}
-          busy={busy}
-          onClose={() => setPreviewing(undefined)}
-          onDownload={(f) => fetchData(previewing, f)}
-        />
-      )}
+      <Presence>
+        {previewing && (
+          <PreviewModal
+            dataset={previewing}
+            query={query}
+            busy={busy}
+            onClose={() => setPreviewing(undefined)}
+            onDownload={(f) => fetchData(previewing, f)}
+          />
+        )}
+      </Presence>
     </div>
   );
 }

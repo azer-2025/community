@@ -4,7 +4,7 @@ import { api } from '../api';
 import { dueText, fmtTime } from '../format';
 import { useSession } from '../session';
 import type { Ticket, Worker } from '../types';
-import { Badge, Empty, Field, Loading, Modal, PageHead, Segmented, useLoad, useToast } from '../ui';
+import { Badge, Empty, Field, Loading, Modal, PageHead, Presence, Segmented, useLoad, useToast } from '../ui';
 
 const URG_TONE = { normal: 'gray', urgent: 'orange', critical: 'red' } as const;
 const STATUS_TONE: Record<string, 'gray' | 'blue' | 'orange' | 'purple' | 'green'> = {
@@ -167,24 +167,28 @@ export default function Tickets() {
         )}
       </div>
 
-      {openId && (
-        <TicketDrawer
-          id={openId}
-          editable={can('supervisor', 'manager')}
-          onClose={() => setOpenId(null)}
-          onChanged={reload}
-        />
-      )}
-      {creating && (
-        <NewTicket
-          onClose={() => setCreating(false)}
-          onCreated={(t) => {
-            setCreating(false);
-            reload();
-            setOpenId(t.id);
-          }}
-        />
-      )}
+      <Presence>
+        {openId && (
+          <TicketDrawer
+            id={openId}
+            editable={can('supervisor', 'manager')}
+            onClose={() => setOpenId(null)}
+            onChanged={reload}
+          />
+        )}
+      </Presence>
+      <Presence>
+        {creating && (
+          <NewTicket
+            onClose={() => setCreating(false)}
+            onCreated={(t) => {
+              setCreating(false);
+              reload();
+              setOpenId(t.id);
+            }}
+          />
+        )}
+      </Presence>
     </div>
   );
 }
@@ -325,28 +329,32 @@ function TicketDrawer({
           </ol>
         </div>
       )}
-      {assigning && t && (
-        <AssignDialog
-          ticket={t}
-          onClose={() => setAssigning(false)}
-          onDone={(n) => {
-            setAssigning(false);
-            update(n);
-            toast(`已派给 ${n.worker}`);
-          }}
-        />
-      )}
-      {closing && t && (
-        <CloseDialog
-          ticket={t}
-          onClose={() => setClosing(false)}
-          onDone={(n) => {
-            setClosing(false);
-            update(n);
-            toast('工单已关闭');
-          }}
-        />
-      )}
+      <Presence>
+        {assigning && t && (
+          <AssignDialog
+            ticket={t}
+            onClose={() => setAssigning(false)}
+            onDone={(n) => {
+              setAssigning(false);
+              update(n);
+              toast(`已派给 ${n.worker}`);
+            }}
+          />
+        )}
+      </Presence>
+      <Presence>
+        {closing && t && (
+          <CloseDialog
+            ticket={t}
+            onClose={() => setClosing(false)}
+            onDone={(n) => {
+              setClosing(false);
+              update(n);
+              toast('工单已关闭');
+            }}
+          />
+        )}
+      </Presence>
     </Modal>
   );
 }

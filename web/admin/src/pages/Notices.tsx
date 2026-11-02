@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { api } from '../api';
 import { fmtTime, fromLocalInput, toLocalInput } from '../format';
 import type { Notice } from '../types';
-import { Badge, Card, Empty, Field, Loading, Modal, PageHead, Segmented, useLoad, useToast } from '../ui';
+import { Badge, Card, Empty, Field, Loading, Modal, PageHead, Presence, Segmented, useLoad, useToast } from '../ui';
 
 export default function Notices() {
   const toast = useToast();
@@ -104,37 +104,41 @@ export default function Notices() {
           ))}
         </div>
       )}
-      {editing && (
-        <NoticeDialog
-          kind={kind}
-          notice={editing === 'new' ? null : editing}
-          onClose={() => setEditing(null)}
-          onSaved={() => {
-            setEditing(null);
-            reload();
-          }}
-        />
-      )}
-      {removing && (
-        <Modal
-          title="删除确认"
-          onClose={() => setRemoving(null)}
-          width={420}
-          footer={
-            <>
-              <button className="btn" onClick={() => setRemoving(null)}>
-                取消
-              </button>
-              <button className="btn danger" onClick={() => remove(removing)}>
-                删除
-              </button>
-            </>
-          }
-        >
-          <p>删除「{removing.title}」后无法恢复。已有居民报名的活动不能删除，可改为不发布。</p>
-        </Modal>
-      )}
-      {signups && <SignupDialog id={signups} onClose={() => setSignups(null)} />}
+      <Presence>
+        {editing && (
+          <NoticeDialog
+            kind={kind}
+            notice={editing === 'new' ? null : editing}
+            onClose={() => setEditing(null)}
+            onSaved={() => {
+              setEditing(null);
+              reload();
+            }}
+          />
+        )}
+      </Presence>
+      <Presence>
+        {removing && (
+          <Modal
+            title="删除确认"
+            onClose={() => setRemoving(null)}
+            width={420}
+            footer={
+              <>
+                <button className="btn" onClick={() => setRemoving(null)}>
+                  取消
+                </button>
+                <button className="btn danger" onClick={() => remove(removing)}>
+                  删除
+                </button>
+              </>
+            }
+          >
+            <p>删除「{removing.title}」后无法恢复。已有居民报名的活动不能删除，可改为不发布。</p>
+          </Modal>
+        )}
+      </Presence>
+      <Presence>{signups && <SignupDialog id={signups} onClose={() => setSignups(null)} />}</Presence>
     </div>
   );
 }

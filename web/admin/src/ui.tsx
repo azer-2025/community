@@ -1,5 +1,14 @@
 import { X } from 'lucide-react';
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 
 export function PageHead({ title, sub, actions }: { title: string; sub?: ReactNode; actions?: ReactNode }) {
@@ -59,8 +68,26 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void;
   options: { value: T; label: ReactNode }[];
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [thumb, setThumb] = useState<{ x: number; w: number } | null>(null);
+  // 白色底块是一个单独的元素，量出选中按钮的位置后滑过去；按钮文字宽度变了（如带数量）也重新量
+  useLayoutEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    const measure = () => {
+      const on = box.querySelector<HTMLElement>('[aria-selected="true"]');
+      if (!on) return setThumb(null);
+      const next = { x: on.offsetLeft, w: on.offsetWidth };
+      setThumb((t) => (t && t.x === next.x && t.w === next.w ? t : next));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    for (const b of box.children) ro.observe(b);
+    return () => ro.disconnect();
+  });
   return (
-    <div className="seg" role="tablist">
+    <div className="seg" role="tablist" ref={ref}>
+      {thumb && <i className="seg-thumb" style={{ width: thumb.w, transform: `translateX(${thumb.x}px)` }} />}
       {options.map((o) => (
         <button
           key={o.value}
@@ -80,12 +107,37 @@ export function Empty({ children = '暂无数据' }: { children?: ReactNode }) {
   return <div className="empty">{children}</div>;
 }
 
+/** 加载很快时不闪「加载中」：延迟 300ms 才淡入。 */
 export function Loading() {
   return (
-    <div className="empty">
+    <div className="empty loading">
       <span className="spinner" /> 加载中
     </div>
   );
+}
+
+/* ---------- 弹窗 ---------- */
+const ClosingCtx = createContext(false);
+
+/**
+ * 让条件渲染的弹窗有退场动画：`<Presence>{open && <XxxDialog />}</Presence>`。
+ * 条件变假时先把上一次的内容留 200ms 并标记为关闭中（弹窗播放退场动画），再真正卸载。
+ */
+export function Presence({ children }: { children: ReactNode }) {
+  const shown = Boolean(children);
+  const last = useRef<ReactNode>(null);
+  const [, rerender] = useState(0);
+  if (shown) last.current = children;
+  const closing = !shown && last.current !== null;
+  useEffect(() => {
+    if (!closing) return;
+    const t = setTimeout(() => {
+      last.current = null;
+      rerender((n) => n + 1);
+    }, 200);
+    return () => clearTimeout(t);
+  }, [closing]);
+  return <ClosingCtx.Provider value={closing}>{shown ? children : last.current}</ClosingCtx.Provider>;
 }
 
 export function Modal({
@@ -101,14 +153,19 @@ export function Modal({
   footer?: ReactNode;
   width?: number;
 }) {
+  const closing = useContext(ClosingCtx);
   useEffect(() => {
+    if (closing) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onClose, closing]);
   return createPortal(
     // biome-ignore lint/a11y/noStaticElementInteractions: 点遮罩关闭只是鼠标快捷方式，键盘用 Esc（上面已监听）
-    <div className="modal-mask" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      className={`modal-mask${closing ? ' closing' : ''}`}
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="modal" style={{ width }} role="dialog" aria-modal="true">
         <div className="modal-head">
           <h3>{title}</h3>
@@ -171,7 +228,7 @@ export function Stat({
 }
 
 /* ---------- 轻提示 ---------- */
-type ToastItem = { id: number; text: string; kind: 'ok' | 'err' };
+type ToastItem = { id: number; text: string; kind: 'ok' | 'err'; leaving?: boolean };
 const ToastCtx = createContext<(text: string, kind?: 'ok' | 'err') => void>(() => {});
 export const useToast = () => useContext(ToastCtx);
 
@@ -181,14 +238,16 @@ export function ToastHost({ children }: { children: ReactNode }) {
   const push = useCallback((text: string, kind: 'ok' | 'err' = 'ok') => {
     const id = ++seq.current;
     setItems((s) => [...s, { id, text, kind }]);
-    setTimeout(() => setItems((s) => s.filter((t) => t.id !== id)), kind === 'err' ? 4200 : 2400);
+    const stay = kind === 'err' ? 4200 : 2400;
+    setTimeout(() => setItems((s) => s.map((t) => (t.id === id ? { ...t, leaving: true } : t))), stay);
+    setTimeout(() => setItems((s) => s.filter((t) => t.id !== id)), stay + 200);
   }, []);
   return (
     <ToastCtx.Provider value={push}>
       {children}
       <div className="toasts">
         {items.map((t) => (
-          <div key={t.id} className={`toast ${t.kind}`}>
+          <div key={t.id} className={`toast ${t.kind}${t.leaving ? ' leaving' : ''}`}>
             {t.text}
           </div>
         ))}
