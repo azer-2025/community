@@ -1,8 +1,31 @@
-import { Building2, Download, HardHat, Headset, HeartHandshake, LayoutGrid, Megaphone, ShieldCheck, Siren, Users, Wrench, type LucideIcon } from 'lucide-react';
+import {
+  Building2,
+  Download,
+  HardHat,
+  Headset,
+  HeartHandshake,
+  LayoutGrid,
+  type LucideIcon,
+  Megaphone,
+  ShieldCheck,
+  Siren,
+  Users,
+  Wrench,
+} from 'lucide-react';
 import type { Role } from './types';
 
-export interface NavItem { to: string; label: string; icon: LucideIcon; color: string; roles: Role[]; badge?: 'alerts' | 'handoffs' }
-export interface NavGroup { title: string; items: NavItem[] }
+export interface NavItem {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  color: string;
+  roles: Role[];
+  badge?: 'alerts' | 'handoffs';
+}
+export interface NavGroup {
+  title: string;
+  items: NavItem[];
+}
 
 const ALL: Role[] = ['manager', 'supervisor', 'duty', 'cs'];
 
@@ -12,7 +35,13 @@ export const NAV: NavGroup[] = [
   {
     title: '报修',
     items: [
-      { to: '/tickets', label: '工单看板', icon: Wrench, color: '#ff9500', roles: ['manager', 'supervisor', 'duty', 'cs'] },
+      {
+        to: '/tickets',
+        label: '工单看板',
+        icon: Wrench,
+        color: '#ff9500',
+        roles: ['manager', 'supervisor', 'duty', 'cs'],
+      },
       { to: '/workers', label: '师傅与排班', icon: HardHat, color: '#007aff', roles: ['supervisor', 'manager'] },
     ],
   },

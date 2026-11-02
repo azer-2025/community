@@ -4,7 +4,7 @@ export function fmtTime(iso: string | null | undefined, withYear = false): strin
   if (!iso) return '—';
   const d = new Date(iso);
   const day = `${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  return `${withYear ? d.getFullYear() + '-' : ''}${day} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${withYear ? `${d.getFullYear()}-` : ''}${day} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 export function fmtClock(iso: string | null | undefined): string {
@@ -26,7 +26,12 @@ export function ago(iso: string | null | undefined): string {
 export function dueText(iso: string): string {
   const min = Math.round((new Date(iso).getTime() - Date.now()) / 60000);
   const abs = Math.abs(min);
-  const text = abs < 60 ? `${abs} 分钟` : abs < 1440 ? `${Math.floor(abs / 60)} 小时 ${abs % 60} 分` : `${Math.floor(abs / 1440)} 天`;
+  const text =
+    abs < 60
+      ? `${abs} 分钟`
+      : abs < 1440
+        ? `${Math.floor(abs / 60)} 小时 ${abs % 60} 分`
+        : `${Math.floor(abs / 1440)} 天`;
   return min < 0 ? `超时 ${text}` : `剩 ${text}`;
 }
 

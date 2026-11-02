@@ -35,17 +35,35 @@ def recommend_workers(db: Session, category: str) -> list[tuple[Worker, int]]:
     return [(w, counts.get(w.id, 0)) for w in fit]
 
 
-def create_ticket(db: Session, *, house_id: int, resident_id: int | None, category: str, urgency: str,
-                  title: str, description: str, source: str, actor: str, at: datetime | None = None) -> Ticket:
+def create_ticket(
+    db: Session,
+    *,
+    house_id: int,
+    resident_id: int | None,
+    category: str,
+    urgency: str,
+    title: str,
+    description: str,
+    source: str,
+    actor: str,
+    at: datetime | None = None,
+) -> Ticket:
     if category not in rules.CATEGORIES:
         raise HTTPException(400, f"未知的报修分类：{category}")
     if urgency not in rules.URGENCY:
         raise HTTPException(400, f"未知的紧急度：{urgency}")
     at = at or utcnow()
     ticket = Ticket(
-        no=next_ticket_no(db, at), house_id=house_id, resident_id=resident_id, category=category,
-        urgency=urgency, title=title, description=description, source=source,
-        created_at=at, due_at=at + rules.URGENCY_LIMIT[urgency],
+        no=next_ticket_no(db, at),
+        house_id=house_id,
+        resident_id=resident_id,
+        category=category,
+        urgency=urgency,
+        title=title,
+        description=description,
+        source=source,
+        created_at=at,
+        due_at=at + rules.URGENCY_LIMIT[urgency],
     )
     ticket.events.append(TicketEvent(at=at, actor=actor, action="建单", note=f"{rules.URGENCY[urgency]} · {category}"))
     db.add(ticket)
@@ -53,7 +71,9 @@ def create_ticket(db: Session, *, house_id: int, resident_id: int | None, catego
     return ticket
 
 
-def assign_ticket(db: Session, ticket: Ticket, worker: Worker, actor: str, note: str = "", at: datetime | None = None) -> None:
+def assign_ticket(
+    db: Session, ticket: Ticket, worker: Worker, actor: str, note: str = "", at: datetime | None = None
+) -> None:
     if ticket.status not in rules.OPEN_STATUSES:
         raise HTTPException(400, "工单已结束，不能派单")
     at = at or utcnow()
@@ -76,11 +96,20 @@ def raise_sos(db: Session, elder: Elder, kind: str = "sos") -> Alert:
         primary = elder.contacts[0] if elder.contacts else None
         if primary:
             alert.status = "notified"
-            alert.events.append(AlertEvent(at=now, text=f"已电话 + 短信通知 {primary.relation} {primary.name} {primary.phone}"))
+            alert.events.append(
+                AlertEvent(at=now, text=f"已电话 + 短信通知 {primary.relation} {primary.name} {primary.phone}")
+            )
         ticket = create_ticket(
-            db, house_id=elder.house_id, resident_id=None, category="其他", urgency="critical",
-            title=f"银发呼救：{elder.name}", description=f"{elder.house.label} {elder.name}（{elder.age} 岁）按下呼救按钮",
-            source="alarm", actor="规则引擎", at=now,
+            db,
+            house_id=elder.house_id,
+            resident_id=None,
+            category="其他",
+            urgency="critical",
+            title=f"银发呼救：{elder.name}",
+            description=f"{elder.house.label} {elder.name}（{elder.age} 岁）按下呼救按钮",
+            source="alarm",
+            actor="规则引擎",
+            at=now,
         )
         alert.ticket_id = ticket.id
         alert.events.append(AlertEvent(at=now, text=f"已生成特急工单 {ticket.no}"))

@@ -42,7 +42,10 @@ def _apply(elder: Elder, body: ElderIn) -> None:
     elder.health_consent = body.health_consent
     # 没有单独同意就不保存健康信息
     elder.health_note = body.health_note if body.health_consent else ""
-    elder.contacts = [FamilyContact(name=c.name, phone=c.phone, relation=c.relation, priority=i + 1) for i, c in enumerate(body.contacts)]
+    elder.contacts = [
+        FamilyContact(name=c.name, phone=c.phone, relation=c.relation, priority=i + 1)
+        for i, c in enumerate(body.contacts)
+    ]
 
 
 @router.get("")
@@ -62,7 +65,10 @@ def get_elder(elder_id: int, db: Session = Depends(get_db), _: Staff = Depends(r
     if not elder:
         raise HTTPException(404, "档案不存在")
     data = elder_out(elder, detail=True)
-    data["alerts"] = [alert_out(a) for a in db.scalars(select(Alert).where(Alert.elder_id == elder_id).order_by(Alert.id.desc()).limit(20)).all()]
+    data["alerts"] = [
+        alert_out(a)
+        for a in db.scalars(select(Alert).where(Alert.elder_id == elder_id).order_by(Alert.id.desc()).limit(20)).all()
+    ]
     return data
 
 

@@ -28,7 +28,9 @@ def _get(db: Session, handoff_id: int) -> Handoff:
 def list_handoffs(scope: str = "open", db: Session = Depends(get_db), _: Staff = Depends(cs)):
     order = case((Handoff.status == "waiting", 0), (Handoff.status == "active", 1), else_=2)
     stmt = select(Handoff).order_by(order, Handoff.id.desc())
-    stmt = stmt.where(Handoff.status != "closed") if scope == "open" else stmt.where(Handoff.status == "closed").limit(50)
+    stmt = (
+        stmt.where(Handoff.status != "closed") if scope == "open" else stmt.where(Handoff.status == "closed").limit(50)
+    )
     return [handoff_out(h) for h in db.scalars(stmt).all()]
 
 

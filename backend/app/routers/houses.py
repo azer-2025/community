@@ -24,15 +24,28 @@ class ResidentIn(BaseModel):
 
 
 @router.get("")
-def list_houses(building: str = "", unit: str = "", q: str = "", db: Session = Depends(get_db), _: Staff = Depends(require("manager", "duty"))):
-    stmt = select(House).join(Building).options(selectinload(House.residents)).order_by(Building.name, House.unit, House.room)
+def list_houses(
+    building: str = "",
+    unit: str = "",
+    q: str = "",
+    db: Session = Depends(get_db),
+    _: Staff = Depends(require("manager", "duty")),
+):
+    stmt = (
+        select(House)
+        .join(Building)
+        .options(selectinload(House.residents))
+        .order_by(Building.name, House.unit, House.room)
+    )
     if building:
         stmt = stmt.where(Building.name == building)
     if unit:
         stmt = stmt.where(House.unit == unit)
     if q:
         like = f"%{q}%"
-        stmt = stmt.where(or_(House.room.like(like), House.residents.any(or_(Resident.name.like(like), Resident.phone.like(like)))))
+        stmt = stmt.where(
+            or_(House.room.like(like), House.residents.any(or_(Resident.name.like(like), Resident.phone.like(like))))
+        )
     houses = db.scalars(stmt).all()
     buildings = db.scalars(select(Building.name).order_by(Building.name)).all()
     return {
@@ -44,8 +57,20 @@ def list_houses(building: str = "", unit: str = "", q: str = "", db: Session = D
 @router.get("/options")
 def house_options(db: Session = Depends(get_db), _: Staff = Depends(require("manager", "supervisor", "duty", "cs"))):
     """建单、建档时选房屋用：房屋 + 住户姓名，不含手机号以外的敏感信息。"""
-    houses = db.scalars(select(House).join(Building).options(selectinload(House.residents)).order_by(Building.name, House.unit, House.room)).all()
-    return [{"id": h.id, "label": h.label, "residents": [{"id": r.id, "name": r.name, "relation": r.relation} for r in h.residents]} for h in houses]
+    houses = db.scalars(
+        select(House)
+        .join(Building)
+        .options(selectinload(House.residents))
+        .order_by(Building.name, House.unit, House.room)
+    ).all()
+    return [
+        {
+            "id": h.id,
+            "label": h.label,
+            "residents": [{"id": r.id, "name": r.name, "relation": r.relation} for r in h.residents],
+        }
+        for h in houses
+    ]
 
 
 @router.post("/residents")

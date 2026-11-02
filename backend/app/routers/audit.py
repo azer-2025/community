@@ -23,16 +23,32 @@ class ClientIn(BaseModel):
 
 def log_out(a: AuditLog) -> dict:
     return {
-        "id": a.id, "at": iso(a.at), "trace_id": a.trace_id, "agent": a.agent, "service": a.service,
-        "tool": a.tool, "risk": a.risk, "duration_ms": a.duration_ms, "ok": a.ok, "error": a.error,
+        "id": a.id,
+        "at": iso(a.at),
+        "trace_id": a.trace_id,
+        "agent": a.agent,
+        "service": a.service,
+        "tool": a.tool,
+        "risk": a.risk,
+        "duration_ms": a.duration_ms,
+        "ok": a.ok,
+        "error": a.error,
         "resident": f"{a.resident.name}（{a.resident.house.label}）" if a.resident else "",
     }
 
 
 @router.get("/audit")
-def audit(agent: str = "", tool: str = "", resident: str = "", failed: bool = False,
-          start: datetime | None = None, end: datetime | None = None, page: int = 1,
-          db: Session = Depends(get_db), _: Staff = Depends(admin)):
+def audit(
+    agent: str = "",
+    tool: str = "",
+    resident: str = "",
+    failed: bool = False,
+    start: datetime | None = None,
+    end: datetime | None = None,
+    page: int = 1,
+    db: Session = Depends(get_db),
+    _: Staff = Depends(admin),
+):
     stmt = select(AuditLog)
     if agent:
         stmt = stmt.where(AuditLog.agent == agent)
@@ -60,8 +76,15 @@ def usage(days: int = 7, db: Session = Depends(get_db), _: Staff = Depends(admin
 
     def grouped(column):
         rows = db.execute(
-            select(column, func.count(), func.avg(AuditLog.duration_ms), func.sum(case((AuditLog.ok.is_(False), 1), else_=0)))
-            .where(base).group_by(column).order_by(func.count().desc())
+            select(
+                column,
+                func.count(),
+                func.avg(AuditLog.duration_ms),
+                func.sum(case((AuditLog.ok.is_(False), 1), else_=0)),
+            )
+            .where(base)
+            .group_by(column)
+            .order_by(func.count().desc())
         ).all()
         return [{"name": n, "calls": c, "avg_ms": round(avg or 0), "errors": int(err or 0)} for n, c, avg, err in rows]
 
@@ -94,7 +117,13 @@ def toggle_service(service_id: int, db: Session = Depends(get_db), _: Staff = De
 @router.get("/clients")
 def clients(db: Session = Depends(get_db), _: Staff = Depends(admin)):
     return [
-        {"id": c.id, "name": c.name, "token_prefix": c.token_prefix, "scopes": c.scopes.split(","), "created_at": iso(c.created_at)}
+        {
+            "id": c.id,
+            "name": c.name,
+            "token_prefix": c.token_prefix,
+            "scopes": c.scopes.split(","),
+            "created_at": iso(c.created_at),
+        }
         for c in db.scalars(select(AgentClient).order_by(AgentClient.id)).all()
     ]
 

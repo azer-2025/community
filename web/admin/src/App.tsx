@@ -1,5 +1,5 @@
 import { LogOut, Siren } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, NavLink, Route, Routes, useNavigate } from 'react-router-dom';
 import { api, onUnauthorized, tokenStore } from './api';
 import { beep } from './beep';
@@ -17,13 +17,22 @@ import Platform from './pages/Platform';
 import StaffPage from './pages/Staff';
 import Tickets from './pages/Tickets';
 import Workers from './pages/Workers';
-import { SessionCtx, useSession, type Session } from './session';
+import { type Session, SessionCtx, useSession } from './session';
 import type { Alert, Me, Meta, Role } from './types';
 import { Loading, Modal, ToastHost } from './ui';
 
 const PAGES: Record<string, () => React.JSX.Element> = {
-  '/': Dashboard, '/tickets': Tickets, '/workers': Workers, '/alerts': Alerts, '/elders': Elders,
-  '/handoffs': Handoffs, '/notices': Notices, '/houses': Houses, '/export': Export, '/platform': Platform, '/staff': StaffPage,
+  '/': Dashboard,
+  '/tickets': Tickets,
+  '/workers': Workers,
+  '/alerts': Alerts,
+  '/elders': Elders,
+  '/handoffs': Handoffs,
+  '/notices': Notices,
+  '/houses': Houses,
+  '/export': Export,
+  '/platform': Platform,
+  '/staff': StaffPage,
 };
 
 export default function App() {
@@ -40,7 +49,10 @@ export default function App() {
 
   useEffect(() => {
     if (!me && tokenStore.get()) {
-      api<Me>('/api/auth/me').then(setMe).catch(() => tokenStore.clear()).finally(() => setBooting(false));
+      api<Me>('/api/auth/me')
+        .then(setMe)
+        .catch(() => tokenStore.clear())
+        .finally(() => setBooting(false));
     }
   }, [me]);
 
@@ -49,11 +61,19 @@ export default function App() {
   }, [me]);
 
   const session = useMemo<Session | null>(
-    () => (me && meta ? { me, meta, logout, can: (...roles: Role[]) => me.role === 'admin' || roles.includes(me.role) } : null),
+    () =>
+      me && meta
+        ? { me, meta, logout, can: (...roles: Role[]) => me.role === 'admin' || roles.includes(me.role) }
+        : null,
     [me, meta, logout],
   );
 
-  if (booting || (me && !meta)) return <div className="boot"><Loading /></div>;
+  if (booting || (me && !meta))
+    return (
+      <div className="boot">
+        <Loading />
+      </div>
+    );
   return (
     <ToastHost>
       {session ? (
@@ -61,7 +81,12 @@ export default function App() {
           <Shell />
         </SessionCtx.Provider>
       ) : (
-        <Login onLogin={(user, token) => { tokenStore.set(token); setMe(user); }} />
+        <Login
+          onLogin={(user, token) => {
+            tokenStore.set(token);
+            setMe(user);
+          }}
+        />
       )}
     </ToastHost>
   );
@@ -69,7 +94,9 @@ export default function App() {
 
 function Shell() {
   const { me, logout } = useSession();
-  const groups = NAV.map((g) => ({ ...g, items: g.items.filter((i) => allowed(i, me.role)) })).filter((g) => g.items.length);
+  const groups = NAV.map((g) => ({ ...g, items: g.items.filter((i) => allowed(i, me.role)) })).filter(
+    (g) => g.items.length,
+  );
   const watchAlerts = me.role === 'admin' || me.role === 'duty' || me.role === 'manager';
   const watchHandoffs = me.role === 'admin' || me.role === 'cs';
   const { counts, incoming, offline, dismiss } = usePulse(watchAlerts, watchHandoffs);
@@ -80,7 +107,10 @@ function Shell() {
       <aside className="side">
         <div className="brand">
           <span className="brand-mark" aria-hidden>
-            <svg viewBox="0 0 32 32"><path d="M9 21V12l7-5 7 5v9" /><rect x="13.5" y="15" width="5" height="6" rx="1" /></svg>
+            <svg viewBox="0 0 32 32">
+              <path d="M9 21V12l7-5 7 5v9" />
+              <rect x="13.5" y="15" width="5" height="6" rx="1" />
+            </svg>
           </span>
           <div>
             <strong>汉阳澍社区</strong>
@@ -95,7 +125,9 @@ function Shell() {
                 const n = item.badge ? counts[item.badge] : 0;
                 return (
                   <NavLink key={item.to} to={item.to} end={item.to === '/'} className="nav-item">
-                    <i className="nav-ic" style={{ '--c': item.color } as CSSProperties}><item.icon size={14} strokeWidth={2.2} /></i>
+                    <i className="nav-ic" style={{ '--c': item.color } as CSSProperties}>
+                      <item.icon size={14} strokeWidth={2.2} />
+                    </i>
                     <span>{item.label}</span>
                     {n > 0 && <b className={`nav-badge${item.badge === 'alerts' ? ' hot' : ''}`}>{n}</b>}
                   </NavLink>
@@ -111,29 +143,65 @@ function Shell() {
             <strong>{me.name}</strong>
             <small>{me.role_name}</small>
           </div>
-          <button className="icon-btn" title="退出登录" onClick={logout}><LogOut size={16} /></button>
+          <button className="icon-btn" title="退出登录" onClick={logout}>
+            <LogOut size={16} />
+          </button>
         </div>
       </aside>
       <main className="main">
         <Routes>
-          {groups.flatMap((g) => g.items).map((item) => {
-            const Page = PAGES[item.to];
-            return <Route key={item.to} path={item.to} element={<Page />} />;
-          })}
+          {groups
+            .flatMap((g) => g.items)
+            .map((item) => {
+              const Page = PAGES[item.to];
+              return <Route key={item.to} path={item.to} element={<Page />} />;
+            })}
           <Route path="*" element={<Navigate to={homeFor(me.role)} replace />} />
         </Routes>
       </main>
       {incoming && (
-        <Modal title={<span className="sos-title"><Siren size={20} /> {incoming.kind === 'sos' ? '紧急呼救' : '未报平安'}</span>} onClose={dismiss} width={440}
-          footer={<>
-            <button className="btn" onClick={dismiss}>稍后</button>
-            <button className="btn danger" onClick={() => { dismiss(); navigate('/alerts'); }}>去处置</button>
-          </>}>
+        <Modal
+          title={
+            <span className="sos-title">
+              <Siren size={20} /> {incoming.kind === 'sos' ? '紧急呼救' : '未报平安'}
+            </span>
+          }
+          onClose={dismiss}
+          width={440}
+          footer={
+            <>
+              <button className="btn" onClick={dismiss}>
+                稍后
+              </button>
+              <button
+                className="btn danger"
+                onClick={() => {
+                  dismiss();
+                  navigate('/alerts');
+                }}
+              >
+                去处置
+              </button>
+            </>
+          }
+        >
           <div className="sos-pop">
-            <strong>{incoming.elder.name}（{incoming.elder.age} 岁）</strong>
-            <span>{incoming.elder.house}{incoming.elder.lives_alone ? ' · 独居' : ''}</span>
-            <span className="muted">{ago(incoming.created_at)} · 设备 {incoming.elder.device_id || '—'}</span>
-            {incoming.elder.contacts[0] && <span>第一联系人：{incoming.elder.contacts[0].relation} {incoming.elder.contacts[0].name} {incoming.elder.contacts[0].phone}</span>}
+            <strong>
+              {incoming.elder.name}（{incoming.elder.age} 岁）
+            </strong>
+            <span>
+              {incoming.elder.house}
+              {incoming.elder.lives_alone ? ' · 独居' : ''}
+            </span>
+            <span className="muted">
+              {ago(incoming.created_at)} · 设备 {incoming.elder.device_id || '—'}
+            </span>
+            {incoming.elder.contacts[0] && (
+              <span>
+                第一联系人：{incoming.elder.contacts[0].relation} {incoming.elder.contacts[0].name}{' '}
+                {incoming.elder.contacts[0].phone}
+              </span>
+            )}
           </div>
         </Modal>
       )}
@@ -171,10 +239,17 @@ function usePulse(watchAlerts: boolean, watchHandoffs: boolean) {
       }
     };
     // 轮询失败不打断页面，但要让值班人员看到“连接中断”，否则会误以为没有告警
-    const run = () => tick().then(() => alive && setOffline(false), () => alive && setOffline(true));
+    const run = () =>
+      tick().then(
+        () => alive && setOffline(false),
+        () => alive && setOffline(true),
+      );
     run();
     const timer = setInterval(run, 3000);
-    return () => { alive = false; clearInterval(timer); };
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
   }, [watchAlerts, watchHandoffs]);
 
   return { counts, incoming, offline, dismiss: () => setIncoming(null) };

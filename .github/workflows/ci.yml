@@ -1,10 +1,10 @@
-# 每个 PR（以及合入 main 后）跑两项检查，任何一项失败 PR 显示红叉。
-# 「失败不能合并」需要在仓库 Settings → Branches → main 的保护规则里，
-# 把 backend-test、admin-build 两项设为 Required status checks。
+# 每个 PR（以及合入 main 后）跑这些检查，任何一项失败 PR 显示红叉。
+# 仓库没开分支保护，红叉不会拦住合并 —— 约定：红叉不合并（见 CLAUDE.md）。
 name: CI
 
 on:
   pull_request:
+    types: [opened, edited, synchronize, reopened]
   push:
     branches: [main]
 
@@ -27,6 +27,12 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements*.txt
       - run: python -m pip install -r requirements-dev.txt
+      # 本地自动修：ruff check --fix . && ruff format .
+      - name: ruff（代码检查 + 格式）
+        run: |
+          ruff check --output-format=github .
+          ruff format --check .
+      # 含 tests/test_rules_doc.py：docs/rules.md 与 app/rules.py 不一致会失败
       - run: python -m pytest -q
 
   admin-build:
@@ -43,5 +49,25 @@ jobs:
           cache: npm
           cache-dependency-path: web/admin/package-lock.json
       - run: npm ci
+      # 本地自动修：npm run fix
+      - name: biome（代码检查 + 格式）
+        run: npm run lint
       # build = tsc --noEmit + vite build，类型错误也会失败
       - run: npm run build
+
+  pr-title:
+    name: pr-title
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: PR 标题格式
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          echo "标题：$TITLE"
+          if printf '%s' "$TITLE" | grep -Eq '^((feat|fix|refactor|docs|test|chore): .+|W[0-9]+-(A|B|AB)[0-9]+ .+)$'; then
+            echo "格式正确"
+          else
+            echo "::error::PR 标题需为「类型: 摘要」（类型 feat/fix/refactor/docs/test/chore）或「任务编号 任务名」，如「feat: 工单 MCP 增加 rate_ticket」「W3-A07 工单 MCP 补全」"
+            exit 1
+          fi

@@ -1,0 +1,26 @@
+# ruff：后端格式化 + 代码检查。本地自动修：cd backend && ruff check --fix . && ruff format .
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = [
+  "E", "W",   # pycodestyle
+  "F",        # pyflakes：未用的导入/变量、未定义名字
+  "I",        # import 排序
+  "B",        # bugbear：常见坑（可变默认参数、吞异常等）
+  "UP",       # 用新语法
+  "SIM",      # 可简化的写法
+  "BLE",      # 禁止 except Exception 吞异常
+  "DTZ",      # 禁止不带时区的 datetime.now()/utcnow()，统一走 timeutil
+]
+ignore = [
+  "B008",     # FastAPI 的 Depends() 写在默认参数里是惯用法
+  "E501",     # 行长交给 formatter
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E402"]   # 测试要先设环境变量再导入 app
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]

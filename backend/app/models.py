@@ -144,7 +144,9 @@ class Elder(Base):
     consent_at: Mapped[datetime | None] = mapped_column(DateTime)  # 授权书签署时间
     health_consent: Mapped[bool] = mapped_column(Boolean, default=False)  # 健康信息单独同意
     house: Mapped[House] = relationship()
-    contacts: Mapped[list["FamilyContact"]] = relationship(order_by="FamilyContact.priority", cascade="all, delete-orphan")
+    contacts: Mapped[list["FamilyContact"]] = relationship(
+        order_by="FamilyContact.priority", cascade="all, delete-orphan"
+    )
 
 
 class FamilyContact(Base):
