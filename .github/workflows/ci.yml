@@ -65,9 +65,9 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
         run: |
           echo "标题：$TITLE"
-          if printf '%s' "$TITLE" | grep -Eq '^((feat|fix|refactor|docs|test|chore): .+|W[0-9]+-(A|B|AB)[0-9]+ .+)$'; then
+          if printf '%s' "$TITLE" | grep -Eq '^((feat|fix|refactor|docs|test|chore): .+|(A|B|AB)[1-8]-[0-9]{2} .+)$'; then
             echo "格式正确"
           else
-            echo "::error::PR 标题需为「类型: 摘要」（类型 feat/fix/refactor/docs/test/chore）或「任务编号 任务名」，如「feat: 工单 MCP 增加 rate_ticket」「W3-A07 工单 MCP 补全」"
+            echo "::error::PR 标题需为「类型: 摘要」（类型 feat/fix/refactor/docs/test/chore）或「编号 功能点」，如「feat: 工单 MCP 增加 rate_ticket」「A3-07 create_ticket 工具」"
             exit 1
           fi
