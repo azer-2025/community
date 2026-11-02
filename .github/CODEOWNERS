@@ -1,0 +1,33 @@
+# 目录归属见计划表「协作规则」页：每个目录一个负责人改，另一人审核。
+# 成员 A = @azer-2025（平台与 MCP），成员 B = @hshadccca（智能体与界面 + 对外）。
+#
+# 每行写「负责人 审核人」两个人：GitHub 不会请 PR 作者审核自己，
+# 所以谁开 PR，就自动请另一个人审核——
+#   负责人改自己的目录 → 请对方审核；
+#   紧急情况改了对方目录 → 请目录负责人审核（协作规则：必须由负责人审核）。
+# 后面的规则覆盖前面的，具体文件放在目录之后。
+
+# 兜底：没列到的文件
+*                                   @azer-2025 @hshadccca
+
+# ── 成员 A 负责，B 审核 ──
+/backend/                           @azer-2025 @hshadccca
+/mcp/                               @azer-2025 @hshadccca
+/docker-compose.yml                 @azer-2025 @hshadccca
+/Dockerfile                         @azer-2025 @hshadccca
+/.github/                           @azer-2025 @hshadccca
+/README.md                          @azer-2025 @hshadccca
+/CLAUDE.md                          @azer-2025 @hshadccca
+/docs/mcp-tools.md                  @azer-2025 @hshadccca
+/docs/api-resident.md               @azer-2025 @hshadccca
+/docs/api-worker.md                 @azer-2025 @hshadccca
+/docs/runbook.md                    @azer-2025 @hshadccca
+/docs/environments.md               @azer-2025 @hshadccca
+
+# ── 成员 B 负责，A 审核 ──
+/web/admin/                         @hshadccca @azer-2025
+/web/resident/                      @hshadccca @azer-2025
+/web/worker/                        @hshadccca @azer-2025
+/agents/                            @hshadccca @azer-2025
+/docs/rules.md                      @hshadccca @azer-2025
+/docs/property-survey.md            @hshadccca @azer-2025
