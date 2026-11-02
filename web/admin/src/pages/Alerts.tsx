@@ -6,7 +6,12 @@ import { useSession } from '../session';
 import type { Alert } from '../types';
 import { Badge, Card, Empty, Field, Loading, Modal, PageHead, Segmented, useLoad, useToast } from '../ui';
 
-const STATUS_TONE: Record<string, 'red' | 'orange' | 'purple' | 'green'> = { open: 'red', notified: 'orange', escalated: 'purple', handled: 'green' };
+const STATUS_TONE: Record<string, 'red' | 'orange' | 'purple' | 'green'> = {
+  open: 'red',
+  notified: 'orange',
+  escalated: 'purple',
+  handled: 'green',
+};
 
 export default function Alerts() {
   const { meta } = useSession();
@@ -16,7 +21,9 @@ export default function Alerts() {
   const [handling, setHandling] = useState<Alert | null>(null);
   const [dev, setDev] = useState(false);
 
-  useEffect(() => { api<{ dev_mode: boolean }>('/api/health').then((h) => setDev(h.dev_mode)); }, []);
+  useEffect(() => {
+    api<{ dev_mode: boolean }>('/api/health').then((h) => setDev(h.dev_mode));
+  }, []);
   // 告警页本身每 5 秒刷新一次列表（侧栏的全局轮询负责响铃）
   useEffect(() => {
     const t = setInterval(reload, 5000);
@@ -32,58 +39,135 @@ export default function Alerts() {
 
   return (
     <div className="page">
-      <PageHead title="值班告警" sub="呼救 → 立即通知家属 → 30 秒未确认升级值班 → 自动生成特急工单"
-        actions={dev && <button className="btn" onClick={simulate}><Zap size={15} />模拟呼救</button>} />
+      <PageHead
+        title="值班告警"
+        sub="呼救 → 立即通知家属 → 30 秒未确认升级值班 → 自动生成特急工单"
+        actions={
+          dev && (
+            <button className="btn" onClick={simulate}>
+              <Zap size={15} />
+              模拟呼救
+            </button>
+          )
+        }
+      />
       <div className="toolbar">
-        <Segmented value={scope} onChange={setScope} options={[{ value: 'active', label: '待处置' }, { value: 'handled', label: '处置记录' }]} />
+        <Segmented
+          value={scope}
+          onChange={setScope}
+          options={[
+            { value: 'active', label: '待处置' },
+            { value: 'handled', label: '处置记录' },
+          ]}
+        />
       </div>
-      {!list ? <Loading /> : list.length === 0 ? (
-        <Card><Empty>{scope === 'active' ? '当前没有待处置的告警，一切平安' : '暂无处置记录'}</Empty></Card>
+      {!list ? (
+        <Loading />
+      ) : list.length === 0 ? (
+        <Card>
+          <Empty>{scope === 'active' ? '当前没有待处置的告警，一切平安' : '暂无处置记录'}</Empty>
+        </Card>
       ) : scope === 'active' ? (
         <div className="alert-grid">
           {list.map((a) => (
             <article key={a.id} className={`alert-card k-${a.kind}`}>
               <header>
-                <span className="alert-ic"><Siren size={18} /></span>
+                <span className="alert-ic">
+                  <Siren size={18} />
+                </span>
                 <div>
                   <strong>{meta.alert_kind[a.kind]}</strong>
-                  <span>{fmtClock(a.created_at)} · {ago(a.created_at)}</span>
+                  <span>
+                    {fmtClock(a.created_at)} · {ago(a.created_at)}
+                  </span>
                 </div>
-                <Badge tone={STATUS_TONE[a.status]} dot>{meta.alert_status[a.status]}</Badge>
+                <Badge tone={STATUS_TONE[a.status]} dot>
+                  {meta.alert_status[a.status]}
+                </Badge>
               </header>
               <div className="elder-line">
                 <span className="avatar">{a.elder.name[0]}</span>
                 <div>
-                  <strong>{a.elder.name} <small>{a.elder.age} 岁{a.elder.lives_alone ? ' · 独居' : ''}</small></strong>
-                  <span><MapPin size={12} /> {a.elder.house}</span>
+                  <strong>
+                    {a.elder.name}{' '}
+                    <small>
+                      {a.elder.age} 岁{a.elder.lives_alone ? ' · 独居' : ''}
+                    </small>
+                  </strong>
+                  <span>
+                    <MapPin size={12} /> {a.elder.house}
+                  </span>
                 </div>
               </div>
               {a.elder.health_note && <p className="health">健康备注：{a.elder.health_note}</p>}
               <ul className="contacts">
                 {a.elder.contacts.map((c) => (
-                  <li key={c.phone}><span>{c.relation} · {c.name}</span><a href={`tel:${c.phone}`}><Phone size={12} /> {c.phone}</a></li>
+                  <li key={c.phone}>
+                    <span>
+                      {c.relation} · {c.name}
+                    </span>
+                    <a href={`tel:${c.phone}`}>
+                      <Phone size={12} /> {c.phone}
+                    </a>
+                  </li>
                 ))}
-                {a.elder.phone && <li><span>老人本人</span><a href={`tel:${a.elder.phone}`}><Phone size={12} /> {a.elder.phone}</a></li>}
+                {a.elder.phone && (
+                  <li>
+                    <span>老人本人</span>
+                    <a href={`tel:${a.elder.phone}`}>
+                      <Phone size={12} /> {a.elder.phone}
+                    </a>
+                  </li>
+                )}
               </ul>
               <ol className="mini-tl">
-                {a.events.map((e, i) => <li key={i}><span>{fmtClock(e.at)}</span>{e.text}</li>)}
+                {a.events.map((e, i) => (
+                  <li key={i}>
+                    <span>{fmtClock(e.at)}</span>
+                    {e.text}
+                  </li>
+                ))}
               </ol>
-              <button className="btn danger block" onClick={() => setHandling(a)}><Check size={16} />确认已处置</button>
+              <button className="btn danger block" onClick={() => setHandling(a)}>
+                <Check size={16} />
+                确认已处置
+              </button>
             </article>
           ))}
         </div>
       ) : (
         <div className="card">
           <table className="table">
-            <thead><tr><th>时间</th><th>类型</th><th>老人</th><th>处置结果</th><th>响应</th><th>处置人</th></tr></thead>
+            <thead>
+              <tr>
+                <th>时间</th>
+                <th>类型</th>
+                <th>老人</th>
+                <th>处置结果</th>
+                <th>响应</th>
+                <th>处置人</th>
+              </tr>
+            </thead>
             <tbody>
               {list.map((a) => (
                 <tr key={a.id}>
                   <td className="nowrap">{fmtTime(a.created_at)}</td>
-                  <td><Badge tone={a.kind === 'sos' ? 'red' : 'orange'}>{meta.alert_kind[a.kind]}</Badge></td>
-                  <td><div>{a.elder.name}</div><span className="sub">{a.elder.house}</span></td>
-                  <td>{a.outcome}{a.note && <span className="sub">{a.note}</span>}</td>
-                  <td className="nowrap">{a.handled_at ? `${Math.round((+new Date(a.handled_at) - +new Date(a.created_at)) / 1000)} 秒` : '—'}</td>
+                  <td>
+                    <Badge tone={a.kind === 'sos' ? 'red' : 'orange'}>{meta.alert_kind[a.kind]}</Badge>
+                  </td>
+                  <td>
+                    <div>{a.elder.name}</div>
+                    <span className="sub">{a.elder.house}</span>
+                  </td>
+                  <td>
+                    {a.outcome}
+                    {a.note && <span className="sub">{a.note}</span>}
+                  </td>
+                  <td className="nowrap">
+                    {a.handled_at
+                      ? `${Math.round((+new Date(a.handled_at) - +new Date(a.created_at)) / 1000)} 秒`
+                      : '—'}
+                  </td>
                   <td>{a.handled_by}</td>
                 </tr>
               ))}
@@ -91,7 +175,17 @@ export default function Alerts() {
           </table>
         </div>
       )}
-      {handling && <HandleDialog alert={handling} onClose={() => setHandling(null)} onDone={() => { setHandling(null); reload(); toast('已记录处置结果'); }} />}
+      {handling && (
+        <HandleDialog
+          alert={handling}
+          onClose={() => setHandling(null)}
+          onDone={() => {
+            setHandling(null);
+            reload();
+            toast('已记录处置结果');
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -105,16 +199,43 @@ function HandleDialog({ alert, onClose, onDone }: { alert: Alert; onClose: () =>
     try {
       await api(`/api/alerts/${alert.id}/handle`, { method: 'POST', json: { outcome, note } });
       onDone();
-    } catch (e) { toast((e as Error).message, 'err'); }
+    } catch (e) {
+      toast((e as Error).message, 'err');
+    }
   };
   return (
-    <Modal title={`处置：${alert.elder.name}`} onClose={onClose} width={460}
-      footer={<><button className="btn" onClick={onClose}>取消</button><button className="btn danger" disabled={!outcome} onClick={submit}>确认已处置</button></>}>
+    <Modal
+      title={`处置：${alert.elder.name}`}
+      onClose={onClose}
+      width={460}
+      footer={
+        <>
+          <button className="btn" onClick={onClose}>
+            取消
+          </button>
+          <button className="btn danger" disabled={!outcome} onClick={submit}>
+            确认已处置
+          </button>
+        </>
+      }
+    >
       <Field label="处置结果">
-        <div className="chips">{meta.alert_outcomes.map((o) => <button type="button" key={o} className={`chip${outcome === o ? ' on' : ''}`} onClick={() => setOutcome(o)}>{o}</button>)}</div>
+        <div className="chips">
+          {meta.alert_outcomes.map((o) => (
+            <button type="button" key={o} className={`chip${outcome === o ? ' on' : ''}`} onClick={() => setOutcome(o)}>
+              {o}
+            </button>
+          ))}
+        </div>
       </Field>
       <Field label="备注" hint={alert.ticket_id ? '确认后对应的特急工单会一并完成' : undefined}>
-        <textarea className="input" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="现场情况、联系了谁" />
+        <textarea
+          className="input"
+          rows={3}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="现场情况、联系了谁"
+        />
       </Field>
     </Modal>
   );

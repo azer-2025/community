@@ -43,8 +43,14 @@ def _get(db: Session, ticket_id: int) -> Ticket:
 
 
 @router.get("")
-def list_tickets(status: str = "", urgency: str = "", q: str = "", only: str = "",
-                 db: Session = Depends(get_db), _: Staff = Depends(readers)):
+def list_tickets(
+    status: str = "",
+    urgency: str = "",
+    q: str = "",
+    only: str = "",
+    db: Session = Depends(get_db),
+    _: Staff = Depends(readers),
+):
     stmt = select(Ticket).order_by(Ticket.id.desc())
     if status == "open":
         stmt = stmt.where(Ticket.status.in_(rules.OPEN_STATUSES))
@@ -66,7 +72,11 @@ def list_tickets(status: str = "", urgency: str = "", q: str = "", only: str = "
 
 
 @router.post("")
-def new_ticket(body: TicketIn, db: Session = Depends(get_db), staff: Staff = Depends(require("manager", "supervisor", "cs", "duty"))):
+def new_ticket(
+    body: TicketIn,
+    db: Session = Depends(get_db),
+    staff: Staff = Depends(require("manager", "supervisor", "cs", "duty")),
+):
     if not db.get(House, body.house_id):
         raise HTTPException(400, "房屋不存在")
     ticket = create_ticket(db, **body.model_dump(), source="manual", actor=staff.name)
@@ -107,7 +117,10 @@ def assign(ticket_id: int, body: AssignIn, db: Session = Depends(get_db), staff:
 def change_status(ticket_id: int, body: StatusIn, db: Session = Depends(get_db), staff: Staff = Depends(editors)):
     ticket = _get(db, ticket_id)
     if body.status not in rules.TICKET_TRANSITIONS[ticket.status]:
-        raise HTTPException(400, f"不能从「{rules.TICKET_STATUS[ticket.status]}」改为「{rules.TICKET_STATUS.get(body.status, body.status)}」")
+        raise HTTPException(
+            400,
+            f"不能从「{rules.TICKET_STATUS[ticket.status]}」改为「{rules.TICKET_STATUS.get(body.status, body.status)}」",
+        )
     if body.status == "closed" and not body.note.strip():
         raise HTTPException(400, "关闭工单需要填写原因")
     now = utcnow()

@@ -7,7 +7,10 @@ export const tokenStore = {
 };
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
     super(message);
   }
 }
@@ -26,7 +29,9 @@ function detailMessage(detail: unknown): string {
   if (Array.isArray(detail)) {
     // FastAPI 校验错误：取第一条
     const first = detail[0] as { msg?: string; loc?: string[] };
-    return first?.msg ? `${first.loc?.slice(-1)[0] ?? ''} ${first.msg.replace(/^Value error, /, '')}`.trim() : '提交的内容有误';
+    return first?.msg
+      ? `${first.loc?.slice(-1)[0] ?? ''} ${first.msg.replace(/^Value error, /, '')}`.trim()
+      : '提交的内容有误';
   }
   return '请求失败';
 }
@@ -41,7 +46,7 @@ export async function api<T = unknown>(path: string, init: RequestInit & { json?
     body = JSON.stringify(init.json);
   }
   const res = await fetch(path, { ...init, headers, body });
-  if (res.status === 401) unauthorizedListeners.forEach((fn) => fn());
+  if (res.status === 401) for (const fn of unauthorizedListeners) fn();
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     throw new ApiError(res.status, detailMessage((data as { detail?: unknown }).detail) || `请求失败（${res.status}）`);
@@ -58,7 +63,7 @@ export async function download(path: string) {
   }
   const disposition = res.headers.get('Content-Disposition') ?? '';
   const utf8 = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
-  const name = utf8 ? decodeURIComponent(utf8) : /filename=([^;]+)/.exec(disposition)?.[1] ?? 'export.csv';
+  const name = utf8 ? decodeURIComponent(utf8) : (/filename=([^;]+)/.exec(disposition)?.[1] ?? 'export.csv');
   const url = URL.createObjectURL(await res.blob());
   const a = Object.assign(document.createElement('a'), { href: url, download: name });
   document.body.append(a);

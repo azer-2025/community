@@ -61,7 +61,9 @@ def add_worker(body: WorkerIn, db: Session = Depends(get_db), _: Staff = Depends
 
 
 @router.put("/{worker_id}")
-def update_worker(worker_id: int, body: WorkerIn, db: Session = Depends(get_db), _: Staff = Depends(require("supervisor"))):
+def update_worker(
+    worker_id: int, body: WorkerIn, db: Session = Depends(get_db), _: Staff = Depends(require("supervisor"))
+):
     worker = db.get(Worker, worker_id)
     if not worker:
         raise HTTPException(404, "师傅不存在")

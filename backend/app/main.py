@@ -6,8 +6,21 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import ADMIN_DIST, DEV_MODE
 from .db import Base, SessionLocal, engine
-from .routers import alerts, audit, auth, dashboard, elders, export, handoffs, houses, meta, notices, staff, tickets, workers
-
+from .routers import (
+    alerts,
+    audit,
+    auth,
+    dashboard,
+    elders,
+    export,
+    handoffs,
+    houses,
+    meta,
+    notices,
+    staff,
+    tickets,
+    workers,
+)
 
 
 @asynccontextmanager
@@ -24,7 +37,21 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="汉阳澍数字社区 · 中台接口", version="0.1.0", lifespan=lifespan)
 
-for module in (auth, meta, dashboard, tickets, workers, houses, notices, alerts, elders, handoffs, audit, export, staff):
+for module in (
+    auth,
+    meta,
+    dashboard,
+    tickets,
+    workers,
+    houses,
+    notices,
+    alerts,
+    elders,
+    handoffs,
+    audit,
+    export,
+    staff,
+):
     app.include_router(module.router)
 
 if DEV_MODE:

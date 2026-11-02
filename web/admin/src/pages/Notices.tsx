@@ -15,49 +15,122 @@ export default function Notices() {
   const [removing, setRemoving] = useState<Notice | null>(null);
   const remove = async (n: Notice) => {
     setRemoving(null);
-    try { await api(`/api/notices/${n.id}`, { method: 'DELETE' }); reload(); toast('已删除'); }
-    catch (e) { toast((e as Error).message, 'err'); }
+    try {
+      await api(`/api/notices/${n.id}`, { method: 'DELETE' });
+      reload();
+      toast('已删除');
+    } catch (e) {
+      toast((e as Error).message, 'err');
+    }
   };
 
   return (
     <div className="page">
-      <PageHead title="通知与活动" sub="发布后居民可在对话里问到（“这周有什么活动”），活动可直接报名"
-        actions={<button className="btn primary" onClick={() => setEditing('new')}><Plus size={16} />新建{kind === 'activity' ? '活动' : '通知'}</button>} />
+      <PageHead
+        title="通知与活动"
+        sub="发布后居民可在对话里问到（“这周有什么活动”），活动可直接报名"
+        actions={
+          <button className="btn primary" onClick={() => setEditing('new')}>
+            <Plus size={16} />
+            新建{kind === 'activity' ? '活动' : '通知'}
+          </button>
+        }
+      />
       <div className="toolbar">
-        <Segmented value={kind} onChange={setKind} options={[{ value: 'activity', label: '社区活动' }, { value: 'notice', label: '社区通知' }]} />
+        <Segmented
+          value={kind}
+          onChange={setKind}
+          options={[
+            { value: 'activity', label: '社区活动' },
+            { value: 'notice', label: '社区通知' },
+          ]}
+        />
       </div>
-      {!list ? <Loading /> : list.length === 0 ? <Card><Empty>还没有内容</Empty></Card> : (
+      {!list ? (
+        <Loading />
+      ) : list.length === 0 ? (
+        <Card>
+          <Empty>还没有内容</Empty>
+        </Card>
+      ) : (
         <div className="notice-grid">
           {list.map((n) => (
             <article key={n.id} className="notice-card">
               <div className="notice-top">
-                {n.published ? <Badge tone="green" dot>已发布</Badge> : <Badge dot>草稿</Badge>}
+                {n.published ? (
+                  <Badge tone="green" dot>
+                    已发布
+                  </Badge>
+                ) : (
+                  <Badge dot>草稿</Badge>
+                )}
                 <span className="grow" />
-                <button className="icon-btn" title="编辑" onClick={() => setEditing(n)}><Pencil size={15} /></button>
-                <button className="icon-btn" title="删除" onClick={() => setRemoving(n)}><Trash2 size={15} /></button>
+                <button className="icon-btn" title="编辑" onClick={() => setEditing(n)}>
+                  <Pencil size={15} />
+                </button>
+                <button className="icon-btn" title="删除" onClick={() => setRemoving(n)}>
+                  <Trash2 size={15} />
+                </button>
               </div>
               <h3>{n.title}</h3>
               {n.body && <p>{n.body}</p>}
               {n.kind === 'activity' ? (
                 <div className="notice-meta">
-                  <span><Calendar size={13} /> {fmtTime(n.start_at)}{n.end_at && ` – ${fmtTime(n.end_at).slice(6)}`}</span>
-                  {n.place && <span><MapPin size={13} /> {n.place}</span>}
+                  <span>
+                    <Calendar size={13} /> {fmtTime(n.start_at)}
+                    {n.end_at && ` – ${fmtTime(n.end_at).slice(6)}`}
+                  </span>
+                  {n.place && (
+                    <span>
+                      <MapPin size={13} /> {n.place}
+                    </span>
+                  )}
                   <button className="link" onClick={() => setSignups(n.id)}>
-                    <Users size={13} /> 报名 {n.signup_count}{n.capacity ? ` / ${n.capacity}` : ''}
+                    <Users size={13} /> 报名 {n.signup_count}
+                    {n.capacity ? ` / ${n.capacity}` : ''}
                   </button>
-                  {n.capacity > 0 && <span className="meter"><i style={{ width: `${Math.min(100, (n.signup_count / n.capacity) * 100)}%` }} /></span>}
+                  {n.capacity > 0 && (
+                    <span className="meter">
+                      <i style={{ width: `${Math.min(100, (n.signup_count / n.capacity) * 100)}%` }} />
+                    </span>
+                  )}
                 </div>
               ) : (
-                <div className="notice-meta"><span>创建于 {fmtTime(n.created_at)}</span></div>
+                <div className="notice-meta">
+                  <span>创建于 {fmtTime(n.created_at)}</span>
+                </div>
               )}
             </article>
           ))}
         </div>
       )}
-      {editing && <NoticeDialog kind={kind} notice={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload(); }} />}
+      {editing && (
+        <NoticeDialog
+          kind={kind}
+          notice={editing === 'new' ? null : editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            reload();
+          }}
+        />
+      )}
       {removing && (
-        <Modal title="删除确认" onClose={() => setRemoving(null)} width={420}
-          footer={<><button className="btn" onClick={() => setRemoving(null)}>取消</button><button className="btn danger" onClick={() => remove(removing)}>删除</button></>}>
+        <Modal
+          title="删除确认"
+          onClose={() => setRemoving(null)}
+          width={420}
+          footer={
+            <>
+              <button className="btn" onClick={() => setRemoving(null)}>
+                取消
+              </button>
+              <button className="btn danger" onClick={() => remove(removing)}>
+                删除
+              </button>
+            </>
+          }
+        >
           <p>删除「{removing.title}」后无法恢复。已有居民报名的活动不能删除，可改为不发布。</p>
         </Modal>
       )}
@@ -66,38 +139,112 @@ export default function Notices() {
   );
 }
 
-function NoticeDialog({ kind, notice, onClose, onSaved }: { kind: 'notice' | 'activity'; notice: Notice | null; onClose: () => void; onSaved: () => void }) {
+function NoticeDialog({
+  kind,
+  notice,
+  onClose,
+  onSaved,
+}: {
+  kind: 'notice' | 'activity';
+  notice: Notice | null;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
   const toast = useToast();
   const k = notice?.kind ?? kind;
   const [f, setF] = useState({
-    title: notice?.title ?? '', body: notice?.body ?? '', place: notice?.place ?? '',
-    start: toLocalInput(notice?.start_at ?? null), end: toLocalInput(notice?.end_at ?? null),
-    capacity: notice?.capacity ?? 0, published: notice?.published ?? false,
+    title: notice?.title ?? '',
+    body: notice?.body ?? '',
+    place: notice?.place ?? '',
+    start: toLocalInput(notice?.start_at ?? null),
+    end: toLocalInput(notice?.end_at ?? null),
+    capacity: notice?.capacity ?? 0,
+    published: notice?.published ?? false,
   });
   const submit = async () => {
-    const json = { kind: k, title: f.title, body: f.body, place: f.place, start_at: fromLocalInput(f.start), end_at: fromLocalInput(f.end), capacity: f.capacity, published: f.published };
+    const json = {
+      kind: k,
+      title: f.title,
+      body: f.body,
+      place: f.place,
+      start_at: fromLocalInput(f.start),
+      end_at: fromLocalInput(f.end),
+      capacity: f.capacity,
+      published: f.published,
+    };
     try {
       await api(notice ? `/api/notices/${notice.id}` : '/api/notices', { method: notice ? 'PUT' : 'POST', json });
       toast(f.published ? '已发布' : '已保存为草稿');
       onSaved();
-    } catch (e) { toast((e as Error).message, 'err'); }
+    } catch (e) {
+      toast((e as Error).message, 'err');
+    }
   };
   return (
-    <Modal title={`${notice ? '编辑' : '新建'}${k === 'activity' ? '活动' : '通知'}`} onClose={onClose} width={580}
-      footer={<><button className="btn" onClick={onClose}>取消</button><button className="btn primary" onClick={submit}>保存</button></>}>
+    <Modal
+      title={`${notice ? '编辑' : '新建'}${k === 'activity' ? '活动' : '通知'}`}
+      onClose={onClose}
+      width={580}
+      footer={
+        <>
+          <button className="btn" onClick={onClose}>
+            取消
+          </button>
+          <button className="btn primary" onClick={submit}>
+            保存
+          </button>
+        </>
+      }
+    >
       <div className="form-grid">
-        <Field label="标题" wide><input className="input" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} autoFocus /></Field>
-        <Field label="内容" wide hint="智能体回答居民提问时会引用这段内容"><textarea className="input" rows={4} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></Field>
+        <Field label="标题" wide>
+          <input className="input" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} autoFocus />
+        </Field>
+        <Field label="内容" wide hint="智能体回答居民提问时会引用这段内容">
+          <textarea className="input" rows={4} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} />
+        </Field>
         {k === 'activity' && (
           <>
-            <Field label="开始时间"><input className="input" type="datetime-local" value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></Field>
-            <Field label="结束时间"><input className="input" type="datetime-local" value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} /></Field>
-            <Field label="地点"><input className="input" value={f.place} onChange={(e) => setF({ ...f, place: e.target.value })} /></Field>
-            <Field label="名额" hint="0 表示不限"><input className="input" type="number" min={0} value={f.capacity} onChange={(e) => setF({ ...f, capacity: +e.target.value })} /></Field>
+            <Field label="开始时间">
+              <input
+                className="input"
+                type="datetime-local"
+                value={f.start}
+                onChange={(e) => setF({ ...f, start: e.target.value })}
+              />
+            </Field>
+            <Field label="结束时间">
+              <input
+                className="input"
+                type="datetime-local"
+                value={f.end}
+                onChange={(e) => setF({ ...f, end: e.target.value })}
+              />
+            </Field>
+            <Field label="地点">
+              <input className="input" value={f.place} onChange={(e) => setF({ ...f, place: e.target.value })} />
+            </Field>
+            <Field label="名额" hint="0 表示不限">
+              <input
+                className="input"
+                type="number"
+                min={0}
+                value={f.capacity}
+                onChange={(e) => setF({ ...f, capacity: +e.target.value })}
+              />
+            </Field>
           </>
         )}
         <Field label="发布状态" wide>
-          <label className="switch-row"><input type="checkbox" className="switch" checked={f.published} onChange={(e) => setF({ ...f, published: e.target.checked })} />{f.published ? '发布后居民可见' : '草稿，居民不可见'}</label>
+          <label className="switch-row">
+            <input
+              type="checkbox"
+              className="switch"
+              checked={f.published}
+              onChange={(e) => setF({ ...f, published: e.target.checked })}
+            />
+            {f.published ? '发布后居民可见' : '草稿，居民不可见'}
+          </label>
         </Field>
       </div>
     </Modal>
@@ -108,10 +255,30 @@ function SignupDialog({ id, onClose }: { id: number; onClose: () => void }) {
   const [n] = useLoad(() => api<Notice>(`/api/notices/${id}`));
   return (
     <Modal title={n ? `报名名单 · ${n.title}` : '报名名单'} onClose={onClose} width={560}>
-      {!n ? <Loading /> : n.signups!.length === 0 ? <Empty>还没有人报名</Empty> : (
+      {!n ? (
+        <Loading />
+      ) : n.signups!.length === 0 ? (
+        <Empty>还没有人报名</Empty>
+      ) : (
         <table className="table compact">
-          <thead><tr><th>姓名</th><th>房屋</th><th>手机号</th><th>报名时间</th></tr></thead>
-          <tbody>{n.signups!.map((s, i) => <tr key={i}><td>{s.name}</td><td>{s.house}</td><td className="mono">{s.phone}</td><td className="nowrap">{fmtTime(s.at)}</td></tr>)}</tbody>
+          <thead>
+            <tr>
+              <th>姓名</th>
+              <th>房屋</th>
+              <th>手机号</th>
+              <th>报名时间</th>
+            </tr>
+          </thead>
+          <tbody>
+            {n.signups!.map((s, i) => (
+              <tr key={i}>
+                <td>{s.name}</td>
+                <td>{s.house}</td>
+                <td className="mono">{s.phone}</td>
+                <td className="nowrap">{fmtTime(s.at)}</td>
+              </tr>
+            ))}
+          </tbody>
         </table>
       )}
     </Modal>

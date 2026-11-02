@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -28,7 +28,7 @@ class NoticeIn(BaseModel):
 def _naive_utc(value: datetime | None) -> datetime | None:
     """前端传带时区的 ISO 时间，统一转成库里存的 UTC。"""
     if value and value.tzinfo:
-        return value.astimezone(timezone.utc).replace(tzinfo=None)
+        return value.astimezone(UTC).replace(tzinfo=None)
     return value
 
 

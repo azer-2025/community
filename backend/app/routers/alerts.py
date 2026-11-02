@@ -49,11 +49,15 @@ def handle(alert_id: int, body: HandleIn, db: Session = Depends(get_db), staff: 
     now = utcnow()
     alert.status, alert.outcome, alert.note = "handled", body.outcome, body.note
     alert.handled_at, alert.handled_by = now, staff.name
-    alert.events.append(AlertEvent(at=now, text=f"{staff.name} 确认已处置：{body.outcome}{'，' + body.note if body.note else ''}"))
+    alert.events.append(
+        AlertEvent(at=now, text=f"{staff.name} 确认已处置：{body.outcome}{'，' + body.note if body.note else ''}")
+    )
     if alert.ticket_id:
         ticket = db.get(Ticket, alert.ticket_id)
         if ticket and ticket.status in rules.OPEN_STATUSES:
             ticket.status, ticket.finished_at = "done", now
-            ticket.events.append(TicketEvent(at=now, actor=staff.name, action="已完成", note=f"呼救已处置：{body.outcome}"))
+            ticket.events.append(
+                TicketEvent(at=now, actor=staff.name, action="已完成", note=f"呼救已处置：{body.outcome}")
+            )
     db.commit()
     return alert_out(alert)

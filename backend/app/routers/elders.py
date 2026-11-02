@@ -1,5 +1,3 @@
-from datetime import date
-
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -9,7 +7,7 @@ from ..db import get_db
 from ..deps import require
 from ..models import Alert, Elder, FamilyContact, House, Staff
 from ..serial import alert_out, elder_out
-from ..timeutil import utcnow
+from ..timeutil import cn_today, utcnow
 
 router = APIRouter(prefix="/api/elders", tags=["老人与家属"])
 
@@ -44,12 +42,15 @@ def _apply(elder: Elder, body: ElderIn) -> None:
     elder.health_consent = body.health_consent
     # 没有单独同意就不保存健康信息
     elder.health_note = body.health_note if body.health_consent else ""
-    elder.contacts = [FamilyContact(name=c.name, phone=c.phone, relation=c.relation, priority=i + 1) for i, c in enumerate(body.contacts)]
+    elder.contacts = [
+        FamilyContact(name=c.name, phone=c.phone, relation=c.relation, priority=i + 1)
+        for i, c in enumerate(body.contacts)
+    ]
 
 
 @router.get("")
 def list_elders(db: Session = Depends(get_db), _: Staff = Depends(require("manager", "duty"))):
-    today = date.today()
+    today = cn_today()
     items = []
     for e in db.scalars(select(Elder).order_by(Elder.id)).all():
         data = elder_out(e)
@@ -64,7 +65,10 @@ def get_elder(elder_id: int, db: Session = Depends(get_db), _: Staff = Depends(r
     if not elder:
         raise HTTPException(404, "档案不存在")
     data = elder_out(elder, detail=True)
-    data["alerts"] = [alert_out(a) for a in db.scalars(select(Alert).where(Alert.elder_id == elder_id).order_by(Alert.id.desc()).limit(20)).all()]
+    data["alerts"] = [
+        alert_out(a)
+        for a in db.scalars(select(Alert).where(Alert.elder_id == elder_id).order_by(Alert.id.desc()).limit(20)).all()
+    ]
     return data
 
 

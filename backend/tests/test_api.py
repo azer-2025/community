@@ -50,7 +50,9 @@ def test_assign_and_close_flow(client):
     assert client.post(f"/api/tickets/{ticket['id']}/status", json={"status": "closed"}, headers=sup).status_code == 400
     # 不允许的跳转
     assert client.post(f"/api/tickets/{ticket['id']}/status", json={"status": "done"}, headers=sup).status_code == 400
-    r = client.post(f"/api/tickets/{ticket['id']}/status", json={"status": "closed", "note": "居民自行解决"}, headers=sup)
+    r = client.post(
+        f"/api/tickets/{ticket['id']}/status", json={"status": "closed", "note": "居民自行解决"}, headers=sup
+    )
     assert r.json()["status"] == "closed"
 
 
@@ -85,7 +87,9 @@ def test_handoff_claim_reply_close(client):
 
 def test_import_csv(client):
     mgr = login(client, "guanjia")
-    csv_text = "楼栋,单元,房号,面积,姓名,手机号,关系\n2栋,1,0101,88,测试甲,13900000001,业主\n2栋,1,0101,88,测试乙,123,家属\n"
+    csv_text = (
+        "楼栋,单元,房号,面积,姓名,手机号,关系\n2栋,1,0101,88,测试甲,13900000001,业主\n2栋,1,0101,88,测试乙,123,家属\n"
+    )
     r = client.post("/api/houses/import", files={"file": ("h.csv", csv_text.encode(), "text/csv")}, headers=mgr).json()
     assert r["houses"] == 1 and r["residents"] == 1 and len(r["errors"]) == 1
 
@@ -101,7 +105,11 @@ def test_export_catalog_preview_and_files(client):
     full = client.get("/api/export/data/residents/preview?mask=false", headers=mgr).json()
     assert "****" not in full["rows"][0][6]
     r = client.get("/api/export/data/tickets?format=csv", headers=mgr)
-    assert r.status_code == 200 and r.content.startswith("﻿".encode()) and "filename*=UTF-8''" in r.headers["content-disposition"]
+    assert (
+        r.status_code == 200
+        and r.content.startswith("﻿".encode())
+        and "filename*=UTF-8''" in r.headers["content-disposition"]
+    )
     r = client.get("/api/export/report?start=2026-01-01&end=2026-12-31", headers=mgr)
     assert r.status_code == 200 and r.content[:2] == b"PK"
     assert client.get("/api/export/data/audit", headers=mgr).status_code == 403

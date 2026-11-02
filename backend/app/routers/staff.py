@@ -24,7 +24,15 @@ class StaffIn(BaseModel):
 
 
 def staff_out(s: Staff) -> dict:
-    return {"id": s.id, "username": s.username, "name": s.name, "role": s.role, "phone": s.phone, "active": s.active, "created_at": iso(s.created_at)}
+    return {
+        "id": s.id,
+        "username": s.username,
+        "name": s.name,
+        "role": s.role,
+        "phone": s.phone,
+        "active": s.active,
+        "created_at": iso(s.created_at),
+    }
 
 
 @router.get("")
@@ -40,8 +48,14 @@ def add_staff(body: StaffIn, db: Session = Depends(get_db), _: Staff = Depends(a
         raise HTTPException(400, "初始密码至少 8 位")
     if db.scalar(select(Staff).where(Staff.username == body.username)):
         raise HTTPException(400, "账号已存在")
-    staff = Staff(username=body.username, name=body.name, role=body.role, phone=body.phone,
-                  active=body.active, password_hash=hash_password(body.password))
+    staff = Staff(
+        username=body.username,
+        name=body.name,
+        role=body.role,
+        phone=body.phone,
+        active=body.active,
+        password_hash=hash_password(body.password),
+    )
     db.add(staff)
     db.commit()
     return staff_out(staff)
