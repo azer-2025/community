@@ -1,0 +1,47 @@
+# 每个 PR（以及合入 main 后）跑两项检查，任何一项失败 PR 显示红叉。
+# 「失败不能合并」需要在仓库 Settings → Branches → main 的保护规则里，
+# 把 backend-test、admin-build 两项设为 Required status checks。
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-test:
+    name: backend-test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+
+  admin-build:
+    name: admin-build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web/admin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/admin/package-lock.json
+      - run: npm ci
+      # build = tsc --noEmit + vite build，类型错误也会失败
+      - run: npm run build
