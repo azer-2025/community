@@ -24,11 +24,10 @@ from ..db import get_db
 from ..deps import require
 from ..models import (Alert, AuditLog, Elder, ExportLog, Handoff, House, Notice, Resident, Signup, Staff, Ticket,
                       TicketEvent, Worker)
-from ..timeutil import iso, utcnow
+from ..timeutil import CN, cn_day_start, cn_today, iso, utcnow
 
 router = APIRouter(prefix="/api/export", tags=["数据导出"])
 exporters = require("manager")
-CN = timezone(timedelta(hours=8))
 MAX_DAYS = 366
 PREVIEW_ROWS = 20
 
@@ -43,7 +42,7 @@ class Period:
     end: datetime = field(init=False)
 
     def __post_init__(self):
-        self.start = datetime.combine(self.first, datetime.min.time(), CN).astimezone(timezone.utc).replace(tzinfo=None)
+        self.start = cn_day_start(self.first)
         self.end = self.start + timedelta(days=(self.last - self.first).days + 1)
 
     @property
@@ -57,7 +56,7 @@ class Period:
 
 def period_of(start: date | None = None, end: date | None = None) -> Period:
     """不传时默认近 30 天（含今天）。"""
-    today = utcnow().replace(tzinfo=timezone.utc).astimezone(CN).date()
+    today = cn_today()
     last = end or today
     first = start or last - timedelta(days=29)
     if first > last:

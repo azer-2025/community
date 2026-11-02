@@ -1,3 +1,4 @@
+from collections import Counter
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -9,7 +10,7 @@ from ..db import get_db
 from ..deps import require
 from ..models import AgentClient, AuditLog, McpService, Resident, Staff
 from ..security import new_agent_token
-from ..timeutil import iso, utcnow
+from ..timeutil import cn_date, iso, utcnow
 
 router = APIRouter(prefix="/api/platform", tags=["平台：审计与计量"])
 admin = require()  # 仅平台管理员
@@ -64,13 +65,11 @@ def usage(days: int = 7, db: Session = Depends(get_db), _: Staff = Depends(admin
         ).all()
         return [{"name": n, "calls": c, "avg_ms": round(avg or 0), "errors": int(err or 0)} for n, c, avg, err in rows]
 
-    daily_rows = db.execute(
-        select(func.date(AuditLog.at), func.count()).where(base).group_by(func.date(AuditLog.at)).order_by(func.date(AuditLog.at))
-    ).all()
+    daily = Counter(cn_date(at) for at in db.scalars(select(AuditLog.at).where(base)))
     return {
         "by_agent": grouped(AuditLog.agent),
         "by_tool": grouped(AuditLog.tool),
-        "daily": [{"date": str(d)[5:], "calls": c} for d, c in daily_rows],
+        "daily": [{"date": d.strftime("%m-%d"), "calls": daily[d]} for d in sorted(daily)],
     }
 
 

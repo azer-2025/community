@@ -9,7 +9,7 @@ from ..db import get_db
 from ..deps import current_staff
 from ..models import Alert, AuditLog, Handoff, House, Resident, Ticket
 from ..serial import alert_out, ticket_out
-from ..timeutil import utcnow
+from ..timeutil import cn_day_start, cn_today, utcnow
 
 router = APIRouter(prefix="/api/dashboard", tags=["概览"], dependencies=[Depends(current_staff)])
 
@@ -26,11 +26,13 @@ def dashboard(db: Session = Depends(get_db)):
     activated = db.scalar(select(func.count(func.distinct(Resident.house_id))).where(Resident.activated.is_(True))) or 0
 
     daily = []
+    today = cn_today()
     for i in range(6, -1, -1):
-        start = (now - timedelta(days=i)).replace(hour=0, minute=0, second=0, microsecond=0)
+        day_date = today - timedelta(days=i)
+        start = cn_day_start(day_date)
         end = start + timedelta(days=1)
         day = [t for t in week if start <= t.created_at < end]
-        daily.append({"date": start.strftime("%m-%d"), "ai": sum(t.source == "ai" for t in day), "other": sum(t.source != "ai" for t in day)})
+        daily.append({"date": day_date.strftime("%m-%d"), "ai": sum(t.source == "ai" for t in day), "other": sum(t.source != "ai" for t in day)})
 
     open_alerts = db.scalars(select(Alert).where(Alert.status != "handled").order_by(Alert.id.desc())).all()
     urgent = sorted(open_tickets, key=lambda t: t.due_at)[:6]
@@ -45,7 +47,7 @@ def dashboard(db: Session = Depends(get_db)):
         "houses": houses,
         "activated_houses": activated,
         "waiting_handoffs": db.scalar(select(func.count()).select_from(Handoff).where(Handoff.status == "waiting")) or 0,
-        "calls_today": db.scalar(select(func.count()).select_from(AuditLog).where(AuditLog.at >= now.replace(hour=0, minute=0, second=0))) or 0,
+        "calls_today": db.scalar(select(func.count()).select_from(AuditLog).where(AuditLog.at >= cn_day_start(today))) or 0,
         "daily": daily,
         "by_category": [{"name": c, "count": sum(t.category == c for t in week)} for c in rules.CATEGORIES],
         "alerts": [alert_out(a) for a in open_alerts[:5]],

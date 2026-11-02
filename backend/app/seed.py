@@ -3,7 +3,7 @@
 
 import random
 import uuid
-from datetime import date, timedelta
+from datetime import timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -13,7 +13,7 @@ from .models import (AgentClient, Alert, AlertEvent, AuditLog, Building, Elder, 
                      House, McpService, Notice, Resident, Signup, Staff, Ticket, TicketEvent, Worker)
 from .security import hash_password, new_agent_token
 from .services import assign_ticket, create_ticket
-from .timeutil import utcnow
+from .timeutil import cn_today, utcnow
 
 DEMO_PASSWORD = "Hys@2026"
 SURNAMES = "王李张刘陈杨黄赵吴周徐孙马朱胡郭何高林罗郑梁谢宋唐许韩冯邓曹彭曾萧田董袁潘蒋蔡余杜叶程魏苏吕丁任沈姚卢"
@@ -150,7 +150,7 @@ def seed_if_empty(db: Session) -> None:
         e = Elder(house=house, name=rng.choice(SURNAMES) + rng.choice(["秀兰", "桂芳", "德明", "国华", "淑珍", "建国", "玉梅", "长根"]),
                   age=rng.randint(68, 91), phone=_phone(rng), lives_alone=i < 4, device_id=f"SOS-{1001 + i}",
                   checkin_time=rng.choice(["08:30", "09:00", "09:30"]),
-                  last_checkin=date.today() if rng.random() < 0.8 else date.today() - timedelta(days=1),
+                  last_checkin=cn_today() if rng.random() < 0.8 else cn_today() - timedelta(days=1),
                   consent_at=now - timedelta(days=rng.randint(1, 10)) if i < 9 else None, health_consent=i < 7)
         e.health_note = rng.choice(notes) if e.health_consent else ""
         e.contacts = [FamilyContact(name=_name(rng), phone=_phone(rng), relation=rel, priority=p + 1)
@@ -172,7 +172,7 @@ def seed_if_empty(db: Session) -> None:
         db.add(a)
     # 一条进行中的“未报平安”
     lazy = elders[3]
-    lazy.last_checkin = date.today() - timedelta(days=1)
+    lazy.last_checkin = cn_today() - timedelta(days=1)
     a = Alert(elder=lazy, kind="no_checkin", status="escalated", created_at=now - timedelta(minutes=18))
     a.events.append(AlertEvent(at=a.created_at, text=f"今日 {lazy.checkin_time} 未报平安，已语音提醒老人"))
     a.events.append(AlertEvent(at=a.created_at + timedelta(minutes=10), text=f"老人未响应，已短信提醒 {lazy.contacts[0].relation} {lazy.contacts[0].name}"))

@@ -1,5 +1,3 @@
-from datetime import date
-
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -9,7 +7,7 @@ from ..db import get_db
 from ..deps import require
 from ..models import Alert, Elder, FamilyContact, House, Staff
 from ..serial import alert_out, elder_out
-from ..timeutil import utcnow
+from ..timeutil import cn_today, utcnow
 
 router = APIRouter(prefix="/api/elders", tags=["老人与家属"])
 
@@ -49,7 +47,7 @@ def _apply(elder: Elder, body: ElderIn) -> None:
 
 @router.get("")
 def list_elders(db: Session = Depends(get_db), _: Staff = Depends(require("manager", "duty"))):
-    today = date.today()
+    today = cn_today()
     items = []
     for e in db.scalars(select(Elder).order_by(Elder.id)).all():
         data = elder_out(e)
