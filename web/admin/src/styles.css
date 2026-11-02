@@ -72,7 +72,7 @@ a { color: var(--brand); text-decoration: none; }
 .avatar.sm { width: 30px; height: 30px; font-size: 13px; }
 .avatar.pink { background: linear-gradient(145deg, #ff8fa8, #ff2d55); }
 .main { flex: 1; margin-left: var(--side); min-width: 0; }
-.page { padding: 30px 36px 48px; max-width: 1400px; }
+.page { padding: 30px 36px 48px; }
 .page-fill { height: 100vh; display: flex; flex-direction: column; padding-bottom: 24px; }
 
 .page-head { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 22px; }
@@ -355,7 +355,7 @@ details.more summary { cursor: pointer; font-size: 13px; color: var(--label2); m
 .token-box code { flex: 1; font-family: 'SF Mono', ui-monospace, Menlo, monospace; font-size: 13px; word-break: break-all; }
 
 /* ---------- 导出 ---------- */
-.export-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.export-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
 .export-card { background: #fff; border-radius: 18px; box-shadow: var(--shadow); padding: 22px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .export-card h3 { font-size: 16px; font-weight: 600; margin-top: 6px; }
 .export-card p { font-size: 13px; color: var(--label2); flex: 1; margin-bottom: 8px; }
