@@ -1,7 +1,7 @@
 import { Bot, Send, Zap } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
-import { ago, fmtClock } from '../format';
+import { ago, fmtClock, since } from '../format';
 import { useSession } from '../session';
 import type { Handoff } from '../types';
 import { Badge, Empty, Loading, PageHead, Segmented, useLoad, useToast } from '../ui';
@@ -21,16 +21,21 @@ export default function Handoffs() {
     const t = setInterval(reload, 4000);
     return () => clearInterval(t);
   }, [reload]);
+  // 没选中会话时默认打开第一条；已选中的会话不因列表还没刷新到它而被换掉
   useEffect(() => {
-    if (list && !list.some((h) => h.id === activeId)) setActiveId(list[0]?.id ?? null);
+    if (list && activeId === null) setActiveId(list[0]?.id ?? null);
   }, [list, activeId]);
+  const changeScope = (s: 'open' | 'closed') => {
+    setScope(s);
+    setActiveId(null);
+  };
 
   const simulate = async () => {
     const h = await api<Handoff>('/api/dev/handoff', { method: 'POST' });
     toast('已模拟一个转人工会话');
     setScope('open');
-    reload();
     setActiveId(h.id);
+    reload();
   };
 
   return (
@@ -52,7 +57,7 @@ export default function Handoffs() {
           <div className="chat-list-head">
             <Segmented
               value={scope}
-              onChange={setScope}
+              onChange={changeScope}
               options={[
                 { value: 'open', label: '进行中' },
                 { value: 'closed', label: '已结束' },
@@ -84,7 +89,9 @@ export default function Handoffs() {
                     </span>
                     <span className="cl-reason">{h.reason}</span>
                     <span className="cl-last">{h.last_message}</span>
-                    <span className="cl-time">{ago(h.last_at)}</span>
+                    <span className="cl-time">
+                      {h.status === 'waiting' ? `已等待 ${since(h.created_at) || '不到 1 分钟'}` : ago(h.last_at)}
+                    </span>
                   </button>
                 </li>
               ))}

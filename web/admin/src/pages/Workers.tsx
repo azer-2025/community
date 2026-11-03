@@ -7,7 +7,7 @@ import type { Worker } from '../types';
 import { Badge, Field, Loading, Modal, PageHead, Presence, useLoad, useToast } from '../ui';
 
 export default function Workers() {
-  const { can } = useSession();
+  const { can, meta } = useSession();
   const [list, reload] = useLoad(() => api<Worker[]>('/api/workers'));
   const [editing, setEditing] = useState<Worker | 'new' | null>(null);
   const today = String(((new Date().getDay() + 6) % 7) + 1);
@@ -102,7 +102,9 @@ export default function Workers() {
               </tbody>
             </table>
           </div>
-          <p className="foot-note">圆点为排班在岗日；今日一列高亮。未接单 15 分钟会自动改派（W4 定时任务）。</p>
+          <p className="foot-note">
+            圆点为排班在岗日；今日一列高亮。派单后 {meta.accept_timeout_minutes} 分钟内未接单算接单超时。
+          </p>
         </>
       )}
       <Presence>

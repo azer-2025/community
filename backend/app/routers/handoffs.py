@@ -26,8 +26,10 @@ def _get(db: Session, handoff_id: int) -> Handoff:
 
 @router.get("")
 def list_handoffs(scope: str = "open", db: Session = Depends(get_db), _: Staff = Depends(cs)):
+    # 待接入在最前，按转人工时间先来先接；进行中、已结束按最新在前
     order = case((Handoff.status == "waiting", 0), (Handoff.status == "active", 1), else_=2)
-    stmt = select(Handoff).order_by(order, Handoff.id.desc())
+    waiting_first_come = case((Handoff.status == "waiting", Handoff.created_at))
+    stmt = select(Handoff).order_by(order, waiting_first_come, Handoff.created_at.desc())
     stmt = (
         stmt.where(Handoff.status != "closed") if scope == "open" else stmt.where(Handoff.status == "closed").limit(50)
     )

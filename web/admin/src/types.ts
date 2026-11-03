@@ -14,6 +14,7 @@ export interface Meta {
   categories: string[];
   urgency: Record<string, string>;
   urgency_limit_minutes: Record<string, number>;
+  accept_timeout_minutes: number;
   ticket_status: Record<string, string>;
   ticket_transitions: Record<string, string[]>;
   alert_kind: Record<string, string>;
@@ -75,6 +76,18 @@ export interface House {
   area: number;
   label: string;
   residents: Resident[];
+}
+
+export interface HousePage {
+  buildings: string[];
+  units: string[];
+  /** 以下三个统计按筛选后的全部房屋算，不只算当前页 */
+  total: number;
+  residents: number;
+  activated: number;
+  page: number;
+  size: number;
+  items: House[];
 }
 
 export interface Notice {

@@ -2,6 +2,7 @@
 
 from . import rules
 from .models import Alert, Elder, Handoff, House, Notice, Resident, Ticket, Worker
+from .services import due_soon_at
 from .timeutil import iso, utcnow
 
 
@@ -56,7 +57,7 @@ def ticket_out(t: Ticket, detail: bool = False) -> dict:
         "due_at": iso(t.due_at),
         "finished_at": iso(t.finished_at),
         "overdue": is_open and t.due_at < now,
-        "due_soon": is_open and t.due_at >= now and (t.due_at - now) <= rules.URGENCY_LIMIT[t.urgency] / 4,
+        "due_soon": is_open and now <= t.due_at <= due_soon_at(t.urgency, now),
         "rating": t.rating,
     }
     if detail:
