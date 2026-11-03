@@ -32,7 +32,7 @@
 
 只能查、改本户工单；`create_ticket` 同一个 `idempotency_key` 重复调用返回同一张单。
 
-`escalate` 同一张单 1 小时内只能催一次，不改紧急度：催成功返回 `urged: true`；1 小时内再催返回 `urged: false` 和 `next_allowed_at`，不再通知（D-014）。
+`escalate` 同一张单 1 小时内只能催一次，不改紧急度：催成功返回 `urged: true`；1 小时内再催返回 `urged: false` 和 `next_allowed_at`，不再通知（D-015）。
 
 ## hys-dispatch 派单（W4，自动派单 · A）
 
