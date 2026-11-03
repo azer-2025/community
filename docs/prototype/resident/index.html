@@ -41,7 +41,8 @@ h1, h2, h3, p { margin: 0; }
 .top { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 14px; }
 .top h1 { font-size: 20px; font-weight: 650; letter-spacing: -0.01em; }
 .top span { color: var(--label3); }
-.side { position: sticky; top: 28px; }
+.side { position: sticky; top: 28px; max-height: calc(100vh - 56px); overflow-y: auto; padding-bottom: 8px; }
+.side::-webkit-scrollbar { width: 0; }
 .side h3 { font-size: 12px; font-weight: 600; color: var(--label3); margin: 18px 10px 6px; }
 .side h3:first-child { margin-top: 0; }
 .pg { display: flex; align-items: center; justify-content: space-between; width: 100%; border: 0; background: none; padding: 8px 10px; border-radius: 8px; text-align: left; color: var(--label); }
@@ -95,6 +96,7 @@ h1, h2, h3, p { margin: 0; }
 .btn:active { background: var(--brand-h); }
 .btn.ghost { background: var(--fill); color: var(--label); font-weight: 500; }
 .btn[disabled] { background: var(--fill); color: var(--label3); }
+.btn.danger { background: var(--red); }
 .toast { position: absolute; left: 50%; bottom: 120px; transform: translate(-50%, 8px); background: rgba(29, 29, 31, 0.9); color: #fff; font-size: 15px; padding: 10px 16px; border-radius: 12px; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s var(--ease-out); max-width: 300px; text-align: center; z-index: 9; }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 .ic { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
@@ -322,13 +324,56 @@ textarea.desc { width: 100%; min-height: 96px; border: 0; resize: none; font: in
 .act-hero h2 { font-size: 22px; font-weight: 700; line-height: 1.35; margin-top: 8px; }
 .act-hero p { font-size: 15px; color: var(--label2); margin-top: 4px; }
 .rated { color: var(--orange); letter-spacing: 1px; }
+/* ---------- B1-11 我的 / 绑定房屋 / 协议 ---------- */
+.me-head { display: flex; align-items: center; gap: 14px; padding: 16px 20px 2px; }
+.me-av { width: 56px; height: 56px; border-radius: 28px; background: var(--brand-t); color: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 600; flex: none; }
+.me-head h2 { font-size: 24px; font-weight: 700; }
+.me-head small { font-size: 14px; color: var(--label3); }
+.li .r { font-size: 14px; color: var(--label3); flex: none; }
+.li .hic { width: 36px; height: 36px; border-radius: 10px; background: var(--fill); color: var(--label2); display: flex; align-items: center; justify-content: center; flex: none; }
+.li .hic.on { background: var(--brand-t); color: var(--brand); }
+.li .hic .ic { width: 20px; height: 20px; }
+.m-foot { font-size: 13px; color: var(--label3); margin: 8px 4px 0; }
+.fsec .card.rows { padding: 0 16px; }
+.rows .frow { min-height: 54px; border-bottom: 1px solid var(--sep); }
+.rows .frow:last-child { border-bottom: 0; }
+.frow .k { width: 60px; flex: none; color: var(--label2); font-size: 16px; }
+.frow .v { flex: 1; min-width: 0; }
+.frow .v.ph { color: #c4c4c7; }
+.fin { flex: 1; min-width: 0; border: 0; outline: none; font: inherit; font-size: 17px; background: none; padding: 0; }
+.fin::placeholder { color: #c4c4c7; }
+.frow button[disabled] { color: var(--label3); }
+.chk { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; color: var(--label2); padding: 2px 4px; line-height: 1.5; cursor: pointer; }
+.chk i { width: 20px; height: 20px; border-radius: 10px; border: 1.5px solid #c4c4c7; flex: none; margin-top: 1px; display: flex; align-items: center; justify-content: center; }
+.chk.on i { background: var(--brand); border-color: var(--brand); }
+.chk.on i::after { content: ''; width: 9px; height: 5px; border: solid #fff; border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); }
+.chk span[data-agree] { color: var(--brand); }
+.pk label { display: block; font-size: 14px; color: var(--label3); margin: 14px 4px 8px; }
+.pk .opts2 { display: flex; gap: 8px; flex-wrap: wrap; }
+.pk .opts2 button, .rooms button { height: 40px; border-radius: 10px; border: 1px solid var(--sep); background: var(--card); font-size: 16px; padding: 0 16px; }
+.pk .opts2 button.on, .rooms button.on { border-color: var(--brand); color: var(--brand); background: var(--brand-t); font-weight: 600; }
+.pk input { width: 100%; height: 40px; border-radius: 10px; border: 1px solid var(--sep); padding: 0 12px; font-size: 16px; outline: none; background: var(--card); margin-bottom: 8px; }
+.pk input:focus { border-color: rgba(15, 123, 108, 0.5); }
+.rooms { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-height: 184px; overflow-y: auto; }
+.rooms button { padding: 0; font-size: 15px; font-variant-numeric: tabular-nums; }
+.rooms .none { grid-column: 1 / -1; text-align: center; color: var(--label3); font-size: 14px; padding: 16px 0; }
+.res { margin: 44px 24px 0; text-align: center; }
+.res .big { width: 64px; height: 64px; border-radius: 32px; margin: 0 auto; display: flex; align-items: center; justify-content: center; background: var(--green-t); color: var(--green); }
+.res .big.fail { background: var(--orange-t); color: var(--orange); }
+.res .big .ic { width: 34px; height: 34px; stroke-width: 2.2; }
+.res h2 { font-size: 22px; font-weight: 700; margin-top: 16px; }
+.res p { font-size: 16px; color: var(--label2); margin-top: 6px; line-height: 1.6; }
+.res-list { margin: 24px 16px 0; padding: 14px 16px 14px 34px; font-size: 15px; color: var(--label2); line-height: 1.7; }
+.sheet .opts button.danger { color: var(--red); }
+.sheet .link { display: block; margin: 12px auto 0; border: 0; background: none; color: var(--brand); font-size: 15px; height: 32px; }
+.sheet .chg { padding: 12px 16px 12px 34px; font-size: 15px; line-height: 1.6; }
 </style>
 </head>
 <body>
 <div class="viewer">
   <div class="top">
     <h1>居民端原型</h1>
-    <span>B1-08 首页与对话 · B1-09 报修与工单 · B1-10 评价与通知活动 · 演示数据，可点击 · 给 A 确认可实现性</span>
+    <span>B1-08 首页与对话 · B1-09 报修与工单 · B1-10 评价与通知活动 · B1-11 我的 · 演示数据，可点击 · 给 A 确认可实现性</span>
   </div>
 
   <nav class="side" id="side">
@@ -348,7 +393,13 @@ textarea.desc { width: 100%; min-height: 96px; border: 0; resize: none; font: in
     <button class="pg" data-go="acts">社区活动</button>
     <button class="pg" data-go="act">活动详情</button>
     <h3>B1-11 我的</h3>
-    <button class="pg" disabled>我的 / 绑定房屋 <small>待做</small></button>
+    <button class="pg" data-go="mine">我的</button>
+    <button class="pg" data-switch>切换房屋 <small>弹窗</small></button>
+    <button class="pg" data-go="bind" data-mode="first">绑定房屋 <small>首次</small></button>
+    <button class="pg" data-go="bind" data-mode="add">绑定房屋 <small>再添一套</small></button>
+    <button class="pg" data-go="bindres" data-res="fail">绑定结果 <small>没核对上</small></button>
+    <button class="pg" data-go="agree">用户协议与隐私政策</button>
+    <button class="pg" data-reagree>协议更新 <small>重新同意</small></button>
     <p class="legend">数据全部是演示数据：房屋、工单、通知、活动取自后台演示库的格式；分类、紧急度、时限取自 <code>rules.py</code>。对话是写好的脚本，不调真实智能体。</p>
   </nav>
 
@@ -376,7 +427,7 @@ textarea.desc { width: 100%; min-height: 96px; border: 0; resize: none; font: in
           <div class="oa-sub" id="oa-sub">
             <button data-go="home">首页</button>
             <button data-go="tickets">我的工单</button>
-            <button data-off="B1-11">绑定房屋</button>
+            <button data-go="bind" data-mode="add">绑定房屋</button>
           </div>
         </div>
         <div class="home-ind" style="background:#f7f7f7"></div>
@@ -386,9 +437,9 @@ textarea.desc { width: 100%; min-height: 96px; border: 0; resize: none; font: in
       <section class="page" id="p-home">
         <div class="scroll">
           <div class="home-head">
-            <button class="house" data-off="B1-11">
+            <button class="house" data-switch>
               <svg class="ic" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>
-              1栋2单元0302
+              <span class="cur-house">1栋2单元0302</span>
               <svg class="ic" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M6 9l6 6 6-6"/></svg>
             </button>
             <h2>李秀兰，下午好</h2>
@@ -444,7 +495,7 @@ textarea.desc { width: 100%; min-height: 96px; border: 0; resize: none; font: in
         <div class="tabbar">
           <button class="on"><svg class="ic" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>首页</button>
           <button data-go="chat"><svg class="ic" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>管家</button>
-          <button data-off="B1-11"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>我的</button>
+          <button data-go="mine"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>我的</button>
         </div>
         <div class="home-ind" style="background:rgba(250,250,252,.96)"></div>
       </section>
@@ -477,7 +528,7 @@ textarea.desc { width: 100%; min-height: 96px; border: 0; resize: none; font: in
         <div class="nav"><button class="back" data-back><svg class="ic" viewBox="0 0 24 24" style="width:22px;height:22px;stroke-width:2.2"><path d="M15 6l-6 6 6 6"/></svg>返回</button><div class="t"><b>填表报修</b></div><span></span></div>
         <div class="scroll">
           <div class="fsec"><label>报修地址</label>
-            <div class="card"><div class="frow"><span>1栋2单元0302</span><button data-off="B1-11">切换房屋</button></div></div>
+            <div class="card"><div class="frow"><span class="cur-house">1栋2单元0302</span><button data-switch>切换房屋</button></div></div>
           </div>
           <div class="fsec"><label>哪类问题<em>*</em></label><div class="cats" id="f-cats"></div></div>
           <div class="fsec"><label>问题描述<em>*</em></label>
@@ -496,7 +547,7 @@ textarea.desc { width: 100%; min-height: 96px; border: 0; resize: none; font: in
 
       <!-- 我的工单 -->
       <section class="page" id="p-tickets">
-        <div class="nav"><button class="back" data-back><svg class="ic" viewBox="0 0 24 24" style="width:22px;height:22px;stroke-width:2.2"><path d="M15 6l-6 6 6 6"/></svg>返回</button><div class="t"><b>我的工单</b><small>1栋2单元0302</small></div><button class="act" data-go="form">报修</button></div>
+        <div class="nav"><button class="back" data-back><svg class="ic" viewBox="0 0 24 24" style="width:22px;height:22px;stroke-width:2.2"><path d="M15 6l-6 6 6 6"/></svg>返回</button><div class="t"><b>我的工单</b><small class="cur-house">1栋2单元0302</small></div><button class="act" data-go="form">报修</button></div>
         <div class="seg" id="t-seg"><button class="on" data-tab="open">进行中</button><button data-tab="end">已结束</button></div>
         <div class="scroll"><div class="tlist" id="t-list"></div></div>
         <div class="home-ind"></div>
@@ -545,6 +596,35 @@ textarea.desc { width: 100%; min-height: 96px; border: 0; resize: none; font: in
         <div class="home-ind" style="background:rgba(250,250,252,.96)"></div>
       </section>
 
+      <!-- B1-11 我的 -->
+      <section class="page" id="p-mine">
+        <div class="scroll" id="m-body"></div>
+        <div class="tabbar">
+          <button data-go="home"><svg class="ic" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>首页</button>
+          <button data-go="chat"><svg class="ic" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>管家</button>
+          <button class="on"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>我的</button>
+        </div>
+        <div class="home-ind" style="background:rgba(250,250,252,.96)"></div>
+      </section>
+      <section class="page" id="p-bind">
+        <div class="nav"><button class="back" data-back><svg class="ic" viewBox="0 0 24 24" style="width:22px;height:22px;stroke-width:2.2"><path d="M15 6l-6 6 6 6"/></svg>返回</button><div class="t"><b id="b-title">绑定房屋</b></div><span></span></div>
+        <div class="scroll" id="b-body"></div>
+        <div class="bar"><button class="btn" id="b-submit" disabled>绑定</button></div>
+        <div class="home-ind" style="background:rgba(250,250,252,.96)"></div>
+      </section>
+      <section class="page" id="p-bindres">
+        <div class="nav"><button class="back" data-back><svg class="ic" viewBox="0 0 24 24" style="width:22px;height:22px;stroke-width:2.2"><path d="M15 6l-6 6 6 6"/></svg>返回</button><div class="t"><b>绑定结果</b></div><span></span></div>
+        <div class="scroll" id="br-body"></div>
+        <div class="bar" id="br-bar"></div>
+        <div class="home-ind" style="background:rgba(250,250,252,.96)"></div>
+      </section>
+      <section class="page" id="p-agree">
+        <div class="nav"><button class="back" data-back><svg class="ic" viewBox="0 0 24 24" style="width:22px;height:22px;stroke-width:2.2"><path d="M15 6l-6 6 6 6"/></svg>返回</button><div class="t"><b>协议与隐私</b></div><span></span></div>
+        <div class="seg" id="ag-seg"><button data-ag="terms">用户协议</button><button data-ag="privacy">隐私政策</button></div>
+        <div class="scroll" id="ag-body"></div>
+        <div class="home-ind"></div>
+      </section>
+
       <div class="mask" id="mask"><div class="sheet" id="sheet"></div></div>
       <div class="toast" id="toast"></div>
     </div>
@@ -555,7 +635,8 @@ textarea.desc { width: 100%; min-height: 96px; border: 0; resize: none; font: in
 
 <script>
 // ---------------- 演示数据（格式与后台演示库一致） ----------------
-const ME = { name: '李秀兰', house: '1栋2单元0302' };
+const ME = { name: '李秀兰', house: '1栋2单元0302' }; // house = 当前房屋，在「我的」或首页左上角切换（B1-11）
+const HOME0 = '1栋2单元0302'; // 演示工单默认都属于这套房
 // 工单：状态名取自 rules.TICKET_STATUS；处理记录的动作名与后台 TicketEvent 一致（建单 / 派单 / 处理中 / 待验收 / 已完成 / 已关闭）
 const CATS = ['水电', '管道漏水', '门窗门锁', '电梯', '燃气', '公共设施', '其他'];
 const STATUS_TIP = {
@@ -671,7 +752,7 @@ let newSeq = 4; // 今天已有 T261103001～003
 function addTicket({ title, category, urgency, desc, photos, via }) {
   const no = `T261103${String(newSeq++).padStart(3, '0')}`;
   const t = {
-    no, title, category, urgency, status: '待派单', worker: null, created: '今天 14:10', due: dueText(urgency), photos, desc,
+    no, house: ME.house, title, category, urgency, status: '待派单', worker: null, created: '今天 14:10', due: dueText(urgency), photos, desc,
     events: [['今天 14:10', ME.name, '建单', `${urgency} · ${category}（${via}）`]],
   };
   TICKETS.unshift(t);
@@ -679,6 +760,8 @@ function addTicket({ title, category, urgency, desc, photos, via }) {
   return t;
 }
 const findT = (no) => TICKETS.find((t) => t.no === no);
+// 工单按当前房屋返回（D-014：同一套房的家人互相能看到）
+const myTickets = () => TICKETS.filter((t) => (t.house || HOME0) === ME.house);
 // 通知：按发布时间倒序，置顶的排最前；只取已发布的。read = 本人已读；blocks = 富文本正文（真实接口是过滤后的 HTML）
 const NOTICES = [
   {
@@ -864,6 +947,66 @@ const ANN = {
 };
 
 Object.assign(ANN, {
+  mine: {
+    title: '我的',
+    sub: '底部「我的」、公众号菜单「我的」进入。显示本人信息、已绑定的房屋、常用入口和协议。点房屋可设为当前或解绑；切换房屋也可以点首页左上角的房号。',
+    rows: [
+      ['头部', '姓名、脱敏手机号', '居民身份接口 <code>GET /api/resident/me</code>（W3-A04；智能体对应 <code>get_current_resident</code>）', 'A'],
+      ['我的房屋', '已绑定的房屋、身份（业主 / 家属 / 租户）、哪套是当前房屋', '同上；智能体对应 <code>list_my_houses</code>', 'A'],
+      ['切换房屋', '底部弹窗选一套设为当前；首页、我的工单、报修地址随之变化', '切换接口（一人多房，W7）', 'A'],
+      ['解绑', '二次确认后解绑；解绑最后一套回到绑定页', '解绑接口（解绑与换绑，W7）', 'A'],
+      ['常用', '进行中的工单数、已报名的活动数、未读通知数', '工单列表 W3-A09（A）；活动、通知接口（B）', 'B'],
+      ['物业服务中心', '电话', '居民端配置下发，和工单详情「打电话」是同一个号码', 'B'],
+      ['协议', '用户协议、隐私政策、已同意的版本', '见「用户协议与隐私政策」页', 'B'],
+    ],
+    ask: [
+      '一人多房：现在 <code>Resident</code> 一行只有一个 <code>house_id</code>。建议每套房各一条 <code>Resident</code>（和物业台账一致），再加一张居民账号表（微信 <code>openid</code>、手机号、当前房屋），一个账号关联多条 <code>Resident</code>。你看这样行不行？',
+      '切换房屋后，首页、我的工单、报修地址、对话里的智能体都按当前房屋；当前房屋记在服务端账号上，换手机也保持，令牌里的 <code>house_id</code> 随切换重新签发。',
+      '解绑要二次确认；解绑后看不到这套房的工单和通知，工单数据保留；解绑最后一套房后回到未绑定状态，进任何页面都先跳绑定页（D-015）。',
+      '一期不在居民端改手机号：换号的居民先由管家在后台改台账里的手机号，再用新手机号重新绑定。',
+    ],
+  },
+  bind: {
+    title: '绑定房屋',
+    sub: '两种情况：首次绑定（要验手机号、勾选协议）；已绑定的居民再添一套房（不再验手机号）。演示：选 3栋1单元0801、姓名填「李秀兰」能核对上；首次绑定时手机号填 13800005621；其他组合会核对失败。',
+    rows: [
+      ['手机号', '首次绑定：手机号 + 6 位验证码，60 秒后才能重发；再添一套：显示已验证的手机号', '验证码接口（手机号验证码，W3）', 'A'],
+      ['房屋', '楼栋 → 单元 → 房号逐级选，房号可输入筛选', '房屋选择接口（绑定房屋，W3），只返回房号', 'A'],
+      ['姓名', '与物业登记的一致', '提交时和台账核对', 'A'],
+      ['协议', '首次绑定必须勾选同意', '记录同意的版本和时间（见协议页问题）', 'B'],
+      ['提交', '姓名 + 手机号 + 房号与台账核对，成功或失败都进结果页', '绑定接口（绑定房屋，W3）', 'A'],
+    ],
+    ask: [
+      '核对口径：姓名 + 手机号 + 房号和台账（<code>Resident</code> 表）里同一条记录一致就绑定成功，并把 <code>activated</code> 置为是；身份（业主 / 家属 / 租户）取台账，不让居民选。台账里没有的人（比如没登记的家属、租户）一期不做「业主审核」，提示去物业登记。',
+      '已绑定的居民再添一套房，不再验手机号，用账号上已验证的手机号核对。',
+      '房号选择接口按楼栋 → 单元 → 房号逐级返回，只返回房号、不返回住户；核对失败 5 次后 1 小时内不能再试，防止拿房号试出住户信息。',
+    ],
+  },
+  bindres: {
+    title: '绑定结果',
+    sub: '成功：显示房号和身份；首次绑定的直接设为当前房屋，再添的一套可以马上切换过去。失败：不说具体哪一项不对，只列可能的原因，给物业服务中心电话。',
+    rows: [
+      ['成功', '房号、身份、是否当前房屋', '绑定接口返回', 'A'],
+      ['失败', '可能的原因、物业服务中心电话', '绑定接口返回失败；电话随居民端配置下发', 'A'],
+    ],
+    ask: [
+      '核对失败时不告诉居民是姓名、手机号还是房号不对，统一提示「和物业登记的信息对不上」，避免被用来试出住户信息。',
+    ],
+  },
+  agree: {
+    title: '用户协议与隐私政策',
+    sub: '从首次绑定的勾选框、「我的」进入。协议有重要更新时，下次打开居民端弹窗请居民重新同意（左侧「协议更新」可以看弹窗）。正文是 B 起草的草稿，物业确认待实地。',
+    rows: [
+      ['正文', '用户协议、隐私政策两篇，富文本', '居民端静态页面（用户协议与隐私政策，W6）', 'B'],
+      ['版本', '当前版本号和生效日期', '后端配置', 'B'],
+      ['同意记录', '居民同意的版本和时间', '居民账号表加字段（见下方问题）', 'A'],
+      ['更新弹窗', '版本变了就弹，列出这次改了什么；不同意不能继续用，但能看协议、打物业电话', '<code>GET /api/resident/me</code> 返回已同意版本和当前版本', 'B'],
+    ],
+    ask: [
+      '首次绑定必须勾选同意；居民账号表加 <code>agreed_version</code>、<code>agreed_at</code> 两个字段（你的表，带迁移），当前版本号放后端配置，<code>GET /api/resident/me</code> 一起返回，两边不一致就弹窗重新同意。',
+      '不同意新版本就不能报修、查进度、问管家，只能看协议和拨物业电话；协议页和正文归 B（W6 用户协议与隐私政策）。',
+    ],
+  },
   rate: {
     title: '评价页',
     sub: '工单「已完成」后可评价。入口：工单详情底部「去评价」、我的工单里的「去评价」提示、完工通知里的链接。星级必选，标签和文字选填；提交后回到工单详情显示评价。',
@@ -953,7 +1096,8 @@ function go(page, push = true) {
   if (cur === page && !['detail', 'notice', 'act', 'rate'].includes(page)) return;
   if (push && cur !== page) stack.push(page);
   $$('.page').forEach((p) => p.classList.toggle('on', p.id === 'p-' + page));
-  $$('.pg').forEach((b) => b.classList.toggle('on', b.dataset.go === page || (page === 'detail' && b.dataset.ticket === curNo)));
+  $$('.pg').forEach((b) => b.classList.toggle('on', (b.dataset.go === page && (!b.dataset.mode || b.dataset.mode === bindMode) && (!b.dataset.res || b.dataset.res === bindRes))
+    || (page === 'detail' && b.dataset.ticket === curNo)));
   $('#mask').classList.remove('on');
   $('#oa-sub').classList.remove('on');
   renderAnn(page);
@@ -965,6 +1109,10 @@ function go(page, push = true) {
   if (page === 'notice') renderNotice();
   if (page === 'acts') renderActs();
   if (page === 'act') renderAct();
+  if (page === 'mine') renderMine();
+  if (page === 'bind') renderBind();
+  if (page === 'bindres') renderBindRes();
+  if (page === 'agree') renderAgree();
   $('#p-' + page).querySelector('.scroll')?.scrollTo(0, 0);
 }
 function back() {
@@ -1002,6 +1150,8 @@ function renderAnn(page) {
 document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-go],[data-off],[data-chat],[data-say],[data-ticket],[data-back]');
   if (t) {
+    if (t.dataset.mode) bindMode = t.dataset.mode;
+    if (t.dataset.res) bindRes = t.dataset.res;
     if (t.dataset.go) go(t.dataset.go);
     else if (t.dataset.ticket) openTicket(t.dataset.ticket);
     else if (t.dataset.back !== undefined) back();
@@ -1185,7 +1335,7 @@ async function submitRepair(btn) {
 }
 
 async function progress() {
-  const open = TICKETS.filter((t) => OPEN_ST.includes(t.status));
+  const open = myTickets().filter((t) => OPEN_ST.includes(t.status));
   if (!open.length) return ai('您家现在没有进行中的工单。');
   await ai(`您家有 ${open.length} 张工单在进行中：`);
   for (const t of open) {
@@ -1203,7 +1353,7 @@ async function progress() {
 }
 function urge(text) {
   const no = (text.match(/T\d{9}/) || [])[0];
-  const t = (no && findT(no)) || TICKETS.find((x) => OPEN_ST.includes(x.status) && x.status !== '待验收');
+  const t = (no && findT(no)) || myTickets().find((x) => OPEN_ST.includes(x.status) && x.status !== '待验收');
   if (!t) return ai('您家现在没有需要催的工单。');
   if (t.urged) return ai(`「${t.title}」刚催过，同一张单 1 小时内只能催一次，${URGE_AGAIN} 以后可以再催。着急的话可以说「转人工」。`);
   t.urged = true;
@@ -1270,8 +1420,8 @@ function tkCard(t) {
     <div class="tk-meta"><em>${t.no}</em><em>${when}</em></div>${need}</button>`;
 }
 function renderTickets() {
-  const open = TICKETS.filter((t) => OPEN_ST.includes(t.status));
-  const ended = TICKETS.filter((t) => !OPEN_ST.includes(t.status));
+  const open = myTickets().filter((t) => OPEN_ST.includes(t.status));
+  const ended = myTickets().filter((t) => !OPEN_ST.includes(t.status));
   if (tab === 'open') {
     $('#t-list').innerHTML = open.length ? open.map(tkCard).join('') : '<div class="empty">没有进行中的工单</div>';
   } else {
@@ -1318,7 +1468,7 @@ function renderDetail() {
        <button class="call" data-call title="经物业客服联系师傅"><svg class="ic" viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></button></div>`
     : '';
   const rows = [
-    ['工单号', t.no], ['地址', ME.house], ['分类', t.category],
+    ['工单号', t.no], ['地址', t.house || HOME0], ['分类', t.category],
     ['紧急度', `<span class="pill ${URG_PILL[t.urgency]}">${t.urgency}</span>`], ['报修时间', t.created], ['描述', esc(t.desc)],
   ];
   if (t.photos) rows.push(['我的照片', pics(t.photos)]);
@@ -1524,6 +1674,272 @@ document.addEventListener('click', (e) => {
   }
 });
 
+// ---------------- B1-11：我的 / 切换房屋 / 绑定房屋 / 协议 ----------------
+// 已绑定的房屋；身份（业主 / 家属 / 租户）取自物业台账，居民不能自己选
+const HOUSES = [
+  { label: '1栋2单元0302', relation: '业主' },
+  { label: '2栋1单元0502', relation: '家属' },
+];
+// 演示用台账（房号 → 登记的住户）。真实核对在后端，居民端拿不到台账
+const LEDGER = {
+  '1栋2单元0302': [['李秀兰', '13800005621', '业主']],
+  '2栋1单元0502': [['王建国', '13900001234', '业主'], ['李秀兰', '13800005621', '家属']],
+  '3栋1单元0801': [['王芳', '13700008866', '业主'], ['李秀兰', '13800005621', '家属']],
+};
+const PHONE = '13800005621';
+const PM_TEL = '027-8888 6688'; // 演示号码；真实号码随居民端配置下发
+const AGREED = '1.0（2026 年 11 月 1 日）';
+const maskPhone = (p) => `${p.slice(0, 3)}****${p.slice(-4)}`;
+const HOUSE_SVG = '<svg class="ic" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>';
+let bindMode = 'add'; // first = 首次绑定（要验手机号、勾协议）；add = 已绑定再添一套
+let bindRes = 'ok';
+let lastBound = '';
+
+function renderHouse() {
+  $$('.cur-house').forEach((el) => { el.textContent = ME.house || '未绑定房屋'; });
+}
+function renderMine() {
+  const open = myTickets().filter((t) => OPEN_ST.includes(t.status)).length;
+  const signed = ACTIVITIES.filter((a) => a.mine && !a.ended).length;
+  const unread = NOTICES.filter((n) => !n.read).length;
+  const houses = HOUSES.map((h) => {
+    const cur = h.label === ME.house;
+    return `<button class="li" data-house="${h.label}"><i class="hic${cur ? ' on' : ''}">${HOUSE_SVG}</i><div class="tx"><b>${h.label}</b><small>${h.relation}${cur ? ' · 当前房屋' : ''}</small></div>${CHEV}</button>`;
+  }).join('');
+  const row = (attr, title, right) => `<button class="li" ${attr}><div class="tx"><b>${title}</b></div><span class="r">${right}</span>${CHEV}</button>`;
+  $('#m-body').innerHTML = `<div class="me-head"><div class="me-av">${ME.name[0]}</div><div><h2>${ME.name}</h2><small>${maskPhone(PHONE)} · 手机号已验证</small></div></div>
+    <div class="sec"><div class="sec-h"><h3>我的房屋</h3><button data-go="bind" data-mode="add">添加</button></div>
+      <div class="card list">${houses || '<div class="empty" style="padding:24px 0">还没有绑定房屋</div>'}</div></div>
+    <div class="sec"><div class="card list">
+      ${row('data-go="tickets"', '我的工单', open ? `${open} 张进行中` : '')}
+      ${row('data-my-acts', '我的活动报名', signed ? `${signed} 场` : '')}
+      ${row('data-go="notices"', '社区通知', unread ? `${unread} 条未读` : '')}
+    </div></div>
+    <div class="sec"><div class="card list">
+      ${row('data-tel', '物业服务中心', PM_TEL)}
+      ${row('data-agree="terms"', '用户协议', '')}
+      ${row('data-agree="privacy"', '隐私政策', '')}
+    </div><p class="m-foot">已同意的协议版本：${AGREED}</p></div><div class="foot-gap"></div>`;
+}
+function afterSwitch(label) {
+  ME.house = label;
+  renderHouse();
+  renderTickets();
+  const page = stack[stack.length - 1];
+  if (page === 'mine') renderMine();
+  closeSheet();
+  toast(`已切换到 ${label}`);
+}
+function openSwitch() {
+  openSheet(`<h3>切换房屋</h3><p>首页、我的工单、报修地址都按当前房屋</p>
+    <div class="opts">${HOUSES.map((h) => `<button class="${h.label === ME.house ? 'on' : ''}" data-sw="${h.label}">${h.label} · ${h.relation}</button>`).join('')}</div>
+    <div class="bar"><button class="btn ghost" data-go="bind" data-mode="add">添加房屋</button></div>`);
+}
+function openHouse(label) {
+  const h = HOUSES.find((x) => x.label === label);
+  const cur = label === ME.house;
+  openSheet(`<h3>${label}</h3><p>${h.relation}${cur ? ' · 当前房屋' : ''}</p>
+    <div class="opts">${cur ? '' : `<button data-sw="${label}">设为当前房屋</button>`}<button class="danger" data-unbind="${label}">解绑这套房</button></div>
+    <div class="bar"><button class="btn ghost" data-sheet-close>取消</button></div>`);
+}
+
+// 绑定表单
+const bf = { phone: '', code: '', left: 0, b: '', u: '', r: '', name: '', agree: false, q: '' };
+let codeTimer;
+const bfHouse = () => (bf.b && bf.u && bf.r ? `${bf.b}${bf.u}${bf.r}` : '');
+function bindReady() {
+  const first = bindMode === 'first';
+  return bfHouse() && bf.name.trim() && (!first || (/^1\d{10}$/.test(bf.phone) && /^\d{6}$/.test(bf.code) && bf.agree));
+}
+function renderBind() {
+  const first = bindMode === 'first';
+  if (!first) Object.assign(bf, { name: ME.name });
+  $('#b-title').textContent = first ? '绑定房屋' : '添加房屋';
+  const phone = first
+    ? `<div class="frow"><span class="k">手机号</span><input class="fin" id="bf-phone" type="tel" maxlength="11" placeholder="物业登记的手机号" value="${bf.phone}"><button id="bf-send">获取验证码</button></div>
+       <div class="frow"><span class="k">验证码</span><input class="fin" id="bf-code" inputmode="numeric" maxlength="6" placeholder="6 位数字" value="${bf.code}"></div>`
+    : `<div class="frow"><span class="k">手机号</span><span class="v">${maskPhone(PHONE)}</span><small>已验证</small></div>`;
+  $('#b-body').innerHTML = `<p class="tip" style="margin-top:14px">${first ? '绑定后可以报修、查工单进度、收社区通知。' : '再绑定一套房，比如父母家或子女家。'}填写的信息会和物业登记的住户信息核对。</p>
+    <div class="fsec"><div class="card rows">${phone}</div></div>
+    <div class="fsec"><div class="card rows">
+      <div class="frow" data-pick style="cursor:pointer"><span class="k">房屋</span><span class="v${bfHouse() ? '' : ' ph'}">${bfHouse() || '选择楼栋、单元、房号'}</span>${CHEV}</div>
+      <div class="frow"><span class="k">姓名</span><input class="fin" id="bf-name" maxlength="20" placeholder="与物业登记的姓名一致" value="${bf.name}"></div>
+    </div></div>
+    ${first ? `<div class="fsec"><div class="chk${bf.agree ? ' on' : ''}" id="bf-agree"><i></i><div>我已阅读并同意<span data-agree="terms">《用户协议》</span>和<span data-agree="privacy">《隐私政策》</span></div></div></div>` : ''}
+    <div class="foot-gap"></div>`;
+  updSend();
+  $('#b-submit').disabled = !bindReady();
+}
+function updSend() {
+  const b = $('#bf-send');
+  if (!b) return;
+  b.disabled = bf.left > 0 || !/^1\d{10}$/.test(bf.phone);
+  b.textContent = bf.left > 0 ? `${bf.left} 秒后重发` : '获取验证码';
+}
+$('#b-body').addEventListener('input', (e) => {
+  if (e.target.id === 'bf-phone') { bf.phone = e.target.value.replace(/\D/g, ''); updSend(); }
+  if (e.target.id === 'bf-code') bf.code = e.target.value.replace(/\D/g, '');
+  if (e.target.id === 'bf-name') bf.name = e.target.value;
+  $('#b-submit').disabled = !bindReady();
+});
+$('#b-body').addEventListener('click', (e) => {
+  if (e.target.closest('#bf-send')) {
+    bf.left = 60;
+    clearInterval(codeTimer);
+    codeTimer = setInterval(() => { bf.left -= 1; updSend(); if (bf.left <= 0) clearInterval(codeTimer); }, 1000);
+    updSend();
+    toast('验证码已发送（演示：填任意 6 位数字）');
+  } else if (e.target.closest('#bf-agree') && !e.target.closest('[data-agree]')) {
+    bf.agree = !bf.agree;
+    $('#bf-agree').classList.toggle('on', bf.agree);
+    $('#b-submit').disabled = !bindReady();
+  } else if (e.target.closest('[data-pick]')) openPicker();
+});
+
+// 选房：楼栋 → 单元 → 房号，逐级查询，只返回房号不返回住户
+const BLDS = ['1栋', '2栋', '3栋'];
+const UNITS = ['1单元', '2单元'];
+const ROOMS = Array.from({ length: 18 }, (_, f) => ['01', '02'].map((r) => String(f + 1).padStart(2, '0') + r)).flat();
+const pick = { b: '', u: '', r: '', q: '' };
+function renderPicker() {
+  const opt = (k, xs) => xs.map((x) => `<button class="${pick[k] === x ? 'on' : ''}" data-pk-${k}="${x}">${x}</button>`).join('');
+  const rooms = ROOMS.filter((r) => r.includes(pick.q));
+  $('#pk').innerHTML = `<label>楼栋</label><div class="opts2">${opt('b', BLDS)}</div>
+    ${pick.b ? `<label>单元</label><div class="opts2">${opt('u', UNITS)}</div>` : ''}
+    ${pick.u ? `<label>房号</label><input id="pk-q" inputmode="numeric" placeholder="输入房号筛选，如 0302" value="${pick.q}">
+      <div class="rooms">${rooms.length ? opt('r', rooms) : '<div class="none">没有这个房号</div>'}</div>` : ''}`;
+  $('#pk-ok').disabled = !(pick.b && pick.u && pick.r);
+}
+function openPicker() {
+  Object.assign(pick, { b: bf.b, u: bf.u, r: bf.r, q: '' });
+  openSheet(`<h3>选择房屋</h3><div class="pk" id="pk"></div>
+    <div class="bar"><button class="btn ghost" data-sheet-close>取消</button><button class="btn" id="pk-ok" disabled>确定</button></div>`);
+  renderPicker();
+}
+$('#sheet').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pk-b],[data-pk-u],[data-pk-r]');
+  if (b) {
+    if (b.dataset.pkB) Object.assign(pick, { b: b.dataset.pkB, u: '', r: '', q: '' });
+    if (b.dataset.pkU) Object.assign(pick, { u: b.dataset.pkU, r: '', q: '' });
+    if (b.dataset.pkR) pick.r = b.dataset.pkR;
+    renderPicker();
+  } else if (e.target.closest('#pk-ok')) {
+    Object.assign(bf, { b: pick.b, u: pick.u, r: pick.r });
+    closeSheet();
+    renderBind();
+  }
+});
+$('#sheet').addEventListener('input', (e) => {
+  if (e.target.id !== 'pk-q') return;
+  pick.q = e.target.value.replace(/\D/g, '');
+  const pos = e.target.selectionStart;
+  renderPicker();
+  const q = $('#pk-q');
+  q.focus();
+  q.setSelectionRange(pos, pos);
+});
+$('#b-submit').onclick = () => {
+  const label = bfHouse();
+  if (HOUSES.some((h) => h.label === label)) return toast('这套房已经绑定过了');
+  const phone = bindMode === 'first' ? bf.phone : PHONE;
+  const hit = (LEDGER[label] || []).find(([n, p]) => n === bf.name.trim() && p === phone);
+  if (hit) {
+    HOUSES.push({ label, relation: hit[2] });
+    lastBound = label;
+    if (bindMode === 'first' || !ME.house) { ME.house = label; renderHouse(); renderTickets(); }
+    bindRes = 'ok';
+    Object.assign(bf, { b: '', u: '', r: '', code: '' });
+  } else bindRes = 'fail'; // 失败时保留已填内容，「重新填写」回来可以直接改
+  go('bindres');
+};
+function renderBindRes() {
+  const ok = bindRes === 'ok' && lastBound;
+  const h = ok && HOUSES.find((x) => x.label === lastBound);
+  $('#br-body').innerHTML = ok
+    ? `<div class="res"><div class="big"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></div>
+        <h2>绑定成功</h2><p>${h.label} · ${h.relation}<br>${h.label === ME.house ? '已设为当前房屋' : '可以在「我的」或首页左上角切换到这套房'}</p></div>`
+    : `<div class="res"><div class="big fail"><svg class="ic" viewBox="0 0 24 24"><path d="M12 7v6M12 17h.01"/></svg></div>
+        <h2>没有核对上</h2><p>填写的信息和物业登记的住户信息对不上，<br>请联系物业服务中心核实。</p></div>
+       <ol class="card res-list"><li>姓名、房号是否填对</li><li>手机号是否是在物业登记的那个</li><li>家属、租户如果还没在物业登记，请先到物业服务中心登记</li></ol>`;
+  $('#br-bar').innerHTML = ok
+    ? (h.label === ME.house ? '<button class="btn" data-go="home">去首页</button>' : `<button class="btn ghost" data-go="mine">完成</button><button class="btn" data-sw="${h.label}">切换到这套房</button>`)
+    : `<button class="btn ghost" data-tel>打电话给物业</button><button class="btn" data-back>重新填写</button>`;
+}
+
+// 协议与隐私政策（正文由 B 起草，物业确认待实地）
+const AGREE = {
+  terms: [
+    ['p', '欢迎使用汉阳澍社区「社区管家」。本协议说明您使用居民端（公众号菜单进入的网页）时双方的约定，请您仔细阅读。'],
+    ['h', '一、服务内容'],
+    ['ul', ['在线报修、查看工单进度、催单、评价。', '查看社区通知，报名社区活动。', '向社区管家（智能助手）咨询物业问题，必要时转人工客服。']],
+    ['h', '二、绑定房屋'],
+    ['p', '使用前需用手机号验证并绑定房屋，信息会与物业登记的住户信息核对。请如实填写，不得冒用他人身份。搬家或不再居住时，可以在「我的」里解绑。'],
+    ['h', '三、智能助手的回答'],
+    ['p', '社区管家由人工智能生成回答，可能有不准确的地方，<b>收费标准、停水停电等以物业正式通知为准</b>。遇到火情、燃气泄漏、人身危险，请先拨打 119、120、110。'],
+    ['h', '四、协议更新'],
+    ['p', '协议有重要变化时，会在您下次打开时提示，您同意后才能继续使用。'],
+  ],
+  privacy: [
+    ['p', '我们重视您的个人信息，只收集提供服务所必需的信息。'],
+    ['h', '一、我们收集哪些信息'],
+    ['ul', ['微信身份标识，用来识别您是谁。', '手机号、姓名、房号，用来核对住户身份。', '报修描述和照片、与社区管家的对话，用来处理您的诉求。', '活动报名记录。']],
+    ['h', '二、谁能看到'],
+    ['p', '只有物业服务中心工作人员和为您上门的维修师傅，能看到完成服务所需的信息。<b>师傅看不到您的手机号</b>，需要联系时由物业客服中转。'],
+    ['h', '三、保存与删除'],
+    ['p', '信息保存在境内服务器。保存期限〔待物业确认〕。解绑房屋后，您将看不到该房屋的记录；物业为处理工单保留的记录，按上述期限保存。'],
+    ['h', '四、您的权利'],
+    ['p', '您可以查看、更正自己的信息，也可以解绑房屋。有疑问请联系物业服务中心。'],
+  ],
+};
+let agTab = 'terms';
+function renderAgree() {
+  $$('#ag-seg button').forEach((b) => b.classList.toggle('on', b.dataset.ag === agTab));
+  $('#ag-body').innerHTML = `<div class="card art"><h2>${agTab === 'terms' ? '用户协议' : '隐私政策'}</h2>
+    <div class="meta">汉阳澍物业服务中心 · 版本 1.0 · 2026 年 11 月 1 日生效</div>${rich(AGREE[agTab])}</div><div class="foot-gap"></div>`;
+  $('#p-agree .scroll').scrollTo(0, 0);
+}
+$('#ag-seg').onclick = (e) => { const b = e.target.closest('[data-ag]'); if (b) { agTab = b.dataset.ag; renderAgree(); } };
+function openReagree() {
+  openSheet(`<h3>隐私政策有更新</h3><p>请阅读并同意后继续使用</p>
+    <div class="card"><ul class="chg"><li>新增：老人呼救设备的数据（按键时间、设备电量）怎么用</li><li>新增：家属联系人的手机号只用于呼救通知</li></ul></div>
+    <button class="link" data-agree="privacy">查看完整《隐私政策》</button>
+    <div class="bar"><button class="btn ghost" data-reagree-no>不同意</button><button class="btn" data-reagree-ok>同意并继续</button></div>`);
+}
+
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  if (t.closest('[data-switch]')) {
+    if (t.closest('.side')) go('mine');
+    openSwitch();
+  } else if (t.closest('[data-sw]')) {
+    afterSwitch(t.closest('[data-sw]').dataset.sw);
+    if (stack[stack.length - 1] === 'bindres') go('home');
+  } else if (t.closest('[data-house]')) openHouse(t.closest('[data-house]').dataset.house);
+  else if (t.closest('[data-unbind]')) {
+    const label = t.closest('[data-unbind]').dataset.unbind;
+    openSheet(`<h3>解绑 ${label}？</h3><p>解绑后在这里看不到这套房的工单和通知，物业的工单记录仍保留；以后可以重新绑定</p>
+      <div class="bar"><button class="btn ghost" data-sheet-close>不解绑</button><button class="btn danger" data-unbind-ok="${label}">确认解绑</button></div>`);
+  } else if (t.closest('[data-unbind-ok]')) {
+    const label = t.closest('[data-unbind-ok]').dataset.unbindOk;
+    HOUSES.splice(HOUSES.findIndex((h) => h.label === label), 1);
+    closeSheet();
+    if (ME.house === label) { ME.house = HOUSES[0]?.label || ''; renderHouse(); renderTickets(); }
+    if (!HOUSES.length) { toast('已解绑，请重新绑定房屋'); bindMode = 'first'; go('bind'); return; }
+    renderMine();
+    toast(`已解绑 ${label}`);
+  } else if (t.closest('[data-agree]')) {
+    agTab = t.closest('[data-agree]').dataset.agree;
+    go('agree');
+  } else if (t.closest('[data-tel]')) toast(`拨打物业服务中心 ${PM_TEL}`);
+  else if (t.closest('[data-my-acts]')) { atab = 'mine'; go('acts'); }
+  else if (t.closest('[data-reagree]')) { go('home'); openReagree(); renderAnn('agree'); }
+  else if (t.closest('[data-reagree-ok]')) { closeSheet(); toast('已同意，感谢您的理解'); }
+  else if (t.closest('[data-reagree-no]')) {
+    openSheet(`<h3>不同意就无法继续使用</h3><p>报修、查进度、问管家都需要先同意。您仍可以查看协议，或直接拨打物业服务中心</p>
+      <div class="bar"><button class="btn ghost" data-tel>打电话给物业</button><button class="btn" data-reagree>再看一下</button></div>`);
+  }
+});
+
 // ---------------- 首页：通知与活动 ----------------
 function renderHomeInfo() {
   $('#home-nt').innerHTML = sortedNotices().slice(0, 2).map((n) => `<button class="li" data-notice="${n.id}">${ud(n)}<div class="tx"><b>${n.pinned ? '<span class="pill orange">置顶</span>' : ''}${n.title}</b><small>${n.date}</small></div>${CHEV}</button>`).join('');
@@ -1588,6 +2004,7 @@ $('#inbar').addEventListener('submit', (e) => {
   $('#send').disabled = true;
 });
 
+renderHouse();
 renderTickets();
 renderHomeInfo();
 const q = new URLSearchParams(location.search);
