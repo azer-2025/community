@@ -398,6 +398,7 @@ textarea.desc { width: 100%; min-height: 96px; border: 0; resize: none; font: in
     <button class="pg" data-go="bind" data-mode="first">绑定房屋 <small>首次</small></button>
     <button class="pg" data-go="bind" data-mode="add">绑定房屋 <small>再添一套</small></button>
     <button class="pg" data-go="bindres" data-res="fail">绑定结果 <small>没核对上</small></button>
+    <button class="pg" data-go="phone">更换手机号</button>
     <button class="pg" data-go="agree">用户协议与隐私政策</button>
     <button class="pg" data-reagree>协议更新 <small>重新同意</small></button>
     <p class="legend">数据全部是演示数据：房屋、工单、通知、活动取自后台演示库的格式；分类、紧急度、时限取自 <code>rules.py</code>。对话是写好的脚本，不调真实智能体。</p>
@@ -616,6 +617,12 @@ textarea.desc { width: 100%; min-height: 96px; border: 0; resize: none; font: in
         <div class="nav"><button class="back" data-back><svg class="ic" viewBox="0 0 24 24" style="width:22px;height:22px;stroke-width:2.2"><path d="M15 6l-6 6 6 6"/></svg>返回</button><div class="t"><b>绑定结果</b></div><span></span></div>
         <div class="scroll" id="br-body"></div>
         <div class="bar" id="br-bar"></div>
+        <div class="home-ind" style="background:rgba(250,250,252,.96)"></div>
+      </section>
+      <section class="page" id="p-phone">
+        <div class="nav"><button class="back" data-back><svg class="ic" viewBox="0 0 24 24" style="width:22px;height:22px;stroke-width:2.2"><path d="M15 6l-6 6 6 6"/></svg>返回</button><div class="t"><b>更换手机号</b></div><span></span></div>
+        <div class="scroll" id="ph-body"></div>
+        <div class="bar"><button class="btn" id="ph-submit" disabled>确认更换</button></div>
         <div class="home-ind" style="background:rgba(250,250,252,.96)"></div>
       </section>
       <section class="page" id="p-agree">
@@ -958,13 +965,16 @@ Object.assign(ANN, {
       ['常用', '进行中的工单数、已报名的活动数、未读通知数', '工单列表 W3-A09（A）；活动、通知接口（B）', 'B'],
       ['物业服务中心', '电话', '居民端配置下发，和工单详情「打电话」是同一个号码', 'B'],
       ['协议', '用户协议、隐私政策、已同意的版本', '见「用户协议与隐私政策」页', 'B'],
+      ['更换手机号', '脱敏显示当前号码，点进去换号', '见「更换手机号」页', 'A'],
     ],
-    ask: [
-      '一人多房：现在 <code>Resident</code> 一行只有一个 <code>house_id</code>。建议每套房各一条 <code>Resident</code>（和物业台账一致），再加一张居民账号表（微信 <code>openid</code>、手机号、当前房屋），一个账号关联多条 <code>Resident</code>。你看这样行不行？',
-      '切换房屋后，首页、我的工单、报修地址、对话里的智能体都按当前房屋；当前房屋记在服务端账号上，换手机也保持，令牌里的 <code>house_id</code> 随切换重新签发。',
-      '解绑要二次确认；解绑后看不到这套房的工单和通知，工单数据保留；解绑最后一套房后回到未绑定状态，进任何页面都先跳绑定页（D-015）。',
-      '一期不在居民端改手机号：换号的居民先由管家在后台改台账里的手机号，再用新手机号重新绑定。',
+    doneRef: 'Issue #47',
+    done: [
+      'Q1 每套房各一条 <code>Resident</code>（和物业台账一致），加居民账号表（微信 <code>openid</code>、手机号、当前房屋），一个账号关联多条 <code>Resident</code>。',
+      'Q2 切换房屋后首页、我的工单、报修地址、对话里的智能体都按当前房屋；当前房屋记在服务端账号上，令牌里的 <code>house_id</code> 随切换重新签发。',
+      'Q3 解绑二次确认；解绑后看不到这套房的工单和通知，工单数据保留；解绑最后一套房回到未绑定状态，进任何页面先跳绑定页。',
+      'Q4 居民可以在「我的」里换手机号（A 改）：新号收验证码确认；账号和台账里本人各套房的手机号一起换，后台操作日志记一笔。',
     ],
+    ask: [],
   },
   bind: {
     title: '绑定房屋',
@@ -976,36 +986,54 @@ Object.assign(ANN, {
       ['协议', '首次绑定必须勾选同意', '记录同意的版本和时间（见协议页问题）', 'B'],
       ['提交', '姓名 + 手机号 + 房号与台账核对，成功或失败都进结果页', '绑定接口（绑定房屋，W3）', 'A'],
     ],
-    ask: [
-      '核对口径：姓名 + 手机号 + 房号和台账（<code>Resident</code> 表）里同一条记录一致就绑定成功，并把 <code>activated</code> 置为是；身份（业主 / 家属 / 租户）取台账，不让居民选。台账里没有的人（比如没登记的家属、租户）一期不做「业主审核」，提示去物业登记。',
-      '已绑定的居民再添一套房，不再验手机号，用账号上已验证的手机号核对。',
-      '房号选择接口按楼栋 → 单元 → 房号逐级返回，只返回房号、不返回住户；核对失败 5 次后 1 小时内不能再试，防止拿房号试出住户信息。',
+    doneRef: 'Issue #47',
+    done: [
+      'Q5 姓名 + 手机号 + 房号和台账里同一条记录一致就绑定成功，<code>activated</code> 置为是；身份取台账，不让居民选；台账里没有的人一期不做业主审核，提示去物业登记。',
+      'Q6 已绑定的居民再添一套房，不再验手机号，用账号上已验证的手机号核对。',
+      'Q7 房号选择接口逐级返回，只返回房号、不返回住户；核对失败 5 次后 1 小时内不能再试。',
     ],
+    ask: [],
+  },
+  phone: {
+    title: '更换手机号',
+    sub: '从「我的」进入。新号码收验证码确认后生效；账号和物业台账里本人各套房的手机号一起换，管家以后用新号联系。',
+    rows: [
+      ['当前号码', '脱敏显示', '居民身份接口 <code>GET /api/resident/me</code>', 'A'],
+      ['新号码', '新手机号 + 6 位验证码，60 秒后才能重发；和当前号码相同时不能发', '验证码接口（手机号验证码，W3）', 'A'],
+      ['确认更换', '账号和台账里本人各套房的手机号一起换，后台操作日志记一笔「居民自己换号」', '换号接口（解绑与换绑，W7）', 'A'],
+    ],
+    doneRef: 'Issue #47',
+    done: ['Q4 居民可以在「我的」里换手机号，新号收验证码确认（A 改）；台账一起换并留记录（B 补充）。'],
+    ask: [],
   },
   bindres: {
     title: '绑定结果',
-    sub: '成功：显示房号和身份；首次绑定的直接设为当前房屋，再添的一套可以马上切换过去。失败：不说具体哪一项不对，只列可能的原因，给物业服务中心电话。',
+    sub: '成功：显示房号和身份；首次绑定的直接设为当前房屋，再添的一套可以马上切换过去。失败：说清是姓名没对上还是手机号不同，给物业服务中心电话，并显示还能再试几次。',
     rows: [
       ['成功', '房号、身份、是否当前房屋', '绑定接口返回', 'A'],
-      ['失败', '可能的原因、物业服务中心电话', '绑定接口返回失败；电话随居民端配置下发', 'A'],
+      ['失败', '失败原因（姓名没登记 / 手机号不同）、剩余次数、物业服务中心电话', '绑定接口返回原因和剩余次数；电话随居民端配置下发', 'A'],
     ],
-    ask: [
-      '核对失败时不告诉居民是姓名、手机号还是房号不对，统一提示「和物业登记的信息对不上」，避免被用来试出住户信息。',
+    doneRef: 'Issue #47',
+    done: [
+      'Q8 核对失败告诉居民哪里不对（A 改），分两种：「这套房没有登记这个姓名」「姓名对上了，但手机号和登记的不同」；不显示登记的手机号本身，并显示还能再试几次。',
     ],
+    ask: [],
   },
   agree: {
     title: '用户协议与隐私政策',
-    sub: '从首次绑定的勾选框、「我的」进入。协议有重要更新时，下次打开居民端弹窗请居民重新同意（左侧「协议更新」可以看弹窗）。正文是 B 起草的草稿，物业确认待实地。',
+    sub: '从首次绑定的勾选框、「我的」进入。协议有重要更新时，下次打开居民端弹窗提示，可以暂不同意（左侧「协议更新」可以看弹窗）。正文是 B 起草的草稿，物业确认待实地。',
     rows: [
       ['正文', '用户协议、隐私政策两篇，富文本', '居民端静态页面（用户协议与隐私政策，W6）', 'B'],
       ['版本', '当前版本号和生效日期', '后端配置', 'B'],
       ['同意记录', '居民同意的版本和时间', '居民账号表加字段（见下方问题）', 'A'],
-      ['更新弹窗', '版本变了就弹，列出这次改了什么；不同意不能继续用，但能看协议、打物业电话', '<code>GET /api/resident/me</code> 返回已同意版本和当前版本', 'B'],
+      ['更新弹窗', '版本变了就弹，列出这次改了什么；可以暂不同意，照常使用，下次打开再提示一次', '<code>GET /api/resident/me</code> 返回已同意版本和当前版本', 'B'],
     ],
-    ask: [
-      '首次绑定必须勾选同意；居民账号表加 <code>agreed_version</code>、<code>agreed_at</code> 两个字段（你的表，带迁移），当前版本号放后端配置，<code>GET /api/resident/me</code> 一起返回，两边不一致就弹窗重新同意。',
-      '不同意新版本就不能报修、查进度、问管家，只能看协议和拨物业电话；协议页和正文归 B（W6 用户协议与隐私政策）。',
+    doneRef: 'Issue #47',
+    done: [
+      'Q9 首次绑定必须勾选同意；居民账号表加 <code>agreed_version</code>、<code>agreed_at</code>，当前版本号放后端配置，<code>GET /api/resident/me</code> 一起返回，不一致就弹窗。',
+      'Q10 协议更新后不同意也可以继续用（A 改）：弹窗可以「暂不同意」，下次打开再提示一次；新版本里新增的服务和信息用途（比如呼救设备数据）不对他启用。',
     ],
+    ask: [],
   },
   rate: {
     title: '评价页',
@@ -1113,6 +1141,7 @@ function go(page, push = true) {
   if (page === 'bind') renderBind();
   if (page === 'bindres') renderBindRes();
   if (page === 'agree') renderAgree();
+  if (page === 'phone') renderPhone();
   $('#p-' + page).querySelector('.scroll')?.scrollTo(0, 0);
 }
 function back() {
@@ -1120,6 +1149,7 @@ function back() {
   const prev = stack.pop() || 'home';
   if (prev === 'detail') renderDetail();
   if (prev === 'act') renderAct();
+  if (prev === 'mine') renderMine();
   go(prev);
 }
 let toastTimer;
@@ -1686,13 +1716,15 @@ const LEDGER = {
   '2栋1单元0502': [['王建国', '13900001234', '业主'], ['李秀兰', '13800005621', '家属']],
   '3栋1单元0801': [['王芳', '13700008866', '业主'], ['李秀兰', '13800005621', '家属']],
 };
-const PHONE = '13800005621';
+let PHONE = '13800005621'; // 账号上已验证的手机号；居民可在「我的」里换（D-017）
 const PM_TEL = '027-8888 6688'; // 演示号码；真实号码随居民端配置下发
 const AGREED = '1.0（2026 年 11 月 1 日）';
 const maskPhone = (p) => `${p.slice(0, 3)}****${p.slice(-4)}`;
 const HOUSE_SVG = '<svg class="ic" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>';
 let bindMode = 'add'; // first = 首次绑定（要验手机号、勾协议）；add = 已绑定再添一套
 let bindRes = 'ok';
+let failWhy = 'name'; // name = 这套房没有登记这个姓名；phone = 姓名对上了，手机号和登记的不同（D-017）
+let failN = 0; // 核对失败次数，5 次后 1 小时内不能再试
 let lastBound = '';
 
 function renderHouse() {
@@ -1716,6 +1748,7 @@ function renderMine() {
       ${row('data-go="notices"', '社区通知', unread ? `${unread} 条未读` : '')}
     </div></div>
     <div class="sec"><div class="card list">
+      ${row('data-go="phone"', '更换手机号', maskPhone(PHONE))}
       ${row('data-tel', '物业服务中心', PM_TEL)}
       ${row('data-agree="terms"', '用户协议', '')}
       ${row('data-agree="privacy"', '隐私政策', '')}
@@ -1841,15 +1874,22 @@ $('#sheet').addEventListener('input', (e) => {
 $('#b-submit').onclick = () => {
   const label = bfHouse();
   if (HOUSES.some((h) => h.label === label)) return toast('这套房已经绑定过了');
+  if (failN >= 5) return toast('已连续 5 次没核对上，请 1 小时后再试');
   const phone = bindMode === 'first' ? bf.phone : PHONE;
-  const hit = (LEDGER[label] || []).find(([n, p]) => n === bf.name.trim() && p === phone);
+  const same = (LEDGER[label] || []).filter(([n]) => n === bf.name.trim());
+  const hit = same.find(([, p]) => p === phone);
   if (hit) {
     HOUSES.push({ label, relation: hit[2] });
     lastBound = label;
     if (bindMode === 'first' || !ME.house) { ME.house = label; renderHouse(); renderTickets(); }
     bindRes = 'ok';
     Object.assign(bf, { b: '', u: '', r: '', code: '' });
-  } else bindRes = 'fail'; // 失败时保留已填内容，「重新填写」回来可以直接改
+    failN = 0;
+  } else {
+    bindRes = 'fail'; // 失败时保留已填内容，「重新填写」回来可以直接改
+    failWhy = same.length ? 'phone' : 'name';
+    failN += 1;
+  }
   go('bindres');
 };
 function renderBindRes() {
@@ -1859,12 +1899,56 @@ function renderBindRes() {
     ? `<div class="res"><div class="big"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></div>
         <h2>绑定成功</h2><p>${h.label} · ${h.relation}<br>${h.label === ME.house ? '已设为当前房屋' : '可以在「我的」或首页左上角切换到这套房'}</p></div>`
     : `<div class="res"><div class="big fail"><svg class="ic" viewBox="0 0 24 24"><path d="M12 7v6M12 17h.01"/></svg></div>
-        <h2>没有核对上</h2><p>填写的信息和物业登记的住户信息对不上，<br>请联系物业服务中心核实。</p></div>
-       <ol class="card res-list"><li>姓名、房号是否填对</li><li>手机号是否是在物业登记的那个</li><li>家属、租户如果还没在物业登记，请先到物业服务中心登记</li></ol>`;
+        <h2>没有核对上</h2><p>${failWhy === 'phone' ? '姓名和房号对上了，<br>但手机号和物业登记的不同。' : '这套房在物业没有登记这个姓名。'}</p></div>
+       <ol class="card res-list">${failWhy === 'phone'
+         ? '<li>可能物业登记的是您以前的手机号</li><li>请联系物业服务中心更新登记的手机号，再来绑定</li>'
+         : '<li>请检查姓名、房号是否填对</li><li>家属、租户如果还没在物业登记，请先到物业服务中心登记</li>'}</ol>
+       <p class="m-foot" style="text-align:center">${failN >= 5 ? '已连续 5 次没核对上，请 1 小时后再试' : `还可以再试 ${5 - Math.max(failN, 1)} 次，连续 5 次没核对上要等 1 小时`}</p>`;
   $('#br-bar').innerHTML = ok
     ? (h.label === ME.house ? '<button class="btn" data-go="home">去首页</button>' : `<button class="btn ghost" data-go="mine">完成</button><button class="btn" data-sw="${h.label}">切换到这套房</button>`)
     : `<button class="btn ghost" data-tel>打电话给物业</button><button class="btn" data-back>重新填写</button>`;
 }
+
+// 更换手机号：新号收验证码确认；账号和台账里本人各套房的手机号一起换，后台操作日志记一笔（D-017）
+const pf = { phone: '', code: '', left: 0 };
+let phTimer;
+const phReady = () => /^1\d{10}$/.test(pf.phone) && pf.phone !== PHONE && /^\d{6}$/.test(pf.code);
+function renderPhone() {
+  Object.assign(pf, { phone: '', code: '' });
+  $('#ph-body').innerHTML = `<p class="tip" style="margin-top:14px">换号后，您绑定的 ${HOUSES.length} 套房在物业登记的手机号会一起更新，管家以后用新号联系您。</p>
+    <div class="fsec"><div class="card rows"><div class="frow"><span class="k">当前</span><span class="v">${maskPhone(PHONE)}</span></div></div></div>
+    <div class="fsec"><div class="card rows">
+      <div class="frow"><span class="k">新号码</span><input class="fin" id="pf-phone" type="tel" maxlength="11" placeholder="新的手机号"><button id="pf-send">获取验证码</button></div>
+      <div class="frow"><span class="k">验证码</span><input class="fin" id="pf-code" inputmode="numeric" maxlength="6" placeholder="发到新号码的 6 位数字"></div>
+    </div></div><div class="foot-gap"></div>`;
+  updPhSend();
+  $('#ph-submit').disabled = true;
+}
+function updPhSend() {
+  const b = $('#pf-send');
+  if (!b) return;
+  b.disabled = pf.left > 0 || !/^1\d{10}$/.test(pf.phone) || pf.phone === PHONE;
+  b.textContent = pf.left > 0 ? `${pf.left} 秒后重发` : '获取验证码';
+}
+$('#ph-body').addEventListener('input', (e) => {
+  if (e.target.id === 'pf-phone') { pf.phone = e.target.value.replace(/\D/g, ''); updPhSend(); }
+  if (e.target.id === 'pf-code') pf.code = e.target.value.replace(/\D/g, '');
+  $('#ph-submit').disabled = !phReady();
+});
+$('#ph-body').addEventListener('click', (e) => {
+  if (!e.target.closest('#pf-send')) return;
+  pf.left = 60;
+  clearInterval(phTimer);
+  phTimer = setInterval(() => { pf.left -= 1; updPhSend(); if (pf.left <= 0) clearInterval(phTimer); }, 1000);
+  updPhSend();
+  toast('验证码已发到新号码（演示：填任意 6 位数字）');
+});
+$('#ph-submit').onclick = () => {
+  for (const h of HOUSES) for (const r of LEDGER[h.label] || []) if (r[1] === PHONE) r[1] = pf.phone;
+  PHONE = pf.phone;
+  back();
+  toast(`已换成 ${maskPhone(PHONE)}`);
+};
 
 // 协议与隐私政策（正文由 B 起草，物业确认待实地）
 const AGREE = {
@@ -1877,7 +1961,7 @@ const AGREE = {
     ['h', '三、智能助手的回答'],
     ['p', '社区管家由人工智能生成回答，可能有不准确的地方，<b>收费标准、停水停电等以物业正式通知为准</b>。遇到火情、燃气泄漏、人身危险，请先拨打 119、120、110。'],
     ['h', '四、协议更新'],
-    ['p', '协议有重要变化时，会在您下次打开时提示，您同意后才能继续使用。'],
+    ['p', '协议有重要变化时，会在您下次打开时提示。暂不同意也可以照常使用，新版本里新增的服务和信息用途不会对您启用。'],
   ],
   privacy: [
     ['p', '我们重视您的个人信息，只收集提供服务所必需的信息。'],
@@ -1900,10 +1984,10 @@ function renderAgree() {
 }
 $('#ag-seg').onclick = (e) => { const b = e.target.closest('[data-ag]'); if (b) { agTab = b.dataset.ag; renderAgree(); } };
 function openReagree() {
-  openSheet(`<h3>隐私政策有更新</h3><p>请阅读并同意后继续使用</p>
+  openSheet(`<h3>隐私政策有更新</h3><p>暂不同意也可以照常使用，新增的内容不会对您启用</p>
     <div class="card"><ul class="chg"><li>新增：老人呼救设备的数据（按键时间、设备电量）怎么用</li><li>新增：家属联系人的手机号只用于呼救通知</li></ul></div>
     <button class="link" data-agree="privacy">查看完整《隐私政策》</button>
-    <div class="bar"><button class="btn ghost" data-reagree-no>不同意</button><button class="btn" data-reagree-ok>同意并继续</button></div>`);
+    <div class="bar"><button class="btn ghost" data-reagree-no>暂不同意</button><button class="btn" data-reagree-ok>同意</button></div>`);
 }
 
 document.addEventListener('click', (e) => {
@@ -1934,10 +2018,7 @@ document.addEventListener('click', (e) => {
   else if (t.closest('[data-my-acts]')) { atab = 'mine'; go('acts'); }
   else if (t.closest('[data-reagree]')) { go('home'); openReagree(); renderAnn('agree'); }
   else if (t.closest('[data-reagree-ok]')) { closeSheet(); toast('已同意，感谢您的理解'); }
-  else if (t.closest('[data-reagree-no]')) {
-    openSheet(`<h3>不同意就无法继续使用</h3><p>报修、查进度、问管家都需要先同意。您仍可以查看协议，或直接拨打物业服务中心</p>
-      <div class="bar"><button class="btn ghost" data-tel>打电话给物业</button><button class="btn" data-reagree>再看一下</button></div>`);
-  }
+  else if (t.closest('[data-reagree-no]')) { closeSheet(); toast('可以照常使用，下次打开会再提示一次'); }
 });
 
 // ---------------- 首页：通知与活动 ----------------
