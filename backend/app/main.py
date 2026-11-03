@@ -4,23 +4,10 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from . import routers
+from .autoload import submodules
 from .config import ADMIN_DIST, DEV_MODE
 from .db import SessionLocal
-from .routers import (
-    alerts,
-    audit,
-    auth,
-    dashboard,
-    elders,
-    export,
-    handoffs,
-    houses,
-    meta,
-    notices,
-    staff,
-    tickets,
-    workers,
-)
 from .schema import ensure_up_to_date
 
 
@@ -38,27 +25,12 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="汉阳澍数字社区 · 中台接口", version="0.1.0", lifespan=lifespan)
 
-for module in (
-    auth,
-    meta,
-    dashboard,
-    tickets,
-    workers,
-    houses,
-    notices,
-    alerts,
-    elders,
-    handoffs,
-    audit,
-    export,
-    staff,
-):
+# 接口按功能域一个文件（routers/<域>.py，模块里的 router），新增域只加文件，不改这里。
+# 标了 DEV_ONLY 的（开发模拟接口）只在开发模式挂载。
+for module in submodules(routers.__name__, routers.__path__):
+    if getattr(module, "DEV_ONLY", False) and not DEV_MODE:
+        continue
     app.include_router(module.router)
-
-if DEV_MODE:
-    from .routers import dev
-
-    app.include_router(dev.router)
 
 
 @app.get("/api/health")

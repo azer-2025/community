@@ -39,24 +39,9 @@
 | 人工转接与坐席 | 人工转接 MCP、坐席接待、下班排队 | B |
 | 看板与数据导出 | 概览看板、运营日报、导出与验收数据、线上前端问题 | B |
 
-现有代码按功能归属（新功能照这个方式放：后端 `backend/app/routers/<功能>.py` + `backend/tests/test_<功能>.py`，MCP `mcp/hys_<功能>/`（目录名用下划线，见 D-012），后台 `web/admin/src/pages/<功能>.tsx`，智能体 `agents/<智能体>/`）：
+每个文件归谁、新功能的文件放哪，见 `docs/ownership.md`。后端一个功能域在 `models/`、`routers/`、`rules/`、`services/`、`serial/`、`seed/` 里各一个同名文件（没有的就不建），新增功能域只加文件，不改任何汇总文件；MCP 放 `mcp/hys_<功能>/`（目录名用下划线，见 D-012），智能体放 `agents/<智能体>/`。
 
-| 文件 | 功能域 | 负责 |
-|---|---|---|
-| `routers/auth.py`、`routers/staff.py`、`pages/Login.tsx`、`pages/Staff.tsx`、`session.tsx` | 后台账号与权限 | B |
-| `routers/houses.py`、`pages/Houses.tsx` | 房屋与居民档案 | B |
-| `routers/tickets.py` | 建单、候选师傅与派单归报修建单 / 自动派单（A）；列表、详情、状态变更归工单进度与催单（B） | A / B |
-| `pages/Tickets.tsx` | 工单进度与催单（后台工单看板） | B |
-| `routers/workers.py`、`pages/Workers.tsx` | 师傅档案录入归师傅端（B）；排班与派单要用的在岗规则归自动派单（A） | B / A |
-| `routers/elders.py`、`pages/Elders.tsx` | 老人档案与授权；其中报平安判断归未报平安（A） | B |
-| `routers/alerts.py`、`pages/Alerts.tsx`、`beep.ts` | 值班告警处置 | B |
-| `routers/notices.py`、`pages/Notices.tsx` | 通知与活动 | B |
-| `routers/handoffs.py`、`pages/Handoffs.tsx` | 人工转接与坐席 | B |
-| `routers/dashboard.py`、`routers/export.py`、`pages/Dashboard.tsx`、`pages/Export.tsx` | 看板与数据导出 | B |
-| `routers/audit.py`、`pages/Platform.tsx` | 审计与计量 | A |
-| `rules.py`、`timeutil.py`、`deps.py`、`security.py`、`config.py`、`db.py`、`seed.py`、`.github/`、`Dockerfile`、`docker-compose.yml` | 工程底座 / 测试环境与部署 | A |
-
-两人都会改的公共文件：`backend/app/models.py`、`main.py`、`services.py`、`serial.py`、`seed.py`、`rules.py`，`web/admin/src/App.tsx`、`nav.ts`、`api.ts`、`types.ts`、`ui.tsx`、`styles.css`，`docs/mcp-tools.md`、`docs/rules.md`。改这些文件时：
+还没拆开、两人都会改的公共文件：`web/admin/src/App.tsx`、`nav.ts`、`api.ts`、`types.ts`、`ui.tsx`、`styles.css`（B1-27～B1-30 拆分），`docs/mcp-tools.md`（A1-39 拆分），`docs/decisions.md`（A1-38 拆分）。改这些文件，以及 `docs/ownership.md` 第 5 节列出的有唯一维护人的文件时：
 
 - 只加自己功能的部分（新表、新字段、新路由、新菜单项、新类型），不顺手重排、改名或格式化别人的代码，减少冲突。
 - 改了会影响对方功能的公共部分（已有表字段、`ui.tsx` 组件、`styles.css` 已有样式、`api.ts` 请求方法、已有规则），在 PR 描述里写明影响到哪些页面或接口，对方审核时要回归自己的功能。
@@ -87,10 +72,10 @@
 
 业务规则同时存在两处，**必须在同一个 PR 里一起改**：
 
-- `docs/rules.md`：给人看的规则，需物业确认（找物业确认由 B 负责）；
-- `backend/app/rules.py`：代码里用的常量——报修分类与技能 `CATEGORIES`、紧急度 `URGENCY`、处理时限 `URGENCY_LIMIT`、接单超时、工单状态流转、告警升级时间、角色 `ROLES` 等。
+- `docs/rules/<域>.md`：给人看的规则，需物业确认（找物业确认由 B 负责）；
+- `backend/app/rules/<域>.py`：代码里用的常量——报修分类与技能 `CATEGORIES`、紧急度 `URGENCY`、处理时限 `URGENCY_LIMIT`、接单超时、工单状态流转、告警升级时间、角色 `ROLES` 等。
 
-谁的功能要改规则，谁就在同一个 PR 里把两处一起改，对方审核。`backend/tests/test_rules_doc.py` 会比对两边（分类、紧急度与时限、接单超时、工单状态、呼救升级时间、处置结果），不一致 CI 就失败；规则文档改了表格结构，测试也要跟着改。代码里不允许出现写死的时限、分类或角色名，一律引用 `rules.py`。
+谁的功能要改规则，谁就在同一个 PR 里把两处一起改，对方审核。`backend/tests/test_rules_<域>.py` 会比对两边（分类、紧急度与时限、接单超时、工单状态、呼救升级时间、处置结果），不一致 CI 就失败；规则文档改了表格结构，测试也要跟着改。代码里不允许出现写死的时限、分类或角色名，一律引用 `app/rules/` 下对应的文件。新增一个域的规则要同时加文档、代码、比对测试三个文件，`test_rules_pairing.py` 检查三者一一对应。
 
 ## 4. MCP 规范
 
@@ -99,14 +84,14 @@
 - 返回统一为 `{"ok": true, "data": ...}` 或 `{"ok": false, "error": {"code": "...", "message": "给居民看的一句话"}}`。
 - 风险等级：读 / 写 / 交易。写和交易类工具必须支持幂等键（如 `idempotency_key`），网关做限流。
 - 业务 MCP 只调用 `backend` 的接口，不直接连数据库。
-- 每次调用由网关写审计日志（`backend/app/models.py` 的 `AuditLog`），工具自己不另记。
+- 每次调用由网关写审计日志（`backend/app/models/audit.py` 的 `AuditLog`），工具自己不另记。
 - 每个工具都要有契约测试（一组输入 → 输出用例），接进 CI。
 - 时间一律 ISO 8601 带时区。
 
 ## 5. 后端约定（`backend/`）
 
-- 接口按领域放在 `backend/app/routers/`，跨接口复用的业务逻辑放 `services.py`，表结构在 `models.py`。
-- 表结构由 Alembic 迁移管理（`backend/migrations/`），启动时不建表，只检查数据库是否已迁移到最新，不是就拒绝启动。**改了 `models.py` 必须在同一个 PR 里带迁移**，否则 `tests/test_migrations.py` 失败：
+- 一个功能域一个文件：接口 `app/routers/<域>.py`、表结构 `app/models/<域>.py`、跨接口复用的业务逻辑 `app/services/<域>.py`、模型转 JSON `app/serial/<域>.py`、演示数据 `app/seed/<域>.py`（见 `docs/ownership.md`）。接口和表自动注册，不用改 `main.py` 或 `models/__init__.py`。
+- 表结构由 Alembic 迁移管理（`backend/migrations/`），启动时不建表，只检查数据库是否已迁移到最新，不是就拒绝启动。**改了 `app/models/` 必须在同一个 PR 里带迁移**，否则 `tests/test_migrations.py` 失败：
 
   ```bash
   cd backend

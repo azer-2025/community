@@ -4,11 +4,16 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import rules
 from ..db import get_db
 from ..deps import current_staff
-from ..models import Alert, AuditLog, Handoff, House, Resident, Ticket
-from ..serial import alert_out, ticket_out
+from ..models.alerts import Alert
+from ..models.audit import AuditLog
+from ..models.handoffs import Handoff
+from ..models.houses import House, Resident
+from ..models.tickets import Ticket
+from ..rules.tickets import CATEGORIES, OPEN_STATUSES
+from ..serial.alerts import alert_out
+from ..serial.tickets import ticket_out
 from ..timeutil import cn_day_start, cn_today, utcnow
 
 router = APIRouter(prefix="/api/dashboard", tags=["概览"], dependencies=[Depends(current_staff)])
@@ -18,7 +23,7 @@ router = APIRouter(prefix="/api/dashboard", tags=["概览"], dependencies=[Depen
 def dashboard(db: Session = Depends(get_db)):
     now = utcnow()
     week_ago = now - timedelta(days=7)
-    open_tickets = db.scalars(select(Ticket).where(Ticket.status.in_(rules.OPEN_STATUSES))).all()
+    open_tickets = db.scalars(select(Ticket).where(Ticket.status.in_(OPEN_STATUSES))).all()
     week = db.scalars(select(Ticket).where(Ticket.created_at >= week_ago)).all()
     finished = [t for t in week if t.finished_at]
     rated = [t.rating for t in week if t.rating]
@@ -61,7 +66,7 @@ def dashboard(db: Session = Depends(get_db)):
         "calls_today": db.scalar(select(func.count()).select_from(AuditLog).where(AuditLog.at >= cn_day_start(today)))
         or 0,
         "daily": daily,
-        "by_category": [{"name": c, "count": sum(t.category == c for t in week)} for c in rules.CATEGORIES],
+        "by_category": [{"name": c, "count": sum(t.category == c for t in week)} for c in CATEGORIES],
         "alerts": [alert_out(a) for a in open_alerts[:5]],
         "urgent_tickets": [ticket_out(t) for t in urgent],
     }

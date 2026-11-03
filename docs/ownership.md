@@ -1,0 +1,104 @@
+# 文件归属
+
+两人按功能分工（`CLAUDE.md` 第 1 节）。这张表回答两个问题：**改某个文件之前，它归谁；加一个新功能，文件放哪**。目标是两人在不同功能上同时开工，不改同一个文件。
+
+## 1. 目录约定：一个功能域一个文件
+
+后端一个功能域在下面几个包里各有一个**同名**文件，没有的就不建。新增功能域只加文件，不改任何汇总文件：数据表、接口、演示数据都由包自动加载（`backend/app/autoload.py`）。
+
+| 内容 | 位置 | 加载方式 |
+|---|---|---|
+| 数据表 | `backend/app/models/<域>.py` | 导入 `app.models` 时自动注册全部表 |
+| 接口 | `backend/app/routers/<域>.py`（模块里的 `router`） | `main.py` 自动挂载；开发模拟接口标 `DEV_ONLY = True` |
+| 业务规则 | `backend/app/rules/<域>.py` + `docs/rules/<域>.md` + `backend/tests/test_rules_<域>.py` | 三者一一对应，`test_rules_pairing.py` 检查 |
+| 跨接口复用的业务逻辑 | `backend/app/services/<域>.py` | 直接导入 |
+| 模型 → 接口 JSON | `backend/app/serial/<域>.py` | 直接导入 |
+| 演示数据 | `backend/app/seed/<域>.py`（`REQUIRES` + `seed(db, rng, now)`） | 按依赖自动排序执行，每个域独立随机种子 |
+| 测试 | `backend/tests/test_<域>*.py` | — |
+| 迁移 | `backend/migrations/versions/` | 各写各的；后合并的人把 `down_revision` 改成最新（`CLAUDE.md` 第 5 节） |
+| MCP 服务 | `mcp/hys_<服务>/` | 网关注册表 |
+| 智能体 | `agents/<智能体>/` | — |
+
+引用一律从具体文件导入，如 `from app.models.tickets import Ticket`、`from app.rules.tickets import URGENCY_LIMIT`。包内以下划线开头的文件（如 `seed/_common.py`）是包内工具，不算功能域。
+
+## 2. 现有后端功能域
+
+| 域 | 功能（负责） | models | rules | services | serial | seed | routers |
+|---|---|---|---|---|---|---|---|
+| `staff` | 后台账号与权限（B） | ✓ | ✓ | | | ✓ | `auth.py`、`staff.py` |
+| `houses` | 房屋与居民档案（B） | ✓ | | | ✓ | ✓ | ✓ |
+| `workers` | 师傅端（B）；排班与在岗规则归自动派单（A） | ✓ | | | ✓ | ✓ | ✓ |
+| `tickets` | 建单、候选师傅与派单归报修建单 / 自动派单（A）；列表、详情、状态变更、看板归工单进度与催单（B） | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `notices` | 通知与活动（B） | ✓ | | | ✓ | ✓ | ✓ |
+| `elders` | 老人档案与授权（B）；报平安判断归未报平安（A） | ✓ | | | ✓ | ✓ | ✓ |
+| `alerts` | 值班告警处置（B）；呼救落库归呼救链路（A） | ✓ | `eldercare.py` | ✓ | ✓ | ✓ | ✓ |
+| `handoffs` | 人工转接与坐席（B） | ✓ | | | ✓ | ✓ | ✓ |
+| `audit` | 审计与计量（A） | ✓ | | | | ✓ | ✓ |
+| `export` | 数据导出（B） | ✓ | | | | | ✓ |
+| `dashboard` | 概览看板（B） | | | | | | ✓ |
+| `knowledge` | 知识库（A） | ✓ | | | | | 检索在 `app/agent/knowledge.py` |
+| `meta` | 字典接口：把规则给前端（A） | | | | | | ✓ |
+| `dev` | 开发模拟接口（A） | | | | | | ✓ |
+
+一个域有两位负责人时（如 `tickets`），按上表的分工改各自那部分函数；要改对方那部分，先跟对方说或提 Issue。
+
+## 3. 其他已有目录
+
+| 目录 / 文件 | 功能（负责） |
+|---|---|
+| `backend/app/agent/` | 智能体运行时、知识库检索（A） |
+| `mcp/gateway/`、`mcp/hello/` | MCP 网关（A） |
+| `agents/property-service/`、`agents/knowledge/`、`agents/evals/` | 物业客服智能体、FAQ、评测集（B） |
+| `agents/hello-test/` | 运行时测试智能体（A） |
+| `web/admin/src/pages/Login.tsx`、`Staff.tsx`、`session.tsx` | 后台账号与权限（B） |
+| `web/admin/src/pages/Houses.tsx` | 房屋与居民档案（B） |
+| `web/admin/src/pages/Tickets.tsx` | 工单看板（B） |
+| `web/admin/src/pages/Workers.tsx` | 师傅（B） |
+| `web/admin/src/pages/Elders.tsx` | 老人档案（B） |
+| `web/admin/src/pages/Alerts.tsx`、`beep.ts` | 值班告警（B） |
+| `web/admin/src/pages/Notices.tsx` | 通知与活动（B） |
+| `web/admin/src/pages/Handoffs.tsx` | 人工坐席（B） |
+| `web/admin/src/pages/Dashboard.tsx`、`Export.tsx` | 看板与导出（B） |
+| `web/admin/src/pages/Platform.tsx` | 审计与计量（A） |
+
+## 4. 一期新增服务的目录（待建）
+
+按 #55 的分工。表里的 `<域>` 在后端各包里用同一个名字；居民端、企业端页面放在各自的 `services/<域>/` 下，由 `manifest.ts` 自动出入口（B1-27 起建）。
+
+| 服务 | 负责 | 后端域 | MCP | 页面 | 智能体 |
+|---|---|---|---|---|---|
+| AI 相册 | A | `album` | `mcp/hys_album/` | 居民端 `services/album/` | — |
+| AI 问诊 | A | `health` | `mcp/hys_health/` | 居民端 `services/health/` + 卫生服务中心工作台 | `agents/health-triage/` |
+| 用药提醒 | A | `medication` | `mcp/hys_medication/` | 居民端 `services/medication/` | — |
+| 家庭安防 | A | `security_home` | `mcp/hys_security/` | 居民端 `services/security/` | — |
+| 视频巡检 | A | `patrol` | — | 后台 `pages/Patrol/` | — |
+| 跌倒识别、设备接入 | A | `devices` | 并入 `hys_eldercare` | 后台设备管理（B 的页面） | — |
+| 物业缴费 | A | `bills` | `mcp/hys_bills/` | 居民端 `services/bills/` | — |
+| 支付 | A | `payments` | — | — | — |
+| 企业端、企业知识库、办公助手 | A | `enterprise`、`enterprise_kb`、`office` | — | `web/enterprise/`（壳子与 `services/kb/`、`services/office/`） | — |
+| 多模态模型、对象存储 | A | `backend/app/ai/`、`storage` | — | — | — |
+| AI 绘画 | B | `drawing` | — | 居民端 `services/drawing/` | — |
+| 生活助手、服务商端 | B | `life` | `mcp/hys_life/` | 居民端 `services/life/`、服务商端 | — |
+| 惠民政策 | B | `policy` | `mcp/hys_policy/` | 居民端 `services/policy/` | — |
+| 成长伙伴 | B | `study` | — | 居民端 `services/study/` | `agents/study-buddy/` |
+| 商户端、AI 店长、营销内容 | B | `merchant`、`shop`、`marketing` | `mcp/hys_shop/` | `web/merchant/`、居民端 `services/shops/` | `agents/shop-manager/` |
+| 政策申报 | B | `policy_apply` | — | 企业端 `services/policy-apply/` | — |
+| 快递驿站 | B | `parcels` | `mcp/hys_parcels/` | 居民端 `services/parcels/` | — |
+| 网格助手 | B | `grid` | — | 后台 `pages/Grid/` | `agents/grid-assistant/` |
+| 家庭管家 | B | — | — | 居民端对话 | `agents/home-butler/`（`agent.toml` 只由 B 改，A 交付 MCP 后由 B 接入） |
+
+## 5. 公共文件与唯一维护人
+
+下面这些文件每个只有一个维护人。另一人需要改时先提 Issue，由维护人改；紧急修复可以自己改，但要在 PR 里写明，并请维护人审。
+
+| 文件 | 维护人 |
+|---|---|
+| `CLAUDE.md`、`README.md`、`docs/ownership.md`、`docs/services.md`、`docs/architecture.md`、`docs/environments.md` | A |
+| `.github/`（`ci.yml`、PR 模板、CODEOWNERS）、`Dockerfile`、`docker-compose.yml`、`deploy/` | A |
+| `backend/app/` 根目录的文件：`main.py`、`autoload.py`、`config.py`、`db.py`、`deps.py`、`security.py`、`schema.py`、`timeutil.py` | A |
+| `backend/app/seed/__init__.py`、`seed/_common.py`、`backend/migrations/env.py`、`backend/tests/conftest.py`、`tests/rules_doc.py` | A |
+| `web/admin/src/` 的公共文件：`App.tsx`、`nav.ts`、`api.ts`、`types.ts`、`ui.tsx`、`styles.css`（B1-27～B1-30 拆分后改为按页面自动汇总） | B |
+| `web/resident/` 壳子（首页、路由、`manifest` 机制）、`web/merchant/` 壳子 | B |
+| `web/enterprise/` 壳子 | A |
+| `docs/mcp-tools.md`（A1-39 拆成 `docs/mcp-tools/<服务>.md` 前两人都改，只加自己的部分） | A |
+| `docs/decisions.md`（A1-38 拆成一条一个文件前两人都改，只在末尾追加） | A |

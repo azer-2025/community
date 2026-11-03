@@ -5,8 +5,12 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..deps import require
-from ..models import Alert, Elder, FamilyContact, House, Staff
-from ..serial import alert_out, elder_out
+from ..models.alerts import Alert
+from ..models.elders import Elder, FamilyContact
+from ..models.houses import House
+from ..models.staff import Staff
+from ..serial.alerts import alert_out
+from ..serial.elders import elder_out
 from ..timeutil import cn_today, utcnow
 
 router = APIRouter(prefix="/api/elders", tags=["老人与家属"])

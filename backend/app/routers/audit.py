@@ -8,7 +8,9 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..deps import require
-from ..models import AgentClient, AuditLog, McpService, Resident, Staff
+from ..models.audit import AgentClient, AuditLog, McpService
+from ..models.houses import Resident
+from ..models.staff import Staff
 from ..security import new_agent_token
 from ..timeutil import cn_date, cn_day_start, cn_today, iso
 

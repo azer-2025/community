@@ -5,12 +5,13 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import rules
 from ..db import get_db
 from ..deps import require
-from ..models import Staff, Worker
-from ..serial import worker_out
-from ..services import open_ticket_counts
+from ..models.staff import Staff
+from ..models.workers import Worker
+from ..rules.tickets import SKILLS
+from ..serial.workers import worker_out
+from ..services.tickets import open_ticket_counts
 
 router = APIRouter(prefix="/api/workers", tags=["师傅"])
 
@@ -26,9 +27,9 @@ class WorkerIn(BaseModel):
     @field_validator("skills")
     @classmethod
     def check_skills(cls, v: list[str]) -> list[str]:
-        unknown = [s for s in v if s not in rules.SKILLS]
+        unknown = [s for s in v if s not in SKILLS]
         if unknown or not v:
-            raise ValueError(f"技能需从 {rules.SKILLS} 中选择")
+            raise ValueError(f"技能需从 {SKILLS} 中选择")
         return v
 
     @field_validator("shift_days")

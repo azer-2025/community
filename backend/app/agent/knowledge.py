@@ -14,7 +14,7 @@ from sqlalchemy import Float, delete, select
 from sqlalchemy.orm import Session
 
 from ..config import DASHSCOPE_API_KEY, DASHSCOPE_BASE_URL, EMBEDDING_MODEL, RERANK_MODEL
-from ..models import EMBEDDING_DIM, KnowledgeChunk
+from ..models.knowledge import EMBEDDING_DIM, KnowledgeChunk
 
 EMBED_BATCH = 10  # text-embedding-v4 每次最多 10 条
 

@@ -49,4 +49,4 @@ ruff check --fix . ; ruff format . ; python -m pytest -q    # 提 PR 前，和 C
 - 工具定义以 `docs/mcp-tools.md` 为准，先改文档再写代码。
 - 每个服务带契约测试：每个工具一组输入输出用例，提交时自动跑。
 - 业务 MCP 只调用 `backend` 的接口，不直接连数据库。
-- 网关的注册表、令牌、审计日志表已在 `backend/app/models.py`（`McpService`、`AgentClient`、`AuditLog`），管理后台「审计与计量」页读的就是这几张表。
+- 网关的注册表、令牌、审计日志表已在 `backend/app/models/audit.py`（`McpService`、`AgentClient`、`AuditLog`），管理后台「审计与计量」页读的就是这几张表。

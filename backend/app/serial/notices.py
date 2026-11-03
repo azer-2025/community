@@ -1,0 +1,31 @@
+"""通知与活动（B）。"""
+
+from ..models.notices import Notice
+from ..timeutil import iso
+
+
+def notice_out(n: Notice, detail: bool = False) -> dict:
+    data = {
+        "id": n.id,
+        "kind": n.kind,
+        "title": n.title,
+        "body": n.body,
+        "place": n.place,
+        "start_at": iso(n.start_at),
+        "end_at": iso(n.end_at),
+        "capacity": n.capacity,
+        "published": n.published,
+        "created_at": iso(n.created_at),
+        "signup_count": len(n.signups),
+    }
+    if detail:
+        data["signups"] = [
+            {
+                "name": s.resident.name,
+                "phone": s.resident.phone,
+                "house": s.resident.house.label,
+                "at": iso(s.created_at),
+            }
+            for s in n.signups
+        ]
+    return data

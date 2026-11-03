@@ -3,10 +3,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import rules
 from ..db import get_db
 from ..deps import require
-from ..models import Staff
+from ..models.staff import Staff
+from ..rules.staff import ROLES
 from ..security import hash_password
 from ..timeutil import iso
 
@@ -42,7 +42,7 @@ def list_staff(db: Session = Depends(get_db), _: Staff = Depends(admin)):
 
 @router.post("")
 def add_staff(body: StaffIn, db: Session = Depends(get_db), _: Staff = Depends(admin)):
-    if body.role not in rules.ROLES:
+    if body.role not in ROLES:
         raise HTTPException(400, "未知角色")
     if len(body.password) < 8:
         raise HTTPException(400, "初始密码至少 8 位")
@@ -66,7 +66,7 @@ def update_staff(staff_id: int, body: StaffIn, db: Session = Depends(get_db), me
     staff = db.get(Staff, staff_id)
     if not staff:
         raise HTTPException(404, "账号不存在")
-    if body.role not in rules.ROLES:
+    if body.role not in ROLES:
         raise HTTPException(400, "未知角色")
     if staff.id == me.id and (body.role != "admin" or not body.active):
         raise HTTPException(400, "不能停用自己或取消自己的管理员角色")

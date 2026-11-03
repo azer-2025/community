@@ -19,24 +19,20 @@ from openpyxl.utils import get_column_letter
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
-from .. import rules
 from ..db import get_db
 from ..deps import require
-from ..models import (
-    Alert,
-    AuditLog,
-    Elder,
-    ExportLog,
-    Handoff,
-    House,
-    Notice,
-    Resident,
-    Signup,
-    Staff,
-    Ticket,
-    TicketEvent,
-    Worker,
-)
+from ..models.alerts import Alert
+from ..models.audit import AuditLog
+from ..models.elders import Elder
+from ..models.export import ExportLog
+from ..models.handoffs import Handoff
+from ..models.houses import House, Resident
+from ..models.notices import Notice, Signup
+from ..models.staff import Staff
+from ..models.tickets import Ticket, TicketEvent
+from ..models.workers import Worker
+from ..rules.eldercare import ALERT_KIND, ALERT_STATUS
+from ..rules.tickets import TICKET_STATUS, URGENCY
 from ..timeutil import CN, cn_day_start, cn_today, iso, utcnow
 
 router = APIRouter(prefix="/api/export", tags=["数据导出"])
@@ -128,14 +124,14 @@ def _ticket_row(t: Ticket, c: Ctx) -> list:
         fmt(t.created_at),
         SOURCE[t.source],
         t.category,
-        rules.URGENCY[t.urgency],
+        URGENCY[t.urgency],
         t.title,
         t.house.label,
         t.resident.name if t.resident else "",
         phone(t.resident.phone, c.mask) if t.resident else "",
         t.worker.name if t.worker else "",
         fmt(t.assigned_at),
-        rules.TICKET_STATUS[t.status],
+        TICKET_STATUS[t.status],
         fmt(t.due_at),
         fmt(t.finished_at),
         hours(t.created_at, t.finished_at),
@@ -317,11 +313,11 @@ DATASETS: list[Dataset] = [
         lambda p: select(Alert).where(Alert.created_at >= p.start, Alert.created_at < p.end).order_by(Alert.id),
         lambda a, c: [
             fmt(a.created_at),
-            rules.ALERT_KIND[a.kind],
+            ALERT_KIND[a.kind],
             a.elder.name,
             a.elder.age,
             a.elder.house.label,
-            rules.ALERT_STATUS[a.status],
+            ALERT_STATUS[a.status],
             a.handled_by,
             fmt(a.handled_at),
             round((a.handled_at - a.created_at).total_seconds() / 60, 1) if a.handled_at else "",

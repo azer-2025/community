@@ -3,10 +3,10 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import rules
 from ..db import get_db
 from ..deps import current_staff
-from ..models import Staff
+from ..models.staff import Staff
+from ..rules.staff import ROLES
 from ..security import create_token, hash_password, verify_password
 
 router = APIRouter(prefix="/api/auth", tags=["登录"])
@@ -23,7 +23,7 @@ class PasswordIn(BaseModel):
 
 
 def me_out(s: Staff) -> dict:
-    return {"id": s.id, "username": s.username, "name": s.name, "role": s.role, "role_name": rules.ROLES[s.role]}
+    return {"id": s.id, "username": s.username, "name": s.name, "role": s.role, "role_name": ROLES[s.role]}
 
 
 @router.post("/login")
