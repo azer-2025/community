@@ -94,7 +94,7 @@
 
 ## 4. MCP 规范
 
-- 工具定义以 `docs/mcp-tools.md` 为准：**先改文档、两人同意并记入决策记录，再写代码**。
+- 工具定义以 `docs/mcp-tools.md` 为准：**先改文档、两人同意并记入决策记录（`docs/decisions.md`），再写代码**。
 - 居民身份不作为工具参数：网关把 `user_id`、`household_id`、`agent`、`trace_id` 注入调用上下文，工具只从上下文取，不接受模型传入的用户编号。
 - 返回统一为 `{"ok": true, "data": ...}` 或 `{"ok": false, "error": {"code": "...", "message": "给居民看的一句话"}}`。
 - 风险等级：读 / 写 / 交易。写和交易类工具必须支持幂等键（如 `idempotency_key`），网关做限流。
