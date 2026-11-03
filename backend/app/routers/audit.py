@@ -1,7 +1,7 @@
 from collections import Counter
 from datetime import datetime, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session
@@ -10,7 +10,7 @@ from ..db import get_db
 from ..deps import require
 from ..models import AgentClient, AuditLog, McpService, Resident, Staff
 from ..security import new_agent_token
-from ..timeutil import cn_date, iso, utcnow
+from ..timeutil import cn_date, cn_day_start, cn_today, iso
 
 router = APIRouter(prefix="/api/platform", tags=["平台：审计与计量"])
 admin = require()  # 仅平台管理员
@@ -70,9 +70,10 @@ def audit(
 
 
 @router.get("/usage")
-def usage(days: int = 7, db: Session = Depends(get_db), _: Staff = Depends(admin)):
-    since = utcnow() - timedelta(days=days)
-    base = AuditLog.at >= since
+def usage(days: int = Query(7, ge=1, le=90), db: Session = Depends(get_db), _: Staff = Depends(admin)):
+    # 和概览页一致：按北京时间整天取最近 N 天（含今天），各项统计用同一窗口
+    dates = [cn_today() - timedelta(days=i) for i in range(days - 1, -1, -1)]
+    base = AuditLog.at >= cn_day_start(dates[0])
 
     def grouped(column):
         rows = db.execute(
@@ -92,7 +93,7 @@ def usage(days: int = 7, db: Session = Depends(get_db), _: Staff = Depends(admin
     return {
         "by_agent": grouped(AuditLog.agent),
         "by_tool": grouped(AuditLog.tool),
-        "daily": [{"date": d.strftime("%m-%d"), "calls": daily[d]} for d in sorted(daily)],
+        "daily": [{"date": d.strftime("%m-%d"), "calls": daily[d]} for d in dates],
     }
 
 
