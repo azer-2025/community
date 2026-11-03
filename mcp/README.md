@@ -6,7 +6,7 @@
 mcp/
   requirements.txt      # 所有 MCP 服务共用：mcp==2.3.0（D-012）；和 backend 分开装，MCP 服务是独立进程。只写 ASCII，中文 Windows 上 pip 按 GBK 读
   pyproject.toml        # ruff、pytest 配置
-  gateway/              # 网关：W1 骨架（健康检查）；W2 服务注册、智能体令牌鉴权、身份注入、审计日志、计量
+  gateway/              # 网关：W1 健康检查 + 按工具名转发；W2 注册表、智能体令牌鉴权、身份注入、审计日志、计量
   hello/                # 样例：echo、now 两个工具，联调用
   hys_identity/         # W2：身份与授权
   hys_ticket/           # W2 模拟版 → W3 正式版
@@ -30,11 +30,12 @@ hello/
 
 ```powershell
 cd mcp
-python -m venv .venv                 # 必须单独建虚拟环境：mcp 2.3.0 要 starlette>=0.49，和 backend 的 fastapi 0.115.6 冲突（D-012）
+python -m venv .venv                 # 建议单独的虚拟环境（MCP 服务是独立进程）；backend 升到 fastapi 0.162 后，装在同一环境也可以（D-012）
 .venv\Scripts\activate               # macOS / Linux：source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 
 python -m gateway.server          # 网关       http://127.0.0.1:8200/mcp ，健康检查 http://127.0.0.1:8200/health
+                                  #            下游服务读 GATEWAY_SERVICES（默认 hello=http://127.0.0.1:8201/mcp）
 python -m hello.server            # hello 样例 http://127.0.0.1:8201/mcp
 python -m hello.client            # 另开窗口：列出 hello 的工具，echo、now 各调一次
 

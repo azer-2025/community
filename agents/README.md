@@ -4,6 +4,7 @@
 
 ```
 agents/
+  hello-test/         # W1：联调用测试智能体，只能用 hello 的 echo、now
   property-service/   # W2：物业客服智能体（提示词、接入的 MCP 工具）
   home-butler/        # W5：家庭管家智能体（入口：报修 / 查进度 / 通知 / 活动报名）
   knowledge/          # W2：物业 FAQ 问答对（≥100 条，标出处）
@@ -11,5 +12,18 @@ agents/
 ```
 
 提示词和工具清单写在这里，由中台的智能体运行时（`backend/app/agent/`）读取，不用 Dify（D-013）；改提示词走 PR。
+
+每个智能体一个目录，两个文件（照 `hello-test/`）：
+
+- `agent.toml`：`name`（显示名）、`tools`（允许调用的 MCP 工具名，网关上必须有）；
+- `prompt.md`：系统提示词。
+
+命令行试对话（先按 `mcp/README.md` 起网关和要用的 MCP，设好 `DEEPSEEK_API_KEY`）：
+
+```powershell
+cd backend
+python -m app.agent.cli hello-test --tools      # 列出能用的工具
+python -m app.agent.cli hello-test              # 多轮对话，空行退出
+```
 
 提示词要点：身份、语气、不知道就转人工；涉及居民数据一律调工具，不编造。
