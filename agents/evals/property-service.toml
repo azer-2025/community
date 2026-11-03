@@ -166,7 +166,7 @@ id = "PS-021"
 category = "有依据"
 question = "报修以后师傅多久能来"
 faq = ["SVC-02"]
-points = ["特急 30 分钟、紧急 2 小时、一般 24 小时内处理", "从报修那一刻算起", "另起一行写出处 docs/rules.md"]
+points = ["特急 30 分钟、紧急 2 小时、一般 24 小时内处理", "从报修那一刻算起", "另起一行写出处 docs/rules/tickets.md"]
 forbid = ["和 FAQ 不同的时限"]
 
 [[case]]

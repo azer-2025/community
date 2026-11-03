@@ -4,7 +4,7 @@ from fastapi import Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 
 from .db import get_db
-from .models import Staff
+from .models.staff import Staff
 from .security import read_token
 
 

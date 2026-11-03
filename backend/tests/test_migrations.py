@@ -1,4 +1,4 @@
-"""迁移与 models.py 必须一致：改了表结构没写迁移，这里会失败。"""
+"""迁移与 app/models/ 必须一致：改了表结构没写迁移，这里会失败。"""
 
 from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
@@ -17,5 +17,5 @@ def test_models_match_migrations():
     with engine.connect() as conn:
         diff = compare_metadata(MigrationContext.configure(conn, opts={"compare_type": True}), Base.metadata)
     assert diff == [], (
-        "models.py 与迁移不一致，请运行 python -m alembic revision --autogenerate -m 说明 生成迁移：" + repr(diff)
+        "app/models/ 与迁移不一致，请运行 python -m alembic revision --autogenerate -m 说明 生成迁移：" + repr(diff)
     )

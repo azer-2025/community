@@ -9,10 +9,15 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..deps import current_staff
-from ..models import Elder, Handoff, HandoffMessage, Resident
-from ..serial import alert_out, handoff_out
-from ..services import raise_sos
+from ..models.elders import Elder
+from ..models.handoffs import Handoff, HandoffMessage
+from ..models.houses import Resident
+from ..serial.alerts import alert_out
+from ..serial.handoffs import handoff_out
+from ..services.alerts import raise_sos
 from ..timeutil import utcnow
+
+DEV_ONLY = True  # main.py 只在 DEV_MODE=1 时挂载
 
 router = APIRouter(prefix="/api/dev", tags=["开发模拟"], dependencies=[Depends(current_staff)])
 

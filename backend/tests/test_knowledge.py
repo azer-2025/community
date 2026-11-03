@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from app.agent import knowledge
 from app.agent.knowledge import embed, recall, replace_collection, search
 from app.db import SessionLocal
-from app.models import EMBEDDING_DIM, KnowledgeChunk
+from app.models.knowledge import EMBEDDING_DIM, KnowledgeChunk
 
 SAMPLE = [
     json.loads(line)

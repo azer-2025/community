@@ -93,5 +93,5 @@ python -m pytest -q
 
 - 分支：不直接推送 `main`（仓库没开分支保护，靠约定），在个人分支 `a/功能`、`b/功能` 上开发，走 PR 合入，详见 `CLAUDE.md` 第 2 节。
 - 提交信息：`类型: 摘要`，类型取 feat / fix / refactor / docs / test / chore。
-- 业务规则改动要同时改 `backend/app/rules.py` 和 `docs/rules.md`。
+- 业务规则改动要同时改 `backend/app/rules/<域>.py` 和 `docs/rules/<域>.md`。
 - `DEV_MODE=1` 只用于开发和演示；测试服务器以外一律设为 0。

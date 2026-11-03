@@ -5,8 +5,9 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..deps import require
-from ..models import Handoff, HandoffMessage, Staff
-from ..serial import handoff_out
+from ..models.handoffs import Handoff, HandoffMessage
+from ..models.staff import Staff
+from ..serial.handoffs import handoff_out
 from ..timeutil import utcnow
 
 router = APIRouter(prefix="/api/handoffs", tags=["人工坐席"])

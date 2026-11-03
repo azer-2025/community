@@ -3,11 +3,14 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import rules
 from ..db import get_db
 from ..deps import require
-from ..models import Alert, AlertEvent, Staff, Ticket, TicketEvent
-from ..serial import alert_out
+from ..models.alerts import Alert, AlertEvent
+from ..models.staff import Staff
+from ..models.tickets import Ticket, TicketEvent
+from ..rules.eldercare import ALERT_OUTCOMES
+from ..rules.tickets import OPEN_STATUSES
+from ..serial.alerts import alert_out
 from ..timeutil import utcnow
 
 router = APIRouter(prefix="/api/alerts", tags=["值班告警"])
@@ -44,7 +47,7 @@ def handle(alert_id: int, body: HandleIn, db: Session = Depends(get_db), staff: 
         raise HTTPException(404, "告警不存在")
     if alert.status == "handled":
         raise HTTPException(400, "该告警已处置")
-    if body.outcome not in rules.ALERT_OUTCOMES:
+    if body.outcome not in ALERT_OUTCOMES:
         raise HTTPException(400, "请选择处置结果")
     now = utcnow()
     alert.status, alert.outcome, alert.note = "handled", body.outcome, body.note
@@ -54,7 +57,7 @@ def handle(alert_id: int, body: HandleIn, db: Session = Depends(get_db), staff: 
     )
     if alert.ticket_id:
         ticket = db.get(Ticket, alert.ticket_id)
-        if ticket and ticket.status in rules.OPEN_STATUSES:
+        if ticket and ticket.status in OPEN_STATUSES:
             ticket.status, ticket.finished_at = "done", now
             ticket.events.append(
                 TicketEvent(at=now, actor=staff.name, action="已完成", note=f"呼救已处置：{body.outcome}")

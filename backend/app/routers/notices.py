@@ -7,8 +7,9 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..deps import require
-from ..models import Notice, Staff
-from ..serial import notice_out
+from ..models.notices import Notice
+from ..models.staff import Staff
+from ..serial.notices import notice_out
 
 router = APIRouter(prefix="/api/notices", tags=["通知与活动"])
 managers = require("manager")

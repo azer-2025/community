@@ -8,8 +8,9 @@ from sqlalchemy.orm import Session, selectinload
 
 from ..db import get_db
 from ..deps import require
-from ..models import Building, House, Resident, Staff
-from ..serial import house_out, resident_out
+from ..models.houses import Building, House, Resident
+from ..models.staff import Staff
+from ..serial.houses import house_out, resident_out
 
 router = APIRouter(prefix="/api/houses", tags=["房屋与居民"])
 managers = require("manager")

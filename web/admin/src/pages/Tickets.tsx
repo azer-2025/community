@@ -719,7 +719,7 @@ function BatchCloseDialog({
   const { meta } = useSession();
   const toast = useToast();
   const [note, setNote] = useState('');
-  // 按 rules.py 的状态流转，能直接关闭的才提交；其余（如待验收）列出来，本次不处理
+  // 按 backend/app/rules/tickets.py 的状态流转，能直接关闭的才提交；其余（如待验收）列出来，本次不处理
   const closable = tickets.filter((t) => meta.ticket_transitions[t.status].includes('closed'));
   const skipped = tickets.filter((t) => !closable.includes(t));
   const submit = async () => {

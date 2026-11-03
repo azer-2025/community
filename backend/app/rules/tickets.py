@@ -1,14 +1,6 @@
-"""业务规则（与 docs/rules.md 保持一致，改规则两边一起改）。"""
+"""报修与工单规则（docs/rules/tickets.md）。"""
 
 from datetime import timedelta
-
-ROLES = {
-    "admin": "平台管理员",
-    "manager": "物业管家",
-    "supervisor": "维修主管",
-    "duty": "值班员",
-    "cs": "物业客服",
-}
 
 SKILLS = ["水电", "管道", "门窗", "电梯", "燃气", "综合"]
 
@@ -54,14 +46,3 @@ TICKET_TRANSITIONS = {
     "done": set(),
     "closed": set(),
 }
-
-ALERT_KIND = {"sos": "紧急呼救", "no_checkin": "未报平安"}
-ALERT_STATUS = {
-    "open": "待处置",
-    "notified": "已通知家属",
-    "escalated": "已升级值班",
-    "handled": "已处置",
-}
-ALERT_OUTCOMES = ["误触", "已联系家属处理", "上门查看无碍", "已送医", "已拨打 120", "其他"]
-# 呼救后家属多久未确认就升级到值班（W5-01 规则引擎使用）
-SOS_ESCALATE_AFTER = timedelta(seconds=30)

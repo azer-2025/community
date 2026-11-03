@@ -3,12 +3,16 @@ from pydantic import BaseModel, Field
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
-from .. import rules
 from ..db import get_db
 from ..deps import require
-from ..models import House, Resident, Staff, Ticket, TicketEvent, Worker
-from ..serial import ticket_out, worker_out
-from ..services import assign_ticket, create_ticket, due_soon_at, recommend_workers
+from ..models.houses import House, Resident
+from ..models.staff import Staff
+from ..models.tickets import Ticket, TicketEvent
+from ..models.workers import Worker
+from ..rules.tickets import CATEGORIES, OPEN_STATUSES, TICKET_STATUS, TICKET_TRANSITIONS, URGENCY_LIMIT
+from ..serial.tickets import ticket_out
+from ..serial.workers import worker_out
+from ..services.tickets import assign_ticket, create_ticket, due_soon_at, recommend_workers
 from ..timeutil import utcnow
 
 router = APIRouter(prefix="/api/tickets", tags=["工单"])
@@ -65,11 +69,10 @@ def _get_many(db: Session, ids: list[int]) -> list[Ticket]:
 
 
 def _set_status(ticket: Ticket, status: str, note: str, actor: str) -> None:
-    if status not in rules.TICKET_TRANSITIONS[ticket.status]:
+    if status not in TICKET_TRANSITIONS[ticket.status]:
         raise HTTPException(
             400,
-            f"工单 {ticket.no} 不能从「{rules.TICKET_STATUS[ticket.status]}」"
-            f"改为「{rules.TICKET_STATUS.get(status, status)}」",
+            f"工单 {ticket.no} 不能从「{TICKET_STATUS[ticket.status]}」改为「{TICKET_STATUS.get(status, status)}」",
         )
     if status == "closed" and not note.strip():
         raise HTTPException(400, "关闭工单需要填写原因")
@@ -77,7 +80,7 @@ def _set_status(ticket: Ticket, status: str, note: str, actor: str) -> None:
     ticket.status = status
     if status in ("done", "closed"):
         ticket.finished_at = now
-    ticket.events.append(TicketEvent(at=now, actor=actor, action=rules.TICKET_STATUS[status], note=note))
+    ticket.events.append(TicketEvent(at=now, actor=actor, action=TICKET_STATUS[status], note=note))
 
 
 @router.get("")
@@ -91,19 +94,19 @@ def list_tickets(
 ):
     stmt = select(Ticket)
     if status == "open":
-        stmt = stmt.where(Ticket.status.in_(rules.OPEN_STATUSES))
+        stmt = stmt.where(Ticket.status.in_(OPEN_STATUSES))
     elif status:
         stmt = stmt.where(Ticket.status == status)
     now = utcnow()
     if only == "overdue":
-        stmt = stmt.where(Ticket.status.in_(rules.OPEN_STATUSES), Ticket.due_at < now)
+        stmt = stmt.where(Ticket.status.in_(OPEN_STATUSES), Ticket.due_at < now)
     elif only == "warning":  # 已超时或快到期
         stmt = stmt.where(
-            Ticket.status.in_(rules.OPEN_STATUSES),
-            or_(*(and_(Ticket.urgency == u, Ticket.due_at <= due_soon_at(u, now)) for u in rules.URGENCY_LIMIT)),
+            Ticket.status.in_(OPEN_STATUSES),
+            or_(*(and_(Ticket.urgency == u, Ticket.due_at <= due_soon_at(u, now)) for u in URGENCY_LIMIT)),
         )
     # 未结束的单最紧急的在前（按截止时间），其余按建单时间最新在前
-    open_only = only in ("overdue", "warning") or status == "open" or status in rules.OPEN_STATUSES
+    open_only = only in ("overdue", "warning") or status == "open" or status in OPEN_STATUSES
     stmt = (
         stmt.order_by(Ticket.due_at, Ticket.id)
         if open_only
@@ -167,7 +170,7 @@ def candidates(ticket_id: int, db: Session = Depends(get_db), _: Staff = Depends
     ids = {w.id for w, _ in recommended}
     others = [w for w in db.scalars(select(Worker).order_by(Worker.id)).all() if w.id not in ids]
     return {
-        "skill": rules.CATEGORIES.get(ticket.category, "综合"),
+        "skill": CATEGORIES.get(ticket.category, "综合"),
         "recommended": [worker_out(w, n) for w, n in recommended],
         "others": [worker_out(w) for w in others],
     }
