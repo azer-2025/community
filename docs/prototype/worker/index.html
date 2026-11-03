@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>师傅端原型 · 汉阳澍社区</title>
+<style>
+:root {
+  --brand: #0f7b6c;
+  --brand-h: #0b6a5d;
+  --brand-t: #e7f2f0;
+  --bg: #f5f5f7;
+  --card: #fff;
+  --label: #1d1d1f;
+  --label2: #515154;
+  --label3: #86868b;
+  --sep: rgba(0, 0, 0, 0.08);
+  --fill: #ececf0;
+  --red: #ff3b30;
+  --red-t: #ffeceb;
+  --orange: #c76a00;
+  --orange-t: #fff2e0;
+  --blue: #007aff;
+  --blue-t: #e8f2ff;
+  --green: #248a3d;
+  --green-t: #e6f6ea;
+  --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+    system-ui, sans-serif;
+  color: var(--label);
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9e9ee; font-size: 14px; line-height: 1.5; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+h1, h2, h3, p { margin: 0; }
+
+/* ---------- 查看器：左页面列表 / 中手机 / 右数据标注 ---------- */
+.viewer { display: grid; grid-template-columns: 232px 390px 1fr; gap: 32px; max-width: 1240px; margin: 0 auto; padding: 28px 28px 40px; align-items: start; }
+.top { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 14px; }
+.top h1 { font-size: 20px; font-weight: 650; letter-spacing: -0.01em; }
+.top span { color: var(--label3); }
+.side { position: sticky; top: 28px; max-height: calc(100vh - 56px); overflow-y: auto; padding-bottom: 8px; }
+.side::-webkit-scrollbar { width: 0; }
+.side h3 { font-size: 12px; font-weight: 600; color: var(--label3); margin: 18px 10px 6px; }
+.side h3:first-child { margin-top: 0; }
+.pg { display: flex; align-items: center; justify-content: space-between; width: 100%; border: 0; background: none; padding: 8px 10px; border-radius: 8px; text-align: left; color: var(--label); }
+.pg:hover { background: rgba(0, 0, 0, 0.05); }
+.pg.on { background: var(--card); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); font-weight: 600; }
+.pg[disabled] { color: var(--label3); cursor: default; background: none; }
+.pg small { font-size: 12px; color: var(--label3); font-weight: 400; }
+.legend { margin: 22px 10px 0; font-size: 12px; color: var(--label3); line-height: 1.7; }
+
+.phone { width: 390px; height: 844px; border-radius: 48px; background: #1d1d1f; padding: 10px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18); position: sticky; top: 28px; }
+.screen { width: 100%; height: 100%; border-radius: 39px; overflow: hidden; background: var(--bg); position: relative; display: flex; flex-direction: column; font-size: 17px; }
+.status { height: 44px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 28px 0 32px; font-size: 15px; font-weight: 600; }
+.status i { font-style: normal; letter-spacing: 1px; font-size: 12px; }
+.page { flex: 1; display: none; flex-direction: column; min-height: 0; }
+.page.on { display: flex; }
+.scroll { flex: 1; overflow-y: auto; min-height: 0; }
+.scroll::-webkit-scrollbar { width: 0; }
+
+.ann { background: var(--card); border-radius: 14px; padding: 20px 22px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); }
+.ann h2 { font-size: 17px; font-weight: 650; }
+.ann .sub { color: var(--label2); margin-top: 4px; }
+.ann h4 { font-size: 13px; font-weight: 600; color: var(--label3); margin: 20px 0 8px; }
+.ann table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ann th { white-space: nowrap; text-align: left; font-weight: 500; color: var(--label3); padding: 6px 8px 6px 0; border-bottom: 1px solid var(--sep); }
+.ann td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--sep); vertical-align: top; }
+.ann td:first-child { white-space: nowrap; font-weight: 500; }
+.ann code { font-family: ui-monospace, 'SF Mono', Consolas, monospace; font-size: 12px; background: var(--fill); padding: 1px 5px; border-radius: 4px; }
+.ann ol { margin: 0; padding-left: 20px; }
+.ann ol li { margin-bottom: 8px; }
+.owner { display: inline-block; font-size: 12px; padding: 0 6px; border-radius: 4px; background: var(--fill); color: var(--label2); }
+.owner.b { background: var(--brand-t); color: var(--brand); }
+.try { display: flex; flex-wrap: wrap; gap: 8px; }
+.try button { border: 1px solid var(--sep); background: var(--card); border-radius: 8px; padding: 5px 10px; font-size: 13px; }
+.try button:hover { border-color: var(--brand); color: var(--brand); }
+
+/* ---------- 手机内通用 ---------- */
+.nav { height: 48px; flex: none; display: grid; grid-template-columns: 72px 1fr 72px; align-items: center; background: rgba(245, 245, 247, 0.94); border-bottom: 1px solid var(--sep); }
+.nav .t { text-align: center; line-height: 1.2; }
+.nav .t b { font-size: 17px; font-weight: 600; display: block; }
+.nav .t small { font-size: 12px; color: var(--label3); }
+.nav .back { border: 0; background: none; height: 44px; padding: 0 0 0 14px; text-align: left; font-size: 17px; color: var(--brand); display: flex; align-items: center; gap: 2px; }
+.nav .act { border: 0; background: none; height: 44px; padding: 0 14px 0 0; text-align: right; font-size: 15px; color: var(--brand); }
+.card { background: var(--card); border-radius: 14px; }
+.pill { display: inline-block; font-size: 13px; line-height: 22px; padding: 0 8px; border-radius: 11px; font-weight: 500; white-space: nowrap; }
+.pill.red { background: var(--red-t); color: var(--red); }
+.pill.orange { background: var(--orange-t); color: var(--orange); }
+.pill.blue { background: var(--blue-t); color: var(--blue); }
+.pill.green { background: var(--green-t); color: var(--green); }
+.pill.gray { background: var(--fill); color: var(--label2); }
+.btn { height: 44px; border-radius: 12px; border: 0; padding: 0 18px; font-size: 16px; font-weight: 600; background: var(--brand); color: #fff; }
+.btn:active { background: var(--brand-h); }
+.btn.ghost { background: var(--fill); color: var(--label); font-weight: 500; }
+.btn[disabled] { background: var(--fill); color: var(--label3); }
+.btn.danger { background: var(--red); }
+.toast { position: absolute; left: 50%; bottom: 120px; transform: translate(-50%, 8px); background: rgba(29, 29, 31, 0.9); color: #fff; font-size: 15px; padding: 10px 16px; border-radius: 12px; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s var(--ease-out); max-width: 300px; text-align: center; z-index: 9; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+.ic { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.home-ind { height: 26px; flex: none; display: flex; align-items: center; justify-content: center; }
+.home-ind::after { content: ''; width: 134px; height: 5px; border-radius: 3px; background: #1d1d1f; }
+
+.sec-h h3 { font-size: 19px; font-weight: 650; }
+.sec-h button { border: 0; background: none; color: var(--brand); font-size: 15px; padding: 4px 0; }
+.tk { border: 0; width: 100%; text-align: left; padding: 14px 16px; display: block; }
+.tk-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tk-top b { font-size: 17px; font-weight: 600; }
+.tk-meta { font-size: 14px; color: var(--label2); margin-top: 6px; display: flex; gap: 10px; flex-wrap: wrap; }
+.tk-meta em { font-style: normal; color: var(--label3); }
+.list { overflow: hidden; }
+.li { border: 0; background: none; width: 100%; text-align: left; padding: 13px 16px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--sep); min-height: 56px; }
+.li:last-child { border-bottom: 0; }
+.li .tx { flex: 1; min-width: 0; }
+.li .tx b { font-size: 16px; font-weight: 500; display: block; }
+.li .tx small { font-size: 13px; color: var(--label3); display: block; margin-top: 2px; }
+.chev { width: 16px; height: 16px; color: #c4c4c7; }
+.act-date { width: 48px; flex: none; text-align: center; border-radius: 10px; background: var(--fill); padding: 5px 0; line-height: 1.2; }
+.act-date b { display: block; font-size: 18px; font-weight: 650; }
+.act-date small { font-size: 11px; color: var(--label2); }
+.human { margin: 18px 16px 0; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 0; width: calc(100% - 32px); text-align: left; }
+.human .tx { flex: 1; }
+.human .tx b { font-size: 16px; font-weight: 500; display: block; }
+.human .tx small { font-size: 13px; color: var(--label3); }
+.foot-gap { height: 20px; }
+.tabbar { flex: none; height: 56px; display: grid; grid-template-columns: repeat(3, 1fr); background: rgba(250, 250, 252, 0.96); border-top: 1px solid var(--sep); }
+.tabbar button { border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; color: var(--label3); }
+.tabbar button.on { color: var(--brand); }
+
+/* ---------- B1-09 报修表单 / 我的工单 / 工单详情 ---------- */
+.seg { margin: 10px 16px 4px; display: grid; grid-template-columns: 1fr 1fr; background: var(--fill); border-radius: 10px; padding: 2px; }
+.seg button { border: 0; background: none; height: 36px; border-radius: 8px; font-size: 15px; color: var(--label2); }
+.seg button.on { background: var(--card); color: var(--label); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+.tlist { padding: 8px 16px 20px; display: flex; flex-direction: column; gap: 10px; }
+.tk .need { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--sep); font-size: 15px; color: var(--brand); font-weight: 500; }
+.more { height: 48px; border: 0; border-radius: 12px; background: var(--card); color: var(--brand); font-size: 16px; font-weight: 500; }
+.list-end { text-align: center; font-size: 13px; color: var(--label3); padding: 6px 0 4px; }
+.empty { text-align: center; color: var(--label3); padding: 60px 0; font-size: 15px; }
+.fsec { margin: 18px 16px 0; }
+.fsec > label { display: block; font-size: 15px; color: var(--label2); margin: 0 4px 8px; }
+.fsec > label em { font-style: normal; color: var(--red); margin-left: 2px; }
+.fsec .card { padding: 14px 16px; }
+.frow { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 17px; }
+.frow small { font-size: 14px; color: var(--label3); }
+.frow button { border: 0; background: none; color: var(--brand); font-size: 15px; padding: 0; height: 32px; }
+.cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.cats button { height: 44px; border-radius: 10px; border: 1px solid var(--sep); background: var(--card); font-size: 15px; padding: 0 4px; }
+.cats button.on { border-color: var(--brand); background: var(--brand-t); color: var(--brand); font-weight: 600; }
+textarea.desc { width: 100%; min-height: 96px; border: 0; resize: none; font: inherit; font-size: 17px; outline: none; padding: 0; background: none; }
+.desc-n { text-align: right; font-size: 13px; color: var(--label3); }
+.pics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.pic { aspect-ratio: 1; border-radius: 10px; background: #d9dcd8; color: #7d817c; display: flex; align-items: center; justify-content: center; position: relative; }
+.pic .x { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 11px; border: 0; background: rgba(29, 29, 31, 0.75); color: #fff; font-size: 14px; line-height: 22px; padding: 0; }
+.pic.add { background: var(--card); border: 1px dashed #c4c4c7; color: var(--label3); flex-direction: column; font-size: 12px; gap: 2px; width: 100%; }
+.f-note { font-size: 15px; color: var(--label2); line-height: 1.5; padding: 2px 4px 0; }
+.warn { margin-top: 10px; background: var(--red-t); color: #b3261e; border-radius: 12px; padding: 12px 14px; font-size: 15px; }
+.bar { flex: none; padding: 10px 16px 6px; background: rgba(250, 250, 252, 0.96); border-top: 1px solid var(--sep); display: flex; gap: 10px; }
+.bar .btn { flex: 1; height: 50px; font-size: 17px; }
+.hero { margin: 12px 16px 0; padding: 18px 16px 16px; }
+.hero h2 { font-size: 24px; font-weight: 700; }
+.hero p { font-size: 15px; color: var(--label2); margin-top: 2px; }
+.hero .due { margin-top: 10px; font-size: 15px; display: flex; gap: 6px; align-items: center; }
+.steps { display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 16px; }
+.steps div { position: relative; text-align: center; font-size: 12px; color: var(--label3); padding-top: 18px; }
+.steps div::before { content: ''; position: absolute; top: 4px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 5px; background: #d1d1d6; z-index: 1; }
+.steps div::after { content: ''; position: absolute; top: 8px; left: -50%; width: 100%; height: 2px; background: #d1d1d6; }
+.steps div:first-child::after { display: none; }
+.steps div.on { color: var(--brand); font-weight: 600; }
+.steps div.on::before, .steps div.on::after { background: var(--brand); }
+.steps.closed div.on, .steps.closed div.on::before, .steps.closed div.on::after { color: var(--label2); background: #8e8e93; }
+.steps.closed div.on { background: none; }
+.wk { margin: 12px 16px 0; padding: 12px 16px; display: flex; align-items: center; gap: 12px; }
+.wk .avatar { border-radius: 20px; background: var(--fill); color: var(--label2); }
+.wk .tx { flex: 1; }
+.wk .tx b { font-size: 17px; font-weight: 600; display: block; }
+.wk .tx small { font-size: 13px; color: var(--label3); }
+.wk .call { width: 44px; height: 44px; border-radius: 22px; border: 0; background: var(--brand-t); color: var(--brand); display: flex; align-items: center; justify-content: center; }
+.info { margin: 12px 16px 0; padding: 4px 16px; }
+.info .cc-r { font-size: 16px; padding: 10px 0; }
+.info .cc-r > span { width: 72px; }
+.info .pics { margin-top: 6px; grid-template-columns: repeat(4, 56px); }
+.tl { margin: 12px 16px 0; padding: 14px 16px 6px; }
+.tl h3 { font-size: 17px; font-weight: 600; margin-bottom: 10px; }
+.tl-i { position: relative; padding: 0 0 14px 22px; }
+.tl-i::before { content: ''; position: absolute; left: 4px; top: 8px; width: 8px; height: 8px; border-radius: 4px; background: #c4c4c7; }
+.tl-i::after { content: ''; position: absolute; left: 7px; top: 20px; bottom: 0; width: 2px; background: var(--fill); }
+.tl-i:last-child::after { display: none; }
+.tl-i:first-child::before { background: var(--brand); }
+.tl-i b { font-size: 16px; font-weight: 600; }
+.tl-i p { font-size: 14px; color: var(--label2); }
+.tl-i small { font-size: 13px; color: var(--label3); }
+.mask { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.32); display: none; z-index: 8; align-items: flex-end; }
+.mask.on { display: flex; }
+.sheet { width: 100%; background: var(--bg); border-radius: 18px 18px 0 0; padding: 18px 16px 30px; animation: up 0.3s var(--ease-out); }
+@keyframes up { from { transform: translateY(100%); } to { transform: none; } }
+.sheet h3 { font-size: 19px; font-weight: 650; text-align: center; }
+.sheet p { font-size: 14px; color: var(--label3); text-align: center; margin: 4px 0 14px; }
+.sheet .opts { display: flex; flex-direction: column; gap: 8px; }
+.sheet .opts button { height: 50px; border-radius: 12px; border: 1px solid var(--sep); background: var(--card); font-size: 17px; }
+.sheet .opts button.on { border-color: var(--brand); color: var(--brand); background: var(--brand-t); font-weight: 600; }
+.sheet .bar { background: none; border: 0; padding: 16px 0 0; }
+.sheet .info { margin: 0; }
+
+
+/* ---------- 师傅端（B1-19、B1-20） ---------- */
+.avatar { width: 40px; height: 40px; border-radius: 8px; background: var(--brand); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; flex: none; }
+.sec { margin: 14px 16px 0; }
+.btn.danger[disabled] { background: var(--fill); color: var(--label3); }
+.cc-r { display: flex; gap: 12px; padding: 7px 0; font-size: 15px; border-bottom: 1px solid var(--sep); }
+.cc-r:last-child { border-bottom: 0; }
+.cc-r > span { width: 64px; flex: none; color: var(--label3); }
+.cc-r > div { flex: 1; min-width: 0; }
+.w-head { padding: 6px 20px 4px; display: flex; align-items: flex-end; justify-content: space-between; }
+.w-head h2 { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; }
+.w-head small { font-size: 14px; color: var(--label3); }
+.duty { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 15px; background: var(--green-t); color: var(--green); font-size: 14px; font-weight: 600; }
+.duty::before { content: ''; width: 7px; height: 7px; border-radius: 4px; background: currentColor; }
+.cd { font-variant-numeric: tabular-nums; font-weight: 600; }
+.cd.hot { color: var(--red); }
+.tk .tk-addr { font-size: 16px; margin-top: 4px; }
+.tk .tk-foot { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--sep); display: flex; justify-content: space-between; align-items: center; font-size: 15px; color: var(--label2); }
+.tk .tk-foot .cd { font-size: 16px; }
+.tk .back-tag { margin-top: 8px; font-size: 14px; color: var(--red); }
+.hero .cdbig { margin-top: 10px; font-size: 15px; color: var(--label2); }
+.hero .cdbig .cd { font-size: 20px; margin: 0 2px; }
+.res { margin: 12px 16px 0; padding: 12px 16px; display: flex; align-items: center; gap: 12px; }
+.res .avatar { border-radius: 20px; background: var(--fill); color: var(--label2); }
+.res .tx { flex: 1; }
+.res .tx b { font-size: 17px; font-weight: 600; display: block; }
+.res .tx small { font-size: 14px; color: var(--label3); font-variant-numeric: tabular-nums; }
+.res .call { width: 44px; height: 44px; border-radius: 22px; border: 0; background: var(--brand-t); color: var(--brand); display: flex; align-items: center; justify-content: center; }
+.arrive { margin: 12px 16px 0; padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+.arrive .tx { flex: 1; font-size: 16px; }
+.arrive .tx small { display: block; font-size: 13px; color: var(--label3); }
+.arrive .btn { height: 40px; font-size: 15px; padding: 0 16px; }
+.arrive .ok { color: var(--green); font-weight: 600; }
+.backnote { margin: 12px 16px 0; padding: 12px 14px; border-radius: 14px; background: var(--red-t); color: #b3261e; font-size: 15px; }
+.backnote b { display: block; font-size: 16px; margin-bottom: 2px; }
+.mat { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--sep); }
+.mat:last-of-type { border-bottom: 0; }
+.mat input { height: 40px; border: 1px solid var(--sep); border-radius: 10px; padding: 0 10px; font-size: 16px; outline: none; background: var(--card); min-width: 0; }
+.mat input:focus { border-color: rgba(15, 123, 108, 0.5); }
+.mat .m-name { flex: 1; }
+.mat .m-qty { width: 76px; }
+.mat .m-del { width: 32px; height: 32px; border: 0; background: none; color: var(--label3); font-size: 20px; padding: 0; }
+.add-mat { border: 0; background: none; color: var(--brand); font-size: 16px; height: 40px; padding: 0; }
+.done-hero { margin: 40px 24px 0; text-align: center; }
+.done-hero .ok { width: 64px; height: 64px; border-radius: 32px; background: var(--green-t); color: var(--green); display: inline-flex; align-items: center; justify-content: center; }
+.done-hero .ok .ic { width: 34px; height: 34px; stroke-width: 2.4; }
+.done-hero h2 { font-size: 22px; font-weight: 700; margin-top: 14px; }
+.done-hero p { font-size: 15px; color: var(--label2); margin-top: 6px; }
+.me-card { margin: 8px 16px 0; padding: 16px; display: flex; align-items: center; gap: 14px; }
+.me-card .avatar { width: 52px; height: 52px; border-radius: 26px; font-size: 20px; }
+.me-card b { font-size: 20px; font-weight: 650; display: block; }
+.me-card small { font-size: 14px; color: var(--label3); }
+.stats { margin: 12px 16px 0; padding: 14px 6px; display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
+.stats div + div { border-left: 1px solid var(--sep); }
+.stats b { display: block; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stats small { font-size: 13px; color: var(--label3); }
+.stats-cap { margin: 8px 20px 0; font-size: 13px; color: var(--label3); }
+.months { margin: 10px 16px 4px; display: flex; gap: 8px; overflow-x: auto; }
+.months::-webkit-scrollbar { height: 0; }
+.months button { flex: none; height: 34px; padding: 0 14px; border-radius: 17px; border: 1px solid var(--sep); background: var(--card); font-size: 15px; }
+.months button.on { border-color: var(--brand); background: var(--brand-t); color: var(--brand); font-weight: 600; }
+.mon-sum { margin: 6px 20px 2px; font-size: 14px; color: var(--label2); }
+.rated { color: var(--orange); letter-spacing: 1px; }
+.over { color: var(--red); font-size: 13px; margin-left: 6px; }
+</style>
+</head>
+<body>
+<div class="viewer">
+  <div class="top"><h1>师傅端原型</h1><span>B1-19 待接单与处理中 · B1-20 完工与我的 · 演示时间 11 月 3 日 14:10</span></div>
+
+  <nav class="side" id="side">
+    <h3>B1-19 待接单与处理中</h3>
+    <button class="pg" data-go="list" data-tab="wait">工单 <small>待接单</small></button>
+    <button class="pg" data-tk="T261103021">待接单详情 <small>接单 / 拒单</small></button>
+    <button class="pg" data-reject-demo data-key="reject">拒单 <small>选原因</small></button>
+    <button class="pg" data-timeout data-key="timeout">接单超时 <small>模拟</small></button>
+    <button class="pg" data-go="list" data-tab="doing">工单 <small>处理中</small></button>
+    <button class="pg" data-tk="T261103018">处理中详情 <small>到场 / 联系居民</small></button>
+    <button class="pg" data-tk="T261103017">处理中详情 <small>居民退回</small></button>
+    <h3>B1-20 完工与我的</h3>
+    <button class="pg" data-finish="T261103018">拍照完工</button>
+    <button class="pg" data-go="sent">完工已提交</button>
+    <button class="pg" data-go="mine">我的</button>
+    <button class="pg" data-go="hist">历史工单</button>
+    <button class="pg" data-hist="T261102007">历史工单详情</button>
+    <p class="legend">数据全部是演示数据：分类、紧急度、处理时限、接单超时取自 <code>rules.py</code>；居民姓名、手机号按师傅端的打码规则显示。倒计时按真实秒数走。</p>
+  </nav>
+
+  <div class="phone">
+    <div class="screen" id="screen">
+      <div class="status"><span>14:10</span><i>●●● 5G ▮</i></div>
+
+      <!-- 工单列表 -->
+      <section class="page" id="p-list">
+        <div class="scroll">
+          <div class="w-head"><div><small>黄师傅 · 管道 · 水电</small><h2>工单</h2></div><span class="duty">在岗</span></div>
+          <div class="seg" id="l-seg"><button data-tab="wait">待接单</button><button data-tab="doing">处理中</button></div>
+          <div class="tlist" id="l-list"></div>
+        </div>
+        <div class="tabbar" style="grid-template-columns:1fr 1fr">
+          <button class="on"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></svg>工单</button>
+          <button data-go="mine"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>我的</button>
+        </div>
+        <div class="home-ind" style="background:rgba(250,250,252,.96)"></div>
+      </section>
+
+      <!-- 工单详情（待接单 / 处理中） -->
+      <section class="page" id="p-detail">
+        <div class="nav"><button class="back" data-back><svg class="ic" viewBox="0 0 24 24" style="width:22px;height:22px"><path d="M15 5l-7 7 7 7"/></svg>工单</button><div class="t"><b id="d-title">工单详情</b></div><span></span></div>
+        <div class="scroll" id="d-body"></div>
+        <div class="bar" id="d-bar"></div>
+        <div class="home-ind" style="background:rgba(250,250,252,.96)"></div>
+      </section>
+
+      <!-- 拍照完工 -->
+      <section class="page" id="p-finish">
+        <div class="nav"><button class="back" data-back><svg class="ic" viewBox="0 0 24 24" style="width:22px;height:22px"><path d="M15 5l-7 7 7 7"/></svg>返回</button><div class="t"><b>拍照完工</b><small id="f-no"></small></div><span></span></div>
+        <div class="scroll">
+          <div class="fsec"><label>完工照片<em>*</em> <small style="color:var(--label3)">至少 1 张，最多 9 张</small></label><div class="card"><div class="pics" id="f-pics"></div></div></div>
+          <div class="fsec"><label>处理说明<em>*</em></label><div class="card"><textarea class="desc" id="f-desc" maxlength="200" placeholder="修了什么、换了什么，居民能看到这段话"></textarea><div class="desc-n"><span id="f-n">0</span>/200</div></div></div>
+          <div class="fsec"><label>用料 <small style="color:var(--label3)">选填，只记名称和数量</small></label><div class="card" id="f-mats"></div></div>
+          <p class="f-note" style="margin:14px 20px 0">提交后工单变为「待验收」，通知居民确认；居民 48 小时内没确认会自动完成。</p>
+          <div class="foot-gap"></div>
+        </div>
+        <div class="bar"><button class="btn" id="f-submit" disabled>提交完工</button></div>
+        <div class="home-ind" style="background:rgba(250,250,252,.96)"></div>
+      </section>
+
+      <!-- 完工已提交 -->
+      <section class="page" id="p-sent">
+        <div class="nav"><span></span><div class="t"><b>完工已提交</b></div><span></span></div>
+        <div class="scroll">
+          <div class="done-hero">
+            <span class="ok"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>
+            <h2>已提交，等居民验收</h2>
+            <p id="s-text">已通知居民确认。居民说还没修好，工单会退回给您。</p>
+          </div>
+        </div>
+        <div class="bar"><button class="btn ghost" data-go="mine">看我的统计</button><button class="btn" data-list="doing">回到工单</button></div>
+        <div class="home-ind" style="background:rgba(250,250,252,.96)"></div>
+      </section>
+
+      <!-- 我的 -->
+      <section class="page" id="p-mine">
+        <div class="scroll">
+          <div class="w-head"><h2>我的</h2></div>
+          <div class="card me-card"><div class="avatar">黄</div><div><b>黄师傅</b><small>管道 · 水电 · 负责 2 单元</small></div></div>
+          <div class="card stats"><div><b id="st-done">23</b><small>本月完成</small></div><div><b>96%</b><small>好评率</small></div><div><b>1</b><small>超时</small></div></div>
+          <p class="stats-cap">11 月 1 日至今。好评率 = 4 星及以上 ÷ 有评价的单。</p>
+          <div class="sec"><div class="card list">
+            <button class="li" data-go="hist"><div class="tx"><b>历史工单</b><small>按月查看已完成的单和评价</small></div><svg class="ic chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+            <button class="li" data-toast="排班在后台「师傅与排班」里维护，这里只读（W4）"><div class="tx"><b>我的排班</b><small>周一、二、三、四、六</small></div><svg class="ic chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+            <button class="li" data-toast="演示：拨打维修主管电话"><div class="tx"><b>联系维修主管</b><small>陈主管</small></div><svg class="ic chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+          </div></div>
+          <div class="sec"><div class="card list"><button class="li" data-toast="演示：退出登录" style="justify-content:center;color:var(--red)">退出登录</button></div></div>
+          <div class="foot-gap"></div>
+        </div>
+        <div class="tabbar" style="grid-template-columns:1fr 1fr">
+          <button data-list="wait"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></svg>工单</button>
+          <button class="on"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>我的</button>
+        </div>
+        <div class="home-ind" style="background:rgba(250,250,252,.96)"></div>
+      </section>
+
+      <!-- 历史工单 -->
+      <section class="page" id="p-hist">
+        <div class="nav"><button class="back" data-back><svg class="ic" viewBox="0 0 24 24" style="width:22px;height:22px"><path d="M15 5l-7 7 7 7"/></svg>我的</button><div class="t"><b>历史工单</b></div><span></span></div>
+        <div class="scroll">
+          <div class="months" id="h-months"></div>
+          <p class="mon-sum" id="h-sum"></p>
+          <div class="tlist" id="h-list"></div>
+        </div>
+        <div class="home-ind"></div>
+      </section>
+
+      <div class="mask" id="mask"><div class="sheet" id="sheet"></div></div>
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+
+  <aside class="ann" id="ann"></aside>
+</div>
+<script>
+// ---------------- 演示数据 ----------------
+// 时限取自 rules.py：特急 30 分钟、紧急 2 小时、一般 24 小时；接单超时 15 分钟（ACCEPT_TIMEOUT）
+const URG_PILL = { 特急: 'red', 紧急: 'orange', 一般: 'gray' };
+const PIC = '<svg class="ic" viewBox="0 0 24 24" style="width:20px;height:20px"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>';
+const PHONE_IC = '<svg class="ic" viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>';
+const CLOCK = '<svg class="ic" viewBox="0 0 24 24" style="width:18px;height:18px;color:var(--label3)"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+const CHEV = '<svg class="ic chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
+
+// acceptLeft / dueLeft：剩余秒数，页面打开后按真实时间倒数
+const TK = [
+  { no: 'T261103021', title: '厨房水槽下面漏水', cat: '管道漏水', urg: '紧急', house: '1栋2单元1402', who: '杨玉兰', phone: '13972215548',
+    desc: '水槽下面的管子一直在滴水，柜子里都湿了，已经拿盆接着。', photos: 2, status: '待接单', assigned: '今天 14:03', due: '今天 16:01 前', acceptLeft: 12 * 60 + 40, dueLeft: 111 * 60,
+    events: [['今天 14:03', '派单规则', '派单', '黄师傅'], ['今天 14:01', '物业客服智能体', '建单', '紧急 · 管道漏水']] },
+  { no: 'T261103022', title: '卫生间地漏返臭', cat: '管道漏水', urg: '一般', house: '1栋1单元0601', who: '朱梓萱', phone: '18734182485',
+    desc: '这几天卫生间地漏一直有臭味，晚上更明显。', photos: 1, status: '待接单', assigned: '今天 14:06', due: '明天 13:58 前', acceptLeft: 9 * 60 + 50, dueLeft: 1428 * 60,
+    events: [['今天 14:06', '陈主管', '派单', '黄师傅'], ['今天 13:58', '朱梓萱', '建单', '一般 · 管道漏水']] },
+  { no: 'T261103018', title: '空气开关老是跳闸', cat: '水电', urg: '紧急', house: '1栋2单元0302', who: '李秀兰', phone: '13800005621',
+    desc: '厨房一开微波炉就跳闸，整个屋子都没电。', photos: 1, status: '处理中', assigned: '今天 13:15', due: '今天 15:12 前', dueLeft: 62 * 60, arrived: '',
+    events: [['今天 13:22', '黄师傅', '接单', ''], ['今天 13:15', '派单规则', '派单', '黄师傅'], ['今天 13:12', '物业客服智能体', '建单', '紧急 · 水电']] },
+  { no: 'T261103017', title: '楼上渗水到我家天花板', cat: '管道漏水', urg: '紧急', house: '1栋2单元2101', who: '张杰', phone: '15827370912',
+    desc: '卫生间天花板在渗水，滴到地上。', photos: 2, status: '处理中', assigned: '今天 11:20', due: '今天 13:05 前', dueLeft: -65 * 60, arrived: '今天 11:52', donePhotos: 2,
+    back: '师傅走了以后还是在渗水，天花板又湿了一块。',
+    events: [['今天 13:40', '张杰', '退回处理中', '还没修好：师傅走了以后还是在渗水，天花板又湿了一块。'], ['今天 12:30', '黄师傅', '待验收', '已更换楼上卫生间地漏密封圈'], ['今天 11:52', '黄师傅', '已到场', ''], ['今天 11:24', '黄师傅', '接单', ''], ['今天 11:20', '陈主管', '改派', '孙师傅 → 黄师傅；孙师傅在处理燃气特急单'], ['今天 11:05', '物业客服智能体', '建单', '紧急 · 管道漏水']] },
+];
+const HIST = {
+  '11月': [
+    { no: 'T261102007', title: '热水器不出热水', cat: '水电', house: '1栋2单元2501', done: '11月2日 15:13', stars: 5, comment: '师傅很快', over: false, mats: [['温控器', '1 个']], note: '温控器坏了，换了新的，试过出水正常。', photos: 2 },
+    { no: 'T261102003', title: '马桶堵了', cat: '管道漏水', house: '1栋1单元1202', done: '11月2日 09:40', stars: 4, comment: '', over: false, note: '疏通，是卫生纸堵的。', photos: 1 },
+    { no: 'T261101011', title: '厨房插座没电', cat: '水电', house: '1栋2单元1502', done: '11月1日 21:05', stars: null, over: true, note: '插座烧了，换新的。', mats: [['五孔插座', '1 个']], photos: 1 },
+    { no: 'T261101004', title: '洗衣机下水管漏水', cat: '管道漏水', house: '1栋1单元0801', done: '11月1日 11:26', stars: 5, comment: '态度不错', over: false, note: '换了下水管。', mats: [['下水管', '1.5 米']], photos: 2 },
+  ],
+  '10月': [
+    { no: 'T261031002', title: '热水器不出热水', cat: '水电', house: '1栋1单元0601', done: '10月31日 20:30', stars: 5, comment: '处理得很好', over: false, note: '重新点火，调了水压。', photos: 1 },
+    { no: 'T261030006', title: '水龙头关不紧', cat: '管道漏水', house: '1栋2单元0902', done: '10月30日 16:02', stars: 3, comment: '等得有点久', over: false, note: '换了阀芯。', mats: [['陶瓷阀芯', '1 个']], photos: 1 },
+  ],
+};
+const MON_SUM = { '11月': '完成 23 单 · 好评率 96% · 超时 1 单（下面只列最近 4 单）', '10月': '完成 61 单 · 好评率 93% · 超时 3 单（下面只列最近 2 单）' };
+const REASONS = ['不在附近，赶不过去', '技能不对', '手上的单太多', '今天休息 / 请假', '其他'];
+
+const mask = (name) => name[0] + '**';
+const maskPhone = (p) => `${p.slice(0, 3)}****${p.slice(7)}`;
+const findT = (no) => TK.find((t) => t.no === no);
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const pics = (n) => `<div class="pics">${Array.from({ length: n }, () => `<div class="pic">${PIC}</div>`).join('')}</div>`;
+function mmss(s) { const m = Math.floor(s / 60); return `${m}:${String(s % 60).padStart(2, '0')}`; }
+function hm(s) {
+  const neg = s < 0; s = Math.abs(s);
+  const h = Math.floor(s / 3600); const m = Math.floor((s % 3600) / 60);
+  const t = h ? `${h} 小时 ${m} 分` : `${m} 分钟`;
+  return neg ? `已超时 ${t}` : `剩 ${t}`;
+}
+
+// ---------------- 页面切换与标注 ----------------
+const ANN = {
+  list: {
+    title: '工单列表',
+    sub: '师傅打开 H5 的首页。「待接单」是派给我、还没接的单，按接单截止时间排；「处理中」是我已接、还没完工的单，按处理截止时间排。字号 15px 起，按钮不小于 44px。',
+    rows: [
+      ['在岗状态', '今天是否在岗', '师傅档案的排班（<code>shift_days</code>、<code>on_duty</code>）', 'B'],
+      ['待接单卡片', '紧急度、标题、分类、地址、派单时间、接单倒计时', '待接单接口（W4，<code>docs/api-worker.md</code>）', 'B'],
+      ['接单倒计时', '派单时间 + 15 分钟；剩 5 分钟内标红', '<code>rules.ACCEPT_TIMEOUT</code>；超时改派由时限与超时实现', 'A'],
+      ['处理中卡片', '处理截止倒计时、是否被居民退回', '同一接口按状态筛选', 'B'],
+    ],
+    ask: [
+      'Q1 列表只显示派给我的单；接单超时 15 分钟（<code>ACCEPT_TIMEOUT</code>）没接，系统改派给下一位候选人，单子从我的列表里消失，并提示一次「T… 超时未接单，已改派」（左侧「接单超时」可演示）。超时改派由 A（时限与超时）实现，师傅端只负责显示。',
+      'Q2 新派单提醒：通过 A 的消息通知发微信模板消息 + 短信，点消息打开这张单的详情；特急单要不要再加电话外呼？原型只画了列表。',
+    ],
+  },
+  detail: {
+    title: '工单详情',
+    sub: '待接单：看清楚再接，可以拒单。处理中：到场打卡、联系居民、去完工。被居民退回的单顶部显示居民说的原因。',
+    rows: [
+      ['状态与倒计时', '待接单显示接单倒计时；处理中显示处理截止', '工单详情接口（W4）', 'B'],
+      ['居民', '姓名打码（杨**）、手机号中间打码，拨号按钮', '同上；居民信息来自房屋与居民档案', 'B'],
+      ['报修内容', '工单号、地址、分类、紧急度、描述、居民照片', '同上；照片来自报修建单的照片上传（W3）', 'A'],
+      ['到场打卡', '记录到场时间，写进处理记录「已到场」', '到场打卡接口（W4）', 'B'],
+      ['处理记录', '派单、改派（含原因）、接单、到场、完工、退回', '同后台工单详情的 <code>events</code>（B1-18）', 'B'],
+      ['接单 / 拒单', '接单 → 处理中；拒单要选原因，触发改派', '接单拒单接口（W4）；改派给下一位由自动派单实现', 'A'],
+    ],
+    ask: [
+      'Q3 接单后状态从「已派单」变「处理中」（<code>rules.py</code> 里 assigned → processing），接单倒计时停止，改为显示处理截止。处理时限从报修时间算起，不因为接单重新计算。',
+      'Q4 拒单必须选原因（不在附近 / 技能不对 / 单太多 / 休息请假 / 其他要写说明）。拒单后这张单立即从我的列表消失，交给自动派单改派下一位；拒单原因写进处理记录，后台能看到。拒单不算超时。',
+      'Q5 到场打卡只记时间，不改状态，一期不校验定位。',
+      'Q6 联系居民：页面显示 139****5548，点拨号直接拨居民的真实号码（一期），虚拟号放二期。D-014「师傅电话不直接给居民」说的是居民找师傅要经物业客服中转，和这里方向相反，不冲突。',
+      'Q7 居民点「还没修好」退回后，单子回到原来这位师傅的「处理中」，顶部显示居民说的原因；不重新派单，处理时限也不重新算（左侧「居民退回」可看）。',
+    ],
+  },
+  finish: {
+    title: '拍照完工',
+    sub: '修完在现场拍照、写说明。提交后工单变为「待验收」，居民确认或 48 小时后自动完成（D-014）。',
+    rows: [
+      ['完工照片', '至少 1 张、最多 9 张；拍照或从相册选', '照片上传（报修建单 W3 的上传接口，同一套存储）', 'A'],
+      ['处理说明', '必填，200 字以内，居民在工单详情里能看到', '完工接口（W4）', 'B'],
+      ['用料', '名称 + 数量，可多行，选填', '完工接口（W4）', 'B'],
+      ['提交后', '状态 → 待验收，通知居民验收', '消息通知（A）', 'A'],
+    ],
+    ask: [
+      'Q8 完工至少 1 张照片、处理说明必填。照片上传失败自动重试；没提交成功前照片和说明存在手机本地，断网恢复后可以继续提交（计划表 W4「弱网重试」）。',
+      'Q9 用料只记名称和数量，不填价格。维修收不收费、怎么收还待物业确认（FAQ SVC-04），收费功能放到物业确认之后。',
+      'Q10 提交后通知居民去验收（A 的消息通知）；居民 48 小时内没确认自动完成（D-014），这一条定时任务归 A（时限与超时）。',
+    ],
+  },
+  sent: {
+    title: '完工已提交',
+    sub: '提交成功后的结果页。',
+    rows: [['结果', '提示已通知居民、可能被退回', '前端', 'B']],
+    ask: [],
+  },
+  mine: {
+    title: '我的',
+    sub: '师傅本人信息、本月统计、历史工单入口。',
+    rows: [
+      ['师傅信息', '姓名、技能、负责区域、手机号（打码）', '师傅档案（后台「师傅与排班」）', 'B'],
+      ['本月统计', '本月完成数、好评率、超时数', '师傅本月统计接口（W5）', 'B'],
+      ['我的排班', '每周哪几天在岗，只读', '师傅档案 <code>shift_days</code>', 'B'],
+    ],
+    ask: [
+      'Q11 统计口径：完成数 = 本月完成的单（包括居民 48 小时没确认自动完成的）；好评率 = 4 星及以上 ÷ 有评价的单；超时 = 完成时间晚于处理截止时间的单。后台的满意度统计（W5）用同一套口径。',
+      'Q12 被改派走的单（拒单、超时、主管改派）不算这位师傅的完成数，也不出现在他的历史工单里。',
+    ],
+  },
+  hist: {
+    title: '历史工单',
+    sub: '按月查看我完成的单，能看到居民评价。点开是只读的详情。',
+    rows: [
+      ['月份', '最近 12 个月', '前端', 'B'],
+      ['月度小结', '完成数、好评率、超时数', '同「我的」统计接口，按月', 'B'],
+      ['工单', '标题、地址、完成时间、星级、是否超时', '历史工单接口（W5）', 'B'],
+    ],
+    ask: [],
+  },
+  hdetail: {
+    title: '历史工单详情',
+    sub: '只读：处理说明、用料、完工照片、居民评价。',
+    rows: [['详情', '同工单详情，加居民评价', '工单详情接口', 'B']],
+    ask: [],
+  },
+};
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+let stack = [];
+let tab = 'wait';
+let curNo = null;
+let histMon = '11月';
+let histNo = null;
+let sideKey = '';
+
+function go(page, push = true) {
+  if (push && stack[stack.length - 1] !== page) stack.push(page);
+  $$('.page').forEach((p) => p.classList.toggle('on', p.id === 'p-' + (page === 'hdetail' ? 'detail' : page)));
+  closeSheet();
+  if (page === 'list') renderList();
+  if (page === 'detail') renderDetail();
+  if (page === 'hdetail') renderHistDetail();
+  if (page === 'finish') renderFinish();
+  if (page === 'hist') renderHist();
+  renderAnn(page);
+  markSide(page);
+  $('#p-' + (page === 'hdetail' ? 'detail' : page)).querySelector('.scroll')?.scrollTo(0, 0);
+}
+function back() {
+  stack.pop();
+  go(stack.pop() || 'list');
+}
+function markSide(page) {
+  $$('.pg').forEach((b) => {
+    const d = b.dataset;
+    let on = false;
+    if (sideKey) on = d.key === sideKey;
+    else if (page === 'list') on = d.go === 'list' && d.tab === tab;
+    else if (page === 'detail') on = d.tk === curNo;
+    else if (page === 'finish') on = d.finish !== undefined;
+    else if (page === 'hdetail') on = d.hist !== undefined;
+    else on = d.go === page && !d.tab;
+    b.classList.toggle('on', on);
+  });
+  sideKey = '';
+}
+let toastTimer;
+function toast(t) {
+  const el = $('#toast');
+  el.textContent = t;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), 1800);
+}
+function renderAnn(page) {
+  const a = ANN[page];
+  const rows = a.rows.map(([k, d, s, o]) => `<tr><td>${k}</td><td>${d}</td><td>${s}</td><td><span class="owner ${o === 'B' ? 'b' : ''}">${o}</span></td></tr>`).join('');
+  const ask = a.ask.length ? `<h4>请 A 确认</h4><ol>${a.ask.map((x) => `<li>${x}</li>`).join('')}</ol>` : '';
+  $('#ann').innerHTML = `<h2>${a.title} · 本页数据</h2><p class="sub">${a.sub}</p>
+    <h4>区块与数据来源</h4><table><tr><th>区块</th><th>要用的数据</th><th>来源</th><th>负责</th></tr>${rows}</table>${ask}`;
+}
+
+// ---------------- 列表 ----------------
+function cdHtml(t) {
+  return `<span class="cd ${t.acceptLeft <= 300 ? 'hot' : ''}" data-cd="${t.no}">${mmss(t.acceptLeft)}</span>`;
+}
+function card(t) {
+  const foot = t.status === '待接单'
+    ? `<span>接单剩余 ${cdHtml(t)}</span><span>截止 ${t.due.replace(' 前', '')}</span>`
+    : `<span>${CLOCK.replace('style="', 'style="vertical-align:-3px;')} 处理截止 ${t.due}</span><span class="cd ${t.dueLeft < 0 ? 'hot' : ''}" data-due="${t.no}">${hm(t.dueLeft)}</span>`;
+  return `<button class="card tk" data-tk="${t.no}">
+    <div class="tk-top"><b>${t.title}</b><span class="pill ${URG_PILL[t.urg]}">${t.urg}</span></div>
+    <div class="tk-addr">${t.house}</div>
+    <div class="tk-meta"><span>${t.cat}</span><em>${t.no}</em><em>派单 ${t.assigned.replace('今天 ', '')}</em></div>
+    ${t.back ? '<div class="back-tag">居民退回：还没修好</div>' : ''}
+    <div class="tk-foot">${foot}</div></button>`;
+}
+function renderList() {
+  const wait = TK.filter((t) => t.status === '待接单').sort((a, b) => a.acceptLeft - b.acceptLeft);
+  const doing = TK.filter((t) => t.status === '处理中').sort((a, b) => a.dueLeft - b.dueLeft);
+  $('#l-seg').innerHTML = `<button data-tab="wait" class="${tab === 'wait' ? 'on' : ''}">待接单 ${wait.length}</button><button data-tab="doing" class="${tab === 'doing' ? 'on' : ''}">处理中 ${doing.length}</button>`;
+  const xs = tab === 'wait' ? wait : doing;
+  $('#l-list').innerHTML = xs.length ? xs.map(card).join('') : `<div class="empty">${tab === 'wait' ? '没有待接的单' : '没有处理中的单'}</div>`;
+}
+
+// ---------------- 详情 ----------------
+function renderDetail() {
+  const t = findT(curNo);
+  if (!t) return;
+  $('#d-title').textContent = t.status === '待接单' ? '待接单' : '处理中';
+  const hero = t.status === '待接单'
+    ? `<div class="card hero"><h2>待接单</h2><p>派单 ${t.assigned}，看清楚再接；不能去请拒单，系统会改派给其他师傅。</p>
+       <div class="cdbig">接单剩余 ${cdHtml(t)}，超时自动改派</div></div>`
+    : `<div class="card hero"><h2>处理中</h2><p>处理截止 ${t.due}</p><div class="cdbig"><span class="cd ${t.dueLeft < 0 ? 'hot' : ''}" data-due="${t.no}">${hm(t.dueLeft)}</span></div></div>`;
+  const back = t.back ? `<div class="backnote"><b>居民退回：还没修好</b>${esc(t.back)}</div>` : '';
+  const res = `<div class="card res"><div class="avatar">${t.who[0]}</div><div class="tx"><b>${mask(t.who)}</b><small>${maskPhone(t.phone)}</small></div>
+     <button class="call" data-call="${t.no}" aria-label="拨打居民电话">${PHONE_IC}</button></div>`;
+  const arrive = t.status === '处理中'
+    ? `<div class="card arrive"><div class="tx">${t.arrived ? `<span class="ok">已到场</span> ${t.arrived}` : '到了居民家先打卡'}<small>到场时间会写进处理记录</small></div>${t.arrived ? '' : '<button class="btn" data-arrive>到场打卡</button>'}</div>`
+    : '';
+  const rows = [
+    ['工单号', t.no], ['地址', t.house], ['分类', t.cat],
+    ['紧急度', `<span class="pill ${URG_PILL[t.urg]}">${t.urg}</span>`], ['描述', esc(t.desc)],
+  ];
+  if (t.photos) rows.push(['居民照片', pics(t.photos)]);
+  if (t.donePhotos) rows.push(['上次完工', pics(t.donePhotos)]);
+  const ev = t.events.map(([at, who, act, note]) => `<div class="tl-i"><b>${act}</b> <small>${who} · ${at}</small>${note ? `<p>${esc(note)}</p>` : ''}</div>`).join('');
+  $('#d-body').innerHTML = `${back}${hero}${t.status === '处理中' ? res + arrive : ''}
+    <div class="card info">${rows.map(([k, v]) => `<div class="cc-r"><span>${k}</span><div>${v}</div></div>`).join('')}</div>
+    ${t.status === '待接单' ? res.replace('class="card res"', 'class="card res" style="opacity:.6"').replace(/<button class="call"[\s\S]*?<\/button>/, '<small style="font-size:13px;color:var(--label3)">接单后可拨号</small>') : ''}
+    <div class="card tl"><h3>处理记录</h3>${ev}</div><div class="foot-gap"></div>`;
+  $('#d-bar').style.display = 'flex';
+  $('#d-bar').innerHTML = t.status === '待接单'
+    ? '<button class="btn ghost" data-reject>拒单</button><button class="btn" data-accept>接单</button>'
+    : `<button class="btn" data-finish="${t.no}">去完工</button>`;
+}
+function renderHistDetail() {
+  const h = Object.values(HIST).flat().find((x) => x.no === histNo);
+  $('#d-title').textContent = '历史工单';
+  const rows = [['工单号', h.no], ['地址', h.house], ['分类', h.cat], ['完成', h.done + (h.over ? '<span class="over">超时</span>' : '')], ['处理说明', esc(h.note)]];
+  if (h.mats) rows.push(['用料', h.mats.map(([n, q]) => `${n} × ${q}`).join('<br>')]);
+  rows.push(['完工照片', pics(h.photos)]);
+  rows.push(['居民评价', h.stars ? `<span class="rated">${'★'.repeat(h.stars)}${'☆'.repeat(5 - h.stars)}</span>${h.comment ? ` ${esc(h.comment)}` : ''}` : '<span style="color:var(--label3)">居民没有评价</span>']);
+  $('#d-body').innerHTML = `<div class="card hero"><h2>已完成</h2><p>${h.title}</p></div>
+    <div class="card info">${rows.map(([k, v]) => `<div class="cc-r"><span>${k}</span><div>${v}</div></div>`).join('')}</div><div class="foot-gap"></div>`;
+  $('#d-bar').style.display = 'none';
+}
+
+// ---------------- 拒单 ----------------
+let pickReason = '';
+function openSheet(html) { $('#sheet').innerHTML = html; $('#mask').classList.add('on'); }
+function closeSheet() { $('#mask').classList.remove('on'); }
+function rejectSheet() {
+  pickReason = '';
+  openSheet(`<h3>拒单原因</h3><p>拒单后系统会改派给其他师傅，原因记入处理记录</p>
+    <div class="opts">${REASONS.map((r) => `<button data-reason="${r}">${r}</button>`).join('')}</div>
+    <div class="card" id="r-other" style="display:none;margin-top:8px;padding:10px 14px"><textarea class="desc" id="r-text" style="min-height:60px" placeholder="写一下原因"></textarea></div>
+    <div class="bar"><button class="btn ghost" data-sheet-close>取消</button><button class="btn danger" id="r-ok" disabled>确认拒单</button></div>`);
+}
+function updReject() {
+  $$('#sheet [data-reason]').forEach((b) => b.classList.toggle('on', b.dataset.reason === pickReason));
+  $('#r-other').style.display = pickReason === '其他' ? 'block' : 'none';
+  $('#r-ok').disabled = !pickReason || (pickReason === '其他' && !$('#r-text').value.trim());
+}
+function removeTicket(no) { TK.splice(TK.findIndex((t) => t.no === no), 1); }
+
+// ---------------- 完工 ----------------
+const fin = { photos: 0, desc: '', mats: [['', '']] };
+function renderFinish() {
+  $('#f-no').textContent = curNo;
+  $('#f-pics').innerHTML = Array.from({ length: fin.photos }, (_, i) => `<div class="pic">${PIC}<button class="x" data-delpic="${i}" aria-label="删除">×</button></div>`).join('')
+    + (fin.photos < 9 ? `<button class="pic add" data-addpic>${PIC.replace('20px;height:20px', '22px;height:22px')}拍照</button>` : '');
+  $('#f-desc').value = fin.desc;
+  $('#f-n').textContent = fin.desc.length;
+  $('#f-mats').innerHTML = fin.mats.map(([n, q], i) => `<div class="mat"><input class="m-name" data-mat="${i}" data-k="0" placeholder="名称，如：地漏密封圈" value="${esc(n)}"><input class="m-qty" data-mat="${i}" data-k="1" placeholder="数量" value="${esc(q)}">${fin.mats.length > 1 ? `<button class="m-del" data-delmat="${i}" aria-label="删除">×</button>` : ''}</div>`).join('')
+    + '<button class="add-mat" data-addmat>+ 再加一项</button>';
+  updFinish();
+}
+function updFinish() { $('#f-submit').disabled = !(fin.photos > 0 && fin.desc.trim().length > 0); }
+
+// ---------------- 历史 ----------------
+function renderHist() {
+  $('#h-months').innerHTML = Object.keys(HIST).map((m) => `<button data-mon="${m}" class="${m === histMon ? 'on' : ''}">2026 年 ${m.replace('月', ' 月')}</button>`).join('');
+  $('#h-sum').textContent = MON_SUM[histMon];
+  $('#h-list').innerHTML = HIST[histMon].map((h) => `<button class="card tk" data-hist="${h.no}">
+    <div class="tk-top"><b>${h.title}</b>${h.stars ? `<span class="rated">${'★'.repeat(h.stars)}${'☆'.repeat(5 - h.stars)}</span>` : '<small style="color:var(--label3)">未评价</small>'}</div>
+    <div class="tk-addr">${h.house}</div>
+    <div class="tk-meta"><span>${h.cat}</span><em>完成 ${h.done}</em>${h.over ? '<span class="over">超时</span>' : ''}</div></button>`).join('');
+}
+
+// ---------------- 倒计时 ----------------
+setInterval(() => {
+  for (const t of [...TK]) {
+    if (t.status === '待接单') {
+      t.acceptLeft -= 1;
+      if (t.acceptLeft <= 0) timeoutTicket(t.no);
+    }
+    t.dueLeft -= 1;
+  }
+  $$('[data-cd]').forEach((el) => { const t = findT(el.dataset.cd); if (t) { el.textContent = mmss(t.acceptLeft); el.classList.toggle('hot', t.acceptLeft <= 300); } });
+  $$('[data-due]').forEach((el) => { const t = findT(el.dataset.due); if (t) { el.textContent = hm(t.dueLeft); el.classList.toggle('hot', t.dueLeft < 0); } });
+}, 1000);
+function timeoutTicket(no) {
+  removeTicket(no);
+  toast(`${no} 超时未接单，已改派给其他师傅`);
+  const page = stack[stack.length - 1];
+  if (page === 'detail' && curNo === no) { stack.pop(); go('list'); } else if (page === 'list') renderList();
+}
+
+// ---------------- 事件 ----------------
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('button, [data-go]');
+  if (!el) { if (e.target === $('#mask')) closeSheet(); return; }
+  const d = el.dataset;
+  if (d.back !== undefined) return back();
+  if (d.tab && !d.go) { tab = d.tab; return renderList(); }
+  if (d.go === 'list' || d.list) { tab = d.tab || d.list; return go('list'); }
+  if (d.go) return go(d.go);
+  if (d.tk) { curNo = d.tk; if (!findT(curNo)) return toast('这张单已经不在列表里了'); return go('detail'); }
+  if (d.hist) { histNo = d.hist; return go('hdetail'); }
+  if (d.mon) { histMon = d.mon; return renderHist(); }
+  if (d.toast) return toast(d.toast);
+  if (d.call) { const t = findT(d.call); return toast(`演示：拨打 ${maskPhone(t.phone)}（实际拨真实号码）`); }
+  if (d.timeout !== undefined) {
+    const t = TK.filter((x) => x.status === '待接单').sort((a, b) => a.acceptLeft - b.acceptLeft)[0];
+    if (!t) return toast('没有待接的单了');
+    tab = 'wait'; sideKey = 'timeout'; go('list'); t.acceptLeft = 4; renderList(); return toast('演示：4 秒后这张单接单超时');
+  }
+  if (d.rejectDemo !== undefined) {
+    const t = TK.filter((x) => x.status === '待接单').sort((x, y) => x.acceptLeft - y.acceptLeft)[0];
+    if (!t) return toast('没有待接的单了，刷新页面可以重来');
+    curNo = t.no; sideKey = 'reject'; go('detail'); return rejectSheet();
+  }
+  if (d.accept !== undefined) {
+    const t = findT(curNo);
+    t.status = '处理中'; delete t.acceptLeft; t.events.unshift(['今天 14:10', '黄师傅', '接单', '']);
+    toast('已接单，处理截止 ' + t.due);
+    return renderDetail();
+  }
+  if (d.reject !== undefined) return rejectSheet();
+  if (d.reason) { pickReason = d.reason; return updReject(); }
+  if (d.sheetClose !== undefined) return closeSheet();
+  if (el.id === 'r-ok') {
+    const no = curNo; removeTicket(no); closeSheet(); stack.pop(); tab = 'wait'; go('list');
+    return toast(`已拒单（${pickReason === '其他' ? $('#r-text')?.value.trim() || '其他' : pickReason}），系统会改派给其他师傅`);
+  }
+  if (d.arrive !== undefined) {
+    const t = findT(curNo); t.arrived = '今天 14:10'; t.events.unshift(['今天 14:10', '黄师傅', '已到场', '']);
+    toast('已打卡，到场时间 14:10'); return renderDetail();
+  }
+  if (d.finish) { curNo = d.finish; Object.assign(fin, { photos: 0, desc: '', mats: [['', '']] }); return go('finish'); }
+  if (d.addpic !== undefined) { fin.photos += 1; return renderFinish(); }
+  if (d.delpic !== undefined) { fin.photos -= 1; return renderFinish(); }
+  if (d.addmat !== undefined) { fin.mats.push(['', '']); return renderFinish(); }
+  if (d.delmat !== undefined) { fin.mats.splice(+d.delmat, 1); return renderFinish(); }
+  if (el.id === 'f-submit') {
+    const t = findT(curNo);
+    removeTicket(curNo);
+    $('#s-text').textContent = `${t.no} ${t.title}：已通知居民确认。居民 48 小时内没确认会自动完成；居民说还没修好，工单会退回给您。`;
+    $('#st-done').textContent = String(+$('#st-done').textContent + 1);
+    stack = ['list'];
+    return go('sent');
+  }
+});
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'r-text') return updReject();
+  if (e.target.id === 'f-desc') { fin.desc = e.target.value; $('#f-n').textContent = fin.desc.length; return updFinish(); }
+  if (e.target.dataset.mat !== undefined) fin.mats[+e.target.dataset.mat][+e.target.dataset.k] = e.target.value;
+});
+
+go('list');
+</script>
+</body>
+</html>
