@@ -1,0 +1,4 @@
+# 物业客服智能体：回答居民的物业问题（B1-14 角色与语气、B1-15 不编造）
+# W1 还没有可用的工具；W2 接知识库后加 search_faq，W6 接人工转接后加 handoff_to_human（docs/mcp-tools.md）
+name = "物业客服"
+tools = []

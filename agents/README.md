@@ -5,7 +5,7 @@
 ```
 agents/
   hello-test/         # W1：联调用测试智能体，只能用 hello 的 echo、now
-  property-service/   # W2：物业客服智能体（提示词、接入的 MCP 工具）
+  property-service/   # 物业客服智能体：W1 提示词（B1-14 角色与语气、B1-15 不编造），W2 接 search_faq
   home-butler/        # W5：家庭管家智能体（入口：报修 / 查进度 / 通知 / 活动报名）
   knowledge/          # W2：物业 FAQ 问答对（≥100 条，标出处）
   evals/              # W2 起：报修话术评测集（50 条 → W6 补到 80 条）
