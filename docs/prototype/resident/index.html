@@ -304,6 +304,20 @@ textarea.desc { width: 100%; min-height: 96px; border: 0; resize: none; font: in
 .art h2 { font-size: 22px; font-weight: 700; line-height: 1.35; }
 .art .meta { font-size: 14px; color: var(--label3); margin-top: 8px; }
 .art p { font-size: 17px; line-height: 1.75; margin-top: 14px; }
+/* 富文本正文（D-016）：小标题、段落、列表、加粗、图片 */
+.art h3 { font-size: 18px; font-weight: 600; line-height: 1.4; margin-top: 22px; }
+.art ul { margin-top: 10px; padding-left: 1.25em; }
+.art li { font-size: 17px; line-height: 1.75; margin-top: 4px; }
+.art b { font-weight: 600; }
+.art figure { margin: 16px 0 0; }
+.art .ph { aspect-ratio: 16 / 9; border-radius: 12px; background: var(--fill); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--label3); font-size: 13px; }
+.art .ph svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.art figcaption { font-size: 13px; color: var(--label3); margin-top: 8px; text-align: center; }
+.act-body { padding: 16px 18px; }
+.act-body > :first-child { margin-top: 0; }
+/* 未读圆点（D-016）：所有行留同样的位置，标题才对齐 */
+.li .ud { width: 8px; height: 8px; border-radius: 50%; flex: none; margin-right: -4px; }
+.li .ud.on { background: var(--brand); }
 .act-hero { margin: 12px 16px 0; padding: 18px 16px; }
 .act-hero h2 { font-size: 22px; font-weight: 700; line-height: 1.35; margin-top: 8px; }
 .act-hero p { font-size: 15px; color: var(--label2); margin-top: 4px; }
@@ -665,34 +679,54 @@ function addTicket({ title, category, urgency, desc, photos, via }) {
   return t;
 }
 const findT = (no) => TICKETS.find((t) => t.no === no);
-// 通知：按发布时间倒序，置顶的排最前；只取已发布的
+// 通知：按发布时间倒序，置顶的排最前；只取已发布的。read = 本人已读；blocks = 富文本正文（真实接口是过滤后的 HTML）
 const NOTICES = [
   {
-    id: 1, title: '11 月 12 日 9:00–15:00 2 单元停水检修', date: '11月1日', pinned: true, body: '二次供水泵房检修，请提前储水。',
-    paras: ['因二次供水泵房年度检修，11 月 12 日（周四）9:00–15:00，2 单元全楼暂停供水。', '请提前储水，检修期间关好家中水龙头，避免来水时漫水。', '如检修延期会另行通知。有疑问可以问社区管家，或拨打物业服务中心电话。'],
+    id: 1, title: '11 月 12 日 9:00–15:00 2 单元停水检修', date: '11月1日', pinned: true, read: false, body: '二次供水泵房检修，请提前储水。',
+    blocks: [
+      ['p', '因二次供水泵房年度检修，<b>11 月 12 日（周四）9:00–15:00</b>，2 单元全楼暂停供水。'],
+      ['img', '停水范围：2 单元 1–18 层'],
+      ['h', '请您提前做好'],
+      ['ul', ['提前储水，备好饮用水和生活用水。', '检修期间关好家中水龙头，避免来水时漫水。', '刚来水时水色发黄属正常，放水 1–2 分钟即可。']],
+      ['p', '如检修延期会另行通知。有疑问可以问社区管家，或拨打物业服务中心电话。'],
+    ],
   },
   {
-    id: 2, title: '冬季消防安全提示', date: '10月29日', body: '请勿在楼道堆放杂物，电动车不得进楼充电。',
-    paras: ['天气转冷，用电、用火增多，请大家注意消防安全。', '楼道、消防通道请勿堆放杂物；电动车不得推进楼内或在家中充电，请到小区集中充电棚充电。', '家中使用取暖器时，人走断电，不要在取暖器上烘烤衣物。'],
+    id: 2, title: '冬季消防安全提示', date: '10月29日', read: false, body: '请勿在楼道堆放杂物，电动车不得进楼充电。',
+    blocks: [
+      ['p', '天气转冷，用电、用火增多，请大家注意消防安全。'],
+      ['h', '请注意'],
+      ['ul', ['楼道、消防通道请勿堆放杂物。', '电动车<b>不得推进楼内或在家中充电</b>，请到小区集中充电棚充电。', '使用取暖器时人走断电，不要在取暖器上烘烤衣物。']],
+      ['img', '集中充电棚位置：小区北门东侧'],
+    ],
   },
   {
-    id: 3, title: '1 栋电梯年度检验安排', date: '10月20日', body: '10 月 23 日上午 1 栋 2 号电梯停运检验。',
-    paras: ['10 月 23 日（周五）8:30–11:30，1 栋 2 号电梯停运进行年度检验，1 号电梯正常运行。', '行动不便的老人如需协助，请提前联系管家。'],
+    id: 3, title: '1 栋电梯年度检验安排', date: '10月20日', read: true, body: '10 月 23 日上午 1 栋 2 号电梯停运检验。',
+    blocks: [['p', '10 月 23 日（周五）8:30–11:30，1 栋 2 号电梯停运进行年度检验，1 号电梯正常运行。'], ['p', '行动不便的老人如需协助，请提前联系管家。']],
   },
   {
-    id: 4, title: '物业服务中心办公时间调整', date: '10月8日', body: '自 10 月 10 日起，周末也安排值班。',
-    paras: ['自 10 月 10 日起，物业服务中心工作日 8:30–18:00 办公，周六、周日 9:00–17:00 安排值班。', '夜间报修请直接在社区管家里报修，值班师傅会按紧急程度上门。'],
+    id: 4, title: '物业服务中心办公时间调整', date: '10月8日', read: true, body: '自 10 月 10 日起，周末也安排值班。',
+    blocks: [['p', '自 10 月 10 日起，物业服务中心工作日 8:30–18:00 办公，周六、周日 9:00–17:00 安排值班。'], ['p', '夜间报修请直接在社区管家里报修，值班师傅会按紧急程度上门。']],
   },
 ];
 // 活动：capacity 0 = 不限名额；signed = 已报名人数；mine = 本人已报名
 const ACTIVITIES = [
-  { id: 1, title: '银发智能手机课堂', day: 6, when: '11月6日 周五 9:00–11:00', short: '周五 9:00', place: '1 栋架空层活动室', capacity: 20, signed: 11, mine: false, who: '60 岁以上居民', body: '社区志愿者手把手教：微信视频通话、手机挂号、识别诈骗电话。请带上自己的手机，充好电。' },
+  { id: 1, title: '银发智能手机课堂', day: 6, when: '11月6日 周五 9:00–11:00', short: '周五 9:00', place: '1 栋架空层活动室', capacity: 20, signed: 11, mine: false, who: '60 岁以上居民', body: '社区志愿者手把手教：微信视频通话、手机挂号、识别诈骗电话。请带上自己的手机，充好电。',
+    blocks: [['p', '社区志愿者一对一手把手教，学不会可以下次再来。'], ['h', '这次学什么'], ['ul', ['微信视频通话', '手机挂号、查检查报告', '识别诈骗电话和短信']], ['img', '上期课堂现场'], ['p', '请带上自己的手机，<b>提前充好电</b>。']] },
   { id: 2, title: '周末亲子手工：做灯笼', day: 8, when: '11月8日 周日 14:00–16:00', short: '周日 14:00', place: '小区中心广场', capacity: 20, signed: 9, mine: false, who: '3–12 岁孩子和家长', body: '材料由物业准备，做好的灯笼可以带回家。一组家庭报一个名额。' },
   { id: 3, title: '社区义诊：量血压、测血糖', day: 10, when: '11月10日 周二 8:30–11:00', short: '周二 8:30', place: '物业服务中心门口', capacity: 0, signed: 26, mine: false, who: '全体居民', body: '社区卫生服务站医生到小区坐诊，免费量血压、测血糖，测血糖请空腹。' },
   { id: 4, title: '楼栋邻里茶话会', day: 14, when: '11月14日 周六 15:00–16:30', short: '周六 15:00', place: '1 栋架空层活动室', capacity: 15, signed: 15, mine: false, who: '1 栋居民', body: '和管家、邻居一起喝茶聊天，说说楼里的大事小事。' },
   { id: 5, title: '重阳节敬老午宴', day: 29, month: 10, when: '10月29日 周四 11:00–13:00', short: '周四 11:00', place: '小区会所餐厅', capacity: 40, signed: 38, mine: true, ended: true, who: '70 岁以上居民', body: '物业和社区一起为老人准备的重阳午宴。' },
 ];
 const CHEV = '<svg class="ic chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
+// 富文本正文：演示用 blocks 拼 HTML；真实页面直接用接口返回的、后端已过滤的 HTML（D-016）
+const PH_IC = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 8"/></svg>';
+const rich = (blocks) => blocks.map(([k, v]) => {
+  if (k === 'h') return `<h3>${v}</h3>`;
+  if (k === 'ul') return `<ul>${v.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+  if (k === 'img') return `<figure><div class="ph">${PH_IC}图片</div><figcaption>${v}</figcaption></figure>`;
+  return `<p>${v}</p>`;
+}).join('');
 const actLeft = (a) => (a.capacity ? a.capacity - a.signed : Infinity);
 function actState(a) {
   if (a.ended) return ['已结束', 'gray'];
@@ -841,12 +875,14 @@ Object.assign(ANN, {
       ['差评', '2 星及以下：提交后提示「管家会联系您」，并提醒管家回访', '差评提醒（W5，评价与回访）', 'B'],
       ['完工通知里的链接', '模板消息带链接 <code>/rate?t=工单号</code>，点开直达本页', '消息通知（A）发模板消息；链接先过网页授权（W3-A02）', 'A'],
     ],
-    ask: [
-      '工单表已有 <code>rating</code>、<code>comment</code>，标签要加一个字段 <code>rating_tags</code>（逗号分隔）和评价时间 <code>rated_at</code>，带迁移。工单表是公共表，你看行不行？',
-      '<code>rate_ticket</code> 加可选参数 <code>tags[]</code>，其余不变；确认后我先改 <code>docs/mcp-tools.md</code> 并记决策。',
-      '每张单只能评一次，提交后不能改；完成后 7 天内可评价，过了就不再提示「去评价」。',
-      '完工通知（模板消息，你的消息通知）里带评价链接 <code>/rate?t=工单号</code>，点开先走网页授权，再进评价页。',
+    doneRef: 'Issue #43',
+    done: [
+      'Q1 工单表加 <code>rating_tags</code>（评价标签，逗号分隔）和 <code>rated_at</code>（评价时间），带迁移。',
+      'Q2 <code>rate_ticket</code> 加可选参数 <code>tags[]</code>，其余不变（已改 <code>docs/mcp-tools.md</code>）。',
+      'Q3 每张单只能评一次，提交后不能改；完成后 7 天内可评价，过了不再提示「去评价」。',
+      'Q4 完工通知（模板消息，A 的消息通知）带评价链接 <code>/rate?t=工单号</code>，点开先走网页授权，再进评价页。',
     ],
+    ask: [],
   },
   notices: {
     title: '社区通知',
@@ -854,24 +890,29 @@ Object.assign(ANN, {
     rows: [
       ['列表', '标题、发布日期、正文第一句、是否置顶', '居民端通知接口 <code>GET /api/resident/notices</code>；智能体用 <code>get_notice</code>', 'B'],
       ['置顶', '置顶的排在最前，标「置顶」', '置顶是后台功能（W5，通知与活动）；<code>Notice</code> 表要加 <code>pinned</code>', 'B'],
-      ['首页', '首页取最前 2 条', '同一个接口', 'B'],
+      ['首页', '首页取最前 2 条，标题旁显示未读条数', '同一个接口', 'B'],
+      ['未读', '没读过的标圆点，打开详情算已读', '新表 <code>NoticeRead</code>（居民、通知、阅读时间，带迁移）；列表返回 <code>read</code>，详情接口记已读', 'B'],
     ],
-    ask: [
-      '居民端只返回已发布（<code>published</code>）的通知；W5 做「按楼栋发布」后，只返回居民所在楼栋能看的。<code>Notice</code> 表到时加 <code>pinned</code>、楼栋范围两个字段，带迁移。',
-      '一期不做已读 / 未读。',
+    doneRef: 'Issue #43',
+    done: [
+      'Q5 居民端只返回已发布（<code>published</code>）的通知；W5 做「按楼栋发布」后只返回居民所在楼栋能看的，<code>Notice</code> 表到时加 <code>pinned</code>、楼栋范围两个字段，带迁移。',
+      'Q6 一期做已读 / 未读（A 改）：只在居民端显示，后台不统计已读人数。',
     ],
+    ask: [],
   },
   notice: {
     title: '通知详情',
-    sub: '标题、发布单位与日期、正文。底部「有疑问，问管家」进入对话页。',
+    sub: '标题、发布单位与日期、正文（富文本，可带图片）。打开即记已读。底部「有疑问，问管家」进入对话页。',
     rows: [
-      ['正文', '标题、发布日期、正文（纯文本分段）', '<code>GET /api/resident/notices/{id}</code>', 'B'],
+      ['正文', '标题、发布日期、正文：小标题、段落、列表、加粗、图片', '<code>GET /api/resident/notices/{id}</code>；<code>body</code> 存后端过滤过的 HTML；后台富文本编辑器与图片上传（W5）', 'B'],
       ['发布单位', '固定显示「汉阳澍物业服务中心」', '前端配置', 'B'],
       ['问管家', '进入对话页', '前端跳转', 'B'],
     ],
-    ask: [
-      '通知正文一期用纯文本（后台已有 <code>body</code>），不做图片和富文本。',
+    doneRef: 'Issue #43',
+    done: [
+      'Q7 正文用富文本、能显示图片（A 改）：<code>body</code> 改存 HTML，保存时后端按标签白名单过滤，防止脚本注入；后台通知页加富文本编辑器和图片上传。活动介绍和通知在同一张表，一起改。代码在 W5 做。',
     ],
+    ask: [],
   },
   acts: {
     title: '社区活动',
@@ -887,17 +928,19 @@ Object.assign(ANN, {
     title: '活动详情',
     sub: '时间、地点、对象、名额、介绍。底部按钮随状态变化：报名中 →「我要报名」；已报名 →「取消报名」；已满 →「名额已满」；已结束不显示按钮。报名和取消都先弹确认。',
     rows: [
-      ['活动信息', '标题、时间、地点、适合谁、名额、介绍', '<code>GET /api/resident/activities/{id}</code>', 'B'],
+      ['活动信息', '标题、时间、地点、适合谁、名额、介绍（富文本，和通知正文一样）', '<code>GET /api/resident/activities/{id}</code>', 'B'],
       ['报名', '确认弹窗显示报名人和手机号（脱敏）', '<code>POST /api/resident/activities/{id}/signup</code>；智能体用 <code>signup_activity</code>', 'B'],
       ['取消报名', '确认后名额退回', '<code>DELETE /api/resident/activities/{id}/signup</code>', 'B'],
       ['报名人', '当前登录居民的姓名、手机号', '居民身份接口（W3-A04）', 'A'],
     ],
-    ask: [
-      '报名按居民算（<code>Signup</code> 表 <code>notice_id</code> + <code>resident_id</code> 唯一）：家人要各自绑定后自己报，不能替家人报。',
-      '活动开始前都可以报名和取消；名额满了显示「名额已满」，一期不做候补。',
-      '报名接口和 <code>signup_activity</code> 都是幂等的：已报名再报，返回已报名；名额在后端用条件更新校验，避免同时报名超出名额。',
-      '活动前一天提醒、签到二维码是 W6 的事，这次原型不画。',
+    doneRef: 'Issue #43',
+    done: [
+      'Q8 报名按居民本人算（<code>Signup</code> 表 <code>notice_id</code> + <code>resident_id</code> 唯一）：家人各自绑定后自己报，不能替家人报。',
+      'Q9 活动开始前都可以报名和取消；名额满了显示「名额已满」，一期不做候补。',
+      'Q10 报名接口和 <code>signup_activity</code> 都幂等：已报名再报返回已报名；名额在后端用条件更新校验，避免同时报名超出名额。',
+      'Q11 活动前一天提醒、签到二维码放到 W6。',
     ],
+    ask: [],
   },
 });
 
@@ -1410,14 +1453,24 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-ra
 // ---------------- B1-10：通知 ----------------
 let noticeId = 1;
 const sortedNotices = () => [...NOTICES].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
-const noticeLi = (n) => `<button class="li" data-notice="${n.id}"><div class="tx"><b>${n.pinned ? '<span class="pill orange">置顶</span>' : ''}${n.title}</b><small class="ell">${n.date} · ${n.body}</small></div>${CHEV}</button>`;
+const ud = (n) => `<i class="ud${n.read ? '' : ' on'}"></i>`;
+const noticeLi = (n) => `<button class="li" data-notice="${n.id}">${ud(n)}<div class="tx"><b>${n.pinned ? '<span class="pill orange">置顶</span>' : ''}${n.title}</b><small class="ell">${n.date} · ${n.body}</small></div>${CHEV}</button>`;
 function renderNotices() { $('#n-list').innerHTML = sortedNotices().map(noticeLi).join(''); }
 function renderNotice() {
   const n = NOTICES.find((x) => x.id === noticeId);
   $('#nd-body').innerHTML = `<div class="card art">${n.pinned ? '<span class="pill orange">置顶</span>' : ''}<h2>${n.title}</h2>
-    <div class="meta">汉阳澍物业服务中心 · ${n.date}发布</div>${n.paras.map((x) => `<p>${x}</p>`).join('')}</div><div class="foot-gap"></div>`;
+    <div class="meta">汉阳澍物业服务中心 · ${n.date}发布</div>${rich(n.blocks)}</div><div class="foot-gap"></div>`;
 }
-document.addEventListener('click', (e) => { const b = e.target.closest('[data-notice]'); if (b) { noticeId = Number(b.dataset.notice); go('notice'); } });
+// 打开详情即算已读（D-016）
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-notice]');
+  if (!b) return;
+  noticeId = Number(b.dataset.notice);
+  NOTICES.find((x) => x.id === noticeId).read = true;
+  renderNotices();
+  renderHomeInfo();
+  go('notice');
+});
 
 // ---------------- B1-10：活动 ----------------
 let actId = 1;
@@ -1444,7 +1497,7 @@ function renderAct() {
   if (a.mine && !a.ended) rows.push(['报名人', `${ME.name} · 138****5621`]);
   $('#ad-body').innerHTML = `<div class="card act-hero"><span class="pill ${tone}">${st}</span><h2>${a.title}</h2><p>${a.ended ? '活动已结束' : a.mine ? `您已报名，${a.short} 见` : quota(a)}</p></div>
     <div class="card info">${rows.map(([k, v]) => `<div class="cc-r"><span>${k}</span><div>${v}</div></div>`).join('')}</div>
-    <div class="card art" style="padding:16px 18px"><p style="margin:0">${a.body}</p></div><div class="foot-gap"></div>`;
+    <div class="card art act-body">${rich(a.blocks || [['p', a.body]])}</div><div class="foot-gap"></div>`;
   let bar = '';
   if (a.ended) bar = '';
   else if (a.mine) bar = '<button class="btn ghost" data-unsign>取消报名</button>';
@@ -1473,10 +1526,11 @@ document.addEventListener('click', (e) => {
 
 // ---------------- 首页：通知与活动 ----------------
 function renderHomeInfo() {
-  $('#home-nt').innerHTML = sortedNotices().slice(0, 2).map((n) => `<button class="li" data-notice="${n.id}"><div class="tx"><b>${n.pinned ? '<span class="pill orange">置顶</span>' : ''}${n.title}</b><small>${n.date}</small></div>${CHEV}</button>`).join('');
+  $('#home-nt').innerHTML = sortedNotices().slice(0, 2).map((n) => `<button class="li" data-notice="${n.id}">${ud(n)}<div class="tx"><b>${n.pinned ? '<span class="pill orange">置顶</span>' : ''}${n.title}</b><small>${n.date}</small></div>${CHEV}</button>`).join('');
   const open = ACTIVITIES.filter(canSign);
   $('#home-act').innerHTML = ACTIVITIES.filter((a) => !a.ended).slice(0, 2).map((a) => `<button class="li" data-act="${a.id}"><div class="act-date"><b>${a.day}</b><small>${a.month || 11}月</small></div><div class="tx"><b>${a.title}</b><small>${a.short} · ${a.place} · ${a.mine ? '已报名' : quota(a)}</small></div>${CHEV}</button>`).join('');
-  $('#home-nt-n').textContent = `${NOTICES.length} 条近期通知`;
+  const unread = NOTICES.filter((n) => !n.read).length;
+  $('#home-nt-n').textContent = unread ? `${unread} 条未读` : '全部已读';
   $('#home-act-n').textContent = open.length ? `${open.length} 场可报名` : '暂无可报名';
 }
 
