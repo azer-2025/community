@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>居民端原型 · 汉阳澍社区</title>
+<style>
+:root {
+  --brand: #0f7b6c;
+  --brand-h: #0b6a5d;
+  --brand-t: #e7f2f0;
+  --bg: #f5f5f7;
+  --card: #fff;
+  --label: #1d1d1f;
+  --label2: #515154;
+  --label3: #86868b;
+  --sep: rgba(0, 0, 0, 0.08);
+  --fill: #ececf0;
+  --red: #ff3b30;
+  --red-t: #ffeceb;
+  --orange: #c76a00;
+  --orange-t: #fff2e0;
+  --blue: #007aff;
+  --blue-t: #e8f2ff;
+  --green: #248a3d;
+  --green-t: #e6f6ea;
+  --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+    system-ui, sans-serif;
+  color: var(--label);
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9e9ee; font-size: 14px; line-height: 1.5; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+h1, h2, h3, p { margin: 0; }
+
+/* ---------- 查看器：左页面列表 / 中手机 / 右数据标注 ---------- */
+.viewer { display: grid; grid-template-columns: 232px 390px 1fr; gap: 32px; max-width: 1240px; margin: 0 auto; padding: 28px 28px 40px; align-items: start; }
+.top { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 14px; }
+.top h1 { font-size: 20px; font-weight: 650; letter-spacing: -0.01em; }
+.top span { color: var(--label3); }
+.side { position: sticky; top: 28px; }
+.side h3 { font-size: 12px; font-weight: 600; color: var(--label3); margin: 18px 10px 6px; }
+.side h3:first-child { margin-top: 0; }
+.pg { display: flex; align-items: center; justify-content: space-between; width: 100%; border: 0; background: none; padding: 8px 10px; border-radius: 8px; text-align: left; color: var(--label); }
+.pg:hover { background: rgba(0, 0, 0, 0.05); }
+.pg.on { background: var(--card); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); font-weight: 600; }
+.pg[disabled] { color: var(--label3); cursor: default; background: none; }
+.pg small { font-size: 12px; color: var(--label3); font-weight: 400; }
+.legend { margin: 22px 10px 0; font-size: 12px; color: var(--label3); line-height: 1.7; }
+
+.phone { width: 390px; height: 844px; border-radius: 48px; background: #1d1d1f; padding: 10px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18); position: sticky; top: 28px; }
+.screen { width: 100%; height: 100%; border-radius: 39px; overflow: hidden; background: var(--bg); position: relative; display: flex; flex-direction: column; font-size: 17px; }
+.status { height: 44px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 28px 0 32px; font-size: 15px; font-weight: 600; }
+.status i { font-style: normal; letter-spacing: 1px; font-size: 12px; }
+.page { flex: 1; display: none; flex-direction: column; min-height: 0; }
+.page.on { display: flex; }
+.scroll { flex: 1; overflow-y: auto; min-height: 0; }
+.scroll::-webkit-scrollbar { width: 0; }
+
+.ann { background: var(--card); border-radius: 14px; padding: 20px 22px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); }
+.ann h2 { font-size: 17px; font-weight: 650; }
+.ann .sub { color: var(--label2); margin-top: 4px; }
+.ann h4 { font-size: 13px; font-weight: 600; color: var(--label3); margin: 20px 0 8px; }
+.ann table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ann th { white-space: nowrap; text-align: left; font-weight: 500; color: var(--label3); padding: 6px 8px 6px 0; border-bottom: 1px solid var(--sep); }
+.ann td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--sep); vertical-align: top; }
+.ann td:first-child { white-space: nowrap; font-weight: 500; }
+.ann code { font-family: ui-monospace, 'SF Mono', Consolas, monospace; font-size: 12px; background: var(--fill); padding: 1px 5px; border-radius: 4px; }
+.ann ol { margin: 0; padding-left: 20px; }
+.ann ol li { margin-bottom: 8px; }
+.owner { display: inline-block; font-size: 12px; padding: 0 6px; border-radius: 4px; background: var(--fill); color: var(--label2); }
+.owner.b { background: var(--brand-t); color: var(--brand); }
+.try { display: flex; flex-wrap: wrap; gap: 8px; }
+.try button { border: 1px solid var(--sep); background: var(--card); border-radius: 8px; padding: 5px 10px; font-size: 13px; }
+.try button:hover { border-color: var(--brand); color: var(--brand); }
+
+/* ---------- 手机内通用 ---------- */
+.nav { height: 48px; flex: none; display: grid; grid-template-columns: 72px 1fr 72px; align-items: center; background: rgba(245, 245, 247, 0.94); border-bottom: 1px solid var(--sep); }
+.nav .t { text-align: center; line-height: 1.2; }
+.nav .t b { font-size: 17px; font-weight: 600; display: block; }
+.nav .t small { font-size: 12px; color: var(--label3); }
+.nav .back { border: 0; background: none; height: 44px; padding: 0 0 0 14px; text-align: left; font-size: 17px; color: var(--brand); display: flex; align-items: center; gap: 2px; }
+.nav .act { border: 0; background: none; height: 44px; padding: 0 14px 0 0; text-align: right; font-size: 15px; color: var(--brand); }
+.card { background: var(--card); border-radius: 14px; }
+.pill { display: inline-block; font-size: 13px; line-height: 22px; padding: 0 8px; border-radius: 11px; font-weight: 500; white-space: nowrap; }
+.pill.red { background: var(--red-t); color: var(--red); }
+.pill.orange { background: var(--orange-t); color: var(--orange); }
+.pill.blue { background: var(--blue-t); color: var(--blue); }
+.pill.green { background: var(--green-t); color: var(--green); }
+.pill.gray { background: var(--fill); color: var(--label2); }
+.btn { height: 44px; border-radius: 12px; border: 0; padding: 0 18px; font-size: 16px; font-weight: 600; background: var(--brand); color: #fff; }
+.btn:active { background: var(--brand-h); }
+.btn.ghost { background: var(--fill); color: var(--label); font-weight: 500; }
+.btn[disabled] { background: var(--fill); color: var(--label3); }
+.toast { position: absolute; left: 50%; bottom: 120px; transform: translate(-50%, 8px); background: rgba(29, 29, 31, 0.9); color: #fff; font-size: 15px; padding: 10px 16px; border-radius: 12px; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s var(--ease-out); max-width: 300px; text-align: center; z-index: 9; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+.ic { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.home-ind { height: 26px; flex: none; display: flex; align-items: center; justify-content: center; }
+.home-ind::after { content: ''; width: 134px; height: 5px; border-radius: 3px; background: #1d1d1f; }
+
+/* ---------- 公众号入口 ---------- */
+#p-oa { background: #ededed; }
+#p-oa .nav { background: #ededed; }
+.oa-msgs { padding: 16px 14px; display: flex; flex-direction: column; gap: 14px; }
+.oa-time { text-align: center; font-size: 12px; color: var(--label3); }
+.oa-row { display: flex; gap: 10px; align-items: flex-start; }
+.avatar { width: 40px; height: 40px; border-radius: 8px; background: var(--brand); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; flex: none; }
+.oa-bubble { background: #fff; border-radius: 8px; padding: 10px 12px; font-size: 16px; max-width: 270px; }
+.oa-menu { flex: none; display: grid; grid-template-columns: 44px 1fr 1fr 1fr; height: 52px; background: #f7f7f7; border-top: 1px solid var(--sep); position: relative; }
+.oa-kb, .oa-menu > button { display: flex; align-items: center; justify-content: center; border: 0; background: none; border-left: 1px solid var(--sep); font-size: 16px; }
+.oa-kb { border-left: 0; color: var(--label3); }
+.oa-menu > button.on { color: var(--brand); }
+.oa-sub { position: absolute; bottom: 60px; right: 6px; width: 118px; background: #fff; border-radius: 8px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12); display: none; flex-direction: column; }
+.oa-sub.on { display: flex; }
+.oa-sub button { border: 0; background: none; height: 46px; font-size: 16px; border-bottom: 1px solid var(--sep); }
+.oa-sub button:last-child { border-bottom: 0; }
+.oa-sub button[data-off] { color: var(--label3); }
+
+/* ---------- 首页 ---------- */
+.home-head { padding: 6px 20px 14px; }
+.house { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 0; font-size: 15px; color: var(--label2); height: 32px; }
+.home-head h2 { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; margin-top: 2px; }
+.ask { margin: 0 16px; display: flex; align-items: center; gap: 12px; padding: 0 14px 0 16px; height: 58px; border: 0; width: calc(100% - 32px); background: var(--card); border-radius: 16px; text-align: left; color: var(--label3); font-size: 17px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); }
+.ask .ic { color: var(--brand); }
+.ask span { flex: 1; }
+.ask .mic { width: 36px; height: 36px; border-radius: 18px; background: var(--brand-t); color: var(--brand); display: flex; align-items: center; justify-content: center; }
+.ask .mic .ic { width: 20px; height: 20px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 16px 0; }
+.ent { border: 0; background: var(--card); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; text-align: left; min-height: 104px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); }
+.ent .ico { width: 40px; height: 40px; border-radius: 12px; background: var(--brand-t); color: var(--brand); display: flex; align-items: center; justify-content: center; }
+.ent b { font-size: 18px; font-weight: 600; display: block; }
+.ent small { font-size: 13px; color: var(--label3); display: block; margin-top: 1px; }
+.sec { margin: 22px 16px 0; }
+.sec-h { display: flex; align-items: baseline; justify-content: space-between; margin: 0 4px 8px; }
+.sec-h h3 { font-size: 19px; font-weight: 650; }
+.sec-h button { border: 0; background: none; color: var(--brand); font-size: 15px; padding: 4px 0; }
+.tk { border: 0; width: 100%; text-align: left; padding: 14px 16px; display: block; }
+.tk-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tk-top b { font-size: 17px; font-weight: 600; }
+.tk-meta { font-size: 14px; color: var(--label2); margin-top: 6px; display: flex; gap: 10px; flex-wrap: wrap; }
+.tk-meta em { font-style: normal; color: var(--label3); }
+.list { overflow: hidden; }
+.li { border: 0; background: none; width: 100%; text-align: left; padding: 13px 16px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--sep); min-height: 56px; }
+.li:last-child { border-bottom: 0; }
+.li .tx { flex: 1; min-width: 0; }
+.li .tx b { font-size: 16px; font-weight: 500; display: block; }
+.li .tx small { font-size: 13px; color: var(--label3); display: block; margin-top: 2px; }
+.chev { width: 16px; height: 16px; color: #c4c4c7; }
+.act-date { width: 48px; flex: none; text-align: center; border-radius: 10px; background: var(--fill); padding: 5px 0; line-height: 1.2; }
+.act-date b { display: block; font-size: 18px; font-weight: 650; }
+.act-date small { font-size: 11px; color: var(--label2); }
+.human { margin: 18px 16px 0; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 0; width: calc(100% - 32px); text-align: left; }
+.human .tx { flex: 1; }
+.human .tx b { font-size: 16px; font-weight: 500; display: block; }
+.human .tx small { font-size: 13px; color: var(--label3); }
+.foot-gap { height: 20px; }
+.tabbar { flex: none; height: 56px; display: grid; grid-template-columns: repeat(3, 1fr); background: rgba(250, 250, 252, 0.96); border-top: 1px solid var(--sep); }
+.tabbar button { border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; color: var(--label3); }
+.tabbar button.on { color: var(--brand); }
+
+/* ---------- 对话页 ---------- */
+#p-chat { background: var(--bg); }
+.msgs { padding: 14px 14px 8px; display: flex; flex-direction: column; gap: 12px; }
+.day { align-self: center; font-size: 12px; color: var(--label3); margin: 2px 0; }
+.ai-mark { align-self: center; font-size: 12px; color: var(--label3); background: var(--fill); padding: 2px 10px; border-radius: 10px; }
+.row { display: flex; gap: 8px; align-items: flex-end; max-width: 100%; animation: in 0.28s var(--ease-out); }
+.row.me { justify-content: flex-end; }
+@keyframes in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.bub { padding: 10px 14px; border-radius: 18px; font-size: 17px; line-height: 1.5; max-width: 286px; word-break: break-word; }
+.row.ai .bub { background: var(--card); border-bottom-left-radius: 6px; }
+.row.staff .bub { background: var(--card); border-bottom-left-radius: 6px; }
+.row.me .bub { background: var(--brand); color: #fff; border-bottom-right-radius: 6px; }
+.who { font-size: 12px; color: var(--label3); margin: 0 0 3px 4px; }
+.src { display: block; font-size: 13px; color: var(--label3); margin-top: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+.chip { border: 1px solid rgba(15, 123, 108, 0.35); background: var(--card); color: var(--brand); border-radius: 18px; height: 40px; padding: 0 14px; font-size: 16px; }
+.chip:active { background: var(--brand-t); }
+.chip[disabled] { border-color: var(--sep); color: var(--label3); }
+.photo { width: 168px; height: 126px; border-radius: 14px; background: #d9dcd8; display: flex; align-items: center; justify-content: center; color: #7d817c; flex-direction: column; gap: 4px; font-size: 13px; }
+.cc { background: var(--card); border-radius: 16px; width: 300px; overflow: hidden; }
+.cc-h { padding: 14px 16px 6px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cc-h b { font-size: 17px; font-weight: 600; }
+.cc-rows { padding: 2px 16px 6px; }
+.cc-r { display: flex; gap: 12px; padding: 7px 0; font-size: 15px; border-bottom: 1px solid var(--sep); }
+.cc-r:last-child { border-bottom: 0; }
+.cc-r span { width: 64px; flex: none; color: var(--label3); }
+.cc-r div { flex: 1; min-width: 0; }
+.cc-f { display: flex; gap: 10px; padding: 8px 16px 16px; }
+.cc-f .btn { flex: 1; }
+.cc-ok { padding: 16px 16px 4px; display: flex; gap: 10px; align-items: center; }
+.cc-ok .ok { width: 32px; height: 32px; border-radius: 16px; background: var(--green-t); color: var(--green); display: flex; align-items: center; justify-content: center; }
+.cc-ok .ok .ic { width: 20px; height: 20px; stroke-width: 2.4; }
+.cc-ok b { font-size: 17px; font-weight: 600; }
+.sys { align-self: center; max-width: 300px; text-align: center; font-size: 14px; color: var(--label2); background: rgba(0, 0, 0, 0.05); padding: 8px 12px; border-radius: 12px; animation: in 0.28s var(--ease-out); }
+.typing { display: flex; gap: 4px; padding: 14px; }
+.typing i { width: 7px; height: 7px; border-radius: 4px; background: #b8b8bd; animation: blink 1s infinite; }
+.typing i:nth-child(2) { animation-delay: 0.15s; }
+.typing i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes blink { 0%, 80%, 100% { opacity: 0.35; } 40% { opacity: 1; } }
+.quick { flex: none; display: flex; gap: 8px; overflow-x: auto; padding: 8px 12px 4px; }
+.quick::-webkit-scrollbar { height: 0; }
+.quick .chip { flex: none; height: 36px; font-size: 15px; }
+.inbar { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px; background: var(--bg); }
+.inbar .r { width: 44px; height: 44px; border: 0; background: none; color: var(--label2); display: flex; align-items: center; justify-content: center; border-radius: 22px; }
+.inbar .r .ic { width: 28px; height: 28px; }
+.inbar input { flex: 1; min-width: 0; height: 44px; border-radius: 22px; border: 1px solid var(--sep); background: var(--card); padding: 0 16px; font-size: 17px; outline: none; }
+.inbar input:focus { border-color: rgba(15, 123, 108, 0.5); }
+.inbar .send { width: 44px; height: 44px; border-radius: 22px; border: 0; background: var(--brand); color: #fff; display: flex; align-items: center; justify-content: center; }
+.inbar .send[disabled] { background: var(--fill); color: var(--label3); }
+.inbar .send .ic { width: 22px; height: 22px; stroke-width: 2.2; }
+</style>
+</head>
+<body>
+<div class="viewer">
+  <div class="top">
+    <h1>居民端原型</h1>
+    <span>B1-08 首页与对话 · 演示数据，可点击 · 给 A 确认可实现性</span>
+  </div>
+
+  <nav class="side" id="side">
+    <h3>B1-08 首页与对话</h3>
+    <button class="pg" data-go="oa">公众号入口 <small>菜单</small></button>
+    <button class="pg" data-go="home">首页</button>
+    <button class="pg" data-go="chat">对话页</button>
+    <h3>B1-09 报修与工单</h3>
+    <button class="pg" disabled>报修表单 <small>待做</small></button>
+    <button class="pg" disabled>我的工单 <small>待做</small></button>
+    <button class="pg" disabled>工单详情 <small>待做</small></button>
+    <h3>B1-10 评价与通知活动</h3>
+    <button class="pg" disabled>评价页 <small>待做</small></button>
+    <button class="pg" disabled>通知 / 活动 <small>待做</small></button>
+    <h3>B1-11 我的</h3>
+    <button class="pg" disabled>我的 / 绑定房屋 <small>待做</small></button>
+    <p class="legend">数据全部是演示数据：房屋、工单、通知、活动取自后台演示库的格式；分类、紧急度、时限取自 <code>rules.py</code>。对话是写好的脚本，不调真实智能体。</p>
+  </nav>
+
+  <div class="phone">
+    <div class="screen" id="screen">
+      <div class="status"><span>14:10</span><i>●●● 5G ▮</i></div>
+
+      <!-- 公众号入口 -->
+      <section class="page" id="p-oa">
+        <div class="nav"><span></span><div class="t"><b>汉阳澍社区</b></div><span></span></div>
+        <div class="scroll">
+          <div class="oa-msgs">
+            <div class="oa-time">11月2日 09:12</div>
+            <div class="oa-row">
+              <div class="avatar">澍</div>
+              <div class="oa-bubble">欢迎关注汉阳澍社区。点下方「社区管家」可以报修、查进度、问物业问题；第一次使用需要先绑定房屋。</div>
+            </div>
+          </div>
+        </div>
+        <div class="oa-menu">
+          <div class="oa-kb"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg></div>
+          <button data-go="chat">社区管家</button>
+          <button data-go="home">社区服务</button>
+          <button id="oa-mine">我的</button>
+          <div class="oa-sub" id="oa-sub">
+            <button data-go="home">首页</button>
+            <button data-off="B1-09">我的工单</button>
+            <button data-off="B1-11">绑定房屋</button>
+          </div>
+        </div>
+        <div class="home-ind" style="background:#f7f7f7"></div>
+      </section>
+
+      <!-- 首页 -->
+      <section class="page" id="p-home">
+        <div class="scroll">
+          <div class="home-head">
+            <button class="house" data-off="B1-11">
+              <svg class="ic" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>
+              1栋2单元0302
+              <svg class="ic" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <h2>李秀兰，下午好</h2>
+          </div>
+
+          <button class="ask" data-go="chat">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
+            <span>遇到什么事，跟管家说</span>
+            <i class="mic"><svg class="ic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i>
+          </button>
+
+          <div class="grid">
+            <button class="ent" data-chat="我要报修">
+              <i class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg></i>
+              <div><b>报修</b><small>拍照说一句就行</small></div>
+            </button>
+            <button class="ent" data-chat="查一下我的工单进度">
+              <i class="ico"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></i>
+              <div><b>查进度</b><small>1 张处理中</small></div>
+            </button>
+            <button class="ent" data-off="B1-10">
+              <i class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></i>
+              <div><b>社区通知</b><small>2 条近期通知</small></div>
+            </button>
+            <button class="ent" data-off="B1-10">
+              <i class="ico"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></i>
+              <div><b>活动报名</b><small>2 场可报名</small></div>
+            </button>
+          </div>
+
+          <div class="sec">
+            <div class="sec-h"><h3>进行中的工单</h3><button data-off="B1-09">全部</button></div>
+            <button class="card tk" data-off="B1-09">
+              <div class="tk-top"><b>卫生间地漏返臭</b><span class="pill blue">处理中</span></div>
+              <div class="tk-meta"><span>管道漏水 · 一般</span><span>黄师傅</span></div>
+              <div class="tk-meta"><em>T261102018</em><em>今天 16:20 前处理完</em></div>
+            </button>
+          </div>
+
+          <div class="sec">
+            <div class="sec-h"><h3>社区通知</h3><button data-off="B1-10">全部</button></div>
+            <div class="card list">
+              <button class="li" data-off="B1-10"><div class="tx"><b>11 月 12 日 9:00–15:00 2 单元停水检修</b><small>11月1日</small></div><svg class="ic chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+              <button class="li" data-off="B1-10"><div class="tx"><b>冬季消防安全提示</b><small>10月29日</small></div><svg class="ic chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+            </div>
+          </div>
+
+          <div class="sec">
+            <div class="sec-h"><h3>近期活动</h3><button data-off="B1-10">全部</button></div>
+            <div class="card list">
+              <button class="li" data-off="B1-10"><div class="act-date"><b>6</b><small>11月</small></div><div class="tx"><b>银发智能手机课堂</b><small>周五 9:00 · 1 栋架空层活动室 · 剩 9 个名额</small></div><svg class="ic chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+              <button class="li" data-off="B1-10"><div class="act-date"><b>8</b><small>11月</small></div><div class="tx"><b>周末亲子手工：做灯笼</b><small>周日 14:00 · 小区中心广场 · 剩 11 个名额</small></div><svg class="ic chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+            </div>
+          </div>
+
+          <button class="card human" data-chat="转人工">
+            <i class="ico" style="width:40px;height:40px;border-radius:12px;background:var(--fill);color:var(--label2);display:flex;align-items:center;justify-content:center"><svg class="ic" viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg></i>
+            <div class="tx"><b>找人工客服</b><small>物业客服在线接待，对话记录会一并转过去</small></div>
+            <svg class="ic chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+          <div class="foot-gap"></div>
+        </div>
+        <div class="tabbar">
+          <button class="on"><svg class="ic" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>首页</button>
+          <button data-go="chat"><svg class="ic" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>管家</button>
+          <button data-off="B1-11"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>我的</button>
+        </div>
+        <div class="home-ind" style="background:rgba(250,250,252,.96)"></div>
+      </section>
+
+      <!-- 对话页 -->
+      <section class="page" id="p-chat">
+        <div class="nav">
+          <button class="back" id="chat-back"><svg class="ic" viewBox="0 0 24 24" style="width:22px;height:22px;stroke-width:2.2"><path d="M15 6l-6 6 6 6"/></svg>返回</button>
+          <div class="t"><b>社区管家</b><small id="chat-sub">AI 助手 · 拿不准会转人工</small></div>
+          <button class="act" id="btn-human">转人工</button>
+        </div>
+        <div class="scroll" id="chat-scroll"><div class="msgs" id="msgs"></div></div>
+        <div class="quick" id="quick">
+          <button class="chip" data-say="我要报修">报修</button>
+          <button class="chip" data-say="查一下我的工单进度">查进度</button>
+          <button class="chip" data-say="最近有什么通知">通知</button>
+          <button class="chip" data-say="有什么活动可以报名">活动</button>
+          <button class="chip" data-say="物业费怎么交">物业费</button>
+        </div>
+        <form class="inbar" id="inbar">
+          <button type="button" class="r" id="btn-photo" title="拍照 / 相册"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+          <input id="inp" placeholder="说说遇到什么事" autocomplete="off">
+          <button class="send" id="send" disabled><svg class="ic" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+        </form>
+        <div class="home-ind"></div>
+      </section>
+
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+
+  <aside class="ann" id="ann"></aside>
+</div>
+
+<script>
+// ---------------- 演示数据（格式与后台演示库一致） ----------------
+const ME = { name: '李秀兰', house: '1栋2单元0302' };
+const OPEN_TICKET = {
+  no: 'T261102018', title: '卫生间地漏返臭', category: '管道漏水', urgency: '一般',
+  status: '处理中', worker: '黄师傅', due: '今天 16:20 前',
+};
+const NOTICES = [
+  { title: '11 月 12 日 9:00–15:00 2 单元停水检修', date: '11月1日', body: '二次供水泵房检修，请提前储水。' },
+  { title: '冬季消防安全提示', date: '10月29日', body: '请勿在楼道堆放杂物，电动车不得进楼充电。' },
+];
+const ACTIVITIES = [
+  { id: 1, title: '银发智能手机课堂', when: '11月6日 周五 9:00–11:00', place: '1 栋架空层活动室', left: 9 },
+  { id: 2, title: '周末亲子手工：做灯笼', when: '11月8日 周日 14:00–16:00', place: '小区中心广场', left: 11 },
+];
+
+// ---------------- 每页数据标注 ----------------
+const ANN = {
+  oa: {
+    title: '公众号入口',
+    sub: '居民从公众号底部菜单进入。菜单在公众号后台配置，菜单项打开居民 H5 的对应页面。',
+    rows: [
+      ['社区管家', '打开对话页', '居民 H5 路由 <code>/chat</code>', 'B'],
+      ['社区服务', '打开首页', '居民 H5 路由 <code>/</code>', 'B'],
+      ['我的', '子菜单：首页、我的工单、绑定房屋', '路由 <code>/tickets</code>、<code>/bind</code>', 'B'],
+      ['进入任一页面', '公众号网页授权拿 openid；没绑定房屋先跳绑定页', '公众号网页授权 W3-A02、手机号绑定 W3-A04', 'A'],
+    ],
+    ask: [
+      '公众号菜单最多 3 个一级菜单，建议「社区管家 / 社区服务 / 我的」，A 看是否和网页授权回调地址的配置冲突。',
+      '没绑定房屋的居民点任一菜单，统一先跳绑定页，绑定后回到原来要去的页面。',
+    ],
+  },
+  home: {
+    title: '首页',
+    sub: '入口页：一个问管家的输入框 + 4 个大入口 + 进行中的工单、通知、活动。字号 17px 起，按钮不小于 44px。',
+    rows: [
+      ['房屋 / 称呼', '居民姓名、当前房屋（楼栋 + 单元 + 房号）；多套房可切换', '居民身份接口（A，W3 定 <code>docs/api-resident.md</code>）', 'A'],
+      ['问管家', '点击进入对话页；麦克风为语音输入入口', '前端跳转；语音输入放到适老化（W6）再定', 'B'],
+      ['入口角标', '处理中工单数、近 7 天通知数、可报名活动数', '与下方三个列表同源，前端计数', 'B'],
+      ['进行中的工单', '工单号、标题、分类、紧急度、状态、师傅、处理截止时间', '我的工单接口 W3-A09（对应 <code>list_my_tickets</code>）', 'A'],
+      ['社区通知', '已发布通知的标题、发布日期', '居民端通知接口（对应 <code>get_notice</code>）', 'B'],
+      ['近期活动', '标题、开始时间、地点、剩余名额', '居民端活动接口（对应 <code>list_activities</code>）', 'B'],
+      ['找人工客服', '进入对话页并发起转人工', '同对话页「转人工」', 'B'],
+    ],
+    ask: [
+      '首页直接调居民端 HTTP 接口拿列表，不经过智能体；接口返回字段能否覆盖左边这几列？',
+      '工单要返回「处理截止时间」（ISO 时间，按 rules.py 的时限从建单时间算），前端显示成「今天 16:20 前」。',
+      '通知和活动的居民端接口按 CLAUDE.md 归 B（通知与活动），我来写；工单列表接口是 W3-A09，归 A。',
+    ],
+  },
+  chat: {
+    title: '对话页',
+    sub: '居民主入口。智能体回复除了文字，还要能带快捷回复和卡片；卡片里的按钮由前端直接调接口，或作为一条消息发回智能体。',
+    rows: [
+      ['发消息 / 收回复', '会话 id、消息列表、回复流式输出', '对话接口 W3-A06', 'A'],
+      ['拍照', '上传后返回图片地址，随消息发给智能体', '照片上传 W3-A07', 'A'],
+      ['快捷回复', '一组按钮文字，点了等于居民发这句话', '对话接口的消息类型之一', 'A'],
+      ['报修确认卡', '地址、分类、紧急度、处理时限、描述、照片数；居民点「确认提交」才建单', '智能体追问结果 + <code>rules.py</code>；建单 <code>create_ticket</code>', 'A'],
+      ['工单卡', '工单号、标题、状态、师傅、截止时间；「催一下」', '<code>get_ticket</code> / <code>list_my_tickets</code> / <code>escalate</code>', 'B'],
+      ['通知卡 / 活动卡', '标题、时间、地点、剩余名额；「报名」', '<code>get_notice</code> / <code>list_activities</code> / <code>signup_activity</code>', 'B'],
+      ['问答出处', '回答下方显示出处（FAQ 条目名）', '<code>search_faq</code>（B1-12、B1-13 整理中）', 'B'],
+      ['转人工', '排队位置、预计等待；坐席接入后显示客服消息', '<code>handoff_to_human</code> / <code>get_queue_status</code>', 'B'],
+    ],
+    ask: [
+      '对话接口需要支持 6 种消息：文字、照片、快捷回复、报修确认卡、工单卡、通知 / 活动卡，外加系统提示（转人工排队）。建议每条消息带 <code>type</code> + <code>payload</code>，A 看 Dify 的输出能不能这样转。',
+      '建单前要居民确认：智能体先出确认卡，居民点「确认提交」后才调 <code>create_ticket</code>，避免误建单。Dify 工作流里能不能在调工具前停下来等确认？',
+      '催单规则还没写进 <code>docs/rules.md</code>：多久能催一次、催了是否提高紧急度（<code>escalate</code> 返回「新紧急度」）。我在工单进度与催单里补，先跟你对一下。',
+      '坐席下班时间转人工怎么提示（下班排队），W6 做人工转接时再定，原型先按在线接待画。',
+    ],
+    tryList: ['我要报修', '厨房水槽下面漏水', '查一下我的工单进度', '物业费怎么交', '楼下能不能停电动车', '有什么活动可以报名', '转人工'],
+  },
+};
+
+// ---------------- 页面切换 ----------------
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+let stack = [];
+function go(page, push = true) {
+  const cur = stack[stack.length - 1];
+  if (cur === page) return;
+  if (push) stack.push(page);
+  $$('.page').forEach((p) => p.classList.toggle('on', p.id === 'p-' + page));
+  $$('.pg').forEach((b) => b.classList.toggle('on', b.dataset.go === page));
+  $('#oa-sub').classList.remove('on');
+  renderAnn(page);
+  if (page === 'chat') startChat();
+}
+function back() {
+  stack.pop();
+  const prev = stack.pop() || 'home';
+  go(prev === 'chat' ? 'home' : prev);
+}
+let toastTimer;
+function toast(t) {
+  const el = $('#toast');
+  el.textContent = t;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), 1600);
+}
+function renderAnn(page) {
+  const a = ANN[page];
+  const rows = a.rows
+    .map(([k, d, s, o]) => `<tr><td>${k}</td><td>${d}</td><td>${s}</td><td><span class="owner ${o === 'B' ? 'b' : ''}">${o}</span></td></tr>`)
+    .join('');
+  const ask = a.ask.map((x) => `<li>${x}</li>`).join('');
+  const tryList = a.tryList
+    ? `<h4>对话里试着说（点一下直接发送）</h4><div class="try">${a.tryList.map((t) => `<button data-say="${t}">${t}</button>`).join('')}</div>`
+    : '';
+  $('#ann').innerHTML = `<h2>${a.title} · 本页数据</h2><p class="sub">${a.sub}</p>
+    <h4>区块与数据来源</h4>
+    <table><tr><th>区块</th><th>要用的数据</th><th>来源</th><th>负责</th></tr>${rows}</table>
+    ${tryList}
+    <h4>请 A 确认</h4><ol>${ask}</ol>`;
+}
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-go],[data-off],[data-chat],[data-say]');
+  if (t) {
+    if (t.dataset.go) go(t.dataset.go);
+    else if (t.dataset.off) toast(`这一页在 ${t.dataset.off} 原型里画`);
+    else if (t.dataset.chat) { go('chat'); say(t.dataset.chat); }
+    else if (t.dataset.say) { if (stack[stack.length - 1] !== 'chat') go('chat'); say(t.dataset.say); }
+    return;
+  }
+  if (e.target.closest('#oa-mine')) $('#oa-sub').classList.toggle('on');
+});
+$('#chat-back').onclick = back;
+
+// ---------------- 对话脚本 ----------------
+const msgs = $('#msgs');
+const scroller = $('#chat-scroll');
+let started = false;
+let flow = null; // 当前进行中的流程：repair
+let human = false;
+let busy = false;
+const draft = { desc: '', photos: 0 };
+
+function scrollEnd() { requestAnimationFrame(() => { scroller.scrollTop = scroller.scrollHeight; }); }
+function add(html) { msgs.insertAdjacentHTML('beforeend', html); scrollEnd(); return msgs.lastElementChild; }
+function esc(s) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
+function me(text) { add(`<div class="row me"><div class="bub">${esc(text)}</div></div>`); }
+function chips(list) {
+  const one = (c) => (c === '拍照' ? '<button class="chip" data-photo>拍照</button>' : `<button class="chip" data-say="${c}">${c}</button>`);
+  return `<div class="chips">${list.map(one).join('')}</div>`;
+}
+function ai(html, extra = '', who = '') {
+  return new Promise((done) => {
+    busy = true;
+    const t = add(`<div class="row ai"><div class="bub typing"><i></i><i></i><i></i></div></div>`);
+    setTimeout(() => {
+      t.remove();
+      add(`<div class="row ${who ? 'staff' : 'ai'}"><div>${who ? `<div class="who">${who}</div>` : ''}<div class="bub">${html}</div>${extra}</div></div>`);
+      busy = false;
+      done();
+    }, 650);
+  });
+}
+function card(html) { add(`<div class="row ai"><div class="cc">${html}</div></div>`); }
+function sys(text) { add(`<div class="sys">${text}</div>`); }
+
+function startChat() {
+  if (started) return;
+  started = true;
+  add('<div class="day">今天 14:10</div>');
+  add('<div class="ai-mark">回复由 AI 生成，涉及费用、规定以物业公示为准</div>');
+  ai(`${ME.name}您好，我是社区管家。可以帮您报修、查工单进度、看通知和活动，也能回答物业问题。`,
+    chips(['我要报修', '查进度', '社区通知', '活动报名']));
+}
+
+// 智能体还在回复时，居民的下一句排队，回复完再发
+function say(text) {
+  text = text.trim();
+  if (!text) return;
+  if (busy) { setTimeout(() => say(text), 200); return; }
+  me(text);
+  route(text);
+}
+
+async function route(text) {
+  if (human) return ai('好的，我看一下您说的情况，请稍等。', '', '物业客服 · 小王');
+  if (/转人工|人工|客服/.test(text)) return handoff();
+  if (flow === 'repair') return repairStep(text);
+  if (/报修|漏|坏|堵|不亮|修/.test(text)) return repairStart(text);
+  if (/进度|工单|师傅/.test(text)) return progress();
+  if (/催/.test(text)) return urge();
+  if (/通知|停水|停电(?!动)/.test(text)) return notices();
+  if (/活动|报名/.test(text)) return activities();
+  if (/物业费|缴费|交费/.test(text)) {
+    return ai('物业费按房屋建筑面积乘以单价按年收取，单价以物业公示为准。可以在物业服务中心或线上缴纳。<span class="src">出处：FAQ · 收费类「物业费怎么收」（示例，B1-12 整理中）</span>',
+      chips(['线上怎么交', '转人工']));
+  }
+  return ai('这个问题我没有查到准确的规定，不想说错误导您。要不要帮您转给物业客服？', chips(['转人工', '不用了']));
+}
+
+// 报修：描述 → 追问 → 照片 → 确认卡 → 建单
+// 分类与紧急度按 docs/rules.md「紧急度与处理时限」的典型情况；判断不了按「紧急」
+const LIMIT_MIN = { 特急: 30, 紧急: 120, 一般: 1440 };
+const LIMIT_TEXT = { 特急: '30 分钟', 紧急: '2 小时', 一般: '24 小时' };
+const URG_PILL = { 特急: 'red', 紧急: 'orange', 一般: 'gray' };
+function classify(t) {
+  if (/燃气|煤气/.test(t)) return { cat: '燃气', urg: '特急', tip: '请先关掉燃气总阀、打开窗户，不要开关电器，也不要在屋里打电话。' };
+  if (/电梯/.test(t)) return { cat: '电梯', urg: /困|关在/.test(t) ? '特急' : '一般', tip: '' };
+  if (/漏|渗|堵|地漏|马桶|水管/.test(t)) return { cat: '管道漏水', urg: '紧急', q: '现在水还在往外流吗？' };
+  if (/停电|跳闸|插座|灯|电/.test(t)) return { cat: '水电', urg: /停电|跳闸/.test(t) ? '紧急' : '一般', tip: '' };
+  if (/门|锁|窗/.test(t)) return { cat: '门窗门锁', urg: /进不去|出不去|打不开/.test(t) ? '紧急' : '一般', tip: '' };
+  if (/楼道|门禁|车库|公共/.test(t)) return { cat: '公共设施', urg: '一般', tip: '' };
+  return { cat: '其他', urg: '紧急', tip: '' };
+}
+function dueText(urg) {
+  const m = 14 * 60 + 10 + LIMIT_MIN[urg];
+  const day = m >= 1440 ? '明天' : '今天';
+  const mm = m % 1440;
+  return `${day} ${Math.floor(mm / 60)}:${String(mm % 60).padStart(2, '0')} 前`;
+}
+async function repairStart(text) {
+  flow = 'repair';
+  draft.step = 'desc';
+  if (/^(我要)?报修$/.test(text)) return ai('好的，请说一下哪里出了问题。也可以先拍张照片，我帮您看。');
+  return repairStep(text);
+}
+async function repairStep(text) {
+  if (draft.step === 'desc') {
+    draft.desc = text;
+    draft.c = classify(text);
+    if (draft.c.q) {
+      draft.step = 'follow';
+      return ai(`收到：${esc(text)}。${draft.c.q}`, chips(['还在流', '已经关了水阀']));
+    }
+    draft.step = 'photo';
+    return ai(`收到：${esc(text)}。${draft.c.tip}方便的话拍一张照片，师傅能提前带好工具和配件。`, chips(['拍照', '不拍了，直接报修']));
+  }
+  if (draft.step === 'follow') {
+    draft.step = 'photo';
+    const tip = /还在/.test(text) ? '先把水槽下面的进水阀拧紧，地上的水用毛巾挡一下。' : '好的。';
+    return ai(`${tip}方便的话拍一张漏水位置的照片，师傅能提前带好配件。`, chips(['拍照', '不拍了，直接报修']));
+  }
+  if (draft.step === 'photo') return confirmCard();
+  if (draft.step === 'confirm') {
+    if (/修改|改/.test(text)) { draft.step = 'desc'; draft.photos = 0; return ai('好的，请重新说一下问题，我再帮您整理。'); }
+    return ai('请点上面卡片里的「确认提交」，或者告诉我要改哪里。');
+  }
+  flow = null;
+  return route(text);
+}
+function photo() {
+  if (busy) return;
+  add(`<div class="row me"><div class="photo"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>照片</div></div>`);
+  draft.photos += 1;
+  if (flow !== 'repair') { ai('照片收到了。是要报修吗？', chips(['我要报修'])); return; }
+  if (draft.step === 'photo') confirmCard();
+  else if (draft.step === 'desc') ai('照片收到了。再用一句话说说是什么问题？');
+  else ai('照片收到了。');
+}
+async function confirmCard() {
+  draft.step = 'confirm';
+  const c = draft.c;
+  await ai('我整理了一下，请确认：');
+  card(`<div class="cc-h"><b>报修信息</b><span class="pill ${URG_PILL[c.urg]}">${c.urg}</span></div>
+    <div class="cc-rows">
+      <div class="cc-r"><span>地址</span><div>${ME.house}</div></div>
+      <div class="cc-r"><span>分类</span><div>${c.cat}</div></div>
+      <div class="cc-r"><span>问题</span><div>${esc(draft.desc)}</div></div>
+      <div class="cc-r"><span>照片</span><div>${draft.photos ? draft.photos + ' 张' : '未拍'}</div></div>
+      <div class="cc-r"><span>时限</span><div>建单后 ${LIMIT_TEXT[c.urg]}内处理</div></div>
+    </div>
+    <div class="cc-f"><button class="btn ghost" data-say="修改一下">修改</button><button class="btn" data-submit>确认提交</button></div>`);
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-submit]');
+  if (b && !b.disabled && !busy) submitRepair(b);
+  if (e.target.closest('[data-photo]')) photo();
+});
+async function submitRepair(btn) {
+  btn.disabled = true;
+  btn.textContent = '已提交';
+  btn.previousElementSibling.disabled = true;
+  const urg = draft.c.urg;
+  flow = null;
+  draft.step = null;
+  draft.photos = 0;
+  busy = true;
+  await new Promise((r) => setTimeout(r, 500));
+  busy = false;
+  card(`<div class="cc-ok"><i class="ok"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></i><b>报修已提交</b></div>
+    <div class="cc-rows">
+      <div class="cc-r"><span>工单号</span><div>T261103004</div></div>
+      <div class="cc-r"><span>状态</span><div><span class="pill gray">待派单</span></div></div>
+      <div class="cc-r"><span>处理截止</span><div>${dueText(urg)}</div></div>
+    </div>
+    <div class="cc-f"><button class="btn ghost" data-off="B1-09">查看工单</button></div>`);
+  ai('派给师傅后会通知您。还有别的事吗？');
+}
+
+async function progress() {
+  await ai('您家有 1 张工单正在处理：');
+  card(`<div class="cc-h"><b>${OPEN_TICKET.title}</b><span class="pill blue">${OPEN_TICKET.status}</span></div>
+    <div class="cc-rows">
+      <div class="cc-r"><span>工单号</span><div>${OPEN_TICKET.no}</div></div>
+      <div class="cc-r"><span>师傅</span><div>${OPEN_TICKET.worker}</div></div>
+      <div class="cc-r"><span>处理截止</span><div>${OPEN_TICKET.due}</div></div>
+    </div>
+    <div class="cc-f"><button class="btn ghost" data-off="B1-09">查看详情</button><button class="btn" data-say="催一下">催一下</button></div>`);
+}
+function urge() {
+  return ai(`已帮您催单，${OPEN_TICKET.worker}和维修主管都会收到提醒，有进展会通知您。`);
+}
+async function notices() {
+  await ai('最近的社区通知：');
+  card(`<div class="cc-rows" style="padding-top:8px">${NOTICES.map((n) => `<div class="cc-r" style="display:block"><div style="font-weight:600">${n.title}</div><div style="color:var(--label3);font-size:14px">${n.date} · ${n.body}</div></div>`).join('')}</div>
+    <div class="cc-f"><button class="btn ghost" data-off="B1-10">全部通知</button></div>`);
+}
+async function activities() {
+  await ai('这两场活动还能报名：');
+  for (const a of ACTIVITIES) {
+    card(`<div class="cc-h"><b>${a.title}</b><span class="pill green">剩 ${a.left} 个</span></div>
+      <div class="cc-rows"><div class="cc-r"><span>时间</span><div>${a.when}</div></div><div class="cc-r"><span>地点</span><div>${a.place}</div></div></div>
+      <div class="cc-f"><button class="btn" data-signup="${a.id}">报名</button></div>`);
+  }
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-signup]');
+  if (!b || b.disabled) return;
+  const a = ACTIVITIES.find((x) => x.id === Number(b.dataset.signup));
+  b.disabled = true;
+  b.textContent = '已报名';
+  ai(`已为您报名「${a.title}」，${a.when}，在${a.place}。`);
+});
+async function handoff() {
+  if (human) return;
+  flow = null;
+  await ai('好的，马上为您转接物业客服，刚才的对话会一并转过去。');
+  sys('已进入人工排队，前面还有 2 位，预计等待 3 分钟');
+  $('#chat-sub').textContent = '排队中 · 前面 2 位';
+  setTimeout(() => {
+    human = true;
+    sys('物业客服 小王 已接入');
+    $('#chat-sub').textContent = '人工客服接待中';
+    $('#btn-human').textContent = '';
+    $('#quick').style.display = 'none';
+    ai('您好，我是物业客服小王，请问有什么可以帮您？', '', '物业客服 · 小王');
+  }, 2200);
+}
+$('#btn-human').onclick = () => { if (!human) say('转人工'); };
+$('#btn-photo').onclick = photo;
+
+const inp = $('#inp');
+inp.addEventListener('input', () => { $('#send').disabled = !inp.value.trim(); });
+$('#inbar').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (busy) return;
+  say(inp.value);
+  inp.value = '';
+  $('#send').disabled = true;
+});
+
+go(new URLSearchParams(location.search).get('p') || 'home');
+</script>
+</body>
+</html>
