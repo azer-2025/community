@@ -8,7 +8,7 @@ agents/
   property-service/   # 物业客服智能体：W1 提示词（B1-14 角色与语气、B1-15 不编造），W2 接 search_faq
   home-butler/        # W5：家庭管家智能体（入口：报修 / 查进度 / 通知 / 活动报名）
   knowledge/          # W2：物业 FAQ 问答对（≥100 条，标出处）
-  evals/              # W2 起：报修话术评测集（50 条 → W6 补到 80 条）
+  evals/              # 评测集，一个智能体一个 TOML 文件，格式见 evals/README.md（B1-16，D-018）
 ```
 
 提示词和工具清单写在这里，由中台的智能体运行时（`backend/app/agent/`）读取，不用 Dify（D-013）；改提示词走 PR。
