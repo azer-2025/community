@@ -1,0 +1,16 @@
+# CI secret-scan 用的 gitleaks 配置（A1-28）：默认规则 + 本项目用到的国内大模型密钥。
+# 误报的行末尾加注释 gitleaks:allow。
+[extend]
+useDefault = true
+
+[[rules]]
+id = "deepseek-or-dashscope-api-key"
+description = "DeepSeek / 百炼经典 API Key：sk- 加 32 位小写十六进制"
+regex = '''\bsk-[0-9a-f]{32}\b'''
+keywords = ["sk-"]
+
+[[rules]]
+id = "dashscope-workspace-api-key"
+description = "百炼业务空间 API Key：sk-ws- 开头"
+regex = '''\bsk-ws-[A-Za-z0-9._-]{40,}'''
+keywords = ["sk-ws-"]

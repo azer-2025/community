@@ -120,6 +120,27 @@ jobs:
           ruff format --check .
       - run: python -m pytest -q
 
+  # 密钥扫描（A1-28）：扫全部提交历史，发现 API 密钥、私钥、令牌等就失败。
+  # 规则见 .gitleaks.toml（默认规则 + DeepSeek、百炼）。日志里密钥打码（--redact）。
+  secret-scan:
+    name: secret-scan
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS_VERSION: 8.28.0
+      GITLEAKS_SHA256: a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: 安装 gitleaks（固定版本并校验 sha256）
+        run: |
+          curl -sSL -o gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tgz" | sha256sum -c -
+          tar xzf gitleaks.tgz gitleaks
+          rm gitleaks.tgz
+      - name: 扫描全部提交历史
+        run: ./gitleaks git --redact --no-banner -v .
+
   pr-title:
     name: pr-title
     if: github.event_name == 'pull_request'
