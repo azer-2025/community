@@ -21,7 +21,7 @@
 | 服务器 | 阿里云 ECS，华北2（北京），39.103.58.134，2 核 3.5G、40G 系统盘，Ubuntu |
 | 代码目录 | `/opt/hys-community`（只读部署密钥拉取 `main`，服务器上不改代码） |
 | 配置 | `/opt/hys-community/.env`（不进仓库，只有 root 能读） |
-| 容器 | `hys-community-app-1`：中台接口 + 管理后台，宿主机端口 8100<br>`hys-community-postgres-1`：PostgreSQL 16，只在容器网络内，不对外开端口 |
+| 容器 | `hys-community-app-1`：中台接口 + 管理后台，宿主机端口 8100<br>`hys-community-postgres-1`：PostgreSQL 16（`pgvector/pgvector:pg16`，带向量扩展），只在容器网络内，不对外开端口 |
 | 数据 | Docker 数据卷 `hys-community_pgdata`（删容器不丢；删卷数据就没了） |
 | 健康检查 | http://39.103.58.134:8100/api/health 返回 `{"ok": true, ...}` |
 | 时区 | Asia/Shanghai |
@@ -48,7 +48,7 @@
 | 服务 | 用途 | 决策 | 状态 |
 |---|---|---|---|
 | DeepSeek API（`deepseek-flash`） | 智能体推理 | D-009 | 已接入（A1-26），A 的账号，预付费 |
-| 阿里云百炼 `text-embedding-v4` / `gte-rerank` | 知识库嵌入、重排序 | D-010 | 待接入（A1-27） |
+| 阿里云百炼 `text-embedding-v4` / `qwen3-rerank` | 知识库嵌入、重排序 | D-010 | 已接入（A1-27），A 的账号，北京地域 |
 | GitHub `azer-2025/community` | 代码、PR、CI、计划 Issue | D-006 | 使用中 |
 
 API 密钥只放服务器 `.env` 和各自本机的环境变量，不进仓库（A1-28）。
@@ -59,6 +59,8 @@ API 密钥只放服务器 `.env` 和各自本机的环境变量，不进仓库�
 |---|---|
 | `DEEPSEEK_API_KEY` | 必填，找 A 要；Windows 本机设成用户环境变量：`[Environment]::SetEnvironmentVariable('DEEPSEEK_API_KEY', '<密钥>', 'User')`，重开终端生效 |
 | `DEEPSEEK_MODEL` | 默认 `deepseek-flash` |
+| `DASHSCOPE_API_KEY` | 百炼密钥，知识库嵌入和重排序用，找 A 要；本机设法同上 |
+| `EMBEDDING_MODEL`、`RERANK_MODEL` | 默认 `text-embedding-v4`、`qwen3-rerank` |
 | `MCP_GATEWAY_URL` | 默认 `http://127.0.0.1:8200/mcp` |
 | `MCP_GATEWAY_TOKEN` | 网关令牌，A2-13 做鉴权后必填 |
 | `AGENT_MAX_TURNS`、`AGENT_TIMEOUT_SECONDS` | 每句话最多调几次模型（默认 6）、总时限秒数（默认 60） |

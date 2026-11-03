@@ -7,3 +7,4 @@ openpyxl==3.1.5
 psycopg[binary]==3.2.3
 httpx==0.28.1
 mcp==2.3.0
+pgvector==0.5.1
