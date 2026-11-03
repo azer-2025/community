@@ -1,9 +1,9 @@
 import csv
 import io
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
-from sqlalchemy import or_, select
+from sqlalchemy import distinct, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from ..db import get_db
@@ -28,28 +28,50 @@ def list_houses(
     building: str = "",
     unit: str = "",
     q: str = "",
+    page: int = Query(1, ge=1),
+    size: int = Query(30, ge=1, le=200),
     db: Session = Depends(get_db),
     _: Staff = Depends(require("manager", "duty")),
 ):
-    stmt = (
-        select(House)
-        .join(Building)
-        .options(selectinload(House.residents))
-        .order_by(Building.name, House.unit, House.room)
-    )
+    """分页返回房屋；统计数（户数、居民数、已激活户数）按筛选后的全部房屋算，不只算当前页。"""
+    match = select(House.id).join(Building)
     if building:
-        stmt = stmt.where(Building.name == building)
+        match = match.where(Building.name == building)
     if unit:
-        stmt = stmt.where(House.unit == unit)
+        match = match.where(House.unit == unit)
     if q:
         like = f"%{q}%"
-        stmt = stmt.where(
+        match = match.where(
             or_(House.room.like(like), House.residents.any(or_(Resident.name.like(like), Resident.phone.like(like))))
         )
-    houses = db.scalars(stmt).all()
-    buildings = db.scalars(select(Building.name).order_by(Building.name)).all()
+    ids = match.subquery()
+    total = db.scalar(select(func.count()).select_from(ids))
+    residents = db.scalar(select(func.count(Resident.id)).where(Resident.house_id.in_(select(ids.c.id))))
+    activated = db.scalar(
+        select(func.count(distinct(Resident.house_id))).where(
+            Resident.house_id.in_(select(ids.c.id)), Resident.activated.is_(True)
+        )
+    )
+    houses = db.scalars(
+        select(House)
+        .join(Building)
+        .where(House.id.in_(select(ids.c.id)))
+        .options(selectinload(House.residents))
+        .order_by(Building.name, House.unit, House.room)
+        .offset((page - 1) * size)
+        .limit(size)
+    ).all()
+    unit_stmt = select(distinct(House.unit)).join(Building).order_by(House.unit)
+    if building:
+        unit_stmt = unit_stmt.where(Building.name == building)
     return {
-        "buildings": buildings,
+        "buildings": db.scalars(select(Building.name).order_by(Building.name)).all(),
+        "units": db.scalars(unit_stmt).all(),
+        "total": total,
+        "residents": residents,
+        "activated": activated,
+        "page": page,
+        "size": size,
         "items": [{**house_out(h), "residents": [resident_out(r) for r in h.residents]} for h in houses],
     }
 

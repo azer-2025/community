@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from .. import rules
@@ -8,7 +8,7 @@ from ..db import get_db
 from ..deps import require
 from ..models import House, Resident, Staff, Ticket, TicketEvent, Worker
 from ..serial import ticket_out, worker_out
-from ..services import assign_ticket, create_ticket, recommend_workers
+from ..services import assign_ticket, create_ticket, due_soon_at, recommend_workers
 from ..timeutil import utcnow
 
 router = APIRouter(prefix="/api/tickets", tags=["工单"])
@@ -51,11 +51,26 @@ def list_tickets(
     db: Session = Depends(get_db),
     _: Staff = Depends(readers),
 ):
-    stmt = select(Ticket).order_by(Ticket.id.desc())
+    stmt = select(Ticket)
     if status == "open":
         stmt = stmt.where(Ticket.status.in_(rules.OPEN_STATUSES))
     elif status:
         stmt = stmt.where(Ticket.status == status)
+    now = utcnow()
+    if only == "overdue":
+        stmt = stmt.where(Ticket.status.in_(rules.OPEN_STATUSES), Ticket.due_at < now)
+    elif only == "warning":  # 已超时或快到期
+        stmt = stmt.where(
+            Ticket.status.in_(rules.OPEN_STATUSES),
+            or_(*(and_(Ticket.urgency == u, Ticket.due_at <= due_soon_at(u, now)) for u in rules.URGENCY_LIMIT)),
+        )
+    # 未结束的单最紧急的在前（按截止时间），其余按建单时间最新在前
+    open_only = only in ("overdue", "warning") or status == "open" or status in rules.OPEN_STATUSES
+    stmt = (
+        stmt.order_by(Ticket.due_at, Ticket.id)
+        if open_only
+        else stmt.order_by(Ticket.created_at.desc(), Ticket.id.desc())
+    )
     if urgency:
         stmt = stmt.where(Ticket.urgency == urgency)
     if q:
@@ -63,12 +78,7 @@ def list_tickets(
         stmt = stmt.outerjoin(Resident, Ticket.resident_id == Resident.id).where(
             or_(Ticket.no.like(like), Ticket.title.like(like), Resident.name.like(like), Resident.phone.like(like))
         )
-    items = [ticket_out(t) for t in db.scalars(stmt.limit(500)).all()]
-    if only == "overdue":
-        items = [t for t in items if t["overdue"]]
-    elif only == "warning":
-        items = [t for t in items if t["overdue"] or t["due_soon"]]
-    return items
+    return [ticket_out(t) for t in db.scalars(stmt.limit(500)).all()]
 
 
 @router.post("")

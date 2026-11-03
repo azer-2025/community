@@ -14,6 +14,7 @@ def meta():
         "categories": list(rules.CATEGORIES),
         "urgency": rules.URGENCY,
         "urgency_limit_minutes": {k: int(v.total_seconds() // 60) for k, v in rules.URGENCY_LIMIT.items()},
+        "accept_timeout_minutes": int(rules.ACCEPT_TIMEOUT.total_seconds() // 60),
         "ticket_status": rules.TICKET_STATUS,
         "ticket_transitions": {k: sorted(v) for k, v in rules.TICKET_TRANSITIONS.items()},
         "alert_kind": rules.ALERT_KIND,

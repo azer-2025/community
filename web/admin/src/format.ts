@@ -7,19 +7,29 @@ export function fmtTime(iso: string | null | undefined, withYear = false): strin
   return `${withYear ? `${d.getFullYear()}-` : ''}${day} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+/** 今天的只显示时:分，不是今天的带上日期（11-02 14:17），跨天交接时分得清。 */
 export function fmtClock(iso: string | null | undefined): string {
   if (!iso) return '';
   const d = new Date(iso);
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const clock = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return d.toDateString() === new Date().toDateString()
+    ? clock
+    : `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${clock}`;
+}
+
+/** 从 iso 到现在过了多久，如「5 分钟」「3 小时」；不到 1 分钟返回空串。 */
+export function since(iso: string): string {
+  const sec = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
+  if (sec < 60) return '';
+  if (sec < 3600) return `${Math.floor(sec / 60)} 分钟`;
+  if (sec < 86400) return `${Math.floor(sec / 3600)} 小时`;
+  return `${Math.floor(sec / 86400)} 天`;
 }
 
 export function ago(iso: string | null | undefined): string {
   if (!iso) return '—';
-  const sec = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
-  if (sec < 60) return '刚刚';
-  if (sec < 3600) return `${Math.floor(sec / 60)} 分钟前`;
-  if (sec < 86400) return `${Math.floor(sec / 3600)} 小时前`;
-  return `${Math.floor(sec / 86400)} 天前`;
+  const s = since(iso);
+  return s ? `${s}前` : '刚刚';
 }
 
 /** 距离截止时间：正数为剩余，负数为已超时。 */

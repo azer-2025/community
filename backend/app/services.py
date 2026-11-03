@@ -15,6 +15,11 @@ def next_ticket_no(db: Session, at: datetime) -> str:
     return f"{prefix}{count + 1:03d}"
 
 
+def due_soon_at(urgency: str, now: datetime) -> datetime:
+    """截止时间早于这个时刻即「快到期」：剩余不足处理时限的 1/4（docs/rules.md 紧急度与处理时限）。"""
+    return now + rules.URGENCY_LIMIT[urgency] / 4
+
+
 def open_ticket_counts(db: Session) -> dict[int, int]:
     rows = db.execute(
         select(Ticket.worker_id, func.count())

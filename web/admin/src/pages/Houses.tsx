@@ -1,8 +1,10 @@
 import { Plus, Search, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { api } from '../api';
-import type { House } from '../types';
-import { Badge, Field, Loading, Modal, PageHead, Presence, Stat, useLoad, useToast } from '../ui';
+import type { House, HousePage } from '../types';
+import { Badge, Empty, Field, Loading, Modal, PageHead, Pager, Presence, Stat, useLoad, useToast } from '../ui';
+
+const PAGE_SIZE = 30;
 
 export default function Houses() {
   const toast = useToast();
@@ -10,19 +12,19 @@ export default function Houses() {
   const [unit, setUnit] = useState('');
   const [q, setQ] = useState('');
   const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
   const [data, reload] = useLoad(
     () =>
-      api<{ buildings: string[]; items: House[] }>(`/api/houses?${new URLSearchParams({ building, unit, q: query })}`),
-    [building, unit, query],
+      api<HousePage>(
+        `/api/houses?${new URLSearchParams({ building, unit, q: query, page: String(page), size: String(PAGE_SIZE) })}`,
+      ),
+    [building, unit, query, page],
   );
   const [adding, setAdding] = useState<House | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [result, setResult] = useState<{ houses: number; residents: number; skipped: number; errors: string[] } | null>(
     null,
   );
-
-  const residents = data?.items.flatMap((h) => h.residents) ?? [];
-  const activated = new Set(residents.filter((r) => r.activated).map((r) => r.house_id)).size;
 
   const upload = async (file: File) => {
     const body = new FormData();
@@ -74,34 +76,48 @@ export default function Houses() {
 
       {data && (
         <div className="stats">
-          <Stat label="房屋" value={data.items.length} unit="户" />
-          <Stat label="登记居民" value={residents.length} unit="人" />
-          <Stat
-            label="已激活住户"
-            value={activated}
-            unit={`/ ${data.items.length}`}
-            foot="至少一位居民已在居民端登录"
-          />
+          <Stat label="房屋" value={data.total} unit="户" />
+          <Stat label="登记居民" value={data.residents} unit="人" />
+          <Stat label="已激活住户" value={data.activated} unit={`/ ${data.total}`} foot="至少一位居民已在居民端登录" />
         </div>
       )}
 
       <div className="toolbar">
-        <select className="input sm" value={building} onChange={(e) => setBuilding(e.target.value)}>
+        <select
+          className="input sm"
+          value={building}
+          onChange={(e) => {
+            setBuilding(e.target.value);
+            setUnit('');
+            setPage(1);
+          }}
+        >
           <option value="">全部楼栋</option>
           {data?.buildings.map((b) => (
             <option key={b}>{b}</option>
           ))}
         </select>
-        <select className="input sm" value={unit} onChange={(e) => setUnit(e.target.value)}>
+        <select
+          className="input sm"
+          value={unit}
+          onChange={(e) => {
+            setUnit(e.target.value);
+            setPage(1);
+          }}
+        >
           <option value="">全部单元</option>
-          <option value="1">1 单元</option>
-          <option value="2">2 单元</option>
+          {data?.units.map((u) => (
+            <option key={u} value={u}>
+              {u} 单元
+            </option>
+          ))}
         </select>
         <form
           className="search"
           onSubmit={(e) => {
             e.preventDefault();
             setQuery(q.trim());
+            setPage(1);
           }}
         >
           <Search size={15} />
@@ -112,48 +128,53 @@ export default function Houses() {
       <div className="card">
         {!data ? (
           <Loading />
+        ) : data.items.length === 0 ? (
+          <Empty>没有符合条件的房屋</Empty>
         ) : (
-          <table className="table">
-            <thead>
-              <tr>
-                <th>房屋</th>
-                <th className="r">面积</th>
-                <th>居民</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((h) => (
-                <tr key={h.id}>
-                  <td className="nowrap">
-                    <strong>{h.label}</strong>
-                  </td>
-                  <td className="r muted">{h.area} ㎡</td>
-                  <td>
-                    <div className="tags">
-                      {h.residents.map((r) => (
-                        <span
-                          key={r.id}
-                          className={`res${r.activated ? ' on' : ''}`}
-                          title={r.activated ? '已激活' : '未激活'}
-                        >
-                          {r.name}
-                          <small>
-                            {r.relation} · {r.phone}
-                          </small>
-                        </span>
-                      ))}
-                    </div>
-                  </td>
-                  <td className="r">
-                    <button className="icon-btn" title="添加居民" onClick={() => setAdding(h)}>
-                      <Plus size={15} />
-                    </button>
-                  </td>
+          <>
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>房屋</th>
+                  <th className="r">面积</th>
+                  <th>居民</th>
+                  <th />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {data.items.map((h) => (
+                  <tr key={h.id}>
+                    <td className="nowrap">
+                      <strong>{h.label}</strong>
+                    </td>
+                    <td className="r muted">{h.area} ㎡</td>
+                    <td>
+                      <div className="tags">
+                        {h.residents.map((r) => (
+                          <span
+                            key={r.id}
+                            className={`res${r.activated ? ' on' : ''}`}
+                            title={r.activated ? '已激活' : '未激活'}
+                          >
+                            {r.name}
+                            <small>
+                              {r.relation} · {r.phone}
+                            </small>
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                    <td className="r">
+                      <button className="icon-btn" title="添加居民" onClick={() => setAdding(h)}>
+                        <Plus size={15} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <Pager page={data.page} size={data.size} total={data.total} unit="户" onChange={setPage} />
+          </>
         )}
       </div>
       <p className="foot-note">
