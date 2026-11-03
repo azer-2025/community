@@ -1,0 +1,96 @@
+# 中台后端：ruff + 测试（含规则文档、决策记录、评测集、知识库的检查），迁移在 PostgreSQL 上跑一遍
+# 按端拆 workflow（A1-41）：只有改到下面这些路径的 PR 才跑，改哪端跑哪端；哪些改动必须过哪些检查见 CLAUDE.md 第 2 节。
+name: backend
+
+on:
+  pull_request:
+    paths:
+      - backend/**
+      - docs/**
+      - agents/**
+      - .github/workflows/ci-backend.yml
+  push:
+    branches: [main]
+    paths:
+      - backend/**
+      - docs/**
+      - agents/**
+      - .github/workflows/ci-backend.yml
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-test:
+    name: backend-test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: python -m pip install -r requirements-dev.txt
+      # 本地自动修：ruff check --fix . && ruff format .
+      - name: ruff（代码检查 + 格式）
+        run: |
+          ruff check --output-format=github .
+          ruff format --check .
+      # 两个 PR 各加了迁移、先后合并会出现两个 head（A1-37）；处理办法见 CLAUDE.md 第 5 节
+      - name: 迁移只能有一个 head
+        run: |
+          python -m alembic heads
+          if [ "$(python -m alembic heads | grep -c '(head)')" -ne 1 ]; then
+            echo "::error::迁移有多个 head：先合并最新 main，把自己迁移文件里的 down_revision 改成 main 上最新的迁移编号（CLAUDE.md 第 5 节）"
+            exit 1
+          fi
+      # 含 tests/test_rules_<域>.py：docs/rules/<域>.md 与 app/rules/<域>.py 不一致会失败
+      - run: python -m pytest -q
+
+  # 服务器用 PostgreSQL：迁移在 PG 上从空库跑一遍，并检查与 app/models/ 一致
+  backend-migrate-pg:
+    name: backend-migrate-pg
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16   # 和 docker-compose.yml 一致：PostgreSQL 16 + pgvector
+        env:
+          POSTGRES_USER: hys
+          POSTGRES_PASSWORD: hys_ci_pw
+          POSTGRES_DB: hys
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hys"
+          --health-interval 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://hys:hys_ci_pw@localhost:5432/hys
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: python -m pip install -r requirements.txt
+      - run: python -m alembic upgrade head
+      - run: python -m alembic check
+      - name: 降级到空库再升级（检查 downgrade 写对了）
+        run: |
+          python -m alembic downgrade base
+          python -m alembic upgrade head
+      - name: 知识库向量检索在 PostgreSQL + pgvector 上跑一遍
+        env:
+          PG_TEST_URL: ${{ env.DATABASE_URL }}
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pytest -q tests/test_knowledge.py

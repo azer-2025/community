@@ -18,7 +18,7 @@ ssh root@39.103.58.134 "bash /opt/hys-community/deploy/deploy.sh"
 
 ## 首次部署（只做一次）
 
-1. 服务器装好 Docker（含 `docker compose` v2）和 git，阿里云安全组入方向放行后台端口（默认 TCP 8100）。
+1. 服务器装好 Docker（含 `docker compose` v2.20 以上：`docker-compose.yml` 用 `include` 引入 `deploy/compose/` 下各服务）和 git，阿里云安全组入方向放行后台端口（默认 TCP 8100）。
 2. 生成只读部署密钥，让服务器能拉私有仓库：
    ```bash
    ssh-keygen -t ed25519 -N "" -f ~/.ssh/hys_deploy

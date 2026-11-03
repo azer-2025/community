@@ -14,5 +14,6 @@ known-first-party = ["hello", "gateway"]
 [tool.pytest.ini_options]
 # 每个服务是一个包（目录名用下划线），入口 <服务>/server.py；在 mcp/ 下用 python -m <服务>.server 启动
 pythonpath = ["."]
-testpaths = ["hello/tests", "gateway/tests"]
+# 测试目录不逐个登记：新服务的 hys_<服务>/tests/ 放进来就会跑
+testpaths = ["."]
 addopts = "--import-mode=importlib"

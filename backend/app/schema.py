@@ -13,8 +13,13 @@ def alembic_config() -> Config:
 
 
 def head_revision() -> str | None:
-    # 两人各加了迁移、没合并时会有两个 head，这里会直接报错
-    return ScriptDirectory.from_config(alembic_config()).get_current_head()
+    heads = ScriptDirectory.from_config(alembic_config()).get_heads()
+    if len(heads) > 1:
+        raise RuntimeError(
+            f"迁移有 {len(heads)} 个 head（{'、'.join(sorted(heads))}）：两个 PR 各加了迁移。"
+            "后合并的人先合并最新 main，把自己迁移文件里的 down_revision 改成 main 上最新的迁移编号（CLAUDE.md 第 5 节）"
+        )
+    return heads[0] if heads else None
 
 
 def current_revision() -> str | None:

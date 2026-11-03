@@ -1,37 +1,12 @@
 # 本地 / 测试服务器一键起：中台接口 + 管理后台 + PostgreSQL
 # 推理、嵌入模型调用 API（D-009、D-010）；智能体运行时在 backend 里，不另起编排平台（D-013）
 # 测试服务器上用 deploy/deploy.sh 一条命令部署，见 docs/deploy.md
-services:
-  postgres:
-    image: ${POSTGRES_IMAGE:-pgvector/pgvector:pg16}  # PostgreSQL 16 + pgvector 扩展（知识库向量，D-013）
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: hys
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hys_dev_pw}
-      POSTGRES_DB: hys
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U hys"]
-      interval: 5s
-      retries: 10
-
-  app:
-    build:
-      context: .
-      args:
-        NODE_IMAGE: ${NODE_IMAGE:-node:22-alpine}
-        PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.12-slim}
-        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org/}
-        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
-    image: hys-community-app
-    restart: unless-stopped
-    env_file: .env
-    ports:
-      - "${APP_PORT:-8100}:8100"
-    depends_on:
-      postgres:
-        condition: service_healthy
-
-volumes:
-  pgdata:
+#
+# 一个服务一个文件，放在 deploy/compose/<服务>.yml（A1-40）；新服务新建自己的文件，再在下面加一行 include。
+# project_directory 写成仓库根目录：被引入文件里的相对路径（build、env_file、volumes）和 .env 变量都按仓库根目录解析，
+# 和写在这一个文件里时完全一样。看合并后的结果：docker compose config
+include:
+  - path: deploy/compose/postgres.yml
+    project_directory: .
+  - path: deploy/compose/app.yml
+    project_directory: .

@@ -1,5 +1,5 @@
-# 每个 PR（以及合入 main 后）跑这些检查，任何一项失败 PR 显示红叉。
-# 仓库没开分支保护，红叉不会拦住合并 —— 约定：红叉不合并（见 CLAUDE.md）。
+# 每个 PR 都跑、不分端的检查：密钥扫描、PR 标题。各端的检查在同目录按端拆开的 workflow 里（A1-41）。
+# 仓库没开分支保护，红叉不会拦住合并 —— 约定：红叉不合并（见 CLAUDE.md 第 2 节）。
 name: CI
 
 on:
@@ -9,117 +9,10 @@ on:
     branches: [main]
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  backend-test:
-    name: backend-test
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: backend/requirements*.txt
-      - run: python -m pip install -r requirements-dev.txt
-      # 本地自动修：ruff check --fix . && ruff format .
-      - name: ruff（代码检查 + 格式）
-        run: |
-          ruff check --output-format=github .
-          ruff format --check .
-      # 含 tests/test_rules_<域>.py：docs/rules/<域>.md 与 app/rules/<域>.py 不一致会失败
-      - run: python -m pytest -q
-
-  # 服务器用 PostgreSQL：迁移在 PG 上从空库跑一遍，并检查与 app/models/ 一致
-  backend-migrate-pg:
-    name: backend-migrate-pg
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    services:
-      postgres:
-        image: pgvector/pgvector:pg16   # 和 docker-compose.yml 一致：PostgreSQL 16 + pgvector
-        env:
-          POSTGRES_USER: hys
-          POSTGRES_PASSWORD: hys_ci_pw
-          POSTGRES_DB: hys
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U hys"
-          --health-interval 5s
-          --health-retries 10
-    env:
-      DATABASE_URL: postgresql+psycopg://hys:hys_ci_pw@localhost:5432/hys
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: backend/requirements*.txt
-      - run: python -m pip install -r requirements.txt
-      - run: python -m alembic upgrade head
-      - run: python -m alembic check
-      - name: 降级到空库再升级（检查 downgrade 写对了）
-        run: |
-          python -m alembic downgrade base
-          python -m alembic upgrade head
-      - name: 知识库向量检索在 PostgreSQL + pgvector 上跑一遍
-        env:
-          PG_TEST_URL: ${{ env.DATABASE_URL }}
-        run: |
-          python -m pip install -r requirements-dev.txt
-          python -m pytest -q tests/test_knowledge.py
-
-  admin-build:
-    name: admin-build
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: web/admin
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: web/admin/package-lock.json
-      - run: npm ci
-      # 本地自动修：npm run fix
-      - name: biome（代码检查 + 格式）
-        run: npm run lint
-      # build = tsc --noEmit + vite build，类型错误也会失败
-      - run: npm run build
-
-  # MCP 网关与各 MCP 服务（D-012）：ruff + 契约测试
-  mcp-test:
-    name: mcp-test
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: mcp
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: mcp/requirements*.txt
-      - run: python -m pip install -r requirements-dev.txt
-      # 本地自动修：ruff check --fix . && ruff format .
-      - name: ruff（代码检查 + 格式）
-        run: |
-          ruff check --output-format=github .
-          ruff format --check .
-      - run: python -m pytest -q
-
   # 密钥扫描（A1-28）：扫全部提交历史，发现 API 密钥、私钥、令牌等就失败。
   # 规则见 .gitleaks.toml（默认规则 + DeepSeek、百炼）。日志里密钥打码（--redact）。
   secret-scan:

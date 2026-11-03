@@ -1,0 +1,18 @@
+# 中台接口 + 管理后台（一个镜像，Dockerfile 在仓库根目录）。由仓库根目录的 docker-compose.yml 引入，相对路径按仓库根目录算。
+services:
+  app:
+    build:
+      context: .
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:22-alpine}
+        PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.12-slim}
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org/}
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+    image: hys-community-app
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${APP_PORT:-8100}:8100"
+    depends_on:
+      postgres:
+        condition: service_healthy
