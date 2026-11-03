@@ -12,6 +12,7 @@ export interface Meta {
   roles: Record<Role, string>;
   skills: string[];
   categories: string[];
+  category_skill: Record<string, string>;
   urgency: Record<string, string>;
   urgency_limit_minutes: Record<string, number>;
   accept_timeout_minutes: number;
@@ -45,7 +46,7 @@ export interface Ticket {
   rating: number | null;
   description?: string;
   comment?: string;
-  events?: { at: string; actor: string; action: string; note: string }[];
+  events?: { at: string; actor: string; action: string; note: string; photos: string[] }[];
 }
 
 export interface Worker {

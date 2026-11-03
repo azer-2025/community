@@ -80,15 +80,20 @@ def assign_ticket(
     db: Session, ticket: Ticket, worker: Worker, actor: str, note: str = "", at: datetime | None = None
 ) -> None:
     if ticket.status not in rules.OPEN_STATUSES:
-        raise HTTPException(400, "工单已结束，不能派单")
+        raise HTTPException(400, f"工单 {ticket.no} 已结束，不能派单")
+    # 用 ticket.worker 而不是 worker_id 判断：同一会话里刚派过、还没写库的单，worker_id 仍是空的
+    previous = ticket.worker
+    if previous and not note.strip():
+        raise HTTPException(400, f"工单 {ticket.no} 已派给{previous.name}，改派需要填写原因")  # docs/rules.md 改派
+    if previous is worker:
+        raise HTTPException(400, f"工单 {ticket.no} 已经是{worker.name}在处理")
     at = at or utcnow()
-    action = "改派" if ticket.worker_id else "派单"
-    previous = ticket.worker.name if ticket.worker else ""
+    action = "改派" if previous else "派单"
     ticket.worker = worker
     ticket.assigned_at = at
     if ticket.status == "pending":
         ticket.status = "assigned"
-    detail = f"{previous} → {worker.name}" if previous else worker.name
+    detail = f"{previous.name} → {worker.name}" if previous else worker.name
     ticket.events.append(TicketEvent(at=at, actor=actor, action=action, note=f"{detail}{'；' + note if note else ''}"))
 
 

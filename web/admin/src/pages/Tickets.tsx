@@ -1,5 +1,5 @@
 import { Bot, Plus, RefreshCw, Search, Siren, UserRound } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
 import { dueText, fmtTime } from '../format';
 import { useSession } from '../session';
@@ -38,14 +38,20 @@ export interface HouseOption {
   residents: { id: number; name: string; relation: string }[];
 }
 
+const isFinished = (t: Ticket) => ['done', 'closed'].includes(t.status);
+
 export default function Tickets() {
   const { meta, can } = useSession();
+  const toast = useToast();
   const [scope, setScope] = useState<Scope>('open');
   const [urgency, setUrgency] = useState('');
   const [q, setQ] = useState('');
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [batch, setBatch] = useState<'assign' | 'close' | null>(null);
+  const editable = can('supervisor', 'manager');
 
   const params = new URLSearchParams();
   if (scope === 'open' || scope === 'warning') params.set('status', 'open');
@@ -55,6 +61,22 @@ export default function Tickets() {
   if (urgency) params.set('urgency', urgency);
   if (query) params.set('q', query);
   const [list, reload] = useLoad(() => api<Ticket[]>(`/api/tickets?${params}`), [scope, urgency, query]);
+  // 批量操作只针对未结束的单；换筛选或刷新后，已不在列表里的勾选自动去掉
+  const selectable = useMemo(() => (list ?? []).filter((t) => !isFinished(t)), [list]);
+  const selected = selectable.filter((t) => picked.has(t.id));
+  const allPicked = selectable.length > 0 && selected.length === selectable.length;
+  const toggle = (id: number) =>
+    setPicked((s) => {
+      const next = new Set(s);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  const batchDone = (msg: string) => {
+    setBatch(null);
+    setPicked(new Set());
+    reload();
+    toast(msg);
+  };
 
   return (
     <div className="page">
@@ -108,6 +130,23 @@ export default function Tickets() {
       </div>
 
       <div className="card">
+        {selected.length > 0 && (
+          <div className="batch-bar">
+            <span>
+              已选 <b>{selected.length}</b> 张工单
+            </span>
+            <button className="btn sm" onClick={() => setBatch('assign')}>
+              批量派单 / 改派
+            </button>
+            <button className="btn sm ghost-danger" onClick={() => setBatch('close')}>
+              批量关闭
+            </button>
+            <span className="grow" />
+            <button className="btn sm" onClick={() => setPicked(new Set())}>
+              取消选择
+            </button>
+          </div>
+        )}
         {!list ? (
           <Loading />
         ) : list.length === 0 ? (
@@ -116,6 +155,17 @@ export default function Tickets() {
           <table className="table">
             <thead>
               <tr>
+                {editable && (
+                  <th className="check">
+                    <input
+                      type="checkbox"
+                      aria-label="选中全部未结束的工单"
+                      checked={allPicked}
+                      disabled={selectable.length === 0}
+                      onChange={() => setPicked(allPicked ? new Set() : new Set(selectable.map((t) => t.id)))}
+                    />
+                  </th>
+                )}
                 <th>工单</th>
                 <th>紧急度</th>
                 <th>房屋 / 居民</th>
@@ -127,7 +177,24 @@ export default function Tickets() {
             </thead>
             <tbody>
               {list.map((t) => (
-                <tr key={t.id} className={`clickable${t.overdue ? ' row-over' : ''}`} onClick={() => setOpenId(t.id)}>
+                <tr
+                  key={t.id}
+                  className={`clickable${t.overdue ? ' row-over' : ''}${picked.has(t.id) ? ' row-picked' : ''}`}
+                  onClick={() => setOpenId(t.id)}
+                >
+                  {editable && (
+                    // biome-ignore lint/a11y/useKeyWithClickEvents: 只拦截冒泡，避免点勾选框时打开详情；键盘操作在勾选框本身
+                    <td className="check" onClick={(e) => e.stopPropagation()}>
+                      {!isFinished(t) && (
+                        <input
+                          type="checkbox"
+                          aria-label={`选中 ${t.no}`}
+                          checked={picked.has(t.id)}
+                          onChange={() => toggle(t.id)}
+                        />
+                      )}
+                    </td>
+                  )}
                   <td>
                     <div className="cell-title">
                       <SourceIcon s={t.source} />
@@ -152,7 +219,7 @@ export default function Tickets() {
                   <td>{t.worker || <span className="muted">未派</span>}</td>
                   <td className="nowrap">{fmtTime(t.created_at)}</td>
                   <td className="nowrap">
-                    {['done', 'closed'].includes(t.status) ? (
+                    {isFinished(t) ? (
                       <span className="muted">{fmtTime(t.finished_at)}</span>
                     ) : (
                       <span className={`due ${t.overdue ? 'over' : t.due_soon ? 'soon' : ''}`}>
@@ -168,12 +235,23 @@ export default function Tickets() {
       </div>
 
       <Presence>
-        {openId && (
-          <TicketDrawer
-            id={openId}
-            editable={can('supervisor', 'manager')}
-            onClose={() => setOpenId(null)}
-            onChanged={reload}
+        {openId && <TicketDrawer id={openId} editable={editable} onClose={() => setOpenId(null)} onChanged={reload} />}
+      </Presence>
+      <Presence>
+        {batch === 'assign' && (
+          <BatchAssignDialog
+            tickets={selected}
+            onClose={() => setBatch(null)}
+            onDone={(worker) => batchDone(`${selected.length} 张工单已派给 ${worker}`)}
+          />
+        )}
+      </Presence>
+      <Presence>
+        {batch === 'close' && (
+          <BatchCloseDialog
+            tickets={selected}
+            onClose={() => setBatch(null)}
+            onDone={(n) => batchDone(`已关闭 ${n} 张工单`)}
           />
         )}
       </Presence>
@@ -209,6 +287,7 @@ function TicketDrawer({
   const [t, setT] = useState<Ticket>();
   const [assigning, setAssigning] = useState(false);
   const [closing, setClosing] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(null);
 
   useEffect(() => {
     api<Ticket>(`/api/tickets/${id}`).then(setT);
@@ -323,6 +402,15 @@ function TicketDrawer({
                 <div>
                   <b>{e.action}</b> <span className="muted">· {e.actor}</span>
                   {e.note && <p>{e.note}</p>}
+                  {e.photos.length > 0 && (
+                    <div className="tl-photos">
+                      {e.photos.map((src, n) => (
+                        <button key={src} className="tl-photo" onClick={() => setPhoto(src)}>
+                          <img src={src} alt={`${e.action}照片 ${n + 1}`} />
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </li>
             ))}
@@ -340,6 +428,13 @@ function TicketDrawer({
               toast(`已派给 ${n.worker}`);
             }}
           />
+        )}
+      </Presence>
+      <Presence>
+        {photo && (
+          <Modal title="照片" onClose={() => setPhoto(null)} width={720}>
+            <img className="photo-full" src={photo} alt="处理记录照片" />
+          </Modal>
         )}
       </Presence>
       <Presence>
@@ -374,6 +469,7 @@ function AssignDialog({
   );
   const [pick, setPick] = useState<number | null>(null);
   const [note, setNote] = useState('');
+  const reassign = Boolean(ticket.worker);
   const submit = async () => {
     try {
       onDone(
@@ -418,7 +514,7 @@ function AssignDialog({
           <button className="btn" onClick={onClose}>
             取消
           </button>
-          <button className="btn primary" disabled={!pick} onClick={submit}>
+          <button className="btn primary" disabled={!pick || (reassign && !note.trim())} onClick={submit}>
             确定
           </button>
         </>
@@ -437,12 +533,12 @@ function AssignDialog({
               <div className="picks">{data.others.map((w) => row(w, false))}</div>
             </details>
           )}
-          <Field label="备注（选填）">
+          <Field label={reassign ? '改派原因' : '备注（选填）'} hint={reassign ? '必填，会记入处理记录' : undefined}>
             <input
               className="input"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="如：原师傅请假"
+              placeholder={reassign ? '如：原师傅请假' : '如：先电话联系居民'}
             />
           </Field>
         </>
@@ -494,6 +590,185 @@ function CloseDialog({
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="如：居民自行解决 / 重复报修"
+          autoFocus
+        />
+      </Field>
+    </Modal>
+  );
+}
+
+function BatchAssignDialog({
+  tickets,
+  onClose,
+  onDone,
+}: {
+  tickets: Ticket[];
+  onClose: () => void;
+  onDone: (worker: string) => void;
+}) {
+  const { meta } = useSession();
+  const toast = useToast();
+  const [workers] = useLoad(() => api<Worker[]>('/api/workers'));
+  const [pick, setPick] = useState<number | null>(null);
+  const [note, setNote] = useState('');
+  const reassigning = tickets.filter((t) => t.worker);
+  const worker = workers?.find((w) => w.id === pick);
+  const skills = [...new Set(tickets.map((t) => meta.category_skill[t.category]))];
+  const fits = (w: Worker) => skills.filter((s) => w.skills.includes(s)).length;
+  // 技能对得上的多的排前面，再按手上未完成单从少到多；停用的放最后
+  const sorted = [...(workers ?? [])].sort(
+    (a, b) => Number(b.on_duty) - Number(a.on_duty) || fits(b) - fits(a) || a.open_tickets - b.open_tickets,
+  );
+  const unfit = worker ? tickets.filter((t) => !worker.skills.includes(meta.category_skill[t.category])) : [];
+  const same = worker ? tickets.filter((t) => t.worker_id === worker.id) : [];
+  const submit = async () => {
+    try {
+      await api<Ticket[]>('/api/tickets/batch/assign', {
+        method: 'POST',
+        json: { ids: tickets.map((t) => t.id), worker_id: pick, note },
+      });
+      onDone(worker?.name ?? '');
+    } catch (e) {
+      toast((e as Error).message, 'err');
+    }
+  };
+  return (
+    <Modal
+      title={`批量派单 / 改派 · ${tickets.length} 张`}
+      onClose={onClose}
+      width={540}
+      footer={
+        <>
+          <button className="btn" onClick={onClose}>
+            取消
+          </button>
+          <button
+            className="btn primary"
+            disabled={!pick || same.length > 0 || (reassigning.length > 0 && !note.trim())}
+            onClick={submit}
+          >
+            确定
+          </button>
+        </>
+      }
+    >
+      {!workers ? (
+        <Loading />
+      ) : (
+        <>
+          <p className="muted small">
+            需要技能：{skills.join('、')}。
+            {reassigning.length > 0 && `其中 ${reassigning.length} 张已派过师傅，本次为改派。`}
+          </p>
+          <div className="picks">
+            {sorted.map((w) => (
+              <label key={w.id} className={`pick${pick === w.id ? ' on' : ''}${w.on_duty ? '' : ' current'}`}>
+                <input
+                  type="radio"
+                  name="batch-worker"
+                  checked={pick === w.id}
+                  onChange={() => setPick(w.id)}
+                  disabled={!w.on_duty}
+                />
+                <div className="pick-main">
+                  <strong>{w.name}</strong>
+                  <span>
+                    {w.skills.join(' · ')} · {w.area}
+                  </span>
+                </div>
+                {w.on_duty ? <Badge tone="green">手上 {w.open_tickets} 单</Badge> : <Badge>停用</Badge>}
+              </label>
+            ))}
+          </div>
+          {unfit.length > 0 && (
+            <p className="warn-note">
+              {worker?.name}没有这些工单需要的技能：{unfit.map((t) => `${t.no}（${t.category}）`).join('、')}
+            </p>
+          )}
+          {same.length > 0 && (
+            <p className="warn-note">
+              {same.map((t) => t.no).join('、')} 已经是{worker?.name}在处理，请从选择里去掉
+            </p>
+          )}
+          <Field
+            label={reassigning.length > 0 ? '改派原因' : '备注（选填）'}
+            hint={reassigning.length > 0 ? '必填，每张工单的处理记录里都会记上' : undefined}
+          >
+            <input
+              className="input"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder={reassigning.length > 0 ? '如：原师傅请假' : '如：同一处问题，一起处理'}
+            />
+          </Field>
+        </>
+      )}
+    </Modal>
+  );
+}
+
+function BatchCloseDialog({
+  tickets,
+  onClose,
+  onDone,
+}: {
+  tickets: Ticket[];
+  onClose: () => void;
+  onDone: (closed: number) => void;
+}) {
+  const { meta } = useSession();
+  const toast = useToast();
+  const [note, setNote] = useState('');
+  // 按 rules.py 的状态流转，能直接关闭的才提交；其余（如待验收）列出来，本次不处理
+  const closable = tickets.filter((t) => meta.ticket_transitions[t.status].includes('closed'));
+  const skipped = tickets.filter((t) => !closable.includes(t));
+  const submit = async () => {
+    try {
+      await api<Ticket[]>('/api/tickets/batch/close', {
+        method: 'POST',
+        json: { ids: closable.map((t) => t.id), note },
+      });
+      onDone(closable.length);
+    } catch (e) {
+      toast((e as Error).message, 'err');
+    }
+  };
+  return (
+    <Modal
+      title={`批量关闭 · ${closable.length} 张`}
+      onClose={onClose}
+      width={460}
+      footer={
+        <>
+          <button className="btn" onClick={onClose}>
+            取消
+          </button>
+          <button className="btn danger" disabled={!note.trim() || closable.length === 0} onClick={submit}>
+            关闭 {closable.length} 张工单
+          </button>
+        </>
+      }
+    >
+      {skipped.length > 0 && (
+        <p className="warn-note">
+          {skipped.map((t) => `${t.no}（${meta.ticket_status[t.status]}）`).join('、')} 不能直接关闭，本次不处理
+        </p>
+      )}
+      <ul className="batch-list">
+        {closable.map((t) => (
+          <li key={t.id}>
+            <span className="mono">{t.no}</span> {t.title}
+            <span className="muted"> · {t.house}</span>
+          </li>
+        ))}
+      </ul>
+      <Field label="关闭原因" hint="每张工单的处理记录里都会记上，居民端可见">
+        <textarea
+          className="input"
+          rows={3}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="如：同一处问题重复报修 / 居民自行解决"
           autoFocus
         />
       </Field>
