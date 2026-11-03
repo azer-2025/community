@@ -1,8 +1,10 @@
 # 本地 / 测试服务器一键起：中台接口 + 管理后台 + PostgreSQL
 # 编排平台（Dify）与推理模型按各自官方 compose 单独部署，见 docs/architecture.md
+# 测试服务器上用 deploy/deploy.sh 一条命令部署，见 docs/deploy.md
 services:
   postgres:
-    image: postgres:16
+    image: ${POSTGRES_IMAGE:-postgres:16}
+    restart: unless-stopped
     environment:
       POSTGRES_USER: hys
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hys_dev_pw}
@@ -15,10 +17,18 @@ services:
       retries: 10
 
   app:
-    build: .
+    build:
+      context: .
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:22-alpine}
+        PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.12-slim}
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org/}
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+    image: hys-community-app
+    restart: unless-stopped
     env_file: .env
     ports:
-      - "8100:8100"
+      - "${APP_PORT:-8100}:8100"
     depends_on:
       postgres:
         condition: service_healthy
