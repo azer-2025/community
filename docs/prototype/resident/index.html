@@ -218,6 +218,8 @@ h1, h2, h3, p { margin: 0; }
 .seg button.on { background: var(--card); color: var(--label); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
 .tlist { padding: 8px 16px 20px; display: flex; flex-direction: column; gap: 10px; }
 .tk .need { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--sep); font-size: 15px; color: var(--brand); font-weight: 500; }
+.more { height: 48px; border: 0; border-radius: 12px; background: var(--card); color: var(--brand); font-size: 16px; font-weight: 500; }
+.list-end { text-align: center; font-size: 13px; color: var(--label3); padding: 6px 0 4px; }
 .empty { text-align: center; color: var(--label3); padding: 60px 0; font-size: 15px; }
 .fsec { margin: 18px 16px 0; }
 .fsec > label { display: block; font-size: 15px; color: var(--label2); margin: 0 4px 8px; }
@@ -235,14 +237,7 @@ textarea.desc { width: 100%; min-height: 96px; border: 0; resize: none; font: in
 .pic { aspect-ratio: 1; border-radius: 10px; background: #d9dcd8; color: #7d817c; display: flex; align-items: center; justify-content: center; position: relative; }
 .pic .x { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 11px; border: 0; background: rgba(29, 29, 31, 0.75); color: #fff; font-size: 14px; line-height: 22px; padding: 0; }
 .pic.add { background: var(--card); border: 1px dashed #c4c4c7; color: var(--label3); flex-direction: column; font-size: 12px; gap: 2px; width: 100%; }
-.urg { display: flex; flex-direction: column; gap: 8px; }
-.urg button { display: flex; align-items: center; gap: 12px; text-align: left; border: 1px solid var(--sep); background: var(--card); border-radius: 12px; padding: 12px 14px; min-height: 56px; }
-.urg button.on { border-color: var(--brand); background: var(--brand-t); }
-.urg button[disabled] { opacity: 0.45; cursor: default; }
-.urg .dot { width: 20px; height: 20px; border-radius: 10px; border: 2px solid #c4c4c7; flex: none; }
-.urg button.on .dot { border: 6px solid var(--brand); }
-.urg b { font-size: 17px; font-weight: 600; display: block; }
-.urg small { font-size: 13px; color: var(--label3); display: block; }
+.f-note { font-size: 15px; color: var(--label2); line-height: 1.5; padding: 2px 4px 0; }
 .warn { margin-top: 10px; background: var(--red-t); color: #b3261e; border-radius: 12px; padding: 12px 14px; font-size: 15px; }
 .bar { flex: none; padding: 10px 16px 6px; background: rgba(250, 250, 252, 0.96); border-top: 1px solid var(--sep); display: flex; gap: 10px; }
 .bar .btn { flex: 1; height: 50px; font-size: 17px; }
@@ -454,7 +449,7 @@ textarea.desc { width: 100%; min-height: 96px; border: 0; resize: none; font: in
             <div class="card"><textarea class="desc" id="f-desc" maxlength="200" placeholder="比如：厨房水槽下面漏水，柜子里都湿了"></textarea><div class="desc-n"><span id="f-n">0</span>/200</div></div>
           </div>
           <div class="fsec"><label>照片（选填，最多 6 张，方便师傅带对工具）</label><div class="pics" id="f-pics"></div></div>
-          <div class="fsec"><label>紧急程度<em>*</em></label><div class="urg" id="f-urg"></div><div id="f-warn"></div></div>
+          <div class="fsec"><p class="f-note">紧急程度不用选：提交后系统按问题类型和描述判断，并告诉您多久内处理。</p><div id="f-warn"></div></div>
           <div class="fsec"><label>联系电话</label>
             <div class="card"><div class="frow"><span>138****5621</span><small>绑定的手机号</small></div></div>
           </div>
@@ -560,6 +555,48 @@ const TICKETS = [
     ],
   },
 ];
+// 更早的已结束工单，演示「已结束」分页（每页 10 张）
+const HIST = [
+  ['T260928004', '厨房水龙头滴水', '管道漏水', '一般', '黄师傅', '9月28日 09:15', 5],
+  ['T260911012', '卫生间换气扇不转', '水电', '一般', '杨师傅', '9月11日 15:40', 4],
+  ['T260830003', '入户门锁芯卡住', '门窗门锁', '紧急', '赵师傅', '8月30日 07:52', 5],
+  ['T260816007', '阳台排水口堵了', '管道漏水', '紧急', '黄师傅', '8月16日 18:20', 5],
+  ['T260802010', '空调插座烧黑', '水电', '紧急', '杨师傅', '8月2日 13:05', 5],
+  ['T260719001', '纱窗破了想换', '门窗门锁', '一般', '赵师傅', '7月19日 10:30', 5],
+  ['T260703006', '热水器漏水', '管道漏水', '紧急', '黄师傅', '7月3日 20:11', 4],
+  ['T260620009', '客厅吸顶灯闪', '水电', '一般', '杨师傅', '6月20日 19:48', 5],
+  ['T260604002', '洗衣机下水返水', '管道漏水', '一般', '黄师傅', '6月4日 08:35', 5],
+  ['T260521011', '卧室门关不上', '门窗门锁', '一般', '赵师傅', '5月21日 16:02', 3],
+  ['T260507005', '楼道声控灯不亮', '公共设施', '一般', '孙师傅', '5月7日 21:10', 5],
+  ['T260422008', '厨房插座跳闸', '水电', '紧急', '杨师傅', '4月22日 11:26', 5],
+  ['T260409003', '马桶水箱一直流水', '管道漏水', '一般', '黄师傅', '4月9日 09:58', 5],
+  ['T260326010', '窗户把手松了', '门窗门锁', '一般', '赵师傅', '3月26日 14:15', 5],
+  ['T260312004', '卫生间地面渗水到楼下', '管道漏水', '紧急', '黄师傅', '3月12日 07:40', 4],
+  ['T260226007', '书房灯开关坏了', '水电', '一般', '杨师傅', '2月26日 17:33', 5],
+  ['T260210002', '单元门禁刷卡没反应', '公共设施', '一般', '孙师傅', '2月10日 08:12', 5],
+  ['T260123006', '暖气片漏水', '管道漏水', '紧急', '黄师傅', '1月23日 06:50', 5],
+  ['T260109001', '阳台推拉门卡轨', '门窗门锁', '一般', '赵师傅', '1月9日 10:44', 5],
+  ['T260105009', '厨房灯不亮', '水电', '一般', null, '1月5日 19:20', -1],
+];
+const SKILL = { 黄师傅: '管道 · 水电', 杨师傅: '水电 · 综合', 赵师傅: '门窗 · 综合', 孙师傅: '综合' };
+for (const [no, title, category, urgency, worker, created, stars] of HIST) {
+  const day = created.split(' ')[0];
+  const closed = stars < 0;
+  TICKETS.push({
+    no, title, category, urgency, status: closed ? '已关闭' : '已完成', rated: !closed, stars: closed ? 0 : stars,
+    worker: worker && { name: worker, skill: SKILL[worker] }, created, due: '', photos: 0, donePhotos: closed ? 0 : 1,
+    desc: title,
+    events: closed
+      ? [[`${day} 20:02`, '李秀兰', '已关闭', '居民取消：灯泡换了就好了'], [created, '李秀兰', '建单', `${urgency} · ${category}（表单报修）`]]
+      : [
+        [`${day} 18:00`, '李秀兰', '已完成', '居民确认'],
+        [`${day} 17:30`, worker, '待验收', '已拍照完成'],
+        [`${day} 12:00`, worker, '处理中', '已接单'],
+        [created, '系统', '派单', worker],
+        [created, '李秀兰', '建单', `${urgency} · ${category}（对话报修）`],
+      ],
+  });
+}
 let newSeq = 4; // 今天已有 T261103001～003
 function addTicket({ title, category, urgency, desc, photos, via }) {
   const no = `T261103${String(newSeq++).padStart(3, '0')}`;
@@ -644,15 +681,18 @@ const ANN = {
       ['分类', '7 个报修分类', '<code>rules.CATEGORIES</code>，需要居民端可调的字典接口（现有 <code>/api/meta</code> 只给员工）', 'A'],
       ['问题描述', '必填，200 字以内；作为工单标题和描述', '建单接口的 <code>title</code> / <code>description</code>', 'A'],
       ['照片', '最多 6 张，先上传拿地址，提交时带上', '照片上传 W3-A07', 'A'],
-      ['紧急程度', '一般 / 紧急 / 特急，各自时限；特急只在燃气、电梯可选', '<code>rules.URGENCY</code>、<code>URGENCY_LIMIT</code>；典型情况取 <code>docs/rules.md</code>', 'A'],
+      ['紧急程度', '居民不选，由系统按分类和描述判断；提交后在提示和工单详情里显示紧急度与时限。燃气类在表单上先给安全提示', '建单接口按 <code>docs/rules.md</code>「典型情况」判定，判断不了按「紧急」；<code>URGENCY_LIMIT</code> 算截止时间', 'A'],
       ['联系电话', '绑定的手机号，脱敏显示，不可改', '居民身份接口', 'A'],
       ['提交', '建单，返回工单号和处理截止时间；带幂等键防止连点重复建单', '表单报修建单接口（报修建单，A）', 'A'],
     ],
+    done: [
+      'Q1 紧急度由系统判断，居民不选；主管在后台可以调整。',
+      'Q2 居民端字典接口 <code>GET /api/resident/meta</code>（分类、紧急度、时限），前端不写死规则。',
+      'Q3 表单建单接口带幂等键：同一个键重复提交，返回同一张单。',
+      'Q4 一期不加「方便上门时间」，居民写在描述里。',
+    ],
     ask: [
-      '表单报修由居民自己选紧急度。我的建议是：只有选了燃气、电梯，才能选特急；其他情况可选一般或紧急，主管在后台可以调整。这样行不行？',
-      '居民端需要一个字典接口（分类、紧急度、时限），比如 <code>GET /api/resident/meta</code>，避免前端写死规则。',
-      '提交接口要支持幂等键，和 <code>create_ticket</code> 一样：同一个键重复提交，返回同一张单。',
-      '要不要加「方便上门的时间」？现在工单表里没有这个字段，加的话要带迁移。我倾向一期先不加，在描述里写就行。',
+      '表单报修时系统怎么判紧急度（按关键词规则还是调大模型）？原型里按 <code>docs/rules.md</code>「典型情况」用关键词演示，判断不了按「紧急」。W3 做表单建单接口时定。',
     ],
   },
   tickets: {
@@ -661,21 +701,23 @@ const ANN = {
     rows: [
       ['工单卡', '工单号、标题、分类、紧急度、状态、师傅姓名、处理截止时间', '我的工单接口 W3-A09（对应 <code>list_my_tickets</code>）', 'A'],
       ['分组', '按状态分进行中 / 已结束', '<code>rules.OPEN_STATUSES</code>', 'A'],
+      ['已结束分页', '每页 10 张，按报修时间倒序；底部「查看更早的工单（还有 N 张）」，加载完显示「已显示全部 N 张」。进行中的单不分页', '列表接口带 <code>page</code>、<code>size</code>，返回 <code>total</code>', 'A'],
       ['提示行', '待验收：「师傅已完成，请确认」；已完成且未评价：「去评价」', '列表接口要返回 <code>rated</code>（是否已评价）', 'A'],
       ['报修', '右上角进入报修表单', '前端跳转', 'B'],
     ],
-    ask: [
-      '列表按「同一房屋」返回，同户成员能看到彼此报的单。这样对吗？还是只看自己报的？',
-      '列表接口要返回是否已评价（<code>rated</code>），用来显示「去评价」。',
-      '已结束的单要不要分页？试点 100 户一年估计每户不到 20 张，我倾向先不分页，一次最多返回 50 张。',
+    done: [
+      'Q5 列表按房屋返回，同一套房的家人能看到彼此报的单。',
+      'Q6 列表接口返回 <code>rated</code>（是否已评价）。',
+      'Q7 已结束的工单要分页（原型每页 10 张，按钮加载更早的）。',
     ],
+    ask: [],
   },
   detail: {
     title: '工单详情',
     sub: '状态 + 一句话说明 + 进度条；师傅；报修内容和照片；处理记录。底部按钮随状态变化：待派单 / 已派单可取消和催单，处理中可催单，待验收可确认完成或「还没修好」，已完成可评价。',
     rows: [
       ['状态与截止', '状态、处理截止时间、是否超时', '工单详情接口（对应 <code>get_ticket</code>），要返回 <code>due_at</code>', 'B'],
-      ['师傅', '姓名、技能；打电话', '同上；电话号码见右侧问题 1', 'B'],
+      ['师傅', '姓名、技能；「打电话」拨物业客服中转，不显示师傅号码', '同上；物业客服电话随居民端配置下发', 'B'],
       ['报修内容', '工单号、地址、分类、紧急度、描述、居民照片、完工照片', '同上；照片来自 W3-A07 上传，完工照片来自师傅端', 'B'],
       ['处理记录', '时间、谁、动作、备注（倒序）；「派单规则」对居民显示成「系统」', '后台已有的 <code>TicketEvent</code>', 'B'],
       ['催一下', '提醒师傅和主管', '<code>escalate</code>（工单进度与催单）', 'B'],
@@ -683,12 +725,13 @@ const ANN = {
       ['确认完成 / 还没修好', '待验收 → 已完成，或退回处理中', '居民验收接口（规则里有这两条流转，居民端还没有接口）', 'B'],
       ['去评价', '跳评价页', 'B1-10 评价页', 'B'],
     ],
-    ask: [
-      '师傅电话直接给居民，还是走虚拟号或物业中转？原型先画了「打电话」按钮，号码不显示出来。',
-      '居民什么时候可以取消：我建议「处理中」之前都可以，之后只能找客服。这条要写进 <code>docs/rules.md</code>。',
-      '居民验收：师傅拍照完成后进入「待验收」，居民点「确认完成」或「还没修好」。居民一直不点怎么办？建议 48 小时后自动完成，这也要写进规则，定时任务归 A。',
-      '工单详情和取消、验收、催单的居民端接口按 CLAUDE.md 归 B（工单进度与催单），列表接口 W3-A09 归 A。两边的字段要一致，建议一起写进 <code>docs/api-resident.md</code>。',
+    done: [
+      'Q8 师傅电话不直接给居民，一期打到物业客服电话中转，虚拟号二期再看。',
+      'Q9 待派单、已派单时居民可以自己取消，必须选原因并写进处理记录；处理中以后只能找客服。',
+      'Q10 待验收 48 小时居民没操作，系统自动完成；定时任务归 A。',
+      'Q11 详情、取消、验收、催单的居民端接口归 B，列表接口 W3-A09 归 A，字段一起写进 <code>docs/api-resident.md</code>。',
     ],
+    ask: [],
   },
 };
 
@@ -729,7 +772,7 @@ function renderAnn(page) {
   const rows = a.rows
     .map(([k, d, s, o]) => `<tr><td>${k}</td><td>${d}</td><td>${s}</td><td><span class="owner ${o === 'B' ? 'b' : ''}">${o}</span></td></tr>`)
     .join('');
-  const ask = a.ask.map((x) => `<li>${x}</li>`).join('');
+  const list = (title, xs) => (xs && xs.length ? `<h4>${title}</h4><ol>${xs.map((x) => `<li>${x}</li>`).join('')}</ol>` : '');
   const tryList = a.tryList
     ? `<h4>对话里试着说（点一下直接发送）</h4><div class="try">${a.tryList.map((t) => `<button data-say="${t}">${t}</button>`).join('')}</div>`
     : '';
@@ -737,7 +780,8 @@ function renderAnn(page) {
     <h4>区块与数据来源</h4>
     <table><tr><th>区块</th><th>要用的数据</th><th>来源</th><th>负责</th></tr>${rows}</table>
     ${tryList}
-    <h4>请 A 确认</h4><ol>${ask}</ol>`;
+    ${list('A 已确认（Issue #34）', a.done)}
+    ${list('请 A 确认', a.ask)}`;
 }
 
 document.addEventListener('click', (e) => {
@@ -990,11 +1034,13 @@ $('#btn-photo').onclick = photo;
 
 // ---------------- B1-09：我的工单 ----------------
 let tab = 'open';
+const END_PAGE = 10;
+let endShown = END_PAGE;
 function tkCard(t) {
   let need = '';
   if (t.status === '待验收') need = '<div class="need">师傅已完成，请确认是否修好 ›</div>';
   else if (t.status === '已完成' && !t.rated) need = '<div class="need">修得怎么样？去评价 ›</div>';
-  const who = t.worker ? t.worker.name : '安排师傅中';
+  const who = t.worker ? t.worker.name : OPEN_ST.includes(t.status) ? '安排师傅中' : '未派师傅';
   const when = t.status === '待验收' ? '等您确认' : OPEN_ST.includes(t.status) ? `${t.due}处理完` : `报修于 ${t.created}`;
   return `<button class="card tk" data-ticket="${t.no}">
     <div class="tk-top"><b>${esc(t.title)}</b><span class="pill ${STATUS_PILL[t.status]}">${t.status}</span></div>
@@ -1003,13 +1049,27 @@ function tkCard(t) {
 }
 function renderTickets() {
   const open = TICKETS.filter((t) => OPEN_ST.includes(t.status));
-  const list = tab === 'open' ? open : TICKETS.filter((t) => !OPEN_ST.includes(t.status));
-  $('#t-list').innerHTML = list.length ? list.map(tkCard).join('') : '<div class="empty">没有工单</div>';
+  const ended = TICKETS.filter((t) => !OPEN_ST.includes(t.status));
+  if (tab === 'open') {
+    $('#t-list').innerHTML = open.length ? open.map(tkCard).join('') : '<div class="empty">没有进行中的工单</div>';
+  } else {
+    const left = ended.length - endShown;
+    const foot = left > 0
+      ? `<button class="more" data-more>查看更早的工单（还有 ${left} 张）</button>`
+      : ended.length > END_PAGE ? `<div class="list-end">已显示全部 ${ended.length} 张</div>` : '';
+    $('#t-list').innerHTML = ended.length ? ended.slice(0, endShown).map(tkCard).join('') + foot : '<div class="empty">没有已结束的工单</div>';
+  }
   $$('#t-seg button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
   $('#home-tk').innerHTML = open.slice(0, 2).map(tkCard).join('') || '<div class="card empty" style="padding:24px 0">没有进行中的工单</div>';
   $('#home-open').textContent = open.length ? `${open.length} 张进行中` : '没有进行中的';
 }
-$('#t-seg').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; renderTickets(); } };
+$('#t-seg').onclick = (e) => {
+  const b = e.target.closest('[data-tab]');
+  if (b) { tab = b.dataset.tab; endShown = END_PAGE; renderTickets(); $('#p-tickets .scroll').scrollTop = 0; }
+};
+$('#t-list').addEventListener('click', (e) => {
+  if (e.target.closest('[data-more]')) { endShown += END_PAGE; renderTickets(); }
+});
 
 // ---------------- B1-09：工单详情 ----------------
 let curNo = null;
@@ -1033,7 +1093,7 @@ function renderDetail() {
     : '';
   const wk = t.worker
     ? `<div class="card wk"><div class="avatar">${t.worker.name[0]}</div><div class="tx"><b>${t.worker.name}</b><small>${t.worker.skill}</small></div>
-       <button class="call" data-call title="打电话"><svg class="ic" viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></button></div>`
+       <button class="call" data-call title="经物业客服联系师傅"><svg class="ic" viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></button></div>`
     : '';
   const rows = [
     ['工单号', t.no], ['地址', ME.house], ['分类', t.category],
@@ -1065,7 +1125,7 @@ function closeSheet() { $('#mask').classList.remove('on'); }
 $('#mask').onclick = (e) => { if (e.target.id === 'mask') closeSheet(); };
 document.addEventListener('click', (e) => {
   const t = findT(curNo);
-  if (e.target.closest('[data-call]')) toast('拨号方式待定：直拨、虚拟号或物业中转');
+  if (e.target.closest('[data-call]')) toast(`拨打物业客服，由客服帮您联系${t.worker.name}`);
   else if (e.target.closest('[data-urge]')) {
     t.urged = true;
     event(t, ME.name, '催单', '');
@@ -1103,37 +1163,33 @@ document.addEventListener('click', (e) => {
 });
 
 // ---------------- B1-09：报修表单 ----------------
-const form = { cat: '', urg: '', pics: 0 };
+const form = { cat: '', pics: 0 };
+// 演示用：按 docs/rules.md「典型情况」判断，真实判断在建单接口（A）
+function systemUrgency(cat, desc) {
+  if (cat === '燃气' || /燃气|煤气/.test(desc) || (cat === '电梯' && /困|关在/.test(desc))) return '特急';
+  if (/漏|渗|往外流|停电|跳闸|进不去|出不去|打不开/.test(desc)) return '紧急';
+  return '一般';
+}
 function resetForm() {
-  Object.assign(form, { cat: '', urg: '', pics: 0 });
+  Object.assign(form, { cat: '', pics: 0 });
   $('#f-desc').value = '';
   renderForm();
 }
 function renderForm() {
   $('#f-cats').innerHTML = CATS.map((c) => `<button class="${form.cat === c ? 'on' : ''}" data-cat="${c}">${c}</button>`).join('');
-  const special = form.cat === '燃气' || form.cat === '电梯';
-  if (!special && form.urg === '特急') form.urg = '';
-  const opts = [
-    ['一般', '24 小时内处理', ''],
-    ['紧急', '2 小时内处理 · 漏水、停电、门锁坏了进不了门', ''],
-    ['特急', '30 分钟内处理 · 闻到燃气味、有人困在电梯', special ? '' : 'disabled'],
-  ];
-  $('#f-urg').innerHTML = opts.map(([u, d, dis]) => `<button class="${form.urg === u ? 'on' : ''}" data-urg="${u}" ${dis}><i class="dot"></i><div><b>${u}</b><small>${d}</small></div></button>`).join('');
-  $('#f-warn').innerHTML = form.cat === '燃气'
+  $('#f-warn').innerHTML = form.cat === '燃气' || /燃气|煤气/.test($('#f-desc').value)
     ? '<div class="warn">闻到燃气味：先关燃气总阀、开窗通风，不要开关电器，到室外再打电话。</div>'
     : '';
   $('#f-pics').innerHTML = Array.from({ length: form.pics }, (_, i) => `<div class="pic">${PIC}<button class="x" data-unpic="${i}">×</button></div>`).join('')
     + (form.pics < 6 ? `<button class="pic add" data-addpic><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>拍照</button>` : '');
   const desc = $('#f-desc').value.trim();
   $('#f-n').textContent = $('#f-desc').value.length;
-  $('#f-submit').disabled = !(form.cat && form.urg && desc);
+  $('#f-submit').disabled = !(form.cat && desc);
 }
 $('#f-desc').addEventListener('input', renderForm);
 $('#p-form').addEventListener('click', (e) => {
   const c = e.target.closest('[data-cat]');
-  const u = e.target.closest('[data-urg]');
-  if (c) { form.cat = c.dataset.cat; if (form.cat === '燃气') form.urg = '特急'; }
-  else if (u && !u.disabled) form.urg = u.dataset.urg;
+  if (c) form.cat = c.dataset.cat;
   else if (e.target.closest('[data-addpic]')) form.pics += 1;
   else if (e.target.closest('[data-unpic]')) form.pics -= 1;
   else return;
@@ -1141,12 +1197,13 @@ $('#p-form').addEventListener('click', (e) => {
 });
 $('#f-submit').onclick = () => {
   const desc = $('#f-desc').value.trim();
-  const t = addTicket({ title: desc.slice(0, 30), category: form.cat, urgency: form.urg, desc, photos: form.pics, via: '表单报修' });
+  const urgency = systemUrgency(form.cat, desc);
+  const t = addTicket({ title: desc.slice(0, 30), category: form.cat, urgency, desc, photos: form.pics, via: '表单报修' });
   stack.pop(); // 提交后返回时不再回到表单
   curNo = t.no;
   renderDetail();
   go('detail');
-  toast('报修已提交');
+  toast(`已提交 · ${urgency}，${LIMIT_TEXT[urgency]}内处理`);
 };
 
 const inp = $('#inp');
