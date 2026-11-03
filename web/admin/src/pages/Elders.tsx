@@ -4,7 +4,7 @@ import { api } from '../api';
 import { fmtTime } from '../format';
 import { useSession } from '../session';
 import type { Contact, Elder } from '../types';
-import { Badge, Field, Loading, Modal, PageHead, useLoad, useToast } from '../ui';
+import { Badge, Field, Loading, Modal, PageHead, Presence, useLoad, useToast } from '../ui';
 import type { HouseOption } from './Tickets';
 
 export default function Elders() {
@@ -93,18 +93,20 @@ export default function Elders() {
           </table>
         )}
       </div>
-      {openId && (
-        <ElderDialog
-          id={openId}
-          editable={can('manager')}
-          alertKind={meta.alert_kind}
-          onClose={() => setOpenId(null)}
-          onSaved={() => {
-            setOpenId(null);
-            reload();
-          }}
-        />
-      )}
+      <Presence>
+        {openId && (
+          <ElderDialog
+            id={openId}
+            editable={can('manager')}
+            alertKind={meta.alert_kind}
+            onClose={() => setOpenId(null)}
+            onSaved={() => {
+              setOpenId(null);
+              reload();
+            }}
+          />
+        )}
+      </Presence>
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { api } from '../api';
 import { WEEK } from '../format';
 import { useSession } from '../session';
 import type { Worker } from '../types';
-import { Badge, Field, Loading, Modal, PageHead, useLoad, useToast } from '../ui';
+import { Badge, Field, Loading, Modal, PageHead, Presence, useLoad, useToast } from '../ui';
 
 export default function Workers() {
   const { can } = useSession();
@@ -105,16 +105,18 @@ export default function Workers() {
           <p className="foot-note">圆点为排班在岗日；今日一列高亮。未接单 15 分钟会自动改派（W4 定时任务）。</p>
         </>
       )}
-      {editing && (
-        <WorkerDialog
-          worker={editing === 'new' ? null : editing}
-          onClose={() => setEditing(null)}
-          onSaved={() => {
-            setEditing(null);
-            reload();
-          }}
-        />
-      )}
+      <Presence>
+        {editing && (
+          <WorkerDialog
+            worker={editing === 'new' ? null : editing}
+            onClose={() => setEditing(null)}
+            onSaved={() => {
+              setEditing(null);
+              reload();
+            }}
+          />
+        )}
+      </Presence>
     </div>
   );
 }

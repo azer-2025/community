@@ -4,7 +4,7 @@ import { api } from '../api';
 import { ago, fmtClock, fmtTime } from '../format';
 import { useSession } from '../session';
 import type { Alert } from '../types';
-import { Badge, Card, Empty, Field, Loading, Modal, PageHead, Segmented, useLoad, useToast } from '../ui';
+import { Badge, Card, Empty, Field, Loading, Modal, PageHead, Presence, Segmented, useLoad, useToast } from '../ui';
 
 const STATUS_TONE: Record<string, 'red' | 'orange' | 'purple' | 'green'> = {
   open: 'red',
@@ -175,17 +175,19 @@ export default function Alerts() {
           </table>
         </div>
       )}
-      {handling && (
-        <HandleDialog
-          alert={handling}
-          onClose={() => setHandling(null)}
-          onDone={() => {
-            setHandling(null);
-            reload();
-            toast('已记录处置结果');
-          }}
-        />
-      )}
+      <Presence>
+        {handling && (
+          <HandleDialog
+            alert={handling}
+            onClose={() => setHandling(null)}
+            onDone={() => {
+              setHandling(null);
+              reload();
+              toast('已记录处置结果');
+            }}
+          />
+        )}
+      </Presence>
     </div>
   );
 }

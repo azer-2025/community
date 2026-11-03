@@ -4,7 +4,7 @@ import { api } from '../api';
 import { fmtTime } from '../format';
 import { useSession } from '../session';
 import type { Role } from '../types';
-import { Badge, Field, Loading, Modal, PageHead, useLoad, useToast } from '../ui';
+import { Badge, Field, Loading, Modal, PageHead, Presence, useLoad, useToast } from '../ui';
 
 interface StaffRow {
   id: number;
@@ -87,16 +87,18 @@ export default function StaffPage() {
           </table>
         )}
       </div>
-      {editing && (
-        <StaffDialog
-          row={editing === 'new' ? null : editing}
-          onClose={() => setEditing(null)}
-          onSaved={() => {
-            setEditing(null);
-            reload();
-          }}
-        />
-      )}
+      <Presence>
+        {editing && (
+          <StaffDialog
+            row={editing === 'new' ? null : editing}
+            onClose={() => setEditing(null)}
+            onSaved={() => {
+              setEditing(null);
+              reload();
+            }}
+          />
+        )}
+      </Presence>
     </div>
   );
 }

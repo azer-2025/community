@@ -2,7 +2,7 @@ import { Plus, Search, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { api } from '../api';
 import type { House } from '../types';
-import { Badge, Field, Loading, Modal, PageHead, Stat, useLoad, useToast } from '../ui';
+import { Badge, Field, Loading, Modal, PageHead, Presence, Stat, useLoad, useToast } from '../ui';
 
 export default function Houses() {
   const toast = useToast();
@@ -162,43 +162,47 @@ export default function Houses() {
         </Badge>{' '}
         为已在居民端登录绑定的居民。
       </p>
-      {result && (
-        <Modal
-          title="导入结果"
-          onClose={() => setResult(null)}
-          width={480}
-          footer={
-            <button className="btn primary" onClick={() => setResult(null)}>
-              好
-            </button>
-          }
-        >
-          <p>
-            新增房屋 <b>{result.houses}</b> 户，新增居民 <b>{result.residents}</b> 人，已存在跳过{' '}
-            <b>{result.skipped}</b> 人。
-          </p>
-          {result.errors.length > 0 && (
-            <>
-              <p className="red">以下 {result.errors.length} 行没有导入：</p>
-              <ul className="err-list">
-                {result.errors.map((e) => (
-                  <li key={e}>{e}</li>
-                ))}
-              </ul>
-            </>
-          )}
-        </Modal>
-      )}
-      {adding && (
-        <AddResident
-          house={adding}
-          onClose={() => setAdding(null)}
-          onDone={() => {
-            setAdding(null);
-            reload();
-          }}
-        />
-      )}
+      <Presence>
+        {result && (
+          <Modal
+            title="导入结果"
+            onClose={() => setResult(null)}
+            width={480}
+            footer={
+              <button className="btn primary" onClick={() => setResult(null)}>
+                好
+              </button>
+            }
+          >
+            <p>
+              新增房屋 <b>{result.houses}</b> 户，新增居民 <b>{result.residents}</b> 人，已存在跳过{' '}
+              <b>{result.skipped}</b> 人。
+            </p>
+            {result.errors.length > 0 && (
+              <>
+                <p className="red">以下 {result.errors.length} 行没有导入：</p>
+                <ul className="err-list">
+                  {result.errors.map((e) => (
+                    <li key={e}>{e}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </Modal>
+        )}
+      </Presence>
+      <Presence>
+        {adding && (
+          <AddResident
+            house={adding}
+            onClose={() => setAdding(null)}
+            onDone={() => {
+              setAdding(null);
+              reload();
+            }}
+          />
+        )}
+      </Presence>
     </div>
   );
 }

@@ -2,7 +2,20 @@ import { Copy, KeyRound, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../api';
 import { fmtTime } from '../format';
-import { Badge, Card, Empty, Field, Loading, Modal, PageHead, Segmented, Stat, useLoad, useToast } from '../ui';
+import {
+  Badge,
+  Card,
+  Empty,
+  Field,
+  Loading,
+  Modal,
+  PageHead,
+  Presence,
+  Segmented,
+  Stat,
+  useLoad,
+  useToast,
+} from '../ui';
 
 interface Usage {
   by_agent: Row[];
@@ -382,80 +395,84 @@ function ClientsTab() {
         )}
       </div>
       <p className="foot-note">网关只认令牌对应的服务范围；居民身份由网关注入，不接受智能体传入的用户编号。</p>
-      {creating && (
-        <Modal
-          title="签发智能体令牌"
-          onClose={() => setCreating(false)}
-          footer={
-            <>
-              <button className="btn" onClick={() => setCreating(false)}>
-                取消
-              </button>
-              <button className="btn primary" disabled={!name || !scopes.length} onClick={submit}>
-                签发
-              </button>
-            </>
-          }
-        >
-          <Field label="智能体名称">
-            <input
-              className="input"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="如：报修质检智能体"
-              autoFocus
-            />
-          </Field>
-          <Field label="允许调用的服务">
-            <div className="chips">
-              {services?.map((s) => (
-                <button
-                  type="button"
-                  key={s.name}
-                  className={`chip${scopes.includes(s.name) ? ' on' : ''}`}
-                  onClick={() =>
-                    setScopes(scopes.includes(s.name) ? scopes.filter((x) => x !== s.name) : [...scopes, s.name])
-                  }
-                >
-                  {s.name}
+      <Presence>
+        {creating && (
+          <Modal
+            title="签发智能体令牌"
+            onClose={() => setCreating(false)}
+            footer={
+              <>
+                <button className="btn" onClick={() => setCreating(false)}>
+                  取消
                 </button>
-              ))}
+                <button className="btn primary" disabled={!name || !scopes.length} onClick={submit}>
+                  签发
+                </button>
+              </>
+            }
+          >
+            <Field label="智能体名称">
+              <input
+                className="input"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="如：报修质检智能体"
+                autoFocus
+              />
+            </Field>
+            <Field label="允许调用的服务">
+              <div className="chips">
+                {services?.map((s) => (
+                  <button
+                    type="button"
+                    key={s.name}
+                    className={`chip${scopes.includes(s.name) ? ' on' : ''}`}
+                    onClick={() =>
+                      setScopes(scopes.includes(s.name) ? scopes.filter((x) => x !== s.name) : [...scopes, s.name])
+                    }
+                  >
+                    {s.name}
+                  </button>
+                ))}
+              </div>
+            </Field>
+          </Modal>
+        )}
+      </Presence>
+      <Presence>
+        {issued && (
+          <Modal
+            title={
+              <span className="drawer-title">
+                <KeyRound size={18} />
+                令牌已签发
+              </span>
+            }
+            onClose={() => setIssued('')}
+            width={500}
+            footer={
+              <button className="btn primary" onClick={() => setIssued('')}>
+                我已保存
+              </button>
+            }
+          >
+            <p className="muted small">完整令牌只显示这一次，关闭后无法再查看。</p>
+            <div className="token-box">
+              <code>{issued}</code>
+              <button
+                className="icon-btn"
+                title="复制"
+                onClick={() => {
+                  navigator.clipboard.writeText(issued);
+                  toast('已复制');
+                }}
+              >
+                <Copy size={15} />
+              </button>
             </div>
-          </Field>
-        </Modal>
-      )}
-      {issued && (
-        <Modal
-          title={
-            <span className="drawer-title">
-              <KeyRound size={18} />
-              令牌已签发
-            </span>
-          }
-          onClose={() => setIssued('')}
-          width={500}
-          footer={
-            <button className="btn primary" onClick={() => setIssued('')}>
-              我已保存
-            </button>
-          }
-        >
-          <p className="muted small">完整令牌只显示这一次，关闭后无法再查看。</p>
-          <div className="token-box">
-            <code>{issued}</code>
-            <button
-              className="icon-btn"
-              title="复制"
-              onClick={() => {
-                navigator.clipboard.writeText(issued);
-                toast('已复制');
-              }}
-            >
-              <Copy size={15} />
-            </button>
-          </div>
-        </Modal>
-      )}
+          </Modal>
+        )}
+      </Presence>
     </>
   );
 }
