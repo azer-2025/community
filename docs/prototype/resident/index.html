@@ -629,10 +629,11 @@ const ANN = {
       ['我的', '子菜单：首页、我的工单、绑定房屋', '路由 <code>/tickets</code>、<code>/bind</code>', 'B'],
       ['进入任一页面', '公众号网页授权拿 openid；没绑定房屋先跳绑定页', '公众号网页授权 W3-A02、手机号绑定 W3-A04', 'A'],
     ],
-    ask: [
-      '公众号菜单最多 3 个一级菜单，建议「社区管家 / 社区服务 / 我的」，A 看是否和网页授权回调地址的配置冲突。',
-      '没绑定房屋的居民点任一菜单，统一先跳绑定页，绑定后回到原来要去的页面。',
+    done: [
+      'Q1 三个一级菜单「社区管家 / 社区服务 / 我的」；菜单链接都在同一个居民 H5 域名下，网页授权回调域名只配这一个。',
+      'Q2 没绑定房屋的居民点任一菜单，先跳绑定页，绑定后回到原来要去的页面。',
     ],
+    ask: [],
   },
   home: {
     title: '首页',
@@ -646,11 +647,12 @@ const ANN = {
       ['近期活动', '标题、开始时间、地点、剩余名额', '居民端活动接口（对应 <code>list_activities</code>）', 'B'],
       ['找人工客服', '进入对话页并发起转人工', '同对话页「转人工」', 'B'],
     ],
-    ask: [
-      '首页直接调居民端 HTTP 接口拿列表，不经过智能体；接口返回字段能否覆盖左边这几列？',
-      '工单要返回「处理截止时间」（ISO 时间，按 rules.py 的时限从建单时间算），前端显示成「今天 16:20 前」。',
-      '通知和活动的居民端接口按 CLAUDE.md 归 B（通知与活动），我来写；工单列表接口是 W3-A09，归 A。',
+    done: [
+      'Q3 首页的进行中工单、通知、活动直接调居民端 HTTP 接口，不经过智能体；字段按左边这张表。',
+      'Q4 工单接口返回 <code>due_at</code>（ISO 8601 带时区，按 <code>rules.py</code> 时限从建单时间算），前端显示成「今天 16:20 前」。',
+      'Q5 通知、活动的居民端接口归 B（通知与活动），工单列表 W3-A09 归 A。',
     ],
+    ask: [],
   },
   chat: {
     title: '对话页',
@@ -665,12 +667,13 @@ const ANN = {
       ['问答出处', '回答下方显示出处（FAQ 条目名）', '<code>search_faq</code>（B1-12、B1-13 整理中）', 'B'],
       ['转人工', '排队位置、预计等待；坐席接入后显示客服消息', '<code>handoff_to_human</code> / <code>get_queue_status</code>', 'B'],
     ],
-    ask: [
-      '对话接口需要支持 6 种消息：文字、照片、快捷回复、报修确认卡、工单卡、通知 / 活动卡，外加系统提示（转人工排队）。建议每条消息带 <code>type</code> + <code>payload</code>，A 看 Dify 的输出能不能这样转。',
-      '建单前要居民确认：智能体先出确认卡，居民点「确认提交」后才调 <code>create_ticket</code>，避免误建单。Dify 工作流里能不能在调工具前停下来等确认？',
-      '催单规则还没写进 <code>docs/rules.md</code>：多久能催一次、催了是否提高紧急度（<code>escalate</code> 返回「新紧急度」）。我在工单进度与催单里补，先跟你对一下。',
-      '坐席下班时间转人工怎么提示（下班排队），W6 做人工转接时再定，原型先按在线接待画。',
+    done: [
+      'Q6 每条消息带 <code>type</code> + <code>payload</code>，共 7 种：文字、照片、快捷回复、报修确认卡、工单卡、通知 / 活动卡、系统提示。对话接口（W3-A06）把 Dify 输出转成这个格式，前端只认这 7 种。',
+      'Q7 建单前居民确认：智能体出确认卡后本轮结束；居民点「确认提交」作为一条消息发回，智能体再调 <code>create_ticket</code>（带幂等键）；点「修改」继续追问。Dify 不需要在调工具前停下。',
+      'Q8 同一张单 1 小时内只能催一次，催单不自动提高紧急度；通知师傅和主管、写处理记录，提级由主管在后台决定。<code>escalate</code> 返回「是否已催、下次可催时间」。规则在 AB1-03 写进 <code>docs/rules.md</code> 与 <code>rules.py</code>。',
+      'Q9 坐席下班时间怎么提示，W6 做人工转接时再定；原型按坐席在线画。',
     ],
+    ask: [],
     tryList: ['我要报修', '厨房水槽下面漏水', '查一下我的工单进度', '物业费怎么交', '楼下能不能停电动车', '有什么活动可以报名', '转人工'],
   },
   form: {
@@ -990,8 +993,10 @@ function urge(text) {
   const no = (text.match(/T\d{9}/) || [])[0];
   const t = (no && findT(no)) || TICKETS.find((x) => OPEN_ST.includes(x.status) && x.status !== '待验收');
   if (!t) return ai('您家现在没有需要催的工单。');
+  if (t.urged) return ai(`「${t.title}」刚催过，同一张单 1 小时内只能催一次，${URGE_AGAIN} 以后可以再催。着急的话可以说「转人工」。`);
   t.urged = true;
-  return ai(`已帮您催单「${t.title}」，${t.worker ? t.worker.name + '和' : ''}维修主管都会收到提醒，有进展会通知您。`);
+  event(t, ME.name, '催单', '');
+  return ai(`已帮您催单「${t.title}」，${t.worker ? t.worker.name + '和' : ''}维修主管都会收到提醒，有进展会通知您。1 小时内同一张单只能催一次。`);
 }
 async function notices() {
   await ai('最近的社区通知：');
@@ -1116,8 +1121,9 @@ function renderDetail() {
   else if (t.status === '已完成' && !t.rated) bar = '<button class="btn" data-off="B1-10">去评价</button>';
   $('#d-bar').innerHTML = bar;
   $('#d-bar').style.display = bar ? 'flex' : 'none';
-  if (t.urged) { const u = $('#d-bar [data-urge]'); if (u) { u.disabled = true; u.textContent = '已催单'; } }
+  if (t.urged) { const u = $('#d-bar [data-urge]'); if (u) { u.disabled = true; u.textContent = `已催单 · ${URGE_AGAIN} 后可再催`; } }
 }
+const URGE_AGAIN = '15:12'; // 演示时钟 14:12 催单，同一张单 1 小时内只能催一次
 function event(t, who, act, note) { t.events.unshift(['今天 14:12', who, act, note]); }
 let sheetPick = '';
 function openSheet(html) { $('#sheet').innerHTML = html; $('#mask').classList.add('on'); }
@@ -1130,7 +1136,7 @@ document.addEventListener('click', (e) => {
     t.urged = true;
     event(t, ME.name, '催单', '');
     renderDetail();
-    toast(`已提醒${t.worker ? t.worker.name + '和' : ''}维修主管`);
+    toast(`已提醒${t.worker ? t.worker.name + '和' : ''}维修主管，1 小时内只能催一次`);
   } else if (e.target.closest('[data-cancel]')) {
     sheetPick = '';
     openSheet(`<h3>取消这张报修？</h3><p>请选原因，师傅和物业会看到</p>
