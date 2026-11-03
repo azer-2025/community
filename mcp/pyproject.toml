@@ -1,0 +1,18 @@
+# MCP 网关与各 MCP 服务的 ruff、pytest 配置。本地：cd mcp && ruff check --fix . && ruff format . && python -m pytest -q
+# 规则与 backend/pyproject.toml 相同。
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "BLE", "DTZ"]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["hello", "gateway"]
+
+[tool.pytest.ini_options]
+# 每个服务是一个包（目录名用下划线），入口 <服务>/server.py；在 mcp/ 下用 python -m <服务>.server 启动
+pythonpath = ["."]
+testpaths = ["hello/tests", "gateway/tests"]
+addopts = "--import-mode=importlib"

@@ -4,15 +4,46 @@
 
 ```
 mcp/
-  gateway/        # W2：服务注册、智能体令牌鉴权、身份注入、审计日志、计量
-  hys-identity/   # W2：身份与授权
-  hys-ticket/     # W2 模拟版 → W3 正式版
-  hys-dispatch/   # W4
-  hys-notify/     # W4
-  hys-eldercare/  # W5
-  hys-handoff/    # W6（B）
-  hys-knowledge/  # W5：FAQ、通知与活动（B）
+  requirements.txt      # 所有 MCP 服务共用：mcp==2.3.0（D-012）；和 backend 分开装，MCP 服务是独立进程。只写 ASCII，中文 Windows 上 pip 按 GBK 读
+  pyproject.toml        # ruff、pytest 配置
+  gateway/              # 网关：W1 骨架（健康检查）；W2 服务注册、智能体令牌鉴权、身份注入、审计日志、计量
+  hello/                # 样例：echo、now 两个工具，联调用
+  hys_identity/         # W2：身份与授权
+  hys_ticket/           # W2 模拟版 → W3 正式版
+  hys_dispatch/         # W4
+  hys_notify/           # W4
+  hys_eldercare/        # W5
+  hys_handoff/          # W6（B）
+  hys_knowledge/        # W5：FAQ、通知与活动（B）
 ```
+
+每个服务是一个 Python 包（目录名用下划线，服务名仍叫 `hys-ticket` 这样），结构照 `hello/`：
+
+```
+hello/
+  __init__.py
+  server.py             # MCPServer + 工具；__main__ 里用 Streamable HTTP 启动
+  tests/test_hello.py   # 契约测试：进程内连服务，列工具、调工具、断言返回
+```
+
+## 本地运行
+
+```powershell
+cd mcp
+python -m venv .venv                 # 必须单独建虚拟环境：mcp 2.3.0 要 starlette>=0.49，和 backend 的 fastapi 0.115.6 冲突（D-012）
+.venv\Scripts\activate               # macOS / Linux：source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+
+python -m gateway.server          # 网关       http://127.0.0.1:8200/mcp ，健康检查 http://127.0.0.1:8200/health
+python -m hello.server            # hello 样例 http://127.0.0.1:8201/mcp
+python -m hello.client            # 另开窗口：列出 hello 的工具，echo、now 各调一次
+
+ruff check --fix . ; ruff format . ; python -m pytest -q    # 提 PR 前，和 CI 的 mcp-test 一样
+```
+
+监听地址默认 `127.0.0.1`，放进容器时设 `MCP_HOST=0.0.0.0`；端口用 `GATEWAY_PORT`、`HELLO_PORT` 改。传输方式统一 Streamable HTTP，端点 `/mcp`（D-012）。
+
+## 约定
 
 - 工具定义以 `docs/mcp-tools.md` 为准，先改文档再写代码。
 - 每个服务带契约测试：每个工具一组输入输出用例，提交时自动跑。
