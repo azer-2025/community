@@ -20,3 +20,9 @@ MCP_GATEWAY_URL = os.getenv("MCP_GATEWAY_URL", "http://127.0.0.1:8200/mcp")
 MCP_GATEWAY_TOKEN = os.getenv("MCP_GATEWAY_TOKEN", "")  # 网关令牌鉴权在 A2-13 做，现在可不填
 AGENT_MAX_TURNS = int(os.getenv("AGENT_MAX_TURNS", "6"))  # 每句话最多调几次模型
 AGENT_TIMEOUT_SECONDS = float(os.getenv("AGENT_TIMEOUT_SECONDS", "60"))  # 每句话的总时限
+
+# 知识库检索：阿里云百炼（D-010）。向量维度是表结构的一部分，见 models.EMBEDDING_DIM。
+DASHSCOPE_API_KEY = os.getenv("DASHSCOPE_API_KEY", "")
+DASHSCOPE_BASE_URL = os.getenv("DASHSCOPE_BASE_URL", "https://dashscope.aliyuncs.com")
+EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "text-embedding-v4")
+RERANK_MODEL = os.getenv("RERANK_MODEL", "qwen3-rerank")

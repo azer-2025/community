@@ -44,7 +44,7 @@ jobs:
         working-directory: backend
     services:
       postgres:
-        image: postgres:16
+        image: pgvector/pgvector:pg16   # 和 docker-compose.yml 一致：PostgreSQL 16 + pgvector
         env:
           POSTGRES_USER: hys
           POSTGRES_PASSWORD: hys_ci_pw
@@ -71,6 +71,12 @@ jobs:
         run: |
           python -m alembic downgrade base
           python -m alembic upgrade head
+      - name: 知识库向量检索在 PostgreSQL + pgvector 上跑一遍
+        env:
+          PG_TEST_URL: ${{ env.DATABASE_URL }}
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pytest -q tests/test_knowledge.py
 
   admin-build:
     name: admin-build

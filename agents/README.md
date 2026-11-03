@@ -26,4 +26,12 @@ python -m app.agent.cli hello-test --tools      # 列出能用的工具
 python -m app.agent.cli hello-test              # 多轮对话，空行退出
 ```
 
+知识库检索（A1-30）：条目存中台 `knowledge_chunk` 表，用命令行写入和试检索（要 `DASHSCOPE_API_KEY`）：
+
+```powershell
+cd backend
+python -m app.agent.kb load tests/data/knowledge_sample.jsonl --collection demo   # 整库替换写入，jsonl 每行 {title, content, source}
+python -m app.agent.kb search "家里停水了怎么办" --collection demo
+```
+
 提示词要点：身份、语气、不知道就转人工；涉及居民数据一律调工具，不编造。

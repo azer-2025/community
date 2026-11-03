@@ -3,7 +3,7 @@
 # 测试服务器上用 deploy/deploy.sh 一条命令部署，见 docs/deploy.md
 services:
   postgres:
-    image: ${POSTGRES_IMAGE:-postgres:16}
+    image: ${POSTGRES_IMAGE:-pgvector/pgvector:pg16}  # PostgreSQL 16 + pgvector 扩展（知识库向量，D-013）
     restart: unless-stopped
     environment:
       POSTGRES_USER: hys
