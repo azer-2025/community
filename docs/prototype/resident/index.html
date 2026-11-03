@@ -284,13 +284,37 @@ textarea.desc { width: 100%; min-height: 96px; border: 0; resize: none; font: in
 .sheet .opts button { height: 50px; border-radius: 12px; border: 1px solid var(--sep); background: var(--card); font-size: 17px; }
 .sheet .opts button.on { border-color: var(--brand); color: var(--brand); background: var(--brand-t); font-weight: 600; }
 .sheet .bar { background: none; border: 0; padding: 16px 0 0; }
+.sheet .info { margin: 0; }
+
+/* ---------- B1-10 评价 / 通知 / 活动 ---------- */
+.rate-card { margin: 12px 16px 0; padding: 20px 16px 18px; text-align: center; }
+.rate-card h3 { font-size: 19px; font-weight: 650; }
+.stars { display: flex; justify-content: center; gap: 6px; margin-top: 14px; }
+.stars button { width: 52px; height: 52px; border: 0; background: none; padding: 0; color: #d1d1d6; display: flex; align-items: center; justify-content: center; }
+.stars button.on { color: var(--orange); }
+.stars svg { width: 40px; height: 40px; fill: currentColor; }
+.star-label { font-size: 17px; font-weight: 600; margin-top: 6px; min-height: 26px; color: var(--label2); }
+.tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.tags button { height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--sep); background: var(--card); font-size: 16px; }
+.tags button.on { border-color: var(--brand); color: var(--brand); background: var(--brand-t); font-weight: 600; }
+.tip { margin: 12px 16px 0; padding: 12px 14px; border-radius: 12px; background: var(--fill); color: var(--label2); font-size: 15px; line-height: 1.5; }
+.li .tx small.ell { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.li .pill { margin-right: 4px; vertical-align: 1px; }
+.art { margin: 12px 16px 0; padding: 20px 18px; }
+.art h2 { font-size: 22px; font-weight: 700; line-height: 1.35; }
+.art .meta { font-size: 14px; color: var(--label3); margin-top: 8px; }
+.art p { font-size: 17px; line-height: 1.75; margin-top: 14px; }
+.act-hero { margin: 12px 16px 0; padding: 18px 16px; }
+.act-hero h2 { font-size: 22px; font-weight: 700; line-height: 1.35; margin-top: 8px; }
+.act-hero p { font-size: 15px; color: var(--label2); margin-top: 4px; }
+.rated { color: var(--orange); letter-spacing: 1px; }
 </style>
 </head>
 <body>
 <div class="viewer">
   <div class="top">
     <h1>居民端原型</h1>
-    <span>B1-08 首页与对话 · B1-09 报修与工单 · 演示数据，可点击 · 给 A 确认可实现性</span>
+    <span>B1-08 首页与对话 · B1-09 报修与工单 · B1-10 评价与通知活动 · 演示数据，可点击 · 给 A 确认可实现性</span>
   </div>
 
   <nav class="side" id="side">
@@ -304,8 +328,11 @@ textarea.desc { width: 100%; min-height: 96px; border: 0; resize: none; font: in
     <button class="pg" data-ticket="T261101006">工单详情 <small>待验收</small></button>
     <button class="pg" data-ticket="T261102018">工单详情 <small>处理中</small></button>
     <h3>B1-10 评价与通知活动</h3>
-    <button class="pg" disabled>评价页 <small>待做</small></button>
-    <button class="pg" disabled>通知 / 活动 <small>待做</small></button>
+    <button class="pg" data-go="rate">评价页 <small>T261024011</small></button>
+    <button class="pg" data-go="notices">社区通知</button>
+    <button class="pg" data-go="notice">通知详情</button>
+    <button class="pg" data-go="acts">社区活动</button>
+    <button class="pg" data-go="act">活动详情</button>
     <h3>B1-11 我的</h3>
     <button class="pg" disabled>我的 / 绑定房屋 <small>待做</small></button>
     <p class="legend">数据全部是演示数据：房屋、工单、通知、活动取自后台演示库的格式；分类、紧急度、时限取自 <code>rules.py</code>。对话是写好的脚本，不调真实智能体。</p>
@@ -368,13 +395,13 @@ textarea.desc { width: 100%; min-height: 96px; border: 0; resize: none; font: in
               <i class="ico"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></i>
               <div><b>查进度</b><small id="home-open">进行中的工单</small></div>
             </button>
-            <button class="ent" data-off="B1-10">
+            <button class="ent" data-go="notices">
               <i class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></i>
-              <div><b>社区通知</b><small>2 条近期通知</small></div>
+              <div><b>社区通知</b><small id="home-nt-n"></small></div>
             </button>
-            <button class="ent" data-off="B1-10">
+            <button class="ent" data-go="acts">
               <i class="ico"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></i>
-              <div><b>活动报名</b><small>2 场可报名</small></div>
+              <div><b>活动报名</b><small id="home-act-n"></small></div>
             </button>
           </div>
 
@@ -384,19 +411,13 @@ textarea.desc { width: 100%; min-height: 96px; border: 0; resize: none; font: in
           </div>
 
           <div class="sec">
-            <div class="sec-h"><h3>社区通知</h3><button data-off="B1-10">全部</button></div>
-            <div class="card list">
-              <button class="li" data-off="B1-10"><div class="tx"><b>11 月 12 日 9:00–15:00 2 单元停水检修</b><small>11月1日</small></div><svg class="ic chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
-              <button class="li" data-off="B1-10"><div class="tx"><b>冬季消防安全提示</b><small>10月29日</small></div><svg class="ic chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
-            </div>
+            <div class="sec-h"><h3>社区通知</h3><button data-go="notices">全部</button></div>
+            <div class="card list" id="home-nt"></div>
           </div>
 
           <div class="sec">
-            <div class="sec-h"><h3>近期活动</h3><button data-off="B1-10">全部</button></div>
-            <div class="card list">
-              <button class="li" data-off="B1-10"><div class="act-date"><b>6</b><small>11月</small></div><div class="tx"><b>银发智能手机课堂</b><small>周五 9:00 · 1 栋架空层活动室 · 剩 9 个名额</small></div><svg class="ic chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
-              <button class="li" data-off="B1-10"><div class="act-date"><b>8</b><small>11月</small></div><div class="tx"><b>周末亲子手工：做灯笼</b><small>周日 14:00 · 小区中心广场 · 剩 11 个名额</small></div><svg class="ic chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
-            </div>
+            <div class="sec-h"><h3>近期活动</h3><button data-go="acts">全部</button></div>
+            <div class="card list" id="home-act"></div>
           </div>
 
           <button class="card human" data-chat="转人工">
@@ -465,6 +486,41 @@ textarea.desc { width: 100%; min-height: 96px; border: 0; resize: none; font: in
         <div class="seg" id="t-seg"><button class="on" data-tab="open">进行中</button><button data-tab="end">已结束</button></div>
         <div class="scroll"><div class="tlist" id="t-list"></div></div>
         <div class="home-ind"></div>
+      </section>
+
+      <!-- B1-10 评价 -->
+      <section class="page" id="p-rate">
+        <div class="nav"><button class="back" data-back><svg class="ic" viewBox="0 0 24 24" style="width:22px;height:22px;stroke-width:2.2"><path d="M15 6l-6 6 6 6"/></svg>返回</button><div class="t"><b>评价服务</b></div><span></span></div>
+        <div class="scroll" id="r-body"></div>
+        <div class="bar"><button class="btn" id="r-submit" disabled>提交评价</button></div>
+        <div class="home-ind" style="background:rgba(250,250,252,.96)"></div>
+      </section>
+
+      <!-- B1-10 社区通知 -->
+      <section class="page" id="p-notices">
+        <div class="nav"><button class="back" data-back><svg class="ic" viewBox="0 0 24 24" style="width:22px;height:22px;stroke-width:2.2"><path d="M15 6l-6 6 6 6"/></svg>返回</button><div class="t"><b>社区通知</b></div><span></span></div>
+        <div class="scroll"><div class="sec" style="margin-top:12px"><div class="card list" id="n-list"></div></div><div class="foot-gap"></div></div>
+        <div class="home-ind"></div>
+      </section>
+      <section class="page" id="p-notice">
+        <div class="nav"><button class="back" data-back><svg class="ic" viewBox="0 0 24 24" style="width:22px;height:22px;stroke-width:2.2"><path d="M15 6l-6 6 6 6"/></svg>返回</button><div class="t"><b>通知详情</b></div><span></span></div>
+        <div class="scroll" id="nd-body"></div>
+        <div class="bar"><button class="btn ghost" data-go="chat">有疑问，问管家</button></div>
+        <div class="home-ind" style="background:rgba(250,250,252,.96)"></div>
+      </section>
+
+      <!-- B1-10 社区活动 -->
+      <section class="page" id="p-acts">
+        <div class="nav"><button class="back" data-back><svg class="ic" viewBox="0 0 24 24" style="width:22px;height:22px;stroke-width:2.2"><path d="M15 6l-6 6 6 6"/></svg>返回</button><div class="t"><b>社区活动</b></div><span></span></div>
+        <div class="seg" id="a-seg"><button class="on" data-atab="open">可报名</button><button data-atab="mine">我的报名</button></div>
+        <div class="scroll"><div class="tlist" id="a-list"></div></div>
+        <div class="home-ind"></div>
+      </section>
+      <section class="page" id="p-act">
+        <div class="nav"><button class="back" data-back><svg class="ic" viewBox="0 0 24 24" style="width:22px;height:22px;stroke-width:2.2"><path d="M15 6l-6 6 6 6"/></svg>返回</button><div class="t"><b>活动详情</b></div><span></span></div>
+        <div class="scroll" id="ad-body"></div>
+        <div class="bar" id="ad-bar"></div>
+        <div class="home-ind" style="background:rgba(250,250,252,.96)"></div>
       </section>
 
       <!-- 工单详情 -->
@@ -609,14 +665,43 @@ function addTicket({ title, category, urgency, desc, photos, via }) {
   return t;
 }
 const findT = (no) => TICKETS.find((t) => t.no === no);
+// 通知：按发布时间倒序，置顶的排最前；只取已发布的
 const NOTICES = [
-  { title: '11 月 12 日 9:00–15:00 2 单元停水检修', date: '11月1日', body: '二次供水泵房检修，请提前储水。' },
-  { title: '冬季消防安全提示', date: '10月29日', body: '请勿在楼道堆放杂物，电动车不得进楼充电。' },
+  {
+    id: 1, title: '11 月 12 日 9:00–15:00 2 单元停水检修', date: '11月1日', pinned: true, body: '二次供水泵房检修，请提前储水。',
+    paras: ['因二次供水泵房年度检修，11 月 12 日（周四）9:00–15:00，2 单元全楼暂停供水。', '请提前储水，检修期间关好家中水龙头，避免来水时漫水。', '如检修延期会另行通知。有疑问可以问社区管家，或拨打物业服务中心电话。'],
+  },
+  {
+    id: 2, title: '冬季消防安全提示', date: '10月29日', body: '请勿在楼道堆放杂物，电动车不得进楼充电。',
+    paras: ['天气转冷，用电、用火增多，请大家注意消防安全。', '楼道、消防通道请勿堆放杂物；电动车不得推进楼内或在家中充电，请到小区集中充电棚充电。', '家中使用取暖器时，人走断电，不要在取暖器上烘烤衣物。'],
+  },
+  {
+    id: 3, title: '1 栋电梯年度检验安排', date: '10月20日', body: '10 月 23 日上午 1 栋 2 号电梯停运检验。',
+    paras: ['10 月 23 日（周五）8:30–11:30，1 栋 2 号电梯停运进行年度检验，1 号电梯正常运行。', '行动不便的老人如需协助，请提前联系管家。'],
+  },
+  {
+    id: 4, title: '物业服务中心办公时间调整', date: '10月8日', body: '自 10 月 10 日起，周末也安排值班。',
+    paras: ['自 10 月 10 日起，物业服务中心工作日 8:30–18:00 办公，周六、周日 9:00–17:00 安排值班。', '夜间报修请直接在社区管家里报修，值班师傅会按紧急程度上门。'],
+  },
 ];
+// 活动：capacity 0 = 不限名额；signed = 已报名人数；mine = 本人已报名
 const ACTIVITIES = [
-  { id: 1, title: '银发智能手机课堂', when: '11月6日 周五 9:00–11:00', place: '1 栋架空层活动室', left: 9 },
-  { id: 2, title: '周末亲子手工：做灯笼', when: '11月8日 周日 14:00–16:00', place: '小区中心广场', left: 11 },
+  { id: 1, title: '银发智能手机课堂', day: 6, when: '11月6日 周五 9:00–11:00', short: '周五 9:00', place: '1 栋架空层活动室', capacity: 20, signed: 11, mine: false, who: '60 岁以上居民', body: '社区志愿者手把手教：微信视频通话、手机挂号、识别诈骗电话。请带上自己的手机，充好电。' },
+  { id: 2, title: '周末亲子手工：做灯笼', day: 8, when: '11月8日 周日 14:00–16:00', short: '周日 14:00', place: '小区中心广场', capacity: 20, signed: 9, mine: false, who: '3–12 岁孩子和家长', body: '材料由物业准备，做好的灯笼可以带回家。一组家庭报一个名额。' },
+  { id: 3, title: '社区义诊：量血压、测血糖', day: 10, when: '11月10日 周二 8:30–11:00', short: '周二 8:30', place: '物业服务中心门口', capacity: 0, signed: 26, mine: false, who: '全体居民', body: '社区卫生服务站医生到小区坐诊，免费量血压、测血糖，测血糖请空腹。' },
+  { id: 4, title: '楼栋邻里茶话会', day: 14, when: '11月14日 周六 15:00–16:30', short: '周六 15:00', place: '1 栋架空层活动室', capacity: 15, signed: 15, mine: false, who: '1 栋居民', body: '和管家、邻居一起喝茶聊天，说说楼里的大事小事。' },
+  { id: 5, title: '重阳节敬老午宴', day: 29, month: 10, when: '10月29日 周四 11:00–13:00', short: '周四 11:00', place: '小区会所餐厅', capacity: 40, signed: 38, mine: true, ended: true, who: '70 岁以上居民', body: '物业和社区一起为老人准备的重阳午宴。' },
 ];
+const CHEV = '<svg class="ic chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
+const actLeft = (a) => (a.capacity ? a.capacity - a.signed : Infinity);
+function actState(a) {
+  if (a.ended) return ['已结束', 'gray'];
+  if (a.mine) return ['已报名', 'blue'];
+  if (actLeft(a) <= 0) return ['名额已满', 'gray'];
+  return ['报名中', 'green'];
+}
+const quota = (a) => (a.capacity ? (actLeft(a) > 0 ? `剩 ${actLeft(a)} 个名额` : '名额已满') : '不限名额');
+const canSign = (a) => !a.ended && !a.mine && actLeft(a) > 0;
 
 // ---------------- 每页数据标注 ----------------
 const ANN = {
@@ -629,6 +714,7 @@ const ANN = {
       ['我的', '子菜单：首页、我的工单、绑定房屋', '路由 <code>/tickets</code>、<code>/bind</code>', 'B'],
       ['进入任一页面', '公众号网页授权拿 openid；没绑定房屋先跳绑定页', '公众号网页授权 W3-A02、手机号绑定 W3-A04', 'A'],
     ],
+    doneRef: 'Issue #37',
     done: [
       'Q1 三个一级菜单「社区管家 / 社区服务 / 我的」；菜单链接都在同一个居民 H5 域名下，网页授权回调域名只配这一个。',
       'Q2 没绑定房屋的居民点任一菜单，先跳绑定页，绑定后回到原来要去的页面。',
@@ -647,6 +733,7 @@ const ANN = {
       ['近期活动', '标题、开始时间、地点、剩余名额', '居民端活动接口（对应 <code>list_activities</code>）', 'B'],
       ['找人工客服', '进入对话页并发起转人工', '同对话页「转人工」', 'B'],
     ],
+    doneRef: 'Issue #37',
     done: [
       'Q3 首页的进行中工单、通知、活动直接调居民端 HTTP 接口，不经过智能体；字段按左边这张表。',
       'Q4 工单接口返回 <code>due_at</code>（ISO 8601 带时区，按 <code>rules.py</code> 时限从建单时间算），前端显示成「今天 16:20 前」。',
@@ -667,6 +754,7 @@ const ANN = {
       ['问答出处', '回答下方显示出处（FAQ 条目名）', '<code>search_faq</code>（B1-12、B1-13 整理中）', 'B'],
       ['转人工', '排队位置、预计等待；坐席接入后显示客服消息', '<code>handoff_to_human</code> / <code>get_queue_status</code>', 'B'],
     ],
+    doneRef: 'Issue #37',
     done: [
       'Q6 每条消息带 <code>type</code> + <code>payload</code>，共 7 种：文字、照片、快捷回复、报修确认卡、工单卡、通知 / 活动卡、系统提示。对话接口（W3-A06）把智能体运行时的输出转成这个格式，前端只认这 7 种。',
       'Q7 建单前居民确认：智能体出确认卡后本轮结束；居民点「确认提交」作为一条消息发回，智能体再调 <code>create_ticket</code>（带幂等键）；点「修改」继续追问。运行时不需要在调工具前停下。',
@@ -688,6 +776,7 @@ const ANN = {
       ['联系电话', '绑定的手机号，脱敏显示，不可改', '居民身份接口', 'A'],
       ['提交', '建单，返回工单号和处理截止时间；带幂等键防止连点重复建单', '表单报修建单接口（报修建单，A）', 'A'],
     ],
+    doneRef: 'Issue #34',
     done: [
       'Q1 紧急度由系统判断，居民不选；主管在后台可以调整。',
       'Q2 居民端字典接口 <code>GET /api/resident/meta</code>（分类、紧急度、时限），前端不写死规则。',
@@ -708,6 +797,7 @@ const ANN = {
       ['提示行', '待验收：「师傅已完成，请确认」；已完成且未评价：「去评价」', '列表接口要返回 <code>rated</code>（是否已评价）', 'A'],
       ['报修', '右上角进入报修表单', '前端跳转', 'B'],
     ],
+    doneRef: 'Issue #34',
     done: [
       'Q5 列表按房屋返回，同一套房的家人能看到彼此报的单。',
       'Q6 列表接口返回 <code>rated</code>（是否已评价）。',
@@ -728,6 +818,7 @@ const ANN = {
       ['确认完成 / 还没修好', '待验收 → 已完成，或退回处理中', '居民验收接口（规则里有这两条流转，居民端还没有接口）', 'B'],
       ['去评价', '跳评价页', 'B1-10 评价页', 'B'],
     ],
+    doneRef: 'Issue #34',
     done: [
       'Q8 师傅电话不直接给居民，一期打到物业客服电话中转，虚拟号二期再看。',
       'Q9 待派单、已派单时居民可以自己取消，必须选原因并写进处理记录；处理中以后只能找客服。',
@@ -738,13 +829,85 @@ const ANN = {
   },
 };
 
+Object.assign(ANN, {
+  rate: {
+    title: '评价页',
+    sub: '工单「已完成」后可评价。入口：工单详情底部「去评价」、我的工单里的「去评价」提示、完工通知里的链接。星级必选，标签和文字选填；提交后回到工单详情显示评价。',
+    rows: [
+      ['工单摘要', '标题、工单号、师傅、完工时间', '工单详情接口（工单进度与催单）', 'B'],
+      ['星级', '1–5 星，每档一句话：非常不满意 / 不满意 / 一般 / 满意 / 非常满意', '评价接口 <code>POST /api/resident/tickets/{no}/rating</code>；智能体用 <code>rate_ticket</code>', 'B'],
+      ['标签', '4–5 星给好评标签，1–3 星给差评标签，可多选', '同上；工单表要加 <code>rating_tags</code>（见问题 1）', 'B'],
+      ['文字', '选填，200 字以内', '工单表已有 <code>comment</code>', 'B'],
+      ['差评', '2 星及以下：提交后提示「管家会联系您」，并提醒管家回访', '差评提醒（W5，评价与回访）', 'B'],
+      ['完工通知里的链接', '模板消息带链接 <code>/rate?t=工单号</code>，点开直达本页', '消息通知（A）发模板消息；链接先过网页授权（W3-A02）', 'A'],
+    ],
+    ask: [
+      '工单表已有 <code>rating</code>、<code>comment</code>，标签要加一个字段 <code>rating_tags</code>（逗号分隔）和评价时间 <code>rated_at</code>，带迁移。工单表是公共表，你看行不行？',
+      '<code>rate_ticket</code> 加可选参数 <code>tags[]</code>，其余不变；确认后我先改 <code>docs/mcp-tools.md</code> 并记决策。',
+      '每张单只能评一次，提交后不能改；完成后 7 天内可评价，过了就不再提示「去评价」。',
+      '完工通知（模板消息，你的消息通知）里带评价链接 <code>/rate?t=工单号</code>，点开先走网页授权，再进评价页。',
+    ],
+  },
+  notices: {
+    title: '社区通知',
+    sub: '已发布的通知，按发布时间倒序，置顶的排最前。从首页「社区通知」入口、首页「全部」、对话里的通知卡进入。',
+    rows: [
+      ['列表', '标题、发布日期、正文第一句、是否置顶', '居民端通知接口 <code>GET /api/resident/notices</code>；智能体用 <code>get_notice</code>', 'B'],
+      ['置顶', '置顶的排在最前，标「置顶」', '置顶是后台功能（W5，通知与活动）；<code>Notice</code> 表要加 <code>pinned</code>', 'B'],
+      ['首页', '首页取最前 2 条', '同一个接口', 'B'],
+    ],
+    ask: [
+      '居民端只返回已发布（<code>published</code>）的通知；W5 做「按楼栋发布」后，只返回居民所在楼栋能看的。<code>Notice</code> 表到时加 <code>pinned</code>、楼栋范围两个字段，带迁移。',
+      '一期不做已读 / 未读。',
+    ],
+  },
+  notice: {
+    title: '通知详情',
+    sub: '标题、发布单位与日期、正文。底部「有疑问，问管家」进入对话页。',
+    rows: [
+      ['正文', '标题、发布日期、正文（纯文本分段）', '<code>GET /api/resident/notices/{id}</code>', 'B'],
+      ['发布单位', '固定显示「汉阳澍物业服务中心」', '前端配置', 'B'],
+      ['问管家', '进入对话页', '前端跳转', 'B'],
+    ],
+    ask: [
+      '通知正文一期用纯文本（后台已有 <code>body</code>），不做图片和富文本。',
+    ],
+  },
+  acts: {
+    title: '社区活动',
+    sub: '分「可报名」（未结束的活动）和「我的报名」（自己报过的，含已结束）。卡片显示时间、地点、名额和状态。',
+    rows: [
+      ['活动卡', '标题、时间、地点、名额（剩 N 个 / 不限 / 已满）、状态', '居民端活动接口 <code>GET /api/resident/activities</code>；智能体用 <code>list_activities</code>', 'B'],
+      ['我的报名', '本人报过的活动', '同一个接口加 <code>mine=1</code>；数据在 <code>Signup</code> 表', 'B'],
+      ['首页', '首页取最近 2 场能报的', '同上', 'B'],
+    ],
+    ask: [],
+  },
+  act: {
+    title: '活动详情',
+    sub: '时间、地点、对象、名额、介绍。底部按钮随状态变化：报名中 →「我要报名」；已报名 →「取消报名」；已满 →「名额已满」；已结束不显示按钮。报名和取消都先弹确认。',
+    rows: [
+      ['活动信息', '标题、时间、地点、适合谁、名额、介绍', '<code>GET /api/resident/activities/{id}</code>', 'B'],
+      ['报名', '确认弹窗显示报名人和手机号（脱敏）', '<code>POST /api/resident/activities/{id}/signup</code>；智能体用 <code>signup_activity</code>', 'B'],
+      ['取消报名', '确认后名额退回', '<code>DELETE /api/resident/activities/{id}/signup</code>', 'B'],
+      ['报名人', '当前登录居民的姓名、手机号', '居民身份接口（W3-A04）', 'A'],
+    ],
+    ask: [
+      '报名按居民算（<code>Signup</code> 表 <code>notice_id</code> + <code>resident_id</code> 唯一）：家人要各自绑定后自己报，不能替家人报。',
+      '活动开始前都可以报名和取消；名额满了显示「名额已满」，一期不做候补。',
+      '报名接口和 <code>signup_activity</code> 都是幂等的：已报名再报，返回已报名；名额在后端用条件更新校验，避免同时报名超出名额。',
+      '活动前一天提醒、签到二维码是 W6 的事，这次原型不画。',
+    ],
+  },
+});
+
 // ---------------- 页面切换 ----------------
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 let stack = [];
 function go(page, push = true) {
   const cur = stack[stack.length - 1];
-  if (cur === page && page !== 'detail') return;
+  if (cur === page && !['detail', 'notice', 'act', 'rate'].includes(page)) return;
   if (push && cur !== page) stack.push(page);
   $$('.page').forEach((p) => p.classList.toggle('on', p.id === 'p-' + page));
   $$('.pg').forEach((b) => b.classList.toggle('on', b.dataset.go === page || (page === 'detail' && b.dataset.ticket === curNo)));
@@ -754,12 +917,18 @@ function go(page, push = true) {
   if (page === 'chat') startChat();
   if (page === 'form') resetForm();
   if (page === 'tickets') renderTickets();
+  if (page === 'rate') renderRate();
+  if (page === 'notices') renderNotices();
+  if (page === 'notice') renderNotice();
+  if (page === 'acts') renderActs();
+  if (page === 'act') renderAct();
   $('#p-' + page).querySelector('.scroll')?.scrollTo(0, 0);
 }
 function back() {
   stack.pop();
   const prev = stack.pop() || 'home';
   if (prev === 'detail') renderDetail();
+  if (prev === 'act') renderAct();
   go(prev);
 }
 let toastTimer;
@@ -783,7 +952,7 @@ function renderAnn(page) {
     <h4>区块与数据来源</h4>
     <table><tr><th>区块</th><th>要用的数据</th><th>来源</th><th>负责</th></tr>${rows}</table>
     ${tryList}
-    ${list('A 已确认（Issue #34）', a.done)}
+    ${list(`A 已确认（${a.doneRef}）`, a.done)}
     ${list('请 A 确认', a.ask)}`;
 }
 
@@ -1000,24 +1169,29 @@ function urge(text) {
 }
 async function notices() {
   await ai('最近的社区通知：');
-  card(`<div class="cc-rows" style="padding-top:8px">${NOTICES.map((n) => `<div class="cc-r" style="display:block"><div style="font-weight:600">${n.title}</div><div style="color:var(--label3);font-size:14px">${n.date} · ${n.body}</div></div>`).join('')}</div>
-    <div class="cc-f"><button class="btn ghost" data-off="B1-10">全部通知</button></div>`);
+  card(`<div class="cc-rows" style="padding-top:8px">${NOTICES.slice(0, 2).map((n) => `<div class="cc-r" style="display:block"><div style="font-weight:600">${n.title}</div><div style="color:var(--label3);font-size:14px">${n.date} · ${n.body}</div></div>`).join('')}</div>
+    <div class="cc-f"><button class="btn ghost" data-go="notices">全部通知</button></div>`);
 }
 async function activities() {
-  await ai('这两场活动还能报名：');
-  for (const a of ACTIVITIES) {
-    card(`<div class="cc-h"><b>${a.title}</b><span class="pill green">剩 ${a.left} 个</span></div>
+  const open = ACTIVITIES.filter(canSign).slice(0, 2);
+  if (!open.length) return ai('最近没有还能报名的活动，有新活动会在社区通知里发布。');
+  await ai(`最近有 ${ACTIVITIES.filter(canSign).length} 场活动还能报名：`);
+  for (const a of open) {
+    card(`<div class="cc-h"><b>${a.title}</b><span class="pill green">${quota(a)}</span></div>
       <div class="cc-rows"><div class="cc-r"><span>时间</span><div>${a.when}</div></div><div class="cc-r"><span>地点</span><div>${a.place}</div></div></div>
-      <div class="cc-f"><button class="btn" data-signup="${a.id}">报名</button></div>`);
+      <div class="cc-f"><button class="btn ghost" data-act="${a.id}">看详情</button><button class="btn" data-signup="${a.id}">报名</button></div>`);
   }
+  add('<div class="row ai"><div class="chips"><button class="chip" data-go="acts">看全部活动</button></div></div>');
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-signup]');
   if (!b || b.disabled) return;
   const a = ACTIVITIES.find((x) => x.id === Number(b.dataset.signup));
+  if (!canSign(a)) { b.disabled = true; b.textContent = actState(a)[0]; return; }
+  signUp(a);
   b.disabled = true;
   b.textContent = '已报名';
-  ai(`已为您报名「${a.title}」，${a.when}，在${a.place}。`);
+  ai(`已为您报名「${a.title}」，${a.when}，在${a.place}。不能去的话，开始前在「社区活动 · 我的报名」里取消。`);
 });
 async function handoff() {
   if (human) return;
@@ -1106,7 +1280,10 @@ function renderDetail() {
   ];
   if (t.photos) rows.push(['我的照片', pics(t.photos)]);
   if (t.donePhotos) rows.push(['完工照片', pics(t.donePhotos)]);
-  if (t.stars) rows.push(['我的评价', '★'.repeat(t.stars) + '☆'.repeat(5 - t.stars)]);
+  if (t.stars) {
+    const extra = [t.rateTags?.join('、'), t.comment && esc(t.comment)].filter(Boolean).join('<br>');
+    rows.push(['我的评价', `<span class="rated">${'★'.repeat(t.stars)}${'☆'.repeat(5 - t.stars)}</span> ${STAR_TEXT[t.stars]}${extra ? `<br><small style="color:var(--label2)">${extra}</small>` : ''}`]);
+  }
   const ev = t.events.map(([at, who, act, note]) => `<div class="tl-i"><b>${act === '建单' ? '提交报修' : act}</b> <small>${who} · ${at}</small>${note ? `<p>${esc(note)}</p>` : ''}</div>`).join('');
   $('#d-body').innerHTML = `
     <div class="card hero"><h2>${t.status}</h2><p>${STATUS_TIP[t.status]}</p>${due}<div class="steps ${closed ? 'closed' : ''}">${steps}</div></div>
@@ -1118,7 +1295,7 @@ function renderDetail() {
   if (t.status === '待派单' || t.status === '已派单') bar = '<button class="btn ghost" data-cancel>取消报修</button><button class="btn" data-urge>催一下</button>';
   else if (t.status === '处理中') bar = '<button class="btn ghost" data-chat="转人工">联系客服</button><button class="btn" data-urge>催一下</button>';
   else if (t.status === '待验收') bar = '<button class="btn ghost" data-reject>还没修好</button><button class="btn" data-accept>确认修好了</button>';
-  else if (t.status === '已完成' && !t.rated) bar = '<button class="btn" data-off="B1-10">去评价</button>';
+  else if (t.status === '已完成' && !t.rated) bar = `<button class="btn" data-rate="${t.no}">去评价</button>`;
   $('#d-bar').innerHTML = bar;
   $('#d-bar').style.display = bar ? 'flex' : 'none';
   if (t.urged) { const u = $('#d-bar [data-urge]'); if (u) { u.disabled = true; u.textContent = `已催单 · ${URGE_AGAIN} 后可再催`; } }
@@ -1167,6 +1344,141 @@ document.addEventListener('click', (e) => {
     closeSheet(); renderDetail(); renderTickets(); toast(`已退回${t.worker.name}`);
   }
 });
+
+// ---------------- B1-10：评价 ----------------
+const STAR_TEXT = ['', '非常不满意', '不满意', '一般', '满意', '非常满意'];
+const GOOD_TAGS = ['上门准时', '修得好', '态度好', '收拾干净', '讲得清楚'];
+const BAD_TAGS = ['来得慢', '没修好', '态度不好', '没收拾干净', '没讲清楚'];
+const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg>';
+let rateNo = 'T261024011';
+const rf = { stars: 0, tags: [] };
+function openRate(no) { rateNo = no; Object.assign(rf, { stars: 0, tags: [], text: '' }); go('rate'); }
+function renderRate() {
+  const t = findT(rateNo);
+  if (t.rated) { // 每张单只能评一次
+    $('#r-body').innerHTML = `<div class="card rate-card"><h3>${esc(t.title)}</h3><div class="stars">${[1, 2, 3, 4, 5].map((n) => `<button class="${n <= t.stars ? 'on' : ''}" disabled>${STAR}</button>`).join('')}</div>
+      <div class="star-label">您已评价：${STAR_TEXT[t.stars]}</div></div>`;
+    $('#r-submit').disabled = true;
+    $('#r-submit').textContent = '已评价';
+    return;
+  }
+  $('#r-submit').textContent = '提交评价';
+  const tags = rf.stars >= 4 ? GOOD_TAGS : rf.stars ? BAD_TAGS : [];
+  const done = t.events.find((x) => x[2] === '已完成');
+  $('#r-body').innerHTML = `
+    <div class="card wk"><div class="avatar">${t.worker.name[0]}</div><div class="tx"><b>${esc(t.title)}</b><small>${t.no} · ${t.worker.name} · ${done ? done[0] + ' 完成' : '已完成'}</small></div></div>
+    <div class="card rate-card"><h3>这次维修您满意吗？</h3>
+      <div class="stars">${[1, 2, 3, 4, 5].map((n) => `<button class="${n <= rf.stars ? 'on' : ''}" data-star="${n}" title="${STAR_TEXT[n]}">${STAR}</button>`).join('')}</div>
+      <div class="star-label">${rf.stars ? STAR_TEXT[rf.stars] : '点星星打分'}</div></div>
+    ${tags.length ? `<div class="fsec"><label>${rf.stars >= 4 ? '哪里做得好（可多选）' : '哪里不满意（可多选）'}</label><div class="tags">${tags.map((g) => `<button class="${rf.tags.includes(g) ? 'on' : ''}" data-tag="${g}">${g}</button>`).join('')}</div></div>` : ''}
+    <div class="fsec"><label>还想说点什么（选填）</label><div class="card"><textarea class="desc" id="r-text" maxlength="200" placeholder="说说师傅做得好的地方，或者哪里还要改进"></textarea><div class="desc-n"><span id="r-n">0</span>/200</div></div></div>
+    ${rf.stars && rf.stars <= 2 ? '<div class="tip">提交后会转给物业管家，管家会联系您了解情况。</div>' : ''}
+    <div class="foot-gap"></div>`;
+  $('#r-text').value = rf.text || '';
+  $('#r-n').textContent = $('#r-text').value.length;
+  $('#r-submit').disabled = !rf.stars;
+}
+$('#p-rate').addEventListener('input', (e) => { if (e.target.id === 'r-text') { rf.text = e.target.value; $('#r-n').textContent = rf.text.length; } });
+$('#p-rate').addEventListener('click', (e) => {
+  const st = e.target.closest('[data-star]');
+  const tg = e.target.closest('[data-tag]');
+  if (st) {
+    const n = Number(st.dataset.star);
+    if ((n >= 4) !== (rf.stars >= 4)) rf.tags = []; // 好评、差评标签不混选
+    rf.stars = n;
+  } else if (tg) {
+    const g = tg.dataset.tag;
+    rf.tags = rf.tags.includes(g) ? rf.tags.filter((x) => x !== g) : [...rf.tags, g];
+  } else return;
+  const y = $('#r-body').scrollTop;
+  renderRate();
+  $('#r-body').scrollTop = y;
+});
+$('#r-submit').onclick = () => {
+  const t = findT(rateNo);
+  Object.assign(t, { rated: true, stars: rf.stars, rateTags: rf.tags, comment: (rf.text || '').trim() });
+  event(t, ME.name, '评价', `${rf.stars} 星${rf.tags.length ? ' · ' + rf.tags.join('、') : ''}`);
+  rf.text = '';
+  renderTickets();
+  toast(rf.stars <= 2 ? '已提交，管家会尽快联系您' : '感谢您的评价');
+  curNo = t.no;
+  if (stack[stack.length - 2] === 'detail') back();
+  else { stack.pop(); renderDetail(); go('detail'); }
+};
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-rate]'); if (b) openRate(b.dataset.rate); });
+
+// ---------------- B1-10：通知 ----------------
+let noticeId = 1;
+const sortedNotices = () => [...NOTICES].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+const noticeLi = (n) => `<button class="li" data-notice="${n.id}"><div class="tx"><b>${n.pinned ? '<span class="pill orange">置顶</span>' : ''}${n.title}</b><small class="ell">${n.date} · ${n.body}</small></div>${CHEV}</button>`;
+function renderNotices() { $('#n-list').innerHTML = sortedNotices().map(noticeLi).join(''); }
+function renderNotice() {
+  const n = NOTICES.find((x) => x.id === noticeId);
+  $('#nd-body').innerHTML = `<div class="card art">${n.pinned ? '<span class="pill orange">置顶</span>' : ''}<h2>${n.title}</h2>
+    <div class="meta">汉阳澍物业服务中心 · ${n.date}发布</div>${n.paras.map((x) => `<p>${x}</p>`).join('')}</div><div class="foot-gap"></div>`;
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-notice]'); if (b) { noticeId = Number(b.dataset.notice); go('notice'); } });
+
+// ---------------- B1-10：活动 ----------------
+let actId = 1;
+let atab = 'open';
+function signUp(a) { a.signed += 1; a.mine = true; renderHomeInfo(); }
+function unSign(a) { a.signed -= 1; a.mine = false; renderHomeInfo(); }
+function actCard(a) {
+  const [st, tone] = actState(a);
+  return `<button class="card tk" data-act="${a.id}">
+    <div class="tk-top"><b>${a.title}</b><span class="pill ${tone}">${st}</span></div>
+    <div class="tk-meta"><span>${a.when}</span></div>
+    <div class="tk-meta"><span>${a.place}</span><em>${a.ended ? '' : quota(a)}</em></div></button>`;
+}
+function renderActs() {
+  const list = atab === 'open' ? ACTIVITIES.filter((a) => !a.ended) : ACTIVITIES.filter((a) => a.mine);
+  $('#a-list').innerHTML = list.length ? list.map(actCard).join('') : `<div class="empty">${atab === 'open' ? '暂时没有活动' : '还没有报名过活动'}</div>`;
+  $$('#a-seg button').forEach((b) => b.classList.toggle('on', b.dataset.atab === atab));
+}
+$('#a-seg').onclick = (e) => { const b = e.target.closest('[data-atab]'); if (b) { atab = b.dataset.atab; renderActs(); } };
+function renderAct() {
+  const a = ACTIVITIES.find((x) => x.id === actId);
+  const [st, tone] = actState(a);
+  const rows = [['时间', a.when], ['地点', a.place], ['适合', a.who], ['名额', a.capacity ? `${a.capacity} 人 · 已报 ${a.signed} 人` : `不限 · 已报 ${a.signed} 人`]];
+  if (a.mine && !a.ended) rows.push(['报名人', `${ME.name} · 138****5621`]);
+  $('#ad-body').innerHTML = `<div class="card act-hero"><span class="pill ${tone}">${st}</span><h2>${a.title}</h2><p>${a.ended ? '活动已结束' : a.mine ? `您已报名，${a.short} 见` : quota(a)}</p></div>
+    <div class="card info">${rows.map(([k, v]) => `<div class="cc-r"><span>${k}</span><div>${v}</div></div>`).join('')}</div>
+    <div class="card art" style="padding:16px 18px"><p style="margin:0">${a.body}</p></div><div class="foot-gap"></div>`;
+  let bar = '';
+  if (a.ended) bar = '';
+  else if (a.mine) bar = '<button class="btn ghost" data-unsign>取消报名</button>';
+  else if (actLeft(a) <= 0) bar = '<button class="btn" disabled>名额已满</button>';
+  else bar = '<button class="btn" data-sign>我要报名</button>';
+  $('#ad-bar').innerHTML = bar;
+  $('#ad-bar').style.display = bar ? 'flex' : 'none';
+}
+document.addEventListener('click', (e) => {
+  const a = ACTIVITIES.find((x) => x.id === actId);
+  const open = e.target.closest('[data-act]');
+  if (open) { actId = Number(open.dataset.act); go('act'); return; }
+  if (e.target.closest('[data-sign]')) {
+    openSheet(`<h3>报名「${a.title}」</h3><p>${a.when} · ${a.place}</p>
+      <div class="card info"><div class="cc-r"><span>报名人</span><div>${ME.name}</div></div><div class="cc-r"><span>手机号</span><div>138****5621</div></div></div>
+      <div class="bar"><button class="btn ghost" data-sheet-close>再想想</button><button class="btn" data-sign-ok>确认报名</button></div>`);
+  } else if (e.target.closest('[data-sign-ok]')) {
+    signUp(a); closeSheet(); renderAct(); toast('报名成功');
+  } else if (e.target.closest('[data-unsign]')) {
+    openSheet(`<h3>取消报名？</h3><p>名额会让给其他居民；活动开始前还可以再报</p>
+      <div class="bar"><button class="btn ghost" data-sheet-close>不取消</button><button class="btn" data-unsign-ok>确认取消</button></div>`);
+  } else if (e.target.closest('[data-unsign-ok]')) {
+    unSign(a); closeSheet(); renderAct(); toast('已取消报名');
+  }
+});
+
+// ---------------- 首页：通知与活动 ----------------
+function renderHomeInfo() {
+  $('#home-nt').innerHTML = sortedNotices().slice(0, 2).map((n) => `<button class="li" data-notice="${n.id}"><div class="tx"><b>${n.pinned ? '<span class="pill orange">置顶</span>' : ''}${n.title}</b><small>${n.date}</small></div>${CHEV}</button>`).join('');
+  const open = ACTIVITIES.filter(canSign);
+  $('#home-act').innerHTML = ACTIVITIES.filter((a) => !a.ended).slice(0, 2).map((a) => `<button class="li" data-act="${a.id}"><div class="act-date"><b>${a.day}</b><small>${a.month || 11}月</small></div><div class="tx"><b>${a.title}</b><small>${a.short} · ${a.place} · ${a.mine ? '已报名' : quota(a)}</small></div>${CHEV}</button>`).join('');
+  $('#home-nt-n').textContent = `${NOTICES.length} 条近期通知`;
+  $('#home-act-n').textContent = open.length ? `${open.length} 场可报名` : '暂无可报名';
+}
 
 // ---------------- B1-09：报修表单 ----------------
 const form = { cat: '', pics: 0 };
@@ -1223,6 +1535,7 @@ $('#inbar').addEventListener('submit', (e) => {
 });
 
 renderTickets();
+renderHomeInfo();
 const q = new URLSearchParams(location.search);
 if (q.get('t')) openTicket(q.get('t'));
 else go(q.get('p') || 'home');
