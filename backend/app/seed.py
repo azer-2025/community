@@ -101,8 +101,8 @@ def seed_if_empty(db: Session) -> None:
         ("admin", "平台管理员", "admin"),
         ("guanjia", "周管家", "manager"),
         ("zhuguan", "陈主管", "supervisor"),
-        ("zhiban", "值班-刘", "duty"),
-        ("kefu", "客服-王", "cs"),
+        ("zhiban", "刘值班", "duty"),
+        ("kefu", "王客服", "cs"),
     ]:
         db.add(Staff(username=username, name=name, role=role, password_hash=hash_password(DEMO_PASSWORD)))
 
@@ -325,7 +325,7 @@ def seed_if_empty(db: Session) -> None:
             status="handled",
             created_at=at,
             handled_at=at + timedelta(seconds=rng.randint(40, 600)),
-            handled_by="值班-刘",
+            handled_by="刘值班",
             outcome=rng.choice(["误触", "已联系家属处理", "上门查看无碍"]),
         )
         a.events.append(AlertEvent(at=at, text=f"{rules.ALERT_KIND[kind]}触发（设备 {e.device_id}）"))
@@ -334,7 +334,7 @@ def seed_if_empty(db: Session) -> None:
                 at=at + timedelta(seconds=3), text=f"已电话 + 短信通知 {e.contacts[0].relation} {e.contacts[0].name}"
             )
         )
-        a.events.append(AlertEvent(at=a.handled_at, text=f"值班-刘 确认已处置：{a.outcome}"))
+        a.events.append(AlertEvent(at=a.handled_at, text=f"刘值班 确认已处置：{a.outcome}"))
         db.add(a)
     # 一条进行中的“未报平安”
     lazy = elders[3]
@@ -415,11 +415,11 @@ def seed_if_empty(db: Session) -> None:
     # MCP 注册表与智能体
     services = [
         ("hys-identity", "get_current_user,get_household,list_members,check_consent", "成员 A"),
-        ("hys-ticket", "create_ticket,get_ticket,list_my_tickets,rate_ticket,escalate", "成员 A"),
+        ("hys-ticket", "create_ticket,get_ticket,list_my_tickets,rate_ticket,escalate", "成员 A / B"),
         ("hys-dispatch", "recommend_assignee,assign,reassign", "成员 A"),
         ("hys-notify", "send_sms,send_template,get_delivery_status", "成员 A"),
         ("hys-eldercare", "get_alert_status,acknowledge_alert,checkin", "成员 A"),
-        ("hys-handoff", "handoff_to_human,get_queue_status", "成员 A"),
+        ("hys-handoff", "handoff_to_human,get_queue_status", "成员 B"),
         ("hys-knowledge", "search_faq,get_notice,list_activities,signup_activity", "成员 B"),
     ]
     for name, tools, owner in services:
