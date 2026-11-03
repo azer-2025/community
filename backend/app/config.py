@@ -10,3 +10,13 @@ TOKEN_TTL_HOURS = int(os.getenv("TOKEN_TTL_HOURS", "12"))
 # 开发模式：启动时灌入演示数据，并开放 /api/dev/* 模拟接口（呼救、转人工）。生产环境必须关掉。
 DEV_MODE = os.getenv("DEV_MODE", "1") == "1"
 ADMIN_DIST = Path(os.getenv("ADMIN_DIST", str(REPO_DIR / "web" / "admin" / "dist")))
+
+# 智能体运行时（D-013）。密钥只放环境变量，不进仓库（A1-28）。
+AGENTS_DIR = Path(os.getenv("AGENTS_DIR", str(REPO_DIR / "agents")))
+DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY", "")
+DEEPSEEK_BASE_URL = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
+DEEPSEEK_MODEL = os.getenv("DEEPSEEK_MODEL", "deepseek-flash")  # D-009
+MCP_GATEWAY_URL = os.getenv("MCP_GATEWAY_URL", "http://127.0.0.1:8200/mcp")
+MCP_GATEWAY_TOKEN = os.getenv("MCP_GATEWAY_TOKEN", "")  # 网关令牌鉴权在 A2-13 做，现在可不填
+AGENT_MAX_TURNS = int(os.getenv("AGENT_MAX_TURNS", "6"))  # 每句话最多调几次模型
+AGENT_TIMEOUT_SECONDS = float(os.getenv("AGENT_TIMEOUT_SECONDS", "60"))  # 每句话的总时限

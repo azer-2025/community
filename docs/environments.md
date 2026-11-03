@@ -8,6 +8,7 @@
 |---|---|---|---|---|
 | 本地 | http://127.0.0.1:8100/ | http://127.0.0.1:8100/docs | SQLite `backend/data/community.db` | 自己开发、调试 |
 | 本地前端热更新 | http://127.0.0.1:5173/ | — | 同上（`/api` 转发到 8100） | 改后台页面 |
+| 本地 MCP | 网关 http://127.0.0.1:8200/mcp（健康检查 `/health`），hello 样例 8201 | — | — | 智能体联调，启动见 `mcp/README.md` |
 | 测试 | http://39.103.58.134:8100/ | http://39.103.58.134:8100/docs | PostgreSQL 16（容器内，不对外） | 合并后演示、联调、给物业看 |
 | 正式 | 未建 | — | — | W7 试点上线前建 |
 
@@ -46,8 +47,18 @@
 
 | 服务 | 用途 | 决策 | 状态 |
 |---|---|---|---|
-| DeepSeek API（`deepseek-chat`） | 智能体推理 | D-009 | 待接入（A1-26） |
+| DeepSeek API（`deepseek-flash`） | 智能体推理 | D-009 | 已接入（A1-26），A 的账号，预付费 |
 | 阿里云百炼 `text-embedding-v4` / `gte-rerank` | 知识库嵌入、重排序 | D-010 | 待接入（A1-27） |
 | GitHub `azer-2025/community` | 代码、PR、CI、计划 Issue | D-006 | 使用中 |
 
 API 密钥只放服务器 `.env` 和各自本机的环境变量，不进仓库（A1-28）。
+
+智能体运行时用到的环境变量（默认值见 `backend/app/config.py`）：
+
+| 变量 | 说明 |
+|---|---|
+| `DEEPSEEK_API_KEY` | 必填，找 A 要；Windows 本机设成用户环境变量：`[Environment]::SetEnvironmentVariable('DEEPSEEK_API_KEY', '<密钥>', 'User')`，重开终端生效 |
+| `DEEPSEEK_MODEL` | 默认 `deepseek-flash` |
+| `MCP_GATEWAY_URL` | 默认 `http://127.0.0.1:8200/mcp` |
+| `MCP_GATEWAY_TOKEN` | 网关令牌，A2-13 做鉴权后必填 |
+| `AGENT_MAX_TURNS`、`AGENT_TIMEOUT_SECONDS` | 每句话最多调几次模型（默认 6）、总时限秒数（默认 60） |

@@ -95,7 +95,13 @@
 - 决定：智能体的推理模型调用 DeepSeek API，模型用 `deepseek-chat`（非思考模式），不用 `deepseek-reasoner`。
 - 理由：没有 GPU，先用已备案模型的 API；客服对话和调用工具要响应快，`deepseek-chat` 比思考模式快、价格低。
 - 谁同意：A、B
-- 关联：A1-11、`docs/architecture.md`「模型」
+- 2026-11-03 补记（A1-26，接入时实测，待 B 确认）：
+  - 模型名改用 `deepseek-flash`（DeepSeek-V4.1-Flash）。DeepSeek 现在的官方文档只列 `deepseek-flash`、`deepseek-v4-pro` 两个模型，`deepseek-chat` 已不在文档里，调用时实际转到 `deepseek-flash`；为免旧名哪天下线，配置里直接写新名（环境变量 `DEEPSEEK_MODEL` 可改）。
+  - 非思考模式：`deepseek-flash` 默认先思考再答，请求里带 `"thinking": {"type": "disabled"}` 关掉。实测同一道题关掉后 1.3 秒、不产生思考 token，开着 2.1 秒、多 55 个思考 token。工具调用正常（约 1 秒返回一次调用）。
+  - 单价（2026-11-03 官网，元 / 百万 token）：输入缓存命中 0.02、未命中 1、输出 4（空闲时段）；北京时间工作日 9:00–12:00、14:00–18:00 为高峰，价格翻倍。
+  - 限流：并发 2500（`deepseek-flash`），没有按分钟的调用次数限制；智能体自己的调用上限由网关限流（A2-20）和运行时的轮数上限控制。
+  - 账户为预付费，接入时余额 3.44 元，由 A 充值。
+- 关联：A1-11、A1-26、`docs/architecture.md`「模型」、`backend/app/agent/llm.py`
 
 ## D-010 嵌入用阿里云百炼 text-embedding-v4（1024 维），重排序用 gte-rerank
 
@@ -122,7 +128,8 @@
   - 传输方式用 Streamable HTTP：网关、各业务 MCP 都是独立 HTTP 服务，端点 `/mcp`；智能体运行时连网关，网关再连业务 MCP。不用 stdio（要和调用方同机同进程起，网关转发不了），不用 SSE（协议里已被 Streamable HTTP 取代）。
   - 目录：每个服务是 `mcp/` 下的一个 Python 包，目录名用下划线（`mcp/hys_ticket/`，服务名仍叫 `hys-ticket`），入口 `server.py`，在 `mcp/` 下用 `python -m <目录>.server` 启动。MCP 和 backend 分开装依赖，各是独立进程。
   - 本地端口：网关 8200，hello 样例 8201，之后的业务 MCP 从 8202 往后排。
-  - 依赖冲突：`mcp==2.3.0` 经 `sse-starlette` 要求 `starlette>=0.49`，backend 现在的 `fastapi==0.115.6` 要求 `starlette<0.42`，装在同一个环境会把后端弄坏。所以 `mcp/` 用自己的虚拟环境（`mcp/.venv`）。智能体运行时在 backend 里要用 SDK 客户端（A1-21），到时先把 backend 的 fastapi 升到支持新 starlette 的版本，单独一个 PR。
+  - 依赖冲突：`mcp==2.3.0` 经 `sse-starlette` 要求 `starlette>=0.49`，backend 现在的 `fastapi==0.115.6` 要求 `starlette<0.42`，装在同一个环境会把后端弄坏。所以 `mcp/` 用自己的虚拟环境（`mcp/.venv`）。
+  - 2026-11-03 补记（A1-21）：智能体运行时在 backend 里要用 SDK 客户端，backend 已升到 `fastapi==0.162.0`（支持 starlette 1.x）并加上 `mcp==2.3.0`，冲突解除，全部测试通过。`mcp/` 仍保留自己的依赖清单（独立进程），本地可以继续用 `mcp/.venv`，也可以和 backend 装在同一个环境。
 - 理由：和后端同为 Python，工具定义、鉴权、数据访问可以复用后端代码；官方 SDK 跟进协议更新。
 - 谁同意：A、B
 - 关联：A1-11、A1-23、A1-24、A1-25、`docs/mcp-tools.md`、`mcp/README.md`
