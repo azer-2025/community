@@ -1,0 +1,18 @@
+# PostgreSQL 16 + pgvector（知识库向量，D-013）。由仓库根目录的 docker-compose.yml 引入，相对路径按仓库根目录算。
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:-pgvector/pgvector:pg16}  # PostgreSQL 16 + pgvector 扩展（知识库向量，D-013）
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hys
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hys_dev_pw}
+      POSTGRES_DB: hys
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hys"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  pgdata:

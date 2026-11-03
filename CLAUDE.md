@@ -39,9 +39,33 @@
 | 人工转接与坐席 | 人工转接 MCP、坐席接待、下班排队 | B |
 | 看板与数据导出 | 概览看板、运营日报、导出与验收数据、线上前端问题 | B |
 
+一期新增的服务、新端和公共底座（按 Issue #55，A1-42）。后端域名在 `backend/app/` 各包里用同一个名字；居民端、企业端页面放在各端的 `services/<域>/` 下；MCP、智能体目录和完整对照见 `docs/ownership.md` 第 4 节。
+
+| 服务 / 端 | 对象 | 负责 | 后端域 | 用在哪个端 |
+|---|---|---|---|---|
+| AI 相册 | 家庭居民 | A | `album` | 居民端 |
+| AI 家庭安防 | 家庭居民 | A | `security_home` | 居民端 + 设备 |
+| AI 问诊（健康咨询与导诊） | 银发 / 医疗 | A | `health` | 居民端 + 卫生服务中心工作台 |
+| AI 用药提醒 | 银发 / 医疗 | A | `medication` | 居民端 + 外呼 |
+| 跌倒识别、设备接入 | 银发 | A | `devices` | 设备 + 后台 |
+| AI 视频巡检 | 物业 | A | `patrol` | 后台 + 摄像头 |
+| 物业缴费、支付 | 家庭居民 | A | `bills`、`payments` | 居民端（家庭管家缴费） |
+| 企业知识库、AI 办公助手、企业端壳子 | 写字楼企业 | A | `enterprise_kb`、`office`、`enterprise` | 企业端 `web/enterprise/` |
+| 多模态模型（看图、生图、语音识别）、对象存储 | 公共底座 | A | `backend/app/ai/`、`storage` | — |
+| AI 绘画 | 家庭居民 | B | `drawing` | 居民端 |
+| AI 生活助手、服务商端 | 家庭居民 | B | `life` | 居民端 + 服务商端 |
+| AI 惠民政策助手 | 家庭居民 | B | `policy` | 居民端 |
+| AI 成长伙伴 | 儿童 | B | `study` | 居民端（儿童模式） |
+| AI 网格助手 | 物业 / 社区 | B | `grid` | 后台 + 手机 |
+| AI 店长、商户端壳子 | 商户 | B | `shop`、`merchant` | 商户端 `web/merchant/` |
+| AI 营销内容 | 商户 | B | `marketing` | 商户端 + 居民端「周边好店」 |
+| 政策申报助手 | 写字楼企业 | B | `policy_apply` | 企业端（B 的目录 `services/policy-apply/`） |
+| 快递（家庭管家查快递） | 家庭居民 | B | `parcels` | 居民端对话 |
+| 家庭管家智能体接入各服务、居民端壳子 | 家庭居民 | B | — | 居民端 `web/resident/` |
+
 每个文件归谁、新功能的文件放哪，见 `docs/ownership.md`。后端一个功能域在 `models/`、`routers/`、`rules/`、`services/`、`serial/`、`seed/` 里各一个同名文件（没有的就不建），新增功能域只加文件，不改任何汇总文件；MCP 放 `mcp/hys_<功能>/`（目录名用下划线，见 D-012），智能体放 `agents/<智能体>/`。
 
-还没拆开、两人都会改的公共文件：`web/admin/src/App.tsx`、`nav.ts`、`api.ts`、`types.ts`、`ui.tsx`、`styles.css`（B1-27～B1-30 拆分），`docs/mcp-tools.md`（A1-39 拆分），`docs/decisions.md`（A1-38 拆分）。改这些文件，以及 `docs/ownership.md` 第 5 节列出的有唯一维护人的文件时：
+还没拆开、两人都会改的公共文件：`web/admin/src/App.tsx`、`nav.ts`、`api.ts`、`types.ts`、`ui.tsx`、`styles.css`（B1-27～B1-30 拆分）。改这些文件，以及 `docs/ownership.md` 第 5 节列出的有唯一维护人的文件时：
 
 - 只加自己功能的部分（新表、新字段、新路由、新菜单项、新类型），不顺手重排、改名或格式化别人的代码，减少冲突。
 - 改了会影响对方功能的公共部分（已有表字段、`ui.tsx` 组件、`styles.css` 已有样式、`api.ts` 请求方法、已有规则），在 PR 描述里写明影响到哪些页面或接口，对方审核时要回归自己的功能。
@@ -54,7 +78,19 @@
 - 不直接推送 `main`（仓库没开分支保护，靠约定），一律走 PR。个人分支命名 `a/功能`、`b/功能`，如 `a/ticket-mcp`、`b/resident-h5`。
 - 一个功能点一个 PR；同一功能里连着做的几个功能点可以合成一个 PR，描述里列全编号。标题写「编号 功能点」（编号即计划表里的 `A3-07`、`B5-24`、`AB4-02`，如「A3-07 create_ticket 工具」）或「类型: 摘要」，CI 的 `pr-title` 会检查；按 PR 模板填写改了什么、怎么测的。
 - 开工先拉取 `main`；提 PR 前先合并最新 `main`，冲突由提 PR 的人解决。
-- 合并前两条都要满足：CI（`backend-test`、`backend-migrate-pg`、`admin-build`、`mcp-test`、`secret-scan`、`pr-title`）全绿；**对方在 PR 上点了 Approve**。不合并自己没被审过的 PR——仓库没开分支保护，GitHub 不会拦，靠两人自觉。审核不设时限，对方看到就审（D-008）；审核意见改完后请对方再看一次。
+- 合并前两条都要满足：PR 上显示的 CI 检查全绿（见下表）；**对方在 PR 上点了 Approve**。不合并自己没被审过的 PR——仓库没开分支保护，GitHub 不会拦，靠两人自觉。审核不设时限，对方看到就审（D-008）；审核意见改完后请对方再看一次。
+- CI 按端拆成多个 workflow（`.github/workflows/ci-<端>.yml`，A1-41），改到哪些路径就跑哪些检查，没改到的不跑、PR 上也不显示。必过检查：
+
+  | 改动路径 | 必须全绿的检查 |
+  |---|---|
+  | 任何改动 | `secret-scan`、`pr-title` |
+  | `backend/`、`docs/`、`agents/` | `backend-test`、`backend-migrate-pg` |
+  | `web/admin/` | `admin-build` |
+  | `mcp/`、`docs/mcp-tools/` | `mcp-test` |
+  | `web/merchant/` | `merchant-build` |
+  | `web/enterprise/` | `enterprise-build` |
+
+  新端（如 `web/resident/`）建目录时，由 A 照 `ci-merchant.yml` 加一个 workflow 并补进上表；各端 `package.json` 要有 `lint`（`biome ci .`）和 `build`（`tsc --noEmit && vite build`）。
 - 提交信息格式：`类型: 摘要`，摘要用中文写清改了什么。
 
   | 类型 | 用于 |
@@ -79,7 +115,7 @@
 
 ## 4. MCP 规范
 
-- 工具定义以 `docs/mcp-tools.md` 为准：**先改文档、两人同意并记入决策记录（`docs/decisions.md`），再写代码**。
+- 工具定义以 `docs/mcp-tools/<服务>.md` 为准（一个服务一个文件，格式见同目录 `README.md`）：**先改文档、两人同意并记入决策记录（`docs/decisions/`，A 用 D-100 起、B 用 D-200 起），再写代码**。`mcp/tests/test_tools_doc.py` 会把文档和写好的服务逐个工具比对。
 - 居民身份不作为工具参数：网关把 `user_id`、`household_id`、`agent`、`trace_id` 注入调用上下文，工具只从上下文取，不接受模型传入的用户编号。
 - 返回统一为 `{"ok": true, "data": ...}` 或 `{"ok": false, "error": {"code": "...", "message": "给居民看的一句话"}}`。
 - 风险等级：读 / 写 / 交易。写和交易类工具必须支持幂等键（如 `idempotency_key`），网关做限流。
@@ -103,7 +139,7 @@
   ```
 
   - 已合并到 `main` 的迁移文件不再改，要改就再加一个新迁移。
-  - 两人各加了迁移、先后合并时会出现两个 head，测试会失败。后合并的人先合并最新 `main`，把自己迁移文件里的 `down_revision` 改成对方那个迁移的编号，再 `upgrade head`。
+  - 两人各加了迁移、先后合并时会出现两个 head，CI 的「迁移只能有一个 head」和测试都会失败。后合并的人先合并最新 `main`，把自己迁移文件里的 `down_revision` 改成对方那个迁移的编号，再 `upgrade head`。
   - 本地 SQLite 和服务器 PostgreSQL 用同一套迁移；CI 会在 PostgreSQL 上再跑一遍迁移。
 - 权限用 `deps.require(*roles)` 声明，不在接口里手写角色判断。
 - 时间：库里存不带时区的 UTC（`timeutil.utcnow()`），输出用 `timeutil.iso()`。「今天」、按天统计一律按北京时间：`timeutil.cn_today()`、`cn_date()`、`cn_day_start()`，不用 `date.today()` / `datetime.now()`（服务器是 UTC，北京时间 0–8 点会算成前一天；ruff 的 DTZ 规则会拦）。

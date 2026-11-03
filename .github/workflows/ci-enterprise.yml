@@ -1,0 +1,37 @@
+# 企业端（web/enterprise/，A）：biome + 类型检查 + 构建。目录建好之前不会触发
+# 只按 web/enterprise/ 触发、不含本文件：本文件在端目录建好之前就存在，改它时没有东西可构建。
+# 按端拆 workflow（A1-41）：只有改到下面这些路径的 PR 才跑，改哪端跑哪端；哪些改动必须过哪些检查见 CLAUDE.md 第 2 节。
+name: enterprise
+
+on:
+  pull_request:
+    paths:
+      - web/enterprise/**
+  push:
+    branches: [main]
+    paths:
+      - web/enterprise/**
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  enterprise-build:
+    name: enterprise-build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web/enterprise
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/enterprise/package-lock.json
+      - run: npm ci
+      # 和管理后台一样：package.json 里要有 lint（biome ci .）和 build（tsc --noEmit && vite build）
+      - name: biome（代码检查 + 格式）
+        run: npm run lint
+      - run: npm run build

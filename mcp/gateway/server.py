@@ -39,7 +39,7 @@ SERVICES: dict[str, str | MCPServer] = parse_services(
 
 
 async def collect_tools() -> dict[str, tuple[Tool, str | MCPServer]]:
-    """连每个下游服务列工具 → {工具名: (工具定义, 所在服务)}。工具名在全部服务里必须唯一（docs/mcp-tools.md）。"""
+    """连每个下游服务列工具 → {工具名: (工具定义, 所在服务)}。工具名在全部服务里必须唯一（docs/mcp-tools/）。"""
     tools: dict[str, tuple[Tool, str | MCPServer]] = {}
     for service, target in SERVICES.items():
         async with Client(target) as client:

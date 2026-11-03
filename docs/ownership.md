@@ -17,6 +17,10 @@
 | 测试 | `backend/tests/test_<域>*.py` | — |
 | 迁移 | `backend/migrations/versions/` | 各写各的；后合并的人把 `down_revision` 改成最新（`CLAUDE.md` 第 5 节） |
 | MCP 服务 | `mcp/hys_<服务>/` | 网关注册表 |
+| MCP 工具文档 | `docs/mcp-tools/<服务>.md` | `mcp/tests/test_tools_doc.py` 逐文件与 `mcp/hys_<服务>/` 比对 |
+| 决策记录 | `docs/decisions/D-编号-英文短名.md`，A 用 D-100～D-199、B 用 D-200～D-299 | `backend/tests/test_decisions.py` 检查编号 |
+| 部署配置 | `deploy/compose/<服务>.yml`（需要单独起容器的服务才有） | 在 `docker-compose.yml` 的 `include` 里加一行 |
+| CI | 各端一个 `.github/workflows/ci-<端>.yml`，按路径触发 | 新端的 workflow 由 A 加 |
 | 智能体 | `agents/<智能体>/` | — |
 
 引用一律从具体文件导入，如 `from app.models.tickets import Ticket`、`from app.rules.tickets import URGENCY_LIMIT`。包内以下划线开头的文件（如 `seed/_common.py`）是包内工具，不算功能域。
@@ -94,11 +98,10 @@
 | 文件 | 维护人 |
 |---|---|
 | `CLAUDE.md`、`README.md`、`docs/ownership.md`、`docs/services.md`、`docs/architecture.md`、`docs/environments.md` | A |
-| `.github/`（`ci.yml`、PR 模板、CODEOWNERS）、`Dockerfile`、`docker-compose.yml`、`deploy/` | A |
+| `.github/`（`workflows/`、PR 模板、CODEOWNERS）、`Dockerfile`、`docker-compose.yml`、`deploy/`（`deploy/compose/<服务>.yml` 归服务负责人，见第 1 节） | A |
 | `backend/app/` 根目录的文件：`main.py`、`autoload.py`、`config.py`、`db.py`、`deps.py`、`security.py`、`schema.py`、`timeutil.py` | A |
 | `backend/app/seed/__init__.py`、`seed/_common.py`、`backend/migrations/env.py`、`backend/tests/conftest.py`、`tests/rules_doc.py` | A |
 | `web/admin/src/` 的公共文件：`App.tsx`、`nav.ts`、`api.ts`、`types.ts`、`ui.tsx`、`styles.css`（B1-27～B1-30 拆分后改为按页面自动汇总） | B |
 | `web/resident/` 壳子（首页、路由、`manifest` 机制）、`web/merchant/` 壳子 | B |
 | `web/enterprise/` 壳子 | A |
-| `docs/mcp-tools.md`（A1-39 拆成 `docs/mcp-tools/<服务>.md` 前两人都改，只加自己的部分） | A |
-| `docs/decisions.md`（A1-38 拆成一条一个文件前两人都改，只在末尾追加） | A |
+| `docs/mcp-tools/README.md`（通用约定与文件格式）、`docs/decisions/README.md`（编号段与模板） | A |
