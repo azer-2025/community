@@ -80,7 +80,7 @@ cp .env.example .env      # 按需修改
 docker compose up -d --build   # 容器启动时先跑迁移再起服务
 ```
 
-测试服务器用 `deploy/deploy.sh` 一条命令部署，见 `docs/deploy.md`。
+测试服务器用 `deploy/deploy.sh` 一条命令部署，见 `docs/deploy.md`；各环境地址、端口见 `docs/environments.md`。
 
 ## 测试
 
