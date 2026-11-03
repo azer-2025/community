@@ -49,6 +49,25 @@ python -m uvicorn app.main:app --port 8100
 
 演示数据想重来：停掉服务，删除 `backend/data/community.db` 再启动。
 
+### Windows 常见问题
+
+- **PowerShell 提示「无法加载文件 npm.ps1，因为在此系统上禁止运行脚本」**：把命令里的 `npm` 换成 `npm.cmd`（如 `npm.cmd ci --prefix web/admin`），或执行一次 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`。
+- **npm 安装慢**：临时用国内镜像，`npm.cmd ci --prefix web/admin --registry=https://registry.npmmirror.com`。
+- **后端日志写到文件后中文乱码**：Windows 上 Python 输出重定向到文件时默认按 GBK 编码，启动时加 `-X utf8`。PowerShell 的 `>` 会把文件转成 UTF-16，写日志用 `Start-Process` 重定向：
+
+  ```powershell
+  cd backend
+  New-Item -ItemType Directory -Force data | Out-Null
+  Start-Process python -ArgumentList '-X','utf8','-m','uvicorn','app.main:app','--port','8100' -NoNewWindow -RedirectStandardOutput data\server.out.log -RedirectStandardError data\server.err.log
+  ```
+
+- **`npm run lint` 报 `File content differs from formatting output`，但文件没改过**：仓库统一 LF 换行（`.gitattributes`），2026-11-02 之前克隆的仓库里，有些文件在本机仍是 Windows 换行（CRLF），拉取新代码时没改到的文件不会自动转换。先确认 `git status` 没有未提交的改动，再把这些文件删掉重新检出：
+
+  ```powershell
+  git ls-files --eol | findstr "w/crlf"     # 列出仍是 CRLF 的文件，没有输出就不用处理
+  git ls-files --eol | Select-String "w/crlf" | ForEach-Object { $f = ($_.Line -split "`t")[-1]; Remove-Item $f; git checkout -- $f }
+  ```
+
 ### Docker
 
 ```bash
@@ -65,7 +84,7 @@ python -m pytest -q
 
 ## 约定
 
-- 分支：`main` 受保护，个人分支开发，合并请求合入。
+- 分支：不直接推送 `main`（仓库没开分支保护，靠约定），在个人分支 `a/功能`、`b/功能` 上开发，走 PR 合入，详见 `CLAUDE.md` 第 2 节。
 - 提交信息：`类型: 摘要`，类型取 feat / fix / refactor / docs / test / chore。
 - 业务规则改动要同时改 `backend/app/rules.py` 和 `docs/rules.md`。
 - `DEV_MODE=1` 只用于开发和演示；测试服务器以外一律设为 0。
