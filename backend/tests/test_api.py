@@ -1,13 +1,7 @@
-import os
-import tempfile
+import pytest
+from fastapi.testclient import TestClient
 
-os.environ["DATABASE_URL"] = f"sqlite:///{tempfile.mkdtemp()}/test.db"
-os.environ["DEV_MODE"] = "1"
-
-import pytest  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
-
-from app.main import app  # noqa: E402
+from app.main import app
 
 PASSWORD = "Hys@2026"
 
