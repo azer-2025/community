@@ -35,11 +35,49 @@ class StatusIn(BaseModel):
     note: str = ""
 
 
+class BatchCloseIn(BaseModel):
+    ids: list[int] = Field(min_length=1, max_length=100)
+    note: str = ""
+
+
+class BatchAssignIn(BaseModel):
+    ids: list[int] = Field(min_length=1, max_length=100)
+    worker_id: int
+    note: str = ""
+
+
 def _get(db: Session, ticket_id: int) -> Ticket:
     ticket = db.get(Ticket, ticket_id)
     if not ticket:
         raise HTTPException(404, "工单不存在")
     return ticket
+
+
+def _get_many(db: Session, ids: list[int]) -> list[Ticket]:
+    """批量操作的工单，按传入顺序；有不存在的直接报错。"""
+    if len(set(ids)) != len(ids):
+        raise HTTPException(400, "工单重复选择")
+    found = {t.id: t for t in db.scalars(select(Ticket).where(Ticket.id.in_(ids))).all()}
+    missing = [i for i in ids if i not in found]
+    if missing:
+        raise HTTPException(404, f"工单不存在：{', '.join(map(str, missing))}")
+    return [found[i] for i in ids]
+
+
+def _set_status(ticket: Ticket, status: str, note: str, actor: str) -> None:
+    if status not in rules.TICKET_TRANSITIONS[ticket.status]:
+        raise HTTPException(
+            400,
+            f"工单 {ticket.no} 不能从「{rules.TICKET_STATUS[ticket.status]}」"
+            f"改为「{rules.TICKET_STATUS.get(status, status)}」",
+        )
+    if status == "closed" and not note.strip():
+        raise HTTPException(400, "关闭工单需要填写原因")
+    now = utcnow()
+    ticket.status = status
+    if status in ("done", "closed"):
+        ticket.finished_at = now
+    ticket.events.append(TicketEvent(at=now, actor=actor, action=rules.TICKET_STATUS[status], note=note))
 
 
 @router.get("")
@@ -94,6 +132,29 @@ def new_ticket(
     return ticket_out(ticket, detail=True)
 
 
+# 批量操作（B1-17）：全部能做才一起提交，有一张不行就整批不做，并说明是哪一张、为什么。
+# 要写在 /{ticket_id}/… 之前，否则 /batch/assign 会被当成 ticket_id=batch 匹配
+@router.post("/batch/close")
+def batch_close(body: BatchCloseIn, db: Session = Depends(get_db), staff: Staff = Depends(editors)):
+    tickets = _get_many(db, body.ids)
+    for ticket in tickets:
+        _set_status(ticket, "closed", body.note, staff.name)
+    db.commit()
+    return [ticket_out(t) for t in tickets]
+
+
+@router.post("/batch/assign")
+def batch_assign(body: BatchAssignIn, db: Session = Depends(get_db), staff: Staff = Depends(editors)):
+    worker = db.get(Worker, body.worker_id)
+    if not worker:
+        raise HTTPException(400, "师傅不存在")
+    tickets = _get_many(db, body.ids)
+    for ticket in tickets:
+        assign_ticket(db, ticket, worker, staff.name, body.note)
+    db.commit()
+    return [ticket_out(t) for t in tickets]
+
+
 @router.get("/{ticket_id}")
 def get_ticket(ticket_id: int, db: Session = Depends(get_db), _: Staff = Depends(readers)):
     return ticket_out(_get(db, ticket_id), detail=True)
@@ -126,17 +187,6 @@ def assign(ticket_id: int, body: AssignIn, db: Session = Depends(get_db), staff:
 @router.post("/{ticket_id}/status")
 def change_status(ticket_id: int, body: StatusIn, db: Session = Depends(get_db), staff: Staff = Depends(editors)):
     ticket = _get(db, ticket_id)
-    if body.status not in rules.TICKET_TRANSITIONS[ticket.status]:
-        raise HTTPException(
-            400,
-            f"不能从「{rules.TICKET_STATUS[ticket.status]}」改为「{rules.TICKET_STATUS.get(body.status, body.status)}」",
-        )
-    if body.status == "closed" and not body.note.strip():
-        raise HTTPException(400, "关闭工单需要填写原因")
-    now = utcnow()
-    ticket.status = body.status
-    if body.status in ("done", "closed"):
-        ticket.finished_at = now
-    ticket.events.append(TicketEvent(at=now, actor=staff.name, action=rules.TICKET_STATUS[body.status], note=body.note))
+    _set_status(ticket, body.status, body.note, staff.name)
     db.commit()
     return ticket_out(ticket, detail=True)

@@ -2213,3 +2213,75 @@ details.more summary {
     transition: none !important;
   }
 }
+
+/* 工单看板批量操作（B1-17） */
+.table th.check,
+.table td.check {
+  width: 44px;
+  padding-right: 0;
+}
+.table .check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--brand);
+  cursor: pointer;
+}
+.table tr.row-picked {
+  background: var(--brand-t);
+}
+.batch-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--sep);
+  font-size: 13.5px;
+}
+.batch-bar > span:first-child {
+  margin-right: 6px;
+}
+.batch-list {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  max-height: 180px;
+  overflow-y: auto;
+  font-size: 13px;
+}
+.batch-list li {
+  padding: 4px 0;
+}
+.warn-note {
+  font-size: 13px;
+  color: var(--orange);
+  margin: 0 0 12px;
+}
+
+/* 处理记录里的照片（B1-18） */
+.tl-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.tl-photo {
+  width: 64px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--sep);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--fill2);
+  cursor: zoom-in;
+}
+.tl-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.photo-full {
+  display: block;
+  width: 100%;
+  border-radius: 10px;
+}

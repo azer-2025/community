@@ -12,6 +12,7 @@ def meta():
         "roles": rules.ROLES,
         "skills": rules.SKILLS,
         "categories": list(rules.CATEGORIES),
+        "category_skill": rules.CATEGORIES,
         "urgency": rules.URGENCY,
         "urgency_limit_minutes": {k: int(v.total_seconds() // 60) for k, v in rules.URGENCY_LIMIT.items()},
         "accept_timeout_minutes": int(rules.ACCEPT_TIMEOUT.total_seconds() // 60),

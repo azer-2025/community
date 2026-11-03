@@ -83,6 +83,10 @@ TICKET_SAMPLES = {
 }
 
 
+# 演示用的完工照片占位图（web/admin/public/demo/）；正式照片由师傅端完工上传（W4）
+DEMO_PHOTOS = ["/demo/photo-before.svg", "/demo/photo-after.svg", "/demo/photo-part.svg"]
+
+
 def _name(rng: random.Random) -> str:
     return rng.choice(SURNAMES) + rng.choice(GIVEN)
 
@@ -95,6 +99,7 @@ def seed_if_empty(db: Session) -> None:
     if db.scalar(select(func.count()).select_from(Staff)):
         return
     rng = random.Random(20261109)
+    pics = random.Random(1118)  # 照片单独一个随机数，不打乱其他演示数据
     now = utcnow()
 
     for username, name, role in [
@@ -176,7 +181,11 @@ def seed_if_empty(db: Session) -> None:
                     t.status, t.finished_at = "done", finished
                     t.events.append(
                         TicketEvent(
-                            at=finished - timedelta(minutes=20), actor=t.worker.name, action="待验收", note="已拍照完成"
+                            at=finished - timedelta(minutes=20),
+                            actor=t.worker.name,
+                            action="待验收",
+                            note="已拍照完成",
+                            photos=pics.sample(DEMO_PHOTOS, pics.choice([1, 2, 2, 3])),
                         )
                     )
                     t.events.append(TicketEvent(at=finished, actor=resident.name, action="已完成", note="居民确认"))
@@ -196,14 +205,31 @@ def seed_if_empty(db: Session) -> None:
                     )
 
     # 固定几张需要处理的单，让看板上有“待派单 / 超时 / 快到期”可看
+    # 最后一列是改派：(先派的师傅, 改派原因)，处理记录里能看到改派原因（B1-18）
     pinned = [
-        ("燃气", "critical", "厨房有燃气味", None, timedelta(minutes=8), "pending"),
-        ("管道漏水", "urgent", "楼上渗水到我家天花板", workers[1], timedelta(hours=2, minutes=40), "assigned"),
-        ("门窗门锁", "normal", "入户门锁芯坏了", workers[2], timedelta(hours=27), "processing"),
-        ("水电", "urgent", "空气开关老是跳闸", workers[0], timedelta(minutes=95), "processing"),
-        ("公共设施", "normal", "单元门禁刷不开", None, timedelta(minutes=30), "pending"),
+        ("燃气", "critical", "厨房有燃气味", None, timedelta(minutes=8), "pending", None),
+        (
+            "管道漏水",
+            "urgent",
+            "楼上渗水到我家天花板",
+            workers[1],
+            timedelta(hours=2, minutes=40),
+            "assigned",
+            (workers[4], "孙师傅在处理燃气特急单，改派黄师傅"),
+        ),
+        ("门窗门锁", "normal", "入户门锁芯坏了", workers[2], timedelta(hours=27), "processing", None),
+        (
+            "水电",
+            "urgent",
+            "空气开关老是跳闸",
+            workers[0],
+            timedelta(minutes=95),
+            "processing",
+            (workers[1], "居民要求换师傅"),
+        ),
+        ("公共设施", "normal", "单元门禁刷不开", None, timedelta(minutes=30), "pending", None),
     ]
-    for category, urgency, title, worker, ago, status in pinned:
+    for category, urgency, title, worker, ago, status, reassigned in pinned:
         house = rng.choice(houses)
         t = create_ticket(
             db,
@@ -217,7 +243,12 @@ def seed_if_empty(db: Session) -> None:
             actor="物业客服智能体",
             at=now - ago,
         )
-        if worker:
+        if worker and reassigned:
+            first, reason = reassigned
+            assign_ticket(db, t, first, "派单规则", at=t.created_at + timedelta(minutes=3))
+            assign_ticket(db, t, worker, "陈主管", reason, at=t.created_at + timedelta(minutes=20))
+            t.status = status
+        elif worker:
             assign_ticket(db, t, worker, "派单规则", at=t.created_at + timedelta(minutes=3))
             t.status = status
 

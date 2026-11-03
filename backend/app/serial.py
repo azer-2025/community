@@ -63,7 +63,10 @@ def ticket_out(t: Ticket, detail: bool = False) -> dict:
     if detail:
         data["description"] = t.description
         data["comment"] = t.comment
-        data["events"] = [{"at": iso(e.at), "actor": e.actor, "action": e.action, "note": e.note} for e in t.events]
+        data["events"] = [
+            {"at": iso(e.at), "actor": e.actor, "action": e.action, "note": e.note, "photos": e.photos}
+            for e in t.events
+        ]
     return data
 
 

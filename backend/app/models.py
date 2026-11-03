@@ -101,6 +101,7 @@ class TicketEvent(Base):
     actor: Mapped[str] = mapped_column(String(40))
     action: Mapped[str] = mapped_column(String(40))
     note: Mapped[str] = mapped_column(Text, default="")
+    photos: Mapped[list[str]] = mapped_column(JSON, default=list)  # 照片地址，如完工照片（B1-18）
 
 
 class Notice(Base):
