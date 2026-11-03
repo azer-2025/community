@@ -69,7 +69,7 @@
 - 不直接推送 `main`（仓库没开分支保护，靠约定），一律走 PR。个人分支命名 `a/功能`、`b/功能`，如 `a/ticket-mcp`、`b/resident-h5`。
 - 一个功能点一个 PR；同一功能里连着做的几个功能点可以合成一个 PR，描述里列全编号。标题写「编号 功能点」（编号即计划表里的 `A3-07`、`B5-24`、`AB4-02`，如「A3-07 create_ticket 工具」）或「类型: 摘要」，CI 的 `pr-title` 会检查；按 PR 模板填写改了什么、怎么测的。
 - 开工先拉取 `main`；提 PR 前先合并最新 `main`，冲突由提 PR 的人解决。
-- 合并前两条都要满足：CI（`backend-test`、`admin-build`、`pr-title`）全绿；**对方在 PR 上点了 Approve**。不合并自己没被审过的 PR——仓库没开分支保护，GitHub 不会拦，靠两人自觉。对方 1 个工作日内审完；审核意见改完后请对方再看一次。
+- 合并前两条都要满足：CI（`backend-test`、`backend-migrate-pg`、`admin-build`、`pr-title`）全绿；**对方在 PR 上点了 Approve**。不合并自己没被审过的 PR——仓库没开分支保护，GitHub 不会拦，靠两人自觉。对方 1 个工作日内审完；审核意见改完后请对方再看一次。
 - 提交信息格式：`类型: 摘要`，摘要用中文写清改了什么。
 
   | 类型 | 用于 |
@@ -106,6 +106,20 @@
 ## 5. 后端约定（`backend/`）
 
 - 接口按领域放在 `backend/app/routers/`，跨接口复用的业务逻辑放 `services.py`，表结构在 `models.py`。
+- 表结构由 Alembic 迁移管理（`backend/migrations/`），启动时不建表，只检查数据库是否已迁移到最新，不是就拒绝启动。**改了 `models.py` 必须在同一个 PR 里带迁移**，否则 `tests/test_migrations.py` 失败：
+
+  ```bash
+  cd backend
+  python -m alembic revision --autogenerate -m "ticket add remark"   # 英文短描述，会成为文件名
+  # 打开 migrations/versions/ 下新生成的文件检查一遍：自动生成认不出改名（会变成删列再加列，数据会丢），要手改；
+  # 给已有数据的表加非空列要写 server_default
+  python -m alembic upgrade head
+  python -m pytest -q
+  ```
+
+  - 已合并到 `main` 的迁移文件不再改，要改就再加一个新迁移。
+  - 两人各加了迁移、先后合并时会出现两个 head，测试会失败。后合并的人先合并最新 `main`，把自己迁移文件里的 `down_revision` 改成对方那个迁移的编号，再 `upgrade head`。
+  - 本地 SQLite 和服务器 PostgreSQL 用同一套迁移；CI 会在 PostgreSQL 上再跑一遍迁移。
 - 权限用 `deps.require(*roles)` 声明，不在接口里手写角色判断。
 - 时间：库里存不带时区的 UTC（`timeutil.utcnow()`），输出用 `timeutil.iso()`。「今天」、按天统计一律按北京时间：`timeutil.cn_today()`、`cn_date()`、`cn_day_start()`，不用 `date.today()` / `datetime.now()`（服务器是 UTC，北京时间 0–8 点会算成前一天；ruff 的 DTZ 规则会拦）。
 - 出错就让错误暴露：返回明确的 HTTP 错误码和中文提示，不用 `try/except` 吞掉异常让它"看起来正常"。

@@ -35,6 +35,43 @@ jobs:
       # 含 tests/test_rules_doc.py：docs/rules.md 与 app/rules.py 不一致会失败
       - run: python -m pytest -q
 
+  # 服务器用 PostgreSQL：迁移在 PG 上从空库跑一遍，并检查与 models.py 一致
+  backend-migrate-pg:
+    name: backend-migrate-pg
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: hys
+          POSTGRES_PASSWORD: hys_ci_pw
+          POSTGRES_DB: hys
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hys"
+          --health-interval 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://hys:hys_ci_pw@localhost:5432/hys
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: python -m pip install -r requirements.txt
+      - run: python -m alembic upgrade head
+      - run: python -m alembic check
+      - name: 降级到空库再升级（检查 downgrade 写对了）
+        run: |
+          python -m alembic downgrade base
+          python -m alembic upgrade head
+
   admin-build:
     name: admin-build
     runs-on: ubuntu-latest

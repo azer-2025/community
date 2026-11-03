@@ -5,7 +5,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import ADMIN_DIST, DEV_MODE
-from .db import Base, SessionLocal, engine
+from .db import SessionLocal
 from .routers import (
     alerts,
     audit,
@@ -21,12 +21,13 @@ from .routers import (
     tickets,
     workers,
 )
+from .schema import ensure_up_to_date
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    # 正式环境改用迁移工具（Alembic）；MVP 阶段直接建表
-    Base.metadata.create_all(engine)
+    # 表结构由迁移建（python -m alembic upgrade head），这里只检查版本，不一致就拒绝启动
+    ensure_up_to_date()
     if DEV_MODE:
         from .seed import seed_if_empty
 

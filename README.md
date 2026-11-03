@@ -28,8 +28,11 @@ python -m pip install -r backend/requirements-dev.txt
 npm ci --prefix web/admin
 npm run build --prefix web/admin
 
-# 3. 启动（默认开发模式，首次启动自动灌演示数据）
+# 3. 建表（表结构由迁移管理；拉到别人加的迁移后也要再跑一次）
 cd backend
+python -m alembic upgrade head
+
+# 4. 启动（默认开发模式，首次启动自动灌演示数据）
 python -m uvicorn app.main:app --port 8100
 ```
 
@@ -47,7 +50,9 @@ python -m uvicorn app.main:app --port 8100
 
 改前端时可以开热更新：`npm run dev --prefix web/admin`，打开 http://127.0.0.1:5173/ ，`/api` 会转发到 8100。
 
-演示数据想重来：停掉服务，删除 `backend/data/community.db` 再启动。
+演示数据想重来：停掉服务，删除 `backend/data/community.db`，再跑一次 `python -m alembic upgrade head` 后启动。
+
+启动时报「数据库结构不是最新」：在 `backend` 目录跑 `python -m alembic upgrade head`。2026-11-03 之前建的本地库（启动时直接建表、没有迁移记录）不能直接升级，里面只有演示数据，删掉 `backend/data/community.db` 重新迁移即可。
 
 ### Windows 常见问题
 
@@ -72,7 +77,7 @@ python -m uvicorn app.main:app --port 8100
 
 ```bash
 cp .env.example .env      # 按需修改
-docker compose up -d --build
+docker compose up -d --build   # 容器启动时先跑迁移再起服务
 ```
 
 ## 测试
