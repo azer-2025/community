@@ -69,7 +69,7 @@
 - 不直接推送 `main`（仓库没开分支保护，靠约定），一律走 PR。个人分支命名 `a/功能`、`b/功能`，如 `a/ticket-mcp`、`b/resident-h5`。
 - 一个功能点一个 PR；同一功能里连着做的几个功能点可以合成一个 PR，描述里列全编号。标题写「编号 功能点」（编号即计划表里的 `A3-07`、`B5-24`、`AB4-02`，如「A3-07 create_ticket 工具」）或「类型: 摘要」，CI 的 `pr-title` 会检查；按 PR 模板填写改了什么、怎么测的。
 - 开工先拉取 `main`；提 PR 前先合并最新 `main`，冲突由提 PR 的人解决。
-- 合并前两条都要满足：CI（`backend-test`、`backend-migrate-pg`、`admin-build`、`mcp-test`、`pr-title`）全绿；**对方在 PR 上点了 Approve**。不合并自己没被审过的 PR——仓库没开分支保护，GitHub 不会拦，靠两人自觉。审核不设时限，对方看到就审（D-008）；审核意见改完后请对方再看一次。
+- 合并前两条都要满足：CI（`backend-test`、`backend-migrate-pg`、`admin-build`、`mcp-test`、`secret-scan`、`pr-title`）全绿；**对方在 PR 上点了 Approve**。不合并自己没被审过的 PR——仓库没开分支保护，GitHub 不会拦，靠两人自觉。审核不设时限，对方看到就审（D-008）；审核意见改完后请对方再看一次。
 - 提交信息格式：`类型: 摘要`，摘要用中文写清改了什么。
 
   | 类型 | 用于 |
@@ -152,6 +152,8 @@
 
 ## 8. 不进仓库的东西
 
-密钥、服务器密码、`.env`、含居民个人信息的原始名单与导出文件（`.gitignore` 已排除 `.env`、`*.db`、`backend/data/` 等）。环境地址写进 `docs/environments.md`，但不写密码。
+密钥、服务器密码、`.env`、含居民个人信息的原始名单与导出文件（`.gitignore` 已排除 `.env`、`.env.*`、`*.db`、`backend/data/` 等）。环境地址写进 `docs/environments.md`，但不写密码。
+
+密钥只放环境变量（本机用户环境变量或服务器 `.env`），代码统一在 `backend/app/config.py` 用 `os.getenv` 读取；测试里用假密钥和 `httpx.MockTransport`，CI 不需要任何真密钥。CI 的 `secret-scan` 会扫全部提交历史。密钥清单、保管人和泄露后的处理见 `docs/environments.md`「密钥管理」（A1-28）。
 
 `DEV_MODE=1`（自动灌演示数据）只用于本地和测试服务器，其他环境一律为 0。

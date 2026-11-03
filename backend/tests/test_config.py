@@ -1,0 +1,40 @@
+"""SECRET_KEY 检查（A1-28）：非开发模式下不能用公开的默认值启动。"""
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+
+
+def import_config(**env: str) -> subprocess.CompletedProcess[str]:
+    clean = {k: v for k, v in os.environ.items() if k not in ("DEV_MODE", "SECRET_KEY")}
+    return subprocess.run(
+        [sys.executable, "-c", "import app.config"],
+        cwd=BACKEND_DIR,
+        env={**clean, **env},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+@pytest.mark.parametrize("secret", [None, "", "dev-only-change-me", "change-me-to-a-long-random-string"])
+def test_production_rejects_placeholder_secret(secret: str | None) -> None:
+    env = {"DEV_MODE": "0"}
+    if secret is not None:
+        env["SECRET_KEY"] = secret
+    result = import_config(**env)
+    assert result.returncode != 0
+    assert "SECRET_KEY" in result.stderr
+
+
+def test_production_accepts_real_secret() -> None:
+    assert import_config(DEV_MODE="0", SECRET_KEY="x" * 40).returncode == 0
+
+
+def test_dev_mode_allows_default_secret() -> None:
+    assert import_config(DEV_MODE="1").returncode == 0

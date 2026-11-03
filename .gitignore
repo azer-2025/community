@@ -12,8 +12,10 @@ backend/data/
 node_modules/
 dist/
 
-# 环境与密钥
+# 环境与密钥（A1-28）：.env、.env.local、.env.prod 等都不进仓库，只有示例文件进
 .env
+.env.*
+!.env.example
 *.key
 *.pem
 

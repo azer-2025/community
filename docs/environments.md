@@ -51,8 +51,6 @@
 | 阿里云百炼 `text-embedding-v4` / `qwen3-rerank` | 知识库嵌入、重排序 | D-010 | 已接入（A1-27），A 的账号，北京地域 |
 | GitHub `azer-2025/community` | 代码、PR、CI、计划 Issue | D-006 | 使用中 |
 
-API 密钥只放服务器 `.env` 和各自本机的环境变量，不进仓库（A1-28）。
-
 智能体运行时用到的环境变量（默认值见 `backend/app/config.py`）：
 
 | 变量 | 说明 |
@@ -64,3 +62,26 @@ API 密钥只放服务器 `.env` 和各自本机的环境变量，不进仓库�
 | `MCP_GATEWAY_URL` | 默认 `http://127.0.0.1:8200/mcp` |
 | `MCP_GATEWAY_TOKEN` | 网关令牌，A2-13 做鉴权后必填 |
 | `AGENT_MAX_TURNS`、`AGENT_TIMEOUT_SECONDS` | 每句话最多调几次模型（默认 6）、总时限秒数（默认 60） |
+
+## 密钥管理（A1-28）
+
+密钥只放环境变量，不进仓库：本机放用户环境变量（或本机 `.env`），测试服务器放 `/opt/hys-community/.env`（只有 root 能读）。代码只通过 `backend/app/config.py` 的 `os.getenv` 读取。CI 不需要真密钥：测试里用假密钥和 `httpx.MockTransport`。
+
+| 密钥 | 用途 | 账号 / 保管人 | 放在哪里 |
+|---|---|---|---|
+| `DEEPSEEK_API_KEY` | 智能体推理 | A 的 DeepSeek 账号 | A、B 本机用户环境变量；服务器 `.env` |
+| `DASHSCOPE_API_KEY` | 百炼嵌入、重排序（只用百炼 API Key，**不用**阿里云 AccessKey） | A 的阿里云账号，北京地域 | 同上 |
+| `SECRET_KEY` | 后台登录令牌签名 | A | 服务器 `.env`；本机用开发默认值即可。`DEV_MODE=0` 时没配或还是示例值，后端拒绝启动 |
+| `POSTGRES_PASSWORD` | 服务器数据库 | A | 服务器 `.env` |
+| `MCP_GATEWAY_TOKEN` | 网关令牌（A2-13 起） | A | 服务器 `.env` |
+
+**怎么给**：A 当面或用私聊发给对方，不贴进 Issue、PR、提交信息、截图和聊天群。对方收到后设成本机用户环境变量，不要存进仓库目录下的文件（`.env` 除外，它被 `.gitignore` 排除）。
+
+**防误提交**：`.gitignore` 排除 `.env` 和 `.env.*`（`.env.example` 除外，里面只写变量名、不写值）；CI 的 `secret-scan` 用 gitleaks 扫全部提交历史，发现密钥就红叉（规则在 `.gitleaks.toml`：gitleaks 默认规则，加上 DeepSeek 和百炼的密钥格式）。误报的行末尾加注释 `gitleaks:allow`。注意 CI 是推送之后才跑，提交前自己看一眼 `git diff --cached`。
+
+**泄露了怎么办**（密钥进了仓库、截图或别人能看到的地方）：
+
+1. 马上告诉 A，A 在控制台作废旧密钥、生成新密钥（DeepSeek 在 platform.deepseek.com 的 API keys 页，百炼在百炼控制台的 API Key 管理页）。**先作废再说别的**，删提交不能代替作废：推到 GitHub 后就算删掉，也可能已经被抓取。
+2. 更新服务器 `.env` 并重启后端，更新两人本机环境变量。
+3. 看一眼对应账号的用量和账单有没有异常。
+4. 在 `docs/decisions.md` 里记一笔：哪天、哪个密钥、怎么泄露的、已作废。
