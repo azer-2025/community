@@ -19,6 +19,7 @@ VISION_MODEL = "qwen3-vl-plus"
 OCR_MODEL = "qwen-vl-ocr"
 TEXT_TO_IMAGE_MODEL = "wan2.2-t2i-flash"
 IMAGE_EDIT_MODEL = "wanx2.1-imageedit"
+STYLE_REPAINT_MODEL = "wanx-style-repaint-v1"
 IMAGE_TO_VIDEO_MODEL = "wan2.2-i2v-flash"
 ASR_MODEL = "paraformer-v2"
 
@@ -26,7 +27,7 @@ TOKEN_PRICES: dict[str, tuple[TokenTier, ...]] = {
     VISION_MODEL: (TokenTier(32_000, 1.0, 10.0), TokenTier(128_000, 1.5, 15.0), TokenTier(256_000, 3.0, 30.0)),
     OCR_MODEL: (TokenTier(10**9, 0.3, 0.5),),
 }
-PER_IMAGE = {TEXT_TO_IMAGE_MODEL: 0.14, IMAGE_EDIT_MODEL: 0.14}
+PER_IMAGE = {TEXT_TO_IMAGE_MODEL: 0.14, IMAGE_EDIT_MODEL: 0.14, STYLE_REPAINT_MODEL: 0.12}
 # 图生视频按输出视频秒数计费，单价随分辨率（usage.SR）变；1080P 单价没查到，所以不开放 1080P
 VIDEO_PER_SECOND = {IMAGE_TO_VIDEO_MODEL: {480: 0.10, 720: 0.20}}
 AUDIO_PER_SECOND = {ASR_MODEL: 0.00008}  # 只计有人声的时长

@@ -11,12 +11,13 @@
 | 看图回答问题 | `qwen3-vl-plus` | 单次输入 ≤32K Token：输入 1 元 / 百万 Token，输出 10 元 / 百万 Token（32K～128K：1.5 / 15；128K～256K：3 / 30）；送 100 万 Token | 每分钟 3,000 次、500 万 Token | `vision.describe` |
 | 文字识别 | `qwen-vl-ocr` | 输入 0.3 元、输出 0.5 元 / 百万 Token；送 100 万 Token | 每分钟 600 次、600 万 Token | `vision.ocr` |
 | 文生图 | `wan2.2-t2i-flash` | 0.14 元 / 张（只算生成成功的），无免费额度 | 提交 2 次 / 秒，**同时最多 2 个任务** | `image.text_to_image` |
-| 图生图 | `wanx2.1-imageedit` | 0.14 元 / 张；送 500 张 | 提交 2 次 / 秒，**同时最多 2 个任务** | `image.edit_image` |
+| 图生图 | `wanx2.1-imageedit` | 0.14 元 / 张；送 500 张。输入宽高 512～4096；整体换风格（`stylization_all`）只有「法国绘本」「金箔艺术」2 种 | 提交 2 次 / 秒，**同时最多 2 个任务** | `image.edit_image` |
+| 人像风格重绘 | `wanx-style-repaint-v1` | 0.12 元 / 张；送 500 张。一次 1 张，不用提示词，选预置风格编号；输入宽高 256～5760、长短边不超过 2:1、≤10MB，出图短边 1536 | 提交 2 次 / 秒，**同时只能 1 个任务** | `image.style_repaint` |
 | 图生视频 | `wan2.2-i2v-flash` | 按输出秒数：480P 0.10 元 / 秒，720P 0.20 元 / 秒；固定 5 秒、无声 | 提交 2 次 / 秒，**同时最多 2 个任务** | `image.image_to_video` |
 | 录音转文字 | `paraformer-v2` | 0.00008 元 / 秒（只算有人声的时长，约 0.29 元 / 小时）；每月送 10 小时 | 每分钟 1,200 次 | `asr.transcribe` |
 
 - 图生视频 1080P 的单价没查到，代码里先不开放 1080P。
-- 万相的「同时最多 2 个任务」是整个账号的上限：多个服务同时生图时要排队，上线前要按实际用量评估是否申请提额。
+- 万相的「同时最多 2 个任务」（人像风格重绘是 1 个）是整个账号的上限：多个服务同时生图时要排队，上线前要按实际用量评估是否申请提额。
 
 ## 调用方式与约定
 
@@ -36,6 +37,7 @@ python -m app.ai.cli vision 药盒.jpg "这是什么药？一天吃几次？"
 python -m app.ai.cli ocr 药盒.jpg
 python -m app.ai.cli image "社区花园里老人在下棋，水彩风格" --size "1024*1024"
 python -m app.ai.cli edit 照片.png "把背景换成春天的公园" --strength 0.8
+python -m app.ai.cli repaint 照片.jpg --style 37             # 人像风格重绘，编号见 image.PORTRAIT_STYLES
 python -m app.ai.cli video 照片.png "镜头缓慢推进，树叶随风摆动" --resolution 480P
 python -m app.ai.cli asr 会议录音.wav --speakers 3
 python -m app.ai.cli usage --days 7       # 按模型汇总次数、Token、张数、秒数、估算费用
@@ -59,4 +61,5 @@ python -m app.ai.cli usage --days 7       # 按模型汇总次数、Token、张�
 
 - 第一次文字识别用的中文提示词，模型只返回了文字行坐标；按百炼文档改用它给的英文提示词后正常，代码里已改。
 - 录音是电脑朗读的，发音标准、没有杂音和抢话，真实会议的字错率会更高；区分说话人要用真人多人录音再测。
+- 卡通头像（B1-53，B 实测，2026-11-04）：图生图「整体换风格」出的 10 张都不像本人（加眼镜、把老人画年轻、换古装），改用人像风格重绘，跑了 20 张，每张 15～30 秒，长相、发型、衣服基本保留；选定的 3 种风格和效果见 `agents/drawing/avatar-styles.toml`、D-205。
 - 图生图要能「去掉 / 换掉画面里的东西」，需要换模型再试（百炼还有 `wan2.5-i2i-preview`、`qwen-image-edit` 等），在用到它的服务（相册、绘画）开工前定。

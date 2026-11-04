@@ -1,21 +1,24 @@
-# AI 绘画的提示词
+# AI 绘画的风格与样图
 
-AI 绘画（`drawing`，B）不是对话智能体，这里只放给通义万相生图用的提示词，由绘画接口读取：
+AI 绘画（`drawing`，B）不是对话智能体，这里放生图用的风格配置和出样图用的人像，由绘画接口读取：
 
 | 文件 | 用在 | 计划表 |
 |---|---|---|
-| `avatar-styles.toml` | 卡通头像：照片 → 卡通风格头像 | B1-53 提示词，B2-43 接口，B3-37 再加 2 种风格 |
+| `avatar-styles.toml` | 卡通头像：照片 → 卡通风格头像，每种风格是万相人像风格重绘的一个预置编号（D-205） | B1-53 风格，B2-43 接口，B3-37 再加 2 种风格 |
+| `samples/` | 出样图用的人像（Unsplash，出处见 `samples/CREDITS.md`） | B1-53 |
+| `avatar-samples-2026-11-04.jpg` | B1-53 验收的 10 张样图（每组上原图、下结果） | B1-53 |
 
 节日贺卡模板（B2-47）、画作变动画（B3-32）的提示词做到时再加文件。
 
 ## 调试与样图
 
-- 出 10 张样图（B1-53 验收，要 `DASHSCOPE_API_KEY`，`backend/` 下运行；风格和照片的搭配写在 `backend/app/services/drawing.py` 的 `SAMPLES`）：
+- 出 10 张样图（要 `DASHSCOPE_API_KEY`，`backend/` 下运行；风格和人像的搭配写在 `backend/app/services/drawing.py` 的 `SAMPLES`）。已出过的图会跳过，换了风格要重出先删旧图：
 
   ```powershell
-  python -m app.services.drawing samples      # 存到 backend/data/ai/avatar-samples/
+  python -m app.services.drawing samples      # 存到 backend/data/ai/avatar-samples/，每张 0.12 元
   ```
 
-- 单独试一种写法用 A 的命令行：`python -m app.ai.cli edit <照片> "<prompt>" --function stylization_all --strength 0.6`。
-- 样图用 `docs/prototype/album/img/` 里的 Unsplash 人像（`f-*.jpg`，出处见同目录 `CREDITS.md`），不用居民或同事的真实照片。
-- 改了提示词或 `strength`，在对应风格的 `note` 里记一句改了什么、为什么。
+- 单独试一种风格用 A 的命令行：`python -m app.ai.cli repaint <照片> --style 37`，编号见 `backend/app/ai/image.py` 的 `PORTRAIT_STYLES`。
+- 人像只用 `samples/` 里的 Unsplash 照片，不用居民或同事的真实照片。
+- 换了风格编号，在对应风格的 `note` 里记一句效果和为什么换。
+- 万相人像风格重绘同一时间只能跑 1 个任务（整个账号），样图是一张一张顺序出的；B2-43 接口要排队。
