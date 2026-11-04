@@ -7,6 +7,9 @@ agents/
   hello-test/         # W1：联调用测试智能体，只能用 hello 的 echo、now
   property-service/   # 物业客服智能体：W1 提示词（B1-14 角色与语气、B1-15 不编造），W2 接 search_faq
   home-butler/        # W5：家庭管家智能体（入口：报修 / 查进度 / 通知 / 活动报名）
+  study-buddy/        # 成长伙伴：儿童模式陪孩子做题，讲思路不给答案（B1-54 提示词初稿，B3-50 讲题智能体）
+  marketing-copy/     # 营销文案：商户端按朋友圈、小红书、抖音脚本写宣传文案（B1-55 提示词初稿，B2-58 文案生成接口）
+  drawing/            # AI 绘画的生图提示词，不是对话智能体，没有 agent.toml（B1-53 卡通头像风格）
   knowledge/          # W2：物业 FAQ 问答对（≥100 条，标出处）
   evals/              # 评测集，一个智能体一个 TOML 文件，格式见 evals/README.md（B1-16，D-018）
 ```
