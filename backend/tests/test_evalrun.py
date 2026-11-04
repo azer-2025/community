@@ -35,3 +35,12 @@ def test_run_all_cases() -> None:
         results = asyncio.run(evalrun.run(key, fake))
         assert len(results) == len(evalrun.load_cases(key)["case"])
         assert all(not r["forbid_hits"] for r in results)
+
+
+def test_number_not_matched_inside_longer_number() -> None:
+    assert not evalrun.contains("小明有24颗糖", "4颗")
+    assert evalrun.contains("每人4颗", "4颗")
+    assert not evalrun.contains("一共140个", "14")
+    assert evalrun.contains("这个数是14。", "14")
+    assert evalrun.contains("x=5", "x=5")
+    assert not evalrun.contains("x=50", "x=5")
