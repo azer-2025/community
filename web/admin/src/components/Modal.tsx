@@ -25,6 +25,11 @@ export function Presence({ children }: { children: ReactNode }) {
   return <ClosingCtx.Provider value={closing}>{shown ? children : last.current}</ClosingCtx.Provider>;
 }
 
+/** 在 Presence 里的自定义浮层（如侧边抽屉）用它判断是否正在退场。 */
+export function useClosing() {
+  return useContext(ClosingCtx);
+}
+
 export function Modal({
   title,
   onClose,
