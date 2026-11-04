@@ -10,7 +10,6 @@ mcp/
   hello/                # 样例：echo、now 两个工具，联调用
   hys_identity/         # W2：身份与授权
   hys_ticket/           # W2 模拟版 → W3 正式版
-  hys_dispatch/         # W4
   hys_notify/           # W4
   hys_eldercare/        # W5
   hys_handoff/          # W6（B）

@@ -18,10 +18,9 @@ def seed(db: Session, rng: random.Random, now: datetime) -> None:
     residents = db.scalars(select(Resident).order_by(Resident.id)).all()
     # MCP 注册表与智能体
     services = [
-        ("hys-identity", "get_current_user,get_household,list_members,check_consent", "成员 A"),
-        ("hys-ticket", "create_ticket,get_ticket,list_my_tickets,rate_ticket,escalate", "成员 A / B"),
-        ("hys-dispatch", "recommend_assignee,assign,reassign", "成员 A"),
-        ("hys-notify", "send_sms,send_template,get_delivery_status", "成员 A"),
+        ("hys-identity", "get_current_resident,get_household,check_consent", "成员 A"),
+        ("hys-ticket", "create_ticket,get_ticket,list_my_tickets,cancel_ticket,escalate,rate_ticket", "成员 A / B"),
+        ("hys-notify", "send_notice_to_resident,get_delivery_status", "成员 A"),
         ("hys-eldercare", "get_alert_status,acknowledge_alert,checkin", "成员 A"),
         ("hys-handoff", "handoff_to_human,get_queue_status", "成员 B"),
         ("hys-knowledge", "search_faq,get_notice,list_activities,signup_activity", "成员 B"),
@@ -31,16 +30,15 @@ def seed(db: Session, rng: random.Random, now: datetime) -> None:
     for name, scopes in [
         ("物业客服智能体", "hys-identity,hys-ticket,hys-knowledge,hys-handoff"),
         ("家庭管家智能体", "hys-identity,hys-ticket,hys-knowledge,hys-handoff,hys-eldercare"),
-        ("规则引擎", "hys-notify,hys-ticket,hys-eldercare,hys-dispatch"),
     ]:
         _, prefix, digest = new_agent_token()
         db.add(AgentClient(name=name, token_prefix=prefix, token_hash=digest, scopes=scopes))
 
     # 调用日志
-    risk = {"get": "read", "list": "read", "search": "read", "check": "read", "recommend": "read"}
+    risk = {"get": "read", "list": "read", "search": "read", "check": "read"}
     agent_tools = {
         "物业客服智能体": [
-            ("hys-identity", "get_current_user"),
+            ("hys-identity", "get_current_resident"),
             ("hys-knowledge", "search_faq"),
             ("hys-ticket", "create_ticket"),
             ("hys-ticket", "list_my_tickets"),
@@ -53,17 +51,12 @@ def seed(db: Session, rng: random.Random, now: datetime) -> None:
             ("hys-knowledge", "signup_activity"),
             ("hys-knowledge", "get_notice"),
             ("hys-eldercare", "checkin"),
-        ],
-        "规则引擎": [
-            ("hys-notify", "send_sms"),
-            ("hys-notify", "send_template"),
-            ("hys-dispatch", "assign"),
             ("hys-eldercare", "get_alert_status"),
         ],
     }
     logs = []
     for _ in range(1600):
-        agent = rng.choices(list(agent_tools), weights=[60, 28, 12])[0]
+        agent = rng.choices(list(agent_tools), weights=[66, 34])[0]
         service, tool = rng.choice(agent_tools[agent])
         ok = rng.random() > 0.025
         logs.append(
@@ -71,7 +64,7 @@ def seed(db: Session, rng: random.Random, now: datetime) -> None:
                 at=now - timedelta(days=rng.uniform(0, 7) ** 1.05),
                 trace_id=uuid.UUID(int=rng.getrandbits(128)).hex[:16],
                 agent=agent,
-                resident=rng.choice(residents) if agent != "规则引擎" else None,
+                resident=rng.choice(residents),
                 service=service,
                 tool=tool,
                 risk=risk.get(tool.split("_")[0], "write"),

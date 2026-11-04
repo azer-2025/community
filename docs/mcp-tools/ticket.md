@@ -2,7 +2,7 @@
 
 | 工具 | 参数 | 返回 | 风险 |
 |---|---|---|---|
-| create_ticket | `category`、`urgency`、`title`、`description`、`photos[]`、`idempotency_key` | 工单号、处理时限 | 写 |
+| create_ticket | `category`、`urgency`、`title`、`description`、`photos[]?`、`idempotency_key` | 工单号、处理时限 | 写 |
 | get_ticket | `ticket_no` | 工单号、标题、分类、紧急度、状态、处理时限 `due_at`、师傅称呼、处理记录、能做的操作 | 读 |
 | list_my_tickets | `status?` | 本户工单：工单号、标题、状态、处理时限 `due_at`、是否已评价 `rated` | 读 |
 | cancel_ticket | `ticket_no`、`reason`、`idempotency_key` | — | 写 |
@@ -14,6 +14,8 @@
 只能查、改本户工单（按网关注入的 `household_id` 当前房屋，D-017）；查别户的工单号和工单不存在一样，返回 `not_found`。写类工具同一个 `idempotency_key` 重复调用返回第一次的结果，不重复执行；`create_ticket` 重复调用返回同一张单。
 
 规则（取消原因、催单间隔、评价期限与标签）以 `docs/rules/tickets.md` 为准，工具不另定。
+
+**create_ticket**：照片可以不传，居民只说一句「楼道灯坏了」也能建单。工单的 `house_id` 记报修人当前的房屋（网关注入的 `household_id`）；楼道、电梯这类公共区域报修，地点写在 `description` 里。
 
 **get_ticket**：师傅只给称呼（如「王师傅」），不给电话（D-014）；处理记录是时间、动作、说明的列表，按时间倒序。「能做的操作」是 `cancel`、`escalate`、`accept`、`return`、`rate` 中当前可做的几个，智能体据此决定提示居民什么；验收（`accept`、`return`）要看完工照片，智能体只回工单卡片，让居民在详情页操作，不提供验收工具。
 
