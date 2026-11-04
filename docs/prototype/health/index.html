@@ -47,6 +47,7 @@ h1, h2, h3, p { margin: 0; }
 .side h3 { font-size: 12px; font-weight: 600; color: var(--label3); margin: 18px 10px 6px; }
 .side h3:first-child { margin-top: 0; }
 .pg { display: flex; align-items: center; justify-content: space-between; width: 100%; border: 0; background: none; padding: 8px 10px; border-radius: 8px; text-align: left; color: var(--label); }
+a.pg, a.back { text-decoration: none; }
 .pg:hover { background: rgba(0, 0, 0, 0.05); }
 .pg.on { background: var(--card); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); font-weight: 600; }
 .pg small { font-size: 12px; color: var(--label3); font-weight: 400; }
@@ -143,17 +144,7 @@ h1, h2, h3, p { margin: 0; }
 .sw.on { background: var(--brand); }
 .sw.on::after { transform: translateX(20px); }
 
-/* ---------- 居民端入口与对话（B 的页面，这里只画问诊相关的一块） ---------- */
-.home-head { padding: 6px 20px 14px; }
-.home-head small { font-size: 15px; color: var(--label2); }
-.home-head h2 { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; margin-top: 2px; }
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 16px; }
-.ent { border: 0; background: var(--card); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; text-align: left; min-height: 104px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); position: relative; }
-.ent .ico { width: 40px; height: 40px; border-radius: 12px; background: var(--brand-t); color: var(--brand); display: flex; align-items: center; justify-content: center; }
-.ent b { font-size: 18px; font-weight: 600; display: block; }
-.ent small { font-size: 13px; color: var(--label3); display: block; margin-top: 1px; }
-.ent.hl { box-shadow: 0 0 0 2px var(--brand); }
-.ent.dim { opacity: 0.45; }
+/* ---------- 管家对话（B 的对话页，这里只画问诊相关的一块） ---------- */
 .msgs { padding: 14px 14px 8px; display: flex; flex-direction: column; gap: 12px; }
 .row { display: flex; gap: 8px; align-items: flex-end; max-width: 100%; }
 .row.me { justify-content: flex-end; }
@@ -404,7 +395,7 @@ h1, h2, h3, p { margin: 0; }
 
   <nav class="side" id="side">
     <h3>入口（B 的页面里问诊那一块）</h3>
-    <button class="pg" data-go="home">居民端首页 <small>宫格入口</small></button>
+    <a class="pg" href="../services/index.html#home">居民端首页 <small>B 的原型 ↗</small></a>
     <button class="pg" data-go="chat">管家对话转问诊 <small>服务卡</small></button>
     <h3>问诊</h3>
     <button class="pg" data-go="agree">健康信息同意 <small>首次使用</small></button>
@@ -428,20 +419,10 @@ h1, h2, h3, p { margin: 0; }
     <div class="screen" id="screen">
       <div class="status"><span>14:10</span><i>●●● 5G ▮</i></div>
 
-      <!-- 居民端首页（B 的页面，只示意银发健康这一组） -->
-      <section class="page" id="p-home">
-        <div class="scroll">
-          <div class="home-head"><small>1栋2单元0302</small><h2>李阿姨，下午好</h2></div>
-          <div class="sec-h"><h3>银发健康</h3></div>
-          <div class="grid" id="home-grid"></div>
-          <p class="m-foot" style="margin: 14px 20px 0">宫格由居民端服务注册机制（B2-35）按各服务的 <code style="font-size:12px">manifest.ts</code> 自动生成；名称、图标、分组、顺序已在 Issue #76 Q2 定好。这里只画银发健康一组。</p>
-        </div>
-        <div class="home-ind"></div>
-      </section>
 
       <!-- 管家对话：健康问题转问诊 -->
       <section class="page" id="p-chat">
-        <div class="nav"><button class="back" data-go="home"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>首页</button><div class="t"><b>社区管家</b><small>AI 智能体</small></div><span></span></div>
+        <div class="nav"><a class="back" href="../services/index.html#home"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>首页</a><div class="t"><b>社区管家</b><small>AI 智能体</small></div><span></span></div>
         <div class="scroll">
           <div class="msgs">
             <span class="ai-mark">以下回复由 AI 生成</span>
@@ -470,7 +451,7 @@ h1, h2, h3, p { margin: 0; }
 
       <!-- 问诊首页 -->
       <section class="page" id="p-health">
-        <div class="nav"><button class="back" data-go="home"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>首页</button><div class="t"><b>AI 问诊</b><small>汉阳澍社区卫生服务中心</small></div><div class="acts"><button class="ib" data-go="records" title="问诊记录与设置"><svg class="ic" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button></div></div>
+        <div class="nav"><a class="back" href="../services/index.html#home"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>首页</a><div class="t"><b>AI 问诊</b><small>汉阳澍社区卫生服务中心</small></div><div class="acts"><button class="ib" data-go="records" title="问诊记录与设置"><svg class="ic" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button></div></div>
         <p class="disc"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>AI 只做健康咨询和导诊，帮您判断该挂哪个科，<b>不能代替医生看病，不开药</b>。</span></p>
         <div class="scroll" id="health-body"></div>
         <div class="home-ind"></div>
@@ -691,12 +672,6 @@ function toast(t) {
 function sheet(html) { const d = dev(cur); $('#sheet-' + d).innerHTML = html; $('#mask-' + d).classList.add('on'); }
 function closeSheet() { $$('.mask').forEach((m) => m.classList.remove('on')); }
 $$('.mask').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) closeSheet(); }));
-
-// ---------------- 首页 ----------------
-function renderHome() {
-  const ents = [['报平安', '今天还没报', 'sun', '#d9902a'], ['AI 问诊', '11月6日 约了全科', 'heart', '#d1453b', 'health'], ['用药提醒', '晚饭后 1 种药', 'pill', '#3a9b6a']];
-  $('#home-grid').innerHTML = ents.map(([b, s, i, c, to]) => `<button class="ent ${to ? 'hl' : 'dim'}" ${to ? `data-go="${to}"` : 'data-off'}><div class="ico" style="background:${c};color:#fff">${ic(i)}</div><span><b>${b}</b><small>${s}</small></span></button>`).join('');
-}
 
 // ---------------- 同意页 ----------------
 function renderAgree() {
@@ -944,7 +919,7 @@ function renderSched() {
     <div class="wb-acts"><button class="btn" data-toast="导入 Excel 排班：A7-40 用">导入排班</button><button class="btn ghost" data-toast="停诊时已约的居民逐个改约或取消，并通知居民">设置停诊</button></div>`;
 }
 
-const RENDER = { home: renderHome, agree: renderAgree, health: renderHealth, triage: renderTriage, sos: renderSos, book: renderBook, appts: renderAppts, appt: renderAppt, records: renderRecords, wb: renderWb, sched: renderSched };
+const RENDER = { agree: renderAgree, health: renderHealth, triage: renderTriage, sos: renderSos, book: renderBook, appts: renderAppts, appt: renderAppt, records: renderRecords, wb: renderWb, sched: renderSched };
 
 // ---------------- 标注：每页的数据来源、负责人、请 B 确认 ----------------
 // Q 的编号与 Issue 一致
@@ -962,9 +937,6 @@ const Q = {
 };
 const API = (s) => `<code>${s}</code>`;
 const ANN = {
-  home: { t: '居民端首页 · 问诊入口', s: '问诊目录 web/resident/src/services/health/ 里放 manifest.ts，B 的服务注册机制汇总成首页宫格。副标题显示最近一个预约。',
-    rows: [['宫格「AI 问诊」', '名称、图标、分组 elder、顺序 20（#76 Q2 已定）；副标题：最近一个待就诊的预约', `${API('services/health/manifest.ts')} + ${API('GET /api/health/summary')}`, 'A'], ['宫格排序、显示', '按各服务 manifest 汇总', '服务注册机制 B2-35', 'B']],
-    q: [], todo: [] },
   chat: { t: '管家对话转问诊', s: '居民在家庭管家里说身体不舒服，管家转给导诊智能体 health-triage（B5-38）。这里画的是「转进问诊页面」的做法。',
     rows: [['管家回复', '一句话说明为什么转', '家庭管家智能体', 'B'], ['服务卡', '服务目录 health、标题、说明、按钮、带过去的原话', `消息 ${API('type: service')}（新增，见 Q1）`, 'B'], ['问诊页开头', '带过来的原话作为第一句，导诊智能体接着问', `${API('POST /api/health/sessions')}（A3-47）`, 'A']],
     q: ['Q1', 'Q2'], todo: [] },
@@ -972,7 +944,7 @@ const ANN = {
     rows: [['说明与按钮', '4 条说明、同意 / 只问这一次', '前端固定文案；同意书版本号放后端配置', 'A'], ['同意记录', '居民、版本、同意时间、撤回时间', `${API('POST /api/health/consent')}、${API('DELETE /api/health/consent')}（A4-45）`, 'A']],
     q: ['Q3'], todo: ['同意书文案请卫生服务中心和物业看一遍（A2-68 一起确认）。'] },
   health: { t: '问诊首页', s: '顶部常驻免责；一句话描述或点常见症状开始自查；为谁问；危急提示；我的预约；家庭医生。',
-    rows: [['免责条', '固定文案', '前端', 'A'], ['为谁问', '本人、同户成员；家属授权的老人', `${API('GET /api/health/people')}：同户成员（A 的身份与绑定）+ 有授权的老人（B 的老人档案）`, 'A'], ['常见症状', '6 个入口', '前端固定，和导诊知识（A2-54）对应', 'A'], ['我的预约', '待就诊的预约', `${API('GET /api/health/appointments?active=1')}`, 'A'], ['家庭医生', '签约医生、到期时间、出诊时间', `${API('GET /api/health/family-doctor')}（中心提供的签约名单，A1-60）`, 'A'], ['语音输入', '按住说话转文字', 'A1-45 语音识别', 'A']],
+    rows: [['首页宫格入口', '在 B 的原型里（services/index.html#home）：名称、图标、分组 elder、顺序 20（#76 Q2 已定）；副标题显示最近一个待就诊的预约', `${API('services/health/manifest.ts')} + ${API('GET /api/health/summary')}；宫格汇总由 B 的服务注册机制（B2-35）做`, 'A'], ['免责条', '固定文案', '前端', 'A'], ['为谁问', '本人、同户成员；家属授权的老人', `${API('GET /api/health/people')}：同户成员（A 的身份与绑定）+ 有授权的老人（B 的老人档案）`, 'A'], ['常见症状', '6 个入口', '前端固定，和导诊知识（A2-54）对应', 'A'], ['我的预约', '待就诊的预约', `${API('GET /api/health/appointments?active=1')}`, 'A'], ['家庭医生', '签约医生、到期时间、出诊时间', `${API('GET /api/health/family-doctor')}（中心提供的签约名单，A1-60）`, 'A'], ['语音输入', '按住说话转文字', 'A1-45 语音识别', 'A']],
     q: ['Q5', 'Q6'], todo: ['语音输入：居民端对话页的语音按钮 B 放到适老化（W6）再定；问诊页先只做打字和点选，语音和对话页一起上。'] },
   triage: { t: '症状自查', s: '导诊智能体追问 2～4 个问题，给出就医紧急程度、推荐科室和注意事项；每一轮先过危急症状清单。下面的点选按钮是快捷回复（D-015 的「快捷回复」消息）。',
     rows: [['对话', '居民的话、智能体的追问', `${API('POST /api/health/sessions/{id}/messages')}（A3-47），流式返回`, 'A'], ['快捷回复', '选项、可多选', '智能体输出，前端渲染', 'A'], ['导诊建议卡', '紧急程度（今明两天 / 这周内 / 在家调整）、原因、注意事项、推荐科室、本中心出诊医生、要不要转外院', `导诊智能体 + ${API('hys_health')} MCP 查科室、查排班（A3-49）`, 'A'], ['危急拦截', '命中危急症状 → 危急提示页', '规则先判，不交给模型（A3-48）', 'A'], ['不保存提示', '没同意时顶部提示', `${API('GET /api/health/consent')}`, 'A']],
@@ -1017,7 +989,6 @@ document.addEventListener('click', (e) => {
   const ds = t.dataset;
   if (t.closest('#side')) stack = [];
   if (ds.call !== undefined) { e.preventDefault(); toast('演示：这里会直接拨打 120'); return; }
-  if (ds.off !== undefined) { toast('这一格是其他服务的占位'); return; }
   if (ds.toast) { toast(ds.toast); return; }
   if (ds.flow) {
     if (who === 'son') { toast('症状自查要本人来问'); return; }
@@ -1070,7 +1041,7 @@ $('#tri-send').addEventListener('click', () => { const el = $('#tri-in'); freeTe
 $('#tri-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') { freeText(e.target.value); e.target.value = ''; } });
 
 const start = location.hash.slice(1);
-if (start && $('#p-' + start) && !['appt', 'triage'].includes(start)) { if (!['home', 'chat', 'wb', 'sched'].includes(start)) stack = ['health']; go(start); }
+if (start && $('#p-' + start) && !['appt', 'triage'].includes(start)) { if (!['chat', 'wb', 'sched'].includes(start)) stack = ['health']; go(start); }
 else go('health');
 </script>
 </body>
