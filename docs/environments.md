@@ -49,6 +49,7 @@
 |---|---|---|---|
 | DeepSeek API（`deepseek-flash`） | 智能体推理 | D-009 | 已接入（A1-26），A 的账号，预付费 |
 | 阿里云百炼 `text-embedding-v4` / `qwen3-rerank` | 知识库嵌入、重排序 | D-010 | 已接入（A1-27），A 的账号，北京地域 |
+| 阿里云百炼 千问 VL、通义万相、paraformer | 看图与文字识别、文生图 / 图生图 / 图生视频、录音转文字 | `docs/ai-models.md` | 已接入（A1-43～A1-47），同一个百炼密钥 |
 | GitHub `azer-2025/community` | 代码、PR、CI、计划 Issue | D-006 | 使用中 |
 
 智能体运行时用到的环境变量（默认值见 `backend/app/config.py`）：
@@ -57,7 +58,7 @@
 |---|---|
 | `DEEPSEEK_API_KEY` | 必填，找 A 要；Windows 本机设成用户环境变量：`[Environment]::SetEnvironmentVariable('DEEPSEEK_API_KEY', '<密钥>', 'User')`，重开终端生效 |
 | `DEEPSEEK_MODEL` | 默认 `deepseek-flash` |
-| `DASHSCOPE_API_KEY` | 百炼密钥，知识库嵌入和重排序用，找 A 要；本机设法同上 |
+| `DASHSCOPE_API_KEY` | 百炼密钥，知识库嵌入、重排序和多模态模型（看图、生图、语音识别）用，找 A 要；本机设法同上 |
 | `EMBEDDING_MODEL`、`RERANK_MODEL` | 默认 `text-embedding-v4`、`qwen3-rerank` |
 | `MCP_GATEWAY_URL` | 默认 `http://127.0.0.1:8200/mcp` |
 | `MCP_GATEWAY_TOKEN` | 网关令牌，A2-13 做鉴权后必填 |
@@ -70,7 +71,7 @@
 | 密钥 | 用途 | 账号 / 保管人 | 放在哪里 |
 |---|---|---|---|
 | `DEEPSEEK_API_KEY` | 智能体推理 | A 的 DeepSeek 账号 | A、B 本机用户环境变量；服务器 `.env` |
-| `DASHSCOPE_API_KEY` | 百炼嵌入、重排序（只用百炼 API Key，**不用**阿里云 AccessKey） | A 的阿里云账号，北京地域 | 同上 |
+| `DASHSCOPE_API_KEY` | 百炼嵌入、重排序、多模态模型（只用百炼 API Key，**不用**阿里云 AccessKey） | A 的阿里云账号，北京地域 | 同上 |
 | `SECRET_KEY` | 后台登录令牌签名 | A | 服务器 `.env`；本机用开发默认值即可。`DEV_MODE=0` 时没配或还是示例值，后端拒绝启动 |
 | `POSTGRES_PASSWORD` | 服务器数据库 | A | 服务器 `.env` |
 | `MCP_GATEWAY_TOKEN` | 网关令牌（A2-13 起） | A | 服务器 `.env` |
