@@ -1,0 +1,26 @@
+/* Houses 页面专用样式（从 styles.css 拆出，B1-29） */
+
+.res {
+  display: inline-flex;
+  flex-direction: column;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--fill2);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.res small {
+  font-size: 11.5px;
+  color: var(--label3);
+}
+.res.on {
+  background: rgba(52, 199, 89, 0.12);
+}
+.err-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--label2);
+  max-height: 240px;
+  overflow: auto;
+}

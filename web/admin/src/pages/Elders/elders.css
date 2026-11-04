@@ -1,0 +1,31 @@
+/* Elders 页面专用样式（从 styles.css 拆出，B1-29） */
+
+fieldset.plain {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: -4px 0 12px;
+}
+.contact-row {
+  display: grid;
+  grid-template-columns: 24px 1fr 1.3fr 110px 30px;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.idx {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--fill);
+  font-size: 12px;
+  display: grid;
+  place-items: center;
+  color: var(--label2);
+}

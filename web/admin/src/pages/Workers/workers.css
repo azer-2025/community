@@ -1,0 +1,17 @@
+/* Workers 页面专用样式（从 styles.css 拆出，B1-29） */
+
+.schedule th.today,
+.schedule td.today {
+  background: var(--brand-t);
+}
+.shift {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--fill);
+}
+.shift.on {
+  background: var(--brand);
+  box-shadow: 0 0 0 3px var(--brand-t);
+}

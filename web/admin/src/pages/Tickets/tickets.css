@@ -1,0 +1,236 @@
+/* Tickets 页面专用样式（从 styles.css 拆出，B1-29） */
+
+.table tr.row-over td:first-child {
+  box-shadow: inset 3px 0 0 var(--red);
+}
+.table tr.row-over {
+  background: rgba(255, 59, 48, 0.03);
+}
+.cell-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.cell-title strong {
+  font-weight: 500;
+}
+.src {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+.src-ai {
+  background: var(--brand-t);
+  color: var(--brand);
+}
+.src-manual {
+  background: var(--fill2);
+  color: var(--label2);
+}
+.src-alarm {
+  background: rgba(255, 59, 48, 0.1);
+  color: var(--red);
+}
+
+/* 工单详情 */
+.kv {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--fill2);
+}
+.kv > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+  min-width: 0;
+}
+.kv span:first-child {
+  font-size: 12px;
+  color: var(--label3);
+}
+.kv b {
+  font-weight: 500;
+  font-size: 13.5px;
+}
+.desc {
+  margin-top: 12px;
+  font-size: 13.5px;
+  color: var(--label2);
+}
+.action-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.timeline li {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 12px;
+  position: relative;
+  padding-bottom: 14px;
+  font-size: 13.5px;
+}
+.timeline li::before {
+  content: '';
+  position: absolute;
+  left: 98px;
+  top: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+.timeline li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 101px;
+  top: 16px;
+  bottom: 0;
+  width: 1px;
+  background: var(--sep);
+}
+.timeline li > div {
+  padding-left: 16px;
+}
+.timeline p {
+  color: var(--label2);
+  font-size: 13px;
+  margin-top: 2px;
+}
+.tl-time {
+  font-size: 12.5px;
+  color: var(--label3);
+  font-variant-numeric: tabular-nums;
+}
+.picks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0 14px;
+}
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--sep);
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.pick input {
+  accent-color: var(--brand);
+}
+.pick.on {
+  border-color: var(--brand);
+  background: var(--brand-t);
+}
+.pick.current {
+  opacity: 0.55;
+  cursor: default;
+}
+.pick-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.pick-main span {
+  font-size: 12.5px;
+  color: var(--label3);
+}
+.pick-main small {
+  font-weight: 400;
+  color: var(--label3);
+}
+@media (max-width: 1200px) {
+  .kv {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* 工单看板批量操作（B1-17） */
+.table th.check,
+.table td.check {
+  width: 44px;
+  padding-right: 0;
+}
+.table .check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--brand);
+  cursor: pointer;
+}
+.table tr.row-picked {
+  background: var(--brand-t);
+}
+.batch-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--sep);
+  font-size: 13.5px;
+}
+.batch-bar > span:first-child {
+  margin-right: 6px;
+}
+.batch-list {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  max-height: 180px;
+  overflow-y: auto;
+  font-size: 13px;
+}
+.batch-list li {
+  padding: 4px 0;
+}
+.warn-note {
+  font-size: 13px;
+  color: var(--orange);
+  margin: 0 0 12px;
+}
+
+/* 处理记录里的照片（B1-18） */
+.tl-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.tl-photo {
+  width: 64px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--sep);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--fill2);
+  cursor: zoom-in;
+}
+.tl-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.photo-full {
+  display: block;
+  width: 100%;
+  border-radius: 10px;
+}
