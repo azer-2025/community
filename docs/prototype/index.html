@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>原型汇总 · 汉阳澍社区</title>
+<style>
+:root { --brand: #0f7b6c; --brand-t: #e7f2f0; --label: #1d1d1f; --label2: #515154; --label3: #86868b; --sep: rgba(0, 0, 0, 0.08); --fill: #ececf0;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif; color: var(--label); -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: #f5f5f7; font-size: 15px; line-height: 1.55; }
+main { max-width: 920px; margin: 0 auto; padding: 40px 28px 60px; }
+h1 { font-size: 26px; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+.lead { color: var(--label2); margin: 6px 0 0; }
+h2 { font-size: 13px; font-weight: 600; color: var(--label3); margin: 30px 4px 10px; }
+.list { background: #fff; border-radius: 14px; overflow: hidden; }
+a.row { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-bottom: 1px solid var(--sep); color: inherit; text-decoration: none; }
+a.row:last-child { border-bottom: 0; }
+a.row:hover { background: #fafafa; }
+.id { width: 92px; flex: none; font-size: 13px; color: var(--label3); font-variant-numeric: tabular-nums; }
+.tx { flex: 1; min-width: 0; }
+.tx b { font-weight: 600; display: block; }
+.tx small { color: var(--label3); font-size: 13px; }
+.st { flex: none; font-size: 12px; padding: 1px 8px; border-radius: 10px; background: var(--fill); color: var(--label2); }
+.st.ok { background: var(--brand-t); color: var(--brand); }
+.chev { color: #c4c4c7; flex: none; }
+.foot { margin-top: 24px; font-size: 13px; color: var(--label3); }
+</style>
+</head>
+<body>
+<main>
+  <h1>原型汇总（B 负责的部分）</h1>
+  <p class="lead">点进去每个原型左边是页面列表，中间是手机或电脑画面，右边是这页用到的数据、来源、负责人和请 A 确认的问题。数据全部是演示数据。</p>
+
+  <h2>居民端</h2>
+  <div class="list">
+    <a class="row" href="resident/index.html"><span class="id">B1-08～B1-11</span><span class="tx"><b>首页与对话、报修与工单、评价与通知活动、我的</b><small>居民端壳子与固定页面</small></span><span class="st ok">已合并</span><span class="chev">›</span></a>
+    <a class="row" href="services/index.html#home"><span class="id">B1-32</span><span class="tx"><b>首页服务宫格</b><small>家庭 / 银发健康 / 儿童 / 社区四组，儿童模式首页</small></span><span class="st">待 A 确认</span><span class="chev">›</span></a>
+    <a class="row" href="services/index.html#dr-home"><span class="id">B1-33</span><span class="tx"><b>AI 绘画</b><small>卡通头像、节日贺卡、画作变动画、冲印、我的作品</small></span><span class="st">待 A 确认</span><span class="chev">›</span></a>
+    <a class="row" href="services/index.html#life-home"><span class="id">B1-34</span><span class="tx"><b>生活助手</b><small>服务分类、比价、预约时段、下单、订单</small></span><span class="st">待 A 确认</span><span class="chev">›</span></a>
+    <a class="row" href="services/index.html#pol-home"><span class="id">B1-35</span><span class="tx"><b>惠民政策</b><small>授权、为我推荐、政策详情、材料清单、协助填表、我的申请</small></span><span class="st">待 A 确认</span><span class="chev">›</span></a>
+    <a class="row" href="services/index.html#st-setup"><span class="id">B1-36</span><span class="tx"><b>成长伙伴</b><small>儿童模式开启、拍题讲解、错题本、时间用完、家长查看</small></span><span class="st">待 A 确认</span><span class="chev">›</span></a>
+    <a class="row" href="services/index.html#pc-mine"><span class="id">B1-40</span><span class="tx"><b>快递驿站</b><small>驿站入库、居民查件、取件码</small></span><span class="st">待 A 确认</span><span class="chev">›</span></a>
+  </div>
+
+  <h2>其他端</h2>
+  <div class="list">
+    <a class="row" href="worker/index.html"><span class="id">B1-19～B1-20</span><span class="tx"><b>师傅端</b><small>待接单、处理中、完工、我的</small></span><span class="st ok">已合并</span><span class="chev">›</span></a>
+    <a class="row" href="services/index.html#sp-list"><span class="id">B1-41</span><span class="tx"><b>服务商端</b><small>复用师傅端框架：接单、上门、完工、结算对账</small></span><span class="st">待 A 确认</span><span class="chev">›</span></a>
+    <a class="row" href="services/index.html#m-login"><span class="id">B1-37</span><span class="tx"><b>商户端</b><small>登录、申请入驻、经营日报、营销内容、商品与库存</small></span><span class="st">待 A 确认</span><span class="chev">›</span></a>
+    <a class="row" href="services/index.html#pa-profile"><span class="id">B1-38</span><span class="tx"><b>政策申报（企业端，电脑）</b><small>企业画像、匹配结果、材料起草</small></span><span class="st">待 A 确认</span><span class="chev">›</span></a>
+    <a class="row" href="services/index.html#g-home"><span class="id">B1-39</span><span class="tx"><b>网格助手（网格员手机）</b><small>走访与待办、语音记走访、政策找人、发公告活动</small></span><span class="st">待 A 确认</span><span class="chev">›</span></a>
+  </div>
+
+  <p class="foot">文件在仓库 <code>docs/prototype/</code>：单文件 HTML，下载后用浏览器直接打开。规则依据 <code>docs/rules/children.md</code>、<code>docs/rules/ai_label.md</code>。</p>
+</main>
+</body>
+</html>
