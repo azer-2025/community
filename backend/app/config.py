@@ -47,3 +47,7 @@ if not DEV_MODE and STORAGE_SECRET_KEY in {"", DEV_STORAGE_SECRET_KEY}:
 STORAGE_BUCKET_PREFIX = os.getenv("STORAGE_BUCKET_PREFIX", "hys-")
 # 允许直传的网页来源（存储桶的跨域设置），逗号分隔，如 http://139.155.70.5:8100；* 表示不限
 STORAGE_CORS_ORIGINS = [o.strip() for o in os.getenv("STORAGE_CORS_ORIGINS", "*").split(",") if o.strip()]
+if not DEV_MODE and "*" in STORAGE_CORS_ORIGINS:
+    raise RuntimeError(
+        "DEV_MODE=0 时必须在 .env 里把 STORAGE_CORS_ORIGINS 设成具体的网页来源，如 https://h5.example.com，不能用 *"
+    )

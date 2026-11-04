@@ -18,7 +18,7 @@ class Kind:
 
 
 def _ftyp(*brands: bytes) -> Callable[[bytes], bool]:
-    """ISO 媒体格式（HEIC、MP4、M4A）：第 4～8 字节是 ftyp，后面 4 字节是品牌。"""
+    """ISO 媒体格式（MP4、M4A）：第 4～8 字节是 ftyp，后面 4 字节是品牌。"""
     return lambda head: head[4:8] == b"ftyp" and head[8:12] in brands
 
 
@@ -30,14 +30,15 @@ KINDS: dict[str, Kind] = {
     "image/jpeg": Kind("jpg", "JPEG 图片", lambda head: head[:3] == b"\xff\xd8\xff"),
     "image/png": Kind("png", "PNG 图片", lambda head: head[:8] == b"\x89PNG\r\n\x1a\n"),
     "image/webp": Kind("webp", "WebP 图片", lambda head: head[:4] == b"RIFF" and head[8:12] == b"WEBP"),
-    "image/heic": Kind("heic", "HEIC 图片", _ftyp(b"heic", b"heix", b"heim", b"heis", b"mif1", b"msf1")),
     "video/mp4": Kind("mp4", "MP4 视频", _ftyp(b"isom", b"iso2", b"iso5", b"iso6", b"mp41", b"mp42", b"avc1")),
     "audio/wav": Kind("wav", "WAV 录音", lambda head: head[:4] == b"RIFF" and head[8:12] == b"WAVE"),
     "audio/mpeg": Kind("mp3", "MP3 录音", _mp3),
     "audio/mp4": Kind("m4a", "M4A 录音", _ftyp(b"M4A ")),
 }
 
-IMAGES = ("image/jpeg", "image/png", "image/webp", "image/heic")
+# 不收 HEIC：电脑上的浏览器显示不了（Issue #73 S4）。iPhone 在网页里选照片一般会自动转成 JPEG；
+# 以后服务器能把 HEIC 转成 JPEG 缩略图了再加回来。
+IMAGES = ("image/jpeg", "image/png", "image/webp")
 VIDEOS = ("video/mp4",)
 AUDIOS = ("audio/wav", "audio/mpeg", "audio/mp4")
 

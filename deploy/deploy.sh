@@ -11,6 +11,13 @@ if [ ! -f .env ]; then
   echo "缺少 .env：先 cp .env.example .env，改好 POSTGRES_PASSWORD、DATABASE_URL 里的密码、SECRET_KEY 和 STORAGE_ 开头的几项" >&2
   exit 1
 fi
+public_url="$(grep -E '^STORAGE_PUBLIC_URL=' .env | cut -d= -f2- || true)"
+case "$public_url" in
+  "" | *://127.* | *://localhost* | *://storage | *://storage[:/]*)
+    echo ".env 里的 STORAGE_PUBLIC_URL=「$public_url」手机访问不到：填 http://服务器IP:9000（见 docs/deploy.md）" >&2
+    exit 1
+    ;;
+esac
 if ! git diff --quiet || ! git diff --cached --quiet; then
   echo "服务器上的仓库有未提交的改动，不能部署；改动应该走 PR，先看 git status" >&2
   exit 1
