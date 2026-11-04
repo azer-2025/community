@@ -1,4 +1,4 @@
-import { Bot, Plus, RefreshCw, Search, Siren, UserRound } from 'lucide-react';
+import { Bot, CircleX, Clock3, Plus, RefreshCw, Search, Siren, UserRound, UserRoundCog, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../api/client';
 import type { HouseOption } from '../../api/houses';
@@ -16,7 +16,7 @@ import {
   useLoad,
   useToast,
 } from '../../components';
-import { dueText, fmtTime } from '../../format';
+import { ago, dueText, fmtTime } from '../../format';
 import { useSession } from '../../session';
 import './tickets.css';
 
@@ -74,6 +74,14 @@ export default function Tickets() {
   const selectable = useMemo(() => (list ?? []).filter((t) => !isFinished(t)), [list]);
   const selected = selectable.filter((t) => picked.has(t.id));
   const allPicked = selectable.length > 0 && selected.length === selectable.length;
+  const counts = useMemo(() => {
+    const open = (list ?? []).filter((t) => !isFinished(t));
+    return {
+      over: open.filter((t) => t.overdue).length,
+      soon: open.filter((t) => !t.overdue && t.due_soon).length,
+      pending: open.filter((t) => t.status === 'pending').length,
+    };
+  }, [list]);
   const toggle = (id: number) =>
     setPicked((s) => {
       const next = new Set(s);
@@ -138,22 +146,30 @@ export default function Tickets() {
         </form>
       </div>
 
-      <div className="card">
-        {selected.length > 0 && (
-          <div className="batch-bar">
+      <div className={`card tk-card${selected.length > 0 ? ' tk-card-batch' : ''}`}>
+        {list && list.length > 0 && (
+          <div className="tk-sum">
             <span>
-              已选 <b>{selected.length}</b> 张工单
+              共 <b>{list.length}</b> 张
             </span>
-            <button className="btn sm" onClick={() => setBatch('assign')}>
-              批量派单 / 改派
-            </button>
-            <button className="btn sm ghost-danger" onClick={() => setBatch('close')}>
-              批量关闭
-            </button>
-            <span className="grow" />
-            <button className="btn sm" onClick={() => setPicked(new Set())}>
-              取消选择
-            </button>
+            {counts.over > 0 && (
+              <span className="tk-sum-item over">
+                <i />
+                超时 <b>{counts.over}</b>
+              </span>
+            )}
+            {counts.soon > 0 && (
+              <span className="tk-sum-item soon">
+                <i />
+                快到期 <b>{counts.soon}</b>
+              </span>
+            )}
+            {counts.pending > 0 && (
+              <span className="tk-sum-item pending">
+                <i />
+                待派单 <b>{counts.pending}</b>
+              </span>
+            )}
           </div>
         )}
         {!list ? (
@@ -161,7 +177,15 @@ export default function Tickets() {
         ) : list.length === 0 ? (
           <Empty>没有符合条件的工单</Empty>
         ) : (
-          <table className="table">
+          <table className="table tk-table">
+            <colgroup>
+              {editable && <col className="tk-c-check" />}
+              <col />
+              <col className="tk-c-house" />
+              <col className="tk-c-status" />
+              <col className="tk-c-worker" />
+              <col className="tk-c-due" />
+            </colgroup>
             <thead>
               <tr>
                 {editable && (
@@ -169,6 +193,9 @@ export default function Tickets() {
                     <input
                       type="checkbox"
                       aria-label="选中全部未结束的工单"
+                      ref={(el) => {
+                        if (el) el.indeterminate = selected.length > 0 && !allPicked;
+                      }}
                       checked={allPicked}
                       disabled={selectable.length === 0}
                       onChange={() => setPicked(allPicked ? new Set() : new Set(selectable.map((t) => t.id)))}
@@ -176,11 +203,9 @@ export default function Tickets() {
                   </th>
                 )}
                 <th>工单</th>
-                <th>紧急度</th>
                 <th>房屋 / 居民</th>
                 <th>状态</th>
                 <th>师傅</th>
-                <th>建单</th>
                 <th>时限</th>
               </tr>
             </thead>
@@ -188,53 +213,68 @@ export default function Tickets() {
               {list.map((t) => (
                 <tr
                   key={t.id}
-                  className={`clickable${t.overdue ? ' row-over' : ''}${picked.has(t.id) ? ' row-picked' : ''}`}
+                  className={`clickable${picked.has(t.id) ? ' row-picked' : ''}${isFinished(t) ? ' row-ended' : ''}`}
                   onClick={() => setOpenId(t.id)}
                 >
                   {editable && (
                     // biome-ignore lint/a11y/useKeyWithClickEvents: 只拦截冒泡，避免点勾选框时打开详情；键盘操作在勾选框本身
                     <td className="check" onClick={(e) => e.stopPropagation()}>
                       {!isFinished(t) && (
-                        <input
-                          type="checkbox"
-                          aria-label={`选中 ${t.no}`}
-                          checked={picked.has(t.id)}
-                          onChange={() => toggle(t.id)}
-                        />
+                        <label className="tk-hit">
+                          <input
+                            type="checkbox"
+                            aria-label={`选中 ${t.no}`}
+                            checked={picked.has(t.id)}
+                            onChange={() => toggle(t.id)}
+                          />
+                        </label>
                       )}
                     </td>
                   )}
                   <td>
-                    <div className="cell-title">
-                      <SourceIcon s={t.source} />
+                    <div className="tk-title">
+                      {t.urgency !== 'normal' && (
+                        <span className={`tk-urg tk-urg-${t.urgency}`}>{meta.urgency[t.urgency]}</span>
+                      )}
                       <strong>{t.title}</strong>
                     </div>
-                    <span className="sub mono">
-                      {t.no} · {t.category}
-                    </span>
+                    <div className="tk-meta">
+                      <SourceIcon s={t.source} />
+                      <span className="mono">{t.no}</span>
+                      <span className="tk-dot-sep" />
+                      <span>{t.category}</span>
+                    </div>
                   </td>
                   <td>
-                    <UrgencyBadge u={t.urgency} />
-                  </td>
-                  <td>
-                    <div>{t.house}</div>
+                    <div className="tk-house">{t.house}</div>
                     <span className="sub">{t.resident || '—'}</span>
                   </td>
                   <td>
-                    <Badge tone={STATUS_TONE[t.status]} dot>
+                    <span className={`tk-status s-${STATUS_TONE[t.status]}`}>
+                      <i />
                       {meta.ticket_status[t.status]}
-                    </Badge>
+                    </span>
                   </td>
-                  <td>{t.worker || <span className="muted">未派</span>}</td>
-                  <td className="nowrap">{fmtTime(t.created_at)}</td>
-                  <td className="nowrap">
-                    {isFinished(t) ? (
-                      <span className="muted">{fmtTime(t.finished_at)}</span>
+                  <td>
+                    {t.worker ? (
+                      <span className="tk-worker">
+                        <span className="tk-ava">{t.worker.slice(0, 1)}</span>
+                        {t.worker}
+                      </span>
                     ) : (
-                      <span className={`due ${t.overdue ? 'over' : t.due_soon ? 'soon' : ''}`}>
+                      <span className="tk-unassigned">待派</span>
+                    )}
+                  </td>
+                  <td>
+                    {isFinished(t) ? (
+                      <span className="tk-due done">{fmtTime(t.finished_at)} 完成</span>
+                    ) : (
+                      <span className={`tk-due${t.overdue ? ' over' : t.due_soon ? ' soon' : ''}`}>
+                        {(t.overdue || t.due_soon) && <Clock3 size={13} strokeWidth={2.2} />}
                         {dueText(t.due_at)}
                       </span>
                     )}
+                    <span className="sub">{ago(t.created_at)}建单</span>
                   </td>
                 </tr>
               ))}
@@ -242,6 +282,27 @@ export default function Tickets() {
           </table>
         )}
       </div>
+
+      {selected.length > 0 && (
+        <div className="tk-batch" role="toolbar" aria-label="批量操作">
+          <span className="tk-batch-n">
+            已选 <b>{selected.length}</b> 张
+          </span>
+          <span className="tk-batch-sep" />
+          <button type="button" onClick={() => setBatch('assign')}>
+            <UserRoundCog size={15} />
+            派单 / 改派
+          </button>
+          <button type="button" className="danger" onClick={() => setBatch('close')}>
+            <CircleX size={15} />
+            关闭
+          </button>
+          <span className="tk-batch-sep" />
+          <button type="button" className="icon" aria-label="取消选择" onClick={() => setPicked(new Set())}>
+            <X size={16} />
+          </button>
+        </div>
+      )}
 
       <Presence>
         {openId && <TicketDrawer id={openId} editable={editable} onClose={() => setOpenId(null)} onChanged={reload} />}
