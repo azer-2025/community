@@ -1,0 +1,1232 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 相册原型 · 汉阳澍社区</title>
+<style>
+/* 配色、字号、组件尺寸照抄居民端原型（docs/prototype/resident/index.html），相册放进居民端后是同一套样子 */
+:root {
+  --brand: #0f7b6c;
+  --brand-h: #0b6a5d;
+  --brand-t: #e7f2f0;
+  --bg: #f5f5f7;
+  --card: #fff;
+  --label: #1d1d1f;
+  --label2: #515154;
+  --label3: #86868b;
+  --sep: rgba(0, 0, 0, 0.08);
+  --fill: #ececf0;
+  --red: #ff3b30;
+  --red-t: #ffeceb;
+  --orange: #c76a00;
+  --orange-t: #fff2e0;
+  --blue: #007aff;
+  --blue-t: #e8f2ff;
+  --green: #248a3d;
+  --green-t: #e6f6ea;
+  --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+    system-ui, sans-serif;
+  color: var(--label);
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9e9ee; font-size: 14px; line-height: 1.5; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+h1, h2, h3, p { margin: 0; }
+
+/* ---------- 查看器：左页面列表 / 中手机 / 右数据标注 ---------- */
+.viewer { display: grid; grid-template-columns: 232px 390px 1fr; gap: 32px; max-width: 1240px; margin: 0 auto; padding: 28px 28px 40px; align-items: start; }
+.top { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 14px; }
+.top h1 { font-size: 20px; font-weight: 650; letter-spacing: -0.01em; }
+.top span { color: var(--label3); }
+.side { position: sticky; top: 28px; max-height: calc(100vh - 56px); overflow-y: auto; padding-bottom: 8px; }
+.side::-webkit-scrollbar { width: 0; }
+.side h3 { font-size: 12px; font-weight: 600; color: var(--label3); margin: 18px 10px 6px; }
+.side h3:first-child { margin-top: 0; }
+.pg { display: flex; align-items: center; justify-content: space-between; width: 100%; border: 0; background: none; padding: 8px 10px; border-radius: 8px; text-align: left; color: var(--label); }
+.pg:hover { background: rgba(0, 0, 0, 0.05); }
+.pg.on { background: var(--card); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); font-weight: 600; }
+.pg small { font-size: 12px; color: var(--label3); font-weight: 400; }
+.legend { margin: 22px 10px 0; font-size: 12px; color: var(--label3); line-height: 1.7; }
+.legend a { color: var(--label3); }
+.who-sw { margin: 4px 10px 0; display: grid; grid-template-columns: 1fr 1fr; background: var(--fill); border-radius: 8px; padding: 2px; }
+.who-sw button { border: 0; background: none; height: 30px; border-radius: 6px; font-size: 13px; color: var(--label2); }
+.who-sw button.on { background: var(--card); color: var(--label); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+
+.phone { width: 390px; height: 844px; border-radius: 48px; background: #1d1d1f; padding: 10px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18); position: sticky; top: 28px; }
+.screen { width: 100%; height: 100%; border-radius: 39px; overflow: hidden; background: var(--bg); position: relative; display: flex; flex-direction: column; font-size: 17px; }
+.status { height: 44px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 28px 0 32px; font-size: 15px; font-weight: 600; position: relative; z-index: 3; }
+.status i { font-style: normal; letter-spacing: 1px; font-size: 12px; }
+.screen.dark { background: #000; }
+.screen.dark .status { color: #fff; }
+.page { flex: 1; display: none; flex-direction: column; min-height: 0; }
+.page.on { display: flex; }
+.scroll { flex: 1; overflow-y: auto; min-height: 0; }
+.scroll::-webkit-scrollbar { width: 0; }
+
+.ann { background: var(--card); border-radius: 14px; padding: 20px 22px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); }
+.ann h2 { font-size: 17px; font-weight: 650; }
+.ann .sub { color: var(--label2); margin-top: 4px; }
+.ann h4 { font-size: 13px; font-weight: 600; color: var(--label3); margin: 20px 0 8px; }
+.ann table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ann th { white-space: nowrap; text-align: left; font-weight: 500; color: var(--label3); padding: 6px 8px 6px 0; border-bottom: 1px solid var(--sep); }
+.ann td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--sep); vertical-align: top; }
+.ann td:first-child { white-space: nowrap; font-weight: 500; }
+.ann code { font-family: ui-monospace, 'SF Mono', Consolas, monospace; font-size: 12px; background: var(--fill); padding: 1px 5px; border-radius: 4px; }
+.ann ol { margin: 0; padding-left: 20px; }
+.ann ol li { margin-bottom: 8px; }
+.owner { display: inline-block; font-size: 12px; padding: 0 6px; border-radius: 4px; background: var(--fill); color: var(--label2); }
+.owner.b { background: var(--brand-t); color: var(--brand); }
+
+/* ---------- 手机内通用（同居民端原型） ---------- */
+.nav { height: 48px; flex: none; display: grid; grid-template-columns: 88px 1fr 88px; align-items: center; background: rgba(245, 245, 247, 0.94); border-bottom: 1px solid var(--sep); }
+.nav .t { text-align: center; line-height: 1.2; }
+.nav .t b { font-size: 17px; font-weight: 600; display: block; }
+.nav .t small { font-size: 12px; color: var(--label3); }
+.nav .back { border: 0; background: none; height: 44px; padding: 0 0 0 10px; text-align: left; font-size: 17px; color: var(--brand); display: flex; align-items: center; gap: 0; }
+.nav .acts { display: flex; justify-content: flex-end; padding-right: 6px; }
+.nav .ib { width: 40px; height: 44px; border: 0; background: none; color: var(--brand); display: flex; align-items: center; justify-content: center; }
+.nav .act { border: 0; background: none; height: 44px; padding: 0 14px 0 0; text-align: right; font-size: 16px; color: var(--brand); justify-self: end; }
+.card { background: var(--card); border-radius: 14px; }
+.pill { display: inline-block; font-size: 13px; line-height: 22px; padding: 0 8px; border-radius: 11px; font-weight: 500; white-space: nowrap; }
+.pill.orange { background: var(--orange-t); color: var(--orange); }
+.pill.green { background: var(--green-t); color: var(--green); }
+.pill.gray { background: var(--fill); color: var(--label2); }
+.pill.blue { background: var(--blue-t); color: var(--blue); }
+.btn { height: 44px; border-radius: 12px; border: 0; padding: 0 18px; font-size: 16px; font-weight: 600; background: var(--brand); color: #fff; }
+.btn:active { background: var(--brand-h); }
+.btn.ghost { background: var(--fill); color: var(--label); font-weight: 500; }
+.btn[disabled] { background: var(--fill); color: var(--label3); }
+.btn.danger { background: var(--red); }
+.toast { position: absolute; left: 50%; bottom: 120px; transform: translate(-50%, 8px); background: rgba(29, 29, 31, 0.9); color: #fff; font-size: 15px; padding: 10px 16px; border-radius: 12px; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s var(--ease-out); max-width: 300px; text-align: center; z-index: 20; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+.ic { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.home-ind { height: 26px; flex: none; display: flex; align-items: center; justify-content: center; }
+.home-ind::after { content: ''; width: 134px; height: 5px; border-radius: 3px; background: #1d1d1f; }
+.screen.dark .home-ind::after { background: #fff; }
+.seg { margin: 10px 16px 4px; display: grid; grid-template-columns: 1fr 1fr 1fr; background: var(--fill); border-radius: 10px; padding: 2px; flex: none; }
+.seg button { border: 0; background: none; height: 36px; border-radius: 8px; font-size: 15px; color: var(--label2); }
+.seg button.on { background: var(--card); color: var(--label); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+.list { overflow: hidden; }
+.li { border: 0; background: none; width: 100%; text-align: left; padding: 13px 16px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--sep); min-height: 56px; }
+.li:last-child { border-bottom: 0; }
+.li .tx { flex: 1; min-width: 0; }
+.li .tx b { font-size: 16px; font-weight: 500; display: block; }
+.li .tx small { font-size: 13px; color: var(--label3); display: block; margin-top: 2px; }
+.li .r { font-size: 14px; color: var(--label3); flex: none; }
+.li.danger .tx b { color: var(--red); }
+.chev { width: 16px; height: 16px; color: #c4c4c7; }
+.fsec { margin: 18px 16px 0; }
+.fsec > label { display: block; font-size: 15px; color: var(--label2); margin: 0 4px 8px; }
+.m-foot { font-size: 13px; color: var(--label3); margin: 8px 4px 0; line-height: 1.5; }
+.bar { flex: none; padding: 10px 16px 6px; background: rgba(250, 250, 252, 0.96); border-top: 1px solid var(--sep); display: flex; gap: 10px; }
+.bar .btn { flex: 1; height: 50px; font-size: 17px; }
+.tip { margin: 12px 16px 0; padding: 12px 14px; border-radius: 12px; background: var(--fill); color: var(--label2); font-size: 15px; line-height: 1.5; }
+.tip.warn { background: var(--orange-t); color: #8a4b00; }
+.mask { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.32); display: none; z-index: 8; align-items: flex-end; }
+.mask.on { display: flex; }
+.sheet { width: 100%; background: var(--bg); border-radius: 18px 18px 0 0; padding: 18px 16px 30px; animation: up 0.3s var(--ease-out); }
+@keyframes up { from { transform: translateY(100%); } to { transform: none; } }
+.sheet h3 { font-size: 19px; font-weight: 650; text-align: center; }
+.sheet p { font-size: 14px; color: var(--label3); text-align: center; margin: 4px 0 14px; line-height: 1.5; }
+.sheet .opts { display: flex; flex-direction: column; gap: 8px; }
+.sheet .opts button { height: 50px; border-radius: 12px; border: 1px solid var(--sep); background: var(--card); font-size: 17px; display: flex; align-items: center; gap: 12px; padding: 0 14px; }
+.sheet .opts button.danger { color: var(--red); justify-content: center; }
+.sheet .opts button.c { justify-content: center; }
+.sheet .opts img { width: 36px; height: 36px; border-radius: 18px; object-fit: cover; }
+.sheet .bar { background: none; border: 0; padding: 16px 0 0; }
+.sw { width: 51px; height: 31px; border-radius: 16px; background: #e5e5ea; position: relative; flex: none; transition: background 0.2s; border: 0; padding: 0; }
+.sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 14px; background: #fff; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15); transition: transform 0.25s var(--ease-out); }
+.sw.on { background: var(--brand); }
+.sw.on::after { transform: translateX(20px); }
+
+/* ---------- 居民端入口与对话（B 的页面，这里只画相册相关的一块） ---------- */
+.home-head { padding: 6px 20px 14px; }
+.home-head small { font-size: 15px; color: var(--label2); }
+.home-head h2 { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; margin-top: 2px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 16px; }
+.ent { border: 0; background: var(--card); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; text-align: left; min-height: 104px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); position: relative; }
+.ent .ico { width: 40px; height: 40px; border-radius: 12px; background: var(--brand-t); color: var(--brand); display: flex; align-items: center; justify-content: center; }
+.ent b { font-size: 18px; font-weight: 600; display: block; }
+.ent small { font-size: 13px; color: var(--label3); display: block; margin-top: 1px; }
+.ent.hl { box-shadow: 0 0 0 2px var(--brand); }
+.ent.dim { opacity: 0.45; }
+.msgs { padding: 14px 14px 8px; display: flex; flex-direction: column; gap: 12px; }
+.row { display: flex; gap: 8px; align-items: flex-end; max-width: 100%; }
+.row.me { justify-content: flex-end; }
+.bub { padding: 10px 14px; border-radius: 18px; font-size: 17px; line-height: 1.5; max-width: 286px; }
+.row.ai .bub { background: var(--card); border-bottom-left-radius: 6px; }
+.row.me .bub { background: var(--brand); color: #fff; border-bottom-right-radius: 6px; }
+.ai-mark { align-self: center; font-size: 12px; color: var(--label3); background: var(--fill); padding: 2px 10px; border-radius: 10px; }
+.pcard { background: var(--card); border-radius: 16px; width: 300px; overflow: hidden; }
+.pcard-h { padding: 12px 14px 8px; font-size: 15px; color: var(--label2); }
+.pcard-h b { color: var(--label); font-weight: 600; }
+.pcard-g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 0 14px; }
+.pcard-g img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; display: block; }
+.pcard-f { padding: 10px 14px 14px; }
+.pcard-f .btn { width: 100%; }
+.inbar { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 10px; }
+.inbar input { flex: 1; height: 44px; border-radius: 22px; border: 1px solid var(--sep); background: var(--card); padding: 0 16px; font-size: 17px; outline: none; }
+
+/* ---------- 相册：时间线 ---------- */
+.searchbox { margin: 8px 16px 0; height: 44px; border-radius: 12px; background: var(--fill); border: 0; width: calc(100% - 32px); display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--label3); font-size: 16px; text-align: left; flex: none; }
+.searchbox .ic { width: 20px; height: 20px; }
+.quota { margin: 12px 16px 0; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.quota-t { display: flex; justify-content: space-between; font-size: 14px; color: var(--label2); }
+.quota-t b { color: var(--label); font-weight: 600; }
+.qbar { height: 6px; border-radius: 3px; background: var(--fill); overflow: hidden; }
+.qbar i { display: block; height: 100%; border-radius: 3px; background: var(--brand); }
+.qbar i.hi { background: var(--orange); }
+.promos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 16px 0; }
+.promo { border: 0; padding: 0; border-radius: 14px; overflow: hidden; position: relative; height: 112px; text-align: left; color: #fff; background: #333; }
+.promo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.promo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0.62)); }
+.promo span { position: absolute; left: 12px; right: 10px; bottom: 10px; z-index: 1; line-height: 1.3; }
+.promo b { display: block; font-size: 16px; font-weight: 600; }
+.promo small { font-size: 12px; opacity: 0.9; }
+.month { margin: 18px 16px 8px; display: flex; align-items: baseline; justify-content: space-between; }
+.month h3 { font-size: 19px; font-weight: 650; }
+.month small { font-size: 13px; color: var(--label3); }
+.pgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin: 0 16px; border-radius: 12px; overflow: hidden; }
+.pgrid button { border: 0; padding: 0; aspect-ratio: 1; position: relative; background: #ddd; overflow: hidden; }
+.pgrid img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.25s var(--ease-out); }
+.pgrid button:active img { transform: scale(0.96); }
+.pgrid .badge { position: absolute; left: 6px; bottom: 6px; font-size: 11px; color: #fff; background: rgba(0, 0, 0, 0.5); border-radius: 6px; padding: 0 5px; line-height: 18px; }
+.pgrid .sel { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 12px; border: 2px solid #fff; background: rgba(0, 0, 0, 0.15); }
+.pgrid .on .sel { background: var(--brand); }
+.pgrid .on .sel::after { content: ''; position: absolute; left: 6px; top: 4px; width: 8px; height: 5px; border: solid #fff; border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.pgrid .on img { opacity: 0.75; }
+.end { text-align: center; font-size: 13px; color: var(--label3); padding: 18px 0 24px; }
+
+/* 人物 / 场景 */
+.people { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 10px; margin: 14px 16px 0; }
+.person { border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.person img { width: 92px; height: 92px; border-radius: 46px; object-fit: cover; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.person b { font-size: 16px; font-weight: 600; }
+.person b.un { color: var(--brand); font-weight: 500; }
+.person small { font-size: 13px; color: var(--label3); margin-top: -6px; }
+.scenes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 16px 0; }
+.scene { border: 0; padding: 0; border-radius: 14px; overflow: hidden; position: relative; aspect-ratio: 1.15; color: #fff; text-align: left; }
+.scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.55)); }
+.scene span { position: absolute; left: 12px; bottom: 10px; z-index: 1; }
+.scene b { font-size: 18px; font-weight: 650; }
+.scene small { font-size: 13px; margin-left: 6px; opacity: 0.9; }
+.consent { margin: 14px 16px 0; padding: 22px 18px 18px; text-align: center; }
+.faces { display: flex; justify-content: center; margin-bottom: 14px; }
+.faces img { width: 56px; height: 56px; border-radius: 28px; border: 3px solid #fff; margin-left: -12px; object-fit: cover; }
+.faces img:first-child { margin-left: 0; }
+.consent h3 { font-size: 20px; font-weight: 700; }
+.consent p { font-size: 15px; color: var(--label2); margin-top: 6px; line-height: 1.6; }
+.consent .btn { margin-top: 16px; width: 100%; height: 50px; font-size: 17px; }
+.p-head { display: flex; align-items: center; gap: 14px; padding: 16px 20px 4px; }
+.p-head img { width: 64px; height: 64px; border-radius: 32px; object-fit: cover; }
+.p-head h2 { font-size: 24px; font-weight: 700; }
+.p-head small { font-size: 14px; color: var(--label3); }
+.p-acts { display: flex; gap: 8px; margin: 12px 16px 4px; }
+.p-acts button { flex: 1; height: 40px; border-radius: 10px; border: 0; background: var(--card); color: var(--brand); font-size: 15px; font-weight: 500; }
+.ok-list { list-style: none; margin: 16px 0 0; padding: 0; text-align: left; font-size: 15px; color: var(--label2); }
+.ok-list li { display: flex; gap: 10px; padding: 7px 0; line-height: 1.5; }
+.ok-list li i { flex: none; width: 22px; height: 22px; border-radius: 11px; background: var(--brand-t); color: var(--brand); display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 13px; font-weight: 700; margin-top: 1px; }
+.chk { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; color: var(--label2); padding: 14px 4px 0; line-height: 1.5; cursor: pointer; text-align: left; }
+.chk i { width: 20px; height: 20px; border-radius: 10px; border: 1.5px solid #c4c4c7; flex: none; margin-top: 1px; display: flex; align-items: center; justify-content: center; }
+.chk.on i { background: var(--brand); border-color: var(--brand); }
+.chk.on i::after { content: ''; width: 9px; height: 5px; border: solid #fff; border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); }
+
+/* 搜索 */
+.sfield { margin: 10px 16px 0; display: flex; gap: 8px; flex: none; }
+.sfield input { flex: 1; min-width: 0; height: 44px; border-radius: 12px; border: 1px solid rgba(15, 123, 108, 0.45); background: var(--card); padding: 0 14px; font-size: 17px; outline: none; }
+.sfield .btn { height: 44px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 16px 0; }
+.chip { border: 1px solid rgba(15, 123, 108, 0.35); background: var(--card); color: var(--brand); border-radius: 18px; height: 38px; padding: 0 14px; font-size: 15px; }
+.hit { margin: 14px 16px 2px; font-size: 15px; color: var(--label2); line-height: 1.6; }
+.hit .pill { margin: 0 2px; }
+.s-empty { text-align: center; color: var(--label3); padding: 40px 24px; font-size: 15px; line-height: 1.6; }
+
+/* 上传 */
+.ups { margin: 12px 16px 0; padding: 4px 14px; }
+.up { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--sep); }
+.up:last-child { border-bottom: 0; }
+.up img { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; flex: none; background: var(--fill); }
+.up .ph { width: 52px; height: 52px; border-radius: 8px; flex: none; background: var(--fill); display: flex; align-items: center; justify-content: center; color: var(--label3); font-size: 12px; }
+.up .tx { flex: 1; min-width: 0; }
+.up .tx b { font-size: 15px; font-weight: 500; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.up .tx small { font-size: 13px; color: var(--label3); display: block; }
+.up .tx small.err { color: var(--red); }
+.up .tx small.okc { color: var(--green); }
+.up .qbar { margin-top: 6px; height: 4px; }
+.up .retry { border: 0; background: var(--brand-t); color: var(--brand); border-radius: 8px; height: 32px; padding: 0 10px; font-size: 14px; flex: none; }
+.up-sum { margin: 14px 16px 0; font-size: 15px; color: var(--label2); }
+
+/* 大图 */
+#p-photo { background: #000; color: #fff; }
+.pv-top { height: 48px; flex: none; display: grid; grid-template-columns: 88px 1fr 88px; align-items: center; }
+.pv-top .back { color: #fff; }
+.pv-top .t { text-align: center; font-size: 15px; line-height: 1.25; }
+.pv-top .t small { display: block; font-size: 12px; color: rgba(255, 255, 255, 0.6); }
+.pv-img { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; }
+.pv-img img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.pv-nav { position: absolute; top: 0; bottom: 0; width: 64px; border: 0; background: none; color: rgba(255, 255, 255, 0.75); display: flex; align-items: center; justify-content: center; }
+.pv-nav.l { left: 0; }
+.pv-nav.r { right: 0; }
+.pv-info { flex: none; padding: 10px 16px 4px; font-size: 14px; color: rgba(255, 255, 255, 0.75); line-height: 1.6; }
+.pv-info .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pv-info .tags span { font-size: 13px; padding: 0 8px; line-height: 24px; border-radius: 12px; background: rgba(255, 255, 255, 0.14); color: #fff; }
+.pv-info .tags span.p { background: rgba(15, 123, 108, 0.65); }
+.pv-info .noexif { color: #ffd28a; }
+.pv-info .noexif button { border: 0; background: none; color: #7fd3c4; padding: 0 0 0 6px; font-size: 14px; }
+.pv-acts { flex: none; display: grid; grid-template-columns: repeat(5, 1fr); padding: 8px 6px 2px; }
+.pv-acts button { border: 0; background: none; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; padding: 6px 0; min-height: 56px; }
+.pv-acts button .ic { width: 26px; height: 26px; }
+.pv-acts button.off { opacity: 0.4; }
+
+/* 修复与上色 */
+.cmp { margin: 12px 16px 0; border-radius: 14px; overflow: hidden; position: relative; aspect-ratio: 640 / 428; background: #111; user-select: none; touch-action: none; }
+.cmp img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.cmp .after { clip-path: inset(0 0 0 50%); }
+.cmp .line { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 6px rgba(0, 0, 0, 0.4); pointer-events: none; }
+.cmp .knob { position: absolute; top: 50%; left: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 20px; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); display: flex; align-items: center; justify-content: center; color: var(--label2); pointer-events: none; }
+.cmp .lab { position: absolute; top: 10px; font-size: 12px; color: #fff; background: rgba(0, 0, 0, 0.5); padding: 1px 8px; border-radius: 10px; }
+.cmp .lab.l { left: 10px; }
+.cmp .lab.r { right: 10px; }
+.cmp .busy { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.55); color: #fff; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font-size: 16px; }
+.cmp.busy-on .busy { display: flex; }
+.cmp input[type='range'] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
+.spin { width: 30px; height: 30px; border-radius: 15px; border: 3px solid rgba(255, 255, 255, 0.3); border-top-color: #fff; animation: rot 0.8s linear infinite; }
+@keyframes rot { to { transform: rotate(360deg); } }
+.demo-tag { margin: 8px 16px 0; font-size: 13px; color: var(--orange); display: flex; gap: 6px; align-items: flex-start; line-height: 1.5; }
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 16px 0; }
+.mode { border: 1px solid var(--sep); background: var(--card); border-radius: 14px; padding: 12px 14px; text-align: left; }
+.mode b { display: block; font-size: 17px; font-weight: 600; }
+.mode small { font-size: 13px; color: var(--label3); line-height: 1.4; display: block; margin-top: 2px; }
+.mode.on { border-color: var(--brand); background: var(--brand-t); }
+.mode.on b { color: var(--brand); }
+.times { margin: 14px 16px 0; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; font-size: 15px; color: var(--label2); }
+.times b { color: var(--label); font-size: 17px; }
+.dots { display: flex; gap: 4px; }
+.dots i { width: 9px; height: 9px; border-radius: 5px; background: var(--brand); }
+.dots i.used { background: #d1d1d6; }
+
+/* 回忆视频 */
+.themes { display: flex; gap: 10px; overflow-x: auto; padding: 12px 16px 2px; flex: none; }
+.themes::-webkit-scrollbar { height: 0; }
+.theme { flex: none; width: 132px; border: 0; padding: 0; background: none; text-align: left; }
+.theme .cv { width: 132px; height: 92px; border-radius: 12px; overflow: hidden; position: relative; border: 3px solid transparent; }
+.theme .cv img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.theme.on .cv { border-color: var(--brand); }
+.theme b { display: block; font-size: 15px; font-weight: 600; margin-top: 6px; }
+.theme small { font-size: 12px; color: var(--label3); }
+.strip { display: flex; gap: 6px; overflow-x: auto; padding: 0 16px; }
+.strip::-webkit-scrollbar { height: 0; }
+.strip div { flex: none; width: 64px; height: 64px; border-radius: 8px; overflow: hidden; position: relative; }
+.strip img { width: 100%; height: 100%; object-fit: cover; }
+.strip button { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 10px; border: 0; background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 12px; line-height: 20px; padding: 0; }
+.strip .add { border: 1px dashed #c4c4c7; display: flex; align-items: center; justify-content: center; color: var(--label3); font-size: 26px; background: var(--card); }
+.tracks .li { cursor: pointer; }
+.tracks .rd { width: 22px; height: 22px; border-radius: 11px; border: 1.5px solid #c4c4c7; flex: none; }
+.tracks .on .rd { border: 7px solid var(--brand); }
+.tracks .play { width: 34px; height: 34px; border-radius: 17px; background: var(--fill); display: flex; align-items: center; justify-content: center; color: var(--label2); flex: none; }
+.tin { width: 100%; height: 48px; border: 0; background: var(--card); border-radius: 12px; padding: 0 14px; font-size: 17px; outline: none; }
+.vids { margin: 12px 16px 0; overflow: hidden; }
+.vid { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 0; background: none; width: 100%; text-align: left; border-bottom: 1px solid var(--sep); }
+.vid:last-child { border-bottom: 0; }
+.vid .cv { width: 72px; height: 54px; border-radius: 8px; overflow: hidden; flex: none; position: relative; }
+.vid .cv img { width: 100%; height: 100%; object-fit: cover; }
+.vid .tx { flex: 1; min-width: 0; }
+.vid .tx b { font-size: 16px; font-weight: 600; display: block; }
+.vid .tx small { font-size: 13px; color: var(--label3); display: block; }
+.vid .qbar { margin-top: 6px; height: 4px; }
+
+/* 播放 */
+#p-play { background: #000; color: #fff; }
+.player { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; margin-top: 60px; }
+.player .sl { position: absolute; inset: 0; opacity: 0; transition: opacity 1s; }
+.player .sl.on { opacity: 1; }
+.player .sl img { width: 100%; height: 100%; object-fit: cover; transform: scale(1); }
+.player .sl.on img { animation: kb 3.2s linear forwards; }
+@keyframes kb { from { transform: scale(1); } to { transform: scale(1.09) translate(-1.5%, -1%); } }
+.player .cap { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: 17px; font-weight: 600; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7); }
+.player .ttl { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.35); font-size: 22px; font-weight: 700; transition: opacity 0.8s; }
+.player .ttl small { font-size: 14px; font-weight: 400; opacity: 0.85; margin-top: 4px; }
+.pl-ctl { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+.pl-ctl button { border: 0; background: none; color: #fff; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
+.pl-ctl .qbar { flex: 1; background: rgba(255, 255, 255, 0.25); }
+.pl-ctl .qbar i { background: #fff; transition: width 0.3s linear; }
+.pl-ctl small { font-size: 13px; color: rgba(255, 255, 255, 0.7); font-variant-numeric: tabular-nums; }
+.pl-info { padding: 6px 20px; }
+.pl-info h2 { font-size: 22px; font-weight: 700; }
+.pl-info p { font-size: 14px; color: rgba(255, 255, 255, 0.65); margin-top: 4px; }
+.pl-acts { display: flex; gap: 10px; padding: 18px 16px 0; }
+.pl-acts .btn { flex: 1; }
+.pl-acts .btn.ghost { background: rgba(255, 255, 255, 0.14); color: #fff; }
+.share { margin: 18px 16px 0; padding: 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.1); font-size: 14px; color: rgba(255, 255, 255, 0.8); display: none; line-height: 1.6; }
+.share.on { display: block; }
+.share code { display: block; font-family: ui-monospace, Consolas, monospace; font-size: 14px; color: #fff; background: rgba(255, 255, 255, 0.12); padding: 8px 10px; border-radius: 8px; margin: 6px 0; word-break: break-all; }
+.share button { border: 0; background: none; color: #7fd3c4; padding: 4px 0; font-size: 14px; margin-right: 16px; }
+
+/* 回收站 / 设置 */
+.trash .pgrid .badge { background: rgba(255, 59, 48, 0.85); }
+.member { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--sep); }
+.member:last-child { border-bottom: 0; }
+.member .av { width: 40px; height: 40px; border-radius: 20px; background: var(--brand-t); color: var(--brand); display: flex; align-items: center; justify-content: center; font-weight: 600; flex: none; }
+.member .tx { flex: 1; }
+.member .tx b { font-size: 16px; font-weight: 500; }
+.member .tx small { display: block; font-size: 13px; color: var(--label3); }
+</style>
+</head>
+<body>
+<div class="viewer">
+  <div class="top">
+    <h1>AI 相册原型</h1>
+    <span>A1-50 时间线、人物、场景、修复上色、回忆视频 · 演示数据，可点击 · 口径已按 Issue #71 确认</span>
+  </div>
+
+  <nav class="side" id="side">
+    <h3>入口（B 的页面里相册那一块）</h3>
+    <button class="pg" data-go="home">居民端首页 <small>宫格入口</small></button>
+    <button class="pg" data-go="chat">对话里找照片 <small>照片卡</small></button>
+    <h3>照片</h3>
+    <button class="pg" data-go="album">时间线</button>
+    <button class="pg" data-go="upload">上传</button>
+    <button class="pg" data-photo="cny3">照片大图</button>
+    <button class="pg" data-photo="oldscan">照片大图 <small>没有拍摄时间</small></button>
+    <button class="pg" data-go="search">搜索</button>
+    <h3>人物与场景</h3>
+    <button class="pg" data-go="consent">开启人物识别 <small>同意页</small></button>
+    <button class="pg" data-go="people">人物</button>
+    <button class="pg" data-person="girl">人物详情</button>
+    <button class="pg" data-go="scenes">场景</button>
+    <h3>修复与回忆视频</h3>
+    <button class="pg" data-go="repair">修复与上色</button>
+    <button class="pg" data-go="video">做回忆视频</button>
+    <button class="pg" data-go="play">播放与分享</button>
+    <h3>管理</h3>
+    <button class="pg" data-go="trash">回收站</button>
+    <button class="pg" data-go="settings">相册设置</button>
+    <h3>演示身份</h3>
+    <div class="who-sw" id="who-sw"><button data-who="owner" class="on">户主 李秀兰</button><button data-who="member">成员 李明</button></div>
+    <p class="legend">照片来自 <a href="https://unsplash.com/license" target="_blank" rel="noopener">Unsplash</a>（免费授权，出处见 <code>img/CREDITS.md</code>），人物、日期、上传人是编的。修复与上色的「修复后」是示意图：用原彩色照片当「上色后」，把它做旧当「修复前」，不是模型的真实效果。</p>
+  </nav>
+
+  <div class="phone">
+    <div class="screen" id="screen">
+      <div class="status"><span>14:10</span><i>●●● 5G ▮</i></div>
+
+      <!-- 居民端首页（B 的页面，只示意宫格入口） -->
+      <section class="page" id="p-home">
+        <div class="scroll">
+          <div class="home-head"><small>1栋2单元0302</small><h2>李阿姨，下午好</h2></div>
+          <div class="grid" id="home-grid"></div>
+          <p class="m-foot" style="margin: 14px 20px 0">宫格由居民端服务注册机制（B2-35）按各服务的 <code style="font-size:12px">manifest.ts</code> 自动生成；这里只为看清「AI 相册」入口的位置和样子，其他格子是占位。</p>
+        </div>
+        <div class="home-ind"></div>
+      </section>
+
+      <!-- 对话：家庭管家找照片 -->
+      <section class="page" id="p-chat">
+        <div class="nav"><button class="back" data-go="home"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>首页</button><div class="t"><b>社区管家</b><small>AI 智能体</small></div><span></span></div>
+        <div class="scroll">
+          <div class="msgs">
+            <span class="ai-mark">以下回复由 AI 生成</span>
+            <div class="row me"><div class="bub">帮我找找今年春节和老伴的合影</div></div>
+            <div class="row ai"><div class="bub">找到 2 张今年春节您和李国强的合影，都在 2 月 17 日拍的：</div></div>
+            <div class="row ai">
+              <div class="pcard">
+                <div class="pcard-h"><b>家庭相册</b> · 2026年2月 · 春节 · 李秀兰、李国强</div>
+                <div class="pcard-g" id="chat-photos"></div>
+                <div class="pcard-f"><button class="btn" data-go="search" data-q="今年春节和爷爷的合影">在相册里查看全部</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="inbar"><input placeholder="说说想做什么" disabled></div>
+        <div class="home-ind"></div>
+      </section>
+
+      <!-- 相册首页 -->
+      <section class="page" id="p-album">
+        <div class="nav">
+          <button class="back" data-go="home"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>首页</button>
+          <div class="t"><b>家庭相册</b><small>李家 · 4 位成员</small></div>
+          <div class="acts">
+            <button class="ib" data-go="settings" title="相册设置"><svg class="ic" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button>
+            <button class="ib" data-go="upload" title="上传照片"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+          </div>
+        </div>
+        <button class="searchbox" data-go="search"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>试试「国庆去长城」「囡囡过生日」</button>
+        <div class="seg" id="album-seg"><button class="on" data-tab="time">时间线</button><button data-tab="people">人物</button><button data-tab="scenes">场景</button></div>
+        <div class="scroll" id="album-scroll"></div>
+        <div class="home-ind"></div>
+      </section>
+
+      <!-- 上传 -->
+      <section class="page" id="p-upload">
+        <div class="nav"><button class="back" data-back><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>相册</button><div class="t"><b>上传照片</b><small id="up-sub">已选 8 张</small></div><span></span></div>
+        <div class="scroll">
+          <div class="tip">一次最多选 50 张，单张不超过 20 MB。拍摄时间从照片里读；扫描的老照片没有拍摄时间，按上传时间排，可以自己改。</div>
+          <div class="up-sum" id="up-sum"></div>
+          <div class="ups card" id="ups"></div>
+          <div class="quota card" id="up-quota"></div>
+          <div style="height: 20px"></div>
+        </div>
+        <div class="bar"><button class="btn ghost" id="up-again">再选几张</button><button class="btn" id="up-done" disabled>上传中…</button></div>
+        <div class="home-ind"></div>
+      </section>
+
+      <!-- 照片大图 -->
+      <section class="page" id="p-photo">
+        <div class="pv-top"><button class="back nav-b" data-back style="border:0;background:none;color:#fff;height:44px;padding-left:10px;text-align:left;display:flex;align-items:center;font-size:17px"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>返回</button><div class="t" id="pv-t"></div><span></span></div>
+        <div class="pv-img">
+          <img id="pv-img" alt="">
+          <button class="pv-nav l" id="pv-prev" title="上一张"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button class="pv-nav r" id="pv-next" title="下一张"><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+        <div class="pv-info" id="pv-info"></div>
+        <div class="pv-acts">
+          <button data-pv="repair"><svg class="ic" viewBox="0 0 24 24"><path d="M5 19l9-9M14 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1zM19 11l.6 1.4L21 13l-1.4.6L19 15l-.6-1.4L17 13l1.4-.6z"/></svg>修复上色</button>
+          <button data-pv="live"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>动起来</button>
+          <button data-pv="share"><svg class="ic" viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 12v7h14v-7"/></svg>下载</button>
+          <button data-pv="who"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/></svg>标人物</button>
+          <button data-pv="del"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>删除</button>
+        </div>
+        <div class="home-ind"></div>
+      </section>
+
+      <!-- 搜索 -->
+      <section class="page" id="p-search">
+        <div class="nav"><button class="back" data-back><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>相册</button><div class="t"><b>找照片</b></div><span></span></div>
+        <div class="sfield"><input id="s-in" placeholder="说说是什么时候、和谁、在哪"><button class="btn" id="s-go">找</button></div>
+        <div class="scroll" id="s-res"></div>
+        <div class="home-ind"></div>
+      </section>
+
+      <!-- 人物识别同意页 -->
+      <section class="page" id="p-consent">
+        <div class="nav"><button class="back" data-back><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>返回</button><div class="t"><b>人物识别</b></div><span></span></div>
+        <div class="scroll" id="consent-body"></div>
+        <div class="home-ind"></div>
+      </section>
+
+      <!-- 人物详情 / 场景详情（同一个照片集合页） -->
+      <section class="page" id="p-set">
+        <div class="nav"><button class="back" data-back><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>返回</button><div class="t"><b id="set-t"></b></div><span></span></div>
+        <div class="scroll" id="set-body"></div>
+        <div class="home-ind"></div>
+      </section>
+
+      <!-- 修复与上色 -->
+      <section class="page" id="p-repair">
+        <div class="nav"><button class="back" data-back><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>返回</button><div class="t"><b>修复老照片</b></div><span></span></div>
+        <div class="scroll">
+          <div class="modes" id="modes">
+            <button class="mode on" data-mode="repair"><b>修复</b><small>去划痕、折痕、污渍，变清晰</small></button>
+            <button class="mode" data-mode="color"><b>修复并上色</b><small>黑白照片自动上色</small></button>
+          </div>
+          <div class="cmp" id="cmp">
+            <img id="cmp-a" src="img/old-before.jpg" alt="修复前">
+            <img id="cmp-b" class="after" src="img/old-repair.jpg" alt="修复后">
+            <span class="lab l">原图</span><span class="lab r" id="cmp-lab">修复后</span>
+            <div class="line" id="cmp-line"></div>
+            <div class="knob"><svg class="ic" viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg></div>
+            <input type="range" id="cmp-r" min="0" max="100" value="50" aria-label="左右拖动对比">
+            <div class="busy"><div class="spin"></div><span>正在修复，约 20 秒</span></div>
+          </div>
+          <p class="demo-tag"><svg class="ic" viewBox="0 0 24 24" style="width:16px;height:16px;margin-top:2px"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16v.5"/></svg>示意图：修复和上色用哪个模型在 A4-31 选型，选定后这里换成真实效果。</p>
+          <div class="times card" id="times"></div>
+          <div class="tip">修复结果另存为一张新照片，原图不动。左右拖动图片中间的竖线对比。</div>
+          <div style="height: 20px"></div>
+        </div>
+        <div class="bar"><button class="btn ghost" id="rp-pick">换一张</button><button class="btn" id="rp-go">开始修复</button></div>
+        <div class="home-ind"></div>
+      </section>
+
+      <!-- 回忆视频：制作 -->
+      <section class="page" id="p-video">
+        <div class="nav"><button class="back" data-back><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>返回</button><div class="t"><b>回忆视频</b></div><span></span></div>
+        <div class="scroll">
+          <div class="themes" id="themes"></div>
+          <div class="fsec"><label id="v-cnt"></label><div class="strip" id="v-strip"></div></div>
+          <div class="fsec"><label>片头标题</label><input class="tin" id="v-title"></div>
+          <div class="fsec"><label>配乐（免版权曲库，一期 5 首）</label><div class="card list tracks" id="tracks"></div></div>
+          <div class="fsec"><label>封面照片</label>
+            <div class="card list"><div class="li"><div class="tx"><b>让封面照片动起来</b><small>万相图生视频，片头 5 秒，没有声音；生成要多等 1～2 分钟</small></div><button class="sw" id="v-live"></button></div></div>
+          </div>
+          <div class="fsec"><label>我的回忆视频</label></div>
+          <div class="card vids" id="vids" style="margin-top:0"></div>
+          <p class="m-foot" style="margin: 8px 20px 0">视频在后台生成，约 1 分钟长，好了会发消息通知您，可以先离开这个页面。</p>
+          <div style="height: 20px"></div>
+        </div>
+        <div class="bar"><button class="btn" id="v-go">生成视频</button></div>
+        <div class="home-ind"></div>
+      </section>
+
+      <!-- 回忆视频：播放与分享 -->
+      <section class="page" id="p-play">
+        <div class="pv-top"><button data-back style="border:0;background:none;color:#fff;height:44px;padding-left:10px;text-align:left;display:flex;align-items:center;font-size:17px"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>返回</button><div class="t"></div><span></span></div>
+        <div class="scroll">
+          <div class="player" id="player"></div>
+          <div class="pl-ctl"><button id="pl-btn" title="播放 / 暂停"></button><div class="qbar"><i id="pl-bar" style="width:0"></i></div><small id="pl-time">0:00 / 1:02</small></div>
+          <div class="pl-info"><h2 id="pl-h"></h2><p id="pl-p"></p></div>
+          <div class="pl-acts"><button class="btn ghost" id="pl-dl">保存到手机</button><button class="btn" id="pl-share">分享给亲友</button></div>
+          <div class="share" id="share"></div>
+        </div>
+        <div class="home-ind"></div>
+      </section>
+
+      <!-- 回收站 -->
+      <section class="page trash" id="p-trash">
+        <div class="nav"><button class="back" data-back><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>返回</button><div class="t"><b>回收站</b><small id="tr-sub"></small></div><button class="act" id="tr-sel">选择</button></div>
+        <div class="scroll" id="tr-body"></div>
+        <div class="bar" id="tr-bar" style="display:none"><button class="btn ghost" id="tr-del">彻底删除</button><button class="btn" id="tr-restore">恢复</button></div>
+        <div class="home-ind"></div>
+      </section>
+
+      <!-- 相册设置 -->
+      <section class="page" id="p-settings">
+        <div class="nav"><button class="back" data-back><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>返回</button><div class="t"><b>相册设置</b></div><span></span></div>
+        <div class="scroll" id="set-scroll"></div>
+        <div class="home-ind"></div>
+      </section>
+
+      <div class="mask" id="mask"><div class="sheet" id="sheet"></div></div>
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+
+  <aside class="ann" id="ann"></aside>
+</div>
+
+<script>
+// ---------------- 演示数据 ----------------
+// 户：1栋2单元0302 李家。成员与居民端原型一致（李秀兰）。照片里的人物、日期、上传人都是编的。
+const MEMBERS = [
+  { id: 'lxl', name: '李秀兰', role: '户主', face: 'grandma' },
+  { id: 'lgq', name: '李国强', role: '成员', face: 'grandpa' },
+  { id: 'lm', name: '李明', role: '成员', face: 'dad' },
+  { id: 'wf', name: '王芳', role: '成员', face: null },
+];
+let who = 'owner'; // 演示身份：owner = 户主 李秀兰；member = 成员 李明
+const me = () => (who === 'owner' ? MEMBERS[0] : MEMBERS[2]);
+
+// 人物（人脸聚类结果）。name 为空 = 未命名
+const PEOPLE = [
+  { id: 'girl', name: '囡囡', face: 'f-girl' },
+  { id: 'grandpa', name: '李国强', face: 'f-grandpa' },
+  { id: 'grandma', name: '李秀兰', face: 'f-grandma' },
+  { id: 'dad', name: '李明', face: 'f-dad' },
+  { id: 'gg', name: '太爷爷', face: 'f-gg' },
+  { id: 'gm', name: '太奶奶', face: 'f-gm' },
+  { id: 'u1', name: '', face: 'f-u1' },
+  { id: 'u2', name: '', face: 'f-u2' },
+];
+const SCENES = ['春节', '旅行', '生日', '宠物', '户外', '聚餐', '老照片'];
+
+// 照片：date = 拍摄时间（读 EXIF）；exif=false 表示照片里没有拍摄时间，按上传时间排
+const PHOTOS = [
+  { id: 'oldscan', img: 'old-before', date: '2026-11-03', exif: false, by: 'lm', people: ['gg', 'gm'], tags: ['老照片'], size: 1.9 },
+  { id: 'grass', img: 'grass', date: '2026-10-04', by: 'lm', people: [], tags: ['旅行', '户外'], place: '河北 · 坝上草原', size: 4.2 },
+  { id: 'wall', img: 'wall', date: '2026-10-02', by: 'lm', people: [], tags: ['旅行'], place: '北京 · 慕田峪长城', size: 3.8 },
+  { id: 'dog2', img: 'dog2', date: '2026-09-21', by: 'lxl', people: [], tags: ['宠物'], size: 2.6 },
+  { id: 'dog1', img: 'dog1', date: '2026-09-12', by: 'lxl', people: [], tags: ['宠物'], size: 2.9 },
+  { id: 'sea', img: 'sea', date: '2026-08-15', by: 'wf', people: [], tags: ['旅行'], place: '山东 · 青岛', size: 3.4 },
+  { id: 'sunset', img: 'sunset', date: '2026-08-14', by: 'wf', people: [], tags: ['旅行'], place: '山东 · 青岛', size: 3.1 },
+  { id: 'splash', img: 'splash', date: '2026-07-19', by: 'lm', people: [], tags: ['户外'], size: 3.6 },
+  { id: 'dinner', img: 'dinner', date: '2026-06-07', by: 'wf', people: ['u1', 'u2'], tags: ['聚餐'], size: 2.8 },
+  { id: 'bday', img: 'bday', date: '2026-05-20', by: 'wf', people: [], tags: ['生日'], size: 3.3 },
+  { id: 'cny7', img: 'cny7', date: '2026-02-18', by: 'lm', people: [], tags: ['春节'], place: '武汉 · 汉阳', size: 4.4 },
+  { id: 'cny8', img: 'cny8', date: '2026-02-17', by: 'lm', people: ['grandma', 'grandpa'], tags: ['春节'], size: 2.7 },
+  { id: 'cny3', img: 'cny3', date: '2026-02-17', by: 'lm', people: ['grandma', 'grandpa'], tags: ['春节'], size: 3.9 },
+  { id: 'cny2', img: 'cny2', date: '2026-02-16', by: 'lxl', people: ['girl', 'dad'], tags: ['春节'], size: 4.1 },
+  { id: 'cny5', img: 'cny5', date: '2026-02-16', by: 'lxl', people: ['girl'], tags: ['春节'], size: 3.7 },
+  { id: 'cny1', img: 'cny1', date: '2026-02-16', by: 'lxl', people: ['girl'], tags: ['春节'], size: 4.0 },
+  { id: 'cny4', img: 'cny4', date: '2026-02-16', by: 'lxl', people: ['girl'], tags: ['春节'], size: 3.9 },
+  { id: 'cny10', img: 'cny10', date: '2026-02-16', by: 'lm', people: ['girl'], tags: ['春节'], size: 3.5 },
+  { id: 'cny11', img: 'cny11', date: '2026-02-16', by: 'lm', people: ['girl'], tags: ['春节'], size: 3.6 },
+  { id: 'cny9', img: 'cny9', date: '2026-02-15', by: 'lxl', people: [], tags: ['春节'], size: 2.2 },
+  { id: 'cny6', img: 'cny6', date: '2026-02-14', by: 'lxl', people: [], tags: ['春节'], size: 2.4 },
+  { id: 'autumn', img: 'autumn', date: '2025-11-09', by: 'wf', people: [], tags: ['户外'], place: '武汉 · 东湖', size: 3.2 },
+  { id: 'bike', img: 'bike', date: '2025-10-03', by: 'lm', people: [], tags: ['户外'], size: 2.9 },
+];
+const TRASH = [
+  { img: 'cny9', by: 'lxl', left: 27 },
+  { img: 'sunset', by: 'wf', left: 12 },
+  { img: 'dog2', by: 'lxl', left: 3 },
+];
+const QUOTA = { used: 3.1, total: 5 }; // GB，Q4：每户 5 GB，用到 90% 提示
+const REPAIR = { free: 10, used: 2 }; // Q5：每户每月免费 10 次（修复和上色合计）
+let faceOn = false; // Q3：人物识别默认关闭，户主开启
+let deleted = new Set();
+
+const $ = (s) => document.querySelector(s);
+const img = (n) => `img/${n}.jpg`;
+const byId = (id) => PHOTOS.find((p) => p.id === id);
+const pName = (id) => PEOPLE.find((p) => p.id === id)?.name || '未命名';
+const mName = (id) => MEMBERS.find((m) => m.id === id)?.name;
+const live = () => PHOTOS.filter((p) => !deleted.has(p.id));
+const fmtD = (d) => { const [y, m, dd] = d.split('-').map(Number); return `${y}年${m}月${dd}日`; };
+
+// ---------------- 页面切换与标注 ----------------
+let stack = [];
+let toastTimer;
+function toast(t) {
+  const el = $('#toast'); el.textContent = t; el.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 1800);
+}
+function show(page) {
+  document.querySelectorAll('.page').forEach((p) => p.classList.toggle('on', p.id === `p-${page}`));
+  $('#screen').classList.toggle('dark', page === 'photo' || page === 'play');
+  const navKey = page === 'album' ? { time: 'album', people: 'people', scenes: 'scenes' }[tab] : page;
+  document.querySelectorAll('#side .pg').forEach((b) => b.classList.toggle('on', b.dataset.go === navKey || (page === 'photo' && b.dataset.photo === cur.id) || (page === 'set' && b.dataset.person && b.dataset.person === setKey)));
+  if (page !== 'play') stopPlay();
+  (RENDER[page] || (() => {}))();
+  renderAnn(page);
+  // 地址栏带上当前页（#search、#people…），方便从原型汇总页直接链到某一页；照片大图和人物详情要先选中内容，不记
+  if (page !== 'photo' && page !== 'set') history.replaceState(null, '', `#${page === 'album' && tab !== 'time' ? tab : page}`);
+}
+function go(page) { if (stack[stack.length - 1] !== page) stack.push(page); show(page); }
+function back() { stack.pop(); show(stack[stack.length - 1] || 'album'); }
+function sheet(html) { $('#sheet').innerHTML = html; $('#mask').classList.add('on'); }
+function closeSheet() { $('#mask').classList.remove('on'); }
+$('#mask').addEventListener('click', (e) => { if (e.target.id === 'mask') closeSheet(); });
+
+// ---------------- 首页宫格 / 对话 ----------------
+function renderHome() {
+  const ic = (d) => `<div class="ico"><svg class="ic" viewBox="0 0 24 24">${d}</svg></div>`;
+  const ents = [
+    ['我要报修', '拍照说一句就行', '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>', 'dim'],
+    ['我的工单', '2 张处理中', '<path d="M6 4h12v16H6zM9 9h6M9 13h6"/>', 'dim'],
+    ['AI 相册', '23 张照片 · 新增 1 张', '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/>', 'hl', 'album'],
+    ['社区通知', '1 条未读', '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/>', 'dim'],
+  ];
+  $('#home-grid').innerHTML = ents.map(([b, s, d, c, to]) => `<button class="ent ${c}" ${to ? `data-go="${to}"` : 'data-off'}>${ic(d)}<span><b>${b}</b><small>${s}</small></span></button>`).join('');
+}
+function renderChat() {
+  $('#chat-photos').innerHTML = ['cny3', 'cny8'].map((id) => `<img src="${img(byId(id).img)}" alt="" data-photo="${id}">`).join('');
+}
+
+// ---------------- 相册首页 ----------------
+let tab = 'time';
+$('#album-seg').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tab]'); if (!b) return;
+  tab = b.dataset.tab; show('album');
+});
+function quotaHtml() {
+  const pct = Math.round((QUOTA.used / QUOTA.total) * 100);
+  return `<div class="quota card"><div class="quota-t"><span>家庭空间 <b>${QUOTA.used} GB</b> / ${QUOTA.total} GB</span><span>${pct}%</span></div><div class="qbar"><i style="width:${pct}%" class="${pct >= 90 ? 'hi' : ''}"></i></div></div>`;
+}
+function gridHtml(list, opt = {}) {
+  return `<div class="pgrid">${list.map((p) => `<button data-photo="${p.id}" class="${opt.sel && opt.sel.has(p.id) ? 'on' : ''}"><img src="${img(p.img)}" alt="" loading="lazy">${p.exif === false ? '<span class="badge">无拍摄时间</span>' : ''}${opt.sel ? '<span class="sel"></span>' : ''}</button>`).join('')}</div>`;
+}
+function renderAlbum() {
+  document.querySelectorAll('#album-seg button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  const el = $('#album-scroll');
+  if (tab === 'time') {
+    const groups = {};
+    live().forEach((p) => { const k = p.date.slice(0, 7); (groups[k] = groups[k] || []).push(p); });
+    const months = Object.keys(groups).sort().reverse();
+    el.innerHTML = quotaHtml()
+      + `<div class="promos"><button class="promo" data-go="video"><img src="${img('cny1')}" alt=""><span><b>2026 年度回忆</b><small>已挑好 18 张，点开生成视频</small></span></button><button class="promo" data-go="repair"><img src="${img('old-before')}" alt=""><span><b>修复老照片</b><small>本月还能免费修 ${REPAIR.free - REPAIR.used} 次</small></span></button></div>`
+      + months.map((k) => { const [y, m] = k.split('-').map(Number); const ps = groups[k]; const place = ps.find((p) => p.place)?.place; return `<div class="month"><h3>${y === 2026 ? '' : `${y}年`}${m}月</h3><small>${place ? `${place} · ` : ''}${ps.length} 张</small></div>${gridHtml(ps)}`; }).join('')
+      + `<div class="end">共 ${live().length} 张 · 往下滑自动加载更早的照片</div>`;
+  } else if (tab === 'people') {
+    if (!faceOn) { el.innerHTML = consentCard(); return; }
+    el.innerHTML = `<div class="people">${PEOPLE.map((p) => { const n = live().filter((x) => x.people.includes(p.id)).length; return `<button class="person" data-person="${p.id}"><img src="${img(p.face)}" alt=""><b class="${p.name ? '' : 'un'}">${p.name || '起个名字'}</b><small>${n} 张</small></button>`; }).join('')}</div>`
+      + '<p class="m-foot" style="margin: 18px 20px 0">认错了可以在人物详情里「合并」或「这不是 TA」。人脸特征只存社区服务器，在「相册设置」里可以删除。</p><div class="end"></div>';
+  } else {
+    el.innerHTML = `<div class="scenes">${SCENES.map((s) => { const ps = live().filter((p) => p.tags.includes(s)); if (!ps.length) return ''; return `<button class="scene" data-scene="${s}"><img src="${img(ps[0].img)}" alt=""><span><b>${s}</b><small>${ps.length} 张</small></span></button>`; }).join('')}</div><p class="m-foot" style="margin: 14px 20px 0">场景标签由 AI 看图自动打（A3-33），照片上传后几分钟内出现。</p><div class="end"></div>`;
+  }
+}
+
+// ---------------- 人物识别同意 ----------------
+let agreeChk = false;
+function consentCard() {
+  const owner = who === 'owner';
+  return `<div class="consent card"><div class="faces">${['f-girl', 'f-grandpa', 'f-grandma', 'f-dad'].map((f) => `<img src="${img(f)}" alt="">`).join('')}</div>
+    <h3>按人物整理照片</h3><p>开启后，相册会认出照片里的家人，点一个人就能看到 TA 的全部照片。</p>
+    ${owner ? '<button class="btn" data-go="consent">了解并开启</button>' : '<p style="margin-top:14px;color:var(--orange)">人物识别需要户主 李秀兰 开启。</p>'}</div>`;
+}
+function renderConsent() {
+  const owner = who === 'owner';
+  if (faceOn) {
+    $('#consent-body').innerHTML = '<div class="consent card"><h3>人物识别已开启</h3><p>要关闭或删除人脸数据，到「相册设置」里操作。</p><button class="btn ghost" data-go="settings">去相册设置</button></div>';
+    return;
+  }
+  $('#consent-body').innerHTML = `<div class="consent card" style="text-align:left">
+      <div class="faces">${['f-girl', 'f-grandpa', 'f-grandma', 'f-dad'].map((f) => `<img src="${img(f)}" alt="">`).join('')}</div>
+      <h3 style="text-align:center">开启人物识别</h3>
+      <p style="text-align:center">人脸属于敏感个人信息，开启前请您了解：</p>
+      <ul class="ok-list">
+        <li><i>1</i><span>相册会分析全户照片里的人脸，把同一个人的照片归到一起。</span></li>
+        <li><i>2</i><span>人脸特征只存在社区服务器上，不上传到任何云端，也不用于相册以外的用途。</span></li>
+        <li><i>3</i><span>家里每位成员都可以随时删除「自己」的人脸数据；关闭人物识别时，全户人脸数据一起清空。</span></li>
+        <li><i>4</i><span>家里不满 14 岁的孩子，由您作为监护人同意。</span></li>
+      </ul>
+      <div class="chk ${agreeChk ? 'on' : ''}" id="c-chk"><i></i><span>我是户主，已告知家人并同意开启人物识别</span></div>
+      ${owner ? `<button class="btn" id="c-go" ${agreeChk ? '' : 'disabled'}>同意并开启</button>` : '<p style="margin-top:14px;color:var(--orange)">只有户主 李秀兰 能开启。</p>'}
+    </div><div class="end"></div>`;
+  $('#c-chk').onclick = () => { agreeChk = !agreeChk; renderConsent(); };
+  if ($('#c-go')) $('#c-go').onclick = () => { faceOn = true; toast('已开启，正在识别 23 张照片里的人脸'); tab = 'people'; stack = ['album']; show('album'); };
+}
+
+// ---------------- 照片集合（人物详情 / 场景） ----------------
+let setKey = 'girl';
+let setKind = 'person';
+function openSet(kind, key) { setKind = kind; setKey = key; go('set'); }
+function renderSet() {
+  if (setKind === 'person' && !faceOn) { $('#set-t').textContent = '人物'; $('#set-body').innerHTML = consentCard(); return; }
+  if (setKind === 'person') {
+    const p = PEOPLE.find((x) => x.id === setKey);
+    const ps = live().filter((x) => x.people.includes(p.id));
+    $('#set-t').textContent = p.name || '未命名';
+    $('#set-body').innerHTML = `<div class="p-head"><img src="${img(p.face)}" alt=""><div><h2>${p.name || '还没起名字'}</h2><small>${ps.length} 张照片 · ${ps.length ? `最早 ${fmtD(ps[ps.length - 1].date)}` : ''}</small></div></div>
+      <div class="p-acts"><button id="ps-name">${p.name ? '改名字' : '起名字'}</button><button id="ps-merge">合并到…</button><button id="ps-video">做 TA 的视频</button></div>
+      <div class="month"><h3>全部照片</h3><small>点照片可以标「这不是 TA」</small></div>${gridHtml(ps)}<div class="end"></div>`;
+    $('#ps-name').onclick = () => {
+      sheet(`<h3>${p.name ? '改名字' : '这是谁？'}</h3><p>家里人都能看到这个名字</p><input class="tin" id="nm" value="${p.name}" placeholder="比如：外婆、小宝" style="border:1px solid var(--sep)"><div class="bar"><button class="btn ghost" onclick="closeSheet()">取消</button><button class="btn" id="nm-ok">保存</button></div>`);
+      $('#nm-ok').onclick = () => { p.name = $('#nm').value.trim() || p.name; closeSheet(); renderSet(); toast('已保存'); };
+    };
+    $('#ps-merge').onclick = () => sheet(`<h3>合并到哪个人？</h3><p>把认成两个人的同一个人合起来</p><div class="opts">${PEOPLE.filter((x) => x.id !== p.id && x.name).map((x) => `<button data-merge="${x.id}"><img src="${img(x.face)}" alt="">${x.name}</button>`).join('')}</div><div class="bar"><button class="btn ghost" onclick="closeSheet()">取消</button></div>`);
+    $('#ps-video').onclick = () => { vTheme = 'girl'; go('video'); };
+  } else {
+    const ps = live().filter((x) => x.tags.includes(setKey));
+    $('#set-t').textContent = setKey;
+    $('#set-body').innerHTML = `<div class="month"><h3>${setKey}</h3><small>${ps.length} 张</small></div>${gridHtml(ps)}<div class="end"></div>`;
+  }
+}
+
+// ---------------- 大图 ----------------
+let cur = PHOTOS[0];
+let pvList = PHOTOS;
+function openPhoto(id, list) { cur = byId(id); pvList = list || live(); go('photo'); }
+function renderPhoto() {
+  const i = pvList.indexOf(cur);
+  $('#pv-img').src = img(cur.img);
+  $('#pv-t').innerHTML = cur.exif === false ? '没有拍摄时间<small>2026年11月3日上传</small>' : `${fmtD(cur.date)}<small>${cur.place || ''}</small>`;
+  const ppl = faceOn ? cur.people.map((x) => `<span class="p">${pName(x)}</span>`).join('') : (cur.people.length ? '<span>开启人物识别后显示人物</span>' : '');
+  $('#pv-info').innerHTML = `${cur.exif === false ? '<div class="noexif">照片里没有拍摄时间，按上传时间排<button id="pv-date">填写拍摄年份</button></div>' : ''}
+    <div>${mName(cur.by)} 上传 · ${cur.size} MB · 第 ${i + 1} / ${pvList.length} 张</div>
+    <div class="tags">${ppl}${cur.tags.map((t) => `<span>${t}</span>`).join('')}</div>`;
+  $('#pv-prev').style.visibility = i > 0 ? 'visible' : 'hidden';
+  $('#pv-next').style.visibility = i < pvList.length - 1 ? 'visible' : 'hidden';
+  if ($('#pv-date')) $('#pv-date').onclick = () => sheet('<h3>这张照片大概是哪年拍的？</h3><p>填了以后按这个时间排进时间线</p><div class="opts"><button class="c" data-yr="1986">1986 年</button><button class="c" data-yr="1990">1990 年</button><button class="c" onclick="closeSheet()">不记得了</button></div>');
+  const canDel = who === 'owner' || cur.by === me().id;
+  document.querySelector('[data-pv="del"]').classList.toggle('off', !canDel);
+}
+$('#pv-prev').onclick = () => { cur = pvList[pvList.indexOf(cur) - 1]; renderPhoto(); };
+$('#pv-next').onclick = () => { cur = pvList[pvList.indexOf(cur) + 1]; renderPhoto(); };
+document.querySelector('.pv-acts').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pv]'); if (!b) return;
+  const a = b.dataset.pv;
+  if (a === 'repair') { rpPhoto = cur; go('repair'); }
+  else if (a === 'live') sheet('<h3>让这张照片动起来</h3><p>用万相图生视频生成 5 秒小视频，没有声音，约 1～2 分钟。<br>算 1 次修复次数（本月还剩 8 次）。</p><div class="bar"><button class="btn ghost" onclick="closeSheet()">取消</button><button class="btn" onclick="closeSheet();toast(\'已提交，好了会通知您\')">生成</button></div>');
+  else if (a === 'share') toast('已保存到手机相册（原图）');
+  else if (a === 'who') {
+    if (!faceOn) { toast(who === 'owner' ? '先开启人物识别' : '人物识别需要户主开启'); return; }
+    sheet(`<h3>照片里有谁？</h3><p>AI 认出的人物，点掉认错的</p><div class="opts">${PEOPLE.filter((x) => x.name).slice(0, 4).map((x) => `<button><img src="${img(x.face)}" alt="">${x.name}${cur.people.includes(x.id) ? ' ✓' : ''}</button>`).join('')}</div><div class="bar"><button class="btn" onclick="closeSheet()">完成</button></div>`);
+  } else if (a === 'del') {
+    if (who !== 'owner' && cur.by !== me().id) { toast(`这张是${mName(cur.by)}上传的，只能删除自己上传的照片（户主可以删全部）`); return; }
+    sheet(`<h3>删除这张照片？</h3><p>${cur.by !== me().id ? `这张是${mName(cur.by)}上传的，删除后全家都看不到。<br>` : ''}30 天内可以在回收站恢复。</p><div class="opts"><button class="danger" id="del-ok">删除</button><button class="c" onclick="closeSheet()">取消</button></div>`);
+    $('#del-ok').onclick = () => { deleted.add(cur.id); TRASH.unshift({ img: cur.img, by: cur.by, left: 30 }); closeSheet(); toast('已移到回收站'); back(); };
+  }
+});
+
+// ---------------- 搜索 ----------------
+const SUGG = ['今年春节和爷爷的合影', '国庆去长城', '囡囡过生日', '家里的狗狗', '老照片', '去年冬天在东湖'];
+function searchHtml(q) {
+  if (!q) return `<div class="hit">可以这样说：</div><div class="chips">${SUGG.map((s) => `<button class="chip" data-q="${s}">${s}</button>`).join('')}</div><p class="m-foot" style="margin:16px 20px 0">按拍摄时间、人物、场景、地点一起找（A4-34）。家庭管家对话里问「找找春节的照片」也是这套搜索（<code style="font-size:12px">search_photos</code>）。</p>`;
+  const cond = []; let ps = live();
+  const has = (w) => q.includes(w);
+  if (has('今年')) { cond.push(['时间', '2026年']); ps = ps.filter((p) => p.date.startsWith('2026')); }
+  if (has('去年')) { cond.push(['时间', '2025年']); ps = ps.filter((p) => p.date.startsWith('2025')); }
+  if (has('国庆')) { cond.push(['时间', '10月1日～7日']); ps = ps.filter((p) => p.date >= '2026-10-01' && p.date <= '2026-10-07'); }
+  if (has('冬天')) { cond.push(['时间', '11月～2月']); ps = ps.filter((p) => ['11', '12', '01', '02'].includes(p.date.slice(5, 7))); }
+  const sc = { 春节: '春节', 生日: '生日', 狗: '宠物', 老照片: '老照片', 长城: '旅行' };
+  Object.keys(sc).forEach((k) => { if (has(k)) { cond.push(['场景', sc[k]]); ps = ps.filter((p) => p.tags.includes(sc[k])); } });
+  if (has('长城')) { cond.push(['地点', '长城']); ps = ps.filter((p) => (p.place || '').includes('长城')); }
+  if (has('东湖')) { cond.push(['地点', '东湖']); ps = ps.filter((p) => (p.place || '').includes('东湖')); }
+  const pp = { 爷爷: 'grandpa', 奶奶: 'grandma', 囡囡: 'girl', 爸爸: 'dad' };
+  Object.keys(pp).forEach((k) => { if (has(k)) { if (faceOn) { cond.push(['人物', pName(pp[k])]); ps = ps.filter((p) => p.people.includes(pp[k])); } else cond.push(['人物', `${k}（未开启人物识别，没按人物筛）`]); } });
+  if (!cond.length) return '<div class="s-empty">没听懂要找什么，换个说法试试，比如「今年春节」「去长城」</div>';
+  const head = `<div class="hit">按 ${cond.map(([k, v]) => `<span class="pill ${k === '人物' ? 'green' : k === '时间' ? 'blue' : 'gray'}">${k} · ${v}</span>`).join(' ')} 找到 <b>${ps.length}</b> 张</div>`;
+  return head + (ps.length ? `<div style="margin-top:10px">${gridHtml(ps)}</div>` : '<div class="s-empty">没找到符合的照片</div>') + '<div class="end"></div>';
+}
+let sq = '';
+function renderSearch() { $('#s-in').value = sq; $('#s-res').innerHTML = searchHtml(sq); }
+$('#s-go').onclick = () => { sq = $('#s-in').value.trim(); renderSearch(); };
+$('#s-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#s-go').click(); });
+
+// ---------------- 上传（演示：8 张，1 张断网重传、1 张不是照片被拒、1 张没有拍摄时间） ----------------
+const UPS = [
+  { n: 'IMG_2031.jpg', img: 'autumn', mb: 3.2 },
+  { n: 'IMG_2032.jpg', img: 'bike', mb: 2.9 },
+  { n: 'IMG_2035.HEIC', img: 'splash', mb: 1.8 },
+  { n: 'IMG_2036.jpg', img: 'sea', mb: 3.4, fail: 'net' },
+  { n: '老照片扫描.jpg', img: 'old-before', mb: 1.9, noexif: true },
+  { n: '保修单.pdf.jpg', img: null, mb: 0.4, fail: 'type' },
+  { n: 'IMG_2040.jpg', img: 'dog1', mb: 2.9 },
+  { n: 'IMG_2041.jpg', img: 'dog2', mb: 2.6 },
+];
+let upTimer;
+function renderUpload() {
+  UPS.forEach((u) => { u.p = 0; u.st = 'up'; });
+  clearInterval(upTimer);
+  const draw = () => {
+    $('#ups').innerHTML = UPS.map((u, i) => {
+      let s = `<small>${u.mb} MB · ${u.p}%</small><div class="qbar"><i style="width:${u.p}%"></i></div>`;
+      if (u.st === 'ok') s = `<small class="okc">已上传${u.noexif ? ' · 没有拍摄时间，按上传时间排' : ''}</small>`;
+      if (u.st === 'net') s = '<small class="err">网络断了，没传完</small>';
+      if (u.st === 'type') s = '<small class="err">文件内容不是照片，已跳过</small>';
+      return `<div class="up">${u.img ? `<img src="${img(u.img)}" alt="">` : '<div class="ph">PDF</div>'}<div class="tx"><b>${u.n}</b>${s}</div>${u.st === 'net' ? `<button class="retry" data-retry="${i}">重传</button>` : ''}</div>`;
+    }).join('');
+    const ok = UPS.filter((u) => u.st === 'ok').length; const bad = UPS.filter((u) => u.st === 'net' || u.st === 'type').length;
+    const busy = UPS.some((u) => u.st === 'up');
+    $('#up-sum').textContent = busy ? `正在上传 ${UPS.length} 张，可以先离开这个页面` : `已上传 ${ok} 张${bad ? `，${bad} 张没传上` : ''}`;
+    $('#up-done').disabled = busy; $('#up-done').textContent = busy ? '上传中…' : '完成';
+    const used = (QUOTA.used + UPS.filter((u) => u.st === 'ok').reduce((s, u) => s + u.mb, 0) / 1024).toFixed(2);
+    $('#up-quota').innerHTML = `<div class="quota-t"><span>家庭空间 <b>${used} GB</b> / ${QUOTA.total} GB</span><span>还能放约 ${Math.round((QUOTA.total - used) * 1024 / 3)} 张</span></div><div class="qbar"><i style="width:${(used / QUOTA.total) * 100}%"></i></div>`;
+  };
+  draw();
+  upTimer = setInterval(() => {
+    UPS.forEach((u, i) => {
+      if (u.st !== 'up') return;
+      u.p = Math.min(100, u.p + Math.round(8 + Math.random() * 18) - i);
+      if (u.p < 0) u.p = 0;
+      if (u.fail === 'type' && u.p >= 100) u.st = 'type';
+      else if (u.fail === 'net' && u.p >= 62) u.st = 'net';
+      else if (u.p >= 100) u.st = 'ok';
+    });
+    draw();
+    if (!UPS.some((u) => u.st === 'up')) clearInterval(upTimer);
+  }, 300);
+  $('#ups').onclick = (e) => { const b = e.target.closest('[data-retry]'); if (!b) return; const u = UPS[+b.dataset.retry]; u.fail = null; u.st = 'up'; u.p = 62; clearInterval(upTimer); renderUploadTick(draw); };
+}
+function renderUploadTick(draw) {
+  upTimer = setInterval(() => { UPS.forEach((u) => { if (u.st === 'up') { u.p = Math.min(100, u.p + 12); if (u.p >= 100) u.st = 'ok'; } }); draw(); if (!UPS.some((u) => u.st === 'up')) clearInterval(upTimer); }, 300);
+}
+$('#up-done').onclick = () => { toast(`已上传 ${UPS.filter((u) => u.st === 'ok').length} 张`); back(); };
+$('#up-again').onclick = () => toast('打开手机相册多选（演示里不弹）');
+
+// ---------------- 修复与上色 ----------------
+let rpMode = 'repair';
+let rpPhoto = null;
+let rpDone = false;
+function renderRepair() {
+  document.querySelectorAll('#modes .mode').forEach((m) => m.classList.toggle('on', m.dataset.mode === rpMode));
+  $('#cmp-b').src = img(rpMode === 'repair' ? 'old-repair' : 'old-color');
+  $('#cmp-lab').textContent = rpMode === 'repair' ? '修复后' : '修复并上色后';
+  const left = REPAIR.free - REPAIR.used;
+  $('#times').innerHTML = `<span>本月免费次数 <b>${left}</b> / ${REPAIR.free}</span><span class="dots">${Array.from({ length: REPAIR.free }, (_, i) => `<i class="${i < REPAIR.used ? 'used' : ''}"></i>`).join('')}</span>`;
+  $('#rp-go').textContent = rpDone ? '另存为新照片' : left > 0 ? `开始${rpMode === 'repair' ? '修复' : '修复并上色'}（用 1 次）` : '本月次数已用完';
+  $('#rp-go').disabled = !rpDone && left <= 0;
+}
+$('#modes').addEventListener('click', (e) => { const m = e.target.closest('[data-mode]'); if (!m) return; rpMode = m.dataset.mode; rpDone = false; renderRepair(); });
+$('#cmp-r').addEventListener('input', (e) => { const v = e.target.value; $('#cmp-b').style.clipPath = `inset(0 0 0 ${v}%)`; $('#cmp-line').style.left = `${v}%`; document.querySelector('#cmp .knob').style.left = `${v}%`; });
+$('#rp-go').onclick = () => {
+  if (rpDone) { toast('已另存为新照片，原图保留'); rpDone = false; renderRepair(); return; }
+  $('#cmp').classList.add('busy-on');
+  setTimeout(() => { $('#cmp').classList.remove('busy-on'); REPAIR.used += 1; rpDone = true; renderRepair(); toast('修复好了，拖动竖线对比'); }, 1600);
+};
+$('#rp-pick').onclick = () => toast('从相册里选一张（演示只有这一张老照片）');
+
+// ---------------- 回忆视频 ----------------
+const THEMES = {
+  year: { t: '2026 年度回忆', s: '全年精选', cover: 'cny1', ids: ['cny3', 'cny2', 'cny5', 'cny7', 'cny8', 'bday', 'dinner', 'splash', 'sunset', 'sea', 'dog1', 'wall', 'grass'] },
+  girl: { t: '囡囡的春节', s: '人物 · 囡囡', cover: 'cny5', ids: ['cny1', 'cny2', 'cny4', 'cny5', 'cny10', 'cny11'] },
+  trip: { t: '国庆出游', s: '场景 · 旅行', cover: 'wall', ids: ['wall', 'grass', 'sea', 'sunset'] },
+};
+const TRACKS = [['温暖时光', '钢琴 · 舒缓'], ['团圆', '民乐 · 喜庆'], ['出发吧', '吉他 · 轻快'], ['童年', '八音盒 · 温柔'], ['岁月如歌', '弦乐 · 怀旧']];
+let vTheme = 'year';
+let vTrack = 0;
+let vLive = false;
+const VIDS = [{ t: '2025 年度回忆', cover: 'autumn', st: 'done', d: '2026年1月2日', len: '1:04' }];
+function renderVideo() {
+  const th = THEMES[vTheme];
+  $('#themes').innerHTML = Object.entries(THEMES).map(([k, v]) => `<button class="theme ${k === vTheme ? 'on' : ''}" data-theme="${k}"><div class="cv"><img src="${img(v.cover)}" alt=""></div><b>${v.t}</b><small>${v.s}</small></button>`).join('');
+  $('#v-cnt').textContent = `自动挑了 ${th.ids.length} 张，可以删掉不想要的`;
+  $('#v-strip').innerHTML = th.ids.map((id) => `<div><img src="${img(byId(id).img)}" alt=""><button data-rm="${id}">×</button></div>`).join('') + '<div class="add">+</div>';
+  $('#v-title').value = th.t;
+  $('#tracks').innerHTML = TRACKS.map(([n, s], i) => `<div class="li ${i === vTrack ? 'on' : ''}" data-track="${i}"><span class="rd"></span><div class="tx"><b>${n}</b><small>${s}</small></div><span class="play"><svg class="ic" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span></div>`).join('');
+  $('#v-live').classList.toggle('on', vLive);
+  $('#vids').innerHTML = VIDS.map((v, i) => `<button class="vid" ${v.st === 'done' ? 'data-go="play"' : ''} data-vid="${i}"><div class="cv"><img src="${img(v.cover)}" alt=""></div><div class="tx"><b>${v.t}</b>${v.st === 'done' ? `<small>${v.d} · ${v.len}</small>` : `<small>${v.st === 'queue' ? '排队中，前面还有 1 个' : `生成中 ${v.p}%`}</small><div class="qbar"><i style="width:${v.p || 0}%"></i></div>`}</div>${v.st === 'done' ? '<svg class="ic chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>' : ''}</button>`).join('');
+}
+$('#themes').addEventListener('click', (e) => { const b = e.target.closest('[data-theme]'); if (b) { vTheme = b.dataset.theme; renderVideo(); } });
+$('#tracks').addEventListener('click', (e) => { const b = e.target.closest('[data-track]'); if (b) { vTrack = +b.dataset.track; renderVideo(); } });
+$('#v-strip').addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (b) { const th = THEMES[vTheme]; if (th.ids.length <= 3) { toast('至少留 3 张'); return; } th.ids = th.ids.filter((x) => x !== b.dataset.rm); renderVideo(); } });
+$('#v-live').onclick = () => { vLive = !vLive; renderVideo(); };
+$('#v-go').onclick = () => {
+  const th = THEMES[vTheme];
+  const v = { t: $('#v-title').value || th.t, cover: th.cover, st: 'queue', p: 0 };
+  VIDS.unshift(v); renderVideo(); toast('已提交，好了会发消息通知您');
+  let n = 0;
+  const tm = setInterval(() => {
+    n += 1; if (n === 3) v.st = 'run';
+    if (v.st === 'run') v.p = Math.min(100, v.p + 9);
+    if (v.p >= 100) { v.st = 'done'; v.d = '2026年11月4日'; v.len = '0:58'; clearInterval(tm); if (stack[stack.length - 1] === 'video') toast(`「${v.t}」做好了`); }
+    if (stack[stack.length - 1] === 'video') renderVideo();
+  }, 400);
+};
+
+// 播放：照片幻灯片（淡入淡出 + 缓慢推近 + 字幕），对应 ffmpeg 合成的效果
+const PLAY = { t: '2026 年度回忆', ids: ['cny5', 'cny3', 'cny2', 'bday', 'dinner', 'splash', 'sea', 'sunset', 'wall', 'grass', 'dog1'], caps: ['2月 · 囡囡穿上了新衣裳', '2月 · 爷爷奶奶贴春联', '2月 · 父女俩挑年画', '5月 · 囡囡 6 岁生日', '6月 · 一家人吃饭', '7月 · 夏天玩水', '8月 · 青岛看海', '8月 · 海边的日落', '10月 · 国庆登长城', '10月 · 坝上草原', '9月 · 家里的新成员'] };
+let plTimer = null;
+let plI = 0;
+let plOn = false;
+let shareOn = false;
+function renderPlay() {
+  $('#player').innerHTML = PLAY.ids.map((id) => `<div class="sl"><img src="${img(byId(id).img)}" alt=""></div>`).join('') + '<div class="cap" id="pl-cap"></div><div class="ttl" id="pl-ttl">2026 年度回忆<small>李家 · 配乐《温暖时光》</small></div>';
+  $('#pl-h').textContent = PLAY.t;
+  $('#pl-p').textContent = '2026年11月4日生成 · 0:58 · 11 张照片 · 只有家里人能看到';
+  renderShare(); setPlayBtn(); showSlide(0);
+}
+function renderShare() {
+  $('#share').classList.toggle('on', shareOn);
+  $('#share').innerHTML = shareOn ? '分享链接（7 天内有效，到 11 月 11 日 14:10；只分享这个视频，不分享相册）<code>https://h5.hys-community.cn/v/8KQ2ZP</code><button onclick="toast(\'已复制，可以粘贴到微信\')">复制链接</button><button onclick="shareOn=false;renderShare();toast(\'已停止分享，链接打不开了\')">停止分享</button>' : '';
+}
+function showSlide(i) {
+  plI = i;
+  document.querySelectorAll('#player .sl').forEach((s, k) => s.classList.toggle('on', k === i));
+  $('#pl-cap').textContent = i === 0 && !plOn ? '' : PLAY.caps[i];
+  $('#pl-bar').style.width = `${((i + 1) / PLAY.ids.length) * 100}%`;
+  const sec = Math.round(((i + 1) / PLAY.ids.length) * 58);
+  $('#pl-time').textContent = `0:${String(sec).padStart(2, '0')} / 0:58`;
+}
+function setPlayBtn() { $('#pl-btn').innerHTML = plOn ? '<svg class="ic" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>' : '<svg class="ic" viewBox="0 0 24 24"><path d="M7 5v14l12-7z" fill="currentColor"/></svg>'; }
+function stopPlay() { clearInterval(plTimer); plTimer = null; plOn = false; }
+$('#pl-btn').onclick = () => {
+  if (plOn) { stopPlay(); setPlayBtn(); return; }
+  plOn = true; setPlayBtn(); $('#pl-ttl').style.opacity = 0; showSlide(plI);
+  plTimer = setInterval(() => { if (plI >= PLAY.ids.length - 1) { stopPlay(); setPlayBtn(); $('#pl-ttl').style.opacity = 1; plI = 0; return; } showSlide(plI + 1); }, 2600);
+};
+$('#pl-share').onclick = () => { shareOn = true; renderShare(); toast('分享链接已生成，7 天有效'); };
+$('#pl-dl').onclick = () => toast('已保存到手机（MP4，约 18 MB）');
+
+// ---------------- 回收站 ----------------
+let trSel = null;
+function renderTrash() {
+  $('#tr-sub').textContent = `${TRASH.length} 张`;
+  $('#tr-sel').textContent = trSel ? '取消' : '选择';
+  $('#tr-bar').style.display = trSel ? 'flex' : 'none';
+  const grid = `<div class="pgrid">${TRASH.map((t, i) => `<button data-tr="${i}" class="${trSel && trSel.has(i) ? 'on' : ''}"><img src="${img(t.img)}" alt=""><span class="badge">${t.left} 天后删除</span>${trSel ? '<span class="sel"></span>' : ''}</button>`).join('')}</div>`;
+  $('#tr-body').innerHTML = `<div class="tip">删除的照片在这里保留 30 天，到期自动彻底删除。${who === 'owner' ? '您是户主，能恢复全家删除的照片。' : '您只能恢复自己删除的照片。'}</div><div style="height:12px"></div>${TRASH.length ? grid : '<div class="s-empty">回收站是空的</div>'}<div class="end"></div>`;
+}
+$('#tr-sel').onclick = () => { trSel = trSel ? null : new Set(); renderTrash(); };
+$('#tr-body').addEventListener('click', (e) => { const b = e.target.closest('[data-tr]'); if (!b) return; if (!trSel) { trSel = new Set(); } const i = +b.dataset.tr; trSel.has(i) ? trSel.delete(i) : trSel.add(i); renderTrash(); });
+$('#tr-restore').onclick = () => { if (!trSel?.size) { toast('先选照片'); return; } const n = trSel.size; const idx = [...trSel].sort((a, b) => b - a); idx.forEach((i) => { const t = TRASH[i]; const p = PHOTOS.find((x) => x.img === t.img); if (p) deleted.delete(p.id); TRASH.splice(i, 1); }); trSel = null; renderTrash(); toast(`已恢复 ${n} 张，回到原来的位置`); };
+$('#tr-del').onclick = () => { if (!trSel?.size) { toast('先选照片'); return; } sheet(`<h3>彻底删除 ${trSel.size} 张？</h3><p>删除后不能恢复</p><div class="opts"><button class="danger" id="trd-ok">彻底删除</button><button class="c" onclick="closeSheet()">取消</button></div>`); $('#trd-ok').onclick = () => { [...trSel].sort((a, b) => b - a).forEach((i) => TRASH.splice(i, 1)); trSel = null; closeSheet(); renderTrash(); toast('已彻底删除'); }; };
+
+// ---------------- 设置 ----------------
+function renderSettings() {
+  const owner = who === 'owner';
+  const pct = Math.round((QUOTA.used / QUOTA.total) * 100);
+  const myFace = PEOPLE.find((p) => p.id === me().face);
+  $('#set-scroll').innerHTML = `
+    <div class="fsec"><label>家庭空间</label><div class="quota card" style="margin:0"><div class="quota-t"><span><b>${QUOTA.used} GB</b> / ${QUOTA.total} GB · ${live().length} 张照片、1 个视频</span><span>${pct}%</span></div><div class="qbar"><i style="width:${pct}%"></i></div></div><p class="m-foot">用到 90% 会提醒，满了就不能再上传，可以先清理回收站或删掉不要的照片。</p></div>
+    <div class="fsec"><label>家庭成员（同一套房屋的居民自动加入，看到的是同一个相册）</label><div class="card list">${MEMBERS.map((m) => `<div class="member"><span class="av">${m.name[1]}</span><div class="tx"><b>${m.name}${m.id === me().id ? '（我）' : ''}</b><small>${m.role === '户主' ? '户主 · 可以删除全家的照片、开关人物识别' : '成员 · 可以删除自己上传的照片'}</small></div>${m.role === '户主' ? '<span class="pill green">户主</span>' : ''}</div>`).join('')}</div></div>
+    <div class="fsec"><label>人物识别</label><div class="card list">
+      <div class="li"><div class="tx"><b>人物识别</b><small>${faceOn ? '已开启 · 人脸特征只存社区服务器' : '未开启'}${owner ? '' : ' · 只有户主能开关'}</small></div><button class="sw ${faceOn ? 'on' : ''}" id="st-face" ${owner ? '' : 'disabled style="opacity:.5"'}></button></div>
+      <button class="li danger" id="st-myface"><div class="tx"><b>删除我的人脸数据</b><small>删除后相册不再认出「${myFace ? myFace.name : me().name}」，照片本身不删</small></div></button>
+    </div></div>
+    <div class="fsec"><label>其他</label><div class="card list">
+      <button class="li" data-go="trash"><div class="tx"><b>回收站</b><small>删除的照片保留 30 天</small></div><span class="r">${TRASH.length} 张</span><svg class="ic chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="li" id="st-export"><div class="tx"><b>打包下载全部照片</b><small>原图打成压缩包，好了会通知您，链接 7 天有效</small></div><svg class="ic chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div></div><div class="end"></div>`;
+  $('#st-face').onclick = () => {
+    if (!owner) return;
+    if (!faceOn) { go('consent'); return; }
+    sheet('<h3>关闭人物识别？</h3><p>关闭后全家的人脸数据会一起清空，人物名字也会删掉；照片本身不受影响。以后可以重新开启。</p><div class="opts"><button class="danger" id="off-ok">关闭并清空人脸数据</button><button class="c" onclick="closeSheet()">取消</button></div>');
+    $('#off-ok').onclick = () => { faceOn = false; agreeChk = false; closeSheet(); renderSettings(); toast('已关闭，人脸数据已清空'); };
+  };
+  $('#st-myface').onclick = () => {
+    if (!faceOn) { toast('人物识别没开启，没有人脸数据'); return; }
+    sheet(`<h3>删除我的人脸数据？</h3><p>删除后相册不再识别「${myFace ? myFace.name : me().name}」，以后也不会再认出来；其他家人不受影响。</p><div class="opts"><button class="danger" onclick="closeSheet();toast('已删除，你的人脸数据已清空')">删除</button><button class="c" onclick="closeSheet()">取消</button></div>`);
+  };
+  $('#st-export').onclick = () => toast('正在打包 23 张照片，好了会通知您');
+}
+
+const RENDER = { home: renderHome, chat: renderChat, album: renderAlbum, consent: renderConsent, set: renderSet, photo: renderPhoto, search: renderSearch, upload: renderUpload, repair: renderRepair, video: renderVideo, play: renderPlay, trash: renderTrash, settings: renderSettings };
+
+// ---------------- 标注：每页的数据来源、负责人、已确认口径 ----------------
+const API = (s) => `<code>${s}</code>`;
+const ANN = {
+  home: {
+    title: '居民端首页 · 相册入口', sub: '相册目录 web/resident/src/services/album/ 里放 manifest.ts，B 的服务注册机制把它汇总成首页一个宫格。副标题显示照片数和新增数。',
+    rows: [
+      ['宫格「AI 相册」', '名称、图标、分组、顺序按 B1-32 定的填（AI 相册、家庭组、第 40 位）；副标题（照片数、最近 7 天新增数）、跳转路径', `${API('services/album/manifest.ts')} + ${API('GET /api/album/summary')}`, 'A'],
+      ['宫格排序、显示与否', '首页按各服务 manifest 汇总', '服务注册机制 B2-35', 'B'],
+    ],
+    done: ['Q1 宫格「AI 相册」由 B 的服务注册机制（B2-35）自动出现。'], todo: [],
+  },
+  chat: {
+    title: '对话里找照片 · 照片卡', sub: '居民在家庭管家里说「找找春节的照片」，智能体调 search_photos，结果用新增的第 8 种消息「照片卡」展示。',
+    rows: [
+      ['文字回复', '找到几张、什么时候、有谁', `${API('search_photos')} 返回的条件说明，智能体组织语言`, 'B'],
+      ['照片卡', '标题、条件（时间、场景、人物）、最多 6 张缩略图（短时有效的链接）、「在相册里查看全部」跳转链接', `消息 ${API('type: photos')}；数据来自 ${API('search_photos')}（A4-35）`, 'A'],
+      ['卡片渲染', '缩略图九宫格、按钮跳到相册搜索页并带上搜索词', '居民端对话页（B5-35 接入）', 'B'],
+    ],
+    done: ['Q1 D-015 的 7 种消息之外新增第 8 种「照片卡」：type: photos，payload 为最多 6 张缩略图 + 在相册里查看全部的链接。'], todo: ['照片卡的 payload 字段（标题、条件、图片链接有效期）写进 docs/mcp-tools/album.md，A4-35 先改文档再写代码。'],
+  },
+  album: {
+    title: '相册首页', sub: '三个分页：时间线（按拍摄月份分组）、人物（要先开启人物识别）、场景（AI 打的标签）。顶部搜索框、空间用量、年度回忆和修复两个入口。',
+    rows: [
+      ['顶部', '户名、成员数', `${API('GET /api/album/summary')}`, 'A'],
+      ['空间用量', '已用、总量、百分比；≥90% 变橙色', `同上，${API('rules/album.py')} 的配额`, 'A'],
+      ['两个推荐卡', '年度回忆（自动挑的张数）、本月剩余免费修复次数', `${API('GET /api/album/summary')}`, 'A'],
+      ['时间线', '照片 id、缩略图链接、拍摄时间、地点、是否有拍摄时间；按月分组，往下滑加载更早', `${API('GET /api/album/photos?cursor=')}（A2-33，1000 张分页流畅）`, 'A'],
+      ['人物分页', '人物 id、名字、头像、照片数', `${API('GET /api/album/people')}（A3-34）`, 'A'],
+      ['场景分页', '标签、封面、张数', `${API('GET /api/album/tags')}（A3-33）`, 'A'],
+    ],
+    done: ['Q2 同一户成员看到同一个相册，别户看不到。', 'Q4 每户 5 GB，首页显示用量条，用到 90% 提示，超额拒绝上传。', 'Q3 人物识别默认关闭，人物分页先显示开启说明。'], todo: ['缩略图：上传后在服务器生成 400px 缩略图另存，列表只取缩略图，原图只在大图和下载时取（A2-32 实现）。'],
+  },
+  upload: {
+    title: '上传照片', sub: '手机相册多选，一次最多 50 张，前端逐张直传对象存储（album 桶，单张 ≤20 MB），传完后端按文件头核对是不是照片，再读 EXIF 拍摄时间。',
+    rows: [
+      ['每张进度', '文件名、大小、上传百分比', `${API('POST /api/storage/uploads')}（service=album）→ 浏览器直传 → ${API('POST /api/storage/uploads/{id}/complete')}，PR #68 已做`, 'A'],
+      ['登记照片', '拍摄时间（EXIF）、宽高、大小；没有 EXIF 的按上传时间排', `${API('POST /api/album/photos')}（A2-32）`, 'A'],
+      ['失败重传', '断网的单张重传；不是照片的跳过并说明', '前端重试同一个上传；文件头不符时后端已删除并返回原因', 'A'],
+      ['空间余量', '上传后用量、还能放约多少张', `${API('GET /api/album/summary')}；超额时 ${API('POST /api/storage/uploads')} 返回 400「家庭空间满了」`, 'A'],
+    ],
+    done: ['Q4 超额拒绝上传；单张上限 20 MB 已在对象存储 album 桶里定（D-100）。'], todo: ['居民端直传要等居民令牌（A3-05）；现在只有后台账号能申请直传。', 'HEIC：桶已允许 image/heic，但微信里浏览器显示不了 HEIC，缩略图要转成 JPEG（A2-32 实测）。'],
+  },
+  photo: {
+    title: '照片大图', sub: '左右切换；底部显示拍摄时间、上传人、人物、场景；操作：修复上色、动起来、下载、标人物、删除。',
+    rows: [
+      ['大图', '原图的短时有效链接（10 分钟）', `${API('GET /api/album/photos/{id}')} 返回 ${API('url')}（对象存储 temp_link）`, 'A'],
+      ['信息', '拍摄时间、地点、上传人、大小、人物、场景标签', '同上', 'A'],
+      ['没有拍摄时间', '提示并可填写拍摄年份', `${API('PATCH /api/album/photos/{id}')} 改 ${API('taken_at')}`, 'A'],
+      ['删除', '成员只能删自己上传的，户主能删全部；删除进回收站', `${API('DELETE /api/album/photos/{id}')}，后端按上传人、户主校验`, 'A'],
+      ['动起来', '万相图生视频 5 秒；算 1 次修复次数', `${API('POST /api/album/photos/{id}/animate')}（A5-31，可选项）`, 'A'],
+    ],
+    done: ['Q2 成员只能删自己上传的照片，户主可以删全部；删除先进回收站。', 'Q6 万相图生视频只做「让这张照片动起来」的可选项。'], todo: ['「动起来」算不算修复次数：原型里先按算 1 次画，A5-31 时和计次（A4-33）一起定。'],
+  },
+  search: {
+    title: '找照片', sub: '一句话找照片：先把话拆成时间、人物、场景、地点几个条件，再按条件查，结果上方写清按什么找的。',
+    rows: [
+      ['条件说明', '解析出的时间范围、人物、场景、地点', `${API('GET /api/album/search?q=')}（A4-34），大模型把一句话转成条件`, 'A'],
+      ['结果', '照片列表，同时间线格式', '同上', 'A'],
+      ['推荐说法', '固定几条示例', '前端写死', 'A'],
+    ],
+    done: ['Q1 家庭管家里找照片也走这套搜索（search_photos）。'], todo: ['没开启人物识别时，带人名的搜索只按时间、场景找，并在条件里说明（原型已这样画）。'],
+  },
+  consent: {
+    title: '开启人物识别（同意页）', sub: '人脸属于敏感个人信息，单独取得户主同意；4 条说明 + 勾选确认。成员看到的是「需要户主开启」。',
+    rows: [
+      ['说明与勾选', '4 条说明、勾选框', '前端固定文案；同意记录写入后端', 'A'],
+      ['开启', '户主的同意时间、同意的文案版本', `${API('POST /api/album/face/consent')}；本地 insightface 开始识别全户照片（A3-31）`, 'A'],
+    ],
+    done: ['Q3 默认关闭，户主在同意页开启；人脸特征只存社区服务器；成员可删自己的人脸数据；关闭时全户清空；不满 14 岁的孩子由户主作为监护人同意。'], todo: ['同意页文案请物业 / 法务看一遍（找物业确认由 B 负责）。'],
+  },
+  people: {
+    title: '人物', sub: '同一个人的照片归在一起；未命名的人物显示「起个名字」。', rows: [], done: [], todo: [],
+  },
+  set: {
+    title: '人物详情 / 场景', sub: '人物：头像、名字、照片数、改名、合并误分、做 TA 的回忆视频；场景：该标签的全部照片。',
+    rows: [
+      ['人物照片', '照片列表（同时间线格式）', `${API('GET /api/album/people/{id}/photos')}（A3-34）`, 'A'],
+      ['改名字', '名字（全户可见）', `${API('PATCH /api/album/people/{id}')}（A3-32）`, 'A'],
+      ['合并', '把两个人物合成一个', `${API('POST /api/album/people/{id}/merge')}（A3-32）`, 'A'],
+      ['这不是 TA', '把一张照片从人物里移出', `${API('DELETE /api/album/people/{id}/photos/{photo_id}')}`, 'A'],
+      ['场景照片', '该标签的照片', `${API('GET /api/album/photos?tag=')}`, 'A'],
+    ],
+    done: ['Q3 人脸特征只存社区服务器，用本地 insightface（A3-31）。'], todo: [],
+  },
+  scenes: { title: '场景', sub: '', rows: [], done: [], todo: [] },
+  repair: {
+    title: '修复与上色', sub: '两种：修复（去划痕、折痕、污渍，变清晰）、修复并上色（黑白自动上色）。拖动竖线对比；结果另存为新照片，原图不动。',
+    rows: [
+      ['前后对比', '原图、结果图', `${API('POST /api/album/photos/{id}/restore')}（mode=repair / color），异步任务，完成后返回新照片`, 'A'],
+      ['免费次数', '本月已用、总数', `${API('GET /api/album/summary')}；${API('rules/album.py')} 每月免费次数`, 'A'],
+      ['另存', '新照片 id，带「修复自」原照片', '修复结果直接登记成新照片', 'A'],
+    ],
+    done: ['Q5 每户每月免费 10 次（修复和上色合计），一期不开收费，用完提示「本月次数已用完」；修复结果另存为新照片，原图保留。'], todo: ['修复、上色用哪个模型 A4-31 前选型（A1-47 实测万相图生图不合格）；对比图现在是示意图。'],
+  },
+  video: {
+    title: '做回忆视频', sub: '选主题（年度、某个人、某个场景），自动挑照片，可删；改片头标题；选配乐；可选「封面动起来」。提交后后台生成，好了发消息通知。',
+    rows: [
+      ['主题与自动挑选', '主题、候选照片（按清晰度、人物、时间分布挑）', `${API('GET /api/album/memories/suggest?theme=')}（A5-31）`, 'A'],
+      ['配乐', '曲名、风格、试听链接', `${API('rules/album.py')} 内置 5 首（免版权曲库）`, 'A'],
+      ['生成', '照片、标题、字幕、配乐、是否封面动起来', `${API('POST /api/album/memories')}，ffmpeg 合成，排队（A5-32）`, 'A'],
+      ['我的回忆视频', '状态（排队、生成中、完成）、进度', `${API('GET /api/album/memories')}`, 'A'],
+      ['完成通知', '「回忆视频做好了」', 'A 的消息通知（模板消息）', 'A'],
+    ],
+    done: ['Q6 照片做幻灯片：淡入淡出、配乐、字幕，ffmpeg 合成，约 1 分钟；配乐免版权曲库，一期内置 5 首；后台生成，完成后用消息通知提醒。'], todo: ['5 首配乐从哪个免版权曲库取、授权怎么记录，A5-31 时定并写进 CREDITS。'],
+  },
+  play: {
+    title: '播放与分享', sub: '点播放看效果（这里用网页动画模拟 ffmpeg 合成的幻灯片：淡入淡出、缓慢推近、字幕）。分享生成 7 天有效的链接，可随时停止分享。',
+    rows: [
+      ['视频', '视频的短时有效链接', `${API('GET /api/album/memories/{id}')}`, 'A'],
+      ['保存到手机', 'MP4 下载链接', '同上', 'A'],
+      ['分享链接', '链接、到期时间；停止分享', `${API('POST /api/album/memories/{id}/share')}、${API('DELETE …/share')}（A5-33）`, 'A'],
+      ['分享打开页', '不登录也能看这一个视频', `公开页 ${API('/v/{code}')}，过期打不开`, 'A'],
+    ],
+    done: ['Q7 分享链接 7 天有效，过期打不开；只分享视频，不分享整个相册。'], todo: [],
+  },
+  trash: {
+    title: '回收站', sub: '删除的照片保留 30 天，显示还剩几天；可多选恢复或彻底删除。',
+    rows: [
+      ['照片', '缩略图、删除人、剩余天数', `${API('GET /api/album/trash')}（A5-34）`, 'A'],
+      ['恢复 / 彻底删除', '照片 id 列表', `${API('POST /api/album/trash/restore')}、${API('DELETE /api/album/trash')}`, 'A'],
+      ['到期清理', '每天删除超过 30 天的', 'A 的定时任务，同时删对象存储里的文件', 'A'],
+    ],
+    done: ['Q8 删除后 30 天内可以在回收站恢复，30 天后彻底删除。'], todo: ['成员能恢复谁删的：原型按「户主恢复全部、成员恢复自己删的」画，和删除权限保持一致。'],
+  },
+  settings: {
+    title: '相册设置', sub: '家庭空间、家庭成员（户主标识）、人物识别开关、删除我的人脸数据、回收站、打包下载。',
+    rows: [
+      ['家庭空间', '已用、总量、照片数、视频数', `${API('GET /api/album/summary')}`, 'A'],
+      ['家庭成员', '同户居民、谁是户主', '居民身份与绑定（A）', 'A'],
+      ['人物识别开关', '开 / 关；关闭时清空全户人脸数据', `${API('POST /api/album/face/consent')}、${API('DELETE /api/album/face')}`, 'A'],
+      ['删除我的人脸数据', '当前居民对应的人物', `${API('DELETE /api/album/face/me')}（A3-35）`, 'A'],
+      ['打包下载', '异步打包，完成通知，链接 7 天有效', `${API('POST /api/album/export')}（A5-35）`, 'A'],
+    ],
+    done: ['Q3 户里任何成员都可以删除「自己」的人脸数据；关闭人物识别时全户人脸数据一起清空。', 'Q4 每户 5 GB。'], todo: ['「删除我的人脸数据」要知道哪个人物是我：第一次需要居民在人物里点「这是我」，A3-32 实现。', '「户主」取哪里：现在居民绑定（D-017）没有户主字段，要加，A2-31 时和 B 商量放在房屋档案还是绑定关系上。'],
+  },
+};
+ANN.people = { ...ANN.album, title: '人物', sub: '同一个人的照片归在一起；未命名的人物显示「起个名字」。点人物进人物详情。' };
+ANN.scenes = { ...ANN.album, title: '场景', sub: 'AI 看图打的标签（旅行、聚餐、生日、宠物…），点标签看这类照片。' };
+
+function renderAnn(page) {
+  const key = page === 'album' ? { time: 'album', people: 'people', scenes: 'scenes' }[tab] : page;
+  const a = ANN[key];
+  const rows = a.rows.map(([k, d, s, o]) => `<tr><td>${k}</td><td>${d}</td><td>${s}</td><td><span class="owner ${o === 'B' ? 'b' : ''}">${o}</span></td></tr>`).join('');
+  const list = (t, xs) => (xs && xs.length ? `<h4>${t}</h4><ol>${xs.map((x) => `<li>${x}</li>`).join('')}</ol>` : '');
+  $('#ann').innerHTML = `<h2>${a.title} · 本页数据</h2><p class="sub">${a.sub}</p>
+    ${rows ? `<h4>区块与数据来源</h4><table><tr><th>区块</th><th>要用的数据</th><th>来源</th><th>负责</th></tr>${rows}</table>` : ''}
+    ${list('B 已确认（Issue #71）', a.done)}
+    ${list('A 做的时候定 / 要注意', a.todo)}`;
+}
+
+// ---------------- 事件 ----------------
+document.addEventListener('click', (e) => {
+  const sw = e.target.closest('[data-who]');
+  if (sw) { who = sw.dataset.who; document.querySelectorAll('#who-sw button').forEach((b) => b.classList.toggle('on', b === sw)); show(stack[stack.length - 1] || 'album'); toast(who === 'owner' ? '现在是户主 李秀兰' : '现在是成员 李明'); return; }
+  const t = e.target.closest('[data-go],[data-photo],[data-person],[data-scene],[data-back],[data-off],[data-merge],[data-yr],[data-q]');
+  if (!t) return;
+  if (t.closest('#side')) stack = [];
+  if (t.dataset.merge) { const to = PEOPLE.find((x) => x.id === t.dataset.merge); closeSheet(); toast(`已合并到「${to.name}」`); return; }
+  if (t.dataset.yr) { closeSheet(); toast(`已改成 ${t.dataset.yr} 年，排进时间线`); return; }
+  if (t.dataset.off !== undefined) { toast('这一格是其他服务的占位'); return; }
+  if (t.dataset.q !== undefined && !t.dataset.go) { sq = t.dataset.q; renderSearch(); return; }
+  if (t.dataset.q !== undefined) sq = t.dataset.q;
+  if (t.dataset.back !== undefined) back();
+  else if (t.dataset.go) { if (t.dataset.go === 'people' || t.dataset.go === 'scenes') { tab = t.dataset.go; go('album'); } else go(t.dataset.go); }
+  else if (t.dataset.photo) {
+    const inGrid = t.closest('.pgrid');
+    const list = inGrid ? [...inGrid.querySelectorAll('[data-photo]')].map((b) => byId(b.dataset.photo)) : live();
+    if (t.closest('#side')) stack = ['album'];
+    openPhoto(t.dataset.photo, list);
+  } else if (t.dataset.person) { if (t.closest('#side')) stack = ['album']; openSet('person', t.dataset.person); }
+  else if (t.dataset.scene) openSet('scene', t.dataset.scene);
+});
+// 左栏「时间线」：回到时间线分页
+document.querySelector('#side [data-go="album"]').addEventListener('click', () => { tab = 'time'; });
+
+const start = location.hash.slice(1);
+if (start === 'people' || start === 'scenes') { tab = start; go('album'); }
+else if (start && start !== 'photo' && start !== 'set' && document.getElementById(`p-${start}`)) { if (start !== 'album') stack = ['album']; go(start); }
+else go('album');
+</script>
+</body>
+</html>
