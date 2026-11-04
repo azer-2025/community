@@ -26,7 +26,7 @@
 | 数据 | Docker 数据卷 `hys-community_pgdata`、`hys-community_storagedata`（删容器不丢；删卷数据就没了） |
 | 健康检查 | http://39.103.58.134:8100/api/health 返回 `{"ok": true, ...}` |
 | 时区 | Asia/Shanghai |
-| 对外端口 | 阿里云安全组入方向放行；本项目用 **8100**，部署对象存储后加 **9000**（手机直传照片） |
+| 对外端口 | 阿里云安全组入方向放行；本项目用 **8100**，部署对象存储后加 **9000**（手机直传照片）。上域名和 HTTPS（A1-18）时存储也要换成 https 子域名，不然浏览器会拦直传和看图，见 `docs/storage.md`「上 HTTPS 以后」 |
 
 同一台服务器上还有别的项目（占用 80、443、8080 等端口和各自的容器、nginx 配置），**只动 `/opt/hys-community` 和 `hys-community-*` 容器**，别的不要碰。
 

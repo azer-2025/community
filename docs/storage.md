@@ -8,7 +8,7 @@
 
 | 桶 | 存什么 | 负责 | 写入方式 | 单个上限 | 类型 |
 |---|---|---|---|---|---|
-| `hys-tickets` | 报修照片：居民报修、师傅完工拍的照片 | A | 前端直传 | 10 MB | JPEG、PNG、WebP、HEIC |
+| `hys-tickets` | 报修照片：居民报修、师傅完工拍的照片 | A | 前端直传 | 10 MB | JPEG、PNG、WebP |
 | `hys-album` | AI 相册：居民上传的家庭照片 | A | 前端直传 | 20 MB | 同上 |
 | `hys-medication` | 用药提醒：药盒、药单照片 | A | 前端直传 | 10 MB | 同上 |
 | `hys-health` | AI 问诊：症状、检查单照片 | A | 前端直传 | 10 MB | 同上 |
@@ -16,7 +16,7 @@
 | `hys-patrol` | 视频巡检：事件截图和片段 | A | 中台写入 | 100 MB | 图片、MP4 |
 | `hys-ai` | 多模态模型：生成的图片、视频，待识别的录音 | A | 中台写入 | 200 MB | 图片、MP4、WAV、MP3、M4A |
 
-最新的以代码为准：`python -m app.storage.cli buckets`。桶都是私有的：不带签名的链接一律 403，看文件要用中台签发的临时链接（10 分钟有效）。
+最新的以代码为准：`python -m app.storage.cli buckets`。暂不收 HEIC：电脑上的浏览器显示不了，后台看报修照片会是破图；iPhone 在网页里选照片一般会自动转成 JPEG。缩略图（A2-66）能把 HEIC 转成 JPEG 后再加回来（Issue #73 S4）。桶都是私有的：不带签名的链接一律 403，看文件要用中台签发的临时链接（10 分钟有效）。
 
 ## 前端直传：三步
 
@@ -68,10 +68,10 @@ python -m app.storage.cli ls tickets --prefix 2026/11/
 | 变量 | 默认 | 说明 |
 |---|---|---|
 | `STORAGE_ENDPOINT` | `http://127.0.0.1:9000` | 中台连存储的地址；compose 里固定为 `http://storage:9000` |
-| `STORAGE_PUBLIC_URL` | 同 `STORAGE_ENDPOINT` | 手机直传、临时链接用的地址，必须是浏览器能访问到的，如 `http://39.103.58.134:9000`。临时链接把主机名算进了签名，填错了链接打不开 |
+| `STORAGE_PUBLIC_URL` | 同 `STORAGE_ENDPOINT`；compose 里必填 | 手机直传、临时链接用的地址，必须是浏览器能访问到的，如 `http://39.103.58.134:9000`。临时链接把主机名算进了签名，填错了链接打不开。compose 里没填就不启动；`deploy.sh` 遇到 `127.0.0.1`、`localhost`、`storage` 拒绝部署 |
 | `STORAGE_ACCESS_KEY`、`STORAGE_SECRET_KEY` | `hysdev`、`hysdev-secret` | 存储的账号密钥，compose 同时用它们启动 RustFS。`DEV_MODE=0` 时还用默认密钥，中台拒绝启动 |
 | `STORAGE_BUCKET_PREFIX` | `hys-` | 桶名前缀；测试用 `hys-test-` |
-| `STORAGE_CORS_ORIGINS` | `*` | 允许直传的网页来源，逗号分隔；`init` 时写进各直传桶的跨域设置 |
+| `STORAGE_CORS_ORIGINS` | `*` | 允许直传的网页来源，逗号分隔；`init` 时写进各直传桶的跨域设置。`DEV_MODE=0` 时不能是 `*`，否则中台拒绝启动 |
 | `STORAGE_PORT` | `9000` | compose 里存储对外的端口 |
 
 ## 本地运行（Windows）
@@ -93,3 +93,14 @@ python -m app.storage.cli ls tickets --prefix 2026/11/
 ## 服务器
 
 `deploy/compose/storage.yml` 起 RustFS，数据在 Docker 数据卷 `hys-community_storagedata`。`deploy/deploy.sh` 每次部署先起存储，再跑 `init` 建桶。服务器 `.env` 要配好 `STORAGE_SECRET_KEY`、`STORAGE_PUBLIC_URL`，阿里云安全组放行 9000 端口（手机要直连）。
+
+中台 `depends_on` 存储健康，存储起不来中台也起不来。第一次在服务器上部署前，先单独起一次存储，确认镜像拉得下来、健康检查能过、数据卷能写（Issue #73 S1）：
+
+```bash
+docker compose up -d --wait storage            # 拉镜像、等 /health/ready 返回 200；国内拉不下来就在 .env 里用 STORAGE_IMAGE 换镜像地址
+docker compose exec storage sh -c 'touch /data/.probe && rm /data/.probe && echo 数据卷可写'
+```
+
+### 上 HTTPS 以后（A1-18）
+
+https 的页面往 http 地址提交表单、加载图片属于混合内容，浏览器会拦下。上域名和 HTTPS 时，存储也要有 https 地址：单独一个子域名（如 `files.<域名>`）由 nginx 反向代理到 9000，`STORAGE_PUBLIC_URL` 改成这个地址，`STORAGE_CORS_ORIGINS` 改成居民端、后台的 https 地址，再跑一次 `init` 更新跨域设置（Issue #73 S3）。反向代理要放开上传大小（`client_max_body_size` 不小于最大的桶上限 200 MB），保留 `Host` 头（临时链接的签名包含主机名）。

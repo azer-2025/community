@@ -22,7 +22,6 @@ SAMPLES = {
     "image/jpeg": JPEG,
     "image/png": PNG,
     "image/webp": b"RIFF\x00\x00\x00\x00WEBPVP8 ",
-    "image/heic": b"\x00\x00\x00\x18ftypheic\x00\x00",
     "video/mp4": b"\x00\x00\x00\x20ftypisom\x00\x00",
     "audio/wav": b"RIFF\x00\x00\x00\x00WAVEfmt ",
     "audio/mpeg": b"ID3\x04\x00\x00\x00\x00",

@@ -80,6 +80,7 @@
 | 家庭安防 | A | `security_home` | `mcp/hys_security/` | 居民端 `services/security/` | — |
 | 视频巡检 | A | `patrol` | — | 后台 `pages/Patrol/` | — |
 | 跌倒识别、设备接入 | A | `devices` | 并入 `hys_eldercare` | 后台设备管理（B 的页面） | — |
+| 银发守护 | A（报平安）、B（老人档案） | `eldercare` | `mcp/hys_eldercare/` | 居民端 `services/eldercare/`（D-200） | — |
 | 物业缴费 | A | `bills` | `mcp/hys_bills/` | 居民端 `services/bills/` | — |
 | 支付 | A | `payments` | — | — | — |
 | 企业端、企业知识库、办公助手 | A | `enterprise`、`enterprise_kb`、`office` | — | `web/enterprise/`（壳子与 `services/kb/`、`services/office/`） | — |
