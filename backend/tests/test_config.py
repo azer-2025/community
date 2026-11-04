@@ -15,9 +15,10 @@ def import_config(**env: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, "-c", "import app.config"],
         cwd=BACKEND_DIR,
-        env={**clean, **env},
+        # 子进程固定用 UTF-8 输出、这里按 UTF-8 读：中文 Windows 默认 GBK，父进程带 -X utf8 时会解不开报错信息
+        env={**clean, "PYTHONUTF8": "1", **env},
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         check=False,
     )
 
