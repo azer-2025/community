@@ -65,10 +65,10 @@
 
 每个文件归谁、新功能的文件放哪，见 `docs/ownership.md`。后端一个功能域在 `models/`、`routers/`、`rules/`、`services/`、`serial/`、`seed/` 里各一个同名文件（没有的就不建），新增功能域只加文件，不改任何汇总文件；MCP 放 `mcp/hys_<功能>/`（目录名用下划线，见 D-012），智能体放 `agents/<智能体>/`。
 
-还没拆开、两人都会改的公共文件：`web/admin/src/App.tsx`、`nav.ts`、`api.ts`、`types.ts`、`ui.tsx`、`styles.css`（B1-27～B1-30 拆分）。改这些文件，以及 `docs/ownership.md` 第 5 节列出的有唯一维护人的文件时：
+后台 `web/admin/` 已按页面拆分（B1-27～B1-30）：新增页面只加 `pages/<功能>/` 目录，不改 `App.tsx`、`nav.ts`，做法见 `web/admin/README.md`。改 `docs/ownership.md` 第 5 节列出的有唯一维护人的文件时：
 
 - 只加自己功能的部分（新表、新字段、新路由、新菜单项、新类型），不顺手重排、改名或格式化别人的代码，减少冲突。
-- 改了会影响对方功能的公共部分（已有表字段、`ui.tsx` 组件、`styles.css` 已有样式、`api.ts` 请求方法、已有规则），在 PR 描述里写明影响到哪些页面或接口，对方审核时要回归自己的功能。
+- 改了会影响对方功能的公共部分（已有表字段、`components/` 组件、`styles/base.css` 已有样式、`api/client.ts` 请求方法、已有规则），在 PR 描述里写明影响到哪些页面或接口，对方审核时要回归自己的功能。
 - 要改对方功能里的代码（不是公共文件），先跟对方说一声或提 Issue 指派给对方；确实要自己改的，PR 描述写明原因。
 - 用对方功能提供的接口或 MCP 工具，不够用就提 Issue 给对方，不在自己这边绕过或拼凑。
 - 前端只通过 HTTP 接口拿数据。
@@ -156,7 +156,7 @@
 ## 6. 前端约定（`web/`）
 
 - React + TypeScript + Vite；`npm run build` 会先跑 `tsc --noEmit`，类型错误不能合并。
-- 接口请求统一走 `src/api.ts`；轮询或请求失败要在界面上显示出来，不静默吞掉。
+- 接口请求统一用 `src/api/client.ts` 的 `api()`，接口返回的类型写在 `src/api/<功能>.ts`；轮询或请求失败要在界面上显示出来，不静默吞掉。
 - 改了页面就在 PR 里贴截图。
 - 格式与检查用 Biome（配置在 `web/admin/biome.json`），不手调格式。确需忽略某条规则时写 `// biome-ignore 规则名: 原因`，原因要写清楚。提 PR 前：
 
