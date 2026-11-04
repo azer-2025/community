@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
-import type { Me, Meta, Role } from './types';
+import type { Me, Role } from './api/auth';
+import type { Meta } from './api/meta';
 
 export interface Session {
   me: Me;

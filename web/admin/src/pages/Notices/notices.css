@@ -1,0 +1,58 @@
+/* Notices 页面专用样式（从 styles.css 拆出，B1-29） */
+
+/* ---------- 通知活动 ---------- */
+.notice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+.notice-card {
+  background: #fff;
+  border-radius: var(--r);
+  box-shadow: var(--shadow);
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition:
+    box-shadow 0.2s,
+    transform 0.2s;
+}
+.notice-card:hover {
+  box-shadow: var(--shadow-lift);
+  transform: translateY(-1px);
+}
+.notice-top {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: -4px -6px 0 0;
+}
+.notice-card h3 {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.notice-card p {
+  font-size: 13.5px;
+  color: var(--label2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.notice-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 8px;
+  font-size: 13px;
+  color: var(--label2);
+}
+.notice-meta span,
+.notice-meta .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
