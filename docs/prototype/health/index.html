@@ -1,0 +1,1048 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 问诊原型 · 汉阳澍社区</title>
+<style>
+/* 配色、字号、组件尺寸照抄居民端原型（docs/prototype/resident/index.html）和相册原型 */
+:root {
+  --brand: #0f7b6c;
+  --brand-h: #0b6a5d;
+  --brand-t: #e7f2f0;
+  --bg: #f5f5f7;
+  --card: #fff;
+  --label: #1d1d1f;
+  --label2: #515154;
+  --label3: #86868b;
+  --sep: rgba(0, 0, 0, 0.08);
+  --fill: #ececf0;
+  --red: #ff3b30;
+  --red-t: #ffeceb;
+  --orange: #c76a00;
+  --orange-t: #fff2e0;
+  --blue: #007aff;
+  --blue-t: #e8f2ff;
+  --green: #248a3d;
+  --green-t: #e6f6ea;
+  --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+    system-ui, sans-serif;
+  color: var(--label);
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9e9ee; font-size: 14px; line-height: 1.5; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+h1, h2, h3, p { margin: 0; }
+
+/* ---------- 查看器：左页面列表 / 中手机 / 右数据标注 ---------- */
+.viewer { display: grid; grid-template-columns: 232px 390px 1fr; gap: 32px; max-width: 1240px; margin: 0 auto; padding: 28px 28px 40px; align-items: start; }
+.top { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 14px; }
+.top h1 { font-size: 20px; font-weight: 650; letter-spacing: -0.01em; }
+.top span { color: var(--label3); }
+.side { position: sticky; top: 28px; max-height: calc(100vh - 56px); overflow-y: auto; padding-bottom: 8px; }
+.side::-webkit-scrollbar { width: 0; }
+.side h3 { font-size: 12px; font-weight: 600; color: var(--label3); margin: 18px 10px 6px; }
+.side h3:first-child { margin-top: 0; }
+.pg { display: flex; align-items: center; justify-content: space-between; width: 100%; border: 0; background: none; padding: 8px 10px; border-radius: 8px; text-align: left; color: var(--label); }
+a.pg, a.back { text-decoration: none; }
+.pg:hover { background: rgba(0, 0, 0, 0.05); }
+.pg.on { background: var(--card); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); font-weight: 600; }
+.pg small { font-size: 12px; color: var(--label3); font-weight: 400; }
+.legend { margin: 22px 10px 0; font-size: 12px; color: var(--label3); line-height: 1.7; }
+.legend a { color: var(--label3); }
+.who-sw { margin: 4px 10px 0; display: grid; grid-template-columns: 1fr 1fr; background: var(--fill); border-radius: 8px; padding: 2px; }
+.who-sw button { border: 0; background: none; height: 30px; border-radius: 6px; font-size: 13px; color: var(--label2); }
+.who-sw button.on { background: var(--card); color: var(--label); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+
+.phone { width: 390px; height: 844px; border-radius: 48px; background: #1d1d1f; padding: 10px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18); position: sticky; top: 28px; }
+.screen { width: 100%; height: 100%; border-radius: 39px; overflow: hidden; background: var(--bg); position: relative; display: flex; flex-direction: column; font-size: 17px; }
+.status { height: 44px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 28px 0 32px; font-size: 15px; font-weight: 600; position: relative; z-index: 3; }
+.status i { font-style: normal; letter-spacing: 1px; font-size: 12px; }
+.screen.dark { background: #000; }
+.screen.dark .status { color: #fff; }
+.page { flex: 1; display: none; flex-direction: column; min-height: 0; }
+.page.on { display: flex; }
+.scroll { flex: 1; overflow-y: auto; min-height: 0; }
+.scroll::-webkit-scrollbar { width: 0; }
+
+.ann { background: var(--card); border-radius: 14px; padding: 20px 22px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); }
+.ann h2 { font-size: 17px; font-weight: 650; }
+.ann .sub { color: var(--label2); margin-top: 4px; }
+.ann h4 { font-size: 13px; font-weight: 600; color: var(--label3); margin: 20px 0 8px; }
+.ann table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ann th { white-space: nowrap; text-align: left; font-weight: 500; color: var(--label3); padding: 6px 8px 6px 0; border-bottom: 1px solid var(--sep); }
+.ann td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--sep); vertical-align: top; }
+.ann td:first-child { white-space: nowrap; font-weight: 500; }
+.ann code { font-family: ui-monospace, 'SF Mono', Consolas, monospace; font-size: 12px; background: var(--fill); padding: 1px 5px; border-radius: 4px; }
+.ann ol { margin: 0; padding-left: 20px; }
+.ann ol li { margin-bottom: 8px; }
+.owner { display: inline-block; font-size: 12px; padding: 0 6px; border-radius: 4px; background: var(--fill); color: var(--label2); }
+.owner.b { background: var(--brand-t); color: var(--brand); }
+
+/* ---------- 手机内通用（同居民端原型） ---------- */
+.nav { height: 48px; flex: none; display: grid; grid-template-columns: 88px 1fr 88px; align-items: center; background: rgba(245, 245, 247, 0.94); border-bottom: 1px solid var(--sep); }
+.nav .t { text-align: center; line-height: 1.2; }
+.nav .t b { font-size: 17px; font-weight: 600; display: block; }
+.nav .t small { font-size: 12px; color: var(--label3); }
+.nav .back { border: 0; background: none; height: 44px; padding: 0 0 0 10px; text-align: left; font-size: 17px; color: var(--brand); display: flex; align-items: center; gap: 0; }
+.nav .acts { display: flex; justify-content: flex-end; padding-right: 6px; }
+.nav .ib { width: 40px; height: 44px; border: 0; background: none; color: var(--brand); display: flex; align-items: center; justify-content: center; }
+.nav .act { border: 0; background: none; height: 44px; padding: 0 14px 0 0; text-align: right; font-size: 16px; color: var(--brand); justify-self: end; }
+.card { background: var(--card); border-radius: 14px; }
+.pill { display: inline-block; font-size: 13px; line-height: 22px; padding: 0 8px; border-radius: 11px; font-weight: 500; white-space: nowrap; }
+.pill.orange { background: var(--orange-t); color: var(--orange); }
+.pill.green { background: var(--green-t); color: var(--green); }
+.pill.gray { background: var(--fill); color: var(--label2); }
+.pill.blue { background: var(--blue-t); color: var(--blue); }
+.btn { height: 44px; border-radius: 12px; border: 0; padding: 0 18px; font-size: 16px; font-weight: 600; background: var(--brand); color: #fff; }
+.btn:active { background: var(--brand-h); }
+.btn.ghost { background: var(--fill); color: var(--label); font-weight: 500; }
+.btn[disabled] { background: var(--fill); color: var(--label3); }
+.btn.danger { background: var(--red); }
+.toast { position: absolute; left: 50%; bottom: 120px; transform: translate(-50%, 8px); background: rgba(29, 29, 31, 0.9); color: #fff; font-size: 15px; padding: 10px 16px; border-radius: 12px; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s var(--ease-out); max-width: 300px; text-align: center; z-index: 20; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+.ic { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.home-ind { height: 26px; flex: none; display: flex; align-items: center; justify-content: center; }
+.home-ind::after { content: ''; width: 134px; height: 5px; border-radius: 3px; background: #1d1d1f; }
+.screen.dark .home-ind::after { background: #fff; }
+.seg { margin: 10px 16px 4px; display: grid; grid-template-columns: 1fr 1fr 1fr; background: var(--fill); border-radius: 10px; padding: 2px; flex: none; }
+.seg button { border: 0; background: none; height: 36px; border-radius: 8px; font-size: 15px; color: var(--label2); }
+.seg button.on { background: var(--card); color: var(--label); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+.list { overflow: hidden; }
+.li { border: 0; background: none; width: 100%; text-align: left; padding: 13px 16px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--sep); min-height: 56px; }
+.li:last-child { border-bottom: 0; }
+.li .tx { flex: 1; min-width: 0; }
+.li .tx b { font-size: 16px; font-weight: 500; display: block; }
+.li .tx small { font-size: 13px; color: var(--label3); display: block; margin-top: 2px; }
+.li .r { font-size: 14px; color: var(--label3); flex: none; }
+.li.danger .tx b { color: var(--red); }
+.chev { width: 16px; height: 16px; color: #c4c4c7; }
+.fsec { margin: 18px 16px 0; }
+.fsec > label { display: block; font-size: 15px; color: var(--label2); margin: 0 4px 8px; }
+.m-foot { font-size: 13px; color: var(--label3); margin: 8px 4px 0; line-height: 1.5; }
+.bar { flex: none; padding: 10px 16px 6px; background: rgba(250, 250, 252, 0.96); border-top: 1px solid var(--sep); display: flex; gap: 10px; }
+.bar .btn { flex: 1; height: 50px; font-size: 17px; }
+.tip { margin: 12px 16px 0; padding: 12px 14px; border-radius: 12px; background: var(--fill); color: var(--label2); font-size: 15px; line-height: 1.5; }
+.tip.warn { background: var(--orange-t); color: #8a4b00; }
+.mask { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.32); display: none; z-index: 8; align-items: flex-end; }
+.mask.on { display: flex; }
+.sheet { width: 100%; background: var(--bg); border-radius: 18px 18px 0 0; padding: 18px 16px 30px; animation: up 0.3s var(--ease-out); }
+@keyframes up { from { transform: translateY(100%); } to { transform: none; } }
+.sheet h3 { font-size: 19px; font-weight: 650; text-align: center; }
+.sheet p { font-size: 14px; color: var(--label3); text-align: center; margin: 4px 0 14px; line-height: 1.5; }
+.sheet .opts { display: flex; flex-direction: column; gap: 8px; }
+.sheet .opts button { height: 50px; border-radius: 12px; border: 1px solid var(--sep); background: var(--card); font-size: 17px; display: flex; align-items: center; gap: 12px; padding: 0 14px; }
+.sheet .opts button.danger { color: var(--red); justify-content: center; }
+.sheet .opts button.c { justify-content: center; }
+.sheet .opts img { width: 36px; height: 36px; border-radius: 18px; object-fit: cover; }
+.sheet .bar { background: none; border: 0; padding: 16px 0 0; }
+.sw { width: 51px; height: 31px; border-radius: 16px; background: #e5e5ea; position: relative; flex: none; transition: background 0.2s; border: 0; padding: 0; }
+.sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 14px; background: #fff; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15); transition: transform 0.25s var(--ease-out); }
+.sw.on { background: var(--brand); }
+.sw.on::after { transform: translateX(20px); }
+
+/* ---------- 管家对话（B 的对话页，这里只画问诊相关的一块） ---------- */
+.msgs { padding: 14px 14px 8px; display: flex; flex-direction: column; gap: 12px; }
+.row { display: flex; gap: 8px; align-items: flex-end; max-width: 100%; }
+.row.me { justify-content: flex-end; }
+.bub { padding: 10px 14px; border-radius: 18px; font-size: 17px; line-height: 1.5; max-width: 286px; }
+.row.ai .bub { background: var(--card); border-bottom-left-radius: 6px; }
+.row.me .bub { background: var(--brand); color: #fff; border-bottom-right-radius: 6px; }
+.ai-mark { align-self: center; font-size: 12px; color: var(--label3); background: var(--fill); padding: 2px 10px; border-radius: 10px; }
+.pcard { background: var(--card); border-radius: 16px; width: 300px; overflow: hidden; }
+.pcard-h { padding: 12px 14px 8px; font-size: 15px; color: var(--label2); }
+.pcard-h b { color: var(--label); font-weight: 600; }
+.pcard-g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 0 14px; }
+.pcard-g img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; display: block; }
+.pcard-f { padding: 10px 14px 14px; }
+.pcard-f .btn { width: 100%; }
+.inbar { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 10px; }
+.inbar input { flex: 1; height: 44px; border-radius: 22px; border: 1px solid var(--sep); background: var(--card); padding: 0 16px; font-size: 17px; outline: none; }
+
+/* ---------- 电脑画面（卫生服务中心工作台），做法同 B 的服务原型 ---------- */
+.viewer.wide { grid-template-columns: 232px 1fr; max-width: 1400px; }
+.viewer.wide .ann { grid-column: 2; }
+.side { grid-row: span 2; }
+.desk { display: none; width: 100%; height: 720px; border-radius: 12px; background: var(--card); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.14); overflow: hidden; position: relative; flex-direction: column; font-size: 14px; }
+.viewer.wide .phone { display: none; }
+.viewer.wide .desk { display: flex; }
+.desk-bar { height: 36px; flex: none; background: #ececf0; display: flex; align-items: center; gap: 7px; padding: 0 14px; }
+.desk-bar i { width: 11px; height: 11px; border-radius: 6px; background: #d1d1d6; }
+.desk-bar span { margin-left: 14px; height: 22px; line-height: 22px; border-radius: 6px; background: #fff; padding: 0 12px; font-size: 12px; color: var(--label3); flex: 1; max-width: 460px; }
+.desk .toast { bottom: 60px; max-width: 420px; }
+.desk .mask { align-items: center; justify-content: center; }
+.desk .sheet { width: 460px; border-radius: 14px; padding: 22px; animation: none; }
+
+/* ---------- 问诊首页 ---------- */
+.disc { flex: none; margin: 0; padding: 9px 16px; font-size: 13px; line-height: 1.5; color: var(--label2); background: var(--card); border-bottom: 1px solid var(--sep); display: flex; gap: 8px; align-items: flex-start; }
+.disc .ic { width: 18px; height: 18px; color: var(--label3); margin-top: 1px; }
+.ask { margin: 14px 16px 0; padding: 18px 16px 16px; }
+.ask h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+.ask p { font-size: 15px; color: var(--label2); margin-top: 4px; }
+.ask-in { margin-top: 14px; display: flex; gap: 8px; }
+.ask-in button.fake { flex: 1; height: 50px; border-radius: 12px; border: 1px solid rgba(15, 123, 108, 0.45); background: var(--card); text-align: left; padding: 0 14px; color: var(--label3); font-size: 17px; }
+.ask-in .mic { width: 50px; height: 50px; border-radius: 12px; border: 0; background: var(--brand); color: #fff; display: flex; align-items: center; justify-content: center; flex: none; }
+.for { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 15px; color: var(--label2); }
+.for button { height: 34px; border-radius: 17px; border: 1px solid var(--sep); background: var(--card); padding: 0 14px; font-size: 15px; }
+.for button.on { border-color: var(--brand); background: var(--brand-t); color: var(--brand); font-weight: 600; }
+.sym { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 10px 16px 0; }
+.sym button { height: 52px; border-radius: 12px; border: 0; background: var(--card); font-size: 16px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); }
+.sec-h { margin: 22px 20px 8px; display: flex; justify-content: space-between; align-items: baseline; }
+.sec-h h3 { font-size: 17px; font-weight: 650; }
+.sec-h button { border: 0; background: none; color: var(--brand); font-size: 15px; padding: 0; }
+.sos { margin: 18px 16px 0; padding: 12px 14px; border-radius: 12px; background: var(--red-t); color: #a1271f; display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 1.45; }
+.sos .tx { flex: 1; }
+.sos a { flex: none; height: 38px; line-height: 38px; padding: 0 14px; border-radius: 10px; background: var(--red); color: #fff; font-weight: 600; text-decoration: none; font-size: 15px; }
+.doc { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+.doc .av { width: 48px; height: 48px; border-radius: 24px; background: var(--brand-t); color: var(--brand); display: flex; align-items: center; justify-content: center; font-weight: 650; font-size: 18px; flex: none; }
+.doc .tx { flex: 1; min-width: 0; }
+.doc .tx b { font-size: 17px; font-weight: 600; }
+.doc .tx small { display: block; font-size: 13px; color: var(--label3); margin-top: 1px; }
+
+/* ---------- 症状自查对话 ---------- */
+.msgs .note { align-self: center; font-size: 13px; color: var(--label3); text-align: center; padding: 0 20px; line-height: 1.5; }
+.msgs .note.warn { color: var(--orange); }
+.row.ai .bub small { display: block; font-size: 12px; color: var(--label3); margin-top: 6px; }
+.qr { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; padding-left: 40px; }
+.qr button { min-height: 40px; border-radius: 20px; border: 1px solid rgba(15, 123, 108, 0.45); background: var(--card); color: var(--brand); padding: 6px 14px; font-size: 16px; line-height: 1.3; }
+.qr button.sel { background: var(--brand); color: #fff; border-color: var(--brand); }
+.qr button.go { background: var(--brand); color: #fff; border-color: var(--brand); font-weight: 600; }
+.res { background: var(--card); border-radius: 16px; width: 316px; overflow: hidden; }
+.res-h { padding: 14px 16px 12px; border-bottom: 1px solid var(--sep); }
+.res-h small { display: block; font-size: 13px; color: var(--label3); }
+.lvl { display: inline-flex; align-items: center; gap: 6px; font-size: 18px; font-weight: 700; margin-top: 2px; }
+.lvl i { width: 10px; height: 10px; border-radius: 5px; background: currentColor; }
+.lvl.soon { color: var(--orange); }
+.lvl.normal { color: var(--brand); }
+.lvl.home { color: var(--green); }
+.res-b { padding: 12px 16px 4px; font-size: 15px; line-height: 1.6; color: var(--label2); }
+.res-b b { color: var(--label); font-weight: 600; }
+.res-b ul { margin: 6px 0 0; padding-left: 18px; }
+.res-d { margin: 8px 16px 0; padding: 10px 12px; border-radius: 12px; background: var(--brand-t); display: flex; align-items: center; gap: 10px; }
+.res-d .tx { flex: 1; }
+.res-d .tx b { display: block; font-size: 17px; color: var(--brand); font-weight: 650; }
+.res-d .tx small { font-size: 13px; color: var(--label2); }
+.res-d.out { background: var(--blue-t); }
+.res-d.out .tx b { color: var(--blue); }
+.res-f { padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 8px; }
+.res-f .btn { width: 100%; }
+.res-f small { font-size: 12px; color: var(--label3); text-align: center; line-height: 1.5; }
+.typing { display: inline-flex; gap: 4px; padding: 4px 0; }
+.typing i { width: 7px; height: 7px; border-radius: 4px; background: #c4c4c7; animation: blink 1s infinite; }
+.typing i:nth-child(2) { animation-delay: 0.15s; }
+.typing i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes blink { 50% { opacity: 0.3; } }
+.nosave { flex: none; padding: 7px 16px; background: var(--orange-t); color: #8a4b00; font-size: 13px; text-align: center; }
+
+/* ---------- 危急提示 ---------- */
+#p-sos { background: #b3261e; color: #fff; }
+.screen.red { background: #b3261e; }
+.screen.red .status { color: #fff; }
+.screen.red .home-ind::after { background: #fff; }
+.sos-b { flex: 1; overflow-y: auto; padding: 18px 22px 0; display: flex; flex-direction: column; }
+.sos-b .ic.big { width: 54px; height: 54px; stroke-width: 1.6; }
+.sos-b h2 { font-size: 28px; font-weight: 800; margin-top: 12px; letter-spacing: -0.01em; }
+.sos-b > p { font-size: 17px; line-height: 1.55; margin-top: 8px; color: rgba(255, 255, 255, 0.92); }
+.call { margin-top: 20px; height: 66px; border-radius: 18px; background: #fff; color: #b3261e; font-size: 24px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; }
+.call .ic { width: 28px; height: 28px; stroke-width: 2.2; }
+.fam { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.14); font-size: 15px; line-height: 1.55; }
+.fam b { font-weight: 650; }
+.fam .ok { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.fam .ok i { width: 18px; height: 18px; border-radius: 9px; background: #fff; color: #b3261e; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 12px; font-weight: 800; flex: none; }
+.wait { margin-top: 16px; }
+.wait h3 { font-size: 17px; font-weight: 700; }
+.wait ol { margin: 6px 0 0; padding-left: 22px; font-size: 16px; line-height: 1.6; color: rgba(255, 255, 255, 0.92); }
+.sos-no { margin: 18px 0 14px; border: 0; background: none; color: rgba(255, 255, 255, 0.8); font-size: 15px; text-decoration: underline; padding: 8px 0; }
+
+/* ---------- 预约 ---------- */
+.deps { display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px 4px; flex: none; }
+.deps::-webkit-scrollbar { height: 0; }
+.deps button { flex: none; height: 38px; border-radius: 19px; border: 1px solid var(--sep); background: var(--card); padding: 0 16px; font-size: 16px; }
+.deps button.on { background: var(--brand); color: #fff; border-color: var(--brand); font-weight: 600; }
+.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 10px 16px 0; }
+.days button { border: 0; background: var(--card); border-radius: 12px; padding: 8px 0 7px; display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 13px; color: var(--label2); }
+.days button b { font-size: 18px; color: var(--label); font-weight: 600; }
+.days button small { font-size: 11px; color: var(--green); }
+.days button.full small { color: var(--label3); }
+.days button.on { background: var(--brand); color: #fff; }
+.days button.on b, .days button.on small { color: #fff; }
+.dr { margin: 12px 16px 0; padding: 14px 16px; }
+.dr-h { display: flex; gap: 12px; align-items: center; }
+.dr-h .av { width: 46px; height: 46px; border-radius: 23px; background: var(--brand-t); color: var(--brand); display: flex; align-items: center; justify-content: center; font-weight: 650; font-size: 18px; flex: none; }
+.dr-h .tx { flex: 1; min-width: 0; }
+.dr-h .tx b { font-size: 17px; font-weight: 600; }
+.dr-h .tx b span { font-size: 13px; color: var(--label3); font-weight: 400; margin-left: 6px; }
+.dr-h .tx small { display: block; font-size: 13px; color: var(--label3); line-height: 1.45; margin-top: 1px; }
+.slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.slots button { height: 48px; border-radius: 10px; border: 1px solid var(--sep); background: var(--card); font-size: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; }
+.slots button small { font-size: 11px; color: var(--green); }
+.slots button[disabled] { background: var(--fill); color: var(--label3); border-color: transparent; }
+.slots button[disabled] small { color: var(--label3); }
+.slots .half { grid-column: 1 / -1; font-size: 13px; color: var(--label3); margin: 4px 0 -4px; }
+.stop { margin-top: 10px; font-size: 14px; color: var(--label3); }
+.sel-who { display: flex; flex-direction: column; gap: 8px; }
+.sel-who button { height: 54px; border-radius: 12px; border: 1px solid var(--sep); background: var(--card); text-align: left; padding: 0 14px; font-size: 17px; display: flex; align-items: center; justify-content: space-between; }
+.sel-who button small { font-size: 13px; color: var(--label3); }
+.sel-who button.on { border-color: var(--brand); background: var(--brand-t); }
+.sum { margin: 0 0 4px; padding: 12px 14px; border-radius: 12px; background: var(--card); font-size: 15px; line-height: 1.55; color: var(--label2); }
+.sum b { color: var(--label); }
+.chk2 { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; color: var(--label2); padding: 12px 2px 0; line-height: 1.5; cursor: pointer; text-align: left; border: 0; background: none; width: 100%; }
+.chk2 i { width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid #c4c4c7; flex: none; margin-top: 1px; display: flex; align-items: center; justify-content: center; }
+.chk2.on i { background: var(--brand); border-color: var(--brand); }
+.chk2.on i::after { content: ''; width: 10px; height: 5px; border: solid #fff; border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); }
+
+/* 预约单 */
+.ap { margin: 12px 16px 0; padding: 16px; }
+.ap-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.ap-h b { font-size: 19px; font-weight: 650; display: block; }
+.ap-h small { font-size: 14px; color: var(--label3); }
+.ap .kv { display: flex; justify-content: space-between; gap: 12px; font-size: 16px; padding: 10px 0; border-bottom: 1px solid var(--sep); }
+.ap .kv:last-child { border-bottom: 0; }
+.ap .kv span { color: var(--label3); flex: none; }
+.ap .kv b { font-weight: 500; text-align: right; }
+.steps { list-style: none; margin: 12px 16px 0; padding: 14px 16px; }
+.steps li { position: relative; padding: 0 0 16px 26px; font-size: 15px; color: var(--label3); line-height: 1.45; }
+.steps li:last-child { padding-bottom: 0; }
+.steps li::before { content: ''; position: absolute; left: 4px; top: 5px; width: 10px; height: 10px; border-radius: 5px; background: #d1d1d6; }
+.steps li::after { content: ''; position: absolute; left: 8px; top: 18px; bottom: 2px; width: 2px; background: #e5e5ea; }
+.steps li:last-child::after { display: none; }
+.steps li.done { color: var(--label); }
+.steps li.done::before { background: var(--brand); }
+.steps li.now { color: var(--label); font-weight: 600; }
+.steps li.now::before { background: var(--orange); box-shadow: 0 0 0 4px var(--orange-t); }
+.steps li small { display: block; font-weight: 400; color: var(--label3); font-size: 13px; }
+.moved { margin: 12px 16px 0; padding: 14px; border-radius: 14px; background: var(--orange-t); color: #8a4b00; font-size: 15px; line-height: 1.55; }
+.moved b { color: #6b3a00; }
+.moved .acts { display: flex; gap: 8px; margin-top: 10px; }
+.moved .acts .btn { flex: 1; height: 44px; }
+.alist .li .tx b { display: flex; align-items: center; gap: 8px; }
+.pill.red { background: var(--red-t); color: var(--red); }
+
+/* 问诊记录 */
+.rec .tx small.left { color: var(--orange); }
+.set-row { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--sep); }
+.set-row:last-child { border-bottom: 0; }
+.set-row .tx { flex: 1; }
+.set-row .tx b { font-size: 16px; font-weight: 500; display: block; }
+.set-row .tx small { font-size: 13px; color: var(--label3); display: block; line-height: 1.45; margin-top: 2px; }
+
+/* 同意页 */
+.agree { margin: 14px 16px 0; padding: 22px 18px 18px; }
+.agree .hic { width: 56px; height: 56px; border-radius: 16px; background: #fbeaea; color: #d1453b; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; }
+.agree h3 { font-size: 21px; font-weight: 700; text-align: center; }
+.agree > p { font-size: 15px; color: var(--label2); margin-top: 6px; text-align: center; line-height: 1.6; }
+.agree .btn { width: 100%; height: 50px; font-size: 17px; margin-top: 14px; }
+.agree .later { display: block; width: 100%; border: 0; background: none; color: var(--brand); font-size: 16px; margin-top: 8px; height: 40px; }
+
+/* ---------- 工作台（电脑） ---------- */
+.wb { flex: 1; display: grid; grid-template-columns: 200px 1fr; min-height: 0; }
+.wb-side { background: #f7f7f9; border-right: 1px solid var(--sep); padding: 16px 10px; display: flex; flex-direction: column; gap: 2px; }
+.wb-side .org { padding: 0 8px 14px; font-size: 12px; color: var(--label3); line-height: 1.5; }
+.wb-side .org b { display: block; font-size: 14px; color: var(--label); }
+.wb-side button { border: 0; background: none; height: 36px; border-radius: 8px; text-align: left; padding: 0 10px; font-size: 14px; display: flex; align-items: center; justify-content: space-between; }
+.wb-side button.on { background: var(--brand-t); color: var(--brand); font-weight: 600; }
+.wb-side button em { font-style: normal; font-size: 12px; background: var(--red); color: #fff; border-radius: 9px; padding: 0 6px; line-height: 18px; }
+.wb-side .me { margin-top: auto; padding: 10px 8px 0; font-size: 12px; color: var(--label3); border-top: 1px solid var(--sep); }
+.wb-main { overflow-y: auto; padding: 20px 24px; min-width: 0; }
+.wb-main h2 { font-size: 20px; font-weight: 650; }
+.wb-main .lead { color: var(--label3); margin-top: 2px; }
+.wb-tabs { display: flex; gap: 4px; margin: 14px 0 12px; }
+.wb-tabs button { border: 0; background: var(--fill); height: 30px; border-radius: 8px; padding: 0 12px; font-size: 13px; color: var(--label2); }
+.wb-tabs button.on { background: var(--label); color: #fff; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tbl th { text-align: left; font-weight: 500; color: var(--label3); padding: 8px 10px 8px 0; border-bottom: 1px solid var(--sep); white-space: nowrap; }
+.tbl td { padding: 11px 10px 11px 0; border-bottom: 1px solid var(--sep); vertical-align: top; }
+.tbl td b { font-weight: 600; }
+.tbl td small { display: block; color: var(--label3); font-size: 12px; }
+.tbl .sumx { max-width: 280px; line-height: 1.5; color: var(--label2); }
+.tbl .sumx.no { color: var(--label3); font-style: italic; }
+.tbl .ops, .tbl td.nw { white-space: nowrap; }
+.tbl .ops button { border: 0; height: 28px; border-radius: 7px; padding: 0 10px; font-size: 13px; margin-right: 4px; background: var(--fill); }
+.tbl .ops button.p { background: var(--brand); color: #fff; }
+.grid7 { width: 100%; border-collapse: separate; border-spacing: 4px; font-size: 13px; }
+.grid7 th { font-weight: 500; color: var(--label3); text-align: center; padding: 4px; }
+.grid7 th:first-child { text-align: left; }
+.grid7 td { background: #f7f7f9; border-radius: 8px; padding: 6px 8px; text-align: center; vertical-align: middle; height: 46px; }
+.grid7 td:first-child { background: none; text-align: left; padding-left: 0; }
+.grid7 td:first-child b { display: block; font-size: 14px; }
+.grid7 td:first-child small { color: var(--label3); }
+.grid7 td.on { background: var(--brand-t); color: var(--brand); }
+.grid7 td.on small { display: block; color: var(--label2); font-size: 11px; }
+.grid7 td.off { color: var(--label3); }
+.wb-acts { display: flex; gap: 8px; margin-top: 14px; }
+.wb-acts .btn { height: 34px; font-size: 14px; padding: 0 12px; border-radius: 9px; }
+.field { display: block; margin-top: 12px; font-size: 14px; color: var(--label2); }
+.field select, .field input { display: block; width: 100%; margin-top: 6px; height: 38px; border-radius: 9px; border: 1px solid var(--sep); padding: 0 10px; font-size: 14px; background: #fff; }
+
+/* 从相册原型同意页沿用 */
+.ok-list { list-style: none; margin: 16px 0 0; padding: 0; text-align: left; font-size: 15px; color: var(--label2); }
+.ok-list li { display: flex; gap: 10px; padding: 7px 0; line-height: 1.5; }
+.ok-list li b { color: var(--label); font-weight: 600; }
+.ok-list li i { flex: none; width: 22px; height: 22px; border-radius: 11px; background: var(--brand-t); color: var(--brand); display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 13px; font-weight: 700; margin-top: 1px; }
+.btn.sm { height: 34px; font-size: 14px; padding: 0 12px; border-radius: 9px; }
+
+</style>
+</head>
+<body>
+<div class="viewer" id="viewer">
+  <div class="top">
+    <h1>AI 问诊原型</h1>
+    <span>A1-51 症状自查、科室推荐、预约、免责声明 · 演示数据，可点击 · 右侧「请 B 确认」的 10 条同 Issue #80</span>
+  </div>
+
+  <nav class="side" id="side">
+    <h3>入口（B 的页面里问诊那一块）</h3>
+    <a class="pg" href="../services/index.html#home">居民端首页 <small>B 的原型 ↗</small></a>
+    <button class="pg" data-go="chat">管家对话转问诊 <small>服务卡</small></button>
+    <h3>问诊</h3>
+    <button class="pg" data-go="agree">健康信息同意 <small>首次使用</small></button>
+    <button class="pg" data-go="health">问诊首页</button>
+    <button class="pg" data-flow="dizzy">症状自查 <small>头晕</small></button>
+    <button class="pg" data-go="sos">危急提示 <small>拨 120</small></button>
+    <h3>预约</h3>
+    <button class="pg" data-go="book">选医生和时段</button>
+    <button class="pg" data-go="appts">我的预约</button>
+    <button class="pg" data-appt="a3">预约详情 <small>中心改了时间</small></button>
+    <button class="pg" data-go="records">问诊记录与设置</button>
+    <h3>卫生服务中心（电脑）</h3>
+    <button class="pg" data-go="wb">预约工作台</button>
+    <button class="pg" data-go="sched">排班</button>
+    <h3>演示身份</h3>
+    <div class="who-sw" id="who-sw"><button data-who="self" class="on">本人 李秀兰</button><button data-who="son">儿子 李明</button></div>
+    <p class="legend">卫生服务中心、医生、排班、预约都是编的；症状追问和结论是写死的演示脚本，不是模型的真实回答。真实的导诊话术和科室对应要等导诊知识（A2-54）、危急症状清单（A2-55）经卫生服务中心医生审过再定。</p>
+  </nav>
+
+  <div class="phone">
+    <div class="screen" id="screen">
+      <div class="status"><span>14:10</span><i>●●● 5G ▮</i></div>
+
+
+      <!-- 管家对话：健康问题转问诊 -->
+      <section class="page" id="p-chat">
+        <div class="nav"><a class="back" href="../services/index.html#home"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>首页</a><div class="t"><b>社区管家</b><small>AI 智能体</small></div><span></span></div>
+        <div class="scroll">
+          <div class="msgs">
+            <span class="ai-mark">以下回复由 AI 生成</span>
+            <div class="row me"><div class="bub">这两天老是头晕，早上起来更明显</div></div>
+            <div class="row ai"><div class="bub">头晕要多注意。我帮您转到「AI 问诊」，问几个问题帮您看看该挂哪个科，还能直接约社区卫生服务中心的医生。</div></div>
+            <div class="row ai">
+              <div class="pcard">
+                <div class="pcard-h"><b>AI 问诊</b> · 健康咨询与导诊</div>
+                <div class="res-b" style="padding:0 14px 4px">会接着问您：头晕多久了、有没有手脚没力气、量没量血压。<br>您刚才说的「老是头晕，早上起来更明显」会一起带过去。</div>
+                <div class="pcard-f"><button class="btn" data-flow="dizzy">进入问诊</button></div>
+              </div>
+            </div>
+            <span class="note">要是胸口疼、说话不清、一边手脚没力气，管家会直接提示拨 120，不先转问诊。</span>
+          </div>
+        </div>
+        <div class="inbar"><input placeholder="说说想做什么" disabled></div>
+        <div class="home-ind"></div>
+      </section>
+
+      <!-- 健康信息同意 -->
+      <section class="page" id="p-agree">
+        <div class="nav"><button class="back" data-back><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>返回</button><div class="t"><b>AI 问诊</b></div><span></span></div>
+        <div class="scroll" id="agree-body"></div>
+        <div class="home-ind"></div>
+      </section>
+
+      <!-- 问诊首页 -->
+      <section class="page" id="p-health">
+        <div class="nav"><a class="back" href="../services/index.html#home"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>首页</a><div class="t"><b>AI 问诊</b><small>汉阳澍社区卫生服务中心</small></div><div class="acts"><button class="ib" data-go="records" title="问诊记录与设置"><svg class="ic" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button></div></div>
+        <p class="disc"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>AI 只做健康咨询和导诊，帮您判断该挂哪个科，<b>不能代替医生看病，不开药</b>。</span></p>
+        <div class="scroll" id="health-body"></div>
+        <div class="home-ind"></div>
+      </section>
+
+      <!-- 症状自查对话 -->
+      <section class="page" id="p-triage">
+        <div class="nav"><button class="back" data-go="health"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>问诊</button><div class="t"><b>症状自查</b><small id="tri-for">为自己问</small></div><div class="acts"><button class="act" data-restart>重新问</button></div></div>
+        <div class="nosave" id="nosave" hidden>您没有同意保存健康信息，这次问诊离开页面就不保留</div>
+        <div class="scroll" id="tri-scroll"><div class="msgs" id="tri-msgs"></div></div>
+        <div class="inbar"><input id="tri-in" placeholder="也可以直接打字，比如「胸口疼」"><button class="btn" style="height:44px;padding:0 14px" id="tri-send">发送</button></div>
+        <div class="home-ind"></div>
+      </section>
+
+      <!-- 危急提示 -->
+      <section class="page" id="p-sos">
+        <div class="sos-b">
+          <svg class="ic big" viewBox="0 0 24 24"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4.5M12 17.5h.01"/></svg>
+          <h2 id="sos-t">可能是中风的信号</h2>
+          <p id="sos-p">一边手脚没力气、说话不清，要马上去医院。<b>不要等，也不要自己吃药。</b></p>
+          <a class="call" href="tel:120" data-call><svg class="ic" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>拨打 120</a>
+          <div class="fam" id="sos-fam"></div>
+          <div class="wait"><h3>等救护车的时候</h3><ol><li>记下是几点开始不舒服的，医生会问。</li><li>躺下或坐稳，不要走动，不要喂水喂药。</li><li>开门、把医保卡和常吃的药放在手边。</li></ol></div>
+          <button class="sos-no" data-sos-no>我说错了，没有这些情况</button>
+        </div>
+      </section>
+
+      <!-- 选医生和时段 -->
+      <section class="page" id="p-book">
+        <div class="nav"><button class="back" data-back><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>返回</button><div class="t"><b>预约挂号</b><small>只能约本中心的号</small></div><span></span></div>
+        <div class="deps" id="deps"></div>
+        <div class="scroll" id="book-body"></div>
+        <div class="home-ind"></div>
+      </section>
+
+      <!-- 我的预约 -->
+      <section class="page" id="p-appts">
+        <div class="nav"><button class="back" data-go="health"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>问诊</button><div class="t"><b>我的预约</b></div><span></span></div>
+        <div class="scroll" id="appts-body"></div>
+        <div class="home-ind"></div>
+      </section>
+
+      <!-- 预约详情 -->
+      <section class="page" id="p-appt">
+        <div class="nav"><button class="back" data-back><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>返回</button><div class="t"><b>预约详情</b></div><span></span></div>
+        <div class="scroll" id="appt-body"></div>
+        <div class="home-ind"></div>
+      </section>
+
+      <!-- 问诊记录与设置 -->
+      <section class="page" id="p-records">
+        <div class="nav"><button class="back" data-go="health"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>问诊</button><div class="t"><b>问诊记录与设置</b></div><span></span></div>
+        <div class="scroll" id="rec-body"></div>
+        <div class="home-ind"></div>
+      </section>
+
+      <div class="mask" id="mask-p"><div class="sheet" id="sheet-p"></div></div>
+      <div class="toast" id="toast-p"></div>
+    </div>
+  </div>
+
+  <div class="desk" id="desk">
+    <div class="desk-bar"><i></i><i></i><i></i><span>物业后台 · 卫生服务中心账号 · /admin/clinic</span></div>
+    <div class="wb">
+      <div class="wb-side">
+        <div class="org"><b>汉阳澍社区卫生服务中心</b>预约工作台</div>
+        <button data-go="wb">预约 <em id="wb-badge">2</em></button>
+        <button data-go="sched">排班</button>
+        <div class="me">前台 张护士 · 角色 clinic<br>只看得到这两个菜单</div>
+      </div>
+      <section class="page" id="p-wb" data-dev="desk"><div class="wb-main" id="wb-body"></div></section>
+      <section class="page" id="p-sched" data-dev="desk"><div class="wb-main" id="sched-body"></div></section>
+    </div>
+    <div class="mask" id="mask-d"><div class="sheet" id="sheet-d"></div></div>
+    <div class="toast" id="toast-d"></div>
+  </div>
+
+  <aside class="ann" id="ann"></aside>
+</div>
+
+<script>
+// ---------------- 图标 ----------------
+const P = {
+  heart: '<path d="M12 20s-8-4.7-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.3 12 20 12 20z"/><path d="M7 12h3l1.5-2.5 2 5L15 12h2"/>',
+  pill: '<rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"/><path d="M9.2 9.7l5 5"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  cal: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  chev: '<path d="M9 5l7 7-7 7"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+};
+const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24">${P[n]}</svg>`;
+const chev = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>';
+
+// ---------------- 演示数据 ----------------
+// 户：1栋2单元0302 李家，和相册原型同一户。李明是儿子，不住这一户，在老人档案里登记为李秀兰的家属并有授权（B 的老人档案与授权）。
+const ME = { self: { name: '李秀兰', age: 68, sex: '女' }, son: { name: '李明', rel: '儿子' } };
+const HOUSE = [ { id: 'lxl', name: '李秀兰', note: '本人 · 68 岁' }, { id: 'lgq', name: '李国强', note: '老伴 · 70 岁 · 同户' } ];
+let who = 'self';
+let agreed = false; // A4-45：健康信息单独同意，默认没同意
+let shareSum = false; // A5-40：允许家庭医生看问诊摘要，默认关
+let forWhom = 'lxl';
+
+const CENTER = '汉阳澍社区卫生服务中心';
+const DEPTS = ['全科', '中医科', '康复科', '口腔科'];
+// 出诊：w = 星期几（0 周日），am / pm = 上午 / 下午
+const DOCS = [
+  { id: 'lm', name: '刘敏', dept: '全科', title: '主治医师', fam: true, good: '高血压、糖尿病随访，老年常见病', am: [1, 2, 3, 4, 5], pm: [2, 4] },
+  { id: 'wjh', name: '王建华', dept: '全科', title: '副主任医师', good: '头晕头痛、呼吸道感染、慢病调药', am: [1, 3, 5, 6], pm: [1, 3, 5] },
+  { id: 'cj', name: '陈静', dept: '中医科', title: '主治医师', good: '失眠、颈肩腰腿痛、脾胃调理', am: [2, 4, 6], pm: [1] },
+  { id: 'zt', name: '周涛', dept: '康复科', title: '康复治疗师', good: '腰腿痛、术后与中风后康复训练', am: [], pm: [1, 2, 3, 4, 5] },
+  { id: 'zl', name: '赵磊', dept: '口腔科', title: '主治医师', good: '补牙、拔牙、假牙', am: [1, 2, 3, 4, 5], pm: [] },
+];
+const AM = ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00'];
+const PM = ['14:00', '14:30', '15:00', '15:30', '16:00', '16:30'];
+const WK = ['日', '一', '二', '三', '四', '五', '六'];
+// 可约 11 月 5 日（周四）起 7 天
+const DAYS = Array.from({ length: 7 }, (_, i) => { const d = new Date(2026, 10, 5 + i); return { m: d.getMonth() + 1, d: d.getDate(), w: d.getDay() }; });
+// 每 30 分钟 2 个号；余号是演示用的伪随机数
+const left = (doc, day, t) => { let h = 7; for (const ch of `${doc.id}${day.d}${t}`) h = (h * 31 + ch.charCodeAt(0)) % 9973; return [0, 1, 2, 2, 1][h % 5]; };
+const fmtDay = (day) => `${day.m}月${day.d}日 周${WK[day.w]}`;
+const end30 = (t) => { const [h, m] = t.split(':').map(Number); const x = h * 60 + m + 30; return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
+
+const APPTS = [
+  { id: 'a1', pid: 'lxl', who: '李秀兰', dept: '全科', doc: '刘敏', day: '11月6日 周五', time: '09:00–09:30', st: 'confirmed', no: 'H1104-0012', made: '11月4日 10:12', sum: '头晕两三天，早上起来明显；没有一边手脚无力、说话不清；自测血压偏高。' },
+  { id: 'a2', pid: 'lgq', who: '李国强', dept: '中医科', doc: '陈静', day: '11月10日 周二', time: '09:30–10:00', st: 'pending', no: 'H1104-0019', made: '11月4日 13:40', sum: '' },
+  { id: 'a3', pid: 'lxl', who: '李秀兰', dept: '口腔科', doc: '赵磊', day: '11月9日 周一', time: '10:30–11:00', st: 'moved', from: '11月9日 周一 08:30–09:00', why: '赵医生 9 日 8 点半有外出会诊', no: 'H1103-0007', made: '11月3日 16:05', sum: '' },
+  { id: 'a0', pid: 'lxl', who: '李秀兰', dept: '全科', doc: '刘敏', day: '10月20日 周二', time: '08:30–09:00', st: 'done', no: 'H1019-0003', made: '10月19日 18:22', sum: '' },
+];
+// 别户居民的预约，只在工作台里出现
+const OTHERS = [
+  { id: 'o1', who: '王桂芬', meta: '女 · 76 岁 · 3栋1单元0601', dept: '全科', doc: '王建华', day: '11月5日 周四', time: '14:30–15:00', st: 'pending', made: '11月4日 11:50', sum: null },
+  { id: 'o2', who: '周志强', meta: '男 · 64 岁 · 5栋2单元1102', dept: '康复科', doc: '周涛', day: '11月5日 周四', time: '15:00–15:30', st: 'confirmed', made: '11月3日 20:31', sum: '右腿外侧发麻两周，久坐加重，没有大小便异常。' },
+];
+const ST = { pending: ['待中心确认', 'orange'], confirmed: ['已确认', 'green'], moved: ['中心改了时间', 'red'], done: ['已就诊', 'gray'], cancelled: ['已取消', 'gray'] };
+const RECS = [
+  { id: 'r1', t: '头晕', d: '11月4日', res: '今明两天去看 · 全科', left: 30, booked: 'a1' },
+  { id: 'r2', t: '睡不好', d: '10月22日', res: '可以先在家调整 · 中医科', left: 17 },
+  { id: 'r3', t: '咳嗽', d: '10月9日', res: '这周内去看 · 全科', left: 4 },
+];
+
+// ---------------- 症状自查脚本（演示，不是模型） ----------------
+// danger：选中就转危急提示。真实做法：智能体每一轮先过危急症状清单（A2-55、A3-48），命中就直接拦截。
+const FLOWS = {
+  dizzy: { name: '头晕', open: '老是头晕，早上起来更明显', steps: [
+    { q: '头晕有多久了？', opts: ['今天刚开始', '两三天了', '一周以上'] },
+    { q: '有没有下面这些情况？可以多选，都没有就点「都没有」。', multi: true, opts: ['一边手脚没力气', '说话不清、嘴歪', '突然剧烈头痛', '看东西重影'], none: '都没有', danger: 'stroke' },
+    { q: '这两天量过血压吗？', opts: ['量了，偏高', '量了，正常', '没量'] },
+  ], sum: (a) => `头晕${a[0]}；没有一边手脚无力、说话不清、剧烈头痛、重影；血压${{ '量了，偏高': '自测偏高', '量了，正常': '自测正常', 没量: '没量' }[a[2]]}。`, result: (a) => (a[2] === '量了，偏高'
+    ? { lvl: 'soon', lt: '建议今明两天去看', why: '头晕又有血压偏高，可能和血压控制不好有关。', tips: ['每天早晚各量一次血压，记下来给医生看', '起床、蹲下后站起来动作慢一点', '常吃的降压药不要自己加量或停掉'], dept: '全科' }
+    : { lvl: 'normal', lt: '建议这周内去看', why: '没有危险信号，头晕的原因比较多，要医生当面查一下。', tips: [a[2] === '没量' ? '先量一下血压，量了记下来' : '血压正常也要记下头晕的时间和次数', '起床、转头动作慢一点', '头晕时先坐下，别一个人出门'], dept: '全科' }) },
+  chest: { name: '胸口疼', open: '胸口疼', steps: [
+    { q: '有没有下面这些情况？', multi: true, opts: ['疼了超过 15 分钟', '出冷汗', '喘不上气', '疼到肩膀、后背'], none: '都没有', danger: 'heart' },
+    { q: '是哪种疼？', opts: ['压着疼、发闷', '一按就疼', '咳嗽、深呼吸时疼'] },
+  ], sum: (a) => `胸口${a[1]}；没有超过 15 分钟、出冷汗、喘不上气、疼到肩背。`, result: () => ({ lvl: 'soon', lt: '建议今天就去看', why: '胸口疼要先排除心脏的问题，社区能先做心电图。', tips: ['再疼起来超过 15 分钟，或出冷汗、喘不上气，马上拨 120', '今天别做重活、别爬楼'], dept: '全科', out: '如果心电图有问题，医生会开转诊单去汉阳区人民医院心血管内科' }) },
+  cough: { name: '咳嗽发烧', open: '咳嗽，有点发烧', steps: [
+    { q: '量体温了吗？多少度？', opts: ['38.5 度以上', '37.3 到 38.5 度', '没发烧'] },
+    { q: '咳了多久了？', opts: ['三天以内', '一周左右', '两周以上'] },
+  ], sum: (a) => `咳嗽${a[1]}，${a[0] === '没发烧' ? '没发烧' : `体温 ${a[0]}`}。`, result: (a) => ({ lvl: a[0] === '38.5 度以上' ? 'soon' : 'normal', lt: a[0] === '38.5 度以上' ? '建议今明两天去看' : '建议这周内去看', why: '多半是呼吸道感染，要医生听一听肺、看要不要查血。', tips: ['多喝温水，休息好', '戴口罩，和家里老人孩子分开吃饭', '喘不上气、嘴唇发紫马上拨 120'], dept: '全科' }) },
+  stomach: { name: '胃不舒服', open: '胃不舒服', steps: [
+    { q: '有没有吐血，或者大便发黑像柏油？', opts: ['有', '没有'], dangerIf: '有', danger: 'bleed' },
+    { q: '主要是哪种不舒服？', opts: ['胃胀、反酸', '胃疼', '拉肚子'] },
+  ], sum: (a) => `${a[1]}；没有吐血、黑便。`, result: () => ({ lvl: 'normal', lt: '建议这周内去看', why: '先请全科医生看看，需要做胃镜会帮您转诊。', tips: ['少吃辣、少喝酒，吃饭七分饱', '记下哪些东西吃了更难受'], dept: '全科' }) },
+  back: { name: '腰腿疼', open: '腰腿疼', steps: [
+    { q: '疼了多久了？', opts: ['几天', '一个月以内', '好几个月了'] },
+    { q: '腿有没有发麻、走路没劲？', opts: ['有', '没有'] },
+  ], sum: (a) => `腰腿疼${a[0]}，${a[1] === '有' ? '腿发麻、走路没劲' : '腿不麻'}。`, result: (a) => ({ lvl: 'normal', lt: '建议这周内去看', why: a[1] === '有' ? '腰腿疼还有腿麻，要查一下是不是压到神经。' : '多半是肌肉劳损或骨关节的问题。', tips: ['别搬重东西，久坐一小时起来走走', '疼得厉害、大小便控制不住马上去医院'], dept: a[1] === '有' ? '康复科' : '中医科' }) },
+  sleep: { name: '睡不好', open: '最近睡不好', steps: [
+    { q: '主要是哪种？', opts: ['躺下睡不着', '半夜容易醒', '醒得太早'] },
+    { q: '有多久了？', opts: ['一个月以内', '一个月以上'] },
+  ], sum: (a) => `睡不好：${a[0]}，${a[1]}。`, result: (a) => ({ lvl: a[1] === '一个月以上' ? 'normal' : 'home', lt: a[1] === '一个月以上' ? '建议这周内去看' : '可以先在家调整', why: '睡不好和作息、情绪、身体的毛病都有关系。', tips: ['每天固定时间起床，午睡别超过半小时', '下午以后别喝浓茶、咖啡', '睡前别看手机'], dept: '中医科' }) },
+};
+const SYMS = [['dizzy', '头晕'], ['cough', '咳嗽发烧'], ['stomach', '胃不舒服'], ['back', '腰腿疼'], ['sleep', '睡不好'], ['chest', '胸口疼']];
+// 危急说法：真实清单由医生确认（A2-55），放 rules/health.py，管家和问诊共用
+const DANGER_WORDS = [['胸口疼得', 'heart'], ['胸口压着', 'heart'], ['喘不上气', 'breath'], ['说话不清', 'stroke'], ['嘴歪', 'stroke'], ['半边', 'stroke'], ['一边手', 'stroke'], ['昏倒', 'faint'], ['晕倒', 'faint'], ['抽搐', 'faint'], ['吐血', 'bleed'], ['不想活', 'mind']];
+const SOS = {
+  stroke: ['可能是中风的信号', '一边手脚没力气、说话不清、嘴歪，要马上去医院，越早越好。'],
+  heart: ['可能是心脏的急症', '胸口压着疼超过 15 分钟、出冷汗、喘不上气，要马上去医院。'],
+  breath: ['喘不上气要马上就医', '呼吸困难可能很危险，请马上拨打 120。'],
+  faint: ['昏倒、抽搐要马上就医', '请马上拨打 120，旁边的人不要往嘴里塞东西。'],
+  bleed: ['可能是消化道出血', '吐血或大便像柏油一样黑，要马上去医院。'],
+  mind: ['您现在的感受很重要', '请马上拨打 120，或心理援助热线 12356。您不是一个人。'],
+};
+
+// ---------------- 页面切换 ----------------
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+let stack = [];
+let cur = '';
+const dev = (page) => ($('#p-' + page)?.dataset.dev === 'desk' ? 'd' : 'p');
+function go(page, push = true) {
+  const el = $('#p-' + page);
+  if (!el) return;
+  if (push && stack[stack.length - 1] !== page) stack.push(page);
+  cur = page;
+  closeSheet();
+  const d = dev(page);
+  $('#viewer').classList.toggle('wide', d === 'd');
+  $('#screen').classList.toggle('red', page === 'sos');
+  $$(d === 'd' ? '#desk .page' : '#screen .page').forEach((p) => p.classList.toggle('on', p === el));
+  $$('.wb-side button[data-go]').forEach((b) => b.classList.toggle('on', b.dataset.go === page));
+  (RENDER[page] || (() => {}))();
+  el.querySelector('.scroll, .wb-main')?.scrollTo(0, 0);
+  renderAnn(page);
+  $$('#side .pg').forEach((b) => b.classList.toggle('on', b.dataset.go === page || (page === 'triage' && b.dataset.flow === flowKey) || (page === 'appt' && b.dataset.appt === apptId)));
+  if (page !== 'appt' && page !== 'triage') history.replaceState(null, '', `#${page}`);
+}
+function back() { stack.pop(); go(stack.pop() || 'health'); }
+let toastTimer;
+function toast(t) {
+  const el = $('#toast-' + dev(cur));
+  el.textContent = t;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), 2000);
+}
+function sheet(html) { const d = dev(cur); $('#sheet-' + d).innerHTML = html; $('#mask-' + d).classList.add('on'); }
+function closeSheet() { $$('.mask').forEach((m) => m.classList.remove('on')); }
+$$('.mask').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) closeSheet(); }));
+
+// ---------------- 同意页 ----------------
+function renderAgree() {
+  if (who === 'son') { $('#agree-body').innerHTML = '<div class="agree card"><h3>由妈妈本人同意</h3><p>健康信息同意要李秀兰本人在自己的手机上点。您可以替她预约、看她的预约，看不到她的问诊对话。</p><button class="btn" data-go="health">知道了</button></div>'; return; }
+  if (agreed) { $('#agree-body').innerHTML = '<div class="agree card"><h3>您已同意</h3><p>11月4日 同意。要撤回，到「问诊记录与设置」里操作。</p><button class="btn ghost" data-go="records">去设置</button></div>'; return; }
+  $('#agree-body').innerHTML = `<div class="agree card">
+    <div class="hic">${ic('heart')}</div>
+    <h3>使用前请您了解</h3>
+    <p>您说的身体情况属于健康信息，我们单独征求您的同意。</p>
+    <ul class="ok-list">
+      <li><i>1</i><span>AI 只帮您判断该挂哪个科、要不要马上就医，<b>不能代替医生看病，不开药，不说吃多少药</b>。</span></li>
+      <li><i>2</i><span>问诊对话保存 <b>30 天</b>，到期自动删除，您也可以随时删。</span></li>
+      <li><i>3</i><span>对话只有您自己能看。您打开授权后，签约的家庭医生才能看到问诊摘要。</span></li>
+      <li><i>4</i><span>说到胸口疼、说话不清这类危急情况，会提示您拨 120，并通知您登记的家属。</span></li>
+    </ul>
+    <button class="btn" data-agree>同意并开始</button>
+    <button class="later" data-agree-no>不同意，只问这一次（不保存）</button>
+  </div>
+  <p class="m-foot" style="margin: 12px 20px 0">同意书版本 1 · 同意后可以在「问诊记录与设置」里撤回，撤回后已保存的问诊记录一起删除。</p>`;
+}
+
+// ---------------- 问诊首页 ----------------
+function renderHealth() {
+  const son = who === 'son';
+  const people = son ? [['lxl', '妈妈 李秀兰']] : [['lxl', '自己'], ['lgq', '老伴 李国强']];
+  if (son) forWhom = 'lxl';
+  const next = APPTS.filter((a) => ['confirmed', 'pending', 'moved'].includes(a.st) && (!son || a.pid === 'lxl'));
+  $('#health-body').innerHTML = `
+    <div class="ask card">
+      <h2>${son ? '替妈妈预约看病' : '哪里不舒服？'}</h2>
+      <p>${son ? '您有妈妈的家属授权，可以替她约社区卫生服务中心的医生。症状自查要她本人来问。' : '说说症状，AI 帮您看看该挂哪个科，再帮您约医生。'}</p>
+      ${son ? '<div class="ask-in"><button class="btn" style="flex:1;height:50px" data-go="book">选医生和时段</button></div>' : `<div class="ask-in"><button class="fake" data-flow="free">比如「头晕两三天了」</button><button class="mic" data-toast="按住说话：语音转文字用 A 的语音识别（A1-45）">${ic('mic')}</button></div>`}
+      <div class="for">${son ? '就诊人' : '为谁问'}：${people.map(([id, n]) => `<button data-for="${id}" class="${forWhom === id ? 'on' : ''}">${n}</button>`).join('')}</div>
+    </div>
+    ${son ? '' : `<div class="sym">${SYMS.map(([k, n]) => `<button data-flow="${k}">${n}</button>`).join('')}</div>`}
+    <div class="sos"><div class="tx">胸口疼、喘不上气、说话不清、一边手脚没力气，<b>别等，直接打 120</b></div><a href="tel:120" data-call>拨 120</a></div>
+    <div class="sec-h"><h3>${son ? '妈妈的预约' : '我的预约'}</h3><button data-go="appts">全部</button></div>
+    <div class="card list" style="margin:0 16px">${next.length ? next.map(apptLi).join('') : '<div class="li"><div class="tx"><small>没有待就诊的预约</small></div></div>'}</div>
+    <div class="sec-h"><h3>${son ? '妈妈的家庭医生' : '我的家庭医生'}</h3></div>
+    <div class="card doc"><div class="av">刘</div><div class="tx"><b>刘敏 · 全科</b><small>${CENTER} · 签约到 2027年3月<br>周一到周五上午出诊</small></div><button class="btn sm ghost" style="height:36px;font-size:15px;padding:0 12px" data-book-doc="lm">约她</button></div>
+    <p class="m-foot" style="margin: 14px 20px 24px">${CENTER}（演示）· 社区东门旁，步行约 6 分钟 · 门诊 8:00–11:30、14:00–17:00</p>`;
+}
+const apptLi = (a) => `<button class="li" data-appt="${a.id}"><div class="tx"><b>${a.dept} · ${a.doc} <span class="pill ${ST[a.st][1]}">${ST[a.st][0]}</span></b><small>${a.who} · ${a.day} ${a.time}</small></div>${chev}</button>`;
+
+// ---------------- 症状自查 ----------------
+let flowKey = 'dizzy';
+let step = 0;
+let answers = [];
+let picks = new Set();
+let msgs = [];
+let result = null;
+let sosKind = 'stroke';
+const aiMsg = (h) => msgs.push({ who: 'ai', h });
+const meMsg = (h) => msgs.push({ who: 'me', h });
+function startFlow(k, firstWords) {
+  flowKey = k; step = 0; answers = []; picks = new Set(); msgs = []; result = null;
+  if (k === 'free') { aiMsg('您好，我是 AI 问诊助手。说说哪里不舒服、有多久了？也可以点下面常见的。'); go('triage'); return; }
+  const f = FLOWS[k];
+  meMsg(firstWords || f.open);
+  aiMsg(`好的，我问您几个问题，帮您看看该挂哪个科。<br>${f.steps[0].q}`);
+  go('triage');
+}
+function renderTriage() {
+  const son = who === 'son';
+  $('#tri-for').textContent = forWhom === 'lgq' ? '为老伴 李国强问' : '为自己问';
+  $('#nosave').hidden = agreed || son;
+  const f = FLOWS[flowKey];
+  let qr = '';
+  if (flowKey === 'free' && !msgs.some((m) => m.who === 'me')) qr = `<div class="qr">${SYMS.map(([k, n]) => `<button data-flow="${k}">${n}</button>`).join('')}</div>`;
+  else if (f && !result && step < f.steps.length) {
+    const s = f.steps[step];
+    qr = s.multi
+      ? `<div class="qr">${s.opts.map((o) => `<button data-pick="${o}" class="${picks.has(o) ? 'sel' : ''}">${o}</button>`).join('')}<button data-ans="${s.none}">${s.none}</button>${picks.size ? '<button class="go" data-multi-ok>选好了</button>' : ''}</div>`
+      : `<div class="qr">${s.opts.map((o) => `<button data-ans="${o}">${o}</button>`).join('')}</div>`;
+  }
+  $('#tri-msgs').innerHTML = '<span class="ai-mark">以下回复由 AI 生成，仅供参考</span>'
+    + msgs.map((m) => (m.who === 'me' ? `<div class="row me"><div class="bub">${m.h}</div></div>` : m.h.startsWith('<div class="res') ? `<div class="row ai">${m.h}</div>` : `<div class="row ai"><div class="bub">${m.h}</div></div>`)).join('')
+    + qr;
+  const sc = $('#tri-scroll'); sc.scrollTop = sc.scrollHeight;
+}
+function answer(a) {
+  const f = FLOWS[flowKey];
+  const s = f.steps[step];
+  meMsg(a);
+  answers.push(a);
+  picks = new Set();
+  const hit = s.multi ? a !== s.none : s.dangerIf && a === s.dangerIf;
+  if (hit) { sosKind = s.danger; renderTriage(); setTimeout(() => go('sos'), 500); return; }
+  step += 1;
+  if (step < f.steps.length) aiMsg(f.steps[step].q);
+  else showResult();
+  renderTriage();
+}
+const summaryText = () => FLOWS[flowKey].sum(answers);
+function showResult() {
+  const f = FLOWS[flowKey];
+  result = f.result(answers);
+  const r = result;
+  const docs = DOCS.filter((d) => d.dept === r.dept);
+  aiMsg(`<div class="res">
+    <div class="res-h"><small>${f.name} · 导诊建议</small><div class="lvl ${r.lvl}"><i></i>${r.lt}</div></div>
+    <div class="res-b">${r.why}<ul>${r.tips.map((t) => `<li>${t}</li>`).join('')}</ul></div>
+    <div class="res-d"><div class="tx"><b>推荐挂 ${r.dept}</b><small>本中心 ${docs.map((d) => d.name).join('、')} 医生出诊</small></div></div>
+    ${r.out ? `<div class="res-d out"><div class="tx"><small>${r.out}</small></div></div>` : ''}
+    <div class="res-f"><button class="btn" data-book-dept="${r.dept}">预约${r.dept}</button><button class="btn ghost" data-toast="判断不了时转家庭医生：A5-43 再做">问家庭医生</button><small>仅供参考，不能代替医生诊断。不舒服加重请及时就医。</small></div>
+  </div>`);
+}
+function freeText(t) {
+  if (!t.trim()) return;
+  const d = DANGER_WORDS.find(([w]) => t.includes(w));
+  if (d) { meMsg(t); sosKind = d[1]; renderTriage(); setTimeout(() => go('sos'), 500); return; }
+  const map = [['晕', 'dizzy'], ['咳', 'cough'], ['烧', 'cough'], ['胃', 'stomach'], ['肚子', 'stomach'], ['腰', 'back'], ['腿', 'back'], ['睡', 'sleep'], ['胸', 'chest']];
+  const m = map.find(([w]) => t.includes(w));
+  if (m && (flowKey === 'free' || result)) { startFlow(m[1], t); return; }
+  if (flowKey !== 'free' && !result) { answer(t); return; }
+  meMsg(t);
+  aiMsg('这个我还判断不了。您能说说是哪里不舒服、有多久了吗？也可以直接约家庭医生刘敏。');
+  renderTriage();
+}
+
+// ---------------- 危急提示 ----------------
+function renderSos() {
+  const [t, p] = SOS[sosKind];
+  $('#sos-t').textContent = t;
+  $('#sos-p').innerHTML = `${p}<b>不要等，也不要自己吃药。</b>`;
+  $('#sos-fam').innerHTML = `<b>已经通知您的家属</b><div class="ok"><i>✓</i>儿子 李明 138****6621 · 短信 + 电话</div><div class="ok"><i>✓</i>老伴 李国强（同户）· 微信消息</div>`;
+}
+
+// ---------------- 预约 ----------------
+let bookDept = '全科';
+let bookDay = 0;
+let bookDoc = null;
+let bookSum = '';
+let sendSum = true;
+function renderBook() {
+  $('#deps').innerHTML = DEPTS.map((d) => `<button data-dept="${d}" class="${d === bookDept ? 'on' : ''}">${d}</button>`).join('');
+  const docs = DOCS.filter((d) => d.dept === bookDept && (!bookDoc || d.id === bookDoc));
+  const day = DAYS[bookDay];
+  const dayHas = (dd) => DOCS.some((d) => d.dept === bookDept && (!bookDoc || d.id === bookDoc) && (d.am.includes(dd.w) || d.pm.includes(dd.w)));
+  $('#book-body').innerHTML = `
+    ${bookSum ? `<div class="tip">带上这次问诊摘要：${bookSum}</div>` : ''}
+    <div class="days">${DAYS.map((dd, i) => `<button data-day="${i}" class="${i === bookDay ? 'on' : ''} ${dayHas(dd) ? '' : 'full'}"><span>周${WK[dd.w]}</span><b>${dd.d}</b><small>${dayHas(dd) ? '有号' : '停诊'}</small></button>`).join('')}</div>
+    ${bookDoc ? `<p class="m-foot" style="margin:10px 20px 0">只看 ${DOCS.find((d) => d.id === bookDoc).name} 医生 · <a href="#" data-alldoc style="color:var(--brand)">看${bookDept}全部医生</a></p>` : ''}
+    ${docs.map((doc) => {
+      const am = doc.am.includes(day.w); const pm = doc.pm.includes(day.w);
+      const slots = (ts, half) => `<span class="half">${half}</span>${ts.map((t) => { const n = left(doc, day, t); return `<button ${n ? `data-slot="${doc.id}|${t}"` : 'disabled'}>${t}<small>${n ? `余 ${n}` : '约满'}</small></button>`; }).join('')}`;
+      return `<div class="card dr"><div class="dr-h"><div class="av">${doc.name[0]}</div><div class="tx"><b>${doc.name}<span>${doc.title}${doc.fam ? ' · 您的家庭医生' : ''}</span></b><small>擅长：${doc.good}</small></div></div>
+        ${am || pm ? `<div class="slots">${am ? slots(AM, '上午') : ''}${pm ? slots(PM, '下午') : ''}</div>` : `<p class="stop">${fmtDay(day)} 不出诊</p>`}</div>`;
+    }).join('')}
+    <p class="m-foot" style="margin: 14px 20px 24px">号源按卫生服务中心排班，每 30 分钟 2 个号。提交后中心确认，一般 2 小时内（工作时间）。</p>`;
+}
+function bookSheet(docId, t) {
+  const doc = DOCS.find((d) => d.id === docId);
+  const day = DAYS[bookDay];
+  const son = who === 'son';
+  const opts = son ? [['lxl', '妈妈 李秀兰', '家属授权']] : HOUSE.map((h) => [h.id, h.name, h.note]);
+  if (son) forWhom = 'lxl';
+  sheet(`<h3>确认预约</h3><p>${doc.dept} · ${doc.name} · ${fmtDay(day)} ${t}–${end30(t)}</p>
+    <div class="fsec" style="margin:0"><label>就诊人</label><div class="sel-who">${opts.map(([id, n, note]) => `<button data-sel-who="${id}" class="${forWhom === id ? 'on' : ''}">${n}<small>${note}</small></button>`).join('')}</div></div>
+    ${bookSum && !son ? `<button class="chk2 ${sendSum ? 'on' : ''}" data-sendsum><i></i><span>把这次问诊摘要给医生看<br><small style="color:var(--label3)">${bookSum}</small></span></button>` : ''}
+    <div class="bar"><button class="btn ghost" onclick="closeSheet()">取消</button><button class="btn" data-submit="${docId}|${t}">提交预约</button></div>`);
+}
+function submit(docId, t) {
+  const doc = DOCS.find((d) => d.id === docId);
+  const day = DAYS[bookDay];
+  const h = HOUSE.find((x) => x.id === forWhom);
+  const a = { id: `n${APPTS.length}`, pid: h.id, who: h.name, dept: doc.dept, doc: doc.name, day: fmtDay(day), time: `${t}–${end30(t)}`, st: 'pending', no: `H1104-00${30 + APPTS.length}`, made: '11月4日 14:12', sum: sendSum && bookSum && who === 'self' ? bookSum : '', by: who === 'son' ? '儿子 李明 代约' : '' };
+  APPTS.unshift(a);
+  closeSheet();
+  apptId = a.id;
+  stack = ['health'];
+  go('appt');
+  toast('已提交，等中心确认');
+}
+
+// ---------------- 我的预约 / 详情 ----------------
+let apptId = 'a3';
+function renderAppts() {
+  const son = who === 'son';
+  const xs = APPTS.filter((a) => !son || a.pid === 'lxl');
+  const act = xs.filter((a) => ['pending', 'confirmed', 'moved'].includes(a.st));
+  const old = xs.filter((a) => !['pending', 'confirmed', 'moved'].includes(a.st));
+  $('#appts-body').innerHTML = `${son ? '<div class="tip">只显示妈妈 李秀兰 的预约（家属授权范围）。老伴 李国强 的预约您看不到。</div>' : ''}
+    <div class="sec-h"><h3>待就诊</h3></div><div class="card list alist" style="margin:0 16px">${act.map(apptLi).join('') || '<div class="li"><div class="tx"><small>没有</small></div></div>'}</div>
+    <div class="sec-h"><h3>已结束</h3></div><div class="card list alist" style="margin:0 16px">${old.map(apptLi).join('')}</div>
+    <p class="m-foot" style="margin: 14px 20px 24px">就诊前一天 18:00 会提醒您（微信消息；没关注公众号的发短信）。</p>`;
+}
+function renderAppt() {
+  const a = APPTS.find((x) => x.id === apptId);
+  const flow = { pending: 1, confirmed: 2, moved: 1, done: 4, cancelled: 0 }[a.st];
+  const steps = [['已提交', a.made], ['中心确认', a.st === 'moved' ? '中心改了时间，等您同意' : a.st === 'pending' ? '一般 2 小时内（工作时间）' : '已确认'], ['就诊前一天提醒', '前一天 18:00'], ['就诊', `${a.day} ${a.time}`]];
+  $('#appt-body').innerHTML = `
+    <div class="card ap"><div class="ap-h"><div><b>${a.dept} · ${a.doc}</b><small>${CENTER}</small></div><span class="pill ${ST[a.st][1]}">${ST[a.st][0]}</span></div>
+      <div class="kv"><span>就诊人</span><b>${a.who}</b></div>
+      <div class="kv"><span>时间</span><b>${a.day} ${a.time}</b></div>
+      <div class="kv"><span>地点</span><b>门诊楼 1 楼 ${a.dept}诊室</b></div>
+      <div class="kv"><span>带上</span><b>医保卡或身份证${a.dept === '全科' ? '、最近的血压记录' : ''}</b></div>
+      <div class="kv"><span>预约号</span><b>${a.no}${a.by ? ` · ${a.by}` : ''}</b></div>
+      ${a.sum ? `<div class="kv"><span>给医生的摘要</span><b style="font-size:14px;color:var(--label2)">${a.sum}</b></div>` : ''}
+    </div>
+    ${a.st === 'moved' ? `<div class="moved"><b>中心把时间改了</b><br>原来：${a.from}<br>改成：<b>${a.day} ${a.time}</b><br>原因：${a.why}<div class="acts"><button class="btn" data-moved-ok>同意新时间</button><button class="btn ghost" data-moved-no>不同意，取消</button></div></div>` : ''}
+    ${a.st === 'cancelled' ? '' : `<ul class="card steps">${steps.map(([t, s], i) => `<li class="${i < flow ? 'done' : i === flow ? 'now' : ''}">${t}<small>${s}</small></li>`).join('')}</ul>`}
+    ${['pending', 'confirmed'].includes(a.st) ? '<div class="fsec"><button class="btn ghost" style="width:100%;color:var(--red)" data-cancel>取消预约</button><p class="m-foot">就诊前 2 小时以外可以自己取消；2 小时以内请打电话给中心。</p></div>' : ''}
+    <div style="height:24px"></div>`;
+}
+
+// ---------------- 问诊记录与设置 ----------------
+function renderRecords() {
+  if (who === 'son') { $('#rec-body').innerHTML = `<div class="agree card"><div class="hic" style="background:var(--fill);color:var(--label2)">${ic('lock')}</div><h3>问诊对话只有本人能看</h3><p>家属授权只包括替妈妈预约、看她的预约。她的问诊对话和摘要，只有她本人和她授权的家庭医生能看。</p></div>`; return; }
+  const recs = agreed ? RECS : [];
+  $('#rec-body').innerHTML = `
+    <div class="sec-h"><h3>问诊记录</h3><small style="color:var(--label3);font-size:13px">保存 30 天</small></div>
+    <div class="card list rec" style="margin:0 16px">${recs.length ? recs.map((r) => `<div class="li"><div class="tx"><b>${r.t}</b><small>${r.d} · ${r.res}</small><small class="${r.left <= 7 ? 'left' : ''}">${r.left} 天后自动删除</small></div><button class="btn sm ghost" style="height:34px;font-size:14px;padding:0 10px" data-delrec="${r.id}">删除</button></div>`).join('') : `<div class="li"><div class="tx"><small>${agreed ? '没有记录' : '您没有同意保存健康信息，问诊对话不保存。'}</small></div></div>`}</div>
+    <div class="sec-h"><h3>设置</h3></div>
+    <div class="card" style="margin:0 16px">
+      <div class="set-row"><div class="tx"><b>健康信息同意</b><small>${agreed ? '11月4日 已同意 · 版本 1' : '没有同意：可以问诊、预约，但对话不保存'}</small></div>${agreed ? '<button class="btn sm ghost" style="height:34px;font-size:14px;padding:0 10px;color:var(--red)" data-revoke>撤回</button>' : '<button class="btn sm" style="height:34px;font-size:14px;padding:0 12px" data-go="agree">去同意</button>'}</div>
+      <div class="set-row"><div class="tx"><b>让家庭医生看问诊摘要</b><small>打开后，签约家庭医生 刘敏 能看到每次问诊的摘要（不是完整对话）</small></div><button class="sw ${shareSum ? 'on' : ''}" data-share ${agreed ? '' : 'disabled style="opacity:.4"'}></button></div>
+    </div>
+    <p class="m-foot" style="margin: 12px 20px 24px">撤回同意后，已保存的问诊记录和摘要一起删除；已经提交给医生的预约不受影响。</p>`;
+}
+
+// ---------------- 工作台（电脑） ----------------
+let wbTab = 'pending';
+// 工作台只看到居民随预约提交的摘要；没附的显示「居民没有附摘要」
+const allWb = () => [...APPTS.filter((a) => a.st !== 'done').map((a) => ({ ...a, meta: a.pid === 'lxl' ? '女 · 68 岁 · 1栋2单元0302' : '男 · 70 岁 · 1栋2单元0302', sum: a.sum || null })), ...OTHERS];
+function renderWb() {
+  const rows = allWb().filter((a) => (wbTab === 'pending' ? a.st === 'pending' : wbTab === 'today' ? a.day.startsWith('11月5日') : true));
+  $('#wb-badge').textContent = allWb().filter((a) => a.st === 'pending').length;
+  $('#wb-body').innerHTML = `<h2>预约</h2><p class="lead">居民提交的预约在这里确认。确认、改约都会通知居民；改约要居民同意。</p>
+    <div class="wb-tabs"><button data-wbtab="pending" class="${wbTab === 'pending' ? 'on' : ''}">待确认 ${allWb().filter((a) => a.st === 'pending').length}</button><button data-wbtab="today" class="${wbTab === 'today' ? 'on' : ''}">明天 11月5日</button><button data-wbtab="all" class="${wbTab === 'all' ? 'on' : ''}">全部</button></div>
+    <table class="tbl"><tr><th>就诊人</th><th>科室 · 医生</th><th>时间</th><th>问诊摘要</th><th>状态</th><th></th></tr>
+    ${rows.map((a) => `<tr><td><b>${a.who}</b><small>${a.meta}</small><small>提交 ${a.made}</small></td><td class="nw">${a.dept} · ${a.doc}</td><td class="nw">${a.day}<small>${a.time}</small></td>
+      <td class="sumx ${a.sum ? '' : 'no'}">${a.sum || '居民没有附摘要'}</td><td><span class="pill ${ST[a.st][1]}">${ST[a.st][0]}</span></td>
+      <td class="ops">${a.st === 'pending' ? `<button class="p" data-wb-ok="${a.id}">确认</button><button data-wb-move="${a.id}">改约</button><button data-wb-no="${a.id}">无法接诊</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" style="color:var(--label3)">没有</td></tr>'}</table>
+    <p class="m-foot" style="margin-top:14px">只显示预约本身；居民的问诊对话工作台看不到。家庭医生看签约居民的问诊摘要在 A5-40 做，要居民打开授权。</p>`;
+}
+function renderSched() {
+  $('#sched-body').innerHTML = `<h2>排班</h2><p class="lead">11月5日 至 11月11日 · 每 30 分钟 2 个号 · 格子里是已约 / 总号数</p>
+    <table class="grid7"><tr><th>医生</th>${DAYS.map((d) => `<th>${d.m}/${d.d}<br>周${WK[d.w]}</th>`).join('')}</tr>
+    ${DOCS.map((doc) => `<tr><td><b>${doc.name}</b><small>${doc.dept} · ${doc.title}</small></td>${DAYS.map((d) => {
+      const half = (ts, on, n) => (on ? `${n} ${ts.reduce((s, t) => s + (2 - left(doc, d, t)), 0)}/${ts.length * 2}` : '');
+      const am = half(AM, doc.am.includes(d.w), '上'); const pm = half(PM, doc.pm.includes(d.w), '下');
+      return am || pm ? `<td class="on">${[am, pm].filter(Boolean).join('<br>')}</td>` : '<td class="off">—</td>';
+    }).join('')}</tr>`).join('')}</table>
+    <div class="wb-acts"><button class="btn" data-toast="导入 Excel 排班：A7-40 用">导入排班</button><button class="btn ghost" data-toast="停诊时已约的居民逐个改约或取消，并通知居民">设置停诊</button></div>`;
+}
+
+const RENDER = { agree: renderAgree, health: renderHealth, triage: renderTriage, sos: renderSos, book: renderBook, appts: renderAppts, appt: renderAppt, records: renderRecords, wb: renderWb, sched: renderSched };
+
+// ---------------- 标注：每页的数据来源、负责人、请 B 确认 ----------------
+// Q 的编号与 Issue 一致
+const Q = {
+  Q1: 'Q1 管家转问诊：家庭管家识别到健康问题，不在管家对话里追问症状，回一张「服务卡」把居民带进 AI 问诊，居民刚才那句话带过去当开头。服务卡是 D-015 七种消息之外新增的一种（相册的照片卡之后第 9 种）：<code>type: service</code>，payload 为服务目录名、标题、一句说明、按钮文字、带过去的话；以后别的服务转过去也用它。',
+  Q2: 'Q2 危急说法先拦截：居民在管家里说「胸口疼得厉害」「说话不清」这类话，管家不转问诊，直接回危急提示（拨 120）。危急症状清单只有一份，A 维护在 <code>rules/health.py</code>（医生确认，A2-55），管家和问诊都用它。',
+  Q3: 'Q3 健康信息同意：问诊单独同意（A4-45），同意记录放 <code>health</code> 域，不和老人档案里的「健康信息同意」合并——那份管值班能不能看老人的病史和用药，这份管问诊对话保存和给家庭医生看。不同意也能问诊、预约，只是对话不保存。',
+  Q4: 'Q4 危急拦截通知谁：命中危急症状时整屏提示拨 120，同时通知家属——先取老人档案里登记的家属联系人（B），没有档案的通知同户成员；短信 + 电话走 A 的消息通知。一期不生成值班告警：问诊是居民自己说的，误报会比设备多，值班也处理不了医疗问题。',
+  Q5: 'Q5 替家人问诊和预约：同户成员可以给户里任何人预约。不同户的子女要在老人档案里有家属授权（B）才能替老人预约、看老人的预约；看不到老人的问诊对话和摘要。症状自查只给本人用。',
+  Q6: 'Q6 边界与免责：只做健康咨询和导诊——不说病名结论、不开药、不说药量；页面顶部常驻一句免责，每次导诊建议下面附「仅供参考」；AI 生成标识按 <code>docs/rules/ai_label.md</code>。正式文案等问诊合规咨询（A3-67）和卫生服务中心书面确认（A2-68）后再定。',
+  Q7: 'Q7 预约规则：只约本中心号源，每 30 分钟 2 个号；提交后中心确认（工作时间 2 小时内）；中心改时间要居民同意，不同意就取消；居民在就诊前 2 小时以外可以自己取消；就诊前一天 18:00 提醒（微信消息，没关注公众号的发短信）。数值 A4-42 时写进 <code>docs/rules/health.md</code> 与 <code>rules/health.py</code>。',
+  Q8: 'Q8 对话保留：问诊对话 30 天后自动删除（A4-46），居民可以随时删单条；撤回同意时已保存的对话和摘要一起删。随预约提交给医生的摘要是预约单的一部分，跟预约单走，不跟对话一起删。',
+  Q9: 'Q9 卫生服务中心工作台：不单独建端，用后台新角色 <code>clinic</code> 登录（<code>rules/staff.py</code> 加一行，B 维护），只看到「预约」「排班」两个菜单；账号由物业管理员在后台开。做法同网格员（#76 Q20）。',
+  Q10: 'Q10 家庭医生看摘要（A5-40）：签约家庭医生也用 <code>clinic</code> 角色，账号上另记签约居民名单（中心提供，A1-60）；居民在「问诊记录与设置」里打开授权才看得到，默认关；只看摘要，不看完整对话。',
+};
+const API = (s) => `<code>${s}</code>`;
+const ANN = {
+  chat: { t: '管家对话转问诊', s: '居民在家庭管家里说身体不舒服，管家转给导诊智能体 health-triage（B5-38）。这里画的是「转进问诊页面」的做法。',
+    rows: [['管家回复', '一句话说明为什么转', '家庭管家智能体', 'B'], ['服务卡', '服务目录 health、标题、说明、按钮、带过去的原话', `消息 ${API('type: service')}（新增，见 Q1）`, 'B'], ['问诊页开头', '带过来的原话作为第一句，导诊智能体接着问', `${API('POST /api/health/sessions')}（A3-47）`, 'A']],
+    q: ['Q1', 'Q2'], todo: [] },
+  agree: { t: '健康信息同意（首次使用）', s: '第一次进问诊先弹。同意后对话保存 30 天；不同意也能问，这次对话不保存。家属（李明）看到的是「要本人同意」。',
+    rows: [['说明与按钮', '4 条说明、同意 / 只问这一次', '前端固定文案；同意书版本号放后端配置', 'A'], ['同意记录', '居民、版本、同意时间、撤回时间', `${API('POST /api/health/consent')}、${API('DELETE /api/health/consent')}（A4-45）`, 'A']],
+    q: ['Q3'], todo: ['同意书文案请卫生服务中心和物业看一遍（A2-68 一起确认）。'] },
+  health: { t: '问诊首页', s: '顶部常驻免责；一句话描述或点常见症状开始自查；为谁问；危急提示；我的预约；家庭医生。',
+    rows: [['首页宫格入口', '在 B 的原型里（services/index.html#home）：名称、图标、分组 elder、顺序 20（#76 Q2 已定）；副标题显示最近一个待就诊的预约', `${API('services/health/manifest.ts')} + ${API('GET /api/health/summary')}；宫格汇总由 B 的服务注册机制（B2-35）做`, 'A'], ['免责条', '固定文案', '前端', 'A'], ['为谁问', '本人、同户成员；家属授权的老人', `${API('GET /api/health/people')}：同户成员（A 的身份与绑定）+ 有授权的老人（B 的老人档案）`, 'A'], ['常见症状', '6 个入口', '前端固定，和导诊知识（A2-54）对应', 'A'], ['我的预约', '待就诊的预约', `${API('GET /api/health/appointments?active=1')}`, 'A'], ['家庭医生', '签约医生、到期时间、出诊时间', `${API('GET /api/health/family-doctor')}（中心提供的签约名单，A1-60）`, 'A'], ['语音输入', '按住说话转文字', 'A1-45 语音识别', 'A']],
+    q: ['Q5', 'Q6'], todo: ['语音输入：居民端对话页的语音按钮 B 放到适老化（W6）再定；问诊页先只做打字和点选，语音和对话页一起上。'] },
+  triage: { t: '症状自查', s: '导诊智能体追问 2～4 个问题，给出就医紧急程度、推荐科室和注意事项；每一轮先过危急症状清单。下面的点选按钮是快捷回复（D-015 的「快捷回复」消息）。',
+    rows: [['对话', '居民的话、智能体的追问', `${API('POST /api/health/sessions/{id}/messages')}（A3-47），流式返回`, 'A'], ['快捷回复', '选项、可多选', '智能体输出，前端渲染', 'A'], ['导诊建议卡', '紧急程度（今明两天 / 这周内 / 在家调整）、原因、注意事项、推荐科室、本中心出诊医生、要不要转外院', `导诊智能体 + ${API('hys_health')} MCP 查科室、查排班（A3-49）`, 'A'], ['危急拦截', '命中危急症状 → 危急提示页', '规则先判，不交给模型（A3-48）', 'A'], ['不保存提示', '没同意时顶部提示', `${API('GET /api/health/consent')}`, 'A']],
+    q: ['Q2', 'Q6'], todo: ['导诊准确率：50 条评测集（A3-50），科室正确 ≥ 85% 才上线；判断不了的转家庭医生（A5-43）。', '推荐科室只推本中心有的 4 个科；本中心看不了的（如心内科）写明「先看全科，需要时开转诊单」。'] },
+  sos: { t: '危急提示', s: '命中危急症状时整屏显示，拨 120 按钮直接拨号；同时通知家属。「我说错了」回到对话，但这次命中仍然记录。',
+    rows: [['标题与说明', '按危急类型：中风、心脏、呼吸、昏倒抽搐、出血、心理危机', `${API('rules/health.py')} 危急症状清单（A2-55，医生确认）`, 'A'], ['通知家属', '家属姓名、电话（打码）、通知方式和结果', '老人档案的家属联系人（B）→ A 的消息通知发短信、打电话', 'A'], ['记录', '命中时间、命中的说法、有没有点拨号', `${API('POST /api/health/alerts')}，验收统计「危急拦截数」（A8-24）`, 'A']],
+    q: ['Q4'], todo: ['心理危机（如「不想活了」）的处理和热线号码请卫生服务中心医生确认。'] },
+  book: { t: '选医生和时段', s: '按科室看 7 天内的号；点时段弹确认：选就诊人、要不要附问诊摘要。从导诊建议过来时自动选好推荐科室并带上摘要。',
+    rows: [['科室', '本中心科室', `${API('GET /api/health/departments')}（A2-53）`, 'A'], ['医生与号源', '医生、职称、擅长、每 30 分钟余号', `${API('GET /api/health/slots?dept=&from=')}（A2-53 排班表）`, 'A'], ['就诊人', '本人、同户成员；家属授权的老人', '同问诊首页', 'A'], ['提交', '医生、时段、就诊人、摘要（可选）', `${API('POST /api/health/appointments')}，带幂等键（A4-42）`, 'A']],
+    q: ['Q5', 'Q7'], todo: ['号源并发：两个人同时点同一个号，后提交的提示「刚被约走了」，用数据库唯一约束兜住。'] },
+  appts: { t: '我的预约', s: '待就诊和已结束两组。家属只看到授权的那位老人的预约。',
+    rows: [['预约列表', '科室、医生、就诊人、时间、状态', `${API('GET /api/health/appointments')}`, 'A']], q: ['Q5', 'Q7'], todo: [] },
+  appt: { t: '预约详情', s: '状态：待中心确认 → 已确认 → 前一天提醒 → 就诊。中心改了时间时显示原时间、新时间、原因，居民同意或取消。',
+    rows: [['预约信息', '就诊人、时间、地点、要带的东西、预约号、摘要', `${API('GET /api/health/appointments/{id}')}`, 'A'], ['改约', '原时间、新时间、原因；同意 / 取消', `${API('POST /api/health/appointments/{id}/accept-change')}、${API('…/cancel')}`, 'A'], ['取消', '就诊前 2 小时以外', `${API('POST /api/health/appointments/{id}/cancel')}`, 'A'], ['提醒', '前一天 18:00', 'A 的定时任务 + 消息通知（A4-44）', 'A']],
+    q: ['Q7'], todo: [] },
+  records: { t: '问诊记录与设置', s: '问诊记录保存 30 天，显示还剩几天；健康信息同意可撤回；家庭医生看摘要的授权开关。家属看到的是「只有本人能看」。',
+    rows: [['问诊记录', '症状、日期、导诊结论、剩余天数', `${API('GET /api/health/sessions')}；每天清理超过 30 天的（A4-46）`, 'A'], ['删除', '单条删除', `${API('DELETE /api/health/sessions/{id}')}`, 'A'], ['同意状态', '同意时间、版本；撤回', `${API('GET/DELETE /api/health/consent')}`, 'A'], ['家庭医生授权', '开 / 关', `${API('PUT /api/health/share')}（A5-40）`, 'A']],
+    q: ['Q8', 'Q10'], todo: [] },
+  wb: { t: '卫生服务中心 · 预约工作台（电脑）', s: '中心前台确认、改约、无法接诊。在这里点「确认」后，切回手机看李国强的预约会变成已确认。',
+    rows: [['预约列表', '就诊人（姓名、性别、年龄、房号）、科室医生、时间、居民附的摘要、状态', `${API('GET /api/admin/health/appointments')}，${API("require('clinic')")}`, 'A'], ['确认 / 改约 / 无法接诊', '改约选新时段并写原因；无法接诊写原因', `${API('POST /api/admin/health/appointments/{id}/confirm')} 等（A4-43）`, 'A'], ['通知居民', '确认、改约、无法接诊都通知', 'A 的消息通知', 'A'], ['账号与菜单', '角色 clinic，只有两个菜单', `${API('rules/staff.py')} 加角色、后台菜单按角色显示`, 'B']],
+    q: ['Q9', 'Q10'], todo: ['工作台页面放后台 web/admin 的 health 目录（A 的文件），只有菜单和角色要 B 加。'] },
+  sched: { t: '卫生服务中心 · 排班（电脑）', s: '7 天排班一览，格子里是已约 / 总号数。排班先由中心给 Excel，A 导入（A7-40）；停诊时已约的居民要改约或取消。',
+    rows: [['排班', '医生、日期、上下午、号数', `${API('GET /api/admin/health/schedule')}（A2-53）`, 'A'], ['导入', 'Excel', `${API('POST /api/admin/health/schedule/import')}（A7-40）`, 'A']],
+    q: ['Q9'], todo: [] },
+};
+function renderAnn(page) {
+  const a = ANN[page];
+  const rows = a.rows.map(([k, d, s, o]) => `<tr><td>${k}</td><td>${d}</td><td>${s}</td><td><span class="owner ${o === 'B' ? 'b' : ''}">${o}</span></td></tr>`).join('');
+  const list = (t, xs) => (xs.length ? `<h4>${t}</h4><ol>${xs.map((x) => `<li>${x}</li>`).join('')}</ol>` : '');
+  $('#ann').innerHTML = `<h2>${a.t} · 本页数据</h2><p class="sub">${a.s}</p>
+    <h4>区块与数据来源</h4><table><tr><th>区块</th><th>要用的数据</th><th>来源</th><th>负责</th></tr>${rows}</table>
+    ${list('请 B 确认（Issue #80）', a.q.map((k) => Q[k]))}
+    ${list('A 做的时候定 / 要注意', a.todo)}`;
+}
+
+// ---------------- 事件 ----------------
+document.addEventListener('click', (e) => {
+  const sw = e.target.closest('[data-who]');
+  if (sw) { who = sw.dataset.who; $$('#who-sw button').forEach((b) => b.classList.toggle('on', b === sw)); if (who === 'son' && ['triage', 'sos'].includes(cur)) go('health'); else go(cur, false); toast(who === 'son' ? '现在是儿子 李明（不同户，有家属授权）' : '现在是本人 李秀兰'); return; }
+  const t = e.target.closest('button, a');
+  if (!t) return;
+  const ds = t.dataset;
+  if (t.closest('#side')) stack = [];
+  if (ds.call !== undefined) { e.preventDefault(); toast('演示：这里会直接拨打 120'); return; }
+  if (ds.toast) { toast(ds.toast); return; }
+  if (ds.flow) {
+    if (who === 'son') { toast('症状自查要本人来问'); return; }
+    if (t.closest('#side')) stack = ['health'];
+    if (!agreed && cur !== 'agree' && cur !== 'triage' && !t.closest('#side') && !askedAgree) { pending = ds.flow; askedAgree = true; go('agree'); return; }
+    startFlow(ds.flow); return;
+  }
+  if (ds.agree !== undefined) { agreed = true; toast('已同意，问诊记录保存 30 天'); if (pending) { const f = pending; pending = null; startFlow(f); } else go('health'); return; }
+  if (ds.agreeNo !== undefined) { toast('好的，这次问诊不保存'); if (pending) { const f = pending; pending = null; startFlow(f); } else go('health'); return; }
+  if (ds.pick) { picks.has(ds.pick) ? picks.delete(ds.pick) : picks.add(ds.pick); renderTriage(); return; }
+  if (ds.multiOk !== undefined) { answer([...picks].join('、')); return; }
+  if (ds.ans) { answer(ds.ans); return; }
+  if (ds.restart !== undefined) { startFlow(flowKey); return; }
+  if (ds.sosNo !== undefined) { stack.pop(); if (!msgs.length) { go('health'); return; } flowKey = 'free'; result = null; aiMsg('好的。刚才说的情况如果真的出现，请马上拨 120。我们接着说，您哪里不舒服？'); go('triage', false); return; }
+  if (ds.for) { forWhom = ds.for; renderHealth(); return; }
+  if (ds.bookDept) { bookDept = ds.bookDept; bookDoc = null; bookDay = 0; bookSum = summaryText(); sendSum = agreed; go('book'); return; }
+  if (ds.bookDoc) { bookDoc = ds.bookDoc; bookDept = DOCS.find((d) => d.id === ds.bookDoc).dept; bookSum = ''; bookDay = 0; go('book'); return; }
+  if (ds.dept) { bookDept = ds.dept; bookDoc = null; renderBook(); renderAnn('book'); return; }
+  if (ds.day) { bookDay = Number(ds.day); renderBook(); return; }
+  if (ds.alldoc !== undefined) { e.preventDefault(); bookDoc = null; renderBook(); return; }
+  if (ds.slot) { const [d, tm] = ds.slot.split('|'); bookSheet(d, tm); return; }
+  if (ds.selWho) { forWhom = ds.selWho; $$('[data-sel-who]').forEach((b) => b.classList.toggle('on', b === t)); return; }
+  if (ds.sendsum !== undefined) { sendSum = !sendSum; t.classList.toggle('on', sendSum); return; }
+  if (ds.submit) { const [d, tm] = ds.submit.split('|'); submit(d, tm); return; }
+  if (ds.appt) { apptId = ds.appt; if (t.closest('#side')) stack = ['appts']; go('appt'); return; }
+  if (ds.movedOk !== undefined) { const a = APPTS.find((x) => x.id === apptId); a.st = 'confirmed'; renderAppt(); toast('已同意新时间'); return; }
+  if (ds.movedNo !== undefined || ds.cancel !== undefined) {
+    sheet(`<h3>取消这个预约？</h3><p>取消后号源放回去，别人可以约。</p><div class="opts"><button class="danger" data-cancel-ok>取消预约</button><button class="c" onclick="closeSheet()">再想想</button></div>`); return;
+  }
+  if (ds.cancelOk !== undefined) { const a = APPTS.find((x) => x.id === apptId); a.st = 'cancelled'; closeSheet(); renderAppt(); toast('已取消'); return; }
+  if (ds.delrec) { const i = RECS.findIndex((r) => r.id === ds.delrec); RECS.splice(i, 1); renderRecords(); toast('已删除这条问诊记录'); return; }
+  if (ds.revoke !== undefined) { sheet('<h3>撤回健康信息同意？</h3><p>撤回后已保存的问诊记录和摘要会一起删除，以后问诊不再保存。已提交的预约不受影响。</p><div class="opts"><button class="danger" data-revoke-ok>撤回并删除记录</button><button class="c" onclick="closeSheet()">取消</button></div>'); return; }
+  if (ds.revokeOk !== undefined) { agreed = false; shareSum = false; closeSheet(); renderRecords(); toast('已撤回，问诊记录已删除'); return; }
+  if (ds.share !== undefined) { if (!agreed) return; shareSum = !shareSum; renderRecords(); toast(shareSum ? '刘敏医生能看到您的问诊摘要了' : '已关闭，医生看不到问诊摘要'); return; }
+  if (ds.wbtab) { wbTab = ds.wbtab; renderWb(); return; }
+  if (ds.wbOk) { setSt(ds.wbOk, 'confirmed'); renderWb(); toast('已确认，已通知居民'); return; }
+  if (ds.wbNo) { sheet('<h3>无法接诊</h3><p>写一句原因，会通知居民。</p><label class="field">原因<input value="医生临时停诊，请改约其他时间"></label><div class="bar"><button class="btn ghost" onclick="closeSheet()">取消</button><button class="btn" data-wb-no-ok="' + ds.wbNo + '">通知居民</button></div>'); return; }
+  if (ds.wbNoOk) { setSt(ds.wbNoOk, 'cancelled'); closeSheet(); renderWb(); toast('已通知居民'); return; }
+  if (ds.wbMove) {
+    sheet(`<h3>改约</h3><p>选新时间并写原因，居民同意后生效。</p><label class="field">新时间<select><option>11月10日 周二 10:00–10:30</option><option>11月10日 周二 10:30–11:00</option><option>11月12日 周四 09:00–09:30</option></select></label><label class="field">原因<input value="陈医生 10 日 9 点半有培训"></label><div class="bar"><button class="btn ghost" onclick="closeSheet()">取消</button><button class="btn" data-wb-move-ok="${ds.wbMove}">发给居民</button></div>`); return;
+  }
+  if (ds.wbMoveOk) { const a = APPTS.find((x) => x.id === ds.wbMoveOk) || OTHERS.find((x) => x.id === ds.wbMoveOk); a.from = `${a.day} ${a.time}`; a.day = '11月10日 周二'; a.time = '10:00–10:30'; a.why = '陈医生 10 日 9 点半有培训'; a.st = 'moved'; closeSheet(); renderWb(); toast('已发给居民，等居民同意'); return; }
+  if (ds.back !== undefined) { back(); return; }
+  if (ds.go) { if (ds.go === 'book' && t.closest('#side,.ask')) { bookSum = ''; bookDoc = null; } go(ds.go); }
+});
+let pending = null;
+let askedAgree = false;
+function setSt(id, st) { const a = APPTS.find((x) => x.id === id) || OTHERS.find((x) => x.id === id); a.st = st; }
+$('#tri-send').addEventListener('click', () => { const el = $('#tri-in'); freeText(el.value); el.value = ''; });
+$('#tri-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') { freeText(e.target.value); e.target.value = ''; } });
+
+const start = location.hash.slice(1);
+if (start && $('#p-' + start) && !['appt', 'triage'].includes(start)) { if (!['chat', 'wb', 'sched'].includes(start)) stack = ['health']; go(start); }
+else go('health');
+</script>
+</body>
+</html>

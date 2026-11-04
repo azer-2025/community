@@ -47,6 +47,7 @@ h1, h2, h3, p { margin: 0; }
 .side h3 { font-size: 12px; font-weight: 600; color: var(--label3); margin: 18px 10px 6px; }
 .side h3:first-child { margin-top: 0; }
 .pg { display: flex; align-items: center; justify-content: space-between; width: 100%; border: 0; background: none; padding: 8px 10px; border-radius: 8px; text-align: left; color: var(--label); }
+a.pg, a.back { text-decoration: none; }
 .pg:hover { background: rgba(0, 0, 0, 0.05); }
 .pg.on { background: var(--card); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); font-weight: 600; }
 .pg small { font-size: 12px; color: var(--label3); font-weight: 400; }
@@ -143,17 +144,7 @@ h1, h2, h3, p { margin: 0; }
 .sw.on { background: var(--brand); }
 .sw.on::after { transform: translateX(20px); }
 
-/* ---------- 居民端入口与对话（B 的页面，这里只画相册相关的一块） ---------- */
-.home-head { padding: 6px 20px 14px; }
-.home-head small { font-size: 15px; color: var(--label2); }
-.home-head h2 { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; margin-top: 2px; }
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 16px; }
-.ent { border: 0; background: var(--card); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; text-align: left; min-height: 104px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); position: relative; }
-.ent .ico { width: 40px; height: 40px; border-radius: 12px; background: var(--brand-t); color: var(--brand); display: flex; align-items: center; justify-content: center; }
-.ent b { font-size: 18px; font-weight: 600; display: block; }
-.ent small { font-size: 13px; color: var(--label3); display: block; margin-top: 1px; }
-.ent.hl { box-shadow: 0 0 0 2px var(--brand); }
-.ent.dim { opacity: 0.45; }
+/* ---------- 对话里的照片卡（B 的对话页，这里只画相册相关的一块） ---------- */
 .msgs { padding: 14px 14px 8px; display: flex; flex-direction: column; gap: 12px; }
 .row { display: flex; gap: 8px; align-items: flex-end; max-width: 100%; }
 .row.me { justify-content: flex-end; }
@@ -386,7 +377,7 @@ h1, h2, h3, p { margin: 0; }
 
   <nav class="side" id="side">
     <h3>入口（B 的页面里相册那一块）</h3>
-    <button class="pg" data-go="home">居民端首页 <small>宫格入口</small></button>
+    <a class="pg" href="../services/index.html#home">居民端首页 <small>B 的原型 ↗</small></a>
     <button class="pg" data-go="chat">对话里找照片 <small>照片卡</small></button>
     <h3>照片</h3>
     <button class="pg" data-go="album">时间线</button>
@@ -415,19 +406,10 @@ h1, h2, h3, p { margin: 0; }
     <div class="screen" id="screen">
       <div class="status"><span>14:10</span><i>●●● 5G ▮</i></div>
 
-      <!-- 居民端首页（B 的页面，只示意宫格入口） -->
-      <section class="page" id="p-home">
-        <div class="scroll">
-          <div class="home-head"><small>1栋2单元0302</small><h2>李阿姨，下午好</h2></div>
-          <div class="grid" id="home-grid"></div>
-          <p class="m-foot" style="margin: 14px 20px 0">宫格由居民端服务注册机制（B2-35）按各服务的 <code style="font-size:12px">manifest.ts</code> 自动生成；这里只为看清「AI 相册」入口的位置和样子，其他格子是占位。</p>
-        </div>
-        <div class="home-ind"></div>
-      </section>
 
       <!-- 对话：家庭管家找照片 -->
       <section class="page" id="p-chat">
-        <div class="nav"><button class="back" data-go="home"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>首页</button><div class="t"><b>社区管家</b><small>AI 智能体</small></div><span></span></div>
+        <div class="nav"><a class="back" href="../services/index.html#home"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>首页</a><div class="t"><b>社区管家</b><small>AI 智能体</small></div><span></span></div>
         <div class="scroll">
           <div class="msgs">
             <span class="ai-mark">以下回复由 AI 生成</span>
@@ -449,7 +431,7 @@ h1, h2, h3, p { margin: 0; }
       <!-- 相册首页 -->
       <section class="page" id="p-album">
         <div class="nav">
-          <button class="back" data-go="home"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>首页</button>
+          <a class="back" href="../services/index.html#home"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>首页</a>
           <div class="t"><b>家庭相册</b><small>李家 · 4 位成员</small></div>
           <div class="acts">
             <button class="ib" data-go="settings" title="相册设置"><svg class="ic" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button>
@@ -692,17 +674,7 @@ function sheet(html) { $('#sheet').innerHTML = html; $('#mask').classList.add('o
 function closeSheet() { $('#mask').classList.remove('on'); }
 $('#mask').addEventListener('click', (e) => { if (e.target.id === 'mask') closeSheet(); });
 
-// ---------------- 首页宫格 / 对话 ----------------
-function renderHome() {
-  const ic = (d) => `<div class="ico"><svg class="ic" viewBox="0 0 24 24">${d}</svg></div>`;
-  const ents = [
-    ['我要报修', '拍照说一句就行', '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>', 'dim'],
-    ['我的工单', '2 张处理中', '<path d="M6 4h12v16H6zM9 9h6M9 13h6"/>', 'dim'],
-    ['AI 相册', '23 张照片 · 新增 1 张', '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/>', 'hl', 'album'],
-    ['社区通知', '1 条未读', '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/>', 'dim'],
-  ];
-  $('#home-grid').innerHTML = ents.map(([b, s, d, c, to]) => `<button class="ent ${c}" ${to ? `data-go="${to}"` : 'data-off'}>${ic(d)}<span><b>${b}</b><small>${s}</small></span></button>`).join('');
-}
+// ---------------- 对话 ----------------
 function renderChat() {
   $('#chat-photos').innerHTML = ['cny3', 'cny8'].map((id) => `<img src="${img(byId(id).img)}" alt="" data-photo="${id}">`).join('');
 }
@@ -1046,19 +1018,11 @@ function renderSettings() {
   $('#st-export').onclick = () => toast('正在打包 23 张照片，好了会通知您');
 }
 
-const RENDER = { home: renderHome, chat: renderChat, album: renderAlbum, consent: renderConsent, set: renderSet, photo: renderPhoto, search: renderSearch, upload: renderUpload, repair: renderRepair, video: renderVideo, play: renderPlay, trash: renderTrash, settings: renderSettings };
+const RENDER = { chat: renderChat, album: renderAlbum, consent: renderConsent, set: renderSet, photo: renderPhoto, search: renderSearch, upload: renderUpload, repair: renderRepair, video: renderVideo, play: renderPlay, trash: renderTrash, settings: renderSettings };
 
 // ---------------- 标注：每页的数据来源、负责人、已确认口径 ----------------
 const API = (s) => `<code>${s}</code>`;
 const ANN = {
-  home: {
-    title: '居民端首页 · 相册入口', sub: '相册目录 web/resident/src/services/album/ 里放 manifest.ts，B 的服务注册机制把它汇总成首页一个宫格。副标题显示照片数和新增数。',
-    rows: [
-      ['宫格「AI 相册」', '名称、图标、分组、顺序按 B1-32 定的填（AI 相册、家庭组、第 40 位）；副标题（照片数、最近 7 天新增数）、跳转路径', `${API('services/album/manifest.ts')} + ${API('GET /api/album/summary')}`, 'A'],
-      ['宫格排序、显示与否', '首页按各服务 manifest 汇总', '服务注册机制 B2-35', 'B'],
-    ],
-    done: ['Q1 宫格「AI 相册」由 B 的服务注册机制（B2-35）自动出现。'], todo: [],
-  },
   chat: {
     title: '对话里找照片 · 照片卡', sub: '居民在家庭管家里说「找找春节的照片」，智能体调 search_photos，结果用新增的第 8 种消息「照片卡」展示。',
     rows: [
@@ -1071,6 +1035,7 @@ const ANN = {
   album: {
     title: '相册首页', sub: '三个分页：时间线（按拍摄月份分组）、人物（要先开启人物识别）、场景（AI 打的标签）。顶部搜索框、空间用量、年度回忆和修复两个入口。',
     rows: [
+      ['首页宫格入口', '在 B 的原型里（services/index.html#home）。名称、图标、分组、顺序按 B1-32 定的填（AI 相册、家庭组、第 40 位）；副标题显示照片数、最近 7 天新增数', `${API('services/album/manifest.ts')} + ${API('GET /api/album/summary')}；宫格排序和显示由 B 的服务注册机制（B2-35）汇总`, 'A'],
       ['顶部', '户名、成员数', `${API('GET /api/album/summary')}`, 'A'],
       ['空间用量', '已用、总量、百分比；≥90% 变橙色', `同上，${API('rules/album.py')} 的配额`, 'A'],
       ['两个推荐卡', '年度回忆（自动挑的张数）、本月剩余免费修复次数', `${API('GET /api/album/summary')}`, 'A'],
@@ -1078,7 +1043,7 @@ const ANN = {
       ['人物分页', '人物 id、名字、头像、照片数', `${API('GET /api/album/people')}（A3-34）`, 'A'],
       ['场景分页', '标签、封面、张数', `${API('GET /api/album/tags')}（A3-33）`, 'A'],
     ],
-    done: ['Q2 同一户成员看到同一个相册，别户看不到。', 'Q4 每户 5 GB，首页显示用量条，用到 90% 提示，超额拒绝上传。', 'Q3 人物识别默认关闭，人物分页先显示开启说明。'], todo: ['缩略图：上传后在服务器生成 400px 缩略图另存，列表只取缩略图，原图只在大图和下载时取（A2-32 实现）。'],
+    done: ['Q1 宫格「AI 相册」由 B 的服务注册机制（B2-35）自动出现。', 'Q2 同一户成员看到同一个相册，别户看不到。', 'Q4 每户 5 GB，首页显示用量条，用到 90% 提示，超额拒绝上传。', 'Q3 人物识别默认关闭，人物分页先显示开启说明。'], todo: ['缩略图：上传后在服务器生成 400px 缩略图另存，列表只取缩略图，原图只在大图和下载时取（A2-32 实现）。'],
   },
   upload: {
     title: '上传照片', sub: '手机相册多选，一次最多 50 张，前端逐张直传对象存储（album 桶，单张 ≤20 MB），传完后端按文件头核对是不是照片，再读 EXIF 拍摄时间。',
@@ -1202,12 +1167,11 @@ function renderAnn(page) {
 document.addEventListener('click', (e) => {
   const sw = e.target.closest('[data-who]');
   if (sw) { who = sw.dataset.who; document.querySelectorAll('#who-sw button').forEach((b) => b.classList.toggle('on', b === sw)); show(stack[stack.length - 1] || 'album'); toast(who === 'owner' ? '现在是户主 李秀兰' : '现在是成员 李明'); return; }
-  const t = e.target.closest('[data-go],[data-photo],[data-person],[data-scene],[data-back],[data-off],[data-merge],[data-yr],[data-q]');
+  const t = e.target.closest('[data-go],[data-photo],[data-person],[data-scene],[data-back],[data-merge],[data-yr],[data-q]');
   if (!t) return;
   if (t.closest('#side')) stack = [];
   if (t.dataset.merge) { const to = PEOPLE.find((x) => x.id === t.dataset.merge); closeSheet(); toast(`已合并到「${to.name}」`); return; }
   if (t.dataset.yr) { closeSheet(); toast(`已改成 ${t.dataset.yr} 年，排进时间线`); return; }
-  if (t.dataset.off !== undefined) { toast('这一格是其他服务的占位'); return; }
   if (t.dataset.q !== undefined && !t.dataset.go) { sq = t.dataset.q; renderSearch(); return; }
   if (t.dataset.q !== undefined) sq = t.dataset.q;
   if (t.dataset.back !== undefined) back();

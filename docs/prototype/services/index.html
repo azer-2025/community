@@ -219,6 +219,7 @@ textarea.ta { width: 100%; min-height: 90px; border: 0; resize: none; font-size:
 .grp h3 { font-size: 16px; font-weight: 650; margin: 0 10px 10px; display: flex; align-items: baseline; gap: 8px; }
 .grp h3 small { font-size: 12px; color: var(--label3); font-weight: 400; }
 .svcs { display: grid; grid-template-columns: repeat(4, 1fr); row-gap: 6px; }
+a.svc { text-decoration: none; }
 .svc { border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 0 10px; font-size: 13px; color: var(--label); position: relative; }
 .svc .si { width: 46px; height: 46px; border-radius: 13px; display: flex; align-items: center; justify-content: center; color: #fff; }
 .svc .si .ic { width: 25px; height: 25px; }
@@ -1812,11 +1813,11 @@ const SVCS = [
   { dir: 'bills', name: '物业缴费', ic: 'receipt', color: '#0f7b6c', g: 'family', order: 10, own: 'A' },
   { dir: 'parcels', name: '我的快递', ic: 'package', color: '#c76a00', g: 'family', order: 20, own: 'B', go: 'pc-mine' },
   { dir: 'life', name: '生活服务', ic: 'broom', color: '#2f7fd1', g: 'family', order: 30, own: 'B', go: 'life-home' },
-  { dir: 'album', name: 'AI 相册', ic: 'images', color: '#e07a3f', g: 'family', order: 40, own: 'A' },
+  { dir: 'album', name: 'AI 相册', ic: 'images', color: '#e07a3f', g: 'family', order: 40, own: 'A', link: '../album/index.html#album' },
   { dir: 'drawing', name: 'AI 绘画', ic: 'palette', color: '#b4579a', g: 'family', order: 50, own: 'B', go: 'dr-home' },
   { dir: 'security', name: '家庭安防', ic: 'shield', color: '#4d5bd1', g: 'family', order: 60, own: 'A' },
   { dir: 'eldercare', name: '报平安', ic: 'sun', color: '#d9902a', g: 'elder', order: 10, own: 'A/B' },
-  { dir: 'health', name: 'AI 问诊', ic: 'heart', color: '#d1453b', g: 'elder', order: 20, own: 'A' },
+  { dir: 'health', name: 'AI 问诊', ic: 'heart', color: '#d1453b', g: 'elder', order: 20, own: 'A', link: '../health/index.html#health' },
   { dir: 'medication', name: '用药提醒', ic: 'pill', color: '#3a9b6a', g: 'elder', order: 30, own: 'A' },
   { dir: 'study', name: '成长伙伴', ic: 'book', color: '#3a6fd8', g: 'kids', order: 10, own: 'B', go: 'st-setup', kids: true },
   { dir: 'policy', name: '惠民政策', ic: 'landmark', color: '#a2653a', g: 'community', order: 10, own: 'B', go: 'pol-auth' },
@@ -1825,8 +1826,13 @@ const SVCS = [
 function renderHome() {
   $('#home-grps').innerHTML = GROUPS.map(([g, label]) => {
     const xs = SVCS.filter((s) => s.g === g).sort((a, b) => a.order - b.order);
-    return `<div class="grp"><h3>${label}<small>${g}</small></h3><div class="svcs">${xs.map((s) => `<button class="svc" ${s.go ? `data-go="${s.go}"` : `data-toast="${s.name}：${s.own === 'B' ? '居民端「周边好店」见商户端营销内容（B5-52）' : `${s.own === 'A/B' ? '报平安归 A、老人档案归 B' : 'A 的服务'}，原型见 A1-50～A1-57`}"`}>
-      <i class="si" style="background:${s.color}">${ic(s.ic)}</i>${s.name}<span class="own ${s.own === 'B' ? 'b' : ''}">${s.own}</span></button>`).join('')}</div></div>`;
+    return `<div class="grp"><h3>${label}<small>${g}</small></h3><div class="svcs">${xs.map((s) => {
+      const inner = `<i class="si" style="background:${s.color}">${ic(s.ic)}</i>${s.name}<span class="own ${s.own === 'B' ? 'b' : ''}">${s.own}</span>`;
+      // A 已做原型的服务（link）直接打开 A 的原型文件
+      if (s.link) return `<a class="svc" href="${s.link}">${inner}</a>`;
+      return `<button class="svc" ${s.go ? `data-go="${s.go}"` : `data-toast="${s.name}：${s.own === 'B' ? '居民端「周边好店」见商户端营销内容（B5-52）' : `${s.own === 'A/B' ? '报平安归 A、老人档案归 B' : 'A 的服务'}，原型还没做（A1-52～A1-57）`}"`}>
+      ${inner}</button>`;
+    }).join('')}</div></div>`;
   }).join('');
 }
 
