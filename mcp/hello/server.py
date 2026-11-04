@@ -10,19 +10,21 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
+from mcp.types import ToolAnnotations
 
 CN = timezone(timedelta(hours=8))
 
 server = MCPServer("hello", instructions="样例服务：echo 原样返回文字，now 返回北京时间。")
+READ_ONLY = ToolAnnotations(read_only_hint=True)  # 只读工具要标上，注册表据此判风险「读」
 
 
-@server.tool()
+@server.tool(title="原样返回", annotations=READ_ONLY)
 def echo(text: str) -> dict[str, Any]:
     """原样返回传入的文字。"""
     return {"ok": True, "data": {"text": text}}
 
 
-@server.tool()
+@server.tool(title="当前时间", annotations=READ_ONLY)
 def now() -> dict[str, Any]:
     """返回当前北京时间（ISO 8601，带时区）。"""
     return {"ok": True, "data": {"now": datetime.now(CN).isoformat(timespec="seconds"), "timezone": "Asia/Shanghai"}}

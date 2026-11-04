@@ -1,6 +1,7 @@
 import { Copy, KeyRound, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../../api/client';
+import type { Service } from '../../api/platform';
 import {
   Badge,
   Card,
@@ -17,6 +18,7 @@ import {
 } from '../../components';
 import { fmtTime } from '../../format';
 import './platform.css';
+import ServicesTab from './Services';
 
 interface Usage {
   by_agent: Row[];
@@ -41,14 +43,6 @@ interface Log {
   ok: boolean;
   error: string;
   resident: string;
-}
-interface Service {
-  id: number;
-  name: string;
-  url: string;
-  tools: string[];
-  owner: string;
-  enabled: boolean;
 }
 interface Client {
   id: number;
@@ -291,45 +285,6 @@ function AuditTab() {
         </div>
       )}
     </>
-  );
-}
-
-function ServicesTab() {
-  const toast = useToast();
-  const [list, reload] = useLoad(() => api<Service[]>('/api/platform/services'));
-  const toggle = async (s: Service) => {
-    await api(`/api/platform/services/${s.id}/toggle`, { method: 'POST' });
-    toast(s.enabled ? `已停用 ${s.name}` : `已启用 ${s.name}`);
-    reload();
-  };
-  if (!list) return <Loading />;
-  return (
-    <div className="svc-grid">
-      {list.map((s) => (
-        <article key={s.id} className={`svc${s.enabled ? '' : ' off'}`}>
-          <header>
-            <strong className="mono-soft">{s.name}</strong>
-            <span className="grow" />
-            <input
-              type="checkbox"
-              className="switch"
-              checked={s.enabled}
-              onChange={() => toggle(s)}
-              aria-label="启用"
-            />
-          </header>
-          <span className="mono muted small">{s.url}</span>
-          <div className="tags">
-            {s.tools.map((t) => (
-              <Badge key={t} tone="purple">
-                {t}
-              </Badge>
-            ))}
-          </div>
-          <span className="muted small">负责：{s.owner}</span>
-        </article>
-      ))}
-    </div>
   );
 }
 

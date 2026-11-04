@@ -1,8 +1,9 @@
 """审计与计量：MCP 注册表、智能体令牌、调用日志（A）。"""
 
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..db import Base
@@ -11,13 +12,19 @@ from .houses import Resident
 
 
 class McpService(Base):
-    """MCP 网关注册表（W2 网关 v0 的数据）。"""
+    """MCP 网关注册表。工具清单接入时连服务读出来存下，不手填（services/mcp_registry.py）。"""
 
     __tablename__ = "mcp_service"
     id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(String(40), unique=True)
+    name: Mapped[str] = mapped_column(String(40), unique=True)  # hys-ticket 这样的服务名，网关按它转发
+    title: Mapped[str] = mapped_column(String(40), default="")  # 中文名
+    summary: Mapped[str] = mapped_column(Text, default="")  # 一句话简介，默认取服务自带的 instructions
+    category: Mapped[str] = mapped_column(String(10), default="其他")
+    kind: Mapped[str] = mapped_column(String(10), default="builtin")  # builtin 自建 / external 第三方
     url: Mapped[str] = mapped_column(String(200))
-    tools: Mapped[str] = mapped_column(Text)  # 逗号分隔
+    headers: Mapped[dict[str, str]] = mapped_column(JSON, default=dict)  # 第三方的鉴权请求头；接口只回显键名
+    tool_specs: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)  # [{name, description, risk, params}]
+    synced_at: Mapped[datetime | None] = mapped_column(DateTime)
     owner: Mapped[str] = mapped_column(String(20))
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
 

@@ -3,7 +3,7 @@ export { Badge, type Tone } from './Badge';
 export { Field } from './Field';
 export { Empty, Loading } from './feedback';
 export { Card, PageHead, Stat } from './layout';
-export { Modal, Presence } from './Modal';
+export { Modal, Presence, useClosing } from './Modal';
 export { Pager } from './Pager';
 export { Segmented } from './Segmented';
 export { ToastHost, useToast } from './Toast';
