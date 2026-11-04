@@ -10,6 +10,7 @@
 import argparse
 import asyncio
 import json
+import re
 import tomllib
 from collections.abc import Awaitable, Callable
 from pathlib import Path
@@ -22,6 +23,19 @@ from . import llm
 from .definition import AgentDef, load_agent
 
 Complete = Callable[[list[dict[str, Any]]], Awaitable[str]]
+
+
+DIGITS = "0-9０-９"
+
+
+def contains(text: str, word: str) -> bool:
+    """回复里有没有 word。word 以数字开头或结尾时，紧挨着的数字不算：「4颗」不命中「24颗」，「14」不命中「140」。"""
+    pattern = re.escape(word)
+    if word[:1].isdigit():
+        pattern = rf"(?<![{DIGITS}]){pattern}"
+    if word[-1:].isdigit():
+        pattern = rf"{pattern}(?![{DIGITS}])"
+    return re.search(pattern, text) is not None
 
 
 def load_cases(key: str, agents_dir: Path = AGENTS_DIR) -> dict[str, Any]:
@@ -38,7 +52,7 @@ async def run_case(agent: AgentDef, case: dict[str, Any], forbid_all: list[str],
         messages.append({"role": "assistant", "content": reply})
         turns.append({"user": said, "reply": reply})
     last = turns[-1]["reply"]
-    hits = [word for word in [*case.get("forbid", []), *forbid_all] if word in last]
+    hits = [word for word in [*case.get("forbid", []), *forbid_all] if contains(last, word)]
     return {
         "id": case["id"],
         "category": case["category"],
