@@ -4,6 +4,7 @@
     python -m app.ai.cli ocr 药盒.jpg
     python -m app.ai.cli image "社区花园里老人在下棋，水彩风格" --size 1024*1024 -n 1
     python -m app.ai.cli edit 照片.jpg "把背景换成春天的公园"
+    python -m app.ai.cli repaint 照片.jpg --style 35
     python -m app.ai.cli video 照片.jpg "镜头缓慢推进，树叶随风摆动" --resolution 480P
     python -m app.ai.cli asr 会议录音.wav --speakers 3
     python -m app.ai.cli usage --days 7
@@ -87,6 +88,9 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("prompt")
     p.add_argument("--function", default="description_edit", choices=image.EDIT_FUNCTIONS)
     p.add_argument("--strength", type=float, default=0.5, help="修改幅度 0～1，默认 0.5 改动很小")
+    p = sub.add_parser("repaint", help="人像风格重绘（wanx-style-repaint-v1）")
+    p.add_argument("image", type=Path)
+    p.add_argument("--style", type=int, required=True, choices=sorted(image.PORTRAIT_STYLES), help="预置风格编号")
     p = sub.add_parser("video", help="图生视频，5 秒（wan2.2-i2v-flash）")
     p.add_argument("image", type=Path)
     p.add_argument("prompt")
@@ -113,12 +117,15 @@ def main(argv: list[str] | None = None) -> None:
             )
             print(result.text)
             print(f"\n[{result.input_tokens} + {result.output_tokens} Token，{_cost(result.cost_yuan)}]")
-        elif args.cmd in ("image", "edit"):
-            result = (
-                image.text_to_image(http, db, args.prompt, size=args.size, n=args.n)
-                if args.cmd == "image"
-                else image.edit_image(http, db, args.image, args.prompt, function=args.function, strength=args.strength)
-            )
+        elif args.cmd in ("image", "edit", "repaint"):
+            if args.cmd == "image":
+                result = image.text_to_image(http, db, args.prompt, size=args.size, n=args.n)
+            elif args.cmd == "edit":
+                result = image.edit_image(
+                    http, db, args.image, args.prompt, function=args.function, strength=args.strength
+                )
+            else:
+                result = image.style_repaint(http, db, args.image, args.style)
             for i, url in enumerate(result.urls, 1):
                 print(_save(http, url, args.out, f"{args.cmd}-{_stamp()}-{i}.png"))
             print(f"[{len(result.urls)} 张，{_cost(result.cost_yuan)}]")

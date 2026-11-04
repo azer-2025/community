@@ -1,4 +1,4 @@
-"""图像生成（A1-44）：通义万相文生图、图生图、图生视频。都是异步任务：提交 → 轮询 → 拿结果地址（24 小时有效）。
+"""图像生成（A1-44）：通义万相文生图、图生图、人像风格重绘、图生视频。都是异步任务：提交 → 轮询 → 拿结果地址（24 小时有效）。
 
 输入图片以 Base64 data URI 传（万相图生图、图生视频支持），不需要先上传。
 """
@@ -10,11 +10,44 @@ import httpx
 from sqlalchemy.orm import Session
 
 from . import client
-from .pricing import IMAGE_EDIT_MODEL, IMAGE_TO_VIDEO_MODEL, TEXT_TO_IMAGE_MODEL, image_cost, video_cost
+from .pricing import (
+    IMAGE_EDIT_MODEL,
+    IMAGE_TO_VIDEO_MODEL,
+    STYLE_REPAINT_MODEL,
+    TEXT_TO_IMAGE_MODEL,
+    image_cost,
+    video_cost,
+)
 
 IMAGE_TIMEOUT, IMAGE_POLL = 180.0, 3.0
 VIDEO_TIMEOUT, VIDEO_POLL = 600.0, 10.0
 EDIT_FUNCTIONS = ("description_edit", "stylization_all", "remove_watermark", "super_resolution", "colorization")
+# 人像风格重绘的预置风格编号 → 名字（-1「参考图风格」要另传风格图，没开放）
+PORTRAIT_STYLES = {
+    0: "复古漫画",
+    1: "3D童话",
+    2: "二次元",
+    3: "小清新",
+    4: "未来科技",
+    5: "国画古风",
+    6: "将军百战",
+    7: "炫彩卡通",
+    8: "清雅国风",
+    9: "喜迎新年",
+    14: "国风工笔",
+    15: "恭贺新禧",
+    30: "童话世界",
+    31: "黏土世界",
+    32: "像素世界",
+    33: "冒险世界",
+    34: "日漫世界",
+    35: "3D世界",
+    36: "二次元世界",
+    37: "手绘世界",
+    38: "蜡笔世界",
+    39: "冰箱贴世界",
+    40: "吧唧世界",
+}
 RESOLUTIONS = ("480P", "720P")  # 1080P 单价没查到，先不开放（见 pricing.py）
 
 
@@ -82,6 +115,30 @@ def edit_image(
     }
     return _images(
         http, db, "image_edit", IMAGE_EDIT_MODEL, "/api/v1/services/aigc/image2image/image-synthesis", body, caller
+    )
+
+
+def style_repaint(
+    http: httpx.Client, db: Session, image: Path, style_index: int, *, caller: str = "cli"
+) -> ImageResult:
+    """人像照片 → 预置风格（卡通头像用），不用写提示词，一次出 1 张，长相、发型、衣服基本保留。
+
+    照片宽高 256～5760、长短边不超过 2:1、不超过 10MB，脸要清楚；出图保持原比例，短边 1536 像素。
+    """
+    if style_index not in PORTRAIT_STYLES:
+        raise ValueError(f"style_index 只能是 {sorted(PORTRAIT_STYLES)}")
+    body = {
+        "model": STYLE_REPAINT_MODEL,
+        "input": {"image_url": client.image_data_uri(image), "style_index": style_index},
+    }
+    return _images(
+        http,
+        db,
+        "style_repaint",
+        STYLE_REPAINT_MODEL,
+        "/api/v1/services/aigc/image-generation/generation",
+        body,
+        caller,
     )
 
 

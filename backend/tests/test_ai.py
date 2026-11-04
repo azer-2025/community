@@ -271,3 +271,27 @@ def test_edit_strength_only_for_description_and_style(db, photo):
     assert bodies[1]["parameters"] == {"n": 1}  # 高清放大不收 strength
     with pytest.raises(ValueError):
         image.edit_image(fake.http(), db, photo, "换成春天", strength=1.5)
+
+
+def test_style_repaint_sends_style_index_and_records_usage(db, photo):
+    done = {
+        "output": {"task_status": "SUCCEEDED", "results": [{"url": "https://oss.test/r.png"}]},
+        "usage": {"image_count": 1},
+    }
+    repaint = "POST dashscope.test/api/v1/services/aigc/image-generation/generation"
+    fake = Fake({repaint: submitted(), TASK: [done]})
+    result = image.style_repaint(fake.http(), db, photo, 35, caller="drawing")
+    assert result.urls == ["https://oss.test/r.png"]
+    body = json.loads(fake.requests[0].content)
+    assert body["model"] == "wanx-style-repaint-v1"
+    assert body["input"]["style_index"] == 35
+    assert body["input"]["image_url"].startswith("data:image/png;base64,")
+    [call] = calls(db)
+    assert (call.capability, call.caller, call.images, call.cost_yuan) == (
+        "style_repaint",
+        "drawing",
+        1,
+        pytest.approx(0.12),
+    )
+    with pytest.raises(ValueError, match="style_index"):
+        image.style_repaint(fake.http(), db, photo, -1)  # 参考图风格要另传风格图，没开放
