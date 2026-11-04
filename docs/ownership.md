@@ -57,16 +57,16 @@
 | `mcp/gateway/`、`mcp/hello/` | MCP 网关（A） |
 | `agents/property-service/`、`agents/knowledge/`、`agents/evals/` | 物业客服智能体、FAQ、评测集（B） |
 | `agents/hello-test/` | 运行时测试智能体（A） |
-| `web/admin/src/pages/Login.tsx`、`Staff.tsx`、`session.tsx` | 后台账号与权限（B） |
-| `web/admin/src/pages/Houses.tsx` | 房屋与居民档案（B） |
-| `web/admin/src/pages/Tickets.tsx` | 工单看板（B） |
-| `web/admin/src/pages/Workers.tsx` | 师傅（B） |
-| `web/admin/src/pages/Elders.tsx` | 老人档案（B） |
-| `web/admin/src/pages/Alerts.tsx`、`beep.ts` | 值班告警（B） |
-| `web/admin/src/pages/Notices.tsx` | 通知与活动（B） |
-| `web/admin/src/pages/Handoffs.tsx` | 人工坐席（B） |
-| `web/admin/src/pages/Dashboard.tsx`、`Export.tsx` | 看板与导出（B） |
-| `web/admin/src/pages/Platform.tsx` | 审计与计量（A） |
+| `web/admin/src/shell/Login.tsx`、`pages/Staff/`、`session.tsx` | 后台账号与权限（B） |
+| `web/admin/src/pages/Houses/` | 房屋与居民档案（B） |
+| `web/admin/src/pages/Tickets/` | 工单看板（B） |
+| `web/admin/src/pages/Workers/` | 师傅（B） |
+| `web/admin/src/pages/Elders/` | 老人档案（B） |
+| `web/admin/src/pages/Alerts/`、`beep.ts` | 值班告警（B） |
+| `web/admin/src/pages/Notices/` | 通知与活动（B） |
+| `web/admin/src/pages/Handoffs/` | 人工坐席（B） |
+| `web/admin/src/pages/Dashboard/`、`pages/Export/` | 看板与导出（B） |
+| `web/admin/src/pages/Platform/` | 审计与计量（A） |
 
 ## 4. 一期新增服务的目录（待建）
 
@@ -105,7 +105,7 @@
 | `.github/`（`workflows/`、PR 模板、CODEOWNERS）、`Dockerfile`、`docker-compose.yml`、`deploy/`（`deploy/compose/<服务>.yml` 归服务负责人，见第 1 节） | A |
 | `backend/app/` 根目录的文件：`main.py`、`autoload.py`、`config.py`、`db.py`、`deps.py`、`security.py`、`schema.py`、`timeutil.py` | A |
 | `backend/app/seed/__init__.py`、`seed/_common.py`、`backend/migrations/env.py`、`backend/tests/conftest.py`、`tests/rules_doc.py` | A |
-| `web/admin/src/` 的公共文件：`App.tsx`、`nav.ts`、`api.ts`、`types.ts`、`ui.tsx`、`styles.css`（B1-27～B1-30 拆分后改为按页面自动汇总） | B |
+| `web/admin/src/` 的公共部分：`App.tsx`、`main.tsx`、`nav.ts`、`session.tsx`、`shell/`、`api/client.ts`、`components/`、`styles/base.css`、`format.ts`。页面放 `pages/<功能>/`，路由和菜单自动汇总，见 `web/admin/README.md` | B |
 | `web/resident/` 壳子（首页、路由、`manifest` 机制）、`web/merchant/` 壳子 | B |
 | `web/enterprise/` 壳子 | A |
 | `docs/mcp-tools/README.md`（通用约定与文件格式）、`docs/decisions/README.md`（编号段与模板） | A |
