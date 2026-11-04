@@ -193,6 +193,9 @@ export default function Tickets() {
                     <input
                       type="checkbox"
                       aria-label="选中全部未结束的工单"
+                      ref={(el) => {
+                        if (el) el.indeterminate = selected.length > 0 && !allPicked;
+                      }}
                       checked={allPicked}
                       disabled={selectable.length === 0}
                       onChange={() => setPicked(allPicked ? new Set() : new Set(selectable.map((t) => t.id)))}
@@ -217,12 +220,14 @@ export default function Tickets() {
                     // biome-ignore lint/a11y/useKeyWithClickEvents: 只拦截冒泡，避免点勾选框时打开详情；键盘操作在勾选框本身
                     <td className="check" onClick={(e) => e.stopPropagation()}>
                       {!isFinished(t) && (
-                        <input
-                          type="checkbox"
-                          aria-label={`选中 ${t.no}`}
-                          checked={picked.has(t.id)}
-                          onChange={() => toggle(t.id)}
-                        />
+                        <label className="tk-hit">
+                          <input
+                            type="checkbox"
+                            aria-label={`选中 ${t.no}`}
+                            checked={picked.has(t.id)}
+                            onChange={() => toggle(t.id)}
+                          />
+                        </label>
                       )}
                     </td>
                   )}

@@ -68,6 +68,18 @@
 .tk-table td.check {
   padding-left: 20px;
 }
+.tk-table td.check {
+  position: relative;
+}
+/* 整格都能点勾选 */
+.tk-hit {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding-left: 20px;
+  cursor: pointer;
+}
 .tk-table td {
   padding: 13px 16px;
 }
@@ -403,9 +415,6 @@
     border-color 0.15s,
     background 0.15s;
 }
-.pick input {
-  accent-color: var(--brand);
-}
 .pick.on {
   border-color: var(--brand);
   background: var(--brand-t);
@@ -438,12 +447,6 @@
 .table td.check {
   width: 44px;
   padding-right: 0;
-}
-.table .check input {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--brand);
-  cursor: pointer;
 }
 .batch-list {
   list-style: none;
