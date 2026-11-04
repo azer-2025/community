@@ -2,7 +2,7 @@
 
 | 工具 | 参数 | 返回 | 风险 |
 |---|---|---|---|
-| handoff_to_human | `reason` | 排队位置 | 写 |
+| handoff_to_human | `reason`、`idempotency_key` | 排队位置 | 写 |
 | get_queue_status | — | 排队位置、预计等待 | 读 |
 
 转人工时网关把本次会话的完整对话一并推给坐席。
