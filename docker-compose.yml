@@ -1,4 +1,4 @@
-# 本地 / 测试服务器一键起：中台接口 + 管理后台 + PostgreSQL
+# 本地 / 测试服务器一键起：中台接口 + 管理后台 + PostgreSQL + 对象存储（RustFS）
 # 推理、嵌入模型调用 API（D-009、D-010）；智能体运行时在 backend 里，不另起编排平台（D-013）
 # 测试服务器上用 deploy/deploy.sh 一条命令部署，见 docs/deploy.md
 #
@@ -9,4 +9,6 @@ include:
   - path: deploy/compose/postgres.yml
     project_directory: .
   - path: deploy/compose/app.yml
+    project_directory: .
+  - path: deploy/compose/storage.yml
     project_directory: .

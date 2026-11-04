@@ -1,4 +1,4 @@
-"""SECRET_KEY 检查（A1-28）：非开发模式下不能用公开的默认值启动。"""
+"""SECRET_KEY（A1-28）、STORAGE_SECRET_KEY（A1-48）检查：非开发模式下不能用公开的默认值启动。"""
 
 import os
 import subprocess
@@ -11,13 +11,14 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 
 def import_config(**env: str) -> subprocess.CompletedProcess[str]:
-    clean = {k: v for k, v in os.environ.items() if k not in ("DEV_MODE", "SECRET_KEY")}
+    clean = {k: v for k, v in os.environ.items() if k not in ("DEV_MODE", "SECRET_KEY", "STORAGE_SECRET_KEY")}
     return subprocess.run(
         [sys.executable, "-c", "import app.config"],
         cwd=BACKEND_DIR,
-        env={**clean, **env},
+        # 子进程固定用 UTF-8 输出、这里按 UTF-8 读：中文 Windows 默认 GBK，父进程带 -X utf8 时会解不开报错信息
+        env={**clean, "PYTHONUTF8": "1", **env},
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         check=False,
     )
 
@@ -32,8 +33,18 @@ def test_production_rejects_placeholder_secret(secret: str | None) -> None:
     assert "SECRET_KEY" in result.stderr
 
 
+@pytest.mark.parametrize("secret", [None, "", "hysdev-secret"])
+def test_production_rejects_placeholder_storage_secret(secret: str | None) -> None:
+    env = {"DEV_MODE": "0", "SECRET_KEY": "x" * 40}
+    if secret is not None:
+        env["STORAGE_SECRET_KEY"] = secret
+    result = import_config(**env)
+    assert result.returncode != 0
+    assert "STORAGE_SECRET_KEY" in result.stderr
+
+
 def test_production_accepts_real_secret() -> None:
-    assert import_config(DEV_MODE="0", SECRET_KEY="x" * 40).returncode == 0
+    assert import_config(DEV_MODE="0", SECRET_KEY="x" * 40, STORAGE_SECRET_KEY="y" * 40).returncode == 0
 
 
 def test_dev_mode_allows_default_secret() -> None:

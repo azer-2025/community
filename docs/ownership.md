@@ -42,6 +42,7 @@
 | `dashboard` | 概览看板（B） | | | | | | ✓ |
 | `knowledge` | 知识库（A） | ✓ | | | | | 检索在 `app/agent/knowledge.py` |
 | `ai` | 多模态模型调用记录（A） | ✓ | | | | | 调用在 `app/ai/`（看图、生图、语音识别） |
+| `storage` | 对象存储（A）：上传记录、前端直传 | ✓ | | | ✓ | | ✓（演示页 `storage_demo.py`）；读写和桶定义在 `app/storage/`，一个服务一个桶 `app/storage/buckets/<域>.py`，各服务负责人加自己的文件 |
 | `meta` | 字典接口：把规则给前端（A） | | | | | | ✓ |
 | `dev` | 开发模拟接口（A） | | | | | | ✓ |
 
@@ -52,6 +53,7 @@
 | 目录 / 文件 | 功能（负责） |
 |---|---|
 | `backend/app/agent/` | 智能体运行时、知识库检索（A） |
+| `backend/app/storage/` | 对象存储读写、文件类型、命令行（A）；`buckets/<域>.py` 归该服务负责人 |
 | `mcp/gateway/`、`mcp/hello/` | MCP 网关（A） |
 | `agents/property-service/`、`agents/knowledge/`、`agents/evals/` | 物业客服智能体、FAQ、评测集（B） |
 | `agents/hello-test/` | 运行时测试智能体（A） |
@@ -81,7 +83,7 @@
 | 物业缴费 | A | `bills` | `mcp/hys_bills/` | 居民端 `services/bills/` | — |
 | 支付 | A | `payments` | — | — | — |
 | 企业端、企业知识库、办公助手 | A | `enterprise`、`enterprise_kb`、`office` | — | `web/enterprise/`（壳子与 `services/kb/`、`services/office/`） | — |
-| 多模态模型、对象存储 | A | `backend/app/ai/`、`storage` | — | — | — |
+| 多模态模型、对象存储 | A | `backend/app/ai/`、`backend/app/storage/`（已建，`docs/storage.md`） | — | — | — |
 | AI 绘画 | B | `drawing` | — | 居民端 `services/drawing/` | — |
 | 生活助手、服务商端 | B | `life` | `mcp/hys_life/` | 居民端 `services/life/`、服务商端 | — |
 | 惠民政策 | B | `policy` | `mcp/hys_policy/` | 居民端 `services/policy/` | — |

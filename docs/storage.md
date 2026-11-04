@@ -1,0 +1,95 @@
+# 对象存储
+
+照片、录音、视频等文件存在对象存储里，不进数据库、不放中台的磁盘。存储用兼容 S3 的 RustFS（D-100），中台用 boto3 调用。负责人 A（A1-48、A1-49）。
+
+## 桶：一个服务一个
+
+一个服务一个文件 `backend/app/storage/buckets/<域>.py`，文件名就是后端域名，写一个 `BUCKET = Bucket(...)`。新增服务只加文件，不改别的文件（B 的服务也在这里加自己的文件，归属照 `docs/ownership.md`）。桶名 = `STORAGE_BUCKET_PREFIX`（默认 `hys-`）+ 域名，下划线换成连字符。
+
+| 桶 | 存什么 | 负责 | 写入方式 | 单个上限 | 类型 |
+|---|---|---|---|---|---|
+| `hys-tickets` | 报修照片：居民报修、师傅完工拍的照片 | A | 前端直传 | 10 MB | JPEG、PNG、WebP、HEIC |
+| `hys-album` | AI 相册：居民上传的家庭照片 | A | 前端直传 | 20 MB | 同上 |
+| `hys-medication` | 用药提醒：药盒、药单照片 | A | 前端直传 | 10 MB | 同上 |
+| `hys-health` | AI 问诊：症状、检查单照片 | A | 前端直传 | 10 MB | 同上 |
+| `hys-security-home` | 家庭安防：告警抓拍的图片和短视频 | A | 中台写入 | 50 MB | 图片、MP4 |
+| `hys-patrol` | 视频巡检：事件截图和片段 | A | 中台写入 | 100 MB | 图片、MP4 |
+| `hys-ai` | 多模态模型：生成的图片、视频，待识别的录音 | A | 中台写入 | 200 MB | 图片、MP4、WAV、MP3、M4A |
+
+最新的以代码为准：`python -m app.storage.cli buckets`。桶都是私有的：不带签名的链接一律 403，看文件要用中台签发的临时链接（10 分钟有效）。
+
+## 前端直传：三步
+
+文件从手机直接传到存储，不经过中台，大文件不占中台的带宽和内存。
+
+1. **申请**：`POST /api/storage/uploads`，带登录令牌：
+   ```json
+   {"service": "tickets", "filename": "IMG_0012.jpg", "content_type": "image/jpeg", "size": 2345678}
+   ```
+   `content_type`、`size` 就是浏览器 `File` 对象的 `type`、`size`。中台按这个服务的桶检查类型和大小，不合格返回 400 和中文提示（如「文件不能超过 10 MB」）。合格就记一条上传记录（表 `stored_file`），返回：
+   ```json
+   {"id": 12, "url": "http://<存储地址>/hys-tickets", "fields": {"key": "2026/11/04/<随机>.jpg", "Content-Type": "image/jpeg", "policy": "…", "x-amz-signature": "…"}, "expires_in": 600}
+   ```
+2. **直传**：把 `fields` 里的字段原样放进 `FormData`，**文件放最后**（字段名 `file`），`POST` 到 `url`。成功返回 204。存储会按签名拒绝：换了路径、换了类型、大小和申请时不一样、超过 10 分钟，返回 400 / 403 和 XML 错误。
+3. **确认**：`POST /api/storage/uploads/{id}/complete`。中台读存储里的文件，核对大小、类型，再按文件开头几个字节认真实类型（防止把网页、脚本改名成 .jpg 传上来），不符就从存储删掉并返回 400。通过后返回文件信息和一个临时链接 `url`。
+
+业务接口（报修、相册……）只收确认过的文件 `id`，不收存储地址。照着写的例子：`backend/app/storage/demo.html`（开发模式下打开 `/api/dev/storage/demo`，用同一浏览器里后台登录的令牌）。
+
+现在只有后台账号能申请直传；居民会话令牌（A3-05）做好后加上居民，按 `resident:<id>` 记上传人。
+
+还没做的：没确认的上传（申请了没传、传了没确认）的定时清理；按户、按用户的访问控制（A2-65）；缩略图（A2-66）；每户的存储配额（A2-35）。
+
+## 中台自己读写
+
+```python
+from app.storage import client
+from app.storage.buckets import BUCKETS
+
+bucket = BUCKETS["security_home"]
+key = client.new_key("image/jpeg")          # 2026/11/04/<随机>.jpg，按北京日期分目录
+client.put_file(bucket, key, path, "image/jpeg")
+data = client.read(bucket, key)
+url = client.temp_link(bucket, key)          # 给前端显示，10 分钟有效
+```
+
+命令行（在 `backend` 目录）：
+
+```bash
+python -m app.storage.cli init                              # 建还没有的桶、设好跨域；已有的不动
+python -m app.storage.cli buckets                           # 各服务的桶和限制
+python -m app.storage.cli put tickets 漏水.jpg               # 上传，打印文件 id 和路径
+python -m app.storage.cli get tickets 2026/11/04/xxx.jpg --out 下载.jpg
+python -m app.storage.cli link tickets 2026/11/04/xxx.jpg   # 临时链接
+python -m app.storage.cli ls tickets --prefix 2026/11/
+```
+
+## 配置
+
+| 变量 | 默认 | 说明 |
+|---|---|---|
+| `STORAGE_ENDPOINT` | `http://127.0.0.1:9000` | 中台连存储的地址；compose 里固定为 `http://storage:9000` |
+| `STORAGE_PUBLIC_URL` | 同 `STORAGE_ENDPOINT` | 手机直传、临时链接用的地址，必须是浏览器能访问到的，如 `http://39.103.58.134:9000`。临时链接把主机名算进了签名，填错了链接打不开 |
+| `STORAGE_ACCESS_KEY`、`STORAGE_SECRET_KEY` | `hysdev`、`hysdev-secret` | 存储的账号密钥，compose 同时用它们启动 RustFS。`DEV_MODE=0` 时还用默认密钥，中台拒绝启动 |
+| `STORAGE_BUCKET_PREFIX` | `hys-` | 桶名前缀；测试用 `hys-test-` |
+| `STORAGE_CORS_ORIGINS` | `*` | 允许直传的网页来源，逗号分隔；`init` 时写进各直传桶的跨域设置 |
+| `STORAGE_PORT` | `9000` | compose 里存储对外的端口 |
+
+## 本地运行（Windows）
+
+不用 Docker，直接跑 RustFS 的 Windows 版：
+
+1. 从 https://github.com/rustfs/rustfs/releases/tag/1.0.4 下载 `rustfs-windows-x86_64-v1.0.4.zip`，解压出 `rustfs.exe`，比如放到 `%LOCALAPPDATA%\hys-rustfs\bin\`。
+2. 启动（数据放 `%LOCALAPPDATA%\hys-rustfs\data`，密钥用开发默认值）：
+   ```powershell
+   $d = "$env:LOCALAPPDATA\hys-rustfs"
+   $env:RUSTFS_ACCESS_KEY = 'hysdev'; $env:RUSTFS_SECRET_KEY = 'hysdev-secret'
+   & "$d\bin\rustfs.exe" server --address 127.0.0.1:9000 "$d\data"
+   ```
+   `http://127.0.0.1:9000/health/ready` 返回 200 就是好了。
+3. 建桶：`cd backend; python -m app.storage.cli init`。
+
+跑连真存储的测试：`$env:STORAGE_TEST_ENDPOINT='http://127.0.0.1:9000'; python -m pytest -q tests/test_storage.py`（测试用 `hys-test-` 开头的桶，不碰开发数据）。没设这个变量时这几条跳过；CI 的 `backend-test` 起了一个 RustFS，每次都跑。
+
+## 服务器
+
+`deploy/compose/storage.yml` 起 RustFS，数据在 Docker 数据卷 `hys-community_storagedata`。`deploy/deploy.sh` 每次部署先起存储，再跑 `init` 建桶。服务器 `.env` 要配好 `STORAGE_SECRET_KEY`、`STORAGE_PUBLIC_URL`，阿里云安全组放行 9000 端口（手机要直连）。

@@ -51,7 +51,7 @@
 | AI 视频巡检 | 物业 | A | `patrol` | 后台 + 摄像头 |
 | 物业缴费、支付 | 家庭居民 | A | `bills`、`payments` | 居民端（家庭管家缴费） |
 | 企业知识库、AI 办公助手、企业端壳子 | 写字楼企业 | A | `enterprise_kb`、`office`、`enterprise` | 企业端 `web/enterprise/` |
-| 多模态模型（看图、生图、语音识别）、对象存储 | 公共底座 | A | `backend/app/ai/`、`storage` | — |
+| 多模态模型（看图、生图、语音识别）、对象存储 | 公共底座 | A | `backend/app/ai/`、`backend/app/storage/`（D-100，`docs/storage.md`） | — |
 | AI 绘画 | 家庭居民 | B | `drawing` | 居民端 |
 | AI 生活助手、服务商端 | 家庭居民 | B | `life` | 居民端 + 服务商端 |
 | AI 惠民政策助手 | 家庭居民 | B | `policy` | 居民端 |

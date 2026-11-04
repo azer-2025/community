@@ -28,6 +28,23 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    # 对象存储测试连真的 RustFS（和 deploy/compose/storage.yml 同一个镜像）：直传签名、存储端拒绝、传完校验
+    services:
+      storage:
+        image: rustfs/rustfs:1.0.4
+        env:
+          RUSTFS_ACCESS_KEY: hysci
+          RUSTFS_SECRET_KEY: hysci-secret
+        ports:
+          - 9000:9000
+        options: >-
+          --health-cmd "curl -fsS http://127.0.0.1:9000/health/ready"
+          --health-interval 5s
+          --health-retries 20
+    env:
+      STORAGE_TEST_ENDPOINT: http://localhost:9000
+      STORAGE_ACCESS_KEY: hysci
+      STORAGE_SECRET_KEY: hysci-secret
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
