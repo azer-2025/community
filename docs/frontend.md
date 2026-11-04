@@ -2,7 +2,7 @@
 
 各端放在哪、怎么访问，以及居民端怎么加一个服务（B1-31）。商户端的工程与账号见 `docs/merchant.md`（B1-45）。代码规范见 `CLAUDE.md` 第 6 节，管理后台的目录见 `web/admin/README.md`。
 
-本文件由 B 维护。标「待 A 确认」的条目，A 在 Issue 里确认后改成定稿，并记入决策记录。
+本文件由 B 维护。约定已经 A 在 Issue #66 确认（D-200），要改先提 Issue 两人商定，再改本文件并记入决策记录。
 
 ## 1. 各端一览
 
@@ -11,10 +11,10 @@
 | 物业管理后台 | `web/admin/` | `/` | 物业员工（电脑） | 账号 + 密码 | B |
 | 居民端 | `web/resident/` | `/r/` | 居民（微信里打开） | 公众号网页授权 + 绑定房屋（A） | B |
 | 师傅端 | `web/worker/` | `/w/` | 维修师傅（手机） | W4 定 | B |
-| 商户端 | `web/merchant/` | `/m/`（待 A 确认） | 商户店长、店员（手机和电脑） | 手机号 + 验证码，见 `docs/merchant.md` | B |
+| 商户端 | `web/merchant/` | `/m/` | 商户店长、店员（手机和电脑） | 手机号 + 验证码，见 `docs/merchant.md` | B |
 | 企业端 | `web/enterprise/` | A 定 | 写字楼企业（电脑） | A 定 | A |
 
-- 访问路径是同一个域名下的子路径，`/r/`、`/w/` 按计划表 A3-01、A4-04 托管。
+- 访问路径是同一个域名下的子路径，`/r/`、`/w/` 按计划表 A3-01、A4-04 托管，`/m/` 由 A 和 `/r/` 一起做（D-201）。
 - 各端工程照抄 `web/admin`：同样的依赖版本、`biome.json`、`package.json` 里的 `lint`（`biome ci .`）、`fix`、`build`（`tsc --noEmit && vite build`）脚本。新端目录建好后由 A 照 `ci-merchant.yml` 加 workflow（`CLAUDE.md` 第 2 节）。
 - 本地开发端口：后台 5173、居民端 5174、师傅端 5175、商户端 5176，`/api` 都转发到 `127.0.0.1:8100`。
 
@@ -83,7 +83,7 @@ export const service: ServiceDef = {
 | `order` | 是 | 组内排序 |
 | `load` | 是 | `() => import('./routes')`，必须这样写才会单独打包 |
 | `kids` | 否 | `true` 表示儿童模式下显示；不写就不显示。儿童模式能用哪些服务按 `docs/rules/children.md`（B1-43） |
-| `agreement` | 否 | 本服务从第几版用户协议起加入。居民同意过的版本比它低时，入口照常显示，点进去先弹新版协议，同意后进入，暂不同意回首页（D-017「新增的服务不对未同意的居民启用」）。版本号格式以 A 的 `GET /api/resident/me` 为准 |
+| `agreement` | 否 | 本服务从第几版用户协议起加入。居民同意过的版本比它低时，入口照常显示，点进去先弹新版协议，同意后进入，暂不同意回首页（D-017「新增的服务不对未同意的居民启用」）。版本号是整数，和 `GET /api/resident/me` 返回的 `agreed_version` 按整数比较（D-200） |
 
 `load` 要求按需加载，是因为 19 个服务都打进首屏包会拖慢微信里第一次打开，计划表 B6 要求首屏 4G 下 2 秒内。`manifest.ts` 只放入口信息，不引入页面组件。
 
@@ -121,7 +121,7 @@ export default function AlbumRoutes() {
 - 服务不能自己定路由前缀，前缀就是目录名，两个服务不会撞路径，也不会占用壳子的路径。
 - 跳到别的服务或从别处跳进来，都用完整路径，如 `/s/parcels/`。对话里的卡片（D-015 的消息 `payload`）、模板消息里的链接也用这个路径。
 - 工程配置：Vite `base: '/r/'`，路由 `<BrowserRouter basename="/r">`，所以浏览器里的完整地址是 `/r/s/album/`。
-- 用 history 路由，不用 `#` 路由：公众号网页授权回调会在地址上拼 `code` 参数，地址里有 `#` 时参数落在 `#` 前面，要额外处理。服务器要把 `/r/` 下找不到的路径回落到 `/r/index.html`（A3-01 托管时配置，待 A 确认）。
+- 用 history 路由，不用 `#` 路由：公众号网页授权回调会在地址上拼 `code` 参数，地址里有 `#` 时参数落在 `#` 前面，要额外处理。服务器要把 `/r/` 下找不到的路径回落到 `/r/index.html`，由 A 在 A3-01 托管时配置（D-200）。
 
 ## 5. 首页宫格怎么生成
 
@@ -132,7 +132,7 @@ export default function AlbumRoutes() {
 - 以下情况居民端打开即报错（控制台写明是哪个目录），不会悄悄漏掉入口：目录里没有 `manifest.ts` 或没导出 `service`；`group` 不在上表里；目录名不合规则。
 - 新加一个服务只建目录，不改 `services.ts`、`App.tsx` 和首页。计划表 W2 的完成标准：A 加 `services/album/` 目录，首页就出现相册入口。
 
-已定的服务目录（`docs/ownership.md` 第 4 节）和建议分组。分组和顺序以 B1-32 首页宫格原型为准：
+已定的服务目录（`docs/ownership.md` 第 4 节；`services/eldercare/` 按 D-200 新增）和建议分组。分组和顺序以 B1-32 首页宫格原型为准：
 
 | 目录 | 服务 | 负责 | 建议分组 |
 |---|---|---|---|
@@ -143,6 +143,7 @@ export default function AlbumRoutes() {
 | `services/life/` | 生活助手 | B | `family` |
 | `services/parcels/` | 快递 | B | `family` |
 | `services/health/` | AI 问诊 | A | `elder` |
+| `services/eldercare/` | 银发守护：报平安、家属查看老人状态 | A（报平安）、B（老人档案） | `elder` |
 | `services/medication/` | 用药提醒 | A | `elder` |
 | `services/study/` | 成长伙伴 | B | `kids` |
 | `services/policy/` | 惠民政策 | B | `community` |
