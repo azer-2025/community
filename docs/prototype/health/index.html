@@ -399,7 +399,7 @@ h1, h2, h3, p { margin: 0; }
 <div class="viewer" id="viewer">
   <div class="top">
     <h1>AI 问诊原型</h1>
-    <span>A1-51 症状自查、科室推荐、预约、免责声明 · 演示数据，可点击 · 右侧「请 B 确认」的 10 条同 Issue 80</span>
+    <span>A1-51 症状自查、科室推荐、预约、免责声明 · 演示数据，可点击 · 右侧「请 B 确认」的 10 条同 Issue #80</span>
   </div>
 
   <nav class="side" id="side">
@@ -1004,7 +1004,7 @@ function renderAnn(page) {
   const list = (t, xs) => (xs.length ? `<h4>${t}</h4><ol>${xs.map((x) => `<li>${x}</li>`).join('')}</ol>` : '');
   $('#ann').innerHTML = `<h2>${a.t} · 本页数据</h2><p class="sub">${a.s}</p>
     <h4>区块与数据来源</h4><table><tr><th>区块</th><th>要用的数据</th><th>来源</th><th>负责</th></tr>${rows}</table>
-    ${list('请 B 确认（Issue 80）', a.q.map((k) => Q[k]))}
+    ${list('请 B 确认（Issue #80）', a.q.map((k) => Q[k]))}
     ${list('A 做的时候定 / 要注意', a.todo)}`;
 }
 
