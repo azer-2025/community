@@ -8,6 +8,7 @@
 |---|---|---|---|---|
 | 本地 | http://127.0.0.1:8100/ | http://127.0.0.1:8100/docs | SQLite `backend/data/community.db` | 自己开发、调试 |
 | 本地前端热更新 | http://127.0.0.1:5173/ | — | 同上（`/api` 转发到 8100） | 改后台页面 |
+| 本地对象存储 | http://127.0.0.1:9000（RustFS，健康检查 `/health/ready`） | — | `%LOCALAPPDATA%\hys-rustfs\data` | 照片等文件，启动见 `docs/storage.md` |
 | 本地 MCP | 网关 http://127.0.0.1:8200/mcp（健康检查 `/health`），hello 样例 8201 | — | — | 智能体联调，启动见 `mcp/README.md` |
 | 测试 | http://39.103.58.134:8100/ | http://39.103.58.134:8100/docs | PostgreSQL 16（容器内，不对外） | 合并后演示、联调、给物业看 |
 | 正式 | 未建 | — | — | W7 试点上线前建 |
@@ -21,11 +22,11 @@
 | 服务器 | 阿里云 ECS，华北2（北京），39.103.58.134，2 核 3.5G、40G 系统盘，Ubuntu |
 | 代码目录 | `/opt/hys-community`（只读部署密钥拉取 `main`，服务器上不改代码） |
 | 配置 | `/opt/hys-community/.env`（不进仓库，只有 root 能读） |
-| 容器 | `hys-community-app-1`：中台接口 + 管理后台，宿主机端口 8100<br>`hys-community-postgres-1`：PostgreSQL 16（`pgvector/pgvector:pg16`，带向量扩展），只在容器网络内，不对外开端口 |
-| 数据 | Docker 数据卷 `hys-community_pgdata`（删容器不丢；删卷数据就没了） |
+| 容器 | `hys-community-app-1`：中台接口 + 管理后台，宿主机端口 8100<br>`hys-community-postgres-1`：PostgreSQL 16（`pgvector/pgvector:pg16`，带向量扩展），只在容器网络内，不对外开端口<br>`hys-community-storage-1`：对象存储 RustFS（`rustfs/rustfs:1.0.4`），宿主机端口 9000（A1-48 起，部署后才有） |
+| 数据 | Docker 数据卷 `hys-community_pgdata`、`hys-community_storagedata`（删容器不丢；删卷数据就没了） |
 | 健康检查 | http://39.103.58.134:8100/api/health 返回 `{"ok": true, ...}` |
 | 时区 | Asia/Shanghai |
-| 对外端口 | 阿里云安全组入方向放行；本项目只用 **8100** |
+| 对外端口 | 阿里云安全组入方向放行；本项目用 **8100**，部署对象存储后加 **9000**（手机直传照片） |
 
 同一台服务器上还有别的项目（占用 80、443、8080 等端口和各自的容器、nginx 配置），**只动 `/opt/hys-community` 和 `hys-community-*` 容器**，别的不要碰。
 
@@ -50,6 +51,7 @@
 | DeepSeek API（`deepseek-flash`） | 智能体推理 | D-009 | 已接入（A1-26），A 的账号，预付费 |
 | 阿里云百炼 `text-embedding-v4` / `qwen3-rerank` | 知识库嵌入、重排序 | D-010 | 已接入（A1-27），A 的账号，北京地域 |
 | 阿里云百炼 千问 VL、通义万相、paraformer | 看图与文字识别、文生图 / 图生图 / 图生视频、录音转文字 | `docs/ai-models.md` | 已接入（A1-43～A1-47），同一个百炼密钥 |
+| 对象存储 RustFS | 照片、录音、视频，一个服务一个桶 | D-100 | 自己部署（A1-48、A1-49），见 `docs/storage.md` |
 | GitHub `azer-2025/community` | 代码、PR、CI、计划 Issue | D-006 | 使用中 |
 
 智能体运行时用到的环境变量（默认值见 `backend/app/config.py`）：
@@ -74,6 +76,7 @@
 | `DASHSCOPE_API_KEY` | 百炼嵌入、重排序、多模态模型（只用百炼 API Key，**不用**阿里云 AccessKey） | A 的阿里云账号，北京地域 | 同上 |
 | `SECRET_KEY` | 后台登录令牌签名 | A | 服务器 `.env`；本机用开发默认值即可。`DEV_MODE=0` 时没配或还是示例值，后端拒绝启动 |
 | `POSTGRES_PASSWORD` | 服务器数据库 | A | 服务器 `.env` |
+| `STORAGE_SECRET_KEY` | 对象存储（RustFS）的密钥 | A | 服务器 `.env`；本机用开发默认值即可。`DEV_MODE=0` 时还是默认值，后端拒绝启动 |
 | `MCP_GATEWAY_TOKEN` | 网关令牌（A2-13 起） | A | 服务器 `.env` |
 
 **怎么给**：A 当面或用私聊发给对方，不贴进 Issue、PR、提交信息、截图和聊天群。对方收到后设成本机用户环境变量，不要存进仓库目录下的文件（`.env` 除外，它被 `.gitignore` 排除）。

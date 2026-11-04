@@ -32,3 +32,18 @@ DASHSCOPE_API_KEY = os.getenv("DASHSCOPE_API_KEY", "")
 DASHSCOPE_BASE_URL = os.getenv("DASHSCOPE_BASE_URL", "https://dashscope.aliyuncs.com")
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "text-embedding-v4")
 RERANK_MODEL = os.getenv("RERANK_MODEL", "qwen3-rerank")
+
+# 对象存储：兼容 S3 的 RustFS（A1-48，D-100），用法见 docs/storage.md。
+# 中台用 STORAGE_ENDPOINT 读写；给浏览器的直传表单和临时链接用 STORAGE_PUBLIC_URL（手机能访问到的地址），
+# 临时链接把主机名算进了签名，这个地址必须和浏览器实际访问的一致。
+STORAGE_ENDPOINT = os.getenv("STORAGE_ENDPOINT", "http://127.0.0.1:9000")
+STORAGE_PUBLIC_URL = os.getenv("STORAGE_PUBLIC_URL", STORAGE_ENDPOINT)
+STORAGE_REGION = os.getenv("STORAGE_REGION", "us-east-1")
+STORAGE_ACCESS_KEY = os.getenv("STORAGE_ACCESS_KEY", "hysdev")
+DEV_STORAGE_SECRET_KEY = "hysdev-secret"
+STORAGE_SECRET_KEY = os.getenv("STORAGE_SECRET_KEY", DEV_STORAGE_SECRET_KEY)
+if not DEV_MODE and STORAGE_SECRET_KEY in {"", DEV_STORAGE_SECRET_KEY}:
+    raise RuntimeError("DEV_MODE=0 时必须在 .env 里把 STORAGE_SECRET_KEY 设成随机长字符串")
+STORAGE_BUCKET_PREFIX = os.getenv("STORAGE_BUCKET_PREFIX", "hys-")
+# 允许直传的网页来源（存储桶的跨域设置），逗号分隔，如 http://139.155.70.5:8100；* 表示不限
+STORAGE_CORS_ORIGINS = [o.strip() for o in os.getenv("STORAGE_CORS_ORIGINS", "*").split(",") if o.strip()]

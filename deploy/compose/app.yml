@@ -13,6 +13,10 @@ services:
     env_file: .env
     ports:
       - "${APP_PORT:-8100}:8100"
+    environment:
+      STORAGE_ENDPOINT: http://storage:9000  # 中台在容器网络里直连存储；给手机的地址是 .env 里的 STORAGE_PUBLIC_URL
     depends_on:
       postgres:
+        condition: service_healthy
+      storage:
         condition: service_healthy

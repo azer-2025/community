@@ -1,0 +1,21 @@
+# 对象存储：兼容 S3 的 RustFS（A1-48，D-100；MinIO 社区版已停止发布镜像）。由仓库根目录的 docker-compose.yml 引入，相对路径按仓库根目录算。
+# 桶由中台建：python -m app.storage.cli init（deploy/deploy.sh 每次部署都跑，已有的桶和文件不动）。用法见 docs/storage.md。
+services:
+  storage:
+    image: ${STORAGE_IMAGE:-rustfs/rustfs:1.0.4}
+    restart: unless-stopped
+    environment:
+      RUSTFS_ACCESS_KEY: ${STORAGE_ACCESS_KEY:-hysdev}
+      RUSTFS_SECRET_KEY: ${STORAGE_SECRET_KEY:-hysdev-secret}
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+    ports:
+      - "${STORAGE_PORT:-9000}:9000"  # 手机直传、临时链接都直连这个端口，服务器安全组要放开
+    volumes:
+      - storagedata:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health/ready"]
+      interval: 5s
+      retries: 20
+
+volumes:
+  storagedata:
