@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from ..models.tickets import Ticket, TicketEvent
 from ..models.workers import Worker
-from ..rules.tickets import CATEGORIES, OPEN_STATUSES, URGENCY, URGENCY_LIMIT
+from ..rules.tickets import CATEGORIES, DUE_SOON_RATIO, OPEN_STATUSES, URGENCY, URGENCY_LIMIT
 from ..timeutil import utcnow
 
 
@@ -19,8 +19,8 @@ def next_ticket_no(db: Session, at: datetime) -> str:
 
 
 def due_soon_at(urgency: str, now: datetime) -> datetime:
-    """截止时间早于这个时刻即「快到期」：剩余不足处理时限的 1/4（docs/rules/tickets.md 紧急度与处理时限）。"""
-    return now + URGENCY_LIMIT[urgency] / 4
+    """截止时间早于这个时刻即「快到期」：剩余不足处理时限的 DUE_SOON_RATIO（docs/rules/tickets.md 紧急度与处理时限）。"""
+    return now + URGENCY_LIMIT[urgency] * DUE_SOON_RATIO
 
 
 def open_ticket_counts(db: Session) -> dict[int, int]:
