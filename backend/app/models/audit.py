@@ -39,9 +39,12 @@ class AgentClient(Base):
     token_hash: Mapped[str] = mapped_column(String(100))
     scopes: Mapped[str] = mapped_column(Text)  # 允许调用的 MCP 服务名，逗号分隔
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)  # 停用后网关拒绝这个令牌（A2-13）
 
 
 class AuditLog(Base):
+    """网关每次调用工具写一条，鉴权被拒也写（A2-11、A2-14）。参数和错误入库前脱敏（services/audit.py）。"""
+
     __tablename__ = "audit_log"
     id: Mapped[int] = mapped_column(primary_key=True)
     at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
@@ -54,4 +57,6 @@ class AuditLog(Base):
     duration_ms: Mapped[int] = mapped_column(Integer)
     ok: Mapped[bool] = mapped_column(Boolean, default=True)
     error: Mapped[str] = mapped_column(Text, default="")
+    params: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)  # 工具参数，手机号、身份证号已脱敏（A2-12）
+    source: Mapped[str] = mapped_column(String(60), default="")  # 调用方 IP；鉴权被拒时用来查是谁在调（A2-14）
     resident: Mapped[Resident | None] = relationship()

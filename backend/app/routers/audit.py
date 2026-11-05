@@ -1,7 +1,7 @@
 from collections import Counter
 from datetime import datetime, timedelta
 from time import perf_counter
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -13,7 +13,7 @@ from ..deps import require
 from ..models.audit import AgentClient, AuditLog, McpService
 from ..models.houses import Resident
 from ..models.staff import Staff
-from ..security import new_agent_token
+from ..services import audit as audit_service
 from ..services import mcp_registry
 from ..timeutil import cn_date, cn_day_start, cn_today, iso, utcnow
 
@@ -28,6 +28,26 @@ class ClientIn(BaseModel):
     scopes: list[str]
 
 
+class AuthIn(BaseModel):
+    token: str = Field(max_length=200)
+
+
+class AuditIn(BaseModel):
+    """网关写的一条审计。鉴权被拒时 service、tool、risk 为空（A2-14）。"""
+
+    trace_id: str = Field(max_length=32)
+    agent: str = Field("", max_length=40)
+    resident_id: int | None = None
+    service: str = Field("", max_length=40)
+    tool: str = Field("", max_length=60)
+    risk: Literal["read", "write", "trade", ""] = ""
+    duration_ms: int = Field(0, ge=0)
+    ok: bool
+    error: str = ""
+    params: dict[str, Any] = {}
+    source: str = Field("", max_length=60)
+
+
 def log_out(a: AuditLog) -> dict:
     return {
         "id": a.id,
@@ -40,6 +60,8 @@ def log_out(a: AuditLog) -> dict:
         "duration_ms": a.duration_ms,
         "ok": a.ok,
         "error": a.error,
+        "params": a.params,
+        "source": a.source,
         "resident": f"{a.resident.name}（{a.resident.house.label}）" if a.resident else "",
     }
 
@@ -289,6 +311,7 @@ def clients(db: Session = Depends(get_db), _: Staff = Depends(admin)):
             "token_prefix": c.token_prefix,
             "scopes": c.scopes.split(","),
             "created_at": iso(c.created_at),
+            "enabled": c.enabled,
         }
         for c in db.scalars(select(AgentClient).order_by(AgentClient.id)).all()
     ]
@@ -296,15 +319,42 @@ def clients(db: Session = Depends(get_db), _: Staff = Depends(admin)):
 
 @router.post("/clients")
 def issue_client(body: ClientIn, db: Session = Depends(get_db), _: Staff = Depends(admin)):
-    if db.scalar(select(AgentClient).where(AgentClient.name == body.name)):
-        raise HTTPException(400, "同名智能体已存在")
-    token, prefix, digest = new_agent_token()
-    db.add(AgentClient(name=body.name, token_prefix=prefix, token_hash=digest, scopes=",".join(body.scopes)))
+    try:
+        return {"token": audit_service.issue_client(db, body.name, body.scopes)}
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+
+
+@router.post("/clients/{client_id}/toggle")
+def toggle_client(client_id: int, db: Session = Depends(get_db), _: Staff = Depends(admin)):
+    """停用 / 启用智能体令牌；停用后网关拒绝它的每一次调用并记审计（A2-13、A2-14）。"""
+    client = db.get(AgentClient, client_id)
+    if not client:
+        raise HTTPException(404, "智能体不存在")
+    client.enabled = not client.enabled
     db.commit()
-    return {"token": token}
+    return {"enabled": client.enabled}
 
 
 @internal.get("/ping")
 def internal_ping():
     """确认中台地址和服务令牌配对了：MCP 服务、网关部署后可以先调它试一下。"""
     return {"ok": True}
+
+
+@internal.post("/agent-auth")
+def agent_auth(body: AuthIn, db: Session = Depends(get_db)):
+    """网关校验智能体令牌（A2-13）。校验结果是数据不是错误：通过返回智能体和可调用的服务，不通过返回原因，由网关拒绝并记审计。"""
+    result = audit_service.authenticate(db, body.token)
+    if not result.ok:
+        return {"ok": False, "agent": result.agent, "reason": result.reason}
+    return {"ok": True, "agent": result.agent, "scopes": list(result.scopes)}
+
+
+@internal.post("/audit", status_code=201)
+def write_audit(body: AuditIn, db: Session = Depends(get_db)):
+    """网关每次调用工具、每次拒绝都写一条（A2-11、A2-14）；参数和错误在这里脱敏后入库（A2-12）。"""
+    if body.resident_id is not None and db.get(Resident, body.resident_id) is None:
+        raise HTTPException(422, f"居民 {body.resident_id} 不存在")
+    log = audit_service.write_log(db, **body.model_dump())
+    return {"id": log.id}

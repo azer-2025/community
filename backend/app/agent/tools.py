@@ -15,7 +15,7 @@ from ..config import MCP_GATEWAY_TOKEN, MCP_GATEWAY_URL
 
 @asynccontextmanager
 async def connect_gateway(url: str = MCP_GATEWAY_URL, token: str = MCP_GATEWAY_TOKEN) -> AsyncIterator[Client]:
-    """用官方 SDK 客户端连网关（Streamable HTTP，D-012）。令牌放 Authorization 头，网关鉴权在 A2-13 做。"""
+    """用官方 SDK 客户端连网关（Streamable HTTP，D-012）。智能体令牌放 Authorization 头，网关据此鉴权、记审计（A2-13）。"""
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     async with (
         httpx2.AsyncClient(headers=headers, timeout=httpx2.Timeout(30, read=300)) as http,

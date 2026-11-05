@@ -35,10 +35,10 @@ python -m venv .venv                 # 建议单独的虚拟环境（MCP 服务�
 .venv\Scripts\activate               # macOS / Linux：source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 
+python -m hello.server            # hello 样例 http://127.0.0.1:8201/mcp
+python -m hello.client            # 另开窗口：直连 hello（不经网关），列出工具，echo、now 各调一次
 python -m gateway.server          # 网关       http://127.0.0.1:8200/mcp ，健康检查 http://127.0.0.1:8200/health
                                   #            下游服务读 GATEWAY_SERVICES（默认 hello=http://127.0.0.1:8201/mcp）
-python -m hello.server            # hello 样例 http://127.0.0.1:8201/mcp
-python -m hello.client            # 另开窗口：列出 hello 的工具，echo、now 各调一次
 
 python -m pip install -r ..\backend\requirements.txt   # 契约测试会在进程内起中台、连测试库
 ruff check --fix . ; ruff format . ; python -m pytest -q    # 提 PR 前，和 CI 的 mcp-test 一样
@@ -46,12 +46,105 @@ ruff check --fix . ; ruff format . ; python -m pytest -q    # 提 PR 前，和 C
 
 监听地址默认 `127.0.0.1`，放进容器时设 `MCP_HOST=0.0.0.0`；端口用 `GATEWAY_PORT`、`HELLO_PORT` 改。传输方式统一 Streamable HTTP，端点 `/mcp`（D-012）。
 
+### 网关要连着中台
+
+网关校验智能体令牌、写审计日志都调中台的内部接口（A2-11～A2-14），所以先按根目录 `README.md` 把中台起来（默认 `http://127.0.0.1:8100`，网关用 `BACKEND_URL` 改），再起网关；网关和中台要配同一个 `SERVICE_TOKEN`，本地都用默认值就不用设。
+
+调网关要带智能体令牌（`Authorization: Bearer <令牌>`），没有、不对、已停用都返回 401，并记一条审计。本地联调签一个：
+
+```powershell
+cd backend
+python -m app.agent.token 测试助手 hello      # 智能体名称、可调用的服务（逗号分隔，和 GATEWAY_SERVICES 里的名字一致）
+$env:MCP_GATEWAY_TOKEN = "<上面打印的令牌>"     # 智能体运行时用它连网关；python -m app.agent.cli hello-test 就能经网关调 echo、now
+```
+
+令牌只打印这一次，库里只存哈希。管理后台「审计与计量 → 智能体令牌」也能签发、停用；每次调用（包括被拒的）在「审计日志」里查，参数里的手机号、身份证号是脱敏后的。
+
 ## 约定
 
 - 工具定义以 `docs/mcp-tools/<服务>.md` 为准，先改文档再写代码；服务写好后 `tests/test_tools_doc.py` 会逐个工具比对工具名、参数名和必填 / 可选（A1-39）。
 - 每个服务带契约测试：每个工具一组输入输出用例，提交时自动跑。
 - 业务 MCP 只调用 `backend` 的接口，不直接连数据库；调的是中台的内部接口 `/api/internal/<域>/...`，只认服务令牌（D-110）。`hys.backend.client()` 每个请求都带环境变量 `SERVICE_TOKEN`，和中台配同一个值，本地开发两边都用默认值，不用设。
 - 网关的注册表、令牌、审计日志表已在 `backend/app/models/audit.py`（`McpService`、`AgentClient`、`AuditLog`），管理后台「审计与计量」页读的就是这几张表。
+- 审计日志由网关写，工具自己不另记（CLAUDE.md 第 4 节）。网关只给智能体看、只转发令牌「可调用的服务」里的工具，所以新服务上线后要给用它的智能体令牌加上这个服务名。
+
+## 新建一个业务 MCP（照着做，A2-10）
+
+以「hys-parcels 快递」为例，换成自己的服务名。服务名 `hys-<服务>`，目录 `mcp/hys_<服务>/`（下划线），文档 `docs/mcp-tools/<服务>.md`，三者一一对应。
+
+1. **先定工具，再写代码**：照 `docs/mcp-tools/README.md` 的格式新建 `docs/mcp-tools/parcels.md`（工具名、参数、返回、风险），在 `docs/decisions/` 记一条决策，放进同一个 PR 让对方审。工具名在全部服务里唯一。
+2. **中台给 MCP 的接口**：写在自己域的 `backend/app/routers/parcels.py` 的 `internal`（`internal = APIRouter(prefix="/parcels")`），自动挂到 `/api/internal/parcels/...`，只认服务令牌（D-110）；居民编号等身份由 MCP 从上下文取了传进来，接口里按它查，测试放 `backend/tests/test_parcels.py`。
+3. **建目录**：
+
+   ```
+   mcp/hys_parcels/
+     __init__.py           # 一行说明即可
+     server.py             # 服务和工具，变量名必须叫 server（tests/test_tools_doc.py 按它找）
+     tests/__init__.py
+     tests/test_parcels.py # 契约测试
+   ```
+
+4. **写 `server.py`**（照抄改名）：
+
+   ```python
+   """hys-parcels 快递：家庭管家查快递（docs/mcp-tools/parcels.md）。
+
+   启动：cd mcp && python -m hys_parcels.server    → http://127.0.0.1:8210/mcp
+   """
+
+   import os
+   from typing import Annotated, Any
+
+   from mcp.server.mcpserver import Context, MCPServer
+   from mcp.types import ToolAnnotations
+   from pydantic import Field
+
+   from hys import backend
+   from hys.identity import current_identity
+   from hys.result import error, ok
+
+   server = MCPServer("hys-parcels", instructions="快递：查居民名下待取的快递。")
+   READ_ONLY = ToolAnnotations(read_only_hint=True)  # 读类工具标上；交易类写 meta={"risk": "trade"}；都不标算「写」
+
+
+   @server.tool(title="查快递", annotations=READ_ONLY)
+   async def list_parcels(
+       ctx: Context, status: Annotated[str, Field(description="状态：待取 / 已取")] = "待取"
+   ) -> dict[str, Any]:
+       """查当前居民的快递。"""
+       who = current_identity(ctx)  # 网关注入的身份，不接受模型传的用户编号
+       async with backend.client() as http:  # 自动带服务令牌
+           r = await http.get("/api/internal/parcels", params={"resident_id": who.user_id, "status": status})
+       if r.status_code == 404:
+           return error("not_found", "没有查到您的快递")
+       r.raise_for_status()  # 其他错误照实抛出，网关记进审计
+       return ok(r.json())
+
+
+   if __name__ == "__main__":
+       server.run(
+           "streamable-http",
+           host=os.environ.get("MCP_HOST", "127.0.0.1"),
+           port=int(os.environ.get("PARCELS_PORT", "8210")),
+       )
+   ```
+
+   - 每个工具写中文 `title` 和一句 docstring，参数用 `Annotated[..., Field(description=...)]` 写中文说明：管理后台的工具清单、智能体看到的工具说明都来自这里。
+   - 写和交易类工具带必填参数 `idempotency_key`，同一个键重复调用返回第一次的结果（`docs/mcp-tools/README.md` 通用约定）。
+   - 端口从 8202 起选一个没被占用的，写进上面「计划目录」该服务那一行的注释。
+
+5. **契约测试**：照下一节「契约测试」写，每个工具至少一条成功、一条业务失败；`python -m pytest -q` 会同时把服务和 `docs/mcp-tools/parcels.md` 逐个工具比对。
+6. **本地跑通**：
+
+   ```powershell
+   python -m hys_parcels.server                                   # 起服务
+   $env:GATEWAY_SERVICES = "hello=http://127.0.0.1:8201/mcp,hys-parcels=http://127.0.0.1:8210/mcp"
+   python -m gateway.server                                        # 网关带上新服务（A2-15 之后改从注册表读）
+   ```
+
+   给要用它的智能体令牌加上 `hys-parcels`（或用 `python -m app.agent.token` 签一个新的），在智能体的 `agent.toml` 的 `tools` 里加上工具名，用 `python -m app.agent.cli <智能体> --tools` 确认能看到，再对话试一次；管理后台「审计日志」里应该有这次调用。
+7. **管理后台接入**：「审计与计量 → MCP 服务 → 接入服务」填地址，后台会连服务读出工具清单。
+8. **提 PR 前**：`ruff check --fix . ; ruff format . ; python -m pytest -q`（mcp/ 和 backend/ 各跑一遍）。
 
 ## 契约测试
 

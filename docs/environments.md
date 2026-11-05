@@ -63,7 +63,7 @@
 | `DASHSCOPE_API_KEY` | 百炼密钥，知识库嵌入、重排序和多模态模型（看图、生图、语音识别）用，找 A 要；本机设法同上 |
 | `EMBEDDING_MODEL`、`RERANK_MODEL` | 默认 `text-embedding-v4`、`qwen3-rerank` |
 | `MCP_GATEWAY_URL` | 默认 `http://127.0.0.1:8200/mcp` |
-| `MCP_GATEWAY_TOKEN` | 网关令牌，A2-13 做鉴权后必填 |
+| `MCP_GATEWAY_TOKEN` | 智能体令牌：运行时连网关时带上，没有或已停用网关返回 401（A2-13）。管理后台「审计与计量 → 智能体令牌」或 `python -m app.agent.token` 签发，见 `agents/README.md`「新增一个智能体」 |
 | `SERVICE_TOKEN` | 服务令牌：MCP 网关和业务 MCP 调中台内部接口 `/api/internal/*` 用，中台和 MCP 服务配同一个值；本机用开发默认值即可（A2-06，D-110） |
 | `AGENT_MAX_TURNS`、`AGENT_TIMEOUT_SECONDS` | 每句话最多调几次模型（默认 6）、总时限秒数（默认 60） |
 
@@ -78,7 +78,7 @@
 | `SECRET_KEY` | 后台登录令牌签名 | A | 服务器 `.env`；本机用开发默认值即可。`DEV_MODE=0` 时没配或还是示例值，后端拒绝启动 |
 | `POSTGRES_PASSWORD` | 服务器数据库 | A | 服务器 `.env` |
 | `STORAGE_SECRET_KEY` | 对象存储（RustFS）的密钥 | A | 服务器 `.env`；本机用开发默认值即可。`DEV_MODE=0` 时还是默认值，后端拒绝启动 |
-| `MCP_GATEWAY_TOKEN` | 网关令牌（A2-13 起） | A | 服务器 `.env` |
+| `MCP_GATEWAY_TOKEN` | 智能体令牌（A2-13），网关按它认智能体、限定可调用的服务 | A 签发 | 服务器 `.env`；本机用 `python -m app.agent.token` 自己签 |
 | `SERVICE_TOKEN` | 服务令牌：中台内部接口 `/api/internal/*` 只认它（A2-06、A2-07） | A | 服务器 `.env`，中台和 MCP 服务读同一个；本机用开发默认值即可。没设或还是默认值时部署脚本拒绝部署，`DEV_MODE=0` 时后端拒绝启动 |
 | `DEPLOY_SSH_KEY` | 合并后自动部署用的 SSH 私钥（A2-05），在服务器上只能执行部署脚本 | A | GitHub 仓库 Actions Secrets；不在任何人电脑上留存，换法见 `docs/deploy.md`「自动部署怎么接的」 |
 

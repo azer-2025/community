@@ -42,6 +42,8 @@ interface Log {
   duration_ms: number;
   ok: boolean;
   error: string;
+  params: Record<string, unknown>;
+  source: string;
   resident: string;
 }
 interface Client {
@@ -50,6 +52,7 @@ interface Client {
   token_prefix: string;
   scopes: string[];
   created_at: string;
+  enabled: boolean;
 }
 
 type Tab = 'usage' | 'audit' | 'services' | 'clients';
@@ -249,21 +252,42 @@ function AuditTab() {
               {data.items.map((a) => (
                 <tr key={a.id}>
                   <td className="nowrap">{fmtTime(a.at)}</td>
-                  <td>{a.agent}</td>
                   <td>
-                    <span className="mono-soft">
-                      {a.service.replace('hys-', '')}.{a.tool}
+                    {a.agent || <span className="muted">未识别</span>}
+                    {!a.tool && a.source && <div className="audit-sub mono">来自 {a.source}</div>}
+                  </td>
+                  <td>
+                    {a.tool ? (
+                      <span className="mono-soft">
+                        {a.service && `${a.service.replace('hys-', '')}.`}
+                        {a.tool}
+                      </span>
+                    ) : (
+                      <span className="muted">令牌校验</span>
+                    )}
+                    {Object.keys(a.params).length > 0 && (
+                      <div className="audit-sub mono" title={JSON.stringify(a.params, null, 2)}>
+                        {JSON.stringify(a.params)}
+                      </div>
+                    )}
+                  </td>
+                  <td>
+                    {a.risk ? (
+                      <Badge tone={a.risk === 'read' ? 'gray' : a.risk === 'write' ? 'blue' : 'red'}>
+                        {{ read: '读', write: '写', trade: '交易' }[a.risk] ?? a.risk}
+                      </Badge>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
+                  <td className="sub-inline nowrap">{a.resident || '—'}</td>
+                  <td className="r nowrap">{a.duration_ms} ms</td>
+                  <td>{a.ok ? <Badge tone="green">成功</Badge> : <Badge tone="red">{a.error}</Badge>}</td>
+                  <td className="mono muted">
+                    <span className="audit-trace" title={a.trace_id}>
+                      {a.trace_id}
                     </span>
                   </td>
-                  <td>
-                    <Badge tone={a.risk === 'read' ? 'gray' : a.risk === 'write' ? 'blue' : 'red'}>
-                      {{ read: '读', write: '写', trade: '交易' }[a.risk] ?? a.risk}
-                    </Badge>
-                  </td>
-                  <td className="sub-inline">{a.resident || '—'}</td>
-                  <td className="r">{a.duration_ms} ms</td>
-                  <td>{a.ok ? <Badge tone="green">成功</Badge> : <Badge tone="red">{a.error}</Badge>}</td>
-                  <td className="mono muted">{a.trace_id}</td>
                 </tr>
               ))}
             </tbody>
@@ -296,6 +320,15 @@ function ClientsTab() {
   const [name, setName] = useState('');
   const [scopes, setScopes] = useState<string[]>([]);
   const [issued, setIssued] = useState('');
+  const toggle = async (c: Client) => {
+    try {
+      await api(`/api/platform/clients/${c.id}/toggle`, { method: 'POST' });
+      toast(c.enabled ? `已停用 ${c.name}，网关会拒绝它的调用` : `已启用 ${c.name}`);
+      reload();
+    } catch (e) {
+      toast((e as Error).message, 'err');
+    }
+  };
   const submit = async () => {
     try {
       const r = await api<{ token: string }>('/api/platform/clients', { method: 'POST', json: { name, scopes } });
@@ -327,11 +360,12 @@ function ClientsTab() {
                 <th>令牌</th>
                 <th>可调用的 MCP 服务</th>
                 <th>签发时间</th>
+                <th>状态</th>
               </tr>
             </thead>
             <tbody>
               {list.map((c) => (
-                <tr key={c.id}>
+                <tr key={c.id} className={c.enabled ? undefined : 'row-off'}>
                   <td>
                     <strong>{c.name}</strong>
                   </td>
@@ -344,13 +378,27 @@ function ClientsTab() {
                     </div>
                   </td>
                   <td className="nowrap">{fmtTime(c.created_at, true)}</td>
+                  <td>
+                    <label className="switch-row">
+                      <input
+                        type="checkbox"
+                        className="switch"
+                        checked={c.enabled}
+                        onChange={() => toggle(c)}
+                        aria-label={c.enabled ? `停用 ${c.name}` : `启用 ${c.name}`}
+                      />
+                      {c.enabled ? '启用中' : '已停用'}
+                    </label>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
       </div>
-      <p className="foot-note">网关只认令牌对应的服务范围；居民身份由网关注入，不接受智能体传入的用户编号。</p>
+      <p className="foot-note">
+        网关只认令牌对应的服务范围，停用后网关拒绝这个令牌的每一次调用，并记进审计日志；居民身份由网关注入，不接受智能体传入的用户编号。
+      </p>
       <Presence>
         {creating && (
           <Modal
