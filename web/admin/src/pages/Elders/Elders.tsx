@@ -3,7 +3,19 @@ import { useState } from 'react';
 import { api } from '../../api/client';
 import type { Contact, Elder } from '../../api/elders';
 import type { HouseOption } from '../../api/houses';
-import { Badge, Field, Loading, Modal, PageHead, Presence, useLoad, useToast } from '../../components';
+import {
+  Badge,
+  Field,
+  isMobile,
+  Loading,
+  Modal,
+  needText,
+  PageHead,
+  Presence,
+  useLoad,
+  useToast,
+  useValidation,
+} from '../../components';
 import { fmtTime } from '../../format';
 import { useSession } from '../../session';
 import './elders.css';
@@ -181,7 +193,16 @@ function ElderForm({
   );
   const setC = (i: number, patch: Partial<Contact>) =>
     setContacts(contacts.map((c, j) => (i === j ? { ...c, ...patch } : c)));
+  const badContact = contacts.findIndex((c) => !c.name.trim() || !isMobile(c.phone));
+  const v = useValidation({
+    name: needText(f.name, '姓名'),
+    age: (f.age < 50 || f.age > 120) && '年龄要在 50～120 岁之间',
+    phone: f.phone && !isMobile(f.phone) && '电话要 11 位手机号，1 开头',
+    house_id: !f.house_id && '请选择房屋',
+    contacts: badContact >= 0 && `第 ${badContact + 1} 位联系人：姓名和 11 位手机号都要填`,
+  });
   const submit = async () => {
+    if (!v.check()) return;
     try {
       await api(elder ? `/api/elders/${elder.id}` : '/api/elders', {
         method: elder ? 'PUT' : 'POST',
@@ -214,21 +235,29 @@ function ElderForm({
     >
       <fieldset disabled={ro} className="plain">
         <div className="form-grid three">
-          <Field label="姓名">
+          <Field label="姓名" required error={v.err('name')}>
             <input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
           </Field>
-          <Field label="年龄">
+          <Field label="年龄" required error={v.err('age')}>
             <input
               className="input"
               type="number"
+              min={50}
+              max={120}
               value={f.age}
               onChange={(e) => setF({ ...f, age: +e.target.value })}
             />
           </Field>
-          <Field label="本人电话">
-            <input className="input" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
+          <Field label="本人电话" error={v.err('phone')} hint="选填">
+            <input
+              className="input"
+              inputMode="numeric"
+              maxLength={11}
+              value={f.phone}
+              onChange={(e) => setF({ ...f, phone: e.target.value.replace(/\D/g, '') })}
+            />
           </Field>
-          <Field label="房屋">
+          <Field label="房屋" required error={v.err('house_id')}>
             <select className="input" value={f.house_id} onChange={(e) => setF({ ...f, house_id: +e.target.value })}>
               <option value={0}>选择房屋</option>
               {houses.map((h) => (
@@ -238,7 +267,7 @@ function ElderForm({
               ))}
             </select>
           </Field>
-          <Field label="呼救设备编号">
+          <Field label="呼救设备编号" hint="还没装设备可以先空着">
             <input
               className="input mono"
               value={f.device_id}
@@ -246,7 +275,7 @@ function ElderForm({
               placeholder="SOS-1001"
             />
           </Field>
-          <Field label="每日报平安时间">
+          <Field label="每日报平安时间" required>
             <input
               className="input"
               type="time"
@@ -296,7 +325,7 @@ function ElderForm({
         )}
 
         <h4 className="sec-title">
-          家属联系人 <small className="muted">按顺序拨打，第一位最先通知</small>
+          家属联系人<em className="field-req">*</em> <small className="muted">按顺序拨打，第一位最先通知</small>
         </h4>
         {contacts.map((c, i) => (
           <div className="contact-row" key={i}>
@@ -310,8 +339,10 @@ function ElderForm({
             <input
               className="input"
               placeholder="手机号"
+              inputMode="numeric"
+              maxLength={11}
               value={c.phone}
-              onChange={(e) => setC(i, { phone: e.target.value })}
+              onChange={(e) => setC(i, { phone: e.target.value.replace(/\D/g, '') })}
             />
             <select className="input" value={c.relation} onChange={(e) => setC(i, { relation: e.target.value })}>
               {['儿子', '女儿', '儿媳', '女婿', '孙子', '孙女', '配偶', '其他'].map((r) => (
@@ -329,6 +360,7 @@ function ElderForm({
             )}
           </div>
         ))}
+        {v.err('contacts') && <p className="field-error elders-contacts-error">{v.err('contacts')}</p>}
         {editable && contacts.length < 4 && (
           <button
             type="button"

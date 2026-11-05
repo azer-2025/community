@@ -1,0 +1,13 @@
+.oplogs-dates {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.oplogs-dates .input.sm {
+  min-width: 140px;
+}
+.oplogs-detail {
+  min-width: 200px;
+  color: var(--label2);
+  line-height: 1.5;
+}

@@ -630,6 +630,22 @@ select.input {
   font-size: 12px;
   color: var(--label3);
 }
+.field-req {
+  margin-left: 3px;
+  font-style: normal;
+  color: var(--red);
+}
+.field-error {
+  font-size: 12px;
+  color: var(--red);
+}
+.field.has-error .input {
+  border-color: rgba(255, 59, 48, 0.6);
+}
+.field.has-error .input:focus {
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.14);
+}
 .form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1109,6 +1125,12 @@ details.more summary {
   .grid-2,
   .grid-2-1 {
     grid-template-columns: 1fr;
+  }
+}
+/* 平板上表格比卡片宽时，在卡片里左右滑动看全，不被裁掉（B2-04） */
+@media (max-width: 1100px) {
+  .card:has(> .table) {
+    overflow-x: auto;
   }
 }
 @media (max-width: 900px) {

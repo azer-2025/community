@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
@@ -12,6 +12,7 @@ from ..models.workers import Worker
 from ..rules.tickets import CATEGORIES, OPEN_STATUSES, TICKET_STATUS, TICKET_TRANSITIONS, URGENCY_LIMIT
 from ..serial.tickets import ticket_out
 from ..serial.workers import worker_out
+from ..services.staff import log_operation
 from ..services.tickets import (
     assign_ticket,
     create_resident_ticket,
@@ -88,6 +89,22 @@ def _get_many(db: Session, ids: list[int]) -> list[Ticket]:
     return [found[i] for i in ids]
 
 
+def _assign_logged(db: Session, request: Request, staff: Staff, ticket: Ticket, worker: Worker, note: str) -> None:
+    """派单或改派，并记操作日志（B2-08）。"""
+    previous = ticket.worker
+    assign_ticket(db, ticket, worker, staff.name, note)
+    detail = f"{previous.name} → {worker.name}" if previous else worker.name
+    action = "ticket_reassign" if previous else "ticket_assign"
+    log_operation(db, request, staff, action, f"工单 {ticket.no}", f"{detail}{'；' + note if note else ''}")
+
+
+def _close_logged(db: Session, request: Request, staff: Staff, ticket: Ticket, status: str, note: str) -> None:
+    """改工单状态；关闭工单记操作日志（B2-08）。"""
+    _set_status(ticket, status, note, staff.name)
+    if status == "closed":
+        log_operation(db, request, staff, "ticket_close", f"工单 {ticket.no}", note)
+
+
 def _set_status(ticket: Ticket, status: str, note: str, actor: str) -> None:
     if status not in TICKET_TRANSITIONS[ticket.status]:
         raise HTTPException(
@@ -158,22 +175,22 @@ def new_ticket(
 # 批量操作（B1-17）：全部能做才一起提交，有一张不行就整批不做，并说明是哪一张、为什么。
 # 要写在 /{ticket_id}/… 之前，否则 /batch/assign 会被当成 ticket_id=batch 匹配
 @router.post("/batch/close")
-def batch_close(body: BatchCloseIn, db: Session = Depends(get_db), staff: Staff = Depends(editors)):
+def batch_close(body: BatchCloseIn, request: Request, db: Session = Depends(get_db), staff: Staff = Depends(editors)):
     tickets = _get_many(db, body.ids)
     for ticket in tickets:
-        _set_status(ticket, "closed", body.note, staff.name)
+        _close_logged(db, request, staff, ticket, "closed", body.note)
     db.commit()
     return [ticket_out(t) for t in tickets]
 
 
 @router.post("/batch/assign")
-def batch_assign(body: BatchAssignIn, db: Session = Depends(get_db), staff: Staff = Depends(editors)):
+def batch_assign(body: BatchAssignIn, request: Request, db: Session = Depends(get_db), staff: Staff = Depends(editors)):
     worker = db.get(Worker, body.worker_id)
     if not worker:
         raise HTTPException(400, "师傅不存在")
     tickets = _get_many(db, body.ids)
     for ticket in tickets:
-        assign_ticket(db, ticket, worker, staff.name, body.note)
+        _assign_logged(db, request, staff, ticket, worker, body.note)
     db.commit()
     return [ticket_out(t) for t in tickets]
 
@@ -197,20 +214,24 @@ def candidates(ticket_id: int, db: Session = Depends(get_db), _: Staff = Depends
 
 
 @router.post("/{ticket_id}/assign")
-def assign(ticket_id: int, body: AssignIn, db: Session = Depends(get_db), staff: Staff = Depends(editors)):
+def assign(
+    ticket_id: int, body: AssignIn, request: Request, db: Session = Depends(get_db), staff: Staff = Depends(editors)
+):
     ticket = _get(db, ticket_id)
     worker = db.get(Worker, body.worker_id)
     if not worker:
         raise HTTPException(400, "师傅不存在")
-    assign_ticket(db, ticket, worker, staff.name, body.note)
+    _assign_logged(db, request, staff, ticket, worker, body.note)
     db.commit()
     return ticket_out(ticket, detail=True)
 
 
 @router.post("/{ticket_id}/status")
-def change_status(ticket_id: int, body: StatusIn, db: Session = Depends(get_db), staff: Staff = Depends(editors)):
+def change_status(
+    ticket_id: int, body: StatusIn, request: Request, db: Session = Depends(get_db), staff: Staff = Depends(editors)
+):
     ticket = _get(db, ticket_id)
-    _set_status(ticket, body.status, body.note, staff.name)
+    _close_logged(db, request, staff, ticket, body.status, body.note)
     db.commit()
     return ticket_out(ticket, detail=True)
 

@@ -17,6 +17,7 @@ ACCOUNTS = [
     ("zhuguan", "陈主管", "supervisor"),
     ("zhiban", "刘值班", "duty"),
     ("kefu", "王客服", "cs"),
+    ("wangge", "孙网格", "grid"),
 ]
 
 

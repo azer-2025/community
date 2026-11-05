@@ -18,7 +18,7 @@ router = APIRouter(prefix="/api/workers", tags=["师傅"])
 
 class WorkerIn(BaseModel):
     name: str = Field(min_length=1, max_length=40)
-    phone: str
+    phone: str = Field(pattern=r"^1\d{10}$")
     skills: list[str]
     area: str = ""
     shift_days: str = "12345"

@@ -212,6 +212,11 @@
     justify-content: center;
     position: relative;
   }
+  .side-user {
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 0;
+  }
   .nav-badge {
     position: absolute;
     top: 0;

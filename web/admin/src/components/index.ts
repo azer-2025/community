@@ -8,3 +8,4 @@ export { Pager } from './Pager';
 export { Segmented } from './Segmented';
 export { ToastHost, useToast } from './Toast';
 export { useLoad } from './useLoad';
+export { isMobile, needText, useValidation } from './useValidation';

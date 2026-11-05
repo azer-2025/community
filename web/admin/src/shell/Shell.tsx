@@ -1,4 +1,4 @@
-import { LogOut, Siren } from 'lucide-react';
+import { KeyRound, LogOut, Siren } from 'lucide-react';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { Navigate, NavLink, Route, Routes, useNavigate } from 'react-router-dom';
 import type { Alert } from '../api/alerts';
@@ -8,6 +8,7 @@ import { Modal, Presence } from '../components';
 import { ago } from '../format';
 import { allowed, homeFor, NAV } from '../nav';
 import { useSession } from '../session';
+import ChangePassword from './ChangePassword';
 import './shell.css';
 
 /** 登录后的外壳：左侧菜单、页面路由、新告警弹窗。菜单和路由由 nav.ts 从各页面目录自动汇总。 */
@@ -20,6 +21,7 @@ export default function Shell() {
   const watchHandoffs = me.role === 'admin' || me.role === 'cs';
   const { counts, incoming, offline, dismiss } = usePulse(watchAlerts, watchHandoffs);
   const navigate = useNavigate();
+  const [changing, setChanging] = useState(false);
 
   return (
     <div className="shell">
@@ -62,7 +64,10 @@ export default function Shell() {
             <strong>{me.name}</strong>
             <small>{me.role_name}</small>
           </div>
-          <button className="icon-btn" title="退出登录" onClick={logout}>
+          <button className="icon-btn" title="修改密码" aria-label="修改密码" onClick={() => setChanging(true)}>
+            <KeyRound size={16} />
+          </button>
+          <button className="icon-btn" title="退出登录" aria-label="退出登录" onClick={logout}>
             <LogOut size={16} />
           </button>
         </div>
@@ -78,6 +83,7 @@ export default function Shell() {
           <Route path="*" element={<Navigate to={homeFor(me.role)} replace />} />
         </Routes>
       </main>
+      <Presence>{changing && <ChangePassword onClose={() => setChanging(false)} />}</Presence>
       <Presence>
         {incoming && (
           <Modal
