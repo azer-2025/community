@@ -1,0 +1,8 @@
+// 居民端公共组件（B2-20 设计规范，用法见 web/resident/README.md）。各服务只从这里引用，不引用别的服务目录
+export { Button } from './Button';
+export { ErrorBoundary } from './ErrorBoundary';
+export { ComingSoon, Empty, ErrorState, Loading } from './feedback';
+export { NavBar, useTitle } from './NavBar';
+export { Pill } from './Pill';
+export { ToastHost, useToast } from './Toast';
+export { useLoad } from './useLoad';

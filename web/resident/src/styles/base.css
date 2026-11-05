@@ -1,0 +1,337 @@
+/*
+ * 居民端设计规范（B2-20）：颜色、字号、间距、圆角和公共组件的样式。沿用居民端原型（docs/prototype/resident/）。
+ * 各服务只用这里的变量，不改本文件；要加新的公共样式提 Issue 给 B。用法见 web/resident/README.md。
+ */
+:root {
+  /* 颜色 */
+  --brand: #0f7b6c;
+  --brand-h: #0b6a5d;
+  --brand-t: #e7f2f0;
+  --bg: #f5f5f7;
+  --card: #fff;
+  --label: #1d1d1f;
+  --label2: #515154;
+  --label3: #86868b;
+  --sep: rgba(0, 0, 0, 0.08);
+  --fill: #ececf0;
+  --red: #d70015;
+  --red-t: #ffeceb;
+  --orange: #a85a00;
+  --orange-t: #fff2e0;
+  --blue: #0062cc;
+  --blue-t: #e8f2ff;
+  --green: #1f7a36;
+  --green-t: #e6f6ea;
+
+  /* 字号：正文 17px 起（老人也看得清），最小 13px 只用于辅助说明 */
+  --fs-title: 26px;
+  --fs-h1: 19px;
+  --fs-h2: 17px;
+  --fs-body: 17px;
+  --fs-sub: 15px;
+  --fs-small: 13px;
+
+  /* 间距：4 的倍数 */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+
+  /* 圆角、可点区域、动效 */
+  --r-s: 8px;
+  --r-m: 12px;
+  --r-l: 16px;
+  --tap: 44px;
+  --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* 全面屏底部安全区 */
+  --safe-b: env(safe-area-inset-bottom, 0px);
+
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--label);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  /* 整页不滚动、下拉不露出「此网页由 … 提供」，滚动只发生在 .r-scroll 里 */
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+/* ---------- 页面骨架：顶栏 + 滚动区（+ 底部导航） ---------- */
+#root {
+  max-width: 560px;
+  margin: 0 auto;
+}
+.r-page {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.r-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: calc(var(--sp-6) + var(--safe-b));
+}
+
+/* ---------- 顶栏 ---------- */
+.r-nav {
+  flex: none;
+  height: 48px;
+  display: grid;
+  grid-template-columns: 64px 1fr 64px;
+  align-items: center;
+  background: rgba(245, 245, 247, 0.94);
+  border-bottom: 1px solid var(--sep);
+}
+.r-nav h1 {
+  font-size: var(--fs-h2);
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.r-nav-back {
+  border: 0;
+  background: none;
+  width: var(--tap);
+  height: var(--tap);
+  margin-left: var(--sp-1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--brand);
+  border-radius: var(--r-m);
+}
+.r-nav-back:active {
+  background: var(--fill);
+}
+.r-nav-right {
+  display: flex;
+  justify-content: flex-end;
+  padding-right: var(--sp-3);
+  font-size: var(--fs-sub);
+  color: var(--brand);
+}
+
+/* ---------- 卡片、列表 ---------- */
+.r-card {
+  background: var(--card);
+  border-radius: var(--r-l);
+  margin: var(--sp-3) var(--sp-4) 0;
+  padding: var(--sp-4);
+}
+.r-sec-title {
+  font-size: var(--fs-h1);
+  font-weight: 650;
+  margin: var(--sp-6) var(--sp-5) var(--sp-2);
+}
+
+/* ---------- 按钮 ---------- */
+.r-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+  padding: 0 var(--sp-5);
+  border: 0;
+  border-radius: var(--r-m);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  background: var(--brand);
+  color: #fff;
+  transition:
+    transform 0.12s var(--ease-out),
+    background-color 0.12s;
+}
+.r-btn:active:not(:disabled) {
+  transform: scale(0.97);
+  background: var(--brand-h);
+}
+.r-btn.ghost {
+  background: var(--fill);
+  color: var(--label);
+  font-weight: 500;
+}
+.r-btn.ghost:active:not(:disabled) {
+  background: #e2e2e7;
+}
+.r-btn.danger {
+  background: var(--red);
+}
+.r-btn.danger:active:not(:disabled) {
+  background: #b80012;
+}
+.r-btn.block {
+  display: flex;
+  width: 100%;
+  min-height: 50px;
+}
+.r-btn:disabled {
+  background: var(--fill);
+  color: var(--label3);
+  cursor: default;
+}
+.r-btn[aria-busy] {
+  background: var(--brand);
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* ---------- 状态标签 ---------- */
+.r-pill {
+  display: inline-block;
+  font-size: var(--fs-small);
+  line-height: 22px;
+  padding: 0 var(--sp-2);
+  border-radius: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.r-pill.red {
+  background: var(--red-t);
+  color: var(--red);
+}
+.r-pill.orange {
+  background: var(--orange-t);
+  color: var(--orange);
+}
+.r-pill.blue {
+  background: var(--blue-t);
+  color: var(--blue);
+}
+.r-pill.green {
+  background: var(--green-t);
+  color: var(--green);
+}
+.r-pill.gray {
+  background: var(--fill);
+  color: var(--label2);
+}
+
+/* ---------- 加载、空、出错、未开放 ---------- */
+.r-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  padding: 64px var(--sp-6);
+  text-align: center;
+  font-size: var(--fs-sub);
+  color: var(--label3);
+}
+.r-state p {
+  font-size: var(--fs-body);
+  color: var(--label2);
+}
+.r-state small {
+  font-size: var(--fs-small);
+}
+.r-state.loading {
+  flex-direction: row;
+  gap: var(--sp-2);
+  animation: r-fade-in 0.2s 0.3s both;
+}
+.r-state.err svg {
+  color: var(--red);
+}
+.r-state.soon svg {
+  color: var(--label3);
+}
+.r-spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: r-spin 0.7s linear infinite;
+  flex: none;
+}
+@keyframes r-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes r-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- 轻提示 ---------- */
+.r-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(120px + var(--safe-b));
+  max-width: min(320px, calc(100vw - 48px));
+  transform: translate(-50%, 8px);
+  padding: 10px 16px;
+  border-radius: var(--r-m);
+  background: rgba(29, 29, 31, 0.9);
+  color: #fff;
+  font-size: var(--fs-sub);
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.2s,
+    transform 0.24s var(--ease-out);
+  z-index: 100;
+}
+.r-toast.on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .r-btn,
+  .r-toast {
+    transition: opacity 0.2s;
+  }
+  .r-btn:active:not(:disabled) {
+    transform: none;
+  }
+}

@@ -10,7 +10,7 @@
 |---|---|---|
 | `backend/` | 中台接口（FastAPI）：工单、派单、银发守护、通知活动、坐席、审计计量、账号 | ✅ 可运行，带演示数据 |
 | `web/admin/` | 物业管理后台（React + Vite），按角色显示菜单 | ✅ 可运行 |
-| `web/resident/` | 居民端 H5（公众号菜单进入的对话页） | ⬜ W3 |
+| `web/resident/` | 居民端 H5：首页服务宫格、底部导航、公共组件；对话、工单等页面 W3 起 | 🚧 壳子可运行 |
 | `web/worker/` | 师傅端 H5 | ⬜ W4 |
 | `mcp/` | MCP 网关与各业务 MCP 服务 | ⬜ W1–W6 |
 | `agents/` | 智能体提示词、知识库资料、评测集 | ⬜ W2 起 |
@@ -48,7 +48,7 @@ python -m uvicorn app.main:app --port 8100
 | zhiban | 值班员 | 概览、工单、值班告警、老人档案（只读） |
 | kefu | 物业客服 | 概览、工单、人工坐席 |
 
-改前端时可以开热更新：`npm run dev --prefix web/admin`，打开 http://127.0.0.1:5173/ ，`/api` 会转发到 8100。
+改前端时可以开热更新：`npm run dev --prefix web/admin`，打开 http://127.0.0.1:5173/ ，`/api` 会转发到 8100。居民端是 `npm run dev --prefix web/resident`，打开 http://127.0.0.1:5174/r/ （先 `npm ci --prefix web/resident`），说明见 `web/resident/README.md`。
 
 演示数据想重来：停掉服务，删除 `backend/data/community.db`，再跑一次 `python -m alembic upgrade head` 后启动。
 
