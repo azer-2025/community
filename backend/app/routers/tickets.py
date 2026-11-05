@@ -12,10 +12,18 @@ from ..models.workers import Worker
 from ..rules.tickets import CATEGORIES, OPEN_STATUSES, TICKET_STATUS, TICKET_TRANSITIONS, URGENCY_LIMIT
 from ..serial.tickets import ticket_out
 from ..serial.workers import worker_out
-from ..services.tickets import assign_ticket, create_ticket, due_soon_at, recommend_workers
-from ..timeutil import utcnow
+from ..services.tickets import (
+    assign_ticket,
+    create_resident_ticket,
+    create_ticket,
+    due_soon_at,
+    recommend_workers,
+)
+from ..timeutil import cn_iso, utcnow
 
 router = APIRouter(prefix="/api/tickets", tags=["工单"])
+# 内部接口：main.py 挂到 /api/internal/tickets，只认服务令牌，给工单 MCP（mcp/hys_ticket/）用
+internal = APIRouter(prefix="/tickets", tags=["内部：工单"])
 readers = require("manager", "supervisor", "duty", "cs")
 editors = require("manager", "supervisor")
 
@@ -27,6 +35,18 @@ class TicketIn(BaseModel):
     urgency: str = "normal"
     title: str = Field(min_length=2, max_length=100)
     description: str = ""
+
+
+class ResidentTicketIn(BaseModel):
+    """居民报修：resident_id、house_id 是 MCP 从网关注入的身份里取的，不是模型填的。"""
+
+    resident_id: int
+    house_id: int
+    category: str
+    urgency: str
+    title: str
+    description: str = ""
+    photos: list[str] = []
 
 
 class AssignIn(BaseModel):
@@ -193,3 +213,18 @@ def change_status(ticket_id: int, body: StatusIn, db: Session = Depends(get_db),
     _set_status(ticket, body.status, body.note, staff.name)
     db.commit()
     return ticket_out(ticket, detail=True)
+
+
+@internal.post("", status_code=201)
+def resident_ticket(body: ResidentTicketIn, db: Session = Depends(get_db)):
+    """居民经智能体报修建单（A2-23、A2-24）：没绑定这套房返回 403，分类、紧急度等不合规则返回 400，
+    detail 都是能直接转告居民的话。"""
+    ticket = create_resident_ticket(db, **body.model_dump())
+    db.commit()
+    return {
+        "ticket_no": ticket.no,
+        "title": ticket.title,
+        "category": ticket.category,
+        "urgency": ticket.urgency,
+        "due_at": cn_iso(ticket.due_at),  # 北京时间：模型照着念给居民
+    }

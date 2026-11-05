@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from ..models.houses import Resident
 from ..models.tickets import Ticket, TicketEvent
 from ..models.workers import Worker
 from ..rules.tickets import CATEGORIES, DUE_SOON_RATIO, OPEN_STATUSES, URGENCY, URGENCY_LIMIT
@@ -57,9 +58,10 @@ def create_ticket(
     at: datetime | None = None,
 ) -> Ticket:
     if category not in CATEGORIES:
-        raise HTTPException(400, f"未知的报修分类：{category}")
+        raise HTTPException(400, f"报修分类只能是：{'、'.join(CATEGORIES)}，没有「{category}」")
     if urgency not in URGENCY:
-        raise HTTPException(400, f"未知的紧急度：{urgency}")
+        choices = "、".join(f"{key}（{label}）" for key, label in URGENCY.items())
+        raise HTTPException(400, f"紧急度只能是：{choices}，没有「{urgency}」")
     at = at or utcnow()
     ticket = Ticket(
         no=next_ticket_no(db, at),
@@ -76,6 +78,54 @@ def create_ticket(
     ticket.events.append(TicketEvent(at=at, actor=actor, action="建单", note=f"{URGENCY[urgency]} · {category}"))
     db.add(ticket)
     db.flush()
+    return ticket
+
+
+# 居民报修的输入上限：标题是 ticket.title 的列宽；描述、照片是防止一次塞进过多内容的技术上限，不是业务规则
+TITLE_LENGTH = (2, 100)
+DESCRIPTION_MAX = 2000
+PHOTOS_MAX = 9  # 微信一次最多选 9 张
+
+
+def create_resident_ticket(
+    db: Session,
+    *,
+    resident_id: int,
+    house_id: int,
+    category: str,
+    urgency: str,
+    title: str,
+    description: str,
+    photos: list[str],
+) -> Ticket:
+    """居民经智能体报修建单（A2-23）：只能给自己已绑定的当前房屋建单，照片记在「建单」这条处理记录上。
+
+    居民和房屋来自网关注入的身份（MCP 从上下文取了传进来），这里再核对一次绑定关系：
+    居民不存在、没绑定、或现在绑的不是这套房，都按 403 拒绝。
+    """
+    resident = db.get(Resident, resident_id)
+    if resident is None or not resident.activated or resident.house_id != house_id:
+        raise HTTPException(403, "您还没有绑定这套房屋，绑定后才能报修")
+    title = title.strip()
+    low, high = TITLE_LENGTH
+    if not low <= len(title) <= high:
+        raise HTTPException(400, f"标题要写 {low}～{high} 个字，说清是什么坏了")
+    if len(description) > DESCRIPTION_MAX:
+        raise HTTPException(400, f"问题描述最多 {DESCRIPTION_MAX} 个字")
+    if len(photos) > PHOTOS_MAX:
+        raise HTTPException(400, f"照片最多 {PHOTOS_MAX} 张")
+    ticket = create_ticket(
+        db,
+        house_id=house_id,
+        resident_id=resident.id,
+        category=category,
+        urgency=urgency,
+        title=title,
+        description=description.strip(),
+        source="ai",
+        actor=resident.name,
+    )
+    ticket.events[0].photos = photos
     return ticket
 
 

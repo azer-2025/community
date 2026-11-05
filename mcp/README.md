@@ -11,7 +11,7 @@ mcp/
   hys/                  # 各业务 MCP 共用：身份（identity）、返回格式（result）、调中台（backend）、契约测试工具（testing）
   conftest.py           # 契约测试夹具：测试库（backend）、测试库里的居民身份（resident）
   hys_identity/         # W2：身份与授权
-  hys_ticket/           # W2 模拟版 → W3 正式版
+  hys_ticket/           # 8202；W2 建单 create_ticket（A2-23～A2-25），查进度、取消、催单、评价归 B
   hys_notify/           # W4
   hys_eldercare/        # W5
   hys_handoff/          # W6（B）
@@ -37,6 +37,7 @@ python -m pip install -r requirements-dev.txt
 
 python -m hello.server            # hello 样例 http://127.0.0.1:8201/mcp
 python -m hello.client            # 另开窗口：直连 hello（不经网关），列出工具，echo、now 各调一次
+python -m hys_ticket.server       # 工单服务 http://127.0.0.1:8202/mcp（要连着中台）
 python -m gateway.server          # 网关       http://127.0.0.1:8200/mcp ，健康检查 http://127.0.0.1:8200/health
                                   #            下游服务从中台的服务注册表读（A2-15），见下面「网关要连着中台」
 
@@ -145,7 +146,7 @@ $env:MCP_GATEWAY_TOKEN = "<上面打印的令牌>"     # 运行时用它连网�
    - 每个工具写中文 `title` 和一句 docstring，参数用 `Annotated[..., Field(description=...)]` 写中文说明：管理后台的工具清单、智能体看到的工具说明都来自这里。
    - 写和交易类工具带必填参数 `idempotency_key`，同一个键重复调用返回第一次的结果——这件事网关做（A2-21），工具里不用再查重。
    - 参数名不要用 `user_id`、`resident_id`、`household_id`、`agent`、`trace_id`：网关会把它们丢掉（A2-19），身份一律从 `current_identity(ctx)` 取。
-   - 端口从 8202 起选一个没被占用的，写进上面「计划目录」该服务那一行的注释。
+   - 端口从 8203 起选一个没被占用的（8202 是 hys-ticket），写进上面「计划目录」该服务那一行的注释。
 
 5. **契约测试**：照下一节「契约测试」写，每个工具至少一条成功、一条业务失败；`python -m pytest -q` 会同时把服务和 `docs/mcp-tools/parcels.md` 逐个工具比对。
 6. **本地跑通**：
@@ -201,4 +202,5 @@ async def test_get_ticket_not_found(backend, resident):  # backend：测试库�
 - `resident` 夹具：测试库里第一位居民的身份（`user_id`、`household_id`），格式和网关注入的一样（`hys.identity.Identity.to_meta()`，放在 MCP 请求的 `_meta["hys/identity"]`）。网关做身份注入（A2-17～A2-19）时用同一个函数。
 - `call(..., identity=None)` 模拟没经网关的调用：`current_identity` 直接报错，不会按空身份查数据。
 - `assert_ok` / `assert_error` 严格检查统一返回格式：工具抛异常、没有结构化返回、多字段少字段、错误码不是小写下划线、错误没写给居民看的话，都会失败并说明原因。
+- 幂等、限流是网关做的，要测就经网关调：`hys.testing.serve()` 在线程里真起服务和网关，`connect()` 像智能体运行时一样带令牌连网关，例子见 `hys_ticket/tests/test_ticket.py` 的 `test_same_key_creates_one_ticket`。
 - 完整示例见 `hys/tests/test_contract.py`。

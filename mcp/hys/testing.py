@@ -8,11 +8,21 @@
         err = assert_error(await call(server, "cancel_ticket", {"ticket_no": "T-x"}, identity=resident), "not_found")
 
 格式不对时断言失败并说明哪里不对：工具抛了异常、没有结构化返回、多了或少了字段、错误码不合规、错误没写给居民看的话。
+
+要经网关测（幂等、限流这些网关做的事）时，用 `serve()` 在线程里真起网关和服务，`connect()` 像智能体运行时一样连网关，
+见 `gateway/tests/test_gateway.py`、`hys_ticket/tests/test_ticket.py`。
 """
 
+import threading
+import time
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
+import httpx2
+import uvicorn
 from mcp import Client
+from mcp.client.streamable_http import streamable_http_client
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult
 
@@ -26,6 +36,32 @@ async def call(
     """进程内连服务调一次工具；identity 按网关的方式放进 `_meta`。传 None 模拟没经网关的调用。"""
     async with Client(server) as client:
         return await client.call_tool(tool, arguments or {}, meta=identity.to_meta() if identity else None)
+
+
+def serve(app) -> tuple[str, uvicorn.Server, threading.Thread]:
+    """线程里真起一个 HTTP 服务（随机端口），返回地址。用完设 `server.should_exit = True` 再 `thread.join()`。"""
+    srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=0, log_level="warning", ws="none"))
+    thread = threading.Thread(target=srv.run, daemon=True)
+    thread.start()
+    deadline = time.monotonic() + 10
+    while not srv.started:
+        assert time.monotonic() < deadline, "服务没有起来"
+        time.sleep(0.02)
+    port = srv.servers[0].sockets[0].getsockname()[1]
+    return f"http://127.0.0.1:{port}", srv, thread
+
+
+@asynccontextmanager
+async def connect(url: str, token: str, resident_token: str = "") -> AsyncIterator[Client]:
+    """和智能体运行时一样连网关（backend/app/agent/tools.py 的 connect_gateway）。"""
+    headers = {"Authorization": f"Bearer {token}"}
+    if resident_token:
+        headers["X-Resident-Token"] = resident_token
+    async with (
+        httpx2.AsyncClient(headers=headers, timeout=httpx2.Timeout(30, read=300)) as http,  # 同运行时
+        Client(streamable_http_client(url, http_client=http)) as client,
+    ):
+        yield client
 
 
 def problems(result: CallToolResult) -> list[str]:
