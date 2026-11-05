@@ -55,6 +55,7 @@
 | `backend/app/agent/` | 智能体运行时、知识库检索（A） |
 | `backend/app/storage/` | 对象存储读写、文件类型、命令行（A）；`buckets/<域>.py` 归该服务负责人 |
 | `mcp/gateway/`、`mcp/hello/` | MCP 网关（A） |
+| `mcp/hys/`、`mcp/conftest.py` | 契约测试框架与各业务 MCP 共用的身份、返回格式、调中台（A）；改了影响所有业务 MCP，PR 里写明 |
 | `agents/property-service/`、`agents/knowledge/`、`agents/evals/` | 物业客服智能体、FAQ、评测集（B） |
 | `agents/hello-test/` | 运行时测试智能体（A） |
 | `web/admin/src/shell/Login.tsx`、`pages/Staff/`、`session.tsx` | 后台账号与权限（B） |

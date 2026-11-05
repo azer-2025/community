@@ -8,6 +8,8 @@ mcp/
   pyproject.toml        # ruff、pytest 配置
   gateway/              # 网关：W1 健康检查 + 按工具名转发；W2 注册表、智能体令牌鉴权、身份注入、审计日志、计量
   hello/                # 样例：echo、now 两个工具，联调用
+  hys/                  # 各业务 MCP 共用：身份（identity）、返回格式（result）、调中台（backend）、契约测试工具（testing）
+  conftest.py           # 契约测试夹具：测试库（backend）、测试库里的居民身份（resident）
   hys_identity/         # W2：身份与授权
   hys_ticket/           # W2 模拟版 → W3 正式版
   hys_notify/           # W4
@@ -38,6 +40,7 @@ python -m gateway.server          # 网关       http://127.0.0.1:8200/mcp ，�
 python -m hello.server            # hello 样例 http://127.0.0.1:8201/mcp
 python -m hello.client            # 另开窗口：列出 hello 的工具，echo、now 各调一次
 
+python -m pip install -r ..\backend\requirements.txt   # 契约测试会在进程内起中台、连测试库
 ruff check --fix . ; ruff format . ; python -m pytest -q    # 提 PR 前，和 CI 的 mcp-test 一样
 ```
 
@@ -49,3 +52,44 @@ ruff check --fix . ; ruff format . ; python -m pytest -q    # 提 PR 前，和 C
 - 每个服务带契约测试：每个工具一组输入输出用例，提交时自动跑。
 - 业务 MCP 只调用 `backend` 的接口，不直接连数据库。
 - 网关的注册表、令牌、审计日志表已在 `backend/app/models/audit.py`（`McpService`、`AgentClient`、`AuditLog`），管理后台「审计与计量」页读的就是这几张表。
+
+## 契约测试
+
+每个工具一组「输入 → 输出」用例，放在 `hys_<服务>/tests/`，CI 的 mcp-test 自动跑。工具按下面写，测试就能像网关一样带身份调用、连测试库：
+
+```python
+# hys_ticket/server.py
+from mcp.server.mcpserver import Context, MCPServer
+from hys import backend
+from hys.identity import current_identity
+from hys.result import error, ok
+
+
+@server.tool(title="查工单", annotations=READ_ONLY)
+async def get_ticket(ticket_no: str, ctx: Context) -> dict:
+    who = current_identity(ctx)  # 网关注入的身份；ctx 不会出现在工具参数里
+    async with backend.client() as http:  # 只调中台接口，不连数据库
+        r = await http.get(f"/api/...{ticket_no}")
+    if r.status_code == 404:
+        return error("not_found", "没有找到这张工单")  # 业务失败返回 error，不抛异常
+    return ok(r.json())
+```
+
+```python
+# hys_ticket/tests/test_ticket.py
+import pytest
+from hys.testing import assert_error, assert_ok, call
+from hys_ticket.server import server
+
+pytestmark = pytest.mark.anyio
+
+
+async def test_get_ticket_not_found(backend, resident):  # backend：测试库；resident：测试库里的一位居民
+    assert_error(await call(server, "get_ticket", {"ticket_no": "T-none"}, identity=resident), "not_found")
+```
+
+- `backend` 夹具：临时 SQLite，和正式环境一样由迁移建表、灌演示数据；中台在进程内运行，`backend.client()` 的请求都打到它。`backend.db` 可以直接查库核对结果。
+- `resident` 夹具：测试库里第一位居民的身份（`user_id`、`household_id`），格式和网关注入的一样（`hys.identity.Identity.to_meta()`，放在 MCP 请求的 `_meta["hys/identity"]`）。网关做身份注入（A2-17～A2-19）时用同一个函数。
+- `call(..., identity=None)` 模拟没经网关的调用：`current_identity` 直接报错，不会按空身份查数据。
+- `assert_ok` / `assert_error` 严格检查统一返回格式：工具抛异常、没有结构化返回、多字段少字段、错误码不是小写下划线、错误没写给居民看的话，都会失败并说明原因。
+- 完整示例见 `hys/tests/test_contract.py`。

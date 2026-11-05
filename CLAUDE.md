@@ -84,7 +84,7 @@
   | 改动路径 | 必须全绿的检查 |
   |---|---|
   | 任何改动 | `secret-scan`、`pr-title` |
-  | `backend/`、`docs/`、`agents/` | `backend-test`、`backend-migrate-pg` |
+  | `backend/`、`docs/`、`agents/` | `backend-test`、`backend-migrate-pg`；改了 `backend/` 还要 `mcp-test`（契约测试连中台） |
   | `web/admin/` | `admin-build` |
   | `mcp/`、`docs/mcp-tools/` | `mcp-test` |
   | `web/merchant/` | `merchant-build` |
@@ -121,7 +121,8 @@
 - 风险等级：读 / 写 / 交易。写和交易类工具必须支持幂等键（如 `idempotency_key`），网关做限流。
 - 业务 MCP 只调用 `backend` 的接口，不直接连数据库。
 - 每次调用由网关写审计日志（`backend/app/models/audit.py` 的 `AuditLog`），工具自己不另记。
-- 每个工具都要有契约测试（一组输入 → 输出用例），接进 CI。
+- 每个工具都要有契约测试（一组输入 → 输出用例），接进 CI。用 `mcp/hys/testing.py` 的 `call(..., identity=resident)` 像网关一样带身份调用，`assert_ok` / `assert_error` 检查返回格式；`backend`、`resident` 夹具（`mcp/conftest.py`）起测试库、给出测试库里的居民身份。写法见 `mcp/README.md`「契约测试」。
+- 工具里身份用 `hys.identity.current_identity(ctx)` 取，返回用 `hys.result` 的 `ok()` / `error()` 拼，调中台用 `hys.backend.client()`。
 - 时间一律 ISO 8601 带时区。
 
 ## 5. 后端约定（`backend/`）

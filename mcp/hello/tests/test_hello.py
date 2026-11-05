@@ -6,6 +6,7 @@ import pytest
 from mcp import Client
 
 from hello.server import server
+from hys.testing import assert_ok
 
 pytestmark = pytest.mark.anyio
 
@@ -24,8 +25,7 @@ async def test_lists_two_tools():
 async def test_echo_returns_text():
     async with Client(server) as client:
         result = await client.call_tool("echo", {"text": "你好"})
-    assert not result.is_error
-    assert result.structured_content == {"ok": True, "data": {"text": "你好"}}
+    assert assert_ok(result) == {"text": "你好"}
 
 
 async def test_echo_requires_text():
@@ -37,7 +37,6 @@ async def test_echo_requires_text():
 async def test_now_is_beijing_time():
     async with Client(server) as client:
         result = await client.call_tool("now", {})
-    assert result.structured_content["ok"] is True
-    data = result.structured_content["data"]
+    data = assert_ok(result)
     assert data["timezone"] == "Asia/Shanghai"
     assert datetime.fromisoformat(data["now"]).utcoffset() == timedelta(hours=8)
