@@ -11,10 +11,11 @@ from .security import read_token
 
 
 def current_staff(authorization: str = Header(default=""), db: Session = Depends(get_db)) -> Staff:
+    """每次请求都查账号：停用了，或令牌签发后重置过密码、停用过（令牌版本对不上），都要重新登录。"""
     scheme, _, token = authorization.partition(" ")
-    staff_id = read_token(token) if scheme.lower() == "bearer" and token else None
-    staff = db.get(Staff, staff_id) if staff_id else None
-    if not staff or not staff.active:
+    claims = read_token(token) if scheme.lower() == "bearer" and token else None
+    staff = db.get(Staff, claims[0]) if claims else None
+    if not staff or not staff.active or claims[1] != staff.token_version:
         raise HTTPException(401, "登录已失效，请重新登录")
     return staff
 

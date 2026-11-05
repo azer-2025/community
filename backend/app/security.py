@@ -53,14 +53,15 @@ _STAFF_KEY = SECRET_KEY.encode()
 _RESIDENT_KEY = hmac.new(SECRET_KEY.encode(), b"hys/resident-session", hashlib.sha256).digest()
 
 
-def create_token(staff_id: int) -> str:
-    return _issue({"sub": staff_id}, TOKEN_TTL_HOURS, _STAFF_KEY)
+def create_token(staff_id: int, version: int) -> str:
+    """后台账号令牌：账号 id、令牌版本（staff.token_version，签发后账号的版本变了令牌就作废）、过期时间。"""
+    return _issue({"sub": staff_id, "ver": version}, TOKEN_TTL_HOURS, _STAFF_KEY)
 
 
-def read_token(token: str) -> int | None:
-    """签名正确且未过期时返回账号 id，否则返回 None。"""
+def read_token(token: str) -> tuple[int, int | None] | None:
+    """签名正确且未过期时返回 (账号 id, 令牌版本)，否则返回 None。没有版本的旧令牌，版本是 None。"""
     data = _read(token, _STAFF_KEY)
-    return int(data["sub"]) if data else None
+    return (int(data["sub"]), data.get("ver")) if data else None
 
 
 def create_resident_token(resident_id: int, house_id: int) -> str:
