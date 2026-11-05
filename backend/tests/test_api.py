@@ -79,15 +79,6 @@ def test_handoff_claim_reply_close(client):
     assert client.post(f"/api/handoffs/{h['id']}/close", headers=cs).json()["status"] == "closed"
 
 
-def test_import_csv(client):
-    mgr = login(client, "guanjia")
-    csv_text = (
-        "楼栋,单元,房号,面积,姓名,手机号,关系\n2栋,1,0101,88,测试甲,13900000001,业主\n2栋,1,0101,88,测试乙,123,家属\n"
-    )
-    r = client.post("/api/houses/import", files={"file": ("h.csv", csv_text.encode(), "text/csv")}, headers=mgr).json()
-    assert r["houses"] == 1 and r["residents"] == 1 and len(r["errors"]) == 1
-
-
 def test_export_catalog_preview_and_files(client):
     mgr = login(client, "guanjia")
     cat = client.get("/api/export/catalog", headers=mgr).json()

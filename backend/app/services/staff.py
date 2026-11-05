@@ -24,6 +24,7 @@ OPERATIONS = {
     "staff_enable": "启用账号",
     "password_reset": "重置密码",
     "password_change": "修改密码",
+    "house_import": "导入房屋居民",
 }
 
 

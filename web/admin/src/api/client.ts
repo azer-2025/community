@@ -76,7 +76,12 @@ export async function download(path: string) {
   const disposition = res.headers.get('Content-Disposition') ?? '';
   const utf8 = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
   const name = utf8 ? decodeURIComponent(utf8) : (/filename=([^;]+)/.exec(disposition)?.[1] ?? 'export.csv');
-  const url = URL.createObjectURL(await res.blob());
+  saveFile(await res.blob(), name);
+}
+
+/** 把浏览器里生成的内容存成文件（如导入时下载有错的行）。 */
+export function saveFile(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
   const a = Object.assign(document.createElement('a'), { href: url, download: name });
   document.body.append(a);
   a.click();
