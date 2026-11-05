@@ -6,6 +6,9 @@ REPO_DIR = BASE_DIR.parent
 
 DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'data' / 'community.db'}")
 TOKEN_TTL_HOURS = int(os.getenv("TOKEN_TTL_HOURS", "12"))
+RESIDENT_TOKEN_TTL_HOURS = int(
+    os.getenv("RESIDENT_TOKEN_TTL_HOURS", "720")
+)  # 居民会话令牌 30 天，过期后居民端重新授权（A3-06）
 # 开发模式：启动时灌入演示数据，并开放 /api/dev/* 模拟接口（呼救、转人工）。生产环境必须关掉。
 DEV_MODE = os.getenv("DEV_MODE", "1") == "1"
 
@@ -23,9 +26,10 @@ DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY", "")
 DEEPSEEK_BASE_URL = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
 DEEPSEEK_MODEL = os.getenv("DEEPSEEK_MODEL", "deepseek-flash")  # D-009
 MCP_GATEWAY_URL = os.getenv("MCP_GATEWAY_URL", "http://127.0.0.1:8200/mcp")
-MCP_GATEWAY_TOKEN = os.getenv("MCP_GATEWAY_TOKEN", "")  # 网关令牌鉴权在 A2-13 做，现在可不填
+MCP_GATEWAY_TOKEN = os.getenv("MCP_GATEWAY_TOKEN", "")  # 智能体令牌（A2-13），没有时网关返回 401
 AGENT_MAX_TURNS = int(os.getenv("AGENT_MAX_TURNS", "6"))  # 每句话最多调几次模型
 AGENT_TIMEOUT_SECONDS = float(os.getenv("AGENT_TIMEOUT_SECONDS", "60"))  # 每句话的总时限
+IDEMPOTENCY_TTL_HOURS = int(os.getenv("IDEMPOTENCY_TTL_HOURS", "24"))  # 写类工具的幂等键保留多久（A2-21）
 
 # 知识库检索：阿里云百炼（D-010）。向量维度是表结构的一部分，见 models.EMBEDDING_DIM。
 DASHSCOPE_API_KEY = os.getenv("DASHSCOPE_API_KEY", "")

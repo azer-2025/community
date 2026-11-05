@@ -224,6 +224,23 @@ def seed(db: Session, rng: random.Random, now: datetime) -> None:
                 owner=owner,
             )
         )
+    # 样例服务 hello（mcp/hello/）：本地联调网关、智能体运行时用，地址就是本机默认端口（A2-15）
+    db.add(
+        McpService(
+            name="hello",
+            title="样例服务",
+            summary="联调用的样例服务：原样返回、当前时间、查看网关注入的调用身份。",
+            category="其他",
+            url="http://127.0.0.1:8201/mcp",
+            tool_specs=[
+                spec("echo", "原样返回", "原样返回传入的文字。", "read", "text:string:"),
+                spec("now", "当前时间", "返回当前北京时间（ISO 8601，带时区）。", "read"),
+                spec("whoami", "调用身份", "返回网关注入的调用身份：智能体、调用链编号、居民、房屋。", "read"),
+            ],
+            synced_at=now - timedelta(hours=1),
+            owner="成员 A",
+        )
+    )
     db.add(
         McpService(
             name="amap",
