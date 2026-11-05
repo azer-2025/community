@@ -9,7 +9,7 @@ React + TypeScript + Vite。本地运行、构建见仓库根目录 `README.md`�
 | 位置 | 内容 | 维护人 |
 |---|---|---|
 | `src/pages/<功能>/` | 一个页面一个目录：`index.ts`（页面登记）、`<功能>.tsx`（页面）、`<功能>.css`（本页样式） | 页面负责人 |
-| `src/api/client.ts` | 请求方法 `api()`、`download()`，登录令牌，401 处理 | B |
+| `src/api/client.ts` | 请求方法 `api()`、`download()`、`saveFile()`，登录令牌，401 处理 | B |
 | `src/api/<功能>.ts` | 该功能接口返回的数据类型，如 `api/tickets.ts` 的 `Ticket` | 功能负责人 |
 | `src/components/` | 公共组件：`PageHead`、`Card`、`Stat`、`Badge`、`Segmented`、`Pager`、`Modal`、`Presence`、`Field`（`required` 必填星号、`error` 红字提示）、`Empty`、`Loading`、`ToastHost` / `useToast`、`useLoad`、`useValidation`（表单校验，见下）；页面从 `components/index.ts` 导入 | B |
 | `src/styles/base.css` | 基础样式：颜色变量、布局、卡片、按钮、表单、表格、弹窗、轻提示 | B |
@@ -29,7 +29,7 @@ React + TypeScript + Vite。本地运行、构建见仓库根目录 `README.md`�
 | `pages/Elders/` | 老人与家属 | B |
 | `pages/Handoffs/` | 人工坐席 | B |
 | `pages/Notices/` | 通知与活动 | B |
-| `pages/Houses/` | 房屋与居民 | B |
+| `pages/Houses/` | 房屋与居民；导入物业表（`HouseImport.tsx`，地址 `/houses?import=1`：上传 → 预览 → 结果） | B |
 | `pages/Export/` | 数据导出 | B |
 | `pages/Platform/` | 审计与计量 | A |
 | `pages/Staff/` | 账号管理（新建、编辑、重置密码） | B |
