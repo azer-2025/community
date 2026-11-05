@@ -121,6 +121,11 @@ def put_file(bucket: Bucket, key: str, path: Path, content_type: str) -> None:
         server().put_object(Bucket=bucket.name, Key=key, Body=f, ContentType=content_type)
 
 
+def put_bytes(bucket: Bucket, key: str, data: bytes, content_type: str) -> None:
+    """中台自己生成的小文件（如相册缩略图）直接写进去。"""
+    server().put_object(Bucket=bucket.name, Key=key, Body=data, ContentType=content_type)
+
+
 def read(bucket: Bucket, key: str) -> bytes:
     return server().get_object(Bucket=bucket.name, Key=key)["Body"].read()
 

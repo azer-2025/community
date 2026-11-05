@@ -87,10 +87,11 @@
   | `backend/`、`docs/`、`agents/` | `backend-test`、`backend-migrate-pg`；改了 `backend/` 还要 `mcp-test`（契约测试连中台） |
   | `web/admin/` | `admin-build` |
   | `mcp/`、`docs/mcp-tools/` | `mcp-test` |
+  | `web/resident/` | `resident-build` |
   | `web/merchant/` | `merchant-build` |
   | `web/enterprise/` | `enterprise-build` |
 
-  新端（如 `web/resident/`）建目录时，由 A 照 `ci-merchant.yml` 加一个 workflow 并补进上表；各端 `package.json` 要有 `lint`（`biome ci .`）和 `build`（`tsc --noEmit && vite build`）。
+  新端建目录时，由 A 照 `ci-merchant.yml` 加一个 workflow 并补进上表；各端 `package.json` 要有 `lint`（`biome ci .`）和 `build`（`tsc --noEmit && vite build`）。
 - 提交信息格式：`类型: 摘要`，摘要用中文写清改了什么。
 
   | 类型 | 用于 |

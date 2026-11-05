@@ -35,9 +35,9 @@
 
 业务接口（报修、相册……）只收确认过的文件 `id`，不收存储地址。照着写的例子：`backend/app/storage/demo.html`（开发模式下打开 `/api/dev/storage/demo`，用同一浏览器里后台登录的令牌）。
 
-现在只有后台账号能申请直传；居民会话令牌（A3-05）做好后加上居民，按 `resident:<id>` 记上传人。
+上面两个接口给后台账号用，按 `staff:<id>` 记上传人。居民端的服务不直接调它们，而是在自己的接口里调 `app/services/storage.py` 的同样两步（`start_upload`、`finish_upload`），先做本服务的检查，按 `resident:<id>` 记上传人。例子是相册：`POST /api/album/uploads` 先查格式和家庭空间，`POST /api/album/photos` 确认后读 EXIF、生成缩略图（A2-32、A2-35，`docs/rules/album.md`）。
 
-还没做的：没确认的上传（申请了没传、传了没确认）的定时清理；按户、按用户的访问控制（A2-65）；缩略图（A2-66）；每户的存储配额（A2-35）。
+还没做的：没确认的上传（申请了没传、传了没确认）的定时清理；按户、按用户的访问控制（A2-65）；缩略图做成公共能力（A2-66，相册先在 `app/services/album.py` 里自己生成）。
 
 ## 中台自己读写
 

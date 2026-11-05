@@ -43,9 +43,11 @@
 | `dashboard` | 概览看板（B） | | | | | | ✓ |
 | `knowledge` | 知识库（A） | ✓ | | | | | 检索在 `app/agent/knowledge.py` |
 | `ai` | 多模态模型调用记录（A） | ✓ | | | | | 调用在 `app/ai/`（看图、生图、语音识别） |
-| `storage` | 对象存储（A）：上传记录、前端直传 | ✓ | | | ✓ | | ✓（演示页 `storage_demo.py`）；读写和桶定义在 `app/storage/`，一个服务一个桶 `app/storage/buckets/<域>.py`，各服务负责人加自己的文件 |
+| `album` | AI 相册（A） | ✓ | ✓ | ✓ | ✓ | | ✓ |
+| `household` | 同户成员（A，D-109）：按住户组算谁和谁是一家，按同户共享的服务都用它 | | | ✓ | | | |
+| `storage` | 对象存储（A）：上传记录、前端直传 | ✓ | | ✓ | ✓ | | ✓（演示页 `storage_demo.py`）；读写和桶定义在 `app/storage/`，一个服务一个桶 `app/storage/buckets/<域>.py`，各服务负责人加自己的文件 |
 | `meta` | 字典接口：把规则给前端（A） | | | | | | ✓ |
-| `dev` | 开发模拟接口（A） | | | | | | ✓ |
+| `dev` | 开发模拟接口（A） | | | | | | ✓（`dev.py`；以居民身份打开居民端 `dev_resident.py`） |
 
 一个域有两位负责人时（如 `tickets`），按上表的分工改各自那部分函数；要改对方那部分，先跟对方说或提 Issue。
 
