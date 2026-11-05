@@ -38,7 +38,7 @@ python -m pip install -r requirements-dev.txt
 python -m hello.server            # hello 样例 http://127.0.0.1:8201/mcp
 python -m hello.client            # 另开窗口：直连 hello（不经网关），列出工具，echo、now 各调一次
 python -m gateway.server          # 网关       http://127.0.0.1:8200/mcp ，健康检查 http://127.0.0.1:8200/health
-                                  #            下游服务读 GATEWAY_SERVICES（默认 hello=http://127.0.0.1:8201/mcp）
+                                  #            下游服务从中台的服务注册表读（A2-15），见下面「网关要连着中台」
 
 python -m pip install -r ..\backend\requirements.txt   # 契约测试会在进程内起中台、连测试库
 ruff check --fix . ; ruff format . ; python -m pytest -q    # 提 PR 前，和 CI 的 mcp-test 一样
@@ -48,17 +48,30 @@ ruff check --fix . ; ruff format . ; python -m pytest -q    # 提 PR 前，和 C
 
 ### 网关要连着中台
 
-网关校验智能体令牌、写审计日志都调中台的内部接口（A2-11～A2-14），所以先按根目录 `README.md` 把中台起来（默认 `http://127.0.0.1:8100`，网关用 `BACKEND_URL` 改），再起网关；网关和中台要配同一个 `SERVICE_TOKEN`，本地都用默认值就不用设。
+网关的服务注册表、令牌校验、居民身份解析、幂等键、审计日志都走中台的内部接口（A2-11～A2-21），所以先按根目录 `README.md` 把中台起来（默认 `http://127.0.0.1:8100`，网关用 `BACKEND_URL` 改），再起网关；网关和中台要配同一个 `SERVICE_TOKEN`，本地都用默认值就不用设。
 
-调网关要带智能体令牌（`Authorization: Bearer <令牌>`），没有、不对、已停用都返回 401，并记一条审计。本地联调签一个：
+**服务要先登记**：网关只转发中台 `McpService` 注册表里启用的服务、登记过的工具。新建的本地库里已经有 hello（演示数据）；之前建的库、自己新写的服务用命令登记（会连服务读工具清单）：
 
 ```powershell
 cd backend
-python -m app.agent.token 测试助手 hello      # 智能体名称、可调用的服务（逗号分隔，和 GATEWAY_SERVICES 里的名字一致）
-$env:MCP_GATEWAY_TOKEN = "<上面打印的令牌>"     # 智能体运行时用它连网关；python -m app.agent.cli hello-test 就能经网关调 echo、now
+python -m app.agent.register hello http://127.0.0.1:8201/mcp     # 服务名、地址；已登记的会重读工具、更新地址
+```
+
+**调网关要带智能体令牌**（`Authorization: Bearer <令牌>`），没有、不对、已停用都返回 401，并记一条审计。本地联调签一个：
+
+```powershell
+python -m app.agent.token 测试助手 hello      # 智能体名称、可调用的服务（逗号分隔，和注册表里的服务名一致）
+$env:MCP_GATEWAY_TOKEN = "<上面打印的令牌>"     # 运行时用它连网关；python -m app.agent.chat hello-test 就能经网关调 echo、now
 ```
 
 令牌只打印这一次，库里只存哈希。管理后台「审计与计量 → 智能体令牌」也能签发、停用；每次调用（包括被拒的）在「审计日志」里查，参数里的手机号、身份证号是脱敏后的。
+
+### 网关替工具做了什么（工具里不用再做）
+
+- **身份**（A2-17～A2-19）：居民对话时运行时带上居民会话令牌（请求头 `X-Resident-Token`），网关从它解析居民和房屋，连同智能体、调用链编号注入工具上下文，工具用 `current_identity(ctx)` 取。参数里的 `user_id`、`resident_id`、`household_id`、`agent`、`trace_id` 一律丢掉，智能体看到的工具参数表里也去掉了，所以**工具参数不要用这几个名字**；调用方自己往 `_meta` 里放的身份也不认。要试身份注入，调 hello 的 `whoami`，或 `python -m app.agent.chat <智能体> --resident <居民编号>`。
+- **限流**（A2-20）：每个智能体每分钟最多 `GATEWAY_RATE_LIMIT` 次工具调用（默认 60），超了返回 `rate_limited`。
+- **幂等**（A2-21）：写、交易类工具没带 `idempotency_key` 直接返回 `idempotency_key_required`；同一个智能体、同一位居民、同一个工具、同一个键，成功过一次后再调直接返回第一次的结果，不再调工具；失败的不存，改好参数后同一个键还能再调。键保留 `IDEMPOTENCY_TTL_HOURS` 小时（默认 24）。工具自己不用再查重，但参数表里要声明 `idempotency_key`（文档比对会查）。
+- **拒绝也按统一格式**：网关拒绝时返回 `{"ok": false, "error": {"code": ..., "message": ...}}`，错误码 `tool_not_found`、`forbidden`、`rate_limited`、`idempotency_key_required`、`in_progress`。
 
 ## 约定
 
@@ -66,7 +79,7 @@ $env:MCP_GATEWAY_TOKEN = "<上面打印的令牌>"     # 智能体运行时用�
 - 每个服务带契约测试：每个工具一组输入输出用例，提交时自动跑。
 - 业务 MCP 只调用 `backend` 的接口，不直接连数据库；调的是中台的内部接口 `/api/internal/<域>/...`，只认服务令牌（D-110）。`hys.backend.client()` 每个请求都带环境变量 `SERVICE_TOKEN`，和中台配同一个值，本地开发两边都用默认值，不用设。
 - 网关的注册表、令牌、审计日志表已在 `backend/app/models/audit.py`（`McpService`、`AgentClient`、`AuditLog`），管理后台「审计与计量」页读的就是这几张表。
-- 审计日志由网关写，工具自己不另记（CLAUDE.md 第 4 节）。网关只给智能体看、只转发令牌「可调用的服务」里的工具，所以新服务上线后要给用它的智能体令牌加上这个服务名。
+- 审计日志由网关写，工具自己不另记（CLAUDE.md 第 4 节）。网关只给智能体看、只转发令牌「可调用的服务」里、注册表登记过的工具，所以新服务上线后要登记，并给用它的智能体令牌加上这个服务名。
 
 ## 新建一个业务 MCP（照着做，A2-10）
 
@@ -130,20 +143,23 @@ $env:MCP_GATEWAY_TOKEN = "<上面打印的令牌>"     # 智能体运行时用�
    ```
 
    - 每个工具写中文 `title` 和一句 docstring，参数用 `Annotated[..., Field(description=...)]` 写中文说明：管理后台的工具清单、智能体看到的工具说明都来自这里。
-   - 写和交易类工具带必填参数 `idempotency_key`，同一个键重复调用返回第一次的结果（`docs/mcp-tools/README.md` 通用约定）。
+   - 写和交易类工具带必填参数 `idempotency_key`，同一个键重复调用返回第一次的结果——这件事网关做（A2-21），工具里不用再查重。
+   - 参数名不要用 `user_id`、`resident_id`、`household_id`、`agent`、`trace_id`：网关会把它们丢掉（A2-19），身份一律从 `current_identity(ctx)` 取。
    - 端口从 8202 起选一个没被占用的，写进上面「计划目录」该服务那一行的注释。
 
 5. **契约测试**：照下一节「契约测试」写，每个工具至少一条成功、一条业务失败；`python -m pytest -q` 会同时把服务和 `docs/mcp-tools/parcels.md` 逐个工具比对。
 6. **本地跑通**：
 
    ```powershell
-   python -m hys_parcels.server                                   # 起服务
-   $env:GATEWAY_SERVICES = "hello=http://127.0.0.1:8201/mcp,hys-parcels=http://127.0.0.1:8210/mcp"
-   python -m gateway.server                                        # 网关带上新服务（A2-15 之后改从注册表读）
+   cd mcp
+   python -m hys_parcels.server                                                      # 起服务
+   cd ..\backend
+   python -m app.agent.register hys-parcels http://127.0.0.1:8210/mcp --title 快递   # 登记进注册表，网关不用重启
+   python -m app.agent.token 快递测试 hello,hys-parcels                               # 签一个能调它的令牌，设成 MCP_GATEWAY_TOKEN
    ```
 
-   给要用它的智能体令牌加上 `hys-parcels`（或用 `python -m app.agent.token` 签一个新的），在智能体的 `agent.toml` 的 `tools` 里加上工具名，用 `python -m app.agent.cli <智能体> --tools` 确认能看到，再对话试一次；管理后台「审计日志」里应该有这次调用。
-7. **管理后台接入**：「审计与计量 → MCP 服务 → 接入服务」填地址，后台会连服务读出工具清单。
+   在智能体的 `agent.toml` 的 `tools` 里加上工具名，用 `python -m app.agent.chat <智能体> --tools` 确认能看到，再 `python -m app.agent.chat <智能体> --resident 1` 以 1 号居民对话试一次；管理后台「审计日志」里应该有这次调用。
+7. **服务加了工具**：重跑一次第 6 步的 `register`（或在管理后台「MCP 服务」点「刷新工具」），网关才会转发新工具。
 8. **提 PR 前**：`ruff check --fix . ; ruff format . ; python -m pytest -q`（mcp/ 和 backend/ 各跑一遍）。
 
 ## 契约测试

@@ -9,10 +9,10 @@
 
 ## 通用约定
 
-- 居民身份不作为参数：网关把 `user_id`、`household_id`、`agent`、`trace_id` 注入调用上下文，工具从上下文取。
+- 居民身份不作为参数：网关把 `user_id`、`household_id`、`agent`、`trace_id` 注入调用上下文，工具从上下文取（`hys.identity.current_identity`）。参数里的 `user_id`、`resident_id`、`household_id`、`agent`、`trace_id` 网关一律丢掉（A2-19，D-112），所以参数名不能用这几个。
 - 返回统一为 `{ "ok": true, "data": ... }` 或 `{ "ok": false, "error": { "code": "...", "message": "给居民看的一句话" } }`。
 - 时间一律 ISO 8601（带时区）。
-- 写、交易类工具都带必填参数 `idempotency_key`（CLAUDE.md 第 4 节）：同一个键重复调用返回第一次的结果，不重复执行。网络重试时智能体用同一个键，居民换了内容再说一次就换一个新键。
+- 写、交易类工具都带必填参数 `idempotency_key`（CLAUDE.md 第 4 节）：同一个键重复调用返回第一次的结果，不重复执行。网络重试时智能体用同一个键，居民换了内容再说一次就换一个新键。这件事由网关做（A2-21）：没带键直接拒绝，成功过的键直接返回存下的结果，不再调工具；工具里不用再查重。
 - 工具只给智能体用。后台不走 MCP（`docs/architecture.md`）；派单、超时提醒、呼救升级这些系统动作由后端规则直接执行，系统通知由后端直接调消息通道，也不走 MCP。
 
 ## 文件格式

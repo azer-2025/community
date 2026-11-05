@@ -21,12 +21,26 @@ agents/
 - `agent.toml`：`name`（显示名）、`tools`（允许调用的 MCP 工具名，网关上必须有）；
 - `prompt.md`：系统提示词。
 
-命令行试对话（先按 `mcp/README.md` 起网关和要用的 MCP，设好 `DEEPSEEK_API_KEY`）：
+本机调试（A2-22，先按 `mcp/README.md` 起中台、网关和要用的 MCP，签好令牌设成 `MCP_GATEWAY_TOKEN`，设好 `DEEPSEEK_API_KEY`）：
 
 ```powershell
 cd backend
-python -m app.agent.cli hello-test --tools      # 列出能用的工具
-python -m app.agent.cli hello-test              # 多轮对话，空行退出
+python -m app.agent.chat hello-test --tools          # 列出能用的工具
+python -m app.agent.chat hello-test                  # 多轮对话，空行退出
+python -m app.agent.chat hello-test "现在几点"        # 只问一句
+python -m app.agent.chat hello-test --resident 1     # 以本机库里 1 号居民的身份对话，工具拿到的就是这位居民和他的房屋
+```
+
+每一步都打印出来，看得出慢在哪、模型调了什么：
+
+```text
+你：现在几点
+  [模型] 第 1 次  1.2s  → 调用 now
+  [工具] now {}  35ms
+         → {"ok": true, "data": {"now": "2026-11-05T15:02:11+08:00", "timezone": "Asia/Shanghai"}}
+  [模型] 第 2 次  0.9s  → 答复
+Hello 测试：现在是下午三点零二分。
+  （本句 2.2s：模型 2 次 2.1s，工具 1 次 35ms；调用链 3f2a9c0d1e4b5a67，后台「审计日志」按它能查到这句话的工具调用）
 ```
 
 知识库检索（A1-30）：条目存中台 `knowledge_chunk` 表，用命令行写入和试检索（要 `DASHSCOPE_API_KEY`）：
@@ -74,10 +88,10 @@ python -m app.agent.kb search "家里停水了怎么办" --collection demo
 
    ```powershell
    cd backend
-   python -m app.agent.cli quality-check --tools     # 能列出 tools 里的全部工具，才说明令牌范围和网关都配对了
-   python -m app.agent.cli quality-check             # 多轮对话，空行退出
+   python -m app.agent.chat quality-check --tools                # 能列出 tools 里的全部工具，才说明令牌范围、注册表和网关都配对了
+   python -m app.agent.chat quality-check --resident 1           # 以 1 号居民的身份多轮对话，空行退出
    ```
 
-   每次工具调用都会出现在管理后台「审计与计量 → 审计日志」里，按智能体筛选可以核对它调了什么。
+   终端里每次模型调用、工具调用（参数、结果、耗时）都打印出来；每次工具调用也会出现在管理后台「审计与计量 → 审计日志」里，按智能体或调用链编号筛选可以核对它调了什么。
 6. **评测集**：新建 `agents/evals/quality-check.toml`，格式见 `evals/README.md`；`backend/tests/test_evals.py` 会检查格式，`python -m app.agent.evalrun` 跑准确率。
 7. **提 PR**：提示词、`agent.toml`、评测集一起提，PR 描述写上用评测集跑出的准确率。
