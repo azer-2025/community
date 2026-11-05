@@ -1,0 +1,65 @@
+"""商户端账号：商户、门店、商户账号（B，docs/merchant.md 第 2 节）。
+
+商户账号和员工（Staff）、居民是三张表，令牌按 kind 隔离（D-201）。角色、状态的取值和规则在 B2「商户登录」「入驻审核」时
+写进 app/rules/merchant.py 与 docs/rules/merchant.md。
+"""
+
+from datetime import datetime
+
+from sqlalchemy import Boolean, DateTime, ForeignKey, String
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from ..db import Base
+from ..timeutil import utcnow
+from .staff import Staff
+
+
+class Merchant(Base):
+    """一个营业主体一条。状态：pending 待审核 / approved 已通过 / rejected 已驳回 / disabled 已停用。"""
+
+    __tablename__ = "merchant"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(60))
+    credit_code: Mapped[str] = mapped_column(String(18), unique=True)  # 统一社会信用代码
+    license_file_id: Mapped[int | None] = mapped_column(ForeignKey("stored_file.id"))  # 营业执照照片
+    contact_name: Mapped[str] = mapped_column(String(40))
+    contact_phone: Mapped[str] = mapped_column(String(20))
+    category: Mapped[str] = mapped_column(String(20))  # 经营类别：餐饮、便利店、生鲜……
+    status: Mapped[str] = mapped_column(String(10), default="pending", index=True)
+    reject_reason: Mapped[str] = mapped_column(String(200), default="")
+    reviewed_by: Mapped[int | None] = mapped_column(ForeignKey("staff.id"))
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    reviewer: Mapped[Staff | None] = relationship()
+    stores: Mapped[list["MerchantStore"]] = relationship(back_populates="merchant", order_by="MerchantStore.id")
+
+
+class MerchantStore(Base):
+    """门店：一个商户可以有多家。"""
+
+    __tablename__ = "merchant_store"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    merchant_id: Mapped[int] = mapped_column(ForeignKey("merchant.id"), index=True)
+    name: Mapped[str] = mapped_column(String(60))
+    address: Mapped[str] = mapped_column(String(120))
+    phone: Mapped[str] = mapped_column(String(20), default="")
+    hours: Mapped[str] = mapped_column(String(60), default="")  # 营业时间，如「08:00–22:00」
+    is_open: Mapped[bool] = mapped_column(Boolean, default=True)  # 是否营业
+    merchant: Mapped[Merchant] = relationship(back_populates="stores")
+
+
+class MerchantUser(Base):
+    """商户账号：店长、店员。一期一个手机号只属于一个商户。角色：owner 店长 / clerk 店员。"""
+
+    __tablename__ = "merchant_user"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    merchant_id: Mapped[int] = mapped_column(ForeignKey("merchant.id"), index=True)
+    phone: Mapped[str] = mapped_column(String(20), unique=True)
+    name: Mapped[str] = mapped_column(String(40), default="")
+    role: Mapped[str] = mapped_column(String(10))
+    store_id: Mapped[int | None] = mapped_column(ForeignKey("merchant_store.id"))  # 店员所属门店；店长为空 = 全部门店
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    merchant: Mapped[Merchant] = relationship()
+    store: Mapped[MerchantStore | None] = relationship()
