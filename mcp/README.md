@@ -50,7 +50,7 @@ ruff check --fix . ; ruff format . ; python -m pytest -q    # 提 PR 前，和 C
 
 - 工具定义以 `docs/mcp-tools/<服务>.md` 为准，先改文档再写代码；服务写好后 `tests/test_tools_doc.py` 会逐个工具比对工具名、参数名和必填 / 可选（A1-39）。
 - 每个服务带契约测试：每个工具一组输入输出用例，提交时自动跑。
-- 业务 MCP 只调用 `backend` 的接口，不直接连数据库。
+- 业务 MCP 只调用 `backend` 的接口，不直接连数据库；调的是中台的内部接口 `/api/internal/<域>/...`，只认服务令牌（D-110）。`hys.backend.client()` 每个请求都带环境变量 `SERVICE_TOKEN`，和中台配同一个值，本地开发两边都用默认值，不用设。
 - 网关的注册表、令牌、审计日志表已在 `backend/app/models/audit.py`（`McpService`、`AgentClient`、`AuditLog`），管理后台「审计与计量」页读的就是这几张表。
 
 ## 契约测试
@@ -69,7 +69,7 @@ from hys.result import error, ok
 async def get_ticket(ticket_no: str, ctx: Context) -> dict:
     who = current_identity(ctx)  # 网关注入的身份；ctx 不会出现在工具参数里
     async with backend.client() as http:  # 只调中台接口，不连数据库
-        r = await http.get(f"/api/...{ticket_no}")
+        r = await http.get(f"/api/internal/tickets/{ticket_no}")  # 中台 routers/tickets.py 的 internal
     if r.status_code == 404:
         return error("not_found", "没有找到这张工单")  # 业务失败返回 error，不抛异常
     return ok(r.json())

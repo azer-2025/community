@@ -18,6 +18,8 @@ from ..services import mcp_registry
 from ..timeutil import cn_date, cn_day_start, cn_today, iso, utcnow
 
 router = APIRouter(prefix="/api/platform", tags=["平台：审计与计量"])
+# 内部接口：main.py 挂到 /api/internal/platform，只认服务令牌。网关的注册表（A2-15）等从这里读。
+internal = APIRouter(prefix="/platform", tags=["内部：平台"])
 admin = require()  # 仅平台管理员
 
 
@@ -300,3 +302,9 @@ def issue_client(body: ClientIn, db: Session = Depends(get_db), _: Staff = Depen
     db.add(AgentClient(name=body.name, token_prefix=prefix, token_hash=digest, scopes=",".join(body.scopes)))
     db.commit()
     return {"token": token}
+
+
+@internal.get("/ping")
+def internal_ping():
+    """确认中台地址和服务令牌配对了：MCP 服务、网关部署后可以先调它试一下。"""
+    return {"ok": True}

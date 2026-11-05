@@ -1,6 +1,6 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -8,6 +8,7 @@ from . import routers
 from .autoload import submodules
 from .config import ADMIN_DIST, DEV_MODE
 from .db import SessionLocal
+from .deps import service_caller
 from .schema import ensure_up_to_date
 
 
@@ -25,12 +26,21 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="汉阳澍数字社区 · 中台接口", version="0.1.0", lifespan=lifespan)
 
-# 接口按功能域一个文件（routers/<域>.py，模块里的 router），新增域只加文件，不改这里。
+# 接口按功能域一个文件（routers/<域>.py），新增域只加文件，不改这里。模块里可以有两个路由：
+# - router：后台和各端用的接口，账号鉴权写在各接口上；
+# - internal：给 MCP 网关和业务 MCP 调的内部接口，统一挂在 /api/internal 下，只认服务令牌（A2-07）。
 # 标了 DEV_ONLY 的（开发模拟接口）只在开发模式挂载。
+INTERNAL_PREFIX = "/api/internal"
 for module in submodules(routers.__name__, routers.__path__):
     if getattr(module, "DEV_ONLY", False) and not DEV_MODE:
         continue
-    app.include_router(module.router)
+    router, internal = getattr(module, "router", None), getattr(module, "internal", None)
+    if router is None and internal is None:
+        raise RuntimeError(f"{module.__name__} 里没有 router 也没有 internal")
+    if router is not None:
+        app.include_router(router)
+    if internal is not None:
+        app.include_router(internal, prefix=INTERNAL_PREFIX, dependencies=[Depends(service_caller)])
 
 
 @app.get("/api/health")

@@ -1,4 +1,4 @@
-"""SECRET_KEY（A1-28）、STORAGE_SECRET_KEY（A1-48）、STORAGE_CORS_ORIGINS（Issue #73 S5）检查：非开发模式下不能用公开的默认值启动。"""
+"""SECRET_KEY（A1-28）、STORAGE_SECRET_KEY（A1-48）、STORAGE_CORS_ORIGINS（Issue #73 S5）、SERVICE_TOKEN（A2-06）检查：非开发模式下不能用公开的默认值启动。"""
 
 import os
 import subprocess
@@ -14,7 +14,7 @@ def import_config(**env: str) -> subprocess.CompletedProcess[str]:
     clean = {
         k: v
         for k, v in os.environ.items()
-        if k not in ("DEV_MODE", "SECRET_KEY", "STORAGE_SECRET_KEY", "STORAGE_CORS_ORIGINS")
+        if k not in ("DEV_MODE", "SECRET_KEY", "STORAGE_SECRET_KEY", "STORAGE_CORS_ORIGINS", "SERVICE_TOKEN")
     }
     return subprocess.run(
         [sys.executable, "-c", "import app.config"],
@@ -60,8 +60,19 @@ def test_production_rejects_any_cors_origin(origins: str | None) -> None:
     assert "STORAGE_CORS_ORIGINS" in result.stderr
 
 
+@pytest.mark.parametrize("token", [None, "", "dev-service-token"])
+def test_production_rejects_placeholder_service_token(token: str | None) -> None:
+    env = {**PRODUCTION, "STORAGE_CORS_ORIGINS": "https://h5.example.com"}
+    if token is not None:
+        env["SERVICE_TOKEN"] = token
+    result = import_config(**env)
+    assert result.returncode != 0
+    assert "SERVICE_TOKEN" in result.stderr
+
+
 def test_production_accepts_real_secret() -> None:
-    assert import_config(**PRODUCTION, STORAGE_CORS_ORIGINS="https://h5.example.com").returncode == 0
+    real = import_config(**PRODUCTION, STORAGE_CORS_ORIGINS="https://h5.example.com", SERVICE_TOKEN="z" * 40)
+    assert real.returncode == 0, real.stderr
 
 
 def test_dev_mode_allows_default_secret() -> None:

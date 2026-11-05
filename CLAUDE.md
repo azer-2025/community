@@ -119,7 +119,7 @@
 - 居民身份不作为工具参数：网关把 `user_id`、`household_id`、`agent`、`trace_id` 注入调用上下文，工具只从上下文取，不接受模型传入的用户编号。
 - 返回统一为 `{"ok": true, "data": ...}` 或 `{"ok": false, "error": {"code": "...", "message": "给居民看的一句话"}}`。
 - 风险等级：读 / 写 / 交易。写和交易类工具必须支持幂等键（如 `idempotency_key`），网关做限流。
-- 业务 MCP 只调用 `backend` 的接口，不直接连数据库。
+- 业务 MCP 只调用 `backend` 的接口，不直接连数据库。给 MCP 用的接口写成内部接口：在 `routers/<域>.py` 里另建 `internal = APIRouter(prefix="/<域>")`，自动挂到 `/api/internal/<域>/...`，只认服务令牌 `SERVICE_TOKEN`，后台账号的令牌调不了（A2-07，D-110）。`hys.backend.client()` 自动带服务令牌。
 - 每次调用由网关写审计日志（`backend/app/models/audit.py` 的 `AuditLog`），工具自己不另记。
 - 每个工具都要有契约测试（一组输入 → 输出用例），接进 CI。用 `mcp/hys/testing.py` 的 `call(..., identity=resident)` 像网关一样带身份调用，`assert_ok` / `assert_error` 检查返回格式；`backend`、`resident` 夹具（`mcp/conftest.py`）起测试库、给出测试库里的居民身份。写法见 `mcp/README.md`「契约测试」。
 - 工具里身份用 `hys.identity.current_identity(ctx)` 取，返回用 `hys.result` 的 `ok()` / `error()` 拼，调中台用 `hys.backend.client()`。

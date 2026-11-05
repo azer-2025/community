@@ -14,7 +14,7 @@ cd "$(dirname "$0")/.."
 ref="${1:-main}"
 
 if [ ! -f .env ]; then
-  echo "缺少 .env：先 cp .env.example .env，改好 POSTGRES_PASSWORD、DATABASE_URL 里的密码、SECRET_KEY 和 STORAGE_ 开头的几项" >&2
+  echo "缺少 .env：先 cp .env.example .env，改好 POSTGRES_PASSWORD、DATABASE_URL 里的密码、SECRET_KEY、SERVICE_TOKEN 和 STORAGE_ 开头的几项" >&2
   exit 1
 fi
 public_url="$(grep -E '^STORAGE_PUBLIC_URL=' .env | cut -d= -f2- || true)"
@@ -24,6 +24,12 @@ case "$public_url" in
     exit 1
     ;;
 esac
+# 测试服务器开着 DEV_MODE=1、端口对公网，服务令牌不能用仓库里公开的默认值，否则谁都能调内部接口（A2-07）
+service_token="$(grep -E '^SERVICE_TOKEN=' .env | cut -d= -f2- || true)"
+if [ -z "$service_token" ] || [ "$service_token" = "dev-service-token" ]; then
+  echo ".env 里没有设 SERVICE_TOKEN 或还是开发默认值：填 openssl rand -hex 32 生成的随机串（见 docs/deploy.md）" >&2
+  exit 1
+fi
 if ! git diff --quiet || ! git diff --cached --quiet; then
   echo "服务器上的仓库有未提交的改动，不能部署；改动应该走 PR，先看 git status" >&2
   exit 1

@@ -64,6 +64,7 @@
 | `EMBEDDING_MODEL`、`RERANK_MODEL` | 默认 `text-embedding-v4`、`qwen3-rerank` |
 | `MCP_GATEWAY_URL` | 默认 `http://127.0.0.1:8200/mcp` |
 | `MCP_GATEWAY_TOKEN` | 网关令牌，A2-13 做鉴权后必填 |
+| `SERVICE_TOKEN` | 服务令牌：MCP 网关和业务 MCP 调中台内部接口 `/api/internal/*` 用，中台和 MCP 服务配同一个值；本机用开发默认值即可（A2-06，D-110） |
 | `AGENT_MAX_TURNS`、`AGENT_TIMEOUT_SECONDS` | 每句话最多调几次模型（默认 6）、总时限秒数（默认 60） |
 
 ## 密钥管理（A1-28）
@@ -78,6 +79,7 @@
 | `POSTGRES_PASSWORD` | 服务器数据库 | A | 服务器 `.env` |
 | `STORAGE_SECRET_KEY` | 对象存储（RustFS）的密钥 | A | 服务器 `.env`；本机用开发默认值即可。`DEV_MODE=0` 时还是默认值，后端拒绝启动 |
 | `MCP_GATEWAY_TOKEN` | 网关令牌（A2-13 起） | A | 服务器 `.env` |
+| `SERVICE_TOKEN` | 服务令牌：中台内部接口 `/api/internal/*` 只认它（A2-06、A2-07） | A | 服务器 `.env`，中台和 MCP 服务读同一个；本机用开发默认值即可。没设或还是默认值时部署脚本拒绝部署，`DEV_MODE=0` 时后端拒绝启动 |
 | `DEPLOY_SSH_KEY` | 合并后自动部署用的 SSH 私钥（A2-05），在服务器上只能执行部署脚本 | A | GitHub 仓库 Actions Secrets；不在任何人电脑上留存，换法见 `docs/deploy.md`「自动部署怎么接的」 |
 
 **怎么给**：A 当面或用私聊发给对方，不贴进 Issue、PR、提交信息、截图和聊天群。对方收到后设成本机用户环境变量，不要存进仓库目录下的文件（`.env` 除外，它被 `.gitignore` 排除）。
