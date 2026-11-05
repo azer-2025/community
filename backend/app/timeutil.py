@@ -13,6 +13,11 @@ def iso(value: datetime | None) -> str | None:
     return value.isoformat(timespec="seconds") + "Z" if value else None
 
 
+def cn_iso(value: datetime | None) -> str | None:
+    """库里的 UTC 时间 → 带 +08:00 的北京时间。给智能体的接口用它：模型会把 Z 结尾的 UTC 时间直接当北京时间念给居民。"""
+    return value.replace(tzinfo=UTC).astimezone(CN).isoformat(timespec="seconds") if value else None
+
+
 def cn_today() -> date:
     """北京时间的今天。"""
     return datetime.now(CN).date()

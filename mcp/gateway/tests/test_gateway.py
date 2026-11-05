@@ -5,19 +5,13 @@
 注册表、鉴权和审计打到测试库上的中台（mcp/conftest.py 的 backend 夹具）。
 """
 
-import threading
 import time
-from collections.abc import AsyncIterator, Iterator
-from contextlib import asynccontextmanager
+from collections.abc import Iterator
 from typing import Any
 
 import anyio
 import httpx
-import httpx2
 import pytest
-import uvicorn
-from mcp import Client
-from mcp.client.streamable_http import streamable_http_client
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.types import ToolAnnotations
 from sqlalchemy import select
@@ -27,7 +21,7 @@ from gateway import server as gateway
 from hello.server import server as hello
 from hys.identity import Identity, current_identity
 from hys.result import error, ok
-from hys.testing import assert_error, assert_ok
+from hys.testing import assert_error, assert_ok, connect, serve
 
 pytestmark = pytest.mark.anyio
 
@@ -63,19 +57,6 @@ def tool(name: str, risk: str) -> dict[str, Any]:
 
 
 # ---- 夹具 ----
-
-
-def serve(app) -> tuple[str, uvicorn.Server, threading.Thread]:
-    """线程里真起一个 HTTP 服务（随机端口），返回地址。"""
-    srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=0, log_level="warning", ws="none"))
-    thread = threading.Thread(target=srv.run, daemon=True)
-    thread.start()
-    deadline = time.monotonic() + 10
-    while not srv.started:
-        assert time.monotonic() < deadline, "服务没有起来"
-        time.sleep(0.02)
-    port = srv.servers[0].sockets[0].getsockname()[1]
-    return f"http://127.0.0.1:{port}", srv, thread
 
 
 @pytest.fixture(scope="module")
@@ -144,19 +125,6 @@ def logs(backend, agent: str):
 
     backend.db.expire_all()
     return backend.db.scalars(select(AuditLog).where(AuditLog.agent == agent).order_by(AuditLog.id)).all()
-
-
-@asynccontextmanager
-async def connect(url: str, token: str, resident_token: str = "") -> AsyncIterator[Client]:
-    """和智能体运行时一样连网关（backend/app/agent/tools.py 的 connect_gateway）。"""
-    headers = {"Authorization": f"Bearer {token}"}
-    if resident_token:
-        headers["X-Resident-Token"] = resident_token
-    async with (
-        httpx2.AsyncClient(headers=headers, timeout=httpx2.Timeout(30, read=300)) as http,  # 同运行时
-        Client(streamable_http_client(url, http_client=http)) as client,
-    ):
-        yield client
 
 
 def trace(trace_id: str) -> dict[str, str]:

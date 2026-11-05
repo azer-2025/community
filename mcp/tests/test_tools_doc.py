@@ -1,6 +1,8 @@
 """docs/mcp-tools/<服务>.md 与 mcp/hys_<服务>/ 逐文件比对（A1-39，格式见 docs/mcp-tools/README.md）。
 
 文档先行：服务还没写的只检查文档格式；写好之后，工具名、参数名、必填 / 可选都要和文档一致。
+一个服务的工具分几次写（如 hys-ticket 建单归 A、查进度催单归 B）时，还没写的工具在文档里列进「待实现：」那一行，
+比对时允许服务里暂时没有；写好了就要从那一行删掉，否则比对失败。
 """
 
 import importlib
@@ -15,6 +17,7 @@ from mcp.server.mcpserver import MCPServer
 MCP_DIR = Path(__file__).resolve().parents[1]
 DOCS = MCP_DIR.parent / "docs" / "mcp-tools"
 HEADER = ["工具", "参数", "返回", "风险"]
+PENDING = "待实现："
 RISKS = {"读", "写", "交易"}
 
 pytestmark = pytest.mark.anyio
@@ -66,6 +69,13 @@ def parse_doc(path: Path) -> dict[str, DocTool]:
     return tools
 
 
+def pending_tools(path: Path) -> frozenset[str]:
+    """「待实现：`get_ticket`、`escalate`」这一行列的工具名；没有这一行为空。"""
+    lines = [line for line in path.read_text(encoding="utf-8").splitlines() if line.startswith(PENDING)]
+    assert len(lines) <= 1, f"{path.name}：「{PENDING}」只能写一行"
+    return frozenset(re.findall(r"`([^`]+)`", lines[0])) if lines else frozenset()
+
+
 def doc_files() -> list[Path]:
     return sorted(p for p in DOCS.glob("*.md") if p.name != "README.md")
 
@@ -74,10 +84,11 @@ def service_packages() -> list[str]:
     return sorted(p.parent.name.removeprefix("hys_") for p in MCP_DIR.glob("hys_*/server.py"))
 
 
-async def mismatches(doc: dict[str, DocTool], server: MCPServer) -> list[str]:
+async def mismatches(doc: dict[str, DocTool], server: MCPServer, pending: frozenset[str] = frozenset()) -> list[str]:
     async with Client(server) as client:
         served = {t.name: t for t in (await client.list_tools()).tools}
-    problems = [f"文档有、服务里没有：{n}" for n in sorted(doc.keys() - served.keys())]
+    problems = [f"文档有、服务里没有：{n}" for n in sorted(doc.keys() - served.keys() - pending)]
+    problems += [f"已经写好了，从「{PENDING}」里删掉：{n}" for n in sorted(pending & served.keys())]
     problems += [f"服务里有、文档没写：{n}" for n in sorted(served.keys() - doc.keys())]
     for name in sorted(doc.keys() & served.keys()):
         schema = served[name].input_schema
@@ -93,7 +104,10 @@ async def mismatches(doc: dict[str, DocTool], server: MCPServer) -> list[str]:
 
 @pytest.mark.parametrize("path", doc_files(), ids=lambda p: p.stem)
 def test_doc_format(path):
-    assert parse_doc(path), f"{path.name} 没有工具"
+    tools = parse_doc(path)
+    assert tools, f"{path.name} 没有工具"
+    unknown = pending_tools(path) - tools.keys()
+    assert not unknown, f"{path.name}：「{PENDING}」里的 {sorted(unknown)} 不在工具表里"
 
 
 def test_tool_names_unique_across_services():
@@ -115,7 +129,8 @@ def test_every_service_has_doc():
 @pytest.mark.parametrize("service", service_packages())
 async def test_service_matches_doc(service):
     server = importlib.import_module(f"hys_{service}.server").server
-    problems = await mismatches(parse_doc(DOCS / f"{service}.md"), server)
+    path = DOCS / f"{service}.md"
+    problems = await mismatches(parse_doc(path), server, pending_tools(path))
     assert not problems, f"mcp/hys_{service}/ 与 docs/mcp-tools/{service}.md 不一致：\n" + "\n".join(problems)
 
 
@@ -148,6 +163,16 @@ async def test_compare_catches_missing_extra_and_params(tmp_path):
     assert any(p.startswith("echo 必填参数不一致") for p in problems)
     problems = await hello_mismatches(tmp_path, "| echo | `words` | 原文 | 读 |\n| now | — | 北京时间 | 读 |")
     assert any(p.startswith("echo 参数不一致") for p in problems)
+
+
+async def test_compare_allows_pending_tools_until_written(tmp_path):
+    rows = "| echo | `text` | 原文 | 读 |\n| now | — | 北京时间 | 读 |\n| whoami | — | 调用身份 | 读 |\n| today | — | 日期 | 读 |"
+    path = tmp_path / "hello.md"
+    path.write_text(HELLO_DOC.format(rows=rows) + "\n待实现：`today`、`now`\n", encoding="utf-8")
+    from hello.server import server
+
+    assert pending_tools(path) == {"today", "now"}
+    assert await mismatches(parse_doc(path), server, pending_tools(path)) == ["已经写好了，从「待实现：」里删掉：now"]
 
 
 def test_parse_params():
