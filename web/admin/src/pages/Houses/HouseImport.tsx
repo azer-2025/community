@@ -1,8 +1,21 @@
-import { ArrowLeft, CircleCheck, Download, FileSpreadsheet, Upload } from 'lucide-react';
-import { type ReactNode, useRef, useState } from 'react';
-import { api, download, saveFile } from '../../api/client';
+import { ArrowLeft, Download, Upload } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
+import { download, saveFile } from '../../api/client';
 import type { ImportPreview, ImportResult, ImportRow } from '../../api/houses';
-import { Badge, PageHead, Pager, Segmented, Stat, type Tone, useToast } from '../../components';
+import {
+  ActionBar,
+  Badge,
+  FileDrop,
+  ImportDone,
+  ImportSteps,
+  PageHead,
+  Pager,
+  Segmented,
+  Stat,
+  type Tone,
+  useImportFlow,
+  useToast,
+} from '../../components';
 
 const PAGE_SIZE = 50;
 
@@ -14,50 +27,7 @@ type Filter = 'all' | 'error' | 'skip' | 'add';
  */
 export default function HouseImport({ onBack, onImported }: { onBack: () => void; onImported: () => void }) {
   const toast = useToast();
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<ImportPreview | null>(null);
-  const [result, setResult] = useState<ImportResult | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const check = async (f: File) => {
-    const body = new FormData();
-    body.append('file', f);
-    setBusy(true);
-    try {
-      const p = await api<ImportPreview>('/api/houses/import/preview', { method: 'POST', body });
-      setFile(f);
-      setPreview(p);
-    } catch (e) {
-      toast((e as Error).message, 'err');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const confirm = async () => {
-    if (!file || !preview) return;
-    const body = new FormData();
-    body.append('file', file);
-    body.append('digest', preview.digest);
-    setBusy(true);
-    try {
-      const r = await api<ImportResult>('/api/houses/import', { method: 'POST', body });
-      setResult(r);
-      onImported();
-    } catch (e) {
-      toast((e as Error).message, 'err');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const restart = () => {
-    setFile(null);
-    setPreview(null);
-    setResult(null);
-  };
-
-  const step = result ? 3 : preview ? 2 : 1;
+  const flow = useImportFlow<ImportPreview, ImportResult>('/api/houses/import', onImported);
   return (
     <div className="page">
       <PageHead
@@ -79,74 +49,27 @@ export default function HouseImport({ onBack, onImported }: { onBack: () => void
           </>
         }
       />
-      <ol className="imp-steps">
-        {['上传文件', '预览核对', '导入结果'].map((label, i) => (
-          <li key={label} className={i + 1 === step ? 'on' : i + 1 < step ? 'done' : ''}>
-            <b>{i + 1}</b>
-            {label}
-          </li>
-        ))}
-      </ol>
-      {result ? (
-        <Done result={result} onAgain={restart} onBack={onBack} />
-      ) : preview ? (
-        <Preview preview={preview} busy={busy} onConfirm={confirm} onRestart={restart} />
+      <ImportSteps step={flow.step} />
+      {flow.result ? (
+        <Done result={flow.result} onAgain={flow.restart} onBack={onBack} />
+      ) : flow.preview ? (
+        <Preview preview={flow.preview} busy={flow.busy} onConfirm={flow.confirm} onRestart={flow.restart} />
       ) : (
-        <Pick busy={busy} onPick={check} />
+        <FileDrop
+          busy={flow.busy}
+          accept=".xlsx,.csv"
+          hint="支持 Excel（.xlsx）和 CSV；上传后先预览，不会直接写入"
+          onPick={flow.check}
+        >
+          <ul>
+            <li>每行填一位居民，一户有几位居民就填几行；只登记空房屋时姓名、手机号都不填。</li>
+            <li>楼栋、单元、房号必填；房号开头的 0 要保留（如 0301），模板里这一列已设成文本。</li>
+            <li>手机号 11 位，居民用它在居民端登录绑定房屋。</li>
+            <li>关系选业主、家属或租户；不填时房屋第一位居民算业主，其余算家属。</li>
+            <li>系统里已登记过的居民（同一房屋同一手机号）会跳过，可以放心重复导入。</li>
+          </ul>
+        </FileDrop>
       )}
-    </div>
-  );
-}
-
-function Pick({ busy, onPick }: { busy: boolean; onPick: (f: File) => void }) {
-  const ref = useRef<HTMLInputElement>(null);
-  const [over, setOver] = useState(false);
-  return (
-    <div className="imp-pick">
-      <button
-        type="button"
-        className={`imp-drop${over ? ' over' : ''}`}
-        disabled={busy}
-        onClick={() => ref.current?.click()}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setOver(true);
-        }}
-        onDragLeave={() => setOver(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setOver(false);
-          const f = e.dataTransfer.files[0];
-          if (f) onPick(f);
-        }}
-      >
-        <span className="imp-drop-ic">
-          {busy ? <span className="spinner" /> : <FileSpreadsheet size={26} strokeWidth={1.8} />}
-        </span>
-        <strong>{busy ? '正在检查…' : '把填好的模板拖到这里，或点击选择文件'}</strong>
-        <small>支持 Excel（.xlsx）和 CSV；上传后先预览，不会直接写入</small>
-      </button>
-      <input
-        ref={ref}
-        type="file"
-        accept=".xlsx,.csv"
-        hidden
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) onPick(f);
-          e.target.value = '';
-        }}
-      />
-      <div className="card imp-tips">
-        <h3>填写要点</h3>
-        <ul>
-          <li>每行填一位居民，一户有几位居民就填几行；只登记空房屋时姓名、手机号都不填。</li>
-          <li>楼栋、单元、房号必填；房号开头的 0 要保留（如 0301），模板里这一列已设成文本。</li>
-          <li>手机号 11 位，居民用它在居民端登录绑定房屋。</li>
-          <li>关系选业主、家属或租户；不填时房屋第一位居民算业主，其余算家属。</li>
-          <li>系统里已登记过的居民（同一房屋同一手机号）会跳过，可以放心重复导入。</li>
-        </ul>
-      </div>
     </div>
   );
 }
@@ -211,12 +134,13 @@ function Preview({
         filter={filter}
         toolbar={<Segmented value={filter} onChange={setFilter} options={options} />}
       />
-      <div className="imp-bar">
-        <p>
-          {preview.errors > 0
+      <ActionBar
+        note={
+          preview.errors > 0
             ? `有错的 ${preview.errors} 行不会导入。可以改好表格重新上传；也可以先导入其余的行，错行改好后再导一次，已导入的会自动跳过。`
-            : '核对无误后点确认导入。'}
-        </p>
+            : '核对无误后点确认导入。'
+        }
+      >
         <button className="btn" onClick={onRestart} disabled={busy}>
           重新选择文件
         </button>
@@ -224,7 +148,7 @@ function Preview({
           <Upload size={15} />
           {busy ? '正在导入…' : adding === 0 ? '没有可导入的行' : `确认导入 ${adding} 行`}
         </button>
-      </div>
+      </ActionBar>
     </>
   );
 }
@@ -232,29 +156,26 @@ function Preview({
 function Done({ result, onAgain, onBack }: { result: ImportResult; onAgain: () => void; onBack: () => void }) {
   return (
     <>
-      <div className="card imp-done">
-        <CircleCheck size={40} strokeWidth={1.6} />
-        <div>
-          <h2>导入完成</h2>
-          <p>
-            新增房屋 <b>{result.houses}</b> 户、居民 <b>{result.residents}</b> 人；跳过 <b>{result.skipped}</b> 行
-            {result.errors > 0 && (
-              <>
-                ，有错没导入 <b className="red">{result.errors}</b> 行
-              </>
-            )}
-            。
-          </p>
-        </div>
-        <div className="imp-done-act">
-          <button className="btn" onClick={onAgain}>
-            继续导入
-          </button>
-          <button className="btn primary" onClick={onBack}>
-            返回房屋列表
-          </button>
-        </div>
-      </div>
+      <ImportDone
+        actions={
+          <>
+            <button className="btn" onClick={onAgain}>
+              继续导入
+            </button>
+            <button className="btn primary" onClick={onBack}>
+              返回房屋列表
+            </button>
+          </>
+        }
+      >
+        新增房屋 <b>{result.houses}</b> 户、居民 <b>{result.residents}</b> 人；跳过 <b>{result.skipped}</b> 行
+        {result.errors > 0 && (
+          <>
+            ，有错没导入 <b className="red">{result.errors}</b> 行
+          </>
+        )}
+        。
+      </ImportDone>
       {result.rows.length > 0 && (
         <RowTable rows={result.rows} filter="all" toolbar={<h3 className="imp-sub">这些行没有导入</h3>} />
       )}
@@ -340,6 +261,6 @@ function saveProblems(rows: ImportRow[]) {
     ['原行号', '楼栋', '单元', '房号', '面积', '姓名', '手机号', '关系', '原因'],
     ...rows.map((r) => [r.line, r.building, r.unit, r.room, r.area, r.name, r.phone, r.relation, r.errors.join('；')]),
   ];
-  const text = `﻿${lines.map((l) => l.map(cell).join(',')).join('\n')}\n`;
+  const text = `\uFEFF${lines.map((l) => l.map(cell).join(',')).join('\n')}\n`;
   saveFile(new Blob([text], { type: 'text/csv;charset=utf-8' }), '房屋居民导入_有错的行.csv');
 }

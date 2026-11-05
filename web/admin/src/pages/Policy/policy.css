@@ -1,0 +1,170 @@
+/* 政策库页面（B2-38～B2-41） */
+.pol-status {
+  margin: -4px 0 16px;
+}
+.pol-table .pol-name {
+  min-width: 220px;
+}
+.pol-table .pol-name .sub,
+.imp-table .pol-name {
+  white-space: normal;
+}
+.pol-counts {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 编辑页 */
+.pol-edit > .card + .card,
+.pol-edit > .card + .pol-stack,
+.pol-edit > .pol-stack + .card {
+  margin-top: 16px;
+}
+.pol-head-sub {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.pol-head-sub a {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.card-extra {
+  font-size: 12.5px;
+  color: var(--label3);
+}
+.pol-stack {
+  display: grid;
+  gap: 16px;
+}
+.pol-range {
+  display: flex;
+  gap: 6px;
+}
+.pol-range .input {
+  min-width: 0;
+}
+.pol-cond-wrap {
+  margin: -4px -16px 12px;
+  overflow-x: auto;
+}
+.pol-cond {
+  min-width: 860px;
+  table-layout: fixed;
+}
+.pol-cond td {
+  vertical-align: top;
+}
+.pol-cond td {
+  padding-left: 6px;
+  padding-right: 6px;
+}
+.pol-cond th {
+  padding-left: 6px;
+  padding-right: 6px;
+}
+.pol-cond tr > :first-child {
+  padding-left: 16px;
+}
+.pol-cond .input {
+  width: 100%;
+  min-width: 0;
+}
+.pol-cond th:first-child {
+  width: 66px;
+}
+.pol-cond th:nth-child(2) {
+  width: 172px;
+}
+.pol-cond th:nth-child(3) {
+  width: 126px;
+}
+.pol-cond th:last-child {
+  width: 44px;
+}
+.pol-group {
+  text-align: center;
+}
+.pol-cond th:nth-child(4) {
+  width: 40%;
+}
+.pol-value .field-error {
+  display: block;
+  margin-top: 4px;
+}
+.pol-num {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pol-num .input {
+  max-width: 110px;
+}
+.pol-num small {
+  color: var(--label3);
+  font-size: 12px;
+}
+.pol-chips {
+  gap: 4px;
+}
+.pol-chips .chip {
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+.pol-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+.pol-row {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+.pol-row .input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.pol-row .input.grow {
+  flex: 2 1 0;
+}
+.pol-row select.input {
+  flex: 0 0 84px;
+}
+.pol-row .pol-phone {
+  flex: 0 0 150px;
+}
+.pol-empty {
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+.pol-errors {
+  margin-top: 16px;
+  padding: 14px 18px;
+  border-radius: var(--r);
+  background: rgba(255, 59, 48, 0.06);
+  color: var(--label);
+  font-size: 13px;
+}
+.pol-errors ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--red);
+  line-height: 1.7;
+}
+.pol-checks {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1.9;
+}
+.pol-checks .ok {
+  color: var(--green);
+}
+.pol-checks .no {
+  color: var(--red);
+}
