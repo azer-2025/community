@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from app.agent import faq
 from app.config import AGENTS_DIR
 
 EVALS_DIR = AGENTS_DIR / "evals"
@@ -16,16 +17,8 @@ TEXT_LISTS = ("before", "faq", "forbid")
 
 
 def faq_status() -> dict[str, str]:
-    """agents/knowledge/*.md 里每条 FAQ 的编号 → 状态（「已有依据」或「待物业确认」）。"""
-    status: dict[str, str] = {}
-    for path in sorted((AGENTS_DIR / "knowledge").glob("*.md")):
-        for block in re.split(r"\n(?=### )", path.read_text(encoding="utf-8")):
-            head = re.match(r"### ([A-Z]+-\d{2}) ", block)
-            if head:
-                found = re.search(r"^- 状态：(.+)$", block, re.M)
-                assert found, f"{path.name} 的 {head.group(1)} 没有「状态」一行"
-                status[head.group(1)] = found.group(1).strip()
-    return status
+    """agents/knowledge/ 里每条 FAQ 的编号 → 状态（「已有依据」或「待物业确认」），解析见 app/agent/faq.py。"""
+    return {entry.code: entry.status for entry in faq.load_all()}
 
 
 def is_text_list(value: object, allow_empty: bool) -> bool:

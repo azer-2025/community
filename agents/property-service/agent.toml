@@ -1,4 +1,5 @@
-# 物业客服智能体：回答居民的物业问题（B1-14 角色与语气、B1-15 不编造）
-# W1 还没有可用的工具；W2 接知识库后加 search_faq，W6 接人工转接后加 handoff_to_human（docs/mcp-tools/）
+# 物业客服智能体：回答居民的物业问题（B1-14 角色与语气、B1-15 不编造、B2-23 投诉纠纷隐私）
+# search_faq 查 FAQ 知识库（docs/mcp-tools/knowledge.md）。hys-knowledge 服务上线之前，经网关的命令行对话会报「工具在网关上不存在」；
+# 评测脚本（python -m app.agent.evalrun property-service）自带 search_faq，不受影响。W6 接人工转接后加 handoff_to_human。
 name = "物业客服"
-tools = []
+tools = ["search_faq"]

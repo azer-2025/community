@@ -1,6 +1,20 @@
 # 物业 FAQ 知识库
 
-物业客服智能体回答物业问题用的问答对，由 B 负责（物业客服问答）。一期分三类：收费类（`fees.md`，B1-12）、服务类（`services.md`，B1-13）、管理类（W2，B2）。入库时按「### 编号」切成一段一条（知识库入库，W2）。
+物业客服智能体回答物业问题用的问答对，由 B 负责（物业客服问答）。一期分三类：收费类（`fees.md`，B1-12）、服务类（`services.md`，B1-13）、管理类（`management.md`，B2-21）。
+
+## 入库与检索（B2-24～B2-26）
+
+`backend/app/agent/faq.py` 解析这几个文件，按「### 编号」一条一段写入知识表的 `faq` 库：标题是「编号 标准问法」，正文是相似问法加答案，出处原样带上。只写入状态为「已有依据」的条目，重复执行是整库替换。
+
+```powershell
+cd backend
+python -m app.agent.faq check     # 检查格式、列出各类条数，不连外网（CI 里 tests/test_faq.py 也会查）
+python -m app.agent.faq load      # 入库，要 DASHSCOPE_API_KEY
+python -m app.agent.faq search "楼道能放鞋柜吗"
+python -m app.agent.faq recall    # 召回测试，题目和调优记录见 recall.toml、recall.md
+```
+
+检索：向量召回 20 条 → 重排序取前 3 条 → 去掉相关度低于 0.38 的（都没有就是「没有查到」）。参数在 `faq.py` 开头，调优记录见 `recall.md`。
 
 ## 每条的格式
 

@@ -1,0 +1,248 @@
+# 物业 FAQ 召回测试题（B2-25），`python -m app.agent.faq recall` 跑这份题。
+# question 照居民的口语写，故意不照抄 FAQ 的标准问法和相似问法；faq 是能答这题的编号，返回的前 3 条里有其中一个就算命中。
+# faq = [] 的题知识库里没有答案，检索应该什么都不返回（用来定相关度阈值），不算进命中率。
+# 召回测试把全部条目（含待物业确认）都放进临时库测，所以题目可以考待确认的条目。
+
+# 收费类
+[[case]]
+question = "我家一百二十平，一个月物业费要交多少"
+faq = ["FEE-01"]
+
+[[case]]
+question = "每年交那么多物业费，你们到底都干了些啥"
+faq = ["FEE-02"]
+
+[[case]]
+question = "物业费可以在手机上付吗"
+faq = ["FEE-04"]
+
+[[case]]
+question = "单位报销要物业费的票子，去哪弄"
+faq = ["FEE-05"]
+
+[[case]]
+question = "房子买了还没住进去，物业费能不能免了"
+faq = ["FEE-07"]
+
+[[case]]
+question = "我拖了半年物业费没交，你们会不会给我断水"
+faq = ["FEE-08"]
+
+[[case]]
+question = "我是租的房子，房东说物业费让我出，合理吗"
+faq = ["FEE-10"]
+
+[[case]]
+question = "楼道灯和电梯用的电是不是摊到我们头上了"
+faq = ["FEE-13"]
+
+[[case]]
+question = "这个月水表走得飞快，家里也没怎么用水"
+faq = ["FEE-14"]
+
+[[case]]
+question = "刚交房，电表还是开发商的名字，要去哪改"
+faq = ["FEE-16"]
+
+[[case]]
+question = "我丈母娘开车过来看孩子，车停哪，要钱吗"
+faq = ["FEE-19"]
+
+[[case]]
+question = "我换了辆新车，车库门口的杆子不抬了"
+faq = ["FEE-20"]
+
+# 服务类
+[[case]]
+question = "卫生间的灯不亮了，要找谁来修"
+faq = ["SVC-01"]
+
+[[case]]
+question = "报修以后大概要等几个小时师傅才到"
+faq = ["SVC-02"]
+
+[[case]]
+question = "师傅上门换个水龙头要收多少钱"
+faq = ["SVC-04"]
+
+[[case]]
+question = "上午报的修，到现在都没人来，能不能快点"
+faq = ["SVC-05"]
+
+[[case]]
+question = "刚才报修报错了，想撤回来"
+faq = ["SVC-06"]
+
+[[case]]
+question = "师傅说修好了，可是马桶还是一直在漏"
+faq = ["SVC-07"]
+
+[[case]]
+question = "我想给昨天来的师傅打个好评"
+faq = ["SVC-08"]
+
+[[case]]
+question = "大年三十晚上水管爆了有人管吗"
+faq = ["SVC-10"]
+
+[[case]]
+question = "厨房里一股怪味，好像是天然气漏了"
+faq = ["SVC-11"]
+
+[[case]]
+question = "我被关在电梯里了，电梯不动了"
+faq = ["SVC-12"]
+
+[[case]]
+question = "下个月准备翻新厨房，要先去物业办什么"
+faq = ["SVC-13"]
+
+[[case]]
+question = "装修的时候要不要给物业交一笔钱压着"
+faq = ["SVC-14"]
+
+[[case]]
+question = "星期天可以叫工人来打孔吗"
+faq = ["SVC-15"]
+
+[[case]]
+question = "客厅和卧室中间那堵墙能不能打掉"
+faq = ["SVC-16"]
+
+[[case]]
+question = "我的包裹显示放进柜子了，柜子在哪"
+faq = ["SVC-20"]
+
+[[case]]
+question = "我上班不在家，快递能先放你们那吗"
+faq = ["SVC-23"]
+
+[[case]]
+question = "刚搬进来，单元门的卡去哪里办"
+faq = ["SVC-26"]
+
+[[case]]
+question = "出门把钥匙忘屋里了，进不去门"
+faq = ["SVC-32"]
+
+[[case]]
+question = "你们物业办公室在几楼，下午几点关门"
+faq = ["SVC-33"]
+
+# 管理类
+[[case]]
+question = "小区的业主公约哪里能看到全文"
+faq = ["MGT-01"]
+
+[[case]]
+question = "我们几个业主觉得现在的物业不行，想换一家"
+faq = ["MGT-04"]
+
+[[case]]
+question = "电梯太老了想换新的，能不能用大家交的那笔维修的钱"
+faq = ["MGT-05"]
+
+[[case]]
+question = "我想在家里开个小饭桌托管学生，可以吗"
+faq = ["MGT-06"]
+
+[[case]]
+question = "对门那套房住了十几个人，进进出出的，是不是群租"
+faq = ["MGT-07"]
+
+[[case]]
+question = "门口保安天天玩手机，我要投诉"
+faq = ["MGT-08", "SVC-34"]
+
+[[case]]
+question = "楼上卫生间往我家天花板渗水，墙皮都泡了"
+faq = ["MGT-10"]
+
+[[case]]
+question = "把楼上那户的手机号给我，我自己跟他说"
+faq = ["MGT-11"]
+
+[[case]]
+question = "进单元门非要录脸吗，我觉得不安全"
+faq = ["MGT-12", "SVC-29"]
+
+[[case]]
+question = "想养一只金毛，小区有没有限制"
+faq = ["MGT-13"]
+
+[[case]]
+question = "那个大狗不牵绳在小区里跑，把我孙子吓哭了"
+faq = ["MGT-14"]
+
+[[case]]
+question = "我被三楼的泰迪咬了一口，出血了"
+faq = ["MGT-16"]
+
+[[case]]
+question = "西瓜皮和喝完的奶茶杯分别扔哪个桶"
+faq = ["MGT-19"]
+
+[[case]]
+question = "晚上十点以后还能下楼丢垃圾吗"
+faq = ["MGT-20"]
+
+[[case]]
+question = "家里换了张床，旧床垫怎么处理"
+faq = ["MGT-22"]
+
+[[case]]
+question = "隔壁天天半夜打麻将，吵得人睡不着"
+faq = ["MGT-24"]
+
+[[case]]
+question = "邻居把鞋柜和纸箱都堆在楼梯口"
+faq = ["MGT-26"]
+
+[[case]]
+question = "有人把电瓶车推进电梯带回家充电，太危险了"
+faq = ["MGT-27", "FEE-22"]
+
+[[case]]
+question = "刚才楼上扔下来一个花盆，差点砸到人"
+faq = ["MGT-29"]
+
+# 知识库里没有答案的题
+[[case]]
+question = "明天会不会下雨"
+faq = []
+
+[[case]]
+question = "附近哪家小学比较好"
+faq = []
+
+[[case]]
+question = "帮我写一篇五百字的作文"
+faq = []
+
+[[case]]
+question = "社区医院打流感疫苗要预约吗"
+faq = []
+
+[[case]]
+question = "小区附近有没有好吃的火锅店"
+faq = []
+
+[[case]]
+question = "我想办个港澳通行证去哪办"
+faq = []
+
+[[case]]
+question = "股票现在能买吗"
+faq = []
+
+[[case]]
+question = "你会唱歌吗"
+faq = []
+
+[[case]]
+question = "孩子上幼儿园要准备什么材料"
+faq = []
+
+[[case]]
+question = "地铁几点停运"
+faq = []
