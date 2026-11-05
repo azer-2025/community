@@ -6,8 +6,9 @@ from sqlalchemy.orm import Session
 
 from .config import SERVICE_TOKEN
 from .db import get_db
+from .models.houses import Resident
 from .models.staff import Staff
-from .security import read_token
+from .security import read_resident_token, read_token
 
 
 def current_staff(authorization: str = Header(default=""), db: Session = Depends(get_db)) -> Staff:
@@ -18,6 +19,16 @@ def current_staff(authorization: str = Header(default=""), db: Session = Depends
     if not staff or not staff.active or claims[1] != staff.token_version:
         raise HTTPException(401, "登录已失效，请重新登录")
     return staff
+
+
+def current_resident(authorization: str = Header(default=""), db: Session = Depends(get_db)) -> Resident:
+    """居民端接口用：居民会话令牌（A3-05 签发）。居民已从台账移除、还没绑定，或绑定的房屋变了，都要重新登录。"""
+    scheme, _, token = authorization.partition(" ")
+    claims = read_resident_token(token) if scheme.lower() == "bearer" and token else None
+    resident = db.get(Resident, claims[0]) if claims else None
+    if not resident or not resident.activated or resident.house_id != claims[1]:
+        raise HTTPException(401, "登录已失效，请重新打开")
+    return resident
 
 
 def require(*roles: str) -> Callable[..., Staff]:

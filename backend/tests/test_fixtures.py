@@ -7,9 +7,11 @@ from sqlalchemy import func, select
 
 from app import fixtures
 from app.db import SessionLocal
+from app.models.album import Album, AlbumPerson, AlbumPhoto, AlbumPhotoPerson, AlbumPhotoTag
 from app.models.audit import AuditLog, IdempotencyRecord
 from app.models.elders import Elder
 from app.models.houses import Building, House, Resident
+from app.models.storage import StoredFile
 from app.models.tickets import Ticket, TicketEvent
 from app.models.workers import Worker
 from app.rules.tickets import CATEGORIES
@@ -78,6 +80,55 @@ def test_reset_removes_records_pointing_at_fixtures_and_keeps_demo(db):
     # 演示数据一条没动
     assert db.scalar(select(func.count()).select_from(Resident).where(Resident.id < FIRST)) == demo_residents
     assert db.scalar(select(func.count()).select_from(AuditLog)) == demo_logs
+
+
+def test_reset_removes_album_of_fixture_house(db):
+    """相册挂在房屋上，照片和人物、标签之间是联合主键的联结表：重置时一起删掉，不卡外键。"""
+    album = Album(house_id=900001, household="owner")
+    db.add(album)
+    db.flush()
+    f = StoredFile(
+        service="album",
+        key="fixture/a.jpg",
+        filename="a.jpg",
+        content_type="image/jpeg",
+        size=1,
+        uploader="resident:900001",
+    )
+    db.add(f)
+    db.flush()
+    at = utcnow()
+    photo = AlbumPhoto(
+        album_id=album.id,
+        file_id=f.id,
+        thumb_key="fixture/a_thumb.jpg",
+        thumb_size=1,
+        size=1,
+        width=1,
+        height=1,
+        sort_at=at,
+        uploader_id=900001,
+        uploader_name="张联调",
+    )
+    db.add(photo)
+    db.flush()
+    person = AlbumPerson(album_id=album.id, name="囡囡", cover_photo_id=photo.id)
+    db.add(person)
+    db.flush()
+    db.add_all([AlbumPhotoPerson(photo_id=photo.id, person_id=person.id), AlbumPhotoTag(photo_id=photo.id, tag="春节")])
+    db.commit()
+
+    album_id, photo_id, person_id = album.id, photo.id, person.id
+    fixtures.reset(db)
+    db.expire_all()
+    left = [
+        db.get(Album, album_id),
+        db.get(AlbumPhoto, photo_id),
+        db.get(AlbumPerson, person_id),
+        db.get(AlbumPhotoPerson, (photo_id, person_id)),
+        db.get(AlbumPhotoTag, (photo_id, "春节")),
+    ]
+    assert left == [None] * 5
 
 
 def test_fixture_rows_cover_test_cases(db):

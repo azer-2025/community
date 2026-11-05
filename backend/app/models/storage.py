@@ -24,7 +24,7 @@ class StoredFile(Base):
     filename: Mapped[str] = mapped_column(String(200))  # 居民手机上的原文件名，只用来显示
     content_type: Mapped[str] = mapped_column(String(60))
     size: Mapped[int] = mapped_column(Integer)
-    uploader: Mapped[str] = mapped_column(String(40), index=True)  # staff:<id>；居民令牌（A3-05）做好后加 resident:<id>
+    uploader: Mapped[str] = mapped_column(String(40), index=True)  # staff:<账号 id> 或 resident:<居民 id>
     status: Mapped[str] = mapped_column(String(10), default=UPLOAD_PENDING)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     done_at: Mapped[datetime | None] = mapped_column(DateTime)
