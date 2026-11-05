@@ -11,7 +11,7 @@ React + TypeScript + Vite。本地运行、构建见仓库根目录 `README.md`�
 | `src/pages/<功能>/` | 一个页面一个目录：`index.ts`（页面登记）、`<功能>.tsx`（页面）、`<功能>.css`（本页样式） | 页面负责人 |
 | `src/api/client.ts` | 请求方法 `api()`、`download()`，登录令牌，401 处理 | B |
 | `src/api/<功能>.ts` | 该功能接口返回的数据类型，如 `api/tickets.ts` 的 `Ticket` | 功能负责人 |
-| `src/components/` | 公共组件：`PageHead`、`Card`、`Stat`、`Badge`、`Segmented`、`Pager`、`Modal`、`Presence`、`Field`、`Empty`、`Loading`、`ToastHost` / `useToast`、`useLoad`；页面从 `components/index.ts` 导入 | B |
+| `src/components/` | 公共组件：`PageHead`、`Card`、`Stat`、`Badge`、`Segmented`、`Pager`、`Modal`、`Presence`、`Field`（`required` 必填星号、`error` 红字提示）、`Empty`、`Loading`、`ToastHost` / `useToast`、`useLoad`、`useValidation`（表单校验，见下）；页面从 `components/index.ts` 导入 | B |
 | `src/styles/base.css` | 基础样式：颜色变量、布局、卡片、按钮、表单、表格、弹窗、轻提示 | B |
 | `src/shell/` | 登录页、登录后的外壳（左侧菜单、页面路由、新告警弹窗与轮询） | B |
 | `src/nav.ts` | 收集全部页面登记，生成路由和菜单；菜单分组 `GROUPS` | B |
@@ -32,7 +32,9 @@ React + TypeScript + Vite。本地运行、构建见仓库根目录 `README.md`�
 | `pages/Houses/` | 房屋与居民 | B |
 | `pages/Export/` | 数据导出 | B |
 | `pages/Platform/` | 审计与计量 | A |
-| `pages/Staff/` | 账号管理 | B |
+| `pages/Staff/` | 账号管理（新建、编辑、重置密码） | B |
+| `pages/OpLogs/` | 操作日志 | B |
+| `pages/Grid/` | 网格走访（网格员登录后的首页） | B |
 
 ## 新增一个页面
 
@@ -72,6 +74,26 @@ export const page: PageDef = {
 - 要新的菜单分组，提 Issue 给 B 加进 `GROUPS`。
 
 `index.ts` 没导出 `page`、分组不在 `GROUPS` 里、两个页面路径相同时，后台打开即报错（控制台能看到是哪个文件），不会悄悄漏掉菜单。
+
+## 表单校验
+
+表单页统一这样做（B2-02）：必填项 `Field` 加 `required`；每一项的错误算好交给 `useValidation`，点「保存」时先 `check()`，有错就在对应输入框下显示红字、不提交。第一次点保存之前不显示错误。
+
+```tsx
+const v = useValidation({
+  name: needText(f.name, '姓名'),
+  phone: f.phone && !isMobile(f.phone) && '手机号要 11 位，1 开头',
+});
+const submit = async () => {
+  if (!v.check()) return;
+  // 调接口……
+};
+<Field label="姓名" required error={v.err('name')}>…</Field>
+```
+
+后端的字段校验（422）是英文，`api/client.ts` 会换成中文提示兜底，但页面应先自己拦下。
+
+平板（宽 768～1100）上表格比卡片宽时，卡片里可以左右滑动看全（`styles/base.css`），列多的表不用另做窄屏布局。
 
 ## 样式的先后
 

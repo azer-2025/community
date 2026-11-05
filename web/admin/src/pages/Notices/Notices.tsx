@@ -9,11 +9,13 @@ import {
   Field,
   Loading,
   Modal,
+  needText,
   PageHead,
   Presence,
   Segmented,
   useLoad,
   useToast,
+  useValidation,
 } from '../../components';
 import { fmtTime, fromLocalInput, toLocalInput } from '../../format';
 import './notices.css';
@@ -178,7 +180,15 @@ function NoticeDialog({
     capacity: notice?.capacity ?? 0,
     published: notice?.published ?? false,
   });
+  const activity = k === 'activity';
+  const v = useValidation({
+    title: needText(f.title, '标题', 2),
+    start: activity && !f.start && '请选择活动开始时间',
+    end: activity && f.start && f.end && f.end <= f.start && '结束时间要晚于开始时间',
+    capacity: (f.capacity < 0 || !Number.isInteger(f.capacity)) && '名额要填 0 或正整数',
+  });
   const submit = async () => {
+    if (!v.check()) return;
     const json = {
       kind: k,
       title: f.title,
@@ -214,15 +224,15 @@ function NoticeDialog({
       }
     >
       <div className="form-grid">
-        <Field label="标题" wide>
+        <Field label="标题" wide required error={v.err('title')}>
           <input className="input" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} autoFocus />
         </Field>
         <Field label="内容" wide hint="智能体回答居民提问时会引用这段内容">
           <textarea className="input" rows={4} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} />
         </Field>
-        {k === 'activity' && (
+        {activity && (
           <>
-            <Field label="开始时间">
+            <Field label="开始时间" required error={v.err('start')}>
               <input
                 className="input"
                 type="datetime-local"
@@ -230,7 +240,7 @@ function NoticeDialog({
                 onChange={(e) => setF({ ...f, start: e.target.value })}
               />
             </Field>
-            <Field label="结束时间">
+            <Field label="结束时间" error={v.err('end')} hint="选填">
               <input
                 className="input"
                 type="datetime-local"
@@ -238,10 +248,10 @@ function NoticeDialog({
                 onChange={(e) => setF({ ...f, end: e.target.value })}
               />
             </Field>
-            <Field label="地点">
+            <Field label="地点" hint="选填">
               <input className="input" value={f.place} onChange={(e) => setF({ ...f, place: e.target.value })} />
             </Field>
-            <Field label="名额" hint="0 表示不限">
+            <Field label="名额" hint="0 表示不限" error={v.err('capacity')}>
               <input
                 className="input"
                 type="number"

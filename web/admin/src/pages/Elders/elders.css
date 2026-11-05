@@ -29,3 +29,6 @@ fieldset.plain {
   place-items: center;
   color: var(--label2);
 }
+.elders-contacts-error {
+  margin: -2px 0 10px 32px;
+}

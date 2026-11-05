@@ -2,7 +2,19 @@ import { Pencil, Phone, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../../api/client';
 import type { Worker } from '../../api/workers';
-import { Badge, Field, Loading, Modal, PageHead, Presence, useLoad, useToast } from '../../components';
+import {
+  Badge,
+  Field,
+  isMobile,
+  Loading,
+  Modal,
+  needText,
+  PageHead,
+  Presence,
+  useLoad,
+  useToast,
+  useValidation,
+} from '../../components';
 import { WEEK } from '../../format';
 import { useSession } from '../../session';
 import './workers.css';
@@ -144,7 +156,13 @@ function WorkerDialog({
     on_duty: worker?.on_duty ?? true,
   });
   const toggle = (list: string, v: string) => (list.includes(v) ? list.replace(v, '') : list + v);
+  const v = useValidation({
+    name: needText(f.name, '姓名'),
+    phone: !isMobile(f.phone) && (f.phone ? '手机号要 11 位，1 开头' : '请填写手机号'),
+    skills: f.skills.length === 0 && '至少选一项技能，派单按技能匹配',
+  });
   const submit = async () => {
+    if (!v.check()) return;
     try {
       await api(worker ? `/api/workers/${worker.id}` : '/api/workers', { method: worker ? 'PUT' : 'POST', json: f });
       toast('已保存');
@@ -169,13 +187,25 @@ function WorkerDialog({
       }
     >
       <div className="form-grid">
-        <Field label="姓名">
-          <input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+        <Field label="姓名" required error={v.err('name')}>
+          <input
+            className="input"
+            value={f.name}
+            maxLength={40}
+            onChange={(e) => setF({ ...f, name: e.target.value })}
+            autoFocus
+          />
         </Field>
-        <Field label="手机号">
-          <input className="input" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
+        <Field label="手机号" required error={v.err('phone')}>
+          <input
+            className="input"
+            inputMode="numeric"
+            maxLength={11}
+            value={f.phone}
+            onChange={(e) => setF({ ...f, phone: e.target.value.replace(/\D/g, '') })}
+          />
         </Field>
-        <Field label="技能" wide>
+        <Field label="技能" wide required error={v.err('skills')}>
           <div className="chips">
             {meta.skills.map((s) => (
               <button
@@ -191,7 +221,7 @@ function WorkerDialog({
             ))}
           </div>
         </Field>
-        <Field label="排班（在岗日）" wide>
+        <Field label="排班（在岗日）" wide hint={f.shift_days ? undefined : '一天都没选，这位师傅不会被自动派单'}>
           <div className="chips">
             {WEEK.map((w, i) => {
               const d = String(i + 1);
@@ -208,7 +238,7 @@ function WorkerDialog({
             })}
           </div>
         </Field>
-        <Field label="负责区域">
+        <Field label="负责区域" hint="选填">
           <input
             className="input"
             value={f.area}

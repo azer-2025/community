@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -11,6 +11,7 @@ from ..models.tickets import Ticket, TicketEvent
 from ..rules.eldercare import ALERT_OUTCOMES
 from ..rules.tickets import OPEN_STATUSES
 from ..serial.alerts import alert_out
+from ..services.staff import log_operation
 from ..timeutil import utcnow
 
 router = APIRouter(prefix="/api/alerts", tags=["值班告警"])
@@ -41,7 +42,9 @@ def pulse(db: Session = Depends(get_db), _: Staff = Depends(duty)):
 
 
 @router.post("/{alert_id}/handle")
-def handle(alert_id: int, body: HandleIn, db: Session = Depends(get_db), staff: Staff = Depends(duty)):
+def handle(
+    alert_id: int, body: HandleIn, request: Request, db: Session = Depends(get_db), staff: Staff = Depends(duty)
+):
     alert = db.get(Alert, alert_id)
     if not alert:
         raise HTTPException(404, "告警不存在")
@@ -62,5 +65,7 @@ def handle(alert_id: int, body: HandleIn, db: Session = Depends(get_db), staff: 
             ticket.events.append(
                 TicketEvent(at=now, actor=staff.name, action="已完成", note=f"呼救已处置：{body.outcome}")
             )
+    detail = f"{body.outcome}{'；' + body.note if body.note else ''}"
+    log_operation(db, request, staff, "alert_handle", f"告警 #{alert.id} {alert.elder.name}", detail)
     db.commit()
     return alert_out(alert)

@@ -45,6 +45,17 @@
 .tk-table {
   table-layout: fixed;
 }
+/* 列宽按百分比分，窄屏上再挤就看不全时限，保底宽度，超出部分在卡片里左右滑（B2-04） */
+@media (max-width: 1100px) {
+  .tk-table {
+    min-width: 880px;
+  }
+  .tk-sum {
+    position: sticky;
+    left: 0;
+    width: 100%;
+  }
+}
 .tk-table .tk-c-check {
   width: 52px;
 }

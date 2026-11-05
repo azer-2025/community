@@ -24,14 +24,26 @@ export function onUnauthorized(fn: Listener) {
   };
 }
 
+/** FastAPI 的字段校验错误（422）是英文，按错误类型换成中文；页面自己的表单校验会先拦下大部分情况。 */
+const VALIDATION: Record<string, (ctx: Record<string, unknown>) => string> = {
+  missing: () => '有必填项没有填写',
+  string_too_short: (c) => `有一项至少要填 ${c.min_length} 个字`,
+  string_too_long: (c) => `有一项最多 ${c.max_length} 个字`,
+  string_pattern_mismatch: () => '有一项格式不对（如手机号要 11 位）',
+  too_short: (c) => `至少要选 ${c.min_length} 项`,
+  greater_than_equal: (c) => `有一项不能小于 ${c.ge}`,
+  less_than_equal: (c) => `有一项不能大于 ${c.le}`,
+  int_parsing: () => '有一项要填数字',
+};
+
 function detailMessage(detail: unknown): string {
   if (typeof detail === 'string') return detail;
   if (Array.isArray(detail)) {
-    // FastAPI 校验错误：取第一条
-    const first = detail[0] as { msg?: string; loc?: string[] };
-    return first?.msg
-      ? `${first.loc?.slice(-1)[0] ?? ''} ${first.msg.replace(/^Value error, /, '')}`.trim()
-      : '提交的内容有误';
+    const first = detail[0] as { type?: string; msg?: string; ctx?: Record<string, unknown> };
+    const zh = first?.type ? VALIDATION[first.type] : undefined;
+    if (zh) return `提交的内容有误：${zh(first.ctx ?? {})}`;
+    // 自定义校验（field_validator）的提示本来就是中文
+    return first?.msg?.startsWith('Value error, ') ? first.msg.slice(13) : '提交的内容有误，请检查后再提交';
   }
   return '请求失败';
 }

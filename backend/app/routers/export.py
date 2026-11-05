@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
@@ -33,6 +33,7 @@ from ..models.tickets import Ticket, TicketEvent
 from ..models.workers import Worker
 from ..rules.eldercare import ALERT_KIND, ALERT_STATUS
 from ..rules.tickets import TICKET_STATUS, URGENCY
+from ..services.staff import log_operation
 from ..timeutil import CN, cn_day_start, cn_today, iso, utcnow
 
 router = APIRouter(prefix="/api/export", tags=["数据导出"])
@@ -577,8 +578,12 @@ def _file(data: bytes, name: str, fmt_: str) -> StreamingResponse:
     )
 
 
-def _log(db: Session, staff: Staff, dataset: str, p: Period, fmt_: str, rows: int, masked: bool) -> None:
+def _log(
+    db: Session, request: Request, staff: Staff, dataset: str, p: Period, fmt_: str, rows: int, masked: bool
+) -> None:
     db.add(ExportLog(staff_name=staff.name, dataset=dataset, period=p.label, fmt=fmt_, rows=rows, masked=masked))
+    detail = f"{p.label}，{rows} 行，{fmt_}，手机号{'已脱敏' if masked else '完整'}"
+    log_operation(db, request, staff, "export", dataset, detail)
     db.commit()
 
 
@@ -627,6 +632,7 @@ def preview(
 @router.get("/data/{key}")
 def download(
     key: str,
+    request: Request,
     format: str = Query("xlsx", pattern="^(csv|xlsx)$"),
     start: date | None = None,
     end: date | None = None,
@@ -644,12 +650,13 @@ def download(
         _sheet(wb.active, ds.columns, rows)
         data = _xlsx(wb)
     name = f"{ds.title}_{'当前' if ds.snapshot else p.slug}.{format}"
-    _log(db, staff, ds.title, p, format, len(rows), mask)
+    _log(db, request, staff, ds.title, p, format, len(rows), mask)
     return _file(data, name, format)
 
 
 @router.get("/report")
 def report(
+    request: Request,
     start: date | None = None,
     end: date | None = None,
     mask: bool = True,
@@ -677,7 +684,7 @@ def report(
         rows = rows_of(db, ds, p, mask)
         total += len(rows)
         _sheet(wb.create_sheet(ds.title), ds.columns, rows)
-    _log(db, staff, "运营报表", p, "xlsx", total, mask)
+    _log(db, request, staff, "运营报表", p, "xlsx", total, mask)
     return _file(_xlsx(wb), f"运营报表_{p.slug}.xlsx", "xlsx")
 
 

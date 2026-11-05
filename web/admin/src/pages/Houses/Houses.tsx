@@ -6,14 +6,17 @@ import {
   Badge,
   Empty,
   Field,
+  isMobile,
   Loading,
   Modal,
+  needText,
   PageHead,
   Pager,
   Presence,
   Stat,
   useLoad,
   useToast,
+  useValidation,
 } from '../../components';
 import './houses.css';
 
@@ -243,8 +246,14 @@ export default function Houses() {
 
 function AddResident({ house, onClose, onDone }: { house: House; onClose: () => void; onDone: () => void }) {
   const toast = useToast();
-  const [f, setF] = useState({ name: '', phone: '', relation: '家属' });
+  // 还没有登记居民的房屋，第一位默认是业主
+  const [f, setF] = useState({ name: '', phone: '', relation: house.residents.length ? '家属' : '业主' });
+  const v = useValidation({
+    name: needText(f.name, '姓名'),
+    phone: !isMobile(f.phone) && (f.phone ? '手机号要 11 位，1 开头' : '请填写手机号'),
+  });
   const submit = async () => {
+    if (!v.check()) return;
     try {
       await api('/api/houses/residents', { method: 'POST', json: { ...f, house_id: house.id } });
       toast('已添加');
@@ -270,18 +279,30 @@ function AddResident({ house, onClose, onDone }: { house: House; onClose: () => 
       }
     >
       <div className="form-grid">
-        <Field label="姓名">
-          <input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoFocus />
+        <Field label="姓名" required error={v.err('name')}>
+          <input
+            className="input"
+            value={f.name}
+            maxLength={40}
+            onChange={(e) => setF({ ...f, name: e.target.value })}
+            autoFocus
+          />
         </Field>
-        <Field label="关系">
+        <Field label="关系" required>
           <select className="input" value={f.relation} onChange={(e) => setF({ ...f, relation: e.target.value })}>
             {['业主', '家属', '租户'].map((r) => (
               <option key={r}>{r}</option>
             ))}
           </select>
         </Field>
-        <Field label="手机号" wide>
-          <input className="input" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
+        <Field label="手机号" wide required error={v.err('phone')} hint="居民用这个手机号在居民端登录绑定房屋">
+          <input
+            className="input"
+            inputMode="numeric"
+            maxLength={11}
+            value={f.phone}
+            onChange={(e) => setF({ ...f, phone: e.target.value.replace(/\D/g, '') })}
+          />
         </Field>
       </div>
     </Modal>
