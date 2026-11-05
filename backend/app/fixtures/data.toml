@@ -1,0 +1,108 @@
+# 联调数据（A2-08）：固定的户、居民、老人、师傅，编号从 900001 起，和演示数据分开。
+# 改这里后跑 `python -m app.fixtures` 重置。编号一旦给别人用了就别改，新增的往后排。
+# 手机号 199000900xx 是编出来的，不要拿去发真实短信。
+
+building = "联调楼"
+
+# 户：编号、单元、房号、面积；居民：编号、姓名、手机号、关系、是否已在居民端登录绑定
+[[houses]]
+id = 900001
+unit = "1"
+room = "0101"
+area = 89.2
+residents = [
+  { id = 900001, name = "张联调", phone = "19900090001", relation = "业主", activated = true },
+  { id = 900002, name = "李联调", phone = "19900090002", relation = "家属", activated = true },
+]
+
+[[houses]]
+id = 900002
+unit = "1"
+room = "0102"
+area = 105.6
+# 有档案但还没在居民端绑定：测「未绑定」
+residents = [{ id = 900003, name = "王联调", phone = "19900090003", relation = "业主", activated = false }]
+
+[[houses]]
+id = 900003
+unit = "1"
+room = "0201"
+area = 78.5
+residents = [{ id = 900004, name = "赵联调", phone = "19900090004", relation = "租户", activated = true }]
+
+[[houses]]
+id = 900004
+unit = "1"
+room = "0202"
+area = 126.3
+# 空房：没有居民
+residents = []
+
+[[houses]]
+id = 900005
+unit = "2"
+room = "0101"
+area = 89.2
+residents = [{ id = 900005, name = "刘联调", phone = "19900090005", relation = "业主", activated = true }]
+
+# 老人：所在户、是否独居、呼救设备、报平安时间、是否签授权书、是否同意健康信息；家属按优先级排
+[[elders]]
+id = 900001
+house = 900005
+name = "周联调"
+age = 82
+phone = "19900090021"
+lives_alone = true
+device_id = "SOS-LT-9001"
+checkin_time = "09:00"
+consent = true
+health_consent = true
+health_note = "高血压，长期服药"
+contacts = [
+  { name = "刘联调", phone = "19900090005", relation = "女儿" },
+  { name = "吴联调", phone = "19900090011", relation = "儿子" },
+]
+
+[[elders]]
+id = 900002
+house = 900001
+name = "孙联调"
+age = 76
+phone = "19900090022"
+lives_alone = false
+device_id = "SOS-LT-9002"
+checkin_time = "08:30"
+# 没签授权书、没同意健康信息：测授权检查
+consent = false
+health_consent = false
+health_note = ""
+contacts = [{ name = "张联调", phone = "19900090001", relation = "儿子" }]
+
+# 师傅：技能（app/rules/tickets.py 的 CATEGORIES 取值）、负责区域、排班（周一=1 … 周日=7）、是否在岗
+[[workers]]
+id = 900001
+name = "联调水电师傅"
+phone = "19900090031"
+skills = "水电,综合"
+area = "联调楼"
+shift_days = "1234567"
+on_duty = true
+
+[[workers]]
+id = 900002
+name = "联调管道师傅"
+phone = "19900090032"
+skills = "管道,燃气"
+area = "联调楼"
+shift_days = "1234567"
+on_duty = true
+
+[[workers]]
+id = 900003
+name = "联调电梯师傅"
+phone = "19900090033"
+skills = "电梯"
+area = "联调楼"
+shift_days = "1234567"
+# 不在岗：测派单跳过
+on_duty = false
