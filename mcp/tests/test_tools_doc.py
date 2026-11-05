@@ -137,7 +137,8 @@ async def hello_mismatches(tmp_path, rows: str) -> list[str]:
 
 
 async def test_compare_passes_when_doc_matches(tmp_path):
-    assert await hello_mismatches(tmp_path, "| echo | `text` | 原文 | 读 |\n| now | — | 北京时间 | 读 |") == []
+    rows = "| echo | `text` | 原文 | 读 |\n| now | — | 北京时间 | 读 |\n| whoami | — | 调用身份 | 读 |"
+    assert await hello_mismatches(tmp_path, rows) == []
 
 
 async def test_compare_catches_missing_extra_and_params(tmp_path):

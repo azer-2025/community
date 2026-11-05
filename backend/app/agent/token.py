@@ -15,7 +15,7 @@ from ..services.audit import issue_client
 def main() -> None:
     parser = argparse.ArgumentParser(description="签发智能体令牌")
     parser.add_argument("name", help="智能体名称，审计日志里显示它")
-    parser.add_argument("scopes", help="允许调用的 MCP 服务名，逗号分隔，和网关 GATEWAY_SERVICES 里的名字一致")
+    parser.add_argument("scopes", help="允许调用的 MCP 服务名，逗号分隔，和后台「MCP 服务」里的服务名一致")
     args = parser.parse_args()
     with SessionLocal() as db:
         token = issue_client(db, args.name, [s.strip() for s in args.scopes.split(",") if s.strip()])

@@ -1,14 +1,17 @@
 """智能体运行时：用假模型 + 进程内的测试 MCP 服务，测对话循环本身，不连 DeepSeek。"""
 
 import json
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 
 import pytest
 from mcp import Client
-from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver import Context, MCPServer
+from sqlalchemy import select
 
+from app.agent import chat
 from app.agent.definition import AgentDef, load_agent
-from app.agent.runtime import TurnLimitError, model_tools, run_turn
+from app.agent.runtime import TRACE_KEY, TurnLimitError, model_tools, run_turn
 
 pytestmark = pytest.mark.anyio
 
@@ -19,6 +22,12 @@ tool_server = MCPServer("test")
 def now() -> dict:
     """返回当前北京时间。"""
     return {"ok": True, "data": {"now": datetime.now(timezone(timedelta(hours=8))).isoformat()}}
+
+
+@tool_server.tool()
+def trace(ctx: Context) -> dict:
+    """返回调用时带的调用链编号。"""
+    return {"ok": True, "data": (ctx.request_context.meta or {}).get(TRACE_KEY)}
 
 
 @tool_server.tool()
@@ -115,3 +124,69 @@ async def test_turn_limit():
     async with Client(tool_server) as gateway:
         with pytest.raises(TurnLimitError):
             await run_turn(AGENT, [], "一直调", gateway=gateway, complete=model)
+
+
+async def test_one_trace_id_per_sentence():
+    agent = AgentDef(key="t", name="测试", prompt="", tools=("now", "trace"))
+    model = FakeModel(
+        tool_call("trace", "{}", "c1"), tool_call("trace", "{}", "c2"), {"role": "assistant", "content": "好"}
+    )
+    async with Client(tool_server) as gateway:
+        reply = await run_turn(agent, [], "查两次", gateway=gateway, complete=model)
+        again = await run_turn(
+            agent,
+            [],
+            "再说一句",
+            gateway=gateway,
+            complete=FakeModel(tool_call("trace", "{}"), {"role": "assistant", "content": "好"}),
+        )
+    seen = [json.loads(c.result)["data"] for c in reply.tool_calls]
+    assert seen == [reply.trace_id, reply.trace_id]  # 一句话的工具调用共用一个调用链编号，经 _meta 传给网关
+    assert len(reply.trace_id) == 16
+    assert json.loads(again.tool_calls[0].result)["data"] == again.trace_id != reply.trace_id
+    assert all(c.duration_ms >= 0 for c in reply.tool_calls)
+
+
+async def test_chat_prints_each_step(monkeypatch, capsys):
+    """A2-22：调试命令打印每次模型调用、工具调用（参数、结果、耗时）和整句汇总。"""
+
+    @asynccontextmanager
+    async def fake_gateway(resident_token=""):
+        async with Client(tool_server) as client:
+            yield client
+
+    model = FakeModel(tool_call("now", "{}"), {"role": "assistant", "content": "现在是下午三点。"})
+    monkeypatch.setattr(chat, "connect_gateway", fake_gateway)
+    monkeypatch.setattr(chat, "load_agent", lambda key: AGENT)
+    monkeypatch.setattr(chat.llm, "complete", lambda http, messages, tools: model(messages, tools))
+    await chat.main("t", "现在几点", list_only=False, resident=None)
+    out = capsys.readouterr().out
+    assert "[模型] 第 1 次" in out and "→ 调用 now" in out
+    assert "[工具] now {}" in out and '"ok": true' in out
+    assert "[模型] 第 2 次" in out and "→ 答复" in out
+    assert "测试：现在是下午三点。" in out
+    assert "模型 2 次" in out and "工具 1 次" in out and "调用链" in out
+
+
+async def test_chat_signs_resident_token(monkeypatch, capsys):
+    from app.db import SessionLocal
+    from app.models.houses import Resident
+    from app.security import read_resident_token
+    from app.seed import seed_if_empty
+
+    with SessionLocal() as db:
+        seed_if_empty(db)
+        resident = db.scalars(select(Resident).order_by(Resident.id)).first()
+    seen = {}
+
+    @asynccontextmanager
+    async def fake_gateway(resident_token=""):
+        seen["token"] = resident_token
+        async with Client(tool_server) as client:
+            yield client
+
+    monkeypatch.setattr(chat, "connect_gateway", fake_gateway)
+    monkeypatch.setattr(chat, "load_agent", lambda key: AGENT)
+    await chat.main("t", None, list_only=True, resident=resident.id)
+    assert read_resident_token(seen["token"]) == (resident.id, resident.house_id)
+    assert resident.name in capsys.readouterr().out
