@@ -26,7 +26,7 @@ class Policy(Base):
     benefit: Mapped[str] = mapped_column(Text)  # 补贴标准
     amount: Mapped[int | None] = mapped_column(Integer)  # 金额（元），写不成一个数的为空
     payout: Mapped[str] = mapped_column(String(4), default="")  # 发放方式：一次性 / 按月 / 按年 / 报销 / 减免 / 其他
-    time_limit: Mapped[str] = mapped_column(String(40), default="")  # 办理时限
+    time_limit: Mapped[str] = mapped_column(String(100), default="")  # 办理时限
     effective_from: Mapped[date] = mapped_column(Date)
     effective_to: Mapped[date | None] = mapped_column(Date)  # 失效日期，长期有效为空
     apply_from: Mapped[date | None] = mapped_column(Date)  # 申报开始
@@ -69,7 +69,7 @@ class PolicyMaterial(Base):
     __tablename__ = "policy_material"
     id: Mapped[int] = mapped_column(primary_key=True)
     policy_id: Mapped[int] = mapped_column(ForeignKey("policy.id"), index=True)
-    name: Mapped[str] = mapped_column(String(60))
+    name: Mapped[str] = mapped_column(String(100))
     copies: Mapped[str] = mapped_column(String(40), default="")  # 份数
     note: Mapped[str] = mapped_column(String(200), default="")  # 说明
     needed_when: Mapped[str] = mapped_column(String(60), default="")  # 何时需要，空 = 都要
@@ -82,6 +82,6 @@ class PolicyChannel(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     policy_id: Mapped[int] = mapped_column(ForeignKey("policy.id"), index=True)
     mode: Mapped[str] = mapped_column(String(2))  # 线上 / 线下
-    name: Mapped[str] = mapped_column(String(60))
+    name: Mapped[str] = mapped_column(String(120))
     address: Mapped[str] = mapped_column(String(300), default="")  # 地址或链接
     phone: Mapped[str] = mapped_column(String(40), default="")

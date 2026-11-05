@@ -11,7 +11,7 @@ React + TypeScript + Vite。本地运行、构建见仓库根目录 `README.md`�
 | `src/pages/<功能>/` | 一个页面一个目录：`index.ts`（页面登记）、`<功能>.tsx`（页面）、`<功能>.css`（本页样式） | 页面负责人 |
 | `src/api/client.ts` | 请求方法 `api()`、`download()`、`saveFile()`，登录令牌，401 处理 | B |
 | `src/api/<功能>.ts` | 该功能接口返回的数据类型，如 `api/tickets.ts` 的 `Ticket` | 功能负责人 |
-| `src/components/` | 公共组件：`PageHead`、`Card`、`Stat`、`Badge`、`Segmented`、`Pager`、`Modal`、`Presence`、`Field`（`required` 必填星号、`error` 红字提示）、`Empty`、`Loading`、`ToastHost` / `useToast`、`useLoad`、`useValidation`（表单校验，见下）；页面从 `components/index.ts` 导入 | B |
+| `src/components/` | 公共组件：`PageHead`、`Card`、`Stat`、`Badge`、`Segmented`、`Pager`、`Modal`、`Presence`、`Field`（`required` 必填星号、`error` 红字提示）、`Empty`、`Loading`、`ToastHost` / `useToast`、`useLoad`、`useValidation`（表单校验，见下）、`useImportFlow` / `ImportSteps` / `FileDrop` / `ImportDone`（「上传 → 预览 → 结果」三步导入）、`ActionBar`（贴底操作条）；页面从 `components/index.ts` 导入 | B |
 | `src/styles/base.css` | 基础样式：颜色变量、布局、卡片、按钮、表单、表格、弹窗、轻提示 | B |
 | `src/shell/` | 登录页、登录后的外壳（左侧菜单、页面路由、新告警弹窗与轮询） | B |
 | `src/nav.ts` | 收集全部页面登记，生成路由和菜单；菜单分组 `GROUPS` | B |
@@ -35,6 +35,7 @@ React + TypeScript + Vite。本地运行、构建见仓库根目录 `README.md`�
 | `pages/Staff/` | 账号管理（新建、编辑、重置密码） | B |
 | `pages/OpLogs/` | 操作日志 | B |
 | `pages/Grid/` | 网格走访（网格员登录后的首页） | B |
+| `pages/Policy/` | 政策库：列表、录入与上下架（`?id=`、`?new=1`）、Excel 导入（`?import=1`）、写入知识库 | B |
 
 ## 新增一个页面
 
