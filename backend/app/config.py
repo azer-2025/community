@@ -51,3 +51,10 @@ if not DEV_MODE and "*" in STORAGE_CORS_ORIGINS:
     raise RuntimeError(
         "DEV_MODE=0 时必须在 .env 里把 STORAGE_CORS_ORIGINS 设成具体的网页来源，如 https://h5.example.com，不能用 *"
     )
+
+# 服务令牌（A2-06，D-110）：MCP 网关和业务 MCP 调中台内部接口（/api/internal/*）时带上，中台只认这一个值。
+# 中台和各 MCP 服务配同一个 SERVICE_TOKEN；开发默认值是公开的，非开发模式下必须换掉。
+DEV_SERVICE_TOKEN = "dev-service-token"
+SERVICE_TOKEN = os.getenv("SERVICE_TOKEN", DEV_SERVICE_TOKEN)
+if not DEV_MODE and SERVICE_TOKEN in {"", DEV_SERVICE_TOKEN}:
+    raise RuntimeError("DEV_MODE=0 时必须在 .env 里把 SERVICE_TOKEN 设成随机长字符串，MCP 服务配同一个值")

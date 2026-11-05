@@ -9,7 +9,7 @@
 | 内容 | 位置 | 加载方式 |
 |---|---|---|
 | 数据表 | `backend/app/models/<域>.py` | 导入 `app.models` 时自动注册全部表 |
-| 接口 | `backend/app/routers/<域>.py`（模块里的 `router`） | `main.py` 自动挂载；开发模拟接口标 `DEV_ONLY = True` |
+| 接口 | `backend/app/routers/<域>.py`（模块里的 `router`；给 MCP 调的内部接口放同一文件的 `internal`） | `main.py` 自动挂载，`internal` 挂到 `/api/internal` 下、只认服务令牌（D-110）；开发模拟接口标 `DEV_ONLY = True` |
 | 业务规则 | `backend/app/rules/<域>.py` + `docs/rules/<域>.md` + `backend/tests/test_rules_<域>.py` | 三者一一对应，`test_rules_pairing.py` 检查 |
 | 跨接口复用的业务逻辑 | `backend/app/services/<域>.py` | 直接导入 |
 | 模型 → 接口 JSON | `backend/app/serial/<域>.py` | 直接导入 |

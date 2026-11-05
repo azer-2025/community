@@ -10,7 +10,7 @@ from mcp import Client
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 
-from hys import backend
+from hys import backend as backend_client  # 测试参数里的 backend 是夹具，模块换个名字
 from hys.identity import Identity, current_identity
 from hys.result import error, ok
 from hys.testing import assert_error, assert_ok, call, problems
@@ -28,12 +28,14 @@ def whoami(ctx: Context) -> dict[str, Any]:
     return ok({"user_id": who.user_id, "household_id": who.household_id, "agent": who.agent})
 
 
-@demo.tool(title="中台状态", annotations=READ_ONLY)
-async def backend_status(ctx: Context) -> dict[str, Any]:
-    """调中台健康检查。"""
+@demo.tool(title="中台连通", annotations=READ_ONLY)
+async def backend_ping(ctx: Context) -> dict[str, Any]:
+    """调中台内部接口（只认服务令牌）。"""
     current_identity(ctx)
-    async with backend.client() as http:
-        r = await http.get("/api/health")
+    async with backend_client.client() as http:
+        r = await http.get("/api/internal/platform/ping")
+    if r.status_code != 200:
+        return error("backend_unavailable", f"中台暂时连不上（{r.status_code}）")
     return ok(r.json())
 
 
@@ -72,8 +74,14 @@ async def test_backend_runs_on_test_database(backend, resident):
     from app.models.houses import Resident
 
     assert backend.db.get(Resident, resident.user_id).house_id == resident.household_id
-    data = assert_ok(await call(demo, "backend_status", identity=resident))
-    assert data == {"ok": True, "dev_mode": True}
+    data = assert_ok(await call(demo, "backend_ping", identity=resident))  # 内部接口：客户端带上了服务令牌
+    assert data == {"ok": True}
+
+
+async def test_backend_rejects_wrong_service_token(backend, resident, monkeypatch):
+    monkeypatch.setattr(backend_client, "SERVICE_TOKEN", "wrong-token")
+    err = assert_error(await call(demo, "backend_ping", identity=resident), "backend_unavailable")
+    assert "401" in err["message"]
 
 
 # ---- 统一返回格式断言 ----

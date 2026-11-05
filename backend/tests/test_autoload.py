@@ -10,7 +10,7 @@ import pytest
 
 from app import routers
 from app.autoload import submodules
-from app.main import app
+from app.main import INTERNAL_PREFIX, app
 from app.seed import ordered
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -23,8 +23,13 @@ def paths() -> set[str]:
 def test_every_router_module_is_mounted():
     mounted = paths()
     for module in submodules(routers.__name__, routers.__path__):
-        prefix = module.router.prefix
-        assert any(p.startswith(prefix + "/") or p == prefix for p in mounted), f"{module.__name__} 没有挂载"
+        prefixes = [r.prefix for r in [getattr(module, "router", None)] if r is not None]
+        prefixes += [INTERNAL_PREFIX + r.prefix for r in [getattr(module, "internal", None)] if r is not None]
+        assert prefixes, f"{module.__name__} 里没有 router 也没有 internal"
+        for prefix in prefixes:
+            assert any(p.startswith(prefix + "/") or p == prefix for p in mounted), (
+                f"{module.__name__} 的 {prefix} 没有挂载"
+            )
 
 
 def test_dev_routes_only_in_dev_mode():
@@ -36,6 +41,7 @@ def test_dev_routes_only_in_dev_mode():
         "SECRET_KEY": "x" * 40,
         "STORAGE_SECRET_KEY": "y" * 40,
         "STORAGE_CORS_ORIGINS": "https://h5.example.com",
+        "SERVICE_TOKEN": "z" * 40,
     }
     env["PYTHONUTF8"] = "1"  # 子进程按 UTF-8 输出，和下面的 encoding 一致（中文 Windows 默认 GBK）
     out = subprocess.run([sys.executable, "-c", code], cwd=BACKEND_DIR, env=env, capture_output=True, encoding="utf-8")

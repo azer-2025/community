@@ -1,8 +1,10 @@
+import hmac
 from collections.abc import Callable
 
 from fastapi import Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 
+from .config import SERVICE_TOKEN
 from .db import get_db
 from .models.staff import Staff
 from .security import read_token
@@ -26,3 +28,10 @@ def require(*roles: str) -> Callable[..., Staff]:
         return staff
 
     return checker
+
+
+def service_caller(authorization: str = Header(default="")) -> None:
+    """内部接口（/api/internal/*）只认服务令牌（A2-07）：后台账号的登录令牌也不行。main.py 挂载 internal 时统一加上。"""
+    scheme, _, token = authorization.partition(" ")
+    if scheme.lower() != "bearer" or not token or not hmac.compare_digest(token.encode(), SERVICE_TOKEN.encode()):
+        raise HTTPException(401, "缺少服务令牌或令牌不对：内部接口只给 MCP 网关和业务 MCP 调用")
