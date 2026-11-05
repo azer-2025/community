@@ -7,6 +7,7 @@ agents/
   hello-test/         # W1：联调用测试智能体，只能用 hello 的 echo、now
   repair-test/        # W2：联调用报修测试智能体，只能用 create_ticket，不追问直接建单（A2-23～A2-25）
   property-service/   # 物业客服智能体：W1 提示词（B1-14 角色与语气、B1-15 不编造），W2 接 search_faq
+  repair/             # 报修助手：报修追问流程（A2-27～A2-30），评测集 evals/repair.toml（A2-26）
   home-butler/        # W5：家庭管家智能体（入口：报修 / 查进度 / 通知 / 活动报名）
   study-buddy/        # 成长伙伴：儿童模式陪孩子做题，讲思路不给答案（B1-54 提示词初稿，B3-50 讲题智能体）
   marketing-copy/     # 营销文案：商户端按朋友圈、小红书、抖音脚本写宣传文案（B1-55 提示词初稿，B2-58 文案生成接口）

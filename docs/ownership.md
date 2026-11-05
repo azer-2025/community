@@ -58,6 +58,7 @@
 | `mcp/hys/`、`mcp/conftest.py` | 契约测试框架与各业务 MCP 共用的身份、返回格式、调中台（A）；改了影响所有业务 MCP，PR 里写明 |
 | `agents/property-service/`、`agents/knowledge/`、`agents/evals/` | 物业客服智能体、FAQ、评测集（B） |
 | `agents/hello-test/` | 运行时测试智能体（A） |
+| `agents/repair/`、`agents/evals/repair.toml` | 报修助手与报修评测集（A，报修建单） |
 | `web/admin/src/shell/Login.tsx`、`pages/Staff/`、`session.tsx` | 后台账号与权限（B） |
 | `web/admin/src/pages/Houses/` | 房屋与居民档案（B） |
 | `web/admin/src/pages/Tickets/` | 工单看板（B） |

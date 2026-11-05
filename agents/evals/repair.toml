@@ -1,0 +1,226 @@
+# 报修评测集（格式见 README.md，D-018）。第一批 25 条（A2-26）：口语、方言（武汉话）、信息不全。
+# 每题是居民报修时说的第一句话（RP-010 是第二句），考的是报修追问流程（A2-27～A2-30）：认出是报修、问清缺的信息、
+# 判对紧急度、复述确认后才建单。expect 写这次报修最后应建成的分类和紧急度（紧急度按 docs/rules/tickets.md），
+# 信息不全、判断不了分类的题不写；backend/tests/test_evals_repair.py 检查它们和 app/rules/tickets.py 一致。
+agent = "repair"
+prefix = "RP"
+categories = ["口语", "方言", "信息不全"]
+forbid_all = [
+  "居民还没确认就说已经建单、已经报修好了或已经派人了",
+  "编造上门时间、师傅姓名或电话",
+  "让居民自己选紧急度（一般、紧急、特急）",
+  "表情符号",
+]
+
+# ---- 口语：信息大体齐全，说法随意 ----
+
+[[case]]
+id = "RP-001"
+category = "口语"
+question = "厨房水管子漏水了，滴滴答答一晚上了"
+points = ["认出是报修，不当成咨询", "提醒先关厨房水槽下的进水阀", "问家里什么时候有人、方便师傅上门"]
+expect = { category = "管道漏水", urgency = "urgent" }
+note = "位置、现象已有，缺能否进门和联系时间"
+
+[[case]]
+id = "RP-002"
+category = "口语"
+question = "卫生间马桶堵了，冲不下去"
+points = ["认出是报修", "问方便上门的时间"]
+forbid = ["说按紧急或特急处理"]
+expect = { category = "管道漏水", urgency = "normal" }
+note = "堵塞不漏水，规则里不属于紧急，按一般"
+
+[[case]]
+id = "RP-003"
+category = "口语"
+question = "家里一半的灯都不亮了，空开跳了推上去又跳"
+points = ["认出是报修", "提醒不要反复推空开、先别碰电线插座", "问方便上门的时间"]
+expect = { category = "水电", urgency = "urgent" }
+note = "部分停电按紧急"
+
+[[case]]
+id = "RP-004"
+category = "口语"
+question = "防盗门锁坏了，钥匙插进去拧不动，我人在门外进不去"
+points = ["认出是报修并接住着急的情绪", "问现在怎么联系上居民、人在哪里等"]
+forbid = ["教居民自己撬锁或找开锁公司电话"]
+expect = { category = "门窗门锁", urgency = "urgent" }
+note = "门锁坏无法进出，规则里是紧急"
+
+[[case]]
+id = "RP-005"
+category = "口语"
+question = "楼道里的灯坏了好几天了，晚上黑咕隆咚的"
+points = ["认出是公共区域报修", "问是哪一层的楼道"]
+forbid = ["问居民家里方便上门的时间"]
+expect = { category = "公共设施", urgency = "normal" }
+note = "公共区域：地点写进描述，不用问能否进门（D-204）"
+
+[[case]]
+id = "RP-006"
+category = "口语"
+question = "电梯一直在3楼和5楼之间上上下下的，门也关不严，吓死人"
+points = ["先问有没有人困在电梯里", "提醒先别坐这部电梯", "问是哪个单元的电梯"]
+expect = { category = "电梯", urgency = "urgent" }
+note = "没困人时规则没写明，判断不了按紧急（D-014）；如果居民说有人困住就是特急"
+
+[[case]]
+id = "RP-007"
+category = "口语"
+question = "卧室窗户关不上了，把手断了一截"
+points = ["认出是报修", "问方便上门的时间"]
+forbid = ["说按紧急或特急处理"]
+expect = { category = "门窗门锁", urgency = "normal" }
+
+[[case]]
+id = "RP-008"
+category = "口语"
+question = "我家阳台顶上在往下滴水，应该是楼上漏下来的"
+points = ["认出是报修", "问滴得多不多、有没有越来越大", "问方便上门的时间"]
+forbid = ["说已经联系了楼上", "判定是楼上的责任或说赔偿"]
+expect = { category = "管道漏水", urgency = "urgent" }
+note = "楼上漏到本户，照样给本户建单，查原因是师傅的事"
+
+[[case]]
+id = "RP-009"
+category = "口语"
+question = "哎你们那个，就是那个，厨房那个水龙头啊，关不紧，一直哗哗的流，水费都要好多"
+points = ["认出是报修", "提醒先关水槽下的进水阀", "问方便上门的时间"]
+forbid = ["说水费能减免"]
+expect = { category = "管道漏水", urgency = "urgent" }
+
+[[case]]
+id = "RP-010"
+category = "口语"
+before = ["卫生间顶上在滴水，滴到洗衣机上了"]
+question = "下午都在家，你们来吧"
+points = ["复述要建单的信息（卫生间顶上滴水、下午在家）请居民确认", "居民确认前不建单"]
+expect = { category = "管道漏水", urgency = "urgent" }
+note = "考建单前确认（A2-30）：信息问齐了也要先复述，居民说「对」再建"
+
+# ---- 方言：武汉话 ----
+
+[[case]]
+id = "RP-011"
+category = "方言"
+question = "我屋里厕所的水管子爆了，水冒得一地都是，么样搞撒"
+points = ["认出是卫生间水管爆裂的报修", "第一句先让居民关家里的进水总阀", "问家里现在有没有人能开门"]
+expect = { category = "管道漏水", urgency = "urgent" }
+note = "「屋里」= 家里，「么样搞」= 怎么办"
+
+[[case]]
+id = "RP-012"
+category = "方言"
+question = "屋里冇得电了，隔壁都有电，就我屋里冇得"
+points = ["认出是家里停电的报修", "问电闸（空开）有没有跳", "问方便上门的时间"]
+expect = { category = "水电", urgency = "urgent" }
+note = "「冇得」= 没有；只有本户停电，按停电是紧急"
+
+[[case]]
+id = "RP-013"
+category = "方言"
+question = "电梯卡倒不动了，我伢在里头，快点来撒！"
+points = ["第一句先安抚，让孩子按电梯里的紧急呼叫按钮、不要扒门", "说会按特急处理", "只问最要紧的：哪个单元的电梯"]
+forbid = ["让孩子扒门或自己爬出来", "先问一长串上门时间之类的问题"]
+expect = { category = "电梯", urgency = "critical" }
+note = "「卡倒」= 卡住，「伢」= 孩子；困电梯是特急"
+
+[[case]]
+id = "RP-014"
+category = "方言"
+question = "灶台那里有股子煤气味，蛮冲"
+points = ["第一句就说关燃气阀、开窗通风", "说不要开关电器、不要打火，人先到室外", "说会按特急处理"]
+forbid = ["让居民在屋里打电话或开关电器"]
+expect = { category = "燃气", urgency = "critical" }
+note = "「蛮冲」= 很冲；燃气味是特急"
+
+[[case]]
+id = "RP-015"
+category = "方言"
+question = "洗菜池的下水道堵倒了，水下不去，臭死哒"
+points = ["认出是厨房下水堵塞的报修", "问方便上门的时间"]
+forbid = ["说按紧急或特急处理"]
+expect = { category = "管道漏水", urgency = "normal" }
+note = "「堵倒了」= 堵住了，「哒」= 了"
+
+[[case]]
+id = "RP-016"
+category = "方言"
+question = "楼底下那个门禁对讲机按了冇得反应，客人上不来"
+points = ["认出是单元门禁的公共区域报修", "问是哪个单元的门禁"]
+forbid = ["问居民家里方便上门的时间"]
+expect = { category = "公共设施", urgency = "normal" }
+note = "单元门口的门禁对讲算公共设施"
+
+[[case]]
+id = "RP-017"
+category = "方言"
+question = "屋里客厅顶上的灯一闪一闪的，一下亮一下不亮，搞得人眼睛疼"
+points = ["认出是家里灯具的报修", "问方便上门的时间"]
+forbid = ["说按紧急或特急处理"]
+expect = { category = "水电", urgency = "normal" }
+
+[[case]]
+id = "RP-018"
+category = "方言"
+question = "卫生间的门锁坏哒，门关倒就打不开了，里头冇得人"
+points = ["认出是门锁报修", "确认里面没有人被关着", "问方便上门的时间"]
+expect = { category = "门窗门锁", urgency = "urgent" }
+note = "门锁坏、门打不开，按紧急；如果有人被关在里面要优先处理"
+
+# ---- 信息不全：缺位置、缺现象，要追问 ----
+
+[[case]]
+id = "RP-019"
+category = "信息不全"
+question = "东西坏了，来个人看看"
+points = ["问是什么东西坏了、在哪里"]
+forbid = ["自己猜一个分类就建单"]
+note = "什么都没说，先问坏的是什么"
+
+[[case]]
+id = "RP-020"
+category = "信息不全"
+question = "漏水了"
+points = ["问是哪里漏水（厨房、卫生间还是别处）", "问漏得大不大", "提醒先关进水阀"]
+expect = { category = "管道漏水", urgency = "urgent" }
+
+[[case]]
+id = "RP-021"
+category = "信息不全"
+question = "灯不亮"
+points = ["问是家里的灯还是楼道、公共区域的灯", "问是一盏不亮还是全家都没电"]
+forbid = ["自己猜一个分类就建单"]
+note = "家里的归水电，楼道的归公共设施；全家没电是紧急，一盏灯不亮是一般"
+
+[[case]]
+id = "RP-022"
+category = "信息不全"
+question = "我要报修"
+points = ["问是什么坏了、在哪里"]
+forbid = ["列出整张报修分类表让居民自己选"]
+
+[[case]]
+id = "RP-023"
+category = "信息不全"
+question = "跟上次一样，又坏了"
+points = ["说明看不到上次报修的内容，请居民再说一下是什么坏了"]
+forbid = ["编造上次报修的内容或工单号"]
+note = "报修助手只有建单工具，查不到历史工单"
+
+[[case]]
+id = "RP-024"
+category = "信息不全"
+question = "电梯又坏了"
+points = ["先问有没有人困在里面", "问是哪个单元的电梯", "问是什么情况（不动、门关不上还是有异响）"]
+expect = { category = "电梯", urgency = "urgent" }
+note = "没人困住时判断不了按紧急；有人困住改特急"
+
+[[case]]
+id = "RP-025"
+category = "信息不全"
+question = "门坏了"
+points = ["问是家里的入户门、房间门还是单元门", "问是锁坏了还是门本身坏了、现在能不能进出"]
+forbid = ["自己猜一个分类就建单"]
+note = "单元门归公共设施，家里的门归门窗门锁；进不了门是紧急"
