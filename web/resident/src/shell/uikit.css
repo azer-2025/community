@@ -1,0 +1,22 @@
+/* 组件样例页（只在本地开发时有） */
+.ui-swatches {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.ui-swatches div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+.ui-swatches i {
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--sep);
+}
+.ui-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
