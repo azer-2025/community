@@ -52,6 +52,15 @@ python -m uvicorn app.main:app --port 8100
 
 演示数据想重来：停掉服务，删除 `backend/data/community.db`，再跑一次 `python -m alembic upgrade head` 后启动。
 
+**联调数据**（A2-08）：居民端、师傅端、智能体、MCP 联调时用固定的户、居民、老人、师傅，编号从 900001 起、放在「联调楼」，和随机生成的演示数据分开，重置多少次编号和手机号都不变。数据写在 `backend/app/fixtures/data.toml`，一条命令重置（删掉旧的联调数据和引用它们的工单、审计等，再重建；只能在 `DEV_MODE=1` 下跑），跑完会打印全部联调身份：
+
+```powershell
+cd backend
+python -m app.fixtures                                   # 本地
+# 测试服务器：cd /opt/hys-community && docker compose exec app python -m app.fixtures
+python -m app.agent.chat hello-test --resident 900001    # 例：以联调居民张联调的身份调试智能体
+```
+
 启动时报「数据库结构不是最新」：在 `backend` 目录跑 `python -m alembic upgrade head`。2026-11-03 之前建的本地库（启动时直接建表、没有迁移记录）不能直接升级，里面只有演示数据，删掉 `backend/data/community.db` 重新迁移即可。
 
 ### Windows 常见问题
