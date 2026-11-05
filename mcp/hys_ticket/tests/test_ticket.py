@@ -166,3 +166,20 @@ async def test_same_key_creates_one_ticket(backend, gateway_url):
     assert other["ticket_no"] != first["ticket_no"]  # 换了键是另一次报修
     assert tickets(backend) == before + 2
     assert ticket(backend, first["ticket_no"]).resident_id == r.id
+
+
+# ---- 评测脚本的模拟建单要和真工具一模一样（模型看到的参数说明相同，评测才算数）----
+
+
+async def test_eval_tool_same_as_real(backend):
+    from mcp import Client
+
+    from app.agent import evalrun
+
+    async def schema(srv):
+        async with Client(srv) as client:
+            tool = next(t for t in (await client.list_tools()).tools if t.name == "create_ticket")
+        return tool.description, tool.input_schema
+
+    fake = evalrun.eval_server({}, lambda case, query: [], [], [])
+    assert await schema(fake) == await schema(server)

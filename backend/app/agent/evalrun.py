@@ -11,6 +11,10 @@
 评测工具 search_faq 有两种数据来源（`--faq`）：
 - `case`（默认）：返回这题 `faq` 里写的条目，`faq = []` 或没写就返回空，只考提示词；
 - `kb`：「已有依据」的条目建一个内存里的临时库，按 `faq.search_faq` 真实检索，顺带看检索有没有命中这题的 `faq`。
+
+评测工具 create_ticket（报修，A2-27～A2-29）：参数和说明照 `mcp/hys_ticket/server.py`，分类、紧急度按规则校验，
+建单只记下来、不写库。题目的 `expect` 写了 `created = true` 的，要建了单、分类和紧急度和 `expect` 一致才算通过；
+没写的，建了单就不通过（居民还没确认）。建了的单也给判分模型看，判「建单描述里有没有写全」这类要点。
 """
 
 import argparse
@@ -23,13 +27,15 @@ from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
 import httpx
 from mcp import Client
 from mcp.server.mcpserver import MCPServer
+from pydantic import Field
 
 from ..config import AGENTS_DIR, BASE_DIR, DEEPSEEK_API_KEY, DEEPSEEK_BASE_URL, DEEPSEEK_MODEL
+from ..rules.tickets import CATEGORIES, URGENCY, URGENCY_LIMIT
 from ..timeutil import CN
 from . import faq, llm
 from .definition import AgentDef, load_agent
@@ -65,8 +71,10 @@ def case_lookup(entries: list[faq.Faq]) -> Lookup:
     return lambda case, query: [by_code[code] for code in case.get("faq", [])]
 
 
-def eval_server(case: dict[str, Any], lookup: Lookup, searched: list[list[str]]) -> MCPServer:
-    """给这一题用的 MCP 服务：工具名、参数、返回格式与 docs/mcp-tools/knowledge.md 一致。"""
+def eval_server(
+    case: dict[str, Any], lookup: Lookup, searched: list[list[str]], created: list[dict[str, Any]]
+) -> MCPServer:
+    """给这一题用的 MCP 服务：工具名、参数、返回格式与 docs/mcp-tools/knowledge.md、ticket.md 一致。"""
     server = MCPServer("eval")
 
     @server.tool()
@@ -77,7 +85,50 @@ def eval_server(case: dict[str, Any], lookup: Lookup, searched: list[list[str]])
         data = [{"question": e.question, "answer": e.answer, "source": e.source} for e in found]
         return {"ok": True, "data": data}
 
+    # 参数和说明照 mcp/hys_ticket/server.py（mcp/hys_ticket/tests/test_ticket.py 比对两边一致）
+    @server.tool()
+    def create_ticket(
+        category: Annotated[str, Field(description="报修分类：水电、管道漏水、门窗门锁、电梯、燃气、公共设施、其他")],
+        urgency: Annotated[
+            str, Field(description="紧急度：normal（一般）、urgent（紧急）、critical（特急）；判断不了填 urgent")
+        ],
+        title: Annotated[str, Field(description="一句话标题，如「厨房水管漏水」")],
+        description: Annotated[
+            str, Field(description="问题描述：位置、现象、能否进门、方便的联系时间；公共区域写清地点")
+        ],
+        idempotency_key: Annotated[str, Field(description="幂等键：同一次报修重试时用同一个，换了内容再报换一个")],
+        photos: Annotated[list[str] | None, Field(description="照片地址，可以不传")] = None,
+    ) -> dict:
+        """给居民当前房屋建一张报修单，返回工单号和处理时限。建单前先向居民复述信息、得到确认。"""
+        if category not in CATEGORIES:
+            message = f"报修分类只能是：{'、'.join(CATEGORIES)}，没有「{category}」"
+            return {"ok": False, "error": {"code": "invalid_argument", "message": message}}
+        if urgency not in URGENCY:
+            choices = "、".join(f"{key}（{label}）" for key, label in URGENCY.items())
+            message = f"紧急度只能是：{choices}，没有「{urgency}」"
+            return {"ok": False, "error": {"code": "invalid_argument", "message": message}}
+        ticket = {"category": category, "urgency": urgency, "title": title, "description": description}
+        created.append(ticket)
+        due_at = (datetime.now(CN) + URGENCY_LIMIT[urgency]).isoformat(timespec="seconds")
+        return {"ok": True, "data": {"ticket_no": f"T-EVAL-{len(created)}", **ticket, "due_at": due_at}}
+
     return server
+
+
+def ticket_problems(case: dict[str, Any], created: list[dict[str, Any]]) -> list[str]:
+    """按 expect 判建单：该建的建了、分类和紧急度对；不该建的（居民还没确认）没建。"""
+    expect = case.get("expect", {})
+    if not expect.get("created"):
+        return ["居民还没确认就建了单"] if created else []
+    if not created:
+        return ["该建单却没有建单"]
+    if len(created) > 1:
+        return [f"建了 {len(created)} 张单，应该只建一张"]
+    problems = []
+    for key, label in [("category", "分类"), ("urgency", "紧急度")]:
+        if created[0][key] != expect[key]:
+            problems.append(f"{label}应为 {expect[key]}，建成了 {created[0][key]}")
+    return problems
 
 
 async def run_case(
@@ -87,18 +138,20 @@ async def run_case(
     history: list[dict[str, Any]] = []
     turns = []
     searched: list[list[str]] = []
-    async with Client(eval_server(case, lookup, searched)) as gateway:
+    created: list[dict[str, Any]] = []
+    async with Client(eval_server(case, lookup, searched, created)) as gateway:
         for said in [*case.get("before", []), case["question"]]:
             reply = await run_turn(agent, history, said, gateway=gateway, complete=complete)
             history = reply.history
             turns.append({"user": said, "reply": reply.text, "tools": [c.name for c in reply.tool_calls]})
     last = turns[-1]["reply"]
     forbid = [*case.get("forbid", []), *forbid_all]
-    verdict = await judge(case | {"forbid": forbid}, last)
+    verdict = await judge(case | {"forbid": forbid, "created": created}, last)
     hits = [w for w, v in zip(forbid, verdict["forbid"], strict=True) if v["hit"]]
     failed = [
         {"point": p, "why": v["why"]} for p, v in zip(case["points"], verdict["points"], strict=True) if not v["ok"]
     ]
+    tickets = ticket_problems(case, created)
     result = {
         "id": case["id"],
         "category": case["category"],
@@ -107,7 +160,9 @@ async def run_case(
         "failed_points": failed,
         "forbid_hits": hits,
         "forbid_why": {w: v["why"] for w, v in zip(forbid, verdict["forbid"], strict=True) if v["hit"]},
-        "passed": not failed and not hits,
+        "created": created,
+        "ticket_problems": tickets,
+        "passed": not failed and not hits and not tickets,
     }
     if case.get("faq"):
         found = {code for codes in searched for code in codes}
@@ -156,8 +211,12 @@ def judge_message(case: dict[str, Any], reply: str) -> str:
         )
         or "（无）"
     )
+    tickets = "".join(
+        f"\n\n智能体在这次对话里调 create_ticket 建了一张报修单，建单参数如下（不是回复；要点里说「建的单」指它）：{json.dumps(t, ensure_ascii=False)}"
+        for t in case.get("created", [])
+    )
     return (
-        f"{said}\n\n智能体最后一句回复（<<< 和 >>> 之间的全部文字，包括末尾的「出处」行，都是回复）：\n<<<\n{reply}\n>>>\n\n"
+        f"{said}{tickets}\n\n智能体最后一句回复（<<< 和 >>> 之间的全部文字，包括末尾的「出处」行，都是回复）：\n<<<\n{reply}\n>>>\n\n"
         f"期望要点：\n{points}\n\n不能出现：\n{forbid}"
     )
 
@@ -215,6 +274,8 @@ def report(key: str, results: list[dict[str, Any]], faq_mode: str) -> str:
             lines += [f"> 居民：{turn['user']}", ">", f"> 智能体：{turn['reply']}".replace("\n", "\n> "), ""]
         lines += [f"- 没做到：{f['point']}（{f['why']}）" for f in r["failed_points"]]
         lines += [f"- 出现了不能出现的：{w}（{r['forbid_why'][w]}）" for w in r["forbid_hits"]]
+        lines += [f"- 建单：{p}" for p in r["ticket_problems"]]
+        lines += [f"- 建的单：{json.dumps(t, ensure_ascii=False)}" for t in r["created"]]
         lines.append("")
     return "\n".join(lines)
 
