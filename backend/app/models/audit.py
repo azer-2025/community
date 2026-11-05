@@ -1,9 +1,9 @@
-"""审计与计量：MCP 注册表、智能体令牌、调用日志（A）。"""
+"""审计与计量：MCP 注册表、智能体令牌、调用日志、写类工具的幂等键（A）。"""
 
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..db import Base
@@ -39,9 +39,12 @@ class AgentClient(Base):
     token_hash: Mapped[str] = mapped_column(String(100))
     scopes: Mapped[str] = mapped_column(Text)  # 允许调用的 MCP 服务名，逗号分隔
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)  # 停用后网关拒绝这个令牌（A2-13）
 
 
 class AuditLog(Base):
+    """网关每次调用工具写一条，鉴权被拒也写（A2-11、A2-14）。参数和错误入库前脱敏（services/audit.py）。"""
+
     __tablename__ = "audit_log"
     id: Mapped[int] = mapped_column(primary_key=True)
     at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
@@ -54,4 +57,25 @@ class AuditLog(Base):
     duration_ms: Mapped[int] = mapped_column(Integer)
     ok: Mapped[bool] = mapped_column(Boolean, default=True)
     error: Mapped[str] = mapped_column(Text, default="")
+    params: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)  # 工具参数，手机号、身份证号已脱敏（A2-12）
+    source: Mapped[str] = mapped_column(String(60), default="")  # 调用方 IP；鉴权被拒时用来查是谁在调（A2-14）
     resident: Mapped[Resident | None] = relationship()
+
+
+class IdempotencyRecord(Base):
+    """写、交易类工具的幂等键（A2-21）。网关调用前先占住这个键，调用成功后存下结果；同一个键再调直接返回存下的结果。
+
+    键按「智能体 + 居民 + 工具」分开算，不同居民用了同一个键互不影响。超过 IDEMPOTENCY_TTL_HOURS 的记录作废。
+    """
+
+    __tablename__ = "idempotency_record"
+    __table_args__ = (UniqueConstraint("agent", "resident_id", "tool", "key"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    agent: Mapped[str] = mapped_column(String(40))
+    resident_id: Mapped[int] = mapped_column(
+        Integer, default=0
+    )  # 0 表示没有居民身份（不能用空值：唯一约束里空值互不相等）
+    tool: Mapped[str] = mapped_column(String(60))
+    key: Mapped[str] = mapped_column(String(64))
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSON)  # 工具返回的完整结果；为空表示这次调用还没结束
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

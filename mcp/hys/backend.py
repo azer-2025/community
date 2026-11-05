@@ -19,11 +19,16 @@ TIMEOUT = 10.0
 # 契约测试换成 httpx.ASGITransport(中台 app)；正式运行为 None，走真实网络
 transport: httpx.AsyncBaseTransport | None = None
 
+# 每新建一个 httpx 客户端都会重新加载一遍 CA 证书（Windows 上约 0.3 秒）。网关每次工具调用要调中台三五次，
+# 共用这一份，新建客户端就几乎不花时间
+SSL_CONTEXT = httpx.create_ssl_context()
+
 
 def client() -> httpx.AsyncClient:
     return httpx.AsyncClient(
         base_url=BACKEND_URL,
         transport=transport,
         timeout=TIMEOUT,
+        verify=SSL_CONTEXT,
         headers={"Authorization": f"Bearer {SERVICE_TOKEN}"},
     )

@@ -1,8 +1,10 @@
 """对话循环：模型 → 工具调用经网关执行 → 结果交回模型，多轮直到答复（D-013）。"""
 
 import json
+import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from time import perf_counter
 from typing import Any
 
 import anyio
@@ -11,6 +13,9 @@ from mcp import Client
 from ..config import AGENT_MAX_TURNS, AGENT_TIMEOUT_SECONDS
 from .definition import AgentDef
 from .tools import result_text, to_model_tool
+
+# 一句话的调用链编号放在工具调用 _meta 的这个键下，网关记进审计、注入工具上下文（mcp/gateway/server.py 的 TRACE_KEY）
+TRACE_KEY = "hys/trace_id"
 
 # 模型调用：(消息, 工具定义) → 模型这一轮的消息。正式用 llm.complete，测试换成假的。
 Complete = Callable[[list[dict[str, Any]], list[dict[str, Any]]], Awaitable[dict[str, Any]]]
@@ -25,12 +30,14 @@ class ToolCall:
     name: str
     arguments: str
     result: str
+    duration_ms: int = 0  # 经网关调用的耗时；没真调（未授权、参数不合法）为 0
 
 
 @dataclass
 class Reply:
     text: str
     history: list[dict[str, Any]]  # 不含系统提示词的完整对话，下一轮原样传回
+    trace_id: str  # 这句话的调用链编号，审计日志按它查这句话调了哪些工具
     tool_calls: list[ToolCall] = field(default_factory=list)
 
 
@@ -52,7 +59,11 @@ async def run_turn(
     complete: Complete,
     on_tool_call: Callable[[ToolCall], None] | None = None,
 ) -> Reply:
-    """居民说一句话 → 智能体的答复。最多调 AGENT_MAX_TURNS 次模型，整句限时 AGENT_TIMEOUT_SECONDS 秒。"""
+    """居民说一句话 → 智能体的答复。最多调 AGENT_MAX_TURNS 次模型，整句限时 AGENT_TIMEOUT_SECONDS 秒。
+
+    这句话触发的工具调用共用一个调用链编号（trace_id）。
+    """
+    trace_id = uuid.uuid4().hex[:16]
     with anyio.fail_after(AGENT_TIMEOUT_SECONDS):
         tools = await model_tools(agent, gateway)
         messages = [*history, {"role": "user", "content": user_text}]
@@ -61,9 +72,9 @@ async def run_turn(
             message = await complete([{"role": "system", "content": agent.prompt}, *messages], tools)
             messages.append(message)
             if not message.get("tool_calls"):
-                return Reply(text=message.get("content") or "", history=messages, tool_calls=calls)
+                return Reply(text=message.get("content") or "", history=messages, trace_id=trace_id, tool_calls=calls)
             for tool_call in message["tool_calls"]:
-                call = await execute(agent, gateway, tool_call)
+                call = await execute(agent, gateway, tool_call, trace_id)
                 calls.append(call)
                 if on_tool_call:
                     on_tool_call(call)
@@ -71,7 +82,7 @@ async def run_turn(
     raise TurnLimitError(f"模型连续调用工具 {AGENT_MAX_TURNS} 轮仍未答复")
 
 
-async def execute(agent: AgentDef, gateway: Client, tool_call: dict[str, Any]) -> ToolCall:
+async def execute(agent: AgentDef, gateway: Client, tool_call: dict[str, Any], trace_id: str) -> ToolCall:
     """执行模型发起的一次工具调用。参数不合法、工具未授权时把原因交回模型，让它改正。"""
     name = tool_call["function"]["name"]
     raw = tool_call["function"].get("arguments") or "{}"
@@ -81,4 +92,6 @@ async def execute(agent: AgentDef, gateway: Client, tool_call: dict[str, Any]) -
         arguments = json.loads(raw)
     except json.JSONDecodeError as e:
         return ToolCall(name, raw, f"工具调用出错：参数不是合法的 JSON（{e.msg}）")
-    return ToolCall(name, raw, result_text(await gateway.call_tool(name, arguments)))
+    started = perf_counter()
+    result = await gateway.call_tool(name, arguments, meta={TRACE_KEY: trace_id})
+    return ToolCall(name, raw, result_text(result), round((perf_counter() - started) * 1000))

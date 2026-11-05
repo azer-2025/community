@@ -1,7 +1,7 @@
 from collections import Counter
 from datetime import datetime, timedelta
 from time import perf_counter
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -13,7 +13,7 @@ from ..deps import require
 from ..models.audit import AgentClient, AuditLog, McpService
 from ..models.houses import Resident
 from ..models.staff import Staff
-from ..security import new_agent_token
+from ..services import audit as audit_service
 from ..services import mcp_registry
 from ..timeutil import cn_date, cn_day_start, cn_today, iso, utcnow
 
@@ -28,6 +28,40 @@ class ClientIn(BaseModel):
     scopes: list[str]
 
 
+class AuthIn(BaseModel):
+    token: str = Field(max_length=200)
+    resident_token: str = Field("", max_length=500)  # 居民在对话时带上；网关据此注入居民身份（A2-17）
+
+
+class KeyIn(BaseModel):
+    """写类工具的一个幂等键（A2-21）。resident_id 为 0 表示没有居民身份。"""
+
+    agent: str = Field(max_length=40)
+    resident_id: int = Field(ge=0)
+    tool: str = Field(max_length=60)
+    key: str = Field(min_length=1, max_length=64)
+
+
+class KeyResultIn(KeyIn):
+    result: dict[str, Any]
+
+
+class AuditIn(BaseModel):
+    """网关写的一条审计。鉴权被拒时 service、tool、risk 为空（A2-14）。"""
+
+    trace_id: str = Field(max_length=32)
+    agent: str = Field("", max_length=40)
+    resident_id: int | None = None
+    service: str = Field("", max_length=40)
+    tool: str = Field("", max_length=60)
+    risk: Literal["read", "write", "trade", ""] = ""
+    duration_ms: int = Field(0, ge=0)
+    ok: bool
+    error: str = ""
+    params: dict[str, Any] = {}
+    source: str = Field("", max_length=60)
+
+
 def log_out(a: AuditLog) -> dict:
     return {
         "id": a.id,
@@ -40,6 +74,8 @@ def log_out(a: AuditLog) -> dict:
         "duration_ms": a.duration_ms,
         "ok": a.ok,
         "error": a.error,
+        "params": a.params,
+        "source": a.source,
         "resident": f"{a.resident.name}（{a.resident.house.label}）" if a.resident else "",
     }
 
@@ -211,10 +247,8 @@ async def create_service(body: ServiceCreate, db: Session = Depends(get_db), _: 
     if db.scalar(select(McpService).where(McpService.name == body.name)):
         raise HTTPException(400, "服务名已存在")
     found = await probe_or_400(body.url, body.headers)
-    taken = {spec["name"] for s in db.scalars(select(McpService)).all() for spec in s.tool_specs}
-    clash = sorted(taken & {t["name"] for t in found["tools"]})
+    clash = audit_service.clashing_tools(db, body.name, found["tools"])
     if clash:
-        # 网关按工具名转发，全部服务里工具名必须唯一（docs/mcp-tools/README.md）
         raise HTTPException(400, f"工具名和已接入的服务重复：{'、'.join(clash)}")
     service = McpService(
         name=body.name,
@@ -289,6 +323,7 @@ def clients(db: Session = Depends(get_db), _: Staff = Depends(admin)):
             "token_prefix": c.token_prefix,
             "scopes": c.scopes.split(","),
             "created_at": iso(c.created_at),
+            "enabled": c.enabled,
         }
         for c in db.scalars(select(AgentClient).order_by(AgentClient.id)).all()
     ]
@@ -296,15 +331,90 @@ def clients(db: Session = Depends(get_db), _: Staff = Depends(admin)):
 
 @router.post("/clients")
 def issue_client(body: ClientIn, db: Session = Depends(get_db), _: Staff = Depends(admin)):
-    if db.scalar(select(AgentClient).where(AgentClient.name == body.name)):
-        raise HTTPException(400, "同名智能体已存在")
-    token, prefix, digest = new_agent_token()
-    db.add(AgentClient(name=body.name, token_prefix=prefix, token_hash=digest, scopes=",".join(body.scopes)))
+    try:
+        return {"token": audit_service.issue_client(db, body.name, body.scopes)}
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+
+
+@router.post("/clients/{client_id}/toggle")
+def toggle_client(client_id: int, db: Session = Depends(get_db), _: Staff = Depends(admin)):
+    """停用 / 启用智能体令牌；停用后网关拒绝它的每一次调用并记审计（A2-13、A2-14）。"""
+    client = db.get(AgentClient, client_id)
+    if not client:
+        raise HTTPException(404, "智能体不存在")
+    client.enabled = not client.enabled
     db.commit()
-    return {"token": token}
+    return {"enabled": client.enabled}
 
 
 @internal.get("/ping")
 def internal_ping():
     """确认中台地址和服务令牌配对了：MCP 服务、网关部署后可以先调它试一下。"""
     return {"ok": True}
+
+
+@internal.post("/agent-auth")
+def agent_auth(body: AuthIn, db: Session = Depends(get_db)):
+    """网关校验智能体令牌（A2-13），带了居民会话令牌的再解析居民和房屋（A2-17）。
+
+    校验结果是数据不是错误：通过返回智能体、可调用的服务和居民身份，不通过返回原因，由网关拒绝并记审计。
+    """
+    result = audit_service.authenticate(db, body.token, body.resident_token)
+    if not result.ok:
+        return {"ok": False, "agent": result.agent, "reason": result.reason}
+    return {
+        "ok": True,
+        "agent": result.agent,
+        "scopes": list(result.scopes),
+        "user_id": result.user_id,
+        "household_id": result.household_id,
+    }
+
+
+@internal.get("/services")
+def registry(db: Session = Depends(get_db)):
+    """网关的服务注册表（A2-15）：启用的服务、地址、请求头（密钥仍是 ${变量名}，网关连接时换真值）和登记过的工具。
+
+    网关只转发这里登记过的工具：服务新加了工具，要在后台「刷新工具」之后才对智能体可见。
+    """
+    return [
+        {
+            "name": s.name,
+            "url": s.url,
+            "headers": s.headers,
+            "tools": [{"name": t["name"], "risk": t["risk"]} for t in s.tool_specs],
+        }
+        for s in db.scalars(select(McpService).where(McpService.enabled).order_by(McpService.id)).all()
+    ]
+
+
+@internal.post("/idempotency/claim")
+def claim_key(body: KeyIn, db: Session = Depends(get_db)):
+    """网关调写类工具前占住幂等键（A2-21）：new 去调工具；pending 同一个键正在调用；done 带回第一次的结果。"""
+    claim = audit_service.claim_key(db, body.agent, body.resident_id, body.tool, body.key)
+    return {"state": claim.state, "result": claim.result}
+
+
+@internal.post("/idempotency/finish")
+def finish_key(body: KeyResultIn, db: Session = Depends(get_db)):
+    try:
+        audit_service.finish_key(db, body.agent, body.resident_id, body.tool, body.key, body.result)
+    except ValueError as e:
+        raise HTTPException(409, str(e)) from e
+    return {"ok": True}
+
+
+@internal.post("/idempotency/release")
+def release_key(body: KeyIn, db: Session = Depends(get_db)):
+    audit_service.release_key(db, body.agent, body.resident_id, body.tool, body.key)
+    return {"ok": True}
+
+
+@internal.post("/audit", status_code=201)
+def write_audit(body: AuditIn, db: Session = Depends(get_db)):
+    """网关每次调用工具、每次拒绝都写一条（A2-11、A2-14）；参数和错误在这里脱敏后入库（A2-12）。"""
+    if body.resident_id is not None and db.get(Resident, body.resident_id) is None:
+        raise HTTPException(422, f"居民 {body.resident_id} 不存在")
+    log = audit_service.write_log(db, **body.model_dump())
+    return {"id": log.id}

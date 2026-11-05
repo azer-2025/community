@@ -5,7 +5,7 @@ import json
 import secrets
 import time
 
-from .config import SECRET_KEY, TOKEN_TTL_HOURS
+from .config import RESIDENT_TOKEN_TTL_HOURS, SECRET_KEY, TOKEN_TTL_HOURS
 
 _ITER = 200_000
 
@@ -30,22 +30,48 @@ def _unb64(text: str) -> bytes:
     return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
 
 
+def _sign(payload: str, key: bytes) -> str:
+    return _b64(hmac.new(key, payload.encode(), hashlib.sha256).digest())
+
+
+def _issue(claims: dict, ttl_hours: int, key: bytes) -> str:
+    payload = _b64(json.dumps({**claims, "exp": int(time.time()) + ttl_hours * 3600}).encode())
+    return f"{payload}.{_sign(payload, key)}"
+
+
+def _read(token: str, key: bytes) -> dict | None:
+    """签名正确且未过期时返回令牌内容，否则返回 None。"""
+    payload, _, sig = token.partition(".")
+    if not sig or not hmac.compare_digest(sig, _sign(payload, key)):
+        return None
+    data = json.loads(_unb64(payload))
+    return data if data["exp"] >= time.time() else None
+
+
+# 后台账号令牌和居民会话令牌用不同的签名密钥（由 SECRET_KEY 派生），一种令牌拿去当另一种用时签名就对不上
+_STAFF_KEY = SECRET_KEY.encode()
+_RESIDENT_KEY = hmac.new(SECRET_KEY.encode(), b"hys/resident-session", hashlib.sha256).digest()
+
+
 def create_token(staff_id: int) -> str:
-    payload = _b64(json.dumps({"sub": staff_id, "exp": int(time.time()) + TOKEN_TTL_HOURS * 3600}).encode())
-    sig = _b64(hmac.new(SECRET_KEY.encode(), payload.encode(), hashlib.sha256).digest())
-    return f"{payload}.{sig}"
+    return _issue({"sub": staff_id}, TOKEN_TTL_HOURS, _STAFF_KEY)
 
 
 def read_token(token: str) -> int | None:
     """签名正确且未过期时返回账号 id，否则返回 None。"""
-    payload, _, sig = token.partition(".")
-    expected = _b64(hmac.new(SECRET_KEY.encode(), payload.encode(), hashlib.sha256).digest())
-    if not sig or not hmac.compare_digest(sig, expected):
-        return None
-    data = json.loads(_unb64(payload))
-    if data["exp"] < time.time():
-        return None
-    return int(data["sub"])
+    data = _read(token, _STAFF_KEY)
+    return int(data["sub"]) if data else None
+
+
+def create_resident_token(resident_id: int, house_id: int) -> str:
+    """居民会话令牌：居民编号、房屋编号、过期时间（A3-05 在居民登录绑定后签发；A2-17 网关据此注入身份）。"""
+    return _issue({"sub": resident_id, "house": house_id}, RESIDENT_TOKEN_TTL_HOURS, _RESIDENT_KEY)
+
+
+def read_resident_token(token: str) -> tuple[int, int] | None:
+    """签名正确且未过期时返回 (居民编号, 房屋编号)，否则返回 None。"""
+    data = _read(token, _RESIDENT_KEY)
+    return (int(data["sub"]), int(data["house"])) if data else None
 
 
 def new_agent_token() -> tuple[str, str, str]:
