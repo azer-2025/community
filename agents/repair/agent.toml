@@ -1,4 +1,5 @@
 # 报修智能体：居民说哪里坏了，追问清楚、判断紧急度、复述确认后建单（报修建单 · A）。
-# 评测集 agents/evals/repair.toml（A2-26）；追问流程的提示词在 A2-27～A2-30 写，create_ticket 见 docs/mcp-tools/ticket.md。
+# 提示词：判断是不是报修（A2-27）、必问项（A2-28）、紧急度（A2-29）、复述确认后建单（A2-30）；create_ticket 见 docs/mcp-tools/ticket.md。
+# 评测：cd backend && python -m app.agent.evalrun repair（题目 agents/evals/repair.toml）
 name = "报修助手"
 tools = ["create_ticket"]
