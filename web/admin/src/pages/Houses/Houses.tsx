@@ -1,5 +1,6 @@
 import { Plus, Search, Upload } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../../api/client';
 import type { House, HousePage } from '../../api/houses';
 import {
@@ -18,12 +19,12 @@ import {
   useToast,
   useValidation,
 } from '../../components';
+import HouseImport from './HouseImport';
 import './houses.css';
 
 const PAGE_SIZE = 30;
 
 export default function Houses() {
-  const toast = useToast();
   const [building, setBuilding] = useState('');
   const [unit, setUnit] = useState('');
   const [q, setQ] = useState('');
@@ -37,25 +38,10 @@ export default function Houses() {
     [building, unit, query, page],
   );
   const [adding, setAdding] = useState<House | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [result, setResult] = useState<{ houses: number; residents: number; skipped: number; errors: string[] } | null>(
-    null,
-  );
+  // 导入页用 ?import=1 表示，刷新或后退都还在原处
+  const [params, setParams] = useSearchParams();
 
-  const upload = async (file: File) => {
-    const body = new FormData();
-    body.append('file', file);
-    try {
-      const r = await api<{ houses: number; residents: number; skipped: number; errors: string[] }>(
-        '/api/houses/import',
-        { method: 'POST', body },
-      );
-      setResult(r);
-      reload();
-    } catch (e) {
-      toast((e as Error).message, 'err');
-    }
-  };
+  if (params.has('import')) return <HouseImport onBack={() => setParams({})} onImported={reload} />;
 
   return (
     <div className="page">
@@ -63,30 +49,10 @@ export default function Houses() {
         title="房屋与居民"
         sub="居民在居民端用手机号登录时，按这里的房屋表核对绑定"
         actions={
-          <>
-            <a
-              className="btn"
-              href={`data:text/csv;charset=utf-8,﻿${encodeURIComponent('楼栋,单元,房号,面积,姓名,手机号,关系\n1栋,1,0301,89.5,张三,13800000000,业主\n')}`}
-              download="房屋居民导入模板.csv"
-            >
-              下载模板
-            </a>
-            <button className="btn primary" onClick={() => fileRef.current?.click()}>
-              <Upload size={15} />
-              导入物业表
-            </button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept=".csv"
-              hidden
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) upload(f);
-                e.target.value = '';
-              }}
-            />
-          </>
+          <button className="btn primary" onClick={() => setParams({ import: '1' })}>
+            <Upload size={15} />
+            导入物业表
+          </button>
         }
       />
 
@@ -199,35 +165,6 @@ export default function Houses() {
         </Badge>{' '}
         为已在居民端登录绑定的居民。
       </p>
-      <Presence>
-        {result && (
-          <Modal
-            title="导入结果"
-            onClose={() => setResult(null)}
-            width={480}
-            footer={
-              <button className="btn primary" onClick={() => setResult(null)}>
-                好
-              </button>
-            }
-          >
-            <p>
-              新增房屋 <b>{result.houses}</b> 户，新增居民 <b>{result.residents}</b> 人，已存在跳过{' '}
-              <b>{result.skipped}</b> 人。
-            </p>
-            {result.errors.length > 0 && (
-              <>
-                <p className="red">以下 {result.errors.length} 行没有导入：</p>
-                <ul className="err-list">
-                  {result.errors.map((e) => (
-                    <li key={e}>{e}</li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </Modal>
-        )}
-      </Presence>
       <Presence>
         {adding && (
           <AddResident

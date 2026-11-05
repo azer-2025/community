@@ -1,8 +1,7 @@
-import csv
-import io
+from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request, Response, UploadFile
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import distinct, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
@@ -10,11 +9,14 @@ from ..db import get_db
 from ..deps import require
 from ..models.houses import Building, House, Resident
 from ..models.staff import Staff
+from ..rules.houses import IMPORT_MAX_MB, RELATIONS
 from ..serial.houses import house_out, resident_out
+from ..services.houses import XLSX, ImportPlan, build_template, digest, read_table
+from ..services.staff import log_operation
 
 router = APIRouter(prefix="/api/houses", tags=["房屋与居民"])
 managers = require("manager")
-IMPORT_HEADER = ["楼栋", "单元", "房号", "面积", "姓名", "手机号", "关系"]
+TEMPLATE_NAME = "房屋居民导入模板.xlsx"
 
 
 class ResidentIn(BaseModel):
@@ -22,6 +24,13 @@ class ResidentIn(BaseModel):
     name: str = Field(min_length=1, max_length=40)
     phone: str = Field(pattern=r"^1\d{10}$")
     relation: str = "业主"
+
+    @field_validator("relation")
+    @classmethod
+    def known_relation(cls, value: str) -> str:
+        if value not in RELATIONS:
+            raise ValueError(f"关系只能是 {' / '.join(RELATIONS)}")
+        return value
 
 
 @router.get("")
@@ -119,49 +128,50 @@ def update_resident(resident_id: int, body: ResidentIn, db: Session = Depends(ge
 
 @router.get("/import-template")
 def import_template(_: Staff = Depends(managers)):
-    return {"header": IMPORT_HEADER, "example": ["1栋", "1", "0301", "89.5", "张三", "13800000000", "业主"]}
+    """房屋居民导入模板（B2-12）：第一张表填数据，第二张表是填写说明和示例。"""
+    return Response(
+        build_template(),
+        media_type=XLSX,
+        headers={"Content-Disposition": f"attachment; filename=houses.xlsx; filename*=UTF-8''{quote(TEMPLATE_NAME)}"},
+    )
+
+
+async def _read(file: UploadFile) -> tuple[bytes, list]:
+    raw = await file.read(IMPORT_MAX_MB * 1024 * 1024 + 1)
+    return raw, read_table(file.filename or "", raw)
+
+
+@router.post("/import/preview")
+async def import_preview(file: UploadFile, db: Session = Depends(get_db), _: Staff = Depends(managers)):
+    """导入第一步（B2-13、B2-14）：逐行校验，返回每行会怎么处理和原因，不写库。确认导入时带上返回的 digest。"""
+    raw, rows = await _read(file)
+    plan = ImportPlan(db, rows)
+    return {"file": file.filename, "digest": digest(raw), **plan.summary(), "rows": [r.out() for r in plan.rows]}
 
 
 @router.post("/import")
-async def import_csv(file: UploadFile, db: Session = Depends(get_db), _: Staff = Depends(managers)):
-    """导入物业的房屋与居民表（CSV，UTF-8 或 GBK）。已存在的房屋不重复建，同一房屋同一手机号不重复加。"""
-    raw = await file.read()
-    try:
-        text = raw.decode("utf-8-sig")
-    except UnicodeDecodeError:
-        text = raw.decode("gbk")
-    reader = csv.reader(io.StringIO(text))
-    header = [h.strip() for h in next(reader, [])]
-    if header[: len(IMPORT_HEADER)] != IMPORT_HEADER:
-        raise HTTPException(400, f"表头需为：{'，'.join(IMPORT_HEADER)}")
-
-    buildings = {b.name: b for b in db.scalars(select(Building)).all()}
-    houses = {(h.building.name, h.unit, h.room): h for h in db.scalars(select(House)).all()}
-    stats = {"houses": 0, "residents": 0, "skipped": 0, "errors": []}
-    for line_no, row in enumerate(reader, start=2):
-        row = [c.strip() for c in row] + [""] * len(IMPORT_HEADER)
-        bname, unit, room, area, name, phone, relation = row[:7]
-        if not (bname and unit and room):
-            stats["errors"].append(f"第 {line_no} 行：楼栋/单元/房号不能为空")
-            continue
-        building = buildings.get(bname)
-        if not building:
-            building = buildings[bname] = Building(name=bname)
-            db.add(building)
-        house = houses.get((bname, unit, room))
-        if not house:
-            house = houses[(bname, unit, room)] = House(building=building, unit=unit, room=room, area=float(area or 0))
-            db.add(house)
-            stats["houses"] += 1
-        if not name:
-            continue
-        if not (len(phone) == 11 and phone.isdigit()):
-            stats["errors"].append(f"第 {line_no} 行：手机号「{phone}」格式不对")
-            continue
-        if any(r.phone == phone for r in house.residents):
-            stats["skipped"] += 1
-            continue
-        house.residents.append(Resident(name=name, phone=phone, relation=relation or "业主"))
-        stats["residents"] += 1
+async def import_confirm(
+    request: Request,
+    file: UploadFile,
+    digest_: str = Form(alias="digest"),
+    db: Session = Depends(get_db),
+    staff: Staff = Depends(managers),
+):
+    """导入第二步：确认写入预览过的文件。按此刻的数据库重新校验，有错的行不导入，返回结果报告。"""
+    raw, rows = await _read(file)
+    if digest(raw) != digest_:
+        raise HTTPException(409, "上传的文件和预览的不是同一个，请重新预览后再导入")
+    plan = ImportPlan(db, rows)
+    plan.write(db)
+    result = plan.summary()
+    log_operation(
+        db,
+        request,
+        staff,
+        "house_import",
+        (file.filename or "")[:80],
+        f"新增房屋 {result['houses']} 户、居民 {result['residents']} 人，"
+        f"跳过 {result['skipped']} 行，有错没导入 {result['errors']} 行",
+    )
     db.commit()
-    return stats
+    return {"file": file.filename, **result, "rows": [r.out() for r in plan.rows if r.status != "add"]}

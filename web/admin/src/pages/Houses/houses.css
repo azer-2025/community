@@ -16,11 +16,183 @@
 .res.on {
   background: rgba(52, 199, 89, 0.12);
 }
-.err-list {
-  margin: 8px 0 0;
+
+/* 导入房屋居民（HouseImport.tsx，B2-15） */
+.imp-steps {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--label3);
+}
+.imp-steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.imp-steps li + li::before {
+  content: '';
+  width: 28px;
+  height: 1px;
+  background: var(--sep);
+}
+.imp-steps b {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--fill);
+  font-size: 12px;
+  font-weight: 600;
+}
+.imp-steps li.on {
+  color: var(--label);
+  font-weight: 600;
+}
+.imp-steps li.on b {
+  background: var(--brand);
+  color: #fff;
+}
+.imp-steps li.done b {
+  background: var(--brand-t);
+  color: var(--brand);
+}
+.imp-pick {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.imp-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 240px;
+  padding: 32px;
+  border: 1.5px dashed rgba(0, 0, 0, 0.16);
+  border-radius: var(--r);
+  background: var(--card);
+  cursor: pointer;
+  text-align: center;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.imp-drop:hover,
+.imp-drop.over {
+  border-color: var(--brand);
+  background: var(--brand-t);
+}
+.imp-drop:disabled {
+  cursor: progress;
+}
+.imp-drop-ic {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 4px;
+  border-radius: 16px;
+  background: var(--brand-t);
+  color: var(--brand);
+}
+.imp-drop strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.imp-drop small {
+  font-size: 12.5px;
+  color: var(--label3);
+}
+.imp-tips {
+  padding: 20px 22px;
+}
+.imp-tips h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.imp-tips ul {
+  margin: 0;
   padding-left: 18px;
   font-size: 13px;
+  line-height: 1.7;
   color: var(--label2);
-  max-height: 240px;
-  overflow: auto;
+}
+.imp-toolbar {
+  justify-content: space-between;
+}
+.imp-sub {
+  font-size: 14px;
+  font-weight: 600;
+}
+.imp-table .imp-err td {
+  background: rgba(255, 59, 48, 0.04);
+}
+.imp-why {
+  min-width: 220px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.imp-why span {
+  display: block;
+}
+.imp-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 14px 20px;
+  border-radius: var(--r);
+  background: var(--card);
+  box-shadow: var(--shadow-lift);
+}
+.imp-bar p {
+  flex: 1;
+  font-size: 13px;
+  color: var(--label2);
+}
+.imp-done {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 24px 28px;
+  margin-bottom: 16px;
+}
+.imp-done > svg {
+  flex: none;
+  color: var(--green);
+}
+.imp-done > div:nth-child(2) {
+  flex: 1;
+}
+.imp-done h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.imp-done p {
+  color: var(--label2);
+}
+.imp-done-act {
+  display: flex;
+  gap: 10px;
+}
+@media (max-width: 900px) {
+  .imp-pick {
+    grid-template-columns: 1fr;
+  }
+  .imp-bar,
+  .imp-done {
+    flex-wrap: wrap;
+  }
+  .imp-bar p {
+    flex-basis: 100%;
+  }
 }
