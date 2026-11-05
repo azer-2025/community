@@ -171,7 +171,7 @@ def test_resident_token_round_trip(resident):
 
 
 def test_resident_and_staff_tokens_not_interchangeable(client, resident):
-    staff = security.create_token(1)
+    staff = security.create_token(1, 0)
     resident_token = security.create_resident_token(1, resident.house_id)
     assert security.read_resident_token(staff) is None
     assert security.read_token(resident_token) is None
@@ -196,7 +196,7 @@ def test_agent_auth_resolves_resident(client, resident):
     }
     cases = [
         ("abc.def", "居民令牌无效或已过期"),
-        (security.create_token(resident.id), "居民令牌无效或已过期"),
+        (security.create_token(resident.id, 0), "居民令牌无效或已过期"),
         (security.create_resident_token(999999, 1), "居民 999999 不存在"),
         (security.create_resident_token(resident.id, resident.house_id + 1000), "居民绑定的房屋已变化，要重新登录"),
     ]

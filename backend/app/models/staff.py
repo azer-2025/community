@@ -26,6 +26,8 @@ class Staff(Base):
     # 连续输错密码的次数和锁定到什么时候（B2-11）
     failed_logins: Mapped[int] = mapped_column(Integer, default=0)
     locked_until: Mapped[datetime | None] = mapped_column(DateTime)
+    # 令牌版本：写进登录令牌，每次请求比对（deps.current_staff）。重置密码、停用时加 1，之前发出的令牌全部作废
+    token_version: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class OperationLog(Base):

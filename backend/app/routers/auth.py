@@ -33,7 +33,7 @@ def me_out(s: Staff) -> dict:
 
 
 def _signed_in(staff: Staff) -> dict:
-    return {"token": create_token(staff.id), "user": me_out(staff)}
+    return {"token": create_token(staff.id, staff.token_version), "user": me_out(staff)}
 
 
 def _set_password(staff: Staff, old: str, new: str) -> None:

@@ -105,6 +105,8 @@ def update_staff(
         changes.append(f"手机号 {staff.phone or '空'} → {body.phone or '空'}")
     was_active = staff.active
     staff.name, staff.role, staff.phone, staff.active = body.name, body.role, body.phone, body.active
+    if was_active and not body.active:
+        staff.token_version += 1  # 停用后再启用，停用前发出的令牌也不再有效
     target = f"账号 {staff.username}"
     if changes:
         log_operation(db, request, me, "staff_update", target, "；".join(changes))
@@ -126,6 +128,7 @@ def reset_password(
     staff.password_hash = hash_password(body.password)
     staff.must_change_password = True
     staff.failed_logins, staff.locked_until = 0, None
+    staff.token_version += 1  # 重置前已经登录着的也要用新密码重新登录
     log_operation(db, request, me, "password_reset", f"账号 {staff.username}")
     db.commit()
     return staff_out(staff)

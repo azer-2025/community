@@ -281,7 +281,7 @@ def test_rejects_bad_resident_token(backend, url, issue, residents):
     resident, _ = residents[0]
     cases = [
         ("乱写", "abc.def", "居民令牌无效或已过期"),
-        ("后台令牌冒充", create_token(resident.id), "居民令牌无效或已过期"),
+        ("后台令牌冒充", create_token(resident.id, 0), "居民令牌无效或已过期"),
         ("房屋不对", create_resident_token(resident.id, resident.house_id + 1000), "居民绑定的房屋已变化，要重新登录"),
     ]
     for name, resident_token, reason in cases:

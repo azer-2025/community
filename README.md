@@ -47,6 +47,7 @@ python -m uvicorn app.main:app --port 8100
 | zhuguan | 维修主管 | 概览、工单（派单/改派/关闭）、师傅与排班 |
 | zhiban | 值班员 | 概览、工单、值班告警、老人档案（只读） |
 | kefu | 物业客服 | 概览、工单、人工坐席 |
+| wangge | 网格员 | 网格走访 |
 
 改前端时可以开热更新：`npm run dev --prefix web/admin`，打开 http://127.0.0.1:5173/ ，`/api` 会转发到 8100。
 

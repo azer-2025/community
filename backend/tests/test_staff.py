@@ -121,6 +121,55 @@ def test_disabled_account_token_stops_working_at_once(c):
     assert logs(c, action="staff_disable", q="off01")
 
 
+def test_reset_password_revokes_signed_in_token(c):
+    staff = new_staff(c, "revoke01")
+    token = first_change(c, "revoke01", "Init1234", "Mine5678").json()["token"]
+    other = login(c, "revoke01", "Mine5678").json()["token"]  # 另一台电脑上也登录着
+    assert c.get("/api/tickets", headers=bearer(token)).status_code == 200
+    r = c.post(f"/api/staff/{staff['id']}/password", json={"password": "Temp2468"}, headers=as_(c, "admin"))
+    assert r.status_code == 200
+    for old in (token, other):
+        assert c.get("/api/tickets", headers=bearer(old)).status_code == 401
+    fresh = first_change(c, "revoke01", "Temp2468", "Mine9999").json()["token"]
+    assert c.get("/api/tickets", headers=bearer(fresh)).status_code == 200
+
+
+def test_enable_again_does_not_revive_old_token(c):
+    staff = new_staff(c, "revive01", role="manager")
+    token = first_change(c, "revive01", "Init1234", "Mine5678").json()["token"]
+    admin = as_(c, "admin")
+    body = {"name": staff["name"], "role": "manager", "phone": ""}
+    assert c.put(f"/api/staff/{staff['id']}", json={**body, "active": False}, headers=admin).status_code == 200
+    assert c.put(f"/api/staff/{staff['id']}", json={**body, "active": True}, headers=admin).status_code == 200
+    assert c.get("/api/houses", headers=bearer(token)).status_code == 401
+    fresh = login(c, "revive01", "Mine5678").json()["token"]
+    assert c.get("/api/houses", headers=bearer(fresh)).status_code == 200
+    # 只改姓名、手机号不影响已登录的人
+    assert (
+        c.put(f"/api/staff/{staff['id']}", json={**body, "name": "改名", "active": True}, headers=admin).status_code
+        == 200
+    )
+    assert c.get("/api/houses", headers=bearer(fresh)).status_code == 200
+
+
+def test_change_own_password_keeps_session(c):
+    new_staff(c, "own02")
+    token = first_change(c, "own02", "Init1234", "Mine5678").json()["token"]
+    r = c.post(
+        "/api/auth/password", json={"old_password": "Mine5678", "new_password": "Next5678"}, headers=bearer(token)
+    )
+    assert r.status_code == 200
+    assert c.get("/api/auth/me", headers=bearer(token)).status_code == 200
+
+
+def test_token_without_version_rejected(c):
+    from app.security import _STAFF_KEY, _issue
+
+    staff_id = c.get("/api/auth/me", headers=as_(c, "admin")).json()["id"]
+    old = _issue({"sub": staff_id}, 1, _STAFF_KEY)  # 加令牌版本之前签发的格式
+    assert c.get("/api/auth/me", headers=bearer(old)).status_code == 401
+
+
 def test_lock_after_five_wrong_passwords(c):
     staff = new_staff(c, "lock01")
     first_change(c, "lock01", "Init1234", "Mine5678")
