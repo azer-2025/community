@@ -2,8 +2,14 @@
 # 测试服务器一键部署：拉代码 → 构建镜像 → 迁移数据库、建存储桶 → 重启 → 健康检查
 # 用法（在服务器的仓库目录里）：bash deploy/deploy.sh [分支，默认 main]
 # 首次部署前的准备见 docs/deploy.md
+# 合并到 main 后由 GitHub Actions 自动调用（.github/workflows/deploy.yml，A2-05）。
+#
+# 脚本分两段跑：第一段拉代码并切到目标版本，然后用切换后的新脚本 exec 第二段（构建、迁移、重启）。
+# 切版本会改写这个文件本身，而 bash 是边读边执行的，不分段的话一次部署会混着跑新旧两版脚本。
+# 整个脚本包在 main 函数里，bash 先读完整个函数再执行，切版本时正在跑的这一段不受影响。
 set -euo pipefail
 
+main() {
 cd "$(dirname "$0")/.."
 ref="${1:-main}"
 
@@ -23,10 +29,14 @@ if ! git diff --quiet || ! git diff --cached --quiet; then
   exit 1
 fi
 
-echo "==> 拉取 origin/$ref"
-git fetch --quiet origin "$ref"
-git checkout --quiet --detach FETCH_HEAD
-echo "    $(git log -1 --format='%h %s')"
+if [ "${HYS_DEPLOY_FETCHED:-}" != "$ref" ]; then
+  echo "==> 拉取 origin/$ref"
+  git fetch --quiet origin "$ref"
+  git checkout --quiet --detach FETCH_HEAD
+  echo "    $(git log -1 --format='%h %s')"
+  # 用刚切换到的新版本脚本跑后面的步骤
+  HYS_DEPLOY_FETCHED="$ref" exec bash deploy/deploy.sh "$ref"
+fi
 
 echo "==> 构建镜像"
 docker compose build app
@@ -42,3 +52,6 @@ docker compose up -d --wait
 port="$(grep -E '^APP_PORT=' .env | cut -d= -f2 || true)"
 echo "==> 健康检查：$(curl -fsS "http://127.0.0.1:${port:-8100}/api/health")"
 echo "部署完成：$(git log -1 --format='%h %s')"
+}
+
+main "$@"

@@ -2,19 +2,34 @@
 
 测试服务器：39.103.58.134（D-011），代码目录 `/opt/hys-community`，后台 `http://39.103.58.134:8100`（端口以服务器 `.env` 的 `APP_PORT` 为准）。服务器密码、数据库密码、密钥都不写进仓库。
 
-## 日常部署：一条命令
+## 日常部署：合并到 main 后自动部署（A2-05）
 
-`main` 合并后，在自己电脑上执行：
-
-```bash
-ssh root@39.103.58.134 "bash /opt/hys-community/deploy/deploy.sh"
-```
+PR 合并到 `main` 后，GitHub Actions 的 `deploy` workflow（`.github/workflows/deploy.yml`）自动 SSH 到服务器部署，几分钟内测试环境就是新版本（实测：从 11-03 的版本一次更新到 b52e906，含重装依赖、首次起存储，共 158 秒；代码没变时 17 秒）。在 GitHub 的 Actions 页能看到每次部署的完整输出；部署失败这个 workflow 显示红叉。连着合并几个 PR 会排队依次部署。
 
 脚本依次做：拉取 `origin/main` → 构建镜像 → 用新镜像迁移数据库、建对象存储的桶（`python -m app.storage.cli init`，已有的不动） → 重启服务 → 健康检查。任何一步失败就停下，迁移失败时正在运行的旧服务不受影响。
 
-- 部署某个分支给对方先看：`deploy.sh b/resident-h5`
+手动部署（重新部署、部署分支、回退）：
+
+```bash
+ssh root@39.103.58.134 "bash /opt/hys-community/deploy/deploy.sh"   # 或在 Actions 页对 deploy 点 Run workflow
+```
+
+- 部署某个分支给对方先看：`deploy.sh b/resident-h5`。注意下一次合并 `main` 会自动部署回 `main`。
 - 回到某个提交：`deploy.sh <提交号>`。如果那之后加过迁移，要先在容器里 `python -m alembic downgrade <版本>`，否则旧代码对不上新表结构会拒绝启动。
 - 看日志：`cd /opt/hys-community && docker compose logs -f app`
+
+### 自动部署怎么接的
+
+- 部署密钥：一把专用的 ed25519 密钥，私钥只放在 GitHub 仓库 Settings → Secrets and variables → Actions 的 `DEPLOY_SSH_KEY`，公钥在服务器 `/root/.ssh/authorized_keys`。
+- 公钥那一行锁成一条命令，Actions 传什么命令都会被忽略，也不能开 shell、转发端口（`restrict`）；`flock` 保证同一时间只有一次部署：
+
+  ```
+  restrict,command="flock -w 900 /run/hys-deploy.lock bash -c 'cd /opt/hys-community && git fetch -q origin main && git checkout -q --detach FETCH_HEAD && exec bash deploy/deploy.sh main'" ssh-ed25519 AAAA… github-actions-deploy@hys-community
+  ```
+
+  先切到最新提交再执行脚本，跑的一定是新版本的 `deploy.sh`（脚本自己也分两段，手动跑时同样不会新旧混跑，见脚本开头注释）。
+- 服务器的 SSH 主机公钥写在 workflow 里（`HOST_KEY`），连错服务器会直接失败。服务器重装或换 IP 后要更新它和 `authorized_keys`。
+- 换密钥：本机 `ssh-keygen -t ed25519 -N "" -f deploy_key`，`gh secret set DEPLOY_SSH_KEY < deploy_key`，把服务器 `authorized_keys` 里那一行的公钥换成 `deploy_key.pub`，然后删掉本机的 `deploy_key`。
 
 ## 首次部署（只做一次）
 

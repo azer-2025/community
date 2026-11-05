@@ -1,0 +1,39 @@
+# 合并到 main 后自动部署到测试服务器（A2-05）。也可以在 Actions 页手动点 Run workflow 重新部署。
+#
+# 用专门的部署密钥 SSH 到服务器（仓库 Secrets 的 DEPLOY_SSH_KEY）。服务器 authorized_keys 里把这把密钥锁死成一条命令：
+# 切到 origin/main 最新提交后跑 deploy/deploy.sh main，不能开 shell、不能转发端口，传什么命令都会被忽略（docs/deploy.md「自动部署」）。
+# PR 合并前 CI 已经全绿（CLAUDE.md 第 2 节），这里不再重复跑测试；部署失败这个 workflow 显示红叉，日志里有 deploy.sh 的完整输出。
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# 连着合并几个 PR 时排队部署，不取消正在跑的（半路取消可能停在迁移和重启之间）
+concurrency:
+  group: deploy-test-server
+  cancel-in-progress: false
+
+jobs:
+  deploy-test:
+    name: deploy-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 部署到测试服务器 39.103.58.134
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          # 服务器的 SSH 主机公钥（公开信息），用来确认连的是我们的服务器；服务器重装后要更新
+          HOST_KEY: "39.103.58.134 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBj8ZnKq2s/1p1BFbTXWZE8hFnFILgRz3LBBdD39Bguc"
+        run: |
+          if [ -z "$SSH_KEY" ]; then
+            echo "::error::仓库 Secrets 里没有 DEPLOY_SSH_KEY，做法见 docs/deploy.md「自动部署」"
+            exit 1
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          echo "$HOST_KEY" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 \
+            root@39.103.58.134 deploy
