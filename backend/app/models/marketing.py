@@ -1,7 +1,8 @@
 """营销内容（B，D-203）：AI 生成的文案草稿，商户确认后发布到各渠道。
 
-渠道：moments 朋友圈 / community 社区推送（居民端「周边好店」）/ poster 海报文字。社区推送每户每周最多 2 条（W4 写进
-docs/rules/marketing.md）。状态：draft 草稿 / confirmed 商户已确认 / published 已发布 / withdrawn 已下架。
+渠道见 app/rules/marketing.py 的 CHANNELS（朋友圈 / 小红书 / 抖音脚本，照 agents/marketing-copy/prompt.md）。推送到居民端
+「周边好店」是发布出口，不是写稿渠道，每户每周最多 2 条（W4 写进 docs/rules/marketing.md）。
+状态：draft 草稿 / confirmed 商户已确认 / published 已发布 / withdrawn 已下架。
 生成的内容要标「AI 生成」（docs/rules/ai_label.md）；违禁词检查结果存在 flagged（B2-59）。
 """
 

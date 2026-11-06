@@ -36,6 +36,7 @@ React + TypeScript + Vite。本地运行、构建见仓库根目录 `README.md`�
 | `pages/OpLogs/` | 操作日志 | B |
 | `pages/Grid/` | 网格走访（网格员登录后的首页） | B |
 | `pages/Policy/` | 政策库：列表、录入与上下架（`?id=`、`?new=1`）、Excel 导入（`?import=1`）、写入知识库 | B |
+| `pages/Merchants/` | 商户审核：入驻资料、营业执照、门店与店员；通过、驳回、停用、恢复 | B |
 
 ## 新增一个页面
 
