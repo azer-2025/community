@@ -10,6 +10,7 @@ from .config import ADMIN_DIST, DEV_MODE
 from .db import SessionLocal
 from .deps import service_caller
 from .schema import ensure_up_to_date
+from .services.office import resume_unfinished
 
 
 @asynccontextmanager
@@ -21,6 +22,8 @@ async def lifespan(_: FastAPI):
 
         with SessionLocal() as db:
             seed_if_empty(db)
+    # 办公助手的会议录音在后台线程里转码、转写，上次没做完的接着做
+    resume_unfinished()
     yield
 
 

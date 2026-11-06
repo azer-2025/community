@@ -9,6 +9,8 @@ TOKEN_TTL_HOURS = int(os.getenv("TOKEN_TTL_HOURS", "12"))
 RESIDENT_TOKEN_TTL_HOURS = int(
     os.getenv("RESIDENT_TOKEN_TTL_HOURS", "720")
 )  # 居民会话令牌 30 天，过期后居民端重新授权（A3-06）
+# 企业端令牌 7 天（和商户端一样，D-201）；成员、企业停用靠每次请求查状态立即生效，不靠令牌过期
+ENTERPRISE_TOKEN_TTL_HOURS = int(os.getenv("ENTERPRISE_TOKEN_TTL_HOURS", "168"))
 # 开发模式：启动时灌入演示数据，并开放 /api/dev/* 模拟接口（呼救、转人工）。生产环境必须关掉。
 DEV_MODE = os.getenv("DEV_MODE", "1") == "1"
 
