@@ -1,0 +1,41 @@
+"""docs/rules/merchant.md 与 app/rules/merchant.py 必须一致；改规则两边同一个 PR 一起改。"""
+
+import pytest
+from rules_doc import RulesDoc
+
+from app.rules import merchant as rules
+
+DOC = RulesDoc("merchant")
+YES = {"能": True, "不能": False, "是": True, "否": False}
+
+
+def test_roles():
+    assert {row[0]: row[1] for row in DOC.table("角色")} == rules.ROLES
+
+
+def test_status():
+    assert {row[0]: (row[1], YES[row[2]], YES[row[3]]) for row in DOC.table("商户状态")} == rules.STATUS
+
+
+def test_review():
+    table = {row[0]: (row[1], tuple(row[2].split("、")), row[3], YES[row[4]]) for row in DOC.table("后台审核")}
+    assert table == rules.REVIEW
+    assert f"原因不超过 {rules.REASON_MAX} 字" in DOC.section("后台审核")
+
+
+def test_categories():
+    assert tuple(row[0] for row in DOC.table("经营类别")) == rules.CATEGORIES
+
+
+@pytest.mark.parametrize(
+    ("code", "ok"),
+    [
+        ("91350100M000100Y43", True),  # GB 32100-2015 附录里的示例
+        ("91350100M000100Y44", False),  # 校验码不对
+        ("91350100M000100Y4", False),  # 17 位
+        ("91350100MO00100Y43", False),  # 用了 O
+        ("91350100m000100y43", False),  # 小写
+    ],
+)
+def test_credit_code(code, ok):
+    assert rules.credit_code_ok(code) is ok

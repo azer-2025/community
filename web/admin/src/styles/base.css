@@ -1001,7 +1001,8 @@ input[type='radio']:disabled:not(:checked) {
   animation: fade 0.24s ease-out;
 }
 .modal {
-  max-width: 100%;
+  /* 不用 100%：遮罩是 grid，网格列按弹窗内容宽度撑开，百分比跟着变大，手机上 width: 680px 的弹窗会超出屏幕 */
+  max-width: calc(100vw - 48px);
   max-height: calc(100vh - 48px);
   background: #fff;
   border-radius: 18px;
