@@ -107,8 +107,8 @@ shift_days = "1234567"
 # 不在岗：测派单跳过
 on_duty = false
 
-# 企业（A2-38）：编号、名称、统一社会信用代码、地址、人数、行业、部门；成员：编号、姓名、手机号、角色、部门。
-# 企业端验证码登录（A2-39）做好之前，开发模式下打开 /api/dev/enterprise-login?member_id=900001 以成员身份登录。
+# 企业（A2-38）：编号、名称、统一社会信用代码、地址、人数、行业、部门；成员：编号、姓名、手机号、角色、部门（可不填）。
+# 企业端（/e/，A2-39）用手机号 + 验证码登录；开发模式下获取验证码时页面直接显示验证码（D-114）。
 [[enterprises]]
 id = 900001
 name = "联调科技有限公司"
@@ -123,3 +123,14 @@ members = [
   # 停用的成员：测登录失效
   { id = 900003, name = "周联调", phone = "19900090043", role = "member", department = "研发部", active = false },
 ]
+
+# 钱联调在两家企业都有身份：测登录后选企业
+[[enterprises]]
+id = 900002
+name = "联调设计工作室"
+credit_code = "91420105MA4K900002"
+address = "汉阳澍写字楼 B 座 803"
+headcount = 6
+industry = "专业设计服务"
+departments = []
+members = [{ id = 900004, name = "钱联调", phone = "19900090041", role = "member" }]

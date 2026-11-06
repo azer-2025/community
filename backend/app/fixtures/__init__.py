@@ -132,7 +132,8 @@ def build_enterprises(db: Session, data: dict[str, Any]) -> None:
         db.add_all(departments.values())
         for m in e["members"]:
             member = {k: v for k, v in m.items() if k != "department"}
-            db.add(Member(**member, enterprise_id=enterprise.id, department=departments[m["department"]]))
+            dept = departments[m["department"]] if "department" in m else None
+            db.add(Member(**member, enterprise_id=enterprise.id, department=dept))
 
 
 def reset(db: Session, path: Path = DATA) -> Summary:

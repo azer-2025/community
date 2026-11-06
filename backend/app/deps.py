@@ -9,6 +9,7 @@ from .db import get_db
 from .models.enterprise import Member
 from .models.houses import Resident
 from .models.staff import Staff
+from .rules.enterprise import ROLES
 from .security import read_enterprise_token, read_resident_token, read_token
 
 
@@ -40,6 +41,17 @@ def current_member(authorization: str = Header(default=""), db: Session = Depend
     if not member or not member.active or not member.enterprise.active or member.enterprise_id != claims[1]:
         raise HTTPException(401, "登录已失效，请重新登录")
     return member
+
+
+def require_enterprise(*roles: str) -> Callable[..., Member]:
+    """企业端接口限定角色（rules/enterprise.py 的 ROLES，如只给管理员）。"""
+
+    def checker(member: Member = Depends(current_member)) -> Member:
+        if member.role not in roles:
+            raise HTTPException(403, f"只有{'、'.join(ROLES[r] for r in roles)}能用这个功能")
+        return member
+
+    return checker
 
 
 def require(*roles: str) -> Callable[..., Staff]:

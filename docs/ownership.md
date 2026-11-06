@@ -45,11 +45,12 @@
 | `ai` | 多模态模型调用记录（A） | ✓ | | | | | 调用在 `app/ai/`（看图、生图、语音识别） |
 | `album` | AI 相册（A） | ✓ | ✓ | ✓ | ✓ | | ✓ |
 | `household` | 同户成员（A，D-109）：按住户组算谁和谁是一家，按同户共享的服务都用它 | | | ✓ | | | |
-| `enterprise` | 企业端（A，D-106）：企业、部门、成员；企业端令牌（`security.py`、`deps.current_member`） | ✓ | ✓ | | | | |
+| `enterprise` | 企业端（A，D-106）：企业、部门、成员；手机号验证码登录与选企业、`me`、成员与部门管理；企业端令牌（`security.py`、`deps.current_member`、`deps.require_enterprise`） | ✓ | ✓ | ✓ | ✓ | | ✓ |
+| `phone_code` | 手机号验证码（A，D-114）：获取、限频、校验，按用途分开；企业端登录先用，居民绑定、商户端登录按用途加 | ✓ | ✓ | ✓ | | | |
 | `office` | AI 办公助手（A）：会议录音上传、转码、转写 | ✓ | ✓ | ✓ | ✓ | | ✓ |
 | `storage` | 对象存储（A）：上传记录、前端直传、大文件分片上传 | ✓ | | ✓ | ✓ | | ✓（演示页 `storage_demo.py`）；读写和桶定义在 `app/storage/`，一个服务一个桶 `app/storage/buckets/<域>.py`，各服务负责人加自己的文件 |
 | `meta` | 字典接口：把规则给前端（A） | | | | | | ✓ |
-| `dev` | 开发模拟接口（A） | | | | | | ✓（`dev.py`；以居民身份打开居民端 `dev_resident.py`；以企业成员身份登录和会议录音演示页 `dev_enterprise.py`） |
+| `dev` | 开发模拟接口（A） | | | | | | ✓（`dev.py`；以居民身份打开居民端 `dev_resident.py`） |
 
 一个域有两位负责人时（如 `tickets`），按上表的分工改各自那部分函数；要改对方那部分，先跟对方说或提 Issue。
 
@@ -74,6 +75,7 @@
 | `web/admin/src/pages/Handoffs/` | 人工坐席（B） |
 | `web/admin/src/pages/Dashboard/`、`pages/Export/` | 看板与导出（B） |
 | `web/admin/src/pages/Platform/` | 审计与计量（A） |
+| `web/enterprise/` | 企业端（A，A2-37）：壳子（登录、外壳、服务注册 `services.ts`）、`services/members/` 成员与部门、`services/office/` 办公助手；`services/policy-apply/` 归 B。目录见 `web/enterprise/README.md` |
 
 ## 4. 一期新增服务的目录（待建）
 

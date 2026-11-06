@@ -10,6 +10,7 @@
 |---|---|---|
 | `backend/` | 中台接口（FastAPI）：工单、派单、银发守护、通知活动、坐席、审计计量、账号 | ✅ 可运行，带演示数据 |
 | `web/admin/` | 物业管理后台（React + Vite），按角色显示菜单 | ✅ 可运行 |
+| `web/enterprise/` | 企业端（React + Vite）：手机号验证码登录、成员与部门、办公助手；本地 `npm run dev --prefix web/enterprise` 打开 http://127.0.0.1:5177/e/ | ✅ 本地可运行（服务器托管 `/e/` 还没做） |
 | `web/resident/` | 居民端 H5（公众号菜单进入的对话页） | ⬜ W3 |
 | `web/worker/` | 师傅端 H5 | ⬜ W4 |
 | `mcp/` | MCP 网关与各业务 MCP 服务 | ⬜ W1–W6 |
