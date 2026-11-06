@@ -44,6 +44,12 @@
   letter-spacing: -0.01em;
   margin-top: 2px;
 }
+.home-head .home-kids {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-small);
+  color: var(--label3);
+  line-height: 1.5;
+}
 .home-ask {
   margin: 0 var(--sp-4);
   display: flex;

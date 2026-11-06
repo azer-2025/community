@@ -48,3 +48,12 @@ def test_photo_keep():
     assert duration(keep) == rules.PHOTO_KEEP
     (shown,) = _found(rf"照片 {DURATION}后删除", DOC.section("家长能看到什么"))
     assert duration(shown) == rules.PHOTO_KEEP
+
+
+def test_profile():
+    table = {row[0]: row[1] for row in DOC.table("儿童档案")}
+    assert table["称呼"].startswith(f"1～{rules.NICKNAME_MAX} 个字")
+    assert tuple(table["年级"].split("、")) == rules.GRADES
+    (step,) = _found(rf"按 {DURATION}一档调", table["每天时长"])
+    assert duration(step) == rules.DAILY_LIMIT_STEP
+    assert table["拍题照片"] == f"不超过 {rules.PHOTO_MAX_MB} MB"

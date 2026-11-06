@@ -4,7 +4,7 @@ import { ComingSoon, Loading, ToastHost } from './components';
 import { SERVICES } from './services';
 import Home from './shell/Home';
 import ServiceHost from './shell/ServiceHost';
-import { SessionProvider } from './shell/session';
+import { NotForKids, SessionProvider } from './shell/session';
 import TabLayout from './shell/TabLayout';
 
 // 组件样例页只在本地开发时有（npm run dev 后打开 /r/ui），不打进正式包
@@ -22,13 +22,55 @@ export default function App() {
         <Routes>
           <Route element={<TabLayout />}>
             <Route index element={<Home />} />
-            <Route path="chat" element={<ComingSoon title="管家" back={false} />} />
-            <Route path="mine" element={<ComingSoon title="我的" back={false} />} />
+            <Route
+              path="chat"
+              element={
+                <NotForKids>
+                  <ComingSoon title="管家" back={false} />
+                </NotForKids>
+              }
+            />
+            <Route
+              path="mine"
+              element={
+                <NotForKids>
+                  <ComingSoon title="我的" back={false} />
+                </NotForKids>
+              }
+            />
           </Route>
-          <Route path="tickets/*" element={<ComingSoon title="我的工单" />} />
-          <Route path="repair" element={<ComingSoon title="报修" />} />
-          <Route path="notices/*" element={<ComingSoon title="社区通知" />} />
-          <Route path="acts/*" element={<ComingSoon title="社区活动" />} />
+          <Route
+            path="tickets/*"
+            element={
+              <NotForKids>
+                <ComingSoon title="我的工单" />
+              </NotForKids>
+            }
+          />
+          <Route
+            path="repair"
+            element={
+              <NotForKids>
+                <ComingSoon title="报修" />
+              </NotForKids>
+            }
+          />
+          <Route
+            path="notices/*"
+            element={
+              <NotForKids>
+                <ComingSoon title="社区通知" />
+              </NotForKids>
+            }
+          />
+          <Route
+            path="acts/*"
+            element={
+              <NotForKids>
+                <ComingSoon title="社区活动" />
+              </NotForKids>
+            }
+          />
           {SERVICES.map((s) => (
             <Route key={s.dir} path={`s/${s.dir}/*`} element={<ServiceHost service={s} />} />
           ))}
