@@ -26,24 +26,31 @@ export default function Home() {
   return (
     <div className="r-scroll">
       <div className="home-head">
-        <p>汉阳澍社区</p>
+        <p>{kids ? '儿童模式' : '汉阳澍社区'}</p>
         <h2>{greeting(new Date().getHours())}</h2>
+        {kids && (
+          <p className="home-kids">这台手机现在给孩子用，只能打开下面的服务。家长要退出，在成长伙伴页面最下面。</p>
+        )}
       </div>
-      <Link to="/chat" className="home-ask">
-        <MessageCircle size={24} strokeWidth={1.8} />
-        <span>遇到什么事，跟管家说</span>
-        <i>
-          <Mic size={20} strokeWidth={1.8} />
-        </i>
-      </Link>
-      <div className="home-quick">
-        {QUICK.map((q) => (
-          <Link key={q.to} to={q.to}>
-            <q.icon size={26} strokeWidth={1.8} />
-            {q.label}
+      {!kids && (
+        <>
+          <Link to="/chat" className="home-ask">
+            <MessageCircle size={24} strokeWidth={1.8} />
+            <span>遇到什么事，跟管家说</span>
+            <i>
+              <Mic size={20} strokeWidth={1.8} />
+            </i>
           </Link>
-        ))}
-      </div>
+          <div className="home-quick">
+            {QUICK.map((q) => (
+              <Link key={q.to} to={q.to}>
+                <q.icon size={26} strokeWidth={1.8} />
+                {q.label}
+              </Link>
+            ))}
+          </div>
+        </>
+      )}
       {groups.map((g) => (
         <section key={g.key} className="home-group">
           <h3>{g.label}</h3>

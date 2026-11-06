@@ -5,6 +5,7 @@
 
 PURPOSES = {
     "enterprise_login": "企业端登录",
+    "kids_exit": "退出儿童模式",  # 发给开启儿童模式的家长（B2-52，D-207）
 }
 
 CODE_DIGITS = 6

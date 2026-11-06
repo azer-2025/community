@@ -4,5 +4,6 @@ export { ErrorBoundary } from './ErrorBoundary';
 export { ComingSoon, Empty, ErrorState, Loading } from './feedback';
 export { NavBar, useTitle } from './NavBar';
 export { Pill } from './Pill';
+export { type Photo, shrinkPhoto } from './photo';
 export { ToastHost, useToast } from './Toast';
 export { useLoad } from './useLoad';

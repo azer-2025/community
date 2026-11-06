@@ -12,6 +12,20 @@ export const tokenStore = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 };
 
+/**
+ * 儿童模式（D-207）：家长在这台手机上开启后，居民令牌删掉、换成儿童令牌，之后的请求都带儿童令牌。
+ * 儿童令牌只能用儿童能用的服务，别的服务的接口会返回 401。
+ */
+const KIDS_TOKEN_KEY = 'hys-kids-token';
+export const kidsTokenStore = {
+  get: () => localStorage.getItem(KIDS_TOKEN_KEY) ?? '',
+  enter: (t: string) => {
+    tokenStore.clear();
+    localStorage.setItem(KIDS_TOKEN_KEY, t);
+  },
+  leave: () => localStorage.removeItem(KIDS_TOKEN_KEY),
+};
+
 export class ApiError extends Error {
   constructor(
     /** HTTP 状态码；0 表示没连上（断网、超时） */
@@ -43,7 +57,7 @@ function detailMessage(detail: unknown): string {
 
 export async function api<T = unknown>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
   const headers = new Headers(init.headers);
-  const token = tokenStore.get();
+  const token = kidsTokenStore.get() || tokenStore.get();
   if (token) headers.set('Authorization', `Bearer ${token}`);
   let body = init.body;
   if (init.json !== undefined) {

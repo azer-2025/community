@@ -1,0 +1,354 @@
+/* 成长伙伴：类名都带 st- 前缀，只用 styles/base.css 的变量 */
+.st-hero {
+  margin: var(--sp-4) var(--sp-4) 0;
+  padding: var(--sp-5);
+  border-radius: var(--r-l);
+  background: linear-gradient(150deg, #3a6fd8, #5b8def);
+  color: #fff;
+}
+.st-hero h2 {
+  margin: var(--sp-3) 0 var(--sp-2);
+  font-size: var(--fs-h1);
+}
+.st-hero p {
+  margin: 0;
+  font-size: var(--fs-sub);
+  opacity: 0.92;
+  line-height: 1.55;
+}
+.st-points {
+  list-style: none;
+  margin: var(--sp-4);
+  padding: 0;
+  display: grid;
+  gap: var(--sp-3);
+}
+.st-points li {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: flex-start;
+  font-size: var(--fs-sub);
+  color: var(--label2);
+  line-height: 1.5;
+}
+.st-points svg {
+  flex: none;
+  margin-top: 2px;
+  color: #3a6fd8;
+}
+.st-empty {
+  margin: 0 var(--sp-4) var(--sp-3);
+  color: var(--label3);
+  font-size: var(--fs-sub);
+}
+.st-add {
+  margin: var(--sp-2) var(--sp-4) var(--sp-6);
+  width: calc(100% - 2 * var(--sp-4));
+}
+.st-child {
+  margin: 0 var(--sp-4) var(--sp-3);
+  display: grid;
+  gap: var(--sp-3);
+}
+.st-child-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.st-child-head strong {
+  display: block;
+  font-size: var(--fs-h2);
+}
+.st-child-head small {
+  color: var(--label3);
+  font-size: var(--fs-small);
+}
+.st-avatar {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--blue-t);
+  color: var(--blue);
+  font-weight: 600;
+  font-size: var(--fs-h2);
+}
+.st-avatar.big {
+  width: 64px;
+  height: 64px;
+  font-size: 26px;
+  margin: 0 auto;
+}
+.st-confirm p {
+  display: flex;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-m);
+  background: var(--orange-t);
+  color: var(--orange);
+  font-size: var(--fs-sub);
+  line-height: 1.5;
+}
+.st-confirm p svg {
+  flex: none;
+  margin-top: 3px;
+}
+.st-confirm-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+}
+
+/* 建档案 */
+.st-form {
+  padding: var(--sp-4) var(--sp-4) 120px;
+}
+.st-label {
+  display: block;
+  margin: var(--sp-5) 0 var(--sp-2);
+  font-weight: 600;
+  font-size: var(--fs-sub);
+}
+.st-form > .st-label:first-child {
+  margin-top: 0;
+}
+.st-input {
+  width: 100%;
+  height: 48px;
+  padding: 0 var(--sp-4);
+  border: 1px solid var(--sep);
+  border-radius: var(--r-m);
+  background: var(--card);
+  font: inherit;
+}
+.st-input:focus {
+  outline: 2px solid var(--brand);
+  outline-offset: -1px;
+}
+.st-hint {
+  margin: var(--sp-2) 0 0;
+  color: var(--label3);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+.st-grades {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-2);
+}
+.st-chip {
+  height: var(--tap);
+  border: 1px solid var(--sep);
+  border-radius: var(--r-m);
+  background: var(--card);
+  font: inherit;
+  font-size: var(--fs-sub);
+  color: var(--label);
+}
+.st-chip.on {
+  border-color: var(--brand);
+  background: var(--brand-t);
+  color: var(--brand);
+  font-weight: 600;
+}
+.st-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-2);
+  border-radius: var(--r-m);
+  background: var(--card);
+}
+.st-stepper button {
+  width: var(--tap);
+  height: var(--tap);
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: var(--r-s);
+  background: var(--fill);
+  color: var(--label);
+}
+.st-stepper button:disabled {
+  opacity: 0.35;
+}
+.st-stepper strong {
+  font-size: 24px;
+}
+.st-stepper small {
+  font-size: var(--fs-sub);
+  font-weight: 400;
+  color: var(--label2);
+}
+.st-consent {
+  margin: var(--sp-5) 0 0;
+}
+.st-consent h4 {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-sub);
+}
+.st-consent ul {
+  margin: 0 0 var(--sp-3);
+  padding-left: 1.2em;
+  color: var(--label2);
+  font-size: var(--fs-small);
+  line-height: 1.6;
+}
+.st-check {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  font-size: var(--fs-sub);
+}
+.st-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--brand);
+}
+.st-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + var(--safe-b));
+  background: var(--card);
+  border-top: 1px solid var(--sep);
+}
+
+/* 儿童模式 */
+.st-kids .r-scroll {
+  padding-bottom: var(--sp-6);
+}
+.st-kids-head {
+  padding: var(--sp-6) var(--sp-4) var(--sp-4);
+  text-align: center;
+}
+.st-kids-head h2 {
+  margin: var(--sp-3) 0 var(--sp-1);
+  font-size: var(--fs-h1);
+}
+.st-kids-head p {
+  margin: 0;
+  color: var(--label3);
+  font-size: var(--fs-sub);
+}
+.st-shoot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  width: calc(100% - 2 * var(--sp-4));
+  margin: 0 var(--sp-4);
+  padding: 36px var(--sp-4);
+  border: 2px dashed #9db8ee;
+  border-radius: var(--r-l);
+  background: var(--blue-t);
+  color: var(--blue);
+  font: inherit;
+}
+.st-shoot strong {
+  font-size: var(--fs-h1);
+}
+.st-shoot small {
+  color: var(--label2);
+  font-size: var(--fs-small);
+}
+.st-photo {
+  position: relative;
+  margin: 0 var(--sp-4);
+  border-radius: var(--r-l);
+  overflow: hidden;
+  background: var(--fill);
+}
+.st-photo img {
+  display: block;
+  width: 100%;
+  max-height: 260px;
+  object-fit: contain;
+}
+.st-photo figcaption {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  background: rgba(255, 255, 255, 0.72);
+  font-weight: 600;
+}
+.st-result {
+  margin: var(--sp-4) var(--sp-4) 0;
+  display: grid;
+  gap: var(--sp-3);
+}
+.st-result h3 {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  margin: 0;
+  font-size: var(--fs-h2);
+  color: var(--blue);
+}
+.st-result.err h3 {
+  color: var(--red);
+}
+.st-question {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.st-figure {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-s);
+  background: var(--fill);
+  color: var(--label2);
+  font-size: var(--fs-sub);
+  line-height: 1.5;
+}
+.st-note {
+  margin: 0;
+  color: var(--label3);
+  font-size: var(--fs-small);
+}
+.st-exit {
+  margin: 40px var(--sp-4) 0;
+  text-align: center;
+}
+.st-exit p {
+  margin: 0 0 var(--sp-3);
+  color: var(--label2);
+  font-size: var(--fs-sub);
+}
+.st-exit p small {
+  display: block;
+  margin-top: var(--sp-1);
+  color: var(--orange);
+}
+.st-exit.r-card {
+  display: grid;
+  gap: var(--sp-3);
+}
+.st-exit.r-card p {
+  margin: 0;
+}
+.st-code {
+  text-align: center;
+  font-size: 22px;
+  letter-spacing: 0.3em;
+}
+.st-exit-link {
+  display: inline-flex;
+  gap: var(--sp-1);
+  align-items: center;
+  border: none;
+  background: none;
+  color: var(--label3);
+  font: inherit;
+  font-size: var(--fs-small);
+  padding: var(--sp-2);
+}

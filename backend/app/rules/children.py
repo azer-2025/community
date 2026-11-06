@@ -14,3 +14,9 @@ QUIET_START = time(22, 0)
 QUIET_END = time(6, 0)
 
 PHOTO_KEEP = timedelta(days=7)
+
+# 儿童档案（B2-51、B2-52）
+GRADES = ("一年级", "二年级", "三年级", "四年级", "五年级", "六年级", "初一", "初二", "初三")
+NICKNAME_MAX = 10  # 称呼的字数，不填真名
+DAILY_LIMIT_STEP = timedelta(minutes=10)  # 家长调每天时长时一档几分钟
+PHOTO_MAX_MB = 10  # 拍题照片
