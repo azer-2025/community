@@ -1,0 +1,54 @@
+# AI 绘画 · 节日贺卡模板（B2-47；B3-31 再把照片、模板、祝福语合成一张卡）
+# 居民选一套模板、传一张照片、写一句祝福语：照片按模板的 style_index 用万相「人像风格重绘」画成插画
+# （和卡通头像同一个模型，D-205），算 1 次。生成的图由 A2-63 统一加「AI 生成」标识。
+#
+# 字段：
+#   key          模板编号，存进作品表（drawing_work.style），定了不改
+#   name         居民端显示的名字，不超过 4 个字
+#   title        贺卡上的大字，不超过 6 个字
+#   style_index  万相预置风格编号（backend/app/ai/image.py 的 PORTRAIT_STYLES）
+#   paper、ink   贺卡底色、大字颜色（#rrggbb）
+#   greetings    默认祝福语 3 句，每句不超过 40 字（docs/rules/drawing.md）；居民不填就用第一句
+#   note         试出来的效果
+
+[[template]]
+key = "spring"
+name = "春节"
+title = "新春快乐"
+style_index = 14
+paper = "#f6e3dc"
+ink = "#9b2c1f"
+greetings = [
+  "祝爸妈新的一年身体健康，天天开心，我们常回家看看。",
+  "新春快乐！愿全家平安顺遂，日子红红火火。",
+  "给您拜年啦！祝您福气满满，笑口常开。",
+]
+note = "用卡通头像的「国风插画」（14，见 avatar-styles.toml），中式工笔合春节，长相保留得好。没选万相的两种新年风格：9「喜迎新年」、15「恭贺新禧」都把老人画成了年轻人（15 还加了两只狗），2026-11-05 试了 4 张。"
+
+[[template]]
+key = "newyear"
+name = "元旦"
+title = "元旦快乐"
+style_index = 35
+paper = "#e3ebf4"
+ink = "#1f4f8a"
+greetings = [
+  "新的一年，愿你万事顺意，平安喜乐。",
+  "元旦快乐！新年新气象，一起加油。",
+  "辞旧迎新，祝您和家人身体健康、事事顺心。",
+]
+note = "用卡通头像的「3D 卡通」（35，见 avatar-styles.toml），节日感靠贺卡底色和大字。"
+
+[[template]]
+key = "birthday"
+name = "生日"
+title = "生日快乐"
+style_index = 37
+paper = "#f5ecd9"
+ink = "#8a5a12"
+greetings = [
+  "生日快乐！愿你每天都开开心心，健健康康。",
+  "祝您福如东海，寿比南山，生日快乐！",
+  "又长大一岁啦，愿你天天有好心情。",
+]
+note = "用卡通头像的「手绘插画」（37），三种里最像本人，老人、小孩都自然。"
