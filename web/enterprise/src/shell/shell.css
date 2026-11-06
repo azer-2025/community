@@ -1,0 +1,162 @@
+/* 企业端外壳：左侧企业名、菜单、当前成员（布局照管理后台 web/admin/src/shell/shell.css，左上角换成企业名） */
+
+.boot {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+}
+
+/* ---------- 布局 ---------- */
+.shell {
+  display: flex;
+  min-height: 100vh;
+}
+.side {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--side);
+  background: #fff;
+  border-right: 1px solid var(--sep);
+  display: flex;
+  flex-direction: column;
+  padding: 18px 12px 12px;
+  z-index: 10;
+}
+.side nav {
+  flex: 1;
+  overflow-y: auto;
+}
+.nav-group {
+  margin-bottom: 10px;
+}
+.nav-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--label3);
+  padding: 6px 10px 4px;
+  letter-spacing: 0.02em;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  color: var(--label);
+  font-size: 13.5px;
+  margin-bottom: 1px;
+  transition: background 0.15s;
+}
+.nav-item:hover {
+  background: var(--fill2);
+}
+.nav-item.active {
+  background: rgba(0, 0, 0, 0.065);
+  font-weight: 600;
+}
+.nav-ic {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--c);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  flex: none;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+}
+.nav-item span {
+  flex: 1;
+}
+.side-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--fill2);
+}
+.side-user div {
+  flex: 1;
+  min-width: 0;
+}
+.side-user strong {
+  display: block;
+  font-size: 13px;
+}
+.side-user small {
+  font-size: 12px;
+  color: var(--label3);
+}
+.main {
+  flex: 1;
+  margin-left: var(--side);
+  min-width: 0;
+}
+/* ---------- 企业名、子菜单 ---------- */
+.e-org {
+  padding: 4px 10px 18px;
+}
+.e-org strong {
+  display: block;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+.e-org small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--label3);
+}
+.e-sub {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 4px 44px;
+  border-left: 1px solid var(--sep);
+}
+.e-sub-item {
+  padding: 4px 10px;
+  font-size: 13px;
+  color: var(--label2);
+  border-radius: 0 7px 7px 0;
+}
+.e-sub-item:hover {
+  background: var(--fill2);
+}
+.e-sub-item.active {
+  color: var(--brand);
+  font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--brand);
+}
+.e-failed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 80px 20px;
+}
+@media (max-width: 900px) {
+  :root {
+    --side: 72px;
+  }
+  .side {
+    padding: 14px 8px;
+  }
+  .e-org,
+  .e-sub,
+  .nav-title,
+  .nav-item span,
+  .side-user div {
+    display: none;
+  }
+  .nav-item {
+    justify-content: center;
+    position: relative;
+  }
+  .side-user {
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 0;
+  }
+}

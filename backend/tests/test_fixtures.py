@@ -42,7 +42,10 @@ def snapshot(db) -> list[tuple]:
         [(r.id, r.name, r.phone, r.house_id, r.house.label, r.activated) for r in residents]
         + [(e.id, e.name, e.house_id, [(c.name, c.priority) for c in e.contacts]) for e in elders]
         + [(w.id, w.name, w.phone, w.skills, w.on_duty) for w in workers]
-        + [(m.id, m.name, m.enterprise_id, m.enterprise.name, m.department.name, m.role, m.active) for m in members]
+        + [
+            (m.id, m.name, m.enterprise_id, m.enterprise.name, m.department and m.department.name, m.role, m.active)
+            for m in members
+        ]
     )
 
 
@@ -51,9 +54,9 @@ def test_reset_is_repeatable(db):
     assert first[0] == (900001, "张联调", "19900090001", 900001, "联调楼1单元0101", True)
     summary = fixtures.reset(db)
     assert (summary.houses, summary.residents, summary.elders, summary.workers) == (5, 5, 2, 3)
-    assert (summary.enterprises, summary.members) == (1, 3)
-    # 上一轮的 5 户、5 居民、2 老人、3 家属、3 师傅、1 栋楼、1 家企业、2 个部门、3 位成员
-    assert summary.removed == 25
+    assert (summary.enterprises, summary.members) == (2, 4)
+    # 上一轮的 5 户、5 居民、2 老人、3 家属、3 师傅、1 栋楼、2 家企业、2 个部门、4 位成员
+    assert summary.removed == 27
     assert snapshot(db) == first  # 重置多少次，编号、手机号、房屋都不变
     assert db.scalar(select(func.count()).select_from(Building).where(Building.name == "联调楼")) == 1
 
