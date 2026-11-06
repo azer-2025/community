@@ -18,6 +18,7 @@
 | `hys-patrol` | 视频巡检：事件截图和片段 | A | 中台写入 | 100 MB | 图片、MP4 |
 | `hys-ai` | 多模态模型：生成的图片、视频，待识别的录音 | A | 中台写入 | 200 MB | 图片、MP4、WAV、MP3、M4A |
 | `hys-office` | AI 办公助手：会议录音（分片直传）和转码后的音频（中台写入） | A | 前端分片直传 | 2000 MB | WAV、MP3、M4A、MP4 |
+| `hys-enterprise-kb` | 企业知识库：企业上传的制度、手册、表格 | A | 前端直传 | 50 MB | PDF、Word（docx）、Excel（xlsx）、txt |
 | `hys-drawing` | AI 绘画：居民上传的照片、生成的头像和贺卡 | B | 前端直传，作品由中台写入 | 10 MB | 同上 |
 
 最新的以代码为准：`python -m app.storage.cli buckets`。暂不收 HEIC：电脑上的浏览器显示不了，后台看报修照片会是破图；iPhone 在网页里选照片一般会自动转成 JPEG。缩略图（A2-66）能把 HEIC 转成 JPEG 后再加回来（Issue #73 S4）。桶都是私有的：不带签名的链接一律 403，看文件要用中台签发的临时链接（10 分钟有效）。
