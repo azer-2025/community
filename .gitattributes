@@ -11,3 +11,6 @@
 *.xlsx binary
 *.docx binary
 *.pdf binary
+
+# 企业知识库解析样例：编码、换行就是要测的内容（GBK + CRLF、带 BOM），按原样存
+backend/tests/data/kb/*.txt binary
