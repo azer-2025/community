@@ -1,0 +1,421 @@
+"""AI 绘画居民端接口（B2-43～B2-47）：头像、贺卡、排队与进度、同户每月免费次数。
+
+百炼用 httpx.MockTransport 模拟，对象存储换成内存里的字典（连真存储的直传测试在 tests/test_storage.py、test_album.py），
+不连外网、不花钱。
+"""
+
+from datetime import date, timedelta
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from app.ai import client
+from app.db import SessionLocal
+from app.main import app
+from app.models.ai import AiCall
+from app.models.drawing import DrawingWork
+from app.models.houses import Building, House, Resident
+from app.models.storage import StoredFile
+from app.routers import drawing as router
+from app.rules.drawing import GREETING_MAX, MONTHLY_FREE
+from app.security import create_resident_token
+from app.services import drawing
+from app.storage import client as storage
+from app.timeutil import cn_day_start, cn_today, utcnow
+
+JPEG = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00" + b"x" * 200
+PNG = b"\x89PNG\r\n\x1a\n" + b"y" * 200
+SUBMIT = "POST dashscope.test/api/v1/services/aigc/image-generation/generation"
+TASK = "GET dashscope.test/api/v1/tasks/t-1"
+RESULT = "GET oss.test/result.png"
+FILES: dict[str, bytes] = {}  # 假的对象存储：key → 内容
+
+
+def task(status="SUCCEEDED"):
+    if status == "SUCCEEDED":
+        output = {"task_status": status, "results": [{"url": "https://oss.test/result.png"}]}
+    else:
+        output = {"task_status": status, "code": "InvalidParameter", "message": "no face"}
+    return {"output": output, "usage": {"image_count": 1}}
+
+
+class Fake:
+    """按「方法 主机路径」返回预设响应；值是列表的按调用次数依次返回，异常就抛出。"""
+
+    def __init__(self, routes):
+        self.routes = routes
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        handler = self.routes[f"{request.method} {request.url.host}{request.url.path}"]
+        if isinstance(handler, list):
+            handler = handler.pop(0)
+        if isinstance(handler, Exception):
+            raise handler
+        if isinstance(handler, bytes):
+            return httpx.Response(200, content=handler)
+        return handler if isinstance(handler, httpx.Response) else httpx.Response(200, json=handler)
+
+
+@pytest.fixture
+def bailian(monkeypatch):
+    """百炼：默认一张图画成功。测试里改 routes 模拟失败。"""
+    routes = {SUBMIT: {"output": {"task_id": "t-1"}}, TASK: task(), RESULT: PNG}
+    monkeypatch.setattr(client, "DASHSCOPE_API_KEY", "test-key")
+    monkeypatch.setattr(client, "DASHSCOPE_BASE_URL", "https://dashscope.test")
+    monkeypatch.setattr(client, "sleep", lambda seconds: None)
+    monkeypatch.setattr(client, "new_http", lambda: httpx.Client(transport=httpx.MockTransport(Fake(routes))))
+    monkeypatch.setattr(router, "DASHSCOPE_API_KEY", "test-key")
+    return routes
+
+
+@pytest.fixture
+def store(monkeypatch):
+    """对象存储换成字典：直传表单、传完核对、删除、绘画自己的读写和临时链接（mem://<key>）。"""
+    files = FILES
+    files.clear()
+    monkeypatch.setattr(
+        storage, "presign_upload", lambda bucket, key, ct, size: {"url": "mem://", "fields": {"key": key}}
+    )
+    monkeypatch.setattr(
+        storage,
+        "inspect",
+        lambda bucket, key: storage.Stored(len(files[key]), "image/jpeg", files[key][:16]) if key in files else None,
+    )
+    monkeypatch.setattr(storage, "delete", lambda bucket, key: files.pop(key, None))
+    monkeypatch.setattr(drawing, "put_bytes", lambda key, data, content_type: files.__setitem__(key, data))
+    monkeypatch.setattr(drawing, "read_bytes", lambda key: files[key])
+    monkeypatch.setattr(drawing, "link", lambda key: f"mem://{key}")
+    return files
+
+
+@pytest.fixture
+def kicks(monkeypatch):
+    """不起后台线程：测试里自己调 draw_all()。返回被叫醒的次数。"""
+    count = []
+    monkeypatch.setattr(drawing, "kick", lambda: count.append(1))
+    return count
+
+
+@pytest.fixture
+def clean():
+    with SessionLocal() as db:
+        db.query(DrawingWork).delete()
+        db.commit()
+
+
+@pytest.fixture
+def c(bailian, store, kicks, clean):
+    with TestClient(app) as client_:
+        yield client_
+
+
+@pytest.fixture
+def c_thread(bailian, store, clean):
+    """不换掉 kick：提交后真起后台线程画。"""
+    with TestClient(app) as client_:
+        yield client_
+
+
+@pytest.fixture(scope="module")
+def people() -> dict[str, Resident]:
+    """两套房：A 房有业主、家属、租户、还没绑定的人；B 房一位业主。"""
+    with TestClient(app), SessionLocal() as db:  # 先启动一次，演示数据灌好再加
+        building = Building(name="绘画测试楼")
+        db.add(building)
+        db.flush()
+        house_a = House(building=building, unit="1", room="0101")
+        house_b = House(building=building, unit="1", room="0102")
+        db.add_all([house_a, house_b])
+        db.flush()
+        rows = {
+            "owner": Resident(house=house_a, name="绘画业主", phone="19922220001", relation="业主", activated=True),
+            "family": Resident(house=house_a, name="绘画家属", phone="19922220002", relation="家属", activated=True),
+            "tenant": Resident(house=house_a, name="绘画租户", phone="19922220003", relation="租户", activated=True),
+            "unbound": Resident(house=house_a, name="绘画未绑", phone="19922220004", relation="家属", activated=False),
+            "other": Resident(house=house_b, name="别户业主", phone="19922220005", relation="业主", activated=True),
+        }
+        db.add_all(rows.values())
+        db.commit()
+        for r in rows.values():
+            db.refresh(r)
+        db.expunge_all()
+        return rows
+
+
+def auth(r: Resident) -> dict[str, str]:
+    return {"Authorization": f"Bearer {create_resident_token(r.id, r.house_id)}"}
+
+
+def upload(c, who, photo=JPEG, content_type="image/jpeg"):
+    """申请直传 → 「浏览器」把文件放进存储 → 返回文件编号；申请被拒时返回响应。"""
+    r = c.post(
+        "/api/drawing/uploads",
+        json={"filename": "我.jpg", "content_type": content_type, "size": len(photo)},
+        headers=auth(who),
+    )
+    if r.status_code != 200:
+        return r
+    FILES[r.json()["fields"]["key"]] = photo
+    return r.json()["id"]
+
+
+def submit(c, who, kind="avatar", style="cartoon3d", photo=JPEG, text=""):
+    file_id = upload(c, who, photo)
+    assert isinstance(file_id, int), file_id.text
+    body = {"kind": kind, "style": style, "text": text, "file_id": file_id}
+    return c.post("/api/drawing/works", json=body, headers=auth(who))
+
+
+def get(c, who, work_id):
+    return c.get(f"/api/drawing/works/{work_id}", headers=auth(who))
+
+
+def add_works(who: Resident, n: int, status="done", created_at=None) -> None:
+    with SessionLocal() as db:
+        for _ in range(n):
+            db.add(
+                DrawingWork(
+                    house_id=who.house_id,
+                    resident_id=who.id,
+                    kind="avatar",
+                    style="cartoon3d",
+                    status=status,
+                    created_at=created_at or utcnow(),
+                )
+            )
+        db.commit()
+
+
+# ---- 头像：提交、排队、画好（B2-43、B2-44） ----
+
+
+def test_meta(c, people):
+    body = c.get("/api/drawing/meta", headers=auth(people["owner"])).json()
+    assert [s["key"] for s in body["styles"]] == ["cartoon3d", "watercolor", "guochao"]
+    assert [t["name"] for t in body["templates"]] == ["春节", "元旦", "生日"]
+    assert all(len(t["greetings"]) == 3 for t in body["templates"])
+    quota = body["quota"]
+    assert (quota["used"], quota["limit"], quota["left"]) == (0, MONTHLY_FREE, MONTHLY_FREE)
+    assert quota["resets_on"] == drawing.next_month(cn_today()).isoformat()
+    assert body["kinds"]["avatar"] == {"name": "卡通头像", "cost": 1, "open": True}
+    assert body["kinds"]["animate"]["open"] is False
+
+
+def test_avatar_queued_then_done(c, people, kicks):
+    me = people["owner"]
+    r = submit(c, me)
+    assert r.status_code == 200, r.text
+    work = r.json()
+    assert work["status"] == "queued" and work["status_name"] == "排队中"
+    assert work["ahead"] == 0 and work["wait_seconds"] == drawing.SECONDS_PER_WORK
+    assert work["photo"].startswith("mem://") and work["images"] == []
+    assert work["quota"]["used"] == 1, "排队中的先算上"
+    assert kicks, "提交后要叫醒后台线程"
+
+    assert drawing.draw_all() == 1
+    done = get(c, me, work["id"]).json()
+    assert done["status"] == "done" and done["done_at"]
+    assert "ahead" not in done
+    (url,) = done["images"]
+    assert FILES[url.removeprefix("mem://")] == PNG
+    with SessionLocal() as db:
+        saved = db.get(DrawingWork, work["id"])
+        photo, result = db.get(StoredFile, saved.source_file_id), db.get(StoredFile, saved.result_file_ids[0])
+        assert (photo.service, photo.status, photo.uploader) == ("drawing", "done", f"resident:{me.id}")
+        assert (result.service, result.content_type, result.uploader) == ("drawing", "image/png", "system:drawing")
+        call = db.scalars(select(AiCall).order_by(AiCall.id.desc())).first()
+        assert (call.capability, call.caller, call.ok) == ("style_repaint", "drawing", True)
+
+
+def test_queue_position(c, people):
+    a = submit(c, people["owner"]).json()
+    b = submit(c, people["other"]).json()
+    assert (a["ahead"], b["ahead"]) == (0, 1)
+    assert b["wait_seconds"] == 2 * drawing.SECONDS_PER_WORK
+    assert drawing.draw_all() == 2
+    assert get(c, people["other"], b["id"]).json()["status"] == "done"
+
+
+def test_failed_is_not_counted(c, people, bailian):
+    me = people["owner"]
+    bailian[TASK] = task("FAILED")
+    work = submit(c, me).json()
+    drawing.draw_all()
+    failed = get(c, me, work["id"]).json()
+    assert failed["status"] == "failed" and "没有扣次数" in failed["error"]
+    assert "InvalidParameter" not in failed["error"], "百炼的错误码只记库，不给居民看"
+    with SessionLocal() as db:
+        assert "InvalidParameter" in db.get(DrawingWork, work["id"]).error
+    assert c.get("/api/drawing/meta", headers=auth(me)).json()["quota"]["used"] == 0
+
+
+def test_download_retried(c, people, bailian):
+    bailian[RESULT] = [httpx.ConnectTimeout("handshake"), PNG]
+    work = submit(c, people["owner"]).json()
+    drawing.draw_all()
+    assert get(c, people["owner"], work["id"]).json()["status"] == "done"
+
+
+def test_leftover_running_marked_failed(c, people):
+    me = people["owner"]
+    add_works(me, 1, status="running")
+    drawing.draw_all()
+    with SessionLocal() as db:
+        work = db.scalars(select(DrawingWork).where(DrawingWork.resident_id == me.id)).one()
+        assert work.status == "failed" and "服务重启" in work.error
+
+
+def test_background_thread_draws(c_thread, people):
+    me = people["owner"]
+    work = submit(c_thread, me).json()
+    worker = drawing._worker
+    if worker is not None:
+        worker.join(timeout=10)
+    assert get(c_thread, me, work["id"]).json()["status"] == "done"
+    assert drawing._worker is None, "画完后线程退出"
+
+
+# ---- 次数（B2-45） ----
+
+
+def test_quota_exceeded(c, people):
+    me = people["owner"]
+    add_works(me, MONTHLY_FREE)
+    resets = drawing.next_month(cn_today())
+    detail = f"本月 {MONTHLY_FREE} 次免费次数用完了，{resets.month} 月 {resets.day} 日恢复"
+    r = upload(c, me)
+    assert (r.status_code, r.json()["detail"]) == (403, detail), "没次数了，照片不用传"
+
+
+def test_quota_checked_again_when_submitting(c, people):
+    me = people["owner"]
+    file_id = upload(c, me)
+    add_works(me, MONTHLY_FREE)  # 传照片的工夫，家里人把次数用完了
+    r = c.post(
+        "/api/drawing/works", json={"kind": "avatar", "style": "cartoon3d", "file_id": file_id}, headers=auth(me)
+    )
+    assert r.status_code == 403
+
+
+def test_quota_this_month_and_not_failed(c, people):
+    me, other = people["owner"], people["other"]
+    last_month = cn_day_start(cn_today().replace(day=1)) - timedelta(minutes=1)
+    add_works(me, 3, created_at=last_month)
+    add_works(me, 2, status="failed")
+    add_works(me, 4)
+    add_works(other, 5)
+    with SessionLocal() as db:
+        assert drawing.quota(db, db.get(Resident, me.id)).used == 4
+        assert drawing.quota(db, db.get(Resident, other.id)).left == MONTHLY_FREE - 5
+
+
+def test_quota_shared_by_household(c, people):
+    """业主和家属一户，共用次数；同一套房的租户是另一户（D-109）。"""
+    add_works(people["family"], MONTHLY_FREE)
+    assert upload(c, people["owner"]).status_code == 403
+    assert isinstance(upload(c, people["tenant"]), int)
+
+
+@pytest.mark.parametrize(
+    ("today", "resets"),
+    [("2026-11-05", "2026-12-01"), ("2026-12-31", "2027-01-01"), ("2027-01-01", "2027-02-01")],
+)
+def test_next_month(today, resets):
+    assert drawing.next_month(date.fromisoformat(today)).isoformat() == resets
+
+
+# ---- 贺卡模板（B2-47） ----
+
+
+def test_card_default_greeting(c, people):
+    work = submit(c, people["owner"], kind="card", style="spring").json()
+    assert work["kind_name"] == "节日贺卡" and work["style_name"] == "春节"
+    assert work["text"] == drawing.load_templates()["spring"].greetings[0]
+
+
+def test_card_own_greeting_and_style(c, people):
+    me = people["owner"]
+    work = submit(c, me, kind="card", style="birthday", text="  奶奶生日快乐  ").json()
+    assert work["text"] == "奶奶生日快乐"
+    drawing.draw_all()
+    assert get(c, me, work["id"]).json()["status"] == "done"
+
+
+@pytest.mark.parametrize(
+    ("kind", "style", "text", "detail"),
+    [
+        ("card", "spring", "福" * (GREETING_MAX + 1), f"祝福语不能超过 {GREETING_MAX} 个字"),
+        ("card", "mid-autumn", "", "没有这套贺卡模板，请重新选"),
+        ("avatar", "spring", "", "没有这种风格，请重新选"),
+        ("animate", "cartoon3d", "", "「画作变动画」还没开放"),
+        ("video", "cartoon3d", "", "不认识的作品类型"),
+    ],
+)
+def test_bad_choices(c, people, kind, style, text, detail):
+    r = submit(c, people["owner"], kind=kind, style=style, text=text)
+    assert (r.status_code, r.json()["detail"]) == (400, detail)
+
+
+# ---- 照片、身份 ----
+
+
+@pytest.mark.parametrize(
+    ("photo", "content_type", "detail"),
+    [
+        (b"", "image/jpeg", "文件是空的"),
+        (JPEG, "image/heic", "只能上传JPEG 图片、PNG 图片、WebP 图片"),
+        (JPEG + b"x" * (10 * 1024 * 1024), "image/jpeg", "文件不能超过 10 MB"),
+    ],
+    ids=["empty", "heic", "too_big"],  # 照片字节做用例名太长，Windows 上放不进环境变量 PYTEST_CURRENT_TEST
+)
+def test_bad_upload(c, people, photo, content_type, detail):
+    r = upload(c, people["owner"], photo, content_type)
+    assert (r.status_code, r.json()["detail"]) == (400, detail)
+
+
+def test_not_a_photo(c, people):
+    r = submit(c, people["owner"], photo=b"just text, pretending to be a photo")
+    assert (r.status_code, r.json()["detail"]) == (400, "文件内容不是 JPEG 图片，已删除，请重新选择")
+
+
+def test_cannot_use_others_photo(c, people):
+    file_id = upload(c, people["other"])
+    body = {"kind": "avatar", "style": "cartoon3d", "file_id": file_id}
+    r = c.post("/api/drawing/works", json=body, headers=auth(people["owner"]))
+    assert (r.status_code, r.json()["detail"]) == (404, "没有这次上传")
+
+
+def test_needs_resident_token(c, people):
+    me = people["owner"]
+    assert c.get("/api/drawing/meta").status_code == 401
+    staff = c.post("/api/auth/login", json={"username": "admin", "password": "Hys@2026"}).json()["token"]
+    assert c.get("/api/drawing/meta", headers={"Authorization": f"Bearer {staff}"}).status_code == 401
+    moved = create_resident_token(me.id, me.house_id + 1000)
+    assert c.get("/api/drawing/meta", headers={"Authorization": f"Bearer {moved}"}).status_code == 401
+    assert c.get("/api/drawing/meta", headers=auth(people["unbound"])).status_code == 401
+
+
+def test_cannot_see_others_work(c, people):
+    work = submit(c, people["owner"]).json()
+    for who in ("family", "other"):
+        assert get(c, people[who], work["id"]).status_code == 404, "作品只有本人能看"
+    assert c.get("/api/drawing/works", headers=auth(people["other"])).json()["total"] == 0
+
+
+def test_list_works(c, people):
+    me = people["owner"]
+    submit(c, me)
+    submit(c, me, kind="card", style="newyear")
+    body = c.get("/api/drawing/works", headers=auth(me)).json()
+    assert body["total"] == 2 and body["counts"] == {"avatar": 1, "card": 1, "animate": 0}
+    assert [w["kind"] for w in body["items"]] == ["card", "avatar"], "新的在前"
+    only = c.get("/api/drawing/works?kind=avatar", headers=auth(me)).json()
+    assert [w["kind"] for w in only["items"]] == ["avatar"] and only["counts"]["card"] == 1
+
+
+def test_no_key_503(c, people, monkeypatch):
+    monkeypatch.setattr(router, "DASHSCOPE_API_KEY", "")
+    r = submit(c, people["owner"])
+    assert (r.status_code, r.json()["detail"]) == (503, "AI 绘画暂时不能用，请稍后再试")

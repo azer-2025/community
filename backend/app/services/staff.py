@@ -28,6 +28,10 @@ OPERATIONS = {
     "policy_import": "导入政策",
     "policy_status": "政策改状态",
     "policy_delete": "删除政策",
+    "merchant_approve": "通过商户入驻",
+    "merchant_reject": "驳回商户入驻",
+    "merchant_disable": "停用商户",
+    "merchant_enable": "恢复商户",
 }
 
 
