@@ -106,3 +106,20 @@ area = "联调楼"
 shift_days = "1234567"
 # 不在岗：测派单跳过
 on_duty = false
+
+# 企业（A2-38）：编号、名称、统一社会信用代码、地址、人数、行业、部门；成员：编号、姓名、手机号、角色、部门。
+# 企业端验证码登录（A2-39）做好之前，开发模式下打开 /api/dev/enterprise-login?member_id=900001 以成员身份登录。
+[[enterprises]]
+id = 900001
+name = "联调科技有限公司"
+credit_code = "91420105MA4K900001"
+address = "汉阳澍写字楼 A 座 1201"
+headcount = 25
+industry = "软件和信息技术服务业"
+departments = ["行政部", "研发部"]
+members = [
+  { id = 900001, name = "钱联调", phone = "19900090041", role = "admin", department = "行政部" },
+  { id = 900002, name = "孙联调", phone = "19900090042", role = "member", department = "研发部" },
+  # 停用的成员：测登录失效
+  { id = 900003, name = "周联调", phone = "19900090043", role = "member", department = "研发部", active = false },
+]

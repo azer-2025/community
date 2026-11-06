@@ -65,7 +65,7 @@ def ensure_buckets(buckets: dict[str, Bucket]) -> list[str]:
                     "CORSRules": [
                         {
                             "AllowedOrigins": config.STORAGE_CORS_ORIGINS,
-                            "AllowedMethods": ["POST", "GET"],
+                            "AllowedMethods": ["POST", "PUT", "GET"],  # PUT：分片上传
                             "AllowedHeaders": ["*"],
                             "MaxAgeSeconds": 3600,
                         }
@@ -89,6 +89,39 @@ def presign_upload(bucket: Bucket, key: str, content_type: str, size: int) -> di
         Conditions=[{"Content-Type": content_type}, ["content-length-range", size, size]],
         ExpiresIn=UPLOAD_EXPIRES,
     )
+
+
+def start_multipart(bucket: Bucket, key: str, content_type: str) -> str:
+    """开始分片上传，返回存储端的 UploadId。大文件（会议录音）用：分片可以并行传，断了只重传没传完的片。"""
+    return server().create_multipart_upload(Bucket=bucket.name, Key=key, ContentType=content_type)["UploadId"]
+
+
+def presign_part(bucket: Bucket, key: str, upload_id: str, number: int, expires: int) -> str:
+    """一个分片的上传链接，浏览器用 PUT 把这一片的字节传上去。"""
+    params = {"Bucket": bucket.name, "Key": key, "UploadId": upload_id, "PartNumber": number}
+    return public().generate_presigned_url("upload_part", Params=params, ExpiresIn=expires)
+
+
+def uploaded_parts(bucket: Bucket, key: str, upload_id: str) -> list[dict]:
+    """已经传上来的分片：PartNumber、Size、ETag，按片号排好。"""
+    s3, parts, marker = server(), [], 0
+    while True:
+        resp = s3.list_parts(Bucket=bucket.name, Key=key, UploadId=upload_id, PartNumberMarker=marker)
+        parts += resp.get("Parts", [])
+        if not resp.get("IsTruncated"):
+            return sorted(parts, key=lambda p: p["PartNumber"])
+        marker = resp["NextPartNumberMarker"]
+
+
+def complete_multipart(bucket: Bucket, key: str, upload_id: str, parts: list[dict]) -> None:
+    """把分片按片号合成一个文件。"""
+    done = [{"PartNumber": p["PartNumber"], "ETag": p["ETag"]} for p in parts]
+    server().complete_multipart_upload(Bucket=bucket.name, Key=key, UploadId=upload_id, MultipartUpload={"Parts": done})
+
+
+def abort_multipart(bucket: Bucket, key: str, upload_id: str) -> None:
+    """放弃分片上传，存储端删掉已传的分片。"""
+    server().abort_multipart_upload(Bucket=bucket.name, Key=key, UploadId=upload_id)
 
 
 @dataclass(frozen=True)
@@ -128,6 +161,11 @@ def put_bytes(bucket: Bucket, key: str, data: bytes, content_type: str) -> None:
 
 def read(bucket: Bucket, key: str) -> bytes:
     return server().get_object(Bucket=bucket.name, Key=key)["Body"].read()
+
+
+def download(bucket: Bucket, key: str, path: Path) -> None:
+    """大文件（会议录音）下载到本地文件，不整个读进内存。"""
+    server().download_file(bucket.name, key, str(path))
 
 
 def temp_link(bucket: Bucket, key: str, expires: int = LINK_EXPIRES) -> str:

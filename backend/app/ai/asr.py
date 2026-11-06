@@ -28,14 +28,22 @@ class Transcript:
 
 
 def transcribe(
-    http: httpx.Client, db: Session, audio: Path, *, speakers: int | None = None, caller: str = "cli"
+    http: httpx.Client,
+    db: Session,
+    audio: Path,
+    *,
+    speakers: int | None = None,
+    diarize: bool = False,
+    caller: str = "cli",
 ) -> Transcript:
-    """录音文件 → 文字。speakers 给人数（2 以上）时区分说话人，只对单声道录音有效。"""
+    """录音文件 → 文字。diarize 区分说话人，speakers 再给人数（2 以上）更准；只对单声道录音有效。"""
     if audio.suffix.lower() not in AUDIO_SUFFIXES:
         raise ValueError(f"不支持的音频格式：{audio.name}")
     parameters: dict[str, Any] = {"language_hints": ["zh", "en"]}
+    if diarize or speakers:
+        parameters["diarization_enabled"] = True
     if speakers:
-        parameters |= {"diarization_enabled": True, "speaker_count": speakers}
+        parameters["speaker_count"] = speakers
     with client.metered(db, "asr", ASR_MODEL, caller) as usage:
         url = client.upload(http, ASR_MODEL, audio)
         body = {"model": ASR_MODEL, "input": {"file_urls": [url]}, "parameters": parameters}

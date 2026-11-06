@@ -1,4 +1,4 @@
-"""联调数据（A2-08）：固定的户、居民、老人、师傅，给居民端、师傅端、智能体和 MCP 联调用。
+"""联调数据（A2-08）：固定的户、居民、老人、师傅、企业，给居民端、师傅端、企业端、智能体和 MCP 联调用。
 
 和演示数据分开：
 - 演示数据（`app/seed/`）是随机生成的一整栋楼，用来看页面效果，编号和手机号每次建库都可能不同；
@@ -27,13 +27,14 @@ from ..config import DEV_MODE
 from ..db import Base
 from ..models.audit import IdempotencyRecord
 from ..models.elders import Elder, FamilyContact
+from ..models.enterprise import Department, Enterprise, Member
 from ..models.houses import Building, House, Resident
 from ..models.workers import Worker
 from ..seed import seed_if_empty
 from ..timeutil import cn_today, utcnow
 
 DATA = Path(__file__).with_name("data.toml")
-FIRST_ID = 900001  # 编号不小于它的户、居民、老人、师傅都是联调数据
+FIRST_ID = 900001  # 编号不小于它的户、居民、老人、师傅、企业、企业成员都是联调数据
 
 
 @dataclass(frozen=True)
@@ -42,6 +43,8 @@ class Summary:
     residents: int
     elders: int
     workers: int
+    enterprises: int
+    members: int
     removed: int  # 删掉的旧记录数（含引用它们的工单、审计等）
 
 
@@ -52,6 +55,8 @@ def load_data(path: Path = DATA) -> dict[str, Any]:
         *(r["id"] for h in data["houses"] for r in h["residents"]),
         *(e["id"] for e in data["elders"]),
         *(w["id"] for w in data["workers"]),
+        *(e["id"] for e in data["enterprises"]),
+        *(m["id"] for e in data["enterprises"] for m in e["members"]),
     ]
     low = [i for i in ids if i < FIRST_ID]
     if low:
@@ -85,7 +90,7 @@ def clear(db: Session, building: str) -> int:
     resident_ids = db.scalars(select(Resident.id).where(Resident.id >= FIRST_ID)).all()
     # 幂等键按居民编号存、没有外键：不删的话，重建后同一个编号的居民会拿到上一轮的调用结果
     removed = db.execute(delete(IdempotencyRecord).where(IdempotencyRecord.resident_id.in_(resident_ids))).rowcount
-    for model in (Elder, Resident, House, Worker):
+    for model in (Elder, Resident, House, Worker, Member, Enterprise):
         table = model.__table__
         removed += _delete(db, table, table.c.id, db.scalars(select(model.id).where(model.id >= FIRST_ID)).all())
     removed += _delete(db, Building.__table__, Building.__table__.c.name, [building])
@@ -112,6 +117,22 @@ def build(db: Session, data: dict[str, Any]) -> None:
         elder.contacts = [FamilyContact(**c, priority=i + 1) for i, c in enumerate(e["contacts"])]
         db.add(elder)
     db.add_all(Worker(**w) for w in data["workers"])
+    build_enterprises(db, data)
+
+
+def build_enterprises(db: Session, data: dict[str, Any]) -> None:
+    for e in data["enterprises"]:
+        fields = {k: v for k, v in e.items() if k not in ("departments", "members")}
+        enterprise = Enterprise(**fields)
+        departments = {name: Department(name=name) for name in e["departments"]}
+        db.add(enterprise)
+        db.flush()
+        for d in departments.values():
+            d.enterprise_id = enterprise.id
+        db.add_all(departments.values())
+        for m in e["members"]:
+            member = {k: v for k, v in m.items() if k != "department"}
+            db.add(Member(**member, enterprise_id=enterprise.id, department=departments[m["department"]]))
 
 
 def reset(db: Session, path: Path = DATA) -> Summary:
@@ -128,5 +149,7 @@ def reset(db: Session, path: Path = DATA) -> Summary:
         residents=sum(len(h["residents"]) for h in data["houses"]),
         elders=len(data["elders"]),
         workers=len(data["workers"]),
+        enterprises=len(data["enterprises"]),
+        members=sum(len(e["members"]) for e in data["enterprises"]),
         removed=removed,
     )

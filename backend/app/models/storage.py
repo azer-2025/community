@@ -24,7 +24,11 @@ class StoredFile(Base):
     filename: Mapped[str] = mapped_column(String(200))  # 居民手机上的原文件名，只用来显示
     content_type: Mapped[str] = mapped_column(String(60))
     size: Mapped[int] = mapped_column(Integer)
-    uploader: Mapped[str] = mapped_column(String(40), index=True)  # staff:<账号 id> 或 resident:<居民 id>
+    uploader: Mapped[str] = mapped_column(
+        String(40), index=True
+    )  # staff:<账号 id>、resident:<居民 id>、member:<企业成员 id>
     status: Mapped[str] = mapped_column(String(10), default=UPLOAD_PENDING)
+    # 分片上传（大文件，如会议录音）时存储端的 UploadId；传完合并后清空。表单直传的一直是空
+    multipart_id: Mapped[str | None] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     done_at: Mapped[datetime | None] = mapped_column(DateTime)
