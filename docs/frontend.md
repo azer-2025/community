@@ -12,11 +12,11 @@
 | 居民端 | `web/resident/` | `/r/` | 居民（微信里打开） | 公众号网页授权 + 绑定房屋（A） | B |
 | 师傅端 | `web/worker/` | `/w/` | 维修师傅（手机） | W4 定 | B |
 | 商户端 | `web/merchant/` | `/m/` | 商户店长、店员（手机和电脑） | 手机号 + 验证码，见 `docs/merchant.md` | B |
-| 企业端 | `web/enterprise/` | A 定 | 写字楼企业（电脑） | A 定 | A |
+| 企业端 | `web/enterprise/` | `/e/` | 写字楼企业（电脑） | 手机号 + 验证码（D-106、D-114） | A |
 
 - 访问路径是同一个域名下的子路径，`/r/`、`/w/` 按计划表 A3-01、A4-04 托管，`/m/` 由 A 和 `/r/` 一起做（D-201）。
 - 各端工程照抄 `web/admin`：同样的依赖版本、`biome.json`、`package.json` 里的 `lint`（`biome ci .`）、`fix`、`build`（`tsc --noEmit && vite build`）脚本。新端目录建好后由 A 照 `ci-merchant.yml` 加 workflow（`CLAUDE.md` 第 2 节）。
-- 本地开发端口：后台 5173、居民端 5174、师傅端 5175、商户端 5176，`/api` 都转发到 `127.0.0.1:8100`。
+- 本地开发端口：后台 5173、居民端 5174、师傅端 5175、商户端 5176、企业端 5177，`/api` 都转发到 `127.0.0.1:8100`。
 
 ## 2. 居民端目录
 
@@ -153,4 +153,4 @@ export default function AlbumRoutes() {
 
 ## 6. 企业端
 
-企业端（A）的 `services/<服务>/manifest.ts` 由 A 在 W2「企业端 · 服务注册机制」中定，政策申报（B，`services/policy-apply/`）按 A 定的字段写。字段能和居民端一致的，尽量一致。
+企业端（A）的 `services/<服务>/manifest.ts` 由 A 在 W2「企业端 · 服务注册机制」（A2-41）中定，字段见 `web/enterprise/src/services.ts` 的 `ServiceDef`，怎么加一个服务见 `web/enterprise/README.md`。和居民端一致的字段（`name`、`icon`、`color`、`group`、`order`、`load`）写法相同；企业端多了 `roles`（哪些角色能看）和 `children`（子菜单，D-106）。政策申报（B，`services/policy-apply/`）按这些字段写，3 个子页面写成 `children`、`roles: ['admin']`。

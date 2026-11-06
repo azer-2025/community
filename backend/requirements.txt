@@ -10,3 +10,4 @@ mcp==2.3.0
 pgvector==0.5.1
 boto3==1.43.123
 Pillow==11.0.0
+imageio-ffmpeg==0.6.0

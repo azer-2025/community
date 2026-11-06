@@ -6,9 +6,11 @@ from sqlalchemy.orm import Session
 
 from .config import SERVICE_TOKEN
 from .db import get_db
+from .models.enterprise import Member
 from .models.houses import Resident
 from .models.staff import Staff
-from .security import read_resident_token, read_token
+from .rules.enterprise import ROLES
+from .security import read_enterprise_token, read_resident_token, read_token
 
 
 def current_staff(authorization: str = Header(default=""), db: Session = Depends(get_db)) -> Staff:
@@ -29,6 +31,27 @@ def current_resident(authorization: str = Header(default=""), db: Session = Depe
     if not resident or not resident.activated or resident.house_id != claims[1]:
         raise HTTPException(401, "登录已失效，请重新打开")
     return resident
+
+
+def current_member(authorization: str = Header(default=""), db: Session = Depends(get_db)) -> Member:
+    """企业端接口用：企业端令牌（A2-39 签发）。成员停用、企业停用，或令牌里的企业对不上，都要重新登录。"""
+    scheme, _, token = authorization.partition(" ")
+    claims = read_enterprise_token(token) if scheme.lower() == "bearer" and token else None
+    member = db.get(Member, claims[0]) if claims else None
+    if not member or not member.active or not member.enterprise.active or member.enterprise_id != claims[1]:
+        raise HTTPException(401, "登录已失效，请重新登录")
+    return member
+
+
+def require_enterprise(*roles: str) -> Callable[..., Member]:
+    """企业端接口限定角色（rules/enterprise.py 的 ROLES，如只给管理员）。"""
+
+    def checker(member: Member = Depends(current_member)) -> Member:
+        if member.role not in roles:
+            raise HTTPException(403, f"只有{'、'.join(ROLES[r] for r in roles)}能用这个功能")
+        return member
+
+    return checker
 
 
 def require(*roles: str) -> Callable[..., Staff]:

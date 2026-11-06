@@ -16,6 +16,7 @@
 | `hys-security-home` | 家庭安防：告警抓拍的图片和短视频 | A | 中台写入 | 50 MB | 图片、MP4 |
 | `hys-patrol` | 视频巡检：事件截图和片段 | A | 中台写入 | 100 MB | 图片、MP4 |
 | `hys-ai` | 多模态模型：生成的图片、视频，待识别的录音 | A | 中台写入 | 200 MB | 图片、MP4、WAV、MP3、M4A |
+| `hys-office` | AI 办公助手：会议录音（分片直传）和转码后的音频（中台写入） | A | 前端分片直传 | 2000 MB | WAV、MP3、M4A、MP4 |
 | `hys-drawing` | AI 绘画：居民上传的照片、生成的头像和贺卡 | B | 前端直传，作品由中台写入 | 10 MB | 同上 |
 
 最新的以代码为准：`python -m app.storage.cli buckets`。暂不收 HEIC：电脑上的浏览器显示不了，后台看报修照片会是破图；iPhone 在网页里选照片一般会自动转成 JPEG。缩略图（A2-66）能把 HEIC 转成 JPEG 后再加回来（Issue #73 S4）。桶都是私有的：不带签名的链接一律 403，看文件要用中台签发的临时链接（10 分钟有效）。
@@ -39,7 +40,17 @@
 
 上面两个接口给后台账号用，按 `staff:<id>` 记上传人。居民端的服务不直接调它们，而是在自己的接口里调 `app/services/storage.py` 的同样两步（`start_upload`、`finish_upload`），先做本服务的检查，按 `resident:<id>` 记上传人。例子是相册：`POST /api/album/uploads` 先查格式和家庭空间，`POST /api/album/photos` 确认后读 EXIF、生成缩略图（A2-32、A2-35，`docs/rules/album.md`）。
 
-还没做的：没确认的上传（申请了没传、传了没确认）的定时清理；按户、按用户的访问控制（A2-65）；缩略图做成公共能力（A2-66，相册先在 `app/services/album.py` 里自己生成）。
+还没做的：没确认的上传（申请了没传、传了没确认、分片传了一半不传了）的定时清理；按户、按用户的访问控制（A2-65）；缩略图做成公共能力（A2-66，相册先在 `app/services/album.py` 里自己生成）。
+
+## 大文件：分片上传
+
+几百 MB 的文件（会议录音）用 S3 分片上传：切成小块并行直传，断网后只重传没传完的片。例子是办公助手（A2-60，`app/services/office.py`、`docs/rules/office.md`）：
+
+1. **申请**：业务接口里调 `services/storage.py` 的 `start_multipart`，检查类型、大小，在存储端开一个分片上传（UploadId 记在 `stored_file.multipart_id`）。
+2. **要链接**：`part_plan(file, 分片字节数, 链接秒数)` 返回一共几片、已经传了哪些、没传的每片一个 PUT 链接。浏览器 `PUT` 这一片的字节到链接上，成功返回 200。链接过期、断网、关了页面重开，都再调一次 `part_plan` 接着传。
+3. **合并并确认**：`finish_multipart` 让存储端列出已传的分片，核对每片都在、总大小对，合并成一个文件，再和表单直传一样按文件头核对类型，不符就删掉。
+
+浏览器只管 PUT，不用读响应里的 ETag（合并时中台自己向存储要）；所以跨域只要允许 `PUT`，`python -m app.storage.cli init` 已给直传桶配上。分片除最后一片外不能小于 5 MB（S3 的规定）。
 
 ## 中台自己读写
 

@@ -5,7 +5,13 @@ import json
 import secrets
 import time
 
-from .config import MERCHANT_TOKEN_TTL_HOURS, RESIDENT_TOKEN_TTL_HOURS, SECRET_KEY, TOKEN_TTL_HOURS
+from .config import (
+    ENTERPRISE_TOKEN_TTL_HOURS,
+    MERCHANT_TOKEN_TTL_HOURS,
+    RESIDENT_TOKEN_TTL_HOURS,
+    SECRET_KEY,
+    TOKEN_TTL_HOURS,
+)
 
 _ITER = 200_000
 
@@ -48,9 +54,10 @@ def _read(token: str, key: bytes) -> dict | None:
     return data if data["exp"] >= time.time() else None
 
 
-# 后台账号、居民、商户令牌用不同的签名密钥（由 SECRET_KEY 派生），一种令牌拿去当另一种用时签名就对不上
+# 后台账号、居民、企业端、商户令牌用不同的签名密钥（由 SECRET_KEY 派生），一种令牌拿去当另一种用时签名就对不上
 _STAFF_KEY = SECRET_KEY.encode()
 _RESIDENT_KEY = hmac.new(SECRET_KEY.encode(), b"hys/resident-session", hashlib.sha256).digest()
+_ENTERPRISE_KEY = hmac.new(SECRET_KEY.encode(), b"hys/enterprise-session", hashlib.sha256).digest()
 _MERCHANT_KEY = hmac.new(SECRET_KEY.encode(), b"hys/merchant-session", hashlib.sha256).digest()
 
 
@@ -74,6 +81,17 @@ def read_resident_token(token: str) -> tuple[int, int] | None:
     """签名正确且未过期时返回 (居民编号, 房屋编号)，否则返回 None。"""
     data = _read(token, _RESIDENT_KEY)
     return (int(data["sub"]), int(data["house"])) if data else None
+
+
+def create_enterprise_token(member_id: int, enterprise_id: int) -> str:
+    """企业端令牌：成员编号、企业编号（D-106，一个手机号在几家企业时登录后选的那家）、过期时间。A2-39 登录后签发。"""
+    return _issue({"sub": member_id, "ent": enterprise_id}, ENTERPRISE_TOKEN_TTL_HOURS, _ENTERPRISE_KEY)
+
+
+def read_enterprise_token(token: str) -> tuple[int, int] | None:
+    """签名正确且未过期时返回 (成员编号, 企业编号)，否则返回 None。"""
+    data = _read(token, _ENTERPRISE_KEY)
+    return (int(data["sub"]), int(data["ent"])) if data else None
 
 
 def create_merchant_token(user_id: int) -> str:

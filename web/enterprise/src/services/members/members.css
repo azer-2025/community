@@ -1,0 +1,56 @@
+/* 成员与部门（A2-40） */
+.mb-filter {
+  margin: -6px 0 14px;
+}
+.mb-filter .chip span {
+  margin-left: 4px;
+  color: var(--label3);
+  font-variant-numeric: tabular-nums;
+}
+.mb-filter .chip.on span {
+  color: inherit;
+  opacity: 0.75;
+}
+.mb-me {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--fill);
+  color: var(--label2);
+  font-size: 11.5px;
+}
+.mb-confirm {
+  line-height: 1.7;
+  color: var(--label2);
+}
+.mb-add {
+  display: flex;
+  gap: 8px;
+}
+.mb-add .input {
+  flex: 1;
+  min-width: 0;
+}
+.mb-depts {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+}
+.mb-depts li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 6px 2px;
+  border-top: 1px solid var(--sep);
+}
+.mb-dept-name {
+  flex: 1;
+  font-weight: 500;
+}
+.mb-depts .mb-add {
+  flex: 1;
+}
+.mb-tip {
+  margin-top: 12px;
+}
