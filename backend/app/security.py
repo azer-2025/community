@@ -5,7 +5,7 @@ import json
 import secrets
 import time
 
-from .config import RESIDENT_TOKEN_TTL_HOURS, SECRET_KEY, TOKEN_TTL_HOURS
+from .config import MERCHANT_TOKEN_TTL_HOURS, RESIDENT_TOKEN_TTL_HOURS, SECRET_KEY, TOKEN_TTL_HOURS
 
 _ITER = 200_000
 
@@ -48,9 +48,10 @@ def _read(token: str, key: bytes) -> dict | None:
     return data if data["exp"] >= time.time() else None
 
 
-# 后台账号令牌和居民会话令牌用不同的签名密钥（由 SECRET_KEY 派生），一种令牌拿去当另一种用时签名就对不上
+# 后台账号、居民、商户令牌用不同的签名密钥（由 SECRET_KEY 派生），一种令牌拿去当另一种用时签名就对不上
 _STAFF_KEY = SECRET_KEY.encode()
 _RESIDENT_KEY = hmac.new(SECRET_KEY.encode(), b"hys/resident-session", hashlib.sha256).digest()
+_MERCHANT_KEY = hmac.new(SECRET_KEY.encode(), b"hys/merchant-session", hashlib.sha256).digest()
 
 
 def create_token(staff_id: int, version: int) -> str:
@@ -73,6 +74,17 @@ def read_resident_token(token: str) -> tuple[int, int] | None:
     """签名正确且未过期时返回 (居民编号, 房屋编号)，否则返回 None。"""
     data = _read(token, _RESIDENT_KEY)
     return (int(data["sub"]), int(data["house"])) if data else None
+
+
+def create_merchant_token(user_id: int) -> str:
+    """商户账号令牌：商户账号编号（merchant_user.id）、过期时间。账号停用、商户停用靠每次请求查库生效（D-201）。"""
+    return _issue({"sub": user_id}, MERCHANT_TOKEN_TTL_HOURS, _MERCHANT_KEY)
+
+
+def read_merchant_token(token: str) -> int | None:
+    """签名正确且未过期时返回商户账号编号，否则返回 None。"""
+    data = _read(token, _MERCHANT_KEY)
+    return int(data["sub"]) if data else None
 
 
 def new_agent_token() -> tuple[str, str, str]:

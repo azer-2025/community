@@ -68,6 +68,7 @@
 | `GATEWAY_RATE_LIMIT` | 网关：每个智能体每分钟最多调几次工具，默认 60，超了返回 `rate_limited`（A2-20，D-112） |
 | `IDEMPOTENCY_TTL_HOURS` | 中台：写类工具的幂等键保留多久，默认 24 小时（A2-21，D-112） |
 | `RESIDENT_TOKEN_TTL_HOURS` | 中台：居民会话令牌有效期，默认 720 小时（30 天）。用 `SECRET_KEY` 派生的密钥签名，换 `SECRET_KEY` 后居民要重新登录（A2-17，D-112） |
+| `MERCHANT_TOKEN_TTL_HOURS` | 中台：商户令牌有效期，默认 168 小时（7 天）。和后台、居民令牌各用一把由 `SECRET_KEY` 派生的密钥签名，互相冒充不了；商户账号或商户停用后每次请求查库立即生效（B2-33，D-201） |
 | `AGENT_MAX_TURNS`、`AGENT_TIMEOUT_SECONDS` | 每句话最多调几次模型（默认 6）、总时限秒数（默认 60） |
 
 ## 密钥管理（A1-28）
