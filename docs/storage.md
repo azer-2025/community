@@ -11,6 +11,7 @@
 | `hys-tickets` | 报修照片：居民报修、师傅完工拍的照片 | A | 前端直传 | 10 MB | JPEG、PNG、WebP |
 | `hys-album` | AI 相册：居民上传的家庭照片 | A | 前端直传 | 20 MB | 同上 |
 | `hys-merchant` | 商户入驻：营业执照照片 | B | 前端直传 | 10 MB | 同上 |
+| `hys-study` | 成长伙伴：孩子拍的题目照片（保存 7 天） | B | 前端直传 | 10 MB | 同上 |
 | `hys-medication` | 用药提醒：药盒、药单照片 | A | 前端直传 | 10 MB | 同上 |
 | `hys-health` | AI 问诊：症状、检查单照片 | A | 前端直传 | 10 MB | 同上 |
 | `hys-security-home` | 家庭安防：告警抓拍的图片和短视频 | A | 中台写入 | 50 MB | 图片、MP4 |

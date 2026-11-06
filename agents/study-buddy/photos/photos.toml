@@ -1,0 +1,185 @@
+# 拍题识别评测集（B2-53：20 道题识别正确 ≥ 85%）。跑法见 app/services/study.py 文件头
+# 照片是合成的模拟拍照：题目排成作业纸后加透视倾斜、旋转、光照不匀、阴影、轻微失焦、噪点和 JPEG 压缩，
+# 不是孩子真拍的作业，比真实照片干净；家长内测（B4-67）收到真实照片后补充。
+# question / figure 是标准答案；must 是必须认对的内容（数字、符号、关键字），在识别出的题目和图形描述里都算。
+# 判对：must 全部认出，且题目文字和标准答案的相似度 ≥ 0.85（比较前统一全角半角、去空格，见 app/services/study.py）。
+
+[[photo]]
+id = "P01"
+file = "P01.jpg"
+grade = "一年级"
+subject = "数学"
+question = "计算：38+47=（ ）"
+figure = ""
+must = ["38", "47", "+"]
+
+[[photo]]
+id = "P02"
+file = "P02.jpg"
+grade = "二年级"
+subject = "数学"
+question = "72÷8=（ ） 9×7=（ ）"
+figure = ""
+must = ["72", "÷", "8", "9", "×", "7"]
+
+[[photo]]
+id = "P03"
+file = "P03.jpg"
+grade = "二年级"
+subject = "数学"
+question = "小明有24颗糖，平均分给6个小朋友，每人分几颗？"
+figure = ""
+must = ["24", "6", "平均分", "每人分几颗"]
+
+[[photo]]
+id = "P04"
+file = "P04.jpg"
+grade = "三年级"
+subject = "数学"
+question = "求下面长方形的周长。"
+figure = "长方形，长8cm，宽5cm"
+must = ["周长", "8", "5", "长方形"]
+
+[[photo]]
+id = "P05"
+file = "P05.jpg"
+grade = "五年级"
+subject = "数学"
+question = "计算：3/4+1/2="
+figure = ""
+must = ["3/4", "1/2", "+"]
+
+[[photo]]
+id = "P06"
+file = "P06.jpg"
+grade = "四年级"
+subject = "数学"
+question = "下面是四年级三个班的人数统计图，三个班一共有多少人？"
+figure = "条形统计图：一班32人，二班28人，三班35人"
+must = ["32", "28", "35", "一共"]
+
+[[photo]]
+id = "P07"
+file = "P07.jpg"
+grade = "五年级"
+subject = "数学"
+question = "列竖式计算：0.25×0.4="
+figure = ""
+must = ["0.25", "0.4", "×"]
+
+[[photo]]
+id = "P08"
+file = "P08.jpg"
+grade = "五年级"
+subject = "数学"
+question = "求下面三角形的面积。"
+figure = "三角形，底6cm，高4cm（虚线是高）"
+must = ["面积", "6", "4", "三角形"]
+
+[[photo]]
+id = "P09"
+file = "P09.jpg"
+grade = "六年级"
+subject = "数学"
+question = "求下面圆的面积（π取3.14）。"
+figure = "圆，圆心O，半径3cm"
+must = ["圆", "面积", "3.14", "3"]
+
+[[photo]]
+id = "P10"
+file = "P10.jpg"
+grade = "六年级"
+subject = "数学"
+question = "一件衣服原价200元，现在打八折出售，现价多少元？"
+figure = ""
+must = ["200", "八折", "现价"]
+
+[[photo]]
+id = "P11"
+file = "P11.jpg"
+grade = "初一"
+subject = "数学"
+question = "计算：(-3)×(-4)-5"
+figure = ""
+must = ["(-3)", "(-4)", "-5", "×"]
+
+[[photo]]
+id = "P12"
+file = "P12.jpg"
+grade = "初一"
+subject = "数学"
+question = "解方程：3x+5=20"
+figure = ""
+must = ["3x", "+5", "=20"]
+
+[[photo]]
+id = "P13"
+file = "P13.jpg"
+grade = "初一"
+subject = "数学"
+question = "如图，数轴上点A表示的数是多少？A、B两点之间的距离是多少？"
+figure = "数轴，点A在-2，点B在3"
+must = ["数轴", "A", "B", "距离", "-2", "3"]
+
+[[photo]]
+id = "P14"
+file = "P14.jpg"
+grade = "初一"
+subject = "数学"
+question = "如图，直线AB、CD相交于点O，∠AOC=40°，求∠BOD和∠BOC的度数。"
+figure = "直线AB与直线CD相交于点O"
+must = ["∠AOC", "40°", "∠BOD", "∠BOC"]
+
+[[photo]]
+id = "P15"
+file = "P15.jpg"
+grade = "初一"
+subject = "数学"
+question = "如图，直线a∥b，直线c与a、b相交，∠1=65°，求∠2的度数。"
+figure = "两条平行线a、b被直线c所截，∠1在c与a交点的右上方，∠2在c与b交点的左下方"
+must = ["a∥b", "∠1", "65°", "∠2"]
+
+[[photo]]
+id = "P16"
+file = "P16.jpg"
+grade = "初二"
+subject = "数学"
+question = "如图，在Rt△ABC中，∠C=90°，AC=6，BC=8，求AB的长。"
+figure = "直角三角形ABC，∠C是直角，AC=6，BC=8"
+must = ["Rt△ABC", "∠C=90°", "AC=6", "BC=8", "AB"]
+
+[[photo]]
+id = "P17"
+file = "P17.jpg"
+grade = "初二"
+subject = "数学"
+question = "解方程：x²-5x+6=0"
+figure = ""
+must = ["x²", "-5x", "+6", "=0"]
+
+[[photo]]
+id = "P18"
+file = "P18.jpg"
+grade = "初二"
+subject = "物理"
+question = "一辆汽车2h行驶了120km，求它的平均速度是多少km/h？"
+figure = ""
+must = ["2h", "120km", "平均速度", "km/h"]
+
+[[photo]]
+id = "P19"
+file = "P19.jpg"
+grade = "初三"
+subject = "化学"
+question = "写出过氧化氢（H2O2）在二氧化锰（MnO2）催化下分解的化学方程式。"
+figure = ""
+must = ["过氧化氢", "H2O2", "MnO2", "化学方程式"]
+
+[[photo]]
+id = "P20"
+file = "P20.jpg"
+grade = "初一"
+subject = "英语"
+question = "选择题：She ______ to school by bus every day. A. go B. goes C. going"
+figure = ""
+must = ["She", "to school by bus every day", "A. go", "B. goes", "C. going"]
