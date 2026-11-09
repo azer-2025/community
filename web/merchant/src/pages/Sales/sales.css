@@ -1,0 +1,109 @@
+.sl {
+  max-width: 920px;
+}
+.sl .card {
+  margin-top: 16px;
+}
+.sl-up {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sl-row {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  align-items: center;
+  gap: 12px;
+}
+.sl-row > span {
+  font-size: 13.5px;
+  color: var(--label2);
+}
+.sl-row select.input {
+  justify-self: start;
+  min-width: 220px;
+}
+.sl-file {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.sl-file small {
+  color: var(--label3);
+}
+.sl-dates {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sl-dates i {
+  font-style: normal;
+  color: var(--label3);
+}
+.sl-note {
+  margin: 0 0 0 104px;
+  font-size: 12.5px;
+  color: var(--label3);
+  line-height: 1.5;
+}
+.sl-error {
+  margin: 0 0 0 104px;
+  color: var(--red);
+  font-size: 13px;
+}
+.sl-go {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.sl-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.sl-notes {
+  margin: 12px 0;
+  padding-left: 1.2em;
+  font-size: 13px;
+  color: var(--label2);
+  line-height: 1.7;
+}
+.sl-rows {
+  max-height: 360px;
+  overflow: auto;
+  margin: 0 -16px 12px;
+}
+@media (max-width: 760px) {
+  .sl-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .sl-note,
+  .sl-error {
+    margin-left: 0;
+  }
+  .sl-dates .input {
+    width: 0;
+    min-width: 0;
+    flex: 1 1 0;
+  }
+  .sl-up .sl-go .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .sl-preview .table,
+  .sl-history .table {
+    font-size: 12.5px;
+  }
+  .sl-scroll {
+    margin: 0 -16px;
+    overflow-x: auto;
+  }
+  .sl-scroll .table td,
+  .sl-scroll .table th,
+  .sl-rows .table td,
+  .sl-rows .table th {
+    white-space: nowrap;
+  }
+}
