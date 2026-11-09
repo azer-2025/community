@@ -1,0 +1,180 @@
+# 药盒识别评测集（A2-52；A2-50 要求 20 盒判对 ≥ 85%）。跑法见 backend/app/services/medication.py 文件头。
+#
+# 照片是用生图模型（kf 平台的图像生成）按指定文字生成的模拟手机照片：药名、规格、用法用量是真实常见药的写法，
+# 厂家名是编的；拍摄条件各不相同（倾斜、手拿、台灯暗光、反光、说明书纸、药瓶弧形标签、手指挡住厂家）。
+# 每张生成后逐张看过，标准答案按照片上实际印的字写。不是居民真拍的药盒，比真实照片干净；内测收到真实照片后补充。
+#
+# 字段：name 通用名、spec 规格；usages 每种用法一项（写了几种就几项，按照片上的先后）：
+#   dose_min / dose_max 每次多少、unit 单位（没写每次多少的不写这三项）、times_min / times_max 一天几次（没写的不写）。
+#   as_needed 写了「必要时」才用；see_leaflet 只写了「详见说明书」。
+# 判对：药名、规格、每种用法的每次用量和一天几次、as_needed、see_leaflet 全对。
+#   比较前统一全角半角、去空格、×*x 和 ～~ 统一、毫克毫升克写成 mg ml g（app/services/medication.py 的 normalize）。
+#   什么时候吃（timing）、适用人群（who）不算分，报告里列出来人工看。
+
+[[box]]
+id = "M01"
+file = "M01.jpg"
+hard = "正面加侧面"
+name = "硝苯地平缓释片(Ⅱ)"
+spec = "10mg×30片"
+usages = [{ dose_min = 1.0, dose_max = 1.0, unit = "片", times_min = 2, times_max = 2 }]
+
+[[box]]
+id = "M02"
+file = "M02.jpg"
+hard = "手拿、侧面竖排小字、一次1～2片一日2～3次"
+name = "盐酸二甲双胍片"
+spec = "0.25g×48片"
+usages = [{ dose_min = 1.0, dose_max = 2.0, unit = "片", times_min = 2, times_max = 3 }]
+
+[[box]]
+id = "M03"
+file = "M03.jpg"
+hard = "先写一日几次再写一次几片"
+name = "阿司匹林肠溶片"
+spec = "100mg×30片"
+usages = [{ dose_min = 1.0, dose_max = 1.0, unit = "片", times_min = 1, times_max = 1 }]
+
+[[box]]
+id = "M04"
+file = "M04.jpg"
+hard = "正面反光"
+name = "甲钴胺片"
+spec = "0.5mg×20片"
+usages = [{ dose_min = 1.0, dose_max = 1.0, unit = "片", times_min = 3, times_max = 3 }]
+
+[[box]]
+id = "M05"
+file = "M05.jpg"
+hard = "台灯暗光、胶囊论粒"
+name = "布洛芬缓释胶囊"
+spec = "0.3g×20粒"
+usages = [{ dose_min = 1.0, dose_max = 1.0, unit = "粒", times_min = 2, times_max = 2 }]
+
+[[box]]
+id = "M06"
+file = "M06.jpg"
+hard = "竖放、侧面竖排"
+name = "苯磺酸氨氯地平片"
+spec = "5mg×7片"
+usages = [{ dose_min = 1.0, dose_max = 1.0, unit = "片", times_min = 1, times_max = 1 }]
+
+[[box]]
+id = "M07"
+file = "M07.jpg"
+hard = "深色底白字、睡前"
+name = "阿托伐他汀钙片"
+spec = "20mg×7片"
+usages = [{ dose_min = 1.0, dose_max = 1.0, unit = "片", times_min = 1, times_max = 1 }]
+
+[[box]]
+id = "M08"
+file = "M08.jpg"
+hard = "中药颗粒、按袋"
+name = "感冒清热颗粒"
+spec = "12g×10袋"
+usages = [{ dose_min = 1.0, dose_max = 1.0, unit = "袋", times_min = 2, times_max = 2 }]
+
+[[box]]
+id = "M09"
+file = "M09.jpg"
+hard = "棕色瓶弧形标签、按毫升"
+name = "复方甘草口服溶液"
+spec = "100ml"
+usages = [{ dose_min = 5.0, dose_max = 10.0, unit = "ml", times_min = 3, times_max = 3 }]
+
+[[box]]
+id = "M10"
+file = "M10.jpg"
+hard = "滴眼液、规格带冒号、按滴"
+name = "左氧氟沙星滴眼液"
+spec = "5ml:24.4mg"
+usages = [{ dose_min = 1.0, dose_max = 2.0, unit = "滴", times_min = 3, times_max = 3 }]
+
+[[box]]
+id = "M11"
+file = "M11.jpg"
+hard = "预防和治疗两种用法"
+name = "维生素C片"
+spec = "0.1g×100片"
+usages = [
+  { dose_min = 1.0, dose_max = 1.0, unit = "片", times_min = 1, times_max = 1 },
+  { dose_min = 1.0, dose_max = 2.0, unit = "片", times_min = 3, times_max = 3 },
+]
+
+[[box]]
+id = "M12"
+file = "M12.jpg"
+hard = "成人和儿童两种用法、半片"
+name = "氯雷他定片"
+spec = "10mg×6片"
+usages = [
+  { dose_min = 1.0, dose_max = 1.0, unit = "片", times_min = 1, times_max = 1 },
+  { dose_min = 0.5, dose_max = 0.5, unit = "片", times_min = 1, times_max = 1 },
+]
+
+[[box]]
+id = "M13"
+file = "M13.jpg"
+hard = "噪点、晨起空腹"
+name = "奥美拉唑肠溶胶囊"
+spec = "20mg×14粒"
+usages = [{ dose_min = 1.0, dose_max = 1.0, unit = "粒", times_min = 1, times_max = 1 }]
+
+[[box]]
+id = "M14"
+file = "M14.jpg"
+hard = "单独一袋、没有盒子、褶皱"
+name = "蒙脱石散"
+spec = "3g"
+usages = [{ dose_min = 1.0, dose_max = 1.0, unit = "袋", times_min = 3, times_max = 3 }]
+
+[[box]]
+id = "M15"
+file = "M15.jpg"
+hard = "小药瓶小字、必要时、没写一天几次"
+name = "硝酸甘油片"
+spec = "0.5mg×100片"
+usages = [{ dose_min = 1.0, dose_max = 1.0, unit = "片" }]
+as_needed = true
+
+[[box]]
+id = "M16"
+file = "M16.jpg"
+hard = "只写详见说明书"
+name = "缬沙坦胶囊"
+spec = "80mg×7粒"
+usages = []
+see_leaflet = true
+
+[[box]]
+id = "M17"
+file = "M17.jpg"
+hard = "强光药瓶"
+name = "盐酸二甲双胍缓释片"
+spec = "0.5g×30片"
+usages = [{ dose_min = 1.0, dose_max = 1.0, unit = "片", times_min = 1, times_max = 1 }]
+
+[[box]]
+id = "M18"
+file = "M18.jpg"
+hard = "外用、取适量、没写每次多少"
+name = "双氯芬酸二乙胺乳胶剂"
+spec = "20g"
+usages = [{ times_min = 3, times_max = 4 }]
+
+[[box]]
+id = "M19"
+file = "M19.jpg"
+hard = "说明书纸、用量按 mg 写"
+name = "头孢克肟胶囊"
+spec = "0.1g"
+usages = [{ dose_min = 50.0, dose_max = 100.0, unit = "mg", times_min = 2, times_max = 2 }]
+
+[[box]]
+id = "M20"
+file = "M20.jpg"
+hard = "拇指挡住厂家、一次1～2袋一日3～4次"
+name = "板蓝根颗粒"
+spec = "10g×20袋"
+usages = [{ dose_min = 1.0, dose_max = 2.0, unit = "袋", times_min = 3, times_max = 4 }]

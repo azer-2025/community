@@ -8,7 +8,7 @@
 
 | 用途 | 模型 | 单价 | 限流（北京） | 代码 |
 |---|---|---|---|---|
-| 看图回答问题 | `qwen3-vl-plus` | 单次输入 ≤32K Token：输入 1 元 / 百万 Token，输出 10 元 / 百万 Token（32K～128K：1.5 / 15；128K～256K：3 / 30）；送 100 万 Token | 每分钟 3,000 次、500 万 Token | `vision.describe` |
+| 看图回答问题 | `qwen3-vl-plus` | 单次输入 ≤32K Token：输入 1 元 / 百万 Token，输出 10 元 / 百万 Token（32K～128K：1.5 / 15；128K～256K：3 / 30）；送 100 万 Token | 每分钟 3,000 次、500 万 Token | `vision.describe`；几张图一起看用 `vision.describe_many`（药盒正面加用法那面） |
 | 文字识别 | `qwen-vl-ocr` | 输入 0.3 元、输出 0.5 元 / 百万 Token；送 100 万 Token | 每分钟 600 次、600 万 Token | `vision.ocr` |
 | 文生图 | `wan2.2-t2i-flash` | 0.14 元 / 张（只算生成成功的），无免费额度 | 提交 2 次 / 秒，**同时最多 2 个任务** | `image.text_to_image` |
 | 图生图 | `wanx2.1-imageedit` | 0.14 元 / 张；送 500 张。输入宽高 512～4096；整体换风格（`stylization_all`）只有「法国绘本」「金箔艺术」2 种 | 提交 2 次 / 秒，**同时最多 2 个任务** | `image.edit_image` |
