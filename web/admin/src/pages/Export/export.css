@@ -18,8 +18,8 @@
   width: 150px;
 }
 .ex-hero {
-  background: linear-gradient(135deg, rgba(15, 123, 108, 0.07), rgba(48, 176, 199, 0.05)), #fff;
-  border-radius: 18px;
+  background: #fff;
+  border-radius: var(--r);
   box-shadow: var(--shadow);
   padding: 22px 24px 18px;
 }
@@ -42,12 +42,11 @@
 .ex-hero-ic {
   width: 48px;
   height: 48px;
-  border-radius: 14px;
-  background: linear-gradient(145deg, #14a08c, var(--brand));
-  color: #fff;
+  border-radius: 12px;
+  background: var(--brand-t);
+  color: var(--brand);
   display: grid;
   place-items: center;
-  box-shadow: 0 4px 12px rgba(15, 123, 108, 0.3);
   flex: none;
 }
 .ex-mask {
@@ -57,7 +56,7 @@
 .btn.ex-big {
   height: 40px;
   padding: 0 20px;
-  border-radius: 20px;
+  border-radius: 8px;
   font-size: 14px;
 }
 .ex-metrics {
@@ -67,7 +66,7 @@
   margin-top: 18px;
 }
 .ex-metric {
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--head);
   border: 1px solid var(--sep);
   border-radius: 12px;
   padding: 12px 14px;
@@ -101,8 +100,8 @@
   margin-top: 14px;
   padding: 10px 14px;
   border-radius: 10px;
-  background: rgba(255, 149, 0, 0.1);
-  color: #9a4b00;
+  background: color-mix(in srgb, var(--orange) 10%, transparent);
+  color: var(--orange);
   font-size: 13px;
 }
 .ex-group {
@@ -120,6 +119,7 @@
   width: 4px;
   height: 16px;
   border-radius: 2px;
+  background: var(--brand);
 }
 .ex-grid {
   display: grid;
@@ -159,7 +159,9 @@
 .ex-ic {
   width: 40px;
   height: 40px;
-  border-radius: 11px;
+  border-radius: 10px;
+  background: var(--brand-t);
+  color: var(--brand);
   display: grid;
   place-items: center;
   flex: none;
@@ -220,7 +222,7 @@
 .ex-preview .table th {
   position: sticky;
   top: 0;
-  background: #fafafa;
+  background: var(--head);
   z-index: 1;
 }
 .ex-preview .table td {

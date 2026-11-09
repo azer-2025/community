@@ -105,7 +105,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  background: #fafafa;
+  background: var(--head);
 }
 .msg {
   display: flex;
@@ -130,11 +130,11 @@
 }
 .msg.resident .bubble {
   background: #fff;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--shadow);
   border-bottom-left-radius: 6px;
 }
 .msg.ai .bubble {
-  background: #e9e9eb;
+  background: var(--brand-t);
   border-bottom-right-radius: 6px;
 }
 .msg.staff .bubble {

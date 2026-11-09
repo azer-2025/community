@@ -40,30 +40,32 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 10px;
-  border-radius: 9px;
-  color: var(--label);
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--label2);
   font-size: 13.5px;
-  margin-bottom: 1px;
-  transition: background 0.15s;
+  margin-bottom: 2px;
+  transition:
+    background 0.15s,
+    color 0.15s;
 }
 .nav-item:hover {
   background: var(--fill2);
+  color: var(--label);
 }
 .nav-item.active {
-  background: rgba(0, 0, 0, 0.065);
+  background: var(--brand-t);
+  color: var(--brand);
   font-weight: 600;
 }
+/* 菜单图标单色，跟文字同色（D-210） */
 .nav-ic {
-  width: 24px;
-  height: 24px;
-  border-radius: 7px;
-  background: var(--c);
-  color: #fff;
+  width: 20px;
+  height: 20px;
   display: grid;
   place-items: center;
   flex: none;
-  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08);
 }
 .nav-item span {
   flex: 1;
@@ -83,7 +85,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 16px 0 36px;
+  padding: 0 16px 0 28px;
   background: #fff;
   border-bottom: 1px solid var(--sep);
 }

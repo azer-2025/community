@@ -49,7 +49,7 @@
   max-width: 300px;
 }
 .kb-status small.red {
-  color: #d70015;
+  color: var(--red);
   line-height: 1.45;
 }
 .kb-spin {
@@ -132,10 +132,10 @@
   font-size: 12px;
 }
 .kb-picked .red {
-  color: #d70015;
+  color: var(--red);
 }
 .kb-ok {
-  color: #1d8a3a;
+  color: var(--green);
 }
 .kb-bar {
   display: block;

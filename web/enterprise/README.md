@@ -41,7 +41,6 @@ import type { ServiceDef } from '../../services';
 export const service: ServiceDef = {
   name: '政策申报',
   icon: Landmark,
-  color: '#a2653a',
   group: 'work',          // services.ts 里 GROUPS 的 key：work 企业服务、manage 管理
   order: 30,              // 组内排序，小的在前
   roles: ['admin'],       // 能看的角色；不写 = 管理员和成员都能看

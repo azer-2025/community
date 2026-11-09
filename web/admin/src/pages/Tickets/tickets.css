@@ -73,7 +73,7 @@
 }
 .tk-table th {
   padding: 11px 16px;
-  background: #fafafb;
+  background: var(--head);
 }
 .tk-table th.check,
 .tk-table td.check {
@@ -95,11 +95,11 @@
   padding: 13px 16px;
 }
 .tk-table tr.clickable:hover {
-  background: #fafafb;
+  background: var(--head);
 }
 .tk-table tr.row-picked,
 .tk-table tr.row-picked:hover {
-  background: rgba(15, 123, 108, 0.05);
+  background: color-mix(in srgb, var(--brand) 5%, transparent);
 }
 .tk-table tr.row-ended {
   color: var(--label2);
@@ -128,8 +128,8 @@
   line-height: 19px;
 }
 .tk-urg-urgent {
-  background: rgba(255, 149, 0, 0.14);
-  color: #b35600;
+  background: color-mix(in srgb, var(--orange) 14%, transparent);
+  color: var(--orange);
 }
 .tk-urg-critical {
   background: var(--red);
@@ -207,7 +207,7 @@
   height: 24px;
   padding: 0 10px;
   border-radius: 12px;
-  border: 1px dashed rgba(0, 0, 0, 0.2);
+  border: 1px dashed var(--line);
   font-size: 12px;
   color: var(--label3);
 }
@@ -231,12 +231,12 @@
   font-weight: 600;
 }
 .tk-due.over {
-  background: rgba(255, 59, 48, 0.1);
-  color: #d70015;
+  background: color-mix(in srgb, var(--red) 10%, transparent);
+  color: var(--red);
 }
 .tk-due.soon {
-  background: rgba(255, 149, 0, 0.13);
-  color: #b35600;
+  background: color-mix(in srgb, var(--orange) 13%, transparent);
+  color: var(--orange);
 }
 .tk-due.done {
   color: var(--label3);
@@ -253,10 +253,10 @@
   align-items: center;
   gap: 4px;
   padding: 6px;
-  border-radius: 14px;
-  background: #1d1d1f;
-  color: #fff;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--label);
+  box-shadow: var(--shadow-lift);
   font-size: 13.5px;
   animation: tk-batch-in 0.28s var(--ease-out);
 }
@@ -276,7 +276,7 @@
 .tk-batch-sep {
   width: 1px;
   height: 18px;
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--sep);
   margin: 0 4px;
 }
 .tk-batch button {
@@ -286,25 +286,25 @@
   height: 34px;
   padding: 0 12px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 8px;
   background: transparent;
-  color: #fff;
+  color: var(--label);
   font: inherit;
   cursor: pointer;
   white-space: nowrap;
   transition: background 0.12s;
 }
 .tk-batch button:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--fill2);
 }
 .tk-batch button.danger {
-  color: #ff8a80;
+  color: var(--red);
 }
 .tk-batch button.icon {
   width: 34px;
   padding: 0;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--label3);
 }
 
 .src {
@@ -324,7 +324,7 @@
   color: var(--label2);
 }
 .src-alarm {
-  background: rgba(255, 59, 48, 0.1);
+  background: color-mix(in srgb, var(--red) 10%, transparent);
   color: var(--red);
 }
 

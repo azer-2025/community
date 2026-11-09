@@ -5,7 +5,6 @@ import type { ServiceDef } from '../../services';
 export const service: ServiceDef = {
   name: '办公助手',
   icon: AudioLines,
-  color: '#6b5bd1',
   group: 'work',
   order: 20,
   load: () => import('./routes'),

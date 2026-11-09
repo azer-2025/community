@@ -14,5 +14,5 @@
   color: var(--label3);
 }
 .res.on {
-  background: rgba(52, 199, 89, 0.12);
+  background: color-mix(in srgb, var(--green) 12%, transparent);
 }

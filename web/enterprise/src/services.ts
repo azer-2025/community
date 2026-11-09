@@ -31,8 +31,6 @@ export interface ServiceDef {
   name: string;
   /** lucide-react 图标 */
   icon: LucideIcon;
-  /** 图标底色 */
-  color: string;
   /** 菜单分组 */
   group: GroupKey;
   /** 组内排序，小的在前；用 10、20、30…，插在中间用 15、25 */

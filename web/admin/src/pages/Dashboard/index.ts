@@ -6,7 +6,6 @@ export const page: PageDef = {
   path: '/',
   label: '概览',
   icon: LayoutGrid,
-  color: '#0f7b6c',
   roles: ['manager', 'supervisor', 'duty', 'cs'],
   group: '',
   order: 10,

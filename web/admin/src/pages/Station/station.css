@@ -37,7 +37,7 @@
 .st-form .chip {
   height: 34px;
   padding: 0 14px;
-  border-radius: 17px;
+  border-radius: 8px;
 }
 .st-house-tip {
   margin: 0;
@@ -121,8 +121,8 @@
   right: 12%;
   top: 50%;
   height: 2px;
-  background: #ff3b30;
-  box-shadow: 0 0 8px rgba(255, 59, 48, 0.8);
+  background: var(--red);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--red) 80%, transparent);
 }
 .st-cam + .st-note {
   margin-top: 10px;
@@ -144,7 +144,7 @@
 }
 @keyframes st-fresh {
   from {
-    background: rgba(15, 123, 108, 0.14);
+    background: color-mix(in srgb, var(--brand) 14%, transparent);
   }
   to {
     background: transparent;

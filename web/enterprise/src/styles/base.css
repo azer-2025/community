@@ -1,27 +1,35 @@
-/* 汉阳澍企业服务 · 基础样式：从管理后台 web/admin/src/styles/base.css 复制，样式一致（品牌色青绿） */
+/* 汉阳澍企业服务 · 基础样式：从管理后台 web/admin/src/styles/base.css 复制，样式一致（白底简约风，D-210） */
 :root {
-  --brand: #0f7b6c;
-  --brand-h: #0b6a5d;
-  --brand-t: rgba(15, 123, 108, 0.1);
-  --bg: #f5f5f7;
+  /* 白底简约风（D-210）：白底、蓝色主色；卡片用 1px 细线分隔，不用投影；选中态浅蓝底蓝字 */
+  --brand: #3370ff;
+  --brand-h: #245bdb;
+  --brand-t: rgba(51, 112, 255, 0.1);
+  /* 浅一档的主色：图表次要系列、选中描边 */
+  --brand-l: #c6d6ff;
+  --bg: #fff;
   --card: #fff;
-  --label: #1d1d1f;
-  --label2: #515154;
-  --label3: #86868b;
-  --sep: rgba(0, 0, 0, 0.08);
-  --fill: rgba(118, 118, 128, 0.12);
-  --fill2: rgba(118, 118, 128, 0.08);
-  --red: #ff3b30;
-  --orange: #ff9500;
-  --green: #34c759;
-  --blue: #007aff;
-  --purple: #af52de;
-  --pink: #ff2d55;
-  --teal: #30b0c7;
-  --indigo: #5856d6;
-  --r: 14px;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.04);
-  --shadow-lift: 0 2px 6px rgba(0, 0, 0, 0.06), 0 16px 40px rgba(0, 0, 0, 0.1);
+  --label: #1f2329;
+  --label2: #4e5969;
+  --label3: #8f959e;
+  --sep: #ebedf0;
+  /* 输入框、按钮、勾选框的描边 */
+  --line: #dcdfe4;
+  --fill: rgba(31, 35, 41, 0.07);
+  --fill2: rgba(31, 35, 41, 0.04);
+  /* 表头、悬停行、浅底区块 */
+  --head: #f8f9fb;
+  --red: #e5484d;
+  --orange: #d4780a;
+  --green: #1f9d55;
+  --blue: #3370ff;
+  --purple: #8b3ff2;
+  --pink: #d6336c;
+  --teal: #0e8a9f;
+  --indigo: #5b5bd6;
+  --r: 12px;
+  /* 卡片：1px 细线；浮起的东西（弹窗、菜单、悬停卡片）才加一层轻投影 */
+  --shadow: 0 0 0 1px var(--sep);
+  --shadow-lift: 0 0 0 1px var(--sep), 0 8px 24px rgba(31, 35, 41, 0.08);
   --side: 236px;
   /* 动效：进场用减速曲线（快出慢停，接近 iOS），退场用加速曲线，退场比进场短 */
   --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
@@ -87,8 +95,8 @@ a {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: linear-gradient(145deg, #5ec2b2, var(--brand));
-  color: #fff;
+  background: var(--brand-t);
+  color: var(--brand);
   display: grid;
   place-items: center;
   font-size: 13.5px;
@@ -101,10 +109,11 @@ a {
   font-size: 13px;
 }
 .avatar.pink {
-  background: linear-gradient(145deg, #ff8fa8, #ff2d55);
+  background: color-mix(in srgb, var(--pink) 12%, transparent);
+  color: var(--pink);
 }
 .page {
-  padding: 30px 36px 48px;
+  padding: 24px 28px 40px;
   animation: page-in 0.36s var(--ease-out) backwards;
 }
 @keyframes page-in {
@@ -123,15 +132,15 @@ a {
   display: flex;
   align-items: flex-end;
   gap: 16px;
-  margin-bottom: 22px;
+  margin-bottom: 18px;
 }
 .page-head > div:first-child {
   flex: 1;
   min-width: 0;
 }
 .page-head h1 {
-  font-size: 28px;
-  font-weight: 700;
+  font-size: 22px;
+  font-weight: 650;
   letter-spacing: -0.02em;
   line-height: 1.2;
 }
@@ -196,13 +205,6 @@ a {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  transition:
-    transform 0.2s,
-    box-shadow 0.2s;
-}
-.stat:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-lift);
 }
 .stat-label {
   font-size: 13px;
@@ -450,32 +452,32 @@ a {
   background: currentColor;
 }
 .t-red.badge {
-  background: rgba(255, 59, 48, 0.1);
-  color: #d70015;
+  background: color-mix(in srgb, var(--red) 11%, transparent);
+  color: var(--red);
 }
 .t-orange.badge {
-  background: rgba(255, 149, 0, 0.13);
-  color: #c25e00;
+  background: color-mix(in srgb, var(--orange) 11%, transparent);
+  color: var(--orange);
 }
 .t-green.badge {
-  background: rgba(52, 199, 89, 0.13);
-  color: #1d8a3a;
+  background: color-mix(in srgb, var(--green) 11%, transparent);
+  color: var(--green);
 }
 .t-blue.badge {
-  background: rgba(0, 122, 255, 0.1);
-  color: #0062cc;
+  background: color-mix(in srgb, var(--blue) 11%, transparent);
+  color: var(--blue);
 }
 .t-purple.badge {
-  background: rgba(175, 82, 222, 0.11);
-  color: #8e3cb8;
+  background: color-mix(in srgb, var(--purple) 11%, transparent);
+  color: var(--purple);
 }
 .t-teal.badge {
-  background: rgba(48, 176, 199, 0.13);
-  color: #1d7f91;
+  background: color-mix(in srgb, var(--teal) 11%, transparent);
+  color: var(--teal);
 }
 .t-pink.badge {
-  background: rgba(255, 45, 85, 0.1);
-  color: #d30f45;
+  background: color-mix(in srgb, var(--pink) 11%, transparent);
+  color: var(--pink);
 }
 .t-brand.badge {
   background: var(--brand-t);
@@ -495,9 +497,9 @@ a {
   gap: 6px;
   height: 34px;
   padding: 0 14px;
-  border-radius: 17px;
-  border: 0;
-  background: var(--fill);
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #fff;
   color: var(--label);
   font-size: 13.5px;
   font-weight: 500;
@@ -509,7 +511,7 @@ a {
   white-space: nowrap;
 }
 .btn:hover {
-  background: rgba(118, 118, 128, 0.18);
+  background: var(--fill2);
 }
 .btn:active {
   transform: scale(0.97);
@@ -521,6 +523,7 @@ a {
 }
 .btn.primary {
   background: var(--brand);
+  border-color: var(--brand);
   color: #fff;
 }
 .btn.primary:hover:not(:disabled) {
@@ -528,28 +531,30 @@ a {
 }
 .btn.danger {
   background: var(--red);
+  border-color: var(--red);
   color: #fff;
 }
 .btn.danger:hover:not(:disabled) {
-  background: #e0332a;
+  background: #d13a3f;
 }
 .btn.ghost-danger {
   background: transparent;
+  border-color: transparent;
   color: var(--red);
 }
 .btn.ghost-danger:hover {
-  background: rgba(255, 59, 48, 0.08);
+  background: color-mix(in srgb, var(--red) 8%, transparent);
 }
 .btn.sm {
   height: 28px;
   padding: 0 12px;
   font-size: 12.5px;
-  border-radius: 14px;
+  border-radius: 7px;
 }
 .btn.block {
   width: 100%;
   height: 40px;
-  border-radius: 12px;
+  border-radius: 8px;
 }
 .icon-btn {
   width: 30px;
@@ -573,9 +578,9 @@ a {
   width: 100%;
   height: 36px;
   padding: 0 12px;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  background: var(--fill2);
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #fff;
   outline: none;
   transition:
     border-color 0.15s,
@@ -600,7 +605,7 @@ textarea.input {
 select.input {
   appearance: none;
   padding-right: 30px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2386868b' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238f959e' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 12px center;
 }
@@ -608,8 +613,6 @@ select.input {
   width: auto;
   min-width: 128px;
   height: 32px;
-  background-color: #fff;
-  box-shadow: var(--shadow);
 }
 .field {
   display: flex;
@@ -640,11 +643,10 @@ select.input {
   color: var(--red);
 }
 .field.has-error .input {
-  border-color: rgba(255, 59, 48, 0.6);
+  border-color: var(--red);
 }
 .field.has-error .input:focus {
-  border-color: var(--red);
-  box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.14);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--red) 14%, transparent);
 }
 .form-grid {
   display: grid;
@@ -663,26 +665,26 @@ select.input {
   height: 30px;
   padding: 0 12px;
   border-radius: 15px;
-  border: 1px solid var(--sep);
+  border: 1px solid var(--line);
   background: #fff;
   font-size: 13px;
   cursor: pointer;
   transition: all 0.15s;
 }
 .chip:hover {
-  border-color: rgba(0, 0, 0, 0.18);
+  border-color: var(--brand-l);
 }
 .chip.on {
-  background: var(--brand);
-  border-color: var(--brand);
-  color: #fff;
+  background: var(--brand-t);
+  border-color: var(--brand-l);
+  color: var(--brand);
 }
 .switch {
   appearance: none;
   width: 40px;
   height: 24px;
   border-radius: 12px;
-  background: rgba(120, 120, 128, 0.22);
+  background: var(--line);
   position: relative;
   cursor: pointer;
   transition: background 0.2s;
@@ -704,7 +706,7 @@ select.input {
     width 0.2s var(--ease-out);
 }
 .switch:checked {
-  background: var(--green);
+  background: var(--brand);
 }
 .switch:checked::after {
   transform: translateX(16px);
@@ -727,7 +729,7 @@ select.input {
 }
 .switch:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 4px rgba(52, 199, 89, 0.22);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 22%, transparent);
 }
 
 /* 勾选框、单选框：全系统统一（.switch 除外） */
@@ -739,7 +741,7 @@ input[type='radio'] {
   width: 18px;
   height: 18px;
   margin: 0;
-  border: 1.5px solid rgba(60, 60, 67, 0.3);
+  border: 1.5px solid #c9cdd4;
   background: #fff;
   cursor: pointer;
   vertical-align: middle;
@@ -764,7 +766,7 @@ input[type='checkbox']:not(.switch):focus-visible,
 input[type='radio']:focus-visible {
   outline: none;
   border-color: var(--brand);
-  box-shadow: 0 0 0 4px rgba(15, 123, 108, 0.22);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 22%, transparent);
 }
 input[type='checkbox']:not(.switch):active,
 input[type='radio']:active {
@@ -837,7 +839,7 @@ input[type='radio']:disabled {
 input[type='checkbox']:not(.switch):disabled:not(:checked):not(:indeterminate),
 input[type='radio']:disabled:not(:checked) {
   background: var(--fill2);
-  border-color: rgba(60, 60, 67, 0.2);
+  border-color: var(--line);
 }
 
 /* 分段控件 */
@@ -845,7 +847,7 @@ input[type='radio']:disabled:not(:checked) {
   position: relative;
   display: inline-flex;
   padding: 2px;
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--fill);
   gap: 2px;
 }
@@ -854,7 +856,7 @@ input[type='radio']:disabled:not(:checked) {
   top: 2px;
   left: 0;
   height: 28px;
-  border-radius: 8px;
+  border-radius: 6px;
   background: #fff;
   box-shadow:
     0 1px 3px rgba(0, 0, 0, 0.1),
@@ -868,7 +870,7 @@ input[type='radio']:disabled:not(:checked) {
   height: 28px;
   padding: 0 14px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 6px;
   background: transparent;
   font-size: 13px;
   font-weight: 500;
@@ -878,7 +880,7 @@ input[type='radio']:disabled:not(:checked) {
   white-space: nowrap;
 }
 .seg button.on {
-  color: var(--label);
+  color: var(--brand);
 }
 
 .toolbar {
@@ -897,9 +899,9 @@ input[type='radio']:disabled:not(:checked) {
   gap: 6px;
   height: 32px;
   padding: 0 12px;
-  border-radius: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
   background: #fff;
-  box-shadow: var(--shadow);
   color: var(--label3);
   min-width: 240px;
 }
@@ -922,7 +924,8 @@ input[type='radio']:disabled:not(:checked) {
   font-size: 12px;
   font-weight: 500;
   color: var(--label3);
-  padding: 12px 16px 10px;
+  padding: 11px 16px;
+  background: var(--head);
   border-bottom: 1px solid var(--sep);
   white-space: nowrap;
 }
@@ -950,7 +953,7 @@ input[type='radio']:disabled:not(:checked) {
   transition: background 0.12s;
 }
 .table tr.clickable:hover {
-  background: rgba(0, 0, 0, 0.022);
+  background: var(--head);
 }
 .table tr.row-off {
   opacity: 0.5;
@@ -993,7 +996,7 @@ input[type='radio']:disabled:not(:checked) {
   position: fixed;
   inset: 0;
   /* 不用全屏 backdrop-filter：每帧都要重新模糊整屏，集显电脑上弹窗进出会掉帧 */
-  background: rgba(0, 0, 0, 0.32);
+  background: rgba(31, 35, 41, 0.28);
   display: grid;
   place-items: center;
   z-index: 100;
@@ -1004,8 +1007,8 @@ input[type='radio']:disabled:not(:checked) {
   max-width: 100%;
   max-height: calc(100vh - 48px);
   background: #fff;
-  border-radius: 18px;
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.25);
+  border-radius: var(--r);
+  box-shadow: 0 16px 48px rgba(31, 35, 41, 0.16);
   display: flex;
   flex-direction: column;
   animation: pop 0.36s var(--ease-out);
@@ -1094,20 +1097,22 @@ details.more summary {
   pointer-events: none;
 }
 .toast {
-  padding: 10px 18px;
-  border-radius: 22px;
-  background: rgba(29, 29, 31, 0.9);
-  backdrop-filter: blur(12px);
-  color: #fff;
+  padding: 9px 16px;
+  border-radius: 9px;
+  border: 1px solid var(--sep);
+  background: #fff;
+  color: var(--label);
   font-size: 13.5px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 8px 24px rgba(31, 35, 41, 0.1);
   animation: drop 0.34s var(--ease-out);
 }
 .toast.leaving {
   animation: rise-out 0.2s var(--ease-in) forwards;
 }
 .toast.err {
-  background: rgba(215, 0, 21, 0.92);
+  border-color: color-mix(in srgb, var(--red) 25%, transparent);
+  background: #fef1f1;
+  color: var(--red);
 }
 @keyframes drop {
   from {
@@ -1213,7 +1218,7 @@ details.more summary {
   gap: 8px;
   min-height: 240px;
   padding: 32px;
-  border: 1.5px dashed rgba(0, 0, 0, 0.16);
+  border: 1.5px dashed var(--line);
   border-radius: var(--r);
   background: var(--card);
   cursor: pointer;
@@ -1236,7 +1241,7 @@ details.more summary {
   width: 56px;
   height: 56px;
   margin-bottom: 4px;
-  border-radius: 16px;
+  border-radius: 12px;
   background: var(--brand-t);
   color: var(--brand);
 }
@@ -1271,7 +1276,7 @@ details.more summary {
   font-weight: 600;
 }
 .imp-table .imp-err td {
-  background: rgba(255, 59, 48, 0.04);
+  background: color-mix(in srgb, var(--red) 4%, transparent);
 }
 .imp-why {
   min-width: 220px;

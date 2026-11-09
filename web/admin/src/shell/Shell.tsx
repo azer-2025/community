@@ -1,5 +1,5 @@
 import { Siren } from 'lucide-react';
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { matchPath, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import type { Alert } from '../api/alerts';
 import { api } from '../api/client';
@@ -54,8 +54,8 @@ export default function Shell() {
                 const n = item.badge ? counts[item.badge] : 0;
                 return (
                   <NavLink key={item.path} to={item.path} end={item.path === '/'} className="nav-item">
-                    <i className="nav-ic" style={{ '--c': item.color } as CSSProperties}>
-                      <item.icon size={14} strokeWidth={2.2} />
+                    <i className="nav-ic">
+                      <item.icon size={17} strokeWidth={1.9} />
                     </i>
                     <span>{item.label}</span>
                     {n > 0 && <b className={`nav-badge${item.badge === 'alerts' ? ' hot' : ''}`}>{n}</b>}
