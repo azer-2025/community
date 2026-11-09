@@ -178,6 +178,7 @@ function ElderForm({
 }) {
   const [f, setF] = useState({
     house_id: elder?.house_id ?? 0,
+    resident_id: elder?.resident_id ?? null,
     name: elder?.name ?? '',
     age: elder?.age ?? 75,
     phone: elder?.phone ?? '',
@@ -191,6 +192,7 @@ function ElderForm({
   const [contacts, setContacts] = useState<Contact[]>(
     elder?.contacts.length ? elder.contacts : [{ name: '', phone: '', relation: '儿子' }],
   );
+  const houseResidents = houses.find((h) => h.id === f.house_id)?.residents ?? [];
   const setC = (i: number, patch: Partial<Contact>) =>
     setContacts(contacts.map((c, j) => (i === j ? { ...c, ...patch } : c)));
   const badContact = contacts.findIndex((c) => !c.name.trim() || !isMobile(c.phone));
@@ -258,11 +260,30 @@ function ElderForm({
             />
           </Field>
           <Field label="房屋" required error={v.err('house_id')}>
-            <select className="input" value={f.house_id} onChange={(e) => setF({ ...f, house_id: +e.target.value })}>
+            <select
+              className="input"
+              value={f.house_id}
+              onChange={(e) => setF({ ...f, house_id: +e.target.value, resident_id: null })}
+            >
               <option value={0}>选择房屋</option>
               {houses.map((h) => (
                 <option key={h.id} value={h.id}>
                   {h.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="老人本人在台账里是" hint="用药、问诊靠它找到这份档案和家属">
+            <select
+              className="input"
+              value={f.resident_id ?? 0}
+              disabled={!f.house_id}
+              onChange={(e) => setF({ ...f, resident_id: +e.target.value || null })}
+            >
+              <option value={0}>不在居民档案里</option>
+              {houseResidents.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}（{r.relation}）
                 </option>
               ))}
             </select>

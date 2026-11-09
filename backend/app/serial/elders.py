@@ -13,6 +13,7 @@ def elder_out(e: Elder, detail: bool = False) -> dict:
         "lives_alone": e.lives_alone,
         "house": e.house.label,
         "house_id": e.house_id,
+        "resident_id": e.resident_id,
         "device_id": e.device_id,
         "checkin_time": e.checkin_time,
         "last_checkin": e.last_checkin.isoformat() if e.last_checkin else None,
