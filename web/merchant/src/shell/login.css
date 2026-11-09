@@ -1,0 +1,231 @@
+/* 登录、申请入驻、审核状态页（从后台 shell/login.css 复制后改，D-201） */
+
+.boot {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+}
+
+.form-error {
+  color: var(--red);
+  font-size: 13px;
+  margin: -2px 0 10px;
+}
+
+/* ---------- 登录 ---------- */
+.login {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(1200px 600px at 20% -10%, rgba(15, 123, 108, 0.16), transparent 60%),
+    radial-gradient(900px 500px at 110% 110%, rgba(48, 176, 199, 0.14), transparent 60%), var(--bg);
+  padding: 24px;
+}
+.login-card {
+  width: 380px;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(20px);
+  border-radius: 24px;
+  box-shadow: var(--shadow-lift);
+  padding: 36px 32px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: center;
+}
+.login-card h1 {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.login-card > p {
+  margin: -8px 0 10px;
+}
+.login-card .input {
+  height: 44px;
+  border-radius: 12px;
+  font-size: 15px;
+  text-align: left;
+}
+.brand-mark {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  margin: 0 auto 14px;
+  background: linear-gradient(145deg, #f5a524, #e07b00);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 10px rgba(224, 123, 0, 0.35);
+}
+.brand-mark svg {
+  width: 30px;
+  height: 30px;
+}
+.brand-mark path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+.brand-mark rect {
+  fill: #fff;
+}
+.code-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+.code-row .btn {
+  height: 44px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+.dev-code {
+  margin: -4px 0 0;
+  font-size: 12.5px;
+  color: var(--orange);
+  text-align: left;
+}
+.login-alt {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--label3);
+}
+.login-alt .link {
+  margin-left: 4px;
+}
+
+/* 申请入驻、审核状态：卡片更宽，左对齐 */
+.login.apply {
+  place-items: start center;
+}
+.login-card.wide {
+  width: 520px;
+  max-width: 100%;
+  text-align: left;
+}
+.login-card .back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  color: var(--label2);
+  font-size: 13px;
+  padding: 0;
+  cursor: pointer;
+}
+.apply-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.form-sec {
+  margin: 10px 0 -2px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.form-note {
+  margin: -6px 0 0;
+  font-size: 12.5px;
+  color: var(--label3);
+}
+.review-state {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 16px;
+  border-radius: 14px;
+  background: rgba(255, 149, 0, 0.1);
+  color: #b25e00;
+}
+.review-state.rejected {
+  background: rgba(255, 59, 48, 0.08);
+  color: var(--red);
+}
+.review-state svg {
+  flex: none;
+  margin-top: 2px;
+}
+.review-state strong {
+  display: block;
+  font-size: 16px;
+}
+.review-state span {
+  display: block;
+  margin-top: 4px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--label2);
+}
+.summary {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--fill2);
+}
+.summary > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13.5px;
+}
+.summary span {
+  color: var(--label3);
+}
+.summary b {
+  font-weight: 500;
+  text-align: right;
+}
+.license {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.license img {
+  width: 100%;
+  max-height: 280px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: var(--fill2);
+}
+.license-none {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--fill2);
+  color: var(--label3);
+  font-size: 13px;
+}
+.row-btns {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 10px;
+}
+.row-btns .btn:only-child {
+  grid-column: 1 / -1;
+}
+.logout {
+  align-self: center;
+  margin-top: 6px;
+  color: var(--label3);
+}
+@media (max-width: 560px) {
+  .login {
+    padding: 0;
+  }
+  .login-card,
+  .login-card.wide {
+    width: 100%;
+    min-height: 100vh;
+    border-radius: 0;
+    padding: 28px 20px calc(28px + env(safe-area-inset-bottom));
+    box-shadow: none;
+  }
+}

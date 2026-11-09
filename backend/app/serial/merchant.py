@@ -46,3 +46,28 @@ def merchant_detail(m: Merchant, users: list[MerchantUser], license_url: str | N
             for u in users
         ],
     }
+
+
+def me_out(user: MerchantUser, license_url: str | None) -> dict:
+    """商户端：当前账号和所在商户。待审核、已驳回时页面按 status 显示审核状态和驳回原因。"""
+    m = user.merchant
+    return {
+        "user": {
+            "id": user.id,
+            "name": user.name,
+            "phone": user.phone,
+            "role": user.role,
+            "role_name": ROLES[user.role],
+        },
+        "merchant": {
+            **merchant_brief(m),
+            "usable": STATUS[m.status][2],
+            "reject_reason": m.reject_reason,
+            "license_url": license_url,
+            "store_list": [
+                {"id": s.id, "name": s.name, "address": s.address, "phone": s.phone, "hours": s.hours}
+                for s in m.stores
+                if user.store_id in (None, s.id)
+            ],
+        },
+    }

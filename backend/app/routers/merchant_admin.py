@@ -13,8 +13,8 @@ from ..models.storage import StoredFile
 from ..rules.merchant import CATEGORIES, REASON_MAX, REVIEW, ROLES, STATUS
 from ..serial.merchant import merchant_brief, merchant_detail
 from ..services import merchant as svc
+from ..storage import client as storage
 from ..storage.buckets import BUCKETS
-from ..storage.client import temp_link
 
 router = APIRouter(prefix="/api/merchants", tags=["商户审核"])
 managers = require("manager")
@@ -67,7 +67,7 @@ def _detail(db: Session, m: Merchant) -> dict:
         select(MerchantUser).where(MerchantUser.merchant_id == m.id).order_by(MerchantUser.role.desc(), MerchantUser.id)
     ).all()
     photo = db.get(StoredFile, m.license_file_id) if m.license_file_id else None
-    url = temp_link(BUCKETS["merchant"], photo.key) if photo else None
+    url = storage.temp_link(BUCKETS["merchant"], photo.key) if photo else None
     return merchant_detail(m, list(users), url)
 
 
