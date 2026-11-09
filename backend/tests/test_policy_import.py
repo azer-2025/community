@@ -78,6 +78,9 @@ def test_wave1_imports_whole(c, mgr):
         residents = db.scalars(select(Policy).where(Policy.audience == "居民", Policy.code.like("R00%"))).all()
         assert len(residents) == 44
         assert sum(1 for x in residents if x.conditions) >= 30  # B2-41
+        enterprises = db.scalars(select(Policy).where(Policy.audience == "企业", Policy.code.like("E00%"))).all()
+        assert len(enterprises) == 22
+        assert sum(1 for x in enterprises if x.conditions) >= 15  # B2-65
         r1 = db.scalar(select(Policy).where(Policy.code == "R0001"))
         assert r1.amount == 500 and r1.effective_from.isoformat() == "2020-01-01" and r1.status == "待核对"
         assert [(x.field, x.op, x.value) for x in r1.conditions][0] == ("年龄", "≥", "80")
