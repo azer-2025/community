@@ -45,7 +45,9 @@ class LifeProvider(Base):
     status: Mapped[str] = mapped_column(String(4), default="待审核", index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     workers: Mapped[list["LifeWorker"]] = relationship(cascade="all, delete-orphan", order_by="LifeWorker.id")
-    prices: Mapped[list["LifePrice"]] = relationship(cascade="all, delete-orphan", order_by="LifePrice.id")
+    prices: Mapped[list["LifePrice"]] = relationship(
+        cascade="all, delete-orphan", order_by="LifePrice.id", back_populates="provider"
+    )
 
 
 class LifeWorker(Base):
@@ -77,3 +79,4 @@ class LifePrice(Base):
     excludes: Mapped[str] = mapped_column(String(200), default="")
     duration_minutes: Mapped[int] = mapped_column(Integer, default=60)  # 预计时长，用来占时段
     note: Mapped[str] = mapped_column(Text, default="")  # 居民端详情页显示
+    provider: Mapped[LifeProvider] = relationship(back_populates="prices")
