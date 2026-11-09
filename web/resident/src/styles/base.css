@@ -4,9 +4,10 @@
  */
 :root {
   /* 颜色 */
-  --brand: #0f7b6c;
-  --brand-h: #0b6a5d;
-  --brand-t: #e7f2f0;
+  /* 主色蓝，和管理后台、企业端同一套（D-210） */
+  --brand: #3370ff;
+  --brand-h: #245bdb;
+  --brand-t: #ebf1ff;
   --bg: #f5f5f7;
   --card: #fff;
   --label: #1d1d1f;
@@ -18,8 +19,8 @@
   --red-t: #ffeceb;
   --orange: #a85a00;
   --orange-t: #fff2e0;
-  --blue: #0062cc;
-  --blue-t: #e8f2ff;
+  --blue: #3370ff;
+  --blue-t: #ebf1ff;
   --green: #1f7a36;
   --green-t: #e6f6ea;
 
