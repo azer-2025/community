@@ -140,14 +140,6 @@
   z-index: 100;
   background: rgba(0, 0, 0, 0.06);
 }
-.dm-edge-grab {
-  position: absolute;
-  left: 0;
-  top: 120px;
-  bottom: 120px;
-  width: 14px;
-  z-index: 60;
-}
 
 /* ---------- 导航栈（Stack.tsx）：对话页在底，服务/工单/我的从右边推进来 ---------- */
 .dm-base,
@@ -247,6 +239,8 @@
   position: absolute;
   inset: 0;
   overflow-y: auto;
+  /* 只把竖向滚动交给浏览器，横向滑动留给抽屉（不写的话浏览器会接走横滑、抽屉收不到） */
+  touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
   padding: calc(var(--top) + 66px) 0 calc(var(--bottom) + 110px);
 }

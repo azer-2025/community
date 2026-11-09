@@ -667,8 +667,10 @@ function DrawerFrame({
   const g = useRef<{ x: number; y: number; p0: number; t: number; v: number; locked: boolean | null } | null>(null);
   const p = drag ?? (open ? 1 : 0);
 
-  const down = (e: RPointerEvent, fromEdge: boolean) => {
-    if (!open && !fromEdge) return;
+  /** 关着时在对话页任何地方往右滑都能拉开（像 ChatGPT）；横向滚动的卡片、弹层、输入框里的手势留给它们自己 */
+  const OWN_GESTURE = '.dm-opts, .dm-sheet, .dm-pop, .dm-more, input';
+  const down = (e: RPointerEvent) => {
+    if (!open && (e.target as HTMLElement).closest(OWN_GESTURE)) return;
     g.current = { x: e.clientX, y: e.clientY, p0: open ? 1 : 0, t: e.timeStamp, v: 0, locked: null };
   };
   const move = (e: RPointerEvent) => {
@@ -678,7 +680,8 @@ function DrawerFrame({
     const dy = e.clientY - s.y;
     if (s.locked === null) {
       if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-      s.locked = Math.abs(dx) > Math.abs(dy);
+      // 横向为主才算拉抽屉；关着时只认往右，开着时只认往左
+      s.locked = Math.abs(dx) > Math.abs(dy) && (s.p0 === 0 ? dx > 0 : dx < 0);
       if (s.locked) (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     }
     if (!s.locked) return;
@@ -706,12 +709,13 @@ function DrawerFrame({
       <aside
         className="dm-drawer"
         style={{ width, transform: `translateX(${(p - 1) * 0.3 * width}px)`, transition: anim }}
-        onPointerDown={(e) => down(e, false)}
+        onPointerDown={down}
       >
         <DrawerBody close={() => setOpen(false)} />
       </aside>
       <div
         className={`dm-main${p > 0 ? ' pushed' : ''}`}
+        onPointerDown={down}
         style={{
           transform: `translateX(${p * width}px) scale(${1 - p * 0.06})`,
           borderRadius: `${p * 34}px`,
@@ -724,11 +728,9 @@ function DrawerFrame({
             aria-label="关上菜单"
             className="dm-main-cover"
             style={{ opacity: p }}
-            onPointerDown={(e) => down(e, false)}
             onClick={() => drag === null && setOpen(false)}
           />
         )}
-        {!open && <div className="dm-edge-grab" onPointerDown={(e) => down(e, true)} />}
       </div>
     </div>
   );
