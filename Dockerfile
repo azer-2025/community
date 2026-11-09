@@ -25,6 +25,8 @@ WORKDIR /app/backend
 COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir --index-url "${PIP_INDEX_URL}" -r requirements.txt
 COPY backend/ ./
+# 智能体定义、绘画风格、FAQ 知识库在 agents/，中台按 AGENTS_DIR=/app/agents 读
+COPY agents/ /app/agents/
 COPY --from=admin /src/dist /app/web/admin/dist
 COPY --from=resident /src/dist /app/web/resident/dist
 ENV ADMIN_DIST=/app/web/admin/dist RESIDENT_DIST=/app/web/resident/dist

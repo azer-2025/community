@@ -1,7 +1,7 @@
 import { type ComponentType, type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import Chat from './Chat';
-import { Mine, Services, Tickets } from './Pages';
+import { Mine, Services, TabBar, Tickets } from './Pages';
 
 /**
  * 演示页的导航栈（照 iOS 的 push / pop）：
@@ -12,6 +12,8 @@ import { Mine, Services, Tickets } from './Pages';
  */
 
 const PAGES = { svc: Services, tickets: Tickets, mine: Mine } satisfies Record<string, ComponentType>;
+/** 底部菜单里的位置（0 是管家） */
+const TAB_INDEX: Record<PageKey, number> = { svc: 1, tickets: 2, mine: 3 };
 type PageKey = keyof typeof PAGES;
 
 /** '/demo/tickets' → 'tickets'；'/demo/' → null（对话页）；认不出的返回 undefined */
@@ -177,6 +179,11 @@ export default function Stack() {
           </div>
         );
       })}
+      <TabBar
+        active={shown ? TAB_INDEX[shown] : 0}
+        offset={shown === null ? '110%' : `${drag ?? 0}px`}
+        dragging={dragging}
+      />
     </>
   );
 }

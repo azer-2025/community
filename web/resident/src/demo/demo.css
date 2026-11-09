@@ -173,13 +173,10 @@
 }
 .dm-layer.fade {
   box-shadow: none;
-  transition:
-    opacity 0.26s ease,
-    transform 0.26s ease;
+  transition: opacity 0.26s ease;
 }
 .dm-layer.fade.pre {
   opacity: 0;
-  transform: scale(0.985);
 }
 .dm-base.drag,
 .dm-base.drag .dm-base-dim,
@@ -1175,6 +1172,7 @@
 }
 .dm-tabfade {
   position: absolute;
+  transition: transform 0.5s var(--spring);
   left: 0;
   right: 0;
   bottom: 0;
@@ -1185,6 +1183,7 @@
 }
 .dm-tabs {
   position: absolute;
+  transition: transform 0.5s var(--spring);
   left: 16px;
   right: 16px;
   bottom: calc(var(--bottom) + 10px);
@@ -1196,6 +1195,7 @@
   padding: 0 5px;
 }
 .dm-tab {
+  position: relative;
   flex: 1;
   height: 52px;
   border-radius: 26px;
@@ -1213,8 +1213,19 @@
     transform 0.1s ease-out;
 }
 .dm-tab.on {
-  background: rgba(120, 120, 128, 0.13);
   font-weight: 600;
+}
+/* 选中底色只有一块，切标签时滑过去 */
+.dm-tab-pill {
+  position: absolute;
+  left: 5px;
+  top: 5px;
+  width: calc((100% - 10px) / 4);
+  height: 52px;
+  border-radius: 26px;
+  background: rgba(120, 120, 128, 0.13);
+  transition: transform 0.45s var(--spring);
+  pointer-events: none;
 }
 .dm-grid {
   display: grid;
