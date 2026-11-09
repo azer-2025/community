@@ -19,8 +19,13 @@
   --bottom: env(safe-area-inset-bottom, 0px);
   --spring: cubic-bezier(0.32, 0.72, 0, 1);
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  /* 跟可见区域一样高：键盘弹起时输入框贴着键盘，顶栏不被推出屏幕（DemoApp 的 useVisualViewport） */
+  height: var(--dm-vh, 100%);
   overflow: hidden;
+  touch-action: manipulation;
   background: var(--bg);
   color: var(--l1);
   font-family:
@@ -35,6 +40,10 @@
 }
 .dm-big {
   --s: 1.2;
+}
+/* 键盘起来时底部安全区被键盘盖住了，不再留白 */
+:root.dm-kb .dm {
+  --bottom: 0px;
 }
 :where(.dm) button,
 :where(.dm) a {
@@ -138,6 +147,63 @@
   bottom: 120px;
   width: 14px;
   z-index: 60;
+}
+
+/* ---------- 导航栈（Stack.tsx）：对话页在底，服务/工单/我的从右边推进来 ---------- */
+.dm-base,
+.dm-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #fff;
+}
+.dm-base {
+  transition: transform 0.5s var(--spring);
+}
+.dm-base-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 300;
+  background: rgba(0, 0, 0, 0.1);
+  pointer-events: none;
+  transition: opacity 0.5s var(--spring);
+}
+.dm-layer {
+  z-index: 10;
+  box-shadow:
+    -1px 0 0 rgba(0, 0, 0, 0.04),
+    -12px 0 36px rgba(0, 0, 0, 0.1);
+  transition: transform 0.5s var(--spring);
+}
+.dm-layer.slide.pre,
+.dm-layer.slide.out {
+  transform: translateX(100%);
+}
+.dm-layer.fade {
+  box-shadow: none;
+  transition:
+    opacity 0.26s ease,
+    transform 0.26s ease;
+}
+.dm-layer.fade.pre {
+  opacity: 0;
+  transform: scale(0.985);
+}
+.dm-base.drag,
+.dm-base.drag .dm-base-dim,
+.dm-layer.drag {
+  transition: none;
+}
+/* 标签切换：新页在上面淡入，旧页不动、等新页完全盖住再卸掉（两层一起变淡会透出底下的对话页） */
+/* 左边缘返回：窄条，不挡页面里的按钮 */
+.dm-back-grab {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 18px;
+  z-index: 60;
+  touch-action: none;
 }
 
 /* ---------- 对话页 ---------- */
@@ -710,16 +776,23 @@
     0 18px 50px rgba(0, 0, 0, 0.16),
     inset 0 1px 0 #fff;
   opacity: 0;
-  transform: scale(0.6);
+  transform: scale(0.25);
+  filter: blur(10px);
   pointer-events: none;
   transition:
-    transform 0.42s var(--spring),
-    opacity 0.2s ease;
+    transform 0.3s var(--spring),
+    opacity 0.18s ease,
+    filter 0.2s ease;
 }
 .dm-pop.on {
   opacity: 1;
   transform: none;
+  filter: none;
   pointer-events: auto;
+  transition:
+    transform 0.5s var(--spring),
+    opacity 0.22s ease,
+    filter 0.32s ease;
 }
 .dm-pi {
   width: 100%;
@@ -766,8 +839,26 @@
   box-shadow:
     0 0 0 0.5px rgba(0, 0, 0, 0.08),
     0 18px 50px rgba(0, 0, 0, 0.16);
-  transform-origin: 90% 0;
-  animation: dm-pop 0.35s var(--spring);
+  /* 从 ··· 按钮的位置长出来：原点对准按钮中心 */
+  transform-origin: calc(100% - 23px) -31px;
+  opacity: 0;
+  transform: scale(0.2);
+  filter: blur(10px);
+  pointer-events: none;
+  transition:
+    transform 0.3s var(--spring),
+    opacity 0.18s ease,
+    filter 0.2s ease;
+}
+.dm-more.on {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  pointer-events: auto;
+  transition:
+    transform 0.5s var(--spring),
+    opacity 0.22s ease,
+    filter 0.32s ease;
 }
 .dm-more button,
 .dm-more a {
@@ -783,12 +874,6 @@
 .dm-more button:active,
 .dm-more a:active {
   background: rgba(120, 120, 128, 0.12);
-}
-@keyframes dm-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.7);
-  }
 }
 
 /* 分享面板 */

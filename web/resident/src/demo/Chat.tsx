@@ -132,15 +132,14 @@ export default function Chat() {
             <Ellipsis size={22} strokeWidth={1.7} />
           </button>
         </div>
-        {more && (
-          <MoreMenu
-            close={() => setMore(false)}
-            restart={() => {
-              setMsgs([]);
-              setMore(false);
-            }}
-          />
-        )}
+        <MoreMenu
+          open={more}
+          close={() => setMore(false)}
+          restart={() => {
+            setMsgs([]);
+            setMore(false);
+          }}
+        />
 
         <div className="dm-scroll" ref={scroller}>
           {msgs.length === 0 ? (
@@ -379,26 +378,24 @@ function Message({
         <RichText text={reply.text.slice(0, shown)} />
       )}
       {done && reply.cards && (
-        <>
-          <div className="dm-opts">
-            {reply.cards.map((c) => (
-              <div key={c.title} className="dm-opt">
-                <div className="dm-opt-k">
-                  <em>{c.tag}</em>
-                  {c.meta}
-                </div>
-                <b>{c.title}</b>
-                <small>{c.desc}</small>
-                <div className="dm-opt-go">
-                  <span>{c.price}</span>
-                  <button className={`dm-btn dm-btn-s${c.primary ? '' : ' dm-btn-l'}`} onClick={() => onCard(c)}>
-                    {c.button}
-                  </button>
-                </div>
+        <div className="dm-opts">
+          {reply.cards.map((c) => (
+            <div key={c.title} className="dm-opt">
+              <div className="dm-opt-k">
+                <em>{c.tag}</em>
+                {c.meta}
               </div>
-            ))}
-          </div>
-        </>
+              <b>{c.title}</b>
+              <small>{c.desc}</small>
+              <div className="dm-opt-go">
+                <span>{c.price}</span>
+                <button className={`dm-btn dm-btn-s${c.primary ? '' : ' dm-btn-l'}`} onClick={() => onCard(c)}>
+                  {c.button}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
       )}
       {done && (
         <div className="dm-acts">
@@ -472,7 +469,7 @@ function Composer({
   return (
     <>
       <button aria-label="关闭" className={`dm-scrim${plus ? ' on' : ''}`} onClick={() => setPlus(false)} />
-      <div className={`dm-pop${plus ? ' on' : ''}`}>
+      <div className={`dm-pop${plus ? ' on' : ''}`} inert={!plus}>
         {items.map((it) => (
           <button key={it.label} className="dm-pi" onClick={it.act}>
             <span className="dm-pi-c">{it.icon}</span>
@@ -539,11 +536,12 @@ function Composer({
 
 /* ---------------- 右上角更多 ---------------- */
 
-function MoreMenu({ close, restart }: { close: () => void; restart: () => void }) {
+/** 从 ··· 按钮里长出来、缩回去（一直挂着，开关只换 class，收起也有动画） */
+function MoreMenu({ open, close, restart }: { open: boolean; close: () => void; restart: () => void }) {
   return (
     <>
-      <button aria-label="关闭" className="dm-scrim on dm-clear" onClick={close} />
-      <div className="dm-more">
+      <button aria-label="关闭" className={`dm-scrim dm-clear${open ? ' on' : ''}`} onClick={close} />
+      <div className={`dm-more${open ? ' on' : ''}`} inert={!open}>
         <button onClick={restart}>
           <RotateCcw size={18} />
           重新开始演示
@@ -692,7 +690,7 @@ function DrawerFrame({
   const up = () => {
     const s = g.current;
     g.current = null;
-    if (!s || !s.locked || drag === null) {
+    if (!s?.locked || drag === null) {
       setDrag(null);
       return;
     }
@@ -740,9 +738,10 @@ function DrawerBody({ close }: { close: () => void }) {
   const nav = useNavigate();
   const toast = useToast();
   const { home } = useHome();
+  // 抽屉合上和新页推进来同时发生，不等
   const go = (to: string) => {
     close();
-    window.setTimeout(() => nav(to), 200);
+    nav(to);
   };
   return (
     <div className="dm-dbody">

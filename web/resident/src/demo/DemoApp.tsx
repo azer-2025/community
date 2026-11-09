@@ -1,9 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { type DemoHome, demoApi, LOGIN_URL } from './api';
-import Chat from './Chat';
-import { Mine, Services, Tickets } from './Pages';
+import Stack from './Stack';
 import { ToastLayer } from './ui';
 import './demo.css';
 
@@ -41,8 +39,42 @@ function useManifest() {
   }, []);
 }
 
+/**
+ * 键盘弹起时让整页正好等于可见区域（iOS 默认把整页往上推，顶栏被推出屏幕、输入框和键盘之间空一截）：
+ * 高度跟 visualViewport 走，页面被系统滚动了就滚回去；同时关掉 body 的橡皮筋回弹，只让里面的列表滚。
+ */
+function useVisualViewport() {
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const root = document.documentElement;
+    const body = document.body;
+    const old = { rootOver: root.style.overscrollBehavior, bodyOver: body.style.overflow };
+    root.style.overscrollBehavior = 'none';
+    body.style.overflow = 'hidden';
+    if (!vv) return;
+    const fit = () => {
+      root.style.setProperty('--dm-vh', `${vv.height}px`);
+      // 键盘起来时底部安全区被键盘盖住，不用再留
+      root.classList.toggle('dm-kb', window.innerHeight - vv.height > 120);
+      if (window.scrollY !== 0) window.scrollTo(0, 0);
+    };
+    fit();
+    vv.addEventListener('resize', fit);
+    vv.addEventListener('scroll', fit);
+    return () => {
+      vv.removeEventListener('resize', fit);
+      vv.removeEventListener('scroll', fit);
+      root.style.removeProperty('--dm-vh');
+      root.classList.remove('dm-kb');
+      root.style.overscrollBehavior = old.rootOver;
+      body.style.overflow = old.bodyOver;
+    };
+  }, []);
+}
+
 export default function DemoApp() {
   useManifest();
+  useVisualViewport();
   const [home, setHome] = useState<DemoHome | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [big, setBig] = useState(false);
@@ -65,13 +97,7 @@ export default function DemoApp() {
     <HomeCtx.Provider value={{ home, reload, big, setBig }}>
       <ToastLayer>
         <div className={`dm${big ? ' dm-big' : ''}`}>
-          <Routes>
-            <Route index element={<Chat />} />
-            <Route path="svc" element={<Services />} />
-            <Route path="tickets" element={<Tickets />} />
-            <Route path="mine" element={<Mine />} />
-            <Route path="*" element={<Navigate to="/demo/" replace />} />
-          </Routes>
+          <Stack />
         </div>
       </ToastLayer>
     </HomeCtx.Provider>
