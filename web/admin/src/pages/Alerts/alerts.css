@@ -27,7 +27,7 @@
   }
   50% {
     box-shadow:
-      0 0 0 4px rgba(255, 59, 48, 0.14),
+      0 0 0 4px color-mix(in srgb, var(--red) 14%, transparent),
       var(--shadow);
   }
 }
@@ -54,11 +54,11 @@
   border-radius: 10px;
   display: grid;
   place-items: center;
-  background: rgba(255, 149, 0, 0.14);
+  background: color-mix(in srgb, var(--orange) 14%, transparent);
   color: var(--orange);
 }
 .k-sos .alert-ic {
-  background: rgba(255, 59, 48, 0.12);
+  background: color-mix(in srgb, var(--red) 12%, transparent);
   color: var(--red);
 }
 .elder-line {
@@ -70,7 +70,6 @@
   width: 42px;
   height: 42px;
   font-size: 16px;
-  background: linear-gradient(145deg, #ff8fa8, #ff2d55);
 }
 .elder-line strong {
   display: block;
@@ -92,8 +91,8 @@
   font-size: 13px;
   padding: 8px 12px;
   border-radius: 10px;
-  background: rgba(255, 149, 0, 0.09);
-  color: #9a4b00;
+  background: color-mix(in srgb, var(--orange) 9%, transparent);
+  color: var(--orange);
 }
 .contacts {
   list-style: none;

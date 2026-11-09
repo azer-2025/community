@@ -73,12 +73,7 @@ function rangeOf(p: Preset): [string, string] {
   return [ymd(new Date(t.getFullYear(), t.getMonth() - 1, 1)), ymd(new Date(t.getFullYear(), t.getMonth(), 0))];
 }
 
-const GROUPS: { name: string; color: string }[] = [
-  { name: '报修', color: '#ff9500' },
-  { name: '银发守护', color: '#ff2d55' },
-  { name: '居民服务', color: '#30b0c7' },
-  { name: '平台', color: '#5856d6' },
-];
+const GROUPS = ['报修', '银发守护', '居民服务', '平台'];
 const ICONS: Record<string, LucideIcon> = {
   tickets: Wrench,
   ticket_events: ClipboardList,
@@ -120,7 +115,7 @@ export default function Export() {
 
   const groups = useMemo(
     () =>
-      GROUPS.map((g) => ({ ...g, items: cat?.datasets.filter((d) => d.group === g.name) ?? [] })).filter(
+      GROUPS.map((name) => ({ name, items: cat?.datasets.filter((d) => d.group === name) ?? [] })).filter(
         (g) => g.items.length,
       ),
     [cat],
@@ -214,7 +209,7 @@ export default function Export() {
           {groups.map((g) => (
             <section key={g.name} className="ex-group">
               <h3 className="ex-group-title">
-                <i style={{ background: g.color }} />
+                <i />
                 {g.name}
               </h3>
               <div className="ex-grid">
@@ -223,7 +218,7 @@ export default function Export() {
                   return (
                     <article key={d.key} className="ex-card">
                       <header>
-                        <span className="ex-ic" style={{ color: g.color, background: `${g.color}1f` }}>
+                        <span className="ex-ic">
                           <Icon size={20} />
                         </span>
                         <div className="grow">

@@ -60,7 +60,6 @@ export const page: PageDef = {
   path: '/patrol',
   label: '视频巡检',
   icon: Cctv,
-  color: '#34c759',          // 菜单图标底色
   roles: ['manager'],         // 能看到的角色；[] 表示只有平台管理员；admin 能看到全部
   group: '报修',              // 菜单分组，必须是 nav.ts 里 GROUPS 的一个
   order: 30,                  // 组内排序，小的在前；现有页面用 10、20、30…，插在中间用 15、25

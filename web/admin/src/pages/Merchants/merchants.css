@@ -26,7 +26,7 @@
   margin: 12px 0 0;
   padding: 10px 14px;
   border-radius: 10px;
-  background: rgba(255, 59, 48, 0.08);
+  background: color-mix(in srgb, var(--red) 8%, transparent);
   color: var(--red);
   font-size: 13.5px;
 }

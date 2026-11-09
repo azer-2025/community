@@ -5,7 +5,6 @@ import type { ServiceDef } from '../../services';
 export const service: ServiceDef = {
   name: '成员与部门',
   icon: Users,
-  color: '#5856d6',
   group: 'manage',
   order: 20,
   roles: ['admin'],

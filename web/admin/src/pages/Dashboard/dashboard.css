@@ -7,7 +7,7 @@
   color: var(--orange);
 }
 .b-other {
-  background: #9fd8cd;
+  background: var(--brand-l);
 }
 .legend {
   display: flex;
@@ -27,7 +27,7 @@
   background: var(--brand);
 }
 .lg-other {
-  background: #9fd8cd;
+  background: var(--brand-l);
 }
 .hbars {
   display: flex;
@@ -51,7 +51,7 @@
 .hbar i {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #5ec2b2, var(--brand));
+  background: var(--brand);
   border-radius: 4px;
 }
 .hbar b {

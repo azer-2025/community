@@ -5,7 +5,6 @@ import type { ServiceDef } from '../../services';
 export const service: ServiceDef = {
   name: '企业知识库',
   icon: LibraryBig,
-  color: '#0f7b6c',
   group: 'work',
   order: 10,
   load: () => import('./routes'),

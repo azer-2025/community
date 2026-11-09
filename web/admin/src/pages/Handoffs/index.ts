@@ -6,7 +6,6 @@ export const page: PageDef = {
   path: '/handoffs',
   label: '人工坐席',
   icon: Headset,
-  color: '#af52de',
   roles: ['cs'],
   group: '居民服务',
   order: 10,

@@ -10,8 +10,6 @@ export interface PageDef {
   path: string;
   label: string;
   icon: LucideIcon;
-  /** 菜单图标底色 */
-  color: string;
   /** 能看到这个页面的角色；空数组 = 仅平台管理员。admin 能看到全部页面 */
   roles: Role[];
   /** 菜单分组，必须是下面 GROUPS 里的一个 */

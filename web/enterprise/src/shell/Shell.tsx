@@ -1,4 +1,4 @@
-import { type CSSProperties, useState } from 'react';
+import { useState } from 'react';
 import { matchPath, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import type { Role } from '../api/enterprise';
 import { Empty } from '../components';
@@ -37,8 +37,8 @@ export default function Shell() {
                 return (
                   <div key={s.dir}>
                     <NavLink to={s.path} className="nav-item">
-                      <i className="nav-ic" style={{ '--c': s.color } as CSSProperties}>
-                        <s.icon size={14} strokeWidth={2.2} />
+                      <i className="nav-ic">
+                        <s.icon size={17} strokeWidth={1.9} />
                       </i>
                       <span>{s.name}</span>
                     </NavLink>
