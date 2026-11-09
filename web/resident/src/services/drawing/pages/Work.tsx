@@ -108,10 +108,7 @@ function Done({ work, template }: { work: Work; template?: CardTemplate }) {
       {work.kind === 'card' && template ? (
         <CardView template={template} image={image} text={work.text} />
       ) : (
-        <figure className="dr-result">
-          <img src={image} alt={`${work.kind_name} · ${work.style_name}`} />
-          <AiMark />
-        </figure>
+        <Result image={image} thumb={work.thumbs[0]} alt={`${work.kind_name} · ${work.style_name}`} />
       )}
       <p className="dr-caption">
         {work.kind_name} · {work.style_name}
@@ -132,6 +129,23 @@ function Done({ work, template }: { work: Work; template?: CardTemplate }) {
         </Link>
       </div>
     </>
+  );
+}
+
+/** 作品大图：先铺缩略图（小、到得快，也撑住高度），原图下载完再淡入盖上去。 */
+function Result({ image, thumb, alt }: { image?: string; thumb?: string; alt: string }) {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <figure className="dr-result">
+      {thumb && <img src={thumb} alt="" aria-hidden />}
+      <img
+        src={image}
+        alt={alt}
+        className={thumb ? `dr-result-full${loaded ? ' on' : ''}` : undefined}
+        onLoad={() => setLoaded(true)}
+      />
+      <AiMark />
+    </figure>
   );
 }
 

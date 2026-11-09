@@ -6,14 +6,18 @@
   接口只建一条「排队中」的作品就返回，居民端轮询作品看排第几、画好没有。中台只跑一个进程（Dockerfile 里 uvicorn 没开多 worker），
   线程不跨进程；服务重启后，接口被调用时（新建、查看作品）会把线程重新拉起来，接着画剩下的。
 - 居民的照片前端直传进 hys-drawing 桶（A 的 services/storage.py），生成的作品由中台写进同一个桶，作品表只记 stored_file 的编号。
+- 万相出的是 PNG（短边 1536 像素，一张 2.5～4.5 MB），测试服务器出网只有约 1 Mbps，手机要等一两分钟才看得到。所以存之前
+  转成 WebP：原尺寸一张（约 170 KB，作品页看、长按保存），长边 480 像素的缩略图一张（约 20 KB，作品列表用）。
 - 次数按同户算：同一住户组（D-109，services/household.py）的成员共用每月免费次数。
 
 出样图（要 DASHSCOPE_API_KEY，backend/ 下运行，人像在 agents/drawing/samples/）：
 
     python -m app.services.drawing samples                 # 存到 data/ai/avatar-samples/
+    python -m app.services.drawing shrink                  # 把以前存的 PNG 作品转成 WebP、补缩略图（一次性）
 """
 
 import argparse
+import io
 import re
 import tempfile
 import threading
@@ -24,6 +28,7 @@ from pathlib import Path
 
 import httpx
 from botocore.exceptions import BotoCoreError, ClientError
+from PIL import Image, UnidentifiedImageError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -37,7 +42,6 @@ from ..rules.drawing import GREETING_MAX, KINDS, MONTHLY_FREE, cost_of
 from ..schema import ensure_up_to_date
 from ..storage import client as storage
 from ..storage.buckets import BUCKETS
-from ..storage.kinds import HEAD_BYTES, sniff
 from ..storage.kinds import KINDS as FILE_KINDS
 from ..timeutil import cn_day_start, cn_today, utcnow
 from . import household
@@ -48,6 +52,8 @@ SAMPLE_PHOTOS = AGENTS_DIR / "drawing" / "samples"
 BUCKET = BUCKETS["drawing"]
 SECONDS_PER_WORK = 30  # 估排队时间用：实测一张 23～60 秒（2026-11-05）
 DOWNLOAD_ATTEMPTS = 3  # 下结果图偶尔连不上；图已经画好、已经花了钱，多试两次
+WEBP_QUALITY = 82  # 实测 1536×2720 的作品 4.4 MB PNG → 170 KB，放大看和原图分不出
+THUMB_SIDE = 480  # 缩略图长边：列表里一格约 120 点宽，3 倍屏也够
 # 10 张样图（B1-53）：每种风格配不同年龄的人像
 SAMPLES = [
     ("cartoon3d", "f-dad"),
@@ -206,6 +212,37 @@ def store(db: Session, data: bytes, content_type: str, filename: str) -> StoredF
     return f
 
 
+@dataclass(frozen=True)
+class Encoded:
+    full: bytes
+    thumb: bytes
+
+
+def encode(data: bytes) -> Encoded:
+    """生成的图转成 WebP：原尺寸一张、缩略图一张。打不开的（万相返回的不是图片）报 AiError，作品记为失败。"""
+    try:
+        img = Image.open(io.BytesIO(data))
+        img.load()
+    except (UnidentifiedImageError, Image.DecompressionBombError) as e:
+        raise client.AiError("万相返回的结果不是图片") from e
+    img = img.convert("RGB")
+    full = io.BytesIO()
+    img.save(full, "WEBP", quality=WEBP_QUALITY)
+    img.thumbnail((THUMB_SIDE, THUMB_SIDE))
+    thumb = io.BytesIO()
+    img.save(thumb, "WEBP", quality=WEBP_QUALITY)
+    return Encoded(full.getvalue(), thumb.getvalue())
+
+
+def store_result(db: Session, work: DrawingWork, data: bytes) -> None:
+    """存一件作品的结果：原图、缩略图各一个 stored_file。"""
+    encoded = encode(data)
+    full = store(db, encoded.full, "image/webp", f"work-{work.id}.webp")
+    thumb = store(db, encoded.thumb, "image/webp", f"work-{work.id}-thumb.webp")
+    work.result_file_ids = [full.id]
+    work.thumb_file_ids = [thumb.id]
+
+
 def submit(db: Session, resident: Resident, kind: str, style: str, photo: StoredFile, text: str = "") -> DrawingWork:
     """建一件排队中的作品。调用方先查过次数、风格，照片是确认传完的（services/storage.finish_upload）。"""
     work = DrawingWork(
@@ -257,11 +294,7 @@ def draw(db: Session, work: DrawingWork) -> None:
             with client.new_http() as http:
                 result = image.style_repaint(http, db, path, style_index_of(work), caller="drawing")
                 data = fetch(http, result.urls[0])
-        content_type = sniff(data[:HEAD_BYTES])
-        if content_type not in BUCKET.kinds:
-            raise client.AiError("万相返回的结果不是图片")
-        out = store(db, data, content_type, f"work-{work.id}.{FILE_KINDS[content_type].ext}")
-        work.result_file_ids = [out.id]
+        store_result(db, work, data)
         work.status = "done"
     except (client.AiError, httpx.HTTPError, BotoCoreError, ClientError) as e:
         db.rollback()
@@ -324,6 +357,25 @@ def kick() -> None:
             _worker.start()
 
 
+def shrink_old() -> int:
+    """以前存的作品（PNG 原图、没有缩略图）转成 WebP、补缩略图，删掉旧文件。返回转了几件。"""
+    ensure_up_to_date()
+    count = 0
+    with SessionLocal() as db:
+        works = db.scalars(select(DrawingWork).where(DrawingWork.status == "done").order_by(DrawingWork.id))
+        for work in works:
+            if work.thumb_file_ids or not work.result_file_ids:
+                continue
+            old = db.get(StoredFile, work.result_file_ids[0])
+            store_result(db, work, read_bytes(old.key))
+            storage.delete(BUCKET, old.key)
+            db.delete(old)
+            db.commit()
+            count += 1
+            print(f"作品 {work.id}：{old.size // 1024} KB → WebP")
+    return count
+
+
 # ---- 样图（B1-53） ----
 
 
@@ -349,8 +401,13 @@ def make_samples(out: Path) -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(prog="python -m app.services.drawing", description="AI 绘画：出头像样图")
-    parser.add_argument("cmd", choices=["samples"])
+    parser = argparse.ArgumentParser(
+        prog="python -m app.services.drawing", description="AI 绘画：出头像样图、把旧作品转成 WebP"
+    )
+    parser.add_argument("cmd", choices=["samples", "shrink"])
     parser.add_argument("--out", type=Path, default=BASE_DIR / "data" / "ai" / "avatar-samples")
     args = parser.parse_args()
-    make_samples(args.out)
+    if args.cmd == "samples":
+        make_samples(args.out)
+    else:
+        print(f"转了 {shrink_old()} 件")

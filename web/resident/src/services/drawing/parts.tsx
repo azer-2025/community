@@ -137,7 +137,7 @@ export function SubmitBar({
 
 /** 作品缩略图：画好的显示作品，没画好的显示原照片和状态。 */
 export function WorkThumb({ work }: { work: Work }) {
-  const src = work.images[0] ?? work.photo ?? undefined;
+  const src = work.thumbs[0] ?? work.images[0] ?? work.photo ?? undefined;
   return (
     <Link to={`/s/drawing/works/${work.id}`} className={`dr-thumb ${work.status}`}>
       {src && <img src={src} alt={`${work.kind_name} · ${work.style_name}`} loading="lazy" />}

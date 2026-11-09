@@ -26,6 +26,7 @@ class DrawingWork(Base):
     )  # 风格 key（agents/drawing/avatar-styles.toml）或贺卡模板
     source_file_id: Mapped[int | None] = mapped_column(ForeignKey("stored_file.id"))  # 居民上传的照片
     result_file_ids: Mapped[list[Any]] = mapped_column(JSON, default=list)  # 生成的图片 / 视频
+    thumb_file_ids: Mapped[list[Any]] = mapped_column(JSON, default=list)  # 缩略图，和 result_file_ids 一一对应
     text: Mapped[str] = mapped_column(String(200), default="")  # 贺卡祝福语
     cost: Mapped[int] = mapped_column(Integer, default=1)  # 扣几次：头像、贺卡 1 次，动画 2 次
     status: Mapped[str] = mapped_column(String(10), default="queued", index=True)

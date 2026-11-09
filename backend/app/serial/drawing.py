@@ -26,6 +26,7 @@ def work_out(work: DrawingWork, files: dict[int, StoredFile], names: dict[str, s
         "done_at": iso(work.done_at),
         "photo": drawing.link(source.key) if source else None,
         "images": [drawing.link(files[i].key) for i in work.result_file_ids if i in files],
+        "thumbs": [drawing.link(files[i].key) for i in work.thumb_file_ids if i in files],
         "error": FAILED_TEXT if work.status == "failed" else "",
     }
     if work.status in ("queued", "running"):
