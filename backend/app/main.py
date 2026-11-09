@@ -1,12 +1,12 @@
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import routers
 from .autoload import submodules
-from .config import ADMIN_DIST, DEV_MODE
+from .config import ADMIN_DIST, DEV_MODE, RESIDENT_DIST
 from .db import SessionLocal
 from .deps import service_caller
 from .schema import ensure_up_to_date
@@ -50,6 +50,22 @@ for module in submodules(routers.__name__, routers.__path__):
 @app.get("/api/health")
 def health():
     return {"ok": True, "dev_mode": DEV_MODE}
+
+
+# 构建好的居民端（web/resident/dist，A3-01）挂在 /r/ 下，手机直接打开；要写在后台的兜底路由之前。
+# 构建时 base 是 /r/，静态文件在 /r/assets/；其余地址是居民端的前端路由，回落到居民端的 index.html
+if RESIDENT_DIST.is_dir():
+
+    @app.get("/r", include_in_schema=False)
+    def resident_root():
+        return RedirectResponse("/r/")
+
+    @app.get("/r/{path:path}", include_in_schema=False)
+    def resident_spa(path: str):
+        file = RESIDENT_DIST / path
+        if path and file.is_file() and RESIDENT_DIST in file.resolve().parents:
+            return FileResponse(file)
+        return FileResponse(RESIDENT_DIST / "index.html")
 
 
 # 构建好的管理后台（web/admin/dist）由这里直接托管，前端路由统一回落到 index.html

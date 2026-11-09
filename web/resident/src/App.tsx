@@ -9,6 +9,8 @@ import TabLayout from './shell/TabLayout';
 
 // 组件样例页只在本地开发时有（npm run dev 后打开 /r/ui），不打进正式包
 const UiKit = import.meta.env.DEV ? lazy(() => import('./shell/UiKit')) : null;
+// 手机端演示页（A 的 a/resident-demo，src/demo/）：后端演示接口只在 DEV_MODE=1 时有，演示结束连同这一行删掉
+const Demo = lazy(() => import('./demo/DemoApp'));
 
 /**
  * 路由（docs/frontend.md 第 4 节）。底部导航和公众号菜单直接打开的页面写在这里；
@@ -74,6 +76,14 @@ export default function App() {
           {SERVICES.map((s) => (
             <Route key={s.dir} path={`s/${s.dir}/*`} element={<ServiceHost service={s} />} />
           ))}
+          <Route
+            path="demo/*"
+            element={
+              <Suspense fallback={<Loading />}>
+                <Demo />
+              </Suspense>
+            }
+          />
           {UiKit && (
             <Route
               path="ui"
