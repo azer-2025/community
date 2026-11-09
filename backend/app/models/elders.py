@@ -6,13 +6,15 @@ from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, Tex
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..db import Base
-from .houses import House
+from .houses import House, Resident
 
 
 class Elder(Base):
     __tablename__ = "elder"
     id: Mapped[int] = mapped_column(primary_key=True)
     house_id: Mapped[int] = mapped_column(ForeignKey("house.id"))
+    # 老人自己在居民档案里的那条记录（D-208）：用药、问诊记在居民名下，靠它找到老人档案和家属联系人；不在台账里的为空
+    resident_id: Mapped[int | None] = mapped_column(ForeignKey("resident.id"), unique=True)
     name: Mapped[str] = mapped_column(String(40))
     age: Mapped[int] = mapped_column(Integer)
     phone: Mapped[str] = mapped_column(String(20), default="")
@@ -24,6 +26,7 @@ class Elder(Base):
     consent_at: Mapped[datetime | None] = mapped_column(DateTime)  # 授权书签署时间
     health_consent: Mapped[bool] = mapped_column(Boolean, default=False)  # 健康信息单独同意
     house: Mapped[House] = relationship()
+    resident: Mapped[Resident | None] = relationship()
     contacts: Mapped[list["FamilyContact"]] = relationship(
         order_by="FamilyContact.priority", cascade="all, delete-orphan"
     )

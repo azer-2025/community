@@ -39,5 +39,9 @@ def seed(db: Session, rng: random.Random, now: datetime) -> None:
             for p, rel in enumerate(rng.sample(["儿子", "女儿", "儿媳", "女婿", "孙子"], 2))
         ]
         elders.append(e)
+    # 前 6 位老人本人也在居民档案里（D-208）：这户最早登记的居民就是老人本人，姓名、电话照台账
+    for e in elders[:6]:
+        me = min(e.house.residents, key=lambda r: r.id)
+        e.name, e.phone, e.resident = me.name, me.phone, me
     db.add_all(elders)
     db.flush()

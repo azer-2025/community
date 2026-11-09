@@ -17,6 +17,8 @@ export interface Elder {
   lives_alone: boolean;
   house: string;
   house_id: number;
+  /** 老人自己在居民档案里是哪一位（D-208），不在台账里为 null */
+  resident_id: number | null;
   device_id: string;
   checkin_time: string;
   last_checkin: string | null;
