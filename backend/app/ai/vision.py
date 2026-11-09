@@ -21,11 +21,9 @@ class VisionResult:
     cost_yuan: float
 
 
-def _chat(http: httpx.Client, db: Session, capability: str, model: str, image: Path, prompt: str, caller: str):
-    content = [
-        {"type": "image_url", "image_url": {"url": client.image_data_uri(image)}},
-        {"type": "text", "text": prompt},
-    ]
+def _chat(http: httpx.Client, db: Session, capability: str, model: str, images: list[Path], prompt: str, caller: str):
+    content = [{"type": "image_url", "image_url": {"url": client.image_data_uri(image)}} for image in images]
+    content.append({"type": "text", "text": prompt})
     with client.metered(db, capability, model, caller) as usage:
         body = client.post(
             http,
@@ -41,9 +39,16 @@ def _chat(http: httpx.Client, db: Session, capability: str, model: str, image: P
 
 def describe(http: httpx.Client, db: Session, image: Path, prompt: str, *, caller: str = "cli") -> VisionResult:
     """看图回答问题，如「这是什么药，怎么吃」「照片里哪里坏了」。"""
-    return _chat(http, db, "vision", VISION_MODEL, image, prompt, caller)
+    return _chat(http, db, "vision", VISION_MODEL, [image], prompt, caller)
+
+
+def describe_many(
+    http: httpx.Client, db: Session, images: list[Path], prompt: str, *, caller: str = "cli"
+) -> VisionResult:
+    """几张图一起看，回答一个问题，如药盒正面加写着用法用量的那一面（用药提醒 A2-50）。"""
+    return _chat(http, db, "vision", VISION_MODEL, images, prompt, caller)
 
 
 def ocr(http: httpx.Client, db: Session, image: Path, *, caller: str = "cli") -> VisionResult:
     """识别图中全部文字。"""
-    return _chat(http, db, "ocr", OCR_MODEL, image, OCR_PROMPT, caller)
+    return _chat(http, db, "ocr", OCR_MODEL, [image], OCR_PROMPT, caller)

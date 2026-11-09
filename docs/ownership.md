@@ -49,6 +49,7 @@
 | `phone_code` | 手机号验证码（A，D-114）：获取、限频、校验，按用途分开；企业端登录先用，居民绑定、商户端登录按用途加 | ✓ | ✓ | ✓ | | | |
 | `enterprise_kb` | 企业知识库（A）：文档上传、可见部门与角色、解析成文字；分段入库、按权限检索、问答（A3） | ✓ | ✓ | ✓ | ✓ | | ✓ |
 | `office` | AI 办公助手（A）：会议录音上传、转码、转写 | ✓ | ✓ | ✓ | ✓ | | ✓ |
+| `medication` | AI 用药提醒（A，D-108）：本人同意、拍药盒识别、确认后建药和提醒计划、服药记录 | ✓ | ✓ | ✓ | ✓ | | ✓ |
 | `storage` | 对象存储（A）：上传记录、前端直传、大文件分片上传 | ✓ | | ✓ | ✓ | | ✓（演示页 `storage_demo.py`）；读写和桶定义在 `app/storage/`，一个服务一个桶 `app/storage/buckets/<域>.py`，各服务负责人加自己的文件 |
 | `meta` | 字典接口：把规则给前端（A） | | | | | | ✓ |
 | `dev` | 开发模拟接口（A） | | | | | | ✓（`dev.py`；以居民身份打开居民端 `dev_resident.py`） |
@@ -67,6 +68,7 @@
 | `agents/property-service/`、`agents/knowledge/`、`agents/evals/` | 物业客服智能体、FAQ、评测集（B） |
 | `agents/hello-test/` | 运行时测试智能体（A） |
 | `agents/repair/`、`agents/evals/repair.toml` | 报修助手与报修评测集（A，报修建单） |
+| `agents/evals/medication/` | 药盒识别评测集：20 张照片和标准答案（A，A2-52），报告在 `agents/evals/reports/medication-boxes.md` |
 | `web/admin/src/shell/Login.tsx`、`pages/Staff/`、`session.tsx` | 后台账号与权限（B） |
 | `web/admin/src/pages/Houses/` | 房屋与居民档案（B） |
 | `web/admin/src/pages/Tickets/` | 工单看板（B） |
