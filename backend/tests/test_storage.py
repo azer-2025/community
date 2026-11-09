@@ -72,8 +72,9 @@ def test_buckets_one_per_service():
 def test_sniff_by_file_header():
     for content_type, head in SAMPLES.items():
         assert sniff(head) == content_type
-    assert sniff(b"<html><body>") is None
-    assert sniff(b"%PDF-1.7") is None
+    assert sniff(b"<html><body>") is None  # 纯文本没有文件头，不靠文件头认（企业知识库的 txt 只排除不认）
+    assert sniff(b"GIF89a\x01\x00") is None
+    assert sniff(b"%PDF-1.7") == "application/pdf"  # 企业知识库收 PDF（A2-43）
 
 
 def test_apply_checks_service_type_and_size(c):

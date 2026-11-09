@@ -5,7 +5,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..models.enterprise import Department, Enterprise, Member
+from ..models.enterprise_kb import KbScope
 from ..rules.enterprise import ROLES
+
+
+def uploader_of(member: Member) -> str:
+    """企业端上传的文件记在谁名下（stored_file.uploader）：办公助手、企业知识库共用。"""
+    return f"member:{member.id}"
+
 
 NOT_OPENED = "这个手机号还没有开通企业服务：企业由写字楼运营方开通，成员由企业管理员添加"
 
@@ -104,5 +111,9 @@ def delete_department(db: Session, admin: Member, dept: Department) -> None:
     """部门里还有人（含已停用的）就不能删，先把人调到别的部门。"""
     if db.scalar(select(Member.id).where(Member.department_id == dept.id).limit(1)):
         raise HTTPException(400, f"「{dept.name}」里还有成员（含已停用的），先把他们调到别的部门")
+    used = len(db.scalars(select(KbScope.document_id).where(KbScope.department_id == dept.id)).all())
+    if used:
+        # 删了的话限定给这个部门的文档会变成不限部门、全企业可见（docs/rules/enterprise_kb.md）
+        raise HTTPException(400, f"有 {used} 份知识库文档限定「{dept.name}」可见，先改这些文档的可见范围")
     db.delete(dept)
     db.commit()

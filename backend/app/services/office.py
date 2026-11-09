@@ -32,6 +32,7 @@ from ..storage import client as storage
 from ..storage.buckets import BUCKETS
 from ..timeutil import utcnow
 from . import storage as uploads
+from .enterprise import uploader_of
 
 logger = logging.getLogger(__name__)
 
@@ -41,10 +42,6 @@ PART_BYTES = rules.PART_MB * 1024 * 1024
 LINK_SECONDS = rules.PART_LINK_MINUTES * 60
 TRANSCODE_TIMEOUT = 1800  # 转码最多等这么久（4 小时的录音转码一般 1 分钟内）
 AUDIO_TYPE = "audio/mpeg"  # 转码结果：MP3，体积小（1 小时约 14 MB），百炼收
-
-
-def uploader_of(member: Member) -> str:
-    return f"member:{member.id}"
 
 
 def content_type_of(filename: str) -> str:
