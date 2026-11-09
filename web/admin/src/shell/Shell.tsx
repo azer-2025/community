@@ -1,17 +1,23 @@
-import { KeyRound, LogOut, Siren } from 'lucide-react';
+import { Siren } from 'lucide-react';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
-import { Navigate, NavLink, Route, Routes, useNavigate } from 'react-router-dom';
+import { matchPath, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import type { Alert } from '../api/alerts';
 import { api } from '../api/client';
 import { beep } from '../beep';
 import { Modal, Presence } from '../components';
 import { ago } from '../format';
-import { allowed, homeFor, NAV } from '../nav';
+import { allowed, homeFor, NAV, type NavGroup } from '../nav';
 import { useSession } from '../session';
+import AiDrawer from './AiDrawer';
+import { suggestionsFor } from './aiSuggest';
 import ChangePassword from './ChangePassword';
+import Topbar from './Topbar';
 import './shell.css';
 
-/** 登录后的外壳：左侧菜单、页面路由、新告警弹窗。菜单和路由由 nav.ts 从各页面目录自动汇总。 */
+/**
+ * 登录后的外壳：左侧菜单、顶栏（AI 助手按钮、头像）、页面路由、右侧 AI 对话框、新告警弹窗。
+ * 菜单和路由由 nav.ts 从各页面目录自动汇总。
+ */
 export default function Shell() {
   const { me, logout } = useSession();
   const groups = NAV.map((g) => ({ ...g, items: g.items.filter((i) => allowed(i, me.role)) })).filter(
@@ -22,6 +28,8 @@ export default function Shell() {
   const { counts, incoming, offline, dismiss } = usePulse(watchAlerts, watchHandoffs);
   const navigate = useNavigate();
   const [changing, setChanging] = useState(false);
+  const [aiOpen, setAiOpen] = useAiOpen();
+  const { pathname } = useLocation();
 
   return (
     <div className="shell">
@@ -58,31 +66,38 @@ export default function Shell() {
           ))}
         </nav>
         {offline && <div className="side-offline">与服务器连接中断，告警可能无法及时提醒</div>}
-        <div className="side-user">
-          <span className="avatar">{me.name.slice(-1)}</span>
-          <div>
-            <strong>{me.name}</strong>
-            <small>{me.role_name}</small>
-          </div>
-          <button className="icon-btn" title="修改密码" aria-label="修改密码" onClick={() => setChanging(true)}>
-            <KeyRound size={16} />
-          </button>
-          <button className="icon-btn" title="退出登录" aria-label="退出登录" onClick={logout}>
-            <LogOut size={16} />
-          </button>
-        </div>
       </aside>
-      <main className="main">
-        <Routes>
-          {groups
-            .flatMap((g) => g.items)
-            .map((item) => {
-              const Page = item.component;
-              return <Route key={item.path} path={item.path} element={<Page />} />;
-            })}
-          <Route path="*" element={<Navigate to={homeFor(me.role)} replace />} />
-        </Routes>
-      </main>
+      <div className="work">
+        <Topbar
+          crumbs={crumbsOf(groups, pathname)}
+          name={me.name}
+          roleName={me.role_name}
+          aiOpen={aiOpen}
+          onToggleAi={() => setAiOpen(!aiOpen)}
+          onChangePassword={() => setChanging(true)}
+          onLogout={logout}
+        />
+        <div className="work-body">
+          <main className="main">
+            <div className="main-scroll">
+              <Routes>
+                {groups
+                  .flatMap((g) => g.items)
+                  .map((item) => {
+                    const Page = item.component;
+                    return <Route key={item.path} path={item.path} element={<Page />} />;
+                  })}
+                <Route path="*" element={<Navigate to={homeFor(me.role)} replace />} />
+              </Routes>
+            </div>
+          </main>
+          <AiDrawer
+            open={aiOpen}
+            onClose={() => setAiOpen(false)}
+            suggestions={suggestionsFor(groups.flatMap((g) => g.items))}
+          />
+        </div>
+      </div>
       <Presence>{changing && <ChangePassword onClose={() => setChanging(false)} />}</Presence>
       <Presence>
         {incoming && (
@@ -134,6 +149,26 @@ export default function Shell() {
       </Presence>
     </div>
   );
+}
+
+/** 顶栏上的当前位置：菜单分组 › 页面名（概览没有分组） */
+function crumbsOf(groups: NavGroup[], pathname: string): string[] {
+  for (const g of groups) {
+    const item = g.items.find((i) => matchPath({ path: i.path, end: i.path === '/' }, pathname));
+    if (item) return g.title ? [g.title, item.label] : [item.label];
+  }
+  return [];
+}
+
+/** AI 对话框开没开记在这台电脑上，刷新、重新登录后保持原样 */
+const AI_OPEN_KEY = 'hys-admin-ai-open';
+function useAiOpen() {
+  const [open, setOpen] = useState(() => localStorage.getItem(AI_OPEN_KEY) === '1');
+  const set = (v: boolean) => {
+    localStorage.setItem(AI_OPEN_KEY, v ? '1' : '0');
+    setOpen(v);
+  };
+  return [open, set] as const;
 }
 
 /** 每 3 秒查一次告警和待接入会话；出现新告警时响铃并弹窗。 */

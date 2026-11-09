@@ -46,8 +46,8 @@
   table-layout: fixed;
 }
 /* 列宽按百分比分，窄屏上再挤就看不全时限，保底宽度，超出部分在卡片里左右滑（B2-04） */
-@media (max-width: 1100px) {
-  .tk-table {
+@container page (max-width: 864px) {
+  .card > .table.tk-table {
     min-width: 880px;
   }
   .tk-sum {
@@ -242,10 +242,10 @@
   color: var(--label3);
 }
 
-/* 勾选后浮在底部的批量操作条 */
+/* 勾选后浮在底部的批量操作条：position: fixed 以页面区为准（shell.css 的 .main），居中在页面区里 */
 .tk-batch {
   position: fixed;
-  left: calc(50% + var(--side) / 2);
+  left: 50%;
   bottom: 28px;
   transform: translateX(-50%);
   z-index: 50;
@@ -447,7 +447,7 @@
   font-weight: 400;
   color: var(--label3);
 }
-@media (max-width: 1200px) {
+@container page (max-width: 964px) {
   .kv {
     grid-template-columns: repeat(2, 1fr);
   }

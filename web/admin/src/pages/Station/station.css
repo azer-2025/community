@@ -177,12 +177,12 @@
   align-items: flex-end;
   gap: 4px;
 }
-@media (max-width: 1100px) {
+@container page (max-width: 864px) {
   .st-layout {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 600px) {
+@container page (max-width: 364px) {
   .st-form {
     padding: 16px;
   }

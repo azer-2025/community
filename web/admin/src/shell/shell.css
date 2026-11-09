@@ -1,4 +1,4 @@
-/* 外壳：左侧菜单、新告警弹窗（从 styles.css 拆出，B1-29） */
+/* 外壳：左侧菜单、顶栏、新告警弹窗（从 styles.css 拆出，B1-29）；右侧 AI 对话框见 ai.css */
 
 .boot {
   min-height: 100vh;
@@ -152,30 +152,155 @@
   color: #c4271d;
   font-size: 12px;
 }
-.side-user {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px;
-  border-radius: 12px;
-  background: var(--fill2);
-}
-.side-user div {
-  flex: 1;
-  min-width: 0;
-}
-.side-user strong {
-  display: block;
-  font-size: 13px;
-}
-.side-user small {
-  font-size: 12px;
-  color: var(--label3);
-}
-.main {
+.work {
   flex: 1;
   margin-left: var(--side);
   min-width: 0;
+  height: 100vh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+/* ---------- 顶栏 ---------- */
+.topbar {
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px 0 36px;
+  background: #fff;
+  border-bottom: 1px solid var(--sep);
+}
+.crumbs {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  color: var(--label3);
+  white-space: nowrap;
+}
+.crumbs span {
+  display: inline-flex;
+  align-items: center;
+}
+.crumbs svg {
+  margin: 0 4px;
+  opacity: 0.7;
+}
+.crumbs .here {
+  color: var(--label);
+  font-weight: 500;
+}
+.ai-btn {
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--label);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.ai-btn svg {
+  color: var(--brand);
+}
+.ai-btn:hover {
+  background: var(--fill2);
+}
+.ai-btn.on {
+  background: var(--brand-t);
+  color: var(--brand);
+}
+.user-menu {
+  position: relative;
+}
+.user-btn {
+  border: 0;
+  cursor: pointer;
+  transition: box-shadow 0.15s;
+}
+.user-btn:hover,
+.user-btn[aria-expanded='true'] {
+  box-shadow: 0 0 0 3px var(--fill);
+}
+.user-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  min-width: 200px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: var(--shadow-lift);
+  border: 1px solid var(--sep);
+  transform-origin: top right;
+  animation: pop-in 0.16s var(--ease-out);
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+.user-pop-me {
+  padding: 8px 10px 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--sep);
+}
+.user-pop-me strong {
+  display: block;
+  font-size: 13.5px;
+}
+.user-pop-me small {
+  font-size: 12px;
+  color: var(--label3);
+}
+.user-pop button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.user-pop button:hover {
+  background: var(--fill2);
+}
+.user-pop button svg {
+  color: var(--label3);
+}
+
+/* ---------- 页面区 ----------
+ * 页面区是尺寸容器（container: page）：页面样式按页面区宽度自适应（@container page），
+ * AI 对话框打开、页面区变窄时跟着换排版，不看整个窗口宽度。
+ * contain: layout 让页面里 position: fixed 的东西（如工单批量操作条）以页面区为准，不盖到对话框上。 */
+.work-body {
+  display: flex;
+  min-height: 0;
+}
+.main {
+  flex: 1;
+  min-width: 0;
+  container: page / inline-size;
+  contain: layout;
+}
+.main-scroll {
+  height: 100%;
+  overflow-y: auto;
 }
 .sos-title {
   display: inline-flex;
@@ -204,7 +329,6 @@
   .brand div,
   .nav-title,
   .nav-item span,
-  .side-user div,
   .side-offline {
     display: none;
   }
@@ -212,14 +336,12 @@
     justify-content: center;
     position: relative;
   }
-  .side-user {
-    flex-direction: column;
-    gap: 4px;
-    padding: 8px 0;
-  }
   .nav-badge {
     position: absolute;
     top: 0;
     right: 2px;
+  }
+  .topbar {
+    padding-left: 18px;
   }
 }
