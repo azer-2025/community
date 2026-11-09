@@ -23,6 +23,7 @@ PLACEHOLDER_SECRET_KEYS = {"", DEV_SECRET_KEY, "change-me-to-a-long-random-strin
 if not DEV_MODE and SECRET_KEY in PLACEHOLDER_SECRET_KEYS:
     raise RuntimeError("DEV_MODE=0 时必须在 .env 里把 SECRET_KEY 设成随机长字符串，不能留空或用示例值")
 ADMIN_DIST = Path(os.getenv("ADMIN_DIST", str(REPO_DIR / "web" / "admin" / "dist")))
+RESIDENT_DIST = Path(os.getenv("RESIDENT_DIST", str(REPO_DIR / "web" / "resident" / "dist")))  # 居民端构建产物（A3-01）
 
 # 智能体运行时（D-013）。密钥只放环境变量，不进仓库（A1-28）。
 AGENTS_DIR = Path(os.getenv("AGENTS_DIR", str(REPO_DIR / "agents")))
