@@ -32,6 +32,9 @@ OPERATIONS = {
     "merchant_reject": "驳回商户入驻",
     "merchant_disable": "停用商户",
     "merchant_enable": "恢复商户",
+    "life_create": "新建服务商",
+    "life_update": "修改服务商",
+    "life_status": "服务商改状态",
 }
 
 
