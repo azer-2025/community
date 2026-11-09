@@ -89,7 +89,7 @@
 .mer-ask {
   margin-top: 18px;
 }
-@media (max-width: 640px) {
+@container page (max-width: 404px) {
   .mer-kv {
     grid-template-columns: repeat(2, 1fr);
   }

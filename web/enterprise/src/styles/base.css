@@ -184,7 +184,7 @@ a {
 }
 .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 16px;
   margin-bottom: 16px;
 }
@@ -1121,19 +1121,25 @@ details.more summary {
     transform: translateY(-8px) scale(0.98);
   }
 }
-@media (max-width: 1200px) {
+/* 窄屏排版按页面区宽度（@container page，见 shell/shell.css）：右侧 AI 对话框打开、页面区变窄时也会换排版。
+ * 断点 = 原来的窗口宽度 − 左侧菜单 236px，对话框关着时和以前一样。 */
+@container page (max-width: 964px) {
   .grid-2,
   .grid-2-1 {
     grid-template-columns: 1fr;
   }
 }
 /* 平板上表格比卡片宽时，在卡片里左右滑动看全，不被裁掉（B2-04） */
-@media (max-width: 1100px) {
+@container page (max-width: 864px) {
   .card:has(> .table) {
     overflow-x: auto;
   }
+  /* 列多的表格不再往窄里挤（挤到一字一行），保持可读宽度、左右滑动 */
+  .card > .table {
+    min-width: 760px;
+  }
 }
-@media (max-width: 900px) {
+@container page (max-width: 664px) {
   .page {
     padding: 22px 18px 40px;
   }
@@ -1318,7 +1324,7 @@ details.more summary {
   display: flex;
   gap: 10px;
 }
-@media (max-width: 900px) {
+@container page (max-width: 664px) {
   .imp-pick {
     grid-template-columns: 1fr;
   }

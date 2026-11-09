@@ -229,12 +229,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-@media (max-width: 1440px) {
+@container page (max-width: 1204px) {
   .ex-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-width: 900px) {
+@container page (max-width: 664px) {
   .ex-grid {
     grid-template-columns: 1fr;
   }

@@ -1,17 +1,25 @@
-import { LogOut } from 'lucide-react';
-import type { CSSProperties } from 'react';
-import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
+import { type CSSProperties, useState } from 'react';
+import { matchPath, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import type { Role } from '../api/enterprise';
 import { Empty } from '../components';
-import { menuFor, visibleChildren } from '../services';
+import { menuFor, type Service, visibleChildren } from '../services';
 import { useSession } from '../session';
+import AiDrawer from './AiDrawer';
+import { suggestionsFor } from './aiSuggest';
 import ServiceHost from './ServiceHost';
+import Topbar from './Topbar';
 
-/** 登录后的外壳：左侧企业名、菜单（由各服务目录的 manifest.ts 自动汇总）、当前成员；右侧是服务页面。 */
+/**
+ * 登录后的外壳：左侧企业名、菜单（由各服务目录的 manifest.ts 自动汇总）；顶栏（AI 助手按钮、头像）；
+ * 中间是服务页面，右侧是 AI 对话框（D-209）。
+ */
 export default function Shell() {
   const { me, logout } = useSession();
   const { member, enterprise } = me;
   const groups = menuFor(member.role);
   const services = groups.flatMap((g) => g.items);
+  const [aiOpen, setAiOpen] = useAiOpen();
+  const { pathname } = useLocation();
 
   return (
     <div className="shell">
@@ -49,37 +57,58 @@ export default function Shell() {
             </div>
           ))}
         </nav>
-        <div className="side-user">
-          <span className="avatar">{member.name.slice(-1)}</span>
-          <div>
-            <strong>{member.name}</strong>
-            <small>
-              {member.role_name}
-              {member.department && ` · ${member.department}`}
-            </small>
-          </div>
-          <button className="icon-btn" title="退出登录" aria-label="退出登录" onClick={logout}>
-            <LogOut size={16} />
-          </button>
-        </div>
       </aside>
-      <main className="main">
-        <Routes>
-          {services.map((s) => (
-            <Route key={s.dir} path={`${s.path}*`} element={<ServiceHost service={s} />} />
-          ))}
-          <Route
-            path="*"
-            element={
-              services.length ? (
-                <Navigate to={services[0].path} replace />
-              ) : (
-                <Empty>还没有可用的服务，请联系企业管理员</Empty>
-              )
-            }
-          />
-        </Routes>
-      </main>
+      <div className="work">
+        <Topbar
+          crumbs={crumbsOf(services, member.role, pathname)}
+          name={member.name}
+          roleName={member.department ? `${member.role_name} · ${member.department}` : member.role_name}
+          aiOpen={aiOpen}
+          onToggleAi={() => setAiOpen(!aiOpen)}
+          onLogout={logout}
+        />
+        <div className="work-body">
+          <main className="main">
+            <div className="main-scroll">
+              <Routes>
+                {services.map((s) => (
+                  <Route key={s.dir} path={`${s.path}*`} element={<ServiceHost service={s} />} />
+                ))}
+                <Route
+                  path="*"
+                  element={
+                    services.length ? (
+                      <Navigate to={services[0].path} replace />
+                    ) : (
+                      <Empty>还没有可用的服务，请联系企业管理员</Empty>
+                    )
+                  }
+                />
+              </Routes>
+            </div>
+          </main>
+          <AiDrawer open={aiOpen} onClose={() => setAiOpen(false)} suggestions={suggestionsFor(services)} />
+        </div>
+      </div>
     </div>
   );
+}
+
+/** 顶栏上的当前位置：服务名 › 子菜单名 */
+function crumbsOf(services: Service[], role: Role, pathname: string) {
+  const s = services.find((x) => matchPath({ path: `${x.path}*` }, pathname));
+  if (!s) return [];
+  const child = visibleChildren(s, role).find((c) => matchPath({ path: `${s.path}${c.path}/*` }, pathname));
+  return child ? [s.name, child.name] : [s.name];
+}
+
+/** AI 对话框开没开记在这台电脑上，刷新、重新登录后保持原样 */
+const AI_OPEN_KEY = 'hys-enterprise-ai-open';
+function useAiOpen() {
+  const [open, setOpen] = useState(() => localStorage.getItem(AI_OPEN_KEY) === '1');
+  const set = (v: boolean) => {
+    localStorage.setItem(AI_OPEN_KEY, v ? '1' : '0');
+    setOpen(v);
+  };
+  return [open, set] as const;
 }
