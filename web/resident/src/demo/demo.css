@@ -2784,8 +2784,9 @@ button.dm-lf-card:active {
 .dm-sg {
   background: #fff;
   border-radius: 26px;
-  padding: 0 0 0 18px;
   overflow: hidden;
+  /* 让按下的整行底色按分组圆角裁掉（iOS Safari 只靠 overflow 裁圆角不稳） */
+  isolation: isolate;
 }
 .dm-sg + .dm-sg {
   margin-top: 26px;
@@ -2797,7 +2798,8 @@ button.dm-lf-card:active {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding-right: 16px !important;
+  /* 左边距放在行上而不是分组上：按下时整行底色从分组左边缘铺满到右边缘 */
+  padding: 0 16px 0 18px !important;
   text-align: left;
   transition: background-color 0.2s ease;
 }
@@ -2808,13 +2810,18 @@ button.dm-lf-card:active {
   content: '';
   position: absolute;
   top: 0;
-  left: 38px;
+  left: 56px;
   right: 0;
   height: 0.5px;
   background: var(--line);
 }
 .dm-si-2 + .dm-si-2::before {
-  left: 0;
+  left: 18px;
+}
+/* 按下的那行上下两条分隔线藏起来，底色是一整块（iOS 设置的做法） */
+.dm-si:active::before,
+.dm-si:active + .dm-si::before {
+  opacity: 0;
 }
 .dm-si-i {
   width: 24px;
