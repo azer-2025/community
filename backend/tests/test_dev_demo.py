@@ -90,10 +90,19 @@ def test_new_ticket_rules_still_apply(c, tokens):
 def test_parcels_own_house_waiting_and_recent(c, tokens):
     a, b = tokens["houses"]
     now = utcnow()
+    # 入库时间都放在前几天：测试库是各文件共用的，今天入库的会算进驿站「今日」统计（test_parcels）
+    earlier = now - timedelta(days=1)
     with SessionLocal() as db:
         db.add_all(
             [
-                Parcel(tracking_no="DEMOT0001", carrier="顺丰", phone_tail="1001", house_id=a, pickup_code="A1-1"),
+                Parcel(
+                    tracking_no="DEMOT0001",
+                    carrier="顺丰",
+                    phone_tail="1001",
+                    house_id=a,
+                    pickup_code="A1-1",
+                    in_at=earlier,
+                ),
                 Parcel(
                     tracking_no="DEMOT0002",
                     carrier="中通",
@@ -114,7 +123,14 @@ def test_parcels_own_house_waiting_and_recent(c, tokens):
                     in_at=now - timedelta(days=20),
                     out_at=now - timedelta(days=19),
                 ),
-                Parcel(tracking_no="DEMOT0004", carrier="韵达", phone_tail="1002", house_id=b, pickup_code="B1-1"),
+                Parcel(
+                    tracking_no="DEMOT0004",
+                    carrier="韵达",
+                    phone_tail="1002",
+                    house_id=b,
+                    pickup_code="B1-1",
+                    in_at=earlier,
+                ),
             ]
         )
         db.commit()
