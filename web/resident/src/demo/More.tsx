@@ -1,4 +1,25 @@
-import { ChevronLeft, ExternalLink, MapPin, MessageCircle, Package, Phone } from 'lucide-react';
+import {
+  AirVent,
+  ArrowDownUp,
+  Blinds,
+  ChevronLeft,
+  CookingPot,
+  ExternalLink,
+  Footprints,
+  LayoutGrid,
+  type LucideIcon,
+  MapPin,
+  MessageCircle,
+  Package,
+  Phone,
+  Refrigerator,
+  ShieldCheck,
+  Shirt,
+  Sparkles,
+  SprayCan,
+  Truck,
+  Wrench,
+} from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError } from '../api/client';
 import { type DemoParcel, type DemoPolicy, demoApi, type LifeService, type LifeSort } from './api';
@@ -260,10 +281,38 @@ function PolicySheet({ p, onClose }: { p: DemoPolicy; onClose: () => void }) {
 
 const SORTS: { key: LifeSort; label: string }[] = [
   { key: 'default', label: '推荐' },
-  { key: 'price_asc', label: '价格从低到高' },
-  { key: 'price_desc', label: '价格从高到低' },
+  { key: 'price_asc', label: '便宜的在前' },
+  { key: 'price_desc', label: '贵的在前' },
 ];
 const PROVIDER_COLORS = [TONE.orange, TONE.blue, TONE.green, TONE.purple, TONE.teal, TONE.pink];
+
+/** 大类的图标和颜色；接口返回了没列在这里的大类，用通用图标 */
+const CATEGORY_LOOK: Record<string, { icon: LucideIcon; color: string }> = {
+  [ALL]: { icon: LayoutGrid, color: '#1c1c1e' },
+  保洁: { icon: SprayCan, color: TONE.teal },
+  家电维修: { icon: Wrench, color: TONE.blue },
+  搬家: { icon: Truck, color: TONE.orange },
+  洗衣: { icon: Shirt, color: TONE.indigo },
+};
+const OTHER_LOOK = { icon: Package, color: TONE.brown };
+const lookOf = (category: string) => CATEGORY_LOOK[category] ?? OTHER_LOOK;
+
+/** 服务项目的图标（项目名来自 B 的 rules/life.py ITEMS）；没列到的用所属大类的图标 */
+const ITEM_ICON: Record<string, LucideIcon> = {
+  日常保洁: Sparkles,
+  深度保洁: SprayCan,
+  油烟机清洗: CookingPot,
+  空调清洗: AirVent,
+  '冰箱、洗衣机清洗': Refrigerator,
+  家电维修上门检测: Wrench,
+  小型搬家: Truck,
+  单件搬运: Package,
+  '衣物干洗、水洗': Shirt,
+  鞋类清洗: Footprints,
+  '窗帘、地毯清洗': Blinds,
+};
+
+type LifeGroup = { item: string; category: string; rows: LifeService[] };
 
 export function Life({ back }: { back: () => void }) {
   const meta = useLoad(demoApi.lifeMeta);
@@ -274,59 +323,145 @@ export function Life({ back }: { back: () => void }) {
   const [open, setOpen] = useState<LifeService | null>(null);
   const categories = meta.data ? [ALL, ...Object.keys(meta.data.catalog)] : [];
 
-  // 同一个服务项目排在一起（接口已按项目、再按价格排好），每个项目一个小标题
+  // 接口已按服务项目排好（项目内再按排序方式排），同一个项目收成一张卡
   const groups = useMemo(() => {
-    const out: { item: string; unit: string; rows: LifeService[] }[] = [];
+    const out: LifeGroup[] = [];
     for (const s of list.data?.items ?? []) {
       const last = out.at(-1);
       if (last?.item === s.item) last.rows.push(s);
-      else out.push({ item: s.item, unit: s.unit, rows: [s] });
+      else out.push({ item: s.item, category: s.category, rows: [s] });
     }
     return out;
   }, [list.data]);
-  const colorOf = (id: number) => PROVIDER_COLORS[id % PROVIDER_COLORS.length];
+  const sortIdx = SORTS.findIndex((s) => s.key === sort);
 
   return (
     <SubPage title="生活助手" back={back}>
-      <p className="dm-lead">保洁、家电维修、搬家、洗衣，价格是服务商在物业备案的价目，同一个项目可以比价。</p>
+      <div className="dm-lf-trust">
+        <ShieldCheck size={20} />
+        <span>
+          <b>物业备案价，明码标价</b>
+          <small>同一个项目几家放在一起，一眼看出谁便宜</small>
+        </span>
+      </div>
       {(meta.error || list.error) && <div className="dm-banner">没读到服务：{meta.error || list.error}</div>}
-      {meta.data && <Chips items={categories} value={category} onChange={setCategory} />}
-      <div className="dm-sorts">
-        {SORTS.map((s) => (
-          <button key={s.key} className={s.key === sort ? 'on' : ''} onClick={() => setSort(s.key)}>
-            {s.label}
+      {meta.data && (
+        <div className="dm-lf-cats">
+          {categories.map((c) => {
+            const { icon: Icon, color } = lookOf(c);
+            return (
+              <button key={c} className={c === category ? 'on' : ''} style={tone(color)} onClick={() => setCategory(c)}>
+                <span>
+                  <Icon size={24} strokeWidth={1.9} />
+                </span>
+                {c}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <div className="dm-lf-bar">
+        <b>{list.data ? `${groups.length} 个项目` : ' '}</b>
+        <button onClick={() => setSort(SORTS[(sortIdx + 1) % SORTS.length].key)}>
+          <ArrowDownUp size={15} />
+          {SORTS[sortIdx].label}
+        </button>
+      </div>
+      {!list.data && !list.error && <ListSkeleton rows={3} />}
+      {list.data && groups.length === 0 && <div className="dm-empty">这一类还没有合作的服务商</div>}
+      <div className="dm-lf-list">
+        {groups.map((g) => (
+          <LifeCard key={g.item} g={g} onOpen={setOpen} />
+        ))}
+      </div>
+      {open && <LifeSheet s={open} onClose={() => setOpen(null)} />}
+    </SubPage>
+  );
+}
+
+const unitOf = (s: LifeService) => s.unit.replace('元 ', '');
+
+/** 一个服务项目一张卡：只有一个报价就整张卡点开；有几个报价（几家，或同一家几个档位）就列出来比，最便宜的标出来 */
+function LifeCard({ g, onOpen }: { g: LifeGroup; onOpen: (s: LifeService) => void }) {
+  const { color } = lookOf(g.category);
+  const Icon = ITEM_ICON[g.item] ?? lookOf(g.category).icon;
+  const head = (
+    <span className="dm-lf-ic" style={tone(color)}>
+      <Icon size={22} strokeWidth={1.9} />
+    </span>
+  );
+
+  if (g.rows.length === 1) {
+    const s = g.rows[0];
+    const tags = [s.minimum, s.includes].filter(Boolean);
+    return (
+      <button className="dm-lf-card" onClick={() => onOpen(s)}>
+        <div className="dm-lf-h">
+          {head}
+          <span className="dm-lf-t">
+            <b>{g.item}</b>
+            <small>{s.provider.name}</small>
+          </span>
+          <span className="dm-lf-p">
+            <b>
+              <i>¥</i>
+              {yuan(s.price_fen)}
+            </b>
+            <small>{unitOf(s)}</small>
+          </span>
+        </div>
+        {tags.length > 0 && (
+          <div className="dm-lf-tags">
+            {tags.map((t) => (
+              <i key={t}>{t}</i>
+            ))}
+          </div>
+        )}
+      </button>
+    );
+  }
+
+  const providers = new Set(g.rows.map((s) => s.provider.id)).size;
+  const low = Math.min(...g.rows.map((s) => s.price_fen));
+  // 几家比价时每行写服务商；同一家几个档位时每行写档位
+  const byTier = providers === 1;
+  return (
+    <div className="dm-lf-card">
+      <div className="dm-lf-h">
+        {head}
+        <span className="dm-lf-t">
+          <b>{g.item}</b>
+          <small>
+            {byTier
+              ? `${g.rows[0].provider.name} · ${g.rows.length} 个档位`
+              : `${providers} 家比价 · 最低 ¥${yuan(low)}`}
+          </small>
+        </span>
+      </div>
+      <div className="dm-lf-offers">
+        {g.rows.map((s) => (
+          <button key={s.id} className="dm-lf-o" onClick={() => onOpen(s)}>
+            {!byTier && (
+              <span className="dm-lf-av" style={tone(PROVIDER_COLORS[s.provider.id % PROVIDER_COLORS.length])}>
+                {s.provider.name.slice(0, 1)}
+              </span>
+            )}
+            <span className="dm-lf-t">
+              <b>{byTier ? s.tier : s.provider.name}</b>
+              <small>{[byTier ? '' : s.tier, s.minimum, s.includes].filter(Boolean).join(' · ') || s.pricing}</small>
+            </span>
+            {!byTier && s.price_fen === low && <em className="dm-lf-low">最低</em>}
+            <span className="dm-lf-p">
+              <b>
+                <i>¥</i>
+                {yuan(s.price_fen)}
+              </b>
+              <small>{unitOf(s)}</small>
+            </span>
           </button>
         ))}
       </div>
-      {!list.data && !list.error && <ListSkeleton />}
-      {list.data && groups.length === 0 && <div className="dm-empty">这一类还没有合作的服务商</div>}
-      {groups.map((g) => (
-        <div key={g.item}>
-          <div className="dm-sec dm-sec-s">
-            <b>{g.item}</b>
-            <span>{g.rows.length > 1 ? `${g.rows.length} 家可比` : '1 家'}</span>
-          </div>
-          <div className="dm-group">
-            {g.rows.map((s) => (
-              <button key={s.id} className="dm-row" onClick={() => setOpen(s)}>
-                <span className="dm-tile dm-c dm-tile-t" style={tone(colorOf(s.provider.id))}>
-                  {s.provider.name.slice(0, 1)}
-                </span>
-                <span className="dm-tx">
-                  <b>{s.provider.name}</b>
-                  <small>{[s.tier, s.minimum, s.includes].filter(Boolean).join(' · ') || s.pricing}</small>
-                </span>
-                <span className="dm-price">
-                  <b>¥{yuan(s.price_fen)}</b>
-                  <small>{s.unit.replace('元 ', '')}</small>
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-      ))}
-      {open && <LifeSheet s={open} onClose={() => setOpen(null)} />}
-    </SubPage>
+    </div>
   );
 }
 
@@ -346,14 +481,14 @@ function LifeSheet({ s, onClose }: { s: LifeService; onClose: () => void }) {
   ];
   return (
     <Sheet title={s.item} onClose={onClose} fit>
-      <div className="dm-ph">
+      <div className="dm-ph dm-lf-ph" style={tone(lookOf(s.category).color)}>
         <span className="dm-pc-k">
           <em>{s.category}</em>
           {s.pricing}
         </span>
         <div className="dm-ph-m">
           ¥{yuan(s.price_fen)}
-          <small> {s.unit.replace('元 ', '')}</small>
+          <small> {unitOf(s)}</small>
         </div>
       </div>
       <dl className="dm-kv">
