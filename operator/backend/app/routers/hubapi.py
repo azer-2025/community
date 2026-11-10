@@ -147,9 +147,9 @@ def create(body: OrderIn, db: Session = Depends(get_db)):
         body.address,
         "auto",
         now,
-        minutes,
         actor=f"居民 {body.resident}（居民端）",
         hub_resident_id=body.resident_id,
+        appointment_at=at,
     )
     db.commit()
     return resident_order(db, o, now)

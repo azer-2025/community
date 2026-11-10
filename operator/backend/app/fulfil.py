@@ -139,7 +139,9 @@ def create_order(
     *,
     actor="居民（模拟）",
     hub_resident_id: int | None = None,
+    appointment_at: datetime | None = None,
 ) -> ServiceOrder:
+    """appoint_in：从下单起多少分钟后上门（运营端代下单、演示数据用）；居民端下单传 appointment_at，按居民选的时间点。"""
     if service not in rules.SERVICES:
         raise FlowError("没有这个服务项目")
     if mode not in rules.DISPATCH_MODES:
@@ -167,7 +169,7 @@ def create_order(
         amount=price,
         mode=mode,
         status="created",
-        appointment_at=at + timedelta(minutes=appoint_in),
+        appointment_at=appointment_at or at + timedelta(minutes=appoint_in),
         deadline_at=at + timedelta(minutes=rules.STEP_LIMIT["created"]),
         created_at=at,
     )

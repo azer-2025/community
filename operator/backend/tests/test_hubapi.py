@@ -13,8 +13,15 @@ def _available(client) -> dict:
     return next(i for i in items if i["available"])
 
 
+APPOINT = (
+    (datetime.now(UTC) + timedelta(days=1))
+    .replace(hour=2, minute=0, second=0, microsecond=0)
+    .strftime("%Y-%m-%dT%H:%M:%S")
+)  # 明天北京时间 10:00
+
+
 def _order(client, resident_id: int, service: str) -> dict:
-    at = (datetime.now(UTC) + timedelta(hours=3)).isoformat()
+    at = APPOINT + "Z"
     r = client.post(
         "/api/open/orders",
         headers=HUB,
@@ -63,6 +70,8 @@ def test_resident_order_flow_shows_in_operator(client, operator):
     svc = _available(client)
     o = _order(client, rid, svc["service"])
     assert o["amount"] == svc["price"] and o["status"] in ("dispatched", "created")
+    # 上门时间按居民选的时间点记，不因为换算丢秒
+    assert o["appointment_at"].startswith(APPOINT)
     assert o["actions"] == (["cancel", "urge"] if o["status"] == "dispatched" else ["cancel"])
     assert "grade" not in o and "events" not in o  # 不给居民看运营口径的东西
 
