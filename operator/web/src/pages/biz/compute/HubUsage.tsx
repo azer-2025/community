@@ -19,6 +19,7 @@ const CAPABILITY: Record<string, string> = {
   ocr: '文字识别',
   text_to_image: '文生图',
   image_edit: '改图',
+  style_repaint: '风格重绘',
   asr: '语音识别',
   image_to_video: '图生视频',
 };
