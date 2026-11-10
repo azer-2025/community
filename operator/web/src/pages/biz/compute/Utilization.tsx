@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { HBars, LineChart } from '../../../components/charts';
 import { Card } from '../../../components/ui';
 import { BizHead, Meter, StatRow, Tag } from '../kit';
+import HubUsage from './HubUsage';
 
 /** 24 小时利用率：社区问答白天和晚饭后两个高峰，后半夜很闲 */
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
@@ -188,6 +189,7 @@ export default function Utilization() {
           </button>
         }
       />
+      <HubUsage />
       <StatRow
         items={[
           { label: '日均利用率', value: pct(avg), foot: `${NODES.length} 个节点 · ${cards} 张卡` },

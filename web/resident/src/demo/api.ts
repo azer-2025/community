@@ -79,24 +79,62 @@ export interface DemoPolicy {
   channel_rows: { mode: string; name: string; address: string; phone: string }[];
 }
 
-/** 生活助手服务列表的一行（B 的居民端接口 /api/life/services，B2-50） */
+/** 生活助手（D-115）：服务、单价、订单都在运营端，中台 /api/life/* 校验居民身份后转调 */
 export interface LifeService {
-  id: number;
+  service: string;
   category: string;
-  item: string;
-  pricing: string;
+  /** 平台统一价（元），按运营端此刻生效的价目 */
+  price: number;
   unit: string;
-  price_fen: number;
-  tier: string;
-  minimum: string;
-  includes: string;
-  excludes: string;
-  duration_minutes: number;
-  note: string;
-  provider: { id: number; code: string; name: string };
+  /** 标准服务时长（分钟） */
+  minutes: number;
+  /** false：还没有服务商入驻覆盖本小区，下不了单 */
+  available: boolean;
+  providers: { name: string; rating: number }[];
+}
+
+export interface LifeCatalog {
+  community: string;
+  categories: string[];
+  items: LifeService[];
+}
+
+export type LifeAct = 'cancel' | 'urge' | 'check' | 'rate' | 'complain';
+
+export interface LifeOrder {
+  no: string;
+  service: string;
+  category: string;
+  amount: number;
+  /** created 待派单 / dispatched 待接单 / accepted 待上门 / serving 服务中 / finished 待验收 / checked 待评价 / closed 已完成 / cancelled 已取消 */
+  status: string;
+  status_text: string;
+  provider: string | null;
+  address: string;
+  appointment_at: string;
+  created_at: string;
+  overdue: boolean;
+  urges: number;
+  rating: number | null;
+  comment: string;
+  cancel_reason: string;
+  steps: { text: string; at: string | null }[];
+  /** 现在能做的操作，运营端按订单状态给 */
+  actions: LifeAct[];
+  complaint: { status: string; status_text: string } | null;
 }
 
 export type LifeSort = 'default' | 'price_asc' | 'price_desc';
+
+/** 居民意见反馈（D-115，docs/rules/feedback.md）：存在中台，运营端拉去处理 */
+export interface NewFeedback {
+  /** chat 对话里点「回答不对」/ settings 设置页「反馈问题」 */
+  entry: 'chat' | 'settings';
+  tag: string;
+  content: string;
+  question?: string;
+  answer?: string;
+}
 
 export const LOGIN_URL = '/api/dev/demo-login';
 
@@ -105,11 +143,17 @@ export const demoApi = {
   tickets: () => api<DemoTickets>('/api/dev/demo/tickets'),
   parcels: () => api<{ items: DemoParcel[] }>('/api/dev/demo/parcels'),
   policies: () => api<{ items: DemoPolicy[] }>('/api/dev/demo/policies'),
-  /** 生活助手是 B 已经做好的居民端接口，直接调 */
-  lifeMeta: () => api<{ catalog: Record<string, { item: string; pricing: string; unit: string }[]> }>('/api/life/meta'),
-  lifeServices: (category: string, sort: LifeSort) =>
-    api<{ total: number; items: LifeService[] }>(
-      `/api/life/services?${new URLSearchParams({ category, sort }).toString()}`,
-    ),
+  lifeServices: () => api<LifeCatalog>('/api/life/services'),
+  lifeOrders: () => api<{ items: LifeOrder[] }>('/api/life/orders'),
+  lifeOrder: (no: string) => api<LifeOrder>(`/api/life/orders/${no}`),
+  lifeBook: (service: string, appointmentAt: Date) =>
+    api<LifeOrder>('/api/life/orders', {
+      method: 'POST',
+      json: { service, appointment_at: appointmentAt.toISOString() },
+    }),
+  lifeAct: (no: string, act: LifeAct, body: { reason?: string; passed?: boolean; stars?: number } = {}) =>
+    api<LifeOrder>(`/api/life/orders/${no}/${act}`, { method: 'POST', json: body }),
+  feedbackMeta: () => api<{ tags: Record<string, string>; content_max: number }>('/api/feedback/meta'),
+  feedback: (body: NewFeedback) => api<{ id: number }>('/api/feedback', { method: 'POST', json: body }),
   newTicket: (body: NewTicket) => api<DemoTicket>('/api/dev/demo/tickets', { method: 'POST', json: body }),
 };

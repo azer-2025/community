@@ -27,6 +27,7 @@ import {
   Settings,
   Share,
   ShoppingBag,
+  ThumbsDown,
   ThumbsUp,
   Users,
   Wrench,
@@ -37,6 +38,7 @@ import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { type DemoTicket, demoApi } from './api';
 import { useHome } from './DemoApp';
+import { FeedbackSheet } from './Feedback';
 import { type OptionCard, REPAIR_DRAFT, type Reply, replyFor, SUGGESTIONS } from './script';
 import { greeting, initial, SERVICE_GROUPS, shortTime, TONE, tone, useToast } from './ui';
 
@@ -63,6 +65,7 @@ export default function Chat() {
   const [plus, setPlus] = useState(false);
   const [more, setMore] = useState(false);
   const [share, setShare] = useState<string | null>(null);
+  const [bad, setBad] = useState<{ question: string; answer: string } | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const toast = useToast();
   const { reload } = useHome();
@@ -158,6 +161,7 @@ export default function Chat() {
                   onConfirm={confirm}
                   onCancel={cancel}
                   onShare={(text) => setShare(text)}
+                  onBad={(answer) => setBad({ question: questionBefore(msgs, m.id), answer })}
                 />
               ))}
             </div>
@@ -166,9 +170,20 @@ export default function Chat() {
 
         <Composer plus={plus} setPlus={setPlus} onSend={send} />
         {share !== null && <ShareSheet text={share} close={() => setShare(null)} />}
+        {bad && <FeedbackSheet question={bad.question} answer={bad.answer} onClose={() => setBad(null)} />}
       </div>
     </DrawerFrame>
   );
+}
+
+/** 一条回答回的是哪句话：它前面最近的一条居民消息 */
+function questionBefore(msgs: Msg[], id: number): string {
+  const i = msgs.findIndex((m) => m.id === id);
+  for (let j = i - 1; j >= 0; j -= 1) {
+    const m = msgs[j];
+    if (m.role === 'me') return m.text;
+  }
+  return '';
 }
 
 /* ---------------- 首页（空对话） ---------------- */
@@ -333,12 +348,15 @@ function Message({
   onConfirm,
   onCancel,
   onShare,
+  onBad,
 }: {
   m: Msg;
   onCard: (c: OptionCard) => void;
   onConfirm: (id: number) => void;
   onCancel: (id: number) => void;
   onShare: (text: string) => void;
+  /** 点「回答不对」：传这条回答，Chat 找出它回的是哪句话 */
+  onBad: (answer: string) => void;
 }) {
   const toast = useToast();
   const nav = useNavigate();
@@ -463,6 +481,9 @@ function Message({
           </button>
           <button aria-label="有帮助" className={liked ? 'on' : ''} onClick={() => setLiked((v) => !v)}>
             <ThumbsUp size={18} fill={liked ? 'currentColor' : 'none'} />
+          </button>
+          <button aria-label="回答不对" onClick={() => onBad(reply.text)}>
+            <ThumbsDown size={18} />
           </button>
           <button aria-label="分享" onClick={() => onShare(reply.text.replaceAll('**', ''))}>
             <Share size={18} />

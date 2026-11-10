@@ -15,6 +15,7 @@ services:
       - "${APP_PORT:-8100}:8100"
     environment:
       STORAGE_ENDPOINT: http://storage:9000  # 中台在容器网络里直连存储
+      OPERATOR_URL: http://operator:8300  # 生活助手转调运营端（D-115），容器网络里直连
       # 给手机的直传、看图地址：没填就不让启动，免得退回容器内地址、中台照常起来但手机上传看图全失败
       STORAGE_PUBLIC_URL: ${STORAGE_PUBLIC_URL:?在 .env 里填手机能访问到的存储地址，如 http://服务器IP:9000，见 docs/deploy.md}
     depends_on:

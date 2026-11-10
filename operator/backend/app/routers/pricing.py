@@ -11,6 +11,7 @@ from .. import pricing, rules
 from ..db import get_db
 from ..deps import audit, current_user, module
 from ..fulfil import current_period, period_range
+from ..hub import Hub, get_hub
 from ..models import Account, Agent, PriceChange, PriceItem, QuotaPeriod, ServiceOrder, User
 from ..timeutil import cn_date, iso, utcnow
 from .service import events, run_tick
@@ -390,3 +391,9 @@ def summary(db: Session, mods: list[str]) -> dict:
             "last_token": round(sum(x["amount"] for x in lines if x["kind"] in ("overage", "usage")), 2),
         }
     return out
+
+
+@router.get("/hub-usage")
+def hub_usage(days: int = 30, _: User = Depends(module("compute")), hub: Hub = Depends(get_hub)):
+    """中台里大模型的真实调用（D-115）：每天 × 能力 × 模型的次数、Token、估算费用，现取不落库。"""
+    return hub.get("/ai/usage", {"days": days})

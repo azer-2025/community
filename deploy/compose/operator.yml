@@ -1,0 +1,27 @@
+# 运营端（operator/，D-211、D-115）：生活助手的服务、下单、派单履约在这里，中台转调它的开放接口 /api/open/*；
+# 它又调中台内部接口拿居民反馈、AI 用量。两边在容器网络里互相直连，令牌见 .env 的 OPERATOR_TOKEN、SERVICE_TOKEN。
+services:
+  operator:
+    build:
+      context: ./operator
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:22-alpine}
+        PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.12-slim}
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org/}
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+    image: hys-community-operator
+    restart: unless-stopped
+    ports:
+      - "${OPERATOR_PORT:-8300}:8300"
+    environment:
+      OPERATOR_DB: sqlite:////data/operator.db  # 运营端只有演示数据，用自己的 SQLite（D-211），放在数据卷里
+      OPERATOR_TOKEN: ${OPERATOR_TOKEN:?在 .env 里填 OPERATOR_TOKEN，中台和运营端用同一个，见 docs/deploy.md}
+      HUB_URL: http://app:8100
+      HUB_TOKEN: ${SERVICE_TOKEN}
+      HUB_COMMUNITY: ${OPERATOR_COMMUNITY:-澍园小区}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+    volumes:
+      - operator-data:/data
+
+volumes:
+  operator-data:

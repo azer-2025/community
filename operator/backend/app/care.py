@@ -155,13 +155,14 @@ def urge(db: Session, t: Ticket, content: str, actor: str, at: datetime) -> None
         tlog(db, t, SYSTEM, f"升为{rules.TICKET_PRIORITY[p]}优先级", f"催办 {t.urges} 次", at)
 
 
-def auto_ticket(db: Session, c: Complaint, at: datetime) -> Ticket:
-    """差评 / 超时 / 运营在派单页转的投诉没有经过客服登记：系统补一张工单，直接算分派到服务商"""
+def auto_ticket(db: Session, c: Complaint, at: datetime, channel: str | None = None) -> Ticket:
+    """差评 / 超时 / 运营在派单页转的投诉没有经过客服登记：系统补一张工单，直接算分派到服务商。
+    channel 不传时按来源定：居民投诉算电话（运营在派单页代登记），其余算系统自动转。"""
     o = c.order
     t = _new(
         db,
         at,
-        channel="phone" if c.source == "resident" else "auto",
+        channel=channel or ("phone" if c.source == "resident" else "auto"),
         type="服务质量",
         community_id=o.community_id,
         resident=o.resident,

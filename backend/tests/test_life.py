@@ -1,14 +1,10 @@
-"""生活助手：服务商后台录入（B2-49）与居民端服务列表（B2-50）。"""
+"""生活助手：服务商后台录入（B2-49）。居民端的服务和下单转调运营端（D-115），见 test_life_operator.py。"""
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
 
-from app.db import SessionLocal
 from app.main import app
-from app.models.houses import Resident
 from app.rules.merchant import credit_check_char
-from app.security import create_resident_token
 
 PASSWORD = "Hys@2026"
 
@@ -27,13 +23,6 @@ def staff(c, username="guanjia") -> dict[str, str]:
 @pytest.fixture(scope="module")
 def mgr(c):
     return staff(c)
-
-
-@pytest.fixture(scope="module")
-def resident(c):
-    with SessionLocal() as db:
-        r = db.scalars(select(Resident).where(Resident.activated)).first()
-        return {"Authorization": f"Bearer {create_resident_token(r.id, r.house_id)}"}
 
 
 def body(**changes) -> dict:
@@ -110,26 +99,3 @@ def test_bad_credit_code_and_category(c, mgr):
 def test_permissions(c):
     assert c.get("/api/life/providers", headers=staff(c, "kefu")).status_code == 403
     assert c.get("/api/life/providers").status_code == 401
-
-
-def test_resident_services(c, resident):
-    r = c.get("/api/life/services", params={"category": "搬家", "sort": "price_asc"}, headers=resident).json()
-    moving = [(x["item"], x["tier"], x["price_fen"]) for x in r["items"]]
-    assert moving[:3] == [
-        ("小型搬家", "小型面包车", 30000),
-        ("小型搬家", "中型面包车", 45000),
-        ("小型搬家", "厢式货车", 65000),
-    ]
-    assert r["items"][0]["provider"]["name"] == "快运搬家" and "owner_phone" not in r["items"][0]["provider"]
-    # 只出合作中的：待审核的净衣坊不出现
-    laundry = c.get("/api/life/services", params={"category": "洗衣"}, headers=resident).json()
-    assert laundry["total"] == 0
-    # 同一个项目按价格比：空调清洗 70 元（安达）在 80 元（洁家）前面；贵的在前时反过来
-    ac = c.get("/api/life/services", params={"item": "空调清洗", "sort": "price_asc"}, headers=resident).json()["items"]
-    assert [x["provider"]["name"] for x in ac][:2] == ["安达家电", "洁家家政"]
-    ac = c.get("/api/life/services", params={"item": "空调清洗", "sort": "price_desc"}, headers=resident).json()[
-        "items"
-    ]
-    assert [x["provider"]["name"] for x in ac][-2:] == ["洁家家政", "安达家电"]
-    assert c.get("/api/life/services", params={"sort": "cheap"}, headers=resident).status_code == 400
-    assert c.get("/api/life/services").status_code == 401

@@ -39,6 +39,7 @@ def order_out(o: ServiceOrder, now) -> dict:
         "community": o.community.name,
         "community_id": o.community_id,
         "resident": o.resident,
+        "from_hub": o.hub_resident_id is not None,  # 居民在居民端真下的单（D-115），不是演示数据
         "address": o.address,
         "service": o.service,
         "category": o.category,
@@ -167,7 +168,7 @@ class OrderIn(BaseModel):
     resident: str = Field(min_length=1, max_length=40)
     address: str = Field("", max_length=60)
     mode: str = "auto"
-    appoint_in: int = Field(120, ge=30, le=60 * 24 * 7)
+    appoint_in: int = Field(120, ge=rules.APPOINT_RANGE[0], le=rules.APPOINT_RANGE[1])
 
 
 @router.post("/orders")

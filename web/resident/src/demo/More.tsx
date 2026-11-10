@@ -3,47 +3,74 @@ import {
   AirVent,
   Armchair,
   ArrowDownUp,
-  Blinds,
+  Baby,
+  BellRing,
+  Bike,
   BriefcaseBusiness,
+  CalendarClock,
   Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  CookingPot,
+  CircleCheck,
+  ClipboardCheck,
   Copy,
+  Droplets,
   ExternalLink,
-  Footprints,
   GraduationCap,
   HandCoins,
+  HeartHandshake,
+  HeartPulse,
+  Hourglass,
   House,
+  KeyRound,
   Landmark,
   LayoutGrid,
   type LucideIcon,
   MapPin,
   Maximize2,
   MessageCircle,
+  MessageSquareWarning,
   Package,
+  PawPrint,
   Phone,
-  Refrigerator,
+  Pill,
+  Scissors,
   ShieldCheck,
   ShieldPlus,
   Shirt,
+  ShoppingBasket,
+  ShowerHead,
+  Snowflake,
+  Soup,
   Sparkles,
   SprayCan,
+  Star,
   Stethoscope,
+  Toilet,
   Truck,
+  WashingMachine,
   Wrench,
+  XCircle,
 } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError } from '../api/client';
-import { type DemoParcel, type DemoPolicy, demoApi, type LifeService, type LifeSort } from './api';
+import {
+  type DemoParcel,
+  type DemoPolicy,
+  demoApi,
+  type LifeAct,
+  type LifeOrder,
+  type LifeService,
+  type LifeSort,
+} from './api';
 import { LargeTitle } from './Pages';
 import Sheet from './Sheet';
 import { shortTime, TONE, tone, useToast } from './ui';
 
 /**
  * 二级页：B 已经做完后台和接口、居民端正式页面排在第 3 周的服务（惠民政策 B3-46、生活助手 B3-38、快递 B3-60）。
- * 数据都是真的：生活助手直接调 B 的居民端接口 /api/life/services；政策、快递走 dev_demo（正式居民接口还没有）。
+ * 数据都是真的：生活助手调中台 /api/life/*（服务、下单、订单在运营端，D-115）；政策、快递走 dev_demo（正式居民接口还没有）。
  * 第 3 周 B 的正式页面上线后，服务页入口改指过去，这个文件删掉。
  */
 
@@ -115,9 +142,6 @@ function ListSkeleton({ rows = 4 }: { rows?: number }) {
     </div>
   );
 }
-
-/** 分 → 「45」「8.5」 */
-const yuan = (fen: number) => String(Number((fen / 100).toFixed(2)));
 
 /* ---------------- 惠民政策 ---------------- */
 
@@ -410,87 +434,155 @@ const SORTS: { key: LifeSort; label: string }[] = [
   { key: 'price_desc', label: '贵的在前' },
 ];
 
-/** 大类的图标和颜色；接口返回了没列在这里的大类，用通用图标 */
+/** 品类的图标和颜色（品类来自运营端 rules.SERVICES）；没列到的用通用图标 */
 const CATEGORY_LOOK: Record<string, { icon: LucideIcon; color: string }> = {
   [ALL]: { icon: LayoutGrid, color: '#1c1c1e' },
-  保洁: { icon: SprayCan, color: TONE.teal },
+  家政保洁: { icon: SprayCan, color: TONE.teal },
   家电维修: { icon: Wrench, color: TONE.blue },
-  搬家: { icon: Truck, color: TONE.orange },
-  洗衣: { icon: Shirt, color: TONE.indigo },
+  家电清洗: { icon: AirVent, color: TONE.indigo },
+  居家养老: { icon: HeartHandshake, color: TONE.orange },
+  老年助餐: { icon: Soup, color: TONE.orange },
+  健康医疗: { icon: Stethoscope, color: TONE.red },
+  生鲜商超: { icon: ShoppingBasket, color: TONE.green },
+  管道疏通: { icon: Droplets, color: TONE.blue },
+  托育托管: { icon: Baby, color: TONE.purple },
+  跑腿代办: { icon: Bike, color: TONE.brown },
+  开锁换锁: { icon: KeyRound, color: TONE.gray },
+  宠物服务: { icon: PawPrint, color: TONE.brown },
+  搬家货运: { icon: Truck, color: TONE.orange },
+  洗衣洗鞋: { icon: Shirt, color: TONE.indigo },
+  上门理发: { icon: Scissors, color: TONE.purple },
 };
 const OTHER_LOOK = { icon: Package, color: TONE.brown };
 const lookOf = (category: string) => CATEGORY_LOOK[category] ?? OTHER_LOOK;
 
-/** 服务项目的图标（项目名来自 B 的 rules/life.py ITEMS）；没列到的用所属大类的图标 */
-const ITEM_ICON: Record<string, LucideIcon> = {
-  日常保洁: Sparkles,
-  深度保洁: SprayCan,
-  油烟机清洗: CookingPot,
+/** 个别服务换个更贴切的图标；没列到的用品类图标 */
+const SERVICE_ICON: Record<string, LucideIcon> = {
+  '日常保洁 3 小时': Sparkles,
   空调清洗: AirVent,
-  '冰箱、洗衣机清洗': Refrigerator,
-  家电维修上门检测: Wrench,
-  小型搬家: Truck,
-  单件搬运: Package,
-  '衣物干洗、水洗': Shirt,
-  鞋类清洗: Footprints,
-  '窗帘、地毯清洗': Blinds,
+  空调不制冷检修: Snowflake,
+  洗衣机维修: WashingMachine,
+  洗衣机清洗: WashingMachine,
+  助浴上门: ShowerHead,
+  助餐送餐: Soup,
+  上门测血压血糖: HeartPulse,
+  马桶疏通: Toilet,
+  代买药品: Pill,
+  代取快递: Package,
 };
+const iconOf = (s: { service: string; category: string }) => SERVICE_ICON[s.service] ?? lookOf(s.category).icon;
 
-type LifeGroup = { item: string; category: string; rows: LifeService[] };
+const minutes = (m: number) => (m >= 60 ? `约 ${+(m / 60).toFixed(1)} 小时` : `约 ${m} 分钟`);
+const rmb = (n: number) => String(+n.toFixed(2));
+
+/** 订单还在走流程（没完成、没取消）：页面开着时隔几秒刷新一次，运营平台那边一动这里就跟着变 */
+const ACTIVE = new Set(['created', 'dispatched', 'accepted', 'serving', 'finished', 'checked']);
+const POLL_MS = 4000;
+
+function usePoll(run: () => void, on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    const t = window.setInterval(() => document.visibilityState === 'visible' && run(), POLL_MS);
+    return () => window.clearInterval(t);
+  }, [run, on]);
+}
+
+type LifeOverlay = { kind: 'book'; s: LifeService } | { kind: 'order'; order: LifeOrder } | null;
 
 export function Life({ back }: { back: () => void }) {
-  const meta = useLoad(demoApi.lifeMeta);
+  const catalog = useLoad(demoApi.lifeServices);
+  const [orders, setOrders] = useState<LifeOrder[] | null>(null);
+  const [ordersError, setOrdersError] = useState('');
+  const loadOrders = useCallback(() => {
+    demoApi.lifeOrders().then(
+      (r) => {
+        setOrders(r.items);
+        setOrdersError('');
+      },
+      (e: unknown) => setOrdersError(e instanceof ApiError ? e.message : String(e)),
+    );
+  }, []);
+  useEffect(loadOrders, [loadOrders]);
+  usePoll(loadOrders, !!orders?.some((o) => ACTIVE.has(o.status)));
+
   const [category, setCategory] = useState(ALL);
   const [sort, setSort] = useState<LifeSort>('default');
-  const fetchList = useCallback(() => demoApi.lifeServices(category === ALL ? '' : category, sort), [category, sort]);
-  const list = useLoad(fetchList);
-  const [open, setOpen] = useState<LifeService | null>(null);
-  const categories = meta.data ? [ALL, ...Object.keys(meta.data.catalog)] : [];
-
-  // 接口已按服务项目排好（项目内再按排序方式排），同一个项目收成一张卡
-  const groups = useMemo(() => {
-    const out: LifeGroup[] = [];
-    for (const s of list.data?.items ?? []) {
-      const last = out.at(-1);
-      if (last?.item === s.item) last.rows.push(s);
-      else out.push({ item: s.item, category: s.category, rows: [s] });
-    }
-    return out;
-  }, [list.data]);
-  // 接口只在同一个项目里按价格排；按价格看时，项目之间也按各自最低（或最高）价排，排序才看得出效果
-  const ordered = useMemo(() => {
-    if (sort === 'default') return groups;
-    const key = (g: LifeGroup) => g.rows.map((r) => r.price_fen);
-    return [...groups].sort((a, b) =>
-      sort === 'price_asc' ? Math.min(...key(a)) - Math.min(...key(b)) : Math.max(...key(b)) - Math.max(...key(a)),
-    );
-  }, [groups, sort]);
   const [menu, setMenu] = useState(false);
+  const [overlay, setOverlay] = useState<LifeOverlay>(null);
+
+  const items = catalog.data?.items ?? [];
+  const open = items.filter((s) => s.available);
+  const off = items.filter((s) => !s.available && (category === ALL || s.category === category));
+  // 只列有服务能下单的品类，按运营端的品类顺序
+  const categories = [ALL, ...(catalog.data?.categories ?? []).filter((c) => open.some((s) => s.category === c))];
+  const shown = useMemo(() => {
+    const list = category === ALL ? open : open.filter((s) => s.category === category);
+    if (sort === 'default') return list;
+    return [...list].sort((a, b) => (sort === 'price_asc' ? a.price - b.price : b.price - a.price));
+  }, [open, category, sort]);
+  // 进行中的排前面，其余按下单时间倒序（接口已经是倒序）
+  const myOrders = useMemo(
+    () => [...(orders ?? [])].sort((a, b) => Number(ACTIVE.has(b.status)) - Number(ACTIVE.has(a.status))),
+    [orders],
+  );
+
+  const showOrder = (order: LifeOrder) => setOverlay({ kind: 'order', order });
+  // 订单详情每次刷新都会回调这里；要稳定，不然列表每次重绘都会重置详情的定时刷新
+  const changed = useCallback((order: LifeOrder) => {
+    setOrders((list) => (list ?? []).map((o) => (o.no === order.no ? order : o)));
+  }, []);
+  const booked = (order: LifeOrder) => setOrders((list) => [order, ...(list ?? [])]);
 
   return (
     <SubPage
       title="生活助手"
       back={back}
       overlay={
-        open && (
-          <LifeSheet
-            s={open}
-            others={groups.find((g) => g.item === open.item)?.rows.filter((r) => r.id !== open.id) ?? []}
-            onPick={setOpen}
-            onClose={() => setOpen(null)}
+        overlay?.kind === 'book' ? (
+          <BookSheet
+            s={overlay.s}
+            onBooked={(order) => {
+              booked(order);
+              showOrder(order);
+            }}
+            onClose={() => setOverlay(null)}
           />
-        )
+        ) : overlay?.kind === 'order' ? (
+          <OrderSheet
+            key={overlay.order.no}
+            first={overlay.order}
+            onChanged={changed}
+            onClose={() => setOverlay(null)}
+          />
+        ) : null
       }
     >
       <div className="dm-lf-trust">
         <ShieldCheck size={20} />
         <span>
-          <b>物业备案价，明码标价</b>
-          <small>同一个项目几家放在一起，一眼看出谁便宜</small>
+          <b>平台统一价，资质核验过的服务商</b>
+          <small>下单后系统派单，上门前可以免费取消</small>
         </span>
       </div>
-      {(meta.error || list.error) && <div className="dm-banner">没读到服务：{meta.error || list.error}</div>}
-      {meta.data && (
+      {(catalog.error || ordersError) && <div className="dm-banner">没读到：{catalog.error || ordersError}</div>}
+      {myOrders.length > 0 && (
+        <>
+          <div className="dm-lf-bar dm-od-bar">
+            <b>我的订单</b>
+            <small>
+              {myOrders.some((o) => ACTIVE.has(o.status))
+                ? `${myOrders.filter((o) => ACTIVE.has(o.status)).length} 单进行中`
+                : `共 ${myOrders.length} 单`}
+            </small>
+          </div>
+          <div className="dm-od-strip">
+            {myOrders.map((o, i) => (
+              <OrderChip key={o.no} o={o} i={i} onOpen={() => showOrder(o)} />
+            ))}
+          </div>
+        </>
+      )}
+      {catalog.data && (
         <div className="dm-lf-cats">
           {categories.map((c) => {
             const { icon: Icon, color } = lookOf(c);
@@ -506,16 +598,32 @@ export function Life({ back }: { back: () => void }) {
         </div>
       )}
       <div className="dm-lf-bar">
-        <b>{list.data ? `${groups.length} 个项目` : ' '}</b>
+        <b>{catalog.data ? `${shown.length} 项服务` : ' '}</b>
         <SortMenu value={sort} open={menu} setOpen={setMenu} onChange={setSort} />
       </div>
-      {!list.data && !list.error && <ListSkeleton rows={3} />}
-      {list.data && groups.length === 0 && <div className="dm-empty">这一类还没有合作的服务商</div>}
-      <div className="dm-lf-list" key={`${category}:${sort}:${list.data ? 1 : 0}`}>
-        {ordered.map((g, i) => (
-          <LifeCard key={g.item} g={g} i={i} onOpen={setOpen} />
+      {!catalog.data && !catalog.error && <ListSkeleton rows={3} />}
+      {catalog.data && shown.length === 0 && <div className="dm-empty">这一类暂时没有能下单的服务</div>}
+      <div className="dm-lf-list" key={`${category}:${sort}:${catalog.data ? 1 : 0}`}>
+        {shown.map((s, i) => (
+          <ServiceCard key={s.service} s={s} i={i} onOpen={() => setOverlay({ kind: 'book', s })} />
         ))}
       </div>
+      {off.length > 0 && (
+        <>
+          <div className="dm-lf-st dm-lf-off-t">暂未开通 · 服务商入驻后就能下单</div>
+          <div className="dm-lf-off">
+            {off.map((s) => {
+              const Icon = iconOf(s);
+              return (
+                <span key={s.service}>
+                  <Icon size={16} />
+                  {s.service}
+                </span>
+              );
+            })}
+          </div>
+        </>
+      )}
     </SubPage>
   );
 }
@@ -561,179 +669,444 @@ function SortMenu({
   );
 }
 
-const unitOf = (s: LifeService) => s.unit.replace('元 ', '');
-
-/** 一个服务项目一张卡：只有一个报价就整张卡点开；有几个报价（几家，或同一家几个档位）就列出来比，最便宜的标出来 */
-function LifeCard({ g, i, onOpen }: { g: LifeGroup; i: number; onOpen: (s: LifeService) => void }) {
-  const rise = { '--i': Math.min(i, 8) } as CSSProperties;
-  const { color } = lookOf(g.category);
-  const Icon = ITEM_ICON[g.item] ?? lookOf(g.category).icon;
-  const head = (
-    <span className="dm-lf-ic" style={tone(color)}>
-      <Icon size={22} strokeWidth={1.9} />
-    </span>
-  );
-
-  if (g.rows.length === 1) {
-    const s = g.rows[0];
-    const tags = [s.minimum, s.includes].filter(Boolean);
-    return (
-      <button className="dm-lf-card dm-rise" style={rise} onClick={() => onOpen(s)}>
-        <div className="dm-lf-h">
-          {head}
-          <span className="dm-lf-t">
-            <b>{g.item}</b>
-            <small>{s.provider.name}</small>
-          </span>
-          <span className="dm-lf-p">
-            <b>
-              <i>¥</i>
-              {yuan(s.price_fen)}
-            </b>
-            <small>{unitOf(s)}</small>
-          </span>
-        </div>
-        {tags.length > 0 && (
-          <div className="dm-lf-tags">
-            {tags.map((t) => (
-              <i key={t}>{t}</i>
-            ))}
-          </div>
-        )}
-      </button>
-    );
-  }
-
-  const providers = new Set(g.rows.map((s) => s.provider.id)).size;
-  const low = Math.min(...g.rows.map((s) => s.price_fen));
-  // 几家比价时每行写服务商；同一家几个档位时每行写档位
-  const byTier = providers === 1;
+function ServiceCard({ s, i, onOpen }: { s: LifeService; i: number; onOpen: () => void }) {
+  const Icon = iconOf(s);
+  const best = Math.max(...s.providers.map((p) => p.rating));
   return (
-    <div className="dm-lf-card dm-rise" style={rise}>
+    <button className="dm-lf-card dm-rise" style={{ '--i': Math.min(i, 8) } as CSSProperties} onClick={onOpen}>
       <div className="dm-lf-h">
-        {head}
+        <span className="dm-lf-ic" style={tone(lookOf(s.category).color)}>
+          <Icon size={22} strokeWidth={1.9} />
+        </span>
         <span className="dm-lf-t">
-          <b>{g.item}</b>
+          <b>{s.service}</b>
           <small>
-            {byTier
-              ? `${g.rows[0].provider.name} · ${g.rows.length} 个档位`
-              : `${providers} 家比价 · 最低 ¥${yuan(low)}`}
+            {s.category} · {minutes(s.minutes)}
           </small>
         </span>
+        <span className="dm-lf-p">
+          <b>
+            <i>¥</i>
+            {rmb(s.price)}
+          </b>
+          <small>/{s.unit}</small>
+        </span>
       </div>
-      <div className="dm-lf-offers">
-        {g.rows.map((s) => (
-          <button key={s.id} className="dm-lf-o" onClick={() => onOpen(s)}>
-            <span className="dm-lf-t">
-              <b>{byTier ? s.tier : s.provider.name}</b>
-              <small>{[byTier ? '' : s.tier, s.minimum, s.includes].filter(Boolean).join(' · ') || s.pricing}</small>
-            </span>
-            {!byTier && s.price_fen === low && <em className="dm-lf-low">最低</em>}
-            <span className="dm-lf-p">
-              <b>
-                <i>¥</i>
-                {yuan(s.price_fen)}
-              </b>
-              <small>{unitOf(s)}</small>
-            </span>
-          </button>
-        ))}
+      <div className="dm-lf-tags">
+        <i className="dm-lf-rate">
+          <Star size={12} fill="currentColor" strokeWidth={0} />
+          {best.toFixed(1)}
+        </i>
+        <i>{s.providers.length} 家服务商可接</i>
       </div>
-    </div>
+    </button>
   );
 }
 
-const minutes = (m: number) => (m >= 60 ? `约 ${+(m / 60).toFixed(1)} 小时` : `约 ${m} 分钟`);
+/* ---- 预约：选日子、选钟点 ---- */
 
-/** 服务详情：价格、谁来做、包含什么；同一项目还有别家（或别的档位）就列在下面，点一下切过去 */
-function LifeSheet({
+const DAYS = 7;
+const HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+const LEAD_MS = 30 * 60_000; // 运营端规则：最早下单后 30 分钟上门（rules.APPOINT_RANGE）
+const WEEK = '日一二三四五六';
+
+function dayStart(offset: number): Date {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() + offset);
+  return d;
+}
+const dayName = (offset: number, d: Date) => ['今天', '明天', '后天'][offset] ?? `周${WEEK[d.getDay()]}`;
+const slotAt = (day: number, hour: number) => {
+  const d = dayStart(day);
+  d.setHours(hour);
+  return d;
+};
+const slotOk = (day: number, hour: number) => slotAt(day, hour).getTime() >= Date.now() + LEAD_MS;
+
+function BookSheet({
   s,
-  others,
-  onPick,
+  onBooked,
   onClose,
 }: {
   s: LifeService;
-  others: LifeService[];
-  onPick: (s: LifeService) => void;
+  onBooked: (o: LifeOrder) => void;
   onClose: () => void;
 }) {
   const toast = useToast();
-  const { color } = lookOf(s.category);
-  const Icon = ITEM_ICON[s.item] ?? lookOf(s.category).icon;
-  const facts: [string, string][] = [
-    ['包含', s.includes],
-    ['不含', s.excludes],
-    ['起步', s.minimum],
-    ['时长', minutes(s.duration_minutes)],
-    ['说明', s.note],
-  ];
-  const sameProvider = others.every((o) => o.provider.id === s.provider.id);
+  const home = useLoad(demoApi.home);
+  // 今天已经约不上了（太晚），默认停在明天
+  const [day, setDay] = useState(() => (HOURS.some((h) => slotOk(0, h)) ? 0 : 1));
+  const [hour, setHour] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const Icon = iconOf(s);
+  const when = hour === null ? null : slotAt(day, hour);
+
+  const book = () => {
+    if (!when) return;
+    setBusy(true);
+    demoApi.lifeBook(s.service, when).then(
+      (o) => {
+        navigator.vibrate?.(12);
+        onBooked(o);
+      },
+      (e: unknown) => {
+        setBusy(false);
+        toast(e instanceof ApiError ? e.message : String(e));
+      },
+    );
+  };
+
   return (
-    <Sheet title={s.item} onClose={onClose} fit>
-      <div className="dm-lf-sh" style={tone(color)}>
+    <Sheet title={s.service} onClose={onClose} fit>
+      <div className="dm-lf-sh" style={tone(lookOf(s.category).color)}>
         <span className="dm-lf-ic">
           <Icon size={24} strokeWidth={1.9} />
         </span>
         <span className="dm-lf-t">
-          <b>{s.provider.name}</b>
-          <small>{[s.category, s.tier].filter(Boolean).join(' · ')}</small>
+          <b>{s.category}</b>
+          <small>{minutes(s.minutes)}</small>
         </span>
         <span className="dm-lf-p dm-lf-big">
           <b>
             <i>¥</i>
-            {yuan(s.price_fen)}
+            {rmb(s.price)}
           </b>
-          <small>{unitOf(s)}</small>
+          <small>/{s.unit}</small>
         </span>
       </div>
+
+      <div className="dm-lf-st">什么时候上门</div>
+      <div className="dm-bk-days">
+        {Array.from({ length: DAYS }, (_, i) => {
+          const d = dayStart(i);
+          const full = !HOURS.some((h) => slotOk(i, h));
+          return (
+            <button
+              key={d.getTime()}
+              className={i === day ? 'on' : ''}
+              disabled={full}
+              onClick={() => {
+                setDay(i);
+                setHour(null);
+              }}
+            >
+              <b>{dayName(i, d)}</b>
+              <small>
+                {d.getMonth() + 1}/{d.getDate()}
+              </small>
+            </button>
+          );
+        })}
+      </div>
+      <div className="dm-bk-hours" key={day}>
+        {HOURS.map((h) => (
+          <button key={h} className={h === hour ? 'on' : ''} disabled={!slotOk(day, h)} onClick={() => setHour(h)}>
+            {String(h).padStart(2, '0')}:00
+          </button>
+        ))}
+      </div>
+
       <dl className="dm-lf-facts">
-        {facts
-          .filter(([, v]) => v)
-          .map(([k, v]) => (
-            <div key={k}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
+        <div>
+          <dt>地址</dt>
+          <dd>{home.data?.house ?? '本户登记的房屋'}</dd>
+        </div>
+        <div>
+          <dt>派单</dt>
+          <dd>
+            下单后系统派给评分高、手上不忙的一家：
+            {s.providers.map((p) => `${p.name} ★${p.rating.toFixed(1)}`).join('、')}
+          </dd>
+        </div>
+        <div>
+          <dt>取消</dt>
+          <dd>师傅上门前可以取消，全额退款</dd>
+        </div>
       </dl>
-      {others.length > 0 && (
-        <>
-          <div className="dm-lf-st">{sameProvider ? '其他档位' : '别家报价'}</div>
-          <div className="dm-lf-offers dm-lf-alt">
-            {others.map((o) => {
-              const diff = o.price_fen - s.price_fen;
-              return (
-                <button key={o.id} className="dm-lf-o" onClick={() => onPick(o)}>
-                  <span className="dm-lf-t">
-                    <b>{sameProvider ? o.tier : o.provider.name}</b>
-                    <small>{[sameProvider ? '' : o.tier, o.minimum, o.includes].filter(Boolean).join(' · ')}</small>
-                  </span>
-                  {diff !== 0 && (
-                    <em className={diff < 0 ? 'dm-lf-low' : 'dm-lf-more'}>
-                      {diff < 0 ? '便宜' : '贵'} ¥{yuan(Math.abs(diff))}
-                    </em>
-                  )}
-                  <span className="dm-lf-p">
-                    <b>
-                      <i>¥</i>
-                      {yuan(o.price_fen)}
-                    </b>
-                    <small>{unitOf(o)}</small>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </>
-      )}
+
       <div className="dm-sheet-acts">
-        <button
-          className="dm-btn dm-btn-lg dm-wide dm-btn-blue"
-          onClick={() => toast('演示版：选时段、下单付款在第 3 周做（B3-39、B3-40）')}
-        >
-          预约上门
+        <button className="dm-btn dm-btn-lg dm-wide dm-btn-blue" disabled={!when || busy} onClick={book}>
+          {busy
+            ? '正在下单…'
+            : when
+              ? `预约 ${dayName(day, when)} ${String(hour).padStart(2, '0')}:00 · ¥${rmb(s.price)}`
+              : '先选上门时间'}
         </button>
       </div>
+      <p className="dm-bk-note">演示环境不扣款。下单后运营平台「派单履约」里马上能看到这一单。</p>
+    </Sheet>
+  );
+}
+
+/* ---- 订单 ---- */
+
+const STATUS_LOOK: Record<string, { icon: LucideIcon; color: string; say: (o: LifeOrder) => string }> = {
+  created: { icon: Hourglass, color: TONE.orange, say: () => '正在给你找服务商' },
+  dispatched: { icon: Hourglass, color: TONE.orange, say: (o) => `已派给${o.provider}，等对方接单` },
+  accepted: {
+    icon: CalendarClock,
+    color: TONE.blue,
+    say: (o) => `${o.provider}会在 ${shortTime(o.appointment_at)} 上门`,
+  },
+  serving: { icon: Wrench, color: TONE.teal, say: (o) => `${o.provider}的师傅正在服务` },
+  finished: { icon: ClipboardCheck, color: TONE.indigo, say: () => '师傅说做完了，看看满不满意' },
+  checked: { icon: Star, color: TONE.indigo, say: () => '给这次服务打个分吧' },
+  closed: {
+    icon: CircleCheck,
+    color: TONE.green,
+    say: (o) => (o.rating ? `你打了 ${o.rating} 星，谢谢评价` : '服务已完成'),
+  },
+  cancelled: { icon: XCircle, color: TONE.gray, say: (o) => `已取消：${o.cancel_reason}` },
+};
+const statusLook = (s: string) => STATUS_LOOK[s] ?? STATUS_LOOK.created;
+
+function OrderChip({ o, i, onOpen }: { o: LifeOrder; i: number; onOpen: () => void }) {
+  const look = statusLook(o.status);
+  const Icon = look.icon;
+  return (
+    <button
+      className="dm-od dm-rise"
+      style={{ ...tone(look.color), '--i': Math.min(i, 8) } as CSSProperties}
+      onClick={onOpen}
+    >
+      <span className="dm-od-s">
+        <Icon size={14} strokeWidth={2.2} />
+        {o.status_text}
+        {o.overdue && <em>超时</em>}
+      </span>
+      <b>{o.service}</b>
+      <small>{o.status === 'accepted' ? `${shortTime(o.appointment_at)} 上门` : (o.provider ?? '派单中')}</small>
+    </button>
+  );
+}
+
+const CANCEL_REASONS = ['时间不合适', '不需要了', '下错了'];
+
+function OrderSheet({
+  first,
+  onChanged,
+  onClose,
+}: {
+  first: LifeOrder;
+  onChanged: (o: LifeOrder) => void;
+  onClose: () => void;
+}) {
+  const toast = useToast();
+  const [o, setO] = useState(first);
+  const [mode, setMode] = useState<'' | 'cancel' | 'redo' | 'complain'>('');
+  const [text, setText] = useState('');
+  const [stars, setStars] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const refresh = useCallback(() => {
+    demoApi.lifeOrder(first.no).then((n) => {
+      setO(n);
+      onChanged(n);
+    });
+  }, [first.no, onChanged]);
+  usePoll(refresh, ACTIVE.has(o.status));
+
+  const act = (a: LifeAct, body: { reason?: string; passed?: boolean; stars?: number }, done: string) => {
+    setBusy(true);
+    demoApi.lifeAct(o.no, a, body).then(
+      (n) => {
+        setBusy(false);
+        setO(n);
+        onChanged(n);
+        setMode('');
+        setText('');
+        navigator.vibrate?.(12);
+        toast(done);
+      },
+      (e: unknown) => {
+        setBusy(false);
+        toast(e instanceof ApiError ? e.message : String(e));
+      },
+    );
+  };
+
+  const look = statusLook(o.status);
+  const Icon = look.icon;
+  const can = (a: LifeAct) => o.actions.includes(a);
+  const now = o.steps.findIndex((s) => !s.at);
+
+  return (
+    <Sheet title="订单详情" onClose={onClose} fit>
+      <div className="dm-os-hero" style={tone(look.color)}>
+        <span className="dm-os-ic" key={o.status}>
+          <Icon size={26} strokeWidth={2} />
+        </span>
+        <span className="dm-lf-t">
+          <b>
+            {o.status_text}
+            {o.overdue && <em className="dm-os-late">已超时</em>}
+          </b>
+          <small>{look.say(o)}</small>
+        </span>
+      </div>
+
+      {o.status !== 'cancelled' && (
+        <ol className="dm-os-steps">
+          {o.steps.map((s, i) => (
+            <li key={s.text} className={s.at ? 'on' : i === now ? 'now' : ''}>
+              <i />
+              <b>{s.text}</b>
+              <small>{s.at ? hm(s.at) : ''}</small>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      <dl className="dm-lf-facts">
+        <div>
+          <dt>服务</dt>
+          <dd>
+            {o.service} · ¥{rmb(o.amount)}
+          </dd>
+        </div>
+        <div>
+          <dt>上门</dt>
+          <dd>{shortTime(o.appointment_at)}</dd>
+        </div>
+        <div>
+          <dt>地址</dt>
+          <dd>{o.address}</dd>
+        </div>
+        {o.complaint && (
+          <div>
+            <dt>投诉</dt>
+            <dd>客服在跟进：{o.complaint.status_text}</dd>
+          </div>
+        )}
+        {o.comment && (
+          <div>
+            <dt>评价</dt>
+            <dd>{o.comment}</dd>
+          </div>
+        )}
+        <div>
+          <dt>单号</dt>
+          <dd className="dm-os-no">{o.no}</dd>
+        </div>
+      </dl>
+
+      {can('check') && mode !== 'redo' && (
+        <div className="dm-sheet-acts dm-two">
+          <button className="dm-btn dm-btn-lg dm-btn-l" disabled={busy} onClick={() => setMode('redo')}>
+            有问题，返工
+          </button>
+          <button
+            className="dm-btn dm-btn-lg dm-btn-blue"
+            disabled={busy}
+            onClick={() => act('check', { passed: true }, '已验收')}
+          >
+            验收通过
+          </button>
+        </div>
+      )}
+
+      {can('rate') && (
+        <div className="dm-os-rate">
+          <fieldset className="dm-os-stars" aria-label="打分">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button
+                key={n}
+                aria-pressed={n <= stars}
+                aria-label={`${n} 星`}
+                className={n <= stars ? 'on' : ''}
+                onClick={() => setStars(n)}
+              >
+                <Star size={34} strokeWidth={1.6} />
+              </button>
+            ))}
+          </fieldset>
+          {stars > 0 && stars <= 2 && <p className="dm-bk-note">2 星及以下会转给客服，跟服务商核实后联系你</p>}
+          <textarea
+            className="dm-os-input"
+            rows={2}
+            maxLength={200}
+            placeholder="说说这次服务（选填）"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <button
+            className="dm-btn dm-btn-lg dm-wide dm-btn-blue"
+            disabled={!stars || busy}
+            onClick={() => act('rate', { stars, reason: text.trim() }, '谢谢你的评价')}
+          >
+            提交评价
+          </button>
+        </div>
+      )}
+
+      {mode === 'redo' || mode === 'complain' ? (
+        <div className="dm-os-form">
+          <div className="dm-lf-st">
+            {mode === 'redo' ? '哪里没做好？师傅会回来返工' : '遇到了什么问题？客服会联系你'}
+          </div>
+          <textarea
+            className="dm-os-input"
+            rows={3}
+            maxLength={200}
+            autoFocus
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <div className="dm-sheet-acts dm-two">
+            <button className="dm-btn dm-btn-lg dm-btn-l" onClick={() => setMode('')}>
+              算了
+            </button>
+            <button
+              className="dm-btn dm-btn-lg dm-btn-blue"
+              disabled={!text.trim() || busy}
+              onClick={() =>
+                mode === 'redo'
+                  ? act('check', { passed: false, reason: text.trim() }, '已通知师傅返工')
+                  : act('complain', { reason: text.trim() }, '投诉已提交，客服会联系你')
+              }
+            >
+              提交
+            </button>
+          </div>
+        </div>
+      ) : mode === 'cancel' ? (
+        <div className="dm-os-form">
+          <div className="dm-lf-st">为什么取消？</div>
+          <div className="dm-os-reasons">
+            {CANCEL_REASONS.map((r) => (
+              <button key={r} disabled={busy} onClick={() => act('cancel', { reason: r }, '订单已取消')}>
+                {r}
+              </button>
+            ))}
+          </div>
+          <button className="dm-os-link" onClick={() => setMode('')}>
+            不取消了
+          </button>
+        </div>
+      ) : (
+        (can('urge') || can('cancel') || can('complain')) && (
+          <div className="dm-os-more">
+            {can('urge') && (
+              <button disabled={busy} onClick={() => act('urge', {}, '已催服务商抓紧')}>
+                <BellRing size={17} />
+                催一下{o.urges > 0 ? `（已催 ${o.urges} 次）` : ''}
+              </button>
+            )}
+            {can('complain') && (
+              <button onClick={() => setMode('complain')}>
+                <MessageSquareWarning size={17} />
+                投诉
+              </button>
+            )}
+            {can('cancel') && (
+              <button className="dm-os-bad" onClick={() => setMode('cancel')}>
+                <XCircle size={17} />
+                取消订单
+              </button>
+            )}
+          </div>
+        )
+      )}
     </Sheet>
   );
 }

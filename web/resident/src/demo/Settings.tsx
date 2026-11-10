@@ -23,6 +23,7 @@ import { type ReactNode, type PointerEvent as RPointerEvent, useEffect, useRef, 
 import { useNavigate } from 'react-router-dom';
 import { tokenStore } from '../api/client';
 import { useHome } from './DemoApp';
+import { FeedbackForm } from './Feedback';
 import { initial, useToast } from './ui';
 
 /** 收起动画放完再卸载；和 .dm-set 的 transition 一致 */
@@ -35,7 +36,7 @@ const NOTIFY_ITEMS = [
   { key: 'medication', label: '用药提醒', sub: '到点提醒家里老人吃药' },
 ] as const;
 
-type Pane = 'main' | 'notify' | 'about';
+type Pane = 'main' | 'notify' | 'about' | 'feedback';
 
 /**
  * 设置（照 ChatGPT iOS 的设置页）：从底部升起盖住整页，灰底白色分组，右上角玻璃关闭按钮；
@@ -107,6 +108,10 @@ export default function Settings({ onClose }: { onClose: () => void }) {
         </SubPane>
         <SubPane title="关于" open={pane === 'about'} back={() => setPane('main')}>
           <About />
+        </SubPane>
+        <SubPane title="反馈问题" open={pane === 'feedback'} back={() => setPane('main')}>
+          {/* 每次打开都是一张新表单；提交后退回设置首页 */}
+          {pane === 'feedback' && <FeedbackForm entry="settings" onDone={() => setPane('main')} />}
         </SubPane>
       </div>
     </>
@@ -251,7 +256,7 @@ function Main({ open, close }: { open: (p: Pane) => void; close: () => void }) {
       </Group>
 
       <Group title="获取帮助">
-        <Item icon={<Flag size={20} />} label="反馈问题" onClick={() => go('/demo/')} />
+        <Item icon={<Flag size={20} />} label="反馈问题" onClick={() => open('feedback')} />
         <Item icon={<LifeBuoy size={20} />} label="帮助中心" onClick={() => toast('演示版：帮助中心还没接入')} />
         <Item icon={<Info size={20} />} label="关于" onClick={() => open('about')} />
       </Group>
@@ -305,7 +310,7 @@ function About() {
         <Item icon={<ShieldCheck size={20} />} label="数据" value="演示数据" right={<span />} />
       </Group>
       <p className="dm-set-note">
-        这是给外人看的演示：报修、工单进度、家庭相册、快递、生活助手的价目、惠民政策是测试服务器上的真实数据，其余是预设剧本。
+        这是给外人看的演示：报修、工单进度、家庭相册、快递、惠民政策是测试服务器上的真实数据；生活助手的服务、下单和订单、意见反馈连着运营平台；对话回复是预设剧本。
       </p>
     </>
   );

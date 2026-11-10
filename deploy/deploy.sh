@@ -30,6 +30,12 @@ if [ -z "$service_token" ] || [ "$service_token" = "dev-service-token" ]; then
   echo ".env 里没有设 SERVICE_TOKEN 或还是开发默认值：填 openssl rand -hex 32 生成的随机串（见 docs/deploy.md）" >&2
   exit 1
 fi
+# 运营端开放接口能替居民下单、看订单（D-115），令牌同样不能用仓库里公开的默认值
+operator_token="$(grep -E '^OPERATOR_TOKEN=' .env | cut -d= -f2- || true)"
+if [ -z "$operator_token" ] || [ "$operator_token" = "dev-operator-token" ]; then
+  echo ".env 里没有设 OPERATOR_TOKEN 或还是开发默认值：填 openssl rand -hex 32 生成的随机串（见 docs/deploy.md）" >&2
+  exit 1
+fi
 if ! git diff --quiet || ! git diff --cached --quiet; then
   echo "服务器上的仓库有未提交的改动，不能部署；改动应该走 PR，先看 git status" >&2
   exit 1
@@ -44,8 +50,8 @@ if [ "${HYS_DEPLOY_FETCHED:-}" != "$ref" ]; then
   HYS_DEPLOY_FETCHED="$ref" exec bash deploy/deploy.sh "$ref"
 fi
 
-echo "==> 构建镜像"
-docker compose build app
+echo "==> 构建镜像（中台、运营端）"
+docker compose build app operator
 
 echo "==> 迁移数据库、建存储桶（用新镜像，失败则不替换正在运行的服务）"
 docker compose up -d --wait postgres storage
@@ -57,6 +63,8 @@ docker compose up -d --wait
 
 port="$(grep -E '^APP_PORT=' .env | cut -d= -f2 || true)"
 echo "==> 健康检查：$(curl -fsS "http://127.0.0.1:${port:-8100}/api/health")"
+op_port="$(grep -E '^OPERATOR_PORT=' .env | cut -d= -f2 || true)"
+echo "==> 运营端健康检查：$(curl -fsS "http://127.0.0.1:${op_port:-8300}/api/health")"
 echo "部署完成：$(git log -1 --format='%h %s')"
 }
 

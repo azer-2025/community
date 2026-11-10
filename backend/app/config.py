@@ -67,3 +67,12 @@ DEV_SERVICE_TOKEN = "dev-service-token"
 SERVICE_TOKEN = os.getenv("SERVICE_TOKEN", DEV_SERVICE_TOKEN)
 if not DEV_MODE and SERVICE_TOKEN in {"", DEV_SERVICE_TOKEN}:
     raise RuntimeError("DEV_MODE=0 时必须在 .env 里把 SERVICE_TOKEN 设成随机长字符串，MCP 服务配同一个值")
+
+# 运营端（operator/，D-115）：生活助手的服务目录、下单、订单都在运营端，中台带着居民身份转调它的开放接口 /api/open/*。
+# OPERATOR_TOKEN 两边配同一个值；OPERATOR_COMMUNITY 是这个社区在运营端里的小区名。
+OPERATOR_URL = os.getenv("OPERATOR_URL", "http://127.0.0.1:8300")
+DEV_OPERATOR_TOKEN = "dev-operator-token"
+OPERATOR_TOKEN = os.getenv("OPERATOR_TOKEN", DEV_OPERATOR_TOKEN)
+OPERATOR_COMMUNITY = os.getenv("OPERATOR_COMMUNITY", "澍园小区")
+if not DEV_MODE and OPERATOR_TOKEN in {"", DEV_OPERATOR_TOKEN}:
+    raise RuntimeError("DEV_MODE=0 时必须在 .env 里把 OPERATOR_TOKEN 设成随机长字符串，运营端配同一个值")

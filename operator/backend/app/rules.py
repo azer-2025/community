@@ -168,6 +168,7 @@ ORDER_STATUS = {
 # 主流程环节（取消不在主流程上）
 ORDER_STAGES = ["created", "dispatched", "accepted", "serving", "finished", "checked", "closed"]
 ORDER_ACTIVE = ("created", "dispatched", "accepted", "serving", "finished", "checked")
+APPOINT_RANGE = (30, 60 * 24 * 7)  # 约上门时间：最早下单后 30 分钟，最晚 7 天内（分钟）
 DISPATCH_MODES = {"auto": "系统自动派", "grab": "抢单", "assign": "人工指派"}
 # 各环节时限（分钟）。待上门的时限是约定上门时间；服务中的时限是标准时长 × 1.5
 STEP_LIMIT = {"created": 10, "dispatched": 15, "finished": 48 * 60, "checked": 72 * 60}

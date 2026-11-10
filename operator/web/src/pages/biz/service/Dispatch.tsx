@@ -21,6 +21,8 @@ interface Order {
   no: string;
   community: string;
   resident: string;
+  /** 居民在居民端真下的单（D-115），不是演示数据 */
+  from_hub: boolean;
   address: string;
   service: string;
   category: string;
@@ -150,6 +152,7 @@ export default function Dispatch() {
             render: (r) => (
               <>
                 {r.community}
+                {r.from_hub && <span className="tag soft">居民端</span>}
                 <span className="cell-sub">{r.resident}</span>
               </>
             ),

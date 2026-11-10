@@ -42,6 +42,7 @@ def test_dev_routes_only_in_dev_mode():
         "STORAGE_SECRET_KEY": "y" * 40,
         "STORAGE_CORS_ORIGINS": "https://h5.example.com",
         "SERVICE_TOKEN": "z" * 40,
+        "OPERATOR_TOKEN": "w" * 40,
     }
     env["PYTHONUTF8"] = "1"  # 子进程按 UTF-8 输出，和下面的 encoding 一致（中文 Windows 默认 GBK）
     out = subprocess.run([sys.executable, "-c", code], cwd=BACKEND_DIR, env=env, capture_output=True, encoding="utf-8")

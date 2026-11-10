@@ -16,7 +16,8 @@ export default function Sheet({
 }: {
   title: string;
   onClose: () => void;
-  children: ReactNode;
+  /** 内容；写成函数时拿到 close，内容里办完事（比如提交成功）可以带动画关掉面板 */
+  children: ReactNode | ((close: () => void) => ReactNode);
   /** true：高度跟内容走（内容少的，比如服务详情）；默认几乎占满屏 */
   fit?: boolean;
 }) {
@@ -78,7 +79,7 @@ export default function Sheet({
           </button>
         </div>
         <div className="dm-psheet-b" ref={body}>
-          {children}
+          {typeof children === 'function' ? children(dismiss) : children}
         </div>
       </div>
     </>

@@ -1,58 +1,72 @@
-"""生活助手 · 居民端服务列表（B2-50）：合作中的服务商的服务项目，按大类、项目筛选，按价格排序。居民令牌。
+"""生活助手 · 居民端：服务目录、下单、我的订单（D-115）。居民令牌。
 
-比价页（B3-38）、预约（B3-39）、下单（B3-41）在 W3。
+服务、单价、派单履约都在运营端（operator/），这里校验居民身份后带着居民编号、称呼、房屋转调运营端开放接口；
+运营端按居民编号只给看、只给动他自己的单。
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from datetime import datetime
 
-from ..db import get_db
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
+
+from ..config import OPERATOR_COMMUNITY
 from ..deps import current_resident
 from ..models.houses import Resident
-from ..models.life import LifePrice, LifeProvider
-from ..rules.life import CATALOG, ITEMS, LISTED, PRICING
-from ..serial.life import service_out
-from ..services import life
+from ..services.operator import OperatorClient, get_operator
 
 router = APIRouter(prefix="/api/life", tags=["生活助手"])
-SORTS = ("default", "price_asc", "price_desc")
-
-
-@router.get("/meta")
-def meta(_: Resident = Depends(current_resident)):
-    return {
-        "catalog": {
-            c: [{"item": i, "pricing": p, "unit": PRICING[p]} for i, p in items] for c, items in CATALOG.items()
-        }
-    }
 
 
 @router.get("/services")
-def services(
-    category: str = "",
-    item: str = "",
-    sort: str = Query("default", description="default 按目录顺序 / price_asc 便宜的在前 / price_desc 贵的在前"),
-    _: Resident = Depends(current_resident),
-    db: Session = Depends(get_db),
+def services(_: Resident = Depends(current_resident), op: OperatorClient = Depends(get_operator)):
+    """本社区能下单的服务：available=false 的是还没有服务商入驻覆盖、暂时下不了单的。"""
+    return op.call("GET", "/catalog", params={"community": OPERATOR_COMMUNITY})
+
+
+class OrderIn(BaseModel):
+    service: str = Field(min_length=1, max_length=40)
+    appointment_at: datetime  # 带时区的约定上门时间；可约的范围由运营端的规则判断
+
+
+@router.post("/orders", status_code=201)
+def create_order(body: OrderIn, me: Resident = Depends(current_resident), op: OperatorClient = Depends(get_operator)):
+    return op.call(
+        "POST",
+        "/orders",
+        json={
+            "community": OPERATOR_COMMUNITY,
+            "service": body.service,
+            "resident_id": me.id,
+            "resident": me.name,
+            "address": me.house.label,
+            "appointment_at": body.appointment_at.isoformat(),
+        },
+    )
+
+
+@router.get("/orders")
+def my_orders(me: Resident = Depends(current_resident), op: OperatorClient = Depends(get_operator)):
+    return op.call("GET", "/orders", params={"resident_id": me.id})
+
+
+@router.get("/orders/{no}")
+def my_order(no: str, me: Resident = Depends(current_resident), op: OperatorClient = Depends(get_operator)):
+    return op.call("GET", f"/orders/{no}", params={"resident_id": me.id})
+
+
+class ActIn(BaseModel):
+    reason: str = Field("", max_length=200)  # 取消原因、验收不通过原因、评价内容、投诉内容
+    passed: bool = True  # 验收：通过 / 不通过
+    stars: int = 0  # 评价：1～5 星
+
+
+@router.post("/orders/{no}/{act}")
+def order_act(
+    no: str,
+    act: str,
+    body: ActIn,
+    me: Resident = Depends(current_resident),
+    op: OperatorClient = Depends(get_operator),
 ):
-    """服务列表。价格只在同一个服务项目里比（单位不同的不放在一起比），所以排序是先按项目、再按价格。"""
-    if category and category not in CATALOG:
-        raise HTTPException(400, "没有这个服务大类")
-    if item and item not in ITEMS:
-        raise HTTPException(400, "没有这个服务项目")
-    if sort not in SORTS:
-        raise HTTPException(400, "不认识的排序方式")
-    query = select(LifePrice).join(LifeProvider).where(LifeProvider.status == LISTED)
-    if category:
-        query = query.where(LifePrice.category == category)
-    if item:
-        query = query.where(LifePrice.item == item)
-    rows = db.scalars(query).all()
-    order = life.catalog_order()
-    sign = -1 if sort == "price_desc" else 1
-    if sort == "default":
-        rows = sorted(rows, key=lambda p: (order[p.item], p.provider.code, p.id))
-    else:
-        rows = sorted(rows, key=lambda p: (order[p.item], sign * p.price_fen, p.id))
-    return {"total": len(rows), "items": [service_out(p) for p in rows]}
+    """act：cancel 取消 / urge 催单 / check 验收 / rate 评价 / complain 投诉；哪些状态能做由运营端判断。"""
+    return op.call("POST", f"/orders/{no}/{act}", json={"resident_id": me.id, **body.model_dump()})

@@ -238,6 +238,7 @@ class Feedback(Base):
     __tablename__ = "feedback"
     id: Mapped[int] = mapped_column(primary_key=True)
     source: Mapped[str] = mapped_column(String(20))
+    hub_id: Mapped[int | None] = mapped_column(Integer, unique=True)  # 从中台拉来的居民反馈：中台的反馈编号（D-115）
     community_id: Mapped[int | None] = mapped_column(ForeignKey("community.id"))
     agent_id: Mapped[int | None] = mapped_column(ForeignKey("agent.id", ondelete="SET NULL"))
     conversation_id: Mapped[int | None] = mapped_column(ForeignKey("conversation.id", ondelete="SET NULL"))
@@ -411,6 +412,7 @@ class ServiceOrder(Base):
     no: Mapped[str] = mapped_column(String(24), unique=True)
     community_id: Mapped[int] = mapped_column(ForeignKey("community.id"))
     resident: Mapped[str] = mapped_column(String(40))
+    hub_resident_id: Mapped[int | None] = mapped_column(Integer, index=True)  # 居民端下的单：中台的居民编号（D-115）
     address: Mapped[str] = mapped_column(String(60), default="")
     service: Mapped[str] = mapped_column(String(40))
     category: Mapped[str] = mapped_column(String(20))

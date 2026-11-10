@@ -58,9 +58,3 @@ def provider_detail(p: LifeProvider) -> dict:
         ],
         "price_list": [price_out(x) for x in p.prices],
     }
-
-
-def service_out(p: LifePrice) -> dict:
-    """居民端服务列表的一行：一个服务商的一个服务项目（按次分档的一档一行）。"""
-    provider = p.provider
-    return {**price_out(p), "provider": {"id": provider.id, "code": provider.code, "name": provider.short_name}}

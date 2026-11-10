@@ -1,5 +1,5 @@
-import { Bot, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { Bot, CloudDownload, Plus } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../api/client';
 import type { AgentRow, Feedback } from '../../api/types';
@@ -35,6 +35,7 @@ export default function FeedbackList() {
     [status, tag, mine],
   );
   const [adding, setAdding] = useState(false);
+  const hub = useHubPull(reload);
   const open = sp.get('id');
   const setOpen = (id: number | null) => {
     const n = new URLSearchParams(sp);
@@ -56,6 +57,16 @@ export default function FeedbackList() {
           </button>
         }
       />
+      {hub && (
+        <div className={`notice-bar${hub.error ? ' danger' : ''}`} style={{ marginBottom: 16 }}>
+          <CloudDownload size={15} />
+          {hub.error
+            ? `居民端的新反馈没拉到：${hub.error}`
+            : hub.imported
+              ? `刚从居民端拉到 ${hub.imported} 条新反馈，标着「居民端」`
+              : '居民端没有新反馈（打开这一页时自动去中台拉一次）'}
+        </div>
+      )}
       <Card flush>
         <div className="toolbar">
           <Seg
@@ -111,6 +122,7 @@ export default function FeedbackList() {
                     <td className="nowrap">{f.agent?.name ?? <span className="muted">未关联</span>}</td>
                     <td className="nowrap">
                       {f.source_name}
+                      {f.from_hub && <span className="tag soft">居民端</span>}
                       <span className="cell-sub">{f.community?.name}</span>
                     </td>
                     <td className="nowrap">{f.assignee?.name ?? <span className="muted">未分配</span>}</td>
@@ -129,6 +141,26 @@ export default function FeedbackList() {
       {adding && <AddFeedback onClose={() => setAdding(false)} onDone={reload} />}
     </div>
   );
+}
+
+/**
+ * 打开页面时把居民在居民端新提的反馈从中台拉过来（D-115），拉完刷新列表。
+ * 只读账号不拉（拉取会写库）；中台连不上就把原因显示出来，列表照常用。
+ */
+function useHubPull(reload: () => void) {
+  const { me } = useSession();
+  const [state, setState] = useState<{ imported: number; error: string } | null>(null);
+  useEffect(() => {
+    if (!me.can_write) return;
+    api<{ imported: number }>('/api/feedback/hub/pull', { method: 'POST' }).then(
+      (r) => {
+        setState({ imported: r.imported, error: '' });
+        if (r.imported) reload();
+      },
+      (e: unknown) => setState({ imported: 0, error: e instanceof Error ? e.message : String(e) }),
+    );
+  }, [me.can_write, reload]);
+  return state;
 }
 
 function FeedbackSheet({ id, onClose, onChanged }: { id: number; onClose: () => void; onChanged: () => void }) {
