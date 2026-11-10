@@ -26,7 +26,7 @@ import {
   Search,
   Settings,
   Share,
-  ShoppingBag,
+  ShoppingBasket,
   ThumbsDown,
   ThumbsUp,
   Users,
@@ -36,11 +36,12 @@ import {
 import { type ReactNode, type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
-import { type DemoTicket, demoApi } from './api';
+import { type DemoTicket, demoApi, type LifeOrder } from './api';
 import { useHome } from './DemoApp';
 import { FeedbackSheet } from './Feedback';
+import { LIFE_ACTIVE } from './More';
 import { type OptionCard, REPAIR_DRAFT, type Reply, replyFor, SUGGESTIONS } from './script';
-import { greeting, initial, SERVICE_GROUPS, shortTime, TONE, tone, useToast } from './ui';
+import { greeting, initial, LIVE_SERVICES, shortTime, TONE, tone, useToast } from './ui';
 
 type Msg =
   | { id: number; role: 'me'; text: string; photo?: string }
@@ -68,15 +69,16 @@ export default function Chat() {
   const [bad, setBad] = useState<{ question: string; answer: string } | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const toast = useToast();
-  const { reload } = useHome();
+  const { home, reload } = useHome();
+  /** 有要办的事（报修在处理、快递待取）时菜单按钮上带个点，事情在抽屉「通知」里 */
+  const todo = !!home && (home.open_tickets > 0 || home.parcels.length > 0);
 
   const patch = (id: number, fn: (m: Msg) => Msg) => setMsgs((list) => list.map((m) => (m.id === id ? fn(m) : m)));
 
-  // 新消息、打字过程中都贴着底部
-  // biome-ignore lint/correctness/useExhaustiveDependencies: 消息变了就滚到底
+  // 新消息、打字过程中都贴着底部；还没开聊时首页从顶上看起
   useEffect(() => {
     const el = scroller.current;
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    if (el && msgs.length > 0) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
   }, [msgs]);
 
   const speak = (reply: Reply) => {
@@ -134,6 +136,7 @@ export default function Chat() {
         <div className="dm-top">
           <button className="dm-cb dm-glass" aria-label="菜单" onClick={() => setDrawer(true)}>
             <Menu size={22} strokeWidth={1.7} />
+            {todo && <span className="dm-cb-dot" />}
           </button>
           <button className="dm-cb dm-glass" aria-label="更多" onClick={() => setMore((v) => !v)}>
             <Ellipsis size={22} strokeWidth={1.7} />
@@ -150,7 +153,7 @@ export default function Chat() {
 
         <div className="dm-scroll" ref={scroller}>
           {msgs.length === 0 ? (
-            <Welcome onSay={(t) => send(t)} />
+            <Welcome />
           ) : (
             <div className="dm-msgs">
               {msgs.map((m) => (
@@ -188,122 +191,27 @@ function questionBefore(msgs: Msg[], id: number): string {
 
 /* ---------------- 首页（空对话） ---------------- */
 
-/** 房屋、今天的事还没读回来：和首屏骨架（index.html、Skeleton.tsx）同一个位置、同样大小，读回来原地换成内容 */
-function WelcomeSkeleton() {
-  return (
-    <div role="status" aria-label="加载中">
-      <div className="dm-hello dm-hello-sk">
-        <i className="sk" style={{ width: '58%', height: 32, borderRadius: 10 }} />
-        <i className="sk" style={{ width: '42%', height: 14 }} />
-      </div>
-      <div className="dm-sec">
-        <i className="sk" style={{ width: 56, height: 20, borderRadius: 6 }} />
-      </div>
-      <div className="dm-group">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="dm-row">
-            <i className="sk" style={{ width: 34, height: 34, borderRadius: 10, flex: 'none' }} />
-            <span className="dm-tx">
-              <i className="sk" style={{ width: '62%', height: 13 }} />
-              <i className="sk" style={{ width: '38%', height: 11, marginTop: 9 }} />
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Welcome({ onSay }: { onSay: (t: string) => void }) {
+/** 首页只放一句问候，要办的事在抽屉「通知」里，常用说法在输入框上方的快捷按钮里 */
+function Welcome() {
   const { home } = useHome();
-  const nav = useNavigate();
-  const icons = {
-    camera: Camera,
-    water: Droplets,
-    users: Users,
-    images: Images,
-    package: Package,
-    coins: HandCoins,
-    broom: BrushCleaning,
-  };
-  const rows: { icon: ReactNode; color: string; title: string; sub: string; dot?: boolean; go?: () => void }[] = [];
-  if (home) {
-    if (home.open_tickets > 0)
-      rows.push({
-        icon: <Wrench size={18} />,
-        color: TONE.orange,
-        title: `${home.open_tickets} 张工单在处理`,
-        sub: '点开看师傅进度',
-        dot: true,
-        go: () => nav('/demo/tickets'),
-      });
-    rows.push(
-      home.parcels.length > 0
-        ? {
-            icon: <Package size={18} />,
-            color: TONE.brown,
-            title: `${home.parcels.length} 件快递到驿站`,
-            sub: `${home.parcels[0].carrier} · 取件码 ${home.parcels[0].pickup_code}`,
-            go: () => nav('/demo/parcels'),
-          }
-        : { icon: <Package size={18} />, color: TONE.brown, title: '没有待取的快递', sub: '到了会提醒你' },
-    );
-    if (home.notices[0])
-      rows.push({
-        icon: <Megaphone size={18} />,
-        color: TONE.red,
-        title: home.notices[0].title,
-        sub: home.notices[0].kind === 'activity' ? '社区活动' : '社区通知',
-      });
-  }
   return (
     <div className="dm-welcome">
       {home ? (
         <div className="dm-hello">
+          <span className="dm-hello-i">✦</span>
           <h1>
             {greeting()}，{home.name}
           </h1>
-          <p>{home.house}</p>
+          <p>今天想办点什么？</p>
         </div>
       ) : (
-        <WelcomeSkeleton />
+        // 名字还没读回来：和首屏骨架（index.html、Skeleton.tsx）同一个位置、同样大小，读回来原地换成内容
+        <div className="dm-hello" role="status" aria-label="加载中">
+          <i className="sk dm-hello-i" />
+          <i className="sk" style={{ width: 168, height: 26, borderRadius: 8 }} />
+          <i className="sk" style={{ width: 112, height: 14, marginTop: 10 }} />
+        </div>
       )}
-      {rows.length > 0 && (
-        <>
-          <div className="dm-sec">
-            <b>今天</b>
-            <span>{rows.length} 件事</span>
-          </div>
-          <div className="dm-group">
-            {rows.map((r) => (
-              <button key={r.title} className="dm-row" onClick={r.go} disabled={!r.go}>
-                <span className="dm-tile dm-c" style={tone(r.color)}>
-                  {r.icon}
-                </span>
-                <span className="dm-tx">
-                  <b>{r.title}</b>
-                  <small>{r.sub}</small>
-                </span>
-                {r.dot && <span className="dm-dot" />}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-      <div className="dm-sec">
-        <b>试试这样说</b>
-      </div>
-      <div className="dm-sugs">
-        {SUGGESTIONS.map((s) => {
-          const Icon = icons[s.icon];
-          return (
-            <button key={s.text} className="dm-sug" onClick={() => onSay(s.text)}>
-              <Icon size={18} />
-              {s.text}
-            </button>
-          );
-        })}
-      </div>
     </div>
   );
 }
@@ -585,6 +493,16 @@ function LinkCard({ link }: { link: NonNullable<Reply['link']> }) {
 
 /* ---------------- 输入区与 ＋ 弹层 ---------------- */
 
+const CHIP_ICON = {
+  camera: Camera,
+  water: Droplets,
+  users: Users,
+  images: Images,
+  package: Package,
+  coins: HandCoins,
+  broom: BrushCleaning,
+};
+
 function Composer({
   plus,
   setPlus,
@@ -648,6 +566,19 @@ function Composer({
       <input ref={album} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files)} />
 
       <div className="dm-dock">
+        {!photo && (
+          <div className="dm-chips">
+            {SUGGESTIONS.map((q) => {
+              const Icon = CHIP_ICON[q.icon];
+              return (
+                <button key={q.label} className="dm-chip" onClick={() => onSend(q.text)}>
+                  <Icon size={16} strokeWidth={1.8} />
+                  {q.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
         {photo && (
           <div className="dm-attach">
             <img src={photo} alt="" />
@@ -820,9 +751,26 @@ function DrawerFrame({
   const g = useRef<{ x: number; y: number; p0: number; t: number; v: number; locked: boolean | null } | null>(null);
   const p = drag ?? (open ? 1 : 0);
 
-  /** 关着时在对话页任何地方往右滑都能拉开（像 ChatGPT）；横向滚动的卡片、弹层、输入框里的手势留给它们自己，
+  // 底部菜单不在这个框里（挂在导航栈上，见 Stack.tsx），靠这两个 CSS 变量跟着对话页一起右移、变淡
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty('--dm-dp', String(p));
+    root.style.setProperty('--dm-dw', `${width}px`);
+    root.classList.toggle('dm-ddrag', drag !== null);
+  }, [p, width, drag]);
+  useEffect(
+    () => () => {
+      const root = document.documentElement;
+      root.style.removeProperty('--dm-dp');
+      root.style.removeProperty('--dm-dw');
+      root.classList.remove('dm-ddrag');
+    },
+    [],
+  );
+
+  /** 关着时在对话页任何地方往右滑都能拉开（像 ChatGPT）；横向滚动的卡片和快捷按钮、弹层、输入框里的手势留给它们自己，
    *  玻璃圆按钮按住拖是在拉按钮（glass.ts），也不拉抽屉 */
-  const OWN_GESTURE = '.dm-opts, .dm-sheet, .dm-pop, .dm-more, input, .dm-cb';
+  const OWN_GESTURE = '.dm-opts, .dm-chips, .dm-sheet, .dm-pop, .dm-more, input, .dm-cb';
   const down = (e: RPointerEvent) => {
     if (!open && (e.target as HTMLElement).closest(OWN_GESTURE)) return;
     g.current = { x: e.clientX, y: e.clientY, p0: open ? 1 : 0, t: e.timeStamp, v: 0, locked: null };
@@ -865,7 +813,7 @@ function DrawerFrame({
         style={{ width, transform: `translateX(${(p - 1) * 0.3 * width}px)`, transition: anim }}
         onPointerDown={down}
       >
-        <DrawerBody close={() => setOpen(false)} />
+        <DrawerBody open={open} close={() => setOpen(false)} />
       </aside>
       <div
         className={`dm-main${p > 0 ? ' pushed' : ''}`}
@@ -890,15 +838,82 @@ function DrawerFrame({
   );
 }
 
-function DrawerBody({ close }: { close: () => void }) {
+/** 抽屉「通知」里的一行：要办的事放上面，点了直接去办 */
+interface Notice {
+  key: string;
+  icon: ReactNode;
+  title: string;
+  sub: string;
+  dot?: boolean;
+  go?: () => void;
+}
+
+/** 抽屉「常用应用」：一期能直接打开的服务（有页面的），其余在「全部服务」里 */
+const PINNED = LIVE_SERVICES.filter((s) => s.to);
+
+function DrawerBody({ open, close }: { open: boolean; close: () => void }) {
   const nav = useNavigate();
-  const toast = useToast();
   const { home, openSettings } = useHome();
+  const [life, setLife] = useState<{ active: LifeOrder[] } | { error: string } | null>(null);
   // 抽屉合上和新页推进来同时发生，不等
   const go = (to: string) => {
     close();
     nav(to);
   };
+
+  // 每次拉开抽屉读一次生活助手订单（运营端那边派单、接单会变）
+  useEffect(() => {
+    if (!open) return;
+    demoApi.lifeOrders().then(
+      (r) => setLife({ active: r.items.filter((o) => LIFE_ACTIVE.has(o.status)) }),
+      (e: unknown) => setLife({ error: e instanceof ApiError ? e.message : String(e) }),
+    );
+  }, [open]);
+
+  const notices: Notice[] = [];
+  if (home) {
+    if (home.open_tickets > 0)
+      notices.push({
+        key: 'tickets',
+        icon: <Wrench size={20} strokeWidth={1.7} />,
+        title: `${home.open_tickets} 张报修在处理`,
+        sub: '看师傅进度',
+        dot: true,
+        go: () => go('/demo/tickets'),
+      });
+    if (life && 'active' in life && life.active.length > 0)
+      notices.push({
+        key: 'life',
+        icon: <ShoppingBasket size={20} strokeWidth={1.7} />,
+        title: `${life.active.length} 单上门服务进行中`,
+        sub: `${life.active[0].service} · ${life.active[0].status_text}`,
+        dot: true,
+        go: () => go('/demo/life'),
+      });
+    if (life && 'error' in life)
+      notices.push({
+        key: 'life-error',
+        icon: <ShoppingBasket size={20} strokeWidth={1.7} />,
+        title: '上门服务订单没读出来',
+        sub: life.error,
+      });
+    if (home.parcels.length > 0)
+      notices.push({
+        key: 'parcels',
+        icon: <Package size={20} strokeWidth={1.7} />,
+        title: `${home.parcels.length} 件快递到驿站`,
+        sub: `${home.parcels[0].carrier} · 取件码 ${home.parcels[0].pickup_code}`,
+        go: () => go('/demo/parcels'),
+      });
+    for (const n of home.notices)
+      notices.push({
+        key: `n${n.id}`,
+        icon: <Megaphone size={20} strokeWidth={1.7} />,
+        title: n.title,
+        sub: n.kind === 'activity' ? '社区活动' : '社区通知',
+      });
+  }
+
   return (
     <div className="dm-dbody">
       <div className="dm-srch">
@@ -908,51 +923,58 @@ function DrawerBody({ close }: { close: () => void }) {
       <button className="dm-nv on" onClick={close}>
         <span className="dm-nv-i">✦</span>
         澍智管家
-        {home && home.open_tickets > 0 && (
-          <small>
-            <span className="dm-live" />
-            在办 {home.open_tickets}
-          </small>
-        )}
       </button>
-      <div className="dm-qk">
-        <button onClick={() => toast('演示版：AI 超市还没接入')}>
-          <ShoppingBag size={16} />
-          AI 超市
-        </button>
-        <button onClick={() => toast('演示版：社区还没接入')}>
-          <Users size={16} />
-          社区
-        </button>
-        <button onClick={() => go('/demo/svc')}>
-          <LayoutGrid size={16} />
-          服务大厅
-        </button>
+
+      <div className="dm-dg">
+        <b>通知</b>
+        {home && <span>{notices.length} 条</span>}
       </div>
-      {SERVICE_GROUPS.map((g) => (
-        <div key={g.name}>
-          <div className="dm-dg">
-            <b>{g.name}</b>
-            <span>{g.items.length} 项</span>
+      {home ? (
+        notices.length > 0 ? (
+          notices.map((n) => (
+            <button key={n.key} className="dm-dn" onClick={n.go} disabled={!n.go}>
+              <span className="dm-dn-i">{n.icon}</span>
+              <span className="dm-dn-t">
+                <b>{n.title}</b>
+                <small>{n.sub}</small>
+              </span>
+              {n.dot && <span className="dm-dot" />}
+            </button>
+          ))
+        ) : (
+          <p className="dm-dempty">没有新通知</p>
+        )
+      ) : (
+        [0, 1, 2].map((i) => (
+          <div key={i} className="dm-dn">
+            <i className="sk" style={{ width: 22, height: 22, borderRadius: 6, flex: 'none' }} />
+            <span className="dm-dn-t">
+              <i className="sk" style={{ width: '64%', height: 14 }} />
+              <i className="sk" style={{ width: '40%', height: 11, marginTop: 7 }} />
+            </span>
           </div>
-          <div className="dm-dgrid">
-            {g.items.map((s) => (
-              <button
-                key={s.name}
-                className={`dm-dt${s.live ? '' : ' soon'}`}
-                onClick={() =>
-                  s.to ? go(s.to) : toast(s.live ? `演示版：${s.name}的居民端页面还在做` : `${s.name}即将上线`)
-                }
-              >
-                <span className="dm-di dm-c" style={tone(s.color)}>
-                  <s.icon size={21} strokeWidth={1.7} />
-                </span>
-                {s.name}
-              </button>
-            ))}
-          </div>
-        </div>
+        ))
+      )}
+
+      <div className="dm-dg">
+        <b>常用应用</b>
+      </div>
+      {PINNED.map((s) => (
+        <button key={s.name} className="dm-da" onClick={() => s.to && go(s.to)}>
+          <span className="dm-c" style={tone(s.color)}>
+            <s.icon size={21} strokeWidth={1.7} />
+          </span>
+          {s.name}
+        </button>
       ))}
+      <button className="dm-da" onClick={() => go('/demo/svc')}>
+        <span>
+          <LayoutGrid size={21} strokeWidth={1.7} />
+        </span>
+        全部服务
+        <ChevronRight size={16} className="dm-chev" />
+      </button>
+
       <div className="dm-dpad" />
       <div className="dm-dfoot">
         <button className="dm-who" onClick={() => go('/demo/mine')}>

@@ -67,9 +67,6 @@
       .skb-row > div .sk + .sk {
         margin-top: 9px;
       }
-      .skb-hello .sk + .sk {
-        margin-top: 14px;
-      }
       .skb-demo {
         background: #fff;
       }
@@ -78,36 +75,53 @@
         justify-content: space-between;
         padding: 8px 16px 0;
       }
+      /* 演示页（对话首页）：和 demo.css 的 .dm-welcome / .dm-chips / .dm-dock / .dm-tabs 同位置同大小 */
       .skb-hello {
-        padding: 26px 24px 0;
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(env(safe-area-inset-top, 0px) + 66px);
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 222px);
+        padding-bottom: 12vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
       }
-      .skb-sec {
-        margin: 24px 24px 8px;
+      .skb-hello .sk:first-child {
+        margin-bottom: 6px;
       }
-      .skb-group {
-        margin: 0 16px;
-        padding: 0 16px;
-        border-radius: 22px;
-        background: #f7f7f9;
+      .skb-chips {
+        position: absolute;
+        left: 16px;
+        right: 0;
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 148px);
+        display: flex;
+        gap: 8px;
+        overflow: hidden;
       }
-      .skb-group .skb-row {
-        height: 58px;
-        gap: 12px;
+      .skb-chips .sk {
+        flex: none;
+        height: 34px;
+        border-radius: 17px;
       }
-      .skb-sug {
-        height: 50px;
-        margin: 0 16px 8px;
-        border-radius: 18px;
-        box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1);
-      }
-      .skb-dock {
+      .skb-dock,
+      .skb-tabs {
         position: absolute;
         left: 16px;
         right: 16px;
-        bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+        box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 6px 24px rgba(0, 0, 0, 0.06);
+      }
+      .skb-dock {
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 82px);
         height: 54px;
         border-radius: 27px;
-        box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 6px 24px rgba(0, 0, 0, 0.06);
+      }
+      .skb-tabs {
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+        height: 62px;
+        border-radius: 31px;
       }
     </style>
   </head>
@@ -131,12 +145,9 @@
         if (/^\/r\/demo(\/|$)/.test(location.pathname)) {
           html =
             '<div class="skb skb-demo"><div class="skb-top">' + c('46px', 46) + c('46px', 46) + '</div>' +
-            '<div class="skb-hello">' + c('58%', 32, 10) + c('42%', 14) + '</div>' +
-            '<div class="skb-sec">' + c('56px', 20, 6) + '</div>' +
-            '<div class="skb-group">' + times(3, function () { return row(34, 10); }) + '</div>' +
-            '<div class="skb-sec">' + c('96px', 20, 6) + '</div>' +
-            times(3, function () { return '<div class="skb-sug"></div>'; }) +
-            '<div class="skb-dock"></div></div>';
+            '<div class="skb-hello">' + c('48px', 48, 24) + c('168px', 26, 8) + c('112px', 14) + '</div>' +
+            '<div class="skb-chips">' + c('96px', 34) + c('78px', 34) + c('78px', 34) + c('78px', 34) + c('96px', 34) + '</div>' +
+            '<div class="skb-dock"></div><div class="skb-tabs"></div></div>';
         } else {
           html =
             '<div class="skb"><div class="skb-nav">' + c('88px', 17) + '</div>' +

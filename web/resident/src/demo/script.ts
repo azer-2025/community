@@ -152,12 +152,13 @@ export function replyFor(text: string, hasPhoto: boolean): Reply {
   return FALLBACK;
 }
 
+/** 输入框上方的快捷按钮：label 是按钮上的字，text 是点了替居民说的那句话 */
 export const SUGGESTIONS = [
-  { icon: 'camera', text: '拍一下，帮我看看哪里漏水' },
-  { icon: 'water', text: '楼下超市送两桶水上来' },
-  { icon: 'users', text: '帮我妈约下周的社区体检' },
-  { icon: 'images', text: '看看家里最近拍的照片' },
-  { icon: 'package', text: '我有快递到了吗' },
-  { icon: 'coins', text: '我家能领哪些补贴' },
-  { icon: 'broom', text: '想找人来做个深度保洁' },
+  { icon: 'camera', label: '拍照报修', text: '拍一下，帮我看看哪里漏水' },
+  { icon: 'package', label: '查快递', text: '我有快递到了吗' },
+  { icon: 'broom', label: '找保洁', text: '想找人来做个深度保洁' },
+  { icon: 'coins', label: '领补贴', text: '我家能领哪些补贴' },
+  { icon: 'images', label: '家庭相册', text: '看看家里最近拍的照片' },
+  { icon: 'water', label: '送水上门', text: '楼下超市送两桶水上来' },
+  { icon: 'users', label: '约体检', text: '帮我妈约下周的社区体检' },
 ] as const;

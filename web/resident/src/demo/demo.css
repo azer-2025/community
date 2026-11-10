@@ -18,6 +18,8 @@
   --top: env(safe-area-inset-top, 0px);
   --bottom: env(safe-area-inset-bottom, 0px);
   --spring: cubic-bezier(0.32, 0.72, 0, 1);
+  /* 底部菜单占的高度（菜单 62 + 下边距 10）：对话页的输入框、消息列表让出这一截；键盘起来时菜单收下去，归零 */
+  --tabh: 72px;
   position: fixed;
   top: 0;
   left: 0;
@@ -44,6 +46,7 @@
 /* 键盘起来时底部安全区被键盘盖住了，不再留白 */
 :root.dm-kb .dm {
   --bottom: 0px;
+  --tabh: 0px;
 }
 :where(.dm) button,
 :where(.dm) a {
@@ -67,30 +70,24 @@
 /* 按下立即有反馈（Apple：响应在按下时，不等抬起） */
 .dm-btn:active,
 .dm-opt:active,
-.dm-sug:active,
 .dm-row:not(:disabled):active,
 .dm-gt:active,
-.dm-dt:active,
 .dm-pi:active,
 .dm-sacts button:active,
 .dm-ib:active,
 .dm-voice:active,
-.dm-qk button:active,
 .dm-nv:active,
 .dm-tab:active {
   transform: scale(0.96);
 }
 .dm-btn,
 .dm-opt,
-.dm-sug,
 .dm-row,
 .dm-gt,
-.dm-dt,
 .dm-pi,
 .dm-sacts button,
 .dm-ib,
 .dm-voice,
-.dm-qk button,
 .dm-nv,
 .dm-tab {
   transition: transform 0.1s ease-out;
@@ -298,27 +295,49 @@
   /* 只把竖向滚动交给浏览器，横向滑动留给抽屉（不写的话浏览器会接走横滑、抽屉收不到） */
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
-  padding: calc(var(--top) + 66px) 0 calc(var(--bottom) + 110px);
+  padding: calc(var(--top) + 66px) 0 calc(var(--bottom) + var(--tabh) + 150px);
 }
 
+/* 空对话：一句问候，放在输入框上方留白的视觉中心偏上 */
 .dm-welcome {
-  padding-bottom: 8px;
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 12vh;
 }
 .dm-hello {
-  padding: 14px 24px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 0 32px;
+}
+.dm-hello-i {
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  color: var(--link);
+  background: color-mix(in srgb, var(--link) 9%, transparent);
 }
 .dm-hello h1 {
   margin: 0;
-  font-size: calc(32px * var(--s));
-  font-weight: 700;
-  letter-spacing: -0.026em;
-  line-height: 1.15;
+  font-size: calc(22px * var(--s));
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 .dm-hello p {
-  margin: 8px 0 0;
+  margin: 6px 0 0;
   color: var(--l2);
-  font-size: calc(16px * var(--s));
+  font-size: calc(15px * var(--s));
 }
+
 .dm-sec {
   display: flex;
   justify-content: space-between;
@@ -407,27 +426,6 @@
   height: 8px;
   border-radius: 4px;
   background: var(--warn);
-  flex: none;
-}
-.dm-sugs {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0 16px;
-}
-.dm-sug {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 13px 16px;
-  border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.14);
-  font-size: calc(16px * var(--s));
-  text-align: left;
-}
-.dm-sug svg {
-  color: var(--l2);
   flex: none;
 }
 
@@ -703,7 +701,8 @@
   right: 0;
   bottom: 0;
   z-index: 55;
-  padding: 24px 16px calc(var(--bottom) + 12px);
+  padding: 24px 16px calc(var(--bottom) + var(--tabh) + 10px);
+  transition: padding 0.3s var(--spring);
 }
 .dm-dock::before {
   content: '';
@@ -712,6 +711,53 @@
   background: linear-gradient(rgba(255, 255, 255, 0), #fff 42%);
   z-index: -1;
   pointer-events: none;
+}
+/* 输入框上方的快捷按钮：横着滑，左右两头渐隐 */
+.dm-chips {
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px 10px;
+  padding: 2px 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+}
+.dm-chips::-webkit-scrollbar {
+  display: none;
+}
+.dm-chip {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 13px 0 11px;
+  border-radius: 17px;
+  background: #fff !important;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.14);
+  font-size: calc(14px * var(--s));
+  white-space: nowrap;
+  transition: transform 0.1s ease-out;
+}
+.dm-chip svg {
+  color: var(--l2);
+}
+.dm-chip:active {
+  transform: scale(0.95);
+  background: var(--fill) !important;
+}
+.dm-cb-dot {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 9px;
+  height: 9px;
+  border-radius: 5px;
+  background: var(--warn);
+  box-shadow: 0 0 0 2px #fff;
 }
 .dm-attach {
   position: relative;
@@ -812,7 +858,7 @@
 .dm-pop {
   position: absolute;
   left: 18px;
-  bottom: calc(var(--bottom) + 76px);
+  bottom: calc(var(--bottom) + var(--tabh) + 74px);
   width: 256px;
   z-index: 60;
   border-radius: 34px;
@@ -1089,40 +1135,6 @@
 .dm-nv-i {
   font-size: 18px;
 }
-.dm-nv small {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: calc(13px * var(--s));
-  color: var(--l2);
-  font-weight: 400;
-}
-.dm-live {
-  width: 7px;
-  height: 7px;
-  border-radius: 4px;
-  background: var(--ok);
-  box-shadow: 0 0 0 3px rgba(52, 199, 89, 0.18);
-}
-.dm-qk {
-  display: flex;
-  gap: 6px;
-  margin: 8px 14px 0;
-}
-.dm-qk button {
-  flex: 1;
-  height: 38px;
-  border-radius: 12px;
-  background: var(--fill) !important;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  font-size: calc(13px * var(--s));
-  font-weight: 500;
-  white-space: nowrap;
-}
 .dm-dg {
   display: flex;
   justify-content: space-between;
@@ -1137,35 +1149,74 @@
   font-size: 12px;
   color: var(--l3);
 }
-.dm-dgrid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  row-gap: 12px;
-  margin: 0 8px;
+.dm-dempty {
+  margin: 0 22px;
+  font-size: calc(14px * var(--s));
+  color: var(--l3);
 }
-.dm-dt {
+/* 通知：图标 + 两行字，像 ChatGPT 抽屉里的列表，不加底色块 */
+.dm-dn {
+  width: calc(100% - 16px);
+  margin: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  text-align: left;
+}
+.dm-dn-i {
+  flex: none;
+  display: flex;
+  color: var(--l1);
+}
+.dm-dn-t {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  font-size: calc(11.5px * var(--s));
+}
+.dm-dn-t b,
+.dm-dn-t small {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
-.dm-di {
-  width: 44px;
-  height: 44px;
-  border-radius: 13px;
-  background: var(--fill);
+.dm-dn-t b {
+  font-size: calc(15.5px * var(--s));
+  font-weight: 500;
+}
+.dm-dn-t small {
+  margin-top: 2px;
+  font-size: calc(12.5px * var(--s));
+  color: var(--l2);
+}
+.dm-dn:disabled {
+  color: inherit;
+}
+/* 常用应用：一行一个，彩色线框图标 */
+.dm-da {
+  width: calc(100% - 16px);
+  margin: 0 8px;
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 14px;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 14px;
+  font-size: calc(15.5px * var(--s));
+  text-align: left;
 }
-.dm-dt.soon {
-  color: var(--l3);
+.dm-da > span {
+  display: flex;
 }
-.dm-dt.soon .dm-di {
-  background: var(--fill2);
-  color: var(--l3);
+.dm-da .dm-chev {
+  margin-left: auto;
+}
+.dm-dn:not(:disabled):active,
+.dm-da:active {
+  background: var(--fill);
 }
 .dm-dpad {
   height: 24px;
@@ -1232,7 +1283,7 @@
 }
 .dm-tabfade {
   position: absolute;
-  transition: transform 0.5s var(--spring);
+  transition: opacity 0.26s ease;
   left: 0;
   right: 0;
   bottom: 0;
@@ -1243,7 +1294,9 @@
 }
 .dm-tabs {
   position: absolute;
-  transition: transform 0.5s var(--spring);
+  transition:
+    transform 0.5s var(--spring),
+    opacity 0.3s ease;
   left: 16px;
   right: 16px;
   bottom: calc(var(--bottom) + 10px);
@@ -1274,6 +1327,24 @@
 }
 .dm-tab.on {
   font-weight: 600;
+}
+/* 管家页上：跟着抽屉和对话页一起右移、变淡（--dm-dp 是抽屉拉开程度，Chat.tsx 的 DrawerFrame 写）；
+   键盘起来时收到屏幕下面，输入框贴着键盘 */
+.dm-tabs.home {
+  transform: translateX(calc(var(--dm-dp, 0) * var(--dm-dw, 0px)));
+  opacity: calc(1 - var(--dm-dp, 0));
+}
+:root.dm-ddrag .dm-tabs.home {
+  transition: none;
+}
+:root.dm-kb .dm-tabs.home {
+  transform: translateY(calc(100% + 20px));
+  opacity: 0;
+  pointer-events: none;
+}
+/* 管家页的输入框自己带渐隐底，不用再叠一层 */
+.dm-tabfade.home {
+  opacity: 0;
 }
 /* 选中底色只有一块，切标签时滑过去 */
 .dm-tab-pill {
@@ -1640,18 +1711,9 @@
 .dm-c svg {
   fill: color-mix(in srgb, var(--c) 16%, transparent);
 }
-.dm-gi.dm-c,
-.dm-di.dm-c {
+.dm-gi.dm-c {
   background: #fff;
   box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1);
-}
-/* 抽屉里还没上线的服务照旧灰掉，不上色 */
-.dm-dt.soon .dm-di.dm-c {
-  background: var(--fill2);
-  box-shadow: none;
-}
-.dm-dt.soon .dm-c svg {
-  fill: none;
 }
 
 /* ---------- 骨架（灰块 .sk 在 index.html）：数据没回来时占住内容的位置 ---------- */

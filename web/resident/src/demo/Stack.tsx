@@ -5,12 +5,11 @@ import { Life, Parcels, Policy } from './More';
 import { Mine, Services, TabBar, Tickets } from './Pages';
 
 /**
- * 演示页的导航栈（照 iOS 的 push / pop）：
- * - 对话页是栈底，一直挂着（对话内容不会因为去看工单就没了）；
- * - 服务 / 工单 / 我的从右边推进来，盖在对话页上，对话页往左退一点、变暗；
- * - 回管家时页面往右滑走；从左边缘往右拖也能返回，跟手，松手按速度决定退不退；
- * - 服务、工单、我的之间切换（底部菜单）是淡入淡出，和 iOS 标签栏一样不滑动；
- * - 二级页（惠民政策、生活助手、快递）从右边推进来，盖住底部菜单，下面那页往左退一点；返回时滑走、下面那页回来。
+ * 演示页的导航栈（照 iOS 的标签栏 + push / pop）：
+ * - 对话页（管家）是栈底，一直挂着（对话内容不会因为去看工单就没了）；
+ * - 底部菜单固定在管家、服务、工单、我的四页上，四页之间切换是淡入淡出，和 iOS 标签栏一样不滑动；
+ * - 二级页（惠民政策、生活助手、快递）从右边推进来，盖住底部菜单，下面那页往左退一点；
+ *   返回时滑走、下面那页回来；从左边缘往右拖也能返回，跟手，松手按速度决定退不退。
  */
 
 /** back：二级页左上角返回，回到推它进来的那一页 */
@@ -62,7 +61,7 @@ export default function Stack() {
     const current = layers.filter((l) => l.phase !== 'out');
     const backTo = current.findIndex((l) => l.key === key);
     if (key === null) {
-      setLayers((ls) => ls.map((l) => ({ ...l, phase: 'out', how: 'slide' })));
+      setLayers((ls) => ls.map((l) => ({ ...l, phase: 'out', how: isSub(l.key) ? 'slide' : 'fade' })));
     } else if (isSub(shown) && backTo >= 0 && backTo < current.length - 1) {
       // 从二级页返回到下面那页：上面的滑走
       const leaving = new Set(current.slice(backTo + 1).map((l) => l.id));
@@ -70,10 +69,9 @@ export default function Stack() {
     } else if (isSub(key)) {
       setLayers((ls) => [...ls.filter((l) => l.phase !== 'out'), { id: ++layerSeq, key, phase: 'pre', how: 'slide' }]);
     } else {
-      const how = shown === null ? 'slide' : 'fade';
       setLayers((ls) => [
         ...ls.filter((l) => l.phase !== 'out' || l.how === 'fade'),
-        { id: ++layerSeq, key, phase: 'pre', how },
+        { id: ++layerSeq, key, phase: 'pre', how: 'fade' },
       ]);
     }
   }
@@ -157,6 +155,7 @@ export default function Stack() {
   const top = live.at(-1);
   /** 二级页下面压着的那页（标签页）；没有就是对话页 */
   const below = top && isSub(top.key) ? live.at(-2) : undefined;
+  /** 二级页左上角返回、左边缘拖动返回：回到推它进来的那一页（标签页之间不返回，点底部菜单切） */
   function goBack() {
     nav(below ? `/demo/${below.key}` : '/demo/');
   }
@@ -164,18 +163,20 @@ export default function Stack() {
   if (key === undefined) return <Navigate to="/demo/" replace />;
 
   const dragging = drag !== null;
-  // 被盖住的程度：1 = 完全退到左边、变暗；拖返回时跟手变小
+  // 被二级页盖住的程度：1 = 完全退到左边、变暗；拖返回时跟手变小
   const follow = drag === null ? 1 : 1 - drag / width;
-  const covered = shown === null ? 0 : below ? 1 : follow;
+  const subOnChat = isSub(shown) && !below;
+  const covered = subOnChat ? follow : 0;
   const underShift = top?.phase === 'in' && below ? follow : 0;
-  const tabKey = shown === null ? null : isSub(shown) ? below?.key : shown;
+  /** 底部菜单停在哪一格：二级页看它下面那页，直接盖在对话页上的二级页算管家 */
+  const tabKey = (isSub(shown) ? below?.key : shown) as TabKey | null | undefined;
 
   return (
     <>
       <div
         className={`dm-base${covered > 0 ? ' under' : ''}${dragging ? ' drag' : ''}`}
         style={{ transform: covered > 0 ? `translateX(${-covered * 28}%)` : undefined }}
-        inert={covered > 0}
+        inert={shown !== null}
       >
         <Chat />
         <div className="dm-base-dim" style={{ opacity: covered }} />
@@ -199,7 +200,7 @@ export default function Stack() {
           >
             <Page back={goBack} />
             {isBelow && <div className="dm-base-dim" style={{ opacity: underShift }} />}
-            {isTop && (
+            {isTop && isSub(l.key) && (
               <div
                 className="dm-back-grab"
                 onPointerDown={down}
@@ -211,11 +212,7 @@ export default function Stack() {
           </div>
         );
       })}
-      <TabBar
-        active={tabKey ? TAB_INDEX[tabKey as TabKey] : 0}
-        offset={tabKey ? (isSub(shown) ? '0px' : `${drag ?? 0}px`) : '110%'}
-        dragging={dragging}
-      />
+      <TabBar active={tabKey ? TAB_INDEX[tabKey] : 0} home={!tabKey} />
     </>
   );
 }

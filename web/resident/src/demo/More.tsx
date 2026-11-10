@@ -476,7 +476,7 @@ const minutes = (m: number) => (m >= 60 ? `约 ${+(m / 60).toFixed(1)} 小时` :
 const rmb = (n: number) => String(+n.toFixed(2));
 
 /** 订单还在走流程（没完成、没取消）：页面开着时隔几秒刷新一次，运营平台那边一动这里就跟着变 */
-const ACTIVE = new Set(['created', 'dispatched', 'accepted', 'serving', 'finished', 'checked']);
+export const LIFE_ACTIVE = new Set(['created', 'dispatched', 'accepted', 'serving', 'finished', 'checked']);
 const POLL_MS = 4000;
 
 function usePoll(run: () => void, on: boolean) {
@@ -503,7 +503,7 @@ export function Life({ back }: { back: () => void }) {
     );
   }, []);
   useEffect(loadOrders, [loadOrders]);
-  usePoll(loadOrders, !!orders?.some((o) => ACTIVE.has(o.status)));
+  usePoll(loadOrders, !!orders?.some((o) => LIFE_ACTIVE.has(o.status)));
 
   const [category, setCategory] = useState(ALL);
   const [sort, setSort] = useState<LifeSort>('default');
@@ -522,7 +522,7 @@ export function Life({ back }: { back: () => void }) {
   }, [open, category, sort]);
   // 进行中的排前面，其余按下单时间倒序（接口已经是倒序）
   const myOrders = useMemo(
-    () => [...(orders ?? [])].sort((a, b) => Number(ACTIVE.has(b.status)) - Number(ACTIVE.has(a.status))),
+    () => [...(orders ?? [])].sort((a, b) => Number(LIFE_ACTIVE.has(b.status)) - Number(LIFE_ACTIVE.has(a.status))),
     [orders],
   );
 
@@ -570,8 +570,8 @@ export function Life({ back }: { back: () => void }) {
           <div className="dm-lf-bar dm-od-bar">
             <b>我的订单</b>
             <small>
-              {myOrders.some((o) => ACTIVE.has(o.status))
-                ? `${myOrders.filter((o) => ACTIVE.has(o.status)).length} 单进行中`
+              {myOrders.some((o) => LIFE_ACTIVE.has(o.status))
+                ? `${myOrders.filter((o) => LIFE_ACTIVE.has(o.status)).length} 单进行中`
                 : `共 ${myOrders.length} 单`}
             </small>
           </div>
@@ -904,7 +904,7 @@ function OrderSheet({
       onChanged(n);
     });
   }, [first.no, onChanged]);
-  usePoll(refresh, ACTIVE.has(o.status));
+  usePoll(refresh, LIFE_ACTIVE.has(o.status));
 
   const act = (a: LifeAct, body: { reason?: string; passed?: boolean; stars?: number }, done: string) => {
     setBusy(true);

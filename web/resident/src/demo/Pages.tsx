@@ -37,14 +37,15 @@ const TABS = [
 /**
  * 底部菜单：整个演示只有一份，挂在导航栈上（Stack.tsx），切页时不跟着页面重画，
  * 选中底色是同一块，滑到新位置（以前每页各一份，淡入淡出时两份叠着，底色一闪一跳）。
- * offset：跟着页面推入 / 返回一起横移的距离（px 或百分比）。
+ * home：在管家（对话页）上，跟着抽屉右移变淡、键盘起来时收下去（demo.css 的 .dm-tabs.home）；
+ * 其余标签页上一直在位，二级页推进来时被盖住。
  */
-export function TabBar({ active, offset, dragging }: { active: number; offset: string; dragging: boolean }) {
-  const style = { transform: `translateX(${offset})`, transition: dragging ? 'none' : undefined };
+export function TabBar({ active, home }: { active: number; home: boolean }) {
+  const cls = home ? ' home' : '';
   return (
     <>
-      <div className="dm-tabfade" style={style} />
-      <nav className="dm-tabs dm-glass" style={style}>
+      <div className={`dm-tabfade${cls}`} />
+      <nav className={`dm-tabs dm-glass${cls}`}>
         <span className="dm-tab-pill" style={{ transform: `translateX(${active * 100}%)` }} />
         {TABS.map((t, i) => (
           <NavLink key={t.to} to={t.to} end={t.end} className={`dm-tab${i === active ? ' on' : ''}`}>
