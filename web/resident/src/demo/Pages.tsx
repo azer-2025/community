@@ -1,36 +1,33 @@
 import {
   ChevronRight,
   ClipboardList,
-  Images,
   LayoutGrid,
-  Megaphone,
   MessageCircle,
-  Package,
   Phone,
   Pill,
-  Plus,
-  Receipt,
   Settings,
   Sparkles,
   Type,
   User,
   Users,
-  Wrench,
+  WandSparkles,
 } from 'lucide-react';
-import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { type DemoTicket, type DemoTickets, demoApi } from './api';
 import { useHome } from './DemoApp';
-import { initial, LIVE_SERVICES, shortTime, TONE, tone, useToast } from './ui';
+import { LargeTitle, SubPage } from './Layout';
+import { type DemoService, initial, SERVICE_GROUPS, shortTime, TONE, tone, useToast } from './ui';
 
 /** 工单页多久刷新一次：后台派单、改状态后手机上几秒内跟上 */
 const POLL_MS = 4000;
 
 const TABS = [
-  { to: '/demo/', icon: Sparkles, label: '管家', end: true },
+  { to: '/demo/', icon: Sparkles, label: '首页', end: true },
   { to: '/demo/svc', icon: LayoutGrid, label: '服务' },
-  { to: '/demo/tickets', icon: ClipboardList, label: '工单' },
+  { to: '/demo/skills', icon: WandSparkles, label: '技能' },
+  { to: '/demo/community', icon: Users, label: '社区' },
   { to: '/demo/mine', icon: User, label: '我的' },
 ];
 
@@ -55,15 +52,6 @@ export function TabBar({ active, home }: { active: number; home: boolean }) {
         ))}
       </nav>
     </>
-  );
-}
-
-export function LargeTitle({ title, right }: { title: string; right?: ReactNode }) {
-  return (
-    <div className="dm-lt">
-      <h1>{title}</h1>
-      {right}
-    </div>
   );
 }
 
@@ -104,78 +92,96 @@ export function Row({
   );
 }
 
-/* ---------------- 服务 ---------------- */
+/* ---------------- 服务：居民端全部服务，按类别排，顶上分类条跟着滚动高亮、点了跳过去 ---------------- */
 
 export function Services() {
-  const { home } = useHome();
   const nav = useNavigate();
   const toast = useToast();
+  const scroller = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const [cur, setCur] = useState(0);
+  const [stuck, setStuck] = useState(false);
+  const open = (s: DemoService) =>
+    s.to ? nav(s.to) : toast(s.live ? `演示版：${s.name}的居民端页面还在做` : `${s.name}即将上线`);
+
+  const sections = () => [...(scroller.current?.querySelectorAll<HTMLElement>('[data-cat]') ?? [])];
+  /** 分类条吸顶后的上沿、下沿（吸顶前它还在大标题下面，跳转要按吸顶后的位置算） */
+  const pinned = () => {
+    const el = scroller.current;
+    const b = bar.current;
+    if (!el || !b) return { top: 0, bottom: 0 };
+    // 吸顶位置从滚动区的内边距下沿算起
+    const top =
+      el.getBoundingClientRect().top +
+      Number.parseFloat(getComputedStyle(el).paddingTop) +
+      Number.parseFloat(getComputedStyle(b).top);
+    return { top, bottom: top + b.offsetHeight };
+  };
+
+  const onScroll = () => {
+    const el = scroller.current;
+    const b = bar.current;
+    if (!el || !b) return;
+    const pin = pinned();
+    setStuck(b.getBoundingClientRect().top <= pin.top + 0.5);
+    const line = pin.bottom + 24;
+    let k = 0;
+    sections().forEach((sec, i) => {
+      if (sec.getBoundingClientRect().top <= line) k = i;
+    });
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) k = SERVICE_GROUPS.length - 1;
+    setCur(k);
+  };
+  const jump = (i: number) => {
+    const el = scroller.current;
+    const sec = sections()[i];
+    if (!el || !sec) return;
+    const top = el.scrollTop + sec.getBoundingClientRect().top - pinned().bottom - 8;
+    el.scrollTo({ top, behavior: 'smooth' });
+  };
+  // 选中的分类滚到分类条中间
+  useEffect(() => {
+    const row = bar.current?.firstElementChild as HTMLElement | null;
+    const chip = row?.children[cur] as HTMLElement | undefined;
+    if (row && chip)
+      row.scrollTo({ left: chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2, behavior: 'smooth' });
+  }, [cur]);
+
   return (
     <div className="dm-page dm-tabpage">
-      <div className="dm-pscroll">
+      <div className="dm-pscroll" ref={scroller} onScroll={onScroll}>
         <LargeTitle title="服务" />
-        <div className="dm-sec">
-          <b>我家</b>
+        <div className={`dm-cats${stuck ? ' stuck' : ''}`} ref={bar}>
+          <div>
+            {SERVICE_GROUPS.map((g, i) => (
+              <button key={g.name} className={i === cur ? 'on' : ''} onClick={() => jump(i)}>
+                {g.name}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="dm-group">
-          <Row
-            icon={<Wrench size={18} />}
-            color={TONE.orange}
-            title="报事报修"
-            value={home ? (home.open_tickets > 0 ? `${home.open_tickets} 件处理中` : '拍照就能报') : undefined}
-            dot={!!home && home.open_tickets > 0}
-            onClick={() => nav(home && home.open_tickets > 0 ? '/demo/tickets' : '/demo/')}
-          />
-          <Row
-            icon={<Receipt size={18} />}
-            color={TONE.green}
-            title="物业缴费"
-            value=""
-            onClick={() => toast('演示版：缴费还没接入')}
-          />
-          <Row
-            icon={<Package size={18} />}
-            color={TONE.brown}
-            title="快递驿站"
-            value={home ? (home.parcels.length ? `${home.parcels.length} 件待取` : '没有待取') : undefined}
-            onClick={() => nav('/demo/parcels')}
-          />
-          <Row
-            icon={<Images size={18} />}
-            color={TONE.pink}
-            title="家庭相册"
-            value={
-              home
-                ? `${home.album.photos} 张${home.album.members.length > 1 ? ` · ${home.album.members.length} 人共享` : ''}`
-                : undefined
-            }
-            onClick={() => nav('/s/album/')}
-          />
-          <Row
-            icon={<Megaphone size={18} />}
-            color={TONE.red}
-            title="通知活动"
-            value={home ? `${home.notices.length} 条` : undefined}
-            onClick={() => toast('演示版：通知页还在做')}
-          />
-        </div>
-        <div className="dm-sec">
-          <b>一期服务</b>
-        </div>
-        <div className="dm-grid">
-          {LIVE_SERVICES.map((s) => (
-            <button
-              key={s.name}
-              className="dm-gt"
-              onClick={() => (s.to ? nav(s.to) : toast(`演示版：${s.name}的居民端页面还在做`))}
-            >
-              <span className="dm-gi dm-c" style={tone(s.color)}>
-                <s.icon size={23} strokeWidth={1.7} />
-              </span>
-              {s.name}
-            </button>
-          ))}
-        </div>
+        {SERVICE_GROUPS.map((g) => (
+          <section key={g.name} data-cat={g.name} className="dm-svs">
+            <div className="dm-svs-h">
+              <div>
+                <b>{g.name}</b>
+                <small>{g.desc}</small>
+              </div>
+              <span>{g.items.filter((s) => s.live).length} 项可用</span>
+            </div>
+            <div className="dm-svg">
+              {g.items.map((s) => (
+                <button key={s.name} className={`dm-sv${s.live ? '' : ' soon'}`} onClick={() => open(s)}>
+                  <span className="dm-sv-i dm-c" style={tone(s.color)}>
+                    <s.icon size={23} strokeWidth={1.7} />
+                  </span>
+                  {s.name}
+                </button>
+              ))}
+            </div>
+          </section>
+        ))}
+        <p className="dm-svs-end">灰色的是二、三期的服务，还没上线</p>
       </div>
     </div>
   );
@@ -201,7 +207,7 @@ function progressText(t: DemoTicket): string {
   return '已关闭';
 }
 
-export function Tickets() {
+export function Tickets({ back }: { back: () => void }) {
   const [data, setData] = useState<DemoTickets | null>(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<'open' | 'done'>('open');
@@ -230,80 +236,68 @@ export function Tickets() {
   const items = (data?.items ?? []).filter((t) => (tab === 'open') === OPEN.includes(t.status));
   const openCount = (data?.items ?? []).filter((t) => OPEN.includes(t.status)).length;
   return (
-    <div className="dm-page dm-tabpage">
-      <div className="dm-pscroll">
-        <LargeTitle
-          title="工单"
-          right={
-            <button className="dm-cb dm-glass dm-cb-s" aria-label="报修" onClick={() => nav('/demo/')}>
-              <Plus size={20} />
-            </button>
-          }
-        />
-        <div className="dm-seg">
-          <button className={tab === 'open' ? 'on' : ''} onClick={() => setTab('open')}>
-            进行中 {openCount || ''}
-          </button>
-          <button className={tab === 'done' ? 'on' : ''} onClick={() => setTab('done')}>
-            已完成
-          </button>
-        </div>
-        {error && <div className="dm-banner">刷新失败：{error}</div>}
-        <div className="dm-tkl">
-          {!data && !error && <TicketSkeleton />}
-          {data && items.length === 0 && (
-            <div className="dm-empty">
-              {tab === 'open' ? '没有进行中的工单，回管家拍照就能报修' : '还没有完成的工单'}
-            </div>
-          )}
-          {items.map((t, i) => {
-            const step = stepOf(t.status);
-            const big = tab === 'open' && i === 0;
-            return (
-              <div key={t.id} className={`dm-tk${big ? ' big' : ''}`}>
-                <div className="dm-tk-h">
-                  <span className={`dm-st ${OPEN.includes(t.status) ? 'o' : 'g'}`}>
-                    {data?.status_labels[t.status] ?? t.status}
-                  </span>
-                  <span className="dm-mute">
-                    {t.no}
-                    {t.urgency !== 'normal' && ` · ${t.urgency === 'critical' ? '特急' : '紧急'}`}
-                  </span>
-                </div>
-                <b>{t.title}</b>
-                <small>{progressText(t)}</small>
-                {big && (
-                  <>
-                    <div className="dm-tl">
-                      {STEPS.map((s, k) => (
-                        <span key={s} className={`dm-tl-s${k <= step ? ' d' : ''}${k === step ? ' cur' : ''}`}>
-                          {k > 0 && <i className="dm-tl-ln" />}
-                          <i className="dm-tl-dot" />
-                          {s}
-                        </span>
-                      ))}
-                    </div>
-                    <div className="dm-two">
-                      <button
-                        className="dm-btn dm-btn-l"
-                        onClick={() => toast(t.worker ? `演示版：拨打${t.worker}的电话` : '还没派师傅')}
-                      >
-                        <Phone size={15} />
-                        联系师傅
-                      </button>
-                      <button className="dm-btn dm-btn-l" onClick={() => nav('/demo/')}>
-                        <MessageCircle size={15} />
-                        问管家
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-            );
-          })}
-        </div>
+    <SubPage title="我的工单" back={back}>
+      <div className="dm-seg">
+        <button className={tab === 'open' ? 'on' : ''} onClick={() => setTab('open')}>
+          进行中 {openCount || ''}
+        </button>
+        <button className={tab === 'done' ? 'on' : ''} onClick={() => setTab('done')}>
+          已完成
+        </button>
       </div>
-    </div>
+      {error && <div className="dm-banner">刷新失败：{error}</div>}
+      <div className="dm-tkl">
+        {!data && !error && <TicketSkeleton />}
+        {data && items.length === 0 && (
+          <div className="dm-empty">{tab === 'open' ? '没有进行中的工单，回首页拍照就能报修' : '还没有完成的工单'}</div>
+        )}
+        {items.map((t, i) => {
+          const step = stepOf(t.status);
+          const big = tab === 'open' && i === 0;
+          return (
+            <div key={t.id} className={`dm-tk${big ? ' big' : ''}`}>
+              <div className="dm-tk-h">
+                <span className={`dm-st ${OPEN.includes(t.status) ? 'o' : 'g'}`}>
+                  {data?.status_labels[t.status] ?? t.status}
+                </span>
+                <span className="dm-mute">
+                  {t.no}
+                  {t.urgency !== 'normal' && ` · ${t.urgency === 'critical' ? '特急' : '紧急'}`}
+                </span>
+              </div>
+              <b>{t.title}</b>
+              <small>{progressText(t)}</small>
+              {big && (
+                <>
+                  <div className="dm-tl">
+                    {STEPS.map((s, k) => (
+                      <span key={s} className={`dm-tl-s${k <= step ? ' d' : ''}${k === step ? ' cur' : ''}`}>
+                        {k > 0 && <i className="dm-tl-ln" />}
+                        <i className="dm-tl-dot" />
+                        {s}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="dm-two">
+                    <button
+                      className="dm-btn dm-btn-l"
+                      onClick={() => toast(t.worker ? `演示版：拨打${t.worker}的电话` : '还没派师傅')}
+                    >
+                      <Phone size={15} />
+                      联系师傅
+                    </button>
+                    <button className="dm-btn dm-btn-l" onClick={() => nav('/demo/')}>
+                      <MessageCircle size={15} />
+                      问管家
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </SubPage>
   );
 }
 

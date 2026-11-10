@@ -34,14 +34,14 @@ import {
   X,
 } from 'lucide-react';
 import { type ReactNode, type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { type DemoTicket, demoApi, type LifeOrder } from './api';
 import { useHome } from './DemoApp';
 import { FeedbackSheet } from './Feedback';
 import { LIFE_ACTIVE } from './More';
 import { type OptionCard, REPAIR_DRAFT, type Reply, replyFor, SUGGESTIONS } from './script';
-import { greeting, initial, LIVE_SERVICES, shortTime, TONE, tone, useToast } from './ui';
+import { greeting, initial, PINNED_SERVICES, shortTime, TONE, tone, useToast } from './ui';
 
 type Msg =
   | { id: number; role: 'me'; text: string; photo?: string }
@@ -70,6 +70,8 @@ export default function Chat() {
   const scroller = useRef<HTMLDivElement>(null);
   const toast = useToast();
   const { home, reload } = useHome();
+  const location = useLocation();
+  const nav = useNavigate();
   /** 有要办的事（报修在处理、快递待取）时菜单按钮上带个点，事情在抽屉「通知」里 */
   const todo = !!home && (home.open_tickets > 0 || home.parcels.length > 0);
 
@@ -126,6 +128,15 @@ export default function Chat() {
       setMsgs((list) => [...list, { id: nextId(), role: 'error', text: `报修没有提交成功：${text}` }]);
     }
   };
+
+  // 从「技能」页点进来：替居民把那句话说出去，再把路由 state 清掉（刷新、返回不会再说一遍）
+  const say = (location.state as { say?: string } | null)?.say;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 只在带着 say 进来时说一次，send 每次渲染都是新的
+  useEffect(() => {
+    if (!say) return;
+    send(say);
+    nav('/demo/', { replace: true, state: null });
+  }, [say]);
 
   const cancel = (id: number) => patch(id, (m) => (m.role === 'confirm' ? { ...m, state: 'cancelled' } : m));
 
@@ -517,6 +528,7 @@ function Composer({
   const camera = useRef<HTMLInputElement>(null);
   const album = useRef<HTMLInputElement>(null);
   const toast = useToast();
+  const nav = useNavigate();
 
   const pick = (files: FileList | null) => {
     const f = files?.[0];
@@ -534,7 +546,7 @@ function Composer({
     { icon: <Camera size={22} />, label: '相机', act: () => camera.current?.click() },
     { icon: <ImageIcon size={22} />, label: '照片', act: () => album.current?.click() },
     { icon: <Paperclip size={22} />, label: '文件', act: () => toast('演示版：发文件还没接入') },
-    { icon: <AtSign size={22} />, label: '技能', act: () => toast('技能在菜单里的「AI 超市」') },
+    { icon: <AtSign size={22} />, label: '技能', act: () => nav('/demo/skills') },
   ];
 
   return (
@@ -848,9 +860,6 @@ interface Notice {
   go?: () => void;
 }
 
-/** 抽屉「常用应用」：一期能直接打开的服务（有页面的），其余在「全部服务」里 */
-const PINNED = LIVE_SERVICES.filter((s) => s.to);
-
 function DrawerBody({ open, close }: { open: boolean; close: () => void }) {
   const nav = useNavigate();
   const { home, openSettings } = useHome();
@@ -959,7 +968,7 @@ function DrawerBody({ open, close }: { open: boolean; close: () => void }) {
       <div className="dm-dg">
         <b>常用应用</b>
       </div>
-      {PINNED.map((s) => (
+      {PINNED_SERVICES.map((s) => (
         <button key={s.name} className="dm-da" onClick={() => s.to && go(s.to)}>
           <span className="dm-c" style={tone(s.color)}>
             <s.icon size={21} strokeWidth={1.7} />

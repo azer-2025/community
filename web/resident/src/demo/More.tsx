@@ -10,7 +10,6 @@ import {
   CalendarClock,
   Check,
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
   CircleCheck,
   ClipboardCheck,
@@ -64,7 +63,7 @@ import {
   type LifeService,
   type LifeSort,
 } from './api';
-import { LargeTitle } from './Pages';
+import { SubPage } from './Layout';
 import Sheet from './Sheet';
 import { shortTime, TONE, tone, useToast } from './ui';
 
@@ -90,41 +89,6 @@ function useLoad<T>(fetcher: () => Promise<T>): Load<T> {
     };
   }, [fetcher]);
   return state;
-}
-
-/**
- * 二级页外框：左上角返回、大标题；没有底部菜单，底下留白少一点。
- * overlay（详情面板）放在滚动区外面：放在里面会跟着列表一起滚走，滚过一段再打开，面板和遮罩就盖不到屏幕底部。
- */
-function SubPage({
-  title,
-  back,
-  children,
-  overlay,
-  gray,
-}: {
-  title: string;
-  back: () => void;
-  children: ReactNode;
-  overlay?: ReactNode;
-  /** 浅灰底（iOS 分组页那种），白卡片在上面更显眼 */
-  gray?: boolean;
-}) {
-  return (
-    <div className={`dm-page${gray ? ' dm-gray' : ''}`}>
-      <div className="dm-edge" />
-      <div className="dm-top">
-        <button className="dm-cb dm-glass" aria-label="返回" onClick={back}>
-          <ChevronLeft size={26} strokeWidth={1.8} />
-        </button>
-      </div>
-      <div className="dm-pscroll dm-sub">
-        <LargeTitle title={title} />
-        {children}
-      </div>
-      {overlay}
-    </div>
-  );
 }
 
 const SKELETON_KEYS = ['a', 'b', 'c', 'd'];

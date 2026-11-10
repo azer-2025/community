@@ -71,7 +71,6 @@
 .dm-btn:active,
 .dm-opt:active,
 .dm-row:not(:disabled):active,
-.dm-gt:active,
 .dm-pi:active,
 .dm-sacts button:active,
 .dm-ib:active,
@@ -83,7 +82,6 @@
 .dm-btn,
 .dm-opt,
 .dm-row,
-.dm-gt,
 .dm-pi,
 .dm-sacts button,
 .dm-ib,
@@ -1351,37 +1349,12 @@
   position: absolute;
   left: 5px;
   top: 5px;
-  width: calc((100% - 10px) / 4);
+  width: calc((100% - 10px) / 5);
   height: 52px;
   border-radius: 26px;
   background: rgba(120, 120, 128, 0.13);
   transition: transform 0.45s var(--spring);
   pointer-events: none;
-}
-.dm-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
-  margin: 0 16px;
-}
-.dm-gt {
-  height: 84px;
-  border-radius: 16px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  font-size: calc(13px * var(--s));
-}
-.dm-gi {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  background: var(--fill);
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 .dm-seg {
   display: flex;
@@ -1710,10 +1683,6 @@
 }
 .dm-c svg {
   fill: color-mix(in srgb, var(--c) 16%, transparent);
-}
-.dm-gi.dm-c {
-  background: #fff;
-  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1);
 }
 
 /* ---------- 骨架（灰块 .sk 在 index.html）：数据没回来时占住内容的位置 ---------- */
@@ -3827,4 +3796,231 @@ button.dm-lf-card:active {
 }
 .dm-set-scroll .dm-fb {
   padding: 4px 4px 0;
+}
+
+/* ---------- 服务页：分类条（吸顶，滚动时高亮当前类）+ 每类一块四列图标 ---------- */
+.dm-cats {
+  position: sticky;
+  /* 吸在滚动区的内边距下沿，也就是状态栏下面 6px（.dm-pscroll 的 padding-top） */
+  top: 0;
+  z-index: 5;
+  margin-top: 8px;
+  padding: 8px 0 10px;
+  transition: box-shadow 0.25s ease;
+}
+/* 吸顶以后才铺底色，往上一直铺到状态栏（没吸顶时铺会盖住大标题） */
+.dm-cats::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: calc(-6px - var(--top));
+  z-index: -1;
+  background: rgba(255, 255, 255, 0.88);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.dm-cats.stuck::before {
+  opacity: 1;
+}
+.dm-cats.stuck {
+  box-shadow: 0 0.5px 0 rgba(0, 0, 0, 0.1);
+}
+.dm-cats > div {
+  display: flex;
+  gap: 8px;
+  padding: 0 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  touch-action: pan-x pan-y;
+}
+.dm-cats > div::-webkit-scrollbar {
+  display: none;
+}
+.dm-cats button {
+  flex: none;
+  height: 34px;
+  padding: 0 15px;
+  border-radius: 17px;
+  background: var(--fill2) !important;
+  font-size: calc(15px * var(--s));
+  font-weight: 500;
+  color: var(--l2) !important;
+  transition:
+    background 0.25s ease,
+    color 0.25s ease,
+    transform 0.1s ease-out;
+}
+.dm-cats button.on {
+  background: var(--l1) !important;
+  color: #fff !important;
+}
+.dm-cats button:active {
+  transform: scale(0.95);
+}
+.dm-svs {
+  margin: 14px 16px 0;
+  padding: 18px 8px 14px;
+  border-radius: 22px;
+  background: var(--fill2);
+}
+.dm-svs-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0 10px 14px;
+}
+.dm-svs-h b {
+  display: block;
+  font-size: calc(19px * var(--s));
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.dm-svs-h small {
+  display: block;
+  margin-top: 3px;
+  font-size: calc(13px * var(--s));
+  color: var(--l2);
+}
+.dm-svs-h > span {
+  flex: none;
+  margin-top: 3px;
+  font-size: calc(13px * var(--s));
+  color: var(--l3);
+}
+.dm-svg,
+.dm-nbs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  row-gap: 14px;
+}
+.dm-nbs {
+  margin: 0 16px;
+  padding: 16px 8px;
+  border-radius: 22px;
+  background: var(--fill2);
+}
+.dm-sv {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: calc(12.5px * var(--s));
+  white-space: nowrap;
+  transition: transform 0.1s ease-out;
+}
+.dm-sv:active {
+  transform: scale(0.94);
+}
+.dm-sv-i {
+  width: 50px;
+  height: 50px;
+  border-radius: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dm-sv-i.dm-c {
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+}
+/* 还没上线的灰掉，不上色 */
+.dm-sv.soon {
+  color: var(--l3);
+}
+.dm-sv.soon .dm-sv-i.dm-c {
+  background: rgba(120, 120, 128, 0.08);
+  box-shadow: none;
+  color: var(--l3);
+}
+.dm-sv.soon .dm-c svg {
+  fill: none;
+}
+.dm-svs-end {
+  margin: 18px 0 0;
+  text-align: center;
+  font-size: calc(13px * var(--s));
+  color: var(--l3);
+}
+
+/* ---------- 技能、社区 ---------- */
+.dm-lead {
+  margin: 6px 20px 0;
+  font-size: calc(15px * var(--s));
+  color: var(--l2);
+  line-height: 1.45;
+}
+.dm-row-soon .dm-tile {
+  color: var(--l3);
+  background: rgba(120, 120, 128, 0.08);
+  box-shadow: none;
+}
+.dm-row-soon .dm-tx b {
+  color: var(--l2);
+}
+.dm-acts {
+  display: flex;
+  gap: 10px;
+  /* 卡片横滑到屏幕边，底下留出阴影的位置不被裁掉 */
+  padding: 1px 16px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  touch-action: pan-x pan-y;
+}
+.dm-acts::-webkit-scrollbar {
+  display: none;
+}
+.dm-act {
+  flex: none;
+  width: 72%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 22px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--link) 10%, #fff), #fff 70%);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+}
+.dm-act:only-child {
+  width: 100%;
+}
+.dm-act:last-child {
+  margin-right: 16px;
+}
+.dm-act-i {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--link);
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+}
+.dm-act b {
+  color: var(--l1);
+  font-size: calc(17px * var(--s));
+  font-weight: 600;
+  line-height: 1.35;
+  min-height: 2.7em;
+}
+.dm-act .dm-btn {
+  height: 40px;
+}
+.dm .dm-act-sk {
+  display: block;
+  height: 150px;
+  margin: 0 16px;
+  border-radius: 22px;
+}
+.dm .dm-row-sk {
+  display: block;
+  height: 52px;
+  margin: 0 -16px;
+  border-radius: 22px;
 }
