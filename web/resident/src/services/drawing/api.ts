@@ -46,9 +46,10 @@ export interface Work {
   status_name: string;
   created_at: string;
   done_at: string | null;
-  /** 原照片、作品图片的临时链接（10 分钟有效） */
+  /** 原照片、作品图片的临时链接（10 分钟有效）。作品图是原尺寸 WebP，thumbs 是长边 480 像素的缩略图，和 images 一一对应 */
   photo: string | null;
   images: string[];
+  thumbs: string[];
   /** 失败时给居民看的一句话 */
   error: string;
   /** 排队中、生成中才有：前面还有几件、大约还要等几秒 */

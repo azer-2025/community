@@ -488,6 +488,15 @@
   width: 100%;
   display: block;
 }
+.dr-result-full {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.dr-result-full.on {
+  opacity: 1;
+}
 .dr-result .dr-ai {
   right: 10px;
   bottom: 10px;

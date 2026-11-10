@@ -32,7 +32,7 @@ def _names() -> dict[str, str]:
 
 
 def _files(db: Session, works: list[DrawingWork]) -> dict[int, StoredFile]:
-    ids = {i for w in works for i in [w.source_file_id, *w.result_file_ids] if i}
+    ids = {i for w in works for i in [w.source_file_id, *w.result_file_ids, *w.thumb_file_ids] if i}
     return {f.id: f for f in db.scalars(select(StoredFile).where(StoredFile.id.in_(ids)))} if ids else {}
 
 

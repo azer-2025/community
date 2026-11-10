@@ -4,11 +4,13 @@
 不连外网、不花钱。
 """
 
+import io
 from datetime import date, timedelta
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 from sqlalchemy import select
 
 from app.ai import client
@@ -26,7 +28,16 @@ from app.storage import client as storage
 from app.timeutil import cn_day_start, cn_today, utcnow
 
 JPEG = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00" + b"x" * 200
-PNG = b"\x89PNG\r\n\x1a\n" + b"y" * 200
+
+
+def png(size=(600, 1000)) -> bytes:
+    """万相出的结果图：一张真能打开的 PNG（中台要转成 WebP）。"""
+    out = io.BytesIO()
+    Image.new("RGB", size, (200, 120, 80)).save(out, "PNG")
+    return out.getvalue()
+
+
+PNG = png()
 SUBMIT = "POST dashscope.test/api/v1/services/aigc/image-generation/generation"
 TASK = "GET dashscope.test/api/v1/tasks/t-1"
 RESULT = "GET oss.test/result.png"
@@ -219,12 +230,17 @@ def test_avatar_queued_then_done(c, people, kicks):
     assert done["status"] == "done" and done["done_at"]
     assert "ahead" not in done
     (url,) = done["images"]
-    assert FILES[url.removeprefix("mem://")] == PNG
+    (thumb_url,) = done["thumbs"]
+    full = Image.open(io.BytesIO(FILES[url.removeprefix("mem://")]))
+    thumb = Image.open(io.BytesIO(FILES[thumb_url.removeprefix("mem://")]))
+    assert (full.format, full.size) == ("WEBP", (600, 1000)), "原尺寸转成 WebP"
+    assert (thumb.format, thumb.size) == ("WEBP", (288, drawing.THUMB_SIDE)), "缩略图长边 480、比例不变"
     with SessionLocal() as db:
         saved = db.get(DrawingWork, work["id"])
         photo, result = db.get(StoredFile, saved.source_file_id), db.get(StoredFile, saved.result_file_ids[0])
         assert (photo.service, photo.status, photo.uploader) == ("drawing", "done", f"resident:{me.id}")
-        assert (result.service, result.content_type, result.uploader) == ("drawing", "image/png", "system:drawing")
+        assert (result.service, result.content_type, result.uploader) == ("drawing", "image/webp", "system:drawing")
+        assert result.size == len(FILES[result.key]) < len(PNG)
         call = db.scalars(select(AiCall).order_by(AiCall.id.desc())).first()
         assert (call.capability, call.caller, call.ok) == ("style_repaint", "drawing", True)
 
@@ -256,6 +272,35 @@ def test_download_retried(c, people, bailian):
     work = submit(c, people["owner"]).json()
     drawing.draw_all()
     assert get(c, people["owner"], work["id"]).json()["status"] == "done"
+
+
+def test_result_not_image_failed(c, people, bailian):
+    bailian[RESULT] = b"<html>not found</html>"
+    work = submit(c, people["owner"]).json()
+    drawing.draw_all()
+    assert get(c, people["owner"], work["id"]).json()["status"] == "failed"
+    with SessionLocal() as db:
+        assert "不是图片" in db.get(DrawingWork, work["id"]).error
+
+
+def test_shrink_old_png_works(c, people):
+    """以前存的 PNG 作品：转成 WebP、补缩略图，旧文件和记录删掉；已经转过的不再动。"""
+    me = people["owner"]
+    with SessionLocal() as db:
+        old = drawing.store(db, PNG, "image/png", "work-old.png")
+        work = DrawingWork(house_id=me.house_id, resident_id=me.id, kind="avatar", style="cartoon3d", status="done")
+        work.result_file_ids = [old.id]
+        db.add(work)
+        db.commit()
+        old_id, old_key, work_id = old.id, old.key, work.id
+    assert drawing.shrink_old() == 1
+    assert drawing.shrink_old() == 0
+    assert old_key not in FILES
+    with SessionLocal() as db:
+        assert db.get(StoredFile, old_id) is None
+    body = get(c, me, work_id).json()
+    assert len(body["images"]) == len(body["thumbs"]) == 1
+    assert Image.open(io.BytesIO(FILES[body["images"][0].removeprefix("mem://")])).format == "WEBP"
 
 
 def test_leftover_running_marked_failed(c, people):
