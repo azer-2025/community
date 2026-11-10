@@ -8,6 +8,8 @@ export interface DemoHome {
   parcels: { carrier: string; pickup_code: string }[];
   notices: { id: number; kind: string; title: string }[];
   open_tickets: number;
+  /** 家庭相册（A 的 AI 相册）：张数、同户成员、最近几张（缩略图是 1 小时有效的临时链接） */
+  album: { photos: number; members: string[]; recent: { id: number; thumb: string; month: string }[] };
 }
 
 export interface DemoTicket {

@@ -1616,3 +1616,36 @@
 .dm-tk-sk .sk + .sk {
   margin-top: 10px;
 }
+
+/* ---------- 管家里的家庭相册卡片 ---------- */
+.dm-album {
+  margin-top: 12px;
+}
+.dm-album-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dm-album-h .dm-tx {
+  padding: 0;
+}
+.dm-album-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  width: 100%;
+  margin-top: 12px;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.dm-album-grid img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  display: block;
+  background: var(--fill);
+}
+.dm-album .dm-mute {
+  margin: 12px 0;
+  font-size: calc(14px * var(--s));
+}
