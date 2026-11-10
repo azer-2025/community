@@ -1720,26 +1720,6 @@
   line-height: 1.5;
   color: var(--l2);
 }
-.dm-chips {
-  overflow-x: auto;
-  scrollbar-width: none;
-  margin: 16px 0 0;
-  padding: 0 20px;
-  touch-action: pan-x;
-  overscroll-behavior-x: contain;
-}
-.dm-chips::-webkit-scrollbar {
-  display: none;
-}
-.dm-info {
-  margin: 14px 16px 0;
-  padding: 11px 14px;
-  border-radius: 14px;
-  background: rgba(0, 122, 255, 0.07);
-  color: #0a5bc4;
-  font-size: calc(13.5px * var(--s));
-  line-height: 1.5;
-}
 .dm-cards {
   margin: 14px 16px 0;
   display: flex;
@@ -1757,9 +1737,6 @@
   background: var(--fill2) !important;
   padding: 14px 16px 15px !important;
   transition: transform 0.1s ease-out;
-}
-.dm-pc:active {
-  transform: scale(0.98);
 }
 .dm-pc-sk {
   gap: 9px;
@@ -1779,41 +1756,6 @@
   background: rgba(245, 180, 0, 0.14);
   padding: 1px 7px;
   border-radius: 6px;
-}
-.dm-pc > b {
-  font-size: calc(17px * var(--s));
-  font-weight: 600;
-  line-height: 1.35;
-}
-.dm-pc > small {
-  font-size: calc(14px * var(--s));
-  color: var(--l2);
-  line-height: 1.45;
-}
-.dm-pc-f {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-top: 6px;
-}
-.dm-pc-f strong {
-  font-size: calc(15px * var(--s));
-  font-weight: 650;
-  margin-right: 4px;
-}
-.dm-pc-f i {
-  font-style: normal;
-  font-size: calc(12px * var(--s));
-  color: var(--l2);
-  background: #fff;
-  box-shadow: 0 0 0 0.5px var(--line);
-  padding: 2px 8px;
-  border-radius: 8px;
-  max-width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 /* 生活助手：大类图标格、项目卡（一个项目一张，几家报价列在卡里比） */
 .dm-lf-trust {
@@ -1900,18 +1842,6 @@
   font-size: calc(20px * var(--s));
   font-weight: 700;
   letter-spacing: -0.02em;
-}
-.dm-lf-bar button {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 16px;
-  background: var(--fill) !important;
-  font-size: calc(13.5px * var(--s));
-  font-weight: 500;
-  color: var(--l1) !important;
 }
 .dm-lf-list {
   display: flex;
@@ -2106,6 +2036,367 @@ button.dm-lf-card:active {
   /* .dm-btn 的黑底带 !important，这里要同级才盖得过 */
   background: var(--link) !important;
 }
+/* 列表进场：换分类、换排序时卡片依次浮上来（--i 是第几张，最多错开 8 张） */
+.dm-rise {
+  animation: dm-rise 0.5s var(--spring) both;
+  animation-delay: calc(var(--i, 0) * 35ms);
+}
+@keyframes dm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dm-rise {
+    animation: none;
+  }
+}
+/* 排序下拉菜单（照 iOS 的 pull-down menu：从按钮右上角长出来，带弹性） */
+.dm-menu-w {
+  position: relative;
+}
+.dm-sortb {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 10px 0 13px;
+  border-radius: 17px;
+  background: var(--fill) !important;
+  font-size: calc(14px * var(--s));
+  font-weight: 500;
+  color: var(--l1) !important;
+  transition:
+    transform 0.25s var(--spring),
+    background 0.2s;
+}
+.dm-sortb:active {
+  transform: scale(0.94);
+  background: #e5e5ea !important;
+}
+.dm-sortb-c {
+  color: var(--l2);
+  transition: transform 0.3s var(--spring);
+}
+.dm-menu-w.open .dm-sortb-c {
+  transform: rotate(180deg);
+}
+.dm-menu-dim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  background: transparent !important;
+}
+.dm-menu-w.open .dm-menu-dim {
+  display: block;
+}
+.dm-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 61;
+  min-width: 200px;
+  padding: 6px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  backdrop-filter: blur(24px) saturate(1.8);
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.1),
+    0 18px 50px rgba(0, 0, 0, 0.18);
+  transform-origin: top right;
+  transform: scale(0.4);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.32s var(--spring),
+    opacity 0.18s ease;
+}
+.dm-menu-w.open .dm-menu {
+  transform: scale(1);
+  opacity: 1;
+  pointer-events: auto;
+  transition:
+    transform 0.45s cubic-bezier(0.34, 1.4, 0.5, 1),
+    opacity 0.15s ease;
+}
+.dm-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 46px;
+  padding: 0 12px;
+  border-radius: 14px;
+  font-size: calc(16px * var(--s));
+  color: var(--l1) !important;
+  text-align: left;
+  transition: background 0.12s;
+}
+.dm-menu button:active {
+  background: rgba(0, 0, 0, 0.06) !important;
+}
+.dm-menu button[aria-checked='true'] {
+  font-weight: 600;
+}
+.dm-menu svg {
+  color: var(--link);
+}
+.dm-menu svg.off {
+  visibility: hidden;
+}
+/* 惠民政策 */
+.dm-po-hero {
+  position: relative;
+  overflow: hidden;
+  margin: 10px 16px 0;
+  padding: 20px 20px 18px;
+  border-radius: 28px;
+  color: #fff;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(140, 190, 255, 0.55), transparent 60%),
+    linear-gradient(140deg, #1d5cff 0%, #3478f6 55%, #4f8dff 100%);
+  box-shadow: 0 14px 34px rgba(29, 92, 255, 0.28);
+}
+.dm-po-deco {
+  position: absolute;
+  right: -22px;
+  top: -18px;
+  color: #fff;
+  opacity: 0.13;
+  transform: rotate(-12deg);
+}
+.dm-po-hero > small {
+  font-size: calc(13.5px * var(--s));
+  opacity: 0.85;
+}
+.dm-po-n {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 2px;
+}
+.dm-po-n b {
+  font-size: calc(46px * var(--s));
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.dm-po-n span {
+  font-size: calc(17px * var(--s));
+  font-weight: 600;
+}
+.dm-po-n .sk {
+  background: rgba(255, 255, 255, 0.3);
+}
+.dm-po-stats {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+.dm-po-stats span {
+  flex: 1;
+  padding: 9px 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: calc(12px * var(--s));
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.88);
+}
+.dm-po-stats b {
+  display: block;
+  font-size: calc(20px * var(--s));
+  font-weight: 700;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.dm-po-ask {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  height: 46px;
+  margin-top: 14px;
+  border-radius: 23px;
+  background: #fff !important;
+  color: #1d5cff !important;
+  font-size: calc(16px * var(--s));
+  font-weight: 650;
+  box-shadow: 0 4px 14px rgba(0, 30, 120, 0.18);
+  transition: transform 0.25s var(--spring);
+}
+.dm-po-ask:active {
+  transform: scale(0.96);
+}
+.dm-po-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 22px 0;
+  font-size: calc(13px * var(--s));
+  color: var(--l2);
+}
+.dm-po-note i {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--warn);
+  box-shadow: 0 0 0 3px rgba(255, 149, 0, 0.18);
+}
+.dm-po-cats {
+  justify-content: flex-start;
+  gap: 2px;
+  margin: 10px 0 0;
+  padding: 6px 12px 14px;
+}
+.dm-po-cats button {
+  flex: 0 0 66px;
+}
+.dm-po-cats button span {
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
+}
+.dm-po-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 8px 16px 0;
+}
+.dm-po-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 16px !important;
+  border-radius: 24px;
+  background: #fff !important;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.08),
+    0 6px 20px rgba(0, 0, 0, 0.05);
+  transition: transform 0.25s var(--spring);
+}
+.dm-po-card:active {
+  transform: scale(0.975);
+}
+.dm-po-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dm-po-h .dm-lf-ic {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+}
+.dm-po-t {
+  min-width: 0;
+}
+.dm-po-t b {
+  display: block;
+  font-size: calc(17px * var(--s));
+  font-weight: 650;
+  line-height: 1.3;
+}
+.dm-po-t small {
+  display: block;
+  margin-top: 1px;
+  font-size: calc(12.5px * var(--s));
+  color: var(--l2);
+}
+.dm-po-s {
+  font-size: calc(14.5px * var(--s));
+  line-height: 1.5;
+  color: var(--l2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.dm-po-f {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  box-shadow: 0 -0.5px 0 var(--line);
+}
+.dm-po-amt {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  color: var(--c);
+  flex: none;
+}
+.dm-po-amt b {
+  font-size: calc(21px * var(--s));
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.dm-po-amt b i {
+  font-style: normal;
+  font-size: 0.62em;
+  margin-right: 1px;
+}
+.dm-po-amt small {
+  font-size: calc(12.5px * var(--s));
+  font-weight: 500;
+  color: var(--l2);
+}
+.dm-po-way {
+  flex: none;
+  font-size: calc(14px * var(--s));
+  font-weight: 600;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 12%, #fff);
+  padding: 4px 10px;
+  border-radius: 10px;
+}
+.dm-po-f > i {
+  min-width: 0;
+  font-style: normal;
+  font-size: calc(12.5px * var(--s));
+  color: var(--l2);
+  background: var(--fill2);
+  padding: 3px 9px;
+  border-radius: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dm-po-go {
+  flex: none;
+  margin-left: auto;
+  color: var(--l3);
+}
+/* 政策详情顶部：主题色金额 */
+.dm-po-sh {
+  padding: 2px 0 6px;
+}
+.dm-po-sh .dm-pc-k em {
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 13%, #fff);
+}
+.dm-po-shm {
+  margin-top: 10px;
+  font-size: calc(26px * var(--s));
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--c);
+}
+.dm-po-sh p {
+  margin: 4px 0 0;
+  color: var(--l2);
+  font-size: calc(15px * var(--s));
+  line-height: 1.5;
+}
 /* 快递取件码卡 */
 .dm-pcode {
   border-radius: 22px;
@@ -2165,12 +2456,19 @@ button.dm-lf-card:active {
 }
 .dm-psheet-h {
   position: relative;
-  padding: 8px 64px 10px 20px;
+  padding: 21px 64px 10px 20px;
   touch-action: none;
   flex: none;
 }
+/* 把手按整块面板居中：标题右边给关闭按钮留了位置，左右留白不一样，跟着文字流排会偏左 */
+.dm-psheet-h .dm-grab {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+}
 .dm-psheet-h h3 {
-  margin: 12px 0 0;
+  margin: 0;
   font-size: calc(19px * var(--s));
   font-weight: 650;
   line-height: 1.3;
@@ -2187,25 +2485,6 @@ button.dm-lf-card:active {
   padding: 4px 20px calc(var(--bottom) + 24px);
   -webkit-user-select: text;
   user-select: text;
-}
-.dm-ph {
-  padding: 4px 0 6px;
-}
-.dm-ph-m {
-  margin-top: 10px;
-  font-size: calc(28px * var(--s));
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-.dm-ph-m small {
-  font-size: calc(15px * var(--s));
-  font-weight: 500;
-  color: var(--l2);
-}
-.dm-ph p {
-  margin: 4px 0 0;
-  color: var(--l2);
-  font-size: calc(15px * var(--s));
 }
 .dm-blk {
   padding: 16px 0 4px;
