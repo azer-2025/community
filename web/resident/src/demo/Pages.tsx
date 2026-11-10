@@ -1,6 +1,7 @@
 import {
   ChevronRight,
   ClipboardList,
+  Images,
   LayoutGrid,
   Megaphone,
   MessageCircle,
@@ -137,6 +138,17 @@ export function Services() {
             title="快递驿站"
             value={home ? (home.parcels.length ? `${home.parcels.length} 件待取` : '没有待取') : undefined}
             onClick={() => toast('演示版：快递页还在做')}
+          />
+          <Row
+            icon={<Images size={18} />}
+            color={TONE.pink}
+            title="家庭相册"
+            value={
+              home
+                ? `${home.album.photos} 张${home.album.members.length > 1 ? ` · ${home.album.members.length} 人共享` : ''}`
+                : undefined
+            }
+            onClick={() => nav('/s/album/')}
           />
           <Row
             icon={<Megaphone size={18} />}

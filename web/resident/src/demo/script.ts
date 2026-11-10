@@ -21,6 +21,8 @@ export interface Reply {
   /** 正文，**加粗**，空行分段，「1. 」开头的行排成编号列表 */
   text: string;
   cards?: OptionCard[];
+  /** 正文后面接一张家庭相册卡片（真实数据：最近几张照片，点开进相册） */
+  album?: boolean;
 }
 
 export const REPAIR_DRAFT = {
@@ -103,14 +105,20 @@ const CHECKUP: Reply = {
   ],
 };
 
+const ALBUM: Reply = {
+  text: '家里人拍的照片都在**家庭相册**里，按拍摄时间分好了月份，同户的家人都能看、都能往里传。这是最近的几张：',
+  album: true,
+};
+
 const FALLBACK: Reply = {
-  text: '这一版是演示，我预设了三件事：**拍照报修**、**楼下送水**、**约社区体检**。你可以点下面的推荐说法试试。',
+  text: '这一版是演示，我预设了四件事：**拍照报修**、**楼下送水**、**约社区体检**、**看家里的照片**。你可以点下面的推荐说法试试。',
 };
 
 export function replyFor(text: string, hasPhoto: boolean): Reply {
   if (hasPhoto || /漏|滴水|渗|坏了|报修|维修|堵/.test(text)) return REPAIR;
   if (/水/.test(text) && /送|买|桶/.test(text)) return WATER;
   if (/体检|医院|看病|预约/.test(text)) return CHECKUP;
+  if (/照片|相片|相册|拍的/.test(text)) return ALBUM;
   return FALLBACK;
 }
 
@@ -118,4 +126,5 @@ export const SUGGESTIONS = [
   { icon: 'camera', text: '拍一下，帮我看看哪里漏水' },
   { icon: 'water', text: '楼下超市送两桶水上来' },
   { icon: 'users', text: '帮我妈约下周的社区体检' },
+  { icon: 'images', text: '看看家里最近拍的照片' },
 ] as const;

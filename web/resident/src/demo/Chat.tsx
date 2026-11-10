@@ -9,6 +9,7 @@ import {
   Ellipsis,
   ExternalLink,
   Image as ImageIcon,
+  Images,
   LayoutGrid,
   Link,
   Megaphone,
@@ -198,7 +199,7 @@ function WelcomeSkeleton() {
 function Welcome({ onSay }: { onSay: (t: string) => void }) {
   const { home } = useHome();
   const nav = useNavigate();
-  const icons = { camera: Camera, water: Droplets, users: Users };
+  const icons = { camera: Camera, water: Droplets, users: Users, images: Images };
   const rows: { icon: ReactNode; color: string; title: string; sub: string; dot?: boolean; go?: () => void }[] = [];
   if (home) {
     if (home.open_tickets > 0)
@@ -412,6 +413,7 @@ function Message({
       ) : (
         <RichText text={reply.text.slice(0, shown)} />
       )}
+      {done && reply.album && <AlbumCard />}
       {done && reply.cards && (
         <div className="dm-opts">
           {reply.cards.map((c) => (
@@ -461,6 +463,40 @@ function Message({
           </span>
         </div>
       )}
+    </div>
+  );
+}
+
+/** 家庭相册卡片：最近 6 张（真实数据，dev_demo 的 home 接口），点哪里都进相册时间线 */
+function AlbumCard() {
+  const { home } = useHome();
+  const nav = useNavigate();
+  if (!home) return null;
+  const { photos, members, recent } = home.album;
+  const shared = members.length > 1 ? `${members.join('、')}共享` : '家人绑定这套房后也能看到';
+  return (
+    <div className="dm-card dm-album">
+      <div className="dm-album-h">
+        <span className="dm-tile dm-c" style={tone(TONE.pink)}>
+          <Images size={18} />
+        </span>
+        <span className="dm-tx">
+          <b>家庭相册 · {photos} 张</b>
+          <small>{shared}</small>
+        </span>
+      </div>
+      {recent.length > 0 ? (
+        <button className="dm-album-grid" onClick={() => nav('/s/album/')} aria-label="打开家庭相册">
+          {recent.map((p) => (
+            <img key={p.id} src={p.thumb} alt="" loading="lazy" />
+          ))}
+        </button>
+      ) : (
+        <p className="dm-mute">还没有照片，打开相册就能从手机里挑照片传上来。</p>
+      )}
+      <button className="dm-btn dm-btn-l dm-full" onClick={() => nav('/s/album/')}>
+        打开家庭相册
+      </button>
     </div>
   );
 }
