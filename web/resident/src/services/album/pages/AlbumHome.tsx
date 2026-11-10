@@ -114,7 +114,7 @@ export default function AlbumHome() {
           {summary.house} · {shared}
         </p>
         <SpaceBar space={space} />
-        {first && <Loading />}
+        {first && <Loading variant="grid" />}
         {empty ? (
           <div className="album-empty">
             <ImagePlus size={40} strokeWidth={1.5} />
