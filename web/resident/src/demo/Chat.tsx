@@ -799,8 +799,9 @@ function DrawerFrame({
   const g = useRef<{ x: number; y: number; p0: number; t: number; v: number; locked: boolean | null } | null>(null);
   const p = drag ?? (open ? 1 : 0);
 
-  /** 关着时在对话页任何地方往右滑都能拉开（像 ChatGPT）；横向滚动的卡片、弹层、输入框里的手势留给它们自己 */
-  const OWN_GESTURE = '.dm-opts, .dm-sheet, .dm-pop, .dm-more, input';
+  /** 关着时在对话页任何地方往右滑都能拉开（像 ChatGPT）；横向滚动的卡片、弹层、输入框里的手势留给它们自己，
+   *  玻璃圆按钮按住拖是在拉按钮（glass.ts），也不拉抽屉 */
+  const OWN_GESTURE = '.dm-opts, .dm-sheet, .dm-pop, .dm-more, input, .dm-cb';
   const down = (e: RPointerEvent) => {
     if (!open && (e.target as HTMLElement).closest(OWN_GESTURE)) return;
     g.current = { x: e.clientX, y: e.clientY, p0: open ? 1 : 0, t: e.timeStamp, v: 0, locked: null };

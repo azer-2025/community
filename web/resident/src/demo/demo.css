@@ -1900,6 +1900,10 @@
 .dm-psheet.on {
   transform: translateY(0);
 }
+.dm-psheet.fit {
+  top: auto;
+  max-height: calc(100% - var(--top) - 14px);
+}
 .dm-psheet.drag {
   transition: none;
 }
@@ -2126,10 +2130,10 @@
 }
 .dm-set-pane.sub {
   transform: translateX(100%);
-  box-shadow: -12px 0 36px rgba(0, 0, 0, 0.08);
 }
 .dm-set-pane.sub.in {
   transform: translateX(0);
+  box-shadow: -12px 0 36px rgba(0, 0, 0, 0.08);
 }
 .dm-set-scroll {
   position: absolute;

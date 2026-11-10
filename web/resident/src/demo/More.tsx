@@ -60,11 +60,13 @@ function Chips<T extends string>({ items, value, onChange }: { items: T[]; value
   );
 }
 
+const SKELETON_KEYS = ['a', 'b', 'c', 'd'];
+
 function ListSkeleton({ rows = 4 }: { rows?: number }) {
   return (
     <div className="dm-cards" role="status" aria-label="加载中">
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="dm-pc dm-pc-sk">
+      {SKELETON_KEYS.slice(0, rows).map((k) => (
+        <div key={k} className="dm-pc dm-pc-sk">
           <i className="sk" style={{ width: 70, height: 14 }} />
           <i className="sk" style={{ width: '62%', height: 19 }} />
           <i className="sk" style={{ width: '88%', height: 13 }} />
@@ -81,8 +83,18 @@ const yuan = (fen: number) => String(Number((fen / 100).toFixed(2)));
 
 const ALL = '全部';
 
-/** 一行条件 → 「年龄 ≥ 80」；值里多个选项用顿号 */
-const condText = (c: DemoPolicy['condition_rows'][number]) => `${c.field} ${c.op} ${c.value}`.replace(/\s+/g, ' ');
+type Cond = DemoPolicy['condition_rows'][number];
+/**
+ * 条件的比较方式（backend/app/rules/policy.py 的 OPS）读成人话：≥ ≤ ≠ 照写（年龄 ≥ 80）；
+ * 「=」「在其中」直接说值（户籍：汉阳区、武汉市其他区）；「有」「没有」连着值说（残疾：有残疾证）。
+ */
+function condValue(c: Cond): string {
+  if (c.op === '=' || c.op === '在其中') return c.value;
+  if (c.op === '有') return c.value ? `有${c.value}` : '有';
+  if (c.op === '没有') return c.value ? `没有${c.value}` : '都没有';
+  return `${c.op} ${c.value}`;
+}
+const condText = (c: Cond) => (/^[≥≤≠]$/.test(c.op) ? `${c.field} ${condValue(c)}` : `${c.field}：${condValue(c)}`);
 
 function money(p: DemoPolicy): string {
   if (p.amount) return `${p.amount.toLocaleString()} 元${p.payout && p.payout !== '一次性' ? ` · ${p.payout}` : ''}`;
@@ -156,7 +168,7 @@ function PolicySheet({ p, onClose }: { p: DemoPolicy; onClose: () => void }) {
           <em>{p.topic}</em>
           {p.region} · {p.issuer}
         </span>
-        <div className="dm-ph-m">{money(p)}</div>
+        {p.amount ? <div className="dm-ph-m">{money(p)}</div> : null}
         <p>{p.summary}</p>
       </div>
       <Block title="能领什么">
@@ -171,9 +183,7 @@ function PolicySheet({ p, onClose }: { p: DemoPolicy; onClose: () => void }) {
             {rows.map((c) => (
               <div key={`${c.field}${c.value}`} className="dm-cond">
                 <span>{c.field}</span>
-                <strong>
-                  {c.op} {c.value}
-                </strong>
+                <strong>{condValue(c)}</strong>
                 {c.note && <small>{c.note}</small>}
               </div>
             ))}
@@ -294,7 +304,7 @@ export function Life({ back }: { back: () => void }) {
         <div key={g.item}>
           <div className="dm-sec dm-sec-s">
             <b>{g.item}</b>
-            <span>{g.rows.length > 1 ? `${g.rows.length} 家可比` : g.unit}</span>
+            <span>{g.rows.length > 1 ? `${g.rows.length} 家可比` : '1 家'}</span>
           </div>
           <div className="dm-group">
             {g.rows.map((s) => (
@@ -324,7 +334,7 @@ function LifeSheet({ s, onClose }: { s: LifeService; onClose: () => void }) {
   const toast = useToast();
   const rows: [string, string][] = [
     ['服务商', s.provider.name],
-    ['价格', `${yuan(s.price_fen)} ${s.unit}${s.tier ? `（${s.tier}）` : ''}`],
+    ['档位', s.tier],
     ['起步', s.minimum],
     ['包含', s.includes],
     ['不含', s.excludes],
@@ -335,7 +345,7 @@ function LifeSheet({ s, onClose }: { s: LifeService; onClose: () => void }) {
     ['说明', s.note],
   ];
   return (
-    <Sheet title={s.item} onClose={onClose}>
+    <Sheet title={s.item} onClose={onClose} fit>
       <div className="dm-ph">
         <span className="dm-pc-k">
           <em>{s.category}</em>

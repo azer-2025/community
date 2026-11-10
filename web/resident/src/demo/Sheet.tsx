@@ -12,10 +12,13 @@ export default function Sheet({
   title,
   onClose,
   children,
+  fit,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  /** true：高度跟内容走（内容少的，比如服务详情）；默认几乎占满屏 */
+  fit?: boolean;
 }) {
   const [shown, setShown] = useState(false);
   const [dy, setDy] = useState(0);
@@ -58,7 +61,7 @@ export default function Sheet({
     <>
       <button aria-label="关闭" className={`dm-dim dm-dim-hi${shown ? ' on' : ''}`} onClick={dismiss} />
       <div
-        className={`dm-psheet${shown ? ' on' : ''}${drag.current ? ' drag' : ''}`}
+        className={`dm-psheet${fit ? ' fit' : ''}${shown ? ' on' : ''}${drag.current ? ' drag' : ''}`}
         style={shown && dy ? { transform: `translateY(${dy}px)` } : undefined}
         onPointerDown={down}
         onPointerMove={move}
