@@ -50,8 +50,8 @@ if [ "${HYS_DEPLOY_FETCHED:-}" != "$ref" ]; then
   HYS_DEPLOY_FETCHED="$ref" exec bash deploy/deploy.sh "$ref"
 fi
 
-echo "==> 构建镜像"
-docker compose build app
+echo "==> 构建镜像（中台、运营端）"
+docker compose build app operator
 
 echo "==> 迁移数据库、建存储桶（用新镜像，失败则不替换正在运行的服务）"
 docker compose up -d --wait postgres storage
@@ -63,6 +63,8 @@ docker compose up -d --wait
 
 port="$(grep -E '^APP_PORT=' .env | cut -d= -f2 || true)"
 echo "==> 健康检查：$(curl -fsS "http://127.0.0.1:${port:-8100}/api/health")"
+op_port="$(grep -E '^OPERATOR_PORT=' .env | cut -d= -f2 || true)"
+echo "==> 运营端健康检查：$(curl -fsS "http://127.0.0.1:${op_port:-8300}/api/health")"
 echo "部署完成：$(git log -1 --format='%h %s')"
 }
 
