@@ -1571,3 +1571,48 @@
     transition-duration: 0.01s !important;
   }
 }
+
+/* ---------- 彩色图标（服务、我的、今天这些入口；底部菜单和按钮保持黑白） ---------- */
+/* 颜色从 style 的 --c 来（ui.tsx 的 TONE / tone()）：线条用原色，图形里面填一层淡色 */
+.dm-c {
+  color: var(--c);
+}
+.dm-c svg {
+  fill: color-mix(in srgb, var(--c) 16%, transparent);
+}
+.dm-gi.dm-c,
+.dm-di.dm-c {
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1);
+}
+/* 抽屉里还没上线的服务照旧灰掉，不上色 */
+.dm-dt.soon .dm-di.dm-c {
+  background: var(--fill2);
+  box-shadow: none;
+}
+.dm-dt.soon .dm-c svg {
+  fill: none;
+}
+
+/* ---------- 骨架（灰块 .sk 在 index.html）：数据没回来时占住内容的位置 ---------- */
+.dm .sk {
+  background: rgba(120, 120, 128, 0.12);
+}
+.dm-hello-sk .sk + .sk {
+  margin-top: 14px;
+}
+.dm-sk-v {
+  width: 56px;
+  height: 13px;
+}
+.dm-prof-sk .sk + .sk {
+  margin-top: 8px;
+}
+.dm-tk-skw {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dm-tk-sk .sk + .sk {
+  margin-top: 10px;
+}

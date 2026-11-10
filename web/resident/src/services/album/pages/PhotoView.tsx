@@ -24,7 +24,7 @@ export default function PhotoView() {
         </button>
       </header>
       {error && <ErrorState message={error} onRetry={reload} />}
-      {!error && !photo && <Loading />}
+      {!error && !photo && <Loading variant="spinner" />}
       {photo && (
         <>
           <div className="album-view-img">

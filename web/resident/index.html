@@ -14,9 +14,137 @@
     <link rel="apple-touch-icon" href="/r/demo/icon-180.png" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%233370ff'/><path d='M9 21V12l7-5 7 5v9' stroke='white' stroke-width='2.4' fill='none' stroke-linejoin='round'/><rect x='13.5' y='15' width='5' height='6' rx='1' fill='white'/></svg>" />
     <title>汉阳澍社区</title>
+    <!--
+      骨架屏：JS 还没下完时先把页面的样子画出来（测试服务器出网慢，脚本要下好几秒，以前这段时间是白屏）。
+      .sk 是骨架块的公共样式，React 里的骨架（components/feedback.tsx、demo/Skeleton.tsx）也用它，所以写在这里而不是 base.css：
+      base.css 跟着脚本一起到，首屏用不上。React 挂载时会替换掉 #root 里的这段，接着由各页面自己的骨架接上。
+    -->
+    <style>
+      .sk {
+        display: block;
+        background: rgba(120, 120, 128, 0.12);
+        border-radius: 999px;
+        animation: sk-pulse 1.6s ease-in-out infinite;
+      }
+      @keyframes sk-pulse {
+        50% {
+          opacity: 0.5;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .sk {
+          animation: none;
+        }
+      }
+      .skb {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        padding-top: env(safe-area-inset-top, 0px);
+        background: #f5f5f7;
+      }
+      .skb-nav {
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .skb-list {
+        margin: 12px 16px;
+        padding: 4px 16px;
+        border-radius: 16px;
+        background: #fff;
+      }
+      .skb-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        height: 72px;
+      }
+      .skb-row > div {
+        flex: 1;
+      }
+      .skb-row > div .sk + .sk {
+        margin-top: 9px;
+      }
+      .skb-hello .sk + .sk {
+        margin-top: 14px;
+      }
+      .skb-demo {
+        background: #fff;
+      }
+      .skb-top {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 16px 0;
+      }
+      .skb-hello {
+        padding: 26px 24px 0;
+      }
+      .skb-sec {
+        margin: 24px 24px 8px;
+      }
+      .skb-group {
+        margin: 0 16px;
+        padding: 0 16px;
+        border-radius: 22px;
+        background: #f7f7f9;
+      }
+      .skb-group .skb-row {
+        height: 58px;
+        gap: 12px;
+      }
+      .skb-sug {
+        height: 50px;
+        margin: 0 16px 8px;
+        border-radius: 18px;
+        box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1);
+      }
+      .skb-dock {
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+        height: 54px;
+        border-radius: 27px;
+        box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 6px 24px rgba(0, 0, 0, 0.06);
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // 骨架屏按地址选样子：演示页（澍智管家）是对话首页，其余是带标题栏的列表。不认识的地址也显示列表，不会白屏。
+      (function () {
+        var c = function (w, h, r) {
+          return '<i class="sk" style="width:' + w + ';height:' + h + 'px' + (r ? ';border-radius:' + r + 'px' : '') + '"></i>';
+        };
+        var row = function (tile, r) {
+          return '<div class="skb-row">' + c(tile + 'px', tile, r) + '<div>' + c('62%', 13) + c('38%', 11) + '</div></div>';
+        };
+        var times = function (n, f) {
+          var s = '';
+          for (var i = 0; i < n; i++) s += f(i);
+          return s;
+        };
+        var html;
+        if (/^\/r\/demo(\/|$)/.test(location.pathname)) {
+          html =
+            '<div class="skb skb-demo"><div class="skb-top">' + c('46px', 46) + c('46px', 46) + '</div>' +
+            '<div class="skb-hello">' + c('58%', 32, 10) + c('42%', 14) + '</div>' +
+            '<div class="skb-sec">' + c('56px', 20, 6) + '</div>' +
+            '<div class="skb-group">' + times(3, function () { return row(34, 10); }) + '</div>' +
+            '<div class="skb-sec">' + c('96px', 20, 6) + '</div>' +
+            times(3, function () { return '<div class="skb-sug"></div>'; }) +
+            '<div class="skb-dock"></div></div>';
+        } else {
+          html =
+            '<div class="skb"><div class="skb-nav">' + c('88px', 17) + '</div>' +
+            '<div class="skb-list">' + times(6, function () { return row(44, 12); }) + '</div></div>';
+        }
+        document.getElementById('root').innerHTML = html;
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

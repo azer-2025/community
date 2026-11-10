@@ -34,7 +34,7 @@ import { ApiError } from '../api/client';
 import { type DemoTicket, demoApi } from './api';
 import { useHome } from './DemoApp';
 import { type OptionCard, REPAIR_DRAFT, type Reply, replyFor, SUGGESTIONS } from './script';
-import { greeting, initial, SERVICE_GROUPS, shortTime, useToast } from './ui';
+import { greeting, initial, SERVICE_GROUPS, shortTime, TONE, tone, useToast } from './ui';
 
 type Msg =
   | { id: number; role: 'me'; text: string; photo?: string }
@@ -169,15 +169,42 @@ export default function Chat() {
 
 /* ---------------- 首页（空对话） ---------------- */
 
+/** 房屋、今天的事还没读回来：和首屏骨架（index.html、Skeleton.tsx）同一个位置、同样大小，读回来原地换成内容 */
+function WelcomeSkeleton() {
+  return (
+    <div role="status" aria-label="加载中">
+      <div className="dm-hello dm-hello-sk">
+        <i className="sk" style={{ width: '58%', height: 32, borderRadius: 10 }} />
+        <i className="sk" style={{ width: '42%', height: 14 }} />
+      </div>
+      <div className="dm-sec">
+        <i className="sk" style={{ width: 56, height: 20, borderRadius: 6 }} />
+      </div>
+      <div className="dm-group">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="dm-row">
+            <i className="sk" style={{ width: 34, height: 34, borderRadius: 10, flex: 'none' }} />
+            <span className="dm-tx">
+              <i className="sk" style={{ width: '62%', height: 13 }} />
+              <i className="sk" style={{ width: '38%', height: 11, marginTop: 9 }} />
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Welcome({ onSay }: { onSay: (t: string) => void }) {
   const { home } = useHome();
   const nav = useNavigate();
   const icons = { camera: Camera, water: Droplets, users: Users };
-  const rows: { icon: ReactNode; title: string; sub: string; dot?: boolean; go?: () => void }[] = [];
+  const rows: { icon: ReactNode; color: string; title: string; sub: string; dot?: boolean; go?: () => void }[] = [];
   if (home) {
     if (home.open_tickets > 0)
       rows.push({
         icon: <Wrench size={18} />,
+        color: TONE.orange,
         title: `${home.open_tickets} 张工单在处理`,
         sub: '点开看师傅进度',
         dot: true,
@@ -187,26 +214,32 @@ function Welcome({ onSay }: { onSay: (t: string) => void }) {
       home.parcels.length > 0
         ? {
             icon: <Package size={18} />,
+            color: TONE.brown,
             title: `${home.parcels.length} 件快递到驿站`,
             sub: `${home.parcels[0].carrier} · 取件码 ${home.parcels[0].pickup_code}`,
           }
-        : { icon: <Package size={18} />, title: '没有待取的快递', sub: '到了会提醒你' },
+        : { icon: <Package size={18} />, color: TONE.brown, title: '没有待取的快递', sub: '到了会提醒你' },
     );
     if (home.notices[0])
       rows.push({
         icon: <Megaphone size={18} />,
+        color: TONE.red,
         title: home.notices[0].title,
         sub: home.notices[0].kind === 'activity' ? '社区活动' : '社区通知',
       });
   }
   return (
     <div className="dm-welcome">
-      <div className="dm-hello">
-        <h1>
-          {greeting()}，{home?.name ?? ''}
-        </h1>
-        <p>{home?.house ?? '正在读取你的房屋…'}</p>
-      </div>
+      {home ? (
+        <div className="dm-hello">
+          <h1>
+            {greeting()}，{home.name}
+          </h1>
+          <p>{home.house}</p>
+        </div>
+      ) : (
+        <WelcomeSkeleton />
+      )}
       {rows.length > 0 && (
         <>
           <div className="dm-sec">
@@ -216,7 +249,9 @@ function Welcome({ onSay }: { onSay: (t: string) => void }) {
           <div className="dm-group">
             {rows.map((r) => (
               <button key={r.title} className="dm-row" onClick={r.go} disabled={!r.go}>
-                <span className="dm-tile">{r.icon}</span>
+                <span className="dm-tile dm-c" style={tone(r.color)}>
+                  {r.icon}
+                </span>
                 <span className="dm-tx">
                   <b>{r.title}</b>
                   <small>{r.sub}</small>
@@ -790,8 +825,8 @@ function DrawerBody({ close }: { close: () => void }) {
                   s.to ? go(s.to) : toast(s.live ? `演示版：${s.name}的居民端页面还在做` : `${s.name}即将上线`)
                 }
               >
-                <span className="dm-di">
-                  <s.icon size={21} strokeWidth={1.6} />
+                <span className="dm-di dm-c" style={tone(s.color)}>
+                  <s.icon size={21} strokeWidth={1.7} />
                 </span>
                 {s.name}
               </button>
@@ -802,9 +837,9 @@ function DrawerBody({ close }: { close: () => void }) {
       <div className="dm-dpad" />
       <div className="dm-dfoot">
         <button className="dm-who" onClick={() => go('/demo/mine')}>
-          <span className="dm-av">{initial(home?.name ?? '')}</span>
+          {home ? <span className="dm-av">{initial(home.name)}</span> : <i className="sk dm-av" />}
           <span>
-            <b>{home?.name}</b>
+            {home ? <b>{home.name}</b> : <i className="sk" style={{ width: 56, height: 16, marginBottom: 4 }} />}
             <small>积分 1,280 · 我的</small>
           </span>
         </button>

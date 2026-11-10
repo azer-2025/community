@@ -42,7 +42,7 @@ export default function Works() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
-          <Loading />
+          <Loading variant="grid" />
         ) : data.items.length === 0 ? (
           <Empty>还没有作品</Empty>
         ) : (

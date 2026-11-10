@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { ComingSoon, Loading, ToastHost } from './components';
+import { ComingSoon, PageLoading, ToastHost } from './components';
+import DemoSkeleton from './demo/Skeleton';
 import { SERVICES } from './services';
 import Home from './shell/Home';
 import ServiceHost from './shell/ServiceHost';
@@ -9,7 +10,8 @@ import TabLayout from './shell/TabLayout';
 
 // 组件样例页只在本地开发时有（npm run dev 后打开 /r/ui），不打进正式包
 const UiKit = import.meta.env.DEV ? lazy(() => import('./shell/UiKit')) : null;
-// 手机端演示页（A 的 a/resident-demo，src/demo/）：后端演示接口只在 DEV_MODE=1 时有，演示结束连同这一行删掉
+// 手机端演示页（A 的 a/resident-demo，src/demo/）：后端演示接口只在 DEV_MODE=1 时有，演示结束连同这一行、
+// 顶上 DemoSkeleton 的 import 删掉。骨架（demo/Skeleton.tsx）很小，直接打进主包，演示页代码下载期间就能显示
 const Demo = lazy(() => import('./demo/DemoApp'));
 
 /**
@@ -79,7 +81,7 @@ export default function App() {
           <Route
             path="demo/*"
             element={
-              <Suspense fallback={<Loading />}>
+              <Suspense fallback={<DemoSkeleton />}>
                 <Demo />
               </Suspense>
             }
@@ -88,7 +90,7 @@ export default function App() {
             <Route
               path="ui"
               element={
-                <Suspense fallback={<Loading />}>
+                <Suspense fallback={<PageLoading />}>
                   <UiKit />
                 </Suspense>
               }
