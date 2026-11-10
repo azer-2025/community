@@ -1,204 +1,141 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Field, Modal, Sheet } from '../../../components/ui';
-import { COMMUNITIES, communityName, PROVIDERS, providerShort } from '../common';
-import {
-  FlowStrip,
-  KV,
-  ListPage,
-  Meter,
-  Section,
-  type Stage,
-  Status,
-  type StatusMap,
-  Timeline,
-  type TimelineItem,
-  useRows,
-  yuan,
-} from '../kit';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { api } from '../../../api/client';
+import { Field, LoadError, Loading, Modal, MultiChips, Sheet, useLoad } from '../../../components/ui';
+import { dt } from '../../../format';
+import { useSession } from '../../../session';
+import { FlowStrip, KV, ListPage, Meter, Section, Status, Tag, Timeline, yuan } from '../kit';
+import { type Ev, FormButton, pct, ReasonButton, stagesOf, statusMap, timeline, useAct } from '../live';
+import type { MarketOptions } from './Members';
 
-const STAGES: Stage[] = [
-  { value: 'plan', label: '策划' },
-  { value: 'approve', label: '审批' },
-  { value: 'warm', label: '预热' },
-  { value: 'signup', label: '报名中' },
-  { value: 'live', label: '进行' },
-  { value: 'review', label: '复盘' },
-];
-const STATUS: StatusMap = {
-  plan: ['策划中', 'dim'],
-  approve: ['待审批', 'solid'],
-  warm: ['预热中', 'soft'],
-  signup: ['报名中', 'warn'],
-  live: ['进行中', 'ok'],
-  review: ['已复盘', 'soft'],
-};
-const NEXT_TEXT: Record<string, string> = {
-  plan: '提交审批',
-  approve: '审批通过',
-  warm: '开放报名',
-  signup: '报名截止，活动开始',
-  live: '活动结束，写复盘',
-};
-const LOG_TITLE: Record<string, string> = {
-  plan: '创建活动方案',
-  approve: '提交审批',
-  warm: '审批通过，开始预热',
-  signup: '开放报名',
-  live: '报名截止，活动开始',
-  review: '活动结束，完成复盘',
-};
-const CHECKLIST = ['场地确认', '合作方签约', '物料到位', '消息触达已排期', '安全预案', '志愿者排班'];
-
-interface Row {
-  id: string;
+interface Stats {
+  signed: number;
+  waitlist: number;
+  cancelled: number;
+  arrived: number;
+  absent: number;
+  seats_left: number;
+  arrive_rate: number | null;
+  onsite_regs: number;
+  onsite_valid: number;
+  onsite_orders: number;
+  rated: number;
+  score: number | null;
+  cost_per_head: number | null;
+}
+interface EventRow {
+  id: number;
+  no: string;
   name: string;
   community: string;
-  date: string;
-  partners: string[];
+  community_id: number;
+  place: string;
+  start_at: string;
+  end_at: string;
+  signup_close: string;
+  capacity: number;
   budget: number;
-  spent: number;
-  cap: number;
-  signups: number;
-  arrived: number;
+  spent: number | null;
+  partners: { id: number; name: string }[];
+  checklist: Record<string, boolean>;
   status: string;
-  done: string[];
-  newUsers: number;
-  score: number;
-  log: TimelineItem[];
+  channel: string | null;
+  note: string;
+  opinion: string;
+  summary: string;
+  cancel_reason: string;
+  created_by: string;
+  created_at: string;
+  stats: Stats;
+}
+interface Detail extends EventRow {
+  signups: {
+    id: number;
+    resident: string;
+    house: string;
+    status: string;
+    signed_at: string;
+    arrived_at: string | null;
+  }[];
+  events: Ev[];
 }
 
-const A: [string, string, string, string[], number, number, string][] = [
-  ['澍园邻里节', 'c1', '11-15 周六', ['p5', 'p1'], 8000, 300, 'signup'],
-  ['银发义诊进社区', 'c5', '11-18 周二', ['p4', 'p3'], 3000, 120, 'warm'],
-  ['垃圾分类积分兑换日', 'c2', '11-20 周四', ['p5'], 2500, 400, 'approve'],
-  ['冬季家电免费检测', 'c4', '11-23 周日', ['p2'], 4000, 200, 'plan'],
-  ['寒假托管开班说明会', 'c3', '12-06 周六', ['p7'], 1500, 80, 'plan'],
-  ['重阳敬老宴', 'c5', '10-29', ['p3', 'p5'], 6000, 150, 'review'],
-  ['暑期托管结营汇演', 'c1', '08-28', ['p7'], 3500, 120, 'review'],
-  ['国庆邻里市集', 'c4', '10-03', ['p5', 'p8'], 9000, 500, 'review'],
-  ['反诈宣传进楼栋', 'c2', '11-09 今天', [], 800, 100, 'live'],
-  ['管道保养知识课', 'c3', '11-12 周三', ['p6'], 1000, 60, 'signup'],
-  ['亲子手工 DIY', 'c4', '11-16 周日', ['p7'], 1800, 40, 'warm'],
-  ['老人智能手机课', 'c5', '11-11 周二', ['p3'], 600, 30, 'live'],
-  ['邻里跑腿志愿者招募', 'c1', '11-25 周二', ['p8'], 500, 50, 'approve'],
-];
+const TONES = {
+  plan: 'soft',
+  approve: 'warn',
+  warm: 'solid',
+  signup: 'solid',
+  live: 'ok',
+  review: 'warn',
+  done: 'ok',
+  cancelled: 'dim',
+  rejected: 'dim',
+} as const;
+const SIGN_TONES = { signed: 'solid', waitlist: 'warn', cancelled: 'dim', arrived: 'ok', absent: 'danger' } as const;
 
-function make(): Row[] {
-  return A.map(([name, community, date, partners, budget, cap, status], i) => {
-    const at = STAGES.findIndex((s) => s.value === status);
-    const signups = at >= 3 ? Math.round(cap * (status === 'signup' ? 0.6 : 0.92 + (i % 3) / 30)) : 0;
-    const arrived = at >= 5 ? Math.round(signups * (0.78 + (i % 4) / 25)) : at === 4 ? Math.round(signups * 0.5) : 0;
-    return {
-      id: `HD-${String(i + 1).padStart(3, '0')}`,
-      name,
-      community,
-      date,
-      partners,
-      budget,
-      spent: at >= 5 ? Math.round(budget * (0.82 + (i % 4) / 20)) : at >= 2 ? Math.round(budget * 0.35) : 0,
-      cap,
-      signups,
-      arrived,
-      status,
-      done: CHECKLIST.slice(0, Math.min(CHECKLIST.length, at * 2)),
-      newUsers: at >= 5 ? Math.round(arrived * 0.18) : 0,
-      score: 4.2 + (i % 4) / 10,
-      log: STAGES.slice(0, at + 1).map((s, j) => ({
-        title: LOG_TITLE[s.value],
-        meta: `${['10-12', '10-15', '10-20', '10-28', '11-05', '11-07'][j]} · ${j === 1 ? '陈静' : '王晓'}`,
-      })),
-    };
-  });
-}
-
-/** 活动策划：社区活动从策划、审批、预热、报名到进行和复盘；合作方来自入驻的服务商。 */
+/** 活动策划：社区线下活动从策划、审批、预热（准备清单）、报名（满员候补）到进行、复盘。审批通过自动生成现场注册渠道码。 */
 export default function Campaigns() {
-  const [rows, patch, add] = useRows(make);
-  const [open, setOpen] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
-  const navigate = useNavigate();
-  const cur = rows.find((r) => r.id === open);
-  const advance = (r: Row) => {
-    const i = STAGES.findIndex((s) => s.value === r.status);
-    const to = STAGES[i + 1];
-    if (!to) return;
-    const change: Partial<Row> = {
-      status: to.value,
-      log: [...r.log, { title: LOG_TITLE[to.value], meta: '刚刚 · 你' }],
-    };
-    if (to.value === 'live') change.signups = Math.max(r.signups, Math.round(r.cap * 0.9));
-    if (to.value === 'review') {
-      change.arrived = Math.round(r.signups * 0.85);
-      change.spent = Math.round(r.budget * 0.9);
-      change.newUsers = Math.round(r.signups * 0.15);
-    }
-    patch(r.id, change, `已进入「${to.label}」`);
-  };
-  const reviewed = rows.filter((r) => r.status === 'review');
-
+  const [sp, setSp] = useSearchParams();
+  const opts = useLoad(() => api<MarketOptions>('/api/market/options'));
+  const list = useLoad(() => api<EventRow[]>('/api/market/events'));
+  const open = Number(sp.get('id')) || null;
+  const setOpen = (id: number | null) => setSp(id ? { id: String(id) } : {}, { replace: true });
+  if (opts.error || list.error) return <LoadError error={opts.error || list.error} onRetry={list.reload} />;
+  if (!opts.data || !list.data) return <Loading />;
+  const o = opts.data;
+  const rows = list.data;
+  const S = statusMap(o.event_status, TONES);
+  const done = rows.filter((r) => ['review', 'done'].includes(r.status));
+  const went = done.reduce((s, r) => s + r.stats.arrived, 0);
+  const signed = done.reduce((s, r) => s + r.stats.arrived + r.stats.absent, 0);
+  const regs = rows.reduce((s, r) => s + r.stats.onsite_regs, 0);
+  const finished = rows.filter((r) => r.status === 'done');
   return (
     <>
       <ListPage
         title="活动策划"
-        sub="社区线下活动的全过程：方案审批后预热、开放报名，结束后复盘到场率、花费和拉新"
-        actions={
-          <button className="btn primary" onClick={() => setCreating(true)}>
-            <Plus size={16} /> 新建活动
-          </button>
-        }
-        stages={STAGES}
+        live
+        sub={`开始前至少 ${o.min_lead_days} 天提交审批；准备清单必做项完成才能开放报名，满员进候补、有人取消自动递补，开始前 ${o.signup_close_hours} 小时截止；到场居民活动后推送评价`}
+        actions={<NewEvent o={o} done={list.reload} />}
+        stages={stagesOf(o.event_status, o.event_stages)}
         stageOf={(r) => r.status}
         flowTitle="活动流程"
         stats={[
           {
-            label: '本月活动',
-            value: rows.filter((r) => r.status !== 'review').length,
+            label: '进行中的活动',
+            value: rows.filter((r) => ['warm', 'signup', 'live'].includes(r.status)).length,
             unit: '场',
-            foot: `已复盘 ${reviewed.length} 场`,
+            foot: `待审批 ${rows.filter((r) => r.status === 'approve').length} 场`,
           },
           {
-            label: '报名人数',
-            value: rows.reduce((s, r) => s + r.signups, 0).toLocaleString('zh-CN'),
-            unit: '人',
-            foot: '进行中和已结束的',
+            label: '到场率',
+            value: pct(signed ? went / signed : null),
+            foot: `已办 ${done.length} 场，到场 ${went} 人`,
           },
-          {
-            label: '平均到场率',
-            value: (
-              (reviewed.reduce((s, r) => s + r.arrived, 0) /
-                Math.max(
-                  1,
-                  reviewed.reduce((s, r) => s + r.signups, 0),
-                )) *
-              100
-            ).toFixed(1),
-            unit: '%',
-            foot: '已复盘活动',
-          },
+          { label: '现场注册', value: regs, unit: '人', foot: '扫活动渠道码注册的新居民' },
           {
             label: '预算执行',
-            value: yuan(
-              rows.reduce((s, r) => s + r.spent, 0),
-              true,
-            ),
-            foot: `总预算 ${yuan(
-              rows.reduce((s, r) => s + r.budget, 0),
-              true,
-            )}`,
+            value: finished.length
+              ? pct(
+                  finished.reduce((s, r) => s + (r.spent ?? 0), 0) /
+                    Math.max(
+                      1,
+                      finished.reduce((s, r) => s + r.budget, 0),
+                    ),
+                )
+              : '—',
+            foot: `已复盘 ${finished.length} 场：实际花费 / 预算`,
           },
         ]}
         tabs={[
           { value: 'all', label: '全部' },
-          ...COMMUNITIES.slice(0, 5).map((c) => ({
-            value: c.id,
-            label: c.name,
-            filter: (r: Row) => r.community === c.id,
-          })),
+          { value: 'todo', label: '要处理', filter: (r) => ['plan', 'approve', 'warm', 'review'].includes(r.status) },
+          { value: 'up', label: '报名中', filter: (r) => r.status === 'signup' },
+          { value: 'done', label: '已复盘', filter: (r) => r.status === 'done' },
         ]}
-        search={(r) => `${r.name} ${communityName(r.community)}`}
-        searchHint="搜活动"
+        search={(r) => `${r.no} ${r.name} ${r.community} ${r.place}`}
+        searchHint="搜活动名、小区、地点"
         rows={rows}
         onRow={(r) => setOpen(r.id)}
         columns={[
@@ -208,261 +145,419 @@ export default function Campaigns() {
               <>
                 <span className="cell-title">{r.name}</span>
                 <span className="cell-sub">
-                  {communityName(r.community)} · {r.date}
+                  {r.community} · {r.place}
                 </span>
               </>
             ),
           },
-          {
-            title: '合作方',
-            render: (r) =>
-              r.partners.length ? r.partners.map(providerShort).join('、') : <span className="muted">社区自办</span>,
-          },
+          { title: '时间', render: (r) => <span className="sub">{dt(r.start_at)}</span>, nowrap: true },
           {
             title: '报名',
-            render: (r) =>
-              r.signups ? (
-                <Meter value={r.signups} max={r.cap} text={`${r.signups}/${r.cap}`} />
-              ) : (
-                <span className="muted">—</span>
-              ),
+            render: (r) => (
+              <span className="num">
+                {r.stats.signed + r.stats.arrived + r.stats.absent} / {r.capacity}
+                {r.stats.waitlist > 0 && <span className="cell-sub">候补 {r.stats.waitlist}</span>}
+              </span>
+            ),
+            align: 'r',
+            nowrap: true,
           },
-          { title: '到场', render: (r) => (r.arrived ? r.arrived : '—'), align: 'r' },
-          { title: '预算', render: (r) => yuan(r.budget), align: 'r', nowrap: true },
-          { title: '已花', render: (r) => (r.spent ? yuan(r.spent) : '—'), align: 'r', nowrap: true },
-          { title: '状态', render: (r) => <Status map={STATUS} value={r.status} /> },
+          {
+            title: '到场',
+            render: (r) => (r.stats.arrive_rate == null ? '—' : `${r.stats.arrived} 人 · ${pct(r.stats.arrive_rate)}`),
+            align: 'r',
+            nowrap: true,
+          },
+          {
+            title: '预算',
+            render: (r) => (
+              <>
+                {yuan(r.budget)}
+                {r.spent != null && <span className="cell-sub">花了 {yuan(r.spent)}</span>}
+              </>
+            ),
+            align: 'r',
+          },
+          { title: '环节', render: (r) => <Status map={S} value={r.status} /> },
         ]}
       />
-      {cur && (
-        <Sheet
-          title={cur.name}
-          width={640}
-          onClose={() => setOpen(null)}
-          extra={<Status map={STATUS} value={cur.status} />}
+      {open && <EventSheet id={open} o={o} onClose={() => setOpen(null)} changed={list.reload} />}
+    </>
+  );
+}
+
+function NewEvent({ o, done }: { o: MarketOptions; done: () => void }) {
+  const navigate = useNavigate();
+  const { act } = useAct(done);
+  const [open, setOpen] = useState(false);
+  const init = () => {
+    const d = new Date(`${o.today}T00:00:00`);
+    const day = new Date(d.getTime() + 7 * 86400000).toISOString().slice(0, 10);
+    return {
+      name: '',
+      community_id: o.communities[0]?.id ?? 0,
+      place: '',
+      day,
+      from: '09:30',
+      to: '11:30',
+      capacity: '50',
+      budget: '1000',
+      partners: [] as number[],
+      note: '',
+    };
+  };
+  const [v, setV] = useState(init);
+  const provs = o.providers.filter((p) => p.communities.includes(v.community_id));
+  const iso = (t: string) => new Date(`${v.day}T${t}:00+08:00`).toISOString();
+  return (
+    <>
+      <button
+        className="btn primary"
+        onClick={() => {
+          setV(init());
+          setOpen(true);
+        }}
+      >
+        <Plus size={16} /> 新建活动
+      </button>
+      {open && (
+        <Modal
+          title="新建活动"
+          width={600}
+          onClose={() => setOpen(false)}
           footer={(close) => (
             <>
-              {['warm', 'signup'].includes(cur.status) && (
-                <button className="btn" onClick={() => navigate('/user/messages')}>
-                  去发报名通知
-                </button>
-              )}
-              <div className="grow" />
               <button className="btn" onClick={close}>
-                关闭
+                取消
               </button>
-              {NEXT_TEXT[cur.status] && (
-                <button className="btn primary" onClick={() => advance(cur)}>
-                  {NEXT_TEXT[cur.status]}
-                </button>
-              )}
+              <button
+                className="btn primary"
+                disabled={!v.name.trim() || !v.place.trim()}
+                onClick={async () => {
+                  const r = await act<{ id: number }>(
+                    '/api/market/events',
+                    {
+                      name: v.name,
+                      community_id: v.community_id,
+                      place: v.place,
+                      start_at: iso(v.from),
+                      end_at: iso(v.to),
+                      capacity: Number(v.capacity),
+                      budget: Number(v.budget),
+                      partners: v.partners,
+                      note: v.note,
+                    },
+                    '活动已创建，提交审批后开始预热',
+                  );
+                  if (r) {
+                    close();
+                    navigate(`/product/campaigns?id=${r.id}`, { replace: true });
+                  }
+                }}
+              >
+                保存策划
+              </button>
             </>
           )}
         >
-          <Section title="走到哪一步">
-            <FlowStrip stages={STAGES} current={cur.status} />
-          </Section>
-          <Section title="活动信息">
-            <KV
-              items={{
-                编号: <span className="mono">{cur.id}</span>,
-                小区: communityName(cur.community),
-                时间: cur.date,
-                名额: `${cur.cap} 人`,
-                合作方: cur.partners.length
-                  ? cur.partners.map((p) => PROVIDERS.find((x) => x.id === p)?.name).join('、')
-                  : '社区自办',
-                预算: yuan(cur.budget),
-              }}
-            />
-          </Section>
-          <Section
-            title="筹备清单"
-            extra={
-              <span className="muted small">
-                {cur.done.length} / {CHECKLIST.length}
-              </span>
-            }
-          >
-            <div className="grid g2" style={{ gap: 10 }}>
-              {CHECKLIST.map((c) => (
-                <label key={c} className="check">
-                  <input
-                    type="checkbox"
-                    checked={cur.done.includes(c)}
-                    onChange={(e) =>
-                      patch(cur.id, { done: e.target.checked ? [...cur.done, c] : cur.done.filter((x) => x !== c) })
-                    }
-                  />
-                  {c}
-                </label>
-              ))}
-            </div>
-          </Section>
-          {cur.status === 'review' && (
-            <Section title="复盘数据">
-              <KV
-                items={{
-                  报名: `${cur.signups} 人`,
-                  到场: `${cur.arrived} 人（${((cur.arrived / Math.max(1, cur.signups)) * 100).toFixed(0)}%）`,
-                  实际花费: `${yuan(cur.spent)}（预算 ${yuan(cur.budget)}）`,
-                  人均成本: yuan(Math.round(cur.spent / Math.max(1, cur.arrived))),
-                  现场新注册: `${cur.newUsers} 人`,
-                  参与者评分: `${cur.score.toFixed(1)} / 5`,
-                }}
+          <div className="form-grid">
+            <Field label="活动名称" required full>
+              <input className="input" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} />
+            </Field>
+            <Field label="小区" required>
+              <select
+                className="select"
+                value={v.community_id}
+                onChange={(e) => setV({ ...v, community_id: Number(e.target.value), partners: [] })}
+              >
+                {o.communities.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="地点" required>
+              <input className="input" value={v.place} onChange={(e) => setV({ ...v, place: e.target.value })} />
+            </Field>
+            <Field label="日期" required help={`至少 ${o.min_lead_days} 天前提交审批`}>
+              <input
+                className="input"
+                type="date"
+                value={v.day}
+                onChange={(e) => setV({ ...v, day: e.target.value })}
               />
-            </Section>
-          )}
-          <Section title="处理记录">
-            <Timeline
-              items={cur.log.map((l, i) => ({
-                ...l,
-                state: i === cur.log.length - 1 && cur.status !== 'review' ? 'now' : 'done',
-              }))}
-            />
-          </Section>
-        </Sheet>
-      )}
-      {creating && (
-        <NewActivity
-          onClose={() => setCreating(false)}
-          onSave={(f) =>
-            add(
-              {
-                id: `HD-${String(rows.length + 1).padStart(3, '0')}`,
-                ...f,
-                spent: 0,
-                signups: 0,
-                arrived: 0,
-                status: 'plan',
-                done: [],
-                newUsers: 0,
-                score: 0,
-                log: [{ title: '创建活动方案', meta: '刚刚 · 你' }],
-              },
-              '活动已创建，填好筹备清单后提交审批',
-            )
-          }
-        />
+            </Field>
+            <Field label="时间（北京时间）" required>
+              <div className="row">
+                <input
+                  className="input"
+                  type="time"
+                  value={v.from}
+                  onChange={(e) => setV({ ...v, from: e.target.value })}
+                />
+                <span className="muted">至</span>
+                <input
+                  className="input"
+                  type="time"
+                  value={v.to}
+                  onChange={(e) => setV({ ...v, to: e.target.value })}
+                />
+              </div>
+            </Field>
+            <Field label="名额" required>
+              <input
+                className="input"
+                type="number"
+                value={v.capacity}
+                onChange={(e) => setV({ ...v, capacity: e.target.value })}
+              />
+            </Field>
+            <Field label="预算（元）">
+              <input
+                className="input"
+                type="number"
+                value={v.budget}
+                onChange={(e) => setV({ ...v, budget: e.target.value })}
+              />
+            </Field>
+            <Field label="合作方" full help="只能选在这个小区接单的服务商">
+              {provs.length ? (
+                <MultiChips
+                  options={provs.map((p) => ({ value: p.id, label: `${p.name}（${p.category}）` }))}
+                  value={v.partners}
+                  onChange={(x) => setV({ ...v, partners: x })}
+                />
+              ) : (
+                <span className="muted small">这个小区还没有入驻的服务商</span>
+              )}
+            </Field>
+            <Field label="活动内容" full>
+              <textarea
+                className="textarea"
+                rows={2}
+                value={v.note}
+                onChange={(e) => setV({ ...v, note: e.target.value })}
+              />
+            </Field>
+          </div>
+        </Modal>
       )}
     </>
   );
 }
 
-function NewActivity({
+function EventSheet({
+  id,
+  o,
   onClose,
-  onSave,
+  changed,
 }: {
+  id: number;
+  o: MarketOptions;
   onClose: () => void;
-  onSave: (f: {
-    name: string;
-    community: string;
-    date: string;
-    partners: string[];
-    budget: number;
-    cap: number;
-  }) => void;
+  changed: () => void;
 }) {
-  const [f, setF] = useState({
-    name: '',
-    community: COMMUNITIES[0].id as string,
-    date: '',
-    partner: '',
-    budget: 2000,
-    cap: 100,
+  const { me } = useSession();
+  const navigate = useNavigate();
+  const d = useLoad(() => api<Detail>(`/api/market/events/${id}`), [id]);
+  const { act } = useAct(() => {
+    d.reload();
+    changed();
   });
+  const x = d.data;
+  const path = (a: string) => `/api/market/events/${id}/${a}`;
+  const can = me.can_write;
+  const admin = me.role === 'admin';
+  const left = x
+    ? Object.entries(o.checklist)
+        .filter(([k, c]) => c.required && !x.checklist[k])
+        .map(([, c]) => c.name)
+    : [];
   return (
-    <Modal
-      title="新建活动"
+    <Sheet
+      title={x?.name ?? '社区活动'}
+      width={680}
       onClose={onClose}
-      width={540}
-      footer={(close) => (
+      extra={x && <Status map={statusMap(o.event_status, TONES)} value={x.status} />}
+      footer={(close) =>
+        x && (
+          <>
+            {x.channel && (
+              <button className="btn" onClick={() => navigate('/user/channels')}>
+                看现场注册渠道码
+              </button>
+            )}
+            <div className="grow" />
+            <button className="btn" onClick={close}>
+              关闭
+            </button>
+            {can && ['plan', 'approve', 'warm', 'signup'].includes(x.status) && (
+              <ReasonButton
+                label="取消活动"
+                title="取消活动"
+                text="已报名的居民会收到短信通知；现场注册码同时停用。"
+                need="取消原因"
+                danger
+                onOk={(r) => act(path('cancel'), { note: r }, '已取消')}
+              />
+            )}
+            {can && x.status === 'plan' && (
+              <button className="btn primary" onClick={() => act(path('submit'), {}, '已提交审批')}>
+                提交审批
+              </button>
+            )}
+            {can && admin && x.status === 'approve' && (
+              <>
+                <ReasonButton
+                  label="驳回"
+                  title="驳回活动"
+                  text="写清楚哪里要改。"
+                  need="驳回意见"
+                  danger
+                  onOk={(r) => act(path('decide'), { ok: false, note: r }, '已驳回')}
+                />
+                <button className="btn primary" onClick={() => act(path('decide'), { ok: true }, '已通过，开始预热')}>
+                  审批通过
+                </button>
+              </>
+            )}
+            {can && x.status === 'warm' && (
+              <button
+                className="btn primary"
+                disabled={left.length > 0}
+                title={left.length ? `还差：${left.join('、')}` : ''}
+                onClick={() => act(path('open'), {}, '已开放报名')}
+              >
+                开放报名
+              </button>
+            )}
+            {can && x.status === 'review' && (
+              <FormButton
+                label="写复盘"
+                title="活动复盘"
+                primary
+                fields={[
+                  { key: 'spent', label: '实际花费（元）', type: 'number', init: String(x.budget) },
+                  { key: 'note', label: '复盘总结', type: 'textarea' },
+                ]}
+                hint="到场、现场注册、评价这些数据系统已经算好了。"
+                onOk={(v) => act(path('finish'), { spent: Number(v.spent), note: v.note }, '已复盘')}
+              />
+            )}
+          </>
+        )
+      }
+    >
+      {d.error && <LoadError error={d.error} onRetry={d.reload} />}
+      {!x ? (
+        !d.error && <Loading />
+      ) : (
         <>
-          <button className="btn" onClick={close}>
-            取消
-          </button>
-          <button
-            className="btn primary"
-            disabled={!f.name.trim() || !f.date.trim()}
-            onClick={() => {
-              onSave({
-                name: f.name.trim(),
-                community: f.community,
-                date: f.date.trim(),
-                partners: f.partner ? [f.partner] : [],
-                budget: f.budget,
-                cap: f.cap,
-              });
-              close();
-            }}
-          >
-            创建
-          </button>
+          <Section title="走到哪一步">
+            <FlowStrip
+              stages={stagesOf(o.event_status, o.event_stages)}
+              current={x.status === 'rejected' ? 'approve' : x.status === 'cancelled' ? 'plan' : x.status}
+              failed={['rejected', 'cancelled'].includes(x.status)}
+            />
+            {x.status === 'rejected' && <div className="notice-bar danger mt">已驳回：{x.opinion}</div>}
+            {x.status === 'cancelled' && <div className="notice-bar mt">已取消：{x.cancel_reason}</div>}
+            {x.status === 'approve' && !admin && <div className="notice-bar mt">等管理员审批</div>}
+          </Section>
+          <Section title="活动信息">
+            <KV
+              items={{
+                编号: <span className="mono">{x.no}</span>,
+                地点: `${x.community} · ${x.place}`,
+                时间: `${dt(x.start_at)} ~ ${dt(x.end_at).slice(-5)}`,
+                报名截止: dt(x.signup_close),
+                名额: `${x.capacity} 人`,
+                合作方: x.partners.map((p) => p.name).join('、') || '无',
+                预算: yuan(x.budget),
+                现场注册码: x.channel ? <span className="mono">{x.channel}</span> : '审批通过后生成',
+                策划: `${x.created_by} · ${dt(x.created_at)}`,
+                内容: x.note || '—',
+              }}
+            />
+          </Section>
+          {['warm', 'signup', 'live', 'review', 'done'].includes(x.status) && (
+            <Section title="准备清单" extra={<span className="muted small">带 * 的做完才能开放报名</span>}>
+              <div className="stack">
+                {Object.entries(o.checklist).map(([k, c]) => (
+                  <label className="row small" key={k}>
+                    <input
+                      type="checkbox"
+                      checked={!!x.checklist[k]}
+                      disabled={!can || !['warm', 'signup'].includes(x.status)}
+                      onChange={(e) => act(path('check'), { key: k, done: e.target.checked }, '已更新')}
+                    />
+                    <span>
+                      {c.name}
+                      {c.required && <span className="danger-text"> *</span>}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </Section>
+          )}
+          {x.signups.length > 0 && (
+            <Section title="报名" extra={<span className="muted small">满员进候补，取消后按报名先后递补</span>}>
+              <div className="row small" style={{ marginBottom: 8 }}>
+                <span className="sub">名额</span>
+                <div className="grow">
+                  <Meter
+                    value={x.stats.signed + x.stats.arrived + x.stats.absent}
+                    max={x.capacity}
+                    text={`${x.stats.signed + x.stats.arrived + x.stats.absent} / ${x.capacity}${x.stats.waitlist ? `，候补 ${x.stats.waitlist}` : ''}`}
+                  />
+                </div>
+              </div>
+              <div className="table-wrap">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>居民</th>
+                      <th>报名</th>
+                      <th>状态</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {x.signups.slice(0, 40).map((s) => (
+                      <tr key={s.id}>
+                        <td>
+                          {s.resident}
+                          <span className="cell-sub">{s.house}</span>
+                        </td>
+                        <td className="sub nowrap">{dt(s.signed_at)}</td>
+                        <td>
+                          <Tag tone={SIGN_TONES[s.status as keyof typeof SIGN_TONES]}>{o.signup_status[s.status]}</Tag>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Section>
+          )}
+          {['live', 'review', 'done'].includes(x.status) && (
+            <Section title="复盘数据">
+              <KV
+                items={{
+                  到场: `${x.stats.arrived} 人，没来 ${x.stats.absent} 人（到场率 ${pct(x.stats.arrive_rate)}）`,
+                  现场注册: `${x.stats.onsite_regs} 人，有效 ${x.stats.onsite_valid}，已首单 ${x.stats.onsite_orders}`,
+                  评价: x.stats.score == null ? '还没人评' : `${x.stats.score} 星（${x.stats.rated} 人评）`,
+                  人均成本: x.stats.cost_per_head == null ? '—' : yuan(x.stats.cost_per_head),
+                  实际花费: x.spent == null ? '待填' : `${yuan(x.spent)}（预算 ${yuan(x.budget)}）`,
+                  总结: x.summary || '—',
+                }}
+              />
+            </Section>
+          )}
+          <Section title="处理记录">
+            <Timeline items={timeline(x.events, dt)} />
+          </Section>
         </>
       )}
-    >
-      <div className="form-grid">
-        <Field label="活动名称" required full htmlFor="hd-name">
-          <input id="hd-name" className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-        </Field>
-        <Field label="小区" htmlFor="hd-comm">
-          <select
-            id="hd-comm"
-            className="select"
-            value={f.community}
-            onChange={(e) => setF({ ...f, community: e.target.value })}
-          >
-            {COMMUNITIES.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="时间" required htmlFor="hd-date">
-          <input
-            id="hd-date"
-            className="input"
-            placeholder="如：11-30 周日"
-            value={f.date}
-            onChange={(e) => setF({ ...f, date: e.target.value })}
-          />
-        </Field>
-        <Field label="合作方" full htmlFor="hd-p">
-          <select
-            id="hd-p"
-            className="select"
-            value={f.partner}
-            onChange={(e) => setF({ ...f, partner: e.target.value })}
-          >
-            <option value="">社区自办</option>
-            {PROVIDERS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="预算（元）" htmlFor="hd-b">
-          <input
-            id="hd-b"
-            type="number"
-            min={0}
-            className="input"
-            value={f.budget}
-            onChange={(e) => setF({ ...f, budget: Number(e.target.value) })}
-          />
-        </Field>
-        <Field label="名额" htmlFor="hd-cap">
-          <input
-            id="hd-cap"
-            type="number"
-            min={1}
-            className="input"
-            value={f.cap}
-            onChange={(e) => setF({ ...f, cap: Number(e.target.value) })}
-          />
-        </Field>
-      </div>
-    </Modal>
+    </Sheet>
   );
 }
