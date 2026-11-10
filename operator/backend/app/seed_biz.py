@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import fulfil, money, onboard, qualify, rules
+from . import fulfil, money, onboard, qualify, rules, seed_growth
 from .fulfil import current_period, period_range
 from .models import Community, Complaint, ProfitBill, ProfitLine, Provider, ServiceOrder, Settlement, SlaResult
 from .seed_care import seed_care
@@ -73,14 +73,14 @@ APPLICANTS = [
 # 服务商的「脾气」（按入驻顺序编号）：接单平均分钟、接单超时概率、拒单概率、迟到概率、完工超时概率、差评概率
 PROFILE = {
     "p1": (4, 0.01, 0.02, 0.03, 0.02, 0.01),
-    "p2": (11, 0.08, 0.05, 0.10, 0.08, 0.04),
+    "p2": (12, 0.12, 0.06, 0.2, 0.12, 0.06),
     "p3": (5, 0.01, 0.01, 0.02, 0.02, 0.0),
     "p4": (6, 0.02, 0.02, 0.04, 0.02, 0.01),
     "p5": (3, 0.01, 0.03, 0.05, 0.03, 0.01),
     "p6": (8, 0.04, 0.04, 0.07, 0.05, 0.02),
     "p7": (5, 0.01, 0.02, 0.03, 0.02, 0.01),
     "p8": (4, 0.02, 0.03, 0.04, 0.03, 0.01),
-    "p9": (6, 0.02, 0.03, 0.04, 0.03, 0.01),
+    "p9": (9, 0.06, 0.05, 0.14, 0.1, 0.04),
     "p10": (7, 0.04, 0.05, 0.08, 0.05, 0.02),
 }
 # 各服务每天大约几单
@@ -102,7 +102,6 @@ DAILY = {
     "代取快递": 1.0,
 }
 SURNAMES = "王李张刘陈杨黄赵吴周徐孙马朱胡郭何林罗高"
-CALLS = ["阿姨", "叔叔", "女士", "先生", "奶奶", "爷爷"]
 BAD_WORDS = ["来晚了快一个小时，也没提前打招呼", "活干得很粗，角落都没弄", "修完第二天又坏了", "态度不好，嫌我们事多"]
 LATE_WORDS = ["约好十点，十一点还没人来", "等了半天打电话也不接"]
 
@@ -218,11 +217,6 @@ def _nobody(db: Session, o: ServiceOrder, t: datetime, end: datetime) -> None:
     t = max(t, o.created_at) + timedelta(minutes=30)
     if t < end:
         fulfil.cancel(db, o, "暂时没有服务商能接（服务商停派），已致电居民说明并取消", "王晓", t)
-
-
-def _resident(rnd: random.Random) -> tuple[str, str]:
-    name = rnd.choice(SURNAMES) + rnd.choice(CALLS)
-    return name, f"{rnd.randint(1, 18)} 栋 {rnd.randint(1, 4)} 单元"
 
 
 def _credit(i: int) -> str:
@@ -403,6 +397,7 @@ def seed_biz_if_empty(db: Session) -> None:
     if db.scalar(select(Provider.id).limit(1)):
         return
     rnd = random.Random(11)  # 居民下单、服务商表现
+    who = random.Random(13)  # 哪个居民下的单（和上面分开，加居民账户不改变订单和服务商表现）
     rob = random.Random(5)  # 入驻资料（和订单分开，改入驻数据不影响订单回放）
     now = utcnow()
     seed_prices(db)  # 下单按当时的单价，价目要先建
@@ -425,9 +420,16 @@ def seed_biz_if_empty(db: Session) -> None:
     # 1) 上个月 1 日起到昨天：每天按 DAILY 下单，整单回放到现在；入驻 / 证照事件按时间穿插
     last = money_last_period(now)
     start, _ = period_range(last)
+    # 居民与推广渠道：开通以来的注册使用、起点前的会员；运营在演示窗口里的动作排进时间线
+    seed_growth.codes(db)
+    seed_growth.history(db, cn_date(start), now)
+    timeline += seed_growth.ops(db, cn_date(start), now)
     timeline.sort(key=lambda e: e[0])
     day = start
     while day < now - timedelta(days=1):
+        while timeline and timeline[0][0] < day:
+            timeline.pop(0)[1]()
+        seed_growth.day_start(db, cn_date(day))
         todays = []
         for service, lam in DAILY.items():
             for _ in range(_poisson(rnd, lam)):
@@ -440,8 +442,9 @@ def seed_biz_if_empty(db: Session) -> None:
                 continue
             c = rnd.choice(cs)
             mode = rnd.choices(["auto", "grab", "assign"], [0.8, 0.12, 0.08])[0]
-            name, addr = _resident(rnd)
-            o = fulfil.create_order(db, c.id, service, name, addr, mode, t, rnd.choice([60, 90, 120, 180, 240]))
+            r = seed_growth.pick_resident(db, who, c.id, t)
+            appoint = rnd.choice([60, 90, 120, 180, 240])
+            o = fulfil.create_order(db, c.id, service, r.name, r.house, mode, t, appoint, resident_id=r.id)
             _play(db, rnd, o, now)
         day += timedelta(days=1)
     for _, fn in timeline:
@@ -467,13 +470,11 @@ def seed_biz_if_empty(db: Session) -> None:
     ]
     for service, ci, ago, appoint, stop in live:
         t0 = now - timedelta(minutes=ago)
-        name, addr = _resident(rnd)
+        r = seed_growth.pick_resident(db, who, active[ci].id, t0)
+        mode = "grab" if stop == "grab" else "auto"
+        o = fulfil.create_order(db, active[ci].id, service, r.name, r.house, mode, t0, appoint, resident_id=r.id)
         if stop == "manual":
-            fulfil.create_order(db, active[ci].id, service, name, addr, "auto", t0, appoint)
             continue
-        o = fulfil.create_order(
-            db, active[ci].id, service, name, addr, "grab" if stop == "grab" else "auto", t0, appoint
-        )
         if stop in ("dispatched", "grab"):
             continue
         t = t0 + timedelta(minutes=3)
@@ -506,9 +507,11 @@ def seed_biz_if_empty(db: Session) -> None:
     db.flush()
     # 客服工单：差评 / 超时 / 来电投诉的已由系统补登，接着回放客服联系、回访；再登记各类投诉
     seed_care(db, now)
+    seed_growth.revisits(db, now)
     # 智能体生态（开发者、上架、分成规则、模拟调用量），再是计费客户和每月额度（上个月 1 日出账）
     seed_eco(db, now)
     seed_quota(db, now)
+    seed_growth.eval_runs(db, now)
 
     # 4) 上月 SLA：出分 → 大多确认；被扣罚的里分最低的那家确认后提申诉
     t = start + timedelta(days=31 + 1, hours=1)  # 下月 2 日
@@ -530,7 +533,10 @@ def seed_biz_if_empty(db: Session) -> None:
     money.generate_bills(db, last, "系统", t)
     db.flush()
     _imported_bills(db, last, t)
-    bills = {b.party: b for b in db.scalars(select(ProfitBill).where(ProfitBill.period == last))}
+    bills = {
+        b.party: b
+        for b in db.scalars(select(ProfitBill).where(ProfitBill.period == last, ProfitBill.kind != "channel"))
+    }
 
     def step(b: ProfitBill, upto: str, h: float) -> None:
         at = t + timedelta(hours=h)
@@ -568,6 +574,7 @@ def seed_biz_if_empty(db: Session) -> None:
     _receivables(db, last, t)
     _applicants(db, rob, now)
     onboard.tick(db, now)
+    seed_growth.finish(db, now)
     db.commit()
 
 
@@ -594,10 +601,9 @@ def _settle(db: Session, s: Settlement, upto: int, at: datetime) -> None:
 
 
 def _imported_bills(db: Session, period: str, at: datetime) -> None:
-    """资产方、推广渠道的分润来自设备和渠道模块（还没接后端），这里按导入处理。"""
+    """资产方的分润来自设备模块（还没接后端），这里按导入处理。"""
     rows = [
         ("asset", "楚安智能设备有限公司", "设备服务费 · 资产方得 40%", 800, 24000, 0.4),
-        ("channel", "网格员地推", "拉新首单 · 每单 ¥8", 85, 680, 1),
     ]
     for kind, party, rule, orders, gross, rate in rows:
         b = ProfitBill(

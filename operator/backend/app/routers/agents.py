@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import rules
+from .. import evals, rules
 from ..db import get_db
 from ..deps import audit, module
 from ..models import Agent, AgentEvent, AgentTemplate, AgentVersion, Community, DailyStat, Feedback, KnowledgeBase, User
@@ -217,7 +217,7 @@ def save_version(
 def publish(
     agent_id: int, version_id: int, user: User = Depends(module("agents", write=True)), db: Session = Depends(get_db)
 ):
-    """发布某个版本为当前版本；发布旧版本就是回滚。"""
+    """发布某个版本为当前版本；发布旧版本就是回滚。新版本要先有通过的基准问答集、红队安全集评测报告（回滚不用）。"""
     a = get_agent(db, agent_id)
     v = db.get(AgentVersion, version_id)
     if not v or v.agent_id != a.id:
@@ -226,6 +226,9 @@ def publish(
         raise HTTPException(400, f"v{v.number} 已经是当前版本")
     old = a.current_version
     rollback = bool(old and v.number < old.number)
+    block = "" if rollback or a.status == "draft" else evals.publish_block(db, v)
+    if block:
+        raise HTTPException(400, block)
     a.current_version_id = v.id
     v.published_at = utcnow()
     event(

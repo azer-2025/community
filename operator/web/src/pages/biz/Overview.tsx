@@ -19,7 +19,7 @@ import { Card, press, useLoad } from '../../components/ui';
 import { useSession } from '../../session';
 import { BizHead, StatRow, yuan } from './kit';
 
-/** 自营智能体和合规这两块是后端真实数据，其余板块是演示数据 */
+/** 驾驶舱接口（自营智能体、合规） */
 interface Dash {
   platform_ai_enabled: boolean;
   open_alerts: number;
@@ -43,24 +43,14 @@ const DOMAINS: Domain[] = [
     icon: Users,
     path: '/user/growth',
     module: 'users',
-    kpis: [
-      ['注册用户', '6,528'],
-      ['月活', '3,412'],
-      ['本月新增', '1,001'],
-    ],
-    todo: '',
+    kpis: [],
   },
   {
     name: '产品运营',
     icon: Package,
     path: '/product/pricing',
     module: 'products',
-    kpis: [
-      ['在售产品', '14'],
-      ['平均毛利率', '47.9%'],
-      ['调价中', '6'],
-    ],
-    todo: '调价待审批 2 个',
+    kpis: [],
   },
   {
     name: '服务接入管理',
@@ -74,12 +64,7 @@ const DOMAINS: Domain[] = [
     icon: Bot,
     path: '/eco/listing',
     module: 'ecosystem',
-    kpis: [
-      ['第三方已上架', '2'],
-      ['开发者', '12'],
-      ['平均准确率', '89%'],
-    ],
-    todo: '上架待处理 7 个',
+    kpis: [],
   },
   {
     name: '模型与数据运营',
@@ -152,6 +137,19 @@ interface Summary {
     trial_ready: string[];
   };
   care?: { open: number; new: number; late: number; visit: number; escalated: number };
+  growth?: { total: number; mau: number; new_month: number };
+  market?: {
+    paid: number;
+    promo_approve: number;
+    promo_review: number;
+    promo_live: number;
+    event_approve: number;
+    event_review: number;
+    event_live: number;
+    revisit_open: number;
+    revisit_late: number;
+    sat30: number | null;
+  };
   pricing?: {
     changes?: { products_open: number; products_approve: number; compute_open: number; compute_approve: number };
     items?: number;
@@ -165,6 +163,8 @@ interface Summary {
     rules_notice: number;
     live: number;
     developers: number;
+    bench_avg: number | null;
+    review_evals: number;
   };
   finance?: {
     period: string;
@@ -184,7 +184,29 @@ function liveTodos(m: Summary): Todo[] {
   const pc = m.pricing?.changes;
   const q = m.pricing?.quota;
   const e = m.eco;
+  const mk = m.market;
   const t: (Todo | false)[] = [
+    !!mk?.revisit_late && {
+      text: `满意度低分回访超过 24 小时没打 ${mk.revisit_late} 条`,
+      where: '满意度',
+      path: '/product/satisfaction',
+      module: 'products',
+      tone: 'danger',
+    },
+    !!(mk?.promo_approve || mk?.event_approve) && {
+      text: `营销券 ${mk.promo_approve} 个、社区活动 ${mk.event_approve} 个待管理员审批`,
+      where: mk.promo_approve ? '会员营销' : '活动策划',
+      path: mk.promo_approve ? '/product/members' : '/product/campaigns',
+      module: 'products',
+      tone: 'solid',
+    },
+    !!(mk?.promo_review || mk?.event_review) && {
+      text: `营销券 ${mk.promo_review} 个、社区活动 ${mk.event_review} 个已结束待复盘`,
+      where: mk.promo_review ? '会员营销' : '活动策划',
+      path: mk.promo_review ? '/product/members' : '/product/campaigns',
+      module: 'products',
+      tone: 'warn',
+    },
     !!c?.late && {
       text: `客服投诉超时 ${c.late} 件${c.escalated ? `；升级给主管的 ${c.escalated} 件` : ''}`,
       where: '客服投诉',
@@ -283,6 +305,13 @@ function liveTodos(m: Summary): Todo[] {
       module: 'ecosystem',
       tone: 'solid',
     },
+    !!e?.review_evals && {
+      text: `效果评测 ${e.review_evals} 次待人工复核`,
+      where: '效果评测',
+      path: '/eco/eval',
+      module: 'ecosystem',
+      tone: 'solid',
+    },
     !!e?.verify && {
       text: `开发者 ${e.verify} 个待认证审核`,
       where: '开发者管理',
@@ -350,6 +379,8 @@ export default function Overview() {
   const pc = sum.pricing?.changes;
   const qt = sum.pricing?.quota;
   const eco = sum.eco;
+  const g = sum.growth;
+  const mk = sum.market;
   const short = (v: number) => (v >= 10000 ? `¥${(v / 10000).toFixed(1)} 万` : yuan(v));
   // 两块接了后端的卡片用实时数字
   const domains = DOMAINS.filter((d) => can(d.module)).map((d) =>
@@ -368,7 +399,15 @@ export default function Overview() {
             : undefined,
         }
       : d.module === 'users'
-        ? { ...d, todo: sum.care ? `投诉在办 ${sum.care.open} 件 · 超时 ${sum.care.late} 件` : undefined }
+        ? {
+            ...d,
+            kpis: [
+              ['注册居民', g ? g.total.toLocaleString('zh-CN') : '—'],
+              ['月活', g ? g.mau.toLocaleString('zh-CN') : '—'],
+              ['本月新增', g ? g.new_month.toLocaleString('zh-CN') : '—'],
+            ] as [string, string][],
+            todo: sum.care ? `投诉在办 ${sum.care.open} 件 · 超时 ${sum.care.late} 件` : undefined,
+          }
         : d.module === 'finance'
           ? {
               ...d,
@@ -383,11 +422,17 @@ export default function Overview() {
             ? {
                 ...d,
                 kpis: [
-                  ['在售价目', sum.pricing?.items != null ? String(sum.pricing.items) : '—'],
-                  ['调价在走', pc ? `${pc.products_open} 张` : '—'],
-                  ['待审批', pc ? `${pc.products_approve} 张` : '—'],
+                  ['付费会员', mk ? String(mk.paid) : '—'],
+                  ['近 30 天满意度', mk?.sat30 != null ? `${mk.sat30}` : '—'],
+                  ['券 / 活动在进行', mk ? `${mk.promo_live} / ${mk.event_live}` : '—'],
                 ] as [string, string][],
-                todo: pc?.products_approve ? `调价待审批 ${pc.products_approve} 张` : undefined,
+                todo:
+                  [
+                    pc?.products_approve ? `调价待审批 ${pc.products_approve} 张` : '',
+                    mk?.revisit_open ? `待回访 ${mk.revisit_open} 条` : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ') || undefined,
               }
             : d.module === 'compute'
               ? {
@@ -405,7 +450,7 @@ export default function Overview() {
                     kpis: [
                       ['第三方已上架', eco ? String(eco.live) : '—'],
                       ['已认证开发者', eco ? String(eco.developers) : '—'],
-                      ['平均准确率', '89%'],
+                      ['基准集准确率', eco?.bench_avg != null ? `${Math.round(eco.bench_avg * 100)}%` : '—'],
                     ] as [string, string][],
                     todo: eco ? `待审核上架 ${eco.review} 个 · 待认证 ${eco.verify} 个` : undefined,
                   }
@@ -433,7 +478,12 @@ export default function Overview() {
       />
       <StatRow
         items={[
-          { label: '注册用户', value: '6,528', unit: '人', foot: '本月新增 1,001 · 月活 3,412' },
+          {
+            label: '注册居民',
+            value: g ? g.total.toLocaleString('zh-CN') : '—',
+            unit: '人',
+            foot: g ? `本月新增 ${g.new_month.toLocaleString('zh-CN')} · 月活 ${g.mau.toLocaleString('zh-CN')}` : '',
+          },
           {
             label: `${month}服务流水`,
             value: s ? short(s.last_gmv) : '—',
