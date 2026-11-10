@@ -51,8 +51,21 @@ function useLoad<T>(fetcher: () => Promise<T>): Load<T> {
   return state;
 }
 
-/** 二级页外框：左上角返回、大标题；没有底部菜单，底下留白少一点 */
-function SubPage({ title, back, children }: { title: string; back: () => void; children: ReactNode }) {
+/**
+ * 二级页外框：左上角返回、大标题；没有底部菜单，底下留白少一点。
+ * overlay（详情面板）放在滚动区外面：放在里面会跟着列表一起滚走，滚过一段再打开，面板和遮罩就盖不到屏幕底部。
+ */
+function SubPage({
+  title,
+  back,
+  children,
+  overlay,
+}: {
+  title: string;
+  back: () => void;
+  children: ReactNode;
+  overlay?: ReactNode;
+}) {
   return (
     <div className="dm-page">
       <div className="dm-edge" />
@@ -65,6 +78,7 @@ function SubPage({ title, back, children }: { title: string; back: () => void; c
         <LargeTitle title={title} />
         {children}
       </div>
+      {overlay}
     </div>
   );
 }
@@ -132,7 +146,7 @@ export function Policy({ back }: { back: () => void }) {
   const reviewing = items.filter((p) => p.status !== '上架').length;
 
   return (
-    <SubPage title="惠民政策" back={back}>
+    <SubPage title="惠民政策" back={back} overlay={open && <PolicySheet p={open} onClose={() => setOpen(null)} />}>
       <p className="dm-lead">社区整理的居民能申请的补贴和优惠，写清了谁能领、领多少、带什么、去哪办。</p>
       {error && <div className="dm-banner">没读到政策：{error}</div>}
       {data && <Chips items={topics} value={topic} onChange={setTopic} />}
@@ -161,7 +175,6 @@ export function Policy({ back }: { back: () => void }) {
           </button>
         ))}
       </div>
-      {open && <PolicySheet p={open} onClose={() => setOpen(null)} />}
     </SubPage>
   );
 }
@@ -284,7 +297,6 @@ const SORTS: { key: LifeSort; label: string }[] = [
   { key: 'price_asc', label: '便宜的在前' },
   { key: 'price_desc', label: '贵的在前' },
 ];
-const PROVIDER_COLORS = [TONE.orange, TONE.blue, TONE.green, TONE.purple, TONE.teal, TONE.pink];
 
 /** 大类的图标和颜色；接口返回了没列在这里的大类，用通用图标 */
 const CATEGORY_LOOK: Record<string, { icon: LucideIcon; color: string }> = {
@@ -336,7 +348,20 @@ export function Life({ back }: { back: () => void }) {
   const sortIdx = SORTS.findIndex((s) => s.key === sort);
 
   return (
-    <SubPage title="生活助手" back={back}>
+    <SubPage
+      title="生活助手"
+      back={back}
+      overlay={
+        open && (
+          <LifeSheet
+            s={open}
+            others={groups.find((g) => g.item === open.item)?.rows.filter((r) => r.id !== open.id) ?? []}
+            onPick={setOpen}
+            onClose={() => setOpen(null)}
+          />
+        )
+      }
+    >
       <div className="dm-lf-trust">
         <ShieldCheck size={20} />
         <span>
@@ -374,7 +399,6 @@ export function Life({ back }: { back: () => void }) {
           <LifeCard key={g.item} g={g} onOpen={setOpen} />
         ))}
       </div>
-      {open && <LifeSheet s={open} onClose={() => setOpen(null)} />}
     </SubPage>
   );
 }
@@ -441,11 +465,6 @@ function LifeCard({ g, onOpen }: { g: LifeGroup; onOpen: (s: LifeService) => voi
       <div className="dm-lf-offers">
         {g.rows.map((s) => (
           <button key={s.id} className="dm-lf-o" onClick={() => onOpen(s)}>
-            {!byTier && (
-              <span className="dm-lf-av" style={tone(PROVIDER_COLORS[s.provider.id % PROVIDER_COLORS.length])}>
-                {s.provider.name.slice(0, 1)}
-              </span>
-            )}
             <span className="dm-lf-t">
               <b>{byTier ? s.tier : s.provider.name}</b>
               <small>{[byTier ? '' : s.tier, s.minimum, s.includes].filter(Boolean).join(' · ') || s.pricing}</small>
@@ -465,34 +484,51 @@ function LifeCard({ g, onOpen }: { g: LifeGroup; onOpen: (s: LifeService) => voi
   );
 }
 
-function LifeSheet({ s, onClose }: { s: LifeService; onClose: () => void }) {
+const minutes = (m: number) => (m >= 60 ? `约 ${+(m / 60).toFixed(1)} 小时` : `约 ${m} 分钟`);
+
+/** 服务详情：价格、谁来做、包含什么；同一项目还有别家（或别的档位）就列在下面，点一下切过去 */
+function LifeSheet({
+  s,
+  others,
+  onPick,
+  onClose,
+}: {
+  s: LifeService;
+  others: LifeService[];
+  onPick: (s: LifeService) => void;
+  onClose: () => void;
+}) {
   const toast = useToast();
-  const rows: [string, string][] = [
-    ['服务商', s.provider.name],
-    ['档位', s.tier],
-    ['起步', s.minimum],
+  const { color } = lookOf(s.category);
+  const Icon = ITEM_ICON[s.item] ?? lookOf(s.category).icon;
+  const facts: [string, string][] = [
     ['包含', s.includes],
     ['不含', s.excludes],
-    [
-      '预计时长',
-      s.duration_minutes >= 60 ? `${+(s.duration_minutes / 60).toFixed(1)} 小时` : `${s.duration_minutes} 分钟`,
-    ],
+    ['起步', s.minimum],
+    ['时长', minutes(s.duration_minutes)],
     ['说明', s.note],
   ];
+  const sameProvider = others.every((o) => o.provider.id === s.provider.id);
   return (
     <Sheet title={s.item} onClose={onClose} fit>
-      <div className="dm-ph dm-lf-ph" style={tone(lookOf(s.category).color)}>
-        <span className="dm-pc-k">
-          <em>{s.category}</em>
-          {s.pricing}
+      <div className="dm-lf-sh" style={tone(color)}>
+        <span className="dm-lf-ic">
+          <Icon size={24} strokeWidth={1.9} />
         </span>
-        <div className="dm-ph-m">
-          ¥{yuan(s.price_fen)}
-          <small> {unitOf(s)}</small>
-        </div>
+        <span className="dm-lf-t">
+          <b>{s.provider.name}</b>
+          <small>{[s.category, s.tier].filter(Boolean).join(' · ')}</small>
+        </span>
+        <span className="dm-lf-p dm-lf-big">
+          <b>
+            <i>¥</i>
+            {yuan(s.price_fen)}
+          </b>
+          <small>{unitOf(s)}</small>
+        </span>
       </div>
-      <dl className="dm-kv">
-        {rows
+      <dl className="dm-lf-facts">
+        {facts
           .filter(([, v]) => v)
           .map(([k, v]) => (
             <div key={k}>
@@ -501,9 +537,39 @@ function LifeSheet({ s, onClose }: { s: LifeService; onClose: () => void }) {
             </div>
           ))}
       </dl>
+      {others.length > 0 && (
+        <>
+          <div className="dm-lf-st">{sameProvider ? '其他档位' : '别家报价'}</div>
+          <div className="dm-lf-offers dm-lf-alt">
+            {others.map((o) => {
+              const diff = o.price_fen - s.price_fen;
+              return (
+                <button key={o.id} className="dm-lf-o" onClick={() => onPick(o)}>
+                  <span className="dm-lf-t">
+                    <b>{sameProvider ? o.tier : o.provider.name}</b>
+                    <small>{[sameProvider ? '' : o.tier, o.minimum, o.includes].filter(Boolean).join(' · ')}</small>
+                  </span>
+                  {diff !== 0 && (
+                    <em className={diff < 0 ? 'dm-lf-low' : 'dm-lf-more'}>
+                      {diff < 0 ? '便宜' : '贵'} ¥{yuan(Math.abs(diff))}
+                    </em>
+                  )}
+                  <span className="dm-lf-p">
+                    <b>
+                      <i>¥</i>
+                      {yuan(o.price_fen)}
+                    </b>
+                    <small>{unitOf(o)}</small>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
       <div className="dm-sheet-acts">
         <button
-          className="dm-btn dm-btn-lg dm-wide"
+          className="dm-btn dm-btn-lg dm-wide dm-btn-blue"
           onClick={() => toast('演示版：选时段、下单付款在第 3 周做（B3-39、B3-40）')}
         >
           预约上门

@@ -2034,18 +2034,6 @@ button.dm-lf-card:active {
 .dm-lf-o .dm-lf-p b {
   font-size: calc(19px * var(--s));
 }
-.dm-lf-av {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  font-size: calc(14px * var(--s));
-  font-weight: 600;
-  color: #fff;
-  background: var(--c);
-}
 .dm-lf-low {
   flex: none;
   font-style: normal;
@@ -2056,12 +2044,67 @@ button.dm-lf-card:active {
   padding: 2px 7px;
   border-radius: 7px;
 }
-.dm-lf-ph .dm-pc-k em {
-  color: var(--c);
-  background: color-mix(in srgb, var(--c) 13%, #fff);
+.dm-lf-more {
+  flex: none;
+  font-style: normal;
+  font-size: calc(11.5px * var(--s));
+  font-weight: 500;
+  color: var(--l2);
+  background: rgba(60, 60, 67, 0.08);
+  padding: 2px 7px;
+  border-radius: 7px;
 }
-.dm-lf-ph .dm-ph-m {
-  color: #ff5a00;
+/* 服务详情面板 */
+.dm-lf-sh {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0 2px;
+}
+.dm-lf-sh .dm-lf-ic {
+  width: 52px;
+  height: 52px;
+  border-radius: 17px;
+}
+.dm-lf-big b {
+  font-size: calc(30px * var(--s));
+}
+.dm-lf-facts {
+  margin: 18px 0 0;
+  border-radius: 18px;
+  background: var(--fill2);
+  padding: 0 16px;
+}
+.dm-lf-facts > div {
+  display: flex;
+  gap: 14px;
+  padding: 13px 0;
+  font-size: calc(15px * var(--s));
+  line-height: 1.5;
+}
+.dm-lf-facts > div + div {
+  box-shadow: 0 -0.5px 0 var(--line);
+}
+.dm-lf-facts dt {
+  flex: none;
+  width: 2.4em;
+  color: var(--l2);
+}
+.dm-lf-facts dd {
+  margin: 0;
+}
+.dm-lf-st {
+  margin: 22px 4px 8px;
+  font-size: calc(13px * var(--s));
+  font-weight: 600;
+  color: var(--l2);
+}
+.dm-lf-alt {
+  margin-top: 0;
+}
+.dm-btn.dm-btn-blue {
+  /* .dm-btn 的黑底带 !important，这里要同级才盖得过 */
+  background: var(--link) !important;
 }
 /* 快递取件码卡 */
 .dm-pcode {
