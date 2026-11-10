@@ -21,7 +21,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { type DemoTicket, type DemoTickets, demoApi } from './api';
 import { useHome } from './DemoApp';
-import { initial, LIVE_SERVICES, shortTime, useToast } from './ui';
+import { initial, LIVE_SERVICES, shortTime, TONE, tone, useToast } from './ui';
 
 /** 工单页多久刷新一次：后台派单、改状态后手机上几秒内跟上 */
 const POLL_MS = 4000;
@@ -67,6 +67,7 @@ function LargeTitle({ title, right }: { title: string; right?: ReactNode }) {
 
 function Row({
   icon,
+  color,
   title,
   value,
   dot,
@@ -74,7 +75,9 @@ function Row({
   right,
 }: {
   icon: ReactNode;
+  color: string;
   title: string;
+  /** 右边的灰字；undefined 表示数据还没回来，显示一小段骨架 */
   value?: string;
   dot?: boolean;
   onClick?: () => void;
@@ -82,14 +85,16 @@ function Row({
 }) {
   return (
     <button className="dm-row" onClick={onClick}>
-      <span className="dm-tile">{icon}</span>
+      <span className="dm-tile dm-c" style={tone(color)}>
+        {icon}
+      </span>
       <span className="dm-tx">
         <b>{title}</b>
       </span>
       {right ?? (
         <span className="dm-rv">
           {dot && <span className="dm-dot" />}
-          {value}
+          {value ?? <i className="sk dm-sk-v" />}
           <ChevronRight size={16} className="dm-chev" />
         </span>
       )}
@@ -113,22 +118,31 @@ export function Services() {
         <div className="dm-group">
           <Row
             icon={<Wrench size={18} />}
+            color={TONE.orange}
             title="报事报修"
-            value={home && home.open_tickets > 0 ? `${home.open_tickets} 件处理中` : '拍照就能报'}
+            value={home ? (home.open_tickets > 0 ? `${home.open_tickets} 件处理中` : '拍照就能报') : undefined}
             dot={!!home && home.open_tickets > 0}
             onClick={() => nav(home && home.open_tickets > 0 ? '/demo/tickets' : '/demo/')}
           />
-          <Row icon={<Receipt size={18} />} title="物业缴费" onClick={() => toast('演示版：缴费还没接入')} />
+          <Row
+            icon={<Receipt size={18} />}
+            color={TONE.green}
+            title="物业缴费"
+            value=""
+            onClick={() => toast('演示版：缴费还没接入')}
+          />
           <Row
             icon={<Package size={18} />}
+            color={TONE.brown}
             title="快递驿站"
-            value={home ? (home.parcels.length ? `${home.parcels.length} 件待取` : '没有待取') : ''}
+            value={home ? (home.parcels.length ? `${home.parcels.length} 件待取` : '没有待取') : undefined}
             onClick={() => toast('演示版：快递页还在做')}
           />
           <Row
             icon={<Megaphone size={18} />}
+            color={TONE.red}
             title="通知活动"
-            value={home ? `${home.notices.length} 条` : ''}
+            value={home ? `${home.notices.length} 条` : undefined}
             onClick={() => toast('演示版：通知页还在做')}
           />
         </div>
@@ -142,8 +156,8 @@ export function Services() {
               className="dm-gt"
               onClick={() => (s.to ? nav(s.to) : toast(`演示版：${s.name}的居民端页面还在做`))}
             >
-              <span className="dm-gi">
-                <s.icon size={23} strokeWidth={1.6} />
+              <span className="dm-gi dm-c" style={tone(s.color)}>
+                <s.icon size={23} strokeWidth={1.7} />
               </span>
               {s.name}
             </button>
@@ -223,6 +237,7 @@ export function Tickets() {
         </div>
         {error && <div className="dm-banner">刷新失败：{error}</div>}
         <div className="dm-tkl">
+          {!data && !error && <TicketSkeleton />}
           {data && items.length === 0 && (
             <div className="dm-empty">
               {tab === 'open' ? '没有进行中的工单，回管家拍照就能报修' : '还没有完成的工单'}
@@ -279,6 +294,22 @@ export function Tickets() {
   );
 }
 
+/** 工单还没读回来：一张大卡（带进度条那种）加一张小卡的骨架 */
+function TicketSkeleton() {
+  return (
+    <div className="dm-tk-skw" role="status" aria-label="加载中">
+      {[true, false].map((big) => (
+        <div key={String(big)} className={`dm-tk dm-tk-sk${big ? ' big' : ''}`}>
+          <i className="sk" style={{ width: 64, height: 22 }} />
+          <i className="sk" style={{ width: '56%', height: 18 }} />
+          <i className="sk" style={{ width: '78%', height: 13 }} />
+          {big && <i className="sk" style={{ width: '100%', height: 40, borderRadius: 14 }} />}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /* ---------------- 我的 ---------------- */
 
 export function Mine() {
@@ -297,11 +328,23 @@ export function Mine() {
           }
         />
         <div className="dm-prof">
-          <span className="dm-av dm-av-l">{initial(home?.name ?? '')}</span>
-          <div>
-            <b>{home?.name}</b>
-            <small>{home?.house}</small>
-          </div>
+          {home ? (
+            <>
+              <span className="dm-av dm-av-l">{initial(home.name)}</span>
+              <div>
+                <b>{home.name}</b>
+                <small>{home.house}</small>
+              </div>
+            </>
+          ) : (
+            <>
+              <i className="sk dm-av dm-av-l" />
+              <div className="dm-prof-sk">
+                <i className="sk" style={{ width: 84, height: 20 }} />
+                <i className="sk" style={{ width: 120, height: 13 }} />
+              </div>
+            </>
+          )}
         </div>
         <div className="dm-pts">
           <small>社区积分（演示数据）</small>
@@ -326,11 +369,30 @@ export function Mine() {
           </div>
         </div>
         <div className="dm-group dm-mt">
-          <Row icon={<ClipboardList size={18} />} title="我的工单" onClick={() => nav('/demo/tickets')} />
-          <Row icon={<Users size={18} />} title="家人" onClick={() => toast('演示版：家人管理还没接入')} />
-          <Row icon={<Pill size={18} />} title="用药提醒" onClick={() => toast('演示版：用药提醒的居民端页面还在做')} />
+          <Row
+            icon={<ClipboardList size={18} />}
+            color={TONE.orange}
+            title="我的工单"
+            value=""
+            onClick={() => nav('/demo/tickets')}
+          />
+          <Row
+            icon={<Users size={18} />}
+            color={TONE.blue}
+            title="家人"
+            value=""
+            onClick={() => toast('演示版：家人管理还没接入')}
+          />
+          <Row
+            icon={<Pill size={18} />}
+            color={TONE.indigo}
+            title="用药提醒"
+            value=""
+            onClick={() => toast('演示版：用药提醒的居民端页面还在做')}
+          />
           <Row
             icon={<Type size={18} />}
+            color={TONE.gray}
             title="大字模式"
             onClick={() => setBig(!big)}
             right={<span className={`dm-sw${big ? ' on' : ''}`} />}

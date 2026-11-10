@@ -1,6 +1,6 @@
 import { type ComponentType, type LazyExoticComponent, lazy, Suspense } from 'react';
 import { Navigate } from 'react-router-dom';
-import { ErrorBoundary, Loading } from '../components';
+import { ErrorBoundary, PageLoading } from '../components';
 import type { Service } from '../services';
 import { useSession } from './session';
 
@@ -24,13 +24,7 @@ export default function ServiceHost({ service }: { service: Service }) {
   const Page = pageOf(service);
   return (
     <ErrorBoundary key={service.dir}>
-      <Suspense
-        fallback={
-          <div className="r-page">
-            <Loading />
-          </div>
-        }
-      >
+      <Suspense fallback={<PageLoading />}>
         <Page />
       </Suspense>
     </ErrorBoundary>
