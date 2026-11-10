@@ -39,7 +39,7 @@ def order_out(o: ServiceOrder, now) -> dict:
         "community": o.community.name,
         "community_id": o.community_id,
         "resident": o.resident,
-        "from_hub": o.hub_resident_id is not None,  # 居民在居民端真下的单（D-115），不是演示数据
+        "from_hub": bool(o.account and o.account.hub_id),  # 居民在居民端真下的单（D-115、D-212），不是演示数据
         "address": o.address,
         "service": o.service,
         "category": o.category,

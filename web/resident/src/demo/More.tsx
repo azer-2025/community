@@ -60,10 +60,13 @@ import {
   type DemoPolicy,
   demoApi,
   type LifeAct,
+  type LifeBenefits,
+  type LifeCatalog,
   type LifeOrder,
   type LifeService,
   type LifeSort,
 } from './api';
+import { Perks } from './LifeBenefits';
 import { LargeTitle } from './Pages';
 import Sheet from './Sheet';
 import { shortTime, TONE, tone, useToast } from './ui';
@@ -489,8 +492,24 @@ function usePoll(run: () => void, on: boolean) {
 
 type LifeOverlay = { kind: 'book'; s: LifeService } | { kind: 'order'; order: LifeOrder } | null;
 
+const errText = (e: unknown) => (e instanceof ApiError ? e.message : String(e));
+
 export function Life({ back }: { back: () => void }) {
-  const catalog = useLoad(demoApi.lifeServices);
+  // 权益：运营端第一次见到这位居民就开居民账户（D-212）。领了券、下单用了券，权益和服务卡上的优惠价都要重读
+  const [catalog, setCatalog] = useState<Load<LifeCatalog>>({ data: null, error: '' });
+  const loadCatalog = useCallback(() => {
+    demoApi.lifeServices().then(
+      (data) => setCatalog({ data, error: '' }),
+      (e: unknown) => setCatalog((s) => ({ ...s, error: errText(e) })),
+    );
+  }, []);
+  useEffect(loadCatalog, [loadCatalog]);
+  const [perks, setPerks] = useState<LifeBenefits | null>(null);
+  const [perksError, setPerksError] = useState('');
+  const loadPerks = useCallback(() => {
+    demoApi.lifeBenefits().then(setPerks, (e: unknown) => setPerksError(errText(e)));
+  }, []);
+  useEffect(loadPerks, [loadPerks]);
   const [orders, setOrders] = useState<LifeOrder[] | null>(null);
   const [ordersError, setOrdersError] = useState('');
   const loadOrders = useCallback(() => {
@@ -499,7 +518,7 @@ export function Life({ back }: { back: () => void }) {
         setOrders(r.items);
         setOrdersError('');
       },
-      (e: unknown) => setOrdersError(e instanceof ApiError ? e.message : String(e)),
+      (e: unknown) => setOrdersError(errText(e)),
     );
   }, []);
   useEffect(loadOrders, [loadOrders]);
@@ -518,7 +537,8 @@ export function Life({ back }: { back: () => void }) {
   const shown = useMemo(() => {
     const list = category === ALL ? open : open.filter((s) => s.category === category);
     if (sort === 'default') return list;
-    return [...list].sort((a, b) => (sort === 'price_asc' ? a.price - b.price : b.price - a.price));
+    const pay = (s: LifeService) => s.offer?.pay ?? s.price; // 按居民实付排
+    return [...list].sort((a, b) => (sort === 'price_asc' ? pay(a) - pay(b) : pay(b) - pay(a)));
   }, [open, category, sort]);
   // 进行中的排前面，其余按下单时间倒序（接口已经是倒序）
   const myOrders = useMemo(
@@ -531,7 +551,14 @@ export function Life({ back }: { back: () => void }) {
   const changed = useCallback((order: LifeOrder) => {
     setOrders((list) => (list ?? []).map((o) => (o.no === order.no ? order : o)));
   }, []);
-  const booked = (order: LifeOrder) => setOrders((list) => [order, ...(list ?? [])]);
+  const booked = (order: LifeOrder) => {
+    setOrders((list) => [order, ...(list ?? [])]);
+    if (order.discount) {
+      // 用掉了券，权益和优惠价跟着变
+      loadPerks();
+      loadCatalog();
+    }
+  };
 
   return (
     <SubPage
@@ -564,7 +591,16 @@ export function Life({ back }: { back: () => void }) {
           <small>下单后系统派单，上门前可以免费取消</small>
         </span>
       </div>
-      {(catalog.error || ordersError) && <div className="dm-banner">没读到：{catalog.error || ordersError}</div>}
+      {(catalog.error || ordersError || perksError) && (
+        <div className="dm-banner">没读到：{catalog.error || ordersError || perksError}</div>
+      )}
+      <Perks
+        b={perks}
+        onClaimed={(b) => {
+          setPerks(b);
+          loadCatalog();
+        }}
+      />
       {myOrders.length > 0 && (
         <>
           <div className="dm-lf-bar dm-od-bar">
@@ -685,9 +721,10 @@ function ServiceCard({ s, i, onOpen }: { s: LifeService; i: number; onOpen: () =
           </small>
         </span>
         <span className="dm-lf-p">
+          {s.offer && <s>¥{rmb(s.price)}</s>}
           <b>
             <i>¥</i>
-            {rmb(s.price)}
+            {rmb(s.offer?.pay ?? s.price)}
           </b>
           <small>/{s.unit}</small>
         </span>
@@ -697,6 +734,11 @@ function ServiceCard({ s, i, onOpen }: { s: LifeService; i: number; onOpen: () =
           <Star size={12} fill="currentColor" strokeWidth={0} />
           {best.toFixed(1)}
         </i>
+        {s.offer && (
+          <i className="dm-lf-save">
+            {s.offer.label} · 省 ¥{rmb(s.offer.off)}
+          </i>
+        )}
         <i>{s.providers.length} 家服务商可接</i>
       </div>
     </button>
@@ -741,6 +783,7 @@ function BookSheet({
   const [busy, setBusy] = useState(false);
   const Icon = iconOf(s);
   const when = hour === null ? null : slotAt(day, hour);
+  const pay = s.offer?.pay ?? s.price;
 
   const book = () => {
     if (!when) return;
@@ -768,9 +811,10 @@ function BookSheet({
           <small>{minutes(s.minutes)}</small>
         </span>
         <span className="dm-lf-p dm-lf-big">
+          {s.offer && <s>¥{rmb(s.price)}</s>}
           <b>
             <i>¥</i>
-            {rmb(s.price)}
+            {rmb(pay)}
           </b>
           <small>/{s.unit}</small>
         </span>
@@ -808,6 +852,14 @@ function BookSheet({
       </div>
 
       <dl className="dm-lf-facts">
+        {s.offer && (
+          <div>
+            <dt>优惠</dt>
+            <dd>
+              {s.offer.note}，原价 ¥{rmb(s.price)}，省 ¥{rmb(s.offer.off)}
+            </dd>
+          </div>
+        )}
         <div>
           <dt>地址</dt>
           <dd>{home.data?.house ?? '本户登记的房屋'}</dd>
@@ -830,7 +882,7 @@ function BookSheet({
           {busy
             ? '正在下单…'
             : when
-              ? `预约 ${dayName(day, when)} ${String(hour).padStart(2, '0')}:00 · ¥${rmb(s.price)}`
+              ? `预约 ${dayName(day, when)} ${String(hour).padStart(2, '0')}:00 · ¥${rmb(pay)}`
               : '先选上门时间'}
         </button>
       </div>
@@ -961,9 +1013,17 @@ function OrderSheet({
         <div>
           <dt>服务</dt>
           <dd>
-            {o.service} · ¥{rmb(o.amount)}
+            {o.service} · {o.discount ? '实付 ' : ''}¥{rmb(o.pay)}
           </dd>
         </div>
+        {o.discount > 0 && (
+          <div>
+            <dt>优惠</dt>
+            <dd>
+              {o.discount_note}，原价 ¥{rmb(o.amount)}，省 ¥{rmb(o.discount)}
+            </dd>
+          </div>
+        )}
         <div>
           <dt>上门</dt>
           <dd>{shortTime(o.appointment_at)}</dd>
