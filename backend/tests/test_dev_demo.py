@@ -55,6 +55,7 @@ def test_home_needs_resident(c, tokens):
     data = r.json()
     assert data["name"] == "甲演示" and data["house"] == "演示接口测试楼1单元0101"
     assert data["open_tickets"] == 0
+    assert data["album"] == {"photos": 0, "members": ["甲演示"], "recent": []}, "还没传过照片"
 
 
 def test_new_ticket_goes_to_own_house_only(c, tokens):
