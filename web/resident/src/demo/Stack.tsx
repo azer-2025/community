@@ -1,6 +1,7 @@
 import { type ComponentType, type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import Chat from './Chat';
+import { Life, Parcels, Policy } from './More';
 import { Mine, Services, TabBar, Tickets } from './Pages';
 
 /**
@@ -8,13 +9,20 @@ import { Mine, Services, TabBar, Tickets } from './Pages';
  * - 对话页是栈底，一直挂着（对话内容不会因为去看工单就没了）；
  * - 服务 / 工单 / 我的从右边推进来，盖在对话页上，对话页往左退一点、变暗；
  * - 回管家时页面往右滑走；从左边缘往右拖也能返回，跟手，松手按速度决定退不退；
- * - 服务、工单、我的之间切换（底部菜单）是淡入淡出，和 iOS 标签栏一样不滑动。
+ * - 服务、工单、我的之间切换（底部菜单）是淡入淡出，和 iOS 标签栏一样不滑动；
+ * - 二级页（惠民政策、生活助手、快递）从右边推进来，盖住底部菜单，下面那页往左退一点；返回时滑走、下面那页回来。
  */
 
-const PAGES = { svc: Services, tickets: Tickets, mine: Mine } satisfies Record<string, ComponentType>;
+/** back：二级页左上角返回，回到推它进来的那一页 */
+type PageProps = { back: () => void };
+const TAB_PAGES = { svc: Services, tickets: Tickets, mine: Mine } satisfies Record<string, ComponentType>;
+const SUB_PAGES = { policy: Policy, life: Life, parcels: Parcels } satisfies Record<string, ComponentType<PageProps>>;
+const PAGES: Record<PageKey, ComponentType<PageProps>> = { ...TAB_PAGES, ...SUB_PAGES };
+type TabKey = keyof typeof TAB_PAGES;
+type PageKey = TabKey | keyof typeof SUB_PAGES;
+const isSub = (k: PageKey | null): boolean => k !== null && k in SUB_PAGES;
 /** 底部菜单里的位置（0 是管家） */
-const TAB_INDEX: Record<PageKey, number> = { svc: 1, tickets: 2, mine: 3 };
-type PageKey = keyof typeof PAGES;
+const TAB_INDEX: Record<TabKey, number> = { svc: 1, tickets: 2, mine: 3 };
 
 /** '/demo/tickets' → 'tickets'；'/demo/' → null（对话页）；认不出的返回 undefined */
 function pageOf(pathname: string): PageKey | null | undefined {
@@ -51,8 +59,16 @@ export default function Stack() {
   // 地址变了就安排进出场（渲染时比较上一次的页面，React 允许这种写法）
   if (key !== undefined && key !== shown) {
     setShown(key);
+    const current = layers.filter((l) => l.phase !== 'out');
+    const backTo = current.findIndex((l) => l.key === key);
     if (key === null) {
       setLayers((ls) => ls.map((l) => ({ ...l, phase: 'out', how: 'slide' })));
+    } else if (isSub(shown) && backTo >= 0 && backTo < current.length - 1) {
+      // 从二级页返回到下面那页：上面的滑走
+      const leaving = new Set(current.slice(backTo + 1).map((l) => l.id));
+      setLayers((ls) => ls.map((l) => (leaving.has(l.id) ? { ...l, phase: 'out', how: 'slide' } : l)));
+    } else if (isSub(key)) {
+      setLayers((ls) => [...ls.filter((l) => l.phase !== 'out'), { id: ++layerSeq, key, phase: 'pre', how: 'slide' }]);
     } else {
       const how = shown === null ? 'slide' : 'fade';
       setLayers((ls) => [
@@ -134,15 +150,25 @@ export default function Stack() {
     // 按速度往前推一段再决定（Apple 的 project 公式，减速率 0.998）
     const projected = drag + (s.v * 0.998) / (1 - 0.998);
     setDrag(null);
-    if (projected > width / 2) nav('/demo/');
+    if (projected > width / 2) goBack();
   };
+
+  const live = layers.filter((l) => l.phase !== 'out');
+  const top = live.at(-1);
+  /** 二级页下面压着的那页（标签页）；没有就是对话页 */
+  const below = top && isSub(top.key) ? live.at(-2) : undefined;
+  function goBack() {
+    nav(below ? `/demo/${below.key}` : '/demo/');
+  }
 
   if (key === undefined) return <Navigate to="/demo/" replace />;
 
-  const top = layers.filter((l) => l.phase !== 'out').at(-1);
-  // 对话页被盖住的程度：1 = 完全退到左边、变暗；拖返回时跟手变小
-  const covered = shown === null ? 0 : drag === null ? 1 : 1 - drag / width;
   const dragging = drag !== null;
+  // 被盖住的程度：1 = 完全退到左边、变暗；拖返回时跟手变小
+  const follow = drag === null ? 1 : 1 - drag / width;
+  const covered = shown === null ? 0 : below ? 1 : follow;
+  const underShift = top?.phase === 'in' && below ? follow : 0;
+  const tabKey = shown === null ? null : isSub(shown) ? below?.key : shown;
 
   return (
     <>
@@ -156,17 +182,23 @@ export default function Stack() {
       </div>
       {layers.map((l) => {
         const isTop = l === top;
+        const isBelow = l === below;
+        const Page = PAGES[l.key];
         return (
           <div
             key={l.id}
-            className={`dm-layer ${l.how} ${l.phase}${isTop && dragging ? ' drag' : ''}`}
-            style={isTop && dragging ? { transform: `translateX(${drag}px)` } : undefined}
+            className={`dm-layer ${l.how} ${l.phase}${isSub(l.key) ? ' sub' : ''}${(isTop || isBelow) && dragging ? ' drag' : ''}`}
+            style={
+              isTop && dragging
+                ? { transform: `translateX(${drag}px)` }
+                : isBelow
+                  ? { transform: `translateX(${-underShift * 28}%)` }
+                  : undefined
+            }
             inert={!isTop}
           >
-            {(() => {
-              const Page = PAGES[l.key];
-              return <Page />;
-            })()}
+            <Page back={goBack} />
+            {isBelow && <div className="dm-base-dim" style={{ opacity: underShift }} />}
             {isTop && (
               <div
                 className="dm-back-grab"
@@ -180,8 +212,8 @@ export default function Stack() {
         );
       })}
       <TabBar
-        active={shown ? TAB_INDEX[shown] : 0}
-        offset={shown === null ? '110%' : `${drag ?? 0}px`}
+        active={tabKey ? TAB_INDEX[tabKey as TabKey] : 0}
+        offset={tabKey ? (isSub(shown) ? '0px' : `${drag ?? 0}px`) : '110%'}
         dragging={dragging}
       />
     </>

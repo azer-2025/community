@@ -2,13 +2,17 @@ import {
   ArrowUp,
   AtSign,
   AudioLines,
+  BrushCleaning,
   Camera,
   Check,
+  ChevronRight,
   Copy,
   Droplets,
   Ellipsis,
   ExternalLink,
+  HandCoins,
   Image as ImageIcon,
+  Images,
   LayoutGrid,
   Link,
   Megaphone,
@@ -198,7 +202,15 @@ function WelcomeSkeleton() {
 function Welcome({ onSay }: { onSay: (t: string) => void }) {
   const { home } = useHome();
   const nav = useNavigate();
-  const icons = { camera: Camera, water: Droplets, users: Users };
+  const icons = {
+    camera: Camera,
+    water: Droplets,
+    users: Users,
+    images: Images,
+    package: Package,
+    coins: HandCoins,
+    broom: BrushCleaning,
+  };
   const rows: { icon: ReactNode; color: string; title: string; sub: string; dot?: boolean; go?: () => void }[] = [];
   if (home) {
     if (home.open_tickets > 0)
@@ -217,6 +229,7 @@ function Welcome({ onSay }: { onSay: (t: string) => void }) {
             color: TONE.brown,
             title: `${home.parcels.length} 件快递到驿站`,
             sub: `${home.parcels[0].carrier} · 取件码 ${home.parcels[0].pickup_code}`,
+            go: () => nav('/demo/parcels'),
           }
         : { icon: <Package size={18} />, color: TONE.brown, title: '没有待取的快递', sub: '到了会提醒你' },
     );
@@ -412,6 +425,9 @@ function Message({
       ) : (
         <RichText text={reply.text.slice(0, shown)} />
       )}
+      {done && reply.album && <AlbumCard />}
+      {done && reply.parcels && <ParcelsCard />}
+      {done && reply.link && <LinkCard link={reply.link} />}
       {done && reply.cards && (
         <div className="dm-opts">
           {reply.cards.map((c) => (
@@ -462,6 +478,87 @@ function Message({
         </div>
       )}
     </div>
+  );
+}
+
+/** 家庭相册卡片：最近 6 张（真实数据，dev_demo 的 home 接口），点哪里都进相册时间线 */
+function AlbumCard() {
+  const { home } = useHome();
+  const nav = useNavigate();
+  if (!home) return null;
+  const { photos, members, recent } = home.album;
+  const shared = members.length > 1 ? `${members.join('、')}共享` : '家人绑定这套房后也能看到';
+  return (
+    <div className="dm-card dm-album">
+      <div className="dm-album-h">
+        <span className="dm-tile dm-c" style={tone(TONE.pink)}>
+          <Images size={18} />
+        </span>
+        <span className="dm-tx">
+          <b>家庭相册 · {photos} 张</b>
+          <small>{shared}</small>
+        </span>
+      </div>
+      {recent.length > 0 ? (
+        <button className="dm-album-grid" onClick={() => nav('/s/album/')} aria-label="打开家庭相册">
+          {recent.map((p) => (
+            <img key={p.id} src={p.thumb} alt="" loading="lazy" />
+          ))}
+        </button>
+      ) : (
+        <p className="dm-mute">还没有照片，打开相册就能从手机里挑照片传上来。</p>
+      )}
+      <button className="dm-btn dm-btn-l dm-full" onClick={() => nav('/s/album/')}>
+        打开家庭相册
+      </button>
+    </div>
+  );
+}
+
+/** 本户待取快递卡片：取件码（真实数据，dev_demo 的 home 接口），点开进快递页 */
+function ParcelsCard() {
+  const { home } = useHome();
+  const nav = useNavigate();
+  if (!home) return null;
+  return (
+    <div className="dm-card dm-album">
+      <div className="dm-album-h">
+        <span className="dm-tile dm-c" style={tone(TONE.brown)}>
+          <Package size={18} />
+        </span>
+        <span className="dm-tx">
+          <b>{home.parcels.length ? `${home.parcels.length} 件待取` : '没有待取的快递'}</b>
+          <small>社区驿站</small>
+        </span>
+      </div>
+      {home.parcels.map((p) => (
+        <div key={p.pickup_code} className="dm-pk">
+          <span>{p.carrier}</span>
+          <b>{p.pickup_code}</b>
+        </div>
+      ))}
+      <button className="dm-btn dm-btn-l dm-full" onClick={() => nav('/demo/parcels')}>
+        看全部快递
+      </button>
+    </div>
+  );
+}
+
+/** 入口卡片：惠民政策、生活助手 */
+function LinkCard({ link }: { link: NonNullable<Reply['link']> }) {
+  const nav = useNavigate();
+  const Icon = link.icon === 'policy' ? HandCoins : BrushCleaning;
+  return (
+    <button className="dm-card dm-link" onClick={() => nav(link.to)}>
+      <span className="dm-tile dm-c" style={tone(TONE[link.tone])}>
+        <Icon size={18} />
+      </span>
+      <span className="dm-tx">
+        <b>{link.title}</b>
+        <small>{link.sub}</small>
+      </span>
+      <ChevronRight size={18} className="dm-chev" />
+    </button>
   );
 }
 
@@ -702,8 +799,9 @@ function DrawerFrame({
   const g = useRef<{ x: number; y: number; p0: number; t: number; v: number; locked: boolean | null } | null>(null);
   const p = drag ?? (open ? 1 : 0);
 
-  /** 关着时在对话页任何地方往右滑都能拉开（像 ChatGPT）；横向滚动的卡片、弹层、输入框里的手势留给它们自己 */
-  const OWN_GESTURE = '.dm-opts, .dm-sheet, .dm-pop, .dm-more, input';
+  /** 关着时在对话页任何地方往右滑都能拉开（像 ChatGPT）；横向滚动的卡片、弹层、输入框里的手势留给它们自己，
+   *  玻璃圆按钮按住拖是在拉按钮（glass.ts），也不拉抽屉 */
+  const OWN_GESTURE = '.dm-opts, .dm-sheet, .dm-pop, .dm-more, input, .dm-cb';
   const down = (e: RPointerEvent) => {
     if (!open && (e.target as HTMLElement).closest(OWN_GESTURE)) return;
     g.current = { x: e.clientX, y: e.clientY, p0: open ? 1 : 0, t: e.timeStamp, v: 0, locked: null };
@@ -774,7 +872,7 @@ function DrawerFrame({
 function DrawerBody({ close }: { close: () => void }) {
   const nav = useNavigate();
   const toast = useToast();
-  const { home } = useHome();
+  const { home, openSettings } = useHome();
   // 抽屉合上和新页推进来同时发生，不等
   const go = (to: string) => {
     close();
@@ -843,7 +941,14 @@ function DrawerBody({ close }: { close: () => void }) {
             <small>积分 1,280 · 我的</small>
           </span>
         </button>
-        <button className="dm-cb dm-glass dm-cb-s" aria-label="设置" onClick={() => go('/demo/mine')}>
+        <button
+          className="dm-cb dm-glass dm-cb-s"
+          aria-label="设置"
+          onClick={() => {
+            close();
+            openSettings();
+          }}
+        >
           <Settings size={18} />
         </button>
       </div>
