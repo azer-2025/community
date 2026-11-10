@@ -1,3 +1,4 @@
+import type { SkillId } from './skills';
 /**
  * 演示剧本：对话还没接家庭管家智能体（B3-12），这里按居民说的话挑一段预设回复。
  * 只有「一键报修 → 确认」是真的：调 dev_demo 接口建单，后台工单池马上能看到。
@@ -152,13 +153,13 @@ export function replyFor(text: string, hasPhoto: boolean): Reply {
   return FALLBACK;
 }
 
-/** 管家会的事：输入框上方的快捷按钮和「技能」页都用这份。label 是按钮上的字，desc 是技能页的说明，text 是点了替居民说的那句话 */
+/** 输入框上方的快捷按钮。label 是按钮上的字，text 是点了替居民说的那句话，skill 是它属于哪个技能（技能关了按钮就不出现） */
 export const SUGGESTIONS = [
-  { icon: 'camera', label: '拍照报修', desc: '拍一张照片，看出问题直接帮你报修', text: '拍一下，帮我看看哪里漏水' },
-  { icon: 'package', label: '查快递', desc: '驿站到了几件、取件码是多少', text: '我有快递到了吗' },
-  { icon: 'broom', label: '找保洁', desc: '平台统一价，下单后系统派阿姨上门', text: '想找人来做个深度保洁' },
-  { icon: 'coins', label: '领补贴', desc: '按你家的情况找能申请的政策', text: '我家能领哪些补贴' },
-  { icon: 'images', label: '家庭相册', desc: '家里人拍的照片，按人和时间找', text: '看看家里最近拍的照片' },
-  { icon: 'water', label: '送水上门', desc: '楼下超市送水、送米面', text: '楼下超市送两桶水上来' },
-  { icon: 'users', label: '约体检', desc: '替家里老人约社区卫生服务中心', text: '帮我妈约下周的社区体检' },
-] as const;
+  { icon: 'camera', label: '拍照报修', skill: 'property', text: '拍一下，帮我看看哪里漏水' },
+  { icon: 'package', label: '查快递', skill: 'property', text: '我有快递到了吗' },
+  { icon: 'broom', label: '找保洁', skill: 'life', text: '想找人来做个深度保洁' },
+  { icon: 'coins', label: '领补贴', skill: 'policy', text: '我家能领哪些补贴' },
+  { icon: 'images', label: '家庭相册', skill: 'album', text: '看看家里最近拍的照片' },
+  { icon: 'water', label: '送水上门', skill: 'life', text: '楼下超市送两桶水上来' },
+  { icon: 'users', label: '约体检', skill: 'health', text: '帮我妈约下周的社区体检' },
+] as const satisfies readonly { icon: string; label: string; skill: SkillId; text: string }[];

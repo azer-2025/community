@@ -1,4 +1,5 @@
 import {
+  BadgeCheck,
   ChevronRight,
   ClipboardList,
   LayoutGrid,
@@ -6,6 +7,7 @@ import {
   Phone,
   Pill,
   Settings,
+  ShoppingBasket,
   Sparkles,
   Type,
   User,
@@ -18,6 +20,7 @@ import { ApiError } from '../api/client';
 import { type DemoTicket, type DemoTickets, demoApi } from './api';
 import { useHome } from './DemoApp';
 import { LargeTitle, SubPage } from './Layout';
+import { LIFE_ACTIVE } from './More';
 import { type DemoService, initial, SERVICE_GROUPS, shortTime, TONE, tone, useToast } from './ui';
 
 /** 工单页多久刷新一次：后台派单、改状态后手机上几秒内跟上 */
@@ -319,75 +322,127 @@ function TicketSkeleton() {
 
 /* ---------------- 我的 ---------------- */
 
+/** 我的：头像和房屋在顶上，下面是四个数（点了直接去办）、积分卡、常用入口和设置 */
 export function Mine() {
   const { home, big, setBig, openSettings } = useHome();
   const nav = useNavigate();
   const toast = useToast();
+  const [orders, setOrders] = useState<number | null>(null);
+  const [ordersError, setOrdersError] = useState('');
+  useEffect(() => {
+    demoApi.lifeOrders().then(
+      (r) => setOrders(r.items.filter((o) => LIFE_ACTIVE.has(o.status)).length),
+      (e: unknown) => setOrdersError(e instanceof ApiError ? e.message : String(e)),
+    );
+  }, []);
+
+  const stats: { label: string; value: string | undefined; go: () => void; hot?: boolean }[] = [
+    {
+      label: '在办工单',
+      value: home ? String(home.open_tickets) : undefined,
+      hot: !!home && home.open_tickets > 0,
+      go: () => nav('/demo/tickets'),
+    },
+    {
+      label: '服务订单',
+      value: ordersError ? '–' : orders === null ? undefined : String(orders),
+      hot: !!orders,
+      go: () => nav('/demo/life'),
+    },
+    {
+      label: '待取快递',
+      value: home ? String(home.parcels.length) : undefined,
+      hot: !!home && home.parcels.length > 0,
+      go: () => nav('/demo/parcels'),
+    },
+    { label: '家庭照片', value: home ? String(home.album.photos) : undefined, go: () => nav('/s/album/') },
+  ];
+
   return (
     <div className="dm-page dm-tabpage">
       <div className="dm-pscroll">
-        <LargeTitle
-          title="我的"
-          right={
-            <button className="dm-cb dm-glass dm-cb-s" aria-label="设置" onClick={openSettings}>
-              <Settings size={18} />
-            </button>
-          }
-        />
-        <div className="dm-prof">
-          {home ? (
-            <>
-              <span className="dm-av dm-av-l">{initial(home.name)}</span>
-              <div>
+        <div className="dm-me-head">
+          {home ? <span className="dm-me-av">{initial(home.name)}</span> : <i className="sk dm-me-av" />}
+          <div className="dm-me-who">
+            {home ? (
+              <>
                 <b>{home.name}</b>
-                <small>{home.house}</small>
-              </div>
-            </>
-          ) : (
-            <>
-              <i className="sk dm-av dm-av-l" />
-              <div className="dm-prof-sk">
-                <i className="sk" style={{ width: 84, height: 20 }} />
-                <i className="sk" style={{ width: 120, height: 13 }} />
-              </div>
-            </>
-          )}
+                <small>
+                  {home.house}
+                  <span className="dm-me-tag">
+                    <BadgeCheck size={13} strokeWidth={2.2} />
+                    已认证住户
+                  </span>
+                </small>
+              </>
+            ) : (
+              <>
+                <i className="sk" style={{ width: 84, height: 22 }} />
+                <i className="sk" style={{ width: 150, height: 13, marginTop: 8 }} />
+              </>
+            )}
+          </div>
+          <button className="dm-cb dm-glass dm-cb-s" aria-label="设置" onClick={openSettings}>
+            <Settings size={18} />
+          </button>
         </div>
-        <div className="dm-pts">
-          <small>社区积分（演示数据）</small>
-          <div className="dm-pts-n">
+
+        <div className="dm-me-stats">
+          {stats.map((st) => (
+            <button key={st.label} onClick={st.go}>
+              {st.value === undefined ? (
+                <i className="sk" style={{ width: 24, height: 24 }} />
+              ) : (
+                <b className={st.hot ? 'hot' : ''}>{st.value}</b>
+              )}
+              <small>{st.label}</small>
+            </button>
+          ))}
+        </div>
+        {ordersError && <div className="dm-banner dm-me-err">服务订单没读出来：{ordersError}</div>}
+
+        <div className="dm-me-pts">
+          <div className="dm-me-pts-h">
+            <small>社区积分 · 演示数据</small>
+            <button onClick={() => toast('演示版：积分明细还没接入')}>
+              明细
+              <ChevronRight size={14} />
+            </button>
+          </div>
+          <div className="dm-me-pts-n">
             <b>1,280</b>
             <span>可抵物业费 ¥12.80</span>
           </div>
-          <div className="dm-pts-bar">
+          <div className="dm-me-pts-bar">
             <i />
           </div>
-          <div className="dm-pts-meta">
-            <span>本月在社区消费 ¥640，返了 ¥6.40</span>
-            <span>100 积分 = ¥1</span>
-          </div>
-          <div className="dm-pts-act">
-            <button className="w" onClick={() => toast('演示版：积分抵扣还没接入')}>
-              抵物业费
-            </button>
-            <button className="g" onClick={() => toast('演示版：积分明细还没接入')}>
-              积分明细
-            </button>
+          <div className="dm-me-pts-f">
+            <span>本月社区消费 ¥640，返了 ¥6.40</span>
+            <button onClick={() => toast('演示版：积分抵扣还没接入')}>去抵扣</button>
           </div>
         </div>
+
         <div className="dm-group dm-mt">
           <Row
             icon={<ClipboardList size={18} />}
             color={TONE.orange}
             title="我的工单"
-            value=""
+            value={home && home.open_tickets > 0 ? `${home.open_tickets} 件在办` : ''}
+            dot={!!home && home.open_tickets > 0}
             onClick={() => nav('/demo/tickets')}
+          />
+          <Row
+            icon={<ShoppingBasket size={18} />}
+            color={TONE.teal}
+            title="服务订单"
+            value={orders ? `${orders} 单进行中` : ''}
+            onClick={() => nav('/demo/life')}
           />
           <Row
             icon={<Users size={18} />}
             color={TONE.blue}
             title="家人"
-            value=""
+            value={home && home.album.members.length > 1 ? `${home.album.members.length} 人` : ''}
             onClick={() => toast('演示版：家人管理还没接入')}
           />
           <Row
@@ -397,6 +452,9 @@ export function Mine() {
             value=""
             onClick={() => toast('演示版：用药提醒的居民端页面还在做')}
           />
+        </div>
+
+        <div className="dm-group dm-mt">
           <Row
             icon={<Type size={18} />}
             color={TONE.gray}
@@ -404,6 +462,7 @@ export function Mine() {
             onClick={() => setBig(!big)}
             right={<span className={`dm-sw${big ? ' on' : ''}`} />}
           />
+          <Row icon={<Settings size={18} />} color={TONE.gray} title="设置与反馈" value="" onClick={openSettings} />
         </div>
       </div>
     </div>

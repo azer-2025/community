@@ -529,6 +529,9 @@ function Composer({
   const album = useRef<HTMLInputElement>(null);
   const toast = useToast();
   const nav = useNavigate();
+  const { skills } = useHome();
+  /** 关掉的技能不出快捷按钮 */
+  const chips = SUGGESTIONS.filter((q) => skills[q.skill]);
 
   const pick = (files: FileList | null) => {
     const f = files?.[0];
@@ -578,9 +581,9 @@ function Composer({
       <input ref={album} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files)} />
 
       <div className="dm-dock">
-        {!photo && (
+        {!photo && chips.length > 0 && (
           <div className="dm-chips">
-            {SUGGESTIONS.map((q) => {
+            {chips.map((q) => {
               const Icon = CHIP_ICON[q.icon];
               return (
                 <button key={q.label} className="dm-chip" onClick={() => onSend(q.text)}>
