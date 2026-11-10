@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { ApiError } from '../api/client';
 import { type DemoHome, demoApi, LOGIN_URL } from './api';
+import { useGlassPress } from './glass';
+import Settings from './Settings';
 import Stack from './Stack';
 import { ToastLayer } from './ui';
 import './demo.css';
@@ -17,9 +19,17 @@ interface HomeState {
   /** 大字模式：整页字号放大（演示「按画像给老人大字」） */
   big: boolean;
   setBig: (v: boolean) => void;
+  /** 打开设置面板（我的、抽屉底部的齿轮） */
+  openSettings: () => void;
 }
 
-const HomeCtx = createContext<HomeState>({ home: null, reload: () => {}, big: false, setBig: () => {} });
+const HomeCtx = createContext<HomeState>({
+  home: null,
+  reload: () => {},
+  big: false,
+  setBig: () => {},
+  openSettings: () => {},
+});
 export const useHome = () => useContext(HomeCtx);
 
 /** 加到主屏幕后全屏打开演示页：Android 读 manifest，iPhone 读 index.html 里的 apple-mobile-web-app-* */
@@ -39,9 +49,20 @@ function useManifest() {
   }, []);
 }
 
+/** 这个元素能不能在手指移动的方向上再滚：往下拉（dy > 0）要求没滚到顶，往上推要求没滚到底 */
+function canScroll(el: HTMLElement, dy: number): boolean {
+  const s = getComputedStyle(el);
+  if (!/(auto|scroll)/.test(s.overflowY) || el.scrollHeight <= el.clientHeight) return false;
+  return dy > 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1;
+}
+
 /**
  * 键盘弹起时让整页正好等于可见区域（iOS 默认把整页往上推，顶栏被推出屏幕、输入框和键盘之间空一截）：
  * 高度跟 visualViewport 走，页面被系统滚动了就滚回去；同时关掉 body 的橡皮筋回弹，只让里面的列表滚。
+ *
+ * 键盘开着时在输入框、顶栏这些不能滚的地方上下滑，iOS 会把整个可见区域往上拖（键盘开着时页面比可见区域高），
+ * 我们又在 scroll 事件里把它滚回去，两边来回拉扯，整页就抖。所以竖向滑动只交给手指下面真能往那个方向滚的列表，
+ * 其余的 touchmove 一律 preventDefault，系统就不会去拖整页；列表滚到头也不再把滚动传给整页。
  */
 function useVisualViewport() {
   useEffect(() => {
@@ -51,7 +72,30 @@ function useVisualViewport() {
     const old = { rootOver: root.style.overscrollBehavior, bodyOver: body.style.overflow };
     root.style.overscrollBehavior = 'none';
     body.style.overflow = 'hidden';
-    if (!vv) return;
+
+    let start = { x: 0, y: 0 };
+    const touchStart = (e: TouchEvent) => {
+      start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    };
+    const touchMove = (e: TouchEvent) => {
+      if (e.touches.length > 1) return; // 双指缩放不管
+      const dx = e.touches[0].clientX - start.x;
+      const dy = e.touches[0].clientY - start.y;
+      if (Math.abs(dx) > Math.abs(dy)) return; // 横滑留给抽屉、返回手势和横向卡片
+      for (let el = e.target as HTMLElement | null; el && el !== body; el = el.parentElement) {
+        if (canScroll(el, dy)) return;
+      }
+      e.preventDefault();
+    };
+    document.addEventListener('touchstart', touchStart, { passive: true });
+    document.addEventListener('touchmove', touchMove, { passive: false });
+    const unlock = () => {
+      document.removeEventListener('touchstart', touchStart);
+      document.removeEventListener('touchmove', touchMove);
+      root.style.overscrollBehavior = old.rootOver;
+      body.style.overflow = old.bodyOver;
+    };
+    if (!vv) return unlock;
     const fit = () => {
       root.style.setProperty('--dm-vh', `${vv.height}px`);
       // 键盘起来时底部安全区被键盘盖住，不用再留
@@ -66,8 +110,7 @@ function useVisualViewport() {
       vv.removeEventListener('scroll', fit);
       root.style.removeProperty('--dm-vh');
       root.classList.remove('dm-kb');
-      root.style.overscrollBehavior = old.rootOver;
-      body.style.overflow = old.bodyOver;
+      unlock();
     };
   }, []);
 }
@@ -75,7 +118,9 @@ function useVisualViewport() {
 export default function DemoApp() {
   useManifest();
   useVisualViewport();
+  useGlassPress();
   const [home, setHome] = useState<DemoHome | null>(null);
+  const [settings, setSettings] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [big, setBig] = useState(false);
 
@@ -94,10 +139,11 @@ export default function DemoApp() {
   if (error && !home) return <Failed message={error.message} retry={reload} />;
 
   return (
-    <HomeCtx.Provider value={{ home, reload, big, setBig }}>
+    <HomeCtx.Provider value={{ home, reload, big, setBig, openSettings: () => setSettings(true) }}>
       <ToastLayer>
         <div className={`dm${big ? ' dm-big' : ''}`}>
           <Stack />
+          {settings && <Settings onClose={() => setSettings(false)} />}
         </div>
       </ToastLayer>
     </HomeCtx.Provider>

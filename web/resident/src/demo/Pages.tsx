@@ -1,6 +1,7 @@
 import {
   ChevronRight,
   ClipboardList,
+  Images,
   LayoutGrid,
   Megaphone,
   MessageCircle,
@@ -56,7 +57,7 @@ export function TabBar({ active, offset, dragging }: { active: number; offset: s
   );
 }
 
-function LargeTitle({ title, right }: { title: string; right?: ReactNode }) {
+export function LargeTitle({ title, right }: { title: string; right?: ReactNode }) {
   return (
     <div className="dm-lt">
       <h1>{title}</h1>
@@ -65,7 +66,7 @@ function LargeTitle({ title, right }: { title: string; right?: ReactNode }) {
   );
 }
 
-function Row({
+export function Row({
   icon,
   color,
   title,
@@ -136,7 +137,18 @@ export function Services() {
             color={TONE.brown}
             title="快递驿站"
             value={home ? (home.parcels.length ? `${home.parcels.length} 件待取` : '没有待取') : undefined}
-            onClick={() => toast('演示版：快递页还在做')}
+            onClick={() => nav('/demo/parcels')}
+          />
+          <Row
+            icon={<Images size={18} />}
+            color={TONE.pink}
+            title="家庭相册"
+            value={
+              home
+                ? `${home.album.photos} 张${home.album.members.length > 1 ? ` · ${home.album.members.length} 人共享` : ''}`
+                : undefined
+            }
+            onClick={() => nav('/s/album/')}
           />
           <Row
             icon={<Megaphone size={18} />}
@@ -313,7 +325,7 @@ function TicketSkeleton() {
 /* ---------------- 我的 ---------------- */
 
 export function Mine() {
-  const { home, big, setBig } = useHome();
+  const { home, big, setBig, openSettings } = useHome();
   const nav = useNavigate();
   const toast = useToast();
   return (
@@ -322,7 +334,7 @@ export function Mine() {
         <LargeTitle
           title="我的"
           right={
-            <button className="dm-cb dm-glass dm-cb-s" aria-label="设置" onClick={() => toast('演示版：设置还没接入')}>
+            <button className="dm-cb dm-glass dm-cb-s" aria-label="设置" onClick={openSettings}>
               <Settings size={18} />
             </button>
           }

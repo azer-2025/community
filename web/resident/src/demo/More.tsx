@@ -1,0 +1,440 @@
+import { ChevronLeft, ExternalLink, MapPin, MessageCircle, Package, Phone } from 'lucide-react';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { ApiError } from '../api/client';
+import { type DemoParcel, type DemoPolicy, demoApi, type LifeService, type LifeSort } from './api';
+import { LargeTitle } from './Pages';
+import Sheet from './Sheet';
+import { shortTime, TONE, tone, useToast } from './ui';
+
+/**
+ * 二级页：B 已经做完后台和接口、居民端正式页面排在第 3 周的服务（惠民政策 B3-46、生活助手 B3-38、快递 B3-60）。
+ * 数据都是真的：生活助手直接调 B 的居民端接口 /api/life/services；政策、快递走 dev_demo（正式居民接口还没有）。
+ * 第 3 周 B 的正式页面上线后，服务页入口改指过去，这个文件删掉。
+ */
+
+type Load<T> = { data: T | null; error: string };
+
+/** 读一次接口；fetcher 变了（筛选、排序变了）重新读。fetcher 要稳定：模块里的函数，或用 useCallback 包好 */
+function useLoad<T>(fetcher: () => Promise<T>): Load<T> {
+  const [state, setState] = useState<Load<T>>({ data: null, error: '' });
+  useEffect(() => {
+    let alive = true;
+    fetcher().then(
+      (data) => alive && setState({ data, error: '' }),
+      (e: unknown) => alive && setState((s) => ({ ...s, error: e instanceof ApiError ? e.message : String(e) })),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [fetcher]);
+  return state;
+}
+
+/** 二级页外框：左上角返回、大标题；没有底部菜单，底下留白少一点 */
+function SubPage({ title, back, children }: { title: string; back: () => void; children: ReactNode }) {
+  return (
+    <div className="dm-page">
+      <div className="dm-edge" />
+      <div className="dm-top">
+        <button className="dm-cb dm-glass" aria-label="返回" onClick={back}>
+          <ChevronLeft size={26} strokeWidth={1.8} />
+        </button>
+      </div>
+      <div className="dm-pscroll dm-sub">
+        <LargeTitle title={title} />
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function Chips<T extends string>({ items, value, onChange }: { items: T[]; value: T; onChange: (v: T) => void }) {
+  return (
+    <div className="dm-seg dm-chips">
+      {items.map((t) => (
+        <button key={t} className={t === value ? 'on' : ''} onClick={() => onChange(t)}>
+          {t}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ListSkeleton({ rows = 4 }: { rows?: number }) {
+  return (
+    <div className="dm-cards" role="status" aria-label="加载中">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="dm-pc dm-pc-sk">
+          <i className="sk" style={{ width: 70, height: 14 }} />
+          <i className="sk" style={{ width: '62%', height: 19 }} />
+          <i className="sk" style={{ width: '88%', height: 13 }} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** 分 → 「45」「8.5」 */
+const yuan = (fen: number) => String(Number((fen / 100).toFixed(2)));
+
+/* ---------------- 惠民政策 ---------------- */
+
+const ALL = '全部';
+
+/** 一行条件 → 「年龄 ≥ 80」；值里多个选项用顿号 */
+const condText = (c: DemoPolicy['condition_rows'][number]) => `${c.field} ${c.op} ${c.value}`.replace(/\s+/g, ' ');
+
+function money(p: DemoPolicy): string {
+  if (p.amount) return `${p.amount.toLocaleString()} 元${p.payout && p.payout !== '一次性' ? ` · ${p.payout}` : ''}`;
+  return p.payout || '见详情';
+}
+
+export function Policy({ back }: { back: () => void }) {
+  const { data, error } = useLoad(demoApi.policies);
+  const [topic, setTopic] = useState(ALL);
+  const [open, setOpen] = useState<DemoPolicy | null>(null);
+  const items = data?.items ?? [];
+  const topics = useMemo(() => [ALL, ...new Set(items.map((p) => p.topic))], [items]);
+  const shown = topic === ALL ? items : items.filter((p) => p.topic === topic);
+  const reviewing = items.filter((p) => p.status !== '上架').length;
+
+  return (
+    <SubPage title="惠民政策" back={back}>
+      <p className="dm-lead">社区整理的居民能申请的补贴和优惠，写清了谁能领、领多少、带什么、去哪办。</p>
+      {error && <div className="dm-banner">没读到政策：{error}</div>}
+      {data && <Chips items={topics} value={topic} onChange={setTopic} />}
+      {reviewing > 0 && (
+        <div className="dm-info">
+          这 {reviewing} 条已经整理入库，还在等街道、社区核对，核对完才算正式上架。演示先列出来。
+        </div>
+      )}
+      {!data && !error && <ListSkeleton />}
+      {data && shown.length === 0 && <div className="dm-empty">这个主题下还没有政策</div>}
+      <div className="dm-cards">
+        {shown.map((p) => (
+          <button key={p.id} className="dm-pc" onClick={() => setOpen(p)}>
+            <span className="dm-pc-k">
+              <em>{p.topic}</em>
+              {p.region}
+            </span>
+            <b>{p.name}</b>
+            <small>{p.summary}</small>
+            <span className="dm-pc-f">
+              <strong>{money(p)}</strong>
+              {p.condition_rows.slice(0, 2).map((c) => (
+                <i key={`${c.group_no}${c.field}${c.value}`}>{condText(c)}</i>
+              ))}
+            </span>
+          </button>
+        ))}
+      </div>
+      {open && <PolicySheet p={open} onClose={() => setOpen(null)} />}
+    </SubPage>
+  );
+}
+
+function Block({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="dm-blk">
+      <h4>{title}</h4>
+      {children}
+    </section>
+  );
+}
+
+function PolicySheet({ p, onClose }: { p: DemoPolicy; onClose: () => void }) {
+  const toast = useToast();
+  const groups = useMemo(() => {
+    const m = new Map<string, DemoPolicy['condition_rows']>();
+    for (const c of p.condition_rows) m.set(c.group_no, [...(m.get(c.group_no) ?? []), c]);
+    return [...m.entries()];
+  }, [p]);
+  return (
+    <Sheet title={p.name} onClose={onClose}>
+      <div className="dm-ph">
+        <span className="dm-pc-k">
+          <em>{p.topic}</em>
+          {p.region} · {p.issuer}
+        </span>
+        <div className="dm-ph-m">{money(p)}</div>
+        <p>{p.summary}</p>
+      </div>
+      <Block title="能领什么">
+        <p>{p.benefit}</p>
+        {p.time_limit && <p className="dm-sub-t">办理时限：{p.time_limit}</p>}
+      </Block>
+      <Block title="谁能申请">
+        {groups.length > 1 && <p className="dm-sub-t">满足下面任意一组就行</p>}
+        {groups.map(([g, rows]) => (
+          <div key={g || '-'} className="dm-conds">
+            {groups.length > 1 && <b>{g ? `第 ${g} 组` : '其他'}</b>}
+            {rows.map((c) => (
+              <div key={`${c.field}${c.value}`} className="dm-cond">
+                <span>{c.field}</span>
+                <strong>
+                  {c.op} {c.value}
+                </strong>
+                {c.note && <small>{c.note}</small>}
+              </div>
+            ))}
+          </div>
+        ))}
+        <details className="dm-orig">
+          <summary>看原文写法</summary>
+          <p>{p.eligibility}</p>
+        </details>
+      </Block>
+      {p.exclusive && (
+        <Block title="不能同时享受">
+          <p>{p.exclusive}</p>
+        </Block>
+      )}
+      {p.material_rows.length > 0 && (
+        <Block title="要带的材料">
+          <ol className="dm-mat">
+            {p.material_rows.map((m) => (
+              <li key={m.name}>
+                {m.name}
+                {(m.copies || m.needed_when) && <small>{[m.copies, m.needed_when].filter(Boolean).join(' · ')}</small>}
+              </li>
+            ))}
+          </ol>
+        </Block>
+      )}
+      {p.channel_rows.length > 0 && (
+        <Block title="去哪办">
+          {p.channel_rows.map((c) => (
+            <div key={c.name} className="dm-ch">
+              <em>{c.mode}</em>
+              <div>
+                <b>{c.name}</b>
+                {c.address && (
+                  <small>
+                    <MapPin size={13} /> {c.address}
+                  </small>
+                )}
+                {c.phone && (
+                  <a href={`tel:${c.phone}`}>
+                    <Phone size={13} /> {c.phone}
+                  </a>
+                )}
+              </div>
+            </div>
+          ))}
+        </Block>
+      )}
+      <Block title="依据">
+        <p className="dm-sub-t">
+          {p.issuer}
+          {p.doc_no && ` ${p.doc_no}`} · {p.effective_to ? `${p.effective_to} 前有效` : '长期有效'}
+        </p>
+      </Block>
+      <div className="dm-two dm-sheet-acts">
+        <a className="dm-btn dm-btn-l" href={p.url} target="_blank" rel="noreferrer">
+          <ExternalLink size={15} />
+          看原文
+        </a>
+        <button
+          className="dm-btn"
+          onClick={() => toast('演示版：按你家情况判断能不能领，在第 3 周做（匹配引擎 B3-45）')}
+        >
+          <MessageCircle size={15} />
+          我能领吗
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
+/* ---------------- 生活助手 ---------------- */
+
+const SORTS: { key: LifeSort; label: string }[] = [
+  { key: 'default', label: '推荐' },
+  { key: 'price_asc', label: '价格从低到高' },
+  { key: 'price_desc', label: '价格从高到低' },
+];
+const PROVIDER_COLORS = [TONE.orange, TONE.blue, TONE.green, TONE.purple, TONE.teal, TONE.pink];
+
+export function Life({ back }: { back: () => void }) {
+  const meta = useLoad(demoApi.lifeMeta);
+  const [category, setCategory] = useState(ALL);
+  const [sort, setSort] = useState<LifeSort>('default');
+  const fetchList = useCallback(() => demoApi.lifeServices(category === ALL ? '' : category, sort), [category, sort]);
+  const list = useLoad(fetchList);
+  const [open, setOpen] = useState<LifeService | null>(null);
+  const categories = meta.data ? [ALL, ...Object.keys(meta.data.catalog)] : [];
+
+  // 同一个服务项目排在一起（接口已按项目、再按价格排好），每个项目一个小标题
+  const groups = useMemo(() => {
+    const out: { item: string; unit: string; rows: LifeService[] }[] = [];
+    for (const s of list.data?.items ?? []) {
+      const last = out.at(-1);
+      if (last?.item === s.item) last.rows.push(s);
+      else out.push({ item: s.item, unit: s.unit, rows: [s] });
+    }
+    return out;
+  }, [list.data]);
+  const colorOf = (id: number) => PROVIDER_COLORS[id % PROVIDER_COLORS.length];
+
+  return (
+    <SubPage title="生活助手" back={back}>
+      <p className="dm-lead">保洁、家电维修、搬家、洗衣，价格是服务商在物业备案的价目，同一个项目可以比价。</p>
+      {(meta.error || list.error) && <div className="dm-banner">没读到服务：{meta.error || list.error}</div>}
+      {meta.data && <Chips items={categories} value={category} onChange={setCategory} />}
+      <div className="dm-sorts">
+        {SORTS.map((s) => (
+          <button key={s.key} className={s.key === sort ? 'on' : ''} onClick={() => setSort(s.key)}>
+            {s.label}
+          </button>
+        ))}
+      </div>
+      {!list.data && !list.error && <ListSkeleton />}
+      {list.data && groups.length === 0 && <div className="dm-empty">这一类还没有合作的服务商</div>}
+      {groups.map((g) => (
+        <div key={g.item}>
+          <div className="dm-sec dm-sec-s">
+            <b>{g.item}</b>
+            <span>{g.rows.length > 1 ? `${g.rows.length} 家可比` : g.unit}</span>
+          </div>
+          <div className="dm-group">
+            {g.rows.map((s) => (
+              <button key={s.id} className="dm-row" onClick={() => setOpen(s)}>
+                <span className="dm-tile dm-c dm-tile-t" style={tone(colorOf(s.provider.id))}>
+                  {s.provider.name.slice(0, 1)}
+                </span>
+                <span className="dm-tx">
+                  <b>{s.provider.name}</b>
+                  <small>{[s.tier, s.minimum, s.includes].filter(Boolean).join(' · ') || s.pricing}</small>
+                </span>
+                <span className="dm-price">
+                  <b>¥{yuan(s.price_fen)}</b>
+                  <small>{s.unit.replace('元 ', '')}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+      {open && <LifeSheet s={open} onClose={() => setOpen(null)} />}
+    </SubPage>
+  );
+}
+
+function LifeSheet({ s, onClose }: { s: LifeService; onClose: () => void }) {
+  const toast = useToast();
+  const rows: [string, string][] = [
+    ['服务商', s.provider.name],
+    ['价格', `${yuan(s.price_fen)} ${s.unit}${s.tier ? `（${s.tier}）` : ''}`],
+    ['起步', s.minimum],
+    ['包含', s.includes],
+    ['不含', s.excludes],
+    [
+      '预计时长',
+      s.duration_minutes >= 60 ? `${+(s.duration_minutes / 60).toFixed(1)} 小时` : `${s.duration_minutes} 分钟`,
+    ],
+    ['说明', s.note],
+  ];
+  return (
+    <Sheet title={s.item} onClose={onClose}>
+      <div className="dm-ph">
+        <span className="dm-pc-k">
+          <em>{s.category}</em>
+          {s.pricing}
+        </span>
+        <div className="dm-ph-m">
+          ¥{yuan(s.price_fen)}
+          <small> {s.unit.replace('元 ', '')}</small>
+        </div>
+      </div>
+      <dl className="dm-kv">
+        {rows
+          .filter(([, v]) => v)
+          .map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+      </dl>
+      <div className="dm-sheet-acts">
+        <button
+          className="dm-btn dm-btn-lg dm-wide"
+          onClick={() => toast('演示版：选时段、下单付款在第 3 周做（B3-39、B3-40）')}
+        >
+          预约上门
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
+/* ---------------- 快递驿站 ---------------- */
+
+export function Parcels({ back }: { back: () => void }) {
+  const { data, error } = useLoad(demoApi.parcels);
+  const waiting = (data?.items ?? []).filter((p) => p.status === 'waiting');
+  const picked = (data?.items ?? []).filter((p) => p.status !== 'waiting');
+  return (
+    <SubPage title="快递驿站" back={back}>
+      <p className="dm-lead">驿站入库时按手机尾号认出是你家的件，取件码在这里，到驿站报码就能取。</p>
+      {error && <div className="dm-banner">没读到快递：{error}</div>}
+      {!data && !error && <ListSkeleton rows={2} />}
+      {data && (
+        <div className="dm-sec">
+          <b>待取</b>
+          <span>{waiting.length} 件</span>
+        </div>
+      )}
+      {data && waiting.length === 0 && <div className="dm-empty">没有待取的快递，到了会提醒你</div>}
+      <div className="dm-cards">
+        {waiting.map((p) => (
+          <ParcelCard key={p.id} p={p} />
+        ))}
+      </div>
+      {picked.length > 0 && (
+        <>
+          <div className="dm-sec">
+            <b>最近取走的</b>
+            <span>近 7 天</span>
+          </div>
+          <div className="dm-group">
+            {picked.map((p) => (
+              <div key={p.id} className="dm-row">
+                <span className="dm-tile dm-c" style={tone(TONE.gray)}>
+                  <Package size={18} />
+                </span>
+                <span className="dm-tx">
+                  <b>
+                    {p.carrier} · 尾号 {p.tracking_tail}
+                  </b>
+                  <small>{shortTime(p.out_at)} 取走</small>
+                </span>
+                <span className="dm-rv">{p.pickup_code}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </SubPage>
+  );
+}
+
+function ParcelCard({ p }: { p: DemoParcel }) {
+  return (
+    <div className="dm-pcode">
+      <div className="dm-pcode-h">
+        <span className="dm-tile dm-c" style={tone(TONE.brown)}>
+          <Package size={18} />
+        </span>
+        <span className="dm-tx">
+          <b>
+            {p.carrier} · 尾号 {p.tracking_tail}
+          </b>
+          <small>{shortTime(p.in_at)} 到驿站</small>
+        </span>
+      </div>
+      <small className="dm-pcode-l">取件码</small>
+      <div className="dm-pcode-n">{p.pickup_code}</div>
+    </div>
+  );
+}

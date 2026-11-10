@@ -57,7 +57,7 @@ export interface DemoService {
   color: string;
   /** 一期上线；二、三期点开提示即将上线 */
   live: boolean;
-  /** 居民端已有页面的地址（/s/<目录>/），点了直接打开真实服务 */
+  /** 点了打开的页面：居民端正式服务（/s/<目录>/），或演示页的二级页（/demo/<页>，正式页面还在做的） */
   to?: string;
 }
 
@@ -67,9 +67,9 @@ export const SERVICE_GROUPS: { name: string; items: DemoService[] }[] = [
     items: [
       { name: 'AI 相册', icon: Images, color: TONE.pink, live: true, to: '/s/album/' },
       { name: 'AI 绘画', icon: Brush, color: TONE.purple, live: true, to: '/s/drawing/' },
-      { name: '生活助手', icon: ShoppingBasket, color: TONE.orange, live: true, to: '/s/life/' },
+      { name: '生活助手', icon: ShoppingBasket, color: TONE.orange, live: true, to: '/demo/life' },
       { name: '家庭安防', icon: ShieldCheck, color: TONE.green, live: true },
-      { name: '惠民政策', icon: HandCoins, color: TONE.yellow, live: true, to: '/s/policy/' },
+      { name: '惠民政策', icon: HandCoins, color: TONE.yellow, live: true, to: '/demo/policy' },
       { name: '家庭账本', icon: Wallet, color: TONE.teal, live: false },
       { name: '营养菜谱', icon: ChefHat, color: TONE.orange, live: false },
       { name: '宠物管家', icon: PawPrint, color: TONE.brown, live: false },

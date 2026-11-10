@@ -21,6 +21,12 @@ export interface Reply {
   /** 正文，**加粗**，空行分段，「1. 」开头的行排成编号列表 */
   text: string;
   cards?: OptionCard[];
+  /** 正文后面接一张家庭相册卡片（真实数据：最近几张照片，点开进相册） */
+  album?: boolean;
+  /** 正文后面接一张本户待取快递卡片（真实数据：取件码） */
+  parcels?: boolean;
+  /** 正文后面接一张入口卡片，点了进对应页面 */
+  link?: { to: string; title: string; sub: string; tone: 'yellow' | 'orange' | 'brown'; icon: 'policy' | 'life' };
 }
 
 export const REPAIR_DRAFT = {
@@ -103,14 +109,46 @@ const CHECKUP: Reply = {
   ],
 };
 
+const ALBUM: Reply = {
+  text: '家里人拍的照片都在**家庭相册**里，按拍摄时间分好了月份，同户的家人都能看、都能往里传。这是最近的几张：',
+  album: true,
+};
+
+const PARCELS: Reply = {
+  text: '驿站入库时按手机尾号认出是你家的件，取件码都在这儿，到驿站报码就能取：',
+  parcels: true,
+};
+
+const POLICY: Reply = {
+  text:
+    '社区把居民能申请的补贴和优惠整理成了**惠民政策**，每条都写清了谁能领、领多少、要带什么、去哪办，' +
+    '比如高龄津贴、医保、助残、育儿这些。你家能领哪几条，我之后能按家里情况帮你逐条对一遍。',
+  link: { to: '/demo/policy', title: '惠民政策', sub: '按主题分好，点开看条件和材料', tone: 'yellow', icon: 'policy' },
+};
+
+const LIFE: Reply = {
+  text:
+    '保洁、家电维修、搬家、洗衣都能在**生活助手**里找。价格是服务商在物业备案的价目，同一个项目几家放在一起，' +
+    '可以按价格排一排再挑。',
+  link: { to: '/demo/life', title: '生活助手', sub: '保洁 · 家电维修 · 搬家 · 洗衣', tone: 'orange', icon: 'life' },
+};
+
 const FALLBACK: Reply = {
-  text: '这一版是演示，我预设了三件事：**拍照报修**、**楼下送水**、**约社区体检**。你可以点下面的推荐说法试试。',
+  text:
+    '这一版是演示，我预设了几件事：**拍照报修**、**查快递**、**找保洁**、**看能领的补贴**、**楼下送水**、' +
+    '**约社区体检**、**看家里的照片**。你可以点下面的推荐说法试试。',
 };
 
 export function replyFor(text: string, hasPhoto: boolean): Reply {
-  if (hasPhoto || /漏|滴水|渗|坏了|报修|维修|堵/.test(text)) return REPAIR;
+  if (hasPhoto) return REPAIR;
+  // 家电维修、保洁这些是生活助手的上门服务，不是报给物业，先认
+  if (/保洁|打扫|家政|搬家|洗衣|干洗|清洗|家电/.test(text)) return LIFE;
+  if (/漏|滴水|渗|坏了|报修|维修|堵/.test(text)) return REPAIR;
   if (/水/.test(text) && /送|买|桶/.test(text)) return WATER;
   if (/体检|医院|看病|预约/.test(text)) return CHECKUP;
+  if (/照片|相片|相册|拍的/.test(text)) return ALBUM;
+  if (/快递|包裹|取件|驿站/.test(text)) return PARCELS;
+  if (/政策|补贴|津贴|补助|优惠|能领/.test(text)) return POLICY;
   return FALLBACK;
 }
 
@@ -118,4 +156,8 @@ export const SUGGESTIONS = [
   { icon: 'camera', text: '拍一下，帮我看看哪里漏水' },
   { icon: 'water', text: '楼下超市送两桶水上来' },
   { icon: 'users', text: '帮我妈约下周的社区体检' },
+  { icon: 'images', text: '看看家里最近拍的照片' },
+  { icon: 'package', text: '我有快递到了吗' },
+  { icon: 'coins', text: '我家能领哪些补贴' },
+  { icon: 'broom', text: '想找人来做个深度保洁' },
 ] as const;
