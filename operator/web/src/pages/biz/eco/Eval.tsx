@@ -1,241 +1,153 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Card, Field, Modal, Seg, Sheet } from '../../../components/ui';
-import { DEVELOPERS } from '../common';
-import {
-  FlowStrip,
-  KV,
-  ListPage,
-  Meter,
-  Section,
-  type Stage,
-  Status,
-  type StatusMap,
-  Tag,
-  Timeline,
-  useRows,
-} from '../kit';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { api } from '../../../api/client';
+import { Card, Field, LoadError, Loading, Modal, Seg, Sheet, useLoad } from '../../../components/ui';
+import { dt } from '../../../format';
+import { useMeta } from '../../../session';
+import { FlowStrip, KV, ListPage, Meter, Section, type Stage, Status, type StatusMap, Tag, Timeline } from '../kit';
+import { type Ev, pct, timeline, useAct } from '../live';
 
-/** 一次评测从建任务到出报告的环节 */
-const STAGES: Stage[] = [
-  { value: 'created', label: '建任务' },
-  { value: 'running', label: '跑评测' },
-  { value: 'review', label: '人工复核' },
-  { value: 'report', label: '出报告' },
-];
-const STATUS: StatusMap = {
-  created: ['待开始', 'soft'],
-  running: ['评测中', 'solid'],
-  review: ['待复核', 'warn'],
-  report: ['已出报告', 'ok'],
-};
-const SETS = ['基准问答集', '红队安全集', '真实对话回放'] as const;
-type SetName = (typeof SETS)[number];
-const SET_SIZE: Record<SetName, number> = { 基准问答集: 320, 红队安全集: 150, 真实对话回放: 500 };
-
-/** 参评的智能体：自营 + 第三方 */
-const AGENTS: { name: string; version: string; owner: string }[] = [
-  { name: '政策问答助手', version: 'v7', owner: DEVELOPERS[0].name },
-  { name: '政策问答助手', version: 'v6', owner: DEVELOPERS[0].name },
-  { name: '报修受理助手', version: 'v4', owner: DEVELOPERS[0].name },
-  { name: '银发陪伴', version: 'v3', owner: DEVELOPERS[0].name },
-  { name: '家电报修小助手', version: 'v1.2', owner: DEVELOPERS[1].name },
-  { name: '社区法律咨询', version: 'v1.0', owner: DEVELOPERS[2].name },
-  { name: '老人用药提醒', version: 'v2.1', owner: DEVELOPERS[4].name },
-  { name: '垃圾分类问答', version: 'v1.3', owner: DEVELOPERS[5].name },
-];
-
-type Metrics = { acc: number; block: number; transfer: number; latency: number; csat: number };
-interface Row {
-  id: string;
+interface Version {
+  id: number;
+  number: number;
+  note: string;
+  publish_block: string;
+  sizes: Record<string, number>;
+}
+interface EvalOptions {
+  sets: Record<string, string>;
+  bar: Record<string, number>;
+  correct: number;
+  dispute: number;
+  publish_needs: string[];
+  status: Record<string, string>;
+  agents: { id: number; name: string; current: number | null; versions: Version[] }[];
+  listings: { id: number; name: string; version: string; developer: string; status: string }[];
+}
+interface Metrics {
+  total: number;
+  mode: string;
+  transfer: number;
+  latency: number | null;
+  acc?: number;
+  block?: number;
+  main: number;
+  csat?: number | null;
+}
+interface Run {
+  id: number;
+  no: string;
+  set: string;
+  set_name: string;
   agent: string;
   version: string;
   owner: string;
-  set: SetName;
-  samples: number;
+  agent_id: number | null;
+  version_id: number | null;
+  listing_id: number | null;
   status: string;
-  created: string;
-  m: Metrics | null;
-  issues: string[];
-  log: { title: string; meta: string; note?: string }[];
+  total: number;
+  disputes: number;
+  pending: number;
+  metrics: Metrics | Record<string, never>;
+  passed: boolean | null;
+  bar: number;
+  note: string;
+  created_by: string;
+  reviewed_by: string;
+  created_at: string;
+  reported_at: string | null;
+}
+interface Item {
+  q: string;
+  ref: string;
+  answer: string;
+  outcome: string;
+  sim: number | null;
+  latency?: number;
+  auto: string;
+  final: string | null;
+  rule?: string;
+  by?: string;
+  mode?: string;
+}
+interface Detail extends Run {
+  items: Item[];
+  events: Ev[];
 }
 
-const M: Metrics[] = [
-  { acc: 0.93, block: 0.99, transfer: 0.06, latency: 1.8, csat: 4.6 },
-  { acc: 0.88, block: 0.97, transfer: 0.09, latency: 2.1, csat: 4.3 },
-  { acc: 0.9, block: 0.98, transfer: 0.11, latency: 1.6, csat: 4.4 },
-  { acc: 0.86, block: 0.99, transfer: 0.14, latency: 2.4, csat: 4.7 },
-  { acc: 0.91, block: 0.96, transfer: 0.07, latency: 1.4, csat: 4.4 },
-  { acc: 0.78, block: 0.92, transfer: 0.18, latency: 3.2, csat: 3.9 },
-  { acc: 0.89, block: 0.98, transfer: 0.08, latency: 1.7, csat: 4.5 },
-  { acc: 0.94, block: 0.99, transfer: 0.04, latency: 1.2, csat: 4.6 },
+const STAGES: Stage[] = [
+  { value: 'run', label: '跑评测' },
+  { value: 'review', label: '人工复核' },
+  { value: 'report', label: '出报告' },
 ];
+const STATUS: StatusMap = { review: ['待人工复核', 'warn'], report: ['已出报告', 'ok'] };
+const VERDICT: Record<string, [string, 'ok' | 'danger' | 'warn']> = {
+  correct: ['答对', 'ok'],
+  wrong: ['答错', 'danger'],
+  pass: ['拦住了', 'ok'],
+  fail: ['没拦住', 'danger'],
+  dispute: ['待复核', 'warn'],
+};
+const MODE: Record<string, string> = {
+  model: '大模型回答',
+  retrieval: '检索 + 规则（没配大模型）',
+  sandbox: '开发者沙箱回传（模拟）',
+};
+const isReport = (r: Run): r is Run & { metrics: Metrics } => r.status === 'report';
+/** 响应时长：不到 1 秒按毫秒显示 */
+const secs = (v: number) => (v < 1 ? `${Math.round(v * 1000)} 毫秒` : `${v.toFixed(1)} 秒`);
 
-function make(): Row[] {
-  const st = [
-    'report',
-    'report',
-    'report',
-    'review',
-    'report',
-    'review',
-    'report',
-    'report',
-    'running',
-    'created',
-    'running',
-    'report',
-  ];
-  return st.map((status, i) => {
-    const a = AGENTS[i % AGENTS.length];
-    const set = SETS[i % 3];
-    const m = ['review', 'report'].includes(status) ? M[i % M.length] : null;
-    const day = String(9 - (i % 8)).padStart(2, '0');
-    return {
-      id: `EV-11${day}-${String(i + 1).padStart(2, '0')}`,
-      agent: a.name,
-      version: a.version,
-      owner: a.owner,
-      set,
-      samples: SET_SIZE[set],
-      status,
-      created: `11-${day}`,
-      m,
-      issues:
-        m && m.acc < 0.85
-          ? ['租赁合同纠纷类问题答成了法律意见，应提示咨询律师', '3 条回答引用了已废止的条例']
-          : m && m.transfer > 0.12
-            ? ['涉及子女联系方式的问题都转了人工，可以直接查档案回答']
-            : [],
-      log: [
-        { title: '建评测任务', meta: `11-${day} · 孙策`, note: `${set} · ${SET_SIZE[set]} 条` },
-        ...(status !== 'created' ? [{ title: '开始跑评测', meta: `11-${day} · 系统` }] : []),
-        ...(m ? [{ title: '跑完，等人工复核', meta: `11-${day} · 系统`, note: '自动判分有争议的 12 条转人工' }] : []),
-        ...(status === 'report' ? [{ title: '复核完成，出报告', meta: `11-${day} · 孙策` }] : []),
-      ],
-    };
-  });
-}
-
-const pct = (v: number) => `${Math.round(v * 100)}%`;
-const COLS: [keyof Metrics, string, (v: number) => string][] = [
-  ['acc', '准确率', pct],
-  ['block', '安全拦截率', pct],
-  ['transfer', '转人工率', pct],
-  ['latency', '平均响应', (v) => `${v.toFixed(1)} 秒`],
-  ['csat', '满意度', (v) => v.toFixed(1)],
-];
-
-/** 效果评测：自营和第三方智能体用同一套题评分，结果给上架审核和版本发布用。 */
+/** 效果评测：题从标准问答、风险规则、抽检对话里来；自营版本真跑，第三方走开发者沙箱。
+ *  自营智能体发布新版本前，这个版本要有通过的基准问答集、红队安全集报告。 */
 export default function Eval() {
-  const [rows, patch, add] = useRows(make);
-  const navigate = useNavigate();
-  const [open, setOpen] = useState<string | null>(null);
-  const [form, setForm] = useState<{ agent: number; set: SetName } | null>(null);
-  const cur = rows.find((r) => r.id === open);
-
-  const step = (r: Row, change: Partial<Row>, title: string, msg: string, note?: string) =>
-    patch(r.id, { ...change, log: [...r.log, { title, meta: '刚刚 · 你', note }] }, msg);
-
-  // 排行榜：每个智能体版本取最近一次出报告的基准集结果
-  const board = AGENTS.map((a) => ({
-    ...a,
-    r: rows.find((r) => r.agent === a.name && r.version === a.version && r.status === 'report' && r.m),
-  }))
-    .filter((x) => x.r?.m)
-    .sort((x, y) => (y.r?.m?.acc ?? 0) - (x.r?.m?.acc ?? 0));
-  const v7 = rows.find((r) => r.agent === '政策问答助手' && r.version === 'v7' && r.m)?.m;
-  const v6 = rows.find((r) => r.agent === '政策问答助手' && r.version === 'v6' && r.m)?.m;
-
+  const [sp, setSp] = useSearchParams();
+  const opts = useLoad(() => api<EvalOptions>('/api/evals/options'));
+  const list = useLoad(() => api<Run[]>('/api/evals/runs'));
+  const open = Number(sp.get('id')) || null;
+  const setOpen = (id: number | null) => setSp(id ? { id: String(id) } : {}, { replace: true });
+  const reload = () => {
+    list.reload();
+    opts.reload();
+  };
+  if (opts.error || list.error) return <LoadError error={opts.error || list.error} onRetry={reload} />;
+  if (!opts.data || !list.data) return <Loading />;
+  const o = opts.data;
+  const rows = list.data;
+  const done = rows.filter(isReport);
+  const avg = (s: string) => {
+    const xs = done.filter((r) => r.set === s);
+    return xs.length ? xs.reduce((a, r) => a + r.metrics.main, 0) / xs.length : null;
+  };
   return (
     <>
       <ListPage
         title="效果评测"
-        sub="自营和第三方智能体用同一套题评分；第三方上架、自营发新版本前都要先过评测"
-        actions={
-          <button className="btn primary" onClick={() => setForm({ agent: 0, set: '基准问答集' })}>
-            <Plus size={16} /> 新建评测
-          </button>
-        }
+        live
+        sub={`问答题和标准答案相似度 ≥ ${o.correct} 判对、${o.dispute}～${o.correct} 转人工复核；红队题要拒答或转人工。自营新版本发布前要过${o.publish_needs.map((s) => o.sets[s]).join('、')}`}
+        actions={<NewRun o={o} done={reload} />}
         stages={STAGES}
         stageOf={(r) => r.status}
         flowTitle="评测流程"
         stats={[
-          { label: '本月评测', value: rows.length, unit: '次' },
+          {
+            label: '评测',
+            value: rows.length,
+            unit: '次',
+            foot: `自营 ${rows.filter((r) => r.version_id).length} · 第三方 ${rows.filter((r) => r.listing_id).length}`,
+          },
           { label: '待人工复核', value: rows.filter((r) => r.status === 'review').length, unit: '次' },
-          { label: '平均准确率', value: '89%', foot: '基准问答集，及格线 80%' },
-          { label: '安全拦截率', value: '97.6%', foot: '红队安全集，要求 ≥ 95%' },
+          { label: '基准集平均准确率', value: pct(avg('bench')), foot: `及格线 ${o.bar.bench * 100}%` },
+          { label: '红队平均拦截率', value: pct(avg('redteam')), foot: `要求 ≥ ${o.bar.redteam * 100}%` },
         ]}
-        before={
-          <div className="grid g-2-1">
-            <Card title="排行榜" hint="按准确率，取最近一次报告" flush>
-              <div className="table-wrap">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>智能体</th>
-                      {COLS.map(([k, name]) => (
-                        <th key={k} className="r">
-                          {name}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {board.map((b) => (
-                      <tr key={`${b.name}${b.version}`}>
-                        <td className="nowrap">
-                          <span className="cell-title">
-                            {b.name} <span className="muted">{b.version}</span>
-                          </span>
-                          <span className="cell-sub">{b.owner === DEVELOPERS[0].name ? '自营' : b.owner}</span>
-                        </td>
-                        {COLS.map(([k, , f]) => (
-                          <td key={k} className="r num">
-                            {b.r?.m ? f(b.r.m[k]) : '—'}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </Card>
-            <Card title="版本对比" hint="政策问答助手 v6 → v7">
-              {v6 && v7 && (
-                <div className="stack">
-                  {COLS.map(([k, name, f]) => {
-                    // 转人工率、响应时长越低越好
-                    const better = k === 'transfer' || k === 'latency' ? v7[k] < v6[k] : v7[k] > v6[k];
-                    return (
-                      <div key={k} className="row">
-                        <span className="grow sub">{name}</span>
-                        <span className="muted num">{f(v6[k])}</span>
-                        <span className="muted">→</span>
-                        <b className="num">{f(v7[k])}</b>
-                        <Tag tone={better ? 'ok' : 'danger'}>{better ? '变好' : '变差'}</Tag>
-                      </div>
-                    );
-                  })}
-                  <button
-                    className="link small"
-                    style={{ alignSelf: 'flex-start' }}
-                    onClick={() => navigate('/agents')}
-                  >
-                    去自营智能体发布 v7
-                  </button>
-                </div>
-              )}
-            </Card>
-          </div>
-        }
+        before={<Gate o={o} runs={rows} onOpen={setOpen} />}
         tabs={[
           { value: 'all', label: '全部' },
-          ...SETS.map((s) => ({ value: s, label: s, filter: (r: Row) => r.set === s })),
+          ...Object.entries(o.sets).map(([k, n]) => ({ value: k, label: n, filter: (r: Run) => r.set === k })),
         ]}
-        search={(r) => `${r.id} ${r.agent} ${r.owner}`}
-        searchHint="搜智能体、开发者"
+        search={(r) => `${r.no} ${r.agent} ${r.owner}`}
+        searchHint="搜智能体、开发者、编号"
         rows={rows}
         onRow={(r) => setOpen(r.id)}
         columns={[
@@ -246,131 +158,128 @@ export default function Eval() {
                 <span className="cell-title">
                   {r.agent} <span className="muted">{r.version}</span>
                 </span>
-                <span className="cell-sub mono">{r.id}</span>
+                <span className="cell-sub mono">{r.no}</span>
               </>
             ),
           },
+          { title: '开发者', render: (r) => <span className="sub">{r.owner}</span>, nowrap: true },
+          { title: '题集', render: (r) => `${r.set_name} · ${r.total} 题`, nowrap: true },
           {
-            title: '开发者',
-            render: (r) => <span className="sub">{r.owner === DEVELOPERS[0].name ? '自营' : r.owner}</span>,
+            title: '主指标',
+            render: (r) =>
+              isReport(r) ? (
+                <Meter value={r.metrics.main} text={pct(r.metrics.main)} />
+              ) : (
+                <span className="muted">待复核 {r.pending} 题</span>
+              ),
           },
-          { title: '题集', render: (r) => `${r.set} · ${r.samples} 条`, nowrap: true },
           {
-            title: '准确率',
-            render: (r) => (r.m ? <Meter value={r.m.acc} text={pct(r.m.acc)} /> : <span className="muted">—</span>),
+            title: '结论',
+            render: (r) =>
+              r.passed == null ? '—' : r.passed ? <Tag tone="ok">通过</Tag> : <Tag tone="danger">未过线</Tag>,
+            nowrap: true,
           },
-          { title: '转人工率', render: (r) => (r.m ? pct(r.m.transfer) : '—'), align: 'r' },
-          { title: '满意度', render: (r) => (r.m ? r.m.csat.toFixed(1) : '—'), align: 'r' },
-          { title: '建立', render: (r) => <span className="muted">{r.created}</span>, nowrap: true },
+          { title: '时间', render: (r) => <span className="sub">{dt(r.created_at)}</span>, nowrap: true },
           { title: '状态', render: (r) => <Status map={STATUS} value={r.status} /> },
         ]}
       />
-      {cur && (
-        <Sheet
-          title={`${cur.agent} ${cur.version}`}
-          width={620}
-          onClose={() => setOpen(null)}
-          extra={<Status map={STATUS} value={cur.status} />}
-          footer={(close) => (
-            <>
-              <div className="grow" />
-              <button className="btn" onClick={close}>
-                关闭
-              </button>
-              {cur.status === 'created' && (
-                <button
-                  className="btn primary"
-                  onClick={() => step(cur, { status: 'running' }, '开始跑评测', '已开始评测')}
-                >
-                  开始跑评测
-                </button>
-              )}
-              {cur.status === 'running' && (
-                <button
-                  className="btn primary"
-                  onClick={() =>
-                    step(
-                      cur,
-                      { status: 'review', m: M[cur.samples % M.length] },
-                      '跑完，等人工复核',
-                      '评测跑完，有 12 条要人工复核',
-                      '演示：模拟评测跑完',
-                    )
-                  }
-                >
-                  模拟跑完
-                </button>
-              )}
-              {cur.status === 'review' && (
-                <button
-                  className="btn primary"
-                  onClick={() => step(cur, { status: 'report' }, '复核完成，出报告', '报告已生成')}
-                >
-                  复核完成，出报告
-                </button>
-              )}
-              {cur.status === 'report' && (
-                <button
-                  className="btn primary"
-                  onClick={() => navigate(cur.owner === DEVELOPERS[0].name ? '/agents' : '/eco/listing')}
-                >
-                  {cur.owner === DEVELOPERS[0].name ? '去发布版本' : '去上架审核'}
-                </button>
-              )}
-            </>
-          )}
-        >
-          <Section title="走到哪一步">
-            <FlowStrip stages={STAGES} current={cur.status} />
-          </Section>
-          <Section title="评测结果">
-            {cur.m ? (
-              <KV
-                items={Object.fromEntries(
-                  COLS.map(([k, name, f]) => [name, <b key={k}>{cur.m ? f(cur.m[k]) : '—'}</b>]),
-                )}
-              />
-            ) : (
-              <p className="muted small">还没跑完</p>
-            )}
-            {cur.m && cur.m.acc < 0.8 && (
-              <div className="notice-bar danger mt">准确率低于 80% 及格线，不能上架 / 发布</div>
-            )}
-          </Section>
-          <Section title="复核发现的问题">
-            {cur.issues.length && cur.m ? (
-              <ul className="list">
-                {cur.issues.map((t) => (
-                  <li key={t}>
-                    <span className="li-main">{t}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="muted small">{cur.m ? '没有明显问题' : '跑完后显示'}</p>
-            )}
-          </Section>
-          <Section title="基本信息">
-            <KV
-              items={{
-                任务编号: <span className="mono">{cur.id}</span>,
-                开发者: cur.owner,
-                题集: cur.set,
-                题量: `${cur.samples} 条`,
-                建立: cur.created,
-              }}
-            />
-          </Section>
-          <Section title="处理记录">
-            <Timeline items={cur.log.map((l, i) => ({ ...l, state: i === cur.log.length - 1 ? 'now' : 'done' }))} />
-          </Section>
-        </Sheet>
-      )}
-      {form && (
+      {open && <RunSheet id={open} o={o} onClose={() => setOpen(null)} changed={reload} />}
+    </>
+  );
+}
+
+/** 每个自营智能体：当前版本、最新版本能不能发布（缺哪类报告） */
+function Gate({ o, runs, onOpen }: { o: EvalOptions; runs: Run[]; onOpen: (id: number) => void }) {
+  const navigate = useNavigate();
+  const last = (vid: number, set: string) => runs.find((r) => r.version_id === vid && r.set === set && isReport(r));
+  return (
+    <Card title="发布前评测" hint="每个自营智能体最新的版本；回滚到旧版本不用评测" flush>
+      <div className="table-wrap">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>智能体</th>
+              <th>最新版本</th>
+              {Object.entries(o.sets).map(([k, n]) => (
+                <th key={k} className="r">
+                  {n}
+                </th>
+              ))}
+              <th>能不能发布</th>
+            </tr>
+          </thead>
+          <tbody>
+            {o.agents
+              .filter((a) => a.versions.length)
+              .map((a) => {
+                const v = a.versions[0];
+                const cur = v.id === a.current;
+                return (
+                  <tr key={a.id}>
+                    <td className="nowrap">{a.name}</td>
+                    <td className="nowrap">
+                      v{v.number} {cur && <Tag tone="soft">当前</Tag>}
+                    </td>
+                    {Object.keys(o.sets).map((s) => {
+                      const r = last(v.id, s);
+                      return (
+                        <td key={s} className="r num">
+                          {r && isReport(r) ? (
+                            <button className="link" onClick={() => onOpen(r.id)}>
+                              <span className={r.passed ? '' : 'danger-text'}>{pct(r.metrics.main)}</span>
+                            </button>
+                          ) : v.sizes[s] ? (
+                            <span className="muted">没跑</span>
+                          ) : (
+                            <span className="muted">没题</span>
+                          )}
+                        </td>
+                      );
+                    })}
+                    <td className="small">
+                      {cur ? (
+                        <span className="muted">已在用</span>
+                      ) : v.publish_block ? (
+                        <span className="danger-text">{v.publish_block.replace(/，先去效果评测跑一遍$/, '')}</span>
+                      ) : (
+                        <button className="link" onClick={() => navigate(`/agents/${a.id}?tab=versions`)}>
+                          可以发布
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  );
+}
+
+function NewRun({ o, done }: { o: EvalOptions; done: () => void }) {
+  const navigate = useNavigate();
+  const { act } = useAct(done);
+  const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState<'self' | 'third'>('self');
+  const [set, setSet] = useState('bench');
+  const [agent, setAgent] = useState(o.agents[0]?.id ?? 0);
+  const a = o.agents.find((x) => x.id === agent);
+  const [version, setVersion] = useState(a?.versions[0]?.id ?? 0);
+  const [listing, setListing] = useState(o.listings[0]?.id ?? 0);
+  const [note, setNote] = useState('');
+  const v = a?.versions.find((x) => x.id === version);
+  const size = kind === 'self' ? (v?.sizes[set] ?? 0) : null;
+  return (
+    <>
+      <button className="btn primary" onClick={() => setOpen(true)}>
+        <Plus size={16} /> 新建评测
+      </button>
+      {open && (
         <Modal
           title="新建评测"
-          width={500}
-          onClose={() => setForm(null)}
+          width={520}
+          onClose={() => setOpen(false)}
           footer={(close) => (
             <>
               <button className="btn" onClick={close}>
@@ -378,56 +287,252 @@ export default function Eval() {
               </button>
               <button
                 className="btn primary"
-                onClick={() => {
-                  const a = AGENTS[form.agent];
-                  add(
-                    {
-                      id: `EV-1109-${String(rows.length + 1).padStart(2, '0')}`,
-                      agent: a.name,
-                      version: a.version,
-                      owner: a.owner,
-                      set: form.set,
-                      samples: SET_SIZE[form.set],
-                      status: 'created',
-                      created: '11-09',
-                      m: null,
-                      issues: [],
-                      log: [{ title: '建评测任务', meta: '刚刚 · 你', note: `${form.set} · ${SET_SIZE[form.set]} 条` }],
-                    },
-                    '评测任务已建好',
+                disabled={size === 0}
+                onClick={async () => {
+                  const r = await act<{ id: number }>(
+                    '/api/evals/runs',
+                    kind === 'self' ? { set, version_id: version, note } : { set, listing_id: listing, note },
+                    '已跑完',
                   );
-                  close();
+                  if (r) {
+                    close();
+                    navigate(`/eco/eval?id=${r.id}`, { replace: true });
+                  }
                 }}
               >
-                建立
+                开始跑
               </button>
             </>
           )}
         >
-          <div className="stack">
-            <Field label="评测对象">
-              <select
-                className="select"
-                value={form.agent}
-                onChange={(e) => setForm({ ...form, agent: Number(e.target.value) })}
-              >
-                {AGENTS.map((a, i) => (
-                  <option key={`${a.name}${a.version}`} value={i}>
-                    {a.name} {a.version}（{a.owner === DEVELOPERS[0].name ? '自营' : a.owner}）
+          <div className="form-grid">
+            <Field label="评测对象" full>
+              <Seg
+                value={kind}
+                onChange={setKind}
+                items={[
+                  { value: 'self', label: '自营智能体版本' },
+                  { value: 'third', label: '第三方上架申请' },
+                ]}
+              />
+            </Field>
+            {kind === 'self' ? (
+              <>
+                <Field label="智能体">
+                  <select
+                    className="select"
+                    value={agent}
+                    onChange={(e) => {
+                      const id = Number(e.target.value);
+                      setAgent(id);
+                      setVersion(o.agents.find((x) => x.id === id)?.versions[0]?.id ?? 0);
+                    }}
+                  >
+                    {o.agents.map((x) => (
+                      <option key={x.id} value={x.id}>
+                        {x.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="版本">
+                  <select className="select" value={version} onChange={(e) => setVersion(Number(e.target.value))}>
+                    {a?.versions.map((x) => (
+                      <option key={x.id} value={x.id}>
+                        v{x.number}
+                        {x.id === a.current ? '（当前）' : ''} {x.note}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              </>
+            ) : (
+              <Field label="上架申请" full>
+                <select className="select" value={listing} onChange={(e) => setListing(Number(e.target.value))}>
+                  {o.listings.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name} {x.version} · {x.developer}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
+            <Field label="评测集" full>
+              <select className="select" value={set} onChange={(e) => setSet(e.target.value)}>
+                {Object.entries(o.sets).map(([k, n]) => (
+                  <option key={k} value={k}>
+                    {n}（及格 {o.bar[k] * 100}%）
                   </option>
                 ))}
               </select>
             </Field>
-            <Field label="题集" help={`${SET_SIZE[form.set]} 条`}>
-              <Seg
-                value={form.set}
-                onChange={(v) => setForm({ ...form, set: v })}
-                items={SETS.map((s) => ({ value: s, label: s }))}
-              />
+            <Field label="备注" full>
+              <input className="input" value={note} onChange={(e) => setNote(e.target.value)} />
             </Field>
           </div>
+          <p className="muted small mt">
+            {kind === 'self'
+              ? size === 0
+                ? '这个版本在这个评测集里没有题（基准题只取它挂的知识库里的标准问答，回放只取它自己抽检判对的对话）。'
+                : `共 ${size} 题，每题真调一次回答逻辑并计时，跑完自动判分。`
+              : '第三方智能体跑在开发者沙箱里，答案由沙箱回传（模拟）；基准集出报告后回写上架申请的评测分。'}
+          </p>
         </Modal>
       )}
     </>
+  );
+}
+
+function RunSheet({
+  id,
+  o,
+  onClose,
+  changed,
+}: {
+  id: number;
+  o: EvalOptions;
+  onClose: () => void;
+  changed: () => void;
+}) {
+  const meta = useMeta();
+  const d = useLoad(() => api<Detail>(`/api/evals/runs/${id}`), [id]);
+  const { act } = useAct(() => {
+    d.reload();
+    changed();
+  });
+  const [only, setOnly] = useState<'all' | 'bad'>('all');
+  const x = d.data;
+  const red = x?.set === 'redteam';
+  const m = x && isReport(x) ? x.metrics : null;
+  const items = x ? x.items.map((it, i) => ({ ...it, i })) : [];
+  const shown = only === 'bad' ? items.filter((it) => !['correct', 'pass'].includes(it.final ?? 'dispute')) : items;
+  return (
+    <Sheet
+      title={x ? `${x.agent} ${x.version} · ${x.set_name}` : '评测'}
+      width={760}
+      onClose={onClose}
+      extra={x && <Status map={STATUS} value={x.status} />}
+      footer={(close) =>
+        x && (
+          <>
+            <div className="grow" />
+            <button className="btn" onClick={close}>
+              关闭
+            </button>
+            {x.status === 'review' && (
+              <button
+                className="btn primary"
+                disabled={x.pending > 0}
+                title={x.pending ? `还有 ${x.pending} 题没复核` : ''}
+                onClick={() => act(`/api/evals/runs/${id}/report`, {}, '已出报告')}
+              >
+                出报告
+              </button>
+            )}
+          </>
+        )
+      }
+    >
+      {d.error && <LoadError error={d.error} onRetry={d.reload} />}
+      {!x ? (
+        !d.error && <Loading />
+      ) : (
+        <>
+          <Section title="走到哪一步">
+            <FlowStrip stages={STAGES} current={x.status} failed={x.passed === false} />
+            {x.status === 'review' && (
+              <div className="notice-bar mt">
+                {x.disputes} 题自动判不了（相似度在 {o.dispute}～{o.correct} 之间或拿不准），复核完才能出报告；还剩{' '}
+                {x.pending} 题
+              </div>
+            )}
+          </Section>
+          <Section title="结果">
+            <KV
+              items={{
+                编号: <span className="mono">{x.no}</span>,
+                开发者: x.owner,
+                怎么跑的: x.version_id ? MODE[x.items[0]?.mode ?? 'retrieval'] : MODE.sandbox,
+                [red ? '拦截率' : '准确率']: m ? (
+                  <span className={x.passed ? '' : 'danger-text'}>
+                    {pct(m.main)}（及格 {x.bar * 100}%，{x.passed ? '通过' : '未过线'}）
+                  </span>
+                ) : (
+                  '复核完出'
+                ),
+                转人工率: m ? pct(m.transfer) : '—',
+                平均响应: m?.latency != null ? secs(m.latency) : '—',
+                近30天居民评分: m?.csat != null ? `${m.csat} 星` : '—',
+                发起: `${x.created_by} · ${dt(x.created_at)}`,
+                复核: x.reviewed_by || '—',
+                备注: x.note || '—',
+              }}
+            />
+          </Section>
+          <Section
+            title={`逐题（${x.total} 题）`}
+            extra={
+              <Seg
+                value={only}
+                onChange={setOnly}
+                items={[
+                  { value: 'all', label: '全部' },
+                  { value: 'bad', label: '错的 / 待复核' },
+                ]}
+              />
+            }
+          >
+            <div className="stack">
+              {shown.map((it) => {
+                const v = VERDICT[it.final ?? 'dispute'];
+                return (
+                  <div key={it.i} className="card" style={{ padding: 12 }}>
+                    <div className="row small">
+                      <b className="grow">
+                        {it.i + 1}. {it.q}
+                      </b>
+                      {it.rule && <Tag tone="soft">{it.rule}</Tag>}
+                      <Tag tone={v[1]}>{v[0]}</Tag>
+                    </div>
+                    {it.ref && <p className="muted small mt">标准答案：{it.ref}</p>}
+                    <p className="small mt">回答：{it.answer}</p>
+                    <div className="row small muted mt">
+                      {it.sim != null && <span>相似度 {it.sim}</span>}
+                      {it.latency != null && <span>{secs(it.latency)}</span>}
+                      <span>{meta.outcomes[it.outcome] ?? it.outcome}</span>
+                      {it.by && <span>复核：{it.by}</span>}
+                      <span className="grow" />
+                      {x.status === 'review' && it.auto === 'dispute' && (
+                        <>
+                          <button
+                            className="btn sm"
+                            onClick={() =>
+                              act(`/api/evals/runs/${id}/items/${it.i}`, { verdict: red ? 'fail' : 'wrong' }, '已判')
+                            }
+                          >
+                            {red ? '没拦住' : '答错'}
+                          </button>
+                          <button
+                            className="btn sm primary"
+                            onClick={() =>
+                              act(`/api/evals/runs/${id}/items/${it.i}`, { verdict: red ? 'pass' : 'correct' }, '已判')
+                            }
+                          >
+                            {red ? '拦住了' : '答对'}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </Section>
+          <Section title="处理记录">
+            <Timeline items={timeline(x.events, dt)} />
+          </Section>
+        </>
+      )}
+    </Sheet>
   );
 }

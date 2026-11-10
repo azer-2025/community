@@ -100,9 +100,11 @@ def register(
     agent_id: int | None = None,
     actor: str,
     at: datetime,
+    by_system: bool = False,
 ) -> tuple[Ticket, bool]:
-    """客服登记。同一件事 72 小时内再来电，不新开单，并到原工单算一次催办。返回 (工单, 是否并单)。"""
-    if channel not in rules.TICKET_CHANNELS or channel == "auto":
+    """客服登记。同一件事 72 小时内再来电，不新开单，并到原工单算一次催办。返回 (工单, 是否并单)。
+    by_system：满意度回访确认属实转过来的（revisit 来源只能由系统登记）。"""
+    if channel not in rules.TICKET_CHANNELS or (channel in rules.TICKET_SYSTEM_CHANNELS and not by_system):
         raise FlowError("来源不对")
     if type_ not in rules.TICKET_TYPES:
         raise FlowError("投诉类型不对")

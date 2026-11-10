@@ -16,15 +16,19 @@ from .routers import (
     dashboard,
     eco,
     emergency,
+    evals,
     feedback,
     finance,
+    growth,
     hubapi,
     kb,
     library,
+    market,
     onboard,
     pricing,
     reports,
     risk,
+    sat,
     service,
     tenants,
 )
@@ -61,6 +65,10 @@ for r in (
     pricing,
     eco,
     hubapi,
+    growth,
+    market,
+    sat,
+    evals,
 ):
     app.include_router(r.router)
 
