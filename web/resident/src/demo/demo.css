@@ -433,7 +433,7 @@
 
 /* 消息 */
 .dm-msgs {
-  padding: 4px 20px 0;
+  padding: 4px 4px 0;
 }
 .dm-me {
   display: flex;
@@ -3303,4 +3303,466 @@ button.dm-lf-card:active {
 }
 .dm-link .dm-tx {
   padding: 0;
+}
+/* 生活助手 · 下单与订单（D-115：服务和订单在运营端，运营平台一动这里隔几秒跟着变） */
+.dm-od-bar small {
+  font-size: calc(13px * var(--s));
+  color: var(--l2);
+}
+.dm-od-strip {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 -6px;
+  padding: 2px 16px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  touch-action: pan-x;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 16px;
+}
+.dm-od-strip::-webkit-scrollbar {
+  display: none;
+}
+.dm-od {
+  flex: none;
+  width: 168px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 13px 14px 14px !important;
+  border-radius: 20px;
+  text-align: left;
+  background: #fff !important;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.08),
+    0 6px 18px rgba(0, 0, 0, 0.05);
+  transition: transform 0.12s ease-out;
+}
+.dm-od:active {
+  transform: scale(0.97);
+}
+.dm-od-s {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+  padding: 3px 8px 3px 6px;
+  border-radius: 9px;
+  font-size: calc(12.5px * var(--s));
+  font-weight: 600;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 13%, #fff);
+}
+.dm-od-s em {
+  font-style: normal;
+  margin-left: 2px;
+  color: var(--bad);
+}
+.dm-od b {
+  max-width: 100%;
+  font-size: calc(15.5px * var(--s));
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dm-od small {
+  max-width: 100%;
+  font-size: calc(12.5px * var(--s));
+  color: var(--l2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dm-lf-tags .dm-lf-rate {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #b07800;
+  background: rgba(245, 180, 0, 0.14);
+  font-weight: 600;
+}
+.dm-lf-off-t {
+  margin: 26px 20px 10px;
+}
+.dm-lf-off {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 16px;
+}
+.dm-lf-off span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 11px;
+  border-radius: 12px;
+  font-size: calc(13.5px * var(--s));
+  color: var(--l3);
+  background: rgba(60, 60, 67, 0.06);
+}
+/* 预约：日子一行横滑，钟点四列 */
+.dm-bk-days {
+  display: flex;
+  gap: 8px;
+  margin: 0 -20px;
+  padding: 2px 20px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+.dm-bk-days::-webkit-scrollbar {
+  display: none;
+}
+.dm-bk-days button {
+  flex: none;
+  width: 62px;
+  padding: 9px 0 8px !important;
+  border-radius: 16px;
+  background: var(--fill2) !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    transform 0.15s var(--spring);
+}
+.dm-bk-days button b {
+  font-size: calc(15px * var(--s));
+  font-weight: 600;
+}
+.dm-bk-days button small {
+  font-size: calc(12px * var(--s));
+  color: var(--l2);
+  font-variant-numeric: tabular-nums;
+}
+.dm-bk-days button.on {
+  background: var(--link) !important;
+  color: #fff !important;
+}
+.dm-bk-days button.on small {
+  color: rgba(255, 255, 255, 0.8);
+}
+.dm-bk-days button:active,
+.dm-bk-hours button:active {
+  transform: scale(0.94);
+}
+.dm-bk-days button:disabled,
+.dm-bk-hours button:disabled {
+  opacity: 0.35;
+}
+.dm-bk-hours {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+  animation: dm-fade 0.25s ease-out;
+}
+.dm-bk-hours button {
+  height: 42px;
+  border-radius: 13px;
+  background: var(--fill2) !important;
+  font-size: calc(15px * var(--s));
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    box-shadow 0.2s,
+    transform 0.15s var(--spring);
+}
+.dm-bk-hours button.on {
+  background: color-mix(in srgb, var(--link) 12%, #fff) !important;
+  color: var(--link) !important;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1.5px var(--link);
+}
+.dm-bk-note {
+  margin: 10px 4px 0;
+  font-size: calc(12.5px * var(--s));
+  line-height: 1.5;
+  color: var(--l2);
+  text-align: center;
+}
+@keyframes dm-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+/* 订单详情 */
+.dm-os-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--c) 9%, #fff);
+}
+.dm-os-ic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--c);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--c) 35%, transparent);
+  animation: dm-pop 0.45s var(--spring) both;
+}
+.dm-os-hero .dm-lf-t b {
+  font-size: calc(20px * var(--s));
+  font-weight: 700;
+  color: var(--c);
+}
+.dm-os-hero .dm-lf-t small {
+  white-space: normal;
+  color: var(--l1);
+  font-size: calc(14px * var(--s));
+}
+.dm-os-late {
+  font-style: normal;
+  margin-left: 8px;
+  vertical-align: 2px;
+  font-size: calc(12px * var(--s));
+  font-weight: 600;
+  color: #fff;
+  background: var(--bad);
+  padding: 2px 7px;
+  border-radius: 7px;
+}
+.dm-os-steps {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 2px 4px;
+  display: flex;
+}
+.dm-os-steps li {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+  color: var(--l3);
+}
+/* 节点之间的连线：从上一个点连到这个点 */
+.dm-os-steps li + li::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 50%;
+  width: 100%;
+  height: 2px;
+  background: var(--fill);
+}
+.dm-os-steps li.on::before,
+.dm-os-steps li.now::before {
+  background: var(--link);
+}
+.dm-os-steps i {
+  position: relative;
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--fill);
+}
+.dm-os-steps li.on i {
+  background: var(--link);
+  box-shadow: none;
+}
+.dm-os-steps li.now i {
+  box-shadow: inset 0 0 0 2px var(--link);
+  animation: dm-ring 1.8s ease-out infinite;
+}
+.dm-os-steps b {
+  font-size: calc(11.5px * var(--s));
+  font-weight: 500;
+  white-space: nowrap;
+}
+.dm-os-steps li.on b,
+.dm-os-steps li.now b {
+  color: var(--l1);
+}
+.dm-os-steps small {
+  min-height: 1.3em;
+  font-size: calc(10.5px * var(--s));
+  color: var(--l2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.dm-os-no {
+  font-variant-numeric: tabular-nums;
+  color: var(--l2);
+}
+.dm-os-rate {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dm-os-stars {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.dm-os-stars button {
+  color: var(--l3);
+  transition:
+    color 0.15s,
+    transform 0.3s var(--spring);
+}
+.dm-os-stars button.on {
+  color: #ffb800;
+  transform: scale(1.08);
+}
+.dm-os-stars button.on svg {
+  fill: currentColor;
+}
+.dm-os-stars button:active {
+  transform: scale(0.88);
+}
+.dm-os-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--fill2);
+  font: inherit;
+  font-size: calc(15px * var(--s));
+  line-height: 1.5;
+  resize: none;
+  outline: none;
+  transition: box-shadow 0.2s;
+}
+.dm-os-input:focus {
+  box-shadow: inset 0 0 0 1.5px var(--link);
+}
+.dm-os-form {
+  margin-top: 6px;
+  animation: dm-fade 0.25s ease-out;
+}
+.dm-os-form .dm-lf-st {
+  margin-top: 16px;
+}
+.dm-os-reasons {
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  background: var(--fill2);
+  overflow: hidden;
+}
+.dm-os-reasons button {
+  height: 50px;
+  font-size: calc(16px * var(--s));
+  color: var(--bad) !important;
+  transition: background 0.15s;
+}
+.dm-os-reasons button + button {
+  box-shadow: 0 -0.5px 0 var(--line);
+}
+.dm-os-reasons button:active {
+  background: rgba(0, 0, 0, 0.05) !important;
+}
+.dm-os-link {
+  display: block;
+  margin: 12px auto 0;
+  font-size: calc(15px * var(--s));
+  color: var(--link) !important;
+}
+.dm-os-more {
+  display: flex;
+  gap: 8px;
+  margin-top: 18px;
+}
+.dm-os-more button {
+  flex: 1;
+  height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 23px;
+  background: var(--fill2) !important;
+  font-size: calc(14.5px * var(--s));
+  font-weight: 500;
+  transition: transform 0.15s var(--spring);
+}
+.dm-os-more button:active {
+  transform: scale(0.95);
+}
+.dm-os-more .dm-os-bad {
+  color: var(--bad) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dm-bk-hours,
+  .dm-os-form,
+  .dm-os-ic,
+  .dm-os-steps li.now i {
+    animation: none;
+  }
+}
+/* 意见反馈（设置页「反馈问题」、对话里「回答不对」，D-115） */
+.dm-fb .dm-lf-st {
+  margin-top: 6px;
+}
+.dm-fb-q {
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--fill2);
+  font-size: calc(14px * var(--s));
+  line-height: 1.55;
+  color: var(--l2);
+}
+.dm-fb-q p {
+  margin: 0;
+}
+.dm-fb-q p + p {
+  margin-top: 4px;
+}
+.dm-fb-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.dm-fb-tags button {
+  height: 38px;
+  padding: 0 16px !important;
+  border-radius: 19px;
+  background: var(--fill2) !important;
+  font-size: calc(15px * var(--s));
+  transition:
+    background 0.2s,
+    color 0.2s,
+    box-shadow 0.2s,
+    transform 0.15s var(--spring);
+}
+.dm-fb-tags button:active {
+  transform: scale(0.95);
+}
+.dm-fb-tags button.on {
+  background: color-mix(in srgb, var(--link) 12%, #fff) !important;
+  color: var(--link) !important;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1.5px var(--link);
+}
+.dm-fb-go {
+  margin-top: 14px;
+}
+.dm-set-scroll .dm-fb {
+  padding: 4px 4px 0;
 }

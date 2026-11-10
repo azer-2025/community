@@ -65,6 +65,7 @@
 | `MCP_GATEWAY_URL` | 默认 `http://127.0.0.1:8200/mcp` |
 | `MCP_GATEWAY_TOKEN` | 智能体令牌：运行时连网关时带上，没有或已停用网关返回 401（A2-13）。管理后台「审计与计量 → 智能体令牌」或 `python -m app.agent.token` 签发，见 `agents/README.md`「新增一个智能体」 |
 | `SERVICE_TOKEN` | 服务令牌：MCP 网关和业务 MCP 调中台内部接口 `/api/internal/*` 用，中台和 MCP 服务配同一个值；本机用开发默认值即可（A2-06，D-110） |
+| `OPERATOR_URL`、`OPERATOR_TOKEN`、`OPERATOR_COMMUNITY` | 中台调运营端（`operator/`）开放接口 `/api/open/*`：生活助手的服务、下单、订单（D-115）。本机默认 `http://127.0.0.1:8300`、开发默认令牌、`澍园小区`；运营端没起时生活助手返回 502「运营平台连不上」 |
 | `GATEWAY_RATE_LIMIT` | 网关：每个智能体每分钟最多调几次工具，默认 60，超了返回 `rate_limited`（A2-20，D-112） |
 | `IDEMPOTENCY_TTL_HOURS` | 中台：写类工具的幂等键保留多久，默认 24 小时（A2-21，D-112） |
 | `RESIDENT_TOKEN_TTL_HOURS` | 中台：居民会话令牌有效期，默认 720 小时（30 天）。用 `SECRET_KEY` 派生的密钥签名，换 `SECRET_KEY` 后居民要重新登录（A2-17，D-112） |
@@ -84,6 +85,7 @@
 | `STORAGE_SECRET_KEY` | 对象存储（RustFS）的密钥 | A | 服务器 `.env`；本机用开发默认值即可。`DEV_MODE=0` 时还是默认值，后端拒绝启动 |
 | `MCP_GATEWAY_TOKEN` | 智能体令牌（A2-13），网关按它认智能体、限定可调用的服务 | A 签发 | 服务器 `.env`；本机用 `python -m app.agent.token` 自己签 |
 | `SERVICE_TOKEN` | 服务令牌：中台内部接口 `/api/internal/*` 只认它（A2-06、A2-07） | A | 服务器 `.env`，中台和 MCP 服务读同一个；本机用开发默认值即可。没设或还是默认值时部署脚本拒绝部署，`DEV_MODE=0` 时后端拒绝启动 |
+| `OPERATOR_TOKEN` | 运营端开放接口 `/api/open/*` 只认它：中台带着居民编号来查服务、下单（D-115） | A | 服务器 `.env`，中台和运营端读同一个；本机用开发默认值即可。没设或还是默认值时部署脚本拒绝部署，`DEV_MODE=0` 时中台拒绝启动 |
 | `DEPLOY_SSH_KEY` | 合并后自动部署用的 SSH 私钥（A2-05），在服务器上只能执行部署脚本 | A | GitHub 仓库 Actions Secrets；不在任何人电脑上留存，换法见 `docs/deploy.md`「自动部署怎么接的」 |
 
 **怎么给**：A 当面或用私聊发给对方，不贴进 Issue、PR、提交信息、截图和聊天群。对方收到后设成本机用户环境变量，不要存进仓库目录下的文件（`.env` 除外，它被 `.gitignore` 排除）。

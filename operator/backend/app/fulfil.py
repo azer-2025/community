@@ -128,7 +128,17 @@ def _to_manual(db: Session, o: ServiceOrder, note: str, at: datetime) -> None:
 
 
 def create_order(
-    db: Session, community_id: int, service: str, resident: str, address: str, mode: str, at: datetime, appoint_in=120
+    db: Session,
+    community_id: int,
+    service: str,
+    resident: str,
+    address: str,
+    mode: str,
+    at: datetime,
+    appoint_in=120,
+    *,
+    actor="居民（模拟）",
+    hub_resident_id: int | None = None,
 ) -> ServiceOrder:
     if service not in rules.SERVICES:
         raise FlowError("没有这个服务项目")
@@ -150,6 +160,7 @@ def create_order(
         no=f"DD{(at + CN):%y%m%d}{seq:05d}",
         community_id=c.id,
         resident=resident,
+        hub_resident_id=hub_resident_id,
         address=address,
         service=service,
         category=category,
@@ -166,7 +177,7 @@ def create_order(
         db,
         "order",
         o.id,
-        "居民（模拟）",
+        actor,
         "下单",
         f"{service} · ¥{price:g} · 约 {(o.appointment_at + CN):%m-%d %H:%M} 上门",
         at,
@@ -382,9 +393,18 @@ def tick(db: Session, now: datetime | None = None) -> int:
 
 
 def open_complaint(
-    db: Session, o: ServiceOrder, source: str, content: str, at: datetime, ticket: Ticket | None = None
+    db: Session,
+    o: ServiceOrder,
+    source: str,
+    content: str,
+    at: datetime,
+    ticket: Ticket | None = None,
+    *,
+    channel: str | None = None,
+    actor: str | None = None,
 ) -> Complaint:
-    """ticket：客服工单分派过来的。差评 / 超时 / 派单页转的没经过客服，系统补一张工单，客服照样联系居民、回访。"""
+    """ticket：客服工单分派过来的。差评 / 超时 / 派单页转的没经过客服，系统补一张工单，客服照样联系居民、回访。
+    居民在居民端自己投诉的，channel 传 app、actor 传居民，补的工单记成 App 渠道（D-115）。"""
     from . import care  # care 依赖本模块（分派到服务商时调这里），反过来只在这里用到
 
     if not o.provider_id:
@@ -399,8 +419,9 @@ def open_complaint(
     c = Complaint(order_id=o.id, provider_id=o.provider_id, source=source, content=content, created_at=at)
     db.add(c)
     db.flush()
-    c.ticket = ticket or care.auto_ticket(db, c, at)
-    log(db, "complaint", c.id, "系统" if source != "resident" else "客服", rules.COMPLAINT_SOURCES[source], content, at)
+    c.ticket = ticket or care.auto_ticket(db, c, at, channel)
+    who = actor or ("系统" if source != "resident" else "客服")
+    log(db, "complaint", c.id, who, rules.COMPLAINT_SOURCES[source], content, at)
     log(db, "order", o.id, "系统", "转投诉", f"投诉 #{c.id}：{content}", at, o.provider_id)
     return c
 

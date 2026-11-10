@@ -1,11 +1,14 @@
-"""生活助手（B，docs/life.md、docs/rules/life.md）：服务商录入校验、编号、状态变更（B2-49），居民端服务列表（B2-50）。"""
+"""生活助手（B，docs/life.md、docs/rules/life.md）：服务商录入校验、编号、状态变更（B2-49）。
+
+居民端的服务列表、下单改由运营端提供（D-115，`routers/life.py` 转调），不再读这里的价目。
+"""
 
 from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..models.life import LifePrice, LifeProvider
-from ..rules.life import CATALOG, CODE_PREFIX, ITEMS, LISTED, NEEDS_WORKER, STATUS
+from ..rules.life import CODE_PREFIX, ITEMS, LISTED, NEEDS_WORKER, STATUS
 
 
 def next_code(db: Session) -> str:
@@ -45,7 +48,3 @@ def change_status(provider: LifeProvider, to: str) -> str:
         raise HTTPException(400, problem)
     provider.status = to
     return before
-
-
-def catalog_order() -> dict[str, int]:
-    return {item: i for i, item in enumerate(item for items in CATALOG.values() for item, _ in items)}

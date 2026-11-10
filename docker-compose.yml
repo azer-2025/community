@@ -12,3 +12,5 @@ include:
     project_directory: .
   - path: deploy/compose/storage.yml
     project_directory: .
+  - path: deploy/compose/operator.yml
+    project_directory: .

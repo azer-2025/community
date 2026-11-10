@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from .. import rules
 from ..db import get_db
 from ..deps import audit, module
+from ..hub import Hub, get_hub, pull_feedback
 from ..models import Agent, Feedback, User
 from ..serial import feedback_out
 from ..services import similarity
@@ -155,3 +156,15 @@ def create(body: CreateIn, user: User = Depends(module("feedback")), db: Session
     audit(db, user, "feedback", "代录反馈", body.content[:40])
     db.commit()
     return {"id": f.id}
+
+
+@router.post("/hub/pull")
+def pull_hub(
+    user: User = Depends(module("feedback", write=True)), db: Session = Depends(get_db), hub: Hub = Depends(get_hub)
+):
+    """把居民在居民端新提的反馈从中台拉过来（D-115）；页面打开时调一次。中台连不上返回 502，页面照实提示。"""
+    n = pull_feedback(db, hub)
+    if n:
+        audit(db, user, "feedback", "拉取居民端反馈", "", f"{n} 条")
+    db.commit()
+    return {"imported": n}

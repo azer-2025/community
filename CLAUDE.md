@@ -90,6 +90,7 @@
   | `web/resident/` | `resident-build` |
   | `web/merchant/` | `merchant-build` |
   | `web/enterprise/` | `enterprise-build` |
+  | `operator/` | `operator-test`、`operator-build`（运营端，D-211） |
 
   新端建目录时，由 A 照 `ci-merchant.yml` 加一个 workflow 并补进上表；各端 `package.json` 要有 `lint`（`biome ci .`）和 `build`（`tsc --noEmit && vite build`）。
 - 提交信息格式：`类型: 摘要`，摘要用中文写清改了什么。

@@ -247,6 +247,8 @@ export interface Feedback {
   id: number;
   source: string;
   source_name: string;
+  /** 居民在居民端提的（从中台拉来的，D-115），不是演示数据 */
+  from_hub: boolean;
   community: Brief | null;
   agent: Brief | null;
   conversation_id: number | null;

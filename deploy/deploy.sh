@@ -30,6 +30,12 @@ if [ -z "$service_token" ] || [ "$service_token" = "dev-service-token" ]; then
   echo ".env 里没有设 SERVICE_TOKEN 或还是开发默认值：填 openssl rand -hex 32 生成的随机串（见 docs/deploy.md）" >&2
   exit 1
 fi
+# 运营端开放接口能替居民下单、看订单（D-115），令牌同样不能用仓库里公开的默认值
+operator_token="$(grep -E '^OPERATOR_TOKEN=' .env | cut -d= -f2- || true)"
+if [ -z "$operator_token" ] || [ "$operator_token" = "dev-operator-token" ]; then
+  echo ".env 里没有设 OPERATOR_TOKEN 或还是开发默认值：填 openssl rand -hex 32 生成的随机串（见 docs/deploy.md）" >&2
+  exit 1
+fi
 if ! git diff --quiet || ! git diff --cached --quiet; then
   echo "服务器上的仓库有未提交的改动，不能部署；改动应该走 PR，先看 git status" >&2
   exit 1

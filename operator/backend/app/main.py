@@ -18,6 +18,7 @@ from .routers import (
     emergency,
     feedback,
     finance,
+    hubapi,
     kb,
     library,
     onboard,
@@ -59,6 +60,7 @@ for r in (
     care,
     pricing,
     eco,
+    hubapi,
 ):
     app.include_router(r.router)
 

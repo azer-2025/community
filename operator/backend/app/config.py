@@ -13,3 +13,10 @@ WEB_DIST = BASE.parent / "web" / "dist"
 LLM_API_KEY = os.getenv("DEEPSEEK_API_KEY", "")
 LLM_BASE_URL = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
 LLM_MODEL = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
+# 中台调运营端开放接口（/api/open/*）用的服务令牌，中台配同一个 OPERATOR_TOKEN（D-115）
+DEV_OPEN_TOKEN = "dev-operator-token"
+OPEN_TOKEN = os.getenv("OPERATOR_TOKEN", DEV_OPEN_TOKEN)
+# 运营端调中台内部接口（/api/internal/*）拿居民反馈、AI 真实用量（D-115）：令牌是中台的 SERVICE_TOKEN
+HUB_URL = os.getenv("HUB_URL", "http://127.0.0.1:8100")
+HUB_TOKEN = os.getenv("HUB_TOKEN", "dev-service-token")
+HUB_COMMUNITY = os.getenv("HUB_COMMUNITY", "澍园小区")  # 中台这个社区在运营端里是哪个小区
