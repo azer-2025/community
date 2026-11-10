@@ -1785,6 +1785,7 @@
   color: var(--l2);
 }
 .dm-pc-k em {
+  flex: none;
   font-style: normal;
   font-weight: 600;
   color: #b07800;

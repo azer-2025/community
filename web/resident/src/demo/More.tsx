@@ -166,7 +166,7 @@ function PolicySheet({ p, onClose }: { p: DemoPolicy; onClose: () => void }) {
       <div className="dm-ph">
         <span className="dm-pc-k">
           <em>{p.topic}</em>
-          {p.region} · {p.issuer}
+          {p.region}
         </span>
         {p.amount ? <div className="dm-ph-m">{money(p)}</div> : null}
         <p>{p.summary}</p>
