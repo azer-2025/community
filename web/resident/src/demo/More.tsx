@@ -10,7 +10,6 @@ import {
   CalendarClock,
   Check,
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
   CircleCheck,
   ClipboardCheck,
@@ -66,8 +65,8 @@ import {
   type LifeService,
   type LifeSort,
 } from './api';
+import { SubPage } from './Layout';
 import { Perks } from './LifeBenefits';
-import { LargeTitle } from './Pages';
 import Sheet from './Sheet';
 import { shortTime, TONE, tone, useToast } from './ui';
 
@@ -93,41 +92,6 @@ function useLoad<T>(fetcher: () => Promise<T>): Load<T> {
     };
   }, [fetcher]);
   return state;
-}
-
-/**
- * 二级页外框：左上角返回、大标题；没有底部菜单，底下留白少一点。
- * overlay（详情面板）放在滚动区外面：放在里面会跟着列表一起滚走，滚过一段再打开，面板和遮罩就盖不到屏幕底部。
- */
-function SubPage({
-  title,
-  back,
-  children,
-  overlay,
-  gray,
-}: {
-  title: string;
-  back: () => void;
-  children: ReactNode;
-  overlay?: ReactNode;
-  /** 浅灰底（iOS 分组页那种），白卡片在上面更显眼 */
-  gray?: boolean;
-}) {
-  return (
-    <div className={`dm-page${gray ? ' dm-gray' : ''}`}>
-      <div className="dm-edge" />
-      <div className="dm-top">
-        <button className="dm-cb dm-glass" aria-label="返回" onClick={back}>
-          <ChevronLeft size={26} strokeWidth={1.8} />
-        </button>
-      </div>
-      <div className="dm-pscroll dm-sub">
-        <LargeTitle title={title} />
-        {children}
-      </div>
-      {overlay}
-    </div>
-  );
 }
 
 const SKELETON_KEYS = ['a', 'b', 'c', 'd'];
@@ -479,7 +443,7 @@ const minutes = (m: number) => (m >= 60 ? `约 ${+(m / 60).toFixed(1)} 小时` :
 const rmb = (n: number) => String(+n.toFixed(2));
 
 /** 订单还在走流程（没完成、没取消）：页面开着时隔几秒刷新一次，运营平台那边一动这里就跟着变 */
-const ACTIVE = new Set(['created', 'dispatched', 'accepted', 'serving', 'finished', 'checked']);
+export const LIFE_ACTIVE = new Set(['created', 'dispatched', 'accepted', 'serving', 'finished', 'checked']);
 const POLL_MS = 4000;
 
 function usePoll(run: () => void, on: boolean) {
@@ -522,7 +486,7 @@ export function Life({ back }: { back: () => void }) {
     );
   }, []);
   useEffect(loadOrders, [loadOrders]);
-  usePoll(loadOrders, !!orders?.some((o) => ACTIVE.has(o.status)));
+  usePoll(loadOrders, !!orders?.some((o) => LIFE_ACTIVE.has(o.status)));
 
   const [category, setCategory] = useState(ALL);
   const [sort, setSort] = useState<LifeSort>('default');
@@ -542,7 +506,7 @@ export function Life({ back }: { back: () => void }) {
   }, [open, category, sort]);
   // 进行中的排前面，其余按下单时间倒序（接口已经是倒序）
   const myOrders = useMemo(
-    () => [...(orders ?? [])].sort((a, b) => Number(ACTIVE.has(b.status)) - Number(ACTIVE.has(a.status))),
+    () => [...(orders ?? [])].sort((a, b) => Number(LIFE_ACTIVE.has(b.status)) - Number(LIFE_ACTIVE.has(a.status))),
     [orders],
   );
 
@@ -606,8 +570,8 @@ export function Life({ back }: { back: () => void }) {
           <div className="dm-lf-bar dm-od-bar">
             <b>我的订单</b>
             <small>
-              {myOrders.some((o) => ACTIVE.has(o.status))
-                ? `${myOrders.filter((o) => ACTIVE.has(o.status)).length} 单进行中`
+              {myOrders.some((o) => LIFE_ACTIVE.has(o.status))
+                ? `${myOrders.filter((o) => LIFE_ACTIVE.has(o.status)).length} 单进行中`
                 : `共 ${myOrders.length} 单`}
             </small>
           </div>
@@ -956,7 +920,7 @@ function OrderSheet({
       onChanged(n);
     });
   }, [first.no, onChanged]);
-  usePoll(refresh, ACTIVE.has(o.status));
+  usePoll(refresh, LIFE_ACTIVE.has(o.status));
 
   const act = (a: LifeAct, body: { reason?: string; passed?: boolean; stars?: number }, done: string) => {
     setBusy(true);
