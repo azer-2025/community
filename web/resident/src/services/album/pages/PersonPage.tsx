@@ -18,6 +18,10 @@ export default function PersonPage() {
   const [mode, setMode] = useState<'name' | 'merge' | 'pick' | null>(null);
   const [picked, setPicked] = useState<Photo | null>(null);
   const bump = () => setVersion((v) => v + 1);
+  const closeAndReload = () => {
+    setMode(null);
+    bump();
+  };
   const title = person?.name || '起个名字';
   return (
     <div className="r-page album-rel">
@@ -66,8 +70,8 @@ export default function PersonPage() {
                 </button>
               </div>
             </div>
-            {mode === 'name' && <NameBox person={person} onDone={() => (setMode(null), bump())} />}
-            {mode === 'merge' && <MergeBox person={person} onDone={() => (setMode(null), bump())} />}
+            {mode === 'name' && <NameBox person={person} onDone={closeAndReload} />}
+            {mode === 'merge' && <MergeBox person={person} onDone={closeAndReload} />}
             {mode === 'pick' && <p className="album-tip">点一下不是{title}的照片，把它移出去。</p>}
             <MonthGrid photos={timeline.photos} onPick={mode === 'pick' ? setPicked : undefined} />
             <div ref={sentinel} />
@@ -153,7 +157,7 @@ function MergeBox({ person, onDone }: { person: Person; onDone: () => void }) {
   const [people, reload, error] = useLoad(getPeople, []);
   const [busy, setBusy] = useState(0);
   const navigate = useNavigate();
-  const all = people ? [...people.items, ...people.others].filter((p) => p.id !== person.id) : [];
+  const all = people ? people.items.filter((p) => p.id !== person.id) : []; // 只出现一次的不列，太多
   const merge = (other: Person) => {
     setBusy(other.id);
     mergePerson(other.id, person.id).then(

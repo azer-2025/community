@@ -533,15 +533,27 @@ def people_of(db: Session, album: Album) -> list[tuple[AlbumPerson, int]]:
 
 
 def tags_of(db: Session, album: Album) -> list[tuple[str, int, AlbumPhoto]]:
-    """场景：标签、张数、封面（这个标签里最新的一张），按规则里的顺序。"""
+    """场景：标签、张数、封面，按规则里的顺序。封面取这个标签里最新的、还没给前面的标签当过封面的一张，
+    免得一张照片同时打了几个标签时几张封面都一样；全都用过了才重复。"""
     rows = db.execute(
-        select(AlbumPhotoTag.tag, func.count(), func.max(AlbumPhoto.id))
+        select(AlbumPhotoTag.tag, AlbumPhoto.id)
         .join(AlbumPhoto, AlbumPhoto.id == AlbumPhotoTag.photo_id)
         .where(AlbumPhoto.album_id == album.id)
-        .group_by(AlbumPhotoTag.tag)
+        .order_by(AlbumPhoto.sort_at.desc(), AlbumPhoto.id.desc())
     ).all()
-    found = {tag: (n, db.get(AlbumPhoto, cover)) for tag, n, cover in rows}
-    return [(t, *found[t]) for t in rules.SCENE_TAGS if t in found]
+    by_tag: dict[str, list[int]] = {}
+    for tag, photo_id in rows:
+        by_tag.setdefault(tag, []).append(photo_id)
+    used: set[int] = set()
+    out = []
+    for tag in rules.SCENE_TAGS:
+        ids = by_tag.get(tag)
+        if not ids:
+            continue
+        cover = next((i for i in ids if i not in used), ids[0])
+        used.add(cover)
+        out.append((tag, len(ids), db.get(AlbumPhoto, cover)))
+    return out
 
 
 # ---- 聚类评测（A3-31 验收：200 张照片聚类正确） ----
