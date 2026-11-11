@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { CalendarDays, Check, Flag, NotebookPen, Sparkles, X } from 'lucide-react';
+import { type CSSProperties, Fragment, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
 import { type Dose, dayText, doseText, getMed, type MedDetail, setTimes, stopMed } from '../api';
+import { hueOf, MedIcon, stagger } from '../look';
 import { usePatient } from '../patient';
-import { BASE } from './Home';
+import { BASE, courseOf } from './Home';
 import { TimeField } from './TimeField';
 
 const DAYS = 7;
@@ -19,49 +21,60 @@ function Week({ m }: { m: MedDetail }) {
   const days = Array.from({ length: DAYS }, (_, i) => dayBefore(DAYS - 1 - i));
   const at = new Map<string, Dose>();
   for (const d of m.history) at.set(d.due_at.slice(0, 16), d);
+  const taken = m.history.filter((d) => d.status === 'taken').length;
+  const counted = m.history.filter((d) => d.status !== 'pending').length;
   return (
-    <div className="r-card md-week">
-      <table>
-        <thead>
-          <tr>
-            <td />
-            {days.map((d, i) => (
-              <td key={d}>{i === DAYS - 1 ? '今天' : dayText(d).replace('月', '/').replace('日', '')}</td>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {m.times.map((t) => (
-            <tr key={t}>
-              <td>{t}</td>
-              {days.map((d) => {
-                const dose = at.get(`${d}T${t}`);
-                return (
-                  <td key={d}>
-                    <i className={`md-dot ${dose?.status ?? ''}`} />
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <section className="md-card md-in" style={stagger(3)}>
+      <div className="md-card-h">
+        <h3>这一周</h3>
+        {counted > 0 && (
+          <span className="md-rate">
+            按时吃了 <b>{Math.round((taken / counted) * 100)}%</b>
+          </span>
+        )}
+      </div>
+      <div className="md-week" style={{ '--cols': DAYS } as CSSProperties}>
+        <span />
+        {days.map((d, i) => (
+          <small key={d} className={i === DAYS - 1 ? 'today' : ''}>
+            {i === DAYS - 1 ? '今天' : `${Number(d.slice(8))}日`}
+          </small>
+        ))}
+        {m.times.map((t, r) => (
+          <Fragment key={t}>
+            <small className="md-week-t">{t}</small>
+            {days.map((d, c) => {
+              const dose = at.get(`${d}T${t}`);
+              const st = dose?.status ?? 'none';
+              return (
+                <i key={d} className={`md-cell ${st}`} style={stagger(r * DAYS + c)}>
+                  {st === 'taken' ? (
+                    <Check size={13} strokeWidth={3} />
+                  ) : st === 'missed' ? (
+                    <X size={13} strokeWidth={3} />
+                  ) : null}
+                </i>
+              );
+            })}
+          </Fragment>
+        ))}
+      </div>
       <div className="md-lgd">
         <span>
-          <i className="md-dot taken" />
+          <i className="md-cell taken" />
           吃了
         </span>
         <span>
-          <i className="md-dot missed" />
+          <i className="md-cell missed" />
           没吃
         </span>
         <span>
-          <i className="md-dot pending" />
-          等着吃
+          <i className="md-cell none" />
+          没记录
         </span>
       </div>
       {m.history.length === 0 && <p className="md-sub">还没有服药记录。到点提醒上线后，每次吃没吃会记在这里。</p>}
-    </div>
+    </section>
   );
 }
 
@@ -85,9 +98,12 @@ function EditTimes({ m, onSaved }: { m: MedDetail; onSaved: () => void }) {
     );
   };
   return (
-    <>
-      <h3 className="r-sec-title">每天几点提醒</h3>
-      <div className="r-card md-times">
+    <section className="md-card md-in" style={stagger(2)}>
+      <div className="md-card-h">
+        <h3>每天几点提醒</h3>
+        <span>点时间可以改</span>
+      </div>
+      <div className="md-times">
         {times.map((t, i) => (
           <TimeField
             key={m.times[i]}
@@ -102,7 +118,7 @@ function EditTimes({ m, onSaved }: { m: MedDetail; onSaved: () => void }) {
           </Button>
         )}
       </div>
-    </>
+    </section>
   );
 }
 
@@ -115,6 +131,7 @@ export default function Detail() {
   const [m, reload, error] = useLoad(() => getMed(id), [id]);
   const [ask, setAsk] = useState(false);
   const [busy, setBusy] = useState(false);
+  const course = m ? courseOf(m) : null;
   const stop = () => {
     if (!m) return;
     setBusy(true);
@@ -130,56 +147,67 @@ export default function Detail() {
     );
   };
   return (
-    <div className="r-page">
+    <div className="r-page md-page">
       <NavBar title={m?.name ?? '药品'} />
-      <div className="r-scroll">
+      <div className="r-scroll md-scroll">
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !m ? (
           <Loading />
         ) : (
           <>
-            <div className="r-card md-kvs">
-              <div>
-                <span>怎么吃</span>
-                <b>
-                  每次 {doseText(m.dose, m.dose_unit)}
-                  {m.as_needed ? '，必要时吃' : `，每天 ${m.times_per_day} 次`}
-                  {m.timing ? `，${m.timing_text}` : ''}
-                </b>
+            <section className="md-dh md-in" style={{ ...stagger(0), '--hue': hueOf(m.name) } as CSSProperties}>
+              <MedIcon name={m.name} unit={m.dose_unit} route={m.route} size={60} />
+              <h2>{m.name}</h2>
+              {m.spec && <small>{m.spec}</small>}
+              <div className="md-tags">
+                <span>每次 {doseText(m.dose, m.dose_unit)}</span>
+                <span>{m.as_needed ? '必要时吃' : `每天 ${m.times_per_day} 次`}</span>
+                {m.timing && <span>{m.timing_text}</span>}
+                {m.stopped && <span className="off">已停用</span>}
               </div>
-              {m.spec && (
-                <div>
-                  <span>规格</span>
-                  <b>{m.spec}</b>
-                </div>
-              )}
+            </section>
+            <section className="md-card md-kvs md-in" style={stagger(1)}>
               <div>
-                <span>从哪天开始</span>
+                <CalendarDays size={18} />
+                <span>开始</span>
                 <b>{dayText(m.start_date)}</b>
               </div>
               <div>
+                <Flag size={18} />
                 <span>吃到</span>
-                <b>{m.end_date ? `${dayText(m.end_date)}，过了这天不再提醒` : '一直吃'}</b>
+                <b>{m.end_date ? `${dayText(m.end_date)}，之后不再提醒` : '一直吃'}</b>
               </div>
+              {course && (
+                <div className="md-course md-course-l">
+                  <span className="md-course-bar">
+                    <i style={{ '--w': course.ratio, '--hue': hueOf(m.name) } as CSSProperties} />
+                  </span>
+                  <small>
+                    {course.total} 天的疗程，{course.left > 0 ? `还剩 ${course.left} 天` : '今天是最后一天'}
+                  </small>
+                </div>
+              )}
               {m.note && (
                 <div>
+                  <NotebookPen size={18} />
                   <span>备注</span>
                   <b>{m.note}</b>
                 </div>
               )}
-              {m.from_scan && <small className="md-sub">拍药盒认的，居民核对过</small>}
-            </div>
+              {m.from_scan && (
+                <div>
+                  <Sparkles size={18} />
+                  <span>来源</span>
+                  <b>拍药盒认的，核对过</b>
+                </div>
+              )}
+            </section>
             {!m.as_needed && !m.stopped && <EditTimes key={m.times.join()} m={m} onSaved={reload} />}
-            {!m.as_needed && (
-              <>
-                <h3 className="r-sec-title">这一周</h3>
-                <Week m={m} />
-              </>
-            )}
+            {!m.as_needed && <Week m={m} />}
             {!m.stopped &&
               (ask ? (
-                <div className="r-card md-stop">
+                <section className="md-card md-stop md-in">
                   <b>停用{m.name}？</b>
                   <p className="md-sub">停用后不再提醒，以前的记录还在。医生让停药再停。</p>
                   <div className="md-row">
@@ -190,13 +218,11 @@ export default function Detail() {
                       停用
                     </Button>
                   </div>
-                </div>
+                </section>
               ) : (
-                <div className="md-pad">
-                  <Button block kind="ghost" onClick={() => setAsk(true)}>
-                    停用这个药
-                  </Button>
-                </div>
+                <button className="md-stop-btn md-in" style={stagger(4)} onClick={() => setAsk(true)}>
+                  停用这个药
+                </button>
               ))}
           </>
         )}

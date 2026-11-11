@@ -1,7 +1,7 @@
-import { Camera, ChevronRight, PencilLine, ShieldCheck, Users } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { AlarmClock, Camera, Check, ChevronRight, PencilLine, ShieldCheck, Tablets, Users, X } from 'lucide-react';
+import { type CSSProperties, type ReactNode, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
 import {
   agree,
   type Consent,
@@ -17,6 +17,7 @@ import {
   TIMINGS,
   type Today,
 } from '../api';
+import { hueOf, initial, MedIcon, stagger } from '../look';
 import { usePatient } from '../patient';
 
 export const BASE = '/s/medication';
@@ -40,7 +41,7 @@ function Agree({ consent, onAgreed }: { consent: Consent; onAgreed: () => void }
     );
   };
   return (
-    <div className="r-card md-agree">
+    <div className="r-card md-agree md-in" style={stagger(0)}>
       <span className="md-agree-ic">
         <ShieldCheck size={26} strokeWidth={1.8} />
       </span>
@@ -88,6 +89,9 @@ function Who({ people, current }: { people: Person[]; current: number | undefine
               navigate(p.me ? BASE : `${BASE}?p=${p.id}`, { replace: true });
             }}
           >
+            <i className="md-av" style={{ background: hueOf(p.name) }}>
+              {initial(p.name)}
+            </i>
             {p.me ? '我' : p.name}
           </button>
         );
@@ -96,66 +100,140 @@ function Who({ people, current }: { people: Person[]; current: number | undefine
   );
 }
 
-const STATUS: Record<DoseStatus, { tone: 'green' | 'red' | 'gray'; text: string }> = {
-  taken: { tone: 'green', text: '已吃' },
-  missed: { tone: 'red', text: '没吃' },
-  pending: { tone: 'gray', text: '待吃' },
-};
+const STATUS: Record<DoseStatus, string> = { taken: '已吃', missed: '没吃', pending: '待吃' };
 
 function nowHm() {
   return new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
 }
 
-function TodayCard({ today }: { today: Today }) {
+const minutes = (hm: string) => {
+  const [h, m] = hm.split(':').map(Number);
+  return h * 60 + m;
+};
+
+/** 离下一次还有多久：「还有 2 小时 40 分」「还有 25 分钟」 */
+function untilText(at: string, now: string) {
+  const d = minutes(at) - minutes(now);
+  if (d <= 0) return '到点了';
+  const h = Math.floor(d / 60);
+  const m = d % 60;
+  return h ? `还有 ${h} 小时${m ? ` ${m} 分` : ''}` : `还有 ${m} 分钟`;
+}
+
+/** 一组药吃没吃：都吃了才算吃了，有一个没吃就是没吃 */
+function slotStatus(items: Today['slots'][number]['items']): DoseStatus {
+  if (items.every((x) => x.status === 'taken')) return 'taken';
+  if (items.some((x) => x.status === 'missed')) return 'missed';
+  return 'pending';
+}
+
+const RING = 2 * Math.PI * 34;
+
+/** 顶上的蓝卡：今天吃了几次（圆环），下一次几点、吃哪几样、还有多久 */
+function Hero({ today, whose }: { today: Today; whose: string }) {
   const all = today.slots.flatMap((s) => s.items);
   const done = all.filter((i) => i.status === 'taken').length;
   const now = nowHm();
-  const next = today.slots.findIndex((s) => s.at >= now && s.items.some((i) => i.status === 'pending'));
+  const next = today.slots.find((s) => s.at >= now && s.items.some((i) => i.status === 'pending'));
+  const left = all.filter((i) => i.status === 'pending').length;
+  const ratio = all.length ? done / all.length : 0;
   return (
-    <div className="r-card md-today">
-      <div className="md-today-h">
-        <h2>今天 {dayText(today.date)}</h2>
-        {all.length > 0 && (
-          <span>
-            已吃 {done} / {all.length} 次
-          </span>
+    <section className="md-hero md-in" style={stagger(0)}>
+      <div className="md-ring" role="img" aria-label={`已吃 ${done} 次，共 ${all.length} 次`}>
+        <svg viewBox="0 0 80 80" aria-hidden>
+          <circle cx="40" cy="40" r="34" className="md-ring-bg" />
+          <circle
+            cx="40"
+            cy="40"
+            r="34"
+            className="md-ring-fg"
+            strokeDasharray={RING}
+            style={{ '--off': RING * (1 - ratio), '--full': RING } as CSSProperties}
+          />
+        </svg>
+        <span>
+          <b>{done}</b>
+          <small>/ {all.length}</small>
+        </span>
+      </div>
+      <div className="md-hero-tx">
+        <small>
+          {whose}今天 · {dayText(today.date)}
+        </small>
+        {all.length === 0 ? (
+          <h2>今天没有要定时吃的药</h2>
+        ) : next ? (
+          <>
+            <h2>
+              下一次 <em>{next.at}</em>
+            </h2>
+            <p>{next.items.map((x) => x.name).join('、')}</p>
+            <span className="md-hero-tag">
+              <AlarmClock size={14} strokeWidth={2.2} />
+              {untilText(next.at, now)}
+            </span>
+          </>
+        ) : left === 0 ? (
+          <>
+            <h2>今天的药都吃了</h2>
+            <p>按时吃药，身体棒棒的</p>
+          </>
+        ) : (
+          <>
+            <h2>今天还有 {left} 次没记</h2>
+            <p>吃过了的，到点提醒上线后点一下就能记上</p>
+          </>
         )}
       </div>
-      {all.length > 0 && (
-        <div className="md-prog">
-          <i style={{ width: `${(done / all.length) * 100}%` }} />
-        </div>
-      )}
-      {today.slots.length === 0 && <p className="md-sub">今天没有要定时吃的药。</p>}
-      {today.slots.map((s, i) => {
-        const st = s.items.every((x) => x.status === 'taken')
-          ? STATUS.taken
-          : s.items.some((x) => x.status === 'missed')
-            ? STATUS.missed
-            : STATUS.pending;
-        return (
-          <div key={s.at} className={`md-dose${i === next ? ' next' : ''}`}>
-            <b className="md-dose-t">{s.at}</b>
-            <div className="md-dose-ms">
-              {s.items.map((x) => (
-                <span key={x.medication_id}>
-                  <b>{x.name}</b>
-                  <small>
-                    {doseText(x.dose, x.dose_unit)}
-                    {x.timing ? ` · ${TIMINGS[x.timing]}` : ''}
-                  </small>
-                </span>
-              ))}
-            </div>
-            {i === next && st === STATUS.pending ? (
-              <Pill tone="blue">下一次</Pill>
-            ) : (
-              <Pill tone={st.tone}>{st.text}</Pill>
-            )}
-          </div>
-        );
-      })}
-    </div>
+    </section>
+  );
+}
+
+/** 今天的安排：竖着的时间线，吃了打勾、没吃标红、下一次蓝圈在呼吸 */
+function Timeline({ today }: { today: Today }) {
+  const now = nowHm();
+  const next = today.slots.findIndex((s) => s.at >= now && s.items.some((i) => i.status === 'pending'));
+  if (today.slots.length === 0) return null;
+  return (
+    <>
+      <div className="md-sec md-in" style={stagger(1)}>
+        <h3>今天的安排</h3>
+        <span>{today.slots.length} 个时间</span>
+      </div>
+      <ol className="md-tl">
+        {today.slots.map((s, i) => {
+          const st = slotStatus(s.items);
+          const cls = i === next ? 'next' : st;
+          return (
+            <li key={s.at} className={`md-tl-i ${cls} md-in`} style={stagger(i + 2)}>
+              <span className="md-tl-node" aria-hidden>
+                {st === 'taken' ? (
+                  <Check size={14} strokeWidth={3} />
+                ) : st === 'missed' ? (
+                  <X size={14} strokeWidth={3} />
+                ) : null}
+              </span>
+              <div className="md-tl-card">
+                <div className="md-tl-h">
+                  <b>{s.at}</b>
+                  <span className={`md-st ${cls}`}>{i === next ? '下一次' : STATUS[st]}</span>
+                </div>
+                {s.items.map((x) => (
+                  <div key={x.medication_id} className="md-tl-m">
+                    <i className="md-dot-h" style={{ background: hueOf(x.name) }} />
+                    <b>{x.name}</b>
+                    <small>
+                      {doseText(x.dose, x.dose_unit)}
+                      {x.timing ? ` · ${TIMINGS[x.timing]}` : ''}
+                    </small>
+                  </div>
+                ))}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </>
   );
 }
 
@@ -164,27 +242,70 @@ export function medLine(m: Med) {
   return `${doseText(m.dose, m.dose_unit)} · 每天 ${m.times_per_day} 次 · ${m.times.join('、')}`;
 }
 
-function MedList({ meds, qs, whose }: { meds: Med[]; qs: string; whose: string }) {
+/** 有疗程的药吃到第几天：开始到结束一共几天、今天是第几天 */
+export function courseOf(m: Med) {
+  if (!m.end_date) return null;
+  const day = (d: string) => Date.parse(`${d}T00:00:00+08:00`) / 86_400_000;
+  const today = day(new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' }));
+  const total = day(m.end_date) - day(m.start_date) + 1;
+  const left = Math.max(0, day(m.end_date) - today + 1);
+  return { total, left, ratio: Math.min(1, Math.max(0, (total - left) / total)) };
+}
+
+function MedCard({ m, qs, i }: { m: Med; qs: string; i: number }) {
+  const course = courseOf(m);
+  return (
+    <Link to={`${BASE}/med/${m.id}${qs}`} className="md-mc md-in" style={stagger(i)}>
+      <MedIcon name={m.name} unit={m.dose_unit} route={m.route} size={44} />
+      <span className="md-mc-tx">
+        <b>{m.name}</b>
+        <small>{medLine(m)}</small>
+        {m.note && <small className="md-mc-note">{m.note}</small>}
+        {course && (
+          <span className="md-course">
+            <span className="md-course-bar">
+              <i style={{ '--w': course.ratio, '--hue': hueOf(m.name) } as CSSProperties} />
+            </span>
+            <small>
+              {course.left > 0 ? `还剩 ${course.left} 天 · 吃到 ${dayText(m.end_date ?? '')}` : '今天是最后一天'}
+            </small>
+          </span>
+        )}
+      </span>
+      <ChevronRight size={18} className="md-chev" />
+    </Link>
+  );
+}
+
+function MedList({ meds, qs, whose, from }: { meds: Med[]; qs: string; whose: string; from: number }) {
+  const fixed = meds.filter((m) => !m.as_needed);
+  const needed = meds.filter((m) => m.as_needed);
   return (
     <>
-      <div className="md-sec">
+      <div className="md-sec md-in" style={stagger(from)}>
         <h3>{whose}在吃的药</h3>
         <span>{meds.length} 种</span>
       </div>
       {meds.length === 0 ? (
-        <p className="md-empty">还没加药。拍一下药盒，管家帮您认药名和吃法。</p>
+        <div className="md-blank md-in" style={stagger(from + 1)}>
+          <span className="md-blank-ic">
+            <Tablets size={30} strokeWidth={1.8} />
+          </span>
+          <b>还没加药</b>
+          <p>拍一下药盒，管家帮您认药名和吃法，到点提醒您。</p>
+        </div>
       ) : (
-        <div className="r-card md-list">
-          {meds.map((m) => (
-            <Link key={m.id} to={`${BASE}/med/${m.id}${qs}`} className="md-li">
-              <span className="md-pi" />
-              <span className="md-li-tx">
-                <b>{m.name}</b>
-                <small>{medLine(m)}</small>
-                {m.end_date && <small>吃到 {dayText(m.end_date)}</small>}
-              </span>
-              <ChevronRight size={18} className="md-chev" />
-            </Link>
+        <div className="md-mcs">
+          {fixed.map((m, i) => (
+            <MedCard key={m.id} m={m} qs={qs} i={from + 1 + i} />
+          ))}
+          {needed.length > 0 && (
+            <p className="md-sub-h md-in" style={stagger(from + 1 + fixed.length)}>
+              必要时吃 · 不定时提醒
+            </p>
+          )}
+          {needed.map((m, i) => (
+            <MedCard key={m.id} m={m} qs={qs} i={from + 2 + fixed.length + i} />
           ))}
         </div>
       )}
@@ -198,9 +319,10 @@ function Board({ id, qs, viewing, top }: { id?: number; qs: string; viewing?: Pe
   const [today, reloadToday, todayErr] = useLoad(() => getToday(id), [id]);
   const [meds, reloadMeds, medsErr] = useLoad(() => getMeds(id), [id]);
   const error = todayErr || medsErr;
+  const whose = viewing ? viewing.name : '我';
   return (
     <>
-      <div className="r-scroll">
+      <div className="r-scroll md-scroll">
         {top}
         {error ? (
           <ErrorState
@@ -210,29 +332,35 @@ function Board({ id, qs, viewing, top }: { id?: number; qs: string; viewing?: Pe
               reloadMeds();
             }}
           />
+        ) : !today || !meds ? (
+          <Loading />
         ) : (
           <>
             {viewing && (
-              <p className="md-for">
-                您在看{viewing.name}的用药（{viewing.kind === 'authorized' ? '老人档案里有家属授权' : '同户家人'}
-                ）。帮着加药、改提醒时间，{viewing.name}那边也能看到。
+              <p className="md-for md-in" style={stagger(0)}>
+                <ShieldCheck size={16} strokeWidth={2} />
+                <span>
+                  您在看{viewing.name}的用药（{viewing.kind === 'authorized' ? '老人档案里有家属授权' : '同户家人'}
+                  ）。帮着加药、改提醒时间，{viewing.name}那边也能看到。
+                </span>
               </p>
             )}
-            {today ? <TodayCard today={today} /> : <Loading />}
-            {meds && <MedList meds={meds} qs={qs} whose={viewing ? viewing.name : '我'} />}
+            <Hero today={today} whose={viewing ? `${viewing.name} · ` : ''} />
+            <Timeline today={today} />
+            <MedList meds={meds} qs={qs} whose={whose} from={today.slots.length + 2} />
           </>
         )}
       </div>
       {!error && (
-        <div className="md-actions">
-          <Button kind="ghost" onClick={() => navigate(`${BASE}/add${qs}`)}>
-            <PencilLine size={18} />
+        <div className="md-dock">
+          <button className="md-dock-2" onClick={() => navigate(`${BASE}/add${qs}`)}>
+            <PencilLine size={20} strokeWidth={2} />
             手动填
-          </Button>
-          <Button onClick={() => navigate(`${BASE}/scan${qs}`)}>
-            <Camera size={18} />
+          </button>
+          <button className="md-dock-1" onClick={() => navigate(`${BASE}/scan${qs}`)}>
+            <Camera size={20} strokeWidth={2} />
             拍药盒加药
-          </Button>
+          </button>
         </div>
       )}
     </>
@@ -248,7 +376,7 @@ export default function Home() {
   const top = people && <Who people={people} current={id} />;
   const ready = id !== undefined || consent?.agreed;
   return (
-    <div className="r-page">
+    <div className="r-page md-page">
       <NavBar
         title="用药提醒"
         right={
