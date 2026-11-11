@@ -295,6 +295,8 @@ def test_scene_tags(c, people, scene):
         ("宠物", 1),
         ("风景", 1),
     ], "每张最多 3 个，按规则里的顺序挑"
+    covers = [t["cover"].split("?")[0] for t in tags["items"]]  # 签名里带时间，只比文件
+    assert len(set(covers[:3])) == 2, "旅行、聚餐只有同一张，封面只能重复；宠物另一张"
     trip = c.get("/api/album/photos?tag=旅行", headers=h).json()["items"]
     assert [p["id"] for p in trip] == [a]
     assert [p["id"] for p in c.get("/api/album/photos?tag=宠物", headers=h).json()["items"]] == [b]
