@@ -1,4 +1,4 @@
-from ..models.album import AlbumPhoto
+from ..models.album import AlbumFace, AlbumPerson, AlbumPhoto
 from ..models.storage import StoredFile
 from ..storage import client
 from ..storage.buckets import BUCKETS
@@ -27,4 +27,24 @@ def photo_detail(p: AlbumPhoto, f: StoredFile) -> dict:
         "url": client.temp_link(BUCKET, f.key),
         "uploader": p.uploader_name,
         "size": p.size,
+    }
+
+
+def person_out(
+    p: AlbumPerson, photos: int, cover: AlbumFace | None, cover_photo: AlbumPhoto | None, me_id: int
+) -> dict:
+    """人物：头像用封面那张照片的缩略图，前端按 face 的位置裁出脸（不另存人脸小图）。"""
+    return {
+        "id": p.id,
+        "name": p.name,
+        "photos": photos,
+        "is_me": p.resident_id == me_id,
+        "marked": p.resident_id is not None,  # 有家人标了「这是我」
+        "cover": cover_photo
+        and cover
+        and {
+            "thumb": client.temp_link(BUCKET, cover_photo.thumb_key, THUMB_LINK_EXPIRES),
+            "face": [cover.x, cover.y, cover.w, cover.h],
+            "ratio": round(cover_photo.width / cover_photo.height, 4),  # 宽 / 高，前端裁头像要用
+        },
     }
