@@ -85,7 +85,7 @@ export const BIZ_GROUPS: BizGroup[] = [
     name: '数据与报告',
     desc: 'AI 帮你看接单数据、写经营报告',
     items: [
-      { name: '接单分析', icon: ChartColumn, color: TONE.indigo, live: true, to: '/data', pin: true },
+      { name: '接单分析', icon: ChartColumn, color: TONE.indigo, live: true, to: '/analysis', pin: true },
       { name: '经营报告', icon: FileText, color: TONE.blue, live: true, to: '/report', pin: true },
       { name: '销售数据', icon: FileSpreadsheet, color: TONE.green, live: true, to: '/sales', pin: true, owner: true },
       { name: '补货建议', icon: PackageSearch, color: TONE.brown, live: false },

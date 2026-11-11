@@ -11,11 +11,13 @@ import {
   Sparkles,
   Store,
   User,
+  Users,
   WandSparkles,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
+import { Imports, Today } from './Analysis';
 import { useHome } from './home';
 import { LargeTitle } from './Layout';
 import { type BizItem, bizFor, initial, TONE, tone, useToast, yuan } from './ui';
@@ -24,7 +26,7 @@ const TABS = [
   { to: '/', icon: Sparkles, label: '首页', end: true },
   { to: '/biz', icon: LayoutGrid, label: '经营' },
   { to: '/skills', icon: WandSparkles, label: '技能' },
-  { to: '/data', icon: ChartColumn, label: '数据' },
+  { to: '/community', icon: Users, label: '社区' },
   { to: '/mine', icon: User, label: '我的' },
 ];
 
@@ -87,13 +89,15 @@ export function Row({
   );
 }
 
-/* ---------------- 经营：商户端全部功能，按类别排，顶上分类条跟着滚动高亮（照居民端「服务」） ---------------- */
+/* ---------------- 经营：今天的接单数据 + 商户端全部功能（照居民端「服务」），顶上分类条跟着滚动高亮 ---------------- */
 
 export function Biz() {
   const nav = useNavigate();
   const toast = useToast();
-  const { me } = useHome();
+  const { me, owner } = useHome();
   const groups = bizFor(me.user.role);
+  /** 分类条：第一个是「今天」的数据，后面是功能分组 */
+  const cats = ['今天', ...groups.map((g) => g.name)];
   const scroller = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const [cur, setCur] = useState(0);
@@ -123,7 +127,7 @@ export function Biz() {
     sections().forEach((sec, i) => {
       if (sec.getBoundingClientRect().top <= line) k = i;
     });
-    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) k = groups.length - 1;
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) k = cats.length - 1;
     setCur(k);
   };
   const jump = (i: number) => {
@@ -146,13 +150,14 @@ export function Biz() {
         <LargeTitle title="经营" />
         <div className={`dm-cats${stuck ? ' stuck' : ''}`} ref={bar}>
           <div>
-            {groups.map((g, i) => (
-              <button key={g.name} className={i === cur ? 'on' : ''} onClick={() => jump(i)}>
-                {g.name}
+            {cats.map((c, i) => (
+              <button key={c} className={i === cur ? 'on' : ''} onClick={() => jump(i)}>
+                {c}
               </button>
             ))}
           </div>
         </div>
+        <Today />
         {groups.map((g) => (
           <section key={g.name} data-cat={g.name} className="dm-svs">
             <div className="dm-svs-h">
@@ -174,6 +179,7 @@ export function Biz() {
             </div>
           </section>
         ))}
+        {owner && <Imports storeId={me.merchant.store_list[0]?.id} />}
         <p className="dm-svs-end">灰色的功能还没上线</p>
       </div>
     </div>
@@ -252,7 +258,7 @@ export function Mine() {
         <div className="dm-me-pts">
           <div className="dm-me-pts-h">
             <small>今日营业额 · 演示数据</small>
-            <button onClick={() => nav('/data')}>
+            <button onClick={() => nav('/analysis')}>
               分析
               <ChevronRight size={14} />
             </button>
