@@ -1094,3 +1094,501 @@ class EvalRun(Base):
     agent: Mapped[Agent | None] = relationship()
     version: Mapped[AgentVersion | None] = relationship()
     listing: Mapped[Listing | None] = relationship()
+
+
+# ======================= P3 算力 =======================
+
+
+class ComputeNode(Base):
+    """算力节点：机房 GPU 服务器（平台自有）、小区边缘盒子（资产方的设备，device_sn 对应设备台账里的 SN）。
+    利用率不存，按平台的 AI 负载和出租任务现算。"""
+
+    __tablename__ = "compute_node"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(20), unique=True)
+    name: Mapped[str] = mapped_column(String(40))
+    kind: Mapped[str] = mapped_column(String(8))  # gpu / edge
+    zone: Mapped[str] = mapped_column(String(4), default="")  # 机房分区 A / B；边缘盒子为空
+    place: Mapped[str] = mapped_column(String(60), default="")
+    community_id: Mapped[int | None] = mapped_column(ForeignKey("community.id"))
+    device_sn: Mapped[str] = mapped_column(String(20), default="")
+    gpu: Mapped[str] = mapped_column(String(20))
+    cards: Mapped[int] = mapped_column(Integer)
+    rentable: Mapped[bool] = mapped_column(Boolean, default=False)  # 挂了闲时出租
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    community: Mapped[Community | None] = relationship()
+
+
+class ComputeSurge(Base):
+    """社区负载突增（外部事件，模拟）：某节点从某时起几个小时多占几张卡。执行出租任务时据此让路。"""
+
+    __tablename__ = "compute_surge"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    node_id: Mapped[int] = mapped_column(ForeignKey("compute_node.id"), index=True)
+    start_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    hours: Mapped[int] = mapped_column(Integer)
+    cards: Mapped[float] = mapped_column()
+    note: Mapped[str] = mapped_column(String(100), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class ComputeRental(Base):
+    """闲时出租单：需求挂单 → 撮合（节点 + 每晚的窗口）→ 锁定 → 按晚执行（社区负载突增时让路）→ 验收 → 月底出应收结算单。
+    nights：计划要跑的那几晚（北京时间那天早上结束的日期），验收不通过补跑的追加在后面；runs：已跑完的每晚每小时实际拿到的卡数。"""
+
+    __tablename__ = "compute_rental"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    no: Mapped[str] = mapped_column(String(20), unique=True)
+    tenant: Mapped[str] = mapped_column(String(60))
+    tenant_kind: Mapped[str] = mapped_column(String(10))
+    task: Mapped[str] = mapped_column(String(60))
+    kind: Mapped[str] = mapped_column(String(8))
+    gpu: Mapped[str] = mapped_column(String(20))
+    cards: Mapped[int] = mapped_column(Integer)
+    hours: Mapped[int] = mapped_column(Integer)  # 每晚几小时
+    price: Mapped[float] = mapped_column()  # 出价，元 / 卡时
+    start_date: Mapped[date] = mapped_column(Date)
+    nights: Mapped[list] = mapped_column(JSON, default=list)
+    rework_nights: Mapped[list] = mapped_column(JSON, default=list)  # nights 里哪几晚是免费补跑
+    status: Mapped[str] = mapped_column(String(10), default="list", index=True)
+    node_id: Mapped[int | None] = mapped_column(ForeignKey("compute_node.id"))
+    window_start: Mapped[int | None] = mapped_column(Integer)  # 每晚几点开始（相对当天 0 点的小时，-2 = 前一天 22 点）
+    runs: Mapped[list] = mapped_column(JSON, default=list)
+    card_hours: Mapped[float] = mapped_column(default=0)  # 计费卡时（不含补跑、让路）
+    lost: Mapped[float] = mapped_column(default=0)  # 让路少跑的卡时
+    comp: Mapped[float] = mapped_column(default=0)  # 抢占补偿
+    amount: Mapped[float] = mapped_column(default=0)  # 应收 = 计费卡时 × 出价 - 补偿
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+    match_tried_at: Mapped[datetime | None] = mapped_column(DateTime)
+    matched_at: Mapped[datetime | None] = mapped_column(DateTime)
+    locked_at: Mapped[datetime | None] = mapped_column(DateTime)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime)
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime)
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime)
+    cancel_reason: Mapped[str] = mapped_column(String(200), default="")
+    settlement_id: Mapped[int | None] = mapped_column(ForeignKey("settlement.id"))
+
+    node: Mapped[ComputeNode | None] = relationship()
+    settlement: Mapped[Settlement | None] = relationship()
+
+
+# ======================= P3 设备与资产 =======================
+
+
+class AssetProject(Base):
+    """资产方投放项目（一份投放协议）：签约 → 接口联调 → 投放。月度对账、分成结算走资产方分润单。"""
+
+    __tablename__ = "asset_project"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    no: Mapped[str] = mapped_column(String(12), unique=True)
+    owner: Mapped[str] = mapped_column(String(4), index=True)  # rules.ASSET_OWNERS 的代号
+    name: Mapped[str] = mapped_column(String(60))
+    types: Mapped[list] = mapped_column(JSON, default=list)  # 投哪几类设备
+    communities: Mapped[list] = mapped_column(JSON, default=list)  # 投到哪几个小区
+    planned: Mapped[int] = mapped_column(Integer)
+    share: Mapped[float] = mapped_column()  # 资产方分得设备服务费的比例
+    cycle: Mapped[str] = mapped_column(String(40), default="自然月对账，次月 10 日前结算")
+    term_from: Mapped[date] = mapped_column(Date)
+    term_to: Mapped[date] = mapped_column(Date)
+    stage: Mapped[str] = mapped_column(String(10), default="sign")  # sign / debug / deploy
+    cases: Mapped[list] = mapped_column(JSON, default=list)  # 已联调通过的接口
+    api: Mapped[str] = mapped_column(String(6), default="none")
+    api_since: Mapped[datetime | None] = mapped_column(DateTime)  # 延迟 / 中断从什么时候起（中断期间的数据要补推）
+    urged_at: Mapped[datetime | None] = mapped_column(DateTime)
+    signed_at: Mapped[datetime] = mapped_column(DateTime)
+    live_at: Mapped[datetime | None] = mapped_column(DateTime)  # 联调通过、开始投放
+
+
+class Device(Base):
+    """设备台账：一台设备一行。状态每变一次另记一行 DeviceState（算在线率、服务费天数用）。"""
+
+    __tablename__ = "device"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    sn: Mapped[str] = mapped_column(String(20), unique=True)
+    type: Mapped[str] = mapped_column(String(8), index=True)
+    model: Mapped[str] = mapped_column(String(20))
+    owner: Mapped[str] = mapped_column(String(4), index=True)
+    project_id: Mapped[int | None] = mapped_column(ForeignKey("asset_project.id"), index=True)
+    community_id: Mapped[int | None] = mapped_column(ForeignKey("community.id"), index=True)
+    place: Mapped[str] = mapped_column(String(60), default="")
+    household: Mapped[bool] = mapped_column(Boolean, default=False)  # 装在住户家里（要居民扫码绑定才激活）
+    status: Mapped[str] = mapped_column(String(8), default="stock", index=True)
+    installer: Mapped[str] = mapped_column(String(40), default="")
+    stock_at: Mapped[datetime] = mapped_column(DateTime)
+    out_at: Mapped[datetime | None] = mapped_column(DateTime)
+    installed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    activated_at: Mapped[datetime | None] = mapped_column(DateTime)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime)  # 最近一次转在用（首次上报心跳）
+    scrapped_at: Mapped[datetime | None] = mapped_column(DateTime)
+    warranty_to: Mapped[date] = mapped_column(Date)
+
+    project: Mapped[AssetProject | None] = relationship()
+    community: Mapped[Community | None] = relationship()
+
+
+class DeviceState(Base):
+    """设备状态变化流水（每变一次一行）：某天日终在不在用、在不在线都从这里按时间查"""
+
+    __tablename__ = "device_state"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    device_id: Mapped[int] = mapped_column(ForeignKey("device.id", ondelete="CASCADE"), index=True)
+    status: Mapped[str] = mapped_column(String(8))
+    project_id: Mapped[int | None] = mapped_column(ForeignKey("asset_project.id"), index=True)  # 当时投在哪个项目
+    at: Mapped[datetime] = mapped_column(DateTime, index=True)
+
+
+class DeviceBinding(Base):
+    """入户设备的激活绑定申请：设备绑到一位居民和他家的房屋"""
+
+    __tablename__ = "device_binding"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    no: Mapped[str] = mapped_column(String(20), unique=True)
+    device_id: Mapped[int] = mapped_column(ForeignKey("device.id"), index=True)
+    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
+    house: Mapped[str] = mapped_column(String(40))
+    relation: Mapped[str] = mapped_column(String(8))
+    applicant: Mapped[str] = mapped_column(String(40))  # 谁扫的码（本人 / 子女 / 网格员的称呼）
+    living: Mapped[str] = mapped_column(String(8), default="")  # 银发终端：居住情况
+    contact: Mapped[str] = mapped_column(String(20), default="")  # 银发终端：紧急联系人电话
+    status: Mapped[str] = mapped_column(String(8), default="apply", index=True)
+    reasons: Mapped[list] = mapped_column(JSON, default=list)  # 要人工审核的原因
+    check_note: Mapped[str] = mapped_column(String(200), default="")
+    reviewer: Mapped[str] = mapped_column(String(40), default="")
+    review_note: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    checked_at: Mapped[datetime | None] = mapped_column(DateTime)
+    activated_at: Mapped[datetime | None] = mapped_column(DateTime)
+    visit_due: Mapped[datetime | None] = mapped_column(DateTime)
+    visit_tries: Mapped[int] = mapped_column(Integer, default=0)
+    visited_at: Mapped[datetime | None] = mapped_column(DateTime)
+    visit_note: Mapped[str] = mapped_column(String(200), default="")
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime)
+    end_reason: Mapped[str] = mapped_column(String(200), default="")
+
+    device: Mapped[Device] = relationship()
+    resident: Mapped[Resident] = relationship()
+
+
+class DeviceAlarm(Base):
+    """设备告警（设备上报 / 台账报修 / 客服投诉转来）和它的运维单"""
+
+    __tablename__ = "device_alarm"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    no: Mapped[str] = mapped_column(String(20), unique=True)
+    device_id: Mapped[int] = mapped_column(ForeignKey("device.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(8))
+    level: Mapped[str] = mapped_column(String(8))
+    source: Mapped[str] = mapped_column(String(8), default="device")
+    ticket_id: Mapped[int | None] = mapped_column(ForeignKey("ticket.id"), index=True)
+    detail: Mapped[str] = mapped_column(String(200), default="")
+    repeats: Mapped[int] = mapped_column(Integer, default=0)  # 没恢复前同类告警又报了几次（合并，不重复开单）
+    status: Mapped[str] = mapped_column(String(8), default="alarm", index=True)
+    at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    ack_due: Mapped[datetime] = mapped_column(DateTime)
+    recover_due: Mapped[datetime] = mapped_column(DateTime)
+    acked_at: Mapped[datetime | None] = mapped_column(DateTime)
+    handler: Mapped[str] = mapped_column(String(10), default="")  # provider / warranty / remote
+    provider_id: Mapped[int | None] = mapped_column(ForeignKey("provider.id"))
+    work_no: Mapped[str] = mapped_column(String(20), default="")
+    dispatched_at: Mapped[datetime | None] = mapped_column(DateTime)
+    arrive_due: Mapped[datetime | None] = mapped_column(DateTime)
+    arrived_at: Mapped[datetime | None] = mapped_column(DateTime)
+    self_recover_at: Mapped[datetime | None] = mapped_column(DateTime)  # 模拟：设备到这个时间自己恢复（网络抖动）
+    recovered_at: Mapped[datetime | None] = mapped_column(DateTime)
+    recover_note: Mapped[str] = mapped_column(String(200), default="")
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    close_kind: Mapped[str] = mapped_column(String(8), default="")  # done / false / auto / scrap
+    close_note: Mapped[str] = mapped_column(String(200), default="")
+    escalated: Mapped[bool] = mapped_column(Boolean, default=False)
+    escalate_reason: Mapped[str] = mapped_column(String(80), default="")
+
+    device: Mapped[Device] = relationship()
+    provider: Mapped[Provider | None] = relationship()
+    ticket: Mapped[Ticket | None] = relationship()
+
+
+# ======================= P3 消息触达 =======================
+
+
+class MsgTask(Base):
+    """触达任务：草稿 → 待审核 → 已排期 → 发送中 → 已完成。系统自动发的（营销券推送、NPS、会员到期提醒、活动评价）
+    也各记一个任务（source 不是 manual），不走审批。"""
+
+    __tablename__ = "msg_task"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    no: Mapped[str] = mapped_column(String(20), unique=True)
+    title: Mapped[str] = mapped_column(String(60))
+    kind: Mapped[str] = mapped_column(String(10))
+    channel: Mapped[str] = mapped_column(String(10))
+    audience: Mapped[str] = mapped_column(String(20))
+    audience_category: Mapped[str] = mapped_column(String(10), default="")
+    community_id: Mapped[int | None] = mapped_column(ForeignKey("community.id"))
+    building: Mapped[int | None] = mapped_column(Integer)
+    content: Mapped[str] = mapped_column(Text)
+    digest: Mapped[str] = mapped_column(String(12), index=True)  # 内容指纹（同样内容 7 天内不重发）
+    send_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    status: Mapped[str] = mapped_column(String(10), default="draft", index=True)
+    source: Mapped[str] = mapped_column(String(10), default="manual", index=True)
+    source_ref: Mapped[str] = mapped_column(String(20), default="")
+    check: Mapped[dict] = mapped_column(JSON, default=dict)  # 提交时的敏感词检查 {"block": [...], "warn": [...]}
+    estimate: Mapped[dict] = mapped_column(JSON, default=dict)  # 提交时按受众预估
+    creator: Mapped[str] = mapped_column(String(40))
+    reviewer: Mapped[str] = mapped_column(String(40), default="")
+    opinion: Mapped[str] = mapped_column(String(300), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime)
+    last_plan_at: Mapped[datetime | None] = mapped_column(DateTime)  # 最后一个人排到的发送时刻
+    done_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+    community: Mapped[Community | None] = relationship()
+
+
+class MsgSend(Base):
+    """发给一个人（小区大屏是一个小区一行）的一条。开始发送时按此刻的受众排队（plan_at 按渠道速度排开），
+    到了 plan_at 过频控：拦下（block 记原因）或发出；发出后的送达 / 失败、打开、退订是外部回执（模拟）。"""
+
+    __tablename__ = "msg_send"
+    __table_args__ = (UniqueConstraint("task_id", "resident_id"),)  # 同一任务每人只发一次
+    id: Mapped[int] = mapped_column(primary_key=True)
+    task_id: Mapped[int] = mapped_column(ForeignKey("msg_task.id", ondelete="CASCADE"), index=True)
+    resident_id: Mapped[int | None] = mapped_column(ForeignKey("resident.id"), index=True)
+    community_id: Mapped[int] = mapped_column(ForeignKey("community.id"))
+    channel: Mapped[str] = mapped_column(String(10))  # 实际渠道（老人改语音、没用过 App 改短信）
+    note: Mapped[str] = mapped_column(String(40), default="")
+    plan_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    status: Mapped[str] = mapped_column(String(8), default="queued", index=True)  # queued / blocked / sent
+    block: Mapped[str] = mapped_column(String(8), default="")
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime, index=True)
+    result: Mapped[str] = mapped_column(String(10), default="")  # 回执：'' 还没有 / delivered / failed
+    receipt_at: Mapped[datetime | None] = mapped_column(DateTime)
+    opened_at: Mapped[datetime | None] = mapped_column(DateTime)
+    unsub_at: Mapped[datetime | None] = mapped_column(DateTime)
+    cost: Mapped[float] = mapped_column(default=0)
+
+    task: Mapped[MsgTask] = relationship()
+    resident: Mapped[Resident | None] = relationship()
+    community: Mapped[Community] = relationship()
+
+
+class MsgPref(Base):
+    """居民的营销消息偏好。没有这一行 = 允许营销；退订（回 TD、App 里关闭、客服登记）后 marketing=False，
+    按 changed_at 那一刻起生效。"""
+
+    __tablename__ = "msg_pref"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), unique=True)
+    marketing: Mapped[bool] = mapped_column(Boolean, default=True)
+    changed_at: Mapped[datetime] = mapped_column(DateTime)
+    via: Mapped[str] = mapped_column(String(40), default="")
+    task_id: Mapped[int | None] = mapped_column(ForeignKey("msg_task.id"))
+
+    resident: Mapped[Resident] = relationship()
+
+
+# ======================= P3 模型与数据 =======================
+
+
+class ModelRelease(Base):
+    """接入的模型（大模型、向量、图像、语音）：接入评估 → 安全评估 / 备案核对 → 灰度 → 全量 → 下线。
+    已在 Token 定价里的模型（rules.MODELS）code 一致，成本价取 rules.MODELS、售价取价目表；新接入的候选模型成本价、
+    拟定售价记在这里。响应时间、可用率等监控是外部的，按天模拟在 ModelDay。"""
+
+    __tablename__ = "model_release"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(30), unique=True)
+    name: Mapped[str] = mapped_column(String(60))
+    vendor: Mapped[str] = mapped_column(String(60))
+    kind: Mapped[str] = mapped_column(String(10))
+    deploy: Mapped[str] = mapped_column(String(10))
+    use: Mapped[str] = mapped_column(String(60), default="")
+    agents: Mapped[list] = mapped_column(JSON, default=list)  # 灰度时分流哪些自营智能体的调用（智能体 code）
+    target: Mapped[str] = mapped_column(String(30), default="")  # 灰度从哪个在用模型分流量
+    in_cost: Mapped[float] = mapped_column(default=0)  # 元 / 百万 token
+    out_cost: Mapped[float] = mapped_column(default=0)
+    in_price: Mapped[float] = mapped_column(default=0)  # 拟定售价（已在价目表里的以价目表为准）
+    out_price: Mapped[float] = mapped_column(default=0)
+    filing: Mapped[str] = mapped_column(String(40), default="")
+    dpa: Mapped[str] = mapped_column(String(30), default="")
+    status: Mapped[str] = mapped_column(String(10), default="eval", index=True)
+    stopped_at: Mapped[str] = mapped_column(String(10), default="")  # 下线 / 不通过时停在哪一步
+    reason: Mapped[str] = mapped_column(String(200), default="")
+    evals: Mapped[dict] = mapped_column(
+        JSON, default=dict
+    )  # 接入评估结果：{set: {total, main, passed, latency, at, misses}}
+    gray_communities: Mapped[list] = mapped_column(JSON, default=list)
+    traffic: Mapped[int] = mapped_column(Integer, default=0)  # 灰度比例（%）
+    replacement: Mapped[str] = mapped_column(String(30), default="")  # 下线后在用的智能体换到哪个模型
+    migrated: Mapped[list] = mapped_column(JSON, default=list)  # 下线时迁走的智能体 [{kind, id, name}]
+    quality: Mapped[float] = mapped_column(default=0.9)  # 模拟：厂商接口回答质量
+    latency: Mapped[float] = mapped_column(default=1.5)  # 模拟：平均响应（秒）
+    uptime: Mapped[float] = mapped_column(default=0.998)  # 模拟：可用率
+    created_by: Mapped[str] = mapped_column(String(40), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    gray_at: Mapped[datetime | None] = mapped_column(DateTime)
+    full_at: Mapped[datetime | None] = mapped_column(DateTime)
+    off_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class ModelDay(Base):
+    """模型每天的调用和监控（模拟）：调用数按当天真实对话量 × 分到的流量算，响应、失败、差评是模拟的"""
+
+    __tablename__ = "model_day"
+    __table_args__ = (UniqueConstraint("model_id", "day"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    model_id: Mapped[int] = mapped_column(ForeignKey("model_release.id"), index=True)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    calls: Mapped[int] = mapped_column(Integer, default=0)
+    latency: Mapped[float] = mapped_column(default=0)
+    errors: Mapped[int] = mapped_column(Integer, default=0)
+    bad: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class DataGrant(Base):
+    """数据授权：谁（自营 / 第三方智能体、服务商、数据产品、运营人员、其他机构）用哪类数据的哪些字段、凭什么、到哪天。"""
+
+    __tablename__ = "data_grant"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    no: Mapped[str] = mapped_column(String(16), unique=True)
+    grantee_kind: Mapped[str] = mapped_column(String(10))
+    grantee_id: Mapped[int | None] = mapped_column(Integer)
+    grantee: Mapped[str] = mapped_column(String(60))
+    dataset: Mapped[str] = mapped_column(String(16))
+    fields: Mapped[list] = mapped_column(JSON, default=list)
+    purpose: Mapped[str] = mapped_column(String(200), default="")
+    basis: Mapped[str] = mapped_column(String(10), default="")
+    daily_limit: Mapped[int] = mapped_column(Integer, default=1000)
+    export: Mapped[bool] = mapped_column(Boolean, default=False)
+    status: Mapped[str] = mapped_column(String(10), default="apply", index=True)
+    valid_from: Mapped[date | None] = mapped_column(Date)
+    valid_to: Mapped[date | None] = mapped_column(Date)
+    reason: Mapped[str] = mapped_column(String(200), default="")  # 暂停 / 驳回 / 回收原因
+    applicant: Mapped[str] = mapped_column(String(40), default="")
+    approver: Mapped[str] = mapped_column(String(40), default="")
+    sim: Mapped[dict] = mapped_column(JSON, default=dict)  # 模拟：使用方的访问习惯（量、偶发越权的概率）
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime)
+    paused_at: Mapped[datetime | None] = mapped_column(DateTime)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class DataAccess(Base):
+    """访问日志（使用方那边发生的，按天模拟补到昨天）。denied = 授权不在生效期，平台拦下了"""
+
+    __tablename__ = "data_access"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    grant_id: Mapped[int] = mapped_column(ForeignKey("data_grant.id"), index=True)
+    at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    action: Mapped[str] = mapped_column(String(10))
+    count: Mapped[int] = mapped_column(Integer, default=1)
+    fields: Mapped[list] = mapped_column(JSON, default=list)
+    denied: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    grant: Mapped[DataGrant] = relationship()
+
+
+class DataProduct(Base):
+    """数据产品：只卖聚合后的统计结果。设计 → 合规审查 → 脱敏验证 → 上架 → 订阅。"""
+
+    __tablename__ = "data_product"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    no: Mapped[str] = mapped_column(String(12), unique=True)
+    name: Mapped[str] = mapped_column(String(60))
+    desc: Mapped[str] = mapped_column(String(200), default="")
+    base: Mapped[str] = mapped_column(String(12))  # 按哪张表算（rules.DP_BASES）
+    unit: Mapped[str] = mapped_column(String(12))  # 统计单元
+    dims: Mapped[list] = mapped_column(JSON, default=list)
+    filters: Mapped[dict] = mapped_column(JSON, default=dict)  # 只算一部分：{min_age: 60} / {categories: [..]}
+    sources: Mapped[dict] = mapped_column(JSON, default=dict)  # 用到的数据和字段 {dataset: [field]}
+    form: Mapped[str] = mapped_column(String(30), default="")
+    cycle: Mapped[str] = mapped_column(String(10), default="month")
+    price: Mapped[float] = mapped_column(default=0)
+    status: Mapped[str] = mapped_column(String(10), default="design", index=True)
+    stopped_at: Mapped[str] = mapped_column(String(12), default="")
+    opinion: Mapped[str] = mapped_column(Text, default="")
+    legal_note: Mapped[str] = mapped_column(Text, default="")
+    checks: Mapped[dict] = mapped_column(JSON, default=dict)  # 最近一次脱敏验证
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime)
+    listed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    off_at: Mapped[datetime | None] = mapped_column(DateTime)
+    created_by: Mapped[str] = mapped_column(String(40), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class DataSub(Base):
+    """数据产品的订阅（合作方在门户下单，模拟）。end_on 含这一天"""
+
+    __tablename__ = "data_sub"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("data_product.id"), index=True)
+    subscriber: Mapped[str] = mapped_column(String(60))
+    kind: Mapped[str] = mapped_column(String(10))
+    start_on: Mapped[date] = mapped_column(Date)
+    end_on: Mapped[date | None] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(10), default="active")
+    end_reason: Mapped[str] = mapped_column(String(120), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    product: Mapped[DataProduct] = relationship()
+
+
+class DataBill(Base):
+    """某个订阅某个月的账：按订阅天数折算，月底生成应收结算单"""
+
+    __tablename__ = "data_bill"
+    __table_args__ = (UniqueConstraint("sub_id", "period"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    sub_id: Mapped[int] = mapped_column(ForeignKey("data_sub.id"), index=True)
+    period: Mapped[str] = mapped_column(String(7), index=True)
+    days: Mapped[int] = mapped_column(Integer)
+    units: Mapped[float] = mapped_column(default=0)  # 折合几个订阅月（存货按它结转成本）
+    amount: Mapped[float] = mapped_column(default=0)
+    settlement_id: Mapped[int | None] = mapped_column(ForeignKey("settlement.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    sub: Mapped[DataSub] = relationship()
+    settlement: Mapped[Settlement | None] = relationship()
+
+
+class DataAsset(Base):
+    """数据资源入表：资源盘点 → 确权 → 合规评估 → 成本计量 → 入表 → 后续计量（按月摊销 / 随销售结转）。"""
+
+    __tablename__ = "data_asset"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    no: Mapped[str] = mapped_column(String(12), unique=True)
+    name: Mapped[str] = mapped_column(String(60))
+    desc: Mapped[str] = mapped_column(String(200), default="")
+    base: Mapped[str] = mapped_column(String(14))
+    ext_volume: Mapped[int] = mapped_column(Integer, default=0)  # 外部数据：登记的记录数
+    owner: Mapped[str] = mapped_column(String(10), default="")
+    owner_note: Mapped[str] = mapped_column(String(200), default="")
+    purpose: Mapped[str] = mapped_column(String(10), default="self")
+    product_id: Mapped[int | None] = mapped_column(ForeignKey("data_product.id"))
+    status: Mapped[str] = mapped_column(String(12), default="inventory", index=True)
+    compliance_note: Mapped[str] = mapped_column(Text, default="")
+    manual: Mapped[list] = mapped_column(JSON, default=list)  # 手工归集的成本：工时单、外购发票
+    cost_lines: Mapped[list] = mapped_column(JSON, default=list)  # 入表时冻结的成本构成
+    account: Mapped[str] = mapped_column(String(10), default="")
+    book_amount: Mapped[float] = mapped_column(default=0)
+    booked_at: Mapped[datetime | None] = mapped_column(DateTime)
+    created_by: Mapped[str] = mapped_column(String(40), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    product: Mapped[DataProduct | None] = relationship()
+
+
+class DataAssetMove(Base):
+    """入表后的每一笔：入表、每月摊销、结转成本、计提减值"""
+
+    __tablename__ = "data_asset_move"
+    __table_args__ = (UniqueConstraint("asset_id", "period", "kind"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    asset_id: Mapped[int] = mapped_column(ForeignKey("data_asset.id"), index=True)
+    period: Mapped[str] = mapped_column(String(7))
+    kind: Mapped[str] = mapped_column(String(10))
+    amount: Mapped[float] = mapped_column(default=0)
+    note: Mapped[str] = mapped_column(String(200), default="")
+    at: Mapped[datetime] = mapped_column(DateTime)

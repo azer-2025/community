@@ -8,7 +8,7 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import eco, growth, qualify, rules
+from . import compute, dataprod, device, eco, growth, qualify, rules
 from .fulfil import FlowError, current_period, log, period_range
 from .models import (
     Community,
@@ -105,6 +105,8 @@ def _fill_property(db: Session, bill: ProfitBill, c: Community, period: str) -> 
     )
     _agent_lines(db, bill, c, period)
     _channel_lines(db, bill, ("property", bill.party), period)
+    for amount, ref, note in dataprod.property_lines(db, c.id, period):  # 数据产品订阅收入的物业分成
+        bill.lines.append(ProfitLine(kind="data", amount=amount, ref=ref, note=note))
 
 
 def _channel_lines(db: Session, bill: ProfitBill, payee: tuple[str, str], period: str) -> None:
@@ -208,19 +210,49 @@ def _fill_developer(db: Session, bill: ProfitBill, d: Developer, period: str) ->
     bill.rule = "；".join(dict.fromkeys(used)) or "当月没有付费收入"
 
 
+# 资产方分润的收入来源：每个来源一个函数 (db, 资产方代号, 账期) -> [(收入基数, 分润行)]，各出各的行
+# （行按投放项目分，ref = 项目编号，资产方对接页按它汇总到项目）。要加一类来源，写一个同样签名的函数加进来；
+# 按 SN 给收入的来源直接用 device.income_lines 归到项目、乘协议比例。
+
+
+def _rental_lines(db: Session, owner: str, period: str) -> list[tuple[float, ProfitLine]]:
+    """边缘盒子闲时出租：这期验收通过的出租单收入（按设备 SN）× 投放协议的资产方比例"""
+    income = compute.rental_income_by_device(db, period)
+    return device.income_lines(db, owner, period, income, "edge_rent", "边缘盒子闲时出租")
+
+
+ASSET_SOURCES = [device.fee_lines, _rental_lines]
+
+
+def _fill_asset(db: Session, bill: ProfitBill, owner: str, period: str) -> None:
+    """资产方：按各收入来源分行算，合计就是这期应分"""
+    gross = 0.0
+    for source in ASSET_SOURCES:
+        for base, line in source(db, owner, period):
+            gross += base
+            bill.lines.append(line)
+    bill.orders = len(bill.lines)
+    bill.gross = round(gross, 2)
+    bill.rate = round(sum(ln.amount for ln in bill.lines) / gross, 4) if gross else 0
+    kinds = "、".join(dict.fromkeys(rules.LINE_KINDS.get(ln.kind, ln.kind) for ln in bill.lines))
+    bill.rule = f"按投放协议比例分成：{kinds or '当月没有收入'}（设备服务费按{rules.ASSET_FEE_BASIS}计）"
+
+
 def _total(bill: ProfitBill) -> None:
     bill.amount = round(sum(line.amount for line in bill.lines), 2)
 
 
-def generate_bills(db: Session, period: str, actor: str, at: datetime) -> dict:
+def generate_bills(db: Session, period: str, actor: str, at: datetime, kinds: tuple[str, ...] = ()) -> dict:
     """生成 / 重算某月分润单。账期没结束不能算；已发给对方确认的单子锁定，不再改，
-    之后才确认的扣罚、赔付会进下一期。"""
+    之后才确认的扣罚、赔付会进下一期。kinds 只算这几类（空 = 全部）。"""
     if period >= current_period(at):
         raise FlowError(f"{period} 还没结束，下个月 1 日后才能算分润")
     made = redone = locked = 0
 
     def upsert(kind: str, party: str, fill, **ids) -> None:
         nonlocal made, redone, locked
+        if kinds and kind not in kinds:
+            return
         bill = db.scalar(
             select(ProfitBill).where(ProfitBill.period == period, ProfitBill.kind == kind, ProfitBill.party == party)
         )
@@ -262,6 +294,8 @@ def generate_bills(db: Session, period: str, actor: str, at: datetime) -> dict:
     payees |= {k for k in _agent_channel(db, period) if k[0] != "property"}
     for party in sorted({p for _, p in payees}):
         upsert("channel", party, lambda b: _fill_channel(db, b, period))
+    for code, o in rules.ASSET_OWNERS.items():
+        upsert("asset", o["name"], lambda b, code=code: _fill_asset(db, b, code, period))
     return {"made": made, "redone": redone, "locked": locked}
 
 
@@ -277,6 +311,11 @@ def send_bill(db: Session, b: ProfitBill, actor: str, at: datetime) -> None:
         raise FlowError("应分金额不大于 0（扣罚超过分成），先核实再发")
     if b.kind == "developer" and b.developer_id and db.get(Developer, b.developer_id).frozen:
         raise FlowError("开发者账号已冻结，分润暂停发出，解冻后再发")
+    if b.kind == "asset":
+        gap = device.api_gap(db, device.owner_of(b.party), b.period)
+        if gap:
+            names = "、".join(f"{p.no} {p.name}" for p in gap)
+            raise FlowError(f"{names} 接口推送中断，缺的数据还没补推，对不了账；资产方补推后再发")
     b.status = "confirm"
     b.dispute = ""
     log(db, "bill", b.id, actor, "发给对方确认", "已推送到合作方门户", at)
@@ -328,6 +367,8 @@ def recalc_bill(db: Session, b: ProfitBill, note: str, actor: str, at: datetime)
         _fill_developer(db, b, db.get(Developer, b.developer_id), b.period)
     elif b.kind == "channel":
         _fill_channel(db, b, b.period)
+    elif b.kind == "asset":
+        _fill_asset(db, b, device.owner_of(b.party), b.period)
     else:
         _fill_property(db, b, db.get(Community, b.community_id), b.period)
     _total(b)

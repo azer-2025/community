@@ -1,397 +1,197 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Card, Confirm, Field, Modal, Sheet } from '../../../components/ui';
-import { ASSET_OWNERS, DEVELOPERS } from '../common';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { api } from '../../../api/client';
+import { Card, Field, LoadError, Loading, Modal, Sheet, useLoad } from '../../../components/ui';
+import { dt } from '../../../format';
+import { useSession } from '../../../session';
 import {
   FlowStrip,
   KV,
   ListPage,
+  Meter,
   Section,
   type Stage,
   Status,
   type StatusMap,
   Tag,
   Timeline,
-  useRows,
   yuan,
 } from '../kit';
+import { type Ev, left, ReasonButton, statusMap, timeline, useAct } from '../live';
+import { type ComputeOptions, type NodeRow, RENTAL_TONE, type Rental } from './computeKit';
 
-/** 供给：闲时可出租的算力（资产方的设备，平台代运营） */
-const SUPPLY = [
-  {
-    id: 's1',
-    name: '江城算力 · 四新机房 A 区',
-    owner: ASSET_OWNERS[3].name,
-    gpu: 'L20 48G',
-    cards: 16,
-    window: '00:00-07:00',
-    floor: 3.2,
-  },
-  {
-    id: 's2',
-    name: '江城算力 · 四新机房 B 区',
-    owner: ASSET_OWNERS[3].name,
-    gpu: 'A10 24G',
-    cards: 24,
-    window: '23:00-07:00',
-    floor: 1.8,
-  },
-  {
-    id: 's3',
-    name: '澍园小区边缘节点',
-    owner: ASSET_OWNERS[1].name,
-    gpu: 'RTX 4090 24G',
-    cards: 8,
-    window: '01:00-06:00',
-    floor: 1.5,
-  },
-  {
-    id: 's4',
-    name: '锦绣花园边缘节点',
-    owner: ASSET_OWNERS[1].name,
-    gpu: 'RTX 4090 24G',
-    cards: 8,
-    window: '01:00-06:00',
-    floor: 1.5,
-  },
-  {
-    id: 's5',
-    name: '江景苑边缘节点',
-    owner: ASSET_OWNERS[2].name,
-    gpu: 'RTX 4090 24G',
-    cards: 4,
-    window: '00:30-06:30',
-    floor: 1.4,
-  },
-] as const;
-const supplyOf = (id?: string) => SUPPLY.find((s) => s.id === id);
-/** 结算时资产方拿 70%，平台撮合服务费 30% */
-const OWNER_SHARE = 0.7;
-
-const STAGES: Stage[] = [
-  { value: 'list', label: '需求挂单' },
-  { value: 'match', label: '撮合' },
-  { value: 'lock', label: '锁定资源' },
-  { value: 'run', label: '执行' },
-  { value: 'accept', label: '验收' },
-  { value: 'settle', label: '结算' },
-];
-const STATUS: StatusMap = {
-  list: ['待撮合', 'soft'],
-  match: ['已撮合', 'solid'],
-  lock: ['资源已锁定', 'solid'],
-  run: ['执行中', 'warn'],
-  accept: ['待验收', 'warn'],
-  settle: ['已结算', 'ok'],
-  cancel: ['已取消', 'dim'],
-};
-
-interface Row {
-  id: string;
-  buyer: string;
-  task: string;
-  kind: '训练' | '推理' | '渲染' | '评测';
-  gpu: string;
-  cards: number;
-  hours: number;
-  price: number;
-  date: string;
-  supply?: string;
-  status: string;
-  log: { title: string; meta: string; note?: string }[];
+interface Supply {
+  night: string;
+  nodes: (NodeRow & { tonight: number; tonight_match: number })[];
 }
-/** 任务要跑几晚：训练要连续多晚，渲染、推理少一些 */
-const NIGHTS: Record<Row['kind'], number> = { 训练: 7, 推理: 3, 渲染: 2, 评测: 1 };
-const cardHours = (x: Row) => x.cards * x.hours * NIGHTS[x.kind];
-const amount = (x: Row) => Math.round(cardHours(x) * x.price);
 
-const d = (
-  id: string,
-  buyer: string,
-  task: string,
-  kind: Row['kind'],
-  gpu: string,
-  cards: number,
-  hours: number,
-  price: number,
-  date: string,
-  status: string,
-  supply?: string,
-): Row => {
-  const i = STAGES.findIndex((s) => s.value === status);
-  const at = (k: number) => i >= k || (status === 'cancel' && k === 0);
-  const s = supplyOf(supply);
-  return {
-    id,
-    buyer,
-    task,
-    kind,
-    gpu,
-    cards,
-    hours,
-    price,
-    date,
-    supply,
-    status,
-    log: [
-      {
-        title: '需求方挂单',
-        meta: '合作方门户',
-        note: `${gpu} × ${cards} 卡，每晚 ${hours} 小时 × ${NIGHTS[kind]} 晚，出价 ¥${price}/卡时`,
-      },
-      ...(at(1) && s ? [{ title: `撮合到「${s.name}」`, meta: '系统按显卡型号、时间窗、价格匹配' }] : []),
-      ...(at(2) ? [{ title: '锁定资源', meta: '闲时窗口内不再接社区推理之外的任务' }] : []),
-      ...(at(3) ? [{ title: '开始执行', meta: `${date.slice(5)} ${s?.window.slice(0, 5) ?? '00:00'}` }] : []),
-      ...(at(4) ? [{ title: '任务完成，等需求方验收', meta: `${date.slice(5)} 06:40 · 系统` }] : []),
-      ...(at(5)
-        ? [
-            {
-              title: '验收通过并结算',
-              meta: `${date.slice(5)} 10:15`,
-              note: `资产方得 ${OWNER_SHARE * 100}%，计入下期分润`,
-            },
-          ]
-        : []),
-      ...(status === 'cancel' ? [{ title: '需求方取消', meta: '撮合前取消，不收费' }] : []),
-    ],
-  };
-};
+interface RentalDetail extends Rental {
+  runs: { night: string; window: string; plan: number; got: number; hours: number[]; rework: boolean }[];
+  comp_rate: number;
+  events: Ev[];
+}
 
-const INIT: Row[] = [
-  d('XZ-1109-01', '江汉大学人工智能学院', '方言语音识别模型微调', '训练', 'L20 48G', 8, 6, 3.6, '2026-11-10', 'list'),
-  d('XZ-1109-02', DEVELOPERS[1].name, '社区问答模型蒸馏', '训练', 'A10 24G', 12, 7, 2.2, '2026-11-10', 'match', 's2'),
-  d(
-    'XZ-1108-04',
-    '湖北楚韵数字文化有限公司',
-    '非遗纹样 3D 渲染',
-    '渲染',
-    'RTX 4090 24G',
-    6,
-    5,
-    1.8,
-    '2026-11-09',
-    'lock',
-    's3',
-  ),
-  d('XZ-1108-03', DEVELOPERS[2].name, '安防视频结构化批处理', '推理', 'A10 24G', 10, 6, 2, '2026-11-09', 'run', 's2'),
-  d(
-    'XZ-1108-01',
-    '武汉某三甲医院影像科',
-    '肺结节检测模型评测',
-    '评测',
-    'L20 48G',
-    4,
-    4,
-    3.8,
-    '2026-11-08',
-    'accept',
-    's1',
-  ),
-  d(
-    'XZ-1107-02',
-    '江汉大学人工智能学院',
-    '学生课程实验（大模型 LoRA）',
-    '训练',
-    'RTX 4090 24G',
-    8,
-    5,
-    1.6,
-    '2026-11-08',
-    'settle',
-    's4',
-  ),
-  d(
-    'XZ-1107-01',
-    DEVELOPERS[3].name,
-    '小程序商品图批量生成',
-    '推理',
-    'RTX 4090 24G',
-    4,
-    6,
-    1.5,
-    '2026-11-07',
-    'settle',
-    's5',
-  ),
-  d(
-    'XZ-1106-03',
-    DEVELOPERS[1].name,
-    '向量库重建（800 万段）',
-    '推理',
-    'A10 24G',
-    8,
-    4,
-    2,
-    '2026-11-06',
-    'settle',
-    's2',
-  ),
-  d(
-    'XZ-1106-01',
-    '华中地区高校超算联盟',
-    '气象降尺度模型训练',
-    '训练',
-    'L20 48G',
-    16,
-    7,
-    3.4,
-    '2026-11-06',
-    'settle',
-    's1',
-  ),
-  d(
-    'XZ-1105-02',
-    '周明（个人开发者）',
-    '小说配音 TTS 批量合成',
-    '推理',
-    'RTX 4090 24G',
-    2,
-    3,
-    1.6,
-    '2026-11-05',
-    'cancel',
-  ),
-  d(
-    'XZ-1104-01',
-    DEVELOPERS[2].name,
-    '安防视频结构化批处理',
-    '推理',
-    'A10 24G',
-    10,
-    6,
-    2,
-    '2026-11-04',
-    'settle',
-    's2',
-  ),
-  d(
-    'XZ-1103-02',
-    '湖北楚韵数字文化有限公司',
-    '展陈动画渲染',
-    '渲染',
-    'RTX 4090 24G',
-    8,
-    5,
-    1.7,
-    '2026-11-03',
-    'settle',
-    's3',
-  ),
-  d(
-    'XZ-1110-03',
-    '林晓雨（个人开发者）',
-    '图像分类小模型训练',
-    '训练',
-    'RTX 4090 24G',
-    2,
-    4,
-    1.3,
-    '2026-11-11',
-    'list',
-  ),
-];
+interface Cand {
+  node_id: number;
+  node: string;
+  code: string;
+  kind: 'gpu' | 'edge';
+  cards: number;
+  floor: number;
+  ok: boolean;
+  why: string[];
+  window: string | null;
+  spare: number | null;
+  risk: number | null;
+}
 
-/** 闲时出租撮合：夜里闲着的机房 GPU、小区边缘节点挂出来，撮合给高校、企业的训练 / 推理任务，结算款按协议分给资产方。 */
+const spec = (x: Rental) =>
+  `${x.gpu} × ${x.cards} 卡 × ${x.hours}h × ${x.nights.length - x.rework_nights.length} 晚${x.rework_nights.length ? ` + 补跑 ${x.rework_nights.length} 晚` : ''}`;
+const thisMonth = (iso: string | null) =>
+  !!iso && dt(iso, true).slice(0, 7) === dt(new Date().toISOString(), true).slice(0, 7);
+
+/** 闲时出租撮合：夜里闲着的机房 GPU、小区边缘盒子留够社区保底后挂出来，撮合给高校、企业的训练 / 推理任务，按卡时计费、月底出应收。 */
 export default function IdleMarket() {
-  const navigate = useNavigate();
-  const [rows, patch, add] = useRows(INIT);
-  const [open, setOpen] = useState<string | null>(null);
-  const [matching, setMatching] = useState<Row | null>(null);
-  const [cancelling, setCancelling] = useState<Row | null>(null);
+  const [sp, setSp] = useSearchParams();
+  const { me } = useSession();
+  const opts = useLoad(() => api<ComputeOptions>('/api/compute/options'));
+  const list = useLoad(() => api<Rental[]>('/api/compute/rentals'));
+  const sup = useLoad(() => api<Supply>('/api/compute/supply'));
   const [creating, setCreating] = useState(false);
-  const cur = rows.find((x) => x.id === open);
-  const step = (x: Row, change: Partial<Row>, title: string, msg: string, note?: string) =>
-    patch(x.id, { ...change, log: [...x.log, { title, meta: '刚刚 · 你', note }] }, msg);
-  const settled = rows.filter((x) => x.status === 'settle');
-  const next: Record<string, [string, string, string]> = {
-    match: ['lock', '锁定资源', '资源已锁定'],
-    lock: ['run', '开始执行', '任务已开始'],
-    run: ['accept', '任务完成，等需求方验收', '已通知需求方验收'],
-    accept: ['settle', '验收通过并结算', '已结算，资产方分成计入下期分润'],
+  const open = Number(sp.get('id')) || null;
+  if (opts.error || list.error) return <LoadError error={opts.error || list.error} onRetry={list.reload} />;
+  if (!opts.data || !list.data) return <Loading />;
+  const o = opts.data;
+  const rows = list.data;
+  const S = statusMap(o.status, RENTAL_TONE);
+  const stages: Stage[] = Object.entries(o.stages).map(([value, label]) => ({ value, label }));
+  const done = rows.filter((x) => thisMonth(x.accepted_at));
+  const doneAmount = done.reduce((s, x) => s + x.amount, 0);
+  const edgeAmount = done.filter((x) => x.node?.kind === 'edge').reduce((s, x) => s + x.amount, 0);
+  const onNodes = sup.data?.nodes.filter((n) => n.rentable) ?? [];
+  const reload = () => {
+    list.reload();
+    sup.reload();
   };
-
   return (
     <>
       <ListPage
+        live
         title="闲时出租撮合"
-        sub="社区推理白天忙、夜里闲：把闲时窗口的显卡挂出来租给高校和企业；结算款资产方得 70%，平台得 30% 撮合服务费"
+        sub={`社区 AI 白天和晚饭后忙、夜里闲：夜里 22 点到 8 点，给社区留够保底余量后的空卡租给高校和企业，按卡时计价；社区负载突增时出租让路，让出的卡时不收费、另补偿 ${Math.round(o.preempt_comp * 100)}%。边缘盒子的出租收入按设备给资产方分成`}
         actions={
-          <button className="btn primary" onClick={() => setCreating(true)}>
-            <Plus size={16} /> 代录需求
-          </button>
+          me.can_write && (
+            <button className="btn primary" onClick={() => setCreating(true)}>
+              <Plus size={16} /> 代录需求
+            </button>
+          )
         }
-        stages={STAGES}
-        stageOf={(x) => x.status}
+        stages={stages}
+        stageOf={(x) => x.stage}
         flowTitle="撮合流程"
         stats={[
           {
-            label: '可出租显卡',
-            value: SUPPLY.reduce((s, x) => s + x.cards, 0),
+            label: '今晚可出租显卡',
+            value: onNodes.reduce((s, n) => s + (n.window?.cards ?? 0), 0),
             unit: '张',
-            foot: `${SUPPLY.length} 个节点，夜间窗口`,
+            foot: `${onNodes.length} 个节点挂出 · 已锁定 ${onNodes.reduce((s, n) => s + n.tonight, 0)} 张`,
           },
           {
             label: '本月成交',
-            value: settled.length,
+            value: done.length,
             unit: '单',
-            foot: `${settled.reduce((s, x) => s + cardHours(x), 0).toLocaleString('zh-CN')} 卡时`,
+            foot: `验收通过 · ${done.reduce((s, x) => s + x.card_hours, 0).toLocaleString('zh-CN')} 卡时`,
           },
           {
             label: '本月成交额',
-            value: yuan(settled.reduce((s, x) => s + amount(x), 0)),
-            foot: `资产方分得 ${yuan(Math.round(settled.reduce((s, x) => s + amount(x), 0) * OWNER_SHARE))}`,
+            value: yuan(doneAmount),
+            foot: `其中边缘盒子 ${yuan(edgeAmount)}，资产方分成由设备模块出分润单`,
           },
-          { label: '待撮合需求', value: rows.filter((x) => x.status === 'list').length, unit: '单' },
+          {
+            label: '待撮合需求',
+            value: rows.filter((x) => x.status === 'list').length,
+            unit: '单',
+            foot: `待锁定 ${rows.filter((x) => x.status === 'match').length} · 待验收 ${rows.filter((x) => x.status === 'accept').length}`,
+          },
         ]}
         before={
-          <Card title="供给（闲时窗口）" hint="来自资产方对接里登记的设备" flush>
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>节点</th>
-                    <th>资产方</th>
-                    <th>显卡</th>
-                    <th className="r">可租卡数</th>
-                    <th>闲时窗口</th>
-                    <th className="r">底价（元 / 卡时）</th>
-                    <th className="r">今晚已锁定</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {SUPPLY.map((s) => {
-                    const locked = rows
-                      .filter((x) => x.supply === s.id && ['lock', 'run'].includes(x.status))
-                      .reduce((n, x) => n + x.cards, 0);
-                    return (
-                      <tr key={s.id}>
-                        <td className="cell-title">{s.name}</td>
-                        <td className="sub">{s.owner}</td>
-                        <td>{s.gpu}</td>
-                        <td className="r">{s.cards}</td>
-                        <td>{s.window}</td>
-                        <td className="r">{s.floor}</td>
+          <Card
+            title="供给（闲时窗口）"
+            hint={`按最近 7 天社区负载预测、给社区留够保底后 · 今晚指 ${sup.data?.night.slice(5) ?? ''} 早上结束的这晚`}
+            flush
+          >
+            {sup.error && <LoadError error={sup.error} onRetry={sup.reload} />}
+            {sup.data && (
+              <div className="table-wrap">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>节点</th>
+                      <th>资产方</th>
+                      <th>显卡</th>
+                      <th className="r">卡数</th>
+                      <th>闲时窗口</th>
+                      <th className="r">可租卡数</th>
+                      <th className="r">底价（元 / 卡时）</th>
+                      <th className="r">今晚已排</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sup.data.nodes.map((n) => (
+                      <tr key={n.id}>
+                        <td>
+                          <span className="cell-title">{n.name}</span>
+                          <span className="cell-sub mono">{n.device_sn || n.code}</span>
+                        </td>
+                        <td className="sub">{n.owner}</td>
+                        <td className="nowrap">{n.gpu}</td>
+                        <td className="r">{n.cards}</td>
+                        <td className="nowrap">
+                          {!n.rentable ? (
+                            <Tag tone="dim">没挂出租</Tag>
+                          ) : n.window ? (
+                            n.window.text
+                          ) : (
+                            <span className="muted">没有</span>
+                          )}
+                        </td>
                         <td className="r">
-                          {locked ? <Tag tone="warn">{locked} 张</Tag> : <span className="muted">—</span>}
+                          {n.rentable && n.window ? n.window.cards : <span className="muted">—</span>}
+                        </td>
+                        <td className="r">{n.floor}</td>
+                        <td className="r nowrap">
+                          {n.tonight ? <Tag tone="warn">锁定 {n.tonight} 张</Tag> : null}
+                          {n.tonight_match ? <Tag tone="soft">撮合 {n.tonight_match} 张</Tag> : null}
+                          {!n.tonight && !n.tonight_match && <span className="muted">—</span>}
                         </td>
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </Card>
         }
         tabs={[
           { value: 'all', label: '全部' },
-          { value: 'doing', label: '进行中', filter: (x: Row) => !['settle', 'cancel'].includes(x.status) },
-          { value: 'cancel', label: '已取消', filter: (x: Row) => x.status === 'cancel' },
+          {
+            value: 'todo',
+            label: '要处理',
+            filter: (x: Rental) => ['list', 'match', 'accept'].includes(x.status),
+          },
+          {
+            value: 'doing',
+            label: '进行中',
+            filter: (x: Rental) => ['lock', 'run'].includes(x.status),
+          },
+          { value: 'billing', label: '待出账 / 已出账', filter: (x: Rental) => x.stage === 'settle' },
+          { value: 'cancel', label: '已取消', filter: (x: Rental) => x.status === 'cancel' },
         ]}
-        search={(x) => `${x.id} ${x.buyer} ${x.task}`}
+        search={(x) => `${x.no} ${x.tenant} ${x.task}`}
         searchHint="搜单号、需求方、任务"
         rows={rows}
-        onRow={(x) => setOpen(x.id)}
+        onRow={(x) => setSp({ id: String(x.id) }, { replace: true })}
         columns={[
           {
             title: '需求',
@@ -399,138 +199,61 @@ export default function IdleMarket() {
               <>
                 <span className="cell-title">{x.task}</span>
                 <span className="cell-sub">
-                  {x.buyer} · <span className="mono">{x.id}</span>
+                  {x.tenant} · <span className="mono">{x.no}</span>
                 </span>
               </>
             ),
           },
           { title: '类型', render: (x) => x.kind, nowrap: true },
-          {
-            title: '显卡 × 卡数 × 时长',
-            render: (x) => `${x.gpu} × ${x.cards} 卡 × ${x.hours}h × ${NIGHTS[x.kind]} 晚`,
-            nowrap: true,
-          },
+          { title: '显卡 × 卡数 × 时长', render: spec, nowrap: true },
           { title: '出价', render: (x) => `¥${x.price}/卡时`, align: 'r', nowrap: true },
-          { title: '金额', render: (x) => <b>{yuan(amount(x))}</b>, align: 'r' },
-          { title: '撮合到', render: (x) => <span className="sub">{supplyOf(x.supply)?.name ?? '—'}</span> },
-          { title: '日期', render: (x) => x.date.slice(5), nowrap: true },
-          { title: '状态', render: (x) => <Status map={STATUS} value={x.status} /> },
+          {
+            title: '金额',
+            align: 'r',
+            nowrap: true,
+            render: (x) =>
+              x.done_nights ? (
+                <b>{yuan(x.amount)}</b>
+              ) : (
+                <span className="muted" title="还没跑，按计划卡时 × 出价">
+                  约 {yuan(x.planned_amount)}
+                </span>
+              ),
+          },
+          {
+            title: '撮合到',
+            render: (x) =>
+              x.node ? (
+                <>
+                  <span className="sub">{x.node.name}</span>
+                  <span className="cell-sub">每晚 {x.window}</span>
+                </>
+              ) : (
+                <span className="muted">—</span>
+              ),
+          },
+          { title: '首晚', render: (x) => x.start_date.slice(5), nowrap: true },
+          { title: '状态', render: (x) => <Status map={S} value={x.status} /> },
         ]}
       />
-      {cur && (
-        <Sheet
-          title={cur.task}
-          width={620}
-          onClose={() => setOpen(null)}
-          extra={<Status map={STATUS} value={cur.status} />}
-          footer={(close) => (
-            <>
-              {['list', 'match', 'lock'].includes(cur.status) && (
-                <button className="btn" onClick={() => setCancelling(cur)}>
-                  取消订单
-                </button>
-              )}
-              {cur.status === 'settle' && (
-                <button className="btn" onClick={() => navigate('/finance/profit')}>
-                  看资产方分润
-                </button>
-              )}
-              <div className="grow" />
-              <button className="btn" onClick={close}>
-                关闭
-              </button>
-              {cur.status === 'list' && (
-                <button className="btn primary" onClick={() => setMatching(cur)}>
-                  手动撮合
-                </button>
-              )}
-              {next[cur.status] && (
-                <button
-                  className="btn primary"
-                  onClick={() => step(cur, { status: next[cur.status][0] }, next[cur.status][1], next[cur.status][2])}
-                >
-                  {{ match: '锁定资源', lock: '开始执行', run: '标记完成', accept: '验收通过并结算' }[cur.status]}
-                </button>
-              )}
-            </>
-          )}
-        >
-          <Section title="走到哪一步">
-            <FlowStrip
-              stages={STAGES}
-              current={cur.status === 'cancel' ? 'list' : cur.status}
-              failed={cur.status === 'cancel'}
-            />
-          </Section>
-          <Section title="订单">
-            <KV
-              items={{
-                单号: <span className="mono">{cur.id}</span>,
-                需求方: cur.buyer,
-                任务类型: cur.kind,
-                需要: `${cur.gpu} × ${cur.cards} 卡，每晚 ${cur.hours} 小时，共 ${NIGHTS[cur.kind]} 晚（${cardHours(cur)} 卡时）`,
-                出价: `¥${cur.price} / 卡时`,
-                日期: cur.date,
-                撮合到: supplyOf(cur.supply)?.name ?? '还没撮合',
-                闲时窗口: supplyOf(cur.supply)?.window ?? '—',
-              }}
-            />
-          </Section>
-          <Section title="结算分配">
-            <KV
-              items={{
-                订单金额: <b>{yuan(amount(cur))}</b>,
-                资产方: supplyOf(cur.supply)
-                  ? `${supplyOf(cur.supply)?.owner} 得 ${yuan(Math.round(amount(cur) * OWNER_SHARE))}`
-                  : `撮合后确定，按 ${OWNER_SHARE * 100}% 约 ${yuan(Math.round(amount(cur) * OWNER_SHARE))}`,
-                平台撮合服务费: yuan(amount(cur) - Math.round(amount(cur) * OWNER_SHARE)),
-                去向: '验收后计入资产方当月分润单',
-              }}
-            />
-          </Section>
-          <Section title="处理记录">
-            <Timeline items={cur.log.map((l, i) => ({ ...l, state: i === cur.log.length - 1 ? 'now' : 'done' }))} />
-          </Section>
-        </Sheet>
-      )}
-      {matching && (
-        <Match
-          row={matching}
-          onClose={() => setMatching(null)}
-          onOk={(sid) => {
-            const s = supplyOf(sid);
-            step(
-              matching,
-              { status: 'match', supply: sid },
-              `撮合到「${s?.name}」`,
-              '撮合成功，通知双方确认',
-              '运营手动撮合',
-            );
-            setMatching(null);
-          }}
-        />
-      )}
-      {cancelling && (
-        <Confirm
-          title="取消订单"
-          text={`取消「${cancelling.task}」，已锁定的资源会释放。`}
-          need="取消原因"
-          danger
-          okText="取消订单"
-          onClose={() => setCancelling(null)}
-          onOk={async (reason) => {
-            step(cancelling, { status: 'cancel' }, '订单取消', '订单已取消，资源已释放', reason);
-            return true;
-          }}
+      {open && (
+        <RentalSheet
+          id={open}
+          o={o}
+          S={S}
+          stages={stages}
+          onClose={() => setSp({}, { replace: true })}
+          changed={reload}
         />
       )}
       {creating && (
         <NewDemand
-          seq={rows.length + 1}
+          o={o}
           onClose={() => setCreating(false)}
-          onOk={(x) => {
-            add(x, '需求已挂单，等待撮合');
-            setCreating(false);
+          onOk={async (body) => {
+            const r = await api<{ id: number }>('/api/compute/rentals', { method: 'POST', json: body });
+            reload();
+            setSp({ id: String(r.id) }, { replace: true });
           }}
         />
       )}
@@ -538,66 +261,279 @@ export default function IdleMarket() {
   );
 }
 
-function Match({ row, onClose, onOk }: { row: Row; onClose: () => void; onOk: (sid: string) => void }) {
-  // 显卡型号一致、卡数够、出价不低于底价的才能撮合
-  const fit = SUPPLY.filter((s) => s.gpu === row.gpu && s.cards >= row.cards && row.price >= s.floor);
-  const [sid, setSid] = useState<string>(fit[0]?.id ?? '');
+function RentalSheet({
+  id,
+  o,
+  S,
+  stages,
+  onClose,
+  changed,
+}: {
+  id: number;
+  o: ComputeOptions;
+  S: StatusMap;
+  stages: Stage[];
+  onClose: () => void;
+  changed: () => void;
+}) {
+  const navigate = useNavigate();
+  const { me } = useSession();
+  const d = useLoad(() => api<RentalDetail>(`/api/compute/rentals/${id}`), [id]);
+  const { act, busy } = useAct(() => {
+    d.reload();
+    changed();
+  });
+  const [matching, setMatching] = useState(false);
+  const x = d.data;
+  const path = (a: string) => `/api/compute/rentals/${id}/${a}`;
+  const due = x?.hold_until ? left(x.hold_until) : x?.accept_until ? left(x.accept_until) : null;
   return (
-    <Modal
-      title="手动撮合"
+    <Sheet
+      title={x?.task ?? '出租单'}
+      width={660}
       onClose={onClose}
-      width={520}
-      footer={(close) => (
+      extra={x && <Status map={S} value={x.status} />}
+      footer={(close) =>
+        x && (
+          <>
+            {me.can_write && o.cancelable.includes(x.status) && (
+              <ReasonButton
+                label="取消订单"
+                title="取消出租单"
+                text={`取消「${x.task}」，占的卡会释放，不收费。${x.status === 'lock' ? '已锁定的要在首晚开始前取消。' : ''}`}
+                need="取消原因"
+                danger
+                onOk={(r) => act(path('cancel'), { reason: r }, '订单已取消，资源已释放')}
+              />
+            )}
+            {x.settlement && (
+              <button className="btn" onClick={() => navigate(`/finance/settle?id=${x.settlement?.id}`)}>
+                看结算单 {x.settlement.no}
+              </button>
+            )}
+            {x.node && (
+              <button className="btn" onClick={() => navigate(`/compute/usage?id=${x.node?.id}`)}>
+                看节点
+              </button>
+            )}
+            {me.can_write && x.status === 'accept' && (
+              <>
+                <span className="muted small">模拟需求方：</span>
+                <ReasonButton
+                  label="验收不通过"
+                  title="模拟需求方验收不通过"
+                  text={`需求方对结果有异议：同一节点同一时段免费补跑一晚（最多 ${o.max_rework} 次），补跑完再验收。`}
+                  need="哪里不满意"
+                  onOk={(r) => act(path('accept'), { ok: false, reason: r }, '已安排免费补跑一晚')}
+                />
+                <button
+                  className="btn"
+                  disabled={busy}
+                  onClick={() => act(path('accept'), { ok: true }, '验收通过，月底出账')}
+                >
+                  验收通过
+                </button>
+              </>
+            )}
+            <div className="grow" />
+            <button className="btn" onClick={close}>
+              关闭
+            </button>
+            {me.can_write && ['list', 'match'].includes(x.status) && (
+              <button className={`btn${x.status === 'list' ? ' primary' : ''}`} onClick={() => setMatching(true)}>
+                {x.status === 'list' ? '手动撮合' : '改撮合'}
+              </button>
+            )}
+            {me.can_write && x.status === 'match' && (
+              <button
+                className="btn primary"
+                disabled={busy}
+                onClick={() => act(path('lock'), {}, '资源已锁定，首晚到点自动开跑')}
+              >
+                锁定资源
+              </button>
+            )}
+          </>
+        )
+      }
+    >
+      {d.error && <LoadError error={d.error} onRetry={d.reload} />}
+      {!x && !d.error && <Loading />}
+      {x && (
         <>
-          <button className="btn" onClick={close}>
-            取消
-          </button>
-          <button className="btn primary" disabled={!sid} onClick={() => onOk(sid)}>
-            撮合
-          </button>
+          <Section
+            title="走到哪一步"
+            extra={
+              due && (
+                <span className={`small ${due.over ? 'danger-text' : 'muted'}`}>
+                  {x.status === 'match' ? `锁定时限 ${due.text}` : `自动验收 ${due.text}`}
+                </span>
+              )
+            }
+          >
+            <FlowStrip
+              stages={stages}
+              current={x.status === 'cancel' ? (x.locked_at ? 'lock' : x.matched_at ? 'match' : 'list') : x.stage}
+              failed={x.status === 'cancel'}
+            />
+          </Section>
+          <Section title="订单">
+            <KV
+              items={{
+                单号: <span className="mono">{x.no}</span>,
+                需求方: `${x.tenant}（${x.tenant_kind}）`,
+                任务类型: x.kind,
+                需要: `${x.gpu} × ${x.cards} 卡，每晚 ${x.hours} 小时，共 ${x.nights.length - x.rework_nights.length} 晚（${x.planned} 卡时）`,
+                出价: `¥${x.price} / 卡时`,
+                首晚: `${x.start_date} 早上结束的那晚`,
+                撮合到: x.node ? `${x.node.name}（${x.node.code}）` : '还没撮合',
+                每晚时段: x.window ?? '—',
+                ...(x.cancel_reason ? { 取消原因: x.cancel_reason } : {}),
+              }}
+            />
+          </Section>
+          {x.runs.length > 0 && (
+            <Section title="执行进度" extra={<span className="muted small">每晚跑完第二天出进度（按晚补到昨天）</span>}>
+              <div style={{ marginBottom: 12 }}>
+                <Meter
+                  value={x.runs.filter((r) => !r.rework).length}
+                  max={x.nights.length - x.rework_nights.length}
+                  text={`${x.runs.filter((r) => !r.rework).length} / ${x.nights.length - x.rework_nights.length} 晚`}
+                />
+              </div>
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>那晚</th>
+                    <th>时段</th>
+                    <th className="r">计划卡时</th>
+                    <th className="r">实际</th>
+                    <th>说明</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {x.runs.map((r) => (
+                    <tr key={r.night}>
+                      <td className="nowrap">{r.night.slice(5)}</td>
+                      <td className="mono">{r.window}</td>
+                      <td className="r">{r.plan}</td>
+                      <td className="r">{r.got}</td>
+                      <td>
+                        {r.rework && <Tag tone="soft">免费补跑</Tag>}
+                        {r.got < r.plan && <Tag tone="danger">让路 {r.plan - r.got} 卡时</Tag>}
+                        {!r.rework && r.got === r.plan && <span className="muted">—</span>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Section>
+          )}
+          <Section title="结算">
+            <KV
+              items={{
+                计费卡时: x.done_nights
+                  ? `${x.card_hours} 卡时${x.lost ? `（让路 ${x.lost} 卡时不收费）` : ''}`
+                  : '还没跑',
+                ...(x.comp
+                  ? { 抢占补偿: `- ${yuan(x.comp)}（让出的卡时原价 × ${Math.round(x.comp_rate * 100)}%）` }
+                  : {}),
+                应收: x.done_nights ? (
+                  <>
+                    <b>{yuan(x.amount)}</b>
+                    {x.status === 'run' && <span className="muted small">（已跑的部分，跑完验收后定）</span>}
+                  </>
+                ) : (
+                  `约 ${yuan(x.planned_amount)}（按计划卡时）`
+                ),
+                收入归属: x.node
+                  ? x.node.kind === 'edge'
+                    ? `边缘盒子 SN ${x.node.device_sn}，资产方 ${x.node.owner}：按设备汇总进当月资产方分润（设备模块出分润单）`
+                    : '机房 GPU 平台自有，全额归平台'
+                  : '撮合后确定',
+                出账: x.settlement
+                  ? `${x.period} 应收结算单 ${x.settlement.no}`
+                  : x.accepted_at
+                    ? `${x.period} 月底按需求方合成应收结算单`
+                    : '验收通过后，月底按需求方合成应收结算单',
+              }}
+            />
+          </Section>
+          {['list', 'match'].includes(x.status) && <Candidates id={x.id} />}
+          <Section title="处理记录">
+            <Timeline items={timeline(x.events, (t) => dt(t))} />
+          </Section>
         </>
       )}
-    >
-      <div className="stack">
-        <div className="sub">
-          需要 {row.gpu} × {row.cards} 卡、每晚 {row.hours} 小时 × {NIGHTS[row.kind]} 晚，出价 ¥{row.price}/卡时
-        </div>
-        {fit.length ? (
-          <Field label="选供给" required htmlFor="im-s" help="只列出显卡型号相同、卡数够、底价不高于出价的节点">
-            <select id="im-s" className="select" value={sid} onChange={(e) => setSid(e.target.value)}>
-              {fit.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} · {s.cards} 卡 · {s.window} · 底价 {s.floor}
-                </option>
-              ))}
-            </select>
-          </Field>
-        ) : (
-          <div className="notice-bar danger">没有合适的供给：显卡型号、卡数或底价对不上，可以和需求方商量改出价。</div>
-        )}
-      </div>
-    </Modal>
+      {x && matching && (
+        <Match
+          x={x}
+          onClose={() => setMatching(false)}
+          onOk={(nodeId) => act(path('match'), { node_id: nodeId }, '撮合成功，等需求方确认后锁定')}
+        />
+      )}
+    </Sheet>
   );
 }
 
-function NewDemand({ seq, onClose, onOk }: { seq: number; onClose: () => void; onOk: (r: Row) => void }) {
-  const [f, setF] = useState({
-    buyer: '',
-    task: '',
-    kind: '训练' as Row['kind'],
-    gpu: 'RTX 4090 24G',
-    cards: '4',
-    hours: '5',
-    price: '1.6',
-  });
-  const ok = f.buyer.trim() && f.task.trim() && Number(f.cards) > 0 && Number(f.hours) > 0 && Number(f.price) > 0;
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-    setF({ ...f, [k]: e.target.value });
+function CandTable({ rows }: { rows: Cand[] }) {
+  return (
+    <table className="table">
+      <thead>
+        <tr>
+          <th>节点</th>
+          <th>能不能接</th>
+          <th>每晚时段</th>
+          <th className="r">底价</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((c) => (
+          <tr key={c.node_id}>
+            <td>
+              <span className="cell-title">{c.node}</span>
+              <span className="cell-sub mono">{c.code}</span>
+            </td>
+            <td>
+              {c.ok ? (
+                <Tag tone="ok">能接 · 余 {c.spare} 卡</Tag>
+              ) : (
+                <span className="small danger-text">{c.why.join('；')}</span>
+              )}
+            </td>
+            <td className="mono nowrap">{c.window ?? '—'}</td>
+            <td className="r">{c.floor}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function Candidates({ id }: { id: number }) {
+  const c = useLoad(() => api<Cand[]>(`/api/compute/rentals/${id}/candidates`), [id]);
+  return (
+    <Section
+      title="同型号节点能不能接"
+      extra={<span className="muted small">按留出的余量、窗口里社区负载从低到高排</span>}
+    >
+      {c.error && <LoadError error={c.error} onRetry={c.reload} />}
+      {!c.data && !c.error && <Loading />}
+      {c.data && (c.data.length ? <CandTable rows={c.data} /> : <p className="muted">平台没有这种显卡</p>)}
+    </Section>
+  );
+}
+
+function Match({ x, onClose, onOk }: { x: Rental; onClose: () => void; onOk: (nodeId: number) => Promise<unknown> }) {
+  const c = useLoad(() => api<Cand[]>(`/api/compute/rentals/${x.id}/candidates`), [x.id]);
+  const fit = (c.data ?? []).filter((n) => n.ok && n.node_id !== x.node?.id);
+  const [pick, setPick] = useState<number | null>(null);
+  const sel = pick ?? fit[0]?.node_id ?? null;
   return (
     <Modal
-      title="代录需求"
+      title={x.status === 'list' ? '手动撮合' : '改撮合到别的节点'}
       onClose={onClose}
-      width={560}
+      width={600}
       footer={(close) => (
         <>
           <button className="btn" onClick={close}>
@@ -605,23 +541,127 @@ function NewDemand({ seq, onClose, onOk }: { seq: number; onClose: () => void; o
           </button>
           <button
             className="btn primary"
-            disabled={!ok}
-            onClick={() =>
-              onOk(
-                d(
-                  `XZ-1110-${String(seq).padStart(2, '0')}`,
-                  f.buyer.trim(),
-                  f.task.trim(),
-                  f.kind,
-                  f.gpu,
-                  Number(f.cards),
-                  Number(f.hours),
-                  Number(f.price),
-                  '2026-11-10',
-                  'list',
-                ),
-              )
-            }
+            disabled={!sel}
+            onClick={async () => {
+              if (sel && (await onOk(sel)) !== undefined) close();
+            }}
+          >
+            撮合
+          </button>
+        </>
+      )}
+    >
+      <div className="stack">
+        <div className="sub">
+          需要 {spec(x)}，出价 ¥{x.price}/卡时。只能撮合到显卡型号一致、出价不低于底价、每晚夜里有连续 {x.hours}{' '}
+          小时空出 {x.cards} 张卡（给社区留够保底后）的节点。
+        </div>
+        {!c.data && !c.error && <Loading />}
+        {c.error && <LoadError error={c.error} onRetry={c.reload} />}
+        {c.data &&
+          (fit.length ? (
+            <Field label="选节点" required htmlFor="im-node">
+              <select
+                id="im-node"
+                className="select"
+                value={sel ?? ''}
+                onChange={(e) => setPick(Number(e.target.value))}
+              >
+                {fit.map((n) => (
+                  <option key={n.node_id} value={n.node_id}>
+                    {n.node} · 每晚 {n.window} · 余 {n.spare} 卡 · 底价 {n.floor}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          ) : (
+            <div className="notice-bar danger">
+              没有能接的节点：看下面每台为什么不行，可以和需求方商量改出价、卡数或时长。
+            </div>
+          ))}
+        {c.data?.some((n) => !n.ok) && <CandTable rows={c.data.filter((n) => !n.ok)} />}
+      </div>
+    </Modal>
+  );
+}
+
+interface DemandBody {
+  tenant: string;
+  tenant_kind: string;
+  task: string;
+  kind: string;
+  gpu: string;
+  cards: number;
+  hours: number;
+  nights: number;
+  price: number;
+  start_date: string;
+}
+
+function NewDemand({
+  o,
+  onClose,
+  onOk,
+}: {
+  o: ComputeOptions;
+  onClose: () => void;
+  onOk: (b: DemandBody) => Promise<void>;
+}) {
+  // 默认后天早上结束的那晚（明晚 22 点起），给撮合、锁定留一天
+  const first = new Date(`${o.today}T12:00:00+08:00`);
+  first.setDate(first.getDate() + 2);
+  const [f, setF] = useState({
+    tenant: '',
+    tenant_kind: o.tenant_kinds[0],
+    task: '',
+    kind: o.task_kinds[0],
+    gpu: 'RTX 4090 24G',
+    cards: '2',
+    hours: '5',
+    nights: '2',
+    price: '1.6',
+    start_date: first.toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' }),
+  });
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const ok = f.tenant.trim() && f.task.trim() && Number(f.cards) > 0 && Number(f.hours) > 0 && Number(f.price) > 0;
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    setF({ ...f, [k]: e.target.value });
+  const floor = o.gpus[f.gpu]?.floor ?? 0;
+  const ch = Number(f.cards) * Number(f.hours) * Number(f.nights) || 0;
+  return (
+    <Modal
+      title="代录需求"
+      onClose={onClose}
+      width={600}
+      footer={(close) => (
+        <>
+          <button className="btn" onClick={close}>
+            取消
+          </button>
+          <button
+            className="btn primary"
+            disabled={!ok || busy}
+            onClick={async () => {
+              setBusy(true);
+              setErr('');
+              try {
+                await onOk({
+                  ...f,
+                  tenant: f.tenant.trim(),
+                  task: f.task.trim(),
+                  cards: Number(f.cards),
+                  hours: Number(f.hours),
+                  nights: Number(f.nights),
+                  price: Number(f.price),
+                });
+                close();
+              } catch (e) {
+                setErr(e instanceof Error ? e.message : String(e));
+              } finally {
+                setBusy(false);
+              }
+            }}
           >
             挂单
           </button>
@@ -630,11 +670,11 @@ function NewDemand({ seq, onClose, onOk }: { seq: number; onClose: () => void; o
     >
       <div className="form-grid">
         <Field label="需求方" required htmlFor="nd-b">
-          <input id="nd-b" className="input" value={f.buyer} onChange={set('buyer')} />
+          <input id="nd-b" className="input" value={f.tenant} onChange={set('tenant')} />
         </Field>
-        <Field label="任务类型" required htmlFor="nd-k">
-          <select id="nd-k" className="select" value={f.kind} onChange={set('kind')}>
-            {['训练', '推理', '渲染', '评测'].map((k) => (
+        <Field label="需求方类型" required htmlFor="nd-bk">
+          <select id="nd-bk" className="select" value={f.tenant_kind} onChange={set('tenant_kind')}>
+            {o.tenant_kinds.map((k) => (
               <option key={k}>{k}</option>
             ))}
           </select>
@@ -642,23 +682,51 @@ function NewDemand({ seq, onClose, onOk }: { seq: number; onClose: () => void; o
         <Field label="任务说明" required full htmlFor="nd-t">
           <input id="nd-t" className="input" value={f.task} onChange={set('task')} />
         </Field>
-        <Field label="显卡" required htmlFor="nd-g">
+        <Field label="任务类型" required htmlFor="nd-k">
+          <select id="nd-k" className="select" value={f.kind} onChange={set('kind')}>
+            {o.task_kinds.map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="显卡" required htmlFor="nd-g" help={`底价 ¥${floor} / 卡时`}>
           <select id="nd-g" className="select" value={f.gpu} onChange={set('gpu')}>
-            {[...new Set(SUPPLY.map((s) => s.gpu))].map((g) => (
+            {Object.keys(o.gpus).map((g) => (
               <option key={g}>{g}</option>
             ))}
           </select>
         </Field>
-        <Field label="卡数" required htmlFor="nd-c">
+        <Field label="卡数" required htmlFor="nd-c" help="一单只放在一台机器上">
           <input id="nd-c" className="input" inputMode="numeric" value={f.cards} onChange={set('cards')} />
         </Field>
-        <Field label="每晚时长（小时）" required htmlFor="nd-h">
+        <Field
+          label="每晚时长（小时）"
+          required
+          htmlFor="nd-h"
+          help={`夜里 22 点到 8 点，最多 ${o.night.to - o.night.from} 小时`}
+        >
           <input id="nd-h" className="input" inputMode="numeric" value={f.hours} onChange={set('hours')} />
         </Field>
-        <Field label="出价（元 / 卡时）" required htmlFor="nd-p">
+        <Field label="连续几晚" required htmlFor="nd-n" help={`最多 ${o.max_nights} 晚`}>
+          <input id="nd-n" className="input" inputMode="numeric" value={f.nights} onChange={set('nights')} />
+        </Field>
+        <Field label="首晚（那天早上结束）" required htmlFor="nd-d" help="最早明天早上结束的那晚（今晚 22 点起）">
+          <input id="nd-d" className="input" type="date" value={f.start_date} onChange={set('start_date')} />
+        </Field>
+        <Field
+          label="出价（元 / 卡时）"
+          required
+          htmlFor="nd-p"
+          help={
+            Number(f.price) && Number(f.price) < floor
+              ? `低于底价 ¥${floor}，撮合不上`
+              : `预计 ${ch} 卡时 · ${yuan(ch * Number(f.price || 0))}`
+          }
+        >
           <input id="nd-p" className="input" inputMode="decimal" value={f.price} onChange={set('price')} />
         </Field>
       </div>
+      {err && <div className="notice-bar danger mt">{err}</div>}
     </Modal>
   );
 }

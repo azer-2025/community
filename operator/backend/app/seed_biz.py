@@ -13,9 +13,13 @@ from sqlalchemy.orm import Session
 
 from . import fulfil, money, onboard, qualify, rules, seed_growth
 from .fulfil import current_period, period_range
-from .models import Community, Complaint, ProfitBill, ProfitLine, Provider, ServiceOrder, Settlement, SlaResult
+from .models import Community, Complaint, ProfitBill, Provider, ServiceOrder, Settlement, SlaResult
 from .seed_care import seed_care
+from .seed_compute import seed_compute
+from .seed_device import seed_device
 from .seed_eco import seed_eco
+from .seed_message import seed_message
+from .seed_model import seed_model
 from .seed_pricing import seed_prices, seed_quota
 from .timeutil import cn_at, cn_date, cn_day_start, utcnow
 
@@ -532,7 +536,6 @@ def seed_biz_if_empty(db: Session) -> None:
     t = t + timedelta(hours=3)
     money.generate_bills(db, last, "系统", t)
     db.flush()
-    _imported_bills(db, last, t)
     bills = {
         b.party: b
         for b in db.scalars(select(ProfitBill).where(ProfitBill.period == last, ProfitBill.kind != "channel"))
@@ -566,15 +569,17 @@ def seed_biz_if_empty(db: Session) -> None:
         "武汉知行智能科技有限公司": "done",
         "楚天数智信息技术有限公司": "confirm",
         "江夏云帆软件工作室": "settling",
-        "楚安智能设备有限公司": "pay",
     }
     for i, (party, upto) in enumerate(plan.items()):
         if party in bills:
             step(bills[party], upto, i * 0.5)
-    _receivables(db, last, t)
     _applicants(db, rob, now)
     onboard.tick(db, now)
     seed_growth.finish(db, now)
+    seed_compute(db, now)
+    seed_device(db, now)  # 设备与资产：资产方项目、设备台账、激活绑定、告警，上月资产方分润单按设备数据算
+    seed_model(db, now)
+    seed_message(db, start, now)  # 最后：系统消息从前面各模块的业务记录里收录
     db.commit()
 
 
@@ -598,61 +603,3 @@ def _settle(db: Session, s: Settlement, upto: int, at: datetime) -> None:
         return
     money.pay(db, s, s.system_amount, f"HB{s.id:06d}", "陈静", at + timedelta(hours=20))
     money.invoice(db, s, f"4200{s.id:08d}", "王会计", at + timedelta(hours=40))
-
-
-def _imported_bills(db: Session, period: str, at: datetime) -> None:
-    """资产方的分润来自设备模块（还没接后端），这里按导入处理。"""
-    rows = [
-        ("asset", "楚安智能设备有限公司", "设备服务费 · 资产方得 40%", 800, 24000, 0.4),
-    ]
-    for kind, party, rule, orders, gross, rate in rows:
-        b = ProfitBill(
-            no=money._bill_no(db, period),
-            period=period,
-            kind=kind,
-            party=party,
-            source="import",
-            rule=rule,
-            orders=orders,
-            gross=gross,
-            rate=rate,
-            computed_at=at,
-        )
-        b.lines.append(ProfitLine(kind="share", amount=round(gross * rate, 2), note=f"{orders} 笔，来源模块导入"))
-        money._total(b)
-        db.add(b)
-        db.flush()
-        fulfil.log(db, "bill", b.id, "系统", "从来源模块导入", f"{rule}；应分 ¥{b.amount:g}", at)
-
-
-def _receivables(db: Session, period: str, at: datetime) -> None:
-    """应收：数据产品、闲时出租（演示导入）。套餐与 Token 的应收由月底出账生成（pricing）。"""
-    rows = [
-        ("汉阳区民政局", "数据产品 · 居家养老需求热力", 48000, 48000, None, 1, ""),
-        ("武汉某高校计算机学院", "闲时出租 · GPU 卡时", 23520, 23520, 23520, 2, ""),
-    ]
-    for party, source, system, party_amt, channel, upto, note in rows:
-        s = Settlement(
-            no=money._settle_no(db, period),
-            period=period,
-            direction="in",
-            party=party,
-            source=f"{source}（演示导入）",
-            system_amount=system,
-            party_amount=party_amt,
-            channel_amount=channel,
-            diff_note=note,
-            created_at=at,
-        )
-        db.add(s)
-        db.flush()
-        fulfil.log(db, "settle", s.id, "系统", "生成结算单", source, at)
-        if upto >= 2:
-            money.start_recon(db, s, "王会计", at + timedelta(hours=10))
-        # 对账一致才往下走；对不上的停在「有差异」
-        matched = upto >= 3 and money.reconcile(db, s, "王会计", at + timedelta(hours=11))
-        if matched and upto >= 4:
-            money.approve(db, s, True, "", "陈静", "admin", at + timedelta(hours=14))
-        if matched and upto >= 5:
-            money.pay(db, s, s.system_amount, f"SK{s.id:06d}", "王会计", at + timedelta(hours=30))
-            money.invoice(db, s, f"4200{s.id:08d}", "王会计", at + timedelta(hours=40))

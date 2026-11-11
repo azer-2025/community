@@ -32,7 +32,7 @@ cd operator\web && npm install && npm run build
 
 - `backend/`：FastAPI + SQLAlchemy（SQLite，`backend/data/operator.db`，不进仓库），启动时建表、空库灌演示数据；构建好的前端（`web/dist`）由它托管，单端口 8300。
   - `app/rules.py`：所有业务口径（时限、比例、状态、门槛），页面下拉和规则说明都从这里来。
-  - 业务流程：`fulfil.py`（派单履约、投诉判责、SLA）、`money.py`（分润与结算）、`onboard.py` + `qualify.py`（入驻、资质、接入）、`care.py`（客服投诉统一受理）、`pricing.py`（定价、额度、Token 计费）、`eco.py`（开发者、上架审核、分成规则）。到点该自动处理的事在查询前按时间补跑（`routers/service.py` 的 `run_tick`）。
+  - 业务流程：`fulfil.py`（派单履约、投诉判责、SLA）、`money.py`（分润与结算）、`onboard.py` + `qualify.py`（入驻、资质、接入）、`care.py`（客服投诉统一受理）、`pricing.py`（定价、额度、Token 计费）、`eco.py`（开发者、上架审核、分成规则）、`growth.py` / `market.py` / `sat.py` / `evals.py`（用户增长、会员营销、满意度、效果评测）、`device.py`（设备与资产方）、`message.py`（消息触达）、`modelrel.py` / `datagov.py` / `dataprod.py` / `dataasset.py`（模型上线、授权审计、数据产品、数据资产入表）、`compute.py`（算力利用率、闲时出租）。到点该自动处理的事在查询前按时间补跑（`routers/service.py` 的 `run_tick`）。
   - `app/seed*.py`：演示数据用同一套流转函数按时间回放生成，不是手写结果。
   - `app/services.py`：检索式回答（风险规则 → 标准问答 / 知识库 → 兜底）、敏感信息预检、文档过期、引用关系、告警检测。
   - `app/routers/`：每个模块一个文件。

@@ -2,7 +2,8 @@
 
 - 电话、App、小程序、12345 转办、网格员来的投诉客服登记；差评、服务单超时转的投诉系统自动登记，都是一张工单。
 - 分派到服务商：生成服务商投诉（判责 → 整改结案）；分派到 AI：生成 AI 反馈工单（分配 → 修复）；
-  这两条那边处理完，工单自动进待回访。设备运维、物业在别的系统，原型里用「模拟回单」。
+  分派到设备运维并指明哪台设备：在运维监控开一条告警，设备恢复后结果同步回来；
+  这三条那边处理完，工单自动进待回访。说不清哪台设备的设备运维、物业在别的系统，原型里用「模拟回单」。
 - 时限按优先级：首次联系居民、处理完成各有时限，超时自动升级给主管；升级了的只有主管能办结。
 - 回访满意才办结；不满意退回原处理方重办（转服务商的再生成一条投诉），退回到第 2 次升级给主管。
 
@@ -14,9 +15,9 @@ from datetime import datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import fulfil, rules
+from . import device, fulfil, rules
 from .fulfil import FlowError, log
-from .models import Community, Complaint, Feedback, ServiceOrder, Ticket
+from .models import Community, Complaint, Device, DeviceAlarm, Feedback, ServiceOrder, Ticket
 from .timeutil import CN
 
 SYSTEM = "系统"
@@ -210,8 +211,10 @@ def route(
     order_id: int | None = None,
     tag: str = "off_topic",
     note: str = "",
+    device_id: int | None = None,
 ) -> None:
-    """分派。服务商：要关联服务单，生成服务商投诉；AI：生成 AI 反馈工单；设备 / 物业：转过去等回单（模拟）。"""
+    """分派。服务商：要关联服务单，生成服务商投诉；AI：生成 AI 反馈工单；
+    设备运维指明了哪台设备：在运维监控开告警（真流程）；没指明的设备运维 / 物业：转过去等回单（模拟）。"""
     _need(t, "new")
     if target not in rules.TICKET_TARGETS:
         raise FlowError("分派去向不对")
@@ -244,6 +247,9 @@ def route(
         db.flush()
         t.feedback_id = f.id
         detail = f"AI 反馈 #{f.id} · {rules.FEEDBACK_TAGS[tag]}"
+    elif target == "device" and device_id:
+        a = _device_alarm(db, t, device_id, at)
+        detail = f"运维监控告警 {a.no}"
     elif target in rules.TICKET_SIMULATED:
         t.ext_no = f"{SIM_PREFIX[target]}{t.id:05d}"
         detail = f"对方单号 {t.ext_no}（模拟）"
@@ -253,6 +259,25 @@ def route(
     if target == "self":
         t.handler = actor
     tlog(db, t, actor, f"分派到{rules.TICKET_TARGETS[target]}", "；".join(x for x in (detail, note) if x), at)
+
+
+def _device_alarm(db: Session, t: Ticket, device_id: int, at: datetime) -> DeviceAlarm:
+    """居民报的设备问题：在运维监控对那台设备开一条故障告警（同类告警还没恢复的并进去）"""
+    d = db.get(Device, device_id)
+    if not d:
+        raise FlowError("没有这台设备")
+    if d.community_id != t.community_id:
+        raise FlowError("这台设备不在这个小区")
+    a = device.open_alarm(
+        db, d, "fault", at, source="ticket", detail=f"{t.no}：{t.content}", ticket=t, actor=t.handler or SYSTEM
+    )
+    t.ext_no = a.no
+    return a
+
+
+def ticket_alarm(db: Session, t: Ticket) -> DeviceAlarm | None:
+    """转到运维监控的告警（回访不满意会再开一条，取最新的）"""
+    return db.scalar(select(DeviceAlarm).where(DeviceAlarm.ticket_id == t.id).order_by(DeviceAlarm.id.desc()))
 
 
 def _done(db: Session, t: Ticket, result: str, actor: str, at: datetime) -> None:
@@ -276,13 +301,15 @@ def sim_reply(db: Session, t: Ticket, result: str, at: datetime) -> None:
     _need(t, "doing")
     if t.target not in rules.TICKET_SIMULATED:
         raise FlowError("只有转设备运维、物业的单是对方回单")
+    if ticket_alarm(db, t):
+        raise FlowError("这张单在运维监控处理，设备恢复后结果会自动同步回来")
     if not result.strip():
         raise FlowError("写一下对方的处理结果")
     _done(db, t, result.strip(), SIM_ACTOR[t.target], at)
 
 
-def _child_done(t: Ticket, now: datetime) -> tuple[datetime, str] | None:
-    """服务商投诉 / AI 反馈那边处理完了没有：(什么时候, 结果)"""
+def _child_done(db: Session, t: Ticket, now: datetime) -> tuple[datetime, str] | None:
+    """服务商投诉 / AI 反馈 / 运维监控告警那边处理完了没有：(什么时候, 结果)"""
     if t.target == "provider":
         c = complaint_of(t)
         if c and c.status == "closed" and c.closed_at and c.closed_at <= now:
@@ -297,6 +324,13 @@ def _child_done(t: Ticket, now: datetime) -> tuple[datetime, str] | None:
         if f and f.status in ("fixed", "closed") and f.updated_at <= now:
             how = rules.RESOLUTIONS.get(f.resolution or "", "")
             return f.updated_at, f"{how}：{f.solution}" if how else (f.solution or "反馈已关闭")
+    elif t.target == "device":
+        a = ticket_alarm(db, t)
+        if a and a.status in ("recover", "close"):
+            when = a.recovered_at or a.closed_at
+            if when <= now:
+                what = a.recover_note if a.recovered_at else f"{rules.ALARM_CLOSE_KINDS[a.close_kind]}：{a.close_note}"
+                return when, f"运维监控 {a.no}：{what}"
     return None
 
 
@@ -304,7 +338,7 @@ def tick(db: Session, now: datetime) -> int:
     """到点处理：超时升级给主管（按时限当时的时间记）；服务商投诉 / AI 反馈处理完的转待回访。返回处理了几步。"""
     n = 0
     for t in db.scalars(select(Ticket).where(Ticket.status.in_(("new", "doing", "visit")))).all():
-        done = _child_done(t, now) if t.status == "doing" else None
+        done = _child_done(db, t, now) if t.status == "doing" else None
         stop = done[0] if done else now
         if not t.escalated:
             late = []
@@ -395,6 +429,9 @@ def _reopen(db: Session, t: Ticket, score: int, note: str, actor: str, at: datet
         t.feedback.status, t.feedback.updated_at = "processing", at
         t.feedback.solution += f"\n（{at + CN:%m-%d} 回访居民仍不满意：{note}）"
         tlog(db, t, SYSTEM, "AI 反馈退回处理中", f"AI 反馈 #{t.feedback_id}", at)
+    elif t.target == "device" and (a := ticket_alarm(db, t)):
+        a = _device_alarm(db, t, a.device_id, at)
+        tlog(db, t, SYSTEM, "重新转运维监控", f"告警 {a.no}", at)
     elif t.target in rules.TICKET_SIMULATED:
         t.ext_no = f"{SIM_PREFIX[t.target]}{t.id:05d}-{t.reopens + 1}"
         tlog(db, t, SYSTEM, f"重新转{rules.TICKET_TARGETS[t.target]}", f"对方单号 {t.ext_no}（模拟）", at)
