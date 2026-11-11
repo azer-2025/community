@@ -590,6 +590,7 @@
 
 /* ---------- 画作变动画（B3-32） ---------- */
 .dr-motions {
+  margin: 0 var(--sp-4);
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
@@ -780,6 +781,7 @@
 
 /* ---------- 冲印下单（B3-35） ---------- */
 .dr-print-work {
+  margin: var(--sp-3) var(--sp-4) 0;
   display: flex;
   align-items: center;
   gap: var(--sp-3);
@@ -805,6 +807,7 @@
   color: var(--label3);
 }
 .dr-sizes {
+  margin: 0 var(--sp-4);
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
@@ -861,7 +864,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 0;
+  margin: 0 var(--sp-4);
 }
 .dr-stepper {
   display: flex;
@@ -893,7 +896,7 @@
 .dr-pickup {
   display: flex;
   gap: var(--sp-3);
-  margin: var(--sp-3) 0 0;
+  margin: var(--sp-3) var(--sp-4) 0;
   color: var(--brand);
 }
 .dr-pickup div {
