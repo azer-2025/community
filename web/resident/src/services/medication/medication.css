@@ -1,0 +1,612 @@
+/* 用药提醒（A）：只用 styles/base.css 的变量，类名带 md- 前缀（docs/frontend.md 第 3 节） */
+
+.md-icon {
+  width: var(--tap);
+  height: var(--tap);
+  display: grid;
+  place-items: center;
+  color: var(--brand);
+  border-radius: var(--r-m);
+}
+.md-icon:active {
+  background: var(--brand-t);
+}
+
+.md-sub {
+  font-size: var(--fs-sub);
+  color: var(--label3);
+  line-height: 1.5;
+  margin: var(--sp-2) 0 0;
+}
+.md-pad {
+  margin: var(--sp-3) var(--sp-5);
+}
+.md-tip,
+.md-for {
+  margin: var(--sp-3) var(--sp-5) 0;
+  font-size: var(--fs-sub);
+  color: var(--label2);
+  line-height: 1.5;
+}
+.md-for {
+  padding: var(--sp-3) var(--sp-4);
+  margin: var(--sp-3) var(--sp-4) 0;
+  border-radius: var(--r-m);
+  background: var(--blue-t);
+  color: var(--brand-h);
+}
+.md-warn-line {
+  margin: var(--sp-3) var(--sp-4) 0;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-m);
+  background: var(--orange-t);
+  color: var(--orange);
+  font-size: var(--fs-sub);
+  line-height: 1.5;
+}
+.md-empty {
+  margin: 0 var(--sp-5);
+  font-size: var(--fs-sub);
+  color: var(--label3);
+}
+
+/* 第一次使用 */
+.md-agree {
+  text-align: center;
+  padding: var(--sp-6) var(--sp-5);
+  display: grid;
+  gap: var(--sp-3);
+}
+.md-agree-ic {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: #3a9b6a;
+}
+.md-agree h2 {
+  font-size: var(--fs-h1);
+  margin: 0;
+}
+.md-agree p {
+  margin: 0;
+  color: var(--label2);
+  font-size: var(--fs-sub);
+  line-height: 1.55;
+}
+.md-agree ol {
+  list-style: none;
+  margin: var(--sp-2) 0;
+  padding: 0;
+  text-align: left;
+  display: grid;
+  gap: var(--sp-3);
+}
+.md-agree li {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: flex-start;
+  line-height: 1.45;
+}
+.md-agree li i {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--green-t);
+  color: var(--green);
+  font-style: normal;
+  font-weight: 650;
+  font-size: var(--fs-small);
+  display: grid;
+  place-items: center;
+}
+
+/* 看谁的用药 */
+.md-who {
+  display: flex;
+  gap: var(--sp-2);
+  margin: var(--sp-3) var(--sp-4) 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.md-who button {
+  flex: none;
+  height: 36px;
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--label2);
+  font-size: var(--fs-sub);
+}
+.md-who button.on {
+  background: var(--label);
+  color: #fff;
+  font-weight: 600;
+}
+.md-who button.off {
+  color: var(--label3);
+}
+
+/* 今天 */
+.md-today-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.md-today-h h2 {
+  font-size: var(--fs-h1);
+  margin: 0;
+}
+.md-today-h span {
+  font-size: var(--fs-sub);
+  color: var(--label2);
+}
+.md-prog {
+  height: 6px;
+  margin: var(--sp-3) 0 var(--sp-1);
+  border-radius: 3px;
+  background: var(--fill);
+  overflow: hidden;
+}
+.md-prog i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--green);
+  transition: width 0.3s var(--ease-out);
+}
+.md-dose {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-3) 0;
+  border-top: 0.5px solid var(--sep);
+}
+.md-dose:first-of-type {
+  border-top: 0;
+}
+.md-dose-t {
+  width: 52px;
+  flex: none;
+  font-size: var(--fs-h2);
+  font-variant-numeric: tabular-nums;
+  color: var(--label2);
+  font-weight: 600;
+}
+.md-dose.next .md-dose-t {
+  color: var(--brand);
+}
+.md-dose-ms {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: var(--sp-2);
+}
+.md-dose-ms span {
+  display: grid;
+}
+.md-dose-ms b {
+  font-weight: 600;
+}
+.md-dose-ms small {
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+
+/* 在吃的药 */
+.md-sec {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: var(--sp-6) var(--sp-5) var(--sp-2);
+}
+.md-sec h3 {
+  font-size: var(--fs-h1);
+  font-weight: 650;
+  margin: 0;
+}
+.md-sec span {
+  font-size: var(--fs-sub);
+  color: var(--label3);
+}
+.md-list {
+  padding: 0 var(--sp-4);
+}
+.md-li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 64px;
+  padding: var(--sp-3) 0;
+  border-top: 0.5px solid var(--sep);
+  color: inherit;
+  text-decoration: none;
+}
+.md-li:first-child {
+  border-top: 0;
+}
+a.md-li:active {
+  opacity: 0.6;
+}
+.md-pi {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+  background: #3a9b6a;
+}
+.md-li-tx {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.md-li-tx b {
+  font-weight: 600;
+}
+.md-li-tx small {
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.md-chev {
+  color: var(--label3);
+  flex: none;
+}
+
+/* 底部操作 */
+.md-actions {
+  display: flex;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + var(--safe-b));
+  background: var(--card);
+  border-top: 0.5px solid var(--sep);
+}
+.md-actions .r-btn {
+  flex: 1;
+  gap: 6px;
+}
+.md-actions .r-btn.ghost {
+  flex: 0.6;
+}
+.md-row {
+  display: flex;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+}
+.md-row .r-btn {
+  flex: 1;
+}
+
+/* 拍药盒 */
+.md-shots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+  margin: var(--sp-4) var(--sp-4) 0;
+}
+.md-shot {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--r-l);
+  overflow: hidden;
+  background: var(--card);
+}
+.md-shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.md-shot-add {
+  width: 100%;
+  height: 100%;
+  border: 1.5px dashed var(--sep);
+  border-radius: var(--r-l);
+  background: none;
+  color: var(--brand);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+}
+.md-shot-add span {
+  font-size: var(--fs-sub);
+  color: var(--label);
+  text-align: center;
+  line-height: 1.4;
+}
+.md-shot-add small {
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.md-shot-add:active {
+  background: var(--brand-t);
+}
+.md-shot-x {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  display: grid;
+  place-items: center;
+}
+
+/* 核对确认 */
+.md-ai b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--brand);
+  font-size: var(--fs-sub);
+}
+.md-ai p {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-sub);
+  line-height: 1.5;
+}
+.md-ai small {
+  display: block;
+  margin-top: var(--sp-2);
+  font-size: var(--fs-small);
+  color: var(--label3);
+  line-height: 1.5;
+}
+.md-clash {
+  margin: var(--sp-3) var(--sp-4) 0;
+  padding: var(--sp-4);
+  border-radius: var(--r-l);
+  background: var(--orange-t);
+  color: var(--label);
+  font-size: var(--fs-sub);
+  line-height: 1.55;
+}
+.md-clash h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-h2);
+  color: var(--orange);
+}
+.md-clash p {
+  margin: 0 0 var(--sp-2);
+}
+.md-clash small {
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.md-form {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-2) var(--sp-4);
+}
+.md-fr {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 52px;
+  border-top: 0.5px solid var(--sep);
+}
+.md-form > .md-fr:first-child,
+.md-form > .md-chips:first-child {
+  border-top: 0;
+}
+.md-fr > span {
+  flex: none;
+  width: 72px;
+  color: var(--label2);
+  font-size: var(--fs-sub);
+}
+.md-fr input,
+.md-fr select {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  background: none;
+  font-size: var(--fs-body);
+  color: var(--label);
+  outline: none;
+}
+.md-fr.col {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-2);
+  padding: var(--sp-3) 0;
+}
+.md-fr.col > span {
+  width: auto;
+}
+.md-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  padding: var(--sp-2) 0;
+}
+.md-chips button,
+.md-chip-s {
+  min-height: 38px;
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: 19px;
+  background: var(--fill);
+  color: var(--label);
+  font-size: var(--fs-sub);
+  line-height: 1.3;
+  text-align: left;
+}
+.md-chips button.on,
+.md-chip-s.on {
+  background: var(--brand);
+  color: #fff;
+  font-weight: 600;
+}
+.md-dose-in {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.md-dose-in select {
+  flex: none;
+  width: auto;
+  height: 38px;
+  padding: 0 var(--sp-3);
+  border-radius: 19px;
+  background: var(--fill);
+  font-size: var(--fs-sub);
+}
+.md-step {
+  display: flex;
+  align-items: center;
+  border-radius: 19px;
+  background: var(--fill);
+}
+.md-step button {
+  width: 40px;
+  height: 38px;
+  border: 0;
+  background: none;
+  color: var(--brand);
+  display: grid;
+  place-items: center;
+}
+.md-step button:disabled {
+  color: var(--label3);
+}
+.md-step b {
+  min-width: 40px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.md-times {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: var(--sp-3);
+}
+.md-time {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-m);
+  background: var(--fill);
+}
+.md-time:active {
+  background: var(--brand-t);
+}
+.md-time small {
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.md-time b {
+  font-size: var(--fs-h1);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.md-time input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  border: 0;
+}
+.md-times .r-btn {
+  grid-column: 1 / -1;
+}
+
+/* 药品详情 */
+.md-kvs {
+  display: grid;
+  gap: var(--sp-3);
+}
+.md-kvs > div {
+  display: flex;
+  gap: var(--sp-3);
+}
+.md-kvs span {
+  flex: none;
+  width: 80px;
+  color: var(--label2);
+  font-size: var(--fs-sub);
+  padding-top: 1px;
+}
+.md-kvs b {
+  font-weight: 500;
+  line-height: 1.45;
+}
+.md-week table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+  font-size: var(--fs-small);
+  color: var(--label3);
+  font-variant-numeric: tabular-nums;
+}
+.md-week td {
+  padding: 6px 0;
+}
+.md-week td:first-child {
+  text-align: left;
+  color: var(--label2);
+}
+.md-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--fill);
+  vertical-align: middle;
+}
+.md-dot.taken {
+  background: var(--green);
+}
+.md-dot.missed {
+  background: var(--red);
+}
+.md-dot.pending {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--label3);
+}
+.md-lgd {
+  display: flex;
+  gap: var(--sp-4);
+  margin-top: var(--sp-3);
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.md-lgd span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.md-stop b {
+  font-size: var(--fs-h2);
+}
+
+/* 谁能看 */
+.md-can b {
+  display: block;
+  font-size: var(--fs-sub);
+}
+.md-can ul {
+  margin: var(--sp-2) 0 var(--sp-3);
+  padding-left: 20px;
+  color: var(--label2);
+  font-size: var(--fs-sub);
+  line-height: 1.6;
+}
+.md-can ul:last-child {
+  margin-bottom: 0;
+}
