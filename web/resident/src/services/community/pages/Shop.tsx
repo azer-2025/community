@@ -12,6 +12,7 @@ export default function Shop() {
   const id = Number(useParams().id);
   const [shop, setShop] = useState<ShopT>();
   const [error, setError] = useState('');
+  const [solid, setSolid] = useState(false);
   const nav = useNavigate();
   const load = () => {
     setError('');
@@ -21,19 +22,20 @@ export default function Shop() {
   const back = () => ((window.history.state as { idx?: number } | null)?.idx ? nav(-1) : nav(`${ROOT}/`));
   return (
     <div className="r-page cm-shoppage">
-      <header className="cm-dnav float">
+      <header className={`cm-dnav float${solid ? ' solid' : ''}`}>
         <button aria-label="返回" onClick={back}>
           <ChevronLeft size={26} strokeWidth={2} />
         </button>
+        {shop && <b>{shop.name}</b>}
       </header>
       {error && <ErrorState message={error} onRetry={load} />}
       {!shop && !error && <Loading />}
-      {shop && <Body shop={shop} />}
+      {shop && <Body shop={shop} onScrolled={setSolid} />}
     </div>
   );
 }
 
-function Body({ shop }: { shop: ShopT }) {
+function Body({ shop, onScrolled }: { shop: ShopT; onScrolled: (past: boolean) => void }) {
   const nav = useNavigate();
   const toast = useToast();
   const [onlyPics, setOnlyPics] = useState(false);
@@ -63,7 +65,7 @@ function Body({ shop }: { shop: ShopT }) {
 
   return (
     <>
-      <div className="r-scroll cm-shopscroll">
+      <div className="r-scroll cm-shopscroll" onScroll={(e) => onScrolled(e.currentTarget.scrollTop > 200)}>
         <div className="cm-hero">
           {shop.photos.length ? (
             <div

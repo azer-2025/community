@@ -792,7 +792,32 @@ button.cm-help {
   left: 0;
   background: none;
 }
+.cm-dnav.float {
+  right: 0;
+  transition: background 0.25s ease;
+}
+.cm-dnav.float > b {
+  font-size: 17px;
+  font-weight: 650;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.cm-dnav.float.solid {
+  background: rgba(255, 255, 255, 0.97);
+  border-bottom: 1px solid var(--sep);
+}
+.cm-dnav.float.solid > b {
+  opacity: 1;
+}
+.cm-dnav.float.solid > button {
+  background: none;
+  color: var(--label);
+  backdrop-filter: none;
+}
 .cm-dnav.float > button {
+  transition:
+    background 0.25s ease,
+    color 0.25s ease;
   margin: 6px 4px;
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.3);
