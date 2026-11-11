@@ -211,8 +211,12 @@ function EditorForm({
     if (!detail) return;
     setBusy(true);
     try {
-      await api(`/api/policies/${detail.id}/status`, { method: 'POST', json: { status, review } });
-      toast(`已改成「${status}」`);
+      const r = await api<{ pushed?: number }>(`/api/policies/${detail.id}/status`, {
+        method: 'POST',
+        json: { status, review },
+      });
+      // 上架时同步推送给匹配且授权过信息的居民（B4-40）
+      toast(r.pushed ? `已改成「${status}」，推送给 ${r.pushed} 位符合条件的居民` : `已改成「${status}」`);
       setDialog(null);
       onSaved();
     } catch (e) {

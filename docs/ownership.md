@@ -106,7 +106,7 @@
 | 多模态模型、对象存储 | A | `backend/app/ai/`、`backend/app/storage/`（已建，`docs/storage.md`） | — | — | — |
 | AI 绘画 | B | `drawing` | — | 居民端 `services/drawing/` | — |
 | 生活助手、服务商端 | B | `life` | `mcp/hys_life/` | 居民端 `services/life/`、服务商端 | — |
-| 惠民政策 | B | `policy` | `mcp/hys_policy/` | 居民端 `services/policy/` | — |
+| 惠民政策 | B | `policy` | `mcp/hys_policy/` | 居民端 `services/policy/`；后台 `pages/Policy/`（含链接巡检） | `agents/policy-helper/`（D-217） |
 | 成长伙伴 | B | `study` | — | 居民端 `services/study/` | `agents/study-buddy/` |
 | 商户端、AI 店长、营销内容 | B | `merchant`、`shop`、`marketing` | `mcp/hys_shop/` | `web/merchant/`、居民端 `services/shops/` | `agents/shop-manager/` |
 | 政策申报 | B | `policy_apply` | — | 企业端 `services/policy-apply/` | — |

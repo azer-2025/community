@@ -1,4 +1,4 @@
-import { BookOpenCheck, Plus, Search, Upload } from 'lucide-react';
+import { BookOpenCheck, Link2, Plus, Search, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../../api/client';
@@ -6,13 +6,15 @@ import type { PolicyMeta, PolicyPage, PolicyStatus } from '../../api/policy';
 import { Badge, Empty, Loading, PageHead, Pager, Segmented, useLoad, useToast } from '../../components';
 import PolicyEditor from './PolicyEditor';
 import PolicyImport from './PolicyImport';
+import PolicyLinks from './PolicyLinks';
 import './policy.css';
 import { STATUS_TONE } from './status';
 
 const PAGE_SIZE = 30;
 
 /**
- * 政策库（B2-38～B2-41）：列表；`?id=` 编辑、`?new=1` 新建、`?import=1` 导入，都在本页切换，刷新后停在原处。
+ * 政策库（B2-38～B2-41）：列表；`?id=` 编辑、`?new=1` 新建、`?import=1` 导入、`?links=1` 原文链接巡检（B3-48），
+ * 都在本页切换，刷新后停在原处。
  */
 export default function Policy() {
   const [params, setParams] = useSearchParams();
@@ -37,6 +39,7 @@ export default function Policy() {
 
   if (!meta) return <Loading />;
   if (params.has('import')) return <PolicyImport onBack={back} onImported={reload} />;
+  if (params.has('links')) return <PolicyLinks onBack={back} onOpen={(id) => setParams({ id: String(id) })} />;
   if (params.has('new') || params.has('id'))
     return <PolicyEditor meta={meta} id={Number(params.get('id')) || null} onBack={back} />;
 
@@ -50,6 +53,10 @@ export default function Policy() {
         actions={
           <>
             <KnowledgeButton published={data?.counts.上架} />
+            <button className="btn" onClick={() => setParams({ links: '1' })}>
+              <Link2 size={15} />
+              链接巡检
+            </button>
             <button className="btn" onClick={() => setParams({ import: '1' })}>
               <Upload size={15} />
               导入 Excel
