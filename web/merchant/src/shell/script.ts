@@ -1,10 +1,10 @@
-import type { DemoData } from './demo';
+import type { Board } from '../api/shop';
+import { countOf, fen, hourSpan, trend } from './board';
 import type { SkillId } from './skillset';
-import { yuan } from './ui';
 
 /**
  * AI 店长的回复剧本：对话还没接 AI 店长智能体，这里按店长说的话挑一段预设回复。
- * 回复里的接单数字来自 demo.ts（演示数据，回复里标明）；营销文案、销售数据导入点进去是真页面、真接口。
+ * 回复里的接单数字是居民在周边好店下的真订单（api/shop.ts）；差评还是演示数据（社区点评没做），回复里标明。
  */
 
 export type CardKind = 'stats' | 'week' | 'report' | 'review';
@@ -23,13 +23,11 @@ export interface Ctx {
   /** 经营类别（餐饮、生鲜……），差评回复按它写 */
   category: string;
   owner: boolean;
-  demo: DemoData;
+  board: Board;
 }
 
-const hour = (h: number) => `${h}:00–${h + 1}:00`;
-
 function marketing(c: Ctx): Reply {
-  const top = c.demo.stats.top[0]?.name;
+  const top = c.board.stats.top[0]?.name;
   if (!c.owner) return { text: '写营销文案要店长来做，店员账号看不到这个功能。可以请店长在「经营 → AI 营销」里生成。' };
   return {
     text:
@@ -40,28 +38,41 @@ function marketing(c: Ctx): Reply {
 }
 
 function orders(c: Ctx): Reply {
-  const os = c.demo.orders;
-  const n = (s: string) => os.filter((o) => o.status === s).length;
+  const b = c.board;
+  const s = b.stats;
+  const n = (st: string) => countOf(b, st);
+  const wait = s.accept_minutes === null ? '' : `，平均 ${s.accept_minutes} 分钟接单`;
   return {
     text:
-      `现在有 **${n('new')} 单待接单**、${n('making')} 单在备货、${n('ready')} 单等居民来取。` +
-      `今天一共 ${c.demo.stats.orders} 单，平均 ${c.demo.stats.acceptMinutes} 分钟接单。（演示数据）`,
+      (n('new') ? `现在有 **${n('new')} 单待接单**` : '现在**没有待接单**') +
+      `、${n('making')} 单在备货、${n('ready')} 单已备好。今天一共 ${s.orders} 单${wait}。`,
     link: { to: '/orders', title: '接单管理', sub: '接单、备好、通知居民取货', icon: 'orders' },
   };
 }
 
 function analysis(c: Ctx): Reply {
-  const s = c.demo.stats;
+  const s = c.board.stats;
+  if (!s.orders)
+    return {
+      text: '今天周边好店还没有成交的单。可以发一条朋友圈或小红书，把招牌推一推，居民在「周边好店」就能直接下单。',
+      card: 'week',
+      link: { to: '/marketing', title: 'AI 营销', sub: '选渠道和商品，生成 3 稿', icon: 'marketing' },
+    };
   // RichText 把每行都以「1. 」开头的段落排成编号列表，序号由列表自己编
-  const top = s.top.map((t) => `1. ${t.name} 卖了 ${t.qty} 份，${yuan(t.revenue)}`);
-  const trend = s.vsYesterday >= 0 ? `比昨天多 ${s.vsYesterday}%` : `比昨天少 ${-s.vsYesterday}%`;
+  const top = s.top.map((t) => `1. ${t.name} 卖了 ${t.qty} 份，${fen(t.revenue_fen)}`);
+  const vs = trend(s.vs_yesterday);
+  const peak = s.peak_hour === null ? '' : `最忙是 **${hourSpan(s.peak_hour)}**，`;
+  const tips = [
+    s.peak_hour !== null && `${hourSpan(s.peak_hour)} 前把${s.top[0]?.name ?? '热销品'}多备一些`,
+    s.cancelled > 0 && `取消了 ${s.cancelled} 单，可以看看是不是等太久或卖完了`,
+  ].filter(Boolean);
   return {
     text:
-      `看了今天的接单数据（演示数据）：\n\n` +
-      `**${s.orders} 单、${yuan(s.revenue)}**，客单价 ${yuan(s.avg)}，${trend}。` +
-      `最忙是 **${hour(s.peakHour)}**，送货上门占 ${Math.round((s.delivery / Math.max(1, s.orders)) * 100)}%。\n\n` +
-      `卖得最好的三样：\n\n${top.join('\n')}\n\n` +
-      `建议：${hour(s.peakHour)} 前把${s.top[0]?.name ?? '热销品'}多备一些；取消了 ${s.cancelled} 单，可以看看是不是等太久。`,
+      `看了今天周边好店的订单：\n\n` +
+      `**${s.orders} 单、${fen(s.revenue_fen)}**，客单价 ${fen(s.avg_fen)}${vs ? `，${vs}` : ''}。` +
+      `${peak}送货上门占 ${Math.round((s.delivery / s.orders) * 100)}%。\n\n` +
+      `卖得最好的：\n\n${top.join('\n')}` +
+      (tips.length ? `\n\n建议：${tips.join('；')}。` : ''),
     card: 'week',
     link: { to: '/analysis', title: '接单分析', sub: '近 7 天趋势、时段、热销', icon: 'data' },
   };
@@ -69,7 +80,7 @@ function analysis(c: Ctx): Reply {
 
 function report(): Reply {
   return {
-    text: `今天的经营日报写好了（接单数据是演示数据），可以直接复制发给合伙人：`,
+    text: `今天的经营日报写好了，按周边好店的订单算的，可以直接复制发给合伙人：`,
     card: 'report',
     link: { to: '/report', title: '经营报告', sub: '日报、周报，一键复制', icon: 'report' },
   };
@@ -97,9 +108,12 @@ export function reviewOf(category: string, top?: string): { quote: string; reply
 }
 
 function stock(c: Ctx): Reply {
-  const lines = c.demo.stats.top.map((t) => `1. ${t.name}：今天卖了 ${t.qty} 份，明天备 ${Math.ceil(t.qty * 1.15)} 份`);
+  const lines = c.board.stats.top.map(
+    (t) => `1. ${t.name}：今天卖了 ${t.qty} 份，明天备 ${Math.ceil(t.qty * 1.15)} 份`,
+  );
+  if (!lines.length) return { text: '今天周边好店还没卖出东西，没法按订单算备货。导入收银数据以后，我按收银流水算。' };
   return {
-    text: `按今天和近 7 天卖的速度（演示数据），明天建议这样备：\n\n${lines.join('\n')}\n\n周末一般比平时多两成，到时我再提醒你。`,
+    text: `按今天周边好店卖的速度，明天建议这样备（多备一成半）：\n\n${lines.join('\n')}\n\n收银机上卖的不在里面，导入收银数据后会算得更准。`,
   };
 }
 

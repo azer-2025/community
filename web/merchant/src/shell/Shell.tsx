@@ -1,21 +1,41 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api } from '../api/client';
-import type { MarketingMeta } from '../api/marketing';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ApiError } from '../api/client';
+import { actOrder, type Board, getBoard, type OrderAction, type ShopOrder } from '../api/shop';
 import { useSession } from '../session';
-import { buildDemo, type DemoData, type OrderStatus } from './demo';
 import { useGlassPress } from './glass';
 import { HomeCtx, type HomeState } from './home';
 import Settings from './Settings';
 import Stack from './Stack';
 import { loadSkills, type SkillId, saveSkills } from './skillset';
-import { ToastLayer } from './ui';
+import { ToastLayer, useToast } from './ui';
 import './app.css';
 
 /**
  * 登录后的外壳：整体布局照居民端演示页（web/resident/src/demo/）——首页是 AI 店长对话，左边抽屉放通知和常用应用，
- * 底部五个标签（首页、经营、技能、数据、我的），二级页从右边推进来。居民端的相册、绘画、报修、快递这些换成
+ * 底部五个标签（首页、经营、技能、社区、我的），二级页从右边推进来。居民端的相册、绘画、报修、快递这些换成
  * 商户用的 AI 营销、接单、接单分析、经营报告、销售数据。pages/ 目录登记的页面（nav.ts）放进二级页。
  */
+
+const POLL_MS = 15_000;
+
+/** 来了新的待接单：弹一句、手机震一下（第一次读到的不算） */
+function NewOrders({ board }: { board: Board | null }) {
+  const toast = useToast();
+  const seen = useRef<Set<number> | null>(null);
+  useEffect(() => {
+    if (!board) return;
+    const fresh = board.orders.filter((o) => o.status === 'new');
+    if (seen.current) {
+      const added = fresh.filter((o) => !seen.current?.has(o.id));
+      if (added.length) {
+        toast(added.length === 1 ? `来新订单了：${added[0].no}` : `来了 ${added.length} 个新订单`);
+        navigator.vibrate?.(200);
+      }
+    }
+    seen.current = new Set(board.orders.map((o) => o.id));
+  }, [board, toast]);
+  return null;
+}
 
 /** 这个元素能不能在手指移动的方向上再滚：往下拉（dy > 0）要求没滚到顶，往上推要求没滚到底 */
 function canScroll(el: HTMLElement, dy: number): boolean {
@@ -90,23 +110,33 @@ export default function Shell() {
   const owner = me.user.role === 'owner';
   const stores = me.merchant.store_list;
   const shop = stores.length === 1 ? stores[0].name : me.merchant.name;
-  const [demo, setDemo] = useState<DemoData | null>(null);
+  const [board, setBoard] = useState<Board | null>(null);
+  const [boardError, setBoardError] = useState('');
   const [settings, setSettings] = useState(false);
   const [skills, setSkills] = useState(loadSkills);
 
-  // 接单演示数据按本店的真实商品和价格生成；店员看不了商品，按经营类别给一份
+  // 今天的订单：打开时读一次，之后每 15 秒、切回这个页面时再读，居民新下的单不用刷新就能看到；读不出来在页面上显示原因
+  const load = useCallback(
+    () =>
+      getBoard().then(
+        (b) => {
+          setBoard(b);
+          setBoardError('');
+        },
+        (e: unknown) => setBoardError(e instanceof ApiError ? e.message : String(e)),
+      ),
+    [],
+  );
   useEffect(() => {
-    const build = (products: [string, number][] | null) =>
-      setDemo(buildDemo(me.merchant.id, me.merchant.category, products, stores[0]?.hours));
-    if (!owner) {
-      build(null);
-      return;
-    }
-    api<MarketingMeta>('/api/merchant/marketing/meta').then(
-      (m) => build(m.products.filter((p) => p.price_fen !== null).map((p) => [p.name, (p.price_fen ?? 0) / 100])),
-      () => build(null),
-    );
-  }, [me.merchant.id, me.merchant.category, owner, stores]);
+    load();
+    const onShow = () => document.visibilityState === 'visible' && load();
+    const timer = window.setInterval(onShow, POLL_MS);
+    document.addEventListener('visibilitychange', onShow);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onShow);
+    };
+  }, [load]);
 
   const setSkill = useCallback((id: SkillId, on: boolean) => {
     setSkills((old) => {
@@ -115,22 +145,29 @@ export default function Shell() {
       return next;
     });
   }, []);
-  const setOrderStatus = useCallback((id: number, status: OrderStatus) => {
-    setDemo((d) => d && { ...d, orders: d.orders.map((o) => (o.id === id ? { ...o, status } : o)) });
-  }, []);
+  const act = useCallback(
+    async (order: ShopOrder, action: OrderAction, reason = '') => {
+      const next = await actOrder(order.id, action, reason);
+      setBoard((b) => b && { ...b, orders: b.orders.map((o) => (o.id === next.id ? next : o)) });
+      load(); // 汇总（营业额、接单用时）跟着变
+      return next;
+    },
+    [load],
+  );
 
   const home = useMemo<HomeState>(
     () => ({
       me,
       shop,
       owner,
-      demo,
-      setOrderStatus,
+      board,
+      boardError,
+      act,
       skills,
       setSkill,
       openSettings: () => setSettings(true),
     }),
-    [me, shop, owner, demo, setOrderStatus, skills, setSkill],
+    [me, shop, owner, board, boardError, act, skills, setSkill],
   );
 
   return (
@@ -138,6 +175,7 @@ export default function Shell() {
       <ToastLayer>
         <div className="dm">
           <Stack />
+          <NewOrders board={board} />
           {settings && <Settings onClose={() => setSettings(false)} />}
         </div>
       </ToastLayer>

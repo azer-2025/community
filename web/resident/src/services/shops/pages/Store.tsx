@@ -1,0 +1,201 @@
+import { Bike, Clock, MapPin, Minus, Phone, Plus, Store as StoreIcon, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { getShop, type Mode, type Product, placeOrder, yuan } from '../api';
+import { BASE } from './Home';
+
+/** 每种最多 99 件、备注 60 字（docs/rules/shop.md「下单」，中台也校验） */
+const QTY_MAX = 99;
+const NOTE_MAX = 60;
+
+/** 店里：商品按分类列出，加减数量；选好了从底下拉出确认面板，选到店自提还是送货上门，提交 */
+export default function StorePage() {
+  const id = Number(useParams().id);
+  const [shop, reload, error] = useLoad(() => getShop(id), [id]);
+  const [cart, setCart] = useState<Record<number, number>>({});
+  const [confirm, setConfirm] = useState(false);
+
+  const groups = useMemo(() => {
+    const m = new Map<string, Product[]>();
+    for (const p of shop?.items ?? []) m.set(p.category || '商品', [...(m.get(p.category || '商品') ?? []), p]);
+    return [...m.entries()];
+  }, [shop]);
+  const chosen = (shop?.items ?? []).filter((p) => cart[p.id]);
+  const count = chosen.reduce((n, p) => n + cart[p.id], 0);
+  const total = chosen.reduce((n, p) => n + cart[p.id] * p.price_fen, 0);
+  const add = (p: Product, d: number) =>
+    setCart((c) => ({ ...c, [p.id]: Math.min(QTY_MAX, Math.max(0, (c[p.id] ?? 0) + d)) }));
+
+  return (
+    <div className="r-page sh-page">
+      <NavBar title={shop?.name ?? '周边好店'} />
+      <div className="r-scroll sh-store-scroll">
+        {error && <ErrorState message={error} onRetry={reload} />}
+        {!shop && !error && <Loading />}
+        {shop && (
+          <>
+            <div className="sh-head">
+              <span className="sh-shop-ic" aria-hidden>
+                <StoreIcon size={26} strokeWidth={1.7} />
+              </span>
+              <div>
+                <b>{shop.name}</b>
+                <small>
+                  <Clock size={13} />
+                  {shop.hours || '营业时间没填'}
+                  {!shop.open_now && <em>{shop.paused ? '暂停营业' : '休息中，现在下不了单'}</em>}
+                </small>
+                <small>
+                  <MapPin size={13} />
+                  {shop.address}
+                </small>
+              </div>
+              {shop.phone && (
+                <a className="sh-icon" href={`tel:${shop.phone}`} aria-label="打电话给商家">
+                  <Phone size={20} strokeWidth={1.8} />
+                </a>
+              )}
+            </div>
+            {shop.items.length === 0 && <div className="r-state">店里还没上架商品</div>}
+            {groups.map(([cat, items]) => (
+              <section key={cat}>
+                <h2 className="sh-cat">{cat}</h2>
+                <div className="sh-goods">
+                  {items.map((p) => (
+                    <div key={p.id} className="sh-good">
+                      <span className="sh-good-tx">
+                        <b>{p.name}</b>
+                        <em>{yuan(p.price_fen)}</em>
+                      </span>
+                      <span className="sh-step">
+                        {cart[p.id] ? (
+                          <>
+                            <button aria-label={`少一份${p.name}`} onClick={() => add(p, -1)}>
+                              <Minus size={16} strokeWidth={2.4} />
+                            </button>
+                            <span>{cart[p.id]}</span>
+                          </>
+                        ) : null}
+                        <button
+                          className="add"
+                          aria-label={`加一份${p.name}`}
+                          disabled={!shop.open_now || cart[p.id] >= QTY_MAX}
+                          onClick={() => add(p, 1)}
+                        >
+                          <Plus size={16} strokeWidth={2.4} />
+                        </button>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </>
+        )}
+      </div>
+      {count > 0 && (
+        <div className="sh-bar">
+          <span>
+            <b>{yuan(total)}</b>
+            <small>共 {count} 件</small>
+          </span>
+          <Button onClick={() => setConfirm(true)}>选好了</Button>
+        </div>
+      )}
+      {confirm && shop && (
+        <Confirm
+          storeId={shop.id}
+          lines={chosen.map((p) => ({ p, qty: cart[p.id] }))}
+          total={total}
+          onClose={() => setConfirm(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+function Confirm({
+  storeId,
+  lines,
+  total,
+  onClose,
+}: {
+  storeId: number;
+  lines: { p: Product; qty: number }[];
+  total: number;
+  onClose: () => void;
+}) {
+  const [mode, setMode] = useState<Mode>('pickup');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const navigate = useNavigate();
+  const submit = () => {
+    setBusy(true);
+    placeOrder(
+      storeId,
+      lines.map((x) => ({ product_id: x.p.id, qty: x.qty })),
+      mode,
+      note,
+    ).then(
+      (o) => navigate(`${BASE}/orders/${o.id}`, { replace: true, state: { placed: true } }),
+      (e: Error) => {
+        setBusy(false);
+        toast(e.message, 'err');
+      },
+    );
+  };
+  return (
+    <>
+      <button className="sh-dim" aria-label="关闭" onClick={onClose} />
+      <div className="sh-sheet" role="dialog" aria-label="确认订单">
+        <div className="sh-sheet-h">
+          <b>确认订单</b>
+          <button className="sh-icon" aria-label="关闭" onClick={onClose}>
+            <X size={20} />
+          </button>
+        </div>
+        <div className="sh-seg" role="tablist">
+          <button className={mode === 'pickup' ? 'on' : ''} onClick={() => setMode('pickup')}>
+            <StoreIcon size={17} />
+            到店自提
+          </button>
+          <button className={mode === 'delivery' ? 'on' : ''} onClick={() => setMode('delivery')}>
+            <Bike size={17} />
+            送货上门
+          </button>
+        </div>
+        <p className="sh-tip">
+          {mode === 'pickup'
+            ? '商家备好了会告诉您，到店报取货号，取货时付款。'
+            : '送到您绑定的房屋，送到时付款。商家只看到楼栋门牌和手机尾号。'}
+        </p>
+        <ul className="sh-lines">
+          {lines.map(({ p, qty }) => (
+            <li key={p.id}>
+              <span>
+                {p.name} × {qty}
+              </span>
+              <span>{yuan(p.price_fen * qty)}</span>
+            </li>
+          ))}
+          <li className="sum">
+            <span>合计</span>
+            <span>{yuan(total)}</span>
+          </li>
+        </ul>
+        <input
+          className="sh-note"
+          value={note}
+          maxLength={NOTE_MAX}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="备注（选填），如少放辣、放门口"
+        />
+        <Button block loading={busy} onClick={submit}>
+          提交订单 · {yuan(total)}
+        </Button>
+      </div>
+    </>
+  );
+}

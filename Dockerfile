@@ -1,4 +1,4 @@
-# 管理后台 + 居民端 + 中台接口打成一个镜像：先构建前端，再由 FastAPI 托管 dist
+# 管理后台 + 居民端 + 商户端 + 中台接口打成一个镜像：先构建前端，再由 FastAPI 托管 dist
 # 基础镜像和包源可在 .env 里换成国内镜像（见 .env.example），不填就用官方源
 ARG NODE_IMAGE=node:22-alpine
 ARG PYTHON_IMAGE=python:3.12-slim
@@ -19,6 +19,14 @@ RUN npm ci --registry="${NPM_REGISTRY}"
 COPY web/resident/ ./
 RUN npm run build
 
+FROM ${NODE_IMAGE} AS merchant
+ARG NPM_REGISTRY=https://registry.npmjs.org/
+WORKDIR /src
+COPY web/merchant/package.json web/merchant/package-lock.json ./
+RUN npm ci --registry="${NPM_REGISTRY}"
+COPY web/merchant/ ./
+RUN npm run build
+
 FROM ${PYTHON_IMAGE}
 ARG PIP_INDEX_URL=https://pypi.org/simple
 WORKDIR /app/backend
@@ -29,7 +37,8 @@ COPY backend/ ./
 COPY agents/ /app/agents/
 COPY --from=admin /src/dist /app/web/admin/dist
 COPY --from=resident /src/dist /app/web/resident/dist
-ENV ADMIN_DIST=/app/web/admin/dist RESIDENT_DIST=/app/web/resident/dist
+COPY --from=merchant /src/dist /app/web/merchant/dist
+ENV ADMIN_DIST=/app/web/admin/dist RESIDENT_DIST=/app/web/resident/dist MERCHANT_DIST=/app/web/merchant/dist
 EXPOSE 8100
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=3 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/api/health', timeout=2)"

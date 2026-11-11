@@ -18,19 +18,19 @@ const TABS: [Tab, string][] = [
  * 商户在这里看大家怎么说自己、回复点评、发店铺动态。居民端社区还在规划，内容是演示数据（communityData.ts）。
  */
 export function Community() {
-  const { me, shop, demo } = useHome();
+  const { me, shop, board } = useHome();
   const [tab, setTab] = useState<Tab>('notes');
   const tabs = useRef<HTMLDivElement>(null);
   const data = useMemo(
     () =>
-      demo &&
+      board &&
       buildCommunity(
         me.merchant.id,
         me.merchant.category,
         shop,
-        demo.stats.top.map((t) => t.name),
+        board.stats.top.map((t) => t.name),
       ),
-    [demo, me.merchant.id, me.merchant.category, shop],
+    [board, me.merchant.id, me.merchant.category, shop],
   );
   const pending = data?.reviews.filter((r) => r.stars <= 2 && !r.reply).length ?? 0;
   const go = (t: Tab) => {

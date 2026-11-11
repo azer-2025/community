@@ -1,0 +1,536 @@
+/* 周边好店（B，D-215）：只用 styles/base.css 的变量，类名带 sh- 前缀（docs/frontend.md 第 3 节）。
+   浅灰底、白卡片、蓝色主色，不加渐变；左右留 16px。 */
+
+.sh-page a {
+  color: inherit;
+  text-decoration: none;
+}
+.sh-icon,
+.sh-page a.sh-icon {
+  width: var(--tap);
+  height: var(--tap);
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--brand);
+  border-radius: 50%;
+  justify-self: end;
+}
+.sh-icon:active {
+  background: var(--brand-t);
+}
+.sh-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin: 0 var(--sp-4);
+}
+.sh-foot {
+  margin: var(--sp-5) var(--sp-5) 0;
+  font-size: var(--fs-small);
+  color: var(--label3);
+  text-align: center;
+}
+
+/* 进行中的单 */
+.sh-live {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: var(--sp-3) var(--sp-4) 0;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--brand-t);
+  border-radius: var(--r-l);
+  color: var(--brand);
+}
+.sh-live-no {
+  flex: none;
+  min-width: 52px;
+  height: 52px;
+  padding: 0 6px;
+  display: grid;
+  place-items: center;
+  background: var(--card);
+  border-radius: var(--r-m);
+  font-weight: 700;
+  font-size: var(--fs-h2);
+}
+.sh-live-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sh-live-tx b {
+  color: var(--label);
+  font-size: var(--fs-sub);
+}
+.sh-live-tx small {
+  font-size: var(--fs-small);
+}
+
+/* 店铺卡片 */
+.sh-shop {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  background: var(--card);
+  border-radius: var(--r-l);
+  transition: transform 0.2s var(--ease-out);
+}
+.sh-shop:active {
+  transform: scale(0.98);
+}
+.sh-shop-ic {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-m);
+  background: var(--brand-t);
+  color: var(--brand);
+}
+.sh-shop.off .sh-shop-ic {
+  background: var(--fill);
+  color: var(--label3);
+}
+.sh-shop-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.sh-shop-tx b {
+  font-size: var(--fs-h2);
+}
+.sh-shop-tx small,
+.sh-head small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+  font-size: var(--fs-small);
+  color: var(--label2);
+}
+.sh-shop-tx small svg,
+.sh-head small svg {
+  flex: none;
+  color: var(--label3);
+}
+.sh-shop-tx small > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 8px;
+}
+.sh-shop-tx em {
+  font-style: normal;
+  color: var(--label3);
+  margin-right: 4px;
+}
+.sh-shop-tx em.on {
+  color: var(--green);
+}
+.sh-chev {
+  flex: none;
+  color: var(--label3);
+}
+
+/* 店里 */
+.sh-store-scroll {
+  padding-bottom: calc(96px + var(--safe-b));
+}
+.sh-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: var(--sp-3) var(--sp-4) 0;
+  padding: var(--sp-4);
+  background: var(--card);
+  border-radius: var(--r-l);
+}
+.sh-head > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.sh-head b {
+  font-size: var(--fs-h1);
+}
+.sh-head em {
+  font-style: normal;
+  color: var(--orange);
+  margin-left: 6px;
+}
+.sh-cat {
+  margin: var(--sp-5) var(--sp-5) var(--sp-2);
+  font-size: var(--fs-sub);
+  font-weight: 600;
+  color: var(--label2);
+}
+.sh-goods {
+  margin: 0 var(--sp-4);
+  background: var(--card);
+  border-radius: var(--r-l);
+  overflow: hidden;
+}
+.sh-good {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 64px;
+  padding: var(--sp-2) var(--sp-4);
+}
+.sh-good + .sh-good {
+  border-top: 1px solid var(--sep);
+}
+.sh-good-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sh-good-tx em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--red);
+}
+.sh-step {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.sh-step span {
+  min-width: 20px;
+  text-align: center;
+}
+.sh-step button {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px solid var(--brand);
+  background: var(--card);
+  color: var(--brand);
+  transition: transform 0.15s var(--ease-out);
+}
+.sh-step button.add {
+  background: var(--brand);
+  color: #fff;
+}
+.sh-step button:active:not(:disabled) {
+  transform: scale(0.88);
+}
+.sh-step button:disabled {
+  border-color: var(--fill);
+  background: var(--fill);
+  color: var(--label3);
+}
+
+/* 底部合计条 */
+.sh-bar {
+  position: fixed;
+  left: var(--sp-4);
+  right: var(--sp-4);
+  bottom: calc(var(--sp-4) + var(--safe-b));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-5);
+  background: var(--card);
+  border-radius: 28px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+  animation: sh-up 0.4s var(--ease-out) both;
+}
+.sh-bar > span {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+}
+.sh-bar b {
+  font-size: var(--fs-h1);
+}
+.sh-bar small {
+  color: var(--label2);
+  font-size: var(--fs-small);
+}
+.sh-bar .r-btn {
+  border-radius: 22px;
+}
+@keyframes sh-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+/* 确认订单面板 */
+.sh-dim {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  border: 0;
+  background: rgba(0, 0, 0, 0.28);
+  animation: sh-fade 0.3s ease both;
+}
+@keyframes sh-fade {
+  from {
+    opacity: 0;
+  }
+}
+.sh-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 31;
+  max-height: 86%;
+  overflow-y: auto;
+  padding: var(--sp-4) var(--sp-4) calc(var(--sp-5) + var(--safe-b));
+  background: var(--card);
+  border-radius: 24px 24px 0 0;
+  animation: sh-rise 0.42s var(--ease-out) both;
+}
+@keyframes sh-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+.sh-sheet-h {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  text-align: center;
+  font-size: var(--fs-h2);
+}
+.sh-sheet-h b {
+  grid-column: 2;
+}
+.sh-seg {
+  display: flex;
+  gap: 4px;
+  margin-top: var(--sp-3);
+  padding: 4px;
+  background: var(--fill);
+  border-radius: var(--r-m);
+}
+.sh-seg button {
+  flex: 1;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  font-size: var(--fs-sub);
+  color: var(--label2);
+}
+.sh-seg button.on {
+  background: var(--card);
+  color: var(--brand);
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+.sh-tip {
+  margin: var(--sp-2) 2px 0;
+  font-size: var(--fs-small);
+  color: var(--label2);
+}
+.sh-lines {
+  list-style: none;
+  margin: var(--sp-3) 0 0;
+  padding: 0;
+}
+.sh-lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: 6px 0;
+  font-size: var(--fs-sub);
+}
+.sh-lines li.sum {
+  margin-top: 4px;
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--sep);
+  font-weight: 600;
+}
+.sh-note {
+  width: 100%;
+  height: 46px;
+  margin: var(--sp-3) 0;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--r-m);
+  background: var(--fill);
+  font: inherit;
+  font-size: var(--fs-sub);
+  outline: none;
+}
+.sh-note:focus {
+  box-shadow: 0 0 0 2px var(--brand);
+}
+
+/* 订单列表 */
+.sh-list:first-child {
+  margin-top: var(--sp-3);
+}
+.sh-ord {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--sp-4);
+  background: var(--card);
+  border-radius: var(--r-l);
+}
+.sh-ord-h,
+.sh-ord-f {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.sh-ord-h b {
+  flex: 1;
+}
+.sh-ord-items {
+  font-size: var(--fs-sub);
+  color: var(--label2);
+}
+.sh-ord-f small {
+  flex: 1;
+  color: var(--label3);
+  font-size: var(--fs-small);
+}
+.sh-ord-f svg {
+  color: var(--label3);
+}
+
+/* 订单详情 */
+.sh-ok {
+  margin: var(--sp-3) var(--sp-4) 0;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--green-t);
+  color: var(--green);
+  border-radius: var(--r-m);
+  font-size: var(--fs-sub);
+}
+.sh-no {
+  margin: var(--sp-3) var(--sp-4) 0;
+  padding: var(--sp-5) var(--sp-4);
+  background: var(--card);
+  border-radius: var(--r-l);
+  text-align: center;
+}
+.sh-no small {
+  display: block;
+  color: var(--label3);
+  font-size: var(--fs-small);
+}
+.sh-no > b {
+  display: block;
+  margin: 2px 0 6px;
+  font-size: 40px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+.sh-no p {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-sub);
+  color: var(--label2);
+}
+.sh-steps {
+  display: flex;
+  margin-top: var(--sp-4);
+}
+.sh-steps span {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.sh-steps i {
+  position: relative;
+  z-index: 1;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--fill);
+}
+.sh-steps span + span::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 50%;
+  width: 100%;
+  height: 2px;
+  background: var(--fill);
+}
+.sh-steps span.d {
+  color: var(--brand);
+}
+.sh-steps span.d i,
+.sh-steps span.d::before {
+  background: var(--brand);
+}
+.sh-store-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.sh-store-row span {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sh-store-row small {
+  color: var(--label2);
+  font-size: var(--fs-small);
+}
+.sh-kv {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px var(--sp-4);
+  margin: var(--sp-3) 0 0;
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--sep);
+  font-size: var(--fs-sub);
+}
+.sh-kv dt {
+  color: var(--label3);
+}
+.sh-kv dd {
+  margin: 0;
+  text-align: right;
+}
+.sh-acts {
+  margin: var(--sp-4) var(--sp-4) 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-bar,
+  .sh-dim,
+  .sh-sheet {
+    animation: none;
+  }
+}

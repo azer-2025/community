@@ -27,6 +27,7 @@ import {
   Smile,
   Sparkles,
   Stethoscope,
+  Store,
   Tag,
   Wallet,
 } from 'lucide-react';
@@ -68,6 +69,7 @@ export const SERVICE_GROUPS: { name: string; items: DemoService[] }[] = [
       { name: 'AI 相册', icon: Images, color: TONE.pink, live: true, to: '/s/album/' },
       { name: 'AI 绘画', icon: Brush, color: TONE.purple, live: true, to: '/s/drawing/' },
       { name: '生活助手', icon: ShoppingBasket, color: TONE.orange, live: true, to: '/demo/life' },
+      { name: '周边好店', icon: Store, color: TONE.teal, live: true, to: '/s/shops/' },
       { name: '家庭安防', icon: ShieldCheck, color: TONE.green, live: true },
       { name: '惠民政策', icon: HandCoins, color: TONE.yellow, live: true, to: '/demo/policy' },
       { name: '家庭账本', icon: Wallet, color: TONE.teal, live: false },
