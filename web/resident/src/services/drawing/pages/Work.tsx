@@ -1,10 +1,10 @@
-import { CircleAlert, Images, RotateCcw, WifiOff } from 'lucide-react';
+import { CircleAlert, Download, Printer, RotateCcw, Share2, WifiOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, useLoad } from '../../../components';
-import { type CardTemplate, getMeta, getWork, type Work } from '../api';
-import { AiMark } from '../parts';
-import { CardView } from './Card';
+import { ErrorState, Loading, NavBar, useToast } from '../../../components';
+import { inWechat } from '../../../shell/wechat';
+import { getWork, type Work } from '../api';
+import { ShareSheet } from '../share';
 
 const POLL_MS = 2000;
 
@@ -14,7 +14,6 @@ export default function WorkPage() {
   const [work, setWork] = useState<Work>();
   const [error, setError] = useState('');
   const [tick, setTick] = useState(0);
-  const [meta] = useLoad(getMeta);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: tick 变了（点重试）重新开始查
   useEffect(() => {
@@ -52,7 +51,7 @@ export default function WorkPage() {
             <Loading />
           )
         ) : work.status === 'done' ? (
-          <Done work={work} template={meta?.templates.find((t) => t.key === work.style)} />
+          <Done work={work} onChange={setWork} />
         ) : work.status === 'failed' ? (
           <Failed work={work} />
         ) : (
@@ -100,39 +99,103 @@ function Waiting({ work, offline }: { work: Work; offline: string }) {
   );
 }
 
-function Done({ work, template }: { work: Work; template?: CardTemplate }) {
-  const image = work.images[0];
-  const again = `${work.kind === 'card' ? 'card' : 'avatar'}?style=${work.style}`;
+/** 再画一次：回到对应的制作页，带上这次的风格、模板或动法 */
+const againOf = (work: Work) => `/s/drawing/${work.kind}?style=${work.style}`;
+
+function Done({ work, onChange }: { work: Work; onChange: (w: Work) => void }) {
+  const toast = useToast();
+  const [sharing, setSharing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const video = work.media === 'video';
+
+  /** 存到手机：微信里不让网页直接下载，长按图片保存；其他浏览器下载文件 */
+  const save = async () => {
+    if (inWechat) {
+      toast(video ? '微信里不能直接存视频：点「分享」发给自己，再在聊天里保存' : '长按上面的图片，选「保存到手机」');
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await fetch(work.images[0]);
+      if (!res.ok) throw new Error();
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${work.kind_name}-${work.id}.${video ? 'mp4' : 'webp'}`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch {
+      toast('没下载下来，网络不好，请再试一次', 'err');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
-    <>
-      {work.kind === 'card' && template ? (
-        <CardView template={template} image={image} text={work.text} />
+    <div className="dr-done">
+      {video ? (
+        <figure className="dr-result video">
+          <video
+            src={work.images[0]}
+            poster={work.thumbs[0]}
+            autoPlay
+            loop
+            muted
+            playsInline
+            controls
+            aria-label={`${work.kind_name} · ${work.style_name}`}
+          />
+        </figure>
       ) : (
-        <Result image={image} thumb={work.thumbs[0]} alt={`${work.kind_name} · ${work.style_name}`} />
+        <Result image={work.images[0]} thumb={work.thumbs[0]} alt={`${work.kind_name} · ${work.style_name}`} />
       )}
       <p className="dr-caption">
         {work.kind_name} · {work.style_name}
+        <span className="dr-ai-tag">AI 生成</span>
       </p>
-      <p className="dr-tip center">
-        {work.kind === 'card'
-          ? '长按插画可以保存到手机。整张贺卡存成一张图片的功能还在做。'
-          : '长按图片可以保存到手机。'}
-      </p>
-      <div className="dr-actions">
-        <Link to={`/s/drawing/${again}`} className="r-btn ghost">
-          <RotateCcw size={18} />
-          再画一次
-        </Link>
-        <Link to="/s/drawing/works" className="r-btn ghost">
-          <Images size={18} />
-          我的作品
+      <div className="dr-acts">
+        <button className="dr-act" onClick={save} disabled={saving}>
+          <span>{saving ? <span className="r-spinner" /> : <Download size={22} />}</span>
+          保存
+        </button>
+        <button className="dr-act" onClick={() => setSharing(true)}>
+          <span>
+            <Share2 size={22} />
+          </span>
+          {work.share_token ? '已分享' : '分享'}
+        </button>
+        {work.print_sizes.length > 0 && (
+          <Link className="dr-act" to={`/s/drawing/print/${work.id}`}>
+            <span>
+              <Printer size={22} />
+            </span>
+            冲印
+          </Link>
+        )}
+        <Link className="dr-act" to={againOf(work)}>
+          <span>
+            <RotateCcw size={22} />
+          </span>
+          再做一次
         </Link>
       </div>
-    </>
+      <p className="dr-tip center">
+        {video
+          ? '视频右下角带「AI 生成」标识，保存、分享出去也一直带着。'
+          : '图片右下角带「AI 生成」标识，保存、分享、冲印出来都带着。'}
+      </p>
+      {sharing && (
+        <ShareSheet
+          work={work}
+          onChange={(token) => onChange({ ...work, share_token: token })}
+          onClose={() => setSharing(false)}
+        />
+      )}
+    </div>
   );
 }
 
-/** 作品大图：先铺缩略图（小、到得快，也撑住高度），原图下载完再淡入盖上去。 */
+/** 作品大图：先铺缩略图（小、到得快，也撑住高度），原图下载完再淡入盖上去。标识画在图上，页面不再另盖。 */
 function Result({ image, thumb, alt }: { image?: string; thumb?: string; alt: string }) {
   const [loaded, setLoaded] = useState(false);
   return (
@@ -144,13 +207,11 @@ function Result({ image, thumb, alt }: { image?: string; thumb?: string; alt: st
         className={thumb ? `dr-result-full${loaded ? ' on' : ''}` : undefined}
         onLoad={() => setLoaded(true)}
       />
-      <AiMark />
     </figure>
   );
 }
 
 function Failed({ work }: { work: Work }) {
-  const again = `${work.kind === 'card' ? 'card' : 'avatar'}?style=${work.style}`;
   return (
     <div className="r-state err dr-failed">
       <CircleAlert size={32} strokeWidth={1.6} />
@@ -158,7 +219,7 @@ function Failed({ work }: { work: Work }) {
       <small>
         {work.kind_name} · {work.style_name}
       </small>
-      <Link to={`/s/drawing/${again}`} className="r-btn">
+      <Link to={againOf(work)} className="r-btn">
         再试一次
       </Link>
       <Link to="/s/drawing/" className="r-btn ghost">

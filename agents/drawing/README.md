@@ -4,12 +4,13 @@ AI 绘画（`drawing`，B）不是对话智能体，这里放生图用的风格�
 
 | 文件 | 用在 | 计划表 |
 |---|---|---|
-| `avatar-styles.toml` | 卡通头像：照片 → 卡通风格头像，每种风格是万相人像风格重绘的一个预置编号（D-205） | B1-53 风格，B2-43 接口，B3-37 再加 2 种风格 |
+| `avatar-styles.toml` | 卡通头像：照片 → 卡通风格头像，每种风格是万相人像风格重绘的一个预置编号（D-205） | B1-53 风格，B2-43 接口，B3-37 加了黏土、徽章 2 种 |
 | `samples/` | 出样图用的人像（Unsplash，出处见 `samples/CREDITS.md`） | B1-53 |
 | `avatar-samples-2026-11-04.jpg` | B1-53 验收的 10 张样图（每组上原图、下结果） | B1-53 |
 | `card-templates.toml` | 节日贺卡：春节、元旦、生日 3 套模板，每套是一个预置风格编号 + 贺卡大字、颜色、默认祝福语 | B2-47 模板，B3-31 合成贺卡 |
+| `animate-motions.toml` | 画作变动画：孩子的画 → 5 秒视频，3 种动法，每种是给万相图生视频的提示词 | B3-32 |
 
-两个文件都由 `backend/app/services/drawing.py` 读取（`load_styles()`、`load_templates()`），写错了服务启动后第一次用绘画就报错，`backend/tests/test_drawing.py` 也会失败。画作变动画（B3-32）的提示词做到时再加文件。
+三个文件都由 `backend/app/services/drawing.py` 读取（`load_styles()`、`load_templates()`、`load_motions()`），写错了服务启动后第一次用绘画就报错，`backend/tests/test_drawing.py` 也会失败。
 
 ## 调试与样图
 

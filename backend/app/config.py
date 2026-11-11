@@ -82,3 +82,11 @@ FACE_MODEL_DIR = Path(os.getenv("FACE_MODEL_DIR", str(BASE_DIR / "data" / "face-
 FACE_MODEL_URL = os.getenv(
     "FACE_MODEL_URL", "https://github.com/deepinsight/insightface/releases/download/v0.7/buffalo_s.zip"
 )
+
+# AI 生成内容标识（A2-63，docs/rules/ai_label.md）：图片、视频上的「AI 生成」用思源黑体画，镜像里装 fonts-noto-cjk；
+# 文件元数据里的服务提供者名称，运营主体定了改 .env
+FONT_DIR = Path(os.getenv("FONT_DIR", "/usr/share/fonts/opentype/noto"))
+AIGC_PRODUCER = os.getenv("AIGC_PRODUCER", "汉阳澍数字社区")
+
+# 支付（A2-45～A2-47）：一期只有模拟支付（只在 DEV_MODE=1 时能用）；微信支付商户号下来后接 wechat 渠道（A2-48）
+PAYMENT_CHANNEL = os.getenv("PAYMENT_CHANNEL", "mock")

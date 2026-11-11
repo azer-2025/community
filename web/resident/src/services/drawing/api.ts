@@ -1,4 +1,5 @@
 import { ApiError, api } from '../../api/client';
+import type { Payment } from '../../pay/api';
 
 /** AI 绘画接口（backend/app/routers/drawing.py），居民令牌由 api() 带上。 */
 
@@ -24,9 +25,26 @@ export interface CardTemplate {
   greetings: string[];
 }
 
+export interface Motion {
+  key: string;
+  name: string;
+  /** 名字下面的一句说明 */
+  hint: string;
+}
+
+export interface PrintSize {
+  key: string;
+  name: string;
+  unit_fen: number;
+}
+
 export interface DrawingMeta {
   styles: { key: string; name: string }[];
   templates: CardTemplate[];
+  /** 画作变动画的动法（B3-32） */
+  motions: Motion[];
+  print_sizes: PrintSize[];
+  print_qty_max: number;
   kinds: Record<WorkKind, { name: string; cost: number; open: boolean }>;
   quota: Quota;
   photo_max_mb: number;
@@ -50,8 +68,14 @@ export interface Work {
   photo: string | null;
   images: string[];
   thumbs: string[];
+  /** image：images 是 WebP 图；video：images 是 MP4，thumbs 是封面（B3-32） */
+  media: 'image' | 'video';
   /** 失败时给居民看的一句话 */
   error: string;
+  /** 分享码：分享过、没取消时有（B3-33） */
+  share_token: string | null;
+  /** 能冲印的尺寸编号：动画、没画好的是空的（B3-35） */
+  print_sizes: string[];
   /** 排队中、生成中才有：前面还有几件、大约还要等几秒 */
   ahead?: number;
   wait_seconds?: number;
@@ -87,7 +111,7 @@ interface UploadForm {
 export async function createWork(kind: WorkKind, style: string, photo: Blob, text = '') {
   const form = await api<UploadForm>(`${BASE}/uploads`, {
     method: 'POST',
-    json: { filename: 'photo.jpg', content_type: photo.type, size: photo.size },
+    json: { filename: 'photo.jpg', content_type: photo.type, size: photo.size, kind },
   });
   const body = new FormData();
   for (const [k, v] of Object.entries(form.fields)) body.append(k, v);
@@ -104,3 +128,48 @@ export async function createWork(kind: WorkKind, style: string, photo: Blob, tex
     json: { kind, style, text, file_id: form.id },
   });
 }
+
+/** 分享链接（B3-33）：不用登录就能打开，只看得到这一件作品。 */
+export const shareWork = (id: number) =>
+  api<{ token: string; path: string }>(`${BASE}/works/${id}/share`, { method: 'POST' });
+
+export const unshareWork = (id: number) => api<{ ok: true }>(`${BASE}/works/${id}/share`, { method: 'DELETE' });
+
+export const shareUrl = (token: string) => `${location.origin}${BASE}/share/${token}`;
+
+// ---- 冲印（B3-35） ----
+
+export type PrintStatus = 'unpaid' | 'paid' | 'printed' | 'arrived' | 'picked' | 'closed';
+
+export interface PrintOrder {
+  id: number;
+  work_id: number;
+  work_kind: WorkKind | '';
+  work_name: string;
+  thumb: string | null;
+  size: string;
+  size_name: string;
+  qty: number;
+  unit_fen: number;
+  amount_fen: number;
+  status: PrintStatus;
+  status_name: string;
+  pay_no: string;
+  /** 到驿站后才有 */
+  pickup_code: string;
+  created_at: string;
+  paid_at: string | null;
+  printed_at: string | null;
+  arrived_at: string | null;
+  picked_at: string | null;
+  closed_at: string | null;
+  /** 待支付时带上支付单，可以接着付 */
+  pay?: Payment;
+}
+
+export const createPrint = (work_id: number, size: string, qty: number) =>
+  api<{ order: PrintOrder; pay: Payment }>(`${BASE}/prints`, { method: 'POST', json: { work_id, size, qty } });
+
+export const listPrints = () => api<{ items: PrintOrder[] }>(`${BASE}/prints`);
+
+export const getPrint = (id: number) => api<PrintOrder>(`${BASE}/prints/${id}`);

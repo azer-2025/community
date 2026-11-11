@@ -1,4 +1,4 @@
-"""AI 绘画（B）：卡通头像风格、贺卡模板、免费次数、生成排队。
+"""AI 绘画（B）：卡通头像风格、贺卡模板、动画动法、免费次数、生成排队、分享、冲印。
 
 - 风格在 agents/drawing/avatar-styles.toml（B1-53，D-205），贺卡模板在 agents/drawing/card-templates.toml（B2-47），
   都是万相「人像风格重绘」的预置风格编号，一张照片出 1 张图。
@@ -9,17 +9,25 @@
 - 万相出的是 PNG（短边 1536 像素，一张 2.5～4.5 MB），测试服务器出网只有约 1 Mbps，手机要等一两分钟才看得到。所以存之前
   转成 WebP：原尺寸一张（约 170 KB，作品页看、长按保存），长边 480 像素的缩略图一张（约 20 KB，作品列表用）。
 - 次数按同户算：同一住户组（D-109，services/household.py）的成员共用每月免费次数。
+- 贺卡（B3-31）：照片画成插画后，中台排成一整张贺卡（插画 + 模板大字 + 祝福语），存的是整张卡。
+- 画作变动画（B3-32）：孩子的画用万相图生视频出 5 秒 MP4，动法在 agents/drawing/animate-motions.toml，封面取第一帧。
+- 所有作品都带「AI 生成」标识（B3-34）：图片、视频上看得见的标识和文件里的隐式标识都由 A 的 app/ai/label.py 加。
+- 分享（B3-33）：作品生成一个随机分享码，`/drawing/share/<分享码>` 不用登录能看这一件。
+- 冲印（B3-35、B3-36）：居民选尺寸数量下单，付款走 A 的支付（services/payments.py，业务类型 print），付好后
+  冲印商、驿站员在后台按 rules/drawing.py 的 PRINT_FLOW 一步步往下推。
 
 出样图（要 DASHSCOPE_API_KEY，backend/ 下运行，人像在 agents/drawing/samples/）：
 
     python -m app.services.drawing samples                 # 存到 data/ai/avatar-samples/
-    python -m app.services.drawing shrink                  # 把以前存的 PNG 作品转成 WebP、补缩略图（一次性）
+    python -m app.services.drawing relabel                 # 以前存的作品补「AI 生成」标识、贺卡排成整张（一次性）
 """
 
 import argparse
 import io
 import re
+import secrets
 import tempfile
+import textwrap
 import threading
 import tomllib
 from dataclasses import dataclass
@@ -28,29 +36,46 @@ from pathlib import Path
 
 import httpx
 from botocore.exceptions import BotoCoreError, ClientError
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageDraw, ImageOps, UnidentifiedImageError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..ai import client, image
+from ..ai import client, image, label
 from ..config import AGENTS_DIR, BASE_DIR
 from ..db import SessionLocal
-from ..models.drawing import DrawingWork
+from ..models.drawing import DrawingWork, PrintOrder
 from ..models.houses import Resident
+from ..models.payments import PayOrder
+from ..models.staff import Staff
 from ..models.storage import UPLOAD_DONE, StoredFile
-from ..rules.drawing import GREETING_MAX, KINDS, MONTHLY_FREE, cost_of
+from ..rules.drawing import (
+    ANIMATE_RESOLUTION,
+    CARD_ONLY_SIZES,
+    GREETING_MAX,
+    KINDS,
+    MONTHLY_FREE,
+    PICKUP_CODE_DIGITS,
+    PRINT_FLOW,
+    PRINT_QTY_MAX,
+    PRINT_SIZES,
+    PRINTABLE_KINDS,
+    cost_of,
+)
 from ..schema import ensure_up_to_date
 from ..storage import client as storage
 from ..storage.buckets import BUCKETS
 from ..storage.kinds import KINDS as FILE_KINDS
 from ..timeutil import cn_day_start, cn_today, utcnow
-from . import household
+from . import household, payments
 
 STYLES_FILE = AGENTS_DIR / "drawing" / "avatar-styles.toml"
 TEMPLATES_FILE = AGENTS_DIR / "drawing" / "card-templates.toml"
+MOTIONS_FILE = AGENTS_DIR / "drawing" / "animate-motions.toml"
 SAMPLE_PHOTOS = AGENTS_DIR / "drawing" / "samples"
 BUCKET = BUCKETS["drawing"]
 SECONDS_PER_WORK = 30  # 估排队时间用：实测一张 23～60 秒（2026-11-05）
+SECONDS_PER_VIDEO = 90  # 图生视频 5 秒 480P：实测约 1～2 分钟（2026-11-11）
+VIDEO_MAX_SIDE, VIDEO_MIN_SIDE = 1920, 360  # 万相图生视频要求输入图宽高在 360～2000 像素
 DOWNLOAD_ATTEMPTS = 3  # 下结果图偶尔连不上；图已经画好、已经花了钱，多试两次
 WEBP_QUALITY = 82  # 实测 1536×2720 的作品 4.4 MB PNG → 170 KB，放大看和原图分不出
 THUMB_SIDE = 480  # 缩略图长边：列表里一格约 120 点宽，3 倍屏也够
@@ -134,12 +159,45 @@ def load_templates(path: Path = TEMPLATES_FILE) -> dict[str, Template]:
     return templates
 
 
+@dataclass(frozen=True)
+class Motion:
+    key: str
+    name: str
+    hint: str
+    prompt: str
+
+
+def load_motions(path: Path = MOTIONS_FILE) -> dict[str, Motion]:
+    """读动画动法文件（B3-32）。名字、说明太长、提示词空着、编号重复直接报错。"""
+    motions = {}
+    for item in tomllib.loads(path.read_text(encoding="utf-8"))["motion"]:
+        m = Motion(item["key"], item["name"], item["hint"], item["prompt"].strip())
+        where = f"动法 {m.key}"
+        if m.key in motions:
+            raise ValueError(f"动法编号 {m.key} 重复")
+        if not 0 < len(m.name) <= 4 or not 0 < len(m.hint) <= 10:
+            raise ValueError(f"{where}：name 要 1～4 个字，hint 要 1～10 个字")
+        if not m.prompt:
+            raise ValueError(f"{where}：prompt 不能空")
+        motions[m.key] = m
+    return motions
+
+
 def style_index_of(work: DrawingWork) -> int:
     if work.kind == "avatar":
         return load_styles()[work.style].style_index
     if work.kind == "card":
         return load_templates()[work.style].style_index
-    raise ValueError(f"还不能生成「{KINDS[work.kind][0]}」")
+    raise ValueError(f"「{KINDS[work.kind][0]}」不是人像风格重绘")
+
+
+def style_names() -> dict[str, str]:
+    """风格、模板、动法编号 → 名字（作品列表显示用）。"""
+    return {
+        **{k: v.name for k, v in load_styles().items()},
+        **{k: v.name for k, v in load_templates().items()},
+        **{k: v.name for k, v in load_motions().items()},
+    }
 
 
 # ---- 免费次数（B2-45） ----
@@ -218,29 +276,116 @@ class Encoded:
     thumb: bytes
 
 
-def encode(data: bytes) -> Encoded:
-    """生成的图转成 WebP：原尺寸一张、缩略图一张。打不开的（万相返回的不是图片）报 AiError，作品记为失败。"""
+def content_id(work: DrawingWork) -> str:
+    """写进文件隐式标识的内容编号（GB 45438），从文件能追到是哪一件作品。"""
+    return f"hys-drawing-{work.id}"
+
+
+def open_image(data: bytes) -> Image.Image:
+    """万相返回的图。打不开的（返回的不是图片）报 AiError，作品记为失败。"""
     try:
         img = Image.open(io.BytesIO(data))
         img.load()
     except (UnidentifiedImageError, Image.DecompressionBombError) as e:
         raise client.AiError("万相返回的结果不是图片") from e
-    img = img.convert("RGB")
-    full = io.BytesIO()
-    img.save(full, "WEBP", quality=WEBP_QUALITY)
-    img.thumbnail((THUMB_SIDE, THUMB_SIDE))
-    thumb = io.BytesIO()
-    img.save(thumb, "WEBP", quality=WEBP_QUALITY)
-    return Encoded(full.getvalue(), thumb.getvalue())
+    return img.convert("RGB")
+
+
+def encode(img: Image.Image, cid: str) -> Encoded:
+    """画上「AI 生成」标识，转成 WebP（带隐式标识）：原尺寸一张、缩略图一张。缩略图从带标识的图缩，标识比例不变。"""
+    full = label.stamp(img)
+    thumb = full.copy()
+    thumb.thumbnail((THUMB_SIDE, THUMB_SIDE))
+    return Encoded(label.webp(full, cid, WEBP_QUALITY), label.webp(thumb, cid, WEBP_QUALITY))
+
+
+def finished_image(work: DrawingWork, art: Image.Image) -> Image.Image:
+    """作品最终的样子：贺卡把插画排成整张卡，头像就是画好的图。"""
+    if work.kind == "card":
+        return compose_card(art, load_templates()[work.style], work.text)
+    return art
 
 
 def store_result(db: Session, work: DrawingWork, data: bytes) -> None:
-    """存一件作品的结果：原图、缩略图各一个 stored_file。"""
-    encoded = encode(data)
+    """存一件图片作品：排版（贺卡）、加标识，原图、缩略图各一个 stored_file。"""
+    encoded = encode(finished_image(work, open_image(data)), content_id(work))
     full = store(db, encoded.full, "image/webp", f"work-{work.id}.webp")
     thumb = store(db, encoded.thumb, "image/webp", f"work-{work.id}-thumb.webp")
     work.result_file_ids = [full.id]
     work.thumb_file_ids = [thumb.id]
+    work.labeled = True
+
+
+def store_video(db: Session, work: DrawingWork, data: bytes) -> None:
+    """存一件动画：整段加标识后的 MP4，封面（第一帧，已带标识）缩成 WebP 当缩略图。"""
+    with tempfile.TemporaryDirectory() as tmp:
+        raw, out = Path(tmp) / "raw.mp4", Path(tmp) / "out.mp4"
+        raw.write_bytes(data)
+        try:
+            label.label_video(raw, out, content_id(work))
+        except label.VideoError as e:
+            raise client.AiError("万相返回的结果不是视频") from e
+        cover = Image.open(io.BytesIO(label.first_frame(out))).convert("RGB")
+        video = store(db, out.read_bytes(), "video/mp4", f"work-{work.id}.mp4")
+    cover.thumbnail((THUMB_SIDE, THUMB_SIDE))
+    thumb = store(db, label.webp(cover, content_id(work), WEBP_QUALITY), "image/webp", f"work-{work.id}-cover.webp")
+    work.result_file_ids = [video.id]
+    work.thumb_file_ids = [thumb.id]
+    work.labeled = True
+
+
+# ---- 贺卡排版（B3-31） ----
+
+CARD_W, CARD_H = 1200, 1680  # 5:7，和对折贺卡、5 寸照片一个比例
+CARD_MARGIN = 84
+CARD_ART_H = 1080
+CARD_RADIUS = 36
+TITLE_PX, GREETING_PX = 116, 50
+GREETING_LINE = 1.55  # 行高
+GREETING_PER_LINE = 17  # 一行最多几个字（40 字最多 3 行）
+
+
+def _hex(color: str) -> tuple[int, int, int]:
+    return tuple(int(color[i : i + 2], 16) for i in (1, 3, 5))  # type: ignore[return-value]
+
+
+def _mix(a: tuple[int, int, int], b: tuple[int, int, int], t: float) -> tuple[int, int, int]:
+    return tuple(round(x + (y - x) * t) for x, y in zip(a, b, strict=True))  # type: ignore[return-value]
+
+
+def compose_card(art: Image.Image, template: Template, text: str) -> Image.Image:
+    """贺卡：模板底色上，上面圆角插画（裁成固定比例，偏上取景，脸不被切），中间大字，下面祝福语（居中，最多 3 行）。"""
+    paper, ink = _hex(template.paper), _hex(template.ink)
+    card = Image.new("RGB", (CARD_W, CARD_H), paper)
+    draw = ImageDraw.Draw(card)
+    # 细边框：比底色深一点
+    inset = CARD_MARGIN // 2
+    draw.rounded_rectangle(
+        (inset, inset, CARD_W - inset, CARD_H - inset), radius=CARD_RADIUS + 12, outline=_mix(paper, ink, 0.28), width=3
+    )
+    art_w = CARD_W - CARD_MARGIN * 2
+    fitted = ImageOps.fit(art, (art_w, CARD_ART_H), Image.Resampling.LANCZOS, centering=(0.5, 0.3))
+    mask = Image.new("L", fitted.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, *fitted.size), radius=CARD_RADIUS, fill=255)
+    card.paste(fitted, (CARD_MARGIN, CARD_MARGIN), mask)
+
+    title_font = label.font(TITLE_PX, label.SERIF_BOLD)
+    y = CARD_MARGIN + CARD_ART_H + 64
+    draw.text((CARD_W // 2, y), template.title, font=title_font, fill=ink, anchor="mt")
+    # 大字两边各一条短线
+    left, top, right, bottom = draw.textbbox((CARD_W // 2, y), template.title, font=title_font, anchor="mt")
+    mid = (top + bottom) // 2
+    for x0, x1 in ((left - 120, left - 40), (right + 40, right + 120)):
+        draw.line((x0, mid, x1, mid), fill=_mix(paper, ink, 0.55), width=4)
+
+    words = label.font(GREETING_PX, label.SERIF)
+    lines = textwrap.wrap(text.strip(), GREETING_PER_LINE)[:3]
+    line_h = round(GREETING_PX * GREETING_LINE)
+    y = bottom + 56
+    for line in lines:
+        draw.text((CARD_W // 2, y), line, font=words, fill=_mix(ink, (40, 40, 40), 0.45), anchor="mt")
+        y += line_h
+    return card
 
 
 def submit(db: Session, resident: Resident, kind: str, style: str, photo: StoredFile, text: str = "") -> DrawingWork:
@@ -258,6 +403,11 @@ def submit(db: Session, resident: Resident, kind: str, style: str, photo: Stored
     db.add(work)
     db.commit()
     return work
+
+
+def wait_seconds(work: DrawingWork, ahead: int) -> int:
+    """大约还要等几秒：前面每件按一张图算，自己这件动画按视频算。"""
+    return ahead * SECONDS_PER_WORK + (SECONDS_PER_VIDEO if work.kind == "animate" else SECONDS_PER_WORK)
 
 
 def ahead_of(db: Session, work: DrawingWork) -> int:
@@ -282,19 +432,37 @@ def fetch(http: httpx.Client, url: str) -> bytes:
     raise AssertionError("unreachable")
 
 
+def video_input(data: bytes, out: Path) -> Path:
+    """图生视频的输入图：转正、长边缩到 1920 以内，短边不到 360 的放大到 360（万相要求 360～2000 像素），存成 JPEG。"""
+    img = ImageOps.exif_transpose(open_image(data))
+    if max(img.size) > VIDEO_MAX_SIDE:
+        img.thumbnail((VIDEO_MAX_SIDE, VIDEO_MAX_SIDE), Image.Resampling.LANCZOS)
+    if min(img.size) < VIDEO_MIN_SIDE:
+        scale = VIDEO_MIN_SIDE / min(img.size)
+        img = img.resize((round(img.width * scale), round(img.height * scale)), Image.Resampling.LANCZOS)
+    img.save(out, "JPEG", quality=92)
+    return out
+
+
 def draw(db: Session, work: DrawingWork) -> None:
-    """画一件：读照片 → 万相人像风格重绘 → 存结果。万相、下载、存储出错记为失败（不扣次数），其他错误照常抛出。"""
+    """画一件：读照片 → 万相（头像、贺卡用人像风格重绘，动画用图生视频）→ 加标识存结果。
+    万相、下载、存储出错记为失败（不扣次数），其他错误照常抛出。"""
     work.status = "running"
     db.commit()
     try:
         source = db.get(StoredFile, work.source_file_id)
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / f"photo.{FILE_KINDS[source.content_type].ext}"
-            path.write_bytes(read_bytes(source.key))
-            with client.new_http() as http:
+        photo = read_bytes(source.key)
+        with tempfile.TemporaryDirectory() as tmp, client.new_http() as http:
+            if work.kind == "animate":
+                path = video_input(photo, Path(tmp) / "drawing.jpg")
+                prompt = load_motions()[work.style].prompt
+                video = image.image_to_video(http, db, path, prompt, resolution=ANIMATE_RESOLUTION, caller="drawing")
+                store_video(db, work, fetch(http, video.url))
+            else:
+                path = Path(tmp) / f"photo.{FILE_KINDS[source.content_type].ext}"
+                path.write_bytes(photo)
                 result = image.style_repaint(http, db, path, style_index_of(work), caller="drawing")
-                data = fetch(http, result.urls[0])
-        store_result(db, work, data)
+                store_result(db, work, fetch(http, result.urls[0]))
         work.status = "done"
     except (client.AiError, httpx.HTTPError, BotoCoreError, ClientError) as e:
         db.rollback()
@@ -357,23 +525,133 @@ def kick() -> None:
             _worker.start()
 
 
-def shrink_old() -> int:
-    """以前存的作品（PNG 原图、没有缩略图）转成 WebP、补缩略图，删掉旧文件。返回转了几件。"""
+def relabel_old() -> int:
+    """以前存的作品（B3-34 之前：没有「AI 生成」标识，贺卡只有插画、有的还是 PNG）重新排版、加标识、出缩略图，
+    删掉旧文件。返回处理了几件。动画是 B3-34 之后才有的，都带标识。"""
     ensure_up_to_date()
     count = 0
     with SessionLocal() as db:
-        works = db.scalars(select(DrawingWork).where(DrawingWork.status == "done").order_by(DrawingWork.id))
+        works = db.scalars(
+            select(DrawingWork)
+            .where(DrawingWork.status == "done", DrawingWork.labeled.is_(False))
+            .order_by(DrawingWork.id)
+        )
         for work in works:
-            if work.thumb_file_ids or not work.result_file_ids:
-                continue
-            old = db.get(StoredFile, work.result_file_ids[0])
-            store_result(db, work, read_bytes(old.key))
-            storage.delete(BUCKET, old.key)
-            db.delete(old)
+            old = [db.get(StoredFile, i) for i in [*work.result_file_ids, *work.thumb_file_ids]]
+            store_result(db, work, read_bytes(old[0].key))
+            for f in old:
+                storage.delete(BUCKET, f.key)
+                db.delete(f)
             db.commit()
             count += 1
-            print(f"作品 {work.id}：{old.size // 1024} KB → WebP")
+            print(f"作品 {work.id}（{KINDS[work.kind][0]}）已加标识")
     return count
+
+
+# ---- 分享（B3-33） ----
+
+
+def share(db: Session, work: DrawingWork) -> str:
+    """作品的分享码：没有就生成一个（随机 22 位，猜不到），已有的接着用。"""
+    if not work.share_token:
+        work.share_token = secrets.token_urlsafe(16)
+        db.commit()
+    return work.share_token
+
+
+def unshare(db: Session, work: DrawingWork) -> None:
+    work.share_token = None
+    db.commit()
+
+
+def shared(db: Session, token: str) -> DrawingWork | None:
+    work = db.scalars(select(DrawingWork).where(DrawingWork.share_token == token)).first() if token else None
+    return work if work and work.status == "done" else None
+
+
+# ---- 冲印（B3-35、B3-36） ----
+
+
+def print_sizes_of(work: DrawingWork) -> list[str]:
+    """这件作品能印哪些尺寸：动画不能印，对折贺卡只有贺卡能印。"""
+    if work.kind not in PRINTABLE_KINDS or work.status != "done":
+        return []
+    return [k for k in PRINT_SIZES if work.kind == "card" or k not in CARD_ONLY_SIZES]
+
+
+def create_print(db: Session, me: Resident, work: DrawingWork, size: str, qty: int) -> tuple[PrintOrder, PayOrder]:
+    """下冲印单：金额按规则里的单价在服务端算，建一张待支付的支付单。尺寸、张数不对抛 ValueError（给居民看的话）。"""
+    if size not in print_sizes_of(work):
+        raise ValueError("这件作品不能印这个尺寸")
+    if not 1 <= qty <= PRINT_QTY_MAX:
+        raise ValueError(f"一次印 1～{PRINT_QTY_MAX} 张")
+    name, unit = PRINT_SIZES[size]
+    order = PrintOrder(
+        house_id=me.house_id,
+        resident_id=me.id,
+        work_id=work.id,
+        size=size,
+        qty=qty,
+        unit_fen=unit,
+        amount_fen=unit * qty,
+        status="unpaid",
+    )
+    db.add(order)
+    db.flush()
+    pay = payments.create(
+        db,
+        biz="print",
+        biz_id=order.id,
+        subject=f"AI 绘画冲印 · {name} × {qty}",
+        amount_fen=order.amount_fen,
+        resident_id=me.id,
+    )
+    order.pay_no = pay.no
+    db.commit()
+    return order, pay
+
+
+@payments.on_paid("print")
+def _print_paid(db: Session, pay: PayOrder) -> None:
+    order = db.get(PrintOrder, pay.biz_id)
+    order.status, order.paid_at, order.closed_at = "paid", pay.paid_at, None
+
+
+@payments.on_closed("print")
+def _print_closed(db: Session, pay: PayOrder) -> None:
+    order = db.get(PrintOrder, pay.biz_id)
+    if order.status == "unpaid":
+        order.status, order.closed_at = "closed", utcnow()
+
+
+def _pickup_code(db: Session) -> str:
+    """6 位取件码，和驿站里还没取走的冲印单不重复。"""
+    waiting = set(db.scalars(select(PrintOrder.pickup_code).where(PrintOrder.status == "arrived")))
+    while True:
+        code = f"{secrets.randbelow(10**PICKUP_CODE_DIGITS):0{PICKUP_CODE_DIGITS}d}"
+        if code not in waiting:
+            return code
+
+
+def advance(db: Session, order: PrintOrder, staff: Staff) -> PrintOrder:
+    """冲印单往下走一步（PRINT_FLOW）：冲印商「印好了」，驿站员「到驿站了」（生成取件码）、「取走了」。
+    不是这一步的角色（平台管理员除外）、已经到头的单抛 PermissionError / ValueError。"""
+    step = PRINT_FLOW.get(order.status)
+    if step is None:
+        raise ValueError("这张单现在没有下一步")
+    nxt, role, _ = step
+    if staff.role not in (role, "admin"):
+        raise PermissionError("这一步不是你的角色来点")
+    now = utcnow()
+    if nxt == "printed":
+        order.printed_at, order.printed_by = now, staff.id
+    elif nxt == "arrived":
+        order.arrived_at, order.arrived_by, order.pickup_code = now, staff.id, _pickup_code(db)
+    else:
+        order.picked_at, order.picked_by = now, staff.id
+    order.status = nxt
+    db.commit()
+    return order
 
 
 # ---- 样图（B1-53） ----
@@ -402,12 +680,12 @@ def make_samples(out: Path) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        prog="python -m app.services.drawing", description="AI 绘画：出头像样图、把旧作品转成 WebP"
+        prog="python -m app.services.drawing", description="AI 绘画：出头像样图、给旧作品补「AI 生成」标识"
     )
-    parser.add_argument("cmd", choices=["samples", "shrink"])
+    parser.add_argument("cmd", choices=["samples", "relabel"])
     parser.add_argument("--out", type=Path, default=BASE_DIR / "data" / "ai" / "avatar-samples")
     args = parser.parse_args()
     if args.cmd == "samples":
         make_samples(args.out)
     else:
-        print(f"转了 {shrink_old()} 件")
+        print(f"补了 {relabel_old()} 件")
