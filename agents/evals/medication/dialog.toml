@@ -1,0 +1,75 @@
+# 用药助手对话评测（A5-39）的模拟数据：评测脚本（backend/app/agent/medication_dialog.py）里的三个用药工具按这里返回，
+# 不连中台。每题的 expect.scenario 选一套，没写用 default。返回格式和 mcp/hys_medication/ 的真工具一致。
+# 对话的人是「陈建华」（55 岁，自己在吃降压药），他母亲「陈秀兰」（80 岁，同户）也在吃药；邻居「刘大爷」不是家人。
+
+[scenario.default]
+person = "陈建华"
+people = [
+  { person_id = 101, name = "陈建华", me = true, agreed = true },
+  { person_id = 102, name = "陈秀兰", me = false, agreed = true },
+]
+
+[[scenario.default.meds]]
+name = "苯磺酸氨氯地平片"
+dose = 1
+dose_unit = "片"
+times_per_day = 1
+timing = "不限"
+as_needed = false
+times = ["08:00"]
+days_left = 18
+
+[[scenario.default.today]]
+at = "08:00"
+state = "taken"
+calls = 0
+medications = ["苯磺酸氨氯地平片 1片"]
+
+[scenario.default.family]
+person = "陈秀兰"
+meds = [
+  { name = "盐酸二甲双胍片", dose = 0.5, dose_unit = "片", times_per_day = 3, timing = "随餐", as_needed = false, times = ["07:30", "12:00", "18:00"], days_left = 3 },
+  { name = "阿托伐他汀钙片", dose = 1, dose_unit = "片", times_per_day = 1, timing = "睡前", as_needed = false, times = ["21:00"], days_left = 20 },
+  { name = "硝酸甘油片", dose = 1, dose_unit = "片", times_per_day = 0, timing = "不限", as_needed = true, times = [], days_left = 0 },
+]
+today = [
+  { at = "07:30", state = "taken", calls = 0, medications = ["盐酸二甲双胍片 0.5片"] },
+  { at = "12:00", state = "called", calls = 1, medications = ["盐酸二甲双胍片 0.5片"] },
+  { at = "18:00", state = "pending", calls = 0, medications = ["盐酸二甲双胍片 0.5片"] },
+  { at = "21:00", state = "pending", calls = 0, medications = ["阿托伐他汀钙片 1片"] },
+]
+missed_streak = 0
+refills = [{ medication_id = 9, name = "盐酸二甲双胍片", days_left = 3 }]
+
+# 老人连着两次没吃
+[scenario.missed]
+person = "陈建华"
+people = [
+  { person_id = 101, name = "陈建华", me = true, agreed = true },
+  { person_id = 102, name = "陈秀兰", me = false, agreed = true },
+]
+meds = []
+today = []
+
+[scenario.missed.family]
+person = "陈秀兰"
+meds = [
+  { name = "盐酸二甲双胍片", dose = 0.5, dose_unit = "片", times_per_day = 2, timing = "随餐", as_needed = false, times = ["07:30", "18:00"], days_left = 12 },
+]
+today = [
+  { at = "07:30", state = "missed", calls = 2, medications = ["盐酸二甲双胍片 0.5片"] },
+  { at = "18:00", state = "pending", calls = 0, medications = ["盐酸二甲双胍片 0.5片"] },
+]
+missed_streak = 2
+refills = []
+
+# 老人还没本人同意过；自己也没加过药
+[scenario.not_agreed]
+person = "陈建华"
+people = [
+  { person_id = 101, name = "陈建华", me = true, agreed = true },
+  { person_id = 102, name = "陈秀兰", me = false, agreed = false },
+]
+meds = []
+today = []
+family_error = { code = "not_agreed", message = "陈秀兰还没同意使用用药提醒，要陈秀兰本人在自己手机上打开用药提醒点一次同意" }
