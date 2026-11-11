@@ -4,6 +4,7 @@ import tempfile
 # 必须在导入 app 之前设好：app.config 在导入时读取环境变量
 os.environ["DATABASE_URL"] = f"sqlite:///{tempfile.mkdtemp()}/test.db"
 os.environ["DEV_MODE"] = "1"
+os.environ["JOBS_ENABLED"] = "0"  # 定时任务不起后台线程，测试里直接调 jobs.run(name, now)
 # 对象存储：CI 的 backend-test 起了一个 RustFS，用 STORAGE_TEST_ENDPOINT 告诉测试；没设时连真存储的测试跳过（tests/test_storage.py）
 os.environ["STORAGE_ENDPOINT"] = os.environ["STORAGE_PUBLIC_URL"] = os.getenv(
     "STORAGE_TEST_ENDPOINT", "http://127.0.0.1:9"

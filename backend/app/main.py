@@ -6,11 +6,11 @@ from fastapi.staticfiles import StaticFiles
 
 from . import routers
 from .autoload import submodules
-from .config import ADMIN_DIST, DEV_MODE, RESIDENT_DIST
+from .config import ADMIN_DIST, DEV_MODE, JOBS_ENABLED, RESIDENT_DIST
 from .db import SessionLocal
 from .deps import service_caller
 from .schema import ensure_up_to_date
-from .services import album, enterprise_kb, office
+from .services import album, enterprise_kb, jobs, office
 
 
 @asynccontextmanager
@@ -26,7 +26,10 @@ async def lifespan(_: FastAPI):
     office.resume_unfinished()
     enterprise_kb.resume_unfinished()
     album.resume_unfinished()  # 相册照片的人脸识别、场景标签（A3-31、A3-33）
+    if JOBS_ENABLED:
+        jobs.start()  # 定时任务（A4-25）：各功能在 services/<域>.py 里用 @jobs.every / @jobs.daily 注册
     yield
+    jobs.stop()
 
 
 app = FastAPI(title="汉阳澍数字社区 · 中台接口", version="0.1.0", lifespan=lifespan)
