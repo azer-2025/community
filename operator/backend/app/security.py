@@ -38,4 +38,18 @@ def read_token(token: str) -> int | None:
     if not sig or not hmac.compare_digest(_sign(body.encode()), sig):
         return None
     data = json.loads(base64.urlsafe_b64decode(body))
-    return data["u"] if data["e"] > time.time() else None
+    return data.get("u") if data["e"] > time.time() else None
+
+
+def create_partner_token(provider_id: int) -> str:
+    """服务商端（/p/）登录令牌：和运营账号的令牌分开（字段 p），互相不能顶用"""
+    body = base64.urlsafe_b64encode(json.dumps({"p": provider_id, "e": int(time.time()) + TOKEN_HOURS * 3600}).encode())
+    return f"{body.decode()}.{_sign(body)}"
+
+
+def read_partner_token(token: str) -> int | None:
+    body, _, sig = token.partition(".")
+    if not sig or not hmac.compare_digest(_sign(body.encode()), sig):
+        return None
+    data = json.loads(base64.urlsafe_b64decode(body))
+    return data.get("p") if data["e"] > time.time() else None

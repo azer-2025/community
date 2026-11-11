@@ -3,7 +3,7 @@
 from datetime import date, datetime
 
 from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, backref, mapped_column, relationship
 
 from .db import Base
 from .timeutil import utcnow
@@ -1592,3 +1592,75 @@ class DataAssetMove(Base):
     amount: Mapped[float] = mapped_column(default=0)
     note: Mapped[str] = mapped_column(String(200), default="")
     at: Mapped[datetime] = mapped_column(DateTime)
+
+
+# ======================= 居民端生活助手：付款、退款、分润记录、服务商通知、服务商端登录（D-216） =======================
+
+
+class OrderPay(Base):
+    """居民端下的单在中台付款（D-216）：钱在中台的支付单里，这里只记付了多少、该退多少、中台退了没有。
+    refund_due 是运营端按取消规则算出的应退金额；refunded 是中台回报的已退金额，两者对不上的中台会补退。"""
+
+    __tablename__ = "order_pay"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("service_order.id"), unique=True)
+    pay_no: Mapped[str] = mapped_column(String(32), default="")  # 中台支付单号
+    paid: Mapped[float] = mapped_column(default=0)  # 居民实付（元）
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime)
+    refund_due: Mapped[float] = mapped_column(default=0)
+    refund_note: Mapped[str] = mapped_column(String(100), default="")
+    refunded: Mapped[float] = mapped_column(default=0)
+    refunded_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+    order: Mapped[ServiceOrder] = relationship(backref=backref("pay", uselist=False))
+
+
+class OrderSplit(Base):
+    """分润记录（B4-35）：一单一行，只记录不结算。gross 是标价（服务商、物业按它分），pay 是居民实付，
+    优惠由平台承担：platform = pay − provider − property。月底分润单（ProfitBill）按完成订单另算，两边能对上。"""
+
+    __tablename__ = "order_split"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("service_order.id"), unique=True)
+    provider_id: Mapped[int] = mapped_column(ForeignKey("provider.id"), index=True)
+    community_id: Mapped[int] = mapped_column(ForeignKey("community.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(12))  # rules.SPLIT_KINDS
+    period: Mapped[str] = mapped_column(String(7), index=True)  # 北京时间的年月
+    gross: Mapped[float] = mapped_column(default=0)
+    pay: Mapped[float] = mapped_column(default=0)
+    rate: Mapped[float] = mapped_column(default=0)  # 服务商签约比例
+    provider_amount: Mapped[float] = mapped_column(default=0)
+    property_amount: Mapped[float] = mapped_column(default=0)
+    platform_amount: Mapped[float] = mapped_column(default=0)
+    at: Mapped[datetime] = mapped_column(DateTime, index=True)
+
+    order: Mapped[ServiceOrder] = relationship()
+    provider: Mapped[Provider] = relationship()
+
+
+class ProviderNotice(Base):
+    """发给服务商的通知（B4-31）：新订单、居民取消、催单、投诉。服务商端（/p/）站内看，同时记一条短信；
+    短信现在只记录不真发（sms = logged），照实写。"""
+
+    __tablename__ = "provider_notice"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    provider_id: Mapped[int] = mapped_column(ForeignKey("provider.id"), index=True)
+    order_id: Mapped[int | None] = mapped_column(ForeignKey("service_order.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(12))  # new / cancel / urge / complaint
+    title: Mapped[str] = mapped_column(String(60))
+    body: Mapped[str] = mapped_column(String(200), default="")
+    phone: Mapped[str] = mapped_column(String(20), default="")
+    sms: Mapped[str] = mapped_column(String(10), default="logged")  # logged 只记录 / none 没留手机号
+    at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class PartnerCode(Base):
+    """服务商端登录验证码（手机号 + 验证码，D-203 的服务商端登录方式）。"""
+
+    __tablename__ = "partner_code"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    phone: Mapped[str] = mapped_column(String(20), index=True)
+    code: Mapped[str] = mapped_column(String(6))
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    used: Mapped[bool] = mapped_column(Boolean, default=False)

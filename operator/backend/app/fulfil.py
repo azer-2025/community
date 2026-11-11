@@ -103,6 +103,9 @@ def _dispatch_to(db: Session, o: ServiceOrder, p: Provider, actor: str, how: str
     o.deadline_at = at + timedelta(minutes=rules.STEP_LIMIT["dispatched"])
     o.need_manual = False
     log(db, "order", o.id, actor, how, f"派给 {p.short}（{p.grade} 级）", at, p.id)
+    from . import booking  # booking 用这里的 FlowError / log，只能在函数里导入
+
+    booking.notify_new(db, o, at)
 
 
 def auto_dispatch(db: Session, o: ServiceOrder, at: datetime) -> bool:
@@ -153,9 +156,11 @@ def create_order(
     actor="居民（模拟）",
     appointment_at: datetime | None = None,
     resident_id: int | None = None,
+    pay_first: bool = False,
 ) -> ServiceOrder:
     """appoint_in：从下单起多少分钟后上门（运营端代下单、演示数据用）；居民端下单传 appointment_at，按居民选的时间点。
-    resident_id：居民账户（有的话按会员折扣 / 券算优惠，记活跃）；resident / address 是上门联系人和地址"""
+    resident_id：居民账户（有的话按会员折扣 / 券算优惠，记活跃）；resident / address 是上门联系人和地址。
+    pay_first：居民端下的单（D-216）——按整点时段约、不能超约，先「待付款」，中台收到钱（booking.mark_paid）才派单"""
     if service not in rules.SERVICES:
         raise FlowError("没有这个服务项目")
     if mode not in rules.DISPATCH_MODES:
@@ -174,6 +179,10 @@ def create_order(
     r = db.get(Resident, resident_id) if resident_id else None
     if resident_id and (not r or r.community_id != c.id or not r.bound_at):
         raise FlowError("这个居民账户不是本小区已绑定房屋的")
+    from . import booking
+
+    if pay_first:
+        booking.check_slot(db, c, service, appointment_at or at + timedelta(minutes=appoint_in))
     seq = (db.scalar(select(ServiceOrder.id).order_by(ServiceOrder.id.desc()).limit(1)) or 0) + 1
     o = ServiceOrder(
         no=f"DD{(at + CN):%y%m%d}{seq:05d}",
@@ -184,7 +193,7 @@ def create_order(
         category=category,
         amount=price,
         mode=mode,
-        status="created",
+        status="unpaid" if pay_first else "created",
         appointment_at=appointment_at or at + timedelta(minutes=appoint_in),
         deadline_at=at + timedelta(minutes=rules.STEP_LIMIT["created"]),
         created_at=at,
@@ -208,7 +217,11 @@ def create_order(
         f"{service} · ¥{price:g}{off} · 约 {(o.appointment_at + CN):%m-%d %H:%M} 上门",
         at,
     )
-    if mode == "auto":
+    if pay_first:
+        booking.open_pay(db, o)
+        o.deadline_at = at + timedelta(minutes=rules.UNPAID_KEEP_MINUTES)
+        log(db, "order", o.id, "系统", "等居民付款", f"实付 ¥{booking.to_pay(o):g}，付好后派单", at)
+    elif mode == "auto":
         auto_dispatch(db, o, at)
     elif mode == "grab":
         log(db, "order", o.id, "系统", "发到抢单池", "10 分钟没人抢就转系统派单", at)
@@ -249,27 +262,37 @@ def grab(db: Session, o: ServiceOrder, at: datetime) -> None:
     accept(db, o, at)
 
 
-def accept(db: Session, o: ServiceOrder, at: datetime) -> None:
+def _who(o: ServiceOrder, actor: str | None) -> str:
+    return actor or f"{o.provider.short}（模拟）"
+
+
+def accept(db: Session, o: ServiceOrder, at: datetime, actor: str | None = None) -> None:
     _need(o, "dispatched")
     o.status = "accepted"
     o.accepted_at = at
     o.deadline_at = o.appointment_at
     mins = (at - o.dispatched_at).total_seconds() / 60 if o.dispatched_at else 0
-    log(db, "order", o.id, f"{o.provider.short}（模拟）", "接单", f"派单后 {mins:.0f} 分钟接单", at, o.provider_id)
+    log(db, "order", o.id, _who(o, actor), "接单", f"派单后 {mins:.0f} 分钟接单", at, o.provider_id)
+    from .models import ProviderNotice
+
+    for n in db.scalars(  # 接了单，这一单的新订单通知就算看过了
+        select(ProviderNotice).where(ProviderNotice.order_id == o.id, ProviderNotice.read_at.is_(None))
+    ):
+        n.read_at = at
 
 
-def reject(db: Session, o: ServiceOrder, reason: str, at: datetime) -> None:
+def reject(db: Session, o: ServiceOrder, reason: str, at: datetime, actor: str | None = None) -> None:
     """服务商拒单：记在它头上，系统重新派（算一次自动派单）。"""
     _need(o, "dispatched")
     if not reason.strip():
         raise FlowError("拒单要写原因")
     p = o.provider
     o.excluded = [*o.excluded, p.id]
-    log(db, "order", o.id, f"{p.short}（模拟）", "拒单", reason, at, p.id)
+    log(db, "order", o.id, _who(o, actor), "拒单", reason, at, p.id)
     auto_dispatch(db, o, at)
 
 
-def arrive(db: Session, o: ServiceOrder, at: datetime) -> None:
+def arrive(db: Session, o: ServiceOrder, at: datetime, actor: str | None = None) -> None:
     _need(o, "accepted")
     o.status = "serving"
     o.arrived_at = at
@@ -281,7 +304,7 @@ def arrive(db: Session, o: ServiceOrder, at: datetime) -> None:
         db,
         "order",
         o.id,
-        f"{o.provider.short}（模拟）",
+        _who(o, actor),
         "上门打卡",
         f"迟到 {late:.0f} 分钟" if late > 0 else "准时",
         at,
@@ -289,13 +312,13 @@ def arrive(db: Session, o: ServiceOrder, at: datetime) -> None:
     )
 
 
-def finish(db: Session, o: ServiceOrder, at: datetime) -> None:
+def finish(db: Session, o: ServiceOrder, at: datetime, actor: str | None = None) -> None:
     _need(o, "serving")
     o.status = "finished"
     o.finished_at = at
     o.late_finish = at > o.deadline_at
     o.deadline_at = at + timedelta(minutes=rules.STEP_LIMIT["finished"])
-    log(db, "order", o.id, f"{o.provider.short}（模拟）", "完工", "请居民验收", at, o.provider_id)
+    log(db, "order", o.id, _who(o, actor), "完工", "请居民验收", at, o.provider_id)
 
 
 def check(db: Session, o: ServiceOrder, passed: bool, note: str, at: datetime, actor="居民（模拟）") -> None:
@@ -327,6 +350,10 @@ def rate(
     o.closed_at = at
     o.deadline_at = None
     log(db, "order", o.id, actor, f"评价 {stars} 星", comment, at, o.provider_id)
+    from . import booking
+
+    booking.record_split(db, o, "order", gross=o.amount, pay=booking.to_pay(o), at=at)
+    booking.rerate(db, o.provider, at)
     from . import growth, sat  # 满意度、首单要用这里的流转，只能在函数里导入
 
     growth.on_order_closed(db, o.resident_id, o.id, at)
@@ -342,11 +369,20 @@ def cancel(db: Session, o: ServiceOrder, reason: str, actor: str, at: datetime) 
     _need(o, *rules.CANCELLABLE)
     if not reason.strip():
         raise FlowError("取消要写原因")
+    from . import booking
+
+    if o.pay is not None:  # 居民端先付款的单：按取消规则算退多少（B4-33）
+        quote = booking.refund_quote(o, at)
+        how = f"{quote[1]}，退 ¥{quote[0]:g}" if quote[0] else quote[1]
+    else:
+        quote, how = None, f"全额退款 ¥{o.amount - o.discount:g}"
     o.status = "cancelled"
     o.cancel_reason = reason
     o.closed_at = at
     o.deadline_at = None
-    log(db, "order", o.id, actor, "取消订单", f"{reason}（全额退款 ¥{o.amount - o.discount:g}）", at)
+    log(db, "order", o.id, actor, "取消订单", f"{reason}（{how}）", at)
+    if quote is not None:
+        booking.on_cancel(db, o, at, quote)
     if o.coupon_id:
         from . import market
 
@@ -371,6 +407,10 @@ def urge(db: Session, o: ServiceOrder, actor: str, at: datetime) -> None:
         at,
         o.provider_id,
     )
+    if o.account and o.account.hub_id:  # 居民端居民本人催的，服务商端收到一条提醒
+        from . import booking
+
+        booking.notify(db, o.provider, o, "urge", f"居民催单（第 {o.urges} 次）", f"{o.service} · {o.no}", at)
 
 
 def reassign(db: Session, o: ServiceOrder, provider_id: int | None, reason: str, actor: str, at: datetime) -> None:
@@ -395,7 +435,9 @@ def tick(db: Session, now: datetime | None = None) -> int:
     """到点自动处理：待接单超时改派、抢单没人抢转派单、48 小时自动验收、72 小时默认好评。
     按时限当时的时间补记，过了很久再打开也是对的。返回处理了几步；提交由调用方做。"""
     now = now or utcnow()
-    n = 0
+    from . import booking
+
+    n = booking.tick(db, now)
     rows = db.scalars(
         select(ServiceOrder).where(
             ServiceOrder.status.in_(tuple(rules.AUTO_ON_TIMEOUT)),
@@ -459,6 +501,10 @@ def open_complaint(
     who = actor or ("系统" if source != "resident" else "客服")
     log(db, "complaint", c.id, who, rules.COMPLAINT_SOURCES[source], content, at)
     log(db, "order", o.id, "系统", "转投诉", f"投诉 #{c.id}：{content}", at, o.provider_id)
+    if o.account and o.account.hub_id:
+        from . import booking
+
+        booking.notify(db, o.provider, o, "complaint", "收到一条投诉", f"{o.service} · {o.no}：{content}", at)
     return c
 
 

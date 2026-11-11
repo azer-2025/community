@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import models  # noqa: F401  建表要先导入模型
+from . import booking, models  # noqa: F401  建表要先导入模型
 from .config import WEB_DIST
 from .db import Base, SessionLocal, engine
 from .fulfil import FlowError
@@ -29,6 +29,7 @@ from .routers import (
     md,
     message,
     onboard,
+    partner,
     pricing,
     reports,
     risk,
@@ -46,6 +47,8 @@ async def lifespan(_: FastAPI):
     with SessionLocal() as db:
         seed_if_empty(db)
         seed_biz_if_empty(db)
+        if booking.backfill_splits(db):  # 升级前已完成的单补记分润记录（D-216）
+            db.commit()
     yield
 
 
@@ -77,6 +80,7 @@ for r in (
     device,
     message,
     md,
+    partner,
 ):
     app.include_router(r.router)
 
