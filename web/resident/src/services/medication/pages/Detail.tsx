@@ -1,8 +1,8 @@
-import { CalendarDays, Check, Flag, NotebookPen, Sparkles, X } from 'lucide-react';
+import { CalendarDays, Check, Flag, Minus, NotebookPen, PackagePlus, Plus, Sparkles, X } from 'lucide-react';
 import { type CSSProperties, Fragment, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
-import { type Dose, dayText, doseText, getMed, type MedDetail, setTimes, stopMed } from '../api';
+import { type Dose, dayText, doseText, getMed, type MedDetail, restock, setTimes, stopMed } from '../api';
 import { hueOf, MedIcon, stagger } from '../look';
 import { usePatient } from '../patient';
 import { BASE, courseOf } from './Home';
@@ -73,7 +73,90 @@ function Week({ m }: { m: MedDetail }) {
           没记录
         </span>
       </div>
-      {m.history.length === 0 && <p className="md-sub">还没有服药记录。到点提醒上线后，每次吃没吃会记在这里。</p>}
+      {m.history.length === 0 && <p className="md-sub">还没有服药记录。到点提醒以后，每次吃没吃都会记在这里。</p>}
+    </section>
+  );
+}
+
+/** 还能吃几天（A5-38）：按一盒多少、每天吃的量估的；快吃完了标出来，续上药了点一下重新算 */
+function Supply({ m, onSaved }: { m: MedDetail; onSaved: () => void }) {
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [boxes, setBoxes] = useState(1);
+  const [left, setLeft] = useState('');
+  const [busy, setBusy] = useState(false);
+  const s = m.supply;
+  if (!s || m.stopped) return null;
+  const daily = (m.dose ?? 0) * (m.times_per_day ?? 0);
+  const full = daily ? Math.min(1, s.days_left / 30) : 0;
+  const save = (body: { boxes?: number; left?: number }) => {
+    setBusy(true);
+    restock(m.id, body).then(
+      (r) => {
+        setBusy(false);
+        setOpen(false);
+        toast(`好的，大约还能吃 ${r.supply?.days_left ?? 0} 天`);
+        onSaved();
+      },
+      (e: Error) => {
+        setBusy(false);
+        toast(e.message, 'err');
+      },
+    );
+  };
+  return (
+    <section className={`md-card md-supply md-in${s.refill ? ' low' : ''}`} style={stagger(2)}>
+      <div className="md-card-h">
+        <h3>还能吃多久</h3>
+        {s.refill && <span className="md-low-tag">快吃完了</span>}
+      </div>
+      <p className="md-supply-n">
+        大约还能吃 <b>{s.days_left}</b> 天<small>（还剩 {doseText(s.left, m.dose_unit)}）</small>
+      </p>
+      <span className="md-course-bar">
+        <i style={{ '--w': full, '--hue': s.refill ? '#e0703a' : hueOf(m.name) } as CSSProperties} />
+      </span>
+      <p className="md-sub">
+        {s.refill ? '记得去医院或药店续上。' : '按一盒多少、每天吃的量估的，快吃完前 5 天提醒您。'}
+      </p>
+      {open ? (
+        <div className="md-restock">
+          <div className="md-restock-row">
+            <span>又买了</span>
+            <div className="md-step">
+              <button type="button" aria-label="少一盒" onClick={() => setBoxes(Math.max(1, boxes - 1))}>
+                <Minus size={16} />
+              </button>
+              <b>{boxes} 盒</b>
+              <button type="button" aria-label="多一盒" onClick={() => setBoxes(Math.min(20, boxes + 1))}>
+                <Plus size={16} />
+              </button>
+            </div>
+            <Button loading={busy} onClick={() => save({ boxes })}>
+              好了
+            </Button>
+          </div>
+          <div className="md-restock-row">
+            <span>或者数一数还剩</span>
+            <input
+              className="md-restock-in"
+              inputMode="decimal"
+              placeholder="多少"
+              value={left}
+              onChange={(e) => setLeft(e.target.value.replace(/[^\d.]/g, ''))}
+            />
+            <small>{m.dose_unit}</small>
+            <Button kind="ghost" disabled={!left || busy} onClick={() => save({ left: Number(left) })}>
+              记上
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className="md-restock-btn" onClick={() => setOpen(true)}>
+          <PackagePlus size={18} />
+          续上药了
+        </button>
+      )}
     </section>
   );
 }
@@ -199,10 +282,11 @@ export default function Detail() {
                 <div>
                   <Sparkles size={18} />
                   <span>来源</span>
-                  <b>拍药盒认的，核对过</b>
+                  <b>拍药盒认的或管家记下的，核对过</b>
                 </div>
               )}
             </section>
+            <Supply m={m} onSaved={reload} />
             {!m.as_needed && !m.stopped && <EditTimes key={m.times.join()} m={m} onSaved={reload} />}
             {!m.as_needed && <Week m={m} />}
             {!m.stopped &&

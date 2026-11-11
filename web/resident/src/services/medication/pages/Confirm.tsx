@@ -1,7 +1,7 @@
 import { CircleAlert, Minus, Plus, Sparkles } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { Button, NavBar, useToast } from '../../../components';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
 import {
   addMed,
   BEDTIME,
@@ -11,6 +11,7 @@ import {
   checkClashes,
   DEFAULT_TIMES,
   DOSE_UNITS,
+  getScan,
   type Scan,
   TIMINGS,
   type Usage,
@@ -91,11 +92,10 @@ function todayIso() {
  * 核对确认（原型 A1-52「确认用法」「提醒设置」）：识别结果只是草稿，居民改好、点确认才建药和提醒（A2-51）。
  * 药名一变就和在吃的药对配伍（A3-39），对上的提示先问医生或药师，不拦着加。
  */
-export default function Confirm() {
+function ConfirmForm({ s }: { s?: Scan }) {
   const { id, qs } = usePatient();
   const navigate = useNavigate();
   const toast = useToast();
-  const s = (useLocation().state as { scan?: Scan } | null)?.scan;
   const [d, setD] = useState<Draft>(() => initial(s));
   const [usage, setUsage] = useState(0);
   const [clash, setClash] = useState<Clashes>();
@@ -174,9 +174,13 @@ export default function Confirm() {
           <div className="r-card md-ai">
             <b>
               <Sparkles size={16} />
-              {s.label} · 请对照药盒核对
+              {s.label} · 请对照药盒核对{s.source === 'chat' ? '，确认后才开始提醒' : ''}
             </b>
-            {s.result.usage_text && <p>药盒上写的是：{s.result.usage_text}</p>}
+            {s.result.usage_text && (
+              <p>
+                {s.source === 'chat' ? '对话里说的是' : '药盒上写的是'}：{s.result.usage_text}
+              </p>
+            )}
             <small>{s.disclaimer}</small>
           </div>
         )}
@@ -370,4 +374,30 @@ export default function Confirm() {
       </div>
     </div>
   );
+}
+
+/** 确认页入口：拍药盒识别完带着识别结果进来；管家对话里记下的药（D-121）带 ?draft=编号，先取回草稿再预填。 */
+export default function Confirm() {
+  const state = (useLocation().state as { scan?: Scan } | null)?.scan;
+  const [params] = useSearchParams();
+  const draft = state ? '' : (params.get('draft') ?? '');
+  const [loaded, reload, error] = useLoad(() => (draft ? getScan(draft) : Promise.resolve(undefined)), [draft]);
+  if (!draft) return <ConfirmForm s={state} />;
+  if (error)
+    return (
+      <div className="r-page md-page">
+        <NavBar title="核对药品" />
+        <div className="r-scroll md-scroll">
+          <ErrorState message={error} onRetry={reload} />
+        </div>
+      </div>
+    );
+  if (!loaded)
+    return (
+      <div className="r-page md-page">
+        <NavBar title="核对药品" />
+        <Loading />
+      </div>
+    );
+  return <ConfirmForm key={loaded.id} s={loaded} />;
 }

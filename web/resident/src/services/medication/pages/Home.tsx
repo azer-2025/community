@@ -1,4 +1,18 @@
-import { AlarmClock, Camera, Check, ChevronRight, PencilLine, ShieldCheck, Tablets, Users, X } from 'lucide-react';
+import {
+  AlarmClock,
+  BellRing,
+  Camera,
+  Check,
+  ChevronRight,
+  PackageOpen,
+  PencilLine,
+  PhoneCall,
+  ShieldCheck,
+  Tablets,
+  TriangleAlert,
+  Users,
+  X,
+} from 'lucide-react';
 import { type CSSProperties, type ReactNode, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
@@ -14,8 +28,10 @@ import {
   getToday,
   type Med,
   type Person,
+  type SlotState,
   TIMINGS,
   type Today,
+  take,
 } from '../api';
 import { hueOf, initial, MedIcon, stagger } from '../look';
 import { usePatient } from '../patient';
@@ -100,7 +116,15 @@ function Who({ people, current }: { people: Person[]; current: number | undefine
   );
 }
 
-const STATUS: Record<DoseStatus, string> = { taken: '已吃', missed: '没吃', pending: '待吃' };
+/** 一个时间到哪一步了（A4-36）：用居民的说法，不用「已外呼」「漏服」 */
+const STATE: Record<SlotState, string> = {
+  pending: '待吃',
+  reminded: '已提醒',
+  called: '打过电话',
+  taken: '已吃',
+  missed: '没吃',
+};
+const METHOD: Record<string, string> = { button: '自己点的', phone: '电话里按了 1', family: '家人帮着记的' };
 
 function nowHm() {
   return new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
@@ -120,13 +144,6 @@ function untilText(at: string, now: string) {
   return h ? `还有 ${h} 小时${m ? ` ${m} 分` : ''}` : `还有 ${m} 分钟`;
 }
 
-/** 一组药吃没吃：都吃了才算吃了，有一个没吃就是没吃 */
-function slotStatus(items: Today['slots'][number]['items']): DoseStatus {
-  if (items.every((x) => x.status === 'taken')) return 'taken';
-  if (items.some((x) => x.status === 'missed')) return 'missed';
-  return 'pending';
-}
-
 const RING = 2 * Math.PI * 34;
 
 /** 顶上的蓝卡：今天吃了几次（圆环），下一次几点、吃哪几样、还有多久 */
@@ -134,8 +151,8 @@ function Hero({ today, whose }: { today: Today; whose: string }) {
   const all = today.slots.flatMap((s) => s.items);
   const done = all.filter((i) => i.status === 'taken').length;
   const now = nowHm();
-  const next = today.slots.find((s) => s.at >= now && s.items.some((i) => i.status === 'pending'));
-  const left = all.filter((i) => i.status === 'pending').length;
+  const next = today.slots.find((s) => s.at >= now && s.state !== 'taken');
+  const left = today.slots.filter((s) => s.state !== 'taken').length;
   const ratio = all.length ? done / all.length : 0;
   return (
     <section className="md-hero md-in" style={stagger(0)}>
@@ -180,8 +197,8 @@ function Hero({ today, whose }: { today: Today; whose: string }) {
           </>
         ) : (
           <>
-            <h2>今天还有 {left} 次没记</h2>
-            <p>吃过了的，到点提醒上线后点一下就能记上</p>
+            <h2>今天有 {left} 次没记上</h2>
+            <p>吃过了的，在下面点一下补记上</p>
           </>
         )}
       </div>
@@ -189,11 +206,36 @@ function Hero({ today, whose }: { today: Today; whose: string }) {
   );
 }
 
-/** 今天的安排：竖着的时间线，吃了打勾、没吃标红、下一次蓝圈在呼吸 */
-function Timeline({ today }: { today: Today }) {
+/** 一个时间下面的一行小字：打了几次电话、谁记的 */
+function slotNote(s: Today['slots'][number]) {
+  if (s.state === 'taken') return METHOD[s.method] ? `${s.taken_at?.slice(11, 16) ?? ''} ${METHOD[s.method]}` : '';
+  if (s.state === 'called') return `发了消息，打了 ${s.calls} 次电话，还没记`;
+  if (s.state === 'reminded') return '发了提醒消息，还没记';
+  if (s.state === 'missed') return s.calls ? `打了 ${s.calls} 次电话也没记上` : '到点后一直没记';
+  return '';
+}
+
+/** 今天的安排：竖着的时间线，吃了打勾、没吃标红、下一次蓝圈在呼吸；到点了没记的能点「已经吃了」（A4-37） */
+function Timeline({ today, id, onTaken }: { today: Today; id?: number; onTaken: (t: Today) => void }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState('');
   const now = nowHm();
-  const next = today.slots.findIndex((s) => s.at >= now && s.items.some((i) => i.status === 'pending'));
+  const next = today.slots.findIndex((s) => s.at >= now && s.state !== 'taken');
   if (today.slots.length === 0) return null;
+  const mark = (at: string) => {
+    setBusy(at);
+    take(at, id).then(
+      (r) => {
+        setBusy('');
+        toast(id ? '帮着记上了，会告诉本人' : '记上了，按时吃药真棒');
+        onTaken(r.today);
+      },
+      (e: Error) => {
+        setBusy('');
+        toast(e.message, 'err');
+      },
+    );
+  };
   return (
     <>
       <div className="md-sec md-in" style={stagger(1)}>
@@ -202,8 +244,10 @@ function Timeline({ today }: { today: Today }) {
       </div>
       <ol className="md-tl">
         {today.slots.map((s, i) => {
-          const st = slotStatus(s.items);
-          const cls = i === next ? 'next' : st;
+          const st: DoseStatus = s.state === 'taken' ? 'taken' : s.state === 'missed' ? 'missed' : 'pending';
+          const cls = i === next && s.state === 'pending' ? 'next' : st;
+          const due = s.at <= now;
+          const note = slotNote(s);
           return (
             <li key={s.at} className={`md-tl-i ${cls} md-in`} style={stagger(i + 2)}>
               <span className="md-tl-node" aria-hidden>
@@ -216,7 +260,11 @@ function Timeline({ today }: { today: Today }) {
               <div className="md-tl-card">
                 <div className="md-tl-h">
                   <b>{s.at}</b>
-                  <span className={`md-st ${cls}`}>{i === next ? '下一次' : STATUS[st]}</span>
+                  <span className={`md-st ${cls} ${s.state}`}>
+                    {s.state === 'called' && <PhoneCall size={12} strokeWidth={2.4} />}
+                    {s.state === 'reminded' && <BellRing size={12} strokeWidth={2.4} />}
+                    {cls === 'next' ? '下一次' : STATE[s.state]}
+                  </span>
                 </div>
                 {s.items.map((x) => (
                   <div key={x.medication_id} className="md-tl-m">
@@ -228,12 +276,71 @@ function Timeline({ today }: { today: Today }) {
                     </small>
                   </div>
                 ))}
+                {(note || (due && s.state !== 'taken')) && (
+                  <div className="md-tl-f">
+                    {note && <small className="md-tl-note">{note}</small>}
+                    {due && s.state !== 'taken' && (
+                      <button
+                        type="button"
+                        className={`md-take${s.state === 'missed' ? ' late' : ''}`}
+                        disabled={busy === s.at}
+                        onClick={() => mark(s.at)}
+                      >
+                        <Check size={16} strokeWidth={2.6} />
+                        {busy === s.at ? '在记…' : s.state === 'missed' ? '其实吃了' : '已经吃了'}
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             </li>
           );
         })}
       </ol>
     </>
+  );
+}
+
+/** 顶上的提示：连着没吃（家属看老人时最要紧，A4-38）、快吃完要续的药（A5-38） */
+function Alerts({ today, qs, viewing }: { today: Today; qs: string; viewing?: Person }) {
+  if (today.missed_streak < 2 && today.refills.length === 0) return null;
+  return (
+    <div className="md-alerts">
+      {today.missed_streak >= 2 && (
+        <div className="md-alert miss md-in" role="alert" style={stagger(1)}>
+          <span className="md-alert-ic">
+            <TriangleAlert size={20} strokeWidth={2} />
+          </span>
+          <div>
+            <b>
+              {viewing ? viewing.name : '您'}最近连着 {today.missed_streak} 次没吃药
+            </b>
+            <p>
+              {viewing
+                ? '方便的话打个电话问问，也可能是吃了忘了记。'
+                : '已经告诉您的家人了。吃过了的话，在下面点「其实吃了」补记上。'}
+            </p>
+          </div>
+        </div>
+      )}
+      {today.refills.map((r, i) => (
+        <Link
+          key={r.medication_id}
+          to={`${BASE}/med/${r.medication_id}${qs}`}
+          className="md-alert refill md-in"
+          style={stagger(i + 2)}
+        >
+          <span className="md-alert-ic">
+            <PackageOpen size={20} strokeWidth={2} />
+          </span>
+          <div>
+            <b>{r.name}快吃完了</b>
+            <p>{r.days_left > 0 ? `大约还能吃 ${r.days_left} 天，记得去续药` : '估计已经吃完了，记得去续药'}</p>
+          </div>
+          <ChevronRight size={18} className="md-chev" />
+        </Link>
+      ))}
+    </div>
   );
 }
 
@@ -316,7 +423,9 @@ function MedList({ meds, qs, whose, from }: { meds: Med[]; qs: string; whose: st
 /** 今天的药和在吃的药，带底部加药按钮。只在能看的时候挂上（看家人的，或自己同意过），没同意不发请求。 */
 function Board({ id, qs, viewing, top }: { id?: number; qs: string; viewing?: Person; top: ReactNode }) {
   const navigate = useNavigate();
-  const [today, reloadToday, todayErr] = useLoad(() => getToday(id), [id]);
+  const [loaded, reloadToday, todayErr] = useLoad(() => getToday(id), [id]);
+  const [fresh, setFresh] = useState<Today>();
+  const today = fresh ?? loaded;
   const [meds, reloadMeds, medsErr] = useLoad(() => getMeds(id), [id]);
   const error = todayErr || medsErr;
   const whose = viewing ? viewing.name : '我';
@@ -328,6 +437,7 @@ function Board({ id, qs, viewing, top }: { id?: number; qs: string; viewing?: Pe
           <ErrorState
             message={error}
             onRetry={() => {
+              setFresh(undefined);
               reloadToday();
               reloadMeds();
             }}
@@ -346,8 +456,19 @@ function Board({ id, qs, viewing, top }: { id?: number; qs: string; viewing?: Pe
               </p>
             )}
             <Hero today={today} whose={viewing ? `${viewing.name} · ` : ''} />
-            <Timeline today={today} />
+            <Alerts today={today} qs={qs} viewing={viewing} />
+            <Timeline today={today} id={id} onTaken={setFresh} />
             <MedList meds={meds} qs={qs} whose={whose} from={today.slots.length + 2} />
+            <Link to={`${BASE}/voice${qs}`} className="md-voice-entry md-in" style={stagger(today.slots.length + 4)}>
+              <span className="md-alert-ic">
+                <PhoneCall size={20} strokeWidth={2} />
+              </span>
+              <span className="md-mc-tx">
+                <b>电话提醒</b>
+                <small>到点 30 分钟没记，会打电话提醒{viewing ? viewing.name : '您'}，设一下怎么称呼</small>
+              </span>
+              <ChevronRight size={18} className="md-chev" />
+            </Link>
           </>
         )}
       </div>

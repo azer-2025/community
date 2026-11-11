@@ -49,6 +49,8 @@ export interface Recognized {
 export interface Scan {
   id: number;
   resident_id: number;
+  /** photo 拍药盒识别、chat 管家对话里记下的（D-121） */
+  source: 'photo' | 'chat';
   result: Recognized;
   label: string;
   disclaimer: string;
@@ -73,6 +75,8 @@ export interface Med {
   /** 疗程结束日，一直吃的是 null */
   end_date: string | null;
   stopped: boolean;
+  /** 还剩多少、还能吃几天、要不要续药（A5-38）；必要时吃、规格看不出一盒多少的是 null */
+  supply: { left: number; days_left: number; refill: boolean } | null;
 }
 
 export type DoseStatus = 'pending' | 'taken' | 'missed';
@@ -88,10 +92,23 @@ export interface MedDetail extends Med {
   history: Dose[];
 }
 
+/** 一个提醒时间到哪一步了：还没提醒、发了消息、打了电话、吃了、没吃（A4-36） */
+export type SlotState = 'pending' | 'reminded' | 'called' | 'taken' | 'missed';
+
 export interface Today {
   date: string;
+  /** 最近连着几次没吃（到 2 次会告诉家属，A4-38） */
+  missed_streak: number;
+  /** 快吃完要续的药（A5-38） */
+  refills: { medication_id: number; name: string; days_left: number }[];
   slots: {
     at: string;
+    state: SlotState;
+    calls: number;
+    reminded_at: string | null;
+    taken_at: string | null;
+    /** button 自己点的、phone 电话按 1、family 家人帮着记 */
+    method: string;
     items: {
       medication_id: number;
       name: string;
@@ -164,6 +181,32 @@ export const addMed = (body: MedIn) => api<Med>('/api/medication/meds', { method
 export const setTimes = (id: number, times: string[]) =>
   api<Med>(`/api/medication/meds/${id}/times`, { method: 'PUT', json: { times } });
 export const stopMed = (id: number) => api<Med>(`/api/medication/meds/${id}/stop`, { method: 'POST' });
+export const getScan = (id: string) => api<Scan>(`/api/medication/scans/${id}`);
+/** 点「已经吃了」：今天这个时间的几样药一起记上 */
+export const take = (at: string, resident?: number) =>
+  api<{ marked: number; today: Today }>('/api/medication/take', {
+    method: 'POST',
+    json: { resident_id: resident, at },
+  });
+export const restock = (id: number, body: { boxes?: number; left?: number }) =>
+  api<Med>(`/api/medication/meds/${id}/stock`, { method: 'PUT', json: body });
+
+/** 电话提醒怎么称呼（A5-37） */
+export interface Voice {
+  gender: '' | 'female' | 'male';
+  custom: string;
+  age: number | null;
+  call_name: string;
+  phone_tail: string;
+  sample: string;
+  speech_rate: number;
+  play_count: number;
+  genders: Record<string, string>;
+}
+export const getVoice = (resident?: number) => api<Voice>(`/api/medication/voice${q(resident)}`);
+export const setVoice = (body: { gender: string; custom: string }, resident?: number) =>
+  api<Voice>('/api/medication/voice', { method: 'PUT', json: { resident_id: resident, ...body } });
+
 export const checkClashes = (name: string, route: string, resident?: number) =>
   api<Clashes>('/api/medication/clashes', { method: 'POST', json: { resident_id: resident, name, route } });
 
