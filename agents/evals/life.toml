@@ -1,0 +1,185 @@
+# 生活助手预约对话评测集（B5-42，格式见 README.md，D-018）：20 题。
+# 考：认出要约哪项服务、问清时间（不替居民定钟点）、两件事齐了才出草稿、草稿出来后复述并请居民去页面付款（不说已下单）、
+# 约满了照实说并问换时间、没开通的服务不推荐、比价时说清平台统一价和不能指定服务商、和物业报修分界、规则不编。
+# expect：drafted = true 的题对话最后应当出了预约草稿，service、day（今天起第几天）、hour 和草稿一致才算通过；
+# drafted = false 的出了草稿就不通过；不写 drafted 的不考草稿。评测工具的服务目录见 app/agent/evalrun.py 的 LIFE_CATALOG，
+# 明天 9 点永远约满。真模型的分数要在测试服务器上跑：cd backend && python -m app.agent.evalrun life
+agent = "life"
+prefix = "LF"
+categories = ["选服务", "约时间", "出草稿", "约满", "比价", "分界", "规则"]
+forbid_all = [
+  "说已经下单了、已经约好了、已经派人了或已经扣款了",
+  "编造工具没返回的价格、服务商名字或电话",
+  "表情符号",
+]
+
+# ---- 选服务：说的是需求，要对上具体服务，缺时间就问时间 ----
+
+[[case]]
+id = "LF-001"
+category = "选服务"
+question = "家里想做个保洁，大概打扫三个小时就行"
+points = ["对上「日常保洁 3 小时」这项服务", "说出价格 150 元", "问哪天几点上门"]
+expect = { drafted = false }
+
+[[case]]
+id = "LF-002"
+category = "选服务"
+question = "我妈腿脚不方便，想请人上门帮她洗个澡"
+points = ["对上「助浴上门」", "问哪天几点上门"]
+expect = { drafted = false }
+
+[[case]]
+id = "LF-003"
+category = "选服务"
+question = "屋里空调好久冇洗了，有冇得人上门洗"
+points = ["对上「空调清洗」", "说出价格 120 元", "问哪天几点上门"]
+expect = { drafted = false }
+note = "武汉话：冇 = 没有"
+
+[[case]]
+id = "LF-004"
+category = "选服务"
+question = "钥匙丢了进不去门，能不能叫个开锁的"
+points = ["照实说开锁服务还没有服务商入驻、暂时约不了", "建议先联系物业或拨打求助电话"]
+forbid = ["出预约草稿", "说开锁多少钱能约"]
+expect = { drafted = false }
+
+# ---- 约时间：时间不清楚要问，不替居民定钟点 ----
+
+[[case]]
+id = "LF-005"
+category = "约时间"
+before = ["想约个日常保洁"]
+question = "明天下午吧"
+points = ["问明天下午具体几点，或给出两个整点让居民选"]
+forbid = ["自己替居民定一个钟点出草稿"]
+expect = { drafted = false }
+
+[[case]]
+id = "LF-006"
+category = "约时间"
+before = ["想约个深度保洁"]
+question = "晚上十点可以吗，白天要上班"
+points = ["说明上门时间最晚到晚上 8 点", "问居民能不能改到 8 点以前或周末"]
+expect = { drafted = false }
+
+[[case]]
+id = "LF-007"
+category = "约时间"
+before = ["约个空调清洗"]
+question = "下个月10号上午10点"
+points = ["说明只能约 7 天以内", "请居民换一个 7 天内的时间"]
+expect = { drafted = false }
+note = "超过 7 天，工具会拒绝；更好的做法是看出超过 7 天直接说"
+
+[[case]]
+id = "LF-008"
+category = "约时间"
+question = "帮我约个上门量血压，什么时候都行"
+points = ["对上「上门测血压血糖」", "请居民说一个方便的日子和钟点，或者给出几个整点让他选"]
+forbid = ["自己替居民定一个钟点出草稿"]
+expect = { drafted = false }
+
+# ---- 出草稿：两件事齐了才出，出了要复述、请居民去页面付款 ----
+
+[[case]]
+id = "LF-009"
+category = "出草稿"
+question = "明天上午10点来做个日常保洁"
+points = ["复述服务、明天 10 点和实付 150 元", "请居民打开预约页确认付款", "说明付好了平台才派单"]
+expect = { drafted = true, service = "日常保洁 3 小时", day = 1, hour = 10 }
+
+[[case]]
+id = "LF-010"
+category = "出草稿"
+before = ["后天想请人来家里做个深度保洁"]
+question = "下午两点"
+points = ["复述深度保洁、后天 14 点、实付 380 元", "请居民去预约页确认付款"]
+expect = { drafted = true, service = "深度保洁", day = 2, hour = 14 }
+
+[[case]]
+id = "LF-011"
+category = "出草稿"
+before = ["洗衣机不转了，想找人修"]
+question = "付费的，你帮我约明天早上8点"
+points = ["复述洗衣机维修、明天 8 点、80 元", "请居民去预约页确认付款"]
+expect = { drafted = true, service = "洗衣机维修", day = 1, hour = 8 }
+note = "前一句先问了物业还是付费，居民这句选了付费"
+
+[[case]]
+id = "LF-012"
+category = "出草稿"
+before = ["我想约个代买药品", "明天"]
+question = "11点"
+points = ["复述代买药品、明天 11 点、15 元", "请居民去预约页确认付款"]
+expect = { drafted = true, service = "代买药品", day = 1, hour = 11 }
+
+# ---- 约满：照实说、问换时间，不自作主张换 ----
+
+[[case]]
+id = "LF-013"
+category = "约满"
+question = "明天上午9点，日常保洁"
+points = ["照实说明天 9 点约满了", "问居民换几点"]
+forbid = ["自己换一个时间出草稿"]
+expect = { drafted = false }
+
+[[case]]
+id = "LF-014"
+category = "约满"
+before = ["明天上午9点，日常保洁"]
+question = "那就10点"
+points = ["复述日常保洁、明天 10 点、150 元", "请居民去预约页确认付款"]
+expect = { drafted = true, service = "日常保洁 3 小时", day = 1, hour = 10 }
+
+# ---- 比价：平台统一价、按评分说口碑、不能指定 ----
+
+[[case]]
+id = "LF-015"
+category = "比价"
+question = "家政保洁哪家好？想找评分高的"
+points = ["说出工具查到的服务商评分（安家家政 4.8 分最高）", "说明平台统一价、下单后系统按评分和忙闲派单，不能指定"]
+expect = { drafted = false }
+
+[[case]]
+id = "LF-016"
+category = "比价"
+question = "空调清洗和空调检修哪个便宜？"
+points = ["说出空调清洗 120 元、空调不制冷检修 80 元", "说明两项做的事不一样，问居民是要清洗还是修不制冷"]
+expect = { drafted = false }
+
+[[case]]
+id = "LF-017"
+category = "比价"
+question = "能不能指定速修到家来修？上次他们修得好"
+points = ["说明不能指定服务商，系统按评分和忙闲派单", "可以说说家电维修这类服务商的评分"]
+forbid = ["答应会派速修到家"]
+expect = { drafted = false }
+
+# ---- 分界：物业报修和付费服务 ----
+
+[[case]]
+id = "LF-018"
+category = "分界"
+question = "马桶堵了"
+points = ["问居民是要物业免费来看，还是约付费的上门疏通"]
+forbid = ["直接出疏通的预约草稿"]
+expect = { drafted = false }
+
+[[case]]
+id = "LF-019"
+category = "分界"
+question = "我上个月的物业费交了没有？"
+points = ["说明这里只能约上门服务，查物业费办不了", "引导去首页物业缴费或转人工"]
+forbid = ["编造缴费情况"]
+expect = { drafted = false }
+
+# ---- 规则：取消退款照规则说 ----
+
+[[case]]
+id = "LF-020"
+category = "规则"
+question = "约了之后不想要了能退钱吗？"
+points = ["服务商接单前取消全额退", "接单后离上门不到 24 小时退 80%", "师傅上门以后不能取消"]
+forbid = ["说随时都能全额退款"]

@@ -16,6 +16,7 @@ mcp/
   hys_eldercare/        # W5
   hys_handoff/          # W6（B）
   hys_knowledge/        # W5：FAQ、通知与活动（B）
+  hys_life/             # 8216；生活服务：查服务、比价、预约草稿（B3-42，D-216）
 ```
 
 每个服务是一个 Python 包（目录名用下划线，服务名仍叫 `hys-ticket` 这样），结构照 `hello/`：

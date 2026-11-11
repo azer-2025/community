@@ -22,4 +22,5 @@ CHANNELS = {
 BIZ = {
     "print": "AI 绘画冲印",
     "nearby": "附近店铺买单",
+    "life": "生活服务",
 }

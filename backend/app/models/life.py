@@ -80,3 +80,21 @@ class LifePrice(Base):
     duration_minutes: Mapped[int] = mapped_column(Integer, default=60)  # 预计时长，用来占时段
     note: Mapped[str] = mapped_column(Text, default="")  # 居民端详情页显示
     provider: Mapped[LifeProvider] = relationship(back_populates="prices")
+
+
+class LifeOrder(Base):
+    """居民端下的生活服务单在中台这边的一行（D-216）：服务单本身（派单、履约、取消规则）在运营端（D-115），
+    这里只记它和中台支付单的对应关系、退了多少钱、上次同步到的状态（状态变了给居民发站内信）。金额用分。"""
+
+    __tablename__ = "life_order"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    no: Mapped[str] = mapped_column(String(24), unique=True)  # 运营端服务单号
+    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
+    service: Mapped[str] = mapped_column(String(40))
+    amount_fen: Mapped[int] = mapped_column(Integer)  # 居民实付
+    pay_no: Mapped[str] = mapped_column(String(32), default="")  # 中台支付单号
+    status: Mapped[str] = mapped_column(String(12), default="unpaid", index=True)  # 运营端订单状态，同步来的
+    refunded_fen: Mapped[int] = mapped_column(Integer, default=0)
+    done: Mapped[bool] = mapped_column(default=False, index=True)  # 已完成 / 已取消且退款退完，不再同步
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    synced_at: Mapped[datetime | None] = mapped_column(DateTime)

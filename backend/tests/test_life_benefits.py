@@ -24,6 +24,9 @@ sent: list[httpx.Request] = []
 
 def fake_operator(request: httpx.Request) -> httpx.Response:
     sent.append(request)
+    if request.url.path == "/api/open/orders" and request.method == "POST":  # 下单（D-216：待付款的单 + 实付金额）
+        no = f"DDB{len(sent):05d}"
+        return httpx.Response(201, json={"no": no, "status": "unpaid", "pay_info": {"to_pay": 380.0}})
     return httpx.Response(200, json={"level": "normal", "cards": [], "coupons": []})
 
 
