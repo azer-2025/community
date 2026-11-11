@@ -149,7 +149,13 @@ export function WorkThumb({ work }: { work: Work }) {
         )
       ) : (
         <span className="dr-thumb-state">
-          {work.status === 'failed' ? '没画出来' : work.status === 'running' ? '正在画' : '排队中'}
+          {work.status === 'failed'
+            ? '没画出来'
+            : work.status === 'blocked'
+              ? '没通过审核'
+              : work.status === 'running'
+                ? '正在画'
+                : '排队中'}
         </span>
       )}
     </Link>

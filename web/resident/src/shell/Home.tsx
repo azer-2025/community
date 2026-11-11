@@ -2,6 +2,7 @@ import { Bell, Calendar, FileText, MessageCircle, Mic, Wrench } from 'lucide-rea
 import { Link } from 'react-router-dom';
 import { useTitle } from '../components';
 import { groupServices, visibleServices } from '../services';
+import { InboxBell } from '../services/inbox/Bell';
 import { useSession } from './session';
 
 const QUICK = [
@@ -26,6 +27,7 @@ export default function Home() {
   return (
     <div className="r-scroll">
       <div className="home-head">
+        {!kids && <InboxBell />}
         <p>{kids ? '儿童模式' : '汉阳澍社区'}</p>
         <h2>{greeting(new Date().getHours())}</h2>
         {kids && (

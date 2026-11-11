@@ -64,3 +64,18 @@ def test_print_flow():
         [rules.PRINT_STATUS[now], rules.PRINT_STATUS[nxt], ROLES[role]]
         for now, (nxt, role, _) in rules.PRINT_FLOW.items()
     ]
+
+
+def test_print_notify():
+    from app.rules.notify import CHANNELS
+
+    rows = DOC.table("冲印通知")
+    assert rows == [
+        [rules.PRINT_STATUS[status], "、".join(CHANNELS[ch] for ch in channels)]
+        for status, channels in rules.PRINT_NOTIFY.items()
+    ]
+
+
+def test_greeting_banned():
+    rows = DOC.table("祝福语违禁词")
+    assert rows == [[category, "、".join(words)] for category, words in rules.GREETING_BANNED.items()]
