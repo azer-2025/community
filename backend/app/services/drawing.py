@@ -27,7 +27,6 @@ import io
 import re
 import secrets
 import tempfile
-import textwrap
 import threading
 import tomllib
 from dataclasses import dataclass
@@ -353,6 +352,26 @@ def _mix(a: tuple[int, int, int], b: tuple[int, int, int], t: float) -> tuple[in
     return tuple(round(x + (y - x) * t) for x, y in zip(a, b, strict=True))  # type: ignore[return-value]
 
 
+BREAK_AFTER = "，。！？、；：,.!?;:"
+
+
+def greeting_lines(text: str, per_line: int = GREETING_PER_LINE) -> list[str]:
+    """祝福语分行：行数按字数定（最多 3 行），每行差不多长；断在标点后面，不把一个词拆到两行（如「笑口常开」）。"""
+    text = text.strip()
+    rows = min(3, -(-len(text) // per_line))
+    lines: list[str] = []
+    start = 0
+    for left in range(rows, 1, -1):
+        target = start + -(-(len(text) - start) // left)  # 剩下的字平均分给剩下的行
+        cuts = [i + 1 for i in range(start, min(len(text) - 1, start + per_line)) if text[i] in BREAK_AFTER]
+        near = [c for c in cuts if abs(c - target) <= 5]
+        end = min(near, key=lambda c: abs(c - target)) if near else min(target, start + per_line)
+        lines.append(text[start:end])
+        start = end
+    lines.append(text[start:])
+    return [line for line in lines if line]
+
+
 def compose_card(art: Image.Image, template: Template, text: str) -> Image.Image:
     """贺卡：模板底色上，上面圆角插画（裁成固定比例，偏上取景，脸不被切），中间大字，下面祝福语（居中，最多 3 行）。"""
     paper, ink = _hex(template.paper), _hex(template.ink)
@@ -379,7 +398,7 @@ def compose_card(art: Image.Image, template: Template, text: str) -> Image.Image
         draw.line((x0, mid, x1, mid), fill=_mix(paper, ink, 0.55), width=4)
 
     words = label.font(GREETING_PX, label.SERIF)
-    lines = textwrap.wrap(text.strip(), GREETING_PER_LINE)[:3]
+    lines = greeting_lines(text)
     line_h = round(GREETING_PX * GREETING_LINE)
     y = bottom + 56
     for line in lines:
