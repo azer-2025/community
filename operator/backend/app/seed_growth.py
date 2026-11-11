@@ -438,6 +438,9 @@ def _follow(db: Session, rnd: random.Random, t, who: str, at: datetime, now: dat
     done = at + timedelta(hours=rnd.uniform(3, 20))
     if done < now - timedelta(hours=2):
         care.finish_self(db, t, rnd.choice(FOLLOW), who, done)
+        back = done + timedelta(hours=rnd.uniform(1, 6))  # 再回访：居民满意就办结，回访单随之关闭（sat.tick）
+        if back < now - timedelta(hours=1):
+            care.visit(db, t, True, rnd.choice([4, 5]), "居民说问题解决了", who, back)
         visit = done + timedelta(hours=rnd.uniform(1, 6))
         if visit < now:
             _visit(db, t, rnd.choice([4, 5, 5]), "", visit)
