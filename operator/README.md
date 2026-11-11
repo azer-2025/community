@@ -36,7 +36,7 @@ cd operator\web && npm install && npm run build
   - `app/seed*.py`：演示数据用同一套流转函数按时间回放生成，不是手写结果。
   - `app/services.py`：检索式回答（风险规则 → 标准问答 / 知识库 → 兜底）、敏感信息预检、文档过期、引用关系、告警检测。
   - `app/routers/`：每个模块一个文件。
-- `web/`：React 19 + TypeScript + Vite，白底简约风（蓝色主色 #3370ff，布局参考 Art Design Pro）。开发时 `npm run dev`（5300 端口，/api 转发到 8300）；改完 `npm run build`，刷新浏览器即可。
+- `web/`：React 19 + TypeScript + Vite，界面和物业管理后台（`web/admin/`）同一套白底简约风（蓝色主色 #3370ff，颜色、圆角、字号、间距照抄物业后台，外壳也一样：左侧菜单、顶栏面包屑 + AI 助手 + 头像）。开发时 `npm run dev`（5300 端口，/api 转发到 8300）；改完 `npm run build`，刷新浏览器即可。
 - `PLAN.md`：完成度清单和每一项的规则说明。
 
 ## 没接大模型

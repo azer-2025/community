@@ -184,7 +184,7 @@ export const SECTIONS: MenuSection[] = [
   },
 ];
 
-/** 首页：全局看板，固定在页签第一个 */
+/** 首页：全局看板，登录后和找不到的路径都回到这里 */
 export const HOME = { path: '/overview', label: '全局看板' };
 
 export const MENU: MenuNode[] = SECTIONS.flatMap((s) => s.items);
@@ -217,7 +217,7 @@ export function menuFor(modules: string[]): MenuNode[] {
   return sectionsFor(modules).flatMap((s) => s.items);
 }
 
-/** 面包屑、页签标题：按路径找菜单项；详情页（/agents/12）取上一级 */
+/** 顶栏面包屑：按路径找菜单项；详情页（/agents/12）取上一级 */
 export function findPage(pathname: string): { group?: string; label: string; path: string } | null {
   for (const m of MENU) {
     if (m.path && pathname === m.path) return { label: m.label, path: m.path };
