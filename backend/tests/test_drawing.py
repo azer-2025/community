@@ -52,3 +52,25 @@ def test_bad_template_rejected(tmp_path, change, message) -> None:
     bad.write_text(text.replace(change[0], change[1], 1), encoding="utf-8")
     with pytest.raises(ValueError, match=message):
         drawing.load_templates(bad)
+
+
+@pytest.mark.parametrize(
+    ("text", "lines"),
+    [
+        ("奶奶生日快乐", ["奶奶生日快乐"]),
+        ("妈，生日快乐！愿您福如东海，天天笑口常开。", ["妈，生日快乐！愿您福如东海，", "天天笑口常开。"]),
+        (
+            "祝爸妈新的一年身体健康，天天开心，我们常回家看看。",
+            ["祝爸妈新的一年身体健康，", "天天开心，我们常回家看看。"],
+        ),
+    ],
+)
+def test_greeting_lines_break_after_punctuation(text, lines) -> None:
+    """贺卡祝福语分行（B3-31）：断在标点后，不把「笑口常开」拆开。"""
+    assert drawing.greeting_lines(text) == lines
+
+
+def test_greeting_lines_long_text_fits() -> None:
+    lines = drawing.greeting_lines("福" * 40)
+    assert len(lines) == 3 and "".join(lines) == "福" * 40
+    assert all(len(line) <= drawing.GREETING_PER_LINE for line in lines)
