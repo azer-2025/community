@@ -468,3 +468,37 @@ def test_b3_38_compare_page(client):
         client.get("/api/open/compare", params={"community": COMMUNITY, "category": "乱写"}, headers=HUB).status_code
         == 404
     )
+
+
+def test_concurrent_ticks_rate_once():
+    """一个页面同时发几个请求，各自先跑 run_tick：到点自动评价的单只评一次、只记一条分润，不报错。"""
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+    from datetime import timedelta
+
+    from sqlalchemy import func, select
+
+    from app.db import SessionLocal
+    from app.models import OrderSplit, ServiceOrder
+    from app.routers.service import run_tick
+    from app.timeutil import utcnow
+
+    with SessionLocal() as db:
+        o = db.scalar(select(ServiceOrder).where(ServiceOrder.status == "checked"))
+        assert o, "演示数据里要有一张待评价的单"
+        o.deadline_at = utcnow() - timedelta(minutes=1)
+        oid = o.id
+        db.commit()
+    start = threading.Barrier(4)
+
+    def one():
+        start.wait()
+        with SessionLocal() as db:
+            run_tick(db)
+
+    with ThreadPoolExecutor(4) as pool:
+        for f in [pool.submit(one) for _ in range(4)]:
+            f.result()  # 哪个线程报错，这里原样抛出
+    with SessionLocal() as db:
+        assert db.get(ServiceOrder, oid).status == "closed"
+        assert db.scalar(select(func.count()).select_from(OrderSplit).where(OrderSplit.order_id == oid)) == 1

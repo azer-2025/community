@@ -1,5 +1,7 @@
 """派单履约、投诉处理、SLA 考核。查列表前先跑一遍 tick，把到点该自动处理的单子处理掉。"""
 
+import threading
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -33,10 +35,21 @@ from ..timeutil import iso, utcnow
 router = APIRouter(prefix="/api/service", tags=["service"])
 
 
+# 一个页面同时发好几个请求，每个都会先跑一遍 run_tick：不排队的话两个请求会同时把同一张到点的单自动评价、
+# 各记一条分润（order_split.order_id 唯一，后一个直接 500）。运营端是单进程，用进程内的锁排队，
+# 锁里提交，后一个请求看到的是前一个处理完的结果。
+_TICK_LOCK = threading.Lock()
+
+
 def run_tick(db: Session) -> None:
     """查之前先把到点该自动处理的事处理掉（相当于定时任务，按需触发）：服务单超时、证照到期提醒、
     居民端模拟补到昨天（注册使用、领券报名、评价）、发券 / 活动开始结束 / 会员到期续费、回访跟着工单关闭；
     P3：算力出租执行与验收、设备上报与告警、模型与数据台账、消息触达"""
+    with _TICK_LOCK:
+        _tick(db)
+
+
+def _tick(db: Session) -> None:
     now = utcnow()
     n = fulfil.tick(db, now) + onboard.tick(db, now) + care.tick(db, now) + eco.tick(db, now) + pricing.tick(db, now)
     n += growth.tick(db, now) + market.tick(db, now) + sat.sim_tick(db, now) + sat.tick(db, now)
