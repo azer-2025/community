@@ -167,9 +167,9 @@ export default function Confirm() {
 
   const hasClash = !!clash?.items.length;
   return (
-    <div className="r-page">
+    <div className="r-page md-page">
       <NavBar title={s ? '核对药品' : '手动加药'} />
-      <div className="r-scroll">
+      <div className="r-scroll md-scroll">
         {s && (
           <div className="r-card md-ai">
             <b>
