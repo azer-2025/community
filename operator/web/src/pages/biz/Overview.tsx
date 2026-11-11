@@ -71,36 +71,21 @@ const DOMAINS: Domain[] = [
     icon: Database,
     path: '/model/release',
     module: 'models',
-    kpis: [
-      ['在用模型', '6'],
-      ['数据产品上架', '5'],
-      ['数据资产入表', '¥78.6 万'],
-    ],
-    todo: '异常访问 4 次',
+    kpis: [],
   },
   {
     name: 'Token 与算力运营',
     icon: Cpu,
     path: '/compute/quota',
     module: 'compute',
-    kpis: [
-      ['本月 token', '8.97 亿'],
-      ['综合毛利率', '62%'],
-      ['闲时成交', '6 单'],
-    ],
-    todo: '额度用完 3 个客户',
+    kpis: [],
   },
   {
     name: '设备与资产运营',
     icon: HardDrive,
     path: '/device/monitor',
     module: 'devices',
-    kpis: [
-      ['在线率', '96.3%'],
-      ['已投放设备', '918'],
-      ['本月应分成', '¥8.1 万'],
-    ],
-    todo: '告警未关闭 7 条',
+    kpis: [],
   },
   {
     name: '分润与结算',
@@ -110,6 +95,20 @@ const DOMAINS: Domain[] = [
     kpis: [],
   },
 ];
+
+/** 闲时出租、算力利用率（/api/dashboard/compute） */
+interface ComputeSum {
+  util: number | null;
+  suggest: string[];
+  deals: number;
+  deal_amount: number;
+  last_period: string;
+  last_income: number;
+  waiting: number;
+  to_lock: number;
+  to_accept: number;
+  running: number;
+}
 
 interface Todo {
   text: string;
@@ -138,6 +137,7 @@ interface Summary {
   };
   care?: { open: number; new: number; late: number; visit: number; escalated: number };
   growth?: { total: number; mau: number; new_month: number };
+  message?: { review: number; review_marketing: number; scheduled_today: number; reach: number; blocked: number };
   market?: {
     paid: number;
     promo_approve: number;
@@ -166,6 +166,36 @@ interface Summary {
     bench_avg: number | null;
     review_evals: number;
   };
+  devices?: {
+    online: { total: number; down: number; rate: number | null };
+    deployed: number;
+    open: number;
+    urgent: number;
+    escalated: number;
+    late: number;
+    review: number;
+    visit_late: number;
+    api_down: string[];
+    period: string;
+    share: number;
+  };
+  md?: {
+    models_live: number;
+    models_gray: number;
+    gray_ready: string[];
+    models_safety: number;
+    grants_approve: number;
+    grants_todo: number;
+    grants_paused: number;
+    abnormal30: number;
+    abnormal7: number;
+    products_listed: number;
+    products_review: number;
+    data_period: string;
+    data_revenue: number;
+    assets_net: number;
+    assets_cost: number;
+  };
   finance?: {
     period: string;
     bill_total: number;
@@ -185,7 +215,52 @@ function liveTodos(m: Summary): Todo[] {
   const q = m.pricing?.quota;
   const e = m.eco;
   const mk = m.market;
+  const dv = m.devices;
+  const mg = m.message;
+  const md = m.md;
   const t: (Todo | false)[] = [
+    !!dv?.open && {
+      text: `设备告警 ${dv.open} 条未关闭，其中紧急 ${dv.urgent} 条${dv.escalated ? `、已升级主管 ${dv.escalated} 条` : ''}`,
+      where: '运维监控',
+      path: '/device/monitor',
+      module: 'devices',
+      tone: dv.urgent || dv.late ? 'danger' : 'warn',
+    },
+    !!(dv?.review || dv?.visit_late) && {
+      text: `设备绑定 ${dv.review} 单待人工审核${dv.visit_late ? `，${dv.visit_late} 户激活后超时没回访` : ''}`,
+      where: '激活绑定',
+      path: '/device/activation',
+      module: 'devices',
+      tone: 'solid',
+    },
+    !!dv?.api_down.length && {
+      text: `资产方接口推送中断 ${dv.api_down.join('、')}，补推前对不了账`,
+      where: '资产方对接',
+      path: '/device/owners',
+      module: 'devices',
+      tone: 'warn',
+    },
+    !!md?.grants_paused && {
+      text: `暂停中的数据授权 ${md.grants_paused} 条待整改复审${md.abnormal7 ? `；近 7 天异常访问 ${md.abnormal7} 次` : ''}`,
+      where: '授权审计',
+      path: '/model/audit',
+      module: 'models',
+      tone: 'danger',
+    },
+    !!md?.grants_approve && {
+      text: `数据授权申请 ${md.grants_approve} 条待管理员审批`,
+      where: '授权审计',
+      path: '/model/audit',
+      module: 'models',
+      tone: 'solid',
+    },
+    !!md?.gray_ready.length && {
+      text: `${md.gray_ready.join('、')} 灰度已达标，可以全量`,
+      where: '模型上线',
+      path: '/model/release',
+      module: 'models',
+      tone: 'solid',
+    },
     !!mk?.revisit_late && {
       text: `满意度低分回访超过 24 小时没打 ${mk.revisit_late} 条`,
       where: '满意度',
@@ -206,6 +281,13 @@ function liveTodos(m: Summary): Todo[] {
       path: mk.promo_review ? '/product/members' : '/product/campaigns',
       module: 'products',
       tone: 'warn',
+    },
+    !!mg?.review && {
+      text: `触达任务 ${mg.review} 个待审核${mg.review_marketing ? `（营销类 ${mg.review_marketing} 个）` : ''}`,
+      where: '消息触达',
+      path: '/user/messages',
+      module: 'users',
+      tone: 'solid',
     },
     !!c?.late && {
       text: `客服投诉超时 ${c.late} 件${c.escalated ? `；升级给主管的 ${c.escalated} 件` : ''}`,
@@ -344,26 +426,34 @@ function liveTodos(m: Summary): Todo[] {
   return t.filter((x): x is Todo => !!x);
 }
 
-/** 其余板块的待办（演示数据），按急迫程度排 */
-const TODOS: Todo[] = [
-  {
-    text: '设备告警 7 条未关闭，其中紧急 4 条',
-    where: '运维监控',
-    path: '/device/monitor',
-    module: 'devices',
-    tone: 'danger',
-  },
-  { text: '授权审计发现异常访问 4 次', where: '授权审计', path: '/model/audit', module: 'models', tone: 'danger' },
-];
-
-/** 平台收入构成：服务佣金、套餐订阅、Token 计费按实时数据算，数据产品、闲时出租是演示数据 */
-const INCOME = [
-  { name: '服务佣金', value: 84030 },
-  { name: '数据产品', value: 48000 },
-  { name: '套餐订阅', value: 46400 },
-  { name: '闲时出租', value: 23520 },
-  { name: 'Token 计费', value: 16100 },
-];
+/** 闲时出租的待办：等撮合 / 锁定 / 验收的单子，建议挂出租的节点 */
+function computeTodos(c: ComputeSum | null | undefined): Todo[] {
+  if (!c) return [];
+  const t: (Todo | false)[] = [
+    !!(c.waiting || c.to_lock) && {
+      text: `闲时出租 ${c.waiting} 单待撮合、${c.to_lock} 单撮合了待锁定`,
+      where: '闲时出租撮合',
+      path: '/compute/idle',
+      module: 'compute',
+      tone: 'solid',
+    },
+    !!c.to_accept && {
+      text: `闲时出租 ${c.to_accept} 单跑完待需求方验收`,
+      where: '闲时出租撮合',
+      path: '/compute/idle',
+      module: 'compute',
+      tone: 'solid',
+    },
+    !!c.suggest.length && {
+      text: `${c.suggest.join('、')} 社区负载低，建议挂闲时出租`,
+      where: '算力利用率',
+      path: '/compute/usage',
+      module: 'compute',
+      tone: 'solid',
+    },
+  ];
+  return t.filter((x): x is Todo => !!x);
+}
 
 /** 全局看板：运营方的首页，一眼看全项目各板块状况和今天要处理的事。 */
 export default function Overview() {
@@ -381,6 +471,10 @@ export default function Overview() {
   const eco = sum.eco;
   const g = sum.growth;
   const mk = sum.market;
+  // 闲时出租、算力利用率（有算力权限才取）
+  const cp = useLoad(() => (can('compute') ? api<ComputeSum>('/api/dashboard/compute') : Promise.resolve(null))).data;
+  const dv = sum.devices;
+  const md = sum.md;
   const short = (v: number) => (v >= 10000 ? `¥${(v / 10000).toFixed(1)} 万` : yuan(v));
   // 两块接了后端的卡片用实时数字
   const domains = DOMAINS.filter((d) => can(d.module)).map((d) =>
@@ -406,7 +500,13 @@ export default function Overview() {
               ['月活', g ? g.mau.toLocaleString('zh-CN') : '—'],
               ['本月新增', g ? g.new_month.toLocaleString('zh-CN') : '—'],
             ] as [string, string][],
-            todo: sum.care ? `投诉在办 ${sum.care.open} 件 · 超时 ${sum.care.late} 件` : undefined,
+            todo:
+              [
+                sum.care ? `投诉在办 ${sum.care.open} 件 · 超时 ${sum.care.late} 件` : '',
+                sum.message?.review ? `触达待审核 ${sum.message.review} 个` : '',
+              ]
+                .filter(Boolean)
+                .join(' · ') || undefined,
           }
         : d.module === 'finance'
           ? {
@@ -440,9 +540,15 @@ export default function Overview() {
                   kpis: [
                     ['本月 token', qt ? `${(qt.used / 1e8).toFixed(2)} 亿` : '—'],
                     ['上月 Token 计费', qt ? yuan(qt.last_token) : '—'],
-                    ['闲时成交', '6 单'],
+                    ['本月闲时成交', cp ? `${cp.deals} 单` : '—'],
                   ] as [string, string][],
-                  todo: qt ? `额度用完 ${qt.out.length} 个 · 过 80% ${qt.warn.length} 个` : undefined,
+                  todo:
+                    [
+                      qt ? `额度用完 ${qt.out.length} 个 · 过 80% ${qt.warn.length} 个` : '',
+                      cp?.util != null ? `昨日算力利用率 ${Math.round(cp.util * 100)}%` : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ') || undefined,
                 }
               : d.module === 'ecosystem'
                 ? {
@@ -454,19 +560,39 @@ export default function Overview() {
                     ] as [string, string][],
                     todo: eco ? `待审核上架 ${eco.review} 个 · 待认证 ${eco.verify} 个` : undefined,
                   }
-                : d,
+                : d.module === 'devices'
+                  ? {
+                      ...d,
+                      kpis: [
+                        ['在线率', dv?.online.rate != null ? `${(dv.online.rate * 100).toFixed(1)}%` : '—'],
+                        ['已投放设备', dv ? dv.deployed.toLocaleString('zh-CN') : '—'],
+                        [dv ? `${Number(dv.period.slice(5))} 月应分成` : '上月应分成', dv ? short(dv.share) : '—'],
+                      ] as [string, string][],
+                      todo: dv ? `告警未关闭 ${dv.open} 条 · 紧急 ${dv.urgent} 条` : undefined,
+                    }
+                  : d.module === 'models'
+                    ? {
+                        ...d,
+                        kpis: [
+                          ['在用模型', md ? `${md.models_live}` : '—'],
+                          ['数据产品上架', md ? String(md.products_listed) : '—'],
+                          ['数据资产账面', md ? short(md.assets_net) : '—'],
+                        ] as [string, string][],
+                        todo: md ? `异常访问 ${md.abnormal30} 次 · 授权待审批 / 复审 ${md.grants_todo} 条` : undefined,
+                      }
+                    : d,
   );
-  const todos = [...liveTodos(sum), ...TODOS.filter((t) => can(t.module))];
-  // 平台收入：服务佣金按上月流水的 10%（服务商 85%、物业 5% 之外），其余几项是演示数据
-  const income = INCOME.map((x) =>
-    x.name === '服务佣金' && s
-      ? { ...x, value: Math.round(s.last_gmv * 0.1) }
-      : x.name === '套餐订阅' && qt
-        ? { ...x, value: Math.round(qt.last_plan) }
-        : x.name === 'Token 计费' && qt
-          ? { ...x, value: Math.round(qt.last_token) }
-          : x,
-  );
+  const todos = [...liveTodos(sum), ...computeTodos(cp)];
+  // 平台收入（上月）：服务佣金按流水的 10%（服务商 85%、物业 5% 之外），其余按各模块的实时账；没有权限看的板块不列
+  const income = (
+    [
+      s && { name: '服务佣金', value: Math.round(s.last_gmv * 0.1) },
+      qt && { name: '套餐订阅', value: Math.round(qt.last_plan) },
+      qt && { name: 'Token 计费', value: Math.round(qt.last_token) },
+      cp && { name: '闲时出租', value: Math.round(cp.last_income) },
+      md && { name: '数据产品', value: Math.round(md.data_revenue) },
+    ].filter(Boolean) as { name: string; value: number }[]
+  ).sort((x, y) => y.value - x.value);
   const month = s ? `${Number(s.last_period.slice(5))} 月` : '上月';
   const [all, setAll] = useState(false);
 
@@ -475,6 +601,7 @@ export default function Overview() {
       <BizHead
         title={`${hello}，${me.name}`}
         sub={`数字社区运营方 · 全项目统筹 · ${new Date().toLocaleDateString('zh-CN')}`}
+        live
       />
       <StatRow
         items={[
@@ -600,7 +727,7 @@ export default function Overview() {
             </li>
             <li>
               <b>按规则分润</b>
-              <span>服务商按签约比例、物业 5%、渠道按单、开发者 70%、资产方 40%</span>
+              <span>服务商按签约比例、物业 5%、渠道按单、开发者按分成规则、资产方按投放协议</span>
             </li>
             <li>
               <b>合作方门户确认</b>

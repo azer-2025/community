@@ -160,6 +160,11 @@ def ticket_detail(tid: int, _: User = Depends(module("users")), db: Session = De
         "history": [
             {"id": x.id, "no": x.no, "type": x.type, "status": x.status, "created_at": iso(x.created_at)} for x in same
         ],
+        "alarm": (
+            {"id": al.id, "no": al.no, "status": al.status, "sn": al.device.sn}
+            if (al := care.ticket_alarm(db, t))
+            else None
+        ),
     }
 
 
@@ -230,6 +235,7 @@ class ActIn(BaseModel):
     reached: bool = True
     score: int | None = None
     gov_reply: str = Field("", max_length=500)
+    device_id: int | None = None  # 转设备运维时指明哪台设备（在运维监控开告警）
 
 
 ACTS = {
@@ -259,7 +265,17 @@ def ticket_act(
     if act == "contact":
         care.contact(db, t, body.note, who, now)
     elif act == "route":
-        care.route(db, t, body.target or "", who, now, order_id=body.order_id, tag=body.tag, note=body.note)
+        care.route(
+            db,
+            t,
+            body.target or "",
+            who,
+            now,
+            order_id=body.order_id,
+            tag=body.tag,
+            note=body.note,
+            device_id=body.device_id,
+        )
     elif act == "finish":
         care.finish_self(db, t, body.note, who, now)
     elif act == "reply":

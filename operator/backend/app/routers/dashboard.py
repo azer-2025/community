@@ -12,6 +12,7 @@ from ..models import Agent, AgentVersion, Alert, Conversation, DailyStat, Feedba
 from ..serial import alert_out, feedback_out
 from ..services import doc_status, platform_on
 from ..timeutil import cn_day_start, cn_today
+from . import compute as compute_router
 
 router = APIRouter(prefix="/api/dashboard", tags=["运营驾驶舱"])
 
@@ -162,3 +163,9 @@ def dashboard(user: User = Depends(module("dashboard")), db: Session = Depends(g
         "new_feedback": [feedback_out(f) for f in new_feedback],
         "pending_feedback": count(select(Feedback.id).where(Feedback.status == "pending")),
     }
+
+
+@router.get("/compute", include_in_schema=False)
+def compute_summary(_: User = Depends(module("compute")), db: Session = Depends(get_db)):
+    """全局看板「Token 与算力」里闲时出租、算力利用率的实时数字"""
+    return compute_router.summary(db)

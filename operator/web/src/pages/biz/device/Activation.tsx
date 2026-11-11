@@ -1,206 +1,124 @@
+import { QrCode } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Confirm, Sheet } from '../../../components/ui';
-import { FlowStrip, KV, ListPage, Section, type Stage, Status, type StatusMap, Tag, Timeline, useRows } from '../kit';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { api } from '../../../api/client';
+import { Field, LoadError, Loading, Modal, Seg, Sheet, Switch, useLoad } from '../../../components/ui';
+import { dt } from '../../../format';
+import { useSession } from '../../../session';
+import { FlowStrip, KV, ListPage, Section, type Stage, Status, Tag, Timeline } from '../kit';
+import { left, ReasonButton, statusMap, timeline, useAct } from '../live';
+import type { BindingRow, DeviceOptions } from './shared';
 
-const STAGES: Stage[] = [
-  { value: 'apply', label: '扫码申请' },
-  { value: 'check', label: '信息核对' },
-  { value: 'review', label: '人工审核' },
-  { value: 'active', label: '激活' },
-  { value: 'visit', label: '回访' },
-];
-const STATUS: StatusMap = {
-  apply: ['待核对', 'soft'],
-  check: ['核对中', 'solid'],
-  review: ['待审核', 'warn'],
-  active: ['已激活', 'ok'],
-  visit: ['已回访', 'ok'],
-  rejected: ['已驳回', 'danger'],
-  unbound: ['已解绑', 'dim'],
-};
-const stageOfStatus = (s: string) => (s === 'rejected' ? 'review' : s === 'unbound' ? 'visit' : s);
-const stageOf = (x: Row) => stageOfStatus(x.status);
-
-interface Row {
-  id: string;
+interface Detail extends BindingRow {
+  events: { at: string; actor: string; action: string; note: string }[];
+}
+interface Bindable {
+  id: number;
   sn: string;
-  device: string;
-  resident: string;
-  house: string;
-  applicant: string;
-  /** 需要人工审核的原因；空 = 核对通过直接激活 */
-  why: string;
-  at: string;
-  status: string;
-  log: { title: string; meta: string; note?: string }[];
+  type: string;
+  type_name: string;
+  community: string;
+  place: string;
 }
 
-const a = (
-  i: number,
-  sn: string,
-  device: string,
-  resident: string,
-  house: string,
-  applicant: string,
-  why: string,
-  at: string,
-  status: string,
-): Row => {
-  const k = STAGES.findIndex((s) => s.value === stageOfStatus(status));
-  return {
-    id: `JH-${at.replace(/[- :]/g, '').slice(0, 4)}-${String(i).padStart(2, '0')}`,
-    sn,
-    device,
-    resident,
-    house,
-    applicant,
-    why,
-    at,
-    status,
-    log: [
-      { title: '扫码提交绑定申请', meta: `${at} · ${applicant}`, note: `${device} ${sn}` },
-      ...(k >= 1 ? [{ title: '信息核对', meta: '系统', note: '房屋、实名、设备 SN 一致' }] : []),
-      ...(k >= 2 && why ? [{ title: '转人工审核', meta: '系统', note: why }] : []),
-      ...(status === 'rejected'
-        ? [{ title: '审核驳回', meta: '王晓', note: '无法联系到老人本人确认，请子女陪同到物业办理' }]
-        : []),
-      ...(k >= 3 && status !== 'rejected' ? [{ title: '激活成功', meta: '设备已上线，开始上报数据' }] : []),
-      ...(k >= 4 && status !== 'unbound' ? [{ title: '电话回访', meta: '客服 赵敏', note: '会用了，满意' }] : []),
-      ...(status === 'unbound' ? [{ title: '解绑', meta: '11-06 · 李运营', note: '住户搬离，设备回收' }] : []),
-    ],
-  };
-};
+const TONES = {
+  apply: 'soft',
+  review: 'warn',
+  active: 'ok',
+  visit: 'ok',
+  rejected: 'danger',
+  unbound: 'dim',
+} as const;
+/** 系统核对不通过的停在「信息核对」，人工驳回的停在「人工审核」，解绑的算走完了回访 */
+const stageOf = (x: BindingRow) =>
+  x.status === 'rejected'
+    ? x.reasons.length
+      ? 'review'
+      : 'check'
+    : x.status === 'unbound'
+      ? 'visit'
+      : x.status === 'apply'
+        ? 'apply'
+        : x.status;
+const who = (x: BindingRow, o: DeviceOptions) =>
+  x.relation === 'self' || x.relation === 'tenant'
+    ? `${o.relations[x.relation]}`
+    : `${x.applicant}（${o.relations[x.relation]}）`;
 
-const INIT: Row[] = [
-  a(
-    1,
-    'PB202601248',
-    '银发陪伴终端',
-    '王*华（82 岁）',
-    '澍园小区 3 栋 2 单元 501',
-    '女儿 王丽',
-    '子女代老人绑定',
-    '11-09 09:12',
-    'review',
-  ),
-  a(
-    2,
-    'PB202601396',
-    '银发陪伴终端',
-    '刘*英（79 岁）',
-    '汉阳老街社区 12 号',
-    '儿子 刘强',
-    '子女代老人绑定',
-    '11-09 08:40',
-    'review',
-  ),
-  a(3, 'YG202601322', '烟感报警器', '张*明', '梧桐里 5 栋 3 单元 302', '本人', '一户第 3 台', '11-08 19:20', 'review'),
-  a(4, 'SJ202601507', '水浸传感器', '陈*', '锦绣花园 7 栋 1 单元 1202', '本人', '', '11-09 10:05', 'apply'),
-  a(5, 'MJ202601803', '智能门禁卡', '周*平', '江景苑 2 栋 801', '本人', '', '11-09 09:58', 'check'),
-  a(
-    6,
-    'PB202601433',
-    '银发陪伴终端',
-    '吴*兰（86 岁）',
-    '澍园小区 9 栋 1 单元 201',
-    '社区网格员 李娜',
-    '网格员代独居老人绑定',
-    '11-08 15:30',
-    'active',
-  ),
-  a(7, 'YG202601211', '烟感报警器', '黄*', '澍园小区 3 栋 2 单元 501', '本人', '', '11-07 11:16', 'visit'),
-  a(8, 'SJ202601455', '水浸传感器', '李*军', '锦绣花园 2 栋 1101', '本人', '', '11-07 09:02', 'visit'),
-  a(
-    9,
-    'PB202601290',
-    '银发陪伴终端',
-    '赵*芳（77 岁）',
-    '梧桐里 1 栋 602',
-    '女儿 赵敏',
-    '子女代老人绑定',
-    '11-06 16:44',
-    'visit',
-  ),
-  a(
-    10,
-    'MJ202601760',
-    '智能门禁卡',
-    '孙*',
-    '江景苑 6 栋 1502',
-    '租客',
-    '租户绑定需业主同意',
-    '11-06 14:10',
-    'rejected',
-  ),
-  a(
-    11,
-    'PB202601177',
-    '银发陪伴终端',
-    '郑*（81 岁）',
-    '汉阳老街社区 3 号',
-    '儿子 郑凯',
-    '子女代老人绑定',
-    '11-05 10:20',
-    'unbound',
-  ),
-  a(12, 'YG202601388', '烟感报警器', '马*', '锦绣花园 5 栋 3 单元 702', '本人', '', '11-05 09:36', 'active'),
-  a(13, 'SJ202601612', '水浸传感器', '何*', '江景苑 3 栋 402', '本人', '一户第 2 台', '11-04 20:12', 'visit'),
-  a(
-    14,
-    'PB202601511',
-    '银发陪伴终端',
-    '冯*珍（88 岁）',
-    '澍园小区 11 栋 2 单元 101',
-    '社区网格员 李娜',
-    '网格员代独居老人绑定',
-    '11-09 07:50',
-    'apply',
-  ),
-];
-
-/** 激活绑定：居民扫设备上的码，绑到自己家房屋，核对后激活；代老人绑、一户多台要人工审核；激活后回访。 */
+/** 激活绑定：入户设备由居民扫码绑到自己家；系统核对实名和房屋，代办、租户、一户多台、老人年龄待核实的人工审核；激活后回访。 */
 export default function Activation() {
-  const navigate = useNavigate();
-  const [rows, patch] = useRows(INIT);
-  const [open, setOpen] = useState<string | null>(null);
-  const [ask, setAsk] = useState<{ row: Row; kind: 'reject' | 'unbind' } | null>(null);
-  const cur = rows.find((x) => x.id === open);
-  const step = (x: Row, status: string, title: string, msg: string, note?: string) =>
-    patch(x.id, { status, log: [...x.log, { title, meta: '刚刚 · 你', note }] }, msg);
-
+  const { me } = useSession();
+  const [sp, setSp] = useSearchParams();
+  const opts = useLoad(() => api<DeviceOptions>('/api/devices/options'));
+  const list = useLoad(() => api<BindingRow[]>('/api/devices/bindings'));
+  const [sim, setSim] = useState(false);
+  const open = Number(sp.get('id')) || null;
+  const setOpen = (id: number | null) => setSp(id ? { id: String(id) } : {}, { replace: true });
+  if (opts.error || list.error) return <LoadError error={opts.error || list.error} onRetry={list.reload} />;
+  if (!opts.data || !list.data) return <Loading />;
+  const o = opts.data;
+  const rows = list.data;
+  const S = statusMap(o.binding_status, TONES);
+  const stages: Stage[] = o.binding_stages.map((k) => ({ value: k, label: o.binding_stage_names[k] }));
+  const week = Date.now() - 7 * 86400000;
   return (
     <>
       <ListPage
+        live
         title="激活绑定"
-        sub="设备 SN 绑定到居民和房屋后才激活；子女代老人绑定、一户多台、租户绑定要人工审核，激活后 3 天内电话回访"
-        stages={STAGES}
+        sub={`入户设备（烟感、水浸、银发陪伴终端）SN 绑到居民和房屋后才激活：扫码后系统 ${o.binding_check_min} 分钟内核对实名、房屋和安装位置；代办、租户、一户超量、老人年龄待核实的人工审核；银发陪伴终端只给 ${o.elder_age} 岁以上独居 / 空巢老人；激活后 ${o.visit_days} 天内电话回访`}
+        actions={
+          me.can_write && (
+            <button className="btn" onClick={() => setSim(true)}>
+              <QrCode size={16} /> 模拟居民扫码
+            </button>
+          )
+        }
+        stages={stages}
         stageOf={stageOf}
         flowTitle="绑定流程"
         stats={[
-          { label: '本周申请', value: rows.length, unit: '单' },
+          {
+            label: '近 7 天申请',
+            value: rows.filter((x) => new Date(x.created_at).getTime() > week).length,
+            unit: '单',
+            foot: `累计 ${rows.length} 单`,
+          },
           {
             label: '待人工审核',
             value: rows.filter((x) => x.status === 'review').length,
             unit: '单',
-            foot: '多为子女代老人绑定',
+            foot: '多为子女、网格员代老人绑定',
           },
-          { label: '已激活', value: rows.filter((x) => ['active', 'visit'].includes(x.status)).length, unit: '台' },
+          {
+            label: '在用绑定',
+            value: rows.filter((x) => ['active', 'visit'].includes(x.status)).length,
+            unit: '台',
+          },
           {
             label: '待回访',
             value: rows.filter((x) => x.status === 'active').length,
             unit: '户',
-            foot: '激活后 3 天内',
+            foot: `激活后 ${o.visit_days} 天内；超时 ${rows.filter((x) => x.visit_late).length} 户`,
           },
         ]}
         tabs={[
           { value: 'all', label: '全部' },
-          { value: 'need', label: '需审核', filter: (x: Row) => !!x.why },
-          { value: 'old', label: '银发终端', filter: (x: Row) => x.device === '银发陪伴终端' },
-          { value: 'end', label: '驳回 / 解绑', filter: (x: Row) => ['rejected', 'unbound'].includes(x.status) },
+          {
+            value: 'todo',
+            label: '待处理',
+            filter: (x: BindingRow) => ['apply', 'review', 'active'].includes(x.status),
+          },
+          { value: 'need', label: '需审核', filter: (x: BindingRow) => x.reasons.length > 0 },
+          { value: 'old', label: '银发终端', filter: (x: BindingRow) => x.type === 'elder' },
+          {
+            value: 'end',
+            label: '驳回 / 解绑',
+            filter: (x: BindingRow) => ['rejected', 'unbound'].includes(x.status),
+          },
         ]}
-        search={(x) => `${x.sn} ${x.resident} ${x.house} ${x.applicant}`}
-        searchHint="搜 SN、居民、房屋"
+        search={(x) => `${x.no} ${x.sn} ${x.resident} ${x.community} ${x.house} ${x.applicant}`}
+        searchHint="搜单号、SN、居民、房屋"
         rows={rows}
         onRow={(x) => setOpen(x.id)}
         columns={[
@@ -208,7 +126,7 @@ export default function Activation() {
             title: '设备',
             render: (x) => (
               <>
-                <span className="cell-title">{x.device}</span>
+                <span className="cell-title">{x.type_name}</span>
                 <span className="cell-sub mono">{x.sn}</span>
               </>
             ),
@@ -218,130 +136,383 @@ export default function Activation() {
             render: (x) => (
               <>
                 {x.resident}
-                <span className="cell-sub">{x.house}</span>
+                {x.type === 'elder' && x.age != null ? `（${x.age} 岁）` : ''}
+                <span className="cell-sub">
+                  {x.community} {x.house}
+                </span>
               </>
             ),
           },
-          { title: '申请人', render: (x) => x.applicant, nowrap: true },
+          { title: '申请人', render: (x) => who(x, o) },
           {
             title: '审核原因',
-            render: (x) => (x.why ? <Tag tone="warn">{x.why}</Tag> : <span className="muted">—</span>),
+            render: (x) =>
+              x.status === 'rejected' && !x.reasons.length ? (
+                <span className="danger-text small">{x.check_note}</span>
+              ) : x.reasons.length ? (
+                <div className="row wrap">
+                  {x.reasons.map((r) => (
+                    <Tag key={r} tone="warn">
+                      {r}
+                    </Tag>
+                  ))}
+                </div>
+              ) : (
+                <span className="muted">—</span>
+              ),
           },
-          { title: '申请时间', render: (x) => x.at, nowrap: true },
-          { title: '状态', render: (x) => <Status map={STATUS} value={x.status} /> },
+          { title: '申请时间', render: (x) => dt(x.created_at), nowrap: true },
+          {
+            title: '状态',
+            render: (x) => (
+              <>
+                <Status map={S} value={x.status} />
+                {x.visit_late && <span className="cell-sub danger-text">回访超时</span>}
+              </>
+            ),
+            nowrap: true,
+          },
         ]}
       />
-      {cur && (
-        <Sheet
-          title={`${cur.device} · ${cur.resident}`}
-          width={600}
-          onClose={() => setOpen(null)}
-          extra={<Status map={STATUS} value={cur.status} />}
-          footer={(close) => (
-            <>
-              <button className="btn" onClick={() => navigate('/device/ledger')}>
-                看设备台账
-              </button>
-              <div className="grow" />
-              <button className="btn" onClick={close}>
-                关闭
-              </button>
-              {cur.status === 'apply' && (
-                <button className="btn primary" onClick={() => step(cur, 'check', '开始核对', '已开始核对')}>
-                  核对信息
-                </button>
-              )}
-              {cur.status === 'check' &&
-                (cur.why ? (
-                  <button
-                    className="btn primary"
-                    onClick={() => step(cur, 'review', '核对通过，转人工审核', '已转人工审核', cur.why)}
-                  >
-                    核对通过，转审核
-                  </button>
-                ) : (
-                  <button className="btn primary" onClick={() => step(cur, 'active', '核对通过，激活成功', '已激活')}>
-                    核对通过并激活
-                  </button>
-                ))}
-              {cur.status === 'review' && (
-                <>
-                  <button className="btn" onClick={() => setAsk({ row: cur, kind: 'reject' })}>
-                    驳回
-                  </button>
-                  <button
-                    className="btn primary"
-                    onClick={() =>
-                      step(cur, 'active', '审核通过，激活成功', '审核通过，设备已激活', '已电话联系老人本人确认')
-                    }
-                  >
-                    审核通过
-                  </button>
-                </>
-              )}
-              {cur.status === 'active' && (
-                <button
-                  className="btn primary"
-                  onClick={() => step(cur, 'visit', '电话回访', '回访已记录', '会用了，满意')}
-                >
-                  完成回访
-                </button>
-              )}
-              {['active', 'visit'].includes(cur.status) && (
-                <button className="btn" onClick={() => setAsk({ row: cur, kind: 'unbind' })}>
-                  解绑
-                </button>
-              )}
-            </>
-          )}
-        >
-          <Section title="走到哪一步">
-            <FlowStrip stages={STAGES} current={stageOf(cur)} failed={['rejected', 'unbound'].includes(cur.status)} />
-          </Section>
-          <Section title="绑定信息">
-            <KV
-              items={{
-                申请单号: <span className="mono">{cur.id}</span>,
-                设备: cur.device,
-                SN: <span className="mono">{cur.sn}</span>,
-                居民: cur.resident,
-                房屋: cur.house,
-                申请人: cur.applicant,
-                审核原因: cur.why || '无，核对通过即激活',
-                申请时间: cur.at,
-              }}
-            />
-          </Section>
-          <Section title="处理记录">
-            <Timeline
-              items={cur.log.map((l, i) => ({
-                ...l,
-                state:
-                  i === cur.log.length - 1 ? (['rejected', 'unbound'].includes(cur.status) ? 'bad' : 'now') : 'done',
-              }))}
-            />
-          </Section>
-        </Sheet>
-      )}
-      {ask && (
-        <Confirm
-          title={ask.kind === 'reject' ? '驳回绑定' : '解绑设备'}
-          text={
-            ask.kind === 'reject'
-              ? '驳回后申请人会收到短信，按原因补材料后可重新扫码申请。'
-              : '解绑后设备停止上报这户的数据，可回收或重新绑定给别的住户。'
-          }
-          need={ask.kind === 'reject' ? '驳回原因' : '解绑原因'}
-          danger
-          okText={ask.kind === 'reject' ? '驳回' : '解绑'}
-          onClose={() => setAsk(null)}
-          onOk={async (reason) => {
-            if (ask.kind === 'reject') step(ask.row, 'rejected', '审核驳回', '已驳回', reason);
-            else step(ask.row, 'unbound', '解绑', '已解绑', reason);
-            return true;
+      {open && <BindingSheet id={open} o={o} onClose={() => setOpen(null)} changed={list.reload} />}
+      {sim && (
+        <SimApply
+          o={o}
+          onClose={() => setSim(false)}
+          onDone={(id) => {
+            setSim(false);
+            list.reload();
+            setOpen(id);
           }}
         />
       )}
     </>
+  );
+}
+
+function BindingSheet({
+  id,
+  o,
+  onClose,
+  changed,
+}: {
+  id: number;
+  o: DeviceOptions;
+  onClose: () => void;
+  changed: () => void;
+}) {
+  const { me } = useSession();
+  const navigate = useNavigate();
+  const d = useLoad(() => api<Detail>(`/api/devices/bindings/${id}`), [id]);
+  const { act } = useAct(() => {
+    d.reload();
+    changed();
+  });
+  const [visiting, setVisiting] = useState(false);
+  const [unbinding, setUnbinding] = useState(false);
+  const x = d.data;
+  const path = (a: string) => `/api/devices/bindings/${id}/${a}`;
+  const stages: Stage[] = o.binding_stages.map((k) => ({ value: k, label: o.binding_stage_names[k] }));
+  const due = x?.visit_due ? left(x.visit_due) : null;
+  return (
+    <Sheet
+      title={x ? `${x.type_name} · ${x.resident}` : '绑定申请'}
+      width={620}
+      onClose={onClose}
+      extra={x && <Status map={statusMap(o.binding_status, TONES)} value={x.status} />}
+      footer={(close) =>
+        x && (
+          <>
+            <button className="btn" onClick={() => navigate(`/device/ledger?id=${x.device_id}`)}>
+              看设备台账
+            </button>
+            <div className="grow" />
+            <button className="btn" onClick={close}>
+              关闭
+            </button>
+            {me.can_write && x.status === 'review' && (
+              <>
+                <ReasonButton
+                  label="驳回"
+                  title="驳回绑定"
+                  text="驳回后申请人会收到短信，按原因补材料后可重新扫码申请。"
+                  need="驳回原因"
+                  danger
+                  onOk={(r) => act(path('reject'), { note: r }, '已驳回')}
+                />
+                <ReasonButton
+                  label="审核通过"
+                  title="审核通过并激活"
+                  text={`要先核实：${x.reasons.join('；')}。通过后设备激活，${o.visit_days} 天内回访。`}
+                  need="怎么核实的"
+                  primary
+                  onOk={(r) => act(path('approve'), { note: r }, '审核通过，设备已激活')}
+                />
+              </>
+            )}
+            {me.can_write && ['active', 'visit'].includes(x.status) && (
+              <button className="btn" onClick={() => setUnbinding(true)}>
+                解绑
+              </button>
+            )}
+            {me.can_write && x.status === 'active' && (
+              <button className="btn primary" onClick={() => setVisiting(true)}>
+                记录回访
+              </button>
+            )}
+          </>
+        )
+      }
+    >
+      {d.error && <LoadError error={d.error} onRetry={d.reload} />}
+      {!x ? (
+        !d.error && <Loading />
+      ) : (
+        <>
+          <Section title="走到哪一步">
+            <FlowStrip stages={stages} current={stageOf(x)} failed={['rejected', 'unbound'].includes(x.status)} />
+            {x.status === 'apply' && (
+              <div className="notice-bar mt">系统会在 {dt(x.check_due)} 前自动核对实名、房屋和安装位置。</div>
+            )}
+            {x.status === 'rejected' && (
+              <div className="notice-bar danger mt">
+                {x.reviewer ? `${x.reviewer} 驳回：${x.review_note}` : `系统核对不通过：${x.check_note}`}
+              </div>
+            )}
+            {x.status === 'active' && due && (
+              <div className={`notice-bar mt${due.over ? ' danger' : ''}`}>
+                回访时限 {dt(x.visit_due)}（{due.text}）
+                {x.visit_tries ? `；已打 ${x.visit_tries} 次没接通，${o.visit_tries} 次没接通结束回访` : ''}
+              </div>
+            )}
+            {x.status === 'unbound' && <div className="notice-bar mt">已解绑：{x.end_reason}</div>}
+          </Section>
+          <Section title="绑定信息">
+            <KV
+              items={{
+                申请单号: <span className="mono">{x.no}</span>,
+                设备: `${x.type_name} · ${x.sn}`,
+                安装位置: `${x.community} ${x.place}`,
+                居民: `${x.resident}${x.age != null ? `（${x.age} 岁）` : ''} · ${x.phone}${x.from_hub ? ' · 居民端' : ''}`,
+                绑定房屋: x.house,
+                申请人: who(x, o),
+                ...(x.type === 'elder' ? { 居住情况: o.living[x.living] ?? '—', 紧急联系人: x.contact || '—' } : {}),
+                申请时间: dt(x.created_at),
+              }}
+            />
+          </Section>
+          {(x.checked_at || x.review_note || x.visit_note) && (
+            <Section title="核对与审核">
+              <KV
+                items={{
+                  系统核对: x.checked_at ? `${dt(x.checked_at)} · ${x.check_note}` : '—',
+                  人工审核原因: x.reasons.length ? x.reasons.join('；') : '无，核对通过直接激活',
+                  审核: x.reviewer ? `${x.reviewer}：${x.review_note}` : '—',
+                  激活: dt(x.activated_at),
+                  回访: x.visited_at ? `${dt(x.visited_at)} · ${x.visit_note}` : '—',
+                }}
+              />
+            </Section>
+          )}
+          <Section title="处理记录">
+            <Timeline items={timeline(x.events, dt)} />
+          </Section>
+        </>
+      )}
+      {visiting && x && (
+        <VisitModal
+          tries={x.visit_tries}
+          max={o.visit_tries}
+          onClose={() => setVisiting(false)}
+          onOk={(b) => act(path('visit'), b, '回访已记录')}
+        />
+      )}
+      {unbinding && x && (
+        <UnbindModal onClose={() => setUnbinding(false)} onOk={(b) => act(path('unbind'), b, '已解绑')} />
+      )}
+    </Sheet>
+  );
+}
+
+function VisitModal({
+  tries,
+  max,
+  onClose,
+  onOk,
+}: {
+  tries: number;
+  max: number;
+  onClose: () => void;
+  onOk: (b: object) => Promise<unknown> | undefined;
+}) {
+  const [reached, setReached] = useState<'yes' | 'no'>('yes');
+  const [note, setNote] = useState('');
+  return (
+    <Modal
+      title="记录回访"
+      width={460}
+      onClose={onClose}
+      footer={(close) => (
+        <>
+          <button className="btn" onClick={close}>
+            取消
+          </button>
+          <button
+            className="btn primary"
+            disabled={reached === 'yes' && !note.trim()}
+            onClick={async () => {
+              if ((await onOk({ reached: reached === 'yes', note })) !== undefined) close();
+            }}
+          >
+            确定
+          </button>
+        </>
+      )}
+    >
+      <div className="form-grid">
+        <Field label="电话接通了吗" full>
+          <Seg
+            value={reached}
+            onChange={setReached}
+            items={[
+              { value: 'yes', label: '接通了' },
+              { value: 'no', label: '没接通' },
+            ]}
+          />
+        </Field>
+        {reached === 'yes' ? (
+          <Field label="居民怎么说" required full htmlFor="vs-n">
+            <textarea id="vs-n" className="textarea" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+          </Field>
+        ) : (
+          <p className="muted small full">
+            第 {tries + 1} 次没接通；{max} 次没接通结束回访。
+          </p>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+function UnbindModal({ onClose, onOk }: { onClose: () => void; onOk: (b: object) => Promise<unknown> | undefined }) {
+  const [note, setNote] = useState('');
+  const [recycle, setRecycle] = useState(false);
+  return (
+    <Modal
+      title="解绑设备"
+      width={460}
+      onClose={onClose}
+      footer={(close) => (
+        <>
+          <button className="btn" onClick={close}>
+            取消
+          </button>
+          <button
+            className="btn danger"
+            disabled={!note.trim()}
+            onClick={async () => {
+              if ((await onOk({ note, recycle })) !== undefined) close();
+            }}
+          >
+            解绑
+          </button>
+        </>
+      )}
+    >
+      <div className="form-grid">
+        <p className="sub full">解绑后设备停止为这户服务、不再计服务费；有没关闭的告警要先处理完。</p>
+        <Field label="解绑原因" required full htmlFor="ub-n">
+          <textarea id="ub-n" className="textarea" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+        </Field>
+        <Field label="回收入库" full help="不回收：设备留在原位，等这户重新扫码绑定">
+          <Switch on={recycle} onChange={setRecycle} label="回收入库" />
+        </Field>
+      </div>
+    </Modal>
+  );
+}
+
+function SimApply({ o, onClose, onDone }: { o: DeviceOptions; onClose: () => void; onDone: (id: number) => void }) {
+  const can = useLoad(() => api<Bindable[]>('/api/devices/bindable'));
+  const [did, setDid] = useState(0);
+  const [relation, setRelation] = useState('self');
+  const [living, setLiving] = useState('alone');
+  const [contact, setContact] = useState('');
+  const { act } = useAct(() => {});
+  const devs = can.data ?? [];
+  const d = devs.find((x) => x.id === did) ?? devs[0];
+  const elder = d?.type === 'elder';
+  return (
+    <Modal
+      title="模拟居民扫码申请绑定"
+      width={520}
+      onClose={onClose}
+      footer={(close) => (
+        <>
+          <button className="btn" onClick={close}>
+            取消
+          </button>
+          <button
+            className="btn primary"
+            disabled={!d}
+            onClick={async () => {
+              const r = await act<{ id: number }>(
+                '/api/devices/bindings/simulate',
+                { device_id: d?.id, relation, living: elder ? living : '', contact: elder ? contact : '' },
+                `已提交，系统 ${o.binding_check_min} 分钟内核对`,
+              );
+              if (r) onDone(r.id);
+            }}
+          >
+            提交申请
+          </button>
+        </>
+      )}
+    >
+      {can.error && <LoadError error={can.error} onRetry={can.reload} />}
+      {!can.data ? (
+        !can.error && <Loading />
+      ) : devs.length ? (
+        <div className="form-grid">
+          <p className="sub full">扫码的是这户的模拟居民；居民端的真实居民要本人在居民端扫码，这里不能代替。</p>
+          <Field label="扫哪台设备" required full htmlFor="sa-d" help="已安装、等绑定的入户设备">
+            <select id="sa-d" className="select" value={d?.id} onChange={(e) => setDid(Number(e.target.value))}>
+              {devs.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.type_name} {x.sn} · {x.community} {x.place}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="谁来扫" required full htmlFor="sa-r">
+            <select id="sa-r" className="select" value={relation} onChange={(e) => setRelation(e.target.value)}>
+              {Object.entries(o.relations).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </Field>
+          {elder && (
+            <>
+              <Field label="老人居住情况" required htmlFor="sa-l">
+                <select id="sa-l" className="select" value={living} onChange={(e) => setLiving(e.target.value)}>
+                  {Object.entries(o.living).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="紧急联系人手机" required htmlFor="sa-c">
+                <input id="sa-c" className="input" value={contact} onChange={(e) => setContact(e.target.value)} />
+              </Field>
+            </>
+          )}
+        </div>
+      ) : (
+        <p className="sub">没有等绑定的入户设备。先在设备台账里把入户设备出库、登记安装到住户家。</p>
+      )}
+    </Modal>
   );
 }

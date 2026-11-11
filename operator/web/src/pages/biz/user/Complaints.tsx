@@ -99,6 +99,8 @@ interface Detail extends Row {
     closed_at: string | null;
   } | null;
   history: { id: number; no: string; type: string; status: string; created_at: string }[];
+  /** 转设备运维时指明了设备：运维监控里的那条告警 */
+  alarm: { id: number; no: string; status: string; sn: string } | null;
 }
 
 interface Stats {
@@ -425,7 +427,7 @@ function TicketSheet({
                 onOk={(v) => act(path('finish'), { note: v.note }, '已处理，等回访')}
               />
             )}
-            {can && x.status === 'doing' && o.simulated.includes(x.target ?? '') && (
+            {can && x.status === 'doing' && o.simulated.includes(x.target ?? '') && !x.alarm && (
               <FormButton
                 label={`模拟：${o.targets[x.target ?? '']}回单`}
                 title={`${o.targets[x.target ?? '']}回单（模拟）`}
@@ -459,6 +461,11 @@ function TicketSheet({
             {x.status === 'doing' && (x.target === 'provider' || x.target === 'ai') && (
               <div className="notice-bar mt">
                 在{o.targets[x.target]}处理（{childText(x, o)}），那边处理完会自动转到待回访。
+              </div>
+            )}
+            {x.status === 'doing' && x.alarm && (
+              <div className="notice-bar mt">
+                在运维监控处理（告警 {x.alarm.no} · 设备 {x.alarm.sn}），设备恢复后会自动转到待回访。
               </div>
             )}
           </Section>
@@ -517,7 +524,19 @@ function TicketSheet({
                   }}
                 />
               )}
-              {x.ext_no && <KV items={{ 对方单号: `${x.ext_no}（模拟）` }} />}
+              {x.alarm ? (
+                <KV
+                  items={{
+                    运维监控告警: (
+                      <button className="link" onClick={() => navigate(`/device/monitor?id=${x.alarm?.id}`)}>
+                        {x.alarm.no} · {x.alarm.sn}
+                      </button>
+                    ),
+                  }}
+                />
+              ) : (
+                x.ext_no && <KV items={{ 对方单号: `${x.ext_no}（模拟）` }} />
+              )}
               {x.result && <div className="notice-bar mt">处理结果：{x.result}</div>}
             </Section>
           )}
@@ -623,6 +642,55 @@ function OrderSelect({
   );
 }
 
+interface DevicePick {
+  id: number;
+  sn: string;
+  type_name: string;
+  place: string;
+  status: string;
+}
+
+function DeviceSelect({
+  communityId,
+  value,
+  onChange,
+}: {
+  communityId: number;
+  value: number | null;
+  onChange: (id: number | null) => void;
+}) {
+  const [q, setQ] = useState('');
+  const list = useLoad(
+    () => api<DevicePick[]>(`/api/devices/lookup?community_id=${communityId}&q=${encodeURIComponent(q)}`),
+    [communityId, q],
+  );
+  return (
+    <div>
+      <input
+        className="input"
+        placeholder="按 SN 或位置（如 3 栋 2 单元 501）搜"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        aria-label="搜设备"
+      />
+      <select
+        className="select mt"
+        value={value ?? ''}
+        onChange={(e) => onChange(Number(e.target.value) || null)}
+        aria-label="选设备"
+      >
+        <option value="">{list.data?.length ? '不指定设备' : '这个小区没找到在网设备'}</option>
+        {list.data?.map((d) => (
+          <option key={d.id} value={d.id}>
+            {d.type_name} {d.sn} · {d.place}
+            {d.status === 'fault' ? '（故障中）' : ''}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 function RouteModal({
   t,
   o,
@@ -632,11 +700,18 @@ function RouteModal({
   t: Detail;
   o: CareOptions;
   onClose: () => void;
-  onOk: (body: { target: string; order_id: number | null; tag: string; note: string }) => Promise<unknown>;
+  onOk: (body: {
+    target: string;
+    order_id: number | null;
+    tag: string;
+    note: string;
+    device_id: number | null;
+  }) => Promise<unknown>;
 }) {
   const privacy = t.type === '隐私安全';
   const [target, setTarget] = useState(o.types[t.type]);
   const [orderId, setOrderId] = useState<number | null>(t.order_id);
+  const [deviceId, setDeviceId] = useState<number | null>(null);
   const [tag, setTag] = useState('off_topic');
   const [note, setNote] = useState('');
   return (
@@ -653,7 +728,8 @@ function RouteModal({
             className="btn primary"
             disabled={target === 'provider' && !orderId}
             onClick={async () => {
-              if ((await onOk({ target, order_id: orderId, tag, note })) !== undefined) close();
+              const body = { target, order_id: orderId, tag, note, device_id: target === 'device' ? deviceId : null };
+              if ((await onOk(body)) !== undefined) close();
             }}
           >
             分派
@@ -698,7 +774,15 @@ function RouteModal({
             </select>
           </Field>
         )}
-        {o.simulated.includes(target) && (
+        {target === 'device' && (
+          <Field
+            label="哪台设备（可不选）"
+            help="选了：在「设备与资产 · 运维监控」开一条故障告警，设备恢复后自动转回访；说不清哪台的不选，转设备运维排查（模拟回单）"
+          >
+            <DeviceSelect communityId={t.community_id} value={deviceId} onChange={setDeviceId} />
+          </Field>
+        )}
+        {o.simulated.includes(target) && !(target === 'device' && deviceId) && (
           <p className="muted small">{o.targets[target]}在别的系统，原型里转过去后用「模拟回单」代替对方回传。</p>
         )}
         {target === 'self' && (

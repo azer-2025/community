@@ -13,7 +13,9 @@ from .routers import (
     assistant,
     auth,
     care,
+    compute,
     dashboard,
+    device,
     eco,
     emergency,
     evals,
@@ -24,6 +26,8 @@ from .routers import (
     kb,
     library,
     market,
+    md,
+    message,
     onboard,
     pricing,
     reports,
@@ -69,6 +73,10 @@ for r in (
     market,
     sat,
     evals,
+    compute,
+    device,
+    message,
+    md,
 ):
     app.include_router(r.router)
 

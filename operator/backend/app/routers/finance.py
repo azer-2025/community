@@ -13,10 +13,13 @@ from ..deps import audit, module
 from ..fulfil import FlowError, current_period
 from ..models import Complaint, Credential, ProfitBill, Provider, ServiceOrder, Settlement, Ticket, User
 from ..timeutil import cn_date, cn_day_start, cn_today, iso, utcnow
+from . import device as device_router
 from . import eco as eco_router
 from . import evals as evals_router
 from . import growth as growth_router
 from . import market as market_router
+from . import md as md_router
+from . import message as message_router
 from . import pricing as pricing_router
 from .service import events, run_tick
 
@@ -294,12 +297,18 @@ def summary(user: User = Depends(module("dashboard")), db: Session = Depends(get
             "escalated": sum(t.escalated for t in open_t),
         }
         out["growth"] = growth_router.summary(db)
+        out["message"] = message_router.summary(db)
     if {"products", "compute"} & set(mods):
         out["pricing"] = pricing_router.summary(db, mods)
     if "products" in mods:
         out["market"] = market_router.summary(db)
     if "ecosystem" in mods:
         out["eco"] = {**eco_router.summary(db), **evals_router.summary(db)}
+    if "devices" in mods:
+        out["devices"] = device_router.summary(db)
+    if "models" in mods:
+        run_tick(db)
+        out["md"] = md_router.summary(db)
     if "finance" in mods:
         p = last_period()
         bs = db.scalars(select(ProfitBill).where(ProfitBill.period == p)).all()

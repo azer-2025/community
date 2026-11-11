@@ -1,363 +1,546 @@
+import { Radio } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { api } from '../../../api/client';
 import { HBars, LineChart } from '../../../components/charts';
-import { Card, Confirm, Field, Modal, Sheet } from '../../../components/ui';
-import { lastDays, PROVIDERS } from '../common';
-import {
-  FlowStrip,
-  KV,
-  ListPage,
-  Section,
-  type Stage,
-  Status,
-  type StatusMap,
-  Tag,
-  Timeline,
-  type Tone,
-  useRows,
-} from '../kit';
+import { Card, Field, LoadError, Loading, Modal, Seg, Sheet, useLoad } from '../../../components/ui';
+import { dt } from '../../../format';
+import { useSession } from '../../../session';
+import { FlowStrip, KV, ListPage, Section, Status, Tag, Timeline, type Tone } from '../kit';
+import { type Ev, FormButton, left, pct, ReasonButton, stagesOf, statusMap, timeline, useAct } from '../live';
+import type { AlarmRow, DeviceOptions } from './shared';
 
-const STAGES: Stage[] = [
-  { value: 'alarm', label: '告警' },
-  { value: 'ack', label: '确认' },
-  { value: 'dispatch', label: '派运维单' },
-  { value: 'fix', label: '处理中' },
-  { value: 'recover', label: '恢复' },
-  { value: 'close', label: '关闭' },
-];
-const STATUS: StatusMap = {
-  alarm: ['新告警', 'danger'],
-  ack: ['已确认', 'warn'],
-  dispatch: ['已派单', 'solid'],
-  fix: ['处理中', 'solid'],
-  recover: ['已恢复', 'ok'],
-  close: ['已关闭', 'dim'],
-};
-const KINDS: Record<string, [string, Tone]> = {
-  offline: ['离线', 'danger'],
-  battery: ['低电量', 'warn'],
-  fault: ['故障', 'danger'],
-  false: ['误报', 'soft'],
-};
-
-interface Row {
-  id: string;
-  device: string;
-  sn: string;
-  place: string;
-  kind: string;
-  level: '紧急' | '一般';
-  at: string;
-  status: string;
-  provider?: string;
-  order?: string;
-  falseAlarm?: boolean;
-  log: { title: string; meta: string; note?: string }[];
+interface Stats {
+  online: { total: number; down: number; rate: number | null };
+  daily: { day: string; total: number; off: number; rate: number | null }[];
+  today: number;
+  open: number;
+  open_urgent: number;
+  escalated: number;
+  avg_recover_h: number | null;
+  recovered: number;
+  kinds: Record<string, number>;
+  false: number;
+}
+interface Detail extends AlarmRow {
+  events: Ev[];
+  fixers: { id: number; name: string; category: string; block: string }[];
+  warranty_to: string;
+  in_warranty: boolean;
+  owner_name: string;
+  device_status: string;
+  false_hint: string;
 }
 
-/** 能接运维单的服务商（家电维修、管道疏通类） */
-const FIXERS = PROVIDERS.filter((p) => ['家电维修', '管道疏通'].includes(p.category));
+const TONES = { alarm: 'danger', ack: 'warn', dispatch: 'solid', fix: 'solid', recover: 'ok', close: 'dim' } as const;
+const KIND_TONE: Record<string, Tone> = { offline: 'danger', battery: 'warn', fault: 'danger', trigger: 'warn' };
+const OPEN = ['alarm', 'ack', 'dispatch', 'fix', 'recover'];
 
-const al = (
-  i: number,
-  device: string,
-  sn: string,
-  place: string,
-  kind: string,
-  level: Row['level'],
-  at: string,
-  status: string,
-  provider?: string,
-): Row => {
-  const k = STAGES.findIndex((s) => s.value === status);
-  const p = PROVIDERS.find((x) => x.id === provider);
-  const order = p ? `PD-${at.replace(/[- :]/g, '')}` : undefined;
-  return {
-    id: `GJ-${String(1000 + i)}`,
-    device,
-    sn,
-    place,
-    kind,
-    level,
-    at,
-    status,
-    provider,
-    order,
-    log: [
-      { title: `${KINDS[kind][0]}告警`, meta: `${at} · 运维平台`, note: `${device} ${sn}` },
-      ...(k >= 1 ? [{ title: '值班确认', meta: '值班 周磊' }] : []),
-      ...(k >= 2 && p
-        ? [{ title: `派运维单给${p.short}`, meta: `运维单 ${order}`, note: '同步到派单履约，按维修 SLA 考核' }]
-        : []),
-      ...(k >= 3 ? [{ title: '师傅已到场处理', meta: `${p?.short ?? ''} 师傅` }] : []),
-      ...(k >= 4 ? [{ title: '设备恢复在线', meta: '运维平台' }] : []),
-      ...(k >= 5 ? [{ title: '关闭告警', meta: '值班 周磊', note: '回访住户确认正常' }] : []),
-    ],
-  };
-};
+/** 时限列：没确认的看确认时限，派了单的看到场时限，其余看恢复时限 */
+function Due({ x }: { x: AlarmRow }) {
+  if (!['alarm', 'ack', 'dispatch', 'fix'].includes(x.status)) return <span className="muted">—</span>;
+  const pick =
+    x.status === 'alarm'
+      ? { label: '确认', at: x.ack_due }
+      : x.status === 'dispatch'
+        ? { label: '到场', at: x.arrive_due }
+        : { label: '恢复', at: x.recover_due };
+  const l = left(pick.at);
+  if (!l) return <span className="muted">—</span>;
+  return (
+    <span className={l.over ? 'danger-text' : 'sub'}>
+      {pick.label} {l.text}
+    </span>
+  );
+}
 
-const INIT: Row[] = [
-  al(1, '水浸传感器', 'SJ202601285', '梧桐里 · 地下室配电间', 'fault', '紧急', '11-09 06:12', 'alarm'),
-  al(2, '智能门禁', 'MJ202601174', '澍园小区 · 南门', 'offline', '紧急', '11-08 22:14', 'dispatch', 'p2'),
-  al(3, '银发陪伴终端', 'PB202601433', '澍园小区 9 栋 1 单元 201', 'battery', '一般', '11-09 08:30', 'ack'),
-  al(4, '烟感报警器', 'YG202601322', '梧桐里 5 栋 3 单元 302', 'false', '一般', '11-09 07:02', 'alarm'),
-  al(5, '公共区域摄像头', 'SX202601762', '锦绣花园 · 儿童游乐区', 'offline', '一般', '11-08 20:41', 'fix', 'p2'),
-  al(6, '边缘算力盒子', 'EB202601618', '江景苑 · 物业楼 2 层', 'offline', '紧急', '11-08 17:05', 'recover', 'p2'),
-  al(7, '水浸传感器', 'SJ202601507', '锦绣花园 7 栋 1 单元 1202', 'fault', '紧急', '11-08 13:20', 'close', 'p6'),
-  al(8, '银发陪伴终端', 'PB202601290', '梧桐里 1 栋 602', 'battery', '一般', '11-08 09:10', 'close'),
-  al(9, '智能门禁', 'MJ202601211', '江景苑 · 东门车行口', 'fault', '紧急', '11-07 18:33', 'close', 'p2'),
-  al(10, '烟感报警器', 'YG202601396', '汉阳老街社区 12 号', 'false', '一般', '11-07 12:05', 'close'),
-  al(11, '银发陪伴终端', 'PB202601248', '澍园小区 3 栋 2 单元 501', 'offline', '紧急', '11-09 09:40', 'alarm'),
-  al(12, '公共区域摄像头', 'SX202601319', '澍园小区 · 中心花园', 'offline', '一般', '11-07 08:50', 'close', 'p2'),
-  al(13, '水浸传感器', 'SJ202601455', '锦绣花园 2 栋 1101', 'battery', '一般', '11-06 21:15', 'close'),
-];
-
-/** 全平台在网设备（与资产方对接里各项目已投放合计一致） */
-const TOTAL = 918;
-/** 近 7 天：每天离线台数和在线率（在线率波动小，画离线台数看得清） */
-const OFFLINE = lastDays(7).map((label, i) => {
-  const off = [26, 29, 23, 36, 39, 31, 34][i];
-  return { label, off, rate: (TOTAL - off) / TOTAL };
-});
-
-/** 运维监控：设备在线率和告警；故障派运维单给维修服务商，修好恢复后关闭。 */
+/** 运维监控：设备在线率和告警；确认 → 派运维单给维修服务商 / 资产方质保 → 到场 → 恢复 → 关闭，各环节超时自动升级给主管。 */
 export default function Monitor() {
-  const navigate = useNavigate();
-  const [rows, patch] = useRows(INIT);
-  const [open, setOpen] = useState<string | null>(null);
-  const [dispatching, setDispatching] = useState<Row | null>(null);
-  const [falsing, setFalsing] = useState<Row | null>(null);
-  const cur = rows.find((x) => x.id === open);
-  const step = (x: Row, change: Partial<Row>, title: string, msg: string, note?: string) =>
-    patch(x.id, { ...change, log: [...x.log, { title, meta: '刚刚 · 你', note }] }, msg);
-  const next: Record<string, [string, string, string]> = {
-    alarm: ['ack', '确认告警', '已确认'],
-    dispatch: ['fix', '师傅已到场处理', '已标记处理中'],
-    fix: ['recover', '设备恢复在线', '设备已恢复'],
-    recover: ['close', '关闭告警', '告警已关闭'],
+  const { me } = useSession();
+  const [sp, setSp] = useSearchParams();
+  const opts = useLoad(() => api<DeviceOptions>('/api/devices/options'));
+  const stats = useLoad(() => api<Stats>('/api/devices/monitor'));
+  const list = useLoad(() => api<AlarmRow[]>('/api/devices/alarms'));
+  const open = Number(sp.get('id')) || null;
+  const setOpen = (id: number | null) => setSp(id ? { id: String(id) } : {}, { replace: true });
+  const reload = () => {
+    list.reload();
+    stats.reload();
   };
-  const pending = rows.filter((x) => x.status !== 'close');
-
+  if (opts.error || list.error) return <LoadError error={opts.error || list.error} onRetry={list.reload} />;
+  if (!opts.data || !list.data) return <Loading />;
+  const o = opts.data;
+  const rows = list.data;
+  const S = statusMap(o.alarm_status, TONES);
+  const x = stats.data;
+  const lim = o.alarm_limit;
   return (
     <>
       <ListPage
+        live
         title="运维监控"
-        sub="设备离线、低电量、故障实时告警；要上门的派运维单给维修服务商（同步到派单履约），恢复后回访关闭"
-        stages={STAGES}
-        stageOf={(x) => x.status}
+        sub={`设备上报离线、低电量、故障、探测报警，台账报修、客服投诉转来的也在这里；紧急 ${lim.urgent.ack} 分钟内确认、派单后 ${lim.urgent.arrive / 60} 小时到场，一般 ${lim.normal.ack / 60} 小时确认、${lim.normal.arrive / 60} 小时到场，超时自动升级给主管；恢复 ${o.alarm_auto_close_h} 小时没再报系统自动关闭`}
+        actions={
+          me.can_write && (
+            <SimButton
+              o={o}
+              onDone={(id) => {
+                reload();
+                setOpen(id);
+              }}
+            />
+          )
+        }
+        stages={stagesOf(o.alarm_status, o.alarm_stages)}
+        stageOf={(r) => r.status}
         flowTitle="告警处理流程"
         stats={[
           {
             label: '设备在线率',
-            value: `${(OFFLINE[6].rate * 100).toFixed(1)}%`,
-            foot: `在线 ${TOTAL - OFFLINE[6].off} / 共 ${TOTAL} 台`,
+            value: x?.online.rate != null ? pct(x.online.rate) : '—',
+            foot: x ? `在线 ${x.online.total - x.online.down} / 在网 ${x.online.total} 台` : '',
           },
-          { label: '今日告警', value: rows.filter((x) => x.at.startsWith('11-09')).length, unit: '条' },
+          { label: '今日告警', value: x?.today ?? '—', unit: '条' },
           {
             label: '未关闭',
-            value: pending.length,
+            value: x?.open ?? '—',
             unit: '条',
-            foot: `紧急 ${pending.filter((x) => x.level === '紧急').length} 条`,
+            foot: x ? `紧急 ${x.open_urgent} 条 · 已升级主管 ${x.escalated} 条` : '',
           },
-          { label: '平均恢复时长', value: '3.2', unit: '小时', foot: '近 7 天' },
+          {
+            label: '平均恢复时长',
+            value: x?.avg_recover_h ?? '—',
+            unit: '小时',
+            foot: x ? `近 7 天恢复 ${x.recovered} 条，从告警到恢复` : '',
+          },
         ]}
-        before={
-          <div className="grid g-2-1">
-            <Card title="近 7 天离线设备" hint="虚线：在线率">
-              <LineChart
-                data={OFFLINE}
-                x="label"
-                series={[
-                  { key: 'off', label: '离线台数' },
-                  { key: 'rate', label: '在线率', right: true, dash: true },
-                ]}
-                fmtRight={(v) => `${(v * 100).toFixed(1)}%`}
-                height={220}
-              />
-            </Card>
-            <Card title="告警类型" hint="近 7 天">
-              <HBars
-                items={Object.entries(KINDS).map(([k, [name]]) => ({
-                  name,
-                  value: rows.filter((x) => x.kind === k).length,
-                }))}
-                fmt={(v) => `${v} 条`}
-              />
-            </Card>
-          </div>
-        }
+        before={x && <Charts x={x} o={o} />}
         tabs={[
+          { value: 'open', label: '未关闭', filter: (r: AlarmRow) => OPEN.includes(r.status) },
+          { value: 'urgent', label: '紧急', filter: (r: AlarmRow) => r.level === 'urgent' && OPEN.includes(r.status) },
+          { value: 'esc', label: '已升级', filter: (r: AlarmRow) => r.escalated && OPEN.includes(r.status) },
           { value: 'all', label: '全部' },
-          { value: 'urgent', label: '紧急', filter: (x: Row) => x.level === '紧急' },
-          { value: 'open', label: '未关闭', filter: (x: Row) => x.status !== 'close' },
         ]}
-        search={(x) => `${x.sn} ${x.device} ${x.place}`}
-        searchHint="搜 SN、设备、位置"
+        search={(r) => `${r.no} ${r.sn} ${r.type_name} ${r.community} ${r.place} ${r.work_no}`}
+        searchHint="搜告警号、SN、位置、运维单"
         rows={rows}
-        onRow={(x) => setOpen(x.id)}
+        onRow={(r) => setOpen(r.id)}
         columns={[
           {
             title: '设备',
-            render: (x) => (
+            render: (r) => (
               <>
-                <span className="cell-title">{x.device}</span>
-                <span className="cell-sub mono">{x.sn}</span>
+                <span className="cell-title">{r.type_name}</span>
+                <span className="cell-sub mono">{r.sn}</span>
               </>
             ),
           },
-          { title: '位置', render: (x) => <span className="sub">{x.place}</span> },
-          { title: '告警', render: (x) => <Tag tone={KINDS[x.kind][1]}>{KINDS[x.kind][0]}</Tag> },
+          {
+            title: '位置',
+            render: (r) => (
+              <>
+                {r.community}
+                <span className="cell-sub">{r.place}</span>
+              </>
+            ),
+          },
+          {
+            title: '告警',
+            render: (r) => (
+              <>
+                <Tag tone={KIND_TONE[r.kind]}>{o.alarm_kinds[r.kind]}</Tag>
+                {r.source !== 'device' && <span className="cell-sub">{o.alarm_sources[r.source]}</span>}
+              </>
+            ),
+            nowrap: true,
+          },
           {
             title: '级别',
-            render: (x) => (x.level === '紧急' ? <span className="danger-text">紧急</span> : '一般'),
+            render: (r) => (r.level === 'urgent' ? <span className="danger-text">紧急</span> : '一般'),
             nowrap: true,
           },
           {
             title: '运维单',
-            render: (x) => (x.order ? <span className="mono">{x.order}</span> : <span className="muted">—</span>),
+            render: (r) =>
+              r.work_no ? (
+                <>
+                  <span className="mono">{r.work_no}</span>
+                  <span className="cell-sub">{r.provider ?? o.handlers[r.handler]}</span>
+                </>
+              ) : r.handler === 'remote' ? (
+                <span className="sub">远程处理</span>
+              ) : (
+                <span className="muted">—</span>
+              ),
           },
-          { title: '时间', render: (x) => x.at, nowrap: true },
-          { title: '状态', render: (x) => <Status map={STATUS} value={x.status} /> },
+          { title: '时间', render: (r) => dt(r.at), nowrap: true },
+          { title: '时限', render: (r) => <Due x={r} />, nowrap: true },
+          {
+            title: '状态',
+            render: (r) => (
+              <>
+                <Status map={S} value={r.status} />
+                {r.escalated && r.status !== 'close' && <span className="cell-sub danger-text">已升级</span>}
+                {r.close_kind && r.close_kind !== 'done' && (
+                  <span className="cell-sub">{o.alarm_close_kinds[r.close_kind]}</span>
+                )}
+              </>
+            ),
+            nowrap: true,
+          },
         ]}
       />
-      {cur && (
-        <Sheet
-          title={`${cur.device} · ${KINDS[cur.kind][0]}`}
-          width={600}
-          onClose={() => setOpen(null)}
-          extra={<Status map={STATUS} value={cur.status} />}
-          footer={(close) => (
-            <>
-              {cur.order && (
-                <button className="btn" onClick={() => navigate('/service/dispatch')}>
-                  看派单履约
-                </button>
-              )}
-              <div className="grow" />
-              <button className="btn" onClick={close}>
-                关闭
+      {open && <AlarmSheet id={open} o={o} onClose={() => setOpen(null)} changed={reload} />}
+    </>
+  );
+}
+
+function Charts({ x, o }: { x: Stats; o: DeviceOptions }) {
+  return (
+    <div className="grid g-2-1">
+      <Card title="近 7 天离线 / 故障设备" hint="当天出现过离线或故障的台数（左轴）· 在线率（右轴，虚线）">
+        <LineChart
+          data={x.daily.map((d) => ({ label: d.day.slice(5), off: d.off, rate: d.rate ?? 0 }))}
+          x="label"
+          series={[
+            { key: 'off', label: '离线 / 故障台数' },
+            { key: 'rate', label: '在线率', right: true, dash: true },
+          ]}
+          fmtRight={(v) => `${(v * 100).toFixed(1)}%`}
+          height={220}
+        />
+      </Card>
+      <Card title="告警类型" hint={`近 7 天；另有误报 ${x.false} 条`}>
+        <HBars
+          items={Object.entries(o.alarm_kinds).map(([k, name]) => ({ name, value: x.kinds[k] ?? 0 }))}
+          fmt={(v) => `${v} 条`}
+        />
+      </Card>
+    </div>
+  );
+}
+
+function AlarmSheet({
+  id,
+  o,
+  onClose,
+  changed,
+}: {
+  id: number;
+  o: DeviceOptions;
+  onClose: () => void;
+  changed: () => void;
+}) {
+  const { me } = useSession();
+  const navigate = useNavigate();
+  const d = useLoad(() => api<Detail>(`/api/devices/alarms/${id}`), [id]);
+  const { act } = useAct(() => {
+    d.reload();
+    changed();
+  });
+  const [dispatching, setDispatching] = useState(false);
+  const x = d.data;
+  const path = (a: string) => `/api/devices/alarms/${id}/${a}`;
+  const canFalse = x && o.alarm_false_kinds.includes(x.kind);
+  const admin = me.role === 'admin';
+  return (
+    <Sheet
+      title={x ? `${x.type_name} · ${o.alarm_kinds[x.kind]}` : '告警'}
+      width={620}
+      onClose={onClose}
+      extra={x && <Status map={statusMap(o.alarm_status, TONES)} value={x.status} />}
+      footer={(close) =>
+        x && (
+          <>
+            <button className="btn" onClick={() => navigate(`/device/ledger?id=${x.device_id}`)}>
+              看设备台账
+            </button>
+            {x.ticket_id && (
+              <button className="btn" onClick={() => navigate(`/user/complaints?id=${x.ticket_id}`)}>
+                看客服工单
               </button>
-              {['alarm', 'ack'].includes(cur.status) && (
-                <button className="btn" onClick={() => setFalsing(cur)}>
-                  判为误报
+            )}
+            <div className="grow" />
+            {me.can_write && <Simulate x={x} act={act} path={path} />}
+            <button className="btn" onClick={close}>
+              关闭
+            </button>
+            {me.can_write && canFalse && ['alarm', 'ack'].includes(x.status) && (
+              <ReasonButton
+                label="判为误报"
+                title="判为误报"
+                text={`误报直接关闭告警，不派单；同一设备 ${o.alarm_false_repeat[1]} 天内误报 ${o.alarm_false_repeat[0]} 次会提示检查安装位置。`}
+                need="判断依据"
+                onOk={(r) => act(path('false'), { note: r }, '已判为误报，告警关闭')}
+              />
+            )}
+            {me.can_write && x.status === 'alarm' && (
+              <button className="btn primary" onClick={() => act(path('ack'), {}, '已确认')}>
+                确认告警
+              </button>
+            )}
+            {me.can_write && x.status === 'ack' && (
+              <>
+                <ReasonButton
+                  label="远程处理好了"
+                  title="远程处理"
+                  text="不用上门：通知住户换电池、远程重启、电话确认安全等，设备恢复后记已恢复。"
+                  need="怎么处理的"
+                  onOk={(r) => act(path('remote'), { note: r }, '已恢复')}
+                />
+                <button className="btn primary" onClick={() => setDispatching(true)}>
+                  派运维单
                 </button>
-              )}
-              {cur.status === 'ack' && (
-                <>
-                  <button
-                    className="btn"
-                    onClick={() =>
-                      step(cur, { status: 'recover' }, '远程处理恢复', '已远程恢复', '通知住户充电 / 远程重启')
-                    }
-                  >
-                    远程处理好了
-                  </button>
-                  <button className="btn primary" onClick={() => setDispatching(cur)}>
-                    派运维单
-                  </button>
-                </>
-              )}
-              {next[cur.status] && (
-                <button
-                  className="btn primary"
-                  onClick={() => step(cur, { status: next[cur.status][0] }, next[cur.status][1], next[cur.status][2])}
-                >
-                  {next[cur.status][1]}
-                </button>
-              )}
-            </>
-          )}
-        >
+              </>
+            )}
+            {me.can_write && x.status === 'recover' && (!x.escalated || admin) && (
+              <FormButton
+                label="关闭告警"
+                title="关闭告警"
+                primary
+                fields={[{ key: 'note', label: '回访 / 确认情况', type: 'textarea', init: '回访住户确认正常' }]}
+                onOk={(v) => act(path('close'), { note: v.note }, '告警已关闭')}
+              />
+            )}
+          </>
+        )
+      }
+    >
+      {d.error && <LoadError error={d.error} onRetry={d.reload} />}
+      {!x ? (
+        !d.error && <Loading />
+      ) : (
+        <>
           <Section title="走到哪一步">
-            <FlowStrip stages={STAGES} current={cur.status} />
-            {cur.falseAlarm && <div className="notice-bar mt">已判为误报，未派单。</div>}
+            <FlowStrip stages={stagesOf(o.alarm_status, o.alarm_stages)} current={x.status} />
+            {x.escalated && (
+              <div className="notice-bar danger mt">
+                已升级给主管：{x.escalate_reason}
+                {x.status !== 'close' ? '；要主管（管理员）关闭' : ''}
+              </div>
+            )}
+            {x.close_kind && x.close_kind !== 'done' && (
+              <div className="notice-bar mt">
+                {o.alarm_close_kinds[x.close_kind]}：{x.close_note}
+              </div>
+            )}
+            {x.false_hint && <div className="notice-bar mt">{x.false_hint}</div>}
           </Section>
           <Section title="告警">
             <KV
               items={{
-                告警编号: <span className="mono">{cur.id}</span>,
-                设备: cur.device,
-                SN: <span className="mono">{cur.sn}</span>,
-                位置: cur.place,
-                类型: KINDS[cur.kind][0],
-                级别: cur.level,
-                发生时间: cur.at,
-                运维单: cur.order ? `${cur.order}（${PROVIDERS.find((p) => p.id === cur.provider)?.short}）` : '未派单',
+                告警编号: <span className="mono">{x.no}</span>,
+                设备: (
+                  <>
+                    {x.type_name} <span className="mono">{x.sn}</span>
+                  </>
+                ),
+                位置: `${x.community} ${x.place}`,
+                类型: `${o.alarm_kinds[x.kind]} · ${o.alarm_levels[x.level]}`,
+                来源: x.ticket_no ? `${o.alarm_sources[x.source]} ${x.ticket_no}` : o.alarm_sources[x.source],
+                内容: x.repeats ? `${x.detail}（又报了 ${x.repeats} 次）` : x.detail,
+                发生时间: dt(x.at),
+                确认: x.acked_at ? dt(x.acked_at) : `时限 ${dt(x.ack_due)}`,
+                恢复时限: dt(x.recover_due),
+                质保: `${x.owner_name} · 到 ${x.warranty_to}${x.in_warranty ? '（在保）' : '（已过保）'}`,
               }}
             />
           </Section>
+          {(x.work_no || x.recovered_at) && (
+            <Section title="处理">
+              <KV
+                items={{
+                  处理方式: o.handlers[x.handler] ?? '—',
+                  运维单: x.work_no ? `${x.work_no} · ${x.provider ?? x.owner_name}` : '—',
+                  派单: dt(x.dispatched_at),
+                  到场: x.arrived_at ? dt(x.arrived_at) : x.arrive_due ? `时限 ${dt(x.arrive_due)}` : '—',
+                  恢复: x.recovered_at ? `${dt(x.recovered_at)} · ${x.recover_note}` : '—',
+                  关闭: x.closed_at ? `${dt(x.closed_at)}${x.close_note ? ` · ${x.close_note}` : ''}` : '—',
+                }}
+              />
+            </Section>
+          )}
           <Section title="处理记录">
-            <Timeline items={cur.log.map((l, i) => ({ ...l, state: i === cur.log.length - 1 ? 'now' : 'done' }))} />
+            <Timeline items={timeline(x.events, dt)} />
           </Section>
-        </Sheet>
+        </>
       )}
-      {dispatching && (
-        <Dispatch
-          row={dispatching}
-          onClose={() => setDispatching(null)}
-          onOk={(pid) => {
-            const p = PROVIDERS.find((x) => x.id === pid);
-            const order = `PD-${Date.now().toString().slice(-8)}`;
-            step(
-              dispatching,
-              { status: 'dispatch', provider: pid, order },
-              `派运维单给${p?.short}`,
-              `已派单 ${order}，同步到派单履约`,
-              '按维修 SLA：紧急 2 小时到场，一般 24 小时',
-            );
-            setDispatching(null);
-          }}
-        />
+      {dispatching && x && (
+        <Dispatch x={x} o={o} onClose={() => setDispatching(false)} onOk={(b) => act(path('dispatch'), b, '已派单')} />
       )}
-      {falsing && (
-        <Confirm
-          title="判为误报"
-          text="误报直接关闭告警，不派单；同一设备一周内误报 3 次会提示检查安装位置。"
-          need="判断依据"
-          okText="判为误报并关闭"
-          onClose={() => setFalsing(null)}
-          onOk={async (reason) => {
-            step(falsing, { status: 'close', falseAlarm: true }, '判为误报，关闭', '已关闭', reason);
-            return true;
-          }}
+    </Sheet>
+  );
+}
+
+/** 维修方（服务商 / 资产方）和设备的动作在这里模拟 */
+function Simulate({
+  x,
+  act,
+  path,
+}: {
+  x: Detail;
+  act: (p: string, j?: object, ok?: string) => Promise<unknown>;
+  path: (a: string) => string;
+}) {
+  if (!['dispatch', 'fix'].includes(x.status)) return null;
+  return (
+    <>
+      <span className="muted small">模拟：</span>
+      {x.status === 'dispatch' && (
+        <button className="btn" onClick={() => act(path('arrive'), {}, '师傅已到场')}>
+          师傅到场
+        </button>
+      )}
+      {x.status === 'fix' && (
+        <ReasonButton
+          label="修好恢复上线"
+          title="模拟维修方修好"
+          text="设备恢复上线，台账回到在用。"
+          need="怎么修的"
+          onOk={(r) => act(path('repaired'), { note: r }, '设备已恢复')}
         />
       )}
     </>
   );
 }
 
-function Dispatch({ row, onClose, onOk }: { row: Row; onClose: () => void; onOk: (pid: string) => void }) {
-  const [pid, setPid] = useState<string>(row.device === '水浸传感器' ? FIXERS[1].id : FIXERS[0].id);
+function Dispatch({
+  x,
+  o,
+  onClose,
+  onOk,
+}: {
+  x: Detail;
+  o: DeviceOptions;
+  onClose: () => void;
+  onOk: (b: object) => Promise<unknown> | undefined;
+}) {
+  const ok = x.fixers.filter((f) => !f.block);
+  const warrantyOk = x.kind === 'fault' && x.in_warranty;
+  const [handler, setHandler] = useState<'provider' | 'warranty'>(warrantyOk && !ok.length ? 'warranty' : 'provider');
+  const [pid, setPid] = useState(ok[0]?.id ?? 0);
+  const lim = o.alarm_limit[x.level];
   return (
     <Modal
       title="派运维单"
       onClose={onClose}
-      width={480}
+      width={500}
       footer={(close) => (
         <>
           <button className="btn" onClick={close}>
             取消
           </button>
-          <button className="btn primary" onClick={() => onOk(pid)}>
+          <button
+            className="btn primary"
+            disabled={handler === 'provider' ? !pid : !warrantyOk}
+            onClick={async () => {
+              if ((await onOk({ handler, provider_id: handler === 'provider' ? pid : null })) !== undefined) close();
+            }}
+          >
             派单
           </button>
         </>
       )}
     >
-      <div className="stack">
-        <div className="sub">
-          {row.device} {row.sn} · {row.place}
-        </div>
-        <Field label="派给" required htmlFor="mo-p" help="只列出接了维修类服务、资质有效的服务商">
-          <select id="mo-p" className="select" value={pid} onChange={(e) => setPid(e.target.value)}>
-            {FIXERS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}（{p.category}）
-              </option>
-            ))}
-          </select>
+      <div className="form-grid">
+        <p className="sub full">
+          {x.type_name} {x.sn} · {x.community} {x.place}；{o.alarm_levels[x.level]}，派单后 {lim.arrive / 60} 小时内到场
+        </p>
+        <Field label="派给" full>
+          <Seg
+            value={handler}
+            onChange={setHandler}
+            items={[
+              { value: 'provider', label: o.handlers.provider },
+              { value: 'warranty', label: o.handlers.warranty },
+            ]}
+          />
         </Field>
+        {handler === 'provider' ? (
+          <Field
+            label="服务商"
+            required
+            full
+            htmlFor="dp-p"
+            help="只列出能修这类设备、在这个小区接单的服务商；证照有问题停派的不能选"
+          >
+            <select id="dp-p" className="select" value={pid} onChange={(e) => setPid(Number(e.target.value))}>
+              {x.fixers.map((f) => (
+                <option key={f.id} value={f.id} disabled={!!f.block}>
+                  {f.name}（{f.category}）{f.block ? ` · ${f.block}` : ''}
+                </option>
+              ))}
+            </select>
+          </Field>
+        ) : (
+          <p className={`full small ${warrantyOk ? 'sub' : 'danger-text'}`}>
+            {warrantyOk
+              ? `硬件故障、质保到 ${x.warranty_to}：派给${x.owner_name}换新。`
+              : x.kind !== 'fault'
+                ? '资产方质保只管硬件故障。'
+                : `质保到 ${x.warranty_to} 已过，派维修服务商。`}
+          </p>
+        )}
       </div>
     </Modal>
+  );
+}
+
+function SimButton({ o, onDone }: { o: DeviceOptions; onDone: (id: number) => void }) {
+  const [open, setOpen] = useState(false);
+  const [sn, setSn] = useState('');
+  const [kind, setKind] = useState('offline');
+  const { act } = useAct(() => {});
+  return (
+    <>
+      <button className="btn" onClick={() => setOpen(true)}>
+        <Radio size={16} /> 模拟设备上报
+      </button>
+      {open && (
+        <Modal
+          title="模拟设备上报告警"
+          width={460}
+          onClose={() => setOpen(false)}
+          footer={(close) => (
+            <>
+              <button className="btn" onClick={close}>
+                取消
+              </button>
+              <button
+                className="btn primary"
+                disabled={!sn.trim()}
+                onClick={async () => {
+                  const r = await act<{ id: number }>('/api/devices/alarms/simulate', { sn, kind }, '设备已上报');
+                  if (r) {
+                    close();
+                    onDone(r.id);
+                  }
+                }}
+              >
+                上报
+              </button>
+            </>
+          )}
+        >
+          <div className="form-grid">
+            <p className="sub full">
+              设备上报是外部动作，平时按天模拟补到昨天；这里手动报一条看处理流程。同类告警没恢复的不重复开单。
+            </p>
+            <Field label="设备 SN" required full htmlFor="sm-sn" help="在网（在用 / 故障）的设备，如 MJ-0001">
+              <input id="sm-sn" className="input mono" value={sn} onChange={(e) => setSn(e.target.value)} />
+            </Field>
+            <Field label="告警类型" required full htmlFor="sm-k">
+              <select id="sm-k" className="select" value={kind} onChange={(e) => setKind(e.target.value)}>
+                {Object.entries(o.alarm_kinds).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+        </Modal>
+      )}
+    </>
   );
 }

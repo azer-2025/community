@@ -5,7 +5,25 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import care, eco, fulfil, growth, market, onboard, pricing, qualify, rules, sat
+from .. import (
+    care,
+    compute,
+    dataasset,
+    datagov,
+    dataprod,
+    device,
+    eco,
+    fulfil,
+    growth,
+    market,
+    message,
+    modelrel,
+    onboard,
+    pricing,
+    qualify,
+    rules,
+    sat,
+)
 from ..db import get_db
 from ..deps import audit, module
 from ..fulfil import FlowError, current_period, is_overdue
@@ -17,10 +35,18 @@ router = APIRouter(prefix="/api/service", tags=["service"])
 
 def run_tick(db: Session) -> None:
     """查之前先把到点该自动处理的事处理掉（相当于定时任务，按需触发）：服务单超时、证照到期提醒、
-    居民端模拟补到昨天（注册使用、领券报名、评价）、发券 / 活动开始结束 / 会员到期续费、回访跟着工单关闭"""
+    居民端模拟补到昨天（注册使用、领券报名、评价）、发券 / 活动开始结束 / 会员到期续费、回访跟着工单关闭；
+    P3：算力出租执行与验收、设备上报与告警、模型与数据台账、消息触达"""
     now = utcnow()
     n = fulfil.tick(db, now) + onboard.tick(db, now) + care.tick(db, now) + eco.tick(db, now) + pricing.tick(db, now)
     n += growth.tick(db, now) + market.tick(db, now) + sat.sim_tick(db, now) + sat.tick(db, now)
+    n += compute.sim_tick(db, now) + compute.tick(db, now)
+    # 设备：上报模拟补到昨天；绑定核对、首次心跳、告警超时升级 / 自动关闭
+    n += device.sim_tick(db, now) + device.tick(db, now)
+    # 模型与数据：模型监控、数据访问日志模拟补到昨天；授权到期复审 / 回收、数据产品与资产的月底出账、后续计量
+    n += modelrel.sim_tick(db, now) + datagov.sim_tick(db, now) + datagov.tick(db, now) + dataprod.tick(db, now)
+    n += dataasset.tick(db, now)
+    n += message.tick(db, now)  # 最后：发到点的触达任务，收录前面各模块刚发的系统消息
     if n:
         db.commit()
 

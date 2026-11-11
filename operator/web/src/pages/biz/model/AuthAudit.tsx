@@ -1,226 +1,175 @@
 import { useState } from 'react';
-import { Confirm, Seg, Sheet } from '../../../components/ui';
-import { DEVELOPERS, PROVIDERS } from '../common';
-import {
-  FlowStrip,
-  KV,
-  ListPage,
-  Section,
-  type Stage,
-  Status,
-  type StatusMap,
-  Tag,
-  Timeline,
-  useRows,
-  wan,
-} from '../kit';
-
-/** 一条数据授权的生命周期 */
-const STAGES: Stage[] = [
-  { value: 'apply', label: '申请' },
-  { value: 'approve', label: '审批' },
-  { value: 'active', label: '生效' },
-  { value: 'review', label: '定期复审' },
-  { value: 'revoke', label: '到期回收' },
-];
-const STATUS: StatusMap = {
-  apply: ['待补材料', 'soft'],
-  approve: ['待审批', 'warn'],
-  active: ['生效中', 'ok'],
-  review: ['复审中', 'solid'],
-  paused: ['已暂停', 'danger'],
-  revoke: ['已回收', 'dim'],
-};
-const BASIS: Record<string, string> = { consent: '居民同意', contract: '合同约定', law: '法定职责' };
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { api } from '../../../api/client';
+import { LineChart } from '../../../components/charts';
+import { Field, LoadError, Loading, Modal, MultiChips, Seg, Sheet, useLoad } from '../../../components/ui';
+import { dt } from '../../../format';
+import { useSession } from '../../../session';
+import { FlowStrip, KV, ListPage, Section, Status, Tag, Timeline, wan } from '../kit';
+import { type Ev, FormButton, ReasonButton, stagesOf, statusMap, timeline, useAct } from '../live';
+import type { MdOptions } from './ModelRelease';
 
 interface Grant {
-  id: string;
-  who: string;
-  kind: '智能体' | '开发者' | '合作方';
-  data: string;
-  fields: string;
+  id: number;
+  no: string;
+  kind: string;
+  grantee_id: number | null;
+  grantee: string;
+  dataset: string;
+  dataset_name: string;
+  fields: string[];
+  field_names: string[];
+  sensitive: string[];
+  direct: string[];
   purpose: string;
   basis: string;
-  validTo: string;
-  calls: number;
+  daily_limit: number;
+  export: boolean;
   status: string;
-  reason?: string;
-  log: { title: string; meta: string; note?: string }[];
+  valid_from: string | null;
+  valid_to: string | null;
+  reason: string;
+  applicant: string;
+  approver: string;
+  calls30: number;
+  abnormal30: number;
+  created_at: string;
 }
 
 interface Access {
-  id: string;
-  time: string;
-  grant: string;
-  who: string;
-  data: string;
+  id: number;
+  at: string;
+  grant_id: number;
+  grant_no: string;
+  grantee: string;
+  kind: string;
+  dataset_name: string;
   action: string;
   count: number;
-  abnormal?: string;
+  fields: string[];
+  extra: string[];
+  denied: boolean;
+  anomalies: string[];
 }
 
-const G: [string, Grant['kind'], string, string, string, string, string, number][] = [
-  [
-    '政策问答助手',
-    '智能体',
-    '居民档案',
-    '年龄、户籍、是否独居',
-    '判断高龄津贴等政策是否适用',
-    'consent',
-    'active',
-    18420,
-  ],
-  ['银发陪伴', '智能体', '居民档案', '年龄、紧急联系人电话', '独居老人异常时通知家属', 'consent', 'active', 6210],
-  ['报修受理助手', '智能体', '工单', '报修内容、门牌号', '创建和查询报修工单', 'law', 'active', 9340],
-  [PROVIDERS[1].name, '合作方', '工单', '报修内容、门牌号、联系电话', '上门维修', 'contract', 'active', 1260],
-  [PROVIDERS[2].name, '合作方', '居民档案', '年龄、健康标签、住址', '居家养老上门服务', 'contract', 'review', 840],
-  [DEVELOPERS[3].name, '开发者', '对话记录', '脱敏后对话文本', '物业费催缴助手效果优化', 'contract', 'approve', 0],
-  ['物业费催缴助手', '智能体', '居民档案', '姓名、手机号、身份证号', '催缴物业费', 'contract', 'approve', 0],
-  ['老人用药提醒', '智能体', '设备数据', '智能药盒开合记录', '漏服药提醒', 'consent', 'active', 3120],
-  ['楚安智能设备有限公司', '合作方', '设备数据', '门禁、烟感运行状态', '设备运维', 'contract', 'active', 22800],
-  [DEVELOPERS[2].name, '开发者', '对话记录', '原始对话文本', '社区法律咨询训练', 'contract', 'paused', 3200],
-  ['社区法律咨询', '智能体', '居民档案', '房屋租赁登记', '租赁纠纷咨询', 'consent', 'apply', 0],
-  ['四新街道社区卫生服务中心', '合作方', '居民档案', '慢病标签、签约医生', '家庭医生随访', 'law', 'active', 1530],
-  ['旧版积分商城', '合作方', '居民档案', '手机号', '积分兑换通知', 'contract', 'revoke', 0],
-];
-
-function makeGrants(): Grant[] {
-  return G.map(([who, kind, data, fields, purpose, basis, status, calls], i) => ({
-    id: `AU-${String(i + 1).padStart(3, '0')}`,
-    who,
-    kind,
-    data,
-    fields,
-    purpose,
-    basis,
-    validTo:
-      status === 'revoke'
-        ? '2026-10-31'
-        : status === 'review'
-          ? '2026-11-15'
-          : `2027-${String(1 + (i % 12)).padStart(2, '0')}-28`,
-    calls,
-    status,
-    reason:
-      status === 'paused'
-        ? '10-30 02:13 批量导出 3,200 条原始对话，超出「脱敏后使用」的约定'
-        : status === 'revoke'
-          ? '合同到期未续签，权限已回收'
-          : undefined,
-    log: [
-      {
-        title: '提交授权申请',
-        meta: `10-${String(2 + i).padStart(2, '0')} · ${kind === '智能体' ? '李运营' : who}`,
-        note: purpose,
-      },
-      ...(['active', 'review', 'paused', 'revoke'].includes(status)
-        ? [{ title: '审批通过', meta: '合规 · 陈静', note: `依据：${BASIS[basis]}` }]
-        : []),
-      ...(status === 'review' ? [{ title: '到期前 15 天自动发起复审', meta: '11-01 · 系统' }] : []),
-      ...(status === 'paused' ? [{ title: '暂停授权', meta: '10-30 · 陈静', note: '夜间批量导出原始对话' }] : []),
-      ...(status === 'revoke' ? [{ title: '到期回收', meta: '10-31 · 系统' }] : []),
-    ],
-  }));
+interface Detail extends Grant {
+  check: string[];
+  abnormal: Access[];
+  recent: Access[];
+  daily: { day: string; count: number }[];
+  events: Ev[];
 }
 
-function makeAccess(grants: Grant[]): Access[] {
-  const pick = (id: string) => grants.find((g) => g.id === id) as Grant;
-  const L: [string, string, string, number, string?][] = [
-    ['11-09 10:42', 'AU-001', '查询', 1],
-    ['11-09 10:31', 'AU-003', '调用接口', 1],
-    ['11-09 09:58', 'AU-004', '查询', 3],
-    ['11-09 09:12', 'AU-002', '查询', 1],
-    ['11-09 03:05', 'AU-009', '调用接口', 860],
-    ['11-08 23:47', 'AU-004', '查询', 1, '读取了「身份证号」，授权范围只有报修内容、门牌号、电话'],
-    ['11-08 16:20', 'AU-008', '调用接口', 42],
-    ['11-08 14:03', 'AU-012', '查询', 12],
-    ['11-08 02:41', 'AU-005', '导出', 1200, '凌晨批量导出 1,200 条老人档案，和上门服务需要的量不符'],
-    ['11-07 18:11', 'AU-001', '查询', 1],
-    ['11-07 11:30', 'AU-010', '调用接口', 15, '授权已暂停，仍在调用'],
-    ['11-06 15:45', 'AU-003', '调用接口', 1],
-    ['10-30 02:13', 'AU-010', '导出', 3200, '夜间批量导出原始对话 3,200 条，约定只能用脱敏文本'],
-    ['10-29 09:10', 'AU-002', '查询', 1],
-  ];
-  return L.map(([time, g, action, count, abnormal], i) => ({
-    id: `LOG-${String(5000 - i)}`,
-    time,
-    grant: g,
-    who: pick(g).who,
-    data: pick(g).data,
-    action,
-    count,
-    abnormal,
-  }));
+interface Stats {
+  active: number;
+  todo: number;
+  paused: number;
+  calls: number;
+  abnormal: number;
+  by_kind: Record<string, number>;
 }
 
-/** 授权审计：谁在用居民的哪些数据、凭什么用、用了多少；异常访问要暂停或复审。 */
+const TONES = {
+  apply: 'soft',
+  approve: 'warn',
+  active: 'ok',
+  review: 'solid',
+  paused: 'danger',
+  revoked: 'dim',
+  rejected: 'dim',
+} as const;
+
+/** 流程条上停在哪：暂停算在「生效」这一步出了问题，驳回算在「审批」没过 */
+const stageOf = (g: Grant) => (g.status === 'paused' ? 'active' : g.status === 'rejected' ? 'approve' : g.status);
+
+/** 授权审计：谁在用居民的哪些数据、凭什么用、用了多少；异常访问按规则现算，严重的系统当场暂停授权。 */
 export default function AuthAudit() {
-  const [grants, patch] = useRows(makeGrants);
-  const [logs] = useRows(() => makeAccess(makeGrants()));
+  const [sp, setSp] = useSearchParams();
+  const { me } = useSession();
   const [view, setView] = useState<'grants' | 'logs' | 'abnormal'>('grants');
-  const [open, setOpen] = useState<string | null>(null);
-  const [pause, setPause] = useState(false);
-  const cur = grants.find((g) => g.id === open);
-  const bad = logs.filter((l) => l.abnormal);
-
-  const step = (g: Grant, change: Partial<Grant>, title: string, msg: string, note?: string) =>
-    patch(g.id, { ...change, log: [...g.log, { title, meta: '刚刚 · 你', note }] }, msg);
-
+  const opts = useLoad(() => api<MdOptions>('/api/md/options'));
+  const list = useLoad(() => api<{ rows: Grant[]; stats: Stats }>('/api/md/grants'));
+  const logs = useLoad(() => api<Access[]>('/api/md/access'));
+  const [adding, setAdding] = useState(false);
+  const open = Number(sp.get('id')) || null;
+  const setOpen = (id: number | null) => setSp(id ? { id: String(id) } : {}, { replace: true });
+  if (opts.error || list.error || logs.error)
+    return <LoadError error={opts.error || list.error || logs.error} onRetry={list.reload} />;
+  if (!opts.data || !list.data || !logs.data) return <Loading />;
+  const o = opts.data.grant;
+  const { rows, stats } = list.data;
+  const S = statusMap(o.status, TONES);
+  const bad = logs.data.filter((l) => l.anomalies.length);
+  const reload = () => {
+    list.reload();
+    logs.reload();
+  };
   const head = {
     title: '授权审计',
-    sub: '智能体、开发者、合作方用居民数据都要有授权：说清用途和依据，到期复审；超范围、夜间批量导出会标成异常',
+    live: true,
+    sub: `智能体、合作方、数据产品、运营人员用居民数据都要有授权：说清用途和依据，敏感信息要居民单独同意；到期前 ${o.review_days} 天自动复审，到期没续的自动回收；超范围、夜间批量导出系统当场暂停`,
     actions: (
-      <Seg
-        value={view}
-        onChange={setView}
-        items={[
-          { value: 'grants', label: '授权清单', count: grants.length },
-          { value: 'logs', label: '访问日志', count: logs.length },
-          { value: 'abnormal', label: '异常访问', count: bad.length },
-        ]}
-      />
+      <>
+        <Seg
+          value={view}
+          onChange={setView}
+          items={[
+            { value: 'grants', label: '授权清单', count: rows.length },
+            { value: 'logs', label: '访问日志', count: logs.data.length },
+            { value: 'abnormal', label: '异常访问', count: bad.length },
+          ]}
+        />
+        {me.can_write && (
+          <button className="btn primary" onClick={() => setAdding(true)}>
+            提交授权申请
+          </button>
+        )}
+      </>
     ),
     stats: [
-      { label: '生效中的授权', value: grants.filter((g) => g.status === 'active').length, unit: '条' },
+      { label: '生效中的授权', value: stats.active, unit: '条', foot: `暂停中 ${stats.paused} 条` },
+      { label: '待审批 / 复审', value: stats.todo, unit: '条', foot: '审批、续期要管理员' },
+      { label: '近 30 天读取', value: wan(stats.calls), unit: '条', foot: '访问日志按天汇总到昨天' },
       {
-        label: '待审批 / 复审',
-        value: grants.filter((g) => ['approve', 'review'].includes(g.status)).length,
-        unit: '条',
+        label: '近 30 天异常访问',
+        value: stats.abnormal,
+        unit: '次',
+        foot: Object.entries(stats.by_kind)
+          .filter(([, n]) => n)
+          .map(([k, n]) => `${SHORT[k] ?? k} ${n}`)
+          .join(' · '),
       },
-      { label: '近 30 天访问', value: wan(grants.reduce((s, g) => s + g.calls, 0)), unit: '次' },
-      { label: '异常访问', value: bad.length, unit: '次', foot: '超范围读取、夜间批量导出' },
     ],
   };
-
   return (
     <>
       {view === 'grants' ? (
         <ListPage
           key="grants"
           {...head}
-          stages={STAGES}
-          stageOf={(g) => (g.status === 'paused' ? 'active' : g.status)}
+          stages={stagesOf(o.stage_names, o.stages)}
+          stageOf={stageOf}
           flowTitle="授权流程"
           tabs={[
             { value: 'all', label: '全部' },
-            ...(['智能体', '开发者', '合作方'] as const).map((k) => ({
-              value: k,
-              label: k,
-              filter: (g: Grant) => g.kind === k,
-            })),
+            { value: 'agent', label: '自营智能体', filter: (g) => g.kind === 'agent' },
+            { value: 'listing', label: '第三方智能体', filter: (g) => g.kind === 'listing' },
+            { value: 'partner', label: '合作方', filter: (g) => g.kind === 'provider' || g.kind === 'partner' },
+            { value: 'product', label: '数据产品', filter: (g) => g.kind === 'product' },
+            { value: 'staff', label: '运营人员', filter: (g) => g.kind === 'staff' },
           ]}
-          search={(g) => `${g.id} ${g.who} ${g.data}`}
-          searchHint="搜使用方、数据"
-          rows={grants}
+          search={(g) => `${g.no} ${g.grantee} ${g.dataset_name} ${g.purpose}`}
+          searchHint="搜使用方、数据、用途"
+          rows={rows}
           onRow={(g) => setOpen(g.id)}
           columns={[
             {
               title: '使用方',
               render: (g) => (
                 <>
-                  <span className="cell-title">{g.who}</span>
+                  <span className="cell-title">{g.grantee}</span>
                   <span className="cell-sub">
-                    {g.kind} · <span className="mono">{g.id}</span>
+                    {o.kinds[g.kind]} · <span className="mono nowrap">{g.no}</span>
                   </span>
                 </>
               ),
@@ -229,196 +178,522 @@ export default function AuthAudit() {
               title: '数据',
               render: (g) => (
                 <>
-                  <span className="cell-title">{g.data}</span>
-                  <span className="cell-sub">{g.fields}</span>
+                  <span className="cell-title">{g.dataset_name}</span>
+                  <span className="cell-sub">{g.field_names.join('、')}</span>
                 </>
               ),
             },
             { title: '用途', render: (g) => <span className="sub">{g.purpose}</span> },
-            { title: '依据', render: (g) => BASIS[g.basis], nowrap: true },
-            { title: '有效期至', render: (g) => g.validTo, nowrap: true },
-            { title: '近 30 天调用', render: (g) => wan(g.calls), align: 'r' },
-            { title: '状态', render: (g) => <Status map={STATUS} value={g.status} /> },
+            { title: '依据', render: (g) => o.basis[g.basis] ?? '—', nowrap: true },
+            { title: '有效期至', render: (g) => g.valid_to ?? <span className="muted">—</span>, nowrap: true },
+            { title: '近 30 天读取', render: (g) => wan(g.calls30), align: 'r' },
+            {
+              title: '异常',
+              render: (g) =>
+                g.abnormal30 ? (
+                  <span className="danger-text">{g.abnormal30} 次</span>
+                ) : (
+                  <span className="muted">—</span>
+                ),
+              align: 'r',
+              nowrap: true,
+            },
+            { title: '状态', render: (g) => <Status map={S} value={g.status} /> },
           ]}
         />
       ) : (
         <ListPage
           key={view}
           {...head}
-          search={(l) => `${l.who} ${l.data} ${l.grant}`}
-          searchHint="搜使用方、数据"
-          rows={view === 'abnormal' ? bad : logs}
-          onRow={(l) => setOpen(l.grant)}
-          empty="没有异常访问"
+          tabs={[
+            { value: 'all', label: '全部' },
+            ...Object.entries(o.actions).map(([k, name]) => ({
+              value: k,
+              label: name,
+              filter: (l: Access) => l.action === k,
+            })),
+          ]}
+          search={(l) => `${l.grantee} ${l.dataset_name} ${l.grant_no}`}
+          searchHint="搜使用方、数据、授权编号"
+          rows={view === 'abnormal' ? bad : logs.data}
+          onRow={(l) => setOpen(l.grant_id)}
+          empty={view === 'abnormal' ? '近 30 天没有异常访问' : '近 30 天没有访问'}
           columns={[
-            { title: '时间', render: (l) => <span className="mono">{l.time}</span>, nowrap: true },
-            { title: '使用方', render: (l) => <span className="cell-title">{l.who}</span> },
-            { title: '数据', render: (l) => l.data, nowrap: true },
-            { title: '操作', render: (l) => l.action, nowrap: true },
+            { title: '时间', render: (l) => <span className="mono">{dt(l.at)}</span>, nowrap: true },
+            {
+              title: '使用方',
+              render: (l) => (
+                <>
+                  <span className="cell-title">{l.grantee}</span>
+                  <span className="cell-sub">{o.kinds[l.kind]}</span>
+                </>
+              ),
+            },
+            {
+              title: '数据 / 字段',
+              render: (l) => (
+                <>
+                  <span className="cell-title">{l.dataset_name}</span>
+                  <span className="cell-sub">
+                    {l.fields.join('、')}
+                    {l.extra.length > 0 && <span className="danger-text">（超出：{l.extra.join('、')}）</span>}
+                  </span>
+                </>
+              ),
+            },
+            { title: '操作', render: (l) => o.actions[l.action], nowrap: true },
             { title: '条数', render: (l) => l.count.toLocaleString('zh-CN'), align: 'r' },
-            { title: '对应授权', render: (l) => <span className="mono muted">{l.grant}</span>, nowrap: true },
+            { title: '对应授权', render: (l) => <span className="mono muted">{l.grant_no}</span>, nowrap: true },
             {
               title: '判断',
               render: (l) =>
-                l.abnormal ? <span className="danger-text small">{l.abnormal}</span> : <Tag tone="ok">正常</Tag>,
+                l.anomalies.length ? (
+                  <span className="danger-text small">{l.anomalies.map((k) => o.anomalies[k]).join('；')}</span>
+                ) : (
+                  <Tag tone="ok">正常</Tag>
+                ),
             },
           ]}
         />
       )}
-      {cur && (
-        <Sheet
-          title={`${cur.who} · ${cur.data}`}
-          width={620}
-          onClose={() => setOpen(null)}
-          extra={<Status map={STATUS} value={cur.status} />}
-          footer={(close) => (
-            <>
-              {['active', 'review'].includes(cur.status) && (
-                <button className="btn danger" onClick={() => setPause(true)}>
-                  暂停授权
-                </button>
-              )}
-              <div className="grow" />
-              <button className="btn" onClick={close}>
-                关闭
+      {open && <GrantSheet id={open} o={opts.data} onClose={() => setOpen(null)} changed={reload} />}
+      {adding && (
+        <ApplyModal
+          o={opts.data}
+          onClose={() => setAdding(false)}
+          onDone={(id) => {
+            reload();
+            setOpen(id);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+const SHORT: Record<string, string> = {
+  scope: '超范围',
+  rate: '超频',
+  night: '夜间导出',
+  export: '无权导出',
+  denied: '已拦截',
+};
+
+function GrantSheet({
+  id,
+  o,
+  onClose,
+  changed,
+}: {
+  id: number;
+  o: MdOptions;
+  onClose: () => void;
+  changed: () => void;
+}) {
+  const { me } = useSession();
+  const navigate = useNavigate();
+  const d = useLoad(() => api<Detail>(`/api/md/grants/${id}`), [id]);
+  const { act } = useAct(() => {
+    d.reload();
+    changed();
+  });
+  const g = o.grant;
+  const x = d.data;
+  const base = `/api/md/grants/${id}`;
+  const admin = g.approver_roles.includes(me.role);
+  const w = me.can_write;
+  const [amend, setAmend] = useState(false);
+  /** 到期前 review_days 天内的复审通过才续期；有效期中途的复审（整改后）只恢复生效 */
+  const atExpiry =
+    !!x?.valid_to && new Date(x.valid_to).getTime() - new Date(o.today).getTime() <= g.review_days * 86400000;
+  return (
+    <Sheet
+      title={x ? `${x.grantee} · ${x.dataset_name}` : '数据授权'}
+      width={640}
+      onClose={onClose}
+      extra={x && <Status map={statusMap(g.status, TONES)} value={x.status} />}
+      footer={(close) =>
+        x && (
+          <>
+            {w && ['active', 'review'].includes(x.status) && (
+              <ReasonButton
+                label="暂停授权"
+                title={`暂停「${x.grantee}」的授权`}
+                text="暂停后对方立即读不到这类数据，再访问会被拦截并记为异常；整改后转复审，复审通过才恢复。"
+                need="暂停原因"
+                danger
+                onOk={(note) => act(`${base}/pause`, { note }, '已暂停授权')}
+              />
+            )}
+            {x.kind === 'product' && (
+              <button className="btn" onClick={() => navigate(`/data/products?id=${x.grantee_id}`)}>
+                看数据产品
               </button>
-              {cur.status === 'apply' && (
-                <button
-                  className="btn primary"
-                  onClick={() => step(cur, { status: 'approve' }, '材料齐全，转审批', '已转审批')}
-                >
+            )}
+            <div className="grow" />
+            <button className="btn" onClick={close}>
+              关闭
+            </button>
+            {w && x.status === 'apply' && admin && (
+              <ReasonButton
+                label="驳回"
+                title="驳回授权申请"
+                text="按规则补不齐的（比如第三方要直接标识）直接驳回，使用方要重新提申请。"
+                need="驳回原因"
+                onOk={(note) => act(`${base}/decide`, { ok: false, note }, '已驳回')}
+              />
+            )}
+            {w && x.status === 'apply' && (
+              <>
+                <button className="btn" onClick={() => setAmend(true)}>
+                  修改申请
+                </button>
+                <button className="btn primary" onClick={() => act(`${base}/submit`, {}, '已转审批')}>
                   材料齐全，转审批
                 </button>
-              )}
-              {cur.status === 'approve' && (
-                <>
-                  <button
-                    className="btn"
-                    onClick={() =>
-                      step(
-                        cur,
-                        { status: 'revoke', reason: '申请的字段超出用途需要' },
-                        '驳回申请',
-                        '已驳回',
-                        '申请的字段超出用途需要',
-                      )
-                    }
-                  >
-                    驳回
-                  </button>
-                  <button
-                    className="btn primary"
-                    onClick={() =>
-                      step(cur, { status: 'active', validTo: '2027-11-09' }, '审批通过', '授权已生效，有效期一年')
-                    }
-                  >
-                    审批通过
-                  </button>
-                </>
-              )}
-              {cur.status === 'active' && (
-                <button
-                  className="btn primary"
-                  onClick={() => step(cur, { status: 'review' }, '发起复审', '已发起复审，使用方需说明近期用途')}
-                >
-                  发起复审
+              </>
+            )}
+            {w && x.status === 'approve' && admin && (
+              <>
+                <ReasonButton
+                  label="驳回"
+                  title="驳回授权申请"
+                  text="驳回后使用方要重新提申请。"
+                  need="驳回原因"
+                  onOk={(note) => act(`${base}/decide`, { ok: false, note }, '已驳回')}
+                />
+                <button className="btn primary" onClick={() => act(`${base}/decide`, { ok: true }, '授权已生效')}>
+                  审批通过
                 </button>
-              )}
-              {cur.status === 'review' && (
-                <>
-                  <button
-                    className="btn"
-                    onClick={() => step(cur, { status: 'revoke', reason: '复审不通过' }, '回收授权', '已回收')}
-                  >
-                    回收
-                  </button>
-                  <button
-                    className="btn primary"
-                    onClick={() =>
-                      step(cur, { status: 'active', validTo: '2027-11-15' }, '复审通过，续期一年', '已续期')
-                    }
-                  >
-                    复审通过，续期
-                  </button>
-                </>
-              )}
-              {cur.status === 'paused' && (
-                <>
-                  <button className="btn" onClick={() => step(cur, { status: 'revoke' }, '回收授权', '已回收')}>
-                    回收
-                  </button>
-                  <button
-                    className="btn primary"
-                    onClick={() => step(cur, { status: 'review', reason: undefined }, '整改后转复审', '已转复审')}
-                  >
-                    整改完成，转复审
-                  </button>
-                </>
-              )}
-            </>
-          )}
-        >
+              </>
+            )}
+            {w && x.status === 'active' && (
+              <button className="btn primary" onClick={() => act(`${base}/review`, {}, '已发起复审')}>
+                发起复审
+              </button>
+            )}
+            {w && ['review', 'paused'].includes(x.status) && (
+              <ReasonButton
+                label="回收"
+                title="回收授权"
+                text="回收后对方不能再读这类数据；要再用得重新申请。"
+                need="回收原因"
+                danger
+                onOk={(note) => act(`${base}/revoke`, { note }, '已回收')}
+              />
+            )}
+            {w && x.status === 'review' && admin && (
+              <FormButton
+                label={atExpiry ? '复审通过，续期' : '复审通过，恢复生效'}
+                title={
+                  atExpiry
+                    ? `复审通过，从 ${x.valid_to} 起续 ${g.months[g.third.includes(x.kind) ? 'third' : 'inside']} 个月`
+                    : `复审通过，恢复生效（有效期仍到 ${x.valid_to}）`
+                }
+                primary
+                fields={[{ key: 'note', label: '复审意见（近 30 天有异常访问时必填）', type: 'textarea' }]}
+                onOk={(v) => act(`${base}/renew`, { note: v.note }, atExpiry ? '已续期' : '已恢复生效')}
+              />
+            )}
+            {w && x.status === 'paused' && (
+              <ReasonButton
+                label="整改完成，转复审"
+                title="整改完成，转复审"
+                text="使用方说明整改情况后转复审，管理员复审通过才恢复生效。"
+                need="整改情况"
+                primary
+                onOk={(note) => act(`${base}/resume`, { note }, '已转复审')}
+              />
+            )}
+          </>
+        )
+      }
+    >
+      {d.error && <LoadError error={d.error} onRetry={d.reload} />}
+      {!x ? (
+        !d.error && <Loading />
+      ) : (
+        <>
           <Section title="走到哪一步">
             <FlowStrip
-              stages={STAGES}
-              current={cur.status === 'paused' ? 'active' : cur.status}
-              failed={cur.status === 'paused'}
+              stages={stagesOf(g.stage_names, g.stages)}
+              current={stageOf(x)}
+              failed={['paused', 'rejected'].includes(x.status)}
             />
-            {cur.reason && (
-              <div className={`notice-bar mt${cur.status === 'paused' ? ' danger' : ''}`}>
-                {cur.status === 'paused' ? '暂停原因' : '说明'}：{cur.reason}
+            {x.reason && (
+              <div className={`notice-bar mt${x.status === 'paused' ? ' danger' : ''}`}>
+                {x.status === 'paused' ? '暂停原因' : x.status === 'rejected' ? '驳回原因' : '回收原因'}：{x.reason}
               </div>
+            )}
+            {x.check.length > 0 && <div className="notice-bar mt">还不能批：{x.check.join('；')}</div>}
+            {x.status === 'approve' && !admin && !x.check.length && (
+              <div className="notice-bar mt">材料齐全，等管理员（合规负责人）审批</div>
             )}
           </Section>
           <Section title="授权内容">
             <KV
               items={{
-                授权编号: <span className="mono">{cur.id}</span>,
-                使用方: `${cur.who}（${cur.kind}）`,
-                数据: cur.data,
-                可用字段: cur.fields,
-                用途: cur.purpose,
-                依据: BASIS[cur.basis],
-                有效期至: cur.validTo,
-                '近 30 天调用': `${wan(cur.calls)} 次`,
+                授权编号: <span className="mono">{x.no}</span>,
+                使用方: `${x.grantee}（${g.kinds[x.kind]}）`,
+                数据: x.dataset_name,
+                可用字段: (
+                  <div className="chips">
+                    {x.field_names.map((f) => (
+                      <Tag key={f} tone={x.sensitive.includes(f) ? 'danger' : x.direct.includes(f) ? 'warn' : 'soft'}>
+                        {f}
+                        {x.sensitive.includes(f) ? ' · 敏感' : x.direct.includes(f) ? ' · 直接标识' : ''}
+                      </Tag>
+                    ))}
+                  </div>
+                ),
+                用途: x.purpose,
+                依据: g.basis[x.basis] ?? '—',
+                每日上限: `${x.daily_limit.toLocaleString('zh-CN')} 条`,
+                导出: x.export ? '可以导出' : '不能导出，只能查询 / 调用',
+                有效期: x.valid_to ? `${x.valid_from} 至 ${x.valid_to}` : '审批通过后生效',
+                '申请 / 审批': `${x.applicant}${x.approver ? ` / ${x.approver}` : ''}`,
               }}
             />
           </Section>
-          <Section title={`异常访问（${logs.filter((l) => l.grant === cur.id && l.abnormal).length}）`}>
-            {logs.some((l) => l.grant === cur.id && l.abnormal) ? (
+          {x.calls30 > 0 && (
+            <Section
+              title="近 30 天每天读取"
+              extra={<span className="muted small">访问日志是使用方那边发生的（模拟）</span>}
+            >
+              <LineChart
+                data={x.daily.map((v) => ({ label: v.day, 读取: v.count }))}
+                x="label"
+                series={[{ key: '读取', label: '读取条数' }]}
+                height={170}
+              />
+            </Section>
+          )}
+          <Section title={`近 30 天异常访问（${x.abnormal.length}）`}>
+            {x.abnormal.length ? (
               <ul className="list">
-                {logs
-                  .filter((l) => l.grant === cur.id && l.abnormal)
-                  .map((l) => (
-                    <li key={l.id}>
-                      <span className="mono muted small">{l.time}</span>
-                      <span className="li-main danger-text">{l.abnormal}</span>
-                    </li>
-                  ))}
+                {x.abnormal.map((l) => (
+                  <li key={l.id}>
+                    <span className="mono muted small">{dt(l.at)}</span>
+                    <span className="li-main">
+                      {g.actions[l.action]} {l.count.toLocaleString('zh-CN')} 条 ·{' '}
+                      <span className="danger-text">{l.anomalies.map((k) => g.anomalies[k]).join('；')}</span>
+                      {l.extra.length > 0 && <span className="muted">（读了 {l.extra.join('、')}）</span>}
+                    </span>
+                  </li>
+                ))}
               </ul>
             ) : (
               <p className="muted small">没有异常</p>
             )}
           </Section>
           <Section title="处理记录">
-            <Timeline items={cur.log.map((l, i) => ({ ...l, state: i === cur.log.length - 1 ? 'now' : 'done' }))} />
+            <Timeline items={timeline(x.events, dt)} />
           </Section>
-        </Sheet>
+        </>
       )}
-      {cur && pause && (
-        <Confirm
-          title={`暂停「${cur.who}」的授权`}
-          text="暂停后对方立即无法再读这类数据，智能体会改走兜底回答。"
-          okText="暂停"
-          danger
-          need="暂停原因"
-          onClose={() => setPause(false)}
-          onOk={(reason) => {
-            step(cur, { status: 'paused', reason }, '暂停授权', '已暂停授权', reason);
-            return Promise.resolve(true);
+      {x && amend && (
+        <ApplyModal
+          o={o}
+          init={x}
+          onClose={() => setAmend(false)}
+          onDone={() => {
+            d.reload();
+            changed();
           }}
         />
       )}
-    </>
+    </Sheet>
+  );
+}
+
+/** 提交申请；传 init 就是待补材料时按核对意见修改（使用方、数据类型不能改） */
+function ApplyModal({
+  o,
+  init,
+  onClose,
+  onDone,
+}: {
+  o: MdOptions;
+  init?: Grant;
+  onClose: () => void;
+  onDone: (id: number) => void;
+}) {
+  const g = o.grant;
+  const { act } = useAct(() => undefined);
+  const [kind, setKind] = useState(init?.kind ?? 'agent');
+  const [who, setWho] = useState(init?.grantee_id ? String(init.grantee_id) : '');
+  const [name, setName] = useState(init?.kind === 'partner' ? init.grantee : '');
+  const [dataset, setDataset] = useState(init?.dataset ?? 'resident');
+  const [fields, setFields] = useState<string[]>(init?.fields ?? []);
+  const [purpose, setPurpose] = useState(init?.purpose ?? '');
+  const [basis, setBasis] = useState(init?.basis ?? 'consent');
+  const [limit, setLimit] = useState(String(init?.daily_limit ?? 500));
+  const [exp, setExp] = useState(init?.export ?? false);
+  const fixed = !!init;
+  const ds = g.datasets[dataset];
+  const options = g.grantees[kind] ?? [];
+  const pick = (k: string) => {
+    setKind(k);
+    setWho('');
+    setExp(false);
+  };
+  return (
+    <Modal
+      title={init ? `修改申请 ${init.no}` : '提交数据授权申请'}
+      width={560}
+      onClose={onClose}
+      footer={(close) => (
+        <>
+          <button className="btn" onClick={close}>
+            取消
+          </button>
+          <button
+            className="btn primary"
+            disabled={(kind === 'partner' ? !name.trim() : !who) || !fields.length}
+            onClick={async () => {
+              if (init) {
+                const body = { fields, purpose, basis, daily_limit: Number(limit) || 0, export: exp };
+                const r = await act<{ check: string[] }>(`/api/md/grants/${init.id}/amend`, body, '已修改');
+                if (r) {
+                  close();
+                  onDone(init.id);
+                }
+                return;
+              }
+              const r = await act<{ id: number }>(
+                '/api/md/grants',
+                {
+                  kind,
+                  grantee_id: kind === 'partner' ? null : Number(who),
+                  name,
+                  dataset,
+                  fields,
+                  purpose,
+                  basis,
+                  daily_limit: Number(limit) || 0,
+                  export: exp,
+                },
+                '已提交，补齐材料后转审批',
+              );
+              if (r) {
+                close();
+                onDone(r.id);
+              }
+            }}
+          >
+            {init ? '保存' : '提交'}
+          </button>
+        </>
+      )}
+    >
+      <div className="form-grid">
+        <Field label="使用方类型">
+          <select className="select" value={kind} disabled={fixed} onChange={(e) => pick(e.target.value)}>
+            {Object.entries(g.kinds).map(([k, n]) => (
+              <option key={k} value={k}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="使用方" required>
+          {kind === 'partner' ? (
+            <input
+              className="input"
+              value={name}
+              disabled={fixed}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="机构全称"
+            />
+          ) : (
+            <select className="select" value={who} disabled={fixed} onChange={(e) => setWho(e.target.value)}>
+              <option value="">选择…</option>
+              {fixed && !options.some((x) => String(x.id) === who) && <option value={who}>{init?.grantee}</option>}
+              {options.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <Field label="数据">
+          <select
+            className="select"
+            value={dataset}
+            disabled={fixed}
+            onChange={(e) => {
+              setDataset(e.target.value);
+              setFields([]);
+            }}
+          >
+            {Object.entries(g.datasets).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="依据">
+          <select className="select" value={basis} onChange={(e) => setBasis(e.target.value)}>
+            {Object.entries(g.basis).map(([k, n]) => (
+              <option key={k} value={k}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field
+          label="要用的字段"
+          required
+          help="红色是敏感个人信息（要居民同意或法定职责），橙色是直接标识（第三方、数据产品不能用）"
+          full
+        >
+          <MultiChips
+            options={Object.entries(ds.fields).map(([k, n]) => ({
+              value: k,
+              label: (
+                <span className={ds.sensitive.includes(k) ? 'danger-text' : ds.direct.includes(k) ? 'warn-text' : ''}>
+                  {n}
+                </span>
+              ),
+            }))}
+            value={fields}
+            onChange={setFields}
+          />
+        </Field>
+        <Field label="用途" required full>
+          <input
+            className="input"
+            value={purpose}
+            onChange={(e) => setPurpose(e.target.value)}
+            placeholder="写清楚拿这些数据做什么"
+          />
+        </Field>
+        <Field label="每日上限（条）">
+          <input
+            className="input"
+            inputMode="numeric"
+            value={limit}
+            onChange={(e) => setLimit(e.target.value.replace(/\D/g, '').slice(0, 7))}
+          />
+        </Field>
+        <Field label="导出">
+          <label className="row small">
+            <input
+              type="checkbox"
+              checked={exp}
+              disabled={!g.export_kinds.includes(kind)}
+              onChange={(e) => setExp(e.target.checked)}
+            />
+            {g.export_kinds.includes(kind) ? '需要导出' : `${g.kinds[kind]}不能导出`}
+          </label>
+        </Field>
+      </div>
+      <p className="muted small mt">
+        有效期：平台内部 {g.months.inside} 个月、第三方 {g.months.third}{' '}
+        个月；第三方智能体只能用上架时申请过的数据。提交后系统按规则核对，齐全才转审批。
+      </p>
+    </Modal>
   );
 }
