@@ -16,6 +16,7 @@ mcp/
   hys_eldercare/        # W5
   hys_handoff/          # W6（B）
   hys_knowledge/        # W5：FAQ、通知与活动（B）
+  hys_medication/       # 8212；W4 用药提醒：list_medications、today_doses、add_medication（只记草稿，A4-39，D-121）
 ```
 
 每个服务是一个 Python 包（目录名用下划线，服务名仍叫 `hys-ticket` 这样），结构照 `hello/`：
