@@ -17,9 +17,7 @@
   min-height: 100vh;
   display: grid;
   place-items: center;
-  background:
-    radial-gradient(1200px 600px at 20% -10%, rgba(15, 123, 108, 0.16), transparent 60%),
-    radial-gradient(900px 500px at 110% 110%, rgba(48, 176, 199, 0.14), transparent 60%), var(--bg);
+  background: var(--bg);
   padding: 24px;
 }
 .login-card {
