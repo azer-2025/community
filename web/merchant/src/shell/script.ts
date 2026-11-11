@@ -63,7 +63,7 @@ function analysis(c: Ctx): Reply {
       `卖得最好的三样：\n\n${top.join('\n')}\n\n` +
       `建议：${hour(s.peakHour)} 前把${s.top[0]?.name ?? '热销品'}多备一些；取消了 ${s.cancelled} 单，可以看看是不是等太久。`,
     card: 'week',
-    link: { to: '/data', title: '接单分析', sub: '近 7 天趋势、时段、热销', icon: 'data' },
+    link: { to: '/analysis', title: '接单分析', sub: '近 7 天趋势、时段、热销', icon: 'data' },
   };
 }
 

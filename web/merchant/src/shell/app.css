@@ -4469,3 +4469,369 @@ i.mc-kpi {
     box-shadow: 0 0 0 1px rgba(60, 60, 67, 0.1);
   }
 }
+
+/* 手机页面不显示滚动条（居民端 base.css 同样全局隐藏） */
+.dm * {
+  scrollbar-width: none;
+}
+.dm *::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------- 经营：顶上「今天」的近 7 天，整块点进接单分析 ---------- */
+.mc-today {
+  display: block;
+  width: calc(100% - 32px);
+  margin-top: 10px;
+  text-align: left;
+}
+.mc-today .mc-bars {
+  height: 110px;
+}
+.mc-today-h {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.mc-today-h b {
+  font-size: calc(17px * var(--s));
+  font-weight: 600;
+}
+.mc-today-h small {
+  font-size: calc(13px * var(--s));
+  color: var(--l2);
+}
+.mc-today-h > span {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  font-size: calc(14px * var(--s));
+  color: var(--l2);
+}
+
+/* ---------- 社区：本店口碑（大众点评那样的评分卡） ---------- */
+.mc-score,
+.mc-score-sk {
+  display: block;
+  margin: 14px 16px 0;
+  border-radius: 22px;
+}
+.mc-score-sk {
+  height: 190px;
+}
+.mc-score {
+  padding: 18px 18px 16px;
+  background: var(--fill2);
+}
+.mc-score-h {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.mc-score-h > b {
+  font-size: calc(44px * var(--s));
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.mc-score-h > span {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.mc-score-h small {
+  font-size: calc(14px * var(--s));
+  color: var(--l2);
+}
+.mc-stars {
+  display: inline-flex;
+  gap: 2px;
+  color: rgba(60, 60, 67, 0.22);
+}
+.mc-stars svg {
+  fill: currentColor;
+}
+.mc-stars .on {
+  color: var(--warn);
+}
+.mc-score-subs {
+  display: flex;
+  gap: 18px;
+  margin-top: 14px;
+  font-size: calc(14px * var(--s));
+  color: var(--l2);
+}
+.mc-score-subs b {
+  color: var(--l1);
+  font-weight: 600;
+  margin-left: 2px;
+}
+.mc-score-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.mc-score-tags span,
+.mc-rv-tags span {
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: #fff;
+  font-size: calc(13px * var(--s));
+  color: var(--l2);
+}
+.mc-score-todo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 0.5px solid var(--line);
+  font-size: calc(15px * var(--s));
+  font-weight: 500;
+  text-align: left;
+}
+.mc-score-todo svg {
+  margin-left: auto;
+  color: var(--l3);
+}
+.mc-cseg {
+  margin: 20px 16px 0;
+  scroll-margin-top: 8px;
+}
+
+/* 笔记：两列瀑布流，文字封面 */
+.mc-notes {
+  columns: 2;
+  column-gap: 10px;
+  margin: 12px 16px 0;
+}
+.mc-nt {
+  display: inline-block;
+  width: 100%;
+  margin-bottom: 14px;
+  break-inside: avoid;
+  text-align: left;
+}
+.mc-nt-cv {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--c) 13%, #fff);
+  color: color-mix(in srgb, var(--c) 70%, #000);
+  font-size: calc(22px * var(--s));
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  text-align: center;
+  white-space: pre-line;
+}
+.mc-nt-cv em {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.85);
+  font-style: normal;
+  font-size: calc(11px * var(--s));
+  font-weight: 600;
+  color: var(--l1);
+  letter-spacing: 0;
+}
+.mc-nt > b {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 8px 4px 0;
+  font-size: calc(15px * var(--s));
+  font-weight: 600;
+  line-height: 1.35;
+}
+.mc-nt-by {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 6px 4px 0;
+  font-size: calc(12px * var(--s));
+  color: var(--l2);
+}
+.mc-nt-by i {
+  width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--c) 16%, #fff);
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 600;
+}
+.mc-nt-by small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: inherit;
+}
+.mc-nt-by > span {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+/* 点评 */
+.mc-rvs {
+  margin-top: 12px;
+}
+.mc-rv {
+  padding: 16px 0;
+}
+.mc-rv + .mc-rv {
+  border-top: 0.5px solid var(--line);
+}
+.mc-rv-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mc-rv-h > i {
+  width: 34px;
+  height: 34px;
+  border-radius: 17px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  font-style: normal;
+  font-size: calc(14px * var(--s));
+  font-weight: 600;
+  color: var(--l2);
+}
+.mc-rv-h > span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.mc-rv-h b {
+  font-size: calc(15px * var(--s));
+  font-weight: 600;
+}
+.mc-rv-h small {
+  margin-left: auto;
+  font-size: calc(13px * var(--s));
+  color: var(--l3);
+}
+.mc-rv p {
+  margin: 10px 0 0;
+  font-size: calc(15px * var(--s));
+  line-height: 1.5;
+}
+.mc-rv-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.mc-rv-reply {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff;
+  font-size: calc(14px * var(--s));
+  line-height: 1.5;
+  color: var(--l2);
+}
+.mc-rv-reply b {
+  color: var(--l1);
+  font-weight: 600;
+}
+.mc-rv-act {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* 讨论 */
+.mc-post {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: calc(100% - 32px);
+  margin: 12px 16px 0;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--fill2);
+  font-size: calc(15px * var(--s));
+  color: var(--l2);
+  text-align: left;
+}
+.mc-ths {
+  margin-top: 10px;
+}
+.mc-th {
+  display: block;
+  width: 100%;
+  padding: 14px 0;
+  text-align: left;
+}
+.mc-th + .mc-th {
+  border-top: 0.5px solid var(--line);
+}
+.mc-th-t {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mc-th-t em {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: #fff;
+  font-style: normal;
+  font-size: calc(12px * var(--s));
+  font-weight: 600;
+  color: var(--l2);
+}
+.mc-th-t em.on {
+  background: var(--brand-t, rgba(51, 112, 255, 0.1));
+  color: var(--brand, #3370ff);
+}
+.mc-th-t b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(16px * var(--s));
+  font-weight: 600;
+}
+.mc-th > small {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 6px;
+  font-size: calc(14px * var(--s));
+  line-height: 1.45;
+  color: var(--l2);
+}
+.mc-th-m {
+  display: flex;
+  align-items: center;
+  margin-top: 8px;
+  font-size: calc(13px * var(--s));
+  color: var(--l3);
+}
+.mc-th-m span {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
