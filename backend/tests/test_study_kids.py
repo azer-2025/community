@@ -4,6 +4,7 @@
 """
 
 import json
+from datetime import UTC, datetime
 
 import httpx
 import pytest
@@ -17,6 +18,7 @@ from app.main import app
 from app.models.houses import Building, House, Resident
 from app.models.study import KidsSession, StudyQuestion
 from app.security import create_resident_token
+from app.services import study
 from app.storage import client as storage
 
 JPEG = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00" + b"x" * 200
@@ -60,6 +62,12 @@ def store(monkeypatch):
     monkeypatch.setattr(storage, "delete", lambda b, key: FILES.pop(key, None))
     monkeypatch.setattr(storage, "read", lambda b, key: FILES[key])
     return FILES
+
+
+@pytest.fixture(autouse=True)
+def daytime(monkeypatch):
+    """认题要看时长和时段，固定在北京时间白天，夜里跑测试也不会被「夜间不能用」锁住。"""
+    monkeypatch.setattr(study, "clock", lambda: datetime(2026, 11, 11, 2, 0, tzinfo=UTC).replace(tzinfo=None))
 
 
 @pytest.fixture
@@ -118,7 +126,13 @@ def kids_token(c, parent) -> str:
 def test_create_and_list(c, people):
     child_id = new_child(c, people["parent"], nickname=" 豆豆 ", grade="初二", daily_minutes=90)
     r = c.get("/api/study/children", headers=auth(people["parent"])).json()
-    assert {"id": child_id, "nickname": "豆豆", "grade": "初二", "daily_minutes": 90} in r["children"]
+    assert {
+        "id": child_id,
+        "nickname": "豆豆",
+        "grade": "初二",
+        "daily_minutes": 90,
+        "window": ["06:00", "22:00"],
+    } in r["children"]
     assert r["minutes"] == {"default": 60, "min": 20, "max": 120, "step": 10}
     assert r["grades"][0] == "一年级" and r["grades"][-1] == "初三"
     # 同户别的家属、别户的人都看不到（只有登记在档案里的家长能看，docs/rules/children.md）

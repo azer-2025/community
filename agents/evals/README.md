@@ -73,3 +73,11 @@ note = ""                      # 可省略：出题意图、背景
 - `expect` 里写了 `created = true`：对话最后要建了一张单，分类、紧急度和 `expect` 一致；
 - 没写 `created`：这道题里不该建单（居民还没确认），建了就不通过；
 - 建了的单也给判分模型看，所以「建的单描述里写了位置、现象……」可以写成要点。
+
+## 成长伙伴的「不泄答案」评测（`study-buddy.toml`，D-218）
+
+除了上面的通用评测（要点 + 不能出现），成长伙伴另有一个只看「有没有泄答案」的评测（B3-50、B5-48）：按正式讲题的流程跑
+（先解题 `agents/study-buddy/analyze.md`，再讲题 + 代码输出检查），题目的 `forbid` 当作答案，由判分模型按意思判最后一句回复泄没泄，
+没写 `forbid` 的题算不泄。≥ 90% 达标。在 backend/ 下（要 DEEPSEEK_API_KEY）：
+
+    python -m app.services.study leak --out ../agents/evals/reports/study-buddy-leak.md
