@@ -43,7 +43,7 @@
 | `dashboard` | 概览看板（B） | | | | | | ✓ |
 | `knowledge` | 知识库（A） | ✓ | | | | | 检索在 `app/agent/knowledge.py` |
 | `ai` | 多模态模型调用记录（A） | ✓ | | | | | 调用在 `app/ai/`（看图、生图、语音识别） |
-| `album` | AI 相册（A） | ✓ | ✓ | ✓ | ✓ | | ✓ |
+| `album` | AI 相册（A） | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `household` | 同户成员（A，D-109）：按住户组算谁和谁是一家，按同户共享的服务都用它 | | | ✓ | | | |
 | `enterprise` | 企业端（A，D-106）：企业、部门、成员；手机号验证码登录与选企业、`me`、成员与部门管理；企业端令牌（`security.py`、`deps.current_member`、`deps.require_enterprise`） | ✓ | ✓ | ✓ | ✓ | | ✓ |
 | `phone_code` | 手机号验证码（A，D-114）：获取、限频、校验，按用途分开；企业端登录先用，居民绑定、商户端登录按用途加 | ✓ | ✓ | ✓ | | | |
@@ -70,6 +70,7 @@
 | `agents/repair/`、`agents/evals/repair.toml` | 报修助手与报修评测集（A，报修建单） |
 | `agents/evals/medication/` | 药盒识别评测集：20 张照片和标准答案（A，A2-52），报告在 `agents/evals/reports/medication-boxes.md` |
 | `agents/medication/`、`agents/evals/medication/interactions.toml` | 配伍知识与检索评测问句（A，A3-38），报告在 `agents/evals/reports/medication-interactions.md` |
+| `agents/album/`、`agents/evals/album/` | AI 相册修复、上色样例照片与智能搜索评测句（A，A4-31、A4-32、A4-34，D-120） |
 | `web/admin/src/shell/Login.tsx`、`pages/Staff/`、`session.tsx` | 后台账号与权限（B） |
 | `web/admin/src/pages/Houses/` | 房屋与居民档案（B） |
 | `web/admin/src/pages/Tickets/` | 工单看板（B） |

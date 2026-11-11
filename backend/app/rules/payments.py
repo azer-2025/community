@@ -22,4 +22,5 @@ CHANNELS = {
 BIZ = {
     "print": "AI 绘画冲印",
     "nearby": "附近店铺买单",
+    "album_fix": "AI 相册修复",
 }
