@@ -63,9 +63,9 @@ export default function Scan() {
   };
 
   return (
-    <div className="r-page">
+    <div className="r-page md-page">
       <NavBar title="拍药盒" />
-      <div className="r-scroll">
+      <div className="r-scroll md-scroll">
         <p className="md-tip">拍清楚药名那一面就能认；写着「用法用量」的那面也拍一下，吃法认得更准。说明书也可以拍。</p>
         <div className="md-shots">
           {SLOTS.slice(0, PHOTOS_MAX).map((label, i) => {
