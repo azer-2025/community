@@ -1,7 +1,7 @@
 """冲印单加「冲印商接单」时间和接单人（B4-64，D-219）。已付款的旧单就是待接单，不用改数据。
 
 Revision ID: 0033
-Revises: 0026
+Revises: 0032
 Create Date: 2026-11-11 10:22:06.074287
 
 """
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0033"
-down_revision: str | Sequence[str] | None = "0026"
+down_revision: str | Sequence[str] | None = "0032"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

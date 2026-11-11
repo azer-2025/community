@@ -23,14 +23,5 @@ export const PAGE_SIZE = 30;
 
 export const getInbox = (before?: number) => api<InboxPage>(`/api/notify/inbox${before ? `?before=${before}` : ''}`);
 
-/** 标已读接口返回 204，没有 JSON，不走 api() 的解析 */
-export const markRead = (id: number) => api204(`/api/notify/inbox/${id}/read`);
-export const markAllRead = () => api204('/api/notify/inbox/read-all');
-
-async function api204(path: string) {
-  await api<unknown>(path, { method: 'POST' }).catch((e: Error) => {
-    // 204 没有正文，api() 里 res.json() 会抛 SyntaxError：那是成功
-    if (e instanceof SyntaxError) return;
-    throw e;
-  });
-}
+export const markRead = (id: number) => api<void>(`/api/notify/inbox/${id}/read`, { method: 'POST' });
+export const markAllRead = () => api<void>('/api/notify/inbox/read-all', { method: 'POST' });

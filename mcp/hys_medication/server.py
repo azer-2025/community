@@ -1,6 +1,6 @@
 """hys-medication 用药提醒：家庭管家查在吃的药、今天吃没吃，对话里加药只记草稿（docs/mcp-tools/medication.md，D-108、D-121）。
 
-启动：cd mcp && python -m hys_medication.server    → http://127.0.0.1:8212/mcp
+启动：cd mcp && python -m hys_medication.server    → http://127.0.0.1:8213/mcp
 """
 
 import os
@@ -108,5 +108,5 @@ if __name__ == "__main__":
     server.run(
         "streamable-http",
         host=os.environ.get("MCP_HOST", "127.0.0.1"),
-        port=int(os.environ.get("MEDICATION_PORT", "8212")),
+        port=int(os.environ.get("MEDICATION_PORT", "8213")),
     )

@@ -18,7 +18,7 @@ mcp/
   hys_eldercare/        # W5
   hys_handoff/          # W6（B）
   hys_knowledge/        # W5：FAQ、通知与活动（B）
-  hys_medication/       # 8212；W4 用药提醒：list_medications、today_doses、add_medication（只记草稿，A4-39，D-121）
+  hys_medication/       # 8213；W4 用药提醒：list_medications、today_doses、add_medication（只记草稿，A4-39，D-121）
   hys_life/             # 8216；生活服务：查服务、比价、预约草稿（B3-42，D-216）
 ```
 

@@ -79,5 +79,7 @@ export async function api<T = unknown>(path: string, init: RequestInit & { json?
     const msg = detailMessage((data as { detail?: unknown }).detail);
     throw new ApiError(res.status, msg || (res.status >= 500 ? '服务暂时出了点问题，请稍后再试' : '请求没有成功'));
   }
+  // 204（删除、标已读这类）没有正文
+  if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
