@@ -1,0 +1,5 @@
+# 用药助手：家庭管家里管用药的这部分，回答「今天药吃了没」「在吃什么药」，说要加药时记成草稿让本人到页面核对（AI 用药提醒 · A，D-108、D-121）。
+# 家庭管家（agents/home-butler/，B）接用药时把这三个工具和下面提示词里「用药」几段并进去。
+# 评测：cd backend && python -m app.agent.medication_dialog（题目 agents/evals/medication.toml，模拟数据 agents/evals/medication/dialog.toml）
+name = "用药助手"
+tools = ["list_medications", "today_doses", "add_medication"]

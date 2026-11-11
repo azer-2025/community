@@ -2,12 +2,13 @@
 
 规则见 docs/rules/medication.md。药都记在吃药的人（居民）名下；同户成员可以帮着加，记下是谁加的。
 识别结果（medication_scan）只是草稿，居民核对确认后才建药（medication）和提醒计划（medication_plan）。
-服药记录（medication_dose）由到点提醒生成（A4-36），一期这次只建表。
+服药记录（medication_dose）由到点提醒生成（A4-36），打电话记在 medication_call（A4-36、A4-37），
+电话里怎么称呼记在 medication_profile（A5-37）。管家对话里记下的药也是一条识别记录（source=chat），同样要本人核对（D-121）。
 """
 
 from datetime import date, datetime
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, String
+from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ..db import Base
@@ -35,6 +36,9 @@ class MedicationScan(Base):
     cost_yuan: Mapped[float] = mapped_column(Float, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     medication_id: Mapped[int | None] = mapped_column(ForeignKey("medication.id"))
+    source: Mapped[str] = mapped_column(
+        String(10), default="photo", server_default="photo"
+    )  # photo 拍药盒、chat 管家记下的
 
 
 class Medication(Base):
@@ -59,6 +63,10 @@ class Medication(Base):
     start_date: Mapped[date] = mapped_column(Date)
     end_date: Mapped[date | None] = mapped_column(Date)  # 疗程结束日，长期吃的是空（A3-36 按规格算）
     stopped_at: Mapped[datetime | None] = mapped_column(DateTime)
+    # 续药（A5-38）：stock_date 那天手上有 stock 这么多（单位同 dose_unit）；没填的按开始那天有一盒算
+    stock: Mapped[float | None] = mapped_column(Float)
+    stock_date: Mapped[date | None] = mapped_column(Date)
+    refill_reminded_on: Mapped[date | None] = mapped_column(Date)  # 这一轮提醒过续药的日子（北京日期）
 
 
 class MedicationPlan(Base):
@@ -70,6 +78,7 @@ class MedicationPlan(Base):
     at: Mapped[str] = mapped_column(String(5))  # 北京时间 HH:MM
     dose: Mapped[float | None] = mapped_column(Float)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime | None] = mapped_column(DateTime, default=utcnow)  # 从这以后的时间才提醒（A4-36）
 
 
 # 服药记录的状态：等着吃 → 吃了 / 没吃
@@ -89,4 +98,32 @@ class MedicationDose(Base):
     status: Mapped[str] = mapped_column(String(10), default=PENDING)
     recorded_at: Mapped[datetime | None] = mapped_column(DateTime)
     recorded_by: Mapped[int | None] = mapped_column(ForeignKey("resident.id"))
-    method: Mapped[str] = mapped_column(String(10), default="")  # button、phone、family
+    method: Mapped[str] = mapped_column(String(10), default="")  # rules.TAKE_METHODS 的键；记没吃的是空
+    reminded_at: Mapped[datetime | None] = mapped_column(DateTime)  # 发过到点消息的时间（A4-36）
+
+
+class MedicationCall(Base):
+    """一通提醒电话（A4-36、A4-37）：同一个人同一个提醒时间（due_at）最多打 rules.CALL_MAX 通，按键由服务商回调写回。"""
+
+    __tablename__ = "medication_call"
+    __table_args__ = (Index("ix_medication_call_due", "resident_id", "due_at"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"))
+    due_at: Mapped[datetime] = mapped_column(DateTime)  # 哪个提醒时间（UTC），和 medication_dose.due_at 对上
+    phone: Mapped[str] = mapped_column(String(20))
+    script: Mapped[str] = mapped_column(Text)  # 电话里念的话（rules 的念法）
+    speech_rate: Mapped[int] = mapped_column(Integer)
+    called_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    key: Mapped[str] = mapped_column(String(10), default="")  # 1 已经吃了、2 等一会儿、none 没接；空是还没回调
+    answered_at: Mapped[datetime | None] = mapped_column(DateTime)  # 回调时间
+
+
+class MedicationProfile(Base):
+    """电话里怎么称呼（A5-37）：性别（rules.GENDERS）和自己填的称呼。本人和能帮着改的家人都能改。"""
+
+    __tablename__ = "medication_profile"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), unique=True)
+    gender: Mapped[str] = mapped_column(String(10), default="")
+    call_name: Mapped[str] = mapped_column(String(20), default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

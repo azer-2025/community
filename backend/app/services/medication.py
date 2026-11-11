@@ -10,6 +10,12 @@
 识别准不准用 agents/evals/medication/ 的 20 盒照片测，在 backend 下（要 DASHSCOPE_API_KEY，数据库先迁移）：
 
     python -m app.services.medication boxes --out ../agents/evals/reports/medication-boxes.md
+
+到点提醒（A4-36～A4-38，定时任务 `medication.remind` 每分钟一次）：到点建服药记录、发公众号消息和站内信 →
+30 分钟没点「已经吃了」打电话到本人手机（22:00～7:00 不打）→ 按 1 记吃了，按 2 或没接 10 分钟后再打，最多 2 次 →
+到点 2 小时还没记就记「没吃」，连着 2 次没吃告诉家属。电话里怎么称呼、怎么念见 `voice_script`（A5-37）。
+续药（A5-38，`medication.refill` 每天 10:00）：按一盒多少、每天吃的量算还能吃几天，快吃完了提醒一次。
+管家对话里说要加药（A4-39，D-121）：`draft` 记成一条待核对的草稿（识别记录 source=chat），本人在页面核对确认才生效。
 """
 
 import argparse
@@ -25,7 +31,7 @@ from pathlib import Path
 
 import httpx
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from ..agent import medication as interactions
@@ -33,13 +39,24 @@ from ..ai import vision
 from ..ai.client import AiError
 from ..config import AGENTS_DIR
 from ..models.houses import Resident
-from ..models.medication import Medication, MedicationConsent, MedicationDose, MedicationPlan, MedicationScan
+from ..models.medication import (
+    MISSED,
+    PENDING,
+    TAKEN,
+    Medication,
+    MedicationCall,
+    MedicationConsent,
+    MedicationDose,
+    MedicationPlan,
+    MedicationProfile,
+    MedicationScan,
+)
 from ..models.storage import StoredFile
 from ..rules import medication as rules
 from ..storage import client as storage
 from ..storage.buckets import BUCKETS
-from ..timeutil import cn_day_start, cn_today, utcnow
-from . import elders, household
+from ..timeutil import cn_date, cn_day_start, cn_iso, cn_today, utcnow
+from . import elders, household, jobs, notify
 from . import storage as uploads
 
 SERVICE = "medication"
@@ -448,9 +465,11 @@ def taking(db: Session, patient: Resident, day: date | None = None) -> list[Medi
     )
 
 
-def medications(db: Session, patient: Resident) -> list[tuple[Medication, list[MedicationPlan]]]:
-    """在吃的药（今天还在疗程里、没停的），新加的在前，带提醒计划。"""
-    meds = taking(db, patient)
+def medications(
+    db: Session, patient: Resident, day: date | None = None
+) -> list[tuple[Medication, list[MedicationPlan]]]:
+    """在吃的药（这一天还在疗程里、没停的，默认今天），新加的在前，带提醒计划。"""
+    meds = taking(db, patient, day)
     plans = db.scalars(
         select(MedicationPlan)
         .where(MedicationPlan.medication_id.in_([m.id for m in meds]), MedicationPlan.active)
@@ -470,11 +489,26 @@ def due_at(day: date, at: str) -> datetime:
     return cn_day_start(day) + timedelta(hours=hour, minutes=minute)
 
 
-def today(db: Session, patient: Resident) -> dict:
-    """今天的服药安排：按提醒时刻分组，每组的药和吃没吃（服药记录由到点提醒生成，A4-36 之前都是「等着吃」）。"""
-    day = cn_today()
+def slot_state(statuses: list[str], reminded: bool, calls: int) -> str:
+    """一个提醒时间的状态（居民端「今天的安排」）：taken 已吃、missed 没吃、called 打过电话、reminded 发过消息、pending 还没提醒。
+    几样药一起吃，都记了吃了才算吃了，有一样没吃就是没吃。"""
+    if statuses and all(s == TAKEN for s in statuses):
+        return "taken"
+    if MISSED in statuses:
+        return "missed"
+    if calls:
+        return "called"
+    return "reminded" if reminded else "pending"
+
+
+def today(db: Session, patient: Resident, now: datetime | None = None) -> dict:
+    """今天的服药安排：按提醒时刻分组，每组的药、吃没吃、提醒到哪一步（发了消息、打了几次电话），
+    加上最近连着几次没吃（家属看到要提示）和快吃完要续的药。"""
+    now = now or utcnow()
+    day = cn_date(now)
     slots: dict[str, list[tuple[Medication, MedicationPlan]]] = {}
-    for med, plans in medications(db, patient):
+    meds = medications(db, patient, day)
+    for med, plans in meds:
         for p in plans:
             slots.setdefault(p.at, []).append((med, p))
     doses = db.scalars(
@@ -484,12 +518,22 @@ def today(db: Session, patient: Resident) -> dict:
             MedicationDose.due_at < cn_day_start(day + timedelta(days=1)),
         )
     ).all()
-    status = {(d.plan_id, d.due_at): d for d in doses}
+    status = {(d.medication_id, d.due_at): d for d in doses}
+    calls = db.scalars(
+        select(MedicationCall).where(
+            MedicationCall.resident_id == patient.id,
+            MedicationCall.due_at >= cn_day_start(day),
+            MedicationCall.due_at < cn_day_start(day + timedelta(days=1)),
+        )
+    ).all()
     out = []
     for at in sorted(slots):
-        items = []
+        due = due_at(day, at)
+        items, found = [], []
         for med, p in slots[at]:
-            d = status.get((p.id, due_at(day, at)))
+            d = status.get((med.id, due))
+            if d is not None:
+                found.append(d)
             items.append(
                 {
                     "medication_id": med.id,
@@ -497,11 +541,28 @@ def today(db: Session, patient: Resident) -> dict:
                     "dose": p.dose,
                     "dose_unit": med.dose_unit,
                     "timing": med.timing,
-                    "status": d.status if d else "pending",
+                    "status": d.status if d else PENDING,
                 }
             )
-        out.append({"at": at, "items": items})
-    return {"date": day.isoformat(), "slots": out}
+        slot_calls = [c for c in calls if c.due_at == due]
+        taken = [d for d in found if d.status == TAKEN and d.recorded_at]
+        out.append(
+            {
+                "at": at,
+                "state": slot_state([i["status"] for i in items], any(d.reminded_at for d in found), len(slot_calls)),
+                "calls": len(slot_calls),
+                "reminded_at": cn_iso(min((d.reminded_at for d in found if d.reminded_at), default=None)),
+                "taken_at": cn_iso(max((d.recorded_at for d in taken), default=None)),
+                "method": taken[-1].method if taken else "",
+                "items": items,
+            }
+        )
+    refills = []
+    for med, _ in meds:
+        left = needs_refill(med, day)
+        if left is not None:
+            refills.append({"medication_id": med.id, "name": med.name, "days_left": left})
+    return {"date": day.isoformat(), "slots": out, "missed_streak": missed_streak(db, patient.id), "refills": refills}
 
 
 def history(db: Session, med: Medication, days: int = 7) -> list[MedicationDose]:
@@ -514,6 +575,637 @@ def history(db: Session, med: Medication, days: int = 7) -> list[MedicationDose]
             .order_by(MedicationDose.due_at)
         )
     )
+
+
+# ---- 电话里的称呼和念法（A5-37）----
+
+COMPOUND_SURNAMES = (
+    "欧阳", "司马", "诸葛", "上官", "东方", "皇甫", "尉迟", "公孙", "慕容", "令狐", "长孙", "宇文", "夏侯", "端木", "南宫", "独孤",
+)  # fmt: skip
+CN_DIGITS = "零一二三四五六七八九"
+HALF_UNITS = ("片", "粒", "袋", "支", "贴")  # 能说「半片」「一袋半」的；毫升、克这些念小数
+
+
+def surname(name: str) -> str:
+    name = name.strip()
+    return name[:2] if name[:2] in COMPOUND_SURNAMES else name[:1]
+
+
+def call_name(name: str, gender: str, age: int | None, custom: str = "") -> str:
+    """电话和消息里怎么称呼（规则「电话里的称呼」）：自己填了用填的；知道性别按年龄叫「王奶奶」「张阿姨」；不知道性别叫全名。"""
+    if custom.strip():
+        return custom.strip()
+    if gender not in ("female", "male"):
+        return name.strip()
+    age = rules.CALL_NAME_UNKNOWN_AGE if age is None else age
+    for least, female, male in rules.CALL_NAMES:
+        if age >= least:
+            return surname(name) + (female if gender == "female" else male)
+    raise ValueError(f"称呼规则没有覆盖 {age} 岁")
+
+
+def spoken_int(n: int) -> str:
+    """0～99 念成汉字：十二、二十、九十九；更大的照阿拉伯数字（TTS 会念）。"""
+    if not 0 <= n < 100:
+        return str(n)
+    if n < 10:
+        return CN_DIGITS[n]
+    tens, ones = divmod(n, 10)
+    return ("" if tens == 1 else CN_DIGITS[tens]) + "十" + (CN_DIGITS[ones] if ones else "")
+
+
+def spoken_count(n: int) -> str:
+    """量词前的数：2 念「两」（两片、两点）。"""
+    return "两" if n == 2 else spoken_int(n)
+
+
+def spoken_dose(dose: float | None, unit: str) -> str:
+    """一片、半片、一片半、两粒、七点五毫升；外用适量的念「适量」。"""
+    if dose is None:
+        return "适量"
+    unit = rules.DOSE_UNIT_SPOKEN.get(unit, unit)
+    whole = int(dose)
+    frac = round(dose - whole, 3)
+    if frac == 0:
+        return spoken_count(whole) + unit
+    if frac == 0.5 and unit in HALF_UNITS:
+        return f"半{unit}" if whole == 0 else f"{spoken_count(whole)}{unit}半"
+    decimals = f"{dose:g}".split(".")[1]
+    return f"{spoken_int(whole)}点{''.join(CN_DIGITS[int(c)] for c in decimals)}{unit}"
+
+
+def spoken_time(at: str) -> str:
+    """08:00 → 早上八点，12:30 → 中午十二点半，20:05 → 晚上八点零五分。"""
+    hour, minute = map(int, at.split(":"))
+    period = (
+        "夜里" if hour < 5 else "早上" if hour < 9 else "上午" if hour < 12 else "中午" if hour < 13 else "下午"
+        if hour < 18 else "晚上"
+    )  # fmt: skip
+    h12 = hour if hour <= 12 else hour - 12
+    h12 = 12 if h12 == 0 else h12
+    tail = "" if minute == 0 else "半" if minute == 30 else f"{'零' if minute < 10 else ''}{spoken_int(minute)}分"
+    return f"{period}{spoken_count(h12)}点{tail}"
+
+
+@dataclass
+class SlotItem:
+    name: str
+    dose: float | None
+    dose_unit: str
+    timing: str
+
+
+def voice_script(call: str, at: str, items: list[SlotItem]) -> str:
+    """提醒电话里念的话（规则「电话里的念法」）：句子短，先叫人，再说几点、吃什么、吃多少，最后说按键。"""
+    lines = [f"{call}，您好。", "我是社区的用药提醒。", f"现在{spoken_time(at)}了。", "该吃药了。"]
+    for it in items:
+        lines.append(f"{it.name}，吃{spoken_dose(it.dose, it.dose_unit)}。")
+        if it.timing:
+            lines.append(f"要{rules.TIMINGS[it.timing]}吃。")
+    lines += ["吃好了，请按1。", "等一会儿再吃，请按2。"]
+    return "".join(lines)
+
+
+def dose_text(dose: float | None, unit: str) -> str:
+    return "适量" if dose is None else f"{dose:g}{unit}"
+
+
+def message_text(call: str, at: str, items: list[SlotItem]) -> str:
+    """到点的公众号消息、站内信：一句话说清几点、哪几样、每样多少。"""
+    meds = "；".join(
+        f"{it.name} {dose_text(it.dose, it.dose_unit)}{f'（{rules.TIMINGS[it.timing]}）' if it.timing else ''}"
+        for it in items
+    )
+    return (
+        f"{call}，{at} 该吃药了：{meds}。吃好了点开记一下，没记的话 {rules.CALL_AFTER_MINUTES} 分钟后会打电话提醒您。"
+    )
+
+
+def profile_of(db: Session, patient: Resident) -> MedicationProfile | None:
+    return db.scalar(select(MedicationProfile).where(MedicationProfile.resident_id == patient.id))
+
+
+def age_of(db: Session, patient: Resident) -> int | None:
+    elder = elders.elder_of(db, patient.id)
+    return elder.age if elder else None
+
+
+def call_name_of(db: Session, patient: Resident) -> str:
+    p = profile_of(db, patient)
+    return call_name(patient.name, p.gender if p else "", age_of(db, patient), p.call_name if p else "")
+
+
+def voice_out(db: Session, patient: Resident) -> dict:
+    """「电话提醒」页：现在怎么称呼、选的性别和自己填的称呼、示例话术、语速。"""
+    p = profile_of(db, patient)
+    call = call_name_of(db, patient)
+    slots: dict[str, list[SlotItem]] = {}
+    for med, plans in medications(db, patient):
+        for pl in plans:
+            slots.setdefault(pl.at, []).append(SlotItem(med.name, pl.dose, med.dose_unit, med.timing))
+    at = min(slots, default="08:00")
+    sample = slots.get(at) or [SlotItem("降压药", 1, "片", "after_meal")]
+    return {
+        "gender": p.gender if p else "",
+        "custom": p.call_name if p else "",
+        "age": age_of(db, patient),
+        "call_name": call,
+        "phone_tail": patient.phone[-4:],
+        "sample": voice_script(call, at, sample),
+        "speech_rate": rules.VOICE_SPEECH_RATE,
+        "play_count": rules.VOICE_PLAY_COUNT,
+        "genders": rules.GENDERS,
+    }
+
+
+def set_voice(db: Session, me: Resident, patient: Resident, gender: str, custom: str) -> None:
+    """改电话里的称呼：本人和能帮着改的家人都能改（patient 已经过 patient_of 核对）。"""
+    if gender not in rules.GENDERS:
+        raise HTTPException(400, "性别选女、男或不说")
+    custom = custom.strip()
+    if len(custom) > rules.CALL_NAME_MAX:
+        raise HTTPException(400, f"称呼不超过 {rules.CALL_NAME_MAX} 个字")
+    p = profile_of(db, patient)
+    if p is None:
+        p = MedicationProfile(resident_id=patient.id)
+        db.add(p)
+    p.gender, p.call_name, p.updated_at = gender, custom, utcnow()
+    if me.id != patient.id:
+        notify.send(
+            db,
+            biz=SERVICE,
+            title="家人改了用药提醒的称呼",
+            body=f"{me.name}把提醒电话里对您的称呼改成了「{call_name_of(db, patient)}」。",
+            link="/s/medication/voice",
+            resident=patient,
+        )
+    db.commit()
+
+
+# ---- 到点提醒、打电话、记没吃、告诉家属（A4-36～A4-38）----
+
+
+def _cn_hm(now: datetime) -> str:
+    return (now + timedelta(hours=8)).strftime("%H:%M")
+
+
+def quiet(now: datetime) -> bool:
+    """22:00～7:00 只发消息不打电话（北京时间）。"""
+    hm = _cn_hm(now)
+    return hm >= rules.QUIET_START or hm < rules.QUIET_END
+
+
+def _consented(db: Session) -> set[int]:
+    return set(
+        db.scalars(select(MedicationConsent.resident_id).where(MedicationConsent.version == rules.CONSENT_VERSION))
+    )
+
+
+def make_doses(db: Session, now: datetime) -> int:
+    """今天已经到点的提醒时间建服药记录（等着吃）。只建计划建好以后的时间，已有的（提前点了吃了的）不重复建。"""
+    day = cn_date(now)
+    rows = db.execute(
+        select(MedicationPlan, Medication)
+        .join(Medication, MedicationPlan.medication_id == Medication.id)
+        .where(
+            MedicationPlan.active,
+            Medication.stopped_at.is_(None),
+            Medication.as_needed.is_(False),
+            Medication.start_date <= day,
+            or_(Medication.end_date.is_(None), Medication.end_date >= day),
+        )
+    ).all()
+    agreed = _consented(db)
+    start, end = cn_day_start(day), cn_day_start(day + timedelta(days=1))
+    have = set(
+        db.execute(
+            select(MedicationDose.medication_id, MedicationDose.due_at).where(
+                MedicationDose.due_at >= start, MedicationDose.due_at < end
+            )
+        ).all()
+    )
+    made = 0
+    for plan, med in rows:
+        due = due_at(day, plan.at)
+        if med.resident_id not in agreed or due > now or (med.id, due) in have:
+            continue
+        if plan.created_at is not None and due < plan.created_at:
+            continue
+        db.add(MedicationDose(plan_id=plan.id, medication_id=med.id, resident_id=med.resident_id, due_at=due))
+        have.add((med.id, due))
+        made += 1
+    db.flush()
+    return made
+
+
+def _slots(doses: list[MedicationDose]) -> dict[tuple[int, datetime], list[MedicationDose]]:
+    """按（人、提醒时间）分组：同一个时间的几样药合成一条消息、一通电话。"""
+    out: dict[tuple[int, datetime], list[MedicationDose]] = {}
+    for d in doses:
+        out.setdefault((d.resident_id, d.due_at), []).append(d)
+    return out
+
+
+def _items(db: Session, doses: list[MedicationDose]) -> list[SlotItem]:
+    items = []
+    for d in doses:
+        med = db.get(Medication, d.medication_id)
+        plan = db.get(MedicationPlan, d.plan_id)
+        items.append(SlotItem(med.name, plan.dose if plan else med.dose, med.dose_unit, med.timing))
+    return items
+
+
+def _hm(due: datetime) -> str:
+    return _cn_hm(due)
+
+
+def send_reminders(db: Session, now: datetime) -> int:
+    """到点发公众号消息和站内信，同一次只发一回；到点超过 REMIND_LATE_MAX 的不补发。"""
+    doses = db.scalars(
+        select(MedicationDose).where(
+            MedicationDose.status == PENDING,
+            MedicationDose.reminded_at.is_(None),
+            MedicationDose.due_at <= now,
+            MedicationDose.due_at > now - timedelta(minutes=rules.REMIND_LATE_MAX_MINUTES),
+        )
+    ).all()
+    sent = 0
+    for (resident_id, due), group in _slots(list(doses)).items():
+        patient = db.get(Resident, resident_id)
+        notify.send(
+            db,
+            biz=SERVICE,
+            title="该吃药了",
+            body=message_text(call_name_of(db, patient), _hm(due), _items(db, group)),
+            link="/s/medication",
+            channels=rules.REMIND_CHANNELS,
+            resident=patient,
+        )
+        for d in group:
+            d.reminded_at = now
+        sent += 1
+    db.flush()
+    return sent
+
+
+def calls_of(db: Session, resident_id: int, due: datetime) -> list[MedicationCall]:
+    return list(
+        db.scalars(
+            select(MedicationCall)
+            .where(MedicationCall.resident_id == resident_id, MedicationCall.due_at == due)
+            .order_by(MedicationCall.id)
+        )
+    )
+
+
+def place_calls(db: Session, now: datetime) -> int:
+    """发了消息 30 分钟还没吃的打电话；按 2 或没接 10 分钟后再打，最多 2 次；夜里不打。"""
+    if quiet(now):
+        return 0
+    doses = db.scalars(
+        select(MedicationDose).where(
+            MedicationDose.status == PENDING,
+            MedicationDose.reminded_at.is_not(None),
+            MedicationDose.reminded_at <= now - timedelta(minutes=rules.CALL_AFTER_MINUTES),
+            MedicationDose.due_at > now - timedelta(minutes=rules.MISSED_AFTER_MINUTES),
+        )
+    ).all()
+    placed = 0
+    for (resident_id, due), group in _slots(list(doses)).items():
+        calls = calls_of(db, resident_id, due)
+        if len(calls) >= rules.CALL_MAX:
+            continue
+        if calls:
+            last = calls[-1]
+            if last.key == "1" or now < (last.answered_at or last.called_at) + timedelta(
+                minutes=rules.CALL_RETRY_MINUTES
+            ):
+                continue
+        patient = db.get(Resident, resident_id)
+        if not patient.phone:
+            continue
+        script = voice_script(call_name_of(db, patient), _hm(due), _items(db, group))
+        notify.send(db, biz=SERVICE, title="用药提醒电话", body=script, channels=("voice",), resident=patient)
+        db.add(
+            MedicationCall(
+                resident_id=resident_id,
+                due_at=due,
+                phone=patient.phone,
+                script=script,
+                speech_rate=rules.VOICE_SPEECH_RATE,
+                called_at=now,
+            )
+        )
+        placed += 1
+    db.flush()
+    return placed
+
+
+def missed_streak(db: Session, resident_id: int) -> int:
+    """最近连着几次没吃：按提醒时间从近到远数，一个时间有一样记了没吃就算这次没吃，碰到吃了的停。还没到时候的不算。"""
+    doses = db.scalars(
+        select(MedicationDose)
+        .where(MedicationDose.resident_id == resident_id, MedicationDose.status != PENDING)
+        .order_by(MedicationDose.due_at.desc())
+        .limit(40)
+    ).all()
+    streak = 0
+    for _, group in _slots(list(doses)).items():  # dict 保持插入顺序：从近到远
+        if not any(d.status == MISSED for d in group):
+            break
+        streak += 1
+    return streak
+
+
+def tell_family(db: Session, patient: Resident, streak: int) -> int:
+    """连着没吃告诉家属（D-108）：老人档案里登记的家属联系人，绑定过的发站内信和公众号消息，没绑定的发短信；
+    没登记家属联系人的发给同户成员。返回发了几个人。"""
+    title = f"{patient.name}连着 {streak} 次没吃药"
+    body = (
+        f"{patient.name}最近连着 {streak} 次到点提醒吃药，都没记吃了。方便的话打个电话问问，"
+        "也可能是吃了忘了记。这条只告诉家人，不会通知物业。"
+    )
+    link = f"/s/medication?p={patient.id}"
+    contacts = elders.family_contacts(db, patient.id)
+    told = 0
+    if contacts:
+        for c in contacts:
+            r = db.scalars(
+                select(Resident).where(Resident.phone == c.phone, Resident.activated).order_by(Resident.id)
+            ).first()
+            if r is not None and r.id != patient.id:
+                can = can_see(db, r, patient)
+                notify.send(
+                    db,
+                    biz=SERVICE,
+                    title=title,
+                    body=body,
+                    link=link if can else "",
+                    channels=rules.FAMILY_CHANNELS,
+                    resident=r,
+                )
+            else:
+                notify.send(
+                    db, biz=SERVICE, title=title, body=body, channels=rules.FAMILY_UNBOUND_CHANNELS, phone=c.phone
+                )
+            told += 1
+        return told
+    for r in household.members(db, patient):
+        if r.id != patient.id:
+            notify.send(db, biz=SERVICE, title=title, body=body, link=link, channels=rules.FAMILY_CHANNELS, resident=r)
+            told += 1
+    return told
+
+
+def close_missed(db: Session, now: datetime) -> tuple[int, int]:
+    """到点 2 小时还没记吃了的记「没吃」；这次记完刚好凑够连着 2 次的告诉家属。返回（记了几条、告诉了几个人）。"""
+    doses = db.scalars(
+        select(MedicationDose).where(
+            MedicationDose.status == PENDING,
+            MedicationDose.due_at <= now - timedelta(minutes=rules.MISSED_AFTER_MINUTES),
+        )
+    ).all()
+    new_slots: dict[int, set[datetime]] = {}
+    for d in doses:
+        d.status, d.recorded_at = MISSED, now
+        new_slots.setdefault(d.resident_id, set()).add(d.due_at)
+    db.flush()
+    told = 0
+    for resident_id, slots in new_slots.items():
+        streak = missed_streak(db, resident_id)
+        if streak >= rules.MISSED_STREAK > streak - len(slots):
+            told += tell_family(db, db.get(Resident, resident_id), streak)
+    return len(doses), told
+
+
+@jobs.every("medication.remind", minutes=1)
+def remind(db: Session, now: datetime) -> int | str:
+    """用药到点提醒：建服药记录、发消息、没吃打电话、过时记没吃并告诉家属（A4-36～A4-38）。"""
+    made = make_doses(db, now)
+    sent = send_reminders(db, now)
+    called = place_calls(db, now)
+    missed, told = close_missed(db, now)
+    if not (made or sent or called or missed):
+        return 0
+    return f"到点 {made} 条，发消息 {sent} 次，打电话 {called} 通，记没吃 {missed} 条，告诉家属 {told} 人"
+
+
+# ---- 服药打卡（A4-37）----
+
+
+def _mark_taken(d: MedicationDose, by: int, method: str, now: datetime) -> bool:
+    if d.status == TAKEN:
+        return False
+    d.status, d.recorded_at, d.recorded_by, d.method = TAKEN, now, by, method
+    return True
+
+
+def take(db: Session, me: Resident, patient: Resident, at: str, now: datetime | None = None) -> int:
+    """在用药页点「已经吃了」：今天这个时间要吃的几样药一起记上（还没到点也行，记了就不再提醒；记成没吃的当天还能改）。
+    本人点的记「自己点的」，家人点的记「家人帮着记」。返回新记了几样。"""
+    now = now or utcnow()
+    if not TIME.match(at):
+        raise HTTPException(400, f"时间要写成 08:00 这样：{at}")
+    day = cn_date(now)
+    due = due_at(day, at)
+    slot = [(m, p) for m, plans in medications(db, patient, day) for p in plans if p.at == at]
+    if not slot:
+        raise HTTPException(404, f"今天 {at} 没有要吃的药")
+    have = {
+        d.medication_id: d
+        for d in db.scalars(
+            select(MedicationDose).where(MedicationDose.resident_id == patient.id, MedicationDose.due_at == due)
+        )
+    }
+    method = "button" if me.id == patient.id else "family"
+    marked = 0
+    for med, plan in slot:
+        d = have.get(med.id)
+        if d is None:
+            d = MedicationDose(plan_id=plan.id, medication_id=med.id, resident_id=patient.id, due_at=due)
+            db.add(d)
+        marked += _mark_taken(d, me.id, method, now)
+    if me.id != patient.id and marked:
+        notify.send(
+            db,
+            biz=SERVICE,
+            title="家人帮您记了吃药",
+            body=f"{me.name}帮您记上了 {at} 的药已经吃了。",
+            link="/s/medication",
+            resident=patient,
+        )
+    db.commit()
+    return marked
+
+
+def call_key(db: Session, call_id: int, key: str, now: datetime | None = None) -> MedicationCall:
+    """外呼服务商回调（A4-37）：按 1 记吃了，按 2 或没接（none）10 分钟后再打（定时任务按 answered_at 排）。
+    同一通电话只认第一次回调；同样的再来一次照旧返回（服务商重试）。"""
+    now = now or utcnow()
+    if key not in (*rules.CALL_KEYS, "none"):
+        raise HTTPException(400, "按键只认 1（已经吃了）、2（等一会儿再吃）或 none（没接）")
+    call = db.get(MedicationCall, call_id)
+    if call is None:
+        raise HTTPException(404, "没有这通电话")
+    if call.key:
+        if call.key != key:
+            raise HTTPException(409, f"这通电话已经回调过了（{call.key}）")
+        return call
+    call.key, call.answered_at = key, now
+    if key == "1":
+        doses = db.scalars(
+            select(MedicationDose).where(
+                MedicationDose.resident_id == call.resident_id,
+                MedicationDose.due_at == call.due_at,
+                MedicationDose.status != TAKEN,
+            )
+        ).all()
+        for d in doses:
+            _mark_taken(d, call.resident_id, "phone", now)
+    db.commit()
+    return call
+
+
+# ---- 续药提醒（A5-38）----
+
+
+def supply(med: Medication, day: date) -> tuple[float, int] | None:
+    """还剩多少、还能吃几天（规则「续药提醒」）。算不出来（必要时吃、规格看不出一盒多少、单位对不上）返回 None。"""
+    if med.as_needed or med.dose is None or not med.times_per_day:
+        return None
+    daily = med.dose * med.times_per_day
+    if med.stock is not None and med.stock_date is not None:
+        base, since = med.stock, med.stock_date
+    else:
+        amount = box_amount(med.spec)
+        if amount is None or amount[1] != med.dose_unit:
+            return None
+        base, since = amount[0], med.start_date
+    left = max(0.0, base - daily * max(0, (day - since).days))
+    return left, math.floor(left / daily + 1e-9)
+
+
+def needs_refill(med: Medication, day: date) -> int | None:
+    """快吃完了要续药的返回还能吃几天，不用提醒的返回 None：还够吃、算不出来、疗程结束前就够吃（含「吃完这盒」）。"""
+    s = supply(med, day)
+    if s is None or s[1] > rules.REFILL_DAYS:
+        return None
+    if med.end_date is not None and day + timedelta(days=s[1]) >= med.end_date:
+        return None
+    return s[1]
+
+
+@jobs.daily("medication.refill", rules.REFILL_AT)
+def refill(db: Session, now: datetime) -> int:
+    """续药提醒：还能吃 5 天及以下的，每买一次药提醒一次（A5-38）。"""
+    day = cn_date(now)
+    agreed = _consented(db)
+    sent = 0
+    for patient in db.scalars(select(Resident).where(Resident.id.in_(agreed))):
+        for med in taking(db, patient, day):
+            left = needs_refill(med, day)
+            since = med.stock_date or med.start_date
+            if left is None or (med.refill_reminded_on is not None and med.refill_reminded_on >= since):
+                continue
+            when = "今天就吃完了" if left == 0 else f"大约还能吃 {left} 天"
+            notify.send(
+                db,
+                biz=SERVICE,
+                title=f"{med.name}快吃完了",
+                body=f"{call_name_of(db, patient)}，{med.name}{when}，记得去医院或药店续上。续上了在用药页点「续上药了」。",
+                link=f"/s/medication/med/{med.id}",
+                channels=rules.REFILL_CHANNELS,
+                resident=patient,
+            )
+            med.refill_reminded_on = day
+            sent += 1
+    return sent
+
+
+def restock(db: Session, me: Resident, med_id: int, boxes: int | None, left: float | None) -> Medication:
+    """续上药了：又买了几盒（加在现在估的余量上），或者直接点数还剩多少，从今天重新算。"""
+    med = medication_of(db, me, med_id)
+    if med.stopped_at is not None:
+        raise HTTPException(400, "这个药已经停用了")
+    if med.as_needed or med.dose is None or not med.times_per_day:
+        raise HTTPException(400, "必要时吃、用量是适量的药不用算还剩多少")
+    day = cn_today()
+    if left is not None:
+        if left < 0:
+            raise HTTPException(400, "还剩多少不能是负数")
+        stock = left
+    else:
+        if boxes is None or not 1 <= boxes <= 20:
+            raise HTTPException(400, "买了几盒填 1～20")
+        amount = box_amount(med.spec)
+        if amount is None or amount[1] != med.dose_unit:
+            raise HTTPException(400, "从规格里看不出一盒有多少，请直接填还剩多少")
+        now_left = supply(med, day)
+        stock = (now_left[0] if now_left else 0) + boxes * amount[0]
+    med.stock, med.stock_date = stock, day
+    db.commit()
+    return med
+
+
+def supply_out(med: Medication) -> dict | None:
+    day = cn_today()
+    s = supply(med, day)
+    if s is None:
+        return None
+    return {"left": round(s[0], 2), "days_left": s[1], "refill": needs_refill(med, day) is not None}
+
+
+# ---- 管家对话里说要加药（A4-39，D-121）----
+
+
+@dataclass
+class Draft:
+    """管家听居民说的药：只记成草稿，本人在页面核对确认才生效（D-108、D-121）。"""
+
+    name: str
+    dose: float | None = None
+    dose_unit: str = ""
+    times_per_day: int | None = None
+    timing: str = ""
+    as_needed: bool = False
+    note: str = ""
+
+
+def draft(db: Session, me: Resident, patient: Resident, d: Draft) -> MedicationScan:
+    """记一条待核对的草稿（识别记录 source=chat），返回的编号让页面预填确认表单。"""
+    name = d.name.strip()
+    if not name or len(name) > rules.NAME_MAX:
+        raise HTTPException(400, f"药名要填，不超过 {rules.NAME_MAX} 个字")
+    if d.dose_unit and d.dose_unit not in rules.DOSE_UNITS:
+        raise HTTPException(400, f"用量单位选{'、'.join(rules.DOSE_UNITS)}中的一个")
+    if d.times_per_day is not None and not 1 <= d.times_per_day <= rules.TIMES_PER_DAY_MAX:
+        raise HTTPException(400, f"一天几次填 1～{rules.TIMES_PER_DAY_MAX}")
+    if d.timing not in rules.TIMINGS:
+        raise HTTPException(400, "什么时候吃选不限、饭前、随餐、饭后、空腹、睡前中的一个")
+    usage = Usage(
+        dose_min=d.dose,
+        dose_max=d.dose,
+        unit=d.dose_unit,
+        times_min=d.times_per_day,
+        times_max=d.times_per_day,
+        timing=rules.TIMINGS[d.timing] if d.timing else "",
+    )
+    result = Recognized(
+        readable=True, name=name, usages=[usage], as_needed=d.as_needed, usage_text=d.note.strip()[:200]
+    )
+    row = MedicationScan(resident_id=patient.id, scanned_by=me.id, result=asdict(result), source="chat")
+    db.add(row)
+    db.commit()
+    return row
+
+
+def scan_of(db: Session, me: Resident, scan_id: int) -> MedicationScan:
+    """按编号取一条识别记录或草稿给确认页预填；看不了的、已经确认过的 404。"""
+    row = db.get(MedicationScan, scan_id)
+    if row is None or row.medication_id is not None:
+        raise HTTPException(404, "没有这条待核对的药，可能已经加过了")
+    patient_of(db, me, row.resident_id)
+    return row
 
 
 # ---- 识别评测（A2-52）----

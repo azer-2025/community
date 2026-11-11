@@ -49,7 +49,7 @@
 | `phone_code` | 手机号验证码（A，D-114）：获取、限频、校验，按用途分开；企业端登录先用，居民绑定、商户端登录按用途加 | ✓ | ✓ | ✓ | | | |
 | `enterprise_kb` | 企业知识库（A）：文档上传、可见部门与角色、解析成文字；分段入库、按权限检索、问答（A3） | ✓ | ✓ | ✓ | ✓ | | ✓ |
 | `office` | AI 办公助手（A）：会议录音上传、转码、转写 | ✓ | ✓ | ✓ | ✓ | | ✓ |
-| `medication` | AI 用药提醒（A，D-108）：本人同意、拍药盒识别、确认后建药和提醒计划、服药记录 | ✓ | ✓ | ✓ | ✓ | | ✓ |
+| `medication` | AI 用药提醒（A，D-108、D-121）：本人同意、拍药盒识别、确认后建药和提醒计划、服药记录、到点提醒与外呼、漏吃告诉家属、续药 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `storage` | 对象存储（A）：上传记录、前端直传、大文件分片上传 | ✓ | | ✓ | ✓ | | ✓（演示页 `storage_demo.py`）；读写和桶定义在 `app/storage/`，一个服务一个桶 `app/storage/buckets/<域>.py`，各服务负责人加自己的文件 |
 | `meta` | 字典接口：把规则给前端（A） | | | | | | ✓ |
 | `dev` | 开发模拟接口（A） | | | | | | ✓（`dev.py`；以居民身份打开居民端 `dev_resident.py`） |
@@ -71,6 +71,7 @@
 | `agents/evals/medication/` | 药盒识别评测集：20 张照片和标准答案（A，A2-52），报告在 `agents/evals/reports/medication-boxes.md` |
 | `agents/medication/`、`agents/evals/medication/interactions.toml` | 配伍知识与检索评测问句（A，A3-38），报告在 `agents/evals/reports/medication-interactions.md` |
 | `agents/album/`、`agents/evals/album/` | AI 相册修复、上色样例照片与智能搜索评测句（A，A4-31、A4-32、A4-34，D-120） |
+| `agents/medication/agent.toml`、`prompt.md`，`agents/evals/medication.toml`、`agents/evals/medication/dialog.toml` | 用药助手与对话评测集（A，A5-39，D-121），脚本 `backend/app/agent/medication_dialog.py` |
 | `web/admin/src/shell/Login.tsx`、`pages/Staff/`、`session.tsx` | 后台账号与权限（B） |
 | `web/admin/src/pages/Houses/` | 房屋与居民档案（B） |
 | `web/admin/src/pages/Tickets/` | 工单看板（B） |
@@ -91,7 +92,7 @@
 |---|---|---|---|---|---|
 | AI 相册 | A | `album` | `mcp/hys_album/` | 居民端 `services/album/` | — |
 | AI 问诊 | A | `health` | `mcp/hys_health/` | 居民端 `services/health/` + 卫生服务中心工作台 | `agents/health-triage/` |
-| 用药提醒 | A | `medication` | `mcp/hys_medication/` | 居民端 `services/medication/` | — |
+| 用药提醒 | A | `medication` | `mcp/hys_medication/` | 居民端 `services/medication/` | `agents/medication/`（用药助手，A5-39） |
 | 家庭安防 | A | `security_home` | `mcp/hys_security/` | 居民端 `services/security/` | — |
 | 视频巡检 | A | `patrol` | — | 后台 `pages/Patrol/` | — |
 | 跌倒识别、设备接入 | A | `devices` | 并入 `hys_eldercare` | 后台设备管理（B 的页面） | — |
