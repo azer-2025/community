@@ -8,6 +8,5 @@ export const page: PageDef = {
   icon: Megaphone,
   roles: ['owner'],
   order: 20,
-  tab: true,
   component: Marketing,
 };

@@ -1,8 +1,8 @@
-/* 汉阳澍社区 · 管理后台 —— 苹果系组件风格，品牌色青绿 */
+/* 汉阳澍社区 · 商户端 —— 苹果系组件风格，品牌色蓝（#3370ff，和居民端一致） */
 :root {
-  --brand: #0f7b6c;
-  --brand-h: #0b6a5d;
-  --brand-t: rgba(15, 123, 108, 0.1);
+  --brand: #3370ff;
+  --brand-h: #2b5fd9;
+  --brand-t: rgba(51, 112, 255, 0.1);
   --bg: #f5f5f7;
   --card: #fff;
   --label: #1d1d1f;
@@ -764,7 +764,7 @@ input[type='checkbox']:not(.switch):focus-visible,
 input[type='radio']:focus-visible {
   outline: none;
   border-color: var(--brand);
-  box-shadow: 0 0 0 4px rgba(15, 123, 108, 0.22);
+  box-shadow: 0 0 0 4px rgba(51, 112, 255, 0.22);
 }
 input[type='checkbox']:not(.switch):active,
 input[type='radio']:active {
