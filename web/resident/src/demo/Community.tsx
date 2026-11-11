@@ -24,12 +24,12 @@ export function Community() {
           <b>社区活动</b>
           {home && <span>{activities.length} 场</span>}
         </div>
-        {!home && <i className="sk dm-act-sk" />}
+        {!home && <i className="sk dm-ev-sk" />}
         {home && activities.length === 0 && <div className="dm-empty">最近没有活动</div>}
-        <div className="dm-acts">
+        <div className="dm-evs">
           {activities.map((a) => (
-            <div key={a.id} className="dm-act">
-              <span className="dm-act-i">
+            <div key={a.id} className="dm-ev">
+              <span className="dm-ev-i">
                 <CalendarHeart size={22} strokeWidth={1.7} />
               </span>
               <b>{a.title}</b>

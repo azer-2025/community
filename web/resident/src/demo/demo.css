@@ -429,7 +429,7 @@
 
 /* 消息 */
 .dm-msgs {
-  padding: 4px 4px 0;
+  padding: 4px 16px 0;
 }
 .dm-me {
   display: flex;
@@ -1101,6 +1101,10 @@
   overflow-y: auto;
   padding-top: calc(var(--top) + 10px);
   position: relative;
+  scrollbar-width: none;
+}
+.dm-dbody::-webkit-scrollbar {
+  display: none;
 }
 .dm-srch {
   margin: 0 16px;
@@ -3848,7 +3852,7 @@ button.dm-lf-card:active {
 }
 
 /* ---------- 技能、社区 ---------- */
-.dm-acts {
+.dm-evs {
   display: flex;
   gap: 10px;
   /* 卡片横滑到屏幕边，底下留出阴影的位置不被裁掉 */
@@ -3857,10 +3861,10 @@ button.dm-lf-card:active {
   scrollbar-width: none;
   touch-action: pan-x pan-y;
 }
-.dm-acts::-webkit-scrollbar {
+.dm-evs::-webkit-scrollbar {
   display: none;
 }
-.dm-act {
+.dm-ev {
   flex: none;
   width: 72%;
   display: flex;
@@ -3871,13 +3875,13 @@ button.dm-lf-card:active {
   background: linear-gradient(160deg, color-mix(in srgb, var(--link) 10%, #fff), #fff 70%);
   box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08);
 }
-.dm-act:only-child {
+.dm-ev:only-child {
   width: 100%;
 }
-.dm-act:last-child {
+.dm-ev:last-child {
   margin-right: 16px;
 }
-.dm-act-i {
+.dm-ev-i {
   width: 40px;
   height: 40px;
   border-radius: 12px;
@@ -3888,17 +3892,17 @@ button.dm-lf-card:active {
   background: #fff;
   box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08);
 }
-.dm-act b {
+.dm-ev b {
   color: var(--l1);
   font-size: calc(17px * var(--s));
   font-weight: 600;
   line-height: 1.35;
   min-height: 2.7em;
 }
-.dm-act .dm-btn {
+.dm-ev .dm-btn {
   height: 40px;
 }
-.dm .dm-act-sk {
+.dm .dm-ev-sk {
   display: block;
   height: 150px;
   margin: 0 16px;
