@@ -6,7 +6,7 @@
 
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..db import Base
@@ -50,7 +50,7 @@ class Policy(Base):
 
 
 class PolicyCondition(Base):
-    """结构化条件一行（docs/policy.md 第 3 节）：同一组内全部满足，组之间满足一组即可。"""
+    """结构化条件一行（docs/policy.md 第 3 节）：没组号的每行都要满足；同组号的几行是「或者」，满足一行就行（D-217）。"""
 
     __tablename__ = "policy_condition"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -85,3 +85,66 @@ class PolicyChannel(Base):
     name: Mapped[str] = mapped_column(String(120))
     address: Mapped[str] = mapped_column(String(300), default="")  # 地址或链接
     phone: Mapped[str] = mapped_column(String(40), default="")
+
+
+# ---------- 惠民政策助手（居民端，B3-44～B5-44，D-217） ----------
+
+
+class PolicyConsent(Base):
+    """居民授权的一项画像信息（B3-44）：一个字段一行，撤回时记下撤回时间、清掉值，之后不再比对。
+
+    字段见 docs/rules/policy.md「画像授权字段」。同一居民同一字段只有一行没撤回的；重新授权另起一行，旧行留作记录。
+    """
+
+    __tablename__ = "policy_consent"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
+    field: Mapped[str] = mapped_column(String(20))
+    value: Mapped[str] = mapped_column(
+        String(200), default=""
+    )  # 年龄存出生年月 1946-03；姓名、联系电话、住址不存，填表时取档案
+    granted_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class PolicyApplication(Base):
+    """我的申请（B5-44）：居民自己记的申请进度和材料勾选，可设提醒日期。"""
+
+    __tablename__ = "policy_application"
+    __table_args__ = (UniqueConstraint("resident_id", "policy_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
+    policy_id: Mapped[int] = mapped_column(ForeignKey("policy.id"), index=True)
+    status: Mapped[str] = mapped_column(String(6), default="准备材料")
+    note: Mapped[str] = mapped_column(String(200), default="")
+    ready: Mapped[list[str]] = mapped_column(JSON, default=list)  # 已备好的材料名称
+    remind_on: Mapped[date | None] = mapped_column(Date)  # 北京时间哪天提醒
+    reminded_at: Mapped[datetime | None] = mapped_column(DateTime)  # 这个提醒日期已经提醒过了
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+    policy: Mapped[Policy] = relationship()
+
+
+class PolicyPush(Base):
+    """新政策上架推送记录（B4-40）：同一条政策对同一位居民只推一次。"""
+
+    __tablename__ = "policy_push"
+    __table_args__ = (UniqueConstraint("policy_id", "resident_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    policy_id: Mapped[int] = mapped_column(ForeignKey("policy.id"), index=True)
+    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
+    result: Mapped[str] = mapped_column(String(6))  # 推送时的匹配结果：符合 / 可能符合
+    sent_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class PolicyLinkCheck(Base):
+    """原文链接巡检的一次结果（B3-48）：正常 / 链接失效 / 无法自动检查。"""
+
+    __tablename__ = "policy_link_check"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    policy_id: Mapped[int] = mapped_column(ForeignKey("policy.id"), index=True)
+    url: Mapped[str] = mapped_column(String(500))
+    checked_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+    result: Mapped[str] = mapped_column(String(10))
+    http_status: Mapped[int | None] = mapped_column(Integer)
+    detail: Mapped[str] = mapped_column(String(200), default="")

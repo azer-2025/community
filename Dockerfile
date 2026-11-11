@@ -33,6 +33,8 @@ RUN pip install --no-cache-dir --index-url "${PIP_INDEX_URL}" -r requirements.tx
 COPY backend/ ./
 # 智能体定义、绘画风格、FAQ 知识库在 agents/，中台按 AGENTS_DIR=/app/agents 读
 COPY agents/ /app/agents/
+# 首批政策 Excel：惠民政策的演示数据（seed/policy.py）和问答评测（app.agent.policy eval）按 /app/docs/policy-data 读（D-217）
+COPY docs/policy-data/ /app/docs/policy-data/
 COPY --from=admin /src/dist /app/web/admin/dist
 COPY --from=resident /src/dist /app/web/resident/dist
 ENV ADMIN_DIST=/app/web/admin/dist RESIDENT_DIST=/app/web/resident/dist
