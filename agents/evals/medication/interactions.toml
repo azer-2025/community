@@ -1,4 +1,4 @@
-# 配伍知识检索评测（A3-38；规则见 docs/rules/medication.md「配伍提醒」）。
+# 配伍知识检索评测（A3-38；不是智能体对话评测集，所以不放 agents/evals/ 顶层；规则见 docs/rules/medication.md「配伍提醒」）。
 # 每条是居民可能问的一句话，expect 是应该检索到的配伍知识编号（agents/medication/interactions.toml 的 pair.id），
 # 排进前 INTERACTION_TOP 条算命中。跑法见 backend/app/agent/medication.py 文件头。
 

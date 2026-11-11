@@ -30,7 +30,7 @@ from .knowledge import Hit, replace_collection, search
 
 COLLECTION = "medication"
 DATA = AGENTS_DIR / "medication" / "interactions.toml"
-EVAL = AGENTS_DIR / "evals" / "medication-interactions.toml"
+EVAL = AGENTS_DIR / "evals" / "medication" / "interactions.toml"
 ADVICE = "可能有冲突，先问医生或药师"
 
 
@@ -164,7 +164,7 @@ def report(rows: list[dict]) -> str:
         "# 配伍知识检索评测报告",
         "",
         f"- 知识：`agents/medication/interactions.toml` {len(k.pairs)} 条（{k.reviewed or '还没经医生或药师审核'}）",
-        f"- 问句：`agents/evals/medication-interactions.toml` {len(rows)} 句",
+        f"- 问句：`agents/evals/medication/interactions.toml` {len(rows)} 句",
         f"- 命中：{hits} / {len(rows)} = {hits * 100 // len(rows)}%"
         f"（标准答案排进前 {rules.INTERACTION_TOP} 条算命中，目标 ≥ {rules.INTERACTION_HIT_PERCENT}%）",
         "",

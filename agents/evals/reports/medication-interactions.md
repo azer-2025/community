@@ -1,7 +1,7 @@
 # 配伍知识检索评测报告
 
 - 知识：`agents/medication/interactions.toml` 60 条（还没经医生或药师审核）
-- 问句：`agents/evals/medication-interactions.toml` 20 句
+- 问句：`agents/evals/medication/interactions.toml` 20 句
 - 命中：20 / 20 = 100%（标准答案排进前 3 条算命中，目标 ≥ 90%）
 
 | 问句 | 标准答案 | 检索到（按相关度） | 命中 |
