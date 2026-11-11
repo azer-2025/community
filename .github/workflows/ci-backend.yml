@@ -66,6 +66,8 @@ jobs:
             echo "::error::迁移有多个 head：先合并最新 main，把自己迁移文件里的 down_revision 改成 main 上最新的迁移编号（CLAUDE.md 第 5 节）"
             exit 1
           fi
+      # 作品上的「AI 生成」标识、贺卡的字要中文字体（app/ai/label.py；和镜像里一样装 fonts-noto-cjk）
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
       # 含 tests/test_rules_<域>.py：docs/rules/<域>.md 与 app/rules/<域>.py 不一致会失败
       - run: python -m pytest -q
 

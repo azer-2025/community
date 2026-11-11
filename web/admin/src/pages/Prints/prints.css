@@ -1,0 +1,37 @@
+/* 冲印订单（B3-36） */
+.pr-head {
+  overflow-x: auto;
+}
+.pr-table td {
+  vertical-align: middle;
+}
+.pr-work {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pr-work img,
+.pr-ph {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--fill);
+  flex: none;
+}
+.pr-work div {
+  display: flex;
+  flex-direction: column;
+}
+.pr-code {
+  margin-top: 4px;
+  font-weight: 600;
+}
+.pr-ops {
+  display: inline-flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+.pr-ops .btn {
+  gap: 4px;
+}

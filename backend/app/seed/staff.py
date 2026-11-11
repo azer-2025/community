@@ -19,6 +19,7 @@ ACCOUNTS = [
     ("kefu", "王客服", "cs"),
     ("wangge", "孙网格", "grid"),
     ("yizhan", "钱驿站", "station"),
+    ("chongyin", "汉阳快印社", "printer"),  # 冲印商（B3-36）
 ]
 
 

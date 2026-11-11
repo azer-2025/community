@@ -21,6 +21,12 @@ RUN npm run build
 
 FROM ${PYTHON_IMAGE}
 ARG PIP_INDEX_URL=https://pypi.org/simple
+# Debian 包源，国内服务器填阿里云等镜像（如 http://mirrors.aliyun.com），不填用官方源
+ARG APT_MIRROR=
+# 思源黑体、宋体（fonts-noto-cjk）：作品上的「AI 生成」标识和贺卡的字（A2-63、B3-31），app/ai/label.py 按 FONT_DIR 找
+RUN if [ -n "$APT_MIRROR" ]; then sed -i "s|http://deb.debian.org|$APT_MIRROR|g" /etc/apt/sources.list.d/debian.sources; fi \
+  && apt-get update && apt-get install -y --no-install-recommends fonts-noto-cjk \
+  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app/backend
 COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir --index-url "${PIP_INDEX_URL}" -r requirements.txt

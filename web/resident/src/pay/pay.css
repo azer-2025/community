@@ -1,0 +1,86 @@
+/* 收银台（A2-45）。只用 styles/base.css 的变量。 */
+.pay-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, 0);
+  transition: background 0.28s var(--ease-out);
+}
+.pay-mask.on {
+  background: rgba(0, 0, 0, 0.36);
+}
+/* 点弹层外面关闭：铺满的透明按钮垫在弹层下面 */
+.pay-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: none;
+}
+.pay-sheet {
+  position: relative;
+  width: 100%;
+  padding: var(--sp-6) var(--sp-5) calc(var(--sp-5) + var(--safe-b));
+  border-radius: 20px 20px 0 0;
+  background: var(--card);
+  text-align: center;
+  transform: translateY(100%);
+  transition: transform 0.36s var(--ease-out);
+}
+.pay-mask.on .pay-sheet {
+  transform: none;
+}
+.pay-x {
+  position: absolute;
+  top: var(--sp-2);
+  right: var(--sp-2);
+  width: var(--tap);
+  height: var(--tap);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--label3);
+}
+.pay-subject {
+  margin: 0;
+  font-size: var(--fs-sub);
+  color: var(--label2);
+}
+.pay-amount {
+  margin: var(--sp-2) 0 var(--sp-4);
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.pay-amount small {
+  font-size: 22px;
+  margin-right: 2px;
+}
+.pay-channel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: var(--sp-5);
+  font-size: var(--fs-sub);
+  color: var(--green);
+}
+.pay-channel em {
+  font-style: normal;
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.pay-err {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-sub);
+  color: var(--red);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pay-mask,
+  .pay-sheet {
+    transition: none;
+  }
+}
