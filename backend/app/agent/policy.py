@@ -281,7 +281,7 @@ async def eval_main(out: Path, mode: str, only: set[str] | None) -> None:
                 {"role": "system", "content": evalrun.JUDGE_PROMPT},
                 {"role": "user", "content": evalrun.judge_message(case, reply)},
             ]
-            return evalrun.parse_verdict(await evalrun.judge_complete(http, messages), case)
+            return await evalrun.judge_case(http, messages, case)
 
         results = await run_eval(complete, judge, mode, only=only)
     out.parent.mkdir(parents=True, exist_ok=True)

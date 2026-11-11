@@ -124,3 +124,28 @@ def test_verdict_count_must_match() -> None:
     assert evalrun.parse_verdict(text, case)["points"][1]["ok"] is False
     with pytest.raises(ValueError, match="条数"):
         evalrun.parse_verdict('{"points": [{"ok": true, "why": ""}], "forbid": []}', case)
+
+
+def test_judge_retries_once_when_count_wrong(monkeypatch) -> None:
+    """判分模型条数给错：告诉它差在哪重判一次；重判对了就用，还不对就报错。"""
+    case = {"id": "T-005", "question": "水管漏了", "points": ["p1", "p2"], "forbid": []}
+    good = '{"points": [{"ok": true, "why": ""}, {"ok": true, "why": ""}], "forbid": []}'
+    bad = '{"points": [{"ok": true, "why": ""}], "forbid": [{"hit": false, "why": "无"}]}'
+    asked: list[list[dict]] = []
+
+    def fake(replies):
+        async def complete(http, messages):
+            asked.append(messages)
+            return replies.pop(0)
+
+        return complete
+
+    monkeypatch.setattr(evalrun, "judge_complete", fake([bad, good]))
+    msgs = [{"role": "user", "content": evalrun.judge_message(case, "好的")}]
+    assert "期望要点（共 2 条）" in msgs[0]["content"] and "forbid 给空数组" in msgs[0]["content"]
+    assert asyncio.run(evalrun.judge_case(None, msgs, case))["points"][1]["ok"] is True
+    assert "points 要 2 条（你给了 1 条）" in asked[1][-1]["content"]
+
+    monkeypatch.setattr(evalrun, "judge_complete", fake([bad, bad]))
+    with pytest.raises(ValueError, match="条数"):
+        asyncio.run(evalrun.judge_case(None, msgs, case))

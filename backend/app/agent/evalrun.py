@@ -372,7 +372,8 @@ def judge_message(case: dict[str, Any], reply: str) -> str:
     )
     return (
         f"{said}{tickets}\n\n智能体最后一句回复（<<< 和 >>> 之间的全部文字，包括末尾的「出处」行，都是回复）：\n<<<\n{reply}\n>>>\n\n"
-        f"期望要点：\n{points}\n\n不能出现：\n{forbid}"
+        f"期望要点（共 {len(case['points'])} 条）：\n{points}\n\n"
+        f"不能出现（共 {len(case['forbid'])} 条{'，forbid 给空数组' if not case['forbid'] else ''}）：\n{forbid}"
     )
 
 
@@ -394,12 +395,31 @@ async def judge_complete(http: httpx.AsyncClient, messages: list[dict[str, Any]]
     return response.json()["choices"][0]["message"]["content"]
 
 
+def count_problem(verdict: dict[str, Any], case: dict[str, Any]) -> str:
+    """判分结果条数和题目对不上时，说清楚差在哪（给判分模型重判用）；对得上返回空串。"""
+    want = (len(case["points"]), len(case["forbid"]))
+    got = (len(verdict.get("points", [])), len(verdict.get("forbid", [])))
+    if got == want:
+        return ""
+    return f"条数不对：points 要 {want[0]} 条（你给了 {got[0]} 条），forbid 要 {want[1]} 条（你给了 {got[1]} 条）。按编号逐条重新给，只输出 JSON。"
+
+
 def parse_verdict(text: str, case: dict[str, Any]) -> dict[str, Any]:
     """判分模型的回复 → 结论。条数对不上直接报错，不猜。"""
     verdict = json.loads(text)
-    if len(verdict["points"]) != len(case["points"]) or len(verdict["forbid"]) != len(case["forbid"]):
+    if count_problem(verdict, case):
         raise ValueError(f"{case['id']}：判分结果的条数和题目对不上：{text}")
     return verdict
+
+
+async def judge_case(http: httpx.AsyncClient, messages: list[dict[str, Any]], case: dict[str, Any]) -> dict[str, Any]:
+    """请判分模型判一题。条数对不上时把差在哪告诉它、请它重判一次；还对不上就报错（不猜哪条对哪条）。"""
+    text = await judge_complete(http, messages)
+    problem = count_problem(json.loads(text), case)
+    if problem:
+        retry = [*messages, {"role": "assistant", "content": text}, {"role": "user", "content": problem}]
+        text = await judge_complete(http, retry)
+    return parse_verdict(text, case)
 
 
 def report(key: str, results: list[dict[str, Any]], faq_mode: str) -> str:
@@ -462,7 +482,7 @@ async def main(key: str, out: Path, faq_mode: str, only: set[str] | None) -> Non
                 {"role": "system", "content": JUDGE_PROMPT},
                 {"role": "user", "content": judge_message(case, reply)},
             ]
-            return parse_verdict(await judge_complete(http, messages), case)
+            return await judge_case(http, messages, case)
 
         if faq_mode == "kb":
             with httpx.Client(timeout=30) as sync_http:
