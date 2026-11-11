@@ -56,6 +56,16 @@ ssh root@39.103.58.134 "bash /opt/hys-community/deploy/deploy.sh"   # 或在 Act
 4. 先单独起一次对象存储，确认镜像拉得下来、健康检查能过、数据卷能写（命令见 `docs/storage.md`「服务器」）。存储起不来中台也起不来，先在这一步排掉。
 5. 部署：`bash deploy/deploy.sh`，看到「部署完成」后浏览器打开后台，用演示账号登录。
 
+## 人脸模型（相册人物识别，D-116）
+
+部署脚本每次都跑 `python -m app.ai.faces download --if-missing`：第一次从 `FACE_MODEL_URL`（默认 insightface 的 GitHub Release，约 120 MB 的 buffalo_s.zip）下载，只取两个模型，核对 sha256 后放进 Docker 卷 `face-models`；以后都已经有了，直接跳过。服务器连 GitHub 慢的话，可以在 `.env` 里把 `FACE_MODEL_URL` 换成镜像地址，或者先把 `det_500m.onnx`、`w600k_mbf.onnx` 拷进卷里：
+
+```bash
+docker run --rm -v hys-community_face-models:/m -v "$PWD":/src alpine cp /src/det_500m.onnx /src/w600k_mbf.onnx /m/
+```
+
+模型的许可证仅限非商业研究用途，正式上线前要换模型或买授权（见 D-116）。
+
 ## 操作日志里的 IP
 
 后台操作日志（B2-07）记的是直连中台的地址。

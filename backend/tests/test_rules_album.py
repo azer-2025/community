@@ -40,3 +40,28 @@ def test_bucket_matches_rules():
     bucket = BUCKETS["album"]
     assert bucket.max_mb == rules.PHOTO_MAX_MB
     assert set(bucket.kinds) == set(rules.PHOTO_TYPES)
+
+
+def test_face():
+    assert number(DOC.table("人物识别")[0][1], "") == rules.FACE_CONSENT_VERSION
+    items = re.findall(r"^\d+\. (.+)$", DOC.section("人物识别"), re.M)
+    assert tuple(items) == rules.FACE_CONSENT_ITEMS
+    who = rows("人物识别")["谁能开启和关闭"]
+    assert who == f"业主组的{rules.FACE_MANAGERS['owner']}、租户组的{rules.FACE_MANAGERS['tenant']}"
+    table = rows("人物识别的参数")
+    assert number(table["识别用的照片长边"], "像素") == rules.FACE_ANALYZE_SIDE
+    assert float(table["人脸置信度"].removeprefix("不低于 ")) == rules.FACE_MIN_SCORE
+    assert number(table["人脸最小"], "像素") == rules.FACE_MIN_PX
+    assert float(table["算同一个人的相似度"].removeprefix("不低于 ")) == rules.FACE_SAME
+    assert rules.FACE_TOP == 3 and "最像的三张脸" in DOC.section("人物识别的参数")
+
+
+def test_person_name():
+    assert f"不超过 {rules.PERSON_NAME_MAX} 个字" in DOC.section("人物命名与合并")
+
+
+def test_scene_tags():
+    table = rows("场景标签")
+    assert tuple(table["场景标签"].split("、")) == rules.SCENE_TAGS
+    assert number(table["每张最多"], "个") == rules.TAGS_PER_PHOTO
+    assert number(table["看图用的照片长边"], "像素") == rules.TAG_IMAGE_SIDE
