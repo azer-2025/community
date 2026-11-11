@@ -118,7 +118,6 @@ def upgrade() -> None:
         batch_op.create_unique_constraint(batch_op.f("uq_drawing_work_share_token"), ["share_token"])
 
 
-
 def downgrade() -> None:
     with op.batch_alter_table("drawing_work", schema=None) as batch_op:
         batch_op.drop_constraint(batch_op.f("uq_drawing_work_share_token"), type_="unique")
