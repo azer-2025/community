@@ -39,3 +39,28 @@ def test_status():
 def test_greeting_max():
     table = {row[0]: row[1] for row in DOC.table("节日贺卡")}
     assert number(table["祝福语字数"], "字") == rules.GREETING_MAX
+
+
+def test_animate():
+    table = {row[0]: row[1] for row in DOC.table("画作变动画")}
+    assert number(table["视频长度"], "秒") == rules.ANIMATE_SECONDS
+    assert table["分辨率"] == rules.ANIMATE_RESOLUTION
+
+
+def test_print_sizes():
+    rows = DOC.table("冲印价格")
+    assert [(name, number(price, "元") * 100) for name, price in rows] == list(rules.PRINT_SIZES.values())
+
+
+def test_print_status():
+    assert [row[0] for row in DOC.table("冲印单状态")] == list(rules.PRINT_STATUS.values())
+
+
+def test_print_flow():
+    from app.rules.staff import ROLES
+
+    rows = DOC.table("冲印流程")
+    assert rows == [
+        [rules.PRINT_STATUS[now], rules.PRINT_STATUS[nxt], ROLES[role]]
+        for now, (nxt, role, _) in rules.PRINT_FLOW.items()
+    ]

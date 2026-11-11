@@ -66,6 +66,14 @@ docker run --rm -v hys-community_face-models:/m -v "$PWD":/src alpine cp /src/de
 
 模型的许可证仅限非商业研究用途，正式上线前要换模型或买授权（见 D-116）。
 
+## 中文字体与视频（AI 生成标识，D-117）
+
+作品上的「AI 生成」标识和贺卡上的字用思源黑体、宋体，镜像构建时 `apt-get install fonts-noto-cjk`（约 100 MB）。国内服务器在 `.env` 里填 `APT_MIRROR=http://mirrors.aliyun.com`，不然从 Debian 官方源下会很慢。字体不在 `/usr/share/fonts/opentype/noto` 的环境（如 Windows 本机），把 `FONT_DIR` 指到思源字体目录，不然绘画作品存不下来（报「缺字体」）。
+
+视频加标识用 `imageio-ffmpeg` 自带的 ffmpeg，跟着 `requirements.txt` 装，不用另装。
+
+支付一期只有模拟支付（`PAYMENT_CHANNEL=mock`，只在 `DEV_MODE=1` 时能用）；微信支付商户号下来后改成 `wechat`（A2-48）。
+
 ## 操作日志里的 IP
 
 后台操作日志（B2-07）记的是直连中台的地址。
