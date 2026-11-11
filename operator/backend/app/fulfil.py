@@ -160,7 +160,7 @@ def create_order(
 ) -> ServiceOrder:
     """appoint_in：从下单起多少分钟后上门（运营端代下单、演示数据用）；居民端下单传 appointment_at，按居民选的时间点。
     resident_id：居民账户（有的话按会员折扣 / 券算优惠，记活跃）；resident / address 是上门联系人和地址。
-    pay_first：居民端下的单（D-216）——按整点时段约、不能超约，先「待付款」，中台收到钱（booking.mark_paid）才派单"""
+    pay_first：居民端下的单（D-230）——按整点时段约、不能超约，先「待付款」，中台收到钱（booking.mark_paid）才派单"""
     if service not in rules.SERVICES:
         raise FlowError("没有这个服务项目")
     if mode not in rules.DISPATCH_MODES:

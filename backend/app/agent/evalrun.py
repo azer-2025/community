@@ -16,7 +16,7 @@
 建单只记下来、不写库。题目的 `expect` 写了 `created = true` 的，要建了单、分类和紧急度和 `expect` 一致才算通过；
 没写的，建了单就不通过（居民还没确认）。建了的单也给判分模型看，判「建单描述里有没有写全」这类要点。
 
-评测工具 list_life_services、compare_life_services、draft_life_booking（生活助手，B5-42，D-216）：参数和说明照
+评测工具 list_life_services、compare_life_services、draft_life_booking（生活助手，B5-42，D-230）：参数和说明照
 `mcp/hys_life/server.py`，服务目录用下面 LIFE_CATALOG 这份固定的（价格、品类照运营端 rules.SERVICES），
 明天 9 点的时段永远约满（考智能体换时间）。草稿只记下来；题目 `expect` 写了 `drafted = true` 的，要出了草稿、
 服务（`service`）、哪天（`day`，今天起第几天）、几点（`hour`）和 expect 一致才算通过；`drafted = false` 的出了草稿就不通过。

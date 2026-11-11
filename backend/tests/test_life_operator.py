@@ -90,7 +90,7 @@ def test_order_carries_resident_from_token(c, me):
     # 居民是谁只看令牌，请求里塞的 resident_id 不管用
     assert (body["resident_id"], body["resident"], body["address"]) == (rid, name, label)
     assert body["community"] == OPERATOR_COMMUNITY and body["appointment_at"].startswith("2026-11-11T10:00:00")
-    # 先付款后派单（D-216）：运营端出待付款的单，中台按它算好的实付建支付单
+    # 先付款后派单（D-230）：运营端出待付款的单，中台按它算好的实付建支付单
     assert body["pay_first"] is True and r.json()["pay"]["amount_fen"] == 15000
 
 

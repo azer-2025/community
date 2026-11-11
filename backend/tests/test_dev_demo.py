@@ -179,5 +179,5 @@ def test_policies_resident_published_and_reviewing(c, tokens):
     items = c.get("/api/dev/demo/policies", headers=auth(tokens["a"])).json()["items"]
     mine = [(p["code"], p["status"]) for p in items if p["code"].startswith(("R99", "E99"))]
     assert mine == [("R9901", "上架"), ("R9902", "待核对")], "居民政策：上架的和待核对的，不给草稿和企业政策"
-    r9901 = next(p for p in items if p["code"] == "R9901")  # 演示数据里另有首批政策（D-217），不能拿第一条
+    r9901 = next(p for p in items if p["code"] == "R9901")  # 演示数据里另有首批政策（D-231），不能拿第一条
     assert r9901["condition_rows"][0] == {"group_no": "", "field": "年龄", "op": "≥", "value": "80", "note": ""}

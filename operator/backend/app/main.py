@@ -47,7 +47,7 @@ async def lifespan(_: FastAPI):
     with SessionLocal() as db:
         seed_if_empty(db)
         seed_biz_if_empty(db)
-        if booking.backfill_splits(db):  # 升级前已完成的单补记分润记录（D-216）
+        if booking.backfill_splits(db):  # 升级前已完成的单补记分润记录（D-230）
             db.commit()
     yield
 

@@ -1,4 +1,4 @@
-/* 生活服务（D-216）。只用 styles/base.css 的变量；品类颜色来自 look.tsx。 */
+/* 生活服务（D-230）。只用 styles/base.css 的变量；品类颜色来自 look.tsx。 */
 
 /* 按钮去掉浏览器默认边框；用 :where 不抬高优先级，各处自己的背景色照样生效 */
 .lf :where(button:not(.r-btn)) {

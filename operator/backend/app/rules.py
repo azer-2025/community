@@ -156,7 +156,7 @@ SERVICES = {
 }
 CATEGORIES = list(dict.fromkeys(c for c, _, _ in SERVICES.values()))
 ORDER_STATUS = {
-    "unpaid": "待付款",  # 居民端下的单：先在中台付款，付好了才派单（D-216）
+    "unpaid": "待付款",  # 居民端下的单：先在中台付款，付好了才派单（D-230）
     "created": "待派单",
     "dispatched": "待接单",
     "accepted": "待上门",
@@ -190,7 +190,7 @@ REASSIGNABLE = ("dispatched", "accepted")
 URGEABLE = ("dispatched", "accepted", "serving")
 BAD_RATING = 2  # 评分 ≤ 2 星自动转投诉
 
-# ======================= 居民端生活助手（D-216，docs/rules/life.md 写的就是这一段） =======================
+# ======================= 居民端生活助手（D-230，docs/rules/life.md 写的就是这一段） =======================
 # 居民看到的订单状态（B3-41）：运营端的细环节归成 5 个居民听得懂的说法，再加「待付款」
 RESIDENT_STATUS = {
     "unpaid": "待付款",
@@ -279,7 +279,7 @@ BILL_STATUS = {
 BILL_STAGES = ["calc", "confirm", "settling", "paid"]
 LINE_KINDS = {
     "share": "分成",
-    "cancel_fee": "取消误工费",  # 居民端接单后取消扣下的部分（D-216）
+    "cancel_fee": "取消误工费",  # 居民端接单后取消扣下的部分（D-230）
     "agent": "智能体分成",
     "sla": "SLA 扣罚",
     "compensation": "投诉赔付",

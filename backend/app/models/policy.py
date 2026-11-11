@@ -50,7 +50,7 @@ class Policy(Base):
 
 
 class PolicyCondition(Base):
-    """结构化条件一行（docs/policy.md 第 3 节）：没组号的每行都要满足；同组号的几行是「或者」，满足一行就行（D-217）。"""
+    """结构化条件一行（docs/policy.md 第 3 节）：没组号的每行都要满足；同组号的几行是「或者」，满足一行就行（D-231）。"""
 
     __tablename__ = "policy_condition"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -87,7 +87,7 @@ class PolicyChannel(Base):
     phone: Mapped[str] = mapped_column(String(40), default="")
 
 
-# ---------- 惠民政策助手（居民端，B3-44～B5-44，D-217） ----------
+# ---------- 惠民政策助手（居民端，B3-44～B5-44，D-231） ----------
 
 
 class PolicyConsent(Base):

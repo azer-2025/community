@@ -1,7 +1,7 @@
-"""惠民政策助手：居民画像授权、我的申请、上架推送记录、原文链接巡检记录。D-217，B3-44～B5-44。
+"""惠民政策助手：居民画像授权、我的申请、上架推送记录、原文链接巡检记录。D-231，B3-44～B5-44。
 
-Revision ID: 0031
-Revises: 0030
+Revision ID: 0033
+Revises: 0032
 Create Date: 2026-11-11 10:28:46.953893
 
 """
@@ -11,8 +11,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0031"
-down_revision: str | Sequence[str] | None = "0030"
+revision: str = "0033"
+down_revision: str | Sequence[str] | None = "0032"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

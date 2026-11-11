@@ -1,4 +1,4 @@
-# 惠民政策助手：回答居民「我能领什么补贴」「这个政策怎么办」（B4-41，D-217）
+# 惠民政策助手：回答居民「我能领什么补贴」「这个政策怎么办」（B4-41，D-231）
 # search_policy 查上架的居民政策，match_policy 按居民在「惠民政策」里授权的信息比对（docs/mcp-tools/policy.md）。
 # 评测：python -m app.agent.policy eval（评测集 agents/evals/policy-helper.toml），评测脚本自带这两个工具，不连网关。
 name = "惠民政策助手"

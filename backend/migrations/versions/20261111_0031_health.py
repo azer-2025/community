@@ -1,7 +1,7 @@
 """AI 问诊：健康信息同意、问诊对话、医生与排班、家庭医生签约、预约、转家庭医生。D-102、D-122，A4-41～A4-46、A5-40～A5-43。
 
-Revision ID: 0029
-Revises: 0028
+Revision ID: 0031
+Revises: 0030
 Create Date: 2026-11-11 10:31:28.554460
 
 """
@@ -11,8 +11,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0029"
-down_revision: str | Sequence[str] | None = "0028"
+revision: str = "0031"
+down_revision: str | Sequence[str] | None = "0030"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

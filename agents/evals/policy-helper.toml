@@ -1,4 +1,4 @@
-# 惠民政策助手问答评测集（B4-41，D-217；格式见 README.md「惠民政策助手」一节）。30 题。
+# 惠民政策助手问答评测集（B4-41，D-231；格式见 README.md「惠民政策助手」一节）。30 题。
 # 政策取自首批政策 docs/policy-data/policies-wave1.xlsx（居民政策里有办理渠道、没过期的算上架）。
 # expect.policies：case 模式下 search_policy 返回这几条（不写或写空 = 返回空，考「没查到」）；
 # expect.profile：这位居民授权过的画像（字段 → 值），match_policy 用它真比对；不写 = 居民一项都没授权。

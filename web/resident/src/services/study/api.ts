@@ -32,7 +32,7 @@ export interface Turn {
   at: string;
 }
 
-/** 讲过的一道题（不含答案：答案只在后端给输出检查用，D-218） */
+/** 讲过的一道题（不含答案：答案只在后端给输出检查用，D-232） */
 export interface StudyQ extends Question {
   source: 'photo' | 'text' | 'similar';
   from_id: number | null;

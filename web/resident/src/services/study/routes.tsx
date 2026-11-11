@@ -13,7 +13,7 @@ import Wrong from './pages/Wrong';
 import './study.css';
 
 /**
- * 成长伙伴（docs/rules/children.md，D-218）。
+ * 成长伙伴（docs/rules/children.md，D-232）。
  * 家长打开：建儿童档案、开启儿童模式（B2-52），查看学习情况和控制时长（B4-44、B4-45）、周报（B5-45）。
  * 儿童模式下打开：拍题或打字问 → 讲题对话（B3-49）、错题本（B4-42）、知识点讲解（B5-46），全程计时（B3-52）。
  */

@@ -1,7 +1,7 @@
 """AI 相册：回收站（照片加删除时间）、修复与上色（album_fix，修复结果记原照片）、回忆视频（album_video，分享码带有效期）、打包导出（album_export）。D-120，A4-31～A4-35、A5-31～A5-35。
 
-Revision ID: 0027
-Revises: 0026
+Revision ID: 0029
+Revises: 0028
 Create Date: 2026-11-11 10:25:56.390638
 
 """
@@ -11,8 +11,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0027"
-down_revision: str | Sequence[str] | None = "0026"
+revision: str = "0029"
+down_revision: str | Sequence[str] | None = "0028"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

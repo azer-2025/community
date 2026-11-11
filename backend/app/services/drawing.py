@@ -15,9 +15,9 @@
 - 分享（B3-33）：作品生成一个随机分享码，`/drawing/share/<分享码>` 不用登录能看这一件。
 - 冲印（B3-35、B3-36、B4-64）：居民选尺寸数量下单，付款走 A 的支付（services/payments.py，业务类型 print），付好后
   冲印商、驿站员在后台按 rules/drawing.py 的 PRINT_FLOW 一步步往下推：接单 → 印好送驿站 → 到驿站 → 取件。
-  到驿站时同时在快递驿站登记一件包裹（取件码同一个，和待取的快递不重复），取件时包裹跟着记已取（D-219）；
+  到驿站时同时在快递驿站登记一件包裹（取件码同一个，和待取的快递不重复），取件时包裹跟着记已取（D-233）；
   接单、到驿站、取件按 PRINT_NOTIFY 给居民发通知（services/notify.py）。
-- 内容安全（B4-65，D-219）：贺卡祝福语提交时查违禁词（rules/drawing.py 的 GREETING_BANNED）；照片开画前、画出来的作品存之前
+- 内容安全（B4-65，D-233）：贺卡祝福语提交时查违禁词（rules/drawing.py 的 GREETING_BANNED）；照片开画前、画出来的作品存之前
   各让识图模型看一遍（app/ai/vision.py），不合适的作品记 blocked（没通过审核），不扣次数，原因给居民看。
   识图出错时作品记失败，不放行。
 
@@ -733,7 +733,7 @@ def _print_closed(db: Session, pay: PayOrder) -> None:
 
 
 def _pickup_code(db: Session) -> str:
-    """6 位取件码，和驿站里还没取走的冲印单、快递都不重复（D-219：冲印件和快递在同一个驿站、同一排货架）。"""
+    """6 位取件码，和驿站里还没取走的冲印单、快递都不重复（D-233：冲印件和快递在同一个驿站、同一排货架）。"""
     waiting = set(db.scalars(select(PrintOrder.pickup_code).where(PrintOrder.status == "arrived")))
     waiting |= set(db.scalars(select(Parcel.pickup_code).where(Parcel.status == WAITING)))
     while True:

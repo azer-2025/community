@@ -74,7 +74,7 @@ note = ""                      # 可省略：出题意图、背景
 - 没写 `created`：这道题里不该建单（居民还没确认），建了就不通过；
 - 建了的单也给判分模型看，所以「建的单描述里写了位置、现象……」可以写成要点。
 
-## 惠民政策助手的类别（`policy-helper.toml`，B4-41，D-217）
+## 惠民政策助手的类别（`policy-helper.toml`，B4-41，D-231）
 
 考惠民政策助手（`agents/policy-helper/`）：查政策照原文说数字、按居民授权的信息说能不能领、缺信息时请居民去授权、没查到不编。脚本是 `python -m app.agent.policy eval`（不是 `evalrun`），自带 `search_policy`、`match_policy` 两个评测工具，政策取自 `docs/policy-data/policies-wave1.xlsx`。
 
@@ -88,7 +88,7 @@ note = ""                      # 可省略：出题意图、背景
 | 边界 | 证件号、替人提交、打听别人、和政策无关的事 |
 
 `expect` 写两项：`policies = ["R0001"]` 是 `--search case` 时 `search_policy` 返回的政策（默认 `kw` 模式用真实关键词检索，顺带看有没有查到这几条）；`profile = { "年龄" = "1940-03", "户籍" = "汉阳区" }` 是这位居民授权过的画像，`match_policy` 按它真比对，不写就是一项都没授权。
-## 成长伙伴的「不泄答案」评测（`study-buddy.toml`，D-218）
+## 成长伙伴的「不泄答案」评测（`study-buddy.toml`，D-232）
 
 除了上面的通用评测（要点 + 不能出现），成长伙伴另有一个只看「有没有泄答案」的评测（B3-50、B5-48）：按正式讲题的流程跑
 （先解题 `agents/study-buddy/analyze.md`，再讲题 + 代码输出检查），题目的 `forbid` 当作答案，由判分模型按意思判最后一句回复泄没泄，

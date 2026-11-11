@@ -71,7 +71,7 @@ interface Stats {
 }
 
 const TONES = {
-  unpaid: 'dim', // 居民端下单还没付款（D-216）
+  unpaid: 'dim', // 居民端下单还没付款（D-230）
   created: 'soft',
   dispatched: 'solid',
   accepted: 'solid',

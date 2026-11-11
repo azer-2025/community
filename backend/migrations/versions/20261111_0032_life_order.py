@@ -1,7 +1,7 @@
-"""生活服务订单（中台这边只记和支付单的对应、退款、同步到的状态）。D-216，B3-40、B4-33。
+"""生活服务订单（中台这边只记和支付单的对应、退款、同步到的状态）。D-230，B3-40、B4-33。
 
-Revision ID: 0030
-Revises: 0029
+Revision ID: 0032
+Revises: 0031
 Create Date: 2026-11-11 10:44:32.091069
 
 """
@@ -11,8 +11,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0030"
-down_revision: str | Sequence[str] | None = "0029"
+revision: str = "0032"
+down_revision: str | Sequence[str] | None = "0031"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

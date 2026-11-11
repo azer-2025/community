@@ -36,7 +36,7 @@ NEEDS_WORKER = ("保洁", "家电维修")
 SHORT_NAME_MAX = 8
 CODE_PREFIX = "P"  # 服务商编号 P001
 
-# ---- 居民下单、付款、进度通知（D-216）。订单状态、时段、取消退款、分润的取值在运营端 operator/backend/app/rules.py，
+# ---- 居民下单、付款、进度通知（D-230）。订单状态、时段、取消退款、分润的取值在运营端 operator/backend/app/rules.py，
 # docs/rules/life.md 照抄那边，tests/test_rules_life.py 直接读运营端的 rules.py 比对，中台不另存一份 ----
 
 PAY_BIZ = "life"  # 中台支付单的业务类型（rules/payments.py 的 BIZ）

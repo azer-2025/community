@@ -1,5 +1,5 @@
 /**
- * 惠民政策助手的接口（backend/app/routers/policy.py 的 /api/policy/...，D-217）。
+ * 惠民政策助手的接口（backend/app/routers/policy.py 的 /api/policy/...，D-231）。
  * 画像授权（B3-44）、为我推荐（B3-46）、政策详情与材料清单（B4-38）、协助填表（B4-39）、我的申请（B5-44）。
  */
 import { ApiError, api, tokenStore } from '../../api/client';

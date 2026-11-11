@@ -24,7 +24,7 @@ STATUS = {
 
 GREETING_MAX = 40  # 贺卡祝福语字数
 
-# 贺卡祝福语违禁词（B4-65，D-219）：类别 → 词，命中就不让提交。没用营销内容那张表（rules/marketing.py）：
+# 贺卡祝福语违禁词（B4-65，D-233）：类别 → 词，命中就不让提交。没用营销内容那张表（rules/marketing.py）：
 # 那是广告法用语（「最好」「延年益寿」），放在祝福语里是正常的话
 GREETING_BANNED = {
     "辱骂": ("傻逼", "煞笔", "他妈的", "去死", "王八蛋", "贱人", "脑残", "废物", "滚蛋"),
@@ -72,13 +72,13 @@ PRINT_FLOW = {
     "arrived": ("picked", "station", "居民已取件"),
 }
 PICKUP_CODE_DIGITS = 6
-# 冲印单走到这一步时给下单居民发通知（B4-64，D-219）：状态 → 渠道（rules/notify.py 的 CHANNELS）。
+# 冲印单走到这一步时给下单居民发通知（B4-64，D-233）：状态 → 渠道（rules/notify.py 的 CHANNELS）。
 # 到驿站要去取，站内信之外再发短信；短信服务商没接之前只记录（D-119）
 PRINT_NOTIFY = {
     "accepted": ("app",),
     "arrived": ("app", "sms"),
     "picked": ("app",),
 }
-# 到驿站时同时在快递驿站登记一件包裹（D-219）：运单号前缀 + 冲印单号，快递公司记「其他」
+# 到驿站时同时在快递驿站登记一件包裹（D-233）：运单号前缀 + 冲印单号，快递公司记「其他」
 PRINT_PARCEL_PREFIX = "HYSPRINT"
 PRINT_PARCEL_CARRIER = "其他"

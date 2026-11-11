@@ -179,7 +179,7 @@ export const demoApi = {
   lifeClaim: (id: number) => api<LifeBenefits>(`/api/life/coupons/${id}/claim`, { method: 'POST' }),
   lifeOrders: () => api<{ items: LifeOrder[] }>('/api/life/orders'),
   lifeOrder: (no: string) => api<LifeOrder>(`/api/life/orders/${no}`),
-  /** 下单后是一张待付款的单和支付单（D-216）；正式页面 /s/life/ 接着付款，演示页只拿订单 */
+  /** 下单后是一张待付款的单和支付单（D-230）；正式页面 /s/life/ 接着付款，演示页只拿订单 */
   lifeBook: (service: string, appointmentAt: Date) =>
     api<{ order: LifeOrder }>('/api/life/orders', {
       method: 'POST',

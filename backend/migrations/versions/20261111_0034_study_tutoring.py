@@ -1,7 +1,7 @@
-"""成长伙伴讲题：讲题对话、内容安全拦截记录、每日使用时长、知识点讲解、学习周报，题目加知识点和错题本字段，儿童档案加可用时段。D-218，B3-49～B5-48。
+"""成长伙伴讲题：讲题对话、内容安全拦截记录、每日使用时长、知识点讲解、学习周报，题目加知识点和错题本字段，儿童档案加可用时段。D-232，B3-49～B5-48。
 
-Revision ID: 0032
-Revises: 0031
+Revision ID: 0034
+Revises: 0033
 Create Date: 2026-11-11 10:23:35.264215
 
 """
@@ -11,8 +11,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0032"
-down_revision: str | Sequence[str] | None = "0031"
+revision: str = "0034"
+down_revision: str | Sequence[str] | None = "0033"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

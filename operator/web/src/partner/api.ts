@@ -1,5 +1,5 @@
 /**
- * 服务商端（/p/，D-216）的接口：令牌和运营后台分开存（hys-partner-token），只调 /api/partner/*。
+ * 服务商端（/p/，D-230）的接口：令牌和运营后台分开存（hys-partner-token），只调 /api/partner/*。
  * 出错抛 PartnerError（页面上显示 message）；401 清掉令牌回登录页。
  */
 

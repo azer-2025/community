@@ -11,7 +11,7 @@ const Overview = lazy(() => import('./pages/biz/Overview'));
 const Profit = lazy(() => import('./pages/biz/finance/Profit'));
 const Settlement = lazy(() => import('./pages/biz/finance/Settlement'));
 const PartnerPortal = lazy(() => import('./pages/biz/finance/PartnerPortal'));
-// 服务商端（/p/，D-216）：服务商手机上用，单独登录，不进运营后台的外壳
+// 服务商端（/p/，D-230）：服务商手机上用，单独登录，不进运营后台的外壳
 const PartnerApp = lazy(() => import('./partner/PartnerApp'));
 const Channels = lazy(() => import('./pages/biz/user/Channels'));
 const Growth = lazy(() => import('./pages/biz/user/Growth'));

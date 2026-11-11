@@ -7,7 +7,7 @@ import FormPage from './pages/Form';
 import Home from './pages/Home';
 
 /**
- * 惠民政策助手（D-217）：为我推荐 / 全部政策、政策详情（条件逐条比对、材料清单、记录申请）、协助填表、授权管理、我的申请。
+ * 惠民政策助手（D-231）：为我推荐 / 全部政策、政策详情（条件逐条比对、材料清单、记录申请）、协助填表、授权管理、我的申请。
  * 新政策推送、申请提醒的站内信都链到 /s/policy/p/<编号>。
  */
 export default function PolicyRoutes() {

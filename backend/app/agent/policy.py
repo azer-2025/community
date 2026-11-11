@@ -8,7 +8,7 @@
     python -m app.agent.policy load              # 上架的政策整库替换写入知识库 policy
     python -m app.agent.policy search "80岁老人有什么补贴"
 
-惠民政策助手问答评测（B4-41，D-217）：跑 agents/evals/policy-helper.toml（要 DEEPSEEK_API_KEY，不用连库、不用连网关）
+惠民政策助手问答评测（B4-41，D-231）：跑 agents/evals/policy-helper.toml（要 DEEPSEEK_API_KEY，不用连库、不用连网关）
 
     python -m app.agent.policy eval                         # 结果写到 data/evals/policy-helper.json 和 .md
     python -m app.agent.policy eval --search case --only PH-001,PH-010

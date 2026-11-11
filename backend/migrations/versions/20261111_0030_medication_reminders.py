@@ -1,7 +1,7 @@
 """用药提醒：到点提醒与外呼记录、电话称呼、续药（药余量）、管家记下的药草稿。D-121，A4-36～A4-38、A5-37、A5-38、A4-39。
 
-Revision ID: 0028
-Revises: 0027
+Revision ID: 0030
+Revises: 0029
 Create Date: 2026-11-11 10:25:35.035409
 
 """
@@ -11,8 +11,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0028"
-down_revision: str | Sequence[str] | None = "0027"
+revision: str = "0030"
+down_revision: str | Sequence[str] | None = "0029"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

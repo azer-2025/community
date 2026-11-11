@@ -59,7 +59,7 @@ def policy_detail(p: Policy) -> dict:
     }
 
 
-# ---------- 居民端（惠民政策助手，D-217） ----------
+# ---------- 居民端（惠民政策助手，D-231） ----------
 
 
 def resident_brief(p: Policy, m: dict | None = None) -> dict:

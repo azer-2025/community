@@ -101,12 +101,12 @@
 | 支付 | A | `payments` | — | — | — |
 | 邻里社区（帖子、求助） | A | `community` | — | 居民端 `services/community/`，演示页「社区」 | — |
 | 附近商圈 | A | `nearby` | — | 居民端 `services/community/`（附近一栏、店铺页） | — |
-| 消息通知、定时任务（公共底座） | A | `notify`、`jobs` | — | 居民端「消息」接口 `/api/notify/inbox`、页面 `services/inbox/`（首页铃铛 `services/inbox/Bell.tsx`，D-219）；后台接口 `/api/jobs`、`/api/notify/logs` | — |
+| 消息通知、定时任务（公共底座） | A | `notify`、`jobs` | — | 居民端「消息」接口 `/api/notify/inbox`、页面 `services/inbox/`（首页铃铛 `services/inbox/Bell.tsx`，D-233）；后台接口 `/api/jobs`、`/api/notify/logs` | — |
 | 企业端、企业知识库、办公助手 | A | `enterprise`、`enterprise_kb`、`office` | — | `web/enterprise/`（壳子与 `services/kb/`、`services/office/`） | — |
 | 多模态模型、对象存储 | A | `backend/app/ai/`、`backend/app/storage/`（已建，`docs/storage.md`） | — | — | — |
 | AI 绘画 | B | `drawing` | — | 居民端 `services/drawing/` | — |
 | 生活助手、服务商端 | B | `life` | `mcp/hys_life/` | 居民端 `services/life/`、服务商端 | — |
-| 惠民政策 | B | `policy` | `mcp/hys_policy/` | 居民端 `services/policy/`；后台 `pages/Policy/`（含链接巡检） | `agents/policy-helper/`（D-217） |
+| 惠民政策 | B | `policy` | `mcp/hys_policy/` | 居民端 `services/policy/`；后台 `pages/Policy/`（含链接巡检） | `agents/policy-helper/`（D-231） |
 | 成长伙伴 | B | `study` | — | 居民端 `services/study/` | `agents/study-buddy/` |
 | 商户端、AI 店长、营销内容 | B | `merchant`、`shop`、`marketing` | `mcp/hys_shop/` | `web/merchant/`、居民端 `services/shops/` | `agents/shop-manager/` |
 | 政策申报 | B | `policy_apply` | — | 企业端 `services/policy-apply/` | — |

@@ -55,7 +55,7 @@ def test_import_limit():
     assert table["文件大小"] == f"{rules.IMPORT_MAX_MB} MB"
 
 
-# ---------- 惠民政策助手（D-217） ----------
+# ---------- 惠民政策助手（D-231） ----------
 
 
 def test_profile_fields():

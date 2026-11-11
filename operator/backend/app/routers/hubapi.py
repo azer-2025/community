@@ -299,7 +299,7 @@ def slots(community: str, service: str, day: date | None = None, db: Session = D
 class OrderIn(ResidentIn):
     service: str
     appointment_at: datetime
-    pay_first: bool = False  # 居民端（中台）下单传 true：按时段约、先付款后派单（D-216）
+    pay_first: bool = False  # 居民端（中台）下单传 true：按时段约、先付款后派单（D-230）
 
 
 def _mine_q(resident_id: int):

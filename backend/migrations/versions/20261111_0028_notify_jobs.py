@@ -1,6 +1,6 @@
 """消息通知（站内信与各渠道发送记录）、定时任务（任务状态与执行记录）。D-119，A3-24～A3-26、A4-25、A4-26。
 
-Revision ID: 0026
+Revision ID: 0028
 Revises: 0025
 Create Date: 2026-11-11 10:10:19.864923
 
@@ -11,7 +11,7 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0026"
+revision: str = "0028"
 down_revision: str | Sequence[str] | None = "0025"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None

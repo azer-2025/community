@@ -45,7 +45,7 @@ def _closed_orders(db: Session, period: str, **where) -> list[ServiceOrder]:
 
 
 def _fees(db: Session, period: str, **where) -> list[OrderSplit]:
-    """居民端接单后取消扣下的误工费（分润记录里的 cancel_fee，D-216）：服务商、物业按同样的比例分"""
+    """居民端接单后取消扣下的误工费（分润记录里的 cancel_fee，D-230）：服务商、物业按同样的比例分"""
     stmt = select(OrderSplit).where(OrderSplit.kind == "cancel_fee", OrderSplit.period == period)
     for k, v in where.items():
         stmt = stmt.where(getattr(OrderSplit, k) == v)

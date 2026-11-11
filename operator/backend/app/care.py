@@ -297,7 +297,7 @@ def finish_self(db: Session, t: Ticket, result: str, actor: str, at: datetime) -
 
 
 def property_reply(db: Session, t: Ticket, result: str, actor: str, at: datetime) -> None:
-    """物业在物业后台（中台 web/admin）处理完转给物业的工单、写回处理结果（D-216，B5-41）：
+    """物业在物业后台（中台 web/admin）处理完转给物业的工单、写回处理结果（D-230，B5-41）：
     不再只能模拟回单，工单照常进待回访、客服回访满意才办结。"""
     _need(t, "doing")
     if t.target != "property":

@@ -34,7 +34,7 @@ def test_status():
     assert "做保洁、家电维修的至少登记 1 名服务人员" in text and rules.NEEDS_WORKER == ("保洁", "家电维修")
 
 
-# ---- 订单状态、时段、付款、取消退款、分润、评分（B4-34，D-216）：规则真源在运营端 operator/backend/app/rules.py ----
+# ---- 订单状态、时段、付款、取消退款、分润、评分（B4-34，D-230）：规则真源在运营端 operator/backend/app/rules.py ----
 
 OPERATOR_RULES = Path(__file__).resolve().parents[2] / "operator" / "backend" / "app" / "rules.py"
 

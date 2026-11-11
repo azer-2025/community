@@ -10,7 +10,7 @@
   - **续药提醒**（A5-38）：按一盒多少（从规格算，同「吃完这盒」）、每次多少 × 一天几次、从开始那天（或续药那天）算还能吃几天，5 天及以下每天 10:00（`medication.refill`）提醒一次，每买一次只提醒一次（`medication.refill_reminded_on`）；疗程结束前就够吃的（含「吃完这盒」）不提醒。药详情页「续上药了」填又买了几盒或还剩多少，从那天重新算（`medication.stock`、`stock_date`）。
   - **对话评测**（A5-39）：家庭管家还没建（B），先建 `agents/medication/`「用药助手」（工具就是上面三个，提示词写明只读、加药记草稿、不改药、配伍问医生），评测集 `agents/evals/medication.toml` 20 个场景，脚本 `python -m app.agent.medication_dialog` 用模拟用药工具（数据 `agents/evals/medication/dialog.toml`，和真工具的名字说明参数比对一致），按「要点 + 不能出现 + 工具 / 草稿比对」判，目标 90%。真模型的分数待测试服务器上跑，这里不写数字。B 建家庭管家时把三个工具和提示词里「用药」几段并进去。
   - 居民端：今天的安排每个时间显示「待吃 / 已提醒 / 打过电话 / 已吃 / 没吃」，到点了的有「已经吃了」按钮；顶上提示连着没吃（家属看老人时）和快吃完的药；新页「电话提醒」选称呼、看示例话术。用词按居民口语，不用「已外呼」「漏服」这类术语。
-  - 迁移 0028：新表 `medication_call`、`medication_profile`；`medication_dose.reminded_at`、`medication_plan.created_at`、`medication.stock` / `stock_date` / `refill_reminded_on`、`medication_scan.source`（默认 photo）。
+  - 迁移 0030：新表 `medication_call`、`medication_profile`；`medication_dose.reminded_at`、`medication_plan.created_at`、`medication.stock` / `stock_date` / `refill_reminded_on`、`medication_scan.source`（默认 photo）。
 - 理由：提醒和电话合成「人 + 时间」一次，老人一个时间吃几样药不会接好几通电话；只在刚凑够 2 次时告诉家属，家属不会每顿都收到一遍；电话按键走服务商回调，和短信、外呼服务商接好后（A3-28、A3-29）只需让服务商回调这个接口。`add_medication` 只记草稿，既满足计划的工具清单，又守住 D-108 不在对话里直接生效的约定。性别放在用药自己的表里，不去改 B 的居民档案；称呼按年龄、性别分三档是社区工作人员上门时的叫法。
   没选：每样药单独提醒（一个时间几通电话）；每漏一次都告诉家属（太吵）；`add_medication` 直接建药（违反 D-108）；在居民表加性别（B 的表，一期只有用药要用）；按姓名猜性别（不准）。
 - 谁同意：用户（2026-11-11，全部由 A 做完）、A；待 B 确认
