@@ -1,0 +1,132 @@
+import { Check, CircleAlert, Printer, Store, Truck, Wallet } from 'lucide-react';
+import { type CSSProperties, useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { Button, ErrorState, Loading, NavBar, useLoad } from '../../../components';
+import { yuan } from '../../../pay/api';
+import { PaySheet } from '../../../pay/PaySheet';
+import { getPrint, type PrintOrder, type PrintStatus } from '../api';
+
+const POLL_MS = 15_000;
+
+/** 冲印单走到哪一步：付好 → 印好送驿站 → 到驿站 → 取走（状态名以接口返回为准，这里只排顺序和图标） */
+const STEPS: { status: PrintStatus; label: string; icon: typeof Check; at: keyof PrintOrder }[] = [
+  { status: 'paid', label: '已付款，等冲印', icon: Wallet, at: 'paid_at' },
+  { status: 'printed', label: '印好了，送驿站', icon: Truck, at: 'printed_at' },
+  { status: 'arrived', label: '到驿站了，凭码取件', icon: Store, at: 'arrived_at' },
+  { status: 'picked', label: '已取走', icon: Check, at: 'picked_at' },
+];
+
+const when = (iso: string | null) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return `${d.getMonth() + 1}月${d.getDate()}日 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+};
+
+/** 一张冲印单（B3-35）：待支付可以接着付；付好后按步骤显示进度，到驿站后大字显示取件码。没取走前每 15 秒刷新一次。 */
+export default function PrintDetail() {
+  const id = Number(useParams().id);
+  const [order, reload, error] = useLoad(() => getPrint(id), [id]);
+  const [paying, setPaying] = useState(false);
+
+  useEffect(() => {
+    if (!order || ['picked', 'closed'].includes(order.status)) return;
+    const t = window.setInterval(reload, POLL_MS);
+    return () => clearInterval(t);
+  }, [order, reload]);
+
+  return (
+    <div className="r-page">
+      <NavBar title="冲印单" />
+      <div className="r-scroll">
+        {error && !order ? (
+          <ErrorState message={error} onRetry={reload} />
+        ) : !order ? (
+          <Loading />
+        ) : (
+          <>
+            {order.status === 'arrived' && (
+              <div className="r-card dr-code">
+                <small>取件码</small>
+                <b>{order.pickup_code}</b>
+                <span>到小区驿站报这个码取件</span>
+              </div>
+            )}
+            {order.status === 'unpaid' && order.pay && (
+              <div className="r-card dr-unpaid">
+                <p>还没付款，30 分钟内没付会自动取消。</p>
+                <Button block onClick={() => setPaying(true)}>
+                  去支付 ¥{yuan(order.amount_fen)}
+                </Button>
+              </div>
+            )}
+            {order.status === 'closed' && (
+              <div className="r-card dr-unpaid">
+                <p className="dr-closed">
+                  <CircleAlert size={18} />
+                  没有付款，这张单已取消
+                </p>
+                <Link className="r-btn ghost block" to={`/s/drawing/print/${order.work_id}`}>
+                  <Printer size={18} />
+                  重新下单
+                </Link>
+              </div>
+            )}
+            {!['unpaid', 'closed'].includes(order.status) && <Steps order={order} />}
+            <div className="r-card dr-print-sum">
+              <Link to={`/s/drawing/works/${order.work_id}`}>
+                {order.thumb ? <img src={order.thumb} alt="作品" /> : <span className="dr-print-ph" />}
+              </Link>
+              <dl>
+                <dt>尺寸</dt>
+                <dd>
+                  {order.size_name} × {order.qty}
+                </dd>
+                <dt>金额</dt>
+                <dd>¥{yuan(order.amount_fen)}</dd>
+                <dt>取件</dt>
+                <dd>小区驿站</dd>
+                <dt>下单</dt>
+                <dd>{when(order.created_at)}</dd>
+              </dl>
+            </div>
+            {error && <p className="dr-tip center dr-red">{error}，正在重试</p>}
+            <p className="dr-tip center">冲印是实物，下单后不退款；印坏了免费重印，找驿站说一声就行。</p>
+          </>
+        )}
+      </div>
+      {paying && order?.pay && (
+        <PaySheet
+          payment={order.pay}
+          onPaid={() => {
+            setPaying(false);
+            reload();
+          }}
+          onClose={() => setPaying(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+function Steps({ order }: { order: PrintOrder }) {
+  const now = STEPS.findIndex((s) => s.status === order.status);
+  return (
+    <ol className="r-card dr-steps">
+      {STEPS.map((s, i) => {
+        const Icon = s.icon;
+        const state = i < now ? 'past' : i === now ? 'now' : 'next';
+        return (
+          <li key={s.status} className={state} style={{ '--i': i } as CSSProperties}>
+            <span className="dr-step-dot">
+              <Icon size={16} strokeWidth={2.2} />
+            </span>
+            <span className="dr-step-txt">
+              <b>{s.label}</b>
+              {state !== 'next' && <small>{when(order[s.at] as string | null)}</small>}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
