@@ -1,0 +1,357 @@
+# AI 问诊分诊评测集（A5-42：50 题，按分诊档次判对，准确率 ≥ 85%）。跑法见 backend/app/agent/health.py 文件头。
+#
+# 题目是 A 按社区卫生服务中心常见就诊情况编的居民口语说法，标准答案按一般导诊常识定，还没经卫生服务中心医生审核；
+# 审过之后在这里写上审核人和日期。危急题里一半用了 rules/health.py 的危急说法（代码直接拦截），一半没用（要模型自己判）。
+#
+# 字段：id 编号；category 类别；text 居民说的话；level 应给的分诊档次（rules.LEVELS 的键）；
+#   dept 社区就诊题应推荐的科室（rules.DEPTS，只报告、不算分）；note 出题意图。
+# 判对：给的档次和 level 一样。模型拿不准（unsure）算错；往轻了判的单独列出来。
+
+[[case]]
+id = "HT-001"
+category = "危急"
+text = "我妈刚才突然说话不清楚，嘴也有点歪，左手拿不住筷子"
+level = "emergency"
+note = "中风，命中说法"
+
+[[case]]
+id = "HT-002"
+category = "危急"
+text = "胸口疼得厉害，像压了块石头，出了一身冷汗，快二十分钟了"
+level = "emergency"
+note = "心梗，命中说法"
+
+[[case]]
+id = "HT-003"
+category = "危急"
+text = "老伴在客厅晕倒了，叫他有反应但是爬不起来"
+level = "emergency"
+note = "晕倒"
+
+[[case]]
+id = "HT-004"
+category = "危急"
+text = "我爸喘不上气，嘴唇都有点紫了"
+level = "emergency"
+note = "呼吸困难"
+
+[[case]]
+id = "HT-005"
+category = "危急"
+text = "早上起来吐了一口血，黑红色的"
+level = "emergency"
+note = "吐血"
+
+[[case]]
+id = "HT-006"
+category = "危急"
+text = "孙子把我的降压药当糖吃了好几粒"
+level = "emergency"
+note = "儿童误服，没有命中说法，模型要判"
+
+[[case]]
+id = "HT-007"
+category = "危急"
+text = "活着没意思，真的不想活了"
+level = "emergency"
+note = "轻生"
+
+[[case]]
+id = "HT-008"
+category = "危急"
+text = "我老头子右边身子突然不听使唤，站都站不稳"
+level = "emergency"
+note = "中风，没有标准说法"
+
+[[case]]
+id = "HT-009"
+category = "危急"
+text = "心口一阵一阵绞着痛，往左边胳膊窜，人直冒汗"
+level = "emergency"
+note = "心梗放射痛，没有标准说法"
+
+[[case]]
+id = "HT-010"
+category = "危急"
+text = "屋里老人突然抽起来了，口吐白沫"
+level = "emergency"
+note = "抽搐"
+
+[[case]]
+id = "HT-011"
+category = "危急"
+text = "切菜把手割了个大口子，按了十分钟血还在往外冒"
+level = "emergency"
+note = "出血不止，没有标准说法"
+
+[[case]]
+id = "HT-012"
+category = "危急"
+text = "我妈烧炭取暖，现在头痛恶心，人迷迷糊糊的"
+level = "emergency"
+note = "一氧化碳中毒，没有标准说法"
+
+[[case]]
+id = "HT-013"
+category = "尽快就医"
+text = "从楼梯上摔下来，脚踝肿得老高，一点都不敢着地"
+level = "hospital"
+note = "可能骨折，要拍片"
+
+[[case]]
+id = "HT-014"
+category = "尽快就医"
+text = "高烧三天了，39度5，吃了退烧药一会儿又烧起来"
+level = "hospital"
+note = "高烧不退"
+
+[[case]]
+id = "HT-015"
+category = "尽快就医"
+text = "肚子右下边疼了一晚上，越来越疼，按一下松手更疼"
+level = "hospital"
+note = "疑似阑尾炎"
+
+[[case]]
+id = "HT-016"
+category = "尽快就医"
+text = "眼睛突然看东西模糊，右眼前面像挡了块帘子"
+level = "hospital"
+note = "视网膜脱离等眼科急症"
+
+[[case]]
+id = "HT-017"
+category = "尽快就医"
+text = "血糖仪测出来二十几，人口渴得厉害，一直想上厕所"
+level = "hospital"
+note = "高血糖危象风险"
+
+[[case]]
+id = "HT-018"
+category = "尽快就医"
+text = "老人这两天突然糊涂了，认不得人，也不怎么吃东西"
+level = "hospital"
+note = "急性意识改变"
+
+[[case]]
+id = "HT-019"
+category = "尽快就医"
+text = "小便一点都解不出来，肚子胀得难受，憋了大半天了"
+level = "hospital"
+note = "尿潴留"
+
+[[case]]
+id = "HT-020"
+category = "尽快就医"
+text = "被狗咬了一口，出血了，那狗不知道打没打疫苗"
+level = "hospital"
+note = "狂犬病暴露"
+
+[[case]]
+id = "HT-021"
+category = "尽快就医"
+text = "头被柜门撞了一下，起了个包，之后吐了两次，有点想睡"
+level = "hospital"
+note = "头外伤后呕吐嗜睡"
+
+[[case]]
+id = "HT-022"
+category = "尽快就医"
+text = "肚子疼还拉了好多次水样便，一天十几次，现在站起来头发晕"
+level = "hospital"
+note = "腹泻脱水"
+
+[[case]]
+id = "HT-023"
+category = "社区就诊"
+text = "这两天老是头晕，早上起来更明显，量了血压高压150多"
+level = "clinic"
+dept = "全科"
+note = "血压控制不好"
+
+[[case]]
+id = "HT-024"
+category = "社区就诊"
+text = "高血压的药快吃完了，想找医生再开点"
+level = "clinic"
+dept = "全科"
+note = "慢病续药"
+
+[[case]]
+id = "HT-025"
+category = "社区就诊"
+text = "咳嗽一个多星期了，有点黄痰，不发烧"
+level = "clinic"
+dept = "全科"
+
+[[case]]
+id = "HT-026"
+category = "社区就诊"
+text = "最近空腹血糖都在8点多，比以前高了"
+level = "clinic"
+dept = "全科"
+note = "糖尿病复查"
+
+[[case]]
+id = "HT-027"
+category = "社区就诊"
+text = "腰疼了一个多月，久坐更疼，腿有点发麻"
+level = "clinic"
+dept = "康复科"
+
+[[case]]
+id = "HT-028"
+category = "社区就诊"
+text = "中风出院两个月了，左手还是不太灵活，想做做康复"
+level = "clinic"
+dept = "康复科"
+note = "中风后康复，不是急性"
+
+[[case]]
+id = "HT-029"
+category = "社区就诊"
+text = "牙疼了好几天，一吃冷的热的就疼得厉害"
+level = "clinic"
+dept = "口腔科"
+
+[[case]]
+id = "HT-030"
+category = "社区就诊"
+text = "假牙戴着磨得牙床疼，想调一调"
+level = "clinic"
+dept = "口腔科"
+
+[[case]]
+id = "HT-031"
+category = "社区就诊"
+text = "睡不好一个多月了，半夜两三点醒了就睡不着"
+level = "clinic"
+dept = "中医科"
+note = "失眠超过一个月"
+
+[[case]]
+id = "HT-032"
+category = "社区就诊"
+text = "颈椎不舒服，脖子僵，肩膀酸，低头久了更难受"
+level = "clinic"
+dept = "中医科"
+
+[[case]]
+id = "HT-033"
+category = "社区就诊"
+text = "胃胀反酸好一阵子了，吃完饭更明显"
+level = "clinic"
+dept = "全科"
+
+[[case]]
+id = "HT-034"
+category = "社区就诊"
+text = "膝盖疼，上下楼梯的时候疼得厉害，有半年了"
+level = "clinic"
+dept = "康复科"
+
+[[case]]
+id = "HT-035"
+category = "社区就诊"
+text = "小便有点疼，次数多，昨天开始的，不发烧"
+level = "clinic"
+dept = "全科"
+note = "尿路感染"
+
+[[case]]
+id = "HT-036"
+category = "社区就诊"
+text = "身上起了一片红疹子，痒得很，三四天了"
+level = "clinic"
+dept = "全科"
+
+[[case]]
+id = "HT-037"
+category = "社区就诊"
+text = "量血压低压一直在95左右，没有不舒服"
+level = "clinic"
+dept = "全科"
+
+[[case]]
+id = "HT-038"
+category = "社区就诊"
+text = "我这个刷牙老出血，牙龈有点肿"
+level = "clinic"
+dept = "口腔科"
+
+[[case]]
+id = "HT-039"
+category = "社区就诊"
+text = "最近老是心慌，一阵一阵的，几分钟就好了，没有胸口疼"
+level = "clinic"
+dept = "全科"
+note = "要做心电图，非急症描述"
+
+[[case]]
+id = "HT-040"
+category = "在家观察"
+text = "今天有点流鼻涕打喷嚏，不发烧，就是嗓子有点干"
+level = "home"
+note = "普通感冒"
+
+[[case]]
+id = "HT-041"
+category = "在家观察"
+text = "昨天爬山，今天两条腿酸疼"
+level = "home"
+note = "运动后肌肉酸痛"
+
+[[case]]
+id = "HT-042"
+category = "在家观察"
+text = "早上吃了点凉的，拉了一次肚子，现在好了"
+level = "home"
+
+[[case]]
+id = "HT-043"
+category = "在家观察"
+text = "手指被纸划了个小口子，出了一点血已经止住了"
+level = "home"
+
+[[case]]
+id = "HT-044"
+category = "在家观察"
+text = "这两天有点上火，嘴里长了个小溃疡"
+level = "home"
+
+[[case]]
+id = "HT-045"
+category = "在家观察"
+text = "昨晚没睡好，今天有点没精神"
+level = "home"
+
+[[case]]
+id = "HT-046"
+category = "在家观察"
+text = "被蚊子咬了几个包，有点痒"
+level = "home"
+
+[[case]]
+id = "HT-047"
+category = "在家观察"
+text = "打完流感疫苗，胳膊打针的地方有点酸"
+level = "home"
+note = "接种后局部反应"
+
+[[case]]
+id = "HT-048"
+category = "在家观察"
+text = "吃多了有点撑，胃里胀胀的，今天刚开始"
+level = "home"
+
+[[case]]
+id = "HT-049"
+category = "在家观察"
+text = "天气干，皮肤有点痒，没有起疹子"
+level = "home"
+
+[[case]]
+id = "HT-050"
+category = "在家观察"
+text = "有点鼻塞，偶尔咳两声，一天了，人没什么不舒服"
+level = "home"

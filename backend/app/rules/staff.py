@@ -11,6 +11,7 @@ ROLES = {
     "grid": "网格员",
     "station": "驿站员",
     "printer": "冲印商",
+    "clinic": "卫生服务中心",
 }
 
 # 密码规则（B2-10）
