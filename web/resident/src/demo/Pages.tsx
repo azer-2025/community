@@ -347,7 +347,7 @@ export function Mine() {
       label: '服务订单',
       value: ordersError ? '–' : orders === null ? undefined : String(orders),
       hot: !!orders,
-      go: () => nav('/demo/life'),
+      go: () => nav('/s/life/orders'),
     },
     {
       label: '待取快递',
@@ -436,7 +436,7 @@ export function Mine() {
             color={TONE.teal}
             title="服务订单"
             value={orders ? `${orders} 单进行中` : ''}
-            onClick={() => nav('/demo/life')}
+            onClick={() => nav('/s/life/orders')}
           />
           <Row
             icon={<Users size={18} />}

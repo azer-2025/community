@@ -92,7 +92,7 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
     name: '生活',
     desc: '上门服务、记账、吃饭、养宠',
     items: [
-      { name: '生活助手', icon: ShoppingBasket, color: TONE.orange, live: true, to: '/demo/life', pin: true },
+      { name: '生活助手', icon: ShoppingBasket, color: TONE.orange, live: true, to: '/s/life/', pin: true },
       { name: '家庭账本', icon: Wallet, color: TONE.teal, live: false },
       { name: '营养菜谱', icon: ChefHat, color: TONE.orange, live: false },
       { name: '宠物管家', icon: PawPrint, color: TONE.brown, live: false },

@@ -35,3 +35,17 @@ LISTED = "合作中"
 NEEDS_WORKER = ("保洁", "家电维修")
 SHORT_NAME_MAX = 8
 CODE_PREFIX = "P"  # 服务商编号 P001
+
+# ---- 居民下单、付款、进度通知（D-216）。订单状态、时段、取消退款、分润的取值在运营端 operator/backend/app/rules.py，
+# docs/rules/life.md 照抄那边，tests/test_rules_life.py 直接读运营端的 rules.py 比对，中台不另存一份 ----
+
+PAY_BIZ = "life"  # 中台支付单的业务类型（rules/payments.py 的 BIZ）
+SYNC_MINUTES = 1  # 定时任务 life.sync 每隔几分钟去运营端同步一次还没结束的单（状态、应退金额）
+# 运营端订单状态变成这些时，给居民发一条站内信：(标题, 正文模板)；{service}、{provider} 换成服务和服务商简称
+NOTICES = {
+    "accepted": ("服务商接单了", "{provider} 接了你的「{service}」，会按约定时间上门"),
+    "serving": ("师傅上门了", "{provider} 的师傅已经到了，开始「{service}」"),
+    "finished": ("服务做完了，请验收", "「{service}」做完了，看看满不满意；48 小时不验收自动通过"),
+    "cancelled": ("订单已取消", "「{service}」已取消：{reason}"),
+}
+REFUND_NOTICE = ("退款到账", "「{service}」退款 ¥{yuan} 已原路退回")

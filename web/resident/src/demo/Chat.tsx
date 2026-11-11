@@ -900,7 +900,7 @@ function DrawerBody({ open, close }: { open: boolean; close: () => void }) {
         title: `${life.active.length} 单上门服务进行中`,
         sub: `${life.active[0].service} · ${life.active[0].status_text}`,
         dot: true,
-        go: () => go('/demo/life'),
+        go: () => go('/s/life/orders'),
       });
     if (life && 'error' in life)
       notices.push({

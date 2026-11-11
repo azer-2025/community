@@ -296,6 +296,17 @@ def finish_self(db: Session, t: Ticket, result: str, actor: str, at: datetime) -
     _done(db, t, result.strip(), actor, at)
 
 
+def property_reply(db: Session, t: Ticket, result: str, actor: str, at: datetime) -> None:
+    """物业在物业后台（中台 web/admin）处理完转给物业的工单、写回处理结果（D-216，B5-41）：
+    不再只能模拟回单，工单照常进待回访、客服回访满意才办结。"""
+    _need(t, "doing")
+    if t.target != "property":
+        raise FlowError("这张单没有转给物业处理")
+    if not result.strip():
+        raise FlowError("写一下物业的处理结果")
+    _done(db, t, result.strip(), actor, at)
+
+
 def sim_reply(db: Session, t: Ticket, result: str, at: datetime) -> None:
     """设备运维 / 物业回单（模拟对方系统）"""
     _need(t, "doing")

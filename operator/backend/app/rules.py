@@ -156,6 +156,7 @@ SERVICES = {
 }
 CATEGORIES = list(dict.fromkeys(c for c, _, _ in SERVICES.values()))
 ORDER_STATUS = {
+    "unpaid": "待付款",  # 居民端下的单：先在中台付款，付好了才派单（D-216）
     "created": "待派单",
     "dispatched": "待接单",
     "accepted": "待上门",
@@ -184,10 +185,62 @@ AUTO_ON_TIMEOUT = {
 }
 # 派单权重：上月 SLA 等级
 GRADE_WEIGHT = {"A": 1.2, "B": 1.0, "C": 0.8, "D": 0.5}
-CANCELLABLE = ("created", "dispatched", "accepted")  # 上门前可以取消，全额退款
+CANCELLABLE = ("unpaid", "created", "dispatched", "accepted")  # 上门前可以取消；居民端先付款的单按 CANCEL_* 退款
 REASSIGNABLE = ("dispatched", "accepted")
 URGEABLE = ("dispatched", "accepted", "serving")
 BAD_RATING = 2  # 评分 ≤ 2 星自动转投诉
+
+# ======================= 居民端生活助手（D-216，docs/rules/life.md 写的就是这一段） =======================
+# 居民看到的订单状态（B3-41）：运营端的细环节归成 5 个居民听得懂的说法，再加「待付款」
+RESIDENT_STATUS = {
+    "unpaid": "待付款",
+    "created": "待接单",
+    "dispatched": "待接单",
+    "accepted": "已接单",
+    "serving": "上门中",
+    "finished": "已完成",
+    "checked": "已完成",
+    "closed": "已完成",
+    "cancelled": "已取消",
+}
+# 订单状态能往哪走（fulfil 里的流转函数都按这张表，test_life_booking 逐条核对）
+ORDER_FLOW = {
+    "unpaid": ("created", "cancelled"),
+    "created": ("dispatched", "cancelled"),
+    "dispatched": ("accepted", "created", "dispatched", "cancelled"),
+    "accepted": ("serving", "created", "dispatched", "cancelled"),
+    "serving": ("finished",),
+    "finished": ("checked", "serving"),
+    "checked": ("closed",),
+    "closed": (),
+    "cancelled": (),
+}
+# 预约时段（B3-39）：每天 8 点到 20 点按整点约；一个时段能接的单 = 覆盖这个小区的同品类服务商在手单上限之和 × 比例
+SLOT_HOURS = (8, 20)  # 最早 8:00、最晚 20:00 开始上门（北京时间，含两头）
+SLOT_MINUTES = 60
+SLOT_SHARE = 0.5  # 服务商的在手单上限只拿一半给居民端预约，另一半留给电话、运营代下单
+# 居民端先付款后派单（B3-40）：中台付款期限 30 分钟（docs/rules/payments.md），运营端多留 5 分钟再放掉时段
+UNPAID_KEEP_MINUTES = 35
+# 付了款还没有服务商接单：2 小时后自动取消、全额退款（D-203）
+UNACCEPTED_CANCEL_MINUTES = 120
+# 取消与退款（B4-33、B4-34）：服务商接单前取消全退；接单后、离约定上门时间 24 小时以上全退，24 小时以内退 80%；
+# 师傅上门以后不能取消（有问题走验收不通过返工或投诉）。扣下的部分是给服务商的误工费，按签约比例分润。
+CANCEL_FREE_HOURS = 24
+CANCEL_LATE_REFUND = 0.8
+# 评分（B5-40）：服务商评分 = 近 90 天居民打分的平均（至少 5 单才算，不够时用入驻时的初始评分），比价页按它排
+RATING_DAYS = 90
+RATING_MIN_ORDERS = 5
+# 分润记录（B4-35）：每单完成（或接单后取消扣了误工费）记一行：服务商得签约比例、小区物业得 PROPERTY_RATE，其余归平台，
+# 优惠由平台承担。只记录，按月结算还是走分润单（money.generate_bills）。
+SPLIT_KINDS = {"order": "完成订单", "cancel_fee": "取消误工费"}
+# 服务商端（B3-43、B4-37）：手机号 + 验证码登录，验证码 5 分钟有效；订单分三栏
+PARTNER_CODE_MINUTES = 5
+PARTNER_TABS = {
+    "new": ("待接单", ("dispatched",)),
+    "doing": ("进行中", ("accepted", "serving", "finished")),
+    "done": ("已结束", ("checked", "closed", "cancelled")),
+}
+PARTNER_ACTS = {"accept": "接单", "reject": "拒单", "arrive": "上门打卡", "finish": "完工"}
 
 COMPLAINT_STATUS = {"open": "待判责", "rectify": "整改中", "closed": "已结案"}
 COMPLAINT_SOURCES = {"overdue": "超时转投诉", "resident": "居民投诉", "bad_rating": "差评自动转"}
@@ -226,6 +279,7 @@ BILL_STATUS = {
 BILL_STAGES = ["calc", "confirm", "settling", "paid"]
 LINE_KINDS = {
     "share": "分成",
+    "cancel_fee": "取消误工费",  # 居民端接单后取消扣下的部分（D-216）
     "agent": "智能体分成",
     "sla": "SLA 扣罚",
     "compensation": "投诉赔付",

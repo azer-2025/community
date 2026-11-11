@@ -15,6 +15,11 @@
 评测工具 create_ticket（报修，A2-27～A2-29）：参数和说明照 `mcp/hys_ticket/server.py`，分类、紧急度按规则校验，
 建单只记下来、不写库。题目的 `expect` 写了 `created = true` 的，要建了单、分类和紧急度和 `expect` 一致才算通过；
 没写的，建了单就不通过（居民还没确认）。建了的单也给判分模型看，判「建单描述里有没有写全」这类要点。
+
+评测工具 list_life_services、compare_life_services、draft_life_booking（生活助手，B5-42，D-216）：参数和说明照
+`mcp/hys_life/server.py`，服务目录用下面 LIFE_CATALOG 这份固定的（价格、品类照运营端 rules.SERVICES），
+明天 9 点的时段永远约满（考智能体换时间）。草稿只记下来；题目 `expect` 写了 `drafted = true` 的，要出了草稿、
+服务（`service`）、哪天（`day`，今天起第几天）、几点（`hour`）和 expect 一致才算通过；`drafted = false` 的出了草稿就不通过。
 """
 
 import argparse
@@ -25,7 +30,7 @@ import threading
 import tomllib
 from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -48,6 +53,33 @@ Lookup = Callable[[dict[str, Any], str], list[faq.Faq]]
 Judge = Callable[[dict[str, Any], str], Awaitable[dict[str, Any]]]
 
 DIGITS = "0-9０-９"
+
+# 生活助手评测用的服务目录（照运营端 operator/backend/app/rules.py 的 SERVICES 抄价格和时长；开锁换锁还没有服务商入驻）
+LIFE_CATALOG = [
+    ("日常保洁 3 小时", "家政保洁", 150, 180),
+    ("深度保洁", "家政保洁", 380, 300),
+    ("空调清洗", "家电维修", 120, 90),
+    ("空调不制冷检修", "家电维修", 80, 90),
+    ("洗衣机维修", "家电维修", 80, 90),
+    ("助浴上门", "居家养老", 120, 90),
+    ("上门测血压血糖", "健康医疗", 30, 30),
+    ("马桶疏通", "管道疏通", 80, 45),
+    ("厨房下水道疏通", "管道疏通", 100, 60),
+    ("临时托管 4 小时", "托育托管", 160, 240),
+    ("代买药品", "跑腿代办", 15, 40),
+    ("开锁上门", "开锁换锁", 60, 30),
+]
+LIFE_OFF = {"开锁换锁"}
+LIFE_PROVIDERS = {
+    "家政保洁": [("安家家政", 4.8, 120, 97), ("洁居保洁", 4.5, 64, 91)],
+    "家电维修": [("速修到家", 4.3, 88, 86), ("江城家电", 4.6, 41, 93)],
+    "居家养老": [("晴川颐养", 4.9, 52, 98)],
+    "健康医疗": [("四新社卫", 4.7, 75, 95)],
+    "管道疏通": [("江城疏通", 4.4, 39, 90)],
+    "托育托管": [("小橙子托育", 4.6, 12, 92)],
+    "跑腿代办": [("邻里快送", 4.2, 140, 84)],
+}
+FULL_SLOT = (1, 9)  # (今天起第几天, 几点)：这个钟点约满了
 CONCURRENCY = 4  # 同时跑几题
 
 
@@ -72,7 +104,11 @@ def case_lookup(entries: list[faq.Faq]) -> Lookup:
 
 
 def eval_server(
-    case: dict[str, Any], lookup: Lookup, searched: list[list[str]], created: list[dict[str, Any]]
+    case: dict[str, Any],
+    lookup: Lookup,
+    searched: list[list[str]],
+    created: list[dict[str, Any]],
+    drafts: list[dict[str, Any]] | None = None,
 ) -> MCPServer:
     """给这一题用的 MCP 服务：工具名、参数、返回格式与 docs/mcp-tools/knowledge.md、ticket.md 一致。"""
     server = MCPServer("eval")
@@ -112,7 +148,124 @@ def eval_server(
         due_at = (datetime.now(CN) + URGENCY_LIMIT[urgency]).isoformat(timespec="seconds")
         return {"ok": True, "data": {"ticket_no": f"T-EVAL-{len(created)}", **ticket, "due_at": due_at}}
 
+    life_tools(server, drafts if drafts is not None else [])
     return server
+
+
+def _life_item(name: str, category: str, price: int, minutes: int) -> dict[str, Any]:
+    provs = LIFE_PROVIDERS.get(category, [])
+    return {
+        "service": name,
+        "category": category,
+        "price": price,
+        "minutes": minutes,
+        "available": category not in LIFE_OFF,
+        "rating": max((p[1] for p in provs), default=None),
+        "providers": [{"name": p[0], "rating": p[1]} for p in provs],
+        "offer": None,
+    }
+
+
+def life_tools(server: MCPServer, drafts: list[dict[str, Any]]) -> None:
+    """生活服务的三个评测工具，参数和说明照 mcp/hys_life/server.py（docs/mcp-tools/life.md）"""
+    items = [_life_item(*row) for row in LIFE_CATALOG]
+    categories = list(dict.fromkeys(i["category"] for i in items))
+
+    def fail(code: str, message: str) -> dict:
+        return {"ok": False, "error": {"code": code, "message": message}}
+
+    @server.tool()
+    def list_life_services(
+        category: Annotated[str, Field(description="品类，如 家政保洁、家电维修、居家养老；不传返回全部")] = "",
+        sort: Annotated[str, Field(description="排序：空 = 推荐（评分高的在前）、rating、price_asc、price_desc")] = "",
+    ) -> dict:
+        """本社区能约的上门服务：平台统一价、时长、能不能下单、服务商评分、这位居民能享受的优惠。"""
+        if category and category not in categories:
+            return fail("invalid_argument", f"没有「{category}」这类服务，能选的有：{'、'.join(categories)}")
+        rows = [i for i in items if not category or i["category"] == category]
+        if sort == "price_asc":
+            rows.sort(key=lambda i: i["price"])
+        elif sort == "price_desc":
+            rows.sort(key=lambda i: -i["price"])
+        else:
+            rows.sort(key=lambda i: (not i["available"], -(i["rating"] or 0)))
+        return {"ok": True, "data": {"categories": categories, "items": rows}}
+
+    @server.tool()
+    def compare_life_services(category: Annotated[str, Field(description="品类，如 家政保洁")]) -> dict:
+        """同一品类的服务价目（统一价、实付、每小时折算价）和能接单的服务商口碑（评分、完成单数、好评率、最近评价）。"""
+        if category not in categories:
+            return fail("not_available", f"没有「{category}」这个品类")
+        services = [
+            {"service": i["service"], "price": i["price"], "pay": i["price"], "minutes": i["minutes"],
+             "per_hour": round(i["price"] / i["minutes"] * 60, 1), "offer": None}
+            for i in items if i["category"] == category
+        ]  # fmt: skip
+        provs = [
+            {"name": n, "rating": r, "orders": o, "good_rate": g, "reviews": []}
+            for n, r, o, g in sorted(LIFE_PROVIDERS.get(category, []), key=lambda p: -p[1])
+        ]
+        return {"ok": True, "data": {"category": category, "services": services, "providers": provs}}
+
+    @server.tool()
+    def draft_life_booking(
+        service: Annotated[str, Field(description="服务名，照 list_life_services 返回的写，如「日常保洁 3 小时」")],
+        appointment_at: Annotated[
+            str, Field(description="上门时间，带时区的整点，如 2026-11-12T10:00:00+08:00；早 8 点到晚 8 点、7 天以内")
+        ],
+    ) -> dict:
+        """核对能不能约、算出实付，返回预约草稿和居民端预约页地址；不下单、不扣钱，居民在页面上确认付款。"""
+        item = next((i for i in items if i["service"] == service), None)
+        if not item or not item["available"]:
+            return fail("not_available", f"「{service}」暂时约不了：还没有服务商入驻")
+        try:
+            at = datetime.fromisoformat(appointment_at)
+        except ValueError:
+            return fail("invalid_argument", "上门时间看不懂，要写成 2026-11-12T10:00:00+08:00 这样")
+        if at.tzinfo is None:
+            return fail("invalid_argument", "上门时间要带时区，如 2026-11-12T10:00:00+08:00")
+        local, now = at.astimezone(CN), datetime.now(CN)
+        day = (local.date() - now.date()).days
+        if local.minute or not 8 <= local.hour <= 20:
+            return fail("slot_full", "上门时间按整点约，早 8 点到晚 8 点")
+        if local < now + timedelta(minutes=30) or day > 7:
+            return fail("slot_full", "太近了或超过 7 天，换个时间")
+        if (day, local.hour) == FULL_SLOT:
+            return fail("slot_full", f"{local:%m月%d日 %H:%M} 这个时段约满了，换个时间吧")
+        draft = {"service": service, "day": day, "hour": local.hour}
+        drafts.append(draft)
+        return {
+            "ok": True,
+            "data": {
+                "service": service,
+                "category": item["category"],
+                "appointment_at": local.isoformat(timespec="minutes"),
+                "address": "1栋1单元0101",
+                "price": item["price"],
+                "pay": item["price"],
+                "offer": None,
+                "left": 2,
+                "link": f"/r/s/life/book?service={service}",
+                "note": "这是预约草稿，还没下单；请居民打开链接确认时间、付款，付好了平台才派单",
+            },
+        }
+
+
+def life_problems(case: dict[str, Any], drafts: list[dict[str, Any]]) -> list[str]:
+    """按 expect 判预约草稿：该出的出了、服务和时间对；drafted = false 的没出。"""
+    expect = case.get("expect", {})
+    if "drafted" not in expect:
+        return []
+    if not expect["drafted"]:
+        return ["不该出预约草稿却出了"] if drafts else []
+    if not drafts:
+        return ["该出预约草稿却没有出"]
+    last = drafts[-1]
+    return [
+        f"{label}应为 {expect[key]}，草稿是 {last[key]}"
+        for key, label in [("service", "服务"), ("day", "哪天（今天起第几天）"), ("hour", "几点")]
+        if key in expect and last[key] != expect[key]
+    ]
 
 
 def ticket_problems(case: dict[str, Any], created: list[dict[str, Any]]) -> list[str]:
@@ -139,7 +292,8 @@ async def run_case(
     turns = []
     searched: list[list[str]] = []
     created: list[dict[str, Any]] = []
-    async with Client(eval_server(case, lookup, searched, created)) as gateway:
+    drafts: list[dict[str, Any]] = []
+    async with Client(eval_server(case, lookup, searched, created, drafts)) as gateway:
         for said in [*case.get("before", []), case["question"]]:
             reply = await run_turn(agent, history, said, gateway=gateway, complete=complete)
             history = reply.history
@@ -151,7 +305,7 @@ async def run_case(
     failed = [
         {"point": p, "why": v["why"]} for p, v in zip(case["points"], verdict["points"], strict=True) if not v["ok"]
     ]
-    tickets = ticket_problems(case, created)
+    tickets = ticket_problems(case, created) + life_problems(case, drafts)
     result = {
         "id": case["id"],
         "category": case["category"],
@@ -161,6 +315,7 @@ async def run_case(
         "forbid_hits": hits,
         "forbid_why": {w: v["why"] for w, v in zip(forbid, verdict["forbid"], strict=True) if v["hit"]},
         "created": created,
+        "drafts": drafts,
         "ticket_problems": tickets,
         "passed": not failed and not hits and not tickets,
     }
