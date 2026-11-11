@@ -21,10 +21,11 @@ def _prov(db, code):
 def test_auto_dispatch_picks_best_and_reject_redispatches():
     with SessionLocal() as db:
         now = utcnow()
-        o = fulfil.create_order(db, _comm(db, "江景苑").id, "空调清洗", "测试", "", "auto", now)
-        assert o.status == "dispatched"
+        o = fulfil.create_order(db, _comm(db, "江景苑").id, "空调清洗", "测试", "", "assign", now)
+        # 派之前的排名（派出去后这单会算进那家的在手单，分数会变）
+        cands = [c for c in fulfil.candidates(db, o, now) if c["score"] is not None]
+        assert fulfil.auto_dispatch(db, o, now) and o.status == "dispatched"
         first = o.provider
-        cands = [c for c in fulfil.candidates(db, o) if c["score"] is not None]
         assert first.id == cands[0]["id"]  # 派给得分最高的
         fulfil.reject(db, o, "排不开", now)
         assert first.id in o.excluded

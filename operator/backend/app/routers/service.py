@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import care, eco, fulfil, onboard, pricing, qualify, rules
+from .. import care, eco, fulfil, growth, market, onboard, pricing, qualify, rules, sat
 from ..db import get_db
 from ..deps import audit, module
 from ..fulfil import FlowError, current_period, is_overdue
@@ -16,9 +16,12 @@ router = APIRouter(prefix="/api/service", tags=["service"])
 
 
 def run_tick(db: Session) -> None:
-    """查之前先把到点该自动处理的事处理掉（相当于定时任务，按需触发）：服务单超时、证照到期提醒"""
+    """查之前先把到点该自动处理的事处理掉（相当于定时任务，按需触发）：服务单超时、证照到期提醒、
+    居民端模拟补到昨天（注册使用、领券报名、评价）、发券 / 活动开始结束 / 会员到期续费、回访跟着工单关闭"""
     now = utcnow()
-    if fulfil.tick(db, now) + onboard.tick(db, now) + care.tick(db, now) + eco.tick(db, now) + pricing.tick(db, now):
+    n = fulfil.tick(db, now) + onboard.tick(db, now) + care.tick(db, now) + eco.tick(db, now) + pricing.tick(db, now)
+    n += growth.tick(db, now) + market.tick(db, now) + sat.sim_tick(db, now) + sat.tick(db, now)
+    if n:
         db.commit()
 
 
@@ -36,7 +39,7 @@ def order_out(o: ServiceOrder, now) -> dict:
         "community": o.community.name,
         "community_id": o.community_id,
         "resident": o.resident,
-        "from_hub": o.hub_resident_id is not None,  # 居民在居民端真下的单（D-115），不是演示数据
+        "from_hub": bool(o.account and o.account.hub_id),  # 居民在居民端真下的单（D-115、D-212），不是演示数据
         "address": o.address,
         "service": o.service,
         "category": o.category,

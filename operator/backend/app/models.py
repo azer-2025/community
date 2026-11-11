@@ -412,7 +412,6 @@ class ServiceOrder(Base):
     no: Mapped[str] = mapped_column(String(24), unique=True)
     community_id: Mapped[int] = mapped_column(ForeignKey("community.id"))
     resident: Mapped[str] = mapped_column(String(40))
-    hub_resident_id: Mapped[int | None] = mapped_column(Integer, index=True)  # 居民端下的单：中台的居民编号（D-115）
     address: Mapped[str] = mapped_column(String(60), default="")
     service: Mapped[str] = mapped_column(String(40))
     category: Mapped[str] = mapped_column(String(20))
@@ -437,9 +436,16 @@ class ServiceOrder(Base):
     rating: Mapped[int | None] = mapped_column(Integer)
     comment: Mapped[str] = mapped_column(String(200), default="")
     cancel_reason: Mapped[str] = mapped_column(String(200), default="")
+    # 居民账户、优惠：amount 是标价（服务商分润按它算），居民实付 amount - discount，优惠由平台承担
+    resident_id: Mapped[int | None] = mapped_column(ForeignKey("resident.id"), index=True)
+    discount: Mapped[float] = mapped_column(default=0)
+    discount_note: Mapped[str] = mapped_column(String(60), default="")
+    discount_by: Mapped[str] = mapped_column(String(8), default="")  # member / trial / elder / coupon
+    coupon_id: Mapped[int | None] = mapped_column(ForeignKey("coupon.id", use_alter=True))
 
     community: Mapped[Community] = relationship()
     provider: Mapped[Provider | None] = relationship()
+    account: Mapped["Resident | None"] = relationship(foreign_keys=[resident_id], lazy="selectin")  # 下单的居民账户
 
 
 class BizEvent(Base):
@@ -830,3 +836,261 @@ class RevenueRule(Base):
     created_by: Mapped[str] = mapped_column(String(40))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     notice_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+# ======================= P2：居民、推广渠道 =======================
+
+
+class ChannelCode(Base):
+    """渠道码：每个小区每种推广方式一张，居民扫码注册记到渠道名下（只认第一次扫的码）。"""
+
+    __tablename__ = "channel_code"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(24), unique=True)
+    kind: Mapped[str] = mapped_column(String(12))
+    community_id: Mapped[int] = mapped_column(ForeignKey("community.id"))
+    owner: Mapped[str] = mapped_column(String(40))  # 负责人
+    payee_kind: Mapped[str] = mapped_column(String(12))
+    payee: Mapped[str] = mapped_column(String(60), default="")  # 拉新奖励给谁（平台自有为空）
+    provider_id: Mapped[int | None] = mapped_column(ForeignKey("provider.id"))
+    cost: Mapped[float] = mapped_column(default=0)  # 物料、场地等投入
+    status: Mapped[str] = mapped_column(String(10), default="on")
+    note: Mapped[str] = mapped_column(String(120), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    paused_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+    community: Mapped[Community] = relationship()
+
+
+class ChannelDay(Base):
+    """渠道码每天的扫码次数（扫码是线下 / 微信侧发生的，模拟）"""
+
+    __tablename__ = "channel_day"
+    __table_args__ = (UniqueConstraint("code_id", "day"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code_id: Mapped[int] = mapped_column(ForeignKey("channel_code.id", ondelete="CASCADE"), index=True)
+    day: Mapped[date] = mapped_column(Date)
+    scans: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class Resident(Base):
+    """居民账户。各环节时间是真发生的时间；active 是打开过 App / 小程序的日子（距 2026-01-01 的天数）。"""
+
+    __tablename__ = "resident"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    no: Mapped[str] = mapped_column(String(12), unique=True)
+    # 居民端（中台）的居民编号：有 = 居民端的真实居民（D-212），活动、领券、下单都是本人在居民端做的；
+    # 空 = 演示数据里模拟出来的居民
+    hub_id: Mapped[int | None] = mapped_column(Integer, unique=True)
+    name: Mapped[str] = mapped_column(String(20))
+    phone: Mapped[str] = mapped_column(String(20))
+    community_id: Mapped[int] = mapped_column(ForeignKey("community.id"), index=True)
+    house: Mapped[str] = mapped_column(String(40), default="")
+    birth_year: Mapped[int | None] = mapped_column(Integer)  # 居民端的居民不在老人档案里时不知道年龄
+    device: Mapped[str] = mapped_column(String(20), index=True)
+    channel_id: Mapped[int | None] = mapped_column(ForeignKey("channel_code.id"), index=True)  # 空 = 自然注册
+    suspect: Mapped[str] = mapped_column(String(60), default="")  # 可疑注册原因（不发拉新奖励）
+    stick: Mapped[float] = mapped_column(default=0.3)  # 模拟用：使用黏性
+    registered_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime)
+    bound_at: Mapped[datetime | None] = mapped_column(DateTime)
+    first_use_at: Mapped[datetime | None] = mapped_column(DateTime)
+    first_order_at: Mapped[datetime | None] = mapped_column(DateTime)
+    first_order_id: Mapped[int | None] = mapped_column(Integer)
+    active: Mapped[list] = mapped_column(JSON, default=list)
+    last_active: Mapped[date | None] = mapped_column(Date)
+
+    community: Mapped[Community] = relationship()
+    channel: Mapped[ChannelCode | None] = relationship()
+
+
+# ======================= P2：会员、营销券、社区活动 =======================
+
+
+class Membership(Base):
+    """一段会员期（买一次 / 续一次 / 体验一次各一行）。当前等级 = 今天落在哪段里，现算。"""
+
+    __tablename__ = "membership"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
+    level: Mapped[str] = mapped_column(String(10))
+    source: Mapped[str] = mapped_column(String(10))
+    price: Mapped[float] = mapped_column(default=0)  # 实付（升级是补差价）
+    start_on: Mapped[date] = mapped_column(Date)
+    end_on: Mapped[date] = mapped_column(Date)  # 含这一天
+    auto_renew: Mapped[bool] = mapped_column(Boolean, default=False)
+    renew_fails: Mapped[int] = mapped_column(Integer, default=0)
+    reminded: Mapped[bool] = mapped_column(Boolean, default=False)
+    ended: Mapped[str] = mapped_column(String(12), default="")  # renewed / upgraded / expired / cancelled
+    promo_id: Mapped[int | None] = mapped_column(ForeignKey("promo.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    resident: Mapped[Resident] = relationship()
+
+
+class Promo(Base):
+    """营销券活动：策划 → 审批 → 到开始日发券 → 核销 → 结束后复盘。"""
+
+    __tablename__ = "promo"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    no: Mapped[str] = mapped_column(String(20), unique=True)
+    name: Mapped[str] = mapped_column(String(60))
+    kind: Mapped[str] = mapped_column(String(10))
+    rate: Mapped[float] = mapped_column(default=0)  # 折扣券：0.8 = 8 折
+    max_off: Mapped[float] = mapped_column(default=0)  # 折扣券最多减多少
+    threshold: Mapped[float] = mapped_column(default=0)  # 满减门槛
+    cut: Mapped[float] = mapped_column(default=0)  # 满减金额
+    category: Mapped[str] = mapped_column(String(20), default="")  # 空 = 全品类
+    audience: Mapped[str] = mapped_column(String(20))
+    audience_category: Mapped[str] = mapped_column(String(20), default="")
+    community_id: Mapped[int | None] = mapped_column(ForeignKey("community.id"))  # 空 = 全部小区
+    budget: Mapped[float] = mapped_column(default=0)
+    start_on: Mapped[date] = mapped_column(Date)
+    end_on: Mapped[date] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(10), default="plan", index=True)
+    estimate: Mapped[dict] = mapped_column(JSON, default=dict)
+    note: Mapped[str] = mapped_column(Text, default="")
+    opinion: Mapped[str] = mapped_column(Text, default="")
+    stop_reason: Mapped[str] = mapped_column(String(80), default="")
+    review_note: Mapped[str] = mapped_column(Text, default="")
+    proposer: Mapped[str] = mapped_column(String(40))
+    decided_by: Mapped[str] = mapped_column(String(40), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    issued_at: Mapped[datetime | None] = mapped_column(DateTime)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+    community: Mapped[Community | None] = relationship()
+
+
+class Coupon(Base):
+    __tablename__ = "coupon"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    promo_id: Mapped[int] = mapped_column(ForeignKey("promo.id", ondelete="CASCADE"), index=True)
+    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
+    status: Mapped[str] = mapped_column(String(10), default="issued", index=True)
+    issued_at: Mapped[datetime] = mapped_column(DateTime)
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    expire_at: Mapped[datetime | None] = mapped_column(DateTime)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime)
+    order_id: Mapped[int | None] = mapped_column(ForeignKey("service_order.id"))
+    off: Mapped[float] = mapped_column(default=0)
+
+    promo: Mapped[Promo] = relationship()
+
+
+class Event(Base):
+    """社区线下活动：策划 → 审批 → 预热 → 报名 → 进行 → 复盘。"""
+
+    __tablename__ = "event"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    no: Mapped[str] = mapped_column(String(20), unique=True)
+    name: Mapped[str] = mapped_column(String(60))
+    community_id: Mapped[int] = mapped_column(ForeignKey("community.id"))
+    place: Mapped[str] = mapped_column(String(60), default="")
+    start_at: Mapped[datetime] = mapped_column(DateTime)
+    end_at: Mapped[datetime] = mapped_column(DateTime)
+    capacity: Mapped[int] = mapped_column(Integer)
+    budget: Mapped[float] = mapped_column(default=0)
+    spent: Mapped[float | None] = mapped_column()
+    partners: Mapped[list] = mapped_column(JSON, default=list)  # 服务商 id
+    checklist: Mapped[dict] = mapped_column(JSON, default=dict)
+    status: Mapped[str] = mapped_column(String(10), default="plan", index=True)
+    channel_id: Mapped[int | None] = mapped_column(ForeignKey("channel_code.id"))  # 现场注册用的渠道码
+    note: Mapped[str] = mapped_column(Text, default="")
+    opinion: Mapped[str] = mapped_column(Text, default="")
+    summary: Mapped[str] = mapped_column(Text, default="")
+    cancel_reason: Mapped[str] = mapped_column(String(120), default="")
+    created_by: Mapped[str] = mapped_column(String(40))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    community: Mapped[Community] = relationship()
+    channel: Mapped[ChannelCode | None] = relationship()
+    signups: Mapped[list["EventSignup"]] = relationship(back_populates="event", order_by="EventSignup.id")
+
+
+class EventSignup(Base):
+    __tablename__ = "event_signup"
+    __table_args__ = (UniqueConstraint("event_id", "resident_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    event_id: Mapped[int] = mapped_column(ForeignKey("event.id", ondelete="CASCADE"))
+    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"))
+    status: Mapped[str] = mapped_column(String(10))
+    signed_at: Mapped[datetime] = mapped_column(DateTime)
+    arrived_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+    event: Mapped[Event] = relationship(back_populates="signups")
+    resident: Mapped[Resident] = relationship()
+
+
+# ======================= P2：满意度、回访 =======================
+
+
+class Survey(Base):
+    """一份评价 / 问卷。服务评价、AI 对话评价、活动评价是作答了才有一行；NPS 推送时就建一行，没作答 answered_at 为空。"""
+
+    __tablename__ = "survey"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source: Mapped[str] = mapped_column(String(8), index=True)
+    ref_id: Mapped[int | None] = mapped_column(Integer)  # 服务单 / 智能体 / 活动
+    line: Mapped[str] = mapped_column(String(8), default="")
+    resident_id: Mapped[int | None] = mapped_column(ForeignKey("resident.id"), index=True)
+    community_id: Mapped[int] = mapped_column(ForeignKey("community.id"))
+    score: Mapped[int | None] = mapped_column(Integer)  # 1～5 星
+    nps: Mapped[int | None] = mapped_column(Integer)  # 0～10 推荐意愿
+    reason: Mapped[str] = mapped_column(String(20), default="")
+    comment: Mapped[str] = mapped_column(String(200), default="")
+    sent_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    answered_at: Mapped[datetime | None] = mapped_column(DateTime, index=True)
+
+    resident: Mapped[Resident | None] = relationship()
+    community: Mapped[Community] = relationship()
+
+
+class Revisit(Base):
+    """低分回访任务。确认属实转客服工单，工单办结后自动关闭。"""
+
+    __tablename__ = "revisit"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    no: Mapped[str] = mapped_column(String(20), unique=True)
+    survey_id: Mapped[int] = mapped_column(ForeignKey("survey.id"), unique=True)
+    status: Mapped[str] = mapped_column(String(10), default="new", index=True)
+    due_at: Mapped[datetime] = mapped_column(DateTime)
+    tries: Mapped[int] = mapped_column(Integer, default=0)
+    result: Mapped[str] = mapped_column(Text, default="")
+    outcome: Mapped[str] = mapped_column(String(12), default="")
+    ticket_id: Mapped[int | None] = mapped_column(ForeignKey("ticket.id"))
+    handler: Mapped[str] = mapped_column(String(40), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+    called_at: Mapped[datetime | None] = mapped_column(DateTime)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+    survey: Mapped[Survey] = relationship()
+    ticket: Mapped[Ticket | None] = relationship()
+
+
+# ======================= P2：效果评测 =======================
+
+
+class EvalRun(Base):
+    """一次评测：拿一个评测集跑一个自营智能体版本（真跑）或一个第三方上架申请（开发者沙箱回传，模拟）。"""
+
+    __tablename__ = "eval_run"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    no: Mapped[str] = mapped_column(String(20), unique=True)
+    set: Mapped[str] = mapped_column(String(10))
+    agent_id: Mapped[int | None] = mapped_column(ForeignKey("agent.id", ondelete="CASCADE"))
+    version_id: Mapped[int | None] = mapped_column(ForeignKey("agent_version.id", ondelete="CASCADE"))
+    listing_id: Mapped[int | None] = mapped_column(ForeignKey("listing.id", ondelete="CASCADE"))
+    status: Mapped[str] = mapped_column(String(10))
+    items: Mapped[list] = mapped_column(JSON, default=list)
+    metrics: Mapped[dict] = mapped_column(JSON, default=dict)
+    passed: Mapped[bool | None] = mapped_column(Boolean)
+    note: Mapped[str] = mapped_column(String(200), default="")
+    created_by: Mapped[str] = mapped_column(String(40))
+    reviewed_by: Mapped[str] = mapped_column(String(40), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    reported_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+    agent: Mapped[Agent | None] = relationship()
+    version: Mapped[AgentVersion | None] = relationship()
+    listing: Mapped[Listing | None] = relationship()

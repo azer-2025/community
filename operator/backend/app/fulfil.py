@@ -10,8 +10,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import qualify, rules
-from .models import BizEvent, Community, Complaint, Provider, ServiceOrder, SlaResult, Ticket
-from .timeutil import CN, cn_at, utcnow
+from .models import BizEvent, Community, Complaint, Provider, Resident, ServiceOrder, SlaResult, Ticket
+from .timeutil import CN, cn_at, cn_date, utcnow
 
 
 class FlowError(ValueError):
@@ -110,13 +110,26 @@ def auto_dispatch(db: Session, o: ServiceOrder, at: datetime) -> bool:
     if o.attempts >= rules.AUTO_DISPATCH_MAX:
         _to_manual(db, o, f"已自动派单 {o.attempts} 次没人接，转人工指派", at)
         return False
-    best = next((c for c in candidates(db, o, at) if c["score"] is not None), None)
-    if not best:
+    pool = [c for c in candidates(db, o, at) if c["score"] is not None]
+    if not pool:
         _to_manual(db, o, "没有能接这单的服务商（不覆盖 / 暂停 / 已满 / 拒过），转人工指派", at)
         return False
+    how = "自动派单"
+    if rules.GOLD_PRIORITY and gold_order(db, o, at):
+        top = [c for c in pool if c["grade"] == "A"]
+        if top:
+            pool, how = top, "自动派单（金卡会员优先派 A 级）"
     o.attempts += 1
-    _dispatch_to(db, o, db.get(Provider, best["id"]), "系统", "自动派单", at)
+    _dispatch_to(db, o, db.get(Provider, pool[0]["id"]), "系统", how, at)
     return True
+
+
+def gold_order(db: Session, o: ServiceOrder, at: datetime) -> bool:
+    if not o.resident_id:
+        return False
+    from . import market
+
+    return market.level_of(db, o.resident_id, cn_date(at)) == "gold"
 
 
 def _to_manual(db: Session, o: ServiceOrder, note: str, at: datetime) -> None:
@@ -138,10 +151,11 @@ def create_order(
     appoint_in=120,
     *,
     actor="居民（模拟）",
-    hub_resident_id: int | None = None,
     appointment_at: datetime | None = None,
+    resident_id: int | None = None,
 ) -> ServiceOrder:
-    """appoint_in：从下单起多少分钟后上门（运营端代下单、演示数据用）；居民端下单传 appointment_at，按居民选的时间点。"""
+    """appoint_in：从下单起多少分钟后上门（运营端代下单、演示数据用）；居民端下单传 appointment_at，按居民选的时间点。
+    resident_id：居民账户（有的话按会员折扣 / 券算优惠，记活跃）；resident / address 是上门联系人和地址"""
     if service not in rules.SERVICES:
         raise FlowError("没有这个服务项目")
     if mode not in rules.DISPATCH_MODES:
@@ -157,12 +171,14 @@ def create_order(
     provs = db.scalars(select(Provider).where(Provider.category == category))
     if not any(qualify.onboarded(p) and c.id in qualify.coverage(p) for p in provs):
         raise FlowError(f"{c.name}还没有入驻的{category}服务商，居民端下不了这个单")
+    r = db.get(Resident, resident_id) if resident_id else None
+    if resident_id and (not r or r.community_id != c.id or not r.bound_at):
+        raise FlowError("这个居民账户不是本小区已绑定房屋的")
     seq = (db.scalar(select(ServiceOrder.id).order_by(ServiceOrder.id.desc()).limit(1)) or 0) + 1
     o = ServiceOrder(
         no=f"DD{(at + CN):%y%m%d}{seq:05d}",
         community_id=c.id,
         resident=resident,
-        hub_resident_id=hub_resident_id,
         address=address,
         service=service,
         category=category,
@@ -172,16 +188,24 @@ def create_order(
         appointment_at=appointment_at or at + timedelta(minutes=appoint_in),
         deadline_at=at + timedelta(minutes=rules.STEP_LIMIT["created"]),
         created_at=at,
+        resident_id=r.id if r else None,
     )
     db.add(o)
     db.flush()
+    off = ""
+    if r:
+        from . import growth, market  # 会员 / 券要用这里的 FlowError，只能在函数里导入
+
+        growth.touch(r, cn_date(at))
+        market.apply_offer(db, o, r, at)
+        off = f" · {o.discount_note} 减 ¥{o.discount:g}，实付 ¥{o.amount - o.discount:g}" if o.discount else ""
     log(
         db,
         "order",
         o.id,
         actor,
         "下单",
-        f"{service} · ¥{price:g} · 约 {(o.appointment_at + CN):%m-%d %H:%M} 上门",
+        f"{service} · ¥{price:g}{off} · 约 {(o.appointment_at + CN):%m-%d %H:%M} 上门",
         at,
     )
     if mode == "auto":
@@ -303,9 +327,15 @@ def rate(
     o.closed_at = at
     o.deadline_at = None
     log(db, "order", o.id, actor, f"评价 {stars} 星", comment, at, o.provider_id)
+    from . import growth, sat  # 满意度、首单要用这里的流转，只能在函数里导入
+
+    growth.on_order_closed(db, o.resident_id, o.id, at)
+    c = None
     if stars <= rules.BAD_RATING:
-        return open_complaint(db, o, "bad_rating", f"{stars} 星差评：{comment or '未写原因'}", at)
-    return None
+        c = open_complaint(db, o, "bad_rating", f"{stars} 星差评：{comment or '未写原因'}", at)
+    if actor != "系统":  # 72 小时没评系统默认好评的不算满意度
+        sat.on_order_rated(db, o, stars, comment, at, c.ticket if c else None)
+    return c
 
 
 def cancel(db: Session, o: ServiceOrder, reason: str, actor: str, at: datetime) -> None:
@@ -316,7 +346,11 @@ def cancel(db: Session, o: ServiceOrder, reason: str, actor: str, at: datetime) 
     o.cancel_reason = reason
     o.closed_at = at
     o.deadline_at = None
-    log(db, "order", o.id, actor, "取消订单", f"{reason}（全额退款 ¥{o.amount:g}）", at)
+    log(db, "order", o.id, actor, "取消订单", f"{reason}（全额退款 ¥{o.amount - o.discount:g}）", at)
+    if o.coupon_id:
+        from . import market
+
+        market.on_order_cancelled(db, o, at)
 
 
 def is_overdue(o: ServiceOrder, now: datetime) -> bool:

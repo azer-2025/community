@@ -8,7 +8,7 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import eco, qualify, rules
+from . import eco, growth, qualify, rules
 from .fulfil import FlowError, current_period, log, period_range
 from .models import (
     Community,
@@ -104,6 +104,57 @@ def _fill_property(db: Session, bill: ProfitBill, c: Community, period: str) -> 
         )
     )
     _agent_lines(db, bill, c, period)
+    _channel_lines(db, bill, ("property", bill.party), period)
+
+
+def _channel_lines(db: Session, bill: ProfitBill, payee: tuple[str, str], period: str) -> None:
+    """推广渠道的两份收入：拉新奖励（有效拉新且 30 天内首单，每人 ¥8），智能体收入里渠道那份（按带来的有效居民占比分）"""
+    got = growth.rewards(db, period).get(payee, [])
+    if got:
+        codes = "、".join(sorted({r.channel.code for r in got}))
+        bill.lines.append(
+            ProfitLine(
+                kind="reward",
+                amount=len(got) * rules.CHANNEL_REWARD,
+                ref=codes[:40],
+                note=f"{len(got)} 位新居民首单 × ¥{rules.CHANNEL_REWARD}（7 天内实名、30 天内首单）",
+            )
+        )
+    for x, c, amount, note in _agent_channel(db, period).get(payee, []):
+        bill.lines.append(ProfitLine(kind="agent_chan", amount=amount, ref=x.no, note=f"{c.name} · {note}"))
+
+
+def _agent_channel(db: Session, period: str) -> dict[tuple[str, str], list]:
+    """各小区付费智能体收入 × 规则里的渠道比例，按小区有效居民的来源渠道占比分给各收款方（自然注册、平台自有渠道那份归平台）"""
+    out: dict[tuple[str, str], list] = {}
+    for c in db.scalars(select(Community).order_by(Community.id)):
+        by, total = growth.channel_residents(db, c.id)
+        if not total or not by:
+            continue
+        for x, rev in eco.community_revenue(db, c.id, period):
+            cls = eco.revenue_class(x)
+            r = eco.rule_for(db, cls, period) if cls else None
+            if not r or not r.channel:
+                continue
+            pool = rev * r.channel / 100
+            for payee, n in by.items():
+                amount = round(pool * n / total, 2)
+                if amount:
+                    note = f"{x.name} 收入 ¥{rev:g} × 渠道 {r.channel}% × 带来的居民 {n}/{total}"
+                    out.setdefault(payee, []).append((x, c, amount, note))
+    return out
+
+
+def _fill_channel(db: Session, bill: ProfitBill, period: str) -> None:
+    """网格站、合作服务商这些推广渠道（物业的进物业分润单）"""
+    keys = {k for k in growth.rewards(db, period) if k[1] == bill.party and k[0] != "property"}
+    keys |= {k for k in _agent_channel(db, period) if k[1] == bill.party and k[0] != "property"}
+    for k in sorted(keys):
+        _channel_lines(db, bill, k, period)
+    bill.orders = sum(1 for ln in bill.lines if ln.kind == "reward")
+    bill.gross = round(sum(ln.amount for ln in bill.lines), 2)
+    bill.rate = 1
+    bill.rule = f"拉新首单每人 ¥{rules.CHANNEL_REWARD} + 智能体收入渠道分成"
 
 
 def _agent_lines(db: Session, bill: ProfitBill, c: Community, period: str) -> None:
@@ -207,6 +258,10 @@ def generate_bills(db: Session, period: str, actor: str, at: datetime) -> dict:
         upsert("property", f"{c.name}物业", lambda b, c=c: _fill_property(db, b, c, period), community_id=c.id)
     for d in db.scalars(select(Developer).where(Developer.stage == "ready").order_by(Developer.id)):
         upsert("developer", d.name, lambda b, d=d: _fill_developer(db, b, d, period), developer_id=d.id)
+    payees = {k for k in growth.rewards(db, period) if k[0] != "property"}
+    payees |= {k for k in _agent_channel(db, period) if k[0] != "property"}
+    for party in sorted({p for _, p in payees}):
+        upsert("channel", party, lambda b: _fill_channel(db, b, period))
     return {"made": made, "redone": redone, "locked": locked}
 
 
@@ -271,6 +326,8 @@ def recalc_bill(db: Session, b: ProfitBill, note: str, actor: str, at: datetime)
         _fill_provider(db, b, db.get(Provider, b.provider_id), b.period)
     elif b.kind == "developer":
         _fill_developer(db, b, db.get(Developer, b.developer_id), b.period)
+    elif b.kind == "channel":
+        _fill_channel(db, b, b.period)
     else:
         _fill_property(db, b, db.get(Community, b.community_id), b.period)
     _total(b)
