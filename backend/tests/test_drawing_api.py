@@ -27,7 +27,15 @@ from app.services import drawing
 from app.storage import client as storage
 from app.timeutil import cn_day_start, cn_today, utcnow
 
-JPEG = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00" + b"x" * 200
+
+def jpeg(size=(400, 500)) -> bytes:
+    """居民上传的照片：一张真能打开的 JPEG（开画前要过识图审核，B4-65）。"""
+    out = io.BytesIO()
+    Image.new("RGB", size, (90, 140, 200)).save(out, "JPEG")
+    return out.getvalue()
+
+
+JPEG = jpeg()
 
 
 def png(size=(600, 1000)) -> bytes:
@@ -41,6 +49,14 @@ PNG = png()
 SUBMIT = "POST dashscope.test/api/v1/services/aigc/image-generation/generation"
 TASK = "GET dashscope.test/api/v1/tasks/t-1"
 RESULT = "GET oss.test/result.png"
+VISION = "POST dashscope.test/compatible-mode/v1/chat/completions"  # 识图审核（B4-65）
+
+
+def seen(answer: str = "能用") -> dict:
+    """识图模型的回答。"""
+    return {"choices": [{"message": {"content": answer}}], "usage": {"prompt_tokens": 800, "completion_tokens": 6}}
+
+
 FILES: dict[str, bytes] = {}  # 假的对象存储：key → 内容
 
 
@@ -72,7 +88,7 @@ class Fake:
 @pytest.fixture
 def bailian(monkeypatch):
     """百炼：默认一张图画成功。测试里改 routes 模拟失败。"""
-    routes = {SUBMIT: {"output": {"task_id": "t-1"}}, TASK: task(), RESULT: PNG}
+    routes = {SUBMIT: {"output": {"task_id": "t-1"}}, TASK: task(), RESULT: PNG, VISION: seen()}
     monkeypatch.setattr(client, "DASHSCOPE_API_KEY", "test-key")
     monkeypatch.setattr(client, "DASHSCOPE_BASE_URL", "https://dashscope.test")
     monkeypatch.setattr(client, "sleep", lambda seconds: None)
@@ -113,6 +129,15 @@ def kicks(monkeypatch):
 def clean():
     with SessionLocal() as db:
         db.query(DrawingWork).delete()
+        db.commit()
+    yield
+    # 冲印到驿站时登记进快递驿站的包裹（B4-64）：测完删掉，不影响快递驿站测试按演示数据数件数
+    from app.models.parcels import Parcel
+
+    with SessionLocal() as db:
+        db.query(Parcel).filter(Parcel.tracking_no.like("HYSPRINT%") | (Parcel.tracking_no == "YT9988776655")).delete(
+            synchronize_session=False
+        )
         db.commit()
 
 
@@ -244,8 +269,12 @@ def test_avatar_queued_then_done(c, people, kicks):
         assert (photo.service, photo.status, photo.uploader) == ("drawing", "done", f"resident:{me.id}")
         assert (result.service, result.content_type, result.uploader) == ("drawing", "image/webp", "system:drawing")
         assert result.size == len(FILES[result.key]) < len(PNG)
-        call = db.scalars(select(AiCall).order_by(AiCall.id.desc())).first()
-        assert (call.capability, call.caller, call.ok) == ("style_repaint", "drawing", True)
+        calls = db.scalars(select(AiCall).order_by(AiCall.id.desc()).limit(3)).all()
+        assert [(x.capability, x.caller, x.ok) for x in reversed(calls)] == [
+            ("vision", "drawing-review", True),
+            ("style_repaint", "drawing", True),
+            ("vision", "drawing-review", True),
+        ], "照片开画前、作品存之前各审一次（B4-65）"
 
 
 def test_queue_position(c, people):
@@ -548,8 +577,12 @@ def test_animate_video_labeled(c, people, bailian, mp4, tmp_path):
     assert Image.open(io.BytesIO(cover)).format == "WEBP" and label.read_aigc(cover)
     assert done["print_sizes"] == [], "动画不能冲印"
     with SessionLocal() as db:
-        call = db.scalars(select(AiCall).order_by(AiCall.id.desc())).first()
-        assert (call.capability, call.caller) == ("image_to_video", "drawing")
+        calls = db.scalars(select(AiCall).order_by(AiCall.id.desc()).limit(3)).all()
+        assert [(x.capability, x.caller) for x in reversed(calls)] == [
+            ("vision", "drawing-review"),
+            ("image_to_video", "drawing"),
+            ("vision", "drawing-review"),
+        ], "照片、第一帧各审一次"
         assert db.get(DrawingWork, work["id"]).labeled
 
 
@@ -675,11 +708,14 @@ def test_print_flow(c, people):
 
     listed = c.get("/api/drawing/admin/prints?status=paid", headers=printer).json()
     item = next(i for i in listed["items"] if i["id"] == order_id)
-    assert item["next"] == {"status": "printed", "role": "printer", "label": "印好了，送驿站"}
+    assert item["next"] == {"status": "accepted", "role": "printer", "label": "接单"}
     assert item["resident"]["phone_tail"] == me.phone[-4:]
     assert c.get(f"/api/drawing/admin/prints/{order_id}/file", headers=printer).json()["url"].startswith("mem://")
 
     assert c.post(f"/api/drawing/admin/prints/{order_id}/next", headers=station).status_code == 403
+    accepted = c.post(f"/api/drawing/admin/prints/{order_id}/next", headers=printer).json()
+    assert accepted["status"] == "accepted" and accepted["accepted_at"]
+    assert accepted["next"]["label"] == "印好了，送驿站"
     assert c.post(f"/api/drawing/admin/prints/{order_id}/next", headers=printer).json()["status"] == "printed"
     assert c.post(f"/api/drawing/admin/prints/{order_id}/next", headers=printer).status_code == 403
     arrived = c.post(f"/api/drawing/admin/prints/{order_id}/next", headers=station).json()
@@ -689,3 +725,135 @@ def test_print_flow(c, people):
     assert c.post(f"/api/drawing/admin/prints/{order_id}/next", headers=station).json()["status"] == "picked"
     assert c.post(f"/api/drawing/admin/prints/{order_id}/next", headers=station).status_code == 409
     assert c.get("/api/drawing/admin/prints", headers=auth(me)).status_code == 401, "居民令牌进不了后台"
+
+
+# ---- 冲印配送：接单、驿站入库、通知、取件（B4-64） ----
+
+
+def test_print_order_to_pickup_full_flow(c, people):
+    """下单 → 付款 → 冲印商接单（通知）→ 印好送驿站 → 驿站到站：快递驿站里登记一件、取件码相同、居民收到「可以取了」
+    （站内信 + 短信只记录）→ 取件：包裹记已取、居民收到「已取走」；居民端「消息」里看得到、点开到冲印单。"""
+    from app.models.notify import NotifyMessage
+    from app.models.parcels import Parcel
+    from app.services import notify
+
+    me = people["owner"]
+    with SessionLocal() as db:  # 前面的冲印测试也给这位居民发过
+        db.query(NotifyMessage).filter(NotifyMessage.target_id == me.id, NotifyMessage.target == "resident").delete()
+        db.commit()
+    work_id = done_work(me, "card", "新春快乐")
+    body = c.post("/api/drawing/prints", json={"work_id": work_id, "size": "6in", "qty": 3}, headers=auth(me)).json()
+    order_id = body["order"]["id"]
+    assert c.post(body["pay"]["prepay"]["mock_pay"], headers=auth(me)).status_code == 200
+    assert c.get(f"/api/drawing/prints/{order_id}", headers=auth(me)).json()["status_name"] == "待接单"
+    printer, station = staff_token("printer"), staff_token("station")
+    nxt = f"/api/drawing/admin/prints/{order_id}/next"
+    with SessionLocal() as db:
+        assert notify.sent_to(db, "drawing", resident_id=me.id) == [], "付款不发冲印通知"
+
+    assert c.post(nxt, headers=printer).json()["status_name"] == "冲印中"
+    with SessionLocal() as db:
+        (accepted,) = notify.sent_to(db, "drawing", resident_id=me.id)
+        assert (accepted.channel, accepted.title) == ("app", "冲印商接单了")
+        assert accepted.link == f"/s/drawing/prints/{order_id}"
+    assert c.post(nxt, headers=printer).json()["status_name"] == "送驿站中"
+
+    arrived = c.post(nxt, headers=station).json()
+    code = arrived["pickup_code"]
+    with SessionLocal() as db:
+        parcel = db.scalars(select(Parcel).where(Parcel.tracking_no == f"HYSPRINT{order_id:06d}")).one()
+        assert (parcel.pickup_code, parcel.status, parcel.house_id) == (code, "waiting", me.house_id)
+        assert (parcel.carrier, parcel.phone_tail) == ("其他", me.phone[-4:])
+        sent = notify.sent_to(db, "drawing", resident_id=me.id)[1:]
+        assert [(m.channel, m.result) for m in sent] == [("app", "sent"), ("sms", "logged")], "短信只记录不假装发出"
+        assert all(code in m.title and code in m.body for m in sent)
+    day = c.get("/api/parcels", headers=station).json()
+    assert any(p["tracking_no"] == f"HYSPRINT{order_id:06d}" and p["pickup_code"] == code for p in day["items"]), (
+        "驿站员在驿站页当天入库里看得到冲印件"
+    )
+
+    inbox = c.get("/api/notify/inbox", headers=auth(me)).json()
+    assert inbox["items"][0]["title"] == f"冲印照片到驿站了，取件码 {code}" and inbox["unread"] >= 2
+
+    assert c.post(nxt, headers=station).json()["status_name"] == "已取件"
+    with SessionLocal() as db:
+        parcel = db.scalars(select(Parcel).where(Parcel.tracking_no == f"HYSPRINT{order_id:06d}")).one()
+        assert parcel.status == "picked" and parcel.out_at
+        last = notify.sent_to(db, "drawing", resident_id=me.id)[-1]
+        assert (last.channel, last.title) == ("app", "冲印照片已取走")
+    mine = c.get(f"/api/drawing/prints/{order_id}", headers=auth(me)).json()
+    assert mine["status"] == "picked" and mine["picked_at"] and mine["next"] is None
+
+
+def test_pickup_code_avoids_waiting_parcels(c, people, monkeypatch):
+    """取件码和驿站里还没取的快递不重复：随机到一样的就再抽一个。"""
+    from app.models.parcels import Parcel
+
+    with SessionLocal() as db:
+        db.query(Parcel).filter(Parcel.pickup_code.in_(["111111", "222222"])).delete()
+        db.add(Parcel(tracking_no="YT9988776655", carrier="圆通", phone_tail="0001", pickup_code="111111"))
+        db.commit()
+        codes = iter([111111, 222222])
+        monkeypatch.setattr(drawing.secrets, "randbelow", lambda n: next(codes))
+        assert drawing._pickup_code(db) == "222222"
+
+
+# ---- 内容安全（B4-65） ----
+
+
+def test_greeting_banned_words_rejected(c, people):
+    me = people["owner"]
+    r = submit(c, me, kind="card", style="spring", text="新年快乐，加 微 信领红包，转账有礼")
+    assert r.status_code == 400
+    assert r.json()["detail"] == "祝福语里有不合适的词：加微信、转账，改一下再提交"
+    ok = submit(c, me, kind="card", style="birthday", text="祝您延年益寿，最好的祝福给您")
+    assert ok.status_code == 200, "广告法用语在祝福语里是正常的话"
+
+
+def test_photo_blocked_before_drawing(c, people, bailian):
+    """照片识图判为不能用：不调万相、记「没通过审核」、告诉原因、不扣次数。"""
+    me = people["owner"]
+    bailian[VISION] = seen("不能用：裸露")
+    bailian[SUBMIT] = AssertionError("照片没过审核不能拿去画")
+    work = submit(c, me).json()
+    assert drawing.draw_all() == 1
+    out = get(c, me, work["id"]).json()
+    assert (out["status"], out["status_name"]) == ("blocked", "没通过审核")
+    assert out["error"] == "照片没通过审核：裸露。没有扣次数，换一张合适的照片再试"
+    assert out["images"] == []
+    assert c.get("/api/drawing/meta", headers=auth(me)).json()["quota"]["used"] == 0
+    assert c.post(f"/api/drawing/works/{work['id']}/share", headers=auth(me)).status_code == 409
+
+
+def test_result_blocked_not_stored(c, people, bailian):
+    """画出来的作品判为不能用：不存、不给看，记「没通过审核」。"""
+    me = people["owner"]
+    bailian[VISION] = [seen("能用"), seen("不能用：画面血腥。")]
+    work = submit(c, me).json()
+    before = set(FILES)
+    drawing.draw_all()
+    out = get(c, me, work["id"]).json()
+    assert out["status"] == "blocked" and out["error"].startswith("画出来的作品没通过审核：画面血腥。")
+    assert set(FILES) == before, "没通过审核的作品不写进存储"
+    with SessionLocal() as db:
+        assert db.get(DrawingWork, work["id"]).result_file_ids == []
+    assert out["print_sizes"] == []
+
+
+def test_review_error_fails_not_passes(c, people, bailian):
+    """识图模型出错：作品记失败（不扣次数），不放行去画。"""
+    me = people["owner"]
+    bailian[VISION] = httpx.Response(500, json={"code": "InternalError", "message": "busy"})
+    bailian[SUBMIT] = AssertionError("审核没做成不能拿去画")
+    work = submit(c, me).json()
+    drawing.draw_all()
+    out = get(c, me, work["id"]).json()
+    assert out["status"] == "failed" and "没有扣次数" in out["error"]
+
+
+def test_judge_parses_answer(c, people, bailian):
+    img = Image.new("RGB", (3000, 2000))
+    with SessionLocal() as db, client.new_http() as http:
+        assert drawing.judge(http, db, img, drawing.PHOTO_PROMPT) == ""
+        bailian[VISION] = seen("不能用")
+        assert drawing.judge(http, db, img, drawing.PHOTO_PROMPT) == "内容不合适"

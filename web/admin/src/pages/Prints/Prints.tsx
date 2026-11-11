@@ -9,13 +9,19 @@ import './prints.css';
 
 const PAGE_SIZE = 20;
 const BASE = '/api/drawing/admin/prints';
-const TONE: Record<PrintStatus, Tone> = { paid: 'orange', printed: 'blue', arrived: 'green', picked: 'gray' };
+const TONE: Record<PrintStatus, Tone> = {
+  paid: 'orange',
+  accepted: 'blue',
+  printed: 'blue',
+  arrived: 'green',
+  picked: 'gray',
+};
 const yuan = (fen: number) => (fen % 100 ? (fen / 100).toFixed(2) : String(fen / 100));
 
 /**
  * 冲印订单（B3-36）：居民付好款的 AI 绘画冲印单。
- * 冲印商下载原图去印，印好点「印好了，送驿站」；驿站员收到点「已到驿站」（系统生成取件码，居民手机上能看到），
- * 居民报码取走点「居民已取件」。一步一个角色，平台管理员能代点。
+ * 冲印商先点「接单」，下载原图去印，印好点「印好了，送驿站」；驿站员收到点「已到驿站」（系统生成取件码，同时登记进驿站当天的入库，
+ * 居民收到「可以取了」的消息），居民报码取走点「居民已取件」（B4-64）。一步一个角色，平台管理员能代点。
  */
 export default function Prints() {
   const { me } = useSession();
@@ -57,9 +63,9 @@ export default function Prints() {
 
   const options: { value: PrintStatus | ''; label: string }[] = [
     { value: '', label: '全部' },
-    ...(['paid', 'printed', 'arrived', 'picked'] as PrintStatus[]).map((k) => ({
+    ...(['paid', 'accepted', 'printed', 'arrived', 'picked'] as PrintStatus[]).map((k) => ({
       value: k,
-      label: data ? `${data.statuses[k]} ${data.counts[k]}` : k === 'paid' ? '待冲印' : '…',
+      label: data ? `${data.statuses[k]} ${data.counts[k]}` : k === 'paid' ? '待接单' : '…',
     })),
   ];
 
@@ -69,8 +75,8 @@ export default function Prints() {
         title="冲印订单"
         sub={
           me.role === 'station'
-            ? '冲印店送来后点「已到驿站」，系统生成取件码；居民报码取走后点「居民已取件」'
-            : '居民付好款的 AI 绘画冲印单：下载原图去印，印好送到小区驿站后点「印好了，送驿站」'
+            ? '冲印店送来后点「已到驿站」，系统生成取件码、登记进今天的入库，并通知居民来取；居民报码取走后点「居民已取件」'
+            : '居民付好款的 AI 绘画冲印单：先点「接单」，下载原图去印，印好送到小区驿站后点「印好了，送驿站」'
         }
       />
       <div className="card">

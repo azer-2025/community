@@ -127,7 +127,8 @@
   color: var(--label);
   background: rgba(255, 255, 255, 0.86);
 }
-.dr-thumb.failed .dr-thumb-state {
+.dr-thumb.failed .dr-thumb-state,
+.dr-thumb.blocked .dr-thumb-state {
   color: var(--red);
 }
 .dr-empty {

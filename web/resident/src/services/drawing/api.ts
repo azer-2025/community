@@ -4,7 +4,8 @@ import type { Payment } from '../../pay/api';
 /** AI 绘画接口（backend/app/routers/drawing.py），居民令牌由 api() 带上。 */
 
 export type WorkKind = 'avatar' | 'card' | 'animate';
-export type WorkStatus = 'queued' | 'running' | 'done' | 'failed';
+/** blocked：照片或画出来的作品没通过审核（B4-65），error 里是原因 */
+export type WorkStatus = 'queued' | 'running' | 'done' | 'failed' | 'blocked';
 
 export interface Quota {
   used: number;
@@ -139,7 +140,7 @@ export const shareUrl = (token: string) => `${location.origin}${BASE}/share/${to
 
 // ---- 冲印（B3-35） ----
 
-export type PrintStatus = 'unpaid' | 'paid' | 'printed' | 'arrived' | 'picked' | 'closed';
+export type PrintStatus = 'unpaid' | 'paid' | 'accepted' | 'printed' | 'arrived' | 'picked' | 'closed';
 
 export interface PrintOrder {
   id: number;
@@ -159,6 +160,8 @@ export interface PrintOrder {
   pickup_code: string;
   created_at: string;
   paid_at: string | null;
+  /** 冲印商接单（B4-64） */
+  accepted_at: string | null;
   printed_at: string | null;
   arrived_at: string | null;
   picked_at: string | null;

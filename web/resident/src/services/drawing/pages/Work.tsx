@@ -52,7 +52,7 @@ export default function WorkPage() {
           )
         ) : work.status === 'done' ? (
           <Done work={work} onChange={setWork} />
-        ) : work.status === 'failed' ? (
+        ) : work.status === 'failed' || work.status === 'blocked' ? (
           <Failed work={work} />
         ) : (
           <Waiting work={work} offline={error} />

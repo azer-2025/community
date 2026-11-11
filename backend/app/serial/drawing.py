@@ -7,6 +7,16 @@ from ..services import drawing
 from ..timeutil import iso
 
 FAILED_TEXT = "这次没画出来，没有扣次数，可以换张照片再试一次"
+BLOCKED_TEXT = "{reason}。没有扣次数，换一张合适的照片再试"
+
+
+def error_text(work: DrawingWork) -> str:
+    """给居民看的出错原因：失败用统一的话（万相的错误码只记库）；没通过审核告诉原因（B4-65）。"""
+    if work.status == "failed":
+        return FAILED_TEXT
+    if work.status == "blocked":
+        return BLOCKED_TEXT.format(reason=work.error or "没通过审核")
+    return ""
 
 
 def work_out(work: DrawingWork, files: dict[int, StoredFile], names: dict[str, str], ahead: int = 0) -> dict:
@@ -28,7 +38,7 @@ def work_out(work: DrawingWork, files: dict[int, StoredFile], names: dict[str, s
         "images": [drawing.link(files[i].key) for i in work.result_file_ids if i in files],
         "thumbs": [drawing.link(files[i].key) for i in work.thumb_file_ids if i in files],
         "media": "video" if work.kind == "animate" else "image",
-        "error": FAILED_TEXT if work.status == "failed" else "",
+        "error": error_text(work),
         "share_token": work.share_token,
         "print_sizes": drawing.print_sizes_of(work),
     }
@@ -58,6 +68,7 @@ def print_out(order: PrintOrder, work: DrawingWork | None, thumb: str | None) ->
         "pickup_code": order.pickup_code,
         "created_at": iso(order.created_at),
         "paid_at": iso(order.paid_at),
+        "accepted_at": iso(order.accepted_at),
         "printed_at": iso(order.printed_at),
         "arrived_at": iso(order.arrived_at),
         "picked_at": iso(order.picked_at),
