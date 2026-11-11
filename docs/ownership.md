@@ -69,6 +69,7 @@
 | `agents/hello-test/` | 运行时测试智能体（A） |
 | `agents/repair/`、`agents/evals/repair.toml` | 报修助手与报修评测集（A，报修建单） |
 | `agents/evals/medication/` | 药盒识别评测集：20 张照片和标准答案（A，A2-52），报告在 `agents/evals/reports/medication-boxes.md` |
+| `agents/medication/`、`agents/evals/medication/interactions.toml` | 配伍知识与检索评测问句（A，A3-38），报告在 `agents/evals/reports/medication-interactions.md` |
 | `web/admin/src/shell/Login.tsx`、`pages/Staff/`、`session.tsx` | 后台账号与权限（B） |
 | `web/admin/src/pages/Houses/` | 房屋与居民档案（B） |
 | `web/admin/src/pages/Tickets/` | 工单看板（B） |

@@ -1,18 +1,21 @@
-"""AI 用药提醒（A，D-108）：居民端接口，用居民会话令牌。第一次使用本人同意；拍药盒识别 → 核对确认 → 建药和提醒计划
-（A2-49～A2-51）。给同户成员加药时带 resident_id（D-109），不带是给自己。规则见 docs/rules/medication.md。
+"""AI 用药提醒（A，D-108）：居民端接口，用居民会话令牌。第一次使用本人同意；拍药盒识别 → 对配伍 → 核对确认 → 建药和提醒计划
+（A2-49～A2-51、A3-36、A3-39）；改提醒时间、停用；今天的安排和服药记录（A3-40）。
+给同户成员或授权家属（D-109、D-208）看、加药时带 resident_id，不带是自己。规则见 docs/rules/medication.md。
 """
+
+from datetime import date
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from ..agent import medication as interactions
 from ..ai.client import new_http
 from ..db import get_db
 from ..deps import current_resident
 from ..models.houses import Resident
 from ..rules import medication as rules
-from ..serial.medication import medication_out, scan_out
-from ..services import household
+from ..serial.medication import dose_out, medication_out, scan_out
 from ..services import medication as medication_service
 from ..services.storage import start_upload
 
@@ -38,11 +41,20 @@ def agree(me: Resident = Depends(current_resident), db: Session = Depends(get_db
 
 @router.get("/people")
 def people(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    """能帮着加药的人：自己和同户成员，各自同意过没有。"""
+    """能看、能帮着加药的人：自己、同户成员、我是授权家属的老人（kind：me / household / authorized），各自同意过没有。"""
     return [
-        {"id": r.id, "name": r.name, "me": r.id == me.id, "agreed": medication_service.consented(db, r)}
-        for r in household.members(db, me)
+        {"id": r.id, "name": r.name, "me": kind == "me", "kind": kind, "agreed": medication_service.consented(db, r)}
+        for r, kind in medication_service.people(db, me)
     ]
+
+
+@router.get("/viewers")
+def viewers(
+    resident_id: int | None = Query(None), me: Resident = Depends(current_resident), db: Session = Depends(get_db)
+):
+    """谁能看这位居民的用药：同户成员和老人档案里的授权家属（kind：household / authorized）。"""
+    patient = medication_service.patient_of(db, me, resident_id)
+    return medication_service.viewers(db, patient)
 
 
 class UploadIn(BaseModel):
@@ -87,6 +99,26 @@ class MedicationIn(BaseModel):
     as_needed: bool = False
     note: str = Field("", max_length=200)
     times: list[str] | None = Field(None, description="每天几点提醒（北京时间 HH:MM），不传按一天几次排默认时间")
+    course: str = Field("long", description="吃多久：long 一直吃、box 吃完这盒、date 吃到某一天（rules.COURSES）")
+    end_date: date | None = Field(None, description="吃到哪一天（北京日期），course 是 date 时填")
+
+
+class ClashIn(BaseModel):
+    resident_id: int | None = None
+    name: str = Field(min_length=1, max_length=200)
+    route: str = Field("", max_length=20)
+
+
+@router.post("/clashes")
+def clashes(body: ClashIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """确认前对配伍（A3-39）：新药和在吃的药可能冲突的，只提示先问医生或药师，不拦着加。"""
+    patient = medication_service.patient_of(db, me, body.resident_id)
+    found = medication_service.clashes_for(db, patient, body.name, body.route)
+    return {
+        "items": [{"pair": c.pair, "with_name": c.with_name, "risk": c.risk} for c in found],
+        "advice": interactions.ADVICE,
+        "reviewed": bool(interactions.knowledge().reviewed),
+    }
 
 
 @router.post("/meds")
@@ -105,3 +137,37 @@ def list_medications(
     """在吃的药和每天的提醒时间。"""
     patient = medication_service.patient_of(db, me, resident_id)
     return [medication_out(m, plans) for m, plans in medication_service.medications(db, patient)]
+
+
+@router.get("/today")
+def today(
+    resident_id: int | None = Query(None), me: Resident = Depends(current_resident), db: Session = Depends(get_db)
+):
+    """今天的服药安排：按提醒时刻分组，每个药吃没吃。"""
+    return medication_service.today(db, medication_service.patient_of(db, me, resident_id))
+
+
+@router.get("/meds/{med_id}")
+def medication_detail(med_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """一种药的用法、提醒时间和最近 7 天的服药记录。"""
+    med = medication_service.medication_of(db, me, med_id)
+    out = medication_out(med, medication_service.plans_of(db, med))
+    return {**out, "history": [dose_out(d) for d in medication_service.history(db, med)]}
+
+
+class TimesIn(BaseModel):
+    times: list[str] = Field(description="每天几点提醒（北京时间 HH:MM），个数和一天几次一样")
+
+
+@router.put("/meds/{med_id}/times")
+def set_times(med_id: int, body: TimesIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """改提醒时间。"""
+    med = medication_service.set_times(db, me, med_id, body.times)
+    return medication_out(med, medication_service.plans_of(db, med))
+
+
+@router.post("/meds/{med_id}/stop")
+def stop(med_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """停用：不再提醒，以前的记录还在。"""
+    med = medication_service.stop(db, me, med_id)
+    return medication_out(med, [])

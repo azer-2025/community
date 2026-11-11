@@ -1,0 +1,617 @@
+# 配伍知识（A3-38，规则见 docs/rules/medication.md「配伍提醒」，范围见 D-108）。
+#
+# 状态：待审。依据是药品说明书【药物相互作用】【禁忌】和常用临床用药参考里写明的、社区老人常见用药之间的相互作用，
+# 由 A 整理，**还没经卫生服务中心医生或药师审核**；审过之后把 reviewed 改成审核人和日期。没审过的，页面上写明「还没经医生审核」。
+#
+# 怎么用：
+# - 加药时（A3-39）把新药和在吃的药两两对一遍：药名里含有某一组 drugs 里的名字，就算这一组的药；
+#   一条 pair 的 a 组、b 组各对上一个就提示。a、b 写同一组的，是同类药重复吃（如两种止痛药）。
+# - 每条写成知识库的一段，写进知识库 medication（python -m app.agent.medication load），管家和居民问「这两个药能一起吃吗」时检索。
+# - 只写「可能怎样」，不写「停药」「减量」：提示统一是「可能有冲突，先问医生或药师」（D-108），医生开药时可能已经考虑过。
+#
+# 字段：group.<键>.name 给居民看的名字、drugs 药名（通用名、常见商品名、含这种成分的复方药名）；
+# pair.id 编号、a / b 组的键（可以写几组）、risk 一起吃可能怎样（大白话，一两句）。
+
+reviewed = ""
+
+[group.aspirin]
+name = "阿司匹林"
+drugs = ["阿司匹林", "乙酰水杨酸", "拜阿司匹灵"]
+
+[group.nsaid]
+name = "布洛芬这类止痛药（非甾体抗炎药）"
+drugs = ["布洛芬", "双氯芬酸", "萘普生", "洛索洛芬", "美洛昔康", "塞来昔布", "吲哚美辛", "依托考昔", "氟比洛芬", "酮洛芬", "尼美舒利", "芬必得", "扶他林"]
+
+[group.apap]
+name = "对乙酰氨基酚（扑热息痛）和含它的感冒药"
+drugs = ["对乙酰氨基酚", "扑热息痛", "泰诺", "百服宁", "氨酚", "酚麻美敏", "酚氨咖敏", "氨咖黄敏", "感冒灵", "维C银翘"]
+
+[group.warfarin]
+name = "华法林"
+drugs = ["华法林"]
+
+[group.clopidogrel]
+name = "氯吡格雷"
+drugs = ["氯吡格雷", "波立维", "泰嘉"]
+
+[group.omeprazole]
+name = "奥美拉唑、艾司奥美拉唑"
+drugs = ["奥美拉唑", "耐信"]
+
+[group.ssri]
+name = "舍曲林这类抗抑郁药"
+drugs = ["舍曲林", "帕罗西汀", "氟西汀", "西酞普兰", "氟伏沙明", "文拉法辛", "度洛西汀", "左洛复", "百忧解"]
+
+[group.tramadol]
+name = "曲马多"
+drugs = ["曲马多"]
+
+[group.statin3a4]
+name = "辛伐他汀、阿托伐他汀、洛伐他汀"
+drugs = ["辛伐他汀", "阿托伐他汀", "洛伐他汀", "立普妥"]
+
+[group.simvastatin]
+name = "辛伐他汀"
+drugs = ["辛伐他汀", "舒降之"]
+
+[group.statin]
+name = "他汀类降血脂药"
+drugs = ["辛伐他汀", "阿托伐他汀", "洛伐他汀", "瑞舒伐他汀", "普伐他汀", "匹伐他汀", "氟伐他汀", "立普妥", "可定"]
+
+[group.gemfibrozil]
+name = "吉非罗齐"
+drugs = ["吉非罗齐"]
+
+[group.macrolide]
+name = "克拉霉素、红霉素"
+drugs = ["克拉霉素", "红霉素"]
+
+[group.azole]
+name = "伊曲康唑这类抗真菌药"
+drugs = ["伊曲康唑", "酮康唑", "伏立康唑", "泊沙康唑"]
+
+[group.fluconazole]
+name = "氟康唑"
+drugs = ["氟康唑"]
+
+[group.acei]
+name = "普利类降压药"
+drugs = ["卡托普利", "依那普利", "贝那普利", "培哚普利", "雷米普利", "福辛普利", "赖诺普利", "咪达普利", "洛汀新"]
+
+[group.arb]
+name = "沙坦类降压药"
+drugs = ["氯沙坦", "缬沙坦", "厄贝沙坦", "替米沙坦", "坎地沙坦", "奥美沙坦", "阿利沙坦", "代文", "安博维", "科素亚"]
+
+[group.ksparing]
+name = "螺内酯这类保钾利尿药"
+drugs = ["螺内酯", "依普利酮", "氨苯蝶啶", "阿米洛利"]
+
+[group.potassium]
+name = "补钾药"
+drugs = ["氯化钾", "枸橼酸钾", "门冬氨酸钾镁"]
+
+[group.digoxin]
+name = "地高辛"
+drugs = ["地高辛"]
+
+[group.amiodarone]
+name = "胺碘酮"
+drugs = ["胺碘酮", "可达龙"]
+
+[group.nondhp]
+name = "维拉帕米、地尔硫䓬"
+drugs = ["维拉帕米", "地尔硫䓬", "地尔硫卓", "合心爽"]
+
+[group.amlodipine]
+name = "氨氯地平"
+drugs = ["氨氯地平", "络活喜"]
+
+[group.dhp]
+name = "地平类降压药"
+drugs = ["硝苯地平", "氨氯地平", "非洛地平", "尼群地平", "拉西地平", "贝尼地平", "络活喜", "拜新同"]
+
+[group.betablocker]
+name = "洛尔类药（降压、控制心率）"
+drugs = ["美托洛尔", "比索洛尔", "普萘洛尔", "阿替洛尔", "卡维地洛", "索他洛尔", "拉贝洛尔", "倍他乐克", "康忻"]
+
+[group.diuretic]
+name = "排钾的利尿药"
+drugs = ["呋塞米", "托拉塞米", "布美他尼", "氢氯噻嗪", "吲达帕胺", "速尿"]
+
+[group.thiazide]
+name = "氢氯噻嗪、吲达帕胺"
+drugs = ["氢氯噻嗪", "吲达帕胺"]
+
+[group.lithium]
+name = "碳酸锂"
+drugs = ["碳酸锂"]
+
+[group.sulfonylurea]
+name = "格列类降糖药"
+drugs = ["格列本脲", "格列齐特", "格列美脲", "格列吡嗪", "格列喹酮", "达美康", "亚莫利"]
+
+[group.insulin]
+name = "胰岛素"
+drugs = ["胰岛素"]
+
+[group.quinolone]
+name = "沙星类抗生素"
+drugs = ["左氧氟沙星", "氧氟沙星", "莫西沙星", "环丙沙星", "诺氟沙星", "可乐必妥"]
+
+[group.cipro]
+name = "环丙沙星"
+drugs = ["环丙沙星", "依诺沙星"]
+
+[group.cation]
+name = "钙片、铁剂、铝镁抗酸药"
+drugs = ["碳酸钙", "葡萄糖酸钙", "醋酸钙", "乳酸钙", "钙尔奇", "铝碳酸镁", "氢氧化铝", "硫糖铝", "硫酸亚铁", "富马酸亚铁", "琥珀酸亚铁", "多糖铁", "枸橼酸铋钾"]
+
+[group.calcium]
+name = "钙片"
+drugs = ["碳酸钙", "葡萄糖酸钙", "醋酸钙", "乳酸钙", "钙尔奇"]
+
+[group.tetracycline]
+name = "四环素类抗生素"
+drugs = ["多西环素", "米诺环素", "四环素"]
+
+[group.levothyroxine]
+name = "左甲状腺素（优甲乐）"
+drugs = ["左甲状腺素", "优甲乐", "雷替斯"]
+
+[group.alendronate]
+name = "阿仑膦酸钠"
+drugs = ["阿仑膦酸", "福善美"]
+
+[group.theophylline]
+name = "茶碱"
+drugs = ["氨茶碱", "茶碱缓释", "茶碱控释"]
+
+[group.nitrate]
+name = "硝酸甘油这类扩血管药"
+drugs = ["硝酸甘油", "单硝酸异山梨酯", "硝酸异山梨酯", "尼可地尔"]
+
+[group.pde5]
+name = "西地那非、他达拉非"
+drugs = ["西地那非", "他达拉非", "伐地那非", "万艾可", "希爱力"]
+
+[group.benzo]
+name = "地西泮这类安眠镇静药"
+drugs = ["地西泮", "艾司唑仑", "阿普唑仑", "劳拉西泮", "氯硝西泮", "奥沙西泮", "安定"]
+
+[group.zdrug]
+name = "唑吡坦、佐匹克隆"
+drugs = ["唑吡坦", "佐匹克隆", "思诺思"]
+
+[group.opioid]
+name = "阿片类止痛止咳药"
+drugs = ["可待因", "曲马多", "吗啡", "羟考酮", "芬太尼"]
+
+[group.antihist]
+name = "让人犯困的抗过敏药"
+drugs = ["氯苯那敏", "扑尔敏", "苯海拉明", "异丙嗪", "赛庚啶"]
+
+[group.pseudoephedrine]
+name = "含伪麻黄碱的感冒药"
+drugs = ["伪麻黄碱", "酚麻美敏", "新康泰克", "氨麻美敏", "美扑伪麻"]
+
+[group.methotrexate]
+name = "甲氨蝶呤"
+drugs = ["甲氨蝶呤"]
+
+[group.smz]
+name = "复方磺胺甲噁唑（复方新诺明）"
+drugs = ["磺胺甲噁唑", "复方新诺明"]
+
+[group.metronidazole]
+name = "甲硝唑这类抗菌药"
+drugs = ["甲硝唑", "替硝唑", "奥硝唑"]
+
+[group.colchicine]
+name = "秋水仙碱"
+drugs = ["秋水仙碱"]
+
+[group.allopurinol]
+name = "别嘌醇"
+drugs = ["别嘌醇"]
+
+[group.azathioprine]
+name = "硫唑嘌呤、巯嘌呤"
+drugs = ["硫唑嘌呤", "巯嘌呤"]
+
+[group.carbamazepine]
+name = "卡马西平"
+drugs = ["卡马西平", "得理多"]
+
+[group.rifampicin]
+name = "利福平"
+drugs = ["利福平"]
+
+[group.domperidone]
+name = "多潘立酮（吗丁啉）"
+drugs = ["多潘立酮", "吗丁啉"]
+
+[group.herbal]
+name = "丹参、银杏叶这类活血中成药"
+drugs = ["丹参", "银杏叶"]
+
+# ---- 出血 ----
+
+[[pair]]
+id = "P01"
+a = ["aspirin"]
+b = ["warfarin"]
+risk = "出血的风险明显增加，可能出现牙龈出血、黑便、身上莫名青紫。"
+
+[[pair]]
+id = "P02"
+a = ["nsaid"]
+b = ["warfarin"]
+risk = "更容易出血，尤其是胃出血；有的止痛药还会让华法林的作用变强。"
+
+[[pair]]
+id = "P03"
+a = ["aspirin"]
+b = ["nsaid"]
+risk = "布洛芬这类止痛药可能挡住阿司匹林护心的作用，两样一起也更伤胃、更容易出血。"
+
+[[pair]]
+id = "P04"
+a = ["nsaid"]
+b = ["nsaid"]
+risk = "两种同类止痛药一起吃，止痛不会更好，伤胃出血、伤肾的风险却叠在一起。"
+
+[[pair]]
+id = "P05"
+a = ["apap"]
+b = ["apap"]
+risk = "两个药里都有对乙酰氨基酚，一起吃容易吃过量，伤肝。很多感冒药里都含这个成分。"
+
+[[pair]]
+id = "P06"
+a = ["clopidogrel"]
+b = ["omeprazole"]
+risk = "奥美拉唑可能让氯吡格雷防血栓的效果变弱。"
+
+[[pair]]
+id = "P07"
+a = ["aspirin"]
+b = ["clopidogrel"]
+risk = "两种防血栓的药一起吃，出血风险增加。医生开的「双抗」照医嘱吃，自己别加。"
+
+[[pair]]
+id = "P08"
+a = ["clopidogrel"]
+b = ["warfarin"]
+risk = "防血栓的药和抗凝药一起吃，出血风险明显增加。"
+
+[[pair]]
+id = "P09"
+a = ["clopidogrel"]
+b = ["nsaid"]
+risk = "更容易出血，尤其是胃出血。"
+
+[[pair]]
+id = "P10"
+a = ["ssri"]
+b = ["warfarin"]
+risk = "这类抗抑郁药会让华法林更容易引起出血。"
+
+[[pair]]
+id = "P11"
+a = ["ssri"]
+b = ["aspirin", "nsaid"]
+risk = "这类抗抑郁药和阿司匹林、止痛药一起吃，更容易胃出血。"
+
+[[pair]]
+id = "P12"
+a = ["ssri"]
+b = ["tramadol"]
+risk = "可能出现血清素过多的反应（烦躁、出汗、发抖、心跳快），还可能诱发抽搐。"
+
+[[pair]]
+id = "P13"
+a = ["herbal"]
+b = ["warfarin"]
+risk = "丹参、银杏叶这类活血的中成药可能让华法林作用变强，更容易出血。"
+
+# ---- 他汀伤肌肉 ----
+
+[[pair]]
+id = "P14"
+a = ["statin3a4"]
+b = ["macrolide"]
+risk = "他汀在血里的浓度会升高很多，可能伤肌肉（肌肉酸痛无力、尿色变深）。"
+
+[[pair]]
+id = "P15"
+a = ["statin3a4"]
+b = ["azole"]
+risk = "他汀在血里的浓度会升高很多，可能伤肌肉（肌肉酸痛无力、尿色变深）。"
+
+[[pair]]
+id = "P16"
+a = ["statin"]
+b = ["gemfibrozil"]
+risk = "两种降血脂药一起吃，伤肌肉的风险明显增加。"
+
+[[pair]]
+id = "P17"
+a = ["simvastatin"]
+b = ["amiodarone"]
+risk = "辛伐他汀浓度升高，伤肌肉的风险增加，一起吃时辛伐他汀的剂量有上限。"
+
+[[pair]]
+id = "P18"
+a = ["simvastatin"]
+b = ["nondhp"]
+risk = "辛伐他汀浓度升高，伤肌肉的风险增加，一起吃时辛伐他汀的剂量有上限。"
+
+[[pair]]
+id = "P19"
+a = ["simvastatin"]
+b = ["amlodipine"]
+risk = "辛伐他汀浓度升高，一起吃时辛伐他汀每天不宜超过 20mg。"
+
+# ---- 血钾、血压、肾 ----
+
+[[pair]]
+id = "P20"
+a = ["acei", "arb"]
+b = ["ksparing"]
+risk = "血钾可能升得太高，严重时影响心跳。"
+
+[[pair]]
+id = "P21"
+a = ["acei", "arb"]
+b = ["potassium"]
+risk = "血钾可能升得太高，严重时影响心跳。"
+
+[[pair]]
+id = "P22"
+a = ["ksparing"]
+b = ["potassium"]
+risk = "保钾的利尿药再补钾，血钾可能升得太高。"
+
+[[pair]]
+id = "P23"
+a = ["acei"]
+b = ["arb"]
+risk = "普利和沙坦一起吃，血压可能太低，血钾升高、伤肾的风险增加。"
+
+[[pair]]
+id = "P24"
+a = ["acei", "arb"]
+b = ["nsaid"]
+risk = "止痛药会让降压药的效果变差，还可能伤肾，老人和脱水时更明显。"
+
+[[pair]]
+id = "P25"
+a = ["diuretic"]
+b = ["nsaid"]
+risk = "止痛药会让利尿药的效果变差，还可能伤肾。"
+
+[[pair]]
+id = "P26"
+a = ["pseudoephedrine"]
+b = ["acei", "arb", "dhp", "betablocker", "nondhp", "diuretic"]
+risk = "感冒药里的伪麻黄碱会让血压升高，抵消降压药的作用。"
+
+# ---- 心脏 ----
+
+[[pair]]
+id = "P27"
+a = ["digoxin"]
+b = ["amiodarone"]
+risk = "地高辛在血里的浓度升高，容易中毒（恶心、看东西发黄、心跳乱）。"
+
+[[pair]]
+id = "P28"
+a = ["digoxin"]
+b = ["nondhp"]
+risk = "地高辛浓度升高，心跳可能变得太慢。"
+
+[[pair]]
+id = "P29"
+a = ["digoxin"]
+b = ["macrolide"]
+risk = "地高辛在血里的浓度升高，容易中毒。"
+
+[[pair]]
+id = "P30"
+a = ["digoxin"]
+b = ["diuretic"]
+risk = "利尿药让血钾变低，血钾低时地高辛更容易中毒。"
+
+[[pair]]
+id = "P31"
+a = ["betablocker"]
+b = ["nondhp"]
+risk = "心跳可能变得太慢，血压太低。"
+
+[[pair]]
+id = "P32"
+a = ["amiodarone"]
+b = ["warfarin"]
+risk = "华法林的作用明显变强，更容易出血。"
+
+[[pair]]
+id = "P33"
+a = ["domperidone"]
+b = ["macrolide", "azole"]
+risk = "多潘立酮浓度升高，可能引起心律失常。"
+
+# ---- 血糖 ----
+
+[[pair]]
+id = "P34"
+a = ["betablocker"]
+b = ["insulin", "sulfonylurea"]
+risk = "洛尔类药会盖住低血糖时心慌、手抖的感觉，低血糖了自己不容易发现。"
+
+[[pair]]
+id = "P35"
+a = ["sulfonylurea"]
+b = ["fluconazole"]
+risk = "降糖药作用变强，容易低血糖。"
+
+[[pair]]
+id = "P36"
+a = ["sulfonylurea"]
+b = ["macrolide"]
+risk = "降糖药作用变强，容易低血糖。"
+
+[[pair]]
+id = "P37"
+a = ["quinolone"]
+b = ["sulfonylurea", "insulin"]
+risk = "沙星类抗生素可能让血糖忽高忽低，用降糖药的人更要当心低血糖。"
+
+# ---- 吸收（隔开时间吃） ----
+
+[[pair]]
+id = "P38"
+a = ["quinolone"]
+b = ["cation"]
+risk = "钙、铁、铝、镁会让沙星类抗生素吸收变少，效果变差，一般要隔开几个小时吃。"
+
+[[pair]]
+id = "P39"
+a = ["tetracycline"]
+b = ["cation"]
+risk = "钙、铁、铝、镁会让四环素类抗生素吸收变少，一般要隔开几个小时吃。"
+
+[[pair]]
+id = "P40"
+a = ["levothyroxine"]
+b = ["cation"]
+risk = "钙片、铁剂、抗酸药会让左甲状腺素吸收变少，一般要隔开 4 小时吃。"
+
+[[pair]]
+id = "P41"
+a = ["alendronate"]
+b = ["calcium"]
+risk = "钙片会让阿仑膦酸钠吸收变少，要错开时间吃。"
+
+# ---- 茶碱 ----
+
+[[pair]]
+id = "P42"
+a = ["theophylline"]
+b = ["cipro"]
+risk = "茶碱在血里的浓度升高，可能心慌、恶心，严重时抽搐。"
+
+[[pair]]
+id = "P43"
+a = ["theophylline"]
+b = ["macrolide"]
+risk = "茶碱在血里的浓度升高，可能心慌、恶心。"
+
+# ---- 血压骤降 ----
+
+[[pair]]
+id = "P44"
+a = ["nitrate"]
+b = ["pde5"]
+risk = "血压可能突然降得很低，有生命危险，这两类药不能同时用。"
+
+# ---- 犯困、呼吸 ----
+
+[[pair]]
+id = "P45"
+a = ["benzo"]
+b = ["opioid"]
+risk = "犯困叠加，可能呼吸变慢变浅，严重时有生命危险。"
+
+[[pair]]
+id = "P46"
+a = ["benzo"]
+b = ["zdrug"]
+risk = "两种安眠药一起吃，白天也昏昏沉沉，老人容易摔倒。"
+
+[[pair]]
+id = "P47"
+a = ["benzo", "zdrug"]
+b = ["antihist"]
+risk = "犯困叠加，反应变慢，老人容易摔倒。"
+
+[[pair]]
+id = "P48"
+a = ["opioid"]
+b = ["antihist"]
+risk = "犯困叠加，可能呼吸变慢。"
+
+# ---- 锂盐 ----
+
+[[pair]]
+id = "P49"
+a = ["lithium"]
+b = ["nsaid"]
+risk = "锂在血里的浓度升高，容易中毒（手抖、腹泻、走路不稳）。"
+
+[[pair]]
+id = "P50"
+a = ["lithium"]
+b = ["acei", "arb"]
+risk = "锂在血里的浓度升高，容易中毒。"
+
+[[pair]]
+id = "P51"
+a = ["lithium"]
+b = ["thiazide"]
+risk = "锂在血里的浓度升高，容易中毒。"
+
+# ---- 其他 ----
+
+[[pair]]
+id = "P52"
+a = ["methotrexate"]
+b = ["nsaid"]
+risk = "甲氨蝶呤排得慢了，毒性增加（口腔溃疡、白细胞低）。"
+
+[[pair]]
+id = "P53"
+a = ["methotrexate"]
+b = ["smz"]
+risk = "甲氨蝶呤毒性增加，可能伤骨髓。"
+
+[[pair]]
+id = "P54"
+a = ["smz"]
+b = ["warfarin"]
+risk = "华法林的作用明显变强，更容易出血。"
+
+[[pair]]
+id = "P55"
+a = ["metronidazole"]
+b = ["warfarin"]
+risk = "华法林的作用明显变强，更容易出血。"
+
+[[pair]]
+id = "P56"
+a = ["fluconazole"]
+b = ["warfarin"]
+risk = "华法林的作用变强，更容易出血。"
+
+[[pair]]
+id = "P57"
+a = ["rifampicin"]
+b = ["warfarin"]
+risk = "利福平会让华法林的作用明显变弱，防血栓的效果不够。"
+
+[[pair]]
+id = "P58"
+a = ["colchicine"]
+b = ["macrolide"]
+risk = "秋水仙碱在血里的浓度升高，可能严重中毒（腹泻、呕吐、肌肉无力）。"
+
+[[pair]]
+id = "P59"
+a = ["allopurinol"]
+b = ["azathioprine"]
+risk = "硫唑嘌呤排得慢了，毒性增加，可能伤骨髓。"
+
+[[pair]]
+id = "P60"
+a = ["carbamazepine"]
+b = ["macrolide"]
+risk = "卡马西平浓度升高，可能头晕、走路不稳、看东西重影。"

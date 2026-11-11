@@ -45,3 +45,17 @@ def test_default_times():
 
 def test_eval_target():
     assert DOC.table("识别评测")[0][1] == f"{rules.EVAL_TARGET_PERCENT}%"
+
+
+def test_course():
+    table = {row[0]: row[1] for row in DOC.table("吃多久")}
+    assert table["可选"].split("、") == list(rules.COURSES.values())
+    assert table["吃到某一天"] == f"最远 {rules.COURSE_DAYS_MAX} 天后"
+
+
+def test_interactions():
+    table = {row[0]: row[1] for row in DOC.table("配伍提醒")}
+    assert tuple(table["不拿来比的用法"].split("、")) == rules.LOCAL_ROUTES
+    assert number(table["配伍知识"].removeprefix("至少 "), "条") == rules.INTERACTIONS_MIN
+    assert table["检索命中"] == f"标准答案排在前 {rules.INTERACTION_TOP} 条"
+    assert table["检索命中比例"] == f"{rules.INTERACTION_HIT_PERCENT}%"

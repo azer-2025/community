@@ -1,4 +1,4 @@
-from ..models.medication import Medication, MedicationPlan, MedicationScan
+from ..models.medication import Medication, MedicationDose, MedicationPlan, MedicationScan
 from ..rules.medication import TIMINGS
 from ..timeutil import cn_iso
 
@@ -37,4 +37,15 @@ def medication_out(med: Medication, plans: list[MedicationPlan]) -> dict:
         "start_date": med.start_date.isoformat(),
         "end_date": med.end_date.isoformat() if med.end_date else None,
         "confirmed_at": cn_iso(med.confirmed_at),
+        "stopped": med.stopped_at is not None,
+    }
+
+
+def dose_out(d: MedicationDose) -> dict:
+    """一次服药记录：几点该吃、吃没吃、怎么记的（点按钮、电话按 1、家属代记）。"""
+    return {
+        "due_at": cn_iso(d.due_at),
+        "status": d.status,
+        "method": d.method,
+        "recorded_at": cn_iso(d.recorded_at),
     }

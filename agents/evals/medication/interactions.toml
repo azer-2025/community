@@ -1,0 +1,83 @@
+# 配伍知识检索评测（A3-38；不是智能体对话评测集，所以不放 agents/evals/ 顶层；规则见 docs/rules/medication.md「配伍提醒」）。
+# 每条是居民可能问的一句话，expect 是应该检索到的配伍知识编号（agents/medication/interactions.toml 的 pair.id），
+# 排进前 INTERACTION_TOP 条算命中。跑法见 backend/app/agent/medication.py 文件头。
+
+[[case]]
+q = "阿司匹林和华法林能一起吃吗"
+expect = "P01"
+
+[[case]]
+q = "我在吃阿司匹林护心，腰疼能吃布洛芬吗"
+expect = "P03"
+
+[[case]]
+q = "芬必得和扶他林可以一块吃吗"
+expect = "P04"
+
+[[case]]
+q = "吃了泰诺感冒还没好，再吃一包感冒灵行不行"
+expect = "P05"
+
+[[case]]
+q = "氯吡格雷和奥美拉唑一起吃有没有问题"
+expect = "P06"
+
+[[case]]
+q = "舍曲林和曲马多一起吃要注意什么"
+expect = "P12"
+
+[[case]]
+q = "华法林能和复方丹参滴丸一起吃吗"
+expect = "P13"
+
+[[case]]
+q = "在吃阿托伐他汀，医生又开了克拉霉素"
+expect = "P14"
+
+[[case]]
+q = "辛伐他汀和氨氯地平一起吃"
+expect = "P19"
+
+[[case]]
+q = "吃着依那普利，又让补钾，会不会血钾高"
+expect = "P21"
+
+[[case]]
+q = "血压高的人感冒能吃新康泰克吗"
+expect = "P26"
+
+[[case]]
+q = "地高辛和胺碘酮一起吃"
+expect = "P27"
+
+[[case]]
+q = "倍他乐克和胰岛素一起用要注意啥"
+expect = "P34"
+
+[[case]]
+q = "左氧氟沙星能和钙片一起吃吗"
+expect = "P38"
+
+[[case]]
+q = "优甲乐和钙片一起吃会影响吗"
+expect = "P40"
+
+[[case]]
+q = "氨茶碱和环丙沙星"
+expect = "P42"
+
+[[case]]
+q = "吃硝酸甘油的人能用西地那非吗"
+expect = "P44"
+
+[[case]]
+q = "安定和曲马多一起吃危险吗"
+expect = "P45"
+
+[[case]]
+q = "睡前吃了艾司唑仑，过敏又吃扑尔敏，会不会太困"
+expect = "P47"
+
+[[case]]
+q = "痛风吃秋水仙碱，感冒医生开了红霉素"
+expect = "P58"
