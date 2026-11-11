@@ -97,6 +97,8 @@
 | 银发守护 | A（报平安）、B（老人档案） | `eldercare` | `mcp/hys_eldercare/` | 居民端 `services/eldercare/`（D-200） | — |
 | 物业缴费 | A | `bills` | `mcp/hys_bills/` | 居民端 `services/bills/` | — |
 | 支付 | A | `payments` | — | — | — |
+| 邻里社区（帖子、求助） | A | `community` | — | 居民端 `services/community/`，演示页「社区」 | — |
+| 附近商圈 | A | `nearby` | — | 居民端 `services/community/`（附近一栏、店铺页） | — |
 | 企业端、企业知识库、办公助手 | A | `enterprise`、`enterprise_kb`、`office` | — | `web/enterprise/`（壳子与 `services/kb/`、`services/office/`） | — |
 | 多模态模型、对象存储 | A | `backend/app/ai/`、`backend/app/storage/`（已建，`docs/storage.md`） | — | — | — |
 | AI 绘画 | B | `drawing` | — | 居民端 `services/drawing/` | — |

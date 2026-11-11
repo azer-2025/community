@@ -4260,3 +4260,84 @@ button.dm-lf-card:active {
 .dm-me-pts-f button:active {
   transform: scale(0.95);
 }
+
+/* ---------- 社区（D-118）：帖子、求助、附近，内容是 services/community 的 Hub ---------- */
+.dm-page.dm-cm {
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--top);
+  background: #f5f5f7;
+}
+.dm-cm .cm-hub-top {
+  background: #f5f5f7;
+  border-bottom: 0;
+}
+.dm-cm-notice {
+  margin: 10px 16px 0;
+  border-radius: 14px;
+  background: #fff;
+  overflow: hidden;
+}
+.dm-cm-nhead {
+  width: 100%;
+  min-height: 42px;
+  border: 0;
+  background: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  color: #d4380d;
+  text-align: left;
+}
+.dm-cm-nhead b {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: #1d1d1f;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dm-cm-nhead span {
+  flex: none;
+  font-size: 12px;
+  color: #86868b;
+}
+.dm-cm-chev {
+  flex: none;
+  color: #86868b;
+  transition: transform 0.25s var(--spring, ease);
+}
+.dm-cm-notice.open .dm-cm-chev {
+  transform: rotate(180deg);
+}
+.dm-cm-notice ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 12px 6px;
+  animation: cm-rise 0.3s ease both;
+}
+.dm-cm-notice li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  font-size: 14px;
+  color: #515154;
+}
+.dm-cm-notice li span {
+  flex: 1;
+  min-width: 0;
+}
+.dm-cm-notice li button {
+  border: 0;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 13px;
+  background: #3370ff;
+  color: #fff;
+  font-size: 12px;
+}

@@ -1,79 +1,49 @@
-import { CalendarHeart, ChevronRight, HandHeart, Megaphone, Tag, UsersRound } from 'lucide-react';
+import { CalendarHeart, ChevronDown, Megaphone } from 'lucide-react';
+import { useState } from 'react';
+import { Hub } from '../services/community/Hub';
+import '../services/community/community.css';
 import { useHome } from './DemoApp';
-import { LargeTitle } from './Layout';
-import { TONE, tone, useToast } from './ui';
+import { useToast } from './ui';
 
-/** 邻里板块二期才做，先占位、点了说清楚 */
-const NEIGHBORS = [
-  { name: '邻里闲置', icon: Tag, color: TONE.yellow },
-  { name: '邻里互助', icon: HandHeart, color: TONE.pink },
-  { name: '兴趣圈子', icon: UsersRound, color: TONE.purple },
-];
-
-/** 社区：物业发的活动和通知（后台「通知与活动」发布，B 的功能），加上二期的邻里板块 */
+/**
+ * 社区（D-118）：帖子（照小红书）、求助、附近（照大众点评）三个入口，和居民端 /s/community/ 是同一个 Hub。
+ * 物业发的通知和活动（后台「通知与活动」，B 的功能）收成帖子栏最上面一条，点开看全部。
+ */
 export function Community() {
   const { home } = useHome();
-  const toast = useToast();
-  const activities = home?.notices.filter((n) => n.kind === 'activity') ?? [];
-  const notices = home?.notices.filter((n) => n.kind !== 'activity') ?? [];
   return (
-    <div className="dm-page dm-tabpage">
-      <div className="dm-pscroll">
-        <LargeTitle title="社区" />
-        <div className="dm-sec">
-          <b>社区活动</b>
-          {home && <span>{activities.length} 场</span>}
-        </div>
-        {!home && <i className="sk dm-ev-sk" />}
-        {home && activities.length === 0 && <div className="dm-empty">最近没有活动</div>}
-        <div className="dm-evs">
-          {activities.map((a) => (
-            <div key={a.id} className="dm-ev">
-              <span className="dm-ev-i">
-                <CalendarHeart size={22} strokeWidth={1.7} />
-              </span>
-              <b>{a.title}</b>
-              <button className="dm-btn dm-btn-blue" onClick={() => toast('演示版：活动报名还没接入')}>
-                我要报名
-              </button>
-            </div>
-          ))}
-        </div>
-        <div className="dm-sec">
-          <b>通知公告</b>
-          {home && <span>{notices.length} 条</span>}
-        </div>
-        <div className="dm-group">
-          {!home && <i className="sk dm-row-sk" />}
-          {home && notices.length === 0 && <div className="dm-row">没有新通知</div>}
+    <div className="dm-page dm-tabpage dm-cm">
+      <Hub banner={home && home.notices.length > 0 ? <Notices notices={home.notices} /> : undefined} bottomGap={84} />
+    </div>
+  );
+}
+
+function Notices({ notices }: { notices: { id: number; kind: string; title: string }[] }) {
+  const [open, setOpen] = useState(false);
+  const toast = useToast();
+  const acts = notices.filter((n) => n.kind === 'activity');
+  const first = notices.find((n) => n.kind !== 'activity') ?? notices[0];
+  return (
+    <div className={`dm-cm-notice${open ? ' open' : ''}`}>
+      <button className="dm-cm-nhead" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <Megaphone size={16} />
+        <b>{first.title}</b>
+        <span>
+          {notices.length - acts.length} 条通知{acts.length > 0 && ` · ${acts.length} 场活动`}
+        </span>
+        <ChevronDown size={16} className="dm-cm-chev" />
+      </button>
+      {open && (
+        <ul>
           {notices.map((n) => (
-            <button key={n.id} className="dm-row" onClick={() => toast('演示版：通知详情还没接入')}>
-              <span className="dm-tile dm-c" style={tone(TONE.red)}>
-                <Megaphone size={18} />
-              </span>
-              <span className="dm-tx">
-                <b>{n.title}</b>
-                <small>物业通知</small>
-              </span>
-              <ChevronRight size={16} className="dm-chev" />
-            </button>
+            <li key={n.id}>
+              {n.kind === 'activity' ? <CalendarHeart size={15} /> : <Megaphone size={15} />}
+              <span>{n.title}</span>
+              {n.kind === 'activity' && <button onClick={() => toast('演示版：活动报名还没接入')}>报名</button>}
+            </li>
           ))}
-        </div>
-        <div className="dm-sec">
-          <b>邻里</b>
-          <span>即将上线</span>
-        </div>
-        <div className="dm-nbs">
-          {NEIGHBORS.map((s) => (
-            <button key={s.name} className="dm-sv soon" onClick={() => toast(`${s.name}即将上线`)}>
-              <span className="dm-sv-i dm-c" style={tone(s.color)}>
-                <s.icon size={23} strokeWidth={1.7} />
-              </span>
-              {s.name}
-            </button>
-          ))}
-        </div>
-      </div>
+        </ul>
+      )}
     </div>
   );
 }

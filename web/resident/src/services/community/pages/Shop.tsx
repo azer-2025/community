@@ -1,0 +1,247 @@
+import { ChevronLeft, Clock, MapPin, PenLine, Phone, Sparkles, Store } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { Button, ErrorState, Loading, useToast } from '../../../components';
+import { yuan } from '../../../pay/api';
+import { ago, distance, getShop, getSummary, listReviews, type Review, type Shop as ShopT } from '../api';
+import { ROOT } from '../Hub';
+import { Avatar, Stars } from '../ui';
+
+/** 店铺主页（照大众点评）：照片、评分人均、地址电话营业时间、优惠、「大家说」、消费后评价；底下写评价、买单 */
+export default function Shop() {
+  const id = Number(useParams().id);
+  const [shop, setShop] = useState<ShopT>();
+  const [error, setError] = useState('');
+  const nav = useNavigate();
+  const load = () => {
+    setError('');
+    getShop(id).then(setShop, (e: Error) => setError(e.message));
+  };
+  useEffect(load, [id]);
+  const back = () => ((window.history.state as { idx?: number } | null)?.idx ? nav(-1) : nav(`${ROOT}/`));
+  return (
+    <div className="r-page cm-shoppage">
+      <header className="cm-dnav float">
+        <button aria-label="返回" onClick={back}>
+          <ChevronLeft size={26} strokeWidth={2} />
+        </button>
+      </header>
+      {error && <ErrorState message={error} onRetry={load} />}
+      {!shop && !error && <Loading />}
+      {shop && <Body shop={shop} />}
+    </div>
+  );
+}
+
+function Body({ shop }: { shop: ShopT }) {
+  const nav = useNavigate();
+  const toast = useToast();
+  const [onlyPics, setOnlyPics] = useState(false);
+  const [reviews, setReviews] = useState<Review[]>();
+  const [summary, setSummary] = useState(shop.summary);
+  const [summaryState, setSummaryState] = useState<'idle' | 'loading' | 'none'>(shop.summary ? 'idle' : 'loading');
+  const [at, setAt] = useState(0);
+  const [viewer, setViewer] = useState<string>();
+
+  useEffect(() => {
+    setReviews(undefined);
+    listReviews(shop.id, onlyPics).then(setReviews, (e: Error) => toast(e.message, 'err'));
+  }, [shop.id, onlyPics, toast]);
+  useEffect(() => {
+    if (shop.summary || shop.reviews < 3) {
+      setSummaryState(shop.summary ? 'idle' : 'none');
+      return;
+    }
+    getSummary(shop.id).then(
+      (r) => {
+        setSummary(r.items);
+        setSummaryState(r.items.length ? 'idle' : 'none');
+      },
+      () => setSummaryState('none'),
+    );
+  }, [shop]);
+
+  return (
+    <>
+      <div className="r-scroll cm-shopscroll">
+        <div className="cm-hero">
+          {shop.photos.length ? (
+            <div
+              className="cm-gal-track"
+              onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+            >
+              {shop.photos.map((u, i) => (
+                <div key={u} className="cm-gal-item">
+                  <img src={u} alt={`${shop.name} 第 ${i + 1} 张`} />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="cm-hero-empty">
+              <Store size={44} strokeWidth={1.2} />
+            </div>
+          )}
+          {shop.photos.length > 1 && (
+            <span className="cm-gal-n">
+              {at + 1}/{shop.photos.length}
+            </span>
+          )}
+        </div>
+        <section className="cm-shophead">
+          <h1>
+            {shop.name}
+            {shop.joined && <em>平台入驻</em>}
+          </h1>
+          <div className="cm-shop-rate big">
+            {shop.rating !== null ? (
+              <>
+                <Stars value={shop.rating} size={15} />
+                <b>{shop.rating.toFixed(1)}</b>
+                <span>{shop.reviews} 条评价</span>
+              </>
+            ) : (
+              <span>还没有评价</span>
+            )}
+            {shop.avg_fen > 0 && <span>人均 ¥{yuan(shop.avg_fen)}</span>}
+          </div>
+          <div className="cm-tags">
+            <span className="cat">{shop.sub || shop.category_name}</span>
+            {shop.tags.map((t) => (
+              <span key={t}>{t}</span>
+            ))}
+          </div>
+          {shop.intro && <p className="cm-intro">{shop.intro}</p>}
+        </section>
+        <section className="cm-info">
+          <div>
+            <MapPin size={17} />
+            <span>
+              <b>{shop.address}</b>
+              <small>
+                {shop.landmark} · 离小区大门 {distance(shop.distance_m)}
+              </small>
+            </span>
+            <a
+              href={`https://uri.amap.com/search?keyword=${encodeURIComponent(shop.name + shop.address)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              导航
+            </a>
+          </div>
+          <div>
+            <Clock size={17} />
+            <span>
+              <b>{shop.hours}</b>
+              <small>营业时间</small>
+            </span>
+            {shop.phone && (
+              <a href={`tel:${shop.phone}`} aria-label="打电话">
+                <Phone size={16} />
+              </a>
+            )}
+          </div>
+        </section>
+        {shop.deal && (
+          <section className="cm-dealcard">
+            <em>惠</em>
+            <div>
+              <b>{shop.deal}</b>
+              <small>用平台买单时告诉店员，店里给你优惠</small>
+            </div>
+          </section>
+        )}
+        {(summaryState !== 'none' || summary?.length) && (
+          <section className="cm-says">
+            <h2>
+              <Sparkles size={16} />
+              大家说
+              <small>AI 总结自 {shop.reviews} 条评价</small>
+            </h2>
+            {summaryState === 'loading' ? (
+              <div className="cm-says-list">
+                {[64, 80, 56].map((w) => (
+                  <i key={w} className="sk" style={{ width: w }} />
+                ))}
+              </div>
+            ) : (
+              <div className="cm-says-list">
+                {summary?.map((s) => (
+                  <span key={s.text}>
+                    {s.text}
+                    <b>{s.count}</b>
+                  </span>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+        <section className="cm-reviews">
+          <header>
+            <h2>评价</h2>
+            <div className="cm-seg">
+              <button className={!onlyPics ? 'on' : ''} onClick={() => setOnlyPics(false)}>
+                全部 {shop.reviews}
+              </button>
+              <button className={onlyPics ? 'on' : ''} onClick={() => setOnlyPics(true)}>
+                有图 {shop.photo_reviews}
+              </button>
+            </div>
+          </header>
+          <p className="cm-tip small">都是在店里用平台买过单的邻居写的。</p>
+          {!reviews && <Loading />}
+          {reviews?.length === 0 && <p className="cm-empty small">还没有评价</p>}
+          {reviews?.map((r) => (
+            <article key={r.id} className="cm-review">
+              <header>
+                <Avatar person={r.author} size={34} />
+                <div>
+                  <b>{r.author.nickname}</b>
+                  <small>{r.author.where}</small>
+                </div>
+                <time>{ago(r.created_at)}</time>
+              </header>
+              <div className="cm-review-rate">
+                <Stars value={r.rating} />
+                <span className="cm-paid">
+                  消费后评价 · {Number(r.paid_on.slice(5, 7))} 月 {Number(r.paid_on.slice(8, 10))} 日消费
+                </span>
+              </div>
+              <p>{r.body}</p>
+              {r.photos.length > 0 && (
+                <div className={`cm-review-pics n${Math.min(r.photos.length, 3)}`}>
+                  {r.photos.map((p) => (
+                    <button key={p.thumb} onClick={() => setViewer(p.url)}>
+                      <img src={p.thumb} alt="评价配图" loading="lazy" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </article>
+          ))}
+        </section>
+      </div>
+      <footer className="cm-shopbar">
+        <button
+          className="cm-write"
+          onClick={() =>
+            shop.can_review_order
+              ? nav(`${ROOT}/review/${shop.can_review_order}`)
+              : toast('在这家店用平台买过单才能写评价，先点「买单」吧')
+          }
+        >
+          <PenLine size={19} />
+          <span>写评价</span>
+        </button>
+        <Button className="cm-paybtn" onClick={() => nav(`${ROOT}/shop/${shop.id}/pay`)}>
+          买单
+        </Button>
+      </footer>
+      {viewer && (
+        <button className="cm-viewer" onClick={() => setViewer(undefined)} aria-label="关闭大图">
+          <img src={viewer} alt="评价配图大图" />
+        </button>
+      )}
+    </>
+  );
+}
