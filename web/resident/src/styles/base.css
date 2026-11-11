@@ -96,6 +96,14 @@ p {
   margin: 0;
 }
 
+/* 居民端是手机页面：所有滚动区都不显示滚动条（照样能滑） */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
+
 /* ---------- 页面骨架：顶栏 + 滚动区（+ 底部导航） ---------- */
 #root {
   max-width: 560px;
