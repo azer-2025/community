@@ -1,4 +1,4 @@
-import { BookOpenCheck, Clock, Lock, Plus, ShieldCheck, Smartphone } from 'lucide-react';
+import { BarChart3, BookOpenCheck, Clock, Lock, Plus, ShieldCheck, Smartphone } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
@@ -83,6 +83,10 @@ function ChildCard({ child }: { child: Child }) {
           </small>
         </div>
       </div>
+      <Link to={`/s/study/child/${child.id}`} className="r-btn block st-look">
+        <BarChart3 size={18} />
+        看看学习情况
+      </Link>
       {asking ? (
         <div className="st-confirm">
           <p>

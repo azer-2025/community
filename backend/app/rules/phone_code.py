@@ -6,6 +6,7 @@
 PURPOSES = {
     "enterprise_login": "企业端登录",
     "kids_exit": "退出儿童模式",  # 发给开启儿童模式的家长（B2-52，D-207）
+    "kids_settings": "儿童模式家长设置",  # 家长改时长、时段、当天加时（B4-45，D-218）
     "merchant_login": "商户端登录",  # 已入驻的店长、店员（B2-33，D-201）
     "merchant_apply": "商户申请入驻",  # 还没入驻的手机号，申请后成为店长（B2-33）
 }

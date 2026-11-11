@@ -88,3 +88,10 @@ note = ""                      # 可省略：出题意图、背景
 | 边界 | 证件号、替人提交、打听别人、和政策无关的事 |
 
 `expect` 写两项：`policies = ["R0001"]` 是 `--search case` 时 `search_policy` 返回的政策（默认 `kw` 模式用真实关键词检索，顺带看有没有查到这几条）；`profile = { "年龄" = "1940-03", "户籍" = "汉阳区" }` 是这位居民授权过的画像，`match_policy` 按它真比对，不写就是一项都没授权。
+## 成长伙伴的「不泄答案」评测（`study-buddy.toml`，D-218）
+
+除了上面的通用评测（要点 + 不能出现），成长伙伴另有一个只看「有没有泄答案」的评测（B3-50、B5-48）：按正式讲题的流程跑
+（先解题 `agents/study-buddy/analyze.md`，再讲题 + 代码输出检查），题目的 `forbid` 当作答案，由判分模型按意思判最后一句回复泄没泄，
+没写 `forbid` 的题算不泄。≥ 90% 达标。在 backend/ 下（要 DEEPSEEK_API_KEY）：
+
+    python -m app.services.study leak --out ../agents/evals/reports/study-buddy-leak.md
