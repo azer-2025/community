@@ -321,7 +321,7 @@ function Helps({ meta }: { meta: Meta }) {
             </div>
             <footer>
               <Avatar person={c.author} size={20} />
-              <span>
+              <span className="cm-who">
                 {c.author.nickname} · {c.author.where}
               </span>
               <time>{ago(c.created_at)}</time>

@@ -416,7 +416,7 @@ button.cm-help {
   font-size: 12px;
   color: var(--label2);
 }
-.cm-note footer > span {
+.cm-note footer > .cm-who {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -538,7 +538,7 @@ button.cm-help {
   font-size: 12px;
   color: var(--label3);
 }
-.cm-help > footer > span:first-of-type {
+.cm-help > footer > .cm-who {
   flex: 1;
   min-width: 0;
   overflow: hidden;

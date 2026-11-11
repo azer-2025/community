@@ -13,7 +13,7 @@ export function Avatar({ person, size = 28 }: { person: Pick<Person, 'nickname' 
       style={{ width: size, height: size, fontSize: size * 0.46, background: TONES[person.tone % TONES.length] }}
       aria-hidden
     >
-      {person.nickname.replace(/^邻居/, '').slice(0, 1) || '邻'}
+      {/^邻居\d*$/.test(person.nickname) ? '邻' : person.nickname.slice(0, 1)}
     </span>
   );
 }
@@ -222,7 +222,7 @@ export function NoteCard({ c, i, onOpen, onLike }: { c: Card; i: number; onOpen:
       </button>
       <footer>
         <Avatar person={c.author} size={18} />
-        <span>{c.author.nickname}</span>
+        <span className="cm-who">{c.author.nickname}</span>
         {onLike ? (
           <button type="button" aria-label={c.liked ? '取消点赞' : '点赞'} onClick={onLike}>
             <LikeHeart on={c.liked} n={c.likes} />
