@@ -443,7 +443,7 @@ const minutes = (m: number) => (m >= 60 ? `约 ${+(m / 60).toFixed(1)} 小时` :
 const rmb = (n: number) => String(+n.toFixed(2));
 
 /** 订单还在走流程（没完成、没取消）：页面开着时隔几秒刷新一次，运营平台那边一动这里就跟着变 */
-export const LIFE_ACTIVE = new Set(['created', 'dispatched', 'accepted', 'serving', 'finished', 'checked']);
+export const LIFE_ACTIVE = new Set(['unpaid', 'created', 'dispatched', 'accepted', 'serving', 'finished', 'checked']);
 const POLL_MS = 4000;
 
 function usePoll(run: () => void, on: boolean) {
@@ -753,9 +753,9 @@ function BookSheet({
     if (!when) return;
     setBusy(true);
     demoApi.lifeBook(s.service, when).then(
-      (o) => {
+      ({ order }) => {
         navigator.vibrate?.(12);
-        onBooked(o);
+        onBooked(order);
       },
       (e: unknown) => {
         setBusy(false);
