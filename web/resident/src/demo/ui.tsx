@@ -105,7 +105,7 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
     items: [
       { name: '银发守护', icon: Heart, color: TONE.red, live: true },
       { name: '健康咨询', icon: Stethoscope, color: TONE.teal, live: true },
-      { name: '用药提醒', icon: Pill, color: TONE.indigo, live: true },
+      { name: '用药提醒', icon: Pill, color: TONE.indigo, live: true, to: '/s/medication/' },
       { name: '慢病管理', icon: Activity, color: TONE.green, live: false },
       { name: '报告解读', icon: FileText, color: TONE.blue, live: false },
       { name: '老人陪伴', icon: MessageCircle, color: TONE.orange, live: false },

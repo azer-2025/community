@@ -450,7 +450,7 @@ export function Mine() {
             color={TONE.indigo}
             title="用药提醒"
             value=""
-            onClick={() => toast('演示版：用药提醒的居民端页面还在做')}
+            onClick={() => nav('/s/medication/')}
           />
         </div>
 
