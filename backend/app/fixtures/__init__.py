@@ -70,7 +70,7 @@ def _delete(db: Session, table: Table, column, ids: list[Any]) -> int:
         return 0
     pks = list(table.primary_key.columns)
     if len(pks) > 1:
-        # 联结表（如照片里有谁 album_photo_person）用联合主键，外键只能引用单列，没有表能引用它：直接删
+        # 联结表（如照片的场景标签 album_photo_tag）用联合主键，外键只能引用单列，没有表能引用它：直接删
         return db.execute(delete(table).where(column.in_(ids))).rowcount
     [pk] = pks
     keys = db.scalars(select(pk).where(column.in_(ids))).all()

@@ -57,6 +57,7 @@ echo "==> 迁移数据库、建存储桶（用新镜像，失败则不替换正�
 docker compose up -d --wait postgres storage
 docker compose run --rm --no-deps app python -m alembic upgrade head
 docker compose run --rm --no-deps app python -m app.storage.cli init
+docker compose run --rm --no-deps app python -m app.ai.faces download --if-missing
 
 echo "==> 重启服务"
 docker compose up -d --wait

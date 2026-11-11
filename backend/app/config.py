@@ -76,3 +76,9 @@ OPERATOR_TOKEN = os.getenv("OPERATOR_TOKEN", DEV_OPERATOR_TOKEN)
 OPERATOR_COMMUNITY = os.getenv("OPERATOR_COMMUNITY", "澍园小区")
 if not DEV_MODE and OPERATOR_TOKEN in {"", DEV_OPERATOR_TOKEN}:
     raise RuntimeError("DEV_MODE=0 时必须在 .env 里把 OPERATOR_TOKEN 设成随机长字符串，运营端配同一个值")
+
+# 人物识别（A3-31）：insightface buffalo_s 的检测和特征模型，本机 CPU 跑，人脸特征不出社区服务器（D-101）
+FACE_MODEL_DIR = Path(os.getenv("FACE_MODEL_DIR", str(BASE_DIR / "data" / "face-models")))
+FACE_MODEL_URL = os.getenv(
+    "FACE_MODEL_URL", "https://github.com/deepinsight/insightface/releases/download/v0.7/buffalo_s.zip"
+)
