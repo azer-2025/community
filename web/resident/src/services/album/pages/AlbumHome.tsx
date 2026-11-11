@@ -1,5 +1,5 @@
-import { ImagePlus, Plus } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { Archive, Clapperboard, ImagePlus, Plus, Trash2 } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ErrorState, Loading, NavBar, useLoad } from '../../../components';
 import { getSummary } from '../api';
 import { useQueue } from '../queue';
@@ -7,6 +7,7 @@ import { MonthGrid, useSentinel, useTimeline } from '../timeline';
 import { PeopleTab } from './People';
 import { Picker } from './Picker';
 import { ScenesTab } from './Scenes';
+import { SearchBox } from './SearchBox';
 import { SpaceBar } from './SpaceBar';
 
 const TABS = [
@@ -72,12 +73,27 @@ export default function AlbumHome() {
         <p className="album-who">
           {summary.house} · {shared}
         </p>
+        <SearchBox />
         <Tabs tab={tab} onChange={(t) => setParams(t === 'timeline' ? {} : { tab: t }, { replace: true })} />
         {tab === 'people' && <PeopleTab />}
         {tab === 'scenes' && <ScenesTab />}
         {tab === 'timeline' && (
           <>
             <SpaceBar space={space} />
+            <nav className="album-more" aria-label="更多">
+              <Link to="/s/album/videos">
+                <Clapperboard size={20} strokeWidth={1.8} />
+                回忆视频
+              </Link>
+              <Link to="/s/album/trash">
+                <Trash2 size={20} strokeWidth={1.8} />
+                回收站
+              </Link>
+              <Link to="/s/album/export">
+                <Archive size={20} strokeWidth={1.8} />
+                打包下载
+              </Link>
+            </nav>
             {first && <Loading variant="grid" />}
             {empty ? (
               <div className="album-empty">

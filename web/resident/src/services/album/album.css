@@ -814,3 +814,791 @@
 .album-rel {
   position: relative;
 }
+
+/* ---- W4～W5（D-120）：搜索、修复上色、回忆视频、回收站、打包下载 ---- */
+
+/* 搜索框 */
+.album-search {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: var(--sp-3) var(--sp-4) 0;
+  padding: 0 6px 0 var(--sp-3);
+  height: 44px;
+  border-radius: 22px;
+  background: var(--card);
+  color: var(--label3);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  transition: box-shadow 0.2s var(--ease-out);
+}
+.album-search:focus-within {
+  box-shadow:
+    0 0 0 2px var(--brand-t),
+    0 1px 2px rgba(0, 0, 0, 0.05);
+}
+.album-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: none;
+  outline: none;
+  color: var(--label);
+  font-size: var(--fs-body);
+}
+.album-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.album-search button {
+  flex: none;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--brand);
+  color: #fff;
+  font-size: var(--fs-sub);
+  font-weight: 600;
+  animation: album-up 0.25s var(--ease-out) both;
+}
+.album-found {
+  margin: var(--sp-4) var(--sp-5) 0;
+  animation: album-up 0.35s var(--ease-out) both;
+}
+.album-found > p {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-h2);
+  font-weight: 650;
+}
+.album-found > p small {
+  font-size: var(--fs-sub);
+  font-weight: 400;
+  color: var(--label3);
+}
+.album-found-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.album-found-chips span {
+  padding: 3px 11px;
+  border-radius: 13px;
+  background: var(--fill);
+  color: var(--label2);
+  font-size: var(--fs-small);
+}
+.album-found-chips .time {
+  background: var(--brand-t);
+  color: var(--brand);
+}
+.album-found-chips .person {
+  background: rgba(236, 72, 153, 0.12);
+  color: #c0377c;
+}
+.album-found > p.album-found-note {
+  margin-top: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: 12px;
+  background: var(--orange-t);
+  color: var(--orange);
+  font-size: var(--fs-sub);
+  font-weight: 400;
+  line-height: 1.5;
+}
+.album-empty.small {
+  margin-top: var(--sp-6);
+}
+
+/* 首页「回忆视频 · 回收站 · 打包下载」 */
+.album-more {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-2);
+  margin: var(--sp-3) var(--sp-4) 0;
+}
+.album-more a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: var(--sp-3) 0;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--label);
+  font-size: var(--fs-sub);
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  transition: transform 0.2s var(--ease-out);
+}
+.album-more a svg {
+  color: var(--brand);
+}
+.album-more a:active {
+  transform: scale(0.96);
+}
+
+/* 底部弹层 */
+.album-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, 0);
+  transition: background 0.28s var(--ease-out);
+}
+.album-mask.on {
+  background: rgba(0, 0, 0, 0.36);
+}
+.album-mask-bg {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: none;
+}
+.album-sheet {
+  position: relative;
+  width: 100%;
+  padding: var(--sp-5) var(--sp-5) calc(var(--sp-5) + var(--safe-b));
+  border-radius: 20px 20px 0 0;
+  background: var(--card);
+  color: var(--label);
+  transform: translateY(100%);
+  transition: transform 0.36s var(--ease-out);
+}
+.album-mask.on .album-sheet {
+  transform: none;
+}
+.album-sheet h3 {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-h2);
+  font-weight: 650;
+}
+.album-sheet-x {
+  position: absolute;
+  top: var(--sp-2);
+  right: var(--sp-2);
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  background: none;
+  color: var(--label3);
+  display: grid;
+  place-items: center;
+}
+.album-sheet-p {
+  margin: 0;
+  color: var(--label2);
+  font-size: var(--fs-body);
+  line-height: 1.55;
+}
+.album-sheet-err {
+  margin: var(--sp-3) 0 0;
+  color: var(--red);
+  font-size: var(--fs-sub);
+}
+.album-sheet .r-btn.block {
+  margin-top: var(--sp-4);
+}
+.album-fix-pre {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: var(--sp-3);
+  align-items: center;
+}
+.album-fix-pre img {
+  width: 72px;
+  height: 72px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+.album-fix-pre p {
+  margin: 0;
+  color: var(--label2);
+  font-size: var(--fs-sub);
+  line-height: 1.5;
+}
+.album-quota {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: 14px;
+  background: var(--brand-t);
+  color: var(--brand);
+}
+.album-quota.paid {
+  background: var(--orange-t);
+  color: var(--orange);
+}
+.album-quota small {
+  color: var(--label2);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+
+/* 大图底部的修复、上色、删除 */
+.album-view-bar {
+  display: flex;
+  justify-content: space-around;
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.album-view-bar button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 64px;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: #fff;
+  font-size: var(--fs-small);
+  opacity: 0.92;
+  transition:
+    background 0.2s,
+    transform 0.2s var(--ease-out);
+}
+.album-view-bar button:active {
+  background: rgba(255, 255, 255, 0.12);
+  transform: scale(0.94);
+}
+.album-view-chips a.fixed {
+  background: rgba(59, 130, 246, 0.4);
+}
+
+/* 修复进度与前后对比 */
+.album-fix {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: var(--sp-5) var(--sp-4) 0;
+  animation: album-up 0.4s var(--ease-out) both;
+}
+.album-cmp {
+  position: relative;
+  border-radius: var(--r-l);
+  overflow: hidden;
+  background: var(--fill);
+  touch-action: pan-y;
+}
+.album-cmp > img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.album-cmp-before {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 calc(100% - var(--at)) 0 0);
+}
+.album-cmp-before img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.album-cmp-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--at);
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+.album-cmp-line::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+.album-cmp input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+.album-cmp-tag {
+  position: absolute;
+  top: var(--sp-2);
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: var(--fs-small);
+  pointer-events: none;
+}
+.album-cmp-tag.l {
+  left: var(--sp-2);
+}
+.album-cmp-tag.r {
+  right: var(--sp-2);
+}
+.album-fix-ok {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--green);
+  font-size: var(--fs-sub);
+}
+.album-fix .r-btn {
+  text-decoration: none;
+}
+.album-fix-wait {
+  position: relative;
+  align-self: center;
+  width: 220px;
+  height: 220px;
+  border-radius: var(--r-l);
+  overflow: hidden;
+  background: var(--fill);
+  display: grid;
+  place-items: center;
+  color: var(--label3);
+}
+.album-fix-wait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.album-fix-scan {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.18);
+}
+.album-fix-scan i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 40%;
+  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  animation: album-scan 1.8s ease-in-out infinite;
+}
+@keyframes album-scan {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(250%);
+  }
+}
+.album-fix-st {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.album-fix-st b {
+  font-size: var(--fs-h2);
+}
+.album-fix-st small {
+  color: var(--label3);
+  font-size: var(--fs-sub);
+  line-height: 1.5;
+}
+.album-spin {
+  color: var(--brand);
+  animation: album-rot 0.9s linear infinite;
+}
+@keyframes album-rot {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 回忆视频列表 */
+.album-vlist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-4) 0;
+}
+.album-vc {
+  display: grid;
+  grid-template-columns: 112px 1fr auto;
+  gap: var(--sp-3);
+  align-items: center;
+  padding: var(--sp-2);
+  border-radius: var(--r-l);
+  background: var(--card);
+  color: var(--label);
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  animation: album-up 0.4s var(--ease-out) both;
+  animation-delay: calc(var(--i) * 40ms);
+  transition: transform 0.2s var(--ease-out);
+}
+.album-vc:active {
+  transform: scale(0.98);
+}
+.album-vc-cover {
+  width: 112px;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--fill);
+  color: var(--label3);
+  display: grid;
+  place-items: center;
+}
+.album-vc-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.album-vc-tx {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.album-vc-tx b {
+  font-size: var(--fs-body);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.album-vc-tx small {
+  color: var(--label3);
+  font-size: var(--fs-small);
+}
+
+/* 做回忆视频 */
+.album-sec {
+  margin: var(--sp-5) var(--sp-5) var(--sp-2);
+  font-size: var(--fs-body);
+  font-weight: 650;
+}
+.album-sec small {
+  margin-left: var(--sp-2);
+  color: var(--label3);
+  font-size: var(--fs-small);
+  font-weight: 400;
+}
+.album-chips {
+  display: flex;
+  gap: var(--sp-2);
+  padding: 2px var(--sp-4);
+  overflow-x: auto;
+}
+.album-chips button {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 76px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 0;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--label);
+  font-size: var(--fs-body);
+  font-weight: 650;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  transition:
+    background 0.2s,
+    color 0.2s,
+    transform 0.2s var(--ease-out);
+}
+.album-chips button small {
+  color: var(--label3);
+  font-size: var(--fs-small);
+  font-weight: 400;
+}
+.album-chips button.on {
+  background: var(--brand);
+  color: #fff;
+}
+.album-chips button.on small {
+  color: rgba(255, 255, 255, 0.8);
+}
+.album-chips button:active {
+  transform: scale(0.95);
+}
+.album-pickgrid .album-cell img {
+  transition:
+    opacity 0.2s,
+    transform 0.25s var(--ease-out);
+}
+.album-pickgrid .album-cell.off img {
+  opacity: 0.35;
+  transform: scale(0.9);
+}
+.album-tick {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: rgba(0, 0, 0, 0.2);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  transition: background 0.2s;
+}
+.album-cell:not(.off) .album-tick {
+  background: var(--brand);
+}
+.album-field {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0 var(--sp-4);
+  padding: 0 var(--sp-3);
+  height: 46px;
+  border-radius: 12px;
+  background: var(--card);
+}
+.album-field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  font-size: var(--fs-body);
+}
+.album-field small {
+  color: var(--label3);
+  font-size: var(--fs-small);
+}
+.album-music {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--sp-2);
+  margin: 0 var(--sp-4);
+}
+.album-music button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: var(--sp-2);
+  align-items: center;
+  padding: var(--sp-3);
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--label);
+  text-align: left;
+  transition:
+    border-color 0.2s,
+    transform 0.2s var(--ease-out);
+}
+.album-music button svg {
+  grid-row: span 2;
+  color: var(--label3);
+}
+.album-music button small {
+  color: var(--label3);
+  font-size: var(--fs-small);
+}
+.album-music button.on {
+  border-color: var(--brand);
+}
+.album-music button.on svg {
+  color: var(--brand);
+}
+.album-music button:active {
+  transform: scale(0.97);
+}
+.album-submit {
+  margin: var(--sp-5) var(--sp-4) 0;
+}
+
+/* 一段视频 */
+.album-player {
+  display: block;
+  width: calc(100% - var(--sp-4) * 2);
+  margin: var(--sp-4) var(--sp-4) 0;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r-l);
+  background: #111;
+}
+.album-player.wait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--card);
+  color: var(--label3);
+  text-align: center;
+  padding: var(--sp-4);
+}
+.album-player.wait b {
+  color: var(--label);
+  font-size: var(--fs-body);
+}
+.album-player.wait small {
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+.album-vinfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: var(--sp-3) var(--sp-5) 0;
+}
+.album-vinfo b {
+  font-size: var(--fs-h2);
+}
+.album-vinfo small {
+  color: var(--label3);
+  font-size: var(--fs-sub);
+}
+.album-share {
+  margin: var(--sp-4) var(--sp-4) 0;
+  padding: var(--sp-4);
+  border-radius: var(--r-l);
+  background: var(--card);
+  animation: album-up 0.4s var(--ease-out) both;
+}
+.album-share-t {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: var(--sp-2);
+  align-items: center;
+}
+.album-share-t svg {
+  color: var(--brand);
+}
+.album-share-t small {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  color: var(--label3);
+  font-size: var(--fs-small);
+}
+.album-share .album-row .r-btn {
+  gap: 6px;
+}
+.album-share .album-row .r-btn.ghost {
+  flex: none;
+  padding: 0 var(--sp-4);
+}
+.album-vdel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: calc(100% - var(--sp-4) * 2);
+  margin: var(--sp-6) var(--sp-4) 0;
+}
+
+/* 回收站 */
+.album-navtx {
+  margin-left: auto;
+  white-space: nowrap;
+  padding: 0 var(--sp-3);
+  height: var(--tap);
+  border: 0;
+  background: none;
+  color: var(--brand);
+  font-size: var(--fs-body);
+}
+.album-trash {
+  margin-top: var(--sp-4);
+}
+.album-trash .album-cell:disabled img {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+.album-trash .album-cell img {
+  transition: transform 0.2s var(--ease-out);
+}
+.album-trash .album-cell.on img {
+  transform: scale(0.88);
+  border-radius: 6px;
+}
+.album-days {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  font-size: var(--fs-small);
+  line-height: 20px;
+}
+.album-sel {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  color: #fff;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
+}
+.album-cell.on .album-sel {
+  color: var(--brand);
+}
+.album-trashbar {
+  grid-template-columns: 1fr;
+}
+
+/* 打包下载 */
+.album-export {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: var(--sp-6) var(--sp-5) 0;
+  text-align: center;
+  animation: album-up 0.4s var(--ease-out) both;
+}
+.album-export-ic {
+  width: 76px;
+  height: 76px;
+  border-radius: 24px;
+  background: var(--brand-t);
+  color: var(--brand);
+  display: grid;
+  place-items: center;
+  margin-bottom: var(--sp-2);
+}
+.album-export > b {
+  font-size: var(--fs-h2);
+}
+.album-export > small {
+  color: var(--label2);
+  font-size: var(--fs-sub);
+  line-height: 1.5;
+  margin-bottom: var(--sp-3);
+}
+.album-export .r-btn {
+  gap: 6px;
+  text-decoration: none;
+}
+.album-export .album-foot {
+  margin: var(--sp-4) 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .album-found,
+  .album-fix,
+  .album-vc,
+  .album-share,
+  .album-export,
+  .album-search button {
+    animation: none;
+  }
+  .album-fix-scan i,
+  .album-spin {
+    animation-duration: 3s;
+  }
+}
