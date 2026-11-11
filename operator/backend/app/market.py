@@ -61,7 +61,7 @@ def level_of(db: Session, resident_id: int, on: date) -> str:
     return m.level if m else "normal"
 
 
-def _seg_name(m: Membership) -> str:
+def seg_name(m: Membership) -> str:
     return "金卡体验卡" if m.source == "trial" else rules.MEMBER_LEVELS[m.level]["name"]
 
 
@@ -93,7 +93,7 @@ def buy(db: Session, r: Resident, level: str, auto_renew: bool, at: datetime, ac
     price = rules.MEMBER_LEVELS[level]["price"]
     name = rules.MEMBER_LEVELS[level]["name"]
     if cur and RANK[cur.level] > RANK[level]:
-        raise FlowError(f"{_seg_name(cur)}有效期内不能买{name}")
+        raise FlowError(f"{seg_name(cur)}有效期内不能买{name}")
     if cur and cur.level == level and cur.source != "trial":
         # 续期：接在已排好的最后一段后面
         last = db.scalar(
@@ -113,15 +113,15 @@ def buy(db: Session, r: Resident, level: str, auto_renew: bool, at: datetime, ac
         credit = round(cur.price * left / total, 2)
         cur.end_on, cur.ended = on - timedelta(days=1), "upgraded"
         m = _new_seg(db, r, level, "upgrade", max(0.0, price - credit), on, at, auto_renew=auto_renew)
-        note = f"{_seg_name(cur)}剩 {left} 天折 ¥{credit:g}，补差 ¥{m.price:g}" if credit else f"实付 ¥{m.price:g}"
-        log(db, "member", r.id, actor, f"{_seg_name(cur)}升级{name}", note, at)
+        note = f"{seg_name(cur)}剩 {left} 天折 ¥{credit:g}，补差 ¥{m.price:g}" if credit else f"实付 ¥{m.price:g}"
+        log(db, "member", r.id, actor, f"{seg_name(cur)}升级{name}", note, at)
         return m
     m = _new_seg(db, r, level, "buy", price, on, at, auto_renew=auto_renew)
     log(db, "member", r.id, actor, f"开通{name}", f"¥{price:g}{'，开了自动续费' if auto_renew else ''}", at)
     return m
 
 
-def start_trial(db: Session, r: Resident, promo: Promo, at: datetime) -> Membership:
+def start_trial(db: Session, r: Resident, promo: Promo, at: datetime, actor: str = SIM) -> Membership:
     on = cn_date(at)
     cur = paid_segment(db, r.id, on)
     if cur and cur.level == "gold":
@@ -129,7 +129,7 @@ def start_trial(db: Session, r: Resident, promo: Promo, at: datetime) -> Members
     if cur:
         cur.end_on, cur.ended = on - timedelta(days=1), "upgraded"
     m = _new_seg(db, r, "gold", "trial", 0, on, at, promo_id=promo.id)
-    log(db, "member", r.id, SIM, "领取金卡体验卡", f"{promo.name}，{m.start_on} 起 {rules.MEMBER_TRIAL_DAYS} 天", at)
+    log(db, "member", r.id, actor, "领取金卡体验卡", f"{promo.name}，{m.start_on} 起 {rules.MEMBER_TRIAL_DAYS} 天", at)
     return m
 
 
@@ -147,12 +147,15 @@ def apply_elder(db: Session, r: Resident, actor: str, at: datetime) -> Membershi
     on = cn_date(at)
     if not r.verified_at or r.verified_at > at:
         raise FlowError("先实名才能申请银发关怀")
-    if growth.age(r, on) < rules.ELDER_AGE:
-        raise FlowError(f"银发关怀要 {rules.ELDER_AGE} 岁以上，这位居民 {growth.age(r, on)} 岁")
+    years = growth.age(r, on)
+    if years is None:
+        raise FlowError("不知道这位居民的年龄：居民端的居民要先在物业后台登记老人档案")
+    if years < rules.ELDER_AGE:
+        raise FlowError(f"银发关怀要 {rules.ELDER_AGE} 岁以上，这位居民 {years} 岁")
     if any(m.level == "elder" for m in segments(db, r.id, on)):
         raise FlowError("银发关怀还在有效期内")
     m = _new_seg(db, r, "elder", "subsidy", 0, on, at)
-    log(db, "member", r.id, actor, "银发关怀审核通过", f"实名年龄 {growth.age(r, on)} 岁，{m.start_on} 起一年", at)
+    log(db, "member", r.id, actor, "银发关怀审核通过", f"实名年龄 {years} 岁，{m.start_on} 起一年", at)
     return m
 
 
@@ -166,7 +169,7 @@ def member_discount(db: Session, resident_id: int, category: str, price: float, 
         off = round(price * (1 - lv["discount"]), 2)
         if off > best[0]:
             by = "trial" if m.source == "trial" else "elder" if m.level == "elder" else "member"
-            best = (off, f"{_seg_name(m)} {lv['discount'] * 10:g} 折", by)
+            best = (off, f"{seg_name(m)} {lv['discount'] * 10:g} 折", by)
     return best
 
 
@@ -188,7 +191,7 @@ def renew_day(db: Session, today: date) -> int:
         m.reminded = True
         at = cn_day_start(max(today, m.end_on - timedelta(days=rules.RENEW_REMIND_DAYS))) + timedelta(hours=10)
         how = "到期次日自动扣款" if m.auto_renew else "没开自动续费，到期后恢复普通会员"
-        log(db, "member", m.resident_id, "系统", "到期提醒", f"{_seg_name(m)} {m.end_on} 到期；{how}", at)
+        log(db, "member", m.resident_id, "系统", "到期提醒", f"{seg_name(m)} {m.end_on} 到期；{how}", at)
         n += 1
     due = db.scalars(select(Membership).where(Membership.ended == "", Membership.end_on < today))
     for m in due:
@@ -198,7 +201,7 @@ def renew_day(db: Session, today: date) -> int:
         if m.source == "trial" or not m.auto_renew:
             m.ended = "expired"
             at = cn_day_start(m.end_on + timedelta(days=1))
-            log(db, "member", m.resident_id, "系统", f"{_seg_name(m)}到期", "恢复普通会员", at)
+            log(db, "member", m.resident_id, "系统", f"{seg_name(m)}到期", "恢复普通会员", at)
             n += 1
             continue
         k = (today - m.end_on).days  # 到期后第几天
@@ -504,7 +507,7 @@ def issue(db: Session, p: Promo, at: datetime) -> int:
     return len(people)
 
 
-def claim(db: Session, c: Coupon, at: datetime) -> None:
+def claim(db: Session, c: Coupon, at: datetime, actor: str = SIM) -> None:
     """居民领券；体验卡领了直接开通 30 天金卡"""
     if c.status != "issued":
         raise FlowError("这张券已领过或已失效")
@@ -516,7 +519,7 @@ def claim(db: Session, c: Coupon, at: datetime) -> None:
     c.expire_at = min(at + timedelta(days=rules.COUPON_VALID_DAYS), end)
     if p.kind == "trial":
         r = db.get(Resident, c.resident_id)
-        start_trial(db, r, p, at)
+        start_trial(db, r, p, at, actor)
         c.expire_at = cn_day_start(cn_date(at) + timedelta(days=rules.MEMBER_TRIAL_DAYS))
 
 
@@ -1003,10 +1006,18 @@ def simulate_day(db: Session, day: date, seed: int = 7) -> None:
 
     # 只取要用的几列（每天都要扫一遍全部居民）
     rows = db.execute(
-        select(Resident.id, Resident.active, Resident.first_order_at, Resident.verified_at, Resident.birth_year)
+        select(Resident.id, Resident.active, Resident.first_order_at, Resident.verified_at, Resident.birth_year).where(
+            growth.SIMULATED
+        )
     ).all()
     today = {r.id for r in rows if n in r.active}
-    for c in db.scalars(select(Coupon).join(Promo).where(Coupon.status == "issued", Promo.status == "redeem")):
+    issued = (
+        select(Coupon)
+        .join(Promo)
+        .join(Resident, Resident.id == Coupon.resident_id)
+        .where(Coupon.status == "issued", Promo.status == "redeem", growth.SIMULATED)
+    )
+    for c in db.scalars(issued):
         # 推送后看到的居民里，每天约一成会去领（体验卡更愿意领）；没打开 App 的偶尔点短信领
         p = (0.1 if c.resident_id in today else 0.004) * (1.5 if c.promo.kind == "trial" else 1)
         t = when()

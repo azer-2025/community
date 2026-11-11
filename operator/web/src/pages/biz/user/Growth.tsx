@@ -24,6 +24,8 @@ interface Overview {
   dormant: number;
   levels: Record<string, number>;
   total: number;
+  /** 其中居民端的真实居民（在居民端打开过生活助手或下过单），其余是演示数据 */
+  hub: number;
 }
 
 const NOTE: Record<string, string> = {
@@ -51,7 +53,7 @@ export default function Growth() {
       <BizHead
         title="用户增长"
         live
-        sub="居民从注册到成为付费会员的每一步；留存看每周注册的居民之后还回不回来（可疑注册不计）"
+        sub={`居民从注册到成为付费会员的每一步；留存看每周注册的居民之后还回不回来（可疑注册不计）。其中居民端真实居民 ${x.hub} 人，其余是演示数据`}
         actions={
           <button className="btn" onClick={() => navigate('/user/channels')}>
             看推广渠道

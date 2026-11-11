@@ -412,7 +412,6 @@ class ServiceOrder(Base):
     no: Mapped[str] = mapped_column(String(24), unique=True)
     community_id: Mapped[int] = mapped_column(ForeignKey("community.id"))
     resident: Mapped[str] = mapped_column(String(40))
-    hub_resident_id: Mapped[int | None] = mapped_column(Integer, index=True)  # 居民端下的单：中台的居民编号（D-115）
     address: Mapped[str] = mapped_column(String(60), default="")
     service: Mapped[str] = mapped_column(String(40))
     category: Mapped[str] = mapped_column(String(20))
@@ -446,6 +445,7 @@ class ServiceOrder(Base):
 
     community: Mapped[Community] = relationship()
     provider: Mapped[Provider | None] = relationship()
+    account: Mapped["Resident | None"] = relationship(foreign_keys=[resident_id], lazy="selectin")  # 下单的居民账户
 
 
 class BizEvent(Base):
@@ -879,11 +879,14 @@ class Resident(Base):
     __tablename__ = "resident"
     id: Mapped[int] = mapped_column(primary_key=True)
     no: Mapped[str] = mapped_column(String(12), unique=True)
+    # 居民端（中台）的居民编号：有 = 居民端的真实居民（D-212），活动、领券、下单都是本人在居民端做的；
+    # 空 = 演示数据里模拟出来的居民
+    hub_id: Mapped[int | None] = mapped_column(Integer, unique=True)
     name: Mapped[str] = mapped_column(String(20))
     phone: Mapped[str] = mapped_column(String(20))
     community_id: Mapped[int] = mapped_column(ForeignKey("community.id"), index=True)
     house: Mapped[str] = mapped_column(String(40), default="")
-    birth_year: Mapped[int] = mapped_column(Integer)
+    birth_year: Mapped[int | None] = mapped_column(Integer)  # 居民端的居民不在老人档案里时不知道年龄
     device: Mapped[str] = mapped_column(String(20), index=True)
     channel_id: Mapped[int | None] = mapped_column(ForeignKey("channel_code.id"), index=True)  # 空 = 自然注册
     suspect: Mapped[str] = mapped_column(String(60), default="")  # 可疑注册原因（不发拉新奖励）

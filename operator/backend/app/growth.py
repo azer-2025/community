@@ -2,6 +2,7 @@
 
 居民扫渠道码注册（只认第一次扫的码）→ 实名 → 绑定房屋 → 首次使用 → 首次下单 → 付费会员，每一环都记真实时间。
 扫码、注册、实名、打开 App 这些发生在微信 / 居民端，这里按天模拟（simulate）；下单、会员、活动报名走真流程。
+居民端（中台）的真实居民第一次来时开户（link_hub），按中台编号认人，不参与模拟（D-212）。
 渠道拉新奖励的口径：注册后 7 天内实名、不是可疑注册、30 天内完成首单（验收评价完，不含取消），每人只算一次，
 记在首单完成那个月；物业的进物业分润单，服务商 / 网格站的出推广渠道分润单，平台自有渠道不发。
 """
@@ -50,8 +51,9 @@ def active_between(r: Resident, start: date, end: date) -> bool:
     return any(a <= n <= b for n in r.active)
 
 
-def age(r: Resident, on: date) -> int:
-    return on.year - r.birth_year
+def age(r: Resident, on: date) -> int | None:
+    """不知道年龄（居民端的居民不在老人档案里）返回 None"""
+    return None if r.birth_year is None else on.year - r.birth_year
 
 
 def mask_phone(rnd: random.Random) -> str:
@@ -140,6 +142,45 @@ def add_cost(db: Session, code: ChannelCode, amount: float, note: str, actor: st
         raise FlowError("写一下花在哪了")
     code.cost = round(code.cost + amount, 2)
     log(db, "channel", code.id, actor, f"记投入 ¥{amount:g}", note.strip(), at)
+
+
+# ---------------- 居民端的真实居民（D-212） ----------------
+
+# 模拟只动演示数据里的居民；居民端的真实居民打开、领券、下单都是本人在居民端做的
+SIMULATED = Resident.hub_id.is_(None)
+
+
+def link_hub(
+    db: Session,
+    c: Community,
+    hub_id: int,
+    name: str,
+    phone: str,
+    house: str,
+    birth_year: int | None,
+    at: datetime,
+) -> Resident:
+    """居民端的居民来了（打开生活助手、下单）：第一次来开居民账户，之后按中台编号认人，称呼、手机号（中台已打码）、房屋、年龄
+    按中台的更新；记一次打开。
+    居民身份以中台为准（D-115）：中台的居民是物业台账登记、手机号登录、绑定了房屋的，开户即记实名、绑房。"""
+    r = db.scalar(select(Resident).where(Resident.hub_id == hub_id))
+    if not r:
+        seq = (db.scalar(select(func.max(Resident.id))) or 0) + 1
+        r = Resident(
+            no=f"JM{seq:06d}",
+            hub_id=hub_id,
+            device=f"hub-{hub_id}",
+            registered_at=at,
+            verified_at=at,
+            bound_at=at,
+            active=[],
+        )
+        db.add(r)
+    r.name, r.phone, r.house, r.birth_year = name[:20], phone, house[:40], birth_year
+    r.community_id = c.id
+    touch(r, cn_date(at))
+    db.flush()
+    return r
 
 
 # ---------------- 居民各环节 ----------------
@@ -355,7 +396,7 @@ def simulate(db: Session, start: date, end: date, seed: int = 3, history: bool =
     if end < start:
         return 0
     comms = [c for c in db.scalars(select(Community).order_by(Community.id)) if c.active]
-    residents = list(db.scalars(select(Resident)))
+    residents = list(db.scalars(select(Resident).where(SIMULATED)))
     count = {c.id: 0 for c in comms}
     for r in residents:
         count[r.community_id] = count.get(r.community_id, 0) + 1

@@ -49,6 +49,7 @@ def resident_out(r: Resident, today: date, level: str = "normal") -> dict:
         "age": growth.age(r, today),
         "channel": r.channel.code if r.channel else None,
         "channel_kind": rules.CHANNEL_KINDS[r.channel.kind]["name"] if r.channel else "自然注册",
+        "from_hub": r.hub_id is not None,  # 居民端的真实居民（D-212），不是演示数据
         "suspect": r.suspect,
         "stage": growth.stage_of(r, level in rules.PAID_LEVELS),
         "level": level,
@@ -266,6 +267,7 @@ def overview(_: User = Depends(module("users")), db: Session = Depends(get_db)):
         "dormant": sum(1 for r in rs if r.bound_at and not growth.active_between(r, mau_from, end)),
         "levels": levels,
         "total": len(rs),
+        "hub": sum(1 for r in rs if r.hub_id is not None),  # 其中居民端的真实居民（D-212）
     }
 
 

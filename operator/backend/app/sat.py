@@ -99,7 +99,7 @@ def on_order_rated(db: Session, o: ServiceOrder, stars: int, comment: str, at: d
 
 
 def push_nps(db: Session, day: date, rnd: random.Random) -> int:
-    """月初推 NPS：近 30 天活跃、90 天内没推过的居民里抽 20%"""
+    """月初推 NPS：近 30 天活跃、90 天内没推过的居民里抽 20%。居民端还没有问卷入口，只推演示数据里的居民"""
     at = cn_day_start(day) + timedelta(hours=10)
     since = day - timedelta(days=rules.ACTIVE_DAYS)
     a, b = growth.dnum(since), growth.dnum(day)
@@ -114,7 +114,7 @@ def push_nps(db: Session, day: date, rnd: random.Random) -> int:
         r
         for r in db.execute(
             select(Resident.id, Resident.community_id, Resident.active, Resident.registered_at).where(
-                Resident.suspect == ""
+                Resident.suspect == "", growth.SIMULATED
             )
         )
         if r.id not in recent and r.registered_at < at and any(a <= x <= b for x in r.active)
@@ -230,7 +230,7 @@ def simulate_day(db: Session, day: date) -> None:
     stats = db.scalars(select(DailyStat).where(DailyStat.day == day, DailyStat.role == "resident"))
     n = growth.dnum(day)
     pools: dict[int, list[int]] = {}
-    for r in db.execute(select(Resident.id, Resident.community_id, Resident.active)):
+    for r in db.execute(select(Resident.id, Resident.community_id, Resident.active).where(growth.SIMULATED)):
         if n in r.active:
             pools.setdefault(r.community_id, []).append(r.id)
     for st in stats:

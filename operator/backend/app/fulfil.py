@@ -151,7 +151,6 @@ def create_order(
     appoint_in=120,
     *,
     actor="居民（模拟）",
-    hub_resident_id: int | None = None,
     appointment_at: datetime | None = None,
     resident_id: int | None = None,
 ) -> ServiceOrder:
@@ -180,7 +179,6 @@ def create_order(
         no=f"DD{(at + CN):%y%m%d}{seq:05d}",
         community_id=c.id,
         resident=resident,
-        hub_resident_id=hub_resident_id,
         address=address,
         service=service,
         category=category,

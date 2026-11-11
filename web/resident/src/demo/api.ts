@@ -91,6 +91,8 @@ export interface LifeService {
   /** false：还没有服务商入驻覆盖本小区，下不了单 */
   available: boolean;
   providers: { name: string; rating: number }[];
+  /** 这位居民下单能享受的优惠（会员折扣和券取省得多的，D-212）；没有优惠为 null */
+  offer: { off: number; note: string; label: string; pay: number } | null;
 }
 
 export interface LifeCatalog {
@@ -105,7 +107,13 @@ export interface LifeOrder {
   no: string;
   service: string;
   category: string;
+  /** 标价 */
   amount: number;
+  /** 会员折扣或券减掉的钱，平台承担 */
+  discount: number;
+  discount_note: string;
+  /** 实付 = 标价 - 优惠 */
+  pay: number;
   /** created 待派单 / dispatched 待接单 / accepted 待上门 / serving 服务中 / finished 待验收 / checked 待评价 / closed 已完成 / cancelled 已取消 */
   status: string;
   status_text: string;
@@ -126,6 +134,29 @@ export interface LifeOrder {
 
 export type LifeSort = 'default' | 'price_asc' | 'price_desc';
 
+/** 生活助手 · 我的会员权益和券（D-212）：运营端按居民账户算 */
+export interface LifeBenefits {
+  /** 运营端的居民账户号 */
+  account: string;
+  level: string;
+  level_name: string;
+  /** 今天有效的会员期：金卡 / 银卡 / 金卡体验卡 / 银发关怀 */
+  cards: { level: string; name: string; discount: number; categories: string[]; end_on: string }[];
+  /** issued 推给我、还没领 / claimed 领了、下单自动用 */
+  coupons: {
+    id: number;
+    status: 'issued' | 'claimed';
+    name: string;
+    kind: string;
+    kind_text: string;
+    /** 券面大字：¥15 / 8.5折 / 金卡 */
+    face: string;
+    rule: string;
+    /** issued：活动最后一天（日期）；claimed：用到什么时候（时间） */
+    until: string;
+  }[];
+}
+
 /** 居民意见反馈（D-115，docs/rules/feedback.md）：存在中台，运营端拉去处理 */
 export interface NewFeedback {
   /** chat 对话里点「回答不对」/ settings 设置页「反馈问题」 */
@@ -144,6 +175,8 @@ export const demoApi = {
   parcels: () => api<{ items: DemoParcel[] }>('/api/dev/demo/parcels'),
   policies: () => api<{ items: DemoPolicy[] }>('/api/dev/demo/policies'),
   lifeServices: () => api<LifeCatalog>('/api/life/services'),
+  lifeBenefits: () => api<LifeBenefits>('/api/life/benefits'),
+  lifeClaim: (id: number) => api<LifeBenefits>(`/api/life/coupons/${id}/claim`, { method: 'POST' }),
   lifeOrders: () => api<{ items: LifeOrder[] }>('/api/life/orders'),
   lifeOrder: (no: string) => api<LifeOrder>(`/api/life/orders/${no}`),
   lifeBook: (service: string, appointmentAt: Date) =>
