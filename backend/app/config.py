@@ -90,5 +90,8 @@ AIGC_PRODUCER = os.getenv("AIGC_PRODUCER", "汉阳澍数字社区")
 
 # 支付（A2-45～A2-47）：一期只有模拟支付（只在 DEV_MODE=1 时能用）；微信支付商户号下来后接 wechat 渠道（A2-48）
 PAYMENT_CHANNEL = os.getenv("PAYMENT_CHANNEL", "mock")
+<<<<<<< HEAD
 # 邻里社区、附近商圈演示照片（D-118，不进仓库；目录不在时演示数据不带照片）
 DEMO_PHOTOS_DIR = Path(os.getenv("DEMO_PHOTOS_DIR", str(BASE_DIR / "data" / "demo-photos")))
+=======
+>>>>>>> origin/main
