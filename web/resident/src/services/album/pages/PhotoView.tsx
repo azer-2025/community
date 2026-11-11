@@ -1,6 +1,6 @@
 import { ChevronLeft } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ErrorState, Loading, useLoad, useTitle } from '../../../components';
 import { formatSize, formatTime, getPhoto } from '../api';
 
@@ -42,6 +42,20 @@ export default function PhotoView() {
             <span>
               {photo.uploader} 上传 · {formatSize(photo.size)}
             </span>
+            {(photo.people.length > 0 || photo.tags.length > 0) && (
+              <div className="album-view-chips">
+                {photo.people.map((p) => (
+                  <Link key={p.id} to={`/s/album/person/${p.id}`} className="person">
+                    {p.name || '未命名'}
+                  </Link>
+                ))}
+                {photo.tags.map((t) => (
+                  <Link key={t} to={`/s/album/scene/${encodeURIComponent(t)}`}>
+                    # {t}
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
         </>
       )}

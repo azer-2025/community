@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 
 from app import fixtures
 from app.db import SessionLocal
-from app.models.album import Album, AlbumPerson, AlbumPhoto, AlbumPhotoPerson, AlbumPhotoTag
+from app.models.album import Album, AlbumFace, AlbumPerson, AlbumPhoto, AlbumPhotoTag
 from app.models.audit import AuditLog, IdempotencyRecord
 from app.models.elders import Elder
 from app.models.enterprise import Member
@@ -123,17 +123,20 @@ def test_reset_removes_album_of_fixture_house(db):
     person = AlbumPerson(album_id=album.id, name="囡囡", cover_photo_id=photo.id)
     db.add(person)
     db.flush()
-    db.add_all([AlbumPhotoPerson(photo_id=photo.id, person_id=person.id), AlbumPhotoTag(photo_id=photo.id, tag="春节")])
+    face = AlbumFace(
+        album_id=album.id, photo_id=photo.id, person_id=person.id, x=0, y=0, w=1, h=1, score=1, embedding=b"\0" * 4
+    )
+    db.add_all([face, AlbumPhotoTag(photo_id=photo.id, tag="春节")])
     db.commit()
 
-    album_id, photo_id, person_id = album.id, photo.id, person.id
+    album_id, photo_id, person_id, face_id = album.id, photo.id, person.id, face.id
     fixtures.reset(db)
     db.expire_all()
     left = [
         db.get(Album, album_id),
         db.get(AlbumPhoto, photo_id),
         db.get(AlbumPerson, person_id),
-        db.get(AlbumPhotoPerson, (photo_id, person_id)),
+        db.get(AlbumFace, face_id),
         db.get(AlbumPhotoTag, (photo_id, "春节")),
     ]
     assert left == [None] * 5

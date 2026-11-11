@@ -36,6 +36,44 @@ export interface PhotoDetail extends Photo {
   url: string;
   uploader: string;
   size: number;
+  /** 照片里认出的人物（开了人物识别才有） */
+  people: { id: number; name: string }[];
+  /** 场景标签 */
+  tags: string[];
+}
+
+/** 人物识别（A3-31、A3-35） */
+export interface FaceStatus {
+  on: boolean;
+  /** 我是不是户主（业主组的业主、租户组的租户），能开能关 */
+  can_manage: boolean;
+  /** 业主 / 租户 */
+  manager: string;
+  /** 谁开的 */
+  by: string;
+  on_at: string | null;
+  version: number;
+  items: string[];
+  progress: { done: number; total: number };
+  /** 我有没有标「这是我」的人物 */
+  has_me: boolean;
+}
+
+export interface Person {
+  id: number;
+  name: string;
+  photos: number;
+  is_me: boolean;
+  /** 有家人标了「这是我」 */
+  marked: boolean;
+  /** 头像：封面照片的缩略图 + 脸在照片里的位置（0～1）和照片宽高比，前端裁 */
+  cover: { thumb: string; face: [number, number, number, number]; ratio: number } | null;
+}
+
+export interface Scene {
+  tag: string;
+  photos: number;
+  cover: string;
 }
 
 export interface Page {
@@ -44,8 +82,31 @@ export interface Page {
 }
 
 export const getSummary = () => api<Summary>('/api/album/summary');
-export const getPage = (cursor: string | null) =>
-  api<Page>(`/api/album/photos${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
+
+/** 时间线翻页；filter 是只看某个场景（tag=旅行）或某个人（person=3） */
+export function getPage(cursor: string | null, filter: { tag?: string; person?: number } = {}) {
+  const q = new URLSearchParams();
+  if (cursor) q.set('cursor', cursor);
+  if (filter.tag) q.set('tag', filter.tag);
+  if (filter.person !== undefined) q.set('person', String(filter.person));
+  const qs = q.toString();
+  return api<Page>(`/api/album/photos${qs ? `?${qs}` : ''}`);
+}
+
+export const getFace = () => api<FaceStatus>('/api/album/face');
+export const turnOnFace = (version: number) =>
+  api<{ on: boolean }>('/api/album/face/consent', { method: 'POST', json: { version } });
+export const turnOffFace = () => api<{ on: boolean }>('/api/album/face', { method: 'DELETE' });
+export const forgetMe = () => api<{ deleted: number }>('/api/album/face/me', { method: 'DELETE' });
+export const getPeople = () => api<{ items: Person[]; others: Person[] }>('/api/album/people');
+export const getPerson = (id: number) => api<Person>(`/api/album/people/${id}`);
+export const updatePerson = (id: number, body: { name?: string; is_me?: boolean }) =>
+  api<Person>(`/api/album/people/${id}`, { method: 'PATCH', json: body });
+export const mergePerson = (id: number, into: number) =>
+  api<Person>(`/api/album/people/${id}/merge`, { method: 'POST', json: { into } });
+export const notThisPerson = (id: number, photoId: number) =>
+  api<{ ok: boolean }>(`/api/album/people/${id}/photos/${photoId}`, { method: 'DELETE' });
+export const getScenes = () => api<{ items: Scene[]; waiting: number }>('/api/album/tags');
 export const getPhoto = (id: string) => api<PhotoDetail>(`/api/album/photos/${id}`);
 
 interface UploadForm {

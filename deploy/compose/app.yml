@@ -18,8 +18,14 @@ services:
       OPERATOR_URL: http://operator:8300  # 生活助手转调运营端（D-115），容器网络里直连
       # 给手机的直传、看图地址：没填就不让启动，免得退回容器内地址、中台照常起来但手机上传看图全失败
       STORAGE_PUBLIC_URL: ${STORAGE_PUBLIC_URL:?在 .env 里填手机能访问到的存储地址，如 http://服务器IP:9000，见 docs/deploy.md}
+    volumes:
+      # 人物识别的人脸模型（A3-31）：部署时没有才下载，放卷里换镜像不用重下
+      - face-models:/app/backend/data/face-models
     depends_on:
       postgres:
         condition: service_healthy
       storage:
         condition: service_healthy
+
+volumes:
+  face-models:
