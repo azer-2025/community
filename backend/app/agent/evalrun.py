@@ -413,9 +413,12 @@ def parse_verdict(text: str, case: dict[str, Any]) -> dict[str, Any]:
 
 
 async def judge_case(http: httpx.AsyncClient, messages: list[dict[str, Any]], case: dict[str, Any]) -> dict[str, Any]:
-    """请判分模型判一题。条数对不上时把差在哪告诉它、请它重判一次；还对不上就报错（不猜哪条对哪条）。"""
+    """请判分模型判一题。条数对不上、或不是合法 JSON 时，把差在哪告诉它、请它重判一次；还不对就报错（不猜哪条对哪条）。"""
     text = await judge_complete(http, messages)
-    problem = count_problem(json.loads(text), case)
+    try:
+        problem = count_problem(json.loads(text), case)
+    except json.JSONDecodeError as e:  # 不是吞错：把错在哪告诉判分模型重判，重判还不对下面 parse_verdict 照样抛出
+        problem = f"上面不是合法的 JSON（{e.msg}，第 {e.pos} 个字符）：理由里引用原话要用「」，不要用英文双引号。只输出 JSON。"
     if problem:
         retry = [*messages, {"role": "assistant", "content": text}, {"role": "user", "content": problem}]
         text = await judge_complete(http, retry)

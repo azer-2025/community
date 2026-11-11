@@ -149,3 +149,16 @@ def test_judge_retries_once_when_count_wrong(monkeypatch) -> None:
     monkeypatch.setattr(evalrun, "judge_complete", fake([bad, bad]))
     with pytest.raises(ValueError, match="条数"):
         asyncio.run(evalrun.judge_case(None, msgs, case))
+
+
+def test_judge_retries_once_when_not_json(monkeypatch) -> None:
+    case = {"id": "T-006", "question": "水管漏了", "points": ["p1"], "forbid": []}
+    good = '{"points": [{"ok": true, "why": ""}], "forbid": []}'
+    replies = ['{"points": [{"ok": true, "why": "说了"好的""}], "forbid": []}', good]
+
+    async def complete(http, messages):
+        return replies.pop(0)
+
+    monkeypatch.setattr(evalrun, "judge_complete", complete)
+    msgs = [{"role": "user", "content": evalrun.judge_message(case, "好的")}]
+    assert asyncio.run(evalrun.judge_case(None, msgs, case))["points"][0]["ok"] is True
