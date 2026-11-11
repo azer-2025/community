@@ -32,6 +32,8 @@
   transform: none;
 }
 .pay-x {
+  border: 0;
+  background: none;
   position: absolute;
   top: var(--sp-2);
   right: var(--sp-2);
