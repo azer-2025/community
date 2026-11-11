@@ -12,6 +12,7 @@ mcp/
   conftest.py           # 契约测试夹具：测试库（backend）、测试库里的居民身份（resident）
   hys_identity/         # W2：身份与授权
   hys_ticket/           # 8202；W2 建单 create_ticket（A2-23～A2-25），查进度、取消、催单、评价归 B
+  hys_policy/           # 8212；W3 惠民政策 search_policy、match_policy（B3-47，B）
   hys_notify/           # W4
   hys_eldercare/        # W5
   hys_handoff/          # W6（B）
