@@ -97,7 +97,7 @@ async def test_tool_call_then_answer():
     assert [c.name for c in reply.tool_calls] == ["now"]
     # 第二轮模型收到了工具结果（统一返回格式），系统提示词在最前
     messages, _ = model.seen[1]
-    assert messages[0] == {"role": "system", "content": "你是测试助手。"}
+    assert messages[0]["role"] == "system" and messages[0]["content"].startswith("你是测试助手。\n\n现在是北京时间 ")
     assert messages[-1]["role"] == "tool" and messages[-1]["tool_call_id"] == "c1"
     assert json.loads(messages[-1]["content"])["ok"] is True
     # 历史不含系统提示词，可直接传给下一句
@@ -190,3 +190,13 @@ async def test_chat_signs_resident_token(monkeypatch, capsys):
     await chat.main("t", None, list_only=True, resident=resident.id)
     assert read_resident_token(seen["token"]) == (resident.id, resident.house_id)
     assert resident.name in capsys.readouterr().out
+
+
+def test_system_message_tells_today_in_beijing():
+    """模型不知道今天几号：系统提示词后面带上北京时间和星期，居民说「明天」才算得对。"""
+    from datetime import UTC, datetime
+
+    from app.agent.runtime import system_message
+
+    m = system_message("你是测试助手。", datetime(2026, 11, 11, 17, 30, tzinfo=UTC))  # 北京时间 12 日 1:30
+    assert m["content"] == "你是测试助手。\n\n现在是北京时间 2026-11-12 01:30，星期四。"

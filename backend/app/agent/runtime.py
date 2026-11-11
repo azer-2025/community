@@ -4,6 +4,7 @@ import json
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from datetime import datetime
 from time import perf_counter
 from typing import Any
 
@@ -11,8 +12,21 @@ import anyio
 from mcp import Client
 
 from ..config import AGENT_MAX_TURNS, AGENT_TIMEOUT_SECONDS
+from ..timeutil import CN
 from .definition import AgentDef
 from .tools import result_text, to_model_tool
+
+WEEKDAYS = "一二三四五六日"
+
+
+def system_message(prompt: str, now: datetime | None = None) -> dict[str, str]:
+    """系统提示词后面带上现在的北京时间：模型自己不知道今天几号，居民说「明天」「下周一」要靠它算日期。"""
+    now = (now or datetime.now(CN)).astimezone(CN)
+    return {
+        "role": "system",
+        "content": f"{prompt}\n\n现在是北京时间 {now:%Y-%m-%d %H:%M}，星期{WEEKDAYS[now.weekday()]}。",
+    }
+
 
 # 一句话的调用链编号放在工具调用 _meta 的这个键下，网关记进审计、注入工具上下文（mcp/gateway/server.py 的 TRACE_KEY）
 TRACE_KEY = "hys/trace_id"
@@ -69,7 +83,7 @@ async def run_turn(
         messages = [*history, {"role": "user", "content": user_text}]
         calls: list[ToolCall] = []
         for _ in range(AGENT_MAX_TURNS):
-            message = await complete([{"role": "system", "content": agent.prompt}, *messages], tools)
+            message = await complete([system_message(agent.prompt), *messages], tools)
             messages.append(message)
             if not message.get("tool_calls"):
                 return Reply(text=message.get("content") or "", history=messages, trace_id=trace_id, tool_calls=calls)

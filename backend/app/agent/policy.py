@@ -160,7 +160,10 @@ def eval_server(case: dict[str, Any], policies: list[Policy], mode: str, searche
     def search_policy(
         query: Annotated[str, Field(description="居民的问题或关键词，如「80岁老人津贴」「租房提取公积金」")],
         topic: Annotated[
-            str | None, Field(description=f"只查这个主题：{'、'.join(TOPICS['居民'])}；不确定就不传")
+            str | None,
+            Field(
+                description=f"只查这个主题：{'、'.join(TOPICS['居民'])}。问具体某项政策（高龄津贴、失业保险金……）时不要传：政策归在哪个主题不好猜，传错了就查不到；只在居民泛泛地问「养老方面有什么政策」时传"
+            ),
         ] = None,
     ) -> dict:
         """在社区整理的惠民政策库里查政策，最多返回 5 条：条件原文、补贴标准、材料、办理渠道、原文链接。没查到返回空列表。"""
