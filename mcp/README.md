@@ -22,6 +22,7 @@ mcp/
   hys_health/           # 8214；AI 问诊：list_depts、doctor_schedule（查科室、查排班，A3-49，D-125）
   hys_medication/       # 8213；W4 用药提醒：list_medications、today_doses、add_medication（只记草稿，A4-39，D-121）
   hys_life/             # 8216；生活服务：查服务、比价、预约草稿（B3-42，D-230）
+  hys_bills/            # 8217；物业缴费：query_bills 查本户账单，只查不付（A3-55，D-137）
 ```
 
 每个服务是一个 Python 包（目录名用下划线，服务名仍叫 `hys-ticket` 这样），结构照 `hello/`：

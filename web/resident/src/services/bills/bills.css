@@ -1,0 +1,428 @@
+/* 物业缴费（A）：只用 styles/base.css 的变量，类名带 bl- 前缀（docs/frontend.md 第 3 节）。
+   绿色主卡写待缴合计；列表行左边勾选、右边金额；底部固定一条「已选 · 合计 · 合并缴费」。 */
+
+.bl {
+  --bl-grad: linear-gradient(135deg, #12b48c 0%, #0a9e7d 50%, #08806a 100%);
+  --bl-spring: cubic-bezier(0.32, 0.72, 0, 1);
+}
+.bl-scroll {
+  padding-bottom: calc(96px + var(--safe-b));
+}
+@keyframes bl-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.bl-in {
+  animation: bl-up 0.5s var(--bl-spring) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bl-in {
+    animation: none;
+  }
+}
+
+.bl-navlink {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  color: var(--brand);
+}
+
+/* 顶上的主卡 */
+.bl-hero {
+  margin: var(--sp-3) var(--sp-4) 0;
+  padding: var(--sp-5);
+  border-radius: 22px;
+  background: var(--bl-grad);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  box-shadow: 0 10px 28px rgba(10, 158, 125, 0.22);
+}
+.bl-hero small {
+  font-size: var(--fs-sub);
+  opacity: 0.86;
+}
+.bl-hero-house {
+  font-size: var(--fs-small);
+  opacity: 0.8;
+  margin-bottom: var(--sp-2);
+}
+.bl-hero-amt {
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.bl-hero-amt em {
+  font-style: normal;
+  font-size: 22px;
+  margin-right: 2px;
+}
+.bl-hero-ok {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-title);
+  font-weight: 700;
+}
+
+/* 待缴 / 已缴 */
+.bl-tabs {
+  display: flex;
+  gap: var(--sp-2);
+  margin: var(--sp-5) var(--sp-4) 0;
+  padding: 3px;
+  border-radius: var(--r-m);
+  background: var(--fill);
+}
+.bl-tabs button {
+  flex: 1;
+  min-height: 38px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-size: var(--fs-sub);
+  color: var(--label2);
+  transition: background 0.2s;
+}
+.bl-tabs button.on {
+  background: var(--card);
+  color: var(--label);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.bl-pickall {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: var(--sp-3) var(--sp-5) 0;
+  font-size: var(--fs-sub);
+}
+.bl-pickall small {
+  color: var(--label3);
+  font-size: var(--fs-small);
+}
+
+/* 勾选框 */
+.bl-check {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+  min-width: 36px;
+  border: 0;
+  background: none;
+  color: var(--label);
+  font-size: var(--fs-sub);
+  padding: 0;
+}
+.bl-check i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #c7c7cc;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    transform 0.15s var(--bl-spring);
+}
+.bl-check[aria-pressed='true'] i {
+  background: #0a9e7d;
+  border-color: #0a9e7d;
+}
+.bl-check:active i {
+  transform: scale(0.88);
+}
+
+/* 列表 */
+.bl-list {
+  padding: 0 var(--sp-4);
+  list-style: none;
+}
+.bl-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  border-bottom: 1px solid var(--sep);
+}
+.bl-row:last-child {
+  border-bottom: 0;
+}
+.bl-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4) 0;
+  color: inherit;
+  text-decoration: none;
+}
+.bl-main:active {
+  opacity: 0.6;
+}
+.bl-t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.bl-t b {
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+.bl-t small {
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.bl-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-style: normal;
+  font-size: var(--fs-small);
+  color: var(--orange);
+}
+.bl-amt {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--label);
+}
+.bl-amt svg {
+  color: var(--label3);
+}
+
+.bl-foot {
+  margin: var(--sp-4) var(--sp-5) 0;
+  font-size: var(--fs-small);
+  color: var(--label3);
+  line-height: 1.6;
+}
+.bl-warn {
+  margin: var(--sp-3) var(--sp-4) 0;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-m);
+  background: var(--orange-t);
+  color: var(--orange);
+  font-size: var(--fs-sub);
+  line-height: 1.5;
+}
+
+/* 底部合计条 */
+.bl-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + var(--safe-b));
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-top: 1px solid var(--sep);
+}
+.bl-bar span {
+  display: flex;
+  flex-direction: column;
+}
+.bl-bar small {
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.bl-bar b {
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.bl-bar .r-btn {
+  min-width: 128px;
+  background: #0a9e7d;
+}
+.bl-bar .r-btn:disabled {
+  background: var(--fill);
+}
+
+/* 明细、收据 */
+.bl-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.bl-head span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.bl-head b {
+  font-size: var(--fs-h1);
+}
+.bl-head small {
+  color: var(--label3);
+  font-size: var(--fs-sub);
+}
+.bl-facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin: 0;
+}
+.r-card.bl-facts {
+  margin-top: var(--sp-3);
+}
+.bl-facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  font-size: var(--fs-sub);
+}
+.bl-facts dt {
+  color: var(--label3);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.bl-facts dd {
+  margin: 0;
+  text-align: right;
+  color: var(--label);
+  word-break: break-all;
+}
+.bl-strong {
+  font-weight: 700;
+  color: #08806a !important;
+}
+.bl-mono {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: var(--fs-small);
+}
+.bl-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  color: var(--brand);
+  text-decoration: none;
+  font-size: var(--fs-sub);
+}
+.bl-link:active {
+  opacity: 0.6;
+}
+
+.bl-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-6) 0 var(--sp-2);
+  color: #0a9e7d;
+}
+.bl-done b {
+  font-size: var(--fs-h1);
+  color: var(--label);
+}
+.bl-done small {
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.bl-receipt {
+  position: relative;
+  border-top: 4px solid #0a9e7d;
+}
+.bl-receipt header {
+  text-align: center;
+  padding-bottom: var(--sp-3);
+  margin-bottom: var(--sp-3);
+  border-bottom: 1px dashed var(--sep);
+}
+.bl-receipt h2 {
+  font-size: var(--fs-h2);
+  font-weight: 650;
+}
+.bl-receipt header span {
+  font-size: var(--fs-small);
+  color: var(--label3);
+  font-family: ui-monospace, Menlo, monospace;
+}
+.bl-items {
+  list-style: none;
+  margin: var(--sp-4) 0 0;
+  padding: var(--sp-3) 0 0;
+  border-top: 1px dashed var(--sep);
+}
+.bl-items li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--sp-2) 0;
+}
+.bl-items span {
+  display: flex;
+  flex-direction: column;
+}
+.bl-items small {
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.bl-items em {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.bl-total {
+  text-align: right;
+  padding-top: var(--sp-3);
+  border-top: 1px dashed var(--sep);
+  font-size: var(--fs-sub);
+  color: var(--label2);
+}
+.bl-total b {
+  font-size: var(--fs-h1);
+  color: var(--label);
+  font-variant-numeric: tabular-nums;
+}
+.bl-receipt footer {
+  margin-top: var(--sp-4);
+  font-size: var(--fs-small);
+  color: var(--label3);
+  text-align: center;
+}
+.bl-wait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  text-align: center;
+  padding: var(--sp-6) var(--sp-5);
+  color: var(--label3);
+}
+.bl-wait b {
+  font-size: var(--fs-h1);
+  color: var(--label);
+}
+.bl-wait p {
+  font-size: var(--fs-body);
+  color: var(--label2);
+}
+.bl-wait small {
+  margin-bottom: var(--sp-3);
+}

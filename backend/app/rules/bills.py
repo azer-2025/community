@@ -11,3 +11,10 @@ PAID_VIA = {"online": "线上", "counter": "前台"}
 PERIOD_MAX_MONTHS = 12
 # 一笔账单金额上限（元）：防止多打一个 0
 AMOUNT_MAX_YUAN = 50000
+
+# 居民线上缴费（A3-51～A3-53，D-137）：勾几笔合并成一张支付单，金额由中台按「应收 − 前台已收」算
+PAY_MAX_BILLS = 24  # 一次最多合并缴几笔
+# 合并缴费单的状态：编号存进 bill_payment.status → 名字
+PAYMENT_STATUS = {"unpaid": "待支付", "paid": "已缴", "closed": "没付"}
+RECEIPT_TITLE = "物业费电子收据"
+RECEIPT_NOTE = "本收据是缴费凭证，不是发票；要发票请联系物业财务"

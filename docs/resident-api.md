@@ -136,6 +136,8 @@
 | 报告解读 | `/api/report` | A | `backend/app/routers/report.py` |
 | 康复训练 | `/api/rehab` | A | `backend/app/routers/rehab.py` |
 | 健身教练 | `/api/fitness` | A | `backend/app/routers/fitness.py` |
+| 物业缴费（居民端接口在 `/api/bills/mine` 下，同前缀的其余接口是后台财务用的） | `/api/bills` | A | `backend/app/routers/bills.py` |
+| AI 家庭安防 | `/api/security` | A | `backend/app/routers/security_home.py` |
 
 ## 请求与返回示例
 

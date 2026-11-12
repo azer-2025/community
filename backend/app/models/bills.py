@@ -3,12 +3,14 @@
 - 账单（bill）：一套房 × 一种费用 × 一个计费周期（起止月）一笔，金额用分。`counter_paid_fen` 是导入时物业前台已经收了的钱，
   收齐了就是前台已缴；居民线上缴（A3-52）和财务「标记已缴」以后也记在这里。
 - 导入记录（bill_import）：谁、什么时候、哪个文件，各类行数，以及没导入的行和原因。
+- 缴费单（bill_payment）：居民勾几笔待缴账单合并缴一次（A3-52，D-137），挂一张支付单（payments biz=bills）；
+  付好了出电子收据（A3-53），收据号 receipt_no。每笔账单缴了多少记在缴费明细（bill_payment_item）。
 """
 
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import JSON, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..db import Base
@@ -55,3 +57,29 @@ class Bill(Base):
     def due_fen(self) -> int:
         """还要缴多少。"""
         return 0 if self.status == "paid" else self.amount_fen - self.counter_paid_fen
+
+
+class BillPayment(Base):
+    __tablename__ = "bill_payment"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    house_id: Mapped[int] = mapped_column(ForeignKey("house.id"), index=True)
+    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"))  # 谁缴的
+    payer: Mapped[str] = mapped_column(String(40))  # 缴的时候叫什么，收据上写
+    amount_fen: Mapped[int] = mapped_column(Integer)  # 中台按每笔「应收 − 前台已收」加起来
+    status: Mapped[str] = mapped_column(String(10), default="unpaid", index=True)  # rules/bills.py 的 PAYMENT_STATUS
+    pay_no: Mapped[str] = mapped_column(String(32), default="")  # 支付单号（pay_order.no）
+    receipt_no: Mapped[str | None] = mapped_column(String(32), unique=True)  # 付好了才有
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime)
+    house: Mapped[House] = relationship()
+    items: Mapped[list["BillPaymentItem"]] = relationship(order_by="BillPaymentItem.id", cascade="all, delete-orphan")
+
+
+class BillPaymentItem(Base):
+    __tablename__ = "bill_payment_item"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    payment_id: Mapped[int] = mapped_column(ForeignKey("bill_payment.id"), index=True)
+    bill_id: Mapped[int] = mapped_column(ForeignKey("bill.id"), index=True)
+    amount_fen: Mapped[int] = mapped_column(Integer)  # 下单时这笔要缴的钱
+    applied: Mapped[bool] = mapped_column(Boolean, default=False)  # 付好后记上了已缴；没记上的留给财务对账
+    bill: Mapped[Bill] = relationship()
