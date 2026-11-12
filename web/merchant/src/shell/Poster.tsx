@@ -290,7 +290,7 @@ export function Poster({ back }: { back: () => void }) {
     const href = URL.createObjectURL(await (await fetch(url)).blob());
     const a = document.createElement('a');
     a.href = href;
-    a.download = `${store?.name ?? '海报'}-${KINDS.find((k) => k[0] === kind)?.[1]}.png`;
+    a.download = `poster-${store?.id ?? 0}-${kind}.png`; // 文件名用英文：有的浏览器认不了中文文件名，会存成 download
     document.body.append(a);
     a.click();
     a.remove();
