@@ -1,9 +1,7 @@
 """物业缴费（A2-58、A2-59，D-130）：账单 bill、账单导入记录 bill_import。
 
-0043 是 A 的 #182（工单照片）占的号；它还没合，这里先接 main 上的 0042，后合的一方把 down_revision 改成对方的。
-
 Revision ID: 0044
-Revises: 0042
+Revises: 0043
 Create Date: 2026-11-12 23:00:00
 
 """
@@ -14,7 +12,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0044"
-down_revision: str | Sequence[str] | None = "0042"
+down_revision: str | Sequence[str] | None = "0043"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
