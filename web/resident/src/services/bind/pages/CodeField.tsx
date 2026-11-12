@@ -4,9 +4,24 @@ import { sendCode } from '../api';
 
 const PHONE = /^1\d{10}$/;
 
+/** 发过验证码的手机号、倒计时截止时间、测试环境的验证码：去结果页再回来时接着倒数，不用重新获取 */
+const SENT_KEY = 'hys-bind-sent';
+interface Sent {
+  phone: string;
+  until: number;
+  dev: string;
+}
+function loadSent(): Sent | null {
+  try {
+    return JSON.parse(sessionStorage.getItem(SENT_KEY) ?? 'null');
+  } catch {
+    return null;
+  }
+}
+
 /** 还剩几秒：按截止时间算，切到后台再回来也准，不靠 setInterval 一秒一秒减 */
-function useCountdown() {
-  const [until, setUntil] = useState(0);
+function useCountdown(initial: number) {
+  const [until, setUntil] = useState(initial);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (until <= now) return;
@@ -18,6 +33,7 @@ function useCountdown() {
     const t = Date.now();
     setNow(t);
     setUntil(t + seconds * 1000);
+    return t + seconds * 1000;
   };
   return { left, start };
 }
@@ -40,11 +56,13 @@ export function CodeField({
   /** 提交时验证码不对的提示（由页面传进来） */
   error?: string;
 }) {
-  const { left, start } = useCountdown();
+  const [saved] = useState(loadSent);
+  const mine = saved?.phone === phone ? saved : null;
+  const { left, start } = useCountdown(mine?.until ?? 0);
   const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState(!!mine);
   const [hint, setHint] = useState('');
-  const [devCode, setDevCode] = useState('');
+  const [devCode, setDevCode] = useState(mine?.dev ?? '');
   const codeRef = useRef<HTMLInputElement>(null);
   const phoneOk = PHONE.test(phone);
 
@@ -53,9 +71,10 @@ export function CodeField({
     setHint('');
     try {
       const r = await sendCode(phone);
-      start(r.cooldown_seconds);
+      const until = start(r.cooldown_seconds);
       setSent(true);
       setDevCode(r.dev_code ?? '');
+      sessionStorage.setItem(SENT_KEY, JSON.stringify({ phone, until, dev: r.dev_code ?? '' } satisfies Sent));
       codeRef.current?.focus();
     } catch (e) {
       setHint(e instanceof ApiError ? e.message : '验证码没发出去，请稍后再试');

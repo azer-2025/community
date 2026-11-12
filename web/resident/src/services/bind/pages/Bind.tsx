@@ -8,11 +8,12 @@ import { CodeField } from './CodeField';
 import { HousePicker, type Picked } from './HousePicker';
 import type { ResultState } from './Result';
 
-/** 填了一半去看结果、再点「重新填写」回来时还在（验证码不留） */
+/** 填了一半去看结果、再点「重新填写」回来时还在（验证码 5 分钟内有效，也留着，改了名字直接再提交） */
 const DRAFT_KEY = 'hys-bind-draft';
 interface Draft {
   name: string;
   phone: string;
+  code?: string;
   picked?: Picked;
 }
 function loadDraft(): Draft {
@@ -36,11 +37,11 @@ export default function Bind() {
   const [params] = useSearchParams();
   const adding = params.get('mode') === 'add' && !!tokenStore.get();
   const [draft, setDraft] = useState(loadDraft);
-  const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState('');
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
-  const { name, phone, picked } = draft;
+  const { name, phone, picked, code = '' } = draft;
+  const setCode = (v: string) => setDraft((d) => ({ ...d, code: v }));
 
   useEffect(() => {
     sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
@@ -61,6 +62,7 @@ export default function Bind() {
       });
       tokenStore.set(r.token);
       sessionStorage.removeItem(DRAFT_KEY);
+      sessionStorage.removeItem('hys-bind-sent');
       const state: ResultState = { ok: true, resident: r.resident };
       navigate('/s/bind/result', { replace: true, state });
     } catch (err) {
