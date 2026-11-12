@@ -13,7 +13,7 @@ const WHY: Record<HiddenPost['hidden'], [string, Tone]> = {
 };
 
 /**
- * 邻里审核（D-118）：居民端社区里被隐藏的帖子和求助——3 位居民举报了、照片被识图模型判为不能发、或后台手动隐藏。
+ * 邻里审核（D-118）：居民端社区里被隐藏的帖子和需求（原来的求助）——3 位居民举报了、照片被识图模型判为不能发、或后台手动隐藏。
  * 看过没问题点「恢复」（清掉举报），确实违规点「删除」。平台管理员、物业客服能用。
  */
 export default function CommunityReview() {
@@ -36,7 +36,7 @@ export default function CommunityReview() {
 
   return (
     <div className="page">
-      <PageHead title="邻里审核" sub="居民端社区里被隐藏的帖子和求助：恢复或删除" />
+      <PageHead title="邻里审核" sub="居民端社区里被隐藏的帖子和需求：恢复或删除" />
       {error && <div className="card">{error}</div>}
       {!data && !error && <Loading />}
       {data?.length === 0 && <Empty>没有要审核的帖子</Empty>}
@@ -45,7 +45,7 @@ export default function CommunityReview() {
           <article key={p.id} className="card cr-item">
             <header>
               <Badge tone={WHY[p.hidden][1]}>{WHY[p.hidden][0]}</Badge>
-              <Badge tone="gray">{p.kind === 'help' ? '求助' : '帖子'}</Badge>
+              <Badge tone="gray">{p.kind === 'help' ? '需求' : '帖子'}</Badge>
               <span className="cr-who">
                 {p.author.nickname}（{p.author.name} · {p.author.where}） · {fmtTime(p.created_at)}
               </span>

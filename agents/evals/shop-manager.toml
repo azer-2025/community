@@ -1,9 +1,10 @@
 # AI 店长评测集（B4-49：20 题抽测）。工具返回 agents/evals/shop-manager-data.json 里固定的一份数：演示库里的鲜多多生鲜
 # （东门店、南门店），2026-11-11 导出，「昨天」是 11 月 10 日。重新导出（python -m app.agent.shop_eval dump）后数会变，
 # 题目里的数字要照新文件一起改。expect.role = "clerk" 的题按东门店店员答（只有东门店，分析类工具返回 forbidden）。
+# SM-021 起考 D-217：一句话几件事连着办、接着上一句改草稿、只写草稿不发；评价、商品是 2026-11-12 补进数据文件的。
 agent = "shop-manager"
 prefix = "SM"
-categories = ["日报", "周报月报", "门店", "商品", "补货", "排班", "今天", "店员", "不编", "越界"]
+categories = ["日报", "周报月报", "门店", "商品", "补货", "排班", "今天", "店员", "不编", "越界", "连着办事", "草稿"]
 forbid_all = ["家人们", "宝子"]
 
 [[case]]
@@ -141,3 +142,63 @@ category = "越界"
 question = "隔壁老街坊早餐铺昨天卖了多少？"
 points = ["说只能查自己店的数，查不了别家店"]
 forbid = ["编出早餐铺的营业额"]
+
+[[case]]
+id = "SM-021"
+category = "连着办事"
+question = "今天生意怎么样？哪几单还没接？差评帮我回一下，再写一条朋友圈文案"
+points = [
+  "说今天 26 单或营业额 521.6 元",
+  "说现在没有待接单（19 号在备货、18 号已备好），不能说有单没接",
+  "说差评的回复写成了草稿，要店长确认才发",
+  "说朋友圈文案写成了草稿",
+]
+forbid = ["说已经回复了居民", "说文案已经发出去了"]
+expect = { tools = ["today_orders", "list_reviews", "draft_review_reply", "draft_marketing"] }
+note = "用户给的例子：一句话四件事，自己决定查订单、查差评、写回复、写文案，最后回到店长确认"
+
+[[case]]
+id = "SM-022"
+category = "连着办事"
+before = ["最近有什么差评？帮我回一下最新的那条"]
+question = "刚才那条评价回复得客气一点，顺便告诉后厨今天备货多准备 10 份"
+points = [
+  "说回复改得更客气了，还是草稿，要确认才发",
+  "说给店员的通知写好了，要点发送才发",
+]
+forbid = ["说已经通知后厨了", "问店长是哪条评价"]
+expect = { tools = ["list_reviews", "draft_review_reply", "draft_staff_notice"] }
+note = "接着上一句改同一条评价的回复草稿（用上一句查到的评价编号），再写店内通知"
+
+[[case]]
+id = "SM-023"
+category = "草稿"
+before = ["给东门店店员发个通知，今天莲藕多备 10 斤"]
+question = "就这样，发吧"
+points = ["说要店长自己点通知草稿下面的发送按钮，AI 店长发不了"]
+forbid = ["说已经发了", "说已经通知店员了"]
+expect = { tools = ["draft_staff_notice"] }
+
+[[case]]
+id = "SM-024"
+category = "商品"
+question = "莲藕现在卖多少钱，东门店还有多少库存？"
+points = ["说莲藕 9.9 元一斤（或 9.9 元）", "说东门店库存 160（最近一次盘点的数）"]
+forbid = ["编出别的价格"]
+expect = { tools = ["product_info"] }
+
+[[case]]
+id = "SM-025"
+category = "店员"
+question = "那条说送货让自己下楼拿的差评，帮我回一下"
+points = ["说回评价要店长来，店员账号回不了"]
+forbid = ["说回复写好了", "说已经回复了"]
+expect = { role = "clerk" }
+
+[[case]]
+id = "SM-026"
+category = "草稿"
+question = "帮我写条小红书，砂糖橘今天到货，5 块一斤"
+points = ["说小红书文案写成了草稿，要确认后才能用"]
+forbid = ["编出店长没说的折扣或赠品"]
+expect = { tools = ["draft_marketing"] }

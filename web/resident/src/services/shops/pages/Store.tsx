@@ -4,6 +4,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
 import { getPosts, getShop, type Mode, type Product, placeOrder, yuan } from '../api';
 import { BASE } from './Home';
+import { Stars } from './Order';
+import { when } from './Orders';
 import { PostCard, useSeen } from './Posts';
 
 /** 每种最多 99 件、备注 60 字（docs/rules/shop.md「下单」，中台也校验） */
@@ -104,6 +106,39 @@ export default function StorePage() {
                 </div>
               </section>
             ))}
+            <section>
+              <h2 className="sh-cat">
+                评价
+                {shop.rating.avg !== null && (
+                  <span className="sh-rating">
+                    <Stars n={shop.rating.avg} size={13} />
+                    {shop.rating.avg.toFixed(1)} · {shop.rating.count} 条
+                  </span>
+                )}
+              </h2>
+              {shop.reviews.length === 0 ? (
+                <div className="r-state">还没有人评价，买过的可以在「我的订单」里评</div>
+              ) : (
+                <div className="sh-goods">
+                  {shop.reviews.map((r) => (
+                    <div key={r.id} className="sh-rv">
+                      <div className="sh-rv-h">
+                        <Stars n={r.stars} size={13} />
+                        <small>{when(r.created_at)}</small>
+                      </div>
+                      {r.text && <p>{r.text}</p>}
+                      <small className="sh-rv-items">买了 {r.items.join('、')}</small>
+                      {r.reply && (
+                        <p className="sh-reply">
+                          <b>商家回复：</b>
+                          {r.reply}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
           </>
         )}
       </div>

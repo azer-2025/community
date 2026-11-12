@@ -80,6 +80,64 @@ async def test_report_shape(backend):
     assert len(data["top"]) <= 5
 
 
+# ---- 评价、商品、写草稿（D-217）----
+
+WRITE_TOOLS = ("draft_review_reply", "draft_marketing", "revise_marketing", "draft_staff_notice")
+
+
+def a_review(backend, owner):
+    from app.models.shop import ShopReview
+
+    ids = [s.id for s in owner.merchant.stores]
+    return backend.db.scalars(select(ShopReview).where(ShopReview.store_id.in_(ids)).order_by(ShopReview.id)).first()
+
+
+async def test_reviews_and_goods(backend):
+    owner, clerk = account(backend, "13900000201"), account(backend, "13900000202")
+    data = assert_ok(await call(server, "list_reviews", {"stars_max": 3}, identity=who(owner)))
+    assert data["items"] and all(r["stars"] <= 3 for r in data["items"])
+    assert {"count", "avg", "low", "low_unreplied"} <= set(data["summary"])
+    mine = assert_ok(await call(server, "list_reviews", identity=who(clerk)))
+    assert {r["store_id"] for r in mine["items"]} == {clerk.store_id}
+    goods = assert_ok(await call(server, "product_info", {"keyword": "莲藕"}, identity=who(owner)))
+    assert goods and all("莲藕" in g["name"] for g in goods)
+    assert {g["store_id"] for g in assert_ok(await call(server, "product_info", identity=who(clerk)))} == {
+        clerk.store_id
+    }
+
+
+async def test_drafts(backend):
+    from app.models.marketing import MarketingContent
+
+    owner, clerk = account(backend, "13900000201"), account(backend, "13900000202")
+    review = a_review(backend, owner)
+    args = {"review_id": review.id, "text": "抱歉，下次注意。", "idempotency_key": "t1"}
+    data = assert_ok(await call(server, "draft_review_reply", args, identity=who(owner)))
+    assert data["kind"] == "review_reply" and data["review"]["draft"] == "抱歉，下次注意。"
+    other = account(backend, "13900000101")
+    assert_error(await call(server, "draft_review_reply", args, identity=who(other)), "not_found")
+
+    notice = {"text": "东门店今天莲藕多备 10 斤", "store_id": clerk.store_id, "idempotency_key": "t2"}
+    n = assert_ok(await call(server, "draft_staff_notice", notice, identity=who(owner)))
+    assert n["kind"] == "notice" and n["status"] == "draft" and n["to"]
+    fix = {**notice, "text": "东门店今天莲藕多备 20 斤", "notice_id": n["id"], "idempotency_key": "t3"}
+    assert assert_ok(await call(server, "draft_staff_notice", fix, identity=who(owner)))["id"] == n["id"]
+
+    draft = MarketingContent(merchant_id=owner.merchant_id, channel="moments", body="莲藕到了", created_by=owner.id)
+    backend.db.add(draft)
+    backend.db.commit()
+    rev = {"content_id": draft.id, "text": "莲藕到了，9.9 元一斤。", "idempotency_key": "t4"}
+    assert assert_ok(await call(server, "revise_marketing", rev, identity=who(owner)))["body"] == rev["text"]
+    bad = {"channel": "weibo", "promo": "莲藕到货", "idempotency_key": "t5"}
+    assert_error(await call(server, "draft_marketing", bad, identity=who(owner)), "invalid_argument")
+    # 契约测试不配模型密钥：写文案的服务不能用，照实返回 unavailable，不假装写好了
+    ok_args = {**bad, "channel": "moments", "products": ["洪湖莲藕"]}
+    assert_error(await call(server, "draft_marketing", ok_args, identity=who(owner)), "unavailable")
+
+    for tool, a in [("draft_review_reply", args), ("draft_staff_notice", notice), ("revise_marketing", rev)]:
+        assert_error(await call(server, tool, a, identity=who(clerk)), "forbidden")
+
+
 # ---- 经网关：商户令牌注入商户账号（D-216）----
 
 
@@ -95,7 +153,7 @@ def gateway_url(backend) -> Iterator[str]:
     row.url, row.enabled = f"{base}/mcp", True
     row.tool_specs = [
         {"name": n, "title": n, "description": "", "risk": "read", "params": []}
-        for n in ("my_stores", "sales_summary", "today_orders", *OWNER_ONLY)
+        for n in ("my_stores", "sales_summary", "today_orders", *OWNER_ONLY, "list_reviews", "product_info")
     ]
     backend.db.commit()
     gw, gw_srv, gw_thread = serve(gateway.create_app())

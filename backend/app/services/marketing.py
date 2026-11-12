@@ -8,6 +8,7 @@
 
 import asyncio
 import io
+import logging
 import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -18,6 +19,7 @@ from PIL import Image, UnidentifiedImageError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from .. import config
 from ..agent.definition import load_agent
 from ..agent.llm import complete
 from ..ai import client as ai_client
@@ -25,7 +27,7 @@ from ..ai import image as ai_image
 from ..ai import label
 from ..models.houses import Resident
 from ..models.marketing import MarketingContent, MarketingEvent, MarketingOptin, MarketingPush
-from ..models.merchant import Merchant, MerchantStore
+from ..models.merchant import Merchant, MerchantStore, MerchantUser
 from ..models.shop import ShopProduct
 from ..models.storage import UPLOAD_DONE, StoredFile
 from ..rules.ai_label import TEXT_FOOTER
@@ -49,6 +51,7 @@ from ..storage.buckets import BUCKETS
 from ..timeutil import cn_day_start, cn_today, utcnow
 
 BUCKET = BUCKETS["marketing"]
+logger = logging.getLogger(__name__)
 
 AGENT = "marketing-copy"
 HINT = "提示："  # 稿子最后一行「提示：」是写给商户看的，不是稿子（prompt.md「输出」）
@@ -184,6 +187,49 @@ async def generate(
     messages = [{"role": "system", "content": load_agent(AGENT).prompt}, {"role": "user", "content": user_message}]
     replies = await asyncio.gather(*(complete(http, messages, []) for _ in range(n)))
     return [draft(r["content"] or "", channel) for r in replies]
+
+
+async def create_drafts(
+    db: Session,
+    http: httpx.AsyncClient,
+    user: MerchantUser,
+    stores: list[MerchantStore],
+    products: list[ShopProduct],
+    brief: Brief,
+    store_id: int | None,
+    n: int = DRAFTS_PER_RUN,
+) -> list[tuple[MarketingContent, str]]:
+    """按要求写 n 稿存成草稿（不 commit），返回 (内容, 给商户的提示)。「AI 营销」页一次 3 稿，AI 店长一次 1 稿（D-217）。
+
+    模型出错转成 502「暂时不能用」，真实原因（连不上、余额不足、限流）记日志给运营方查；没配密钥 503。
+    """
+    if not config.DEEPSEEK_API_KEY:
+        raise HTTPException(503, "文案生成暂时不能用，请稍后再试")
+    try:
+        drafts = await generate(http, message(user.merchant, stores, products, brief), n=n, channel=brief.channel)
+    except httpx.HTTPError as e:
+        detail = e.response.text[:300] if isinstance(e, httpx.HTTPStatusError) else str(e)
+        logger.error("营销文案生成失败：%s %s", type(e).__name__, detail)
+        raise HTTPException(502, "文案生成暂时不能用，请稍后再试") from e
+    saved = []
+    for d in drafts:
+        c = MarketingContent(
+            merchant_id=user.merchant_id,
+            store_id=store_id,
+            channel=brief.channel,
+            body=d["body"],
+            title=d["title"],
+            tags=d["tags"],
+            shots=d["shots"],
+            product_ids=brief.product_ids,
+            brief={"tone": brief.tone, "promo": brief.promo, "points": brief.points},
+            flagged=d["flagged"],
+            created_by=user.id,
+        )
+        db.add(c)
+        saved.append((c, d["hint"]))
+    db.flush()
+    return saved
 
 
 # ---------- 确认、发布、导出、复制（B3-57、B3-59） ----------

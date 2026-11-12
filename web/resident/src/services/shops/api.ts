@@ -49,12 +49,37 @@ export interface Order {
   cancelled_at: string | null;
   store: { id: number; name: string; address: string; phone: string };
   can_cancel: boolean;
+  /** 评过的评价（带商家回复）；没评过是 null */
+  review: Review | null;
+  /** 已完成 7 天内、还没评过 */
+  can_review: boolean;
+}
+
+/** 一条评价（D-217）：店铺页给别人看，不带是谁写的 */
+export interface Review {
+  id: number;
+  stars: number;
+  text: string;
+  items: string[];
+  created_at: string;
+  reply: string;
+  reply_at: string | null;
+}
+
+export interface Rating {
+  count: number;
+  avg: number | null;
 }
 
 export const getShops = () => api<Shop[]>('/api/resident/shops');
-export const getShop = (id: number) => api<Shop & { items: Product[] }>(`/api/resident/shops/${id}`);
+export const getShop = (id: number) =>
+  api<Shop & { items: Product[]; rating: Rating; reviews: Review[] }>(`/api/resident/shops/${id}`);
 export const getOrders = () => api<Order[]>('/api/resident/shops/orders');
 export const getOrder = (id: number) => api<Order>(`/api/resident/shops/orders/${id}`);
+/** 评价完成的单：1～5 星，一句话 200 字以内（docs/rules/shop.md「评价」） */
+export const reviewOrder = (id: number, stars: number, text: string) =>
+  api<Order>(`/api/resident/shops/orders/${id}/review`, { method: 'POST', json: { stars, text } });
+export const REVIEW_TEXT_MAX = 200;
 export const cancelOrder = (id: number) => api<Order>(`/api/resident/shops/orders/${id}/cancel`, { method: 'POST' });
 export const placeOrder = (store: number, items: { product_id: number; qty: number }[], mode: Mode, note: string) =>
   api<Order>(`/api/resident/shops/${store}/orders`, { method: 'POST', json: { items, mode, note } });

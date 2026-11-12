@@ -60,3 +60,20 @@ STOCK_FRESH_DAYS = 14  # 多少天以内的库存数才用，再早的不算有�
 # 排班建议（docs/rules/shop.md「排班建议」）：按最近几周每小时的单数，一人一小时接待得过来几单
 STAFF_WEEKS = 4
 STAFF_CAPACITY = {"餐饮": 20, "便利店": 25, "生鲜": 15, "烘焙": 15, "理发美容": 2, "洗衣": 8, "其他": 12}
+
+# 评价（docs/rules/shop.md「评价」，D-217）
+REVIEW_STARS = (1, 5)  # 几星到几星
+REVIEW_DAYS = 7  # 完成后几天内能评
+REVIEW_TEXT_MAX = 200  # 居民写的话
+REPLY_MAX = 300  # 商户的回复
+LOW_STARS = 3  # 几星及以下算差评
+REVIEW_LIST_DAYS = 30  # 智能体、商户端默认看最近几天的评价
+
+# 和 AI 店长对话、店内通知（docs/rules/shop.md「AI 店长」，D-217）
+CHAT_KEEP_TURNS = 8  # 一段对话留最近几句商户的话（连同中间的工具调用和答复）
+NOTICE_MAX = 200  # 店内通知字数
+
+# 商品管理（docs/rules/shop.md「商品管理」，D-218）
+PRODUCT_NAME_MAX = 40  # 商品名字数
+PRODUCT_CATEGORY_MAX = 20  # 分类字数
+PRICE_MAX_FEN = 999_900  # 单价最多 9999 元

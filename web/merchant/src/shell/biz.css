@@ -586,3 +586,91 @@
   color: var(--link);
   font-size: calc(15px * var(--s));
 }
+
+/* 社区 · 点评（D-217）：自己写回复、AI 拟好的草稿 */
+.mc-rv-edit {
+  margin-top: 10px;
+}
+.mc-rv-act .mc-rv-draft {
+  align-self: center;
+  margin-right: auto;
+  font-size: calc(13px * var(--s));
+  color: var(--link);
+}
+
+/* AI 店长对话（D-217）：查了什么、草稿卡片 */
+.mc-steps {
+  margin: 8px 0 0;
+  font-size: calc(13px * var(--s));
+  color: var(--l3);
+}
+.mc-draft-title {
+  display: block;
+  margin: 10px 0 0;
+  font-size: calc(15px * var(--s));
+}
+.mc-draft-body {
+  display: -webkit-box;
+  margin: 8px 0 10px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  white-space: pre-wrap;
+  font-size: calc(14px * var(--s));
+  line-height: 1.55;
+  color: var(--l2);
+}
+.mc-draft-warn {
+  margin: 0 0 10px;
+  font-size: calc(13px * var(--s));
+  color: #d83931;
+}
+.mc-draft-done {
+  margin: 10px 0 0;
+  white-space: pre-wrap;
+  font-size: calc(14px * var(--s));
+  line-height: 1.55;
+  color: var(--l2);
+}
+.mc-card .mk-edit {
+  margin: 10px 0;
+}
+
+/* 门店与店员、商品管理（D-218） */
+.mc-st-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0 6px;
+}
+.mc-st-h .dm-tx {
+  flex: 1;
+  min-width: 0;
+}
+.mc-badge {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 10px;
+  background: rgba(52, 199, 89, 0.12);
+  font-size: calc(12px * var(--s));
+  color: #248a3d;
+}
+.mc-badge.off {
+  background: var(--fill2);
+  color: var(--l2);
+}
+.mc-edit {
+  padding: 4px 16px 14px;
+  border-top: 0.5px solid var(--line);
+}
+.mc-add.dm-full {
+  width: calc(100% - 32px);
+  margin: 14px 16px 0;
+}
+.mk-form .dm-two,
+.mc-edit .dm-two {
+  margin-top: 8px;
+}
+input.mk-edit {
+  height: 44px;
+}

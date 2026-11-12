@@ -141,3 +141,51 @@ class ShopReport(Base):
     data: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)  # 生成时的数，页面画图用
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     read_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class ShopReview(Base):
+    """居民对一单的评价（D-217）：已完成的单 7 天内可以评一次，1～5 星加一句话。
+    商户回复一次（可以改）；AI 店长拟的回复先存在 draft，商户点确认才变成 reply 给居民看。"""
+
+    __tablename__ = "shop_review"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("shop_order.id"), unique=True)
+    store_id: Mapped[int] = mapped_column(ForeignKey("merchant_store.id"), index=True)
+    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
+    stars: Mapped[int] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+    reply: Mapped[str] = mapped_column(String(300), default="")
+    reply_at: Mapped[datetime | None] = mapped_column(DateTime)
+    reply_by: Mapped[int | None] = mapped_column(ForeignKey("merchant_user.id"))
+    draft: Mapped[str] = mapped_column(String(300), default="")  # AI 店长拟的回复，还没确认
+    draft_at: Mapped[datetime | None] = mapped_column(DateTime)
+    order: Mapped[ShopOrder] = relationship()
+    store: Mapped[MerchantStore] = relationship()
+
+
+class ShopChat(Base):
+    """和 AI 店长的一段对话（D-217）：完整的消息（含工具调用和结果，不含系统提示词），下一句接着用。只有本人能接着说。"""
+
+    __tablename__ = "shop_chat"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    merchant_user_id: Mapped[int] = mapped_column(ForeignKey("merchant_user.id"), index=True)
+    messages: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class ShopNotice(Base):
+    """店长发给店员的店内通知（D-217）：AI 店长写草稿（draft），店长点发送才发（sent），店员在商户端抽屉里看。
+    store_id 为空 = 发给全部门店的店员。"""
+
+    __tablename__ = "shop_notice"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    merchant_id: Mapped[int] = mapped_column(ForeignKey("merchant.id"), index=True)
+    store_id: Mapped[int | None] = mapped_column(ForeignKey("merchant_store.id"))
+    text: Mapped[str] = mapped_column(String(200))
+    status: Mapped[str] = mapped_column(String(10), default="draft")  # draft 草稿 / sent 已发送
+    created_by: Mapped[int] = mapped_column(ForeignKey("merchant_user.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime, index=True)
+    store: Mapped[MerchantStore | None] = relationship()

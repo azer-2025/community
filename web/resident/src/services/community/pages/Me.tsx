@@ -21,13 +21,13 @@ import { Avatar, Chips, Masonry, NoteCard, Sheet } from '../ui';
 type Tab = 'notes' | 'helps' | 'favs' | 'helping' | 'orders';
 const TABS: [Tab, string][] = [
   ['notes', '我的帖子'],
-  ['helps', '我的求助'],
-  ['helping', '我去帮的'],
+  ['helps', '我的需求'],
+  ['helping', '我接的'],
   ['favs', '收藏'],
   ['orders', '买单'],
 ];
 
-/** 我的社区：昵称、名字怎么显示、积分；我发的、收藏的、去帮忙的、买单记录（去评价） */
+/** 我的社区：昵称、名字怎么显示、积分；我发的、收藏的、我接的需求、买单记录（去评价） */
 export default function Me() {
   const [meta, setMeta] = useState<Meta>();
   const [error, setError] = useState('');
@@ -213,8 +213,8 @@ function List({ tab }: { tab: Tab }) {
 
 const EMPTY: Record<Tab, string> = {
   notes: '还没发过帖子',
-  helps: '还没发过求助',
-  helping: '还没去帮过邻居',
+  helps: '还没发过需求',
+  helping: '还没接过需求',
   favs: '还没收藏过',
   orders: '还没在附近的店用平台买过单',
 };
