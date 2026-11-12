@@ -132,6 +132,10 @@
 | 邻里闲置 | `/api/swap` | A | `backend/app/routers/swap.py` |
 | 证件照 | `/api/idphoto` | A | `backend/app/routers/idphoto.py` |
 | 家族回忆录 | `/api/memoir` | A | `backend/app/routers/memoir.py` |
+| 慢病管理 | `/api/chronic` | A | `backend/app/routers/chronic.py` |
+| 报告解读 | `/api/report` | A | `backend/app/routers/report.py` |
+| 康复训练 | `/api/rehab` | A | `backend/app/routers/rehab.py` |
+| 健身教练 | `/api/fitness` | A | `backend/app/routers/fitness.py` |
 
 ## 请求与返回示例
 

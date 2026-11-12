@@ -1,0 +1,494 @@
+/* 健身教练（A，D-133）：只用 styles/base.css 的变量，类名带 ft- 前缀（docs/frontend.md 第 3 节）。 */
+
+.ft-scroll {
+  padding-bottom: calc(96px + var(--safe-b));
+}
+.ft-sub {
+  font-size: var(--fs-sub);
+  color: var(--label3);
+  line-height: 1.5;
+  margin: var(--sp-2) 0 0;
+}
+.ft-tip {
+  margin: var(--sp-3) var(--sp-5) 0;
+  font-size: var(--fs-sub);
+  color: var(--label2);
+  line-height: 1.5;
+}
+.ft-note {
+  margin: var(--sp-5) var(--sp-5) 0;
+  font-size: var(--fs-small);
+  color: var(--label3);
+  line-height: 1.6;
+}
+.ft-ai {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: var(--sp-1);
+  padding: 0 6px;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--label2);
+  background: var(--fill);
+  vertical-align: 1px;
+}
+
+.ft-intro h2 {
+  font-size: var(--fs-h1);
+  font-weight: 650;
+  margin: 0 0 var(--sp-2);
+}
+.ft-intro p {
+  color: var(--label2);
+  line-height: 1.6;
+  margin: 0 0 var(--sp-4);
+}
+
+/* 首页进度卡 */
+.ft-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--sp-2);
+}
+.ft-hero-top small {
+  color: var(--label2);
+  font-size: var(--fs-sub);
+}
+.ft-hero-top b {
+  font-size: var(--fs-title);
+  font-weight: 700;
+  color: var(--brand);
+  font-variant-numeric: tabular-nums;
+}
+.ft-h {
+  font-size: var(--fs-h1);
+  font-weight: 650;
+  margin: var(--sp-2) 0 0;
+}
+.ft-clock {
+  color: var(--label) !important;
+}
+.ft-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--fill);
+  margin-top: var(--sp-3);
+  overflow: hidden;
+}
+.ft-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--brand);
+  transition: width 0.4s var(--ease-out);
+}
+.ft-warn {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: flex-start;
+  margin: var(--sp-3) var(--sp-4) 0;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-m);
+  background: var(--orange-t);
+  color: var(--orange);
+  font-size: var(--fs-sub);
+  line-height: 1.5;
+}
+.ft-warn svg {
+  flex: none;
+  margin-top: 2px;
+}
+.ft-today small {
+  color: var(--label3);
+  font-size: var(--fs-sub);
+}
+.ft-today h3 {
+  font-size: var(--fs-h1);
+  font-weight: 650;
+  margin: var(--sp-1) 0;
+}
+.ft-today p {
+  color: var(--label2);
+  line-height: 1.5;
+  margin: 0 0 var(--sp-3);
+}
+.ft-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--label);
+  text-decoration: none;
+}
+.ft-link svg {
+  color: var(--label3);
+}
+
+/* 入口列表 */
+.ft-list {
+  margin: 0 var(--sp-4);
+  background: var(--card);
+  border-radius: var(--r-l);
+  overflow: hidden;
+}
+.ft-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 60px;
+  padding: var(--sp-3) var(--sp-4);
+  color: var(--label);
+  text-decoration: none;
+}
+.ft-row + .ft-row {
+  border-top: 1px solid var(--sep);
+}
+.ft-row:active {
+  background: var(--fill);
+}
+.ft-row-ic {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--brand-t);
+  color: var(--brand);
+}
+.ft-row-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ft-row-tx b {
+  font-weight: 600;
+}
+.ft-row-tx small {
+  font-size: var(--fs-small);
+  color: var(--label3);
+  margin-top: 2px;
+}
+.ft-row-go {
+  flex: none;
+  color: var(--label3);
+}
+
+/* 问卷、选项 */
+.ft-q h3 {
+  font-size: var(--fs-body);
+  font-weight: 600;
+  margin: var(--sp-4) 0 var(--sp-2);
+}
+.ft-q h3:first-child {
+  margin-top: 0;
+}
+.ft-q h3 small {
+  font-weight: 400;
+  font-size: var(--fs-small);
+  color: var(--label3);
+  margin-left: var(--sp-1);
+}
+.ft-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.ft-chips button {
+  min-height: 40px;
+  padding: 0 var(--sp-4);
+  border: 1px solid var(--sep);
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--label);
+  font-size: var(--fs-sub);
+}
+.ft-chips button.on {
+  border-color: var(--brand);
+  background: var(--brand-t);
+  color: var(--brand);
+  font-weight: 600;
+}
+.ft-text {
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--sp-3);
+  border: 1px solid var(--sep);
+  border-radius: var(--r-m);
+  font-size: var(--fs-body);
+  resize: none;
+}
+.ft-actions {
+  flex: none;
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + var(--safe-b));
+  background: var(--bg);
+  border-top: 1px solid var(--sep);
+}
+
+/* 计划 */
+.ft-tabs {
+  display: flex;
+  gap: var(--sp-2);
+  margin: var(--sp-3) var(--sp-4) 0;
+}
+.ft-tabs.scroll {
+  overflow-x: auto;
+}
+.ft-tabs button {
+  flex: 1 0 auto;
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: 18px;
+  background: var(--fill);
+  color: var(--label2);
+  font-size: var(--fs-sub);
+  white-space: nowrap;
+}
+.ft-tabs button.on {
+  background: var(--brand);
+  color: #fff;
+  font-weight: 600;
+}
+.ft-dayc header {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+}
+.ft-dayc header b {
+  font-size: var(--fs-h2);
+}
+.ft-dayc header small {
+  color: var(--label3);
+  font-size: var(--fs-small);
+}
+.ft-done {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--green);
+  font-size: var(--fs-small);
+}
+.ft-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ft-items li {
+  padding: var(--sp-2) 0;
+  border-top: 1px solid var(--sep);
+}
+.ft-items li > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.ft-items li span {
+  color: var(--brand);
+  font-size: var(--fs-sub);
+  white-space: nowrap;
+}
+.ft-items li small {
+  display: block;
+  color: var(--label3);
+  font-size: var(--fs-small);
+  margin-top: 2px;
+}
+.ft-go {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-top: var(--sp-3);
+  color: var(--brand);
+  font-size: var(--fs-sub);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* 今日训练 */
+.ft-checks {
+  list-style: none;
+  margin: var(--sp-3) var(--sp-4) 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.ft-checks button {
+  width: 100%;
+  display: flex;
+  gap: var(--sp-3);
+  align-items: flex-start;
+  padding: var(--sp-3) var(--sp-4);
+  border: 0;
+  border-radius: var(--r-l);
+  background: var(--card);
+  text-align: left;
+  color: var(--label);
+  transition: transform 0.12s var(--ease-out);
+}
+.ft-checks button:active {
+  transform: scale(0.98);
+}
+.ft-box {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-top: 2px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--label3);
+  border-radius: 7px;
+  color: #fff;
+}
+.ft-checks button.on .ft-box {
+  border-color: var(--green);
+  background: var(--green);
+}
+.ft-checks button.on b {
+  color: var(--label3);
+  text-decoration: line-through;
+}
+.ft-ck-tx {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ft-ck-tx span {
+  color: var(--brand);
+  font-size: var(--fs-sub);
+}
+.ft-ck-tx small {
+  color: var(--label3);
+  font-size: var(--fs-small);
+  margin-top: 2px;
+}
+
+/* 拍照 */
+.ft-shots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-2);
+}
+.ft-shot,
+.ft-shot-add {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--r-m);
+  overflow: hidden;
+}
+.ft-shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ft-shot button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 13px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+}
+.ft-shot-add {
+  border: 1.5px dashed var(--label3);
+  background: var(--card);
+  color: var(--label2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  font-size: var(--fs-small);
+}
+
+/* 动作建议 */
+.ft-adv h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-h2);
+  margin: 0 0 var(--sp-2);
+  color: var(--green);
+}
+.ft-adv.fix h3 {
+  color: var(--orange);
+}
+.ft-adv ul,
+.ft-adv ol {
+  margin: 0;
+  padding-left: var(--sp-5);
+  line-height: 1.6;
+}
+.ft-adv li + li {
+  margin-top: var(--sp-2);
+}
+.ft-adv li b {
+  display: block;
+}
+.ft-adv li span {
+  color: var(--label2);
+  font-size: var(--fs-sub);
+}
+
+/* 场馆 */
+.ft-venue header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+}
+.ft-venue header b {
+  font-size: var(--fs-h2);
+  min-width: 0;
+}
+.ft-venue header small {
+  flex: none;
+  color: var(--label3);
+  font-size: var(--fs-small);
+}
+.ft-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: var(--sp-1) 0 0;
+  color: var(--label2);
+  font-size: var(--fs-sub);
+}
+.ft-meta svg {
+  flex: none;
+  color: var(--label3);
+}
+.ft-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  margin-top: var(--sp-2);
+}
+.ft-tags span {
+  padding: 0 var(--sp-2);
+  border-radius: 10px;
+  background: var(--fill);
+  color: var(--label2);
+  font-size: var(--fs-small);
+  line-height: 22px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ft-bar i,
+  .ft-checks button {
+    transition: none;
+  }
+}
