@@ -54,10 +54,10 @@ def people() -> dict[str, Resident]:
         db.flush()
         a, b = House(building=building, unit="1", room="0101"), House(building=building, unit="1", room="0102")
         rows = {
-            "owner": Resident(house=a, name="账本业主", phone="19944440001", relation="业主", activated=True),
-            "family": Resident(house=a, name="账本家属", phone="19944440002", relation="家属", activated=True),
-            "tenant": Resident(house=a, name="账本租户", phone="19944440003", relation="租户", activated=True),
-            "other": Resident(house=b, name="别户业主", phone="19944440004", relation="业主", activated=True),
+            "owner": Resident(house=a, name="账本业主", phone="1981040001", relation="业主", activated=True),
+            "family": Resident(house=a, name="账本家属", phone="1981040002", relation="家属", activated=True),
+            "tenant": Resident(house=a, name="账本租户", phone="1981040003", relation="租户", activated=True),
+            "other": Resident(house=b, name="别户业主", phone="1981040004", relation="业主", activated=True),
         }
         db.add_all([a, b, *rows.values()])
         db.commit()

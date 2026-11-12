@@ -30,9 +30,9 @@ def people(c) -> dict[str, Resident]:
         db.add_all([a, b])
         db.flush()
         rows = {
-            "me": Resident(house=a, name="心理居民", phone="19977770001", relation="业主", activated=True),
-            "family": Resident(house=a, name="心理家属", phone="19977770002", relation="家属", activated=True),
-            "other": Resident(house=b, name="心理邻居", phone="19977770003", relation="业主", activated=True),
+            "me": Resident(house=a, name="心理居民", phone="1981050001", relation="业主", activated=True),
+            "family": Resident(house=a, name="心理家属", phone="1981050002", relation="家属", activated=True),
+            "other": Resident(house=b, name="心理邻居", phone="1981050003", relation="业主", activated=True),
         }
         db.add_all(rows.values())
         db.commit()
@@ -118,7 +118,7 @@ def test_tests(c, people):
 
 def test_referral(c, people):
     me = people["me"]
-    body = {"source": "chat", "phone": "19977770001", "prefer": "工作日晚上"}
+    body = {"source": "chat", "phone": "1981050001", "prefer": "工作日晚上"}
     r = c.post("/api/mind/referrals", json=body, headers=auth(me))
     assert r.status_code == 200 and r.json()["status_name"] == "待联系"
     assert c.post("/api/mind/referrals", json=body, headers=auth(me)).status_code == 409

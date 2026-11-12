@@ -40,15 +40,15 @@ def people(c) -> dict[str, Resident]:
         db.add_all([a, b, x])
         db.flush()
         rows = {
-            "elder": Resident(house=a, name="陪伴奶奶", phone="19966660001", relation="业主", activated=True),
-            "daughter": Resident(house=a, name="陪伴女儿", phone="19966660002", relation="家属", activated=True),
-            "son": Resident(house=b, name="陪伴儿子", phone="19966660003", relation="业主", activated=True),
-            "other": Resident(house=x, name="陪伴邻居", phone="19966660004", relation="业主", activated=True),
+            "elder": Resident(house=a, name="陪伴奶奶", phone="1981010001", relation="业主", activated=True),
+            "daughter": Resident(house=a, name="陪伴女儿", phone="1981010002", relation="家属", activated=True),
+            "son": Resident(house=b, name="陪伴儿子", phone="1981010003", relation="业主", activated=True),
+            "other": Resident(house=x, name="陪伴邻居", phone="1981010004", relation="业主", activated=True),
         }
         db.add_all(rows.values())
         db.flush()
         elder = Elder(house=a, resident_id=rows["elder"].id, name="陪伴奶奶", age=80, consent_at=utcnow())
-        elder.contacts.append(FamilyContact(name="陪伴儿子", phone="19966660003", relation="子女"))
+        elder.contacts.append(FamilyContact(name="陪伴儿子", phone="1981010003", relation="子女"))
         db.add(elder)
         db.add(Notice(kind="notice", title="周六义诊", body="社区服务中心一楼量血压", published=True))
         db.add(CompanionOpera(title="《葛麻》", genre="楚剧", intro="湖北地方戏", link="https://example.com"))

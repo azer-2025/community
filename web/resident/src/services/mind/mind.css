@@ -86,7 +86,7 @@
   color: var(--mi);
   flex: none;
 }
-.mi-row span {
+.mi-row > span:not(.r-pill) {
   flex: 1;
   min-width: 0;
   display: flex;

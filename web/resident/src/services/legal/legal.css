@@ -90,8 +90,8 @@
   color: var(--lg);
   flex: none;
 }
-.lg-entry span,
-.lg-row span {
+.lg-entry > span:not(.r-pill),
+.lg-row > span:not(.r-pill) {
   flex: 1;
   min-width: 0;
   display: flex;
