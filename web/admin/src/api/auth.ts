@@ -2,7 +2,17 @@
 import { useEffect, useState } from 'react';
 import { api } from './client';
 
-export type Role = 'admin' | 'manager' | 'supervisor' | 'duty' | 'cs' | 'grid' | 'station' | 'printer' | 'clinic';
+export type Role =
+  | 'admin'
+  | 'manager'
+  | 'supervisor'
+  | 'duty'
+  | 'cs'
+  | 'grid'
+  | 'station'
+  | 'printer'
+  | 'clinic'
+  | 'finance';
 
 export interface Me {
   id: number;

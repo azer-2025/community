@@ -24,7 +24,7 @@ export interface PageDef {
 }
 
 /** 左侧菜单分组及顺序。新增分组时改这里（维护人 B）。 */
-export const GROUPS = ['', '报修', '银发守护', '居民服务', '商户', '平台'] as const;
+export const GROUPS = ['', '报修', '银发守护', '居民服务', '缴费', '商户', '平台'] as const;
 
 export interface NavGroup {
   title: string;
