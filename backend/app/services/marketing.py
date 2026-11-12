@@ -45,8 +45,10 @@ from ..rules.marketing import (
 )
 from ..rules.merchant import STATUS as MERCHANT_STATUS
 from ..storage import client as storage
-from ..storage.buckets.marketing import BUCKET
+from ..storage.buckets import BUCKETS
 from ..timeutil import cn_day_start, cn_today, utcnow
+
+BUCKET = BUCKETS["marketing"]
 
 AGENT = "marketing-copy"
 HINT = "提示："  # 稿子最后一行「提示：」是写给商户看的，不是稿子（prompt.md「输出」）
