@@ -7,7 +7,7 @@ export function StorePicker({
   onChange,
   all = true,
 }: {
-  stores: Store[];
+  stores: Pick<Store, 'id' | 'name'>[];
   value: number | null;
   onChange: (id: number | null) => void;
   /** 有「全部门店」这一项 */

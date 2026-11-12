@@ -1,19 +1,24 @@
-import { Bike, Clock, MapPin, Minus, Phone, Plus, Store as StoreIcon, X } from 'lucide-react';
+import { Bike, Clock, Heart, MapPin, Minus, Phone, Plus, Store as StoreIcon, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
 import {
   bestCoupon,
+  COMMUNITY_POST,
   claimCoupon,
   getPosts,
   getShop,
+  getStoreTalk,
   type Mode,
   md,
   type Product,
   placeOrder,
+  type StoreBooking,
   type StoreCoupon,
+  type StoreTalk,
   yuan,
 } from '../api';
+import { BookingCard } from './BookingCard';
 import { BASE } from './Home';
 import { Stars } from './Order';
 import { when } from './Orders';
@@ -26,11 +31,15 @@ const NOTE_MAX = 60;
 /**
  * 店里：能领的券、商品按分类列出，加减数量；选好了从底下拉出确认面板，选到店自提还是送货上门，提交。
  * 领了的券下单时自动用省钱最多的一张（D-219），底栏和确认面板上先算好显示。
+ * 「社区里的帖子」：店家在邻里社区发的、居民提到这家店的（D-220），点进邻里社区的帖子页。
+ * 门店开了排号、预约（D-222）：取号、看前面几位，约哪天几点（BookingCard）。
  */
 export default function StorePage() {
   const id = Number(useParams().id);
   const [shop, reload, error] = useLoad(() => getShop(id), [id]);
+  const [booking, setBooking] = useState<StoreBooking>();
   const [posts] = useLoad(() => getPosts(id), [id]);
+  const [talk, , talkError] = useLoad(() => getStoreTalk(id), [id]);
   useSeen(posts);
   const [cart, setCart] = useState<Record<number, number>>({});
   const [confirm, setConfirm] = useState(false);
@@ -78,6 +87,7 @@ export default function StorePage() {
               )}
             </div>
             {shop.coupons.length > 0 && <CouponStrip coupons={shop.coupons} onClaimed={reload} />}
+            <BookingCard storeId={id} b={booking ?? shop.booking} openNow={shop.open_now} onChange={setBooking} />
             {posts && posts.length > 0 && (
               <section>
                 <h2 className="sh-cat">店铺动态</h2>
@@ -88,6 +98,8 @@ export default function StorePage() {
                 </div>
               </section>
             )}
+            {talk && talk.items.length > 0 && <Talk items={talk.items} />}
+            {talkError && <div className="r-state">社区里的帖子没读出来：{talkError}</div>}
             {shop.items.length === 0 && <div className="r-state">店里还没上架商品</div>}
             {groups.map(([cat, items]) => (
               <section key={cat}>
@@ -280,6 +292,30 @@ function Confirm({
 }
 
 /** 店铺页顶上的券：点「领取」领一张，领了的写「已领」，下单自动用 */
+function Talk({ items }: { items: StoreTalk[] }) {
+  const nav = useNavigate();
+  return (
+    <section>
+      <h2 className="sh-cat">社区里的帖子</h2>
+      <div className="sh-talk">
+        {items.slice(0, 8).map((t) => (
+          <button key={t.id} className="sh-talk-i" onClick={() => nav(`${COMMUNITY_POST}/${t.id}`)}>
+            {t.cover && <img src={t.cover.url} alt="" loading="lazy" />}
+            <b>{t.title}</b>
+            <small>
+              {t.author.store_id ? <em>商家</em> : t.author.nickname}
+              <span>
+                <Heart size={12} />
+                {t.likes}
+              </span>
+            </small>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function CouponStrip({ coupons, onClaimed }: { coupons: StoreCoupon[]; onClaimed: () => void }) {
   const [busy, setBusy] = useState<number | null>(null);
   const toast = useToast();

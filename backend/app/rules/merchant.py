@@ -38,3 +38,34 @@ def credit_code_ok(code: str) -> bool:
 # 门店与店员（docs/rules/merchant.md「门店与店员」，D-218）
 CLERKS_MAX = 20  # 一个商户最多几个店员账号（停用的不算）
 NAME_MAX = 20  # 店员名字字数
+
+# 操作日志（docs/rules/merchant.md「操作日志」，D-221）：动作 → (名称, 分组)
+LOG_ACTIONS = {
+    "order_accept": ("接单", "订单"),
+    "order_ready": ("备好了", "订单"),
+    "order_done": ("完成订单", "订单"),
+    "order_cancel": ("取消订单", "订单"),
+    "booking_cancel": ("取消预约", "订单"),
+    "product_add": ("加商品", "商品与券"),
+    "product_edit": ("改商品", "商品与券"),
+    "coupon_add": ("发券", "商品与券"),
+    "coupon_stop": ("停发券", "商品与券"),
+    "sales_import": ("导入销售数据", "经营数据"),
+    "sales_manual": ("手工录销售", "经营数据"),
+    "staff_add": ("加店员", "门店与店员"),
+    "staff_edit": ("改店员", "门店与店员"),
+    "store_edit": ("改门店", "门店与店员"),
+    "booking_setting": ("改预约排号设置", "门店与店员"),
+    "review_reply": ("回复评价", "内容与社区"),
+    "notice_send": ("发店内通知", "内容与社区"),
+    "content_confirm": ("确认营销内容", "内容与社区"),
+    "content_publish": ("发布营销内容", "内容与社区"),
+    "content_withdraw": ("下架营销内容", "内容与社区"),
+    "content_push": ("推送营销内容", "内容与社区"),
+    "post_add": ("发社区动态", "内容与社区"),
+    "post_delete": ("删社区动态", "内容与社区"),
+    "post_reply": ("社区里回复", "内容与社区"),
+    "reply_delete": ("删社区回复", "内容与社区"),
+}
+LOG_GROUPS = ("订单", "商品与券", "经营数据", "门店与店员", "内容与社区")  # 页面上按这个顺序筛
+LOG_DAYS = 90  # 页面上看最近几天的

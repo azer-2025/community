@@ -79,7 +79,7 @@ export interface Rating {
 
 export const getShops = () => api<Shop[]>('/api/resident/shops');
 export const getShop = (id: number) =>
-  api<Shop & { items: Product[]; rating: Rating; reviews: Review[]; coupons: StoreCoupon[] }>(
+  api<Shop & { items: Product[]; rating: Rating; reviews: Review[]; coupons: StoreCoupon[]; booking: StoreBooking }>(
     `/api/resident/shops/${id}`,
   );
 export const getOrders = () => api<Order[]>('/api/resident/shops/orders');
@@ -219,3 +219,60 @@ export function bestCoupon(coupons: StoreCoupon[], total: number): { coupon: Sto
 
 /** 「2026-11-05」→「11月5日」 */
 export const md = (iso: string) => `${Number(iso.slice(5, 7))}月${Number(iso.slice(8, 10))}日`;
+
+/** 邻里社区里跟这家店有关的帖子（D-220）：店家以门店身份发的、居民发帖时提到这家店的。点进去是邻里社区的帖子页。 */
+export interface StoreTalk {
+  id: number;
+  title: string;
+  author: { nickname: string; store_id?: number };
+  cover: { url: string; w: number; h: number } | null;
+  likes: number;
+  comments: number;
+}
+export const COMMUNITY_POST = '/s/community/post';
+export const getStoreTalk = (storeId: number) =>
+  api<{ items: StoreTalk[] }>(`/api/community/posts?kind=note&store_id=${storeId}`);
+
+/** 预约排号（D-222，docs/rules/shop.md「预约排号」）：门店开了排号就能取号，开了预约就能约时段 */
+export interface MyTicket {
+  id: number;
+  no: number;
+  status: 'waiting' | 'called';
+  status_name: string;
+  /** 前面还有几位在排 */
+  ahead: number;
+}
+export interface MyBooking {
+  id: number;
+  day: string;
+  slot: string;
+  note: string;
+  /** 被店里取消的也列出来，带原因 */
+  status: 'booked' | 'cancelled';
+  status_name: string;
+  cancel_reason: string;
+  store: { id: number; name: string };
+}
+export interface StoreBooking {
+  queue_on: boolean;
+  booking_on: boolean;
+  /** 现在几位在排 */
+  waiting: number;
+  my_ticket: MyTicket | null;
+  my_bookings: MyBooking[];
+  /** 能约的日子（开了预约才有） */
+  days: string[];
+}
+export interface Slot {
+  slot: string;
+  left: number;
+  past: boolean;
+}
+const SB = '/api/resident/shops';
+export const takeNumber = (store: number) => api<StoreBooking>(`${SB}/${store}/queue`, { method: 'POST' });
+export const leaveQueue = (id: number) => api<StoreBooking>(`${SB}/queue/${id}/cancel`, { method: 'POST' });
+export const getSlots = (store: number, day: string) => api<Slot[]>(`${SB}/${store}/slots?day=${day}`);
+export const bookSlot = (store: number, day: string, slot: string, note: string) =>
+  api<StoreBooking>(`${SB}/${store}/bookings`, { method: 'POST', json: { day, slot, note } });
+export const cancelBooking = (id: number) => api<StoreBooking>(`${SB}/bookings/${id}/cancel`, { method: 'POST' });
+export const BOOK_NOTE_MAX = 60;

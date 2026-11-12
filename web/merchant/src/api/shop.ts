@@ -358,3 +358,61 @@ export interface CouponIn {
 export const getCoupons = () => api<{ items: Coupon[]; limits: CouponLimits }>('/api/merchant/shop/coupons');
 export const addCoupon = (body: CouponIn) => api<Coupon>('/api/merchant/shop/coupons', { method: 'POST', json: body });
 export const stopCoupon = (id: number) => api<Coupon>(`/api/merchant/shop/coupons/${id}/stop`, { method: 'POST' });
+
+/** 预约排号（D-222，docs/rules/shop.md「预约排号」）：店长开排号、开预约，店长店员叫号、标到店 */
+export interface BookingSetting {
+  queue_on: boolean;
+  booking_on: boolean;
+  slot_minutes: number;
+  slot_capacity: number;
+}
+export type QueueStatus = 'waiting' | 'called' | 'served' | 'skipped' | 'cancelled';
+export interface QueueTicket {
+  id: number;
+  no: number;
+  status: QueueStatus;
+  status_name: string;
+  /** 「3 栋 · 尾号 1234」 */
+  who: string;
+  created_at: string;
+  called_at: string | null;
+}
+export type BookingStatus = 'booked' | 'arrived' | 'no_show' | 'cancelled';
+export interface Booking {
+  id: number;
+  day: string;
+  slot: string;
+  note: string;
+  status: BookingStatus;
+  status_name: string;
+  cancelled_by: '' | 'resident' | 'merchant';
+  cancel_reason: string;
+  who: string;
+  created_at: string;
+}
+export interface BookingPage {
+  stores: { id: number; name: string }[];
+  store_id: number;
+  setting: BookingSetting;
+  limits: { slot_minutes: number[]; capacity_max: number; book_days: number };
+  /** 今天的排号，按号码 */
+  queue: QueueTicket[];
+  days: string[];
+  day: string;
+  slots: { slot: string; left: number; past: boolean }[];
+  bookings: Booking[];
+}
+const BK = '/api/merchant/shop';
+export const getBooking = (store_id?: number, day?: string) => {
+  const q = new URLSearchParams();
+  if (store_id) q.set('store_id', String(store_id));
+  if (day) q.set('day', day);
+  return api<BookingPage>(`${BK}/booking?${q}`);
+};
+export const saveBookingSetting = (store_id: number, body: BookingSetting) =>
+  api<BookingPage>(`${BK}/booking/${store_id}/setting`, { method: 'PUT', json: body });
+export const callNext = (store_id: number) => api<BookingPage>(`${BK}/booking/${store_id}/call`, { method: 'POST' });
+export const queueAct = (id: number, action: 'serve' | 'skip') =>
+  api<BookingPage>(`${BK}/queue/${id}/${action}`, { method: 'POST' });
+export const bookingAct = (id: number, action: 'arrive' | 'no_show' | 'cancel', reason = '') =>
+  api<BookingPage>(`${BK}/bookings/${id}/${action}`, { method: 'POST', json: { reason } });

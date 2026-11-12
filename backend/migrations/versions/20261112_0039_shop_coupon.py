@@ -1,7 +1,7 @@
 """周边好店优惠券（D-219）：商户发的券 shop_coupon、居民领到的券 shop_coupon_claim，订单记用了哪张、减了多少。
 
 Revision ID: 0039
-Revises: 0037
+Revises: 0038
 Create Date: 2026-11-12 16:00:00
 
 """
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0039"
-down_revision: str | Sequence[str] | None = "0037"
+down_revision: str | Sequence[str] | None = "0038"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

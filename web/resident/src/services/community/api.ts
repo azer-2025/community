@@ -12,6 +12,8 @@ export interface Person {
   where: string;
   /** 头像底色 0～7 */
   tone: number;
+  /** 商家（入驻门店）发的帖子、回复：where 是「商家」，点进周边好店的店铺页（D-220） */
+  store_id?: number;
 }
 
 export interface Me extends Person {
@@ -50,6 +52,8 @@ export interface Card {
   liked: boolean;
   faved: boolean;
   hidden: string;
+  /** 跟哪家入驻门店有关：商家发的是发帖的门店，居民发的是选的「提到的店」（D-220） */
+  store: { id: number; name: string } | null;
   created_at: string;
   cover: { url: string; w: number; h: number } | null;
   images: number;
@@ -97,6 +101,7 @@ export function listPosts(q: {
   help_kind?: string;
   status?: string;
   mine?: boolean;
+  store_id?: number;
   before?: number;
 }) {
   const p = new URLSearchParams();
@@ -158,6 +163,10 @@ export async function uploadPhoto(base: string, photo: Blob): Promise<number> {
 }
 
 export const COMMUNITY = C;
+/** 周边好店（B 的服务，D-215）：商家帖子、提到的店点进去是 `${SHOPS}/store/门店编号` */
+export const SHOPS = '/s/shops';
+/** 发帖时能选的「提到的店」：周边好店里的入驻门店 */
+export const listStores = () => api<{ id: number; name: string }[]>('/api/resident/shops');
 export const NEARBY = N;
 
 export const createPost = (body: {
@@ -167,6 +176,8 @@ export const createPost = (body: {
   topic?: string;
   help_kind?: string;
   file_ids: number[];
+  /** 提到的店（周边好店里的入驻门店） */
+  store_id?: number | null;
 }) => api<Post>(`${C}/posts`, { method: 'POST', json: body });
 
 // ---- 附近商圈 ----

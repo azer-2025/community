@@ -5,6 +5,7 @@ import {
   ClipboardList,
   FileSpreadsheet,
   FileText,
+  History,
   Image as ImageIcon,
   type LucideIcon,
   Megaphone,
@@ -69,7 +70,7 @@ export const BIZ_GROUPS: BizGroup[] = [
     items: [
       { name: 'AI 营销', icon: Megaphone, color: TONE.orange, live: true, to: '/marketing', pin: true, owner: true },
       { name: '优惠券', icon: TicketPercent, color: TONE.red, live: true, to: '/coupons' },
-      { name: '海报设计', icon: ImageIcon, color: TONE.purple, live: false },
+      { name: '海报设计', icon: ImageIcon, color: TONE.purple, live: true, to: '/poster' },
       { name: '周边好店', icon: Store, color: TONE.teal, live: true, to: '/marketing?tab=published', owner: true },
     ],
   },
@@ -79,7 +80,7 @@ export const BIZ_GROUPS: BizGroup[] = [
     items: [
       { name: '接单管理', icon: ClipboardList, color: TONE.blue, live: true, to: '/orders', pin: true },
       { name: '评价回复', icon: MessageSquareReply, color: TONE.green, live: true, to: '/community' },
-      { name: '预约排号', icon: CalendarClock, color: TONE.indigo, live: false },
+      { name: '预约排号', icon: CalendarClock, color: TONE.indigo, live: true, to: '/booking' },
     ],
   },
   {
@@ -101,6 +102,7 @@ export const BIZ_GROUPS: BizGroup[] = [
       { name: '门店与店员', icon: UsersRound, color: TONE.teal, live: true, to: '/stores', owner: true },
       { name: '库存', icon: Boxes, color: TONE.brown, live: true, to: '/goods', owner: true },
       { name: '排班', icon: UserRound, color: TONE.pink, live: true, to: '/staffing', owner: true },
+      { name: '操作日志', icon: History, color: TONE.gray, live: true, to: '/logs', owner: true },
     ],
   },
 ];

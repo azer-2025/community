@@ -1,0 +1,130 @@
+"""居民端：手机号验证码、选房、绑定房屋（A3-10～A3-16，D-128）；身份 MCP 用的内部接口（A3-17～A3-19）。
+
+接口约定见 docs/resident-api.md，规则见 docs/rules/resident.md、docs/rules/phone_code.md。
+公众号授权（A3-03）做好之前，首次绑定只靠手机号验证码：核对上了直接发居民令牌；授权接好后在这里补上 openid。
+"""
+
+import re
+from datetime import timedelta
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from .. import config, errors
+from ..db import get_db
+from ..deps import current_resident
+from ..rules import phone_code as code_rules
+from ..rules import resident as rules
+from ..security import create_resident_token
+from ..services import phone_code
+from ..services import resident as svc
+from ..timeutil import cn_iso, utcnow
+
+router = APIRouter(prefix="/api/resident", tags=["居民端：绑定房屋"])
+PHONE = re.compile(r"1\d{10}")
+PURPOSE = "resident_bind"
+
+
+def phone_ok(phone: str) -> str:
+    if not PHONE.fullmatch(phone):
+        raise HTTPException(400, "手机号要填 11 位、1 开头的数字")
+    return phone
+
+
+class CodeIn(BaseModel):
+    phone: str = Field(max_length=20, description="要绑定的手机号，11 位")
+
+
+@router.post("/phone-code")
+def send_code(body: CodeIn, db: Session = Depends(get_db)):
+    """给要绑定的手机号发 6 位验证码：5 分钟有效、60 秒后才能重发（A3-10）。开发模式下验证码直接返回（dev_code，D-114）。"""
+    phone = phone_ok(body.phone)
+    svc.check_fail_limit(db, phone)
+    code = phone_code.send(db, phone, PURPOSE)
+    out = {"cooldown_seconds": code_rules.RESEND_SECONDS, "expires_in_seconds": code_rules.VALID_MINUTES * 60}
+    if config.DEV_MODE:
+        out["dev_code"] = code
+    return out
+
+
+@router.get("/houses/options")
+def house_options(
+    building_id: int | None = Query(None, description="不带给楼栋；带上给这栋的单元"),
+    unit: str | None = Query(None, max_length=10, description="和 building_id 一起带，给这个单元的房号"),
+    db: Session = Depends(get_db),
+):
+    """选房（A3-13）：楼栋 → 单元 → 房号逐级给，只给房号不给住户；顺带给物业电话，对不上时页面上显示。"""
+    return {**svc.options(db, building_id, unit), "property_phone": rules.PROPERTY_PHONE}
+
+
+class BindIn(BaseModel):
+    name: str = Field(min_length=1, max_length=40, description="和物业登记的一致")
+    phone: str | None = Field(None, max_length=20, description="首次绑定填；再添一套房不填，用已绑定的手机号")
+    code: str | None = Field(None, min_length=4, max_length=10, description="首次绑定填验证码；再添一套房不填")
+    house_id: int
+
+
+@router.post("/bind")
+def bind(body: BindIn, authorization: str = Header(default=""), db: Session = Depends(get_db)):
+    """和台账核对（A3-14）：姓名 + 手机号 + 房屋对上了就记为已绑定、发居民令牌（当前房屋就是这套）。
+    首次绑定要带手机号和验证码；已绑定的居民再添一套房不带验证码，带着居民令牌，用已绑定的手机号核对。"""
+    row = None
+    if body.code:
+        if not body.phone:
+            raise HTTPException(400, "请填手机号")
+        phone = phone_ok(body.phone)
+        svc.check_fail_limit(db, phone)  # 先查次数，被限住时不白白消耗验证码的输错次数
+        row = phone_code.check(db, phone, PURPOSE, body.code)
+    elif not authorization:
+        raise HTTPException(400, "请填验证码")
+    else:
+        phone = current_resident(authorization, db).phone
+    me = svc.match(db, body.name, phone, body.house_id)
+    if row is not None:
+        phone_code.use(db, row)
+    me.activated = True
+    db.commit()
+    now = utcnow()
+    return {
+        "token": create_resident_token(me.id, me.house_id),
+        "expires_at": cn_iso(now + timedelta(hours=config.RESIDENT_TOKEN_TTL_HOURS)),
+        "resident": svc.resident_out(me),
+    }
+
+
+# ---- 内部接口：给身份 MCP 用（mcp/hys_identity/，docs/mcp-tools/identity.md） ----
+
+internal = APIRouter(prefix="/resident", tags=["内部：居民身份"])
+
+
+# 会话里没有居民（还没绑定的人进来对话）时 MCP 不带 resident_id、house_id，按没绑定答
+
+
+@internal.get("/me")
+def internal_me(resident_id: int | None = None, house_id: int | None = None, db: Session = Depends(get_db)):
+    """get_current_resident（A3-17）：会话里的居民是谁、当前房屋、绑了几套房；没绑定（或已从台账移除）给引导文案。"""
+    me = svc.bound(db, resident_id, house_id)
+    if me is None:
+        return {"bound": False, "message": rules.NOT_BOUND_TEXT, "link": rules.BIND_PATH}
+    return {
+        "bound": True,
+        "name": me.name,
+        "phone_tail": me.phone[-4:],
+        "relation": me.relation,
+        "house": svc.house_out(me.house),
+        "house_count": len(svc.houses_of(db, me)),
+    }
+
+
+@internal.get("/houses")
+def internal_houses(resident_id: int | None = None, house_id: int | None = None, db: Session = Depends(get_db)):
+    """list_my_houses（A3-18）：本人绑定的每套房，当前这套在前；没绑定返回 403 not_bound 和引导文案（A3-19）。"""
+    me = svc.bound(db, resident_id, house_id)
+    if me is None:
+        raise errors.Fail(403, rules.NOT_BOUND_TEXT, code=rules.NOT_BOUND_CODE)
+    return {
+        "houses": [
+            {**svc.house_out(r.house), "relation": r.relation, "current": r.id == me.id} for r in svc.houses_of(db, me)
+        ]
+    }

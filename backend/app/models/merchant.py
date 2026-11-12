@@ -63,3 +63,22 @@ class MerchantUser(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     merchant: Mapped[Merchant] = relationship()
     store: Mapped[MerchantStore | None] = relationship()
+
+
+class MerchantLog(Base):
+    """操作日志（D-221，docs/rules/merchant.md「操作日志」）：店长店员在商户端改数据、发内容留痕，店长看。
+
+    action 取 rules.merchant.LOG_ACTIONS；target 是对象（「东门店 12 号」「洪湖莲藕」），detail 是改了什么。
+    """
+
+    __tablename__ = "merchant_log"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    merchant_id: Mapped[int] = mapped_column(ForeignKey("merchant.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("merchant_user.id"))
+    store_id: Mapped[int | None] = mapped_column(ForeignKey("merchant_store.id"))  # 哪家门店的事；不分门店的为空
+    action: Mapped[str] = mapped_column(String(20))
+    target: Mapped[str] = mapped_column(String(60), default="")
+    detail: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+    user: Mapped[MerchantUser] = relationship()
+    store: Mapped[MerchantStore | None] = relationship()
