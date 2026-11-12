@@ -34,6 +34,9 @@
   animation-delay: calc(min(var(--i, 0), 12) * 40ms);
 }
 .jb-icon {
+  border: 0;
+  background: none;
+  padding: 0;
   display: grid;
   place-items: center;
   width: var(--tap);
@@ -216,6 +219,7 @@ button.jb-card:active {
   gap: var(--sp-4);
 }
 .jb-field {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -258,7 +262,7 @@ button.jb-card:active {
 }
 .jb-row2 {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--sp-3);
 }
 .jb-count {

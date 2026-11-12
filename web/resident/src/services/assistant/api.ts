@@ -146,10 +146,13 @@ export function dayLabel(day: string | null): string {
   return names[day] ?? `${m}月${d}日 ${weekName(day)}`;
 }
 
-export function whenText(i: Pick<Item, 'day' | 'time' | 'end_time'>): string {
-  const t = i.time ? (i.end_time ? `${i.time}–${i.end_time}` : i.time) : '全天';
-  return `${dayLabel(i.day)} ${i.day || i.time ? t : ''}`.trim();
+export function whenText(i: Pick<Item, 'kind' | 'day' | 'time' | 'end_time'>): string {
+  const t = i.time ? (i.end_time ? `${i.time}–${i.end_time}` : i.time) : i.kind === 'event' ? '全天' : '';
+  return `${dayLabel(i.day)} ${t}`.trim();
 }
+
+/** 日程按时间排，没定时间的在后面 */
+export const byTime = (a: Item, b: Item) => (a.time || '99:99').localeCompare(b.time || '99:99') || a.id - b.id;
 
 /** 复制到剪贴板；不支持的浏览器（微信老版本）退回 execCommand。 */
 export async function copyText(text: string): Promise<void> {

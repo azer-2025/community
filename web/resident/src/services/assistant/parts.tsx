@@ -1,7 +1,7 @@
 import { Bell, Check, Clock } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { BASE, type Item, whenText } from './api';
+import { BASE, cnToday, type Item, whenText } from './api';
 
 export const rise = (i: number) => ({ '--i': i }) as CSSProperties;
 
@@ -29,7 +29,7 @@ export function ItemRow({ item, i, onToggle }: { item: Item; i: number; onToggle
         <span className="as-meta">
           <span className={`as-kind ${KIND_TONE[item.kind]}`}>{item.kind_name}</span>
           {(item.day || item.time) && (
-            <span>
+            <span className={!item.done && item.kind === 'todo' && item.day && item.day < cnToday() ? 'as-late' : ''}>
               <Clock size={13} />
               {whenText(item)}
             </span>

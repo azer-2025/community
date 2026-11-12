@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ErrorState, Loading, NavBar, useLoad } from '../../../components';
-import { addDays, BASE, cnToday, dayLabel, getRange, type Item, weekday } from '../api';
+import { addDays, BASE, byTime, cnToday, dayLabel, getRange, type Item, weekday } from '../api';
 import { ItemRow, rise } from '../parts';
 
 const HEAD = ['一', '二', '三', '四', '五', '六', '日'];
@@ -34,6 +34,7 @@ export default function Calendar() {
   const byDay = useMemo(() => {
     const m = new Map<string, Item[]>();
     for (const it of data?.items ?? []) if (it.day) m.set(it.day, [...(m.get(it.day) ?? []), it]);
+    for (const list of m.values()) list.sort(byTime);
     return m;
   }, [data]);
 

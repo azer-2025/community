@@ -34,6 +34,9 @@
   animation-delay: calc(min(var(--i, 0), 12) * 40ms);
 }
 .as-icon {
+  border: 0;
+  background: none;
+  padding: 0;
   display: grid;
   place-items: center;
   width: var(--tap);
@@ -216,6 +219,7 @@ button.as-card:active {
   gap: var(--sp-4);
 }
 .as-field {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -258,7 +262,7 @@ button.as-card:active {
 }
 .as-row2 {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--sp-3);
 }
 .as-count {
@@ -810,4 +814,12 @@ button.as-card:active {
 .as-points .as-out-text {
   color: var(--label2);
   font-size: var(--fs-sub);
+}
+.as-say .as-say-go:disabled {
+  background: var(--as-c1);
+  color: #fff;
+  opacity: 0.45;
+}
+.as-late {
+  color: var(--red);
 }

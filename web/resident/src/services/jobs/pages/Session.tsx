@@ -17,16 +17,18 @@ export default function Session() {
   const toast = useToast();
   const mic = useRecorder(120);
   const end = useRef<HTMLDivElement>(null);
+  const follow = useRef(false); // 答过题后跟着滚到底；打开已经练完的那场停在开头
 
   useEffect(() => setIv(loaded), [loaded]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: 答完一题、出现新题时滚到底
   useEffect(() => {
-    end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    if (follow.current || (iv && !iv.finished)) end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [iv?.answered, busy]);
 
   const send = async () => {
     if (!iv || !text.trim()) return;
     setBusy('send');
+    follow.current = true;
     try {
       setIv(await answerInterview(iv.id, text.trim(), voice));
       setText('');

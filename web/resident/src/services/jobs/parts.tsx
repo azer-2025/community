@@ -18,8 +18,8 @@ export function JobCard({ job, i }: { job: Job; i: number }) {
         {job.enterprise.name}
       </span>
       <span className="jb-meta">
-        <span className="jb-tag gray">{job.education}</span>
-        <span className="jb-tag gray">{job.experience}</span>
+        <span className="jb-tag gray">{job.education === '不限' ? '学历不限' : job.education}</span>
+        <span className="jb-tag gray">经验{job.experience}</span>
         {job.tags.slice(0, 3).map((t) => (
           <span key={t} className="jb-tag">
             {t}
