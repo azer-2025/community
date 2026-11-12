@@ -1,0 +1,13 @@
+{
+  "name": "hys-ui-check",
+  "private": true,
+  "type": "module",
+  "description": "CI 页面自动检查：逐页截图 + 白屏、报错、接口 5xx、溢出、滚动条、贴边检查（见 check.mjs）",
+  "scripts": {
+    "selftest": "node selftest.mjs",
+    "check": "node check.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.59.1"
+  }
+}
