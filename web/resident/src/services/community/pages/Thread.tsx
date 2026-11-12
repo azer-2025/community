@@ -8,7 +8,7 @@ import { Avatar } from '../ui';
 
 const POLL_MS = 5000;
 
-/** 求助私信：求助人和来帮忙的邻居两个人看得到，手机号谁都看不到。开着的时候每 5 秒看一次有没有新消息。 */
+/** 需求私信：发需求的人和来接的人两个人看得到，手机号谁都看不到。开着的时候每 5 秒看一次有没有新消息。 */
 export default function Thread() {
   const id = Number(useParams().id);
   const [t, setT] = useState<ThreadT>();
@@ -67,7 +67,7 @@ export default function Thread() {
     try {
       await moveHelp(t.post.id, 'taken', { offer_id: t.id });
       setT(await getThread(id));
-      toast(`就请 ${t.other.nickname} 帮忙了`);
+      toast(`就请 ${t.other.nickname} 来接了`);
     } catch (e) {
       toast((e as Error).message, 'err');
     }
@@ -86,7 +86,7 @@ export default function Thread() {
             就选 TA
           </button>
         )}
-        {t.chosen && <em>{t.me_is_asker ? '已选 TA 帮忙' : '求助人选了你'}</em>}
+        {t.chosen && <em>{t.me_is_asker ? '已选 TA 来接' : '发需求的人选了你'}</em>}
       </div>
       <div className="r-scroll cm-msgs">
         <p className="cm-msgs-tip">只有你们两个人看得到，双方都看不到手机号。见面交接注意安全。</p>

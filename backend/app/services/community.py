@@ -158,7 +158,7 @@ def create_post(
         limit = IMAGES_MAX
     elif kind == "help":
         if help_kind not in HELP_KINDS:
-            raise HTTPException(400, "请选一个求助分类")
+            raise HTTPException(400, "请选一个需求分类")
         urgent = urgent_of(title, body)
         if urgent:
             raise HTTPException(409, URGENT_TIP[urgent])
@@ -383,11 +383,11 @@ def report(db: Session, me: Resident, post: CommunityPost, reason: str) -> bool:
 def offer(db: Session, me: Resident, post: CommunityPost) -> CommunityHelpOffer:
     """邻居点「我来帮」：开一条私信线（已经开过就用原来那条）。"""
     if post.kind != "help":
-        raise HTTPException(400, "这不是求助")
+        raise HTTPException(400, "这不是需求")
     if post.resident_id == me.id:
-        raise HTTPException(400, "这是你自己的求助")
+        raise HTTPException(400, "这是你自己发的需求")
     if post.status in ("solved", "closed"):
-        raise HTTPException(409, f"这条求助{HELP_STATUS[post.status]}")
+        raise HTTPException(409, f"这条需求{HELP_STATUS[post.status]}")
     line = db.scalars(
         select(CommunityHelpOffer).where(CommunityHelpOffer.post_id == post.id, CommunityHelpOffer.resident_id == me.id)
     ).first()
@@ -437,7 +437,7 @@ def send(db: Session, me: Resident, line: CommunityHelpOffer, post: CommunityPos
     if not body:
         raise HTTPException(400, "说点什么再发")
     if post.status == "closed":
-        raise HTTPException(409, "这条求助已关闭")
+        raise HTTPException(409, "这条需求已关闭")
     check_text(body)
     message = CommunityMessage(offer_id=line.id, resident_id=me.id, body=body)
     db.add(message)
@@ -476,7 +476,7 @@ def my_offers(db: Session, me: Resident) -> list[tuple[CommunityHelpOffer, Commu
 def move(db: Session, me: Resident, post: CommunityPost, to: str, helper_offer: int | None, thank: bool) -> None:
     """求助人改状态（HELP_FLOW）。选人要给私信线编号；解决时 thank=True 给帮忙的邻居 THANKS_POINTS 积分。"""
     if post.kind != "help" or post.resident_id != me.id:
-        raise HTTPException(403, "只有求助人能改")
+        raise HTTPException(403, "只有发需求的人能改")
     if (post.status, to) not in HELP_FLOW:
         raise HTTPException(409, f"现在「{HELP_STATUS[post.status]}」，不能改成「{HELP_STATUS.get(to, to)}」")
     if to == "taken":

@@ -1,0 +1,246 @@
+import { BadgeCheck, Clock3, Plus, Trash2, X, XCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Button, ErrorState, Loading, NavBar, useToast } from '../../../components';
+import { getOpcMeta, type OpcMeta, type StudioService, saveStudio } from '../opc-api';
+import { lookOf, tint } from './look';
+import { OPC } from './Pane';
+
+/**
+ * 我要入驻 / 改我的主页：工作室名、领域、简介、服务和价格、标签。提交后都是「审核中」，社区运营审核完发站内信。
+ * 已入驻的改了要重新审核（rules/opc.py 的 STUDIO_FLOW），提交前说清楚。
+ */
+export default function Join() {
+  const [meta, setMeta] = useState<OpcMeta>();
+  const [error, setError] = useState('');
+  const load = () => {
+    setError('');
+    getOpcMeta().then(setMeta, (e: Error) => setError(e.message));
+  };
+  useEffect(load, []);
+  const title = meta?.mine ? '我的工作室' : '入驻社区OPC';
+  return (
+    <div className="r-page op-page op-join">
+      <NavBar title={title} />
+      {error ? <ErrorState message={error} onRetry={load} /> : !meta ? <Loading /> : <Form meta={meta} />}
+    </div>
+  );
+}
+
+function Form({ meta }: { meta: OpcMeta }) {
+  const mine = meta.mine;
+  const lim = meta.limits;
+  const toast = useToast();
+  const nav = useNavigate();
+  const [name, setName] = useState(mine?.name ?? '');
+  const [field, setField] = useState(mine?.field ?? '');
+  const [intro, setIntro] = useState(mine?.intro ?? '');
+  const [services, setServices] = useState<StudioService[]>(mine?.services ?? [{ name: '', price: '' }]);
+  const [tags, setTags] = useState<string[]>(mine?.tags ?? []);
+  const [tag, setTag] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const filled = services.filter((s) => s.name.trim());
+  const missing = !name.trim()
+    ? '写工作室名'
+    : !field
+      ? '选一个领域'
+      : !intro.trim()
+        ? '写几句简介'
+        : !filled.length && '至少写一项服务';
+  const setService = (i: number, patch: Partial<StudioService>) =>
+    setServices((list) => list.map((s, k) => (k === i ? { ...s, ...patch } : s)));
+  const addTag = () => {
+    const t = tag.trim().slice(0, lim.tag);
+    if (t && !tags.includes(t) && tags.length < lim.tags) setTags([...tags, t]);
+    setTag('');
+  };
+
+  const submit = async () => {
+    if (missing) return toast(missing);
+    if (mine?.status === 'approved' && !window.confirm('改了主页要重新审核，审核期间先不展示，确定提交？')) return;
+    setBusy(true);
+    try {
+      const saved = await saveStudio({ name, field, intro, services: filled, tags });
+      toast('提交好了，社区运营审核完会发消息给你');
+      nav(`${OPC}/studio/${saved.id}`, { replace: true });
+    } catch (e) {
+      toast((e as Error).message, 'err');
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <div className="r-scroll">
+        {mine ? (
+          <Status status={mine.status} name={mine.status_name} reason={mine.reject_reason} />
+        ) : (
+          <section className="op-join-hero">
+            <h2>把你的本事亮出来</h2>
+            <p>
+              设计、编程、拍照、教课、做蛋糕……社区里的邻居就是你的第一批客户。审核通过后，邻居能在「社区OPC」里找到你，你也能接他们发的需求。
+            </p>
+            <ul>
+              <li>免费入驻</li>
+              <li>共享工位随便约</li>
+              <li>创业补贴有人帮你看</li>
+            </ul>
+          </section>
+        )}
+
+        <section className="op-card op-form">
+          <label className="op-field-in">
+            <span>工作室名</span>
+            <input
+              value={name}
+              maxLength={lim.name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="比如：晓林设计工作室"
+            />
+            <em>
+              {name.length}/{lim.name}
+            </em>
+          </label>
+
+          <div className="op-field-in">
+            <span>做哪一行</span>
+            <div className="op-fields">
+              {Object.entries(meta.fields).map(([k, label]) => {
+                const { icon: Icon, color } = lookOf(k);
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    className={field === k ? 'on' : ''}
+                    style={tint(color)}
+                    aria-pressed={field === k}
+                    onClick={() => setField(k)}
+                  >
+                    <Icon size={18} strokeWidth={1.9} />
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <label className="op-field-in">
+            <span>简介</span>
+            <textarea
+              value={intro}
+              maxLength={lim.intro}
+              rows={4}
+              onChange={(e) => setIntro(e.target.value)}
+              placeholder="做了几年、做过什么、有什么特别的，邻居看了才放心找你"
+            />
+            <em>
+              {intro.length}/{lim.intro}
+            </em>
+          </label>
+        </section>
+
+        <section className="op-card op-form">
+          <div className="op-h-row">
+            <h2 className="op-h">能做的服务</h2>
+            <small>
+              {services.length}/{lim.services}
+            </small>
+          </div>
+          {services.map((s, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 服务行没有编号，按位置增删
+            <div key={i} className="op-svc-row">
+              <input
+                value={s.name}
+                maxLength={lim.service_name}
+                onChange={(e) => setService(i, { name: e.target.value })}
+                placeholder="服务名，如：海报设计"
+              />
+              <input
+                value={s.price}
+                maxLength={lim.service_price}
+                onChange={(e) => setService(i, { price: e.target.value })}
+                placeholder="价格，如：200 元起"
+              />
+              {services.length > 1 && (
+                <button
+                  type="button"
+                  aria-label="删掉这项"
+                  onClick={() => setServices(services.filter((_, k) => k !== i))}
+                >
+                  <Trash2 size={17} />
+                </button>
+              )}
+            </div>
+          ))}
+          {services.length < lim.services && (
+            <button
+              type="button"
+              className="op-add"
+              onClick={() => setServices([...services, { name: '', price: '' }])}
+            >
+              <Plus size={16} />
+              再加一项
+            </button>
+          )}
+        </section>
+
+        <section className="op-card op-form">
+          <div className="op-h-row">
+            <h2 className="op-h">标签</h2>
+            <small>
+              {tags.length}/{lim.tags}，可不填
+            </small>
+          </div>
+          <div className="op-tags edit">
+            {tags.map((t) => (
+              <span key={t}>
+                {t}
+                <button type="button" aria-label={`去掉${t}`} onClick={() => setTags(tags.filter((x) => x !== t))}>
+                  <X size={12} />
+                </button>
+              </span>
+            ))}
+          </div>
+          {tags.length < lim.tags && (
+            <div className="op-tag-in">
+              <input
+                value={tag}
+                maxLength={lim.tag}
+                onChange={(e) => setTag(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
+                placeholder="如：当天出稿、上门服务"
+                enterKeyHint="done"
+              />
+              <button type="button" onClick={addTag} disabled={!tag.trim()}>
+                添加
+              </button>
+            </div>
+          )}
+        </section>
+        <p className="op-note">
+          提交后由社区运营审核，一般一个工作日内。主页只显示昵称和楼栋单元，不显示门牌号和手机号。
+        </p>
+      </div>
+      <div className="op-bar">
+        <Button block loading={busy} onClick={submit}>
+          {mine ? '提交修改' : '提交入驻申请'}
+        </Button>
+      </div>
+    </>
+  );
+}
+
+function Status({ status, name, reason }: { status: string; name: string; reason: string }) {
+  const Icon = status === 'approved' ? BadgeCheck : status === 'pending' ? Clock3 : XCircle;
+  return (
+    <section className={`op-card op-mine st-${status}`}>
+      <Icon size={20} />
+      <p>
+        {name}
+        {status === 'rejected' && `：${reason}`}
+        {status === 'pending' && '，可以继续改，改完再提交'}
+      </p>
+    </section>
+  );
+}
