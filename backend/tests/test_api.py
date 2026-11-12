@@ -1,7 +1,11 @@
+from datetime import datetime, timedelta
+
 import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.rules.eldercare import SOS_ESCALATE_AFTER
+from app.services import jobs
 
 PASSWORD = "Hys@2026"
 
@@ -54,8 +58,15 @@ def test_sos_creates_ticket_and_handle_closes_it(client):
     duty = login(client, "zhiban")
     before = client.get("/api/alerts/pulse", headers=duty).json()
     alert = client.post("/api/dev/sos", json={}, headers=duty).json()
-    assert alert["ticket_id"] and alert["status"] == "notified"
+    # 呼救先通知家属，30 秒没人确认才升级值班、建特急工单（D-138）
+    assert alert["ticket_id"] is None and alert["status"] == "notified"
     assert client.get("/api/alerts/pulse", headers=duty).json()["latest_id"] > before["latest_id"]
+    jobs.run(
+        "eldercare.escalate",
+        datetime.fromisoformat(alert["created_at"][:-1]) + SOS_ESCALATE_AFTER + timedelta(seconds=1),
+    )
+    alert = next(a for a in client.get("/api/alerts", headers=duty).json() if a["id"] == alert["id"])
+    assert alert["ticket_id"] and alert["status"] == "escalated"
     r = client.post(f"/api/alerts/{alert['id']}/handle", json={"outcome": "误触"}, headers=duty)
     assert r.json()["status"] == "handled"
     ticket = client.get(f"/api/tickets/{alert['ticket_id']}", headers=duty).json()
