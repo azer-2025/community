@@ -363,6 +363,9 @@ function DraftHead({ icon, color, title, sub }: { icon: ReactNode; color: string
   );
 }
 
+/** 草稿框按字数撑开（一行大约 17 个字），不在框里再滚 */
+const rowsFor = (text: string) => Math.min(8, Math.max(2, Math.ceil(text.length / 17)));
+
 const errorText = (e: unknown) => (e instanceof ApiError ? e.message : String(e));
 
 function ReviewDraft({ draft }: { draft: Extract<Draft, { kind: 'review_reply' }> }) {
@@ -398,7 +401,7 @@ function ReviewDraft({ draft }: { draft: Extract<Draft, { kind: 'review_reply' }
         <>
           <textarea
             className="mk-edit"
-            rows={3}
+            rows={rowsFor(text)}
             maxLength={300}
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -510,7 +513,7 @@ function NoticeDraft({ draft }: { draft: Extract<Draft, { kind: 'notice' }> }) {
         <>
           <textarea
             className="mk-edit"
-            rows={2}
+            rows={rowsFor(text)}
             maxLength={200}
             value={text}
             onChange={(e) => setText(e.target.value)}
