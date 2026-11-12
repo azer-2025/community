@@ -1,0 +1,173 @@
+# 页面自动检查（D-127）：PR 改到哪个端，就用演示数据起中台 + 运营端，把那个端的页面逐个打开、截图、检查，
+# 截图贴到 PR 评论里。检查项：白屏、页面脚本报错、控制台报错、接口 5xx、横向溢出、显示出滚动条、手机端文字贴边。
+# 改了 backend/、operator/backend/ 或检查本身，三个端都看（后端改动可能让任何页面出 500）。
+# 页面不用登记：从入口顺着导航链接找，见 .github/ui-check/check.mjs。本地重跑见 .github/ui-check/README.md。
+name: ui-check
+
+on:
+  pull_request:
+    paths:
+      - web/admin/**
+      - web/resident/**
+      - web/merchant/**
+      - backend/**
+      - operator/backend/**
+      - .github/ui-check/**
+      - .github/workflows/ui-check.yml
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write # 截图推到 ci-shots 分支
+  pull-requests: write # 在 PR 上写检查结果评论
+
+env:
+  HUB: http://127.0.0.1:8100
+  SHOTS_BRANCH: ci-shots
+
+jobs:
+  ui-check:
+    name: ui-check
+    # 固定版本：ubuntu-latest 已是 26.04，Playwright 1.59 还不支持，装浏览器会失败
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 看改了哪些端
+        id: apps
+        run: |
+          changed=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          echo "$changed"
+          if echo "$changed" | grep -Eq '^(backend|operator/backend|\.github/ui-check|\.github/workflows/ui-check\.yml)/?'; then
+            apps="admin resident merchant"
+          else
+            apps=$(echo "$changed" | sed -nE 's#^web/(admin|resident|merchant)/.*#\1#p' | sort -u | tr '\n' ' ')
+          fi
+          echo "要检查的端：$apps"
+          echo "list=$apps" >> "$GITHUB_OUTPUT"
+          echo "csv=$(echo $apps | tr ' ' ',')" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            operator/backend/requirements.txt
+      - run: python -m pip install -r backend/requirements.txt -r operator/backend/requirements.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            web/*/package-lock.json
+            .github/ui-check/package-lock.json
+
+      - name: 构建要检查的端
+        run: |
+          for app in ${{ steps.apps.outputs.list }}; do
+            echo "::group::web/$app"
+            (cd "web/$app" && npm ci && npm run build)
+            echo "::endgroup::"
+          done
+
+      - name: 装检查工具和浏览器
+        working-directory: .github/ui-check
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: 检查规则自测
+        working-directory: .github/ui-check
+        run: node selftest.mjs
+
+      # 中台 8100 + 运营端 8300（居民端生活助手、后台生活服务订单要转调运营端），都是空库 + 演示数据
+      - name: 起中台和运营端
+        run: |
+          mkdir -p /tmp/ui
+          (cd backend && DATABASE_URL=sqlite:////tmp/ui/hub.db python -m alembic upgrade head)
+          (cd backend && DATABASE_URL=sqlite:////tmp/ui/hub.db DEV_MODE=1 JOBS_ENABLED=0 \
+            nohup python -m uvicorn app.main:app --host 127.0.0.1 --port 8100 > /tmp/ui/hub.log 2>&1 &)
+          (cd operator/backend && OPERATOR_DB=sqlite:////tmp/ui/op.db HUB_URL=$HUB \
+            nohup python -m uvicorn app.main:app --host 127.0.0.1 --port 8300 > /tmp/ui/op.log 2>&1 &)
+          for i in $(seq 1 180); do
+            if grep -q "startup complete" /tmp/ui/hub.log && grep -q "startup complete" /tmp/ui/op.log; then
+              echo "两个服务都起来了（${i}s）"; exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::服务 3 分钟没起来"; tail -n 50 /tmp/ui/hub.log /tmp/ui/op.log; exit 1
+
+      - name: 逐页检查、截图
+        id: check
+        working-directory: .github/ui-check
+        # 检查不过也先往下走，把截图和问题贴到 PR 上，最后一步再按结果判红绿
+        run: |
+          set +e
+          node check.mjs --base $HUB --apps ${{ steps.apps.outputs.csv }} --out /tmp/ui/shots
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+
+      - name: 截图推到 ci-shots 分支
+        id: shots
+        if: always()
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test -f /tmp/ui/shots/result.json || { echo "没有检查结果，跳过"; exit 0; }
+          dir="pr-$PR/${SHA:0:7}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin "$SHOTS_BRANCH" >/dev/null; then
+            git fetch --depth 1 origin "$SHOTS_BRANCH"
+            git worktree add /tmp/ui/branch "origin/$SHOTS_BRANCH"
+          else
+            git worktree add --detach /tmp/ui/branch
+            git -C /tmp/ui/branch checkout --orphan "$SHOTS_BRANCH"
+            git -C /tmp/ui/branch rm -rfq .
+          fi
+          cd /tmp/ui/branch
+          rm -rf "pr-$PR"  # 同一个 PR 只留最新一次的截图
+          mkdir -p "$dir" && cp -r /tmp/ui/shots/* "$dir/"
+          git add -A && git commit -qm "chore: PR #$PR 页面检查截图 ${SHA:0:7}"
+          for i in 1 2 3; do
+            git push -q origin "HEAD:$SHOTS_BRANCH" && break
+            git pull -q --rebase origin "$SHOTS_BRANCH"
+          done
+          echo "base=https://github.com/${{ github.repository }}/blob/$SHOTS_BRANCH/$dir" >> "$GITHUB_OUTPUT"
+
+      - name: 结果写到 PR 评论
+        if: always() && steps.shots.outputs.base != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          node .github/ui-check/report.mjs /tmp/ui/shots/result.json "${{ steps.shots.outputs.base }}" "$SHA" > /tmp/ui/comment.md
+          cat /tmp/ui/comment.md >> "$GITHUB_STEP_SUMMARY"
+          id=$(gh api "repos/${{ github.repository }}/issues/$PR/comments" --paginate \
+            --jq '[.[] | select(.body | startswith("<!-- ui-check -->"))][0].id // empty')
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$id" -F body=@/tmp/ui/comment.md >/dev/null
+          else
+            gh pr comment "$PR" --body-file /tmp/ui/comment.md
+          fi
+
+      - name: 服务日志
+        if: always()
+        run: |
+          for f in /tmp/ui/hub.log /tmp/ui/op.log; do
+            if [ -f "$f" ]; then echo "== $f"; tail -n 80 "$f"; fi
+          done
+
+      # 检查步骤本身总是成功（set +e，先把结果贴出去），这里按它记下的退出码判红绿；它没跑到说明前面已经失败
+      - name: 判定
+        if: always() && steps.check.outcome == 'success'
+        run: |
+          test "${{ steps.check.outputs.code }}" = "0" || { echo "::error::有页面没通过检查，问题和截图见 PR 评论"; exit 1; }

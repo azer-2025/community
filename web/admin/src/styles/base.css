@@ -46,6 +46,13 @@
 * {
   box-sizing: border-box;
 }
+/* 所有滚动区都不显示滚动条（照样能滚），和居民端一致；CI 的页面检查（.github/ui-check）会查 */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
 body {
   margin: 0;
 }
