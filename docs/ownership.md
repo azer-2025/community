@@ -128,5 +128,6 @@
 | `backend/app/seed/__init__.py`、`seed/_common.py`、`backend/migrations/env.py`、`backend/tests/conftest.py`、`tests/rules_doc.py` | A |
 | `web/admin/src/` 的公共部分：`App.tsx`、`main.tsx`、`nav.ts`、`session.tsx`、`shell/`、`api/client.ts`、`components/`、`styles/base.css`、`format.ts`。页面放 `pages/<功能>/`，路由和菜单自动汇总，见 `web/admin/README.md` | B |
 | `web/resident/` 壳子（首页、路由、`manifest` 机制）、`web/merchant/` 壳子 | B |
+| `web/resident/src/components/PhotoPicker.tsx`（拍照组件）、`web/resident/src/api/uploads.ts`（居民端核心上传，D-129） | A |
 | `web/enterprise/` 壳子 | A |
 | `docs/mcp-tools/README.md`（通用约定与文件格式）、`docs/decisions/README.md`（编号段与模板） | A |

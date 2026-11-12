@@ -17,7 +17,7 @@
 
 规则（取消原因、催单间隔、评价期限与标签）以 `docs/rules/tickets.md` 为准，工具不另定。
 
-**create_ticket**：照片可以不传，居民只说一句「楼道灯坏了」也能建单。工单的 `house_id` 记报修人当前的房屋（网关注入的 `household_id`）；楼道、电梯这类公共区域报修，地点写在 `description` 里。分类取 `docs/rules/tickets.md` 的报修分类，紧急度取 `normal` / `urgent` / `critical`，判断不了填 `urgent`（D-014）；不合规则返回 `invalid_argument`，说明里列出能填的值。居民没绑定房屋（或现在绑的不是这套房），或者不是居民在对话，返回 `not_bound`。成功返回 `ticket_no`、`title`、`category`、`urgency`、处理时限 `due_at`（北京时间，带 `+08:00`：模型会把 `Z` 结尾的 UTC 时间直接当北京时间念给居民）。
+**create_ticket**：照片可以不传，居民只说一句「楼道灯坏了」也能建单；居民发了照片，`photos[]` 填对话里照片的编号（`file_id`，居民端先经 `POST /api/resident/uploads` 传好，D-129），最多 6 张，只能用这位居民自己传的、还没用来报修过的，否则返回 `invalid_argument`。工单的 `house_id` 记报修人当前的房屋（网关注入的 `household_id`）；楼道、电梯这类公共区域报修，地点写在 `description` 里。分类取 `docs/rules/tickets.md` 的报修分类，紧急度取 `normal` / `urgent` / `critical`，判断不了填 `urgent`（D-014）；不合规则返回 `invalid_argument`，说明里列出能填的值。居民没绑定房屋（或现在绑的不是这套房），或者不是居民在对话，返回 `not_bound`。成功返回 `ticket_no`、`title`、`category`、`urgency`、处理时限 `due_at`（北京时间，带 `+08:00`：模型会把 `Z` 结尾的 UTC 时间直接当北京时间念给居民）。
 
 **get_ticket**：师傅只给称呼（如「王师傅」），不给电话（D-014）；处理记录是时间、动作、说明的列表，按时间倒序。「能做的操作」是 `cancel`、`escalate`、`accept`、`return`、`rate` 中当前可做的几个，智能体据此决定提示居民什么；验收（`accept`、`return`）要看完工照片，智能体只回工单卡片，让居民在详情页操作，不提供验收工具。
 

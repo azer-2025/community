@@ -1,8 +1,21 @@
-import { Bot, CircleX, Clock3, Plus, RefreshCw, Search, Siren, UserRound, UserRoundCog, X } from 'lucide-react';
+import {
+  Bot,
+  ChevronLeft,
+  ChevronRight,
+  CircleX,
+  Clock3,
+  Plus,
+  RefreshCw,
+  Search,
+  Siren,
+  UserRound,
+  UserRoundCog,
+  X,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../api/client';
 import type { HouseOption } from '../../api/houses';
-import type { Ticket } from '../../api/tickets';
+import type { Ticket, TicketPhoto } from '../../api/tickets';
 import type { Worker } from '../../api/workers';
 import {
   Badge,
@@ -357,7 +370,7 @@ function TicketDrawer({
   const [t, setT] = useState<Ticket>();
   const [assigning, setAssigning] = useState(false);
   const [closing, setClosing] = useState(false);
-  const [photo, setPhoto] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<{ photos: TicketPhoto[]; index: number } | null>(null);
 
   useEffect(() => {
     api<Ticket>(`/api/tickets/${id}`).then(setT);
@@ -474,9 +487,13 @@ function TicketDrawer({
                   {e.note && <p>{e.note}</p>}
                   {e.photos.length > 0 && (
                     <div className="tl-photos">
-                      {e.photos.map((src, n) => (
-                        <button key={src} className="tl-photo" onClick={() => setPhoto(src)}>
-                          <img src={src} alt={`${e.action}照片 ${n + 1}`} />
+                      {e.photos.map((p, n) => (
+                        <button
+                          key={p.id}
+                          className="tl-photo"
+                          onClick={() => setViewing({ photos: e.photos, index: n })}
+                        >
+                          <img src={p.thumb} alt={`${e.action}照片 ${n + 1}`} loading="lazy" />
                         </button>
                       ))}
                     </div>
@@ -501,10 +518,13 @@ function TicketDrawer({
         )}
       </Presence>
       <Presence>
-        {photo && (
-          <Modal title="照片" onClose={() => setPhoto(null)} width={720}>
-            <img className="photo-full" src={photo} alt="处理记录照片" />
-          </Modal>
+        {viewing && (
+          <PhotoViewer
+            photos={viewing.photos}
+            index={viewing.index}
+            onIndex={(index) => setViewing({ ...viewing, index })}
+            onClose={() => setViewing(null)}
+          />
         )}
       </Presence>
       <Presence>
@@ -948,6 +968,51 @@ function NewTicket({ onClose, onCreated }: { onClose: () => void; onCreated: (t:
             onChange={(e) => setF({ ...f, description: e.target.value })}
           />
         </Field>
+      </div>
+    </Modal>
+  );
+}
+
+/** 看大图：左右键、两侧按钮切换同一条处理记录里的照片；大图没加载出来前先显示缩略图 */
+function PhotoViewer({
+  photos,
+  index,
+  onIndex,
+  onClose,
+}: {
+  photos: TicketPhoto[];
+  index: number;
+  onIndex: (index: number) => void;
+  onClose: () => void;
+}) {
+  const p = photos[index];
+  const many = photos.length > 1;
+  const go = (step: number) => onIndex((index + step + photos.length) % photos.length);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: go 每次渲染都是新的，只按当前张数和位置重新绑
+  useEffect(() => {
+    if (!many) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') go(-1);
+      if (e.key === 'ArrowRight') go(1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [index, many]);
+  return (
+    <Modal title={many ? `照片 ${index + 1} / ${photos.length}` : '照片'} onClose={onClose} width={760}>
+      <div className="photo-stage" style={{ aspectRatio: `${p.width} / ${p.height}` }}>
+        <img className="photo-thumb-bg" src={p.thumb} alt="" aria-hidden />
+        <img key={p.id} className="photo-full" src={p.url} alt={`照片 ${index + 1}`} />
+        {many && (
+          <>
+            <button className="photo-nav prev" onClick={() => go(-1)} aria-label="上一张">
+              <ChevronLeft size={22} />
+            </button>
+            <button className="photo-nav next" onClick={() => go(1)} aria-label="下一张">
+              <ChevronRight size={22} />
+            </button>
+          </>
+        )}
       </div>
     </Modal>
   );

@@ -1,0 +1,248 @@
+/* 拍照组件（A3-22）：三列方格，最后一格是「添加」；底部弹出选拍照还是相册；点开全屏看 */
+.pp-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-2);
+}
+.pp-tile,
+.pp-add {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: var(--r-m);
+}
+.pp-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  background: var(--fill);
+  animation: pp-in 0.24s var(--ease-out);
+}
+.pp-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: filter 0.2s;
+}
+.pp-tile.uploading img,
+.pp-tile.error img {
+  filter: brightness(0.55);
+}
+@keyframes pp-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+/* 进度环：conic-gradient 按 --p 角度画 */
+.pp-ring {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(#fff var(--p), rgb(255 255 255 / 0.28) 0);
+}
+.pp-ring span {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.45);
+  color: #fff;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.pp-fail {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  color: #fff;
+  font-size: var(--fs-small);
+}
+.pp-del {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.62);
+  color: #fff;
+}
+/* 手指点的范围比圆点大 */
+.pp-del::after {
+  content: '';
+  position: absolute;
+  inset: -10px;
+}
+.pp-add {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  border: 1.5px dashed rgb(0 0 0 / 0.18);
+  background: var(--bg);
+  color: var(--label2);
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+  transition:
+    background 0.15s,
+    transform 0.15s;
+}
+.pp-add:active {
+  background: var(--fill);
+  transform: scale(0.97);
+}
+.pp-hint {
+  margin: var(--sp-2) 0 0;
+  color: var(--label3);
+  font-size: var(--fs-small);
+}
+.pp-hint.err {
+  color: var(--red);
+}
+
+/* 底部弹出：拍照 / 从相册选 */
+.pp-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+.pp-mask.on {
+  pointer-events: auto;
+}
+.pp-scrim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgb(0 0 0 / 0.35);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.pp-mask.on .pp-scrim {
+  opacity: 1;
+}
+.pp-sheet {
+  position: absolute;
+  left: var(--sp-3);
+  right: var(--sp-3);
+  bottom: calc(var(--sp-3) + var(--safe-b));
+  display: grid;
+  gap: var(--sp-2);
+  transform: translateY(calc(100% + 40px));
+  transition: transform 0.32s var(--ease-out);
+}
+.pp-mask.on .pp-sheet {
+  transform: none;
+}
+.pp-sheet button {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  border: 0;
+  border-radius: var(--r-l);
+  background: var(--card);
+  color: var(--label);
+  font-size: var(--fs-body);
+}
+.pp-sheet button:first-child {
+  border-radius: var(--r-l) var(--r-l) 0 0;
+  margin-bottom: -7px;
+  box-shadow: 0 1px 0 var(--sep);
+}
+.pp-sheet button:nth-child(2) {
+  border-radius: 0 0 var(--r-l) var(--r-l);
+}
+.pp-sheet .pp-cancel {
+  font-weight: 600;
+}
+
+/* 全屏看照片 */
+.pp-view {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  background: #000;
+  animation: pp-fade 0.2s ease-out;
+}
+.pp-view > img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  animation: pp-fade 0.2s ease-out;
+}
+@keyframes pp-fade {
+  from {
+    opacity: 0;
+  }
+}
+.pp-view-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--sp-2)) var(--sp-2) var(--sp-2);
+  background: linear-gradient(rgb(0 0 0 / 0.5), transparent);
+  color: #fff;
+  font-size: var(--fs-sub);
+  font-variant-numeric: tabular-nums;
+}
+.pp-view-top button,
+.pp-view-nav {
+  width: var(--tap);
+  height: var(--tap);
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: #fff;
+}
+.pp-view-nav {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.14);
+}
+.pp-view-nav.prev {
+  left: var(--sp-2);
+}
+.pp-view-nav.next {
+  right: var(--sp-2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pp-img,
+  .pp-view,
+  .pp-view > img {
+    animation: none;
+  }
+  .pp-sheet,
+  .pp-scrim {
+    transition: none;
+  }
+}

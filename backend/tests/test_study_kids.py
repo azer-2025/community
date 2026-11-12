@@ -271,7 +271,7 @@ def test_recognize_fails(c, people, vision, reply, status, detail):
 def test_upload_rules(c, people):
     token = kids_token(c, people["parent"])
     r = upload(c, token, photo=JPEG + b"x" * (10 * 1024 * 1024))
-    assert (r.status_code, r.json()["detail"]) == (400, "文件不能超过 10 MB")
+    assert (r.status_code, r.json()["detail"]) == (413, "文件不能超过 10 MB")
     # 别的孩子的上传不能拿来用
     other = kids_token(c, people["other"])
     file_id = upload(c, other)

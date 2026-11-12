@@ -72,3 +72,7 @@ RATE_WITHIN = timedelta(days=7)
 GOOD_RATING_MIN = 4
 GOOD_TAGS = ["上门准时", "修得好", "态度好", "收拾干净", "讲得清楚"]
 BAD_TAGS = ["来得慢", "没修好", "态度不好", "没收拾干净", "没讲清楚"]
+
+# 报修照片（A3-20～A3-23，D-129）：居民报修一次最多带几张；看照片的临时链接多久失效
+REPAIR_PHOTOS_MAX = 6
+PHOTO_LINK_TTL = timedelta(minutes=30)

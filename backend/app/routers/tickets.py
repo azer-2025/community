@@ -47,7 +47,7 @@ class ResidentTicketIn(BaseModel):
     urgency: str
     title: str
     description: str = ""
-    photos: list[str] = []
+    photos: list[int] = Field(default=[], description="居民传好的照片 file_id（POST /api/resident/uploads）")
 
 
 class AssignIn(BaseModel):

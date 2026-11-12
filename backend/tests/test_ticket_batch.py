@@ -104,8 +104,7 @@ def test_batch_needs_editor_role(c):
 def test_events_carry_photos_and_reason(c):
     done = c.get("/api/tickets?status=done").json()
     events = [e for t in done[:10] for e in detail(c, t["id"])["events"]]
-    assert all(isinstance(e["photos"], list) for e in events)
-    assert any(e["action"] == "待验收" and e["photos"] for e in events)  # 演示数据里完工带照片
+    assert all(isinstance(e["photos"], list) for e in events)  # 照片的内容见 test_ticket_photos.py（D-129）
     reassigned = [e for t in c.get("/api/tickets?status=open").json() for e in detail(c, t["id"])["events"]]
     assert any(
         e["action"] == "改派" and e["note"].endswith("；居民要求换师傅") for e in reassigned
