@@ -1,0 +1,425 @@
+/* 报告解读（A，D-133）：只用 styles/base.css 的变量，类名带 rp- 前缀。 */
+
+.rp-page {
+  position: relative;
+}
+.rp-scroll {
+  padding-bottom: calc(96px + var(--safe-b));
+}
+.rp-tip {
+  margin: var(--sp-3) var(--sp-5) 0;
+  font-size: var(--fs-sub);
+  color: var(--label2);
+  line-height: 1.6;
+}
+.rp-note {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: flex-start;
+  margin: var(--sp-4) var(--sp-5) 0;
+  font-size: var(--fs-small);
+  color: var(--label3);
+  line-height: 1.6;
+}
+.rp-note svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* 看谁的 */
+.rp-who {
+  display: flex;
+  gap: var(--sp-2);
+  margin: var(--sp-3) var(--sp-4) 0;
+  overflow-x: auto;
+}
+.rp-who button {
+  flex: none;
+  min-height: 36px;
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--label2);
+  font-size: var(--fs-sub);
+}
+.rp-who button.on {
+  background: var(--brand);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* 首页说明 */
+.rp-intro {
+  margin: var(--sp-3) var(--sp-4) 0;
+  padding: var(--sp-5) var(--sp-4) var(--sp-4);
+  background: var(--card);
+  border-radius: var(--r-l);
+}
+.rp-intro h2 {
+  font-size: var(--fs-h1);
+  font-weight: 650;
+}
+.rp-intro p {
+  margin: var(--sp-2) 0 var(--sp-4);
+  font-size: var(--fs-sub);
+  color: var(--label2);
+  line-height: 1.6;
+}
+.rp-shoot {
+  text-decoration: none;
+}
+
+/* 报告列表 */
+.rp-list {
+  list-style: none;
+  margin: 0 var(--sp-4);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.rp-row {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: center;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--card);
+  border-radius: var(--r-l);
+  color: inherit;
+  text-decoration: none;
+}
+.rp-row:active {
+  background: var(--fill);
+}
+.rp-row-ic {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-m);
+  display: grid;
+  place-items: center;
+  background: var(--brand-t);
+  color: var(--brand);
+}
+.rp-row-tx {
+  flex: 1;
+  min-width: 0;
+}
+.rp-row-tx b {
+  display: block;
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+.rp-row-tx small {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-small);
+  color: var(--label3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rp-row-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  margin-top: var(--sp-2);
+}
+.rp-row-go {
+  flex: none;
+  color: var(--label3);
+}
+
+/* 拍报告 */
+.rp-shots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-2);
+  margin: var(--sp-4) var(--sp-4) 0;
+}
+.rp-shot,
+.rp-shot-add {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--r-m);
+  overflow: hidden;
+}
+.rp-shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.rp-shot-no {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: var(--fs-small);
+}
+.rp-shot-x {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  display: grid;
+  place-items: center;
+}
+.rp-shot-add {
+  border: 1.5px dashed var(--label3);
+  background: var(--card);
+  color: var(--label2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-sub);
+}
+.rp-wait {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: center;
+}
+.rp-wait .r-spinner {
+  border-color: var(--brand-t);
+  border-top-color: var(--brand);
+}
+.rp-wait b {
+  display: block;
+  font-size: var(--fs-body);
+}
+.rp-wait small {
+  color: var(--label3);
+  font-size: var(--fs-small);
+}
+.rp-actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + var(--safe-b));
+  background: var(--bg);
+  border-top: 1px solid var(--sep);
+}
+
+/* 详情 */
+.rp-head {
+  margin: var(--sp-3) var(--sp-4) 0;
+  padding: var(--sp-4);
+  background: var(--card);
+  border-radius: var(--r-l);
+}
+.rp-head-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.rp-ai {
+  padding: 0 var(--sp-2);
+  line-height: 22px;
+  border-radius: 11px;
+  background: var(--fill);
+  color: var(--label2);
+  font-size: var(--fs-small);
+}
+.rp-head h2 {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-title);
+  font-weight: 700;
+}
+.rp-sub {
+  margin-top: 2px;
+  font-size: var(--fs-sub);
+  color: var(--label2);
+}
+.rp-count {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: var(--sp-4);
+  border-top: 1px solid var(--sep);
+  padding-top: var(--sp-3);
+}
+.rp-count span {
+  text-align: center;
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.rp-count b {
+  display: block;
+  font-size: var(--fs-h1);
+  color: var(--label);
+}
+.rp-count .bad b {
+  color: var(--red);
+}
+.rp-urgent {
+  display: flex;
+  gap: var(--sp-3);
+  margin: var(--sp-3) var(--sp-4) 0;
+  padding: var(--sp-4);
+  border-radius: var(--r-l);
+  background: var(--red-t);
+  color: var(--red);
+}
+.rp-urgent svg {
+  flex: none;
+}
+.rp-urgent b {
+  display: block;
+  font-size: var(--fs-body);
+}
+.rp-urgent small {
+  display: block;
+  margin-top: var(--sp-1);
+  font-size: var(--fs-sub);
+  line-height: 1.5;
+}
+.rp-summary h3 {
+  font-size: var(--fs-h2);
+  font-weight: 600;
+}
+.rp-summary p {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-body);
+  line-height: 1.7;
+  color: var(--label);
+}
+.rp-rechecks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rp-rechecks li:first-child {
+  margin-top: 0;
+}
+.rp-recheck-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.rp-rechecks p {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-sub);
+  color: var(--label2);
+  line-height: 1.6;
+}
+.rp-ask {
+  width: auto;
+  margin: var(--sp-3) var(--sp-4) 0;
+  text-decoration: none;
+}
+.rp-items-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-right: var(--sp-4);
+}
+.rp-filter {
+  margin-top: var(--sp-4);
+  min-height: 32px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--label2);
+  font-size: var(--fs-small);
+}
+.rp-filter.on {
+  background: var(--brand-t);
+  color: var(--brand);
+  font-weight: 600;
+}
+.rp-items {
+  list-style: none;
+  margin: 0 var(--sp-4);
+  padding: 0;
+  background: var(--card);
+  border-radius: var(--r-l);
+  overflow: hidden;
+}
+.rp-item + .rp-item {
+  border-top: 1px solid var(--sep);
+}
+.rp-item-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border: 0;
+  background: none;
+  text-align: left;
+  color: inherit;
+}
+.rp-item-name {
+  flex: 1;
+  min-width: 0;
+}
+.rp-item-name b {
+  display: block;
+  font-size: var(--fs-body);
+  font-weight: 500;
+}
+.rp-item-name small,
+.rp-item-val small {
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.rp-item-val {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+.rp-item-val span {
+  font-size: var(--fs-body);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.rp-item.bad .rp-item-val span {
+  color: var(--red);
+}
+.rp-item-chev {
+  flex: none;
+  color: var(--label3);
+  transition: transform 0.2s var(--ease-out);
+}
+.rp-item-chev.on {
+  transform: rotate(180deg);
+}
+.rp-item-plain {
+  margin: 0 var(--sp-4) var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-m);
+  background: var(--bg);
+  font-size: var(--fs-sub);
+  color: var(--label2);
+  line-height: 1.6;
+}
+.rp-del {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--sp-5);
+}
+.rp-del .r-btn {
+  color: var(--red);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-item-chev {
+    transition: none;
+  }
+}

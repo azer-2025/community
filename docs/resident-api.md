@@ -126,6 +126,10 @@
 | 周边好店 | `/api/resident/shops` | B | `backend/app/routers/shops.py` |
 | 绑定房屋、照片上传（本文件「接口清单」的绑定三项、上传两项） | `/api/resident` | A | `backend/app/routers/resident.py` |
 | 附近商圈 | `/api/nearby` | A | `backend/app/routers/nearby.py` |
+| 慢病管理 | `/api/chronic` | A | `backend/app/routers/chronic.py` |
+| 报告解读 | `/api/report` | A | `backend/app/routers/report.py` |
+| 康复训练 | `/api/rehab` | A | `backend/app/routers/rehab.py` |
+| 健身教练 | `/api/fitness` | A | `backend/app/routers/fitness.py` |
 
 ## 请求与返回示例
 
