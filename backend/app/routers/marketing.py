@@ -14,7 +14,6 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import config
 from ..ai.client import AiError
 from ..db import get_db
 from ..models.marketing import MarketingContent
@@ -89,36 +88,9 @@ async def generate(body: GenerateIn, user: MerchantUser = Depends(owner), db: Se
     if any(i not in available for i in body.product_ids):
         raise HTTPException(404, "有商品不在本店")
     products = [available[i] for i in body.product_ids]
-    if not config.DEEPSEEK_API_KEY:
-        raise HTTPException(503, "文案生成暂时不能用，请稍后再试")
     brief = marketing.Brief(body.channel, body.tone, body.promo.strip(), body.points.strip(), body.product_ids)
-    try:
-        async with _client() as http:
-            drafts = await marketing.generate(
-                http, marketing.message(user.merchant, stores, products, brief), channel=body.channel
-            )
-    except httpx.HTTPError as e:
-        # 商户看到的只是「暂时不能用」；真实原因（连不上、余额不足、限流）记日志给运营方查
-        detail = e.response.text[:300] if isinstance(e, httpx.HTTPStatusError) else str(e)
-        logger.error("营销文案生成失败：%s %s", type(e).__name__, detail)
-        raise HTTPException(502, "文案生成暂时不能用，请稍后再试") from e
-    saved = []
-    for d in drafts:
-        c = MarketingContent(
-            merchant_id=user.merchant_id,
-            store_id=body.store_id,
-            channel=body.channel,
-            body=d["body"],
-            title=d["title"],
-            tags=d["tags"],
-            shots=d["shots"],
-            product_ids=body.product_ids,
-            brief={"tone": body.tone, "promo": brief.promo, "points": brief.points},
-            flagged=d["flagged"],
-            created_by=user.id,
-        )
-        db.add(c)
-        saved.append((c, d["hint"]))
+    async with _client() as http:
+        saved = await marketing.create_drafts(db, http, user, stores, products, brief, body.store_id)
     db.commit()
     return [content_out(c, hint, images=[]) for c, hint in saved]
 

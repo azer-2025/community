@@ -33,24 +33,28 @@ import {
   react,
   type ShopCard,
 } from './api';
-import { Avatar, Chips, Masonry, NoteCard, Stars, useEndReached } from './ui';
+import { OpcPane } from './opc/Pane';
+import { Chips, Masonry, NoteCard, Stars, useEndReached, usePaged } from './ui';
 
 export const ROOT = '/s/community';
 const TABS = [
   ['notes', '帖子'],
-  ['help', '求助'],
+  ['opc', '社区OPC'],
   ['nearby', '附近'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 const LAST_TAB = 'hys-community-tab';
 
 /**
- * 社区三个入口（D-118）：帖子（照小红书，双列瀑布流）、求助、附近（照大众点评）。
+ * 社区三个入口（D-118）：帖子（照小红书，双列瀑布流）、社区OPC（需求和一人公司主理人，D-124）、附近（照大众点评）。
  * 三栏左右滑切换（原生横向滚动 + 吸附，跟手），标签下面的横条跟着滑。每栏自己上下滚，切回来位置还在。
  * banner：放在帖子栏最上面的东西（演示页传物业通知进来）。bottomGap：底下有标签栏时留出空间。
  */
 export function Hub({ title, banner, bottomGap = 0 }: { title?: ReactNode; banner?: ReactNode; bottomGap?: number }) {
-  const [tab, setTab] = useState<Tab>(() => (sessionStorage.getItem(LAST_TAB) as Tab) || 'notes');
+  const [tab, setTab] = useState<Tab>(() => {
+    const last = sessionStorage.getItem(LAST_TAB);
+    return TABS.find(([k]) => k === last)?.[0] ?? 'notes';
+  });
   const [meta, setMeta] = useState<Meta>();
   const [nmeta, setNmeta] = useState<NearbyMeta>();
   const [error, setError] = useState('');
@@ -120,8 +124,8 @@ export function Hub({ title, banner, bottomGap = 0 }: { title?: ReactNode; banne
           <section className="cm-pane" aria-label="帖子">
             {meta && <Notes meta={meta} banner={banner} />}
           </section>
-          <section className="cm-pane" aria-label="求助">
-            {meta && <Helps meta={meta} />}
+          <section className="cm-pane" aria-label="社区OPC">
+            {meta && <OpcPane meta={meta} />}
           </section>
           <section className="cm-pane" aria-label="附近">
             {nmeta && <Nearby meta={nmeta} />}
@@ -130,57 +134,15 @@ export function Hub({ title, banner, bottomGap = 0 }: { title?: ReactNode; banne
       )}
       {tab !== 'nearby' && (
         <button
-          className={`cm-fab${tab === 'help' ? ' help' : ''}`}
-          onClick={() => nav(`${ROOT}/new?kind=${tab === 'help' ? 'help' : 'note'}`)}
+          className={`cm-fab${tab === 'opc' ? ' help' : ''}`}
+          onClick={() => nav(`${ROOT}/new?kind=${tab === 'opc' ? 'help' : 'note'}`)}
         >
-          {tab === 'help' ? <HandHeart size={20} /> : <Plus size={22} strokeWidth={2.4} />}
-          <span>{tab === 'help' ? '我要求助' : '发帖'}</span>
+          {tab === 'opc' ? <HandHeart size={20} /> : <Plus size={22} strokeWidth={2.4} />}
+          <span>{tab === 'opc' ? '发需求' : '发帖'}</span>
         </button>
       )}
     </div>
   );
-}
-
-/** 一栏的列表：第一页、翻页、出错重试 */
-function usePaged<T extends { id: number }>(
-  fetch: (before?: number) => Promise<{ items: T[]; next: number | null }>,
-  key: string,
-) {
-  const [items, setItems] = useState<T[]>();
-  const [next, setNext] = useState<number | null>(null);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const fetchRef = useRef(fetch);
-  fetchRef.current = fetch;
-  const first = useCallback(() => {
-    setError('');
-    setItems(undefined);
-    fetchRef.current().then(
-      (r) => {
-        setItems(r.items);
-        setNext(r.next);
-      },
-      (e: Error) => setError(e.message),
-    );
-  }, []);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: 筛选条件变了（key）重新拉第一页
-  useEffect(first, [key]);
-  const more = () => {
-    if (busy || next === null) return;
-    setBusy(true);
-    fetchRef.current(next).then(
-      (r) => {
-        setItems((list) => [...(list ?? []), ...r.items.filter((x) => !list?.some((y) => y.id === x.id))]);
-        setNext(r.next);
-        setBusy(false);
-      },
-      (e: Error) => {
-        setError(e.message);
-        setBusy(false);
-      },
-    );
-  };
-  return { items, setItems, next, error, first, more };
 }
 
 function Notes({ meta, banner }: { meta: Meta; banner?: ReactNode }) {
@@ -240,105 +202,6 @@ function MasonrySkeleton() {
         </div>
       ))}
     </div>
-  );
-}
-
-const STATUS_TONE: Record<string, string> = { open: 'blue', taken: 'orange', solved: 'green', closed: 'gray' };
-const KIND_ICON: Record<string, string> = {
-  borrow: '借',
-  hand: '帮',
-  ask: '问',
-  lost: '寻',
-  pickup: '取',
-  other: '其',
-};
-
-function Helps({ meta }: { meta: Meta }) {
-  const [status, setStatus] = useState('open');
-  const [kind, setKind] = useState('');
-  const nav = useNavigate();
-  const { items, next, error, first, more } = usePaged(
-    (before) => listPosts({ kind: 'help', status, help_kind: kind, before }),
-    `${status}:${kind}`,
-  );
-  const end = useEndReached(more, next !== null);
-  return (
-    <>
-      <div className="cm-help-filter">
-        <div className="cm-seg" role="tablist">
-          {[
-            ['open', '待帮忙'],
-            ['', '全部'],
-          ].map(([k, label]) => (
-            <button
-              key={k}
-              role="tab"
-              aria-selected={status === k}
-              className={status === k ? 'on' : ''}
-              onClick={() => setStatus(k)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <Chips
-          items={[['', '全部分类'], ...(Object.entries(meta.help_kinds) as [string, string][])]}
-          value={kind}
-          onChange={setKind}
-        />
-      </div>
-      {error && !items && <ErrorState message={error} onRetry={first} />}
-      {!items && !error && (
-        <div className="cm-helps">
-          {[0, 1, 2].map((i) => (
-            <i key={i} className="sk cm-help-sk" />
-          ))}
-        </div>
-      )}
-      {items?.length === 0 && <p className="cm-empty">{status === 'open' ? '现在没有等人帮忙的求助' : '还没有求助'}</p>}
-      <div className="cm-helps">
-        {items?.map((c, i) => (
-          <button
-            type="button"
-            key={c.id}
-            className="cm-help"
-            style={{ '--i': Math.min(i, 8) } as React.CSSProperties}
-            onClick={() => nav(`${ROOT}/post/${c.id}`)}
-          >
-            <header>
-              <span className={`cm-kind k-${c.help_kind}`}>
-                <b>{KIND_ICON[c.help_kind]}</b>
-                {c.help_kind_name}
-              </span>
-              <span className={`cm-status t-${STATUS_TONE[c.status]}`}>{c.status_name}</span>
-            </header>
-            <div className="cm-help-main">
-              <div>
-                <h3>{c.title}</h3>
-                {c.excerpt && <p>{c.excerpt}</p>}
-              </div>
-              {c.cover && <img src={c.cover.url} alt="" loading="lazy" />}
-            </div>
-            <footer>
-              <Avatar person={c.author} size={20} />
-              <span className="cm-who">
-                {c.author.nickname} · {c.author.where}
-              </span>
-              <time>{ago(c.created_at)}</time>
-              {c.comments > 0 && (
-                <span className="cm-help-c">
-                  <MessageCircle size={13} />
-                  {c.comments}
-                </span>
-              )}
-            </footer>
-          </button>
-        ))}
-      </div>
-      <div ref={end} className="cm-end">
-        {items && items.length > 0 && (next === null ? '没有更多了' : '加载中…')}
-      </div>
-    </>
   );
 }
 

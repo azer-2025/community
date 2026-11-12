@@ -1,5 +1,9 @@
-# AI 店长智能体：商户端首页对话，店长、店员问经营数据（B4-49，D-216）
+# AI 店长智能体：商户端首页对话，店长、店员问经营数据，店长让它连着办事（B4-49，D-216、D-217）
 # 工具在 hys-shop（docs/mcp-tools/shop.md，mcp/hys_shop/）：网关从商户令牌注入商户账号，工具只查这个账号能看的门店。
+# 写类工具只写草稿（评价回复、营销文案、店内通知），商户在商户端点确认才发出去。
 # 评测（python -m app.agent.evalrun shop-manager）自带这几个工具，返回 agents/evals/shop-manager-data.json 里固定的一份演示数据。
 name = "AI 店长"
-tools = ["my_stores", "sales_summary", "today_orders", "product_ranking", "restock_advice", "staffing_advice"]
+tools = [
+  "my_stores", "sales_summary", "today_orders", "product_ranking", "restock_advice", "staffing_advice",
+  "list_reviews", "product_info", "draft_review_reply", "draft_marketing", "revise_marketing", "draft_staff_notice",
+]

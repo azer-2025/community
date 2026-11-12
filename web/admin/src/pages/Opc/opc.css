@@ -1,0 +1,161 @@
+/* 后台「社区OPC」（D-124）：样式用 op- 前缀 */
+.op-tabs {
+  margin-bottom: 16px;
+}
+.op-count {
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--label3);
+}
+.op-count b {
+  color: var(--orange);
+}
+.op-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+}
+.op-studio-a {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border-top: 3px solid transparent;
+}
+.op-studio-a.st-pending {
+  border-top-color: var(--orange);
+}
+.op-studio-a.st-approved {
+  border-top-color: var(--green);
+}
+.op-studio-a.st-rejected {
+  border-top-color: var(--red);
+}
+.op-studio-a header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.op-studio-a h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+.op-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--label3);
+}
+.op-intro-a {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--label2);
+}
+.op-svcs-a {
+  list-style: none;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--fill2);
+}
+.op-svcs-a li {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  font-size: 13px;
+}
+.op-svcs-a b {
+  font-weight: 600;
+  color: var(--brand);
+}
+.op-tags-a {
+  font-size: 12px;
+  color: var(--label3);
+}
+.op-reason {
+  font-size: 13px;
+  color: var(--red);
+}
+.op-studio-a footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--sep);
+}
+.op-studio-a footer small,
+.op-dim {
+  font-size: 12px;
+  color: var(--label3);
+}
+.op-acts {
+  display: flex;
+  gap: 8px;
+}
+.op-modal-tip {
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: var(--label3);
+}
+.op-reason-in {
+  width: 100%;
+  resize: vertical;
+}
+.op-table-card {
+  padding: 0;
+  overflow: hidden;
+}
+.op-events-a {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 16px;
+}
+.op-event-a {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+}
+.op-event-a header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.op-event-a h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+.op-bar-a {
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--fill);
+}
+.op-bar-a i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--brand);
+}
+.op-event-a footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.op-signups {
+  margin: 0;
+  padding: 8px 0 0 18px;
+  border-top: 1px solid var(--sep);
+}
+.op-signups li {
+  display: grid;
+  grid-template-columns: 80px 1fr auto;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 13px;
+}
