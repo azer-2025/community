@@ -100,9 +100,14 @@ def test_revisit_channel_only_by_system():
 def test_sat_api(client, operator):
     ov = client.get("/api/sat/overview", headers=operator).json()
     assert ov["lines"]["home"]["count"] > 0 and ov["nps"]["answered"] > 0 and len(ov["weeks"]) == 8
+    with SessionLocal() as db:  # 自己造一条刚生成的回访：演示数据里有没有「没打的」看当时几点，不能指望
+        s = _rate(db, 3, "师傅来晚了半小时")  # 3 星：只生成回访；2 星及以下会直接挂到差评工单上
+        fresh = db.scalar(select(Revisit).where(Revisit.survey_id == s.id)).id
+        db.commit()
     rows = client.get("/api/sat/revisits", headers=operator).json()
-    assert any(r["status"] == "new" for r in rows) and any(r["outcome"] == "ticket_done" for r in rows)
-    new = next(r for r in rows if r["status"] == "new")
+    assert any(r["outcome"] == "ticket_done" for r in rows)  # 演示数据里回访转的工单办结后回访跟着关
+    new = next(r for r in rows if r["id"] == fresh)
+    assert new["status"] == "new"
     r = client.post(
         f"/api/sat/revisits/{new['id']}/call",
         json={"reached": True, "outcome": "explained", "result": "解释清楚了"},
