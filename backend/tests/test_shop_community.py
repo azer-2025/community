@@ -284,3 +284,11 @@ def test_seeded_community(c, people, tmp_path, monkeypatch):
             for pid in ids:
                 community.remove(db, db.get(CommunityPost, pid))
             db.commit()
+
+
+def test_seed_texts_pass_checks():
+    """演示数据的帖子、评论也过违禁词（和真发帖同一张表），演示库里不出现发不出去的内容。"""
+    from app.seed import shop as seed
+
+    for row in (*seed.STORE_POSTS, *seed.MENTIONS):
+        community.check_text(row[2], row[3], *(t for pair in row[6] for t in pair if t))

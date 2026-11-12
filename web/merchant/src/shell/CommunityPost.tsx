@@ -186,7 +186,7 @@ export function CommunityPost({ back }: { back: () => void }) {
             ))}
           </div>
           {post.by_store && (
-            <button className="dm-btn dm-btn-l dm-full mc-pd-del" onClick={dropPost}>
+            <button className="dm-btn dm-btn-l mc-pd-del" onClick={dropPost}>
               {sure ? '再点一次，删掉这条动态和下面的评论' : '删除这条动态'}
             </button>
           )}
