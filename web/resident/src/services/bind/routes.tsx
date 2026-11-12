@@ -3,7 +3,7 @@ import './bind.css';
 import Bind from './pages/Bind';
 import Result from './pages/Result';
 
-/** 绑定房屋（A，D-127）：/s/bind/ 填写（?mode=add 再添一套房），/s/bind/result 绑定结果。 */
+/** 绑定房屋（A，D-128）：/s/bind/ 填写（?mode=add 再添一套房），/s/bind/result 绑定结果。 */
 export default function BindRoutes() {
   return (
     <Routes>

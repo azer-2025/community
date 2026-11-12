@@ -1,7 +1,7 @@
-"""居民绑定房屋（D-127）：台账核对没通过的记录 resident_bind_fail。
+"""居民绑定房屋（D-128）：台账核对没通过的记录 resident_bind_fail。
 
 Revision ID: 0040
-Revises: 0037
+Revises: 0039
 Create Date: 2026-11-12 18:00:00
 
 """
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0040"
-down_revision: str | Sequence[str] | None = "0037"
+down_revision: str | Sequence[str] | None = "0039"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

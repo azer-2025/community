@@ -1,6 +1,6 @@
 # 居民绑定房屋规则
 
-> 来源 D-127（计划表 A3-13～A3-19），按居民端原型「绑定房屋」Q5～Q7 定；物业电话待物业确认。代码里对应 `backend/app/rules/resident.py`，谁改规则谁在同一个 PR 里两边一起改；`backend/tests/test_rules_resident.py` 比对两边。
+> 来源 D-128（计划表 A3-13～A3-19），按居民端原型「绑定房屋」Q5～Q7 定；物业电话待物业确认。代码里对应 `backend/app/rules/resident.py`，谁改规则谁在同一个 PR 里两边一起改；`backend/tests/test_rules_resident.py` 比对两边。
 
 ## 台账核对
 

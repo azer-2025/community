@@ -1,4 +1,4 @@
-"""hys-identity 契约测试（A3-17～A3-19，D-127）：get_current_resident 已绑定 / 没绑定、list_my_houses 当前这套在前、
+"""hys-identity 契约测试（A3-17～A3-19，D-128）：get_current_resident 已绑定 / 没绑定、list_my_houses 当前这套在前、
 没绑定（会话里没有居民、台账里没绑定、换了房）返回 not_bound 和引导文案、没经网关直接报错。"""
 
 import pytest

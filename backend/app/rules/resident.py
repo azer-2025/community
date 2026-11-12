@@ -1,4 +1,4 @@
-"""居民绑定房屋规则（docs/rules/resident.md，D-127）：台账核对的次数限制、物业电话、没绑定时的提示。"""
+"""居民绑定房屋规则（docs/rules/resident.md，D-128）：台账核对的次数限制、物业电话、没绑定时的提示。"""
 
 from datetime import timedelta
 

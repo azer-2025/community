@@ -9,7 +9,7 @@
 
 待实现：`get_household`、`check_consent`
 
-都按网关注入的 `user_id`、`household_id` 取，只返回本人和当前房屋的信息（D-127，A3-17～A3-19）。一人可以绑定多套房（D-017），`household_id` 是居民当前选的那套；名下房屋数大于 1 时，智能体先确认居民说的是哪套房，不是当前这套就提示居民切换房屋，不替居民切换。
+都按网关注入的 `user_id`、`household_id` 取，只返回本人和当前房屋的信息（D-128，A3-17～A3-19）。一人可以绑定多套房（D-017），`household_id` 是居民当前选的那套；名下房屋数大于 1 时，智能体先确认居民说的是哪套房，不是当前这套就提示居民切换房屋，不替居民切换。
 
 **get_current_resident**：管家开口前先调它，知道怎么称呼、是不是已经绑定。没绑定不算出错，返回 `{"bound": false, "message": 引导文案, "link": "/s/bind/"}`，智能体把引导文案告诉居民并给绑定页链接；已绑定返回 `{"bound": true, "name", "phone_tail", "relation", "house": {"id", "building", "unit", "room", "address"}, "house_count"}`。手机号只给后四位。
 

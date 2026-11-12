@@ -1,4 +1,4 @@
-"""hys-identity 身份与授权：管家知道在和谁说话、是不是已经绑定、绑了哪几套房（docs/mcp-tools/identity.md，A3-17～A3-19，D-127）。
+"""hys-identity 身份与授权：管家知道在和谁说话、是不是已经绑定、绑了哪几套房（docs/mcp-tools/identity.md，A3-17～A3-19，D-128）。
 
 启动：cd mcp && python -m hys_identity.server    → http://127.0.0.1:8203/mcp
 """

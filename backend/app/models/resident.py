@@ -1,4 +1,4 @@
-"""居民绑定房屋（A，D-127）：台账核对没通过的记录，按手机号限次数（docs/rules/resident.md）。
+"""居民绑定房屋（A，D-128）：台账核对没通过的记录，按手机号限次数（docs/rules/resident.md）。
 
 居民和房屋本身在 models/houses.py（B 的台账），绑定成功就是把台账里那条居民记为 activated。
 """

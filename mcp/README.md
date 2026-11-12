@@ -10,7 +10,7 @@ mcp/
   hello/                # 样例：echo、now 两个工具，联调用
   hys/                  # 各业务 MCP 共用：身份（identity）、返回格式（result）、调中台（backend）、契约测试工具（testing）
   conftest.py           # 契约测试夹具：测试库（backend）、测试库里的居民身份（resident）
-  hys_identity/         # 8203；身份与授权 get_current_resident、list_my_houses（A3-17～A3-19，D-127）
+  hys_identity/         # 8203；身份与授权 get_current_resident、list_my_houses（A3-17～A3-19，D-128）
   hys_ticket/           # 8202；W2 建单 create_ticket（A2-23～A2-25），查进度、取消、催单、评价归 B
   hys_album/            # 8231；AI 相册 search_photos（A4-35，D-120）
   hys_policy/           # 8212；W3 惠民政策 search_policy、match_policy（B3-47，B）
