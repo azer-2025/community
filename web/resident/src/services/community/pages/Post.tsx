@@ -130,7 +130,7 @@ function Detail({
   ) => {
     try {
       setPost(await moveHelp(post.id, to, extra));
-      toast(to === 'solved' ? (extra.thank ? '已解决，谢谢邻居！对方得了 10 积分' : '已解决') : '改好了');
+      toast(to === 'solved' ? (extra.thank ? '已解决，谢谢！对方得了 10 积分' : '已解决') : '改好了');
     } catch (e) {
       toast((e as Error).message, 'err');
     }
@@ -246,7 +246,7 @@ function Detail({
             {help && !post.mine && post.status !== 'solved' && post.status !== 'closed' ? (
               <Button className="cm-helpme" onClick={helpMe}>
                 <HandHeart size={18} />
-                {post.my_offer ? '继续私信' : '我来帮'}
+                {post.my_offer ? '继续私信' : '我来接'}
               </Button>
             ) : (
               <>
@@ -403,7 +403,7 @@ function Gallery({ post, onDouble, burst }: { post: PostT; onDouble: () => void;
   );
 }
 
-/** 求助：求助人看来帮忙的邻居、选人、解决；别人看有几个人来帮了 */
+/** 需求（原来的求助，D-124）：发需求的人看来接的人、选人、解决；别人看有几个人来接了 */
 function HelpPanel({
   post,
   onMove,
@@ -421,19 +421,19 @@ function HelpPanel({
       <section className="cm-hp">
         <p>
           {post.status === 'solved'
-            ? `已经解决了${post.helper ? `，${post.helper.nickname} 帮的忙` : ''}`
+            ? `已经解决了${post.helper ? `，${post.helper.nickname} 接的单` : ''}`
             : post.offer_count
-              ? `已经有 ${post.offer_count} 位邻居说要来帮`
-              : '还没有人来帮，你可以第一个'}
+              ? `已经有 ${post.offer_count} 人说要来接`
+              : '还没有人来接，你可以第一个'}
         </p>
-        <small>点「我来帮」会和求助人开一个私信，双方都看不到手机号。</small>
+        <small>点「我来接」会和发需求的人开一个私信，双方都看不到手机号。主理人、邻居都能接。</small>
       </section>
     );
   }
   return (
     <section className="cm-hp mine">
-      <h2>来帮忙的邻居（{post.offers?.length ?? 0}）</h2>
-      {post.offers?.length === 0 && <p>还没有人回应，邻居们看到会来的。</p>}
+      <h2>来接的人（{post.offers?.length ?? 0}）</h2>
+      {post.offers?.length === 0 && <p>还没有人回应，邻居和主理人看到会来的。</p>}
       {post.offers?.map((o) => {
         const chosen = post.helper?.id === o.helper.id;
         return (
@@ -469,14 +469,14 @@ function HelpPanel({
             <Button
               block
               kind="ghost"
-              onClick={() => window.confirm('不需要帮忙了？关闭后邻居就不会再来帮了') && onMove('closed')}
+              onClick={() => window.confirm('不需要了？关闭后就不会再有人来接了') && onMove('closed')}
             >
               不需要了，关闭
             </Button>
           )}
         </div>
       )}
-      {post.status === 'solved' && <p className="cm-solved">已解决{post.thanked ? '，已经感谢过帮忙的邻居' : ''}</p>}
+      {post.status === 'solved' && <p className="cm-solved">已解决{post.thanked ? '，已经感谢过接单的人' : ''}</p>}
     </section>
   );
 }

@@ -1,4 +1,5 @@
 import { api } from './client';
+import type { Content } from './marketing';
 
 /** 周边好店订单（D-215，docs/rules/shop.md「订单状态」）：居民在居民端下单，商户在这里接单 */
 export type OrderStatus = 'new' | 'making' | 'ready' | 'done' | 'cancelled';
@@ -206,14 +207,102 @@ export const getManual = (storeId: number, day: string) =>
 export const putManual = (body: Manual & { store_id: number }) =>
   api<{ id: number; day: string; items: number }>('/api/merchant/shop/manual', { method: 'PUT', json: body });
 
-/** 和 AI 店长对话（B4-49）：只带回之前的问答文字 */
-export interface Said {
-  role: 'user' | 'assistant';
-  content: string;
+/** 几星及以下算差评（docs/rules/shop.md「评价」） */
+export const LOW_STARS = 3;
+
+/** 居民的一条评价（D-217）：不给名字和手机号，只给楼栋 */
+export interface ReviewItem {
+  id: number;
+  store_id: number;
+  store: string;
+  stars: number;
+  /** 3 星及以下 */
+  low: boolean;
+  text: string;
+  items: string[];
+  order_no: string;
+  order_day: string;
+  who: string;
+  created_at: string;
+  reply: string;
+  reply_at: string | null;
+  /** AI 店长拟的回复，还没确认 */
+  draft: string;
+  draft_at: string | null;
 }
 
-export const chat = (text: string, history: Said[]) =>
-  api<{ text: string; trace_id: string; tools: string[] }>('/api/merchant/shop/chat', {
-    method: 'POST',
-    json: { text, history },
-  });
+export interface ReviewSummary {
+  count: number;
+  avg: number | null;
+  low: number;
+  low_unreplied: number;
+  days: number | null;
+}
+
+export const getReviews = (q: { stars_max?: number; unreplied?: boolean; store_id?: number } = {}) => {
+  const p = new URLSearchParams();
+  if (q.stars_max) p.set('stars_max', String(q.stars_max));
+  if (q.unreplied) p.set('unreplied', 'true');
+  if (q.store_id) p.set('store_id', String(q.store_id));
+  return api<{ summary: ReviewSummary; items: ReviewItem[] }>(`/api/merchant/shop/reviews?${p}`);
+};
+export const replyReview = (id: number, text: string) =>
+  api<ReviewItem>(`/api/merchant/shop/reviews/${id}/reply`, { method: 'POST', json: { text } });
+
+/** 店长发给店员的店内通知（D-217）：AI 店长写草稿，店长点发送才发 */
+export interface StaffNotice {
+  id: number;
+  store_id: number | null;
+  store: string;
+  text: string;
+  status: 'draft' | 'sent';
+  /** 会收到的店员 */
+  to: string[];
+  created_at: string;
+  sent_at: string | null;
+}
+
+export const getNotices = () => api<StaffNotice[]>('/api/merchant/shop/notices');
+export const editNotice = (id: number, text: string) =>
+  api<StaffNotice>(`/api/merchant/shop/notices/${id}`, { method: 'PUT', json: { text } });
+export const sendNotice = (id: number) => api<StaffNotice>(`/api/merchant/shop/notices/${id}/send`, { method: 'POST' });
+export const dropNotice = (id: number) => api<void>(`/api/merchant/shop/notices/${id}`, { method: 'DELETE' });
+
+/** AI 店长这句话写过的草稿：商户点确认才发出去 */
+export type Draft =
+  | { kind: 'review_reply'; id: number; review: ReviewItem }
+  | { kind: 'marketing'; id: number; content: Content }
+  | { kind: 'notice'; id: number; notice: StaffNotice };
+
+export interface ChatOut {
+  /** 这段对话的编号，下一句带上接着说 */
+  chat_id: number;
+  text: string;
+  trace_id: string;
+  tools: string[];
+  /** 查了什么（中文名） */
+  steps: string[];
+  drafts: Draft[];
+}
+
+/** 和 AI 店长对话（B4-49、D-217）：对话存在中台，带 chat_id 接着说；不带是新对话 */
+export const chat = (text: string, chatId: number | null) =>
+  api<ChatOut>('/api/merchant/shop/chat', { method: 'POST', json: { text, chat_id: chatId } });
+
+/** 商品管理（D-218）：店长按门店管，不删除，不卖了就下架 */
+export interface Product {
+  id: number;
+  store_id: number;
+  name: string;
+  category: string;
+  price_fen: number | null;
+  active: boolean;
+}
+
+export const getProducts = (storeId: number) => api<Product[]>(`/api/merchant/shop/products?store_id=${storeId}`);
+export const addProduct = (body: { store_id: number; name: string; category: string; price_fen: number | null }) =>
+  api<Product>('/api/merchant/shop/products', { method: 'POST', json: body });
+export const editProduct = (
+  id: number,
+  body: { name?: string; category?: string; price_fen?: number; active?: boolean },
+) => api<Product>(`/api/merchant/shop/products/${id}`, { method: 'PUT', json: body });

@@ -99,7 +99,8 @@
 | 银发守护 | A（报平安）、B（老人档案） | `eldercare` | `mcp/hys_eldercare/` | 居民端 `services/eldercare/`（D-200） | — |
 | 物业缴费 | A | `bills` | `mcp/hys_bills/` | 居民端 `services/bills/` | — |
 | 支付 | A | `payments` | — | — | — |
-| 邻里社区（帖子、求助） | A | `community` | — | 居民端 `services/community/`，演示页「社区」 | — |
+| 邻里社区（帖子、需求） | A | `community` | — | 居民端 `services/community/`，演示页「社区」 | — |
+| 社区 OPC（主理人入驻、共享空间、活动、扶持政策） | A | `opc` | — | 居民端 `services/community/`（社区OPC 一栏、`opc/` 下各页），后台 `pages/Opc/` | — |
 | 附近商圈 | A | `nearby` | — | 居民端 `services/community/`（附近一栏、店铺页） | — |
 | 消息通知、定时任务（公共底座） | A | `notify`、`jobs` | — | 居民端「消息」接口 `/api/notify/inbox`、页面 `services/inbox/`（首页抽屉「通知」里显示未读条数，D-123）；后台接口 `/api/jobs`、`/api/notify/logs` | — |
 | 企业端、企业知识库、办公助手 | A | `enterprise`、`enterprise_kb`、`office` | — | `web/enterprise/`（壳子与 `services/kb/`、`services/office/`） | — |

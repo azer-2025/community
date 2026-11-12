@@ -39,3 +39,8 @@ def test_categories():
 )
 def test_credit_code(code, ok):
     assert rules.credit_code_ok(code) is ok
+
+
+def test_staff():
+    text = DOC.section("门店与店员")
+    assert f"最多 {rules.CLERKS_MAX} 个在用的店员账号，名字 {rules.NAME_MAX} 字以内" in text

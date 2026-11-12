@@ -27,7 +27,7 @@
 .cm-tabs {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(3, 64px);
+  grid-template-columns: repeat(3, 80px);
   height: 100%;
 }
 .cm-tabs button {
@@ -49,7 +49,7 @@
   position: absolute;
   left: 0;
   bottom: 5px;
-  width: 64px;
+  width: 80px;
   display: flex;
   justify-content: center;
   pointer-events: none;
@@ -430,7 +430,7 @@ button.cm-help {
   margin: -4px 0;
 }
 
-/* ---------- 求助 ---------- */
+/* ---------- 需求（原来的求助，社区OPC 一栏里，D-124） ---------- */
 .cm-help-filter {
   position: sticky;
   top: 0;
