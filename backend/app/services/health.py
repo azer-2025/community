@@ -2,7 +2,7 @@
 
 症状自查（`ask`）：每句先查危急症状（命中直接给整屏拨 120 的提示，不问模型），再交给导诊模型；每条 AI 回答由代码
 附上「仅供参考」（`ai_message`），不靠提示词。模型拿不准的，回答里带「请家庭医生看看」（`handoff_of`），居民点了
-生成转家庭医生的请求（`refer`）。
+生成转家庭医生的请求（`refer`）。说到危急症状的通知家属（`sos`，A3-48），同一位居民 30 分钟内只通知一次。
 健康信息单独同意（A4-45）：同意过的才把对话存进库；没同意的对话只在居民手机上，每轮由页面把前面的对话带上来，
 中台用完就丢。撤回同意时已存的对话和摘要一起删。对话 30 天后由定时任务删掉（`purge`，A4-46）。
 预约（A4-42～A4-44）：只约本中心医生的号，每 30 分钟 2 个；中心确认、改时间（居民同意才算，不同意就取消）、
@@ -26,6 +26,7 @@ from ..models.health import (
     HealthReferral,
     HealthShift,
     HealthSigning,
+    HealthSos,
 )
 from ..models.houses import Resident
 from ..models.staff import Staff
@@ -58,6 +59,7 @@ def revoke(db: Session, me: Resident) -> int:
     """撤回同意：删同意记录和已保存的全部对话、摘要（D-102）。随预约交的摘要跟预约单走，不删。返回删了几条对话。"""
     n = db.scalar(select(func.count()).select_from(HealthChat).where(HealthChat.resident_id == me.id)) or 0
     db.execute(delete(HealthChat).where(HealthChat.resident_id == me.id))
+    db.execute(delete(HealthSos).where(HealthSos.resident_id == me.id))
     db.execute(delete(HealthConsent).where(HealthConsent.resident_id == me.id))
     db.commit()
     return n
@@ -108,6 +110,52 @@ def ai_message(text: str, *, triage: dict | None = None, emergency: str = "", un
 def emergency_message(kind: str) -> dict:
     title, advice, _ = rules.EMERGENCY[kind]
     return ai_message(f"{title}。{advice}。", emergency=kind)
+
+
+# ---- 危急时通知家属（A3-48，D-102、D-125）----
+
+
+def family_of(db: Session, patient: Resident) -> list[tuple[Resident | None, str]]:
+    """危急时通知谁：老人档案里登记的家属联系人（绑定过居民端的给居民记录，没绑定的只有手机号）；
+    没登记家属联系人的，通知同户的其他人。返回 (居民或 None, 手机号)。"""
+    contacts = elders.family_contacts(db, patient.id)
+    if not contacts:
+        return [(r, r.phone) for r in household.members(db, patient) if r.id != patient.id]
+    out: list[tuple[Resident | None, str]] = []
+    for c in contacts:
+        r = db.scalars(
+            select(Resident).where(Resident.phone == c.phone, Resident.activated).order_by(Resident.id)
+        ).first()
+        out.append((r if r is not None and r.id != patient.id else None, c.phone))
+    return out
+
+
+def sos(db: Session, patient: Resident, kind: str, now: datetime) -> int:
+    """居民说到危急症状：记一条危急记录，通知家属；同一位居民 FAMILY_GAP 内通知过的不再通知。
+    通知里只有提示标题，不带居民的原话。不 commit。返回这次通知了几位家人。"""
+    recent = db.scalar(
+        select(func.count())
+        .select_from(HealthSos)
+        .where(
+            HealthSos.resident_id == patient.id,
+            HealthSos.family_told > 0,
+            HealthSos.created_at > now - rules.FAMILY_GAP,
+        )
+    )
+    told = 0
+    if not recent:
+        what = rules.EMERGENCY[kind][0] if kind in rules.EMERGENCY else "需要马上就医"
+        title = f"{patient.name}在 AI 问诊里说到了危急情况"
+        body = f"{patient.name}刚才在 AI 问诊里说的情况{what}，已经提示马上拨打 {rules.EMERGENCY_PHONE}。请马上打电话联系，或请邻居过去看看。"
+        for r, phone in family_of(db, patient):
+            if r is not None:
+                notify.send(db, biz=BIZ, title=title, body=body, channels=rules.FAMILY_CHANNELS, resident=r)
+            else:
+                notify.send(db, biz=BIZ, title=title, body=body, channels=rules.FAMILY_UNBOUND_CHANNELS, phone=phone)
+            told += 1
+    db.add(HealthSos(resident_id=patient.id, kind=kind, family_told=told, created_at=now))
+    db.flush()
+    return told
 
 
 def clean_history(raw: list[dict]) -> list[dict]:
@@ -169,8 +217,9 @@ async def ask(
         turns = sum(m["role"] == "user" for m in before) + 1
         reply = await agent.triage(http, [*before, user], final=turns >= rules.TURNS_MAX)
         ai = ai_message(reply.text, triage=reply.triage, unsure=reply.unsure)
+    now = utcnow()
+    told = sos(db, me, kind or "model", now) if ai["emergency"] else 0
     if saving:
-        now = utcnow()
         if chat is None:
             chat = HealthChat(resident_id=me.id, title=text[:20], messages=[], created_at=now)
             db.add(chat)
@@ -180,12 +229,13 @@ async def ask(
             chat.triage = ai["triage"]
         if kind:
             chat.emergency = kind
-        db.commit()
+    db.commit()
     return {
         "chat_id": chat.id if chat else None,
         "saved": saving,
         "messages": [user, ai],
         "handoff": handoff_of(db, me) if ai["unsure"] else None,
+        "family_told": told,
     }
 
 
@@ -336,6 +386,50 @@ def check_slot(db: Session, doctor: HealthDoctor, day: date, at: str, now: datet
     if not slot["open"]:
         raise HTTPException(400, "这个时段太近了，约不了")
     return starts_at(day, at)
+
+
+# ---- 健康 MCP 查科室、查排班（A3-49，docs/mcp-tools/health.md）----
+
+WEEKDAYS = "一二三四五六日"
+
+
+def depts(db: Session) -> list[dict]:
+    """本中心的科室和各科出诊的医生，科室按规则里的顺序。"""
+    by_dept: dict[str, list[HealthDoctor]] = {d: [] for d in rules.DEPTS}
+    for doc in doctors(db):
+        by_dept.setdefault(doc.dept, []).append(doc)
+    return [{"dept": d, "doctors": docs} for d, docs in by_dept.items()]
+
+
+def schedule(
+    db: Session, now: datetime, dept: str = "", doctor_id: int | None = None, day: date | None = None
+) -> list[dict]:
+    """能约的这几天（或指定的一天）每位医生出诊的半天、还剩几个能约的号；不出诊的医生、没有医生出诊的日子不列。"""
+    if dept and dept not in rules.DEPTS:
+        raise HTTPException(400, f"本中心没有{dept}，有：{'、'.join(rules.DEPTS)}")
+    days = book_days(now)
+    if day is not None and day not in days:
+        raise HTTPException(400, f"只能查今天起 {rules.BOOK_DAYS} 天内的排班")
+    docs = [doctor_of(db, doctor_id)] if doctor_id else doctors(db)
+    docs = [d for d in docs if not dept or d.dept == dept]
+    out = []
+    for d in [day] if day else days:
+        rows = []
+        for doc in docs:
+            halves = []
+            for half in rules.HALF_DAYS:
+                got = [x for x in slots(db, doc, d, now) if x["half"] == half]
+                if got:
+                    start, end = rules.HALF_DAYS[half]
+                    left = sum(x["left"] for x in got if x["open"])
+                    halves.append(
+                        {"half": half, "name": rules.HALF_NAMES[half], "time": f"{start}-{end}", "left": left}
+                    )
+            if halves:
+                rows.append({"doctor": doc, "halves": halves})
+        if rows:
+            out.append({"day": d, "weekday": f"周{WEEKDAYS[d.weekday()]}", "doctors": rows})
+    return out
 
 
 # ---- 预约（A4-42～A4-44）----
@@ -671,5 +765,6 @@ def purge(db: Session, now: datetime) -> int:
     cutoff = now - timedelta(days=rules.RETENTION_DAYS)
     n = db.scalar(select(func.count()).select_from(HealthChat).where(HealthChat.created_at <= cutoff)) or 0
     db.execute(delete(HealthChat).where(HealthChat.created_at <= cutoff))
+    db.execute(delete(HealthSos).where(HealthSos.created_at <= cutoff))
     db.commit()
     return n

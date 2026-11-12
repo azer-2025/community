@@ -19,6 +19,7 @@ mcp/
   hys_handoff/          # W6（B）
   hys_shop/             # 8205；W4 AI 店长：经营报告、今天的订单、爆品滞销、补货、排班（B4-50，D-216，B）
   hys_knowledge/        # W5：FAQ、通知与活动（B）
+  hys_health/           # 8214；AI 问诊：list_depts、doctor_schedule（查科室、查排班，A3-49，D-125）
   hys_medication/       # 8213；W4 用药提醒：list_medications、today_doses、add_medication（只记草稿，A4-39，D-121）
   hys_life/             # 8216；生活服务：查服务、比价、预约草稿（B3-42，D-230）
 ```

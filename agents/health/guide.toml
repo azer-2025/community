@@ -1,0 +1,672 @@
+# 导诊知识：常见症状 → 一般建议、本中心科室（A2-54，D-125）
+# 导诊智能体（agents/health/triage.md）每轮都带上这张表；医生在卫生服务中心审阅后按审阅意见改（审阅表从这份导出）。
+# level：一般情况下的建议（home 在家观察 / clinic 去社区卫生服务中心 / hospital 尽快就医），出现 up 里的情况要升级；
+# dept：本中心的科室（docs/rules/health.md「导诊范围」），本中心看不了的留空，go 写去医院看什么科；
+# ask：要追问的；up：什么情况要升级（「打 120」的那些代码已经先拦，见 rules/health.py 的 EMERGENCY）。
+# backend/tests/test_health_guide.py 检查：不少于 80 条、不重名、档次和科室都在规则里、留空科室的写了 go。
+
+[[symptom]]
+name = "感冒（鼻塞、流鼻涕、打喷嚏）"
+level = "home"
+dept = "全科"
+ask = "几天了、发不发烧、有没有慢病"
+up = "高烧 3 天不退、喘、老人精神明显变差"
+
+[[symptom]]
+name = "发烧"
+level = "clinic"
+dept = "全科"
+ask = "多少度、几天了、咳不咳、喘不喘、有没有尿痛腰痛"
+up = "超过 39 度退不下、喘、意识不清、出疹子"
+
+[[symptom]]
+name = "咳嗽"
+level = "clinic"
+dept = "全科"
+ask = "几天了、有没有痰、什么颜色、发不发烧、晚上咳不咳"
+up = "咳血、喘不上气、发烧超过 3 天"
+
+[[symptom]]
+name = "嗓子疼"
+level = "home"
+dept = "全科"
+ask = "几天了、发不发烧、吞咽难不难"
+up = "张不开嘴、流口水咽不下、喘"
+
+[[symptom]]
+name = "咳痰带血丝"
+level = "hospital"
+dept = ""
+go = "医院呼吸科"
+ask = "多少、几天了、抽不抽烟、有没有消瘦"
+up = "大口咳血要打 120"
+
+[[symptom]]
+name = "喘、气短（活动后）"
+level = "clinic"
+dept = "全科"
+ask = "多久了、爬几层楼会喘、腿肿不肿、有没有心肺病"
+up = "坐着不动也喘、嘴唇发紫、躺不下要打 120"
+
+[[symptom]]
+name = "哮喘发作"
+level = "hospital"
+dept = ""
+go = "医院呼吸科"
+ask = "平时有没有哮喘、喷药管不管用"
+up = "喷了药还喘、说不出整句话要打 120"
+
+[[symptom]]
+name = "流鼻血"
+level = "home"
+dept = "全科"
+ask = "多久了、一边还是两边、有没有高血压、吃不吃抗凝药"
+up = "按住 15 分钟还止不住、血压很高"
+
+[[symptom]]
+name = "打呼噜、睡觉憋气"
+level = "clinic"
+dept = "全科"
+ask = "白天困不困、有没有高血压"
+up = "—"
+
+[[symptom]]
+name = "血压高（量出来偏高）"
+level = "clinic"
+dept = "全科"
+ask = "量了几次、多少、头晕头痛吗、平时吃不吃降压药"
+up = "高压超过 180 还头痛、胸痛、手脚没力"
+
+[[symptom]]
+name = "血压低、头晕眼黑"
+level = "clinic"
+dept = "全科"
+ask = "站起来时晕吗、吃的什么药、吃饭喝水正常吗"
+up = "晕倒、心慌、出冷汗"
+
+[[symptom]]
+name = "心慌、心跳快"
+level = "clinic"
+dept = "全科"
+ask = "多久一次、每次多久、有没有胸闷、头晕"
+up = "伴胸痛、晕倒、喘不上气要打 120"
+
+[[symptom]]
+name = "心跳慢、乏力"
+level = "clinic"
+dept = "全科"
+ask = "每分钟多少下、头晕吗、吃什么药"
+up = "晕倒、黑朦"
+
+[[symptom]]
+name = "胸闷（偶尔）"
+level = "clinic"
+dept = "全科"
+ask = "什么时候发作、多久、活动时加重吗、有没有高血压糖尿病"
+up = "胸口压着疼、出冷汗、超过 15 分钟不缓解要打 120"
+
+[[symptom]]
+name = "脚踝、小腿肿"
+level = "clinic"
+dept = "全科"
+ask = "两条腿还是一条、按下去有坑吗、喘不喘、吃什么药"
+up = "一条腿突然肿痛发红、伴胸痛气短"
+
+[[symptom]]
+name = "血脂高、体检指标异常"
+level = "clinic"
+dept = "全科"
+ask = "哪项高、高多少、在不在吃药"
+up = "—"
+
+[[symptom]]
+name = "头晕"
+level = "clinic"
+dept = "全科"
+ask = "天旋地转还是头昏、多久了、和转头有关吗、血压多少"
+up = "一边手脚没力、说话不清、走路不稳"
+
+[[symptom]]
+name = "头痛"
+level = "clinic"
+dept = "全科"
+ask = "哪个位置、多久了、有多痛、以前有没有、血压多少"
+up = "突然最剧烈的头痛、伴呕吐、手脚没力、说话不清"
+
+[[symptom]]
+name = "偏头痛（老毛病）"
+level = "home"
+dept = "中医科"
+ask = "发作多频繁、有没有诱因、吃过什么药"
+up = "性质变了、越来越重"
+
+[[symptom]]
+name = "手脚麻木"
+level = "clinic"
+dept = "全科"
+ask = "哪边、多久了、有没有糖尿病、颈腰椎不好吗"
+up = "突然一边麻、说话不清要打 120"
+
+[[symptom]]
+name = "手抖"
+level = "clinic"
+dept = "全科"
+ask = "安静时抖还是拿东西时抖、多久了"
+up = "—"
+
+[[symptom]]
+name = "记性变差"
+level = "clinic"
+dept = "全科"
+ask = "多久了、会不会迷路、家里人觉得变化大吗"
+up = "几天内突然糊涂"
+
+[[symptom]]
+name = "失眠"
+level = "clinic"
+dept = "中医科"
+ask = "多久了、入睡难还是易醒、心情怎么样"
+up = "有轻生念头要马上求助"
+
+[[symptom]]
+name = "面瘫（嘴歪眼闭不上）"
+level = "hospital"
+dept = ""
+go = "医院神经内科"
+ask = "什么时候开始、额头能不能皱"
+up = "伴手脚没力、说话不清要打 120"
+
+[[symptom]]
+name = "胃疼、胃胀"
+level = "clinic"
+dept = "全科"
+ask = "饭前还是饭后疼、多久了、反不反酸、大便颜色"
+up = "大便发黑、吐血、疼得直不起腰"
+
+[[symptom]]
+name = "反酸烧心"
+level = "home"
+dept = "全科"
+ask = "多久了、吃完躺下会加重吗"
+up = "吞咽困难、消瘦"
+
+[[symptom]]
+name = "恶心呕吐"
+level = "clinic"
+dept = "全科"
+ask = "几次了、能不能喝水、有没有发烧腹泻、吃了什么"
+up = "吐血、吐了喝不进水、头撞过后吐"
+
+[[symptom]]
+name = "拉肚子"
+level = "home"
+dept = "全科"
+ask = "一天几次、什么样的、发不发烧、能不能喝水"
+up = "便血、高烧、老人小孩没尿、头晕站不起来"
+
+[[symptom]]
+name = "便秘"
+level = "home"
+dept = "中医科"
+ask = "几天一次、多久了、有没有便血、肚子胀疼吗"
+up = "几天不排便不排气还呕吐"
+
+[[symptom]]
+name = "大便带血"
+level = "clinic"
+dept = "全科"
+ask = "鲜红还是暗红、多少、有没有痔疮、体重有没有掉"
+up = "大便发黑像柏油、量多、头晕"
+
+[[symptom]]
+name = "肚子疼（隐隐的）"
+level = "clinic"
+dept = "全科"
+ask = "哪个位置、多久了、发不发烧、大便正常吗"
+up = "右下腹越来越疼、肚子硬、疼得直不起腰"
+
+[[symptom]]
+name = "肚子剧烈疼"
+level = "hospital"
+dept = ""
+go = "医院急诊外科"
+ask = "哪个位置、多久了、吐不吐、发不发烧"
+up = "大汗、脸色发白、晕要打 120"
+
+[[symptom]]
+name = "没胃口、消瘦"
+level = "clinic"
+dept = "全科"
+ask = "多久了、瘦了多少斤、大便颜色"
+up = "—"
+
+[[symptom]]
+name = "眼睛或皮肤发黄"
+level = "hospital"
+dept = ""
+go = "医院消化内科"
+ask = "多久了、尿是不是很黄、肚子疼吗"
+up = "伴高烧、意识不清"
+
+[[symptom]]
+name = "吞咽困难、噎"
+level = "hospital"
+dept = ""
+go = "医院消化内科"
+ask = "多久了、吃硬的还是喝水也噎、体重掉没掉"
+up = "完全咽不下、喘"
+
+[[symptom]]
+name = "尿频尿急尿痛"
+level = "clinic"
+dept = "全科"
+ask = "几天了、发不发烧、腰疼吗、尿里有没有血"
+up = "高烧寒战、腰痛"
+
+[[symptom]]
+name = "起夜多、尿不尽（男）"
+level = "clinic"
+dept = "全科"
+ask = "一晚几次、尿线细吗、多久了"
+up = "一点都尿不出来、小肚子胀痛"
+
+[[symptom]]
+name = "尿里有血"
+level = "hospital"
+dept = ""
+go = "医院泌尿外科"
+ask = "疼不疼、多久了、吃不吃抗凝药"
+up = "尿不出来、血块多"
+
+[[symptom]]
+name = "腰疼伴尿的问题"
+level = "clinic"
+dept = "全科"
+ask = "哪边、发不发烧、尿里有没有血"
+up = "剧烈绞痛、高烧"
+
+[[symptom]]
+name = "血糖高、糖尿病复查"
+level = "clinic"
+dept = "全科"
+ask = "空腹餐后多少、吃什么药打不打胰岛素、口渴多尿吗"
+up = "血糖超过 16 还恶心呕吐、意识不清"
+
+[[symptom]]
+name = "低血糖（心慌出汗手抖）"
+level = "clinic"
+dept = "全科"
+ask = "测了多少、吃什么降糖药、吃饭了吗"
+up = "先吃糖；叫不醒、抽搐要打 120"
+
+[[symptom]]
+name = "口渴多尿、体重下降"
+level = "clinic"
+dept = "全科"
+ask = "多久了、测过血糖吗"
+up = "—"
+
+[[symptom]]
+name = "怕热出汗、心慌消瘦"
+level = "clinic"
+dept = "全科"
+ask = "多久了、脖子粗不粗、手抖吗"
+up = "—"
+
+[[symptom]]
+name = "痛风、脚趾关节红肿痛"
+level = "clinic"
+dept = "全科"
+ask = "第几次、喝酒吃海鲜了吗、吃过什么药"
+up = "发烧、多个关节肿"
+
+[[symptom]]
+name = "腰疼"
+level = "clinic"
+dept = "康复科"
+ask = "多久了、搬重物了吗、腿麻不麻、晚上疼吗"
+up = "大小便控制不住、腿没力"
+
+[[symptom]]
+name = "脖子疼、颈椎病"
+level = "clinic"
+dept = "康复科"
+ask = "多久了、手麻吗、头晕吗"
+up = "手脚越来越没力"
+
+[[symptom]]
+name = "膝盖疼"
+level = "clinic"
+dept = "康复科"
+ask = "上下楼疼吗、肿不肿、多久了"
+up = "摔后不能走、又红又烫还发烧"
+
+[[symptom]]
+name = "肩膀疼、抬不起胳膊"
+level = "clinic"
+dept = "康复科"
+ask = "多久了、晚上疼吗、摔过吗"
+up = "伴胸闷出汗（可能是心脏）要打 120"
+
+[[symptom]]
+name = "腿抽筋"
+level = "home"
+dept = "全科"
+ask = "晚上多吗、多久了、吃什么药"
+up = "一条腿肿痛发红"
+
+[[symptom]]
+name = "扭伤（脚踝、手腕）"
+level = "clinic"
+dept = "康复科"
+ask = "能不能走、肿得厉害吗、多久了"
+up = "变形、一点不能着地、可能骨折去医院"
+
+[[symptom]]
+name = "摔倒后疼"
+level = "hospital"
+dept = ""
+go = "医院骨科"
+ask = "摔哪了、能不能动、有没有撞头、吃不吃抗凝药"
+up = "撞头后吐、越来越想睡、髋部疼站不起来要打 120"
+
+[[symptom]]
+name = "关节晨僵、多个关节痛"
+level = "clinic"
+dept = "全科"
+ask = "僵多久、哪些关节、对称吗"
+up = "—"
+
+[[symptom]]
+name = "中风后、手术后要做康复"
+level = "clinic"
+dept = "康复科"
+ask = "现在能走吗、自己吃饭穿衣吗、哪家医院出院"
+up = "—"
+
+[[symptom]]
+name = "骨质疏松、驼背"
+level = "clinic"
+dept = "全科"
+ask = "有没有骨折过、多大年纪"
+up = "—"
+
+[[symptom]]
+name = "皮肤痒、湿疹"
+level = "clinic"
+dept = "全科"
+ask = "哪里、多久了、有没有新换的东西"
+up = "—"
+
+[[symptom]]
+name = "起疹子、荨麻疹"
+level = "clinic"
+dept = "全科"
+ask = "多久了、吃了什么新东西或药、痒不痒"
+up = "喉咙发紧、嘴唇脸肿、喘要打 120"
+
+[[symptom]]
+name = "带状疱疹（腰上一片水疱疼）"
+level = "clinic"
+dept = "全科"
+ask = "在哪、几天了、疼得厉害吗"
+up = "长在眼睛周围、头面部"
+
+[[symptom]]
+name = "小伤口、擦伤"
+level = "home"
+dept = "全科"
+ask = "伤口多深、脏不脏、打过破伤风吗"
+up = "伤口深、按 10 分钟还出血、被动物咬"
+
+[[symptom]]
+name = "烫伤"
+level = "clinic"
+dept = "全科"
+ask = "多大面积、起水疱了吗、哪个位置"
+up = "面积大、脸手会阴部、小孩老人去医院"
+
+[[symptom]]
+name = "被猫狗咬伤抓伤"
+level = "hospital"
+dept = ""
+go = "医院犬伤门诊"
+ask = "什么时候、出血了吗、动物打过疫苗吗"
+up = "—"
+
+[[symptom]]
+name = "长痘、皮肤长东西"
+level = "clinic"
+dept = "全科"
+ask = "多久了、长大了吗、出血吗"
+up = "长得快、颜色不均、出血"
+
+[[symptom]]
+name = "脚气、灰指甲"
+level = "home"
+dept = "全科"
+ask = "多久了、有没有糖尿病"
+up = "脚破了红肿（糖尿病人要来看）"
+
+[[symptom]]
+name = "糖尿病脚破了不好"
+level = "clinic"
+dept = "全科"
+ask = "多久了、红不红肿、有没有流脓"
+up = "发黑、发烧"
+
+[[symptom]]
+name = "眼睛红、痒、分泌物多"
+level = "clinic"
+dept = "全科"
+ask = "一只还是两只、疼不疼、看东西模糊吗"
+up = "眼睛疼、看不清、一边头痛"
+
+[[symptom]]
+name = "看东西模糊"
+level = "hospital"
+dept = ""
+go = "医院眼科"
+ask = "突然还是慢慢的、一只还是两只、有没有糖尿病"
+up = "突然看不见、眼前黑影要马上去"
+
+[[symptom]]
+name = "眼睛干涩"
+level = "home"
+dept = "全科"
+ask = "看手机多吗、多久了"
+up = "—"
+
+[[symptom]]
+name = "耳朵疼、流脓"
+level = "clinic"
+dept = "全科"
+ask = "多久了、发不发烧、听力有变化吗"
+up = "—"
+
+[[symptom]]
+name = "耳鸣、听力下降"
+level = "clinic"
+dept = "全科"
+ask = "一边还是两边、突然的吗"
+up = "突然一边听不见，尽快去医院耳鼻喉科"
+
+[[symptom]]
+name = "鼻塞流涕反复、过敏性鼻炎"
+level = "clinic"
+dept = "全科"
+ask = "什么季节、多久了"
+up = "—"
+
+[[symptom]]
+name = "牙疼"
+level = "clinic"
+dept = "口腔科"
+ask = "哪颗、冷热刺激疼吗、晚上疼吗、脸肿吗"
+up = "脸肿得厉害、发烧、张不开嘴"
+
+[[symptom]]
+name = "牙龈出血、肿"
+level = "clinic"
+dept = "口腔科"
+ask = "刷牙出血吗、多久了、吃不吃抗凝药"
+up = "—"
+
+[[symptom]]
+name = "口腔溃疡"
+level = "home"
+dept = "口腔科"
+ask = "多久了、反复吗、多大"
+up = "超过 2 周不好、越来越大"
+
+[[symptom]]
+name = "假牙不合适、要镶牙"
+level = "clinic"
+dept = "口腔科"
+ask = "哪里不舒服、戴了多久"
+up = "—"
+
+[[symptom]]
+name = "口干、口苦"
+level = "clinic"
+dept = "中医科"
+ask = "多久了、喝水多吗、测过血糖吗"
+up = "—"
+
+[[symptom]]
+name = "月经不调"
+level = "hospital"
+dept = ""
+go = "医院妇科"
+ask = "多久了、多还是少、有没有怀孕可能"
+up = "出血很多、头晕"
+
+[[symptom]]
+name = "绝经后出血"
+level = "hospital"
+dept = ""
+go = "医院妇科"
+ask = "多少、多久了"
+up = "—"
+
+[[symptom]]
+name = "白带异常、外阴痒"
+level = "hospital"
+dept = ""
+go = "医院妇科"
+ask = "多久了、颜色气味"
+up = "—"
+
+[[symptom]]
+name = "乳房摸到硬块"
+level = "hospital"
+dept = ""
+go = "医院乳腺外科"
+ask = "多大、疼不疼、多久了"
+up = "—"
+
+[[symptom]]
+name = "心情低落、什么都不想做"
+level = "clinic"
+dept = "全科"
+ask = "多久了、睡觉吃饭怎么样"
+up = "说不想活要马上求助（120 或 12356）"
+
+[[symptom]]
+name = "紧张焦虑、心里发慌"
+level = "clinic"
+dept = "全科"
+ask = "多久了、有没有诱因、睡得怎么样"
+up = "—"
+
+[[symptom]]
+name = "乏力、没精神"
+level = "clinic"
+dept = "全科"
+ask = "多久了、吃饭睡觉怎么样、体重有没有变"
+up = "突然没力气、一边没力"
+
+[[symptom]]
+name = "夜里出汗多"
+level = "clinic"
+dept = "全科"
+ask = "多久了、发不发烧、有没有消瘦咳嗽"
+up = "—"
+
+[[symptom]]
+name = "体虚、调理身体"
+level = "clinic"
+dept = "中医科"
+ask = "想调理哪方面、平时怎么样"
+up = "—"
+
+[[symptom]]
+name = "怕冷、手脚凉"
+level = "home"
+dept = "中医科"
+ask = "多久了、甲状腺查过吗"
+up = "—"
+
+[[symptom]]
+name = "慢病复查开药"
+level = "clinic"
+dept = "全科"
+ask = "什么病、吃什么药、上次什么时候复查"
+up = "—"
+
+[[symptom]]
+name = "吃药后不舒服"
+level = "clinic"
+dept = "全科"
+ask = "吃的什么药、什么时候开始吃、哪里不舒服"
+up = "喉咙发紧、喘、起大片疹子要打 120；吃错药也打 120"
+
+[[symptom]]
+name = "忘记吃药、多吃了一次"
+level = "clinic"
+dept = "全科"
+ask = "什么药、多吃了多少、现在有什么不舒服"
+up = "吃了很多、有不舒服要打 120，带上药盒"
+
+[[symptom]]
+name = "打疫苗咨询"
+level = "clinic"
+dept = "全科"
+ask = "打什么疫苗、多大年纪、有没有过敏"
+up = "—"
+
+[[symptom]]
+name = "体检报告看不懂"
+level = "clinic"
+dept = "全科"
+ask = "哪几项有箭头、有没有症状"
+up = "—"
+
+[[symptom]]
+name = "小孩发烧"
+level = "clinic"
+dept = "全科"
+ask = "几岁、多少度、几天了、精神怎么样、吃奶喝水怎么样"
+up = "3 个月以下发烧、抽搐、精神很差、皮疹按不退要去医院"
+
+[[symptom]]
+name = "小孩咳嗽"
+level = "clinic"
+dept = "全科"
+ask = "几岁、几天了、喘不喘、发不发烧"
+up = "喘、呼吸快、嘴唇发紫"
+
+[[symptom]]
+name = "小孩拉肚子"
+level = "clinic"
+dept = "全科"
+ask = "几岁、一天几次、有没有尿、精神怎么样"
+up = "没尿、眼窝凹、精神差去医院"
+
+[[symptom]]
+name = "小孩误吞东西"
+level = "hospital"
+dept = ""
+go = "医院急诊"
+ask = "吞了什么、多大、咳不咳、喘不喘"
+up = "喘不上气、吞了电池磁铁要打 120"

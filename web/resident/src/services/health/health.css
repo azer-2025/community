@@ -698,6 +698,25 @@
 .hl-sos-call:active {
   transform: scale(0.97);
 }
+.hl-sos .hl-sos-told {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: var(--sp-4);
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 15px;
+  font-weight: 600;
+  animation: hl-told-in 0.4s var(--hl-spring) both;
+}
+@keyframes hl-told-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
 .hl-sos-tips {
   display: grid;
   gap: 6px;
