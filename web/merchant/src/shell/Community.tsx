@@ -1,19 +1,28 @@
 import { ChevronRight, Heart, MessageCircle, PenLine, Sparkles, Star } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
+import {
+  COMMUNITY_CHANGED,
+  type CommunityCard,
+  type CommunityMeta,
+  getCommunityMeta,
+  getCommunityPosts,
+  type Who,
+} from '../api/community';
 import { getReviews, LOW_STARS, type ReviewItem, type ReviewSummary, replyReview } from '../api/shop';
-import { buildCommunity, likes, type Note, type Thread } from './communityData';
+import { Avatar, ago, shortStore } from './communityUi';
 import { useHome } from './home';
 import { LargeTitle } from './Layout';
-import { initial, tone, useToast } from './ui';
+import { initial, useToast } from './ui';
 
-type Tab = 'notes' | 'reviews' | 'threads';
+type Tab = 'reviews' | 'notes' | 'posts';
 const TABS: [Tab, string][] = [
   ['reviews', '点评'],
   ['notes', '笔记'],
-  ['threads', '讨论'],
+  ['posts', '动态'],
 ];
+const errorText = (e: unknown) => (e instanceof ApiError ? e.message : String(e));
 
 type Filter = 'all' | 'low' | 'open';
 const FILTERS: [Filter, string][] = [
@@ -23,27 +32,29 @@ const FILTERS: [Filter, string][] = [
 ];
 
 /**
- * 社区（和居民端同一个位置）：居民给店里的点评（真的，D-217：居民评完成的订单，店长回复，AI 店长可以拟回复）、
- * 社区里的笔记（小红书那样）、邻里讨论（论坛）。笔记和讨论居民端还在规划，内容是演示数据（communityData.ts）。
+ * 社区（和居民端同一个位置）：居民给店里的点评（D-217：居民评完成的订单，店长回复，AI 店长可以拟回复）、
+ * 笔记（居民在邻里社区发帖时提到本店的，两列瀑布流）、动态（本店以门店身份发在邻里社区的帖子，D-220）。
+ * 笔记、动态点进去看全文和评论，以门店身份回复；居民的评论还没回的标「待回复」，标签上带数。
  */
 export function Community() {
-  const { me, shop, board, owner } = useHome();
+  const { owner } = useHome();
   const [tab, setTab] = useState<Tab>('reviews');
   const [filter, setFilter] = useState<Filter>('all');
   const [reviews, setReviews] = useState<{ summary: ReviewSummary; items: ReviewItem[] } | null>(null);
   const [error, setError] = useState('');
+  const [meta, setMeta] = useState<CommunityMeta | null>(null);
   const tabs = useRef<HTMLDivElement>(null);
-  const demo = useMemo(
-    () =>
-      board &&
-      buildCommunity(
-        me.merchant.id,
-        me.merchant.category,
-        shop,
-        board.stats.top.map((t) => t.name),
-      ),
-    [board, me.merchant.id, me.merchant.category, shop],
-  );
+  useEffect(() => {
+    const load = () => getCommunityMeta().then(setMeta, () => setMeta(null));
+    load();
+    window.addEventListener(COMMUNITY_CHANGED, load);
+    return () => window.removeEventListener(COMMUNITY_CHANGED, load);
+  }, []);
+  const badge: Record<Tab, number> = {
+    reviews: reviews?.summary.low_unreplied ?? 0,
+    notes: meta?.counts.waiting.resident ?? 0,
+    posts: meta?.counts.waiting.store ?? 0,
+  };
 
   useEffect(() => {
     setError('');
@@ -97,6 +108,7 @@ export function Community() {
           {TABS.map(([k, label]) => (
             <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
               {label}
+              {badge[k] > 0 && <i className="mc-cbadge">{badge[k]}</i>}
             </button>
           ))}
         </div>
@@ -117,9 +129,8 @@ export function Community() {
             {reviews && <Reviews reviews={reviews.items} owner={owner} onReplied={replied} />}
           </>
         )}
-        {tab !== 'reviews' && <p className="mc-note">演示数据：居民端社区的笔记、讨论还在规划，先看样子。</p>}
-        {demo && tab === 'notes' && <Notes notes={demo.notes} />}
-        {demo && tab === 'threads' && <Threads threads={demo.threads} />}
+        {tab === 'notes' && <Notes />}
+        {tab === 'posts' && <Posts perDay={meta?.limits.per_day} />}
       </div>
     </div>
   );
@@ -135,31 +146,95 @@ function Stars({ n, size }: { n: number; size: number }) {
   );
 }
 
-/** 笔记：两列瀑布流，文字封面（小红书的文字笔记） */
-function Notes({ notes }: { notes: Note[] }) {
-  const toast = useToast();
-  return (
-    <div className="mc-notes">
-      {notes.map((n) => (
-        <button key={n.id} className="mc-nt" onClick={() => toast('演示版：笔记详情还没做')}>
-          <span className="mc-nt-cv dm-c" style={{ ...tone(n.tint), aspectRatio: `1 / ${n.ratio}` }}>
-            {n.cover}
-            {n.mine && <em>写了本店</em>}
-          </span>
-          <b>{n.title}</b>
-          <span className="mc-nt-by">
-            <i className="dm-c" style={tone(n.tint)}>
-              {initial(n.who)}
-            </i>
-            <small>{n.who}</small>
-            <span>
-              <Heart size={13} />
-              {likes(n.likes)}
-            </span>
-          </span>
+/** 一栏帖子：第一页、再看 20 条、出错重试；社区帖子有变化（发了、删了、回复了）重新拉 */
+function usePosts(who: Who) {
+  const [items, setItems] = useState<CommunityCard[] | null>(null);
+  const [next, setNext] = useState<number | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const first = useCallback(() => {
+    setError('');
+    getCommunityPosts(who).then(
+      (r) => {
+        setItems(r.items);
+        setNext(r.next);
+      },
+      (e: unknown) => setError(errorText(e)),
+    );
+  }, [who]);
+  useEffect(() => {
+    first();
+    window.addEventListener(COMMUNITY_CHANGED, first);
+    return () => window.removeEventListener(COMMUNITY_CHANGED, first);
+  }, [first]);
+  const more = () => {
+    if (next === null) return;
+    setBusy(true);
+    getCommunityPosts(who, next)
+      .then(
+        (r) => {
+          setItems((list) => [...(list ?? []), ...r.items]);
+          setNext(r.next);
+        },
+        (e: unknown) => setError(errorText(e)),
+      )
+      .finally(() => setBusy(false));
+  };
+  return { items, next, error, busy, more, retry: first };
+}
+
+function MoreOrError({ p }: { p: ReturnType<typeof usePosts> }) {
+  if (p.error)
+    return (
+      <div className="dm-banner">
+        没读出来：{p.error}
+        <button className="dm-link" onClick={p.retry}>
+          重试
         </button>
-      ))}
-    </div>
+      </div>
+    );
+  if (p.next === null) return null;
+  return (
+    <button className="dm-btn dm-btn-l mc-cmore" disabled={p.busy} onClick={p.more}>
+      {p.busy ? '正在读…' : '再看 20 条'}
+    </button>
+  );
+}
+
+/** 笔记：居民发帖时提到本店的（邻里社区的帖子），两列瀑布流 */
+function Notes() {
+  const nav = useNavigate();
+  const p = usePosts('resident');
+  return (
+    <>
+      {p.items?.length === 0 && (
+        <div className="dm-empty">还没有居民在帖子里提到本店。居民在邻里社区发帖时可以选「提到的店」。</div>
+      )}
+      {!p.items && !p.error && <i className="sk mc-score-sk" />}
+      <div className="mc-notes">
+        {p.items?.map((n) => (
+          <button key={n.id} className="mc-nt" onClick={() => nav(`/community-post?id=${n.id}`)}>
+            <span
+              className="mc-nt-cv mc-nt-img"
+              style={{ aspectRatio: n.cover ? `${n.cover.w} / ${Math.min(n.cover.h, n.cover.w * 1.34)}` : '3 / 4' }}
+            >
+              {n.cover && <img src={n.cover.url} alt="" loading="lazy" />}
+              {n.waiting && <em className="wait">待回复</em>}
+            </span>
+            <b>{n.title}</b>
+            <span className="mc-nt-by">
+              <Avatar a={n.author} size={18} />
+              <small>{n.author.nickname}</small>
+              <span>
+                <Heart size={13} />
+                {n.likes}
+              </span>
+            </span>
+          </button>
+        ))}
+      </div>
+      <MoreOrError p={p} />
+    </>
   );
 }
 
@@ -273,33 +348,50 @@ function ReviewRow({ r, owner, onReplied }: { r: ReviewItem; owner: boolean; onR
   );
 }
 
-/** 讨论：邻里在聊什么，本店发的动态带「本店」 */
-function Threads({ threads }: { threads: Thread[] }) {
-  const toast = useToast();
+/** 动态：本店以门店身份发在邻里社区的帖子；居民在帖子流里看到，标「商家」 */
+function Posts({ perDay }: { perDay?: number }) {
+  const nav = useNavigate();
+  const p = usePosts('store');
   return (
     <>
-      <button className="mc-post" onClick={() => toast('演示版：发动态还没接入')}>
+      <button className="mc-post" onClick={() => nav('/community-new')}>
         <PenLine size={17} />
         发一条店铺动态，周边居民都能看到
       </button>
-      <div className="dm-group mc-ths">
-        {threads.map((t) => (
-          <button key={t.id} className="mc-th" onClick={() => toast('演示版：帖子详情还没做')}>
-            <span className="mc-th-t">
-              {t.official ? <em className="on">本店</em> : <em>{t.tag}</em>}
-              <b>{t.title}</b>
-            </span>
-            <small>{t.body}</small>
-            <span className="mc-th-m">
-              {t.who} · {t.when}
-              <span>
-                <MessageCircle size={13} />
-                {t.replies}
+      {perDay && (
+        <p className="mc-note">
+          发在邻里社区的「帖子」里，和居民的帖子一起排，标「商家」；每家门店每天最多 {perDay} 条。
+        </p>
+      )}
+      {!p.items && !p.error && <i className="sk mc-score-sk" />}
+      {p.items?.length === 0 && <div className="dm-empty">还没发过动态</div>}
+      {p.items && p.items.length > 0 && (
+        <div className="dm-group mc-ths">
+          {p.items.map((t) => (
+            <button key={t.id} className="mc-th mc-th-img" onClick={() => nav(`/community-post?id=${t.id}`)}>
+              <span className="mc-th-x">
+                <span className="mc-th-t">
+                  {t.waiting && <em className="wait">待回复</em>}
+                  {t.hidden && <em>已隐藏</em>}
+                  <b>{t.title}</b>
+                </span>
+                <small>{t.hidden_name || t.excerpt}</small>
+                <span className="mc-th-m">
+                  {shortStore(t.store.name)} · {ago(t.created_at)}
+                  <span>
+                    <Heart size={13} />
+                    {t.likes}
+                    <MessageCircle size={13} />
+                    {t.comments}
+                  </span>
+                </span>
               </span>
-            </span>
-          </button>
-        ))}
-      </div>
+              {t.cover && <img src={t.cover.url} alt="" loading="lazy" />}
+            </button>
+          ))}
+        </div>
+      )}
+      <MoreOrError p={p} />
     </>
   );
 }

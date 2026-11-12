@@ -3,6 +3,8 @@
 - 文字发出前查违禁词（和营销内容同一张表）；求助里有急事的词不发，告诉居民去报修或一键呼救。
 - 照片发出后由识图模型在后台复核（`kick_image_check()`），判为违规的帖子隐藏、进后台「邻里审核」。
 - 名字：昵称 +「1栋 2 单元」或「邻居」，不显示门牌号和手机号；求助私信经平台转，双方看不到手机号。
+- 商家（D-220）：入驻门店以门店身份发帖、回评论走 services/shop_community.py，发帖、评论、删除用这里的 new_post、
+  new_comment、drop_comment、remove，审核、举报、照片复核和居民的帖子同一套；居民发帖可以选「提到的店」（store_id）。
 """
 
 import tempfile
@@ -31,6 +33,7 @@ from ..models.community import (
     CommunityReport,
 )
 from ..models.houses import Resident
+from ..models.merchant import MerchantStore
 from ..models.storage import StoredFile
 from ..rules.community import (
     HELP_FLOW,
@@ -76,9 +79,9 @@ def profile_of(db: Session, resident: Resident) -> CommunityProfile:
     return profile
 
 
-def profiles(db: Session, residents: Iterable[Resident]) -> dict[int, CommunityProfile]:
-    """一批居民的社区资料（列表里一次查完；没有的建上）。"""
-    people = {r.id: r for r in residents}
+def profiles(db: Session, residents: Iterable[Resident | None]) -> dict[int, CommunityProfile]:
+    """一批居民的社区资料（列表里一次查完；没有的建上）。商家发的帖子、评论作者是 None，跳过。"""
+    people = {r.id: r for r in residents if r is not None}
     found = {
         p.resident_id: p for p in db.scalars(select(CommunityProfile).where(CommunityProfile.resident_id.in_(people)))
     }
@@ -136,6 +139,16 @@ def urgent_of(*texts: str) -> str | None:
     return None
 
 
+def mentioned_store(db: Session, store_id: int | None) -> MerchantStore | None:
+    """居民发帖时选的「提到的店」：周边好店里的入驻门店（商户审核通过的）。"""
+    if store_id is None:
+        return None
+    store = db.get(MerchantStore, store_id)
+    if store is None or store.merchant.status != "approved":
+        raise HTTPException(404, "没有这家店")
+    return store
+
+
 def create_post(
     db: Session,
     me: Resident,
@@ -146,7 +159,39 @@ def create_post(
     topic: str = "",
     help_kind: str = "",
     file_ids: list[int],
+    store_id: int | None = None,
 ) -> CommunityPost:
+    store = mentioned_store(db, store_id)
+    profile_of(db, me)
+    return new_post(
+        db,
+        kind=kind,
+        title=title,
+        body=body,
+        topic=topic,
+        help_kind=help_kind,
+        file_ids=file_ids,
+        uploader=uploader_of(me),
+        resident_id=me.id,
+        store_id=store.id if store else None,
+    )
+
+
+def new_post(
+    db: Session,
+    *,
+    kind: str,
+    title: str,
+    body: str,
+    topic: str,
+    help_kind: str,
+    file_ids: list[int],
+    uploader: str,
+    resident_id: int | None = None,
+    merchant_user_id: int | None = None,
+    store_id: int | None = None,
+) -> CommunityPost:
+    """发帖（居民和商家共用）：查标题、话题、照片张数、急事、违禁词，存帖子和照片。作者是居民或商家其中一个。"""
     title, body = title.strip(), body.strip()
     if not title:
         raise HTTPException(400, "标题不能是空的")
@@ -168,10 +213,11 @@ def create_post(
     if len(file_ids) > limit:
         raise HTTPException(400, f"最多配 {limit} 张照片")
     check_text(title, body)
-    profile_of(db, me)
     post = CommunityPost(
         kind=kind,
-        resident_id=me.id,
+        resident_id=resident_id,
+        merchant_user_id=merchant_user_id,
+        store_id=store_id,
         title=title,
         body=body,
         topic=topic if kind == "note" else "",
@@ -182,7 +228,7 @@ def create_post(
     db.add(post)
     db.flush()
     for sort, file_id in enumerate(file_ids):
-        photo = photos.from_upload(db, SERVICE, file_id, uploader_of(me))
+        photo = photos.from_upload(db, SERVICE, file_id, uploader)
         db.add(
             CommunityImage(
                 post_id=post.id,
@@ -213,11 +259,12 @@ def get_post(db: Session, me: Resident, post_id: int) -> CommunityPost:
 def delete_post(db: Session, me: Resident, post: CommunityPost) -> None:
     if post.resident_id != me.id:
         raise HTTPException(403, "只能删自己发的")
-    _remove(db, post)
+    remove(db, post)
     db.commit()
 
 
-def _remove(db: Session, post: CommunityPost) -> None:
+def remove(db: Session, post: CommunityPost) -> None:
+    """删帖子连同评论、点赞收藏、举报、需求私信（不提交）。"""
     offers = select(CommunityHelpOffer.id).where(CommunityHelpOffer.post_id == post.id)
     for model, cond in (
         (CommunityMessage, CommunityMessage.offer_id.in_(offers)),
@@ -245,14 +292,17 @@ def feed(
     help_kind: str = "",
     status: str = "",
     mine: bool = False,
+    store_id: int | None = None,
     before: int | None = None,
     limit: int = 20,
 ) -> list[CommunityPost]:
-    """最新的在前（按编号翻页：before = 上一页最后一条的编号）。置顶的在第一页最前面。"""
+    """最新的在前（按编号翻页：before = 上一页最后一条的编号）。置顶的在第一页最前面。store_id：只看跟这家门店有关的。"""
     q = select(CommunityPost).where(CommunityPost.kind == kind)
     q = q.where(CommunityPost.resident_id == me.id) if mine else q.where(CommunityPost.hidden == "")
     if topic:
         q = q.where(CommunityPost.topic == topic)
+    if store_id is not None:
+        q = q.where(CommunityPost.store_id == store_id)
     if help_kind:
         q = q.where(CommunityPost.help_kind == help_kind)
     if status:
@@ -328,6 +378,20 @@ def comments(db: Session, post: CommunityPost) -> list[CommunityComment]:
 
 
 def add_comment(db: Session, me: Resident, post: CommunityPost, body: str, reply_to: int | None) -> CommunityComment:
+    profile_of(db, me)
+    return new_comment(db, post, body, reply_to, resident_id=me.id)
+
+
+def new_comment(
+    db: Session,
+    post: CommunityPost,
+    body: str,
+    reply_to: int | None,
+    *,
+    resident_id: int | None = None,
+    merchant_user_id: int | None = None,
+) -> CommunityComment:
+    """评论（居民和商家共用）：查违禁词、回复的那条在不在，评论数加一。"""
     body = body.strip()
     if not body:
         raise HTTPException(400, "评论不能是空的")
@@ -336,8 +400,9 @@ def add_comment(db: Session, me: Resident, post: CommunityPost, body: str, reply
         parent = db.get(CommunityComment, reply_to)
         if parent is None or parent.post_id != post.id:
             raise HTTPException(404, "回复的那条评论不在了")
-    profile_of(db, me)
-    comment = CommunityComment(post_id=post.id, resident_id=me.id, reply_to=reply_to, body=body)
+    comment = CommunityComment(
+        post_id=post.id, resident_id=resident_id, merchant_user_id=merchant_user_id, reply_to=reply_to, body=body
+    )
     db.add(comment)
     post.comment_count += 1
     db.commit()
@@ -352,6 +417,11 @@ def delete_comment(db: Session, me: Resident, comment_id: int) -> None:
     post = db.get(CommunityPost, comment.post_id)
     if me.id not in (comment.resident_id, post.resident_id):
         raise HTTPException(403, "只能删自己的评论，或自己帖子下的评论")
+    drop_comment(db, comment, post)
+
+
+def drop_comment(db: Session, comment: CommunityComment, post: CommunityPost) -> None:
+    """删一条评论：回复它的评论留着（不再挂在它下面），评论数减一。"""
     for child in db.scalars(select(CommunityComment).where(CommunityComment.reply_to == comment.id)):
         child.reply_to = None
     db.delete(comment)
@@ -530,7 +600,7 @@ def staff_act(db: Session, post: CommunityPost, act: str) -> None:
     elif act == "hide":
         post.hidden = "staff"
     elif act == "remove":
-        _remove(db, post)
+        remove(db, post)
     else:
         raise HTTPException(400, "没有这个操作")
     db.commit()

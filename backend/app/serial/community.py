@@ -1,9 +1,13 @@
-"""邻里社区转 JSON（D-118）。名字只给昵称和「1栋 2 单元 / 邻居」，不给门牌号、手机号、居民编号以外的身份信息。"""
+"""邻里社区转 JSON（D-118）。名字只给昵称和「1栋 2 单元 / 邻居」，不给门牌号、手机号、居民编号以外的身份信息。
+
+商家发的帖子、回复（D-220）作者显示门店：名字是店名，where 是「商家」，带 store_id（点进周边好店的店铺页）。
+"""
 
 from sqlalchemy.orm import Session
 
 from ..models.community import CommunityComment, CommunityHelpOffer, CommunityMessage, CommunityPost, CommunityProfile
 from ..models.houses import Resident
+from ..models.merchant import MerchantStore
 from ..rules.community import HELP_KINDS, HELP_STATUS, NAME_SHOW, TOPICS
 from ..services import community, photos
 from ..timeutil import iso
@@ -16,6 +20,20 @@ def person(resident: Resident, profile: CommunityProfile) -> dict:
         "where": community.where_of(resident, profile),
         "tone": resident.id % 8,  # 头像底色：同一个人一直同一个颜色
     }
+
+
+def store_person(store: MerchantStore) -> dict:
+    """商家发的帖子、回复的作者：门店。"""
+    return {"id": store.id, "nickname": store.name, "where": "商家", "tone": store.id % 8, "store_id": store.id}
+
+
+def post_author(post: CommunityPost, people: dict[int, CommunityProfile]) -> dict:
+    return store_person(post.store) if post.merchant_user_id else person(post.author, people[post.resident_id])
+
+
+def comment_author(c: CommunityComment, post: CommunityPost, people: dict[int, CommunityProfile]) -> dict:
+    """商家只能在跟本店有关的帖子下回复，回复显示这个帖子的门店。"""
+    return store_person(post.store) if c.merchant_user_id else person(c.author, people[c.resident_id])
 
 
 def me_out(resident: Resident, profile: CommunityProfile, unread: int) -> dict:
@@ -47,6 +65,7 @@ def _base(post: CommunityPost, author: dict, reacted: set[str]) -> dict:
         "liked": "like" in reacted,
         "faved": "fav" in reacted,
         "hidden": post.hidden,
+        "store": {"id": post.store.id, "name": post.store.name} if post.store else None,
         "created_at": iso(post.created_at),
     }
 
@@ -58,7 +77,7 @@ def cards(db: Session, me: Resident, posts: list[CommunityPost]) -> list[dict]:
     covers = photos.link_map(db, community.SERVICE, [p.images[0].thumb_id for p in posts if p.images])
     out = []
     for p in posts:
-        card = _base(p, person(p.author, people[p.resident_id]), reacted[p.id])
+        card = _base(p, post_author(p, people), reacted[p.id])
         if p.images:
             first = p.images[0]
             card["cover"] = {"url": covers[first.thumb_id], "w": first.width, "h": first.height}
@@ -72,7 +91,7 @@ def cards(db: Session, me: Resident, posts: list[CommunityPost]) -> list[dict]:
 
 
 def detail(db: Session, me: Resident, post: CommunityPost) -> dict:
-    author = person(post.author, community.profile_of(db, post.author))
+    author = post_author(post, community.profiles(db, [post.author]))
     out = _base(post, author, community.reactions_of(db, me, [post.id])[post.id])
     large = photos.links(db, community.SERVICE, [i.file_id for i in post.images])
     thumbs = photos.links(db, community.SERVICE, [i.thumb_id for i in post.images])
@@ -101,20 +120,27 @@ def detail(db: Session, me: Resident, post: CommunityPost) -> dict:
 
 def comments_out(db: Session, me: Resident, post: CommunityPost, rows: list[CommunityComment]) -> list[dict]:
     people = community.profiles(db, [c.author for c in rows])
-    names = {c.id: people[c.resident_id].nickname for c in rows}
+    authors = {c.id: comment_author(c, post, people) for c in rows}
     return [
         {
             "id": c.id,
-            "author": person(c.author, people[c.resident_id]),
+            "author": authors[c.id],
             "body": c.body,
             "reply_to": c.reply_to,
-            "reply_to_name": names.get(c.reply_to) if c.reply_to else None,
-            "is_author": c.resident_id == post.resident_id,
+            "reply_to_name": authors[c.reply_to]["nickname"] if c.reply_to in authors else None,
+            "is_author": is_post_author(c, post),
             "can_delete": me.id in (c.resident_id, post.resident_id),
             "created_at": iso(c.created_at),
         }
         for c in rows
     ]
+
+
+def is_post_author(c: CommunityComment, post: CommunityPost) -> bool:
+    """评论是不是发帖的人写的：居民帖看是不是同一位居民，商家帖看是不是商家回的。"""
+    if post.merchant_user_id:
+        return c.merchant_user_id is not None
+    return c.resident_id == post.resident_id
 
 
 def thread_out(

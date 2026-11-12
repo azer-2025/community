@@ -223,6 +223,7 @@ export function NoteCard({ c, i, onOpen, onLike }: { c: Card; i: number; onOpen:
       <footer>
         <Avatar person={c.author} size={18} />
         <span className="cm-who">{c.author.nickname}</span>
+        {c.author.store_id && <em className="cm-biz">商家</em>}
         {onLike ? (
           <button type="button" aria-label={c.liked ? '取消点赞' : '点赞'} onClick={onLike}>
             <LikeHeart on={c.liked} n={c.likes} />

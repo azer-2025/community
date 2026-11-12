@@ -87,3 +87,6 @@ COUPON_DAYS_MAX = 60  # 从开始到截止最多几天
 COUPON_ACTIVE_MAX = 10  # 一个商户同时在发的券最多几种
 COUPON_PER_RESIDENT = 1  # 一种券每人领几张
 PAY_MIN_FEN = 1  # 用券后至少付 0.01 元
+
+# 社区动态与回复（docs/rules/shop.md「社区动态与回复」，D-220）：入驻门店在邻里社区以门店身份发帖、回复评论
+STORE_POSTS_PER_DAY = 3  # 每家门店每天最多发几条

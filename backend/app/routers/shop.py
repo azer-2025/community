@@ -5,6 +5,7 @@
 经营分析（D-216）：日报、周报、月报店长店员都能看（店员只看自己门店的，B4-51）；爆品滞销、补货、排班、手工录入、
 推送来的报告只给店长；和 AI 店长对话（shop-manager 智能体，经 MCP 网关调 hys_shop）店长店员都能用。
 优惠券（D-219）：店长发券、停发，店员只能看（自己门店的和发给全部门店的）；运营端经内部接口看全部商户的券。
+社区（D-220）：店长店员以门店身份在邻里社区发帖、在跟本店有关的帖子下回复（店员只能用本门店），帖子评论就是 A 的邻里社区的。
 内部接口 /api/internal/shop/* 给 hys_shop MCP 用，按网关注入的商户账号查，权限和商户端接口一样。
 """
 
@@ -30,6 +31,7 @@ from ..db import get_db
 from ..models.marketing import MarketingContent
 from ..models.merchant import Merchant, MerchantStore, MerchantUser
 from ..models.shop import ShopCoupon, ShopNotice, ShopOrder, ShopProduct, ShopReport, ShopReview, ShopSalesPeriod
+from ..rules.community import BODY_MAX, COMMENT_MAX, IMAGES_MAX, PHOTO_MAX_MB, TITLE_MAX, TOPICS
 from ..rules.marketing import BRIEF_MAX, CHANNELS
 from ..rules.merchant import STATUS
 from ..rules.shop import (
@@ -47,11 +49,30 @@ from ..rules.shop import (
     PRODUCT_NAME_MAX,
     REPORT_KINDS,
     SOURCES,
+    STORE_POSTS_PER_DAY,
 )
+from ..serial import community as community_out
 from ..serial.marketing import content_out
-from ..serial.shop import coupon_for_merchant, order_for_merchant, review_for_merchant
-from ..services import marketing, shop, shop_agent, shop_coupon, shop_report, shop_review
+from ..serial.shop import (
+    community_comment_for_merchant,
+    community_post_for_merchant,
+    coupon_for_merchant,
+    order_for_merchant,
+    review_for_merchant,
+)
+from ..services import (
+    community,
+    marketing,
+    photos,
+    shop,
+    shop_agent,
+    shop_community,
+    shop_coupon,
+    shop_report,
+    shop_review,
+)
 from ..services.merchant import require_merchant
+from ..services.storage import start_upload
 from ..timeutil import cn_today, iso, utcnow
 
 router = APIRouter(prefix="/api/merchant/shop", tags=["AI 店长"])
@@ -569,6 +590,144 @@ async def chat(
         "steps": list(dict.fromkeys(shop_agent.TOOL_NAMES.get(c.name, c.name) for c in reply.tool_calls)),
         "drafts": shop_agent.cards(db, user, reply.tool_calls),
     }
+
+
+# ---------- 社区（D-220，docs/rules/shop.md「社区动态与回复」） ----------
+
+
+def _community_posts(db: Session, posts: list) -> list[dict]:
+    people = community.profiles(db, [p.author for p in posts])
+    covers = photos.link_map(db, community.SERVICE, [p.images[0].thumb_id for p in posts if p.images])
+    waiting = shop_community.waiting(db, posts)
+    return [
+        community_post_for_merchant(
+            p,
+            community_out.post_author(p, people),
+            {"url": covers[p.images[0].thumb_id], "w": p.images[0].width, "h": p.images[0].height}
+            if p.images
+            else None,
+            p.id in waiting,
+        )
+        for p in posts
+    ]
+
+
+def _community_detail(db: Session, post) -> dict:
+    rows = community.comments(db, post)
+    people = community.profiles(db, [post.author, *(c.author for c in rows)])
+    authors = {c.id: community_out.comment_author(c, post, people) for c in rows}
+    large = photos.links(db, community.SERVICE, [i.file_id for i in post.images])
+    thumbs = photos.links(db, community.SERVICE, [i.thumb_id for i in post.images])
+    return {
+        **_community_posts(db, [post])[0],
+        "body": post.body,
+        "photos": [
+            {"url": u, "thumb": t, "w": i.width, "h": i.height}
+            for i, u, t in zip(post.images, large, thumbs, strict=True)
+        ],
+        "comment_list": [
+            community_comment_for_merchant(
+                c, authors[c.id], authors[c.reply_to]["nickname"] if c.reply_to in authors else None
+            )
+            for c in rows
+        ],
+    }
+
+
+@router.get("/community/meta")
+def community_meta(user: MerchantUser = Depends(anyone), db: Session = Depends(get_db)):
+    """发帖要用的：话题、能用哪些门店（店员只有本门店）、各项上限，以及标签上的数（提到本店的、待回复的）。"""
+    return {
+        "topics": TOPICS,
+        "stores": [{"id": s.id, "name": s.name} for s in shop_community.stores_of(user)],
+        "limits": {
+            "title": TITLE_MAX,
+            "body": BODY_MAX,
+            "images": IMAGES_MAX,
+            "comment": COMMENT_MAX,
+            "photo_mb": PHOTO_MAX_MB,
+            "per_day": STORE_POSTS_PER_DAY,
+        },
+        "counts": shop_community.counts(db, user),
+    }
+
+
+class CommunityUploadIn(BaseModel):
+    filename: str = Field(min_length=1, max_length=200)
+    content_type: str
+    size: int
+
+
+@router.post("/community/uploads")
+def community_upload(body: CommunityUploadIn, user: MerchantUser = Depends(anyone), db: Session = Depends(get_db)):
+    """申请直传一张帖子照片（和居民发帖同一个桶，格式、大小在这一步查）。"""
+    uploader = shop_community.uploader_of(user)
+    return start_upload(db, community.SERVICE, body.filename, body.content_type, body.size, uploader)
+
+
+@router.get("/community/posts")
+def community_posts(
+    who: str = Query("store", description="store 本店发的 / resident 居民提到本店的"),
+    store_id: int | None = None,
+    before: int | None = Query(None, description="上一页最后一条的编号"),
+    user: MerchantUser = Depends(anyone),
+    db: Session = Depends(get_db),
+):
+    posts = shop_community.posts_of(db, user, who, store_id, before)
+    items = _community_posts(db, posts)
+    db.commit()  # 第一次出现的居民建了社区资料
+    return {"items": items, "next": posts[-1].id if len(posts) == 20 else None}
+
+
+class CommunityPostIn(BaseModel):
+    store_id: int
+    title: str = Field(max_length=TITLE_MAX)
+    body: str = Field(default="", max_length=BODY_MAX)
+    topic: str
+    file_ids: list[int] = Field(max_length=IMAGES_MAX)
+
+
+@router.post("/community/posts", status_code=201)
+def community_add_post(body: CommunityPostIn, user: MerchantUser = Depends(anyone), db: Session = Depends(get_db)):
+    """以门店身份发一条帖子：居民的帖子流里能看到，标「商家」。违禁词 400，今天发满了 409。"""
+    post = shop_community.create(db, user, body.store_id, body.title, body.body, body.topic, body.file_ids)
+    db.commit()
+    db.refresh(post)
+    if post.image_check == "pending":
+        community.kick_image_check()
+    return _community_detail(db, post)
+
+
+@router.get("/community/posts/{post_id}")
+def community_post(post_id: int, user: MerchantUser = Depends(anyone), db: Session = Depends(get_db)):
+    data = _community_detail(db, shop_community.get_post(db, user, post_id))
+    db.commit()
+    return data
+
+
+@router.delete("/community/posts/{post_id}", status_code=204)
+def community_delete_post(post_id: int, user: MerchantUser = Depends(anyone), db: Session = Depends(get_db)):
+    shop_community.delete_post(db, user, shop_community.get_post(db, user, post_id))
+
+
+class CommunityCommentIn(BaseModel):
+    body: str = Field(max_length=COMMENT_MAX)
+    reply_to: int | None = None
+
+
+@router.post("/community/posts/{post_id}/comments")
+def community_comment(
+    post_id: int, body: CommunityCommentIn, user: MerchantUser = Depends(anyone), db: Session = Depends(get_db)
+):
+    """以门店身份回复（只能在本店发的、提到本店的帖子下面）。返回整条帖子和全部评论。"""
+    post = shop_community.get_post(db, user, post_id)
+    shop_community.comment(db, user, post, body.body, body.reply_to)
+    return _community_detail(db, post)
+
+
+@router.delete("/community/comments/{comment_id}", status_code=204)
+def community_delete_comment(comment_id: int, user: MerchantUser = Depends(anyone), db: Session = Depends(get_db)):
+    shop_community.delete_comment(db, user, comment_id)
 
 
 # ---------- 评价（D-217） ----------
