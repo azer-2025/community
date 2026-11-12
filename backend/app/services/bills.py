@@ -148,7 +148,10 @@ def month_of(value) -> date | None:
     """2026-10、2026/10、2026年10月、202610、Excel 日期 → 那个月的 1 号；认不出返回 None。"""
     if isinstance(value, datetime | date):
         return date(value.year, value.month, 1)
-    match = MONTH.fullmatch(_text(value).removesuffix("-01").removesuffix("/1"))
+    day = day_of(value)  # 写成了某一天（2026-10-01）的，取那个月
+    if day:
+        return date(day.year, day.month, 1)
+    match = MONTH.fullmatch(_text(value))
     if not match or not 1 <= int(match.group(2)) <= 12:
         return None
     return date(int(match.group(1)), int(match.group(2)), 1)

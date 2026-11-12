@@ -16,7 +16,7 @@ from app.models.bills import Bill
 from app.models.houses import Building, House
 from app.models.staff import Staff
 from app.security import hash_password
-from app.services.bills import period_label, span_of, split_room
+from app.services.bills import month_of, period_label, span_of, split_room
 
 PASSWORD = "Bill@2026x"
 SERIAL = itertools.count(1)
@@ -293,6 +293,8 @@ def test_helpers():
     assert split_room("1-2-302") == ("1", "2", "302")
     assert split_room("1栋2单元0302室") == ("1栋", "2", "0302")
     assert span_of("2026-11~2027-01") == (date(2026, 11, 1), date(2027, 1, 1))
+    assert [month_of(x) for x in ("2026-01", "2026/1", "2026年1月", "202601", "2026-01-15")] == [date(2026, 1, 1)] * 5
+    assert month_of("2026-13") is None
     assert period_label(date(2026, 11, 1), date(2027, 1, 1)) == "2026年11月–2027年1月"
     with SessionLocal() as db:
         assert db.scalar(select(func.count()).select_from(Bill)) >= 0
