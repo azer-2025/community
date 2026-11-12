@@ -39,6 +39,7 @@ const ROLE_TONE: Record<Role, Tone> = {
   cs: 'orange',
   grid: 'pink',
   station: 'orange',
+  printer: 'green',
 };
 
 export default function StaffPage() {

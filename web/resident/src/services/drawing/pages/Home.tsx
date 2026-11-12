@@ -43,20 +43,20 @@ export default function Home() {
                 <b>节日贺卡</b>
                 <small>照片 + 祝福语</small>
               </Link>
-              <div className="dr-feat off" aria-disabled="true">
-                <span className="dr-feat-ic">
+              <Link to="animate" className="dr-feat">
+                <span className="dr-feat-ic animate">
                   <Film size={26} strokeWidth={1.8} />
                 </span>
                 <b>画作变动画</b>
-                <small>即将开放</small>
-              </div>
-              <div className="dr-feat off" aria-disabled="true">
-                <span className="dr-feat-ic">
+                <small>孩子的画动起来</small>
+              </Link>
+              <Link to="prints" className="dr-feat">
+                <span className="dr-feat-ic print">
                   <Printer size={26} strokeWidth={1.8} />
                 </span>
                 <b>冲印</b>
-                <small>即将开放</small>
-              </div>
+                <small>印成照片、贺卡</small>
+              </Link>
             </div>
             <div className="dr-sec">
               <h2 className="r-sec-title">我的作品</h2>
@@ -78,7 +78,7 @@ export default function Home() {
             )}
             <p className="dr-note">
               照片只用来生成这次的作品，不用来训练模型；原照片 30 天后自动删除，作品保存 1 年。作品上都带「AI
-              生成」标识。
+              生成」标识，保存、分享、冲印出来也带着。
             </p>
           </>
         )}

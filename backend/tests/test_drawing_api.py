@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 from sqlalchemy import select
 
-from app.ai import client
+from app.ai import client, label
 from app.db import SessionLocal
 from app.main import app
 from app.models.ai import AiCall
@@ -204,14 +204,17 @@ def add_works(who: Resident, n: int, status="done", created_at=None) -> None:
 
 def test_meta(c, people):
     body = c.get("/api/drawing/meta", headers=auth(people["owner"])).json()
-    assert [s["key"] for s in body["styles"]] == ["cartoon3d", "watercolor", "guochao"]
+    assert [s["key"] for s in body["styles"]] == ["cartoon3d", "watercolor", "guochao", "clay", "badge"], (
+        "B3-37 加 2 种"
+    )
     assert [t["name"] for t in body["templates"]] == ["春节", "元旦", "生日"]
     assert all(len(t["greetings"]) == 3 for t in body["templates"])
     quota = body["quota"]
     assert (quota["used"], quota["limit"], quota["left"]) == (0, MONTHLY_FREE, MONTHLY_FREE)
     assert quota["resets_on"] == drawing.next_month(cn_today()).isoformat()
     assert body["kinds"]["avatar"] == {"name": "卡通头像", "cost": 1, "open": True}
-    assert body["kinds"]["animate"]["open"] is False
+    assert body["kinds"]["animate"] == {"name": "画作变动画", "cost": 2, "open": True}
+    assert [m["key"] for m in body["motions"]] == ["alive", "breeze", "magic"]
 
 
 def test_avatar_queued_then_done(c, people, kicks):
@@ -283,8 +286,8 @@ def test_result_not_image_failed(c, people, bailian):
         assert "不是图片" in db.get(DrawingWork, work["id"]).error
 
 
-def test_shrink_old_png_works(c, people):
-    """以前存的 PNG 作品：转成 WebP、补缩略图，旧文件和记录删掉；已经转过的不再动。"""
+def test_relabel_old_works(c, people):
+    """B3-34 之前存的作品（PNG、没标识、没缩略图）：补标识、转 WebP、出缩略图，旧文件和记录删掉；补过的不再动。"""
     me = people["owner"]
     with SessionLocal() as db:
         old = drawing.store(db, PNG, "image/png", "work-old.png")
@@ -293,14 +296,17 @@ def test_shrink_old_png_works(c, people):
         db.add(work)
         db.commit()
         old_id, old_key, work_id = old.id, old.key, work.id
-    assert drawing.shrink_old() == 1
-    assert drawing.shrink_old() == 0
+    assert drawing.relabel_old() == 1
+    assert drawing.relabel_old() == 0
     assert old_key not in FILES
     with SessionLocal() as db:
         assert db.get(StoredFile, old_id) is None
+        assert db.get(DrawingWork, work_id).labeled
     body = get(c, me, work_id).json()
     assert len(body["images"]) == len(body["thumbs"]) == 1
-    assert Image.open(io.BytesIO(FILES[body["images"][0].removeprefix("mem://")])).format == "WEBP"
+    data = FILES[body["images"][0].removeprefix("mem://")]
+    assert Image.open(io.BytesIO(data)).format == "WEBP"
+    assert label.read_aigc(data)["ProduceID"] == f"hys-drawing-{work_id}"
 
 
 def test_leftover_running_marked_failed(c, people):
@@ -394,7 +400,7 @@ def test_card_own_greeting_and_style(c, people):
         ("card", "spring", "福" * (GREETING_MAX + 1), f"祝福语不能超过 {GREETING_MAX} 个字"),
         ("card", "mid-autumn", "", "没有这套贺卡模板，请重新选"),
         ("avatar", "spring", "", "没有这种风格，请重新选"),
-        ("animate", "cartoon3d", "", "「画作变动画」还没开放"),
+        ("animate", "cartoon3d", "", "没有这种动法，请重新选"),
         ("video", "cartoon3d", "", "不认识的作品类型"),
     ],
 )
@@ -464,3 +470,222 @@ def test_no_key_503(c, people, monkeypatch):
     monkeypatch.setattr(router, "DASHSCOPE_API_KEY", "")
     r = submit(c, people["owner"])
     assert (r.status_code, r.json()["detail"]) == (503, "AI 绘画暂时不能用，请稍后再试")
+
+
+# ---- 贺卡排成整张、作品带标识（B3-31、B3-34） ----
+
+
+def stored(url: str) -> bytes:
+    return FILES[url.removeprefix("mem://")]
+
+
+def test_card_composed_and_labeled(c, people):
+    me = people["owner"]
+    work = submit(c, me, kind="card", style="spring", text="祝爸妈新年快乐").json()
+    drawing.draw_all()
+    done = get(c, me, work["id"]).json()
+    full = stored(done["images"][0])
+    img = Image.open(io.BytesIO(full))
+    assert img.size == (drawing.CARD_W, drawing.CARD_H), "贺卡是排好的整张，不是插画"
+    paper = drawing._hex(drawing.load_templates()["spring"].paper)
+    assert img.convert("RGB").getpixel((10, drawing.CARD_H // 2)) == pytest.approx(paper, abs=6), "底色是模板 paper"
+    meta = label.read_aigc(full)
+    assert meta == label.read_aigc(stored(done["thumbs"][0]))
+    assert (meta["Label"], meta["ProduceID"]) == ("1", f"hys-drawing-{work['id']}")
+
+
+def test_label_visible_bottom_right():
+    """右下角的标识：深色底白字，字高不低于短边 5%。"""
+    img = label.stamp(Image.new("RGB", (600, 1000), (255, 255, 255)))
+    mark = label.badge(600)
+    corner = img.crop((600 - mark.width - 30, 1000 - mark.height - 30, 600, 1000)).convert("L")
+    assert corner.getextrema()[0] < 140, "右下角有深色底"
+    assert img.crop((0, 0, 300, 300)).convert("L").getextrema() == (255, 255), "别处不动"
+    left, top, right, bottom = label._text_font(30).getbbox(label.LABEL_TEXT)
+    assert bottom - top >= 30
+
+
+# ---- 画作变动画（B3-32） ----
+
+VIDEO_SUBMIT = "POST dashscope.test/api/v1/services/aigc/video-generation/video-synthesis"
+VIDEO_RESULT = "GET oss.test/result.mp4"
+
+
+@pytest.fixture(scope="module")
+def mp4(tmp_path_factory) -> bytes:
+    import subprocess
+
+    out = tmp_path_factory.mktemp("v") / "raw.mp4"
+    subprocess.run(
+        [label.ffmpeg(), "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=480x352:rate=8:duration=1"]
+        + ["-c:v", "libx264", "-pix_fmt", "yuv420p", str(out)],
+        check=True,
+    )
+    return out.read_bytes()
+
+
+def test_animate_video_labeled(c, people, bailian, mp4, tmp_path):
+    me = people["owner"]
+    bailian[VIDEO_SUBMIT] = {"output": {"task_id": "t-1"}}
+    bailian[TASK] = {
+        "output": {"task_status": "SUCCEEDED", "video_url": "https://oss.test/result.mp4"},
+        "usage": {"duration": 5, "SR": 480},
+    }
+    bailian[VIDEO_RESULT] = mp4
+    big = io.BytesIO()
+    Image.new("RGB", (2400, 1800), (250, 240, 200)).save(big, "JPEG")
+    work = submit(c, me, kind="animate", style="alive", photo=big.getvalue()).json()
+    assert work["cost"] == 2 and work["media"] == "video" and work["style_name"] == "动起来"
+    assert work["wait_seconds"] == drawing.SECONDS_PER_VIDEO
+    assert work["quota"]["used"] == 2
+    drawing.draw_all()
+    done = get(c, me, work["id"]).json()
+    assert done["status"] == "done", done
+    video = tmp_path / "out.mp4"
+    video.write_bytes(stored(done["images"][0]))
+    assert label.read_video_aigc(video)["ProduceID"] == f"hys-drawing-{work['id']}"
+    cover = stored(done["thumbs"][0])
+    assert Image.open(io.BytesIO(cover)).format == "WEBP" and label.read_aigc(cover)
+    assert done["print_sizes"] == [], "动画不能冲印"
+    with SessionLocal() as db:
+        call = db.scalars(select(AiCall).order_by(AiCall.id.desc())).first()
+        assert (call.capability, call.caller) == ("image_to_video", "drawing")
+        assert db.get(DrawingWork, work["id"]).labeled
+
+
+def test_animate_input_fits_wanx_limits(tmp_path):
+    for size, check in (((4000, 3000), lambda w, h: max(w, h) <= 1920), ((300, 600), lambda w, h: min(w, h) >= 360)):
+        raw = io.BytesIO()
+        Image.new("RGB", size).save(raw, "PNG")
+        out = drawing.video_input(raw.getvalue(), tmp_path / "in.jpg")
+        assert check(*Image.open(out).size)
+
+
+def test_animate_result_not_video_failed(c, people, bailian):
+    bailian[VIDEO_SUBMIT] = {"output": {"task_id": "t-1"}}
+    bailian[TASK] = {
+        "output": {"task_status": "SUCCEEDED", "video_url": "https://oss.test/result.mp4"},
+        "usage": {"duration": 5, "SR": 480},
+    }
+    bailian[VIDEO_RESULT] = b"<html>not found</html>"
+    work = submit(c, people["owner"], kind="animate", style="breeze").json()
+    drawing.draw_all()
+    assert get(c, people["owner"], work["id"]).json()["status"] == "failed"
+
+
+def test_motions_file():
+    motions = drawing.load_motions()
+    assert len(motions) == 3
+    assert all("保持原画" in m.prompt for m in motions.values()), "孩子要认得出是自己的画"
+
+
+# ---- 分享（B3-33） ----
+
+
+def done_work(who: Resident, kind="avatar", text="") -> int:
+    with SessionLocal() as db:
+        full = drawing.store(db, b"RIFF0000WEBPfull", "image/webp", "f.webp")
+        thumb = drawing.store(db, b"RIFF0000WEBPthumb", "image/webp", "t.webp")
+        work = DrawingWork(
+            house_id=who.house_id,
+            resident_id=who.id,
+            kind=kind,
+            style="spring" if kind == "card" else "cartoon3d",
+            status="done",
+            text=text,
+            labeled=True,
+        )
+        work.result_file_ids, work.thumb_file_ids = [full.id], [thumb.id]
+        db.add(work)
+        db.commit()
+        return work.id
+
+
+def test_share_page_public_then_cancelled(c, people):
+    me = people["owner"]
+    work_id = done_work(me, "card", "新春快乐<script>")
+    r = c.post(f"/api/drawing/works/{work_id}/share", headers=auth(me))
+    assert r.status_code == 200
+    path = r.json()["path"]
+    assert c.post(f"/api/drawing/works/{work_id}/share", headers=auth(me)).json()["path"] == path, (
+        "再点一次还是同一个链接"
+    )
+    page = c.get(path)
+    assert page.status_code == 200 and "送你一张节日贺卡" in page.text
+    assert "新春快乐&lt;script&gt;" in page.text, "祝福语转义"
+    assert "mem://" in page.text and "photo" not in page.text
+    assert c.post(f"/api/drawing/works/{work_id}/share", headers=auth(people["other"])).status_code == 404
+    assert c.delete(f"/api/drawing/works/{work_id}/share", headers=auth(me)).status_code == 200
+    gone = c.get(path)
+    assert gone.status_code == 404 and "已经取消或过期" in gone.text
+
+
+def test_share_needs_done(c, people):
+    me = people["owner"]
+    work = submit(c, me).json()
+    assert c.post(f"/api/drawing/works/{work['id']}/share", headers=auth(me)).status_code == 409
+
+
+# ---- 冲印下单、后台流转（B3-35、B3-36） ----
+
+
+def staff_token(role: str) -> dict[str, str]:
+    from app.models.staff import Staff
+    from app.security import create_token
+
+    with SessionLocal() as db:
+        s = db.scalars(select(Staff).where(Staff.username == f"print-{role}")).first()
+        if s is None:
+            from app.security import hash_password
+
+            s = Staff(
+                username=f"print-{role}", name=f"冲印测试{role}", role=role, password_hash=hash_password("x" * 10)
+            )
+            db.add(s)
+            db.commit()
+        return {"Authorization": f"Bearer {create_token(s.id, s.token_version)}"}
+
+
+def test_print_sizes_by_kind(c, people):
+    me = people["owner"]
+    avatar, card = done_work(me), done_work(me, "card", "x")
+    assert get(c, me, avatar).json()["print_sizes"] == ["6in", "7in", "8in-frame"]
+    assert get(c, me, card).json()["print_sizes"] == ["6in", "7in", "8in-frame", "card"]
+    r = c.post("/api/drawing/prints", json={"work_id": avatar, "size": "card", "qty": 1}, headers=auth(me))
+    assert (r.status_code, r.json()["detail"]) == (400, "这件作品不能印这个尺寸")
+    r = c.post("/api/drawing/prints", json={"work_id": avatar, "size": "6in", "qty": 21}, headers=auth(me))
+    assert r.status_code == 422
+    other = c.post(
+        "/api/drawing/prints", json={"work_id": avatar, "size": "6in", "qty": 1}, headers=auth(people["other"])
+    )
+    assert other.status_code == 404
+
+
+def test_print_flow(c, people):
+    """居民下单付款 → 冲印商印好 → 驿站员到站（取件码）→ 取件；角色不对、顺序不对都拒绝。"""
+    me = people["owner"]
+    body = c.post(
+        "/api/drawing/prints", json={"work_id": done_work(me, "card", "x"), "size": "card", "qty": 2}, headers=auth(me)
+    ).json()
+    order_id = body["order"]["id"]
+    assert body["order"]["amount_fen"] == 2400
+    printer, station = staff_token("printer"), staff_token("station")
+    assert c.post(f"/api/drawing/admin/prints/{order_id}/next", headers=printer).status_code == 404, "没付款后台看不到"
+    c.post(body["pay"]["prepay"]["mock_pay"], headers=auth(me))
+
+    listed = c.get("/api/drawing/admin/prints?status=paid", headers=printer).json()
+    item = next(i for i in listed["items"] if i["id"] == order_id)
+    assert item["next"] == {"status": "printed", "role": "printer", "label": "印好了，送驿站"}
+    assert item["resident"]["phone_tail"] == me.phone[-4:]
+    assert c.get(f"/api/drawing/admin/prints/{order_id}/file", headers=printer).json()["url"].startswith("mem://")
+
+    assert c.post(f"/api/drawing/admin/prints/{order_id}/next", headers=station).status_code == 403
+    assert c.post(f"/api/drawing/admin/prints/{order_id}/next", headers=printer).json()["status"] == "printed"
+    assert c.post(f"/api/drawing/admin/prints/{order_id}/next", headers=printer).status_code == 403
+    arrived = c.post(f"/api/drawing/admin/prints/{order_id}/next", headers=station).json()
+    assert arrived["status"] == "arrived" and len(arrived["pickup_code"]) == 6
+    mine = c.get(f"/api/drawing/prints/{order_id}", headers=auth(me)).json()
+    assert (mine["status_name"], mine["pickup_code"]) == ("待取件", arrived["pickup_code"])
+    assert c.post(f"/api/drawing/admin/prints/{order_id}/next", headers=station).json()["status"] == "picked"
+    assert c.post(f"/api/drawing/admin/prints/{order_id}/next", headers=station).status_code == 409
+    assert c.get("/api/drawing/admin/prints", headers=auth(me)).status_code == 401, "居民令牌进不了后台"

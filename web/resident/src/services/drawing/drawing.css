@@ -1,4 +1,4 @@
-/* AI 绘画（B2-43～B2-47）。只用 styles/base.css 的变量；贺卡底色、大字颜色来自模板文件。 */
+/* AI 绘画（B2-43～B2-47、B3-31～B3-37）。只用 styles/base.css 的变量；贺卡底色、大字颜色来自模板文件。 */
 
 .dr-ai {
   position: absolute;
@@ -566,9 +566,561 @@
   color: var(--label3);
 }
 
+/* ---------- B3：首页入口 ---------- */
+.dr-feat-ic.animate {
+  background: #f3ecff;
+  color: #6e45d8;
+}
+.dr-feat-ic.print {
+  background: var(--green-t);
+  color: var(--green);
+}
+
+/* 进场：一条一条往上浮，第 i 个晚 i 拍 */
+@keyframes dr-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- 画作变动画（B3-32） ---------- */
+.dr-motions {
+  margin: 0 var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.dr-motion {
+  border: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-l);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px transparent;
+  text-align: left;
+  transition:
+    box-shadow 0.2s var(--ease-out),
+    transform 0.12s var(--ease-out);
+  animation: dr-rise 0.4s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+.dr-motion:active {
+  transform: scale(0.98);
+}
+.dr-motion.on {
+  box-shadow: inset 0 0 0 1.5px var(--brand);
+}
+.dr-motion-ic {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-m);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f3ecff;
+  color: #6e45d8;
+}
+.dr-motion-txt {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.dr-motion-txt b {
+  font-size: var(--fs-h2);
+  font-weight: 600;
+}
+.dr-motion-txt small {
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.dr-motion-check {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 0 0 1.5px var(--sep);
+  color: #fff;
+  transition: background 0.2s var(--ease-out);
+}
+.dr-motion.on .dr-motion-check {
+  background: var(--brand);
+  box-shadow: none;
+}
+
+/* ---------- 作品页：视频、操作（B3-32、B3-33） ---------- */
+.dr-done {
+  animation: dr-rise 0.45s var(--ease-out) both;
+}
+.dr-result.video video {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #000;
+}
+.dr-ai-tag {
+  margin-left: var(--sp-2);
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--fill);
+  font-size: var(--fs-small);
+  color: var(--label3);
+  vertical-align: 1px;
+}
+.dr-acts {
+  margin: var(--sp-4) var(--sp-4) 0;
+  padding: var(--sp-3) var(--sp-2);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  background: var(--card);
+  border-radius: var(--r-l);
+}
+.dr-act {
+  border: 0;
+  background: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap);
+  font-size: var(--fs-small);
+  color: var(--label2);
+}
+.dr-act > span {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--brand-t);
+  color: var(--brand);
+  transition: transform 0.12s var(--ease-out);
+}
+.dr-act:active > span {
+  transform: scale(0.9);
+}
+.dr-act:disabled {
+  opacity: 0.6;
+}
+.dr-thumb-play {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  padding-left: 2px;
+}
+
+/* 分享面板：沿用收银台的底部弹层（pay/pay.css） */
+.dr-share {
+  text-align: left;
+}
+.dr-share h2 {
+  margin: 0;
+  font-size: var(--fs-h1);
+  font-weight: 600;
+}
+.dr-share-sub {
+  margin: var(--sp-1) 0 var(--sp-4);
+  font-size: var(--fs-sub);
+  color: var(--label3);
+}
+.dr-share-url {
+  margin: 0 0 var(--sp-4);
+  padding: var(--sp-3);
+  border-radius: var(--r-m);
+  background: var(--fill);
+  font-size: var(--fs-small);
+  color: var(--label2);
+  word-break: break-all;
+  user-select: all;
+}
+.dr-share-url.wait {
+  color: var(--label3);
+}
+.dr-share-btns {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.dr-share-btns .r-btn {
+  gap: 6px;
+}
+.dr-share-off {
+  border: 0;
+  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: var(--tap);
+  margin-top: var(--sp-2);
+  font-size: var(--fs-sub);
+  color: var(--label3);
+}
+
+/* ---------- 冲印下单（B3-35） ---------- */
+.dr-print-work {
+  margin: var(--sp-3) var(--sp-4) 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-l);
+  background: var(--card);
+}
+.dr-print-work img {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--r-m);
+  object-fit: cover;
+}
+.dr-print-work div {
+  display: flex;
+  flex-direction: column;
+}
+.dr-print-work b {
+  font-size: var(--fs-h2);
+}
+.dr-print-work small {
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.dr-sizes {
+  margin: 0 var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.dr-size {
+  border: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-l);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px transparent;
+  text-align: left;
+  transition: box-shadow 0.2s var(--ease-out);
+}
+.dr-size.on {
+  box-shadow: inset 0 0 0 1.5px var(--brand);
+}
+.dr-size-txt {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.dr-size-txt b {
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+.dr-size-txt small {
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.dr-size-price {
+  font-size: var(--fs-h2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.dr-size i {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 0 0 1.5px var(--sep);
+  color: #fff;
+}
+.dr-size.on i {
+  background: var(--brand);
+  box-shadow: none;
+}
+.dr-qty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 var(--sp-4);
+}
+.dr-stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.dr-stepper button {
+  border: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--fill);
+  color: var(--label);
+}
+.dr-stepper button:disabled {
+  color: var(--label3);
+  opacity: 0.5;
+}
+.dr-stepper output {
+  min-width: 40px;
+  text-align: center;
+  font-size: var(--fs-h1);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.dr-pickup {
+  display: flex;
+  gap: var(--sp-3);
+  margin: var(--sp-3) var(--sp-4) 0;
+  color: var(--brand);
+}
+.dr-pickup div {
+  display: flex;
+  flex-direction: column;
+  color: var(--label);
+}
+.dr-pickup small {
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.dr-total {
+  font-size: var(--fs-h1);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 我的冲印、冲印单（B3-35） ---------- */
+.dr-prints {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4) 0;
+}
+.dr-print-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: 0;
+  animation: dr-rise 0.4s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+.dr-print-row img,
+.dr-print-ph {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--r-m);
+  object-fit: cover;
+  background: var(--fill);
+}
+.dr-print-mid {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.dr-print-mid small {
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.dr-code-mini {
+  margin-top: 2px;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--green);
+}
+.dr-pstatus {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: var(--fs-small);
+  background: var(--fill);
+  color: var(--label2);
+}
+.dr-pstatus.unpaid {
+  background: var(--orange-t);
+  color: var(--orange);
+}
+.dr-pstatus.paid,
+.dr-pstatus.printed {
+  background: var(--brand-t);
+  color: var(--brand);
+}
+.dr-pstatus.arrived {
+  background: var(--green-t);
+  color: var(--green);
+}
+.dr-chev {
+  flex: none;
+  color: var(--label3);
+}
+.dr-empty-btn {
+  margin-top: var(--sp-4);
+  gap: 6px;
+}
+.dr-code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--sp-5) var(--sp-4);
+  animation: dr-rise 0.45s var(--ease-out) both;
+}
+.dr-code small {
+  font-size: var(--fs-sub);
+  color: var(--label3);
+}
+.dr-code b {
+  margin: 2px 0;
+  font-size: 44px;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  color: var(--green);
+}
+.dr-code span {
+  font-size: var(--fs-sub);
+  color: var(--label2);
+}
+.dr-unpaid p {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-sub);
+  color: var(--label2);
+}
+.dr-closed {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dr-unpaid .r-btn.block {
+  gap: 6px;
+}
+.dr-steps {
+  list-style: none;
+  padding: var(--sp-4);
+}
+.dr-steps li {
+  position: relative;
+  display: flex;
+  gap: var(--sp-3);
+  padding-bottom: var(--sp-4);
+  animation: dr-rise 0.4s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+.dr-steps li:last-child {
+  padding-bottom: 0;
+}
+/* 两步之间的竖线：走过的是品牌色 */
+.dr-steps li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: 34px;
+  bottom: 2px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--sep);
+}
+.dr-steps li.past::after {
+  background: var(--brand);
+}
+.dr-step-dot {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--fill);
+  color: var(--label3);
+}
+.dr-steps li.past .dr-step-dot {
+  background: var(--brand-t);
+  color: var(--brand);
+}
+.dr-steps li.now .dr-step-dot {
+  background: var(--brand);
+  color: #fff;
+  box-shadow: 0 0 0 5px var(--brand-t);
+}
+.dr-step-txt {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 32px;
+}
+.dr-steps li.next b {
+  color: var(--label3);
+  font-weight: 500;
+}
+.dr-step-txt small {
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.dr-print-sum {
+  display: flex;
+  gap: var(--sp-4);
+  align-items: flex-start;
+}
+.dr-print-sum img,
+.dr-print-sum .dr-print-ph {
+  width: 84px;
+  height: 84px;
+  border-radius: var(--r-m);
+  object-fit: cover;
+}
+.dr-print-sum dl {
+  flex: 1;
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px var(--sp-3);
+  font-size: var(--fs-sub);
+}
+.dr-print-sum dt {
+  color: var(--label3);
+}
+.dr-print-sum dd {
+  margin: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dr-feat,
-  .dr-prog i {
+  .dr-prog i,
+  .dr-motion,
+  .dr-size,
+  .dr-act > span {
     transition: none;
+  }
+  .dr-motion,
+  .dr-done,
+  .dr-print-row,
+  .dr-code,
+  .dr-steps li {
+    animation: none;
   }
 }

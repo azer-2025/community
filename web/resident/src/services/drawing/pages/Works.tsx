@@ -7,6 +7,7 @@ const TABS: { kind: WorkKind | ''; label: string }[] = [
   { kind: '', label: '全部' },
   { kind: 'avatar', label: '头像' },
   { kind: 'card', label: '贺卡' },
+  { kind: 'animate', label: '动画' },
 ];
 const PAGE_SIZE = 60;
 

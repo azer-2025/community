@@ -1,4 +1,4 @@
-import { Camera, ImagePlus } from 'lucide-react';
+import { Camera, ImagePlus, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, useToast } from '../../components';
@@ -9,7 +9,7 @@ import { type Photo, preparePhoto } from './photo';
 const PREVIEW = import.meta.glob<string>('./img/*.webp', { eager: true, import: 'default' });
 export const previewOf = (key: string) => PREVIEW[`./img/${key}.webp`];
 
-/** 「AI 生成」角标（docs/rules/ai_label.md）。图片本身上的标识由 A2-63 统一加，这里是页面上的。 */
+/** 「AI 生成」角标（docs/rules/ai_label.md）：只给示例图这类没画标识的图用；作品本身的标识由 A2-63 画在图上（B3-34）。 */
 export function AiMark() {
   return <span className="dr-ai">AI 生成</span>;
 }
@@ -142,7 +142,11 @@ export function WorkThumb({ work }: { work: Work }) {
     <Link to={`/s/drawing/works/${work.id}`} className={`dr-thumb ${work.status}`}>
       {src && <img src={src} alt={`${work.kind_name} · ${work.style_name}`} loading="lazy" />}
       {work.status === 'done' ? (
-        <AiMark />
+        work.media === 'video' && (
+          <span className="dr-thumb-play" aria-hidden>
+            <Play size={14} fill="currentColor" />
+          </span>
+        )
       ) : (
         <span className="dr-thumb-state">
           {work.status === 'failed' ? '没画出来' : work.status === 'running' ? '正在画' : '排队中'}

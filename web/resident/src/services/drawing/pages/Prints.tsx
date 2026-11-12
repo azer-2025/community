@@ -1,0 +1,60 @@
+import { ChevronRight, Printer } from 'lucide-react';
+import type { CSSProperties } from 'react';
+import { Link } from 'react-router-dom';
+import { Empty, ErrorState, Loading, NavBar, useLoad } from '../../../components';
+import { yuan } from '../../../pay/api';
+import { listPrints, type PrintOrder } from '../api';
+
+/** 我的冲印（B3-35）：新的在前；到驿站的单直接显示取件码。 */
+export default function Prints() {
+  const [data, reload, error] = useLoad(listPrints);
+  return (
+    <div className="r-page">
+      <NavBar title="我的冲印" />
+      <div className="r-scroll">
+        {error ? (
+          <ErrorState message={error} onRetry={reload} />
+        ) : !data ? (
+          <Loading />
+        ) : data.items.length === 0 ? (
+          <Empty>
+            还没有冲印过。打开一件作品，点「冲印」就能印成照片或贺卡
+            <Link className="r-btn ghost dr-empty-btn" to="/s/drawing/works">
+              <Printer size={18} />
+              挑一件作品
+            </Link>
+          </Empty>
+        ) : (
+          <div className="dr-prints">
+            {data.items.map((o, i) => (
+              <PrintRow key={o.id} order={o} index={i} />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PrintRow({ order, index }: { order: PrintOrder; index: number }) {
+  return (
+    <Link
+      to={`/s/drawing/prints/${order.id}`}
+      className="r-card dr-print-row"
+      style={{ '--i': index } as CSSProperties}
+    >
+      {order.thumb ? <img src={order.thumb} alt="" /> : <span className="dr-print-ph" />}
+      <div className="dr-print-mid">
+        <b>
+          {order.size_name} × {order.qty}
+        </b>
+        <small>
+          {order.work_name} · ¥{yuan(order.amount_fen)}
+        </small>
+        {order.status === 'arrived' && <span className="dr-code-mini">取件码 {order.pickup_code}</span>}
+      </div>
+      <span className={`dr-pstatus ${order.status}`}>{order.status_name}</span>
+      <ChevronRight size={18} className="dr-chev" />
+    </Link>
+  );
+}

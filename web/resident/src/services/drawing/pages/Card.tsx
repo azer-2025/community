@@ -110,7 +110,7 @@ export default function Card() {
   );
 }
 
-/** 贺卡：底色、插画、大字、祝福语。作品页也用它显示画好的贺卡。 */
+/** 贺卡预览（示例插画）：底色、插画、大字、祝福语。画好的贺卡由中台排成整张图（B3-31），作品页直接显示那张图。 */
 export function CardView({
   template,
   image,
