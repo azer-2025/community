@@ -50,7 +50,6 @@ def upgrade() -> None:
         batch_op.create_check_constraint(op.f("ck_community_post_one_author"), ONE_AUTHOR)
 
 
-
 def downgrade() -> None:
     with op.batch_alter_table("community_post", schema=None) as batch_op:
         batch_op.drop_constraint(op.f("ck_community_post_one_author"), type_="check")
@@ -66,4 +65,3 @@ def downgrade() -> None:
         batch_op.drop_constraint(batch_op.f("fk_community_comment_merchant_user_id_merchant_user"), type_="foreignkey")
         batch_op.alter_column("resident_id", existing_type=sa.INTEGER(), nullable=False)
         batch_op.drop_column("merchant_user_id")
-
