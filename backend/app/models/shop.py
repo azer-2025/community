@@ -15,7 +15,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from ..db import Base
 from ..timeutil import utcnow
 from .houses import Resident
-from .merchant import MerchantStore
+from .merchant import Merchant, MerchantStore
 
 
 class ShopProduct(Base):
@@ -109,9 +109,18 @@ class ShopOrder(Base):
     ready_at: Mapped[datetime | None] = mapped_column(DateTime)
     done_at: Mapped[datetime | None] = mapped_column(DateTime)
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime)
+    # 用了哪张券、减了多少（D-219）。取消了也留着记录；券算不算用掉看有没有没取消的单用着它
+    coupon_claim_id: Mapped[int | None] = mapped_column(ForeignKey("shop_coupon_claim.id"), index=True)
+    discount_fen: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     items: Mapped[list["ShopOrderItem"]] = relationship(cascade="all, delete-orphan", order_by="ShopOrderItem.id")
     store: Mapped[MerchantStore] = relationship()
     resident: Mapped[Resident] = relationship()
+    claim: Mapped["ShopCouponClaim | None"] = relationship()
+
+    @property
+    def pay_fen(self) -> int:
+        """实付 = 商品金额 − 券"""
+        return self.total_fen - self.discount_fen
 
 
 class ShopOrderItem(Base):
@@ -189,3 +198,35 @@ class ShopNotice(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     sent_at: Mapped[datetime | None] = mapped_column(DateTime, index=True)
     store: Mapped[MerchantStore | None] = relationship()
+
+
+class ShopCoupon(Base):
+    """商户发的一种满减券（D-219，docs/rules/shop.md「优惠券」）：钱由商户出。threshold_fen 为 0 是无门槛券。
+    store_id 为空 = 这个商户的全部门店都能用。状态只存发放中 / 已停发，过了截止日、领完是按日期和张数算的。"""
+
+    __tablename__ = "shop_coupon"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    merchant_id: Mapped[int] = mapped_column(ForeignKey("merchant.id"), index=True)
+    store_id: Mapped[int | None] = mapped_column(ForeignKey("merchant_store.id"))
+    threshold_fen: Mapped[int] = mapped_column(Integer)
+    cut_fen: Mapped[int] = mapped_column(Integer)
+    total: Mapped[int] = mapped_column(Integer)  # 发多少张
+    start_on: Mapped[date] = mapped_column(Date)  # 北京日期，含当天
+    end_on: Mapped[date] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(10), default="active")  # rules.COUPON_STATUS
+    created_by: Mapped[int] = mapped_column(ForeignKey("merchant_user.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    stopped_at: Mapped[datetime | None] = mapped_column(DateTime)
+    merchant: Mapped[Merchant] = relationship()
+    store: Mapped[MerchantStore | None] = relationship()
+
+
+class ShopCouponClaim(Base):
+    """居民领到的一张券。用没用掉不另存：有没取消的订单挂着它（ShopOrder.coupon_claim_id）就是用掉了，订单取消自然退回。"""
+
+    __tablename__ = "shop_coupon_claim"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    coupon_id: Mapped[int] = mapped_column(ForeignKey("shop_coupon.id"), index=True)
+    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
+    claimed_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    coupon: Mapped[ShopCoupon] = relationship()

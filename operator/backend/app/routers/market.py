@@ -1,4 +1,7 @@
-"""产品运营 · 会员营销（会员 + 营销券）、活动策划（社区活动）。查之前先跑 run_tick（到点发券、活动开始结束、会员到期续费）。"""
+"""产品运营 · 会员营销（会员 + 营销券）、活动策划（社区活动）。查之前先跑 run_tick（到点发券、活动开始结束、会员到期续费）。
+
+商户优惠券（D-219）：周边好店的商户自己出钱发的满减券存在中台，这里经中台内部接口现取，只看不改。
+"""
 
 from datetime import UTC, date, datetime, timedelta
 
@@ -11,6 +14,7 @@ from .. import market, qualify, rules
 from ..db import get_db
 from ..deps import audit, module
 from ..fulfil import FlowError, period_range
+from ..hub import Hub, get_hub
 from ..models import (
     BizEvent,
     Community,
@@ -296,6 +300,12 @@ def promo_out(db: Session, p: Promo, stats: bool = True) -> dict:
         "ended_at": iso(p.ended_at),
         "stats": market.promo_stats(db, p) if stats and p.status in ("redeem", "review", "done") else None,
     }
+
+
+@router.get("/shop-coupons")
+def shop_coupons(_: User = Depends(module("products")), hub: Hub = Depends(get_hub)):
+    """周边好店商户发的券（D-219）：每种券的商户、门店、规则、日期、发了领了用了多少，用券的单实收、券花掉（商户出）。"""
+    return hub.get("/shop/coupons")
 
 
 @router.get("/promos")

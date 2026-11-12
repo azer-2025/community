@@ -5,6 +5,7 @@ import re
 from rules_doc import RulesDoc, duration
 
 from app.rules import health as rules
+from app.rules.notify import CHANNELS
 from app.rules.staff import ROLES
 
 DOC = RulesDoc("health")
@@ -40,6 +41,17 @@ def test_emergency():
     negations = re.findall(r"「(.+?)」", para)
     assert tuple(negations) == rules.NEGATIONS
     assert f"拨打 {rules.EMERGENCY_PHONE}" in DOC.section("危急症状")
+
+
+def channel_names(channels: tuple[str, ...]) -> str:
+    return "、".join(CHANNELS[c] for c in channels)
+
+
+def test_family_notice():
+    table = kv("危急时通知家属")
+    assert table["绑定了居民端的家属"] == channel_names(rules.FAMILY_CHANNELS)
+    assert table["没绑定的家属"] == channel_names(rules.FAMILY_UNBOUND_CHANNELS)
+    assert duration(table["多久内只通知一次"]) == rules.FAMILY_GAP
 
 
 def test_levels_and_scope():

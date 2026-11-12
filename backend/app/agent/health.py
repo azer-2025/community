@@ -1,7 +1,8 @@
 """AI 问诊的模型部分（A4-41、A5-41、A5-42，规则见 docs/rules/health.md，范围见 D-102、D-122）。
 
 - 危急症状（`emergency_of`）：按 rules.EMERGENCY 的说法查居民的话，不走模型，同一句话永远同一个结果。
-- 导诊（`triage`）：提示词 agents/health/triage.md，模型只回一个 JSON（回复、分诊建议、拿不准）。
+- 导诊（`triage`）：提示词 agents/health/triage.md，带上导诊知识 agents/health/guide.toml（`guide_text`，A2-54），
+  模型只回一个 JSON（回复、分诊建议、拿不准）。
   模型回的分诊档次、科室不在规则里的，代码一律当「拿不准」处理（转家庭医生），不把模型编的东西给居民。
 - 摘要（`summarize`）：提示词 agents/health/summary.md，结构化成 rules.SUMMARY_FIELDS，没说到的写「未提到」。
 - 评测（`run_eval`）：agents/evals/health/triage.toml 的 50 题，走和接口一样的「先查危急、再问模型」，按分诊档次判对错。
@@ -28,6 +29,7 @@ from .llm import complete
 
 TRIAGE_PROMPT = AGENTS_DIR / "health" / "triage.md"
 SUMMARY_PROMPT = AGENTS_DIR / "health" / "summary.md"
+GUIDE_FILE = AGENTS_DIR / "health" / "guide.toml"
 EVAL_FILE = AGENTS_DIR / "evals" / "health" / "triage.toml"
 FINAL_HINT = "（系统提示：请按已知信息给建议，这一轮必须给出 triage，判断不了就把 unsure 设成 true。）"
 LEVEL_RANK = {k: i for i, k in enumerate(rules.LEVELS)}
@@ -96,8 +98,29 @@ def parse_reply(text: str) -> Reply:
     return Reply(reply, triage, unsure)
 
 
+def load_guide(path: Path = GUIDE_FILE) -> list[dict]:
+    """导诊知识（A2-54）：常见症状 → 一般建议、本中心科室、要问的、什么情况升级。"""
+    return tomllib.loads(path.read_text(encoding="utf-8"))["symptom"]
+
+
+def guide_text(guide: list[dict]) -> str:
+    """导诊知识 → 提示词里的一行一条。"""
+    lines = []
+    for g in guide:
+        where = g["dept"] or g.get("go", "")
+        line = f"- {g['name']}：一般{rules.LEVELS[g['level']]}（{where}）；问：{g['ask']}"
+        if g["up"] != "—":
+            line += f"；升级：{g['up']}"
+        lines.append(line)
+    return "\n".join(lines)
+
+
 def triage_messages(history: list[dict], final: bool = False) -> list[dict]:
-    system = TRIAGE_PROMPT.read_text(encoding="utf-8").replace("{depts}", "、".join(rules.DEPTS))
+    system = (
+        TRIAGE_PROMPT.read_text(encoding="utf-8")
+        .replace("{depts}", "、".join(rules.DEPTS))
+        .replace("{guide}", guide_text(load_guide()))
+    )
     messages = [{"role": "system", "content": system}]
     for m in history:
         messages.append({"role": "user" if m["role"] == "user" else "assistant", "content": m["text"]})

@@ -4,6 +4,7 @@ import { pagesFor } from '../nav';
 import { Analysis } from './Analysis';
 import Chat from './Chat';
 import { Community } from './Community';
+import { Coupons } from './Coupons';
 import { Goods } from './Goods';
 import { useHome } from './home';
 import { SubPage } from './Layout';
@@ -21,7 +22,7 @@ import { Biz, Mine, TabBar } from './Tabs';
  * 商户端的导航栈，和居民端演示页（web/resident/src/demo/Stack.tsx）一样照 iOS 的标签栏 + push / pop：
  * - 对话页（AI 店长）是栈底，一直挂着；
  * - 底部菜单固定在首页、经营、技能、社区、我的五页上，五页之间切换是淡入淡出；
- * - 二级页（接单管理、接单分析、经营报告、营销内容、商品与补货、排班、商品管理、门店与店员，和 pages/ 目录登记的销售数据）从右边推进来，盖住底部菜单；
+ * - 二级页（接单管理、接单分析、经营报告、营销内容、商品与补货、排班、商品管理、门店与店员、优惠券，和 pages/ 目录登记的销售数据）从右边推进来，盖住底部菜单；
  *   返回时滑走；从左边缘往右拖也能返回。
  */
 
@@ -44,6 +45,7 @@ const OWN_SUB = {
   manual: Manual,
   products: Products,
   stores: Stores,
+  coupons: Coupons,
 } satisfies Record<string, ComponentType<PageProps>>;
 
 /**

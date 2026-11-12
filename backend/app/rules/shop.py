@@ -77,3 +77,13 @@ NOTICE_MAX = 200  # 店内通知字数
 PRODUCT_NAME_MAX = 40  # 商品名字数
 PRODUCT_CATEGORY_MAX = 20  # 分类字数
 PRICE_MAX_FEN = 999_900  # 单价最多 9999 元
+
+# 优惠券（docs/rules/shop.md「优惠券」，D-219）：商户自己出钱的满减券，居民在周边好店领、下单自动用
+COUPON_STATUS = {"active": "发放中", "stopped": "已停发"}  # 存的状态
+COUPON_SHOWN = {"pending": "未开始", "ended": "已结束", "full": "已领完"}  # 发放中的券按日期、张数显示成这几种
+COUPON_CUT_MAX_FEN = 10_000  # 一张最多减 100 元
+COUPON_TOTAL_MAX = 1000  # 一种券最多发多少张
+COUPON_DAYS_MAX = 60  # 从开始到截止最多几天
+COUPON_ACTIVE_MAX = 10  # 一个商户同时在发的券最多几种
+COUPON_PER_RESIDENT = 1  # 一种券每人领几张
+PAY_MIN_FEN = 1  # 用券后至少付 0.01 元

@@ -68,7 +68,7 @@ export const BIZ_GROUPS: BizGroup[] = [
     desc: '写文案、做活动，让周边居民知道你',
     items: [
       { name: 'AI 营销', icon: Megaphone, color: TONE.orange, live: true, to: '/marketing', pin: true, owner: true },
-      { name: '优惠券', icon: TicketPercent, color: TONE.red, live: false },
+      { name: '优惠券', icon: TicketPercent, color: TONE.red, live: true, to: '/coupons' },
       { name: '海报设计', icon: ImageIcon, color: TONE.purple, live: false },
       { name: '周边好店', icon: Store, color: TONE.teal, live: true, to: '/marketing?tab=published', owner: true },
     ],

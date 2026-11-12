@@ -1,4 +1,4 @@
-import { Phone, ShieldCheck, X } from 'lucide-react';
+import { Phone, ShieldCheck, Users, X } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { useState } from 'react';
 import { Button, useToast } from '../../../components';
@@ -63,8 +63,8 @@ export function ConsentSheet({ consent, onDone }: { consent: Consent; onDone: (a
   );
 }
 
-/** 危急：整屏提示拨打 120（A4-41） */
-export function SosScreen({ sos, onClose }: { sos: Sos; onClose: () => void }) {
+/** 危急：整屏提示拨打 120（A4-41）；told 是这次通知了几位家人（A3-48） */
+export function SosScreen({ sos, told = 0, onClose }: { sos: Sos; told?: number; onClose: () => void }) {
   return (
     <div className="hl-sos" role="alertdialog" aria-modal="true" aria-labelledby="hl-sos-title">
       <button type="button" className="hl-sos-x" onClick={onClose} aria-label="关闭">
@@ -80,6 +80,12 @@ export function SosScreen({ sos, onClose }: { sos: Sos; onClose: () => void }) {
           <Phone size={22} strokeWidth={2.4} />
           拨打 {sos.phone}
         </a>
+        {told > 0 && (
+          <p className="hl-sos-told">
+            <Users size={16} strokeWidth={2.2} />
+            已通知 {told} 位家人，他们会尽快联系您
+          </p>
+        )}
         <div className="hl-sos-tips">
           <b>等救护车的时候</b>
           <span>记下是几点开始不舒服的，医生会问</span>

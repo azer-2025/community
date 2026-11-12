@@ -13,6 +13,8 @@ from sqlalchemy.orm import Session
 from ..models.houses import Resident
 from ..models.merchant import Merchant, MerchantStore, MerchantUser
 from ..models.shop import (
+    ShopCoupon,
+    ShopCouponClaim,
     ShopHourlyOrders,
     ShopOrder,
     ShopOrderItem,
@@ -25,7 +27,7 @@ from ..models.shop import (
 )
 from ..rules.merchant import STATUS
 from ..rules.shop import PUSH_HOUR
-from ..services import shop_report
+from ..services import shop_coupon, shop_report
 from ..services.shop import HOURS
 from ..timeutil import CN
 from . import SEED
@@ -68,6 +70,8 @@ def seed(db: Session, rng: random.Random, now: datetime) -> None:
         db.add_all(ShopProduct(store_id=stores[store_name].id, name=n, category=c, price_fen=p) for n, c, p in items)
     db.flush()
     seed_orders(db, rng, now)
+    db.flush()
+    seed_coupons(db, random.Random(f"{SEED}:shop-coupons"), now)
     db.flush()
     seed_pos(db, random.Random(f"{SEED}:shop-pos"), now)
     db.flush()
@@ -357,11 +361,91 @@ def seed_reviews(db: Session, rng: random.Random, now: datetime) -> int:
     return count
 
 
+# ---------- 优惠券（D-219） ----------
+
+# (商户名, 门店名或 None=全部门店, 门槛·分, 减·分, 张数, 开始距今天几天, 截止距今天几天, 停发了没有)
+COUPONS = (
+    ("鲜多多生鲜", None, 3000, 500, 200, -10, 20, False),
+    ("鲜多多生鲜", "鲜多多生鲜（南门店）", 0, 200, 100, -3, 11, False),
+    ("老街坊早餐铺", None, 1500, 200, 300, -7, 7, False),
+    ("周记卤味", None, 5000, 800, 100, -12, 18, True),
+    ("周记卤味", None, 4000, 500, 80, -30, -16, False),
+)
+COUPON_USE_SHARE = 0.3  # 够门槛的单里约三成用了券
+COUPON_IDLE = 6  # 已经结束的券里，有几个人领了没用
+
+
+def seed_coupons(db: Session, rng: random.Random, now: datetime) -> int:
+    """几家商户发的券，和用了券的单：在券的日期里、够门槛、没取消的单约三成用了券（一人一种券只用一次），
+    记成居民下单前领的。没用掉的领券只放在已经结束的券上，演示库里居民在店里下单不会自动用上券。返回发了几种券。"""
+    today = now.replace(tzinfo=UTC).astimezone(CN).date()
+    merchants = {m.name: m for m in db.scalars(select(Merchant))}
+    stores = {s.name: s for s in db.scalars(select(MerchantStore))}
+    residents = [r.id for r in db.scalars(select(Resident).where(Resident.activated).order_by(Resident.id))]
+    count = 0
+    for name, store_name, threshold, cut, total, start, end, stopped in COUPONS:
+        m = merchants.get(name)
+        if not m or not m.stores or (store_name and store_name not in stores):
+            continue
+        owner = db.scalar(select(MerchantUser).where(MerchantUser.merchant_id == m.id, MerchantUser.role == "owner"))
+        c = ShopCoupon(
+            merchant_id=m.id,
+            store_id=stores[store_name].id if store_name else None,
+            threshold_fen=threshold,
+            cut_fen=cut,
+            total=total,
+            start_on=today + timedelta(days=start),
+            end_on=today + timedelta(days=end),
+            status="stopped" if stopped else "active",
+            created_by=owner.id,
+            created_at=now - timedelta(days=-start + 1),
+            stopped_at=now - timedelta(days=2) if stopped else None,
+        )
+        db.add(c)
+        db.flush()
+        count += 1
+        ids = [c.store_id] if c.store_id else [s.id for s in m.stores]
+        orders = db.scalars(
+            select(ShopOrder)
+            .where(
+                ShopOrder.store_id.in_(ids),
+                ShopOrder.day >= c.start_on,
+                ShopOrder.day <= min(c.end_on, today),
+                ShopOrder.status != "cancelled",
+                ShopOrder.total_fen >= threshold,
+                ShopOrder.coupon_claim_id.is_(None),
+            )
+            .order_by(ShopOrder.created_at)
+        )
+        used: set[int] = set()
+        claims = 0
+        for o in orders:
+            if claims >= total or o.resident_id in used or rng.random() >= COUPON_USE_SHARE:
+                continue
+            if stopped and o.created_at > c.stopped_at:
+                continue
+            got = ShopCouponClaim(
+                coupon_id=c.id,
+                resident_id=o.resident_id,
+                claimed_at=o.created_at - timedelta(minutes=rng.randint(5, 600)),
+            )
+            db.add(got)
+            db.flush()
+            o.coupon_claim_id, o.discount_fen = got.id, shop_coupon.off_for(c, o.total_fen)
+            used.add(o.resident_id)
+            claims += 1
+        if c.end_on < today:
+            idle = [r for r in residents if r not in used]
+            for rid in rng.sample(idle, min(COUPON_IDLE, len(idle), total - claims)):
+                db.add(ShopCouponClaim(coupon_id=c.id, resident_id=rid, claimed_at=now - timedelta(days=-start)))
+    return count
+
+
 def main() -> None:
     """已有库（测试服务器）补灌周边好店、AI 店长、营销内容的演示数据：`python -m app.seed.shop`。
 
     库是在加这些表之前灌的演示数据时用（新库 DEV_MODE 启动会整个灌，用不着）。缺的商户（后加的两家）、门店缺的商品先补上；
-    订单只给还没有订单的门店灌；收银数据、营销内容整个没有时才灌；最近 3 天的 8 点推送推过的不重推。重复跑不会重复灌。
+    订单只给还没有订单的门店灌；收银数据、营销内容、优惠券整个没有时才灌；最近 3 天的 8 点推送推过的不重推。重复跑不会重复灌。
     """
     from ..db import SessionLocal
     from ..models.marketing import MarketingOptin
@@ -390,6 +474,10 @@ def main() -> None:
         with_orders = frozenset(db.scalars(select(ShopOrder.store_id).distinct()))
         seed_orders(db, random.Random(f"{SEED}:shop-orders"), now, skip=with_orders)
         db.flush()
+        coupons = 0
+        if not db.scalar(select(func.count()).select_from(ShopCoupon)):
+            coupons = seed_coupons(db, random.Random(f"{SEED}:shop-coupons"), now)
+            db.flush()
         pos = not db.scalar(select(func.count()).select_from(ShopSalesPeriod))
         if pos:
             seed_pos(db, random.Random(f"{SEED}:shop-pos"), now)
@@ -409,7 +497,7 @@ def main() -> None:
         print(
             f"补了商户 {len(missing)} 家（{'、'.join(sorted(missing)) or '无'}）、商品 {goods} 个；订单现在共 {orders} 单；"
             f"收银数据{'灌了近 5 周' if pos else '已有，没动'}；推送报告 {reports} 份；评价{f'灌了 {reviews} 条' if reviews else '已有，没动'}；"
-            f"营销内容{'灌了' if mk else '已有，没动'}"
+            f"营销内容{'灌了' if mk else '已有，没动'}；优惠券{f'发了 {coupons} 种' if coupons else '已有，没动'}"
         )
 
 
