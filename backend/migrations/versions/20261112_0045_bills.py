@@ -1,7 +1,9 @@
 """物业缴费（A2-58、A2-59，D-130）：账单 bill、账单导入记录 bill_import。
 
-Revision ID: 0044
-Revises: 0043
+原占 0044，和同时合进 main 的店铺评价合并（D-224）撞号；服务器已经跑过那个 0044，所以这里改成 0045 接在它后面。
+
+Revision ID: 0045
+Revises: 0044
 Create Date: 2026-11-12 23:00:00
 
 """
@@ -11,8 +13,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0044"
-down_revision: str | Sequence[str] | None = "0043"
+revision: str = "0045"
+down_revision: str | Sequence[str] | None = "0044"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
