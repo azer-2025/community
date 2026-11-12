@@ -3,11 +3,13 @@
 智能体运行时只连网关，网关按工具名转发到各业务 MCP（Streamable HTTP）。每个工具调用依次经过：
 
 1. 令牌鉴权（A2-13）：/mcp 的每个 HTTP 请求都要带 `Authorization: Bearer <智能体令牌>`；居民在对话时再带
-   `X-Resident-Token: <居民会话令牌>`。网关调中台内部接口校验，不通过返回 401 并记审计（A2-14）。
+   `X-Resident-Token: <居民会话令牌>`；商户端和 AI 店长对话时带 `X-Merchant-Token: <商户令牌>`（D-216）。
+   网关调中台内部接口校验，不通过返回 401 并记审计（A2-14）。
 2. 服务注册表（A2-15）：服务地址和可转发的工具从中台 McpService 读，只有后台启用、登记过的工具才转发。
 3. 限流（A2-20）：每个智能体每分钟最多 GATEWAY_RATE_LIMIT 次工具调用，超了返回 rate_limited。
 4. 幂等（A2-21）：写、交易类工具必须带 idempotency_key；同一个键再调直接返回第一次的结果，不再执行。
-5. 身份注入（A2-17～A2-19）：居民和房屋只取自居民会话令牌，智能体取自智能体令牌，连同调用链编号放进转发请求的
+5. 身份注入（A2-17～A2-19）：居民和房屋只取自居民会话令牌，商户账号只取自商户令牌，智能体取自智能体令牌，
+   连同调用链编号放进转发请求的
    `_meta["hys/identity"]`，工具用 `hys.identity.current_identity(ctx)` 读。参数里的 user_id 等身份字段一律丢弃，
    调用方自己放的 `_meta["hys/identity"]` 也不认——身份只信网关。
 6. 转发（A2-16）并写审计（A2-11）：参数里的手机号、身份证号由中台入库前脱敏（A2-12）。
@@ -47,7 +49,9 @@ from hys.result import error
 # 智能体运行时把一句话的调用链编号放在 _meta 的这个键下（backend/app/agent/runtime.py 的 TRACE_KEY）
 TRACE_KEY = "hys/trace_id"
 # 身份字段：模型在参数里传的一律丢弃，工具只从网关注入的上下文取（A2-19，CLAUDE.md 第 4 节）
-RESERVED_PARAMS = frozenset({"user_id", "resident_id", "household_id", "agent", "trace_id"})
+RESERVED_PARAMS = frozenset(
+    {"user_id", "resident_id", "household_id", "agent", "trace_id", "merchant_user_id", "merchant_id"}
+)
 WRITE_RISKS = ("write", "trade")
 RATE_LIMIT = int(os.environ.get("GATEWAY_RATE_LIMIT", "60"))  # 每个智能体每分钟最多调几次工具（A2-20）
 DOWNSTREAM_TIMEOUT = httpx2.Timeout(30, read=120)
@@ -62,6 +66,7 @@ class Caller:
     scopes: frozenset[str]
     user_id: int | None = None
     household_id: int | None = None
+    merchant_user_id: int | None = None  # 带了商户令牌时的商户账号（D-216）
     source: str = ""
 
 
@@ -83,10 +88,11 @@ def new_trace_id() -> str:
 # ---- 调中台内部接口 ----
 
 
-async def authenticate(token: str, resident_token: str) -> dict[str, Any]:
+async def authenticate(token: str, resident_token: str, merchant_token: str = "") -> dict[str, Any]:
     async with backend.client() as http:
         r = await http.post(
-            "/api/internal/platform/agent-auth", json={"token": token, "resident_token": resident_token}
+            "/api/internal/platform/agent-auth",
+            json={"token": token, "resident_token": resident_token, "merchant_token": merchant_token},
         )
     r.raise_for_status()
     return r.json()
@@ -171,7 +177,9 @@ class AgentAuth:
         if scope["type"] != "http" or not scope["path"].startswith("/mcp"):
             await self.app(scope, receive, send)
             return
-        result = await authenticate(bearer_token(scope), header(scope, b"x-resident-token"))
+        result = await authenticate(
+            bearer_token(scope), header(scope, b"x-resident-token"), header(scope, b"x-merchant-token")
+        )
         if not result["ok"]:
             await write_audit(
                 trace_id=new_trace_id(),
@@ -188,6 +196,7 @@ class AgentAuth:
             scopes=frozenset(result["scopes"]),
             user_id=result["user_id"],
             household_id=result["household_id"],
+            merchant_user_id=result.get("merchant_user_id"),
             source=source_of(scope),
         )
         await self.app(scope, receive, send)
@@ -331,7 +340,13 @@ async def call_tool(ctx: ServerRequestContext, params: CallToolRequestParams) ->
             await write_audit(**log, duration_ms=0, ok=True, error="幂等键重复，返回第一次的结果")
             return CallToolResult.model_validate(claim["result"])
 
-    identity = Identity(agent=caller.agent, trace_id=trace_id, user_id=caller.user_id, household_id=caller.household_id)
+    identity = Identity(
+        agent=caller.agent,
+        trace_id=trace_id,
+        user_id=caller.user_id,
+        household_id=caller.household_id,
+        merchant_user_id=caller.merchant_user_id,
+    )
     started = perf_counter()
     try:
         async with connect(service) as client:

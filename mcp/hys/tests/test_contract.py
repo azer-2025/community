@@ -136,5 +136,11 @@ def test_error_builder_rejects_bad_code():
     with pytest.raises(ValueError):
         error("not_found", "  ")
     assert Identity(agent="a", trace_id="t").to_meta() == {
-        "hys/identity": {"agent": "a", "trace_id": "t", "user_id": None, "household_id": None}
+        "hys/identity": {
+            "agent": "a",
+            "trace_id": "t",
+            "user_id": None,
+            "household_id": None,
+            "merchant_user_id": None,  # 商户端 AI 店长对话才有（D-216）
+        }
     }

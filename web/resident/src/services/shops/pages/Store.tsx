@@ -2,8 +2,9 @@ import { Bike, Clock, MapPin, Minus, Phone, Plus, Store as StoreIcon, X } from '
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
-import { getShop, type Mode, type Product, placeOrder, yuan } from '../api';
+import { getPosts, getShop, type Mode, type Product, placeOrder, yuan } from '../api';
 import { BASE } from './Home';
+import { PostCard, useSeen } from './Posts';
 
 /** 每种最多 99 件、备注 60 字（docs/rules/shop.md「下单」，中台也校验） */
 const QTY_MAX = 99;
@@ -13,6 +14,8 @@ const NOTE_MAX = 60;
 export default function StorePage() {
   const id = Number(useParams().id);
   const [shop, reload, error] = useLoad(() => getShop(id), [id]);
+  const [posts] = useLoad(() => getPosts(id), [id]);
+  useSeen(posts);
   const [cart, setCart] = useState<Record<number, number>>({});
   const [confirm, setConfirm] = useState(false);
 
@@ -57,6 +60,16 @@ export default function StorePage() {
                 </a>
               )}
             </div>
+            {posts && posts.length > 0 && (
+              <section>
+                <h2 className="sh-cat">店铺动态</h2>
+                <div className="sh-posts row">
+                  {posts.slice(0, 6).map((p) => (
+                    <PostCard key={p.id} post={p} compact />
+                  ))}
+                </div>
+              </section>
+            )}
             {shop.items.length === 0 && <div className="r-state">店里还没上架商品</div>}
             {groups.map(([cat, items]) => (
               <section key={cat}>

@@ -223,10 +223,9 @@ def plan(db: Session, store: MerchantStore, raw: bytes, filename: str, start: da
     return header, periods, new, notes
 
 
-def apply(
-    db: Session, store: MerchantStore, header: Header, periods: list[Period], user_id: int
-) -> list[ShopSalesPeriod]:
-    """按 plan() 的结果写库：同一统计期之前导入的先删掉（覆盖），商品没有的新建，库存记在统计期最后一天。"""
+def apply(db: Session, store: MerchantStore, source: str, periods: list[Period], user_id: int) -> list[ShopSalesPeriod]:
+    """按 plan() 的结果写库（手工录入也用它，source 是 manual）：同一统计期之前导入的先删掉（覆盖），商品没有的新建，
+    库存记在统计期最后一天。"""
     products = {p.name: p for p in db.scalars(select(ShopProduct).where(ShopProduct.store_id == store.id))}
     by_code = {p.barcode: p for p in products.values() if p.barcode}
     created = []
@@ -236,7 +235,7 @@ def apply(
             db.delete(p.replaces)
             db.flush()
         period = ShopSalesPeriod(
-            store_id=store.id, start_date=p.start, end_date=p.end, source=header.format, uploaded_by=user_id
+            store_id=store.id, start_date=p.start, end_date=p.end, source=source, uploaded_by=user_id
         )
         db.add(period)
         db.flush()

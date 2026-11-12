@@ -1,0 +1,8106 @@
+{
+ "exported_on": "2026-11-11",
+ "owner": {
+  "my_stores": {
+   "today": "2026-11-11",
+   "merchant": "鲜多多生鲜",
+   "category": "生鲜",
+   "role": "owner",
+   "stores": [
+    {
+     "id": 2,
+     "name": "鲜多多生鲜（东门店）",
+     "hours": "07:00–21:00",
+     "is_open": true
+    },
+    {
+     "id": 3,
+     "name": "鲜多多生鲜（南门店）",
+     "hours": "07:00–21:00",
+     "is_open": true
+    }
+   ]
+  },
+  "reports": {
+   "day||": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-10",
+    "end": "2026-11-10",
+    "label": "11月10日",
+    "revenue_fen": 121300,
+    "orders": 100,
+    "avg_fen": 1213,
+    "shop": {
+     "revenue_fen": 45310,
+     "orders": 21
+    },
+    "pos": {
+     "revenue_fen": 75990,
+     "orders": 79
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": -20,
+      "orders_pct": -19,
+      "avg_pct": -1,
+      "before": {
+       "revenue_fen": 151490,
+       "orders": 124,
+       "avg_fen": 1222,
+       "shop": {
+        "revenue_fen": 57930,
+        "orders": 25
+       },
+       "pos": {
+        "revenue_fen": 93560,
+        "orders": 99
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": 1,
+      "orders_pct": 0,
+      "avg_pct": 1,
+      "before": {
+       "revenue_fen": 120360,
+       "orders": 100,
+       "avg_fen": 1204,
+       "shop": {
+        "revenue_fen": 54590,
+        "orders": 23
+       },
+       "pos": {
+        "revenue_fen": 65770,
+        "orders": 77
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "洪湖莲藕",
+      "qty": 70,
+      "amount_fen": 69300
+     },
+     {
+      "name": "青菜",
+      "qty": 50,
+      "amount_fen": 10000
+     },
+     {
+      "name": "砂糖橘",
+      "qty": 30,
+      "amount_fen": 15000
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 18,
+      "amount_fen": 27000
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 140020,
+      "orders": 105
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 151900,
+      "orders": 127
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 176090,
+      "orders": 118
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 146800,
+      "orders": 127
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 144220,
+      "orders": 124
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 173820,
+      "orders": 128
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 120360,
+      "orders": 100
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 135280,
+      "orders": 106
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 134630,
+      "orders": 114
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 128090,
+      "orders": 102
+     },
+     {
+      "day": "2026-11-07",
+      "revenue_fen": 153530,
+      "orders": 110
+     },
+     {
+      "day": "2026-11-08",
+      "revenue_fen": 172380,
+      "orders": 136
+     },
+     {
+      "day": "2026-11-09",
+      "revenue_fen": 151490,
+      "orders": 124
+     },
+     {
+      "day": "2026-11-10",
+      "revenue_fen": 121300,
+      "orders": 100
+     }
+    ],
+    "stores": [
+     {
+      "id": 2,
+      "name": "鲜多多生鲜（东门店）",
+      "revenue_fen": 77590,
+      "orders": 62,
+      "avg_fen": 1251,
+      "shop": {
+       "revenue_fen": 29450,
+       "orders": 13
+      },
+      "pos": {
+       "revenue_fen": 48140,
+       "orders": 49
+      }
+     },
+     {
+      "id": 3,
+      "name": "鲜多多生鲜（南门店）",
+      "revenue_fen": 43710,
+      "orders": 38,
+      "avg_fen": 1150,
+      "shop": {
+       "revenue_fen": 15860,
+       "orders": 8
+      },
+      "pos": {
+       "revenue_fen": 27850,
+       "orders": 30
+      }
+     }
+    ],
+    "notes": [],
+    "advice": [
+     "洪湖莲藕卖得最好（70 份），明天照这个量多备一些。",
+     "营业额比前一天少了 20%，看看是不是缺货、天气或者营业时间有变化。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件，还有 1 样也该补了。"
+    ],
+    "text": "【鲜多多生鲜 · 11月10日日报】\n营业额 1,213 元（比前一天少 20%，比上周同一天多 1%）\n100 单，客单价 12.13 元\n其中周边好店 21 单 453.1 元，收银 759.9 元\n卖得最好：洪湖莲藕 70 份、青菜 50 份、砂糖橘 30 份、土鸡蛋（10 个） 18 份\n各门店：鲜多多生鲜（东门店） 775.9 元；鲜多多生鲜（南门店） 437.1 元\n建议：洪湖莲藕卖得最好（70 份），明天照这个量多备一些。\n建议：营业额比前一天少了 20%，看看是不是缺货、天气或者营业时间有变化。"
+   },
+   "day||2": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-10",
+    "end": "2026-11-10",
+    "label": "11月10日",
+    "revenue_fen": 77590,
+    "orders": 62,
+    "avg_fen": 1251,
+    "shop": {
+     "revenue_fen": 29450,
+     "orders": 13
+    },
+    "pos": {
+     "revenue_fen": 48140,
+     "orders": 49
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": -23,
+      "orders_pct": -22,
+      "avg_pct": -1,
+      "before": {
+       "revenue_fen": 101220,
+       "orders": 80,
+       "avg_fen": 1265,
+       "shop": {
+        "revenue_fen": 39040,
+        "orders": 16
+       },
+       "pos": {
+        "revenue_fen": 62180,
+        "orders": 64
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": -6,
+      "orders_pct": -3,
+      "avg_pct": -2,
+      "before": {
+       "revenue_fen": 82120,
+       "orders": 64,
+       "avg_fen": 1283,
+       "shop": {
+        "revenue_fen": 37730,
+        "orders": 14
+       },
+       "pos": {
+        "revenue_fen": 44390,
+        "orders": 50
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "青菜",
+      "qty": 50,
+      "amount_fen": 10000
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 41,
+      "amount_fen": 40590
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 18,
+      "amount_fen": 27000
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 85830,
+      "orders": 62
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 110630,
+      "orders": 84
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 123940,
+      "orders": 79
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 102530,
+      "orders": 77
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 101940,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 117660,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 82120,
+      "orders": 64
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 85560,
+      "orders": 66
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 90370,
+      "orders": 71
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 86810,
+      "orders": 61
+     },
+     {
+      "day": "2026-11-07",
+      "revenue_fen": 108760,
+      "orders": 71
+     },
+     {
+      "day": "2026-11-08",
+      "revenue_fen": 119650,
+      "orders": 89
+     },
+     {
+      "day": "2026-11-09",
+      "revenue_fen": 101220,
+      "orders": 80
+     },
+     {
+      "day": "2026-11-10",
+      "revenue_fen": 77590,
+      "orders": 62
+     }
+    ],
+    "stores": [],
+    "notes": [],
+    "advice": [
+     "青菜卖得最好（50 份），明天照这个量多备一些。",
+     "营业额比前一天少了 23%，看看是不是缺货、天气或者营业时间有变化。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+    ],
+    "text": "【鲜多多生鲜（东门店） · 11月10日日报】\n营业额 775.9 元（比前一天少 23%，比上周同一天少 6%）\n62 单，客单价 12.51 元\n其中周边好店 13 单 294.5 元，收银 481.4 元\n卖得最好：青菜 50 份、洪湖莲藕 41 份、土鸡蛋（10 个） 18 份\n建议：青菜卖得最好（50 份），明天照这个量多备一些。\n建议：营业额比前一天少了 23%，看看是不是缺货、天气或者营业时间有变化。"
+   },
+   "day||3": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-10",
+    "end": "2026-11-10",
+    "label": "11月10日",
+    "revenue_fen": 43710,
+    "orders": 38,
+    "avg_fen": 1150,
+    "shop": {
+     "revenue_fen": 15860,
+     "orders": 8
+    },
+    "pos": {
+     "revenue_fen": 27850,
+     "orders": 30
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": -13,
+      "orders_pct": -14,
+      "avg_pct": 1,
+      "before": {
+       "revenue_fen": 50270,
+       "orders": 44,
+       "avg_fen": 1142,
+       "shop": {
+        "revenue_fen": 18890,
+        "orders": 9
+       },
+       "pos": {
+        "revenue_fen": 31380,
+        "orders": 35
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": 14,
+      "orders_pct": 6,
+      "avg_pct": 8,
+      "before": {
+       "revenue_fen": 38240,
+       "orders": 36,
+       "avg_fen": 1062,
+       "shop": {
+        "revenue_fen": 16860,
+        "orders": 9
+       },
+       "pos": {
+        "revenue_fen": 21380,
+        "orders": 27
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "砂糖橘",
+      "qty": 30,
+      "amount_fen": 15000
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 29,
+      "amount_fen": 28710
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 54190,
+      "orders": 43
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 41270,
+      "orders": 43
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 52150,
+      "orders": 39
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 44270,
+      "orders": 50
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 42280,
+      "orders": 43
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 56160,
+      "orders": 47
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 38240,
+      "orders": 36
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 49720,
+      "orders": 40
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 44260,
+      "orders": 43
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 41280,
+      "orders": 41
+     },
+     {
+      "day": "2026-11-07",
+      "revenue_fen": 44770,
+      "orders": 39
+     },
+     {
+      "day": "2026-11-08",
+      "revenue_fen": 52730,
+      "orders": 47
+     },
+     {
+      "day": "2026-11-09",
+      "revenue_fen": 50270,
+      "orders": 44
+     },
+     {
+      "day": "2026-11-10",
+      "revenue_fen": 43710,
+      "orders": 38
+     }
+    ],
+    "stores": [],
+    "notes": [],
+    "advice": [
+     "砂糖橘卖得最好（30 份），明天照这个量多备一些。",
+     "砂糖橘估计只够卖 0.2 天了，建议补 298 件。"
+    ],
+    "text": "【鲜多多生鲜（南门店） · 11月10日日报】\n营业额 437.1 元（比前一天少 13%，比上周同一天多 14%）\n38 单，客单价 11.5 元\n其中周边好店 8 单 158.6 元，收银 278.5 元\n卖得最好：砂糖橘 30 份、洪湖莲藕 29 份\n建议：砂糖橘卖得最好（30 份），明天照这个量多备一些。\n建议：砂糖橘估计只够卖 0.2 天了，建议补 298 件。"
+   },
+   "week||": {
+    "kind": "week",
+    "kind_name": "周报",
+    "start": "2026-11-02",
+    "end": "2026-11-08",
+    "label": "11月2日–8日",
+    "revenue_fen": 1018090,
+    "orders": 796,
+    "avg_fen": 1279,
+    "shop": {
+     "revenue_fen": 443460,
+     "orders": 194
+    },
+    "pos": {
+     "revenue_fen": 574630,
+     "orders": 602
+    },
+    "compare": [
+     {
+      "label": "比上一周",
+      "revenue_pct": -1,
+      "orders_pct": -3,
+      "avg_pct": 2,
+      "before": {
+       "revenue_fen": 1025480,
+       "orders": 818,
+       "avg_fen": 1254,
+       "shop": {
+        "revenue_fen": 444580,
+        "orders": 188
+       },
+       "pos": {
+        "revenue_fen": 580900,
+        "orders": 630
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "洪湖莲藕",
+      "qty": 501,
+      "amount_fen": 495990
+     },
+     {
+      "name": "青菜",
+      "qty": 423,
+      "amount_fen": 84600
+     },
+     {
+      "name": "砂糖橘",
+      "qty": 290,
+      "amount_fen": 145000
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 195,
+      "amount_fen": 292500
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 173820,
+      "orders": 128
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 120360,
+      "orders": 100
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 135280,
+      "orders": 106
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 134630,
+      "orders": 114
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 128090,
+      "orders": 102
+     },
+     {
+      "day": "2026-11-07",
+      "revenue_fen": 153530,
+      "orders": 110
+     },
+     {
+      "day": "2026-11-08",
+      "revenue_fen": 172380,
+      "orders": 136
+     }
+    ],
+    "stores": [
+     {
+      "id": 2,
+      "name": "鲜多多生鲜（东门店）",
+      "revenue_fen": 690930,
+      "orders": 503,
+      "avg_fen": 1374,
+      "shop": {
+       "revenue_fen": 311840,
+       "orders": 125
+      },
+      "pos": {
+       "revenue_fen": 379090,
+       "orders": 378
+      }
+     },
+     {
+      "id": 3,
+      "name": "鲜多多生鲜（南门店）",
+      "revenue_fen": 327160,
+      "orders": 293,
+      "avg_fen": 1117,
+      "shop": {
+       "revenue_fen": 131620,
+       "orders": 69
+      },
+      "pos": {
+       "revenue_fen": 195540,
+       "orders": 224
+      }
+     }
+    ],
+    "notes": [],
+    "advice": [
+     "洪湖莲藕卖得最好（501 份），下周照这个量多备一些。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件，还有 1 样也该补了。"
+    ],
+    "text": "【鲜多多生鲜 · 11月2日–8日周报】\n营业额 10,180.9 元（比上一周少 1%）\n796 单，客单价 12.79 元\n其中周边好店 194 单 4,434.6 元，收银 5,746.3 元\n卖得最好：洪湖莲藕 501 份、青菜 423 份、砂糖橘 290 份、土鸡蛋（10 个） 195 份\n各门店：鲜多多生鲜（东门店） 6,909.3 元；鲜多多生鲜（南门店） 3,271.6 元\n建议：洪湖莲藕卖得最好（501 份），下周照这个量多备一些。\n建议：土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件，还有 1 样也该补了。"
+   },
+   "week||2": {
+    "kind": "week",
+    "kind_name": "周报",
+    "start": "2026-11-02",
+    "end": "2026-11-08",
+    "label": "11月2日–8日",
+    "revenue_fen": 690930,
+    "orders": 503,
+    "avg_fen": 1374,
+    "shop": {
+     "revenue_fen": 311840,
+     "orders": 125
+    },
+    "pos": {
+     "revenue_fen": 379090,
+     "orders": 378
+    },
+    "compare": [
+     {
+      "label": "比上一周",
+      "revenue_pct": -2,
+      "orders_pct": -3,
+      "avg_pct": 2,
+      "before": {
+       "revenue_fen": 702840,
+       "orders": 521,
+       "avg_fen": 1349,
+       "shop": {
+        "revenue_fen": 316000,
+        "orders": 122
+       },
+       "pos": {
+        "revenue_fen": 386840,
+        "orders": 399
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "青菜",
+      "qty": 423,
+      "amount_fen": 84600
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 317,
+      "amount_fen": 313830
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 195,
+      "amount_fen": 292500
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 117660,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 82120,
+      "orders": 64
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 85560,
+      "orders": 66
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 90370,
+      "orders": 71
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 86810,
+      "orders": 61
+     },
+     {
+      "day": "2026-11-07",
+      "revenue_fen": 108760,
+      "orders": 71
+     },
+     {
+      "day": "2026-11-08",
+      "revenue_fen": 119650,
+      "orders": 89
+     }
+    ],
+    "stores": [],
+    "notes": [],
+    "advice": [
+     "青菜卖得最好（423 份），下周照这个量多备一些。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+    ],
+    "text": "【鲜多多生鲜（东门店） · 11月2日–8日周报】\n营业额 6,909.3 元（比上一周少 2%）\n503 单，客单价 13.74 元\n其中周边好店 125 单 3,118.4 元，收银 3,790.9 元\n卖得最好：青菜 423 份、洪湖莲藕 317 份、土鸡蛋（10 个） 195 份\n建议：青菜卖得最好（423 份），下周照这个量多备一些。\n建议：土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+   },
+   "week||3": {
+    "kind": "week",
+    "kind_name": "周报",
+    "start": "2026-11-02",
+    "end": "2026-11-08",
+    "label": "11月2日–8日",
+    "revenue_fen": 327160,
+    "orders": 293,
+    "avg_fen": 1117,
+    "shop": {
+     "revenue_fen": 131620,
+     "orders": 69
+    },
+    "pos": {
+     "revenue_fen": 195540,
+     "orders": 224
+    },
+    "compare": [
+     {
+      "label": "比上一周",
+      "revenue_pct": 1,
+      "orders_pct": -1,
+      "avg_pct": 3,
+      "before": {
+       "revenue_fen": 322640,
+       "orders": 297,
+       "avg_fen": 1086,
+       "shop": {
+        "revenue_fen": 128580,
+        "orders": 66
+       },
+       "pos": {
+        "revenue_fen": 194060,
+        "orders": 231
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "砂糖橘",
+      "qty": 290,
+      "amount_fen": 145000
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 184,
+      "amount_fen": 182160
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 56160,
+      "orders": 47
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 38240,
+      "orders": 36
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 49720,
+      "orders": 40
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 44260,
+      "orders": 43
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 41280,
+      "orders": 41
+     },
+     {
+      "day": "2026-11-07",
+      "revenue_fen": 44770,
+      "orders": 39
+     },
+     {
+      "day": "2026-11-08",
+      "revenue_fen": 52730,
+      "orders": 47
+     }
+    ],
+    "stores": [],
+    "notes": [],
+    "advice": [
+     "砂糖橘卖得最好（290 份），下周照这个量多备一些。",
+     "砂糖橘估计只够卖 0.2 天了，建议补 298 件。"
+    ],
+    "text": "【鲜多多生鲜（南门店） · 11月2日–8日周报】\n营业额 3,271.6 元（比上一周多 1%）\n293 单，客单价 11.17 元\n其中周边好店 69 单 1,316.2 元，收银 1,955.4 元\n卖得最好：砂糖橘 290 份、洪湖莲藕 184 份\n建议：砂糖橘卖得最好（290 份），下周照这个量多备一些。\n建议：砂糖橘估计只够卖 0.2 天了，建议补 298 件。"
+   },
+   "month||": {
+    "kind": "month",
+    "kind_name": "月报",
+    "start": "2026-10-01",
+    "end": "2026-10-31",
+    "label": "2026年10月",
+    "revenue_fen": 3664880,
+    "orders": 2895,
+    "avg_fen": 1266,
+    "shop": {
+     "revenue_fen": 1526720,
+     "orders": 667
+    },
+    "pos": {
+     "revenue_fen": 2138160,
+     "orders": 2228
+    },
+    "compare": [
+     {
+      "label": "比上个月",
+      "revenue_pct": null,
+      "orders_pct": null,
+      "avg_pct": null,
+      "before": {
+       "revenue_fen": 0,
+       "orders": 0,
+       "avg_fen": 0,
+       "shop": {
+        "revenue_fen": 0,
+        "orders": 0
+       },
+       "pos": {
+        "revenue_fen": 0,
+        "orders": 0
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "洪湖莲藕",
+      "qty": 1762,
+      "amount_fen": 1744380
+     },
+     {
+      "name": "青菜",
+      "qty": 1540,
+      "amount_fen": 308000
+     },
+     {
+      "name": "砂糖橘",
+      "qty": 1083,
+      "amount_fen": 541500
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 714,
+      "amount_fen": 1071000
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-01",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-10-02",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-10-03",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-10-04",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-10-05",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-10-06",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-10-07",
+      "revenue_fen": 129040,
+      "orders": 109
+     },
+     {
+      "day": "2026-10-08",
+      "revenue_fen": 143260,
+      "orders": 110
+     },
+     {
+      "day": "2026-10-09",
+      "revenue_fen": 137130,
+      "orders": 105
+     },
+     {
+      "day": "2026-10-10",
+      "revenue_fen": 138970,
+      "orders": 118
+     },
+     {
+      "day": "2026-10-11",
+      "revenue_fen": 156420,
+      "orders": 124
+     },
+     {
+      "day": "2026-10-12",
+      "revenue_fen": 151450,
+      "orders": 118
+     },
+     {
+      "day": "2026-10-13",
+      "revenue_fen": 141870,
+      "orders": 111
+     },
+     {
+      "day": "2026-10-14",
+      "revenue_fen": 125340,
+      "orders": 105
+     },
+     {
+      "day": "2026-10-15",
+      "revenue_fen": 155320,
+      "orders": 102
+     },
+     {
+      "day": "2026-10-16",
+      "revenue_fen": 156360,
+      "orders": 118
+     },
+     {
+      "day": "2026-10-17",
+      "revenue_fen": 152020,
+      "orders": 128
+     },
+     {
+      "day": "2026-10-18",
+      "revenue_fen": 164250,
+      "orders": 123
+     },
+     {
+      "day": "2026-10-19",
+      "revenue_fen": 133130,
+      "orders": 104
+     },
+     {
+      "day": "2026-10-20",
+      "revenue_fen": 135240,
+      "orders": 114
+     },
+     {
+      "day": "2026-10-21",
+      "revenue_fen": 142030,
+      "orders": 121
+     },
+     {
+      "day": "2026-10-22",
+      "revenue_fen": 161550,
+      "orders": 116
+     },
+     {
+      "day": "2026-10-23",
+      "revenue_fen": 135990,
+      "orders": 110
+     },
+     {
+      "day": "2026-10-24",
+      "revenue_fen": 155040,
+      "orders": 129
+     },
+     {
+      "day": "2026-10-25",
+      "revenue_fen": 169210,
+      "orders": 136
+     },
+     {
+      "day": "2026-10-26",
+      "revenue_fen": 137600,
+      "orders": 114
+     },
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 128850,
+      "orders": 103
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 140020,
+      "orders": 105
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 151900,
+      "orders": 127
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 176090,
+      "orders": 118
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 146800,
+      "orders": 127
+     }
+    ],
+    "stores": [
+     {
+      "id": 2,
+      "name": "鲜多多生鲜（东门店）",
+      "revenue_fen": 2466020,
+      "orders": 1856,
+      "avg_fen": 1329,
+      "shop": {
+       "revenue_fen": 1028610,
+       "orders": 423
+      },
+      "pos": {
+       "revenue_fen": 1437410,
+       "orders": 1433
+      }
+     },
+     {
+      "id": 3,
+      "name": "鲜多多生鲜（南门店）",
+      "revenue_fen": 1198860,
+      "orders": 1039,
+      "avg_fen": 1154,
+      "shop": {
+       "revenue_fen": 498110,
+       "orders": 244
+      },
+      "pos": {
+       "revenue_fen": 700750,
+       "orders": 795
+      }
+     }
+    ],
+    "notes": [],
+    "advice": [
+     "洪湖莲藕卖得最好（1762 份），下个月照这个量多备一些。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件，还有 1 样也该补了。"
+    ],
+    "text": "【鲜多多生鲜 · 2026年10月月报】\n营业额 36,648.8 元\n2895 单，客单价 12.66 元\n其中周边好店 667 单 15,267.2 元，收银 21,381.6 元\n卖得最好：洪湖莲藕 1762 份、青菜 1540 份、砂糖橘 1083 份、土鸡蛋（10 个） 714 份\n各门店：鲜多多生鲜（东门店） 24,660.2 元；鲜多多生鲜（南门店） 11,988.6 元\n建议：洪湖莲藕卖得最好（1762 份），下个月照这个量多备一些。\n建议：土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件，还有 1 样也该补了。"
+   },
+   "month||2": {
+    "kind": "month",
+    "kind_name": "月报",
+    "start": "2026-10-01",
+    "end": "2026-10-31",
+    "label": "2026年10月",
+    "revenue_fen": 2466020,
+    "orders": 1856,
+    "avg_fen": 1329,
+    "shop": {
+     "revenue_fen": 1028610,
+     "orders": 423
+    },
+    "pos": {
+     "revenue_fen": 1437410,
+     "orders": 1433
+    },
+    "compare": [
+     {
+      "label": "比上个月",
+      "revenue_pct": null,
+      "orders_pct": null,
+      "avg_pct": null,
+      "before": {
+       "revenue_fen": 0,
+       "orders": 0,
+       "avg_fen": 0,
+       "shop": {
+        "revenue_fen": 0,
+        "orders": 0
+       },
+       "pos": {
+        "revenue_fen": 0,
+        "orders": 0
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "青菜",
+      "qty": 1540,
+      "amount_fen": 308000
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 1098,
+      "amount_fen": 1087020
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 714,
+      "amount_fen": 1071000
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-01",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-10-02",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-10-03",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-10-04",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-10-05",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-10-06",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-10-07",
+      "revenue_fen": 87250,
+      "orders": 72
+     },
+     {
+      "day": "2026-10-08",
+      "revenue_fen": 96450,
+      "orders": 66
+     },
+     {
+      "day": "2026-10-09",
+      "revenue_fen": 91900,
+      "orders": 69
+     },
+     {
+      "day": "2026-10-10",
+      "revenue_fen": 90700,
+      "orders": 74
+     },
+     {
+      "day": "2026-10-11",
+      "revenue_fen": 110640,
+      "orders": 84
+     },
+     {
+      "day": "2026-10-12",
+      "revenue_fen": 112660,
+      "orders": 78
+     },
+     {
+      "day": "2026-10-13",
+      "revenue_fen": 85220,
+      "orders": 70
+     },
+     {
+      "day": "2026-10-14",
+      "revenue_fen": 84560,
+      "orders": 66
+     },
+     {
+      "day": "2026-10-15",
+      "revenue_fen": 112060,
+      "orders": 67
+     },
+     {
+      "day": "2026-10-16",
+      "revenue_fen": 108150,
+      "orders": 82
+     },
+     {
+      "day": "2026-10-17",
+      "revenue_fen": 103270,
+      "orders": 86
+     },
+     {
+      "day": "2026-10-18",
+      "revenue_fen": 107070,
+      "orders": 78
+     },
+     {
+      "day": "2026-10-19",
+      "revenue_fen": 81430,
+      "orders": 63
+     },
+     {
+      "day": "2026-10-20",
+      "revenue_fen": 88010,
+      "orders": 75
+     },
+     {
+      "day": "2026-10-21",
+      "revenue_fen": 97780,
+      "orders": 81
+     },
+     {
+      "day": "2026-10-22",
+      "revenue_fen": 100920,
+      "orders": 70
+     },
+     {
+      "day": "2026-10-23",
+      "revenue_fen": 87690,
+      "orders": 63
+     },
+     {
+      "day": "2026-10-24",
+      "revenue_fen": 94400,
+      "orders": 76
+     },
+     {
+      "day": "2026-10-25",
+      "revenue_fen": 124960,
+      "orders": 96
+     },
+     {
+      "day": "2026-10-26",
+      "revenue_fen": 91390,
+      "orders": 75
+     },
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 86580,
+      "orders": 63
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 85830,
+      "orders": 62
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 110630,
+      "orders": 84
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 123940,
+      "orders": 79
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 102530,
+      "orders": 77
+     }
+    ],
+    "stores": [],
+    "notes": [],
+    "advice": [
+     "青菜卖得最好（1540 份），下个月照这个量多备一些。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+    ],
+    "text": "【鲜多多生鲜（东门店） · 2026年10月月报】\n营业额 24,660.2 元\n1856 单，客单价 13.29 元\n其中周边好店 423 单 10,286.1 元，收银 14,374.1 元\n卖得最好：青菜 1540 份、洪湖莲藕 1098 份、土鸡蛋（10 个） 714 份\n建议：青菜卖得最好（1540 份），下个月照这个量多备一些。\n建议：土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+   },
+   "month||3": {
+    "kind": "month",
+    "kind_name": "月报",
+    "start": "2026-10-01",
+    "end": "2026-10-31",
+    "label": "2026年10月",
+    "revenue_fen": 1198860,
+    "orders": 1039,
+    "avg_fen": 1154,
+    "shop": {
+     "revenue_fen": 498110,
+     "orders": 244
+    },
+    "pos": {
+     "revenue_fen": 700750,
+     "orders": 795
+    },
+    "compare": [
+     {
+      "label": "比上个月",
+      "revenue_pct": null,
+      "orders_pct": null,
+      "avg_pct": null,
+      "before": {
+       "revenue_fen": 0,
+       "orders": 0,
+       "avg_fen": 0,
+       "shop": {
+        "revenue_fen": 0,
+        "orders": 0
+       },
+       "pos": {
+        "revenue_fen": 0,
+        "orders": 0
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "砂糖橘",
+      "qty": 1083,
+      "amount_fen": 541500
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 664,
+      "amount_fen": 657360
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-01",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-10-02",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-10-03",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-10-04",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-10-05",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-10-06",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-10-07",
+      "revenue_fen": 41790,
+      "orders": 37
+     },
+     {
+      "day": "2026-10-08",
+      "revenue_fen": 46810,
+      "orders": 44
+     },
+     {
+      "day": "2026-10-09",
+      "revenue_fen": 45230,
+      "orders": 36
+     },
+     {
+      "day": "2026-10-10",
+      "revenue_fen": 48270,
+      "orders": 44
+     },
+     {
+      "day": "2026-10-11",
+      "revenue_fen": 45780,
+      "orders": 40
+     },
+     {
+      "day": "2026-10-12",
+      "revenue_fen": 38790,
+      "orders": 40
+     },
+     {
+      "day": "2026-10-13",
+      "revenue_fen": 56650,
+      "orders": 41
+     },
+     {
+      "day": "2026-10-14",
+      "revenue_fen": 40780,
+      "orders": 39
+     },
+     {
+      "day": "2026-10-15",
+      "revenue_fen": 43260,
+      "orders": 35
+     },
+     {
+      "day": "2026-10-16",
+      "revenue_fen": 48210,
+      "orders": 36
+     },
+     {
+      "day": "2026-10-17",
+      "revenue_fen": 48750,
+      "orders": 42
+     },
+     {
+      "day": "2026-10-18",
+      "revenue_fen": 57180,
+      "orders": 45
+     },
+     {
+      "day": "2026-10-19",
+      "revenue_fen": 51700,
+      "orders": 41
+     },
+     {
+      "day": "2026-10-20",
+      "revenue_fen": 47230,
+      "orders": 39
+     },
+     {
+      "day": "2026-10-21",
+      "revenue_fen": 44250,
+      "orders": 40
+     },
+     {
+      "day": "2026-10-22",
+      "revenue_fen": 60630,
+      "orders": 46
+     },
+     {
+      "day": "2026-10-23",
+      "revenue_fen": 48300,
+      "orders": 47
+     },
+     {
+      "day": "2026-10-24",
+      "revenue_fen": 60640,
+      "orders": 53
+     },
+     {
+      "day": "2026-10-25",
+      "revenue_fen": 44250,
+      "orders": 40
+     },
+     {
+      "day": "2026-10-26",
+      "revenue_fen": 46210,
+      "orders": 39
+     },
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 42270,
+      "orders": 40
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 54190,
+      "orders": 43
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 41270,
+      "orders": 43
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 52150,
+      "orders": 39
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 44270,
+      "orders": 50
+     }
+    ],
+    "stores": [],
+    "notes": [],
+    "advice": [
+     "砂糖橘卖得最好（1083 份），下个月照这个量多备一些。",
+     "砂糖橘估计只够卖 0.2 天了，建议补 298 件。"
+    ],
+    "text": "【鲜多多生鲜（南门店） · 2026年10月月报】\n营业额 11,988.6 元\n1039 单，客单价 11.54 元\n其中周边好店 244 单 4,981.1 元，收银 7,007.5 元\n卖得最好：砂糖橘 1083 份、洪湖莲藕 664 份\n建议：砂糖橘卖得最好（1083 份），下个月照这个量多备一些。\n建议：砂糖橘估计只够卖 0.2 天了，建议补 298 件。"
+   },
+   "day|2026-11-09|": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-09",
+    "end": "2026-11-09",
+    "label": "11月9日",
+    "revenue_fen": 151490,
+    "orders": 124,
+    "avg_fen": 1222,
+    "shop": {
+     "revenue_fen": 57930,
+     "orders": 25
+    },
+    "pos": {
+     "revenue_fen": 93560,
+     "orders": 99
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": -12,
+      "orders_pct": -9,
+      "avg_pct": -4,
+      "before": {
+       "revenue_fen": 172380,
+       "orders": 136,
+       "avg_fen": 1268,
+       "shop": {
+        "revenue_fen": 64940,
+        "orders": 28
+       },
+       "pos": {
+        "revenue_fen": 107440,
+        "orders": 108
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": -13,
+      "orders_pct": -3,
+      "avg_pct": -10,
+      "before": {
+       "revenue_fen": 173820,
+       "orders": 128,
+       "avg_fen": 1358,
+       "shop": {
+        "revenue_fen": 80670,
+        "orders": 31
+       },
+       "pos": {
+        "revenue_fen": 93150,
+        "orders": 97
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "洪湖莲藕",
+      "qty": 71,
+      "amount_fen": 70290
+     },
+     {
+      "name": "砂糖橘",
+      "qty": 55,
+      "amount_fen": 27500
+     },
+     {
+      "name": "青菜",
+      "qty": 51,
+      "amount_fen": 10200
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 29,
+      "amount_fen": 43500
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 128850,
+      "orders": 103
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 140020,
+      "orders": 105
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 151900,
+      "orders": 127
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 176090,
+      "orders": 118
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 146800,
+      "orders": 127
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 144220,
+      "orders": 124
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 173820,
+      "orders": 128
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 120360,
+      "orders": 100
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 135280,
+      "orders": 106
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 134630,
+      "orders": 114
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 128090,
+      "orders": 102
+     },
+     {
+      "day": "2026-11-07",
+      "revenue_fen": 153530,
+      "orders": 110
+     },
+     {
+      "day": "2026-11-08",
+      "revenue_fen": 172380,
+      "orders": 136
+     },
+     {
+      "day": "2026-11-09",
+      "revenue_fen": 151490,
+      "orders": 124
+     }
+    ],
+    "stores": [
+     {
+      "id": 2,
+      "name": "鲜多多生鲜（东门店）",
+      "revenue_fen": 101220,
+      "orders": 80,
+      "avg_fen": 1265,
+      "shop": {
+       "revenue_fen": 39040,
+       "orders": 16
+      },
+      "pos": {
+       "revenue_fen": 62180,
+       "orders": 64
+      }
+     },
+     {
+      "id": 3,
+      "name": "鲜多多生鲜（南门店）",
+      "revenue_fen": 50270,
+      "orders": 44,
+      "avg_fen": 1142,
+      "shop": {
+       "revenue_fen": 18890,
+       "orders": 9
+      },
+      "pos": {
+       "revenue_fen": 31380,
+       "orders": 35
+      }
+     }
+    ],
+    "notes": [],
+    "advice": [
+     "洪湖莲藕卖得最好（71 份），明天照这个量多备一些。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件，还有 1 样也该补了。"
+    ],
+    "text": "【鲜多多生鲜 · 11月9日日报】\n营业额 1,514.9 元（比前一天少 12%，比上周同一天少 13%）\n124 单，客单价 12.22 元\n其中周边好店 25 单 579.3 元，收银 935.6 元\n卖得最好：洪湖莲藕 71 份、砂糖橘 55 份、青菜 51 份、土鸡蛋（10 个） 29 份\n各门店：鲜多多生鲜（东门店） 1,012.2 元；鲜多多生鲜（南门店） 502.7 元\n建议：洪湖莲藕卖得最好（71 份），明天照这个量多备一些。\n建议：土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件，还有 1 样也该补了。"
+   },
+   "day|2026-11-09|2": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-09",
+    "end": "2026-11-09",
+    "label": "11月9日",
+    "revenue_fen": 101220,
+    "orders": 80,
+    "avg_fen": 1265,
+    "shop": {
+     "revenue_fen": 39040,
+     "orders": 16
+    },
+    "pos": {
+     "revenue_fen": 62180,
+     "orders": 64
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": -15,
+      "orders_pct": -10,
+      "avg_pct": -6,
+      "before": {
+       "revenue_fen": 119650,
+       "orders": 89,
+       "avg_fen": 1344,
+       "shop": {
+        "revenue_fen": 44580,
+        "orders": 18
+       },
+       "pos": {
+        "revenue_fen": 75070,
+        "orders": 71
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": -14,
+      "orders_pct": -1,
+      "avg_pct": -13,
+      "before": {
+       "revenue_fen": 117660,
+       "orders": 81,
+       "avg_fen": 1453,
+       "shop": {
+        "revenue_fen": 56840,
+        "orders": 19
+       },
+       "pos": {
+        "revenue_fen": 60820,
+        "orders": 62
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "青菜",
+      "qty": 51,
+      "amount_fen": 10200
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 48,
+      "amount_fen": 47520
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 29,
+      "amount_fen": 43500
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 86580,
+      "orders": 63
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 85830,
+      "orders": 62
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 110630,
+      "orders": 84
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 123940,
+      "orders": 79
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 102530,
+      "orders": 77
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 101940,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 117660,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 82120,
+      "orders": 64
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 85560,
+      "orders": 66
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 90370,
+      "orders": 71
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 86810,
+      "orders": 61
+     },
+     {
+      "day": "2026-11-07",
+      "revenue_fen": 108760,
+      "orders": 71
+     },
+     {
+      "day": "2026-11-08",
+      "revenue_fen": 119650,
+      "orders": 89
+     },
+     {
+      "day": "2026-11-09",
+      "revenue_fen": 101220,
+      "orders": 80
+     }
+    ],
+    "stores": [],
+    "notes": [],
+    "advice": [
+     "青菜卖得最好（51 份），明天照这个量多备一些。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+    ],
+    "text": "【鲜多多生鲜（东门店） · 11月9日日报】\n营业额 1,012.2 元（比前一天少 15%，比上周同一天少 14%）\n80 单，客单价 12.65 元\n其中周边好店 16 单 390.4 元，收银 621.8 元\n卖得最好：青菜 51 份、洪湖莲藕 48 份、土鸡蛋（10 个） 29 份\n建议：青菜卖得最好（51 份），明天照这个量多备一些。\n建议：土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+   },
+   "day|2026-11-09|3": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-09",
+    "end": "2026-11-09",
+    "label": "11月9日",
+    "revenue_fen": 50270,
+    "orders": 44,
+    "avg_fen": 1142,
+    "shop": {
+     "revenue_fen": 18890,
+     "orders": 9
+    },
+    "pos": {
+     "revenue_fen": 31380,
+     "orders": 35
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": -5,
+      "orders_pct": -6,
+      "avg_pct": 2,
+      "before": {
+       "revenue_fen": 52730,
+       "orders": 47,
+       "avg_fen": 1122,
+       "shop": {
+        "revenue_fen": 20360,
+        "orders": 10
+       },
+       "pos": {
+        "revenue_fen": 32370,
+        "orders": 37
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": -10,
+      "orders_pct": -6,
+      "avg_pct": -4,
+      "before": {
+       "revenue_fen": 56160,
+       "orders": 47,
+       "avg_fen": 1195,
+       "shop": {
+        "revenue_fen": 23830,
+        "orders": 12
+       },
+       "pos": {
+        "revenue_fen": 32330,
+        "orders": 35
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "砂糖橘",
+      "qty": 55,
+      "amount_fen": 27500
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 23,
+      "amount_fen": 22770
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 42270,
+      "orders": 40
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 54190,
+      "orders": 43
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 41270,
+      "orders": 43
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 52150,
+      "orders": 39
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 44270,
+      "orders": 50
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 42280,
+      "orders": 43
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 56160,
+      "orders": 47
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 38240,
+      "orders": 36
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 49720,
+      "orders": 40
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 44260,
+      "orders": 43
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 41280,
+      "orders": 41
+     },
+     {
+      "day": "2026-11-07",
+      "revenue_fen": 44770,
+      "orders": 39
+     },
+     {
+      "day": "2026-11-08",
+      "revenue_fen": 52730,
+      "orders": 47
+     },
+     {
+      "day": "2026-11-09",
+      "revenue_fen": 50270,
+      "orders": 44
+     }
+    ],
+    "stores": [],
+    "notes": [],
+    "advice": [
+     "砂糖橘卖得最好（55 份），明天照这个量多备一些。",
+     "砂糖橘估计只够卖 0.2 天了，建议补 298 件。"
+    ],
+    "text": "【鲜多多生鲜（南门店） · 11月9日日报】\n营业额 502.7 元（比前一天少 5%，比上周同一天少 10%）\n44 单，客单价 11.42 元\n其中周边好店 9 单 188.9 元，收银 313.8 元\n卖得最好：砂糖橘 55 份、洪湖莲藕 23 份\n建议：砂糖橘卖得最好（55 份），明天照这个量多备一些。\n建议：砂糖橘估计只够卖 0.2 天了，建议补 298 件。"
+   },
+   "day|2026-11-08|": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-08",
+    "end": "2026-11-08",
+    "label": "11月8日",
+    "revenue_fen": 172380,
+    "orders": 136,
+    "avg_fen": 1268,
+    "shop": {
+     "revenue_fen": 64940,
+     "orders": 28
+    },
+    "pos": {
+     "revenue_fen": 107440,
+     "orders": 108
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": 12,
+      "orders_pct": 24,
+      "avg_pct": -9,
+      "before": {
+       "revenue_fen": 153530,
+       "orders": 110,
+       "avg_fen": 1396,
+       "shop": {
+        "revenue_fen": 66040,
+        "orders": 27
+       },
+       "pos": {
+        "revenue_fen": 87490,
+        "orders": 83
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": 20,
+      "orders_pct": 10,
+      "avg_pct": 9,
+      "before": {
+       "revenue_fen": 144220,
+       "orders": 124,
+       "avg_fen": 1163,
+       "shop": {
+        "revenue_fen": 51430,
+        "orders": 23
+       },
+       "pos": {
+        "revenue_fen": 92790,
+        "orders": 101
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "洪湖莲藕",
+      "qty": 82,
+      "amount_fen": 81180
+     },
+     {
+      "name": "青菜",
+      "qty": 71,
+      "amount_fen": 14200
+     },
+     {
+      "name": "砂糖橘",
+      "qty": 52,
+      "amount_fen": 26000
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 34,
+      "amount_fen": 51000
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-26",
+      "revenue_fen": 137600,
+      "orders": 114
+     },
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 128850,
+      "orders": 103
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 140020,
+      "orders": 105
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 151900,
+      "orders": 127
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 176090,
+      "orders": 118
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 146800,
+      "orders": 127
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 144220,
+      "orders": 124
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 173820,
+      "orders": 128
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 120360,
+      "orders": 100
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 135280,
+      "orders": 106
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 134630,
+      "orders": 114
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 128090,
+      "orders": 102
+     },
+     {
+      "day": "2026-11-07",
+      "revenue_fen": 153530,
+      "orders": 110
+     },
+     {
+      "day": "2026-11-08",
+      "revenue_fen": 172380,
+      "orders": 136
+     }
+    ],
+    "stores": [
+     {
+      "id": 2,
+      "name": "鲜多多生鲜（东门店）",
+      "revenue_fen": 119650,
+      "orders": 89,
+      "avg_fen": 1344,
+      "shop": {
+       "revenue_fen": 44580,
+       "orders": 18
+      },
+      "pos": {
+       "revenue_fen": 75070,
+       "orders": 71
+      }
+     },
+     {
+      "id": 3,
+      "name": "鲜多多生鲜（南门店）",
+      "revenue_fen": 52730,
+      "orders": 47,
+      "avg_fen": 1122,
+      "shop": {
+       "revenue_fen": 20360,
+       "orders": 10
+      },
+      "pos": {
+       "revenue_fen": 32370,
+       "orders": 37
+      }
+     }
+    ],
+    "notes": [],
+    "advice": [
+     "洪湖莲藕卖得最好（82 份），明天照这个量多备一些。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件，还有 1 样也该补了。"
+    ],
+    "text": "【鲜多多生鲜 · 11月8日日报】\n营业额 1,723.8 元（比前一天多 12%，比上周同一天多 20%）\n136 单，客单价 12.68 元\n其中周边好店 28 单 649.4 元，收银 1,074.4 元\n卖得最好：洪湖莲藕 82 份、青菜 71 份、砂糖橘 52 份、土鸡蛋（10 个） 34 份\n各门店：鲜多多生鲜（东门店） 1,196.5 元；鲜多多生鲜（南门店） 527.3 元\n建议：洪湖莲藕卖得最好（82 份），明天照这个量多备一些。\n建议：土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件，还有 1 样也该补了。"
+   },
+   "day|2026-11-08|2": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-08",
+    "end": "2026-11-08",
+    "label": "11月8日",
+    "revenue_fen": 119650,
+    "orders": 89,
+    "avg_fen": 1344,
+    "shop": {
+     "revenue_fen": 44580,
+     "orders": 18
+    },
+    "pos": {
+     "revenue_fen": 75070,
+     "orders": 71
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": 10,
+      "orders_pct": 25,
+      "avg_pct": -12,
+      "before": {
+       "revenue_fen": 108760,
+       "orders": 71,
+       "avg_fen": 1532,
+       "shop": {
+        "revenue_fen": 50640,
+        "orders": 18
+       },
+       "pos": {
+        "revenue_fen": 58120,
+        "orders": 53
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": 17,
+      "orders_pct": 10,
+      "avg_pct": 7,
+      "before": {
+       "revenue_fen": 101940,
+       "orders": 81,
+       "avg_fen": 1259,
+       "shop": {
+        "revenue_fen": 39510,
+        "orders": 15
+       },
+       "pos": {
+        "revenue_fen": 62430,
+        "orders": 66
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "青菜",
+      "qty": 71,
+      "amount_fen": 14200
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 55,
+      "amount_fen": 54450
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 34,
+      "amount_fen": 51000
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-26",
+      "revenue_fen": 91390,
+      "orders": 75
+     },
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 86580,
+      "orders": 63
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 85830,
+      "orders": 62
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 110630,
+      "orders": 84
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 123940,
+      "orders": 79
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 102530,
+      "orders": 77
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 101940,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 117660,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 82120,
+      "orders": 64
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 85560,
+      "orders": 66
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 90370,
+      "orders": 71
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 86810,
+      "orders": 61
+     },
+     {
+      "day": "2026-11-07",
+      "revenue_fen": 108760,
+      "orders": 71
+     },
+     {
+      "day": "2026-11-08",
+      "revenue_fen": 119650,
+      "orders": 89
+     }
+    ],
+    "stores": [],
+    "notes": [],
+    "advice": [
+     "青菜卖得最好（71 份），明天照这个量多备一些。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+    ],
+    "text": "【鲜多多生鲜（东门店） · 11月8日日报】\n营业额 1,196.5 元（比前一天多 10%，比上周同一天多 17%）\n89 单，客单价 13.44 元\n其中周边好店 18 单 445.8 元，收银 750.7 元\n卖得最好：青菜 71 份、洪湖莲藕 55 份、土鸡蛋（10 个） 34 份\n建议：青菜卖得最好（71 份），明天照这个量多备一些。\n建议：土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+   },
+   "day|2026-11-08|3": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-08",
+    "end": "2026-11-08",
+    "label": "11月8日",
+    "revenue_fen": 52730,
+    "orders": 47,
+    "avg_fen": 1122,
+    "shop": {
+     "revenue_fen": 20360,
+     "orders": 10
+    },
+    "pos": {
+     "revenue_fen": 32370,
+     "orders": 37
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": 18,
+      "orders_pct": 21,
+      "avg_pct": -2,
+      "before": {
+       "revenue_fen": 44770,
+       "orders": 39,
+       "avg_fen": 1148,
+       "shop": {
+        "revenue_fen": 15400,
+        "orders": 9
+       },
+       "pos": {
+        "revenue_fen": 29370,
+        "orders": 30
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": 25,
+      "orders_pct": 9,
+      "avg_pct": 14,
+      "before": {
+       "revenue_fen": 42280,
+       "orders": 43,
+       "avg_fen": 983,
+       "shop": {
+        "revenue_fen": 11920,
+        "orders": 8
+       },
+       "pos": {
+        "revenue_fen": 30360,
+        "orders": 35
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "砂糖橘",
+      "qty": 52,
+      "amount_fen": 26000
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 27,
+      "amount_fen": 26730
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-26",
+      "revenue_fen": 46210,
+      "orders": 39
+     },
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 42270,
+      "orders": 40
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 54190,
+      "orders": 43
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 41270,
+      "orders": 43
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 52150,
+      "orders": 39
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 44270,
+      "orders": 50
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 42280,
+      "orders": 43
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 56160,
+      "orders": 47
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 38240,
+      "orders": 36
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 49720,
+      "orders": 40
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 44260,
+      "orders": 43
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 41280,
+      "orders": 41
+     },
+     {
+      "day": "2026-11-07",
+      "revenue_fen": 44770,
+      "orders": 39
+     },
+     {
+      "day": "2026-11-08",
+      "revenue_fen": 52730,
+      "orders": 47
+     }
+    ],
+    "stores": [],
+    "notes": [],
+    "advice": [
+     "砂糖橘卖得最好（52 份），明天照这个量多备一些。",
+     "砂糖橘估计只够卖 0.2 天了，建议补 298 件。"
+    ],
+    "text": "【鲜多多生鲜（南门店） · 11月8日日报】\n营业额 527.3 元（比前一天多 18%，比上周同一天多 25%）\n47 单，客单价 11.22 元\n其中周边好店 10 单 203.6 元，收银 323.7 元\n卖得最好：砂糖橘 52 份、洪湖莲藕 27 份\n建议：砂糖橘卖得最好（52 份），明天照这个量多备一些。\n建议：砂糖橘估计只够卖 0.2 天了，建议补 298 件。"
+   },
+   "day|2026-11-07|": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-07",
+    "end": "2026-11-07",
+    "label": "11月7日",
+    "revenue_fen": 153530,
+    "orders": 110,
+    "avg_fen": 1396,
+    "shop": {
+     "revenue_fen": 66040,
+     "orders": 27
+    },
+    "pos": {
+     "revenue_fen": 87490,
+     "orders": 83
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": 20,
+      "orders_pct": 8,
+      "avg_pct": 11,
+      "before": {
+       "revenue_fen": 128090,
+       "orders": 102,
+       "avg_fen": 1256,
+       "shop": {
+        "revenue_fen": 54590,
+        "orders": 24
+       },
+       "pos": {
+        "revenue_fen": 73500,
+        "orders": 78
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": 5,
+      "orders_pct": -13,
+      "avg_pct": 21,
+      "before": {
+       "revenue_fen": 146800,
+       "orders": 127,
+       "avg_fen": 1156,
+       "shop": {
+        "revenue_fen": 55420,
+        "orders": 30
+       },
+       "pos": {
+        "revenue_fen": 91380,
+        "orders": 97
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "洪湖莲藕",
+      "qty": 67,
+      "amount_fen": 66330
+     },
+     {
+      "name": "砂糖橘",
+      "qty": 44,
+      "amount_fen": 22000
+     },
+     {
+      "name": "青菜",
+      "qty": 41,
+      "amount_fen": 8200
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 38,
+      "amount_fen": 57000
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-25",
+      "revenue_fen": 169210,
+      "orders": 136
+     },
+     {
+      "day": "2026-10-26",
+      "revenue_fen": 137600,
+      "orders": 114
+     },
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 128850,
+      "orders": 103
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 140020,
+      "orders": 105
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 151900,
+      "orders": 127
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 176090,
+      "orders": 118
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 146800,
+      "orders": 127
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 144220,
+      "orders": 124
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 173820,
+      "orders": 128
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 120360,
+      "orders": 100
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 135280,
+      "orders": 106
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 134630,
+      "orders": 114
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 128090,
+      "orders": 102
+     },
+     {
+      "day": "2026-11-07",
+      "revenue_fen": 153530,
+      "orders": 110
+     }
+    ],
+    "stores": [
+     {
+      "id": 2,
+      "name": "鲜多多生鲜（东门店）",
+      "revenue_fen": 108760,
+      "orders": 71,
+      "avg_fen": 1532,
+      "shop": {
+       "revenue_fen": 50640,
+       "orders": 18
+      },
+      "pos": {
+       "revenue_fen": 58120,
+       "orders": 53
+      }
+     },
+     {
+      "id": 3,
+      "name": "鲜多多生鲜（南门店）",
+      "revenue_fen": 44770,
+      "orders": 39,
+      "avg_fen": 1148,
+      "shop": {
+       "revenue_fen": 15400,
+       "orders": 9
+      },
+      "pos": {
+       "revenue_fen": 29370,
+       "orders": 30
+      }
+     }
+    ],
+    "notes": [],
+    "advice": [
+     "洪湖莲藕卖得最好（67 份），明天照这个量多备一些。",
+     "营业额比前一天多了 20%，把这几天做对的事记下来接着做。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件，还有 1 样也该补了。"
+    ],
+    "text": "【鲜多多生鲜 · 11月7日日报】\n营业额 1,535.3 元（比前一天多 20%，比上周同一天多 5%）\n110 单，客单价 13.96 元\n其中周边好店 27 单 660.4 元，收银 874.9 元\n卖得最好：洪湖莲藕 67 份、砂糖橘 44 份、青菜 41 份、土鸡蛋（10 个） 38 份\n各门店：鲜多多生鲜（东门店） 1,087.6 元；鲜多多生鲜（南门店） 447.7 元\n建议：洪湖莲藕卖得最好（67 份），明天照这个量多备一些。\n建议：营业额比前一天多了 20%，把这几天做对的事记下来接着做。"
+   },
+   "day|2026-11-07|2": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-07",
+    "end": "2026-11-07",
+    "label": "11月7日",
+    "revenue_fen": 108760,
+    "orders": 71,
+    "avg_fen": 1532,
+    "shop": {
+     "revenue_fen": 50640,
+     "orders": 18
+    },
+    "pos": {
+     "revenue_fen": 58120,
+     "orders": 53
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": 25,
+      "orders_pct": 16,
+      "avg_pct": 8,
+      "before": {
+       "revenue_fen": 86810,
+       "orders": 61,
+       "avg_fen": 1423,
+       "shop": {
+        "revenue_fen": 39170,
+        "orders": 15
+       },
+       "pos": {
+        "revenue_fen": 47640,
+        "orders": 46
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": 6,
+      "orders_pct": -8,
+      "avg_pct": 15,
+      "before": {
+       "revenue_fen": 102530,
+       "orders": 77,
+       "avg_fen": 1332,
+       "shop": {
+        "revenue_fen": 39020,
+        "orders": 20
+       },
+       "pos": {
+        "revenue_fen": 63510,
+        "orders": 57
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "洪湖莲藕",
+      "qty": 44,
+      "amount_fen": 43560
+     },
+     {
+      "name": "青菜",
+      "qty": 41,
+      "amount_fen": 8200
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 38,
+      "amount_fen": 57000
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-25",
+      "revenue_fen": 124960,
+      "orders": 96
+     },
+     {
+      "day": "2026-10-26",
+      "revenue_fen": 91390,
+      "orders": 75
+     },
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 86580,
+      "orders": 63
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 85830,
+      "orders": 62
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 110630,
+      "orders": 84
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 123940,
+      "orders": 79
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 102530,
+      "orders": 77
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 101940,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 117660,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 82120,
+      "orders": 64
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 85560,
+      "orders": 66
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 90370,
+      "orders": 71
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 86810,
+      "orders": 61
+     },
+     {
+      "day": "2026-11-07",
+      "revenue_fen": 108760,
+      "orders": 71
+     }
+    ],
+    "stores": [],
+    "notes": [],
+    "advice": [
+     "洪湖莲藕卖得最好（44 份），明天照这个量多备一些。",
+     "营业额比前一天多了 25%，把这几天做对的事记下来接着做。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+    ],
+    "text": "【鲜多多生鲜（东门店） · 11月7日日报】\n营业额 1,087.6 元（比前一天多 25%，比上周同一天多 6%）\n71 单，客单价 15.32 元\n其中周边好店 18 单 506.4 元，收银 581.2 元\n卖得最好：洪湖莲藕 44 份、青菜 41 份、土鸡蛋（10 个） 38 份\n建议：洪湖莲藕卖得最好（44 份），明天照这个量多备一些。\n建议：营业额比前一天多了 25%，把这几天做对的事记下来接着做。"
+   },
+   "day|2026-11-07|3": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-07",
+    "end": "2026-11-07",
+    "label": "11月7日",
+    "revenue_fen": 44770,
+    "orders": 39,
+    "avg_fen": 1148,
+    "shop": {
+     "revenue_fen": 15400,
+     "orders": 9
+    },
+    "pos": {
+     "revenue_fen": 29370,
+     "orders": 30
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": 8,
+      "orders_pct": -5,
+      "avg_pct": 14,
+      "before": {
+       "revenue_fen": 41280,
+       "orders": 41,
+       "avg_fen": 1007,
+       "shop": {
+        "revenue_fen": 15420,
+        "orders": 9
+       },
+       "pos": {
+        "revenue_fen": 25860,
+        "orders": 32
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": 1,
+      "orders_pct": -22,
+      "avg_pct": 30,
+      "before": {
+       "revenue_fen": 44270,
+       "orders": 50,
+       "avg_fen": 885,
+       "shop": {
+        "revenue_fen": 16400,
+        "orders": 10
+       },
+       "pos": {
+        "revenue_fen": 27870,
+        "orders": 40
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "砂糖橘",
+      "qty": 44,
+      "amount_fen": 22000
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 23,
+      "amount_fen": 22770
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-25",
+      "revenue_fen": 44250,
+      "orders": 40
+     },
+     {
+      "day": "2026-10-26",
+      "revenue_fen": 46210,
+      "orders": 39
+     },
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 42270,
+      "orders": 40
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 54190,
+      "orders": 43
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 41270,
+      "orders": 43
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 52150,
+      "orders": 39
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 44270,
+      "orders": 50
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 42280,
+      "orders": 43
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 56160,
+      "orders": 47
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 38240,
+      "orders": 36
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 49720,
+      "orders": 40
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 44260,
+      "orders": 43
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 41280,
+      "orders": 41
+     },
+     {
+      "day": "2026-11-07",
+      "revenue_fen": 44770,
+      "orders": 39
+     }
+    ],
+    "stores": [],
+    "notes": [],
+    "advice": [
+     "砂糖橘卖得最好（44 份），明天照这个量多备一些。",
+     "砂糖橘估计只够卖 0.2 天了，建议补 298 件。"
+    ],
+    "text": "【鲜多多生鲜（南门店） · 11月7日日报】\n营业额 447.7 元（比前一天多 8%，比上周同一天多 1%）\n39 单，客单价 11.48 元\n其中周边好店 9 单 154 元，收银 293.7 元\n卖得最好：砂糖橘 44 份、洪湖莲藕 23 份\n建议：砂糖橘卖得最好（44 份），明天照这个量多备一些。\n建议：砂糖橘估计只够卖 0.2 天了，建议补 298 件。"
+   },
+   "day|2026-11-06|": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-06",
+    "end": "2026-11-06",
+    "label": "11月6日",
+    "revenue_fen": 128090,
+    "orders": 102,
+    "avg_fen": 1256,
+    "shop": {
+     "revenue_fen": 54590,
+     "orders": 24
+    },
+    "pos": {
+     "revenue_fen": 73500,
+     "orders": 78
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": -5,
+      "orders_pct": -11,
+      "avg_pct": 6,
+      "before": {
+       "revenue_fen": 134630,
+       "orders": 114,
+       "avg_fen": 1181,
+       "shop": {
+        "revenue_fen": 55790,
+        "orders": 29
+       },
+       "pos": {
+        "revenue_fen": 78840,
+        "orders": 85
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": -27,
+      "orders_pct": -14,
+      "avg_pct": -16,
+      "before": {
+       "revenue_fen": 176090,
+       "orders": 118,
+       "avg_fen": 1492,
+       "shop": {
+        "revenue_fen": 88960,
+        "orders": 31
+       },
+       "pos": {
+        "revenue_fen": 87130,
+        "orders": 87
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "洪湖莲藕",
+      "qty": 61,
+      "amount_fen": 60390
+     },
+     {
+      "name": "青菜",
+      "qty": 61,
+      "amount_fen": 12200
+     },
+     {
+      "name": "砂糖橘",
+      "qty": 39,
+      "amount_fen": 19500
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 24,
+      "amount_fen": 36000
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-24",
+      "revenue_fen": 155040,
+      "orders": 129
+     },
+     {
+      "day": "2026-10-25",
+      "revenue_fen": 169210,
+      "orders": 136
+     },
+     {
+      "day": "2026-10-26",
+      "revenue_fen": 137600,
+      "orders": 114
+     },
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 128850,
+      "orders": 103
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 140020,
+      "orders": 105
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 151900,
+      "orders": 127
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 176090,
+      "orders": 118
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 146800,
+      "orders": 127
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 144220,
+      "orders": 124
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 173820,
+      "orders": 128
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 120360,
+      "orders": 100
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 135280,
+      "orders": 106
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 134630,
+      "orders": 114
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 128090,
+      "orders": 102
+     }
+    ],
+    "stores": [
+     {
+      "id": 2,
+      "name": "鲜多多生鲜（东门店）",
+      "revenue_fen": 86810,
+      "orders": 61,
+      "avg_fen": 1423,
+      "shop": {
+       "revenue_fen": 39170,
+       "orders": 15
+      },
+      "pos": {
+       "revenue_fen": 47640,
+       "orders": 46
+      }
+     },
+     {
+      "id": 3,
+      "name": "鲜多多生鲜（南门店）",
+      "revenue_fen": 41280,
+      "orders": 41,
+      "avg_fen": 1007,
+      "shop": {
+       "revenue_fen": 15420,
+       "orders": 9
+      },
+      "pos": {
+       "revenue_fen": 25860,
+       "orders": 32
+      }
+     }
+    ],
+    "notes": [],
+    "advice": [
+     "洪湖莲藕卖得最好（61 份），明天照这个量多备一些。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件，还有 1 样也该补了。"
+    ],
+    "text": "【鲜多多生鲜 · 11月6日日报】\n营业额 1,280.9 元（比前一天少 5%，比上周同一天少 27%）\n102 单，客单价 12.56 元\n其中周边好店 24 单 545.9 元，收银 735 元\n卖得最好：洪湖莲藕 61 份、青菜 61 份、砂糖橘 39 份、土鸡蛋（10 个） 24 份\n各门店：鲜多多生鲜（东门店） 868.1 元；鲜多多生鲜（南门店） 412.8 元\n建议：洪湖莲藕卖得最好（61 份），明天照这个量多备一些。\n建议：土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件，还有 1 样也该补了。"
+   },
+   "day|2026-11-06|2": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-06",
+    "end": "2026-11-06",
+    "label": "11月6日",
+    "revenue_fen": 86810,
+    "orders": 61,
+    "avg_fen": 1423,
+    "shop": {
+     "revenue_fen": 39170,
+     "orders": 15
+    },
+    "pos": {
+     "revenue_fen": 47640,
+     "orders": 46
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": -4,
+      "orders_pct": -14,
+      "avg_pct": 12,
+      "before": {
+       "revenue_fen": 90370,
+       "orders": 71,
+       "avg_fen": 1273,
+       "shop": {
+        "revenue_fen": 43360,
+        "orders": 20
+       },
+       "pos": {
+        "revenue_fen": 47010,
+        "orders": 51
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": -30,
+      "orders_pct": -23,
+      "avg_pct": -9,
+      "before": {
+       "revenue_fen": 123940,
+       "orders": 79,
+       "avg_fen": 1569,
+       "shop": {
+        "revenue_fen": 63170,
+        "orders": 20
+       },
+       "pos": {
+        "revenue_fen": 60770,
+        "orders": 59
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "青菜",
+      "qty": 61,
+      "amount_fen": 12200
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 39,
+      "amount_fen": 38610
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 24,
+      "amount_fen": 36000
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-24",
+      "revenue_fen": 94400,
+      "orders": 76
+     },
+     {
+      "day": "2026-10-25",
+      "revenue_fen": 124960,
+      "orders": 96
+     },
+     {
+      "day": "2026-10-26",
+      "revenue_fen": 91390,
+      "orders": 75
+     },
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 86580,
+      "orders": 63
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 85830,
+      "orders": 62
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 110630,
+      "orders": 84
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 123940,
+      "orders": 79
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 102530,
+      "orders": 77
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 101940,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 117660,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 82120,
+      "orders": 64
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 85560,
+      "orders": 66
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 90370,
+      "orders": 71
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 86810,
+      "orders": 61
+     }
+    ],
+    "stores": [],
+    "notes": [],
+    "advice": [
+     "青菜卖得最好（61 份），明天照这个量多备一些。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+    ],
+    "text": "【鲜多多生鲜（东门店） · 11月6日日报】\n营业额 868.1 元（比前一天少 4%，比上周同一天少 30%）\n61 单，客单价 14.23 元\n其中周边好店 15 单 391.7 元，收银 476.4 元\n卖得最好：青菜 61 份、洪湖莲藕 39 份、土鸡蛋（10 个） 24 份\n建议：青菜卖得最好（61 份），明天照这个量多备一些。\n建议：土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+   },
+   "day|2026-11-06|3": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-06",
+    "end": "2026-11-06",
+    "label": "11月6日",
+    "revenue_fen": 41280,
+    "orders": 41,
+    "avg_fen": 1007,
+    "shop": {
+     "revenue_fen": 15420,
+     "orders": 9
+    },
+    "pos": {
+     "revenue_fen": 25860,
+     "orders": 32
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": -7,
+      "orders_pct": -5,
+      "avg_pct": -2,
+      "before": {
+       "revenue_fen": 44260,
+       "orders": 43,
+       "avg_fen": 1029,
+       "shop": {
+        "revenue_fen": 12430,
+        "orders": 9
+       },
+       "pos": {
+        "revenue_fen": 31830,
+        "orders": 34
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": -21,
+      "orders_pct": 5,
+      "avg_pct": -25,
+      "before": {
+       "revenue_fen": 52150,
+       "orders": 39,
+       "avg_fen": 1337,
+       "shop": {
+        "revenue_fen": 25790,
+        "orders": 11
+       },
+       "pos": {
+        "revenue_fen": 26360,
+        "orders": 28
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "砂糖橘",
+      "qty": 39,
+      "amount_fen": 19500
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 22,
+      "amount_fen": 21780
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-24",
+      "revenue_fen": 60640,
+      "orders": 53
+     },
+     {
+      "day": "2026-10-25",
+      "revenue_fen": 44250,
+      "orders": 40
+     },
+     {
+      "day": "2026-10-26",
+      "revenue_fen": 46210,
+      "orders": 39
+     },
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 42270,
+      "orders": 40
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 54190,
+      "orders": 43
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 41270,
+      "orders": 43
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 52150,
+      "orders": 39
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 44270,
+      "orders": 50
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 42280,
+      "orders": 43
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 56160,
+      "orders": 47
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 38240,
+      "orders": 36
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 49720,
+      "orders": 40
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 44260,
+      "orders": 43
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 41280,
+      "orders": 41
+     }
+    ],
+    "stores": [],
+    "notes": [],
+    "advice": [
+     "砂糖橘卖得最好（39 份），明天照这个量多备一些。",
+     "砂糖橘估计只够卖 0.2 天了，建议补 298 件。"
+    ],
+    "text": "【鲜多多生鲜（南门店） · 11月6日日报】\n营业额 412.8 元（比前一天少 7%，比上周同一天少 21%）\n41 单，客单价 10.07 元\n其中周边好店 9 单 154.2 元，收银 258.6 元\n卖得最好：砂糖橘 39 份、洪湖莲藕 22 份\n建议：砂糖橘卖得最好（39 份），明天照这个量多备一些。\n建议：砂糖橘估计只够卖 0.2 天了，建议补 298 件。"
+   },
+   "day|2026-11-05|": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-05",
+    "end": "2026-11-05",
+    "label": "11月5日",
+    "revenue_fen": 134630,
+    "orders": 114,
+    "avg_fen": 1181,
+    "shop": {
+     "revenue_fen": 55790,
+     "orders": 29
+    },
+    "pos": {
+     "revenue_fen": 78840,
+     "orders": 85
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": 0,
+      "orders_pct": 8,
+      "avg_pct": -7,
+      "before": {
+       "revenue_fen": 135280,
+       "orders": 106,
+       "avg_fen": 1276,
+       "shop": {
+        "revenue_fen": 66840,
+        "orders": 32
+       },
+       "pos": {
+        "revenue_fen": 68440,
+        "orders": 74
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": -11,
+      "orders_pct": -10,
+      "avg_pct": -1,
+      "before": {
+       "revenue_fen": 151900,
+       "orders": 127,
+       "avg_fen": 1196,
+       "shop": {
+        "revenue_fen": 72070,
+        "orders": 29
+       },
+       "pos": {
+        "revenue_fen": 79830,
+        "orders": 98
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "洪湖莲藕",
+      "qty": 67,
+      "amount_fen": 66330
+     },
+     {
+      "name": "青菜",
+      "qty": 59,
+      "amount_fen": 11800
+     },
+     {
+      "name": "砂糖橘",
+      "qty": 41,
+      "amount_fen": 20500
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 24,
+      "amount_fen": 36000
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-23",
+      "revenue_fen": 135990,
+      "orders": 110
+     },
+     {
+      "day": "2026-10-24",
+      "revenue_fen": 155040,
+      "orders": 129
+     },
+     {
+      "day": "2026-10-25",
+      "revenue_fen": 169210,
+      "orders": 136
+     },
+     {
+      "day": "2026-10-26",
+      "revenue_fen": 137600,
+      "orders": 114
+     },
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 128850,
+      "orders": 103
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 140020,
+      "orders": 105
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 151900,
+      "orders": 127
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 176090,
+      "orders": 118
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 146800,
+      "orders": 127
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 144220,
+      "orders": 124
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 173820,
+      "orders": 128
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 120360,
+      "orders": 100
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 135280,
+      "orders": 106
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 134630,
+      "orders": 114
+     }
+    ],
+    "stores": [
+     {
+      "id": 2,
+      "name": "鲜多多生鲜（东门店）",
+      "revenue_fen": 90370,
+      "orders": 71,
+      "avg_fen": 1273,
+      "shop": {
+       "revenue_fen": 43360,
+       "orders": 20
+      },
+      "pos": {
+       "revenue_fen": 47010,
+       "orders": 51
+      }
+     },
+     {
+      "id": 3,
+      "name": "鲜多多生鲜（南门店）",
+      "revenue_fen": 44260,
+      "orders": 43,
+      "avg_fen": 1029,
+      "shop": {
+       "revenue_fen": 12430,
+       "orders": 9
+      },
+      "pos": {
+       "revenue_fen": 31830,
+       "orders": 34
+      }
+     }
+    ],
+    "notes": [],
+    "advice": [
+     "洪湖莲藕卖得最好（67 份），明天照这个量多备一些。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件，还有 1 样也该补了。"
+    ],
+    "text": "【鲜多多生鲜 · 11月5日日报】\n营业额 1,346.3 元（比前一天多 0%，比上周同一天少 11%）\n114 单，客单价 11.81 元\n其中周边好店 29 单 557.9 元，收银 788.4 元\n卖得最好：洪湖莲藕 67 份、青菜 59 份、砂糖橘 41 份、土鸡蛋（10 个） 24 份\n各门店：鲜多多生鲜（东门店） 903.7 元；鲜多多生鲜（南门店） 442.6 元\n建议：洪湖莲藕卖得最好（67 份），明天照这个量多备一些。\n建议：土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件，还有 1 样也该补了。"
+   },
+   "day|2026-11-05|2": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-05",
+    "end": "2026-11-05",
+    "label": "11月5日",
+    "revenue_fen": 90370,
+    "orders": 71,
+    "avg_fen": 1273,
+    "shop": {
+     "revenue_fen": 43360,
+     "orders": 20
+    },
+    "pos": {
+     "revenue_fen": 47010,
+     "orders": 51
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": 6,
+      "orders_pct": 8,
+      "avg_pct": -2,
+      "before": {
+       "revenue_fen": 85560,
+       "orders": 66,
+       "avg_fen": 1296,
+       "shop": {
+        "revenue_fen": 39520,
+        "orders": 21
+       },
+       "pos": {
+        "revenue_fen": 46040,
+        "orders": 45
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": -18,
+      "orders_pct": -15,
+      "avg_pct": -3,
+      "before": {
+       "revenue_fen": 110630,
+       "orders": 84,
+       "avg_fen": 1317,
+       "shop": {
+        "revenue_fen": 55180,
+        "orders": 21
+       },
+       "pos": {
+        "revenue_fen": 55450,
+        "orders": 63
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "青菜",
+      "qty": 59,
+      "amount_fen": 11800
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 43,
+      "amount_fen": 42570
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 24,
+      "amount_fen": 36000
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-23",
+      "revenue_fen": 87690,
+      "orders": 63
+     },
+     {
+      "day": "2026-10-24",
+      "revenue_fen": 94400,
+      "orders": 76
+     },
+     {
+      "day": "2026-10-25",
+      "revenue_fen": 124960,
+      "orders": 96
+     },
+     {
+      "day": "2026-10-26",
+      "revenue_fen": 91390,
+      "orders": 75
+     },
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 86580,
+      "orders": 63
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 85830,
+      "orders": 62
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 110630,
+      "orders": 84
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 123940,
+      "orders": 79
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 102530,
+      "orders": 77
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 101940,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 117660,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 82120,
+      "orders": 64
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 85560,
+      "orders": 66
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 90370,
+      "orders": 71
+     }
+    ],
+    "stores": [],
+    "notes": [],
+    "advice": [
+     "青菜卖得最好（59 份），明天照这个量多备一些。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+    ],
+    "text": "【鲜多多生鲜（东门店） · 11月5日日报】\n营业额 903.7 元（比前一天多 6%，比上周同一天少 18%）\n71 单，客单价 12.73 元\n其中周边好店 20 单 433.6 元，收银 470.1 元\n卖得最好：青菜 59 份、洪湖莲藕 43 份、土鸡蛋（10 个） 24 份\n建议：青菜卖得最好（59 份），明天照这个量多备一些。\n建议：土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+   },
+   "day|2026-11-05|3": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-05",
+    "end": "2026-11-05",
+    "label": "11月5日",
+    "revenue_fen": 44260,
+    "orders": 43,
+    "avg_fen": 1029,
+    "shop": {
+     "revenue_fen": 12430,
+     "orders": 9
+    },
+    "pos": {
+     "revenue_fen": 31830,
+     "orders": 34
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": -11,
+      "orders_pct": 8,
+      "avg_pct": -17,
+      "before": {
+       "revenue_fen": 49720,
+       "orders": 40,
+       "avg_fen": 1243,
+       "shop": {
+        "revenue_fen": 27320,
+        "orders": 11
+       },
+       "pos": {
+        "revenue_fen": 22400,
+        "orders": 29
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": 7,
+      "orders_pct": 0,
+      "avg_pct": 7,
+      "before": {
+       "revenue_fen": 41270,
+       "orders": 43,
+       "avg_fen": 960,
+       "shop": {
+        "revenue_fen": 16890,
+        "orders": 8
+       },
+       "pos": {
+        "revenue_fen": 24380,
+        "orders": 35
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "砂糖橘",
+      "qty": 41,
+      "amount_fen": 20500
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 24,
+      "amount_fen": 23760
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-23",
+      "revenue_fen": 48300,
+      "orders": 47
+     },
+     {
+      "day": "2026-10-24",
+      "revenue_fen": 60640,
+      "orders": 53
+     },
+     {
+      "day": "2026-10-25",
+      "revenue_fen": 44250,
+      "orders": 40
+     },
+     {
+      "day": "2026-10-26",
+      "revenue_fen": 46210,
+      "orders": 39
+     },
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 42270,
+      "orders": 40
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 54190,
+      "orders": 43
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 41270,
+      "orders": 43
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 52150,
+      "orders": 39
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 44270,
+      "orders": 50
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 42280,
+      "orders": 43
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 56160,
+      "orders": 47
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 38240,
+      "orders": 36
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 49720,
+      "orders": 40
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 44260,
+      "orders": 43
+     }
+    ],
+    "stores": [],
+    "notes": [],
+    "advice": [
+     "砂糖橘卖得最好（41 份），明天照这个量多备一些。",
+     "砂糖橘估计只够卖 0.2 天了，建议补 298 件。"
+    ],
+    "text": "【鲜多多生鲜（南门店） · 11月5日日报】\n营业额 442.6 元（比前一天少 11%，比上周同一天多 7%）\n43 单，客单价 10.29 元\n其中周边好店 9 单 124.3 元，收银 318.3 元\n卖得最好：砂糖橘 41 份、洪湖莲藕 24 份\n建议：砂糖橘卖得最好（41 份），明天照这个量多备一些。\n建议：砂糖橘估计只够卖 0.2 天了，建议补 298 件。"
+   },
+   "day|2026-11-04|": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-04",
+    "end": "2026-11-04",
+    "label": "11月4日",
+    "revenue_fen": 135280,
+    "orders": 106,
+    "avg_fen": 1276,
+    "shop": {
+     "revenue_fen": 66840,
+     "orders": 32
+    },
+    "pos": {
+     "revenue_fen": 68440,
+     "orders": 74
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": 12,
+      "orders_pct": 6,
+      "avg_pct": 6,
+      "before": {
+       "revenue_fen": 120360,
+       "orders": 100,
+       "avg_fen": 1204,
+       "shop": {
+        "revenue_fen": 54590,
+        "orders": 23
+       },
+       "pos": {
+        "revenue_fen": 65770,
+        "orders": 77
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": -3,
+      "orders_pct": 1,
+      "avg_pct": -4,
+      "before": {
+       "revenue_fen": 140020,
+       "orders": 105,
+       "avg_fen": 1334,
+       "shop": {
+        "revenue_fen": 60060,
+        "orders": 25
+       },
+       "pos": {
+        "revenue_fen": 79960,
+        "orders": 80
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "洪湖莲藕",
+      "qty": 72,
+      "amount_fen": 71280
+     },
+     {
+      "name": "青菜",
+      "qty": 60,
+      "amount_fen": 12000
+     },
+     {
+      "name": "砂糖橘",
+      "qty": 44,
+      "amount_fen": 22000
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 20,
+      "amount_fen": 30000
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-22",
+      "revenue_fen": 161550,
+      "orders": 116
+     },
+     {
+      "day": "2026-10-23",
+      "revenue_fen": 135990,
+      "orders": 110
+     },
+     {
+      "day": "2026-10-24",
+      "revenue_fen": 155040,
+      "orders": 129
+     },
+     {
+      "day": "2026-10-25",
+      "revenue_fen": 169210,
+      "orders": 136
+     },
+     {
+      "day": "2026-10-26",
+      "revenue_fen": 137600,
+      "orders": 114
+     },
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 128850,
+      "orders": 103
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 140020,
+      "orders": 105
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 151900,
+      "orders": 127
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 176090,
+      "orders": 118
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 146800,
+      "orders": 127
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 144220,
+      "orders": 124
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 173820,
+      "orders": 128
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 120360,
+      "orders": 100
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 135280,
+      "orders": 106
+     }
+    ],
+    "stores": [
+     {
+      "id": 2,
+      "name": "鲜多多生鲜（东门店）",
+      "revenue_fen": 85560,
+      "orders": 66,
+      "avg_fen": 1296,
+      "shop": {
+       "revenue_fen": 39520,
+       "orders": 21
+      },
+      "pos": {
+       "revenue_fen": 46040,
+       "orders": 45
+      }
+     },
+     {
+      "id": 3,
+      "name": "鲜多多生鲜（南门店）",
+      "revenue_fen": 49720,
+      "orders": 40,
+      "avg_fen": 1243,
+      "shop": {
+       "revenue_fen": 27320,
+       "orders": 11
+      },
+      "pos": {
+       "revenue_fen": 22400,
+       "orders": 29
+      }
+     }
+    ],
+    "notes": [],
+    "advice": [
+     "洪湖莲藕卖得最好（72 份），明天照这个量多备一些。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件，还有 1 样也该补了。"
+    ],
+    "text": "【鲜多多生鲜 · 11月4日日报】\n营业额 1,352.8 元（比前一天多 12%，比上周同一天少 3%）\n106 单，客单价 12.76 元\n其中周边好店 32 单 668.4 元，收银 684.4 元\n卖得最好：洪湖莲藕 72 份、青菜 60 份、砂糖橘 44 份、土鸡蛋（10 个） 20 份\n各门店：鲜多多生鲜（东门店） 855.6 元；鲜多多生鲜（南门店） 497.2 元\n建议：洪湖莲藕卖得最好（72 份），明天照这个量多备一些。\n建议：土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件，还有 1 样也该补了。"
+   },
+   "day|2026-11-04|2": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-04",
+    "end": "2026-11-04",
+    "label": "11月4日",
+    "revenue_fen": 85560,
+    "orders": 66,
+    "avg_fen": 1296,
+    "shop": {
+     "revenue_fen": 39520,
+     "orders": 21
+    },
+    "pos": {
+     "revenue_fen": 46040,
+     "orders": 45
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": 4,
+      "orders_pct": 3,
+      "avg_pct": 1,
+      "before": {
+       "revenue_fen": 82120,
+       "orders": 64,
+       "avg_fen": 1283,
+       "shop": {
+        "revenue_fen": 37730,
+        "orders": 14
+       },
+       "pos": {
+        "revenue_fen": 44390,
+        "orders": 50
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": 0,
+      "orders_pct": 6,
+      "avg_pct": -6,
+      "before": {
+       "revenue_fen": 85830,
+       "orders": 62,
+       "avg_fen": 1384,
+       "shop": {
+        "revenue_fen": 40210,
+        "orders": 15
+       },
+       "pos": {
+        "revenue_fen": 45620,
+        "orders": 47
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "青菜",
+      "qty": 60,
+      "amount_fen": 12000
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 44,
+      "amount_fen": 43560
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 20,
+      "amount_fen": 30000
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-22",
+      "revenue_fen": 100920,
+      "orders": 70
+     },
+     {
+      "day": "2026-10-23",
+      "revenue_fen": 87690,
+      "orders": 63
+     },
+     {
+      "day": "2026-10-24",
+      "revenue_fen": 94400,
+      "orders": 76
+     },
+     {
+      "day": "2026-10-25",
+      "revenue_fen": 124960,
+      "orders": 96
+     },
+     {
+      "day": "2026-10-26",
+      "revenue_fen": 91390,
+      "orders": 75
+     },
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 86580,
+      "orders": 63
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 85830,
+      "orders": 62
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 110630,
+      "orders": 84
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 123940,
+      "orders": 79
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 102530,
+      "orders": 77
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 101940,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 117660,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 82120,
+      "orders": 64
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 85560,
+      "orders": 66
+     }
+    ],
+    "stores": [],
+    "notes": [],
+    "advice": [
+     "青菜卖得最好（60 份），明天照这个量多备一些。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+    ],
+    "text": "【鲜多多生鲜（东门店） · 11月4日日报】\n营业额 855.6 元（比前一天多 4%，比上周同一天多 0%）\n66 单，客单价 12.96 元\n其中周边好店 21 单 395.2 元，收银 460.4 元\n卖得最好：青菜 60 份、洪湖莲藕 44 份、土鸡蛋（10 个） 20 份\n建议：青菜卖得最好（60 份），明天照这个量多备一些。\n建议：土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+   },
+   "day|2026-11-04|3": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-04",
+    "end": "2026-11-04",
+    "label": "11月4日",
+    "revenue_fen": 49720,
+    "orders": 40,
+    "avg_fen": 1243,
+    "shop": {
+     "revenue_fen": 27320,
+     "orders": 11
+    },
+    "pos": {
+     "revenue_fen": 22400,
+     "orders": 29
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": 30,
+      "orders_pct": 11,
+      "avg_pct": 17,
+      "before": {
+       "revenue_fen": 38240,
+       "orders": 36,
+       "avg_fen": 1062,
+       "shop": {
+        "revenue_fen": 16860,
+        "orders": 9
+       },
+       "pos": {
+        "revenue_fen": 21380,
+        "orders": 27
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": -8,
+      "orders_pct": -7,
+      "avg_pct": -1,
+      "before": {
+       "revenue_fen": 54190,
+       "orders": 43,
+       "avg_fen": 1260,
+       "shop": {
+        "revenue_fen": 19850,
+        "orders": 10
+       },
+       "pos": {
+        "revenue_fen": 34340,
+        "orders": 33
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "砂糖橘",
+      "qty": 44,
+      "amount_fen": 22000
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 28,
+      "amount_fen": 27720
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-22",
+      "revenue_fen": 60630,
+      "orders": 46
+     },
+     {
+      "day": "2026-10-23",
+      "revenue_fen": 48300,
+      "orders": 47
+     },
+     {
+      "day": "2026-10-24",
+      "revenue_fen": 60640,
+      "orders": 53
+     },
+     {
+      "day": "2026-10-25",
+      "revenue_fen": 44250,
+      "orders": 40
+     },
+     {
+      "day": "2026-10-26",
+      "revenue_fen": 46210,
+      "orders": 39
+     },
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 42270,
+      "orders": 40
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 54190,
+      "orders": 43
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 41270,
+      "orders": 43
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 52150,
+      "orders": 39
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 44270,
+      "orders": 50
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 42280,
+      "orders": 43
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 56160,
+      "orders": 47
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 38240,
+      "orders": 36
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 49720,
+      "orders": 40
+     }
+    ],
+    "stores": [],
+    "notes": [],
+    "advice": [
+     "砂糖橘卖得最好（44 份），明天照这个量多备一些。",
+     "营业额比前一天多了 30%，把这几天做对的事记下来接着做。",
+     "砂糖橘估计只够卖 0.2 天了，建议补 298 件。"
+    ],
+    "text": "【鲜多多生鲜（南门店） · 11月4日日报】\n营业额 497.2 元（比前一天多 30%，比上周同一天少 8%）\n40 单，客单价 12.43 元\n其中周边好店 11 单 273.2 元，收银 224 元\n卖得最好：砂糖橘 44 份、洪湖莲藕 28 份\n建议：砂糖橘卖得最好（44 份），明天照这个量多备一些。\n建议：营业额比前一天多了 30%，把这几天做对的事记下来接着做。"
+   },
+   "week|2026-11-11|": {
+    "kind": "week",
+    "kind_name": "周报",
+    "start": "2026-11-09",
+    "end": "2026-11-15",
+    "label": "11月9日–15日",
+    "revenue_fen": 324950,
+    "orders": 250,
+    "avg_fen": 1300,
+    "shop": {
+     "revenue_fen": 155400,
+     "orders": 72
+    },
+    "pos": {
+     "revenue_fen": 169550,
+     "orders": 178
+    },
+    "compare": [
+     {
+      "label": "比上一周",
+      "revenue_pct": -68,
+      "orders_pct": -69,
+      "avg_pct": 2,
+      "before": {
+       "revenue_fen": 1018090,
+       "orders": 796,
+       "avg_fen": 1279,
+       "shop": {
+        "revenue_fen": 443460,
+        "orders": 194
+       },
+       "pos": {
+        "revenue_fen": 574630,
+        "orders": 602
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "洪湖莲藕",
+      "qty": 165,
+      "amount_fen": 163350
+     },
+     {
+      "name": "青菜",
+      "qty": 123,
+      "amount_fen": 24600
+     },
+     {
+      "name": "砂糖橘",
+      "qty": 94,
+      "amount_fen": 47000
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 60,
+      "amount_fen": 90000
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-11-09",
+      "revenue_fen": 151490,
+      "orders": 124
+     },
+     {
+      "day": "2026-11-10",
+      "revenue_fen": 121300,
+      "orders": 100
+     },
+     {
+      "day": "2026-11-11",
+      "revenue_fen": 52160,
+      "orders": 26
+     },
+     {
+      "day": "2026-11-12",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-13",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-14",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-15",
+      "revenue_fen": 0,
+      "orders": 0
+     }
+    ],
+    "stores": [
+     {
+      "id": 2,
+      "name": "鲜多多生鲜（东门店）",
+      "revenue_fen": 215580,
+      "orders": 161,
+      "avg_fen": 1339,
+      "shop": {
+       "revenue_fen": 105260,
+       "orders": 48
+      },
+      "pos": {
+       "revenue_fen": 110320,
+       "orders": 113
+      }
+     },
+     {
+      "id": 3,
+      "name": "鲜多多生鲜（南门店）",
+      "revenue_fen": 109370,
+      "orders": 89,
+      "avg_fen": 1229,
+      "shop": {
+       "revenue_fen": 50140,
+       "orders": 24
+      },
+      "pos": {
+       "revenue_fen": 59230,
+       "orders": 65
+      }
+     }
+    ],
+    "notes": [
+     "这段时间还没过完，数会继续变"
+    ],
+    "advice": [
+     "洪湖莲藕卖得最好（165 份），下周照这个量多备一些。",
+     "营业额比上一周少了 68%，看看是不是缺货、天气或者营业时间有变化。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件，还有 1 样也该补了。"
+    ],
+    "text": "【鲜多多生鲜 · 11月9日–15日周报】\n营业额 3,249.5 元（比上一周少 68%）\n250 单，客单价 13 元\n其中周边好店 72 单 1,554 元，收银 1,695.5 元\n卖得最好：洪湖莲藕 165 份、青菜 123 份、砂糖橘 94 份、土鸡蛋（10 个） 60 份\n各门店：鲜多多生鲜（东门店） 2,155.8 元；鲜多多生鲜（南门店） 1,093.7 元\n建议：洪湖莲藕卖得最好（165 份），下周照这个量多备一些。\n建议：营业额比上一周少了 68%，看看是不是缺货、天气或者营业时间有变化。"
+   },
+   "week|2026-11-11|2": {
+    "kind": "week",
+    "kind_name": "周报",
+    "start": "2026-11-09",
+    "end": "2026-11-15",
+    "label": "11月9日–15日",
+    "revenue_fen": 215580,
+    "orders": 161,
+    "avg_fen": 1339,
+    "shop": {
+     "revenue_fen": 105260,
+     "orders": 48
+    },
+    "pos": {
+     "revenue_fen": 110320,
+     "orders": 113
+    },
+    "compare": [
+     {
+      "label": "比上一周",
+      "revenue_pct": -69,
+      "orders_pct": -68,
+      "avg_pct": -3,
+      "before": {
+       "revenue_fen": 690930,
+       "orders": 503,
+       "avg_fen": 1374,
+       "shop": {
+        "revenue_fen": 311840,
+        "orders": 125
+       },
+       "pos": {
+        "revenue_fen": 379090,
+        "orders": 378
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "青菜",
+      "qty": 123,
+      "amount_fen": 24600
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 102,
+      "amount_fen": 100980
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 60,
+      "amount_fen": 90000
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-11-09",
+      "revenue_fen": 101220,
+      "orders": 80
+     },
+     {
+      "day": "2026-11-10",
+      "revenue_fen": 77590,
+      "orders": 62
+     },
+     {
+      "day": "2026-11-11",
+      "revenue_fen": 36770,
+      "orders": 19
+     },
+     {
+      "day": "2026-11-12",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-13",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-14",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-15",
+      "revenue_fen": 0,
+      "orders": 0
+     }
+    ],
+    "stores": [],
+    "notes": [
+     "这段时间还没过完，数会继续变"
+    ],
+    "advice": [
+     "青菜卖得最好（123 份），下周照这个量多备一些。",
+     "营业额比上一周少了 69%，看看是不是缺货、天气或者营业时间有变化。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+    ],
+    "text": "【鲜多多生鲜（东门店） · 11月9日–15日周报】\n营业额 2,155.8 元（比上一周少 69%）\n161 单，客单价 13.39 元\n其中周边好店 48 单 1,052.6 元，收银 1,103.2 元\n卖得最好：青菜 123 份、洪湖莲藕 102 份、土鸡蛋（10 个） 60 份\n建议：青菜卖得最好（123 份），下周照这个量多备一些。\n建议：营业额比上一周少了 69%，看看是不是缺货、天气或者营业时间有变化。"
+   },
+   "week|2026-11-11|3": {
+    "kind": "week",
+    "kind_name": "周报",
+    "start": "2026-11-09",
+    "end": "2026-11-15",
+    "label": "11月9日–15日",
+    "revenue_fen": 109370,
+    "orders": 89,
+    "avg_fen": 1229,
+    "shop": {
+     "revenue_fen": 50140,
+     "orders": 24
+    },
+    "pos": {
+     "revenue_fen": 59230,
+     "orders": 65
+    },
+    "compare": [
+     {
+      "label": "比上一周",
+      "revenue_pct": -67,
+      "orders_pct": -70,
+      "avg_pct": 10,
+      "before": {
+       "revenue_fen": 327160,
+       "orders": 293,
+       "avg_fen": 1117,
+       "shop": {
+        "revenue_fen": 131620,
+        "orders": 69
+       },
+       "pos": {
+        "revenue_fen": 195540,
+        "orders": 224
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "砂糖橘",
+      "qty": 94,
+      "amount_fen": 47000
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 63,
+      "amount_fen": 62370
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-11-09",
+      "revenue_fen": 50270,
+      "orders": 44
+     },
+     {
+      "day": "2026-11-10",
+      "revenue_fen": 43710,
+      "orders": 38
+     },
+     {
+      "day": "2026-11-11",
+      "revenue_fen": 15390,
+      "orders": 7
+     },
+     {
+      "day": "2026-11-12",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-13",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-14",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-15",
+      "revenue_fen": 0,
+      "orders": 0
+     }
+    ],
+    "stores": [],
+    "notes": [
+     "这段时间还没过完，数会继续变"
+    ],
+    "advice": [
+     "砂糖橘卖得最好（94 份），下周照这个量多备一些。",
+     "营业额比上一周少了 67%，看看是不是缺货、天气或者营业时间有变化。",
+     "砂糖橘估计只够卖 0.2 天了，建议补 298 件。"
+    ],
+    "text": "【鲜多多生鲜（南门店） · 11月9日–15日周报】\n营业额 1,093.7 元（比上一周少 67%）\n89 单，客单价 12.29 元\n其中周边好店 24 单 501.4 元，收银 592.3 元\n卖得最好：砂糖橘 94 份、洪湖莲藕 63 份\n建议：砂糖橘卖得最好（94 份），下周照这个量多备一些。\n建议：营业额比上一周少了 67%，看看是不是缺货、天气或者营业时间有变化。"
+   },
+   "month|2026-11-11|": {
+    "kind": "month",
+    "kind_name": "月报",
+    "start": "2026-11-01",
+    "end": "2026-11-30",
+    "label": "2026年11月",
+    "revenue_fen": 1487260,
+    "orders": 1170,
+    "avg_fen": 1271,
+    "shop": {
+     "revenue_fen": 650290,
+     "orders": 289
+    },
+    "pos": {
+     "revenue_fen": 836970,
+     "orders": 881
+    },
+    "compare": [
+     {
+      "label": "比上个月",
+      "revenue_pct": -59,
+      "orders_pct": -60,
+      "avg_pct": 0,
+      "before": {
+       "revenue_fen": 3664880,
+       "orders": 2895,
+       "avg_fen": 1266,
+       "shop": {
+        "revenue_fen": 1526720,
+        "orders": 667
+       },
+       "pos": {
+        "revenue_fen": 2138160,
+        "orders": 2228
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "洪湖莲藕",
+      "qty": 724,
+      "amount_fen": 716760
+     },
+     {
+      "name": "青菜",
+      "qty": 615,
+      "amount_fen": 123000
+     },
+     {
+      "name": "砂糖橘",
+      "qty": 425,
+      "amount_fen": 212500
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 290,
+      "amount_fen": 435000
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 144220,
+      "orders": 124
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 173820,
+      "orders": 128
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 120360,
+      "orders": 100
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 135280,
+      "orders": 106
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 134630,
+      "orders": 114
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 128090,
+      "orders": 102
+     },
+     {
+      "day": "2026-11-07",
+      "revenue_fen": 153530,
+      "orders": 110
+     },
+     {
+      "day": "2026-11-08",
+      "revenue_fen": 172380,
+      "orders": 136
+     },
+     {
+      "day": "2026-11-09",
+      "revenue_fen": 151490,
+      "orders": 124
+     },
+     {
+      "day": "2026-11-10",
+      "revenue_fen": 121300,
+      "orders": 100
+     },
+     {
+      "day": "2026-11-11",
+      "revenue_fen": 52160,
+      "orders": 26
+     },
+     {
+      "day": "2026-11-12",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-13",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-14",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-15",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-16",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-17",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-18",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-19",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-20",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-21",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-22",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-23",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-24",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-25",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-26",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-27",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-28",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-29",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-30",
+      "revenue_fen": 0,
+      "orders": 0
+     }
+    ],
+    "stores": [
+     {
+      "id": 2,
+      "name": "鲜多多生鲜（东门店）",
+      "revenue_fen": 1008450,
+      "orders": 745,
+      "avg_fen": 1354,
+      "shop": {
+       "revenue_fen": 456610,
+       "orders": 188
+      },
+      "pos": {
+       "revenue_fen": 551840,
+       "orders": 557
+      }
+     },
+     {
+      "id": 3,
+      "name": "鲜多多生鲜（南门店）",
+      "revenue_fen": 478810,
+      "orders": 425,
+      "avg_fen": 1127,
+      "shop": {
+       "revenue_fen": 193680,
+       "orders": 101
+      },
+      "pos": {
+       "revenue_fen": 285130,
+       "orders": 324
+      }
+     }
+    ],
+    "notes": [
+     "这段时间还没过完，数会继续变"
+    ],
+    "advice": [
+     "洪湖莲藕卖得最好（724 份），下个月照这个量多备一些。",
+     "营业额比上个月少了 59%，看看是不是缺货、天气或者营业时间有变化。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件，还有 1 样也该补了。"
+    ],
+    "text": "【鲜多多生鲜 · 2026年11月月报】\n营业额 14,872.6 元（比上个月少 59%）\n1170 单，客单价 12.71 元\n其中周边好店 289 单 6,502.9 元，收银 8,369.7 元\n卖得最好：洪湖莲藕 724 份、青菜 615 份、砂糖橘 425 份、土鸡蛋（10 个） 290 份\n各门店：鲜多多生鲜（东门店） 10,084.5 元；鲜多多生鲜（南门店） 4,788.1 元\n建议：洪湖莲藕卖得最好（724 份），下个月照这个量多备一些。\n建议：营业额比上个月少了 59%，看看是不是缺货、天气或者营业时间有变化。"
+   },
+   "month|2026-11-11|2": {
+    "kind": "month",
+    "kind_name": "月报",
+    "start": "2026-11-01",
+    "end": "2026-11-30",
+    "label": "2026年11月",
+    "revenue_fen": 1008450,
+    "orders": 745,
+    "avg_fen": 1354,
+    "shop": {
+     "revenue_fen": 456610,
+     "orders": 188
+    },
+    "pos": {
+     "revenue_fen": 551840,
+     "orders": 557
+    },
+    "compare": [
+     {
+      "label": "比上个月",
+      "revenue_pct": -59,
+      "orders_pct": -60,
+      "avg_pct": 2,
+      "before": {
+       "revenue_fen": 2466020,
+       "orders": 1856,
+       "avg_fen": 1329,
+       "shop": {
+        "revenue_fen": 1028610,
+        "orders": 423
+       },
+       "pos": {
+        "revenue_fen": 1437410,
+        "orders": 1433
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "青菜",
+      "qty": 615,
+      "amount_fen": 123000
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 455,
+      "amount_fen": 450450
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 290,
+      "amount_fen": 435000
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 101940,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 117660,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 82120,
+      "orders": 64
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 85560,
+      "orders": 66
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 90370,
+      "orders": 71
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 86810,
+      "orders": 61
+     },
+     {
+      "day": "2026-11-07",
+      "revenue_fen": 108760,
+      "orders": 71
+     },
+     {
+      "day": "2026-11-08",
+      "revenue_fen": 119650,
+      "orders": 89
+     },
+     {
+      "day": "2026-11-09",
+      "revenue_fen": 101220,
+      "orders": 80
+     },
+     {
+      "day": "2026-11-10",
+      "revenue_fen": 77590,
+      "orders": 62
+     },
+     {
+      "day": "2026-11-11",
+      "revenue_fen": 36770,
+      "orders": 19
+     },
+     {
+      "day": "2026-11-12",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-13",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-14",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-15",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-16",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-17",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-18",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-19",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-20",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-21",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-22",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-23",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-24",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-25",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-26",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-27",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-28",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-29",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-30",
+      "revenue_fen": 0,
+      "orders": 0
+     }
+    ],
+    "stores": [],
+    "notes": [
+     "这段时间还没过完，数会继续变"
+    ],
+    "advice": [
+     "青菜卖得最好（615 份），下个月照这个量多备一些。",
+     "营业额比上个月少了 59%，看看是不是缺货、天气或者营业时间有变化。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+    ],
+    "text": "【鲜多多生鲜（东门店） · 2026年11月月报】\n营业额 10,084.5 元（比上个月少 59%）\n745 单，客单价 13.54 元\n其中周边好店 188 单 4,566.1 元，收银 5,518.4 元\n卖得最好：青菜 615 份、洪湖莲藕 455 份、土鸡蛋（10 个） 290 份\n建议：青菜卖得最好（615 份），下个月照这个量多备一些。\n建议：营业额比上个月少了 59%，看看是不是缺货、天气或者营业时间有变化。"
+   },
+   "month|2026-11-11|3": {
+    "kind": "month",
+    "kind_name": "月报",
+    "start": "2026-11-01",
+    "end": "2026-11-30",
+    "label": "2026年11月",
+    "revenue_fen": 478810,
+    "orders": 425,
+    "avg_fen": 1127,
+    "shop": {
+     "revenue_fen": 193680,
+     "orders": 101
+    },
+    "pos": {
+     "revenue_fen": 285130,
+     "orders": 324
+    },
+    "compare": [
+     {
+      "label": "比上个月",
+      "revenue_pct": -60,
+      "orders_pct": -59,
+      "avg_pct": -2,
+      "before": {
+       "revenue_fen": 1198860,
+       "orders": 1039,
+       "avg_fen": 1154,
+       "shop": {
+        "revenue_fen": 498110,
+        "orders": 244
+       },
+       "pos": {
+        "revenue_fen": 700750,
+        "orders": 795
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "砂糖橘",
+      "qty": 425,
+      "amount_fen": 212500
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 269,
+      "amount_fen": 266310
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 42280,
+      "orders": 43
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 56160,
+      "orders": 47
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 38240,
+      "orders": 36
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 49720,
+      "orders": 40
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 44260,
+      "orders": 43
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 41280,
+      "orders": 41
+     },
+     {
+      "day": "2026-11-07",
+      "revenue_fen": 44770,
+      "orders": 39
+     },
+     {
+      "day": "2026-11-08",
+      "revenue_fen": 52730,
+      "orders": 47
+     },
+     {
+      "day": "2026-11-09",
+      "revenue_fen": 50270,
+      "orders": 44
+     },
+     {
+      "day": "2026-11-10",
+      "revenue_fen": 43710,
+      "orders": 38
+     },
+     {
+      "day": "2026-11-11",
+      "revenue_fen": 15390,
+      "orders": 7
+     },
+     {
+      "day": "2026-11-12",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-13",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-14",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-15",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-16",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-17",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-18",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-19",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-20",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-21",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-22",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-23",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-24",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-25",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-26",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-27",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-28",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-29",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-30",
+      "revenue_fen": 0,
+      "orders": 0
+     }
+    ],
+    "stores": [],
+    "notes": [
+     "这段时间还没过完，数会继续变"
+    ],
+    "advice": [
+     "砂糖橘卖得最好（425 份），下个月照这个量多备一些。",
+     "营业额比上个月少了 60%，看看是不是缺货、天气或者营业时间有变化。",
+     "砂糖橘估计只够卖 0.2 天了，建议补 298 件。"
+    ],
+    "text": "【鲜多多生鲜（南门店） · 2026年11月月报】\n营业额 4,788.1 元（比上个月少 60%）\n425 单，客单价 11.27 元\n其中周边好店 101 单 1,936.8 元，收银 2,851.3 元\n卖得最好：砂糖橘 425 份、洪湖莲藕 269 份\n建议：砂糖橘卖得最好（425 份），下个月照这个量多备一些。\n建议：营业额比上个月少了 60%，看看是不是缺货、天气或者营业时间有变化。"
+   }
+  },
+  "aliases": {
+   "day|2026-11-10|": "day||",
+   "day|2026-11-10|2": "day||2",
+   "day|2026-11-10|3": "day||3",
+   "week|2026-11-02|": "week||",
+   "week|2026-11-03|": "week||",
+   "week|2026-11-04|": "week||",
+   "week|2026-11-05|": "week||",
+   "week|2026-11-06|": "week||",
+   "week|2026-11-07|": "week||",
+   "week|2026-11-08|": "week||",
+   "week|2026-11-02|2": "week||2",
+   "week|2026-11-03|2": "week||2",
+   "week|2026-11-04|2": "week||2",
+   "week|2026-11-05|2": "week||2",
+   "week|2026-11-06|2": "week||2",
+   "week|2026-11-07|2": "week||2",
+   "week|2026-11-08|2": "week||2",
+   "week|2026-11-02|3": "week||3",
+   "week|2026-11-03|3": "week||3",
+   "week|2026-11-04|3": "week||3",
+   "week|2026-11-05|3": "week||3",
+   "week|2026-11-06|3": "week||3",
+   "week|2026-11-07|3": "week||3",
+   "week|2026-11-08|3": "week||3",
+   "month|2026-10-01|": "month||",
+   "month|2026-10-02|": "month||",
+   "month|2026-10-03|": "month||",
+   "month|2026-10-04|": "month||",
+   "month|2026-10-05|": "month||",
+   "month|2026-10-06|": "month||",
+   "month|2026-10-07|": "month||",
+   "month|2026-10-08|": "month||",
+   "month|2026-10-09|": "month||",
+   "month|2026-10-10|": "month||",
+   "month|2026-10-11|": "month||",
+   "month|2026-10-12|": "month||",
+   "month|2026-10-13|": "month||",
+   "month|2026-10-14|": "month||",
+   "month|2026-10-15|": "month||",
+   "month|2026-10-16|": "month||",
+   "month|2026-10-17|": "month||",
+   "month|2026-10-18|": "month||",
+   "month|2026-10-19|": "month||",
+   "month|2026-10-20|": "month||",
+   "month|2026-10-21|": "month||",
+   "month|2026-10-22|": "month||",
+   "month|2026-10-23|": "month||",
+   "month|2026-10-24|": "month||",
+   "month|2026-10-25|": "month||",
+   "month|2026-10-26|": "month||",
+   "month|2026-10-27|": "month||",
+   "month|2026-10-28|": "month||",
+   "month|2026-10-29|": "month||",
+   "month|2026-10-30|": "month||",
+   "month|2026-10-31|": "month||",
+   "month|2026-10-01|2": "month||2",
+   "month|2026-10-02|2": "month||2",
+   "month|2026-10-03|2": "month||2",
+   "month|2026-10-04|2": "month||2",
+   "month|2026-10-05|2": "month||2",
+   "month|2026-10-06|2": "month||2",
+   "month|2026-10-07|2": "month||2",
+   "month|2026-10-08|2": "month||2",
+   "month|2026-10-09|2": "month||2",
+   "month|2026-10-10|2": "month||2",
+   "month|2026-10-11|2": "month||2",
+   "month|2026-10-12|2": "month||2",
+   "month|2026-10-13|2": "month||2",
+   "month|2026-10-14|2": "month||2",
+   "month|2026-10-15|2": "month||2",
+   "month|2026-10-16|2": "month||2",
+   "month|2026-10-17|2": "month||2",
+   "month|2026-10-18|2": "month||2",
+   "month|2026-10-19|2": "month||2",
+   "month|2026-10-20|2": "month||2",
+   "month|2026-10-21|2": "month||2",
+   "month|2026-10-22|2": "month||2",
+   "month|2026-10-23|2": "month||2",
+   "month|2026-10-24|2": "month||2",
+   "month|2026-10-25|2": "month||2",
+   "month|2026-10-26|2": "month||2",
+   "month|2026-10-27|2": "month||2",
+   "month|2026-10-28|2": "month||2",
+   "month|2026-10-29|2": "month||2",
+   "month|2026-10-30|2": "month||2",
+   "month|2026-10-31|2": "month||2",
+   "month|2026-10-01|3": "month||3",
+   "month|2026-10-02|3": "month||3",
+   "month|2026-10-03|3": "month||3",
+   "month|2026-10-04|3": "month||3",
+   "month|2026-10-05|3": "month||3",
+   "month|2026-10-06|3": "month||3",
+   "month|2026-10-07|3": "month||3",
+   "month|2026-10-08|3": "month||3",
+   "month|2026-10-09|3": "month||3",
+   "month|2026-10-10|3": "month||3",
+   "month|2026-10-11|3": "month||3",
+   "month|2026-10-12|3": "month||3",
+   "month|2026-10-13|3": "month||3",
+   "month|2026-10-14|3": "month||3",
+   "month|2026-10-15|3": "month||3",
+   "month|2026-10-16|3": "month||3",
+   "month|2026-10-17|3": "month||3",
+   "month|2026-10-18|3": "month||3",
+   "month|2026-10-19|3": "month||3",
+   "month|2026-10-20|3": "month||3",
+   "month|2026-10-21|3": "month||3",
+   "month|2026-10-22|3": "month||3",
+   "month|2026-10-23|3": "month||3",
+   "month|2026-10-24|3": "month||3",
+   "month|2026-10-25|3": "month||3",
+   "month|2026-10-26|3": "month||3",
+   "month|2026-10-27|3": "month||3",
+   "month|2026-10-28|3": "month||3",
+   "month|2026-10-29|3": "month||3",
+   "month|2026-10-30|3": "month||3",
+   "month|2026-10-31|3": "month||3",
+   "day|2026-11-09|": "day|2026-11-09|",
+   "day|2026-11-09|2": "day|2026-11-09|2",
+   "day|2026-11-09|3": "day|2026-11-09|3",
+   "day|2026-11-08|": "day|2026-11-08|",
+   "day|2026-11-08|2": "day|2026-11-08|2",
+   "day|2026-11-08|3": "day|2026-11-08|3",
+   "day|2026-11-07|": "day|2026-11-07|",
+   "day|2026-11-07|2": "day|2026-11-07|2",
+   "day|2026-11-07|3": "day|2026-11-07|3",
+   "day|2026-11-06|": "day|2026-11-06|",
+   "day|2026-11-06|2": "day|2026-11-06|2",
+   "day|2026-11-06|3": "day|2026-11-06|3",
+   "day|2026-11-05|": "day|2026-11-05|",
+   "day|2026-11-05|2": "day|2026-11-05|2",
+   "day|2026-11-05|3": "day|2026-11-05|3",
+   "day|2026-11-04|": "day|2026-11-04|",
+   "day|2026-11-04|2": "day|2026-11-04|2",
+   "day|2026-11-04|3": "day|2026-11-04|3",
+   "week|2026-11-09|": "week|2026-11-11|",
+   "week|2026-11-10|": "week|2026-11-11|",
+   "week|2026-11-11|": "week|2026-11-11|",
+   "week|2026-11-12|": "week|2026-11-11|",
+   "week|2026-11-13|": "week|2026-11-11|",
+   "week|2026-11-14|": "week|2026-11-11|",
+   "week|2026-11-15|": "week|2026-11-11|",
+   "week|2026-11-09|2": "week|2026-11-11|2",
+   "week|2026-11-10|2": "week|2026-11-11|2",
+   "week|2026-11-11|2": "week|2026-11-11|2",
+   "week|2026-11-12|2": "week|2026-11-11|2",
+   "week|2026-11-13|2": "week|2026-11-11|2",
+   "week|2026-11-14|2": "week|2026-11-11|2",
+   "week|2026-11-15|2": "week|2026-11-11|2",
+   "week|2026-11-09|3": "week|2026-11-11|3",
+   "week|2026-11-10|3": "week|2026-11-11|3",
+   "week|2026-11-11|3": "week|2026-11-11|3",
+   "week|2026-11-12|3": "week|2026-11-11|3",
+   "week|2026-11-13|3": "week|2026-11-11|3",
+   "week|2026-11-14|3": "week|2026-11-11|3",
+   "week|2026-11-15|3": "week|2026-11-11|3",
+   "month|2026-11-01|": "month|2026-11-11|",
+   "month|2026-11-02|": "month|2026-11-11|",
+   "month|2026-11-03|": "month|2026-11-11|",
+   "month|2026-11-04|": "month|2026-11-11|",
+   "month|2026-11-05|": "month|2026-11-11|",
+   "month|2026-11-06|": "month|2026-11-11|",
+   "month|2026-11-07|": "month|2026-11-11|",
+   "month|2026-11-08|": "month|2026-11-11|",
+   "month|2026-11-09|": "month|2026-11-11|",
+   "month|2026-11-10|": "month|2026-11-11|",
+   "month|2026-11-11|": "month|2026-11-11|",
+   "month|2026-11-12|": "month|2026-11-11|",
+   "month|2026-11-13|": "month|2026-11-11|",
+   "month|2026-11-14|": "month|2026-11-11|",
+   "month|2026-11-15|": "month|2026-11-11|",
+   "month|2026-11-16|": "month|2026-11-11|",
+   "month|2026-11-17|": "month|2026-11-11|",
+   "month|2026-11-18|": "month|2026-11-11|",
+   "month|2026-11-19|": "month|2026-11-11|",
+   "month|2026-11-20|": "month|2026-11-11|",
+   "month|2026-11-21|": "month|2026-11-11|",
+   "month|2026-11-22|": "month|2026-11-11|",
+   "month|2026-11-23|": "month|2026-11-11|",
+   "month|2026-11-24|": "month|2026-11-11|",
+   "month|2026-11-25|": "month|2026-11-11|",
+   "month|2026-11-26|": "month|2026-11-11|",
+   "month|2026-11-27|": "month|2026-11-11|",
+   "month|2026-11-28|": "month|2026-11-11|",
+   "month|2026-11-29|": "month|2026-11-11|",
+   "month|2026-11-30|": "month|2026-11-11|",
+   "month|2026-11-01|2": "month|2026-11-11|2",
+   "month|2026-11-02|2": "month|2026-11-11|2",
+   "month|2026-11-03|2": "month|2026-11-11|2",
+   "month|2026-11-04|2": "month|2026-11-11|2",
+   "month|2026-11-05|2": "month|2026-11-11|2",
+   "month|2026-11-06|2": "month|2026-11-11|2",
+   "month|2026-11-07|2": "month|2026-11-11|2",
+   "month|2026-11-08|2": "month|2026-11-11|2",
+   "month|2026-11-09|2": "month|2026-11-11|2",
+   "month|2026-11-10|2": "month|2026-11-11|2",
+   "month|2026-11-11|2": "month|2026-11-11|2",
+   "month|2026-11-12|2": "month|2026-11-11|2",
+   "month|2026-11-13|2": "month|2026-11-11|2",
+   "month|2026-11-14|2": "month|2026-11-11|2",
+   "month|2026-11-15|2": "month|2026-11-11|2",
+   "month|2026-11-16|2": "month|2026-11-11|2",
+   "month|2026-11-17|2": "month|2026-11-11|2",
+   "month|2026-11-18|2": "month|2026-11-11|2",
+   "month|2026-11-19|2": "month|2026-11-11|2",
+   "month|2026-11-20|2": "month|2026-11-11|2",
+   "month|2026-11-21|2": "month|2026-11-11|2",
+   "month|2026-11-22|2": "month|2026-11-11|2",
+   "month|2026-11-23|2": "month|2026-11-11|2",
+   "month|2026-11-24|2": "month|2026-11-11|2",
+   "month|2026-11-25|2": "month|2026-11-11|2",
+   "month|2026-11-26|2": "month|2026-11-11|2",
+   "month|2026-11-27|2": "month|2026-11-11|2",
+   "month|2026-11-28|2": "month|2026-11-11|2",
+   "month|2026-11-29|2": "month|2026-11-11|2",
+   "month|2026-11-30|2": "month|2026-11-11|2",
+   "month|2026-11-01|3": "month|2026-11-11|3",
+   "month|2026-11-02|3": "month|2026-11-11|3",
+   "month|2026-11-03|3": "month|2026-11-11|3",
+   "month|2026-11-04|3": "month|2026-11-11|3",
+   "month|2026-11-05|3": "month|2026-11-11|3",
+   "month|2026-11-06|3": "month|2026-11-11|3",
+   "month|2026-11-07|3": "month|2026-11-11|3",
+   "month|2026-11-08|3": "month|2026-11-11|3",
+   "month|2026-11-09|3": "month|2026-11-11|3",
+   "month|2026-11-10|3": "month|2026-11-11|3",
+   "month|2026-11-11|3": "month|2026-11-11|3",
+   "month|2026-11-12|3": "month|2026-11-11|3",
+   "month|2026-11-13|3": "month|2026-11-11|3",
+   "month|2026-11-14|3": "month|2026-11-11|3",
+   "month|2026-11-15|3": "month|2026-11-11|3",
+   "month|2026-11-16|3": "month|2026-11-11|3",
+   "month|2026-11-17|3": "month|2026-11-11|3",
+   "month|2026-11-18|3": "month|2026-11-11|3",
+   "month|2026-11-19|3": "month|2026-11-11|3",
+   "month|2026-11-20|3": "month|2026-11-11|3",
+   "month|2026-11-21|3": "month|2026-11-11|3",
+   "month|2026-11-22|3": "month|2026-11-11|3",
+   "month|2026-11-23|3": "month|2026-11-11|3",
+   "month|2026-11-24|3": "month|2026-11-11|3",
+   "month|2026-11-25|3": "month|2026-11-11|3",
+   "month|2026-11-26|3": "month|2026-11-11|3",
+   "month|2026-11-27|3": "month|2026-11-11|3",
+   "month|2026-11-28|3": "month|2026-11-11|3",
+   "month|2026-11-29|3": "month|2026-11-11|3",
+   "month|2026-11-30|3": "month|2026-11-11|3"
+  },
+  "today": {
+   "day": "2026-11-11",
+   "stats": {
+    "orders": 26,
+    "revenue_fen": 52160,
+    "avg_fen": 2006,
+    "cancelled": 1,
+    "delivery": 8,
+    "accept_minutes": 2.4,
+    "peak_hour": 18,
+    "top": [
+     {
+      "name": "洪湖莲藕",
+      "qty": 24,
+      "revenue_fen": 23760
+     },
+     {
+      "name": "青菜",
+      "qty": 22,
+      "revenue_fen": 4400
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 13,
+      "revenue_fen": 19500
+     }
+    ],
+    "vs_yesterday": 53
+   },
+   "week": [
+    {
+     "day": "2026-11-05",
+     "orders": 29,
+     "revenue_fen": 55790
+    },
+    {
+     "day": "2026-11-06",
+     "orders": 24,
+     "revenue_fen": 54590
+    },
+    {
+     "day": "2026-11-07",
+     "orders": 27,
+     "revenue_fen": 66040
+    },
+    {
+     "day": "2026-11-08",
+     "orders": 28,
+     "revenue_fen": 64940
+    },
+    {
+     "day": "2026-11-09",
+     "orders": 25,
+     "revenue_fen": 57930
+    },
+    {
+     "day": "2026-11-10",
+     "orders": 21,
+     "revenue_fen": 45310
+    },
+    {
+     "day": "2026-11-11",
+     "orders": 26,
+     "revenue_fen": 52160
+    }
+   ],
+   "open": [
+    {
+     "id": 1538,
+     "no": "19 号",
+     "status": "making",
+     "status_name": "备货中",
+     "mode": "pickup",
+     "mode_name": "到店自提",
+     "items": [
+      {
+       "name": "青菜",
+       "qty": 1,
+       "price_fen": 200
+      },
+      {
+       "name": "土鸡蛋（10 个）",
+       "qty": 1,
+       "price_fen": 1500
+      },
+      {
+       "name": "洪湖莲藕",
+       "qty": 1,
+       "price_fen": 990
+      }
+     ],
+     "total_fen": 2690,
+     "note": "",
+     "cancel_reason": "",
+     "cancelled_by": "",
+     "created_at": "2026-11-11T10:42:15Z",
+     "accepted_at": "2026-11-11T10:43:43Z",
+     "ready_at": null,
+     "done_at": null,
+     "cancelled_at": null,
+     "store": "鲜多多生鲜（东门店）",
+     "who": "1栋 · 尾号 1946"
+    },
+    {
+     "id": 1537,
+     "no": "18 号",
+     "status": "ready",
+     "status_name": "已备好",
+     "mode": "pickup",
+     "mode_name": "到店自提",
+     "items": [
+      {
+       "name": "青菜",
+       "qty": 2,
+       "price_fen": 200
+      },
+      {
+       "name": "洪湖莲藕",
+       "qty": 1,
+       "price_fen": 990
+      }
+     ],
+     "total_fen": 1390,
+     "note": "",
+     "cancel_reason": "",
+     "cancelled_by": "",
+     "created_at": "2026-11-11T10:40:28Z",
+     "accepted_at": "2026-11-11T10:42:48Z",
+     "ready_at": "2026-11-11T10:52:21Z",
+     "done_at": null,
+     "cancelled_at": null,
+     "store": "鲜多多生鲜（东门店）",
+     "who": "1栋 · 尾号 3411"
+    }
+   ]
+  },
+  "products": {
+   "": {
+    "start": "2026-11-04",
+    "end": "2026-11-10",
+    "avg_qty": 343.8,
+    "hot": [
+     {
+      "name": "洪湖莲藕",
+      "qty": 490,
+      "amount_fen": 485100,
+      "prev_qty": 499,
+      "change_pct": -2
+     },
+     {
+      "name": "青菜",
+      "qty": 393,
+      "amount_fen": 78600,
+      "prev_qty": 441,
+      "change_pct": -11
+     },
+     {
+      "name": "砂糖橘",
+      "qty": 305,
+      "amount_fen": 152500,
+      "prev_qty": 273,
+      "change_pct": 12
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 187,
+      "amount_fen": 280500,
+      "prev_qty": 223,
+      "change_pct": -16
+     }
+    ],
+    "slow": []
+   },
+   "2": {
+    "start": "2026-11-04",
+    "end": "2026-11-10",
+    "avg_qty": 298.0,
+    "hot": [
+     {
+      "name": "青菜",
+      "qty": 393,
+      "amount_fen": 78600,
+      "prev_qty": 441,
+      "change_pct": -11
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 314,
+      "amount_fen": 310860,
+      "prev_qty": 305,
+      "change_pct": 3
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 187,
+      "amount_fen": 280500,
+      "prev_qty": 223,
+      "change_pct": -16
+     }
+    ],
+    "slow": []
+   },
+   "3": {
+    "start": "2026-11-04",
+    "end": "2026-11-10",
+    "avg_qty": 240.5,
+    "hot": [
+     {
+      "name": "砂糖橘",
+      "qty": 305,
+      "amount_fen": 152500,
+      "prev_qty": 273,
+      "change_pct": 12
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 176,
+      "amount_fen": 174240,
+      "prev_qty": 194,
+      "change_pct": -9
+     }
+    ],
+    "slow": []
+   }
+  },
+  "restock": [
+   {
+    "store_id": 2,
+    "store": "鲜多多生鲜（东门店）",
+    "has_stock": true,
+    "items": [
+     {
+      "product_id": 7,
+      "name": "土鸡蛋（10 个）",
+      "stock": 37,
+      "on_date": "2026-11-10",
+      "sold_since": 13,
+      "left": 24,
+      "daily": 26.7,
+      "cover_days": 0.9,
+      "need": true,
+      "suggest": 163
+     },
+     {
+      "product_id": 5,
+      "name": "洪湖莲藕",
+      "stock": 171,
+      "on_date": "2026-11-10",
+      "sold_since": 13,
+      "left": 158,
+      "daily": 44.9,
+      "cover_days": 3.5,
+      "need": false,
+      "suggest": 0
+     },
+     {
+      "product_id": 6,
+      "name": "青菜",
+      "stock": 261,
+      "on_date": "2026-11-10",
+      "sold_since": 22,
+      "left": 239,
+      "daily": 56.1,
+      "cover_days": 4.3,
+      "need": false,
+      "suggest": 0
+     }
+    ]
+   },
+   {
+    "store_id": 3,
+    "store": "鲜多多生鲜（南门店）",
+    "has_stock": true,
+    "items": [
+     {
+      "product_id": 9,
+      "name": "砂糖橘",
+      "stock": 16,
+      "on_date": "2026-11-10",
+      "sold_since": 9,
+      "left": 7,
+      "daily": 43.6,
+      "cover_days": 0.2,
+      "need": true,
+      "suggest": 298
+     },
+     {
+      "product_id": 8,
+      "name": "洪湖莲藕",
+      "stock": 109,
+      "on_date": "2026-11-10",
+      "sold_since": 11,
+      "left": 98,
+      "daily": 25.1,
+      "cover_days": 3.9,
+      "need": false,
+      "suggest": 0
+     }
+    ]
+   }
+  ],
+  "staffing": [
+   {
+    "store_id": 2,
+    "store": "鲜多多生鲜（东门店）",
+    "hours": "07:00–21:00",
+    "capacity": 15,
+    "weeks": 4,
+    "days_with_data": 28,
+    "weekday": [
+     {
+      "staff": 1,
+      "peak": 7.2,
+      "start": "07:00",
+      "end": "21:00"
+     }
+    ],
+    "weekend": [
+     {
+      "staff": 1,
+      "peak": 9.2,
+      "start": "07:00",
+      "end": "21:00"
+     }
+    ],
+    "busiest_weekday": {
+     "hour": "12:00",
+     "orders": 7.2
+    },
+    "busiest_weekend": {
+     "hour": "12:00",
+     "orders": 9.2
+    },
+    "text": "鲜多多生鲜（东门店）（每人每小时约接待 15 单）\n工作日：07:00–21:00 1 人（最忙 12:00 那个钟头，平均 7.2 单）\n周末：07:00–21:00 1 人（最忙 12:00 那个钟头，平均 9.2 单）"
+   },
+   {
+    "store_id": 3,
+    "store": "鲜多多生鲜（南门店）",
+    "hours": "07:00–21:00",
+    "capacity": 15,
+    "weeks": 4,
+    "days_with_data": 28,
+    "weekday": [
+     {
+      "staff": 1,
+      "peak": 4.5,
+      "start": "07:00",
+      "end": "21:00"
+     }
+    ],
+    "weekend": [
+     {
+      "staff": 1,
+      "peak": 4.8,
+      "start": "07:00",
+      "end": "21:00"
+     }
+    ],
+    "busiest_weekday": {
+     "hour": "18:00",
+     "orders": 4.5
+    },
+    "busiest_weekend": {
+     "hour": "12:00",
+     "orders": 4.8
+    },
+    "text": "鲜多多生鲜（南门店）（每人每小时约接待 15 单）\n工作日：07:00–21:00 1 人（最忙 18:00 那个钟头，平均 4.5 单）\n周末：07:00–21:00 1 人（最忙 12:00 那个钟头，平均 4.8 单）"
+   }
+  ]
+ },
+ "clerk": {
+  "my_stores": {
+   "today": "2026-11-11",
+   "merchant": "鲜多多生鲜",
+   "category": "生鲜",
+   "role": "clerk",
+   "stores": [
+    {
+     "id": 2,
+     "name": "鲜多多生鲜（东门店）",
+     "hours": "07:00–21:00",
+     "is_open": true
+    }
+   ]
+  },
+  "reports": {
+   "day||": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-10",
+    "end": "2026-11-10",
+    "label": "11月10日",
+    "revenue_fen": 77590,
+    "orders": 62,
+    "avg_fen": 1251,
+    "shop": {
+     "revenue_fen": 29450,
+     "orders": 13
+    },
+    "pos": {
+     "revenue_fen": 48140,
+     "orders": 49
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": -23,
+      "orders_pct": -22,
+      "avg_pct": -1,
+      "before": {
+       "revenue_fen": 101220,
+       "orders": 80,
+       "avg_fen": 1265,
+       "shop": {
+        "revenue_fen": 39040,
+        "orders": 16
+       },
+       "pos": {
+        "revenue_fen": 62180,
+        "orders": 64
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": -6,
+      "orders_pct": -3,
+      "avg_pct": -2,
+      "before": {
+       "revenue_fen": 82120,
+       "orders": 64,
+       "avg_fen": 1283,
+       "shop": {
+        "revenue_fen": 37730,
+        "orders": 14
+       },
+       "pos": {
+        "revenue_fen": 44390,
+        "orders": 50
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "青菜",
+      "qty": 50,
+      "amount_fen": 10000
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 41,
+      "amount_fen": 40590
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 18,
+      "amount_fen": 27000
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 85830,
+      "orders": 62
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 110630,
+      "orders": 84
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 123940,
+      "orders": 79
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 102530,
+      "orders": 77
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 101940,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 117660,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 82120,
+      "orders": 64
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 85560,
+      "orders": 66
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 90370,
+      "orders": 71
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 86810,
+      "orders": 61
+     },
+     {
+      "day": "2026-11-07",
+      "revenue_fen": 108760,
+      "orders": 71
+     },
+     {
+      "day": "2026-11-08",
+      "revenue_fen": 119650,
+      "orders": 89
+     },
+     {
+      "day": "2026-11-09",
+      "revenue_fen": 101220,
+      "orders": 80
+     },
+     {
+      "day": "2026-11-10",
+      "revenue_fen": 77590,
+      "orders": 62
+     }
+    ],
+    "stores": [],
+    "notes": [],
+    "advice": [
+     "青菜卖得最好（50 份），明天照这个量多备一些。",
+     "营业额比前一天少了 23%，看看是不是缺货、天气或者营业时间有变化。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+    ],
+    "text": "【鲜多多生鲜（东门店） · 11月10日日报】\n营业额 775.9 元（比前一天少 23%，比上周同一天少 6%）\n62 单，客单价 12.51 元\n其中周边好店 13 单 294.5 元，收银 481.4 元\n卖得最好：青菜 50 份、洪湖莲藕 41 份、土鸡蛋（10 个） 18 份\n建议：青菜卖得最好（50 份），明天照这个量多备一些。\n建议：营业额比前一天少了 23%，看看是不是缺货、天气或者营业时间有变化。"
+   },
+   "week||": {
+    "kind": "week",
+    "kind_name": "周报",
+    "start": "2026-11-02",
+    "end": "2026-11-08",
+    "label": "11月2日–8日",
+    "revenue_fen": 690930,
+    "orders": 503,
+    "avg_fen": 1374,
+    "shop": {
+     "revenue_fen": 311840,
+     "orders": 125
+    },
+    "pos": {
+     "revenue_fen": 379090,
+     "orders": 378
+    },
+    "compare": [
+     {
+      "label": "比上一周",
+      "revenue_pct": -2,
+      "orders_pct": -3,
+      "avg_pct": 2,
+      "before": {
+       "revenue_fen": 702840,
+       "orders": 521,
+       "avg_fen": 1349,
+       "shop": {
+        "revenue_fen": 316000,
+        "orders": 122
+       },
+       "pos": {
+        "revenue_fen": 386840,
+        "orders": 399
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "青菜",
+      "qty": 423,
+      "amount_fen": 84600
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 317,
+      "amount_fen": 313830
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 195,
+      "amount_fen": 292500
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 117660,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 82120,
+      "orders": 64
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 85560,
+      "orders": 66
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 90370,
+      "orders": 71
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 86810,
+      "orders": 61
+     },
+     {
+      "day": "2026-11-07",
+      "revenue_fen": 108760,
+      "orders": 71
+     },
+     {
+      "day": "2026-11-08",
+      "revenue_fen": 119650,
+      "orders": 89
+     }
+    ],
+    "stores": [],
+    "notes": [],
+    "advice": [
+     "青菜卖得最好（423 份），下周照这个量多备一些。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+    ],
+    "text": "【鲜多多生鲜（东门店） · 11月2日–8日周报】\n营业额 6,909.3 元（比上一周少 2%）\n503 单，客单价 13.74 元\n其中周边好店 125 单 3,118.4 元，收银 3,790.9 元\n卖得最好：青菜 423 份、洪湖莲藕 317 份、土鸡蛋（10 个） 195 份\n建议：青菜卖得最好（423 份），下周照这个量多备一些。\n建议：土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+   },
+   "month||": {
+    "kind": "month",
+    "kind_name": "月报",
+    "start": "2026-10-01",
+    "end": "2026-10-31",
+    "label": "2026年10月",
+    "revenue_fen": 2466020,
+    "orders": 1856,
+    "avg_fen": 1329,
+    "shop": {
+     "revenue_fen": 1028610,
+     "orders": 423
+    },
+    "pos": {
+     "revenue_fen": 1437410,
+     "orders": 1433
+    },
+    "compare": [
+     {
+      "label": "比上个月",
+      "revenue_pct": null,
+      "orders_pct": null,
+      "avg_pct": null,
+      "before": {
+       "revenue_fen": 0,
+       "orders": 0,
+       "avg_fen": 0,
+       "shop": {
+        "revenue_fen": 0,
+        "orders": 0
+       },
+       "pos": {
+        "revenue_fen": 0,
+        "orders": 0
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "青菜",
+      "qty": 1540,
+      "amount_fen": 308000
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 1098,
+      "amount_fen": 1087020
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 714,
+      "amount_fen": 1071000
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-01",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-10-02",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-10-03",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-10-04",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-10-05",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-10-06",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-10-07",
+      "revenue_fen": 87250,
+      "orders": 72
+     },
+     {
+      "day": "2026-10-08",
+      "revenue_fen": 96450,
+      "orders": 66
+     },
+     {
+      "day": "2026-10-09",
+      "revenue_fen": 91900,
+      "orders": 69
+     },
+     {
+      "day": "2026-10-10",
+      "revenue_fen": 90700,
+      "orders": 74
+     },
+     {
+      "day": "2026-10-11",
+      "revenue_fen": 110640,
+      "orders": 84
+     },
+     {
+      "day": "2026-10-12",
+      "revenue_fen": 112660,
+      "orders": 78
+     },
+     {
+      "day": "2026-10-13",
+      "revenue_fen": 85220,
+      "orders": 70
+     },
+     {
+      "day": "2026-10-14",
+      "revenue_fen": 84560,
+      "orders": 66
+     },
+     {
+      "day": "2026-10-15",
+      "revenue_fen": 112060,
+      "orders": 67
+     },
+     {
+      "day": "2026-10-16",
+      "revenue_fen": 108150,
+      "orders": 82
+     },
+     {
+      "day": "2026-10-17",
+      "revenue_fen": 103270,
+      "orders": 86
+     },
+     {
+      "day": "2026-10-18",
+      "revenue_fen": 107070,
+      "orders": 78
+     },
+     {
+      "day": "2026-10-19",
+      "revenue_fen": 81430,
+      "orders": 63
+     },
+     {
+      "day": "2026-10-20",
+      "revenue_fen": 88010,
+      "orders": 75
+     },
+     {
+      "day": "2026-10-21",
+      "revenue_fen": 97780,
+      "orders": 81
+     },
+     {
+      "day": "2026-10-22",
+      "revenue_fen": 100920,
+      "orders": 70
+     },
+     {
+      "day": "2026-10-23",
+      "revenue_fen": 87690,
+      "orders": 63
+     },
+     {
+      "day": "2026-10-24",
+      "revenue_fen": 94400,
+      "orders": 76
+     },
+     {
+      "day": "2026-10-25",
+      "revenue_fen": 124960,
+      "orders": 96
+     },
+     {
+      "day": "2026-10-26",
+      "revenue_fen": 91390,
+      "orders": 75
+     },
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 86580,
+      "orders": 63
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 85830,
+      "orders": 62
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 110630,
+      "orders": 84
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 123940,
+      "orders": 79
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 102530,
+      "orders": 77
+     }
+    ],
+    "stores": [],
+    "notes": [],
+    "advice": [
+     "青菜卖得最好（1540 份），下个月照这个量多备一些。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+    ],
+    "text": "【鲜多多生鲜（东门店） · 2026年10月月报】\n营业额 24,660.2 元\n1856 单，客单价 13.29 元\n其中周边好店 423 单 10,286.1 元，收银 14,374.1 元\n卖得最好：青菜 1540 份、洪湖莲藕 1098 份、土鸡蛋（10 个） 714 份\n建议：青菜卖得最好（1540 份），下个月照这个量多备一些。\n建议：土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+   },
+   "day|2026-11-09|": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-09",
+    "end": "2026-11-09",
+    "label": "11月9日",
+    "revenue_fen": 101220,
+    "orders": 80,
+    "avg_fen": 1265,
+    "shop": {
+     "revenue_fen": 39040,
+     "orders": 16
+    },
+    "pos": {
+     "revenue_fen": 62180,
+     "orders": 64
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": -15,
+      "orders_pct": -10,
+      "avg_pct": -6,
+      "before": {
+       "revenue_fen": 119650,
+       "orders": 89,
+       "avg_fen": 1344,
+       "shop": {
+        "revenue_fen": 44580,
+        "orders": 18
+       },
+       "pos": {
+        "revenue_fen": 75070,
+        "orders": 71
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": -14,
+      "orders_pct": -1,
+      "avg_pct": -13,
+      "before": {
+       "revenue_fen": 117660,
+       "orders": 81,
+       "avg_fen": 1453,
+       "shop": {
+        "revenue_fen": 56840,
+        "orders": 19
+       },
+       "pos": {
+        "revenue_fen": 60820,
+        "orders": 62
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "青菜",
+      "qty": 51,
+      "amount_fen": 10200
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 48,
+      "amount_fen": 47520
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 29,
+      "amount_fen": 43500
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 86580,
+      "orders": 63
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 85830,
+      "orders": 62
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 110630,
+      "orders": 84
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 123940,
+      "orders": 79
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 102530,
+      "orders": 77
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 101940,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 117660,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 82120,
+      "orders": 64
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 85560,
+      "orders": 66
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 90370,
+      "orders": 71
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 86810,
+      "orders": 61
+     },
+     {
+      "day": "2026-11-07",
+      "revenue_fen": 108760,
+      "orders": 71
+     },
+     {
+      "day": "2026-11-08",
+      "revenue_fen": 119650,
+      "orders": 89
+     },
+     {
+      "day": "2026-11-09",
+      "revenue_fen": 101220,
+      "orders": 80
+     }
+    ],
+    "stores": [],
+    "notes": [],
+    "advice": [
+     "青菜卖得最好（51 份），明天照这个量多备一些。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+    ],
+    "text": "【鲜多多生鲜（东门店） · 11月9日日报】\n营业额 1,012.2 元（比前一天少 15%，比上周同一天少 14%）\n80 单，客单价 12.65 元\n其中周边好店 16 单 390.4 元，收银 621.8 元\n卖得最好：青菜 51 份、洪湖莲藕 48 份、土鸡蛋（10 个） 29 份\n建议：青菜卖得最好（51 份），明天照这个量多备一些。\n建议：土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+   },
+   "day|2026-11-08|": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-08",
+    "end": "2026-11-08",
+    "label": "11月8日",
+    "revenue_fen": 119650,
+    "orders": 89,
+    "avg_fen": 1344,
+    "shop": {
+     "revenue_fen": 44580,
+     "orders": 18
+    },
+    "pos": {
+     "revenue_fen": 75070,
+     "orders": 71
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": 10,
+      "orders_pct": 25,
+      "avg_pct": -12,
+      "before": {
+       "revenue_fen": 108760,
+       "orders": 71,
+       "avg_fen": 1532,
+       "shop": {
+        "revenue_fen": 50640,
+        "orders": 18
+       },
+       "pos": {
+        "revenue_fen": 58120,
+        "orders": 53
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": 17,
+      "orders_pct": 10,
+      "avg_pct": 7,
+      "before": {
+       "revenue_fen": 101940,
+       "orders": 81,
+       "avg_fen": 1259,
+       "shop": {
+        "revenue_fen": 39510,
+        "orders": 15
+       },
+       "pos": {
+        "revenue_fen": 62430,
+        "orders": 66
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "青菜",
+      "qty": 71,
+      "amount_fen": 14200
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 55,
+      "amount_fen": 54450
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 34,
+      "amount_fen": 51000
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-26",
+      "revenue_fen": 91390,
+      "orders": 75
+     },
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 86580,
+      "orders": 63
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 85830,
+      "orders": 62
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 110630,
+      "orders": 84
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 123940,
+      "orders": 79
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 102530,
+      "orders": 77
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 101940,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 117660,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 82120,
+      "orders": 64
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 85560,
+      "orders": 66
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 90370,
+      "orders": 71
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 86810,
+      "orders": 61
+     },
+     {
+      "day": "2026-11-07",
+      "revenue_fen": 108760,
+      "orders": 71
+     },
+     {
+      "day": "2026-11-08",
+      "revenue_fen": 119650,
+      "orders": 89
+     }
+    ],
+    "stores": [],
+    "notes": [],
+    "advice": [
+     "青菜卖得最好（71 份），明天照这个量多备一些。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+    ],
+    "text": "【鲜多多生鲜（东门店） · 11月8日日报】\n营业额 1,196.5 元（比前一天多 10%，比上周同一天多 17%）\n89 单，客单价 13.44 元\n其中周边好店 18 单 445.8 元，收银 750.7 元\n卖得最好：青菜 71 份、洪湖莲藕 55 份、土鸡蛋（10 个） 34 份\n建议：青菜卖得最好（71 份），明天照这个量多备一些。\n建议：土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+   },
+   "day|2026-11-07|": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-07",
+    "end": "2026-11-07",
+    "label": "11月7日",
+    "revenue_fen": 108760,
+    "orders": 71,
+    "avg_fen": 1532,
+    "shop": {
+     "revenue_fen": 50640,
+     "orders": 18
+    },
+    "pos": {
+     "revenue_fen": 58120,
+     "orders": 53
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": 25,
+      "orders_pct": 16,
+      "avg_pct": 8,
+      "before": {
+       "revenue_fen": 86810,
+       "orders": 61,
+       "avg_fen": 1423,
+       "shop": {
+        "revenue_fen": 39170,
+        "orders": 15
+       },
+       "pos": {
+        "revenue_fen": 47640,
+        "orders": 46
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": 6,
+      "orders_pct": -8,
+      "avg_pct": 15,
+      "before": {
+       "revenue_fen": 102530,
+       "orders": 77,
+       "avg_fen": 1332,
+       "shop": {
+        "revenue_fen": 39020,
+        "orders": 20
+       },
+       "pos": {
+        "revenue_fen": 63510,
+        "orders": 57
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "洪湖莲藕",
+      "qty": 44,
+      "amount_fen": 43560
+     },
+     {
+      "name": "青菜",
+      "qty": 41,
+      "amount_fen": 8200
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 38,
+      "amount_fen": 57000
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-25",
+      "revenue_fen": 124960,
+      "orders": 96
+     },
+     {
+      "day": "2026-10-26",
+      "revenue_fen": 91390,
+      "orders": 75
+     },
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 86580,
+      "orders": 63
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 85830,
+      "orders": 62
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 110630,
+      "orders": 84
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 123940,
+      "orders": 79
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 102530,
+      "orders": 77
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 101940,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 117660,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 82120,
+      "orders": 64
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 85560,
+      "orders": 66
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 90370,
+      "orders": 71
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 86810,
+      "orders": 61
+     },
+     {
+      "day": "2026-11-07",
+      "revenue_fen": 108760,
+      "orders": 71
+     }
+    ],
+    "stores": [],
+    "notes": [],
+    "advice": [
+     "洪湖莲藕卖得最好（44 份），明天照这个量多备一些。",
+     "营业额比前一天多了 25%，把这几天做对的事记下来接着做。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+    ],
+    "text": "【鲜多多生鲜（东门店） · 11月7日日报】\n营业额 1,087.6 元（比前一天多 25%，比上周同一天多 6%）\n71 单，客单价 15.32 元\n其中周边好店 18 单 506.4 元，收银 581.2 元\n卖得最好：洪湖莲藕 44 份、青菜 41 份、土鸡蛋（10 个） 38 份\n建议：洪湖莲藕卖得最好（44 份），明天照这个量多备一些。\n建议：营业额比前一天多了 25%，把这几天做对的事记下来接着做。"
+   },
+   "day|2026-11-06|": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-06",
+    "end": "2026-11-06",
+    "label": "11月6日",
+    "revenue_fen": 86810,
+    "orders": 61,
+    "avg_fen": 1423,
+    "shop": {
+     "revenue_fen": 39170,
+     "orders": 15
+    },
+    "pos": {
+     "revenue_fen": 47640,
+     "orders": 46
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": -4,
+      "orders_pct": -14,
+      "avg_pct": 12,
+      "before": {
+       "revenue_fen": 90370,
+       "orders": 71,
+       "avg_fen": 1273,
+       "shop": {
+        "revenue_fen": 43360,
+        "orders": 20
+       },
+       "pos": {
+        "revenue_fen": 47010,
+        "orders": 51
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": -30,
+      "orders_pct": -23,
+      "avg_pct": -9,
+      "before": {
+       "revenue_fen": 123940,
+       "orders": 79,
+       "avg_fen": 1569,
+       "shop": {
+        "revenue_fen": 63170,
+        "orders": 20
+       },
+       "pos": {
+        "revenue_fen": 60770,
+        "orders": 59
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "青菜",
+      "qty": 61,
+      "amount_fen": 12200
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 39,
+      "amount_fen": 38610
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 24,
+      "amount_fen": 36000
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-24",
+      "revenue_fen": 94400,
+      "orders": 76
+     },
+     {
+      "day": "2026-10-25",
+      "revenue_fen": 124960,
+      "orders": 96
+     },
+     {
+      "day": "2026-10-26",
+      "revenue_fen": 91390,
+      "orders": 75
+     },
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 86580,
+      "orders": 63
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 85830,
+      "orders": 62
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 110630,
+      "orders": 84
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 123940,
+      "orders": 79
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 102530,
+      "orders": 77
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 101940,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 117660,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 82120,
+      "orders": 64
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 85560,
+      "orders": 66
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 90370,
+      "orders": 71
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 86810,
+      "orders": 61
+     }
+    ],
+    "stores": [],
+    "notes": [],
+    "advice": [
+     "青菜卖得最好（61 份），明天照这个量多备一些。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+    ],
+    "text": "【鲜多多生鲜（东门店） · 11月6日日报】\n营业额 868.1 元（比前一天少 4%，比上周同一天少 30%）\n61 单，客单价 14.23 元\n其中周边好店 15 单 391.7 元，收银 476.4 元\n卖得最好：青菜 61 份、洪湖莲藕 39 份、土鸡蛋（10 个） 24 份\n建议：青菜卖得最好（61 份），明天照这个量多备一些。\n建议：土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+   },
+   "day|2026-11-05|": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-05",
+    "end": "2026-11-05",
+    "label": "11月5日",
+    "revenue_fen": 90370,
+    "orders": 71,
+    "avg_fen": 1273,
+    "shop": {
+     "revenue_fen": 43360,
+     "orders": 20
+    },
+    "pos": {
+     "revenue_fen": 47010,
+     "orders": 51
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": 6,
+      "orders_pct": 8,
+      "avg_pct": -2,
+      "before": {
+       "revenue_fen": 85560,
+       "orders": 66,
+       "avg_fen": 1296,
+       "shop": {
+        "revenue_fen": 39520,
+        "orders": 21
+       },
+       "pos": {
+        "revenue_fen": 46040,
+        "orders": 45
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": -18,
+      "orders_pct": -15,
+      "avg_pct": -3,
+      "before": {
+       "revenue_fen": 110630,
+       "orders": 84,
+       "avg_fen": 1317,
+       "shop": {
+        "revenue_fen": 55180,
+        "orders": 21
+       },
+       "pos": {
+        "revenue_fen": 55450,
+        "orders": 63
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "青菜",
+      "qty": 59,
+      "amount_fen": 11800
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 43,
+      "amount_fen": 42570
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 24,
+      "amount_fen": 36000
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-23",
+      "revenue_fen": 87690,
+      "orders": 63
+     },
+     {
+      "day": "2026-10-24",
+      "revenue_fen": 94400,
+      "orders": 76
+     },
+     {
+      "day": "2026-10-25",
+      "revenue_fen": 124960,
+      "orders": 96
+     },
+     {
+      "day": "2026-10-26",
+      "revenue_fen": 91390,
+      "orders": 75
+     },
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 86580,
+      "orders": 63
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 85830,
+      "orders": 62
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 110630,
+      "orders": 84
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 123940,
+      "orders": 79
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 102530,
+      "orders": 77
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 101940,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 117660,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 82120,
+      "orders": 64
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 85560,
+      "orders": 66
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 90370,
+      "orders": 71
+     }
+    ],
+    "stores": [],
+    "notes": [],
+    "advice": [
+     "青菜卖得最好（59 份），明天照这个量多备一些。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+    ],
+    "text": "【鲜多多生鲜（东门店） · 11月5日日报】\n营业额 903.7 元（比前一天多 6%，比上周同一天少 18%）\n71 单，客单价 12.73 元\n其中周边好店 20 单 433.6 元，收银 470.1 元\n卖得最好：青菜 59 份、洪湖莲藕 43 份、土鸡蛋（10 个） 24 份\n建议：青菜卖得最好（59 份），明天照这个量多备一些。\n建议：土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+   },
+   "day|2026-11-04|": {
+    "kind": "day",
+    "kind_name": "日报",
+    "start": "2026-11-04",
+    "end": "2026-11-04",
+    "label": "11月4日",
+    "revenue_fen": 85560,
+    "orders": 66,
+    "avg_fen": 1296,
+    "shop": {
+     "revenue_fen": 39520,
+     "orders": 21
+    },
+    "pos": {
+     "revenue_fen": 46040,
+     "orders": 45
+    },
+    "compare": [
+     {
+      "label": "比前一天",
+      "revenue_pct": 4,
+      "orders_pct": 3,
+      "avg_pct": 1,
+      "before": {
+       "revenue_fen": 82120,
+       "orders": 64,
+       "avg_fen": 1283,
+       "shop": {
+        "revenue_fen": 37730,
+        "orders": 14
+       },
+       "pos": {
+        "revenue_fen": 44390,
+        "orders": 50
+       }
+      }
+     },
+     {
+      "label": "比上周同一天",
+      "revenue_pct": 0,
+      "orders_pct": 6,
+      "avg_pct": -6,
+      "before": {
+       "revenue_fen": 85830,
+       "orders": 62,
+       "avg_fen": 1384,
+       "shop": {
+        "revenue_fen": 40210,
+        "orders": 15
+       },
+       "pos": {
+        "revenue_fen": 45620,
+        "orders": 47
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "青菜",
+      "qty": 60,
+      "amount_fen": 12000
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 44,
+      "amount_fen": 43560
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 20,
+      "amount_fen": 30000
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-10-22",
+      "revenue_fen": 100920,
+      "orders": 70
+     },
+     {
+      "day": "2026-10-23",
+      "revenue_fen": 87690,
+      "orders": 63
+     },
+     {
+      "day": "2026-10-24",
+      "revenue_fen": 94400,
+      "orders": 76
+     },
+     {
+      "day": "2026-10-25",
+      "revenue_fen": 124960,
+      "orders": 96
+     },
+     {
+      "day": "2026-10-26",
+      "revenue_fen": 91390,
+      "orders": 75
+     },
+     {
+      "day": "2026-10-27",
+      "revenue_fen": 86580,
+      "orders": 63
+     },
+     {
+      "day": "2026-10-28",
+      "revenue_fen": 85830,
+      "orders": 62
+     },
+     {
+      "day": "2026-10-29",
+      "revenue_fen": 110630,
+      "orders": 84
+     },
+     {
+      "day": "2026-10-30",
+      "revenue_fen": 123940,
+      "orders": 79
+     },
+     {
+      "day": "2026-10-31",
+      "revenue_fen": 102530,
+      "orders": 77
+     },
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 101940,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 117660,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 82120,
+      "orders": 64
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 85560,
+      "orders": 66
+     }
+    ],
+    "stores": [],
+    "notes": [],
+    "advice": [
+     "青菜卖得最好（60 份），明天照这个量多备一些。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+    ],
+    "text": "【鲜多多生鲜（东门店） · 11月4日日报】\n营业额 855.6 元（比前一天多 4%，比上周同一天多 0%）\n66 单，客单价 12.96 元\n其中周边好店 21 单 395.2 元，收银 460.4 元\n卖得最好：青菜 60 份、洪湖莲藕 44 份、土鸡蛋（10 个） 20 份\n建议：青菜卖得最好（60 份），明天照这个量多备一些。\n建议：土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+   },
+   "week|2026-11-11|": {
+    "kind": "week",
+    "kind_name": "周报",
+    "start": "2026-11-09",
+    "end": "2026-11-15",
+    "label": "11月9日–15日",
+    "revenue_fen": 215580,
+    "orders": 161,
+    "avg_fen": 1339,
+    "shop": {
+     "revenue_fen": 105260,
+     "orders": 48
+    },
+    "pos": {
+     "revenue_fen": 110320,
+     "orders": 113
+    },
+    "compare": [
+     {
+      "label": "比上一周",
+      "revenue_pct": -69,
+      "orders_pct": -68,
+      "avg_pct": -3,
+      "before": {
+       "revenue_fen": 690930,
+       "orders": 503,
+       "avg_fen": 1374,
+       "shop": {
+        "revenue_fen": 311840,
+        "orders": 125
+       },
+       "pos": {
+        "revenue_fen": 379090,
+        "orders": 378
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "青菜",
+      "qty": 123,
+      "amount_fen": 24600
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 102,
+      "amount_fen": 100980
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 60,
+      "amount_fen": 90000
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-11-09",
+      "revenue_fen": 101220,
+      "orders": 80
+     },
+     {
+      "day": "2026-11-10",
+      "revenue_fen": 77590,
+      "orders": 62
+     },
+     {
+      "day": "2026-11-11",
+      "revenue_fen": 36770,
+      "orders": 19
+     },
+     {
+      "day": "2026-11-12",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-13",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-14",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-15",
+      "revenue_fen": 0,
+      "orders": 0
+     }
+    ],
+    "stores": [],
+    "notes": [
+     "这段时间还没过完，数会继续变"
+    ],
+    "advice": [
+     "青菜卖得最好（123 份），下周照这个量多备一些。",
+     "营业额比上一周少了 69%，看看是不是缺货、天气或者营业时间有变化。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+    ],
+    "text": "【鲜多多生鲜（东门店） · 11月9日–15日周报】\n营业额 2,155.8 元（比上一周少 69%）\n161 单，客单价 13.39 元\n其中周边好店 48 单 1,052.6 元，收银 1,103.2 元\n卖得最好：青菜 123 份、洪湖莲藕 102 份、土鸡蛋（10 个） 60 份\n建议：青菜卖得最好（123 份），下周照这个量多备一些。\n建议：营业额比上一周少了 69%，看看是不是缺货、天气或者营业时间有变化。"
+   },
+   "month|2026-11-11|": {
+    "kind": "month",
+    "kind_name": "月报",
+    "start": "2026-11-01",
+    "end": "2026-11-30",
+    "label": "2026年11月",
+    "revenue_fen": 1008450,
+    "orders": 745,
+    "avg_fen": 1354,
+    "shop": {
+     "revenue_fen": 456610,
+     "orders": 188
+    },
+    "pos": {
+     "revenue_fen": 551840,
+     "orders": 557
+    },
+    "compare": [
+     {
+      "label": "比上个月",
+      "revenue_pct": -59,
+      "orders_pct": -60,
+      "avg_pct": 2,
+      "before": {
+       "revenue_fen": 2466020,
+       "orders": 1856,
+       "avg_fen": 1329,
+       "shop": {
+        "revenue_fen": 1028610,
+        "orders": 423
+       },
+       "pos": {
+        "revenue_fen": 1437410,
+        "orders": 1433
+       }
+      }
+     }
+    ],
+    "top": [
+     {
+      "name": "青菜",
+      "qty": 615,
+      "amount_fen": 123000
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 455,
+      "amount_fen": 450450
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 290,
+      "amount_fen": 435000
+     }
+    ],
+    "trend": [
+     {
+      "day": "2026-11-01",
+      "revenue_fen": 101940,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-02",
+      "revenue_fen": 117660,
+      "orders": 81
+     },
+     {
+      "day": "2026-11-03",
+      "revenue_fen": 82120,
+      "orders": 64
+     },
+     {
+      "day": "2026-11-04",
+      "revenue_fen": 85560,
+      "orders": 66
+     },
+     {
+      "day": "2026-11-05",
+      "revenue_fen": 90370,
+      "orders": 71
+     },
+     {
+      "day": "2026-11-06",
+      "revenue_fen": 86810,
+      "orders": 61
+     },
+     {
+      "day": "2026-11-07",
+      "revenue_fen": 108760,
+      "orders": 71
+     },
+     {
+      "day": "2026-11-08",
+      "revenue_fen": 119650,
+      "orders": 89
+     },
+     {
+      "day": "2026-11-09",
+      "revenue_fen": 101220,
+      "orders": 80
+     },
+     {
+      "day": "2026-11-10",
+      "revenue_fen": 77590,
+      "orders": 62
+     },
+     {
+      "day": "2026-11-11",
+      "revenue_fen": 36770,
+      "orders": 19
+     },
+     {
+      "day": "2026-11-12",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-13",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-14",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-15",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-16",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-17",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-18",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-19",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-20",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-21",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-22",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-23",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-24",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-25",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-26",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-27",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-28",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-29",
+      "revenue_fen": 0,
+      "orders": 0
+     },
+     {
+      "day": "2026-11-30",
+      "revenue_fen": 0,
+      "orders": 0
+     }
+    ],
+    "stores": [],
+    "notes": [
+     "这段时间还没过完，数会继续变"
+    ],
+    "advice": [
+     "青菜卖得最好（615 份），下个月照这个量多备一些。",
+     "营业额比上个月少了 59%，看看是不是缺货、天气或者营业时间有变化。",
+     "土鸡蛋（10 个）估计只够卖 0.9 天了，建议补 163 件。"
+    ],
+    "text": "【鲜多多生鲜（东门店） · 2026年11月月报】\n营业额 10,084.5 元（比上个月少 59%）\n745 单，客单价 13.54 元\n其中周边好店 188 单 4,566.1 元，收银 5,518.4 元\n卖得最好：青菜 615 份、洪湖莲藕 455 份、土鸡蛋（10 个） 290 份\n建议：青菜卖得最好（615 份），下个月照这个量多备一些。\n建议：营业额比上个月少了 59%，看看是不是缺货、天气或者营业时间有变化。"
+   }
+  },
+  "aliases": {
+   "day|2026-11-10|": "day||",
+   "week|2026-11-02|": "week||",
+   "week|2026-11-03|": "week||",
+   "week|2026-11-04|": "week||",
+   "week|2026-11-05|": "week||",
+   "week|2026-11-06|": "week||",
+   "week|2026-11-07|": "week||",
+   "week|2026-11-08|": "week||",
+   "month|2026-10-01|": "month||",
+   "month|2026-10-02|": "month||",
+   "month|2026-10-03|": "month||",
+   "month|2026-10-04|": "month||",
+   "month|2026-10-05|": "month||",
+   "month|2026-10-06|": "month||",
+   "month|2026-10-07|": "month||",
+   "month|2026-10-08|": "month||",
+   "month|2026-10-09|": "month||",
+   "month|2026-10-10|": "month||",
+   "month|2026-10-11|": "month||",
+   "month|2026-10-12|": "month||",
+   "month|2026-10-13|": "month||",
+   "month|2026-10-14|": "month||",
+   "month|2026-10-15|": "month||",
+   "month|2026-10-16|": "month||",
+   "month|2026-10-17|": "month||",
+   "month|2026-10-18|": "month||",
+   "month|2026-10-19|": "month||",
+   "month|2026-10-20|": "month||",
+   "month|2026-10-21|": "month||",
+   "month|2026-10-22|": "month||",
+   "month|2026-10-23|": "month||",
+   "month|2026-10-24|": "month||",
+   "month|2026-10-25|": "month||",
+   "month|2026-10-26|": "month||",
+   "month|2026-10-27|": "month||",
+   "month|2026-10-28|": "month||",
+   "month|2026-10-29|": "month||",
+   "month|2026-10-30|": "month||",
+   "month|2026-10-31|": "month||",
+   "day|2026-11-09|": "day|2026-11-09|",
+   "day|2026-11-08|": "day|2026-11-08|",
+   "day|2026-11-07|": "day|2026-11-07|",
+   "day|2026-11-06|": "day|2026-11-06|",
+   "day|2026-11-05|": "day|2026-11-05|",
+   "day|2026-11-04|": "day|2026-11-04|",
+   "week|2026-11-09|": "week|2026-11-11|",
+   "week|2026-11-10|": "week|2026-11-11|",
+   "week|2026-11-11|": "week|2026-11-11|",
+   "week|2026-11-12|": "week|2026-11-11|",
+   "week|2026-11-13|": "week|2026-11-11|",
+   "week|2026-11-14|": "week|2026-11-11|",
+   "week|2026-11-15|": "week|2026-11-11|",
+   "month|2026-11-01|": "month|2026-11-11|",
+   "month|2026-11-02|": "month|2026-11-11|",
+   "month|2026-11-03|": "month|2026-11-11|",
+   "month|2026-11-04|": "month|2026-11-11|",
+   "month|2026-11-05|": "month|2026-11-11|",
+   "month|2026-11-06|": "month|2026-11-11|",
+   "month|2026-11-07|": "month|2026-11-11|",
+   "month|2026-11-08|": "month|2026-11-11|",
+   "month|2026-11-09|": "month|2026-11-11|",
+   "month|2026-11-10|": "month|2026-11-11|",
+   "month|2026-11-11|": "month|2026-11-11|",
+   "month|2026-11-12|": "month|2026-11-11|",
+   "month|2026-11-13|": "month|2026-11-11|",
+   "month|2026-11-14|": "month|2026-11-11|",
+   "month|2026-11-15|": "month|2026-11-11|",
+   "month|2026-11-16|": "month|2026-11-11|",
+   "month|2026-11-17|": "month|2026-11-11|",
+   "month|2026-11-18|": "month|2026-11-11|",
+   "month|2026-11-19|": "month|2026-11-11|",
+   "month|2026-11-20|": "month|2026-11-11|",
+   "month|2026-11-21|": "month|2026-11-11|",
+   "month|2026-11-22|": "month|2026-11-11|",
+   "month|2026-11-23|": "month|2026-11-11|",
+   "month|2026-11-24|": "month|2026-11-11|",
+   "month|2026-11-25|": "month|2026-11-11|",
+   "month|2026-11-26|": "month|2026-11-11|",
+   "month|2026-11-27|": "month|2026-11-11|",
+   "month|2026-11-28|": "month|2026-11-11|",
+   "month|2026-11-29|": "month|2026-11-11|",
+   "month|2026-11-30|": "month|2026-11-11|"
+  },
+  "today": {
+   "day": "2026-11-11",
+   "stats": {
+    "orders": 19,
+    "revenue_fen": 36770,
+    "avg_fen": 1935,
+    "cancelled": 0,
+    "delivery": 8,
+    "accept_minutes": 2.3,
+    "peak_hour": 9,
+    "top": [
+     {
+      "name": "青菜",
+      "qty": 22,
+      "revenue_fen": 4400
+     },
+     {
+      "name": "土鸡蛋（10 个）",
+      "qty": 13,
+      "revenue_fen": 19500
+     },
+     {
+      "name": "洪湖莲藕",
+      "qty": 13,
+      "revenue_fen": 12870
+     }
+    ],
+    "vs_yesterday": 90
+   },
+   "week": [
+    {
+     "day": "2026-11-05",
+     "orders": 20,
+     "revenue_fen": 43360
+    },
+    {
+     "day": "2026-11-06",
+     "orders": 15,
+     "revenue_fen": 39170
+    },
+    {
+     "day": "2026-11-07",
+     "orders": 18,
+     "revenue_fen": 50640
+    },
+    {
+     "day": "2026-11-08",
+     "orders": 18,
+     "revenue_fen": 44580
+    },
+    {
+     "day": "2026-11-09",
+     "orders": 16,
+     "revenue_fen": 39040
+    },
+    {
+     "day": "2026-11-10",
+     "orders": 13,
+     "revenue_fen": 29450
+    },
+    {
+     "day": "2026-11-11",
+     "orders": 19,
+     "revenue_fen": 36770
+    }
+   ],
+   "open": [
+    {
+     "id": 1538,
+     "no": "19 号",
+     "status": "making",
+     "status_name": "备货中",
+     "mode": "pickup",
+     "mode_name": "到店自提",
+     "items": [
+      {
+       "name": "青菜",
+       "qty": 1,
+       "price_fen": 200
+      },
+      {
+       "name": "土鸡蛋（10 个）",
+       "qty": 1,
+       "price_fen": 1500
+      },
+      {
+       "name": "洪湖莲藕",
+       "qty": 1,
+       "price_fen": 990
+      }
+     ],
+     "total_fen": 2690,
+     "note": "",
+     "cancel_reason": "",
+     "cancelled_by": "",
+     "created_at": "2026-11-11T10:42:15Z",
+     "accepted_at": "2026-11-11T10:43:43Z",
+     "ready_at": null,
+     "done_at": null,
+     "cancelled_at": null,
+     "store": "鲜多多生鲜（东门店）",
+     "who": "1栋 · 尾号 1946"
+    },
+    {
+     "id": 1537,
+     "no": "18 号",
+     "status": "ready",
+     "status_name": "已备好",
+     "mode": "pickup",
+     "mode_name": "到店自提",
+     "items": [
+      {
+       "name": "青菜",
+       "qty": 2,
+       "price_fen": 200
+      },
+      {
+       "name": "洪湖莲藕",
+       "qty": 1,
+       "price_fen": 990
+      }
+     ],
+     "total_fen": 1390,
+     "note": "",
+     "cancel_reason": "",
+     "cancelled_by": "",
+     "created_at": "2026-11-11T10:40:28Z",
+     "accepted_at": "2026-11-11T10:42:48Z",
+     "ready_at": "2026-11-11T10:52:21Z",
+     "done_at": null,
+     "cancelled_at": null,
+     "store": "鲜多多生鲜（东门店）",
+     "who": "1栋 · 尾号 3411"
+    }
+   ]
+  }
+ }
+}

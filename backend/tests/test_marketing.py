@@ -112,3 +112,15 @@ def test_generate_errors_raise(monkeypatch):
 
     with pytest.raises(httpx.HTTPStatusError):
         asyncio.run(run())
+
+
+def test_draft_hint_in_the_middle():
+    """模型把「提示：」放在抖音镜头前面：照样拿出来，提示里提到的违禁词不算稿子的（B5-54 抽查时发现）。"""
+    d = draft(
+        "周记卤味这周卤鸭翅 42 元一斤。\n提示：删了「吃了能美白」（食品不能写功效）。\n"
+        "1｜3秒｜店门口｜这周鸭翅有活动\n建议配乐：轻快",
+        "douyin",
+    )
+    assert d["hint"] == "删了「吃了能美白」（食品不能写功效）。"
+    assert "提示" not in d["body"] and d["flagged"] == []
+    assert [s["line"] for s in d["shots"]] == ["这周鸭翅有活动"]

@@ -84,3 +84,49 @@ export function stateLine(o: Order): string {
       return o.cancelled_by === 'merchant' ? `商家取消了：${o.cancel_reason}` : '您取消了这一单';
   }
 }
+
+/** 商户发布的营销内容（D-216，docs/rules/marketing.md）：商户确认、发布过的才有；都是 AI 写的，标「AI 生成」 */
+export interface Post {
+  id: number;
+  store_id: number;
+  store: string;
+  channel: 'moments' | 'xhs' | 'douyin';
+  /** 小红书笔记的标题 */
+  title: string;
+  body: string;
+  tags: string[];
+  shots: { no: number; seconds: number; scene: string; line: string }[];
+  images: { id: number; url: string }[];
+  ai_generated: boolean;
+  published_at: string;
+  /** 推给我的才有 */
+  pushed_at?: string;
+  opened?: boolean;
+}
+
+export const getPosts = (storeId?: number) =>
+  api<Post[]>(`/api/resident/shops/posts${storeId ? `?store_id=${storeId}` : ''}`);
+export const getPost = (id: number) => api<Post>(`/api/resident/shops/posts/${id}`);
+export const getInbox = () => api<Post[]>('/api/resident/shops/inbox');
+/** 页面上露出来的内容记一次浏览（同一天同一条只算一次）；点开看全文记一次点击 */
+export const markSeen = (ids: number[]) =>
+  api<{ counted: number }>('/api/resident/shops/posts/seen', { method: 'POST', json: { ids } });
+export const markClick = (id: number) =>
+  api<{ counted: boolean }>(`/api/resident/shops/posts/${id}/click`, { method: 'POST' });
+export const getSubscribe = () => api<{ on: boolean }>('/api/resident/shops/subscribe');
+export const setSubscribe = (on: boolean) =>
+  api<{ on: boolean }>('/api/resident/shops/subscribe', { method: 'PUT', json: { on } });
+
+/** 小红书正文：去掉第一行标题和最后一行话题（标题、话题单独显示） */
+export function postText(p: Post): string {
+  const lines = p.body.split('\n');
+  if (p.title && lines[0]?.includes(p.title)) lines.shift();
+  if (p.tags.length && /#/.test(lines.at(-1) ?? '')) lines.pop();
+  return lines
+    .join('\n')
+    .replace(/^正文\s*[：:]\s*/, '')
+    .trim();
+}
+
+/** 抖音脚本给居民看：只要台词，一句一行 */
+export const postLines = (p: Post) => (p.shots.length ? p.shots.map((s) => s.line).join('\n') : postText(p));

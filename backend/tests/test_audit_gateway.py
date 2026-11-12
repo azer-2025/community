@@ -74,6 +74,7 @@ def test_agent_auth(client, admin):
         "scopes": ["hello", "hys-ticket"],
         "user_id": None,
         "household_id": None,
+        "merchant_user_id": None,  # 带了商户令牌才有（D-216，tests/test_shop_agent_auth.py）
     }
     assert agent_auth(client, "") == {"ok": False, "agent": "", "reason": "没有带令牌"}
     assert agent_auth(client, "hys_wrong-token-123") == {"ok": False, "agent": "", "reason": "令牌无效（hys_wrong-…）"}
@@ -193,6 +194,7 @@ def test_agent_auth_resolves_resident(client, resident):
         "scopes": ["hello"],
         "user_id": resident.id,
         "household_id": resident.house_id,
+        "merchant_user_id": None,
     }
     cases = [
         ("abc.def", "居民令牌无效或已过期"),

@@ -31,6 +31,7 @@ class ClientIn(BaseModel):
 class AuthIn(BaseModel):
     token: str = Field(max_length=200)
     resident_token: str = Field("", max_length=500)  # 居民在对话时带上；网关据此注入居民身份（A2-17）
+    merchant_token: str = Field("", max_length=500)  # 商户端和 AI 店长对话时带上；网关注入商户账号（D-216）
 
 
 class KeyIn(BaseModel):
@@ -360,7 +361,7 @@ def agent_auth(body: AuthIn, db: Session = Depends(get_db)):
 
     校验结果是数据不是错误：通过返回智能体、可调用的服务和居民身份，不通过返回原因，由网关拒绝并记审计。
     """
-    result = audit_service.authenticate(db, body.token, body.resident_token)
+    result = audit_service.authenticate(db, body.token, body.resident_token, body.merchant_token)
     if not result.ok:
         return {"ok": False, "agent": result.agent, "reason": result.reason}
     return {
@@ -369,6 +370,7 @@ def agent_auth(body: AuthIn, db: Session = Depends(get_db)):
         "scopes": list(result.scopes),
         "user_id": result.user_id,
         "household_id": result.household_id,
+        "merchant_user_id": result.merchant_user_id,
     }
 
 

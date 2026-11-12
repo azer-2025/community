@@ -4,18 +4,22 @@ import { pagesFor } from '../nav';
 import { Analysis } from './Analysis';
 import Chat from './Chat';
 import { Community } from './Community';
+import { Goods } from './Goods';
 import { useHome } from './home';
 import { SubPage } from './Layout';
+import { Manual } from './Manual';
+import { Marketing } from './Marketing';
 import { Orders } from './Orders';
 import { Report } from './Report';
 import { Skills } from './Skills';
+import { Staffing } from './Staffing';
 import { Biz, Mine, TabBar } from './Tabs';
 
 /**
  * 商户端的导航栈，和居民端演示页（web/resident/src/demo/Stack.tsx）一样照 iOS 的标签栏 + push / pop：
  * - 对话页（AI 店长）是栈底，一直挂着；
  * - 底部菜单固定在首页、经营、技能、社区、我的五页上，五页之间切换是淡入淡出；
- * - 二级页（接单管理、接单分析、经营报告，和 pages/ 目录登记的营销内容、销售数据）从右边推进来，盖住底部菜单；
+ * - 二级页（接单管理、接单分析、经营报告、营销内容、商品与补货、排班，和 pages/ 目录登记的销售数据）从右边推进来，盖住底部菜单；
  *   返回时滑走；从左边缘往右拖也能返回。
  */
 
@@ -28,10 +32,15 @@ const TAB_PAGES = { biz: Biz, skills: Skills, community: Community, mine: Mine }
 type TabKey = keyof typeof TAB_PAGES;
 /** 底部菜单里的位置（0 是 AI 店长） */
 const TAB_INDEX: Record<TabKey, number> = { biz: 1, skills: 2, community: 3, mine: 4 };
-const OWN_SUB = { orders: Orders, analysis: Analysis, report: Report } satisfies Record<
-  string,
-  ComponentType<PageProps>
->;
+const OWN_SUB = {
+  orders: Orders,
+  analysis: Analysis,
+  report: Report,
+  marketing: Marketing,
+  goods: Goods,
+  staffing: Staffing,
+  manual: Manual,
+} satisfies Record<string, ComponentType<PageProps>>;
 
 /**
  * pages/<功能>/ 目录登记的页面（nav.ts）放进二级页：左上角返回、外壳的大标题；

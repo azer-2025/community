@@ -35,6 +35,7 @@ class Identity:
     trace_id: str  # 调用链编号：一句话触发的所有调用共用，审计日志按它串起来
     user_id: int | None = None  # 居民编号；没有居民的调用（如网格员的智能体）为空
     household_id: int | None = None  # 居民当前房屋
+    merchant_user_id: int | None = None  # 商户账号：商户端 AI 店长对话时有（D-216），居民对话时为空
 
     def to_meta(self) -> dict[str, Any]:
         return {META_KEY: asdict(self)}

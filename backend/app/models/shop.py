@@ -7,8 +7,9 @@
 """
 
 from datetime import date, datetime
+from typing import Any
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..db import Base
@@ -123,3 +124,20 @@ class ShopOrderItem(Base):
     name: Mapped[str] = mapped_column(String(80))
     price_fen: Mapped[int] = mapped_column(Integer)
     quantity: Mapped[int] = mapped_column(Integer)
+
+
+class ShopReport(Base):
+    """推给店长的经营报告（B3-55）：每天 8 点推前一天的日报，周一另推上周周报，每月 1 号另推上月月报。
+    一个商户一份（全部门店加总，data 里有每家门店的数），同一种报告同一个开始日期只推一次。"""
+
+    __tablename__ = "shop_report"
+    __table_args__ = (UniqueConstraint("merchant_id", "kind", "start_date"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    merchant_id: Mapped[int] = mapped_column(ForeignKey("merchant.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(10))  # day / week / month，见 rules/shop.py 的 REPORT_KINDS
+    start_date: Mapped[date] = mapped_column(Date)
+    end_date: Mapped[date] = mapped_column(Date)
+    text: Mapped[str] = mapped_column(Text)  # 推送的那段话
+    data: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)  # 生成时的数，页面画图用
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime)

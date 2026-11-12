@@ -55,3 +55,43 @@ def test_order_limits():
         r"一单最多 (\d+) 种商品，每种最多 (\d+) 件；备注不超过 (\d+) 字", DOC.section("下单")
     ).groups()
     assert (int(lines), int(qty), int(note)) == (rules.ORDER_LINES_MAX, rules.ORDER_QTY_MAX, rules.ORDER_NOTE_MAX)
+
+
+def test_sources_and_manual():
+    assert {row[0]: row[1] for row in DOC.table("销售数据来源")} == rules.SOURCES
+    items, days, revenue = re.search(
+        r"一天最多录 (\d+) 种商品，最多补录 (\d+) 天以前的，营业额不超过 (\d+) 元", DOC.section("销售数据来源")
+    ).groups()
+    assert (int(items), int(days), int(revenue)) == (
+        rules.MANUAL_ITEMS_MAX,
+        rules.MANUAL_DAYS_BACK,
+        rules.MANUAL_REVENUE_MAX,
+    )
+
+
+def test_reports():
+    assert {row[0]: row[1] for row in DOC.table("经营报告")} == rules.REPORT_KINDS
+    text = DOC.section("经营报告")
+    assert f"爆品按销量排前 {rules.REPORT_TOP} 名" in text
+    assert f"趋势图看最近 {rules.TREND_DAYS} 天" in text
+    assert f"每天 {rules.PUSH_HOUR} 点（北京时间）" in text
+
+
+def test_hot_and_slow():
+    text = DOC.section("爆品与滞销")
+    assert f"本周销量前 {rules.REPORT_TOP} 名" in text
+    assert f"低于平均周销量的 {rules.SLOW_RATIO} 倍" in text
+
+
+def test_restock():
+    text = DOC.section("补货建议")
+    assert f"{rules.STOCK_FRESH_DAYS} 天以内导入或录过库存" in text
+    assert (
+        f"日均销量按最近 {rules.RESTOCK_SALES_DAYS} 天算；剩下的不够卖 {rules.RESTOCK_COVER_DAYS} 天就建议补，"
+        f"补到够卖 {rules.RESTOCK_TARGET_DAYS} 天" in text
+    )
+
+
+def test_staffing():
+    assert {row[0]: int(row[1]) for row in DOC.table("排班建议")} == rules.STAFF_CAPACITY
+    assert f"最近 {rules.STAFF_WEEKS} 周每小时的单数" in DOC.section("排班建议")

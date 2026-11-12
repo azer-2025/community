@@ -35,3 +35,28 @@ ORDER_LINES_MAX = 20  # 一单最多几种商品
 ORDER_QTY_MAX = 99  # 每种最多几件
 ORDER_NOTE_MAX = 60  # 备注字数
 CANCEL_REASON_MAX = 60  # 取消原因字数
+
+# 销售数据来源：导入的三种格式 + 商户端手工录入（B5-51）
+SOURCES = {**FORMATS, "manual": "手工录入"}
+MANUAL_ITEMS_MAX = 30  # 手工录一天最多几种商品
+MANUAL_DAYS_BACK = 31  # 最多补录多少天以前的
+MANUAL_REVENUE_MAX = 1_000_000  # 一天营业额最多填多少元，防止多打几个 0
+
+# 经营报告（docs/rules/shop.md「经营报告」）：日报、周报、月报
+REPORT_KINDS = {"day": "日报", "week": "周报", "month": "月报"}
+REPORT_TOP = 5  # 爆品前几名
+TREND_DAYS = 14  # 日报页趋势图看最近几天
+PUSH_HOUR = 8  # 每天几点推日报（北京时间）；周一另推上周周报，每月 1 号另推上月月报
+
+# 爆品与滞销（按周，docs/rules/shop.md「爆品与滞销」）
+SLOW_RATIO = 0.3  # 本周销量低于在售商品平均周销量的这个比例算滞销，没卖出去的也算
+
+# 补货建议（docs/rules/shop.md「补货建议」）
+RESTOCK_SALES_DAYS = 7  # 按最近几天的日均销量算
+RESTOCK_COVER_DAYS = 3  # 估计剩下的库存撑不过几天就建议补
+RESTOCK_TARGET_DAYS = 7  # 补到够卖几天
+STOCK_FRESH_DAYS = 14  # 多少天以内的库存数才用，再早的不算有库存数据
+
+# 排班建议（docs/rules/shop.md「排班建议」）：按最近几周每小时的单数，一人一小时接待得过来几单
+STAFF_WEEKS = 4
+STAFF_CAPACITY = {"餐饮": 20, "便利店": 25, "生鲜": 15, "烘焙": 15, "理发美容": 2, "洗衣": 8, "其他": 12}
