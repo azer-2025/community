@@ -2,6 +2,7 @@ import { type ComponentType, type PointerEvent as RPointerEvent, useEffect, useR
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { pagesFor } from '../nav';
 import { Analysis } from './Analysis';
+import { Booking } from './Booking';
 import Chat from './Chat';
 import { Community } from './Community';
 import { CommunityCompose } from './CommunityCompose';
@@ -10,9 +11,11 @@ import { Coupons } from './Coupons';
 import { Goods } from './Goods';
 import { useHome } from './home';
 import { SubPage } from './Layout';
+import { Logs } from './Logs';
 import { Manual } from './Manual';
 import { Marketing } from './Marketing';
 import { Orders } from './Orders';
+import { Poster } from './Poster';
 import { Products } from './Products';
 import { Report } from './Report';
 import { Skills } from './Skills';
@@ -49,6 +52,9 @@ const OWN_SUB = {
   products: Products,
   stores: Stores,
   coupons: Coupons,
+  booking: Booking,
+  logs: Logs,
+  poster: Poster,
   'community-post': CommunityPost,
   'community-new': CommunityCompose,
 } satisfies Record<string, ComponentType<PageProps>>;

@@ -3,7 +3,10 @@
 一期不在线付款，到店自提时付、送到时付；线上付款等 A 的支付（A2-45～A2-47）合并后接。
 商户发布的营销内容（D-216，docs/rules/marketing.md）：店铺动态、推给我的、「接收周边商户消息」开关、浏览点击统计。
 优惠券（D-219）：店铺页领券，下单自动用省钱最多的一张，「我的券」看领过的。
+预约排号（D-222）：门店开了排号，店铺页取号、看前面几位、不排了；开了预约，选哪天哪个时段约、取消。
 """
+
+from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -15,19 +18,21 @@ from ..deps import current_resident
 from ..models.houses import Resident
 from ..models.marketing import MarketingContent, MarketingPush
 from ..models.merchant import Merchant, MerchantStore
-from ..models.shop import ShopCoupon, ShopOrder, ShopProduct
+from ..models.shop import ShopBooking, ShopCoupon, ShopOrder, ShopProduct, ShopQueue
 from ..rules.marketing import EVENTS, SHOW_FROM
 from ..rules.merchant import STATUS as MERCHANT_STATUS
 from ..serial.marketing import post_for_resident
 from ..serial.shop import (
+    booking_for_resident,
     coupon_for_resident,
     order_for_resident,
     product_for_resident,
+    queue_for_resident,
     review_for_resident,
     rule_text,
     store_for_resident,
 )
-from ..services import marketing, shop, shop_coupon, shop_review
+from ..services import marketing, shop, shop_booking, shop_coupon, shop_review
 from ..timeutil import cn_today, iso
 
 router = APIRouter(prefix="/api/resident/shops", tags=["周边好店"])
@@ -294,7 +299,74 @@ def store(store_id: int, me: Resident = Depends(current_resident), db: Session =
         "rating": shop_review.summary(db, [s.id], days=None),
         "reviews": [review_for_resident(r) for r in shop_review.listing(db, [s.id], days=REVIEWS_SHOWN_DAYS, limit=10)],
         "coupons": _coupons_at(db, me, s),
+        "booking": _booking_at(db, me, s),
     }
+
+
+def _booking_at(db: Session, me: Resident, s: MerchantStore) -> dict:
+    """店铺页的排号、预约：开没开、现在几位在排、我的号、我约的（今天起还没到的）。"""
+    setting = shop_booking.setting_of(db, s)
+    t = shop_booking.my_ticket(db, me, s)
+    return {
+        "queue_on": setting.queue_on,
+        "booking_on": setting.booking_on,
+        "waiting": shop_booking.waiting_count(db, s) if setting.queue_on else 0,
+        "my_ticket": queue_for_resident(t, shop_booking.ahead(db, t)) if t else None,
+        "my_bookings": [booking_for_resident(b) for b in shop_booking.upcoming(db, me, s)],
+        "days": [d.isoformat() for d in shop_booking.book_days()] if setting.booking_on else [],
+    }
+
+
+@router.post("/{store_id}/queue", status_code=201)
+def take_number(store_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """取号（门店开了排号、正在营业）。返回店铺页的排号预约这一块。"""
+    s = _store(db, store_id)
+    shop_booking.take(db, me, s)
+    db.commit()
+    return _booking_at(db, me, s)
+
+
+@router.post("/queue/{ticket_id}/cancel")
+def leave_queue(ticket_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    t = db.get(ShopQueue, ticket_id)
+    if not t or t.resident_id != me.id:
+        raise HTTPException(404, "没有这个号")
+    shop_booking.resident_leave(t)
+    db.commit()
+    return _booking_at(db, me, t.store)
+
+
+@router.get("/{store_id}/slots")
+def slots(store_id: int, day: date, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """这一天每个时段还能约几位（过了的 past=true）。"""
+    s = _store(db, store_id)
+    if not shop_booking.setting_of(db, s).booking_on:
+        raise HTTPException(409, "这家店没开预约")
+    return shop_booking.availability(db, s, day)
+
+
+class BookIn(BaseModel):
+    day: date
+    slot: str
+    note: str = ""
+
+
+@router.post("/{store_id}/bookings", status_code=201)
+def book(store_id: int, body: BookIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    s = _store(db, store_id)
+    shop_booking.book(db, me, s, body.day, body.slot, body.note)
+    db.commit()
+    return _booking_at(db, me, s)
+
+
+@router.post("/bookings/{booking_id}/cancel")
+def cancel_booking(booking_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    b = db.get(ShopBooking, booking_id)
+    if not b or b.resident_id != me.id:
+        raise HTTPException(404, "没有这个预约")
+    shop_booking.resident_cancel(b)
+    db.commit()
+    return _booking_at(db, me, b.store)
 
 
 class LineIn(BaseModel):

@@ -2,9 +2,9 @@
 
 from ..models.community import CommunityComment, CommunityPost
 from ..models.merchant import MerchantStore
-from ..models.shop import ShopCoupon, ShopOrder, ShopProduct, ShopReview
+from ..models.shop import ShopBooking, ShopBookingSetting, ShopCoupon, ShopOrder, ShopProduct, ShopQueue, ShopReview
 from ..rules.community import TOPICS
-from ..rules.shop import LOW_STARS, ORDER_MODES, ORDER_STATUS, RESIDENT_CANCEL_FROM
+from ..rules.shop import BOOKING_STATUS, LOW_STARS, ORDER_MODES, ORDER_STATUS, QUEUE_STATUS, RESIDENT_CANCEL_FROM
 from ..timeutil import iso
 
 
@@ -183,3 +183,58 @@ def community_comment_for_merchant(c: CommunityComment, author: dict, reply_to_n
         "can_delete": by_store,
         "created_at": iso(c.created_at),
     }
+
+
+# ---------- 预约排号（D-222） ----------
+
+
+def booking_setting_out(s: ShopBookingSetting) -> dict:
+    return {
+        "queue_on": s.queue_on,
+        "booking_on": s.booking_on,
+        "slot_minutes": s.slot_minutes,
+        "slot_capacity": s.slot_capacity,
+    }
+
+
+def _tail(r) -> str:
+    """商户看到的居民：楼栋 + 手机尾号，不给名字（和接单一样）。"""
+    return f"{r.house.building.name} · 尾号 {r.phone[-4:]}"
+
+
+def queue_for_merchant(t: ShopQueue) -> dict:
+    return {
+        "id": t.id,
+        "no": t.no,
+        "status": t.status,
+        "status_name": QUEUE_STATUS[t.status],
+        "who": _tail(t.resident),
+        "created_at": iso(t.created_at),
+        "called_at": iso(t.called_at),
+    }
+
+
+def queue_for_resident(t: ShopQueue, ahead: int) -> dict:
+    return {"id": t.id, "no": t.no, "status": t.status, "status_name": QUEUE_STATUS[t.status], "ahead": ahead}
+
+
+def _booking_base(b: ShopBooking) -> dict:
+    return {
+        "id": b.id,
+        "day": b.day.isoformat(),
+        "slot": b.slot,
+        "note": b.note,
+        "status": b.status,
+        "status_name": BOOKING_STATUS[b.status],
+        "cancelled_by": b.cancelled_by,
+        "cancel_reason": b.cancel_reason,
+        "created_at": iso(b.created_at),
+    }
+
+
+def booking_for_merchant(b: ShopBooking) -> dict:
+    return {**_booking_base(b), "who": _tail(b.resident)}
+
+
+def booking_for_resident(b: ShopBooking) -> dict:
+    return {**_booking_base(b), "store": {"id": b.store.id, "name": b.store.name}}

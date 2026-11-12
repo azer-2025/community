@@ -2,7 +2,8 @@
 近 5 周居民在周边好店下的单（D-215），落在门店营业时间里，商户端经营页、接单分析一打开就有数；
 近 5 周的收银数据（D-216）：每家门店按天一份（银豹、美团收银导出的，或者手工录的），带库存和按小时的单数，
 日报、周报、月报、爆品滞销、补货、排班一打开就有数；再给店长补上最近 3 天 8 点推送的报告；已完成的单里一部分有评价（D-217）；
-几家商户发的优惠券和用了券的单（D-219）；门店在邻里社区发的帖子、居民提到店的帖子和店家的回复（D-220，要演示照片）。都是演示数据。"""
+几家商户发的优惠券和用了券的单（D-219）；门店在邻里社区发的帖子、居民提到店的帖子和店家的回复（D-220，要演示照片）；
+小林理发开了排号和预约、老街坊开了排号，今天的号和这几天的预约（D-222）；最近几天的操作日志（D-221）。都是演示数据。"""
 
 import math
 import random
@@ -14,14 +15,17 @@ from sqlalchemy.orm import Session
 from ..config import DEMO_PHOTOS_DIR
 from ..models.community import CommunityComment, CommunityImage, CommunityPost, CommunityReaction
 from ..models.houses import Resident
-from ..models.merchant import Merchant, MerchantStore, MerchantUser
+from ..models.merchant import Merchant, MerchantLog, MerchantStore, MerchantUser
 from ..models.shop import (
+    ShopBooking,
+    ShopBookingSetting,
     ShopCoupon,
     ShopCouponClaim,
     ShopHourlyOrders,
     ShopOrder,
     ShopOrderItem,
     ShopProduct,
+    ShopQueue,
     ShopReport,
     ShopReview,
     ShopSale,
@@ -30,7 +34,7 @@ from ..models.shop import (
 )
 from ..rules.merchant import STATUS
 from ..rules.shop import PUSH_HOUR
-from ..services import community, photos, shop_coupon, shop_report
+from ..services import community, photos, shop_booking, shop_coupon, shop_report
 from ..services.shop import HOURS
 from ..timeutil import CN
 from . import SEED
@@ -81,6 +85,8 @@ def seed(db: Session, rng: random.Random, now: datetime) -> None:
     seed_reports(db, now)
     seed_reviews(db, random.Random(f"{SEED}:shop-reviews"), now)
     seed_community(db, random.Random(f"{SEED}:shop-community"), now)
+    seed_booking(db, random.Random(f"{SEED}:shop-booking"), now)
+    seed_logs(db, random.Random(f"{SEED}:shop-logs"), now)
 
 
 # 门店名 → 每天大概几单（理发按次，少）
@@ -610,11 +616,150 @@ def seed_community(db: Session, rng: random.Random, now: datetime) -> int:
     return count
 
 
+# ---------- 预约排号（D-222） ----------
+
+# 门店 → (排号, 预约, 一格几分钟, 一格几位)
+BOOKING = {"小林理发": (True, True, 30, 2), "老街坊早餐铺": (True, False, 30, 1)}
+BOOK_NOTES = ("剪短一点", "带孩子来剪", "洗剪吹", "老人家，要快一点", "")
+
+
+def seed_booking(db: Session, rng: random.Random, now: datetime) -> tuple[int, int]:
+    """开了排号的门店今天有几个号（叫过的、到店的、还在等的）；小林理发这几天有预约，今天过了的标到店或没来。
+    时间按营业时间走，过了关门的号都处理完。返回 (号, 预约) 各几个。"""
+    stores = {s.name: s for s in db.scalars(select(MerchantStore))}
+    residents = db.scalars(select(Resident).where(Resident.activated).order_by(Resident.id)).all()[1:]
+    today, minute = now.replace(tzinfo=UTC).astimezone(CN).date(), now.replace(tzinfo=UTC).astimezone(CN)
+    minute = minute.hour * 60 + minute.minute
+    tickets = bookings = 0
+    for name, (queue_on, booking_on, slot_minutes, capacity) in BOOKING.items():
+        store = stores.get(name)
+        if store is None:
+            continue
+        db.add(
+            ShopBookingSetting(
+                store_id=store.id,
+                queue_on=queue_on,
+                booking_on=booking_on,
+                slot_minutes=slot_minutes,
+                slot_capacity=capacity,
+            )
+        )
+        db.flush()
+        hours = shop_booking.hours_of(store)
+        if queue_on and hours and minute > hours[0]:
+            people = rng.sample(residents, 8)
+            open_now = minute < hours[1]
+            done = len(people) - (3 if open_now else 0)  # 营业中：最后 3 个还在排（1 个叫到了）
+            for i, r in enumerate(people):
+                at = now - timedelta(minutes=(len(people) - i) * rng.randint(6, 12))
+                status = (
+                    rng.choice(("served", "served", "served", "skipped"))
+                    if i < done
+                    else ("called" if i == done else "waiting")
+                )
+                db.add(
+                    ShopQueue(
+                        store_id=store.id,
+                        day=today,
+                        no=i + 1,
+                        resident_id=r.id,
+                        status=status,
+                        created_at=at,
+                        called_at=at + timedelta(minutes=5) if status != "waiting" else None,
+                        done_at=at + timedelta(minutes=8) if status in ("served", "skipped") else None,
+                    )
+                )
+                tickets += 1
+        if booking_on:
+            slots = shop_booking.slots(store, slot_minutes)
+            for d in range(4):
+                day = today + timedelta(days=d)
+                for slot in sorted(rng.sample(slots, min(len(slots), rng.randint(3, 6)))):
+                    t = int(slot[:2]) * 60 + int(slot[3:])
+                    past = d == 0 and t <= minute
+                    status = rng.choice(("arrived", "arrived", "arrived", "no_show")) if past else "booked"
+                    who = rng.choice(residents)
+                    db.add(
+                        ShopBooking(
+                            store_id=store.id,
+                            resident_id=who.id,
+                            day=day,
+                            slot=slot,
+                            note=rng.choice(BOOK_NOTES),
+                            status=status,
+                            created_at=now - timedelta(days=rng.randint(1, 3)),
+                            done_at=now if past else None,
+                        )
+                    )
+                    bookings += 1
+    return tickets, bookings
+
+
+# ---------- 操作日志（D-221） ----------
+
+
+def seed_logs(db: Session, rng: random.Random, now: datetime) -> int:
+    """最近 3 天的操作日志：照着库里已有的订单（接单、完成、取消）写，再给每家门店加一条改商品、一条改门店。
+    按发生的先后写进去（真实的日志就是这样，列表按编号倒序就是按时间倒序）。返回几条。"""
+    users = {(u.merchant_id, u.role): u for u in db.scalars(select(MerchantUser).where(MerchantUser.active))}
+    clerks = {u.store_id: u for u in db.scalars(select(MerchantUser).where(MerchantUser.role == "clerk"))}
+    rows: list[MerchantLog] = []
+
+    def add(store: MerchantStore, user: MerchantUser, action: str, target: str, detail: str, at: datetime) -> None:
+        rows.append(
+            MerchantLog(
+                merchant_id=store.merchant_id,
+                user_id=user.id,
+                store_id=store.id,
+                action=action,
+                target=target,
+                detail=detail,
+                created_at=at,
+            )
+        )
+
+    orders = db.scalars(select(ShopOrder).where(ShopOrder.created_at >= now - timedelta(days=3))).all()
+    for o in orders:
+        boss = users.get((o.store.merchant_id, "owner"))
+        if boss is None:
+            continue
+        who = clerks.get(o.store_id) if rng.random() < 0.6 and o.store_id in clerks else boss
+        target = f"{o.store.name} {o.day_no} 号"
+        if o.accepted_at:
+            add(o.store, who, "order_accept", target, "", o.accepted_at)
+        if o.done_at:
+            add(o.store, who, "order_done", target, "", o.done_at)
+        if o.cancelled_at and o.cancelled_by == "merchant":
+            add(o.store, who, "order_cancel", target, f"原因：{o.cancel_reason}", o.cancelled_at)
+    for st in db.scalars(select(MerchantStore)):
+        boss = users.get((st.merchant_id, "owner"))
+        goods = db.scalars(select(ShopProduct).where(ShopProduct.store_id == st.id)).all()
+        if boss is None or not goods:
+            continue
+        p = rng.choice(goods)
+        if p.price_fen:
+            old = p.price_fen + 100
+            detail = f"单价 ¥{old / 100:.2f} → ¥{p.price_fen / 100:.2f}"
+            add(st, boss, "product_edit", p.name, detail, now - timedelta(days=2, hours=rng.randint(1, 8)))
+        if st.hours:
+            add(
+                st,
+                boss,
+                "store_edit",
+                st.name,
+                f"营业时间 → {st.hours}",
+                now - timedelta(days=1, hours=rng.randint(1, 8)),
+            )
+    rows.sort(key=lambda r: r.created_at)
+    db.add_all(rows)
+    return len(rows)
+
+
 def main() -> None:
     """已有库（测试服务器）补灌周边好店、AI 店长、营销内容的演示数据：`python -m app.seed.shop`。
 
     库是在加这些表之前灌的演示数据时用（新库 DEV_MODE 启动会整个灌，用不着）。缺的商户（后加的两家）、门店缺的商品先补上；
-    订单只给还没有订单的门店灌；收银数据、营销内容、优惠券、门店的社区帖子整个没有时才灌；最近 3 天的 8 点推送推过的不重推。
+    订单只给还没有订单的门店灌；收银数据、营销内容、优惠券、门店的社区帖子、排号预约、操作日志整个没有时才灌；最近 3 天的 8 点推送推过的不重推。
     重复跑不会重复灌。
     """
     from ..db import SessionLocal
@@ -662,6 +807,12 @@ def main() -> None:
         posts = 0
         if not db.scalar(select(func.count()).select_from(CommunityPost).where(CommunityPost.store_id.is_not(None))):
             posts = seed_community(db, random.Random(f"{SEED}:shop-community"), now)
+        booked = (0, 0)
+        if not db.scalar(select(func.count()).select_from(ShopBookingSetting)):
+            booked = seed_booking(db, random.Random(f"{SEED}:shop-booking"), now)
+        logs = 0
+        if not db.scalar(select(func.count()).select_from(MerchantLog)):
+            logs = seed_logs(db, random.Random(f"{SEED}:shop-logs"), now)
         mk = not db.scalar(select(func.count()).select_from(MarketingOptin))
         if mk:
             marketing.seed(db, random.Random(f"{SEED}:marketing"), now)
@@ -671,7 +822,9 @@ def main() -> None:
             f"补了商户 {len(missing)} 家（{'、'.join(sorted(missing)) or '无'}）、商品 {goods} 个；订单现在共 {orders} 单；"
             f"收银数据{'灌了近 5 周' if pos else '已有，没动'}；推送报告 {reports} 份；评价{f'灌了 {reviews} 条' if reviews else '已有，没动'}；"
             f"营销内容{'灌了' if mk else '已有，没动'}；优惠券{f'发了 {coupons} 种' if coupons else '已有，没动'}；"
-            f"社区帖子{f'灌了 {posts} 条' if posts else '已有或没有演示照片，没动'}"
+            f"社区帖子{f'灌了 {posts} 条' if posts else '已有或没有演示照片，没动'}；"
+            f"排号预约{f'灌了 {booked[0]} 个号、{booked[1]} 个预约' if any(booked) else '已有，没动'}；"
+            f"操作日志{f'灌了 {logs} 条' if logs else '已有，没动'}"
         )
 
 

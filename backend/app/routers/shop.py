@@ -6,6 +6,8 @@
 推送来的报告只给店长；和 AI 店长对话（shop-manager 智能体，经 MCP 网关调 hys_shop）店长店员都能用。
 优惠券（D-219）：店长发券、停发，店员只能看（自己门店的和发给全部门店的）；运营端经内部接口看全部商户的券。
 社区（D-220）：店长店员以门店身份在邻里社区发帖、在跟本店有关的帖子下回复（店员只能用本门店），帖子评论就是 A 的邻里社区的。
+改数据、发内容的接口提交前记一条操作日志（D-221，services/merchant_log.py）。
+预约排号（D-222）：店长开排号、开预约、设时段；店长店员叫号、标到店过号、标预约到店没来、取消预约（写原因）。
 内部接口 /api/internal/shop/* 给 hys_shop MCP 用，按网关注入的商户账号查，权限和商户端接口一样。
 """
 
@@ -30,11 +32,22 @@ from ..agent.tools import connect_gateway
 from ..db import get_db
 from ..models.marketing import MarketingContent
 from ..models.merchant import Merchant, MerchantStore, MerchantUser
-from ..models.shop import ShopCoupon, ShopNotice, ShopOrder, ShopProduct, ShopReport, ShopReview, ShopSalesPeriod
+from ..models.shop import (
+    ShopBooking,
+    ShopCoupon,
+    ShopNotice,
+    ShopOrder,
+    ShopProduct,
+    ShopQueue,
+    ShopReport,
+    ShopReview,
+    ShopSalesPeriod,
+)
 from ..rules.community import BODY_MAX, COMMENT_MAX, IMAGES_MAX, PHOTO_MAX_MB, TITLE_MAX, TOPICS
 from ..rules.marketing import BRIEF_MAX, CHANNELS
 from ..rules.merchant import STATUS
 from ..rules.shop import (
+    BOOK_DAYS,
     COUPON_ACTIVE_MAX,
     COUPON_CUT_MAX_FEN,
     COUPON_DAYS_MAX,
@@ -48,17 +61,23 @@ from ..rules.shop import (
     PRODUCT_CATEGORY_MAX,
     PRODUCT_NAME_MAX,
     REPORT_KINDS,
+    SLOT_CAPACITY_MAX,
+    SLOT_MINUTES,
     SOURCES,
     STORE_POSTS_PER_DAY,
 )
 from ..serial import community as community_out
 from ..serial.marketing import content_out
 from ..serial.shop import (
+    booking_for_merchant,
+    booking_setting_out,
     community_comment_for_merchant,
     community_post_for_merchant,
     coupon_for_merchant,
     order_for_merchant,
+    queue_for_merchant,
     review_for_merchant,
+    rule_text,
 )
 from ..services import (
     community,
@@ -66,11 +85,13 @@ from ..services import (
     photos,
     shop,
     shop_agent,
+    shop_booking,
     shop_community,
     shop_coupon,
     shop_report,
     shop_review,
 )
+from ..services import merchant_log as log
 from ..services.merchant import require_merchant
 from ..services.storage import start_upload
 from ..timeutil import cn_today, iso, utcnow
@@ -192,6 +213,8 @@ async def confirm(
     if shop.digest(raw) != digest:
         raise HTTPException(400, "文件和预览时的不一样，请重新预览")
     created = shop.apply(db, store, header.format, periods, user.id)
+    rows = sum(len(p.lines) for p in periods)
+    log.add(db, user, "sales_import", store.name, f"{FORMATS[header.format]}，{len(created)} 天、{rows} 行", store.id)
     db.commit()
     return {"periods": len(created), "rows": sum(len(p.lines) for p in periods)}
 
@@ -244,6 +267,8 @@ def order_act(
     if not order or order.store_id not in _store_ids(user):
         raise HTTPException(404, "没有这个订单")
     shop.merchant_act(order, action, body.reason)
+    detail = f"原因：{order.cancel_reason}" if action == "cancel" else ""
+    log.add(db, user, f"order_{action}", f"{order.store.name} {f'{order.day_no} 号'}", detail, order.store_id)
     db.commit()
     return order_for_merchant(order)
 
@@ -354,6 +379,7 @@ def manual_put(body: ManualIn, user: MerchantUser = Depends(owner), db: Session 
     store = _store(user, body.store_id)
     items = [shop_report.ManualItem(x.name, x.quantity, x.amount_fen, x.stock) for x in body.items]
     p = shop_report.manual(db, store, user.id, body.day, body.revenue_fen, body.orders, items)
+    log.add(db, user, "sales_manual", store.name, f"{body.day.isoformat()}，{len(items)} 样商品", store.id)
     db.commit()
     return {"id": p.id, "day": body.day.isoformat(), "items": len(p.sales)}
 
@@ -393,6 +419,10 @@ def read_report(report_id: int, user: MerchantUser = Depends(owner), db: Session
 
 
 # ---------- 商品管理（D-218，docs/rules/shop.md「商品管理」）：店长按门店管 ----------
+
+
+def _yuan(fen: int | None) -> str:
+    return "没定价" if fen is None else f"¥{fen / 100:.2f}"
 
 
 def _product_out(p: ShopProduct) -> dict:
@@ -452,6 +482,8 @@ def add_product(body: ProductIn, user: MerchantUser = Depends(owner), db: Sessio
     _product_fields(p, body.name, body.category, body.price_fen)
     _no_same_name(db, p)
     db.add(p)
+    detail = f"{p.category or '没分类'}，{_yuan(p.price_fen)}"
+    log.add(db, user, "product_add", p.name, detail, p.store_id)
     db.commit()
     return _product_out(p)
 
@@ -471,11 +503,25 @@ def edit_product(
     p = db.get(ShopProduct, product_id)
     if not p or p.store_id not in {s.id for s in user.merchant.stores}:
         raise HTTPException(404, "没有这个商品")
+    before = (p.name, p.category, p.price_fen, p.active)
     with db.no_autoflush:
         _product_fields(p, body.name, body.category, body.price_fen)
         _no_same_name(db, p)
     if body.active is not None:
         p.active = body.active
+    changed = [
+        f"{label} {old} → {new}"
+        for label, old, new in (
+            ("名字", before[0], p.name),
+            ("分类", before[1] or "没分类", p.category or "没分类"),
+            ("单价", _yuan(before[2]), _yuan(p.price_fen)),
+        )
+        if old != new
+    ]
+    if before[3] != p.active:
+        changed.append("上架" if p.active else "下架")
+    if changed:
+        log.add(db, user, "product_edit", p.name, "，".join(changed), p.store_id)
     db.commit()
     return _product_out(p)
 
@@ -523,6 +569,8 @@ def add_coupon(body: CouponIn, user: MerchantUser = Depends(owner), db: Session 
     c = shop_coupon.create(
         db, user, body.store_id, body.threshold_fen, body.cut_fen, body.total, body.start_on, body.end_on
     )
+    where = c.store.name if c.store else "全部门店"
+    log.add(db, user, "coupon_add", rule_text(c), f"{where}，{c.total} 张，{c.start_on}～{c.end_on}", c.store_id)
     db.commit()
     return _coupons_out(db, [c])[0]
 
@@ -534,6 +582,7 @@ def stop_coupon(coupon_id: int, user: MerchantUser = Depends(owner), db: Session
     if not c or c.merchant_id != user.merchant_id:
         raise HTTPException(404, "没有这张券")
     shop_coupon.stop(c)
+    log.add(db, user, "coupon_stop", rule_text(c), c.store.name if c.store else "全部门店", c.store_id)
     db.commit()
     return _coupons_out(db, [c])[0]
 
@@ -691,6 +740,7 @@ class CommunityPostIn(BaseModel):
 def community_add_post(body: CommunityPostIn, user: MerchantUser = Depends(anyone), db: Session = Depends(get_db)):
     """以门店身份发一条帖子：居民的帖子流里能看到，标「商家」。违禁词 400，今天发满了 409。"""
     post = shop_community.create(db, user, body.store_id, body.title, body.body, body.topic, body.file_ids)
+    log.add(db, user, "post_add", post.title, post.store.name, post.store_id)
     db.commit()
     db.refresh(post)
     if post.image_check == "pending":
@@ -707,7 +757,9 @@ def community_post(post_id: int, user: MerchantUser = Depends(anyone), db: Sessi
 
 @router.delete("/community/posts/{post_id}", status_code=204)
 def community_delete_post(post_id: int, user: MerchantUser = Depends(anyone), db: Session = Depends(get_db)):
-    shop_community.delete_post(db, user, shop_community.get_post(db, user, post_id))
+    post = shop_community.get_post(db, user, post_id)
+    log.add(db, user, "post_delete", post.title, post.store.name, post.store_id)
+    shop_community.delete_post(db, user, post)
 
 
 class CommunityCommentIn(BaseModel):
@@ -721,13 +773,114 @@ def community_comment(
 ):
     """以门店身份回复（只能在本店发的、提到本店的帖子下面）。返回整条帖子和全部评论。"""
     post = shop_community.get_post(db, user, post_id)
+    log.add(db, user, "post_reply", post.title, body.body, post.store_id)
     shop_community.comment(db, user, post, body.body, body.reply_to)
     return _community_detail(db, post)
 
 
 @router.delete("/community/comments/{comment_id}", status_code=204)
 def community_delete_comment(comment_id: int, user: MerchantUser = Depends(anyone), db: Session = Depends(get_db)):
-    shop_community.delete_comment(db, user, comment_id)
+    c, post = shop_community.own_comment(db, user, comment_id)
+    log.add(db, user, "reply_delete", post.title, c.body, post.store_id)
+    community.drop_comment(db, c, post)
+
+
+# ---------- 预约排号（D-222，docs/rules/shop.md「预约排号」） ----------
+
+
+def _booking_page(db: Session, user: MerchantUser, store: MerchantStore, day: date) -> dict:
+    queue = shop_booking.queue_today(db, store)
+    return {
+        "stores": [{"id": s.id, "name": s.name} for s in _stores(user)],
+        "store_id": store.id,
+        "setting": booking_setting_out(shop_booking.setting_of(db, store)),
+        "limits": {"slot_minutes": SLOT_MINUTES, "capacity_max": SLOT_CAPACITY_MAX, "book_days": BOOK_DAYS},
+        "queue": [queue_for_merchant(t) for t in queue],
+        "days": [d.isoformat() for d in shop_booking.book_days()],
+        "day": day.isoformat(),
+        "slots": shop_booking.availability(db, store, day),
+        "bookings": [booking_for_merchant(b) for b in shop_booking.bookings_on(db, store, day)],
+    }
+
+
+@router.get("/booking")
+def booking_page(
+    store_id: int | None = None,
+    day: date | None = Query(None, description="看哪天的预约，默认今天"),
+    user: MerchantUser = Depends(anyone),
+    db: Session = Depends(get_db),
+):
+    """一家门店的排号（今天的）、预约（某一天的）和设置；店员只看本门店。"""
+    store = _stores(user, store_id)[0]
+    return _booking_page(db, user, store, day or cn_today())
+
+
+class BookingSettingIn(BaseModel):
+    queue_on: bool
+    booking_on: bool
+    slot_minutes: int
+    slot_capacity: int
+
+
+@router.put("/booking/{store_id}/setting")
+def booking_setting(
+    store_id: int, body: BookingSettingIn, user: MerchantUser = Depends(owner), db: Session = Depends(get_db)
+):
+    store = _store(user, store_id)
+    s = shop_booking.save_setting(db, store, body.queue_on, body.booking_on, body.slot_minutes, body.slot_capacity)
+    parts = [
+        "排号开" if s.queue_on else "排号关",
+        f"预约开（每格 {s.slot_minutes} 分钟、{s.slot_capacity} 位）" if s.booking_on else "预约关",
+    ]
+    log.add(db, user, "booking_setting", store.name, "，".join(parts), store.id)
+    db.commit()
+    return _booking_page(db, user, store, cn_today())
+
+
+@router.post("/booking/{store_id}/call")
+def queue_call(store_id: int, user: MerchantUser = Depends(anyone), db: Session = Depends(get_db)):
+    """叫下一位：号码最小的「等叫号」。"""
+    store = _stores(user, store_id)[0]
+    shop_booking.call_next(db, store)
+    db.commit()
+    return _booking_page(db, user, store, cn_today())
+
+
+class ReasonIn(BaseModel):
+    reason: str = ""
+
+
+@router.post("/queue/{ticket_id}/{action}")
+def queue_act(ticket_id: int, action: str, user: MerchantUser = Depends(anyone), db: Session = Depends(get_db)):
+    """serve 到店了 / skip 过号（docs/rules/shop.md「排号操作」）。"""
+    t = db.get(ShopQueue, ticket_id)
+    if not t or t.store_id not in _store_ids(user):
+        raise HTTPException(404, "没有这个号")
+    shop_booking.queue_act(t, action)
+    db.commit()
+    return _booking_page(db, user, t.store, cn_today())
+
+
+@router.post("/bookings/{booking_id}/{action}")
+def booking_act(
+    booking_id: int, action: str, body: ReasonIn, user: MerchantUser = Depends(anyone), db: Session = Depends(get_db)
+):
+    """arrive 到店了 / no_show 没来 / cancel 取消预约（要写原因，居民看得到）。"""
+    b = db.get(ShopBooking, booking_id)
+    if not b or b.store_id not in _store_ids(user):
+        raise HTTPException(404, "没有这个预约")
+    shop_booking.booking_act(b, action, body.reason)
+    if action == "cancel":
+        log.add(
+            db,
+            user,
+            "booking_cancel",
+            f"{b.store.name} {b.day.month}月{b.day.day}日 {b.slot}",
+            b.cancel_reason,
+            b.store_id,
+        )
+    db.commit()
+    return _booking_page(db, user, b.store, b.day)
 
 
 # ---------- 评价（D-217） ----------
@@ -763,6 +916,14 @@ def reply_review(review_id: int, body: TextIn, user: MerchantUser = Depends(owne
     """店长回复（AI 店长拟的草稿也是从这里确认发出），居民就看得到了。"""
     r = _review(db, user, review_id)
     shop_review.reply(r, body.text, user)
+    log.add(
+        db,
+        user,
+        "review_reply",
+        f"{r.order.store.name} {f'{r.order.day_no} 号'} 的 {r.stars} 星评价",
+        r.reply,
+        r.store_id,
+    )
     db.commit()
     return review_for_merchant(r)
 
@@ -795,6 +956,7 @@ def edit_notice(notice_id: int, body: TextIn, user: MerchantUser = Depends(owner
 def send_notice(notice_id: int, user: MerchantUser = Depends(owner), db: Session = Depends(get_db)):
     n = _notice(db, user, notice_id)
     shop_agent.send_notice(db, n)
+    log.add(db, user, "notice_send", n.store.name if n.store else "全部门店", n.text, n.store_id)
     db.commit()
     return shop_agent.notice_out(db, n)
 
