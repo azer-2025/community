@@ -126,6 +126,8 @@
 | 周边好店 | `/api/resident/shops` | B | `backend/app/routers/shops.py` |
 | 绑定房屋、照片上传（本文件「接口清单」的绑定三项、上传两项） | `/api/resident` | A | `backend/app/routers/resident.py` |
 | 附近商圈 | `/api/nearby` | A | `backend/app/routers/nearby.py` |
+| 物业缴费（居民端接口在 `/api/bills/mine` 下，同前缀的其余接口是后台财务用的） | `/api/bills` | A | `backend/app/routers/bills.py` |
+| AI 家庭安防 | `/api/security` | A | `backend/app/routers/security_home.py` |
 
 ## 请求与返回示例
 
