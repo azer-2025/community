@@ -3,7 +3,7 @@
 - 日期：2026-11-12
 - 决定：
   - **上传接口**（A3-20）：照 `docs/resident-api.md` 约定做 `POST /api/resident/uploads`、`POST /api/resident/uploads/{file_id}/complete`，和后台 `/api/storage/uploads` 同一套两步直传（D-100），用途 `service` 现在只有 `tickets`（报修、对话发图）。类型不对返回 `415 unsupported_type`、超大小返回 `413 too_large`：`services/storage.py` 原来这两种都回 400，按错误码表（D-126）改成 415 / 413，所有服务的上传一起改（文字提示不变）。确认时中台转正、压成长边 1600 的大图和长边 540 的缩略图（WebP，沿用 D-118 的 `services/photos.py`），原图留着不外发；手机上传前还会先缩到长边 2048。
-  - **存储与谁能看**（A3-21）：存储按北京日期分目录、随机文件名（A1-49 已有），桶不公开。新表 `ticket_photo` 记原图、大图、缩略图和上传人（迁移 0041）；确认上传只给上传人本人临时链接，别人的 `file_id` 按不存在返回 404；报修只能用自己传的、还没用过的照片。挂到工单上以后由能看工单的接口给链接，链接 30 分钟失效（`rules/tickets.py` 的 `PHOTO_LINK_TTL`）。
+  - **存储与谁能看**（A3-21）：存储按北京日期分目录、随机文件名（A1-49 已有），桶不公开。新表 `ticket_photo` 记原图、大图、缩略图和上传人（迁移 0043）；确认上传只给上传人本人临时链接，别人的 `file_id` 按不存在返回 404；报修只能用自己传的、还没用过的照片。挂到工单上以后由能看工单的接口给链接，链接 30 分钟失效（`rules/tickets.py` 的 `PHOTO_LINK_TTL`）。
   - **工单处理记录的照片改结构**：`ticket_event.photos` 原来是地址列表（B1-18），改成引用 `ticket_photo`（`TicketEvent.photos` 变成关系），工单详情输出每张 `{id, thumb, url, width, height}`。原来列里只有演示数据的三张示意图（`web/admin/public/demo/*.svg`），随列一起删掉，演示数据的完工记录不再带照片；师傅端完工拍照（B，W4）用同一张表。
   - **建单带照片**：内部接口 `POST /api/internal/tickets` 和工单 MCP `create_ticket` 的 `photos[]` 从地址改成 `file_id`，最多 6 张（`rules/tickets.py` 的 `REPAIR_PHOTOS_MAX`，原来代码里的技术上限 9 张去掉）。
   - **拍照组件**（A3-22）：居民端公共组件 `components/PhotoPicker.tsx`（`usePhotoPicker(max)` + `<PhotoPicker>`）：拍照 / 从相册选（底部弹出）、选完马上传、缩略图上显示进度、失败点一下重传、点开全屏看（左右滑）、删除、最多 6 张；上传走新的 `api/uploads.ts`。先接在 `/r/demo/` 对话的报修确认卡片上：对话里发的照片自动带进去，卡片上还能再拍、删。
