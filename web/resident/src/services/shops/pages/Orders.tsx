@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, TicketPercent } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ErrorState, Loading, NavBar, Pill, useLoad } from '../../../components';
 import { getOrders, OPEN, type Order, yuan } from '../api';
@@ -21,7 +21,14 @@ export default function Orders() {
     orders && [...orders].sort((a, b) => Number(OPEN.includes(b.status)) - Number(OPEN.includes(a.status)));
   return (
     <div className="r-page sh-page">
-      <NavBar title="我的订单" />
+      <NavBar
+        title="我的订单"
+        right={
+          <Link className="sh-icon" to={`${BASE}/coupons`} aria-label="我的券">
+            <TicketPercent size={22} strokeWidth={1.8} />
+          </Link>
+        }
+      />
       <div className="r-scroll">
         {error && <ErrorState message={error} onRetry={reload} />}
         {!orders && !error && <Loading />}
@@ -38,7 +45,7 @@ export default function Orders() {
                 <small>
                   {o.no} · {o.mode_name} · {when(o.created_at)}
                 </small>
-                <b>{yuan(o.total_fen)}</b>
+                <b>{yuan(o.pay_fen)}</b>
                 <ChevronRight size={16} />
               </span>
             </Link>

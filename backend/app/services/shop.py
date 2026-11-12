@@ -41,6 +41,7 @@ from ..rules.shop import (
     SKIP_NAMES,
 )
 from ..timeutil import CN, cn_today, utcnow
+from . import shop_coupon
 
 REQUIRED = [k for k, (_, required, _) in FIELDS.items() if required]
 
@@ -348,6 +349,7 @@ def place_order(
             for pid, n in qty.items()
         ],
     )
+    shop_coupon.apply(db, order, resident, store)
     db.add(order)
     db.flush()
     return order
@@ -398,12 +400,12 @@ def board(db: Session, store_ids: list[int]) -> dict:
     )
     todays = [o for o in orders if o.day == today]
     valid = [o for o in todays if o.status != "cancelled"]
-    revenue = sum(o.total_fen for o in valid)
+    revenue = sum(o.pay_fen for o in valid)
     week = []
     for i in range(7):
         d = first + timedelta(days=i)
         days = [o for o in orders if o.day == d and o.status != "cancelled"]
-        week.append({"day": d.isoformat(), "orders": len(days), "revenue_fen": sum(o.total_fen for o in days)})
+        week.append({"day": d.isoformat(), "orders": len(days), "revenue_fen": sum(o.pay_fen for o in days)})
     sold: dict[str, list[int]] = {}
     for o in valid:
         for x in o.items:

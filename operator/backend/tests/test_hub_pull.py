@@ -1,4 +1,4 @@
-"""从中台拉居民反馈、AI 真实用量（D-115）。中台用 httpx.MockTransport 假一个，只按约定的格式回。"""
+"""从中台拉居民反馈、AI 真实用量（D-115）、周边好店商户优惠券（D-219）。中台用 httpx.MockTransport 假一个，只按约定的格式回。"""
 
 import httpx
 
@@ -37,6 +37,10 @@ def fake_hub(request: httpx.Request) -> httpx.Response:
     if request.url.path == "/api/internal/feedback":
         after = int(request.url.params["after_id"])
         return httpx.Response(200, json={"items": [f for f in FEEDBACK if f["id"] > after]})
+    if request.url.path == "/api/internal/shop/coupons":
+        return httpx.Response(
+            200, json={"items": [{"id": 1, "merchant": "鲜多多生鲜", "rule": "满 30 减 5", "used": 4}]}
+        )
     if request.url.path == "/api/internal/ai/usage":
         return httpx.Response(200, json={"days": 30, "items": [{"day": "2026-11-10", "model": "qwen-vl", "calls": 3}]})
     return httpx.Response(404, json={"detail": "Not Found"})
@@ -65,6 +69,16 @@ def test_usage_passthrough(client, operator):
     try:
         r = client.get("/api/pricing/hub-usage", headers=operator)
         assert r.json()["items"][0]["calls"] == 3
+    finally:
+        app.dependency_overrides.pop(get_hub)
+
+
+def test_shop_coupons_passthrough(client, operator):
+    """周边好店商户发的券（D-219）：从中台现取，原样给页面"""
+    app.dependency_overrides[get_hub] = lambda: Hub(httpx.MockTransport(fake_hub))
+    try:
+        r = client.get("/api/market/shop-coupons", headers=operator)
+        assert r.json()["items"][0] == {"id": 1, "merchant": "鲜多多生鲜", "rule": "满 30 减 5", "used": 4}
     finally:
         app.dependency_overrides.pop(get_hub)
 

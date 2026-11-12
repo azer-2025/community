@@ -385,7 +385,7 @@ def _independent(db, store_ids: list[int], day: date) -> tuple[int, int]:
     revenue = orders = 0
     for o in db.scalars(select(ShopOrder).where(ShopOrder.store_id.in_(store_ids), ShopOrder.day == day)):
         if o.status != "cancelled":
-            revenue += sum(x.price_fen * x.quantity for x in o.items)
+            revenue += sum(x.price_fen * x.quantity for x in o.items) - o.discount_fen  # 券由商户出，按实收算（D-219）
             orders += 1
     for p in db.scalars(
         select(ShopSalesPeriod).where(

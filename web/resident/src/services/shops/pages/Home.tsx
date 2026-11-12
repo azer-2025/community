@@ -1,9 +1,10 @@
-import { BellRing, ChevronRight, ClipboardList, Clock, MapPin, Store } from 'lucide-react';
+import { BellRing, ChevronRight, ClipboardList, Clock, MapPin, Store, TicketPercent } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
 import {
   getInbox,
+  getMyCoupons,
   getOrders,
   getPosts,
   getShops,
@@ -18,7 +19,7 @@ import { PostCard, useSeen } from './Posts';
 export const BASE = '/s/shops';
 
 /**
- * 周边好店首页：进行中的订单在最上面；推给我的商户消息；店铺动态（商户发布的内容，D-216）；
+ * 周边好店首页：进行中的订单在最上面，领了能用的券（D-219）；推给我的商户消息；店铺动态（商户发布的内容，D-216）；
  * 社区周边能下单的店（能下单的排前面）；最下面是「接收周边商户消息」开关（默认关，B4-54）。
  */
 export default function Home() {
@@ -26,6 +27,8 @@ export default function Home() {
   const [orders] = useLoad(getOrders);
   const [posts, , postsError] = useLoad(() => getPosts());
   const [inbox] = useLoad(getInbox);
+  const [coupons] = useLoad(getMyCoupons);
+  const usable = coupons?.filter((c) => c.state === 'usable').length ?? 0;
   const open = orders?.filter((o) => OPEN.includes(o.status)) ?? [];
   const unread = inbox?.filter((p) => !p.opened) ?? [];
   // 推给你的已经在上面了，店铺动态里不再重复
@@ -54,6 +57,18 @@ export default function Home() {
             <ChevronRight size={18} />
           </Link>
         ))}
+        {usable > 0 && (
+          <Link className="sh-live sh-live-cp" to={`${BASE}/coupons`}>
+            <span className="sh-live-no">
+              <TicketPercent size={20} />
+            </span>
+            <span className="sh-live-tx">
+              <b>我的券 · {usable} 张能用</b>
+              <small>在那家店下单时自动用省钱最多的一张</small>
+            </span>
+            <ChevronRight size={18} />
+          </Link>
+        )}
         {unread.length > 0 && (
           <>
             <h2 className="r-sec-title">推给你的</h2>

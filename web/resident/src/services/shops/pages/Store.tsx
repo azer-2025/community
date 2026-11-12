@@ -2,7 +2,18 @@ import { Bike, Clock, MapPin, Minus, Phone, Plus, Store as StoreIcon, X } from '
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
-import { getPosts, getShop, type Mode, type Product, placeOrder, yuan } from '../api';
+import {
+  bestCoupon,
+  claimCoupon,
+  getPosts,
+  getShop,
+  type Mode,
+  md,
+  type Product,
+  placeOrder,
+  type StoreCoupon,
+  yuan,
+} from '../api';
 import { BASE } from './Home';
 import { Stars } from './Order';
 import { when } from './Orders';
@@ -12,7 +23,10 @@ import { PostCard, useSeen } from './Posts';
 const QTY_MAX = 99;
 const NOTE_MAX = 60;
 
-/** 店里：商品按分类列出，加减数量；选好了从底下拉出确认面板，选到店自提还是送货上门，提交 */
+/**
+ * 店里：能领的券、商品按分类列出，加减数量；选好了从底下拉出确认面板，选到店自提还是送货上门，提交。
+ * 领了的券下单时自动用省钱最多的一张（D-219），底栏和确认面板上先算好显示。
+ */
 export default function StorePage() {
   const id = Number(useParams().id);
   const [shop, reload, error] = useLoad(() => getShop(id), [id]);
@@ -29,6 +43,7 @@ export default function StorePage() {
   const chosen = (shop?.items ?? []).filter((p) => cart[p.id]);
   const count = chosen.reduce((n, p) => n + cart[p.id], 0);
   const total = chosen.reduce((n, p) => n + cart[p.id] * p.price_fen, 0);
+  const deal = bestCoupon(shop?.coupons ?? [], total);
   const add = (p: Product, d: number) =>
     setCart((c) => ({ ...c, [p.id]: Math.min(QTY_MAX, Math.max(0, (c[p.id] ?? 0) + d)) }));
 
@@ -62,6 +77,7 @@ export default function StorePage() {
                 </a>
               )}
             </div>
+            {shop.coupons.length > 0 && <CouponStrip coupons={shop.coupons} onClaimed={reload} />}
             {posts && posts.length > 0 && (
               <section>
                 <h2 className="sh-cat">店铺动态</h2>
@@ -145,8 +161,10 @@ export default function StorePage() {
       {count > 0 && (
         <div className="sh-bar">
           <span>
-            <b>{yuan(total)}</b>
-            <small>共 {count} 件</small>
+            <b>{yuan(total - deal.off)}</b>
+            <small>
+              共 {count} 件{deal.off > 0 && ` · 券已减 ${yuan(deal.off)}`}
+            </small>
           </span>
           <Button onClick={() => setConfirm(true)}>选好了</Button>
         </div>
@@ -156,6 +174,8 @@ export default function StorePage() {
           storeId={shop.id}
           lines={chosen.map((p) => ({ p, qty: cart[p.id] }))}
           total={total}
+          coupon={deal.coupon}
+          off={deal.off}
           onClose={() => setConfirm(false)}
         />
       )}
@@ -167,11 +187,16 @@ function Confirm({
   storeId,
   lines,
   total,
+  coupon,
+  off,
   onClose,
 }: {
   storeId: number;
   lines: { p: Product; qty: number }[];
   total: number;
+  /** 会自动用的券和减多少；没有能用的券是 null、0 */
+  coupon: StoreCoupon | null;
+  off: number;
   onClose: () => void;
 }) {
   const [mode, setMode] = useState<Mode>('pickup');
@@ -228,9 +253,15 @@ function Confirm({
               <span>{yuan(p.price_fen * qty)}</span>
             </li>
           ))}
+          {coupon && (
+            <li className="sh-off">
+              <span>优惠券 · {coupon.rule}</span>
+              <span>−{yuan(off)}</span>
+            </li>
+          )}
           <li className="sum">
-            <span>合计</span>
-            <span>{yuan(total)}</span>
+            <span>{coupon ? '实付' : '合计'}</span>
+            <span>{yuan(total - off)}</span>
           </li>
         </ul>
         <input
@@ -241,9 +272,50 @@ function Confirm({
           placeholder="备注（选填），如少放辣、放门口"
         />
         <Button block loading={busy} onClick={submit}>
-          提交订单 · {yuan(total)}
+          提交订单 · {yuan(total - off)}
         </Button>
       </div>
     </>
+  );
+}
+
+/** 店铺页顶上的券：点「领取」领一张，领了的写「已领」，下单自动用 */
+function CouponStrip({ coupons, onClaimed }: { coupons: StoreCoupon[]; onClaimed: () => void }) {
+  const [busy, setBusy] = useState<number | null>(null);
+  const toast = useToast();
+  const claim = (c: StoreCoupon) => {
+    setBusy(c.id);
+    claimCoupon(c.id)
+      .then(
+        () => {
+          toast('领到了，下单时自动用');
+          onClaimed();
+        },
+        (e: Error) => toast(e.message, 'err'),
+      )
+      .finally(() => setBusy(null));
+  };
+  return (
+    <section>
+      <h2 className="sh-cat">领券</h2>
+      <div className="sh-cps">
+        {coupons.map((c) => {
+          const label = c.mine === 'usable' ? '已领' : c.mine === 'used' ? '已用' : c.left === 0 ? '领完了' : '领取';
+          return (
+            <div key={c.id} className={`sh-cp${c.mine === 'none' ? '' : ' got'}`}>
+              <span className="sh-cp-tx">
+                <b>{c.rule}</b>
+                <small>
+                  {c.store === '全部门店' ? '各门店通用' : '本店专用'} · {md(c.end_on)}前有效
+                </small>
+              </span>
+              <button disabled={c.mine !== 'none' || c.left === 0 || busy === c.id} onClick={() => claim(c)}>
+                {label}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
