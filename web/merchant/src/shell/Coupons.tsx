@@ -17,6 +17,8 @@ const toFen = (yuan: string) => Math.round(Number(yuan || '0') * 100);
 const md = (iso: string) => `${Number(iso.slice(5, 7))}月${Number(iso.slice(8, 10))}日`;
 /** 还能领、还没开始、领完了的算「在发」，排上面 */
 const LIVE = ['active', 'pending', 'full'];
+/** 「鲜多多生鲜（东门店）」→「东门店」 */
+const short = (store: string) => store.match(/（(.+)）/)?.[1] ?? store;
 
 /**
  * 优惠券（D-219，docs/rules/shop.md「优惠券」）：店长发满减券、停发，店员只能看。
@@ -138,7 +140,7 @@ function CouponRow({ c, owner, onSaved }: { c: Coupon; owner: boolean; onSaved: 
         <span className="dm-tx">
           <b>{c.rule}</b>
           <small>
-            {c.store} · {md(c.start_on)}～{md(c.end_on)}
+            {short(c.store)} · 到 {md(c.end_on)}
           </small>
         </span>
         <span className="mc-cp-r">
@@ -150,6 +152,9 @@ function CouponRow({ c, owner, onSaved }: { c: Coupon; owner: boolean; onSaved: 
       </button>
       {open && (
         <div className="mc-edit">
+          <p className="mc-cp-when">
+            {c.store} · {md(c.start_on)}～{md(c.end_on)}
+          </p>
           <div className="mc-cp-nums">
             <span>
               <small>发了</small>

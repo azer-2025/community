@@ -723,16 +723,28 @@ input.mk-edit {
 }
 .mc-cp-two {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
   border-top: 0.5px solid var(--line);
 }
-.mk-f + .mc-cp-two,
 .mc-cp-two:first-child {
+  border-top: 0;
+}
+.mc-cp-two > .mk-f {
+  min-width: 0;
   border-top: 0;
 }
 .mc-cp-two + .mk-f {
   border-top: 0.5px solid var(--line);
+}
+.mc-cp-two input[type='date'] {
+  min-width: 0;
+  padding: 10px 8px;
+}
+.mc-cp-when {
+  margin: 12px 0 0;
+  font-size: calc(13px * var(--s));
+  color: var(--l2);
 }
 .mc-cp-preview {
   margin: 6px 0 4px;

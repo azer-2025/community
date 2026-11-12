@@ -306,8 +306,7 @@ function CouponStrip({ coupons, onClaimed }: { coupons: StoreCoupon[]; onClaimed
               <span className="sh-cp-tx">
                 <b>{c.rule}</b>
                 <small>
-                  {c.store === '全部门店' ? '' : `${c.store} · `}
-                  {md(c.end_on)}前有效
+                  {c.store === '全部门店' ? '各门店通用' : '本店专用'} · {md(c.end_on)}前有效
                 </small>
               </span>
               <button disabled={c.mine !== 'none' || c.left === 0 || busy === c.id} onClick={() => claim(c)}>
