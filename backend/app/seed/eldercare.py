@@ -20,7 +20,7 @@ from ..services.eldercare import NOTIFIED
 from ..services.tickets import create_ticket
 from ..timeutil import cn_date, cn_day_start
 
-REQUIRES = ("houses", "elders", "alerts", "medication", "staff", "tickets")
+REQUIRES = ("houses", "elders", "alerts", "medication", "staff")
 DEMO_BUILDING = "1栋"  # 和 routers/dev_demo.py 的演示楼一致
 
 
