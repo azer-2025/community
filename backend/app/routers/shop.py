@@ -1,6 +1,7 @@
 """AI 店长 · 销售数据导入（B2-56，docs/rules/shop.md）：店长上传收银系统导出的 Excel / CSV，先预览再导入。商户令牌，店长。
 
 一期不存原文件（file_id 为空），只存认出来的数据；要留原文件时再接对象存储。日报、补货、排班在 W3～W4。
+周边好店的订单（D-215）：今天的订单和汇总、接单 / 备好 / 完成 / 取消，店长、店员都能用，店员只看自己门店的。
 """
 
 import io
@@ -9,19 +10,22 @@ from datetime import date
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from openpyxl import Workbook
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..models.merchant import MerchantStore, MerchantUser
-from ..models.shop import ShopSalesPeriod
+from ..models.shop import ShopOrder, ShopSalesPeriod
 from ..rules.shop import FIELDS, FORMATS, IMPORT_MAX_MB
+from ..serial.shop import order_for_merchant
 from ..services import shop
 from ..services.merchant import require_merchant
 from ..timeutil import iso
 
 router = APIRouter(prefix="/api/merchant/shop", tags=["AI 店长"])
 owner = require_merchant("owner")
+anyone = require_merchant("owner", "clerk")
 PREVIEW_ROWS = 50
 
 
@@ -158,3 +162,33 @@ def periods(store_id: int, user: MerchantUser = Depends(owner), db: Session = De
         }
         for p in rows
     ]
+
+
+def _store_ids(user: MerchantUser) -> list[int]:
+    """店员只看自己门店的订单，店长看全部门店的。"""
+    return [user.store_id] if user.store_id else [s.id for s in user.merchant.stores]
+
+
+@router.get("/today")
+def today(user: MerchantUser = Depends(anyone), db: Session = Depends(get_db)):
+    """今天的订单（新的在前）、近 7 天每天的单数和营业额、今天的汇总。商户端经营页、接单管理、接单分析、日报都用它，
+    接单管理开着时每隔几秒拉一次。"""
+    data = shop.board(db, _store_ids(user))
+    return {**data, "orders": [order_for_merchant(o) for o in data["orders"]]}
+
+
+class ActIn(BaseModel):
+    reason: str = ""  # 取消订单的原因
+
+
+@router.post("/orders/{order_id}/{action}")
+def order_act(
+    order_id: int, action: str, body: ActIn, user: MerchantUser = Depends(anyone), db: Session = Depends(get_db)
+):
+    """action：accept 接单 / ready 备好了 / done 完成 / cancel 取消订单（要写原因）。别家、别的门店的单一律 404。"""
+    order = db.get(ShopOrder, order_id)
+    if not order or order.store_id not in _store_ids(user):
+        raise HTTPException(404, "没有这个订单")
+    shop.merchant_act(order, action, body.reason)
+    db.commit()
+    return order_for_merchant(order)

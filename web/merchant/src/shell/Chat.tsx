@@ -33,10 +33,11 @@ import {
 import { type ReactNode, type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
+import { dayLabel, fen } from './board';
 import { useHome } from './home';
 import { dailyReport } from './reportText';
 import { type Reply, replyFor, reviewOf, SUGGESTIONS } from './script';
-import { bizFor, greeting, initial, TONE, tone, useToast, yuan } from './ui';
+import { bizFor, greeting, initial, TONE, tone, useToast } from './ui';
 
 type Msg =
   | { id: number; role: 'me'; text: string }
@@ -60,11 +61,11 @@ export default function Chat() {
   const [more, setMore] = useState(false);
   const [share, setShare] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
-  const { me, shop, owner, demo } = useHome();
+  const { me, shop, owner, board } = useHome();
   const location = useLocation();
   const nav = useNavigate();
   /** 有待接单时菜单按钮上带个点，事情在抽屉「通知」里 */
-  const todo = !!demo?.orders.some((o) => o.status === 'new');
+  const todo = !!board?.orders.some((o) => o.status === 'new');
 
   useEffect(() => {
     const el = scroller.current;
@@ -90,19 +91,19 @@ export default function Chat() {
 
   const send = (text: string) => {
     const words = text.trim();
-    if (!words || !demo) return;
+    if (!words || !board) return;
     setMsgs((list) => [...list, { id: nextId(), role: 'me', text: words }]);
-    speak(replyFor(words, { shop, category: me.merchant.category, owner, demo }));
+    speak(replyFor(words, { shop, category: me.merchant.category, owner, board }));
   };
 
   // 从「技能」「数据」页点进来：替店长把那句话说出去，再把路由 state 清掉（刷新、返回不会再说一遍）
   const say = (location.state as { say?: string } | null)?.say;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: 只在带着 say 进来、演示数据读好时说一次，send 每次渲染都是新的
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 只在带着 say 进来、订单读好时说一次，send 每次渲染都是新的
   useEffect(() => {
-    if (!say || !demo) return;
+    if (!say || !board) return;
     send(say);
     nav('/', { replace: true, state: null });
-  }, [say, demo]);
+  }, [say, board]);
 
   return (
     <DrawerFrame open={drawer} setOpen={setDrawer}>
@@ -252,18 +253,19 @@ function Message({ m, onShare }: { m: Msg; onShare: (text: string) => void }) {
   );
 }
 
-/** 近 7 天接单柱状图（演示数据），今天那根是实色 */
+/** 近 7 天接单柱状图（周边好店的订单），今天那根是实色 */
 export function WeekBars() {
-  const { demo } = useHome();
-  if (!demo) return null;
-  const max = Math.max(...demo.week.map((d) => d.orders), 1);
+  const { board } = useHome();
+  if (!board) return null;
+  const week = board.week;
+  const max = Math.max(...week.map((d) => d.orders), 1);
   return (
     <div className="mc-bars">
-      {demo.week.map((d, i) => (
-        <div key={d.day} className={`mc-bar${i === demo.week.length - 1 ? ' on' : ''}`}>
+      {week.map((d, i) => (
+        <div key={d.day} className={`mc-bar${i === week.length - 1 ? ' on' : ''}`}>
           <small>{d.orders}</small>
           <i style={{ height: `${Math.max(6, (d.orders / max) * 100)}%` }} />
-          <span>{i === demo.week.length - 1 ? '今天' : d.day}</span>
+          <span>{i === week.length - 1 ? '今天' : dayLabel(d.day)}</span>
         </div>
       ))}
     </div>
@@ -271,8 +273,8 @@ export function WeekBars() {
 }
 
 function WeekCard() {
-  const { demo } = useHome();
-  if (!demo) return null;
+  const { board } = useHome();
+  if (!board) return null;
   return (
     <div className="dm-card mc-card">
       <div className="dm-album-h">
@@ -281,7 +283,7 @@ function WeekCard() {
         </span>
         <span className="dm-tx">
           <b>近 7 天接单</b>
-          <small>演示数据</small>
+          <small>周边好店的订单</small>
         </span>
       </div>
       <WeekBars />
@@ -290,10 +292,10 @@ function WeekCard() {
 }
 
 function ReportCard() {
-  const { shop, demo } = useHome();
+  const { shop, board } = useHome();
   const toast = useToast();
-  if (!demo) return null;
-  const text = dailyReport(shop, demo);
+  if (!board) return null;
+  const text = dailyReport(shop, board);
   return (
     <div className="dm-card mc-card">
       <pre className="mc-report">{text}</pre>
@@ -315,8 +317,8 @@ function ReportCard() {
 
 function ReviewCard() {
   const toast = useToast();
-  const { me, demo } = useHome();
-  const text = reviewOf(me.merchant.category, demo?.stats.top[0]?.name).reply;
+  const { me, board } = useHome();
+  const text = reviewOf(me.merchant.category, board?.stats.top[0]?.name).reply;
   return (
     <div className="dm-card mc-card">
       <div className="dm-album-h">
@@ -719,7 +721,7 @@ interface Contents {
 
 function DrawerBody({ open, close }: { open: boolean; close: () => void }) {
   const nav = useNavigate();
-  const { me, shop, owner, demo, openSettings } = useHome();
+  const { me, shop, owner, board, boardError, openSettings } = useHome();
   const [drafts, setDrafts] = useState<number | { error: string } | null>(null);
   const go = (to: string) => {
     close();
@@ -736,14 +738,21 @@ function DrawerBody({ open, close }: { open: boolean; close: () => void }) {
   }, [open, owner]);
 
   const notices: Notice[] = [];
-  if (demo) {
-    const fresh = demo.orders.filter((o) => o.status === 'new');
+  if (boardError)
+    notices.push({
+      key: 'orders-error',
+      icon: <ShoppingBag size={20} strokeWidth={1.7} />,
+      title: '订单没读出来',
+      sub: boardError,
+    });
+  if (board) {
+    const fresh = board.orders.filter((o) => o.status === 'new');
     if (fresh.length > 0)
       notices.push({
         key: 'orders',
         icon: <ShoppingBag size={20} strokeWidth={1.7} />,
         title: `${fresh.length} 单待接单`,
-        sub: `${fresh[0].items.map((x) => x.name).join('、')} · 演示数据`,
+        sub: `${fresh[0].no} · ${fresh[0].items.map((x) => x.name).join('、')}`,
         dot: true,
         go: () => go('/orders'),
       });
@@ -751,7 +760,7 @@ function DrawerBody({ open, close }: { open: boolean; close: () => void }) {
       key: 'report',
       icon: <FileText size={20} strokeWidth={1.7} />,
       title: '今天的经营日报写好了',
-      sub: `${demo.stats.orders} 单 · ${yuan(demo.stats.revenue)} · 演示数据`,
+      sub: `${board.stats.orders} 单 · ${fen(board.stats.revenue_fen)}`,
       go: () => go('/report'),
     });
   }
@@ -786,9 +795,9 @@ function DrawerBody({ open, close }: { open: boolean; close: () => void }) {
 
       <div className="dm-dg">
         <b>通知</b>
-        {demo && <span>{notices.length} 条</span>}
+        {(board || boardError) && <span>{notices.length} 条</span>}
       </div>
-      {demo ? (
+      {board || boardError ? (
         notices.map((n) => (
           <button key={n.key} className="dm-dn" onClick={n.go} disabled={!n.go}>
             <span className="dm-dn-i">{n.icon}</span>
