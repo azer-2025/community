@@ -129,6 +129,9 @@
 | 家庭账本（D-131） | `/api/ledger` | A | `backend/app/routers/ledger.py` |
 | 营养菜谱（D-131） | `/api/recipes` | A | `backend/app/routers/recipes.py` |
 | 宠物管家（D-131） | `/api/pets` | A | `backend/app/routers/pets.py` |
+| 邻里闲置 | `/api/swap` | A | `backend/app/routers/swap.py` |
+| 证件照 | `/api/idphoto` | A | `backend/app/routers/idphoto.py` |
+| 家族回忆录 | `/api/memoir` | A | `backend/app/routers/memoir.py` |
 
 ## 请求与返回示例
 
