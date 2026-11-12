@@ -92,3 +92,13 @@ docker compose exec -T -w /app/backend -e PYTHONPATH=/app/backend app python -m 
 ```
 
 两个域都没有数据时才灌，重复跑不会重复灌。目录不在时只灌求助和不带照片的店铺。
+
+## 周边好店、AI 店长、营销内容的演示数据（D-215、D-216）
+
+库是在加订单、经营报告、营销推送这些表之前灌的演示数据时（测试服务器就是），补灌：
+
+```bash
+docker compose exec -T -w /app/backend -e PYTHONPATH=/app/backend app python -m app.seed.shop
+```
+
+补上后加的两家商户（好邻居便利店、周记卤味）和门店缺的商品；还没有订单的门店灌近 5 周订单；收银数据、营销内容整个没有时才灌；最近 3 天的 8 点推送推过的不重推。重复跑不会重复灌。
