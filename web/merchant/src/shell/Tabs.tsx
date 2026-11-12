@@ -1,6 +1,5 @@
 import {
   BadgeCheck,
-  ChartColumn,
   ChevronRight,
   ClipboardList,
   FileSpreadsheet,
@@ -18,9 +17,10 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
 import { Imports, Today } from './Analysis';
+import { countOf, fen, trend } from './board';
 import { useHome } from './home';
 import { LargeTitle } from './Layout';
-import { type BizItem, bizFor, initial, TONE, tone, useToast, yuan } from './ui';
+import { type BizItem, bizFor, initial, TONE, tone, useToast } from './ui';
 
 const TABS = [
   { to: '/', icon: Sparkles, label: '首页', end: true },
@@ -190,7 +190,7 @@ export function Biz() {
 
 /** 我的：店铺和账号在顶上，下面是四个数（点了直接去办）、今日营业额卡、常用入口和设置 */
 export function Mine() {
-  const { me, shop, owner, demo, openSettings } = useHome();
+  const { me, shop, owner, board, openSettings } = useHome();
   const nav = useNavigate();
   const toast = useToast();
   const [drafts, setDrafts] = useState<number | null>(null);
@@ -203,9 +203,9 @@ export function Mine() {
     );
   }, [owner]);
 
-  const fresh = demo ? demo.orders.filter((o) => o.status === 'new').length : undefined;
+  const fresh = board ? countOf(board, 'new') : undefined;
   const stats: { label: string; value: string | undefined; go: () => void; hot?: boolean }[] = [
-    { label: '今日订单', value: demo ? String(demo.stats.orders) : undefined, go: () => nav('/orders') },
+    { label: '今日订单', value: board ? String(board.stats.orders) : undefined, go: () => nav('/orders') },
     { label: '待接单', value: fresh === undefined ? undefined : String(fresh), hot: !!fresh, go: () => nav('/orders') },
     owner
       ? {
@@ -215,7 +215,7 @@ export function Mine() {
         }
       : {
           label: '备货中',
-          value: demo ? String(demo.orders.filter((o) => o.status === 'making').length) : undefined,
+          value: board ? String(countOf(board, 'making')) : undefined,
           go: () => nav('/orders'),
         },
     { label: '门店', value: String(me.merchant.store_list.length), go: () => toast('演示版：门店管理还没接入') },
@@ -257,27 +257,21 @@ export function Mine() {
 
         <div className="dm-me-pts">
           <div className="dm-me-pts-h">
-            <small>今日营业额 · 演示数据</small>
+            <small>今日营业额 · 周边好店</small>
             <button onClick={() => nav('/analysis')}>
               分析
               <ChevronRight size={14} />
             </button>
           </div>
           <div className="dm-me-pts-n">
-            <b>{demo ? yuan(demo.stats.revenue) : '–'}</b>
-            <span>{demo ? `${demo.stats.orders} 单，客单价 ${yuan(demo.stats.avg)}` : ''}</span>
+            <b>{board ? fen(board.stats.revenue_fen) : '–'}</b>
+            <span>{board ? `${board.stats.orders} 单，客单价 ${fen(board.stats.avg_fen)}` : ''}</span>
           </div>
           <div className="dm-me-pts-bar">
             <i />
           </div>
           <div className="dm-me-pts-f">
-            <span>
-              {demo
-                ? demo.stats.vsYesterday >= 0
-                  ? `比昨天多 ${demo.stats.vsYesterday}%`
-                  : `比昨天少 ${-demo.stats.vsYesterday}%`
-                : ''}
-            </span>
+            <span>{board ? trend(board.stats.vs_yesterday) : ''}</span>
             <button onClick={() => nav('/report')}>看日报</button>
           </div>
         </div>

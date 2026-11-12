@@ -1,7 +1,7 @@
 """邻里社区（帖子、求助、评论、点赞收藏、举报、求助私信、积分）与附近商圈（店铺主页、到店买单、消费后评价）。D-118。
 
 Revision ID: 0025
-Revises: 0024
+Revises: 0027
 Create Date: 2026-11-11 08:09:13.339935
 
 """
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0025"
-down_revision: str | Sequence[str] | None = "0024"
+down_revision: str | Sequence[str] | None = "0027"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

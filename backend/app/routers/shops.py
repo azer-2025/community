@@ -1,0 +1,218 @@
+"""周边好店 · 居民端（B，D-215，docs/rules/shop.md「下单」）：附近的店、店里的商品、下单、我的订单、取消。居民令牌。
+
+一期不在线付款，到店自提时付、送到时付；线上付款等 A 的支付（A2-45～A2-47）合并后接。
+商户发布的营销内容（D-216，docs/rules/marketing.md）：店铺动态、推给我的、「接收周边商户消息」开关、浏览点击统计。
+"""
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session
+
+from ..db import get_db
+from ..deps import current_resident
+from ..models.houses import Resident
+from ..models.marketing import MarketingContent, MarketingPush
+from ..models.merchant import Merchant, MerchantStore
+from ..models.shop import ShopOrder, ShopProduct
+from ..rules.marketing import EVENTS, SHOW_FROM
+from ..rules.merchant import STATUS as MERCHANT_STATUS
+from ..serial.marketing import post_for_resident
+from ..serial.shop import order_for_resident, product_for_resident, store_for_resident
+from ..services import marketing, shop
+from ..timeutil import iso
+
+router = APIRouter(prefix="/api/resident/shops", tags=["周边好店"])
+MINE_LIMIT = 30
+POSTS_LIMIT = 30
+
+
+def _store(db: Session, store_id: int) -> MerchantStore:
+    store = db.get(MerchantStore, store_id)
+    if not shop.usable_store(store):
+        raise HTTPException(404, "没有这家店")
+    return store
+
+
+@router.get("")
+def stores(_: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """已通过审核的商户的门店；能下单的排前面。"""
+    counts = dict(
+        db.execute(
+            select(ShopProduct.store_id, func.count())
+            .where(ShopProduct.active, ShopProduct.price_fen.is_not(None))
+            .group_by(ShopProduct.store_id)
+        ).all()
+    )
+    rows = [s for s in db.scalars(select(MerchantStore).order_by(MerchantStore.id)) if shop.usable_store(s)]
+    out = [store_for_resident(s, shop.open_now(s), counts.get(s.id, 0)) for s in rows]
+    return sorted(out, key=lambda x: (not x["open_now"], x["products"] == 0))
+
+
+@router.get("/orders")
+def my_orders(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """我下过的单，新的在前，最多 30 条。"""
+    rows = db.scalars(
+        select(ShopOrder).where(ShopOrder.resident_id == me.id).order_by(ShopOrder.created_at.desc()).limit(MINE_LIMIT)
+    )
+    return [order_for_resident(o) for o in rows]
+
+
+def _mine(db: Session, me: Resident, order_id: int) -> ShopOrder:
+    order = db.get(ShopOrder, order_id)
+    if not order or order.resident_id != me.id:
+        raise HTTPException(404, "没有这个订单")
+    return order
+
+
+@router.get("/orders/{order_id}")
+def my_order(order_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    return order_for_resident(_mine(db, me, order_id))
+
+
+@router.post("/orders/{order_id}/cancel")
+def cancel(order_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    order = _mine(db, me, order_id)
+    shop.resident_cancel(order)
+    db.commit()
+    return order_for_resident(order)
+
+
+# ---------- 商户发布的内容（B5-52）、推送（B4-54）、浏览点击（B5-53） ----------
+
+
+def _published(store_id: int | None = None):
+    """已发布、商户能正常使用的内容。store_id：这家门店的，加上同一商户发给全部门店的。"""
+    usable = [k for k, v in MERCHANT_STATUS.items() if v[2]]
+    q = (
+        select(MarketingContent)
+        .join(Merchant, Merchant.id == MarketingContent.merchant_id)
+        .where(MarketingContent.status.in_(SHOW_FROM), Merchant.status.in_(usable))
+    )
+    if store_id is not None:
+        store = select(MerchantStore.merchant_id).where(MerchantStore.id == store_id).scalar_subquery()
+        q = q.where(
+            or_(
+                MarketingContent.store_id == store_id,
+                (MarketingContent.store_id.is_(None)) & (MarketingContent.merchant_id == store),
+            )
+        )
+    return q.order_by(MarketingContent.published_at.desc(), MarketingContent.id.desc())
+
+
+def _post(db: Session, c: MarketingContent) -> dict:
+    name = db.get(MerchantStore, c.store_id).name if c.store_id else db.get(Merchant, c.merchant_id).name
+    store_id = c.store_id or db.scalar(
+        select(MerchantStore.id).where(MerchantStore.merchant_id == c.merchant_id).order_by(MerchantStore.id)
+    )
+    return {**post_for_resident(c, name, marketing.image_links(db, c)), "store_id": store_id}
+
+
+@router.get("/posts")
+def posts(store_id: int | None = None, _: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """商户发布的内容，新的在前，最多 30 条；带 store_id 只看这家店的。"""
+    if store_id is not None:
+        _store(db, store_id)
+    return [_post(db, c) for c in db.scalars(_published(store_id).limit(POSTS_LIMIT))]
+
+
+def _visible(db: Session, content_id: int) -> MarketingContent:
+    c = db.get(MarketingContent, content_id)
+    if not marketing.visible(db, c):
+        raise HTTPException(404, "这条内容已经下架了")
+    return c
+
+
+@router.get("/posts/{content_id}")
+def post(content_id: int, _: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    return _post(db, _visible(db, content_id))
+
+
+class SeenIn(BaseModel):
+    ids: list[int] = Field(default_factory=list, max_length=POSTS_LIMIT)
+
+
+@router.post("/posts/seen")
+def seen(body: SeenIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """页面上露出来的内容各记一次浏览（同一天同一条只记一次）；下架了的跳过。"""
+    counted = 0
+    for cid in dict.fromkeys(body.ids):
+        c = db.get(MarketingContent, cid)
+        if marketing.visible(db, c):
+            counted += marketing.record(db, c, me, "view")
+    db.commit()
+    return {"counted": counted}
+
+
+@router.post("/posts/{content_id}/{kind}")
+def event(content_id: int, kind: str, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """记一次浏览或点击（view / click）。点开推给我的内容时也把推送标成已打开。"""
+    if kind not in EVENTS:
+        raise HTTPException(404, "只记浏览和点击")
+    counted = marketing.record(db, _visible(db, content_id), me, kind)
+    db.commit()
+    return {"counted": counted}
+
+
+@router.get("/inbox")
+def inbox(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """推给我的商户消息，新的在前，最多 30 条；下架了的不再显示。"""
+    rows = db.execute(
+        select(MarketingPush, MarketingContent)
+        .join(MarketingContent, MarketingContent.id == MarketingPush.content_id)
+        .where(MarketingPush.resident_id == me.id)
+        .order_by(MarketingPush.created_at.desc())
+        .limit(MINE_LIMIT)
+    ).all()
+    return [
+        {**_post(db, c), "pushed_at": iso(p.created_at), "opened": p.opened_at is not None}
+        for p, c in rows
+        if marketing.visible(db, c)
+    ]
+
+
+class OptinIn(BaseModel):
+    on: bool
+
+
+@router.get("/subscribe")
+def subscription(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """「接收周边商户消息」开关，默认关（B4-54）。"""
+    return {"on": marketing.optin_of(db, me)}
+
+
+@router.put("/subscribe")
+def subscribe(body: OptinIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    marketing.set_optin(db, me, body.on)
+    db.commit()
+    return {"on": body.on}
+
+
+@router.get("/{store_id}")
+def store(store_id: int, _: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    s = _store(db, store_id)
+    products = shop.products_for_sale(db, s.id)
+    return {
+        **store_for_resident(s, shop.open_now(s), len(products)),
+        "items": [product_for_resident(p) for p in products],
+    }
+
+
+class LineIn(BaseModel):
+    product_id: int
+    qty: int
+
+
+class OrderIn(BaseModel):
+    items: list[LineIn] = Field(default_factory=list)
+    mode: str
+    note: str = ""
+
+
+@router.post("/{store_id}/orders", status_code=201)
+def place(store_id: int, body: OrderIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    order = shop.place_order(
+        db, me, _store(db, store_id), [(x.product_id, x.qty) for x in body.items], body.mode, body.note
+    )
+    db.commit()
+    return order_for_resident(order)

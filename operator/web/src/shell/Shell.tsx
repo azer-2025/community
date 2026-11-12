@@ -1,47 +1,32 @@
-import {
-  Bell,
-  ChevronDown,
-  ChevronRight,
-  KeyRound,
-  LogOut,
-  Maximize,
-  PanelLeftClose,
-  PanelLeftOpen,
-  RotateCw,
-  Search,
-  Sparkles,
-  X,
-} from 'lucide-react';
+import { ChevronDown, ChevronRight, KeyRound, LogOut, Search, Sparkles } from 'lucide-react';
 import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { api } from '../api/client';
 import { Field, Modal, useAction } from '../components/ui';
-import { findPage, HOME, type MenuNode, sectionsFor } from '../nav';
+import { findPage, type MenuNode, sectionsFor } from '../nav';
 import { useSession } from '../session';
 import AiDrawer from './AiDrawer';
+import BrandMark from './BrandMark';
 import Palette from './Palette';
 
-const MINI_KEY = 'hys-op-side-mini';
-const TABS_KEY = 'hys-op-tabs';
 const AI_KEY = 'hys-op-ai-open';
 
-/** 登录后的外壳：左侧菜单、顶栏、页签栏、页面区、右侧推送式 AI 抽屉。 */
-export default function Shell({ children }: { children: (refreshKey: number) => ReactNode }) {
+/**
+ * 登录后的外壳，和物业管理后台（web/admin）同一个样子：
+ * 左侧菜单（分组小标题 + 可折叠的二级菜单）、顶栏（当前位置、搜索、AI 助手、头像）、页面区、右侧推送式 AI 抽屉。
+ */
+export default function Shell({ children }: { children: ReactNode }) {
   const { me, logout } = useSession();
   const { pathname } = useLocation();
-  const navigate = useNavigate();
   const sections = sectionsFor(me.modules);
   const menu = sections.flatMap((s) => s.items);
-  const [mini, setMini] = useStored(MINI_KEY, false);
   const [aiOpen, setAiOpen] = useStored(AI_KEY, false);
-  const [refresh, setRefresh] = useState(0);
   const [palette, setPalette] = useState(false);
   const [changing, setChanging] = useState(false);
   const [alerts, setAlerts] = useState(0);
-  const tabs = useTabs(pathname);
   const page = findPage(pathname);
 
-  // 顶栏铃铛：未处理告警数，每 30 秒刷新
+  // 合规管理菜单上的红点：未处理告警数，每 30 秒刷新
   useEffect(() => {
     if (!me.modules.includes('risk')) return;
     let alive = true;
@@ -74,64 +59,41 @@ export default function Shell({ children }: { children: (refreshKey: number) => 
   }, [aiOpen, setAiOpen]);
 
   return (
-    <div className={`app${mini ? ' mini' : ''}`}>
+    <div className="app">
       <aside className="side">
-        <div className="logo">
-          <span className="logo-mark" aria-hidden>
-            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinejoin="round">
-              <path d="M5 19V10l7-5 7 5v9" />
-              <path d="M10 19v-5h4v5" />
-            </svg>
-          </span>
+        <div className="brand">
+          <BrandMark />
           <div>
-            <strong>汉阳澍运营平台</strong>
-            <small>数字社区运营方 · 全项目统筹</small>
+            <strong>汉阳澍社区</strong>
+            <small>运营管理后台</small>
           </div>
         </div>
         <nav className="menu" aria-label="主菜单">
           {sections.map((s) => (
-            <div className="menu-section" key={s.title}>
-              <div className="menu-section-title">{s.title}</div>
+            <div className="nav-section" key={s.title}>
+              <div className="nav-title">{s.title}</div>
               {s.items.map((m) => (
-                <MenuGroup key={m.key} node={m} pathname={pathname} mini={mini} badge={m.key === 'risk' ? alerts : 0} />
+                <MenuGroup key={m.key} node={m} pathname={pathname} badge={m.key === 'risk' ? alerts : 0} />
               ))}
             </div>
           ))}
         </nav>
-        <div className="side-foot">独立原型 · 演示数据</div>
       </aside>
 
       <div className="work">
         <header className="topbar">
-          <button className="icon-btn" title={mini ? '展开菜单' : '收起菜单'} onClick={() => setMini(!mini)}>
-            {mini ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
-          </button>
-          <button className="icon-btn" title="刷新当前页" onClick={() => setRefresh((r) => r + 1)}>
-            <RotateCw size={17} />
-          </button>
-          <nav className="crumbs grow" aria-label="当前位置">
+          <nav className="crumbs" aria-label="当前位置">
             {page?.group && (
-              <>
-                <span>{page.group}</span>
-                <ChevronRight size={14} />
-              </>
+              <span>
+                {page.group}
+                <ChevronRight size={14} aria-hidden />
+              </span>
             )}
             <span className="here">{page?.label ?? ''}</span>
           </nav>
-          <button className="top-search" onClick={() => setPalette(true)}>
-            <Search size={15} />
-            搜索页面、智能体
-            <kbd>Ctrl K</kbd>
+          <button className="icon-btn" title="搜索页面、智能体（Ctrl K）" onClick={() => setPalette(true)}>
+            <Search size={17} />
           </button>
-          <button className="icon-btn" title="全屏" onClick={() => document.documentElement.requestFullscreen?.()}>
-            <Maximize size={17} />
-          </button>
-          {me.modules.includes('risk') && (
-            <button className="icon-btn" title={`未处理告警 ${alerts} 条`} onClick={() => navigate('/risk/alerts')}>
-              <Bell size={18} />
-              {alerts > 0 && <span className="dot">{alerts}</span>}
-            </button>
-          )}
           <button
             className={`ai-btn${aiOpen ? ' on' : ''}`}
             aria-expanded={aiOpen}
@@ -144,39 +106,9 @@ export default function Shell({ children }: { children: (refreshKey: number) => 
           </button>
           <UserMenu onPassword={() => setChanging(true)} onLogout={logout} />
         </header>
-        <div className="tabsbar" role="tablist" aria-label="已打开的页面">
-          {tabs.list.map((t) => (
-            <div
-              key={t.path}
-              role="tab"
-              tabIndex={0}
-              aria-selected={t.path === pathname}
-              className={`tab${t.path === pathname ? ' on' : ''}`}
-              onClick={() => navigate(t.path)}
-              onKeyDown={(e) => e.key === 'Enter' && navigate(t.path)}
-            >
-              {t.label}
-              {t.path !== HOME.path && (
-                <button
-                  type="button"
-                  className="x"
-                  tabIndex={-1}
-                  aria-label={`关闭 ${t.label}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    const next = tabs.close(t.path);
-                    if (t.path === pathname) navigate(next);
-                  }}
-                >
-                  <X size={12} />
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
         <div className="work-body">
           <main className="main">
-            <div className="main-scroll">{children(refresh)}</div>
+            <div className="main-scroll">{children}</div>
           </main>
           <AiDrawer open={aiOpen} onClose={() => setAiOpen(false)} />
         </div>
@@ -187,18 +119,7 @@ export default function Shell({ children }: { children: (refreshKey: number) => 
   );
 }
 
-function MenuGroup({
-  node,
-  pathname,
-  mini,
-  badge,
-}: {
-  node: MenuNode;
-  pathname: string;
-  mini: boolean;
-  badge: number;
-}) {
-  const navigate = useNavigate();
+function MenuGroup({ node, pathname, badge }: { node: MenuNode; pathname: string; badge: number }) {
   const active = node.path ? pathname === node.path : !!node.children?.some((c) => pathname.startsWith(c.path));
   const [open, setOpen] = useState(active);
   useEffect(() => {
@@ -208,12 +129,10 @@ function MenuGroup({
   if (node.path)
     return (
       <div className="menu-group">
-        <NavLink
-          to={node.path}
-          className={`menu-item leaf${active ? ' on' : ''}`}
-          title={mini ? node.label : undefined}
-        >
-          <Icon size={18} />
+        <NavLink to={node.path} className={`menu-item leaf${active ? ' on' : ''}`} title={node.label}>
+          <i className="nav-ic">
+            <Icon size={17} strokeWidth={1.9} />
+          </i>
           <span className="label">{node.label}</span>
         </NavLink>
       </div>
@@ -223,10 +142,12 @@ function MenuGroup({
       <button
         className={`menu-item${active ? ' on' : ''}`}
         aria-expanded={open}
-        title={mini ? node.label : undefined}
-        onClick={() => (mini ? navigate(node.children?.[0].path ?? '/') : setOpen(!open))}
+        title={node.label}
+        onClick={() => setOpen(!open)}
       >
-        <Icon size={18} />
+        <i className="nav-ic">
+          <Icon size={17} strokeWidth={1.9} />
+        </i>
         <span className="label">{node.label}</span>
         {badge > 0 && <span className="menu-badge">{badge}</span>}
         <ChevronDown size={15} className="menu-caret" />
@@ -354,33 +275,4 @@ function useStored(key: string, initial: boolean) {
     setV(x);
   };
   return [v, set] as const;
-}
-
-/** 页签：打开过的页面，记在本机；首页（全局看板）固定不能关。 */
-function useTabs(pathname: string) {
-  const [list, setList] = useState<{ path: string; label: string }[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(TABS_KEY) ?? '[]');
-    } catch {
-      return [];
-    }
-  });
-  useEffect(() => {
-    const page = findPage(pathname);
-    setList((l) => {
-      let next = l.some((t) => t.path === HOME.path) ? l : [HOME, ...l];
-      if (page && !next.some((t) => t.path === pathname))
-        next = [...next, { path: pathname, label: page.label }].slice(-12);
-      localStorage.setItem(TABS_KEY, JSON.stringify(next));
-      return next;
-    });
-  }, [pathname]);
-  const close = (path: string) => {
-    const i = list.findIndex((t) => t.path === path);
-    const next = list.filter((t) => t.path !== path);
-    setList(next);
-    localStorage.setItem(TABS_KEY, JSON.stringify(next));
-    return (next[i - 1] ?? next[0] ?? HOME).path;
-  };
-  return { list, close };
 }

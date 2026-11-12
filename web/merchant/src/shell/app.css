@@ -4835,3 +4835,27 @@ i.mc-kpi {
   align-items: center;
   gap: 3px;
 }
+
+/* 接单管理（D-215）：取货方式图标、备注、取消原因面板 */
+.mc-ord-who {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.mc-ord-who svg {
+  flex: none;
+  color: var(--l2);
+}
+.dm-tk .mc-ord-note {
+  display: block;
+  margin-top: 2px;
+  color: var(--l2);
+}
+.mc-cancel-rs {
+  margin: 18px 16px 0;
+}
+.mc-cancel-no {
+  display: flex;
+  margin: 12px 16px 0;
+  width: calc(100% - 32px);
+}

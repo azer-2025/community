@@ -10,6 +10,7 @@ import {
   Megaphone,
   MessageSquareReply,
   PackageSearch,
+  PencilLine,
   Store,
   Tag,
   TicketPercent,
@@ -69,7 +70,7 @@ export const BIZ_GROUPS: BizGroup[] = [
       { name: 'AI 营销', icon: Megaphone, color: TONE.orange, live: true, to: '/marketing', pin: true, owner: true },
       { name: '优惠券', icon: TicketPercent, color: TONE.red, live: false },
       { name: '海报设计', icon: ImageIcon, color: TONE.purple, live: false },
-      { name: '周边好店', icon: Store, color: TONE.teal, live: false },
+      { name: '周边好店', icon: Store, color: TONE.teal, live: true, to: '/marketing?tab=published', owner: true },
     ],
   },
   {
@@ -83,12 +84,13 @@ export const BIZ_GROUPS: BizGroup[] = [
   },
   {
     name: '数据与报告',
-    desc: 'AI 帮你看接单数据、写经营报告',
+    desc: 'AI 帮你看经营数据、写日报周报月报',
     items: [
       { name: '接单分析', icon: ChartColumn, color: TONE.indigo, live: true, to: '/analysis', pin: true },
       { name: '经营报告', icon: FileText, color: TONE.blue, live: true, to: '/report', pin: true },
       { name: '销售数据', icon: FileSpreadsheet, color: TONE.green, live: true, to: '/sales', pin: true, owner: true },
-      { name: '补货建议', icon: PackageSearch, color: TONE.brown, live: false },
+      { name: '手工录销售', icon: PencilLine, color: TONE.teal, live: true, to: '/manual', owner: true },
+      { name: '补货建议', icon: PackageSearch, color: TONE.brown, live: true, to: '/goods', owner: true },
     ],
   },
   {
@@ -97,8 +99,8 @@ export const BIZ_GROUPS: BizGroup[] = [
     items: [
       { name: '商品管理', icon: Tag, color: TONE.yellow, live: false },
       { name: '门店与店员', icon: UsersRound, color: TONE.teal, live: false },
-      { name: '库存', icon: Boxes, color: TONE.brown, live: false },
-      { name: '排班', icon: UserRound, color: TONE.pink, live: false },
+      { name: '库存', icon: Boxes, color: TONE.brown, live: true, to: '/goods', owner: true },
+      { name: '排班', icon: UserRound, color: TONE.pink, live: true, to: '/staffing', owner: true },
     ],
   },
 ];

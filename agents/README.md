@@ -11,6 +11,7 @@ agents/
   home-butler/        # W5：家庭管家智能体（入口：报修 / 查进度 / 通知 / 活动报名）
   study-buddy/        # 成长伙伴：儿童模式陪孩子做题，讲思路不给答案（B1-54 提示词初稿，B3-50 讲题智能体）
   marketing-copy/     # 营销文案：商户端按朋友圈、小红书、抖音脚本写宣传文案（B1-55 提示词初稿，B2-58 文案生成接口）
+  shop-manager/       # AI 店长：商户端首页对话，查经营报告、爆品、补货、排班（B4-49，工具在 hys-shop，D-216）
   drawing/            # AI 绘画的生图提示词，不是对话智能体，没有 agent.toml（B1-53 卡通头像风格）
   knowledge/          # W2：物业 FAQ 问答对（≥100 条，标出处）
   evals/              # 评测集，一个智能体一个 TOML 文件，格式见 evals/README.md（B1-16，D-018）

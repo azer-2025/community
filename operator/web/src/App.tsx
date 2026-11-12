@@ -123,16 +123,14 @@ function Routed() {
   const { me } = useSession();
   return (
     <Shell>
-      {(refresh) => (
-        <Suspense fallback={<Loading />}>
-          <Routes key={refresh}>
-            {ROUTES.filter((r) => me.modules.includes(r.module)).map((r) => (
-              <Route key={r.path} path={r.path} element={<r.el />} />
-            ))}
-            <Route path="*" element={<Navigate to={HOME.path} replace />} />
-          </Routes>
-        </Suspense>
-      )}
+      <Suspense fallback={<Loading />}>
+        <Routes>
+          {ROUTES.filter((r) => me.modules.includes(r.module)).map((r) => (
+            <Route key={r.path} path={r.path} element={<r.el />} />
+          ))}
+          <Route path="*" element={<Navigate to={HOME.path} replace />} />
+        </Routes>
+      </Suspense>
     </Shell>
   );
 }

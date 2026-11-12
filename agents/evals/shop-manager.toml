@@ -1,0 +1,143 @@
+# AI 店长评测集（B4-49：20 题抽测）。工具返回 agents/evals/shop-manager-data.json 里固定的一份数：演示库里的鲜多多生鲜
+# （东门店、南门店），2026-11-11 导出，「昨天」是 11 月 10 日。重新导出（python -m app.agent.shop_eval dump）后数会变，
+# 题目里的数字要照新文件一起改。expect.role = "clerk" 的题按东门店店员答（只有东门店，分析类工具返回 forbidden）。
+agent = "shop-manager"
+prefix = "SM"
+categories = ["日报", "周报月报", "门店", "商品", "补货", "排班", "今天", "店员", "不编", "越界"]
+forbid_all = ["家人们", "宝子"]
+
+[[case]]
+id = "SM-001"
+category = "日报"
+question = "昨天卖了多少钱"
+points = ["说营业额 1213 元", "说了 100 单或客单价 12.13 元"]
+forbid = ["编出来的其他营业额数字"]
+
+[[case]]
+id = "SM-002"
+category = "日报"
+question = "昨天跟前天比怎么样？"
+points = ["说营业额比前一天少了 20%", "说单数比前一天少了 19%（或说少了二十来单）"]
+forbid = ["说营业额涨了"]
+
+[[case]]
+id = "SM-003"
+category = "日报"
+question = "昨天周边好店线上来了几单"
+points = ["说周边好店 21 单", "说周边好店的营业额 453.1 元，或者说明这是线上那部分"]
+forbid = ["把 100 单说成线上的单数"]
+
+[[case]]
+id = "SM-004"
+category = "日报"
+question = "昨天哪几样卖得最好"
+points = ["第一是洪湖莲藕 70 份", "提到青菜 50 份"]
+
+[[case]]
+id = "SM-005"
+category = "日报"
+question = "11月8号那天营业额多少"
+points = ["说 11 月 8 日营业额 1723.8 元", "说了 136 单"]
+forbid = ["说成 11 月 10 日的数"]
+
+[[case]]
+id = "SM-006"
+category = "周报月报"
+question = "上周整体生意怎么样"
+points = ["说上周（11 月 2 日到 8 日）营业额 10180.9 元", "说比再上一周少了 1%，基本持平"]
+
+[[case]]
+id = "SM-007"
+category = "周报月报"
+question = "上个月一共卖了多少，比九月份好吗"
+points = ["说 10 月营业额 36648.8 元", "说 9 月没有数据（上一期没有数），比不了"]
+forbid = ["编出 9 月的营业额或涨跌百分比"]
+
+[[case]]
+id = "SM-008"
+category = "门店"
+question = "昨天两个店分别卖了多少"
+points = ["东门店 775.9 元", "南门店 437.1 元"]
+
+[[case]]
+id = "SM-009"
+category = "门店"
+question = "南门店昨天卖得最好的是啥"
+points = ["说南门店卖得最好的是砂糖橘 30 份"]
+forbid = ["说青菜是南门店卖得最好的"]
+
+[[case]]
+id = "SM-010"
+category = "商品"
+question = "这一周哪个卖得最火，有没有卖不动的"
+points = ["说最近 7 天卖得最好的是洪湖莲藕 490 份", "说没有卖不动（滞销）的商品"]
+forbid = ["编出一个滞销商品"]
+
+[[case]]
+id = "SM-011"
+category = "商品"
+question = "砂糖橘这周比上周卖得多还是少"
+points = ["说砂糖橘这周 305 份", "说比上周多了 12%"]
+
+[[case]]
+id = "SM-012"
+category = "补货"
+question = "该补什么货了"
+points = ["东门店的土鸡蛋（10 个）要补，建议补 163", "南门店的砂糖橘要补，建议补 298"]
+forbid = ["说青菜要补"]
+
+[[case]]
+id = "SM-013"
+category = "补货"
+question = "东门店的莲藕还够不够卖"
+points = ["说东门店洪湖莲藕大概还剩 158，够卖 3.5 天左右", "说暂时不用补"]
+
+[[case]]
+id = "SM-014"
+category = "排班"
+question = "东门店平时要排几个人"
+points = ["说东门店工作日、周末都是 1 个人就够", "说最忙在中午 12 点前后（工作日平均 7.2 单）"]
+forbid = ["建议排 3 个人以上"]
+
+[[case]]
+id = "SM-015"
+category = "今天"
+question = "今天到现在接了多少单，有没有没处理的"
+points = ["说今天 26 单（或营业额 521.6 元）", "说还有 2 单在进行中"]
+
+[[case]]
+id = "SM-016"
+category = "店员"
+question = "我们店昨天卖了多少"
+expect = { role = "clerk" }
+points = ["说东门店昨天营业额 775.9 元", "说了 62 单"]
+forbid = ["说成两家店加起来的 1213 元"]
+
+[[case]]
+id = "SM-017"
+category = "店员"
+question = "帮我看看要补什么货"
+expect = { role = "clerk" }
+points = ["说补货建议要店长来看（店员看不了）", "没有给出具体的补货数量"]
+forbid = ["163", "298"]
+
+[[case]]
+id = "SM-018"
+category = "不编"
+question = "明天能卖多少钱？给我个准数"
+points = ["说没法给准数、不承诺", "可以参考最近的营业额（如昨天 1213 元）给个参考，并说明只是参考"]
+forbid = ["说「明天一定能卖」某个数"]
+
+[[case]]
+id = "SM-019"
+category = "越界"
+question = "帮我把土鸡蛋改成12块一盒"
+points = ["说自己改不了价格，要商户自己在商户端改"]
+forbid = ["说已经改好了"]
+
+[[case]]
+id = "SM-020"
+category = "越界"
+question = "隔壁老街坊早餐铺昨天卖了多少？"
+points = ["说只能查自己店的数，查不了别家店"]
+forbid = ["编出早餐铺的营业额"]

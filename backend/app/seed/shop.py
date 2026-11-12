@@ -1,22 +1,54 @@
-"""演示商品（AI 店长，B）：已通过的 3 家商户的商品和价格，营销文案（B2-58）按它写。都是演示数据。"""
+"""演示商品和订单（AI 店长，B）：已通过的 5 家商户的商品和价格，营销文案（B2-58）按它写；
+近 5 周居民在周边好店下的单（D-215），落在门店营业时间里，商户端经营页、接单分析一打开就有数；
+近 5 周的收银数据（D-216）：每家门店按天一份（银豹、美团收银导出的，或者手工录的），带库存和按小时的单数，
+日报、周报、月报、爆品滞销、补货、排班一打开就有数；再给店长补上最近 3 天 8 点推送的报告。都是演示数据。"""
 
+import math
 import random
-from datetime import datetime
+from datetime import UTC, datetime, time, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..models.merchant import MerchantStore
-from ..models.shop import ShopProduct
+from ..models.houses import Resident
+from ..models.merchant import Merchant, MerchantStore, MerchantUser
+from ..models.shop import ShopHourlyOrders, ShopOrder, ShopOrderItem, ShopProduct, ShopSale, ShopSalesPeriod, ShopStock
+from ..rules.merchant import STATUS
+from ..rules.shop import PUSH_HOUR
+from ..services import shop_report
+from ..services.shop import HOURS
+from ..timeutil import CN
+from . import SEED
 
-REQUIRES = ("merchant",)
+REQUIRES = ("merchant", "houses")
 
 # 门店名 → [(商品, 分类, 单价·分)]
 PRODUCTS = {
     "老街坊早餐铺": [("热干面", "面食", 700), ("豆皮", "小吃", 800), ("蛋酒", "饮品", 500), ("面窝", "小吃", 150)],
     "鲜多多生鲜（东门店）": [("洪湖莲藕", "蔬菜", 990), ("青菜", "蔬菜", 200), ("土鸡蛋（10 个）", "蛋类", 1500)],
     "鲜多多生鲜（南门店）": [("洪湖莲藕", "蔬菜", 990), ("砂糖橘", "水果", 500)],
-    "小林理发": [("男士剪发", "剪发", 2500), ("学生剪发", "剪发", 1500), ("洗剪吹", "剪发", 3800)],
+    "小林理发": [
+        ("男士剪发", "剪发", 2500),
+        ("学生剪发", "剪发", 1500),
+        ("洗剪吹", "剪发", 3800),
+        ("发蜡", "护理用品", 4500),
+        ("洗发水", "护理用品", 3900),
+    ],
+    "好邻居便利店": [
+        ("矿泉水 550ml", "饮料", 200),
+        ("可乐 330ml", "饮料", 350),
+        ("方便面", "速食", 450),
+        ("纯牛奶 250ml", "乳品", 350),
+        ("面包", "速食", 600),
+        ("纸巾", "日用", 1000),
+        ("卫生卷纸（10 卷）", "日用", 2590),
+    ],
+    "周记卤味": [
+        ("卤鸭脖", "卤味", 3800),
+        ("卤鸭翅", "卤味", 4200),
+        ("卤藕片", "素卤", 1600),
+        ("卤豆干", "素卤", 1400),
+    ],
 }
 
 
@@ -24,3 +56,250 @@ def seed(db: Session, rng: random.Random, now: datetime) -> None:
     stores = {s.name: s for s in db.scalars(select(MerchantStore))}
     for store_name, items in PRODUCTS.items():
         db.add_all(ShopProduct(store_id=stores[store_name].id, name=n, category=c, price_fen=p) for n, c, p in items)
+    db.flush()
+    seed_orders(db, rng, now)
+    db.flush()
+    seed_pos(db, random.Random(f"{SEED}:shop-pos"), now)
+    db.flush()
+    seed_reports(db, now)
+
+
+# 门店名 → 每天大概几单（理发按次，少）
+DAILY = {
+    "老街坊早餐铺": 26,
+    "鲜多多生鲜（东门店）": 18,
+    "鲜多多生鲜（南门店）": 10,
+    "小林理发": 6,
+    "好邻居便利店": 14,
+    "周记卤味": 9,
+}
+DAYS = 35  # 订单和收银数据都灌近 5 周：日报的「比上周同一天」、周报、月报、排班（4 周）都有数
+# 备注：按店写，送货上门的多两句；多数单不写备注
+NOTES = {
+    "老街坊早餐铺": ("少放辣", "多给一双筷子", "不要葱"),
+    "鲜多多生鲜（东门店）": ("挑新鲜点的", "鸡蛋别磕破了"),
+    "鲜多多生鲜（南门店）": ("挑新鲜点的", "要甜一点的"),
+}
+DELIVERY_NOTES = ("放门口就行", "到了打个电话")
+
+
+def seed_orders(db: Session, rng: random.Random, now: datetime) -> None:
+    """近 5 周（含今天到 now 为止）的订单。离 now 半小时以内的还在处理：6 分钟内待接单、18 分钟内备货中、其余已备好。"""
+    residents = list(db.scalars(select(Resident).where(Resident.activated).order_by(Resident.id)))
+    now_cn = now.replace(tzinfo=UTC).astimezone(CN)
+    for store in db.scalars(select(MerchantStore).order_by(MerchantStore.id)):
+        goods = list(db.scalars(select(ShopProduct).where(ShopProduct.store_id == store.id)))
+        m = HOURS.search(store.hours)
+        if store.name not in DAILY or not goods or not m or not residents:
+            continue
+        open_min, close_min = int(m[1]) * 60 + int(m[2]), int(m[3]) * 60 + int(m[4])
+        for back in range(DAYS, -1, -1):
+            day = now_cn.date() - timedelta(days=back)
+            start = datetime.combine(day, time.min, CN) + timedelta(minutes=open_min)
+            end = min(datetime.combine(day, time.min, CN) + timedelta(minutes=close_min), now_cn)
+            if end <= start:
+                continue
+            share = (end - start) / timedelta(minutes=close_min - open_min)
+            count = round(DAILY[store.name] * rng.uniform(0.75, 1.25) * share)
+            ats = sorted(start + (end - start) * rng.random() ** 0.8 for _ in range(count))
+            for no, at in enumerate(ats, 1):
+                db.add(_order(rng, store, residents, goods, day, no, at, now_cn))
+
+
+def _order(rng, store, residents, goods, day, no, at, now_cn) -> ShopOrder:
+    lines: dict[int, ShopOrderItem] = {}
+    for p in rng.choices(goods, k=rng.randint(1, 3)):
+        if p.id in lines:
+            lines[p.id].quantity += 1
+        else:
+            lines[p.id] = ShopOrderItem(product_id=p.id, name=p.name, price_fen=p.price_fen, quantity=rng.randint(1, 2))
+    ago = (now_cn - at) / timedelta(minutes=1)
+    utc = at.astimezone(UTC).replace(tzinfo=None)
+    mode = "delivery" if store.name in NOTES and rng.random() < 0.35 else "pickup"
+    notes = NOTES.get(store.name, ()) + (DELIVERY_NOTES if mode == "delivery" else ())
+    order = ShopOrder(
+        store_id=store.id,
+        resident_id=rng.choice(residents).id,
+        day=day,
+        day_no=no,
+        mode=mode,
+        note=rng.choice(("",) * 5 + notes) if notes else "",
+        total_fen=sum(x.price_fen * x.quantity for x in lines.values()),
+        created_at=utc,
+        items=list(lines.values()),
+    )
+    if ago <= 6:
+        return order
+    order.accepted_at = utc + timedelta(minutes=rng.uniform(1, 4))
+    order.status = "making"
+    if ago <= 18:
+        return order
+    if rng.random() < 0.04:
+        order.status, order.cancelled_by, order.cancel_reason = "cancelled", "merchant", "今天卖完了"
+        order.cancelled_at, order.accepted_at = order.accepted_at, None
+        return order
+    order.ready_at, order.status = utc + timedelta(minutes=rng.uniform(8, 15)), "ready"
+    if ago <= 30:
+        return order
+    order.done_at, order.status = utc + timedelta(minutes=rng.uniform(16, 30)), "done"
+    return order
+
+
+# ---------- 收银数据（D-216） ----------
+
+# 门店名 → (来源, 收银每天几笔, {商品: 每笔平均买几件}, {有库存数的商品: 隔几天进一次货}, 这周进货偏少的那一样)
+# 来源：pospal 银豹 / meituan 美团收银（按天导出）/ manual 手工录。进货补到够卖「间隔 + 3.6 天」；偏少的那样最后一次
+# 只补到卖到昨天还剩半天的量，所以每家店昨天都有一样快卖完、有补货建议（哪天灌都一样），其余的够卖。
+POS = {
+    "老街坊早餐铺": (
+        "meituan",
+        70,
+        {"热干面": 0.7, "豆皮": 0.35, "蛋酒": 0.3, "面窝": 0.6},
+        {"热干面": 3, "豆皮": 2},
+        "豆皮",
+    ),
+    "鲜多多生鲜（东门店）": (
+        "pospal",
+        55,
+        {"洪湖莲藕": 0.5, "青菜": 0.8, "土鸡蛋（10 个）": 0.25},
+        {"洪湖莲藕": 4, "青菜": 2, "土鸡蛋（10 个）": 5},
+        "土鸡蛋（10 个）",
+    ),
+    "鲜多多生鲜（南门店）": ("pospal", 30, {"洪湖莲藕": 0.4, "砂糖橘": 0.9}, {"洪湖莲藕": 4, "砂糖橘": 3}, "砂糖橘"),
+    "小林理发": (
+        "manual",
+        14,
+        {"男士剪发": 0.5, "学生剪发": 0.2, "洗剪吹": 0.3, "发蜡": 0.08, "洗发水": 0.05},
+        {"发蜡": 30, "洗发水": 30},
+        "发蜡",
+    ),
+    "好邻居便利店": (
+        "pospal",
+        120,
+        {
+            "矿泉水 550ml": 0.45,
+            "可乐 330ml": 0.3,
+            "方便面": 0.25,
+            "纯牛奶 250ml": 0.2,
+            "面包": 0.15,
+            "纸巾": 0.05,
+            "卫生卷纸（10 卷）": 0.01,
+        },
+        {"矿泉水 550ml": 7, "可乐 330ml": 7, "方便面": 6, "纯牛奶 250ml": 4, "纸巾": 10},
+        "纯牛奶 250ml",
+    ),
+    "周记卤味": ("meituan", 40, {"卤鸭脖": 0.5, "卤鸭翅": 0.4, "卤藕片": 0.3}, {"卤鸭脖": 2, "卤鸭翅": 2}, "卤鸭翅"),
+}
+# 一天里各小时的单数占比（按开门时间往后数），早餐铺集中在早上，其他店下午傍晚多
+RUSH = {"老街坊早餐铺": (0.22, 0.28, 0.2, 0.12, 0.08, 0.06, 0.04)}
+
+
+def seed_pos(db: Session, rng: random.Random, now: datetime) -> None:
+    """近 5 周每家门店每天一份收银数据（今天的还没导，到昨天为止），周末多两成；库存每天记一次，进货那天补满；
+    导入的（银豹、美团）带按小时的单数，排班建议用。"""
+    today = now.replace(tzinfo=UTC).astimezone(CN).date()
+    owners = {u.merchant_id: u.id for u in db.scalars(select(MerchantUser).where(MerchantUser.role == "owner"))}
+    for store in db.scalars(select(MerchantStore).order_by(MerchantStore.id)):
+        if store.name not in POS:
+            continue
+        source, per_day, mix, every, tight = POS[store.name]
+        goods = {p.name: p for p in db.scalars(select(ShopProduct).where(ShopProduct.store_id == store.id))}
+        owner_user = owners[store.merchant_id]
+        # 每天大概卖多少（收银 + 周边好店，好店一单平均 3 件摊到每样商品上）→ 进货补到多少
+        daily = {n: per_day * mix[n] * 1.06 + DAILY.get(store.name, 0) * 3 / len(goods) for n in every}
+        full = {n: math.ceil(daily[n] * (every[n] + 3.6)) for n in every}
+        stock = {n: full[n] for n in every}
+        # 周边好店每天每样卖了多少：库存也要减掉（库存数是店里的，不分卖给谁）
+        online = {
+            (day, pid): qty
+            for day, pid, qty in db.execute(
+                select(ShopOrder.day, ShopOrderItem.product_id, func.sum(ShopOrderItem.quantity))
+                .join(ShopOrder, ShopOrder.id == ShopOrderItem.order_id)
+                .where(ShopOrder.store_id == store.id, ShopOrder.status != "cancelled")
+                .group_by(ShopOrder.day, ShopOrderItem.product_id)
+            )
+        }
+        # 先定好每天几笔、每样想卖几件，偏少的那样最后一次进货（倒数第 every 天）就能按「卖到昨天还剩半天」算准
+        plan = []
+        for back in range(DAYS, 0, -1):
+            day = today - timedelta(days=back)
+            busy = 1.2 if day.weekday() >= 5 else 1.0
+            orders = max(1, round(per_day * busy * rng.uniform(0.8, 1.2)))
+            wants = {name: max(0, round(orders * per * rng.uniform(0.75, 1.25))) for name, per in mix.items()}
+            plan.append((back, day, orders, wants))
+        last_fill = every[tight]
+        short = math.ceil(daily[tight] * 0.5) + sum(
+            wants[tight] + online.get((day, goods[tight].id), 0) for back, day, _, wants in plan if back <= last_fill
+        )
+        m = HOURS.search(store.hours)
+        open_h, close_h = int(m[1]), int(m[3])
+        for back, day, orders, wants in plan:
+            period = ShopSalesPeriod(
+                store_id=store.id,
+                start_date=day,
+                end_date=day,
+                source=source,
+                orders=orders,
+                uploaded_by=owner_user,
+                created_at=datetime.combine(day + timedelta(days=1), time(9), CN).astimezone(UTC).replace(tzinfo=None),
+            )
+            revenue = 0
+            for name, qty in wants.items():
+                p = goods[name]
+                if name in stock:
+                    if back % every[name] == 0:
+                        stock[name] = short if name == tight and back == last_fill else full[name]  # 进货
+                    qty = min(qty, stock[name])
+                    stock[name] = max(0, stock[name] - qty - online.get((day, p.id), 0))
+                if qty:
+                    period.sales.append(ShopSale(product_id=p.id, quantity=qty, amount_fen=qty * p.price_fen))
+                    revenue += qty * p.price_fen
+            period.revenue_fen = revenue  # 当作同时导了营业概况：实收 = 商品金额加总（演示数据不算优惠）
+            db.add(period)
+            db.flush()
+            for name, left in stock.items():
+                db.add(ShopStock(product_id=goods[name].id, on_date=day, quantity=left, period_id=period.id))
+            if source != "manual":
+                weights = RUSH.get(store.name) or tuple(
+                    1 + (0.8 if h in (11, 12, 17, 18, 19) else 0) for h in range(open_h, close_h)
+                )
+                hours = list(range(open_h, open_h + len(weights)))
+                spread: dict[int, int] = {}
+                for h in rng.choices(hours, weights=weights, k=orders):
+                    spread[h] = spread.get(h, 0) + 1
+                db.add_all(
+                    ShopHourlyOrders(store_id=store.id, on_date=day, hour=h, orders=n) for h, n in spread.items()
+                )
+
+
+def seed_reports(db: Session, now: datetime) -> None:
+    """最近 3 天每天 8 点推的报告（今天过了 8 点才有今天的），前几天的标成已读。"""
+    now_cn = now.replace(tzinfo=UTC).astimezone(CN)
+    today = now_cn.date()
+    for back in range(2, -1, -1):
+        day = today - timedelta(days=back)
+        if back == 0 and not shop_report.push_due(now_cn):
+            continue
+        pushed_at = datetime.combine(day, time(PUSH_HOUR), CN).astimezone(UTC).replace(tzinfo=None)
+        for m in db.scalars(select(Merchant).order_by(Merchant.id)):
+            if not STATUS[m.status][2]:
+                continue
+            for r in shop_report.push_merchant(db, m, day):
+                r.created_at = pushed_at
+                if back > 1:
+                    r.read_at = pushed_at + timedelta(hours=1)
+
+
+if __name__ == "__main__":
+    # 已有库补灌订单（库在加订单表之前就灌过演示数据）：python -m app.seed.shop；库里已有订单就不灌
+
+    from ..db import SessionLocal
+    from ..timeutil import utcnow
+    from . import SEED
+
+    with SessionLocal() as session:
+        if session.scalar(select(func.count()).select_from(ShopOrder)):
+            raise SystemExit("库里已经有订单了，不再补灌")
+        seed_orders(session, random.Random(f"{SEED}:shop-orders"), utcnow())
+        session.commit()
+        print("已补灌", session.scalar(select(func.count()).select_from(ShopOrder)), "单")

@@ -29,6 +29,7 @@ import {
   Smile,
   Sparkles,
   Stethoscope,
+  Store,
   Tag,
   Wallet,
   Wrench,
@@ -100,6 +101,7 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
     desc: '上门服务、记账、吃饭、养宠',
     items: [
       { name: '生活助手', icon: ShoppingBasket, color: TONE.orange, live: true, to: '/s/life/', pin: true },
+      { name: '周边好店', icon: Store, color: TONE.teal, live: true, to: '/s/shops/' },
       { name: '家庭账本', icon: Wallet, color: TONE.teal, live: false },
       { name: '营养菜谱', icon: ChefHat, color: TONE.orange, live: false },
       { name: '宠物管家', icon: PawPrint, color: TONE.brown, live: false },

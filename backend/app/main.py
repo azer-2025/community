@@ -6,11 +6,11 @@ from fastapi.staticfiles import StaticFiles
 
 from . import routers
 from .autoload import submodules
-from .config import ADMIN_DIST, DEV_MODE, JOBS_ENABLED, RESIDENT_DIST
+from .config import ADMIN_DIST, DEV_MODE, JOBS_ENABLED, MERCHANT_DIST, RESIDENT_DIST
 from .db import SessionLocal
 from .deps import service_caller
 from .schema import ensure_up_to_date
-from .services import album, enterprise_kb, jobs, office
+from .services import album, enterprise_kb, jobs, office, shop_report
 
 
 @asynccontextmanager
@@ -28,6 +28,7 @@ async def lifespan(_: FastAPI):
     album.resume_unfinished()  # 相册照片的人脸识别、场景标签（A3-31、A3-33）
     if JOBS_ENABLED:
         jobs.start()  # 定时任务（A4-25）：各功能在 services/<域>.py 里用 @jobs.every / @jobs.daily 注册
+    shop_report.start_push()  # 每天 8 点给店长推经营日报（B3-55，D-216）
     yield
     jobs.stop()
 
@@ -70,6 +71,21 @@ if RESIDENT_DIST.is_dir():
         if path and file.is_file() and RESIDENT_DIST in file.resolve().parents:
             return FileResponse(file)
         return FileResponse(RESIDENT_DIST / "index.html")
+
+
+# 构建好的商户端（web/merchant/dist，D-215）挂在 /m/ 下，和居民端一样：构建时 base 是 /m/，其余地址回落到商户端的 index.html
+if MERCHANT_DIST.is_dir():
+
+    @app.get("/m", include_in_schema=False)
+    def merchant_root():
+        return RedirectResponse("/m/")
+
+    @app.get("/m/{path:path}", include_in_schema=False)
+    def merchant_spa(path: str):
+        file = MERCHANT_DIST / path
+        if path and file.is_file() and MERCHANT_DIST in file.resolve().parents:
+            return FileResponse(file)
+        return FileResponse(MERCHANT_DIST / "index.html")
 
 
 # 构建好的管理后台（web/admin/dist）由这里直接托管，前端路由统一回落到 index.html

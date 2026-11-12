@@ -4,6 +4,7 @@
 """
 
 import io
+from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
@@ -98,9 +99,12 @@ def test_meituan(c):
     assert p["periods"][0]["replaces"] is True
     post(c, "/api/merchant/shop/import", auth, store, MEITUAN, "菜品排行.xlsx", digest=p["digest"], **dates)
     listed = c.get("/api/merchant/shop/periods", params={"store_id": store}, headers=auth).json()
-    assert [(x["start"], x["source"], x["items"], x["amount_fen"]) for x in listed] == [
-        ("2026-11-01", "美团收银", 3, 1039000)
-    ]
+    # 演示数据里还有按天导入的（D-216），这里只看这份一周的
+    assert [
+        (x["start"], x["source"], x["items"], x["amount_fen"])
+        for x in listed
+        if x["end"] == "2026-11-07" and x["start"] == "2026-11-01"
+    ] == [("2026-11-01", "美团收银", 3, 1039000)]
 
 
 def test_pospal_with_stock_and_rounding(c):
@@ -123,7 +127,9 @@ def test_pospal_with_stock_and_rounding(c):
     post(c, "/api/merchant/shop/import", auth, stores[0], POSPAL, "销售统计.xlsx", digest=p["digest"], **dates)
     with SessionLocal() as db:
         lotus = db.scalar(select(ShopProduct).where(ShopProduct.store_id == stores[0], ShopProduct.name == "洪湖莲藕"))
-        stock = db.scalar(select(ShopStock).where(ShopStock.product_id == lotus.id))
+        stock = db.scalar(
+            select(ShopStock).where(ShopStock.product_id == lotus.id, ShopStock.on_date == date(2026, 11, 8))
+        )
         assert (lotus.barcode, lotus.price_fen, stock.quantity, stock.on_date.isoformat()) == (
             "6900000000011",  # 演示数据里的莲藕按名称对上，补上了条码（不是货号 A01）
             990,
@@ -149,10 +155,9 @@ def test_template_csv_gbk_by_day(c):
         "rows": 3,
     }
     with SessionLocal() as db:
-        n = db.scalar(select(func.count(ShopSalesPeriod.id)).where(ShopSalesPeriod.store_id == store))
-        sales = db.scalar(
-            select(func.count(ShopSale.id)).join(ShopSalesPeriod).where(ShopSalesPeriod.store_id == store)
-        )
+        mine = (ShopSalesPeriod.store_id == store, ShopSalesPeriod.source == "template")  # 演示数据是手工录的
+        n = db.scalar(select(func.count(ShopSalesPeriod.id)).where(*mine))
+        sales = db.scalar(select(func.count(ShopSale.id)).join(ShopSalesPeriod).where(*mine))
         assert (n, sales) == (2, 3)
 
 

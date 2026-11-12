@@ -107,3 +107,18 @@
     white-space: nowrap;
   }
 }
+
+/* 去手工录（B5-51） */
+.sl-manual {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #e8f1ff;
+  color: #3370ff;
+  font-size: 14px;
+  text-align: left;
+}

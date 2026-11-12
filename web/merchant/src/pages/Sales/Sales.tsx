@@ -1,5 +1,6 @@
-import { Download, FileSpreadsheet, Upload } from 'lucide-react';
+import { Download, FileSpreadsheet, PencilLine, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { api, tokenStore } from '../../api/client';
 import { Badge, Card, Empty, Loading, PageHead, useLoad, useToast } from '../../components';
 import './sales.css';
@@ -50,9 +51,10 @@ interface Imported {
 const yuan = (fen: number) => (fen / 100).toLocaleString('zh-CN', { maximumFractionDigits: 2 });
 const span = (p: { start: string; end: string }) => (p.start === p.end ? p.start : `${p.start} ～ ${p.end}`);
 
-/** 销售数据（B2-56）：上传收银系统导出的报表（美团收银、银豹）或标准模板，先预览再导入。 */
+/** 销售数据（B2-56）：上传收银系统导出的报表（美团收银、银豹）或标准模板，先预览再导入；没有收银系统的去手工录（B5-51）。 */
 export default function Sales() {
   const toast = useToast();
+  const nav = useNavigate();
   const [meta] = useLoad(() => api<Meta>('/api/merchant/shop/meta'));
   const [storeId, setStoreId] = useState<number | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -127,6 +129,10 @@ export default function Sales() {
         title="销售数据"
         sub="从收银系统导出报表上传，经营日报、补货建议按它算。支持美团收银、银豹；没有收银系统的用标准模板自己整理"
       />
+      <button type="button" className="sl-manual" onClick={() => nav('/manual')}>
+        <PencilLine size={16} />
+        没有收银系统？每天手工录一下营业额和笔数 →
+      </button>
       <Card className="sl-up">
         {meta.stores.length > 1 && (
           <label className="sl-row">
