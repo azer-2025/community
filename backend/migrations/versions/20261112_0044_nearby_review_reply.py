@@ -1,9 +1,9 @@
 """店铺评价合并（D-224）：nearby_review 加商家回复 reply、reply_at、reply_by 和 AI 店长草稿 draft、draft_at。
 
-0043 是 A 的报修照片（a/photo-upload）占的号，还没合；这里先接 0042，后合的一方把 down_revision 改成对方的。
+接在 A 的报修照片 0043（#182）后面。
 
 Revision ID: 0044
-Revises: 0042
+Revises: 0043
 Create Date: 2026-11-12 21:00:00
 
 """
@@ -14,7 +14,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0044"
-down_revision: str | Sequence[str] | None = "0042"
+down_revision: str | Sequence[str] | None = "0043"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
