@@ -1,8 +1,7 @@
 """AI 店长、营销内容（D-216）：shop_report 推给店长的经营报告；营销内容加小红书标题标签、抖音镜头、配图、
 从哪条复制、下架和推送时间；marketing_optin 居民同意接收商户消息、marketing_push 推送、marketing_event 浏览点击。
 
-接在 0026（D-215 周边好店订单）后面；0024、0025 先合并进 main 的话，照 0026 文件开头的说明改 0026 的 down_revision，
-这个文件不用动。
+接在 0026（D-215 周边好店订单）后面。
 
 Revision ID: 0027
 Revises: 0026

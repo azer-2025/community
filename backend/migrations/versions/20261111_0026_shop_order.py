@@ -1,10 +1,10 @@
 """周边好店订单（D-215）：shop_order 一单、shop_order_item 单里的商品。居民在居民端下单，商户在商户端接单。
 
-0024（A 的冲印、支付，#161）、0025（A 的社区与附近，a/community）还没合并进 main，这里先接在 0023 后面；
+接在 0024（A 的冲印、支付，#161，已合并进 main）后面。0025（A 的社区与附近，a/community）还没合并进 main，
 谁后合并谁把 down_revision 改成对方的编号（CLAUDE.md 第 5 节）。
 
 Revision ID: 0026
-Revises: 0023
+Revises: 0024
 Create Date: 2026-11-11 16:30:00
 
 """
@@ -15,7 +15,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0026"
-down_revision: str | Sequence[str] | None = "0023"
+down_revision: str | Sequence[str] | None = "0024"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
