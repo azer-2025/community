@@ -663,8 +663,9 @@
   padding: 4px 16px 14px;
   border-top: 0.5px solid var(--line);
 }
-.mc-add {
-  margin-top: 14px;
+.mc-add.dm-full {
+  width: calc(100% - 32px);
+  margin: 14px 16px 0;
 }
 .mk-form .dm-two,
 .mc-edit .dm-two {
