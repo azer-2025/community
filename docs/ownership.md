@@ -90,6 +90,7 @@
 
 | 服务 | 负责 | 后端域 | MCP | 页面 | 智能体 |
 |---|---|---|---|---|---|
+| 居民身份与绑定 | A | `resident`（台账仍是 B 的 `houses`） | `mcp/hys_identity/`（8203） | 居民端 `services/bind/`（D-127） | — |
 | AI 相册 | A | `album` | `mcp/hys_album/` | 居民端 `services/album/` | — |
 | AI 问诊 | A | `health` | `mcp/hys_health/`（未建） | 居民端 `services/health/`；后台 `pages/HealthDesk/`（卫生服务中心预约工作台）、`pages/HealthFamily/`（家庭医生看授权摘要）（D-122） | `agents/health/`（导诊、摘要提示词，不是对话智能体）；评测 `agents/evals/health/` |
 | 用药提醒 | A | `medication` | `mcp/hys_medication/` | 居民端 `services/medication/` | `agents/medication/`（用药助手，A5-39） |

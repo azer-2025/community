@@ -1,0 +1,163 @@
+import { Building2, ChevronRight, ShieldCheck } from 'lucide-react';
+import { type CSSProperties, useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ApiError, tokenStore } from '../../../api/client';
+import { Button, NavBar, useToast } from '../../../components';
+import { bind } from '../api';
+import { CodeField } from './CodeField';
+import { HousePicker, type Picked } from './HousePicker';
+import type { ResultState } from './Result';
+
+/** 填了一半去看结果、再点「重新填写」回来时还在（验证码不留） */
+const DRAFT_KEY = 'hys-bind-draft';
+interface Draft {
+  name: string;
+  phone: string;
+  picked?: Picked;
+}
+function loadDraft(): Draft {
+  try {
+    return { name: '', phone: '', ...JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? '{}') };
+  } catch {
+    return { name: '', phone: '' };
+  }
+}
+
+const delay = (i: number) => ({ '--i': i }) as CSSProperties;
+
+/**
+ * 绑定房屋（A3-14～A3-16，D-127）：选房 + 姓名 + 手机号验证码，和物业台账核对。
+ * 已绑定的居民从「我的」点「再添一套房」进来（?mode=add）：不再收验证码，用已绑定的手机号核对。
+ * 对上了换成新的居民令牌，进结果页；对不上（409）、试太多次（429）也进结果页，给物业电话。
+ */
+export default function Bind() {
+  const navigate = useNavigate();
+  const toast = useToast();
+  const [params] = useSearchParams();
+  const adding = params.get('mode') === 'add' && !!tokenStore.get();
+  const [draft, setDraft] = useState(loadDraft);
+  const [code, setCode] = useState('');
+  const [codeError, setCodeError] = useState('');
+  const [picking, setPicking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const { name, phone, picked } = draft;
+
+  useEffect(() => {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+  }, [draft]);
+
+  const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
+  const ready = !!picked && name.trim() !== '' && (adding || (/^1\d{10}$/.test(phone) && code.length === 6));
+
+  const submit = async () => {
+    if (!picked || !ready) return;
+    setBusy(true);
+    setCodeError('');
+    try {
+      const r = await bind({
+        name: name.trim(),
+        house_id: Number(picked.room.id),
+        ...(adding ? {} : { phone, code }),
+      });
+      tokenStore.set(r.token);
+      sessionStorage.removeItem(DRAFT_KEY);
+      const state: ResultState = { ok: true, resident: r.resident };
+      navigate('/s/bind/result', { replace: true, state });
+    } catch (err) {
+      const e = err instanceof ApiError ? err : new ApiError(0, '没有提交成功，请稍后再试');
+      if (e.status === 409 || e.status === 429) {
+        const state: ResultState = { ok: false, message: e.message, locked: e.status === 429 };
+        navigate('/s/bind/result', { state });
+      } else if (e.status === 400 && e.message.includes('验证码')) {
+        setCodeError(e.message);
+        setCode('');
+      } else {
+        toast(e.message, 'err');
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="r-page bd-page">
+      <NavBar title={adding ? '再添一套房' : '绑定房屋'} />
+      <div className="r-scroll bd-scroll">
+        <header className="bd-hero bd-in" style={delay(0)}>
+          <div className="bd-hero-ic">
+            <Building2 size={26} strokeWidth={2} />
+          </div>
+          <h2>{adding ? '再添一套房' : '绑定您的房屋'}</h2>
+          <p>和物业登记的信息对上，就能报修、收社区通知、用家里的各项服务</p>
+        </header>
+
+        <h3 className="bd-sec bd-in" style={delay(1)}>
+          房屋
+        </h3>
+        <button type="button" className="bd-card bd-house bd-in" style={delay(2)} onClick={() => setPicking(true)}>
+          {picked ? (
+            <span className="bd-house-val">
+              <b>
+                {picked.building.name} {picked.unit.name}
+              </b>
+              <span className="bd-room">{picked.room.name}</span>
+            </span>
+          ) : (
+            <span className="bd-house-ph">选择楼栋、单元、房号</span>
+          )}
+          <ChevronRight size={20} className="bd-chev" />
+        </button>
+
+        <h3 className="bd-sec bd-in" style={delay(3)}>
+          住户信息
+        </h3>
+        <div className="bd-card bd-form bd-in" style={delay(4)}>
+          <label className="bd-row">
+            <span className="bd-label">姓名</span>
+            <input
+              className="bd-input"
+              autoComplete="name"
+              maxLength={40}
+              placeholder="和物业登记的一致"
+              value={name}
+              onChange={(e) => set({ name: e.target.value })}
+            />
+          </label>
+          {adding ? (
+            <p className="bd-row bd-note">用您已绑定的手机号核对，不用再收验证码</p>
+          ) : (
+            <CodeField
+              phone={phone}
+              onPhone={(v) => set({ phone: v })}
+              code={code}
+              onCode={(v) => {
+                setCode(v);
+                setCodeError('');
+              }}
+              error={codeError}
+            />
+          )}
+        </div>
+
+        <p className="bd-privacy bd-in" style={delay(5)}>
+          <ShieldCheck size={15} />
+          姓名、手机号只用来和物业台账核对，不会给别人看
+        </p>
+      </div>
+      <div className="bd-bar">
+        <Button block loading={busy} disabled={!ready} onClick={submit}>
+          {adding ? '添加' : '绑定'}
+        </Button>
+      </div>
+      <HousePicker
+        open={picking}
+        initial={picked}
+        onClose={() => setPicking(false)}
+        onPick={(p) => {
+          set({ picked: p });
+          setPicking(false);
+        }}
+      />
+    </div>
+  );
+}
