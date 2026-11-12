@@ -14,11 +14,13 @@ from app.db import SessionLocal
 from app.main import app
 from app.models.houses import Resident
 from app.models.merchant import Merchant, MerchantStore, MerchantUser
+from app.models.notify import NotifyMessage
 from app.models.shop import (
     ShopHourlyOrders,
     ShopOrder,
     ShopOrderItem,
     ShopProduct,
+    ShopReport,
     ShopSale,
     ShopSalesPeriod,
     ShopStock,
@@ -26,7 +28,7 @@ from app.models.shop import (
 from app.rules.shop import STAFF_CAPACITY
 from app.security import create_merchant_token
 from app.seed.merchant import MERCHANTS
-from app.services import shop_report
+from app.services import jobs, shop_report
 from app.timeutil import CN, cn_today
 
 D = date(2025, 3, 5)  # 周三
@@ -336,6 +338,20 @@ def test_push(c, shopx):
         made = shop_report.push_merchant(db, m, first)
         assert [(r.kind, r.start_date) for r in made] == [("day", date(2025, 3, 31)), ("month", date(2025, 3, 1))]
         db.commit()
+        # 每推一份给店长（不给店员）发一条短信，走 A 的消息通知；服务商签约前只记录不发
+        sms = list(
+            db.scalars(
+                select(NotifyMessage).where(
+                    NotifyMessage.biz == "shop", NotifyMessage.phone.in_(["13800009901", "13800009902"])
+                )
+            )
+        )
+        assert [x.phone for x in sms] == ["13800009901"] * 4
+        assert all(x.channel == "sms" and x.result == "logged" for x in sms)
+        week_sms = next(x for x in sms if x.title.endswith("周报"))
+        assert week_sms.body.startswith("测试面馆3月3日–9日周报：营业额 ") and week_sms.body.endswith(
+            "详细的在商户端「经营报告」。"
+        )
     assert shop_report.due_reports(date(2025, 3, 12)) == [("day", date(2025, 3, 11))]
     h = bearer(shopx["owner"])
     got = c.get("/api/merchant/shop/reports", headers=h).json()
@@ -348,11 +364,20 @@ def test_push(c, shopx):
     assert other.status_code == 404  # 别家商户的店长
 
 
-def test_push_time():
+def test_push_job():
+    """8 点推送挂在 A 的定时任务上（北京时间 08:00，停机错过了开机补跑）；跑一次给演示商户推昨天的日报。"""
+    job = jobs.JOBS["shop.push_reports"]
+    assert job.at == "08:00"
+    utc = datetime(2026, 11, 10, 23, 30, tzinfo=UTC).replace(tzinfo=None)  # 库里的 UTC 时间：北京 11 日 7:30
+    assert job.next_after(utc) == utc + timedelta(minutes=30)
     assert shop_report.push_due(datetime(2026, 11, 11, 7, 59, tzinfo=CN)) is False
     assert shop_report.push_due(datetime(2026, 11, 11, 8, 0, tzinfo=CN)) is True
-    assert shop_report._seconds_to_next_push(datetime(2026, 11, 11, 7, 0, tzinfo=CN)) == 3600
-    assert shop_report._seconds_to_next_push(datetime(2026, 11, 11, 9, 0, tzinfo=CN)) == 23 * 3600
+    run = jobs.run("shop.push_reports")
+    assert run.ok, run.result
+    with SessionLocal() as db:
+        yesterday = cn_today() - timedelta(days=1)
+        assert db.scalar(select(ShopReport.id).where(ShopReport.kind == "day", ShopReport.start_date == yesterday))
+    assert jobs.run("shop.push_reports").count == 0  # 推过的不重推
 
 
 def _independent(db, store_ids: list[int], day: date) -> tuple[int, int]:
