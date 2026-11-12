@@ -111,3 +111,9 @@ def test_shop_agent():
     text = DOC.section("AI 店长")
     assert f"留最近 {rules.CHAT_KEEP_TURNS} 句商户的话" in text
     assert f"店长发给店员，{rules.NOTICE_MAX} 字以内" in text
+
+
+def test_products():
+    text = DOC.section("商品管理")
+    assert f"商品名 {rules.PRODUCT_NAME_MAX} 字以内，分类 {rules.PRODUCT_CATEGORY_MAX} 字以内" in text
+    assert f"单价 0.01～{rules.PRICE_MAX_FEN // 100} 元" in text

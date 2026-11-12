@@ -78,7 +78,7 @@ export const BIZ_GROUPS: BizGroup[] = [
     desc: '居民下的单，接单、出餐、配送',
     items: [
       { name: '接单管理', icon: ClipboardList, color: TONE.blue, live: true, to: '/orders', pin: true },
-      { name: '评价回复', icon: MessageSquareReply, color: TONE.green, live: false },
+      { name: '评价回复', icon: MessageSquareReply, color: TONE.green, live: true, to: '/community' },
       { name: '预约排号', icon: CalendarClock, color: TONE.indigo, live: false },
     ],
   },
@@ -97,8 +97,8 @@ export const BIZ_GROUPS: BizGroup[] = [
     name: '门店',
     desc: '商品、店员、排班',
     items: [
-      { name: '商品管理', icon: Tag, color: TONE.yellow, live: false },
-      { name: '门店与店员', icon: UsersRound, color: TONE.teal, live: false },
+      { name: '商品管理', icon: Tag, color: TONE.yellow, live: true, to: '/products', owner: true },
+      { name: '门店与店员', icon: UsersRound, color: TONE.teal, live: true, to: '/stores', owner: true },
       { name: '库存', icon: Boxes, color: TONE.brown, live: true, to: '/goods', owner: true },
       { name: '排班', icon: UserRound, color: TONE.pink, live: true, to: '/staffing', owner: true },
     ],
