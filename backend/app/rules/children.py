@@ -3,7 +3,7 @@
 from datetime import time, timedelta
 
 # 儿童模式下能用的服务：居民端 services/<目录名>/
-KIDS_SERVICES = ["study"]
+KIDS_SERVICES = ["study", "speaking", "essay", "picturebook"]  # 后三个见 rules/kids_learning.py（D-135）
 
 DAILY_LIMIT_DEFAULT = timedelta(hours=1)
 DAILY_LIMIT_MIN = timedelta(minutes=20)

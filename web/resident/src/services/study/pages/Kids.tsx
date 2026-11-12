@@ -14,6 +14,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button, ErrorState, Loading, type Photo, shrinkPhoto, useLoad, useTitle, useToast } from '../../../components';
+import { KidsSwitch } from '../../../kids/KidsSwitch';
 import { useSession } from '../../../shell/session';
 import { askText, exitCode, exitKidsMode, kidsMe, myQuestions, type Question, recognize } from '../api';
 import { isLocked, TimeLeft, useClock } from '../clock';
@@ -91,6 +92,7 @@ export default function Kids() {
           <p>{me.grade}</p>
           <TimeLeft />
         </div>
+        <KidsSwitch current="study" />
 
         {step.s === 'pick' && (
           <div className="st-ask st-rise">

@@ -1,0 +1,336 @@
+/* 口语陪练（D-135）。前缀 sp- */
+.sp-page {
+  --kd-ink: #14a37f;
+  --kd-tint: #e3f6ef;
+}
+.sp-hello {
+  width: 64px;
+  height: 64px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--kd-tint);
+  color: var(--kd-ink);
+}
+.sp-levels {
+  margin: 0 var(--sp-4);
+}
+.sp-scenes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+  margin: 0 var(--sp-4);
+}
+.sp-scene {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: var(--sp-4);
+  border: 0;
+  border-radius: var(--r-l);
+  background: var(--card);
+  color: var(--label);
+  font: inherit;
+  text-align: left;
+  transition: transform 0.12s var(--ease-out);
+}
+.sp-scene:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.sp-scene-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  width: 100%;
+}
+.sp-scene-top strong {
+  font-size: var(--fs-h2);
+}
+.sp-scene em {
+  font-style: normal;
+  font-size: var(--fs-small);
+  color: var(--kd-ink);
+  font-weight: 600;
+}
+.sp-scene small {
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--label3);
+}
+.sp-scene-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: var(--sp-2);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--kd-ink);
+}
+.sp-scene-go .r-spinner {
+  width: 14px;
+  height: 14px;
+}
+
+/* 对话 */
+.sp-scene-bar {
+  margin: var(--sp-3) var(--sp-4) 0;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-m);
+  background: var(--kd-tint);
+}
+.sp-scene-bar strong {
+  display: block;
+  color: var(--kd-ink);
+}
+.sp-scene-bar span {
+  font-size: var(--fs-small);
+  color: var(--label2);
+}
+.sp-talk {
+  display: grid;
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+}
+.sp-ai,
+.sp-kid {
+  display: grid;
+  gap: var(--sp-2);
+  max-width: 88%;
+}
+.sp-kid {
+  justify-self: end;
+  justify-items: end;
+}
+.sp-bubble {
+  position: relative;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: 18px;
+  background: var(--card);
+}
+.sp-ai .sp-bubble {
+  border-top-left-radius: 6px;
+  padding-right: 44px;
+}
+.sp-kid .sp-bubble {
+  border-top-right-radius: 6px;
+  background: var(--kd-ink);
+  color: #fff;
+}
+.sp-kid .sp-bubble.muted {
+  background: var(--fill);
+  color: var(--label3);
+}
+.sp-en {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.45;
+}
+.sp-zh {
+  margin: 4px 0 0;
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.sp-via {
+  margin-right: 6px;
+  vertical-align: -1px;
+  opacity: 0.75;
+}
+.sp-listen {
+  position: absolute;
+  top: 8px;
+  right: 6px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--kd-tint);
+  color: var(--kd-ink);
+}
+.sp-turn-score {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.22);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+.sp-sample,
+.sp-better {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: var(--r-m);
+  background: #fff8e6;
+  color: #8a5a00;
+  font-size: var(--fs-sub);
+  line-height: 1.45;
+}
+.sp-better {
+  background: var(--green-t);
+  color: var(--green);
+}
+.sp-sample svg,
+.sp-better svg {
+  flex: none;
+}
+.sp-sample button,
+.sp-better button {
+  flex: none;
+  border: 0;
+  background: none;
+  color: inherit;
+  padding: 4px;
+}
+.sp-check {
+  display: grid;
+  gap: var(--sp-2);
+  justify-items: start;
+  padding: var(--sp-3);
+  border-radius: var(--r-m);
+  background: var(--card);
+  max-width: 100%;
+}
+.sp-check small {
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.sp-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin: 0;
+  font-size: var(--fs-body);
+}
+.sp-words .miss {
+  color: var(--red);
+  text-decoration: underline wavy;
+  text-underline-offset: 4px;
+}
+.sp-err {
+  display: grid;
+  font-size: var(--fs-sub);
+}
+.sp-err s {
+  color: var(--red);
+}
+.sp-err b {
+  color: var(--green);
+}
+.sp-praise {
+  margin: 0 var(--sp-4);
+  text-align: center;
+  font-size: var(--fs-sub);
+  color: var(--kd-ink);
+  font-weight: 600;
+}
+.sp-thinking {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2);
+  font-size: var(--fs-sub);
+  color: var(--label3);
+}
+.sp-result {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-2);
+  text-align: center;
+  color: var(--kd-ink);
+}
+.sp-result strong {
+  font-size: 34px;
+}
+.sp-result span {
+  color: var(--label2);
+}
+.sp-result .kd-btns {
+  width: 100%;
+  margin-top: var(--sp-2);
+}
+.sp-finish {
+  border: 0;
+  background: none;
+  color: var(--kd-ink);
+  font: inherit;
+  font-weight: 600;
+}
+
+/* 底部：按住说话 */
+.sp-dock {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + var(--safe-b));
+  background: rgba(245, 245, 247, 0.96);
+  border-top: 1px solid var(--sep);
+}
+.sp-mode,
+.sp-mode-gap {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.sp-mode {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--label2);
+}
+.sp-hold {
+  flex: 1;
+  height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  border: 0;
+  border-radius: 26px;
+  background: var(--kd-ink);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  transition: transform 0.12s var(--ease-out);
+}
+.sp-hold.recording {
+  transform: scale(1.04);
+  background: #0e7d61;
+  box-shadow: 0 0 0 6px rgba(20, 163, 127, 0.2);
+}
+.sp-hold:disabled {
+  background: var(--fill);
+  color: var(--label3);
+}
+.sp-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 家长：汇总 */
+.sp-sum {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  text-align: center;
+}
+.sp-sum strong {
+  display: block;
+  font-size: 26px;
+  color: #14a37f;
+}
+.sp-sum small {
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
