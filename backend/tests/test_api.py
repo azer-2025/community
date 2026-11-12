@@ -57,7 +57,10 @@ def test_assign_and_close_flow(client):
 def test_sos_creates_ticket_and_handle_closes_it(client):
     duty = login(client, "zhiban")
     before = client.get("/api/alerts/pulse", headers=duty).json()
-    alert = client.post("/api/dev/sos", json={}, headers=duty).json()
+    # 挑一位没有进行中告警的老人（同一位老人有进行中的呼救时再按会并进那一条，D-138）
+    busy = {a["elder"]["id"] for a in client.get("/api/alerts", headers=duty).json()}
+    elder = next(e for e in client.get("/api/elders", headers=duty).json() if e["id"] not in busy and e["contacts"])
+    alert = client.post("/api/dev/sos", json={"elder_id": elder["id"]}, headers=duty).json()
     # 呼救先通知家属，30 秒没人确认才升级值班、建特急工单（D-138）
     assert alert["ticket_id"] is None and alert["status"] == "notified"
     assert client.get("/api/alerts/pulse", headers=duty).json()["latest_id"] > before["latest_id"]

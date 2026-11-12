@@ -1,6 +1,6 @@
 """银发守护演示数据（A，D-138）：设备心跳与电量、今天的报平安时间；演示登录的居民守护两位老人：
 
-- 第一位建了档案、本人也绑定了居民端的老人（和用药提醒演示是同一位，seed/medication.py 已把演示居民登记成家属）：
+- 第一位建了档案、本人也绑定了居民端的老人（和用药提醒演示是同一位，两边都把演示居民登记成家属，已登记的不重复）：
   有一条走完全程的呼救（通知家属 → 30 秒没人确认升级值班 → 特急工单 → 值班处置）、一条家属点了「是误报」的跌倒、
   一条补报了平安自动解除的未报平安；家属在居民端点「用老人的手机看看」能切到老人本人的大按钮页面。
 - 第二位老人这几天外出，暂停了报平安。
@@ -20,7 +20,7 @@ from ..services.eldercare import NOTIFIED
 from ..services.tickets import create_ticket
 from ..timeutil import cn_date, cn_day_start
 
-REQUIRES = ("houses", "elders", "alerts", "medication", "staff")
+REQUIRES = ("houses", "elders", "alerts")
 DEMO_BUILDING = "1栋"  # 和 routers/dev_demo.py 的演示楼一致
 
 
@@ -35,12 +35,11 @@ def _demo(db: Session) -> Resident | None:
 
 
 def _ensure_contact(elder: Elder, r: Resident, relation: str) -> None:
+    """把演示居民登记成家属（排在已有联系人后面；用药提醒演示数据也会登记同一位，已登记的不重复）。"""
     if r.phone not in {c.phone for c in elder.contacts}:
-        elder.contacts.append(FamilyContact(name=r.name, phone=r.phone, relation=relation, priority=1))
-        # 演示居民排第一联系人，呼救时电话先打给他
-        for i, c in enumerate(sorted(elder.contacts, key=lambda c: (c.phone != r.phone, c.priority))):
-            c.priority = i + 1
-        elder.contacts.sort(key=lambda c: c.priority)
+        elder.contacts.append(
+            FamilyContact(name=r.name, phone=r.phone, relation=relation, priority=len(elder.contacts) + 1)
+        )
 
 
 def _ev(a: Alert, at: datetime, text: str) -> None:
