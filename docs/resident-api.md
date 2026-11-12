@@ -66,9 +66,9 @@
 | 登录与身份 | `POST /api/resident/auth/wechat` | 公众号网页授权回来后，用 code 换居民令牌；还没绑定的拿到只能绑定用的令牌 | A | A3-03、A3-05 | 待做 |
 | 登录与身份 | `GET /api/resident/me` | 当前居民：称呼、脱敏手机号、绑定的房屋、协议版本 | A | A3-05 | 待做 |
 | 登录与身份 | `GET /api/resident/meta` | 居民端字典：报修分类、紧急度与处理时限、物业客服电话、协议版本；前端不写死规则 | A | A3-07 | 待做 |
-| 绑定 | `POST /api/resident/phone-code` | 给要绑定的手机号发 6 位验证码（5 分钟有效、60 秒冷却） | A | A3-10 | 待做 |
-| 绑定 | `GET /api/resident/houses/options` | 选房：不带参数给楼栋，带 building_id 给单元，再带 unit 给房号 | A | A3-13 | 待做 |
-| 绑定 | `POST /api/resident/bind` | 姓名 + 手机号 + 验证码 + 房号和台账核对，对上了激活居民、换成正式令牌 | A | A3-14 | 待做 |
+| 绑定 | `POST /api/resident/phone-code` | 给要绑定的手机号发 6 位验证码（5 分钟有效、60 秒冷却） | A | A3-10～A3-12 | 已有 |
+| 绑定 | `GET /api/resident/houses/options` | 选房：不带参数给楼栋，带 building_id 给单元，再带 unit 给房号 | A | A3-13、A3-15 | 已有 |
+| 绑定 | `POST /api/resident/bind` | 姓名 + 手机号 + 验证码 + 房号和台账核对，对上了激活居民、换成正式令牌；已绑定的再添一套房 | A | A3-14～A3-16 | 已有 |
 | 上传 | `POST /api/resident/uploads` | 申请上传照片：中台按服务检查类型和大小，返回直传表单（文件不经过中台） | A | A3-20 | 待做 |
 | 上传 | `POST /api/resident/uploads/{file_id}/complete` | 浏览器传完后确认：中台核对大小和真实类型，返回只有本人能看的临时链接 | A | A3-20、A3-21 | 待做 |
 | 对话 | `POST /api/resident/chat` | 和家庭管家对话：流式返回（SSE），带居民身份调智能体 | B | B3-12 | 待做 |
@@ -124,11 +124,12 @@
 | AI 惠民政策助手 | `/api/policy` | B | `backend/app/routers/policy.py` |
 | AI 成长伙伴 | `/api/study` | B | `backend/app/routers/study.py` |
 | 周边好店 | `/api/resident/shops` | B | `backend/app/routers/shops.py` |
+| 绑定房屋（本文件「接口清单」的绑定三项） | `/api/resident` | A | `backend/app/routers/resident.py` |
 | 附近商圈 | `/api/nearby` | A | `backend/app/routers/nearby.py` |
 
 ## 请求与返回示例
 
-每个接口一个成功、一个失败示例；字段以这里为准，做的时候可以加字段，改名、删字段要先改这里。查询参数写成 JSON 只是为了好看，实际放在地址上。
+每个接口一个成功、一个失败示例（失败示例前写了「失败时的请求」的，测试照它真打一遍）；字段以这里为准，做的时候可以加字段，改名、删字段要先改这里。查询参数写成 JSON 只是为了好看，实际放在地址上。
 
 ### `POST /api/resident/auth/wechat`
 
@@ -256,17 +257,26 @@
 }
 ```
 
-失败 `429 too_many_requests`：
+失败时的请求：
 
 ```json
 {
-  "code": "too_many_requests",
-  "message": "验证码刚发过，60 秒后再试",
-  "detail": "验证码刚发过，60 秒后再试"
+  "phone": "1380000"
 }
 ```
 
-- 发验证码的逻辑已有（`services/phone_code.py`），居民端接口待接。
+失败 `400 invalid_argument`：
+
+```json
+{
+  "code": "invalid_argument",
+  "message": "手机号要填 11 位、1 开头的数字",
+  "detail": "手机号要填 11 位、1 开头的数字"
+}
+```
+
+- 验证码用途是「居民绑定房屋」（`docs/rules/phone_code.md`）。60 秒内重发返回 `429 too_many_requests`「验证码已经发过了，N 秒后可以重新获取」；这个手机号最近 1 小时核对没通过满 5 次，也返回 429（`docs/rules/resident.md`）。
+- 测试环境（`DEV_MODE=1`）短信通道接好前不发短信，成功时多一个 `dev_code`，页面显示出来（D-114）；正式环境没开通短信时返回 `503 unavailable`。
 
 ### `GET /api/resident/houses/options`
 
@@ -293,7 +303,16 @@
       "id": 102,
       "name": "0602"
     }
-  ]
+  ],
+  "property_phone": "027-8866 1234"
+}
+```
+
+失败时的请求：
+
+```json
+{
+  "building_id": 99999999
 }
 ```
 
@@ -307,7 +326,8 @@
 }
 ```
 
-- 请求是查询参数：`?building_id=3&unit=2`。
+- 请求是查询参数：不带参数给楼栋（`level` 是 `building`，`id` 是楼栋编号）；带 `building_id` 给单元（`unit`，`id` 是单元号，字符串）；再带 `unit` 给房号（`room`，`id` 是房屋编号，绑定时填它）。按数字大小排，只给房号、不给住户。
+- `property_phone` 是物业电话，绑定对不上时页面上给居民拨。不用登录。
 
 ### `POST /api/resident/bind`
 
@@ -318,8 +338,7 @@
   "name": "王建国",
   "phone": "13800005678",
   "code": "482913",
-  "house_id": 101,
-  "agree_version": 1
+  "house_id": 101
 }
 ```
 
@@ -336,29 +355,40 @@
     "relation": "业主",
     "house": {
       "id": 101,
-      "building": "3 栋",
+      "building": "3栋",
       "unit": "2",
       "room": "0502",
-      "address": "3 栋 2 单元 0502"
+      "address": "3栋2单元0502"
     },
-    "bound": true,
-    "agreed_version": 1,
-    "current_version": 1
+    "bound": true
   }
 }
 ```
 
-失败 `409 conflict`：
+失败时的请求：
 
 ```json
 {
-  "code": "conflict",
-  "message": "和物业登记的信息对不上，请联系物业：027-8888 6666",
-  "detail": "和物业登记的信息对不上，请联系物业：027-8888 6666"
+  "name": "王建国",
+  "phone": "13800005678",
+  "code": "482913",
+  "house_id": 101
 }
 ```
 
-- 验证码错返回 400，错 5 次锁定返回 429；首次绑定必须带当前协议版本 `agree_version`。
+失败 `400 invalid_argument`：
+
+```json
+{
+  "code": "invalid_argument",
+  "message": "验证码已失效，请重新获取",
+  "detail": "验证码已失效，请重新获取"
+}
+```
+
+- 姓名 + 手机号 + 房屋和台账里同一条记录对上才成功，身份取台账（`docs/rules/resident.md`）；返回的令牌当前房屋就是这套。
+- 对不上返回 `409 conflict`「姓名、手机号和房号与物业登记的对不上，请核对一下（还能再试 4 次）；没登记过的请联系物业：027-8866 1234」，验证码不作废，改了再提交就行；最近 1 小时满 5 次返回 `429 too_many_requests`。验证码不对返回 400「验证码不对，还能再试 N 次」，输错 5 次作废。
+- 已绑定的居民再添一套房：带着居民令牌，不填 `phone`、`code`，用已绑定的手机号核对；令牌无效返回 401。
 
 ### `POST /api/resident/uploads`
 

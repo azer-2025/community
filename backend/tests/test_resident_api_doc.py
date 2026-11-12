@@ -1,6 +1,6 @@
 """docs/resident-api.md（A3-07～A3-09）和中台一致：清单里「已有」的接口真有、「待做」的还没有；每个接口一成功一失败示例；
 失败示例的错误码对得上状态码；错误码表和 app/errors.py 一致；用居民令牌的服务都列进了「已有的服务接口」。
-「已有」接口的失败示例真打一遍，返回要和文档一字不差。"""
+「已有」接口的失败示例真打一遍（写了「失败时的请求」的照它发），返回要和文档一字不差。"""
 
 import json
 import re
@@ -111,11 +111,21 @@ def c():
         yield client
 
 
+def failure_request(method: str, path: str) -> dict:
+    """失败示例前写了「失败时的请求：」就照它发（GET 放在地址上），没写就什么都不带。"""
+    match = re.search(r"失败时的请求：\n\n```json\n(.*?)\n```", examples(method, path), re.S)
+    if not match:
+        return {}
+    data = json.loads(match.group(1))
+    return {"params": data} if method == "GET" else {"json": data}
+
+
 def test_existing_failure_examples_are_real(c):
     for e in [e for e in LIST if e["state"] == "已有"]:
         status, _, body = failure(e["method"], e["path"])
         path = re.sub(r"\{[^}]+\}", "1", e["path"])
-        r = c.request(e["method"], path, headers={"Authorization": "Bearer expired-token"})
+        extra = failure_request(e["method"], e["path"])
+        r = c.request(e["method"], path, headers={"Authorization": "Bearer expired-token"}, **extra)
         assert (r.status_code, r.json()) == (status, body), e["path"]
 
 
