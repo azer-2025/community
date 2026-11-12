@@ -1,10 +1,9 @@
 """工单照片（D-129）：新表 ticket_photo，处理记录的照片从地址列表 ticket_event.photos 改成引用它。
 
 原来的 ticket_event.photos 存的是照片地址，只有演示数据里的三张示意图，删掉不迁。
-0042 是 B 的 #181（商户端 P3）占的号；它还没合，这里先接 main 上的 0041，后合的一方把 down_revision 改成对方的。
 
 Revision ID: 0043
-Revises: 0041
+Revises: 0042
 Create Date: 2026-11-12 22:00:00
 
 """
@@ -15,7 +14,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0043"
-down_revision: str | Sequence[str] | None = "0041"
+down_revision: str | Sequence[str] | None = "0042"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
