@@ -4341,3 +4341,26 @@ button.dm-lf-card:active {
   color: #fff;
   font-size: 12px;
 }
+
+/* 报修确认卡片上的照片（A3-22） */
+.dm-confirm-photos {
+  margin: 4px 0 14px;
+}
+.dm-confirm-photos > span {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--label3);
+  font-size: 13px;
+}
+.dm-tk-photos {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 2px;
+}
+.dm-tk-photos img {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--fill);
+}

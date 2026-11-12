@@ -57,7 +57,7 @@ def ticket_count(db) -> int:
 def test_creates_ticket_for_bound_resident(client, db):
     r = resident(db, True)
     before = utcnow()
-    res = client.post(URL, json=body(r, photos=["https://example.com/a.jpg"]), headers=SERVICE)
+    res = client.post(URL, json=body(r), headers=SERVICE)
     assert res.status_code == 201, res.text
     data = res.json()
     assert set(data) == {"ticket_no", "title", "category", "urgency", "due_at"}
@@ -66,7 +66,7 @@ def test_creates_ticket_for_bound_resident(client, db):
     assert ticket.due_at - ticket.created_at == URGENCY_LIMIT["urgent"]
     assert ticket.created_at >= before.replace(microsecond=0)
     event = ticket.events[0]
-    assert (event.action, event.actor, event.photos) == ("建单", r.name, ["https://example.com/a.jpg"])
+    assert (event.action, event.actor, event.photos) == ("建单", r.name, [])  # 带照片的见 test_ticket_photos.py
     # 给智能体的时间是北京时间，模型照着念不会差 8 小时
     assert datetime.fromisoformat(data["due_at"]) == ticket.due_at.replace(tzinfo=UTC, microsecond=0)
     assert data["due_at"].endswith("+08:00")
@@ -97,7 +97,7 @@ def test_rejects_missing_resident(client, db):
         ({"title": " 漏 "}, ["标题"]),
         ({"title": "漏" * 101}, ["标题"]),
         ({"description": "漏" * 2001}, ["描述"]),
-        ({"photos": ["p"] * 10}, ["照片"]),
+        ({"photos": list(range(1, 8))}, ["照片最多 6 张"]),
     ],
 )
 def test_rejects_invalid_arguments(client, db, changes, words):

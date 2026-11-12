@@ -2,6 +2,7 @@
 
 from ..models.tickets import Ticket
 from ..rules.tickets import OPEN_STATUSES
+from ..services.ticket_photos import photo_out
 from ..services.tickets import due_soon_at
 from ..timeutil import iso, utcnow
 
@@ -35,7 +36,13 @@ def ticket_out(t: Ticket, detail: bool = False) -> dict:
         data["description"] = t.description
         data["comment"] = t.comment
         data["events"] = [
-            {"at": iso(e.at), "actor": e.actor, "action": e.action, "note": e.note, "photos": e.photos}
+            {
+                "at": iso(e.at),
+                "actor": e.actor,
+                "action": e.action,
+                "note": e.note,
+                "photos": [photo_out(p) for p in e.photos],
+            }
             for e in t.events
         ]
     return data

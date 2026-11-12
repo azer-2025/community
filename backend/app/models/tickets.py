@@ -2,12 +2,13 @@
 
 from datetime import datetime
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..db import Base
 from ..timeutil import utcnow
 from .houses import House, Resident
+from .storage import StoredFile
 from .workers import Worker
 
 
@@ -44,4 +45,26 @@ class TicketEvent(Base):
     actor: Mapped[str] = mapped_column(String(40))
     action: Mapped[str] = mapped_column(String(40))
     note: Mapped[str] = mapped_column(Text, default="")
-    photos: Mapped[list[str]] = mapped_column(JSON, default=list)  # 照片地址，如完工照片（B1-18）
+    # 这条记录带的照片：居民报修时拍的、师傅完工拍的（B1-18）
+    photos: Mapped[list["TicketPhoto"]] = relationship(order_by="TicketPhoto.id")
+
+
+class TicketPhoto(Base):
+    """工单照片（A3-20、A3-21，D-129）：直传的原图压成大图、缩略图存进 tickets 桶，原图留着不外发。
+
+    业务接口（报修、对话发图）用原图的 file_id 引用；先传照片、后建单，所以没挂到处理记录上时 event_id 是空的。
+    看照片只给临时链接，谁能看见 services/ticket_photos.py。
+    """
+
+    __tablename__ = "ticket_photo"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    file_id: Mapped[int] = mapped_column(ForeignKey("stored_file.id"), unique=True)  # 原图
+    large_id: Mapped[int] = mapped_column(ForeignKey("stored_file.id"))
+    thumb_id: Mapped[int] = mapped_column(ForeignKey("stored_file.id"))
+    width: Mapped[int] = mapped_column(Integer)  # 原图摆正后的宽高
+    height: Mapped[int] = mapped_column(Integer)
+    uploader: Mapped[str] = mapped_column(String(40), index=True)  # resident:<居民 id>，同 stored_file.uploader
+    event_id: Mapped[int | None] = mapped_column(ForeignKey("ticket_event.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    large: Mapped[StoredFile] = relationship(foreign_keys=[large_id])
+    thumb: Mapped[StoredFile] = relationship(foreign_keys=[thumb_id])

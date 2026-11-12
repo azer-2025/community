@@ -11,6 +11,8 @@ from ..models.tickets import Ticket, TicketEvent
 from ..models.workers import Worker
 from ..rules.tickets import CATEGORIES, DUE_SOON_RATIO, OPEN_STATUSES, URGENCY, URGENCY_LIMIT
 from ..timeutil import utcnow
+from . import resident as resident_svc
+from . import ticket_photos
 
 
 def next_ticket_no(db: Session, at: datetime) -> str:
@@ -81,10 +83,10 @@ def create_ticket(
     return ticket
 
 
-# 居民报修的输入上限：标题是 ticket.title 的列宽；描述、照片是防止一次塞进过多内容的技术上限，不是业务规则
+# 居民报修的输入上限：标题是 ticket.title 的列宽；描述是防止一次塞进过多内容的技术上限，不是业务规则。
+# 照片张数是业务规则，见 rules.REPAIR_PHOTOS_MAX
 TITLE_LENGTH = (2, 100)
 DESCRIPTION_MAX = 2000
-PHOTOS_MAX = 9  # 微信一次最多选 9 张
 
 
 def create_resident_ticket(
@@ -96,9 +98,11 @@ def create_resident_ticket(
     urgency: str,
     title: str,
     description: str,
-    photos: list[str],
+    photos: list[int],
 ) -> Ticket:
     """居民经智能体报修建单（A2-23）：只能给自己已绑定的当前房屋建单，照片记在「建单」这条处理记录上。
+
+    photos 是居民自己传好的照片 file_id（POST /api/resident/uploads，D-129）。
 
     居民和房屋来自网关注入的身份（MCP 从上下文取了传进来），这里再核对一次绑定关系：
     居民不存在、没绑定、或现在绑的不是这套房，都按 403 拒绝。
@@ -112,8 +116,6 @@ def create_resident_ticket(
         raise HTTPException(400, f"标题要写 {low}～{high} 个字，说清是什么坏了")
     if len(description) > DESCRIPTION_MAX:
         raise HTTPException(400, f"问题描述最多 {DESCRIPTION_MAX} 个字")
-    if len(photos) > PHOTOS_MAX:
-        raise HTTPException(400, f"照片最多 {PHOTOS_MAX} 张")
     ticket = create_ticket(
         db,
         house_id=house_id,
@@ -125,7 +127,7 @@ def create_resident_ticket(
         source="ai",
         actor=resident.name,
     )
-    ticket.events[0].photos = photos
+    ticket_photos.attach(db, ticket.events[0], photos, resident_svc.uploader_of(resident))
     return ticket
 
 

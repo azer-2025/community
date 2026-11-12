@@ -23,5 +23,14 @@ export interface Ticket {
   rating: number | null;
   description?: string;
   comment?: string;
-  events?: { at: string; actor: string; action: string; note: string; photos: string[] }[];
+  events?: { at: string; actor: string; action: string; note: string; photos: TicketPhoto[] }[];
+}
+
+/** 工单照片（D-129）：缩略图、大图都是临时链接，30 分钟后失效，重新打开工单拿新的 */
+export interface TicketPhoto {
+  id: number;
+  thumb: string;
+  url: string;
+  width: number;
+  height: number;
 }
