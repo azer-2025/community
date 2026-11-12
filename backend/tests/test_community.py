@@ -93,7 +93,7 @@ def test_post_with_photos(c, people):
     [
         ({"kind": "note", "title": "好看", "topic": "life", "file_ids": []}, "至少配一张照片"),
         ({"kind": "note", "title": "好看", "topic": "x", "file_ids": [1]}, "请选一个话题"),
-        ({"kind": "help", "title": "借梯子", "help_kind": "x"}, "请选一个求助分类"),
+        ({"kind": "help", "title": "借梯子", "help_kind": "x"}, "请选一个需求分类"),
         ({"kind": "help", "title": "全网最低价出售", "help_kind": "other"}, "有不能发的词：全网最低"),
     ],
 )
@@ -189,7 +189,7 @@ def test_help_flow_with_thanks(c, people):
     me, nb1, nb2 = people["me"], people["nb1"], people["nb2"]
     post = help_post(c, me)
     pid = post["id"]
-    assert post["status_name"] == "待帮忙" and post["help_kind_name"] == "借东西"
+    assert post["status_name"] == "待接单" and post["help_kind_name"] == "借东西"
     assert c.post(f"/api/community/posts/{pid}/offer", headers=auth(me)).status_code == 400
     t1 = c.post(f"/api/community/posts/{pid}/offer", headers=auth(nb1)).json()
     t2 = c.post(f"/api/community/posts/{pid}/offer", headers=auth(nb2)).json()

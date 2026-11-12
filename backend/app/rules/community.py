@@ -11,7 +11,7 @@ TOPICS = {
     "sport": "运动",
 }
 
-# 求助分类
+# 需求分类（居民端原来叫求助，D-124 改叫需求；代码里还是 help）
 HELP_KINDS = {
     "borrow": "借东西",
     "hand": "搭把手",
@@ -21,20 +21,20 @@ HELP_KINDS = {
     "other": "其他",
 }
 
-# 求助状态
+# 需求状态
 HELP_STATUS = {
-    "open": "待帮忙",
+    "open": "待接单",
     "taken": "有人接了",
     "solved": "已解决",
     "closed": "已关闭",
 }
-# 求助状态怎么走：(从, 到) → 谁能改
+# 需求状态怎么走：(从, 到) → 谁能改
 HELP_FLOW = {
-    ("open", "taken"): "求助人",
-    ("taken", "open"): "求助人",
-    ("open", "solved"): "求助人",
-    ("taken", "solved"): "求助人",
-    ("open", "closed"): "求助人",
+    ("open", "taken"): "发需求的人",
+    ("taken", "open"): "发需求的人",
+    ("open", "solved"): "发需求的人",
+    ("taken", "solved"): "发需求的人",
+    ("open", "closed"): "发需求的人",
 }
 
 # 上限

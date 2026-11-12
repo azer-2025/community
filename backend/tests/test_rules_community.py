@@ -18,16 +18,16 @@ def test_topics():
 
 
 def test_help_kinds():
-    assert [row[0] for row in DOC.table("求助分类")] == list(rules.HELP_KINDS.values())
+    assert [row[0] for row in DOC.table("需求分类")] == list(rules.HELP_KINDS.values())
 
 
 def test_help_status():
-    assert [row[0] for row in DOC.table("求助状态")] == list(rules.HELP_STATUS.values())
+    assert [row[0] for row in DOC.table("需求状态")] == list(rules.HELP_STATUS.values())
 
 
 def test_help_flow():
     name = rules.HELP_STATUS
-    assert [tuple(row) for row in DOC.table("求助状态流转")] == [
+    assert [tuple(row) for row in DOC.table("需求状态流转")] == [
         (name[a], name[b], who) for (a, b), who in rules.HELP_FLOW.items()
     ]
 
@@ -38,7 +38,7 @@ def test_limits():
         "标题": rules.TITLE_MAX,
         "正文": rules.BODY_MAX,
         "帖子图片": rules.IMAGES_MAX,
-        "求助图片": rules.HELP_IMAGES_MAX,
+        "需求图片": rules.HELP_IMAGES_MAX,
         "评论": rules.COMMENT_MAX,
         "私信": rules.MESSAGE_MAX,
         "昵称": rules.NICKNAME_MAX,

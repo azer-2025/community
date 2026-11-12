@@ -6,18 +6,22 @@ import { COMMUNITY, checkHelp, createPost, getMeta, type Meta, uploadPhoto } fro
 import { ROOT } from '../Hub';
 import { Chips, PhotoPicker, type PickedPhoto, Sheet } from '../ui';
 
-/** 发帖子 / 发求助：选照片（帖子至少一张）、标题、正文、话题或分类。求助先问一下是不是急事。 */
+/**
+ * 发帖子 / 发需求（原来的求助，D-124）：选照片（帖子至少一张）、标题、正文、话题或分类。需求先问一下是不是急事。
+ * ?title= 预填标题（主理人主页「找 TA 做」带过来）。
+ */
 export default function Compose() {
-  const kind = useSearchParams()[0].get('kind') === 'help' ? 'help' : 'note';
+  const [params] = useSearchParams();
+  const kind = params.get('kind') === 'help' ? 'help' : 'note';
   const [meta, setMeta] = useState<Meta>();
   const [error, setError] = useState('');
   useEffect(() => {
     getMeta().then(setMeta, (e: Error) => setError(e.message));
   }, []);
-  const title = kind === 'help' ? '我要求助' : '发帖';
+  const title = kind === 'help' ? '发需求' : '发帖';
   if (error) return <Page title={title}>{<ErrorState message={error} />}</Page>;
   if (!meta) return <Page title={title}>{<Loading />}</Page>;
-  return <Form kind={kind} meta={meta} />;
+  return <Form kind={kind} meta={meta} initialTitle={params.get('title') ?? ''} />;
 }
 
 function Page({ title, children, bar }: { title: string; children: React.ReactNode; bar?: React.ReactNode }) {
@@ -30,12 +34,12 @@ function Page({ title, children, bar }: { title: string; children: React.ReactNo
   );
 }
 
-function Form({ kind, meta }: { kind: 'note' | 'help'; meta: Meta }) {
+function Form({ kind, meta, initialTitle }: { kind: 'note' | 'help'; meta: Meta; initialTitle: string }) {
   const help = kind === 'help';
   const toast = useToast();
   const nav = useNavigate();
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(initialTitle.slice(0, meta.limits.title));
   const [body, setBody] = useState('');
   const [topic, setTopic] = useState('');
   const [helpKind, setHelpKind] = useState('');
@@ -85,7 +89,7 @@ function Form({ kind, meta }: { kind: 'note' | 'help'; meta: Meta }) {
         help_kind: helpKind,
         file_ids: ids,
       });
-      toast(help ? '求助发出去了，有邻居来帮会私信你' : '发好了');
+      toast(help ? '需求发出去了，有人来接会私信你' : '发好了');
       nav(`${ROOT}/post/${post.id}`, { replace: true });
     } catch (e) {
       toast((e as Error).message, 'err');
@@ -95,11 +99,11 @@ function Form({ kind, meta }: { kind: 'note' | 'help'; meta: Meta }) {
 
   return (
     <Page
-      title={help ? '我要求助' : '发帖'}
+      title={help ? '发需求' : '发帖'}
       bar={
         <div className="cm-cbar">
           <Button block loading={!!busy} onClick={publish}>
-            {busy || (help ? '发出求助' : '发布')}
+            {busy || (help ? '发出需求' : '发布')}
           </Button>
         </div>
       }
@@ -120,7 +124,7 @@ function Form({ kind, meta }: { kind: 'note' | 'help'; meta: Meta }) {
             value={title}
             maxLength={meta.limits.title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder={help ? '一句话说清要什么帮忙' : '填写标题会有更多赞哦'}
+            placeholder={help ? '一句话说清要办什么事' : '填写标题会有更多赞哦'}
           />
           <small>{meta.limits.title - title.length}</small>
         </label>
@@ -130,7 +134,7 @@ function Form({ kind, meta }: { kind: 'note' | 'help'; meta: Meta }) {
           maxLength={meta.limits.body}
           onChange={(e) => setBody(e.target.value)}
           rows={help ? 4 : 6}
-          placeholder={help ? '什么时候、在哪、要多久，写清楚邻居好帮你' : '说说你的分享…'}
+          placeholder={help ? '什么时候、在哪、预算多少，写清楚好有人来接' : '说说你的分享…'}
         />
       </div>
       <h2 className="cm-ctitle">{help ? '分类' : '话题'}</h2>

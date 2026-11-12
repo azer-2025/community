@@ -1,5 +1,5 @@
 import { Heart, ImagePlus, Star, X } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { type Photo, shrinkPhoto } from '../../components';
 import { type Card, count, type Person } from './api';
 
@@ -233,4 +233,46 @@ export function NoteCard({ c, i, onOpen, onLike }: { c: Card; i: number; onOpen:
       </footer>
     </article>
   );
+}
+
+/** 一栏的列表：第一页、翻页、出错重试 */
+export function usePaged<T extends { id: number }>(
+  fetch: (before?: number) => Promise<{ items: T[]; next: number | null }>,
+  key: string,
+) {
+  const [items, setItems] = useState<T[]>();
+  const [next, setNext] = useState<number | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const fetchRef = useRef(fetch);
+  fetchRef.current = fetch;
+  const first = useCallback(() => {
+    setError('');
+    setItems(undefined);
+    fetchRef.current().then(
+      (r) => {
+        setItems(r.items);
+        setNext(r.next);
+      },
+      (e: Error) => setError(e.message),
+    );
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 筛选条件变了（key）重新拉第一页
+  useEffect(first, [key]);
+  const more = () => {
+    if (busy || next === null) return;
+    setBusy(true);
+    fetchRef.current(next).then(
+      (r) => {
+        setItems((list) => [...(list ?? []), ...r.items.filter((x) => !list?.some((y) => y.id === x.id))]);
+        setNext(r.next);
+        setBusy(false);
+      },
+      (e: Error) => {
+        setError(e.message);
+        setBusy(false);
+      },
+    );
+  };
+  return { items, setItems, next, error, first, more };
 }
