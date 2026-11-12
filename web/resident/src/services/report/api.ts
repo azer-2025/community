@@ -64,6 +64,16 @@ export interface Report extends Omit<ReportBrief, 'items' | 'rechecks'> {
   disclaimer: string;
 }
 
+/** 要等几十秒的请求（模型生成）：放宽超时；超时了给一句中文提示，不把浏览器的英文错误给居民看。 */
+async function slow<T>(path: string, init: Parameters<typeof api>[1], seconds: number): Promise<T> {
+  try {
+    return await api<T>(path, { ...init, signal: AbortSignal.timeout(seconds * 1000) });
+  } catch (e) {
+    if (e instanceof ApiError) throw e;
+    throw new ApiError(0, '等得太久了，请稍后再试', 'network');
+  }
+}
+
 const q = (resident?: number) => (resident ? `?resident_id=${resident}` : '');
 
 export const getPeople = () => api<Person[]>('/api/report/people');
@@ -73,11 +83,11 @@ export const deleteReport = (id: number) => api<void>(`/api/report/reports/${id}
 
 /** 识别并解读（几十秒），照片认完就删 */
 export const createReport = (fileIds: number[], resident?: number, note = '') =>
-  api<Report>('/api/report/reports', {
-    method: 'POST',
-    json: { resident_id: resident, file_ids: fileIds, note },
-    signal: AbortSignal.timeout(150_000),
-  });
+  slow<Report>(
+    '/api/report/reports',
+    { method: 'POST', json: { resident_id: resident, file_ids: fileIds, note } },
+    150,
+  );
 
 interface UploadForm {
   id: number;

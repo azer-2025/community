@@ -118,17 +118,27 @@ export interface Venue {
   intro: string;
 }
 
+/** 要等几十秒的请求（模型生成）：放宽超时；超时了给一句中文提示，不把浏览器的英文错误给居民看。 */
+async function slow<T>(path: string, init: Parameters<typeof api>[1], seconds: number): Promise<T> {
+  try {
+    return await api<T>(path, { ...init, signal: AbortSignal.timeout(seconds * 1000) });
+  } catch (e) {
+    if (e instanceof ApiError) throw e;
+    throw new ApiError(0, '等得太久了，请稍后再试', 'network');
+  }
+}
+
 export const getOptions = () => api<Options>('/api/fitness/options');
 export const getHome = () => api<Home>('/api/fitness/home');
 export const saveProfile = (body: Omit<Profile, 'updated_at'>) =>
   api<Profile>('/api/fitness/profile', { method: 'PUT', json: body });
-export const makePlan = () => api<Plan>('/api/fitness/plan', { method: 'POST' });
+export const makePlan = () => slow<Plan>('/api/fitness/plan', { method: 'POST' }, 150);
 export const checkin = (body: { week: number; day: number; feel: string; minutes: number }) =>
   api<Checkin>('/api/fitness/checkins', { method: 'POST', json: body });
 export const getForms = () => api<FormRecord[]>('/api/fitness/forms');
 export const getForm = (id: number) => api<FormRecord>(`/api/fitness/forms/${id}`);
 export const checkForm = (exercise: string, fileIds: number[]) =>
-  api<FormRecord>('/api/fitness/forms', { method: 'POST', json: { exercise, file_ids: fileIds } });
+  slow<FormRecord>('/api/fitness/forms', { method: 'POST', json: { exercise, file_ids: fileIds } }, 90);
 export const getVenues = (kind?: string) =>
   api<Venue[]>(`/api/fitness/venues${kind ? `?kind=${encodeURIComponent(kind)}` : ''}`);
 

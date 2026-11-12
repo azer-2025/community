@@ -176,13 +176,19 @@ export async function uploadPhoto(blob: Blob, resident?: number): Promise<number
   return form.id;
 }
 
+/** 要等十几秒的请求（看图模型）：放宽超时；超时了给一句中文提示，不把浏览器的英文错误给居民看。 */
+async function slow<T>(path: string, init: Parameters<typeof api>[1], seconds: number): Promise<T> {
+  try {
+    return await api<T>(path, { ...init, signal: AbortSignal.timeout(seconds * 1000) });
+  } catch (e) {
+    if (e instanceof ApiError) throw e;
+    throw new ApiError(0, '等得太久了，请稍后再试', 'network');
+  }
+}
+
 /** 认屏幕上的读数（几秒到十几秒），照片认完就删 */
 export const scan = (fileIds: number[]) =>
-  api<Scanned>('/api/chronic/scan', {
-    method: 'POST',
-    json: { file_ids: fileIds },
-    signal: AbortSignal.timeout(90_000),
-  });
+  slow<Scanned>('/api/chronic/scan', { method: 'POST', json: { file_ids: fileIds } }, 90);
 
 /** 2026-11-12T08:05:00+08:00 → 11月12日 08:05 */
 export function timeText(iso: string) {
