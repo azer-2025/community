@@ -31,6 +31,8 @@ export class ApiError extends Error {
     /** HTTP 状态码；0 表示没连上（断网、超时） */
     public status: number,
     message: string,
+    /** 错误码（docs/resident-api.md「错误码」）：not_found、not_bound、too_many_requests…；没连上是 network */
+    public code = '',
   ) {
     super(message);
   }
@@ -45,14 +47,10 @@ export function onUnauthorized(fn: Listener) {
   };
 }
 
-function detailMessage(detail: unknown): string {
-  if (typeof detail === 'string') return detail;
-  if (Array.isArray(detail)) {
-    // FastAPI 校验错误：取第一条
-    const first = detail[0] as { msg?: string };
-    return first?.msg ? first.msg.replace(/^Value error, /, '') : '填写的内容有误';
-  }
-  return '';
+/** 中台出错统一返回 {code, message, detail}（A3-09），message 是给人看的中文 */
+interface ErrorBody {
+  code?: string;
+  message?: string;
 }
 
 export async function api<T = unknown>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
@@ -71,13 +69,13 @@ export async function api<T = unknown>(path: string, init: RequestInit & { json?
     // 调用方自己取消的请求原样抛出，由调用方处理
     if (init.signal?.aborted) throw e;
     const timeout = e instanceof DOMException && e.name === 'TimeoutError';
-    throw new ApiError(0, timeout ? '网络有点慢，请稍后再试' : '网络连不上，请检查网络后再试');
+    throw new ApiError(0, timeout ? '网络有点慢，请稍后再试' : '网络连不上，请检查网络后再试', 'network');
   }
   if (res.status === 401) for (const fn of unauthorizedListeners) fn();
   if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    const msg = detailMessage((data as { detail?: unknown }).detail);
-    throw new ApiError(res.status, msg || (res.status >= 500 ? '服务暂时出了点问题，请稍后再试' : '请求没有成功'));
+    const data: ErrorBody = await res.json().catch(() => ({}));
+    const fallback = res.status >= 500 ? '服务暂时出了点问题，请稍后再试' : '请求没有成功';
+    throw new ApiError(res.status, data.message || fallback, data.code ?? '');
   }
   // 204（删除、标已读这类）没有正文
   if (res.status === 204) return undefined as T;

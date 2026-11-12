@@ -57,7 +57,7 @@ services/album/
 - **目录名**：小写字母、数字、短横线，如 `policy-apply`。目录名就是路由前缀（第 4 节），定了不改。目录名和后端域名可以不同（`services/security/` 对应后端 `security_home`），以 `docs/ownership.md` 第 4 节为准。
 - **只引用公共部分**：`components/`、`api/client.ts`、`styles/base.css`。不引用别的服务目录里的文件；两个服务要用同一个组件，提 Issue 给 B 挪进 `components/`。
 - **样式**：类名带本服务前缀（`.album-*`），只用 `base.css` 里的颜色、字号变量，不改 `base.css`。
-- **接口**：请求用 `api/client.ts` 的 `api()`，类型写在本服务的 `api.ts`，不放进公共目录。整个服务在一个目录里，删目录就能整体下线。
+- **接口**：请求用 `api/client.ts` 的 `api()`，类型写在本服务的 `api.ts`，不放进公共目录。接口地址、示例和错误码约定见 `docs/resident-api.md`（D-126）：出错时 `ApiError` 带 `status`、`code`、中文 `message`。整个服务在一个目录里，删目录就能整体下线。
 
 ### manifest.ts
 
