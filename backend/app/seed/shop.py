@@ -850,7 +850,7 @@ def main() -> None:
         print(
             f"补了商户 {len(missing)} 家（{'、'.join(sorted(missing)) or '无'}）、商品 {goods} 个；订单现在共 {orders} 单；"
             f"收银数据{'灌了近 5 周' if pos else '已有，没动'}；推送报告 {reports} 份；评价{f'灌了 {reviews} 条' if reviews else '已有，没动'}；"
-            f"到店买单评价的商家回复{f'灌了 {replied} 条' if replied else '已有，没动'}；"
+            f"到店买单评价的商家回复{f'灌了 {replied} 条' if replied else '已有或还没有到店买单的评价，没动'}；"
             f"营销内容{'灌了' if mk else '已有，没动'}；优惠券{f'发了 {coupons} 种' if coupons else '已有，没动'}；"
             f"社区帖子{f'灌了 {posts} 条' if posts else '已有或没有演示照片，没动'}；"
             f"排号预约{f'灌了 {booked[0]} 个号、{booked[1]} 个预约' if any(booked) else '已有，没动'}；"
