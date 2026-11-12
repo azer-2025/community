@@ -148,8 +148,8 @@ def _order(rng, store, residents, goods, day, no, at, now_cn) -> ShopOrder:
 # ---------- 收银数据（D-216） ----------
 
 # 门店名 → (来源, 收银每天几笔, {商品: 每笔平均买几件}, {有库存数的商品: 隔几天进一次货}, 这周进货偏少的那一样)
-# 来源：pospal 银豹 / meituan 美团收银（按天导出）/ manual 手工录。进货补到够卖「间隔 + 3.6 天」，偏少的那样只补到
-# 「间隔 + 0.5 天」，所以每家店昨天都有一两样快卖完、有补货建议，其余的够卖。
+# 来源：pospal 银豹 / meituan 美团收银（按天导出）/ manual 手工录。进货补到够卖「间隔 + 3.6 天」；偏少的那样最后一次
+# 只补到卖到昨天还剩半天的量，所以每家店昨天都有一样快卖完、有补货建议（哪天灌都一样），其余的够卖。
 POS = {
     "老街坊早餐铺": (
         "meituan",
@@ -207,7 +207,7 @@ def seed_pos(db: Session, rng: random.Random, now: datetime) -> None:
         owner_user = owners[store.merchant_id]
         # 每天大概卖多少（收银 + 周边好店，好店一单平均 3 件摊到每样商品上）→ 进货补到多少
         daily = {n: per_day * mix[n] * 1.06 + DAILY.get(store.name, 0) * 3 / len(goods) for n in every}
-        full = {n: math.ceil(daily[n] * (every[n] + (0.5 if n == tight else 3.6))) for n in every}
+        full = {n: math.ceil(daily[n] * (every[n] + 3.6)) for n in every}
         stock = {n: full[n] for n in every}
         # 周边好店每天每样卖了多少：库存也要减掉（库存数是店里的，不分卖给谁）
         online = {
@@ -219,12 +219,21 @@ def seed_pos(db: Session, rng: random.Random, now: datetime) -> None:
                 .group_by(ShopOrder.day, ShopOrderItem.product_id)
             )
         }
-        m = HOURS.search(store.hours)
-        open_h, close_h = int(m[1]), int(m[3])
+        # 先定好每天几笔、每样想卖几件，偏少的那样最后一次进货（倒数第 every 天）就能按「卖到昨天还剩半天」算准
+        plan = []
         for back in range(DAYS, 0, -1):
             day = today - timedelta(days=back)
             busy = 1.2 if day.weekday() >= 5 else 1.0
             orders = max(1, round(per_day * busy * rng.uniform(0.8, 1.2)))
+            wants = {name: max(0, round(orders * per * rng.uniform(0.75, 1.25))) for name, per in mix.items()}
+            plan.append((back, day, orders, wants))
+        last_fill = every[tight]
+        short = math.ceil(daily[tight] * 0.5) + sum(
+            wants[tight] + online.get((day, goods[tight].id), 0) for back, day, _, wants in plan if back <= last_fill
+        )
+        m = HOURS.search(store.hours)
+        open_h, close_h = int(m[1]), int(m[3])
+        for back, day, orders, wants in plan:
             period = ShopSalesPeriod(
                 store_id=store.id,
                 start_date=day,
@@ -235,12 +244,11 @@ def seed_pos(db: Session, rng: random.Random, now: datetime) -> None:
                 created_at=datetime.combine(day + timedelta(days=1), time(9), CN).astimezone(UTC).replace(tzinfo=None),
             )
             revenue = 0
-            for name, per in mix.items():
+            for name, qty in wants.items():
                 p = goods[name]
-                qty = max(0, round(orders * per * rng.uniform(0.75, 1.25)))
                 if name in stock:
                     if back % every[name] == 0:
-                        stock[name] = full[name]  # 进货
+                        stock[name] = short if name == tight and back == last_fill else full[name]  # 进货
                     qty = min(qty, stock[name])
                     stock[name] = max(0, stock[name] - qty - online.get((day, p.id), 0))
                 if qty:

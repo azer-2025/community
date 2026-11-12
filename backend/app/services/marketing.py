@@ -22,6 +22,7 @@ from ..agent.definition import load_agent
 from ..agent.llm import complete
 from ..ai import client as ai_client
 from ..ai import image as ai_image
+from ..ai import label
 from ..models.houses import Resident
 from ..models.marketing import MarketingContent, MarketingEvent, MarketingOptin, MarketingPush
 from ..models.merchant import Merchant, MerchantStore
@@ -250,7 +251,11 @@ def edit(c: MarketingContent, text: str) -> None:
 
 # ---------- AI 配图（B4-52） ----------
 
-IMAGE_SIZE = {"xhs": "1104*1472", "douyin": "720*1280", "moments": "1024*1024"}  # 小红书 3:4、抖音 9:16、朋友圈方图
+IMAGE_SIZE = {
+    "xhs": "1080*1440",
+    "douyin": "720*1280",
+    "moments": "1024*1024",
+}  # 小红书 3:4、抖音 9:16、朋友圈方图；万相宽高都要在 512～1440
 WEBP_QUALITY = 88
 
 # 经营类别 → 画面里拍什么
@@ -274,19 +279,23 @@ def image_prompt(merchant: Merchant, products: list[ShopProduct], c: MarketingCo
     )
 
 
-def encode_webp(data: bytes) -> bytes:
+def content_id(c: MarketingContent) -> str:
+    """写进配图隐式标识的内容编号（GB 45438），从文件能追到是哪一条营销内容。"""
+    return f"hys-marketing-{c.id}"
+
+
+def encode_webp(data: bytes, cid: str) -> bytes:
+    """万相的图 → 画上「AI 生成」、带隐式标识的 WebP（A2-63，backend/app/ai/label.py）。"""
     try:
         img = Image.open(io.BytesIO(data))
         img.load()
     except (UnidentifiedImageError, Image.DecompressionBombError) as e:
         raise ai_client.AiError("万相返回的结果不是图片") from e
-    out = io.BytesIO()
-    img.convert("RGB").save(out, "WEBP", quality=WEBP_QUALITY)
-    return out.getvalue()
+    return label.webp(label.stamp(img), cid, WEBP_QUALITY)
 
 
 def add_image(db: Session, c: MarketingContent, merchant: Merchant, products: list[ShopProduct]) -> StoredFile:
-    """给一条草稿配一张 AI 图：万相文生图 → 转 WebP 存进营销内容的桶。「AI 生成」标识由 backend/app/ai/ 统一加（A2-63）。
+    """给一条草稿配一张 AI 图：万相文生图 → 画上「AI 生成」、带隐式标识的 WebP（A2-63）→ 存进营销内容的桶。
     万相出错（没配密钥、额度、内容审核）抛 AiError，由接口转成给商户看的话。"""
     if c.status != "draft":
         raise HTTPException(400, "已经确认过的内容不能再加图，可以「复制一份」再配")
@@ -296,7 +305,7 @@ def add_image(db: Session, c: MarketingContent, merchant: Merchant, products: li
         result = ai_image.text_to_image(
             http, db, image_prompt(merchant, products, c), size=IMAGE_SIZE[c.channel], caller="marketing"
         )
-        data = encode_webp(ai_client.download(http, result.urls[0]))
+        data = encode_webp(ai_client.download(http, result.urls[0]), content_id(c))
     f = StoredFile(
         service=BUCKET.domain,
         key=storage.new_key("image/webp"),
