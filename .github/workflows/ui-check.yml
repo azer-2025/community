@@ -30,7 +30,8 @@ env:
 jobs:
   ui-check:
     name: ui-check
-    runs-on: ubuntu-latest
+    # 固定版本：ubuntu-latest 已是 26.04，Playwright 1.59 还不支持，装浏览器会失败
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -165,7 +166,8 @@ jobs:
             if [ -f "$f" ]; then echo "== $f"; tail -n 80 "$f"; fi
           done
 
+      # 检查步骤本身总是成功（set +e，先把结果贴出去），这里按它记下的退出码判红绿；它没跑到说明前面已经失败
       - name: 判定
-        if: always()
+        if: always() && steps.check.outcome == 'success'
         run: |
           test "${{ steps.check.outputs.code }}" = "0" || { echo "::error::有页面没通过检查，问题和截图见 PR 评论"; exit 1; }

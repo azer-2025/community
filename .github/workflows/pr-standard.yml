@@ -12,6 +12,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
+  contents: read # 私有仓库要这个才能拉代码
   issues: read
   pull-requests: write # 写评论、在描述里维护 Closes #N
 

@@ -11,6 +11,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
+  contents: read # 私有仓库要这个才能拉代码
   issues: write
 
 jobs:
