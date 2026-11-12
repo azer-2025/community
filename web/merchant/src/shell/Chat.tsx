@@ -33,10 +33,11 @@ import {
 import { type ReactNode, type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
+import { chat, getPushed, getReport, type Pushed, type Report as ReportData, type Said } from '../api/shop';
+import { dayLabel } from './board';
 import { useHome } from './home';
-import { dailyReport } from './reportText';
 import { type Reply, replyFor, reviewOf, SUGGESTIONS } from './script';
-import { bizFor, greeting, initial, TONE, tone, useToast, yuan } from './ui';
+import { bizFor, greeting, initial, TONE, tone, useToast } from './ui';
 
 type Msg =
   | { id: number; role: 'me'; text: string }
@@ -52,7 +53,10 @@ const nextId = () => {
 const CHARS_PER_TICK = 2;
 const THINK_MS = 650;
 
-/** 首页（AI 店长对话）：和居民端的澍智管家同一个样子，回复先按剧本（script.ts） */
+/**
+ * 首页（AI 店长对话）：和居民端的澍智管家同一个样子。带卡片的几件事按 script.ts 直接回；其余的话交给 AI 店长智能体
+ * （shop-manager，经 MCP 网关查经营数据，D-216），只带回之前的问答文字。
+ */
 export default function Chat() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [drawer, setDrawer] = useState(false);
@@ -60,21 +64,26 @@ export default function Chat() {
   const [more, setMore] = useState(false);
   const [share, setShare] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
-  const { me, shop, owner, demo } = useHome();
+  const { me, shop, owner, board } = useHome();
   const location = useLocation();
   const nav = useNavigate();
   /** 有待接单时菜单按钮上带个点，事情在抽屉「通知」里 */
-  const todo = !!demo?.orders.some((o) => o.status === 'new');
+  const todo = !!board?.orders.some((o) => o.status === 'new');
 
   useEffect(() => {
     const el = scroller.current;
     if (el && msgs.length > 0) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
   }, [msgs]);
 
-  const speak = (reply: Reply) => {
+  const [history, setHistory] = useState<Said[]>([]);
+
+  /** 一条 AI 消息：先「正在想」，reply 到了再一个字一个字出来（预设回复也停一下，和模型一样） */
+  const speak = (reply: Reply | Promise<Reply>) => {
     const id = nextId();
-    setMsgs((list) => [...list, { id, role: 'ai', reply, shown: 0, done: false }]);
-    window.setTimeout(() => {
+    setMsgs((list) => [...list, { id, role: 'ai', reply: { text: '' }, shown: 0, done: false }]);
+    const wait = new Promise((ok) => window.setTimeout(ok, THINK_MS));
+    Promise.all([reply, wait]).then(([r]) => {
+      setMsgs((list) => list.map((m) => (m.id === id && m.role === 'ai' ? { ...m, reply: r } : m)));
       const timer = window.setInterval(() => {
         setMsgs((list) =>
           list.map((m) => {
@@ -85,24 +94,41 @@ export default function Chat() {
           }),
         );
       }, 16);
-    }, THINK_MS);
+    });
   };
 
   const send = (text: string) => {
     const words = text.trim();
-    if (!words || !demo) return;
+    if (!words || !board) return;
     setMsgs((list) => [...list, { id: nextId(), role: 'me', text: words }]);
-    speak(replyFor(words, { shop, category: me.merchant.category, owner, demo }));
+    const preset = replyFor(words, { shop, category: me.merchant.category, owner, board });
+    if (preset) {
+      speak(preset);
+      return;
+    }
+    // 交给 AI 店长：答不了的照实说原因，不拿预设的话顶替
+    speak(
+      chat(words, history).then(
+        (r) => {
+          setHistory((h) => [...h, { role: 'user', content: words }, { role: 'assistant', content: r.text }]);
+          return { text: r.text };
+        },
+        (e: unknown) => ({
+          text: `AI 店长这会儿答不了：${e instanceof ApiError ? e.message : String(e)}`,
+          link: { to: '/report', title: '经营报告', sub: '日报、周报、月报自己翻着看', icon: 'report' as const },
+        }),
+      ),
+    );
   };
 
   // 从「技能」「数据」页点进来：替店长把那句话说出去，再把路由 state 清掉（刷新、返回不会再说一遍）
   const say = (location.state as { say?: string } | null)?.say;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: 只在带着 say 进来、演示数据读好时说一次，send 每次渲染都是新的
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 只在带着 say 进来、订单读好时说一次，send 每次渲染都是新的
   useEffect(() => {
-    if (!say || !demo) return;
+    if (!say || !board) return;
     send(say);
     nav('/', { replace: true, state: null });
-  }, [say, demo]);
+  }, [say, board]);
 
   return (
     <DrawerFrame open={drawer} setOpen={setDrawer}>
@@ -122,6 +148,7 @@ export default function Chat() {
           close={() => setMore(false)}
           restart={() => {
             setMsgs([]);
+            setHistory([]);
             setMore(false);
           }}
         />
@@ -252,18 +279,19 @@ function Message({ m, onShare }: { m: Msg; onShare: (text: string) => void }) {
   );
 }
 
-/** 近 7 天接单柱状图（演示数据），今天那根是实色 */
+/** 近 7 天接单柱状图（周边好店的订单），今天那根是实色 */
 export function WeekBars() {
-  const { demo } = useHome();
-  if (!demo) return null;
-  const max = Math.max(...demo.week.map((d) => d.orders), 1);
+  const { board } = useHome();
+  if (!board) return null;
+  const week = board.week;
+  const max = Math.max(...week.map((d) => d.orders), 1);
   return (
     <div className="mc-bars">
-      {demo.week.map((d, i) => (
-        <div key={d.day} className={`mc-bar${i === demo.week.length - 1 ? ' on' : ''}`}>
+      {week.map((d, i) => (
+        <div key={d.day} className={`mc-bar${i === week.length - 1 ? ' on' : ''}`}>
           <small>{d.orders}</small>
           <i style={{ height: `${Math.max(6, (d.orders / max) * 100)}%` }} />
-          <span>{i === demo.week.length - 1 ? '今天' : d.day}</span>
+          <span>{i === week.length - 1 ? '今天' : dayLabel(d.day)}</span>
         </div>
       ))}
     </div>
@@ -271,8 +299,8 @@ export function WeekBars() {
 }
 
 function WeekCard() {
-  const { demo } = useHome();
-  if (!demo) return null;
+  const { board } = useHome();
+  if (!board) return null;
   return (
     <div className="dm-card mc-card">
       <div className="dm-album-h">
@@ -281,7 +309,7 @@ function WeekCard() {
         </span>
         <span className="dm-tx">
           <b>近 7 天接单</b>
-          <small>演示数据</small>
+          <small>周边好店的订单</small>
         </span>
       </div>
       <WeekBars />
@@ -289,18 +317,23 @@ function WeekCard() {
   );
 }
 
+/** 昨天的日报（周边好店 + 收银数据，GET /api/merchant/shop/report），一键复制 */
 function ReportCard() {
-  const { shop, demo } = useHome();
   const toast = useToast();
-  if (!demo) return null;
-  const text = dailyReport(shop, demo);
+  const [data, setData] = useState<ReportData | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    getReport('day').then(setData, (e: unknown) => setError(e instanceof ApiError ? e.message : String(e)));
+  }, []);
+  if (error) return <div className="dm-banner">日报没读出来：{error}</div>;
+  if (!data) return <i className="sk mc-ord-sk" />;
   return (
     <div className="dm-card mc-card">
-      <pre className="mc-report">{text}</pre>
+      <pre className="mc-report">{data.text}</pre>
       <button
         className="dm-btn dm-btn-l dm-full"
         onClick={() =>
-          navigator.clipboard?.writeText(text).then(
+          navigator.clipboard?.writeText(data.text).then(
             () => toast('日报已复制'),
             () => toast('这个浏览器不让复制'),
           )
@@ -315,8 +348,8 @@ function ReportCard() {
 
 function ReviewCard() {
   const toast = useToast();
-  const { me, demo } = useHome();
-  const text = reviewOf(me.merchant.category, demo?.stats.top[0]?.name).reply;
+  const { me, board } = useHome();
+  const text = reviewOf(me.merchant.category, board?.stats.top[0]?.name).reply;
   return (
     <div className="dm-card mc-card">
       <div className="dm-album-h">
@@ -719,8 +752,9 @@ interface Contents {
 
 function DrawerBody({ open, close }: { open: boolean; close: () => void }) {
   const nav = useNavigate();
-  const { me, shop, owner, demo, openSettings } = useHome();
+  const { me, shop, owner, board, boardError, openSettings } = useHome();
   const [drafts, setDrafts] = useState<number | { error: string } | null>(null);
+  const [pushed, setPushed] = useState<Pushed[] | { error: string } | null>(null);
   const go = (to: string) => {
     close();
     nav(to);
@@ -733,28 +767,50 @@ function DrawerBody({ open, close }: { open: boolean; close: () => void }) {
       (r) => setDrafts(r.items.filter((c) => c.status === 'draft').length),
       (e: unknown) => setDrafts({ error: e instanceof ApiError ? e.message : String(e) }),
     );
+    // 每天 8 点推来的报告（B3-55）：没看过的放进通知
+    getPushed().then(
+      (r) => setPushed(r.items.filter((p) => !p.read)),
+      (e: unknown) => setPushed({ error: e instanceof ApiError ? e.message : String(e) }),
+    );
   }, [open, owner]);
 
   const notices: Notice[] = [];
-  if (demo) {
-    const fresh = demo.orders.filter((o) => o.status === 'new');
+  if (boardError)
+    notices.push({
+      key: 'orders-error',
+      icon: <ShoppingBag size={20} strokeWidth={1.7} />,
+      title: '订单没读出来',
+      sub: boardError,
+    });
+  if (board) {
+    const fresh = board.orders.filter((o) => o.status === 'new');
     if (fresh.length > 0)
       notices.push({
         key: 'orders',
         icon: <ShoppingBag size={20} strokeWidth={1.7} />,
         title: `${fresh.length} 单待接单`,
-        sub: `${fresh[0].items.map((x) => x.name).join('、')} · 演示数据`,
+        sub: `${fresh[0].no} · ${fresh[0].items.map((x) => x.name).join('、')}`,
         dot: true,
         go: () => go('/orders'),
       });
-    notices.push({
-      key: 'report',
-      icon: <FileText size={20} strokeWidth={1.7} />,
-      title: '今天的经营日报写好了',
-      sub: `${demo.stats.orders} 单 · ${yuan(demo.stats.revenue)} · 演示数据`,
-      go: () => go('/report'),
-    });
   }
+  if (Array.isArray(pushed))
+    for (const p of pushed.slice(0, 3))
+      notices.push({
+        key: `pushed-${p.id}`,
+        icon: <FileText size={20} strokeWidth={1.7} />,
+        title: `${p.label}${p.kind_name}推来了`,
+        sub: p.text.split('\n')[1] ?? '点开看全文',
+        dot: true,
+        go: () => go('/report'),
+      });
+  if (pushed && !Array.isArray(pushed))
+    notices.push({
+      key: 'pushed-error',
+      icon: <FileText size={20} strokeWidth={1.7} />,
+      title: '推送的日报没读出来',
+      sub: pushed.error,
+    });
   if (typeof drafts === 'number' && drafts > 0)
     notices.push({
       key: 'drafts',
@@ -786,9 +842,9 @@ function DrawerBody({ open, close }: { open: boolean; close: () => void }) {
 
       <div className="dm-dg">
         <b>通知</b>
-        {demo && <span>{notices.length} 条</span>}
+        {(board || boardError) && <span>{notices.length} 条</span>}
       </div>
-      {demo ? (
+      {board || boardError ? (
         notices.map((n) => (
           <button key={n.key} className="dm-dn" onClick={n.go} disabled={!n.go}>
             <span className="dm-dn-i">{n.icon}</span>

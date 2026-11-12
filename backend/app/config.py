@@ -24,6 +24,7 @@ if not DEV_MODE and SECRET_KEY in PLACEHOLDER_SECRET_KEYS:
     raise RuntimeError("DEV_MODE=0 时必须在 .env 里把 SECRET_KEY 设成随机长字符串，不能留空或用示例值")
 ADMIN_DIST = Path(os.getenv("ADMIN_DIST", str(REPO_DIR / "web" / "admin" / "dist")))
 RESIDENT_DIST = Path(os.getenv("RESIDENT_DIST", str(REPO_DIR / "web" / "resident" / "dist")))  # 居民端构建产物（A3-01）
+MERCHANT_DIST = Path(os.getenv("MERCHANT_DIST", str(REPO_DIR / "web" / "merchant" / "dist")))  # 商户端构建产物（D-215）
 
 # 智能体运行时（D-013）。密钥只放环境变量，不进仓库（A1-28）。
 AGENTS_DIR = Path(os.getenv("AGENTS_DIR", str(REPO_DIR / "agents")))
@@ -32,6 +33,8 @@ DEEPSEEK_BASE_URL = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
 DEEPSEEK_MODEL = os.getenv("DEEPSEEK_MODEL", "deepseek-flash")  # D-009
 MCP_GATEWAY_URL = os.getenv("MCP_GATEWAY_URL", "http://127.0.0.1:8200/mcp")
 MCP_GATEWAY_TOKEN = os.getenv("MCP_GATEWAY_TOKEN", "")  # 智能体令牌（A2-13），没有时网关返回 401
+# 商户端「AI 店长」对话用的智能体令牌（后台「智能体」给 shop-manager 签发，范围含 hys-shop；B，D-216）。没配时对话返回 503
+SHOP_MANAGER_TOKEN = os.getenv("SHOP_MANAGER_TOKEN", "")
 AGENT_MAX_TURNS = int(os.getenv("AGENT_MAX_TURNS", "6"))  # 每句话最多调几次模型
 AGENT_TIMEOUT_SECONDS = float(os.getenv("AGENT_TIMEOUT_SECONDS", "60"))  # 每句话的总时限
 IDEMPOTENCY_TTL_HOURS = int(os.getenv("IDEMPOTENCY_TTL_HOURS", "24"))  # 写类工具的幂等键保留多久（A2-21）

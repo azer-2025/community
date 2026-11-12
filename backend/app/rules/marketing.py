@@ -80,3 +80,27 @@ BANNED = {
 
 # 不算违禁的说法：违禁词落在这些词里面时不标（「第一次来」不是「第一」）
 ALLOWED = ("第一次", "第一天", "第一口", "第一批", "第一步")
+
+# 商户的操作 → (按钮名, 从哪些状态, 变成)。确认前不能复制、导出、发布（B3-57）
+ACTIONS = {
+    "confirm": ("确认", ("draft",), "confirmed"),
+    "publish": ("发布到周边好店", ("confirmed",), "published"),
+    "withdraw": ("下架", ("published",), "withdrawn"),
+}
+EXPORT_FROM = ("confirmed", "published")  # 能复制、导出的状态
+SHOW_FROM = ("published",)  # 居民端「周边好店」看得到的状态（B5-52）
+PLACEHOLDER = "〔待补"  # 稿子里还有〔待补：…〕没补的不能确认
+
+# 小红书笔记（B4-53）、抖音脚本（B3-58）的格式，照 agents/marketing-copy/prompt.md
+XHS_TITLE_MAX = 20
+XHS_TAGS = (3, 6)  # 话题标签几个
+VIDEO_SECONDS = (15, 30)  # 总时长
+VIDEO_SHOTS = (4, 6)  # 几个镜头
+
+IMAGES_MAX = 3  # 一条内容最多几张配图（B4-52）
+
+# 社区推送（B4-54、B4-55）：只推给在居民端打开「接收周边商户消息」的居民，每户每周（周一到周日）最多收几条
+PUSH_PER_WEEK = 2
+
+# 效果统计（B5-53）：同一位居民同一天对同一条内容只记一次
+EVENTS = {"view": "浏览", "click": "点击"}

@@ -12,6 +12,8 @@
 - `case`（默认）：返回这题 `faq` 里写的条目，`faq = []` 或没写就返回空，只考提示词；
 - `kb`：「已有依据」的条目建一个内存里的临时库，按 `faq.search_faq` 真实检索，顺带看检索有没有命中这题的 `faq`。
 
+AI 店长（shop-manager，B4-49）的评测工具在 `shop_eval.py`：和 hys-shop 一样的 6 个工具，返回固定的一份演示数据。
+
 评测工具 create_ticket（报修，A2-27～A2-29）：参数和说明照 `mcp/hys_ticket/server.py`，分类、紧急度按规则校验，
 建单只记下来、不写库。题目的 `expect` 写了 `created = true` 的，要建了单、分类和紧急度和 `expect` 一致才算通过；
 没写的，建了单就不通过（居民还没确认）。建了的单也给判分模型看，判「建单描述里有没有写全」这类要点。
@@ -37,7 +39,7 @@ from pydantic import Field
 from ..config import AGENTS_DIR, BASE_DIR, DEEPSEEK_API_KEY, DEEPSEEK_BASE_URL, DEEPSEEK_MODEL
 from ..rules.tickets import CATEGORIES, URGENCY, URGENCY_LIMIT
 from ..timeutil import CN
-from . import faq, llm
+from . import faq, llm, shop_eval
 from .definition import AgentDef, load_agent
 from .knowledge import replace_collection
 from .runtime import Complete, run_turn
@@ -139,7 +141,13 @@ async def run_case(
     turns = []
     searched: list[list[str]] = []
     created: list[dict[str, Any]] = []
-    async with Client(eval_server(case, lookup, searched, created)) as gateway:
+    called: list[str] = []
+    tools = (
+        shop_eval.server_for(case, shop_eval.load_data(), called)
+        if agent.key == "shop-manager"
+        else eval_server(case, lookup, searched, created)
+    )
+    async with Client(tools) as gateway:
         for said in [*case.get("before", []), case["question"]]:
             reply = await run_turn(agent, history, said, gateway=gateway, complete=complete)
             history = reply.history

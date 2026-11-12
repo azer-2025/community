@@ -3,15 +3,19 @@
 销售数据由商户从收银系统导出上传（B2-56）：一份文件 = 一个统计期（ShopSalesPeriod），不是每天一行；日报要按天出就按天导出。
 营业额用营业概况 / 收银汇总的实收，商品排行用商品报表的金额，两者不混算（docs/shop-data.md 第 2 节）。
 几家收银系统都没有进店人数，排班建议用按小时的订单数代替客流（ShopHourlyOrders）。金额一律用分。
+居民在居民端「周边好店」下的单是 ShopOrder（docs/rules/shop.md「订单状态」），商户在商户端接单。
 """
 
 from datetime import date, datetime
+from typing import Any
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..db import Base
 from ..timeutil import utcnow
+from .houses import Resident
+from .merchant import MerchantStore
 
 
 class ShopProduct(Base):
@@ -82,3 +86,58 @@ class ShopHourlyOrders(Base):
     hour: Mapped[int] = mapped_column(Integer)  # 0～23，北京时间
     orders: Mapped[int] = mapped_column(Integer)
     amount_fen: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class ShopOrder(Base):
+    """居民在周边好店下的一单：一家门店、到店自提或送货上门。状态取值见 rules/shop.py 的 ORDER_STATUS。"""
+
+    __tablename__ = "shop_order"
+    __table_args__ = (UniqueConstraint("store_id", "day", "day_no"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    store_id: Mapped[int] = mapped_column(ForeignKey("merchant_store.id"), index=True)
+    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
+    day: Mapped[date] = mapped_column(Date, index=True)  # 下单的北京日期
+    day_no: Mapped[int] = mapped_column(Integer)  # 这家门店当天第几单，从 1 起，取货时报号
+    mode: Mapped[str] = mapped_column(String(10))  # pickup 到店自提 / delivery 送货上门
+    status: Mapped[str] = mapped_column(String(10), default="new", index=True)
+    total_fen: Mapped[int] = mapped_column(Integer)
+    note: Mapped[str] = mapped_column(String(60), default="")
+    cancel_reason: Mapped[str] = mapped_column(String(60), default="")
+    cancelled_by: Mapped[str] = mapped_column(String(10), default="")  # resident 居民 / merchant 商户
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime)
+    ready_at: Mapped[datetime | None] = mapped_column(DateTime)
+    done_at: Mapped[datetime | None] = mapped_column(DateTime)
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime)
+    items: Mapped[list["ShopOrderItem"]] = relationship(cascade="all, delete-orphan", order_by="ShopOrderItem.id")
+    store: Mapped[MerchantStore] = relationship()
+    resident: Mapped[Resident] = relationship()
+
+
+class ShopOrderItem(Base):
+    """订单里的一种商品：名称和单价按下单时记下，商户后来改价、改名不影响。"""
+
+    __tablename__ = "shop_order_item"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("shop_order.id"), index=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("shop_product.id"))
+    name: Mapped[str] = mapped_column(String(80))
+    price_fen: Mapped[int] = mapped_column(Integer)
+    quantity: Mapped[int] = mapped_column(Integer)
+
+
+class ShopReport(Base):
+    """推给店长的经营报告（B3-55）：每天 8 点推前一天的日报，周一另推上周周报，每月 1 号另推上月月报。
+    一个商户一份（全部门店加总，data 里有每家门店的数），同一种报告同一个开始日期只推一次。"""
+
+    __tablename__ = "shop_report"
+    __table_args__ = (UniqueConstraint("merchant_id", "kind", "start_date"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    merchant_id: Mapped[int] = mapped_column(ForeignKey("merchant.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(10))  # day / week / month，见 rules/shop.py 的 REPORT_KINDS
+    start_date: Mapped[date] = mapped_column(Date)
+    end_date: Mapped[date] = mapped_column(Date)
+    text: Mapped[str] = mapped_column(Text)  # 推送的那段话
+    data: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)  # 生成时的数，页面画图用
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime)

@@ -52,11 +52,13 @@ def serve(app) -> tuple[str, uvicorn.Server, threading.Thread]:
 
 
 @asynccontextmanager
-async def connect(url: str, token: str, resident_token: str = "") -> AsyncIterator[Client]:
+async def connect(url: str, token: str, resident_token: str = "", merchant_token: str = "") -> AsyncIterator[Client]:
     """和智能体运行时一样连网关（backend/app/agent/tools.py 的 connect_gateway）。"""
     headers = {"Authorization": f"Bearer {token}"}
     if resident_token:
         headers["X-Resident-Token"] = resident_token
+    if merchant_token:
+        headers["X-Merchant-Token"] = merchant_token
     async with (
         httpx2.AsyncClient(headers=headers, timeout=httpx2.Timeout(30, read=300)) as http,  # 同运行时
         Client(streamable_http_client(url, http_client=http)) as client,

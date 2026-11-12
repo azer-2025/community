@@ -13,7 +13,9 @@ from sqlalchemy.orm import Session
 from ..config import IDEMPOTENCY_TTL_HOURS
 from ..models.audit import AgentClient, AuditLog, IdempotencyRecord, McpService
 from ..models.houses import Resident
-from ..security import new_agent_token, read_resident_token
+from ..models.merchant import MerchantUser
+from ..rules.merchant import STATUS as MERCHANT_STATUS
+from ..security import new_agent_token, read_merchant_token, read_resident_token
 from ..timeutil import utcnow
 
 # 手机号：可带 +86 / 86 前缀，中间可有空格或短横线；前后不能紧挨数字，免得把订单号、身份证号里的片段当成手机号
@@ -68,14 +70,16 @@ class AuthResult:
     reason: str = ""  # 拒绝原因，空表示通过
     user_id: int | None = None  # 带了居民会话令牌时是居民编号和当前房屋（A2-17）
     household_id: int | None = None
+    merchant_user_id: int | None = None  # 带了商户令牌时是商户账号（商户端 AI 店长，D-216）
 
     @property
     def ok(self) -> bool:
         return not self.reason
 
 
-def authenticate(db: Session, token: str, resident_token: str = "") -> AuthResult:
-    """网关校验智能体令牌（A2-13）：令牌要存在且没有停用。带了居民会话令牌的，再解析出居民和房屋（A2-17）。"""
+def authenticate(db: Session, token: str, resident_token: str = "", merchant_token: str = "") -> AuthResult:
+    """网关校验智能体令牌（A2-13）：令牌要存在且没有停用。带了居民会话令牌的，再解析出居民和房屋（A2-17）；
+    带了商户令牌的，解析出商户账号（D-216）。两种不会同时带。"""
     if not token:
         return AuthResult(reason="没有带令牌")
     digest = hashlib.sha256(token.encode()).hexdigest()
@@ -85,6 +89,13 @@ def authenticate(db: Session, token: str, resident_token: str = "") -> AuthResul
     if not client.enabled:
         return AuthResult(agent=client.name, reason="智能体已停用")
     scopes = tuple(filter(None, client.scopes.split(",")))
+    if resident_token and merchant_token:
+        return AuthResult(agent=client.name, reason="居民令牌和商户令牌不能同时带")
+    if merchant_token:
+        merchant_user_id, reason = merchant_of(db, merchant_token)
+        if reason:
+            return AuthResult(agent=client.name, reason=reason)
+        return AuthResult(agent=client.name, scopes=scopes, merchant_user_id=merchant_user_id)
     if not resident_token:
         return AuthResult(agent=client.name, scopes=scopes)
     user_id, household_id, reason = resident_of(db, resident_token)
@@ -105,6 +116,17 @@ def resident_of(db: Session, resident_token: str) -> tuple[int | None, int | Non
     if resident.house_id != house_id:
         return None, None, "居民绑定的房屋已变化，要重新登录"
     return resident.id, resident.house_id, ""
+
+
+def merchant_of(db: Session, merchant_token: str) -> tuple[int | None, str]:
+    """商户令牌 → (商户账号编号, 拒绝原因)。账号停用、商户不能正常使用的拒绝，和商户端接口一样（D-216）。"""
+    user_id = read_merchant_token(merchant_token)
+    user = db.get(MerchantUser, user_id) if user_id else None
+    if user is None:
+        return None, "商户令牌无效或已过期"
+    if not user.active or not MERCHANT_STATUS[user.merchant.status][2]:
+        return None, "商户账号已停用或商户还不能使用"
+    return user.id, ""
 
 
 def write_log(db: Session, **fields: Any) -> AuditLog:

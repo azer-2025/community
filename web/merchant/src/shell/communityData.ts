@@ -1,4 +1,3 @@
-import { rng } from './demo';
 import { reviewOf } from './script';
 import { TONE } from './ui';
 
@@ -257,3 +256,15 @@ export function buildCommunity(merchantId: number, category: string, shop: strin
 
 /** 1234 → 「1.2k」 */
 export const likes = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+
+/** 可复现的随机数（mulberry32）：同一家店每次打开看到的演示内容一样 */
+function rng(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}

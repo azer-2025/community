@@ -1,0 +1,219 @@
+import { api } from './client';
+
+/** 周边好店订单（D-215，docs/rules/shop.md「订单状态」）：居民在居民端下单，商户在这里接单 */
+export type OrderStatus = 'new' | 'making' | 'ready' | 'done' | 'cancelled';
+export type OrderAction = 'accept' | 'ready' | 'done' | 'cancel';
+
+export interface ShopOrder {
+  id: number;
+  /** 「12 号」：这家门店今天第几单，居民取货时报号 */
+  no: string;
+  status: OrderStatus;
+  status_name: string;
+  mode: 'pickup' | 'delivery';
+  mode_name: string;
+  items: { name: string; qty: number; price_fen: number }[];
+  total_fen: number;
+  note: string;
+  cancel_reason: string;
+  cancelled_by: '' | 'resident' | 'merchant';
+  created_at: string;
+  accepted_at: string | null;
+  ready_at: string | null;
+  done_at: string | null;
+  cancelled_at: string | null;
+  /** 门店名（多门店的店长用） */
+  store: string;
+  /** 自提「3 栋 · 尾号 1234」，送货上门带单元门牌；不给名字和完整手机号 */
+  who: string;
+}
+
+export interface DayStat {
+  /** 2026-11-05 */
+  day: string;
+  orders: number;
+  revenue_fen: number;
+}
+
+/** 今天的订单 + 近 7 天（最后一天是今天）+ 今天的汇总。营业额、单数不算已取消的 */
+export interface Board {
+  orders: ShopOrder[];
+  week: DayStat[];
+  stats: {
+    orders: number;
+    revenue_fen: number;
+    avg_fen: number;
+    cancelled: number;
+    delivery: number;
+    /** 下单到接单平均几分钟；今天还没接过单为 null */
+    accept_minutes: number | null;
+    /** 单最多的小时（北京时间）；今天还没单为 null */
+    peak_hour: number | null;
+    top: { name: string; qty: number; revenue_fen: number }[];
+    /** 和昨天同一时刻以前的单数比，涨跌（%）；昨天这时候还没单为 null */
+    vs_yesterday: number | null;
+  };
+}
+
+export const getBoard = () => api<Board>('/api/merchant/shop/today');
+
+export const actOrder = (id: number, action: OrderAction, reason = '') =>
+  api<ShopOrder>(`/api/merchant/shop/orders/${id}/${action}`, { method: 'POST', json: { reason } });
+
+/* ---------- 经营分析（D-216，docs/rules/shop.md「经营报告」等） ---------- */
+
+export type ReportKind = 'day' | 'week' | 'month';
+
+export interface Money {
+  revenue_fen: number;
+  orders: number;
+}
+
+export interface Summary extends Money {
+  avg_fen: number;
+  /** 周边好店的订单 */
+  shop: Money;
+  /** 导入、手工录的收银数据 */
+  pos: Money;
+}
+
+export interface Compare {
+  /** 「比前一天」「比上周同一天」「比上一周」「比上个月」 */
+  label: string;
+  /** 变化百分比；之前是 0 没法比时为 null */
+  revenue_pct: number | null;
+  orders_pct: number | null;
+  avg_pct: number | null;
+  before: Summary;
+}
+
+export interface Report extends Summary {
+  kind: ReportKind;
+  kind_name: string;
+  start: string;
+  end: string;
+  /** 「11月10日」「11月3日–9日」「2026年10月」 */
+  label: string;
+  compare: Compare[];
+  top: { name: string; qty: number; amount_fen: number }[];
+  /** 按天：日报是到这天为止 14 天，周报月报是这段时间里每天 */
+  trend: { day: string; revenue_fen: number; orders: number }[];
+  /** 多门店时每家门店的数（只有一家时为空） */
+  stores: (Summary & { id: number; name: string })[];
+  notes: string[];
+  advice: string[];
+  /** 推送、复制用的一段话 */
+  text: string;
+}
+
+export function getReport(kind: ReportKind, day?: string, storeId?: number | null) {
+  const q = new URLSearchParams({ kind });
+  if (day) q.set('day', day);
+  if (storeId) q.set('store_id', String(storeId));
+  return api<Report>(`/api/merchant/shop/report?${q}`);
+}
+
+export interface Ranking {
+  start: string;
+  end: string;
+  avg_qty: number;
+  hot: { name: string; qty: number; amount_fen: number; prev_qty: number; change_pct: number | null }[];
+  slow: { name: string; qty: number; prev_qty: number }[];
+}
+
+export interface RestockItem {
+  product_id: number;
+  name: string;
+  stock: number;
+  on_date: string;
+  sold_since: number;
+  left: number;
+  daily: number;
+  cover_days: number | null;
+  need: boolean;
+  suggest: number;
+}
+
+export interface Restock {
+  store_id: number;
+  store: string;
+  has_stock: boolean;
+  items: RestockItem[];
+}
+
+export interface Segment {
+  start: string;
+  end: string;
+  staff: number;
+  peak: number;
+}
+
+export interface Staffing {
+  store_id: number;
+  store: string;
+  hours: string;
+  capacity: number;
+  weeks: number;
+  days_with_data: number;
+  weekday: Segment[];
+  weekend: Segment[];
+  busiest_weekday?: { hour: string; orders: number };
+  busiest_weekend?: { hour: string; orders: number };
+  text: string;
+}
+
+const storeQ = (storeId?: number | null) => (storeId ? `?store_id=${storeId}` : '');
+export const getRanking = (storeId?: number | null) =>
+  api<Ranking>(`/api/merchant/shop/analysis/products${storeQ(storeId)}`);
+export const getRestock = (storeId?: number | null) =>
+  api<Restock[]>(`/api/merchant/shop/analysis/restock${storeQ(storeId)}`);
+export const getStaffing = (storeId?: number | null) =>
+  api<Staffing[]>(`/api/merchant/shop/analysis/staffing${storeQ(storeId)}`);
+
+/** 每天 8 点推来的报告（B3-55） */
+export interface Pushed {
+  id: number;
+  kind: ReportKind;
+  kind_name: string;
+  start: string;
+  end: string;
+  label: string;
+  text: string;
+  created_at: string;
+  read: boolean;
+}
+
+export const getPushed = () => api<{ unread: number; items: Pushed[] }>('/api/merchant/shop/reports');
+export const readPushed = (id: number) => api<Pushed>(`/api/merchant/shop/reports/${id}/read`, { method: 'POST' });
+
+/** 手工录一天的销售（B5-51） */
+export interface ManualItem {
+  name: string;
+  quantity: number;
+  amount_fen: number;
+  stock: number | null;
+}
+
+export interface Manual {
+  day: string;
+  revenue_fen: number;
+  orders: number;
+  items: ManualItem[];
+}
+
+export const getManual = (storeId: number, day: string) =>
+  api<Manual | null>(`/api/merchant/shop/manual?store_id=${storeId}&day=${day}`);
+export const putManual = (body: Manual & { store_id: number }) =>
+  api<{ id: number; day: string; items: number }>('/api/merchant/shop/manual', { method: 'PUT', json: body });
+
+/** 和 AI 店长对话（B4-49）：只带回之前的问答文字 */
+export interface Said {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export const chat = (text: string, history: Said[]) =>
+  api<{ text: string; trace_id: string; tools: string[] }>('/api/merchant/shop/chat', {
+    method: 'POST',
+    json: { text, history },
+  });

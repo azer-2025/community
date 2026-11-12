@@ -2,6 +2,7 @@ import { ChevronRight, FileSpreadsheet, FileText, Flame, Sparkles } from 'lucide
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
+import { fen, hourSpan, trend } from './board';
 import { WeekBars } from './Chat';
 import { useHome } from './home';
 import { SubPage } from './Layout';
@@ -17,18 +18,23 @@ interface Period {
   amount_fen: number;
 }
 
-/** 今天的四个数（演示数据） */
+/** 今天的四个数：单数、营业额、客单价不算已取消的；今天还没接过单时平均接单是「–」 */
 function Kpis() {
-  const { demo } = useHome();
-  const s = demo?.stats;
+  const { board, boardError } = useHome();
+  const s = board?.stats;
   const kpis = s
     ? [
         { label: '今日订单', value: String(s.orders), unit: '单' },
-        { label: '营业额', value: yuan(Math.round(s.revenue)), unit: '' },
-        { label: '客单价', value: yuan(s.avg), unit: '' },
-        { label: '平均接单', value: String(s.acceptMinutes), unit: '分钟' },
+        { label: '营业额', value: fen(s.revenue_fen), unit: '' },
+        { label: '客单价', value: fen(s.avg_fen), unit: '' },
+        {
+          label: '平均接单',
+          value: s.accept_minutes === null ? '–' : String(s.accept_minutes),
+          unit: s.accept_minutes === null ? '' : '分钟',
+        },
       ]
     : [];
+  if (boardError && !s) return <div className="dm-banner">订单没读出来：{boardError}</div>;
   return (
     <div className="mc-kpis">
       {s
@@ -48,20 +54,20 @@ function Kpis() {
 
 /** 经营页顶上的「今天」：四个数 + 近 7 天，点进去是接单分析 */
 export function Today() {
-  const { demo } = useHome();
+  const { board } = useHome();
   const nav = useNavigate();
-  const s = demo?.stats;
+  const s = board?.stats;
   return (
     <section data-cat="今天">
       <div className="dm-sec">
         <b>今天</b>
-        <span>演示数据</span>
+        <span>周边好店的订单</span>
       </div>
       <Kpis />
       <button className="dm-group mc-chart mc-today" onClick={() => nav('/analysis')}>
         <span className="mc-today-h">
           <b>近 7 天接单</b>
-          {s && <small>{s.vsYesterday >= 0 ? `比昨天多 ${s.vsYesterday}%` : `比昨天少 ${-s.vsYesterday}%`}</small>}
+          {s && trend(s.vs_yesterday) && <small>{trend(s.vs_yesterday)}</small>}
           <span>
             接单分析
             <ChevronRight size={16} />
@@ -75,24 +81,24 @@ export function Today() {
 
 /**
  * 接单分析（二级页）：今天的四个数、近 7 天趋势、热销，点一下让 AI 店长分析或写日报。
- * 接单数据是演示数据（demo.ts），页面上标明。
+ * 数是居民在周边好店下的单（api/shop.ts 的 Board），不含收银机上的流水（那个在「导入的销售数据」）。
  */
 export function Analysis({ back }: { back: () => void }) {
-  const { demo } = useHome();
+  const { board } = useHome();
   const nav = useNavigate();
   const ask = (say: string) => nav('/', { state: { say } });
-  const s = demo?.stats;
+  const s = board?.stats;
   return (
     <SubPage title="接单分析" back={back}>
       <div className="dm-sec">
         <b>今天</b>
-        <span>演示数据</span>
+        <span>周边好店的订单</span>
       </div>
       <Kpis />
 
       <div className="dm-sec">
         <b>近 7 天接单</b>
-        {s && <span>{s.vsYesterday >= 0 ? `比昨天多 ${s.vsYesterday}%` : `比昨天少 ${-s.vsYesterday}%`}</span>}
+        {s && trend(s.vs_yesterday) && <span>{trend(s.vs_yesterday)}</span>}
       </div>
       <div className="dm-group mc-chart">
         <WeekBars />
@@ -100,13 +106,10 @@ export function Analysis({ back }: { back: () => void }) {
 
       <div className="dm-sec">
         <b>卖得最好</b>
-        {s && (
-          <span>
-            最忙 {s.peakHour}:00–{s.peakHour + 1}:00
-          </span>
-        )}
+        {s && s.peak_hour !== null && <span>最忙 {hourSpan(s.peak_hour)}</span>}
       </div>
       <div className="dm-group">
+        {s && s.top.length === 0 && <div className="dm-empty">今天还没卖出东西</div>}
         {s?.top.map((t, i) => (
           <div key={t.name} className="dm-row">
             <span className="dm-tile dm-c" style={tone(i === 0 ? TONE.red : TONE.orange)}>
@@ -116,7 +119,7 @@ export function Analysis({ back }: { back: () => void }) {
               <b>{t.name}</b>
             </span>
             <span className="dm-rv">
-              {t.qty} 份 · {yuan(t.revenue)}
+              {t.qty} 份 · {fen(t.revenue_fen)}
             </span>
           </div>
         ))}

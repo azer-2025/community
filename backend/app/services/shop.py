@@ -2,25 +2,45 @@
 
 读文件（.xlsx / .csv）→ 在前几行找表头、定格式 → 按列名取各字段 → 跳过合计行 → 按统计期分组。
 预览和确认导入用同一个 plan()：预览只算不写，确认时带上预览返回的文件指纹，保证导入的就是预览过的那个文件。
+文件后半是周边好店订单（D-215）：居民下单、商户接单、商户端经营页的汇总。
 """
 
 import csv
 import hashlib
 import io
+import re
 import zipfile
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from fastapi import HTTPException
 from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, selectinload
 
+from ..models.houses import Resident
 from ..models.merchant import MerchantStore
-from ..models.shop import ShopProduct, ShopSale, ShopSalesPeriod, ShopStock
-from ..rules.shop import FIELDS, FORMATS, HEADER_SEARCH_ROWS, IMPORT_MAX_MB, IMPORT_MAX_ROWS, SKIP_NAMES
+from ..models.shop import ShopOrder, ShopOrderItem, ShopProduct, ShopSale, ShopSalesPeriod, ShopStock
+from ..rules.merchant import STATUS
+from ..rules.shop import (
+    CANCEL_REASON_MAX,
+    FIELDS,
+    FORMATS,
+    HEADER_SEARCH_ROWS,
+    IMPORT_MAX_MB,
+    IMPORT_MAX_ROWS,
+    MERCHANT_ACTIONS,
+    ORDER_LINES_MAX,
+    ORDER_MODES,
+    ORDER_NOTE_MAX,
+    ORDER_QTY_MAX,
+    ORDER_STATUS,
+    RESIDENT_CANCEL_FROM,
+    SKIP_NAMES,
+)
+from ..timeutil import CN, cn_today, utcnow
 
 REQUIRED = [k for k, (_, required, _) in FIELDS.items() if required]
 
@@ -203,10 +223,9 @@ def plan(db: Session, store: MerchantStore, raw: bytes, filename: str, start: da
     return header, periods, new, notes
 
 
-def apply(
-    db: Session, store: MerchantStore, header: Header, periods: list[Period], user_id: int
-) -> list[ShopSalesPeriod]:
-    """按 plan() 的结果写库：同一统计期之前导入的先删掉（覆盖），商品没有的新建，库存记在统计期最后一天。"""
+def apply(db: Session, store: MerchantStore, source: str, periods: list[Period], user_id: int) -> list[ShopSalesPeriod]:
+    """按 plan() 的结果写库（手工录入也用它，source 是 manual）：同一统计期之前导入的先删掉（覆盖），商品没有的新建，
+    库存记在统计期最后一天。"""
     products = {p.name: p for p in db.scalars(select(ShopProduct).where(ShopProduct.store_id == store.id))}
     by_code = {p.barcode: p for p in products.values() if p.barcode}
     created = []
@@ -216,7 +235,7 @@ def apply(
             db.delete(p.replaces)
             db.flush()
         period = ShopSalesPeriod(
-            store_id=store.id, start_date=p.start, end_date=p.end, source=header.format, uploaded_by=user_id
+            store_id=store.id, start_date=p.start, end_date=p.end, source=source, uploaded_by=user_id
         )
         db.add(period)
         db.flush()
@@ -250,3 +269,171 @@ def apply(
                     db.add(ShopStock(product_id=product.id, on_date=p.end, quantity=x.stock, period_id=period.id))
         created.append(period)
     return created
+
+
+# ---------- 周边好店订单（D-215，docs/rules/shop.md「订单状态」「商户操作」「下单」） ----------
+
+HOURS = re.compile(r"(\d{1,2}):(\d{2})\s*[–—~\-至到]\s*(\d{1,2}):(\d{2})")
+
+
+def open_now(store: MerchantStore, now: datetime | None = None) -> bool:
+    """能不能下单：没暂停营业，并且现在在营业时间里；营业时间认不出来时只看是否暂停营业。跨夜的（18:00–02:00）也认。"""
+    if not store.is_open:
+        return False
+    m = HOURS.search(store.hours or "")
+    if not m:
+        return True
+    start, end = int(m[1]) * 60 + int(m[2]), int(m[3]) * 60 + int(m[4])
+    t = (now or datetime.now(CN)).astimezone(CN)
+    minute = t.hour * 60 + t.minute
+    return start <= minute < end if start < end else minute >= start or minute < end
+
+
+def usable_store(store: MerchantStore | None) -> bool:
+    """居民能看到、能下单的门店：商户已通过审核。"""
+    return bool(store) and STATUS[store.merchant.status][2]
+
+
+def products_for_sale(db: Session, store_id: int) -> list[ShopProduct]:
+    """上架并标了单价的商品，按分类排。"""
+    return list(
+        db.scalars(
+            select(ShopProduct)
+            .where(ShopProduct.store_id == store_id, ShopProduct.active, ShopProduct.price_fen.is_not(None))
+            .order_by(ShopProduct.category, ShopProduct.id)
+        )
+    )
+
+
+def place_order(
+    db: Session, resident: Resident, store: MerchantStore, lines: list[tuple[int, int]], mode: str, note: str
+) -> ShopOrder:
+    """居民下单：校验门店在营业、商品在卖、数量和备注在规则范围里；金额按现在的单价算好记下。"""
+    if not store.is_open:
+        raise HTTPException(400, "这家店暂停营业了，过会儿再来看看")
+    if not open_now(store):
+        raise HTTPException(400, f"这家店现在没营业，营业时间 {store.hours}")
+    if mode not in ORDER_MODES:
+        raise HTTPException(400, "请选到店自提还是送货上门")
+    note = note.strip()
+    if len(note) > ORDER_NOTE_MAX:
+        raise HTTPException(400, f"备注不能超过 {ORDER_NOTE_MAX} 字")
+    qty: dict[int, int] = {}
+    for pid, n in lines:
+        qty[pid] = qty.get(pid, 0) + n
+    if not qty:
+        raise HTTPException(400, "还没选商品")
+    if len(qty) > ORDER_LINES_MAX:
+        raise HTTPException(400, f"一单最多 {ORDER_LINES_MAX} 种商品")
+    if any(n < 1 or n > ORDER_QTY_MAX for n in qty.values()):
+        raise HTTPException(400, f"每种商品要买 1～{ORDER_QTY_MAX} 件")
+    sale = {p.id: p for p in products_for_sale(db, store.id)}
+    missing = [pid for pid in qty if pid not in sale]
+    if missing:
+        gone = db.get(ShopProduct, missing[0])
+        name = gone.name if gone and gone.store_id == store.id else "有的商品"
+        raise HTTPException(400, f"「{name}」已经下架了，请刷新后重新选")
+    day = cn_today()
+    last = db.scalar(select(func.max(ShopOrder.day_no)).where(ShopOrder.store_id == store.id, ShopOrder.day == day))
+    order = ShopOrder(
+        store_id=store.id,
+        resident_id=resident.id,
+        day=day,
+        day_no=(last or 0) + 1,
+        mode=mode,
+        note=note,
+        total_fen=sum(sale[pid].price_fen * n for pid, n in qty.items()),
+        items=[
+            ShopOrderItem(product_id=pid, name=sale[pid].name, price_fen=sale[pid].price_fen, quantity=n)
+            for pid, n in qty.items()
+        ],
+    )
+    db.add(order)
+    db.flush()
+    return order
+
+
+def merchant_act(order: ShopOrder, action: str, reason: str) -> None:
+    """商户接单、备好、完成、取消（docs/rules/shop.md「商户操作」）：状态不对、取消没写原因时 400。"""
+    if action not in MERCHANT_ACTIONS:
+        raise HTTPException(400, "不认识的订单操作")
+    label, allowed, to = MERCHANT_ACTIONS[action]
+    if order.status not in allowed:
+        raise HTTPException(400, f"这单现在是「{ORDER_STATUS[order.status]}」，不能{label}")
+    now = utcnow()
+    if to == "cancelled":
+        reason = reason.strip()
+        if not reason:
+            raise HTTPException(400, "请写明取消原因，居民会看到")
+        if len(reason) > CANCEL_REASON_MAX:
+            raise HTTPException(400, f"原因不能超过 {CANCEL_REASON_MAX} 字")
+        order.cancel_reason, order.cancelled_by, order.cancelled_at = reason, "merchant", now
+    elif to == "making":
+        order.accepted_at = now
+    elif to == "ready":
+        order.ready_at = now
+    elif to == "done":
+        order.done_at = now
+    order.status = to
+
+
+def resident_cancel(order: ShopOrder) -> None:
+    if order.status not in RESIDENT_CANCEL_FROM:
+        raise HTTPException(400, "商户已经接单了，要取消请联系商户")
+    order.status, order.cancelled_by, order.cancelled_at = "cancelled", "resident", utcnow()
+
+
+def board(db: Session, store_ids: list[int]) -> dict:
+    """商户端经营页、接单管理、接单分析、日报用的一份数：今天的订单、近 7 天每天的单数和营业额、今天的汇总。
+    营业额、单数不算已取消的单；接单用时是下单到接单的平均分钟数；和昨天比是和昨天同一时刻以前的单数比（今天还没过完）。"""
+    today = cn_today()
+    first = today - timedelta(days=6)
+    orders = list(
+        db.scalars(
+            select(ShopOrder)
+            .where(ShopOrder.store_id.in_(store_ids), ShopOrder.day >= first)
+            .options(selectinload(ShopOrder.items))
+            .order_by(ShopOrder.created_at.desc())
+        )
+    )
+    todays = [o for o in orders if o.day == today]
+    valid = [o for o in todays if o.status != "cancelled"]
+    revenue = sum(o.total_fen for o in valid)
+    week = []
+    for i in range(7):
+        d = first + timedelta(days=i)
+        days = [o for o in orders if o.day == d and o.status != "cancelled"]
+        week.append({"day": d.isoformat(), "orders": len(days), "revenue_fen": sum(o.total_fen for o in days)})
+    sold: dict[str, list[int]] = {}
+    for o in valid:
+        for x in o.items:
+            v = sold.setdefault(x.name, [0, 0])
+            v[0] += x.quantity
+            v[1] += x.quantity * x.price_fen
+    top = sorted(sold.items(), key=lambda kv: (-kv[1][0], -kv[1][1]))[:3]
+    waits = [(o.accepted_at - o.created_at).total_seconds() / 60 for o in todays if o.accepted_at]
+    hours: dict[int, int] = {}
+    for o in valid:
+        h = o.created_at.replace(tzinfo=UTC).astimezone(CN).hour
+        hours[h] = hours.get(h, 0) + 1
+    same_time = utcnow() - timedelta(days=1)
+    yesterday = sum(
+        1
+        for o in orders
+        if o.day == today - timedelta(days=1) and o.status != "cancelled" and o.created_at <= same_time
+    )
+    return {
+        "orders": todays,
+        "week": week,
+        "stats": {
+            "orders": len(valid),
+            "revenue_fen": revenue,
+            "avg_fen": round(revenue / len(valid)) if valid else 0,
+            "cancelled": len(todays) - len(valid),
+            "delivery": sum(o.mode == "delivery" for o in valid),
+            "accept_minutes": round(sum(waits) / len(waits), 1) if waits else None,
+            "peak_hour": max(hours, key=lambda h: (hours[h], -h)) if hours else None,
+            "top": [{"name": k, "qty": v[0], "revenue_fen": v[1]} for k, v in top],
+            "vs_yesterday": round((len(valid) - yesterday) / yesterday * 100) if yesterday else None,
+        },
+    }

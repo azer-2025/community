@@ -15,16 +15,19 @@ from ..config import MCP_GATEWAY_TOKEN, MCP_GATEWAY_URL
 
 @asynccontextmanager
 async def connect_gateway(
-    url: str = MCP_GATEWAY_URL, token: str = MCP_GATEWAY_TOKEN, resident_token: str = ""
+    url: str = MCP_GATEWAY_URL, token: str = MCP_GATEWAY_TOKEN, resident_token: str = "", merchant_token: str = ""
 ) -> AsyncIterator[Client]:
     """用官方 SDK 客户端连网关（Streamable HTTP，D-012）。
 
     智能体令牌放 Authorization 头，网关据此鉴权、记审计（A2-13）；居民对话时带上居民会话令牌，
     网关从它解析居民和房屋、注入工具上下文（A2-17）。一次连接对应一位居民的一段对话。
+    商户端和 AI 店长对话时带上商户令牌，网关解析出商户账号注入上下文（D-216）。
     """
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     if resident_token:
         headers["X-Resident-Token"] = resident_token
+    if merchant_token:
+        headers["X-Merchant-Token"] = merchant_token
     async with (
         httpx2.AsyncClient(headers=headers, timeout=httpx2.Timeout(30, read=300)) as http,
         Client(streamable_http_client(url, http_client=http)) as client,
