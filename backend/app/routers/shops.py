@@ -2,6 +2,7 @@
 
 一期不在线付款，到店自提时付、送到时付；线上付款等 A 的支付（A2-45～A2-47）合并后接。
 商户发布的营销内容（D-216，docs/rules/marketing.md）：店铺动态、推给我的、「接收周边商户消息」开关、浏览点击统计。
+优惠券（D-219）：店铺页领券，下单自动用省钱最多的一张，「我的券」看领过的。
 """
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -14,13 +15,20 @@ from ..deps import current_resident
 from ..models.houses import Resident
 from ..models.marketing import MarketingContent, MarketingPush
 from ..models.merchant import Merchant, MerchantStore
-from ..models.shop import ShopOrder, ShopProduct
+from ..models.shop import ShopCoupon, ShopOrder, ShopProduct
 from ..rules.marketing import EVENTS, SHOW_FROM
 from ..rules.merchant import STATUS as MERCHANT_STATUS
 from ..serial.marketing import post_for_resident
-from ..serial.shop import order_for_resident, product_for_resident, review_for_resident, store_for_resident
-from ..services import marketing, shop, shop_review
-from ..timeutil import iso
+from ..serial.shop import (
+    coupon_for_resident,
+    order_for_resident,
+    product_for_resident,
+    review_for_resident,
+    rule_text,
+    store_for_resident,
+)
+from ..services import marketing, shop, shop_coupon, shop_review
+from ..timeutil import cn_today, iso
 
 router = APIRouter(prefix="/api/resident/shops", tags=["周边好店"])
 MINE_LIMIT = 30
@@ -213,8 +221,71 @@ def subscribe(body: OptinIn, me: Resident = Depends(current_resident), db: Sessi
     return {"on": body.on}
 
 
+# ---------- 优惠券（D-219） ----------
+
+
+def _coupons_at(db: Session, me: Resident, store: MerchantStore) -> list[dict]:
+    """店铺页上的券：还剩几张、我领没领、领了还能不能用。"""
+    shown = shop_coupon.shown_at(db, store)
+    stats = shop_coupon.stats(db, shown)
+    mine = {x.coupon_id: x for x in shop_coupon.claims_of(db, me, [c.id for c in shown])}
+    used = shop_coupon.used_claim_ids(db, [x.id for x in mine.values()])
+    out = []
+    for c in shown:
+        got = mine.get(c.id)
+        state = "none" if not got else ("used" if got.id in used else "usable")
+        out.append(coupon_for_resident(c, max(0, c.total - stats[c.id]["claimed"]), state))
+    return out
+
+
+def _coupon_store(c: ShopCoupon) -> MerchantStore | None:
+    """券用在哪家店：指定了门店就是那家，发给全部门店的取这个商户第一家能下单的店；商户不能用了返回 None。"""
+    stores = [c.store] if c.store else c.merchant.stores
+    return next((s for s in stores if shop.usable_store(s)), None)
+
+
+@router.post("/coupons/{coupon_id}/claim", status_code=201)
+def claim_coupon(coupon_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """领一张券（一种券每人一张）；返回领完以后这种券的样子。"""
+    c = db.get(ShopCoupon, coupon_id)
+    if not c:
+        raise HTTPException(404, "没有这张券")
+    store = _coupon_store(c)
+    if not store:
+        raise HTTPException(404, "没有这张券")
+    shop_coupon.claim(db, me, c)
+    db.commit()
+    return next(x for x in _coupons_at(db, me, store) if x["id"] == c.id)
+
+
+@router.get("/coupons")
+def my_coupons(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """我领过的券，新领的在前：能用的、用掉了的、过期了的。"""
+    claims = shop_coupon.claims_of(db, me)
+    used = shop_coupon.used_claim_ids(db, [x.id for x in claims])
+    today = cn_today()
+    out = []
+    for x in claims:
+        c = x.coupon
+        state = "used" if x.id in used else ("expired" if c.end_on < today else "usable")
+        store = _coupon_store(c)
+        out.append(
+            {
+                "id": x.id,
+                "coupon_id": c.id,
+                "rule": rule_text(c),
+                "store_id": store.id if store else None,
+                "store": c.store.name if c.store else f"{c.merchant.name}（全部门店）",
+                "start_on": c.start_on.isoformat(),
+                "end_on": c.end_on.isoformat(),
+                "state": state,
+            }
+        )
+    return out
+
+
 @router.get("/{store_id}")
-def store(store_id: int, _: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+def store(store_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     s = _store(db, store_id)
     products = shop.products_for_sale(db, s.id)
     return {
@@ -222,6 +293,7 @@ def store(store_id: int, _: Resident = Depends(current_resident), db: Session = 
         "items": [product_for_resident(p) for p in products],
         "rating": shop_review.summary(db, [s.id], days=None),
         "reviews": [review_for_resident(r) for r in shop_review.listing(db, [s.id], days=REVIEWS_SHOWN_DAYS, limit=10)],
+        "coupons": _coupons_at(db, me, s),
     }
 
 

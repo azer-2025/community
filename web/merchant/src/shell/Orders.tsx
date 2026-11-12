@@ -94,7 +94,8 @@ export function Orders({ back }: { back: () => void }) {
               <b>{o.items.map((x) => `${x.name}×${x.qty}`).join('、')}</b>
               <small className="mc-ord-who">
                 {o.mode === 'delivery' ? <Bike size={14} /> : <Store size={14} />}
-                {o.mode_name} · {o.who} · {fen(o.total_fen)}
+                {o.mode_name} · {o.who} · {fen(o.pay_fen)}
+                {o.coupon && `（${o.coupon}）`}
               </small>
               {o.note && <small className="mc-ord-note">备注：{o.note}</small>}
               {o.status === 'cancelled' && (
@@ -166,7 +167,7 @@ function CancelSheet({
           <div className="dm-grab" />
           <h3>{order.status === 'new' ? '拒掉' : '取消'}这一单</h3>
           <div className="dm-sheet-st">
-            {order.no} · {fen(order.total_fen)}，选个原因告诉居民
+            {order.no} · {fen(order.pay_fen)}，选个原因告诉居民
           </div>
         </div>
         <div className="dm-group mc-cancel-rs">

@@ -38,7 +38,13 @@ export interface Order {
   mode: Mode;
   mode_name: string;
   items: { name: string; qty: number; price_fen: number }[];
+  /** 商品金额 */
   total_fen: number;
+  /** 券减了多少（D-219）；实付 = 商品金额 − 券 */
+  discount_fen: number;
+  pay_fen: number;
+  /** 用的券「满 30 减 5」，没用券是空的 */
+  coupon: string;
   note: string;
   cancel_reason: string;
   cancelled_by: '' | 'resident' | 'merchant';
@@ -73,7 +79,9 @@ export interface Rating {
 
 export const getShops = () => api<Shop[]>('/api/resident/shops');
 export const getShop = (id: number) =>
-  api<Shop & { items: Product[]; rating: Rating; reviews: Review[] }>(`/api/resident/shops/${id}`);
+  api<Shop & { items: Product[]; rating: Rating; reviews: Review[]; coupons: StoreCoupon[] }>(
+    `/api/resident/shops/${id}`,
+  );
 export const getOrders = () => api<Order[]>('/api/resident/shops/orders');
 export const getOrder = (id: number) => api<Order>(`/api/resident/shops/orders/${id}`);
 /** 评价完成的单：1～5 星，一句话 200 字以内（docs/rules/shop.md「评价」） */
@@ -155,3 +163,59 @@ export function postText(p: Post): string {
 
 /** 抖音脚本给居民看：只要台词，一句一行 */
 export const postLines = (p: Post) => (p.shots.length ? p.shots.map((s) => s.line).join('\n') : postText(p));
+
+/** 店铺页上的一种券（D-219，docs/rules/shop.md「优惠券」）：商家出钱的满减券，一种券每人领一张 */
+export interface StoreCoupon {
+  id: number;
+  /** 「满 30 减 5」「无门槛减 3」 */
+  rule: string;
+  threshold_fen: number;
+  cut_fen: number;
+  /** 哪家门店能用，「全部门店」是这个商家的每家店都能用 */
+  store: string;
+  start_on: string;
+  end_on: string;
+  /** 还剩几张能领 */
+  left: number;
+  /** none 没领 / usable 领了能用 / used 领了已经用掉 */
+  mine: 'none' | 'usable' | 'used';
+}
+
+/** 我领过的一张券 */
+export interface MyCoupon {
+  id: number;
+  coupon_id: number;
+  rule: string;
+  /** 去哪家店用；商家不能用了是 null */
+  store_id: number | null;
+  store: string;
+  start_on: string;
+  end_on: string;
+  state: 'usable' | 'used' | 'expired';
+}
+
+export const claimCoupon = (id: number) =>
+  api<StoreCoupon>(`/api/resident/shops/coupons/${id}/claim`, { method: 'POST' });
+export const getMyCoupons = () => api<MyCoupon[]>('/api/resident/shops/coupons');
+
+/** 用券后至少付 0.01 元（PAY_MIN_FEN） */
+const PAY_MIN_FEN = 1;
+
+/**
+ * 下单前先算会用哪张券：领了能用的里省钱最多的一张，一样多的先用快到期的（和中台下单时自动用券一样）。
+ * 提交以后以中台算的为准。
+ */
+export function bestCoupon(coupons: StoreCoupon[], total: number): { coupon: StoreCoupon | null; off: number } {
+  let best: { coupon: StoreCoupon | null; off: number } = { coupon: null, off: 0 };
+  const mine = coupons
+    .filter((c) => c.mine === 'usable')
+    .sort((a, b) => a.end_on.localeCompare(b.end_on) || a.id - b.id);
+  for (const c of mine) {
+    const off = total < c.threshold_fen ? 0 : Math.max(0, Math.min(c.cut_fen, total - PAY_MIN_FEN));
+    if (off > best.off) best = { coupon: c, off };
+  }
+  return best;
+}
+
+/** 「2026-11-05」→「11月5日」 */
+export const md = (iso: string) => `${Number(iso.slice(5, 7))}月${Number(iso.slice(8, 10))}日`;

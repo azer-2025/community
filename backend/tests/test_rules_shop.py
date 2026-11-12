@@ -117,3 +117,15 @@ def test_products():
     text = DOC.section("商品管理")
     assert f"商品名 {rules.PRODUCT_NAME_MAX} 字以内，分类 {rules.PRODUCT_CATEGORY_MAX} 字以内" in text
     assert f"单价 0.01～{rules.PRICE_MAX_FEN // 100} 元" in text
+
+
+def test_coupons():
+    text = DOC.section("优惠券")
+    assert {row[0]: row[1] for row in DOC.table("优惠券")} == rules.COUPON_STATUS
+    assert all(f"显示「{name}」" in text for name in rules.COUPON_SHOWN.values())
+    assert f"一张最多减 {rules.COUPON_CUT_MAX_FEN // 100} 元" in text
+    assert f"减完至少付 {rules.PAY_MIN_FEN / 100:.2f} 元" in text
+    assert f"最多 {rules.COUPON_TOTAL_MAX} 张" in text
+    assert f"（最多 {rules.COUPON_DAYS_MAX} 天）" in text
+    assert f"同时在发的券最多 {rules.COUPON_ACTIVE_MAX} 种" in text
+    assert f"一种券每人领 {rules.COUPON_PER_RESIDENT} 张" in text

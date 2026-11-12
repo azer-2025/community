@@ -1,9 +1,15 @@
 """周边好店订单（B，D-215）：商户端看到的、居民端看到的。商户只看到楼栋（送货上门再加单元门牌）和手机尾号，不给名字、完整手机号。"""
 
 from ..models.merchant import MerchantStore
-from ..models.shop import ShopOrder, ShopProduct, ShopReview
+from ..models.shop import ShopCoupon, ShopOrder, ShopProduct, ShopReview
 from ..rules.shop import LOW_STARS, ORDER_MODES, ORDER_STATUS, RESIDENT_CANCEL_FROM
 from ..timeutil import iso
+
+
+def rule_text(c: ShopCoupon) -> str:
+    """「满 30 减 5」「无门槛减 3」"""
+    cut = f"{c.cut_fen / 100:g}"
+    return f"满 {c.threshold_fen / 100:g} 减 {cut}" if c.threshold_fen else f"无门槛减 {cut}"
 
 
 def _items(o: ShopOrder) -> list[dict]:
@@ -20,6 +26,9 @@ def _base(o: ShopOrder) -> dict:
         "mode_name": ORDER_MODES[o.mode],
         "items": _items(o),
         "total_fen": o.total_fen,
+        "discount_fen": o.discount_fen,
+        "pay_fen": o.pay_fen,
+        "coupon": rule_text(o.claim.coupon) if o.claim else "",
         "note": o.note,
         "cancel_reason": o.cancel_reason,
         "cancelled_by": o.cancelled_by,
@@ -96,3 +105,35 @@ def review_for_resident(r: ShopReview) -> dict:
         "reply": r.reply,
         "reply_at": iso(r.reply_at),
     }
+
+
+def _coupon_base(c: ShopCoupon) -> dict:
+    return {
+        "id": c.id,
+        "rule": rule_text(c),
+        "threshold_fen": c.threshold_fen,
+        "cut_fen": c.cut_fen,
+        "store_id": c.store_id,
+        "store": c.store.name if c.store else "全部门店",
+        "start_on": c.start_on.isoformat(),
+        "end_on": c.end_on.isoformat(),
+    }
+
+
+def coupon_for_merchant(c: ShopCoupon, state: str, state_name: str, stats: dict) -> dict:
+    """商户端看的一种券：发了几张、领了几张、用了几张，这些单实付多少、券减了多少。"""
+    return {
+        **_coupon_base(c),
+        "total": c.total,
+        "status": c.status,
+        "state": state,
+        "state_name": state_name,
+        "created_at": iso(c.created_at),
+        "stopped_at": iso(c.stopped_at),
+        **stats,
+    }
+
+
+def coupon_for_resident(c: ShopCoupon, left: int, mine: str) -> dict:
+    """居民在店铺页看的一种券。left：还剩几张；mine：none 没领 / usable 领了能用 / used 领了已用掉。"""
+    return {**_coupon_base(c), "left": left, "mine": mine}

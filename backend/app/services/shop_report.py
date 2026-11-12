@@ -122,7 +122,7 @@ class Facts:
 
 
 def facts(db: Session, store_ids: list[int], start: date, end: date) -> Facts:
-    """按表加总（SQL 里汇总，不把每一单读出来）：好店按天的单数和金额、按商品的销量；收银按统计期。"""
+    """按表加总（SQL 里汇总，不把每一单读出来）：好店按天的单数和实收（券由商户出，D-219）、按商品的销量；收银按统计期。"""
     f = Facts(start, end)
     valid = (
         ShopOrder.store_id.in_(store_ids),
@@ -131,7 +131,9 @@ def facts(db: Session, store_ids: list[int], start: date, end: date) -> Facts:
         ShopOrder.status != "cancelled",
     )
     for day, n, total in db.execute(
-        select(ShopOrder.day, func.count(), func.sum(ShopOrder.total_fen)).where(*valid).group_by(ShopOrder.day)
+        select(ShopOrder.day, func.count(), func.sum(ShopOrder.total_fen - ShopOrder.discount_fen))
+        .where(*valid)
+        .group_by(ShopOrder.day)
     ):
         f.shop_orders += n
         f.shop_revenue += total

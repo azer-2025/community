@@ -87,9 +87,17 @@ export default function OrderPage() {
                     <span>{yuan(x.price_fen * x.qty)}</span>
                   </li>
                 ))}
+                {order.coupon && (
+                  <li className="sh-off">
+                    <span>优惠券 · {order.coupon}</span>
+                    <span>−{yuan(order.discount_fen)}</span>
+                  </li>
+                )}
                 <li className="sum">
-                  <span>合计（{order.mode === 'pickup' ? '取货时付' : '送到时付'}）</span>
-                  <span>{yuan(order.total_fen)}</span>
+                  <span>
+                    {order.coupon ? '实付' : '合计'}（{order.mode === 'pickup' ? '取货时付' : '送到时付'}）
+                  </span>
+                  <span>{yuan(order.pay_fen)}</span>
                 </li>
               </ul>
               <dl className="sh-kv">

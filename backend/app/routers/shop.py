@@ -4,6 +4,7 @@
 周边好店的订单（D-215）：今天的订单和汇总、接单 / 备好 / 完成 / 取消，店长、店员都能用，店员只看自己门店的。
 经营分析（D-216）：日报、周报、月报店长店员都能看（店员只看自己门店的，B4-51）；爆品滞销、补货、排班、手工录入、
 推送来的报告只给店长；和 AI 店长对话（shop-manager 智能体，经 MCP 网关调 hys_shop）店长店员都能用。
+优惠券（D-219）：店长发券、停发，店员只能看（自己门店的和发给全部门店的）；运营端经内部接口看全部商户的券。
 内部接口 /api/internal/shop/* 给 hys_shop MCP 用，按网关注入的商户账号查，权限和商户端接口一样。
 """
 
@@ -27,11 +28,15 @@ from ..agent.runtime import TurnLimitError, run_turn
 from ..agent.tools import connect_gateway
 from ..db import get_db
 from ..models.marketing import MarketingContent
-from ..models.merchant import MerchantStore, MerchantUser
-from ..models.shop import ShopNotice, ShopOrder, ShopProduct, ShopReport, ShopReview, ShopSalesPeriod
+from ..models.merchant import Merchant, MerchantStore, MerchantUser
+from ..models.shop import ShopCoupon, ShopNotice, ShopOrder, ShopProduct, ShopReport, ShopReview, ShopSalesPeriod
 from ..rules.marketing import BRIEF_MAX, CHANNELS
 from ..rules.merchant import STATUS
 from ..rules.shop import (
+    COUPON_ACTIVE_MAX,
+    COUPON_CUT_MAX_FEN,
+    COUPON_DAYS_MAX,
+    COUPON_TOTAL_MAX,
     FIELDS,
     FORMATS,
     IMPORT_MAX_MB,
@@ -44,8 +49,8 @@ from ..rules.shop import (
     SOURCES,
 )
 from ..serial.marketing import content_out
-from ..serial.shop import order_for_merchant, review_for_merchant
-from ..services import marketing, shop, shop_agent, shop_report, shop_review
+from ..serial.shop import coupon_for_merchant, order_for_merchant, review_for_merchant
+from ..services import marketing, shop, shop_agent, shop_coupon, shop_report, shop_review
 from ..services.merchant import require_merchant
 from ..timeutil import cn_today, iso, utcnow
 
@@ -454,6 +459,64 @@ def edit_product(
     return _product_out(p)
 
 
+# ---------- 优惠券（D-219） ----------
+
+
+def _coupons_out(db: Session, rows: list[ShopCoupon]) -> list[dict]:
+    stats = shop_coupon.stats(db, rows)
+    out = []
+    for c in rows:
+        key = shop_coupon.state(c, stats[c.id]["claimed"])
+        out.append(coupon_for_merchant(c, key, shop_coupon.state_name(key), stats[c.id]))
+    return out
+
+
+@router.get("/coupons")
+def coupons(user: MerchantUser = Depends(anyone), db: Session = Depends(get_db)):
+    """这个商户发过的券，新的在前；店员只看自己门店的和发给全部门店的。limits 给发券表单用。"""
+    rows = shop_coupon.of_merchant(db, user.merchant_id)
+    if user.store_id:
+        rows = [c for c in rows if c.store_id in (None, user.store_id)]
+    return {
+        "items": _coupons_out(db, rows),
+        "limits": {
+            "cut_max_fen": COUPON_CUT_MAX_FEN,
+            "total_max": COUPON_TOTAL_MAX,
+            "days_max": COUPON_DAYS_MAX,
+            "active_max": COUPON_ACTIVE_MAX,
+        },
+    }
+
+
+class CouponIn(BaseModel):
+    store_id: int | None = Field(None, description="不填 = 全部门店都能用")
+    threshold_fen: int = Field(description="满多少（分），0 = 无门槛")
+    cut_fen: int
+    total: int
+    start_on: date
+    end_on: date
+
+
+@router.post("/coupons", status_code=201)
+def add_coupon(body: CouponIn, user: MerchantUser = Depends(owner), db: Session = Depends(get_db)):
+    c = shop_coupon.create(
+        db, user, body.store_id, body.threshold_fen, body.cut_fen, body.total, body.start_on, body.end_on
+    )
+    db.commit()
+    return _coupons_out(db, [c])[0]
+
+
+@router.post("/coupons/{coupon_id}/stop")
+def stop_coupon(coupon_id: int, user: MerchantUser = Depends(owner), db: Session = Depends(get_db)):
+    """停发：不能再领，已经领了的照常能用到截止日。"""
+    c = db.get(ShopCoupon, coupon_id)
+    if not c or c.merchant_id != user.merchant_id:
+        raise HTTPException(404, "没有这张券")
+    shop_coupon.stop(c)
+    db.commit()
+    return _coupons_out(db, [c])[0]
+
+
 # ---------- 和 AI 店长对话（B4-49） ----------
 
 AGENT = "shop-manager"
@@ -750,3 +813,13 @@ def internal_notice_draft(body: NoticeIn, db: Session = Depends(get_db)):
     n = shop_agent.draft_notice(db, user, body.text, store, body.notice_id)
     db.commit()
     return {"kind": "notice", **shop_agent.notice_out(db, n)}
+
+
+@internal.get("/coupons")
+def internal_coupons(db: Session = Depends(get_db)):
+    """全部商户发的券（运营端「商户优惠券」用，D-219）：每种券带商户名、领用情况；新的在前。"""
+    rows = list(db.scalars(select(ShopCoupon).order_by(ShopCoupon.id.desc())))
+    names = dict(db.execute(select(Merchant.id, Merchant.name)).all())
+    return {
+        "items": [{**x, "merchant": names[c.merchant_id]} for c, x in zip(rows, _coupons_out(db, rows), strict=True)]
+    }
