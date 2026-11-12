@@ -1,0 +1,76 @@
+import { PawPrint, Phone } from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Empty, ErrorState, Loading, NavBar, Pill, useLoad } from '../../../components';
+import { distanceText, getPlaces } from '../api';
+
+const TABS = [
+  ['all', '全部'],
+  ['hospital', '宠物医院'],
+  ['shop', '宠物店'],
+] as const;
+
+/** 附近宠物店和宠物医院：附近商圈里「宠物」分类的店，按距离排，点进去是店铺页（可买单、看评价）。 */
+export default function Places() {
+  const [list, reload, error] = useLoad(getPlaces);
+  const [tab, setTab] = useState<(typeof TABS)[number][0]>('all');
+  const shown = (list ?? []).filter((p) => tab === 'all' || (tab === 'hospital') === p.hospital);
+  return (
+    <div className="r-page pt-page">
+      <NavBar title="附近宠物店" />
+      <div className="r-scroll pt-scroll">
+        <div className="pt-chips" style={{ margin: '12px 16px 0' }}>
+          {TABS.map(([k, v]) => (
+            <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>
+              {v}
+            </button>
+          ))}
+        </div>
+        {error ? (
+          <ErrorState message={error} onRetry={reload} />
+        ) : !list ? (
+          <Loading />
+        ) : shown.length === 0 ? (
+          <Empty>附近还没有登记这类店</Empty>
+        ) : (
+          <div className="pt-list">
+            {shown.map((p) => (
+              <div key={p.id} className="pt-row">
+                <Link to={`/s/community/shop/${p.id}`} className="pt-row" style={{ padding: 0, flex: 1, minWidth: 0 }}>
+                  {p.cover ? (
+                    <img className="pt-cover" src={p.cover} alt="" />
+                  ) : (
+                    <span className="pt-cover">
+                      <PawPrint size={22} />
+                    </span>
+                  )}
+                  <div className="pt-row-main">
+                    <b>{p.name}</b>
+                    <small>
+                      {distanceText(p.distance_m)} · {p.landmark || p.sub}
+                    </small>
+                    <small>{p.hours}</small>
+                    <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 4 }}>
+                      <Pill tone={p.hospital ? 'red' : 'gray'}>{p.sub || (p.hospital ? '宠物医院' : '宠物店')}</Pill>
+                      {p.tags.slice(0, 2).map((t) => (
+                        <Pill key={t} tone="gray">
+                          {t}
+                        </Pill>
+                      ))}
+                    </div>
+                  </div>
+                </Link>
+                {p.phone && (
+                  <a className="pt-x" href={`tel:${p.phone}`} aria-label={`打电话给${p.name}`}>
+                    <Phone size={20} />
+                  </a>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="pt-note">店来自「社区 → 附近」的商家，宠物医院夜里急诊请先打电话确认。</p>
+      </div>
+    </div>
+  );
+}
