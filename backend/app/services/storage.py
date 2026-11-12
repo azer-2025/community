@@ -23,11 +23,11 @@ def _new_file(service: str, filename: str, content_type: str, size: int, uploade
     if not bucket or not bucket.browser_upload:
         raise HTTPException(400, f"没有「{service}」这个上传用途")
     if content_type not in bucket.kinds:
-        raise HTTPException(400, f"只能上传{bucket.kinds_text()}")
+        raise HTTPException(415, f"只能上传{bucket.kinds_text()}")
     if size <= 0:
         raise HTTPException(400, "文件是空的")
     if size > bucket.max_bytes:
-        raise HTTPException(400, f"文件不能超过 {bucket.max_mb} MB")
+        raise HTTPException(413, f"文件不能超过 {bucket.max_mb} MB")
     return StoredFile(
         service=service,
         key=client.new_key(content_type),
@@ -126,7 +126,7 @@ def finish_upload(db: Session, file_id: int, uploader: str, service: str | None 
             or not KINDS[f.content_type].matches(stored.head)
         ):
             reject(db, f)
-            raise HTTPException(400, f"文件内容不是 {KINDS[f.content_type].label}，已删除，请重新选择")
+            raise HTTPException(415, f"文件内容不是 {KINDS[f.content_type].label}，已删除，请重新选择")
         f.status = UPLOAD_DONE
         f.done_at = utcnow()
         db.commit()

@@ -18,6 +18,11 @@ from ..timeutil import utcnow
 WINDOW_HOURS = int(rules.BIND_FAIL_WINDOW.total_seconds() // 3600)
 
 
+def uploader_of(me: Resident) -> str:
+    """居民传的文件记在谁名下（stored_file.uploader）。"""
+    return f"resident:{me.id}"
+
+
 def masked(phone: str) -> str:
     return f"{phone[:3]}****{phone[-4:]}" if len(phone) >= 7 else phone
 

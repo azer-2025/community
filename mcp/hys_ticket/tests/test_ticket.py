@@ -4,6 +4,7 @@
 """
 
 import re
+import uuid
 from collections.abc import Iterator
 
 import pytest
@@ -31,6 +32,43 @@ def first_resident(backend, activated: bool):
     return backend.db.scalars(select(Resident).where(Resident.activated.is_(activated)).order_by(Resident.id)).first()
 
 
+def other_resident(backend, me):
+    """另一户已绑定的居民。"""
+    from app.models.houses import Resident
+
+    return backend.db.scalars(
+        select(Resident).where(Resident.activated.is_(True), Resident.house_id != me.house_id).order_by(Resident.id)
+    ).first()
+
+
+def uploaded_photo(backend, r) -> int:
+    """居民传好、确认过的一张报修照片（存储里的文件这里用不到，只建记录），返回 file_id。"""
+    from app.models.storage import UPLOAD_DONE, StoredFile
+    from app.models.tickets import TicketPhoto
+
+    owner = f"resident:{r.id}"
+    files = [
+        StoredFile(
+            service="tickets",
+            key=f"t/{uuid.uuid4().hex}",
+            filename="a.jpg",
+            content_type="image/jpeg",
+            size=1,
+            uploader=owner,
+            status=UPLOAD_DONE,
+        )
+        for n in range(3)
+    ]
+    backend.db.add_all(files)
+    backend.db.flush()
+    photo = TicketPhoto(
+        file_id=files[0].id, large_id=files[1].id, thumb_id=files[2].id, width=4, height=3, uploader=owner
+    )
+    backend.db.add(photo)
+    backend.db.commit()
+    return photo.file_id
+
+
 def identity(r) -> Identity:
     return Identity(agent="contract-test", trace_id="trace-ticket", user_id=r.id, household_id=r.house_id)
 
@@ -54,9 +92,8 @@ def ticket(backend, no: str):
 
 async def test_creates_ticket_for_current_house(backend):
     r = first_resident(backend, True)
-    data = assert_ok(
-        await call(server, "create_ticket", {**ARGS, "photos": ["https://e.com/1.jpg"]}, identity=identity(r))
-    )
+    photo = uploaded_photo(backend, r)
+    data = assert_ok(await call(server, "create_ticket", {**ARGS, "photos": [photo]}, identity=identity(r)))
     assert set(data) == {"ticket_no", "title", "category", "urgency", "due_at"}
     assert re.fullmatch(r"T\d{9}", data["ticket_no"])
     row = ticket(backend, data["ticket_no"])
@@ -68,7 +105,23 @@ async def test_creates_ticket_for_current_house(backend):
         "管道漏水",
         "urgent",
     )
-    assert row.events[0].photos == ["https://e.com/1.jpg"]
+    assert [p.file_id for p in row.events[0].photos] == [photo]
+
+
+async def test_photo_must_be_own_and_unused(backend):
+    r = first_resident(backend, True)
+    photo = uploaded_photo(backend, r)
+    stranger = assert_error(
+        await call(server, "create_ticket", {**ARGS, "photos": [photo]}, identity=identity(other_resident(backend, r))),
+        "invalid_argument",
+    )
+    assert "第 1 张照片" in stranger["message"]
+    assert_ok(await call(server, "create_ticket", {**ARGS, "photos": [photo]}, identity=identity(r)))
+    again = {**ARGS, "photos": [photo], "idempotency_key": "another"}
+    assert (
+        "已经用在别的报修里"
+        in assert_error(await call(server, "create_ticket", again, identity=identity(r)), "invalid_argument")["message"]
+    )
 
 
 async def test_photos_optional(backend):

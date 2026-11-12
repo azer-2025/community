@@ -1,4 +1,5 @@
 import { api } from '../api/client';
+import type { UploadedPhoto } from '../api/uploads';
 
 /** 演示页用的开发接口（backend/app/routers/dev_demo.py，只在 DEV_MODE=1 时有）。正式接口做好后改调正式接口。 */
 
@@ -27,7 +28,7 @@ export interface DemoTicket {
   due_at: string;
   finished_at: string | null;
   rating: number | null;
-  events: { at: string; actor: string; action: string; note: string }[];
+  events: { at: string; actor: string; action: string; note: string; photos: UploadedPhoto[] }[];
 }
 
 export interface DemoTickets {
@@ -40,6 +41,8 @@ export interface NewTicket {
   urgency: string;
   title: string;
   description: string;
+  /** 居民传好的照片 file_id（POST /api/resident/uploads，D-129） */
+  photos: number[];
 }
 
 /** 本户快递：待取的和近 7 天取走的 */

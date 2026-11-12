@@ -442,22 +442,22 @@ def test_bad_choices(c, people, kind, style, text, detail):
 
 
 @pytest.mark.parametrize(
-    ("photo", "content_type", "detail"),
+    ("photo", "content_type", "status", "detail"),
     [
-        (b"", "image/jpeg", "文件是空的"),
-        (JPEG, "image/heic", "只能上传JPEG 图片、PNG 图片、WebP 图片"),
-        (JPEG + b"x" * (10 * 1024 * 1024), "image/jpeg", "文件不能超过 10 MB"),
+        (b"", "image/jpeg", 400, "文件是空的"),
+        (JPEG, "image/heic", 415, "只能上传JPEG 图片、PNG 图片、WebP 图片"),
+        (JPEG + b"x" * (10 * 1024 * 1024), "image/jpeg", 413, "文件不能超过 10 MB"),
     ],
     ids=["empty", "heic", "too_big"],  # 照片字节做用例名太长，Windows 上放不进环境变量 PYTEST_CURRENT_TEST
 )
-def test_bad_upload(c, people, photo, content_type, detail):
+def test_bad_upload(c, people, photo, content_type, status, detail):
     r = upload(c, people["owner"], photo, content_type)
-    assert (r.status_code, r.json()["detail"]) == (400, detail)
+    assert (r.status_code, r.json()["detail"]) == (status, detail)
 
 
 def test_not_a_photo(c, people):
     r = submit(c, people["owner"], photo=b"just text, pretending to be a photo")
-    assert (r.status_code, r.json()["detail"]) == (400, "文件内容不是 JPEG 图片，已删除，请重新选择")
+    assert (r.status_code, r.json()["detail"]) == (415, "文件内容不是 JPEG 图片，已删除，请重新选择")
 
 
 def test_cannot_use_others_photo(c, people):

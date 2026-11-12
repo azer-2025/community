@@ -1,4 +1,5 @@
-"""居民端：手机号验证码、选房、绑定房屋（A3-10～A3-16，D-128）；身份 MCP 用的内部接口（A3-17～A3-19）。
+"""居民端：手机号验证码、选房、绑定房屋（A3-10～A3-16，D-128）；身份 MCP 用的内部接口（A3-17～A3-19）；
+报修、对话发图用的照片上传（A3-20、A3-21，D-129）。
 
 接口约定见 docs/resident-api.md，规则见 docs/rules/resident.md、docs/rules/phone_code.md。
 公众号授权（A3-03）做好之前，首次绑定只靠手机号验证码：核对上了直接发居民令牌；授权接好后在这里补上 openid。
@@ -14,11 +15,14 @@ from sqlalchemy.orm import Session
 from .. import config, errors
 from ..db import get_db
 from ..deps import current_resident
+from ..models.houses import Resident
 from ..rules import phone_code as code_rules
 from ..rules import resident as rules
 from ..security import create_resident_token
-from ..services import phone_code
+from ..services import phone_code, ticket_photos
 from ..services import resident as svc
+from ..services.storage import start_upload
+from ..storage.buckets import BUCKETS
 from ..timeutil import cn_iso, utcnow
 
 router = APIRouter(prefix="/api/resident", tags=["居民端：绑定房屋"])
@@ -128,3 +132,40 @@ def internal_houses(resident_id: int | None = None, house_id: int | None = None,
             {**svc.house_out(r.house), "relation": r.relation, "current": r.id == me.id} for r in svc.houses_of(db, me)
         ]
     }
+
+
+# ---- 照片上传（A3-20、A3-21，D-129）----
+
+# 居民端核心接口能传的用途：报修、对话发图都进报修照片的桶。相册、社区等服务用自己的上传接口
+SERVICES = (ticket_photos.SERVICE,)
+
+
+class UploadIn(BaseModel):
+    service: str = Field(description="上传用途，现在只有 tickets（报修、对话发图）")
+    filename: str = Field(min_length=1, max_length=200)
+    content_type: str
+    size: int = Field(description="文件字节数，浏览器 File.size")
+
+
+@router.post("/uploads")
+def create_upload(body: UploadIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """申请直传一张照片：按用途查类型和大小，返回直传表单，文件不经过中台（A3-20）。"""
+    if body.service not in SERVICES:
+        raise HTTPException(400, f"没有「{body.service}」这个上传用途")
+    form = start_upload(db, body.service, body.filename, body.content_type, body.size, svc.uploader_of(me))
+    return {
+        "file_id": form["id"],
+        "upload": {"url": form["url"], "fields": form["fields"]},
+        "max_size": BUCKETS[body.service].max_bytes,
+        "expires_in": form["expires_in"],
+    }
+
+
+@router.post("/uploads/{file_id}/complete")
+def complete_upload(file_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """传完确认：核对大小和真实类型，转正、压成大图和缩略图，返回只给本人的临时链接（A3-20、A3-21）。
+
+    别人的上传和不存在一样返回 404；重复确认返回同一张。
+    """
+    photo = ticket_photos.register(db, file_id, svc.uploader_of(me))
+    return {**ticket_photos.photo_out(photo), "expires_in": ticket_photos.LINK_SECONDS}

@@ -24,14 +24,10 @@ TICKET_SAMPLES = {
     "其他": ["家里有老鼠", "快递柜打不开"],
 }
 
-# 演示用的完工照片占位图（web/admin/public/demo/）；正式照片由师傅端完工上传（W4）
-DEMO_PHOTOS = ["/demo/photo-before.svg", "/demo/photo-after.svg", "/demo/photo-part.svg"]
-
 
 def seed(db: Session, rng: random.Random, now: datetime) -> None:
     houses = db.scalars(select(House).order_by(House.id)).all()
     workers = db.scalars(select(Worker).order_by(Worker.id)).all()
-    pics = random.Random(rng.random())  # 照片单独一个随机数，加减照片不打乱其他工单数据
 
     # 近 14 天，越早的越可能已完成
     for _ in range(86):
@@ -75,7 +71,6 @@ def seed(db: Session, rng: random.Random, now: datetime) -> None:
                             actor=t.worker.name,
                             action="待验收",
                             note="已拍照完成",
-                            photos=pics.sample(DEMO_PHOTOS, pics.choice([1, 2, 2, 3])),
                         )
                     )
                     t.events.append(TicketEvent(at=finished, actor=resident.name, action="已完成", note="居民确认"))

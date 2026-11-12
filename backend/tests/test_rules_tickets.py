@@ -99,3 +99,18 @@ def test_rating():
     assert int(good_min) == rules.GOOD_RATING_MIN == int(bad_max) + 1
     assert _items(good) == rules.GOOD_TAGS
     assert _items(bad) == rules.BAD_TAGS
+
+
+def test_repair_photos():
+    from app.services import photos
+    from app.storage.buckets import BUCKETS
+    from app.storage.kinds import KINDS
+
+    table = {row[0]: row[1] for row in DOC.table("报修照片")}
+    bucket = BUCKETS["tickets"]
+    assert table["一次报修最多带"] == f"{rules.REPAIR_PHOTOS_MAX} 张"
+    assert table["单张不超过"] == f"{bucket.max_mb} MB"
+    assert table["格式"].split("、") == [KINDS[k].label for k in bucket.kinds]
+    assert table["存的大图长边"] == f"{photos.LARGE_SIDE} 像素"
+    assert table["缩略图长边"] == f"{photos.THUMB_SIDE} 像素"
+    assert duration(table["看照片的链接有效"]) == rules.PHOTO_LINK_TTL

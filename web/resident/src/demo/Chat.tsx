@@ -37,6 +37,7 @@ import {
 import { type ReactNode, type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
+import { PhotoPicker, type PhotoPickerState, usePhotoPicker } from '../components';
 import { getInbox, type InboxPage } from '../services/inbox/api';
 import { type DemoTicket, demoApi, LIFE_ACTIVE, type LifeOrder } from './api';
 import { useHome } from './DemoApp';
@@ -71,6 +72,8 @@ export default function Chat() {
   const scroller = useRef<HTMLDivElement>(null);
   const toast = useToast();
   const { home, reload } = useHome();
+  /** 报修照片（A3-22）：对话里发的照片马上开始传，确认卡片上还能再拍、删 */
+  const repairPhotos = usePhotoPicker(6);
   const location = useLocation();
   const nav = useNavigate();
   /** 有要办的事（报修在处理、快递待取）时菜单按钮上带个点，事情在抽屉「通知」里 */
@@ -101,10 +104,11 @@ export default function Chat() {
     }, THINK_MS);
   };
 
-  const send = (text: string, photo?: string) => {
+  const send = (text: string, photo?: Attached) => {
     const words = text.trim() || (photo ? '卫生间吊顶在滴水，怎么办' : '');
     if (!words) return;
-    setMsgs((list) => [...list, { id: nextId(), role: 'me', text: words, photo }]);
+    setMsgs((list) => [...list, { id: nextId(), role: 'me', text: words, photo: photo?.url }]);
+    if (photo) repairPhotos.add([photo.file]).catch((e) => toast(e instanceof Error ? e.message : String(e)));
     speak(replyFor(words, !!photo));
   };
 
@@ -117,9 +121,18 @@ export default function Chat() {
   };
 
   const confirm = async (id: number) => {
+    if (repairPhotos.busy) {
+      toast('照片还在上传，传完再提交');
+      return;
+    }
+    if (repairPhotos.failed) {
+      toast('有照片没传上去，点那张重传，或者删掉');
+      return;
+    }
     patch(id, (m) => (m.role === 'confirm' ? { ...m, state: 'sending' } : m));
     try {
-      const ticket = await demoApi.newTicket(REPAIR_DRAFT);
+      const ticket = await demoApi.newTicket({ ...REPAIR_DRAFT, photos: repairPhotos.ids });
+      repairPhotos.clear();
       patch(id, (m) => (m.role === 'confirm' ? { ...m, state: 'sent' } : m));
       setMsgs((list) => [...list, { id: nextId(), role: 'ticket', ticket }]);
       reload();
@@ -159,6 +172,7 @@ export default function Chat() {
           close={() => setMore(false)}
           restart={() => {
             setMsgs([]);
+            repairPhotos.clear();
             setMore(false);
           }}
         />
@@ -173,6 +187,7 @@ export default function Chat() {
                   key={m.id}
                   m={m}
                   onCard={onCard}
+                  photos={repairPhotos}
                   onConfirm={confirm}
                   onCancel={cancel}
                   onShare={(text) => setShare(text)}
@@ -265,6 +280,7 @@ function RichText({ text }: { text: string }) {
 function Message({
   m,
   onCard,
+  photos,
   onConfirm,
   onCancel,
   onShare,
@@ -272,6 +288,7 @@ function Message({
 }: {
   m: Msg;
   onCard: (c: OptionCard) => void;
+  photos: PhotoPickerState;
   onConfirm: (id: number) => void;
   onCancel: (id: number) => void;
   onShare: (text: string) => void;
@@ -310,6 +327,12 @@ function Message({
             <dt>说明</dt>
             <dd>{REPAIR_DRAFT.description}</dd>
           </dl>
+          {(m.state === 'ask' || m.state === 'sending') && (
+            <div className="dm-confirm-photos">
+              <span>照片（选填）</span>
+              <PhotoPicker picker={photos} hint="拍清楚漏水的地方，师傅好带工具，最多 6 张" />
+            </div>
+          )}
           {m.state === 'sent' ? (
             <div className="dm-note">
               <Check size={16} /> 已提交
@@ -343,6 +366,13 @@ function Message({
             <span className="dm-mute">{m.ticket.no}</span>
           </div>
           <b>{m.ticket.title}</b>
+          {m.ticket.events[0]?.photos.length > 0 && (
+            <div className="dm-tk-photos">
+              {m.ticket.events[0].photos.map((p) => (
+                <img key={p.id} src={p.thumb} alt="报修照片" />
+              ))}
+            </div>
+          )}
           <button className="dm-btn dm-btn-l dm-full" onClick={() => nav('/demo/tickets')}>
             看进度
           </button>
@@ -505,6 +535,12 @@ function LinkCard({ link }: { link: NonNullable<Reply['link']> }) {
 
 /* ---------------- 输入区与 ＋ 弹层 ---------------- */
 
+/** 输入框上带的一张照片：原文件（发出去后传到报修照片）和本地预览 */
+interface Attached {
+  file: File;
+  url: string;
+}
+
 const CHIP_ICON = {
   camera: Camera,
   water: Droplets,
@@ -522,10 +558,10 @@ function Composer({
 }: {
   plus: boolean;
   setPlus: (v: boolean) => void;
-  onSend: (text: string, photo?: string) => void;
+  onSend: (text: string, photo?: Attached) => void;
 }) {
   const [text, setText] = useState('');
-  const [photo, setPhoto] = useState<string>();
+  const [photo, setPhoto] = useState<Attached>();
   const camera = useRef<HTMLInputElement>(null);
   const album = useRef<HTMLInputElement>(null);
   const toast = useToast();
@@ -536,7 +572,7 @@ function Composer({
 
   const pick = (files: FileList | null) => {
     const f = files?.[0];
-    if (f) setPhoto(URL.createObjectURL(f));
+    if (f) setPhoto({ file: f, url: URL.createObjectURL(f) });
     setPlus(false);
   };
   const submit = () => {
@@ -597,7 +633,7 @@ function Composer({
         )}
         {photo && (
           <div className="dm-attach">
-            <img src={photo} alt="" />
+            <img src={photo.url} alt="" />
             <button aria-label="去掉照片" onClick={() => setPhoto(undefined)}>
               <X size={14} />
             </button>

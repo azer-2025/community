@@ -15,7 +15,7 @@ from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import HTMLResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -51,6 +51,7 @@ class DemoTicketIn(BaseModel):
     urgency: str
     title: str
     description: str = ""
+    photos: list[int] = Field(default=[], description="居民传好的照片 file_id（POST /api/resident/uploads）")
 
 
 @router.get("/demo-login", response_class=HTMLResponse)
@@ -134,6 +135,6 @@ def demo_tickets(me: Resident = Depends(current_resident), db: Session = Depends
 
 @router.post("/demo/tickets", status_code=201)
 def demo_new_ticket(body: DemoTicketIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    ticket = create_resident_ticket(db, resident_id=me.id, house_id=me.house_id, photos=[], **body.model_dump())
+    ticket = create_resident_ticket(db, resident_id=me.id, house_id=me.house_id, **body.model_dump())
     db.commit()
     return ticket_out(ticket, detail=True)
