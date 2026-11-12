@@ -1,0 +1,1056 @@
+# 居民端接口约定
+
+居民端（`web/resident/`）调中台的接口约定：通用规则、错误码、接口清单、每个接口的请求与返回示例（计划表 A3-07～A3-09）。
+接口还没做的按这里的约定做；做的时候要改返回字段，先改这份文档、两人同意再写代码，和 MCP 工具文档一样（CLAUDE.md 第 4 节）。
+`backend/tests/test_resident_api_doc.py` 检查：清单里标「已有」的接口中台真有、标「待做」的还没有（做好了要把状态改成「已有」）；每个接口都有一个成功、一个失败示例；失败示例的错误码和状态码对得上；错误码表和 `backend/app/errors.py` 一致；用居民令牌的服务都列在「已有的服务接口」里。
+
+## 通用约定
+
+- **地址**：居民端核心接口（登录、绑定、上传、对话、工单、评价、通知活动）统一放在 `/api/resident/` 下；各服务自己的接口在 `/api/<服务>/` 下（见「已有的服务接口」），不再搬。
+- **身份**：请求头 `Authorization: Bearer <居民令牌>`。令牌由 `POST /api/resident/auth/wechat` 或 `POST /api/resident/bind` 签发（A3-05），里面有居民和房屋；儿童模式换成儿童令牌（D-207）。居民的编号不放在参数里，中台从令牌取。
+- **时间**：一律 ISO 8601 带时区（中台输出北京时间 `+08:00`）；只有日期的写 `YYYY-MM-DD`，按北京时间。
+- **金额**：整数，单位分，字段名带 `_fen`。
+- **分页**：按时间倒序翻的用游标：请求带 `before`（上一页最后一条的 id），返回 `next`（下一页的 `before`，没有更多是 null）；要显示总数的用 `page`、`size`，返回 `total`。
+- **防重复提交**：会建东西的（报修、下单）请求体带 `idempotency_key`，同一个键返回同一个结果。
+- **没有正文的成功**：删除、标已读这类返回 `204`。
+- **照片**：先走两步上传拿 `file_id`（D-100，`docs/storage.md`），业务接口只收 `file_id`；返回的图片地址是会过期的临时链接，不要存。
+
+## 错误码
+
+出错时状态码照 HTTP 语义，正文统一是：
+
+```json
+{
+  "code": "not_found",
+  "message": "没有这张工单",
+  "detail": "没有这张工单"
+}
+```
+
+- `code` 给程序判断用；`message` 是给居民看的一句中文，页面直接显示，不另外翻译；`detail` 和以前一样（字符串，或字段校验错误的列表），只为兼容老代码。
+- 中台接口照常 `raise HTTPException(状态码, "中文提示")`，由 `backend/app/errors.py` 统一包成上面的样子；字段校验没过（422）的提示由它翻成中文（如「缺少 phone」「description 太长了，最多 200 个字」）。没写提示的用下表的默认提示。
+
+| 状态码 | 错误码 | 什么时候用 | 默认提示 |
+|---|---|---|---|
+| 400 | invalid_argument | 参数不合规则：超出范围、状态不允许这样操作 | 请求有误 |
+| 401 | unauthorized | 没登录、令牌过期或无效，要重新登录 | 请先登录 |
+| 403 | forbidden | 登录了但没有权限；还没绑定房屋用 not_bound | 没有权限 |
+| 404 | not_found | 没有这条记录，或者看不了（看不了的和不存在一样返回） | 没有找到 |
+| 405 | method_not_allowed | 接口不支持这个请求方法 | 请求方式不对 |
+| 409 | conflict | 和现有数据冲突：重复提交、名额满了、已经处理过 | 操作冲突，请刷新后再试 |
+| 413 | too_large | 上传的文件或内容太大 | 内容太大了 |
+| 415 | unsupported_type | 文件类型不支持 | 文件类型不支持 |
+| 422 | invalid_argument | 字段校验没过：少填、类型不对、超长 | 填写的内容有误 |
+| 429 | too_many_requests | 太频繁：验证码冷却、催单限频 | 操作太频繁，请稍后再试 |
+| 500 | server_error | 中台自己出错 | 服务暂时出了点问题，请稍后再试 |
+| 502 | upstream_error | 调用的外部服务（模型、存储、短信）出错 | 服务暂时出了点问题，请稍后再试 |
+| 503 | unavailable | 功能暂时不能用（没配密钥、维护中） | 服务暂时不能用，请稍后再试 |
+
+要单独区分的业务错误码（用 `errors.Fail(状态码, 提示, code=...)`）：
+
+| 错误码 | 状态码 | 什么时候用 | 默认提示 |
+|---|---|---|---|
+| not_bound | 403 | 居民还没绑定房屋，要先去绑定 | 请先绑定房屋 |
+
+居民端怎么处理（`web/resident/src/api/client.ts` 的 `ApiError` 带 `status`、`code`、`message`）：
+
+- `unauthorized`：清掉令牌，重新走公众号授权，回来后回到原页面（A3-06）。
+- `not_bound`：跳绑定页。
+- 没连上（断网、超时）：`status` 是 0、`code` 是 `network`，提示「网络连不上，请检查网络后再试」。
+- 其他：把 `message` 用轻提示显示出来，不吞掉；表单类的显示在表单上。
+
+## 接口清单
+
+| 类别 | 接口 | 做什么 | 负责 | 编号 | 状态 |
+|---|---|---|---|---|---|
+| 登录与身份 | `POST /api/resident/auth/wechat` | 公众号网页授权回来后，用 code 换居民令牌；还没绑定的拿到只能绑定用的令牌 | A | A3-03、A3-05 | 待做 |
+| 登录与身份 | `GET /api/resident/me` | 当前居民：称呼、脱敏手机号、绑定的房屋、协议版本 | A | A3-05 | 待做 |
+| 登录与身份 | `GET /api/resident/meta` | 居民端字典：报修分类、紧急度与处理时限、物业客服电话、协议版本；前端不写死规则 | A | A3-07 | 待做 |
+| 绑定 | `POST /api/resident/phone-code` | 给要绑定的手机号发 6 位验证码（5 分钟有效、60 秒冷却） | A | A3-10 | 待做 |
+| 绑定 | `GET /api/resident/houses/options` | 选房：不带参数给楼栋，带 building_id 给单元，再带 unit 给房号 | A | A3-13 | 待做 |
+| 绑定 | `POST /api/resident/bind` | 姓名 + 手机号 + 验证码 + 房号和台账核对，对上了激活居民、换成正式令牌 | A | A3-14 | 待做 |
+| 上传 | `POST /api/resident/uploads` | 申请上传照片：中台按服务检查类型和大小，返回直传表单（文件不经过中台） | A | A3-20 | 待做 |
+| 上传 | `POST /api/resident/uploads/{file_id}/complete` | 浏览器传完后确认：中台核对大小和真实类型，返回只有本人能看的临时链接 | A | A3-20、A3-21 | 待做 |
+| 对话 | `POST /api/resident/chat` | 和家庭管家对话：流式返回（SSE），带居民身份调智能体 | B | B3-12 | 待做 |
+| 对话 | `GET /api/resident/chat/messages` | 对话历史，按时间倒序分页 | B | B3-13 | 待做 |
+| 工单 | `POST /api/resident/tickets` | 表单报修：分类、描述、照片，紧急度由系统判断 | A | A5-08 | 待做 |
+| 工单 | `GET /api/resident/tickets` | 我的工单：只返回本户，进行中的全给，已结束的分页 | B | B3-23 | 待做 |
+| 工单 | `GET /api/resident/tickets/{no}` | 工单详情：状态、截止时间、师傅、照片、处理记录 | B | B3-24 | 待做 |
+| 工单 | `POST /api/resident/tickets/{no}/urge` | 催一下：提醒师傅和主管，限频 | B | B4-08、B4-10 | 待做 |
+| 工单 | `POST /api/resident/tickets/{no}/cancel` | 取消报修：要选原因，写进处理记录 | B | 待定 | 待做 |
+| 工单 | `POST /api/resident/tickets/{no}/accept` | 验收：确认修好了，或者说还没修好退回处理 | B | 待定 | 待做 |
+| 评价 | `POST /api/resident/tickets/{no}/rating` | 评价：1～5 星、标签、文字 | B | B4-25 | 待做 |
+| 通知活动 | `GET /api/resident/notices` | 通知列表：置顶在前，按发布时间倒序 | B | B5-20 | 待做 |
+| 通知活动 | `GET /api/resident/notices/{id}` | 通知详情：正文是中台过滤过的 HTML | B | B5-20 | 待做 |
+| 通知活动 | `GET /api/resident/activities` | 活动列表：名额、时间、地点、我报没报 | B | B5-21 | 待做 |
+| 通知活动 | `GET /api/resident/activities/{id}` | 活动详情 | B | B5-21 | 待做 |
+| 通知活动 | `POST /api/resident/activities/{id}/signup` | 报名：校验名额 | B | B5-22 | 待做 |
+| 通知活动 | `DELETE /api/resident/activities/{id}/signup` | 取消报名，名额退回 | B | B5-22 | 待做 |
+| 消息 | `GET /api/notify/inbox` | 站内信：通知、提醒、回复都在这里；带未读数 | A | A3-24～A3-26 | 已有 |
+| 消息 | `POST /api/notify/inbox/{message_id}/read` | 标一条已读 | A | A3-24～A3-26 | 已有 |
+| 消息 | `POST /api/notify/inbox/read-all` | 全部标已读 | A | A3-24～A3-26 | 已有 |
+
+「待定」的编号由负责人在计划表里补上。
+
+### 对话的流式事件
+
+`POST /api/resident/chat` 成功时返回 `text/event-stream`，每个事件一行 `event:`、一行 `data:`（JSON）：
+
+| 事件 | data | 说明 |
+|---|---|---|
+| start | `{"conversation_id": 31, "message_id": 880}` | 新会话也在这里给出编号 |
+| delta | `{"text": "收到，"}` | 回复的一小段，页面接着往后拼 |
+| card | `{"type": "ticket", "no": "BX20261120001", "title": "厨房水槽下面漏水", "link": "/s/tickets/BX20261120001"}` | 服务卡：工单、报修确认、通知活动、转人工等，`type` 见 D-102 |
+| quick | `{"replies": ["是的", "不是"]}` | 快捷回复按钮 |
+| done | `{"message_id": 881}` | 这一轮说完了 |
+| error | `{"code": "upstream_error", "message": "管家走神了，请再说一次"}` | 说到一半出错；字段和错误码表一样 |
+
+## 已有的服务接口
+
+各服务自己的接口，用的也是居民令牌、上面的错误码；请求和返回见各服务的接口文件和决策记录。
+
+| 服务 | 地址前缀 | 负责 | 接口文件 |
+|---|---|---|---|
+| AI 相册 | `/api/album` | A | `backend/app/routers/album.py` |
+| AI 问诊 | `/api/health` | A | `backend/app/routers/health.py` |
+| AI 用药提醒 | `/api/medication` | A | `backend/app/routers/medication.py` |
+| 消息通知 | `/api/notify` | A | `backend/app/routers/notify.py` |
+| 支付 | `/api/payments` | A | `backend/app/routers/payments.py` |
+| 社区 | `/api/community` | A | `backend/app/routers/community.py` |
+| 居民反馈 | `/api/feedback` | A | `backend/app/routers/feedback.py` |
+| AI 绘画 | `/api/drawing` | B | `backend/app/routers/drawing.py` |
+| AI 生活助手 | `/api/life` | B | `backend/app/routers/life.py` |
+| AI 惠民政策助手 | `/api/policy` | B | `backend/app/routers/policy.py` |
+| AI 成长伙伴 | `/api/study` | B | `backend/app/routers/study.py` |
+| 周边好店 | `/api/resident/shops` | B | `backend/app/routers/shops.py` |
+| 附近商圈 | `/api/nearby` | A | `backend/app/routers/nearby.py` |
+
+## 请求与返回示例
+
+每个接口一个成功、一个失败示例；字段以这里为准，做的时候可以加字段，改名、删字段要先改这里。查询参数写成 JSON 只是为了好看，实际放在地址上。
+
+### `POST /api/resident/auth/wechat`
+
+请求：
+
+```json
+{
+  "code": "061Abc0w3Gx...",
+  "state": "/r/demo/"
+}
+```
+
+成功 `200`：
+
+```json
+{
+  "token": "eyJhbGciOi...",
+  "expires_at": "2026-12-20T09:30:00+08:00",
+  "bound": true,
+  "resident": {
+    "id": 900001,
+    "name": "王建国"
+  },
+  "next": "/r/demo/"
+}
+```
+
+失败 `400 invalid_argument`：
+
+```json
+{
+  "code": "invalid_argument",
+  "message": "授权已过期，请重新打开",
+  "detail": "授权已过期，请重新打开"
+}
+```
+
+- `bound` 是 false 时 `resident` 为 null，令牌只能调绑定的三个接口，页面跳绑定页。令牌放请求头 `Authorization: Bearer <token>`。
+
+### `GET /api/resident/me`
+
+成功 `200`：
+
+```json
+{
+  "id": 900001,
+  "name": "王建国",
+  "phone": "138****5678",
+  "relation": "业主",
+  "house": {
+    "id": 101,
+    "building": "3 栋",
+    "unit": "2",
+    "room": "0502",
+    "address": "3 栋 2 单元 0502"
+  },
+  "bound": true,
+  "agreed_version": 1,
+  "current_version": 1
+}
+```
+
+失败 `401 unauthorized`：
+
+```json
+{
+  "code": "unauthorized",
+  "message": "登录已失效，请重新打开",
+  "detail": "登录已失效，请重新打开"
+}
+```
+
+- 401 时居民端清掉令牌、重新走公众号授权（A3-06），回来后回到原页面。
+
+### `GET /api/resident/meta`
+
+成功 `200`：
+
+```json
+{
+  "categories": {
+    "water": "水电",
+    "door": "门窗",
+    "public": "公共设施"
+  },
+  "urgency": {
+    "urgent": {
+      "name": "紧急",
+      "limit_hours": 4
+    }
+  },
+  "service_phone": "027-8888 6666",
+  "agreement_version": 1
+}
+```
+
+失败 `401 unauthorized`：
+
+```json
+{
+  "code": "unauthorized",
+  "message": "登录已失效，请重新打开",
+  "detail": "登录已失效，请重新打开"
+}
+```
+
+- 内容照 `backend/app/rules/` 下的常量返回，和后台用的 `/api/meta` 同源。
+
+### `POST /api/resident/phone-code`
+
+请求：
+
+```json
+{
+  "phone": "13800005678"
+}
+```
+
+成功 `200`：
+
+```json
+{
+  "cooldown_seconds": 60,
+  "expires_in_seconds": 300
+}
+```
+
+失败 `429 too_many_requests`：
+
+```json
+{
+  "code": "too_many_requests",
+  "message": "验证码刚发过，60 秒后再试",
+  "detail": "验证码刚发过，60 秒后再试"
+}
+```
+
+- 发验证码的逻辑已有（`services/phone_code.py`），居民端接口待接。
+
+### `GET /api/resident/houses/options`
+
+请求：
+
+```json
+{
+  "building_id": 3,
+  "unit": "2"
+}
+```
+
+成功 `200`：
+
+```json
+{
+  "level": "room",
+  "options": [
+    {
+      "id": 101,
+      "name": "0502"
+    },
+    {
+      "id": 102,
+      "name": "0602"
+    }
+  ]
+}
+```
+
+失败 `404 not_found`：
+
+```json
+{
+  "code": "not_found",
+  "message": "没有这个楼栋",
+  "detail": "没有这个楼栋"
+}
+```
+
+- 请求是查询参数：`?building_id=3&unit=2`。
+
+### `POST /api/resident/bind`
+
+请求：
+
+```json
+{
+  "name": "王建国",
+  "phone": "13800005678",
+  "code": "482913",
+  "house_id": 101,
+  "agree_version": 1
+}
+```
+
+成功 `200`：
+
+```json
+{
+  "token": "eyJhbGciOi...",
+  "expires_at": "2026-12-20T09:30:00+08:00",
+  "resident": {
+    "id": 900001,
+    "name": "王建国",
+    "phone": "138****5678",
+    "relation": "业主",
+    "house": {
+      "id": 101,
+      "building": "3 栋",
+      "unit": "2",
+      "room": "0502",
+      "address": "3 栋 2 单元 0502"
+    },
+    "bound": true,
+    "agreed_version": 1,
+    "current_version": 1
+  }
+}
+```
+
+失败 `409 conflict`：
+
+```json
+{
+  "code": "conflict",
+  "message": "和物业登记的信息对不上，请联系物业：027-8888 6666",
+  "detail": "和物业登记的信息对不上，请联系物业：027-8888 6666"
+}
+```
+
+- 验证码错返回 400，错 5 次锁定返回 429；首次绑定必须带当前协议版本 `agree_version`。
+
+### `POST /api/resident/uploads`
+
+请求：
+
+```json
+{
+  "service": "tickets",
+  "filename": "IMG_0012.jpg",
+  "content_type": "image/jpeg",
+  "size": 2483120
+}
+```
+
+成功 `200`：
+
+```json
+{
+  "file_id": 5521,
+  "upload": {
+    "url": "https://storage.example/hys-tickets",
+    "fields": {
+      "key": "tickets/2026/11/20/5521.jpg",
+      "policy": "...",
+      "x-amz-signature": "..."
+    }
+  },
+  "max_size": 10485760
+}
+```
+
+失败 `413 too_large`：
+
+```json
+{
+  "code": "too_large",
+  "message": "照片不能超过 10 MB",
+  "detail": "照片不能超过 10 MB"
+}
+```
+
+- 和后台的 `/api/storage/uploads` 同一套两步（D-100，`docs/storage.md`），只是用居民令牌、上传人记成居民。
+
+### `POST /api/resident/uploads/{file_id}/complete`
+
+成功 `200`：
+
+```json
+{
+  "id": 5521,
+  "service": "tickets",
+  "url": "https://storage.example/hys-tickets/tickets/2026/11/20/5521.jpg?X-Amz-Expires=600&...",
+  "size": 2483120,
+  "content_type": "image/jpeg"
+}
+```
+
+失败 `415 unsupported_type`：
+
+```json
+{
+  "code": "unsupported_type",
+  "message": "只能传 JPG、PNG、HEIC 照片",
+  "detail": "只能传 JPG、PNG、HEIC 照片"
+}
+```
+
+- 业务接口（报修、对话发图）只认确认过的 `file_id`。
+
+### `POST /api/resident/chat`
+
+请求：
+
+```json
+{
+  "conversation_id": null,
+  "text": "厨房水槽下面漏水",
+  "photo_ids": [
+    5521
+  ]
+}
+```
+
+成功 `200`：见「对话的流式事件」。
+
+失败 `503 unavailable`：
+
+```json
+{
+  "code": "unavailable",
+  "message": "管家暂时不能用，请稍后再试；急事请拨物业电话",
+  "detail": "管家暂时不能用，请稍后再试；急事请拨物业电话"
+}
+```
+
+- 成功时 `Content-Type: text/event-stream`，事件见下面「对话的流式事件」。
+
+### `GET /api/resident/chat/messages`
+
+请求：
+
+```json
+{
+  "conversation_id": 31,
+  "before": 880
+}
+```
+
+成功 `200`：
+
+```json
+{
+  "conversation_id": 31,
+  "items": [
+    {
+      "id": 879,
+      "role": "ai",
+      "type": "text",
+      "text": "收到，漏水的位置在水槽下面对吗？",
+      "created_at": "2026-11-20T09:30:00+08:00"
+    }
+  ],
+  "next": null
+}
+```
+
+失败 `404 not_found`：
+
+```json
+{
+  "code": "not_found",
+  "message": "没有这个会话",
+  "detail": "没有这个会话"
+}
+```
+
+- 请求是查询参数；`next` 是下一页的 `before`，没有更多是 null。
+
+### `POST /api/resident/tickets`
+
+请求：
+
+```json
+{
+  "category": "water",
+  "description": "厨房水槽下面漏水",
+  "photo_ids": [
+    5521
+  ],
+  "idempotency_key": "f1c2-…"
+}
+```
+
+成功 `201`：
+
+```json
+{
+  "no": "BX20261120001",
+  "title": "厨房水槽下面漏水",
+  "category": "water",
+  "category_name": "水电",
+  "urgency": "urgent",
+  "urgency_name": "紧急",
+  "status": "assigned",
+  "status_name": "已派单",
+  "worker": "李师傅",
+  "due_at": "2026-11-20T13:30:00+08:00",
+  "overdue": false,
+  "rated": false,
+  "created_at": "2026-11-20T09:30:00+08:00"
+}
+```
+
+失败 `400 invalid_argument`：
+
+```json
+{
+  "code": "invalid_argument",
+  "message": "没有这个报修分类",
+  "detail": "没有这个报修分类"
+}
+```
+
+- 带幂等键防连点重复建单：同一个 `idempotency_key` 返回同一张工单。
+
+### `GET /api/resident/tickets`
+
+请求：
+
+```json
+{
+  "group": "done",
+  "page": 1,
+  "size": 10
+}
+```
+
+成功 `200`：
+
+```json
+{
+  "items": [
+    {
+      "no": "BX20261120001",
+      "title": "厨房水槽下面漏水",
+      "category": "water",
+      "category_name": "水电",
+      "urgency": "urgent",
+      "urgency_name": "紧急",
+      "status": "done",
+      "status_name": "已完成",
+      "worker": "李师傅",
+      "due_at": "2026-11-20T13:30:00+08:00",
+      "overdue": false,
+      "rated": false,
+      "created_at": "2026-11-20T09:30:00+08:00"
+    }
+  ],
+  "total": 12
+}
+```
+
+失败 `401 unauthorized`：
+
+```json
+{
+  "code": "unauthorized",
+  "message": "登录已失效，请重新打开",
+  "detail": "登录已失效，请重新打开"
+}
+```
+
+- 请求是查询参数；`group` 取 `open`（进行中，不分页）或 `done`（已结束）。
+
+### `GET /api/resident/tickets/{no}`
+
+成功 `200`：
+
+```json
+{
+  "no": "BX20261120001",
+  "title": "厨房水槽下面漏水",
+  "category": "water",
+  "category_name": "水电",
+  "urgency": "urgent",
+  "urgency_name": "紧急",
+  "status": "assigned",
+  "status_name": "已派单",
+  "worker": "李师傅",
+  "due_at": "2026-11-20T13:30:00+08:00",
+  "overdue": false,
+  "rated": false,
+  "created_at": "2026-11-20T09:30:00+08:00",
+  "address": "3 栋 2 单元 0502",
+  "photos": [
+    "https://…"
+  ],
+  "events": [
+    {
+      "at": "2026-11-20T09:30:00+08:00",
+      "who": "系统",
+      "action": "派单",
+      "note": "派给李师傅"
+    }
+  ]
+}
+```
+
+失败 `404 not_found`：
+
+```json
+{
+  "code": "not_found",
+  "message": "没有这张工单",
+  "detail": "没有这张工单"
+}
+```
+
+- 别户的工单和不存在一样返回 404。
+
+### `POST /api/resident/tickets/{no}/urge`
+
+请求：
+
+```json
+{}
+```
+
+成功 `200`：
+
+```json
+{
+  "urged_at": "2026-11-20T09:30:00+08:00",
+  "next_at": "2026-11-20T10:30:00+08:00"
+}
+```
+
+失败 `429 too_many_requests`：
+
+```json
+{
+  "code": "too_many_requests",
+  "message": "刚催过了，1 小时后可以再催",
+  "detail": "刚催过了，1 小时后可以再催"
+}
+```
+
+### `POST /api/resident/tickets/{no}/cancel`
+
+请求：
+
+```json
+{
+  "reason": "自己修好了"
+}
+```
+
+成功 `200`：
+
+```json
+{
+  "no": "BX20261120001",
+  "title": "厨房水槽下面漏水",
+  "category": "water",
+  "category_name": "水电",
+  "urgency": "urgent",
+  "urgency_name": "紧急",
+  "status": "closed",
+  "status_name": "已关闭",
+  "worker": "李师傅",
+  "due_at": "2026-11-20T13:30:00+08:00",
+  "overdue": false,
+  "rated": false,
+  "created_at": "2026-11-20T09:30:00+08:00"
+}
+```
+
+失败 `400 invalid_argument`：
+
+```json
+{
+  "code": "invalid_argument",
+  "message": "师傅已经到场了，取消请联系物业",
+  "detail": "师傅已经到场了，取消请联系物业"
+}
+```
+
+- 编号待 B 在计划表里补。
+
+### `POST /api/resident/tickets/{no}/accept`
+
+请求：
+
+```json
+{
+  "ok": false,
+  "note": "还在滴水"
+}
+```
+
+成功 `200`：
+
+```json
+{
+  "no": "BX20261120001",
+  "title": "厨房水槽下面漏水",
+  "category": "water",
+  "category_name": "水电",
+  "urgency": "urgent",
+  "urgency_name": "紧急",
+  "status": "processing",
+  "status_name": "处理中",
+  "worker": "李师傅",
+  "due_at": "2026-11-20T13:30:00+08:00",
+  "overdue": false,
+  "rated": false,
+  "created_at": "2026-11-20T09:30:00+08:00"
+}
+```
+
+失败 `409 conflict`：
+
+```json
+{
+  "code": "conflict",
+  "message": "这张工单已经验收过了",
+  "detail": "这张工单已经验收过了"
+}
+```
+
+- 编号待 B 在计划表里补。72 小时没验收的自动完成（B5-03）。
+
+### `POST /api/resident/tickets/{no}/rating`
+
+请求：
+
+```json
+{
+  "stars": 5,
+  "tags": [
+    "上门准时",
+    "修得好"
+  ],
+  "comment": "李师傅很耐心"
+}
+```
+
+成功 `201`：
+
+```json
+{
+  "no": "BX20261120001",
+  "stars": 5,
+  "tags": [
+    "上门准时",
+    "修得好"
+  ],
+  "comment": "李师傅很耐心",
+  "created_at": "2026-11-20T09:30:00+08:00"
+}
+```
+
+失败 `409 conflict`：
+
+```json
+{
+  "code": "conflict",
+  "message": "这张工单已经评价过了",
+  "detail": "这张工单已经评价过了"
+}
+```
+
+### `GET /api/resident/notices`
+
+请求：
+
+```json
+{
+  "before": null
+}
+```
+
+成功 `200`：
+
+```json
+{
+  "items": [
+    {
+      "id": 12,
+      "title": "11 月 25 日停水通知",
+      "published_at": "2026-11-20T08:00:00+08:00",
+      "excerpt": "因管道检修，3 栋、4 栋 11 月 25 日 9:00–15:00 停水。",
+      "pinned": true
+    }
+  ],
+  "next": null
+}
+```
+
+失败 `401 unauthorized`：
+
+```json
+{
+  "code": "unauthorized",
+  "message": "登录已失效，请重新打开",
+  "detail": "登录已失效，请重新打开"
+}
+```
+
+### `GET /api/resident/notices/{id}`
+
+成功 `200`：
+
+```json
+{
+  "id": 12,
+  "title": "11 月 25 日停水通知",
+  "published_at": "2026-11-20T08:00:00+08:00",
+  "excerpt": "因管道检修，3 栋、4 栋 11 月 25 日 9:00–15:00 停水。",
+  "pinned": true,
+  "body": "<p>因管道检修……</p>"
+}
+```
+
+失败 `404 not_found`：
+
+```json
+{
+  "code": "not_found",
+  "message": "这条通知已经撤下了",
+  "detail": "这条通知已经撤下了"
+}
+```
+
+### `GET /api/resident/activities`
+
+成功 `200`：
+
+```json
+{
+  "items": [
+    {
+      "id": 7,
+      "title": "重阳节社区包饺子",
+      "starts_at": "2026-11-28T14:00:00+08:00",
+      "ends_at": "2026-11-28T16:30:00+08:00",
+      "place": "社区活动中心一楼",
+      "capacity": 30,
+      "signed": 21,
+      "left": 9,
+      "status": "open",
+      "status_name": "报名中",
+      "mine": false
+    }
+  ]
+}
+```
+
+失败 `401 unauthorized`：
+
+```json
+{
+  "code": "unauthorized",
+  "message": "登录已失效，请重新打开",
+  "detail": "登录已失效，请重新打开"
+}
+```
+
+### `GET /api/resident/activities/{id}`
+
+成功 `200`：
+
+```json
+{
+  "id": 7,
+  "title": "重阳节社区包饺子",
+  "starts_at": "2026-11-28T14:00:00+08:00",
+  "ends_at": "2026-11-28T16:30:00+08:00",
+  "place": "社区活动中心一楼",
+  "capacity": 30,
+  "signed": 21,
+  "left": 9,
+  "status": "open",
+  "status_name": "报名中",
+  "mine": false,
+  "for_whom": "全体居民",
+  "body": "<p>一起包饺子……</p>"
+}
+```
+
+失败 `404 not_found`：
+
+```json
+{
+  "code": "not_found",
+  "message": "没有这个活动",
+  "detail": "没有这个活动"
+}
+```
+
+### `POST /api/resident/activities/{id}/signup`
+
+请求：
+
+```json
+{}
+```
+
+成功 `200`：
+
+```json
+{
+  "id": 7,
+  "title": "重阳节社区包饺子",
+  "starts_at": "2026-11-28T14:00:00+08:00",
+  "ends_at": "2026-11-28T16:30:00+08:00",
+  "place": "社区活动中心一楼",
+  "capacity": 30,
+  "signed": 22,
+  "left": 8,
+  "status": "open",
+  "status_name": "报名中",
+  "mine": true
+}
+```
+
+失败 `409 conflict`：
+
+```json
+{
+  "code": "conflict",
+  "message": "名额满了，下次早点来",
+  "detail": "名额满了，下次早点来"
+}
+```
+
+### `DELETE /api/resident/activities/{id}/signup`
+
+成功 `200`：
+
+```json
+{
+  "id": 7,
+  "title": "重阳节社区包饺子",
+  "starts_at": "2026-11-28T14:00:00+08:00",
+  "ends_at": "2026-11-28T16:30:00+08:00",
+  "place": "社区活动中心一楼",
+  "capacity": 30,
+  "signed": 21,
+  "left": 9,
+  "status": "open",
+  "status_name": "报名中",
+  "mine": false
+}
+```
+
+失败 `409 conflict`：
+
+```json
+{
+  "code": "conflict",
+  "message": "活动已经开始了，不能取消",
+  "detail": "活动已经开始了，不能取消"
+}
+```
+
+### `GET /api/notify/inbox`
+
+请求：
+
+```json
+{
+  "before": null
+}
+```
+
+成功 `200`：
+
+```json
+{
+  "items": [
+    {
+      "id": 3301,
+      "biz": "health",
+      "title": "刘敏医生回复了您",
+      "body": "……",
+      "link": "/s/health/records",
+      "created_at": "2026-11-20T09:30:00+08:00",
+      "read": false
+    }
+  ],
+  "unread": 3
+}
+```
+
+失败 `401 unauthorized`：
+
+```json
+{
+  "code": "unauthorized",
+  "message": "登录已失效，请重新打开",
+  "detail": "登录已失效，请重新打开"
+}
+```
+
+- 按 id 倒序每页 30 条，`before` 传上一页最后一条的 id。
+
+### `POST /api/notify/inbox/{message_id}/read`
+
+成功 `204`：没有正文。
+
+失败 `401 unauthorized`：
+
+```json
+{
+  "code": "unauthorized",
+  "message": "登录已失效，请重新打开",
+  "detail": "登录已失效，请重新打开"
+}
+```
+
+- 标别人的消息不报错、也不生效。
+
+### `POST /api/notify/inbox/read-all`
+
+成功 `204`：没有正文。
+
+失败 `401 unauthorized`：
+
+```json
+{
+  "code": "unauthorized",
+  "message": "登录已失效，请重新打开",
+  "detail": "登录已失效，请重新打开"
+}
+```
