@@ -1,7 +1,7 @@
 """AI 问诊危急拦截记录：说到危急症状记一条、通知了几位家人。D-125，A3-48。
 
 Revision ID: 0038
-Revises: 0035
+Revises: 0037
 Create Date: 2026-11-12 14:00:00
 
 """
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0038"
-down_revision: str | Sequence[str] | None = "0035"
+down_revision: str | Sequence[str] | None = "0037"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
