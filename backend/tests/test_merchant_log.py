@@ -80,5 +80,9 @@ def test_clerk_cannot_read(c):
 
 def test_seeded_logs(c):
     """演示数据：照着最近的订单写了接单、完成，还有改商品、改门店。"""
-    rows = logs(c, owner("鲜多多生鲜"))
-    assert {"接单", "改商品", "改门店"} <= {x["action_name"] for x in rows}
+    boss = owner("鲜多多生鲜")
+    assert "接单" in {x["action_name"] for x in logs(c, boss, group="订单")}
+    assert "改商品" in {x["action_name"] for x in logs(c, boss, group="商品与券")}
+    assert "改门店" in {x["action_name"] for x in logs(c, boss, group="门店与店员")}
+    times = [x["created_at"] for x in logs(c, boss)]
+    assert times == sorted(times, reverse=True), "新的在前"

@@ -1144,3 +1144,12 @@ fieldset.sh-stars {
 .sh-bk-go:disabled {
   opacity: 0.45;
 }
+.sh-bk-tx b.off {
+  color: var(--label3);
+  text-decoration: line-through;
+}
+.sh-bk-off {
+  flex: none;
+  font-size: var(--fs-sub);
+  color: #d70015;
+}

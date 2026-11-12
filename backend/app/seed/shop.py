@@ -699,14 +699,14 @@ def seed_booking(db: Session, rng: random.Random, now: datetime) -> tuple[int, i
 
 
 def seed_logs(db: Session, rng: random.Random, now: datetime) -> int:
-    """最近 3 天的操作日志：照着库里已有的订单（接单、完成、取消）、券写；再加几条改商品、改门店、回复评价。返回几条。"""
+    """最近 3 天的操作日志：照着库里已有的订单（接单、完成、取消）写，再给每家门店加一条改商品、一条改门店。
+    按发生的先后写进去（真实的日志就是这样，列表按编号倒序就是按时间倒序）。返回几条。"""
     users = {(u.merchant_id, u.role): u for u in db.scalars(select(MerchantUser).where(MerchantUser.active))}
     clerks = {u.store_id: u for u in db.scalars(select(MerchantUser).where(MerchantUser.role == "clerk"))}
-    count = 0
+    rows: list[MerchantLog] = []
 
     def add(store: MerchantStore, user: MerchantUser, action: str, target: str, detail: str, at: datetime) -> None:
-        nonlocal count
-        db.add(
+        rows.append(
             MerchantLog(
                 merchant_id=store.merchant_id,
                 user_id=user.id,
@@ -717,7 +717,6 @@ def seed_logs(db: Session, rng: random.Random, now: datetime) -> int:
                 created_at=at,
             )
         )
-        count += 1
 
     orders = db.scalars(select(ShopOrder).where(ShopOrder.created_at >= now - timedelta(days=3))).all()
     for o in orders:
@@ -751,7 +750,9 @@ def seed_logs(db: Session, rng: random.Random, now: datetime) -> int:
                 f"营业时间 → {st.hours}",
                 now - timedelta(days=1, hours=rng.randint(1, 8)),
             )
-    return count
+    rows.sort(key=lambda r: r.created_at)
+    db.add_all(rows)
+    return len(rows)
 
 
 def main() -> None:

@@ -267,9 +267,12 @@ def bookings_on(db: Session, store: MerchantStore, day: date) -> list[ShopBookin
 
 
 def upcoming(db: Session, resident: Resident, store: MerchantStore | None = None) -> list[ShopBooking]:
-    """这位居民今天起还没到的预约（已预约的），近的在前。"""
+    """这位居民今天起的预约：还没到的，和被店里取消的（居民要看到原因），近的在前。"""
     q = select(ShopBooking).where(
-        ShopBooking.resident_id == resident.id, ShopBooking.status == "booked", ShopBooking.day >= cn_today()
+        ShopBooking.resident_id == resident.id,
+        ShopBooking.day >= cn_today(),
+        (ShopBooking.status == "booked")
+        | ((ShopBooking.status == "cancelled") & (ShopBooking.cancelled_by == "merchant")),
     )
     if store is not None:
         q = q.where(ShopBooking.store_id == store.id)

@@ -90,14 +90,22 @@ export function BookingCard({
               <CalendarClock size={18} />
             </span>
             <span className="sh-bk-tx">
-              <b>
-                已约 {dayName(x.day, b.days.length ? b.days : [x.day])} {x.slot}
+              <b className={x.status === 'cancelled' ? 'off' : ''}>
+                {x.status === 'cancelled' ? '约过' : '已约'} {dayName(x.day, b.days.length ? b.days : [x.day])} {x.slot}
               </b>
-              <small>{x.note || '到店报手机尾号'}</small>
+              <small>{x.status === 'cancelled' ? `店里取消了：${x.cancel_reason}` : x.note || '到店报手机尾号'}</small>
             </span>
-            <button className="sh-bk-btn ghost" disabled={busy} onClick={() => run(cancelBooking(x.id), '预约取消了')}>
-              取消
-            </button>
+            {x.status === 'booked' ? (
+              <button
+                className="sh-bk-btn ghost"
+                disabled={busy}
+                onClick={() => run(cancelBooking(x.id), '预约取消了')}
+              >
+                取消
+              </button>
+            ) : (
+              <span className="sh-bk-off">已取消</span>
+            )}
           </div>
         ))}
         {b.booking_on && (

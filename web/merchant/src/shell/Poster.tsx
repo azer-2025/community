@@ -78,6 +78,23 @@ function text(
   return y + rows.length * step;
 }
 
+/** 一行放得下的最大字号（从 max 往下调，最小 min）；店名这种不该折行的字用 */
+function fit(
+  ctx: CanvasRenderingContext2D,
+  s: string,
+  width: number,
+  max: number,
+  min: number,
+  weight: number,
+): number {
+  let size = max;
+  for (; size > min; size -= 4) {
+    ctx.font = `${weight} ${size}px ${FONT}`;
+    if (ctx.measureText(s).width <= width) break;
+  }
+  return size;
+}
+
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, fill: string) {
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, r);
@@ -186,7 +203,15 @@ function draw(ctx: CanvasRenderingContext2D, p: Spec) {
     if (p.withQr) qr(ctx, url, W - 72 - qrSize, H - 72 - qrSize - 50, qrSize, '扫码领券');
   } else {
     roundRect(ctx, 0, 0, W, 24, 0, BRAND);
-    text(ctx, short, W / 2, 200, { size: 104, weight: 900, width: W - 120, align: 'center', lines: 2, gap: 1.15 });
+    const size = fit(ctx, short, W - 120, 104, 64, 900);
+    text(ctx, short, W / 2, 250 - size / 2, {
+      size,
+      weight: 900,
+      width: W - 120,
+      align: 'center',
+      lines: 2,
+      gap: 1.15,
+    });
     text(ctx, p.title, W / 2, 460, { size: 50, weight: 600, color: BRAND, width: W - 160, align: 'center' });
     let y = text(ctx, p.sub, W / 2, 550, {
       size: 36,
@@ -261,11 +286,15 @@ export function Poster({ back }: { back: () => void }) {
     }
     if (file.current) file.current.value = '';
   };
-  const save = () => {
+  const save = async () => {
+    const href = URL.createObjectURL(await (await fetch(url)).blob());
     const a = document.createElement('a');
-    a.href = url;
+    a.href = href;
     a.download = `${store?.name ?? '海报'}-${KINDS.find((k) => k[0] === kind)?.[1]}.png`;
+    document.body.append(a);
     a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 10_000);
     toast('已保存；手机上也可以长按图片保存');
   };
 

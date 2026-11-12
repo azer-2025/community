@@ -247,8 +247,10 @@ export interface MyBooking {
   day: string;
   slot: string;
   note: string;
-  status: 'booked';
+  /** 被店里取消的也列出来，带原因 */
+  status: 'booked' | 'cancelled';
   status_name: string;
+  cancel_reason: string;
   store: { id: number; name: string };
 }
 export interface StoreBooking {

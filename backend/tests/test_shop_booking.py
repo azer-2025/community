@@ -154,7 +154,10 @@ def test_booking_flow(c):
     done = c.post(f"{M}/bookings/{mine['id']}/cancel", json={"reason": "那天卤味没做"}, headers=boss).json()
     row = next(b for b in done["bookings"] if b["id"] == mine["id"])
     assert row["status"] == "cancelled" and row["cancelled_by"] == "merchant"
-    assert c.get(f"{S}/{store}", headers=resident(R1)).json()["booking"]["my_bookings"] == []
+    seen = c.get(f"{S}/{store}", headers=resident(R1)).json()["booking"]["my_bookings"]
+    assert [(x["status"], x["cancel_reason"]) for x in seen] == [("cancelled", "那天卤味没做")], (
+        "店里取消的居民看得到原因"
+    )
 
     r = c.post(f"{S}/{store}/bookings", json={"day": day, "slot": "10:00"}, headers=resident(R2))
     assert r.status_code == 201, "取消了的那格空出来了"
