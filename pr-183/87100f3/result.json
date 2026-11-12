@@ -1,0 +1,407 @@
+{
+  "base": "http://127.0.0.1:8100",
+  "apps": [
+    {
+      "key": "admin",
+      "name": "管理后台",
+      "pages": [
+        {
+          "path": "/",
+          "file": "admin/01.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 管理后台",
+          "text": "汉阳澍社区\n物业管理后台\n概览\n报修\n工单看板\n师傅与排班\n银发守护\n值班告警\n"
+        },
+        {
+          "path": "/tickets",
+          "file": "admin/02.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 管理后台",
+          "text": "汉阳澍社区\n物业管理后台\n概览\n报修\n工单看板\n师傅与排班\n银发守护\n值班告警\n"
+        },
+        {
+          "path": "/workers",
+          "file": "admin/03.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 管理后台",
+          "text": "汉阳澍社区\n物业管理后台\n概览\n报修\n工单看板\n师傅与排班\n银发守护\n值班告警\n"
+        },
+        {
+          "path": "/alerts",
+          "file": "admin/04.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 管理后台",
+          "text": "汉阳澍社区\n物业管理后台\n概览\n报修\n工单看板\n师傅与排班\n银发守护\n值班告警\n"
+        },
+        {
+          "path": "/elders",
+          "file": "admin/05.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 管理后台",
+          "text": "汉阳澍社区\n物业管理后台\n概览\n报修\n工单看板\n师傅与排班\n银发守护\n值班告警\n"
+        },
+        {
+          "path": "/health-desk",
+          "file": "admin/06.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 管理后台",
+          "text": "汉阳澍社区\n物业管理后台\n概览\n报修\n工单看板\n师傅与排班\n银发守护\n值班告警\n"
+        },
+        {
+          "path": "/health-family",
+          "file": "admin/07.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 管理后台",
+          "text": "汉阳澍社区\n物业管理后台\n概览\n报修\n工单看板\n师傅与排班\n银发守护\n值班告警\n"
+        },
+        {
+          "path": "/handoffs",
+          "file": "admin/08.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 管理后台",
+          "text": "汉阳澍社区\n物业管理后台\n概览\n报修\n工单看板\n师傅与排班\n银发守护\n值班告警\n"
+        },
+        {
+          "path": "/notices",
+          "file": "admin/09.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 管理后台",
+          "text": "汉阳澍社区\n物业管理后台\n概览\n报修\n工单看板\n师傅与排班\n银发守护\n值班告警\n"
+        },
+        {
+          "path": "/houses",
+          "file": "admin/10.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 管理后台",
+          "text": "汉阳澍社区\n物业管理后台\n概览\n报修\n工单看板\n师傅与排班\n银发守护\n值班告警\n"
+        },
+        {
+          "path": "/export",
+          "file": "admin/11.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 管理后台",
+          "text": "汉阳澍社区\n物业管理后台\n概览\n报修\n工单看板\n师傅与排班\n银发守护\n值班告警\n"
+        },
+        {
+          "path": "/grid",
+          "file": "admin/12.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 管理后台",
+          "text": "汉阳澍社区\n物业管理后台\n概览\n报修\n工单看板\n师傅与排班\n银发守护\n值班告警\n"
+        },
+        {
+          "path": "/station",
+          "file": "admin/13.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 管理后台",
+          "text": "汉阳澍社区\n物业管理后台\n概览\n报修\n工单看板\n师傅与排班\n银发守护\n值班告警\n"
+        },
+        {
+          "path": "/prints",
+          "file": "admin/14.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 管理后台",
+          "text": "汉阳澍社区\n物业管理后台\n概览\n报修\n工单看板\n师傅与排班\n银发守护\n值班告警\n"
+        },
+        {
+          "path": "/community-review",
+          "file": "admin/15.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 管理后台",
+          "text": "汉阳澍社区\n物业管理后台\n概览\n报修\n工单看板\n师傅与排班\n银发守护\n值班告警\n"
+        },
+        {
+          "path": "/opc",
+          "file": "admin/16.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 管理后台",
+          "text": "汉阳澍社区\n物业管理后台\n概览\n报修\n工单看板\n师傅与排班\n银发守护\n值班告警\n"
+        },
+        {
+          "path": "/policies",
+          "file": "admin/17.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 管理后台",
+          "text": "汉阳澍社区\n物业管理后台\n概览\n报修\n工单看板\n师傅与排班\n银发守护\n值班告警\n"
+        },
+        {
+          "path": "/life",
+          "file": "admin/18.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 管理后台",
+          "text": "汉阳澍社区\n物业管理后台\n概览\n报修\n工单看板\n师傅与排班\n银发守护\n值班告警\n"
+        },
+        {
+          "path": "/life-orders",
+          "file": "admin/19.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 管理后台",
+          "text": "汉阳澍社区\n物业管理后台\n概览\n报修\n工单看板\n师傅与排班\n银发守护\n值班告警\n"
+        },
+        {
+          "path": "/merchants",
+          "file": "admin/20.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 管理后台",
+          "text": "汉阳澍社区\n物业管理后台\n概览\n报修\n工单看板\n师傅与排班\n银发守护\n值班告警\n"
+        },
+        {
+          "path": "/platform",
+          "file": "admin/21.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 管理后台",
+          "text": "汉阳澍社区\n物业管理后台\n概览\n报修\n工单看板\n师傅与排班\n银发守护\n值班告警\n"
+        },
+        {
+          "path": "/staff",
+          "file": "admin/22.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 管理后台",
+          "text": "汉阳澍社区\n物业管理后台\n概览\n报修\n工单看板\n师傅与排班\n银发守护\n值班告警\n"
+        },
+        {
+          "path": "/op-logs",
+          "file": "admin/23.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 管理后台",
+          "text": "汉阳澍社区\n物业管理后台\n概览\n报修\n工单看板\n师傅与排班\n银发守护\n值班告警\n"
+        }
+      ]
+    },
+    {
+      "key": "resident",
+      "name": "居民端",
+      "pages": [
+        {
+          "path": "/r/demo/",
+          "file": "resident/01.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区",
+          "text": "搜索服务、聊天记录\n✦\n澍智管家\n通知\n3 条\n周末亲子手工：做灯笼\n社区活动\n"
+        },
+        {
+          "path": "/r/s/album/",
+          "file": "resident/02.png",
+          "ok": true,
+          "problems": [],
+          "title": "家庭相册",
+          "text": "家庭相册\n\n1栋1单元0201 · 家人绑定这套房后也能看到\n\n时间线\n人物\n场"
+        },
+        {
+          "path": "/r/s/bind/",
+          "file": "resident/03.png",
+          "ok": true,
+          "problems": [],
+          "title": "绑定房屋",
+          "text": "绑定房屋\n绑定您的房屋\n\n和物业登记的信息对上，就能报修、收社区通知、用家里的各"
+        },
+        {
+          "path": "/r/s/community/",
+          "file": "resident/04.png",
+          "ok": true,
+          "problems": [],
+          "title": "邻里社区",
+          "text": "邻里社区\n帖子\n社区OPC\n附近\n推荐\n日常\n晒娃\n美食\n宠物\n闲置\n装修\n运动"
+        },
+        {
+          "path": "/r/s/drawing/",
+          "file": "resident/05.png",
+          "ok": true,
+          "problems": [],
+          "title": "AI 绘画",
+          "text": "AI 绘画\n本月免费次数\n还剩 10 / 10 次 · 12 月 1 日恢复\n卡"
+        },
+        {
+          "path": "/r/s/health/",
+          "file": "resident/06.png",
+          "ok": true,
+          "problems": [],
+          "title": "AI 问诊",
+          "text": "AI 问诊\n\nAI 只做健康咨询和导诊，帮您判断该去哪看、挂哪个科，不能代替医生"
+        },
+        {
+          "path": "/r/s/inbox/",
+          "file": "resident/07.png",
+          "ok": true,
+          "problems": [],
+          "title": "消息（7）",
+          "text": "消息（7）\n全部已读\n\n有 7 条没看过\n\n今天\n未读\n成长伙伴\n17:17\n小"
+        },
+        {
+          "path": "/r/s/life/",
+          "file": "resident/08.png",
+          "ok": true,
+          "problems": [],
+          "title": "生活服务",
+          "text": "生活服务\n平台统一价 · 服务商都核验过资质\n先付款后派单，接单前取消全额退\n全"
+        },
+        {
+          "path": "/r/s/medication/",
+          "file": "resident/09.png",
+          "ok": true,
+          "problems": [],
+          "title": "用药提醒",
+          "text": "用药提醒\n曹\n我\n袁\n袁芳\n1\n/ 2\n今天 · 11月12日\n下一次 21:0"
+        },
+        {
+          "path": "/r/s/parcels/",
+          "file": "resident/10.png",
+          "ok": true,
+          "problems": [],
+          "title": "我的快递",
+          "text": "我的快递\n\n我的快递还在准备中\n\n开放后就能在这里使用"
+        },
+        {
+          "path": "/r/s/policy/",
+          "file": "resident/11.png",
+          "ok": true,
+          "problems": [],
+          "title": "惠民政策",
+          "text": "惠民政策\n为我推荐\n全部政策\n按您授权的 12 项信息比对\n9\n条政策条件对上了"
+        },
+        {
+          "path": "/r/s/shops/",
+          "file": "resident/12.png",
+          "ok": true,
+          "problems": [],
+          "title": "周边好店",
+          "text": "周边好店\n推给你的\n鲜多多这周到了洪湖莲藕。\n9.9 元一斤，东门店、南门店都有"
+        },
+        {
+          "path": "/r/s/study/",
+          "file": "resident/13.png",
+          "ok": true,
+          "problems": [],
+          "title": "成长伙伴",
+          "text": "成长伙伴\n陪孩子做作业，讲思路不给答案\n\n孩子拍下不会的题，成长伙伴一步一步提问"
+        },
+        {
+          "path": "/r/demo/svc",
+          "file": "resident/14.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区",
+          "text": "搜索服务、聊天记录\n✦\n澍智管家\n通知\n3 条\n周末亲子手工：做灯笼\n社区活动\n"
+        },
+        {
+          "path": "/r/demo/skills",
+          "file": "resident/15.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区",
+          "text": "搜索服务、聊天记录\n✦\n澍智管家\n通知\n3 条\n周末亲子手工：做灯笼\n社区活动\n"
+        },
+        {
+          "path": "/r/demo/community",
+          "file": "resident/16.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区",
+          "text": "搜索服务、聊天记录\n✦\n澍智管家\n通知\n3 条\n周末亲子手工：做灯笼\n社区活动\n"
+        },
+        {
+          "path": "/r/demo/mine",
+          "file": "resident/17.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区",
+          "text": "搜索服务、聊天记录\n✦\n澍智管家\n通知\n3 条\n周末亲子手工：做灯笼\n社区活动\n"
+        },
+        {
+          "path": "/r/s/album/videos",
+          "file": "resident/18.png",
+          "ok": true,
+          "problems": [],
+          "title": "回忆视频",
+          "text": "回忆视频\n\n把一年的照片做成 1 分钟视频\n\n挑好照片、配上音乐和字幕，做好了发"
+        },
+        {
+          "path": "/r/s/album/trash",
+          "file": "resident/19.png",
+          "ok": true,
+          "problems": [],
+          "title": "回收站",
+          "text": "回收站\n\n删了的照片在这里放 30 天，到期自动彻底删除。还占家庭空间，彻底删除"
+        },
+        {
+          "path": "/r/s/album/export",
+          "file": "resident/20.png",
+          "ok": true,
+          "problems": [],
+          "title": "打包下载",
+          "text": "打包下载\n把全家 0 张照片打成一个压缩包\n都是原图，文件名是拍摄时间。\n开始打"
+        }
+      ]
+    },
+    {
+      "key": "merchant",
+      "name": "商户端",
+      "pages": [
+        {
+          "path": "/m/",
+          "file": "merchant/01.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 商户端",
+          "text": "搜索功能、聊天记录\n✦\nAI 店长\n通知\n0 条\n常用应用\nAI 营销\n接单管理"
+        },
+        {
+          "path": "/m/biz",
+          "file": "merchant/02.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 商户端",
+          "text": "搜索功能、聊天记录\n✦\nAI 店长\n通知\n0 条\n常用应用\nAI 营销\n接单管理"
+        },
+        {
+          "path": "/m/skills",
+          "file": "merchant/03.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 商户端",
+          "text": "搜索功能、聊天记录\n✦\nAI 店长\n通知\n0 条\n常用应用\nAI 营销\n接单管理"
+        },
+        {
+          "path": "/m/community",
+          "file": "merchant/04.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 商户端",
+          "text": "搜索功能、聊天记录\n✦\nAI 店长\n通知\n0 条\n常用应用\nAI 营销\n接单管理"
+        },
+        {
+          "path": "/m/mine",
+          "file": "merchant/05.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 商户端",
+          "text": "搜索功能、聊天记录\n✦\nAI 店长\n通知\n0 条\n常用应用\nAI 营销\n接单管理"
+        }
+      ]
+    }
+  ]
+}
