@@ -4,7 +4,7 @@ career_application、career_interview；写作翻译 writing_record。
 编号 0051 是总负责人分配的，合并时串进迁移链。
 
 Revision ID: 0051
-Revises: 0045
+Revises: 0050
 Create Date: 2026-11-12 23:30:00
 
 """
@@ -15,7 +15,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0051"
-down_revision: str | Sequence[str] | None = "0045"
+down_revision: str | Sequence[str] | None = "0050"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

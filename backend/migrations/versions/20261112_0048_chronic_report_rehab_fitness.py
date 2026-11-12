@@ -4,7 +4,7 @@
 只新建表，不动已有表。编号 0048 先接 0045，合并时由总负责人串进迁移链。
 
 Revision ID: 0048
-Revises: 0045
+Revises: 0047
 Create Date: 2026-11-12 23:30:00
 
 """
@@ -15,7 +15,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0048"
-down_revision: str | Sequence[str] | None = "0045"
+down_revision: str | Sequence[str] | None = "0047"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

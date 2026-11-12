@@ -1,7 +1,7 @@
 """银发守护呼救链路与报平安（D-138）：告警记来源、家属确认、升级时间；老人档案记报平安时间、第一段提醒、外出暂停、设备心跳与电量。
 
 Revision ID: 0053
-Revises: 0045
+Revises: 0052
 Create Date: 2026-11-12 23:00:00
 
 """
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0053"
-down_revision: str | Sequence[str] | None = "0045"
+down_revision: str | Sequence[str] | None = "0052"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

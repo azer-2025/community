@@ -1,7 +1,7 @@
 """儿童学习服务（D-135）：口语陪练 speaking_*、作文批改 essay_review、绘本伴读 picturebook*、学情周报 weekly_*。
 
 Revision ID: 0050
-Revises: 0045
+Revises: 0049
 Create Date: 2026-11-12 09:54:00.388187
 
 """
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0050"
-down_revision: str | Sequence[str] | None = "0045"
+down_revision: str | Sequence[str] | None = "0049"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

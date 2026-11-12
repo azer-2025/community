@@ -2,7 +2,7 @@
 AI 家庭安防（A3-61、A3-62，D-104、D-137）：设备 security_device、事件 security_event、布防状态 security_arm。
 
 Revision ID: 0052
-Revises: 0045
+Revises: 0051
 Create Date: 2026-11-12 23:30:00
 
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0052"
-down_revision: str | Sequence[str] | None = "0045"
+down_revision: str | Sequence[str] | None = "0051"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

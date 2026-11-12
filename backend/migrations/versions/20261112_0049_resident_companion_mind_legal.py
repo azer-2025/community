@@ -1,7 +1,7 @@
 """居民端老人陪伴、心理陪伴、法律咨询（D-134）：companion_*、mind_*、legal_* 共 12 张表。
 
 Revision ID: 0049
-Revises: 0045
+Revises: 0048
 Create Date: 2026-11-12 18:00:00
 
 """
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0049"
-down_revision: str | Sequence[str] | None = "0045"
+down_revision: str | Sequence[str] | None = "0048"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
