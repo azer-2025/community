@@ -288,3 +288,21 @@ export interface ChatOut {
 /** 和 AI 店长对话（B4-49、D-217）：对话存在中台，带 chat_id 接着说；不带是新对话 */
 export const chat = (text: string, chatId: number | null) =>
   api<ChatOut>('/api/merchant/shop/chat', { method: 'POST', json: { text, chat_id: chatId } });
+
+/** 商品管理（D-218）：店长按门店管，不删除，不卖了就下架 */
+export interface Product {
+  id: number;
+  store_id: number;
+  name: string;
+  category: string;
+  price_fen: number | null;
+  active: boolean;
+}
+
+export const getProducts = (storeId: number) => api<Product[]>(`/api/merchant/shop/products?store_id=${storeId}`);
+export const addProduct = (body: { store_id: number; name: string; category: string; price_fen: number | null }) =>
+  api<Product>('/api/merchant/shop/products', { method: 'POST', json: body });
+export const editProduct = (
+  id: number,
+  body: { name?: string; category?: string; price_fen?: number; active?: boolean },
+) => api<Product>(`/api/merchant/shop/products/${id}`, { method: 'PUT', json: body });

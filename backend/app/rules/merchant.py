@@ -33,3 +33,8 @@ def credit_check_char(first17: str) -> str:
 
 def credit_code_ok(code: str) -> bool:
     return len(code) == 18 and all(c in CREDIT_CODE_CHARS for c in code) and code[17] == credit_check_char(code[:17])
+
+
+# 门店与店员（docs/rules/merchant.md「门店与店员」，D-218）
+CLERKS_MAX = 20  # 一个商户最多几个店员账号（停用的不算）
+NAME_MAX = 20  # 店员名字字数

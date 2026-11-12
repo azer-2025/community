@@ -72,3 +72,8 @@ REVIEW_LIST_DAYS = 30  # 智能体、商户端默认看最近几天的评价
 # 和 AI 店长对话、店内通知（docs/rules/shop.md「AI 店长」，D-217）
 CHAT_KEEP_TURNS = 8  # 一段对话留最近几句商户的话（连同中间的工具调用和答复）
 NOTICE_MAX = 200  # 店内通知字数
+
+# 商品管理（docs/rules/shop.md「商品管理」，D-218）
+PRODUCT_NAME_MAX = 40  # 商品名字数
+PRODUCT_CATEGORY_MAX = 20  # 分类字数
+PRICE_MAX_FEN = 999_900  # 单价最多 9999 元

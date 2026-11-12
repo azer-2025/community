@@ -31,7 +31,18 @@ from ..models.merchant import MerchantStore, MerchantUser
 from ..models.shop import ShopNotice, ShopOrder, ShopProduct, ShopReport, ShopReview, ShopSalesPeriod
 from ..rules.marketing import BRIEF_MAX, CHANNELS
 from ..rules.merchant import STATUS
-from ..rules.shop import FIELDS, FORMATS, IMPORT_MAX_MB, MANUAL_ITEMS_MAX, ORDER_OPEN, REPORT_KINDS, SOURCES
+from ..rules.shop import (
+    FIELDS,
+    FORMATS,
+    IMPORT_MAX_MB,
+    MANUAL_ITEMS_MAX,
+    ORDER_OPEN,
+    PRICE_MAX_FEN,
+    PRODUCT_CATEGORY_MAX,
+    PRODUCT_NAME_MAX,
+    REPORT_KINDS,
+    SOURCES,
+)
 from ..serial.marketing import content_out
 from ..serial.shop import order_for_merchant, review_for_merchant
 from ..services import marketing, shop, shop_agent, shop_report, shop_review
@@ -353,6 +364,94 @@ def read_report(report_id: int, user: MerchantUser = Depends(owner), db: Session
         r.read_at = utcnow()
         db.commit()
     return _report_out(r)
+
+
+# ---------- 商品管理（D-218，docs/rules/shop.md「商品管理」）：店长按门店管 ----------
+
+
+def _product_out(p: ShopProduct) -> dict:
+    return {
+        "id": p.id,
+        "store_id": p.store_id,
+        "name": p.name,
+        "category": p.category,
+        "price_fen": p.price_fen,
+        "active": p.active,
+    }
+
+
+@router.get("/products")
+def product_list(store_id: int, user: MerchantUser = Depends(owner), db: Session = Depends(get_db)):
+    """一家门店的全部商品（在售的在前，再按分类）。"""
+    rows = db.scalars(select(ShopProduct).where(ShopProduct.store_id == _store(user, store_id).id)).all()
+    return [_product_out(p) for p in sorted(rows, key=lambda p: (not p.active, p.category, p.id))]
+
+
+def _product_fields(p: ShopProduct, name: str | None, category: str | None, price_fen: int | None) -> None:
+    if name is not None:
+        name = name.strip()
+        if not name or len(name) > PRODUCT_NAME_MAX:
+            raise HTTPException(400, f"商品名要填，{PRODUCT_NAME_MAX} 个字以内")
+        p.name = name
+    if category is not None:
+        if len(category.strip()) > PRODUCT_CATEGORY_MAX:
+            raise HTTPException(400, f"分类 {PRODUCT_CATEGORY_MAX} 个字以内")
+        p.category = category.strip()
+    if price_fen is not None and not 1 <= price_fen <= PRICE_MAX_FEN:
+        raise HTTPException(400, f"单价要在 0.01～{PRICE_MAX_FEN // 100} 元之间")
+    if price_fen is not None:
+        p.price_fen = price_fen
+
+
+def _no_same_name(db: Session, p: ShopProduct) -> None:
+    same = db.scalar(
+        select(ShopProduct.id).where(
+            ShopProduct.store_id == p.store_id, ShopProduct.name == p.name, ShopProduct.id != (p.id or 0)
+        )
+    )
+    if same:
+        raise HTTPException(409, f"这家店已经有「{p.name}」了")
+
+
+class ProductIn(BaseModel):
+    store_id: int
+    name: str
+    category: str = ""
+    price_fen: int | None = None
+
+
+@router.post("/products", status_code=201)
+def add_product(body: ProductIn, user: MerchantUser = Depends(owner), db: Session = Depends(get_db)):
+    p = ShopProduct(store_id=_store(user, body.store_id).id, name="", category="")
+    _product_fields(p, body.name, body.category, body.price_fen)
+    _no_same_name(db, p)
+    db.add(p)
+    db.commit()
+    return _product_out(p)
+
+
+class ProductEdit(BaseModel):
+    name: str | None = None
+    category: str | None = None
+    price_fen: int | None = None
+    active: bool | None = None
+
+
+@router.put("/products/{product_id}")
+def edit_product(
+    product_id: int, body: ProductEdit, user: MerchantUser = Depends(owner), db: Session = Depends(get_db)
+):
+    """改名字、分类、单价，上架下架。已经下的单按下单时的名字和价格，不受影响。"""
+    p = db.get(ShopProduct, product_id)
+    if not p or p.store_id not in {s.id for s in user.merchant.stores}:
+        raise HTTPException(404, "没有这个商品")
+    with db.no_autoflush:
+        _product_fields(p, body.name, body.category, body.price_fen)
+        _no_same_name(db, p)
+    if body.active is not None:
+        p.active = body.active
+    db.commit()
+    return _product_out(p)
 
 
 # ---------- 和 AI 店长对话（B4-49） ----------
