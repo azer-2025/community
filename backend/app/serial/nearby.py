@@ -26,6 +26,7 @@ def shop_card(shop: NearbyShop, cover: str | None) -> dict:
         "deal": shop.deal,
         "cover": cover,
         "joined": shop.store_id is not None,
+        "store_id": shop.store_id,  # 入驻门店：周边好店的店铺页 /s/shops/store/{store_id}（D-224）
     }
 
 
@@ -45,6 +46,7 @@ def shop_detail(db: Session, me: Resident, shop: NearbyShop) -> dict:
         "intro": shop.intro,
         "photos": large,
         "photo_reviews": nearby.photo_review_count(db, shop),
+        "online_reviews": nearby.online_review_count(db, shop),
         "can_review_order": order.id if order else None,
         "summary": shop.summary if shop.summary_of == shop.review_count else None,
     }
@@ -62,6 +64,8 @@ def reviews_out(db: Session, rows: list[NearbyReview]) -> list[dict]:
             "photos": [{"url": links[a], "thumb": links[b]} for a, b in zip(r.photo_ids, r.thumb_ids, strict=True)],
             "paid_on": cn_date(r.order.paid_at).isoformat(),
             "created_at": iso(r.created_at),
+            "reply": r.reply,
+            "reply_at": iso(r.reply_at),
         }
         for r in rows
     ]

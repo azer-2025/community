@@ -204,6 +204,8 @@ export interface ShopCard {
   deal: string;
   cover: string | null;
   joined: boolean;
+  /** 入驻门店的编号：周边好店的店铺页 `${SHOPS}/store/门店编号`（D-224）；没入驻是 null */
+  store_id: number | null;
 }
 
 export interface Shop extends ShopCard {
@@ -213,6 +215,8 @@ export interface Shop extends ShopCard {
   intro: string;
   photos: string[];
   photo_reviews: number;
+  /** 入驻门店在周边好店线上下单的评价有几条：评分、评价数算上了，列表在周边好店的店铺页（D-224） */
+  online_reviews: number;
   can_review_order: number | null;
   summary: { text: string; count: number }[] | null;
 }
@@ -225,6 +229,9 @@ export interface Review {
   photos: { url: string; thumb: string }[];
   paid_on: string;
   created_at: string;
+  /** 商家回复（入驻门店的店长在商户端回的，D-224）；没回是空串 */
+  reply: string;
+  reply_at: string | null;
 }
 
 export interface BillOrder {

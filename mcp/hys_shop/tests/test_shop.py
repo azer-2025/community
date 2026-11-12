@@ -116,6 +116,16 @@ async def test_drafts(backend):
     assert data["kind"] == "review_reply" and data["review"]["draft"] == "抱歉，下次注意。"
     other = account(backend, "13900000101")
     assert_error(await call(server, "draft_review_reply", args, identity=who(other)), "not_found")
+    # 到店买单的评价（D-224）：早餐铺入驻了，附近店铺页的评价带 source=nearby 拟回复
+    near = next(
+        r
+        for r in assert_ok(await call(server, "list_reviews", identity=who(other)))["items"]
+        if r["source"] == "nearby"
+    )
+    na = {"review_id": near["id"], "source": "nearby", "text": "谢谢您常来。", "idempotency_key": "t1n"}
+    data = assert_ok(await call(server, "draft_review_reply", na, identity=who(other)))
+    assert data["kind"] == "nearby_review_reply" and data["review"]["source_name"] == "到店买单"
+    assert_error(await call(server, "draft_review_reply", na, identity=who(owner)), "not_found")
 
     notice = {"text": "东门店今天莲藕多备 10 斤", "store_id": clerk.store_id, "idempotency_key": "t2"}
     n = assert_ok(await call(server, "draft_staff_notice", notice, identity=who(owner)))

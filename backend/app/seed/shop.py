@@ -16,6 +16,7 @@ from ..config import DEMO_PHOTOS_DIR
 from ..models.community import CommunityComment, CommunityImage, CommunityPost, CommunityReaction
 from ..models.houses import Resident
 from ..models.merchant import Merchant, MerchantLog, MerchantStore, MerchantUser
+from ..models.nearby import NearbyReview, NearbyShop
 from ..models.shop import (
     ShopBooking,
     ShopBookingSetting,
@@ -34,12 +35,12 @@ from ..models.shop import (
 )
 from ..rules.merchant import STATUS
 from ..rules.shop import PUSH_HOUR
-from ..services import community, photos, shop_booking, shop_coupon, shop_report
+from ..services import community, nearby, photos, shop_booking, shop_coupon, shop_report
 from ..services.shop import HOURS
 from ..timeutil import CN
 from . import SEED
 
-REQUIRES = ("merchant", "houses", "community")
+REQUIRES = ("merchant", "houses", "community", "nearby")
 
 # 门店名 → [(商品, 分类, 单价·分)]
 PRODUCTS = {
@@ -84,6 +85,8 @@ def seed(db: Session, rng: random.Random, now: datetime) -> None:
     db.flush()
     seed_reports(db, now)
     seed_reviews(db, random.Random(f"{SEED}:shop-reviews"), now)
+    db.flush()
+    seed_nearby_replies(db, random.Random(f"{SEED}:shop-nearby-replies"), now)
     seed_community(db, random.Random(f"{SEED}:shop-community"), now)
     seed_booking(db, random.Random(f"{SEED}:shop-booking"), now)
     seed_logs(db, random.Random(f"{SEED}:shop-logs"), now)
@@ -368,6 +371,28 @@ def seed_reviews(db: Session, rng: random.Random, now: datetime) -> int:
             r.reply_at = min(at + timedelta(hours=rng.randint(1, 20)), now)
         db.add(r)
         count += 1
+    return count
+
+
+def seed_nearby_replies(db: Session, rng: random.Random, now: datetime) -> int:
+    """入驻门店在「社区 → 附近」到店买单的评价（D-224）：差评一多半、好评三成店长回复过，最近 2 天的差评留着没回；
+    再把这些店的评分连线上下单的评价一起重算。返回回复了几条。"""
+    shops = list(db.scalars(select(NearbyShop).where(NearbyShop.store_id.is_not(None))))
+    rows = db.scalars(
+        select(NearbyReview).where(NearbyReview.shop_id.in_([x.id for x in shops])).order_by(NearbyReview.id)
+    )
+    owners = {u.merchant_id: u.id for u in db.scalars(select(MerchantUser).where(MerchantUser.role == "owner"))}
+    count = 0
+    for r in rows:
+        low = r.rating <= 3
+        if (low and now - r.created_at <= timedelta(days=2)) or rng.random() >= (0.6 if low else 0.3):
+            continue
+        r.reply = REPLY_TEXT[low].format(fix=rng.choice(REPLY_FIX))
+        r.reply_at = min(r.created_at + timedelta(hours=rng.randint(1, 20)), now)
+        r.reply_by = owners.get(r.shop.store.merchant_id)
+        count += 1
+    for x in shops:
+        nearby.recount(db, x)
     return count
 
 
@@ -804,6 +829,10 @@ def main() -> None:
         reviews = 0
         if not db.scalar(select(func.count()).select_from(ShopReview)):
             reviews = seed_reviews(db, random.Random(f"{SEED}:shop-reviews"), now)
+            db.flush()
+        replied = 0
+        if not db.scalar(select(func.count()).select_from(NearbyReview).where(NearbyReview.reply != "")):
+            replied = seed_nearby_replies(db, random.Random(f"{SEED}:shop-nearby-replies"), now)
         posts = 0
         if not db.scalar(select(func.count()).select_from(CommunityPost).where(CommunityPost.store_id.is_not(None))):
             posts = seed_community(db, random.Random(f"{SEED}:shop-community"), now)
@@ -821,6 +850,7 @@ def main() -> None:
         print(
             f"补了商户 {len(missing)} 家（{'、'.join(sorted(missing)) or '无'}）、商品 {goods} 个；订单现在共 {orders} 单；"
             f"收银数据{'灌了近 5 周' if pos else '已有，没动'}；推送报告 {reports} 份；评价{f'灌了 {reviews} 条' if reviews else '已有，没动'}；"
+            f"到店买单评价的商家回复{f'灌了 {replied} 条' if replied else '已有或还没有到店买单的评价，没动'}；"
             f"营销内容{'灌了' if mk else '已有，没动'}；优惠券{f'发了 {coupons} 种' if coupons else '已有，没动'}；"
             f"社区帖子{f'灌了 {posts} 条' if posts else '已有或没有演示照片，没动'}；"
             f"排号预约{f'灌了 {booked[0]} 个号、{booked[1]} 个预约' if any(booked) else '已有，没动'}；"

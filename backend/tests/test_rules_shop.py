@@ -106,6 +106,7 @@ def test_reviews():
     assert f"{rules.LOW_STARS} 星及以下算差评" in text
     assert f"默认看最近 {rules.REVIEW_LIST_DAYS} 天的评价" in text
     assert f"回复一次，{rules.REPLY_MAX} 字以内" in text
+    assert {row[0]: row[1] for row in DOC.table("评价")} == rules.REVIEW_SOURCES
 
 
 def test_shop_agent():

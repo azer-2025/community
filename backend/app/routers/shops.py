@@ -29,10 +29,11 @@ from ..serial.shop import (
     product_for_resident,
     queue_for_resident,
     review_for_resident,
+    review_photo_ids,
     rule_text,
     store_for_resident,
 )
-from ..services import marketing, shop, shop_booking, shop_coupon, shop_review
+from ..services import marketing, nearby, photos, shop, shop_booking, shop_coupon, shop_review
 from ..timeutil import cn_today, iso
 
 router = APIRouter(prefix="/api/resident/shops", tags=["周边好店"])
@@ -293,11 +294,16 @@ def my_coupons(me: Resident = Depends(current_resident), db: Session = Depends(g
 def store(store_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     s = _store(db, store_id)
     products = shop.products_for_sale(db, s.id)
+    reviews = shop_review.listing(db, [s.id], days=REVIEWS_SHOWN_DAYS, limit=10)
+    links = photos.link_map(db, nearby.SERVICE, review_photo_ids(reviews))
+    near = shop_review.nearby_shop_of(db, s.id)
     return {
         **store_for_resident(s, shop.open_now(s), len(products)),
         "items": [product_for_resident(p) for p in products],
+        # 评分、评价两处合起来（线上下单、到店买单，D-224），和「社区 → 附近」这家店显示的一样
         "rating": shop_review.summary(db, [s.id], days=None),
-        "reviews": [review_for_resident(r) for r in shop_review.listing(db, [s.id], days=REVIEWS_SHOWN_DAYS, limit=10)],
+        "reviews": [review_for_resident(r, links) for r in reviews],
+        "nearby_shop_id": near.id if near else None,
         "coupons": _coupons_at(db, me, s),
         "booking": _booking_at(db, me, s),
     }

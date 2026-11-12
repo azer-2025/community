@@ -344,7 +344,7 @@ export function WeekBars() {
 /* ---------------- 草稿卡片（D-217）：AI 店长只写草稿，店长在这里点确认才发出去 ---------------- */
 
 function DraftCard({ draft }: { draft: Draft }) {
-  if (draft.kind === 'review_reply') return <ReviewDraft draft={draft} />;
+  if (draft.kind === 'review_reply' || draft.kind === 'nearby_review_reply') return <ReviewDraft draft={draft} />;
   if (draft.kind === 'marketing') return <MarketingDraft draft={draft} />;
   return <NoticeDraft draft={draft} />;
 }
@@ -368,7 +368,7 @@ const rowsFor = (text: string) => Math.min(8, Math.max(2, Math.ceil(text.length 
 
 const errorText = (e: unknown) => (e instanceof ApiError ? e.message : String(e));
 
-function ReviewDraft({ draft }: { draft: Extract<Draft, { kind: 'review_reply' }> }) {
+function ReviewDraft({ draft }: { draft: Extract<Draft, { kind: 'review_reply' | 'nearby_review_reply' }> }) {
   const toast = useToast();
   const r = draft.review;
   const [text, setText] = useState(r.draft || r.reply);
@@ -376,7 +376,7 @@ function ReviewDraft({ draft }: { draft: Extract<Draft, { kind: 'review_reply' }
   const [busy, setBusy] = useState(false);
   const confirm = () => {
     setBusy(true);
-    replyReview(r.id, text)
+    replyReview(r, text)
       .then(
         (x) => {
           setSent(x.reply);
@@ -392,7 +392,7 @@ function ReviewDraft({ draft }: { draft: Extract<Draft, { kind: 'review_reply' }
         icon={<MessageSquareReply size={18} />}
         color={TONE.green}
         title={sent ? '评价已回复' : '评价回复 · 草稿'}
-        sub={`${r.store} · ${r.who} · ${r.stars} 星`}
+        sub={`${r.store} · ${r.source_name} · ${r.who} · ${r.stars} 星`}
       />
       <p className="mc-quote">「{r.text || '只打了分，没写字'}」</p>
       {sent ? (

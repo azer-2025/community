@@ -1,6 +1,18 @@
-import { Bike, Clock, Heart, MapPin, Minus, Phone, Plus, Store as StoreIcon, X } from 'lucide-react';
+import {
+  Bike,
+  ChevronRight,
+  Clock,
+  Heart,
+  MapPin,
+  MessagesSquare,
+  Minus,
+  Phone,
+  Plus,
+  Store as StoreIcon,
+  X,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
 import {
   bestCoupon,
@@ -27,12 +39,15 @@ import { PostCard, useSeen } from './Posts';
 /** 每种最多 99 件、备注 60 字（docs/rules/shop.md「下单」，中台也校验） */
 const QTY_MAX = 99;
 const NOTE_MAX = 60;
+/** 「社区 → 附近」的店铺页（A 的附近商圈，D-118） */
+const NEARBY = '/s/community/shop';
 
 /**
  * 店里：能领的券、商品按分类列出，加减数量；选好了从底下拉出确认面板，选到店自提还是送货上门，提交。
  * 领了的券下单时自动用省钱最多的一张（D-219），底栏和确认面板上先算好显示。
  * 「社区里的帖子」：店家在邻里社区发的、居民提到这家店的（D-220），点进邻里社区的帖子页。
  * 门店开了排号、预约（D-222）：取号、看前面几位，约哪天几点（BookingCard）。
+ * 评价两处合起来（D-224）：周边好店线上下单的、「社区 → 附近」到店买单的，标来源；这家店在附近有店铺页就给个入口。
  */
 export default function StorePage() {
   const id = Number(useParams().id);
@@ -86,6 +101,18 @@ export default function StorePage() {
                 </a>
               )}
             </div>
+            {shop.nearby_shop_id && (
+              <Link className="sh-live sh-near" to={`${NEARBY}/${shop.nearby_shop_id}`}>
+                <span className="sh-live-no">
+                  <MessagesSquare size={20} />
+                </span>
+                <span className="sh-live-tx">
+                  <b>看大家说 · 到店买单</b>
+                  <small>这家店在「社区 → 附近」的主页：邻居的评价，在店里用平台买单</small>
+                </span>
+                <ChevronRight size={18} />
+              </Link>
+            )}
             {shop.coupons.length > 0 && <CouponStrip coupons={shop.coupons} onClaimed={reload} />}
             <BookingCard storeId={id} b={booking ?? shop.booking} openNow={shop.open_now} onChange={setBooking} />
             {posts && posts.length > 0 && (
@@ -149,13 +176,23 @@ export default function StorePage() {
               ) : (
                 <div className="sh-goods">
                   {shop.reviews.map((r) => (
-                    <div key={r.id} className="sh-rv">
+                    <div key={`${r.source}-${r.id}`} className="sh-rv">
                       <div className="sh-rv-h">
                         <Stars n={r.stars} size={13} />
                         <small>{when(r.created_at)}</small>
                       </div>
                       {r.text && <p>{r.text}</p>}
-                      <small className="sh-rv-items">买了 {r.items.join('、')}</small>
+                      {r.photos.length > 0 && (
+                        <div className="sh-rv-pics">
+                          {r.photos.slice(0, 3).map((p) => (
+                            <img key={p.thumb} src={p.thumb} alt="评价配图" loading="lazy" />
+                          ))}
+                        </div>
+                      )}
+                      <small className="sh-rv-items">
+                        <em className={`sh-rv-src ${r.source}`}>{r.source_name}</em>
+                        {r.items.length > 0 && `买了 ${r.items.join('、')}`}
+                      </small>
                       {r.reply && (
                         <p className="sh-reply">
                           <b>商家回复：</b>
