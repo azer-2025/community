@@ -14,6 +14,7 @@ from .models import (
     Community,
     Complaint,
     Developer,
+    OrderSplit,
     ProfitBill,
     ProfitLine,
     Provider,
@@ -43,6 +44,14 @@ def _closed_orders(db: Session, period: str, **where) -> list[ServiceOrder]:
     return list(db.scalars(stmt))
 
 
+def _fees(db: Session, period: str, **where) -> list[OrderSplit]:
+    """居民端接单后取消扣下的误工费（分润记录里的 cancel_fee，D-230）：服务商、物业按同样的比例分"""
+    stmt = select(OrderSplit).where(OrderSplit.kind == "cancel_fee", OrderSplit.period == period)
+    for k, v in where.items():
+        stmt = stmt.where(getattr(OrderSplit, k) == v)
+    return list(db.scalars(stmt))
+
+
 def _release(db: Session, bill: ProfitBill) -> None:
     """重算前先把这张单占用的扣罚、赔付放回去，重算时再按最新结果扣。"""
     for r in db.scalars(select(SlaResult).where(SlaResult.bill_id == bill.id)):
@@ -62,6 +71,10 @@ def _fill_provider(db: Session, bill: ProfitBill, p: Provider, period: str) -> N
     bill.lines.append(
         ProfitLine(kind="share", amount=round(gross * rate, 2), note=f"{len(orders)} 单完成订单流水 ¥{gross:g}")
     )
+    fees = _fees(db, period, provider_id=p.id)
+    if fees:
+        amount = round(sum(f.provider_amount for f in fees), 2)
+        bill.lines.append(ProfitLine(kind="cancel_fee", amount=amount, note=f"{len(fees)} 单接单后取消的误工费"))
     # 已确认、还没扣过的 SLA 扣罚（本期及以前）
     for r in db.scalars(
         select(SlaResult).where(
@@ -103,6 +116,10 @@ def _fill_property(db: Session, bill: ProfitBill, c: Community, period: str) -> 
             note=f"{c.name} {len(orders)} 单流水 ¥{gross:g}",
         )
     )
+    fees = _fees(db, period, community_id=c.id)
+    if fees:
+        amount = round(sum(f.property_amount for f in fees), 2)
+        bill.lines.append(ProfitLine(kind="cancel_fee", amount=amount, note=f"{len(fees)} 单接单后取消的误工费"))
     _agent_lines(db, bill, c, period)
     _channel_lines(db, bill, ("property", bill.party), period)
     for amount, ref, note in dataprod.property_lines(db, c.id, period):  # 数据产品订阅收入的物业分成

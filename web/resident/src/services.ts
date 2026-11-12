@@ -2,11 +2,12 @@ import type { LucideIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
 
 /**
- * 首页服务注册（docs/frontend.md 第 3、5 节）。每个服务目录 `services/<目录名>/manifest.ts` 导出 `service`，
- * 这里自动收集，首页宫格和 /s/<目录名>/ 路由都由它生成：新加服务只建目录，不改本文件、App.tsx 和首页。
+ * 服务注册（docs/frontend.md 第 3、5 节）。每个服务目录 `services/<目录名>/manifest.ts` 导出 `service`，
+ * 这里自动收集，/s/<目录名>/ 路由由它生成：新加服务只建目录，不改本文件和 App.tsx。
+ * 居民首页（/r/demo/）的入口按居民要办的事另行排列，在 demo/ui.tsx 的 SERVICE_GROUPS 里加一项指向 `path`。
  */
 
-/** 首页分组及顺序（#55）。新增分组时改这里（维护人 B）。 */
+/** 服务分组及顺序（#55）。新增分组时改这里（维护人 B）。 */
 export const GROUPS = [
   { key: 'family', label: '家庭' },
   { key: 'elder', label: '银发健康' },
@@ -17,19 +18,19 @@ export const GROUPS = [
 export type GroupKey = (typeof GROUPS)[number]['key'];
 
 export interface ServiceDef {
-  /** 宫格上的名字，一行放得下（≤ 5 个字） */
+  /** 服务名，一行放得下（≤ 5 个字） */
   name: string;
   /** lucide-react 图标 */
   icon: LucideIcon;
   /** 图标底色 */
   color: string;
-  /** 首页分组 */
+  /** 服务分组 */
   group: GroupKey;
   /** 组内排序，小的在前；用 10、20、30…，插在中间用 15、25 */
   order: number;
   /** 必须写成 `() => import('./routes')`，点进来才下载本服务的代码 */
   load: () => Promise<{ default: ComponentType }>;
-  /** true = 儿童模式下显示；不写就不显示（docs/rules/children.md） */
+  /** true = 儿童模式下能用；不写就不能用（docs/rules/children.md） */
   kids?: boolean;
   /** 本服务从第几版用户协议起加入（整数，D-017、D-200） */
   agreement?: number;
@@ -74,11 +75,3 @@ function collect(): Service[] {
 }
 
 export const SERVICES = collect();
-
-/** 当前能看到的服务：儿童模式下只有标了 kids 的。 */
-export const visibleServices = (kids: boolean) => (kids ? SERVICES.filter((s) => s.kids) : SERVICES);
-
-/** 按分组排好，空组不出现。 */
-export function groupServices(list: Service[]) {
-  return GROUPS.map((g) => ({ ...g, items: list.filter((s) => s.group === g.key) })).filter((g) => g.items.length);
-}

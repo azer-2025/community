@@ -11,6 +11,8 @@ const Overview = lazy(() => import('./pages/biz/Overview'));
 const Profit = lazy(() => import('./pages/biz/finance/Profit'));
 const Settlement = lazy(() => import('./pages/biz/finance/Settlement'));
 const PartnerPortal = lazy(() => import('./pages/biz/finance/PartnerPortal'));
+// 服务商端（/p/，D-230）：服务商手机上用，单独登录，不进运营后台的外壳
+const PartnerApp = lazy(() => import('./partner/PartnerApp'));
 const Channels = lazy(() => import('./pages/biz/user/Channels'));
 const Growth = lazy(() => import('./pages/biz/user/Growth'));
 const Complaints = lazy(() => import('./pages/biz/user/Complaints'));
@@ -136,11 +138,26 @@ function Routed() {
 export default function App() {
   return (
     <BrowserRouter>
-      <ToastHost>
-        <SessionGate login={(done) => <Login done={done} />}>
-          <Routed />
-        </SessionGate>
-      </ToastHost>
+      <Routes>
+        <Route
+          path="/p/*"
+          element={
+            <Suspense fallback={<Loading />}>
+              <PartnerApp />
+            </Suspense>
+          }
+        />
+        <Route
+          path="*"
+          element={
+            <ToastHost>
+              <SessionGate login={(done) => <Login done={done} />}>
+                <Routed />
+              </SessionGate>
+            </ToastHost>
+          }
+        />
+      </Routes>
     </BrowserRouter>
   );
 }

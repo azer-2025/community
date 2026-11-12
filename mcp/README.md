@@ -12,11 +12,15 @@ mcp/
   conftest.py           # 契约测试夹具：测试库（backend）、测试库里的居民身份（resident）
   hys_identity/         # W2：身份与授权
   hys_ticket/           # 8202；W2 建单 create_ticket（A2-23～A2-25），查进度、取消、催单、评价归 B
+  hys_album/            # 8231；AI 相册 search_photos（A4-35，D-120）
+  hys_policy/           # 8212；W3 惠民政策 search_policy、match_policy（B3-47，B）
   hys_notify/           # W4
   hys_eldercare/        # W5
   hys_handoff/          # W6（B）
   hys_shop/             # 8205；W4 AI 店长：经营报告、今天的订单、爆品滞销、补货、排班（B4-50，D-216，B）
   hys_knowledge/        # W5：FAQ、通知与活动（B）
+  hys_medication/       # 8213；W4 用药提醒：list_medications、today_doses、add_medication（只记草稿，A4-39，D-121）
+  hys_life/             # 8216；生活服务：查服务、比价、预约草稿（B3-42，D-230）
 ```
 
 每个服务是一个 Python 包（目录名用下划线，服务名仍叫 `hys-ticket` 这样），结构照 `hello/`：

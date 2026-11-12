@@ -1,0 +1,739 @@
+/* 生活服务（D-230）。只用 styles/base.css 的变量；品类颜色来自 look.tsx。 */
+
+/* 按钮去掉浏览器默认边框；用 :where 不抬高优先级，各处自己的背景色照样生效 */
+.lf :where(button:not(.r-btn)) {
+  border: none;
+  background: none;
+  padding: 0;
+}
+.lf .lf-input {
+  border: none;
+  outline: none;
+}
+.lf .r-scroll {
+  padding-bottom: calc(96px + var(--safe-b));
+}
+.lf-nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  height: var(--tap);
+  color: var(--brand);
+}
+.lf-ic {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-m);
+}
+.lf-t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lf-t > b {
+  font-size: var(--fs-h2);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+.lf-t > small {
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.lf-p {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.1;
+}
+.lf-p s {
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.lf-p b {
+  font-size: var(--fs-h1);
+  font-weight: 700;
+  color: var(--red);
+}
+.lf-p b i {
+  font-style: normal;
+  font-size: var(--fs-small);
+  margin-right: 1px;
+}
+.lf-p.big b {
+  font-size: var(--fs-title);
+}
+.lf-rate {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #d48806;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  font-style: normal;
+}
+.lf-st {
+  margin: var(--sp-5) var(--sp-5) var(--sp-2);
+  font-size: var(--fs-sub);
+  font-weight: 600;
+  color: var(--label2);
+}
+.lf-tip {
+  font-size: var(--fs-small);
+  color: var(--orange);
+  margin: var(--sp-2) 0;
+}
+.lf-warn {
+  margin: var(--sp-3) var(--sp-4) 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-s);
+  background: var(--orange-t);
+  color: var(--orange);
+  font-size: var(--fs-small);
+}
+.lf-empty {
+  margin: 0 var(--sp-5);
+  color: var(--label3);
+  font-size: var(--fs-sub);
+}
+.lf-empty-btn {
+  margin-top: var(--sp-4);
+}
+
+/* 出现动画：一张张往上浮 */
+.lf-rise {
+  animation: lf-rise 0.42s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 35ms);
+}
+@keyframes lf-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lf-rise {
+    animation: none;
+  }
+}
+
+/* ---------- 首页 ---------- */
+.lf-trust {
+  margin: var(--sp-3) var(--sp-4) 0;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-l);
+  background: linear-gradient(135deg, var(--brand-t), #f4f8ff);
+  color: var(--brand);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.lf-trust span {
+  display: flex;
+  flex-direction: column;
+}
+.lf-trust b {
+  font-size: var(--fs-sub);
+  color: var(--label);
+}
+.lf-trust small {
+  font-size: var(--fs-small);
+  color: var(--label2);
+}
+.lf-perks {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: var(--sp-3) var(--sp-4) 2px;
+  scroll-padding: 0 var(--sp-4);
+}
+.lf-member,
+.lf-coupon {
+  flex: none;
+  border-radius: var(--r-l);
+  padding: var(--sp-3) var(--sp-4);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.lf-member {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  background: linear-gradient(135deg, #3a2f1c, #6b5532);
+  color: #f7e4b5;
+  min-width: 150px;
+}
+.lf-member small {
+  font-size: var(--fs-small);
+  opacity: 0.8;
+}
+.lf-coupon {
+  background: var(--card);
+  min-width: 250px;
+  max-width: 300px;
+}
+.lf-face {
+  font-size: var(--fs-h1);
+  font-weight: 700;
+  color: var(--red);
+  min-width: 48px;
+}
+.lf-coupon em {
+  font-style: normal;
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.lf-claim {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+  background: var(--red);
+  color: #fff;
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+.lf-mine {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.lf-mine span {
+  display: flex;
+  flex-direction: column;
+}
+.lf-mine small {
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.lf-mine em {
+  flex: 1;
+  text-align: right;
+  font-style: normal;
+  font-size: var(--fs-small);
+  color: var(--brand);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lf-cats {
+  display: flex;
+  gap: var(--sp-2);
+  overflow-x: auto;
+  padding: var(--sp-4) var(--sp-4) 0;
+}
+.lf-cats button {
+  flex: none;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 17px;
+  background: var(--card);
+  color: var(--label2);
+  font-size: var(--fs-sub);
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.lf-cats button.on {
+  background: var(--brand);
+  color: #fff;
+}
+.lf-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: var(--sp-4) var(--sp-4) 0;
+  gap: var(--sp-2);
+}
+.lf-bar > b {
+  font-size: var(--fs-sub);
+  flex: none;
+}
+.lf-sorts {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--label3);
+  overflow-x: auto;
+}
+.lf-sorts button {
+  flex: none;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: var(--fs-small);
+  color: var(--label2);
+}
+.lf-sorts button.on {
+  background: var(--brand-t);
+  color: var(--brand);
+  font-weight: 600;
+}
+.lf-cmp-entry {
+  margin: var(--sp-3) var(--sp-4) 0;
+  padding: 10px var(--sp-4);
+  border-radius: var(--r-m);
+  background: var(--brand-t);
+  color: var(--brand);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-sub);
+}
+.lf-cmp-entry span {
+  flex: 1;
+}
+.lf-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: var(--sp-3) var(--sp-4) 0;
+}
+.lf-card {
+  background: var(--card);
+  border-radius: var(--r-l);
+  padding: 14px var(--sp-4);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  transition: transform 0.12s var(--ease-out);
+}
+.lf-card:active {
+  transform: scale(0.98);
+}
+.lf-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.lf-tags i {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--label3);
+  background: var(--fill);
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+.lf-tags i.save {
+  color: var(--red);
+  background: var(--red-t);
+}
+.lf-off {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: 0 var(--sp-4);
+}
+.lf-off span {
+  font-size: var(--fs-small);
+  color: var(--label3);
+  background: var(--fill);
+  border-radius: 8px;
+  padding: 4px 10px;
+}
+
+/* ---------- 比一比 ---------- */
+.lf-note {
+  margin: var(--sp-3) var(--sp-4) 0;
+  display: flex;
+  gap: var(--sp-2);
+  align-items: flex-start;
+  font-size: var(--fs-small);
+  color: var(--label2);
+  line-height: 1.5;
+}
+.lf-note svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--brand);
+}
+.lf-table {
+  padding: 4px var(--sp-4);
+  margin-top: 0;
+}
+.lf-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) 0;
+}
+.lf-row + .lf-row {
+  border-top: 1px solid var(--sep);
+}
+.lf-best {
+  white-space: nowrap;
+  font-style: normal;
+  margin-left: 6px;
+  color: var(--green);
+  background: var(--green-t);
+  border-radius: 6px;
+  padding: 0 5px;
+}
+.lf-prov {
+  margin-top: 10px;
+}
+.lf-prov-h {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.lf-prov-h b {
+  font-size: var(--fs-h2);
+}
+.lf-prov-h .lf-rate {
+  margin-left: auto;
+  font-size: var(--fs-sub);
+}
+.lf-rank {
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--brand-t);
+  color: var(--brand);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.lf-tag {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--orange);
+  background: var(--orange-t);
+  border-radius: 6px;
+  padding: 0 6px;
+}
+.lf-tag.gray {
+  color: var(--label3);
+  background: var(--fill);
+}
+.lf-prov-kv {
+  display: flex;
+  gap: var(--sp-6);
+  margin: var(--sp-3) 0 var(--sp-1) 30px;
+}
+.lf-prov-kv span {
+  display: flex;
+  flex-direction: column;
+}
+.lf-prov-kv b {
+  font-size: var(--fs-h2);
+}
+.lf-prov-kv small {
+  font-size: 12px;
+  color: var(--label3);
+}
+.lf-review {
+  display: flex;
+  gap: 6px;
+  margin: var(--sp-2) 0 0 30px;
+  font-size: var(--fs-small);
+  color: var(--label2);
+}
+.lf-review svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--label3);
+}
+.lf-review small {
+  display: block;
+  color: var(--label3);
+  font-size: 12px;
+}
+
+/* ---------- 预约 ---------- */
+.lf-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.lf-days {
+  display: flex;
+  gap: var(--sp-2);
+  overflow-x: auto;
+  padding: 0 var(--sp-4);
+}
+.lf-days button {
+  flex: none;
+  width: 64px;
+  height: 58px;
+  border-radius: var(--r-m);
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    transform 0.12s;
+}
+.lf-days button b {
+  font-size: var(--fs-sub);
+}
+.lf-days button small {
+  font-size: 12px;
+  color: var(--label3);
+}
+.lf-days button.on {
+  background: var(--brand);
+  color: #fff;
+}
+.lf-days button.on small {
+  color: rgba(255, 255, 255, 0.8);
+}
+.lf-days button:disabled {
+  opacity: 0.45;
+}
+.lf-hours {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--sp-2);
+  margin: 0 var(--sp-4);
+  animation: lf-rise 0.3s var(--ease-out) both;
+}
+.lf-hours button {
+  height: 54px;
+  border-radius: var(--r-m);
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    transform 0.12s;
+}
+.lf-hours button:active:not(:disabled),
+.lf-days button:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.lf-hours button b {
+  font-size: var(--fs-sub);
+  font-weight: 600;
+}
+.lf-hours button small {
+  font-size: 11px;
+  color: var(--green);
+}
+.lf-hours button:disabled {
+  background: var(--fill);
+  color: var(--label3);
+}
+.lf-hours button:disabled small {
+  color: var(--label3);
+}
+.lf-hours button.on {
+  background: var(--brand);
+  color: #fff;
+}
+.lf-hours button.on small {
+  color: rgba(255, 255, 255, 0.85);
+}
+.lf-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: var(--sp-4);
+}
+.lf-facts div {
+  display: flex;
+  gap: var(--sp-3);
+  font-size: var(--fs-sub);
+}
+.lf-facts dt {
+  flex: none;
+  width: 36px;
+  color: var(--label3);
+}
+.lf-facts dd {
+  margin: 0;
+  color: var(--label);
+  line-height: 1.5;
+}
+.lf-facts dd small {
+  color: var(--label3);
+}
+.lf-no {
+  font-family: ui-monospace, monospace;
+  font-size: var(--fs-small);
+}
+.lf-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + var(--safe-b));
+  background: linear-gradient(to top, var(--bg) 70%, transparent);
+}
+.lf {
+  position: relative;
+}
+.lf-foot .r-btn {
+  gap: 6px;
+}
+.lf-acts {
+  display: flex;
+  gap: var(--sp-2);
+}
+.lf-acts .r-btn {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px;
+}
+
+/* ---------- 订单 ---------- */
+.lf-order {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.lf-chev {
+  color: var(--label3);
+  flex: none;
+}
+.lf-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.lf-late {
+  font-style: normal;
+  font-size: var(--fs-small);
+  color: var(--red);
+}
+.lf-steps {
+  list-style: none;
+  padding: var(--sp-3) var(--sp-4);
+  display: flex;
+  flex-direction: column;
+}
+.lf-steps li {
+  display: grid;
+  grid-template-columns: 18px 1fr auto;
+  align-items: center;
+  gap: var(--sp-2);
+  height: 34px;
+  position: relative;
+  color: var(--label3);
+}
+.lf-steps li i {
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--fill);
+  justify-self: center;
+}
+.lf-steps li + li::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: -12px;
+  height: 24px;
+  width: 2px;
+  background: var(--fill);
+}
+.lf-steps li.on {
+  color: var(--label);
+}
+.lf-steps li.on i,
+.lf-steps li.on::before {
+  background: var(--brand);
+}
+.lf-steps li.now i {
+  background: var(--card);
+  box-shadow: 0 0 0 2px var(--brand);
+  animation: lf-pulse 1.6s ease-in-out infinite;
+}
+@keyframes lf-pulse {
+  50% {
+    box-shadow: 0 0 0 5px var(--brand-t);
+  }
+}
+.lf-steps li b {
+  font-size: var(--fs-sub);
+  font-weight: 500;
+}
+.lf-steps li small {
+  font-size: var(--fs-small);
+}
+.lf-form-t {
+  display: block;
+  margin-bottom: var(--sp-3);
+  font-size: var(--fs-sub);
+}
+.lf-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.lf-reasons button {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  background: var(--fill);
+  font-size: var(--fs-sub);
+}
+.lf-reasons button.on {
+  background: var(--brand-t);
+  color: var(--brand);
+  font-weight: 600;
+}
+.lf-input {
+  width: 100%;
+  border: none;
+  border-radius: var(--r-m);
+  background: var(--fill);
+  padding: var(--sp-3);
+  font-size: var(--fs-body);
+  resize: none;
+  margin-bottom: var(--sp-3);
+}
+.lf-two {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+.lf-two .r-btn {
+  flex: 1;
+}
+.lf-rateb {
+  text-align: center;
+}
+.lf-stars {
+  border: none;
+  padding: 0;
+  margin: 0 0 var(--sp-2);
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.lf-stars button {
+  color: var(--fill);
+  transition:
+    color 0.15s,
+    transform 0.15s var(--ease-out);
+}
+.lf-stars button.on {
+  color: #faad14;
+  transform: scale(1.08);
+}
+.lf-stars button.on svg {
+  fill: currentColor;
+}

@@ -1,0 +1,155 @@
+# 相册智能搜索评测集（A4-34，D-120）：10 句居民会说的话，管家要拆成时间、人物、场景，再按条件找到对的照片。
+#
+# - today：评测时按这一天算「今年」「去年」；names：家里起过名字的人物；me：居民本人标了「这是我」的人物。
+# - photo：演示相册里的照片（拍摄日子按北京时间、照片里有谁、场景标签）。
+# - case：q 是居民的话，expect 是应拆出的条件（字段同提示词：years、months、festival、date_from、date_to、people、scenes），
+#   hits 是应找到的照片（photo 的 key）。
+#
+# 用在两处：backend/tests/test_album_search.py 用假模型（回 expect）和关键词拆法核对能找到 hits；
+# `python -m app.services.album eval-search` 让真模型（DeepSeek）拆，和 expect 比，出报告（要 DEEPSEEK_API_KEY）。
+
+today = "2026-11-11"
+names = ["外婆", "爸爸", "妈妈", "小宝"]
+me = "妈妈"
+
+[[photo]]
+key = "cny25-waipo"
+date = "2025-01-29"
+people = ["外婆", "小宝"]
+tags = ["节日", "聚餐"]
+
+[[photo]]
+key = "cny25-home"
+date = "2025-02-02"
+people = ["爸爸", "小宝"]
+tags = ["节日"]
+
+[[photo]]
+key = "cny24-waipo"
+date = "2024-02-11"
+people = ["外婆"]
+tags = ["节日"]
+
+[[photo]]
+key = "cny23-waipo"
+date = "2023-01-22"
+people = ["外婆"]
+tags = ["聚餐"]
+
+[[photo]]
+key = "trip25-sea"
+date = "2025-07-20"
+people = ["爸爸", "妈妈", "小宝"]
+tags = ["旅行", "风景", "合影"]
+
+[[photo]]
+key = "bday26"
+date = "2026-03-08"
+people = ["小宝"]
+tags = ["生日", "孩子"]
+
+[[photo]]
+key = "dog26"
+date = "2026-05-01"
+people = []
+tags = ["宠物"]
+
+[[photo]]
+key = "mid25"
+date = "2025-10-06"
+people = ["外婆", "爸爸"]
+tags = ["聚餐"]
+
+[[photo]]
+key = "nd25"
+date = "2025-10-03"
+people = ["妈妈"]
+tags = ["旅行"]
+
+[[photo]]
+key = "run26"
+date = "2026-09-12"
+people = ["爸爸"]
+tags = ["运动"]
+
+[[photo]]
+key = "me26"
+date = "2026-10-02"
+people = ["妈妈"]
+tags = ["自拍"]
+
+[[case]]
+q = "去年春节在外婆家的照片"
+hits = ["cny25-waipo"]
+[case.expect]
+years = [2025]
+festival = "春节"
+people = ["外婆"]
+
+[[case]]
+q = "前年过年的照片"
+hits = ["cny24-waipo"]
+[case.expect]
+years = [2024]
+festival = "春节"
+
+[[case]]
+q = "小宝的生日照片"
+hits = ["bday26"]
+[case.expect]
+people = ["小宝"]
+scenes = ["生日"]
+
+[[case]]
+q = "去年夏天去海边旅游"
+hits = ["trip25-sea"]
+[case.expect]
+years = [2025]
+months = [6, 7, 8]
+scenes = ["旅行"]
+
+[[case]]
+q = "家里狗狗的照片"
+hits = ["dog26"]
+[case.expect]
+scenes = ["宠物"]
+
+[[case]]
+q = "去年中秋和外婆吃饭"
+hits = ["mid25"]
+[case.expect]
+years = [2025]
+festival = "中秋"
+people = ["外婆"]
+scenes = ["聚餐"]
+
+[[case]]
+q = "去年国庆出去玩"
+hits = ["nd25"]
+[case.expect]
+years = [2025]
+festival = "国庆"
+scenes = ["旅行"]
+
+[[case]]
+q = "爸爸跑步的照片"
+hits = ["run26"]
+[case.expect]
+people = ["爸爸"]
+scenes = ["运动"]
+
+[[case]]
+q = "我今年国庆的自拍"
+hits = ["me26"]
+[case.expect]
+years = [2026]
+festival = "国庆"
+people = ["我"]
+scenes = ["自拍"]
+
+[[case]]
+q = "2025年7月的照片"
+hits = ["trip25-sea"]
+[case.expect]
+years = [2025]
+months = [7]

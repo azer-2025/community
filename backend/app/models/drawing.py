@@ -5,7 +5,8 @@
 原照片 30 天后删除、作品保存 1 年（D-203），到期删除由定时任务按 created_at 做。
 作品文件都带「AI 生成」标识（A2-63、B3-34），labeled 记这件作品的文件是不是已经加过（之前存的由 relabel 命令补）。
 冲印单（B3-35、B3-36）：一件作品印一种尺寸若干张，付款走 A 的支付（services/payments.py，业务类型 print），
-付好后冲印商印、送小区驿站，驿站员登记到站（生成取件码）和取件。
+付好后冲印商接单、印、送小区驿站，驿站员登记到站（生成取件码，同时在快递驿站登记一件包裹，D-233）和取件。
+作品状态多一个 blocked 没通过审核（B4-65）：照片或画出来的作品识图审核不通过，error 里是给居民看的原因。
 """
 
 from datetime import datetime
@@ -58,6 +59,8 @@ class PrintOrder(Base):
     pickup_code: Mapped[str] = mapped_column(String(8), default="")  # 到驿站时生成
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
     paid_at: Mapped[datetime | None] = mapped_column(DateTime)
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime)  # 冲印商接单（B4-64）
+    accepted_by: Mapped[int | None] = mapped_column(ForeignKey("staff.id"))
     printed_at: Mapped[datetime | None] = mapped_column(DateTime)
     printed_by: Mapped[int | None] = mapped_column(ForeignKey("staff.id"))
     arrived_at: Mapped[datetime | None] = mapped_column(DateTime)

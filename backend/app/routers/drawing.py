@@ -125,6 +125,10 @@ def create_work(body: WorkIn, me: Resident = Depends(current_resident), db: Sess
         text = text or template.greetings[0]
         if len(text) > GREETING_MAX:
             raise HTTPException(400, f"祝福语不能超过 {GREETING_MAX} 个字")
+        try:
+            drawing.check_greeting(text)  # 内容安全（B4-65）：违禁词不让提交
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
     _check_quota(db, me, kind)
     if not DASHSCOPE_API_KEY:
         raise HTTPException(503, "AI 绘画暂时不能用，请稍后再试")
@@ -303,7 +307,7 @@ def admin_prints(
     staff: Staff = Depends(print_staff),
     db: Session = Depends(get_db),
 ):
-    """冲印单列表（不含待支付、已取消）。冲印商默认看待冲印，驿站员看送驿站中、待取件；counts 是各状态的单数。"""
+    """冲印单列表（不含待支付、已取消）。冲印商默认看待接单、冲印中，驿站员看送驿站中、待取件；counts 是各状态的单数。"""
     shown = [k for k in PRINT_STATUS if k not in ("unpaid", "closed")]
     if status and status not in shown:
         raise HTTPException(400, "没有这个状态")
@@ -348,7 +352,8 @@ def admin_print_file(print_id: int, staff: Staff = Depends(print_staff), db: Ses
 
 @router.post("/admin/prints/{print_id}/next")
 def admin_print_next(print_id: int, staff: Staff = Depends(print_staff), db: Session = Depends(get_db)):
-    """冲印单往下走一步：冲印商「印好了，送驿站」，驿站员「已到驿站」（生成取件码）、「居民已取件」。"""
+    """冲印单往下走一步：冲印商「接单」「印好了，送驿站」，驿站员「已到驿站」（生成取件码、驿站登记包裹）、「居民已取件」。
+    接单、到驿站、取件时给居民发通知（B4-64）。"""
     order = db.get(PrintOrder, print_id)
     if order is None or order.status in ("unpaid", "closed"):
         raise HTTPException(404, "没有这张冲印单")

@@ -53,3 +53,48 @@ def test_sources_match_policy_doc():
 def test_import_limit():
     table = {row[0]: row[1] for row in DOC.table("导入")}
     assert table["文件大小"] == f"{rules.IMPORT_MAX_MB} MB"
+
+
+# ---------- 惠民政策助手（D-231） ----------
+
+
+def test_profile_fields():
+    table = {row[0]: row[1] for row in DOC.table("画像授权字段")}
+    assert table == rules.PROFILE_FIELDS
+    matching = [k for k, v in rules.PROFILE_FIELDS.items() if "比对" in v]
+    assert matching == list(rules.FIELDS["居民"])  # 比对用的就是居民条件字段，一个不多一个不少
+    assert set(rules.FILL_ONLY) == {"姓名", "联系电话", "住址"}
+
+
+def test_match_results():
+    assert {row[0]: row[1] for row in DOC.table("匹配结果")} == rules.MATCH_RESULTS
+    assert set(rules.RECOMMEND) | set(rules.PUSH_RESULTS) <= set(rules.MATCH_RESULTS)
+
+
+def test_materials():
+    assert tuple(row[0] for row in DOC.table("材料清单")) == rules.MATERIAL_ALWAYS
+    assert {row[0]: row[1] for row in DOC.table("按情况要的材料")} == rules.MATERIAL_SITUATIONS
+    assert set(rules.NONLOCAL) <= set(rules.FIELDS["居民"]["户籍"].options)
+
+
+def test_forms():
+    assert {row[0]: split(row[1]) for row in DOC.table("申请表")} == rules.FORMS
+
+
+def test_application_status():
+    table = {row[0]: row[1] for row in DOC.table("申请状态")}
+    assert tuple(table) == rules.APPLICATION_STATUS
+    assert tuple(k for k, v in table.items() if v == "不提醒") == rules.APPLICATION_DONE
+
+
+def test_link_check():
+    assert tuple(row[0] for row in DOC.table("链接巡检")) == rules.LINK_RESULTS
+    text = DOC.section("链接巡检")
+    assert f"每 {rules.LINK_CHECK_DAYS} 天查一次" in text and f"超时 {rules.LINK_TIMEOUT_SECONDS} 秒" in text
+    assert f"连续 {rules.LINK_FAIL_WEEKS} 次失效" in text
+    for host in rules.LINK_NO_AUTO_HOSTS:
+        assert host in text
+
+
+def test_job_times():
+    assert {row[0]: row[1] for row in DOC.table("定时任务")} == rules.JOB_TIMES

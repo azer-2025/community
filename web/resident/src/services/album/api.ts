@@ -1,4 +1,5 @@
 import { ApiError, api } from '../../api/client';
+import type { Payment } from '../../pay/api';
 
 /** 相册接口（backend/app/routers/album.py）。时间都是带 +08:00 的北京时间。 */
 
@@ -107,7 +108,7 @@ export const mergePerson = (id: number, into: number) =>
 export const notThisPerson = (id: number, photoId: number) =>
   api<{ ok: boolean }>(`/api/album/people/${id}/photos/${photoId}`, { method: 'DELETE' });
 export const getScenes = () => api<{ items: Scene[]; waiting: number }>('/api/album/tags');
-export const getPhoto = (id: string) => api<PhotoDetail>(`/api/album/photos/${id}`);
+export const getPhoto = (id: string) => api<PhotoDetail & PhotoMore>(`/api/album/photos/${id}`);
 
 interface UploadForm {
   id: number;
@@ -150,3 +151,137 @@ export function formatTime(iso: string, withTime = true) {
   const date = `${y}年${Number(m)}月${Number(d)}日`;
   return withTime ? `${date} ${hh}:${mm}` : date;
 }
+
+// ---- W4～W5（D-120）：回收站、修复上色、搜索、回忆视频、打包导出 ----
+
+export interface PhotoMore {
+  can_delete: boolean;
+  /** restore / colorize：这张是修复、上色出来的 */
+  fix_kind: string;
+  /** 修复出来的照片指回原照片（原照片删了是 null） */
+  source: { id: number; thumb: string } | null;
+  /** 原照片修复、上色出来的几张 */
+  derived: { id: number; kind: string; thumb: string }[];
+}
+
+export const deletePhoto = (id: number) => api<{ deleted: number }>(`/api/album/photos/${id}`, { method: 'DELETE' });
+
+export interface TrashPhoto extends Photo {
+  deleted_at: string;
+  deleted_by: string;
+  days_left: number;
+  can_restore: boolean;
+}
+export const getTrash = () => api<{ items: TrashPhoto[]; keep_days: number }>('/api/album/trash');
+export const restorePhotos = (ids: number[]) =>
+  api<{ restored: number }>('/api/album/trash/restore', { method: 'POST', json: { ids } });
+export const erasePhotos = (ids: number[]) =>
+  api<{ erased: number }>('/api/album/trash/erase', { method: 'POST', json: { ids } });
+
+export type FixKind = 'restore' | 'colorize';
+export const FIX_NAMES: Record<string, string> = { restore: '老照片修复', colorize: '黑白上色' };
+
+export interface FixQuota {
+  used: number;
+  limit: number;
+  left: number;
+  resets_on: string;
+  price_fen: number;
+  kinds: { key: FixKind; name: string }[];
+}
+export const getFixQuota = () => api<FixQuota>('/api/album/fix/quota');
+
+export interface FixPic {
+  id: number;
+  thumb: string;
+  url: string;
+}
+export interface Fix {
+  id: number;
+  kind: FixKind;
+  kind_name: string;
+  status: 'unpaid' | 'queued' | 'running' | 'done' | 'failed' | 'closed';
+  status_name: string;
+  free: boolean;
+  error: string;
+  source: FixPic | null;
+  result: FixPic | null;
+  pay: Payment | null;
+  created_at: string;
+  done_at: string | null;
+}
+export const startFix = (photoId: number, kind: FixKind) =>
+  api<Fix>(`/api/album/photos/${photoId}/fix`, { method: 'POST', json: { kind } });
+export const getFix = (id: string | number) => api<Fix>(`/api/album/fixes/${id}`);
+
+export interface SearchResult {
+  query: string;
+  /** llm 管家拆的 / keywords 按关键词拆的（没配大模型或没连上） */
+  by: 'llm' | 'keywords';
+  summary: string;
+  time: string;
+  people: { id: number; name: string }[];
+  scenes: string[];
+  notes: string[];
+  total: number;
+  items: Photo[];
+}
+export const searchPhotos = (q: string) => api<SearchResult>(`/api/album/search?q=${encodeURIComponent(q)}`);
+
+export interface Video {
+  id: number;
+  title: string;
+  year: number;
+  music: string;
+  music_name: string;
+  photo_count: number;
+  status: 'queued' | 'running' | 'done' | 'failed';
+  status_name: string;
+  /** 前面还有几段在排 */
+  ahead: number;
+  by: string;
+  error: string;
+  seconds: number;
+  size: number;
+  url: string | null;
+  cover: string | null;
+  created_at: string;
+  done_at: string | null;
+  share: { token: string; path: string; expires_at: string; expired: boolean } | null;
+  can_delete: boolean;
+  photos?: Photo[];
+}
+export interface VideoOptions {
+  years: { year: number; photos: number }[];
+  music: { key: string; name: string }[];
+  photos_min: number;
+  photos_max: number;
+  title_max: number;
+  seconds: number;
+  house: string;
+}
+export const getVideoOptions = () => api<VideoOptions>('/api/album/videos/options');
+export const pickVideoPhotos = (year: number) => api<{ items: Photo[] }>(`/api/album/videos/pick?year=${year}`);
+export const createVideo = (body: { year: number; title: string; music: string; photo_ids: number[] }) =>
+  api<Video>('/api/album/videos', { method: 'POST', json: body });
+export const getVideos = () => api<{ items: Video[] }>('/api/album/videos');
+export const getVideo = (id: string | number) => api<Video>(`/api/album/videos/${id}`);
+export const deleteVideo = (id: number) => api<{ ok: boolean }>(`/api/album/videos/${id}`, { method: 'DELETE' });
+export const shareVideo = (id: number) =>
+  api<NonNullable<Video['share']>>(`/api/album/videos/${id}/share`, { method: 'POST' });
+export const unshareVideo = (id: number) => api<{ ok: boolean }>(`/api/album/videos/${id}/share`, { method: 'DELETE' });
+
+export interface Export {
+  id: number;
+  status: 'queued' | 'running' | 'done' | 'failed' | 'expired';
+  photos: number;
+  size: number;
+  error: string;
+  created_at: string;
+  done_at: string | null;
+  expires_at: string | null;
+  url: string | null;
+}
+export const getExport = () => api<{ export: Export | null; photos: number }>('/api/album/export');
+export const startExport = () =>
+  api<{ export: Export | null; photos: number }>('/api/album/export', { method: 'POST' });

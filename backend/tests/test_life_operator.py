@@ -33,7 +33,11 @@ def fake_operator(request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content)
         if body["service"] == "开锁上门":
             return httpx.Response(400, json={"detail": "澍园小区还没有入驻的开锁换锁服务商，居民端下不了这个单"})
-        return httpx.Response(201, json={"no": "DD2611100001", "status": "dispatched", **body})
+        return httpx.Response(
+            201, json={"no": "DD2611100001", "status": "unpaid", "pay_info": {"to_pay": 150.0}, **body}
+        )
+    if path == "/api/open/orders":
+        return httpx.Response(200, json={"items": [], "params": dict(request.url.params)})
     if path == "/api/open/orders/DD0/urge":
         return httpx.Response(404, json={"detail": "没有这个订单"})
     if path == "/api/open/boom":
@@ -86,11 +90,14 @@ def test_order_carries_resident_from_token(c, me):
     # 居民是谁只看令牌，请求里塞的 resident_id 不管用
     assert (body["resident_id"], body["resident"], body["address"]) == (rid, name, label)
     assert body["community"] == OPERATOR_COMMUNITY and body["appointment_at"].startswith("2026-11-11T10:00:00")
+    # 先付款后派单（D-230）：运营端出待付款的单，中台按它算好的实付建支付单
+    assert body["pay_first"] is True and r.json()["pay"]["amount_fen"] == 15000
 
 
 def test_list_and_act_scoped_to_resident(c, me):
     rid, _, _, headers = me
-    assert c.get("/api/life/orders", headers=headers).json()["params"] == {"resident_id": str(rid)}
+    assert c.get("/api/life/orders", headers=headers).json()["items"] == []
+    assert dict(sent[-1].url.params) == {"resident_id": str(rid)}
     assert c.get("/api/life/orders/DD1", headers=headers).json()["params"] == {"resident_id": str(rid)}
     r = c.post("/api/life/orders/DD1/rate", json={"stars": 5, "reason": "很好"}, headers=headers)
     assert r.json()["path"] == "/api/open/orders/DD1/rate"

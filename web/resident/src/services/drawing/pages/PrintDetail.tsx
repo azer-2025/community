@@ -8,9 +8,10 @@ import { getPrint, type PrintOrder, type PrintStatus } from '../api';
 
 const POLL_MS = 15_000;
 
-/** 冲印单走到哪一步：付好 → 印好送驿站 → 到驿站 → 取走（状态名以接口返回为准，这里只排顺序和图标） */
+/** 冲印单走到哪一步：付好 → 接单 → 印好送驿站 → 到驿站 → 取走（状态名以接口返回为准，这里只排顺序和图标） */
 const STEPS: { status: PrintStatus; label: string; icon: typeof Check; at: keyof PrintOrder }[] = [
-  { status: 'paid', label: '已付款，等冲印', icon: Wallet, at: 'paid_at' },
+  { status: 'paid', label: '已付款，等冲印商接单', icon: Wallet, at: 'paid_at' },
+  { status: 'accepted', label: '冲印商接单了，正在印', icon: Printer, at: 'accepted_at' },
   { status: 'printed', label: '印好了，送驿站', icon: Truck, at: 'printed_at' },
   { status: 'arrived', label: '到驿站了，凭码取件', icon: Store, at: 'arrived_at' },
   { status: 'picked', label: '已取走', icon: Check, at: 'picked_at' },

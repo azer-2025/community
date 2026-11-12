@@ -168,3 +168,20 @@
 .pol-checks .no {
   color: var(--red);
 }
+
+/* 原文链接巡检（B3-48） */
+.pol-link-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.pol-url {
+  display: block;
+  max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted, #8a8f98);
+  text-decoration: none;
+}

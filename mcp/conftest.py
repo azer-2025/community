@@ -42,6 +42,7 @@ def backend_app():
     # app.config 在导入时读环境变量，必须先设好再导入 app
     os.environ["DATABASE_URL"] = f"sqlite:///{tempfile.mkdtemp()}/contract.db"
     os.environ["DEV_MODE"] = "1"
+    os.environ["JOBS_ENABLED"] = "0"  # 中台的定时任务不起线程（D-119）
     sys.path.insert(0, str(BACKEND_DIR))
 
     from alembic import command

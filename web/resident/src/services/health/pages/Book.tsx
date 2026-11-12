@@ -1,0 +1,308 @@
+import { Check, FileText } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import {
+  BASE,
+  book,
+  type Doctor,
+  dayText,
+  getDoctors,
+  getMeta,
+  getPeople,
+  getSlots,
+  makeSummary,
+  type Summary,
+  slotEnd,
+} from '../api';
+import { SummaryView, stagger, TopNote } from './parts';
+
+const WEEK = '日一二三四五六';
+
+/** 出诊时间说成一句话：周一、周三上午 · 周二下午 */
+function shiftText(d: Doctor) {
+  const halves = { am: [] as string[], pm: [] as string[] };
+  for (const s of d.shifts ?? []) halves[s.half].push(`周${WEEK[(s.weekday + 1) % 7]}`);
+  return [halves.am.length && `${halves.am.join('、')}上午`, halves.pm.length && `${halves.pm.join('、')}下午`]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+function works(d: Doctor, day: string) {
+  const [y, m, dd] = day.split('-').map(Number);
+  const weekday = (new Date(y, m - 1, dd).getDay() + 6) % 7; // 0 是周一，和后端一致
+  return (d.shifts ?? []).some((s) => s.weekday === weekday);
+}
+
+interface FromChat {
+  chatId: number | null;
+  history: { role: string; text: string }[];
+}
+
+/** 预约挂号（A4-42）：选给谁约、科室、医生、日期、时段；本人从症状自查过来的可以附上问诊摘要（A5-41） */
+export default function Book() {
+  const navigate = useNavigate();
+  const toast = useToast();
+  const [params] = useSearchParams();
+  const fromChat = (useLocation().state as FromChat | null) ?? null;
+  const [data, reload, error] = useLoad(() => Promise.all([getMeta(), getPeople(), getDoctors()]));
+  const [who, setWho] = useState<number | null>(null);
+  const [dept, setDept] = useState(params.get('dept') || '全科');
+  const [doctorId, setDoctorId] = useState<number | null>(null);
+  const [day, setDay] = useState('');
+  const autoDay = useRef(true);
+  const [at, setAt] = useState('');
+  const [note, setNote] = useState('');
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [summing, setSumming] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const doctors = data?.[2].doctors.filter((d) => d.dept === dept) ?? [];
+  const doctor = doctors.find((d) => d.id === doctorId) ?? doctors[0];
+  const days = data?.[2].days ?? [];
+  const [slots, , slotError] = useLoad(
+    () => (doctor && day ? getSlots(doctor.id, day) : Promise.resolve([])),
+    [doctor?.id, day],
+  );
+
+  // 换医生时选他出诊的第一天
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 只在换医生时重选日期，日期本身变了不重跑
+  useEffect(() => {
+    if (!doctor) return;
+    autoDay.current = true;
+    if (!day || !works(doctor, day)) setDay(days.find((d) => works(doctor, d)) ?? '');
+    setAt('');
+  }, [doctor?.id]);
+
+  // 自动选的那天号都约不了（今天晚了、约满了），往后挪到下一个出诊日；居民自己点的日期不挪
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 只看这一天的号加载完
+  useEffect(() => {
+    if (!doctor || !slots || !autoDay.current || slots.some((s) => s.open)) return;
+    const next = days.find((d) => d > day && works(doctor, d));
+    if (next) setDay(next);
+    else autoDay.current = false;
+  }, [slots]);
+
+  if (error) return <ErrorState message={error} onRetry={reload} />;
+  if (!data) {
+    return (
+      <div className="r-page hl-page">
+        <NavBar title="预约挂号" />
+        <Loading />
+      </div>
+    );
+  }
+  const [meta, people] = data;
+  const me = people.find((p) => p.me);
+  const patient = people.find((p) => p.id === who) ?? me;
+  const forSelf = !patient || patient.me;
+  const canAttach = forSelf && fromChat && (fromChat.chatId || fromChat.history.length > 0);
+
+  const attach = async () => {
+    if (!fromChat) return;
+    setSumming(true);
+    try {
+      const r = await makeSummary(fromChat.chatId, fromChat.history);
+      setSummary(r.summary);
+    } catch (e) {
+      toast((e as Error).message, 'err');
+    } finally {
+      setSumming(false);
+    }
+  };
+
+  const submit = async () => {
+    if (!doctor || !day || !at) return;
+    setBusy(true);
+    try {
+      await book({
+        resident_id: forSelf ? undefined : patient?.id,
+        doctor_id: doctor.id,
+        day,
+        at,
+        note,
+        summary: forSelf ? summary : null,
+      });
+      toast('约好了，中心确认后会告诉您');
+      navigate(`${BASE}/appts`, { replace: true });
+    } catch (e) {
+      toast((e as Error).message, 'err');
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="r-page hl-page">
+      <NavBar title="预约挂号" />
+      <div className="r-scroll hl-scroll hl-book">
+        <TopNote text={`只能约${meta.center}的号，提交后中心在工作时间 2 小时内确认`} />
+
+        {people.length > 1 && (
+          <section className="hl-sec hl-in" style={stagger(0)}>
+            <h3>给谁约</h3>
+            <div className="hl-pills">
+              {people.map((p) => (
+                <button
+                  type="button"
+                  key={p.id}
+                  className={(patient?.id === p.id ? 'on' : '') || undefined}
+                  onClick={() => {
+                    setWho(p.id);
+                    if (!p.me) setSummary(null);
+                  }}
+                >
+                  {p.me ? '我自己' : p.name}
+                  {p.kind === 'authorized' && <small>授权家属</small>}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section className="hl-sec hl-in" style={stagger(1)}>
+          <h3>科室</h3>
+          <div className="hl-pills">
+            {meta.depts.map((d) => (
+              <button
+                type="button"
+                key={d}
+                className={(d === dept ? 'on' : '') || undefined}
+                onClick={() => {
+                  setDept(d);
+                  setDoctorId(null);
+                }}
+              >
+                {d}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="hl-sec hl-in" style={stagger(2)}>
+          <h3>医生</h3>
+          <div className="hl-docs">
+            {doctors.map((d) => (
+              <button
+                type="button"
+                key={d.id}
+                className={`hl-doc${doctor?.id === d.id ? ' on' : ''}`}
+                onClick={() => setDoctorId(d.id)}
+              >
+                <span className="hl-doc-av" aria-hidden>
+                  {d.name.slice(0, 1)}
+                </span>
+                <span className="hl-doc-tx">
+                  <b>
+                    {d.name} <small>{d.title}</small>
+                    {d.family && <em>家庭医生</em>}
+                  </b>
+                  <small>擅长：{d.good_at}</small>
+                  <small>出诊：{shiftText(d)}</small>
+                </span>
+                {doctor?.id === d.id && <Check size={18} className="hl-doc-ok" />}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {doctor && (
+          <section className="hl-sec hl-in" style={stagger(3)}>
+            <h3>日期</h3>
+            <div className="hl-days">
+              {days.map((d) => (
+                <button
+                  type="button"
+                  key={d}
+                  disabled={!works(doctor, d)}
+                  className={(d === day ? 'on' : '') || undefined}
+                  onClick={() => {
+                    autoDay.current = false;
+                    setDay(d);
+                    setAt('');
+                  }}
+                >
+                  <small>{dayText(d, true)}</small>
+                  <b>{Number(d.slice(8))}</b>
+                </button>
+              ))}
+            </div>
+            <h3>时段</h3>
+            {slotError ? (
+              <p className="hl-err">{slotError}</p>
+            ) : !day ? (
+              <p className="hl-muted">这周{doctor.name}医生没有出诊</p>
+            ) : !slots ? (
+              <Loading variant="spinner" />
+            ) : (
+              <div className="hl-slots">
+                {slots.map((s) => (
+                  <button
+                    type="button"
+                    key={s.at}
+                    disabled={!s.open}
+                    className={(s.at === at ? 'on' : '') || undefined}
+                    onClick={() => setAt(s.at)}
+                  >
+                    {s.at}
+                    <small>{s.left === 0 ? '约满' : s.open ? `余 ${s.left}` : '太近'}</small>
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        <section className="hl-sec hl-in" style={stagger(4)}>
+          <h3>想跟医生说的（可不填）</h3>
+          <textarea
+            className="hl-note"
+            rows={2}
+            maxLength={200}
+            value={note}
+            placeholder="如：想顺便量个血压、上次的药快吃完了"
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </section>
+
+        {canAttach && (
+          <section className="hl-sec hl-in" style={stagger(5)}>
+            <h3>问诊摘要</h3>
+            {summary ? (
+              <div className="hl-sum-card">
+                <SummaryView summary={summary} />
+                <p className="hl-muted">AI 生成，随预约一起交给医生。不想交可以去掉。</p>
+                <Button kind="ghost" onClick={() => setSummary(null)}>
+                  不附摘要
+                </Button>
+              </div>
+            ) : (
+              <Button kind="ghost" block loading={summing} onClick={attach}>
+                <FileText size={18} />
+                把刚才的问诊整理成摘要，附给医生
+              </Button>
+            )}
+          </section>
+        )}
+      </div>
+      <div className="hl-bar">
+        <span>
+          {doctor && day && at ? (
+            <>
+              <b>
+                {dayText(day)} {at}–{slotEnd(at)}
+              </b>
+              <small>
+                {doctor.dept} · {doctor.name}医生{patient && !patient.me ? ` · 给${patient.name}约` : ''}
+              </small>
+            </>
+          ) : (
+            <small>选好医生、日期和时段</small>
+          )}
+        </span>
+        <Button loading={busy} disabled={!doctor || !day || !at} onClick={submit}>
+          提交预约
+        </Button>
+      </div>
+    </div>
+  );
+}

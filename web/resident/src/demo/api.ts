@@ -53,55 +53,10 @@ export interface DemoParcel {
   out_at: string | null;
 }
 
-/** 居民政策（B 的惠民政策库，backend/app/serial/policy.py 的 policy_detail） */
-export interface DemoPolicy {
-  id: number;
-  code: string;
-  name: string;
-  topic: string;
-  summary: string;
-  region: string;
-  amount: number | null;
-  payout: string;
-  status: string;
-  url: string;
-  eligibility: string;
-  exclusive: string;
-  benefit: string;
-  time_limit: string;
-  apply_from: string | null;
-  apply_to: string | null;
-  effective_to: string | null;
-  issuer: string;
-  doc_no: string;
-  condition_rows: { group_no: string; field: string; op: string; value: string; note: string }[];
-  material_rows: { name: string; copies: string; note: string; needed_when: string }[];
-  channel_rows: { mode: string; name: string; address: string; phone: string }[];
-}
-
-/** 生活助手（D-115）：服务、单价、订单都在运营端，中台 /api/life/* 校验居民身份后转调 */
-export interface LifeService {
-  service: string;
-  category: string;
-  /** 平台统一价（元），按运营端此刻生效的价目 */
-  price: number;
-  unit: string;
-  /** 标准服务时长（分钟） */
-  minutes: number;
-  /** false：还没有服务商入驻覆盖本小区，下不了单 */
-  available: boolean;
-  providers: { name: string; rating: number }[];
-  /** 这位居民下单能享受的优惠（会员折扣和券取省得多的，D-212）；没有优惠为 null */
-  offer: { off: number; note: string; label: string; pay: number } | null;
-}
-
-export interface LifeCatalog {
-  community: string;
-  categories: string[];
-  items: LifeService[];
-}
-
 export type LifeAct = 'cancel' | 'urge' | 'check' | 'rate' | 'complain';
+
+/** 订单还在走流程（没完成、没取消）：首页抽屉、我的页按这个数「进行中」 */
+export const LIFE_ACTIVE = new Set(['unpaid', 'created', 'dispatched', 'accepted', 'serving', 'finished', 'checked']);
 
 export interface LifeOrder {
   no: string;
@@ -132,31 +87,6 @@ export interface LifeOrder {
   complaint: { status: string; status_text: string } | null;
 }
 
-export type LifeSort = 'default' | 'price_asc' | 'price_desc';
-
-/** 生活助手 · 我的会员权益和券（D-212）：运营端按居民账户算 */
-export interface LifeBenefits {
-  /** 运营端的居民账户号 */
-  account: string;
-  level: string;
-  level_name: string;
-  /** 今天有效的会员期：金卡 / 银卡 / 金卡体验卡 / 银发关怀 */
-  cards: { level: string; name: string; discount: number; categories: string[]; end_on: string }[];
-  /** issued 推给我、还没领 / claimed 领了、下单自动用 */
-  coupons: {
-    id: number;
-    status: 'issued' | 'claimed';
-    name: string;
-    kind: string;
-    kind_text: string;
-    /** 券面大字：¥15 / 8.5折 / 金卡 */
-    face: string;
-    rule: string;
-    /** issued：活动最后一天（日期）；claimed：用到什么时候（时间） */
-    until: string;
-  }[];
-}
-
 /** 居民意见反馈（D-115，docs/rules/feedback.md）：存在中台，运营端拉去处理 */
 export interface NewFeedback {
   /** chat 对话里点「回答不对」/ settings 设置页「反馈问题」 */
@@ -173,19 +103,7 @@ export const demoApi = {
   home: () => api<DemoHome>('/api/dev/demo/home'),
   tickets: () => api<DemoTickets>('/api/dev/demo/tickets'),
   parcels: () => api<{ items: DemoParcel[] }>('/api/dev/demo/parcels'),
-  policies: () => api<{ items: DemoPolicy[] }>('/api/dev/demo/policies'),
-  lifeServices: () => api<LifeCatalog>('/api/life/services'),
-  lifeBenefits: () => api<LifeBenefits>('/api/life/benefits'),
-  lifeClaim: (id: number) => api<LifeBenefits>(`/api/life/coupons/${id}/claim`, { method: 'POST' }),
   lifeOrders: () => api<{ items: LifeOrder[] }>('/api/life/orders'),
-  lifeOrder: (no: string) => api<LifeOrder>(`/api/life/orders/${no}`),
-  lifeBook: (service: string, appointmentAt: Date) =>
-    api<LifeOrder>('/api/life/orders', {
-      method: 'POST',
-      json: { service, appointment_at: appointmentAt.toISOString() },
-    }),
-  lifeAct: (no: string, act: LifeAct, body: { reason?: string; passed?: boolean; stars?: number } = {}) =>
-    api<LifeOrder>(`/api/life/orders/${no}/${act}`, { method: 'POST', json: body }),
   feedbackMeta: () => api<{ tags: Record<string, string>; content_max: number }>('/api/feedback/meta'),
   feedback: (body: NewFeedback) => api<{ id: number }>('/api/feedback', { method: 'POST', json: body }),
   newTicket: (body: NewTicket) => api<DemoTicket>('/api/dev/demo/tickets', { method: 'POST', json: body }),

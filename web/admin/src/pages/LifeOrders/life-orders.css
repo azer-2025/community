@@ -1,0 +1,111 @@
+/* 生活服务订单（B4-36、B5-41、B4-35，D-230） */
+.lo-tabs {
+  margin-bottom: 12px;
+}
+.lo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  overflow-x: auto;
+}
+.lo-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.lo-late {
+  color: var(--red, #d70015);
+  margin-top: 2px;
+}
+.lo-kv {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+}
+.lo-kv span {
+  color: var(--label3, #86868b);
+}
+.lo-kv b {
+  font-weight: 500;
+}
+.lo-app {
+  font-style: normal;
+  margin-left: 8px;
+  font-size: 12px;
+  color: var(--brand, #3370ff);
+  background: var(--brand-t, #ebf1ff);
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+.lo-tl {
+  list-style: none;
+  padding: 0 0 0 14px;
+  margin: 0;
+  border-left: 2px solid var(--sep, #e5e5ea);
+}
+.lo-tl li {
+  position: relative;
+  padding: 0 0 12px 8px;
+  display: flex;
+  flex-direction: column;
+}
+.lo-tl li::before {
+  content: '';
+  position: absolute;
+  left: -21px;
+  top: 6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--brand, #3370ff);
+}
+.lo-tl p {
+  margin: 2px 0 0;
+}
+.lo-tickets {
+  display: flex;
+  flex-direction: column;
+}
+.lo-ticket {
+  padding: 14px 16px;
+  border-top: 1px solid var(--sep, #e5e5ea);
+}
+.lo-ticket:first-child {
+  border-top: none;
+}
+.lo-ticket.todo {
+  background: #fffaf2;
+}
+.lo-ticket-h {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lo-ticket-h .btn {
+  margin-left: auto;
+}
+.lo-ticket p {
+  margin: 6px 0 0;
+}
+.lo-result {
+  color: var(--green, #1f7a36);
+}
+.lo-text {
+  width: 100%;
+  margin: 12px 0 16px;
+  resize: vertical;
+}
+.lo-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.lo-note {
+  padding: 12px 16px 0;
+}

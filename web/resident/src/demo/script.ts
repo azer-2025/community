@@ -1,3 +1,4 @@
+import type { SkillId } from './skills';
 /**
  * 演示剧本：对话还没接家庭管家智能体（B3-12），这里按居民说的话挑一段预设回复。
  * 只有「一键报修 → 确认」是真的：调 dev_demo 接口建单，后台工单池马上能看到。
@@ -123,14 +124,14 @@ const POLICY: Reply = {
   text:
     '社区把居民能申请的补贴和优惠整理成了**惠民政策**，每条都写清了谁能领、领多少、要带什么、去哪办，' +
     '比如高龄津贴、医保、助残、育儿这些。你家能领哪几条，我之后能按家里情况帮你逐条对一遍。',
-  link: { to: '/demo/policy', title: '惠民政策', sub: '按主题分好，点开看条件和材料', tone: 'yellow', icon: 'policy' },
+  link: { to: '/s/policy/', title: '惠民政策', sub: '按主题分好，点开看条件和材料', tone: 'yellow', icon: 'policy' },
 };
 
 const LIFE: Reply = {
   text:
     '保洁、家电维修、搬家、洗衣都能在**生活助手**里找。价格是服务商在物业备案的价目，同一个项目几家放在一起，' +
     '可以按价格排一排再挑。',
-  link: { to: '/demo/life', title: '生活助手', sub: '保洁 · 家电维修 · 搬家 · 洗衣', tone: 'orange', icon: 'life' },
+  link: { to: '/s/life/', title: '生活助手', sub: '保洁 · 家电维修 · 搬家 · 洗衣', tone: 'orange', icon: 'life' },
 };
 
 const FALLBACK: Reply = {
@@ -152,12 +153,13 @@ export function replyFor(text: string, hasPhoto: boolean): Reply {
   return FALLBACK;
 }
 
+/** 输入框上方的快捷按钮。label 是按钮上的字，text 是点了替居民说的那句话，skill 是它属于哪个技能（技能关了按钮就不出现） */
 export const SUGGESTIONS = [
-  { icon: 'camera', text: '拍一下，帮我看看哪里漏水' },
-  { icon: 'water', text: '楼下超市送两桶水上来' },
-  { icon: 'users', text: '帮我妈约下周的社区体检' },
-  { icon: 'images', text: '看看家里最近拍的照片' },
-  { icon: 'package', text: '我有快递到了吗' },
-  { icon: 'coins', text: '我家能领哪些补贴' },
-  { icon: 'broom', text: '想找人来做个深度保洁' },
-] as const;
+  { icon: 'camera', label: '拍照报修', skill: 'property', text: '拍一下，帮我看看哪里漏水' },
+  { icon: 'package', label: '查快递', skill: 'property', text: '我有快递到了吗' },
+  { icon: 'broom', label: '找保洁', skill: 'life', text: '想找人来做个深度保洁' },
+  { icon: 'coins', label: '领补贴', skill: 'policy', text: '我家能领哪些补贴' },
+  { icon: 'images', label: '家庭相册', skill: 'album', text: '看看家里最近拍的照片' },
+  { icon: 'water', label: '送水上门', skill: 'life', text: '楼下超市送两桶水上来' },
+  { icon: 'users', label: '约体检', skill: 'health', text: '帮我妈约下周的社区体检' },
+] as const satisfies readonly { icon: string; label: string; skill: SkillId; text: string }[];

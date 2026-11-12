@@ -81,3 +81,14 @@ docker run --rm -v hys-community_face-models:/m -v "$PWD":/src alpine cp /src/de
 - 现在测试服务器上浏览器直连 8100，记到的就是用户的真实 IP，不用配置。
 - 以后后台前面加了 nginx 等转发服务器：在 `.env` 里填 `FORWARDED_ALLOW_IPS=<转发服务器连中台的地址>`（容器里看到的地址，一般是 Docker 网桥网关，如 `172.17.0.1`），重新部署。uvicorn 只信任这个地址发来的 `X-Forwarded-For`，不填就记成转发服务器的地址。
 - 后台端口还直接对公网时不要填，更不要填 `*`：谁都能在请求头里写一个假 IP。
+
+## 邻里社区、附近商圈的演示照片（D-118）
+
+演示帖子、店铺的照片是 AI 生成的，不进仓库，测试服务器上放在 `backend/data/demo-photos/`（容器里 `/app/backend/data/demo-photos`，即 `DEMO_PHOTOS_DIR` 的默认值）。已有数据的库补灌：
+
+```bash
+docker compose cp demo-photos app:/app/backend/data/demo-photos
+docker compose exec -T -w /app/backend -e PYTHONPATH=/app/backend app python -m app.seed.nearby
+```
+
+两个域都没有数据时才灌，重复跑不会重复灌。目录不在时只灌求助和不带照片的店铺。

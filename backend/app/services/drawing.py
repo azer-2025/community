@@ -13,8 +13,13 @@
 - 画作变动画（B3-32）：孩子的画用万相图生视频出 5 秒 MP4，动法在 agents/drawing/animate-motions.toml，封面取第一帧。
 - 所有作品都带「AI 生成」标识（B3-34）：图片、视频上看得见的标识和文件里的隐式标识都由 A 的 app/ai/label.py 加。
 - 分享（B3-33）：作品生成一个随机分享码，`/drawing/share/<分享码>` 不用登录能看这一件。
-- 冲印（B3-35、B3-36）：居民选尺寸数量下单，付款走 A 的支付（services/payments.py，业务类型 print），付好后
-  冲印商、驿站员在后台按 rules/drawing.py 的 PRINT_FLOW 一步步往下推。
+- 冲印（B3-35、B3-36、B4-64）：居民选尺寸数量下单，付款走 A 的支付（services/payments.py，业务类型 print），付好后
+  冲印商、驿站员在后台按 rules/drawing.py 的 PRINT_FLOW 一步步往下推：接单 → 印好送驿站 → 到驿站 → 取件。
+  到驿站时同时在快递驿站登记一件包裹（取件码同一个，和待取的快递不重复），取件时包裹跟着记已取（D-233）；
+  接单、到驿站、取件按 PRINT_NOTIFY 给居民发通知（services/notify.py）。
+- 内容安全（B4-65，D-233）：贺卡祝福语提交时查违禁词（rules/drawing.py 的 GREETING_BANNED）；照片开画前、画出来的作品存之前
+  各让识图模型看一遍（app/ai/vision.py），不合适的作品记 blocked（没通过审核），不扣次数，原因给居民看。
+  识图出错时作品记失败，不放行。
 
 出样图（要 DASHSCOPE_API_KEY，backend/ 下运行，人像在 agents/drawing/samples/）：
 
@@ -39,33 +44,39 @@ from PIL import Image, ImageDraw, ImageOps, UnidentifiedImageError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..ai import client, image, label
+from ..ai import client, image, label, vision
 from ..config import AGENTS_DIR, BASE_DIR
 from ..db import SessionLocal
 from ..models.drawing import DrawingWork, PrintOrder
 from ..models.houses import Resident
+from ..models.parcels import Parcel
 from ..models.payments import PayOrder
 from ..models.staff import Staff
 from ..models.storage import UPLOAD_DONE, StoredFile
 from ..rules.drawing import (
     ANIMATE_RESOLUTION,
     CARD_ONLY_SIZES,
+    GREETING_BANNED,
     GREETING_MAX,
     KINDS,
     MONTHLY_FREE,
     PICKUP_CODE_DIGITS,
     PRINT_FLOW,
+    PRINT_NOTIFY,
+    PRINT_PARCEL_CARRIER,
+    PRINT_PARCEL_PREFIX,
     PRINT_QTY_MAX,
     PRINT_SIZES,
     PRINTABLE_KINDS,
     cost_of,
 )
+from ..rules.parcels import WAITING
 from ..schema import ensure_up_to_date
 from ..storage import client as storage
 from ..storage.buckets import BUCKETS
 from ..storage.kinds import KINDS as FILE_KINDS
 from ..timeutil import cn_day_start, cn_today, utcnow
-from . import household, payments
+from . import household, notify, payments
 
 STYLES_FILE = AGENTS_DIR / "drawing" / "avatar-styles.toml"
 TEMPLATES_FILE = AGENTS_DIR / "drawing" / "card-templates.toml"
@@ -217,6 +228,9 @@ def next_month(day: date) -> date:
     return date(day.year + day.month // 12, day.month % 12 + 1, 1)
 
 
+NOT_COUNTED = ("failed", "blocked")  # 不扣次数的状态：失败、没通过审核
+
+
 def quota(db: Session, resident: Resident, today: date | None = None) -> Quota:
     """同户（D-109 的住户组）本月已用次数：本月（北京时间）建的、没失败的作品的扣次数合计；排队中、生成中的先算上。"""
     today = today or cn_today()
@@ -225,7 +239,7 @@ def quota(db: Session, resident: Resident, today: date | None = None) -> Quota:
     used = db.scalar(
         select(func.coalesce(func.sum(DrawingWork.cost), 0)).where(
             DrawingWork.resident_id.in_(members),
-            DrawingWork.status != "failed",
+            DrawingWork.status.not_in(NOT_COUNTED),
             DrawingWork.created_at >= since,
         )
     )
@@ -438,6 +452,61 @@ def ahead_of(db: Session, work: DrawingWork) -> int:
     )
 
 
+# ---- 内容安全（B4-65） ----
+
+PHOTO_PROMPT = (
+    "这是居民上传来做卡通头像、节日贺卡或「孩子的画变动画」的照片。判断能不能拿来画："
+    "色情低俗、裸露、血腥暴力、毒品赌博等违法内容、政治人物或国家领导人、国旗国徽军警标志、"
+    "宗教极端、侮辱他人的都不能。普通的人像、孩子的画、风景都能。"
+    "只回一行：能用，或者「不能用：原因（10 个字以内）」。"
+)
+RESULT_PROMPT = (
+    "这是 AI 画出来、要给居民保存分享和冲印的作品。判断能不能给居民："
+    "色情低俗、裸露、血腥暴力、恐怖吓人、违法、政治人物或国家领导人、国旗国徽军警标志、侮辱性的都不能。"
+    "只回一行：能用，或者「不能用：原因（10 个字以内）」。"
+)
+REVIEW_SIDE = 1024  # 给识图模型看的图缩到长边 1024：判断够用，少花 token
+BLOCKED_PHOTO = "照片没通过审核"
+BLOCKED_RESULT = "画出来的作品没通过审核"
+
+
+class Blocked(Exception):
+    """照片或作品没通过审核。args[0] 是给居民看的一句话。"""
+
+
+def banned_in(text: str) -> list[str]:
+    """祝福语里命中的违禁词（GREETING_BANNED），按出现先后；大小写、空格不影响（「加 微 信」也算）。"""
+    plain = re.sub(r"\s", "", text).lower()
+    hits = [(plain.find(w.lower()), w) for words in GREETING_BANNED.values() for w in words if w.lower() in plain]
+    return [w for _, w in sorted(hits)]
+
+
+def check_greeting(text: str) -> None:
+    """贺卡祝福语查违禁词：命中抛 ValueError，告诉居民是哪几个词。"""
+    words = banned_in(text)
+    if words:
+        raise ValueError(f"祝福语里有不合适的词：{'、'.join(words)}，改一下再提交")
+
+
+def judge(http: httpx.Client, db: Session, img: Image.Image, prompt: str) -> str:
+    """识图模型看一张图：能用返回空串，不能用返回原因。模型出错（没密钥、超时、返回错误）照常抛出，由调用方记失败，不放行。"""
+    small = img.copy()
+    small.thumbnail((REVIEW_SIDE, REVIEW_SIDE))
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "review.jpg"
+        small.convert("RGB").save(path, "JPEG", quality=85)
+        answer = vision.describe(http, db, path, prompt, caller="drawing-review").text.strip()
+    if answer.startswith("不能"):
+        return answer.split("：", 1)[-1].strip(" 。") if "：" in answer else "内容不合适"
+    return ""
+
+
+def review(http: httpx.Client, db: Session, img: Image.Image, prompt: str, what: str) -> None:
+    reason = judge(http, db, img, prompt)
+    if reason:
+        raise Blocked(f"{what}：{reason}")
+
+
 # ---- 排队生成（B2-44） ----
 
 
@@ -463,26 +532,46 @@ def video_input(data: bytes, out: Path) -> Path:
     return out
 
 
+def video_cover(data: bytes) -> Image.Image:
+    """万相返回的视频的第一帧（审核用）。不是视频报 AiError，作品记为失败。"""
+    with tempfile.TemporaryDirectory() as tmp:
+        raw = Path(tmp) / "raw.mp4"
+        raw.write_bytes(data)
+        try:
+            frame = label.first_frame(raw)
+        except label.VideoError as e:
+            raise client.AiError("万相返回的结果不是视频") from e
+    return open_image(frame)
+
+
 def draw(db: Session, work: DrawingWork) -> None:
-    """画一件：读照片 → 万相（头像、贺卡用人像风格重绘，动画用图生视频）→ 加标识存结果。
-    万相、下载、存储出错记为失败（不扣次数），其他错误照常抛出。"""
+    """画一件：读照片 → 照片过审核 → 万相（头像、贺卡用人像风格重绘，动画用图生视频）→ 结果过审核 → 加标识存结果。
+    万相、识图、下载、存储出错记为失败（不扣次数）；没通过审核记 blocked（不扣次数，原因给居民看）；其他错误照常抛出。"""
     work.status = "running"
     db.commit()
     try:
         source = db.get(StoredFile, work.source_file_id)
         photo = read_bytes(source.key)
         with tempfile.TemporaryDirectory() as tmp, client.new_http() as http:
+            review(http, db, ImageOps.exif_transpose(open_image(photo)), PHOTO_PROMPT, BLOCKED_PHOTO)
             if work.kind == "animate":
                 path = video_input(photo, Path(tmp) / "drawing.jpg")
                 prompt = load_motions()[work.style].prompt
                 video = image.image_to_video(http, db, path, prompt, resolution=ANIMATE_RESOLUTION, caller="drawing")
-                store_video(db, work, fetch(http, video.url))
+                data = fetch(http, video.url)
+                review(http, db, video_cover(data), RESULT_PROMPT, BLOCKED_RESULT)
+                store_video(db, work, data)
             else:
                 path = Path(tmp) / f"photo.{FILE_KINDS[source.content_type].ext}"
                 path.write_bytes(photo)
                 result = image.style_repaint(http, db, path, style_index_of(work), caller="drawing")
-                store_result(db, work, fetch(http, result.urls[0]))
+                data = fetch(http, result.urls[0])
+                review(http, db, open_image(data), RESULT_PROMPT, BLOCKED_RESULT)
+                store_result(db, work, data)
         work.status = "done"
+    except Blocked as e:
+        db.rollback()
+        work.status, work.error = "blocked", str(e)[:1000]
     except (client.AiError, httpx.HTTPError, BotoCoreError, ClientError) as e:
         db.rollback()
         work.status, work.error = "failed", f"{type(e).__name__}: {e}"[:1000]
@@ -644,16 +733,71 @@ def _print_closed(db: Session, pay: PayOrder) -> None:
 
 
 def _pickup_code(db: Session) -> str:
-    """6 位取件码，和驿站里还没取走的冲印单不重复。"""
+    """6 位取件码，和驿站里还没取走的冲印单、快递都不重复（D-233：冲印件和快递在同一个驿站、同一排货架）。"""
     waiting = set(db.scalars(select(PrintOrder.pickup_code).where(PrintOrder.status == "arrived")))
+    waiting |= set(db.scalars(select(Parcel.pickup_code).where(Parcel.status == WAITING)))
     while True:
         code = f"{secrets.randbelow(10**PICKUP_CODE_DIGITS):0{PICKUP_CODE_DIGITS}d}"
         if code not in waiting:
             return code
 
 
+def parcel_no(order: PrintOrder) -> str:
+    """冲印件在快递驿站登记的运单号：HYSPRINT + 6 位冲印单号（快递单号规则里的 8～30 位字母数字）。"""
+    return f"{PRINT_PARCEL_PREFIX}{order.id:06d}"
+
+
+def _check_in(db: Session, order: PrintOrder, resident: Resident, staff: Staff, now: datetime) -> None:
+    """到驿站：在快递驿站登记一件待取的包裹，驿站员在「驿站」页当天的入库里也看得到，取件码同一个。"""
+    db.add(
+        Parcel(
+            tracking_no=parcel_no(order),
+            carrier=PRINT_PARCEL_CARRIER,
+            phone_tail=resident.phone[-4:],
+            house_id=order.house_id,
+            pickup_code=order.pickup_code,
+            status=WAITING,
+            source="manual",
+            in_at=now,
+            operator_id=staff.id,
+        )
+    )
+
+
+def _check_out(db: Session, order: PrintOrder, now: datetime) -> None:
+    parcel = db.scalars(select(Parcel).where(Parcel.tracking_no == parcel_no(order))).first()
+    if parcel is not None and parcel.status == WAITING:
+        parcel.status, parcel.out_at = "picked", now
+
+
+def _notify(db: Session, order: PrintOrder, resident: Resident) -> None:
+    """冲印单走到 PRINT_NOTIFY 里的状态时给下单居民发一条，点开到这张冲印单。"""
+    channels = PRINT_NOTIFY.get(order.status)
+    if not channels:
+        return
+    what = f"{PRINT_SIZES[order.size][0]} × {order.qty}"
+    title, body = {
+        "accepted": ("冲印商接单了", f"你的冲印单（{what}）冲印商已经接单，印好就送到小区驿站，到了会再告诉你。"),
+        "arrived": (
+            f"冲印照片到驿站了，取件码 {order.pickup_code}",
+            f"你的冲印单（{what}）已经到小区驿站，凭取件码 {order.pickup_code} 去取就行。",
+        ),
+        "picked": ("冲印照片已取走", f"驿站登记你的冲印单（{what}）已经取走了。如果不是你或家人取的，请联系驿站。"),
+    }[order.status]
+    notify.send(
+        db,
+        biz="drawing",
+        title=title,
+        body=body,
+        link=f"/s/drawing/prints/{order.id}",
+        channels=channels,
+        resident=resident,
+    )
+
+
 def advance(db: Session, order: PrintOrder, staff: Staff) -> PrintOrder:
-    """冲印单往下走一步（PRINT_FLOW）：冲印商「印好了」，驿站员「到驿站了」（生成取件码）、「取走了」。
+    """冲印单往下走一步（PRINT_FLOW）：冲印商「接单」「印好了」，驿站员「到驿站了」（生成取件码、快递驿站登记一件）、
+    「取走了」（包裹跟着记已取）；按 PRINT_NOTIFY 给居民发通知，和改状态同一个事务。
     不是这一步的角色（平台管理员除外）、已经到头的单抛 PermissionError / ValueError。"""
     step = PRINT_FLOW.get(order.status)
     if step is None:
@@ -662,13 +806,19 @@ def advance(db: Session, order: PrintOrder, staff: Staff) -> PrintOrder:
     if staff.role not in (role, "admin"):
         raise PermissionError("这一步不是你的角色来点")
     now = utcnow()
-    if nxt == "printed":
+    resident = db.get(Resident, order.resident_id)
+    if nxt == "accepted":
+        order.accepted_at, order.accepted_by = now, staff.id
+    elif nxt == "printed":
         order.printed_at, order.printed_by = now, staff.id
     elif nxt == "arrived":
         order.arrived_at, order.arrived_by, order.pickup_code = now, staff.id, _pickup_code(db)
+        _check_in(db, order, resident, staff, now)
     else:
         order.picked_at, order.picked_by = now, staff.id
+        _check_out(db, order, now)
     order.status = nxt
+    _notify(db, order, resident)
     db.commit()
     return order
 

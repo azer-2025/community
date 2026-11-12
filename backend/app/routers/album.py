@@ -3,32 +3,44 @@
 人物识别（A3-31～A3-35）：户主在同意页开启后本机识别人脸、聚成人物，可改名、合并、「这张不是 TA」、标「这是我」、
 删自己的人脸数据；户主关闭时全户清空。场景标签（A3-33）由千问看图打，时间线可按标签、人物筛。
 
+W4～W5（D-120）：回收站（A5-34）、修复与上色（A4-31～A4-33）、一句话搜索（A4-34，内部接口给相册 MCP，A4-35）、
+回忆视频与分享（A5-31～A5-33）、打包导出（A5-35）。
+
 上传一张照片三步：`POST /api/album/uploads` 申请直传表单（查格式、家庭空间）→ 浏览器直传对象存储 →
 `POST /api/album/photos` 登记（核对文件、读 EXIF 拍摄时间、生成缩略图）。
 """
 
 from datetime import UTC, datetime
+from html import escape
+from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..deps import current_resident
-from ..models.album import AlbumFace, AlbumPerson, AlbumPhoto, AlbumPhotoTag
+from ..models.album import AlbumFace, AlbumFix, AlbumPerson, AlbumPhoto, AlbumPhotoTag, AlbumVideo
 from ..models.houses import House, Resident
 from ..models.storage import StoredFile
 from ..rules import album as rules
 from ..rules.album import PAGE_SIZE, PHOTO_MAX_MB, PHOTO_TYPES, QUOTA_WARN_PERCENT, UPLOAD_BATCH_MAX
-from ..serial.album import person_out, photo_detail, photo_out
+from ..serial.album import export_out, fix_out, person_out, photo_detail, photo_out, trash_out, video_out
+from ..serial.payments import order_out
 from ..services import album as svc
-from ..services import household
+from ..services import household, payments
 from ..services.album import album_of, check_room, check_type, register, space_of, space_out, uploader_of
 from ..services.storage import finish_upload, start_upload
+from ..storage import client
+from ..timeutil import cn_date, cn_iso
 
 router = APIRouter(prefix="/api/album", tags=["AI 相册"])
 CURSOR_FORMAT = "%Y%m%d%H%M%S%f"  # 排序时间（UTC）到微秒 + "-" + 照片 id
+SHARE_PAGE = Path(__file__).resolve().parents[1] / "serial" / "album_share.html"
+SHARE_LINK_EXPIRES = 6 * 3600  # 分享页里视频的临时链接：打开页面后几小时内都能播
 
 
 @router.get("/summary")
@@ -92,7 +104,7 @@ def list_photos(
     """时间线：新的在前。按 (排序时间, id) 翻页，往下翻多少页都一样快，翻页时新传的照片不会让列表错位。
     带 tag、person 就只看这个场景、这个人的照片，翻页方式一样。"""
     album = album_of(db, me)
-    query = select(AlbumPhoto).where(AlbumPhoto.album_id == album.id)
+    query = select(AlbumPhoto).where(AlbumPhoto.album_id == album.id, svc.LIVE)
     if tag:
         query = query.where(AlbumPhoto.id.in_(select(AlbumPhotoTag.photo_id).where(AlbumPhotoTag.tag == tag)))
     if person is not None:
@@ -115,10 +127,10 @@ def list_photos(
 
 @router.get("/photos/{photo_id}")
 def get_photo(photo_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    """大图：原图的短时链接和照片信息。别的户的照片一律说没有。"""
-    photo = db.get(AlbumPhoto, photo_id)
-    if not photo or photo.album_id != album_of(db, me).id:
-        raise HTTPException(404, "没有这张照片")
+    """大图：原图的短时链接和照片信息、我能不能删；修复出来的照片带原照片，原照片带修复出来的几张。
+    别的户的、回收站里的照片一律说没有。"""
+    album = album_of(db, me)
+    photo = svc.photo_of(db, album, photo_id)
     people = db.execute(
         select(AlbumPerson.id, AlbumPerson.name)
         .join(AlbumFace, AlbumFace.person_id == AlbumPerson.id)
@@ -126,10 +138,18 @@ def get_photo(photo_id: int, me: Resident = Depends(current_resident), db: Sessi
         .distinct()
     ).all()
     tags = db.scalars(select(AlbumPhotoTag.tag).where(AlbumPhotoTag.photo_id == photo.id)).all()
+    source = db.get(AlbumPhoto, photo.source_photo_id) if photo.source_photo_id else None
+    derived = db.scalars(
+        select(AlbumPhoto).where(AlbumPhoto.source_photo_id == photo.id, svc.LIVE).order_by(AlbumPhoto.id)
+    ).all()
     return {
         **photo_detail(photo, db.get(StoredFile, photo.file_id)),
         "people": [{"id": pid, "name": name} for pid, name in people],
         "tags": [t for t in rules.SCENE_TAGS if t in tags],
+        "can_delete": svc.can_delete(me, photo),
+        "fix_kind": photo.fix_kind,
+        "source": source and source.deleted_at is None and {"id": source.id, "thumb": photo_out(source)["thumb"]},
+        "derived": [{"id": d.id, "kind": d.fix_kind, "thumb": photo_out(d)["thumb"]} for d in derived],
     }
 
 
@@ -269,11 +289,315 @@ def list_tags(me: Resident = Depends(current_resident), db: Session = Depends(ge
     """场景：有照片的标签、张数、封面（这个标签里最新传的一张），还有几张在等着打标签。"""
     album = album_of(db, me)
     waiting = db.scalar(
-        select(func.count(AlbumPhoto.id)).where(AlbumPhoto.album_id == album.id, AlbumPhoto.tags_at.is_(None))
+        select(func.count(AlbumPhoto.id)).where(AlbumPhoto.album_id == album.id, AlbumPhoto.tags_at.is_(None), svc.LIVE)
     )
     return {
         "items": [
             {"tag": t, "photos": n, "cover": photo_out(cover)["thumb"]} for t, n, cover in svc.tags_of(db, album)
         ],
         "waiting": waiting or 0,
+    }
+
+
+# ---- 回收站（A5-34） ----
+
+
+class IdsIn(BaseModel):
+    ids: list[int] = Field(max_length=UPLOAD_BATCH_MAX * 4)
+
+
+@router.delete("/photos/{photo_id}")
+def delete_photo(photo_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """删一张照片：先进回收站，30 天内能恢复。成员只能删自己传的，户主能删全部。"""
+    return {"deleted": svc.trash(db, me, album_of(db, me), [photo_id])}
+
+
+@router.get("/trash")
+def list_trash(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """回收站：最近删的在前，每张写还剩几天彻底删掉、我能不能恢复。"""
+    album = album_of(db, me)
+    photos = db.scalars(
+        select(AlbumPhoto)
+        .where(AlbumPhoto.album_id == album.id, AlbumPhoto.deleted_at.is_not(None))
+        .order_by(AlbumPhoto.deleted_at.desc(), AlbumPhoto.id.desc())
+    ).all()
+    names = {r.id: r.name for r in db.scalars(select(Resident).where(Resident.id.in_({p.deleted_by for p in photos})))}
+    return {
+        "items": [trash_out(p, names.get(p.deleted_by, ""), svc.can_restore(me, p)) for p in photos],
+        "keep_days": rules.TRASH_KEEP_DAYS,
+    }
+
+
+@router.post("/trash/restore")
+def restore_photos(body: IdsIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    return {"restored": svc.restore(db, me, album_of(db, me), body.ids)}
+
+
+@router.post("/trash/erase")
+def erase_photos(body: IdsIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """彻底删除：原图、缩略图、人脸特征都删掉，不能再恢复。"""
+    return {"erased": svc.erase(db, me, album_of(db, me), body.ids)}
+
+
+# ---- 修复与上色（A4-31～A4-33） ----
+
+
+def _quota_out(db: Session, album) -> dict:
+    q = svc.fix_quota(db, album)
+    return {
+        "used": q.used,
+        "limit": rules.FIX_MONTHLY_FREE,
+        "left": q.left,
+        "resets_on": f"{q.resets_on:%Y-%m-%d}",
+        "price_fen": rules.FIX_PRICE_FEN,
+        "kinds": [{"key": k, "name": v} for k, v in rules.FIX_KINDS.items()],
+    }
+
+
+@router.get("/fix/quota")
+def fix_quota(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """这个月全家还剩几次免费修复、上色，用完以后每次多少钱。"""
+    return _quota_out(db, album_of(db, me))
+
+
+def _fix_detail(db: Session, fix: AlbumFix) -> dict:
+    source = db.get(AlbumPhoto, fix.photo_id)
+    result = db.get(AlbumPhoto, fix.result_photo_id) if fix.result_photo_id else None
+    pay = payments.by_no(db, fix.pay_no) if fix.pay_no else None
+
+    def pic(p: AlbumPhoto | None) -> dict | None:
+        if p is None or p.deleted_at is not None:
+            return None
+        return {
+            "id": p.id,
+            "thumb": photo_out(p)["thumb"],
+            "url": photo_detail(p, db.get(StoredFile, p.file_id))["url"],
+        }
+
+    return fix_out(fix, pic(source), pic(result), pay and {**order_out(pay), "prepay": payments.prepay(pay)})
+
+
+class FixIn(BaseModel):
+    kind: str = Field(description="restore 老照片修复 / colorize 黑白上色")
+
+
+@router.post("/photos/{photo_id}/fix")
+def start_fix(photo_id: int, body: FixIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """修复或上色一张照片。有免费次数直接排队；用完了返回 pay（待支付），付了再排队（D-120）。"""
+    album = album_of(db, me)
+    fix, _ = svc.start_fix(db, me, album, svc.photo_of(db, album, photo_id), body.kind)
+    return _fix_detail(db, fix)
+
+
+@router.get("/fixes/{fix_id}")
+def get_fix(fix_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """一次修复的进度和结果（原图、结果图都给，页面上前后对比）。"""
+    fix = db.get(AlbumFix, fix_id)
+    if fix is None or fix.album_id != album_of(db, me).id:
+        raise HTTPException(404, "没有这次修复")
+    svc.refresh_fix(db, fix)
+    return _fix_detail(db, fix)
+
+
+# ---- 智能搜索（A4-34） ----
+
+
+def _search_out(result: svc.SearchResult, by: str, query: str) -> dict:
+    return {
+        "query": query,
+        "by": by,
+        "summary": svc.search_summary(result),
+        "time": result.cond.time_text,
+        "people": result.people,
+        "scenes": result.cond.scenes,
+        "notes": result.notes,
+        "total": result.total,
+        "items": [photo_out(p) for p in result.photos],
+    }
+
+
+@router.get("/search")
+async def search(
+    q: str = Query(description="一句话，如「去年春节在外婆家的照片」"),
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
+):
+    """一句话搜照片：管家拆成时间、人物、场景再找（没配大模型时按关键词拆，by=keywords）。"""
+    result, by = await svc.search_text(db, me, album_of(db, me), q)
+    return _search_out(result, by, q.strip())
+
+
+# ---- 回忆视频（A5-31～A5-33） ----
+
+
+def _video_out(db: Session, me: Resident, v: AlbumVideo, detail: bool = False) -> dict:
+    out = video_out(v, svc.videos_ahead(db, v), v.resident_id == me.id or svc.is_manager(me))
+    if detail:
+        out["photos"] = [
+            photo_out(p) for p in (db.get(AlbumPhoto, i) for i in v.photo_ids) if p is not None and p.deleted_at is None
+        ]
+    return out
+
+
+@router.get("/videos/options")
+def video_options(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """做视频前选什么：有照片的年份和张数、5 首配乐、张数和标题的限制。"""
+    album = album_of(db, me)
+    return {
+        "years": [{"year": y, "photos": n} for y, n in svc.video_years(db, album)],
+        "music": [{"key": k, "name": v} for k, v in rules.MUSIC.items()],
+        "photos_min": rules.VIDEO_PHOTOS_MIN,
+        "photos_max": rules.VIDEO_PHOTOS_MAX,
+        "title_max": rules.VIDEO_TITLE_MAX,
+        "seconds": rules.VIDEO_SECONDS,
+        "house": db.get(House, me.house_id).label,
+    }
+
+
+@router.get("/videos/pick")
+def pick_video_photos(
+    year: int = Query(ge=1900, le=2100), me: Resident = Depends(current_resident), db: Session = Depends(get_db)
+):
+    """这一年中台挑的照片（每个月轮着挑，有人脸、有场景的优先），居民可以去掉不要的。"""
+    return {"items": [photo_out(p) for p in svc.pick_photos(db, album_of(db, me), year)]}
+
+
+class VideoIn(BaseModel):
+    year: int = Field(ge=1900, le=2100)
+    title: str = Field(max_length=40)
+    music: str
+    photo_ids: list[int] = Field(max_length=rules.VIDEO_PHOTOS_MAX * 2)
+
+
+@router.post("/videos", status_code=201)
+def create_video(body: VideoIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """做一段回忆视频：排进队，做好了发站内信（A5-32）。"""
+    video = svc.start_video(db, me, album_of(db, me), body.year, body.title, body.music, body.photo_ids)
+    return _video_out(db, me, video, detail=True)
+
+
+@router.get("/videos")
+def list_videos(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """全家做过的回忆视频，新的在前。"""
+    album = album_of(db, me)
+    videos = db.scalars(select(AlbumVideo).where(AlbumVideo.album_id == album.id).order_by(AlbumVideo.id.desc())).all()
+    return {"items": [_video_out(db, me, v) for v in videos]}
+
+
+@router.get("/videos/{video_id}")
+def get_video(video_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    video = svc.video_of(db, album_of(db, me), video_id)
+    if video.status in ("queued", "running"):
+        svc.kick_media()  # 服务重启后有人来看，接着做
+    return _video_out(db, me, video, detail=True)
+
+
+@router.delete("/videos/{video_id}")
+def remove_video(video_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    svc.delete_video(db, me, svc.video_of(db, album_of(db, me), video_id))
+    return {"ok": True}
+
+
+@router.post("/videos/{video_id}/share")
+def share_video(video_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """分享链接：7 天有效，过期了再点换一个新的（A5-33）。"""
+    video = svc.share_video(db, svc.video_of(db, album_of(db, me), video_id))
+    return _video_out(db, me, video)["share"]
+
+
+@router.delete("/videos/{video_id}/share")
+def unshare_video(video_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    svc.unshare_video(db, svc.video_of(db, album_of(db, me), video_id))
+    return {"ok": True}
+
+
+@router.get("/share/{token}", response_class=HTMLResponse, include_in_schema=False)
+def share_page(token: str, db: Session = Depends(get_db)):
+    """分享页：不用登录，只有这一段视频。过期、取消了的打不开（A5-33）。"""
+    video, expired = svc.shared_video(db, token)
+    page = SHARE_PAGE.read_text(encoding="utf-8")
+    if video is None or expired:
+        why = "这个分享已经过期了（分享链接 7 天有效）" if expired else "这个分享已经取消了"
+        body = f'<p class="gone">{why}，请让家人重新分享一次</p>'
+        return HTMLResponse(page.replace("{{title}}", "分享已失效").replace("{{body}}", body), status_code=410)
+    media = client.temp_link(svc.BUCKET, video.file_key, SHARE_LINK_EXPIRES)
+    cover = client.temp_link(svc.BUCKET, video.cover_key, SHARE_LINK_EXPIRES)
+    body = (
+        f'<video src="{escape(media)}" poster="{escape(cover)}" controls playsinline webkit-playsinline '
+        f'x5-playsinline preload="metadata" aria-label="{escape(video.title)}"></video>'
+        f'<p class="from">{escape(video.title)} · {escape(video.resident_name)} 分享 · '
+        f"{cn_date(video.share_expires_at):%-m月%-d日}前有效</p>"
+    )
+    return HTMLResponse(page.replace("{{title}}", escape(video.title)).replace("{{body}}", body))
+
+
+# ---- 打包导出（A5-35） ----
+
+
+def _export_detail(db: Session, album) -> dict:
+    exp = svc.latest_export(db, album)
+    url = client.temp_link(svc.BUCKET, exp.file_key) if exp and exp.status == "done" else None
+    space = space_of(db, album)
+    return {"export": exp and export_out(exp, url), "photos": space.photos - _trashed(db, album)}
+
+
+def _trashed(db: Session, album) -> int:
+    return (
+        db.scalar(
+            select(func.count(AlbumPhoto.id)).where(AlbumPhoto.album_id == album.id, AlbumPhoto.deleted_at.is_not(None))
+        )
+        or 0
+    )
+
+
+@router.get("/export")
+def get_export(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """最近一次打包：在打、打好了（给 10 分钟有效的下载链接）、过期了。"""
+    album = album_of(db, me)
+    exp = svc.latest_export(db, album)
+    if exp is not None and exp.status in ("queued", "running"):
+        svc.kick_media()
+    return _export_detail(db, album)
+
+
+@router.post("/export")
+def start_export(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """把全部照片（不含回收站）打成一个 zip，打好了发站内信。"""
+    album = album_of(db, me)
+    svc.start_export(db, me, album)
+    return _export_detail(db, album)
+
+
+# ---- 内部接口：给相册 MCP 用（A4-35，mcp/hys_album/） ----
+
+internal = APIRouter(prefix="/album", tags=["内部：AI 相册"])
+CARD_PHOTOS = 6  # 对话里的照片卡最多几张（D-101）
+
+
+class InternalSearchIn(BaseModel):
+    resident_id: int
+    house_id: int
+    query: str = Field(max_length=200)
+
+
+@internal.post("/search")
+async def internal_search(body: InternalSearchIn, db: Session = Depends(get_db)):
+    """家庭管家搜照片：网关注入的居民身份，回照片卡（最多 6 张缩略图 + 在相册里看全部的链接）。
+    居民没绑定这套房返回 403，话说不清返回 400，detail 都能直接转告居民。"""
+    me = db.get(Resident, body.resident_id)
+    if me is None or not me.activated or me.house_id != body.house_id:
+        raise HTTPException(403, "您还没有绑定房屋，绑定后才能用家庭相册")
+    result, by = await svc.search_text(db, me, album_of(db, me), body.query)
+    query = body.query.strip()
+    return {
+        "query": query,
+        "summary": svc.search_summary(result),
+        "total": result.total,
+        "notes": result.notes,
+        "photos": [
+            {"id": p.id, "thumb": photo_out(p)["thumb"], "taken_at": cn_iso(p.taken_at)}
+            for p in result.photos[:CARD_PHOTOS]
+        ],
+        "link": f"/s/album/search?q={quote(query)}",
+        "by": by,
     }

@@ -1,0 +1,49 @@
+import { CalendarHeart, ChevronDown, Megaphone } from 'lucide-react';
+import { useState } from 'react';
+import { Hub } from '../services/community/Hub';
+import '../services/community/community.css';
+import { useHome } from './DemoApp';
+import { useToast } from './ui';
+
+/**
+ * 社区（D-118）：帖子（照小红书）、求助、附近（照大众点评）三个入口，和居民端 /s/community/ 是同一个 Hub。
+ * 物业发的通知和活动（后台「通知与活动」，B 的功能）收成帖子栏最上面一条，点开看全部。
+ */
+export function Community() {
+  const { home } = useHome();
+  return (
+    <div className="dm-page dm-tabpage dm-cm">
+      <Hub banner={home && home.notices.length > 0 ? <Notices notices={home.notices} /> : undefined} bottomGap={84} />
+    </div>
+  );
+}
+
+function Notices({ notices }: { notices: { id: number; kind: string; title: string }[] }) {
+  const [open, setOpen] = useState(false);
+  const toast = useToast();
+  const acts = notices.filter((n) => n.kind === 'activity');
+  const first = notices.find((n) => n.kind !== 'activity') ?? notices[0];
+  return (
+    <div className={`dm-cm-notice${open ? ' open' : ''}`}>
+      <button className="dm-cm-nhead" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <Megaphone size={16} />
+        <b>{first.title}</b>
+        <span>
+          {notices.length - acts.length} 条通知{acts.length > 0 && ` · ${acts.length} 场活动`}
+        </span>
+        <ChevronDown size={16} className="dm-cm-chev" />
+      </button>
+      {open && (
+        <ul>
+          {notices.map((n) => (
+            <li key={n.id}>
+              {n.kind === 'activity' ? <CalendarHeart size={15} /> : <Megaphone size={15} />}
+              <span>{n.title}</span>
+              {n.kind === 'activity' && <button onClick={() => toast('演示版：活动报名还没接入')}>报名</button>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

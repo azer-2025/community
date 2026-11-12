@@ -1,8 +1,8 @@
-// AI 绘画冲印订单（B3-36）：冲印商、驿站员在后台推进（backend/app/routers/drawing.py 的 /api/drawing/admin/prints）
+// AI 绘画冲印订单（B3-36、B4-64）：冲印商、驿站员在后台推进（backend/app/routers/drawing.py 的 /api/drawing/admin/prints）
 
 import type { Role } from './auth';
 
-export type PrintStatus = 'paid' | 'printed' | 'arrived' | 'picked';
+export type PrintStatus = 'paid' | 'accepted' | 'printed' | 'arrived' | 'picked';
 
 export interface AdminPrint {
   id: number;
@@ -20,6 +20,8 @@ export interface AdminPrint {
   pickup_code: string;
   created_at: string;
   paid_at: string | null;
+  /** 冲印商接单（B4-64） */
+  accepted_at: string | null;
   printed_at: string | null;
   arrived_at: string | null;
   picked_at: string | null;

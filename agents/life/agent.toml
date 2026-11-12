@@ -1,0 +1,5 @@
+# 生活助手智能体：居民约付费上门服务（保洁、家电维修、助浴……），查服务、比价、出预约草稿，付款在居民端页面上做（AI 生活助手 · B）。
+# 工具见 docs/mcp-tools/life.md（mcp/hys_life，B3-42）；规则见 docs/rules/life.md（D-230）。
+# 评测：cd backend && python -m app.agent.evalrun life（题目 agents/evals/life.toml，B5-42）
+name = "生活助手"
+tools = ["list_life_services", "compare_life_services", "draft_life_booking"]

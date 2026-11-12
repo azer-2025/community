@@ -61,19 +61,23 @@ def policy_row(code: str, **changes) -> dict:
 
 
 def test_wave1_imports_whole(c, mgr):
-    """docs/policy-data 里的首批政策（居民 44 条、企业 22 条）一条不错地导入；居民政策至少 30 条有结构化条件。"""
+    """docs/policy-data 里的首批政策（居民 44 条、企业 22 条）一条不错地导入；居民政策至少 30 条有结构化条件。
+
+    演示数据（seed/policy.py）已经导入过一次，所以这里全部是「覆盖」；状态照文件改回「待核对」，测完再按演示数据恢复。
+    """
     data = WAVE1.read_bytes()
     r = preview(c, mgr, data, WAVE1.name)
     assert r.status_code == 200, r.text
     p = r.json()
     bad = [(i["code"], i["problems"]) for i in p["items"] if i["problems"]]
     assert not bad and not p["orphans"]
-    assert (p["total"], p["new"], p["errors"]) == (66, 66, 0)
+    assert (p["total"], p["new"] + p["replace"], p["errors"]) == (66, 66, 0)
     with SessionLocal() as db:
-        assert db.scalar(select(func.count(Policy.id)).where(Policy.code.like("R00%"))) == 0  # 预览不写库
+        before = dict(db.execute(select(Policy.code, Policy.status).where(Policy.code.like("_00%"))).all())
+        assert before["R0001"] == "上架"  # 预览不写库：还是演示数据里的状态
 
     result = confirm(c, mgr, data, p["digest"], WAVE1.name).json()
-    assert (result["new"], result["errors"]) == (66, 0)
+    assert (result["new"] + result["replace"], result["errors"], result["pushed"]) == (66, 0, 0)
     with SessionLocal() as db:
         residents = db.scalars(select(Policy).where(Policy.audience == "居民", Policy.code.like("R00%"))).all()
         assert len(residents) == 44
@@ -93,6 +97,9 @@ def test_wave1_imports_whole(c, mgr):
     with SessionLocal() as db:
         r1 = db.scalar(select(Policy).where(Policy.code == "R0001"))
         assert db.scalar(select(func.count()).where(PolicyCondition.policy_id == r1.id)) == 2
+        for p in db.scalars(select(Policy).where(Policy.code.in_(before))):  # 恢复演示数据的状态，别的测试要用
+            p.status = before[p.code]
+        db.commit()
 
 
 def test_error_skips_whole_policy(c, mgr):

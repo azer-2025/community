@@ -19,9 +19,20 @@ STATUS = {
     "running": "生成中",
     "done": "完成",
     "failed": "失败",
+    "blocked": "没通过审核",
 }
 
 GREETING_MAX = 40  # 贺卡祝福语字数
+
+# 贺卡祝福语违禁词（B4-65，D-233）：类别 → 词，命中就不让提交。没用营销内容那张表（rules/marketing.py）：
+# 那是广告法用语（「最好」「延年益寿」），放在祝福语里是正常的话
+GREETING_BANNED = {
+    "辱骂": ("傻逼", "煞笔", "他妈的", "去死", "王八蛋", "贱人", "脑残", "废物", "滚蛋"),
+    "低俗": ("色情", "裸照", "约炮", "做爱", "嫖娼", "卖淫", "黄片"),
+    "违法": ("赌博", "博彩", "毒品", "冰毒", "大麻", "枪支", "代开发票", "办证", "套现"),
+    "诈骗引流": ("加微信", "加我微信", "转账", "中奖", "刷单", "贷款", "扫码领"),
+    "政治": ("法轮功", "台独", "藏独", "疆独"),
+}
 
 
 def cost_of(kind: str) -> int:
@@ -46,7 +57,8 @@ PRINT_QTY_MAX = 20  # 一单一种尺寸最多印几张
 # 冲印单状态：编号存进 print_order.status → 给居民和后台看的名字
 PRINT_STATUS = {
     "unpaid": "待支付",
-    "paid": "待冲印",
+    "paid": "待接单",
+    "accepted": "冲印中",
     "printed": "送驿站中",
     "arrived": "待取件",
     "picked": "已取件",
@@ -54,8 +66,19 @@ PRINT_STATUS = {
 }
 # 冲印单往下走一步：当前状态 → (下一状态, 谁来点, 按钮上的字)。角色见 rules/staff.py
 PRINT_FLOW = {
-    "paid": ("printed", "printer", "印好了，送驿站"),
+    "paid": ("accepted", "printer", "接单"),
+    "accepted": ("printed", "printer", "印好了，送驿站"),
     "printed": ("arrived", "station", "已到驿站"),
     "arrived": ("picked", "station", "居民已取件"),
 }
 PICKUP_CODE_DIGITS = 6
+# 冲印单走到这一步时给下单居民发通知（B4-64，D-233）：状态 → 渠道（rules/notify.py 的 CHANNELS）。
+# 到驿站要去取，站内信之外再发短信；短信服务商没接之前只记录（D-119）
+PRINT_NOTIFY = {
+    "accepted": ("app",),
+    "arrived": ("app", "sms"),
+    "picked": ("app",),
+}
+# 到驿站时同时在快递驿站登记一件包裹（D-233）：运单号前缀 + 冲印单号，快递公司记「其他」
+PRINT_PARCEL_PREFIX = "HYSPRINT"
+PRINT_PARCEL_CARRIER = "其他"

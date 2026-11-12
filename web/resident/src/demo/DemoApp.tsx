@@ -4,6 +4,7 @@ import { type DemoHome, demoApi, LOGIN_URL } from './api';
 import { useGlassPress } from './glass';
 import Settings from './Settings';
 import Stack from './Stack';
+import { loadSkills, type SkillId, type SkillState, saveSkills } from './skills';
 import { ToastLayer } from './ui';
 import './demo.css';
 
@@ -21,6 +22,9 @@ interface HomeState {
   setBig: (v: boolean) => void;
   /** 打开设置面板（我的、抽屉底部的齿轮） */
   openSettings: () => void;
+  /** 技能包开关（技能页改，首页快捷按钮按它显示） */
+  skills: SkillState;
+  setSkill: (id: SkillId, on: boolean) => void;
 }
 
 const HomeCtx = createContext<HomeState>({
@@ -29,6 +33,8 @@ const HomeCtx = createContext<HomeState>({
   big: false,
   setBig: () => {},
   openSettings: () => {},
+  skills: loadSkills(),
+  setSkill: () => {},
 });
 export const useHome = () => useContext(HomeCtx);
 
@@ -123,6 +129,14 @@ export default function DemoApp() {
   const [settings, setSettings] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [big, setBig] = useState(false);
+  const [skills, setSkills] = useState(loadSkills);
+  const setSkill = useCallback((id: SkillId, on: boolean) => {
+    setSkills((old) => {
+      const next = { ...old, [id]: on };
+      saveSkills(next);
+      return next;
+    });
+  }, []);
 
   const reload = useCallback(() => {
     demoApi
@@ -139,7 +153,7 @@ export default function DemoApp() {
   if (error && !home) return <Failed message={error.message} retry={reload} />;
 
   return (
-    <HomeCtx.Provider value={{ home, reload, big, setBig, openSettings: () => setSettings(true) }}>
+    <HomeCtx.Provider value={{ home, reload, big, setBig, openSettings: () => setSettings(true), skills, setSkill }}>
       <ToastLayer>
         <div className={`dm${big ? ' dm-big' : ''}`}>
           <Stack />

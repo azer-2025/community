@@ -8,6 +8,7 @@
 |---|---|
 | 企业端登录 | enterprise_login |
 | 退出儿童模式 | kids_exit |
+| 儿童模式家长设置 | kids_settings |
 | 商户端登录 | merchant_login |
 | 商户申请入驻 | merchant_apply |
 

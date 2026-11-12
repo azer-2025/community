@@ -95,11 +95,13 @@ def edit_image(
     function: str = "description_edit",
     strength: float = 0.5,
     n: int = 1,
+    upscale_factor: int | None = None,
     caller: str = "cli",
 ) -> ImageResult:
     """按文字要求改图（图生图）。function 默认「按描述修改」，也可以整体换风格、去水印、高清放大、黑白上色。
 
     strength 是修改幅度（0～1，只对按描述修改、整体换风格有效）：默认 0.5 改动很小，要去掉或换掉画面里的东西用 0.8 以上。
+    upscale_factor 是高清放大的倍数（1～4，只对 super_resolution 有效；不传是 1，只变清楚不变大）。
     """
     if function not in EDIT_FUNCTIONS:
         raise ValueError(f"function 只能是 {EDIT_FUNCTIONS}")
@@ -108,6 +110,10 @@ def edit_image(
     parameters: dict = {"n": n}
     if function in ("description_edit", "stylization_all"):
         parameters["strength"] = strength
+    if upscale_factor is not None:
+        if function != "super_resolution" or not 1 <= upscale_factor <= 4:
+            raise ValueError("upscale_factor 只对 super_resolution 有效，要在 1～4 之间")
+        parameters["upscale_factor"] = upscale_factor
     body = {
         "model": IMAGE_EDIT_MODEL,
         "input": {"function": function, "prompt": prompt, "base_image_url": client.image_data_uri(image)},

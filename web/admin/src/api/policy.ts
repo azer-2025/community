@@ -175,3 +175,21 @@ export interface PolicyImportPreview extends PolicyImportCounts {
 export interface PolicyImportResult extends PolicyImportCounts {
   items: PolicyImportItem[];
 }
+
+/** GET /api/policies/links/report：原文链接巡检（B3-48） */
+export interface LinkReport {
+  counts: Record<'正常' | '链接失效' | '无法自动检查' | '还没查', number>;
+  every_days: number;
+  items: {
+    id: number;
+    code: string;
+    name: string;
+    url: string;
+    result: '正常' | '链接失效' | '无法自动检查' | '还没查';
+    http_status: number | null;
+    detail: string;
+    checked_at: string | null;
+    fail_streak: number;
+    confirm: boolean;
+  }[];
+}

@@ -1,0 +1,121 @@
+import { Send } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { ErrorState, Loading, NavBar, useToast } from '../../../components';
+import { getThread, moveHelp, sendMessage, type Thread as ThreadT } from '../api';
+import { ROOT } from '../Hub';
+import { Avatar } from '../ui';
+
+const POLL_MS = 5000;
+
+/** 求助私信：求助人和来帮忙的邻居两个人看得到，手机号谁都看不到。开着的时候每 5 秒看一次有没有新消息。 */
+export default function Thread() {
+  const id = Number(useParams().id);
+  const [t, setT] = useState<ThreadT>();
+  const [error, setError] = useState('');
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const end = useRef<HTMLDivElement>(null);
+  const toast = useToast();
+  const nav = useNavigate();
+
+  useEffect(() => {
+    let alive = true;
+    const pull = () =>
+      getThread(id).then(
+        (x) => alive && setT(x),
+        (e: Error) => alive && setError(e.message),
+      );
+    pull();
+    const timer = window.setInterval(pull, POLL_MS);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [id]);
+  const n = t?.messages.length ?? 0;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 消息条数变了滚到最底
+  useEffect(() => end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), [n]);
+
+  if (error && !t)
+    return (
+      <div className="r-page">
+        <NavBar title="私信" />
+        <ErrorState message={error} />
+      </div>
+    );
+  if (!t)
+    return (
+      <div className="r-page">
+        <NavBar title="私信" />
+        <Loading />
+      </div>
+    );
+
+  const send = async () => {
+    if (!text.trim() || busy) return;
+    setBusy(true);
+    try {
+      setT(await sendMessage(id, text.trim()));
+      setText('');
+    } catch (e) {
+      toast((e as Error).message, 'err');
+    }
+    setBusy(false);
+  };
+  const choose = async () => {
+    try {
+      await moveHelp(t.post.id, 'taken', { offer_id: t.id });
+      setT(await getThread(id));
+      toast(`就请 ${t.other.nickname} 帮忙了`);
+    } catch (e) {
+      toast((e as Error).message, 'err');
+    }
+  };
+
+  return (
+    <div className="r-page cm-thread">
+      <NavBar title={t.other.nickname} />
+      <div className="cm-thread-post">
+        <button type="button" onClick={() => nav(`${ROOT}/post/${t.post.id}`)}>
+          <span className="cm-status">{t.post.status_name}</span>
+          <b>{t.post.title}</b>
+        </button>
+        {t.me_is_asker && t.post.status === 'open' && !t.chosen && (
+          <button type="button" className="cm-choose" onClick={choose}>
+            就选 TA
+          </button>
+        )}
+        {t.chosen && <em>{t.me_is_asker ? '已选 TA 帮忙' : '求助人选了你'}</em>}
+      </div>
+      <div className="r-scroll cm-msgs">
+        <p className="cm-msgs-tip">只有你们两个人看得到，双方都看不到手机号。见面交接注意安全。</p>
+        {t.messages.length === 0 && <p className="cm-msgs-tip">{t.me_is_asker ? '' : '先打个招呼，说说你能怎么帮'}</p>}
+        {t.messages.map((m) => (
+          <div key={m.id} className={`cm-msg${m.mine ? ' mine' : ''}`}>
+            {!m.mine && <Avatar person={t.other} size={32} />}
+            <p>{m.body}</p>
+          </div>
+        ))}
+        <div ref={end} />
+      </div>
+      <footer className="cm-dbar">
+        <label className="cm-say">
+          <input
+            value={text}
+            maxLength={300}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && send()}
+            placeholder="发消息…"
+            enterKeyHint="send"
+          />
+          {text.trim() && (
+            <button onClick={send} disabled={busy} aria-label="发送">
+              <Send size={18} />
+            </button>
+          )}
+        </label>
+      </footer>
+    </div>
+  );
+}

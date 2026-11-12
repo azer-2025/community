@@ -15,6 +15,7 @@ ENTERPRISE_TOKEN_TTL_HOURS = int(os.getenv("ENTERPRISE_TOKEN_TTL_HOURS", "168"))
 MERCHANT_TOKEN_TTL_HOURS = int(os.getenv("MERCHANT_TOKEN_TTL_HOURS", "168"))
 # 开发模式：启动时灌入演示数据，并开放 /api/dev/* 模拟接口（呼救、转人工）。生产环境必须关掉。
 DEV_MODE = os.getenv("DEV_MODE", "1") == "1"
+JOBS_ENABLED = os.getenv("JOBS_ENABLED", "1") == "1"  # 定时任务线程（A4-25）；测试里关掉，直接调 jobs.run
 
 # 后台登录令牌的签名密钥。开发默认值是公开的，非开发模式下必须在 .env 里换掉（A1-28）。
 DEV_SECRET_KEY = "dev-only-change-me"
@@ -93,3 +94,5 @@ AIGC_PRODUCER = os.getenv("AIGC_PRODUCER", "汉阳澍数字社区")
 
 # 支付（A2-45～A2-47）：一期只有模拟支付（只在 DEV_MODE=1 时能用）；微信支付商户号下来后接 wechat 渠道（A2-48）
 PAYMENT_CHANNEL = os.getenv("PAYMENT_CHANNEL", "mock")
+# 邻里社区、附近商圈演示照片（D-118，不进仓库；目录不在时演示数据不带照片）
+DEMO_PHOTOS_DIR = Path(os.getenv("DEMO_PHOTOS_DIR", str(BASE_DIR / "data" / "demo-photos")))

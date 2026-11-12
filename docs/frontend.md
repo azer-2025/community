@@ -23,13 +23,14 @@
 ```
 web/resident/src/
   main.tsx、App.tsx      入口、登录与绑定跳转（没绑定房屋先跳绑定页，D-015）
-  shell/                 底部导航（首页 / 管家 / 我的）、首页
-  services.ts            收集全部服务的 manifest，生成首页宫格和路由
+  demo/                  居民首页 /r/demo/：管家对话、服务、技能、社区、我的（D-123）
+  shell/                 服务挂载、儿童模式会话
+  services.ts            收集全部服务的 manifest，生成 /s/<目录>/ 路由
   api/client.ts          请求方法 api()、居民令牌、401 重新授权
   components/            居民端公共组件（B2-20 设计规范）
   styles/base.css        颜色、字号、间距、按钮等基础样式
   pages/<功能>/          固定页面：对话、工单、报修、通知活动、我的、绑定、协议
-  services/<服务>/       首页宫格里的服务，一个服务一个目录
+  services/<服务>/       首页里能进的服务，一个服务一个目录
 ```
 
 | 位置 | 负责 |
@@ -40,7 +41,7 @@ web/resident/src/
 | `pages/Repair/`（报修表单）、`pages/Bind/`（绑定房屋、换手机号） | A |
 | `services/<服务>/` | 服务负责人，见第 5 节 |
 
-`pages/` 和 `services/` 的区别：底部导航、公众号菜单直接打开的页面放 `pages/`，路由在 `App.tsx` 里写死；首页宫格里的服务放 `services/`，自动出入口，不改壳子。
+`pages/` 和 `services/` 的区别：底部导航、公众号菜单直接打开的页面放 `pages/`，路由在 `App.tsx` 里写死；各项服务放 `services/`，路由自动生成，入口在首页 `demo/ui.tsx` 的 `SERVICE_GROUPS` 加一格（D-123）。
 
 ## 3. 一个服务的目录
 
@@ -123,16 +124,17 @@ export default function AlbumRoutes() {
 - 工程配置：Vite `base: '/r/'`，路由 `<BrowserRouter basename="/r">`，所以浏览器里的完整地址是 `/r/s/album/`。
 - 用 history 路由，不用 `#` 路由：公众号网页授权回调会在地址上拼 `code` 参数，地址里有 `#` 时参数落在 `#` 前面，要额外处理。服务器要把 `/r/` 下找不到的路径回落到 `/r/index.html`，由 A 在 A3-01 托管时配置（D-200）。
 
-## 5. 首页宫格怎么生成
+## 5. 服务怎么登记、首页入口在哪
 
 `services.ts` 用 `import.meta.glob('./services/*/manifest.ts', { eager: true })` 收集全部服务，做法和后台的 `nav.ts` 一样：
 
-- 按 `group` 分组、组内按 `order` 排，生成首页宫格；给每个服务生成 `/s/<目录名>/*` 路由，进入时才加载 `load()`。
-- 儿童模式下只出 `kids: true` 的服务；直接打开没标 `kids` 的服务链接也会被拦下、回到首页，不只是把入口藏起来。
+- 给每个服务生成 `/s/<目录名>/*` 路由，进入时才加载 `load()`。
+- 首页入口（D-123）：居民首页是 `/r/demo/`，服务页按居民要办的事分类，写在 `demo/ui.tsx` 的 `SERVICE_GROUPS`；能用的一格必须写 `to`，没做好的写 `live: false`。打开 `/r/` 或认不出的地址都转到 `/r/demo/`。
+- 儿童模式下只能用 `kids: true` 的服务，回首页就进成长伙伴；直接打开没标 `kids` 的服务链接、首页也会被拦下，不只是把入口藏起来。
 - 以下情况居民端打开即报错（控制台写明是哪个目录），不会悄悄漏掉入口：目录里没有 `manifest.ts` 或没导出 `service`；`group` 不在上表里；目录名不合规则。
-- 新加一个服务只建目录，不改 `services.ts`、`App.tsx` 和首页。计划表 W2 的完成标准：A 加 `services/album/` 目录，首页就出现相册入口。
+- 新加一个服务只建目录，不改 `services.ts`、`App.tsx`；再在 `demo/ui.tsx` 首页入口里加一格指向 `/s/<目录名>/`。
 
-已定的服务目录（`docs/ownership.md` 第 4 节；`services/eldercare/` 按 D-200 新增）和建议分组。分组和顺序以 B1-32 首页宫格原型为准：
+已定的服务目录（`docs/ownership.md` 第 4 节；`services/eldercare/` 按 D-200 新增）和 manifest 里的分组：
 
 | 目录 | 服务 | 负责 | 建议分组 |
 |---|---|---|---|
