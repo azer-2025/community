@@ -8,6 +8,7 @@ from sqlalchemy import delete, func, select
 
 from app.ai import client as ai_client
 from app.ai import image as ai_image
+from app.ai import label
 from app.db import SessionLocal
 from app.main import app
 from app.models.houses import Resident
@@ -134,19 +135,19 @@ def test_parse_video():
 
 
 def test_ai_image(c, monkeypatch):
-    """配图（B4-52）：万相、下载、存储都换成假的；最多 3 张，万相出错给商户一句话。"""
+    """配图（B4-52）：万相、下载、存储都换成假的；图上画了「AI 生成」、文件里有隐式标识（A2-63）；最多 3 张，万相出错给商户一句话。"""
     import io
 
     from PIL import Image
 
     png = io.BytesIO()
-    Image.new("RGB", (8, 8), "white").save(png, "PNG")
+    Image.new("RGB", (552, 736), "white").save(png, "PNG")
     prompts: list[str] = []
     stored: dict[str, bytes] = {}
 
     def fake_t2i(http, db, prompt, *, size, n=1, caller):
         prompts.append(prompt)
-        assert caller == "marketing" and size == "1104*1472"
+        assert caller == "marketing" and size == "1080*1440"
         return ai_image.ImageResult(["https://wanx.example/1.png"], 0.14)
 
     monkeypatch.setattr(ai_image, "text_to_image", fake_t2i)
@@ -165,6 +166,10 @@ def test_ai_image(c, monkeypatch):
         assert r.status_code == 201 and len(r.json()["images"]) == i + 1
     assert "热干面" in prompts[0] and "不要出现任何文字" in prompts[0]
     assert all(Image.open(io.BytesIO(v)).format == "WEBP" for v in stored.values())
+    for v in stored.values():
+        assert label.read_aigc(v)["ProduceID"] == f"hys-marketing-{cid}"
+        img = Image.open(io.BytesIO(v)).convert("RGB")
+        assert img.size == (552, 736) and len(set(img.getdata())) > 1  # 白图上画了标识
     r = c.post(f"/api/merchant/marketing/contents/{cid}/images", headers=h)
     assert (r.status_code, r.json()["detail"]) == (400, "一条内容最多配 3 张图，先删掉一张")
     first = r = c.get(f"/api/merchant/marketing/contents/{cid}", headers=h).json()["images"][0]["id"]
