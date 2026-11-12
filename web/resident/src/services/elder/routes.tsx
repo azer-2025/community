@@ -1,0 +1,18 @@
+import { Route, Routes } from 'react-router-dom';
+import './elder.css';
+import AlertDetail from './pages/AlertDetail';
+import Away from './pages/Away';
+import ElderDetail from './pages/ElderDetail';
+import Home from './pages/Home';
+
+/** 银发守护（A，D-138）：首页（老人本人大按钮 / 家属的守护列表）、老人详情、告警时间线、外出暂停。 */
+export default function ElderRoutes() {
+  return (
+    <Routes>
+      <Route index element={<Home />} />
+      <Route path="elder/:id" element={<ElderDetail />} />
+      <Route path="elder/:id/away" element={<Away />} />
+      <Route path="alert/:id" element={<AlertDetail />} />
+    </Routes>
+  );
+}

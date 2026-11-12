@@ -1,0 +1,365 @@
+import {
+  BatteryLow,
+  CalendarOff,
+  ChevronRight,
+  HeartHandshake,
+  PersonStanding,
+  Phone,
+  ShieldAlert,
+  Smile,
+  UserRound,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import {
+  BASE,
+  CHECKIN_TEXT,
+  checkin,
+  dayText,
+  demoBack,
+  demoFall,
+  demoLeave,
+  type ElderStatus,
+  getHome,
+  type HomeData,
+  sos,
+  tone,
+  when,
+} from '../api';
+
+const HOLD_MS = 2000;
+
+/** 一键呼救：按住 2 秒，圆环走满才发出；中途松手不算（防误触）。 */
+function SosButton({ onDone }: { onDone: (alertId: number) => void }) {
+  const toast = useToast();
+  const [progress, setProgress] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const start = useRef(0);
+  const raf = useRef(0);
+  const fired = useRef(false);
+
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+
+  const fire = (held: number) => {
+    fired.current = true;
+    setBusy(true);
+    navigator.vibrate?.(200);
+    sos(held).then(
+      (a) => {
+        setBusy(false);
+        setProgress(0);
+        onDone(a.id);
+      },
+      (e: Error) => {
+        setBusy(false);
+        setProgress(0);
+        toast(e.message, 'err');
+      },
+    );
+  };
+  const tick = () => {
+    const held = performance.now() - start.current;
+    setProgress(Math.min(1, held / HOLD_MS));
+    if (held >= HOLD_MS) fire(Math.round(held));
+    else raf.current = requestAnimationFrame(tick);
+  };
+  const down = () => {
+    if (busy) return;
+    fired.current = false;
+    start.current = performance.now();
+    raf.current = requestAnimationFrame(tick);
+  };
+  const up = () => {
+    cancelAnimationFrame(raf.current);
+    if (!fired.current && progress > 0) {
+      setProgress(0);
+      if (progress < 1) toast('要按住 2 秒才会呼救');
+    }
+  };
+  return (
+    <button
+      type="button"
+      className={`eg-sos${progress > 0 ? ' holding' : ''}`}
+      style={{ '--p': progress } as CSSProperties}
+      onPointerDown={down}
+      onPointerUp={up}
+      onPointerLeave={up}
+      onPointerCancel={up}
+      onContextMenu={(e) => e.preventDefault()}
+      disabled={busy}
+      aria-label="一键呼救，按住 2 秒"
+    >
+      <span className="eg-sos-ring" aria-hidden />
+      <span className="eg-sos-in">
+        <ShieldAlert size={44} strokeWidth={1.8} />
+        <b>{busy ? '正在呼救…' : '一键呼救'}</b>
+        <small>{progress > 0 ? '继续按住…' : '按住 2 秒'}</small>
+      </span>
+    </button>
+  );
+}
+
+/** 老人本人：一个巨大的呼救按钮、「今天我很好」、外出暂停。 */
+function ElderSelf({ me, data, onChanged }: { me: ElderStatus; data: HomeData; onChanged: () => void }) {
+  const navigate = useNavigate();
+  const toast = useToast();
+  const [busy, setBusy] = useState('');
+  const active = me.active_alert;
+  const goAlert = (id: number) => navigate(`${BASE}/alert/${id}`);
+  const ok = () => {
+    setBusy('checkin');
+    checkin().then(
+      () => {
+        setBusy('');
+        toast('收到，今天平平安安');
+        onChanged();
+      },
+      (e: Error) => {
+        setBusy('');
+        toast(e.message, 'err');
+      },
+    );
+  };
+  const fall = () => {
+    setBusy('fall');
+    demoFall().then(
+      (a) => goAlert(a.id),
+      (e: Error) => {
+        setBusy('');
+        toast(e.message, 'err');
+      },
+    );
+  };
+  if (!me.consent) {
+    return (
+      <div className="r-card eg-note">
+        <b>还没签授权书</b>
+        <p>银发守护要先签授权书才能用。请找物业管家签好，签完这里就能一键呼救、每天报平安。</p>
+      </div>
+    );
+  }
+  return (
+    <div className="eg-self">
+      <p className="eg-hello">
+        {me.name}，{me.checked_in_today ? '今天也要开开心心' : '早上好，记得报个平安'}
+      </p>
+      {active && (
+        <Link to={`${BASE}/alert/${active.id}`} className="eg-live" role="alert">
+          <span className="eg-live-dot" />
+          <span>
+            <b>
+              {active.kind_name} · {active.status_name}
+            </b>
+            <small>{when(active.created_at)} 发起，点这里看进展</small>
+          </span>
+          <ChevronRight size={22} />
+        </Link>
+      )}
+      <SosButton onDone={goAlert} />
+      <p className="eg-tip">遇到危险按住它，马上通知家人；{data.rules.escalate_seconds} 秒没人回应就叫物业上门。</p>
+
+      <button
+        type="button"
+        className={`eg-ok${me.checked_in_today ? ' done' : ''}`}
+        onClick={ok}
+        disabled={me.checked_in_today || busy === 'checkin'}
+      >
+        <Smile size={34} strokeWidth={1.8} />
+        <span>
+          <b>{me.checked_in_today ? '今天已报平安' : busy === 'checkin' ? '正在报…' : '今天我很好'}</b>
+          <small>
+            {me.checked_in_today
+              ? `${when(me.last_checkin_at)} 报的，家人放心了`
+              : me.away?.now
+                ? '外出中，不报也不会提醒'
+                : `每天 ${me.checkin_time} 前点一下，家人就放心`}
+          </small>
+        </span>
+      </button>
+
+      <Link to={`${BASE}/elder/${me.id}/away`} className="eg-row big">
+        <CalendarOff size={26} strokeWidth={1.8} />
+        <span>
+          <b>{me.away ? '外出暂停中' : '要出门几天'}</b>
+          <small>
+            {me.away ? `${dayText(me.away.from)}～${dayText(me.away.to)} 不提醒报平安` : '设个日子，这几天不提醒报平安'}
+          </small>
+        </span>
+        <ChevronRight size={22} className="eg-chev" />
+      </Link>
+
+      <a className="eg-row big call" href="tel:120">
+        <Phone size={26} strokeWidth={1.8} />
+        <span>
+          <b>直接拨打 120</b>
+          <small>呼救服务不能代替 120，情况危急先打 120</small>
+        </span>
+      </a>
+
+      {data.demo && (
+        <button type="button" className="eg-demo" onClick={fall} disabled={busy === 'fall'}>
+          <PersonStanding size={18} strokeWidth={2} />
+          {busy === 'fall' ? '正在模拟…' : '模拟跌倒雷达报一次跌倒（仅演示环境）'}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function DeviceTag({ e }: { e: ElderStatus }) {
+  if (!e.device) return <span className="eg-dev off">没装设备</span>;
+  return (
+    <span className={`eg-dev ${e.device.online ? 'on' : 'off'}`}>
+      {e.device.online ? <Wifi size={13} strokeWidth={2.4} /> : <WifiOff size={13} strokeWidth={2.4} />}
+      {e.device.online ? '设备在线' : '设备离线'}
+      {e.device.battery !== null && e.device.battery < 20 && <BatteryLow size={13} strokeWidth={2.4} />}
+    </span>
+  );
+}
+
+/** 家属：我守护的老人，一位一张卡：今日报平安、设备、最近告警。 */
+export function GuardCard({ e, i }: { e: ElderStatus; i: number }) {
+  const last = e.active_alert ?? e.recent_alerts[0];
+  return (
+    <Link to={`${BASE}/elder/${e.id}`} className="eg-card eg-in" style={{ '--i': i } as CSSProperties}>
+      <div className="eg-card-h">
+        <span className="eg-av">{e.name.slice(-2)}</span>
+        <span className="eg-card-n">
+          <b>{e.name}</b>
+          <small>
+            {e.relation ? `您是${e.relation} · ` : ''}
+            {e.age} 岁 · {e.house}
+          </small>
+        </span>
+        <ChevronRight size={20} className="eg-chev" />
+      </div>
+      {e.active_alert && (
+        <div className="eg-card-alert">
+          <ShieldAlert size={18} strokeWidth={2} />
+          <b>{e.active_alert.kind_name}</b>
+          <span>
+            {e.active_alert.status_name} · {when(e.active_alert.created_at)}
+          </span>
+        </div>
+      )}
+      <div className="eg-card-f">
+        <span className={`eg-ck ${e.checkin_state}`}>
+          {CHECKIN_TEXT[e.checkin_state]}
+          {e.checkin_state === 'done' && e.last_checkin_at ? ` · ${when(e.last_checkin_at)}` : ''}
+          {e.checkin_state === 'waiting' ? ` · ${e.checkin_time}` : ''}
+        </span>
+        <DeviceTag e={e} />
+      </div>
+      {last && !e.active_alert && (
+        <p className="eg-card-last">
+          最近告警：{last.kind_name} · {when(last.created_at)} · <Pill tone={tone(last)}>{last.status_name}</Pill>
+        </p>
+      )}
+    </Link>
+  );
+}
+
+function Guarded({ list }: { list: ElderStatus[] }) {
+  if (list.length === 0) {
+    return (
+      <div className="eg-blank">
+        <span className="eg-blank-ic">
+          <HeartHandshake size={30} strokeWidth={1.8} />
+        </span>
+        <b>还没有守护的老人</b>
+        <p>
+          家里老人在物业建了老人档案、签了授权书，并把您的手机号登记为家属，这里就能看到 TA 每天报没报平安、有没有呼救。
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="eg-cards">
+      {list.map((e, i) => (
+        <GuardCard key={e.id} e={e} i={i} />
+      ))}
+    </div>
+  );
+}
+
+/** 演示时用老人的手机看：顶上一条，点了换回自己。 */
+function DemoBar({ onLeave }: { onLeave: () => void }) {
+  const back = demoBack();
+  if (!back) return null;
+  return (
+    <div className="eg-demobar">
+      <UserRound size={16} strokeWidth={2} />
+      <span>正在用老人的手机演示</span>
+      <button
+        type="button"
+        onClick={() => {
+          demoLeave();
+          onLeave();
+        }}
+      >
+        切回我自己
+      </button>
+    </div>
+  );
+}
+
+/** 银发守护首页：老人本人看到大按钮；家属看到守护的老人。两种都有时顶上切换。 */
+export default function Home() {
+  const [data, reload, error] = useLoad(getHome, []);
+  const [tab, setTab] = useState<'self' | 'family'>();
+  // 有进行中的告警时每 5 秒刷新，家属那边点了确认、升级了值班都能看到
+  const live = !!data && (!!data.me?.active_alert || data.guarded.some((e) => e.active_alert));
+  useEffect(() => {
+    if (!live) return;
+    const t = window.setInterval(reload, 5000);
+    return () => clearInterval(t);
+  }, [live, reload]);
+  const view = tab ?? (data?.me ? 'self' : 'family');
+  return (
+    <div className="r-page eg-page">
+      <NavBar title="银发守护" />
+      <div className="r-scroll">
+        <DemoBar onLeave={reload} />
+        {error ? (
+          <ErrorState message={error} onRetry={reload} />
+        ) : !data ? (
+          <Loading />
+        ) : (
+          <>
+            {data.me && (
+              <div className="eg-tabs" role="tablist">
+                <button role="tab" aria-selected={view === 'self'} onClick={() => setTab('self')}>
+                  我自己
+                </button>
+                <button role="tab" aria-selected={view === 'family'} onClick={() => setTab('family')}>
+                  我守护的
+                </button>
+              </div>
+            )}
+            {view === 'self' && data.me ? (
+              <ElderSelf me={data.me} data={data} onChanged={reload} />
+            ) : (
+              <>
+                <div className="eg-sec">
+                  <h3>我守护的老人</h3>
+                  {data.guarded.length > 0 && <span>{data.guarded.length} 位</span>}
+                </div>
+                <Guarded list={data.guarded} />
+                {data.guarded.length > 0 && (
+                  <p className="eg-foot">
+                    老人呼救或跌倒，会马上给您打电话、发短信和消息；{data.rules.escalate_seconds}{' '}
+                    秒内没人点「我知道了」，物业值班会上门。过了报平安时间 {data.rules.remind_minutes}{' '}
+                    分钟先提醒老人，再过 {data.rules.family_minutes} 分钟还没报就告诉您。
+                  </p>
+                )}
+              </>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
