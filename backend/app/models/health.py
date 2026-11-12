@@ -114,3 +114,15 @@ class HealthReferral(Base):
     reply: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     replied_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class HealthSos(Base):
+    """危急拦截记录（A3-48，D-125）：居民在问诊里说到危急症状一次记一条，不存原话；通知了几位家人也记下，
+    同一位居民 rules.FAMILY_GAP 内只通知一次，靠这张表判断。没同意保存健康信息的也记（只有代码和时间）。"""
+
+    __tablename__ = "health_sos"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(10))  # rules.EMERGENCY 的键；模型判出要打 120 的是 model
+    family_told: Mapped[int] = mapped_column(Integer, default=0)  # 这次通知了几位家人；30 分钟内重复的是 0
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)

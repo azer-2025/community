@@ -2,6 +2,7 @@
 
 居民端（居民会话令牌）：健康信息同意与撤回、症状自查、问诊记录、摘要、授权家庭医生看、转家庭医生、医生号源、预约、我的预约。
 卫生服务中心工作台（后台 clinic 角色）：预约确认、改时间、取消、已就诊、摘要评价；家庭医生看签约居民授权的摘要、回复请求。
+内部接口 `internal`（/api/internal/health，只认服务令牌）：健康 MCP（mcp/hys_health/，A3-49）查科室、查排班。
 """
 
 import logging
@@ -27,6 +28,7 @@ from ..timeutil import cn_date, utcnow
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/health", tags=["AI 问诊"])
+internal = APIRouter(prefix="/health", tags=["内部：AI 问诊"])
 clinic = require("clinic")
 TIMEOUT = httpx.Timeout(60.0, connect=10.0)
 BUSY = "AI 问诊暂时不能用，请稍后再试；不舒服得厉害请直接拨打 120"
@@ -380,3 +382,36 @@ def desk_reply(referral_id: int, body: ReplyIn, staff: Staff = Depends(clinic), 
     doctor = health_service.doctor_of_staff(db, staff)
     row = health_service.reply_referral(db, doctor, referral_id, body.text)
     return referral_out(row, doctor, db.get(Resident, row.resident_id))
+
+
+# ---- 内部接口：健康 MCP（A3-49，docs/mcp-tools/health.md）----
+
+
+@internal.get("/depts")
+def internal_depts(db: Session = Depends(get_db)):
+    return {
+        "center": rules.CENTER,
+        "depts": [
+            {"dept": row["dept"], "doctors": [doctor_out(d) for d in row["doctors"]]}
+            for row in health_service.depts(db)
+        ],
+    }
+
+
+@internal.get("/schedule")
+def internal_schedule(
+    dept: str = "", doctor_id: int | None = None, day: date | None = None, db: Session = Depends(get_db)
+):
+    rows = health_service.schedule(db, utcnow(), dept, doctor_id, day)
+    return {
+        "center": rules.CENTER,
+        "book_days": rules.BOOK_DAYS,
+        "days": [
+            {
+                "day": r["day"].isoformat(),
+                "weekday": r["weekday"],
+                "doctors": [{**doctor_out(x["doctor"]), "halves": x["halves"]} for x in r["doctors"]],
+            }
+            for r in rows
+        ],
+    }

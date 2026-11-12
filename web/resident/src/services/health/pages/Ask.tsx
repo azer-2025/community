@@ -33,6 +33,12 @@ export default function Ask() {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [sos, setSos] = useState<Sos | null>(null);
+  const [told, setTold] = useState(0);
+  /** 点对话里的「拨打 120」再打开危急提示：不重复说通知了家人 */
+  const reopenSos = (x: Sos | null) => {
+    setSos(x);
+    setTold(0);
+  };
   const [handoff, setHandoff] = useState<Handoff | null>(null);
   const [referred, setReferred] = useState(false);
   const [referring, setReferring] = useState(false);
@@ -64,7 +70,10 @@ export default function Ask() {
       const r = await ask(said, chatId, history);
       setMessages((m) => [...m.slice(0, -1), ...r.messages]);
       setChatId(r.chat_id);
-      if (r.messages[1].emergency) setSos(r.messages[1].emergency);
+      if (r.messages[1].emergency) {
+        setSos(r.messages[1].emergency);
+        setTold(r.family_told);
+      }
       setHandoff(r.handoff);
       setReferred(false);
     } catch (e) {
@@ -162,7 +171,7 @@ export default function Ask() {
             </div>
           ) : (
             // biome-ignore lint/suspicious/noArrayIndexKey: 对话只往后加，不重排
-            <AiBubble key={i} m={m} onBook={goBook} onSos={setSos} />
+            <AiBubble key={i} m={m} onBook={goBook} onSos={reopenSos} />
           ),
         )}
         {sending && (
@@ -211,7 +220,7 @@ export default function Ask() {
           <ArrowUp size={20} strokeWidth={2.6} />
         </button>
       </form>
-      {sos && <SosScreen sos={sos} onClose={() => setSos(null)} />}
+      {sos && <SosScreen sos={sos} told={told} onClose={() => setSos(null)} />}
     </div>
   );
 }

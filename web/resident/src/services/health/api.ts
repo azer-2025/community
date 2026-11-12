@@ -71,6 +71,8 @@ export interface AskResult {
   saved: boolean;
   messages: [UserMsg, AiMsg];
   handoff: Handoff | null;
+  /** 说到危急症状时这次通知了几位家人（A3-48）；30 分钟内通知过的是 0 */
+  family_told: number;
 }
 
 export type Summary = Record<string, string>;

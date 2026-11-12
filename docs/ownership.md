@@ -91,7 +91,7 @@
 | 服务 | 负责 | 后端域 | MCP | 页面 | 智能体 |
 |---|---|---|---|---|---|
 | AI 相册 | A | `album` | `mcp/hys_album/` | 居民端 `services/album/` | — |
-| AI 问诊 | A | `health` | `mcp/hys_health/`（未建） | 居民端 `services/health/`；后台 `pages/HealthDesk/`（卫生服务中心预约工作台）、`pages/HealthFamily/`（家庭医生看授权摘要）（D-122） | `agents/health/`（导诊、摘要提示词，不是对话智能体）；评测 `agents/evals/health/` |
+| AI 问诊 | A | `health` | `mcp/hys_health/`（8214，查科室、查排班，D-125） | 居民端 `services/health/`；后台 `pages/HealthDesk/`（卫生服务中心预约工作台）、`pages/HealthFamily/`（家庭医生看授权摘要）（D-122） | `agents/health/`（导诊、摘要提示词和导诊知识 `guide.toml`，不是对话智能体）；评测 `agents/evals/health/` |
 | 用药提醒 | A | `medication` | `mcp/hys_medication/` | 居民端 `services/medication/` | `agents/medication/`（用药助手，A5-39） |
 | 家庭安防 | A | `security_home` | `mcp/hys_security/` | 居民端 `services/security/` | — |
 | 视频巡检 | A | `patrol` | — | 后台 `pages/Patrol/` | — |
