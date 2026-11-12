@@ -1,6 +1,7 @@
 """周边好店订单（D-215，docs/rules/shop.md「订单状态」「商户操作」「下单」）：居民下单 → 商户接单、备好、完成；取消；
 营业时间；商户端今天的汇总；数据隔离（别家商户、别的门店、别的居民的单一律 404）。"""
 
+from collections import Counter
 from datetime import datetime
 
 import pytest
@@ -91,9 +92,18 @@ def test_order_flow(c):
     mine = c.get(f"/api/resident/shops/orders/{o['id']}", headers=resident()).json()
     assert mine["status_name"] == "已完成" and mine["accepted_at"] and mine["done_at"]
 
-    stats = c.get("/api/merchant/shop/today", headers=owner).json()["stats"]
+    board = c.get("/api/merchant/shop/today", headers=owner).json()
+    stats = board["stats"]
     assert stats["orders"] >= 1 and stats["revenue_fen"] >= 2600 and stats["accept_minutes"] is not None
-    assert any(t["name"] == "热干面" for t in stats["top"])
+    # 今天卖得最好的按今天的单（演示数据灌到现在为止，几点跑单数不一样）数出来：刚下的 3 碗热干面算进去了
+    sold = Counter()
+    for x in board["orders"]:
+        if x["status"] != "cancelled":
+            for line in x["items"]:
+                sold[line["name"]] += line["qty"]
+    top = {t["name"]: t["qty"] for t in stats["top"]}
+    assert all(sold[n] == q for n, q in top.items()) and sold["热干面"] >= 3
+    assert "热干面" in top or sold["热干面"] <= min(top.values())
 
 
 def test_cancel_rules(c):

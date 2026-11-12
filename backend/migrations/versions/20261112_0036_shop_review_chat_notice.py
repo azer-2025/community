@@ -35,7 +35,9 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["order_id"], ["shop_order.id"], name=op.f("fk_shop_review_order_id_shop_order")),
         sa.ForeignKeyConstraint(["reply_by"], ["merchant_user.id"], name=op.f("fk_shop_review_reply_by_merchant_user")),
         sa.ForeignKeyConstraint(["resident_id"], ["resident.id"], name=op.f("fk_shop_review_resident_id_resident")),
-        sa.ForeignKeyConstraint(["store_id"], ["merchant_store.id"], name=op.f("fk_shop_review_store_id_merchant_store")),
+        sa.ForeignKeyConstraint(
+            ["store_id"], ["merchant_store.id"], name=op.f("fk_shop_review_store_id_merchant_store")
+        ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_shop_review")),
         sa.UniqueConstraint("order_id", name=op.f("uq_shop_review_order_id")),
     )
@@ -73,7 +75,9 @@ def upgrade() -> None:
             ["created_by"], ["merchant_user.id"], name=op.f("fk_shop_notice_created_by_merchant_user")
         ),
         sa.ForeignKeyConstraint(["merchant_id"], ["merchant.id"], name=op.f("fk_shop_notice_merchant_id_merchant")),
-        sa.ForeignKeyConstraint(["store_id"], ["merchant_store.id"], name=op.f("fk_shop_notice_store_id_merchant_store")),
+        sa.ForeignKeyConstraint(
+            ["store_id"], ["merchant_store.id"], name=op.f("fk_shop_notice_store_id_merchant_store")
+        ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_shop_notice")),
     )
     with op.batch_alter_table("shop_notice", schema=None) as batch_op:
