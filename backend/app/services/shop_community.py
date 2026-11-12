@@ -103,14 +103,15 @@ def comment(db: Session, user: MerchantUser, post: CommunityPost, body: str, rep
     community.new_comment(db, post, body, reply_to, merchant_user_id=user.id)
 
 
-def delete_comment(db: Session, user: MerchantUser, comment_id: int) -> None:
+def own_comment(db: Session, user: MerchantUser, comment_id: int) -> tuple[CommunityComment, CommunityPost]:
+    """本店的一条回复（要删它）：居民的评论删不了。"""
     c = db.get(CommunityComment, comment_id)
     post = get_post(db, user, c.post_id) if c else None
     if c is None or post is None:
         raise HTTPException(404, "这条评论不在了")
     if not c.merchant_user_id:
         raise HTTPException(403, "只能删本店的回复，居民的评论删不了")
-    community.drop_comment(db, c, post)
+    return c, post
 
 
 def waiting(db: Session, posts: Iterable[CommunityPost]) -> set[int]:

@@ -79,7 +79,7 @@ export interface Rating {
 
 export const getShops = () => api<Shop[]>('/api/resident/shops');
 export const getShop = (id: number) =>
-  api<Shop & { items: Product[]; rating: Rating; reviews: Review[]; coupons: StoreCoupon[] }>(
+  api<Shop & { items: Product[]; rating: Rating; reviews: Review[]; coupons: StoreCoupon[]; booking: StoreBooking }>(
     `/api/resident/shops/${id}`,
   );
 export const getOrders = () => api<Order[]>('/api/resident/shops/orders');
@@ -232,3 +232,45 @@ export interface StoreTalk {
 export const COMMUNITY_POST = '/s/community/post';
 export const getStoreTalk = (storeId: number) =>
   api<{ items: StoreTalk[] }>(`/api/community/posts?kind=note&store_id=${storeId}`);
+
+/** 预约排号（D-222，docs/rules/shop.md「预约排号」）：门店开了排号就能取号，开了预约就能约时段 */
+export interface MyTicket {
+  id: number;
+  no: number;
+  status: 'waiting' | 'called';
+  status_name: string;
+  /** 前面还有几位在排 */
+  ahead: number;
+}
+export interface MyBooking {
+  id: number;
+  day: string;
+  slot: string;
+  note: string;
+  status: 'booked';
+  status_name: string;
+  store: { id: number; name: string };
+}
+export interface StoreBooking {
+  queue_on: boolean;
+  booking_on: boolean;
+  /** 现在几位在排 */
+  waiting: number;
+  my_ticket: MyTicket | null;
+  my_bookings: MyBooking[];
+  /** 能约的日子（开了预约才有） */
+  days: string[];
+}
+export interface Slot {
+  slot: string;
+  left: number;
+  past: boolean;
+}
+const SB = '/api/resident/shops';
+export const takeNumber = (store: number) => api<StoreBooking>(`${SB}/${store}/queue`, { method: 'POST' });
+export const leaveQueue = (id: number) => api<StoreBooking>(`${SB}/queue/${id}/cancel`, { method: 'POST' });
+export const getSlots = (store: number, day: string) => api<Slot[]>(`${SB}/${store}/slots?day=${day}`);
+export const bookSlot = (store: number, day: string, slot: string, note: string) =>
+  api<StoreBooking>(`${SB}/${store}/bookings`, { method: 'POST', json: { day, slot, note } });
+export const cancelBooking = (id: number) => api<StoreBooking>(`${SB}/bookings/${id}/cancel`, { method: 'POST' });
+export const BOOK_NOTE_MAX = 60;

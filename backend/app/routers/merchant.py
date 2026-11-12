@@ -4,7 +4,7 @@
 登录只给已入驻的手机号发验证码；申请入驻只给还没入驻的手机号发，提交后这个手机号成为店长，商户是「待审核」。
 """
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -14,9 +14,20 @@ from ..db import get_db
 from ..models.merchant import Merchant, MerchantStore, MerchantUser
 from ..models.storage import StoredFile
 from ..rules import phone_code as code_rules
-from ..rules.merchant import CATEGORIES, CLERKS_MAX, NAME_MAX, ROLES, STATUS, credit_code_ok
+from ..rules.merchant import (
+    CATEGORIES,
+    CLERKS_MAX,
+    LOG_ACTIONS,
+    LOG_DAYS,
+    LOG_GROUPS,
+    NAME_MAX,
+    ROLES,
+    STATUS,
+    credit_code_ok,
+)
 from ..security import create_merchant_token
 from ..serial.merchant import me_out
+from ..services import merchant_log as log
 from ..services import phone_code
 from ..services.merchant import current_merchant_user, require_merchant
 from ..services.shop import HOURS
@@ -284,6 +295,7 @@ def add_clerk(body: ClerkIn, user: MerchantUser = Depends(owner), db: Session = 
         merchant_id=user.merchant_id, phone=body.phone, name=_name(body.name), role="clerk", store_id=store.id
     )
     db.add(clerk)
+    log.add(db, user, "staff_add", clerk.name, f"{store.name}，手机尾号 {body.phone[-4:]}", store.id)
     db.commit()
     return _staff_out(clerk)
 
@@ -302,6 +314,7 @@ def edit_clerk(user_id: int, body: ClerkEdit, user: MerchantUser = Depends(owner
         raise HTTPException(404, "没有这个账号")
     if clerk.role != "clerk":
         raise HTTPException(400, "店长的账号不能在这里改")
+    before = (clerk.name, clerk.store.name if clerk.store else "", clerk.active)
     if body.name is not None:
         clerk.name = _name(body.name)
     if body.store_id is not None:
@@ -310,6 +323,17 @@ def edit_clerk(user_id: int, body: ClerkEdit, user: MerchantUser = Depends(owner
         if body.active and _active_clerks(db, user.merchant_id) >= CLERKS_MAX:
             raise HTTPException(409, f"最多 {CLERKS_MAX} 个在用的店员账号，先停用不用的")
         clerk.active = body.active
+    db.flush()
+    db.refresh(clerk, ["store"])
+    changed = [
+        f"{label} {old} → {new}"
+        for label, old, new in (("名字", before[0], clerk.name), ("门店", before[1], clerk.store.name))
+        if old != new
+    ]
+    if before[2] != clerk.active:
+        changed.append("重新启用" if clerk.active else "停用")
+    if changed:
+        log.add(db, user, "staff_edit", clerk.name, "，".join(changed), clerk.store_id)
     db.commit()
     return _staff_out(clerk)
 
@@ -324,6 +348,7 @@ class StoreEdit(BaseModel):
 def edit_store(store_id: int, body: StoreEdit, user: MerchantUser = Depends(owner), db: Session = Depends(get_db)):
     """改营业时间、电话，暂停或恢复营业（暂停后居民下不了单，已经下的单照常处理）。"""
     store = _my_store(user, store_id)
+    before = (store.hours, store.phone, store.is_open)
     if body.hours is not None:
         m = HOURS.fullmatch(body.hours.strip())
         if not m or not all(int(m[i]) < 24 and int(m[i + 1]) < 60 for i in (1, 3)):
@@ -333,5 +358,53 @@ def edit_store(store_id: int, body: StoreEdit, user: MerchantUser = Depends(owne
         store.phone = body.phone.strip()
     if body.is_open is not None:
         store.is_open = body.is_open
+    changed = [
+        f"{label} {old or '没填'} → {new or '没填'}"
+        for label, old, new in (("营业时间", before[0], store.hours), ("电话", before[1], store.phone))
+        if old != new
+    ]
+    if before[2] != store.is_open:
+        changed.append("恢复营业" if store.is_open else "暂停营业")
+    if changed:
+        log.add(db, user, "store_edit", store.name, "，".join(changed), store.id)
     db.commit()
     return _store_out(store)
+
+
+# ---------- 操作日志（D-221，docs/rules/merchant.md「操作日志」）：店长看 ----------
+
+
+@router.get("/logs")
+def logs(
+    group: str = Query("", description="按分组筛：订单、商品与券、经营数据、门店与店员、内容与社区"),
+    user_id: int | None = Query(None, description="按人筛"),
+    before: int | None = Query(None, description="上一页最后一条的编号"),
+    user: MerchantUser = Depends(owner),
+    db: Session = Depends(get_db),
+):
+    """最近 LOG_DAYS 天的操作日志，新的在前，一页 50 条；groups、people 给页面上的筛选用。"""
+    rows = log.page(db, user, group, user_id, before)
+    people = db.scalars(
+        select(MerchantUser).where(MerchantUser.merchant_id == user.merchant_id).order_by(MerchantUser.id)
+    )
+    return {
+        "items": [
+            {
+                "id": r.id,
+                "who": r.user.name or ROLES[r.user.role],
+                "role": ROLES[r.user.role],
+                "action": r.action,
+                "action_name": LOG_ACTIONS[r.action][0],
+                "group": LOG_ACTIONS[r.action][1],
+                "target": r.target,
+                "detail": r.detail,
+                "store": r.store.name if r.store else "",
+                "created_at": iso(r.created_at),
+            }
+            for r in rows
+        ],
+        "next": rows[-1].id if len(rows) == log.PAGE else None,
+        "groups": LOG_GROUPS,
+        "people": [{"id": u.id, "name": u.name or ROLES[u.role], "role": ROLES[u.role]} for u in people],
+        "days": LOG_DAYS,
+    }

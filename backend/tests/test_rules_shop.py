@@ -136,3 +136,23 @@ def test_store_posts():
     text = DOC.section("社区动态与回复")
     assert f"每家门店每天最多发 {rules.STORE_POSTS_PER_DAY} 条" in text
     assert f"居民举报满 {community_rules.REPORT_HIDE_AT} 人自动隐藏" in text  # 和居民的帖子同一套
+
+
+def _acts(title: str, status: dict) -> dict:
+    names = {v: k for k, v in status.items()}
+    return {
+        act: (label, tuple(names[s] for s in froms.split("、")), names[to])
+        for act, label, froms, to in DOC.table(title)
+    }
+
+
+def test_booking():
+    assert {row[0]: row[1] for row in DOC.table("排号状态")} == rules.QUEUE_STATUS
+    assert {row[0]: row[1] for row in DOC.table("预约状态")} == rules.BOOKING_STATUS
+    assert _acts("排号操作", rules.QUEUE_STATUS) == rules.QUEUE_ACTIONS
+    assert _acts("预约操作", rules.BOOKING_STATUS) == rules.BOOKING_ACTIONS
+    text = DOC.section("预约排号")
+    assert f"约今天起 {rules.BOOK_DAYS} 天里" in text
+    assert f"每 {'、'.join(map(str, rules.SLOT_MINUTES))} 分钟一格" in text
+    assert f"（1～{rules.SLOT_CAPACITY_MAX} 位）" in text
+    assert f"不超过 {rules.BOOK_NOTE_MAX} 字" in text
