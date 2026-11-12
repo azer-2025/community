@@ -44,3 +44,19 @@ def test_credit_code(code, ok):
 def test_staff():
     text = DOC.section("门店与店员")
     assert f"最多 {rules.CLERKS_MAX} 个在用的店员账号，名字 {rules.NAME_MAX} 字以内" in text
+
+
+def test_log():
+    text = DOC.section("操作日志")
+    assert {row[0]: (row[1], row[2]) for row in DOC.table("操作日志")} == rules.LOG_ACTIONS
+    assert f"分组：{'、'.join(rules.LOG_GROUPS)}。" in text
+    assert f"看最近 {rules.LOG_DAYS} 天的" in text
+    assert {g for _, g in rules.LOG_ACTIONS.values()} == set(rules.LOG_GROUPS)
+
+
+def test_log_covers_actions():
+    """接单的每个操作、营销内容的每个操作都有对应的日志动作，加了新操作忘了记日志这里会失败。"""
+    from app.rules import marketing, shop
+
+    assert {f"order_{k}" for k in shop.MERCHANT_ACTIONS} <= set(rules.LOG_ACTIONS)
+    assert {f"content_{k}" for k in marketing.ACTIONS} <= set(rules.LOG_ACTIONS)

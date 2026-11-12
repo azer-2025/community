@@ -230,3 +230,53 @@ class ShopCouponClaim(Base):
     resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
     claimed_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     coupon: Mapped[ShopCoupon] = relationship()
+
+
+class ShopBookingSetting(Base):
+    """门店的排号、预约设置（D-222，docs/rules/shop.md「预约排号」）：一家门店一行，没有就是都没开。"""
+
+    __tablename__ = "shop_booking_setting"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    store_id: Mapped[int] = mapped_column(ForeignKey("merchant_store.id"), unique=True)
+    queue_on: Mapped[bool] = mapped_column(Boolean, default=False)  # 开了排号：居民在店铺页取号
+    booking_on: Mapped[bool] = mapped_column(Boolean, default=False)  # 开了预约：居民约哪天几点
+    slot_minutes: Mapped[int] = mapped_column(Integer, default=30)  # 预约一格多长（rules.SLOT_MINUTES）
+    slot_capacity: Mapped[int] = mapped_column(Integer, default=1)  # 一格最多约几位
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class ShopQueue(Base):
+    """排号：居民当天在店铺页取的号，商户叫号、到店、过号。号码每家门店每天从 1 起。"""
+
+    __tablename__ = "shop_queue"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    store_id: Mapped[int] = mapped_column(ForeignKey("merchant_store.id"), index=True)
+    day: Mapped[date] = mapped_column(Date)  # 北京日期
+    no: Mapped[int] = mapped_column(Integer)
+    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
+    status: Mapped[str] = mapped_column(String(10), default="waiting")  # rules.QUEUE_STATUS
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    called_at: Mapped[datetime | None] = mapped_column(DateTime)
+    done_at: Mapped[datetime | None] = mapped_column(DateTime)  # 到店、过号、不排了的时间
+    store: Mapped[MerchantStore] = relationship()
+    resident: Mapped[Resident] = relationship()
+    __table_args__ = (UniqueConstraint("store_id", "day", "no"),)
+
+
+class ShopBooking(Base):
+    """预约：居民约某天某个时段到店，商户标到店、没来，双方都能取消（商户取消要写原因）。"""
+
+    __tablename__ = "shop_booking"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    store_id: Mapped[int] = mapped_column(ForeignKey("merchant_store.id"), index=True)
+    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
+    day: Mapped[date] = mapped_column(Date)  # 北京日期
+    slot: Mapped[str] = mapped_column(String(5))  # 「15:00」，这一格的开始时间
+    note: Mapped[str] = mapped_column(String(60), default="")
+    status: Mapped[str] = mapped_column(String(10), default="booked")  # rules.BOOKING_STATUS
+    cancelled_by: Mapped[str] = mapped_column(String(10), default="")  # resident / merchant
+    cancel_reason: Mapped[str] = mapped_column(String(60), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    done_at: Mapped[datetime | None] = mapped_column(DateTime)
+    store: Mapped[MerchantStore] = relationship()
+    resident: Mapped[Resident] = relationship()

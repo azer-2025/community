@@ -90,3 +90,24 @@ PAY_MIN_FEN = 1  # 用券后至少付 0.01 元
 
 # 社区动态与回复（docs/rules/shop.md「社区动态与回复」，D-220）：入驻门店在邻里社区以门店身份发帖、回复评论
 STORE_POSTS_PER_DAY = 3  # 每家门店每天最多发几条
+
+# 预约排号（docs/rules/shop.md「预约排号」，D-222）：门店开了排号，居民当天在店铺页取号；开了预约，居民约哪天几点到店
+QUEUE_STATUS = {"waiting": "等叫号", "called": "叫到了", "served": "已到店", "skipped": "过号", "cancelled": "不排了"}
+QUEUE_OPEN = ("waiting", "called")  # 还在排的
+# 商户对排号的操作 → (按钮名, 从哪些状态, 变成)
+QUEUE_ACTIONS = {
+    "call": ("叫号", ("waiting",), "called"),
+    "serve": ("到店了", ("waiting", "called"), "served"),
+    "skip": ("过号", ("waiting", "called"), "skipped"),
+}
+BOOKING_STATUS = {"booked": "已预约", "arrived": "已到店", "no_show": "没来", "cancelled": "已取消"}
+# 商户对预约的操作 → (按钮名, 从哪些状态, 变成)
+BOOKING_ACTIONS = {
+    "arrive": ("到店了", ("booked",), "arrived"),
+    "no_show": ("没来", ("booked",), "no_show"),
+    "cancel": ("取消预约", ("booked",), "cancelled"),
+}
+BOOK_DAYS = 7  # 能约今天起几天（含今天）
+SLOT_MINUTES = (15, 30, 60)  # 预约一格多长可选
+SLOT_CAPACITY_MAX = 10  # 一格最多约几位
+BOOK_NOTE_MAX = 60  # 预约备注、商户取消原因的字数

@@ -994,3 +994,162 @@ fieldset.sh-stars {
   align-items: center;
   gap: 2px;
 }
+
+/* 店里：排号预约（D-222） */
+.sh-bk {
+  margin: 0 var(--sp-4);
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-m);
+  background: var(--card);
+}
+.sh-bk-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) 0;
+}
+.sh-bk-row + .sh-bk-row {
+  border-top: 0.5px solid var(--sep);
+}
+.sh-bk-ic {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--brand-t);
+  color: var(--brand);
+}
+.sh-bk-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sh-bk-tx b {
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+.sh-bk-tx b em {
+  font-style: normal;
+  font-size: 1.3em;
+  color: var(--brand);
+}
+.sh-bk-tx small {
+  font-size: 13px;
+  color: var(--label2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sh-bk-btn {
+  flex: none;
+  height: 34px;
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: 17px;
+  background: var(--brand);
+  color: #fff;
+  font: inherit;
+  font-size: var(--fs-sub);
+  font-weight: 600;
+}
+.sh-bk-btn.ghost {
+  background: var(--fill);
+  color: var(--label);
+}
+.sh-bk-btn:disabled {
+  opacity: 0.45;
+}
+.sh-bk-days {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.sh-bk-days::-webkit-scrollbar {
+  display: none;
+}
+.sh-bk-days button {
+  flex: none;
+  height: 34px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: 17px;
+  background: var(--fill);
+  font: inherit;
+  font-size: var(--fs-sub);
+  color: var(--label);
+}
+.sh-bk-days button.on {
+  background: var(--brand);
+  color: #fff;
+  font-weight: 600;
+}
+.sh-bk-slots {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+  max-height: 240px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.sh-bk-slots::-webkit-scrollbar {
+  display: none;
+}
+.sh-bk-slots button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--fill);
+  font: inherit;
+  font-size: var(--fs-sub);
+  font-weight: 600;
+  color: var(--label);
+}
+.sh-bk-slots button small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--label3);
+}
+.sh-bk-slots button.on {
+  background: var(--brand);
+  color: #fff;
+}
+.sh-bk-slots button.on small {
+  color: rgba(255, 255, 255, 0.85);
+}
+.sh-bk-slots button:disabled {
+  opacity: 0.4;
+}
+.sh-bk-go {
+  width: 100%;
+  height: 48px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--brand);
+  color: #fff;
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+.sh-bk-go:disabled {
+  opacity: 0.45;
+}
+.sh-bk-tx b.off {
+  color: var(--label3);
+  text-decoration: line-through;
+}
+.sh-bk-off {
+  flex: none;
+  font-size: var(--fs-sub);
+  color: #d70015;
+}

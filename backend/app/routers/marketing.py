@@ -22,6 +22,7 @@ from ..models.shop import ShopProduct
 from ..rules.marketing import ACTIONS, BRIEF_MAX, CHANNELS, DRAFTS_PER_RUN, IMAGES_MAX, STATUS, TONES
 from ..serial.marketing import content_out
 from ..services import marketing
+from ..services import merchant_log as log
 from ..services.merchant import require_merchant
 
 router = APIRouter(prefix="/api/merchant/marketing", tags=["营销内容"])
@@ -204,6 +205,7 @@ def push(content_id: int, user: MerchantUser = Depends(owner), db: Session = Dep
     """推给打开了「接收周边商户消息」的居民（B4-54）；每户每周最多收 2 条，收满的不推（B4-55）。"""
     c = _mine(db, user, content_id)
     result = marketing.push(db, c)
+    log.add(db, user, "content_push", _label(c), f"推给 {result['households']} 户", c.store_id)
     db.commit()
     return {**result, "content": _out(db, c)}
 
@@ -216,5 +218,11 @@ def act(content_id: int, action: str, user: MerchantUser = Depends(owner), db: S
         raise HTTPException(404, "没有这个操作")
     c = _mine(db, user, content_id)
     marketing.act(c, action, user.id)
+    log.add(db, user, f"content_{action}", _label(c), "", c.store_id)
     db.commit()
     return _out(db, c)
+
+
+def _label(c: MarketingContent) -> str:
+    """日志里的对象：「小红书《……》」「朋友圈：开头几个字」。"""
+    return f"{CHANNELS[c.channel]}《{c.title}》" if c.title else f"{CHANNELS[c.channel]}：{c.body[:20]}"

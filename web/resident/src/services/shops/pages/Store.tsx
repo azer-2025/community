@@ -13,10 +13,12 @@ import {
   md,
   type Product,
   placeOrder,
+  type StoreBooking,
   type StoreCoupon,
   type StoreTalk,
   yuan,
 } from '../api';
+import { BookingCard } from './BookingCard';
 import { BASE } from './Home';
 import { Stars } from './Order';
 import { when } from './Orders';
@@ -30,10 +32,12 @@ const NOTE_MAX = 60;
  * 店里：能领的券、商品按分类列出，加减数量；选好了从底下拉出确认面板，选到店自提还是送货上门，提交。
  * 领了的券下单时自动用省钱最多的一张（D-219），底栏和确认面板上先算好显示。
  * 「社区里的帖子」：店家在邻里社区发的、居民提到这家店的（D-220），点进邻里社区的帖子页。
+ * 门店开了排号、预约（D-222）：取号、看前面几位，约哪天几点（BookingCard）。
  */
 export default function StorePage() {
   const id = Number(useParams().id);
   const [shop, reload, error] = useLoad(() => getShop(id), [id]);
+  const [booking, setBooking] = useState<StoreBooking>();
   const [posts] = useLoad(() => getPosts(id), [id]);
   const [talk, , talkError] = useLoad(() => getStoreTalk(id), [id]);
   useSeen(posts);
@@ -83,6 +87,7 @@ export default function StorePage() {
               )}
             </div>
             {shop.coupons.length > 0 && <CouponStrip coupons={shop.coupons} onClaimed={reload} />}
+            <BookingCard storeId={id} b={booking ?? shop.booking} openNow={shop.open_now} onChange={setBooking} />
             {posts && posts.length > 0 && (
               <section>
                 <h2 className="sh-cat">店铺动态</h2>

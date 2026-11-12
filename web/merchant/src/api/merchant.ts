@@ -67,3 +67,29 @@ export const editClerk = (id: number, body: { name?: string; store_id?: number; 
   api<StaffUser>(`/api/merchant/staff/${id}`, { method: 'PUT', json: body });
 export const editStore = (id: number, body: { hours?: string; phone?: string; is_open?: boolean }) =>
   api<StoreFull>(`/api/merchant/stores/${id}`, { method: 'PUT', json: body });
+
+/** 操作日志（D-221，docs/rules/merchant.md「操作日志」）：店长看 */
+export interface LogItem {
+  id: number;
+  who: string;
+  role: string;
+  action: string;
+  action_name: string;
+  group: string;
+  target: string;
+  detail: string;
+  store: string;
+  created_at: string;
+}
+export interface LogPage {
+  items: LogItem[];
+  next: number | null;
+  groups: string[];
+  people: { id: number; name: string; role: string }[];
+  days: number;
+}
+export const getLogs = (q: { group?: string; user_id?: number; before?: number }) => {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(q)) if (v) p.set(k, String(v));
+  return api<LogPage>(`/api/merchant/logs?${p}`);
+};
