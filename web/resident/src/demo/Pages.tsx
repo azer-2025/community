@@ -17,10 +17,9 @@ import {
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
-import { type DemoTicket, type DemoTickets, demoApi } from './api';
+import { type DemoTicket, type DemoTickets, demoApi, LIFE_ACTIVE } from './api';
 import { useHome } from './DemoApp';
 import { LargeTitle, SubPage } from './Layout';
-import { LIFE_ACTIVE } from './More';
 import { type DemoService, initial, SERVICE_GROUPS, shortTime, TONE, tone, useToast } from './ui';
 
 /** 工单页多久刷新一次：后台派单、改状态后手机上几秒内跟上 */
@@ -104,8 +103,7 @@ export function Services() {
   const bar = useRef<HTMLDivElement>(null);
   const [cur, setCur] = useState(0);
   const [stuck, setStuck] = useState(false);
-  const open = (s: DemoService) =>
-    s.to ? nav(s.to) : toast(s.live ? `演示版：${s.name}的居民端页面还在做` : `${s.name}即将上线`);
+  const open = (s: DemoService) => (s.live ? nav(s.to) : toast(`${s.name}即将上线`));
 
   const sections = () => [...(scroller.current?.querySelectorAll<HTMLElement>('[data-cat]') ?? [])];
   /** 分类条吸顶后的上沿、下沿（吸顶前它还在大标题下面，跳转要按吸顶后的位置算） */

@@ -13,6 +13,7 @@ import {
   HandCoins,
   Image as ImageIcon,
   Images,
+  Inbox,
   LayoutGrid,
   Link,
   Megaphone,
@@ -36,10 +37,10 @@ import {
 import { type ReactNode, type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
-import { type DemoTicket, demoApi, type LifeOrder } from './api';
+import { getInbox, type InboxPage } from '../services/inbox/api';
+import { type DemoTicket, demoApi, LIFE_ACTIVE, type LifeOrder } from './api';
 import { useHome } from './DemoApp';
 import { FeedbackSheet } from './Feedback';
-import { LIFE_ACTIVE } from './More';
 import { type OptionCard, REPAIR_DRAFT, type Reply, replyFor, SUGGESTIONS } from './script';
 import { greeting, initial, PINNED_SERVICES, shortTime, TONE, tone, useToast } from './ui';
 
@@ -867,22 +868,41 @@ function DrawerBody({ open, close }: { open: boolean; close: () => void }) {
   const nav = useNavigate();
   const { home, openSettings } = useHome();
   const [life, setLife] = useState<{ active: LifeOrder[] } | { error: string } | null>(null);
+  const [inbox, setInbox] = useState<InboxPage | { error: string } | null>(null);
   // 抽屉合上和新页推进来同时发生，不等
   const go = (to: string) => {
     close();
     nav(to);
   };
 
-  // 每次拉开抽屉读一次生活助手订单（运营端那边派单、接单会变）
+  // 每次拉开抽屉读一次生活助手订单（运营端那边派单、接单会变）和站内信未读数（D-119）
   useEffect(() => {
     if (!open) return;
+    const errOf = (e: unknown) => ({ error: e instanceof ApiError ? e.message : String(e) });
     demoApi.lifeOrders().then(
       (r) => setLife({ active: r.items.filter((o) => LIFE_ACTIVE.has(o.status)) }),
-      (e: unknown) => setLife({ error: e instanceof ApiError ? e.message : String(e) }),
+      (e: unknown) => setLife(errOf(e)),
     );
+    getInbox().then(setInbox, (e: unknown) => setInbox(errOf(e)));
   }, [open]);
 
   const notices: Notice[] = [];
+  if (inbox && 'items' in inbox && inbox.unread > 0)
+    notices.push({
+      key: 'inbox',
+      icon: <Inbox size={20} strokeWidth={1.7} />,
+      title: `${inbox.unread} 条未读消息`,
+      sub: inbox.items.find((m) => !m.read)?.title ?? '点开看看',
+      dot: true,
+      go: () => go('/s/inbox/'),
+    });
+  if (inbox && 'error' in inbox)
+    notices.push({
+      key: 'inbox-error',
+      icon: <Inbox size={20} strokeWidth={1.7} />,
+      title: '消息没读出来',
+      sub: inbox.error,
+    });
   if (home) {
     if (home.open_tickets > 0)
       notices.push({
@@ -972,7 +992,7 @@ function DrawerBody({ open, close }: { open: boolean; close: () => void }) {
         <b>常用应用</b>
       </div>
       {PINNED_SERVICES.map((s) => (
-        <button key={s.name} className="dm-da" onClick={() => s.to && go(s.to)}>
+        <button key={s.name} className="dm-da" onClick={() => go(s.to)}>
           <span className="dm-c" style={tone(s.color)}>
             <s.icon size={21} strokeWidth={1.7} />
           </span>

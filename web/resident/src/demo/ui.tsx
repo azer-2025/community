@@ -53,17 +53,24 @@ export const TONE = {
 /** 彩色图标块的 style：颜色走 CSS 变量 --c（demo.css 的 .dm-c） */
 export const tone = (c: string) => ({ '--c': c }) as CSSProperties;
 
-export interface DemoService {
+/**
+ * 服务页的一格。能用的必须给 `to`（点了打开哪页）：居民端服务（/s/<目录>/），或首页里的二级页（/demo/<页>，正式页面还没做的）；
+ * 页面还没做的写 live: false，点了提示即将上线。类型上保证不会出现「标成能用、点了进不去」。
+ */
+export type DemoService = {
   name: string;
   icon: LucideIcon;
   color: string;
-  /** 一期上线；二、三期点开提示即将上线 */
-  live: boolean;
-  /** 点了打开的页面：居民端正式服务（/s/<目录>/），或演示页的页面（/demo/<页>，正式页面还在做的） */
-  to?: string;
-  /** 放进抽屉「常用应用」 */
-  pin?: boolean;
-}
+} & (
+  | {
+      live: true;
+      to: string;
+      /** 放进抽屉「常用应用」 */
+      pin?: boolean;
+    }
+  | { live: false; to?: never; pin?: never }
+);
+type LiveService = Extract<DemoService, { live: true }>;
 
 export interface ServiceGroup {
   name: string;
@@ -83,9 +90,9 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
     desc: '报修、缴费、快递，家里的事物业来办',
     items: [
       { name: '报事报修', icon: Wrench, color: TONE.orange, live: true, to: '/demo/tickets' },
-      { name: '物业缴费', icon: Receipt, color: TONE.green, live: true },
+      { name: '物业缴费', icon: Receipt, color: TONE.green, live: false },
       { name: '快递驿站', icon: Package, color: TONE.brown, live: true, to: '/demo/parcels' },
-      { name: '家庭安防', icon: ShieldCheck, color: TONE.teal, live: true },
+      { name: '家庭安防', icon: ShieldCheck, color: TONE.teal, live: false },
     ],
   },
   {
@@ -103,8 +110,8 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
     name: '健康养老',
     desc: '老人守护、问诊、吃药、康复',
     items: [
-      { name: '银发守护', icon: Heart, color: TONE.red, live: true },
-      { name: '健康咨询', icon: Stethoscope, color: TONE.teal, live: true },
+      { name: '银发守护', icon: Heart, color: TONE.red, live: false },
+      { name: 'AI 问诊', icon: Stethoscope, color: TONE.teal, live: true, to: '/s/health/' },
       { name: '用药提醒', icon: Pill, color: TONE.indigo, live: true, to: '/s/medication/' },
       { name: '慢病管理', icon: Activity, color: TONE.green, live: false },
       { name: '报告解读', icon: FileText, color: TONE.blue, live: false },
@@ -129,7 +136,7 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
     name: '规划',
     desc: '补贴政策、日程、求职、法律',
     items: [
-      { name: '惠民政策', icon: HandCoins, color: TONE.yellow, live: true, to: '/demo/policy', pin: true },
+      { name: '惠民政策', icon: HandCoins, color: TONE.yellow, live: true, to: '/s/policy/', pin: true },
       { name: '私人助理', icon: CalendarDays, color: TONE.red, live: false },
       { name: '求职', icon: Briefcase, color: TONE.brown, live: false },
       { name: '法律咨询', icon: Scale, color: TONE.indigo, live: false },
@@ -149,7 +156,9 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
 ];
 
 /** 抽屉「常用应用」 */
-export const PINNED_SERVICES = SERVICE_GROUPS.flatMap((g) => g.items.filter((s) => s.pin));
+export const PINNED_SERVICES = SERVICE_GROUPS.flatMap((g) =>
+  g.items.filter((s): s is LiveService => s.live && !!s.pin),
+);
 
 /** 轻提示：演示里还没接的按钮点了说清楚，不装作成功 */
 const ToastCtx = createContext<(text: string) => void>(() => {});

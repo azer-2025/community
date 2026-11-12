@@ -1,6 +1,6 @@
 """居民端演示页的开发接口（dev_demo）：演示登录、首页数据、报修建单只进自己房屋、本户工单。"""
 
-from datetime import date, timedelta
+from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,7 +9,6 @@ from app.db import SessionLocal
 from app.main import app
 from app.models.houses import Building, House, Resident
 from app.models.parcels import Parcel
-from app.models.policy import Policy, PolicyCondition
 from app.models.tickets import Ticket
 from app.security import create_resident_token
 from app.timeutil import utcnow
@@ -139,45 +138,3 @@ def test_parcels_own_house_waiting_and_recent(c, tokens):
         "只有本户的：待取的、近 7 天取走的"
     )
     assert items[0]["tracking_tail"] == "0001"
-
-
-def _policy(code: str, audience: str, status: str) -> Policy:
-    p = Policy(
-        code=code,
-        name=f"测试政策{code}",
-        audience=audience,
-        topic="补贴",
-        summary="一句话",
-        eligibility="原文",
-        benefit="每月 100 元",
-        effective_from=date(2026, 1, 1),
-        region="汉阳区",
-        issuer="汉阳区民政局",
-        source="S01",
-        url="https://example.com",
-        validity="现行有效",
-        compiled_by="乙",
-        compiled_on=date(2026, 11, 1),
-        status=status,
-    )
-    p.conditions.append(PolicyCondition(field="年龄", op="≥", value="80"))
-    return p
-
-
-def test_policies_resident_published_and_reviewing(c, tokens):
-    with SessionLocal() as db:
-        db.add_all(
-            [
-                _policy("R9901", "居民", "上架"),
-                _policy("R9902", "居民", "待核对"),
-                _policy("R9903", "居民", "草稿"),
-                _policy("E9901", "企业", "上架"),
-            ]
-        )
-        db.commit()
-    assert c.get("/api/dev/demo/policies").status_code == 401
-    items = c.get("/api/dev/demo/policies", headers=auth(tokens["a"])).json()["items"]
-    mine = [(p["code"], p["status"]) for p in items if p["code"].startswith(("R99", "E99"))]
-    assert mine == [("R9901", "上架"), ("R9902", "待核对")], "居民政策：上架的和待核对的，不给草稿和企业政策"
-    r9901 = next(p for p in items if p["code"] == "R9901")  # 演示数据里另有首批政策（D-231），不能拿第一条
-    assert r9901["condition_rows"][0] == {"group_no": "", "field": "年龄", "op": "≥", "value": "80", "note": ""}

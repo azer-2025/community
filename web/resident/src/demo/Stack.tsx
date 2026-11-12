@@ -2,7 +2,7 @@ import { type ComponentType, type PointerEvent as RPointerEvent, useEffect, useR
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import Chat from './Chat';
 import { Community } from './Community';
-import { Life, Parcels, Policy } from './More';
+import { Parcels } from './More';
 import { Mine, Services, TabBar, Tickets } from './Pages';
 import { Skills } from './Skills';
 
@@ -10,7 +10,7 @@ import { Skills } from './Skills';
  * 演示页的导航栈（照 iOS 的标签栏 + push / pop）：
  * - 对话页（管家）是栈底，一直挂着（对话内容不会因为去看工单就没了）；
  * - 底部菜单固定在首页（管家对话）、服务、技能、社区、我的五页上，五页之间切换是淡入淡出，和 iOS 标签栏一样不滑动；
- * - 二级页（惠民政策、生活助手、快递、我的工单）从右边推进来，盖住底部菜单，下面那页往左退一点；
+ * - 二级页（快递、我的工单）从右边推进来，盖住底部菜单，下面那页往左退一点；
  *   返回时滑走、下面那页回来；从左边缘往右拖也能返回，跟手，松手按速度决定退不退。
  */
 
@@ -20,10 +20,7 @@ const TAB_PAGES = { svc: Services, skills: Skills, community: Community, mine: M
   string,
   ComponentType
 >;
-const SUB_PAGES = { policy: Policy, life: Life, parcels: Parcels, tickets: Tickets } satisfies Record<
-  string,
-  ComponentType<PageProps>
->;
+const SUB_PAGES = { parcels: Parcels, tickets: Tickets } satisfies Record<string, ComponentType<PageProps>>;
 const PAGES: Record<PageKey, ComponentType<PageProps>> = { ...TAB_PAGES, ...SUB_PAGES };
 type TabKey = keyof typeof TAB_PAGES;
 type PageKey = TabKey | keyof typeof SUB_PAGES;

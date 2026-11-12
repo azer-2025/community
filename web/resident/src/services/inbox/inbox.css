@@ -1,54 +1,5 @@
 /* 消息（D-119）：样式都用 ib- 前缀，不影响别的页面 */
 
-/* ---------- 首页铃铛 ---------- */
-.ib-bell {
-  float: right;
-  position: relative;
-  width: var(--tap);
-  height: var(--tap);
-  margin: -2px -6px 0 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  color: var(--brand);
-  background: var(--card);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-  transition: transform 0.16s var(--ease-out);
-}
-.ib-bell:active {
-  transform: scale(0.92);
-}
-.ib-badge {
-  position: absolute;
-  top: -3px;
-  right: -5px;
-  min-width: 16px;
-  height: 18px;
-  padding: 0 4px;
-  border-radius: 11px;
-  border: 2px solid var(--bg);
-  box-sizing: content-box;
-  background: var(--red);
-  color: #fff;
-  font-size: 11px;
-  font-style: normal;
-  font-weight: 700;
-  line-height: 18px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-  animation: ib-pop 0.36s var(--ease-out) both;
-}
-.ib-badge.gray {
-  background: var(--label3);
-}
-@keyframes ib-pop {
-  from {
-    transform: scale(0.4);
-    opacity: 0;
-  }
-}
-
 /* ---------- 顶栏「全部已读」 ---------- */
 .ib-all {
   border: 0;
@@ -269,8 +220,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ib-list li,
-  .ib-empty,
-  .ib-badge {
+  .ib-empty {
     animation: none;
   }
 }

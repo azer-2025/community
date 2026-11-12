@@ -124,14 +124,14 @@ const POLICY: Reply = {
   text:
     '社区把居民能申请的补贴和优惠整理成了**惠民政策**，每条都写清了谁能领、领多少、要带什么、去哪办，' +
     '比如高龄津贴、医保、助残、育儿这些。你家能领哪几条，我之后能按家里情况帮你逐条对一遍。',
-  link: { to: '/demo/policy', title: '惠民政策', sub: '按主题分好，点开看条件和材料', tone: 'yellow', icon: 'policy' },
+  link: { to: '/s/policy/', title: '惠民政策', sub: '按主题分好，点开看条件和材料', tone: 'yellow', icon: 'policy' },
 };
 
 const LIFE: Reply = {
   text:
     '保洁、家电维修、搬家、洗衣都能在**生活助手**里找。价格是服务商在物业备案的价目，同一个项目几家放在一起，' +
     '可以按价格排一排再挑。',
-  link: { to: '/demo/life', title: '生活助手', sub: '保洁 · 家电维修 · 搬家 · 洗衣', tone: 'orange', icon: 'life' },
+  link: { to: '/s/life/', title: '生活助手', sub: '保洁 · 家电维修 · 搬家 · 洗衣', tone: 'orange', icon: 'life' },
 };
 
 const FALLBACK: Reply = {
