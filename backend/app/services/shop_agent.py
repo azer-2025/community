@@ -11,12 +11,15 @@ from sqlalchemy.orm import Session
 from ..agent.runtime import ToolCall
 from ..models.marketing import MarketingContent
 from ..models.merchant import MerchantStore, MerchantUser
-from ..models.shop import ShopChat, ShopNotice, ShopProduct, ShopReview, ShopStock
+from ..models.shop import ShopChat, ShopNotice, ShopProduct, ShopStock
 from ..rules.shop import CHAT_KEEP_TURNS, NOTICE_MAX, RESTOCK_SALES_DAYS
 from ..serial.marketing import content_out
-from ..serial.shop import review_for_merchant
+from ..serial.shop import review_for_merchant, review_photo_ids
 from ..timeutil import cn_today, iso, utcnow
-from . import marketing, notify, shop_report
+from . import marketing, nearby, notify, photos, shop_report, shop_review
+
+# 评价回复草稿的 kind：两处来的评价编号各自从 1 起（D-224），kind 分开，确认卡片才不会认错
+REVIEW_KINDS = {"shop": "review_reply", "nearby": "nearby_review_reply"}
 
 # 写草稿的工具（docs/mcp-tools/shop.md）：返回里有 kind、id
 DRAFT_TOOLS = ("draft_review_reply", "draft_marketing", "revise_marketing", "draft_staff_notice")
@@ -86,10 +89,13 @@ def written(calls: list[ToolCall]) -> list[tuple[str, int]]:
 
 def card(db: Session, user: MerchantUser, kind: str, item_id: int) -> dict | None:
     """一份草稿现在的样子（商户可能已经确认过了）；不是这个商户的不给。"""
-    if kind == "review_reply":
-        r = db.get(ShopReview, item_id)
-        if r and r.store.merchant_id == user.merchant_id:
-            return {"kind": kind, "id": r.id, "review": review_for_merchant(r)}
+    if kind in REVIEW_KINDS.values():
+        source = next(k for k, v in REVIEW_KINDS.items() if v == kind)
+        r = shop_review.get(db, source, item_id)
+        store_id = shop_review.store_id_of(r) if r else None
+        if store_id and db.get(MerchantStore, store_id).merchant_id == user.merchant_id:
+            links = photos.link_map(db, nearby.SERVICE, review_photo_ids([r]))
+            return {"kind": kind, "id": r.id, "review": review_for_merchant(r, links)}
     elif kind == "marketing":
         c = db.get(MarketingContent, item_id)
         if c and c.merchant_id == user.merchant_id:

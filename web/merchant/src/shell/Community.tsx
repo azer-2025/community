@@ -63,7 +63,7 @@ export function Community() {
   }, [filter]);
 
   const replied = (r: ReviewItem) =>
-    setReviews((v) => v && { ...v, items: v.items.map((x) => (x.id === r.id ? r : x)) });
+    setReviews((v) => v && { ...v, items: v.items.map((x) => (x.id === r.id && x.source === r.source ? r : x)) });
   const sum = reviews?.summary;
 
   return (
@@ -248,7 +248,7 @@ function when(at: string): string {
   return `${d.getMonth() + 1}月${d.getDate()}日`;
 }
 
-/** 点评：居民评的订单，店长回复；差评可以让 AI 店长拟回复（回首页对话），也可以自己写 */
+/** 点评：居民评的订单（线上下单、到店买单两处，D-224），店长回复；差评可以让 AI 店长拟回复（回首页对话），也可以自己写 */
 function Reviews({
   reviews,
   owner,
@@ -261,7 +261,7 @@ function Reviews({
   return (
     <div className="dm-group mc-rvs">
       {reviews.map((r) => (
-        <ReviewRow key={r.id} r={r} owner={owner} onReplied={onReplied} />
+        <ReviewRow key={`${r.source}-${r.id}`} r={r} owner={owner} onReplied={onReplied} />
       ))}
     </div>
   );
@@ -275,7 +275,7 @@ function ReviewRow({ r, owner, onReplied }: { r: ReviewItem; owner: boolean; onR
   const submit = () => {
     if (text === null || !text.trim()) return;
     setBusy(true);
-    replyReview(r.id, text)
+    replyReview(r, text)
       .then(
         (x) => {
           onReplied(x);
@@ -297,9 +297,19 @@ function ReviewRow({ r, owner, onReplied }: { r: ReviewItem; owner: boolean; onR
         <small>{when(r.created_at)}</small>
       </div>
       <p>{r.text || '（只打了分，没写字）'}</p>
+      {r.photos.length > 0 && (
+        <div className="mc-rv-pics">
+          {r.photos.map((p) => (
+            <a key={p.thumb} href={p.url} target="_blank" rel="noreferrer">
+              <img src={p.thumb} alt="评价配图" loading="lazy" />
+            </a>
+          ))}
+        </div>
+      )}
       <div className="mc-rv-tags">
+        <span className={`mc-rv-src ${r.source}`}>{r.source_name}</span>
         <span>{r.store}</span>
-        <span>{r.items.join('、')}</span>
+        <span>{r.items.length > 0 ? r.items.join('、') : r.order_no}</span>
       </div>
       {r.reply ? (
         <div className="mc-rv-reply">

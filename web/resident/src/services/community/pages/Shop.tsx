@@ -1,13 +1,14 @@
-import { ChevronLeft, Clock, MapPin, PenLine, Phone, Sparkles, Store } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock, MapPin, PenLine, Phone, ShoppingBag, Sparkles, Store } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, ErrorState, Loading, useToast } from '../../../components';
 import { yuan } from '../../../pay/api';
-import { ago, distance, getShop, getSummary, listReviews, type Review, type Shop as ShopT } from '../api';
+import { ago, distance, getShop, getSummary, listReviews, type Review, SHOPS, type Shop as ShopT } from '../api';
 import { ROOT } from '../Hub';
 import { Avatar, Stars } from '../ui';
 
-/** 店铺主页（照大众点评）：照片、评分人均、地址电话营业时间、优惠、「大家说」、消费后评价；底下写评价、买单 */
+/** 店铺主页（照大众点评）：照片、评分人均、地址电话营业时间、优惠、「大家说」、消费后评价；底下写评价、买单。
+ * 入驻门店（D-224）：评分算上周边好店线上下单的评价，评价下面有商家回复，底下多一个「在线下单」去周边好店的店铺页。 */
 export default function Shop() {
   const id = Number(useParams().id);
   const [shop, setShop] = useState<ShopT>();
@@ -183,7 +184,7 @@ function Body({ shop, onScrolled }: { shop: ShopT; onScrolled: (past: boolean) =
             <h2>评价</h2>
             <div className="cm-seg">
               <button className={!onlyPics ? 'on' : ''} onClick={() => setOnlyPics(false)}>
-                全部 {shop.reviews}
+                全部 {shop.reviews - shop.online_reviews}
               </button>
               <button className={onlyPics ? 'on' : ''} onClick={() => setOnlyPics(true)}>
                 有图 {shop.photo_reviews}
@@ -191,6 +192,12 @@ function Body({ shop, onScrolled }: { shop: ShopT; onScrolled: (past: boolean) =
             </div>
           </header>
           <p className="cm-tip small">都是在店里用平台买过单的邻居写的。</p>
+          {shop.store_id && shop.online_reviews > 0 && (
+            <button className="cm-online-rv" onClick={() => nav(`${SHOPS}/store/${shop.store_id}`)}>
+              评分还算上了 {shop.online_reviews} 条在周边好店线上下单的评价，去看看
+              <ChevronRight size={15} />
+            </button>
+          )}
           {!reviews && <Loading />}
           {reviews?.length === 0 && <p className="cm-empty small">还没有评价</p>}
           {reviews?.map((r) => (
@@ -219,6 +226,12 @@ function Body({ shop, onScrolled }: { shop: ShopT; onScrolled: (past: boolean) =
                   ))}
                 </div>
               )}
+              {r.reply && (
+                <p className="cm-review-reply">
+                  <b>商家回复：</b>
+                  {r.reply}
+                </p>
+              )}
             </article>
           ))}
         </section>
@@ -235,6 +248,12 @@ function Body({ shop, onScrolled }: { shop: ShopT; onScrolled: (past: boolean) =
           <PenLine size={19} />
           <span>写评价</span>
         </button>
+        {shop.store_id && (
+          <button className="cm-write" onClick={() => nav(`${SHOPS}/store/${shop.store_id}`)}>
+            <ShoppingBag size={19} />
+            <span>在线下单</span>
+          </button>
+        )}
         <Button className="cm-paybtn" onClick={() => nav(`${ROOT}/shop/${shop.id}/pay`)}>
           买单
         </Button>

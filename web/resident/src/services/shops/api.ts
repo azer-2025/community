@@ -64,9 +64,15 @@ export interface Order {
 /** 一条评价（D-217）：店铺页给别人看，不带是谁写的 */
 export interface Review {
   id: number;
+  /** 从哪来（D-224）：shop 在周边好店线上下单 / nearby 在「社区 → 附近」到店买单 */
+  source: 'shop' | 'nearby';
+  source_name: string;
   stars: number;
   text: string;
+  /** 买了什么；到店买单的没有 */
   items: string[];
+  /** 到店买单的评价可以配图 */
+  photos: { url: string; thumb: string }[];
   created_at: string;
   reply: string;
   reply_at: string | null;
@@ -79,9 +85,18 @@ export interface Rating {
 
 export const getShops = () => api<Shop[]>('/api/resident/shops');
 export const getShop = (id: number) =>
-  api<Shop & { items: Product[]; rating: Rating; reviews: Review[]; coupons: StoreCoupon[]; booking: StoreBooking }>(
-    `/api/resident/shops/${id}`,
-  );
+  api<
+    Shop & {
+      items: Product[];
+      /** 评分、评价两处合起来（线上下单、到店买单，D-224），和「社区 → 附近」这家店的一样 */
+      rating: Rating;
+      reviews: Review[];
+      coupons: StoreCoupon[];
+      booking: StoreBooking;
+      /** 这家店在「社区 → 附近」的店铺页（到店买单、看大家说）；没有就是 null */
+      nearby_shop_id: number | null;
+    }
+  >(`/api/resident/shops/${id}`);
 export const getOrders = () => api<Order[]>('/api/resident/shops/orders');
 export const getOrder = (id: number) => api<Order>(`/api/resident/shops/orders/${id}`);
 /** 评价完成的单：1～5 星，一句话 200 字以内（docs/rules/shop.md「评价」） */

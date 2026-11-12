@@ -1452,3 +1452,32 @@ input.mk-edit {
   margin: 0;
   padding: 0;
 }
+
+/* 点评的来源、配图（D-224）：线上下单、到店买单两处的评价混在一起，每条标来源 */
+.mc-rv-tags .mc-rv-src {
+  background: rgba(51, 112, 255, 0.1);
+  color: #3370ff;
+  font-weight: 600;
+}
+.mc-rv-tags .mc-rv-src.nearby {
+  background: rgba(255, 141, 26, 0.12);
+  color: #c25e00;
+}
+.mc-rv-pics {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.mc-rv-pics a {
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+.mc-rv-pics img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}

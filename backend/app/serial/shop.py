@@ -2,10 +2,21 @@
 
 from ..models.community import CommunityComment, CommunityPost
 from ..models.merchant import MerchantStore
+from ..models.nearby import NearbyReview
 from ..models.shop import ShopBooking, ShopBookingSetting, ShopCoupon, ShopOrder, ShopProduct, ShopQueue, ShopReview
 from ..rules.community import TOPICS
-from ..rules.shop import BOOKING_STATUS, LOW_STARS, ORDER_MODES, ORDER_STATUS, QUEUE_STATUS, RESIDENT_CANCEL_FROM
-from ..timeutil import iso
+from ..rules.shop import (
+    BOOKING_STATUS,
+    LOW_STARS,
+    ORDER_MODES,
+    ORDER_STATUS,
+    QUEUE_STATUS,
+    RESIDENT_CANCEL_FROM,
+    REVIEW_SOURCES,
+)
+from ..timeutil import cn_date, iso
+
+Review = ShopReview | NearbyReview
 
 
 def rule_text(c: ShopCoupon) -> str:
@@ -75,19 +86,43 @@ def product_for_resident(p: ShopProduct) -> dict:
     return {"id": p.id, "name": p.name, "category": p.category, "price_fen": p.price_fen}
 
 
-def review_for_merchant(r: ShopReview) -> dict:
-    """商户端、AI 店长看的一条评价：不给居民的名字和手机号，只给楼栋。"""
+def _review_photos(r: Review, links: dict[int, str]) -> list[dict]:
+    if isinstance(r, ShopReview):
+        return []
+    return [{"url": links[a], "thumb": links[b]} for a, b in zip(r.photo_ids, r.thumb_ids, strict=True) if a in links]
+
+
+def review_photo_ids(rows: list[Review]) -> list[int]:
+    """到店买单评价的配图（大图、缩略图），一次取临时链接。"""
+    return [i for r in rows if isinstance(r, NearbyReview) for i in [*r.photo_ids, *r.thumb_ids]]
+
+
+def review_for_merchant(r: Review, links: dict[int, str] | None = None) -> dict:
+    """商户端、AI 店长看的一条评价：不给居民的名字和手机号，只给楼栋。两处来的评价（D-224）同一个样子，source 分开；
+    编号只在同一来源里唯一，回复、拟回复都要带 source。"""
+    source = "shop" if isinstance(r, ShopReview) else "nearby"
+    if isinstance(r, ShopReview):
+        store, stars, text = r.store, r.stars, r.text
+        items, order_no, order_day = [x.name for x in r.order.items], f"{r.order.day_no} 号", r.order.day
+        resident = r.order.resident
+    else:
+        store, stars, text = r.shop.store, r.rating, r.body
+        items, order_no, order_day = [], f"买单 {r.order.amount_fen / 100:g} 元", cn_date(r.order.paid_at)
+        resident = r.author
     return {
         "id": r.id,
-        "store_id": r.store_id,
-        "store": r.store.name,
-        "stars": r.stars,
-        "low": r.stars <= LOW_STARS,
-        "text": r.text,
-        "items": [x.name for x in r.order.items],
-        "order_no": f"{r.order.day_no} 号",
-        "order_day": r.order.day.isoformat(),
-        "who": f"{r.order.resident.house.building.name}的居民",
+        "source": source,
+        "source_name": REVIEW_SOURCES[source],
+        "store_id": store.id,
+        "store": store.name,
+        "stars": stars,
+        "low": stars <= LOW_STARS,
+        "text": text,
+        "items": items,
+        "photos": _review_photos(r, links or {}),
+        "order_no": order_no,
+        "order_day": order_day.isoformat(),
+        "who": f"{resident.house.building.name}的居民",
         "created_at": iso(r.created_at),
         "reply": r.reply,
         "reply_at": iso(r.reply_at),
@@ -96,13 +131,17 @@ def review_for_merchant(r: ShopReview) -> dict:
     }
 
 
-def review_for_resident(r: ShopReview) -> dict:
-    """居民端看的一条评价：店铺页给别人看，不带是谁写的。"""
+def review_for_resident(r: Review, links: dict[int, str] | None = None) -> dict:
+    """居民端看的一条评价：店铺页给别人看，不带是谁写的。到店买单的（D-224）没有「买了什么」，带配图。"""
+    source = "shop" if isinstance(r, ShopReview) else "nearby"
     return {
         "id": r.id,
-        "stars": r.stars,
-        "text": r.text,
-        "items": [x.name for x in r.order.items],
+        "source": source,
+        "source_name": REVIEW_SOURCES[source],
+        "stars": r.stars if isinstance(r, ShopReview) else r.rating,
+        "text": r.text if isinstance(r, ShopReview) else r.body,
+        "items": [x.name for x in r.order.items] if isinstance(r, ShopReview) else [],
+        "photos": _review_photos(r, links or {}),
         "created_at": iso(r.created_at),
         "reply": r.reply,
         "reply_at": iso(r.reply_at),

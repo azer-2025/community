@@ -830,6 +830,31 @@
   margin-top: var(--sp-1);
   color: var(--label3);
 }
+/* 评价来源（D-224）：线上下单、到店买单 */
+.sh-rv-src {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-style: normal;
+  background: var(--brand-t);
+  color: var(--brand);
+}
+.sh-rv-src.nearby {
+  background: var(--orange-t);
+  color: var(--orange);
+}
+.sh-rv-pics {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+.sh-rv-pics img {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--r-m);
+  object-fit: cover;
+}
 fieldset.sh-stars {
   margin: 0;
   padding: 0;

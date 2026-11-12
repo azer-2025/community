@@ -216,9 +216,17 @@ export const putManual = (body: Manual & { store_id: number }) =>
 /** 几星及以下算差评（docs/rules/shop.md「评价」） */
 export const LOW_STARS = 3;
 
+/** 评价从哪来（D-224）：周边好店线上下单 / 附近店铺页到店买单；两处的编号各自从 1 起 */
+export type ReviewSource = 'shop' | 'nearby';
+
 /** 居民的一条评价（D-217）：不给名字和手机号，只给楼栋 */
 export interface ReviewItem {
   id: number;
+  source: ReviewSource;
+  /** 「线上下单」「到店买单」 */
+  source_name: string;
+  /** 到店买单的评价可以配图；线上下单的没有 */
+  photos: { url: string; thumb: string }[];
   store_id: number;
   store: string;
   stars: number;
@@ -252,8 +260,8 @@ export const getReviews = (q: { stars_max?: number; unreplied?: boolean; store_i
   if (q.store_id) p.set('store_id', String(q.store_id));
   return api<{ summary: ReviewSummary; items: ReviewItem[] }>(`/api/merchant/shop/reviews?${p}`);
 };
-export const replyReview = (id: number, text: string) =>
-  api<ReviewItem>(`/api/merchant/shop/reviews/${id}/reply`, { method: 'POST', json: { text } });
+export const replyReview = (r: Pick<ReviewItem, 'source' | 'id'>, text: string) =>
+  api<ReviewItem>(`/api/merchant/shop/reviews/${r.source}/${r.id}/reply`, { method: 'POST', json: { text } });
 
 /** 店长发给店员的店内通知（D-217）：AI 店长写草稿，店长点发送才发 */
 export interface StaffNotice {
@@ -277,6 +285,7 @@ export const dropNotice = (id: number) => api<void>(`/api/merchant/shop/notices/
 /** AI 店长这句话写过的草稿：商户点确认才发出去 */
 export type Draft =
   | { kind: 'review_reply'; id: number; review: ReviewItem }
+  | { kind: 'nearby_review_reply'; id: number; review: ReviewItem }
   | { kind: 'marketing'; id: number; content: Content }
   | { kind: 'notice'; id: number; notice: StaffNotice };
 

@@ -17,6 +17,7 @@ from ..agent.llm import complete
 from ..models.houses import Resident
 from ..models.nearby import NearbyOrder, NearbyReview, NearbyShop
 from ..models.payments import PayOrder
+from ..models.shop import ShopReview
 from ..rules.nearby import (
     BILL_MAX_FEN,
     BILL_MIN_FEN,
@@ -196,11 +197,25 @@ def add_review(
 
 
 def recount(db: Session, shop: NearbyShop) -> None:
-    """评分、评价数按评价表重算（不提交）。"""
+    """评分、评价数按评价表重算（不提交）。入驻门店把周边好店线上下单的评价（shop_review）也算进来（D-224）。"""
     total, count = db.execute(
         select(func.coalesce(func.sum(NearbyReview.rating), 0), func.count()).where(NearbyReview.shop_id == shop.id)
     ).one()
+    if shop.store_id is not None:
+        online, n = db.execute(
+            select(func.coalesce(func.sum(ShopReview.stars), 0), func.count()).where(
+                ShopReview.store_id == shop.store_id
+            )
+        ).one()
+        total, count = total + online, count + n
     shop.rating_sum, shop.review_count = int(total), int(count)
+
+
+def online_review_count(db: Session, shop: NearbyShop) -> int:
+    """入驻门店在周边好店线上下单的评价有几条（店铺页评价列表只列到店买单的，这几条去周边好店看）。"""
+    if shop.store_id is None:
+        return 0
+    return db.scalar(select(func.count()).select_from(ShopReview).where(ShopReview.store_id == shop.store_id))
 
 
 def reviews(db: Session, shop: NearbyShop, *, with_photos: bool = False, limit: int = 50) -> list[NearbyReview]:

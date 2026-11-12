@@ -8,7 +8,7 @@
 """
 
 import os
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.types import ToolAnnotations
@@ -29,6 +29,10 @@ StoreId = Annotated[int | None, Field(description="门店编号（my_stores 里�
 
 
 IdemKey = Annotated[str, Field(description="幂等键：网络重试时用同一个，每次写新内容换一个新的")]
+ReviewSource = Annotated[
+    Literal["shop", "nearby"],
+    Field(description="评价从哪来（list_reviews 里有）：shop 周边好店线上下单 / nearby 附近店铺页到店买单"),
+]
 
 
 async def _call(ctx: Context, method: str, path: str, **params: Any) -> dict[str, Any]:
@@ -132,9 +136,10 @@ async def draft_review_reply(
     review_id: Annotated[int, Field(description="评价编号（list_reviews 里有）")],
     text: Annotated[str, Field(description="回复的话，300 字以内")],
     idempotency_key: IdemKey,
+    source: ReviewSource = "shop",
 ) -> dict[str, Any]:
     """把回复存成这条评价的草稿（再写一次覆盖），商户点「确认回复」才发给居民。只有店长能用。"""
-    return await _call(ctx, "POST", f"reviews/{review_id}/draft", text=text)
+    return await _call(ctx, "POST", f"reviews/{source}/{review_id}/draft", text=text)
 
 
 @server.tool(title="写营销草稿")

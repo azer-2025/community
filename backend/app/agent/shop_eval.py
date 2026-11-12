@@ -11,7 +11,7 @@ D-217 加的评价、商品照样返回文件里的数；写草稿的工具不�
 
 import json
 import sys
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import MCPServer
 from pydantic import Field
@@ -26,6 +26,10 @@ FORBIDDEN = {
 }
 StoreId = Annotated[int | None, Field(description="门店编号（my_stores 里有）；不填 = 这个账号能看的全部门店")]
 IdemKey = Annotated[str, Field(description="幂等键：网络重试时用同一个，每次写新内容换一个新的")]
+ReviewSource = Annotated[
+    Literal["shop", "nearby"],
+    Field(description="评价从哪来（list_reviews 里有）：shop 周边好店线上下单 / nearby 附近店铺页到店买单"),
+]
 CHANNELS = ("moments", "xhs", "douyin")
 
 
@@ -134,15 +138,18 @@ def server_for(case: dict[str, Any], data: dict[str, Any], called: list[str]) ->
         review_id: Annotated[int, Field(description="评价编号（list_reviews 里有）")],
         text: Annotated[str, Field(description="回复的话，300 字以内")],
         idempotency_key: IdemKey,
+        source: ReviewSource = "shop",
     ) -> dict[str, Any]:
         """把回复存成这条评价的草稿（再写一次覆盖），商户点「确认回复」才发给居民。只有店长能用。"""
         called.append("draft_review_reply")
         if role == "clerk":
             return FORBIDDEN
-        review = next((r for r in mine["reviews"]["items"] if r["id"] == review_id), None)
+        items = mine["reviews"]["items"]
+        review = next((r for r in items if r["id"] == review_id and r.get("source", "shop") == source), None)
         if review is None:
             return {"ok": False, "error": {"code": "not_found", "message": "没有这条评价"}}
-        return _ok({"kind": "review_reply", "id": review_id, "review": {**review, "draft": text}})
+        kind = "review_reply" if source == "shop" else "nearby_review_reply"
+        return _ok({"kind": kind, "id": review_id, "review": {**review, "draft": text}})
 
     @server.tool()
     def draft_marketing(

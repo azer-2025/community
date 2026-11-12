@@ -3,7 +3,7 @@
 - 店铺主页（nearby_shop）是居民看到的那一页；入驻了的商户门店用 store_id 关联到 merchant_store（B 的商户端），
   没入驻的周边店也能有主页。距离存离小区大门的步行米数（一期只有一个小区）。
 - 买单（nearby_order）：居民在店里付钱，挂一张支付单（payments，biz=nearby）。付过款才能评价，一笔买单评一次。
-- 评分和评价数存在店铺上（列表排序用），每次有新评价重算；「大家说」是大模型对评价的总结，存起来，评价数变了再总结。
+- 评分和评价数存在店铺上（列表排序用），每次有新评价重算；入驻门店连周边好店线上下单的评价（shop_review）一起算（D-224）；「大家说」是大模型对评价的总结，存起来，评价数变了再总结。
 """
 
 from datetime import datetime
@@ -14,6 +14,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from ..db import Base
 from ..timeutil import utcnow
 from .houses import Resident
+from .merchant import MerchantStore
 
 
 class NearbyShop(Base):
@@ -39,6 +40,7 @@ class NearbyShop(Base):
     summary: Mapped[list[dict]] = mapped_column(JSON, default=list)  # 大家说：[{text, count}]
     summary_of: Mapped[int] = mapped_column(Integer, default=0)  # 总结时有几条评价
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    store: Mapped[MerchantStore | None] = relationship()  # 入驻门店（D-224）
 
 
 class NearbyOrder(Base):
@@ -65,5 +67,12 @@ class NearbyReview(Base):
     photo_ids: Mapped[list[int]] = mapped_column(JSON, default=list)
     thumb_ids: Mapped[list[int]] = mapped_column(JSON, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+    # 商家回复（D-224，和 shop_review 一样）：入驻门店的店长在商户端「点评」里回，AI 店长拟的先存 draft
+    reply: Mapped[str] = mapped_column(String(300), default="")
+    reply_at: Mapped[datetime | None] = mapped_column(DateTime)
+    reply_by: Mapped[int | None] = mapped_column(ForeignKey("merchant_user.id"))
+    draft: Mapped[str] = mapped_column(String(300), default="")
+    draft_at: Mapped[datetime | None] = mapped_column(DateTime)
     author: Mapped[Resident] = relationship()
     order: Mapped[NearbyOrder] = relationship()
+    shop: Mapped[NearbyShop] = relationship()

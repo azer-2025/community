@@ -102,7 +102,7 @@ def test_merchant_reviews_and_reply(c):
     assert data["summary"]["low_unreplied"] >= 1
     clerk = c.get("/api/merchant/shop/reviews", headers=merchant(CLERK)).json()
     assert {x["store"] for x in clerk["items"]} == {FRESH}  # 店员只看自己门店的
-    url = f"/api/merchant/shop/reviews/{mine['id']}/reply"
+    url = f"/api/merchant/shop/reviews/shop/{mine['id']}/reply"
     assert c.post(url, json={"text": "抱歉"}, headers=merchant(CLERK)).status_code == 403
     assert c.post(url, json={"text": "抱歉"}, headers=merchant(OTHER_OWNER)).status_code == 404
     assert c.post(url, json={"text": " "}, headers=merchant(OWNER)).status_code == 400
@@ -117,7 +117,7 @@ def test_internal_review_draft(c):
     rid = c.post(f"/api/resident/shops/orders/{oid}/review", json={"stars": 3, "text": "一般"}, headers=h).json()
     rid = rid["review"]["id"]
     owner, clerk = user(OWNER), user(CLERK)
-    url = f"/api/internal/shop/reviews/{rid}/draft"
+    url = f"/api/internal/shop/reviews/shop/{rid}/draft"
     svc = {"Authorization": f"Bearer {config.SERVICE_TOKEN}"}
     r = c.post(url, json={"merchant_user_id": clerk.id, "text": "抱歉"}, headers=svc)
     assert r.status_code == 403

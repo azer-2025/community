@@ -40,7 +40,6 @@ from ..models.shop import (
     ShopProduct,
     ShopQueue,
     ShopReport,
-    ShopReview,
     ShopSalesPeriod,
 )
 from ..rules.community import BODY_MAX, COMMENT_MAX, IMAGES_MAX, PHOTO_MAX_MB, TITLE_MAX, TOPICS
@@ -77,11 +76,13 @@ from ..serial.shop import (
     order_for_merchant,
     queue_for_merchant,
     review_for_merchant,
+    review_photo_ids,
     rule_text,
 )
 from ..services import (
     community,
     marketing,
+    nearby,
     photos,
     shop,
     shop_agent,
@@ -895,37 +896,50 @@ def reviews(
     db: Session = Depends(get_db),
 ):
     """最近 30 天的评价和汇总；店员只看自己门店的。"""
+    return _reviews(db, user, store_id, stars_max, unreplied)
+
+
+def _reviews(db: Session, user: MerchantUser, store_id: int | None, stars_max: int | None, unreplied: bool) -> dict:
+    """两处来的评价（线上下单、到店买单，D-224）一起，带汇总。"""
     ids = [s.id for s in _stores(user, store_id)]
     rows = shop_review.listing(db, ids, stars_max=stars_max, unreplied=unreplied)
-    return {"summary": shop_review.summary(db, ids), "items": [review_for_merchant(r) for r in rows]}
+    links = photos.link_map(db, nearby.SERVICE, review_photo_ids(rows))
+    return {"summary": shop_review.summary(db, ids), "items": [review_for_merchant(r, links) for r in rows]}
 
 
-def _review(db: Session, user: MerchantUser, review_id: int) -> ShopReview:
-    r = db.get(ShopReview, review_id)
-    if not r or r.store_id not in _store_ids(user):
+def _review(db: Session, user: MerchantUser, source: str, review_id: int) -> shop_review.Review:
+    r = shop_review.get(db, source, review_id)
+    if not r or shop_review.store_id_of(r) not in _store_ids(user):
         raise HTTPException(404, "没有这条评价")
     return r
+
+
+def _review_out(db: Session, r: shop_review.Review) -> dict:
+    return review_for_merchant(r, photos.link_map(db, nearby.SERVICE, review_photo_ids([r])))
 
 
 class TextIn(BaseModel):
     text: str = Field(max_length=1000)
 
 
-@router.post("/reviews/{review_id}/reply")
-def reply_review(review_id: int, body: TextIn, user: MerchantUser = Depends(owner), db: Session = Depends(get_db)):
-    """店长回复（AI 店长拟的草稿也是从这里确认发出），居民就看得到了。"""
-    r = _review(db, user, review_id)
+@router.post("/reviews/{source}/{review_id}/reply")
+def reply_review(
+    source: str, review_id: int, body: TextIn, user: MerchantUser = Depends(owner), db: Session = Depends(get_db)
+):
+    """店长回复（AI 店长拟的草稿也是从这里确认发出），居民就看得到了。source：shop 线上下单 / nearby 到店买单。"""
+    r = _review(db, user, source, review_id)
     shop_review.reply(r, body.text, user)
+    out = _review_out(db, r)
     log.add(
         db,
         user,
         "review_reply",
-        f"{r.order.store.name} {f'{r.order.day_no} 号'} 的 {r.stars} 星评价",
+        f"{out['store']} {out['source_name']}（{out['order_no']}）的 {out['stars']} 星评价",
         r.reply,
-        r.store_id,
+        out["store_id"],
     )
     db.commit()
-    return review_for_merchant(r)
+    return out
 
 
 # ---------- 店内通知（D-217） ----------
@@ -1049,10 +1063,7 @@ def internal_reviews(
     store_id: int | None = None,
     db: Session = Depends(get_db),
 ):
-    user = merchant_user(db, merchant_user_id)
-    ids = [s.id for s in _stores(user, store_id)]
-    rows = shop_review.listing(db, ids, stars_max=stars_max, unreplied=unreplied)
-    return {"summary": shop_review.summary(db, ids), "items": [review_for_merchant(r) for r in rows]}
+    return _reviews(db, merchant_user(db, merchant_user_id), store_id, stars_max, unreplied)
 
 
 @internal.get("/goods")
@@ -1068,13 +1079,13 @@ class DraftIn(BaseModel):
     text: str = Field(max_length=1000)
 
 
-@internal.post("/reviews/{review_id}/draft")
-def internal_review_draft(review_id: int, body: DraftIn, db: Session = Depends(get_db)):
+@internal.post("/reviews/{source}/{review_id}/draft")
+def internal_review_draft(source: str, review_id: int, body: DraftIn, db: Session = Depends(get_db)):
     user = owner_only(merchant_user(db, body.merchant_user_id))
-    r = _review(db, user, review_id)
+    r = _review(db, user, source, review_id)
     shop_review.set_draft(r, body.text)
     db.commit()
-    return {"kind": "review_reply", "id": r.id, "review": review_for_merchant(r)}
+    return {"kind": shop_agent.REVIEW_KINDS[source], "id": r.id, "review": _review_out(db, r)}
 
 
 class MarketingDraftIn(BaseModel):

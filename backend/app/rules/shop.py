@@ -68,6 +68,11 @@ REVIEW_TEXT_MAX = 200  # 居民写的话
 REPLY_MAX = 300  # 商户的回复
 LOW_STARS = 3  # 几星及以下算差评
 REVIEW_LIST_DAYS = 30  # 智能体、商户端默认看最近几天的评价
+# 入驻门店的评价有两处来（D-224）：周边好店线上下单的（shop_review）、附近店铺页到店买单的（nearby_review）
+REVIEW_SOURCES = {
+    "shop": "线上下单",
+    "nearby": "到店买单",
+}
 
 # 和 AI 店长对话、店内通知（docs/rules/shop.md「AI 店长」，D-217）
 CHAT_KEEP_TURNS = 8  # 一段对话留最近几句商户的话（连同中间的工具调用和答复）

@@ -12,9 +12,9 @@
 | product_ranking | `store_id?` | 最近 7 天的爆品（销量、和上周比）和滞销商品 | 读 |
 | restock_advice | `store_id?` | 每家门店有库存数据的商品：估计还剩多少、够卖几天、建议补多少；没有库存数据的门店 `has_stock=false` | 读 |
 | staffing_advice | `store_id?` | 每家门店工作日、周末每个时段建议几个人 | 读 |
-| list_reviews | `stars_max?`、`unreplied?`、`store_id?` | 最近 30 天居民的评价：编号、门店、几星、写的话、买了什么、什么时候、回复了没有、回复和草稿；平均分 | 读 |
+| list_reviews | `stars_max?`、`unreplied?`、`store_id?` | 最近 30 天居民的评价（线上下单、到店买单两处）：来源、编号、门店、几星、写的话、买了什么、什么时候、回复了没有、回复和草稿；平均分 | 读 |
 | product_info | `keyword?`、`store_id?` | 商品：编号、门店、名称、分类、价格、在不在售、最近的库存、最近 7 天卖了多少 | 读 |
-| draft_review_reply | `review_id`、`text`、`idempotency_key` | 存成这条评价的回复草稿（再写一次覆盖），返回评价和草稿，商户点「确认回复」才发出去 | 写 |
+| draft_review_reply | `review_id`、`source?`、`text`、`idempotency_key` | 存成这条评价的回复草稿（再写一次覆盖），返回评价和草稿，商户点「确认回复」才发出去 | 写 |
 | draft_marketing | `channel`、`promo`、`products[]?`、`store_id?`、`idempotency_key` | 按营销文案智能体写一稿，存成营销内容的草稿：编号、渠道、正文、违禁词、给商户的提示 | 写 |
 | revise_marketing | `content_id`、`text`、`idempotency_key` | 改一条营销草稿的正文（只有草稿能改），重新查违禁词 | 写 |
 | draft_staff_notice | `text`、`store_id?`、`notice_id?`、`idempotency_key` | 写一条给店员的店内通知草稿（带 `notice_id` 是改那一条），返回草稿和会发给谁，商户点「发送」才发 | 写 |
@@ -23,7 +23,8 @@
 - `store_id`：门店编号（`my_stores` 里有），不填是这个账号能看的全部门店；不在范围里的返回 `not_found`。
 - 金额一律是分（`*_fen`），智能体说给商户听时换成元。
 - `stars_max`：只看几星及以下（如 `3` 是差评）；`unreplied`：`true` 只看还没回复的。
+- `source`：评价从哪来（D-224）：`shop` 周边好店线上下单（默认）/ `nearby` 附近店铺页到店买单。两处的评价编号各自从 1 起，`list_reviews` 每条都有 `source`，拟回复时照着填。
 - `keyword`：商品名里有这几个字的；不填列全部（最多 50 样）。
 - `channel`：`moments` 朋友圈 / `xhs` 小红书 / `douyin` 抖音脚本；`promo`：这次推什么（新品、活动、到货、价格、时间），照商户说的写，不编；`products`：商品名（`product_info` 里有的），不在本店的返回 `not_found`。
 - 写类工具每次写新内容换一个新的 `idempotency_key`；同一个键网关直接返回第一次的结果。
-- 写类工具的返回里有 `kind`（`review_reply` / `marketing` / `notice`）和 `id`，对话接口据此把草稿画成确认卡片。
+- 写类工具的返回里有 `kind`（`review_reply` / `nearby_review_reply` / `marketing` / `notice`）和 `id`，对话接口据此把草稿画成确认卡片。

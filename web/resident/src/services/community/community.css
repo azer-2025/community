@@ -1887,6 +1887,31 @@ button.cm-help {
   height: 100%;
   object-fit: cover;
 }
+/* 入驻门店（D-224）：商家回复、线上下单的评价在周边好店 */
+.cm-review .cm-review-reply {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f5f5f7;
+  font-size: 14px;
+  color: var(--label2);
+}
+.cm-review-reply b {
+  color: var(--label);
+  font-weight: 600;
+}
+.cm-online-rv {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  color: var(--brand);
+  text-align: left;
+}
 .cm-shopbar {
   flex: none;
   display: flex;
