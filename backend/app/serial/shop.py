@@ -1,7 +1,9 @@
 """周边好店订单（B，D-215）：商户端看到的、居民端看到的。商户只看到楼栋（送货上门再加单元门牌）和手机尾号，不给名字、完整手机号。"""
 
+from ..models.community import CommunityComment, CommunityPost
 from ..models.merchant import MerchantStore
 from ..models.shop import ShopCoupon, ShopOrder, ShopProduct, ShopReview
+from ..rules.community import TOPICS
 from ..rules.shop import LOW_STARS, ORDER_MODES, ORDER_STATUS, RESIDENT_CANCEL_FROM
 from ..timeutil import iso
 
@@ -137,3 +139,47 @@ def coupon_for_merchant(c: ShopCoupon, state: str, state_name: str, stats: dict)
 def coupon_for_resident(c: ShopCoupon, left: int, mine: str) -> dict:
     """居民在店铺页看的一种券。left：还剩几张；mine：none 没领 / usable 领了能用 / used 领了已用掉。"""
     return {**_coupon_base(c), "left": left, "mine": mine}
+
+
+# ---------- 社区（D-220）：商户端看跟本店有关的帖子、评论 ----------
+
+# 帖子为什么被隐藏（community_post.hidden）
+HIDDEN = {"report": "居民举报多，已隐藏", "image": "照片没过复核，已隐藏", "staff": "物业隐藏了"}
+
+
+def community_post_for_merchant(p: CommunityPost, author: dict, cover: dict | None, waiting: bool) -> dict:
+    """商户端列表里的一条帖子。author 是 serial.community.post_author 拼好的；waiting：居民的评论还没回。"""
+    return {
+        "id": p.id,
+        "title": p.title,
+        "excerpt": p.body[:60],
+        "topic": p.topic,
+        "topic_name": TOPICS.get(p.topic, ""),
+        "author": author,
+        "by_store": p.merchant_user_id is not None,
+        "store": {"id": p.store.id, "name": p.store.name},
+        "cover": cover,
+        "images": len(p.images),
+        "likes": p.like_count,
+        "favs": p.fav_count,
+        "comments": p.comment_count,
+        "hidden": p.hidden,
+        "hidden_name": HIDDEN.get(p.hidden, ""),
+        "waiting": waiting,
+        "created_at": iso(p.created_at),
+    }
+
+
+def community_comment_for_merchant(c: CommunityComment, author: dict, reply_to_name: str | None) -> dict:
+    """商户端看的一条评论。商家只能删本店的回复。"""
+    by_store = c.merchant_user_id is not None
+    return {
+        "id": c.id,
+        "author": author,
+        "by_store": by_store,
+        "body": c.body,
+        "reply_to": c.reply_to,
+        "reply_to_name": reply_to_name,
+        "can_delete": by_store,
+        "created_at": iso(c.created_at),
+    }

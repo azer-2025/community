@@ -2121,3 +2121,49 @@ button.cm-help {
     scroll-behavior: auto;
   }
 }
+
+/* ---------- 商家（入驻门店）发的帖子、回复，居民帖子提到的店（D-220） ---------- */
+.cm-biz,
+.cm-comment b em.biz {
+  flex: none;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--brand-t);
+  color: var(--brand);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 16px;
+}
+.cm-comment b em.biz {
+  margin-left: 6px;
+}
+button.cm-dnav-who {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.cm-dnav-who:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.cm-store-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  margin-top: 12px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--brand-t);
+  color: var(--brand);
+  font: inherit;
+  font-size: 13px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

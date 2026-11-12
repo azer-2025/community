@@ -1,7 +1,8 @@
 """演示商品和订单（AI 店长，B）：已通过的 5 家商户的商品和价格，营销文案（B2-58）按它写；
 近 5 周居民在周边好店下的单（D-215），落在门店营业时间里，商户端经营页、接单分析一打开就有数；
 近 5 周的收银数据（D-216）：每家门店按天一份（银豹、美团收银导出的，或者手工录的），带库存和按小时的单数，
-日报、周报、月报、爆品滞销、补货、排班一打开就有数；再给店长补上最近 3 天 8 点推送的报告；已完成的单里一部分有评价（D-217）。都是演示数据。"""
+日报、周报、月报、爆品滞销、补货、排班一打开就有数；再给店长补上最近 3 天 8 点推送的报告；已完成的单里一部分有评价（D-217）；
+几家商户发的优惠券和用了券的单（D-219）；门店在邻里社区发的帖子、居民提到店的帖子和店家的回复（D-220，要演示照片）。都是演示数据。"""
 
 import math
 import random
@@ -10,6 +11,8 @@ from datetime import UTC, datetime, time, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from ..config import DEMO_PHOTOS_DIR
+from ..models.community import CommunityComment, CommunityImage, CommunityPost, CommunityReaction
 from ..models.houses import Resident
 from ..models.merchant import Merchant, MerchantStore, MerchantUser
 from ..models.shop import (
@@ -27,12 +30,12 @@ from ..models.shop import (
 )
 from ..rules.merchant import STATUS
 from ..rules.shop import PUSH_HOUR
-from ..services import shop_coupon, shop_report
+from ..services import community, photos, shop_coupon, shop_report
 from ..services.shop import HOURS
 from ..timeutil import CN
 from . import SEED
 
-REQUIRES = ("merchant", "houses")
+REQUIRES = ("merchant", "houses", "community")
 
 # 门店名 → [(商品, 分类, 单价·分)]
 PRODUCTS = {
@@ -77,6 +80,7 @@ def seed(db: Session, rng: random.Random, now: datetime) -> None:
     db.flush()
     seed_reports(db, now)
     seed_reviews(db, random.Random(f"{SEED}:shop-reviews"), now)
+    seed_community(db, random.Random(f"{SEED}:shop-community"), now)
 
 
 # 门店名 → 每天大概几单（理发按次，少）
@@ -441,11 +445,177 @@ def seed_coupons(db: Session, rng: random.Random, now: datetime) -> int:
     return count
 
 
+# ---------- 社区（D-220）：门店发的帖子、居民提到店的帖子、店家的回复 ----------
+
+# (门店, 话题, 标题, 正文, 演示照片, 几天前, [(居民的评论, 店家的回复或 None)])
+STORE_POSTS = (
+    (
+        "老街坊早餐铺",
+        "food",
+        "三鲜豆皮出锅了",
+        "早上 6 点出锅，7 点前来不用排队。热干面加萝卜丁不另收钱，老人家来过早，豆皮可以切小块。",
+        "breakfast-doupi-1",
+        0,
+        [("几点卖完？", "一般 9 点前就没了，要的话在周边好店先下单，到店就拿"), ("能送上楼吗", None)],
+    ),
+    (
+        "老街坊早餐铺",
+        "food",
+        "蛋酒恢复供应",
+        "天冷了，桂花蛋酒又开始卖了，一碗 5 块，米酒是自己做的。",
+        "breakfast-reganmian-0",
+        4,
+        [("小孩能喝吗", "米酒煮过，酒味很淡，小朋友可以喝小半碗")],
+    ),
+    (
+        "鲜多多生鲜（东门店）",
+        "food",
+        "洪山菜薹到货",
+        "今天早上到的洪山菜薹，紫红色的那种，炒腊肉好吃。东门店 7 点开门，先到先得。",
+        "grocery-veg-0",
+        1,
+        [("多少钱一斤", "今天 12.8 一斤，买两斤送一把蒜苗"), ("明天还有吗", None)],
+    ),
+    (
+        "鲜多多生鲜（南门店）",
+        "life",
+        "南门店周日下午休息",
+        "这周日下午盘点，南门店 13 点关门，东门店照常营业。周边好店里南门店的单周日上午送完。",
+        "grocery-veg-2",
+        5,
+        [],
+    ),
+    (
+        "周记卤味",
+        "food",
+        "周末卤鸭脖买二送一",
+        "周六周日两天，鸭脖买两份送一份藕片。微辣、特辣都有，下午 3 点出新锅。",
+        "eatery-dishes-0",
+        2,
+        [("特辣有多辣", "比精武路的稍微温和一点，怕辣的选微辣"), ("可以先留吗", "周边好店下单写上几点来拿，给你留着")],
+    ),
+    (
+        "好邻居便利店",
+        "life",
+        "代收快递时间调整",
+        "从下周起代收快递到晚上 10 点，超过三天没取的我们会打电话提醒。",
+        "grocery-store-0",
+        3,
+        [("周末也是吗", "周末也是，过年前后另行通知")],
+    ),
+    (
+        "小林理发",
+        "life",
+        "每周三老人理发半价",
+        "60 岁以上的老人每周三上午理发半价，不用预约，带身份证就行。行动不方便的可以打电话上门。",
+        "service-barber-0",
+        6,
+        [("上门怎么收费", None)],
+    ),
+)
+# (门店, 话题, 标题, 正文, 演示照片, 几天前, [(居民的评论, 店家的回复或 None)])：居民发帖时选了「提到的店」
+MENTIONS = (
+    (
+        "鲜多多生鲜（东门店）",
+        "food",
+        "洪湖莲藕煨汤真的粉",
+        "在鲜多多东门店买的洪湖莲藕，煨了两个小时，筷子一夹就断，拉丝。",
+        "grocery-veg-1",
+        2,
+        [("哪个门店买的？", "东门店，这两天还有，欢迎来挑")],
+    ),
+    (
+        "老街坊早餐铺",
+        "food",
+        "楼下过早天花板",
+        "住澍园三年，楼下老街坊的豆皮我吃不腻，就是周末要排队。",
+        "breakfast-front-0",
+        1,
+        [("同意，豆皮一绝", None)],
+    ),
+    (
+        "周记卤味",
+        "food",
+        "周记的鸭脖今天有点咸",
+        "平时挺好吃的，今天买的特辣鸭脖偏咸，不知道是不是换了师傅。",
+        "eatery-dishes-1",
+        0,
+        [("我昨天买的还好", None)],
+    ),
+)
+
+
+def _community_post(db: Session, post: CommunityPost, photo: str) -> None:
+    db.add(post)
+    db.flush()
+    path = DEMO_PHOTOS_DIR / f"{photo}.jpg"
+    p = photos.from_bytes(db, community.SERVICE, path.read_bytes(), path.name, "system:seed")
+    db.add(CommunityImage(post_id=post.id, file_id=p.large.id, thumb_id=p.thumb.id, width=p.width, height=p.height))
+
+
+def seed_community(db: Session, rng: random.Random, now: datetime) -> int:
+    """门店在邻里社区发的帖子、居民提到店的帖子，居民评论、店家回复（没回复的就是商户端的「待回复」）。
+    帖子要配照片，没有演示照片目录（DEMO_PHOTOS_DIR）就不灌。返回灌了几条帖子。"""
+    if not DEMO_PHOTOS_DIR.is_dir():
+        return 0
+    stores = {s.name: s for s in db.scalars(select(MerchantStore))}
+    owners = {u.merchant_id: u for u in db.scalars(select(MerchantUser).where(MerchantUser.role == "owner"))}
+    residents = db.scalars(select(Resident).where(Resident.activated).order_by(Resident.id)).all()[1:]
+    count = 0
+    for by_store, rows in ((True, STORE_POSTS), (False, MENTIONS)):
+        for store_name, topic, title, body, photo, days, talk in rows:
+            store = stores.get(store_name)
+            if store is None:
+                continue
+            boss = owners[store.merchant_id]
+            author = rng.choice(residents)
+            when = now - timedelta(days=days, hours=rng.randint(1, 5), minutes=rng.randint(0, 59))
+            post = CommunityPost(
+                kind="note",
+                resident_id=None if by_store else author.id,
+                merchant_user_id=boss.id if by_store else None,
+                store_id=store.id,
+                title=title,
+                body=body,
+                topic=topic,
+                image_check="ok",
+                created_at=when,
+            )
+            _community_post(db, post, photo)
+            fans = rng.sample(residents, rng.randint(4, 18))
+            post.like_count = len(fans)
+            db.add_all(CommunityReaction(post_id=post.id, resident_id=r.id, kind="like", created_at=when) for r in fans)
+            at = when
+            for ask, answer in talk:
+                at += timedelta(minutes=rng.randint(15, 90))
+                who = rng.choice([r for r in residents if r.id != author.id])
+                c = CommunityComment(post_id=post.id, resident_id=who.id, body=ask, created_at=min(at, now))
+                db.add(c)
+                db.flush()
+                post.comment_count += 1
+                if answer:
+                    at += timedelta(minutes=rng.randint(10, 60))
+                    db.add(
+                        CommunityComment(
+                            post_id=post.id,
+                            merchant_user_id=boss.id,
+                            reply_to=c.id,
+                            body=answer,
+                            created_at=min(at, now),
+                        )
+                    )
+                    post.comment_count += 1
+            count += 1
+    community.profiles(db, residents)
+    return count
+
+
 def main() -> None:
     """已有库（测试服务器）补灌周边好店、AI 店长、营销内容的演示数据：`python -m app.seed.shop`。
 
     库是在加这些表之前灌的演示数据时用（新库 DEV_MODE 启动会整个灌，用不着）。缺的商户（后加的两家）、门店缺的商品先补上；
-    订单只给还没有订单的门店灌；收银数据、营销内容、优惠券整个没有时才灌；最近 3 天的 8 点推送推过的不重推。重复跑不会重复灌。
+    订单只给还没有订单的门店灌；收银数据、营销内容、优惠券、门店的社区帖子整个没有时才灌；最近 3 天的 8 点推送推过的不重推。
+    重复跑不会重复灌。
     """
     from ..db import SessionLocal
     from ..models.marketing import MarketingOptin
@@ -489,6 +659,9 @@ def main() -> None:
         reviews = 0
         if not db.scalar(select(func.count()).select_from(ShopReview)):
             reviews = seed_reviews(db, random.Random(f"{SEED}:shop-reviews"), now)
+        posts = 0
+        if not db.scalar(select(func.count()).select_from(CommunityPost).where(CommunityPost.store_id.is_not(None))):
+            posts = seed_community(db, random.Random(f"{SEED}:shop-community"), now)
         mk = not db.scalar(select(func.count()).select_from(MarketingOptin))
         if mk:
             marketing.seed(db, random.Random(f"{SEED}:marketing"), now)
@@ -497,7 +670,8 @@ def main() -> None:
         print(
             f"补了商户 {len(missing)} 家（{'、'.join(sorted(missing)) or '无'}）、商品 {goods} 个；订单现在共 {orders} 单；"
             f"收银数据{'灌了近 5 周' if pos else '已有，没动'}；推送报告 {reports} 份；评价{f'灌了 {reviews} 条' if reviews else '已有，没动'}；"
-            f"营销内容{'灌了' if mk else '已有，没动'}；优惠券{f'发了 {coupons} 种' if coupons else '已有，没动'}"
+            f"营销内容{'灌了' if mk else '已有，没动'}；优惠券{f'发了 {coupons} 种' if coupons else '已有，没动'}；"
+            f"社区帖子{f'灌了 {posts} 条' if posts else '已有或没有演示照片，没动'}"
         )
 
 

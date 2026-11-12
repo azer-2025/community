@@ -219,3 +219,16 @@ export function bestCoupon(coupons: StoreCoupon[], total: number): { coupon: Sto
 
 /** 「2026-11-05」→「11月5日」 */
 export const md = (iso: string) => `${Number(iso.slice(5, 7))}月${Number(iso.slice(8, 10))}日`;
+
+/** 邻里社区里跟这家店有关的帖子（D-220）：店家以门店身份发的、居民发帖时提到这家店的。点进去是邻里社区的帖子页。 */
+export interface StoreTalk {
+  id: number;
+  title: string;
+  author: { nickname: string; store_id?: number };
+  cover: { url: string; w: number; h: number } | null;
+  likes: number;
+  comments: number;
+}
+export const COMMUNITY_POST = '/s/community/post';
+export const getStoreTalk = (storeId: number) =>
+  api<{ items: StoreTalk[] }>(`/api/community/posts?kind=note&store_id=${storeId}`);

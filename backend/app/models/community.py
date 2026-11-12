@@ -3,16 +3,22 @@
 - 帖子和求助是同一张表（community_post），kind 区分：note 帖子（照小红书）/ help 求助。求助多分类、状态、选中的帮忙人。
 - 点赞数、评论数、收藏数存在帖子上（列表要排序、显示），点赞收藏表保证同一人只算一次。
 - 求助私信：邻居点「我来帮」开一条线（community_help_offer），双方的消息挂在这条线上，手机号谁都看不到。
+- 商家发帖、回评论（D-220）：入驻门店的店长、店员以门店身份发帖（merchant_user_id 有值，resident_id 为空）、在评论里回复；
+  store_id 是帖子跟哪家入驻门店有关：商家帖是发帖的门店，居民帖是发帖时选的「提到的店」。
 """
 
 from datetime import datetime
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..db import Base
 from ..timeutil import utcnow
 from .houses import Resident
+from .merchant import MerchantStore, MerchantUser
+
+# 帖子、评论的作者：居民和商家（店长、店员）正好有一个
+ONE_AUTHOR = "(resident_id IS NULL) <> (merchant_user_id IS NULL)"
 
 
 class CommunityProfile(Base):
@@ -31,7 +37,9 @@ class CommunityPost(Base):
     __tablename__ = "community_post"
     id: Mapped[int] = mapped_column(primary_key=True)
     kind: Mapped[str] = mapped_column(String(10), index=True)  # note 帖子 / help 求助
-    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
+    resident_id: Mapped[int | None] = mapped_column(ForeignKey("resident.id"), index=True)  # 商家发的为空
+    merchant_user_id: Mapped[int | None] = mapped_column(ForeignKey("merchant_user.id"))  # 商家发的：哪位店长、店员
+    store_id: Mapped[int | None] = mapped_column(ForeignKey("merchant_store.id"), index=True)  # 跟哪家入驻门店有关
     title: Mapped[str] = mapped_column(String(30))
     body: Mapped[str] = mapped_column(Text, default="")
     topic: Mapped[str] = mapped_column(String(10), default="")  # 帖子话题 rules.TOPICS
@@ -50,8 +58,11 @@ class CommunityPost(Base):
     )  # 空=正常；report 举报满 / image 图片没过 / staff 后台隐藏
     image_check: Mapped[str] = mapped_column(String(10), default="")  # 空=没图 / pending / ok / bad
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
-    author: Mapped[Resident] = relationship(foreign_keys=[resident_id])
+    author: Mapped[Resident | None] = relationship(foreign_keys=[resident_id])
+    merchant_user: Mapped[MerchantUser | None] = relationship()
+    store: Mapped[MerchantStore | None] = relationship()
     images: Mapped[list["CommunityImage"]] = relationship(order_by="CommunityImage.sort", cascade="all, delete-orphan")
+    __table_args__ = (CheckConstraint(ONE_AUTHOR, name="one_author"),)
 
 
 class CommunityImage(Base):
@@ -69,11 +80,14 @@ class CommunityComment(Base):
     __tablename__ = "community_comment"
     id: Mapped[int] = mapped_column(primary_key=True)
     post_id: Mapped[int] = mapped_column(ForeignKey("community_post.id"), index=True)
-    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"))
+    resident_id: Mapped[int | None] = mapped_column(ForeignKey("resident.id"))  # 商家回复的为空
+    merchant_user_id: Mapped[int | None] = mapped_column(ForeignKey("merchant_user.id"))  # 商家回复的：哪位店长、店员
     reply_to: Mapped[int | None] = mapped_column(ForeignKey("community_comment.id"))  # 回复哪条评论
     body: Mapped[str] = mapped_column(String(300))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
-    author: Mapped[Resident] = relationship()
+    author: Mapped[Resident | None] = relationship()
+    merchant_user: Mapped[MerchantUser | None] = relationship()
+    __table_args__ = (CheckConstraint(ONE_AUTHOR, name="one_author"),)
 
 
 class CommunityReaction(Base):

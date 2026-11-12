@@ -2,6 +2,8 @@
 
 发帖三步（和相册一样直传）：`POST /api/community/uploads` 申请直传 → 浏览器直传 → `POST /api/community/posts` 带上
 file_ids 发出（中台压大图和缩略图，后台线程用识图模型复核照片）。
+入驻门店也能发帖、回评论（D-220，接口在 routers/shop.py 的 /api/merchant/shop/community），居民这边看到作者是门店、标「商家」；
+居民发帖可以带 store_id 选「提到的店」，列表可以按 store_id 只看跟某家门店有关的。
 """
 
 from typing import Literal
@@ -97,11 +99,22 @@ def list_posts(
     help_kind: str = "",
     status: str = "",
     mine: bool = False,
+    store_id: int | None = Query(default=None, description="只看跟这家入驻门店有关的（门店发的、提到它的）"),
     before: int | None = Query(default=None, description="上一页最后一条的编号"),
     me: Resident = Depends(current_resident),
     db: Session = Depends(get_db),
 ):
-    posts = community.feed(db, me, kind=kind, topic=topic, help_kind=help_kind, status=status, mine=mine, before=before)
+    posts = community.feed(
+        db,
+        me,
+        kind=kind,
+        topic=topic,
+        help_kind=help_kind,
+        status=status,
+        mine=mine,
+        store_id=store_id,
+        before=before,
+    )
     items = out.cards(db, me, posts)
     db.commit()  # 第一次出现的作者建了社区资料
     return {"items": items, "next": posts[-1].id if len(posts) == 20 else None}
@@ -121,6 +134,7 @@ class PostIn(BaseModel):
     topic: str = ""
     help_kind: str = ""
     file_ids: list[int] = Field(default_factory=list, max_length=IMAGES_MAX)
+    store_id: int | None = Field(default=None, description="提到的店：周边好店里的入驻门店")
 
 
 class CheckIn(BaseModel):
@@ -147,6 +161,7 @@ def create_post(body: PostIn, me: Resident = Depends(current_resident), db: Sess
         topic=body.topic,
         help_kind=body.help_kind,
         file_ids=body.file_ids,
+        store_id=body.store_id,
     )
     if post.image_check == "pending":
         community.kick_image_check()
@@ -295,7 +310,10 @@ def admin_posts(staff: Staff = Depends(moderators), db: Session = Depends(get_db
             "title": p.title,
             "body": p.body,
             "hidden": p.hidden,
-            "author": {**out.person(p.author, people[p.resident_id]), "name": p.author.name},
+            "author": {
+                **out.post_author(p, people),
+                "name": p.merchant_user.name if p.merchant_user_id else p.author.name,
+            },
             "images": [thumbs[i.thumb_id] for i in p.images],
             "reports": [REPORT_REASONS[r.reason] for r in reports[p.id]],
             "created_at": iso(p.created_at),
