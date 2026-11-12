@@ -12,7 +12,16 @@ from sqlalchemy.orm import Session
 
 from ..models.houses import Resident
 from ..models.merchant import Merchant, MerchantStore, MerchantUser
-from ..models.shop import ShopHourlyOrders, ShopOrder, ShopOrderItem, ShopProduct, ShopSale, ShopSalesPeriod, ShopStock
+from ..models.shop import (
+    ShopHourlyOrders,
+    ShopOrder,
+    ShopOrderItem,
+    ShopProduct,
+    ShopReport,
+    ShopSale,
+    ShopSalesPeriod,
+    ShopStock,
+)
 from ..rules.merchant import STATUS
 from ..rules.shop import PUSH_HOUR
 from ..services import shop_report
@@ -83,14 +92,15 @@ NOTES = {
 DELIVERY_NOTES = ("放门口就行", "到了打个电话")
 
 
-def seed_orders(db: Session, rng: random.Random, now: datetime) -> None:
-    """近 5 周（含今天到 now 为止）的订单。离 now 半小时以内的还在处理：6 分钟内待接单、18 分钟内备货中、其余已备好。"""
+def seed_orders(db: Session, rng: random.Random, now: datetime, skip: frozenset[int] = frozenset()) -> None:
+    """近 5 周（含今天到 now 为止）的订单。离 now 半小时以内的还在处理：6 分钟内待接单、18 分钟内备货中、其余已备好。
+    skip：这些门店不灌（已有库补灌时，已经有订单的门店）。"""
     residents = list(db.scalars(select(Resident).where(Resident.activated).order_by(Resident.id)))
     now_cn = now.replace(tzinfo=UTC).astimezone(CN)
     for store in db.scalars(select(MerchantStore).order_by(MerchantStore.id)):
         goods = list(db.scalars(select(ShopProduct).where(ShopProduct.store_id == store.id)))
         m = HOURS.search(store.hours)
-        if store.name not in DAILY or not goods or not m or not residents:
+        if store.id in skip or store.name not in DAILY or not goods or not m or not residents:
             continue
         open_min, close_min = int(m[1]) * 60 + int(m[2]), int(m[3]) * 60 + int(m[4])
         for back in range(DAYS, -1, -1):
@@ -290,16 +300,56 @@ def seed_reports(db: Session, now: datetime) -> None:
                     r.read_at = pushed_at + timedelta(hours=1)
 
 
-if __name__ == "__main__":
-    # 已有库补灌订单（库在加订单表之前就灌过演示数据）：python -m app.seed.shop；库里已有订单就不灌
+def main() -> None:
+    """已有库（测试服务器）补灌周边好店、AI 店长、营销内容的演示数据：`python -m app.seed.shop`。
 
+    库是在加这些表之前灌的演示数据时用（新库 DEV_MODE 启动会整个灌，用不着）。缺的商户（后加的两家）、门店缺的商品先补上；
+    订单只给还没有订单的门店灌；收银数据、营销内容整个没有时才灌；最近 3 天的 8 点推送推过的不重推。重复跑不会重复灌。
+    """
     from ..db import SessionLocal
+    from ..models.marketing import MarketingOptin
+    from ..schema import ensure_up_to_date
     from ..timeutil import utcnow
-    from . import SEED
+    from . import marketing, merchant
 
-    with SessionLocal() as session:
-        if session.scalar(select(func.count()).select_from(ShopOrder)):
-            raise SystemExit("库里已经有订单了，不再补灌")
-        seed_orders(session, random.Random(f"{SEED}:shop-orders"), utcnow())
-        session.commit()
-        print("已补灌", session.scalar(select(func.count()).select_from(ShopOrder)), "单")
+    ensure_up_to_date()
+    now = utcnow()
+    with SessionLocal() as db:
+        missing = {row[0] for row in merchant.MERCHANTS} - set(db.scalars(select(Merchant.name)))
+        merchant.add(
+            db, random.Random(f"{SEED}:merchant-add"), now, missing
+        )  # 换个种子：同一个种子会生成和已有商户一样的信用代码
+        db.flush()
+        stores = {s.name: s for s in db.scalars(select(MerchantStore))}
+        have = set(db.execute(select(ShopProduct.store_id, ShopProduct.name)).tuples())
+        goods = 0
+        for store_name, items in PRODUCTS.items():
+            store = stores.get(store_name)
+            for n, c, p in items:
+                if store and (store.id, n) not in have:
+                    db.add(ShopProduct(store_id=store.id, name=n, category=c, price_fen=p))
+                    goods += 1
+        db.flush()
+        with_orders = frozenset(db.scalars(select(ShopOrder.store_id).distinct()))
+        seed_orders(db, random.Random(f"{SEED}:shop-orders"), now, skip=with_orders)
+        db.flush()
+        pos = not db.scalar(select(func.count()).select_from(ShopSalesPeriod))
+        if pos:
+            seed_pos(db, random.Random(f"{SEED}:shop-pos"), now)
+            db.flush()
+        reports = db.scalar(select(func.count()).select_from(ShopReport))
+        seed_reports(db, now)
+        reports = db.scalar(select(func.count()).select_from(ShopReport)) - reports
+        mk = not db.scalar(select(func.count()).select_from(MarketingOptin))
+        if mk:
+            marketing.seed(db, random.Random(f"{SEED}:marketing"), now)
+        db.commit()
+        orders = db.scalar(select(func.count()).select_from(ShopOrder))
+        print(
+            f"补了商户 {len(missing)} 家（{'、'.join(sorted(missing)) or '无'}）、商品 {goods} 个；订单现在共 {orders} 单；"
+            f"收银数据{'灌了近 5 周' if pos else '已有，没动'}；推送报告 {reports} 份；营销内容{'灌了' if mk else '已有，没动'}"
+        )
+
+
+if __name__ == "__main__":
+    main()

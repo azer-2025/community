@@ -52,8 +52,15 @@ def credit_code(rng: random.Random) -> str:
 
 
 def seed(db: Session, rng: random.Random, now: datetime) -> None:
+    add(db, rng, now)
+
+
+def add(db: Session, rng: random.Random, now: datetime, only: set[str] | None = None) -> None:
+    """灌 MERCHANTS 里的商户；only 给了就只灌这几家（已有库补灌后加的商户，手机号按在表里的序号，和新库一致）。"""
     reviewer = db.scalar(select(Staff).where(Staff.username == "guanjia"))
     for i, (name, category, status, reason, days, stores) in enumerate(MERCHANTS, 1):
+        if only is not None and name not in only:
+            continue
         owner = person_name(rng)
         submitted = now - timedelta(days=days, hours=rng.randint(1, 8))
         m = Merchant(

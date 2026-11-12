@@ -6,22 +6,20 @@
 - 经营报告 report()：日报、周报、月报，环比、同比，爆品前 5，按天的趋势，多门店时每家门店的数（B3-53、B5-49、B5-50）；
 - 爆品与滞销 hot_slow()、补货建议 restock()、排班建议 staffing()（B4-46～B4-48）；
 - 手工录入 manual()（B5-51）；
-- 每天 8 点推日报 push_reports() / start_push()（B3-55）。短信要等 A 的消息通知（W4），现在推到商户端的通知里。
+- 每天 8 点推日报：定时任务 shop.push_reports（A 的 services/jobs，停机错过了开机补跑），推到商户端「经营报告」，
+  同时用 A 的消息通知给店长发一条短信（B3-55；短信服务商签约前只记录不发，docs/rules/notify.md）。
 """
 
-import logging
 import math
-import threading
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, time, timedelta
-from time import sleep
+from datetime import UTC, date, datetime, timedelta
 
 from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..models.merchant import Merchant, MerchantStore
+from ..models.merchant import Merchant, MerchantStore, MerchantUser
 from ..models.shop import (
     ShopHourlyOrders,
     ShopOrder,
@@ -49,10 +47,8 @@ from ..rules.shop import (
     STOCK_FRESH_DAYS,
     TREND_DAYS,
 )
-from ..timeutil import CN, cn_today, utcnow
-from . import shop
-
-logger = logging.getLogger(__name__)
+from ..timeutil import CN, cn_date, cn_today
+from . import jobs, notify, shop
 
 
 def _yuan(fen: int | float) -> str:
@@ -644,8 +640,35 @@ def push_merchant(db: Session, merchant: Merchant, today: date) -> list[ShopRepo
         )
         db.add(r)
         created.append(r)
+        for owner in db.scalars(
+            select(MerchantUser).where(
+                MerchantUser.merchant_id == merchant.id, MerchantUser.role == "owner", MerchantUser.active
+            )
+        ):
+            notify.send(
+                db,
+                biz="shop",
+                title=f"{data['label']}{data['kind_name']}",
+                body=sms_text(merchant.name, data),
+                phone=owner.phone,
+                channels=("sms",),
+            )
     db.flush()
     return created
+
+
+def sms_text(name: str, data: dict) -> str:
+    """推送时发给店长的短信：一句话说营业额、单数和比上一期，细的去商户端看。"""
+    first = data["compare"][0]
+    pct = first["revenue_pct"]
+    if pct is None:
+        trend = ""
+    elif pct == 0:
+        trend = f"，{first['label']}持平"
+    else:
+        trend = f"，{first['label']}{'多' if pct > 0 else '少'} {abs(pct)}%"
+    head = f"{name}{data['label']}{data['kind_name']}"
+    return f"{head}：营业额 {_yuan(data['revenue_fen'])}，{data['orders']} 单{trend}。详细的在商户端「经营报告」。"
 
 
 def push_due(now: datetime | None = None) -> bool:
@@ -654,44 +677,16 @@ def push_due(now: datetime | None = None) -> bool:
 
 
 def push_reports(db: Session, today: date | None = None) -> int:
-    """8 点给所有已通过审核的商户推报告，返回推了几份。"""
+    """给所有已通过审核的商户推今天该推的报告，返回推了几份。不 commit，跟调用方（定时任务）一起提交。"""
     today = today or cn_today()
     count = 0
     for m in db.scalars(select(Merchant).order_by(Merchant.id)):
         if STATUS[m.status][2]:
             count += len(push_merchant(db, m, today))
-    db.commit()
     return count
 
 
-_started = threading.Event()
-
-
-def _seconds_to_next_push(now: datetime) -> float:
-    target = datetime.combine(now.date(), time(PUSH_HOUR), CN)
-    if now >= target:
-        target += timedelta(days=1)
-    return (target - now).total_seconds()
-
-
-def _loop() -> None:
-    from ..db import SessionLocal
-
-    while True:
-        sleep(_seconds_to_next_push(datetime.now(CN)))
-        with SessionLocal() as db:
-            n = push_reports(db)
-        logger.info("经营报告推送：%s 份（%s）", n, utcnow().isoformat())
-
-
-def start_push() -> None:
-    """服务启动时调：已经过了 8 点的，先把今天该推的补上（服务器在 8 点前后停过也不漏），再起后台线程每天 8 点推一次。"""
-    if _started.is_set():
-        return
-    _started.set()
-    if push_due():
-        from ..db import SessionLocal
-
-        with SessionLocal() as db:
-            push_reports(db)
-    threading.Thread(target=_loop, name="shop-report-push", daemon=True).start()
+@jobs.daily("shop.push_reports", f"{PUSH_HOUR:02d}:00")
+def push_job(db: Session, now: datetime) -> int:
+    """每天 8 点给店长推经营日报（周一加周报、1 号加月报）并发短信（B3-55）。"""
+    return push_reports(db, cn_date(now))
