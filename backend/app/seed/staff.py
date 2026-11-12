@@ -20,6 +20,7 @@ ACCOUNTS = [
     ("wangge", "孙网格", "grid"),
     ("yizhan", "钱驿站", "station"),
     ("chongyin", "汉阳快印社", "printer"),  # 冲印商（B3-36）
+    ("caiwu", "何财务", "finance"),  # 物业财务（D-107）
 ]
 
 

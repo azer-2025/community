@@ -6,8 +6,13 @@ import { useToast } from './Toast';
 /**
  * 「上传 → 预览核对 → 导入结果」三步导入的公共部分（房屋居民、政策库）。
  * 约定后端两个接口：`POST {url}/preview` 只检查不写库，返回 digest；`POST {url}` 带上 digest 才写入。
+ * fields 是和文件一起提交的表单字段（如账单导入的费用类型、到期日），预览和确认带同样的值。
  */
-export function useImportFlow<P extends { digest: string }, R>(url: string, onImported: () => void) {
+export function useImportFlow<P extends { digest: string }, R>(
+  url: string,
+  onImported: () => void,
+  fields: Record<string, string> = {},
+) {
   const toast = useToast();
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<P | null>(null);
@@ -25,9 +30,15 @@ export function useImportFlow<P extends { digest: string }, R>(url: string, onIm
     }
   };
 
-  const check = (f: File) => {
+  const form = (f: File) => {
     const body = new FormData();
     body.append('file', f);
+    for (const [k, v] of Object.entries(fields)) body.append(k, v);
+    return body;
+  };
+
+  const check = (f: File) => {
+    const body = form(f);
     return send<P>(`${url}/preview`, body, (p) => {
       setFile(f);
       setPreview(p);
@@ -36,8 +47,7 @@ export function useImportFlow<P extends { digest: string }, R>(url: string, onIm
 
   const confirm = () => {
     if (!file || !preview) return;
-    const body = new FormData();
-    body.append('file', file);
+    const body = form(file);
     body.append('digest', preview.digest);
     return send<R>(url, body, (r) => {
       setResult(r);
