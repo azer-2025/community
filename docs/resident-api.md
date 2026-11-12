@@ -69,8 +69,8 @@
 | 绑定 | `POST /api/resident/phone-code` | 给要绑定的手机号发 6 位验证码（5 分钟有效、60 秒冷却） | A | A3-10～A3-12 | 已有 |
 | 绑定 | `GET /api/resident/houses/options` | 选房：不带参数给楼栋，带 building_id 给单元，再带 unit 给房号 | A | A3-13、A3-15 | 已有 |
 | 绑定 | `POST /api/resident/bind` | 姓名 + 手机号 + 验证码 + 房号和台账核对，对上了激活居民、换成正式令牌；已绑定的再添一套房 | A | A3-14～A3-16 | 已有 |
-| 上传 | `POST /api/resident/uploads` | 申请上传照片：中台按服务检查类型和大小，返回直传表单（文件不经过中台） | A | A3-20 | 待做 |
-| 上传 | `POST /api/resident/uploads/{file_id}/complete` | 浏览器传完后确认：中台核对大小和真实类型，返回只有本人能看的临时链接 | A | A3-20、A3-21 | 待做 |
+| 上传 | `POST /api/resident/uploads` | 申请上传照片：中台按用途检查类型和大小，返回直传表单（文件不经过中台） | A | A3-20 | 已有 |
+| 上传 | `POST /api/resident/uploads/{file_id}/complete` | 浏览器传完后确认：中台核对大小和真实类型，压成大图和缩略图，返回只有本人能看的临时链接 | A | A3-20、A3-21 | 已有 |
 | 对话 | `POST /api/resident/chat` | 和家庭管家对话：流式返回（SSE），带居民身份调智能体 | B | B3-12 | 待做 |
 | 对话 | `GET /api/resident/chat/messages` | 对话历史，按时间倒序分页 | B | B3-13 | 待做 |
 | 工单 | `POST /api/resident/tickets` | 表单报修：分类、描述、照片，紧急度由系统判断 | A | A5-08 | 待做 |
@@ -124,7 +124,7 @@
 | AI 惠民政策助手 | `/api/policy` | B | `backend/app/routers/policy.py` |
 | AI 成长伙伴 | `/api/study` | B | `backend/app/routers/study.py` |
 | 周边好店 | `/api/resident/shops` | B | `backend/app/routers/shops.py` |
-| 绑定房屋（本文件「接口清单」的绑定三项） | `/api/resident` | A | `backend/app/routers/resident.py` |
+| 绑定房屋、照片上传（本文件「接口清单」的绑定三项、上传两项） | `/api/resident` | A | `backend/app/routers/resident.py` |
 | 附近商圈 | `/api/nearby` | A | `backend/app/routers/nearby.py` |
 
 ## 请求与返回示例
@@ -411,26 +411,31 @@
   "upload": {
     "url": "https://storage.example/hys-tickets",
     "fields": {
-      "key": "tickets/2026/11/20/5521.jpg",
+      "Content-Type": "image/jpeg",
+      "key": "2026/11/20/3f9c0d2a8b7e4c1d9a6f5e4d3c2b1a09.jpg",
       "policy": "...",
       "x-amz-signature": "..."
     }
   },
-  "max_size": 10485760
+  "max_size": 10485760,
+  "expires_in": 600
 }
 ```
 
-失败 `413 too_large`：
+失败 `401 unauthorized`：
 
 ```json
 {
-  "code": "too_large",
-  "message": "照片不能超过 10 MB",
-  "detail": "照片不能超过 10 MB"
+  "code": "unauthorized",
+  "message": "登录已失效，请重新打开",
+  "detail": "登录已失效，请重新打开"
 }
 ```
 
-- 和后台的 `/api/storage/uploads` 同一套两步（D-100，`docs/storage.md`），只是用居民令牌、上传人记成居民。
+- 和后台的 `/api/storage/uploads` 同一套两步（D-100，`docs/storage.md`），只是用居民令牌、上传人记成居民（D-129）。
+- `service` 现在只有 `tickets`（报修、对话发图）；相册、社区等服务用自己的上传接口。没有的用途 `400 invalid_argument`。
+- 类型不对 `415 unsupported_type`（「只能上传JPEG 图片、PNG 图片、WebP 图片」），超过 10 MB `413 too_large`（「文件不能超过 10 MB」），规则见 `docs/rules/tickets.md`「报修照片」。
+- 浏览器把 `upload.fields` 原样放进表单、最后放文件，POST 到 `upload.url`；表单 `expires_in` 秒内有效。存储按日期分目录、随机文件名，不用居民的原文件名。
 
 ### `POST /api/resident/uploads/{file_id}/complete`
 
@@ -439,24 +444,27 @@
 ```json
 {
   "id": 5521,
-  "service": "tickets",
-  "url": "https://storage.example/hys-tickets/tickets/2026/11/20/5521.jpg?X-Amz-Expires=600&...",
-  "size": 2483120,
-  "content_type": "image/jpeg"
+  "thumb": "https://storage.example/hys-tickets/2026/11/20/7a1e….webp?X-Amz-Expires=1800&...",
+  "url": "https://storage.example/hys-tickets/2026/11/20/c42b….webp?X-Amz-Expires=1800&...",
+  "width": 3024,
+  "height": 4032,
+  "expires_in": 1800
 }
 ```
 
-失败 `415 unsupported_type`：
+失败 `401 unauthorized`：
 
 ```json
 {
-  "code": "unsupported_type",
-  "message": "只能传 JPG、PNG、HEIC 照片",
-  "detail": "只能传 JPG、PNG、HEIC 照片"
+  "code": "unauthorized",
+  "message": "登录已失效，请重新打开",
+  "detail": "登录已失效，请重新打开"
 }
 ```
 
-- 业务接口（报修、对话发图）只认确认过的 `file_id`。
+- 中台读存储里的文件核对大小、按文件头认真实类型，不符就从存储删掉，返回 `415 unsupported_type`；转正后压成长边 1600 的大图（`url`）和长边 540 的缩略图（`thumb`），都是 WebP。原图留着不外发，`width`、`height` 是原图摆正后的宽高。
+- 别人的 `file_id` 和不存在一样返回 `404 not_found`；同一个 `file_id` 重复确认返回同一张。
+- 链接 30 分钟后失效，不要存；报修（`POST /api/resident/tickets`、管家的 `create_ticket`）只收 `id`。用来报修以后，能看这张工单的人（物业后台工单详情）拿到新的链接。
 
 ### `POST /api/resident/chat`
 
@@ -644,7 +652,13 @@
   "created_at": "2026-11-20T09:30:00+08:00",
   "address": "3 栋 2 单元 0502",
   "photos": [
-    "https://…"
+    {
+      "id": 5521,
+      "thumb": "https://…",
+      "url": "https://…",
+      "width": 3024,
+      "height": 4032
+    }
   ],
   "events": [
     {

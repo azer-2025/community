@@ -3,6 +3,7 @@ export { Button } from './Button';
 export { ErrorBoundary } from './ErrorBoundary';
 export { ComingSoon, Empty, ErrorState, Loading, PageLoading } from './feedback';
 export { NavBar, useTitle } from './NavBar';
+export { PhotoPicker, type PhotoPickerState, type Shot, usePhotoPicker } from './PhotoPicker';
 export { Pill } from './Pill';
 export { type Photo, shrinkPhoto } from './photo';
 export { ToastHost, useToast } from './Toast';

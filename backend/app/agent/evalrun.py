@@ -136,7 +136,9 @@ def eval_server(
             str, Field(description="问题描述：位置、现象、能否进门、方便的联系时间；公共区域写清地点")
         ],
         idempotency_key: Annotated[str, Field(description="幂等键：同一次报修重试时用同一个，换了内容再报换一个")],
-        photos: Annotated[list[str] | None, Field(description="照片地址，可以不传")] = None,
+        photos: Annotated[
+            list[int] | None, Field(description="居民在对话里发的照片编号（file_id），没发照片不传；最多 6 张")
+        ] = None,
     ) -> dict:
         """给居民当前房屋建一张报修单，返回工单号和处理时限。建单前先向居民复述信息、得到确认。"""
         if category not in CATEGORIES:

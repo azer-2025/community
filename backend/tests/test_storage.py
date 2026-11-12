@@ -81,11 +81,11 @@ def test_apply_checks_service_type_and_size(c):
     assert apply(c, JPEG, service="nope").status_code == 400
     assert "没有「ai」" in apply(c, JPEG, service="ai").json()["detail"]  # 只能由中台写的桶不给前端直传
     r = apply(c, b"<html>", content_type="text/html")
-    assert r.status_code == 400
+    assert r.status_code == 415
     assert "JPEG 图片" in r.json()["detail"]
     assert apply(c, b"", size=0).status_code == 400
     r = apply(c, JPEG, size=10 * 1024 * 1024 + 1)
-    assert r.status_code == 400
+    assert r.status_code == 413
     assert "10 MB" in r.json()["detail"]
     assert apply(c, JPEG, service="album", size=20 * 1024 * 1024).status_code == 200
 
@@ -157,7 +157,7 @@ def test_complete_rejects_disguised_file(c, buckets):
     form = apply(c, fake).json()
     assert browser_post(form, fake).status_code == 204  # 存储只认表单，拦不住
     r = c.post(f"/api/storage/uploads/{form['id']}/complete")
-    assert r.status_code == 400
+    assert r.status_code == 415
     assert "不是 JPEG 图片" in r.json()["detail"]
     assert storage.inspect(buckets["tickets"], form["fields"]["key"]) is None  # 已从存储删掉
     assert c.post(f"/api/storage/uploads/{form['id']}/complete").status_code == 400
