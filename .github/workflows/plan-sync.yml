@@ -1,0 +1,30 @@
+# 周计划复选框 ↔ 任务 issue 双向同步（D-127）：任务关闭 → 周计划打勾；周计划里手动勾上 → 任务关闭。
+# 脚本见 .github/plan/sync.mjs。
+name: plan-sync
+
+on:
+  issues:
+    types: [closed, reopened, edited]
+
+concurrency:
+  group: plan-sync # 同时改周计划正文会互相覆盖，排队一个一个来
+  cancel-in-progress: false
+
+permissions:
+  issues: write
+
+jobs:
+  plan-sync:
+    name: plan-sync
+    if: contains(github.event.issue.labels.*.name, '任务') || contains(github.event.issue.labels.*.name, '计划')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/plan
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node .github/plan/sync.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

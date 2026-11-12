@@ -1,0 +1,31 @@
+# PR 完成标准（D-127）：按 PR 标题和描述「编号」一栏，从周计划 issue 取出每一项的 ✅ 完成标准贴到 PR 评论里，
+# 并在描述里自动写 Closes #任务，把 PR 关联到任务 issue（合并后任务关闭、看板进 Done、周计划自动打勾）。
+# 编号写错、没编号又没写完成标准、「怎么测的」为空，都会失败。脚本见 .github/plan/pr-standard.mjs。
+name: pr-standard
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  issues: read
+  pull-requests: write # 写评论、在描述里维护 Closes #N
+
+jobs:
+  pr-standard:
+    name: pr-standard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/plan
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node .github/plan/pr-standard.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

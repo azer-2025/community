@@ -1,0 +1,33 @@
+# 把某一周还没勾的计划项拆成任务 issue（D-127），看板上一项一张卡片。
+# 手动运行：Actions → plan-split → Run workflow → 填周次。已经拆过的跳过，可以重复运行。脚本见 .github/plan/split.mjs。
+name: plan-split
+
+on:
+  workflow_dispatch:
+    inputs:
+      week:
+        description: 拆第几周（1～8）
+        required: true
+
+concurrency:
+  group: plan-sync
+  cancel-in-progress: false
+
+permissions:
+  issues: write
+
+jobs:
+  plan-split:
+    name: plan-split
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/plan
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node .github/plan/split.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          WEEK: ${{ inputs.week }}

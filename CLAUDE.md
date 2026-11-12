@@ -83,7 +83,7 @@
 
   | 改动路径 | 必须全绿的检查 |
   |---|---|
-  | 任何改动 | `secret-scan`、`pr-title` |
+  | 任何改动 | `secret-scan`、`pr-title`、`pr-standard`（完成标准与「怎么测的」，见 `.github/plan/README.md`） |
   | `backend/`、`docs/`、`agents/` | `backend-test`、`backend-migrate-pg`；改了 `backend/` 还要 `mcp-test`（契约测试连中台） |
   | `web/admin/` | `admin-build` |
   | `mcp/`、`docs/mcp-tools/` | `mcp-test` |
@@ -91,8 +91,10 @@
   | `web/merchant/` | `merchant-build` |
   | `web/enterprise/` | `enterprise-build` |
   | `operator/` | `operator-test`、`operator-build`（运营端，D-211） |
+  | `web/admin/`、`web/resident/`、`web/merchant/`、`backend/`、`operator/backend/` | `ui-check`（逐页截图 + 白屏、报错、接口 5xx、溢出、滚动条、贴边，见 `.github/ui-check/README.md`，D-127） |
 
   新端建目录时，由 A 照 `ci-merchant.yml` 加一个 workflow 并补进上表；各端 `package.json` 要有 `lint`（`biome ci .`）和 `build`（`tsc --noEmit && vite build`）。
+- 周计划拆成任务 issue、任务看板、PR 合并后自动勾周计划，见 `.github/plan/README.md`（D-127）。PR 描述「编号」一栏写全编号，CI 才能贴出完成标准、关联任务。
 - 提交信息格式：`类型: 摘要`，摘要用中文写清改了什么。
 
   | 类型 | 用于 |
