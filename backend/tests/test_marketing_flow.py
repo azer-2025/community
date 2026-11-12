@@ -19,6 +19,7 @@ from app.rules.ai_label import TEXT_FOOTER
 from app.rules.marketing import PUSH_PER_WEEK
 from app.security import create_merchant_token, create_resident_token
 from app.services import marketing
+from app.storage.buckets import BUCKETS
 
 OWNER = "13900000101"  # 老街坊早餐铺
 OTHER = "13900000201"  # 鲜多多
@@ -152,7 +153,9 @@ def test_ai_image(c, monkeypatch):
 
     monkeypatch.setattr(ai_image, "text_to_image", fake_t2i)
     monkeypatch.setattr(ai_client, "download", lambda http, url: png.getvalue())
-    monkeypatch.setattr(marketing.storage, "put_bytes", lambda bucket, key, data, ct: stored.__setitem__(key, data))
+    monkeypatch.setattr(
+        marketing.storage, "put_bytes", lambda bucket, key, data, ct: stored.__setitem__(f"{bucket.name}/{key}", data)
+    )
     monkeypatch.setattr(marketing.storage, "temp_link", lambda bucket, key: f"https://s.example/{key}")
     h = merchant(OWNER)
     with SessionLocal() as db:
@@ -166,6 +169,10 @@ def test_ai_image(c, monkeypatch):
         assert r.status_code == 201 and len(r.json()["images"]) == i + 1
     assert "热干面" in prompts[0] and "不要出现任何文字" in prompts[0]
     assert all(Image.open(io.BytesIO(v)).format == "WEBP" for v in stored.values())
+    # 桶名要从注册表拿（直接引 buckets/marketing.py 里的 BUCKET，域名是空的，会写到「hys-」桶）
+    assert all(
+        k.startswith(f"{BUCKETS['marketing'].name}/") and BUCKETS["marketing"].domain == "marketing" for k in stored
+    )
     for v in stored.values():
         assert label.read_aigc(v)["ProduceID"] == f"hys-marketing-{cid}"
         img = Image.open(io.BytesIO(v)).convert("RGB")
