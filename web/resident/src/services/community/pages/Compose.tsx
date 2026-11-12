@@ -2,13 +2,13 @@ import { Phone, Wrench } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, ErrorState, Loading, NavBar, useToast } from '../../../components';
-import { COMMUNITY, checkHelp, createPost, getMeta, type Meta, uploadPhoto } from '../api';
+import { COMMUNITY, checkHelp, createPost, getMeta, listStores, type Meta, uploadPhoto } from '../api';
 import { ROOT } from '../Hub';
 import { Chips, PhotoPicker, type PickedPhoto, Sheet } from '../ui';
 
 /**
  * 发帖子 / 发需求（原来的求助，D-124）：选照片（帖子至少一张）、标题、正文、话题或分类。需求先问一下是不是急事。
- * ?title= 预填标题（主理人主页「找 TA 做」带过来）。
+ * ?title= 预填标题（主理人主页「找 TA 做」带过来）。帖子可以选「提到的店」（周边好店里的入驻门店，D-220），店家在商户端看得到、能回复。
  */
 export default function Compose() {
   const [params] = useSearchParams();
@@ -43,6 +43,12 @@ function Form({ kind, meta, initialTitle }: { kind: 'note' | 'help'; meta: Meta;
   const [body, setBody] = useState('');
   const [topic, setTopic] = useState('');
   const [helpKind, setHelpKind] = useState('');
+  const [store, setStore] = useState('');
+  const [stores, setStores] = useState<{ id: number; name: string }[]>();
+  const [storesError, setStoresError] = useState('');
+  useEffect(() => {
+    if (!help) listStores().then(setStores, (e: Error) => setStoresError(e.message));
+  }, [help]);
   const [busy, setBusy] = useState('');
   const [urgent, setUrgent] = useState<{ urgent: 'repair' | 'sos'; message: string }>();
   const kept = useRef(photos);
@@ -88,6 +94,7 @@ function Form({ kind, meta, initialTitle }: { kind: 'note' | 'help'; meta: Meta;
         topic,
         help_kind: helpKind,
         file_ids: ids,
+        store_id: store ? Number(store) : null,
       });
       toast(help ? '需求发出去了，有人来接会私信你' : '发好了');
       nav(`${ROOT}/post/${post.id}`, { replace: true });
@@ -144,6 +151,18 @@ function Form({ kind, meta, initialTitle }: { kind: 'note' | 'help'; meta: Meta;
         value={help ? helpKind : topic}
         onChange={help ? setHelpKind : setTopic}
       />
+      {!help && (stores?.length ?? 0) > 0 && (
+        <>
+          <h2 className="cm-ctitle">提到的店（可不选）</h2>
+          <Chips
+            className="cm-pick-chips"
+            items={[['', '不提'], ...(stores ?? []).map((s) => [String(s.id), s.name] as [string, string])]}
+            value={store}
+            onChange={setStore}
+          />
+        </>
+      )}
+      {!help && storesError && <p className="cm-tip small">周边的店没读出来（{storesError}），这次先不选提到的店。</p>}
       <p className="cm-tip small">
         发出后显示为「{meta.me.nickname} · {meta.me.where}」，不显示门牌号和手机号；昵称在「我的社区」里改。
       </p>

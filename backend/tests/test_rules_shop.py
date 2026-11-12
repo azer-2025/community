@@ -4,6 +4,7 @@ import re
 
 from rules_doc import RulesDoc
 
+from app.rules import community as community_rules
 from app.rules import shop as rules
 
 DOC = RulesDoc("shop")
@@ -129,3 +130,9 @@ def test_coupons():
     assert f"（最多 {rules.COUPON_DAYS_MAX} 天）" in text
     assert f"同时在发的券最多 {rules.COUPON_ACTIVE_MAX} 种" in text
     assert f"一种券每人领 {rules.COUPON_PER_RESIDENT} 张" in text
+
+
+def test_store_posts():
+    text = DOC.section("社区动态与回复")
+    assert f"每家门店每天最多发 {rules.STORE_POSTS_PER_DAY} 条" in text
+    assert f"居民举报满 {community_rules.REPORT_HIDE_AT} 人自动隐藏" in text  # 和居民的帖子同一套

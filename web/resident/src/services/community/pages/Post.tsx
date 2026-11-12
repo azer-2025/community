@@ -1,4 +1,14 @@
-import { CheckCircle2, ChevronLeft, HandHeart, MessageCircle, MoreHorizontal, Send, Star, Trash2 } from 'lucide-react';
+import {
+  CheckCircle2,
+  ChevronLeft,
+  HandHeart,
+  MessageCircle,
+  MoreHorizontal,
+  Send,
+  Star,
+  Store,
+  Trash2,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, ErrorState, Loading, useToast } from '../../../components';
@@ -17,6 +27,7 @@ import {
   type Post as PostT,
   react,
   reportPost,
+  SHOPS,
 } from '../api';
 import { ROOT } from '../Hub';
 import { Avatar, LikeHeart, Sheet } from '../ui';
@@ -148,13 +159,18 @@ function Detail({
     <Frame
       right={
         <>
-          <div className="cm-dnav-who">
+          <button
+            type="button"
+            className="cm-dnav-who"
+            disabled={!post.author.store_id}
+            onClick={() => post.author.store_id && nav(`${SHOPS}/store/${post.author.store_id}`)}
+          >
             <Avatar person={post.author} size={30} />
             <div>
               <b>{post.author.nickname}</b>
-              <small>{post.author.where}</small>
+              <small>{post.author.store_id ? '商家 · 点这里去店里看看' : post.author.where}</small>
             </div>
-          </div>
+          </button>
           <button aria-label="更多" onClick={() => setMenu(true)}>
             <MoreHorizontal size={22} />
           </button>
@@ -175,6 +191,12 @@ function Detail({
           )}
           <h1>{post.title}</h1>
           {post.body && <p>{post.body}</p>}
+          {post.store && !post.author.store_id && (
+            <button type="button" className="cm-store-tag" onClick={() => nav(`${SHOPS}/store/${post.store?.id}`)}>
+              <Store size={14} />
+              提到 {post.store.name}
+            </button>
+          )}
           <div className="cm-meta">
             {post.topic_name && <span className="cm-topic">#{post.topic_name}</span>}
             <time>{ago(post.created_at)}</time>
@@ -197,6 +219,7 @@ function Detail({
               <div>
                 <b>
                   {c.author.nickname}
+                  {c.author.store_id && <em className="biz">商家</em>}
                   {c.is_author && <em>作者</em>}
                 </b>
                 <button
