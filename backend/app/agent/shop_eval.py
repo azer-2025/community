@@ -2,6 +2,7 @@
 返回 agents/evals/shop-manager-data.json 里固定的一份演示数据（演示库里鲜多多生鲜的数，导出一次存下），
 这样题目里的期望数字是定的，不随演示库重新生成而变。题目 expect 里写 role = "clerk" 的按店员答：只有自己门店，
 店员不能用的三个工具返回 forbidden。
+D-217 加的评价、商品照样返回文件里的数；写草稿的工具不写库，返回一份像真的草稿（店员调返回 forbidden）。
 
 导出演示数据（演示库要有数；文件进仓库，题目照它写）：
 
@@ -19,8 +20,13 @@ from ..config import AGENTS_DIR
 
 DATA_FILE = AGENTS_DIR / "evals" / "shop-manager-data.json"
 OWNER_PHONE, CLERK_PHONE = "13900000201", "13900000202"  # 鲜多多：两家门店，店员在东门店
-FORBIDDEN = {"ok": False, "error": {"code": "forbidden", "message": "店员只能看自己门店的经营报告，这个要店长来看"}}
+FORBIDDEN = {
+    "ok": False,
+    "error": {"code": "forbidden", "message": "这个要店长来，店员只能查自己门店的报告、今天的订单、商品和评价"},
+}
 StoreId = Annotated[int | None, Field(description="门店编号（my_stores 里有）；不填 = 这个账号能看的全部门店")]
+IdemKey = Annotated[str, Field(description="幂等键：网络重试时用同一个，每次写新内容换一个新的")]
+CHANNELS = ("moments", "xhs", "douyin")
 
 
 def load_data() -> dict[str, Any]:
@@ -97,7 +103,107 @@ def server_for(case: dict[str, Any], data: dict[str, Any], called: list[str]) ->
             return FORBIDDEN
         return _ok([s for s in mine["staffing"] if store_id in (None, s["store_id"])])
 
+    @server.tool()
+    def list_reviews(
+        stars_max: Annotated[int | None, Field(description="只看几星及以下，如 3 = 差评；不填 = 全部")] = None,
+        unreplied: Annotated[bool, Field(description="true = 只看还没回复的")] = False,
+        store_id: StoreId = None,
+    ) -> dict[str, Any]:
+        """最近 30 天居民的评价（新的在前）：评价编号、门店、几星、写的话、买了什么、回复和回复草稿；平均分、差评数。"""
+        called.append("list_reviews")
+        items = [
+            r
+            for r in mine["reviews"]["items"]
+            if (stars_max is None or r["stars"] <= stars_max)
+            and (not unreplied or not r["reply"])
+            and store_id in (None, r["store_id"])
+        ]
+        return _ok({"summary": mine["reviews"]["summary"], "items": items})
+
+    @server.tool()
+    def product_info(
+        keyword: Annotated[str, Field(description="商品名里有这几个字的；不填 = 全部（最多 50 样）")] = "",
+        store_id: StoreId = None,
+    ) -> dict[str, Any]:
+        """商品：编号、门店、名称、分类、价格（分）、在不在售、最近一次库存和日期、最近 7 天卖了多少。"""
+        called.append("product_info")
+        return _ok([g for g in mine["goods"] if keyword in g["name"] and store_id in (None, g["store_id"])])
+
+    @server.tool()
+    def draft_review_reply(
+        review_id: Annotated[int, Field(description="评价编号（list_reviews 里有）")],
+        text: Annotated[str, Field(description="回复的话，300 字以内")],
+        idempotency_key: IdemKey,
+    ) -> dict[str, Any]:
+        """把回复存成这条评价的草稿（再写一次覆盖），商户点「确认回复」才发给居民。只有店长能用。"""
+        called.append("draft_review_reply")
+        if role == "clerk":
+            return FORBIDDEN
+        review = next((r for r in mine["reviews"]["items"] if r["id"] == review_id), None)
+        if review is None:
+            return {"ok": False, "error": {"code": "not_found", "message": "没有这条评价"}}
+        return _ok({"kind": "review_reply", "id": review_id, "review": {**review, "draft": text}})
+
+    @server.tool()
+    def draft_marketing(
+        channel: Annotated[str, Field(description="moments 朋友圈 / xhs 小红书 / douyin 抖音脚本")],
+        promo: Annotated[str, Field(description="这次推什么：新品、活动、到货、价格、时间，照商户说的写，不编")],
+        idempotency_key: IdemKey,
+        products: Annotated[list[str] | None, Field(description="写到的商品名（product_info 里有的）")] = None,
+        store_id: StoreId = None,
+    ) -> dict[str, Any]:
+        """按营销文案智能体写一稿，存成营销内容的草稿：编号、正文、违禁词、给商户的提示。要十几秒。只有店长能用。"""
+        called.append("draft_marketing")
+        if role == "clerk":
+            return FORBIDDEN
+        if channel not in CHANNELS:
+            return {"ok": False, "error": {"code": "invalid_argument", "message": "渠道只有：moments、xhs、douyin"}}
+        names = {g["name"] for g in mine["goods"]}
+        if unknown := [n for n in products or [] if n not in names]:
+            return {"ok": False, "error": {"code": "not_found", "message": f"本店没有在售的：{'、'.join(unknown)}"}}
+        body = f"{promo}。{'、'.join(products or [])}，欢迎来店里看看。"
+        return _ok({"kind": "marketing", "id": 901, "channel": channel, "status": "draft", "body": body, "flagged": []})
+
+    @server.tool()
+    def revise_marketing(
+        content_id: Annotated[int, Field(description="营销内容编号（draft_marketing 返回的 id）")],
+        text: Annotated[str, Field(description="改好的整篇正文")],
+        idempotency_key: IdemKey,
+    ) -> dict[str, Any]:
+        """改一条营销草稿的正文（已确认的改不了），重新查违禁词。只有店长能用。"""
+        called.append("revise_marketing")
+        if role == "clerk":
+            return FORBIDDEN
+        return _ok({"kind": "marketing", "id": content_id, "status": "draft", "body": text, "flagged": []})
+
+    @server.tool()
+    def draft_staff_notice(
+        text: Annotated[str, Field(description="要告诉店员的话，200 字以内")],
+        idempotency_key: IdemKey,
+        store_id: StoreId = None,
+        notice_id: Annotated[int | None, Field(description="改哪一条草稿（之前返回的 id）；不填 = 新写一条")] = None,
+    ) -> dict[str, Any]:
+        """写一条给店员的通知草稿：会发给哪些店员；商户点「发送」才发。只有店长能用。"""
+        called.append("draft_staff_notice")
+        if role == "clerk":
+            return FORBIDDEN
+        stores = {s["id"]: s["name"] for s in mine["my_stores"]["stores"]}
+        if store_id is not None and store_id not in stores:
+            return missing("这家门店")
+        store = stores[store_id] if store_id is not None else "全部门店"
+        return _ok(
+            {"kind": "notice", "id": notice_id or 701, "status": "draft", "text": text, "store": store, "to": ["店员"]}
+        )
+
     return server
+
+
+def reviews_goods(db: Any, get: Any, user: Any) -> dict[str, Any]:
+    """D-217 加的两样：评价（商户端接口的）、商品（和 product_info 一样）。"""
+    from ..services import shop_agent
+
+    stores = [user.store] if user.store_id else list(user.merchant.stores)
+    return {"reviews": get("/api/merchant/shop/reviews"), "goods": shop_agent.products(db, stores)}
 
 
 def dump() -> None:
@@ -168,6 +274,7 @@ def dump() -> None:
                 }
                 mine["restock"] = get("/api/merchant/shop/analysis/restock")
                 mine["staffing"] = get("/api/merchant/shop/analysis/staffing")
+            mine.update(reviews_goods(db, get, user))
             out[role] = mine
     DATA_FILE.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"已导出到 {DATA_FILE}")

@@ -26,12 +26,15 @@ from ..agent.definition import load_agent
 from ..agent.runtime import TurnLimitError, run_turn
 from ..agent.tools import connect_gateway
 from ..db import get_db
+from ..models.marketing import MarketingContent
 from ..models.merchant import MerchantStore, MerchantUser
-from ..models.shop import ShopOrder, ShopReport, ShopSalesPeriod
+from ..models.shop import ShopNotice, ShopOrder, ShopProduct, ShopReport, ShopReview, ShopSalesPeriod
+from ..rules.marketing import BRIEF_MAX, CHANNELS
 from ..rules.merchant import STATUS
 from ..rules.shop import FIELDS, FORMATS, IMPORT_MAX_MB, MANUAL_ITEMS_MAX, ORDER_OPEN, REPORT_KINDS, SOURCES
-from ..serial.shop import order_for_merchant
-from ..services import shop, shop_report
+from ..serial.marketing import content_out
+from ..serial.shop import order_for_merchant, review_for_merchant
+from ..services import marketing, shop, shop_agent, shop_report, shop_review
 from ..services.merchant import require_merchant
 from ..timeutil import cn_today, iso, utcnow
 
@@ -355,26 +358,30 @@ def read_report(report_id: int, user: MerchantUser = Depends(owner), db: Session
 # ---------- 和 AI 店长对话（B4-49） ----------
 
 AGENT = "shop-manager"
-CHAT_HISTORY_MAX = 12  # 前端带回来的最近几句
-
-
-class Said(BaseModel):
-    role: str = Field(pattern="^(user|assistant)$")
-    content: str = Field(max_length=4000)
 
 
 class ChatIn(BaseModel):
     text: str = Field(min_length=1, max_length=500)
-    history: list[Said] = Field(default_factory=list)
+    chat_id: int | None = Field(None, description="接着哪段对话说；不带 = 新对话")
 
 
 @router.post("/chat")
-async def chat(body: ChatIn, authorization: str = Header(default=""), user: MerchantUser = Depends(anyone)):
-    """商户说一句话 → AI 店长的答复和它查了哪些数。前端只带回之前的问答文字，工具结果不带（模型要用会重新查）。"""
+async def chat(
+    body: ChatIn,
+    authorization: str = Header(default=""),
+    user: MerchantUser = Depends(anyone),
+    db: Session = Depends(get_db),
+):
+    """商户说一句话 → AI 店长的答复（D-217）。对话存在中台（连工具调用和结果），下一句带 chat_id 接着说。
+
+    返回：答复、查了什么（steps）、这句话写过的草稿（drafts，商户点确认才发出去）。
+    """
     if not config.DEEPSEEK_API_KEY or not config.SHOP_MANAGER_TOKEN:
         raise HTTPException(503, "AI 店长暂时不能用，请稍后再试")
     agent = load_agent(AGENT)
-    history: list[dict[str, Any]] = [h.model_dump() for h in body.history[-CHAT_HISTORY_MAX:]]
+    session = shop_agent.chat_of(db, user, body.chat_id)
+    history = list(session.messages)
+    db.rollback()  # 等模型和工具时不占着事务：工具经中台内部接口写草稿，答完重新读
     merchant_token = authorization.partition(" ")[2]
     try:
         async with (
@@ -386,15 +393,99 @@ async def chat(body: ChatIn, authorization: str = Header(default=""), user: Merc
                 return await llm.complete(http, messages, tools)
 
             reply = await run_turn(agent, history, body.text, gateway=gateway, complete=complete)
-    except (httpx.HTTPError, TurnLimitError) as e:
-        # 商户看到的是「暂时不能用」；真实原因（网关、模型连不上，模型绕圈）记日志给运营方查
+    except (httpx.HTTPError, TurnLimitError, TimeoutError) as e:
+        # 商户看到的是「暂时不能用」；真实原因（网关、模型连不上，模型绕圈，超时）记日志给运营方查
         logger.error("AI 店长对话失败：%s %s", type(e).__name__, e)
         raise HTTPException(502, "AI 店长暂时不能用，请稍后再试") from e
+    shop_agent.save(db, session, reply.history)
+    db.commit()
     return {
+        "chat_id": session.id,
         "text": reply.text,
         "trace_id": reply.trace_id,
         "tools": [c.name for c in reply.tool_calls],
+        "steps": list(dict.fromkeys(shop_agent.TOOL_NAMES.get(c.name, c.name) for c in reply.tool_calls)),
+        "drafts": shop_agent.cards(db, user, reply.tool_calls),
     }
+
+
+# ---------- 评价（D-217） ----------
+
+
+@router.get("/reviews")
+def reviews(
+    stars_max: int | None = None,
+    unreplied: bool = False,
+    store_id: int | None = None,
+    user: MerchantUser = Depends(anyone),
+    db: Session = Depends(get_db),
+):
+    """最近 30 天的评价和汇总；店员只看自己门店的。"""
+    ids = [s.id for s in _stores(user, store_id)]
+    rows = shop_review.listing(db, ids, stars_max=stars_max, unreplied=unreplied)
+    return {"summary": shop_review.summary(db, ids), "items": [review_for_merchant(r) for r in rows]}
+
+
+def _review(db: Session, user: MerchantUser, review_id: int) -> ShopReview:
+    r = db.get(ShopReview, review_id)
+    if not r or r.store_id not in _store_ids(user):
+        raise HTTPException(404, "没有这条评价")
+    return r
+
+
+class TextIn(BaseModel):
+    text: str = Field(max_length=1000)
+
+
+@router.post("/reviews/{review_id}/reply")
+def reply_review(review_id: int, body: TextIn, user: MerchantUser = Depends(owner), db: Session = Depends(get_db)):
+    """店长回复（AI 店长拟的草稿也是从这里确认发出），居民就看得到了。"""
+    r = _review(db, user, review_id)
+    shop_review.reply(r, body.text, user)
+    db.commit()
+    return review_for_merchant(r)
+
+
+# ---------- 店内通知（D-217） ----------
+
+
+@router.get("/notices")
+def notices(user: MerchantUser = Depends(anyone), db: Session = Depends(get_db)):
+    return [shop_agent.notice_out(db, n) for n in shop_agent.notices_for(db, user)]
+
+
+def _notice(db: Session, user: MerchantUser, notice_id: int) -> ShopNotice:
+    n = db.get(ShopNotice, notice_id)
+    if not n or n.merchant_id != user.merchant_id:
+        raise HTTPException(404, "没有这条通知")
+    return n
+
+
+@router.put("/notices/{notice_id}")
+def edit_notice(notice_id: int, body: TextIn, user: MerchantUser = Depends(owner), db: Session = Depends(get_db)):
+    """发送前店长自己改一改。"""
+    n = _notice(db, user, notice_id)
+    shop_agent.draft_notice(db, user, body.text, n.store, n.id)
+    db.commit()
+    return shop_agent.notice_out(db, n)
+
+
+@router.post("/notices/{notice_id}/send")
+def send_notice(notice_id: int, user: MerchantUser = Depends(owner), db: Session = Depends(get_db)):
+    n = _notice(db, user, notice_id)
+    shop_agent.send_notice(db, n)
+    db.commit()
+    return shop_agent.notice_out(db, n)
+
+
+@router.delete("/notices/{notice_id}", status_code=204)
+def drop_notice(notice_id: int, user: MerchantUser = Depends(owner), db: Session = Depends(get_db)):
+    """不要了的草稿删掉；发出去的删不了。"""
+    n = _notice(db, user, notice_id)
+    if n.status != "draft":
+        raise HTTPException(409, "发出去的通知删不了")
+    db.delete(n)
+    db.commit()
 
 
 # ---------- 给 hys_shop MCP 的内部接口（B4-50，docs/mcp-tools/shop.md） ----------
@@ -410,7 +501,7 @@ def merchant_user(db: Session, merchant_user_id: int) -> MerchantUser:
 
 def owner_only(user: MerchantUser) -> MerchantUser:
     if user.role != "owner":
-        raise HTTPException(403, "店员只能看自己门店的经营报告，这个要店长来看")
+        raise HTTPException(403, "这个要店长来，店员只能查自己门店的报告、今天的订单、商品和评价")
     return user
 
 
@@ -465,3 +556,98 @@ def internal_stores(merchant_user_id: int, db: Session = Depends(get_db)):
         "role": user.role,
         "stores": [{"id": s.id, "name": s.name, "hours": s.hours, "is_open": s.is_open} for s in _stores(user)],
     }
+
+
+@internal.get("/reviews")
+def internal_reviews(
+    merchant_user_id: int,
+    stars_max: int | None = None,
+    unreplied: bool = False,
+    store_id: int | None = None,
+    db: Session = Depends(get_db),
+):
+    user = merchant_user(db, merchant_user_id)
+    ids = [s.id for s in _stores(user, store_id)]
+    rows = shop_review.listing(db, ids, stars_max=stars_max, unreplied=unreplied)
+    return {"summary": shop_review.summary(db, ids), "items": [review_for_merchant(r) for r in rows]}
+
+
+@internal.get("/goods")
+def internal_goods(
+    merchant_user_id: int, keyword: str = "", store_id: int | None = None, db: Session = Depends(get_db)
+):
+    user = merchant_user(db, merchant_user_id)
+    return shop_agent.products(db, _stores(user, store_id), keyword)
+
+
+class DraftIn(BaseModel):
+    merchant_user_id: int
+    text: str = Field(max_length=1000)
+
+
+@internal.post("/reviews/{review_id}/draft")
+def internal_review_draft(review_id: int, body: DraftIn, db: Session = Depends(get_db)):
+    user = owner_only(merchant_user(db, body.merchant_user_id))
+    r = _review(db, user, review_id)
+    shop_review.set_draft(r, body.text)
+    db.commit()
+    return {"kind": "review_reply", "id": r.id, "review": review_for_merchant(r)}
+
+
+class MarketingDraftIn(BaseModel):
+    merchant_user_id: int
+    channel: str
+    promo: str = Field(max_length=BRIEF_MAX)
+    products: list[str] = Field(default_factory=list)
+    store_id: int | None = None
+
+
+@internal.post("/marketing-draft")
+async def internal_marketing_draft(body: MarketingDraftIn, db: Session = Depends(get_db)):
+    """按营销文案智能体写一稿，存成营销内容的草稿（和「AI 营销」页生成的一样）。"""
+    user = owner_only(merchant_user(db, body.merchant_user_id))
+    if body.channel not in CHANNELS:
+        raise HTTPException(400, f"渠道只有：{'、'.join(CHANNELS)}")
+    if not body.promo.strip():
+        raise HTTPException(400, "要写清这次推什么")
+    stores = _stores(user, body.store_id)
+    pool = db.scalars(
+        select(ShopProduct).where(ShopProduct.store_id.in_([s.id for s in stores]), ShopProduct.active)
+    ).all()
+    by_name = {p.name: p for p in pool}
+    unknown = [n for n in body.products if n not in by_name]
+    if unknown:
+        raise HTTPException(404, f"本店没有在售的：{'、'.join(unknown)}")
+    products = [by_name[n] for n in body.products]
+    brief = marketing.Brief(body.channel, "亲切", body.promo.strip(), "", [p.id for p in products])
+    async with httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=10.0)) as http:
+        [(c, hint)] = await marketing.create_drafts(db, http, user, stores, products, brief, body.store_id, n=1)
+    db.commit()
+    return {"kind": "marketing", **content_out(c, hint, images=[])}
+
+
+@internal.post("/marketing/{content_id}/revise")
+def internal_marketing_revise(content_id: int, body: DraftIn, db: Session = Depends(get_db)):
+    user = owner_only(merchant_user(db, body.merchant_user_id))
+    c = db.get(MarketingContent, content_id)
+    if not c or c.merchant_id != user.merchant_id:
+        raise HTTPException(404, "没有这条营销内容")
+    marketing.edit(c, body.text)
+    db.commit()
+    return {"kind": "marketing", **content_out(c, images=marketing.image_links(db, c))}
+
+
+class NoticeIn(BaseModel):
+    merchant_user_id: int
+    text: str = Field(max_length=1000)
+    store_id: int | None = None
+    notice_id: int | None = None
+
+
+@internal.post("/notices/draft")
+def internal_notice_draft(body: NoticeIn, db: Session = Depends(get_db)):
+    user = owner_only(merchant_user(db, body.merchant_user_id))
+    store = _stores(user, body.store_id)[0] if body.store_id is not None else None
+    n = shop_agent.draft_notice(db, user, body.text, store, body.notice_id)
+    db.commit()
+    return {"kind": "notice", **shop_agent.notice_out(db, n)}

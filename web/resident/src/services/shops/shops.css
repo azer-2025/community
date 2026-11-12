@@ -755,3 +755,90 @@
 .sh-switch:disabled {
   opacity: 0.6;
 }
+
+/* 评价（D-217）：订单里打星写一句，店里看大家的评价和商家回复 */
+.sh-stars {
+  display: inline-flex;
+  gap: 2px;
+  color: var(--fill);
+}
+.sh-stars svg {
+  fill: currentColor;
+}
+.sh-stars .on,
+.sh-stars button.on {
+  color: #ff9f0a;
+}
+.sh-stars button {
+  padding: 2px;
+  border: 0;
+  background: none;
+  color: var(--fill);
+}
+.sh-rate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.sh-rate p {
+  margin: 0;
+  line-height: 1.6;
+}
+.sh-rate-tx {
+  height: auto;
+  margin: 0;
+  padding: var(--sp-3);
+  resize: none;
+  line-height: 1.5;
+}
+.sh-reply {
+  margin: var(--sp-2) 0 0;
+  padding: var(--sp-3);
+  border-radius: var(--r-m);
+  background: var(--fill);
+  font-size: var(--fs-small);
+  line-height: 1.6;
+  color: var(--label2);
+}
+.sh-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: var(--sp-2);
+  font-weight: 400;
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.sh-rv {
+  padding: var(--sp-4);
+}
+.sh-rv + .sh-rv {
+  border-top: 0.5px solid var(--sep);
+}
+.sh-rv p {
+  margin: var(--sp-2) 0 0;
+  line-height: 1.6;
+}
+.sh-rv-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--label3);
+}
+.sh-rv-items {
+  display: block;
+  margin-top: var(--sp-1);
+  color: var(--label3);
+}
+fieldset.sh-stars {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.sh-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

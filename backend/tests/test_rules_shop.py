@@ -95,3 +95,19 @@ def test_restock():
 def test_staffing():
     assert {row[0]: int(row[1]) for row in DOC.table("排班建议")} == rules.STAFF_CAPACITY
     assert f"最近 {rules.STAFF_WEEKS} 周每小时的单数" in DOC.section("排班建议")
+
+
+def test_reviews():
+    text = DOC.section("评价")
+    lo, hi = rules.REVIEW_STARS
+    assert f"{lo}～{hi} 星" in text
+    assert f"一句话（{rules.REVIEW_TEXT_MAX} 字以内），完成后 {rules.REVIEW_DAYS} 天内能评" in text
+    assert f"{rules.LOW_STARS} 星及以下算差评" in text
+    assert f"默认看最近 {rules.REVIEW_LIST_DAYS} 天的评价" in text
+    assert f"回复一次，{rules.REPLY_MAX} 字以内" in text
+
+
+def test_shop_agent():
+    text = DOC.section("AI 店长")
+    assert f"留最近 {rules.CHAT_KEEP_TURNS} 句商户的话" in text
+    assert f"店长发给店员，{rules.NOTICE_MAX} 字以内" in text

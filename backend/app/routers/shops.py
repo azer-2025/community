@@ -18,12 +18,13 @@ from ..models.shop import ShopOrder, ShopProduct
 from ..rules.marketing import EVENTS, SHOW_FROM
 from ..rules.merchant import STATUS as MERCHANT_STATUS
 from ..serial.marketing import post_for_resident
-from ..serial.shop import order_for_resident, product_for_resident, store_for_resident
-from ..services import marketing, shop
+from ..serial.shop import order_for_resident, product_for_resident, review_for_resident, store_for_resident
+from ..services import marketing, shop, shop_review
 from ..timeutil import iso
 
 router = APIRouter(prefix="/api/resident/shops", tags=["周边好店"])
 MINE_LIMIT = 30
+REVIEWS_SHOWN_DAYS = 365  # 店铺页给居民看最近一年的评价（最多 10 条）
 POSTS_LIMIT = 30
 
 
@@ -55,7 +56,17 @@ def my_orders(me: Resident = Depends(current_resident), db: Session = Depends(ge
     rows = db.scalars(
         select(ShopOrder).where(ShopOrder.resident_id == me.id).order_by(ShopOrder.created_at.desc()).limit(MINE_LIMIT)
     )
-    return [order_for_resident(o) for o in rows]
+    return [_order(db, o) for o in rows]
+
+
+def _order(db: Session, o: ShopOrder) -> dict:
+    """居民看的订单，带评价：评过的给评价和商户回复，没评过的给能不能评。"""
+    r = shop_review.of_order(db, o)
+    return {
+        **order_for_resident(o),
+        "review": review_for_resident(r) if r else None,
+        "can_review": shop_review.can_review(o, r),
+    }
 
 
 def _mine(db: Session, me: Resident, order_id: int) -> ShopOrder:
@@ -67,7 +78,21 @@ def _mine(db: Session, me: Resident, order_id: int) -> ShopOrder:
 
 @router.get("/orders/{order_id}")
 def my_order(order_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    return order_for_resident(_mine(db, me, order_id))
+    return _order(db, _mine(db, me, order_id))
+
+
+class ReviewIn(BaseModel):
+    stars: int
+    text: str = ""
+
+
+@router.post("/orders/{order_id}/review", status_code=201)
+def review(order_id: int, body: ReviewIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """给已完成的单打分评价（D-217）：完成后 7 天内、一单一次。"""
+    order = _mine(db, me, order_id)
+    shop_review.add(db, me, order, body.stars, body.text)
+    db.commit()
+    return _order(db, order)
 
 
 @router.post("/orders/{order_id}/cancel")
@@ -75,7 +100,7 @@ def cancel(order_id: int, me: Resident = Depends(current_resident), db: Session 
     order = _mine(db, me, order_id)
     shop.resident_cancel(order)
     db.commit()
-    return order_for_resident(order)
+    return _order(db, order)
 
 
 # ---------- 商户发布的内容（B5-52）、推送（B4-54）、浏览点击（B5-53） ----------
@@ -195,6 +220,8 @@ def store(store_id: int, _: Resident = Depends(current_resident), db: Session = 
     return {
         **store_for_resident(s, shop.open_now(s), len(products)),
         "items": [product_for_resident(p) for p in products],
+        "rating": shop_review.summary(db, [s.id], days=None),
+        "reviews": [review_for_resident(r) for r in shop_review.listing(db, [s.id], days=REVIEWS_SHOWN_DAYS, limit=10)],
     }
 
 
@@ -215,4 +242,4 @@ def place(store_id: int, body: OrderIn, me: Resident = Depends(current_resident)
         db, me, _store(db, store_id), [(x.product_id, x.qty) for x in body.items], body.mode, body.note
     )
     db.commit()
-    return order_for_resident(order)
+    return _order(db, order)

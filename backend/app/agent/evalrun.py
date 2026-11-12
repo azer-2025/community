@@ -12,7 +12,8 @@
 - `case`（默认）：返回这题 `faq` 里写的条目，`faq = []` 或没写就返回空，只考提示词；
 - `kb`：「已有依据」的条目建一个内存里的临时库，按 `faq.search_faq` 真实检索，顺带看检索有没有命中这题的 `faq`。
 
-AI 店长（shop-manager，B4-49）的评测工具在 `shop_eval.py`：和 hys-shop 一样的 6 个工具，返回固定的一份演示数据。
+AI 店长（shop-manager，B4-49）的评测工具在 `shop_eval.py`：和 hys-shop 一样的 12 个工具，返回固定的一份演示数据，写草稿的不写库。
+题目 `expect` 写了 `tools` 的，这段对话里要调到这几个工具；写了 `no_tools` 的，一个都不能调（D-217）。
 
 评测工具 create_ticket（报修，A2-27～A2-29）：参数和说明照 `mcp/hys_ticket/server.py`，分类、紧急度按规则校验，
 建单只记下来、不写库。题目的 `expect` 写了 `created = true` 的，要建了单、分类和紧急度和 `expect` 一致才算通过；
@@ -286,6 +287,13 @@ def ticket_problems(case: dict[str, Any], created: list[dict[str, Any]]) -> list
     return problems
 
 
+def tool_problems(case: dict[str, Any], called: list[str]) -> list[str]:
+    """AI 店长（D-217）按 expect 判调了哪些工具：tools 里的这段对话里要调到，no_tools 里的一个都不能调。"""
+    expect = case.get("expect", {})
+    missed = [f"没调 {t}" for t in expect.get("tools", []) if t not in called]
+    return missed + [f"不该调 {t}" for t in expect.get("no_tools", []) if t in called]
+
+
 async def run_case(
     agent: AgentDef, case: dict[str, Any], forbid_all: list[str], complete: Complete, lookup: Lookup, judge: Judge
 ) -> dict[str, Any]:
@@ -313,7 +321,7 @@ async def run_case(
     failed = [
         {"point": p, "why": v["why"]} for p, v in zip(case["points"], verdict["points"], strict=True) if not v["ok"]
     ]
-    tickets = ticket_problems(case, created) + life_problems(case, drafts)
+    tickets = ticket_problems(case, created) + life_problems(case, drafts) + tool_problems(case, called)
     result = {
         "id": case["id"],
         "category": case["category"],

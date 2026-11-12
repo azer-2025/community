@@ -1,7 +1,7 @@
 """演示商品和订单（AI 店长，B）：已通过的 5 家商户的商品和价格，营销文案（B2-58）按它写；
 近 5 周居民在周边好店下的单（D-215），落在门店营业时间里，商户端经营页、接单分析一打开就有数；
 近 5 周的收银数据（D-216）：每家门店按天一份（银豹、美团收银导出的，或者手工录的），带库存和按小时的单数，
-日报、周报、月报、爆品滞销、补货、排班一打开就有数；再给店长补上最近 3 天 8 点推送的报告。都是演示数据。"""
+日报、周报、月报、爆品滞销、补货、排班一打开就有数；再给店长补上最近 3 天 8 点推送的报告；已完成的单里一部分有评价（D-217）。都是演示数据。"""
 
 import math
 import random
@@ -18,6 +18,7 @@ from ..models.shop import (
     ShopOrderItem,
     ShopProduct,
     ShopReport,
+    ShopReview,
     ShopSale,
     ShopSalesPeriod,
     ShopStock,
@@ -71,6 +72,7 @@ def seed(db: Session, rng: random.Random, now: datetime) -> None:
     seed_pos(db, random.Random(f"{SEED}:shop-pos"), now)
     db.flush()
     seed_reports(db, now)
+    seed_reviews(db, random.Random(f"{SEED}:shop-reviews"), now)
 
 
 # 门店名 → 每天大概几单（理发按次，少）
@@ -300,6 +302,61 @@ def seed_reports(db: Session, now: datetime) -> None:
                     r.read_at = pushed_at + timedelta(hours=1)
 
 
+# 评价（D-217）：按几星挑一句；{item} 换成这一单里的一样东西。差评写具体的事，AI 店长拟回复时有话可回
+REVIEW_TEXT = {
+    5: ("{item}很好，下次还来", "老板人实在，{item}分量足", "取货很快，不用排队", "{item}新鲜，家里人都说好", ""),
+    4: ("{item}不错，就是等了一会儿", "挺好的，价格也公道", "{item}可以，包装再结实点就好了", ""),
+    3: ("{item}一般，和以前比差了点", "等了快二十分钟才备好", "{item}少了一样，后来补上了"),
+    2: ("{item}不太新鲜，有点失望", "说好送到楼下，结果让我自己下来拿", "{item}分量比上次少"),
+    1: ("{item}坏了一个，打电话也没人接", "等了四十分钟，最后说没货了"),
+}
+STARS_WEIGHT = {5: 55, 4: 25, 3: 10, 2: 6, 1: 4}
+REVIEW_SHARE = 0.15  # 已完成的单里大概几成有评价
+REPLY_TEXT = {
+    True: "实在抱歉，给您添麻烦了。{fix}下次来店里报手机尾号，给您补一份。",
+    False: "谢谢您的支持，欢迎常来！",
+}
+REPLY_FIX = ("已经跟店里说了，以后备货前再检查一遍。", "这段时间人手紧，已经加了一个人。", "以后出货前我们再核对一遍。")
+
+
+def seed_reviews(db: Session, rng: random.Random, now: datetime) -> int:
+    """近 5 周已完成的单里约 15% 有评价，完成后几小时内写的；每家店最近 2 天里各有两条没回复的差评（3 星、2 星），
+    更早的差评一多半回复过、好评三成回复过。返回灌了几条。"""
+    done = list(
+        db.scalars(
+            select(ShopOrder).where(ShopOrder.status == "done", ShopOrder.done_at.is_not(None)).order_by(ShopOrder.id)
+        )
+    )
+    recent_low: dict[int, list[int]] = {}  # 门店 → 最近 2 天里挑的两单：没回复的差评
+    for o in sorted(done, key=lambda o: o.done_at, reverse=True):
+        picked = recent_low.setdefault(o.store_id, [])
+        if len(picked) < 2 and now - o.done_at <= timedelta(days=2):
+            picked.append(o.id)
+    forced = {oid: stars for ids in recent_low.values() for oid, stars in zip(ids, (3, 2), strict=False)}
+    count = 0
+    for o in done:
+        if o.id not in forced and rng.random() >= REVIEW_SHARE:
+            continue
+        stars = forced.get(o.id) or rng.choices(list(STARS_WEIGHT), weights=list(STARS_WEIGHT.values()))[0]
+        item = rng.choice(o.items).name if o.items else "东西"
+        at = min(o.done_at + timedelta(minutes=rng.randint(20, 300)), now)
+        r = ShopReview(
+            order_id=o.id,
+            store_id=o.store_id,
+            resident_id=o.resident_id,
+            stars=stars,
+            text=rng.choice(REVIEW_TEXT[stars]).format(item=item),
+            created_at=at,
+        )
+        low = stars <= 3
+        if o.id not in forced and rng.random() < (0.6 if low else 0.3):
+            r.reply = REPLY_TEXT[low].format(fix=rng.choice(REPLY_FIX))
+            r.reply_at = min(at + timedelta(hours=rng.randint(1, 20)), now)
+        db.add(r)
+        count += 1
+    return count
+
+
 def main() -> None:
     """已有库（测试服务器）补灌周边好店、AI 店长、营销内容的演示数据：`python -m app.seed.shop`。
 
@@ -340,6 +397,10 @@ def main() -> None:
         reports = db.scalar(select(func.count()).select_from(ShopReport))
         seed_reports(db, now)
         reports = db.scalar(select(func.count()).select_from(ShopReport)) - reports
+        db.flush()
+        reviews = 0
+        if not db.scalar(select(func.count()).select_from(ShopReview)):
+            reviews = seed_reviews(db, random.Random(f"{SEED}:shop-reviews"), now)
         mk = not db.scalar(select(func.count()).select_from(MarketingOptin))
         if mk:
             marketing.seed(db, random.Random(f"{SEED}:marketing"), now)
@@ -347,7 +408,8 @@ def main() -> None:
         orders = db.scalar(select(func.count()).select_from(ShopOrder))
         print(
             f"补了商户 {len(missing)} 家（{'、'.join(sorted(missing)) or '无'}）、商品 {goods} 个；订单现在共 {orders} 单；"
-            f"收银数据{'灌了近 5 周' if pos else '已有，没动'}；推送报告 {reports} 份；营销内容{'灌了' if mk else '已有，没动'}"
+            f"收银数据{'灌了近 5 周' if pos else '已有，没动'}；推送报告 {reports} 份；评价{f'灌了 {reviews} 条' if reviews else '已有，没动'}；"
+            f"营销内容{'灌了' if mk else '已有，没动'}"
         )
 
 

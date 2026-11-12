@@ -1,8 +1,8 @@
-import { Phone } from 'lucide-react';
+import { Phone, Star } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { Button, ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
-import { cancelOrder, getOrder, OPEN, type Order, stateLine, yuan } from '../api';
+import { cancelOrder, getOrder, OPEN, type Order, REVIEW_TEXT_MAX, reviewOrder, stateLine, yuan } from '../api';
 import { toneOf, when } from './Orders';
 
 const STEPS = ['下单', '接单', '备好', '完成'];
@@ -112,12 +112,92 @@ export default function OrderPage() {
                 </Button>
               </div>
             )}
+            {order.review && <MyReview order={order} />}
+            {order.can_review && <RateForm id={order.id} onDone={setOrder} />}
             {!order.can_cancel && OPEN.includes(order.status) && (
               <p className="sh-foot">商家已经接单了，要取消请打电话给商家。</p>
             )}
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+export function Stars({ n, size = 16, onPick }: { n: number; size?: number; onPick?: (n: number) => void }) {
+  if (onPick)
+    return (
+      <fieldset className="sh-stars">
+        <legend className="sh-sr">打几星</legend>
+        {[1, 2, 3, 4, 5].map((i) => (
+          <button key={i} type="button" aria-label={`${i} 星`} className={i <= n ? 'on' : ''} onClick={() => onPick(i)}>
+            <Star size={size} />
+          </button>
+        ))}
+      </fieldset>
+    );
+  return (
+    <span className="sh-stars" role="img" aria-label={`${n} 星`}>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <Star key={i} size={size} className={i <= Math.round(n) ? 'on' : ''} />
+      ))}
+    </span>
+  );
+}
+
+/** 已完成 7 天内可以评一次：打星、写一句 */
+function RateForm({ id, onDone }: { id: number; onDone: (o: Order) => void }) {
+  const [stars, setStars] = useState(0);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const submit = () => {
+    setBusy(true);
+    reviewOrder(id, stars, text).then(
+      (o) => {
+        setBusy(false);
+        onDone(o);
+        toast('谢谢评价');
+      },
+      (e: Error) => {
+        setBusy(false);
+        toast(e.message, 'err');
+      },
+    );
+  };
+  return (
+    <div className="r-card sh-rate">
+      <b>这一单怎么样？</b>
+      <Stars n={stars} size={30} onPick={setStars} />
+      <textarea
+        className="sh-note sh-rate-tx"
+        rows={3}
+        value={text}
+        maxLength={REVIEW_TEXT_MAX}
+        placeholder="说说东西和服务（可以不写）"
+        onChange={(e) => setText(e.target.value)}
+      />
+      <Button block disabled={!stars} loading={busy} onClick={submit}>
+        提交评价
+      </Button>
+    </div>
+  );
+}
+
+function MyReview({ order }: { order: Order }) {
+  const r = order.review;
+  if (!r) return null;
+  return (
+    <div className="r-card sh-rate">
+      <b>我的评价</b>
+      <Stars n={r.stars} />
+      {r.text && <p>{r.text}</p>}
+      {r.reply && (
+        <p className="sh-reply">
+          <b>商家回复：</b>
+          {r.reply}
+        </p>
+      )}
     </div>
   );
 }

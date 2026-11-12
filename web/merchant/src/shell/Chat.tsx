@@ -33,11 +33,50 @@ import {
 import { type ReactNode, type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
-import { chat, getPushed, getReport, type Pushed, type Report as ReportData, type Said } from '../api/shop';
+import { actContent } from '../api/marketing';
+import {
+  chat,
+  type Draft,
+  dropNotice,
+  editNotice,
+  getNotices,
+  getPushed,
+  type Pushed,
+  replyReview,
+  type StaffNotice,
+  sendNotice,
+} from '../api/shop';
 import { dayLabel } from './board';
 import { useHome } from './home';
-import { type Reply, replyFor, reviewOf, SUGGESTIONS } from './script';
+import { SUGGESTIONS } from './script';
 import { bizFor, greeting, initial, TONE, tone, useToast } from './ui';
+
+/** 答复下面的入口卡片：按这句话调过的工具给（查了订单给「接单管理」……） */
+interface LinkT {
+  to: string;
+  title: string;
+  sub: string;
+  icon: keyof typeof LINK_ICON;
+}
+
+interface Reply {
+  /** 正文，**加粗**，空行分段，「1. 」开头的行排成编号列表 */
+  text: string;
+  /** 查了什么（中文名） */
+  steps?: string[];
+  /** 这句话写过的草稿：点确认才发出去 */
+  drafts?: Draft[];
+  links?: LinkT[];
+}
+
+const TOOL_LINKS: Record<string, LinkT> = {
+  today_orders: { to: '/orders', title: '接单管理', sub: '接单、备好、通知居民取货', icon: 'orders' },
+  sales_summary: { to: '/report', title: '经营报告', sub: '日报、周报、月报，前后翻', icon: 'report' },
+  restock_advice: { to: '/goods', title: '商品与补货', sub: '爆品、滞销、补货建议', icon: 'data' },
+  product_ranking: { to: '/goods', title: '商品与补货', sub: '爆品、滞销、补货建议', icon: 'data' },
+  staffing_advice: { to: '/staffing', title: '排班建议', sub: '工作日、周末各时段几个人', icon: 'data' },
+  list_reviews: { to: '/community', title: '社区 · 点评', sub: '居民的点评和你的回复', icon: 'reviews' },
+};
 
 type Msg =
   | { id: number; role: 'me'; text: string }
@@ -54,8 +93,9 @@ const CHARS_PER_TICK = 2;
 const THINK_MS = 650;
 
 /**
- * 首页（AI 店长对话）：和居民端的澍智管家同一个样子。带卡片的几件事按 script.ts 直接回；其余的话交给 AI 店长智能体
- * （shop-manager，经 MCP 网关查经营数据，D-216），只带回之前的问答文字。
+ * 首页（AI 店长对话）：和居民端的澍智管家同一个样子。每句话都交给 AI 店长智能体（shop-manager，经 MCP 网关，D-216、D-217）：
+ * 一句话里几件事它自己决定先查什么、再写什么；对话存在中台，带 chat_id 接着说（「刚才那条」它知道是哪条）。
+ * 它写的评价回复、营销文案、店内通知都是草稿，在答复下面画成卡片，店长点确认才发出去。
  */
 export default function Chat() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -64,7 +104,7 @@ export default function Chat() {
   const [more, setMore] = useState(false);
   const [share, setShare] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
-  const { me, shop, owner, board } = useHome();
+  const { board } = useHome();
   const location = useLocation();
   const nav = useNavigate();
   /** 有待接单时菜单按钮上带个点，事情在抽屉「通知」里 */
@@ -75,15 +115,21 @@ export default function Chat() {
     if (el && msgs.length > 0) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
   }, [msgs]);
 
-  const [history, setHistory] = useState<Said[]>([]);
+  /** 这段对话在中台的编号；「新对话」清掉 */
+  const [chatId, setChatId] = useState<number | null>(null);
 
   /** 一条 AI 消息：先「正在想」，reply 到了再一个字一个字出来（预设回复也停一下，和模型一样） */
   const speak = (reply: Reply | Promise<Reply>) => {
     const id = nextId();
     setMsgs((list) => [...list, { id, role: 'ai', reply: { text: '' }, shown: 0, done: false }]);
     const wait = new Promise((ok) => window.setTimeout(ok, THINK_MS));
+    // 模型没说话、只写了草稿时正文为空：直接算说完，草稿卡片照常出来
+    const finish = (r: Reply) => (r.text ? 0 : 1);
     Promise.all([reply, wait]).then(([r]) => {
-      setMsgs((list) => list.map((m) => (m.id === id && m.role === 'ai' ? { ...m, reply: r } : m)));
+      setMsgs((list) =>
+        list.map((m) => (m.id === id && m.role === 'ai' ? { ...m, reply: r, done: finish(r) === 1 } : m)),
+      );
+      if (!r.text) return;
       const timer = window.setInterval(() => {
         setMsgs((list) =>
           list.map((m) => {
@@ -99,23 +145,21 @@ export default function Chat() {
 
   const send = (text: string) => {
     const words = text.trim();
-    if (!words || !board) return;
+    if (!words) return;
     setMsgs((list) => [...list, { id: nextId(), role: 'me', text: words }]);
-    const preset = replyFor(words, { shop, category: me.merchant.category, owner, board });
-    if (preset) {
-      speak(preset);
-      return;
-    }
-    // 交给 AI 店长：答不了的照实说原因，不拿预设的话顶替
+    // 答不了的照实说原因，不拿预设的话顶替
     speak(
-      chat(words, history).then(
+      chat(words, chatId).then(
         (r) => {
-          setHistory((h) => [...h, { role: 'user', content: words }, { role: 'assistant', content: r.text }]);
-          return { text: r.text };
+          setChatId(r.chat_id);
+          const links = [
+            ...new Map(r.tools.flatMap((t) => (TOOL_LINKS[t] ? [TOOL_LINKS[t]] : [])).map((l) => [l.to, l])).values(),
+          ];
+          return { text: r.text, steps: r.steps, drafts: r.drafts, links };
         },
         (e: unknown) => ({
           text: `AI 店长这会儿答不了：${e instanceof ApiError ? e.message : String(e)}`,
-          link: { to: '/report', title: '经营报告', sub: '日报、周报、月报自己翻着看', icon: 'report' as const },
+          links: [TOOL_LINKS.sales_summary],
         }),
       ),
     );
@@ -123,12 +167,12 @@ export default function Chat() {
 
   // 从「技能」「数据」页点进来：替店长把那句话说出去，再把路由 state 清掉（刷新、返回不会再说一遍）
   const say = (location.state as { say?: string } | null)?.say;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: 只在带着 say 进来、订单读好时说一次，send 每次渲染都是新的
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 只在带着 say 进来时说一次，send 每次渲染都是新的
   useEffect(() => {
-    if (!say || !board) return;
+    if (!say) return;
     send(say);
     nav('/', { replace: true, state: null });
-  }, [say, board]);
+  }, [say]);
 
   return (
     <DrawerFrame open={drawer} setOpen={setDrawer}>
@@ -148,7 +192,7 @@ export default function Chat() {
           close={() => setMore(false)}
           restart={() => {
             setMsgs([]);
-            setHistory([]);
+            setChatId(null);
             setMore(false);
           }}
         />
@@ -247,10 +291,9 @@ function Message({ m, onShare }: { m: Msg; onShare: (text: string) => void }) {
       ) : (
         <RichText text={reply.text.slice(0, shown)} />
       )}
-      {done && reply.card === 'week' && <WeekCard />}
-      {done && reply.card === 'report' && <ReportCard />}
-      {done && reply.card === 'review' && <ReviewCard />}
-      {done && reply.link && <LinkCard link={reply.link} />}
+      {done && reply.steps && reply.steps.length > 0 && <p className="mc-steps">查了：{reply.steps.join(' · ')}</p>}
+      {done && reply.drafts?.map((d) => <DraftCard key={`${d.kind}-${d.id}`} draft={d} />)}
+      {done && reply.links?.map((l) => <LinkCard key={l.to} link={l} />)}
       {done && (
         <div className="dm-acts">
           <button
@@ -298,86 +341,190 @@ export function WeekBars() {
   );
 }
 
-function WeekCard() {
-  const { board } = useHome();
-  if (!board) return null;
+/* ---------------- 草稿卡片（D-217）：AI 店长只写草稿，店长在这里点确认才发出去 ---------------- */
+
+function DraftCard({ draft }: { draft: Draft }) {
+  if (draft.kind === 'review_reply') return <ReviewDraft draft={draft} />;
+  if (draft.kind === 'marketing') return <MarketingDraft draft={draft} />;
+  return <NoticeDraft draft={draft} />;
+}
+
+function DraftHead({ icon, color, title, sub }: { icon: ReactNode; color: string; title: string; sub: string }) {
   return (
-    <div className="dm-card mc-card">
-      <div className="dm-album-h">
-        <span className="dm-tile dm-c" style={tone(TONE.indigo)}>
-          <ChartColumn size={18} />
-        </span>
-        <span className="dm-tx">
-          <b>近 7 天接单</b>
-          <small>周边好店的订单</small>
-        </span>
-      </div>
-      <WeekBars />
+    <div className="dm-album-h">
+      <span className="dm-tile dm-c" style={tone(color)}>
+        {icon}
+      </span>
+      <span className="dm-tx">
+        <b>{title}</b>
+        <small>{sub}</small>
+      </span>
     </div>
   );
 }
 
-/** 昨天的日报（周边好店 + 收银数据，GET /api/merchant/shop/report），一键复制 */
-function ReportCard() {
+const errorText = (e: unknown) => (e instanceof ApiError ? e.message : String(e));
+
+function ReviewDraft({ draft }: { draft: Extract<Draft, { kind: 'review_reply' }> }) {
   const toast = useToast();
-  const [data, setData] = useState<ReportData | null>(null);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    getReport('day').then(setData, (e: unknown) => setError(e instanceof ApiError ? e.message : String(e)));
-  }, []);
-  if (error) return <div className="dm-banner">日报没读出来：{error}</div>;
-  if (!data) return <i className="sk mc-ord-sk" />;
+  const r = draft.review;
+  const [text, setText] = useState(r.draft || r.reply);
+  const [sent, setSent] = useState(r.draft ? '' : r.reply);
+  const [busy, setBusy] = useState(false);
+  const confirm = () => {
+    setBusy(true);
+    replyReview(r.id, text)
+      .then(
+        (x) => {
+          setSent(x.reply);
+          toast('已回复，居民看得到了');
+        },
+        (e: unknown) => toast(errorText(e)),
+      )
+      .finally(() => setBusy(false));
+  };
   return (
     <div className="dm-card mc-card">
-      <pre className="mc-report">{data.text}</pre>
-      <button
-        className="dm-btn dm-btn-l dm-full"
-        onClick={() =>
-          navigator.clipboard?.writeText(data.text).then(
-            () => toast('日报已复制'),
-            () => toast('这个浏览器不让复制'),
-          )
-        }
-      >
-        <Copy size={15} />
-        复制日报
-      </button>
+      <DraftHead
+        icon={<MessageSquareReply size={18} />}
+        color={TONE.green}
+        title={sent ? '评价已回复' : '评价回复 · 草稿'}
+        sub={`${r.store} · ${r.who} · ${r.stars} 星`}
+      />
+      <p className="mc-quote">「{r.text || '只打了分，没写字'}」</p>
+      {sent ? (
+        <p className="mc-draft-done">已回复：{sent}</p>
+      ) : (
+        <>
+          <textarea
+            className="mk-edit"
+            rows={3}
+            maxLength={300}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <div className="dm-two">
+            <button
+              className="dm-btn dm-btn-l"
+              onClick={() => navigator.clipboard?.writeText(text).then(() => toast('已复制'))}
+            >
+              复制
+            </button>
+            <button className="dm-btn" disabled={busy || !text.trim()} onClick={confirm}>
+              {busy ? '正在发…' : '确认回复'}
+            </button>
+          </div>
+        </>
+      )}
     </div>
   );
 }
 
-function ReviewCard() {
+function MarketingDraft({ draft }: { draft: Extract<Draft, { kind: 'marketing' }> }) {
   const toast = useToast();
-  const { me, board } = useHome();
-  const text = reviewOf(me.merchant.category, board?.stats.top[0]?.name).reply;
+  const nav = useNavigate();
+  const c = draft.content;
+  const [status, setStatus] = useState(c.status);
+  const [busy, setBusy] = useState(false);
+  const blank = c.body.includes('〔待补');
+  const blocked = c.flagged.length > 0 || blank;
+  const confirm = () => {
+    setBusy(true);
+    actContent(c.id, 'confirm')
+      .then(
+        (x) => {
+          setStatus(x.status);
+          toast('已确认，到「营销内容」里发布');
+        },
+        (e: unknown) => toast(errorText(e)),
+      )
+      .finally(() => setBusy(false));
+  };
   return (
     <div className="dm-card mc-card">
-      <div className="dm-album-h">
-        <span className="dm-tile dm-c" style={tone(TONE.green)}>
-          <MessageSquareReply size={18} />
-        </span>
-        <span className="dm-tx">
-          <b>回复稿</b>
-          <small>发出前可以改</small>
-        </span>
-      </div>
-      <p className="mc-quote">{text}</p>
+      <DraftHead
+        icon={<Megaphone size={18} />}
+        color={TONE.orange}
+        title={`${c.channel_name}文案 · ${status === 'draft' ? '草稿' : '已确认'}`}
+        sub={status === 'draft' ? '确认后才能复制、发布' : '到「营销内容」里发布、推送'}
+      />
+      {c.title && <b className="mc-draft-title">{c.title}</b>}
+      <p className="mc-draft-body">{c.body}</p>
+      {blocked && (
+        <p className="mc-draft-warn">
+          {c.flagged.length > 0 && `有 ${c.flagged.length} 处广告法不让用的词`}
+          {c.flagged.length > 0 && blank && '，'}
+          {blank && '还有〔待补〕没填'}，改好才能确认
+        </p>
+      )}
       <div className="dm-two">
-        <button
-          className="dm-btn dm-btn-l"
-          onClick={() =>
-            navigator.clipboard?.writeText(text).then(
-              () => toast('已复制'),
-              () => toast('这个浏览器不让复制'),
-            )
-          }
-        >
-          复制
+        <button className="dm-btn dm-btn-l" onClick={() => nav('/marketing')}>
+          去营销内容{status === 'draft' ? '改' : '发布'}
         </button>
-        <button className="dm-btn" onClick={() => toast('演示版：评价回复还没接入')}>
-          发布回复
-        </button>
+        {status === 'draft' && (
+          <button className="dm-btn" disabled={busy || blocked} onClick={confirm}>
+            {busy ? '正在确认…' : '确认'}
+          </button>
+        )}
       </div>
+    </div>
+  );
+}
+
+function NoticeDraft({ draft }: { draft: Extract<Draft, { kind: 'notice' }> }) {
+  const toast = useToast();
+  const [n, setN] = useState<StaffNotice | null>(draft.notice);
+  const [text, setText] = useState(draft.notice.text);
+  const [busy, setBusy] = useState(false);
+  if (!n) return <div className="dm-card mc-card mc-draft-done">这条通知不要了，已删掉</div>;
+  const send = () => {
+    setBusy(true);
+    (text.trim() === n.text ? Promise.resolve(n) : editNotice(n.id, text))
+      .then((x) => sendNotice(x.id))
+      .then(
+        (x) => {
+          setN(x);
+          toast('已发给店员');
+        },
+        (e: unknown) => toast(errorText(e)),
+      )
+      .finally(() => setBusy(false));
+  };
+  const drop = () =>
+    dropNotice(n.id).then(
+      () => setN(null),
+      (e: unknown) => toast(errorText(e)),
+    );
+  const sent = n.status === 'sent';
+  return (
+    <div className="dm-card mc-card">
+      <DraftHead
+        icon={<Store size={18} />}
+        color={TONE.blue}
+        title={sent ? '店内通知已发送' : '店内通知 · 草稿'}
+        sub={`${n.store} · ${n.to.length ? `发给 ${n.to.join('、')}` : '这家店还没有店员账号'}`}
+      />
+      {sent ? (
+        <p className="mc-draft-done">{n.text}</p>
+      ) : (
+        <>
+          <textarea
+            className="mk-edit"
+            rows={2}
+            maxLength={200}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <div className="dm-two">
+            <button className="dm-btn dm-btn-l" onClick={drop}>
+              不要了
+            </button>
+            <button className="dm-btn" disabled={busy || !text.trim() || n.to.length === 0} onClick={send}>
+              {busy ? '正在发…' : '发送'}
+            </button>
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -388,10 +535,11 @@ const LINK_ICON = {
   data: { icon: ChartColumn, color: TONE.indigo },
   report: { icon: FileText, color: TONE.blue },
   sales: { icon: FileSpreadsheet, color: TONE.green },
+  reviews: { icon: MessageSquareReply, color: TONE.green },
 };
 
-/** 入口卡片：AI 营销、接单管理、接单分析、经营报告、销售数据 */
-function LinkCard({ link }: { link: NonNullable<Reply['link']> }) {
+/** 入口卡片：接单管理、经营报告、商品与补货、排班、点评 */
+function LinkCard({ link }: { link: LinkT }) {
   const nav = useNavigate();
   const { icon: Icon, color } = LINK_ICON[link.icon];
   return (
@@ -755,6 +903,7 @@ function DrawerBody({ open, close }: { open: boolean; close: () => void }) {
   const { me, shop, owner, board, boardError, openSettings } = useHome();
   const [drafts, setDrafts] = useState<number | { error: string } | null>(null);
   const [pushed, setPushed] = useState<Pushed[] | { error: string } | null>(null);
+  const [staff, setStaff] = useState<StaffNotice[] | { error: string } | null>(null);
   const go = (to: string) => {
     close();
     nav(to);
@@ -773,6 +922,12 @@ function DrawerBody({ open, close }: { open: boolean; close: () => void }) {
       (e: unknown) => setPushed({ error: e instanceof ApiError ? e.message : String(e) }),
     );
   }, [open, owner]);
+
+  // 店内通知（D-217）：店员看店长发来的，店长看还没发的草稿
+  useEffect(() => {
+    if (!open) return;
+    getNotices().then(setStaff, (e: unknown) => setStaff({ error: e instanceof ApiError ? e.message : String(e) }));
+  }, [open]);
 
   const notices: Notice[] = [];
   if (boardError)
@@ -810,6 +965,32 @@ function DrawerBody({ open, close }: { open: boolean; close: () => void }) {
       icon: <FileText size={20} strokeWidth={1.7} />,
       title: '推送的日报没读出来',
       sub: pushed.error,
+    });
+  if (Array.isArray(staff)) {
+    if (owner) {
+      const unsent = staff.filter((n) => n.status === 'draft');
+      if (unsent.length > 0)
+        notices.push({
+          key: 'staff-drafts',
+          icon: <Store size={20} strokeWidth={1.7} />,
+          title: `${unsent.length} 条店内通知还没发`,
+          sub: unsent[0].text,
+        });
+    } else
+      for (const n of staff.slice(0, 3))
+        notices.push({
+          key: `staff-${n.id}`,
+          icon: <Store size={20} strokeWidth={1.7} />,
+          title: '店长的通知',
+          sub: n.text,
+        });
+  }
+  if (staff && !Array.isArray(staff))
+    notices.push({
+      key: 'staff-error',
+      icon: <Store size={20} strokeWidth={1.7} />,
+      title: '店内通知没读出来',
+      sub: staff.error,
     });
   if (typeof drafts === 'number' && drafts > 0)
     notices.push({
