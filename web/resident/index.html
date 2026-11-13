@@ -16,7 +16,7 @@
     <title>汉阳澍社区</title>
     <!--
       骨架屏：JS 还没下完时先把页面的样子画出来（测试服务器出网慢，脚本要下好几秒，以前这段时间是白屏）。
-      .sk 是骨架块的公共样式，React 里的骨架（components/feedback.tsx、demo/Skeleton.tsx）也用它，所以写在这里而不是 base.css：
+      .sk 是骨架块的公共样式，React 里的骨架（components/Skeleton.tsx 和各页自己的骨架、demo/Skeleton.tsx）也用它，所以写在这里而不是 base.css：
       base.css 跟着脚本一起到，首屏用不上。React 挂载时会替换掉 #root 里的这段，接着由各页面自己的骨架接上。
     -->
     <style>
@@ -43,29 +43,11 @@
         padding-top: env(safe-area-inset-top, 0px);
         background: #f5f5f7;
       }
+      /* 服务页的顶栏（和 base.css 的 .r-nav 同高同底色）；内容区由各页自己的骨架接上 */
       .skb-nav {
         height: 48px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-      .skb-list {
-        margin: 12px 16px;
-        padding: 4px 16px;
-        border-radius: 16px;
-        background: #fff;
-      }
-      .skb-row {
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        height: 72px;
-      }
-      .skb-row > div {
-        flex: 1;
-      }
-      .skb-row > div .sk + .sk {
-        margin-top: 9px;
+        background: rgba(245, 245, 247, 0.94);
+        border-bottom: 1px solid rgba(0, 0, 0, 0.08);
       }
       .skb-demo {
         background: #fff;
@@ -131,26 +113,28 @@
         var c = function (w, h, r) {
           return '<i class="sk" style="width:' + w + ';height:' + h + 'px' + (r ? ';border-radius:' + r + 'px' : '') + '"></i>';
         };
-        var row = function (tile, r) {
-          return '<div class="skb-row">' + c(tile + 'px', tile, r) + '<div>' + c('62%', 13) + c('38%', 11) + '</div></div>';
-        };
         var times = function (n, f) {
           var s = '';
           for (var i = 0; i < n; i++) s += f(i);
           return s;
         };
+        // 每页的骨架各画各的（D-142），这里只画首页（大多数人从这进来）；别的地址先只画所有页面都有的框架
+        // （首页标签页的底部菜单、服务页的顶栏），内容区留底色，等脚本到了由那一页自己的骨架接上，不拿别页的骨架凑
         var html;
-        if (/^\/r\/demo(\/|$)/.test(location.pathname)) {
+        var path = location.pathname;
+        if (/^\/r\/demo\/?$/.test(path)) {
           html =
             '<div class="skb skb-demo"><div class="skb-top">' + c('46px', 46) + c('46px', 46) + '</div>' +
             '<div class="skb-hello"><i class="sk skb-hero"></i>' +
             '<div class="skb-chips">' + c('96px', 34) + c('78px', 34) + c('78px', 34) + c('78px', 34) + c('96px', 34) + '</div>' +
             '<div class="skb-hf">' + times(8, function () { return c('50px', 50, 15); }) + '</div></div>' +
             '<div class="skb-tabs"></div></div>';
+        } else if (/^\/r\/demo\/(svc|community|opc|mine)\/?$/.test(path)) {
+          html = '<div class="skb skb-demo"><div class="skb-tabs"></div></div>';
+        } else if (/^\/r\/demo\//.test(path)) {
+          html = '<div class="skb skb-demo"></div>';
         } else {
-          html =
-            '<div class="skb"><div class="skb-nav">' + c('88px', 17) + '</div>' +
-            '<div class="skb-list">' + times(6, function () { return row(44, 12); }) + '</div></div>';
+          html = '<div class="skb"><div class="skb-nav"></div></div>';
         }
         document.getElementById('root').innerHTML = html;
       })();

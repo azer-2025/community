@@ -331,3 +331,27 @@
   width: 100%;
   border-radius: 4px;
 }
+
+/* 骨架屏 */
+.ip-sk-note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.ip-specs .ip-sk-spec {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) 0;
+}
+.ip-sk-spec > div {
+  flex: 1;
+}
+.ip-sk-spec-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 6px 10px;
+  border-radius: 12px;
+  background: var(--card);
+}

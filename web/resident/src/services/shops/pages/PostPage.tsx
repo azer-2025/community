@@ -1,9 +1,20 @@
 import { Sparkles, Store } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, useLoad } from '../../../components';
+import { ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { getPost, markClick, postText } from '../api';
 import { BASE } from './Home';
+
+/** 内容还没回来：一张文章卡（正文几行、AI 生成说明、底部「去店里看看」按钮） */
+function PostSkeleton() {
+  return (
+    <Skeleton className="sh-article">
+      <SkText widths={['86%', '92%', '64%', '80%', '40%']} size={17} gap={11} style={{ paddingTop: 4 }} />
+      <Sk w={190} h={13} r={5} style={{ display: 'block', marginTop: 20 }} />
+      <Sk w="100%" h={44} r={12} style={{ display: 'block', marginTop: 16 }} />
+    </Skeleton>
+  );
+}
 
 /**
  * 一条商户内容的全文（B5-52）：标题、配图、正文、话题；抖音脚本按镜头列出台词。打开记一次点击（B5-53），
@@ -20,7 +31,7 @@ export default function PostPage() {
       <NavBar title={post?.store ?? '店铺动态'} />
       <div className="r-scroll">
         {error && <ErrorState message={error} onRetry={reload} />}
-        {!post && !error && <Loading />}
+        {!post && !error && <PostSkeleton />}
         {post && (
           <article className="sh-article">
             {post.title && <h1>{post.title}</h1>}

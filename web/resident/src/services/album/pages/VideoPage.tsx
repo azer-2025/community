@@ -1,10 +1,10 @@
 import { Copy, Film, Link2Off, LoaderCircle, Send, Share2, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { deleteVideo, getVideo, shareVideo, unshareVideo, type Video } from '../api';
 import { monthDay, Sheet, usePoll } from '../sheet';
-import { MonthGrid } from '../timeline';
+import { MonthGrid, SkMonth } from '../timeline';
 
 const inWechat = () => /MicroMessenger/i.test(navigator.userAgent);
 
@@ -80,6 +80,23 @@ function ShareBox({ video, onChange }: { video: Video; onChange: () => void }) {
   );
 }
 
+/** 一段视频：16:9 播放器、标题和「年 · 张数 · 配乐 · 谁做的」，下面「用到的照片」和方格 */
+function VideoSkeleton() {
+  return (
+    <Skeleton>
+      <Sk w="calc(100% - 32px)" r={20} className="album-sk-player" />
+      <div className="album-vinfo">
+        <Sk w="56%" h={17} r={6} style={{ margin: '3px 0' }} />
+        <Sk w="84%" h={15} r={5} style={{ margin: '3px 0' }} />
+      </div>
+      <h3 className="album-sec album-sk-ln" style={{ height: 25 }}>
+        <Sk w={90} h={17} r={6} />
+      </h3>
+      <SkMonth w={44} n={6} />
+    </Skeleton>
+  );
+}
+
 /** 一段回忆视频（A5-31～A5-33）：排队、在做的每 3 秒看一次；做好了播放、分享、删除。 */
 export default function VideoPage() {
   const { id = '' } = useParams();
@@ -108,7 +125,7 @@ export default function VideoPage() {
       <NavBar title={video?.title ?? '回忆视频'} />
       <div className="r-scroll">
         {error && <ErrorState message={error} onRetry={reload} />}
-        {!error && !video && <Loading />}
+        {!error && !video && <VideoSkeleton />}
         {video && (
           <>
             {video.status === 'done' && video.url ? (

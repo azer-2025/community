@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button, Empty, ErrorState, Loading, NavBar } from '../../../components';
+import { Button, Empty, ErrorState, NavBar, Sk, Skeleton } from '../../../components';
 import { getEvents, type SecEvent } from '../api';
 import { EventRow } from './Home';
 
@@ -65,7 +65,7 @@ export default function Events() {
       </div>
       <div className="r-scroll sc-scroll">
         {error && !items && <ErrorState message={error} onRetry={() => load()} />}
-        {!items && !error && <Loading />}
+        {!items && !error && <EventsSkeleton />}
         {items && !items.length && <Empty>{status ? '这一类没有事件' : '还没有事件，设备报了什么会排在这里'}</Empty>}
         {days.map(([day, list]) => (
           <section key={day}>
@@ -87,5 +87,34 @@ export default function Events() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 时间线：按天分三组，每组日期小标题 + 白卡里几条事件（图标、事件名+标签、设备时间、截图缩略图） */
+function EventsSkeleton() {
+  return (
+    <Skeleton>
+      {[['46%', '38%'], ['40%'], ['52%']].map((rows) => (
+        <section key={rows[0]}>
+          <h3 className="sc-day">
+            <Sk w={104} h={15} r={5} />
+          </h3>
+          <ul className="r-card sc-evs">
+            {rows.map((w, i) => (
+              <li key={w}>
+                <div className="sc-ev">
+                  <Sk w={38} h={38} r={12} />
+                  <span className="sc-ev-t">
+                    <Sk w={w} h={17} r={6} style={{ margin: '2px 0' }} />
+                    <Sk w="62%" h={12} style={{ marginTop: 4 }} />
+                  </span>
+                  {i !== 1 && <Sk w={64} h={40} r={8} />}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </Skeleton>
   );
 }

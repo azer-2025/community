@@ -1,7 +1,7 @@
 import { Check, CircleCheck, SkipForward, Timer, TriangleAlert } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { amountText, BASE, type Exercise, getPlan, type Logged, logSession } from '../api';
 import { Figure } from '../Figure';
 
@@ -125,7 +125,7 @@ export default function Train() {
     return (
       <div className="r-page rh-page">
         <NavBar title="跟着练" />
-        <Loading />
+        <TrainSkeleton />
       </div>
     );
   }
@@ -258,5 +258,31 @@ export default function Train() {
         <p className="rh-note">练的时候头晕、胸闷、疼得厉害，马上停下来。{info.disclaimer}</p>
       </div>
     </div>
+  );
+}
+
+/** 跟着练第一个动作：第几个、大示意图、动作名大字、次数、三条要领、注意、保持按钮、组数圆点、跳过/完成一组 */
+function TrainSkeleton() {
+  return (
+    <Skeleton className="r-scroll rh-scroll">
+      <section className="r-card rh-step">
+        <Sk w={92} h={12} />
+        <Sk w="100%" h={144} r={12} style={{ margin: '8px 0' }} />
+        <Sk w="38%" h={26} r={8} />
+        <Sk w="52%" h={15} style={{ marginTop: 8 }} />
+        <SkText widths={['74%', '88%', '56%']} size={16} gap={13} style={{ marginTop: 16, paddingLeft: 22 }} />
+        <Sk w="80%" h={14} style={{ marginTop: 14 }} />
+        <Sk w="100%" h={44} r={12} style={{ marginTop: 12 }} />
+        <div className="rh-sets">
+          {[1, 2, 3].map((k) => (
+            <Sk key={k} w={34} h={34} r="50%" />
+          ))}
+        </div>
+        <div className="rh-step-act">
+          <Sk w={88} h={44} r={12} />
+          <Sk h={44} r={12} style={{ flex: 1 }} />
+        </div>
+      </section>
+    </Skeleton>
   );
 }

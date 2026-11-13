@@ -1,6 +1,6 @@
 import { PhoneCall, Volume2 } from 'lucide-react';
 import { useState } from 'react';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { getVoice, setVoice, type Voice } from '../api';
 import { stagger } from '../look';
 import { usePatient } from '../patient';
@@ -91,6 +91,40 @@ function Form({ v, id, onSaved }: { v: Voice; id?: number; onSaved: (v: Voice) =
   );
 }
 
+/** 设置还没回来：称呼大卡（电话图标、叫什么、三行说明）+「怎么称呼」卡（男女选择、自定称呼输入框）+「电话里会这么说」卡（一段话术） */
+function VoiceSkeleton() {
+  return (
+    <Skeleton>
+      <section className="md-voice-hero md-sk-hero">
+        <Sk w={52} h={52} r={18} style={{ margin: '0 auto' }} />
+        <Sk w={110} h={13} r={5} style={{ margin: '13px auto 8px' }} />
+        <Sk w={96} h={30} r={8} style={{ margin: '0 auto 12px' }} />
+        <SkText widths={['92%', '96%', '50%']} size={13} gap={8} style={{ alignItems: 'center' }} />
+      </section>
+      <section className="md-card">
+        <div className="md-card-h">
+          <h3>怎么称呼</h3>
+          <Sk w={70} h={13} r={5} />
+        </div>
+        <Sk w="100%" h={48} r={14} />
+        <div className="md-fr col md-voice-fr">
+          <span>自己定个称呼</span>
+          <Sk w="100%" h={44} r={12} />
+        </div>
+      </section>
+      <section className="md-card">
+        <div className="md-card-h">
+          <h3>电话里会这么说</h3>
+          <Sk w={100} h={13} r={5} />
+        </div>
+        <div className="md-voice-say">
+          <SkText widths={['94%', '90%', '96%', '70%']} size={17} gap={12} />
+        </div>
+      </section>
+    </Skeleton>
+  );
+}
+
 /** 电话提醒（A5-37）：电话里怎么称呼、会说什么。本人和能帮着改的家人都能改。 */
 export default function VoicePage() {
   const { id } = usePatient();
@@ -104,7 +138,7 @@ export default function VoicePage() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !v ? (
-          <Loading />
+          <VoiceSkeleton />
         ) : (
           <Form key={`${v.gender}${v.custom}`} v={v} id={id} onSaved={setSaved} />
         )}

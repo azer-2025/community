@@ -854,3 +854,56 @@
     animation: none;
   }
 }
+
+/* ---------- 骨架（每页自己的，结构照加载完的版面） ---------- */
+.eg-sk-tab {
+  flex: 1;
+  min-height: 40px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+}
+.eg-sk-tab.on {
+  background: var(--card);
+}
+.eg-sk-sos {
+  align-self: center;
+  width: min(72vw, 280px);
+  height: auto;
+  aspect-ratio: 1;
+  margin-top: var(--sp-6);
+}
+.eg-ok.eg-sk-ok,
+.eg-hero.eg-sk-hero {
+  background: var(--card);
+  box-shadow: none;
+}
+.eg-hero.eg-sk-hero {
+  display: flex;
+  flex-direction: column;
+}
+.eg-sk-li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+}
+.eg-sk-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+.eg-sk-h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.eg-sk-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.eg-sk-field + .eg-sk-field {
+  margin-top: var(--sp-4);
+}

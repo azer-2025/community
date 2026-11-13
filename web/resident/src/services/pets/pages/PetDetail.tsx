@@ -1,7 +1,7 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, Empty, ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import { Button, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import {
   addCare,
   BASE,
@@ -54,7 +54,7 @@ export default function PetDetail() {
       {error ? (
         <ErrorState message={error} onRetry={reload} />
       ) : !pet ? (
-        <Loading />
+        <PetSkeleton />
       ) : (
         <>
           <div className="r-scroll pt-scroll">
@@ -239,5 +239,50 @@ function CareForm({
         </Button>
       </div>
     </div>
+  );
+}
+
+/** 宠物档案：大头像 + 名字 + 两行资料、「该做了」提醒卡、记录标题和三行记录、底部两个按钮 */
+function PetSkeleton() {
+  return (
+    <>
+      <Skeleton className="r-scroll pt-scroll">
+        <div className="pt-head">
+          <Sk w={88} h={88} r={26} />
+          <div style={{ flex: 1 }}>
+            <Sk w="36%" h={26} r={8} />
+            <Sk w="64%" h={14} style={{ marginTop: 10 }} />
+            <Sk w="42%" h={14} style={{ marginTop: 8 }} />
+          </div>
+        </div>
+        <div className="r-card">
+          <div className="pt-title">
+            <Sk w={56} h={17} r={6} />
+          </div>
+          <div className="pt-due">
+            <div className="pt-due-row pt-sk-due">
+              <Sk w="44%" h={15} r={5} />
+              <Sk w={84} h={13} style={{ marginLeft: 'auto' }} />
+            </div>
+          </div>
+        </div>
+        <h3 className="r-sec-title">疫苗驱虫记录</h3>
+        <div className="pt-list">
+          {['48%', '40%', '54%'].map((w) => (
+            <div key={w} className="pt-row">
+              <div className="pt-row-main">
+                <Sk w={w} h={16} r={5} />
+                <Sk w="62%" h={12} style={{ marginTop: 7 }} />
+              </div>
+              <Sk w={18} h={18} r={4} style={{ margin: '0 13px' }} />
+            </div>
+          ))}
+        </div>
+      </Skeleton>
+      <div className="pt-actions">
+        <Sk h={50} r={12} style={{ flex: 1 }} />
+        <Sk h={50} r={12} style={{ flex: 1 }} />
+      </div>
+    </>
   );
 }

@@ -4,9 +4,10 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Button,
   ErrorState,
-  Loading,
   NavBar,
   PhotoPicker,
+  Sk,
+  Skeleton,
   useLoad,
   usePhotoPicker,
   useToast,
@@ -29,9 +30,7 @@ export default function Make() {
           <ErrorState message={error} onRetry={reload} />
         </div>
       ) : !meta ? (
-        <div className="r-scroll">
-          <Loading />
-        </div>
+        <MakeSkeleton kind={kind} />
       ) : (
         <Form meta={meta} kind={kind} initialSpec={params.get('spec') ?? ''} />
       )}
@@ -124,6 +123,64 @@ function Form({ meta, kind, initialSpec }: { meta: Meta; kind: Kind; initialSpec
         <Button block loading={busy} disabled={!meta.ready || meta.left_today === 0} onClick={go}>
           {!meta.ready ? '服务还没开通' : meta.left_today === 0 ? '今天的次数用完了' : '开始生成'}
         </Button>
+      </div>
+    </>
+  );
+}
+
+/** 拍照生成：证件照是九格规格、三个底色、规格说明；形象照是三种服装；下面自拍卡（拍照格 + 三条要领）、次数说明、底部生成按钮 */
+function MakeSkeleton({ kind }: { kind: Kind }) {
+  return (
+    <>
+      <Skeleton className="r-scroll ip-scroll">
+        {kind === 'id' ? (
+          <>
+            <h2 className="ip-h2">规格</h2>
+            <div className="ip-spec-grid">
+              {[26, 34, 26, 34, 40, 26, 44, 44, 34].map((w, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位
+                <div key={i} className="ip-sk-spec-cell">
+                  <Sk w={26} h={34} r={3} />
+                  <Sk w={w} h={16} r={5} style={{ marginTop: 9 }} />
+                  <Sk w={58} h={12} style={{ marginTop: 8 }} />
+                </div>
+              ))}
+            </div>
+            <h2 className="ip-h2">底色</h2>
+            <div className="ip-bgs">
+              {[1, 2, 3].map((k) => (
+                <Sk key={k} w={90} h={44} r={22} />
+              ))}
+            </div>
+            <Sk w="88%" h={12} style={{ margin: '16px 16px 0' }} />
+          </>
+        ) : (
+          <>
+            <h2 className="ip-h2">换一身</h2>
+            <div className="ip-bgs">
+              {[1, 2, 3].map((k) => (
+                <Sk key={k} w={100} h={44} r={22} />
+              ))}
+            </div>
+            <p className="ip-note left">浅灰色背景、柔和打光，长相不变，适合简历和职场头像。</p>
+          </>
+        )}
+        <h2 className="ip-h2">自拍</h2>
+        <div className="ip-card">
+          <div className="pp-grid">
+            <Sk w="100%" r={12} style={{ aspectRatio: '1' }} />
+          </div>
+          <p className="pp-hint">拍一张正脸照，或从相册选</p>
+          <ul className="ip-tips">
+            {TIPS.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </div>
+        <Sk w="80%" h={12} style={{ margin: '16px 16px 0' }} />
+      </Skeleton>
+      <div className="ip-bar">
+        <Sk w="100%" h={44} r={12} />
       </div>
     </>
   );

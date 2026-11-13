@@ -1,7 +1,7 @@
 import { CalendarOff } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { clearAway, dayText, getElder, getHome, setAway, todayStr } from '../api';
 
 const addDays = (d: string, n: number) => {
@@ -9,6 +9,34 @@ const addDays = (d: string, n: number) => {
   t.setDate(t.getDate() + n);
   return t.toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
 };
+
+/** 外出暂停骨架：图标 + 三行说明 + 三个快捷天数胶囊 + 表单卡（三个带标题的输入框）+ 底部大按钮 */
+function AwaySkeleton() {
+  return (
+    <Skeleton>
+      <div className="eg-away-h">
+        <Sk w={56} h={56} r={18} />
+        <SkText widths={['96%', '92%', '58%']} size={15} gap={9} style={{ flex: 1, paddingTop: 4 }} />
+      </div>
+      <div className="eg-chips">
+        {[104, 64, 78].map((w) => (
+          <Sk key={w} w={w} h={38} />
+        ))}
+      </div>
+      <div className="r-card eg-form">
+        {[60, 64, 200].map((w) => (
+          <div key={w} className="eg-sk-field">
+            <Sk w={w} h={15} />
+            <Sk w="100%" h={44} r={12} />
+          </div>
+        ))}
+      </div>
+      <div className="eg-pad">
+        <Sk w="100%" h={50} r={14} />
+      </div>
+    </Skeleton>
+  );
+}
 
 /** 外出暂停报平安：老人本人或授权家属设起止日期，这几天不提醒、不告警。 */
 export default function Away() {
@@ -49,7 +77,7 @@ export default function Away() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !e ? (
-          <Loading />
+          <AwaySkeleton />
         ) : (
           <>
             <div className="eg-away-h">

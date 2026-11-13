@@ -1,6 +1,6 @@
 import { ChevronRight } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
-import { Empty, ErrorState, Loading, NavBar, Pill, useLoad } from '../../../components';
+import { Empty, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { childPractice, childPractices } from '../api';
 import { Bubbles } from './Bubbles';
 
@@ -18,7 +18,7 @@ export default function Records() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
-          <Loading />
+          <RecordsSkeleton />
         ) : (
           <>
             <div className="r-card sp-sum">
@@ -75,7 +75,7 @@ export function RecordView() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !p ? (
-          <Loading />
+          <RecordViewSkeleton />
         ) : (
           <>
             <div className="sp-scene-bar">
@@ -90,5 +90,62 @@ export function RecordView() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 家长看记录：上面两格汇总（次数、平均分），下面一行一次练习（场景中英文、时间级别句数、分数） */
+function RecordsSkeleton() {
+  return (
+    <Skeleton>
+      <div className="r-card sp-sum">
+        {['次练习', '平均分'].map((k) => (
+          <div key={k} className="sp-sk-sum">
+            <Sk w={40} h={28} r={6} />
+            <Sk w={44} h={12} />
+          </div>
+        ))}
+      </div>
+      <div className="kd-list">
+        {['66%', '58%', '72%'].map((w) => (
+          <div key={w} className="r-card kd-row">
+            <span className="kd-row-main">
+              <Sk w={w} h={17} r={6} />
+              <Sk w="70%" h={12} style={{ marginTop: 7 }} />
+            </span>
+            <Sk w={44} h={24} r={6} />
+            <Sk w={8} h={14} r={3} />
+          </div>
+        ))}
+      </div>
+    </Skeleton>
+  );
+}
+
+/** 家长看一次练习：场景条（英文名和分数、时间），下面老师和孩子一来一回的对话（只读，没有喇叭） */
+function RecordViewSkeleton() {
+  return (
+    <Skeleton>
+      <div className="sp-scene-bar">
+        <Sk w="58%" h={16} r={5} style={{ margin: '2px 0 6px' }} />
+        <Sk w={96} h={12} />
+      </div>
+      <div className="sp-talk">
+        {[0, 1, 2].map((k) => (
+          <div key={k} className="sp-talk-pair">
+            <div className="sp-ai sp-sk-ai">
+              <div className="sp-bubble">
+                <SkText widths={['100%', k === 1 ? '70%' : '48%']} size={17} gap={9} />
+                <Sk w="60%" h={12} style={{ marginTop: 8 }} />
+              </div>
+            </div>
+            <div className="sp-kid sp-sk-kid">
+              <div className="sp-bubble">
+                <Sk w={k === 1 ? 110 : 160} h={17} />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </Skeleton>
   );
 }

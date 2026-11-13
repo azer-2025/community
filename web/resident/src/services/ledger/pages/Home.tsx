@@ -1,7 +1,7 @@
 import { Camera, ChevronLeft, ChevronRight, FileUp, PencilLine, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, Empty, ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import { Button, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import {
   type Advice,
   BASE,
@@ -54,7 +54,7 @@ export default function Home() {
         {sumErr ? (
           <ErrorState message={sumErr} onRetry={reloadSum} />
         ) : !sum ? (
-          <Loading />
+          <MonthSkeleton />
         ) : (
           <>
             <Summary s={sum} />
@@ -62,7 +62,13 @@ export default function Home() {
             <AdviceCard key={month} s={sum} />
           </>
         )}
-        {listErr ? <ErrorState message={listErr} onRetry={reloadList} /> : list && <Entries list={list} />}
+        {listErr ? (
+          <ErrorState message={listErr} onRetry={reloadList} />
+        ) : list ? (
+          <Entries list={list} />
+        ) : (
+          <EntriesSkeleton />
+        )}
       </div>
       <div className="lg-actions">
         <Button kind="ghost" onClick={() => navigate(`${BASE}/scan`)}>
@@ -75,6 +81,98 @@ export default function Home() {
         </Button>
       </div>
     </div>
+  );
+}
+
+/**
+ * 本月的数还没回来：月度支出大卡（标题、大金额、收入/结余两栏、环比一行）、
+ * 支出分类卡（彩色条 + 五行分类）、省钱建议卡（三条建议）
+ */
+function MonthSkeleton() {
+  return (
+    <Skeleton>
+      <div className="r-card lg-sum">
+        <Sk w={120} h={15} r={5} style={{ margin: '3px 0' }} />
+        <Sk w={170} h={34} r={9} style={{ margin: '8px 0 16px' }} />
+        <div className="lg-sum-row">
+          {[0, 1].map((k) => (
+            <div key={k}>
+              <Sk w={30} h={15} r={5} style={{ margin: '3px 0' }} />
+              <Sk w={96} h={17} r={6} style={{ margin: '3px 0' }} />
+            </div>
+          ))}
+        </div>
+        <div className="lg-change">
+          <Sk w={56} h={15} r={5} />
+          <Sk w={86} h={22} r={11} />
+          <Sk w={130} h={15} r={5} />
+        </div>
+      </div>
+      <div className="r-card">
+        <div className="lg-card-title">支出分类</div>
+        <Sk w="100%" h={12} r={6} style={{ marginBottom: 12 }} />
+        <div className="lg-cats">
+          {[28, 28, 56, 28, 28].map((w, k) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位行，顺序不变
+            <div key={k} className="lg-cat">
+              <Sk w={10} h={10} r={3} />
+              <Sk w={w + 44} h={15} r={5} style={{ margin: '2px 0' }} />
+              <span className="lg-sk-amt">
+                <Sk w={62} h={15} r={5} />
+                <Sk w={86} h={12} r={4} />
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="r-card">
+        <div className="lg-card-title">
+          <span>怎么省一点</span>
+          <Sk w={64} h={22} r={11} />
+        </div>
+        <ol className="lg-tips">
+          {['32%', '30%', '26%'].map((w) => (
+            <li key={w}>
+              <Sk w={26} h={26} r="50%" />
+              <div>
+                <Sk w={w} h={17} r={6} style={{ margin: '3px 0 7px' }} />
+                <Sk w="94%" h={15} r={5} style={{ margin: '3px 0 8px' }} />
+                <Sk w="50%" h={15} r={5} style={{ margin: '0 0 3px' }} />
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </Skeleton>
+  );
+}
+
+/** 流水还没回来：按天分组的流水（日期 + 当天支出，一组几行：分类圆角块、商家和备注、金额） */
+function EntriesSkeleton() {
+  return (
+    <Skeleton>
+      {[3, 2].map((n) => (
+        <section key={n}>
+          <div className="lg-day">
+            <Sk w={84} h={13} r={5} />
+            <Sk w={72} h={13} r={5} />
+          </div>
+          <div className="lg-list">
+            {Array.from({ length: n }, (_, k) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位行，顺序不变
+              <div key={k} className="lg-row">
+                <Sk w={40} h={40} r={12} />
+                <span className="lg-row-main">
+                  <Sk w={['40%', '28%', '48%'][k]} h={17} r={6} style={{ margin: '3px 0' }} />
+                  <Sk w="56%" h={13} r={5} style={{ margin: '3px 0' }} />
+                </span>
+                <Sk w={58} h={17} r={6} />
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+    </Skeleton>
   );
 }
 

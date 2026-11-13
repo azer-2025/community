@@ -1,8 +1,32 @@
 import { Check, Lock, ShieldCheck } from 'lucide-react';
-import { ErrorState, Loading, NavBar, Pill, useLoad } from '../../../components';
+import { ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
 import { getPeople, getViewers } from '../api';
 import { hueOf, initial, stagger } from '../look';
 import { usePatient } from '../patient';
+
+/** 能看的人还没回来：「能看到的人 · 几位」+ 一列家人（头像圈、名字、关系 · 凭什么能看、右边胶囊） */
+function ViewersSkeleton() {
+  return (
+    <Skeleton>
+      <div className="md-sec">
+        <h3>能看到的人</h3>
+        <Sk w={32} h={15} r={5} />
+      </div>
+      <div className="md-card md-list">
+        {['56%', '72%', '64%'].map((w) => (
+          <div key={w} className="md-li">
+            <Sk w={42} h={42} r="50%" />
+            <span className="md-li-tx">
+              <Sk w={52} h={17} r={6} style={{ margin: '3px 0' }} />
+              <Sk w={w} h={13} r={5} style={{ margin: '2px 0' }} />
+            </span>
+            <Sk w={50} h={22} r={11} />
+          </div>
+        ))}
+      </div>
+    </Skeleton>
+  );
+}
 
 /**
  * 谁能看（原型 A1-52「家属查看」，A3-40）：同户成员不用另外授权；不同户的子女要老人签了授权书、
@@ -28,7 +52,7 @@ export default function Family() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !viewers ? (
-          <Loading />
+          <ViewersSkeleton />
         ) : (
           <>
             <div className="md-sec md-in" style={stagger(1)}>

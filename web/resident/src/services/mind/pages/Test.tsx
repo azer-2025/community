@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Empty, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, Empty, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, getMeta, submitTest } from '../api';
 
 /** 答量表：一题一屏，选完自动下一题；最后一题选完提交，跳到结果页。 */
@@ -19,7 +19,7 @@ export default function Test() {
     return (
       <div className="r-page mi-page">
         <NavBar title="测评" />
-        <Loading />
+        <TestSkeleton />
       </div>
     );
   if (!s)
@@ -91,5 +91,32 @@ export default function Test() {
         <p className="mi-note">量表只是筛查，不是诊断；结果只有你自己看得到。</p>
       </div>
     </div>
+  );
+}
+
+/** 答题页：进度条、第几题说明、题目大字两行、四个选项、上一题/下一题 */
+function TestSkeleton() {
+  return (
+    <Skeleton className="r-scroll">
+      <div className="mi-progress" />
+      <div className="mi-q-n">
+        <Sk w="82%" h={13} style={{ margin: '3px 0' }} />
+      </div>
+      <div className="mi-q">
+        <Sk w="88%" h={22} r={6} style={{ marginTop: 6 }} />
+        <Sk w="46%" h={22} r={6} style={{ marginTop: 11 }} />
+      </div>
+      <div className="mi-opts">
+        {['28%', '36%', '40%', '30%'].map((w) => (
+          <div key={w} className="mi-sk-opt">
+            <Sk w={w} h={17} r={6} />
+          </div>
+        ))}
+      </div>
+      <div className="mi-q-nav">
+        <Sk h={44} r={12} style={{ flex: 1 }} />
+        <Sk h={44} r={12} style={{ flex: 1 }} />
+      </div>
+    </Skeleton>
   );
 }

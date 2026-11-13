@@ -1,7 +1,7 @@
 import { ShieldCheck, ShieldOff, Trash2, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Empty, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, Empty, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import {
   agree,
   BASE,
@@ -28,6 +28,43 @@ function daysLeft(expires: string) {
   return Math.max(0, Math.round((new Date(y, m - 1, d).getTime() - today.getTime()) / 86400000));
 }
 
+/** 记录还没回来：保存开关卡（盾牌图标、开没开、两行说明、按钮）、家庭医生卡（图标、签约医生、三行说明）、「保存的问诊」两张记录卡（标题、日期、摘要/给医生看/删除） */
+function RecordsSkeleton() {
+  return (
+    <Skeleton className="r-scroll hl-scroll">
+      <section className="r-card hl-consent">
+        <Sk w={40} h={40} r={12} />
+        <div>
+          <Sk w={150} h={17} r={6} style={{ margin: '3px 0 10px' }} />
+          <SkText widths={['94%', '56%']} size={15} gap={9} />
+        </div>
+        <Sk w="100%" h={50} r={12} />
+      </section>
+      <section className="r-card hl-family">
+        <span className="hl-tile-ic blue">
+          <UserRound size={20} />
+        </span>
+        <div style={{ flex: 1 }}>
+          <Sk w={150} h={17} r={6} style={{ margin: '3px 0 10px' }} />
+          <SkText widths={['96%', '90%', '20%']} size={13} gap={8} />
+        </div>
+      </section>
+      <h3 className="hl-h3">保存的问诊</h3>
+      {[54, 72].map((w) => (
+        <div key={w} className="r-card hl-rec">
+          <Sk w={w} h={17} r={6} style={{ margin: '3px 0' }} />
+          <Sk w={120} h={12} r={4} style={{ margin: '4px 0 2px' }} />
+          <div className="hl-rec-ops">
+            <Sk w={60} h={15} r={5} />
+            <Sk w={128} h={26} r={13} style={{ marginLeft: 'auto' }} />
+            <Sk w={36} h={36} r="50%" />
+          </div>
+        </div>
+      ))}
+    </Skeleton>
+  );
+}
+
 /** 问诊记录与设置：健康信息同意（可撤回，A4-45）、保存的对话（30 天删，A4-46）、授权家庭医生看摘要（A5-40）、家庭医生的回复 */
 export default function Records() {
   const toast = useToast();
@@ -41,7 +78,7 @@ export default function Records() {
     return (
       <div className="r-page hl-page">
         <NavBar title="问诊记录与设置" />
-        <Loading />
+        <RecordsSkeleton />
       </div>
     );
   }

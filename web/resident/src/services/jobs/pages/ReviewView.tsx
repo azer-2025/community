@@ -1,7 +1,7 @@
 import { Check, Copy } from 'lucide-react';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { adoptReview, copyText, getReview } from '../api';
 import { rise, ScoreRing } from '../parts';
 
@@ -42,7 +42,7 @@ export default function ReviewView() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !rv ? (
-          <Loading />
+          <ReviewSkeleton />
         ) : (
           <>
             <div className="jb-score-card jb-in" style={rise(0)}>
@@ -99,5 +99,33 @@ export default function ReviewView() {
         </div>
       )}
     </div>
+  );
+}
+
+/** 优化结果还没回来：浅绿分数卡（圆环、看的方向、三行总评、AI 标识）、「修改建议」下四条（序号圆点、标题、两行说明） */
+function ReviewSkeleton() {
+  return (
+    <Skeleton>
+      <div className="jb-score-card">
+        <Sk w={76} h={76} r="50%" className="jb-sk-ring" />
+        <div className="jb-sk-col" style={{ flex: 1 }}>
+          <Sk w={100} h={13} />
+          <SkText widths={['96%', '96%', '40%']} size={17} gap={10} style={{ width: '100%', margin: '4px 0' }} />
+          <Sk w={60} h={22} className="jb-sk-white" />
+        </div>
+      </div>
+      <div className="jb-sec">
+        <h3>修改建议</h3>
+      </div>
+      <ol className="jb-tips jb-sk-tips">
+        {['46%', '34%', '34%', '40%'].map((w, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 固定的四条建议
+          <li key={i}>
+            <Sk w={w} h={17} style={{ margin: '3px 0 8px' }} />
+            <SkText widths={['94%', '56%']} size={15} gap={9} />
+          </li>
+        ))}
+      </ol>
+    </Skeleton>
   );
 }

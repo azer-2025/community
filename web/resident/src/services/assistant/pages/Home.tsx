@@ -1,9 +1,9 @@
 import { CalendarDays, ListTodo, Mail, Mic, Plus, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, cnToday, getToday, type Item, parseSay, setDone, weekName } from '../api';
-import { ItemRow, rise } from '../parts';
+import { ItemRow, ItemRowSk, rise } from '../parts';
 
 const EXAMPLES = ['明天下午三点带妈妈去医院', '每晚八点提醒我给爸爸打视频', '周五前交社保材料'];
 
@@ -97,7 +97,7 @@ export default function Home() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
-          <Loading />
+          <HomeSkeleton />
         ) : (
           <>
             <div className="as-sec as-in" style={rise(2)}>
@@ -154,5 +154,28 @@ export default function Home() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 首页下半截的骨架（上面的说一句卡、三个入口不等数据照常）：「今天的安排」两条、「今日待办」两条，标题照常、条数换灰块 */
+function HomeSkeleton() {
+  return (
+    <Skeleton>
+      <div className="as-sec">
+        <h3>今天的安排</h3>
+      </div>
+      <div className="as-list">
+        <ItemRowSk title="56%" note="34%" />
+        <ItemRowSk check title="40%" note="44%" />
+      </div>
+      <div className="as-sec">
+        <h3>今日待办</h3>
+        <Sk w={45} h={15} className="as-sk-tint" />
+      </div>
+      <div className="as-list">
+        <ItemRowSk check todo title="44%" note="40%" />
+        <ItemRowSk check todo title="52%" />
+      </div>
+    </Skeleton>
   );
 }

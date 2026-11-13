@@ -1,7 +1,7 @@
 import { ChevronRight, ClipboardList, HeartHandshake, MessageCircleHeart, Trash2, UserRoundCheck } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, dayText, deleteRecords, getHome, getMeta, getTests } from '../api';
 import { Hotlines } from './parts';
 
@@ -33,17 +33,13 @@ export default function Home() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
-          <Loading />
+          <>
+            <Hero />
+            <HomeSkeleton />
+          </>
         ) : (
           <>
-            <Link to={`${BASE}/chat`} className="mi-hero">
-              <MessageCircleHeart size={36} strokeWidth={1.7} />
-              <h2>想说说吗？</h2>
-              <p>烦心事、压力、说不出口的话，都可以在这里慢慢说。我会认真听，不评判。</p>
-              <span className="mi-hero-go">
-                开始倾诉 <ChevronRight size={18} />
-              </span>
-            </Link>
+            <Hero />
 
             <h3 className="mi-h3">测一测最近的状态</h3>
             <div className="mi-scales">
@@ -122,5 +118,72 @@ export default function Home() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 倾诉入口不靠数据，加载时照常显示 */
+function Hero() {
+  return (
+    <Link to={`${BASE}/chat`} className="mi-hero">
+      <MessageCircleHeart size={36} strokeWidth={1.7} />
+      <h2>想说说吗？</h2>
+      <p>烦心事、压力、说不出口的话，都可以在这里慢慢说。我会认真听，不评判。</p>
+      <span className="mi-hero-go">
+        开始倾诉 <ChevronRight size={18} />
+      </span>
+    </Link>
+  );
+}
+
+/** 倾诉入口下面：两张量表卡、我的测评两行、转咨询师一行、热线卡（一个大号码 + 三个小号码） */
+function HomeSkeleton() {
+  return (
+    <Skeleton>
+      <h3 className="mi-h3">测一测最近的状态</h3>
+      <div className="mi-scales">
+        {['86%', '78%'].map((w) => (
+          <div key={w} className="mi-scale">
+            <Sk w={22} h={22} r={6} />
+            <Sk w={w} h={16} r={5} style={{ marginTop: 5 }} />
+            <Sk w="62%" h={12} style={{ marginTop: 4 }} />
+          </div>
+        ))}
+      </div>
+      <h3 className="mi-h3">
+        <Sk w={60} h={15} r={5} />
+      </h3>
+      <div className="mi-list">
+        {['46%', '50%'].map((w) => (
+          <div key={w} className="mi-row">
+            <span>
+              <Sk w={w} h={15} r={5} />
+              <Sk w="34%" h={12} style={{ marginTop: 5 }} />
+            </span>
+            <Sk w={40} h={22} r={11} />
+            <Sk w={8} h={14} r={3} />
+          </div>
+        ))}
+      </div>
+      <h3 className="mi-h3">需要专业的人帮忙</h3>
+      <div className="mi-list">
+        <div className="mi-row">
+          <Sk w={22} h={22} r={6} />
+          <span>
+            <Sk w="44%" h={15} r={5} />
+            <Sk w="70%" h={12} style={{ marginTop: 4 }} />
+          </span>
+          <Sk w={8} h={14} r={3} />
+        </div>
+      </div>
+      <div className="mi-card">
+        <p className="mi-card-t">24 小时心理援助热线</p>
+        <div className="mi-hotlines compact">
+          <Sk w="100%" h={56} r={12} style={{ gridColumn: '1 / -1' }} />
+          {[1, 2, 3].map((k) => (
+            <Sk key={k} w="100%" h={56} r={12} />
+          ))}
+        </div>
+      </div>
+    </Skeleton>
   );
 }

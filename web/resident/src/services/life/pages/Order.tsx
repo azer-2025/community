@@ -1,7 +1,7 @@
 import { BellRing, CircleCheck, CreditCard, MessageSquareWarning, Star, Undo2, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, Pill, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, useToast } from '../../../components';
 import type { Payment } from '../../../pay/api';
 import { PaySheet } from '../../../pay/PaySheet';
 import { ACTIVE, type Act, act, getOrder, getOrderPay, type LifeOrder, rmb, short, when } from '../api';
@@ -39,6 +39,49 @@ function say(o: LifeOrder): string {
  * 订单详情（B3-41、B4-32、B4-33、B5-41）：进度、付款 / 退款、取消（先告诉居民现在取消能退多少）、催单、
  * 验收（不通过返工）、评价、投诉。页面开着时隔几秒刷新，服务商在服务商端一动这里就跟着变。
  */
+/** 订单还没回来：头卡（品类图标、服务名 + 状态胶囊、一句进度）、进度步骤、上门/地址/金额/单号几行 */
+function OrderSkeleton() {
+  return (
+    <Skeleton>
+      <div className="r-card lf-hero">
+        <Sk w={52} h={52} r={12} />
+        <span className="lf-t">
+          <span className="lf-sk-row">
+            <Sk w={84} h={17} r={6} />
+            <Sk w={52} h={22} r={11} />
+          </span>
+          <Sk w="66%" h={13} r={5} style={{ margin: '2px 0' }} />
+        </span>
+      </div>
+      <ol className="r-card lf-steps">
+        {[52, 52, 52, 66, 52].map((w, k) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位行，顺序不变
+          <li key={k}>
+            <i />
+            <Sk w={w} h={15} r={5} />
+            <Sk w={70} h={12} r={4} />
+          </li>
+        ))}
+      </ol>
+      <dl className="r-card lf-facts">
+        {[
+          ['上门', '52%'],
+          ['地址', '36%'],
+          ['金额', '80%'],
+          ['单号', '42%'],
+        ].map(([k, w]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd style={{ flex: 1 }}>
+              <Sk w={w} h={15} r={5} style={{ margin: '4px 0' }} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </Skeleton>
+  );
+}
+
 export default function Order() {
   const { no = '' } = useParams();
   const toast = useToast();
@@ -114,7 +157,9 @@ export default function Order() {
     return (
       <div className="r-page lf">
         <NavBar title="订单详情" />
-        <Loading />
+        <div className="r-scroll">
+          <OrderSkeleton />
+        </div>
       </div>
     );
   }

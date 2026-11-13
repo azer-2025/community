@@ -1,7 +1,7 @@
 import { BookHeart, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, createBook, getBooks, getMeta } from '../api';
 
 /** 我家的回忆录：同户的家人一起录、一起看。没有的话先建一本，按童年、求学、工作……分好章。 */
@@ -22,7 +22,7 @@ export default function Home() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
-          <Loading />
+          <BooksSkeleton />
         ) : (
           <>
             {data.items.map((b, i) => (
@@ -59,6 +59,23 @@ export default function Home() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 书还没回来：一本书的卡（书脊、书名、讲述人、进度条、写好几章几字几张照片） */
+function BooksSkeleton() {
+  return (
+    <Skeleton>
+      <div className="mm-book">
+        <Sk w={64} h={86} r="4px 8px 8px 4px" />
+        <div className="mm-book-info">
+          <Sk w="40%" h={17} r={6} style={{ margin: '3px 0' }} />
+          <Sk w="44%" h={13} r={5} style={{ margin: '2px 0' }} />
+          <Sk w="100%" h={6} r={3} style={{ marginTop: 4 }} />
+          <Sk w="66%" h={13} r={5} style={{ margin: '2px 0' }} />
+        </div>
+      </div>
+    </Skeleton>
   );
 }
 

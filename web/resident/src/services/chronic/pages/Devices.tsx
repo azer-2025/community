@@ -1,6 +1,6 @@
 import { Smartphone, Unlink } from 'lucide-react';
 import { useState } from 'react';
-import { Button, Empty, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, Empty, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { bindDevice, getDevices, getRules, timeText, unbindDevice } from '../api';
 import { usePatient } from '../patient';
 
@@ -49,7 +49,7 @@ export default function Devices() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !rows ? (
-          <Loading />
+          <DevicesSkeleton />
         ) : rows.length === 0 ? (
           <Empty>
             <Smartphone size={32} strokeWidth={1.6} />
@@ -110,5 +110,22 @@ export default function Devices() {
         </section>
       </div>
     </div>
+  );
+}
+
+/** 设备列表骨架：白底列表 1 行（一般一户一台）（设备名、类型·序列号·最近上报，右边解绑钮）；下面的绑定表单不依赖数据照常显示 */
+function DevicesSkeleton() {
+  return (
+    <Skeleton>
+      <ul className="cr-list">
+        <li>
+          <div className="cr-list-tx">
+            <Sk w="36%" h={18} style={{ margin: '3px 0' }} />
+            <Sk w="74%" h={13} style={{ marginTop: 7 }} />
+          </div>
+          <Sk w={20} h={20} r={6} style={{ margin: '0 4px' }} />
+        </li>
+      </ul>
+    </Skeleton>
   );
 }

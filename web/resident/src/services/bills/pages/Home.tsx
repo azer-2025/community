@@ -1,7 +1,7 @@
 import { Check, ChevronRight, History, ReceiptText, Store } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, Empty, ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import { Button, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import type { Payment } from '../../../pay/api';
 import { PaySheet } from '../../../pay/PaySheet';
 import { BASE, type Bill, type BillPayment, getBills, md, money, startPay } from '../api';
@@ -50,6 +50,63 @@ function PaidRow({ bill }: { bill: Bill }) {
         </span>
       </Link>
     </li>
+  );
+}
+
+/** 首页骨架：主卡（房屋、待缴笔数、大金额、到期）+ 待缴/已缴页签 + 全选行 + 两笔待缴（勾选框、费用与周期、金额）+ 底部合计条 */
+function BillsHomeSkeleton() {
+  return (
+    <Skeleton className="bl-sk">
+      <div className="r-scroll bl-scroll">
+        <section className="bl-hero bl-sk-hero">
+          <Sk w={150} h={13} style={{ marginBottom: 8 }} />
+          <Sk w={110} h={15} />
+          <Sk w={170} h={40} r={10} style={{ margin: '4px 0' }} />
+          <Sk w={160} h={15} />
+        </section>
+        <div className="bl-tabs">
+          <span className="bl-sk-tab on">
+            <Sk w={52} h={15} />
+          </span>
+          <span className="bl-sk-tab">
+            <Sk w={32} h={15} />
+          </span>
+        </div>
+        <div className="bl-pickall">
+          <span className="bl-check">
+            <Sk w={22} h={22} />
+            <Sk w={30} h={15} />
+          </span>
+          <Sk w={170} h={13} />
+        </div>
+        <ul className="r-card bl-list">
+          {[96, 64].map((w) => (
+            <li key={w} className="bl-row">
+              <span className="bl-check">
+                <Sk w={22} h={22} />
+              </span>
+              <span className="bl-main">
+                <span className="bl-t">
+                  <Sk w={w} h={17} />
+                  <Sk w={150} h={13} style={{ marginTop: 3 }} />
+                </span>
+                <Sk w={72} h={17} />
+              </span>
+            </li>
+          ))}
+        </ul>
+        <div className="bl-foot">
+          <SkText widths={['94%', '62%']} size={13} gap={8} />
+        </div>
+      </div>
+      <div className="bl-bar">
+        <span>
+          <Sk w={56} h={13} />
+          <Sk w={96} h={22} style={{ marginTop: 4 }} />
+        </span>
+        <Sk w={128} h={48} r={12} />
+      </div>
+    </Skeleton>
   );
 }
 
@@ -113,7 +170,7 @@ export default function Home() {
     return (
       <div className="r-page bl">
         <NavBar title="物业缴费" right={right} />
-        <Loading />
+        <BillsHomeSkeleton />
       </div>
     );
   }

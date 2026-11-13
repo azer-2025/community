@@ -1,8 +1,30 @@
 import { CheckCircle2, Circle, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { erasePhotos, getTrash, restorePhotos } from '../api';
 import { Sheet } from '../sheet';
+
+/** 回收站：橙底两行提示条，下面 3 列方格（不分月份，每格左下角「N 天」） */
+function TrashSkeleton() {
+  return (
+    <Skeleton>
+      <div className="album-tip album-sk-tip">
+        <span className="album-sk-ln" style={{ height: 22.5 }}>
+          <Sk w="96%" h={15} r={5} />
+        </span>
+        <span className="album-sk-ln" style={{ height: 22.5 }}>
+          <Sk w="64%" h={15} r={5} />
+        </span>
+      </div>
+      <div className="album-grid album-trash">
+        {Array.from({ length: 9 }, (_, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位格
+          <i key={i} className="sk album-sk-cell" aria-hidden />
+        ))}
+      </div>
+    </Skeleton>
+  );
+}
 
 /** 回收站（A5-34）：删了的照片留 30 天；户主能恢复全部，成员只能恢复自己删的。点照片选中，底下恢复或彻底删除。 */
 export default function Trash() {
@@ -58,7 +80,7 @@ export default function Trash() {
       />
       <div className="r-scroll">
         {error && <ErrorState message={error} onRetry={reload} />}
-        {!error && !data && <Loading variant="grid" />}
+        {!error && !data && <TrashSkeleton />}
         {data && (
           <>
             <p className="album-tip">

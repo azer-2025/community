@@ -284,59 +284,12 @@ p {
   gap: var(--sp-2);
   animation: r-fade-in 0.2s 0.3s both;
 }
-/* 骨架屏（components/feedback.tsx 的 Loading、PageLoading）；灰块 .sk 本身在 index.html */
-.r-skel {
-  margin: var(--sp-3) var(--sp-4);
+/* 每页自己的骨架（components/Skeleton.tsx）：慢于 300ms 才淡入；灰块 .sk 本身在 index.html */
+.r-sk {
   animation: r-fade-in 0.2s 0.3s both;
 }
-.r-skel.now {
+.r-sk.now {
   animation: none;
-}
-.r-skel.list {
-  padding: var(--sp-1) var(--sp-4);
-  border-radius: var(--r-l);
-  background: var(--card);
-}
-.r-skel-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  height: 72px;
-}
-.r-skel-row > .sk {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--r-m);
-  flex: none;
-}
-.r-skel-row > div {
-  flex: 1;
-}
-.r-skel-row > div .sk {
-  width: 62%;
-  height: 13px;
-}
-.r-skel-row > div .sk + .sk {
-  width: 38%;
-  height: 11px;
-  margin-top: 9px;
-}
-.r-skel.grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--sp-2);
-}
-.r-skel.grid .sk {
-  aspect-ratio: 1;
-  border-radius: var(--r-m);
-}
-.r-skel-nav {
-  display: flex;
-  justify-content: center;
-}
-.r-skel-nav .sk {
-  width: 88px;
-  height: 17px;
 }
 .r-state.err svg {
   color: var(--red);

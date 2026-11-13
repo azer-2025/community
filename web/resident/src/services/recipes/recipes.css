@@ -360,3 +360,8 @@
   object-fit: contain;
   display: block;
 }
+
+/* 骨架屏：日期条不出滚动条 */
+.rc-sk-days {
+  overflow: hidden;
+}

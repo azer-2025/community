@@ -1,7 +1,7 @@
 import { Copy, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { BASE, copyText, deleteDraft, getDraft } from '../api';
 import { rise } from '../parts';
 
@@ -41,7 +41,7 @@ export default function DraftView() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !d ? (
-          <Loading />
+          <DraftViewSkeleton />
         ) : (
           <>
             <div className="as-meta as-draft-meta as-in" style={rise(0)}>
@@ -77,5 +77,34 @@ export default function DraftView() {
         </div>
       )}
     </div>
+  );
+}
+
+/** 草稿结果骨架：类型/场景小标签 + 发给谁、正文框（主题一行 + AI 标识 + 称呼、正文、结尾、落款几段）、提示两行、要点框（两行） */
+function DraftViewSkeleton() {
+  return (
+    <Skeleton>
+      <div className="as-meta as-draft-meta">
+        <Sk w={44} h={22} r={11} className="as-sk-tint" />
+        <Sk w={44} h={22} r={11} />
+        <Sk w={60} h={13} />
+      </div>
+      <div className="as-out">
+        <div className="as-out-head">
+          <Sk w="54%" h={15} />
+          <Sk w={64} h={22} r={11} className="as-sk-chip" />
+        </div>
+        {[['30%'], ['92%', '96%', '88%', '50%'], ['40%'], ['24%', '22%']].map((ws, i) => (
+          <SkText key={ws[0]} widths={ws} size={17} gap={13} style={{ marginTop: i ? 43 : 6 }} />
+        ))}
+      </div>
+      <SkText widths={['94%', '60%']} size={13} gap={8} style={{ margin: '16px 20px 0' }} />
+      <div className="as-out">
+        <div className="as-out-head">
+          <Sk w={90} h={15} />
+        </div>
+        <SkText widths={['90%', '50%']} size={15} gap={12} />
+      </div>
+    </Skeleton>
   );
 }

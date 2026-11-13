@@ -1,7 +1,7 @@
 import { BookOpen, Check, ChevronRight, Image, Mic, Pencil, Plus, Printer } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { addChapter, BASE, type Book as BookT, deleteBook, editBook, getBook } from '../api';
 
 /** 一本回忆录：章节列表（录了没有、写好没有、几张照片）、加章、成书预览、印制申请。 */
@@ -15,12 +15,61 @@ export default function Book() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !book ? (
-          <Loading />
+          <BookSkeleton />
         ) : (
           <Body book={book} reload={reload} />
         )}
       </div>
     </div>
+  );
+}
+
+/** 书还没回来：封面卡（书名、讲述人、三个数）+ 成书预览/印制成书两个按钮 + 章节列表（序号圈、章名、摘录、标记） */
+function BookSkeleton() {
+  return (
+    <Skeleton>
+      <div className="mm-cover">
+        <Sk w={130} h={24} r={7} style={{ margin: '6px auto 12px' }} />
+        <Sk w={150} h={15} r={5} style={{ margin: '0 auto 16px' }} />
+        <div className="mm-stats">
+          <Sk w={76} h={15} r={5} />
+          <Sk w={56} h={15} r={5} />
+          <Sk w={70} h={15} r={5} />
+        </div>
+      </div>
+      <div className="mm-actions">
+        <span className="mm-action">
+          <BookOpen size={20} />
+          成书预览
+        </span>
+        <span className="mm-action">
+          <Printer size={20} />
+          印制成书
+        </span>
+      </div>
+      <h2 className="mm-h2">章节</h2>
+      <ul className="mm-chapters">
+        {['14%', '14%', '14%', '14%', '14%'].map((w, k) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位行，顺序不变
+          <li key={k}>
+            <span className="mm-sk-ch">
+              <Sk w={30} h={30} r="50%" />
+              <div>
+                <Sk w={w} h={17} r={6} style={{ margin: '3px 0 6px' }} />
+                <Sk w={k < 3 ? '86%' : '30%'} h={13} r={5} style={{ margin: '2px 0' }} />
+                {k < 3 && (
+                  <span className="mm-flags">
+                    <Sk w={62} h={20} r={6} />
+                    <Sk w={56} h={20} r={6} />
+                  </span>
+                )}
+              </div>
+              <ChevronRight size={18} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Skeleton>
   );
 }
 

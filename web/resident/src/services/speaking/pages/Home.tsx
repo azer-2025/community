@@ -1,7 +1,7 @@
 import { ChevronRight, Mic, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ErrorState, Loading, Pill, useLoad, useTitle, useToast } from '../../../components';
+import { ErrorState, Pill, Sk, Skeleton, SkText, useLoad, useTitle, useToast } from '../../../components';
 import { isLocked } from '../../../kids/api';
 import { TimeLeft, useKidsClock } from '../../../kids/KidsClock';
 import { KidsSwitch } from '../../../kids/KidsSwitch';
@@ -18,7 +18,7 @@ export default function Home() {
   const [busy, setBusy] = useState(0);
 
   if (error) return <ErrorState message={error} onRetry={reload} />;
-  if (!data) return <Loading />;
+  if (!data) return <HomeSkeleton />;
 
   const start = async (sceneId: number) => {
     setBusy(sceneId);
@@ -119,5 +119,47 @@ function RecentRow({ p }: { p: Practice }) {
       )}
       <ChevronRight size={18} />
     </Link>
+  );
+}
+
+/** 口语首页：麦克风圈、说明、切换照常显示；招呼语、级别一排、场景课两列四张卡（中文名、英文名、两行目标、开始练）画成灰块 */
+function HomeSkeleton() {
+  return (
+    <div className="r-page sp-page">
+      <div className="r-scroll">
+        <div className="kd-kid-head">
+          <span className="sp-hello">
+            <Mic size={30} strokeWidth={1.8} />
+          </span>
+          <Skeleton className="sp-sk-hello">
+            <Sk w="70%" h={21} r={6} />
+          </Skeleton>
+          <p>选一个场景，和英语老师演一段对话</p>
+          <TimeLeft />
+        </div>
+        <KidsSwitch current="speaking" />
+        <h3 className="r-sec-title">我的级别</h3>
+        <Skeleton className="kd-chips sp-levels">
+          {[72, 72, 72, 72, 72, 72, 56].map((w, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位
+            <Sk key={i} w={w} h={36} r={18} />
+          ))}
+        </Skeleton>
+        <h3 className="r-sec-title">场景课</h3>
+        <Skeleton className="sp-scenes">
+          {['44%', '36%', '40%', '32%'].map((w) => (
+            <div key={w} className="sp-scene">
+              <span className="sp-scene-top">
+                <Sk w={w} h={17} r={6} style={{ margin: '4px 0' }} />
+                <Sk w={64} h={22} r={11} />
+              </span>
+              <Sk w="72%" h={13} style={{ marginTop: 3 }} />
+              <SkText widths={['96%', '64%']} size={12} gap={8} style={{ width: '100%', marginTop: 5 }} />
+              <SkText widths={['90%', '20%']} size={13} gap={8} style={{ width: '100%', marginTop: 12 }} />
+            </div>
+          ))}
+        </Skeleton>
+      </div>
+    </div>
   );
 }

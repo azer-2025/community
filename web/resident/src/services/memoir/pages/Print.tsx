@@ -1,7 +1,50 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, getBook, getMeta, requestPrint } from '../api';
+
+/** 书和开本还没回来：书名说明卡（书名、几章几字的一段话）+ 申请表（开本两个选项、印几本、联系人、电话、想说的） */
+function PrintSkeleton() {
+  return (
+    <Skeleton>
+      <div className="mm-hero">
+        <div style={{ flex: 1 }}>
+          <Sk w={130} h={17} r={6} style={{ margin: '3px 0 9px' }} />
+          <Sk w="96%" h={15} r={5} style={{ margin: '4px 0 9px' }} />
+          <Sk w="92%" h={15} r={5} style={{ margin: '0 0 9px' }} />
+          <Sk w="30%" h={15} r={5} style={{ margin: '0 0 4px' }} />
+        </div>
+      </div>
+      <div className="mm-card mm-form">
+        <div>
+          <span>开本</span>
+          <div className="mm-seg">
+            <Sk w="50%" h={44} r={12} style={{ flex: 1 }} />
+            <Sk w="50%" h={44} r={12} style={{ flex: 1 }} />
+          </div>
+        </div>
+        <div>
+          <span>印几本</span>
+          <div className="mm-stepper">
+            <Sk w={40} h={40} r="50%" />
+            <Sk w={20} h={19} r={5} />
+            <Sk w={40} h={40} r="50%" />
+          </div>
+        </div>
+        {['联系人', '电话'].map((k) => (
+          <div key={k}>
+            <span>{k}</span>
+            <Sk w="100%" h={44} r={10} />
+          </div>
+        ))}
+        <div>
+          <span>想说的</span>
+          <Sk w="100%" h={94} r={10} />
+        </div>
+      </div>
+    </Skeleton>
+  );
+}
 
 /** 申请印制成书：一期不接印厂、不在线付款，提交申请后社区工作人员联系确认排版和费用。 */
 export default function Print() {
@@ -44,7 +87,7 @@ export default function Print() {
             }}
           />
         ) : !book || !meta ? (
-          <Loading />
+          <PrintSkeleton />
         ) : (
           <>
             <div className="mm-hero">

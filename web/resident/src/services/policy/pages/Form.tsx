@@ -1,7 +1,7 @@
 import { Download, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, downloadForm, type FormCell, getForm } from '../api';
 import { rise } from '../parts';
 
@@ -14,6 +14,57 @@ const EXTRA_HINT: Record<string, string> = {
   代办人姓名: '本人去办不用填',
   代办人电话: '11 位手机号',
 };
+
+/** 申请表还没回来：固定的说明照常显示 + 一张表格（表名、左列项目名、右列填好的值） */
+function FormSkeleton() {
+  const rows: [string, string][] = [
+    ['44%', '56%'],
+    ['50%', '40%'],
+    ['36%', '62%'],
+    ['48%', '30%'],
+    ['40%', '52%'],
+  ];
+  return (
+    <Skeleton>
+      <p className="po-lead">
+        已用您授权的信息填好，<em>橙色</em>的格子要您自己补。没授权的信息可以先去
+        <Link to={`${BASE}/consent`}>授权管理</Link>勾上。
+      </p>
+      <div className="po-doc">
+        <Sk w="58%" h={17} r={6} style={{ margin: '0 auto 14px' }} />
+        <table>
+          <tbody>
+            {rows.map(([a, b]) => (
+              <tr key={a + b}>
+                <th>
+                  <Sk w="80%" h={12} r={4} style={{ margin: '3px 0' }} />
+                </th>
+                <td>
+                  <Sk w={a} h={12} r={4} style={{ margin: '3px 0' }} />
+                </td>
+                <th>
+                  <Sk w="70%" h={12} r={4} style={{ margin: '3px 0' }} />
+                </th>
+                <td>
+                  <Sk w={b} h={12} r={4} style={{ margin: '3px 0' }} />
+                </td>
+              </tr>
+            ))}
+            <tr>
+              <th>
+                <Sk w="80%" h={12} r={4} style={{ margin: '3px 0' }} />
+              </th>
+              <td colSpan={3}>
+                <Sk w="72%" h={12} r={4} style={{ margin: '3px 0' }} />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <Sk w="86%" h={11} r={4} style={{ marginTop: 12 }} />
+      </div>
+    </Skeleton>
+  );
+}
 
 /** 协助填表（B4-39）：预览用授权信息填好的申请表，补几项临时信息，生成 Word 下载 */
 export default function FormPage() {
@@ -48,7 +99,7 @@ export default function FormPage() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
-          <Loading />
+          <FormSkeleton />
         ) : (
           <>
             <p className="po-lead po-in" style={rise(0)}>

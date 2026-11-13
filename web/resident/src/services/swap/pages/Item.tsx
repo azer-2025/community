@@ -1,7 +1,7 @@
 import { Hand, MapPin, Phone, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import {
   ago,
   chooseWant,
@@ -32,9 +32,7 @@ export default function Item() {
           <ErrorState message={error} onRetry={reload} />
         </div>
       ) : !cur ? (
-        <div className="r-scroll">
-          <Loading />
-        </div>
+        <ItemSkeleton />
       ) : (
         <Body item={cur} onChange={setData} />
       )}
@@ -264,6 +262,43 @@ function Body({ item, onChange }: { item: ItemT; onChange: (i: ItemT) => void })
         ) : (
           <p className="sw-done">{item.status === 'reserved' ? '卖家已经约好人了' : '这件已经不在了'}</p>
         )}
+      </div>
+    </>
+  );
+}
+
+/** 详情：大图、白卡（价钱+状态、标题、分类成色标签、描述、卖家/自提/发布三行、付款说明），底部一个大按钮 */
+function ItemSkeleton() {
+  return (
+    <>
+      <Skeleton className="r-scroll sw-scroll">
+        <div className="sw-sk-gallery">
+          <Sk w="100%" h={220} r={16} />
+        </div>
+        <section className="sw-head">
+          <div className="sw-price-big">
+            <Sk w={72} h={30} r={6} />
+            <Sk w={44} h={22} r={11} />
+          </div>
+          <Sk w="72%" h={19} r={6} style={{ marginTop: 10 }} />
+          <div className="sw-tags">
+            <Sk w={40} h={20} r={6} />
+            <Sk w={48} h={20} r={6} />
+          </div>
+          <SkText widths={['94%', '40%']} size={16} gap={13} style={{ marginTop: 18 }} />
+          <dl className="sw-meta">
+            {['52%', '64%', '30%'].map((w) => (
+              <div key={w} className="sw-sk-meta">
+                <Sk w={30} h={15} />
+                <Sk w={w} h={15} />
+              </div>
+            ))}
+          </dl>
+          <Sk w="66%" h={12} style={{ margin: '14px auto 0' }} />
+        </section>
+      </Skeleton>
+      <div className="sw-bar row">
+        <Sk w="100%" h={44} r={12} />
       </div>
     </>
   );

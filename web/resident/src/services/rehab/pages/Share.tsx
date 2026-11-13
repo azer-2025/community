@@ -1,6 +1,6 @@
 import { Copy, Link2, Send } from 'lucide-react';
 import { useState } from 'react';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { createShare, getShares, revokeShare, type ShareLink, timeText } from '../api';
 
 async function copy(text: string): Promise<boolean> {
@@ -93,7 +93,7 @@ export default function Share() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !list ? (
-          <Loading />
+          <SharesSkeleton />
         ) : list.length === 0 ? (
           <p className="rh-tip">现在没有能打开的链接。</p>
         ) : (
@@ -114,5 +114,22 @@ export default function Share() {
         <p className="rh-note">链接里只有训练记录，没有手机号和住址。不想让人看了随时收回。</p>
       </div>
     </div>
+  );
+}
+
+/** 还有效的链接：白卡里一两行（有效期、链接地址一行，右边「收回」按钮） */
+function SharesSkeleton() {
+  return (
+    <Skeleton>
+      <ul className="rh-shares">
+        <li>
+          <div>
+            <Sk w="52%" h={15} r={5} />
+            <Sk w="88%" h={12} style={{ marginTop: 7 }} />
+          </div>
+          <Sk w={64} h={44} r={12} />
+        </li>
+      </ul>
+    </Skeleton>
   );
 }

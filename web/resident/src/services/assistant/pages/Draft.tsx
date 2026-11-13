@@ -1,7 +1,7 @@
 import { ChevronRight, Mail, MessageCircle, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, createDraft, getDrafts, getMeta } from '../api';
 import { rise } from '../parts';
 
@@ -40,7 +40,7 @@ export default function Draft() {
         {metaError ? (
           <ErrorState message={metaError} onRetry={reloadMeta} />
         ) : !meta ? (
-          <Loading />
+          <DraftSkeleton />
         ) : (
           <>
             <div className="as-seg as-in" style={rise(0)} role="tablist">
@@ -128,5 +128,48 @@ export default function Draft() {
         </Button>
       </div>
     </div>
+  );
+}
+
+/** 起草表单骨架：微信/邮件两段切换、场景七个胶囊、语气三个胶囊、发给谁框、要点大框（字段名照常） */
+function DraftSkeleton() {
+  return (
+    <Skeleton>
+      <div className="as-seg">
+        {[0, 1].map((k) => (
+          <span key={k} className={`as-sk-seg${k === 0 ? ' on' : ''}`}>
+            <Sk w={80} h={15} />
+          </span>
+        ))}
+      </div>
+      <div className="as-form">
+        <div className="as-field">
+          <span>用来做什么</span>
+          <div className="as-chips">
+            {[60, 60, 60, 60, 60, 90, 90].map((w, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位胶囊
+              <Sk key={i} w={w} h={38} r={19} className="as-sk-chip" />
+            ))}
+          </div>
+        </div>
+        <div className="as-field">
+          <span>语气</span>
+          <div className="as-chips">
+            {[60, 60, 60].map((w, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位胶囊
+              <Sk key={i} w={w} h={38} r={19} className="as-sk-chip" />
+            ))}
+          </div>
+        </div>
+        <div className="as-field">
+          <span>发给谁（可不填）</span>
+          <Sk w="100%" h={48} r={14} className="as-sk-soft" />
+        </div>
+        <div className="as-field">
+          <span>要点</span>
+          <Sk w="100%" h={120} r={14} className="as-sk-soft" />
+        </div>
+      </div>
+    </Skeleton>
   );
 }

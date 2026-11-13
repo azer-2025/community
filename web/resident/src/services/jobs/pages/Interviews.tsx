@@ -1,7 +1,7 @@
 import { ChevronRight, MessagesSquare, Play } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, dateText, getInterviews, getJobs, startInterview } from '../api';
 import { rise } from '../parts';
 
@@ -39,6 +39,7 @@ export default function Interviews() {
           <h3>面哪个岗位</h3>
         </div>
         <div className="jb-chips jb-pad">
+          {!jobs && <JobChipsSkeleton />}
           {jobs?.items.map((j) => (
             <button
               key={j.id}
@@ -75,7 +76,7 @@ export default function Interviews() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !list ? (
-          <Loading />
+          <PracticedSkeleton />
         ) : list.items.length === 0 ? (
           <p className="jb-blank">还没练过，选个岗位开始第一场吧。</p>
         ) : (
@@ -112,5 +113,37 @@ export default function Interviews() {
         </Button>
       </div>
     </div>
+  );
+}
+
+/** 练过的面试还没回来：两张记录卡（岗位名和得分、日期和是否练完、箭头） */
+function PracticedSkeleton() {
+  return (
+    <Skeleton className="jb-list">
+      {[72, 96].map((w) => (
+        <div key={w} className="jb-card">
+          <span className="jb-card-top">
+            <Sk w={w} h={17} style={{ margin: '3px 0' }} />
+            <Sk w={50} h={15} className="jb-sk-t" style={{ margin: '4px 0' }} />
+          </span>
+          <span className="jb-meta">
+            <Sk w={150} h={13} />
+            <Sk w={17} h={17} r={4} className="jb-go" />
+          </span>
+        </div>
+      ))}
+    </Skeleton>
+  );
+}
+
+/** 楼里的岗位还没回来：几个岗位名胶囊（两行） */
+function JobChipsSkeleton() {
+  return (
+    <Skeleton className="jb-sk-chips wrap">
+      {[56, 86, 72, 86, 70, 56].map((w, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: 固定的岗位胶囊
+        <Sk key={i} w={w} h={38} r={19} className="jb-sk-chip" />
+      ))}
+    </Skeleton>
   );
 }

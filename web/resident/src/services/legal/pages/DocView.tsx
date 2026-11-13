@@ -1,7 +1,35 @@
 import { Copy, Download, Trash2 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { BASE, dayText, deleteDoc, getDoc } from '../api';
+
+/** 文书还没回来：起草日期 + AI 生成标签、全文纸（标题、几段正文、签名几行）、复制/下载按钮 */
+function DocSkeleton() {
+  return (
+    <Skeleton>
+      <div className="lg-doc-meta">
+        <Sk w={84} h={13} r={5} style={{ margin: '3px 0' }} />
+        <Sk w={52} h={18} r={6} />
+      </div>
+      <div className="lg-doc">
+        <SkText
+          widths={['14%', 0, '90%', '58%', '94%', '30%', '62%', 0, '42%', '36%', '52%']}
+          size={15}
+          gap={12}
+          style={{ paddingTop: 6 }}
+        />
+      </div>
+      <div className="lg-doc-btns">
+        <Button kind="ghost" disabled>
+          <Copy size={18} /> 复制
+        </Button>
+        <Button disabled>
+          <Download size={18} /> 下载
+        </Button>
+      </div>
+    </Skeleton>
+  );
+}
 
 /** 文书全文：复制、下载成 txt；可以删掉。 */
 export default function DocView() {
@@ -53,7 +81,7 @@ export default function DocView() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !d ? (
-          <Loading />
+          <DocSkeleton />
         ) : (
           <>
             <div className="lg-doc-meta">

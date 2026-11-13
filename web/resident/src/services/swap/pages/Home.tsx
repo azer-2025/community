@@ -1,7 +1,7 @@
 import { Camera, Search, UserRound, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Empty, ErrorState, Loading, NavBar, useLoad } from '../../../components';
+import { Button, Empty, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
 import { BASE, type Brief, getMeta, listItems } from '../api';
 import { Masonry } from '../parts';
 
@@ -106,6 +106,14 @@ export default function Home() {
             <button type="button" aria-pressed={free} className="free" onClick={() => setFree((f) => !f)}>
               免费送
             </button>
+            {!meta && (
+              <Skeleton className="sw-sk-chips">
+                {[42, 42, 42, 56].map((w, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位
+                  <Sk key={i} w={w + 28} h={32} r={16} />
+                ))}
+              </Skeleton>
+            )}
             {meta &&
               Object.entries(meta.categories).map(([k, v]) => (
                 <button
@@ -123,7 +131,7 @@ export default function Home() {
         {error ? (
           <ErrorState message={error} onRetry={() => setTick((t) => t + 1)} />
         ) : !items ? (
-          <Loading variant="grid" />
+          <HomeSkeleton />
         ) : items.length === 0 ? (
           <Empty>{q || category || free ? '没找到合适的，换个条件看看' : '小区里还没人发闲置，来发第一件吧'}</Empty>
         ) : (
@@ -144,5 +152,38 @@ export default function Home() {
         拍照发闲置
       </Link>
     </div>
+  );
+}
+
+/** 两列瀑布流：每张卡方形封面 + 标题一行 + 价钱成色 + 楼栋卖家，左右列封面高矮错开 */
+function HomeSkeleton() {
+  const cols = [
+    [1, 1, 1],
+    [1, 1, 1],
+  ];
+  return (
+    <Skeleton className="sw-grid">
+      {cols.map((col, c) => (
+        <div key={c === 0 ? 'l' : 'r'} className="sw-col">
+          {col.map((r, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位卡
+            <div key={i} className="sw-card">
+              <Sk w="100%" r={0} style={{ aspectRatio: `1 / ${r}` }} />
+              <div className="sw-card-body">
+                <Sk w={['70%', '56%', '78%'][i]} h={16} r={5} style={{ margin: '3px 0 5px' }} />
+                <div className="sw-card-row">
+                  <Sk w={46} h={20} r={5} />
+                  <Sk w={34} h={11} />
+                </div>
+                <div className="sw-card-foot">
+                  <Sk w="58%" h={11} />
+                  <Sk w={44} h={11} />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ))}
+    </Skeleton>
   );
 }

@@ -1,9 +1,65 @@
 import { Info, MessageSquareQuote } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, useLoad } from '../../../components';
+import { ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
 import { getCompare, minutesText, rmb } from '../api';
 import { CatIcon, Stars } from '../look';
+
+/** 比价还没回来：统一价说明、价目卡（几行服务：图标、名字、时长和每小时价、价格）、服务商卡（名次、名字、评分、完成单数和好评率、两条评价） */
+function CompareSkeleton() {
+  return (
+    <Skeleton>
+      <div className="lf-note">
+        <Info size={16} />
+        <span>同一项服务谁来做都是平台统一价。下单后系统按评分和忙闲派单，不能指定哪一家。</span>
+      </div>
+      <div className="lf-st">价目</div>
+      <div className="r-card lf-table">
+        {['46%', '30%'].map((w) => (
+          <div key={w} className="lf-row">
+            <Sk w={36} h={36} r={12} />
+            <span className="lf-t">
+              <Sk w={w} h={17} r={6} style={{ margin: '3px 0' }} />
+              <Sk w="70%" h={13} r={5} style={{ margin: '2px 0' }} />
+            </span>
+            <span className="lf-p">
+              <Sk w={34} h={12} r={4} style={{ marginBottom: 4 }} />
+              <Sk w={52} h={20} r={6} />
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="lf-st">可能来的服务商 · 按评分排</div>
+      {[3, 1].map((n) => (
+        <div key={n} className="r-card lf-prov">
+          <div className="lf-prov-h">
+            <Sk w={22} h={22} r={11} />
+            <Sk w={72} h={17} r={6} style={{ margin: '3px 0' }} />
+            <Sk w={40} h={15} r={5} style={{ marginLeft: 'auto' }} />
+          </div>
+          <div className="lf-prov-kv">
+            {[0, 1].map((k) => (
+              <span key={k}>
+                <Sk w={40} h={17} r={6} style={{ margin: '3px 0' }} />
+                <Sk w={64} h={12} r={4} style={{ margin: '2px 0' }} />
+              </span>
+            ))}
+          </div>
+          {Array.from({ length: n }, (_, k) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位行，顺序不变
+            <div key={k} className="lf-review">
+              <Sk w={14} h={14} r={4} style={{ marginTop: 2 }} />
+              <span>
+                <Sk w={90} h={13} r={5} style={{ margin: '2px 0 5px' }} />
+                <Sk w={110} h={12} r={4} />
+              </span>
+            </div>
+          ))}
+        </div>
+      ))}
+    </Skeleton>
+  );
+}
 
 /**
  * 比一比（B3-38、B5-40）：平台统一价，同一品类每项服务的价格、时长、每小时折算价；能接单的服务商按评分排，
@@ -20,7 +76,7 @@ export default function Compare() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
-          <Loading />
+          <CompareSkeleton />
         ) : (
           <>
             <div className="lf-note">

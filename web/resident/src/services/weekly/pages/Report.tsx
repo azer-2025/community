@@ -1,7 +1,7 @@
 import { BookHeart, BookOpen, Clock, MapPin, Mic, PenLine, Phone, Sparkles } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, Pill, useLoad } from '../../../components';
+import { ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { getReport, type Org } from '../api';
 
 const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'];
@@ -21,13 +21,7 @@ export default function ReportPage() {
         <ErrorState message={error} onRetry={reload} />
       </div>
     );
-  if (!r)
-    return (
-      <div className="r-page">
-        <NavBar title="学情周报" />
-        <Loading />
-      </div>
-    );
+  if (!r) return <ReportSkeleton />;
   const d = r.data;
   const max = Math.max(30, ...d.minutes);
 
@@ -191,6 +185,50 @@ function OrgCard({ o }: { o: Org }) {
           打电话问问 {o.phone}
         </a>
       )}
+    </div>
+  );
+}
+
+/** 周报的骨架：时长卡（日期、大数字、7 根柱子、说明）、AI 点评卡（标签、四行点评、建议两条）、「这周学了什么」四格 */
+function ReportSkeleton() {
+  return (
+    <div className="r-page wk-page">
+      <NavBar title="学情周报" />
+      <Skeleton className="r-scroll">
+        <div className="r-card wk-top">
+          <Sk w={110} h={13} />
+          <div className="wk-total wk-sk-row">
+            <Sk w={72} h={40} r={8} className="wk-sk-tint" />
+            <Sk w={110} h={15} />
+          </div>
+          <div className="wk-bars">
+            {[62, 30, 48, 44, 4, 36, 56].map((h, i) => (
+              <span key={WEEKDAYS[i]} className="wk-bar">
+                <Sk w="70%" h={`${h}%`} r="6px 6px 3px 3px" className="wk-sk-tint" />
+                <small>{WEEKDAYS[i]}</small>
+              </span>
+            ))}
+          </div>
+          <Sk w="76%" h={12} />
+        </div>
+        <div className="r-card wk-comment">
+          <Sk w={70} h={20} r={6} className="wk-sk-ai" />
+          <SkText widths={['96%', '92%', '98%', '60%']} size={16} gap={14} style={{ justifySelf: 'stretch' }} />
+          <Sk w={120} h={17} />
+          <SkText widths={['94%', '70%', '90%']} size={15} gap={11} style={{ justifySelf: 'stretch' }} />
+        </div>
+        <h3 className="r-sec-title">这周学了什么</h3>
+        <div className="wk-cards">
+          {['#3a6fd8', '#14a37f', '#d0631f', '#7c4ddb'].map((c) => (
+            <div key={c} className="wk-card">
+              <Sk w={84} h={17} style={{ background: `color-mix(in srgb, ${c} 16%, transparent)` }} />
+              <Sk w={70} h={20} r={6} />
+              <Sk w={96} h={20} r={6} />
+              <Sk w="90%" h={13} />
+            </div>
+          ))}
+        </div>
+      </Skeleton>
     </div>
   );
 }

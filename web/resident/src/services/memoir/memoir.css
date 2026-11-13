@@ -772,3 +772,25 @@
   text-align: center;
   font-size: var(--fs-h1);
 }
+
+/* 骨架屏（每页自己的骨架，见 components/Skeleton.tsx） */
+.mm-sk-ch {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) 0;
+  color: var(--label3);
+}
+.mm-sk-ch > div {
+  flex: 1;
+  min-width: 0;
+}
+.mm-sk-text {
+  margin-top: var(--sp-3);
+  padding: 16px 12px;
+  border-radius: 12px;
+  background: var(--mm-paper);
+}
+.mm-front i.sk {
+  background: rgba(120, 120, 128, 0.12);
+}

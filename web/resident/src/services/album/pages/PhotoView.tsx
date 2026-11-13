@@ -1,7 +1,7 @@
 import { ChevronLeft, Palette, Sparkles, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, useLoad, useTitle, useToast } from '../../../components';
+import { Button, ErrorState, Spinner, useLoad, useTitle, useToast } from '../../../components';
 import { deletePhoto, FIX_NAMES, type FixKind, formatSize, formatTime, getPhoto } from '../api';
 import { Sheet } from '../sheet';
 import { FixSheet } from './FixSheet';
@@ -43,7 +43,7 @@ export default function PhotoView() {
         </button>
       </header>
       {error && <ErrorState message={error} onRetry={reload} />}
-      {!error && !photo && <Loading variant="spinner" />}
+      {!error && !photo && <Spinner />}
       {photo && (
         <>
           <div className="album-view-img">

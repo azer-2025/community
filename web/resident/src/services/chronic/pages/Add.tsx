@@ -1,7 +1,7 @@
 import { Camera, CircleCheck, Phone, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import {
   addReading,
   BASE,
@@ -170,7 +170,7 @@ export default function Add() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !rules ? (
-          <Loading />
+          <AddSkeleton kind={kind} />
         ) : (
           <>
             {source === 'photo' && (
@@ -239,5 +239,51 @@ export default function Add() {
         </Button>
       </div>
     </div>
+  );
+}
+
+/** 一个输入项的骨架：标题照常，输入框灰一块 */
+function SkField({ label }: { label: string }) {
+  return (
+    <div className="cr-field">
+      <span>{label}</span>
+      <Sk w="100%" h={44} r={12} />
+    </div>
+  );
+}
+
+/** 记一笔骨架：按当前指标画表单卡（血压三个数 / 血糖一个数 + 测量时机三个胶囊 / 心率、体重一个数），单位一行，测量时间、备注两项（各项标题照常显示） */
+function AddSkeleton({ kind }: { kind: Kind }) {
+  return (
+    <Skeleton>
+      <section className="r-card cr-form">
+        {kind === 'bp' && (
+          <>
+            <SkField label="高压（收缩压）" />
+            <SkField label="低压（舒张压）" />
+            <SkField label="脉搏（可不填）" />
+          </>
+        )}
+        {kind === 'glucose' && (
+          <>
+            <SkField label="血糖" />
+            <div className="cr-field">
+              <span>什么时候测的</span>
+              <div className="cr-chips">
+                {[62, 110, 62].map((w, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位块
+                  <Sk key={i} w={w} h={36} r={18} />
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+        {kind === 'hr' && <SkField label="心率" />}
+        {kind === 'weight' && <SkField label="体重" />}
+        <p className="cr-unit">单位：{KIND_UNITS[kind]}</p>
+        <SkField label="测量时间" />
+        <SkField label="备注（可不填）" />
+      </section>
+    </Skeleton>
   );
 }

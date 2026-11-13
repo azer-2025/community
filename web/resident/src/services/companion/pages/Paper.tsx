@@ -1,6 +1,6 @@
 import { Pause, Play } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Button, ErrorState, Loading, NavBar, useLoad } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { getPaper } from '../api';
 import { speak, stopSpeaking } from '../voice';
 
@@ -29,7 +29,7 @@ export default function Paper() {
         ) : !data ? (
           <>
             <p className="cp-wait">正在给您准备今天的报，稍等几秒…</p>
-            <Loading />
+            <PaperSkeleton />
           </>
         ) : (
           <>
@@ -53,5 +53,25 @@ export default function Paper() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 读报骨架：日期 + 标签一行、「念给我听」大按钮、白底报纸卡（三段大字正文） */
+function PaperSkeleton() {
+  return (
+    <Skeleton now>
+      <div className="cp-paper-head">
+        <Sk w={128} h={17} />
+        <Sk w={56} h={18} r={6} />
+      </div>
+      <div className="cp-play">
+        <Sk w="100%" h={60} r={12} />
+      </div>
+      <article className="cp-paper">
+        <SkText widths={['100%', '96%', '100%', '62%']} size={22} gap={18} />
+        <SkText widths={['98%', '100%', '44%']} size={22} gap={18} style={{ marginTop: 30 }} />
+        <SkText widths={['100%', '92%', '70%']} size={22} gap={18} style={{ marginTop: 30 }} />
+      </article>
+    </Skeleton>
   );
 }

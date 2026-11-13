@@ -1,7 +1,7 @@
 import { Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import {
   BASE,
   cnToday,
@@ -48,7 +48,13 @@ export default function Edit() {
     return (
       <div className="r-page as-page">
         <NavBar title={title} />
-        <Loading />
+        <EditSkeleton full={!!id} />
+        <div className="as-bar">
+          <Button kind="ghost" disabled>
+            取消
+          </Button>
+          <Button disabled>保存</Button>
+        </div>
       </div>
     );
   return <Form meta={meta} item={item} />;
@@ -215,5 +221,62 @@ function Form({ meta, item }: { meta: Meta; item: Item | null }) {
         </Button>
       </div>
     </div>
+  );
+}
+
+/**
+ * 表单骨架：日程/提醒/待办三段切换、一行说明、标题框、哪天和几点两个框、备注大框（字段名照常）。
+ * 修改已有事项时多半定了几点，真实表单会多出「到几点结束」和「什么时候提醒」一排胶囊，骨架也画上。
+ */
+function EditSkeleton({ full }: { full: boolean }) {
+  return (
+    <Skeleton className="r-scroll as-scroll">
+      <div className="as-seg">
+        {[0, 1, 2].map((k) => (
+          <span key={k} className={`as-sk-seg${k === 0 ? ' on' : ''}`}>
+            <Sk w={32} h={15} />
+          </span>
+        ))}
+      </div>
+      <Sk w={250} h={13} style={{ margin: '14px 20px 0' }} />
+      <div className="as-form">
+        <div className="as-field">
+          <span>标题</span>
+          <Sk w="100%" h={48} r={14} className="as-sk-soft" />
+        </div>
+        <div className="as-row2">
+          <div className="as-field">
+            <span>哪天</span>
+            <Sk w="100%" h={48} r={14} className="as-sk-soft" />
+          </div>
+          <div className="as-field">
+            <span>几点</span>
+            <Sk w="100%" h={48} r={14} className="as-sk-soft" />
+          </div>
+        </div>
+        {full && (
+          <>
+            <div className="as-field">
+              <span>到几点结束（可不选）</span>
+              <Sk w="100%" h={48} r={14} className="as-sk-soft" />
+            </div>
+            <div className="as-field">
+              <span>什么时候提醒</span>
+              <div className="as-chips">
+                {[60, 108, 118, 120, 108, 94, 74].map((w, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位胶囊
+                  <Sk key={i} w={w} h={38} r={19} className="as-sk-chip" />
+                ))}
+              </div>
+              <Sk w={180} h={13} />
+            </div>
+          </>
+        )}
+        <div className="as-field">
+          <span>备注（可不填）</span>
+          <Sk w="100%" h={120} r={14} className="as-sk-soft" />
+        </div>
+      </div>
+    </Skeleton>
   );
 }

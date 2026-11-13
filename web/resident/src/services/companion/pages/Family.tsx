@@ -1,7 +1,7 @@
 import { BellRing, Check, Mic, Send, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Empty, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, Empty, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { getHome, getReport, getSent, leaveMessage, MOOD_TONE, type Mood, timeText } from '../api';
 import { type Clip, canRecord, useRecorder } from '../voice';
 
@@ -28,7 +28,7 @@ export default function Family() {
       <NavBar title={elder ? `看看${elder.name}` : '家属看看'} />
       <div className="r-scroll">
         {!home ? (
-          <Loading />
+          <FamilySkeleton />
         ) : !elder ? (
           <Empty>
             没有能照看的老人
@@ -63,7 +63,7 @@ export default function Family() {
 function ReportCard({ elderId }: { elderId: number }) {
   const [r, reload, error] = useLoad(() => getReport(elderId), [elderId]);
   if (error) return <ErrorState message={error} onRetry={reload} />;
-  if (!r) return <Loading />;
+  if (!r) return <ReportSkeleton />;
   const top = Math.max(1, ...r.days.map((d) => d.talks));
   return (
     <section className="cp-card">
@@ -182,7 +182,7 @@ function Leave({ elderId, name, max }: { elderId: number; name: string; max: num
       {error ? (
         <ErrorState message={error} onRetry={reload} />
       ) : !sent ? (
-        <Loading />
+        <SentSkeleton />
       ) : sent.length === 0 ? (
         <p className="cp-muted">还没留过</p>
       ) : (
@@ -205,5 +205,88 @@ function Leave({ elderId, name, max }: { elderId: number; name: string; max: num
         </ul>
       )}
     </section>
+  );
+}
+
+const BAR_H = ['46%', '72%', '30%', '88%', '58%', '40%', '66%'];
+
+/** 情绪周报卡里的内容（标题行、7 根柱子 + 星期、图例 4 项、说明一行）；整页骨架和单独等周报时各用一份外框 */
+function ReportBody() {
+  return (
+    <>
+      <div className="cp-card-h">
+        <Sk w={128} h={18} />
+        <Sk w={64} h={14} />
+      </div>
+      <div className="cp-bars">
+        {BAR_H.map((h, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位块
+          <div key={i} className="cp-bar">
+            <Sk w="100%" h={h} r={6} style={{ maxWidth: 28 }} />
+            <Sk w={12} h={12} r={3} />
+          </div>
+        ))}
+      </div>
+      <div className="cp-legend">
+        {[0, 1, 2, 3].map((i) => (
+          <Sk key={i} w={52} h={14} />
+        ))}
+      </div>
+      <SkText widths={['74%']} size={14} style={{ marginTop: 'var(--sp-2)' }} />
+    </>
+  );
+}
+
+/** 换老人后单独等情绪周报：一张周报卡 */
+function ReportSkeleton() {
+  return (
+    <Skeleton className="cp-card">
+      <ReportBody />
+    </Skeleton>
+  );
+}
+
+/** 「我留过的话」两条：一行话 + 时间·听没听 */
+function SentRows() {
+  return (
+    <div className="cp-sent">
+      {['72%', '48%'].map((w) => (
+        <div key={w} className="cp-sk-sent">
+          <Sk w={w} h={16} />
+          <Sk w={120} h={13} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SentSkeleton() {
+  return (
+    <Skeleton>
+      <SentRows />
+    </Skeleton>
+  );
+}
+
+/** 家属看看整页骨架：情绪周报卡 + 留言卡（输入框、录语音按钮、发送按钮、我留过的话两条） */
+function FamilySkeleton() {
+  return (
+    <Skeleton>
+      <section className="cp-card">
+        <ReportBody />
+      </section>
+      <section className="cp-card">
+        <div className="cp-card-h">
+          <Sk w={120} h={18} />
+        </div>
+        <Sk w="100%" h={98} r={12} style={{ marginTop: 'var(--sp-2)' }} />
+        <Sk w="100%" h={52} r={32} style={{ margin: 'var(--sp-3) 0' }} />
+        <Sk w="100%" h={48} r={12} />
+        <h4 className="cp-h4">
+          <Sk w={80} h={16} />
+        </h4>
+        <SentRows />
+      </section>
+    </Skeleton>
   );
 }

@@ -1,7 +1,7 @@
 import { Brush, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { isLocked } from '../../../kids/api';
 import { useKidsClock } from '../../../kids/KidsClock';
 import { answer, type Book, deleteBook, getBook, redraw } from '../api';
@@ -40,7 +40,7 @@ export default function BookPage() {
   }, [making, id]);
 
   if (error) return <ErrorState message={error} onRetry={reload} />;
-  if (!b) return <Loading />;
+  if (!b) return <BookSkeleton />;
 
   const fail = (e: unknown) => {
     if (isLocked(e)) refresh();
@@ -134,6 +134,32 @@ export default function BookPage() {
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+/** 读绘本：方形插图、三行大字故事、读给我听/自动读两个按钮、翻页（左右圆钮 + 页点） */
+function BookSkeleton() {
+  return (
+    <div className="r-page pb-page-root">
+      <NavBar title="绘本" />
+      <Skeleton className="r-scroll">
+        <div className="pb-reader">
+          <div className="pb-page">
+            <Sk w="100%" r={20} style={{ aspectRatio: '1' }} />
+            <SkText widths={['96%', '90%', '54%']} size={20} gap={15} style={{ padding: '4px 0' }} />
+            <div className="pb-tools">
+              <Sk w={118} h={40} r={20} />
+              <Sk w={132} h={40} r={20} />
+            </div>
+          </div>
+          <div className="pb-nav">
+            <Sk w={48} h={48} r="50%" />
+            <Sk w={110} h={8} r={4} />
+            <Sk w={48} h={48} r="50%" />
+          </div>
+        </div>
+      </Skeleton>
     </div>
   );
 }

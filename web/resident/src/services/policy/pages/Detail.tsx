@@ -1,7 +1,7 @@
 import { Check, ExternalLink, FileText, MapPin, NotebookPen, Phone, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import {
   type Application,
   BASE,
@@ -30,7 +30,7 @@ export default function Detail() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
-          <Loading />
+          <DetailSkeleton />
         ) : (
           <Body p={data} proxy={proxy} setProxy={setProxy} reload={reload} />
         )}
@@ -65,6 +65,37 @@ export default function Detail() {
         />
       )}
     </div>
+  );
+}
+
+/** 详情还没回来：头卡（结果胶囊 + 主题地区、两行政策名、金额、两行简介）+「能领什么」几行正文 +「对照条件」逐条（圆标 + 条件 + 我的情况） */
+function DetailSkeleton() {
+  return (
+    <Skeleton>
+      <div className="po-head">
+        <div className="po-head-k">
+          <Sk w={76} h={22} r={11} />
+          <Sk w={84} h={13} r={5} />
+        </div>
+        <SkText widths={['88%', '42%']} size={23} gap={8} style={{ marginTop: 14 }} />
+        <Sk w={120} h={17} r={6} style={{ margin: '10px 0 4px' }} />
+        <SkText widths={['94%', '56%']} size={15} gap={8} style={{ marginTop: 10 }} />
+      </div>
+      <section className="po-blk">
+        <h3>能领什么</h3>
+        <SkText widths={['96%', '90%', '94%', '88%', '62%']} size={15} gap={10} style={{ paddingTop: 4 }} />
+        <Sk w="80%" h={13} r={5} style={{ marginTop: 14 }} />
+      </section>
+      <section className="po-blk">
+        <h3>对照条件</h3>
+        {['40%', '52%', '34%'].map((w) => (
+          <div key={w} className="po-cond">
+            <Sk w={22} h={22} r="50%" />
+            <SkText widths={[w, '58%']} size={14} gap={8} style={{ flex: 1, paddingTop: 2 }} />
+          </div>
+        ))}
+      </section>
+    </Skeleton>
   );
 }
 

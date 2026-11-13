@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Empty, ErrorState, Loading, NavBar, useLoad } from '../../../components';
+import { Empty, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
 import { listWorks, type WorkKind } from '../api';
 import { WorkThumb } from '../parts';
 
@@ -43,7 +43,7 @@ export default function Works() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
-          <Loading variant="grid" />
+          <WorksSkeleton />
         ) : data.items.length === 0 ? (
           <Empty>还没有作品</Empty>
         ) : (
@@ -70,5 +70,17 @@ export default function Works() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 作品列表还没回来：筛选标签照常，下面三列方图铺满一屏（五行） */
+function WorksSkeleton() {
+  return (
+    <Skeleton className="dr-grid">
+      {Array.from({ length: 15 }, (_, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位方块
+        <Sk key={i} w="100%" r={12} className="dr-sk-square" />
+      ))}
+    </Skeleton>
   );
 }

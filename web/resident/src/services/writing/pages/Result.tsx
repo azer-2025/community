@@ -1,7 +1,7 @@
 import { Camera, Copy, RotateCcw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { BASE, copyText, deleteRecord, getRecord, type Rec, timeText } from '../api';
 import { rise } from '../parts';
 
@@ -38,8 +38,23 @@ export default function Result() {
     <div className="r-page wr-page">
       <NavBar title={rec ? rec.mode_name : '结果'} />
       <div className="r-scroll wr-scroll">
-        {error ? <ErrorState message={error} onRetry={reload} /> : !rec ? <Loading /> : <Body rec={rec} />}
+        {error ? <ErrorState message={error} onRetry={reload} /> : !rec ? <ResultSkeleton /> : <Body rec={rec} />}
       </div>
+      {!rec && !error && (
+        <div className="wr-bar">
+          <Button kind="ghost" disabled aria-label="删除">
+            <Trash2 size={18} />
+          </Button>
+          <Button kind="ghost" disabled>
+            <RotateCcw size={17} />
+            再来一次
+          </Button>
+          <Button disabled>
+            <Copy size={18} />
+            复制
+          </Button>
+        </div>
+      )}
       {rec && (
         <div className="wr-bar">
           <Button kind="ghost" onClick={remove} loading={busy} aria-label="删除">
@@ -131,5 +146,32 @@ function Body({ rec }: { rec: Rec }) {
         复制的文字末尾会带「（内容由 AI 生成）」。
       </p>
     </>
+  );
+}
+
+/** 结果页的骨架：标签、时间、用量一行，结果框（「写好的」+ AI 标识、分段的正文十来行），「原文」小标题和三行原文，说明两行 */
+function ResultSkeleton() {
+  return (
+    <Skeleton>
+      <div className="wr-meta wr-head">
+        <Sk w={64} h={22} r={11} className="wr-sk-tint" />
+        <Sk w={80} h={13} />
+        <Sk w={70} h={13} />
+      </div>
+      <div className="wr-out">
+        <div className="wr-out-head">
+          <Sk w={46} h={15} />
+          <Sk w={64} h={22} r={11} className="wr-sk-white" />
+        </div>
+        <SkText widths={['30%', 0, '96%', '90%', '98%', 0, '94%', '92%', '20%', 0, '40%', '22%']} size={16} gap={14} />
+      </div>
+      <div className="wr-sec">
+        <Sk w={70} h={17} />
+      </div>
+      <div className="wr-out wr-src">
+        <SkText widths={['94%', '88%', '40%']} size={16} gap={14} />
+      </div>
+      <SkText widths={['92%', '60%']} size={13} gap={8} style={{ margin: '16px 20px 0' }} />
+    </Skeleton>
   );
 }

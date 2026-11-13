@@ -1,9 +1,9 @@
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, useLoad } from '../../../components';
+import { ErrorState, NavBar, Skeleton, useLoad } from '../../../components';
 import { addDays, BASE, byTime, cnToday, dayLabel, getRange, type Item, weekday } from '../api';
-import { ItemRow, rise } from '../parts';
+import { ItemRow, ItemRowSk, rise } from '../parts';
 
 const HEAD = ['一', '二', '三', '四', '五', '六', '日'];
 
@@ -120,7 +120,7 @@ export default function Calendar() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
-          <Loading />
+          <CalendarSkeleton />
         ) : list.length ? (
           <div className="as-list" key={picked}>
             {list.map((it, k) => (
@@ -134,5 +134,15 @@ export default function Calendar() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 日历下面那一天的事项骨架（周/月格子、日期标题不等数据照常）：两条事项卡，小圆点 + 标题 + 类型时间 + 备注 */
+function CalendarSkeleton() {
+  return (
+    <Skeleton className="as-list">
+      <ItemRowSk title="56%" note="34%" />
+      <ItemRowSk title="40%" note="44%" />
+    </Skeleton>
   );
 }

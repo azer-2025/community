@@ -164,3 +164,25 @@
   gap: 6px;
   align-items: center;
 }
+
+/* 骨架屏（每页自己的骨架，灰块 .sk 是公共样式）：浅蓝跟本服务的 --kd-tint 走 */
+.sk.wk-sk-tint {
+  background: var(--kd-tint);
+}
+.sk.wk-sk-ai {
+  background: #f1ecff;
+}
+.wk-sk-col {
+  display: grid;
+  gap: 8px;
+}
+.wk-sk-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+/* 柱子在真实页面是 .wk-bar i，骨架的灰块也是 <i>，这里不让它变成蓝柱子 */
+.wk-bar i.sk {
+  width: 70%;
+  background: var(--kd-tint);
+}

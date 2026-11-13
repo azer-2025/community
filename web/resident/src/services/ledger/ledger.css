@@ -479,3 +479,13 @@
   font-size: var(--fs-sub);
   color: var(--label2);
 }
+
+/* 骨架屏（每页自己的骨架，见 components/Skeleton.tsx） */
+.lg-sk-amt {
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+}
+.lg-sk-seg {
+  margin: var(--sp-3) var(--sp-4) 0;
+}

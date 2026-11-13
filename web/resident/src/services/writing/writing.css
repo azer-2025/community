@@ -587,3 +587,11 @@ button.wr-card:active {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* 骨架屏（每页自己的骨架，灰块 .sk 是公共样式）：紫色标签、拍照按钮用浅紫，结果框里的 AI 标识用白 */
+.sk.wr-sk-tint {
+  background: var(--wr-t);
+}
+.sk.wr-sk-white {
+  background: #fff;
+}

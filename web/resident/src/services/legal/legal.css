@@ -454,3 +454,13 @@
     transition: none;
   }
 }
+
+/* 骨架屏（每页自己的骨架，见 components/Skeleton.tsx） */
+.lg-hero.lg-sk-hero {
+  background: var(--fill);
+  color: var(--label2);
+}
+.lg-bubble.lg-sk-me {
+  width: 72%;
+  background: var(--lg-t);
+}

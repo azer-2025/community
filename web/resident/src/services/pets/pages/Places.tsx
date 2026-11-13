@@ -1,7 +1,7 @@
 import { PawPrint, Phone } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Empty, ErrorState, Loading, NavBar, Pill, useLoad } from '../../../components';
+import { Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
 import { distanceText, getPlaces } from '../api';
 
 const TABS = [
@@ -29,7 +29,7 @@ export default function Places() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !list ? (
-          <Loading />
+          <PlacesSkeleton />
         ) : shown.length === 0 ? (
           <Empty>附近还没有登记这类店</Empty>
         ) : (
@@ -72,5 +72,28 @@ export default function Places() {
         <p className="pt-note">店来自「社区 → 附近」的商家，宠物医院夜里急诊请先打电话确认。</p>
       </div>
     </div>
+  );
+}
+
+/** 店铺列表：每行封面图、店名、距离地标、营业时间、两三个标签，右边电话 */
+function PlacesSkeleton() {
+  return (
+    <Skeleton className="pt-list">
+      {['52%', '44%', '60%', '48%'].map((w) => (
+        <div key={w} className="pt-row">
+          <Sk w={52} h={52} r={12} />
+          <div className="pt-row-main">
+            <Sk w={w} h={16} r={5} />
+            <Sk w="58%" h={12} style={{ marginTop: 7 }} />
+            <Sk w="40%" h={12} style={{ marginTop: 6 }} />
+            <div style={{ display: 'flex', gap: 4, marginTop: 7 }}>
+              <Sk w={60} h={20} r={10} />
+              <Sk w={64} h={20} r={10} />
+            </div>
+          </div>
+          <Sk w={20} h={20} r={6} style={{ margin: '0 12px' }} />
+        </div>
+      ))}
+    </Skeleton>
   );
 }

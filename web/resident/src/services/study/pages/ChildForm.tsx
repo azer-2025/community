@@ -1,7 +1,7 @@
 import { Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { createChild, getChildren } from '../api';
 
 /** 给孩子建档案（B2-51、B2-52）：只记称呼、年级、每天时长，家长单独同意儿童个人信息处理规则。 */
@@ -15,13 +15,16 @@ export default function ChildForm() {
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  if (error || !data)
+  if (error)
     return (
       <div className="r-page">
         <NavBar title="给孩子建档案" />
-        <div className="r-scroll">{error ? <ErrorState message={error} onRetry={reload} /> : <Loading />}</div>
+        <div className="r-scroll">
+          <ErrorState message={error} onRetry={reload} />
+        </div>
       </div>
     );
+  if (!data) return <ChildFormSkeleton />;
   const m = data.minutes;
   const value = minutes ?? m.default;
   const ready = nickname.trim() && grade && consent;
@@ -107,6 +110,43 @@ export default function ChildForm() {
       </div>
       <div className="st-bar">
         <Button block onClick={submit} disabled={!ready} loading={busy}>
+          建好档案
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** 建档案表单的骨架：几个小标题照常，称呼输入框、九个年级（三列三行）、时长加减器（两个按钮、中间分钟数）、同意规则卡换成灰块，底部按钮照常（还不能点） */
+function ChildFormSkeleton() {
+  return (
+    <div className="r-page">
+      <NavBar title="给孩子建档案" />
+      <Skeleton className="r-scroll st-form">
+        <span className="st-label">怎么称呼孩子</span>
+        <Sk w="100%" h={48} r={12} className="st-sk-card" />
+        <Sk w={230} h={13} style={{ marginTop: 12 }} />
+        <span className="st-label">年级</span>
+        <div className="st-grades">
+          {[...'123456789'].map((k) => (
+            <Sk key={k} w="100%" h={44} r={12} className="st-sk-card" />
+          ))}
+        </div>
+        <span className="st-label">每天最多用多久</span>
+        <div className="st-stepper">
+          <Sk w={44} h={44} r={8} />
+          <Sk w={76} h={24} r={6} />
+          <Sk w={44} h={44} r={8} />
+        </div>
+        <SkText widths={['96%', '70%']} size={13} gap={7} style={{ marginTop: 12 }} />
+        <div className="r-card st-consent">
+          <Sk w={150} h={15} />
+          <SkText widths={['94%', '88%', '96%', '72%', '90%', '84%']} size={13} gap={8} style={{ margin: '14px 0' }} />
+          <Sk w={250} h={15} />
+        </div>
+      </Skeleton>
+      <div className="st-bar">
+        <Button block disabled>
           建好档案
         </Button>
       </div>

@@ -1,7 +1,17 @@
 import { Camera, ImagePlus, ScanText, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, type Photo, shrinkPhoto, useLoad, useToast } from '../../../components';
+import {
+  Button,
+  ErrorState,
+  NavBar,
+  type Photo,
+  Sk,
+  Skeleton,
+  shrinkPhoto,
+  useLoad,
+  useToast,
+} from '../../../components';
 import { isLocked } from '../../../kids/api';
 import { useKidsClock } from '../../../kids/KidsClock';
 import { kidsHome, readPages, submitEssay } from '../api';
@@ -33,7 +43,7 @@ export default function Write() {
   );
 
   if (error) return <ErrorState message={error} onRetry={reload} />;
-  if (!home) return <Loading />;
+  if (!home) return <WriteSkeleton byPhoto={byPhoto} />;
   const { limits } = home;
   const size = text.replace(/\s/g, '').length;
 
@@ -177,6 +187,48 @@ export default function Write() {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/** 交作文：拍照时是说明 + 「拍第一页」格 + 认字按钮；输入时是题目框、年级一排、正文大框和字数、交给老师按钮 */
+function WriteSkeleton({ byPhoto }: { byPhoto: boolean }) {
+  return (
+    <div className="r-page es-page">
+      <NavBar title={byPhoto ? '拍作文' : '输入作文'} />
+      <Skeleton className="r-scroll">
+        {byPhoto ? (
+          <div className="r-card">
+            <p className="es-tip">一页拍一张，拍正、拍清楚，按顺序加进来。认好字后你可以再改。</p>
+            <div className="es-pages">
+              <Sk w="100%" r={12} style={{ aspectRatio: '3 / 4' }} />
+            </div>
+            <Sk w="100%" h={44} r={12} />
+          </div>
+        ) : (
+          <div className="r-card">
+            <div className="kd-field">
+              <span>作文题目</span>
+              <Sk w="100%" h={50} r={12} />
+            </div>
+            <div className="kd-field">
+              <span>年级</span>
+              <div className="kd-chips">
+                {[64, 64, 64, 64, 64, 64].map((w, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位
+                  <Sk key={i} w={w} h={36} r={18} />
+                ))}
+              </div>
+            </div>
+            <div className="kd-field">
+              <span>作文正文</span>
+              <Sk w="100%" h={240} r={12} />
+              <Sk w={40} h={12} style={{ justifySelf: 'end' }} />
+            </div>
+            <Sk w="100%" h={44} r={12} />
+          </div>
+        )}
+      </Skeleton>
     </div>
   );
 }

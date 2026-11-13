@@ -1,7 +1,7 @@
 import { Bell, CalendarDays, Clock, MessageSquareQuote, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, deleteItem, getItem, getMeta, setDone, whenText } from '../api';
 import { rise } from '../parts';
 
@@ -55,7 +55,7 @@ export default function Detail() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !item ? (
-          <Loading />
+          <DetailSkeleton />
         ) : (
           <>
             <div className={`as-detail as-in${item.done ? ' done' : ''}`} style={rise(0)}>
@@ -109,5 +109,33 @@ export default function Detail() {
         </div>
       )}
     </div>
+  );
+}
+
+/** 详情骨架：类型标签、大标题，时间/提醒/备注/原话四行（图标、名称照常，内容换灰块） */
+function DetailSkeleton() {
+  return (
+    <Skeleton>
+      <div className="as-detail">
+        <Sk w={46} h={24} r={12} className="as-sk-tint" />
+        <Sk w="58%" h={30} r={8} style={{ margin: '2px 0' }} />
+      </div>
+      <div className="as-info">
+        {(
+          [
+            [CalendarDays, '时间', 90],
+            [Bell, '提醒', 160],
+            [Clock, '备注', 110],
+            [MessageSquareQuote, '原话', 220],
+          ] as const
+        ).map(([Icon, name, w]) => (
+          <div key={name}>
+            <Icon size={18} />
+            <span>{name}</span>
+            <Sk w={w} h={15} style={{ margin: '3px 0' }} />
+          </div>
+        ))}
+      </div>
+    </Skeleton>
   );
 }

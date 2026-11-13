@@ -1,7 +1,34 @@
 import { Printer } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
-import { Empty, ErrorState, Loading, NavBar, useLoad } from '../../../components';
+import { Empty, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
 import { BASE, getPreview } from '../api';
+
+/** 书还没回来：封面页（书名、讲述人、装饰线、落款）+ 目录页（几行章名和字数） */
+function PreviewSkeleton() {
+  return (
+    <Skeleton>
+      <article className="mm-page-paper mm-front">
+        <small>家族回忆录</small>
+        <Sk w={190} h={32} r={8} style={{ margin: '4px 0' }} />
+        <Sk w={130} h={16} r={5} style={{ margin: '4px 0' }} />
+        <i />
+        <span>汉阳澍社区 · 家人整理</span>
+      </article>
+      <article className="mm-page-paper mm-toc">
+        <h2>目录</h2>
+        <ol>
+          {['46%', '46%', '46%'].map((w, k) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位行，顺序不变
+            <li key={k}>
+              <Sk w={w} h={16} r={5} style={{ margin: '3px 0' }} />
+              <Sk w={44} h={13} r={5} style={{ margin: '5px 0' }} />
+            </li>
+          ))}
+        </ol>
+      </article>
+    </Skeleton>
+  );
+}
 
 /** 成书预览：封面、目录、每章正文（分段）和配图，像翻一本书。只排写好正文的章节。 */
 export default function Preview() {
@@ -23,7 +50,7 @@ export default function Preview() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !book ? (
-          <Loading />
+          <PreviewSkeleton />
         ) : (
           <>
             <article className="mm-page-paper mm-front">

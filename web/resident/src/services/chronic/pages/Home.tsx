@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, Pill, useLoad } from '../../../components';
+import { ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import {
   BASE,
   dayText,
@@ -52,7 +52,7 @@ export default function Home() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
-          <Loading />
+          <HomeSkeleton />
         ) : (
           <>
             <section className="cr-today">
@@ -174,5 +174,64 @@ export default function Home() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 首页骨架：「今天」卡（日期、几次、两行说明、两个按钮）、四宫格（指标名照常，数值 + 状态/时间灰掉）、最近提醒两条（标题、时间、两行建议）、家庭医生三行、两段说明 */
+function HomeSkeleton() {
+  return (
+    <Skeleton>
+      <section className="cr-today">
+        <Sk w={104} h={13} />
+        <Sk w="46%" h={22} style={{ margin: '8px 0 0' }} />
+        <SkText widths={['94%', '40%']} size={14} gap={10} style={{ margin: '12px 0 20px' }} />
+        <div className="cr-today-btns">
+          <Sk w="100%" h={44} r={12} />
+          <Sk w="100%" h={44} r={12} />
+        </div>
+      </section>
+      <div className="cr-grid">
+        {KINDS.map((k) => (
+          <div key={k} className="cr-cell">
+            <span className="cr-cell-head">
+              <i className={`cr-ic ${k}`}>{KIND_ICONS[k]}</i>
+              {KIND_NAMES[k]}
+            </span>
+            <Sk w={k === 'bp' ? '72%' : '48%'} h={26} r={8} />
+            <span className="cr-cell-foot">
+              <Sk w={k === 'bp' || k === 'glucose' ? 84 : 44} h={22} />
+              <Sk w={100} h={13} style={{ margin: '3px 0' }} />
+            </span>
+          </div>
+        ))}
+      </div>
+      <h3 className="r-sec-title">最近 7 天的提醒</h3>
+      <ul className="cr-alerts">
+        {['78%', '88%'].map((w) => (
+          <li key={w}>
+            <Sk w={18} h={18} r={5} />
+            <div className="cr-sk-alert">
+              <Sk w={w} h={16} />
+              <Sk w={88} h={13} />
+              <SkText widths={['100%', '30%']} size={13} gap={8} />
+            </div>
+          </li>
+        ))}
+      </ul>
+      <h3 className="r-sec-title">家庭医生</h3>
+      {['32%', '18%', '30%'].map((w, i) => (
+        <div key={w} className="cr-row">
+          <Sk w={40} h={40} r={12} />
+          <div className="cr-row-tx">
+            <Sk w={w} h={17} />
+            <Sk w={['62%', '44%', '70%'][i]} h={13} style={{ marginTop: 7 }} />
+          </div>
+          <Sk w={18} h={18} r={4} />
+        </div>
+      ))}
+      <div className="cr-note">
+        <SkText widths={['100%', '64%']} size={13} gap={8} style={{ flex: 1 }} />
+      </div>
+    </Skeleton>
   );
 }

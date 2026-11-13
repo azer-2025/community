@@ -1,7 +1,7 @@
 import { BookHeart, Minus, Plus, Wand2 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, ErrorState, Loading, useLoad, useTitle, useToast } from '../../../components';
+import { Button, ErrorState, Sk, Skeleton, useLoad, useTitle, useToast } from '../../../components';
 import { isLocked } from '../../../kids/api';
 import { TimeLeft, useKidsClock } from '../../../kids/KidsClock';
 import { KidsSwitch } from '../../../kids/KidsSwitch';
@@ -21,7 +21,7 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
 
   if (error) return <ErrorState message={error} onRetry={reload} />;
-  if (!data) return <Loading />;
+  if (!data) return <HomeSkeleton />;
   const myAge = age || data.age;
 
   const make = async () => {
@@ -126,6 +126,66 @@ export default function Home() {
             ))}
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** 绘本首页：书本圈、说明、切换照常显示；招呼语、做绘本卡（主题三排、主角两排选项、输入框、几岁加减、按钮）、书架两列封面画成灰块 */
+function HomeSkeleton() {
+  const chips = (ws: number[]) => (
+    <div className="kd-chips">
+      {ws.map((w, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位
+        <Sk key={i} w={w} h={36} r={18} />
+      ))}
+    </div>
+  );
+  return (
+    <div className="r-page pb-page-root">
+      <div className="r-scroll">
+        <div className="kd-kid-head">
+          <span className="pb-hello">
+            <BookHeart size={30} strokeWidth={1.8} />
+          </span>
+          <Skeleton className="pb-sk-hello">
+            <Sk w="72%" h={21} r={6} />
+          </Skeleton>
+          <p>选主题和主角，AI 给你写一本带插图的绘本</p>
+          <TimeLeft />
+        </div>
+        <KidsSwitch current="picturebook" />
+        <Skeleton className="r-card pb-make">
+          <div className="kd-field">
+            <span>故事主题</span>
+            {chips([58, 58, 58, 72, 72, 86, 86, 86, 58, 100])}
+          </div>
+          <div className="kd-field">
+            <span>主角</span>
+            {chips([72, 72, 72, 86, 72, 72])}
+            <Sk w="100%" h={50} r={12} style={{ marginTop: 4 }} />
+          </div>
+          <div className="kd-field">
+            <span>听故事的小朋友几岁</span>
+            <div className="pb-age">
+              <Sk w={40} h={40} r="50%" />
+              <Sk w={48} h={17} r={6} />
+              <Sk w={40} h={40} r="50%" />
+            </div>
+          </div>
+          <Sk w="100%" h={44} r={12} />
+        </Skeleton>
+        <h3 className="r-sec-title">我的书架</h3>
+        <Skeleton className="pb-shelf">
+          {['70%', '56%'].map((w) => (
+            <div key={w} className="pb-tile">
+              <Sk w="100%" r={16} style={{ aspectRatio: '1' }} />
+              <Sk w={w} h={15} r={5} style={{ marginTop: 2 }} />
+              <Sk w="64%" h={12} />
+              <Sk w={60} h={22} r={11} />
+            </div>
+          ))}
+        </Skeleton>
       </div>
     </div>
   );

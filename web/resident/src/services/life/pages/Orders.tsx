@@ -1,7 +1,7 @@
 import { ChevronRight } from 'lucide-react';
 import { type CSSProperties, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Empty, ErrorState, Loading, NavBar, Pill, useLoad } from '../../../components';
+import { Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
 import { ACTIVE, type LifeOrder, listOrders, rmb, when } from '../api';
 import { CatIcon } from '../look';
 
@@ -33,7 +33,7 @@ export default function Orders() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
-          <Loading />
+          <OrdersSkeleton />
         ) : items.length === 0 ? (
           <Empty>
             还没有约过上门服务
@@ -46,6 +46,25 @@ export default function Orders() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 订单还没回来：几张订单卡（品类图标、服务名、上门时间·金额、状态胶囊、箭头） */
+function OrdersSkeleton() {
+  return (
+    <Skeleton>
+      {['34%', '44%', '30%', '40%'].map((w) => (
+        <div key={w} className="r-card lf-order">
+          <Sk w={40} h={40} r={12} />
+          <span className="lf-t">
+            <Sk w={w} h={17} r={6} style={{ margin: '3px 0' }} />
+            <Sk w="66%" h={13} r={5} style={{ margin: '2px 0' }} />
+          </span>
+          <Sk w={52} h={22} r={11} />
+          <ChevronRight size={18} className="lf-chev" />
+        </div>
+      ))}
+    </Skeleton>
   );
 }
 

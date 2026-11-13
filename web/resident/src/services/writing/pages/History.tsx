@@ -1,6 +1,6 @@
 import { Camera, ChevronRight, History as HistoryIcon } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, useLoad } from '../../../components';
+import { ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { BASE, getRecords, timeText } from '../api';
 import { rise } from '../parts';
 
@@ -35,7 +35,7 @@ export default function History() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
-          <Loading />
+          <HistorySkeleton />
         ) : data.items.length === 0 ? (
           <div className="wr-empty wr-in">
             <span>
@@ -67,5 +67,23 @@ export default function History() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 历史记录的骨架：筛选胶囊照常，四张记录卡（标题 + 灰色模式标签、两行预览、时间用量一行） */
+function HistorySkeleton() {
+  return (
+    <Skeleton className="wr-list wr-top">
+      {['46%', '38%', '52%', '30%'].map((w) => (
+        <div key={w} className="wr-card">
+          <span className="wr-card-top">
+            <Sk w={w} h={17} style={{ marginTop: 3 }} />
+            <Sk w={40} h={22} r={11} />
+          </span>
+          <SkText widths={['96%', '64%']} size={14} gap={9} style={{ marginTop: 10 }} />
+          <Sk w={150} h={13} style={{ marginTop: 12 }} />
+        </div>
+      ))}
+    </Skeleton>
   );
 }

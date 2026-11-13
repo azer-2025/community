@@ -1,7 +1,7 @@
 import { Building2, GraduationCap, MapPin, MessagesSquare, Timer, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { applyJob, BASE, getJob, getResume, startInterview } from '../api';
 import { rise } from '../parts';
 
@@ -47,7 +47,7 @@ export default function JobDetail() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !job ? (
-          <Loading />
+          <JobDetailSkeleton />
         ) : (
           <>
             <div className="jb-head jb-in" style={rise(0)}>
@@ -99,6 +99,15 @@ export default function JobDetail() {
           </>
         )}
       </div>
+      {!job && !error && (
+        <div className="jb-bar">
+          <Button kind="ghost" disabled>
+            <MessagesSquare size={18} />
+            先练面试
+          </Button>
+          <Button disabled>投递简历</Button>
+        </div>
+      )}
       {job && (
         <div className="jb-bar">
           <Button kind="ghost" onClick={practice} loading={busy === 'iv'}>
@@ -144,5 +153,42 @@ export default function JobDetail() {
         </div>
       )}
     </div>
+  );
+}
+
+/** 岗位详情还没回来：岗位名、薪资、学历经验人数三项、福利标签；「做什么」「要什么样的人」两块和公司卡（小标题照常），底下说明照常 */
+function JobDetailSkeleton() {
+  return (
+    <Skeleton>
+      <div className="jb-head jb-sk-head">
+        <Sk w={96} h={26} r={8} style={{ margin: '3px 0 4px' }} />
+        <Sk w={64} h={24} r={8} className="jb-sk-red" style={{ margin: '3px 0 2px' }} />
+        <div className="jb-facts">
+          <Sk w={50} h={15} style={{ margin: '3px 0' }} />
+          <Sk w={110} h={15} style={{ margin: '3px 0' }} />
+          <Sk w={56} h={15} style={{ margin: '3px 0' }} />
+        </div>
+        <div className="jb-meta">
+          <Sk w={42} h={22} className="jb-sk-t" />
+        </div>
+      </div>
+      <div className="jb-block">
+        <h3>做什么</h3>
+        <SkText widths={['94%', '30%']} size={17} gap={12} style={{ padding: '6px 0' }} />
+      </div>
+      <div className="jb-block">
+        <h3>要什么样的人</h3>
+        <SkText widths={['70%']} size={17} style={{ padding: '6px 0' }} />
+      </div>
+      <div className="jb-block jb-ent">
+        <Sk w={22} h={22} r={6} className="jb-sk-t" />
+        <div className="jb-sk-col" style={{ gap: 10, padding: '4px 0' }}>
+          <Sk w={170} h={17} />
+          <Sk w={80} h={13} />
+          <Sk w={150} h={13} />
+        </div>
+      </div>
+      <p className="jb-note">岗位由写字楼企业发布。投递后企业会看到您投递时的简历，有进展会更新投递状态。</p>
+    </Skeleton>
   );
 }

@@ -1,7 +1,7 @@
 import { Lightbulb, Search, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { explain, explainPage, type Explain as Item } from '../api';
 import { isLocked, useClock } from '../clock';
 
@@ -85,7 +85,7 @@ export default function Explain() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !page ? (
-          <Loading />
+          <ExplainSkeleton />
         ) : (
           <>
             {page.mine.length > 0 && (
@@ -125,5 +125,35 @@ export default function Explain() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 知识点页的骨架：错题本里的（浅橙胶囊）、这个年级常学的（白胶囊，标题照常）、讲过的两张卡（知识点 + 一行讲解） */
+function ExplainSkeleton() {
+  return (
+    <Skeleton>
+      <Sk w={96} h={19} r={6} className="st-sk-title" />
+      <div className="st-chips st-sk-chips">
+        {[102, 132, 132, 88, 72, 88, 102].map((w, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位块
+          <Sk key={i} w={w} className="st-sk-warm" />
+        ))}
+      </div>
+      <h3 className="r-sec-title">
+        <Sparkles size={15} /> 这个年级常学的
+      </h3>
+      <div className="st-chips st-sk-chips">
+        {[102, 132, 133, 72].map((w) => (
+          <Sk key={w} w={w} className="st-sk-card" />
+        ))}
+      </div>
+      <Sk w={64} h={19} r={6} className="st-sk-title" />
+      {['30%', '46%'].map((w) => (
+        <div key={w} className="r-card st-history st-sk-col" style={{ gap: 14 }}>
+          <Sk w={w} h={17} />
+          <Sk w="92%" h={15} />
+        </div>
+      ))}
+    </Skeleton>
   );
 }

@@ -567,3 +567,25 @@ fieldset.sc-kinds {
   padding: 0;
   min-width: 0;
 }
+
+/* 骨架屏：布防大卡在知道布防没布防之前用浅灰底 */
+.sc-hero.sc-sk-hero {
+  background: var(--card);
+}
+.sc-sk-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.sc-sk-row > span {
+  flex: 1;
+  min-width: 0;
+}
+.sc-sk-shot {
+  margin: var(--sp-3) var(--sp-4) 0;
+  aspect-ratio: 16 / 9;
+}
+.sc-facts .sc-sk-fact {
+  align-items: center;
+  min-height: 22px;
+}

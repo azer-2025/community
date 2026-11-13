@@ -1,7 +1,7 @@
 import { Check, Sparkles, Wand2, Wind } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { createWork, getMeta } from '../api';
 import { PhotoPick, SubmitBar, usePhoto } from '../parts';
 
@@ -27,16 +27,10 @@ export default function Animate() {
         <ErrorState message={error} onRetry={reload} />
       </Shell>
     );
-  if (!meta)
-    return (
-      <Shell>
-        <Loading />
-      </Shell>
-    );
-  const motion = meta.motions.find((m) => m.key === chosen) ?? meta.motions[0];
+  const motion = meta ? (meta.motions.find((m) => m.key === chosen) ?? meta.motions[0]) : null;
 
   const submit = async () => {
-    if (!photo) return;
+    if (!photo || !motion) return;
     setBusy(true);
     try {
       const work = await createWork('animate', motion.key, photo.blob);
@@ -51,46 +45,54 @@ export default function Animate() {
   return (
     <Shell
       bar={
-        <SubmitBar
-          meta={meta}
-          cost={meta.kinds.animate.cost}
-          ready={!!photo}
-          busy={busy}
-          label="变成动画"
-          onSubmit={submit}
-        />
+        meta ? (
+          <SubmitBar
+            meta={meta}
+            cost={meta.kinds.animate.cost}
+            ready={!!photo}
+            busy={busy}
+            label="变成动画"
+            onSubmit={submit}
+          />
+        ) : (
+          <AnimateBarSkeleton />
+        )
       }
     >
       <h2 className="dr-step">1 · 拍一张孩子的画</h2>
       <PhotoPick photo={photo} onChange={setPhoto} />
       <p className="dr-tip">画平放、光线亮、整张画都拍进来，别带桌面和手指，动起来最好看。</p>
       <h2 className="dr-step">2 · 选一种动法</h2>
-      <div className="dr-motions">
-        {meta.motions.map((m, i) => {
-          const Icon = ICONS[m.key] ?? Sparkles;
-          const on = m.key === motion.key;
-          return (
-            <button
-              key={m.key}
-              aria-pressed={on}
-              className={`dr-motion${on ? ' on' : ''}`}
-              style={{ '--i': i } as CSSProperties}
-              onClick={() => setChosen(m.key)}
-            >
-              <span className="dr-motion-ic">
-                <Icon size={22} strokeWidth={1.8} />
-              </span>
-              <span className="dr-motion-txt">
-                <b>{m.name}</b>
-                <small>{m.hint}</small>
-              </span>
-              <i className="dr-motion-check" aria-hidden>
-                {on && <Check size={14} strokeWidth={3} />}
-              </i>
-            </button>
-          );
-        })}
-      </div>
+      {!meta || !motion ? (
+        <MotionsSkeleton />
+      ) : (
+        <div className="dr-motions">
+          {meta.motions.map((m, i) => {
+            const Icon = ICONS[m.key] ?? Sparkles;
+            const on = m.key === motion.key;
+            return (
+              <button
+                key={m.key}
+                aria-pressed={on}
+                className={`dr-motion${on ? ' on' : ''}`}
+                style={{ '--i': i } as CSSProperties}
+                onClick={() => setChosen(m.key)}
+              >
+                <span className="dr-motion-ic">
+                  <Icon size={22} strokeWidth={1.8} />
+                </span>
+                <span className="dr-motion-txt">
+                  <b>{m.name}</b>
+                  <small>{m.hint}</small>
+                </span>
+                <i className="dr-motion-check" aria-hidden>
+                  {on && <Check size={14} strokeWidth={3} />}
+                </i>
+              </button>
+            );
+          })}
+        </div>
+      )}
       <p className="dr-tip">
         做出来是 5 秒的无声小视频，大约 1～2 分钟。画里的线条、颜色会保留，孩子认得出是自己的画。
       </p>
@@ -104,6 +106,41 @@ function Shell({ children, bar }: { children: ReactNode; bar?: ReactNode }) {
       <NavBar title="画作变动画" />
       <div className="r-scroll dr-form">{children}</div>
       {bar}
+    </div>
+  );
+}
+
+/** 动法还没回来：照片、说明照常（可以先拍画），三行动法（紫色图标块、名字、一句说明、右边的圆圈） */
+function MotionsSkeleton() {
+  return (
+    <Skeleton className="dr-motions">
+      {[
+        [52, 140],
+        [36, 120],
+        [36, 110],
+      ].map(([a, b]) => (
+        <div key={b} className="dr-motion">
+          <Sk w={44} h={44} r={12} className="dr-sk-purple" />
+          <span className="dr-motion-txt dr-sk-sum">
+            <Sk w={a} h={17} />
+            <Sk w={b} h={13} />
+          </span>
+          <Sk w={22} h={22} r="50%" className="dr-sk-ring" />
+        </div>
+      ))}
+    </Skeleton>
+  );
+}
+
+/** 底部栏：用几次、还剩几次换成两条灰，按钮照常（还不能点） */
+function AnimateBarSkeleton() {
+  return (
+    <div className="dr-bar">
+      <Skeleton className="dr-bar-sum dr-sk-sum">
+        <Sk w={52} h={15} />
+        <Sk w={96} h={13} />
+      </Skeleton>
+      <Button disabled>变成动画</Button>
     </div>
   );
 }

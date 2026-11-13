@@ -1,6 +1,6 @@
 import { CalendarClock, ChevronRight, Stethoscope } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Empty, ErrorState, Loading, NavBar, Pill, useLoad } from '../../../components';
+import { Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
 import { BASE, dayText, getFollowups } from '../api';
 import { usePatient } from '../patient';
 
@@ -16,7 +16,7 @@ export default function Followups() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !rows ? (
-          <Loading />
+          <FollowupsSkeleton />
         ) : rows.length === 0 ? (
           <Empty>
             <Stethoscope size={32} strokeWidth={1.6} />
@@ -53,5 +53,32 @@ export default function Followups() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 随访列表骨架：「下次随访」一张小卡 + 随访行 3 条（图标方块、日期·医生·方式标签、一句摘要） */
+function FollowupsSkeleton() {
+  return (
+    <Skeleton>
+      <div className="r-card cr-next">
+        <Sk w={20} h={20} r={6} />
+        <Sk w="56%" h={15} />
+      </div>
+      <ul className="cr-fu">
+        {['82%', '64%', '76%'].map((w) => (
+          <li key={w} className="cr-row">
+            <Sk w={40} h={40} r={12} />
+            <div className="cr-row-tx">
+              <span className="cr-sk-line">
+                <Sk w="54%" h={19} />
+                <Sk w={40} h={22} />
+              </span>
+              <Sk w={w} h={13} style={{ marginTop: 9 }} />
+            </div>
+            <Sk w={18} h={18} r={4} />
+          </li>
+        ))}
+      </ul>
+    </Skeleton>
   );
 }

@@ -668,3 +668,26 @@
 .sw-page .r-state a {
   color: var(--brand);
 }
+
+/* 骨架屏：和真实内容同一套容器，只补几处 a 标签以外的行布局 */
+.sw-list .sw-sk-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) 0;
+}
+.sw-sk-row > div {
+  flex: 1;
+  min-width: 0;
+}
+.sw-sk-gallery {
+  padding: var(--sp-3) var(--sp-4) 0;
+}
+.sw-sk-chips {
+  display: flex;
+  gap: var(--sp-2);
+}
+.sw-meta .sw-sk-meta {
+  min-height: 35px;
+  align-items: center;
+}

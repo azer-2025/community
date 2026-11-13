@@ -1,7 +1,7 @@
 import { Keyboard, Mic, RotateCcw, Send, Trophy } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { isLocked, speak, stopSpeaking } from '../../../kids/api';
 import { useKidsClock } from '../../../kids/KidsClock';
 import { finishPractice, getPractice, type Practice as P, say, startPractice } from '../api';
@@ -52,7 +52,7 @@ export default function Practice() {
   );
 
   if (error) return <ErrorState message={error} onRetry={reload} />;
-  if (!p) return <Loading />;
+  if (!p) return <PracticeSkeleton />;
 
   const fail = (e: unknown) => {
     if (isLocked(e)) refresh();
@@ -226,6 +226,48 @@ export default function Practice() {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** 练习对话：场景条（英文名、老师扮演谁）、老师一句（英文 + 中文 + 你可以这样说）、孩子一句、底部「按住说英语」 */
+function PracticeSkeleton() {
+  return (
+    <div className="r-page sp-page">
+      <NavBar title="口语陪练" />
+      <Skeleton className="r-scroll">
+        <div className="sp-scene-bar">
+          <Sk w="46%" h={16} r={5} style={{ margin: '2px 0 6px' }} />
+          <Sk w="78%" h={12} />
+        </div>
+        <div className="sp-talk">
+          <div className="sp-ai sp-sk-ai">
+            <div className="sp-bubble">
+              <SkText widths={['100%', '62%']} size={17} gap={9} />
+              <Sk w="70%" h={12} style={{ marginTop: 8 }} />
+              <Sk w={34} h={34} r="50%" className="sp-sk-listen" />
+            </div>
+            <Sk w="82%" h={36} r={12} />
+          </div>
+          <div className="sp-kid sp-sk-kid">
+            <div className="sp-bubble">
+              <Sk w={150} h={17} />
+            </div>
+          </div>
+          <div className="sp-ai sp-sk-ai">
+            <div className="sp-bubble">
+              <SkText widths={['100%', '44%']} size={17} gap={9} />
+              <Sk w="56%" h={12} style={{ marginTop: 8 }} />
+              <Sk w={34} h={34} r="50%" className="sp-sk-listen" />
+            </div>
+          </div>
+        </div>
+      </Skeleton>
+      <div className="sp-dock">
+        <Sk w={44} h={44} r="50%" />
+        <Sk h={52} r={26} style={{ flex: 1 }} />
+        <span className="sp-mode-gap" />
+      </div>
     </div>
   );
 }

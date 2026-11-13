@@ -1,6 +1,6 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { Button, Empty, ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import { Button, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { addMember, deleteMember, getMembers, getMeta, type Member, type Meta, updateMember } from '../api';
 
 interface Draft {
@@ -33,7 +33,7 @@ export default function Family() {
             }}
           />
         ) : !meta || !list ? (
-          <Loading />
+          <FamilySkeleton />
         ) : (
           <>
             <p className="rc-note">
@@ -175,5 +175,38 @@ function MemberForm({
         </Button>
       </div>
     </div>
+  );
+}
+
+/** 家人列表：一行说明、白卡里一行一位家人（称呼、情况标签），右边改/删两个图标 */
+function FamilySkeleton() {
+  return (
+    <Skeleton>
+      <div className="rc-note">
+        <SkText widths={['96%', '70%']} size={12} gap={8} style={{ paddingTop: 2 }} />
+      </div>
+      <div className="rc-list">
+        {[
+          ['爷爷', [52, 40]],
+          ['奶奶', [52, 40]],
+          ['我', [84]],
+          ['小宝', [40, 64]],
+        ].map(([k, tags]) => (
+          <div key={k as string} className="rc-row">
+            <div className="rc-row-main">
+              <Sk w={36} h={17} r={6} style={{ margin: '4px 0 6px' }} />
+              <div className="rc-tags">
+                {(tags as number[]).map((w, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位
+                  <Sk key={i} w={w} h={20} r={10} />
+                ))}
+              </div>
+            </div>
+            <Sk w={18} h={18} r={4} style={{ margin: '0 13px' }} />
+            <Sk w={18} h={18} r={4} style={{ margin: '0 13px' }} />
+          </div>
+        ))}
+      </div>
+    </Skeleton>
   );
 }

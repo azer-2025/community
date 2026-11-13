@@ -1,6 +1,6 @@
 import { Clapperboard, Film, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, Pill, useLoad } from '../../../components';
+import { ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
 import { getVideos, type Video } from '../api';
 import { usePoll } from '../sheet';
 
@@ -24,6 +24,26 @@ function Card({ v, i }: { v: Video; i: number }) {
   );
 }
 
+/** 回忆视频列表：3 张卡，左边 112 宽 16:9 封面，右边标题、「年 · 张数 · 配乐」、「谁做的」 */
+function VideosSkeleton() {
+  return (
+    <Skeleton>
+      <div className="album-vlist">
+        {[0, 1, 2].map((i) => (
+          <span key={i} className="album-vc album-sk-vc">
+            <Sk w={112} h={63} r={12} />
+            <span className="album-vc-tx">
+              <Sk w="72%" h={17} r={6} style={{ margin: '2px 0 4px' }} />
+              <Sk w="90%" h={13} r={5} style={{ margin: '2px 0' }} />
+              <Sk w="40%" h={13} r={5} style={{ margin: '2px 0' }} />
+            </span>
+          </span>
+        ))}
+      </div>
+    </Skeleton>
+  );
+}
+
 /** 回忆视频（A5-31）：全家做过的，新的在前；有在做的每 4 秒刷新一次。 */
 export default function Videos() {
   const [data, reload, error] = useLoad(getVideos, []);
@@ -38,7 +58,7 @@ export default function Videos() {
       <NavBar title="回忆视频" right={add} />
       <div className="r-scroll">
         {error && <ErrorState message={error} onRetry={reload} />}
-        {!error && !data && <Loading />}
+        {!error && !data && <VideosSkeleton />}
         {data && data.items.length === 0 && (
           <div className="album-empty">
             <Clapperboard size={40} strokeWidth={1.5} />

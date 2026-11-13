@@ -1,7 +1,7 @@
 import { ArrowLeftRight, Camera, History, Sparkles } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, shrinkPhoto, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, shrinkPhoto, useLoad, useToast } from '../../../components';
 import { BASE, getMeta, getUsage, type Meta, type Mode, ocr, polish, translate, write } from '../api';
 import { rise } from '../parts';
 
@@ -44,14 +44,14 @@ export default function Home() {
               aria-selected={mode === m}
               onClick={() => setParams({ m }, { replace: true })}
             >
-              {meta?.modes[m] ?? ''}
+              {meta ? meta.modes[m] : <Sk w={m === 'polish' ? 60 : 30} h={15} style={{ margin: '0 auto' }} />}
             </button>
           ))}
         </div>
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !meta ? (
-          <Loading />
+          <FormSkeleton mode={mode} />
         ) : mode === 'write' ? (
           <WriteForm meta={meta} />
         ) : mode === 'translate' ? (
@@ -301,6 +301,76 @@ function PolishForm({ meta }: { meta: Meta }) {
         >
           <Sparkles size={18} />
           {busy ? '正在润色…' : '润色校对'}
+        </Button>
+      </div>
+    </>
+  );
+}
+
+/** 表单还没回来（场景、语气、语言这些选项从接口来）：按当前模式画。字段名照常，选项胶囊、输入框换灰块，底部按钮不能点 */
+function FormSkeleton({ mode }: { mode: Mode }) {
+  // on：默认选中的那个（紫色），和加载完的默认选项同位置
+  const chips = (ws: number[], on: number) => (
+    <div className="wr-chips">
+      {ws.map((w, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位胶囊
+        <Sk key={i} w={w} h={38} r={19} className={i === on ? 'wr-sk-tint' : undefined} />
+      ))}
+    </div>
+  );
+  const photo = <Sk w={mode === 'translate' ? 118 : 128} h={40} r={20} className="wr-sk-tint" />;
+  return (
+    <>
+      <Skeleton className="wr-form">
+        {mode === 'write' && (
+          <>
+            <div className="wr-field">
+              <span>写什么</span>
+              {chips([74, 74, 60, 104, 74, 74, 74, 74], 0)}
+            </div>
+            <div className="wr-field">
+              <span>写给谁（可不填）</span>
+              <Sk w="100%" h={48} r={14} />
+            </div>
+            <div className="wr-field">
+              <span>要点</span>
+              <Sk w="100%" h={120} r={14} />
+              <Sk w={40} h={13} style={{ alignSelf: 'flex-end' }} />
+            </div>
+            <div className="wr-field">
+              <span>语气</span>
+              {chips([60, 60, 60], 0)}
+            </div>
+            <div className="wr-field">
+              <span>篇幅</span>
+              {chips([98, 102, 98], 1)}
+            </div>
+          </>
+        )}
+        {mode === 'translate' && (
+          <>
+            <div className="wr-langs">
+              <Sk w="100%" h={46} r={14} />
+              <Sk w={44} h={44} className="wr-sk-tint" />
+              <Sk w="100%" h={46} r={14} />
+            </div>
+            <Sk w="100%" h={200} r={14} />
+            <Sk w={50} h={13} style={{ alignSelf: 'flex-end', marginTop: -10 }} />
+            {photo}
+          </>
+        )}
+        {mode === 'polish' && (
+          <>
+            <Sk w="100%" h={200} r={14} />
+            <Sk w={50} h={13} style={{ alignSelf: 'flex-end', marginTop: -10 }} />
+            {photo}
+          </>
+        )}
+      </Skeleton>
+      <div className="wr-bar">
+        <Button disabled>
+          <Sparkles size={18} />
+          {mode === 'write' ? '帮我写' : mode === 'translate' ? '翻译' : '润色校对'}
         </Button>
       </div>
     </>

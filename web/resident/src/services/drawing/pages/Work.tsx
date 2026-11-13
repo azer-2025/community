@@ -1,7 +1,7 @@
 import { CircleAlert, Download, Printer, RotateCcw, Share2, WifiOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, useToast } from '../../../components';
+import { ErrorState, NavBar, Sk, Skeleton, SkText, useToast } from '../../../components';
 import { inWechat } from '../../../shell/wechat';
 import { getWork, type Work } from '../api';
 import { ShareSheet } from '../share';
@@ -48,7 +48,7 @@ export default function WorkPage() {
           error ? (
             <ErrorState message={error} onRetry={() => setTick((t) => t + 1)} />
           ) : (
-            <Loading />
+            <WorkSkeleton />
           )
         ) : work.status === 'done' ? (
           <Done work={work} onChange={setWork} />
@@ -226,5 +226,25 @@ function Failed({ work }: { work: Work }) {
         回到绘画首页
       </Link>
     </div>
+  );
+}
+
+/** 作品还没回来：按画好的样子画——竖版大图（头像 2:3）、作品名一行、四个圆形操作（保存、分享、冲印、再做一次）、底下两行说明 */
+function WorkSkeleton() {
+  return (
+    <Skeleton>
+      <Sk r={16} className="dr-result dr-sk-result" />
+      <Sk w={150} h={17} style={{ margin: '16px auto 0' }} />
+      <div className="dr-acts">
+        {[28, 28, 28, 52].map((w, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 固定的四个操作
+          <span key={i} className="dr-act">
+            <Sk w={46} h={46} r="50%" className="dr-sk-blue" />
+            <Sk w={w} h={13} />
+          </span>
+        ))}
+      </div>
+      <SkText widths={['84%', '40%']} size={13} gap={8} style={{ alignItems: 'center', marginTop: 10 }} />
+    </Skeleton>
   );
 }

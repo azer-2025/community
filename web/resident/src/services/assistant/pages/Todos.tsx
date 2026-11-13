@@ -1,8 +1,8 @@
 import { ListTodo } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { ErrorState, NavBar, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, getTodos, type Item, setDone } from '../api';
-import { ItemRow } from '../parts';
+import { ItemRow, ItemRowSk } from '../parts';
 
 /** 全部待办：没做完的按日子排（没定日子的在后），做完的最近 30 条。 */
 export default function Todos() {
@@ -23,7 +23,7 @@ export default function Todos() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
-          <Loading />
+          <TodosSkeleton />
         ) : !data.open.length && !data.done.length ? (
           <div className="as-empty as-in">
             <span>
@@ -69,5 +69,29 @@ export default function Todos() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 全部待办骨架：「没做完」标题 + 四条带勾选圈的待办，「做完了」标题 + 两条 */
+function TodosSkeleton() {
+  return (
+    <Skeleton>
+      <div className="as-sec">
+        <h3>没做完</h3>
+      </div>
+      <div className="as-list">
+        <ItemRowSk check todo title="44%" note="40%" />
+        <ItemRowSk check todo title="52%" />
+        <ItemRowSk check todo title="36%" note="50%" />
+        <ItemRowSk check todo title="48%" />
+      </div>
+      <div className="as-sec">
+        <h3>做完了</h3>
+      </div>
+      <div className="as-list">
+        <ItemRowSk check todo title="40%" />
+        <ItemRowSk check todo title="30%" />
+      </div>
+    </Skeleton>
   );
 }

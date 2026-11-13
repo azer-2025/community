@@ -1,7 +1,7 @@
 import { ChevronRight, Lock, Plus, Smartphone } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../components';
 import { useSession } from '../shell/session';
 import { type KidChild, myChildren, startKidsMode } from './api';
 
@@ -48,7 +48,7 @@ export function ParentHome(p: Props) {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
-          <Loading />
+          <ParentSkeleton />
         ) : (
           <>
             <h3 className="r-sec-title">孩子</h3>
@@ -70,6 +70,26 @@ export function ParentHome(p: Props) {
         )}
       </div>
     </div>
+  );
+}
+
+/** 孩子列表还没回来：「孩子」小标题照常，一张孩子卡（头像、称呼、年级时长、看记录按钮、开启儿童模式按钮） */
+function ParentSkeleton() {
+  return (
+    <Skeleton>
+      <h3 className="r-sec-title">孩子</h3>
+      <div className="r-card kd-child">
+        <div className="kd-child-head">
+          <Sk w={44} h={44} />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <Sk w={64} h={17} r={6} />
+            <Sk w={128} h={12} />
+          </div>
+        </div>
+        <Sk w="100%" h={46} r={12} />
+        <Sk w="100%" h={46} r={12} />
+      </div>
+    </Skeleton>
   );
 }
 

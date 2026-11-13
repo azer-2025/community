@@ -1,8 +1,58 @@
 import { CalendarOff, ChevronRight, Clock3, Cpu, Smartphone, Users } from 'lucide-react';
 import { type CSSProperties, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import { ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { BASE, CHECKIN_TEXT, dayText, demoAsElder, getElder, getHome, tone, when } from '../api';
+
+/** 老人详情骨架：报平安状态大卡（关系·年龄·房屋、状态大字、一行说明）+ 设备/报平安时间两格 + 外出暂停、登记家属两行 + 告警记录标题 + 三条告警 */
+function ElderDetailSkeleton() {
+  return (
+    <Skeleton>
+      <section className="eg-hero eg-sk-hero">
+        <Sk w={200} h={13} />
+        <Sk w={130} h={26} r={8} style={{ margin: '8px 0 4px' }} />
+        <Sk w={170} h={15} />
+      </section>
+      <div className="eg-grid">
+        {[64, 80].map((w) => (
+          <div key={w} className="eg-tile">
+            <Sk w={20} h={20} r={6} style={{ marginBottom: 4 }} />
+            <Sk w={w} h={13} />
+            <Sk w={56} h={22} r={8} style={{ margin: '3px 0' }} />
+            <Sk w="80%" h={13} />
+          </div>
+        ))}
+      </div>
+      {[130, 90].map((w) => (
+        <div key={w} className="eg-row static">
+          <Sk w={22} h={22} r={6} />
+          <span>
+            <Sk w={w} h={17} />
+            <SkText widths={['92%', '30%']} size={15} gap={7} style={{ marginTop: 4 }} />
+          </span>
+        </div>
+      ))}
+      <div className="eg-sec">
+        <Sk w={76} h={19} r={8} />
+        <Sk w={30} h={15} />
+      </div>
+      <ul className="eg-list">
+        {[0, 1, 2].map((i) => (
+          <li key={i}>
+            <span className="eg-sk-li">
+              <Sk w={64} h={26} r={8} />
+              <span className="eg-list-t">
+                <Sk w={96} h={15} />
+                <Sk w={64} h={13} style={{ marginTop: 4 }} />
+              </span>
+              <Sk w={52} h={22} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Skeleton>
+  );
+}
 
 /** 家属看一位老人：今天报没报平安、设备、外出暂停、告警记录（点进去看时间线）。 */
 export default function ElderDetail() {
@@ -30,7 +80,7 @@ export default function ElderDetail() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !e ? (
-          <Loading />
+          <ElderDetailSkeleton />
         ) : (
           <>
             <section className={`eg-hero ${e.checkin_state}`}>

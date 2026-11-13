@@ -4,10 +4,11 @@ import {
   Button,
   Empty,
   ErrorState,
-  Loading,
   NavBar,
   type Photo,
   Pill,
+  Sk,
+  Skeleton,
   shrinkPhoto,
   useLoad,
   useToast,
@@ -74,7 +75,7 @@ export default function Fridge() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !shown ? (
-          <Loading />
+          <FridgeSkeleton />
         ) : shown.length === 0 ? (
           <Empty>冰箱里还没记东西</Empty>
         ) : (
@@ -228,5 +229,22 @@ function ScanCard({ onAdded }: { onAdded: (rows: FridgeItem[]) => void }) {
         />
       </div>
     </>
+  );
+}
+
+/** 冰箱清单：白卡里一行一样（食材名、多少/拍照认的），右边删除 */
+function FridgeSkeleton() {
+  return (
+    <Skeleton className="rc-list">
+      {['20%', '28%', '16%', '24%', '30%', '22%'].map((w) => (
+        <div key={w} className="rc-row">
+          <div className="rc-row-main">
+            <Sk w={w} h={17} r={6} style={{ margin: '4px 0' }} />
+            <Sk w="18%" h={12} style={{ marginTop: 8 }} />
+          </div>
+          <Sk w={18} h={18} r={4} style={{ margin: '0 13px' }} />
+        </div>
+      ))}
+    </Skeleton>
   );
 }

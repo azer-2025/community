@@ -1,7 +1,7 @@
 import { Lightbulb, Mic, Send, Square, ThumbsUp, TrendingUp } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { answerInterview, BASE, getInterview, type Interview, voiceAnswer } from '../api';
 import { rise, ScoreRing } from '../parts';
 import { useRecorder } from '../recorder';
@@ -64,7 +64,7 @@ export default function Session() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !iv ? (
-          <Loading />
+          <SessionSkeleton />
         ) : (
           <>
             <p className="jb-progress">
@@ -201,5 +201,34 @@ export default function Session() {
         </div>
       )}
     </div>
+  );
+}
+
+/** 面试记录还没回来：进度一行和 AI 标识、面试官的题（左边浅灰气泡）、自己的回答（右边绿气泡）、虚线点评卡，再一道题 */
+function SessionSkeleton() {
+  return (
+    <Skeleton>
+      <div className="jb-progress">
+        <Sk w={90} h={13} />
+        <Sk w={104} h={22} className="jb-sk-chip" />
+      </div>
+      <div className="jb-turn">
+        <div className="jb-sk-q" style={{ width: '64%' }}>
+          <Sk w={84} h={12} />
+          <Sk w="92%" h={17} />
+        </div>
+        <Sk w="78%" h={128} r="18px 6px 18px 18px" className="jb-sk-t jb-sk-a" />
+        <div className="jb-comment">
+          <Sk w={50} h={15} className="jb-sk-t" style={{ margin: '3px 0 8px' }} />
+          <SkText widths={['92%', '60%', '96%', '48%']} size={15} gap={9} />
+        </div>
+      </div>
+      <div className="jb-turn">
+        <div className="jb-sk-q" style={{ width: '74%' }}>
+          <Sk w={84} h={12} />
+          <SkText widths={['94%', '70%']} size={17} gap={10} />
+        </div>
+      </div>
+    </Skeleton>
   );
 }

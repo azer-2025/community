@@ -1,6 +1,6 @@
 import { Pause, Play, Volume2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Empty, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Empty, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { getMessages, type Message, markPlayed, timeText } from '../api';
 import { speak, stopSpeaking } from '../voice';
 
@@ -66,7 +66,7 @@ export default function Messages() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
-          <Loading />
+          <MessagesSkeleton />
         ) : list.length === 0 ? (
           <Empty>
             还没有留言
@@ -95,5 +95,32 @@ export default function Messages() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 子女留言骨架：留言卡 4 张（左圆形播放钮 56 + 名字、语音秒数/文字两行、时间） */
+function MessagesSkeleton() {
+  return (
+    <Skeleton>
+      <div className="cp-list">
+        {[
+          ['28%', '30%'],
+          ['22%', ''],
+          ['30%', '24%'],
+          ['26%', ''],
+        ].map(([name, sec], i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位块
+          <div key={i} className="cp-msg">
+            <Sk w={56} h={56} r="50%" />
+            <span className="cp-msg-body">
+              <Sk w={name} h={19} />
+              {sec && <Sk w={sec} h={14} />}
+              <SkText widths={sec ? ['80%'] : ['94%', '56%']} size={18} gap={12} style={{ margin: '4px 0' }} />
+              <Sk w={96} h={13} />
+            </span>
+          </div>
+        ))}
+      </div>
+    </Skeleton>
   );
 }

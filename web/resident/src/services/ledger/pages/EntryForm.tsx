@@ -1,7 +1,7 @@
 import { ScanText } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import {
   addEntry,
   BASE,
@@ -50,6 +50,41 @@ function fromReceipt(r: Receipt): Draft {
   };
 }
 
+/** 分类和原来那笔还没回来：支出/收入切换、金额大字、分类胶囊（三排）、日期、商家、备注三个输入框，底部按钮 */
+function FormSkeleton({ edit }: { edit: boolean }) {
+  return (
+    <>
+      <Skeleton className="r-scroll lg-scroll">
+        <Sk h={44} r={12} className="lg-sk-seg" />
+        <div className="r-card">
+          <span className="lg-label">金额（元）</span>
+          <div className="lg-amount">
+            <Sk w={150} h={34} r={9} style={{ margin: '4px 0' }} />
+          </div>
+          <span className="lg-label">分类</span>
+          <div className="lg-chips">
+            {[58, 58, 58, 58, 88, 88, 58, 58, 58, 58, 58, 58].map((w, k) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位块，顺序不变
+              <Sk key={k} w={w} h={36} r={18} />
+            ))}
+          </div>
+          {['日期', '在哪儿花的（选填）', '备注（选填）'].map((k) => (
+            <Fragment key={k}>
+              <span className="lg-label">{k}</span>
+              <Sk w="100%" h={44} r={12} />
+            </Fragment>
+          ))}
+        </div>
+      </Skeleton>
+      <div className="lg-actions">
+        <Button block disabled>
+          {edit ? '保存' : '记一笔'}
+        </Button>
+      </div>
+    </>
+  );
+}
+
 /** 记一笔 / 改一笔；拍小票认完也到这里，识别结果预填好，居民核对后才入账。 */
 export default function EntryForm() {
   const { id } = useParams();
@@ -70,7 +105,7 @@ export default function EntryForm() {
           }}
         />
       ) : !meta || old === undefined ? (
-        <Loading />
+        <FormSkeleton edit={!!id} />
       ) : (
         <Form
           meta={meta}

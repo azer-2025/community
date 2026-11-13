@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, getHome, getOptions, type Profile as ProfileT, saveProfile } from '../api';
 import { usePlanMaker } from './Home';
 
@@ -61,7 +61,12 @@ export default function Profile() {
     return (
       <div className="r-page ft-page">
         <NavBar title="训练问卷" />
-        <Loading />
+        <ProfileSkeleton />
+        <div className="ft-actions">
+          <Button block disabled>
+            保存
+          </Button>
+        </div>
       </div>
     );
   const [opt] = data;
@@ -155,5 +160,39 @@ export default function Profile() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 问卷骨架：六个问题标题照常，下面各一排选项胶囊（个数和真实选项差不多），最后伤病输入框 */
+function ProfileSkeleton() {
+  const chips = (ws: number[]) => (
+    <div className="ft-chips">
+      {ws.map((w, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位胶囊
+        <Sk key={i} w={w} h={40} r={20} className="ft-sk-out" />
+      ))}
+    </div>
+  );
+  return (
+    <Skeleton className="r-scroll ft-scroll">
+      <div className="r-card ft-q">
+        <h3>想练成什么样</h3>
+        {chips([64, 94, 94, 94])}
+        <h3>现在的运动基础</h3>
+        {chips([94, 80, 78])}
+        <h3>每次能练多久</h3>
+        {chips([88, 90, 88, 88])}
+        <h3>每周练几天</h3>
+        {chips([64, 64, 64, 64])}
+        <h3>
+          手边有什么器械 <small>可多选，不选就是徒手</small>
+        </h3>
+        {chips([64, 78, 64, 78, 64, 108])}
+        <h3>
+          伤病和要注意的 <small>选填</small>
+        </h3>
+        <Sk w="100%" h={86} r={12} className="ft-sk-out" />
+      </div>
+    </Skeleton>
   );
 }

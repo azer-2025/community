@@ -1,7 +1,7 @@
 import { ChevronRight, Plus, Shield, ShieldCheck, ShieldOff, Sparkles, TriangleAlert, VideoOff } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { ago, BASE, type Device, getHome, type SecEvent, setArm, simulate } from '../api';
 import { DeviceIcon, LEVEL_TONE } from '../look';
 
@@ -114,7 +114,7 @@ export default function Home() {
     return (
       <div className="r-page sc">
         <NavBar title="家庭安防" />
-        <Loading />
+        <HomeSkeleton />
       </div>
     );
   }
@@ -216,5 +216,57 @@ export default function Home() {
         </p>
       </div>
     </div>
+  );
+}
+
+/** 安防首页：布防大卡（盾牌圈、状态、两行说明、开关按钮、谁改的）、设备四格加「添加」、模拟事件卡、最近事件三行（图标、事件名+标签、设备时间、截图） */
+function HomeSkeleton() {
+  return (
+    <Skeleton className="r-scroll sc-scroll">
+      <section className="sc-hero sc-sk-hero">
+        <Sk w={64} h={64} r="50%" />
+        <Sk w={120} h={19} r={6} style={{ marginTop: 2 }} />
+        <SkText
+          widths={['86%', '62%']}
+          size={14}
+          gap={9}
+          style={{ width: '100%', alignItems: 'center', marginTop: 2 }}
+        />
+        <Sk w={168} h={44} r={22} style={{ marginTop: 8 }} />
+        <Sk w={110} h={12} />
+      </section>
+      <h2 className="r-sec-title">我的设备</h2>
+      <div className="sc-devs">
+        {['60%', '56%', '64%', '68%', '52%'].map((w) => (
+          <div key={w} className="sc-dev">
+            <Sk w={44} h={44} r={12} />
+            <Sk w={w} h={15} r={5} style={{ marginTop: 2 }} />
+            <Sk w="70%" h={11} />
+          </div>
+        ))}
+      </div>
+      <section className="r-card sc-sim sc-sk-row">
+        <Sk w={18} h={18} r={5} />
+        <span>
+          <Sk w="36%" h={17} r={6} />
+          <Sk w="80%" h={12} style={{ marginTop: 6 }} />
+        </span>
+      </section>
+      <h2 className="r-sec-title">最近事件</h2>
+      <ul className="r-card sc-evs">
+        {['44%', '36%', '50%'].map((w, i) => (
+          <li key={w}>
+            <div className="sc-ev">
+              <Sk w={38} h={38} r={12} />
+              <span className="sc-ev-t">
+                <Sk w={w} h={17} r={6} style={{ margin: '2px 0' }} />
+                <Sk w="58%" h={12} style={{ marginTop: 4 }} />
+              </span>
+              {i < 2 && <Sk w={64} h={40} r={8} />}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Skeleton>
   );
 }

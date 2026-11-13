@@ -1,6 +1,6 @@
 import { ChevronRight, ClipboardList } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, Pill, useLoad } from '../../../components';
+import { ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
 import { BASE, dateText, getApplications } from '../api';
 import { rise } from '../parts';
 
@@ -21,7 +21,7 @@ export default function Applications() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
-          <Loading />
+          <ApplicationsSkeleton />
         ) : data.items.length === 0 ? (
           <div className="jb-empty jb-in">
             <span>
@@ -58,5 +58,31 @@ export default function Applications() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 投递记录还没回来：三张投递卡（岗位名和状态胶囊、公司和薪资、投递日期和箭头），底下说明照常 */
+function ApplicationsSkeleton() {
+  return (
+    <Skeleton>
+      <div className="jb-list jb-top">
+        {[64, 90, 76].map((w) => (
+          <div key={w} className="jb-card">
+            <span className="jb-card-top">
+              <Sk w={w} h={17} style={{ margin: '3px 0' }} />
+              <Sk w={56} h={22} className="jb-sk-blue" />
+            </span>
+            <span className="jb-meta">
+              <Sk w={200} h={13} style={{ margin: '3px 0' }} />
+            </span>
+            <span className="jb-meta">
+              <Sk w={84} h={13} />
+              <Sk w={17} h={17} r={4} className="jb-go" />
+            </span>
+          </div>
+        ))}
+      </div>
+      <p className="jb-note">企业看过简历、约面试后，这里的状态会跟着变。</p>
+    </Skeleton>
   );
 }

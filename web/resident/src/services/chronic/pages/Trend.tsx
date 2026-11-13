@@ -1,6 +1,6 @@
 import { Trash2 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Empty, ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import { Empty, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import {
   BASE,
   deleteReading,
@@ -75,7 +75,7 @@ export default function Trend() {
         {error ? (
           <ErrorState message={error} onRetry={reloadTrend} />
         ) : !trend || !s ? (
-          <Loading />
+          <TrendChartSkeleton kind={kind} />
         ) : s.count === 0 ? (
           <Empty>
             最近 {days} 天还没记过{KIND_NAMES[kind]}
@@ -138,7 +138,7 @@ export default function Trend() {
         {rowsError ? (
           <ErrorState message={rowsError} onRetry={reloadRows} />
         ) : !rows ? (
-          <Loading />
+          <TrendRowsSkeleton />
         ) : rows.length === 0 ? (
           <Empty>还没有记录</Empty>
         ) : (
@@ -164,5 +164,51 @@ export default function Trend() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 趋势图骨架：图卡（标题「指标（单位）」照常，血压多一个图例；折线区按图的宽高比灰一块；底下一行说明）+ 平均/最高/最低/异常四格 */
+function TrendChartSkeleton({ kind }: { kind: Kind }) {
+  return (
+    <Skeleton>
+      <section className="r-card cr-chart-card">
+        <div className="cr-chart-head">
+          <b>
+            {KIND_NAMES[kind]}（{KIND_UNITS[kind]}）
+          </b>
+          {kind === 'bp' && <Sk w={96} h={13} />}
+        </div>
+        <Sk w="100%" r={8} style={{ aspectRatio: '340 / 200' }} />
+        <SkText widths={['92%', '24%']} size={13} gap={7} style={{ margin: '8px 4px 2px' }} />
+      </section>
+      <div className="cr-stats">
+        {['平均', '最高', '最低', '异常'].map((t) => (
+          <div key={t}>
+            <small>{t}</small>
+            <Sk w="70%" h={16} style={{ margin: '4px auto 0' }} />
+          </div>
+        ))}
+      </div>
+    </Skeleton>
+  );
+}
+
+/** 记录列表骨架：白底列表 5 行（读数、时间·来源，右边状态标签） */
+function TrendRowsSkeleton() {
+  return (
+    <Skeleton>
+      <ul className="cr-list">
+        {['34%', '28%', '36%', '30%', '32%'].map((w, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位行
+          <li key={i}>
+            <div className="cr-list-tx">
+              <Sk w={w} h={18} style={{ margin: '3px 0' }} />
+              <Sk w="50%" h={13} style={{ marginTop: 8 }} />
+            </div>
+            <Sk w={72} h={22} />
+          </li>
+        ))}
+      </ul>
+    </Skeleton>
   );
 }

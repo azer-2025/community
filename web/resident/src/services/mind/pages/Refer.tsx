@@ -1,7 +1,7 @@
 import { CheckCircle2 } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { dayText, getReferrals, refer } from '../api';
 
 /** 转专业心理咨询师：留电话和方便的时间，建一条转介记录；看之前申请的状态。 */
@@ -36,7 +36,7 @@ export default function Refer() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !list ? (
-          <Loading />
+          <ReferSkeleton />
         ) : (
           <>
             {pending ? (
@@ -105,5 +105,27 @@ export default function Refer() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 留电话表单：两行说明、电话 / 方便的时间 / 想说的话三栏（小标题 + 输入框）、提交按钮 */
+function ReferSkeleton() {
+  return (
+    <Skeleton>
+      <section className="mi-form">
+        <SkText widths={['96%', '92%', '60%']} size={14} gap={10} />
+        {[
+          [56, 48],
+          [150, 48],
+          [160, 92],
+        ].map(([w, h]) => (
+          <div key={w} className="mi-sk-field">
+            <Sk w={w} h={12} />
+            <Sk w="100%" h={h} r={12} />
+          </div>
+        ))}
+        <Sk w="100%" h={44} r={12} />
+      </section>
+    </Skeleton>
   );
 }

@@ -944,3 +944,81 @@ button.jb-card:active {
 .jb-sheet {
   position: relative;
 }
+
+/* ---------- 骨架屏（各页自己的骨架；灰块 .sk 是公共样式，这里只补颜色和排布，颜色跟求职页的绿、浅灰走） ---------- */
+.sk.jb-sk-t {
+  background: var(--jb-t);
+}
+.sk.jb-sk-gray {
+  background: var(--fill);
+}
+.sk.jb-sk-red {
+  background: rgba(229, 72, 77, 0.12);
+}
+.sk.jb-sk-soft {
+  background: var(--jb-soft);
+}
+.sk.jb-sk-chip {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--jb-line);
+}
+.jb-sk-chips {
+  flex: none;
+  display: flex;
+  gap: var(--sp-2);
+}
+.jb-sk-chips.wrap {
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+}
+.jb-sk-count {
+  margin: 15px var(--sp-5) 12px;
+}
+.jb-sk-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.jb-sk-resume {
+  min-height: 300px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--jb-soft);
+}
+.sk.jb-sk-ring {
+  background: none;
+  box-shadow: inset 0 0 0 7px rgba(255, 255, 255, 0.9);
+}
+.sk.jb-sk-white {
+  background: #fff;
+}
+/* 建议的序号圆点：骨架里还没有内容，圆点换成浅绿 */
+.jb-sk-tips li::before {
+  content: '';
+  background: var(--jb-t);
+}
+.jb-sk-q {
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 6px 18px 18px 18px;
+  background: var(--jb-soft);
+}
+.sk.jb-sk-a {
+  align-self: flex-end;
+  background: color-mix(in srgb, var(--jb-c1) 20%, transparent);
+}
+.sk.jb-sk-blue {
+  background: var(--blue-t);
+}
+.jb-sk-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.jb-sk-head > .jb-facts,
+.jb-sk-head > .jb-meta {
+  align-self: stretch;
+}

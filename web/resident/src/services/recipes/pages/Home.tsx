@@ -1,7 +1,7 @@
 import { ChevronRight, ListChecks, RefreshCw, Refrigerator, Sparkles, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import {
   BASE,
   getFridge,
@@ -56,7 +56,7 @@ export default function Home() {
           }}
         />
       ) : !members || !fridge || !latest ? (
-        <Loading />
+        <HomeSkeleton />
       ) : (
         <>
           <div className="r-scroll rc-scroll">
@@ -154,6 +154,60 @@ function PlanView({ plan }: { plan: Plan }) {
             </div>
           </div>
         ))}
+      </div>
+    </>
+  );
+}
+
+/** 菜谱首页：家人、冰箱两格（图标照常，几位几样和名单画灰）、这一周说明卡、七天日期条、早中晚三顿的菜（胶囊）、底部两个按钮 */
+function HomeSkeleton() {
+  return (
+    <>
+      <Skeleton className="r-scroll rc-scroll">
+        <div className="rc-tiles">
+          {[Users, Refrigerator].map((Icon, i) => (
+            <div key={i === 0 ? 'family' : 'fridge'} className="rc-tile">
+              <Icon size={22} />
+              <Sk w="62%" h={17} r={6} style={{ margin: '3px 0' }} />
+              <Sk w="84%" h={12} />
+            </div>
+          ))}
+        </div>
+        <div className="r-card">
+          <div className="rc-title">
+            <Sk w={120} h={17} r={6} />
+            <Sk w={56} h={22} r={11} />
+          </div>
+          <SkText widths={['94%', '90%', '72%']} size={15} gap={10} style={{ paddingTop: 4 }} />
+        </div>
+        <div className="rc-days rc-sk-days">
+          {[1, 2, 3, 4, 5, 6, 7].map((k) => (
+            <Sk key={k} w={52} h={52} r={12} />
+          ))}
+        </div>
+        <div className="r-card">
+          {(
+            [
+              ['早餐', [76, 92]],
+              ['午餐', [104, 88, 76]],
+              ['晚餐', [92, 104]],
+            ] as const
+          ).map(([meal, dishes]) => (
+            <div key={meal} className="rc-meal">
+              <h3>{meal}</h3>
+              <div className="rc-dishes">
+                {dishes.map((w, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位
+                  <Sk key={i} w={w} h={38} r={19} />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </Skeleton>
+      <div className="rc-actions">
+        <Sk h={44} r={12} style={{ flex: 1 }} />
+        <Sk h={44} r={12} style={{ flex: 1 }} />
       </div>
     </>
   );

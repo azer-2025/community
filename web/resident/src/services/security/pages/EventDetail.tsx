@@ -1,7 +1,7 @@
 import { BellOff, BellRing, CircleCheck, ImageOff, Phone, Sparkles, Wrench } from 'lucide-react';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { describeEvent, getEvent, markEvent, type SecEvent } from '../api';
 import { DeviceIcon, LEVEL_TONE } from '../look';
 
@@ -79,7 +79,7 @@ export default function EventDetail() {
     return (
       <div className="r-page sc">
         <NavBar title="事件详情" />
-        <Loading />
+        <DetailSkeleton />
       </div>
     );
   }
@@ -192,5 +192,37 @@ export default function EventDetail() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 事件详情：16:9 截图、事件头（设备图标、事件名+标签、设备和时间）、三行信息（推送、设备编号、处理，左名右值）、误报/已处理 */
+function DetailSkeleton() {
+  return (
+    <Skeleton className="r-scroll sc-scroll">
+      <Sk w="auto" r={16} className="sc-sk-shot" />
+      <section className="r-card sc-head">
+        <Sk w={46} h={46} r={12} />
+        <span className="sc-ev-t">
+          <Sk w="40%" h={17} r={6} style={{ margin: '2px 0' }} />
+          <Sk w="72%" h={12} style={{ marginTop: 4 }} />
+        </span>
+      </section>
+      <dl className="r-card sc-facts">
+        {[
+          [48, '34%'],
+          [60, '40%'],
+          [32, '26%'],
+        ].map(([l, r]) => (
+          <div key={l + String(r)} className="sc-sk-fact">
+            <Sk w={l} h={15} r={5} />
+            <Sk w={r} h={15} r={5} />
+          </div>
+        ))}
+      </dl>
+      <div className="sc-acts">
+        <Sk h={44} r={12} />
+        <Sk h={44} r={12} />
+      </div>
+    </Skeleton>
   );
 }

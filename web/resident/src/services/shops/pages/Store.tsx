@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import {
   bestCoupon,
   COMMUNITY_POST,
@@ -41,6 +41,42 @@ const QTY_MAX = 99;
 const NOTE_MAX = 60;
 /** 「社区 → 附近」的店铺页（A 的附近商圈，D-118） */
 const NEARBY = '/s/community/shop';
+
+/** 店还没回来：店头卡（店图标、店名、营业时间、地址、电话）+ 两个商品分类（分类名、几行商品：名字、价格、加号） */
+function StoreSkeleton() {
+  return (
+    <Skeleton>
+      <div className="sh-head">
+        <Sk w={52} h={52} r={12} />
+        <div>
+          <Sk w="66%" h={19} r={6} style={{ margin: '3px 0' }} />
+          <Sk w="38%" h={13} r={5} style={{ margin: '2px 0' }} />
+          <Sk w="60%" h={13} r={5} style={{ margin: '2px 0' }} />
+        </div>
+        <Sk w={24} h={24} r={8} />
+      </div>
+      {[
+        ['22%', '16%', '30%'],
+        ['26%', '20%'],
+      ].map((names, k) => (
+        <section key={names.length}>
+          <Sk w={k ? 40 : 32} h={15} r={5} className="sh-sk-cat" />
+          <div className="sh-goods">
+            {names.map((w) => (
+              <div key={w} className="sh-good">
+                <span className="sh-good-tx">
+                  <Sk w={w} h={17} r={6} style={{ margin: '3px 0' }} />
+                  <Sk w={44} h={17} r={6} style={{ margin: '3px 0' }} />
+                </span>
+                <Sk w={32} h={32} r="50%" />
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+    </Skeleton>
+  );
+}
 
 /**
  * 店里：能领的券、商品按分类列出，加减数量；选好了从底下拉出确认面板，选到店自提还是送货上门，提交。
@@ -76,7 +112,7 @@ export default function StorePage() {
       <NavBar title={shop?.name ?? '周边好店'} />
       <div className="r-scroll sh-store-scroll">
         {error && <ErrorState message={error} onRetry={reload} />}
-        {!shop && !error && <Loading />}
+        {!shop && !error && <StoreSkeleton />}
         {shop && (
           <>
             <div className="sh-head">

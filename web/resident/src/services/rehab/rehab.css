@@ -669,3 +669,14 @@
     transition: none;
   }
 }
+
+/* 骨架屏：日历第一行是星期几，矮一些 */
+.rh-cal-grid .sk.rh-sk-wk {
+  aspect-ratio: auto !important;
+  height: 13px !important;
+  width: 60%;
+  justify-self: center;
+}
+.rh-sk-caution {
+  background: var(--fill);
+}

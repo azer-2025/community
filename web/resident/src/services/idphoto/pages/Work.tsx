@@ -1,7 +1,7 @@
 import { Download, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useToast } from '../../../components';
 import { BASE, busy, deleteWork, getWork, type Work as WorkT } from '../api';
 
 const POLL_MS = 3000;
@@ -67,7 +67,7 @@ export default function Work() {
         {error ? (
           <ErrorState message={error} onRetry={() => setTick((t) => t + 1)} />
         ) : !w ? (
-          <Loading variant="spinner" />
+          <WorkSkeleton />
         ) : busy(w) ? (
           <div className="ip-wait">
             {w.source && <img src={w.source} alt="" />}
@@ -111,5 +111,28 @@ export default function Work() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 做好的照片：居中竖版大图、尺寸一行、「看原图」按钮、冲印版标题和横版冲印图（生成中、失败的版面加载后再换） */
+function WorkSkeleton() {
+  return (
+    <Skeleton>
+      <div className="ip-result">
+        <Sk w="54%" r={6} style={{ aspectRatio: '3 / 4' }} />
+      </div>
+      <div className="ip-note ip-sk-note">
+        <Sk w="46%" h={12} />
+      </div>
+      <div className="ip-actions">
+        <Sk w={150} h={44} r={12} />
+      </div>
+      <h2 className="ip-h2">
+        <Sk w={150} h={17} r={6} />
+      </h2>
+      <div className="ip-sheet">
+        <Sk w="100%" r={4} style={{ aspectRatio: '3 / 2' }} />
+      </div>
+    </Skeleton>
   );
 }

@@ -1,11 +1,52 @@
 import { CalendarPlus, Clock3 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Empty, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, Empty, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { type Appt, answerAppt, BASE, cancelAppt, dayText, getAppts, getMeta, slotEnd } from '../api';
 import { SummaryView, stagger } from './parts';
 
 const OPEN = ['pending', 'confirmed', 'moved'];
+
+/** 一张预约卡的占位：状态胶囊 + 单号、日期和时段、科室医生和就诊人、底下一行操作 */
+function ApptSk({ ops }: { ops: boolean }) {
+  return (
+    <div className="r-card hl-appt">
+      <header>
+        <Sk w={58} h={22} r={11} />
+        <Sk w={76} h={12} r={4} />
+      </header>
+      <div className="hl-appt-main">
+        <span className="hl-appt-day">
+          <Sk w={70} h={17} r={6} style={{ margin: '3px 0' }} />
+          <Sk w={104} h={15} r={5} style={{ margin: '3px 0' }} />
+        </span>
+        <span className="hl-appt-doc" style={{ flex: 1 }}>
+          <Sk w="70%" h={15} r={5} style={{ margin: '3px 0' }} />
+          <Sk w="34%" h={13} r={5} style={{ margin: '3px 0' }} />
+        </span>
+      </div>
+      {ops && (
+        <div className="hl-appt-ops">
+          <Sk w={150} h={15} r={5} style={{ margin: '4px 0' }} />
+          <Sk w={60} h={15} r={5} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** 预约还没回来：「待就诊」两张、「以前的」一张预约卡 */
+function ApptsSkeleton() {
+  return (
+    <Skeleton className="r-scroll hl-scroll">
+      <h3 className="hl-h3">待就诊</h3>
+      <ApptSk ops />
+      <ApptSk ops={false} />
+      <h3 className="hl-h3">以前的</h3>
+      <ApptSk ops={false} />
+    </Skeleton>
+  );
+}
 
 /** 我的预约（A4-42、A4-43）：自己和家人的预约；中心改了时间的点同意或不同意；就诊前 2 小时以外可以取消 */
 export default function Appts() {
@@ -15,7 +56,7 @@ export default function Appts() {
     return (
       <div className="r-page hl-page">
         <NavBar title="我的预约" />
-        <Loading />
+        <ApptsSkeleton />
       </div>
     );
   }

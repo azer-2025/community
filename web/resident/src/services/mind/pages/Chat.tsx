@@ -1,7 +1,7 @@
 import { ArrowUp, HeartHandshake, Phone } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { BASE, getMeta, getTurns, type Hotline, say, type Turn } from '../api';
 import { SafetySheet } from './parts';
 
@@ -53,7 +53,7 @@ export default function Chat() {
     return (
       <div className="r-page mi-page">
         <NavBar title="倾诉" />
-        <Loading />
+        <ChatSkeleton />
       </div>
     );
   const hotlines = data[1].hotlines;
@@ -127,5 +127,35 @@ export default function Chat() {
       </form>
       {sheet && <SafetySheet hotlines={sheet} source="chat" onClose={() => setSheet(null)} />}
     </div>
+  );
+}
+
+/** 倾诉记录：右边自己说的一句、左边 AI 白气泡（几行字 + 「AI 生成」小字），交替几轮；底部输入框 */
+function ChatSkeleton() {
+  return (
+    <>
+      <Skeleton className="r-scroll mi-chat">
+        <div className="mi-bubble me mi-sk-me">
+          <SkText widths={['100%']} size={16} />
+        </div>
+        <div className="mi-bubble ai mi-sk-bubble">
+          <SkText widths={['100%', '92%', '48%']} size={16} gap={11} />
+          <Sk w={48} h={11} style={{ marginTop: 10 }} />
+        </div>
+        <div className="mi-bubble me mi-sk-me mi-sk-short">
+          <SkText widths={['100%']} size={16} />
+        </div>
+        <div className="mi-bubble ai mi-sk-bubble">
+          <SkText widths={['100%', '96%', '88%', '36%']} size={16} gap={11} />
+          <Sk w={48} h={11} style={{ marginTop: 10 }} />
+        </div>
+      </Skeleton>
+      <div className="mi-input">
+        <textarea rows={1} disabled placeholder="说说你的感受" aria-label="输入想说的话" />
+        <button type="button" disabled aria-label="发送">
+          <ArrowUp size={20} strokeWidth={2.6} />
+        </button>
+      </div>
+    </>
   );
 }

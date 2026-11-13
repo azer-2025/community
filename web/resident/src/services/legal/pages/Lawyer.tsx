@@ -1,10 +1,47 @@
 import { CalendarCheck, MapPin } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { type Booking, book, cancelBooking, dayText, getBookings, getMeta, getSlots } from '../api';
 
 const TONE = { booked: 'blue', cancelled: 'gray', done: 'green' } as const;
+
+/** 坐班时间还没回来：说明卡（坐班日、地点）+ 预约卡（场景胶囊、两天的时段格、联系方式几项） */
+function LawyerSkeleton() {
+  return (
+    <Skeleton>
+      <section className="lg-hero small lg-sk-hero">
+        <h2>社区律师免费当面咨询</h2>
+        <Sk w="76%" h={15} r={5} style={{ marginTop: 14 }} />
+        <Sk w="58%" h={15} r={5} style={{ marginTop: 10, marginBottom: 4 }} />
+      </section>
+      <section className="lg-card">
+        <h3 className="lg-card-t">1. 什么方面的事</h3>
+        <div className="lg-chips">
+          {[62, 62, 62, 62, 62, 92, 92].map((w, k) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位块，顺序不变
+            <Sk key={k} w={w} h={36} r={18} />
+          ))}
+        </div>
+        <h3 className="lg-card-t">2. 选时间</h3>
+        <div className="lg-days">
+          {[0, 1].map((d) => (
+            <div key={d} className="lg-day">
+              <Sk w={110} h={15} r={5} style={{ margin: '3px 0' }} />
+              <div className="lg-slots">
+                {[0, 1, 2].map((k) => (
+                  <Sk key={k} w="100%" h={44} r={12} />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <h3 className="lg-card-t">3. 联系方式和事情经过</h3>
+        <Sk w="100%" h={48} r={12} />
+      </section>
+    </Skeleton>
+  );
+}
 
 /** 转人工律师：社区律师坐班时间里选一个时段，留电话和事情经过；看、取消我的预约。 */
 export default function Lawyer() {
@@ -28,7 +65,9 @@ export default function Lawyer() {
     return (
       <div className="r-page lg-page">
         <NavBar title="转人工律师" />
-        <Loading />
+        <div className="r-scroll">
+          <LawyerSkeleton />
+        </div>
       </div>
     );
   const [meta, days, bookings] = data;

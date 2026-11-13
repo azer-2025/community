@@ -316,3 +316,10 @@
   font-size: var(--fs-small);
   color: var(--label3);
 }
+
+/* 骨架屏：孩子首页的招呼语 */
+.pb-sk-hello {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--sp-2);
+}

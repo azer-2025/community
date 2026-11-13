@@ -1,7 +1,7 @@
 import { CircleAlert, Play } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { amountText, BASE, getPlan, getProgram, startPlan } from '../api';
 import { Figure } from '../Figure';
 
@@ -37,7 +37,7 @@ export default function Program() {
       {error ? (
         <ErrorState message={error} onRetry={reload} />
       ) : !p ? (
-        <Loading />
+        <ProgramSkeleton />
       ) : (
         <>
           <div className="r-scroll rh-scroll rh-pad-b">
@@ -103,5 +103,43 @@ export default function Program() {
         </>
       )}
     </div>
+  );
+}
+
+/** 方案详情：方案名大字 + 适合谁 + 疗程一行、橙色注意事项条、动作卡（示意图 + 第几个/名称/次数，三条要领，注意一行），底部开始按钮 */
+function ProgramSkeleton() {
+  return (
+    <>
+      <Skeleton className="r-scroll rh-scroll rh-pad-b">
+        <section className="r-card rh-prog-head">
+          <Sk w="56%" h={26} r={8} />
+          <SkText widths={['94%', '62%']} size={14} gap={10} style={{ marginTop: 12 }} />
+          <Sk w="66%" h={12} style={{ marginTop: 12 }} />
+        </section>
+        <div className="rh-caution rh-sk-caution">
+          <Sk w={18} h={18} r="50%" />
+          <SkText widths={['92%', '86%', '40%']} size={14} gap={10} style={{ flex: 1 }} />
+        </div>
+        <ol className="rh-exs">
+          {['42%', '30%'].map((w) => (
+            <li key={w} className="r-card rh-ex">
+              <div className="rh-ex-top">
+                <Sk w={96} h={64} r={10} />
+                <div style={{ flex: 1 }}>
+                  <Sk w={78} h={12} />
+                  <Sk w={w} h={19} r={6} style={{ marginTop: 7 }} />
+                  <Sk w="64%" h={14} style={{ marginTop: 7 }} />
+                </div>
+              </div>
+              <SkText widths={['78%', '90%', '58%']} size={16} gap={13} style={{ marginTop: 16, paddingLeft: 22 }} />
+              <Sk w="84%" h={14} style={{ marginTop: 14 }} />
+            </li>
+          ))}
+        </ol>
+      </Skeleton>
+      <div className="rh-actions">
+        <Sk w="100%" h={44} r={12} />
+      </div>
+    </>
   );
 }

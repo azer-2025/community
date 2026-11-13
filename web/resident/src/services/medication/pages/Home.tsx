@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import {
   agree,
   type Consent,
@@ -420,6 +420,56 @@ function MedList({ meds, qs, whose, from }: { meds: Med[]; qs: string; whose: st
   );
 }
 
+/**
+ * 今天的药还没回来：顶上蓝卡（进度圈、今天几号、下一次几点、吃什么药、还有多久）+「今天的安排」时间线（节点圈、时间 + 状态、药名一行）。
+ * 还没读到同意状态时也先画这个：大多数人已经同意过，接下来就是这一屏。
+ */
+function TodaySkeleton() {
+  return (
+    <Skeleton>
+      <section className="md-hero md-sk-hero">
+        <Sk w={92} h={92} r="50%" />
+        <div className="md-hero-tx" style={{ flex: 1 }}>
+          <Sk w={96} h={13} r={5} style={{ margin: '2px 0' }} />
+          <Sk w={150} h={24} r={7} style={{ margin: '2px 0' }} />
+          <Sk w={110} h={14} r={5} style={{ margin: '3px 0' }} />
+          <Sk w={98} h={26} r={12} style={{ marginTop: 4 }} />
+        </div>
+      </section>
+      <div className="md-sec">
+        <h3>今天的安排</h3>
+        <Sk w={64} h={15} r={5} />
+      </div>
+      <ol className="md-tl">
+        {[
+          ['46%', 1],
+          ['36%', 2],
+          ['52%', 1],
+        ].map(([w, n], k) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位行，顺序不变
+          <li key={k} className="md-tl-i">
+            <Sk w={24} h={24} r="50%" style={{ marginTop: 14 }} />
+            <div className="md-tl-card">
+              <div className="md-tl-h">
+                <Sk w={58} h={19} r={6} style={{ margin: '3px 0' }} />
+                <Sk w={52} h={24} r={11} />
+              </div>
+              {Array.from({ length: Number(n) }, (_, j) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位行，顺序不变
+                <div key={j} className="md-tl-m">
+                  <Sk w={10} h={10} r={4} />
+                  <Sk w={j ? '30%' : w} h={17} r={6} style={{ margin: '3px 0' }} />
+                  <Sk w={84} h={13} r={5} style={{ gridColumn: 2, margin: '3px 0' }} />
+                </div>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </Skeleton>
+  );
+}
+
 /** 今天的药和在吃的药，带底部加药按钮。只在能看的时候挂上（看家人的，或自己同意过），没同意不发请求。 */
 function Board({ id, qs, viewing, top }: { id?: number; qs: string; viewing?: Person; top: ReactNode }) {
   const navigate = useNavigate();
@@ -443,7 +493,7 @@ function Board({ id, qs, viewing, top }: { id?: number; qs: string; viewing?: Pe
             }}
           />
         ) : !today || !meds ? (
-          <Loading />
+          <TodaySkeleton />
         ) : (
           <>
             {viewing && (
@@ -516,7 +566,7 @@ export default function Home() {
           ) : consent ? (
             <Agree consent={consent} onAgreed={reloadConsent} />
           ) : (
-            <Loading />
+            <TodaySkeleton />
           )}
         </div>
       )}

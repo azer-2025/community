@@ -1,7 +1,7 @@
 import { ChevronRight, Printer } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { Empty, ErrorState, Loading, NavBar, useLoad } from '../../../components';
+import { Empty, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
 import { yuan } from '../../../pay/api';
 import { listPrints, type PrintOrder } from '../api';
 
@@ -15,7 +15,7 @@ export default function Prints() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
-          <Loading />
+          <PrintsSkeleton />
         ) : data.items.length === 0 ? (
           <Empty>
             还没有冲印过。打开一件作品，点「冲印」就能印成照片或贺卡
@@ -56,5 +56,25 @@ function PrintRow({ order, index }: { order: PrintOrder; index: number }) {
       <span className={`dr-pstatus ${order.status}`}>{order.status_name}</span>
       <ChevronRight size={18} className="dr-chev" />
     </Link>
+  );
+}
+
+/** 冲印单列表还没回来：四行（作品小图、尺寸张数、作品名和金额、状态小胶囊、箭头） */
+function PrintsSkeleton() {
+  return (
+    <Skeleton className="dr-prints">
+      {[150, 130, 150, 130].map((w, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: 固定的四行
+        <div key={i} className="r-card dr-sk-prow">
+          <Sk w={56} h={56} r={12} />
+          <span className="dr-print-mid dr-sk-sum">
+            <Sk w={90} h={17} />
+            <Sk w={w} h={13} />
+          </span>
+          <Sk w={56} h={22} className="dr-sk-blue" />
+          <Sk w={18} h={18} r={4} />
+        </div>
+      ))}
+    </Skeleton>
   );
 }

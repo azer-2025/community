@@ -1,7 +1,7 @@
 import { CircleAlert, Minus, Plus, Sparkles } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import {
   addMed,
   BEDTIME,
@@ -377,6 +377,53 @@ function ConfirmForm({ s }: { s?: Scan }) {
 }
 
 /** 确认页入口：拍药盒识别完带着识别结果进来；管家对话里记下的药（D-121）带 ?draft=编号，先取回草稿再预填。 */
+/** 认出来的结果还没回来：AI 识别说明卡（一行标题、药盒上写的、免责说明）+ 核对表（药名、规格、每次吃、每天几次、什么时候吃） */
+function DraftSkeleton() {
+  const chips = (ws: number[]) => (
+    <div className="md-chips">
+      {ws.map((w, k) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位块，顺序不变
+        <Sk key={k} w={w} h={38} r={19} />
+      ))}
+    </div>
+  );
+  return (
+    <Skeleton>
+      <div className="r-card md-ai">
+        <Sk w="74%" h={15} r={5} style={{ margin: '3px 0' }} />
+        <Sk w="92%" h={15} r={5} style={{ marginTop: 12 }} />
+        <Sk w="60%" h={15} r={5} style={{ marginTop: 8 }} />
+        <Sk w="88%" h={13} r={5} style={{ marginTop: 12 }} />
+        <Sk w="40%" h={13} r={5} style={{ marginTop: 7 }} />
+      </div>
+      <div className="r-card md-form">
+        {['药名', '规格'].map((k) => (
+          <div key={k} className="md-fr">
+            <span>{k}</span>
+            <Sk w={k === '药名' ? '52%' : '38%'} h={17} r={6} />
+          </div>
+        ))}
+        <div className="md-fr col">
+          <span>每次吃</span>
+          <div className="md-chips">
+            <Sk w={124} h={40} r={12} />
+            <Sk w={68} h={38} r={19} />
+            <Sk w={62} h={38} r={19} />
+          </div>
+        </div>
+        <div className="md-fr col">
+          <span>每天几次</span>
+          {chips([62, 62, 62, 62])}
+        </div>
+        <div className="md-fr col">
+          <span>什么时候吃</span>
+          {chips([62, 62, 62, 62])}
+        </div>
+      </div>
+    </Skeleton>
+  );
+}
+
 export default function Confirm() {
   const state = (useLocation().state as { scan?: Scan } | null)?.scan;
   const [params] = useSearchParams();
@@ -396,7 +443,9 @@ export default function Confirm() {
     return (
       <div className="r-page md-page">
         <NavBar title="核对药品" />
-        <Loading />
+        <div className="r-scroll md-scroll">
+          <DraftSkeleton />
+        </div>
       </div>
     );
   return <ConfirmForm key={loaded.id} s={loaded} />;

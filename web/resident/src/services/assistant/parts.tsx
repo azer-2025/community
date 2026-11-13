@@ -1,6 +1,7 @@
 import { Bell, Check, Clock } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
+import { Sk } from '../../components';
 import { BASE, cnToday, type Item, whenText } from './api';
 
 export const rise = (i: number) => ({ '--i': i }) as CSSProperties;
@@ -43,6 +44,37 @@ export function ItemRow({ item, i, onToggle }: { item: Item; i: number; onToggle
         </span>
         {item.note && <small>{item.note}</small>}
       </Link>
+    </div>
+  );
+}
+
+/**
+ * 一条事项的骨架（和上面 ItemRow 一样的卡片）：勾选圈或小圆点、标题、类型小标签 + 时间、可选一行备注。
+ * 各页面的骨架按自己那页真实的条数、勾选圈/圆点、有没有备注来摆；待办的类型标签是灰的（todo）。
+ */
+export function ItemRowSk({
+  check,
+  title,
+  note,
+  todo,
+}: {
+  check?: boolean;
+  title: string;
+  note?: string;
+  todo?: boolean;
+}) {
+  return (
+    <div className="as-item">
+      {check ? <Sk w={28} h={28} className="as-sk-check" /> : <Sk w={10} h={10} style={{ margin: '8px 9px 0' }} />}
+      <span className="as-item-body as-sk-body">
+        <Sk w={title} h={17} />
+        <span className="as-sk-meta">
+          <Sk w={36} h={20} r={10} className={todo ? undefined : 'as-sk-tint'} />
+          <Sk w={80} h={13} />
+          <Sk w={56} h={13} />
+        </span>
+        {note && <Sk w={note} h={13} />}
+      </span>
     </div>
   );
 }

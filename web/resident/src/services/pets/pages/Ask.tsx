@@ -1,7 +1,7 @@
 import { Siren } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { type Answer, ask, distanceText, getPets, getQuestions, type Place } from '../api';
 
 const SAMPLES = ['猫咪换粮要注意什么？', '狗狗多久洗一次澡？', '打完疫苗能洗澡吗？'];
@@ -82,7 +82,7 @@ export default function Ask() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !history ? (
-          <Loading />
+          <HistorySkeleton />
         ) : history.length === 0 ? (
           <p className="pt-note">还没问过</p>
         ) : (
@@ -134,5 +134,26 @@ function Hospitals({ list }: { list: Place[] }) {
         </Link>
       ))}
     </div>
+  );
+}
+
+/** 问过的：两张问答卡（加粗的问题一行、AI 回答几行、「AI 生成」等标签） */
+function HistorySkeleton() {
+  return (
+    <Skeleton>
+      {[
+        ['96%', '92%', '98%', '40%'],
+        ['94%', '88%', '62%'],
+      ].map((lines) => (
+        <div key={lines.length} className="r-card">
+          <Sk w="78%" h={16} r={5} style={{ marginBottom: 12 }} />
+          <SkText widths={lines} size={16} gap={12} />
+          <div className="pt-meta">
+            <Sk w={58} h={22} r={11} />
+            <Sk w={62} h={22} r={11} />
+          </div>
+        </div>
+      ))}
+    </Skeleton>
   );
 }

@@ -1,6 +1,6 @@
 import { CircleCheck, ShieldAlert, Wrench } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { BASE, getForm } from '../api';
 import { AiTag } from './Home';
 
@@ -12,7 +12,7 @@ export default function FormResult() {
 
   let body: React.ReactNode;
   if (error) body = <ErrorState message={error} onRetry={reload} />;
-  else if (!r) body = <Loading />;
+  else if (!r) body = <FormResultSkeleton />;
   else {
     const a = r.advice;
     body = (
@@ -80,5 +80,28 @@ export default function FormResult() {
         </div>
       )}
     </div>
+  );
+}
+
+/** 动作建议骨架：动作和张数一行、「做得好的」卡（两条）、「要改的」卡（两条，每条问题 + 两行做法）、安全提醒条 */
+function FormResultSkeleton() {
+  return (
+    <Skeleton>
+      <Sk w={150} h={15} style={{ margin: '14px 20px 0' }} />
+      <section className="r-card ft-adv">
+        <Sk w={100} h={17} className="ft-sk-green" style={{ marginTop: 6 }} />
+        <SkText widths={['84%', '76%']} size={17} gap={18} style={{ margin: '18px 0 8px 20px' }} />
+      </section>
+      <section className="r-card ft-adv fix">
+        <Sk w={80} h={17} className="ft-sk-orange" style={{ marginTop: 6 }} />
+        {['60%', '74%'].map((w) => (
+          <div key={w} className="ft-sk-col" style={{ margin: '18px 0 0 20px', gap: 14 }}>
+            <Sk w={w} h={17} />
+            <SkText widths={['94%', '56%']} size={15} gap={13} />
+          </div>
+        ))}
+      </section>
+      <Sk h={46} r={12} className="ft-sk-orange ft-sk-warn" />
+    </Skeleton>
   );
 }

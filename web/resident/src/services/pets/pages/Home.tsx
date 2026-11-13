@@ -1,6 +1,6 @@
 import { BellRing, ChevronRight, MapPin, MessageCircleQuestion, Plus } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, Pill, useLoad } from '../../../components';
+import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
 import { BASE, type Due, dayText, dueText, getPets, getReminders } from '../api';
 import { PetAvatar } from '../parts';
 
@@ -23,7 +23,10 @@ export default function Home() {
             }}
           />
         ) : !pets || !due ? (
-          <Loading />
+          <>
+            <HomeSkeleton />
+            <Entries />
+          </>
         ) : (
           <>
             {due.length > 0 && <Reminders due={due} />}
@@ -55,18 +58,7 @@ export default function Home() {
                 ))}
               </div>
             )}
-            <div className="pt-entries">
-              <Link to={`${BASE}/ask`} className="pt-entry">
-                <MessageCircleQuestion size={22} />
-                <b>健康问答</b>
-                <small>吃喝拉撒、不舒服问问 AI</small>
-              </Link>
-              <Link to={`${BASE}/places`} className="pt-entry">
-                <MapPin size={22} />
-                <b>附近宠物店</b>
-                <small>宠物医院、美容、用品</small>
-              </Link>
-            </div>
+            <Entries />
           </>
         )}
       </div>
@@ -107,5 +99,60 @@ function Reminders({ due }: { due: Due[] }) {
         ))}
       </div>
     </div>
+  );
+}
+
+/** 两个入口不靠数据，加载时照常显示 */
+function Entries() {
+  return (
+    <div className="pt-entries">
+      <Link to={`${BASE}/ask`} className="pt-entry">
+        <MessageCircleQuestion size={22} />
+        <b>健康问答</b>
+        <small>吃喝拉撒、不舒服问问 AI</small>
+      </Link>
+      <Link to={`${BASE}/places`} className="pt-entry">
+        <MapPin size={22} />
+        <b>附近宠物店</b>
+        <small>宠物医院、美容、用品</small>
+      </Link>
+    </div>
+  );
+}
+
+/** 首页：到期提醒卡（标题 + 两条橙色提醒行）、宠物卡两张（头像、名字、品种年龄、状态标签、箭头） */
+function HomeSkeleton() {
+  return (
+    <Skeleton>
+      <div className="r-card">
+        <div className="pt-title">
+          <Sk w={132} h={17} r={6} />
+        </div>
+        <div className="pt-due">
+          {['58%', '46%'].map((w) => (
+            <div key={w} className="pt-due-row pt-sk-due">
+              <span style={{ flex: 1 }}>
+                <Sk w={w} h={15} r={5} />
+                <Sk w="22%" h={15} r={5} style={{ marginTop: 8 }} />
+              </span>
+              <Sk w={110} h={13} />
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="pt-pets">
+        {['28%', '22%'].map((w) => (
+          <div key={w} className="pt-pet">
+            <Sk w={56} h={56} r={18} />
+            <span className="pt-pet-main">
+              <Sk w={w} h={18} r={6} style={{ margin: '4px 0' }} />
+              <Sk w="72%" h={13} style={{ margin: '9px 0 8px' }} />
+              <Sk w={80} h={22} r={11} />
+            </span>
+            <Sk w={10} h={18} r={3} />
+          </div>
+        ))}
+      </div>
+    </Skeleton>
   );
 }

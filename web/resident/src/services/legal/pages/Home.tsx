@@ -12,7 +12,7 @@ import {
   Users,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, Pill, useLoad } from '../../../components';
+import { ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
 import { BASE, dayText, getBookings, getCases, getMeta } from '../api';
 
 const ICONS: Record<string, LucideIcon> = {
@@ -25,6 +25,59 @@ const ICONS: Record<string, LucideIcon> = {
   consumer: ShoppingBag,
 };
 
+/** 首页还没回来：固定的说明卡、七个场景格（图标、场景名）、文书起草/转人工律师两个入口、最近的咨询两行 */
+function HomeSkeleton() {
+  return (
+    <Skeleton>
+      <section className="lg-hero">
+        <h2>遇到麻烦事，先问问</h2>
+        <p>说说遇到的事，AI 法律助手给初步意见、依据的法律和下一步怎么做；复杂的约社区律师当面谈。</p>
+      </section>
+      <h3 className="lg-h3">选一个场景开始问</h3>
+      <div className="lg-scenes">
+        {[28, 28, 28, 28, 28, 56, 56].map((w, k) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位格，顺序不变
+          <div key={k} className="lg-scene">
+            <Sk w={24} h={24} r={7} />
+            <Sk w={w} h={13} r={5} style={{ margin: '2px 0' }} />
+          </div>
+        ))}
+      </div>
+      <div className="lg-entries">
+        <div className="lg-entry">
+          <FileText size={24} />
+          <span>
+            <b>文书起草</b>
+            <small>借条、催款函、劳动仲裁申请书…</small>
+          </span>
+          <ChevronRight size={18} />
+        </div>
+        <div className="lg-entry">
+          <UserRound size={24} />
+          <span>
+            <b>转人工律师</b>
+            <Sk w="62%" h={13} r={5} style={{ margin: '3px 0' }} />
+          </span>
+          <ChevronRight size={18} />
+        </div>
+      </div>
+      <h3 className="lg-h3">最近的咨询</h3>
+      <div className="lg-list">
+        {['78%', '84%'].map((w) => (
+          <div key={w} className="lg-row">
+            <Sk w={42} h={22} r={11} />
+            <span>
+              <Sk w={w} h={15} r={5} style={{ margin: '3px 0' }} />
+              <Sk w="40%" h={13} r={5} style={{ margin: '2px 0' }} />
+            </span>
+            <ChevronRight size={18} />
+          </div>
+        ))}
+      </div>
+    </Skeleton>
+  );
+}
+
 /** 首页：选场景开始问、写文书、约社区律师；最近的咨询和预约。 */
 export default function Home() {
   const [data, reload, error] = useLoad(() => Promise.all([getMeta(), getCases(), getBookings()]));
@@ -35,7 +88,7 @@ export default function Home() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
-          <Loading />
+          <HomeSkeleton />
         ) : (
           <>
             <section className="lg-hero">

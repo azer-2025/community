@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '../../../api/client';
 import { uploadPhoto } from '../../../api/uploads';
-import { Button, ErrorState, Loading, NavBar, shrinkPhoto, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, shrinkPhoto, useLoad, useToast } from '../../../components';
 import {
   type AlbumPhoto,
   addNote,
@@ -39,12 +39,55 @@ export default function Chapter() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !c ? (
-          <Loading />
+          <ChapterSkeleton />
         ) : (
           <Body key={c.id} c={c} onChange={setData} />
         )}
       </div>
     </div>
+  );
+}
+
+/** 一章还没回来：书名 + 章名，「① 讲一讲」卡（录音大圆钮、两行提示、打字入口、口述记录一行），「② 整理成文」卡（按钮 + 正文纸） */
+function ChapterSkeleton() {
+  return (
+    <Skeleton>
+      <div className="mm-chapter-head">
+        <Sk w={110} h={13} r={5} style={{ margin: '3px 0 10px' }} />
+        <Sk w={96} h={26} r={7} style={{ margin: '4px 0' }} />
+      </div>
+      <section className="mm-card">
+        <h2 className="mm-card-title">① 讲一讲</h2>
+        <div className="mm-rec">
+          <Sk w={84} h={84} r="50%" />
+          <Sk w={130} h={17} r={6} style={{ marginTop: 10 }} />
+          <Sk w={200} h={13} r={5} style={{ marginTop: 4 }} />
+        </div>
+        <Sk w={170} h={15} r={5} style={{ margin: '18px auto 4px' }} />
+        <div className="mm-raw">
+          <Sk w={120} h={15} r={5} style={{ margin: '9px 0' }} />
+        </div>
+      </section>
+      <section className="mm-card">
+        <h2 className="mm-card-title">② 整理成文</h2>
+        <Sk w="100%" h={50} r={12} />
+        <div className="mm-sk-text">
+          <SkText widths={['88%', '92%', '20%', '0', '90%', '86%', '94%']} size={16} gap={13} />
+        </div>
+      </section>
+    </Skeleton>
+  );
+}
+
+/** AI 相册还没回来：四列方格照片 */
+function AlbumSkeleton() {
+  return (
+    <Skeleton className="mm-album">
+      {Array.from({ length: 16 }, (_, k) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位格，顺序不变
+        <Sk key={k} w="100%" r={6} style={{ aspectRatio: '1' }} />
+      ))}
+    </Skeleton>
   );
 }
 
@@ -394,7 +437,7 @@ function AlbumSheet({ onClose, onPick }: { onClose: () => void; onPick: (p: Albu
           {error ? (
             <ErrorState message={error} onRetry={reload} />
           ) : !page ? (
-            <Loading variant="grid" />
+            <AlbumSkeleton />
           ) : items.length === 0 ? (
             <p className="mm-sub center">相册里还没有照片，可以先到「相册」里传老照片</p>
           ) : (

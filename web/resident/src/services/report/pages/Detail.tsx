@@ -1,7 +1,7 @@
 import { ChevronDown, Siren, Stethoscope, Trash2, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { BASE, dayText, deleteReport, type Flag, getReport, type Item } from '../api';
 import { usePatient } from '../patient';
 
@@ -58,7 +58,7 @@ export default function Detail() {
     return (
       <div className="r-page rp-page">
         <NavBar title="报告解读" />
-        <Loading />
+        <DetailSkeleton />
       </div>
     );
   }
@@ -174,5 +174,66 @@ export default function Detail() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 报告详情骨架：头卡（AI 标签、类型·日期、大标题、医院、三格计数）、「总的来说」卡、要复查两张卡、「全部指标」列表 5 行（名称+参考范围 / 结果+标签 / 箭头） */
+function DetailSkeleton() {
+  return (
+    <Skeleton className="r-scroll rp-scroll">
+      <section className="rp-head">
+        <div className="rp-head-top">
+          <Sk w={64} h={22} />
+          <Sk w={120} h={13} />
+        </div>
+        <Sk w="58%" h={30} r={8} style={{ margin: '13px 0 4px' }} />
+        <Sk w="42%" h={15} style={{ marginTop: 9 }} />
+        <div className="rp-count">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="rp-sk-count">
+              <Sk w={24} h={20} r={6} />
+              <Sk w={52} h={13} />
+            </span>
+          ))}
+        </div>
+      </section>
+      <div className="r-card rp-summary">
+        <h3>总的来说</h3>
+        <SkText widths={['100%', '96%', '100%', '98%', '52%']} size={16} gap={13} style={{ marginTop: 12 }} />
+      </div>
+      <h3 className="r-sec-title">要复查、要看医生的</h3>
+      <ul className="rp-rechecks">
+        {['34%', '28%'].map((w) => (
+          <li key={w} className="r-card">
+            <div className="rp-recheck-top">
+              <Sk w={w} h={17} />
+              <Sk w={56} h={22} />
+            </div>
+            <SkText widths={['100%', '62%']} size={14} gap={10} style={{ marginTop: 12 }} />
+          </li>
+        ))}
+      </ul>
+      <div className="rp-items-head">
+        <h3 className="r-sec-title">全部指标</h3>
+        <Sk w={72} h={32} r={16} style={{ marginTop: 16 }} />
+      </div>
+      <ul className="rp-items">
+        {['36%', '48%', '30%', '42%', '38%'].map((w, i) => (
+          <li key={w} className="rp-item">
+            <div className="rp-item-head">
+              <div className="rp-item-name">
+                <Sk w={w} h={17} style={{ margin: '2px 0' }} />
+                <Sk w="50%" h={13} style={{ marginTop: 6 }} />
+              </div>
+              <div className="rp-item-val">
+                <Sk w={i % 2 ? 72 : 92} h={17} style={{ margin: '2px 0' }} />
+                <Sk w={40} h={22} />
+              </div>
+              <Sk w={16} h={16} r={4} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Skeleton>
   );
 }

@@ -1,7 +1,18 @@
 import { Camera, ChevronRight, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, type Photo, shrinkPhoto, useLoad, useToast } from '../../../components';
+import {
+  Button,
+  ErrorState,
+  NavBar,
+  type Photo,
+  Sk,
+  Skeleton,
+  SkText,
+  shrinkPhoto,
+  useLoad,
+  useToast,
+} from '../../../components';
 import { BASE, checkForm, dayText, getForms, getOptions, uploadPhoto } from '../api';
 
 /**
@@ -54,7 +65,7 @@ export default function Form() {
 
   let body: React.ReactNode;
   if (error) body = <ErrorState message={error} onRetry={reload} />;
-  else if (!data) body = <Loading />;
+  else if (!data) body = <FormSkeleton />;
   else {
     const [opt, history] = data;
     body = (
@@ -140,6 +151,13 @@ export default function Form() {
     <div className="r-page ft-page">
       <NavBar title="拍照纠正动作" />
       <div className="r-scroll ft-scroll">{body}</div>
+      {!data && !error && (
+        <div className="ft-actions">
+          <Button block disabled>
+            帮我看看
+          </Button>
+        </div>
+      )}
       {data && (
         <div className="ft-actions">
           <Button block disabled={!exercise || !photos.length} loading={!!step} onClick={go}>
@@ -148,5 +166,40 @@ export default function Form() {
         </div>
       )}
     </div>
+  );
+}
+
+/** 拍照纠正骨架：说明几行、选动作的卡（标题照常、八个动作胶囊、拍照框）、「看过的」一行记录 */
+function FormSkeleton() {
+  return (
+    <Skeleton>
+      <SkText widths={['94%', '96%', '40%']} size={15} gap={8} style={{ margin: '14px 20px 0' }} />
+      <div className="r-card ft-q">
+        <h3>练的是哪个动作</h3>
+        <div className="ft-chips">
+          {[64, 78, 94, 80, 64, 64, 78, 64].map((w, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位胶囊
+            <Sk key={i} w={w} h={40} r={20} className="ft-sk-out" />
+          ))}
+        </div>
+        <h3>
+          拍照 <small>1～3 张</small>
+        </h3>
+        <div className="ft-shots">
+          <Sk w="100%" h="auto" r={12} className="ft-sk-out" style={{ aspectRatio: '3 / 4' }} />
+        </div>
+        <Sk w={160} h={15} style={{ marginTop: 14 }} />
+      </div>
+      <Sk w={64} h={19} r={6} style={{ margin: '28px 20px 12px' }} />
+      <div className="ft-list">
+        <div className="ft-row">
+          <span className="ft-row-tx ft-sk-col">
+            <Sk w={40} h={17} />
+            <Sk w={110} h={13} />
+          </span>
+          <Sk w={18} h={18} r={4} />
+        </div>
+      </div>
+    </Skeleton>
   );
 }

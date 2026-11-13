@@ -1,7 +1,40 @@
 import { Calculator, ReceiptText } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, Pill, useLoad } from '../../../components';
+import { ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
 import { BASE, getBill, md, money, when } from '../api';
+
+/** 账单明细骨架：头卡（费用名、周期、状态胶囊）+ 明细卡（房屋、应收、怎么算的、前台已收、还要缴、期限六行）+ 一个链接卡 */
+function BillDetailSkeleton() {
+  return (
+    <Skeleton>
+      <section className="r-card bl-head">
+        <span>
+          <Sk w={88} h={19} />
+          <Sk w={70} h={15} style={{ marginTop: 4 }} />
+        </span>
+        <Sk w={48} h={24} />
+      </section>
+      <div className="r-card bl-facts">
+        {[
+          [30, 120],
+          [30, 64],
+          [62, 150],
+          [58, 64],
+          [44, 64],
+          [58, 54],
+        ].map(([a, b]) => (
+          <div key={`${a}-${b}`}>
+            <Sk w={a} h={15} />
+            <Sk w={b} h={15} />
+          </div>
+        ))}
+      </div>
+      <div className="r-card bl-link">
+        <Sk w={150} h={15} />
+      </div>
+    </Skeleton>
+  );
+}
 
 /** 一笔账单的明细：应收、怎么算的、前台已收、还要缴多少；线上缴的能看电子收据。 */
 export default function BillDetail() {
@@ -12,7 +45,7 @@ export default function BillDetail() {
       <NavBar title="账单明细" />
       <div className="r-scroll bl-scroll">
         {error && !b && <ErrorState message={error} onRetry={reload} />}
-        {!b && !error && <Loading />}
+        {!b && !error && <BillDetailSkeleton />}
         {b && (
           <>
             <section className="r-card bl-head bl-in">

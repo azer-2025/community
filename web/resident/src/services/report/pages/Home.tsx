@@ -1,6 +1,6 @@
 import { Camera, ChevronRight, FileText, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Empty, ErrorState, Loading, NavBar, Pill, useLoad } from '../../../components';
+import { Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
 import { BASE, dayText, getPeople, getReports, type Person } from '../api';
 import { usePatient } from '../patient';
 
@@ -53,7 +53,7 @@ export default function Home() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
-          <Loading />
+          <ReportsSkeleton />
         ) : data.reports.length === 0 ? (
           <Empty>
             <FileText size={32} strokeWidth={1.6} />
@@ -101,5 +101,35 @@ export default function Home() {
         </p>
       </div>
     </div>
+  );
+}
+
+/** 报告列表骨架：报告行 3 条（文件图标方块、标题、类型·日期·医院一行、两三个标签）；上面的介绍卡和下面的说明不依赖数据照常显示 */
+function ReportsSkeleton() {
+  return (
+    <Skeleton>
+      <ul className="rp-list">
+        {[
+          ['56%', '82%', [72, 84]],
+          ['44%', '64%', [80]],
+          ['50%', '74%', [72, 64, 84]],
+        ].map(([t, sub, tags]) => (
+          <li key={t as string} className="rp-row">
+            <Sk w={40} h={40} r={12} />
+            <div className="rp-row-tx">
+              <Sk w={t as string} h={18} style={{ margin: '2px 0' }} />
+              <Sk w={sub as string} h={13} style={{ marginTop: 6 }} />
+              <div className="rp-row-tags">
+                {(tags as number[]).map((w, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位块
+                  <Sk key={i} w={w} h={22} />
+                ))}
+              </div>
+            </div>
+            <Sk w={18} h={18} r={4} />
+          </li>
+        ))}
+      </ul>
+    </Skeleton>
   );
 }

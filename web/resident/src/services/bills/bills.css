@@ -426,3 +426,31 @@
 .bl-wait small {
   margin-bottom: var(--sp-3);
 }
+
+/* 骨架（每页自己的，结构照加载完的版面） */
+.bl-hero.bl-sk-hero {
+  background: var(--card);
+  box-shadow: none;
+}
+.bl-sk-tab {
+  flex: 1;
+  min-height: 38px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+}
+.bl-sk-tab.on {
+  background: var(--card);
+}
+.bl-sk-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.bl-sk-total {
+  display: flex;
+  justify-content: flex-end;
+}
+.bl-sk .bl-check i.sk {
+  border: 0;
+}

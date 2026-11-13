@@ -261,3 +261,10 @@
 .es-page .r-sec-title svg {
   vertical-align: -2px;
 }
+
+/* 骨架屏：孩子首页的招呼语（21px 一行，居中） */
+.es-sk-hello {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--sp-2);
+}

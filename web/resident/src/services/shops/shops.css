@@ -1186,3 +1186,15 @@ fieldset.sh-stars {
   font-size: var(--fs-sub);
   color: #d70015;
 }
+
+/* 骨架屏（每页自己的骨架，见 components/Skeleton.tsx） */
+.sh-sk-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: 1px;
+}
+.sh-sk-cat {
+  display: block;
+  margin: 23px var(--sp-5) 11px;
+}

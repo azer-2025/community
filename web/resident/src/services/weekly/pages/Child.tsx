@@ -1,7 +1,7 @@
 import { ChevronRight, FileText, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { childPage, makeReport } from '../api';
 
 const day = (d: string) => `${Number(d.slice(5, 7))}月${Number(d.slice(8, 10))}日`;
@@ -32,7 +32,7 @@ export default function Child() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
-          <Loading />
+          <ChildSkeleton />
         ) : (
           <>
             <h3 className="r-sec-title">生成周报</h3>
@@ -80,5 +80,36 @@ export default function Child() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 一个孩子页的骨架：「生成周报」卡里最近 4 周（本周/上周 + 日期，右边按钮），说明照常，历史周报一行 */
+function ChildSkeleton() {
+  return (
+    <Skeleton>
+      <h3 className="r-sec-title">生成周报</h3>
+      <div className="r-card wk-weeks">
+        {[0, 1, 2, 3].map((k) => (
+          <div key={k} className="wk-week">
+            <span className="wk-sk-col">
+              <Sk w={k < 2 ? 36 : 44} h={17} />
+              <Sk w={110} h={13} />
+            </span>
+            <Sk w={k === 1 ? 112 : 84} h={44} r={12} className={k === 1 ? undefined : 'wk-sk-tint'} />
+          </div>
+        ))}
+      </div>
+      <p className="kd-note">生成要十几秒：汇总这一周的学习记录，AI 写点评和建议。同一周重新生成会覆盖上一份。</p>
+      <h3 className="r-sec-title">历史周报</h3>
+      <div className="kd-list">
+        <div className="r-card kd-row">
+          <Sk w={22} h={22} r={5} className="wk-sk-tint" />
+          <span className="kd-row-main">
+            <SkText widths={['42%', '82%']} size={14} gap={9} />
+          </span>
+          <Sk w={18} h={18} r={4} />
+        </div>
+      </div>
+    </Skeleton>
   );
 }

@@ -1,7 +1,28 @@
 import { ChevronRight, ReceiptText } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Empty, ErrorState, Loading, NavBar, useLoad } from '../../../components';
+import { Empty, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
 import { BASE, getPayments, money, when } from '../api';
+
+/** 缴费记录骨架：一张卡里三条记录（费用名、时间 · 谁缴 · 几笔、金额） */
+function RecordsSkeleton() {
+  return (
+    <Skeleton>
+      <ul className="r-card bl-list">
+        {[120, 72, 150].map((w) => (
+          <li key={w} className="bl-row">
+            <span className="bl-main">
+              <span className="bl-t">
+                <Sk w={w} h={17} />
+                <Sk w={190} h={13} style={{ marginTop: 3 }} />
+              </span>
+              <Sk w={76} h={17} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Skeleton>
+  );
+}
 
 /** 缴费记录（A3-53）：本户线上缴过的，家人缴的也在；每条点进去是电子收据。 */
 export default function Records() {
@@ -11,7 +32,7 @@ export default function Records() {
       <NavBar title="缴费记录" />
       <div className="r-scroll bl-scroll">
         {error && !list && <ErrorState message={error} onRetry={reload} />}
-        {!list && !error && <Loading />}
+        {!list && !error && <RecordsSkeleton />}
         {list && !list.length && (
           <Empty>
             <ReceiptText size={32} strokeWidth={1.6} />

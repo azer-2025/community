@@ -423,3 +423,11 @@
     transition: none;
   }
 }
+
+/* 骨架屏（每页自己的） */
+.rp-sk-count {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}

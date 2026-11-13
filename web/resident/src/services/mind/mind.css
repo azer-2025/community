@@ -522,3 +522,33 @@
     transition: none;
   }
 }
+
+/* 骨架屏：气泡宽度固定，里面的灰条按比例排 */
+.mi-sk-bubble {
+  width: 78%;
+}
+.mi-bubble.mi-sk-me {
+  width: 58%;
+  background: var(--mi-t);
+}
+.mi-bubble.mi-sk-short {
+  width: 48%;
+}
+.mi-sk-opt {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-l);
+  background: #fff;
+}
+.mi-sk-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.mi-sk-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}

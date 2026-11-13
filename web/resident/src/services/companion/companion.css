@@ -611,3 +611,39 @@
     transition: none;
   }
 }
+
+/* 骨架屏（每页自己的） */
+.cp-sk-on.sk {
+  background: rgba(255, 255, 255, 0.38);
+}
+.cp-sk-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  margin-top: 14px;
+}
+.cp-sk-white.sk {
+  background: rgba(120, 120, 128, 0.1);
+}
+.cp-sk-bubble {
+  width: 78%;
+  padding-top: 18px;
+  padding-bottom: 18px;
+}
+.cp-sk-bubble .sk {
+  height: 21px;
+}
+.cp-sk-bubble.me {
+  width: 44%;
+  background: var(--cp-warm-t);
+}
+.cp-sk-bubble.me.short {
+  width: 66%;
+}
+.cp-sk-sent {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: var(--sp-2) 0;
+  border-top: 1px solid var(--sep);
+}

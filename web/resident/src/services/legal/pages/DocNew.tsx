@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Empty, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, Empty, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, draftDoc, getMeta } from '../api';
 
 const LONG = new Set(['reason', 'claims', 'facts', 'interest']);
@@ -13,6 +13,26 @@ const HINTS: Record<string, string> = {
   claims: '如：1. 支付拖欠工资 12000 元；2. 支付经济补偿金…',
   facts: '什么时候入职、做什么工作、发生了什么',
 };
+
+/** 模板还没回来：一张表（几项：项目名 + 输入框，最后一项是大框）+ 生成按钮 */
+function FormSkeleton() {
+  return (
+    <Skeleton className="lg-form">
+      {[42, 42, 84, 56].map((w, k) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位行，顺序不变
+        <div key={k} className="lg-field">
+          <Sk w={w} h={13} r={5} style={{ margin: '2px 0' }} />
+          <Sk w="100%" h={48} r={12} />
+        </div>
+      ))}
+      <div className="lg-field">
+        <Sk w={56} h={13} r={5} style={{ margin: '2px 0' }} />
+        <Sk w="100%" h={102} r={12} />
+      </div>
+      <Sk w="100%" h={50} r={12} />
+    </Skeleton>
+  );
+}
 
 /** 填表起草：按模板逐项填，交给 AI 生成全文（十几秒），生成后跳到全文页。 */
 export default function DocNew() {
@@ -29,7 +49,9 @@ export default function DocNew() {
     return (
       <div className="r-page lg-page">
         <NavBar title="文书起草" />
-        <Loading />
+        <div className="r-scroll">
+          <FormSkeleton />
+        </div>
       </div>
     );
   if (!t)

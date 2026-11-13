@@ -1555,3 +1555,20 @@ fieldset.md-seg {
   border: 0;
   min-width: 0;
 }
+
+/* 骨架屏（每页自己的骨架，见 components/Skeleton.tsx） */
+.md-voice-hero.md-sk-hero {
+  background: var(--md-soft);
+  box-shadow: none;
+}
+.md-dh.md-sk-dh {
+  background: #fff;
+}
+.md-hero.md-sk-hero {
+  background: var(--md-soft);
+  box-shadow: none;
+}
+.md-hero.md-sk-hero::before,
+.md-hero.md-sk-hero::after {
+  display: none;
+}

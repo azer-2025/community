@@ -1,8 +1,10 @@
 import { ChevronRight, HeartHandshake, Mail, MessageCircle, Music, Newspaper } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, useLoad } from '../../../components';
+import { ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { BASE, getHome, MOOD_TONE } from '../api';
+
+const FOOT = '陪伴聊天由 AI 生成，聊的内容只有您自己看得到；家里人只看到情绪好不好。';
 
 function greeting() {
   const h = new Date().getHours();
@@ -22,7 +24,7 @@ export default function Home() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
-          <Loading />
+          <HomeSkeleton />
         ) : (
           <>
             <section className="cp-hero">
@@ -41,26 +43,7 @@ export default function Home() {
                 )}
               </p>
             </section>
-            <div className="cp-tiles">
-              <Link to={`${BASE}/chat`} className="cp-tile big" style={{ '--c': '#e8833a' } as CSSProperties}>
-                <MessageCircle size={40} strokeWidth={1.8} />
-                <b>陪我聊天</b>
-                <small>按住说话，说什么都行</small>
-              </Link>
-              <Link to={`${BASE}/paper`} className="cp-tile" style={{ '--c': '#3370ff' } as CSSProperties}>
-                <Newspaper size={34} strokeWidth={1.8} />
-                <b>读报</b>
-              </Link>
-              <Link to={`${BASE}/operas`} className="cp-tile" style={{ '--c': '#c2255c' } as CSSProperties}>
-                <Music size={34} strokeWidth={1.8} />
-                <b>听戏</b>
-              </Link>
-              <Link to={`${BASE}/messages`} className="cp-tile wide" style={{ '--c': '#2f9e44' } as CSSProperties}>
-                <Mail size={34} strokeWidth={1.8} />
-                <b>子女留言</b>
-                {data.unplayed > 0 && <em className="cp-badge">{data.unplayed} 条没听</em>}
-              </Link>
-            </div>
+            <Tiles unplayed={data.unplayed} />
             {data.elders.length > 0 && (
               <>
                 <h3 className="cp-h3">看看家里老人</h3>
@@ -78,10 +61,69 @@ export default function Home() {
                 </div>
               </>
             )}
-            <p className="cp-foot">陪伴聊天由 AI 生成，聊的内容只有您自己看得到；家里人只看到情绪好不好。</p>
+            <p className="cp-foot">{FOOT}</p>
           </>
         )}
       </div>
     </div>
+  );
+}
+
+/** 四个大按钮（不依赖数据，加载中也照常显示；只有「几条没听」等数据回来再补） */
+function Tiles({ unplayed }: { unplayed: number }) {
+  return (
+    <div className="cp-tiles">
+      <Link to={`${BASE}/chat`} className="cp-tile big" style={{ '--c': '#e8833a' } as CSSProperties}>
+        <MessageCircle size={40} strokeWidth={1.8} />
+        <b>陪我聊天</b>
+        <small>按住说话，说什么都行</small>
+      </Link>
+      <Link to={`${BASE}/paper`} className="cp-tile" style={{ '--c': '#3370ff' } as CSSProperties}>
+        <Newspaper size={34} strokeWidth={1.8} />
+        <b>读报</b>
+      </Link>
+      <Link to={`${BASE}/operas`} className="cp-tile" style={{ '--c': '#c2255c' } as CSSProperties}>
+        <Music size={34} strokeWidth={1.8} />
+        <b>听戏</b>
+      </Link>
+      <Link to={`${BASE}/messages`} className="cp-tile wide" style={{ '--c': '#2f9e44' } as CSSProperties}>
+        <Mail size={34} strokeWidth={1.8} />
+        <b>子女留言</b>
+        {unplayed > 0 && <em className="cp-badge">{unplayed} 条没听</em>}
+      </Link>
+    </div>
+  );
+}
+
+/** 首页骨架：橙色问候卡（标题一行 + 两行说明）；四个入口和底部说明不依赖数据照常显示；「看看家里老人」先画一行 */
+function HomeSkeleton() {
+  return (
+    <>
+      <Skeleton>
+        <section className="cp-hero">
+          <Sk w="62%" h={32} className="cp-sk-on" style={{ margin: '4px 0' }} />
+          <span className="cp-sk-lines">
+            <Sk w="94%" h={18} className="cp-sk-on" />
+            <Sk w="58%" h={18} className="cp-sk-on" />
+          </span>
+        </section>
+      </Skeleton>
+      <Tiles unplayed={0} />
+      <Skeleton>
+        <h3 className="cp-h3">
+          <Sk w={108} h={18} />
+        </h3>
+        <div className="cp-list">
+          <div className="cp-row">
+            <Sk w={22} h={22} r={6} />
+            <span>
+              <SkText widths={['30%', '78%']} size={17} gap={8} />
+            </span>
+            <Sk w={18} h={18} r={4} />
+          </div>
+        </div>
+      </Skeleton>
+      <p className="cp-foot">{FOOT}</p>
+    </>
   );
 }

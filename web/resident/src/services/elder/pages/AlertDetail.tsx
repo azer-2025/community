@@ -1,7 +1,7 @@
 import { Check, Footprints, PhoneCall, ShieldAlert, UserX } from 'lucide-react';
 import { type CSSProperties, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { ack, type AlertDetail as Detail, elderSafe, getAlert, tone, when, whenSec } from '../api';
 
 /** 进行中的告警顶上倒计时：离升级值班还有几秒 */
@@ -23,6 +23,58 @@ function Countdown({ a }: { a: Detail }) {
         '正在通知物业值班…'
       )}
     </p>
+  );
+}
+
+/** 告警详情骨架：头卡（图标方块、老人·房屋、类型+状态胶囊、时间来源）+ 五步进度（圆点 + 标题 + 说明）+ 处理记录标题 + 三条记录（时间 + 两三行内容） */
+function AlertDetailSkeleton() {
+  return (
+    <Skeleton>
+      <section className="eg-ah">
+        <Sk w={56} h={56} r={18} />
+        <div className="eg-sk-col">
+          <Sk w={130} h={13} />
+          <span className="eg-sk-h2">
+            <Sk w={88} h={22} r={8} />
+            <Sk w={56} h={22} />
+          </span>
+          <Sk w={150} h={15} />
+        </div>
+      </section>
+      <ol className="eg-steps">
+        {[
+          [72, 180],
+          [96, 150],
+          [88, 200],
+          [80, 120],
+          [72, 110],
+        ].map(([t, s]) => (
+          <li key={`${t}-${s}`}>
+            <Sk w={28} h={28} />
+            <div>
+              <Sk w={t} h={17} />
+              <Sk w={s} h={15} style={{ marginTop: 4 }} />
+            </div>
+          </li>
+        ))}
+      </ol>
+      <div className="eg-sec">
+        <Sk w={76} h={19} r={8} />
+        <Sk w={30} h={15} />
+      </div>
+      <ul className="eg-log">
+        {[
+          ['96%', '24%'],
+          ['94%', '88%', '30%'],
+          ['92%', '56%'],
+        ].map((w) => (
+          <li key={w.join()}>
+            <Sk w={64} h={15} style={{ marginTop: 4 }} />
+            <SkText widths={w} size={15} gap={8} style={{ flex: 1, paddingTop: 4 }} />
+          </li>
+        ))}
+      </ul>
+    </Skeleton>
   );
 }
 
@@ -67,7 +119,7 @@ export default function AlertDetail() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !a ? (
-          <Loading />
+          <AlertDetailSkeleton />
         ) : (
           <>
             <section className={`eg-ah ${a.active ? 'live' : a.status}`}>

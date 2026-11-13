@@ -659,3 +659,17 @@
   font-size: var(--fs-body);
   line-height: 1.7;
 }
+
+/* 骨架屏（每页自己的） */
+.cr-sk-alert {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 0;
+}
+.cr-sk-line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}

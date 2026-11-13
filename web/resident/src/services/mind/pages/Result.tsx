@@ -1,7 +1,7 @@
 import { HeartHandshake } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, useLoad } from '../../../components';
+import { ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { BASE, dayText, getTest } from '../api';
 import { Hotlines, SafetySheet } from './parts';
 
@@ -21,7 +21,7 @@ export default function Result() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !r ? (
-          <Loading />
+          <ResultSkeleton />
         ) : (
           <>
             <section className={`mi-result${r.refer ? ' warn' : ''}`}>
@@ -55,5 +55,27 @@ export default function Result() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 结果卡（居中）：量表名和日期、大号分数、级别、两行建议；下面一段说明 */
+function ResultSkeleton() {
+  return (
+    <Skeleton>
+      <section className="mi-result mi-sk-center">
+        <Sk w="56%" h={13} />
+        <Sk w={96} h={50} r={10} style={{ margin: '14px 0 6px' }} />
+        <Sk w={72} h={19} r={6} style={{ marginTop: 4 }} />
+        <SkText
+          widths={['92%', '58%']}
+          size={14}
+          gap={10}
+          style={{ marginTop: 12, alignItems: 'center', width: '100%' }}
+        />
+      </section>
+      <div className="mi-note">
+        <SkText widths={['96%', '90%', '36%']} size={12} gap={9} />
+      </div>
+    </Skeleton>
   );
 }

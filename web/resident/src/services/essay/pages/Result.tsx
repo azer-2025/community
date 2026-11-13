@@ -1,7 +1,7 @@
 import { RotateCcw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { isLocked } from '../../../kids/api';
 import { useKidsClock } from '../../../kids/KidsClock';
 import { getReview, type Review, retryReview } from '../api';
@@ -38,7 +38,7 @@ export default function Result() {
   }, [waiting, id]);
 
   if (error) return <ErrorState message={error} onRetry={reload} />;
-  if (!r) return <Loading />;
+  if (!r) return <ResultSkeleton />;
 
   const retry = async () => {
     setBusy(true);
@@ -75,6 +75,34 @@ export default function Result() {
         )}
         {r.status === 'done' && <ReviewBody r={r} />}
       </div>
+    </div>
+  );
+}
+
+/** 批改结果：分数卡（大分数、几类文、三行总评、AI 标）、「逐段点评」和两段点评卡（段号、原文块、两条点评） */
+function ResultSkeleton() {
+  return (
+    <div className="r-page es-page">
+      <NavBar title="作文批改" />
+      <Skeleton className="r-scroll">
+        <div className="r-card es-score">
+          <Sk w={82} h={46} r={10} />
+          <Sk w={56} h={22} r={11} />
+          <SkText widths={['94%', '90%', '52%']} size={15} gap={11} style={{ width: '100%', marginTop: 4 }} />
+          <Sk w={64} h={20} r={10} />
+        </div>
+        <h3 className="r-sec-title">逐段点评</h3>
+        {[4, 3].map((n) => (
+          <div key={n} className="r-card es-para">
+            <Sk w={44} h={12} />
+            <div className="es-para-text">
+              <SkText widths={['100%', '96%', '98%', '40%'].slice(4 - n)} size={14} gap={12} />
+            </div>
+            <Sk w="88%" h={14} />
+            <Sk w="70%" h={14} />
+          </div>
+        ))}
+      </Skeleton>
     </div>
   );
 }

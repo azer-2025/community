@@ -1,7 +1,7 @@
 import { Check } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, Empty, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, Empty, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, checkin, getHome, getOptions } from '../api';
 
 /** 今天练的这一天：逐个勾选动作，练完选感觉打卡。页面开着时计时，打卡时带上练了几分钟。 */
@@ -30,7 +30,15 @@ export default function Day() {
     </div>
   );
   if (error) return shell(<ErrorState message={error} onRetry={reload} />);
-  if (!data) return shell(<Loading />);
+  if (!data)
+    return shell(
+      <DaySkeleton />,
+      <div className="ft-actions">
+        <Button block disabled>
+          选一下感觉再打卡
+        </Button>
+      </div>,
+    );
   const [home, opt] = data;
   const day = home.plan?.weeks.find((w) => w.week === week)?.days.find((d) => d.day === dayNo);
   if (!day) return shell(<Empty>计划里没有这一天，回首页看看</Empty>);
@@ -121,5 +129,35 @@ export default function Day() {
         </Button>
       </div>
     ),
+  );
+}
+
+/** 今天训练的骨架：顶上卡（第几周第几天、计时、标题、完成几个），五个动作勾选行（方框、名字、量、要点） */
+function DaySkeleton() {
+  return (
+    <Skeleton>
+      <section className="r-card ft-hero">
+        <div className="ft-hero-top ft-sk-mid">
+          <Sk w={200} h={15} style={{ marginTop: 6 }} />
+          <Sk w={80} h={26} r={8} />
+        </div>
+        <Sk w={110} h={19} r={6} style={{ marginTop: 16 }} />
+        <Sk w={190} h={15} style={{ marginTop: 18 }} />
+      </section>
+      <ol className="ft-checks">
+        {['36%', '26%', '30%', '24%', '40%'].map((w) => (
+          <li key={w}>
+            <div className="ft-sk-check">
+              <Sk w={24} h={24} r={7} className="ft-sk-out" />
+              <span className="ft-sk-col" style={{ gap: 9, paddingTop: 3 }}>
+                <Sk w={w} h={17} />
+                <Sk w={60} h={15} className="ft-sk-brand" />
+                <Sk w={170} h={13} />
+              </span>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </Skeleton>
   );
 }

@@ -1,6 +1,6 @@
 import { ChevronRight, ClipboardList, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, useLoad } from '../../../components';
+import { ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
 import { home } from '../api';
 
 const day = (d: string) => `${Number(d.slice(5, 7))}月${Number(d.slice(8, 10))}日`;
@@ -22,7 +22,7 @@ export default function Home() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
-          <Loading />
+          <HomeSkeleton />
         ) : (
           <>
             <h3 className="r-sec-title">孩子</h3>
@@ -57,5 +57,24 @@ export default function Home() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 孩子还没回来：「孩子」标题照常，两行孩子（浅蓝头像圆、称呼年级、最近一份周报一行、箭头） */
+function HomeSkeleton() {
+  return (
+    <Skeleton>
+      <h3 className="r-sec-title">孩子</h3>
+      {['30%', '38%'].map((w) => (
+        <div key={w} className="r-card kd-row">
+          <Sk w={44} h={44} className="wk-sk-tint" />
+          <span className="kd-row-main wk-sk-col">
+            <Sk w={w} h={17} />
+            <Sk w="88%" h={13} />
+          </span>
+          <Sk w={18} h={18} r={4} />
+        </div>
+      ))}
+    </Skeleton>
   );
 }

@@ -1,7 +1,7 @@
 import { Camera, ChevronRight, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, shrinkPhoto, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, shrinkPhoto, useLoad, useToast } from '../../../components';
 import { BASE, dateText, getResume, getReviews, ocrResume, reviewResume, saveResume } from '../api';
 import { rise } from '../parts';
 
@@ -79,7 +79,7 @@ export default function Resume() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !resume || text === undefined ? (
-          <Loading />
+          <ResumeSkeleton />
         ) : (
           <>
             <div className="jb-tools jb-in" style={rise(0)}>
@@ -158,6 +158,11 @@ export default function Resume() {
           </>
         )}
       </div>
+      {!resume && !error && (
+        <div className="jb-bar">
+          <Button disabled>已保存</Button>
+        </div>
+      )}
       {resume && (
         <div className="jb-bar">
           <Button onClick={save} loading={busy === 'save'} disabled={!dirty}>
@@ -166,5 +171,45 @@ export default function Resume() {
         </div>
       )}
     </div>
+  );
+}
+
+/** 简历还没回来：「拍纸质简历」按钮照常（还不能点），简历大框里几行字、保存时间和字数；下面「AI 简历优化」照常（还不能点） */
+function ResumeSkeleton() {
+  return (
+    <Skeleton>
+      <div className="jb-tools">
+        <button type="button" disabled>
+          <Camera size={18} />
+          拍纸质简历
+        </button>
+      </div>
+      <div className="jb-form">
+        <div className="jb-field">
+          <div className="jb-sk-resume">
+            <SkText
+              widths={['74%', '62%', '30%', '96%', '70%', '96%', '30%', '92%', '38%', '78%']}
+              size={15}
+              gap={12}
+            />
+          </div>
+          <Sk w={180} h={13} className="jb-count" />
+        </div>
+      </div>
+      <div className="jb-sec">
+        <h3>AI 简历优化</h3>
+      </div>
+      <div className="jb-form">
+        <label className="jb-field">
+          <span>想找什么方向（可不填）</span>
+          <input disabled placeholder="比如：行政文员、客服" />
+          <small>AI 会打分、给修改建议，再给一份改写版本；只用您写的经历，不编造。</small>
+        </label>
+        <Button block className="jb-solid" disabled>
+          <Sparkles size={18} />
+          帮我优化
+        </Button>
+      </div>
+    </Skeleton>
   );
 }

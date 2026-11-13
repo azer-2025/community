@@ -1,7 +1,7 @@
 import { Camera } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, shrinkPhoto, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, shrinkPhoto, useLoad, useToast } from '../../../components';
 import {
   addPet,
   BASE,
@@ -34,7 +34,7 @@ export default function PetForm() {
           }}
         />
       ) : !meta || old === undefined ? (
-        <Loading />
+        <FormSkeleton />
       ) : (
         <Form meta={meta} id={id} old={old} />
       )}
@@ -198,6 +198,57 @@ function Form({ meta, id, old }: { meta: Meta; id?: string; old: PetDetail | nul
         <Button block disabled={!d.name.trim() || uploading} loading={busy} onClick={save}>
           {id ? '保存' : '建档案'}
         </Button>
+      </div>
+    </>
+  );
+}
+
+/** 档案表单：照片 + 「加一张照片」、各栏标题照常显示，输入框、猫狗/性别选项画成灰块，底部保存按钮 */
+function FormSkeleton() {
+  const input = <Sk w="100%" h={44} r={12} />;
+  return (
+    <>
+      <Skeleton className="r-scroll pt-scroll">
+        <div className="r-card">
+          <div className="pt-photo-pick">
+            <Sk w={88} h={88} r={26} />
+            <Sk w={96} h={15} />
+          </div>
+          <span className="pt-label" style={{ marginTop: 16 }}>
+            名字
+          </span>
+          {input}
+          <span className="pt-label">是什么</span>
+          <div className="pt-chips">
+            {[44, 44, 58].map((w, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位
+              <Sk key={i} w={w} h={36} r={18} />
+            ))}
+          </div>
+          <span className="pt-label">品种（选填）</span>
+          {input}
+          <span className="pt-label">性别</span>
+          <div className="pt-chips">
+            {[58, 58, 72].map((w, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位
+              <Sk key={i} w={w} h={36} r={18} />
+            ))}
+          </div>
+          <div className="pt-two">
+            <div>
+              <span className="pt-label">生日（选填）</span>
+              {input}
+            </div>
+            <div>
+              <span className="pt-label">体重 kg（选填）</span>
+              {input}
+            </div>
+          </div>
+          <p className="pt-hint">生日用来算疫苗驱虫的间隔：不满半岁的按幼宠排，不知道的按成年算。</p>
+        </div>
+      </Skeleton>
+      <div className="pt-actions">
+        <Sk h={50} r={12} style={{ flex: 1 }} />
       </div>
     </>
   );

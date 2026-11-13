@@ -1,6 +1,6 @@
 import { ChevronRight, Film, Gift, Printer, Smile } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, useLoad } from '../../../components';
+import { ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
 import { getMeta, listWorks } from '../api';
 import { QuotaCard, WorkThumb } from '../parts';
 
@@ -23,11 +23,9 @@ export default function Home() {
               reloadWorks();
             }}
           />
-        ) : !meta || !works ? (
-          <Loading />
         ) : (
           <>
-            <QuotaCard quota={meta.quota} />
+            {meta ? <QuotaCard quota={meta.quota} /> : <QuotaSkeleton />}
             <div className="dr-feats">
               <Link to="avatar" className="dr-feat">
                 <span className="dr-feat-ic avatar">
@@ -60,14 +58,16 @@ export default function Home() {
             </div>
             <div className="dr-sec">
               <h2 className="r-sec-title">我的作品</h2>
-              {works.total > 0 && (
+              {!!works?.total && (
                 <Link to="works" className="dr-more">
                   全部 {works.total}
                   <ChevronRight size={18} />
                 </Link>
               )}
             </div>
-            {works.items.length ? (
+            {!works ? (
+              <RecentSkeleton />
+            ) : works.items.length ? (
               <div className="dr-grid">
                 {works.items.map((w) => (
                   <WorkThumb key={w.id} work={w} />
@@ -84,5 +84,26 @@ export default function Home() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 本月次数还没回来：左边的说明照常，右边「还剩 x / y 次 · 几号恢复」一条灰 */
+function QuotaSkeleton() {
+  return (
+    <Skeleton className="r-card dr-quota">
+      <span>本月免费次数</span>
+      <Sk w={196} h={19} />
+    </Skeleton>
+  );
+}
+
+/** 最近的作品还没回来：和作品宫格一样三列，两行六张方图 */
+function RecentSkeleton() {
+  return (
+    <Skeleton className="dr-grid">
+      {[...'123456'].map((k) => (
+        <Sk key={k} w="100%" r={12} className="dr-sk-square" />
+      ))}
+    </Skeleton>
   );
 }

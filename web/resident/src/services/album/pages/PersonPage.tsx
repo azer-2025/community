@@ -1,12 +1,60 @@
 import { ArrowLeftRight, Check, ImageMinus, PencilLine, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { getPeople, getPerson, mergePerson, notThisPerson, type Person, type Photo, updatePerson } from '../api';
 import { FaceAvatar } from '../face';
-import { MonthGrid, useSentinel, useTimeline } from '../timeline';
+import { MonthGrid, SkMonth, useSentinel, useTimeline } from '../timeline';
 
 const NAME_MAX = 10;
+
+/** 人物详情的头：104 圆头像、名字、「N 张照片」、四个操作胶囊（一行放三个，第四个折到下一行），下面 TA 的照片 */
+function PersonSkeleton() {
+  return (
+    <Skeleton>
+      <div className="album-ph">
+        <Sk w={104} h={104} r="50%" />
+        <Sk w={52} h={23} r={7} style={{ margin: '16px 0 4px' }} />
+        <Sk w={72} h={15} r={5} style={{ margin: '3px 0' }} />
+        <div className="album-acts">
+          {[96, 98, 82, 106].map((w) => (
+            <Sk key={w} w={w} h={38} r={19} />
+          ))}
+        </div>
+      </div>
+      <SkMonth w={44} n={6} />
+    </Skeleton>
+  );
+}
+
+/** 头已经有了、TA 的照片第一页还没回来：一个月 9 格 */
+function PersonPhotosSkeleton() {
+  return (
+    <Skeleton>
+      <SkMonth w={44} n={9} />
+    </Skeleton>
+  );
+}
+
+/** 合并框里的人物还没回来：说明一行 + 一排 4 个 56 圆头像 */
+function MergeSkeleton() {
+  return (
+    <Skeleton>
+      <div className="r-card album-merge">
+        <SkText widths={['94%']} size={15} style={{ margin: '3px 0 15px' }} />
+        <div className="album-merge-list">
+          {[0, 1, 2, 3].map((i) => (
+            <span key={i} style={{ display: 'grid', justifyItems: 'center', gap: 4 }}>
+              <Sk w={56} h={56} r="50%" />
+              <Sk w={32} h={13} r={5} style={{ margin: '2px 0' }} />
+              <Sk w={26} h={13} r={5} style={{ margin: '2px 0' }} />
+            </span>
+          ))}
+        </div>
+      </div>
+    </Skeleton>
+  );
+}
 
 /** 人物详情（A3-32、A3-34）：TA 的全部照片；起名字、标「这是我」、和另一个人物合并、挑出不是 TA 的照片 */
 export default function PersonPage() {
@@ -30,7 +78,7 @@ export default function PersonPage() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !person ? (
-          <Loading />
+          <PersonSkeleton />
         ) : (
           <>
             <div className="album-ph">
@@ -73,6 +121,7 @@ export default function PersonPage() {
             {mode === 'name' && <NameBox person={person} onDone={closeAndReload} />}
             {mode === 'merge' && <MergeBox person={person} onDone={closeAndReload} />}
             {mode === 'pick' && <p className="album-tip">点一下不是{title}的照片，把它移出去。</p>}
+            {!timeline.done && !timeline.photos.length && !timeline.error && <PersonPhotosSkeleton />}
             <MonthGrid photos={timeline.photos} onPick={mode === 'pick' ? setPicked : undefined} />
             <div ref={sentinel} />
             {timeline.error && <ErrorState message={timeline.error} onRetry={timeline.retry} />}
@@ -173,7 +222,7 @@ function MergeBox({ person, onDone }: { person: Person; onDone: () => void }) {
     );
   };
   if (error) return <ErrorState message={error} onRetry={reload} />;
-  if (!people) return <Loading />;
+  if (!people) return <MergeSkeleton />;
   return (
     <div className="r-card album-merge">
       <p>哪一位和{person.name || '这个人物'}其实是同一个人？点一下合成一个。</p>

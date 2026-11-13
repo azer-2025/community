@@ -1,7 +1,7 @@
 import { CalendarCheck, ChevronRight, Flame, Play, Send, Shuffle, Timer, TriangleAlert } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { BASE, type CalendarDay, getPlan, getPrograms, type PlanInfo, type Progress } from '../api';
 import { Figure } from '../Figure';
 
@@ -12,7 +12,7 @@ const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
 function Library({ title }: { title: string }) {
   const [data, reload, error] = useLoad(getPrograms, []);
   if (error) return <ErrorState message={error} onRetry={reload} />;
-  if (!data) return <Loading />;
+  if (!data) return <LibrarySkeleton />;
   return (
     <>
       <h3 className="r-sec-title">{title}</h3>
@@ -215,7 +215,7 @@ export default function Home() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !info ? (
-          <Loading />
+          <HomeSkeleton />
         ) : info.plan ? (
           <Current info={info} />
         ) : (
@@ -233,5 +233,77 @@ export default function Home() {
         </p>
       </div>
     </div>
+  );
+}
+
+/** 方案库：分段标题 + 三张方案卡（名称、适合谁两行、动作数/周期一行、右箭头） */
+function LibrarySkeleton() {
+  return (
+    <Skeleton>
+      <h3 className="r-sec-title">
+        <Sk w={96} h={19} r={6} />
+      </h3>
+      <ul className="rh-lib">
+        {['46%', '38%', '52%'].map((w) => (
+          <li key={w}>
+            <div className="rh-lib-row">
+              <div>
+                <Sk w={w} h={17} r={6} />
+                <SkText widths={['92%', '58%']} size={14} gap={9} style={{ marginTop: 9 }} />
+                <Sk w="50%" h={12} style={{ marginTop: 9 }} />
+              </div>
+              <Sk w={10} h={18} r={3} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Skeleton>
+  );
+}
+
+/** 正在练：进度卡（圆环 + 方案名/今天练没练/两枚统计/应练几天）、开始按钮、四周打卡日历、两个入口 */
+function HomeSkeleton() {
+  return (
+    <Skeleton>
+      <section className="rh-hero">
+        <Sk w={88} h={88} r="50%" />
+        <div className="rh-hero-tx">
+          <Sk w="58%" h={12} />
+          <Sk w="48%" h={19} r={6} style={{ marginTop: 8 }} />
+          <div className="rh-hero-stats">
+            <Sk w={78} h={24} r={12} />
+            <Sk w={82} h={24} r={12} />
+          </div>
+          <Sk w="70%" h={12} style={{ marginTop: 12 }} />
+        </div>
+      </section>
+      <div className="rh-main-act">
+        <Sk w="100%" h={44} r={12} />
+      </div>
+      <div className="r-card rh-cal">
+        <div className="rh-cal-head">
+          <Sk w={92} h={18} r={6} />
+          <Sk w={170} h={12} />
+        </div>
+        <div className="rh-cal-grid">
+          {Array.from({ length: 42 }, (_, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位格
+            <Sk key={i} r={8} style={{ aspectRatio: '1', height: 'auto' }} className={i < 7 ? 'rh-sk-wk' : ''} />
+          ))}
+        </div>
+      </div>
+      <div className="rh-links">
+        {['42%', '36%'].map((w) => (
+          <div key={w} className="rh-link">
+            <Sk w={42} h={42} r={10} />
+            <span>
+              <Sk w={w} h={17} r={6} />
+              <Sk w="60%" h={12} style={{ marginTop: 7 }} />
+            </span>
+            <Sk w={10} h={18} r={3} />
+          </div>
+        ))}
+      </div>
+    </Skeleton>
   );
 }

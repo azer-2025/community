@@ -13,7 +13,17 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, Loading, type Photo, shrinkPhoto, useLoad, useTitle, useToast } from '../../../components';
+import {
+  Button,
+  ErrorState,
+  type Photo,
+  Sk,
+  Skeleton,
+  shrinkPhoto,
+  useLoad,
+  useTitle,
+  useToast,
+} from '../../../components';
 import { KidsSwitch } from '../../../kids/KidsSwitch';
 import { useSession } from '../../../shell/session';
 import { askText, exitCode, exitKidsMode, kidsMe, myQuestions, type Question, recognize } from '../api';
@@ -47,8 +57,6 @@ export default function Kids() {
   );
 
   if (error) return <ErrorState message={error} onRetry={reload} />;
-  if (!me) return <Loading />;
-
   const pick = async (file: File) => {
     let p: Photo;
     try {
@@ -86,12 +94,16 @@ export default function Kids() {
   return (
     <div className="r-page st-kids">
       <div className="r-scroll">
-        <div className="st-kids-head">
-          <span className="st-avatar big st-pop">{me.nickname.slice(0, 1)}</span>
-          <h2>{me.nickname}，今天哪道题想一起看看？</h2>
-          <p>{me.grade}</p>
-          <TimeLeft />
-        </div>
+        {me ? (
+          <div className="st-kids-head">
+            <span className="st-avatar big st-pop">{me.nickname.slice(0, 1)}</span>
+            <h2>{me.nickname}，今天哪道题想一起看看？</h2>
+            <p>{me.grade}</p>
+            <TimeLeft />
+          </div>
+        ) : (
+          <KidsHeadSkeleton />
+        )}
         <KidsSwitch current="study" />
 
         {step.s === 'pick' && (
@@ -194,6 +206,7 @@ export default function Kids() {
           </Link>
         </div>
 
+        {!recent && <GoingSkeleton />}
         {going.length > 0 && (
           <>
             <h3 className="r-sec-title">接着讲</h3>
@@ -226,6 +239,38 @@ export default function Kids() {
         }}
       />
     </div>
+  );
+}
+
+/** 孩子的称呼、年级还没回来时：大头像圆、问候语一行、年级一小行，时间条照常（自己加载） */
+function KidsHeadSkeleton() {
+  return (
+    <Skeleton className="st-kids-head st-sk-head">
+      <Sk w={64} h={64} className="st-sk-blue" />
+      <Sk w={250} h={21} style={{ margin: '14px 0 6px' }} />
+      <Sk w={52} h={15} />
+      <Sk w={164} h={28} className="st-sk-blue" style={{ marginTop: 12 }} />
+    </Skeleton>
+  );
+}
+
+/** 「接着讲」还没回来：标题照常，两行没讲完的题（题目一行、知识点一小行） */
+function GoingSkeleton() {
+  return (
+    <Skeleton>
+      <h3 className="r-sec-title">接着讲</h3>
+      <div className="st-list">
+        {['78%', '84%'].map((w) => (
+          <div key={w} className="r-card st-row">
+            <span className="st-row-text st-sk-gap">
+              <Sk w={w} h={17} />
+              <Sk w={52} h={13} />
+            </span>
+            <Sk w={18} h={18} r={4} />
+          </div>
+        ))}
+      </div>
+    </Skeleton>
   );
 }
 

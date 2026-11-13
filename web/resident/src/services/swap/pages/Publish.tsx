@@ -4,9 +4,10 @@ import { useNavigate } from 'react-router-dom';
 import {
   Button,
   ErrorState,
-  Loading,
   NavBar,
   PhotoPicker,
+  Sk,
+  Skeleton,
   useLoad,
   usePhotoPicker,
   useToast,
@@ -31,7 +32,7 @@ export default function Publish() {
   const [meta, reload, error] = useLoad(getMeta);
   const [result, setResult] = useState<Recognized>();
   if (error) return <Shell>{<ErrorState message={error} onRetry={reload} />}</Shell>;
-  if (!meta) return <Shell>{<Loading />}</Shell>;
+  if (!meta) return <PublishSkeleton />;
   return result ? <Form meta={meta} result={result} /> : <Shoot meta={meta} onDone={setResult} />;
 }
 
@@ -223,6 +224,39 @@ function Form({ meta, result }: { meta: Meta; result: Recognized }) {
       <p className="sw-note left">
         {meta.pay}。不能发：{meta.banned.join('、')}。
       </p>
+    </Shell>
+  );
+}
+
+/** 发闲置第一步：说明卡照常显示，照片区画「添加照片」格 + 提示一行，下面违禁说明，底部按钮 */
+function PublishSkeleton() {
+  return (
+    <Shell
+      bar={
+        <div className="sw-bar">
+          <Sk w="100%" h={44} r={12} />
+        </div>
+      }
+    >
+      <div className="sw-hero">
+        <Sparkles size={22} />
+        <div>
+          <h2>拍几张，AI 帮你写好</h2>
+          <p>认出是什么、几成新、大概值多少钱，标题描述也写好，你改改就能发。</p>
+        </div>
+      </div>
+      <Skeleton>
+        <div className="sw-card-block">
+          <div className="pp-grid">
+            <Sk w="100%" r={12} style={{ aspectRatio: '1' }} />
+          </div>
+          <Sk w="86%" h={12} style={{ marginTop: 10 }} />
+        </div>
+        <div className="sw-note left">
+          <Sk w="94%" h={12} style={{ margin: '4px 0 9px' }} />
+          <Sk w="44%" h={12} />
+        </div>
+      </Skeleton>
     </Shell>
   );
 }

@@ -1,8 +1,28 @@
 import { Archive, Download, LoaderCircle } from 'lucide-react';
 import { useState } from 'react';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { formatSize, getExport, startExport } from '../api';
 import { monthDay, usePoll } from '../sheet';
+
+/** 打包下载：76 圆角图标、一行标题、两行说明、整宽按钮、底下两行小字，都居中 */
+function ExportSkeleton() {
+  return (
+    <Skeleton>
+      <div className="album-export">
+        <Sk w={76} h={76} r={24} style={{ marginBottom: 8 }} />
+        <Sk w={236} h={17} r={6} style={{ margin: '4px 0' }} />
+        <Sk w={200} h={15} r={5} style={{ margin: '4px 0 16px' }} />
+        <Sk w="100%" h={50} r={12} />
+        <SkText
+          widths={['96%', '58%']}
+          size={15}
+          gap={8}
+          style={{ alignItems: 'center', marginTop: 20, width: '100%' }}
+        />
+      </div>
+    </Skeleton>
+  );
+}
 
 /** 打包下载（A5-35）：全部照片原图打成一个压缩包，在后台打，打好了发消息；3 天内能下载。 */
 export default function ExportPage() {
@@ -28,7 +48,7 @@ export default function ExportPage() {
       <NavBar title="打包下载" />
       <div className="r-scroll">
         {error && <ErrorState message={error} onRetry={reload} />}
-        {!error && !data && <Loading />}
+        {!error && !data && <ExportSkeleton />}
         {data && (
           <div className="album-export">
             <span className="album-export-ic">

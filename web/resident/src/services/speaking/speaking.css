@@ -334,3 +334,33 @@
   font-size: var(--fs-small);
   color: var(--label3);
 }
+
+/* 骨架屏 */
+.sp-sk-hello {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--sp-2);
+}
+.sp-sk-ai {
+  width: 80%;
+}
+.sp-sk-ai > .sp-bubble {
+  width: 100%;
+}
+.sp-sk-listen {
+  position: absolute;
+  top: 8px;
+  right: 6px;
+}
+.sp-kid.sp-sk-kid .sp-bubble {
+  background: var(--kd-tint);
+}
+.sp-talk-pair {
+  display: grid;
+  gap: var(--sp-4);
+}
+.sp-sk-sum {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}

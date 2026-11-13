@@ -1,7 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Empty, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, Empty, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { ago, bindDevice, type DeviceKind, getDevices, getMeta, unbindDevice } from '../api';
 import { DeviceIcon } from '../look';
 
@@ -135,7 +135,7 @@ export default function Devices() {
           />
         )}
         {error && !list && <ErrorState message={error} onRetry={reload} />}
-        {!list && !error && <Loading />}
+        {!list && !error && <DevicesSkeleton />}
         {list && !list.length && !adding && (
           <Empty>
             <p>还没有绑定设备</p>
@@ -172,5 +172,26 @@ export default function Devices() {
         </p>
       </div>
     </div>
+  );
+}
+
+/** 设备列表：白卡里一行一个设备（图标、名字、类型和编号、最近报事件），右边解绑 */
+function DevicesSkeleton() {
+  return (
+    <Skeleton>
+      <ul className="r-card sc-devlist">
+        {['26%', '30%', '22%', '34%'].map((w) => (
+          <li key={w}>
+            <Sk w={44} h={44} r={12} />
+            <span className="sc-ev-t">
+              <Sk w={w} h={17} r={6} style={{ margin: '2px 0' }} />
+              <Sk w="66%" h={12} style={{ marginTop: 3 }} />
+              <Sk w="48%" h={12} style={{ marginTop: 5 }} />
+            </span>
+            <Sk w={18} h={18} r={4} style={{ margin: '0 13px' }} />
+          </li>
+        ))}
+      </ul>
+    </Skeleton>
   );
 }

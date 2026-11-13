@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import { ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import {
   BASE,
   CHECKIN_TEXT,
@@ -306,6 +306,43 @@ function DemoBar({ onLeave }: { onLeave: () => void }) {
   );
 }
 
+/** 首页骨架（按老人本人的版面）：我自己/我守护的切换 + 问候一行 + 大圆呼救按钮 + 两行说明 + 「今天我很好」大卡 + 外出暂停、拨 120 两行 */
+function ElderHomeSkeleton() {
+  return (
+    <Skeleton>
+      <div className="eg-tabs">
+        <span className="eg-sk-tab on">
+          <Sk w={52} h={17} />
+        </span>
+        <span className="eg-sk-tab">
+          <Sk w={68} h={17} />
+        </span>
+      </div>
+      <div className="eg-self">
+        <Sk w="76%" h={24} r={8} style={{ margin: '24px 4px 4px' }} />
+        <Sk className="eg-sk-sos" r="50%" />
+        <SkText widths={['86%', '44%']} size={17} gap={10} style={{ alignItems: 'center', marginTop: 20 }} />
+        <span className="eg-ok eg-sk-ok">
+          <Sk w={34} h={34} />
+          <span>
+            <Sk w={130} h={26} r={8} />
+            <Sk w={170} h={16} style={{ marginTop: 4 }} />
+          </span>
+        </span>
+        {[96, 120].map((w) => (
+          <span key={w} className="eg-row big">
+            <Sk w={26} h={26} r={6} />
+            <span>
+              <Sk w={w} h={21} r={8} />
+              <Sk w="88%" h={16} style={{ marginTop: 4 }} />
+            </span>
+          </span>
+        ))}
+      </div>
+    </Skeleton>
+  );
+}
+
 /** 银发守护首页：老人本人看到大按钮；家属看到守护的老人。两种都有时顶上切换。 */
 export default function Home() {
   const [data, reload, error] = useLoad(getHome, []);
@@ -326,7 +363,7 @@ export default function Home() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
-          <Loading />
+          <ElderHomeSkeleton />
         ) : (
           <>
             {data.me && (

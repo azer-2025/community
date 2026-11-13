@@ -1,6 +1,6 @@
 import { Keyboard, Mic, Volume2, VolumeX } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { chat, getHome, getTurns, recognize, type Turn } from '../api';
 import { type Clip, canRecord, speak, stopSpeaking, useRecorder } from '../voice';
 
@@ -72,7 +72,7 @@ export default function Chat() {
     return (
       <div className="r-page cp-page">
         <NavBar title="陪我聊天" />
-        <Loading />
+        <ChatSkeleton />
       </div>
     );
 
@@ -195,5 +195,41 @@ export default function Chat() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 聊天骨架：对话气泡（左白底 AI 多行带「再念一遍」、右橙色我说的一两行）交替，底部按住说话条 */
+function ChatSkeleton() {
+  return (
+    <>
+      <Skeleton className="r-scroll cp-chat">
+        <div className="cp-bubble me cp-sk-bubble me short">
+          <SkText widths={['100%']} size={21} />
+        </div>
+        <div className="cp-bubble ai cp-sk-bubble">
+          <SkText widths={['100%', '96%', '58%']} size={21} gap={13} />
+          <span className="cp-ai-foot">
+            <Sk w={64} h={16} r={6} />
+            <Sk w={104} h={36} r={16} />
+          </span>
+        </div>
+        <div className="cp-bubble me cp-sk-bubble me">
+          <SkText widths={['100%']} size={21} />
+        </div>
+        <div className="cp-bubble ai cp-sk-bubble">
+          <SkText widths={['100%', '74%']} size={21} gap={13} />
+          <span className="cp-ai-foot">
+            <Sk w={64} h={16} r={6} />
+            <Sk w={104} h={36} r={16} />
+          </span>
+        </div>
+      </Skeleton>
+      <div className="cp-dock">
+        <div className="cp-talk">
+          <Sk w={52} h={52} r="50%" />
+          <Sk h={64} r={32} style={{ flex: 1 }} />
+        </div>
+      </div>
+    </>
   );
 }

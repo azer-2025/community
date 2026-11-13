@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Loading, useLoad } from '../../../components';
+import { Button, Sk, Skeleton, useLoad } from '../../../components';
 import type { Payment } from '../../../pay/api';
 import { PaySheet } from '../../../pay/PaySheet';
 import { type FixKind, getFixQuota, type Photo, startFix } from '../api';
@@ -42,7 +42,14 @@ export function FixSheet({ photo, kind, onClose }: { photo: Photo; kind: FixKind
         <p>{ABOUT[kind].text}结果另存一张新照片，原照片不动。</p>
       </div>
       {quotaError && <p className="album-sheet-err">{quotaError}</p>}
-      {!quota && !quotaError && <Loading variant="spinner" />}
+      {!quota && !quotaError && (
+        <Skeleton>
+          <div className="album-quota album-sk-quota">
+            <Sk w={150} h={17} r={6} style={{ margin: '2px 0' }} />
+            <Sk w="88%" h={13} r={5} style={{ margin: '4px 0' }} />
+          </div>
+        </Skeleton>
+      )}
       {quota && (
         <div className={`album-quota${free ? '' : ' paid'}`}>
           <b>{free ? `本月还能免费做 ${quota.left} 次` : `本月 ${quota.limit} 次免费用完了`}</b>

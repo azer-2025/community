@@ -1,9 +1,58 @@
 import { CircleCheck, CircleX, Clock3 } from 'lucide-react';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { PaySheet } from '../../../pay/PaySheet';
 import { getPayment, money, when } from '../api';
+
+/** 电子收据骨架：顶上对勾 + 缴费成功 + 时间，下面收据卡（标题、编号、四行信息、两笔账单、合计、说明） */
+function ReceiptSkeleton() {
+  return (
+    <Skeleton className="r-scroll bl-scroll">
+      <div className="bl-done">
+        <Sk w={44} h={44} />
+        <Sk w={84} h={19} style={{ marginTop: 4 }} />
+        <Sk w={110} h={13} style={{ marginTop: 4 }} />
+      </div>
+      <div className="r-card bl-receipt">
+        <header className="bl-sk-center">
+          <Sk w={170} h={17} />
+          <Sk w={130} h={13} style={{ marginTop: 6 }} />
+        </header>
+        <div className="bl-facts">
+          {[
+            [30, 120],
+            [44, 40],
+            [58, 110],
+            [58, 170],
+          ].map(([a, b]) => (
+            <div key={`${a}-${b}`}>
+              <Sk w={a} h={15} />
+              <Sk w={b} h={15} />
+            </div>
+          ))}
+        </div>
+        <ul className="bl-items">
+          {[56, 72].map((w) => (
+            <li key={w}>
+              <span>
+                <Sk w={w} h={17} />
+                <Sk w={64} h={13} style={{ marginTop: 4 }} />
+              </span>
+              <Sk w={60} h={17} />
+            </li>
+          ))}
+        </ul>
+        <div className="bl-total bl-sk-total">
+          <Sk w={110} h={19} />
+        </div>
+        <footer className="bl-sk-center">
+          <Sk w={220} h={13} />
+        </footer>
+      </div>
+    </Skeleton>
+  );
+}
 
 /**
  * 电子收据（A3-53）：缴费凭证，写明不是发票。付好了从收银台跳过来；站内信、缴费记录也链到这里。
@@ -27,7 +76,7 @@ export default function Receipt() {
     return (
       <div className="r-page bl">
         <NavBar title="电子收据" />
-        <Loading />
+        <ReceiptSkeleton />
       </div>
     );
   }

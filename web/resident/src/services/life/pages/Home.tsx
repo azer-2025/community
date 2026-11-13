@@ -1,7 +1,7 @@
 import { ArrowDownUp, ChevronRight, ClipboardList, Gift, Scale, ShieldCheck } from 'lucide-react';
 import { type CSSProperties, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import {
   ACTIVE,
   type Benefits,
@@ -81,7 +81,7 @@ export default function Home() {
           </Link>
         )}
         {!catalog && !error ? (
-          <Loading />
+          <CatalogSkeleton />
         ) : catalog ? (
           <>
             <div className="lf-cats">
@@ -128,6 +128,44 @@ export default function Home() {
         ) : null}
       </div>
     </div>
+  );
+}
+
+/** 服务目录还没回来：品类一排胶囊、「几项服务 + 排序」一行、四张服务卡（品类图标、服务名、品类·时长、评分和标签、右边价格） */
+function CatalogSkeleton() {
+  return (
+    <Skeleton>
+      <div className="lf-cats">
+        {[58, 86, 86, 86, 86].map((w, k) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位块，顺序不变
+          <Sk key={k} w={w} h={34} r={17} />
+        ))}
+      </div>
+      <div className="lf-bar">
+        <Sk w={72} h={15} r={5} />
+        <Sk w={190} h={22} r={8} />
+      </div>
+      <div className="lf-list">
+        {['46%', '30%', '28%', '34%'].map((w) => (
+          <div key={w} className="lf-card">
+            <Sk w={44} h={44} r={12} />
+            <span className="lf-t">
+              <Sk w={w} h={17} r={6} style={{ margin: '3px 0' }} />
+              <Sk w="58%" h={13} r={5} style={{ margin: '2px 0' }} />
+              <span className="lf-sk-tags">
+                <Sk w={36} h={14} r={5} />
+                <Sk w={56} h={18} r={6} />
+                <Sk w={44} h={18} r={6} />
+              </span>
+            </span>
+            <span className="lf-p">
+              <Sk w={34} h={12} r={4} style={{ marginBottom: 4 }} />
+              <Sk w={52} h={20} r={6} />
+            </span>
+          </div>
+        ))}
+      </div>
+    </Skeleton>
   );
 }
 

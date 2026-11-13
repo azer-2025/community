@@ -1,7 +1,7 @@
 import { Camera, ChevronRight, ClipboardList, MapPin, Sparkles, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { BASE, getHome, makePlan } from '../api';
 
 /** 排计划（十几秒到几十秒）：按钮转圈，下面一句等待文案 */
@@ -68,7 +68,7 @@ export default function Home() {
 
   let body: React.ReactNode;
   if (error) body = <ErrorState message={error} onRetry={reload} />;
-  else if (!home) body = <Loading />;
+  else if (!home) body = <HomeSkeleton />;
   else if (!home.profile)
     body = (
       <div className="r-card ft-intro">
@@ -160,5 +160,35 @@ export default function Home() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 首页骨架：进度卡（第几周、百分比、进度条、一行统计）、「今天练什么」卡（几行字 + 去练按钮）、看完整计划一行、计划说明几行、「更多」入口照常 */
+function HomeSkeleton() {
+  return (
+    <Skeleton>
+      <section className="r-card ft-hero">
+        <div className="ft-hero-top ft-sk-mid">
+          <Sk w={180} h={15} />
+          <Sk w={64} h={26} r={8} className="ft-sk-brand" />
+        </div>
+        <Sk w="100%" h={8} r={4} style={{ marginTop: 18 }} />
+        <Sk w="84%" h={15} style={{ marginTop: 18 }} />
+      </section>
+      <h2 className="r-sec-title">今天练什么</h2>
+      <div className="r-card ft-today ft-sk-col" style={{ gap: 14 }}>
+        <Sk w={170} h={15} />
+        <Sk w={110} h={19} r={6} />
+        <SkText widths={['96%', '62%']} size={16} gap={12} />
+        <Sk w="100%" h={50} r={12} className="ft-sk-brand" />
+      </div>
+      <div className="r-card ft-link">
+        <Sk w={150} h={17} />
+        <Sk w={18} h={18} r={4} />
+      </div>
+      <SkText widths={['96%', '92%', '94%', '50%']} size={15} gap={8} style={{ margin: '16px 20px 0' }} />
+      <h2 className="r-sec-title">更多</h2>
+      <Entries />
+    </Skeleton>
   );
 }
