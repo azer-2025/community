@@ -1,11 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { ApiError } from '../api/client';
+import { getMenu, offKeys } from '../api/menu';
 import { type DemoHome, demoApi, LOGIN_URL } from './api';
 import { useGlassPress } from './glass';
 import Settings from './Settings';
 import Stack from './Stack';
-import { loadSkills, type SkillId, type SkillState, saveSkills } from './skills';
-import { ToastLayer } from './ui';
+import { type MenuState, ToastLayer } from './ui';
 import './demo.css';
 
 /**
@@ -22,9 +22,9 @@ interface HomeState {
   setBig: (v: boolean) => void;
   /** 打开设置面板（我的、抽屉底部的齿轮） */
   openSettings: () => void;
-  /** 技能包开关（技能页改，首页快捷按钮按它显示） */
-  skills: SkillState;
-  setSkill: (id: SkillId, on: boolean) => void;
+  /** 运营后台下发的服务菜单（D-139）：服务页、首页常用服务、抽屉常用应用、快捷按钮都按它显示 */
+  menu: MenuState;
+  reloadMenu: () => void;
 }
 
 const HomeCtx = createContext<HomeState>({
@@ -33,8 +33,8 @@ const HomeCtx = createContext<HomeState>({
   big: false,
   setBig: () => {},
   openSettings: () => {},
-  skills: loadSkills(),
-  setSkill: () => {},
+  menu: null,
+  reloadMenu: () => {},
 });
 export const useHome = () => useContext(HomeCtx);
 
@@ -129,14 +129,15 @@ export default function DemoApp() {
   const [settings, setSettings] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [big, setBig] = useState(false);
-  const [skills, setSkills] = useState(loadSkills);
-  const setSkill = useCallback((id: SkillId, on: boolean) => {
-    setSkills((old) => {
-      const next = { ...old, [id]: on };
-      saveSkills(next);
-      return next;
-    });
+  const [menu, setMenu] = useState<MenuState>(null);
+  const reloadMenu = useCallback(() => {
+    setMenu(null);
+    getMenu().then(
+      (m) => setMenu({ off: offKeys(m) }),
+      (e: unknown) => setMenu({ error: e instanceof ApiError ? e.message : String(e) }),
+    );
   }, []);
+  useEffect(reloadMenu, [reloadMenu]);
 
   const reload = useCallback(() => {
     demoApi
@@ -153,7 +154,7 @@ export default function DemoApp() {
   if (error && !home) return <Failed message={error.message} retry={reload} />;
 
   return (
-    <HomeCtx.Provider value={{ home, reload, big, setBig, openSettings: () => setSettings(true), skills, setSkill }}>
+    <HomeCtx.Provider value={{ home, reload, big, setBig, openSettings: () => setSettings(true), menu, reloadMenu }}>
       <ToastLayer>
         <div className={`dm${big ? ' dm-big' : ''}`}>
           <Stack />

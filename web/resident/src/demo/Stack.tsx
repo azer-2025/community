@@ -4,29 +4,25 @@ import Chat from './Chat';
 import { Community } from './Community';
 import { Parcels } from './More';
 import { Mine, Services, TabBar, Tickets } from './Pages';
-import { Skills } from './Skills';
 
 /**
  * 演示页的导航栈（照 iOS 的标签栏 + push / pop）：
  * - 对话页（管家）是栈底，一直挂着（对话内容不会因为去看工单就没了）；
- * - 底部菜单固定在首页（管家对话）、服务、技能、社区、我的五页上，五页之间切换是淡入淡出，和 iOS 标签栏一样不滑动；
+ * - 底部菜单固定在管家（首页对话）、服务、社区、我的四页上，五页之间切换是淡入淡出，和 iOS 标签栏一样不滑动；
  * - 二级页（快递、我的工单）从右边推进来，盖住底部菜单，下面那页往左退一点；
  *   返回时滑走、下面那页回来；从左边缘往右拖也能返回，跟手，松手按速度决定退不退。
  */
 
 /** back：二级页左上角返回，回到推它进来的那一页 */
 type PageProps = { back: () => void };
-const TAB_PAGES = { svc: Services, skills: Skills, community: Community, mine: Mine } satisfies Record<
-  string,
-  ComponentType
->;
+const TAB_PAGES = { svc: Services, community: Community, mine: Mine } satisfies Record<string, ComponentType>;
 const SUB_PAGES = { parcels: Parcels, tickets: Tickets } satisfies Record<string, ComponentType<PageProps>>;
 const PAGES: Record<PageKey, ComponentType<PageProps>> = { ...TAB_PAGES, ...SUB_PAGES };
 type TabKey = keyof typeof TAB_PAGES;
 type PageKey = TabKey | keyof typeof SUB_PAGES;
 const isSub = (k: PageKey | null): boolean => k !== null && k in SUB_PAGES;
 /** 底部菜单里的位置（0 是管家） */
-const TAB_INDEX: Record<TabKey, number> = { svc: 1, skills: 2, community: 3, mine: 4 };
+const TAB_INDEX: Record<TabKey, number> = { svc: 1, community: 2, mine: 3 };
 
 /** '/demo/tickets' → 'tickets'；'/demo/' → null（对话页）；认不出的返回 undefined */
 function pageOf(pathname: string): PageKey | null | undefined {

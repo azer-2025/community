@@ -1,7 +1,7 @@
 import {
   ArrowUp,
-  AtSign,
   AudioLines,
+  Bot,
   BrushCleaning,
   Camera,
   Check,
@@ -34,16 +34,16 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { type ReactNode, type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { type ReactNode, type RefObject, type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { PhotoPicker, type PhotoPickerState, usePhotoPicker } from '../components';
 import { getInbox, type InboxPage } from '../services/inbox/api';
 import { type DemoTicket, demoApi, LIFE_ACTIVE, type LifeOrder } from './api';
 import { useHome } from './DemoApp';
 import { FeedbackSheet } from './Feedback';
-import { type OptionCard, REPAIR_DRAFT, type Reply, replyFor, SUGGESTIONS } from './script';
-import { greeting, initial, PINNED_SERVICES, shortTime, TONE, tone, useToast } from './ui';
+import { GREET, type OptionCard, REPAIR_DRAFT, type Reply, replyFor, SUGGESTIONS } from './script';
+import { greeting, initial, menuShows, pinnedServices, shortTime, TONE, tone, useToast } from './ui';
 
 type Msg =
   | { id: number; role: 'me'; text: string; photo?: string }
@@ -74,8 +74,8 @@ export default function Chat() {
   const { home, reload } = useHome();
   /** 报修照片（A3-22）：对话里发的照片马上开始传，确认卡片上还能再拍、删 */
   const repairPhotos = usePhotoPicker(6);
-  const location = useLocation();
-  const nav = useNavigate();
+  /** 输入框：点首页的管家形象时让它聚焦，键盘起来直接说 */
+  const input = useRef<HTMLInputElement>(null);
   /** 有要办的事（报修在处理、快递待取）时菜单按钮上带个点，事情在抽屉「通知」里 */
   const todo = !!home && (home.open_tickets > 0 || home.parcels.length > 0);
 
@@ -143,14 +143,11 @@ export default function Chat() {
     }
   };
 
-  // 从「技能」页点进来：替居民把那句话说出去，再把路由 state 清掉（刷新、返回不会再说一遍）
-  const say = (location.state as { say?: string } | null)?.say;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: 只在带着 say 进来时说一次，send 每次渲染都是新的
-  useEffect(() => {
-    if (!say) return;
-    send(say);
-    nav('/demo/', { replace: true, state: null });
-  }, [say]);
+  /** 点首页的管家形象：管家先打招呼，输入框聚焦，直接开始问答 */
+  const start = () => {
+    speak(GREET);
+    input.current?.focus();
+  };
 
   const cancel = (id: number) => patch(id, (m) => (m.role === 'confirm' ? { ...m, state: 'cancelled' } : m));
 
@@ -163,6 +160,9 @@ export default function Chat() {
             <Menu size={22} strokeWidth={1.7} />
             {todo && <span className="dm-cb-dot" />}
           </button>
+          {msgs.length === 0 && home && home.notices.length > 0 && (
+            <NoticeBar notices={home.notices} open={() => setDrawer(true)} />
+          )}
           <button className="dm-cb dm-glass" aria-label="更多" onClick={() => setMore((v) => !v)}>
             <Ellipsis size={22} strokeWidth={1.7} />
           </button>
@@ -179,7 +179,7 @@ export default function Chat() {
 
         <div className="dm-scroll" ref={scroller}>
           {msgs.length === 0 ? (
-            <Welcome />
+            <Welcome onStart={start} />
           ) : (
             <div className="dm-msgs">
               {msgs.map((m) => (
@@ -198,7 +198,7 @@ export default function Chat() {
           )}
         </div>
 
-        <Composer plus={plus} setPlus={setPlus} onSend={send} />
+        <Composer plus={plus} setPlus={setPlus} onSend={send} inputRef={input} />
         {share !== null && <ShareSheet text={share} close={() => setShare(null)} />}
         {bad && <FeedbackSheet question={bad.question} answer={bad.answer} onClose={() => setBad(null)} />}
       </div>
@@ -218,28 +218,95 @@ function questionBefore(msgs: Msg[], id: number): string {
 
 /* ---------------- 首页（空对话） ---------------- */
 
-/** 首页只放一句问候，要办的事在抽屉「通知」里，常用说法在输入框上方的快捷按钮里 */
-function Welcome() {
+/**
+ * 首页（D-139）：中间是管家形象和问候，点一下直接开始问答；下面摆高频常用服务（运营后台下发的才出）；
+ * 通知在顶栏中间一条，要办的事在抽屉「通知」里，常用说法在输入框上方的快捷按钮里。
+ */
+function Welcome({ onStart }: { onStart: () => void }) {
   const { home } = useHome();
   return (
     <div className="dm-welcome">
       {home ? (
         <div className="dm-hello">
-          <span className="dm-hello-i">✦</span>
+          <button className="dm-bot" aria-label="和澍智管家聊聊" onClick={onStart}>
+            <span className="dm-bot-face">
+              <Bot size={46} strokeWidth={1.5} />
+            </span>
+          </button>
           <h1>
             {greeting()}，{home.name}
           </h1>
-          <p>今天想办点什么？</p>
+          <button className="dm-bot-go" onClick={onStart}>
+            <MessageCircle size={15} strokeWidth={1.9} />
+            点我，和管家聊聊
+          </button>
         </div>
       ) : (
         // 名字还没读回来：和首屏骨架（index.html、Skeleton.tsx）同一个位置、同样大小，读回来原地换成内容
         <div className="dm-hello" role="status" aria-label="加载中">
-          <i className="sk dm-hello-i" />
+          <i className="sk dm-bot" />
           <i className="sk" style={{ width: 168, height: 26, borderRadius: 8 }} />
-          <i className="sk" style={{ width: 112, height: 14, marginTop: 10 }} />
+          <i className="sk" style={{ width: 132, height: 32, marginTop: 12, borderRadius: 16 }} />
+        </div>
+      )}
+      <HomeServices />
+    </div>
+  );
+}
+
+/** 首页常用服务：pin 的服务，运营后台关掉的不出；菜单没读出来说清楚、能重试 */
+function HomeServices() {
+  const { menu, reloadMenu } = useHome();
+  const nav = useNavigate();
+  const items = pinnedServices(menu).slice(0, 8);
+  return (
+    <div className="dm-hf">
+      <div className="dm-hf-h">
+        <b>常用服务</b>
+        <button onClick={() => nav('/demo/svc')}>
+          全部
+          <ChevronRight size={15} />
+        </button>
+      </div>
+      {menu && 'error' in menu ? (
+        <button className="dm-hf-err" onClick={reloadMenu}>
+          服务菜单没读出来：{menu.error}
+          <span>
+            <RotateCcw size={14} />
+            重试
+          </span>
+        </button>
+      ) : (
+        <div className="dm-svg">
+          {menu
+            ? items.map((s) => (
+                <button key={s.key} className="dm-sv" onClick={() => nav(s.to)}>
+                  <span className="dm-sv-i dm-c" style={tone(s.color)}>
+                    <s.icon size={23} strokeWidth={1.7} />
+                  </span>
+                  {s.name}
+                </button>
+              ))
+            : [0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+                <span key={i} className="dm-sv">
+                  <i className="sk dm-sv-i" />
+                  <i className="sk" style={{ width: 48, height: 12 }} />
+                </span>
+              ))}
         </div>
       )}
     </div>
+  );
+}
+
+/** 顶栏中间的通知：社区通知、活动的第一条，点了拉开抽屉看全部 */
+function NoticeBar({ notices, open }: { notices: { id: number; title: string }[]; open: () => void }) {
+  return (
+    <button className="dm-notice dm-glass" onClick={open}>
+      <Megaphone size={16} strokeWidth={1.8} />
+      <b>{notices[0].title}</b>
+      {notices.length > 1 && <span>{notices.length}</span>}
+    </button>
   );
 }
 
@@ -555,20 +622,21 @@ function Composer({
   plus,
   setPlus,
   onSend,
+  inputRef,
 }: {
   plus: boolean;
   setPlus: (v: boolean) => void;
   onSend: (text: string, photo?: Attached) => void;
+  inputRef: RefObject<HTMLInputElement | null>;
 }) {
   const [text, setText] = useState('');
   const [photo, setPhoto] = useState<Attached>();
   const camera = useRef<HTMLInputElement>(null);
   const album = useRef<HTMLInputElement>(null);
   const toast = useToast();
-  const nav = useNavigate();
-  const { skills } = useHome();
-  /** 关掉的技能不出快捷按钮 */
-  const chips = SUGGESTIONS.filter((q) => skills[q.skill]);
+  const { menu } = useHome();
+  /** 运营后台没下发的服务不出快捷按钮（菜单还没读回来、读失败时也先不出） */
+  const chips = SUGGESTIONS.filter((q) => menuShows(menu, q.service));
 
   const pick = (files: FileList | null) => {
     const f = files?.[0];
@@ -586,7 +654,6 @@ function Composer({
     { icon: <Camera size={22} />, label: '相机', act: () => camera.current?.click() },
     { icon: <ImageIcon size={22} />, label: '照片', act: () => album.current?.click() },
     { icon: <Paperclip size={22} />, label: '文件', act: () => toast('演示版：发文件还没接入') },
-    { icon: <AtSign size={22} />, label: '技能', act: () => nav('/demo/skills') },
   ];
 
   return (
@@ -644,6 +711,7 @@ function Composer({
             <Plus size={24} strokeWidth={1.7} />
           </button>
           <input
+            ref={inputRef}
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && submit()}
@@ -902,7 +970,7 @@ interface Notice {
 
 function DrawerBody({ open, close }: { open: boolean; close: () => void }) {
   const nav = useNavigate();
-  const { home, openSettings } = useHome();
+  const { home, openSettings, menu, reloadMenu } = useHome();
   const [life, setLife] = useState<{ active: LifeOrder[] } | { error: string } | null>(null);
   const [inbox, setInbox] = useState<InboxPage | { error: string } | null>(null);
   // 抽屉合上和新页推进来同时发生，不等
@@ -1027,8 +1095,19 @@ function DrawerBody({ open, close }: { open: boolean; close: () => void }) {
       <div className="dm-dg">
         <b>常用应用</b>
       </div>
-      {PINNED_SERVICES.map((s) => (
-        <button key={s.name} className="dm-da" onClick={() => go(s.to)}>
+      {menu && 'error' in menu && (
+        <button className="dm-dn" onClick={reloadMenu}>
+          <span className="dm-dn-i">
+            <RotateCcw size={20} strokeWidth={1.7} />
+          </span>
+          <span className="dm-dn-t">
+            <b>服务菜单没读出来，点一下重试</b>
+            <small>{menu.error}</small>
+          </span>
+        </button>
+      )}
+      {pinnedServices(menu).map((s) => (
+        <button key={s.key} className="dm-da" onClick={() => go(s.to)}>
           <span className="dm-c" style={tone(s.color)}>
             <s.icon size={21} strokeWidth={1.7} />
           </span>

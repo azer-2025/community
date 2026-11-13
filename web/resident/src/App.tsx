@@ -21,7 +21,7 @@ function Landing() {
 }
 
 /**
- * 路由（docs/frontend.md 第 4 节）。首页、管家、服务、技能、社区、我的都在 /demo/*（src/demo/）；
+ * 路由（docs/frontend.md 第 4 节）。首页（管家）、服务、社区、我的都在 /demo/*（src/demo/）；
  * 各服务由 services.ts 自动生成 /s/<目录名>/，新加服务不改本文件，入口加在 demo/ui.tsx 的 SERVICE_GROUPS。
  */
 export default function App() {

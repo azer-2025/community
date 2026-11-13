@@ -82,15 +82,29 @@
         right: 0;
         top: calc(env(safe-area-inset-top, 0px) + 66px);
         bottom: calc(env(safe-area-inset-bottom, 0px) + 222px);
-        padding-bottom: 12vh;
+        padding-bottom: 4vh;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 10px;
       }
-      .skb-hello .sk:first-child {
-        margin-bottom: 6px;
+      .skb-hello > .sk:first-child {
+        margin-bottom: 18px;
+      }
+      .skb-hello > .sk:nth-child(3) {
+        margin-top: 12px;
+      }
+      /* 首页常用服务（demo.css 的 .dm-hf）：两行四格 */
+      .skb-hf {
+        align-self: stretch;
+        margin: 30px 16px 0;
+        padding: 46px 8px 14px;
+        border-radius: 22px;
+        background: #f7f7f9;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        row-gap: 34px;
+        justify-items: center;
       }
       .skb-chips {
         position: absolute;
@@ -145,7 +159,8 @@
         if (/^\/r\/demo(\/|$)/.test(location.pathname)) {
           html =
             '<div class="skb skb-demo"><div class="skb-top">' + c('46px', 46) + c('46px', 46) + '</div>' +
-            '<div class="skb-hello">' + c('48px', 48, 24) + c('168px', 26, 8) + c('112px', 14) + '</div>' +
+            '<div class="skb-hello">' + c('96px', 96, 48) + c('168px', 26, 8) + c('132px', 32, 16) +
+            '<div class="skb-hf">' + times(8, function () { return c('50px', 50, 15); }) + '</div></div>' +
             '<div class="skb-chips">' + c('96px', 34) + c('78px', 34) + c('78px', 34) + c('78px', 34) + c('96px', 34) + '</div>' +
             '<div class="skb-dock"></div><div class="skb-tabs"></div></div>';
         } else {
