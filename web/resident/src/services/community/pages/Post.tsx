@@ -449,14 +449,14 @@ function HelpPanel({
               ? `已经有 ${post.offer_count} 人说要来接`
               : '还没有人来接，你可以第一个'}
         </p>
-        <small>点「我来接」会和发需求的人开一个私信，双方都看不到手机号。主理人、邻居都能接。</small>
+        <small>点「我来接」会和发需求的人开一个私信，双方都看不到手机号。手艺人、邻居都能接。</small>
       </section>
     );
   }
   return (
     <section className="cm-hp mine">
       <h2>来接的人（{post.offers?.length ?? 0}）</h2>
-      {post.offers?.length === 0 && <p>还没有人回应，邻居和主理人看到会来的。</p>}
+      {post.offers?.length === 0 && <p>还没有人回应，邻居和手艺人看到会来的。</p>}
       {post.offers?.map((o) => {
         const chosen = post.helper?.id === o.helper.id;
         return (

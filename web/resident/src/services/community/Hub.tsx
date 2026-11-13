@@ -33,21 +33,23 @@ import {
   react,
   type ShopCard,
 } from './api';
-import { OpcPane } from './opc/Pane';
+import { HelpPane } from './opc/Needs';
+import { ProsPane } from './opc/Pane';
 import { Chips, Masonry, NoteCard, Stars, useEndReached, usePaged } from './ui';
 
 export const ROOT = '/s/community';
 const TABS = [
   ['notes', '帖子'],
-  ['opc', '社区OPC'],
+  ['help', '找人帮忙'],
+  ['pros', '接单赚钱'],
   ['nearby', '附近'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 const LAST_TAB = 'hys-community-tab';
 
 /**
- * 社区三个入口（D-118）：帖子（照小红书，双列瀑布流）、社区OPC（需求和一人公司主理人，D-124）、附近（照大众点评）。
- * 三栏左右滑切换（原生横向滚动 + 吸附，跟手），标签下面的横条跟着滑。每栏自己上下滚，切回来位置还在。
+ * 社区四个入口（D-118、D-140）：帖子（照小红书，双列瀑布流）、找人帮忙（需求广场）、接单赚钱（社区手艺人）、附近（照大众点评）。
+ * 四栏左右滑切换（原生横向滚动 + 吸附，跟手），标签下面的横条跟着滑。每栏自己上下滚，切回来位置还在。
  * banner：放在帖子栏最上面的东西（演示页传物业通知进来）。bottomGap：底下有标签栏时留出空间。
  */
 export function Hub({ title, banner, bottomGap = 0 }: { title?: ReactNode; banner?: ReactNode; bottomGap?: number }) {
@@ -84,7 +86,7 @@ export function Hub({ title, banner, bottomGap = 0 }: { title?: ReactNode; banne
   const onScroll = () => {
     const el = track.current;
     if (!el || !bar.current) return;
-    const p = el.scrollLeft / el.clientWidth; // 0～2，滑到一半就是 0.5
+    const p = el.scrollLeft / el.clientWidth; // 0～3，滑到一半就是 0.5
     bar.current.style.transform = `translateX(${p * 100}%)`;
     const k = TABS[Math.round(p)][0];
     if (k !== tab) {
@@ -124,21 +126,24 @@ export function Hub({ title, banner, bottomGap = 0 }: { title?: ReactNode; banne
           <section className="cm-pane" aria-label="帖子">
             {meta && <Notes meta={meta} banner={banner} />}
           </section>
-          <section className="cm-pane" aria-label="社区OPC">
-            {meta && <OpcPane meta={meta} />}
+          <section className="cm-pane" aria-label="找人帮忙">
+            {meta && <HelpPane meta={meta} />}
+          </section>
+          <section className="cm-pane" aria-label="接单赚钱">
+            <ProsPane />
           </section>
           <section className="cm-pane" aria-label="附近">
             {nmeta && <Nearby meta={nmeta} />}
           </section>
         </div>
       )}
-      {tab !== 'nearby' && (
+      {(tab === 'notes' || tab === 'help') && (
         <button
-          className={`cm-fab${tab === 'opc' ? ' help' : ''}`}
-          onClick={() => nav(`${ROOT}/new?kind=${tab === 'opc' ? 'help' : 'note'}`)}
+          className={`cm-fab${tab === 'help' ? ' help' : ''}`}
+          onClick={() => nav(`${ROOT}/new?kind=${tab === 'help' ? 'help' : 'note'}`)}
         >
-          {tab === 'opc' ? <HandHeart size={20} /> : <Plus size={22} strokeWidth={2.4} />}
-          <span>{tab === 'opc' ? '发需求' : '发帖'}</span>
+          {tab === 'help' ? <HandHeart size={20} /> : <Plus size={22} strokeWidth={2.4} />}
+          <span>{tab === 'help' ? '发需求' : '发帖'}</span>
         </button>
       )}
     </div>

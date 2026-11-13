@@ -1,10 +1,10 @@
 import {
   ChevronRight,
+  ClipboardCheck,
   HandHeart,
   HandHelping,
   type LucideIcon,
   MessageCircle,
-  MessageCircleQuestion,
   PackageCheck,
   SearchCheck,
   Sparkles,
@@ -20,19 +20,50 @@ const ROOT = '/s/community';
 /** 需求分类的图标和颜色（分类名称以后端 rules/community.py 的 HELP_KINDS 为准，这里只管长相） */
 const KIND_LOOK: Record<string, { icon: LucideIcon; color: string }> = {
   borrow: { icon: HandHelping, color: '#ff7a45' },
-  hand: { icon: HandHeart, color: '#20a35a' },
-  ask: { icon: MessageCircleQuestion, color: '#3370ff' },
   lost: { icon: SearchCheck, color: '#9b51e0' },
   pickup: { icon: PackageCheck, color: '#14a3a3' },
+  errand: { icon: ClipboardCheck, color: '#20a35a' },
   other: { icon: Sparkles, color: '#7a8699' },
 };
 const kindLook = (k: string) => KIND_LOOK[k] ?? KIND_LOOK.other;
 
 /**
- * 需求（原来的求助，D-124）：邻居发的要办的事，邻居、主理人谁都能接。默认只看待接单的，可按分类筛。
- * 标题、分段和分类条吸在顶上（毛玻璃底），翻到哪儿都能切。
+ * 社区页的「找人帮忙」一栏（需求广场，D-140）：顶上按分类直接发需求（借东西、寻物、代收代取、办事……），
+ * 下面是邻居发的需求，邻居、手艺人谁都能接。点进去「我来接」开私信，发需求的人选人、确认解决或关掉（帖子详情页）。
  */
-export function Needs({ meta }: { meta: Meta }) {
+export function HelpPane({ meta }: { meta: Meta }) {
+  const nav = useNavigate();
+  return (
+    <>
+      <section className="op-ask">
+        <h2>有事找邻居搭把手</h2>
+        <p>选一类直接发，邻居和社区手艺人看到会来接，私信里谈，不露手机号</p>
+        <div className="op-ask-kinds">
+          {(Object.entries(meta.help_kinds) as [string, string][]).map(([k, label]) => {
+            const { icon: Icon, color } = kindLook(k);
+            return (
+              <button
+                key={k}
+                type="button"
+                style={{ '--c': color } as CSSProperties}
+                onClick={() => nav(`${ROOT}/new?kind=help&help_kind=${k}`)}
+              >
+                <span>
+                  <Icon size={21} strokeWidth={1.9} />
+                </span>
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+      <Needs meta={meta} />
+    </>
+  );
+}
+
+/** 需求列表：默认只看待接单的，可按分类筛。标题、分段和分类条吸在顶上，翻到哪儿都能切。 */
+function Needs({ meta }: { meta: Meta }) {
   const [status, setStatus] = useState('open');
   const [kind, setKind] = useState('');
   const nav = useNavigate();
@@ -48,7 +79,7 @@ export function Needs({ meta }: { meta: Meta }) {
         <div className="op-needs-title">
           <div>
             <h2>需求广场</h2>
-            <p>邻居发的事，主理人和邻居都能接</p>
+            <p>邻居发的事，谁有空谁来接</p>
           </div>
           <div className="op-seg" role="tablist">
             {[

@@ -105,7 +105,7 @@ def test_post_rejected(c, people, body, detail):
 @pytest.mark.parametrize(("text", "where"), [("厨房漏水了谁会修", "repair"), ("我妈在楼下摔倒了", "sos")])
 def test_urgent_help_redirected(c, people, text, where):
     r = c.post(
-        "/api/community/posts", json={"kind": "help", "title": text, "help_kind": "hand"}, headers=auth(people["me"])
+        "/api/community/posts", json={"kind": "help", "title": text, "help_kind": "errand"}, headers=auth(people["me"])
     )
     assert r.status_code == 409 and "急事" in r.json()["detail"]
     check = c.post("/api/community/help/check", json={"title": text}, headers=auth(people["me"])).json()
