@@ -16,6 +16,7 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
+import { useMenuOff } from '../api/menu';
 import { Imports, Today } from './Analysis';
 import { countOf, fen, trend } from './board';
 import { useHome } from './home';
@@ -95,7 +96,8 @@ export function Biz() {
   const nav = useNavigate();
   const toast = useToast();
   const { me, owner } = useHome();
-  const groups = bizFor(me.user.role);
+  const menu = useMenuOff();
+  const groups = bizFor(me.user.role, menu.off);
   /** 分类条：第一个是「今天」的数据，后面是功能分组 */
   const cats = ['今天', ...groups.map((g) => g.name)];
   const scroller = useRef<HTMLDivElement>(null);
@@ -158,6 +160,7 @@ export function Biz() {
           </div>
         </div>
         <Today />
+        {menu.error && <p className="dm-svs-end">功能清单没读出来（{menu.error}），先全部显示</p>}
         {groups.map((g) => (
           <section key={g.name} data-cat={g.name} className="dm-svs">
             <div className="dm-svs-h">

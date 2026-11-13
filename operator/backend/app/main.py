@@ -27,6 +27,7 @@ from .routers import (
     library,
     market,
     md,
+    menu,
     message,
     onboard,
     partner,
@@ -80,6 +81,7 @@ for r in (
     device,
     message,
     md,
+    menu,
     partner,
 ):
     app.include_router(r.router)

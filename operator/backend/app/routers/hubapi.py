@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import booking, care, fulfil, growth, market, pricing, qualify, rules
+from .. import booking, care, fulfil, growth, market, menu, pricing, qualify, rules
 from ..config import OPEN_TOKEN
 from ..db import get_db
 from ..fulfil import FlowError, is_overdue
@@ -154,6 +154,14 @@ def visit(body: ResidentIn, db: Session = Depends(get_db)):
     r = _account(db, body, now)
     db.commit()
     return benefits(db, r, now)
+
+
+@router.get("/menu")
+def service_menu(app: str, community: str, db: Session = Depends(get_db)):
+    """服务分发：这个端在这个小区的全部服务和开关（没配置过的算开着）。各端只显示 on 的服务入口。"""
+    menu.check_app(app)
+    c = _community(db, community)
+    return {"app": app, "community": c.name, "items": menu.menu(db, c, app)}
 
 
 @router.get("/catalog")

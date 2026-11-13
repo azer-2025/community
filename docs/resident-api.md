@@ -149,6 +149,7 @@
 | 作文批改（D-135，儿童令牌） | `/api/essay` | A | `backend/app/routers/essay.py` |
 | 绘本伴读（D-135，儿童令牌） | `/api/picturebook` | A | `backend/app/routers/picturebook.py` |
 | 学情周报（D-135） | `/api/weekly` | A | `backend/app/routers/weekly.py` |
+| 服务菜单（运营端「服务分发」按端、按小区下发的服务和开关：`GET` 返回 `{"items": [{"key", "on"}]}`，`on` 为 false 的服务不显示入口；运营端连不上 502） | `/api/resident/menu` | A | `backend/app/routers/menu.py` |
 
 ## 请求与返回示例
 
