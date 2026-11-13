@@ -18,9 +18,13 @@ def identity(resident_id: int | None, house_id: int | None = None) -> Identity:
 
 
 def activated(backend, index: int = 0):
+    """第 index 个还没授权过任何信息的已激活居民：演示数据给一部分居民授了权（seed/policy.py），
+    别的域的演示数据又会激活新居民，按全部已激活居民的序号取会撞上已经授过权的人。"""
     from app.models.houses import Resident
+    from app.models.policy import PolicyConsent
 
-    return backend.db.scalars(select(Resident).where(Resident.activated).order_by(Resident.id)).all()[index]
+    blank = select(Resident).where(Resident.activated, Resident.id.not_in(select(PolicyConsent.resident_id)))
+    return backend.db.scalars(blank.order_by(Resident.id)).all()[index]
 
 
 def grant(backend, resident, values: dict[str, str]) -> None:
