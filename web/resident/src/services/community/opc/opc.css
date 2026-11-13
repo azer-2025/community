@@ -252,7 +252,7 @@
 .op-need-top {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
   height: 22px;
 }
 .op-need-kind {
@@ -269,7 +269,7 @@
 }
 .op-need-time::before {
   content: '·';
-  margin-right: 8px;
+  margin-right: 5px;
 }
 .op-need-st {
   margin-left: auto;
