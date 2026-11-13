@@ -72,12 +72,12 @@ export default function Stack() {
     } else if (isSub(key)) {
       setLayers((ls) => [...ls.filter((l) => l.phase !== 'out'), { id: ++layerSeq, key, phase: 'pre' }]);
     } else {
-      // 标签页之间：当场换，旧页藏起来；看过的拿出来接着用，没看过的新挂上；正在滑走的二级页留在最上面让它滑完
+      // 标签页之间：当场换，旧页藏起来；看过的就地拿出来接着用，没看过的挂在标签页最后。
+      // 已有的页不挪位置：挪动元素 WebKit 会把里面的滚动位置清零。二级页都在标签页后面（z-index 也更高）
       setLayers((ls) => {
-        const tabs = ls.filter((l) => !isSub(l.key) && l.key !== key).map((l) => ({ ...l, kept: true }));
-        const again = ls.find((l) => l.key === key);
-        const page: Layer = again ? { ...again, kept: false } : { id: ++layerSeq, key, phase: 'in' };
-        return [...tabs, page, ...ls.filter((l) => isSub(l.key) && l.phase === 'out')];
+        const tabs: Layer[] = ls.filter((l) => !isSub(l.key)).map((l) => ({ ...l, kept: l.key !== key }));
+        if (!tabs.some((l) => l.key === key)) tabs.push({ id: ++layerSeq, key, phase: 'in' });
+        return [...tabs, ...ls.filter((l) => isSub(l.key) && l.phase === 'out')];
       });
     }
   }
