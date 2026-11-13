@@ -1172,7 +1172,7 @@
   justify-content: flex-end;
   padding-bottom: 5px;
 }
-.dm-ai {
+.dm-tab-bot {
   position: absolute;
   left: 50%;
   top: -22px;
@@ -1187,7 +1187,7 @@
   overflow: hidden;
   transition: transform 0.35s var(--spring);
 }
-.dm-ai img {
+.dm-tab-bot img {
   position: absolute;
   left: 4px;
   top: 5px;
@@ -1195,7 +1195,7 @@
   height: 46px;
   transition: transform 0.35s var(--spring);
 }
-.dm-tab-ai.on .dm-ai img {
+.dm-tab-ai.on .dm-tab-bot img {
   transform: scale(1.08) translateY(-1px);
 }
 .dm-tab-ai.on {

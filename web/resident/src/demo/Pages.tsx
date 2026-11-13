@@ -71,7 +71,7 @@ export function TabBar({ active, home }: { active: number; home: boolean }) {
             {t.icon ? (
               <t.icon size={24} strokeWidth={1.6} />
             ) : (
-              <span className="dm-ai">
+              <span className="dm-tab-bot">
                 <img src={BUTLER_HEAD} alt="" draggable={false} />
               </span>
             )}
