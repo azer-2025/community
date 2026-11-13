@@ -484,6 +484,348 @@
   background: rgba(120, 120, 128, 0.12);
 }
 
+/* ---------- 列表行、对话气泡、选项卡片、按钮、确认卡片（D-139 时误删，D-141 原样放回） ---------- */
+.dm-group {
+  margin: 0 16px;
+  background: var(--fill2);
+  border-radius: 22px;
+  padding: 0 16px;
+}
+.dm-mt {
+  margin-top: 16px;
+}
+.dm-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  position: relative;
+  text-align: left;
+}
+.dm-row + .dm-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 46px;
+  right: 0;
+  height: 0.5px;
+  background: var(--line);
+}
+.dm-tile {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.dm-tx {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 0;
+}
+.dm-tx b {
+  display: block;
+  font-size: calc(16px * var(--s));
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dm-tx small {
+  display: block;
+  font-size: calc(13px * var(--s));
+  color: var(--l2);
+  margin-top: 2px;
+}
+.dm-rv {
+  font-size: calc(15px * var(--s));
+  color: var(--l2);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.dm-chev {
+  color: var(--l3);
+}
+.dm-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--warn);
+  flex: none;
+}
+
+/* 消息 */
+.dm-msgs {
+  padding: 4px 16px 0;
+}
+.dm-me {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  margin-bottom: 20px;
+  animation: dm-in 0.35s var(--spring);
+}
+.dm-me img {
+  width: 132px;
+  height: 100px;
+  border-radius: 18px;
+  object-fit: cover;
+  display: block;
+}
+.dm-bub {
+  max-width: 78%;
+  background: var(--fill);
+  border-radius: 22px;
+  padding: 10px 15px;
+  line-height: 1.42;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.dm-ai {
+  line-height: 1.6;
+  margin-bottom: 22px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.dm-ai p {
+  margin: 0 0 12px;
+}
+.dm-ai b {
+  font-weight: 600;
+}
+.dm-ai ol {
+  margin: 0 0 12px;
+  padding-left: 22px;
+}
+.dm-ai ol li::marker {
+  color: var(--l2);
+}
+.dm-err {
+  color: var(--bad);
+}
+.dm-typing {
+  display: flex;
+  gap: 5px;
+  padding: 10px 0;
+}
+.dm-typing i {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--l3);
+  animation: dm-blink 1s infinite;
+}
+.dm-typing i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.dm-typing i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes dm-blink {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes dm-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.dm-opts {
+  display: flex;
+  gap: 10px;
+  margin: 0 -20px;
+  padding: 2px 20px 4px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  animation: dm-in 0.4s var(--spring);
+}
+.dm-opts::-webkit-scrollbar {
+  display: none;
+}
+.dm-opt {
+  flex: none;
+  width: 222px;
+  scroll-snap-align: start;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.12),
+    0 2px 10px rgba(0, 0, 0, 0.04);
+  padding: 13px 14px 12px;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.dm-opt-k {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: calc(12px * var(--s));
+  color: var(--l2);
+  line-height: 1.3;
+}
+.dm-opt-k em {
+  font-style: normal;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--fill);
+  color: var(--l1);
+  font-size: calc(11px * var(--s));
+}
+.dm-opt b {
+  display: block;
+  font-size: calc(16px * var(--s));
+  font-weight: 600;
+  margin-top: 7px;
+  line-height: 1.3;
+}
+.dm-opt small {
+  display: block;
+  font-size: calc(13px * var(--s));
+  color: var(--l2);
+  margin-top: 3px;
+  line-height: 1.4;
+}
+.dm-opt-go {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+.dm-opt-go span {
+  font-size: calc(15px * var(--s));
+  font-weight: 600;
+}
+.dm-btn {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  background: #000 !important;
+  color: #fff !important;
+  font-size: calc(16px * var(--s)) !important;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.dm-btn:disabled {
+  opacity: 0.5;
+}
+.dm-btn-s {
+  height: 32px;
+  padding: 0 14px;
+  font-size: calc(14px * var(--s)) !important;
+}
+.dm-btn-l {
+  background: var(--fill) !important;
+  color: var(--l1) !important;
+}
+.dm-btn-lg {
+  height: 52px;
+  padding: 0 32px;
+  border-radius: 26px;
+}
+.dm-full {
+  width: 100%;
+  margin-top: 12px;
+}
+.dm-acts {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  color: var(--l2);
+  margin-top: 10px;
+}
+.dm-acts button {
+  display: flex;
+  padding: 4px 0;
+}
+.dm-acts button.on {
+  color: var(--l1);
+}
+.dm-src {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: calc(14px * var(--s));
+}
+.dm-src i {
+  width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--fill);
+  border: 1.5px solid #fff;
+  margin-left: -8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--l1);
+}
+.dm-src i:first-child {
+  margin-left: 0;
+}
+.dm-card {
+  border-radius: 20px;
+  background: #fff;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.12),
+    0 4px 18px rgba(0, 0, 0, 0.05);
+  padding: 14px 16px;
+  animation: dm-in 0.4s var(--spring);
+}
+.dm-confirm dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 14px;
+  margin: 0 0 14px;
+  font-size: calc(15px * var(--s));
+  line-height: 1.45;
+}
+.dm-confirm dt {
+  color: var(--l2);
+  white-space: nowrap;
+}
+.dm-confirm dd {
+  margin: 0;
+}
+.dm-two {
+  display: flex;
+  gap: 8px;
+}
+.dm-two .dm-btn {
+  flex: 1;
+}
+.dm-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--l2);
+  font-size: calc(15px * var(--s));
+}
+.dm-tk-mini b {
+  display: block;
+  font-size: calc(17px * var(--s));
+  margin-top: 8px;
+}
+
 /* 输入区 */
 .dm-dock {
   position: absolute;
