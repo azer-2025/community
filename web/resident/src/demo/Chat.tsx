@@ -280,18 +280,22 @@ function Prompts({ onSend }: { onSend: (text: string) => void }) {
                   onClick={() => onSend(q.text)}
                 >
                   <span className="dm-try-i">
-                    <Icon size={19} strokeWidth={1.9} />
+                    <Icon size={20} strokeWidth={1.9} />
                   </span>
-                  <b>{q.label}</b>
-                  <small>“{q.text}”</small>
+                  <span className="dm-try-t">
+                    <b>{q.label}</b>
+                    <small>{q.text}</small>
+                  </span>
                 </button>
               );
             })
           : [0, 1, 2, 3].map((i) => (
               <span key={i} className="dm-try-c" role="status" aria-label="加载中">
                 <i className="sk dm-try-i" />
-                <i className="sk" style={{ width: 64, height: 15, marginTop: 12 }} />
-                <i className="sk" style={{ width: '86%', height: 11, marginTop: 8 }} />
+                <span className="dm-try-t" style={{ gap: 7 }}>
+                  <i className="sk" style={{ width: 56, height: 14 }} />
+                  <i className="sk" style={{ width: '88%', height: 11 }} />
+                </span>
               </span>
             ))}
       </div>

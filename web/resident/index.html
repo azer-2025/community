@@ -70,9 +70,12 @@
         justify-content: center;
         padding: 0 16px 8px;
       }
+      .skb-hello > * {
+        flex: none;
+      }
       .skb-bot {
-        width: 176px;
-        height: 176px;
+        width: 170px;
+        height: 170px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -80,24 +83,30 @@
       .skb-ask {
         align-self: stretch;
         margin-top: 22px;
-        height: 58px;
-        border-radius: 29px;
+        height: 56px;
+        border-radius: 28px;
       }
       .skb-try {
         align-self: stretch;
-        margin-top: 28px;
+        margin-top: 58px;
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 10px;
       }
       .skb-try > span {
         display: flex;
-        flex-direction: column;
-        gap: 10px;
-        height: 113px;
-        padding: 14px;
-        border-radius: 20px;
+        align-items: center;
+        gap: 11px;
+        height: 64px;
+        padding: 12px;
+        border-radius: 18px;
         box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+      }
+      .skb-try-t {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
       }
       .skb-tabs {
         position: absolute;
@@ -134,7 +143,7 @@
             '<span style="height:10px"></span>' + c('200px', 26, 9) + '<span style="height:12px"></span>' + c('240px', 15) +
             '<i class="sk skb-ask"></i>' +
             '<div class="skb-try">' + times(4, function () {
-              return '<span>' + c('36px', 36, 12) + c('64px', 15) + c('86%', 11) + '</span>';
+              return '<span>' + c('40px', 40, 13) + '<span class="skb-try-t">' + c('56px', 14) + c('88%', 11) + '</span></span>';
             }) + '</div></div>' +
             '<div class="skb-tabs"></div></div>';
         } else if (/^\/r\/demo\/(svc|community|opc|mine)\/?$/.test(path)) {

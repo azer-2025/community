@@ -90,9 +90,11 @@ function Home() {
         <div className="skb-try">
           {[0, 1, 2, 3].map((i) => (
             <span key={i}>
-              <B w={36} h={36} r={12} />
-              <B w={64} h={15} />
-              <B w="86%" h={11} />
+              <B w={40} h={40} r={13} />
+              <span className="skb-try-t">
+                <B w={56} h={14} />
+                <B w="88%" h={11} />
+              </span>
             </span>
           ))}
         </div>

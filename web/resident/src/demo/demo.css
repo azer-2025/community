@@ -275,6 +275,10 @@
   justify-content: center;
   padding: 0 16px 8px;
 }
+/* 内容比屏幕高时（大字模式、小屏）整列照样往下排、可以滚，不把哪一块压扁 */
+.dm-welcome > * {
+  flex: none;
+}
 /* 晨光：左上一团天蓝、右上一团淡紫、中间一点暖粉，往下化进白底；盖到顶栏后面 */
 .dm-aura {
   position: absolute;
@@ -294,8 +298,8 @@
 .dm-stage {
   position: relative;
   flex: none;
-  width: 176px;
-  height: 176px;
+  width: 170px;
+  height: 170px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -329,8 +333,8 @@
 }
 .dm-stage-bot {
   position: relative;
-  width: 150px;
-  height: 150px;
+  width: 144px;
+  height: 144px;
   pointer-events: none;
   filter: drop-shadow(0 14px 18px rgba(40, 80, 170, 0.22));
   animation: dm-bot-float 3.6s ease-in-out infinite alternate;
@@ -391,7 +395,7 @@
 .dm-ask {
   align-self: stretch;
   margin-top: 22px;
-  height: calc(58px * var(--s));
+  height: calc(56px * var(--s));
   padding: 0 7px 0 18px;
   border: 1px solid transparent !important;
   border-radius: 999px;
@@ -456,11 +460,11 @@
 }
 .dm-try-c {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  gap: 11px;
   min-width: 0;
-  padding: 14px 14px 13px !important;
-  border-radius: 20px;
+  padding: 12px 12px !important;
+  border-radius: 18px;
   text-align: left;
   background: rgba(255, 255, 255, 0.86) !important;
   box-shadow:
@@ -474,24 +478,29 @@
   transform: scale(0.96);
 }
 .dm-try-i {
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--c);
   background: color-mix(in srgb, var(--c) 13%, #fff);
 }
+.dm-try-t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
 .dm-try-c b {
-  margin-top: 12px;
-  font-size: calc(15.5px * var(--s));
+  font-size: calc(15px * var(--s));
   font-weight: 600;
 }
 .dm-try-c small {
-  margin-top: 3px;
-  max-width: 100%;
-  font-size: calc(12.5px * var(--s));
+  font-size: calc(12px * var(--s));
   color: var(--l2);
   white-space: nowrap;
   overflow: hidden;
