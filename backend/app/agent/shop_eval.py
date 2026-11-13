@@ -3,6 +3,7 @@
 这样题目里的期望数字是定的，不随演示库重新生成而变。题目 expect 里写 role = "clerk" 的按店员答：只有自己门店，
 店员不能用的三个工具返回 forbidden。
 D-217 加的评价、商品照样返回文件里的数；写草稿的工具不写库，返回一份像真的草稿（店员调返回 forbidden）。
+D-225 加的优惠券、预约排号：文件里有就返回文件里的（重新 dump 时导出），没有返回空的。
 
 导出演示数据（演示库要有数；文件进仓库，题目照它写）：
 
@@ -78,10 +79,13 @@ def server_for(case: dict[str, Any], data: dict[str, Any], called: list[str]) ->
         return _ok(mine["reports"][key])
 
     @server.tool()
-    def today_orders() -> dict[str, Any]:
+    def today_orders(store_id: StoreId = None) -> dict[str, Any]:
         """周边好店今天的单数、营业额、平均接单用时、高峰时段、卖得最好的，以及还在进行中的订单。金额单位是分。"""
         called.append("today_orders")
-        return _ok(mine["today"])
+        if store_id is None or [x["id"] for x in mine["my_stores"]["stores"]] == [store_id]:
+            return _ok(mine["today"])
+        by_store = mine.get("today_by_store", {})
+        return _ok(by_store[str(store_id)]) if str(store_id) in by_store else missing("这家门店今天的订单")
 
     @server.tool()
     def product_ranking(store_id: StoreId = None) -> dict[str, Any]:
@@ -132,6 +136,19 @@ def server_for(case: dict[str, Any], data: dict[str, Any], called: list[str]) ->
         """商品：编号、门店、名称、分类、价格（分）、在不在售、最近一次库存和日期、最近 7 天卖了多少。"""
         called.append("product_info")
         return _ok([g for g in mine["goods"] if keyword in g["name"] and store_id in (None, g["store_id"])])
+
+    @server.tool()
+    def list_coupons() -> dict[str, Any]:
+        """本店发的满减券（新的在前）：满多少减多少、哪家门店能用、什么时候到期、发了几张、领了几张、用了几张、现在什么状态。金额单位是分。"""
+        called.append("list_coupons")
+        return _ok(mine.get("coupons", {"items": []}))
+
+    @server.tool()
+    def booking_today(store_id: StoreId = None) -> dict[str, Any]:
+        """今天每家门店的排号和预约：开没开排号、预约，排队的号和状态（等待、叫到、到店、过号），今天约了哪些时段、谁到了。"""
+        called.append("booking_today")
+        got = mine.get("booking", {"day": mine["my_stores"]["today"], "stores": []})
+        return _ok({**got, "stores": [x for x in got["stores"] if store_id in (None, x["store_id"])]})
 
     @server.tool()
     def draft_review_reply(
@@ -210,7 +227,11 @@ def reviews_goods(db: Any, get: Any, user: Any) -> dict[str, Any]:
     from ..services import shop_agent
 
     stores = [user.store] if user.store_id else list(user.merchant.stores)
-    return {"reviews": get("/api/merchant/shop/reviews"), "goods": shop_agent.products(db, stores)}
+    return {
+        "reviews": get("/api/merchant/shop/reviews"),
+        "goods": shop_agent.products(db, stores),
+        "coupons": {"items": get("/api/merchant/shop/coupons")["items"]},
+    }
 
 
 def dump() -> None:
@@ -220,6 +241,7 @@ def dump() -> None:
     from fastapi.testclient import TestClient
     from sqlalchemy import select
 
+    from .. import config
     from ..db import SessionLocal
     from ..main import app
     from ..models.merchant import MerchantUser
@@ -274,6 +296,14 @@ def dump() -> None:
                 "week": mine["today"]["week"],
                 "open": [o for o in mine["today"]["orders"] if o["status"] in ("new", "making", "ready")],
             }
+            if len(stores) > 1:  # 店长按门店查今天的订单（D-225 today_orders 加了 store_id）
+                svc = {"Authorization": f"Bearer {config.SERVICE_TOKEN}"}
+                mine["today_by_store"] = {
+                    str(s.id): c.get(
+                        f"/api/internal/shop/today?merchant_user_id={user.id}&store_id={s.id}", headers=svc
+                    ).json()
+                    for s in stores
+                }
             if role == "owner":
                 mine["products"] = {
                     str(sid or ""): get("/api/merchant/shop/analysis/products" + (f"?store_id={sid}" if sid else ""))

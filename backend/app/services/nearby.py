@@ -31,6 +31,7 @@ from ..rules.nearby import (
     SUMMARY_POINTS_MAX,
 )
 from ..timeutil import utcnow
+from . import merchant as merchant_svc
 from . import payments, photos
 from .community import check_text, uploader_of
 
@@ -190,7 +191,10 @@ def add_review(
     )
     db.add(review)
     db.flush()
-    recount(db, db.get(NearbyShop, order.shop_id))
+    shop = db.get(NearbyShop, order.shop_id)
+    recount(db, shop)
+    if shop.store is not None:  # 入驻门店：差评告诉商户（D-224 后商户端能回复到店买单的评价）
+        merchant_svc.tell_low_review(db, shop.store, rating, body, "nearby")
     db.commit()
     db.refresh(review)
     return review

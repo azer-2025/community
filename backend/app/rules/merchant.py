@@ -1,4 +1,4 @@
-"""商户规则（docs/rules/merchant.md）：角色、商户状态、后台审核操作、经营类别、统一社会信用代码。"""
+"""商户规则（docs/rules/merchant.md）：角色、商户状态、后台审核操作、经营类别、统一社会信用代码、技能、通知。"""
 
 ROLES = {"owner": "店长", "clerk": "店员"}
 
@@ -56,6 +56,7 @@ LOG_ACTIONS = {
     "staff_edit": ("改店员", "门店与店员"),
     "store_edit": ("改门店", "门店与店员"),
     "booking_setting": ("改预约排号设置", "门店与店员"),
+    "skill_edit": ("开关技能", "门店与店员"),
     "review_reply": ("回复评价", "内容与社区"),
     "notice_send": ("发店内通知", "内容与社区"),
     "content_confirm": ("确认营销内容", "内容与社区"),
@@ -69,3 +70,24 @@ LOG_ACTIONS = {
 }
 LOG_GROUPS = ("订单", "商品与券", "经营数据", "门店与店员", "内容与社区")  # 页面上按这个顺序筛
 LOG_DAYS = 90  # 页面上看最近几天的
+
+# 技能（docs/rules/merchant.md「技能」）：技能 → (名称, 默认开不开, 是不是第三方平台)
+SKILLS = {
+    "marketing": ("营销助手", True, False),
+    "orders": ("接单助手", True, False),
+    "analysis": ("数据分析", True, False),
+    "report": ("报告助手", True, False),
+    "reviews": ("评价助手", True, False),
+    "stock": ("补货助手", True, False),
+    "meituan": ("美团收银", False, True),
+    "eleme": ("饿了么", False, True),
+    "pay": ("收钱码账单", False, True),
+}
+
+# 通知（「通知」）：通知 → (名称, 怎么告诉, 谁会收到)
+NOTIFY = {
+    "orders": ("新订单", "商户端响铃、震动", "店长、店员"),
+    "reviews": ("差评", "短信", "店长、这家门店的店员"),
+    "report": ("经营日报", "短信", "店长"),
+    "review": ("审核结果", "短信", "店长"),
+}

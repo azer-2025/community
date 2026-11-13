@@ -134,6 +134,7 @@ export default function StorePage() {
                 <div className="sh-goods">
                   {items.map((p) => (
                     <div key={p.id} className="sh-good">
+                      {p.thumb && <img className="sh-good-pic" src={p.thumb} alt="" loading="lazy" />}
                       <span className="sh-good-tx">
                         <b>{p.name}</b>
                         <em>{yuan(p.price_fen)}</em>

@@ -14,9 +14,10 @@ export interface HomeState {
   boardError: string;
   /** 接单、备好、完成、取消；成功后列表里那一单换成接口返回的样子，失败抛出 ApiError */
   act: (order: ShopOrder, action: OrderAction, reason?: string) => Promise<ShopOrder>;
-  /** 技能包开关（技能页改，首页快捷按钮按它显示） */
+  /** 技能包开关（技能页改，首页快捷按钮按它显示；存在中台，只有店长能改） */
   skills: SkillState;
-  setSkill: (id: SkillId, on: boolean) => void;
+  /** 改一个技能：先在页面上改，中台没存上就改回去并抛出 ApiError */
+  setSkill: (id: SkillId, on: boolean) => Promise<void>;
   openSettings: () => void;
 }
 

@@ -1,0 +1,22 @@
+# D-225 商户端补齐：技能和通知存中台、第三方平台用导出的账单、对话能发图说话选门店、反馈进运营端
+
+- 日期：2026-11-13
+- 决定：
+  - **技能开关存中台**（原来只存在手机上）：`merchant.skills`，规则 `docs/rules/merchant.md`「技能」（`rules/merchant.py` `SKILLS`）。只有店长能改（`PUT /api/merchant/skills`，记操作日志「开关技能」），店员只看；`/api/merchant/me` 带上全部技能的开关。关掉的技能不只是首页不出快捷按钮：AI 店长调对应的工具返回 `forbidden`，原因写「店长在「技能」里关了 X」（报告助手管经营报告；接单助手管今天的订单、预约排号；数据分析管爆品滞销、排班；补货助手管补货；评价助手管评价和拟回复；营销助手管写文案、改文案、优惠券）。补货助手默认改成开：补货工具本来就会说「没有库存数据」，默认关会让原来能用的补货查询查不了。
+  - **通知开关存中台**：`merchant_user.notify`，每个账号自己的（`PUT /api/merchant/notify`），规则 `docs/rules/merchant.md`「通知」。新订单（商户端响一声、震一下）、差评（短信，店长和这家门店的店员）、经营日报（短信，店长）、审核结果（短信，店长）。差评短信是新的：线上下单、到店买单来了 3 星及以下就发；审核结果短信也是新的：入驻通过、驳回、停用、恢复时发。都走 A 的 `services/notify`，短信服务商签约前只记录不发。
+  - **第三方平台（⑬）先用导出的账单**：美团、饿了么、微信、支付宝都没开放接口、没有商户授权，店长在「技能」里开了平台后，卡片上写怎么从平台导出账单，点「去导入」到「销售数据」上传。美团收银的菜品排行原来就能导；新加**收款流水**（饿了么订单、微信 / 支付宝收款码账单）：一笔一行，只算收入、成功的，按交易时间分天，存成营业额和笔数（没有商品），按小时的单数存进 `shop_hourly_orders`（加 `source` 列，同一天同一个来源再导覆盖），经营报告、排班建议都用得上。规则 `docs/rules/shop.md`「收款流水」「认流水的列」，导出方法 `docs/shop-data.md` 第 4 节（没拿到真实样表，列名按公开资料整理）。
+  - **对话页**：
+    - 点「回答不对」选原因、可以补一句，点「有帮助」也记，连追踪号和那次答复存进 `merchant_feedback`。
+    - 「拍商品」用千问看图模型认出商品名、分类、价签上的价格，填进「加商品」给店长改；照片压成大图、缩略图存进新桶 `hys-shop`，挂到商品上（`shop_product.photo_id`、`thumb_id`），居民在周边好店看得到。商品管理页也能「拍照加商品」「换照片」。
+    - 「照片」先让看图模型说图里有什么，随这句话一起交给 AI 店长（DeepSeek 看不了图），图不存。
+    - 语音输入、语音对话：浏览器录音，百炼 paraformer 转文字（`POST /api/merchant/shop/voice`），录音不存；语音对话说完直接发，答复用手机自带的朗读念出来。浏览器只在 https 下给录音，测试服务器现在是 http，手机上点了会提示「这个浏览器不能录音，请打字」。
+    - 多门店的店长能在对话里选「当前门店」，没说哪家店时 AI 店长按这家查；`today_orders` 加了 `store_id`，不再拿全部门店的数说成一家的。
+    - 分享到微信：手机支持系统分享就弹系统分享，不支持就复制文字。
+  - **AI 店长加两个只读工具**：`list_coupons`（本店的券和领用）、`booking_today`（今天的排号和预约），店员也能查自己门店的。发券、停券、改预约设置还是去页面上做。
+  - **帮助与反馈**：设置里加常见问题和「告诉我们」（选一类、写 500 字以内）。回答不对的和帮助与反馈，运营端「反馈工单」打开时从中台内部接口 `/api/internal/shop/feedback` 拉过去，来源记「商户」、标「商户端」（运营端新表 `hub_merchant_feedback` 记拉到哪了，不改原来的表）。
+  - **「我的」页**：店长点「门店」去「门店与店员」，店员点了看自己门店的地址和营业时间。设置「关于」里过时的「演示数据」说明删掉。
+  - 迁移 0046 接 0045：`merchant.skills`、`merchant_user.notify`、`shop_hourly_orders.source`（唯一约束加上来源）、`shop_product.photo_id/thumb_id`、新表 `merchant_feedback`。
+- 理由：路线图第 5 节只剩 ⑬，另外把商户端里「演示版：…还没接入」的按钮、只存在手机上的开关一并做成真的。第三方平台的接口和授权要对方配合，先用商户自己能拿到的导出文件，接口开放后换成自动拉，表和报告不用改。
+- 没选：技能、通知继续放手机上（换手机就丢、AI 店长不知道店长关了什么）；语音用浏览器自带的识别（国内手机浏览器大多没有）；在线实时语音对话（要流式接口，一期先说完再识别）；把商户反馈塞进运营端原来的 `hub_id`（和居民反馈的编号会撞）。
+- 谁同意：用户（2026-11-12，要求商户端功能全部补齐、B 独立开发）
+- 关联：D-214、D-216、D-217、D-218、D-219、D-222、D-224；`backend/app/services/merchant.py`、`backend/app/services/shop_media.py`、`backend/app/services/shop.py`、`backend/tests/test_merchant_settings.py`、`backend/tests/test_shop_media.py`、`web/merchant/src/shell/Chat.tsx`、`web/merchant/src/shell/Skills.tsx`、`web/merchant/src/shell/Settings.tsx`、`web/merchant/src/shell/Products.tsx`、`web/merchant/src/pages/Sales/Sales.tsx`、`operator/backend/app/hub.py`

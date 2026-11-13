@@ -301,8 +301,37 @@ export interface ChatOut {
 }
 
 /** 和 AI 店长对话（B4-49、D-217）：对话存在中台，带 chat_id 接着说；不带是新对话 */
-export const chat = (text: string, chatId: number | null) =>
-  api<ChatOut>('/api/merchant/shop/chat', { method: 'POST', json: { text, chat_id: chatId } });
+export const chat = (
+  text: string,
+  chatId: number | null,
+  extra: { image_note?: string; store_id?: number | null } = {},
+) => api<ChatOut>('/api/merchant/shop/chat', { method: 'POST', json: { text, chat_id: chatId, ...extra } });
+
+const fileForm = (file: Blob, name: string) => {
+  const body = new FormData();
+  body.append('file', file, name);
+  return body;
+};
+
+/** 发图片（D-225）：看图模型先说图里有什么，随下一句话带上（image_note） */
+export const chatImage = (file: File) =>
+  api<{ note: string }>('/api/merchant/shop/chat/image', { method: 'POST', body: fileForm(file, file.name) });
+
+/** 说话（D-225）：一段录音转成文字 */
+export const voiceToText = (audio: Blob, name: string) =>
+  api<{ text: string }>('/api/merchant/shop/voice', { method: 'POST', body: fileForm(audio, name) });
+
+/** 「设置 → 帮助与反馈」（docs/rules/shop.md「商户反馈」）：运营方在反馈工单里处理 */
+export const APP_FEEDBACK_TAGS = ['用不明白', '出错了', '想要新功能', '投诉建议'];
+export const sendFeedback = (tag: string, text: string) =>
+  api('/api/merchant/shop/feedback', { method: 'POST', json: { tag, text } });
+
+/** 点「回答不对」时选的原因（docs/rules/shop.md「AI 店长」） */
+export const FEEDBACK_REASONS = ['数不对', '没听懂我的话', '太啰嗦', '该做的没做', '其他'];
+export const chatFeedback = (
+  chatId: number,
+  body: { good: boolean; reason?: string; text?: string; trace_id: string; reply: string },
+) => api(`/api/merchant/shop/chat/${chatId}/feedback`, { method: 'POST', json: body });
 
 /** 商品管理（D-218）：店长按门店管，不删除，不卖了就下架 */
 export interface Product {
@@ -312,14 +341,39 @@ export interface Product {
   category: string;
   price_fen: number | null;
   active: boolean;
+  /** 商品照片（D-225）：店长拍过的才有，临时链接 */
+  photo: string | null;
+  thumb: string | null;
 }
 
+/** 拍商品存好的照片：加商品、改商品时带上 */
+export interface PhotoRef {
+  photo_id: number;
+  thumb_id: number;
+}
+export const productPhoto = (file: File) =>
+  api<PhotoRef & { photo: string; thumb: string }>('/api/merchant/shop/products/photo', {
+    method: 'POST',
+    body: fileForm(file, file.name),
+  });
+/** 看图认商品：认不出的字段是空的；same_name_id 是同名的老商品 */
+export const recognizeProduct = (ref: PhotoRef) =>
+  api<{ name: string; category: string; price_fen: number | null; same_name_id: number | null }>(
+    '/api/merchant/shop/products/recognize',
+    { method: 'POST', json: ref },
+  );
+
 export const getProducts = (storeId: number) => api<Product[]>(`/api/merchant/shop/products?store_id=${storeId}`);
-export const addProduct = (body: { store_id: number; name: string; category: string; price_fen: number | null }) =>
-  api<Product>('/api/merchant/shop/products', { method: 'POST', json: body });
+export const addProduct = (body: {
+  store_id: number;
+  name: string;
+  category: string;
+  price_fen: number | null;
+  photo?: PhotoRef;
+}) => api<Product>('/api/merchant/shop/products', { method: 'POST', json: body });
 export const editProduct = (
   id: number,
-  body: { name?: string; category?: string; price_fen?: number; active?: boolean },
+  body: { name?: string; category?: string; price_fen?: number; active?: boolean; photo?: PhotoRef },
 ) => api<Product>(`/api/merchant/shop/products/${id}`, { method: 'PUT', json: body });
 
 /** 优惠券（D-219，docs/rules/shop.md「优惠券」）：店长发满减券、停发，店员只能看 */

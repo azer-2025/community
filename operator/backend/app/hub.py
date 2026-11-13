@@ -1,4 +1,4 @@
-"""调中台内部接口（D-115）：居民在居民端提的反馈、AI 模型真实用量都存在中台，这里现取。
+"""调中台内部接口（D-115）：居民在居民端提的反馈、商户在商户端提的反馈（D-225）、AI 模型真实用量都存在中台，这里现取。
 
 连不上或中台出错一律 502，原因写清楚，页面上照实显示；不拿演示数据顶替。
 """
@@ -11,7 +11,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .config import HUB_COMMUNITY, HUB_TOKEN, HUB_URL
-from .models import Community, Feedback
+from .models import Community, Feedback, HubMerchantFeedback
+from .rules import MERCHANT_FEEDBACK_TAGS
 
 TIMEOUT_SECONDS = 10
 
@@ -51,8 +52,41 @@ def _content(item: dict) -> str:
     return "\n".join(parts)
 
 
+def _merchant_content(item: dict) -> str:
+    """商户的反馈：哪家商户谁说的、什么原因；对 AI 店长答复的带上那次答复和追踪号"""
+    head = f"{item['merchant']} {item['who']} · {item['kind_name']} · {item['reason']}"
+    parts = [head]
+    if item["text"]:
+        parts.append(item["text"])
+    if item["reply"]:
+        parts.append(f"AI 店长答：{item['reply']}")
+    if item["trace_id"]:
+        parts.append(f"追踪号：{item['trace_id']}")
+    return "\n".join(parts)
+
+
+def pull_merchant_feedback(db: Session, hub: Hub, community: Community) -> int:
+    """商户在商户端「回答不对」「帮助与反馈」提的（D-225）：来源记「商户」，挂在这个小区下"""
+    after = db.scalar(select(func.max(HubMerchantFeedback.hub_id))) or 0
+    items = hub.get("/shop/feedback", {"after_id": after})["items"]
+    for it in items:
+        at = datetime.fromisoformat(it["created_at"].removesuffix("Z"))
+        f = Feedback(
+            source="merchant",
+            community_id=community.id,
+            tag=MERCHANT_FEEDBACK_TAGS.get(it["reason"], "other"),
+            content=_merchant_content(it),
+            created_at=at,
+            updated_at=at,
+        )
+        db.add(f)
+        db.flush()
+        db.add(HubMerchantFeedback(hub_id=it["id"], feedback_id=f.id))
+    return len(items)
+
+
 def pull_feedback(db: Session, hub: Hub) -> int:
-    """把中台新提的居民反馈拉进反馈工单（接着上次拉到的编号往后拉），返回新拉到几条"""
+    """把中台新提的居民反馈、商户反馈拉进反馈工单（各自接着上次拉到的编号往后拉），返回新拉到几条"""
     community = db.scalar(select(Community).where(Community.name == HUB_COMMUNITY))
     if not community:
         raise HTTPException(400, f"运营平台没有「{HUB_COMMUNITY}」这个小区，改环境变量 HUB_COMMUNITY")
@@ -71,4 +105,4 @@ def pull_feedback(db: Session, hub: Hub) -> int:
                 updated_at=at,
             )
         )
-    return len(items)
+    return len(items) + pull_merchant_feedback(db, hub, community)

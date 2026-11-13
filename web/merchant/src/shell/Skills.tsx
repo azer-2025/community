@@ -1,5 +1,7 @@
 import { ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ApiError } from '../api/client';
 import { useHome } from './home';
 import { LargeTitle } from './Layout';
 import { SKILLS, type Skill } from './skillset';
@@ -10,11 +12,12 @@ const VENDORS = SKILLS.filter((s) => s.vendor);
 
 /**
  * 技能：和居民端一样像装技能包，店长自己决定 AI 店长能干什么。
- * 内置技能直接开关；第三方平台（美团收银、饿了么……）开之前先说清会用到哪些信息，同意了才开。
+ * 内置技能直接开关；第三方平台（美团收银、饿了么……）开之前先说清会用到哪些信息，同意了才开；
+ * 平台还没开放接口，开了以后卡片上写怎么从平台导出账单，点「去导入」到销售数据上传。
  * 关掉的技能首页不出快捷按钮（Chat.tsx 的 Composer 按 skills 过滤）。
  */
 export function Skills() {
-  const { skills } = useHome();
+  const { skills, owner } = useHome();
   const onCount = SKILLS.filter((s) => skills[s.id]).length;
   const vendorOn = VENDORS.filter((s) => skills[s.id]).length;
   return (
@@ -49,32 +52,35 @@ export function Skills() {
             <SkillCard key={s.id} s={s} />
           ))}
         </div>
-        <p className="dm-svs-end">第三方平台还没真的接入，开关只存在这台手机上</p>
+        <p className="dm-svs-end">
+          {owner ? '开关存在账号上，店员也按这里的开关用。' : '技能由店长开关，你这里只能看。'}
+        </p>
       </div>
     </div>
   );
 }
 
 function SkillCard({ s }: { s: Skill }) {
-  const { skills, setSkill } = useHome();
+  const { skills, setSkill, owner } = useHome();
   const toast = useToast();
+  const nav = useNavigate();
   const on = skills[s.id];
   const [asking, setAsking] = useState(false);
 
+  const save = (want: boolean, done: string) =>
+    setSkill(s.id, want).then(
+      () => toast(done),
+      (e: unknown) => toast(e instanceof ApiError ? e.message : '没存上，稍后再试'),
+    );
   const flip = () => {
-    if (on) {
-      setSkill(s.id, false);
-      toast(`已关闭${s.name}`);
-    } else if (s.vendor) setAsking(true);
-    else {
-      setSkill(s.id, true);
-      toast(`已开启${s.name}`);
-    }
+    if (!owner) toast('技能由店长开关');
+    else if (on) save(false, `已关闭${s.name}`);
+    else if (s.vendor) setAsking(true);
+    else save(true, `已开启${s.name}`);
   };
   const agree = () => {
     setAsking(false);
-    setSkill(s.id, true);
-    toast(`已授权并开启${s.name}`);
+    save(true, `已授权并开启${s.name}`);
   };
 
   return (
@@ -102,6 +108,16 @@ function SkillCard({ s }: { s: Skill }) {
           <span key={a}>“{a}”</span>
         ))}
       </div>
+      {s.vendor && on && (
+        <div className="dm-sk-how">
+          <p>{s.vendor.howto}</p>
+          {owner && (
+            <button className="dm-btn dm-btn-s" onClick={() => nav('/sales')}>
+              去导入
+            </button>
+          )}
+        </div>
+      )}
       {s.vendor && (
         <div className="dm-sk-auth" inert={!asking}>
           <div>

@@ -26,9 +26,11 @@ import {
   Settings,
   Share,
   ShoppingBag,
+  Square,
   Store,
   ThumbsDown,
   ThumbsUp,
+  X,
 } from 'lucide-react';
 import { type ReactNode, type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -36,20 +38,25 @@ import { ApiError, api } from '../api/client';
 import { actContent } from '../api/marketing';
 import {
   chat,
+  chatFeedback,
+  chatImage,
   type Draft,
   dropNotice,
   editNotice,
+  FEEDBACK_REASONS,
   getNotices,
   getPushed,
   type Pushed,
   replyReview,
   type StaffNotice,
   sendNotice,
+  voiceToText,
 } from '../api/shop';
 import { dayLabel } from './board';
 import { useHome } from './home';
 import { SUGGESTIONS } from './script';
 import { bizFor, greeting, initial, TONE, tone, useToast } from './ui';
+import { readAloud, useRecorder } from './voice';
 
 /** 答复下面的入口卡片：按这句话调过的工具给（查了订单给「接单管理」……） */
 interface LinkT {
@@ -67,6 +74,9 @@ interface Reply {
   /** 这句话写过的草稿：点确认才发出去 */
   drafts?: Draft[];
   links?: LinkT[];
+  /** 哪段对话、哪次答复：点「有帮助」「回答不对」时带上（答不了的没有） */
+  chatId?: number;
+  traceId?: string;
 }
 
 const TOOL_LINKS: Record<string, LinkT> = {
@@ -76,10 +86,12 @@ const TOOL_LINKS: Record<string, LinkT> = {
   product_ranking: { to: '/goods', title: '商品与补货', sub: '爆品、滞销、补货建议', icon: 'data' },
   staffing_advice: { to: '/staffing', title: '排班建议', sub: '工作日、周末各时段几个人', icon: 'data' },
   list_reviews: { to: '/community', title: '社区 · 点评', sub: '居民的点评和你的回复', icon: 'reviews' },
+  list_coupons: { to: '/coupons', title: '优惠券', sub: '发券、停发，看领了几张用了几张', icon: 'marketing' },
+  booking_today: { to: '/booking', title: '预约排号', sub: '叫号、标到店，改排号和预约的设置', icon: 'orders' },
 };
 
 type Msg =
-  | { id: number; role: 'me'; text: string }
+  | { id: number; role: 'me'; text: string; image?: string }
   | { id: number; role: 'ai'; reply: Reply; shown: number; done: boolean };
 
 let seq = 0;
@@ -117,6 +129,12 @@ export default function Chat() {
 
   /** 这段对话在中台的编号；「新对话」清掉 */
   const [chatId, setChatId] = useState<number | null>(null);
+  /** 对话里选的当前门店（多门店的店长才有得选）：没说哪家店时 AI 店长按这家查 */
+  const [storeId, setStoreId] = useState<number | null>(null);
+  /** 待发的图片：看图模型看完才能发；url 是手机上的预览 */
+  const [attach, setAttach] = useState<{ url: string; note: string | null } | null>(null);
+  /** 语音对话：这句的答复出来后念出来 */
+  const readNext = useRef(false);
 
   /** 一条 AI 消息：先「正在想」，reply 到了再一个字一个字出来（预设回复也停一下，和模型一样） */
   const speak = (reply: Reply | Promise<Reply>) => {
@@ -126,6 +144,8 @@ export default function Chat() {
     // 模型没说话、只写了草稿时正文为空：直接算说完，草稿卡片照常出来
     const finish = (r: Reply) => (r.text ? 0 : 1);
     Promise.all([reply, wait]).then(([r]) => {
+      if (readNext.current && r.text) readAloud(r.text);
+      readNext.current = false;
       setMsgs((list) =>
         list.map((m) => (m.id === id && m.role === 'ai' ? { ...m, reply: r, done: finish(r) === 1 } : m)),
       );
@@ -143,19 +163,22 @@ export default function Chat() {
     });
   };
 
-  const send = (text: string) => {
+  const send = (text: string, aloud = false) => {
     const words = text.trim();
-    if (!words) return;
-    setMsgs((list) => [...list, { id: nextId(), role: 'me', text: words }]);
+    if (!words || (attach && attach.note === null)) return;
+    const image = attach;
+    setAttach(null);
+    readNext.current = aloud;
+    setMsgs((list) => [...list, { id: nextId(), role: 'me', text: words, image: image?.url }]);
     // 答不了的照实说原因，不拿预设的话顶替
     speak(
-      chat(words, chatId).then(
+      chat(words, chatId, { image_note: image?.note ?? '', store_id: storeId }).then(
         (r) => {
           setChatId(r.chat_id);
           const links = [
             ...new Map(r.tools.flatMap((t) => (TOOL_LINKS[t] ? [TOOL_LINKS[t]] : [])).map((l) => [l.to, l])).values(),
           ];
-          return { text: r.text, steps: r.steps, drafts: r.drafts, links };
+          return { text: r.text, steps: r.steps, drafts: r.drafts, links, chatId: r.chat_id, traceId: r.trace_id };
         },
         (e: unknown) => ({
           text: `AI 店长这会儿答不了：${e instanceof ApiError ? e.message : String(e)}`,
@@ -209,7 +232,15 @@ export default function Chat() {
           )}
         </div>
 
-        <Composer plus={plus} setPlus={setPlus} onSend={send} />
+        <Composer
+          plus={plus}
+          setPlus={setPlus}
+          onSend={send}
+          storeId={storeId}
+          setStoreId={setStoreId}
+          attach={attach}
+          setAttach={setAttach}
+        />
         {share !== null && <ShareSheet text={share} close={() => setShare(null)} />}
       </div>
     </DrawerFrame>
@@ -269,11 +300,13 @@ function RichText({ text }: { text: string }) {
 
 function Message({ m, onShare }: { m: Msg; onShare: (text: string) => void }) {
   const toast = useToast();
-  const [liked, setLiked] = useState(false);
+  /** 点过的反馈：good 有帮助、bad 回答不对（选了原因交上去了）、asking 正在选原因 */
+  const [rated, setRated] = useState<'good' | 'bad' | 'asking' | null>(null);
 
   if (m.role === 'me')
     return (
       <div className="dm-me">
+        {m.image && <img src={m.image} alt="发给 AI 店长的图片" />}
         <div className="dm-bub">{m.text}</div>
       </div>
     );
@@ -307,22 +340,117 @@ function Message({ m, onShare }: { m: Msg; onShare: (text: string) => void }) {
           >
             <Copy size={18} />
           </button>
-          <button aria-label="有帮助" className={liked ? 'on' : ''} onClick={() => setLiked((v) => !v)}>
-            <ThumbsUp size={18} fill={liked ? 'currentColor' : 'none'} />
-          </button>
-          <button aria-label="回答不对" onClick={() => toast('演示版：反馈回答还没接入')}>
-            <ThumbsDown size={18} />
-          </button>
+          {reply.chatId !== undefined && (
+            <>
+              <button
+                aria-label="有帮助"
+                className={rated === 'good' ? 'on' : ''}
+                disabled={rated !== null && rated !== 'asking'}
+                onClick={() => {
+                  setRated('good');
+                  chatFeedback(reply.chatId as number, {
+                    good: true,
+                    trace_id: reply.traceId ?? '',
+                    reply: reply.text,
+                  }).then(
+                    () => toast('谢谢，记下了'),
+                    (e: unknown) => {
+                      setRated(null);
+                      toast(errorText(e));
+                    },
+                  );
+                }}
+              >
+                <ThumbsUp size={18} fill={rated === 'good' ? 'currentColor' : 'none'} />
+              </button>
+              <button
+                aria-label="回答不对"
+                className={rated === 'bad' || rated === 'asking' ? 'on' : ''}
+                disabled={rated === 'good' || rated === 'bad'}
+                onClick={() => setRated(rated === 'asking' ? null : 'asking')}
+              >
+                <ThumbsDown size={18} fill={rated === 'bad' ? 'currentColor' : 'none'} />
+              </button>
+            </>
+          )}
           <button aria-label="分享" onClick={() => onShare(reply.text.replaceAll('**', ''))}>
             <Share size={18} />
           </button>
         </div>
+      )}
+      {rated === 'asking' && reply.chatId !== undefined && (
+        <Feedback
+          chatId={reply.chatId}
+          traceId={reply.traceId ?? ''}
+          reply={reply.text}
+          done={() => setRated('bad')}
+          cancel={() => setRated(null)}
+        />
       )}
     </div>
   );
 }
 
 /** 近 7 天接单柱状图（周边好店的订单），今天那根是实色 */
+/** 点「回答不对」：选个原因，想多说一句再写，交给运营方对着追踪号查（D-225） */
+function Feedback({
+  chatId,
+  traceId,
+  reply,
+  done,
+  cancel,
+}: {
+  chatId: number;
+  traceId: string;
+  reply: string;
+  done: () => void;
+  cancel: () => void;
+}) {
+  const toast = useToast();
+  const [reason, setReason] = useState('');
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
+    setBusy(true);
+    try {
+      await chatFeedback(chatId, { good: false, reason, text, trace_id: traceId, reply });
+      toast('收到了，我们会对着这条改');
+      done();
+    } catch (e) {
+      toast(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mc-fb">
+      <div className="mc-fb-h">
+        <b>哪里不对？</b>
+        <button aria-label="不评了" onClick={cancel}>
+          <X size={16} />
+        </button>
+      </div>
+      <div className="mc-fb-rs">
+        {FEEDBACK_REASONS.map((r) => (
+          <button key={r} className={r === reason ? 'on' : ''} onClick={() => setReason(r)}>
+            {r}
+          </button>
+        ))}
+      </div>
+      <input
+        className="mc-fb-t"
+        value={text}
+        maxLength={200}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="想多说一句也行（可以不填）"
+      />
+      <button className="dm-btn dm-btn-s" disabled={!reason || busy} onClick={submit}>
+        {busy ? '交上去…' : '提交'}
+      </button>
+    </div>
+  );
+}
+
 export function WeekBars() {
   const { board } = useHome();
   if (!board) return null;
@@ -366,7 +494,7 @@ function DraftHead({ icon, color, title, sub }: { icon: ReactNode; color: string
 /** 草稿框按字数撑开（一行大约 17 个字），不在框里再滚 */
 const rowsFor = (text: string) => Math.min(8, Math.max(2, Math.ceil(text.length / 17)));
 
-const errorText = (e: unknown) => (e instanceof ApiError ? e.message : String(e));
+const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 function ReviewDraft({ draft }: { draft: Extract<Draft, { kind: 'review_reply' | 'nearby_review_reply' }> }) {
   const toast = useToast();
@@ -570,23 +698,42 @@ const CHIP_ICON = {
   box: Box,
 };
 
+type Attach = { url: string; note: string | null } | null;
+
 function Composer({
   plus,
   setPlus,
   onSend,
+  storeId,
+  setStoreId,
+  attach,
+  setAttach,
 }: {
   plus: boolean;
   setPlus: (v: boolean) => void;
-  onSend: (text: string) => void;
+  onSend: (text: string, aloud?: boolean) => void;
+  storeId: number | null;
+  setStoreId: (id: number | null) => void;
+  attach: Attach;
+  setAttach: (a: Attach) => void;
 }) {
   const [text, setText] = useState('');
   const toast = useToast();
   const nav = useNavigate();
   const { skills, owner, me } = useHome();
+  const recorder = useRecorder();
+  /** 录完在等转文字：input 填进输入框，talk 说完直接发、答复念出来 */
+  const [hearing, setHearing] = useState<'input' | 'talk' | null>(null);
+  const [mode, setMode] = useState<'input' | 'talk'>('input');
+  const [picking, setPicking] = useState(false);
+  const photo = useRef<HTMLInputElement>(null);
+  const stores = me.merchant.store_list;
+  const current = stores.find((s) => s.id === storeId);
   /** 关掉的技能不出快捷按钮；店员没有营销 */
   const chips = SUGGESTIONS.filter((q) => skills[q.skill] && (owner || q.skill !== 'marketing'));
+  const waiting = attach !== null && attach.note === null;
   const submit = () => {
-    if (!text.trim()) return;
+    if (!text.trim() || waiting) return;
     onSend(text);
     setText('');
   };
@@ -595,9 +742,52 @@ function Composer({
     nav(to);
   };
 
+  const pickPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    setPlus(false);
+    const url = URL.createObjectURL(file);
+    setAttach({ url, note: null });
+    try {
+      const { note } = await chatImage(file);
+      setAttach({ url, note });
+    } catch (e) {
+      setAttach(null);
+      toast(errorText(e));
+    }
+  };
+
+  /** 麦克风：点一下开始录，再点一下停、转成文字（talk 时直接发） */
+  const voice = async (how: 'input' | 'talk') => {
+    if (recorder.state === 'rec') {
+      const got = await recorder.stop();
+      if (!got) return;
+      setHearing(mode);
+      try {
+        const { text: said } = await voiceToText(got.audio, got.name);
+        if (mode === 'talk') onSend(said, true);
+        else setText((t) => (t ? `${t}${said}` : said));
+      } catch (e) {
+        toast(errorText(e));
+      } finally {
+        setHearing(null);
+      }
+      return;
+    }
+    try {
+      setMode(how);
+      await recorder.start();
+    } catch (e) {
+      toast(errorText(e));
+    }
+  };
+
   const items: { icon: ReactNode; label: string; act: () => void }[] = [
-    { icon: <Camera size={22} />, label: '拍商品', act: () => toast('演示版：拍照上架商品还没接入') },
-    { icon: <ImageIcon size={22} />, label: '照片', act: () => toast('演示版：发图片还没接入') },
+    {
+      icon: <Camera size={22} />,
+      label: '拍商品',
+      act: () => (owner ? go('/products?snap=1') : toast('加商品要店长来做')),
+    },
+    { icon: <ImageIcon size={22} />, label: '照片', act: () => photo.current?.click() },
     {
       icon: <Paperclip size={22} />,
       label: '导入报表',
@@ -605,28 +795,91 @@ function Composer({
     },
     { icon: <AtSign size={22} />, label: '技能', act: () => go('/skills') },
   ];
+  const recording = recorder.state === 'rec';
 
   return (
     <>
-      <button aria-label="关闭" className={`dm-scrim${plus ? ' on' : ''}`} onClick={() => setPlus(false)} />
+      <button
+        aria-label="关闭"
+        className={`dm-scrim${plus ? ' on' : ''}`}
+        onClick={() => {
+          setPlus(false);
+          setPicking(false);
+        }}
+      />
       <div className={`dm-pop${plus ? ' on' : ''}`} inert={!plus}>
-        {items.map((it) => (
-          <button key={it.label} className="dm-pi" onClick={it.act}>
-            <span className="dm-pi-c">{it.icon}</span>
-            {it.label}
-          </button>
-        ))}
-        <div className="dm-psep" />
-        <button className="dm-pi" onClick={() => toast('演示版：多门店切换还没接入')}>
-          <span className="dm-pi-c">
-            <Store size={22} />
-          </span>
-          当前门店<span className="dm-pi-sub">{me.merchant.store_list[0]?.name ?? me.merchant.name} ›</span>
-        </button>
+        {picking ? (
+          <>
+            <button className="dm-pi" onClick={() => setPicking(false)}>
+              <span className="dm-pi-c">
+                <Store size={22} />
+              </span>
+              选当前门店
+            </button>
+            <div className="dm-psep" />
+            {[{ id: null, name: '全部门店' }, ...stores].map((s) => (
+              <button
+                key={s.id ?? 'all'}
+                className={`dm-pi${s.id === storeId ? ' on' : ''}`}
+                onClick={() => {
+                  setStoreId(s.id);
+                  setPicking(false);
+                  setPlus(false);
+                  toast(s.id === null ? '没说哪家店时按全部门店查' : `没说哪家店时按${s.name}查`);
+                }}
+              >
+                <span className="dm-pi-c">{s.id === storeId ? '✓' : ''}</span>
+                {s.name}
+              </button>
+            ))}
+          </>
+        ) : (
+          <>
+            {items.map((it) => (
+              <button key={it.label} className="dm-pi" onClick={it.act}>
+                <span className="dm-pi-c">{it.icon}</span>
+                {it.label}
+              </button>
+            ))}
+            <div className="dm-psep" />
+            <button
+              className="dm-pi"
+              onClick={() => (stores.length > 1 ? setPicking(true) : toast(`只有一家门店：${stores[0]?.name ?? ''}`))}
+            >
+              <span className="dm-pi-c">
+                <Store size={22} />
+              </span>
+              当前门店
+              <span className="dm-pi-sub">
+                {current?.name ?? (stores.length > 1 ? '全部门店' : (stores[0]?.name ?? me.merchant.name))}
+                {stores.length > 1 && ' ›'}
+              </span>
+            </button>
+          </>
+        )}
       </div>
+      <input
+        ref={photo}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          pickPhoto(e.target.files?.[0]);
+          e.target.value = '';
+        }}
+      />
 
       <div className="dm-dock">
-        {chips.length > 0 && (
+        {attach && (
+          <div className="mc-att">
+            <img src={attach.url} alt="待发的图片" />
+            <span>{attach.note === null ? 'AI 店长在看这张图…' : '看过了，说说要它做什么'}</span>
+            <button aria-label="不发这张图" onClick={() => setAttach(null)}>
+              <X size={16} />
+            </button>
+          </div>
+        )}
+        {chips.length > 0 && !attach && !recording && (
           <div className="dm-chips">
             {chips.map((q) => {
               const Icon = CHIP_ICON[q.icon];
@@ -643,23 +896,40 @@ function Composer({
           <button className={`dm-ib${plus ? ' x' : ''}`} aria-label="添加" onClick={() => setPlus(!plus)}>
             <Plus size={24} strokeWidth={1.7} />
           </button>
-          <input
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && submit()}
-            placeholder="问问 AI 店长"
-            enterKeyHint="send"
-          />
-          {text.trim() ? (
-            <button className="dm-voice" aria-label="发送" onClick={submit}>
+          {recording || hearing ? (
+            <div className="mc-rec" aria-live="polite">
+              {recording ? (
+                <>
+                  <i />
+                  {mode === 'talk' ? '在听，说完点右边停下，我直接发给 AI 店长' : '在听，说完点右边停下'}
+                </>
+              ) : (
+                '正在转成文字…'
+              )}
+            </div>
+          ) : (
+            <input
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && submit()}
+              placeholder={current ? `问问 AI 店长（${current.name}）` : '问问 AI 店长'}
+              enterKeyHint="send"
+            />
+          )}
+          {recording ? (
+            <button className="dm-voice mc-stop" aria-label="停下" onClick={() => voice(mode)}>
+              <Square size={16} fill="currentColor" />
+            </button>
+          ) : text.trim() ? (
+            <button className="dm-voice" aria-label="发送" onClick={submit} disabled={waiting}>
               <ArrowUp size={20} strokeWidth={2.2} />
             </button>
           ) : (
             <>
-              <button className="dm-ib" aria-label="语音输入" onClick={() => toast('演示版：语音输入还没接入')}>
+              <button className="dm-ib" aria-label="语音输入" onClick={() => voice('input')} disabled={!!hearing}>
                 <Mic size={22} strokeWidth={1.7} />
               </button>
-              <button className="dm-voice" aria-label="语音对话" onClick={() => toast('演示版：语音对话还没接入')}>
+              <button className="dm-voice" aria-label="语音对话" onClick={() => voice('talk')} disabled={!!hearing}>
                 <AudioLines size={20} strokeWidth={2} />
               </button>
             </>
@@ -766,7 +1036,11 @@ function ShareSheet({ text, close }: { text: string; close: () => void }) {
             </span>
             复制链接
           </button>
-          <button onClick={() => toast('演示版：微信分享要在公众号里打开')}>
+          <button
+            onClick={() =>
+              navigator.share ? navigator.share({ title: 'AI 店长', text }).catch(() => undefined) : copy(text)
+            }
+          >
             <span>
               <MessageCircle size={22} />
             </span>

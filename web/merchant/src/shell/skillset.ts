@@ -13,8 +13,8 @@ import { TONE } from './ui';
 
 /**
  * 技能包：AI 店长能办哪些事，店长自己开关。关掉的技能，首页输入框上方对应的快捷按钮就不出现。
- * 内置技能是店长助手自己的能力；第三方平台要店长授权才开（还没真的接这些平台）。
- * 开关存在这台手机上（localStorage），还没有中台接口。
+ * 内置技能是店长助手自己的能力；第三方平台要店长授权才开，开了以后用平台导出的账单导入（各平台还没开放接口）。
+ * 开关存在中台（merchant.skills，docs/rules/merchant.md「技能」），只有店长能改；默认开不开也以中台为准。
  */
 export type SkillId =
   | 'marketing'
@@ -35,9 +35,8 @@ export interface Skill {
   asks: string[];
   icon: LucideIcon;
   color: string;
-  /** 第三方平台：开启前要店长同意授权，uses 是会用到店里的哪些信息 */
-  vendor?: { uses: string };
-  on: boolean;
+  /** 第三方平台：开启前要店长同意授权，uses 是会用到店里的哪些信息，howto 是去哪导出账单（平台还没开放接口） */
+  vendor?: { uses: string; howto: string };
 }
 
 export const SKILLS: Skill[] = [
@@ -48,7 +47,6 @@ export const SKILLS: Skill[] = [
     asks: ['写朋友圈文案', '新品上架怎么推'],
     icon: Megaphone,
     color: TONE.orange,
-    on: true,
   },
   {
     id: 'orders',
@@ -57,7 +55,6 @@ export const SKILLS: Skill[] = [
     asks: ['有新单吗', '还有几单没出'],
     icon: ShoppingBag,
     color: TONE.blue,
-    on: true,
   },
   {
     id: 'analysis',
@@ -66,7 +63,6 @@ export const SKILLS: Skill[] = [
     asks: ['分析今天的接单', '什么卖得最好'],
     icon: ChartColumn,
     color: TONE.indigo,
-    on: true,
   },
   {
     id: 'report',
@@ -75,7 +71,6 @@ export const SKILLS: Skill[] = [
     asks: ['生成今天的日报', '写一份周报'],
     icon: FileText,
     color: TONE.teal,
-    on: true,
   },
   {
     id: 'reviews',
@@ -84,7 +79,6 @@ export const SKILLS: Skill[] = [
     asks: ['帮我回差评'],
     icon: MessageSquareReply,
     color: TONE.green,
-    on: true,
   },
   {
     id: 'stock',
@@ -93,49 +87,44 @@ export const SKILLS: Skill[] = [
     asks: ['明天备多少货'],
     icon: PackageSearch,
     color: TONE.brown,
-    on: false,
   },
   {
     id: 'meituan',
     name: '美团收银',
-    desc: '每天自动拉收银流水，不用再导表',
-    asks: ['同步昨天的流水'],
+    desc: '导入美团管家的菜品排行，日报、爆品按它算',
+    asks: ['昨天卖得最好的是什么'],
     icon: WalletCards,
     color: TONE.yellow,
-    vendor: { uses: '收银流水和商品清单' },
-    on: false,
+    vendor: {
+      uses: '你导出的菜品排行（商品、销量、金额）',
+      howto: '在美团管家电脑端的「报表 → 菜品排行」选一天导出 Excel，到「销售数据」上传，选这是哪一天的。',
+    },
   },
   {
     id: 'eleme',
     name: '饿了么',
-    desc: '外卖订单和社区订单放在一起接',
-    asks: ['外卖有新单吗'],
+    desc: '导入饿了么的订单，外卖营业额算进日报',
+    asks: ['昨天外卖收了多少'],
     icon: Truck,
     color: TONE.blue,
-    vendor: { uses: '外卖订单和店铺资料' },
-    on: false,
+    vendor: {
+      uses: '你导出的订单（下单时间、状态、实收）',
+      howto: '在饿了么商家版电脑端的订单查询里导出订单 Excel，到「销售数据」上传；取消的单不算，按下单时间分天。',
+    },
   },
   {
     id: 'pay',
     name: '收钱码账单',
-    desc: '微信、支付宝收款汇总进日报',
-    asks: ['今天收了多少钱'],
+    desc: '导入微信、支付宝收款账单，收款汇总进日报',
+    asks: ['昨天收了多少钱'],
     icon: WalletCards,
     color: TONE.green,
-    vendor: { uses: '收款记录' },
-    on: false,
+    vendor: {
+      uses: '你导出的收款账单（时间、金额、状态）',
+      howto:
+        '在微信、支付宝的「账单」里申请下载账单（发到邮箱），解压出 CSV 到「销售数据」上传；只算收入，退款的不算。',
+    },
   },
 ];
 
 export type SkillState = Record<SkillId, boolean>;
-
-const KEY = 'hys-merchant-skills';
-
-export function loadSkills(): SkillState {
-  const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<SkillState>;
-  return Object.fromEntries(SKILLS.map((s) => [s.id, saved[s.id] ?? s.on])) as SkillState;
-}
-
-export function saveSkills(state: SkillState) {
-  localStorage.setItem(KEY, JSON.stringify(state));
-}

@@ -191,6 +191,14 @@
 .sh-good + .sh-good {
   border-top: 1px solid var(--sep);
 }
+.sh-good .sh-good-pic {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--r-2, 10px);
+  object-fit: cover;
+  flex: none;
+  background: var(--fill, #f2f3f5);
+}
 .sh-good-tx {
   flex: 1;
   min-width: 0;

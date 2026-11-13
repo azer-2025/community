@@ -24,6 +24,8 @@ export interface Product {
   name: string;
   category: string;
   price_fen: number;
+  /** 店长拍的商品照片（缩略图临时链接，D-225）；没拍过是 null */
+  thumb: string | null;
 }
 
 export type OrderStatus = 'new' | 'making' | 'ready' | 'done' | 'cancelled';

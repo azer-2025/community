@@ -1664,3 +1664,13 @@ class PartnerCode(Base):
     code: Mapped[str] = mapped_column(String(6))
     expires_at: Mapped[datetime] = mapped_column(DateTime)
     used: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class HubMerchantFeedback(Base):
+    """从中台拉来的商户反馈（D-225）：中台反馈编号 → 这边的反馈工单。商户的反馈编号和居民的各算各的，单独记，
+    下次接着最大的编号往后拉。"""
+
+    __tablename__ = "hub_merchant_feedback"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    hub_id: Mapped[int] = mapped_column(Integer, unique=True)
+    feedback_id: Mapped[int] = mapped_column(ForeignKey("feedback.id", ondelete="CASCADE"))

@@ -78,7 +78,20 @@ ALERT_ORDER = {"high": 0, "medium": 1, "low": 2}  # 列表里高风险排前面
 ALERT_STATUS = {"open": "待处理", "ack": "处理中", "closed": "已关闭"}
 
 # 反馈工单
-FEEDBACK_SOURCES = {"resident": "居民", "grid": "网格员", "property": "物业", "care": "客服投诉转办"}
+FEEDBACK_SOURCES = {
+    "resident": "居民",
+    "grid": "网格员",
+    "property": "物业",
+    "care": "客服投诉转办",
+    "merchant": "商户",
+}
+# 商户反馈（中台 docs/rules/shop.md「商户反馈」，D-225）拉过来时按原因归到哪个标签
+MERCHANT_FEEDBACK_TAGS = {
+    "数不对": "outdated",
+    "没听懂我的话": "off_topic",
+    "该做的没做": "missing",
+    "想要新功能": "missing",
+}  # 其余（太啰嗦、其他、用不明白、出错了、投诉建议）记「其他」
 FEEDBACK_TAGS = {"off_topic": "答非所问", "outdated": "信息过时", "missing": "功能缺失", "other": "其他"}
 FEEDBACK_STATUS = {"pending": "待分配", "processing": "处理中", "fixed": "已修复", "closed": "已关闭"}
 # 问题归类后的处理方式

@@ -20,7 +20,7 @@ from hys.result import error, ok
 
 server = MCPServer(
     "hys-shop",
-    instructions="AI 店长：查商户的经营报告、订单、爆品滞销、补货、排班、评价和商品；写评价回复、营销文案、店内通知的草稿。",
+    instructions="AI 店长：查商户的经营报告、订单、爆品滞销、补货、排班、评价、商品、优惠券和今天的预约排号；写评价回复、营销文案、店内通知的草稿。",
 )
 
 READ_ONLY = ToolAnnotations(read_only_hint=True)
@@ -86,9 +86,9 @@ async def sales_summary(
 
 
 @server.tool(title="今天的订单", annotations=READ_ONLY)
-async def today_orders(ctx: Context) -> dict[str, Any]:
+async def today_orders(ctx: Context, store_id: StoreId = None) -> dict[str, Any]:
     """周边好店今天的单数、营业额、平均接单用时、高峰时段、卖得最好的，以及还在进行中的订单。金额单位是分。"""
-    return await _get(ctx, "today")
+    return await _get(ctx, "today", store_id=store_id)
 
 
 @server.tool(title="爆品与滞销", annotations=READ_ONLY)
@@ -128,6 +128,18 @@ async def product_info(
 ) -> dict[str, Any]:
     """商品：编号、门店、名称、分类、价格（分）、在不在售、最近一次库存和日期、最近 7 天卖了多少。"""
     return await _get(ctx, "goods", keyword=keyword, store_id=store_id)
+
+
+@server.tool(title="优惠券", annotations=READ_ONLY)
+async def list_coupons(ctx: Context) -> dict[str, Any]:
+    """本店发的满减券（新的在前）：满多少减多少、哪家门店能用、什么时候到期、发了几张、领了几张、用了几张、现在什么状态。金额单位是分。"""
+    return await _get(ctx, "my-coupons")
+
+
+@server.tool(title="预约排号", annotations=READ_ONLY)
+async def booking_today(ctx: Context, store_id: StoreId = None) -> dict[str, Any]:
+    """今天每家门店的排号和预约：开没开排号、预约，排队的号和状态（等待、叫到、到店、过号），今天约了哪些时段、谁到了。"""
+    return await _get(ctx, "booking-today", store_id=store_id)
 
 
 @server.tool(title="写评价回复草稿")

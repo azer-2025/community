@@ -60,3 +60,13 @@ def test_log_covers_actions():
 
     assert {f"order_{k}" for k in shop.MERCHANT_ACTIONS} <= set(rules.LOG_ACTIONS)
     assert {f"content_{k}" for k in marketing.ACTIONS} <= set(rules.LOG_ACTIONS)
+
+
+def test_skills():
+    on = {"开": True, "关": False}
+    table = {row[0]: (row[1], on[row[2]], YES[row[3]]) for row in DOC.table("技能")}
+    assert table == rules.SKILLS
+
+
+def test_notify():
+    assert {row[0]: (row[1], row[2], row[3]) for row in DOC.table("通知")} == rules.NOTIFY

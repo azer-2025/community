@@ -1481,3 +1481,199 @@ input.mk-edit {
   object-fit: cover;
   display: block;
 }
+
+/* ---------- 对话页：回答不对、待发的图片、录音（D-225） ---------- */
+.dm-ai .mc-fb {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--fill2);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: dm-in 0.3s var(--spring);
+}
+.mc-fb .mc-fb-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.mc-fb .mc-fb-h button {
+  display: flex;
+  color: var(--l2);
+}
+.mc-fb .mc-fb-rs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mc-fb .mc-fb-rs button {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.14);
+  font-size: calc(14px * var(--s));
+}
+.mc-fb .mc-fb-rs button.on {
+  background: #3370ff;
+  color: #fff;
+  box-shadow: none;
+}
+.mc-fb .mc-fb-t {
+  height: 38px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 15px;
+  outline: 0;
+}
+.mc-fb .dm-btn {
+  align-self: flex-end;
+}
+.dm-dock .mc-att {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 6px 8px 6px 6px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.14);
+}
+.mc-att img {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  object-fit: cover;
+  flex: none;
+}
+.mc-att span {
+  flex: 1;
+  min-width: 0;
+  font-size: calc(14px * var(--s));
+  color: var(--l2);
+}
+.mc-att button {
+  display: flex;
+  padding: 6px;
+  color: var(--l2);
+}
+.dm-inp .mc-rec {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+  font-size: calc(14px * var(--s));
+  color: var(--l2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mc-rec i {
+  width: 9px;
+  height: 9px;
+  border-radius: 5px;
+  background: #f54a45;
+  flex: none;
+  animation: mc-blink 1s ease-in-out infinite;
+}
+@keyframes mc-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+.dm-inp .dm-voice.mc-stop {
+  background: #f54a45 !important;
+}
+.dm-pop .dm-pi.on {
+  font-weight: 600;
+}
+
+/* ---------- 商品照片（D-225） ---------- */
+.dm-row .mc-pthumb {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex: none;
+}
+.mc-pphoto {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0 0;
+}
+.mc-edit .mc-pphoto {
+  padding-top: 10px;
+}
+.mc-pphoto img,
+.mc-pphoto > span {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  object-fit: cover;
+  flex: none;
+}
+.mc-pphoto > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--fill2);
+  font-size: calc(12px * var(--s));
+  color: var(--l3);
+}
+.mc-pnote {
+  margin: 8px 0 0;
+  font-size: calc(13px * var(--s));
+  color: #3370ff;
+}
+.dm-two.mc-add {
+  margin: 14px 16px 0;
+}
+
+/* ---------- 帮助与反馈（D-225） ---------- */
+.dm-sg .mc-faq .dm-si-l small {
+  margin-top: 6px;
+  white-space: normal;
+  line-height: 1.5;
+}
+.dm-sg .mc-faq .dm-si-c.down {
+  transform: rotate(90deg);
+}
+.dm-sg .mc-help {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px 16px;
+}
+.mc-help .mc-fb-rs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mc-help .mc-fb-rs button {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+  background: var(--fill2);
+  font-size: calc(14px * var(--s));
+}
+.mc-help .mc-fb-rs button.on {
+  background: #3370ff;
+  color: #fff;
+}
+.mc-help textarea {
+  border: 0;
+  border-radius: 12px;
+  background: var(--fill2);
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 15px;
+  resize: none;
+  outline: 0;
+}

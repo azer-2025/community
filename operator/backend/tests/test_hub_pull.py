@@ -28,6 +28,20 @@ FEEDBACK = [
         "created_at": "2026-11-10T08:05:00Z",
     },
 ]
+MERCHANT_FEEDBACK = [
+    {
+        "id": 1,
+        "kind": "answer",
+        "kind_name": "AI 店长的答复",
+        "merchant": "鲜多多生鲜",
+        "who": "王店长（店长）",
+        "reason": "数不对",
+        "text": "营业额少了",
+        "reply": "昨天营业额 1200 元",
+        "trace_id": "t-1",
+        "created_at": "2026-11-12T08:00:00Z",
+    }
+]
 asked: list[httpx.Request] = []
 
 
@@ -37,6 +51,9 @@ def fake_hub(request: httpx.Request) -> httpx.Response:
     if request.url.path == "/api/internal/feedback":
         after = int(request.url.params["after_id"])
         return httpx.Response(200, json={"items": [f for f in FEEDBACK if f["id"] > after]})
+    if request.url.path == "/api/internal/shop/feedback":
+        after = int(request.url.params["after_id"])
+        return httpx.Response(200, json={"items": [f for f in MERCHANT_FEEDBACK if f["id"] > after]})
     if request.url.path == "/api/internal/shop/coupons":
         return httpx.Response(
             200, json={"items": [{"id": 1, "merchant": "鲜多多生鲜", "rule": "满 30 减 5", "used": 4}]}
@@ -50,16 +67,20 @@ def test_pull_feedback_once(client, operator, tester):
     app.dependency_overrides[get_hub] = lambda: Hub(httpx.MockTransport(fake_hub))
     try:
         assert client.post("/api/feedback/hub/pull", headers=tester).status_code == 403  # 测试账号只能看
-        assert client.post("/api/feedback/hub/pull", headers=operator).json() == {"imported": 2}
+        assert client.post("/api/feedback/hub/pull", headers=operator).json() == {"imported": 3}  # 居民 2 条、商户 1 条
         # 再拉一次从上次的编号往后拉，不会重复
         assert client.post("/api/feedback/hub/pull", headers=operator).json() == {"imported": 0}
-        assert asked[-1].url.params["after_id"] == "2"
+        last = {r.url.path: r.url.params["after_id"] for r in asked}
+        assert last == {"/api/internal/feedback": "2", "/api/internal/shop/feedback": "1"}
         items = client.get("/api/feedback", params={"status": "pending"}, headers=operator).json()["items"]
         mine = [f for f in items if f["from_hub"]]
         assert {f["tag"] for f in mine} == {"outdated", "missing"}
-        chat = next(f for f in mine if f["tag"] == "outdated")
+        chat = next(f for f in mine if f["tag"] == "outdated" and f["source"] == "resident")
         assert "居民问：高龄津贴多少钱" in chat["content"] and "AI 答：每月 100 元" in chat["content"]
         assert chat["source"] == "resident" and chat["community"]["name"] == "澍园小区"
+        shop = next(f for f in mine if f["source"] == "merchant")
+        assert shop["tag"] == "outdated" and "鲜多多生鲜 王店长（店长）" in shop["content"]
+        assert "AI 店长答：昨天营业额 1200 元" in shop["content"] and "追踪号：t-1" in shop["content"]
     finally:
         app.dependency_overrides.pop(get_hub)
 

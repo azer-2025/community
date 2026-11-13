@@ -205,3 +205,40 @@ async def test_eval_tools_same_as_real(backend):
 
     fake = shop_eval.server_for({}, shop_eval.load_data(), [])
     assert await schemas(fake) == await schemas(server)
+
+
+async def test_coupons_booking_and_skills(backend):
+    """D-225：优惠券、今天的预约排号，店长、店员都能查（店员只有自己门店的）；店长在「技能」里关了就 forbidden。"""
+    owner, clerk = account(backend, "13900000201"), account(backend, "13900000202")
+    coupons = assert_ok(await call(server, "list_coupons", identity=who(owner)))
+    assert "items" in coupons and all("total" in c and "claimed" in c for c in coupons["items"])
+    mine = assert_ok(await call(server, "list_coupons", identity=who(clerk)))
+    assert all(c["store_id"] in (None, clerk.store_id) for c in mine["items"])
+    booking = assert_ok(await call(server, "booking_today", identity=who(owner)))
+    assert len(booking["stores"]) == 2 and {"setting", "queue", "bookings"} <= set(booking["stores"][0])
+    only = assert_ok(await call(server, "booking_today", identity=who(clerk)))
+    assert [s["store_id"] for s in only["stores"]] == [clerk.store_id]
+
+    m = owner.merchant
+    m.skills = {**m.skills, "marketing": False, "orders": False}
+    backend.db.commit()
+    try:
+        for tool in ("list_coupons", "booking_today", "today_orders"):
+            got = assert_error(await call(server, tool, identity=who(owner)), "forbidden")
+            assert "技能" in got["message"]
+    finally:
+        m.skills = {k: v for k, v in m.skills.items() if k not in ("marketing", "orders")}
+        backend.db.commit()
+
+
+async def test_today_orders_by_store(backend):
+    """D-225：今天的订单能按门店查；两家门店的单数加起来等于全部门店的，不拿合计说成一家的。"""
+    owner = account(backend, "13900000201")
+    whole = assert_ok(await call(server, "today_orders", identity=who(owner)))
+    parts = [
+        assert_ok(await call(server, "today_orders", {"store_id": s.id}, identity=who(owner)))
+        for s in owner.merchant.stores
+    ]
+    assert sum(p["stats"]["orders"] for p in parts) == whole["stats"]["orders"]
+    other = account(backend, "13900000101").merchant.stores[0].id
+    assert_error(await call(server, "today_orders", {"store_id": other}, identity=who(owner)), "not_found")

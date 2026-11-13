@@ -15,7 +15,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from ..db import Base
 from ..timeutil import utcnow
 from .houses import Resident
-from .merchant import Merchant, MerchantStore
+from .merchant import Merchant, MerchantStore, MerchantUser
 
 
 class ShopProduct(Base):
@@ -30,6 +30,9 @@ class ShopProduct(Base):
     category: Mapped[str] = mapped_column(String(40), default="")
     price_fen: Mapped[int | None] = mapped_column(Integer)  # 单价
     active: Mapped[bool] = mapped_column(Boolean, default=True)  # 商户停售的不再出现在建议里
+    # 商品照片（D-225）：商户拍的，存在 hys-shop 桶，大图、缩略图；没拍过为空
+    photo_id: Mapped[int | None] = mapped_column(ForeignKey("stored_file.id"))
+    thumb_id: Mapped[int | None] = mapped_column(ForeignKey("stored_file.id"))
 
 
 class ShopSalesPeriod(Base):
@@ -42,7 +45,7 @@ class ShopSalesPeriod(Base):
     end_date: Mapped[date] = mapped_column(Date)
     source: Mapped[str] = mapped_column(
         String(20)
-    )  # meituan 美团收银 / pospal 银豹 / template 标准模板 / manual 手工录入
+    )  # rules/shop.py 的 SOURCES：meituan 美团收银 / pospal 银豹 / template 标准模板 / eleme 饿了么 / pay 收钱码账单 / manual 手工录入
     file_id: Mapped[int | None] = mapped_column(ForeignKey("stored_file.id"))  # 上传的原文件，手工录入为空
     revenue_fen: Mapped[int | None] = mapped_column(Integer)  # 实收（营业概况 / 收银汇总），文件里没有为空
     orders: Mapped[int | None] = mapped_column(Integer)  # 订单笔数
@@ -79,13 +82,15 @@ class ShopHourlyOrders(Base):
     """按小时的订单数和金额，代替客流（排班建议 B4-48），来自订单明细 / 销售单据里的下单时间。"""
 
     __tablename__ = "shop_hourly_orders"
-    __table_args__ = (UniqueConstraint("store_id", "on_date", "hour"),)
+    __table_args__ = (UniqueConstraint("store_id", "on_date", "hour", "source"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     store_id: Mapped[int] = mapped_column(ForeignKey("merchant_store.id"), index=True)
     on_date: Mapped[date] = mapped_column(Date)
     hour: Mapped[int] = mapped_column(Integer)  # 0～23，北京时间
     orders: Mapped[int] = mapped_column(Integer)
     amount_fen: Mapped[int] = mapped_column(Integer, default=0)
+    # 从哪导入的：收款流水是 eleme / pay（同一天同一个来源再导覆盖）；演示数据、老数据是空
+    source: Mapped[str] = mapped_column(String(10), default="", server_default="")
 
 
 class ShopOrder(Base):
@@ -182,6 +187,24 @@ class ShopChat(Base):
     messages: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class MerchantFeedback(Base):
+    """商户的反馈（D-225）：对 AI 店长一次答复点「有帮助」「回答不对」（kind=answer，带对话、追踪号、那次答复），
+    或在「设置 → 帮助与反馈」里写的（kind=app）。回答不对的和帮助与反馈，运营端反馈工单从内部接口拉过去处理。"""
+
+    __tablename__ = "merchant_feedback"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(10))  # rules/shop.py 的 FEEDBACK_KINDS
+    merchant_user_id: Mapped[int] = mapped_column(ForeignKey("merchant_user.id"), index=True)
+    chat_id: Mapped[int | None] = mapped_column(ForeignKey("shop_chat.id"), index=True)
+    trace_id: Mapped[str] = mapped_column(String(64), default="")
+    good: Mapped[bool] = mapped_column(Boolean, default=False)  # 有帮助；回答不对、帮助与反馈都是 False
+    reason: Mapped[str] = mapped_column(String(20), default="")  # FEEDBACK_REASONS 或 APP_FEEDBACK_TAGS
+    text: Mapped[str] = mapped_column(String(500), default="")  # 商户写的话
+    reply: Mapped[str] = mapped_column(Text, default="")  # 那次答复的原文
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    user: Mapped[MerchantUser] = relationship()
 
 
 class ShopNotice(Base):

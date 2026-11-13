@@ -4042,6 +4042,26 @@ button.dm-lf-card:active {
   font-size: calc(12px * var(--s));
   color: var(--l2);
 }
+/* 开了的第三方平台：怎么从平台导出账单、去导入（平台还没开放接口，D-225） */
+.dm-sk .dm-sk-how {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 14px 14px 72px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--fill2);
+}
+.dm-sk .dm-sk-how p {
+  flex: 1;
+  margin: 0;
+  font-size: calc(12.5px * var(--s));
+  line-height: 1.5;
+  color: var(--l2);
+}
+.dm-sk .dm-sk-how .dm-btn {
+  flex: none;
+}
 /* 授权说明：高度从 0 展开（grid 0fr → 1fr，不用量高度） */
 .dm-sk-auth {
   display: grid;

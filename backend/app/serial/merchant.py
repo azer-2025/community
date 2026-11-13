@@ -2,6 +2,7 @@
 
 from ..models.merchant import Merchant, MerchantUser
 from ..rules.merchant import ROLES, STATUS
+from ..services.merchant import notify_of, skills_of
 from ..timeutil import iso
 
 
@@ -58,12 +59,14 @@ def me_out(user: MerchantUser, license_url: str | None) -> dict:
             "phone": user.phone,
             "role": user.role,
             "role_name": ROLES[user.role],
+            "notify": notify_of(user),
         },
         "merchant": {
             **merchant_brief(m),
             "usable": STATUS[m.status][2],
             "reject_reason": m.reject_reason,
             "license_url": license_url,
+            "skills": skills_of(m),
             "store_list": [
                 {"id": s.id, "name": s.name, "address": s.address, "phone": s.phone, "hours": s.hours}
                 for s in m.stores

@@ -82,8 +82,10 @@ def store_for_resident(s: MerchantStore, open_now: bool, products: int) -> dict:
     }
 
 
-def product_for_resident(p: ShopProduct) -> dict:
-    return {"id": p.id, "name": p.name, "category": p.category, "price_fen": p.price_fen}
+def product_for_resident(p: ShopProduct, links: dict[int, str] | None = None) -> dict:
+    """links：商品照片的临时链接（店长拍过的才有，D-225）。"""
+    thumb = (links or {}).get(p.thumb_id) if p.thumb_id else None
+    return {"id": p.id, "name": p.name, "category": p.category, "price_fen": p.price_fen, "thumb": thumb}
 
 
 def _review_photos(r: Review, links: dict[int, str]) -> list[dict]:

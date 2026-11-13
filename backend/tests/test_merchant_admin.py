@@ -9,6 +9,7 @@ from sqlalchemy import select
 from app.db import SessionLocal
 from app.main import app
 from app.models.merchant import Merchant, MerchantStore, MerchantUser
+from app.models.notify import NotifyMessage
 from app.models.staff import OperationLog
 from app.rules.merchant import credit_check_char
 
@@ -110,6 +111,10 @@ def test_reject_needs_reason(c, mgr):
     assert review(c, mgr, mid, "reject", "字" * 201).json()["detail"] == "原因不能超过 200 字"
     d = review(c, mgr, mid, "reject", "执照照片看不清").json()
     assert (d["status"], d["reject_reason"]) == ("rejected", "执照照片看不清")
+    with SessionLocal() as db:  # 审核结果短信告诉店长（docs/rules/merchant.md「通知」）
+        phone = db.get(Merchant, mid).contact_phone
+        sms = db.scalars(select(NotifyMessage).where(NotifyMessage.phone == phone)).all()
+        assert [m.title for m in sms] == ["入驻审核结果"] and "执照照片看不清" in sms[0].body
 
 
 @pytest.mark.parametrize(

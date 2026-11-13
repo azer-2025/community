@@ -87,6 +87,8 @@ def test_meituan(c):
             "items": 3,
             "quantity": 1330,
             "amount_fen": 1039000,
+            "revenue_fen": None,
+            "orders": None,
             "replaces": False,
         }
     ]
@@ -194,3 +196,75 @@ def test_digest_store_and_role(c):
     assert (r.status_code, r.json()["detail"]) == (404, "没有这家门店")
     clerk, _ = owner("13900000102")
     assert c.get("/api/merchant/shop/meta", headers=clerk).status_code == 403
+
+
+# 收款流水（docs/rules/shop.md「收款流水」）：微信账单的样子——表头上面十几行说明，一笔一行，有收/支、当前状态
+WECHAT = (
+    "微信支付账单明细\n微信昵称：[老街坊]\n起始时间：[2026-10-01 00:00:00] 终止时间：[2026-10-02 23:59:59]\n"
+    + "导出类型：[全部]\n" * 10
+    + "----------------------微信支付账单明细列表--------------------\n"
+    "交易时间,交易类型,交易对方,商品,收/支,金额(元),支付方式,当前状态,交易单号,商户单号,备注\n"
+    "2026-10-01 07:12:30,二维码收款,街坊A,/,收入,¥8.00,零钱,已收钱,1001,/,/\n"
+    "2026-10-01 07:40:02,二维码收款,街坊B,/,收入,¥12.50,零钱,已收钱,1002,/,/\n"
+    "2026-10-01 08:05:00,二维码收款,街坊C,/,收入,¥6.00,零钱,已全额退款,1003,/,/\n"
+    "2026-10-01 09:00:00,商户消费,菜场,/,支出,¥50.00,零钱,支付成功,1004,/,/\n"
+    "2026-10-02 07:30:00,二维码收款,街坊D,/,收入,¥20.00,零钱,已收钱,1005,/,/\n"
+).encode("utf-8-sig")
+ELEME = xlsx(
+    [
+        ["订单编号", "下单时间", "订单状态", "顾客实付", "商家实收"],
+        ["E1", "2026-10-01 11:20:00", "已完成", 30, 24.5],
+        ["E2", "2026-10-01 11:45:00", "已取消", 18, 0],
+        ["E3", "2026-10-01 12:05:00", "已完成", 22, 17.6],
+    ]
+)
+
+
+def test_ledgers_wechat_and_eleme(c):
+    from app.models.shop import ShopHourlyOrders
+
+    auth, (store,) = owner("13900000101")
+    r = post(c, "/api/merchant/shop/import/preview", auth, store, WECHAT, "微信支付账单.csv").json()
+    assert (r["format"], r["format_name"], r["kind"]) == ("pay", "收钱码账单", "ledger")
+    assert r["header_line"] == 15 and r["total_rows"] == 3
+    days = [(p["start"], p["revenue_fen"], p["orders"]) for p in r["periods"]]
+    assert days == [("2026-10-01", 2050, 2), ("2026-10-02", 2000, 1)]
+    assert any("2 行是支出、退款" in n for n in r["notes"])
+    ok = post(c, "/api/merchant/shop/import", auth, store, WECHAT, "微信支付账单.csv", digest=r["digest"]).json()
+    assert ok == {"periods": 2, "rows": 3}
+    # 再导一次覆盖，不重复算；饿了么的同一天单独算
+    r = post(c, "/api/merchant/shop/import/preview", auth, store, WECHAT, "微信支付账单.csv").json()
+    assert all(p["replaces"] for p in r["periods"])
+    post(c, "/api/merchant/shop/import", auth, store, WECHAT, "a.csv", digest=r["digest"])
+    e = post(c, "/api/merchant/shop/import/preview", auth, store, ELEME, "饿了么订单.xlsx").json()
+    assert (e["format"], e["periods"][0]["revenue_fen"], e["periods"][0]["orders"]) == ("eleme", 4210, 2)
+    assert any("收钱码账单的数" in n for n in e["notes"]), "同一天已有别的来源：提示别重复导"
+    post(c, "/api/merchant/shop/import", auth, store, ELEME, "饿了么订单.xlsx", digest=e["digest"])
+    with SessionLocal() as db:
+        rows = db.scalars(
+            select(ShopSalesPeriod).where(
+                ShopSalesPeriod.store_id == store, ShopSalesPeriod.start_date == date(2026, 10, 1)
+            )
+        ).all()
+        assert sorted((p.source, p.revenue_fen, p.orders) for p in rows) == [("eleme", 4210, 2), ("pay", 2050, 2)]
+        hours = db.scalars(
+            select(ShopHourlyOrders).where(
+                ShopHourlyOrders.store_id == store, ShopHourlyOrders.on_date == date(2026, 10, 1)
+            )
+        ).all()
+        assert sorted((h.source, h.hour, h.orders) for h in hours) == [
+            ("eleme", 11, 1),
+            ("eleme", 12, 1),
+            ("pay", 7, 2),
+        ]
+    report = c.get(f"/api/merchant/shop/report?kind=day&day=2026-10-01&store_id={store}", headers=auth).json()
+    assert report["pos"]["revenue_fen"] >= 6260
+    listed = c.get(f"/api/merchant/shop/periods?store_id={store}", headers=auth).json()
+    assert any(p["source"] == "饿了么" and p["revenue_fen"] == 4210 for p in listed)
+
+
+def test_ledger_nothing_counted(c):
+    auth, (store,) = owner("13900000101")
+    raw = "交易时间,收/支,金额(元),当前状态\n2026-10-03 08:00:00,支出,5,支付成功\n".encode()
+    r = post(c, "/api/merchant/shop/import/preview", auth, store, raw, "a.csv")
+    assert r.status_code == 400 and "没有算数的收款" in r.json()["detail"]

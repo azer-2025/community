@@ -218,7 +218,16 @@ export function Mine() {
           value: board ? String(countOf(board, 'making')) : undefined,
           go: () => nav('/orders'),
         },
-    { label: '门店', value: String(me.merchant.store_list.length), go: () => toast('演示版：门店管理还没接入') },
+    {
+      label: '门店',
+      value: String(me.merchant.store_list.length),
+      // 店长去「门店与店员」改营业时间、电话、暂停营业；店员只看自己那家
+      go: () => {
+        const s = me.merchant.store_list[0];
+        if (owner) nav('/stores');
+        else if (s) toast(`${s.name} · ${s.address}${s.hours ? ` · ${s.hours}` : ''}`);
+      },
+    },
   ];
 
   return (

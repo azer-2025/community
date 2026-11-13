@@ -24,6 +24,7 @@ from ..rules.shop import (
     REVIEW_TEXT_MAX,
 )
 from ..timeutil import utcnow
+from . import merchant as merchant_svc
 from . import nearby
 
 Review = ShopReview | NearbyReview
@@ -60,6 +61,7 @@ def add(db: Session, me: Resident, order: ShopOrder, stars: int, text: str) -> S
     shop = nearby_shop_of(db, order.store_id)
     if shop:
         nearby.recount(db, shop)  # 附近店铺页的评分也算上这条
+    merchant_svc.tell_low_review(db, order.store, stars, text, "shop")
     return r
 
 
