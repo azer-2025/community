@@ -8,7 +8,8 @@ import { Mine, Services, TabBar, Tickets } from './Pages';
 /**
  * 演示页的导航栈（照 iOS 的标签栏 + push / pop）：
  * - 对话页（管家）是栈底，一直挂着（对话内容不会因为去看工单就没了）；
- * - 底部菜单固定在服务、社区、管家（首页对话，中间那格）、OPC、我的五页上，五页之间切换是淡入淡出，和 iOS 标签栏一样不滑动；
+ * - 底部菜单固定在服务、社区、管家（首页对话，中间那格）、OPC、我的五页上，五页之间切换和 iOS 标签栏一样当场换、不带动画
+ *   （以前淡入淡出：新旧两页叠着半透明、切回管家时旧页原样停一下才消失，底部菜单已经换了状态，菜单下面透出内容）；
  * - 二级页（快递、我的工单）从右边推进来，盖住底部菜单，下面那页往左退一点；
  *   返回时滑走、下面那页回来；从左边缘往右拖也能返回，跟手，松手按速度决定退不退。
  */
@@ -32,16 +33,14 @@ function pageOf(pathname: string): PageKey | null | undefined {
   return rest in PAGES ? (rest as PageKey) : undefined;
 }
 
-/** 推入、返回用的时长；和 CSS 里 .dm-layer / .dm-base 的 transition 一致 */
+/** 二级页推入、返回用的时长；和 CSS 里 .dm-layer / .dm-base 的 transition 一致 */
 const SLIDE_MS = 500;
-const FADE_MS = 260;
 
 interface Layer {
   id: number;
   key: PageKey;
-  /** pre：刚挂上、还在屏幕外（或透明）；in：在位；out：正在离开 */
+  /** pre：二级页刚挂上、还在屏幕外；in：在位；out：二级页正在滑走（标签页不走 pre、out，当场换） */
   phase: 'pre' | 'in' | 'out';
-  how: 'slide' | 'fade';
 }
 
 let layerSeq = 0;
@@ -50,9 +49,7 @@ export default function Stack() {
   const { pathname } = useLocation();
   const key = pageOf(pathname);
   const nav = useNavigate();
-  const [layers, setLayers] = useState<Layer[]>(() =>
-    key ? [{ id: ++layerSeq, key, phase: 'in', how: 'slide' }] : [],
-  );
+  const [layers, setLayers] = useState<Layer[]>(() => (key ? [{ id: ++layerSeq, key, phase: 'in' }] : []));
   const [shown, setShown] = useState<PageKey | null>(key ?? null);
   const [drag, setDrag] = useState<number | null>(null); // 左边缘返回手势：页面右移了多少 px
   const width = window.innerWidth;
@@ -63,35 +60,28 @@ export default function Stack() {
     const current = layers.filter((l) => l.phase !== 'out');
     const backTo = current.findIndex((l) => l.key === key);
     if (key === null) {
-      setLayers((ls) => ls.map((l) => ({ ...l, phase: 'out', how: isSub(l.key) ? 'slide' : 'fade' })));
+      // 回管家：标签页当场拿掉，直接盖在对话页上的二级页滑走
+      setLayers((ls) => ls.filter((l) => isSub(l.key)).map((l) => ({ ...l, phase: 'out' })));
     } else if (isSub(shown) && backTo >= 0 && backTo < current.length - 1) {
       // 从二级页返回到下面那页：上面的滑走
       const leaving = new Set(current.slice(backTo + 1).map((l) => l.id));
-      setLayers((ls) => ls.map((l) => (leaving.has(l.id) ? { ...l, phase: 'out', how: 'slide' } : l)));
+      setLayers((ls) => ls.map((l) => (leaving.has(l.id) ? { ...l, phase: 'out' } : l)));
     } else if (isSub(key)) {
-      setLayers((ls) => [...ls.filter((l) => l.phase !== 'out'), { id: ++layerSeq, key, phase: 'pre', how: 'slide' }]);
+      setLayers((ls) => [...ls.filter((l) => l.phase !== 'out'), { id: ++layerSeq, key, phase: 'pre' }]);
     } else {
-      setLayers((ls) => [
-        ...ls.filter((l) => l.phase !== 'out' || l.how === 'fade'),
-        { id: ++layerSeq, key, phase: 'pre', how: 'fade' },
-      ]);
+      // 标签页之间：当场换成新页；正在滑走的二级页让它滑完
+      setLayers((ls) => [...ls.filter((l) => l.phase === 'out'), { id: ++layerSeq, key, phase: 'in' }]);
     }
   }
 
-  // pre → in：先让新页在屏幕外画一帧，下一帧再放进来，transition 才有起点
+  // pre → in：先让二级页在屏幕外画一帧，下一帧再推进来，transition 才有起点
   const hasPre = layers.some((l) => l.phase === 'pre');
   useEffect(() => {
     if (!hasPre) return;
     let r2 = 0;
     const r1 = requestAnimationFrame(() => {
       r2 = requestAnimationFrame(() =>
-        setLayers((ls) => {
-          const top = ls[ls.length - 1];
-          // 新页放进来；被盖住的旧页淡出（标签切换）
-          return ls.map((l) =>
-            l.phase === 'pre' ? { ...l, phase: 'in' } : top.how === 'fade' ? { ...l, phase: 'out', how: 'fade' } : l,
-          );
-        }),
+        setLayers((ls) => ls.map((l) => (l.phase === 'pre' ? { ...l, phase: 'in' } : l))),
       );
     });
     return () => {
@@ -100,7 +90,7 @@ export default function Stack() {
     };
   }, [hasPre]);
 
-  // 离场动画放完再卸掉
+  // 滑走的动画放完再卸掉
   const outIds = layers
     .filter((l) => l.phase === 'out')
     .map((l) => l.id)
@@ -108,13 +98,9 @@ export default function Stack() {
   useEffect(() => {
     if (!outIds) return;
     const ids = outIds.split(',').map(Number);
-    const slow = layers.some((l) => ids.includes(l.id) && l.how === 'slide');
-    const t = window.setTimeout(
-      () => setLayers((ls) => ls.filter((l) => !ids.includes(l.id))),
-      slow ? SLIDE_MS : FADE_MS,
-    );
+    const t = window.setTimeout(() => setLayers((ls) => ls.filter((l) => !ids.includes(l.id))), SLIDE_MS);
     return () => window.clearTimeout(t);
-  }, [outIds, layers]);
+  }, [outIds]);
 
   /* ---------- 左边缘拖动返回 ---------- */
   const g = useRef<{ x: number; y: number; t: number; v: number; locked: boolean | null } | null>(null);
@@ -190,7 +176,7 @@ export default function Stack() {
         return (
           <div
             key={l.id}
-            className={`dm-layer ${l.how} ${l.phase}${isSub(l.key) ? ' sub' : ''}${(isTop || isBelow) && dragging ? ' drag' : ''}`}
+            className={`dm-layer ${l.phase}${isSub(l.key) ? ' sub' : ''}${(isTop || isBelow) && dragging ? ' drag' : ''}`}
             style={
               isTop && dragging
                 ? { transform: `translateX(${drag}px)` }

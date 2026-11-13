@@ -155,34 +155,24 @@
 }
 .dm-layer {
   z-index: 10;
+  transition: transform 0.5s var(--spring);
+}
+.dm-layer.pre,
+.dm-layer.out {
+  transform: translateX(100%);
+}
+/* 二级页盖住底部菜单（iOS 推入详情页时标签栏跟着被盖住），左边一道阴影压在下面那页上 */
+.dm-layer.sub {
+  z-index: 50;
   box-shadow:
     -1px 0 0 rgba(0, 0, 0, 0.04),
     -12px 0 36px rgba(0, 0, 0, 0.1);
-  transition: transform 0.5s var(--spring);
-}
-.dm-layer.slide.pre,
-.dm-layer.slide.out {
-  transform: translateX(100%);
-}
-.dm-layer.fade {
-  box-shadow: none;
-  transition:
-    opacity 0.26s ease,
-    transform 0.5s var(--spring);
-}
-/* 二级页盖住底部菜单（iOS 推入详情页时标签栏跟着被盖住） */
-.dm-layer.sub {
-  z-index: 50;
-}
-.dm-layer.fade.pre {
-  opacity: 0;
 }
 .dm-base.drag,
 .dm-base.drag .dm-base-dim,
 .dm-layer.drag {
   transition: none;
 }
-/* 标签切换：新页在上面淡入，旧页不动、等新页完全盖住再卸掉（两层一起变淡会透出底下的对话页） */
 /* 左边缘返回：窄条，不挡页面里的按钮 */
 .dm-back-grab {
   position: absolute;
@@ -1487,8 +1477,15 @@
   opacity: 0;
   pointer-events: none;
 }
-/* 管家页的输入框自己带渐隐底，不用再叠一层 */
+/* 管家页上：首页输入框收着（D-141），菜单下面也要这层白色渐隐，不然往上滚的内容从菜单底下透出来；
+   跟着抽屉拉开变淡、键盘起来时收掉（和 .dm-tabs.home 一样） */
 .dm-tabfade.home {
+  opacity: calc(1 - var(--dm-dp, 0));
+}
+:root.dm-ddrag .dm-tabfade.home {
+  transition: none;
+}
+:root.dm-kb .dm-tabfade.home {
   opacity: 0;
 }
 /* 选中底色只有一块，切标签时滑过去 */
