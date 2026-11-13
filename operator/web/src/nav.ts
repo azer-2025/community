@@ -95,6 +95,7 @@ export const SECTIONS: MenuSection[] = [
         label: '产品运营',
         icon: Package,
         children: [
+          { path: '/product/menu', label: '服务分发', module: 'products' },
           { path: '/product/pricing', label: '产品与套餐定价', module: 'products' },
           { path: '/product/members', label: '会员营销', module: 'products' },
           { path: '/product/shop-coupons', label: '商户优惠券', module: 'products' },

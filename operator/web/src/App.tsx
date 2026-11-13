@@ -20,6 +20,7 @@ const Messages = lazy(() => import('./pages/biz/user/Messages'));
 const Pricing = lazy(() => import('./pages/biz/product/Pricing'));
 const Members = lazy(() => import('./pages/biz/product/Members'));
 const ShopCoupons = lazy(() => import('./pages/biz/product/ShopCoupons'));
+const ServiceMenu = lazy(() => import('./pages/biz/product/ServiceMenu'));
 const Campaigns = lazy(() => import('./pages/biz/product/Campaigns'));
 const Satisfaction = lazy(() => import('./pages/biz/product/Satisfaction'));
 const Onboarding = lazy(() => import('./pages/biz/service/Onboarding'));
@@ -76,6 +77,7 @@ const ROUTES: { path: string; module: string; el: React.ComponentType }[] = [
   { path: '/product/pricing', module: 'products', el: Pricing },
   { path: '/product/members', module: 'products', el: Members },
   { path: '/product/shop-coupons', module: 'products', el: ShopCoupons },
+  { path: '/product/menu', module: 'products', el: ServiceMenu },
   { path: '/product/campaigns', module: 'products', el: Campaigns },
   { path: '/product/satisfaction', module: 'products', el: Satisfaction },
   { path: '/service/onboarding', module: 'services', el: Onboarding },

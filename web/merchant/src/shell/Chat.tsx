@@ -36,6 +36,7 @@ import { type ReactNode, type PointerEvent as RPointerEvent, useEffect, useRef, 
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
 import { actContent } from '../api/marketing';
+import { useMenuOff } from '../api/menu';
 import {
   chat,
   chatFeedback,
@@ -1285,7 +1286,8 @@ function DrawerBody({ open, close }: { open: boolean; close: () => void }) {
       sub: drafts.error,
     });
 
-  const pinned = bizFor(me.user.role).flatMap((g) => g.items.filter((s) => s.pin));
+  const { off } = useMenuOff();
+  const pinned = bizFor(me.user.role, off).flatMap((g) => g.items.filter((s) => s.pin));
 
   return (
     <div className="dm-dbody">
