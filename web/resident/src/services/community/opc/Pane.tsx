@@ -84,7 +84,7 @@ export function ProsPane() {
       )}
       {error && <ErrorState message={error} onRetry={load} />}
       <div className="op-list">
-        {!studios && !error && [0, 1, 2].map((i) => <i key={i} className="sk op-studio-sk wide" />)}
+        {!studios && !error && [0, 1, 2].map((i) => <i key={i} className="sk op-studio-sk" />)}
         {studios?.length === 0 && (
           <p className="cm-empty">{field ? '这一类还没有手艺人' : '还没有手艺人，第一个就是你'}</p>
         )}
