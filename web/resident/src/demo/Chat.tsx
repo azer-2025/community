@@ -254,7 +254,7 @@ function Welcome({
             <b>
               {greeting()}，{home.name}
             </b>
-            <span>我是澍智管家，家里的事说一句就办好</span>
+            <span>家里的事，说一句就办好</span>
           </span>
           <span className="dm-hero-inp">
             <Sparkles size={17} strokeWidth={2} />

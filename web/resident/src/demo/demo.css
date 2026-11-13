@@ -266,7 +266,8 @@
 }
 /* 首页顶上那层白色渐隐换成和晨光底同色 */
 .dm-page.home .dm-edge {
-  background: linear-gradient(rgba(236, 242, 255, 0.96) 45%, rgba(236, 242, 255, 0));
+  height: calc(var(--top) + 80px);
+  background: linear-gradient(rgba(236, 242, 255, 0.98) 62%, rgba(236, 242, 255, 0));
 }
 /* 顶栏中间：哪个社区、哪一户 */
 .dm-where {
@@ -321,8 +322,8 @@
   flex-direction: column;
   align-items: flex-start;
   margin: 0 16px;
-  height: calc(176px + 30px * var(--s));
-  padding: 24px 20px 0;
+  height: calc(162px + 30px * var(--s));
+  padding: 26px 20px 0;
   border-radius: 28px;
   text-align: left;
   color: #fff;
