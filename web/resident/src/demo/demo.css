@@ -161,6 +161,11 @@
 .dm-layer.out {
   transform: translateX(100%);
 }
+/* 藏起来的标签页：不占眼、不接手势，但留在页面里，滚到的位置都还在（display: none 会丢滚动位置） */
+.dm-layer.kept {
+  visibility: hidden;
+  pointer-events: none;
+}
 /* 二级页盖住底部菜单（iOS 推入详情页时标签栏跟着被盖住），左边一道阴影压在下面那页上 */
 .dm-layer.sub {
   z-index: 50;

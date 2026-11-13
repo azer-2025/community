@@ -10,6 +10,7 @@ import { Mine, Services, TabBar, Tickets } from './Pages';
  * - 对话页（管家）是栈底，一直挂着（对话内容不会因为去看工单就没了）；
  * - 底部菜单固定在服务、社区、管家（首页对话，中间那格）、OPC、我的五页上，五页之间切换和 iOS 标签栏一样当场换、不带动画
  *   （以前淡入淡出：新旧两页叠着半透明、切回管家时旧页原样停一下才消失，底部菜单已经换了状态，菜单下面透出内容）；
+ *   看过的标签页留着不卸（kept，藏起来），切回来内容和滚到的位置都还在，不用重新加载；
  * - 二级页（快递、我的工单）从右边推进来，盖住底部菜单，下面那页往左退一点；
  *   返回时滑走、下面那页回来；从左边缘往右拖也能返回，跟手，松手按速度决定退不退。
  */
@@ -41,6 +42,8 @@ interface Layer {
   key: PageKey;
   /** pre：二级页刚挂上、还在屏幕外；in：在位；out：二级页正在滑走（标签页不走 pre、out，当场换） */
   phase: 'pre' | 'in' | 'out';
+  /** 看过、现在没在看的标签页：留着不卸，只是藏起来 */
+  kept?: boolean;
 }
 
 let layerSeq = 0;
@@ -57,11 +60,11 @@ export default function Stack() {
   // 地址变了就安排进出场（渲染时比较上一次的页面，React 允许这种写法）
   if (key !== undefined && key !== shown) {
     setShown(key);
-    const current = layers.filter((l) => l.phase !== 'out');
+    const current = layers.filter((l) => l.phase !== 'out' && !l.kept);
     const backTo = current.findIndex((l) => l.key === key);
     if (key === null) {
-      // 回管家：标签页当场拿掉，直接盖在对话页上的二级页滑走
-      setLayers((ls) => ls.filter((l) => isSub(l.key)).map((l) => ({ ...l, phase: 'out' })));
+      // 回管家：标签页当场藏起来，直接盖在对话页上的二级页滑走
+      setLayers((ls) => ls.map((l) => (isSub(l.key) ? { ...l, phase: 'out' } : { ...l, kept: true })));
     } else if (isSub(shown) && backTo >= 0 && backTo < current.length - 1) {
       // 从二级页返回到下面那页：上面的滑走
       const leaving = new Set(current.slice(backTo + 1).map((l) => l.id));
@@ -69,8 +72,13 @@ export default function Stack() {
     } else if (isSub(key)) {
       setLayers((ls) => [...ls.filter((l) => l.phase !== 'out'), { id: ++layerSeq, key, phase: 'pre' }]);
     } else {
-      // 标签页之间：当场换成新页；正在滑走的二级页让它滑完
-      setLayers((ls) => [...ls.filter((l) => l.phase === 'out'), { id: ++layerSeq, key, phase: 'in' }]);
+      // 标签页之间：当场换，旧页藏起来；看过的拿出来接着用，没看过的新挂上；正在滑走的二级页留在最上面让它滑完
+      setLayers((ls) => {
+        const tabs = ls.filter((l) => !isSub(l.key) && l.key !== key).map((l) => ({ ...l, kept: true }));
+        const again = ls.find((l) => l.key === key);
+        const page: Layer = again ? { ...again, kept: false } : { id: ++layerSeq, key, phase: 'in' };
+        return [...tabs, page, ...ls.filter((l) => isSub(l.key) && l.phase === 'out')];
+      });
     }
   }
 
@@ -139,7 +147,7 @@ export default function Stack() {
     if (projected > width / 2) goBack();
   };
 
-  const live = layers.filter((l) => l.phase !== 'out');
+  const live = layers.filter((l) => l.phase !== 'out' && !l.kept);
   const top = live.at(-1);
   /** 二级页下面压着的那页（标签页）；没有就是对话页 */
   const below = top && isSub(top.key) ? live.at(-2) : undefined;
@@ -176,7 +184,7 @@ export default function Stack() {
         return (
           <div
             key={l.id}
-            className={`dm-layer ${l.phase}${isSub(l.key) ? ' sub' : ''}${(isTop || isBelow) && dragging ? ' drag' : ''}`}
+            className={`dm-layer ${l.phase}${l.kept ? ' kept' : ''}${isSub(l.key) ? ' sub' : ''}${(isTop || isBelow) && dragging ? ' drag' : ''}`}
             style={
               isTop && dragging
                 ? { transform: `translateX(${drag}px)` }
