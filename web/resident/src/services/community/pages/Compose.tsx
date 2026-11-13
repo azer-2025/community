@@ -4,11 +4,13 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, ErrorState, Loading, NavBar, useToast } from '../../../components';
 import { COMMUNITY, checkHelp, createPost, getMeta, listStores, type Meta, uploadPhoto } from '../api';
 import { ROOT } from '../Hub';
+import { inviteStudio } from '../opc-api';
 import { Chips, PhotoPicker, type PickedPhoto, Sheet } from '../ui';
 
 /**
  * 发帖子 / 发需求（原来的求助，D-124）：选照片（帖子至少一张）、标题、正文、话题或分类。需求先问一下是不是急事。
- * ?title= 预填标题（主理人主页「找 TA 做」带过来）。帖子可以选「提到的店」（周边好店里的入驻门店，D-220），店家在商户端看得到、能回复。
+ * ?title= 预填标题、?help_kind= 预选分类（「找人帮忙」顶上的分类按钮、手艺人主页带过来）；?studio= 从手艺人主页来，
+ * 发出去后告诉这位手艺人（D-140）。帖子可以选「提到的店」（周边好店里的入驻门店，D-220），店家在商户端看得到、能回复。
  */
 export default function Compose() {
   const [params] = useSearchParams();
@@ -21,7 +23,15 @@ export default function Compose() {
   const title = kind === 'help' ? '发需求' : '发帖';
   if (error) return <Page title={title}>{<ErrorState message={error} />}</Page>;
   if (!meta) return <Page title={title}>{<Loading />}</Page>;
-  return <Form kind={kind} meta={meta} initialTitle={params.get('title') ?? ''} />;
+  return (
+    <Form
+      kind={kind}
+      meta={meta}
+      initialTitle={params.get('title') ?? ''}
+      initialHelpKind={params.get('help_kind') ?? ''}
+      studio={Number(params.get('studio')) || 0}
+    />
+  );
 }
 
 function Page({ title, children, bar }: { title: string; children: React.ReactNode; bar?: React.ReactNode }) {
@@ -34,7 +44,19 @@ function Page({ title, children, bar }: { title: string; children: React.ReactNo
   );
 }
 
-function Form({ kind, meta, initialTitle }: { kind: 'note' | 'help'; meta: Meta; initialTitle: string }) {
+function Form({
+  kind,
+  meta,
+  initialTitle,
+  initialHelpKind,
+  studio,
+}: {
+  kind: 'note' | 'help';
+  meta: Meta;
+  initialTitle: string;
+  initialHelpKind: string;
+  studio: number;
+}) {
   const help = kind === 'help';
   const toast = useToast();
   const nav = useNavigate();
@@ -42,7 +64,7 @@ function Form({ kind, meta, initialTitle }: { kind: 'note' | 'help'; meta: Meta;
   const [title, setTitle] = useState(initialTitle.slice(0, meta.limits.title));
   const [body, setBody] = useState('');
   const [topic, setTopic] = useState('');
-  const [helpKind, setHelpKind] = useState('');
+  const [helpKind, setHelpKind] = useState(initialHelpKind in meta.help_kinds ? initialHelpKind : '');
   const [store, setStore] = useState('');
   const [stores, setStores] = useState<{ id: number; name: string }[]>();
   const [storesError, setStoresError] = useState('');
@@ -96,7 +118,14 @@ function Form({ kind, meta, initialTitle }: { kind: 'note' | 'help'; meta: Meta;
         file_ids: ids,
         store_id: store ? Number(store) : null,
       });
-      toast(help ? '需求发出去了，有人来接会私信你' : '发好了');
+      if (help && studio) {
+        // 需求已经发出去了；告诉手艺人失败也不挡，邻居和别的手艺人照样能看到
+        const told = await inviteStudio(studio, post.id).then(
+          () => true,
+          () => false,
+        );
+        toast(told ? '需求发出去了，已经告诉 TA，TA 来接会私信你' : '需求发出去了，有人来接会私信你');
+      } else toast(help ? '需求发出去了，有人来接会私信你' : '发好了');
       nav(`${ROOT}/post/${post.id}`, { replace: true });
     } catch (e) {
       toast((e as Error).message, 'err');
@@ -116,7 +145,9 @@ function Form({ kind, meta, initialTitle }: { kind: 'note' | 'help'; meta: Meta;
       }
     >
       {help && (
-        <p className="cm-tip">借东西、搭把手、问个事都可以。漏水、着火、有人摔倒这种急事，请直接报修或一键呼救。</p>
+        <p className="cm-tip">
+          借东西、寻物、代收代取、找人办事都可以。漏水、着火、有人摔倒这种急事，请直接报修或一键呼救。
+        </p>
       )}
       <div className="cm-card">
         <PhotoPicker

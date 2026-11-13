@@ -1,4 +1,4 @@
-/* 邻里社区（D-118）：帖子照小红书（双列瀑布流）、求助、附近照大众点评。主色沿用居民端蓝色，点赞红、星级橙。 */
+/* 邻里社区（D-118）：帖子照小红书（双列瀑布流）、找人帮忙、接单赚钱（D-140）、附近照大众点评。主色沿用居民端蓝色，点赞红、星级橙。 */
 
 .cm-hub {
   --gap-b: 0px;
@@ -13,7 +13,7 @@
   background: var(--bg);
 }
 
-/* ---------- 顶部三个入口 ---------- */
+/* ---------- 顶部四个入口（右边留出「我的社区」按钮的位置） ---------- */
 .cm-hub-top {
   flex: none;
   position: relative;
@@ -21,20 +21,22 @@
   align-items: center;
   justify-content: center;
   height: 46px;
+  padding-right: 40px;
   background: rgba(255, 255, 255, 0.96);
   border-bottom: 1px solid var(--sep);
 }
 .cm-tabs {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(3, 80px);
+  grid-template-columns: repeat(4, 68px);
   height: 100%;
 }
 .cm-tabs button {
   border: 0;
   background: none;
   padding: 0;
-  font-size: 16px;
+  font-size: 15px;
+  white-space: nowrap;
   color: var(--label3);
   transition:
     color 0.2s var(--ease-out),
@@ -49,7 +51,7 @@
   position: absolute;
   left: 0;
   bottom: 5px;
-  width: 80px;
+  width: 68px;
   display: flex;
   justify-content: center;
   pointer-events: none;
@@ -430,7 +432,7 @@ button.cm-help {
   margin: -4px 0;
 }
 
-/* ---------- 需求（原来的求助，社区OPC 一栏里，D-124） ---------- */
+/* ---------- 需求（原来的求助，「找人帮忙」一栏和帖子详情里，D-124、D-140） ---------- */
 .cm-help-filter {
   position: sticky;
   top: 0;

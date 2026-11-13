@@ -117,7 +117,7 @@
 | 消息通知 | `/api/notify` | A | `backend/app/routers/notify.py` |
 | 支付 | `/api/payments` | A | `backend/app/routers/payments.py` |
 | 社区 | `/api/community` | A | `backend/app/routers/community.py` |
-| 社区OPC | `/api/opc` | A | `backend/app/routers/opc.py` |
+| 接单赚钱（手艺人） | `/api/opc` | A | `backend/app/routers/opc.py` |
 | 居民反馈 | `/api/feedback` | A | `backend/app/routers/feedback.py` |
 | AI 绘画 | `/api/drawing` | B | `backend/app/routers/drawing.py` |
 | AI 生活助手 | `/api/life` | B | `backend/app/routers/life.py` |

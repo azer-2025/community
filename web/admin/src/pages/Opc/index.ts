@@ -1,11 +1,11 @@
-import { Rocket } from 'lucide-react';
+import { Hammer } from 'lucide-react';
 import type { PageDef } from '../../nav';
 import Opc from './Opc';
 
 export const page: PageDef = {
   path: '/opc',
-  label: '社区OPC',
-  icon: Rocket,
+  label: '接单手艺人',
+  icon: Hammer,
   roles: ['cs', 'manager'],
   group: '居民服务',
   order: 48,

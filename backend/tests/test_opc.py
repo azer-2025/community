@@ -1,30 +1,26 @@
-"""社区 OPC（D-124）：入驻提交、审核（不通过要写原因、站内信）、主页只给已入驻的看、完成需求数从需求帖现算、
-共享空间预约（满了、重复、过点、超出天数、同时上限、临近不能取消）、活动报名（满了、重复、开始后不能动）、
-扶持政策从惠民政策库挑、后台接口只给社区运营。"""
-
-from datetime import UTC, date, datetime, timedelta
+"""接单赚钱（D-124、D-140）：开主页、审核（不通过要写原因、站内信）、主页只给已上线的看、帮过几次从需求帖现算、
+推荐置顶（只有社区运营能开、只能推荐已上线的、有上限、排在最前）、邻居点名找手艺人发消息、后台接口只给社区运营；
+共享空间、活动、扶持政策的接口已经去掉（D-140）。"""
 
 import pytest
-from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.db import SessionLocal
 from app.main import app
 from app.models.community import CommunityPost
 from app.models.houses import Building, House, Resident
-from app.models.opc import OpcEvent, OpcSpace, OpcStudio
-from app.models.policy import Policy
+from app.models.opc import OpcStudio
 from app.models.staff import Staff
-from app.rules.opc import BOOK_ACTIVE_MAX, BOOK_DAYS
+from app.rules.opc import PINNED_MAX
 from app.security import create_resident_token, create_token
 from app.services import notify, opc
-from app.timeutil import cn_date, utcnow
+from app.timeutil import utcnow
 
 
 @pytest.fixture(scope="module")
 def people() -> dict[str, Resident]:
     with TestClient(app), SessionLocal() as db:
-        building = Building(name="OPC 测试楼")
+        building = Building(name="手艺测试楼")
         db.add(building)
         db.flush()
         rows = {}
@@ -32,7 +28,7 @@ def people() -> dict[str, Resident]:
             house = House(building=building, unit="1", room=f"0{i + 1}01")
             db.add(house)
             db.flush()
-            rows[key] = Resident(house=house, name=f"主理人{key}", phone=f"1995566000{i}", activated=True)
+            rows[key] = Resident(house=house, name=f"手艺人{key}", phone=f"1995566000{i}", activated=True)
             db.add(rows[key])
         db.commit()
         for r in rows.values():
@@ -64,11 +60,12 @@ def auth(r: Resident) -> dict[str, str]:
 
 
 STUDIO = {
-    "name": "小林设计",
-    "field": "design",
-    "intro": "做了 8 年平面设计，海报、logo 都接。",
-    "services": [{"name": "海报设计", "price": "200 元起"}, {"name": "Logo", "price": ""}],
-    "tags": ["改到满意", "改到满意", "当天出稿"],
+    "name": "小林修家电",
+    "field": "repair",
+    "intro": "在家电厂干了 8 年维修，空调、洗衣机都能修。",
+    "available": "周末全天",
+    "services": [{"name": "空调清洗", "price": "50 元起"}, {"name": "装灯具", "price": ""}],
+    "tags": ["老师傅", "老师傅", "当天上门"],
 }
 
 
@@ -78,9 +75,12 @@ def test_studio_submit_review_and_visibility(c, people, staff_auth):
     assert bad.status_code == 400 and "全网最低" in bad.json()["detail"]
     assert c.put("/api/opc/studio", json=STUDIO | {"services": []}, headers=auth(me)).status_code == 400
     assert c.put("/api/opc/studio", json=STUDIO | {"field": "x"}, headers=auth(me)).status_code == 400
+    assert c.put("/api/opc/studio", json=STUDIO | {"available": "很" * 31}, headers=auth(me)).status_code == 400
 
     mine = c.put("/api/opc/studio", json=STUDIO, headers=auth(me)).json()
-    assert mine["status_name"] == "审核中" and mine["tags"] == ["改到满意", "当天出稿"], "标签去重"
+    assert (
+        mine["status_name"] == "审核中" and mine["available"] == "周末全天" and mine["tags"] == ["老师傅", "当天上门"]
+    ), "标签去重"
     sid = mine["id"]
     assert c.get("/api/opc/meta", headers=auth(me)).json()["mine"]["id"] == sid
     assert c.get(f"/api/opc/studios/{sid}", headers=auth(nb1)).status_code == 404, "审核中别人看不到"
@@ -91,7 +91,8 @@ def test_studio_submit_review_and_visibility(c, people, staff_auth):
     assert c.get("/api/opc/admin/studios", headers=auth(me)).status_code == 401
     assert c.get("/api/opc/admin/studios", headers=staff_auth["station"]).status_code == 403
     listed = c.get("/api/opc/admin/studios", headers=staff_auth["cs"]).json()
-    assert next(s for s in listed if s["id"] == sid)["resident"]["name"] == "主理人me"
+    assert listed["pinned_max"] == PINNED_MAX
+    assert next(s for s in listed["items"] if s["id"] == sid)["resident"]["name"] == "手艺人me"
 
     review = f"/api/opc/admin/studios/{sid}/review"
     assert c.post(review, json={"approve": False}, headers=staff_auth["cs"]).status_code == 400, "不通过要写原因"
@@ -102,18 +103,18 @@ def test_studio_submit_review_and_visibility(c, people, staff_auth):
     again = c.put("/api/opc/studio", json=STUDIO | {"intro": "补上了经历"}, headers=auth(me)).json()
     assert again["status"] == "pending" and again["reject_reason"] == ""
     approved = c.post(review, json={"approve": True}, headers=staff_auth["cs"]).json()
-    assert approved["status_name"] == "已入驻" and approved["days"] == 1
+    assert approved["status_name"] == "已上线" and approved["days"] == 1
     with SessionLocal() as db:
         titles = [m.title for m in notify.sent_to(db, "opc", resident_id=me.id)]
-    assert titles == ["「小林设计」入驻没通过", "「小林设计」已入驻社区OPC"]
+    assert titles == ["「小林修家电」没通过审核", "「小林修家电」上线了"]
 
     shown = c.get(f"/api/opc/studios/{sid}", headers=auth(nb1)).json()
-    assert shown["owner"]["where"] == "OPC 测试楼 1 单元" and "status" not in shown, "别人看不到审核信息，也不露门牌号"
-    assert sid in [s["id"] for s in c.get("/api/opc/studios?field=design", headers=auth(nb1)).json()]
-    assert sid not in [s["id"] for s in c.get("/api/opc/studios?field=dev", headers=auth(nb1)).json()]
+    assert shown["owner"]["where"] == "手艺测试楼 1 单元" and "status" not in shown, "别人看不到审核信息，也不露门牌号"
+    assert sid in [s["id"] for s in c.get("/api/opc/studios?field=repair", headers=auth(nb1)).json()]
+    assert sid not in [s["id"] for s in c.get("/api/opc/studios?field=edu", headers=auth(nb1)).json()]
 
     # 改了主页回到审核中，先不展示
-    c.put("/api/opc/studio", json=STUDIO | {"name": "小林设计工作室"}, headers=auth(me))
+    c.put("/api/opc/studio", json=STUDIO | {"name": "小林家电维修"}, headers=auth(me))
     assert c.get(f"/api/opc/studios/{sid}", headers=auth(nb1)).status_code == 404
     c.post(review, json={"approve": True}, headers=staff_auth["cs"])
 
@@ -125,8 +126,8 @@ def test_done_count_comes_from_solved_needs(c, people):
         before = opc.done_counts(db, [me.id]).get(me.id, 0)
         db.add_all(
             [
-                CommunityPost(kind="help", resident_id=nb1.id, title="做海报", status="solved", helper_id=me.id),
-                CommunityPost(kind="help", resident_id=nb2.id, title="做名片", status="taken", helper_id=me.id),
+                CommunityPost(kind="help", resident_id=nb1.id, title="修空调", status="solved", helper_id=me.id),
+                CommunityPost(kind="help", resident_id=nb2.id, title="装灯", status="taken", helper_id=me.id),
                 CommunityPost(
                     kind="help", resident_id=nb2.id, title="违规的", status="solved", helper_id=me.id, hidden="staff"
                 ),
@@ -137,123 +138,80 @@ def test_done_count_comes_from_solved_needs(c, people):
     assert shown["done"] == before + 1, "只算已解决、没被隐藏的"
 
 
-@pytest.fixture
-def spaces():
+def test_pin_and_order(c, people, staff_auth, monkeypatch):
+    me, nb1 = people["me"], people["nb1"]
     with SessionLocal() as db:
-        desk = OpcSpace(name="测试工位", kind="desk", seats=2)
-        room = OpcSpace(name="测试会议室", kind="room", seats=6)
-        db.add_all([desk, room])
-        db.commit()
-        return desk.id, room.id
-
-
-def test_booking_rules(c, people, spaces):
-    desk, room = spaces
-    me, nb1, nb2, nb3 = people["me"], people["nb1"], people["nb2"], people["nb3"]
-    tomorrow = (cn_date(utcnow()) + timedelta(days=1)).isoformat()
-
-    def book(who, space, day=tomorrow, slot="am"):
-        return c.post("/api/opc/bookings", json={"space_id": space, "day": day, "slot": slot}, headers=auth(who))
-
-    assert book(me, room).status_code == 200
-    assert book(me, room).json()["detail"] == "这个时段你已经约了"
-    assert book(nb1, room).json()["detail"] == "这个时段约满了，换一个时段", "会议室一个时段一人"
-    assert book(nb1, desk).status_code == 200 and book(nb2, desk).status_code == 200
-    assert book(nb3, desk).status_code == 409, "工位按座位数"
-    far = (cn_date(utcnow()) + timedelta(days=BOOK_DAYS)).isoformat()
-    assert book(nb3, room, day=far).status_code == 400
-    assert book(nb3, room, slot="night").status_code == 400
-
-    got = c.get("/api/opc/spaces", headers=auth(me)).json()
-    mine_room = next(s for s in got["spaces"] if s["id"] == room)
-    am = next(d for d in mine_room["days"] if d["day"] == tomorrow)["slots"][0]
-    assert am["left"] == 0 and am["mine"] is not None
-    assert [b["space"]["id"] for b in got["mine"]] == [room]
-
-    for slot in ("pm", "eve"):
-        assert book(me, room, slot=slot).status_code == 200
-    assert len(got["mine"]) + 2 == BOOK_ACTIVE_MAX
-    assert "同时最多" in book(me, desk, slot="eve").json()["detail"]
-
-    booking_id = am["mine"]
-    assert c.delete(f"/api/opc/bookings/{booking_id}", headers=auth(nb1)).status_code == 404, "别人的取消不了"
-    assert c.delete(f"/api/opc/bookings/{booking_id}", headers=auth(me)).status_code == 204
-    assert book(nb1, room).status_code == 200, "取消后位子空出来"
-
-
-def test_booking_time_limits(people, spaces):
-    desk, _ = spaces
-    day = date(2026, 12, 1)
-    at_830 = datetime(2026, 12, 1, 0, 30, tzinfo=UTC).replace(tzinfo=None)  # 北京时间 8:30
-    with SessionLocal() as db:
-        me = db.get(Resident, people["nb3"].id)
-        b = opc.book(db, me, desk, day, "am", at_830 - timedelta(hours=1))
-        with pytest.raises(HTTPException) as e:
-            opc.cancel_booking(db, me, b.id, at_830)
-        assert e.value.status_code == 409, "9 点开始，8:30 离开始不到 60 分钟"
-        with pytest.raises(HTTPException) as e:
-            opc.book(db, me, desk, day, "am", at_830 + timedelta(hours=1))
-        assert e.value.detail == "这个时段已经开始了，约后面的吧"
-        opc.cancel_booking(db, me, b.id, at_830 - timedelta(hours=1))
-
-
-def test_events(c, people):
-    me, nb1, nb2 = people["me"], people["nb1"], people["nb2"]
-    now = utcnow()
-    with SessionLocal() as db:
-        e = OpcEvent(
-            title="测试沙龙",
-            kind="salon",
-            starts_at=now + timedelta(days=1),
-            ends_at=now + timedelta(days=1, hours=2),
-            place="洽谈室",
-            host="运营",
-            capacity=2,
+        sid = db.query(OpcStudio).filter_by(resident_id=me.id).one().id
+        # 再开一家帮过更多次的，不推荐时它排在前面
+        other = OpcStudio(
+            resident_id=people["nb2"].id,
+            name="帮过很多次",
+            field="repair",
+            intro="x",
+            services=[{"name": "修", "price": ""}],
+            status="approved",
+            approved_at=utcnow(),
         )
-        db.add(e)
-        db.commit()
-        eid = e.id
-    url = f"/api/opc/events/{eid}/signup"
-    got = c.post(url, headers=auth(me)).json()
-    mine = next(x for x in got if x["id"] == eid)
-    assert mine["mine"] is True and mine["signed"] == 1 and mine["kind_name"] == "沙龙"
-    assert c.post(url, headers=auth(me)).json()["detail"] == "你已经报过名了"
-    c.post(url, headers=auth(nb1))
-    assert c.post(url, headers=auth(nb2)).json()["detail"] == "报名满了，下次早点来"
-    left = c.delete(url, headers=auth(me)).json()
-    assert next(x for x in left if x["id"] == eid)["signed"] == 1
-    assert c.delete(url, headers=auth(me)).status_code == 404
-    with SessionLocal() as db:
-        with pytest.raises(HTTPException) as err:
-            opc.signup(db, db.get(Resident, nb2.id), eid, now + timedelta(days=1, minutes=5))
-        assert err.value.detail == "活动已经开始了"
-
-
-def test_policies_picked_from_library(c, people):
-    with SessionLocal() as db:
-        base = dict(
-            audience="居民",
-            topic="就业",
-            summary="一句话",
-            eligibility="",
-            benefit="",
-            effective_from=date(2026, 1, 1),
-            region="汉阳区",
-            issuer="人社局",
-            source="S01",
-            url="https://example.com",
-            validity="现行有效",
-            compiled_by="甲",
-            compiled_on=date(2026, 11, 1),
-        )
+        db.add(other)
         db.add_all(
             [
-                Policy(code="OPC01", name="一次性创业补贴", status="上架", **base),
-                Policy(code="OPC02", name="灵活就业社保补贴", status="草稿", **base),
-                Policy(code="OPC03", name="高龄津贴", status="上架", **base),
-                Policy(code="OPC04", name="稳岗补贴", status="上架", **base | {"audience": "企业", "summary": "创业"}),
+                CommunityPost(
+                    kind="help", resident_id=nb1.id, title=f"修{i}", status="solved", helper_id=people["nb2"].id
+                )
+                for i in range(5)
             ]
         )
+        pending = OpcStudio(
+            resident_id=people["nb3"].id, name="审核中的", field="other", intro="x", services=[], status="pending"
+        )
+        db.add(pending)
         db.commit()
-    codes = [p["code"] for p in c.get("/api/opc/policies", headers=auth(people["me"])).json()]
-    assert "OPC01" in codes and not {"OPC02", "OPC03", "OPC04"} & set(codes)
+        oid, pid = other.id, pending.id
+    ids = [s["id"] for s in c.get("/api/opc/studios", headers=auth(nb1)).json()]
+    assert ids.index(oid) < ids.index(sid)
+
+    pin = f"/api/opc/admin/studios/{sid}/pin"
+    assert c.put(pin, json={"pinned": True}, headers=auth(me)).status_code == 401, "居民不能自己置顶"
+    assert c.put(pin, json={"pinned": True}, headers=staff_auth["station"]).status_code == 403
+    assert c.put(pin, json={"pinned": True}, headers=staff_auth["cs"]).json()["pinned"] is True
+    got = c.get("/api/opc/studios", headers=auth(nb1)).json()
+    assert got[0]["id"] == sid and got[0]["pinned"] is True, "推荐的排最前"
+    assert next(s for s in got if s["id"] == oid)["pinned"] is False
+    assert (
+        c.put(f"/api/opc/admin/studios/{pid}/pin", json={"pinned": True}, headers=staff_auth["cs"]).status_code == 409
+    )
+
+    with SessionLocal() as db:
+        now_pinned = db.query(OpcStudio).filter(OpcStudio.pinned_at.is_not(None)).count()
+    monkeypatch.setattr(opc, "PINNED_MAX", now_pinned)
+    full = c.put(f"/api/opc/admin/studios/{oid}/pin", json={"pinned": True}, headers=staff_auth["cs"])
+    assert full.status_code == 409 and f"最多推荐 {now_pinned} 位" in full.json()["detail"]
+    off = c.put(pin, json={"pinned": False}, headers=staff_auth["cs"]).json()
+    assert off["pinned"] is False
+
+
+def test_invite(c, people):
+    me, nb1, nb2 = people["me"], people["nb1"], people["nb2"]
+    with SessionLocal() as db:
+        sid = db.query(OpcStudio).filter_by(resident_id=me.id).one().id
+        post = CommunityPost(kind="help", resident_id=nb1.id, title="空调不制冷", help_kind="errand")
+        taken = CommunityPost(kind="help", resident_id=nb1.id, title="装灯", help_kind="errand", status="taken")
+        db.add_all([post, taken])
+        db.commit()
+        pid, tid = post.id, taken.id
+    url = f"/api/opc/studios/{sid}/invite"
+    assert c.post(url, json={"post_id": pid}, headers=auth(nb2)).status_code == 404, "别人的需求不能拿来点名"
+    assert c.post(url, json={"post_id": tid}, headers=auth(nb1)).status_code == 409
+    assert c.post(url, json={"post_id": pid}, headers=auth(me)).status_code == 400, "不用找自己"
+    assert c.post(url, json={"post_id": pid}, headers=auth(nb1)).status_code == 204
+    with SessionLocal() as db:
+        got = notify.sent_to(db, "opc", resident_id=me.id)[-1]
+    assert got.title == "有邻居找你帮忙：空调不制冷" and got.link == f"/s/community/post/{pid}"
+
+
+def test_removed_endpoints(c, people):
+    for path in ("/api/opc/spaces", "/api/opc/events", "/api/opc/policies"):
+        assert c.get(path, headers=auth(people["me"])).status_code == 404
+    meta = c.get("/api/opc/meta", headers=auth(people["me"])).json()
+    assert set(meta["overview"]) == {"studios", "open_needs", "solved_this_month"}
+    assert "slots" not in meta and "event_kinds" not in meta
