@@ -13,7 +13,7 @@ export default function DemoSkeleton() {
     .replace(/\/$/, '');
   const Page = PAGES[page] ?? Home;
   return (
-    <div className="skb skb-demo" role="status" aria-label="加载中">
+    <div className={`skb skb-demo${Page === Home ? ' skb-home' : ''}`} role="status" aria-label="加载中">
       <Page />
     </div>
   );
@@ -71,32 +71,41 @@ function Flow({ top, children }: { top: number; children: ReactNode }) {
   );
 }
 
-/* ---------- 首页：顶上两个圆钮；上下居中排管家、问候两行、大输入条、「试试这样说」四张卡；底部菜单 ---------- */
+/* ---------- 首页：顶上两个圆钮夹着社区名、问候卡片、一排「可以这样说」、「家里今天」、底部菜单 ---------- */
 
 function Home() {
   return (
     <>
       <div className="skb-top">
         <B w={46} h={46} />
+        <span className="skb-where">
+          <B w={96} h={17} r={6} />
+          <B w={56} h={11} />
+        </span>
         <B w={46} h={46} />
       </div>
       <div className="skb-hello">
-        <span className="skb-bot">
-          <B w={140} h={140} r={70} />
-        </span>
-        <B w={200} h={26} r={9} style={{ marginTop: 10 }} />
-        <B w={240} h={15} style={{ marginTop: 12 }} />
-        <i className="sk skb-ask" />
-        <div className="skb-try">
-          {[0, 1, 2, 3].map((i) => (
-            <span key={i}>
-              <B w={40} h={40} r={13} />
-              <span className="skb-try-t">
-                <B w={56} h={14} />
-                <B w="88%" h={11} />
-              </span>
-            </span>
+        <i className="sk skb-hero" />
+        <div className="skb-says">
+          {[150, 120, 170].map((w) => (
+            <B key={w} w={w} h={38} />
           ))}
+        </div>
+        <div className="skb-today">
+          <B w={72} h={19} r={6} />
+          <div className="skb-bento">
+            {[0, 1].map((i) => (
+              <span key={i}>
+                <B w={70} h={13} />
+                <B w={84} h={28} r={8} />
+                <B w="80%" h={12} />
+              </span>
+            ))}
+            <span className="wide">
+              <B w={70} h={13} />
+              <B w="100%" h={64} r={12} />
+            </span>
+          </div>
         </div>
       </div>
       <TabBar />

@@ -264,247 +264,422 @@
 .dm-scroll.home {
   padding-bottom: calc(var(--bottom) + var(--tabh) + 28px);
 }
-/* 首页：正中管家、问候、大输入条、「试试这样说」四张卡；整页一片淡淡的晨光底 */
+/* 首页顶上那层白色渐隐换成和晨光底同色 */
+.dm-page.home .dm-edge {
+  background: linear-gradient(rgba(236, 242, 255, 0.96) 45%, rgba(236, 242, 255, 0));
+}
+/* 顶栏中间：哪个社区、哪一户 */
+.dm-where {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.2;
+}
+.dm-where b {
+  font-size: calc(17px * var(--s));
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.dm-where small {
+  margin-top: 2px;
+  font-size: calc(12px * var(--s));
+  color: var(--l2);
+}
+
+/* 首页：问候卡片、可以这样说、家里今天，从顶栏下面往下排；整页一层淡淡的晨光底 */
 .dm-welcome {
   position: relative;
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  min-height: 100%;
-  justify-content: center;
-  padding: 0 16px 8px;
+  padding-top: 26px; /* 给探出卡片上沿的管家留位置 */
 }
-/* 内容比屏幕高时（大字模式、小屏）整列照样往下排、可以滚，不把哪一块压扁 */
 .dm-welcome > * {
   flex: none;
 }
-/* 晨光：左上一团天蓝、右上一团淡紫、中间一点暖粉，往下化进白底；盖到顶栏后面 */
 .dm-aura {
   position: absolute;
   z-index: -1;
   left: 0;
   right: 0;
   top: calc(-1 * (var(--top) + 66px));
-  height: 560px;
+  height: 720px;
   pointer-events: none;
   background:
-    radial-gradient(60% 46% at 12% 14%, rgba(110, 182, 255, 0.34), rgba(110, 182, 255, 0) 70%),
-    radial-gradient(56% 42% at 92% 10%, rgba(160, 140, 255, 0.28), rgba(160, 140, 255, 0) 70%),
-    radial-gradient(50% 36% at 56% 46%, rgba(255, 170, 200, 0.16), rgba(255, 170, 200, 0) 70%);
-  mask-image: linear-gradient(#000 55%, transparent);
-  -webkit-mask-image: linear-gradient(#000 55%, transparent);
+    radial-gradient(70% 40% at 0% 0%, rgba(120, 180, 255, 0.32), rgba(120, 180, 255, 0) 70%),
+    radial-gradient(60% 34% at 100% 6%, rgba(170, 150, 255, 0.26), rgba(170, 150, 255, 0) 70%),
+    linear-gradient(#ecf2ff, #f6f8fd 46%, rgba(255, 255, 255, 0));
 }
-.dm-stage {
+
+/* 问候卡片：蓝紫渐变 + 右上一团亮光 + 两圈细环；管家从右上探出卡片上沿；底下一条白色输入条 */
+.dm-hero {
   position: relative;
-  flex: none;
-  width: 170px;
-  height: 170px;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.2s ease-out;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 0 16px;
+  height: calc(176px + 30px * var(--s));
+  padding: 24px 20px 0;
+  border-radius: 28px;
+  text-align: left;
+  color: #fff;
+  background:
+    radial-gradient(90% 80% at 100% 0%, rgba(120, 210, 255, 0.55), rgba(120, 210, 255, 0) 60%),
+    linear-gradient(135deg, #2f80ff 0%, #4a63ff 52%, #7559ff 100%);
+  box-shadow:
+    0 2px 6px rgba(50, 80, 220, 0.12),
+    0 22px 40px -20px rgba(70, 80, 255, 0.65);
+  transition: transform 0.15s ease-out;
 }
-.dm-stage:active {
-  transform: scale(0.96);
+.dm-hero:active {
+  transform: scale(0.985);
 }
-/* 身后一圈光，慢慢呼吸 */
-.dm-halo {
+.dm .sk.dm-hero {
+  box-shadow: none;
+  background: rgba(120, 120, 128, 0.12);
+}
+/* 装饰：只在卡片里面画，裁掉出界的部分（管家不裁，所以单独一层） */
+.dm-hero-bg {
   position: absolute;
-  inset: 4px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(120, 170, 255, 0.42) 0%,
-    rgba(150, 140, 255, 0.18) 46%,
-    rgba(150, 140, 255, 0) 70%
-  );
-  animation: dm-halo 4.2s ease-in-out infinite alternate;
-}
-@keyframes dm-halo {
-  from {
-    transform: scale(0.92);
-    opacity: 0.75;
-  }
-  to {
-    transform: scale(1.06);
-    opacity: 1;
-  }
-}
-.dm-stage-bot {
-  position: relative;
-  width: 144px;
-  height: 144px;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
   pointer-events: none;
-  filter: drop-shadow(0 14px 18px rgba(40, 80, 170, 0.22));
+}
+.dm-hero-bg::before {
+  /* 顶边一道高光 */
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.dm-hero-bg i {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.dm-hero-bg i:first-child {
+  width: 220px;
+  height: 220px;
+  right: -60px;
+  top: -70px;
+}
+.dm-hero-bg i:last-child {
+  width: 320px;
+  height: 320px;
+  right: -110px;
+  top: -120px;
+  border-color: rgba(255, 255, 255, 0.09);
+}
+.dm-hero-bot {
+  position: absolute;
+  right: 6px;
+  top: -34px;
+  width: 132px;
+  height: 132px;
+  pointer-events: none;
+  filter: drop-shadow(0 12px 16px rgba(20, 30, 120, 0.35));
   animation: dm-bot-float 3.6s ease-in-out infinite alternate;
 }
 @keyframes dm-bot-float {
   to {
-    translate: 0 -7px;
+    translate: 0 -6px;
   }
 }
-/* 脚下一团影子，管家飘高时变淡变小 */
-.dm-floor {
-  position: absolute;
-  bottom: 8px;
-  left: 50%;
-  width: 84px;
-  height: 12px;
-  margin-left: -42px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(40, 70, 140, 0.22), rgba(40, 70, 140, 0));
-  animation: dm-floor 3.6s ease-in-out infinite alternate;
+.dm-hero-tx {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 62%;
 }
-@keyframes dm-floor {
-  to {
-    transform: scale(0.8);
-    opacity: 0.6;
-  }
-}
-.dm-hi {
-  margin-top: 6px;
-  font-size: calc(27px * var(--s));
+.dm-hero-tx b {
+  font-size: calc(24px * var(--s));
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.25;
-  text-align: center;
-  animation: dm-rise 0.55s 0.05s var(--spring) both;
+  white-space: nowrap;
 }
-.dm-hi em {
-  font-style: normal;
-  background: linear-gradient(100deg, #2f7bff 0%, #6a5cff 60%, #b05cff 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+.dm-hero-tx span {
+  margin-top: 8px;
+  font-size: calc(14px * var(--s));
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.86);
 }
-.dm .sk.dm-hi-sk {
-  margin: 10px 0 4px;
-  width: 200px;
-  height: calc(26px * var(--s));
-  border-radius: 9px;
-}
-.dm-sub {
-  margin-top: 6px;
-  font-size: calc(15px * var(--s));
-  color: var(--l2);
-  text-align: center;
-  animation: dm-rise 0.55s 0.1s var(--spring) both;
-}
-/* 大输入条：白底、细细一圈彩色边、淡蓝的投影；右边渐变话筒 */
-.dm-ask {
-  align-self: stretch;
-  margin-top: 22px;
-  height: calc(56px * var(--s));
-  padding: 0 7px 0 18px;
-  border: 1px solid transparent !important;
+.dm-hero-inp {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  height: calc(52px * var(--s));
+  padding: 0 6px 0 16px;
   border-radius: 999px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  text-align: left;
-  background:
-    linear-gradient(#fff, #fff) padding-box,
-    linear-gradient(110deg, rgba(90, 160, 255, 0.55), rgba(140, 120, 255, 0.45), rgba(255, 150, 200, 0.45)) border-box !important;
-  box-shadow:
-    0 2px 6px rgba(40, 80, 200, 0.05),
-    0 16px 34px -14px rgba(60, 100, 230, 0.34);
-  animation: dm-rise 0.55s 0.15s var(--spring) both;
-  transition: transform 0.15s ease-out;
-}
-.dm-ask:active {
-  transform: scale(0.985);
-}
-.dm-ask-spark {
-  flex: none;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.97);
   color: #6a6cff;
+  box-shadow: 0 8px 20px -8px rgba(20, 30, 120, 0.45);
 }
-.dm-ask > span {
+.dm-hero-inp > span {
   flex: 1;
   min-width: 0;
-  font-size: calc(16px * var(--s));
+  font-size: calc(15px * var(--s));
   color: var(--l3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.dm-ask > i {
+.dm-hero-inp > i {
   flex: none;
-  width: calc(44px * var(--s));
-  height: calc(44px * var(--s));
+  width: calc(40px * var(--s));
+  height: calc(40px * var(--s));
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   color: #fff;
-  background: linear-gradient(140deg, #4c9bff 0%, #5a6cff 60%, #7d5cff 100%);
-  box-shadow: 0 6px 14px -6px rgba(80, 90, 255, 0.7);
+  background: linear-gradient(140deg, #3f8cff, #6a5cff);
+  box-shadow: 0 4px 10px -4px rgba(80, 90, 255, 0.8);
 }
-/* 试试这样说：两列四张卡 */
-.dm-try {
-  align-self: stretch;
-  margin-top: 28px;
+
+/* 可以这样说：整句话的白色胶囊，横着滑 */
+.dm-says {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 2px 16px 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
 }
-.dm-try h2 {
-  padding: 0 4px;
-  font-size: calc(14px * var(--s));
-  font-weight: 600;
-  color: var(--l2);
-  animation: dm-rise 0.55s 0.2s var(--spring) both;
+.dm-says::-webkit-scrollbar {
+  display: none;
 }
-.dm-try-g {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 10px;
-}
-.dm-try-c {
+.dm-says button {
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 11px;
-  min-width: 0;
-  padding: 12px 12px !important;
-  border-radius: 18px;
-  text-align: left;
-  background: rgba(255, 255, 255, 0.86) !important;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px 0 12px;
+  border-radius: 19px;
+  background: rgba(255, 255, 255, 0.9) !important;
   box-shadow:
     0 0 0 0.5px rgba(0, 0, 0, 0.06),
-    0 1px 2px rgba(0, 0, 0, 0.03),
-    0 10px 24px -16px rgba(30, 50, 120, 0.22);
-  animation: dm-rise 0.55s calc(0.24s + var(--i, 0) * 0.05s) var(--spring) both;
-  transition: transform 0.15s ease-out;
+    0 4px 12px -6px rgba(30, 50, 120, 0.18);
+  font-size: calc(14px * var(--s));
+  white-space: nowrap;
+  transition: transform 0.12s ease-out;
 }
-.dm-try-c:active {
-  transform: scale(0.96);
-}
-.dm-try-i {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 13px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.dm-says button svg {
   color: var(--c);
-  background: color-mix(in srgb, var(--c) 13%, #fff);
 }
-.dm-try-t {
-  flex: 1;
-  min-width: 0;
+.dm-says button:active {
+  transform: scale(0.95);
+}
+
+/* 家里今天 */
+.dm-today {
+  margin-top: 22px;
+  padding: 0 16px;
+}
+.dm-today header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 4px 12px;
+}
+.dm-today h2 {
+  font-size: calc(19px * var(--s));
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.dm-today header span {
+  font-size: calc(13px * var(--s));
+  color: var(--l3);
+}
+.dm-bento {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.dm-bx {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 15px 16px 16px !important;
+  border-radius: 22px;
+  text-align: left;
+  background: #fff !important;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.05),
+    0 1px 2px rgba(0, 0, 0, 0.03),
+    0 12px 28px -18px rgba(30, 50, 120, 0.25);
+  animation: dm-rise 0.5s var(--spring) both;
+  transition: transform 0.15s ease-out;
 }
-.dm-try-c b {
-  font-size: calc(15px * var(--s));
+button.dm-bx:active {
+  transform: scale(0.97);
+}
+.dm-bx.wide {
+  grid-column: 1 / -1;
+}
+.dm-bx:nth-child(2) {
+  animation-delay: 0.04s;
+}
+.dm-bx:nth-child(3) {
+  animation-delay: 0.08s;
+}
+.dm-bx:nth-child(4) {
+  animation-delay: 0.12s;
+}
+.dm-bx-h {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: calc(13px * var(--s));
   font-weight: 600;
+  color: var(--l2);
 }
-.dm-try-c small {
-  font-size: calc(12px * var(--s));
+.dm-bx-h svg {
+  color: var(--c);
+}
+.dm-bx-h .dm-bx-go {
+  margin-left: auto;
+  color: var(--l3);
+}
+.dm-bx-n {
+  margin-top: 12px;
+  font-size: calc(30px * var(--s));
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--c, var(--l1));
+  font-variant-numeric: tabular-nums;
+}
+.dm-bx-n small {
+  margin-left: 3px;
+  font-size: calc(14px * var(--s));
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--l1);
+}
+.dm-bx-n.calm {
+  font-size: calc(20px * var(--s));
+  line-height: 30px;
+  color: var(--l1);
+}
+.dm-bx-s {
+  margin-top: 8px;
+  max-width: 100%;
+  font-size: calc(12.5px * var(--s));
   color: var(--l2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.dm-bx-s em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--l1);
+  font-variant-numeric: tabular-nums;
+}
+/* 相册：左边张数、谁在传，右边最近三张叠着摆 */
+.dm-bx-album {
+  --c: #ef6c9c;
+}
+.dm-bx-album-row {
+  align-self: stretch;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dm-bx-album-tx {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.dm-bx-thumbs {
+  flex: none;
+  display: flex;
+  margin-top: 10px;
+}
+.dm-bx-thumbs img {
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+  object-fit: cover;
+  background: var(--fill);
+  box-shadow:
+    0 0 0 2.5px #fff,
+    0 6px 14px -6px rgba(0, 0, 0, 0.35);
+  transform: rotate(calc((var(--i) - 1) * 6deg));
+}
+.dm-bx-thumbs img + img {
+  margin-left: -14px;
+}
+.dm-bx-thumbs img:nth-child(2) {
+  z-index: 1;
+  transform: translateY(-4px);
+}
+/* 社区通知活动：一行一条 */
+.dm-bx-news {
+  padding-bottom: 6px !important;
+}
+.dm-news {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  font-size: calc(15px * var(--s));
+  text-align: left;
+  border-bottom: 0.5px solid var(--line) !important;
+}
+.dm-bx-h + .dm-news {
+  margin-top: 6px;
+}
+.dm-news:last-child {
+  border-bottom: 0 !important;
+}
+.dm-news em {
+  flex: none;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 20px;
+  color: #c05600;
+  background: #fff1e3;
+}
+.dm-news em.act {
+  color: #1a8a43;
+  background: #e8f6ed;
+}
+.dm-news span {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dm-news svg {
+  flex: none;
+  color: var(--l3);
+}
+.dm-news:active span {
+  opacity: 0.6;
 }
 @keyframes dm-rise {
   from {
@@ -517,58 +692,10 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dm-halo,
-  .dm-stage-bot,
-  .dm-floor,
-  .dm-hi,
-  .dm-sub,
-  .dm-ask,
-  .dm-try h2,
-  .dm-try-c {
+  .dm-hero-bot,
+  .dm-bx {
     animation: none;
   }
-}
-
-/* 顶栏中间的通知：一条玻璃胶囊，夹在菜单和更多两个圆钮之间 */
-.dm-notice {
-  flex: 1;
-  min-width: 0;
-  height: 40px;
-  margin: 3px 10px 0;
-  padding: 0 8px 0 14px;
-  border-radius: 20px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: calc(14px * var(--s));
-  transition: transform 0.1s ease-out;
-}
-.dm-notice:active {
-  transform: scale(0.97);
-}
-.dm-notice svg {
-  flex: none;
-  color: var(--warn);
-}
-.dm-notice b {
-  flex: 1;
-  min-width: 0;
-  font-weight: 500;
-  text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.dm-notice span {
-  flex: none;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 11px;
-  font-size: 12px;
-  line-height: 22px;
-  color: var(--l2);
-  background: rgba(120, 120, 128, 0.12);
 }
 
 /* ---------- 列表行、对话气泡、选项卡片、按钮、确认卡片（D-139 时误删，D-141 原样放回） ---------- */
@@ -939,6 +1066,43 @@
   background: linear-gradient(rgba(255, 255, 255, 0), #fff 42%);
   z-index: -1;
   pointer-events: none;
+}
+/* 输入框上方的快捷按钮：横着滑，左右两头渐隐 */
+.dm-chips {
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px 10px;
+  padding: 2px 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+}
+.dm-chips::-webkit-scrollbar {
+  display: none;
+}
+.dm-chip {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 13px 0 11px;
+  border-radius: 17px;
+  background: #fff !important;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.14);
+  font-size: calc(14px * var(--s));
+  white-space: nowrap;
+  transition: transform 0.1s ease-out;
+}
+.dm-chip svg {
+  color: var(--l2);
+}
+.dm-chip:active {
+  transform: scale(0.95);
+  background: var(--fill) !important;
 }
 .dm-cb-dot {
   position: absolute;
