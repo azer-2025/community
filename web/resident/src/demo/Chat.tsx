@@ -234,7 +234,7 @@ function Welcome({ onStart, onSend }: { onStart: () => void; onSend: (text: stri
             <b>
               {greeting()}，{home.name}
             </b>
-            <span>我是澍智管家，就在咱们小区。家里的事，说一句就办好。</span>
+            <span>我是澍智管家，家里的事说一句就办好。</span>
           </span>
           <img className="dm-hero-bot" src={BUTLER} alt="" draggable={false} />
           <span className="dm-hero-inp">

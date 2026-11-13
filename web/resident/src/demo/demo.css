@@ -303,9 +303,12 @@
   padding-top: 4px;
 }
 /* 问候卡片：蓝色渐变，左边问候，右边管家形象（慢慢上下浮），底下一条白色输入条；整张卡片点了就开始聊 */
+/* 按钮默认把内容竖着居中，这里要从顶上排 */
 .dm-hero {
   position: relative;
-  display: block;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   flex: none;
   margin: 0 16px;
   height: calc(176px + 34px * var(--s));
