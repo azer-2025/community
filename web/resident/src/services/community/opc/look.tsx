@@ -1,7 +1,6 @@
 import {
   Cake,
   Camera,
-  Clock3,
   GraduationCap,
   HeartHandshake,
   type LucideIcon,
@@ -41,60 +40,61 @@ export function PinnedMark() {
   );
 }
 
-/** 手艺人卡片：分类色带 + 头像 + 招牌名 + 标签 + 拿手的活 + 帮过几次、有空的时间。推荐的带「推荐」角标 */
+/** 手艺人卡片：头像、招牌名（推荐的带小金标）、昵称和住哪、分类；简介、标签；分隔线下拿手的活和价钱，再一行帮过几次、有空的时间 */
 export function StudioCard({ s, i, onOpen }: { s: Studio; i: number; onOpen: () => void }) {
   const { icon: Icon, color } = lookOf(s.field);
   const top = s.services[0];
   return (
     <button
       type="button"
-      className={`op-studio${s.pinned ? ' pinned' : ''}`}
+      className="op-studio"
       style={{ ...tint(color), '--i': Math.min(i, 8) } as CSSProperties}
       onClick={onOpen}
     >
-      <div className="op-studio-band">
-        <span className="op-field">
+      <div className="op-studio-who">
+        <Avatar person={s.owner} size={48} />
+        <div>
+          <h3>
+            <span>{s.name}</span>
+            {s.pinned && (
+              <em className="op-studio-pin">
+                <Star size={10} strokeWidth={2.6} fill="currentColor" />
+                推荐
+              </em>
+            )}
+          </h3>
+          <small>
+            {s.owner.nickname} · {s.owner.where}
+          </small>
+        </div>
+        <span className="op-studio-field">
           <Icon size={13} strokeWidth={2.2} />
           {s.field_name}
         </span>
-        {s.pinned && <PinnedMark />}
-        <Icon className="op-studio-mark" size={58} strokeWidth={1.2} aria-hidden />
       </div>
-      <div className="op-studio-body">
-        <div className="op-studio-who">
-          <Avatar person={s.owner} size={40} />
-          <div>
-            <h3>{s.name}</h3>
-            <small>
-              {s.owner.nickname} · {s.owner.where}
-            </small>
-          </div>
+      <p className="op-studio-intro">{s.intro}</p>
+      {s.tags.length > 0 && (
+        <div className="op-studio-tags">
+          {s.tags.slice(0, 4).map((t) => (
+            <span key={t}>{t}</span>
+          ))}
         </div>
-        <p className="op-studio-intro">{s.intro}</p>
-        {s.tags.length > 0 && (
-          <div className="op-tags">
-            {s.tags.slice(0, 4).map((t) => (
-              <span key={t}>{t}</span>
-            ))}
-          </div>
-        )}
+      )}
+      <div className="op-studio-foot">
         {top && (
-          <div className="op-studio-top">
+          <div className="op-studio-svc">
             <span>{top.name}</span>
             {top.price && <b>{top.price}</b>}
           </div>
         )}
-        <div className="op-studio-foot">
+        <div className="op-studio-meta">
           <span>
             帮过 <b>{s.done}</b> 次
           </span>
           {s.available && (
             <>
               <i />
-              <span className="op-avail">
-                <Clock3 size={12} />
-                {s.available}
-              </span>
+              <span>{s.available}</span>
             </>
           )}
         </div>
