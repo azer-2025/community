@@ -15,7 +15,7 @@
   background: var(--bg);
 }
 
-/* ---------- 顶部四个入口（右边留出「我的社区」按钮的位置） ---------- */
+/* ---------- 顶部入口：右边是「我的社区」按钮，左右留一样宽，标签才在整屏正中 ---------- */
 .cm-hub-top {
   flex: none;
   position: relative;
@@ -23,7 +23,7 @@
   align-items: center;
   justify-content: center;
   height: 46px;
-  padding-right: 40px;
+  padding: 0 50px;
   background: rgba(255, 255, 255, 0.96);
   border-bottom: 1px solid var(--sep);
 }
