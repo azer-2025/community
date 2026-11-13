@@ -1353,7 +1353,7 @@
   position: absolute;
   left: 5px;
   top: 5px;
-  width: calc((100% - 10px) / 5);
+  width: calc((100% - 10px) / 4);
   height: 52px;
   border-radius: 26px;
   background: rgba(120, 120, 128, 0.13);
@@ -3851,7 +3851,7 @@ button.dm-lf-card:active {
   color: var(--l3);
 }
 
-/* ---------- 技能、社区 ---------- */
+/* ---------- 社区 ---------- */
 .dm-evs {
   display: flex;
   gap: 10px;
@@ -3913,188 +3913,6 @@ button.dm-lf-card:active {
   height: 52px;
   margin: 0 -16px;
   border-radius: 22px;
-}
-
-/* ---------- 技能：技能包卡片，开关 + 能这样问；第三方服务开之前在卡片里展开授权说明 ---------- */
-.dm-skh {
-  margin: 10px 16px 0;
-  padding: 18px 20px;
-  border-radius: 24px;
-  color: #fff;
-  background:
-    radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.22), transparent 60%),
-    linear-gradient(135deg, #2f7bff, #1f5fe0 55%, #4a4fd9);
-  box-shadow: 0 10px 28px rgba(31, 95, 224, 0.22);
-}
-.dm-skh-n {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-.dm-skh-n b {
-  font-size: calc(40px * var(--s));
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-  animation: dm-pop-n 0.4s var(--spring);
-}
-.dm-skh-n span {
-  font-size: calc(16px * var(--s));
-  font-weight: 500;
-}
-.dm-skh p {
-  margin: 6px 0 0;
-  font-size: calc(13.5px * var(--s));
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.82);
-}
-@keyframes dm-pop-n {
-  from {
-    transform: translateY(6px);
-    opacity: 0;
-  }
-}
-.dm-sks {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 0 16px;
-}
-.dm-sk {
-  border-radius: 20px;
-  background: #fff;
-  box-shadow:
-    0 0 0 0.5px rgba(0, 0, 0, 0.1),
-    0 4px 14px rgba(0, 0, 0, 0.04);
-  overflow: hidden;
-}
-.dm-sk-row {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 14px 0 14px;
-  text-align: left;
-}
-.dm-sk-i {
-  flex: none;
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: color-mix(in srgb, var(--c) 12%, #fff);
-  transition:
-    background 0.3s ease,
-    color 0.3s ease;
-}
-.dm-sk:not(.on) .dm-sk-i {
-  background: var(--fill2);
-  color: var(--l3);
-}
-.dm-sk:not(.on) .dm-sk-i svg {
-  fill: none;
-}
-.dm-sk-t {
-  flex: 1;
-  min-width: 0;
-}
-.dm-sk-t b {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: calc(16.5px * var(--s));
-  font-weight: 600;
-}
-.dm-sk-t em {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px 6px;
-  border-radius: 6px;
-  font-style: normal;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--link);
-  background: color-mix(in srgb, var(--link) 10%, #fff);
-}
-.dm-sk-t small {
-  display: block;
-  margin-top: 2px;
-  font-size: calc(13px * var(--s));
-  color: var(--l2);
-}
-.dm-sk-asks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 10px 14px 14px 72px;
-  transition: opacity 0.3s ease;
-}
-.dm-sk:not(.on) .dm-sk-asks {
-  opacity: 0.45;
-}
-.dm-sk-asks span {
-  padding: 3px 9px;
-  border-radius: 9px;
-  background: var(--fill2);
-  font-size: calc(12px * var(--s));
-  color: var(--l2);
-}
-/* 开了的第三方平台：怎么从平台导出账单、去导入（平台还没开放接口，D-225） */
-.dm-sk .dm-sk-how {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 14px 14px 72px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--fill2);
-}
-.dm-sk .dm-sk-how p {
-  flex: 1;
-  margin: 0;
-  font-size: calc(12.5px * var(--s));
-  line-height: 1.5;
-  color: var(--l2);
-}
-.dm-sk .dm-sk-how .dm-btn {
-  flex: none;
-}
-/* 授权说明：高度从 0 展开（grid 0fr → 1fr，不用量高度） */
-.dm-sk-auth {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 0.4s var(--spring);
-}
-.dm-sk.asking .dm-sk-auth {
-  grid-template-rows: 1fr;
-}
-.dm-sk-auth > div {
-  overflow: hidden;
-  min-height: 0;
-}
-.dm-sk-auth p {
-  margin: 0 14px 12px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--link) 7%, #fff);
-  font-size: calc(13.5px * var(--s));
-  line-height: 1.55;
-  color: var(--l1);
-}
-.dm-sk-auth p b {
-  font-weight: 600;
-}
-.dm-sk-auth .dm-two {
-  padding: 0 14px 14px;
-}
-.dm-sk-auth .dm-btn {
-  height: 42px;
-}
-.dm-sk-row:active .dm-sw {
-  transform: scale(0.94);
 }
 
 /* ---------- 我的：头像、四个数、积分卡（蓝） ---------- */

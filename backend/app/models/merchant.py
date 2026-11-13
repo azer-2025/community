@@ -31,8 +31,6 @@ class Merchant(Base):
     reviewed_by: Mapped[int | None] = mapped_column(ForeignKey("staff.id"))
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
-    # 店长在「技能」里的开关（rules/merchant.py 的 SKILLS），只存改过的，没存的按默认
-    skills: Mapped[dict[str, bool]] = mapped_column(JSON, default=dict)
     reviewer: Mapped[Staff | None] = relationship()
     stores: Mapped[list["MerchantStore"]] = relationship(back_populates="merchant", order_by="MerchantStore.id")
 

@@ -26,8 +26,6 @@ export interface Me {
     reject_reason: string;
     license_url: string | null;
     store_list: Store[];
-    /** 技能开关（店长在「技能」里改，整个商户一份） */
-    skills: Record<string, boolean>;
     created_at: string;
   };
 }
@@ -101,6 +99,3 @@ export type NotifyKey = 'orders' | 'reviews' | 'report' | 'review';
 export type NotifyState = Record<NotifyKey, boolean>;
 export const putNotify = (changes: Partial<NotifyState>) =>
   api<NotifyState>('/api/merchant/notify', { method: 'PUT', json: changes });
-/** 技能开关（「技能」）：只有店长能改；返回全部技能的开关 */
-export const putSkills = (changes: Record<string, boolean>) =>
-  api<Record<string, boolean>>('/api/merchant/skills', { method: 'PUT', json: changes });

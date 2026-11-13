@@ -1,19 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError } from '../api/client';
-import { putSkills } from '../api/merchant';
+import { getMenu, type MenuState, offKeys } from '../api/menu';
 import { actOrder, type Board, getBoard, type OrderAction, type ShopOrder } from '../api/shop';
 import { useSession } from '../session';
 import { useGlassPress } from './glass';
 import { HomeCtx, type HomeState } from './home';
 import Settings from './Settings';
 import Stack from './Stack';
-import type { SkillId, SkillState } from './skillset';
 import { ToastLayer, useToast } from './ui';
 import './app.css';
 
 /**
  * 登录后的外壳：整体布局照居民端演示页（web/resident/src/demo/）——首页是 AI 店长对话，左边抽屉放通知和常用应用，
- * 底部五个标签（首页、经营、技能、社区、我的），二级页从右边推进来。居民端的相册、绘画、报修、快递这些换成
+ * 底部四个标签（首页、经营、社区、我的），二级页从右边推进来。居民端的相册、绘画、报修、快递这些换成
  * 商户用的 AI 营销、接单、接单分析、经营报告、销售数据。pages/ 目录登记的页面（nav.ts）放进二级页。
  */
 
@@ -135,7 +134,16 @@ export default function Shell() {
   const [board, setBoard] = useState<Board | null>(null);
   const [boardError, setBoardError] = useState('');
   const [settings, setSettings] = useState(false);
-  const [skills, setSkills] = useState(() => me.merchant.skills as SkillState);
+  const [menu, setMenu] = useState<MenuState>(null);
+  // 服务菜单（D-139）：运营端按小区下发，没读出来不当成全开，页面上说原因、能重试
+  const reloadMenu = useCallback(() => {
+    setMenu(null);
+    getMenu().then(
+      (m) => setMenu({ off: offKeys(m) }),
+      (e: unknown) => setMenu({ error: e instanceof ApiError ? e.message : String(e) }),
+    );
+  }, []);
+  useEffect(reloadMenu, [reloadMenu]);
 
   // 今天的订单：打开时读一次，之后每 15 秒、切回这个页面时再读，居民新下的单不用刷新就能看到；读不出来在页面上显示原因
   const load = useCallback(
@@ -160,15 +168,6 @@ export default function Shell() {
     };
   }, [load]);
 
-  const setSkill = useCallback(async (id: SkillId, on: boolean) => {
-    setSkills((old) => ({ ...old, [id]: on }));
-    try {
-      setSkills((await putSkills({ [id]: on })) as SkillState);
-    } catch (e) {
-      setSkills((old) => ({ ...old, [id]: !on }));
-      throw e;
-    }
-  }, []);
   const act = useCallback(
     async (order: ShopOrder, action: OrderAction, reason = '') => {
       const next = await actOrder(order.id, action, reason);
@@ -187,11 +186,11 @@ export default function Shell() {
       board,
       boardError,
       act,
-      skills,
-      setSkill,
+      menu,
+      reloadMenu,
       openSettings: () => setSettings(true),
     }),
-    [me, shop, owner, board, boardError, act, skills, setSkill],
+    [me, shop, owner, board, boardError, act, menu, reloadMenu],
   );
 
   return (

@@ -1,6 +1,7 @@
-"""技能、通知开关存到中台（docs/rules/merchant.md「技能」「通知」）：店长开关技能，AI 店长不用关掉的；
-每个账号开关自己的通知，差评、日报、审核结果的短信按开关发。"""
+"""通知开关存到中台（docs/rules/merchant.md「通知」）：每个账号开关自己的通知，差评、日报、审核结果的短信按开关发。
+AI 店长按运营端下发的商户端服务用工具（D-139）：停发了就不用，运营端连不上明确报错。"""
 
+import httpx
 import pytest
 from community_fixtures import fake_storage
 from fastapi.testclient import TestClient
@@ -10,9 +11,10 @@ from test_shop_review_merge import BREAKFAST, OWNER, bill_review, linked, mercha
 from app import config
 from app.db import SessionLocal
 from app.main import app
-from app.models.merchant import MerchantLog, MerchantUser
+from app.models.merchant import MerchantUser
 from app.models.notify import NotifyMessage
-from app.rules.merchant import NOTIFY, SKILLS
+from app.rules.merchant import NOTIFY
+from app.services import operator
 
 SVC = {"Authorization": f"Bearer {config.SERVICE_TOKEN}"}
 
@@ -47,31 +49,35 @@ def sms_to(phone: str) -> list[NotifyMessage]:
 
 def test_defaults_in_me(c):
     me = c.get("/api/merchant/me", headers=merchant(OWNER)).json()
-    assert me["merchant"]["skills"] == {k: v[1] for k, v in SKILLS.items()}
+    assert "skills" not in me["merchant"]  # 商户端没有技能开关了（D-139）
     assert me["user"]["notify"] == dict.fromkeys(NOTIFY, True)
+    assert c.put("/api/merchant/skills", json={"reviews": False}, headers=merchant(OWNER)).status_code in (404, 405)
 
 
-def test_skill_off_stops_ai(c):
+def test_service_off_stops_ai(c, merchant_menu_off):
+    """运营端停发了「评价回复」：AI 店长查评价、拟回复都 403「社区还没开通」；商户端自己的点评页不受影响"""
     h = merchant(OWNER)
     url = f"/api/internal/shop/reviews?merchant_user_id={owner_id()}"
     assert c.get(url, headers=SVC).status_code == 200
-    try:
-        out = c.put("/api/merchant/skills", json={"reviews": False}, headers=h).json()
-        assert out["reviews"] is False and out["marketing"] is True
-        assert c.get("/api/merchant/me", headers=h).json()["merchant"]["skills"]["reviews"] is False, "换手机也一样"
-        r = c.get(url, headers=SVC)
-        assert r.status_code == 403 and "评价助手" in r.json()["detail"]
-        # 关了的技能只拦 AI 店长：商户端自己的「点评」照常能看
-        assert c.get("/api/merchant/shop/reviews", headers=h).status_code == 200
-        with SessionLocal() as db:
-            log = db.scalars(select(MerchantLog).where(MerchantLog.action == "skill_edit")).all()[-1]
-            assert log.detail == "评价助手关"
-        assert c.put("/api/merchant/skills", json={"nope": True}, headers=h).status_code == 400
-        clerk = clerk_of_breakfast()
-        assert c.put("/api/merchant/skills", json={"reviews": True}, headers=merchant(clerk.phone)).status_code == 403
-    finally:
-        c.put("/api/merchant/skills", json={"reviews": True}, headers=h)
+    merchant_menu_off.add("reviews")
+    r = c.get(url, headers=SVC)
+    assert r.status_code == 403 and r.json()["detail"] == "这个功能社区还没开通"
+    assert c.get("/api/merchant/shop/reviews", headers=h).status_code == 200
+    # 别的服务照常
+    assert c.get(f"/api/internal/shop/today?merchant_user_id={owner_id()}", headers=SVC).status_code == 200
+    merchant_menu_off.clear()
     assert c.get(url, headers=SVC).status_code == 200
+
+
+def test_operator_down_is_502(c, monkeypatch):
+    """运营端连不上：不当成全开，AI 店长调工具 502"""
+
+    def down(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("连不上", request=request)
+
+    monkeypatch.setattr(operator, "TRANSPORT", httpx.MockTransport(down))
+    r = c.get(f"/api/internal/shop/reviews?merchant_user_id={owner_id()}", headers=SVC)
+    assert r.status_code == 502
 
 
 def test_low_review_sms_follows_switches(c):

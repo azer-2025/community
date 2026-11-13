@@ -1,7 +1,7 @@
 import { ChevronLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-/** 标签页（经营、技能、数据、我的）和二级页共用的大标题 */
+/** 标签页（经营、社区、我的）和二级页共用的大标题 */
 export function LargeTitle({ title, right }: { title: string; right?: ReactNode }) {
   return (
     <div className="dm-lt">

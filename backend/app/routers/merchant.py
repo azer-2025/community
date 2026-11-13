@@ -22,7 +22,6 @@ from ..rules.merchant import (
     LOG_GROUPS,
     NAME_MAX,
     ROLES,
-    SKILLS,
     STATUS,
     credit_code_ok,
 )
@@ -30,7 +29,7 @@ from ..security import create_merchant_token
 from ..serial.merchant import me_out
 from ..services import merchant_log as log
 from ..services import phone_code
-from ..services.merchant import current_merchant_user, require_merchant, set_notify, set_skills
+from ..services.merchant import current_merchant_user, require_merchant, set_notify
 from ..services.shop import HOURS
 from ..services.storage import finish_upload, start_upload
 from ..storage import client as storage
@@ -411,19 +410,7 @@ def logs(
     }
 
 
-# ---------- 技能、通知开关（docs/rules/merchant.md「技能」「通知」） ----------
-
-
-@router.put("/skills")
-def put_skills(body: dict[str, bool], user: MerchantUser = Depends(owner), db: Session = Depends(get_db)):
-    """店长开关技能（只传改的那几个）。返回全部技能的开关。"""
-    before = dict(user.merchant.skills)
-    skills = set_skills(user.merchant, body)
-    changed = [f"{SKILLS[k][0]}{'开' if v else '关'}" for k, v in body.items() if before.get(k) != v]
-    if changed:
-        log.add(db, user, "skill_edit", "技能", "、".join(changed))
-    db.commit()
-    return skills
+# ---------- 通知开关（docs/rules/merchant.md「通知」） ----------
 
 
 @router.put("/notify")

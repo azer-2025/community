@@ -19,6 +19,7 @@ import {
   UsersRound,
 } from 'lucide-react';
 import { type CSSProperties, createContext, type ReactNode, useCallback, useContext, useRef, useState } from 'react';
+import { type MenuState, menuShows } from '../api/menu';
 import type { Role } from '../api/merchant';
 
 /** 图标颜色：iOS 系统色，和居民端一样。只给功能入口上色，底部菜单和操作按钮保持黑白 */
@@ -151,11 +152,16 @@ export const BIZ_GROUPS: BizGroup[] = [
   },
 ];
 
-/** 这个角色能看到的功能（店员看不到只给店长的）；off 是运营端停发的服务 key，入口不显示，整组都停发了组也不显示 */
-export const bizFor = (role: Role, off: ReadonlySet<string> = new Set()): BizGroup[] =>
+/**
+ * 这个角色能看到的功能（店员看不到只给店长的），按运营端下发的服务菜单过滤（D-139）：停发的入口不显示，整组都停发了组也不显示；
+ * 菜单还没读到或没读出来时一项不给，由页面说原因、给重试，不当成全开。
+ */
+export const bizFor = (role: Role, menu: MenuState): BizGroup[] =>
   BIZ_GROUPS.map((g) => ({
     ...g,
-    items: g.items.filter((s) => (role === 'owner' || !s.owner) && !(s.key && off.has(s.key))),
+    items: g.items.filter(
+      (s) => (role === 'owner' || !s.owner) && (s.key ? menuShows(menu, s.key) : !!menu && 'off' in menu),
+    ),
   })).filter((g) => g.items.length > 0);
 
 /** 轻提示：还没接的按钮点了说清楚，不装作成功 */

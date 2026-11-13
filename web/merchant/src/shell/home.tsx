@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
+import type { MenuState } from '../api/menu';
 import type { Me } from '../api/merchant';
 import type { Board, OrderAction, ShopOrder } from '../api/shop';
-import type { SkillId, SkillState } from './skillset';
 
 export interface HomeState {
   me: Me;
@@ -14,10 +14,10 @@ export interface HomeState {
   boardError: string;
   /** 接单、备好、完成、取消；成功后列表里那一单换成接口返回的样子，失败抛出 ApiError */
   act: (order: ShopOrder, action: OrderAction, reason?: string) => Promise<ShopOrder>;
-  /** 技能包开关（技能页改，首页快捷按钮按它显示；存在中台，只有店长能改） */
-  skills: SkillState;
-  /** 改一个技能：先在页面上改，中台没存上就改回去并抛出 ApiError */
-  setSkill: (id: SkillId, on: boolean) => Promise<void>;
+  /** 运营端下发的商户端服务菜单（D-139）：经营页、抽屉常用应用、我的、首页快捷按钮都按它显示 */
+  menu: MenuState;
+  /** 菜单没读出来时重试 */
+  reloadMenu: () => void;
   openSettings: () => void;
 }
 

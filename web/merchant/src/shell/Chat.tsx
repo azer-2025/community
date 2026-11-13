@@ -1,6 +1,5 @@
 import {
   ArrowUp,
-  AtSign,
   AudioLines,
   Box,
   Camera,
@@ -36,7 +35,7 @@ import { type ReactNode, type PointerEvent as RPointerEvent, useEffect, useRef, 
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
 import { actContent } from '../api/marketing';
-import { useMenuOff } from '../api/menu';
+import { menuShows } from '../api/menu';
 import {
   chat,
   chatFeedback,
@@ -189,7 +188,7 @@ export default function Chat() {
     );
   };
 
-  // 从「技能」「数据」页点进来：替店长把那句话说出去，再把路由 state 清掉（刷新、返回不会再说一遍）
+  // 从「社区」点评、「接单分析」点进来：替店长把那句话说出去，再把路由 state 清掉（刷新、返回不会再说一遍）
   const say = (location.state as { say?: string } | null)?.say;
   // biome-ignore lint/correctness/useExhaustiveDependencies: 只在带着 say 进来时说一次，send 每次渲染都是新的
   useEffect(() => {
@@ -721,7 +720,7 @@ function Composer({
   const [text, setText] = useState('');
   const toast = useToast();
   const nav = useNavigate();
-  const { skills, owner, me } = useHome();
+  const { menu, owner, me } = useHome();
   const recorder = useRecorder();
   /** 录完在等转文字：input 填进输入框，talk 说完直接发、答复念出来 */
   const [hearing, setHearing] = useState<'input' | 'talk' | null>(null);
@@ -730,8 +729,8 @@ function Composer({
   const photo = useRef<HTMLInputElement>(null);
   const stores = me.merchant.store_list;
   const current = stores.find((s) => s.id === storeId);
-  /** 关掉的技能不出快捷按钮；店员没有营销 */
-  const chips = SUGGESTIONS.filter((q) => skills[q.skill] && (owner || q.skill !== 'marketing'));
+  /** 运营端停发的服务不出快捷按钮，菜单没读出来先都不出（D-139）；店员没有营销 */
+  const chips = SUGGESTIONS.filter((q) => menuShows(menu, q.key) && (owner || q.key !== 'marketing'));
   const waiting = attach !== null && attach.note === null;
   const submit = () => {
     if (!text.trim() || waiting) return;
@@ -794,7 +793,6 @@ function Composer({
       label: '导入报表',
       act: () => (owner ? go('/sales') : toast('导入报表要店长来做')),
     },
-    { icon: <AtSign size={22} />, label: '技能', act: () => go('/skills') },
   ];
   const recording = recorder.state === 'rec';
 
@@ -1178,7 +1176,7 @@ interface Contents {
 
 function DrawerBody({ open, close }: { open: boolean; close: () => void }) {
   const nav = useNavigate();
-  const { me, shop, owner, board, boardError, openSettings } = useHome();
+  const { me, shop, owner, board, boardError, openSettings, menu, reloadMenu } = useHome();
   const [drafts, setDrafts] = useState<number | { error: string } | null>(null);
   const [pushed, setPushed] = useState<Pushed[] | { error: string } | null>(null);
   const [staff, setStaff] = useState<StaffNotice[] | { error: string } | null>(null);
@@ -1286,8 +1284,7 @@ function DrawerBody({ open, close }: { open: boolean; close: () => void }) {
       sub: drafts.error,
     });
 
-  const { off } = useMenuOff();
-  const pinned = bizFor(me.user.role, off).flatMap((g) => g.items.filter((s) => s.pin));
+  const pinned = bizFor(me.user.role, menu).flatMap((g) => g.items.filter((s) => s.pin));
 
   return (
     <div className="dm-dbody">
@@ -1322,6 +1319,15 @@ function DrawerBody({ open, close }: { open: boolean; close: () => void }) {
       <div className="dm-dg">
         <b>常用应用</b>
       </div>
+      {menu && 'error' in menu && (
+        <p className="dm-dempty">
+          功能清单没读出来：{menu.error}{' '}
+          <button className="dm-link" onClick={reloadMenu}>
+            重试
+          </button>
+        </p>
+      )}
+      {!menu && <p className="dm-dempty">正在读功能清单…</p>}
       {pinned.map((s) => (
         <button key={s.name} className="dm-da" onClick={() => s.to && go(s.to)}>
           <span className="dm-c" style={tone(s.color)}>

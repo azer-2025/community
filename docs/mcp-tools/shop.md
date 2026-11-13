@@ -2,7 +2,7 @@
 
 商户端首页「AI 店长」对话里的店长智能体（`agents/shop-manager/`，B4-49）用它查经营数据（B4-50，D-216）、查评价和商品，写评价回复、营销文案、店内通知的草稿（D-217）。写类工具只写草稿：商户在商户端点确认才发给居民、发给店员，智能体没有能直接发出去的工具。
 
-身份：商户端调对话接口时带商户令牌，网关从商户令牌解析出商户账号，放进上下文的 `merchant_user_id`（D-216）。工具只按上下文里的商户账号查：店长看全部门店，店员只看自己门店；店员只能用 `sales_summary`、`today_orders`、`my_stores`、`product_info`、`list_reviews`、`list_coupons`、`booking_today`（自己门店的），其余的返回 `forbidden`（B4-51）。店长在商户端「技能」里关掉的技能，对应的工具也返回 `forbidden`，原因里写着关了哪个技能（D-225，`docs/rules/merchant.md`「技能」）：报告助手管 `sales_summary`，接单助手管 `today_orders`、`booking_today`，数据分析管 `product_ranking`、`staffing_advice`，补货助手管 `restock_advice`，评价助手管 `list_reviews`、`draft_review_reply`，营销助手管 `draft_marketing`、`revise_marketing`、`list_coupons`。没有商户账号（居民对话、没带商户令牌）一律返回 `no_merchant`。参数里的 `merchant_user_id`、`merchant_id` 网关一律丢掉。
+身份：商户端调对话接口时带商户令牌，网关从商户令牌解析出商户账号，放进上下文的 `merchant_user_id`（D-216）。工具只按上下文里的商户账号查：店长看全部门店，店员只看自己门店；店员只能用 `sales_summary`、`today_orders`、`my_stores`、`product_info`、`list_reviews`、`list_coupons`、`booking_today`（自己门店的），其余的返回 `forbidden`（B4-51）。社区运营在运营端「服务分发」里给商户端停发的服务，对应的工具也返回 `forbidden`，原因是「这个功能社区还没开通」；运营端连不上返回 `unavailable`，不当成全开（D-139，`docs/rules/merchant.md`「服务开关」）：`sales_summary` 看经营报告 `biz_report`，`today_orders` 看接单管理 `orders`，`booking_today` 看预约排号 `booking`，`product_ranking` 看接单分析 `analysis`，`staffing_advice` 看排班 `staffing`，`restock_advice` 看补货建议 `restock`，`list_reviews`、`draft_review_reply` 看评价回复 `reviews`，`draft_marketing`、`revise_marketing` 看 AI 营销 `marketing`，`list_coupons` 看优惠券 `coupons`。没有商户账号（居民对话、没带商户令牌）一律返回 `no_merchant`。参数里的 `merchant_user_id`、`merchant_id` 网关一律丢掉。
 
 | 工具 | 参数 | 返回 | 风险 |
 |---|---|---|---|

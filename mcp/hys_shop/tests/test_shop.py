@@ -6,6 +6,7 @@
 
 from collections.abc import Iterator
 
+import httpx
 import pytest
 from sqlalchemy import select
 
@@ -17,6 +18,34 @@ from hys_shop.server import server
 pytestmark = pytest.mark.anyio
 
 OWNER_ONLY = ("product_ranking", "restock_advice", "staffing_advice")
+# 运营端「服务分发」停发的商户端服务（D-139）：中台调工具前问运营端，这里假一个运营端，默认全开
+MENU_OFF: set[str] = set()
+MERCHANT_KEYS = (
+    "marketing",
+    "coupons",
+    "orders",
+    "reviews",
+    "booking",
+    "analysis",
+    "biz_report",
+    "restock",
+    "staffing",
+)
+
+
+@pytest.fixture(autouse=True)
+def operator_menu(backend, monkeypatch):
+    from app.services import operator
+
+    def fake(request: httpx.Request) -> httpx.Response:
+        if request.url.path != "/api/open/menu":
+            raise httpx.ConnectError("测试里没有运营端", request=request)
+        items = [{"key": k, "on": k not in MENU_OFF} for k in MERCHANT_KEYS]
+        return httpx.Response(200, json={"app": "merchant", "community": "澍园小区", "items": items})
+
+    monkeypatch.setattr(operator, "TRANSPORT", httpx.MockTransport(fake))
+    yield
+    MENU_OFF.clear()
 
 
 def account(backend, phone: str):
@@ -207,8 +236,8 @@ async def test_eval_tools_same_as_real(backend):
     assert await schemas(fake) == await schemas(server)
 
 
-async def test_coupons_booking_and_skills(backend):
-    """D-225：优惠券、今天的预约排号，店长、店员都能查（店员只有自己门店的）；店长在「技能」里关了就 forbidden。"""
+async def test_coupons_booking_and_menu(backend, monkeypatch):
+    """D-225：优惠券、今天的预约排号，店长、店员都能查（店员只有自己门店的）；运营端停发了就 forbidden（D-139）。"""
     owner, clerk = account(backend, "13900000201"), account(backend, "13900000202")
     coupons = assert_ok(await call(server, "list_coupons", identity=who(owner)))
     assert "items" in coupons and all("total" in c and "claimed" in c for c in coupons["items"])
@@ -219,16 +248,19 @@ async def test_coupons_booking_and_skills(backend):
     only = assert_ok(await call(server, "booking_today", identity=who(clerk)))
     assert [s["store_id"] for s in only["stores"]] == [clerk.store_id]
 
-    m = owner.merchant
-    m.skills = {**m.skills, "marketing": False, "orders": False}
-    backend.db.commit()
-    try:
-        for tool in ("list_coupons", "booking_today", "today_orders"):
-            got = assert_error(await call(server, tool, identity=who(owner)), "forbidden")
-            assert "技能" in got["message"]
-    finally:
-        m.skills = {k: v for k, v in m.skills.items() if k not in ("marketing", "orders")}
-        backend.db.commit()
+    MENU_OFF.update({"coupons", "booking", "orders"})
+    for tool in ("list_coupons", "booking_today", "today_orders"):
+        got = assert_error(await call(server, tool, identity=who(owner)), "forbidden")
+        assert got["message"] == "这个功能社区还没开通"
+    assert_ok(await call(server, "sales_summary", identity=who(owner)))  # 别的照常
+
+    from app.services import operator
+
+    def down(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("连不上", request=request)
+
+    monkeypatch.setattr(operator, "TRANSPORT", httpx.MockTransport(down))
+    assert_error(await call(server, "list_reviews", identity=who(owner)), "unavailable")  # 运营端连不上不当成全开
 
 
 async def test_today_orders_by_store(backend):

@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from ..db import get_db
 from ..models.merchant import Merchant, MerchantStore, MerchantUser
 from ..models.staff import Staff
-from ..rules.merchant import NOTIFY, REASON_MAX, REVIEW, ROLES, SKILLS, STATUS
+from ..rules.merchant import NOTIFY, REASON_MAX, REVIEW, ROLES, STATUS
 from ..rules.shop import LOW_STARS, REVIEW_SOURCES
 from ..security import read_merchant_token
 from ..timeutil import utcnow
@@ -73,26 +73,7 @@ def require_merchant(*roles: str, usable: bool = True) -> Callable[..., Merchant
     return checker
 
 
-# ---------- 技能、通知开关（docs/rules/merchant.md「技能」「通知」） ----------
-
-
-def skills_of(m: Merchant) -> dict[str, bool]:
-    """全部技能的开关：店长改过的按改的，没改过的按默认。"""
-    return {k: bool(m.skills.get(k, default)) for k, (_, default, _) in SKILLS.items()}
-
-
-def set_skills(m: Merchant, changes: dict[str, bool]) -> dict[str, bool]:
-    unknown = [k for k in changes if k not in SKILLS]
-    if unknown:
-        raise HTTPException(400, f"没有这个技能：{'、'.join(unknown)}")
-    m.skills = {**m.skills, **{k: bool(v) for k, v in changes.items()}}  # 整个换掉，JSON 列才知道改了
-    return skills_of(m)
-
-
-def need_skill(user: MerchantUser, skill: str) -> None:
-    """AI 店长要用的技能店长关了：403，照实说是店长关的、在哪打开。"""
-    if not skills_of(user.merchant)[skill]:
-        raise HTTPException(403, f"店长在「技能」里关了{SKILLS[skill][0]}，要用先去打开")
+# ---------- 通知开关（docs/rules/merchant.md「通知」） ----------
 
 
 def notify_of(u: MerchantUser) -> dict[str, bool]:

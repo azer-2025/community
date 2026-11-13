@@ -91,6 +91,7 @@ from ..serial.shop import (
 from ..services import (
     community,
     marketing,
+    menu,
     nearby,
     photos,
     shop,
@@ -102,7 +103,6 @@ from ..services import (
     shop_report,
     shop_review,
 )
-from ..services import merchant as merchant_svc
 from ..services import merchant_log as log
 from ..services.merchant import require_merchant
 from ..services.storage import start_upload
@@ -1150,9 +1150,9 @@ def merchant_user(db: Session, merchant_user_id: int) -> MerchantUser:
     return user
 
 
-def skilled(user: MerchantUser, skill: str) -> MerchantUser:
-    """店长在「技能」里关了的，AI 店长不用（docs/rules/merchant.md「技能」）。"""
-    merchant_svc.need_skill(user, skill)
+def opened(user: MerchantUser, key: str) -> MerchantUser:
+    """工具对应的商户端服务运营端停发了，AI 店长不用（D-139，services/menu.py）；运营端连不上 502。"""
+    menu.need_merchant_service(key)
     return user
 
 
@@ -1170,24 +1170,24 @@ def internal_report(
     store_id: int | None = None,
     db: Session = Depends(get_db),
 ):
-    return _report(db, skilled(merchant_user(db, merchant_user_id), "report"), kind, day, store_id)
+    return _report(db, opened(merchant_user(db, merchant_user_id), "biz_report"), kind, day, store_id)
 
 
 @internal.get("/products")
 def internal_products(merchant_user_id: int, store_id: int | None = None, db: Session = Depends(get_db)):
-    user = skilled(owner_only(merchant_user(db, merchant_user_id)), "analysis")
+    user = opened(owner_only(merchant_user(db, merchant_user_id)), "analysis")
     return shop_report.hot_slow(db, [s.id for s in _stores(user, store_id)])
 
 
 @internal.get("/restock")
 def internal_restock(merchant_user_id: int, store_id: int | None = None, db: Session = Depends(get_db)):
-    user = skilled(owner_only(merchant_user(db, merchant_user_id)), "stock")
+    user = opened(owner_only(merchant_user(db, merchant_user_id)), "restock")
     return shop_report.restock(db, _stores(user, store_id))
 
 
 @internal.get("/staffing")
 def internal_staffing(merchant_user_id: int, store_id: int | None = None, db: Session = Depends(get_db)):
-    user = skilled(owner_only(merchant_user(db, merchant_user_id)), "analysis")
+    user = opened(owner_only(merchant_user(db, merchant_user_id)), "staffing")
     return [
         {**s, "text": shop_report.staffing_text(s)}
         for s in (shop_report.staffing(db, x) for x in _stores(user, store_id))
@@ -1197,7 +1197,7 @@ def internal_staffing(merchant_user_id: int, store_id: int | None = None, db: Se
 @internal.get("/today")
 def internal_today(merchant_user_id: int, store_id: int | None = None, db: Session = Depends(get_db)):
     """今天的订单汇总和进行中的单（和商户端接单管理看到的一样）；store_id 只看这一家门店，不填是能看的全部门店。"""
-    user = skilled(merchant_user(db, merchant_user_id), "orders")
+    user = opened(merchant_user(db, merchant_user_id), "orders")
     data = shop.board(db, [s.id for s in _stores(user, store_id)])
     open_orders = [order_for_merchant(o) for o in data["orders"] if o.status in ORDER_OPEN]
     return {"day": cn_today().isoformat(), "stats": data["stats"], "open": open_orders, "week": data["week"]}
@@ -1223,7 +1223,7 @@ def internal_reviews(
     store_id: int | None = None,
     db: Session = Depends(get_db),
 ):
-    return _reviews(db, skilled(merchant_user(db, merchant_user_id), "reviews"), store_id, stars_max, unreplied)
+    return _reviews(db, opened(merchant_user(db, merchant_user_id), "reviews"), store_id, stars_max, unreplied)
 
 
 @internal.get("/goods")
@@ -1237,7 +1237,7 @@ def internal_goods(
 @internal.get("/my-coupons")
 def internal_my_coupons(merchant_user_id: int, db: Session = Depends(get_db)):
     """本商户发的券（D-225，和商户端「优惠券」一样；店员只看自己门店的和发给全部门店的）。"""
-    user = skilled(merchant_user(db, merchant_user_id), "marketing")
+    user = opened(merchant_user(db, merchant_user_id), "coupons")
     rows = shop_coupon.of_merchant(db, user.merchant_id)
     if user.store_id:
         rows = [c for c in rows if c.store_id in (None, user.store_id)]
@@ -1247,7 +1247,7 @@ def internal_my_coupons(merchant_user_id: int, db: Session = Depends(get_db)):
 @internal.get("/booking-today")
 def internal_booking_today(merchant_user_id: int, store_id: int | None = None, db: Session = Depends(get_db)):
     """今天的排号和预约（D-225）：每家门店开没开、排队的号、今天约的时段和谁到了。"""
-    user = skilled(merchant_user(db, merchant_user_id), "orders")
+    user = opened(merchant_user(db, merchant_user_id), "booking")
     today = cn_today()
     out = []
     for store in _stores(user, store_id):
@@ -1271,7 +1271,7 @@ class DraftIn(BaseModel):
 
 @internal.post("/reviews/{source}/{review_id}/draft")
 def internal_review_draft(source: str, review_id: int, body: DraftIn, db: Session = Depends(get_db)):
-    user = skilled(owner_only(merchant_user(db, body.merchant_user_id)), "reviews")
+    user = opened(owner_only(merchant_user(db, body.merchant_user_id)), "reviews")
     r = _review(db, user, source, review_id)
     shop_review.set_draft(r, body.text)
     db.commit()
@@ -1289,7 +1289,7 @@ class MarketingDraftIn(BaseModel):
 @internal.post("/marketing-draft")
 async def internal_marketing_draft(body: MarketingDraftIn, db: Session = Depends(get_db)):
     """按营销文案智能体写一稿，存成营销内容的草稿（和「AI 营销」页生成的一样）。"""
-    user = skilled(owner_only(merchant_user(db, body.merchant_user_id)), "marketing")
+    user = opened(owner_only(merchant_user(db, body.merchant_user_id)), "marketing")
     if body.channel not in CHANNELS:
         raise HTTPException(400, f"渠道只有：{'、'.join(CHANNELS)}")
     if not body.promo.strip():
@@ -1312,7 +1312,7 @@ async def internal_marketing_draft(body: MarketingDraftIn, db: Session = Depends
 
 @internal.post("/marketing/{content_id}/revise")
 def internal_marketing_revise(content_id: int, body: DraftIn, db: Session = Depends(get_db)):
-    user = skilled(owner_only(merchant_user(db, body.merchant_user_id)), "marketing")
+    user = opened(owner_only(merchant_user(db, body.merchant_user_id)), "marketing")
     c = db.get(MarketingContent, content_id)
     if not c or c.merchant_id != user.merchant_id:
         raise HTTPException(404, "没有这条营销内容")
