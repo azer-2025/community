@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { getMenu, offKeys } from '../api/menu';
 import { type DemoHome, demoApi, LOGIN_URL } from './api';
@@ -20,7 +21,7 @@ interface HomeState {
   /** 大字模式：整页字号放大（演示「按画像给老人大字」） */
   big: boolean;
   setBig: (v: boolean) => void;
-  /** 打开设置面板（我的、抽屉底部的齿轮） */
+  /** 打开设置面板（「我的」页的齿轮；全局侧边栏的齿轮走地址里的 settings，见下面） */
   openSettings: () => void;
   /** 运营后台下发的服务菜单（D-139）：服务页、首页常用服务、抽屉常用应用、快捷按钮都按它显示 */
   menu: MenuState;
@@ -129,6 +130,15 @@ export default function DemoApp() {
   const [settings, setSettings] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [big, setBig] = useState(false);
+  // 全局侧边栏底部的齿轮（shell/drawer）：跳到「我的」并带上 settings，这里打开设置面板
+  const location = useLocation();
+  const nav = useNavigate();
+  const wantSettings = (location.state as { settings?: boolean } | null)?.settings === true;
+  useEffect(() => {
+    if (!wantSettings) return;
+    setSettings(true);
+    nav(location.pathname, { replace: true, state: null });
+  }, [wantSettings, location.pathname, nav]);
   const [menu, setMenu] = useState<MenuState>(null);
   const reloadMenu = useCallback(() => {
     setMenu(null);

@@ -1,8 +1,9 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { PageLoading, ToastHost } from './components';
+import { ToastHost } from './components';
 import DemoSkeleton from './demo/Skeleton';
 import { SERVICES } from './services';
+import { DrawerProvider } from './shell/drawer/Drawer';
 import ServiceHost from './shell/ServiceHost';
 import { NotForKids, SessionProvider, useSession } from './shell/session';
 
@@ -28,33 +29,35 @@ export default function App() {
   return (
     <SessionProvider>
       <ToastHost>
-        <Routes>
-          <Route index element={<Landing />} />
-          {SERVICES.map((s) => (
-            <Route key={s.dir} path={`s/${s.dir}/*`} element={<ServiceHost service={s} />} />
-          ))}
-          <Route
-            path="demo/*"
-            element={
-              <NotForKids>
-                <Suspense fallback={<DemoSkeleton />}>
-                  <Demo />
-                </Suspense>
-              </NotForKids>
-            }
-          />
-          {UiKit && (
+        <DrawerProvider>
+          <Routes>
+            <Route index element={<Landing />} />
+            {SERVICES.map((s) => (
+              <Route key={s.dir} path={`s/${s.dir}/*`} element={<ServiceHost service={s} />} />
+            ))}
             <Route
-              path="ui"
+              path="demo/*"
               element={
-                <Suspense fallback={<PageLoading />}>
-                  <UiKit />
-                </Suspense>
+                <NotForKids>
+                  <Suspense fallback={<DemoSkeleton />}>
+                    <Demo />
+                  </Suspense>
+                </NotForKids>
               }
             />
-          )}
-          <Route path="*" element={<Landing />} />
-        </Routes>
+            {UiKit && (
+              <Route
+                path="ui"
+                element={
+                  <Suspense fallback={null}>
+                    <UiKit />
+                  </Suspense>
+                }
+              />
+            )}
+            <Route path="*" element={<Landing />} />
+          </Routes>
+        </DrawerProvider>
       </ToastHost>
     </SessionProvider>
   );

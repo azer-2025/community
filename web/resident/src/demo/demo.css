@@ -101,39 +101,6 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
-/* ---------- 抽屉外框：抽屉在下，对话页在上，拉开时对话页右移缩小 ---------- */
-.dm-frame {
-  position: absolute;
-  inset: 0;
-  background: #fff;
-  touch-action: pan-y;
-}
-.dm-drawer {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  background: #fff;
-  will-change: transform;
-}
-.dm-main {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  background: #fff;
-  transform-origin: 0 50%;
-  will-change: transform;
-}
-.dm-main.pushed {
-  box-shadow: -6px 0 30px rgba(0, 0, 0, 0.12);
-}
-.dm-main-cover {
-  position: absolute;
-  inset: 0;
-  z-index: 100;
-  background: rgba(0, 0, 0, 0.06);
-}
-
 /* ---------- 导航栈（Stack.tsx）：对话页在底，服务/工单/我的从右边推进来 ---------- */
 .dm-base,
 .dm-layer {
@@ -144,6 +111,8 @@
 }
 .dm-base {
   transition: transform 0.5s var(--spring);
+  /* 对话页里的顶栏、输入框各有 z-index，关在这一层里，不压到推进来的标签页、二级页上面 */
+  isolation: isolate;
 }
 .dm-base-dim {
   position: absolute;
@@ -1233,174 +1202,6 @@
   justify-content: center;
 }
 
-/* 抽屉内容 */
-.dm-dbody {
-  height: 100%;
-  overflow-y: auto;
-  padding-top: calc(var(--top) + 10px);
-  position: relative;
-  scrollbar-width: none;
-}
-.dm-dbody::-webkit-scrollbar {
-  display: none;
-}
-.dm-srch {
-  margin: 0 16px;
-  height: 40px;
-  border-radius: 12px;
-  background: rgba(120, 120, 128, 0.12);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 10px;
-  color: var(--l2);
-  font-size: calc(16px * var(--s));
-}
-.dm-nv {
-  width: calc(100% - 16px);
-  margin: 12px 8px 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 48px;
-  padding: 0 12px;
-  border-radius: 14px;
-  font-size: calc(16px * var(--s));
-  font-weight: 500;
-  text-align: left;
-}
-.dm-nv.on {
-  background: var(--fill);
-}
-.dm-nv-i {
-  font-size: 18px;
-}
-.dm-dg {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin: 18px 22px 8px;
-}
-.dm-dg b {
-  font-size: calc(15px * var(--s));
-  font-weight: 600;
-}
-.dm-dg span {
-  font-size: 12px;
-  color: var(--l3);
-}
-.dm-dempty {
-  margin: 0 22px;
-  font-size: calc(14px * var(--s));
-  color: var(--l3);
-}
-/* 通知：图标 + 两行字，像 ChatGPT 抽屉里的列表，不加底色块 */
-.dm-dn {
-  width: calc(100% - 16px);
-  margin: 0 8px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  padding: 8px 14px;
-  border-radius: 14px;
-  text-align: left;
-}
-.dm-dn-i {
-  flex: none;
-  display: flex;
-  color: var(--l1);
-}
-.dm-dn-t {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.dm-dn-t b,
-.dm-dn-t small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.dm-dn-t b {
-  font-size: calc(15.5px * var(--s));
-  font-weight: 500;
-}
-.dm-dn-t small {
-  margin-top: 2px;
-  font-size: calc(12.5px * var(--s));
-  color: var(--l2);
-}
-.dm-dn:disabled {
-  color: inherit;
-}
-/* 常用应用：一行一个，彩色线框图标 */
-.dm-da {
-  width: calc(100% - 16px);
-  margin: 0 8px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  height: 46px;
-  padding: 0 14px;
-  border-radius: 14px;
-  font-size: calc(15.5px * var(--s));
-  text-align: left;
-}
-.dm-da > span {
-  display: flex;
-}
-.dm-da .dm-chev {
-  margin-left: auto;
-}
-.dm-dn:not(:disabled):active,
-.dm-da:active {
-  background: var(--fill);
-}
-.dm-dpad {
-  height: 24px;
-}
-.dm-dfoot {
-  position: sticky;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 26px 16px calc(var(--bottom) + 14px);
-  background: linear-gradient(rgba(255, 255, 255, 0), #fff 36%);
-}
-.dm-who {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  text-align: left;
-  min-width: 0;
-}
-.dm-who b {
-  display: block;
-  font-size: calc(15px * var(--s));
-  font-weight: 600;
-}
-.dm-who small {
-  display: block;
-  font-size: 12px;
-  color: var(--l2);
-}
-.dm-av {
-  width: 38px;
-  height: 38px;
-  border-radius: 19px;
-  background: #e5e5ea;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 600;
-  font-size: 15px;
-  flex: none;
-}
-
 /* ---------- 大标题页（服务 / 工单 / 我的）+ 浮动标签栏 ---------- */
 .dm-pscroll {
   position: absolute;
@@ -1468,28 +1269,13 @@
 .dm-tab.on {
   font-weight: 600;
 }
-/* 管家页上：跟着抽屉和对话页一起右移、变淡（--dm-dp 是抽屉拉开程度，Chat.tsx 的 DrawerFrame 写）；
-   键盘起来时收到屏幕下面，输入框贴着键盘 */
-.dm-tabs.home {
-  transform: translateX(calc(var(--dm-dp, 0) * var(--dm-dw, 0px)));
-  opacity: calc(1 - var(--dm-dp, 0));
-}
-:root.dm-ddrag .dm-tabs.home {
-  transition: none;
-}
+/* 管家页上：键盘起来时收到屏幕下面，输入框贴着键盘（全局侧边栏拉开时整页连菜单一起右移，不用单独处理） */
 :root.dm-kb .dm-tabs.home {
   transform: translateY(calc(100% + 20px));
   opacity: 0;
   pointer-events: none;
 }
-/* 管家页上：首页输入框收着（D-141），菜单下面也要这层白色渐隐，不然往上滚的内容从菜单底下透出来；
-   跟着抽屉拉开变淡、键盘起来时收掉（和 .dm-tabs.home 一样） */
-.dm-tabfade.home {
-  opacity: calc(1 - var(--dm-dp, 0));
-}
-:root.dm-ddrag .dm-tabfade.home {
-  transition: none;
-}
+/* 管家页上：首页输入框收着（D-141），菜单下面也要这层白色渐隐，不然往上滚的内容从菜单底下透出来；键盘起来时收掉 */
 :root.dm-kb .dm-tabfade.home {
   opacity: 0;
 }

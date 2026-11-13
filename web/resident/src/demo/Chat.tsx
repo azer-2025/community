@@ -12,8 +12,6 @@ import {
   HandCoins,
   Image as ImageIcon,
   Images,
-  Inbox,
-  LayoutGrid,
   Link,
   Megaphone,
   Menu,
@@ -23,14 +21,10 @@ import {
   Paperclip,
   Plus,
   RotateCcw,
-  Search,
-  Settings,
   Share,
-  ShoppingBasket,
   ThumbsDown,
   ThumbsUp,
   Users,
-  Wrench,
   X,
 } from 'lucide-react';
 import { type ReactNode, type RefObject, type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react';
@@ -38,12 +32,12 @@ import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { PhotoPicker, type PhotoPickerState, usePhotoPicker } from '../components';
-import { getInbox, type InboxPage } from '../services/inbox/api';
-import { type DemoTicket, demoApi, LIFE_ACTIVE, type LifeOrder } from './api';
+import { useDrawer } from '../shell/drawer/Drawer';
+import { type DemoTicket, demoApi } from './api';
 import { useHome } from './DemoApp';
 import { FeedbackSheet } from './Feedback';
 import { GREET, type OptionCard, REPAIR_DRAFT, type Reply, replyFor, SUGGESTIONS } from './script';
-import { BUTLER, greeting, initial, menuShows, pinnedServices, shortTime, TONE, tone, useToast } from './ui';
+import { BUTLER, greeting, menuShows, pinnedServices, shortTime, TONE, tone, useToast } from './ui';
 
 type Msg =
   | { id: number; role: 'me'; text: string; photo?: string }
@@ -64,7 +58,7 @@ const THINK_MS = 650;
 
 export default function Chat() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
-  const [drawer, setDrawer] = useState(false);
+  const drawer = useDrawer();
   const [plus, setPlus] = useState(false);
   const [more, setMore] = useState(false);
   const [share, setShare] = useState<string | null>(null);
@@ -153,57 +147,55 @@ export default function Chat() {
   const cancel = (id: number) => patch(id, (m) => (m.role === 'confirm' ? { ...m, state: 'cancelled' } : m));
 
   return (
-    <DrawerFrame open={drawer} setOpen={setDrawer}>
-      <div className="dm-page">
-        <div className="dm-edge" />
-        <div className="dm-top">
-          <button className="dm-cb dm-glass" aria-label="菜单" onClick={() => setDrawer(true)}>
-            <Menu size={22} strokeWidth={1.7} />
-            {todo && <span className="dm-cb-dot" />}
-          </button>
-          {msgs.length === 0 && home && home.notices.length > 0 && (
-            <NoticeBar notices={home.notices} open={() => setDrawer(true)} />
-          )}
-          <button className="dm-cb dm-glass" aria-label="更多" onClick={() => setMore((v) => !v)}>
-            <Ellipsis size={22} strokeWidth={1.7} />
-          </button>
-        </div>
-        <MoreMenu
-          open={more}
-          close={() => setMore(false)}
-          restart={() => {
-            setMsgs([]);
-            repairPhotos.clear();
-            setMore(false);
-          }}
-        />
-
-        <div className="dm-scroll" ref={scroller}>
-          {msgs.length === 0 ? (
-            <Welcome onStart={start} onSend={(t) => send(t)} />
-          ) : (
-            <div className="dm-msgs">
-              {msgs.map((m) => (
-                <Message
-                  key={m.id}
-                  m={m}
-                  onCard={onCard}
-                  photos={repairPhotos}
-                  onConfirm={confirm}
-                  onCancel={cancel}
-                  onShare={(text) => setShare(text)}
-                  onBad={(answer) => setBad({ question: questionBefore(msgs, m.id), answer })}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-
-        <Composer idle={msgs.length === 0} plus={plus} setPlus={setPlus} onSend={send} inputRef={input} />
-        {share !== null && <ShareSheet text={share} close={() => setShare(null)} />}
-        {bad && <FeedbackSheet question={bad.question} answer={bad.answer} onClose={() => setBad(null)} />}
+    <div className="dm-page">
+      <div className="dm-edge" />
+      <div className="dm-top">
+        <button className="dm-cb dm-glass" aria-label="菜单" onClick={drawer.open}>
+          <Menu size={22} strokeWidth={1.7} />
+          {todo && <span className="dm-cb-dot" />}
+        </button>
+        {msgs.length === 0 && home && home.notices.length > 0 && (
+          <NoticeBar notices={home.notices} open={drawer.open} />
+        )}
+        <button className="dm-cb dm-glass" aria-label="更多" onClick={() => setMore((v) => !v)}>
+          <Ellipsis size={22} strokeWidth={1.7} />
+        </button>
       </div>
-    </DrawerFrame>
+      <MoreMenu
+        open={more}
+        close={() => setMore(false)}
+        restart={() => {
+          setMsgs([]);
+          repairPhotos.clear();
+          setMore(false);
+        }}
+      />
+
+      <div className="dm-scroll" ref={scroller}>
+        {msgs.length === 0 ? (
+          <Welcome onStart={start} onSend={(t) => send(t)} />
+        ) : (
+          <div className="dm-msgs">
+            {msgs.map((m) => (
+              <Message
+                key={m.id}
+                m={m}
+                onCard={onCard}
+                photos={repairPhotos}
+                onConfirm={confirm}
+                onCancel={cancel}
+                onShare={(text) => setShare(text)}
+                onBad={(answer) => setBad({ question: questionBefore(msgs, m.id), answer })}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      <Composer idle={msgs.length === 0} plus={plus} setPlus={setPlus} onSend={send} inputRef={input} />
+      {share !== null && <ShareSheet text={share} close={() => setShare(null)} />}
+      {bad && <FeedbackSheet question={bad.question} answer={bad.answer} onClose={() => setBad(null)} />}
+    </div>
   );
 }
 
@@ -857,298 +849,5 @@ function ShareSheet({ text, close }: { text: string; close: () => void }) {
         </div>
       </div>
     </>
-  );
-}
-
-/* ---------------- 抽屉：跟手拖、按速度决定开合 ---------------- */
-
-const SPRING = 'transform .5s cubic-bezier(.32,.72,0,1)';
-
-function DrawerFrame({
-  open,
-  setOpen,
-  children,
-}: {
-  open: boolean;
-  setOpen: (v: boolean) => void;
-  children: ReactNode;
-}) {
-  const width = Math.min(window.innerWidth * 0.84, 330);
-  const [drag, setDrag] = useState<number | null>(null); // 拖动中的打开程度 0～1
-  const g = useRef<{ x: number; y: number; p0: number; t: number; v: number; locked: boolean | null } | null>(null);
-  const p = drag ?? (open ? 1 : 0);
-
-  // 底部菜单不在这个框里（挂在导航栈上，见 Stack.tsx），靠这两个 CSS 变量跟着对话页一起右移、变淡
-  useEffect(() => {
-    const root = document.documentElement;
-    root.style.setProperty('--dm-dp', String(p));
-    root.style.setProperty('--dm-dw', `${width}px`);
-    root.classList.toggle('dm-ddrag', drag !== null);
-  }, [p, width, drag]);
-  useEffect(
-    () => () => {
-      const root = document.documentElement;
-      root.style.removeProperty('--dm-dp');
-      root.style.removeProperty('--dm-dw');
-      root.classList.remove('dm-ddrag');
-    },
-    [],
-  );
-
-  /** 关着时在对话页任何地方往右滑都能拉开（像 ChatGPT）；横向滚动的卡片和快捷按钮、弹层、输入框里的手势留给它们自己，
-   *  玻璃圆按钮按住拖是在拉按钮（glass.ts），也不拉抽屉 */
-  const OWN_GESTURE = '.dm-opts, .dm-chips, .dm-sheet, .dm-pop, .dm-more, input, .dm-cb';
-  const down = (e: RPointerEvent) => {
-    if (!open && (e.target as HTMLElement).closest(OWN_GESTURE)) return;
-    g.current = { x: e.clientX, y: e.clientY, p0: open ? 1 : 0, t: e.timeStamp, v: 0, locked: null };
-  };
-  const move = (e: RPointerEvent) => {
-    const s = g.current;
-    if (!s) return;
-    const dx = e.clientX - s.x;
-    const dy = e.clientY - s.y;
-    if (s.locked === null) {
-      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-      // 横向为主才算拉抽屉；关着时只认往右，开着时只认往左
-      s.locked = Math.abs(dx) > Math.abs(dy) && (s.p0 === 0 ? dx > 0 : dx < 0);
-      if (s.locked) (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    }
-    if (!s.locked) return;
-    const next = Math.min(1, Math.max(0, s.p0 + dx / width));
-    s.v = ((next - (drag ?? s.p0)) * width) / Math.max(1, e.timeStamp - s.t); // px/ms
-    s.t = e.timeStamp;
-    setDrag(next);
-  };
-  const up = () => {
-    const s = g.current;
-    g.current = null;
-    if (!s?.locked || drag === null) {
-      setDrag(null);
-      return;
-    }
-    // 按速度往前推一段再决定停在哪边（Apple 的 project 公式，减速率 0.998）
-    const projected = drag + (s.v * 0.998) / (1 - 0.998) / width;
-    setOpen(projected > 0.5);
-    setDrag(null);
-  };
-
-  const anim = drag === null ? SPRING : 'none';
-  return (
-    <div className="dm-frame" onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-      <aside
-        className="dm-drawer"
-        style={{ width, transform: `translateX(${(p - 1) * 0.3 * width}px)`, transition: anim }}
-        onPointerDown={down}
-      >
-        <DrawerBody open={open} close={() => setOpen(false)} />
-      </aside>
-      <div
-        className={`dm-main${p > 0 ? ' pushed' : ''}`}
-        onPointerDown={down}
-        style={{
-          transform: `translateX(${p * width}px) scale(${1 - p * 0.06})`,
-          borderRadius: `${p * 34}px`,
-          transition: drag === null ? `${SPRING}, border-radius .5s` : 'none',
-        }}
-      >
-        {children}
-        {p > 0 && (
-          <button
-            aria-label="关上菜单"
-            className="dm-main-cover"
-            style={{ opacity: p }}
-            onClick={() => drag === null && setOpen(false)}
-          />
-        )}
-      </div>
-    </div>
-  );
-}
-
-/** 抽屉「通知」里的一行：要办的事放上面，点了直接去办 */
-interface Notice {
-  key: string;
-  icon: ReactNode;
-  title: string;
-  sub: string;
-  dot?: boolean;
-  go?: () => void;
-}
-
-function DrawerBody({ open, close }: { open: boolean; close: () => void }) {
-  const nav = useNavigate();
-  const { home, openSettings, menu, reloadMenu } = useHome();
-  const [life, setLife] = useState<{ active: LifeOrder[] } | { error: string } | null>(null);
-  const [inbox, setInbox] = useState<InboxPage | { error: string } | null>(null);
-  // 抽屉合上和新页推进来同时发生，不等
-  const go = (to: string) => {
-    close();
-    nav(to);
-  };
-
-  // 每次拉开抽屉读一次生活助手订单（运营端那边派单、接单会变）和站内信未读数（D-119）
-  useEffect(() => {
-    if (!open) return;
-    const errOf = (e: unknown) => ({ error: e instanceof ApiError ? e.message : String(e) });
-    demoApi.lifeOrders().then(
-      (r) => setLife({ active: r.items.filter((o) => LIFE_ACTIVE.has(o.status)) }),
-      (e: unknown) => setLife(errOf(e)),
-    );
-    getInbox().then(setInbox, (e: unknown) => setInbox(errOf(e)));
-  }, [open]);
-
-  const notices: Notice[] = [];
-  if (inbox && 'items' in inbox && inbox.unread > 0)
-    notices.push({
-      key: 'inbox',
-      icon: <Inbox size={20} strokeWidth={1.7} />,
-      title: `${inbox.unread} 条未读消息`,
-      sub: inbox.items.find((m) => !m.read)?.title ?? '点开看看',
-      dot: true,
-      go: () => go('/s/inbox/'),
-    });
-  if (inbox && 'error' in inbox)
-    notices.push({
-      key: 'inbox-error',
-      icon: <Inbox size={20} strokeWidth={1.7} />,
-      title: '消息没读出来',
-      sub: inbox.error,
-    });
-  if (home) {
-    if (home.open_tickets > 0)
-      notices.push({
-        key: 'tickets',
-        icon: <Wrench size={20} strokeWidth={1.7} />,
-        title: `${home.open_tickets} 张报修在处理`,
-        sub: '看师傅进度',
-        dot: true,
-        go: () => go('/demo/tickets'),
-      });
-    if (life && 'active' in life && life.active.length > 0)
-      notices.push({
-        key: 'life',
-        icon: <ShoppingBasket size={20} strokeWidth={1.7} />,
-        title: `${life.active.length} 单上门服务进行中`,
-        sub: `${life.active[0].service} · ${life.active[0].status_text}`,
-        dot: true,
-        go: () => go('/s/life/orders'),
-      });
-    if (life && 'error' in life)
-      notices.push({
-        key: 'life-error',
-        icon: <ShoppingBasket size={20} strokeWidth={1.7} />,
-        title: '上门服务订单没读出来',
-        sub: life.error,
-      });
-    if (home.parcels.length > 0)
-      notices.push({
-        key: 'parcels',
-        icon: <Package size={20} strokeWidth={1.7} />,
-        title: `${home.parcels.length} 件快递到驿站`,
-        sub: `${home.parcels[0].carrier} · 取件码 ${home.parcels[0].pickup_code}`,
-        go: () => go('/demo/parcels'),
-      });
-    for (const n of home.notices)
-      notices.push({
-        key: `n${n.id}`,
-        icon: <Megaphone size={20} strokeWidth={1.7} />,
-        title: n.title,
-        sub: n.kind === 'activity' ? '社区活动' : '社区通知',
-      });
-  }
-
-  return (
-    <div className="dm-dbody">
-      <div className="dm-srch">
-        <Search size={17} />
-        搜索服务、聊天记录
-      </div>
-      <button className="dm-nv on" onClick={close}>
-        <span className="dm-nv-i">✦</span>
-        澍智管家
-      </button>
-
-      <div className="dm-dg">
-        <b>通知</b>
-        {home && <span>{notices.length} 条</span>}
-      </div>
-      {home ? (
-        notices.length > 0 ? (
-          notices.map((n) => (
-            <button key={n.key} className="dm-dn" onClick={n.go} disabled={!n.go}>
-              <span className="dm-dn-i">{n.icon}</span>
-              <span className="dm-dn-t">
-                <b>{n.title}</b>
-                <small>{n.sub}</small>
-              </span>
-              {n.dot && <span className="dm-dot" />}
-            </button>
-          ))
-        ) : (
-          <p className="dm-dempty">没有新通知</p>
-        )
-      ) : (
-        [0, 1, 2].map((i) => (
-          <div key={i} className="dm-dn">
-            <i className="sk" style={{ width: 22, height: 22, borderRadius: 6, flex: 'none' }} />
-            <span className="dm-dn-t">
-              <i className="sk" style={{ width: '64%', height: 14 }} />
-              <i className="sk" style={{ width: '40%', height: 11, marginTop: 7 }} />
-            </span>
-          </div>
-        ))
-      )}
-
-      <div className="dm-dg">
-        <b>常用应用</b>
-      </div>
-      {menu && 'error' in menu && (
-        <button className="dm-dn" onClick={reloadMenu}>
-          <span className="dm-dn-i">
-            <RotateCcw size={20} strokeWidth={1.7} />
-          </span>
-          <span className="dm-dn-t">
-            <b>服务菜单没读出来，点一下重试</b>
-            <small>{menu.error}</small>
-          </span>
-        </button>
-      )}
-      {pinnedServices(menu).map((s) => (
-        <button key={s.key} className="dm-da" onClick={() => go(s.to)}>
-          <span className="dm-c" style={tone(s.color)}>
-            <s.icon size={21} strokeWidth={1.7} />
-          </span>
-          {s.name}
-        </button>
-      ))}
-      <button className="dm-da" onClick={() => go('/demo/svc')}>
-        <span>
-          <LayoutGrid size={21} strokeWidth={1.7} />
-        </span>
-        全部服务
-        <ChevronRight size={16} className="dm-chev" />
-      </button>
-
-      <div className="dm-dpad" />
-      <div className="dm-dfoot">
-        <button className="dm-who" onClick={() => go('/demo/mine')}>
-          {home ? <span className="dm-av">{initial(home.name)}</span> : <i className="sk dm-av" />}
-          <span>
-            {home ? <b>{home.name}</b> : <i className="sk" style={{ width: 56, height: 16, marginBottom: 4 }} />}
-            <small>积分 1,280 · 我的</small>
-          </span>
-        </button>
-        <button
-          className="dm-cb dm-glass dm-cb-s"
-          aria-label="设置"
-          onClick={() => {
-            close();
-            openSettings();
-          }}
-        >
-          <Settings size={18} />
-        </button>
-      </div>
-    </div>
   );
 }

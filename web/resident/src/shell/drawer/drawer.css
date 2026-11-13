@@ -1,0 +1,270 @@
+/* 全局侧边栏（Drawer.tsx、DrawerBody.tsx，D-142）：抽屉在下，整页在上，拉开时整页右移缩小、盖一层浅遮罩。
+   所有页面共用，样式自带变量，不依赖首页 demo.css 和服务页的样式。 */
+.gd {
+  --gd-l1: #000;
+  --gd-l2: rgba(60, 60, 67, 0.62);
+  --gd-l3: rgba(60, 60, 67, 0.36);
+  --gd-fill: #f2f2f7;
+  --gd-warn: #ff9500;
+  --gd-link: #007aff;
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: #fff;
+}
+.gd-drawer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: #fff;
+  will-change: transform;
+  color: var(--gd-l1);
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', system-ui,
+    sans-serif;
+  letter-spacing: -0.015em;
+  -webkit-font-smoothing: antialiased;
+}
+.gd-main {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  /* 和页面底色一致（base.css 的 --bg，服务页靠它出浅灰底；首页 .dm 自己是白底） */
+  background: var(--bg, #f5f5f7);
+  transform-origin: 0 50%;
+}
+.gd-main.pushed {
+  box-shadow: -6px 0 30px rgba(0, 0, 0, 0.12);
+}
+.gd-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 1000;
+  border: 0;
+  padding: 0;
+  transform-origin: 0 50%;
+  background: rgba(0, 0, 0, 0.06);
+  -webkit-tap-highlight-color: transparent;
+}
+/* 拖动时页面里的东西不被点到、文字不被选中 */
+.gd.dragging {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ---------- 抽屉内容 ---------- */
+.gd-body {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
+  position: relative;
+  scrollbar-width: none;
+}
+.gd-body::-webkit-scrollbar {
+  display: none;
+}
+.gd-body button {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.gd-srch {
+  margin: 0 16px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(120, 120, 128, 0.12);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  color: var(--gd-l2);
+  font-size: 16px;
+}
+.gd-nv {
+  width: calc(100% - 16px);
+  margin: 12px 8px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  padding: 0 12px !important;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 500;
+  text-align: left;
+  transition: transform 0.1s ease-out;
+}
+.gd-nv.on {
+  background: var(--gd-fill) !important;
+}
+.gd-nv-i {
+  font-size: 18px;
+}
+.gd-dg {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 18px 22px 8px;
+}
+.gd-dg b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.gd-dg span {
+  font-size: 12px;
+  color: var(--gd-l3);
+}
+.gd-empty {
+  margin: 0 22px;
+  font-size: 14px;
+  color: var(--gd-l3);
+}
+/* 通知：图标 + 两行字，像 ChatGPT 抽屉里的列表，不加底色块 */
+.gd-dn {
+  width: calc(100% - 16px);
+  margin: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 14px !important;
+  border-radius: 14px;
+  text-align: left;
+}
+.gd-dn-i {
+  flex: none;
+  display: flex;
+  color: var(--gd-l1);
+}
+.gd-dn-t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.gd-dn-t b,
+.gd-dn-t small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gd-dn-t b {
+  font-size: 15.5px;
+  font-weight: 500;
+}
+.gd-dn-t small {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--gd-l2);
+}
+.gd-dn:disabled {
+  cursor: default;
+}
+.gd-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--gd-warn);
+}
+/* 常用应用：一行一个，彩色线框图标 */
+.gd-da {
+  width: calc(100% - 16px);
+  margin: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 46px;
+  padding: 0 14px !important;
+  border-radius: 14px;
+  font-size: 15.5px;
+  text-align: left;
+}
+.gd-da > span {
+  display: flex;
+}
+.gd-c {
+  color: var(--c);
+}
+.gd-c svg {
+  fill: color-mix(in srgb, var(--c) 16%, transparent);
+}
+.gd-chev {
+  margin-left: auto;
+  color: var(--gd-l3);
+}
+.gd-dn:not(:disabled):active,
+.gd-da:active,
+.gd-nv:active {
+  background: var(--gd-fill) !important;
+}
+.gd-pad {
+  height: 24px;
+}
+.gd-foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 26px 16px calc(env(safe-area-inset-bottom, 0px) + 14px);
+  background: linear-gradient(rgba(255, 255, 255, 0), #fff 36%);
+}
+.gd-who {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  min-width: 0;
+}
+.gd-who b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+.gd-who small {
+  display: block;
+  font-size: 12px;
+  color: var(--gd-l2);
+}
+.gd-av {
+  width: 38px;
+  height: 38px;
+  border-radius: 19px;
+  background: #e5e5ea;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 15px;
+  flex: none;
+}
+.gd-set {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.7) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.08),
+    0 6px 20px rgba(0, 0, 0, 0.07);
+}
+.gd-set:active {
+  transform: scale(0.94);
+}
+.gd-err {
+  color: var(--gd-link);
+}
