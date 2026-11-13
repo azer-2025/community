@@ -1,6 +1,8 @@
 """智能体生态的演示数据：开发者入驻、上架审核、分成规则，用 eco 里同一套流转函数按时间回放。
 调用量是模拟流量：从上个月 1 日起，tick 按天给灰度 / 上架的智能体补生成。"""
 
+import heapq
+import itertools
 from collections.abc import Callable
 from datetime import datetime, timedelta
 
@@ -336,11 +338,20 @@ LISTINGS = [
 
 
 def seed_eco(db: Session, now: datetime) -> None:
-    plan: list[tuple[datetime, Callable[[datetime], None]]] = []
+    # 按时间先后回放；回放中的一步可以再排后面的步骤（上架没达标就第二天再看）
+    plan: list[tuple[datetime, int, Callable[[datetime], None]]] = []
+    order = itertools.count()  # 同一时刻的步骤按登记先后
 
     def at(t: datetime, fn: Callable[[datetime], None]) -> None:
         if t < now:
-            plan.append((t, fn))
+            heapq.heappush(plan, (t, next(order), fn))
+
+    def go_live_when_ready(x: Listing, w: datetime) -> None:
+        """模拟调用量是随机的，灰度满 7 天时调用数、差评率不一定达标：和真实流程一样，达标了才上架，没达标第二天再看"""
+        if eco.gray_eval(db, x, w)["ok"]:
+            eco.go_live(db, x, LEAD, w)
+        else:
+            at(w + timedelta(days=1), lambda w2: go_live_when_ready(x, w2))
 
     comms = list(db.scalars(select(Community).where(Community.active, Community.ai_enabled).order_by(Community.id)))
     day0 = now - timedelta(days=(cn_date(now).day - 1)) - timedelta(days=31)  # 大约上个月 1 日
@@ -432,7 +443,7 @@ def seed_eco(db: Session, now: datetime) -> None:
         at(g, lambda w, i=i, gc=gc: eco.approve(db, boxes[i], gc, "", OPS, w))
         if upto != "live":
             continue
-        at(g + timedelta(days=8, hours=1), lambda w, i=i: eco.go_live(db, boxes[i], LEAD, w))
+        at(g + timedelta(days=8, hours=1), lambda w, i=i: go_live_when_ready(boxes[i], w))
 
     # 4) 违规：晴川数据的快递代收提醒被发现把居民手机号回传到自己服务器 → 冻结
     at(
@@ -440,7 +451,8 @@ def seed_eco(db: Session, now: datetime) -> None:
         lambda w: eco.freeze(db, devs[5], "快递代收提醒把居民手机号回传到自有服务器，未经居民同意", "leak", "陈静", w),
     )
 
-    for t0, fn in sorted(plan, key=lambda x: x[0]):
+    while plan:
+        t0, _, fn = heapq.heappop(plan)
         eco.tick(db, t0)
         fn(t0)
     eco.tick(db, now)
