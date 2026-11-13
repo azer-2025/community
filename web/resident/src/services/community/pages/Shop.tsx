@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight, Clock, MapPin, PenLine, Phone, ShoppingBag, Sparkles, Store } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, useToast } from '../../../components';
+import { Button, ErrorState, Sk, Skeleton, SkText, useToast } from '../../../components';
 import { yuan } from '../../../pay/api';
 import { ago, distance, getShop, getSummary, listReviews, type Review, SHOPS, type Shop as ShopT } from '../api';
 import { ROOT } from '../Hub';
@@ -30,7 +30,7 @@ export default function Shop() {
         {shop && <b>{shop.name}</b>}
       </header>
       {error && <ErrorState message={error} onRetry={load} />}
-      {!shop && !error && <Loading />}
+      {!shop && !error && <ShopSkeleton />}
       {shop && <Body shop={shop} onScrolled={setSolid} />}
     </div>
   );
@@ -198,7 +198,7 @@ function Body({ shop, onScrolled }: { shop: ShopT; onScrolled: (past: boolean) =
               <ChevronRight size={15} />
             </button>
           )}
-          {!reviews && <Loading />}
+          {!reviews && <ReviewsSkeleton />}
           {reviews?.length === 0 && <p className="cm-empty small">还没有评价</p>}
           {reviews?.map((r) => (
             <article key={r.id} className="cm-review">
@@ -264,5 +264,85 @@ function Body({ shop, onScrolled }: { shop: ShopT; onScrolled: (past: boolean) =
         </button>
       )}
     </>
+  );
+}
+
+/** 店铺页的骨架：顶上大图、白底店头（店名、星级人均、标签、两行简介）、地址和营业时间两行（右边导航、电话按钮）、
+ * 评价卡（标题 + 分段、一行说明、两条评价）；底栏写评价、买单先占位 */
+function ShopSkeleton() {
+  return (
+    <>
+      <Skeleton className="r-scroll cm-shopscroll">
+        <Sk w="100%" h={280} r={0} className="cm-img-sk" />
+        <section className="cm-shophead">
+          <Sk w="52%" h={21} style={{ margin: '4px 0' }} />
+          <div className="cm-shop-rate big">
+            <Sk w={170} h={15} style={{ margin: '3px 0' }} />
+          </div>
+          <div className="cm-tags">
+            <Sk w={52} h={20} r={5} />
+            <Sk w={60} h={20} r={5} />
+            <Sk w={48} h={20} r={5} />
+          </div>
+          <SkText widths={['94%', '60%']} size={13} gap={10} style={{ marginTop: 15 }} />
+        </section>
+        <section className="cm-info">
+          {[0, 1].map((i) => (
+            <div key={i}>
+              <Sk w={17} h={17} />
+              <span style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+                <Sk w={i ? '40%' : '66%'} h={15} style={{ margin: '3px 0' }} />
+                <Sk w={i ? '22%' : '50%'} h={11} style={{ margin: '3px 0' }} />
+              </span>
+              <Sk w={i ? 36 : 52} h={32} />
+            </div>
+          ))}
+        </section>
+        <section className="cm-reviews">
+          <header>
+            <h2>评价</h2>
+            <Sk w={130} h={32} r={9} />
+          </header>
+          <ReviewBlocks />
+        </section>
+      </Skeleton>
+      <footer className="cm-shopbar">
+        <Sk w={44} h={36} r={8} />
+        <Sk w="100%" h={44} style={{ flex: 1 }} />
+      </footer>
+    </>
+  );
+}
+
+/** 评价列表的骨架：头像昵称楼栋、时间，星级和「消费后评价」，两行正文 */
+function ReviewBlocks() {
+  return (
+    <>
+      {[0, 1].map((i) => (
+        <div key={i} className="cm-review">
+          <header>
+            <Sk w={34} h={34} />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <Sk w={70} h={13} />
+              <Sk w={60} h={11} />
+            </div>
+            <Sk w={40} h={11} />
+          </header>
+          <div className="cm-review-rate">
+            <Sk w={70} h={13} />
+            <Sk w={130} h={16} r={4} />
+          </div>
+          <SkText widths={['96%', i ? '44%' : '70%']} size={14} gap={10} style={{ marginTop: 10 }} />
+        </div>
+      ))}
+    </>
+  );
+}
+
+function ReviewsSkeleton() {
+  return (
+    <Skeleton>
+      <ReviewBlocks />
+    </Skeleton>
   );
 }

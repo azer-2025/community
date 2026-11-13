@@ -1,7 +1,7 @@
 import { BadgeCheck, CalendarDays, Clock3, MessageSquarePlus, PencilLine, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ErrorState, Loading, NavBar } from '../../../components';
+import { ErrorState, NavBar, Sk, Skeleton, SkText } from '../../../components';
 import { getStudio, type MyStudio, type Studio as StudioT } from '../opc-api';
 import { Avatar } from '../ui';
 import { lookOf, PinnedMark, tint } from './look';
@@ -32,13 +32,7 @@ export default function Studio() {
         <ErrorState message={error} onRetry={load} />
       </div>
     );
-  if (!s)
-    return (
-      <div className="r-page op-page">
-        <NavBar title="手艺人" />
-        <Loading />
-      </div>
-    );
+  if (!s) return <StudioSkeleton />;
 
   const { icon: Icon, color } = lookOf(s.field);
   const ask = (service?: string) => {
@@ -151,5 +145,59 @@ function MineBanner({ s, onEdit }: { s: MyStudio; onEdit: () => void }) {
         </small>
       )}
     </section>
+  );
+}
+
+/** 手艺人主页的骨架：头图色带（分类没回来先是浅灰）、压在头图上的身份卡（头像、招牌名、昵称楼栋、标签、三个数字）、
+ * 「关于我」两行简介、「会做的活」三行（活儿名 + 价格 + 「找 TA」）、最底一段说明；底栏「找 TA 帮忙」先占着位置 */
+function StudioSkeleton() {
+  return (
+    <div className="r-page op-page op-detail">
+      <NavBar title="手艺人" />
+      <Skeleton className="r-scroll op-skel">
+        <header className="op-cover sk-cover">
+          <Sk w={80} h={24} style={{ background: 'rgba(255,255,255,0.7)' }} />
+        </header>
+        <section className="op-card op-id">
+          <Sk w={64} h={64} className="sk-av" />
+          <Sk w={150} h={22} style={{ marginTop: 17 }} />
+          <Sk w={120} h={13} style={{ marginTop: 12 }} />
+          <div className="op-tags center" style={{ marginTop: 13 }}>
+            <Sk w={64} h={24} r={8} />
+            <Sk w={76} h={24} r={8} />
+          </div>
+          <div className="op-id-stats">
+            {[0, 1, 2].map((i) => (
+              <div key={i} style={{ alignItems: 'center', gap: 2 }}>
+                <Sk w={28} h={22} r={6} style={{ margin: '3px 0' }} />
+                <Sk w={48} h={11} style={{ margin: '3px 0' }} />
+              </div>
+            ))}
+          </div>
+        </section>
+        <section className="op-card">
+          <h2 className="op-h">关于我</h2>
+          <SkText widths={['96%', '64%']} size={15} gap={11} style={{ marginTop: 16 }} />
+        </section>
+        <section className="op-card">
+          <h2 className="op-h">会做的活</h2>
+          <ul className="op-services">
+            {[0, 1, 2].map((i) => (
+              <li key={i}>
+                <div>
+                  <Sk w={[110, 80, 96][i]} h={16} style={{ margin: '3px 0' }} />
+                  <Sk w={54} h={13} style={{ margin: '3.5px 0' }} />
+                </div>
+                <Sk w={58} h={32} />
+              </li>
+            ))}
+          </ul>
+        </section>
+        <SkText widths={['90%', '60%']} size={11} gap={8} style={{ margin: '16px 24px 0' }} />
+      </Skeleton>
+      <div className="op-bar">
+        <Sk w="100%" h={50} />
+      </div>
+    </div>
   );
 }

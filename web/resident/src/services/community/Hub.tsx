@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ErrorState } from '../../components';
+import { ErrorState, Sk, Skeleton, SkText } from '../../components';
 import { yuan } from '../../pay/api';
 import {
   ago,
@@ -33,9 +33,9 @@ import {
   react,
   type ShopCard,
 } from './api';
-import { HelpPane } from './opc/Needs';
+import { HelpPane, HelpPaneSkeleton } from './opc/Needs';
 import { ProsPane } from './opc/Pane';
-import { Chips, Masonry, NoteCard, Stars, useEndReached, usePaged } from './ui';
+import { Chips, coverRatio, Masonry, NoteCard, Stars, useEndReached, usePaged } from './ui';
 
 export const ROOT = '/s/community';
 const TABS = [
@@ -139,10 +139,18 @@ export function Hub({
         <div className="cm-track" ref={track} onScroll={onScroll}>
           {shown.map(([k, label]) => (
             <section key={k} className="cm-pane" aria-label={label}>
-              {k === 'notes' && meta && <Notes meta={meta} banner={banner} />}
-              {k === 'help' && meta && <HelpPane meta={meta} />}
+              {k === 'notes' &&
+                (meta ? (
+                  <Notes meta={meta} banner={banner} />
+                ) : (
+                  <>
+                    {banner}
+                    <NotesSkeleton />
+                  </>
+                ))}
+              {k === 'help' && (meta ? <HelpPane meta={meta} /> : <HelpPaneSkeleton />)}
               {k === 'pros' && <ProsPane />}
-              {k === 'nearby' && nmeta && <Nearby meta={nmeta} />}
+              {k === 'nearby' && (nmeta ? <Nearby meta={nmeta} /> : <NearbySkeleton />)}
             </section>
           ))}
         </div>
@@ -194,7 +202,15 @@ function Notes({ meta, banner }: { meta: Meta; banner?: ReactNode }) {
         <Masonry
           items={items}
           render={(c, i) => (
-            <NoteCard key={c.id} c={c} i={i} onOpen={() => nav(`${ROOT}/post/${c.id}`)} onLike={() => like(c)} />
+            <NoteCard
+              key={c.id}
+              c={c}
+              i={i}
+              onOpen={() =>
+                nav(`${ROOT}/post/${c.id}`, { state: { kind: 'note', ratio: c.cover ? coverRatio(c) : 0 } })
+              }
+              onLike={() => like(c)}
+            />
           )}
         />
       )}
@@ -205,18 +221,119 @@ function Notes({ meta, banner }: { meta: Meta; banner?: ReactNode }) {
   );
 }
 
+/** 瀑布流的骨架：两列帖子卡（.cm-note），封面高低错开，下面两行标题、头像昵称和赞 */
 function MasonrySkeleton() {
   return (
-    <div className="cm-mason sk">
-      {[0, 1].map((k) => (
+    <Skeleton>
+      <MasonryBlocks />
+    </Skeleton>
+  );
+}
+
+function MasonryBlocks() {
+  const cols = [
+    [1.25, 0.9, 1.1],
+    [0.95, 1.3, 0.8],
+  ];
+  return (
+    <div className="cm-mason">
+      {cols.map((col, k) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: 两列固定
         <div key={k}>
-          {[1.25, 0.9, 1.1].map((r, i) => (
+          {col.map((r, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: 占位
-            <i key={i} className="sk" style={{ aspectRatio: `1 / ${k ? 2.2 - r : r}` }} />
+            <div key={i} className="cm-note">
+              <Sk w="100%" r={0} className="cm-img-sk" style={{ aspectRatio: `1 / ${r}`, height: 'auto' }} />
+              <SkText
+                widths={['88%', (i + k) % 2 ? '52%' : '64%']}
+                size={13}
+                gap={7}
+                style={{ margin: '10px 10px 0' }}
+              />
+              <footer>
+                <Sk w={18} h={18} />
+                <Sk w={56} h={11} />
+                <span style={{ flex: 1 }} />
+                <Sk w={26} h={11} />
+              </footer>
+            </div>
           ))}
         </div>
       ))}
     </div>
+  );
+}
+
+/** 帖子栏的骨架（分类表还没回来时）：话题条 + 瀑布流 */
+function NotesSkeleton() {
+  return (
+    <Skeleton>
+      <div className="cm-chips cm-topics">
+        {[44, 44, 44, 44, 44, 44].map((w, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位条
+          <Sk key={i} w={w + (i % 3) * 8} h={30} />
+        ))}
+      </div>
+      <MasonryBlocks />
+    </Skeleton>
+  );
+}
+
+/** 店铺卡片的骨架：和 .cm-shop 一样左图右字——店名、星级人均、类别地标距离、两个标签 */
+function ShopCardsSkeleton() {
+  return (
+    <Skeleton className="cm-shops">
+      <ShopBlocks />
+    </Skeleton>
+  );
+}
+
+function ShopBlocks() {
+  return (
+    <>
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className="cm-shop cm-shop-skel">
+          <Sk w={92} h={92} r={10} />
+          <div className="cm-shop-tx" style={{ gap: 9, paddingTop: 2 }}>
+            <Sk w={i % 2 ? '52%' : '66%'} h={16} />
+            <Sk w="74%" h={12} />
+            <Sk w="88%" h={12} />
+            <span style={{ display: 'flex', gap: 6 }}>
+              <Sk w={52} h={18} r={5} />
+              <Sk w={64} h={18} r={5} />
+            </span>
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** 附近栏的骨架（分类表还没回来时）：搜索框是真的样子，下面九个分类格 + 「全部」、排序条、店铺卡片 */
+function NearbySkeleton() {
+  return (
+    <Skeleton>
+      <div className="cm-search">
+        <Search size={16} />
+        <span style={{ fontSize: 15 }}>搜店名、吃的、修东西…</span>
+      </div>
+      <div className="cm-cats">
+        {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
+          <span key={i} className="cm-cat-skel">
+            <Sk w={42} h={42} r={14} />
+            <Sk w={36} h={11} />
+          </span>
+        ))}
+      </div>
+      <div className="cm-sorts">
+        <Sk w={56} h={14} />
+        <Sk w={56} h={14} />
+        <Sk w={56} h={14} />
+      </div>
+      <div className="cm-shops">
+        <ShopBlocks />
+      </div>
+    </Skeleton>
   );
 }
 
@@ -303,13 +420,7 @@ function Nearby({ meta }: { meta: NearbyMeta }) {
         </span>
       </div>
       {error && <ErrorState message={error} onRetry={load} />}
-      {!shops && !error && (
-        <div className="cm-shops">
-          {[0, 1, 2, 3].map((i) => (
-            <i key={i} className="sk cm-shop-sk" />
-          ))}
-        </div>
-      )}
+      {!shops && !error && <ShopCardsSkeleton />}
       {shops?.length === 0 && <p className="cm-empty">附近没找到，换个词试试</p>}
       <div className="cm-shops">
         {shops?.map((s, i) => (

@@ -1,7 +1,7 @@
 import { Award, Pencil } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useToast } from '../../../components';
 import { yuan } from '../../../pay/api';
 import {
   type BillOrder,
@@ -16,9 +16,10 @@ import {
   updateMe,
 } from '../api';
 import { ROOT } from '../Hub';
-import { Avatar, Chips, Masonry, NoteCard, Sheet } from '../ui';
+import { Avatar, Chips, coverRatio, Masonry, NoteCard, Sheet } from '../ui';
 
 type Tab = 'notes' | 'helps' | 'favs' | 'helping' | 'orders';
+const STATUS_TONE: Record<string, string> = { open: 'blue', taken: 'orange', solved: 'green', closed: 'gray' };
 const TABS: [Tab, string][] = [
   ['notes', '我的帖子'],
   ['helps', '我的需求'],
@@ -41,7 +42,7 @@ export default function Me() {
       <NavBar title="我的社区" />
       <div className="r-scroll">
         {error && <ErrorState message={error} />}
-        {!meta && !error && <Loading />}
+        {!meta && !error && <MeSkeleton />}
         {meta && (
           <>
             <Profile me={meta.me} onEdit={() => setEditing(true)} />
@@ -154,14 +155,14 @@ function List({ tab }: { tab: Tab }) {
     load.then(setData, (e: Error) => setError(e.message));
   }, [tab]);
   if (error) return <ErrorState message={error} />;
-  if (!data) return <Loading />;
+  if (!data) return <ListSkeleton tab={tab} />;
   if (data.items.length === 0) return <p className="cm-empty">{EMPTY[tab]}</p>;
   if (data.t === 'threads')
     return (
       <div className="cm-group">
         {data.items.map((x) => (
           <button key={x.id} className="cm-row" onClick={() => nav(`${ROOT}/thread/${x.id}`)}>
-            <span className="cm-status">{x.post.status_name}</span>
+            <span className={`cm-status t-${STATUS_TONE[x.post.status] ?? 'gray'}`}>{x.post.status_name}</span>
             <b>{x.post.title}</b>
             {x.chosen && <em>选了你</em>}
           </button>
@@ -196,8 +197,12 @@ function List({ tab }: { tab: Tab }) {
     return (
       <div className="cm-group">
         {data.items.map((c) => (
-          <button key={c.id} className="cm-row" onClick={() => nav(`${ROOT}/post/${c.id}`)}>
-            <span className="cm-status">{c.status_name}</span>
+          <button
+            key={c.id}
+            className="cm-row"
+            onClick={() => nav(`${ROOT}/post/${c.id}`, { state: { kind: 'help' } })}
+          >
+            <span className={`cm-status t-${STATUS_TONE[c.status] ?? 'gray'}`}>{c.status_name}</span>
             <b>{c.title}</b>
           </button>
         ))}
@@ -206,7 +211,14 @@ function List({ tab }: { tab: Tab }) {
   return (
     <Masonry
       items={data.items}
-      render={(c, i) => <NoteCard key={c.id} c={c} i={i} onOpen={() => nav(`${ROOT}/post/${c.id}`)} />}
+      render={(c, i) => (
+        <NoteCard
+          key={c.id}
+          c={c}
+          i={i}
+          onOpen={() => nav(`${ROOT}/post/${c.id}`, { state: { kind: 'note', ratio: c.cover ? coverRatio(c) : 0 } })}
+        />
+      )}
     />
   );
 }
@@ -218,3 +230,87 @@ const EMPTY: Record<Tab, string> = {
   favs: '还没收藏过',
   orders: '还没在附近的店用平台买过单',
 };
+
+/** 我的社区整页的骨架（社区资料还没回来）：资料卡（头像、昵称、一行说明、积分）、五个标签、下面「我的帖子」两列卡片 */
+function MeSkeleton() {
+  return (
+    <Skeleton>
+      <section className="cm-profile">
+        <Sk w={60} h={60} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <Sk w={110} h={19} style={{ marginBottom: 4 }} />
+          <SkText widths={['100%', '30%']} size={12} gap={6} />
+        </div>
+        <div className="cm-points" style={{ gap: 5 }}>
+          <Sk w={18} h={18} />
+          <Sk w={30} h={18} r={6} />
+          <Sk w={44} h={10} />
+        </div>
+      </section>
+      <div className="cm-chips cm-me-tabs">
+        {[72, 72, 58, 44, 44].map((w, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位条
+          <Sk key={i} w={w} h={30} />
+        ))}
+      </div>
+      <MyNotesBlocks />
+    </Skeleton>
+  );
+}
+
+/** 我的帖子 / 收藏：两列帖子卡，各两张 */
+function MyNotesBlocks() {
+  return (
+    <div className="cm-mason">
+      {[
+        [1.2, 0.9],
+        [0.9, 1.15],
+      ].map((col, k) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: 两列固定
+        <div key={k}>
+          {col.map((r, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 占位
+            <div key={i} className="cm-note">
+              <Sk w="100%" r={0} className="cm-img-sk" style={{ aspectRatio: `1 / ${r}`, height: 'auto' }} />
+              <SkText widths={['86%', '50%']} size={13} gap={7} style={{ margin: '10px 10px 0' }} />
+              <footer>
+                <Sk w={18} h={18} />
+                <Sk w={52} h={11} />
+              </footer>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** 切标签后列表的骨架，按这一栏的样子画：帖子 / 收藏是两列卡片；我的需求、我接的是一组「状态 + 标题」行；买单是「店名、金额日期 + 去评价」行 */
+function ListSkeleton({ tab }: { tab: Tab }) {
+  if (tab === 'notes' || tab === 'favs')
+    return (
+      <Skeleton>
+        <MyNotesBlocks />
+      </Skeleton>
+    );
+  return (
+    <Skeleton className="cm-group">
+      {[0, 1, 2].map((i) =>
+        tab === 'orders' ? (
+          <div key={i} className="cm-row static">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+              <Sk w={[120, 96, 140][i]} h={15} />
+              <Sk w={110} h={11} />
+            </div>
+            <Sk w={72} h={32} />
+          </div>
+        ) : (
+          <div key={i} className="cm-row">
+            <Sk w={46} h={20} r={6} />
+            <Sk w={['62%', '48%', '56%'][i]} h={15} />
+          </div>
+        ),
+      )}
+    </Skeleton>
+  );
+}

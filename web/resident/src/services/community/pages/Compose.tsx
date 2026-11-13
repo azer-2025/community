@@ -1,7 +1,7 @@
-import { Phone, Wrench } from 'lucide-react';
+import { Info, Phone, Wrench } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useToast } from '../../../components';
 import { COMMUNITY, checkHelp, createPost, getMeta, listStores, type Meta, uploadPhoto } from '../api';
 import { ROOT } from '../Hub';
 import { inviteStudio } from '../opc-api';
@@ -22,7 +22,7 @@ export default function Compose() {
   }, []);
   const title = kind === 'help' ? '发需求' : '发帖';
   if (error) return <Page title={title}>{<ErrorState message={error} />}</Page>;
-  if (!meta) return <Page title={title}>{<Loading />}</Page>;
+  if (!meta) return <ComposeSkeleton help={kind === 'help'} />;
   return (
     <Form
       kind={kind}
@@ -34,9 +34,19 @@ export default function Compose() {
   );
 }
 
-function Page({ title, children, bar }: { title: string; children: React.ReactNode; bar?: React.ReactNode }) {
+function Page({
+  title,
+  children,
+  bar,
+  help,
+}: {
+  title: string;
+  children: React.ReactNode;
+  bar?: React.ReactNode;
+  help?: boolean;
+}) {
   return (
-    <div className="r-page cm-compose">
+    <div className={`r-page cm-compose${help ? ' is-help' : ''}`}>
       <NavBar title={title} />
       <div className="r-scroll">{children}</div>
       {bar}
@@ -135,6 +145,7 @@ function Form({
 
   return (
     <Page
+      help={help}
       title={help ? '发需求' : '发帖'}
       bar={
         <div className="cm-cbar">
@@ -144,11 +155,7 @@ function Form({
         </div>
       }
     >
-      {help && (
-        <p className="cm-tip">
-          借东西、寻物、代收代取、找人办事都可以。漏水、着火、有人摔倒这种急事，请直接报修或一键呼救。
-        </p>
-      )}
+      {help && <HelpTip />}
       <div className="cm-card">
         <PhotoPicker
           photos={photos}
@@ -219,6 +226,60 @@ function Form({
           )}
         </Sheet>
       )}
+    </Page>
+  );
+}
+
+function HelpTip() {
+  return (
+    <p className="cm-tip cm-callout">
+      <Info size={16} />
+      <span>借东西、寻物、代收代取、找人办事都可以。漏水、着火、有人摔倒这种急事，请直接报修或一键呼救。</span>
+    </p>
+  );
+}
+
+/** 发帖 / 发需求的骨架：需求先有那条提示；白卡片里照片格（第一格「加照片」）、标题一行、正文几行；
+ * 下面「分类 / 话题」小标题和一排选项、最底一行说明；发布按钮照常在底栏 */
+function ComposeSkeleton({ help }: { help: boolean }) {
+  return (
+    <Page
+      help={help}
+      title={help ? '发需求' : '发帖'}
+      bar={
+        <div className="cm-cbar">
+          <Button block disabled>
+            {help ? '发出需求' : '发布'}
+          </Button>
+        </div>
+      }
+    >
+      {help && <HelpTip />}
+      <Skeleton>
+        <div className="cm-card">
+          <div className="cm-picks">
+            <Sk w="100%" r={10} style={{ aspectRatio: '1', height: 'auto' }} />
+          </div>
+          {!help && <small className="cm-hint">至少一张，第一张是封面</small>}
+          <div className="cm-field title">
+            <Sk w="58%" h={17} style={{ margin: '5px 0' }} />
+          </div>
+          <SkText
+            widths={help ? ['82%', '46%'] : ['64%']}
+            size={15}
+            gap={12}
+            style={{ marginTop: 14, minHeight: help ? 104 : 156 }}
+          />
+        </div>
+        <h2 className="cm-ctitle">{help ? '分类' : '话题'}</h2>
+        <div className="cm-chips cm-pick-chips">
+          {(help ? [58, 46, 70, 46, 46] : [46, 46, 46, 58, 46, 46, 58]).map((w, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位条
+            <Sk key={i} w={w} h={30} />
+          ))}
+        </div>
+        <SkText widths={['86%', '40%']} size={11} gap={8} style={{ margin: '14px 20px 0' }} />
+      </Skeleton>
     </Page>
   );
 }

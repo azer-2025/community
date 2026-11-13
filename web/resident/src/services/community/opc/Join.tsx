@@ -1,7 +1,7 @@
 import { BadgeCheck, Clock3, Plus, Trash2, X, XCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useToast } from '../../../components';
 import { getOpcMeta, type OpcMeta, type StudioService, saveStudio } from '../opc-api';
 import { lookOf, tint } from './look';
 import { OPC } from './Pane';
@@ -22,7 +22,7 @@ export default function Join() {
   return (
     <div className="r-page op-page op-join">
       <NavBar title={title} />
-      {error ? <ErrorState message={error} onRetry={load} /> : !meta ? <Loading /> : <Form meta={meta} />}
+      {error ? <ErrorState message={error} onRetry={load} /> : !meta ? <JoinSkeleton /> : <Form meta={meta} />}
     </div>
   );
 }
@@ -256,5 +256,52 @@ function Status({ status, name, reason }: { status: string; name: string; reason
         {status === 'pending' && '，可以继续改，改完再提交'}
       </p>
     </section>
+  );
+}
+
+/** 开主页的骨架：还不知道开没开过，按最常见的「没开过」画——顶上蓝色说明卡、
+ * 第一张表单卡（招牌名、手艺分类九格、简介、有空的时间，小标题照常显示）、「会做的活」卡；底栏提交按钮先占位 */
+function JoinSkeleton() {
+  return (
+    <>
+      <Skeleton className="r-scroll op-skel">
+        <Sk w="calc(100% - 32px)" h={260} r={24} style={{ margin: '14px 16px 0' }} />
+        <section className="op-card op-form">
+          <div className="op-field-in">
+            <span>招牌名</span>
+            <Sk w="100%" h={46} r={12} />
+          </div>
+          <div className="op-field-in">
+            <span>手艺分类</span>
+            <div className="op-fields sk-fields">
+              {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+                <Sk key={i} w="100%" r={14} />
+              ))}
+            </div>
+          </div>
+          <div className="op-field-in">
+            <span>简介</span>
+            <Sk w="100%" h={112} r={12} />
+          </div>
+          <div className="op-field-in">
+            <span>什么时候有空</span>
+            <Sk w="100%" h={46} r={12} />
+          </div>
+        </section>
+        <section className="op-card op-form">
+          <div className="op-h-row">
+            <h2 className="op-h">会做的活</h2>
+          </div>
+          <div className="op-svc-row" style={{ animation: 'none', marginTop: 0 }}>
+            <Sk w="100%" h={46} r={12} />
+            <Sk w="100%" h={46} r={12} />
+          </div>
+          <Sk w="100%" h={42} r={12} style={{ marginTop: -8 }} />
+        </section>
+      </Skeleton>
+      <div className="op-bar">
+        <Sk w="100%" h={50} r={12} />
+      </div>
+    </>
   );
 }

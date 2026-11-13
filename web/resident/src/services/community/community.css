@@ -1,6 +1,8 @@
 /* 邻里社区（D-118）：帖子照小红书（双列瀑布流）、找人帮忙、接单赚钱（D-140）、附近照大众点评。主色沿用居民端蓝色，点赞红、星级橙。 */
 
 .cm-hub {
+  /* iOS 分组页的浅灰底：白卡片靠它托出来。演示页把 --bg 设成了白色，这里固定回浅灰，吸顶条也跟着用它 */
+  --bg: #f5f5f7;
   --gap-b: 0px;
   --star: #ff8a00;
   --heart: #ff2e4d;
@@ -35,17 +37,22 @@
   border: 0;
   background: none;
   padding: 0;
-  font-size: 15px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
   white-space: nowrap;
   color: var(--label3);
+  transform: scale(0.94);
   transition:
-    color 0.2s var(--ease-out),
-    transform 0.2s var(--ease-out);
+    color 0.3s var(--ease-out),
+    transform 0.35s var(--ease-out);
 }
 .cm-tabs button.on {
   color: var(--label);
-  font-weight: 650;
-  transform: scale(1.06);
+  transform: none;
+}
+.cm-tabs button:active {
+  opacity: 0.6;
 }
 .cm-tabs-bar {
   position: absolute;
@@ -58,10 +65,11 @@
   will-change: transform;
 }
 .cm-tabs-bar i {
-  width: 22px;
+  width: 18px;
   height: 3px;
   border-radius: 2px;
   background: var(--brand);
+  box-shadow: 0 2px 6px rgba(51, 112, 255, 0.35);
 }
 .cm-me-btn {
   position: absolute;
@@ -137,8 +145,10 @@
   transition: transform 0.12s var(--ease-out);
 }
 .cm-fab.help {
-  background: #ff7a45;
-  box-shadow: 0 8px 22px rgba(255, 122, 69, 0.36);
+  background: linear-gradient(150deg, #ff9156 0%, #ff6a3d 100%);
+  box-shadow:
+    0 1px 2px rgba(200, 80, 30, 0.2),
+    0 12px 26px -10px rgba(255, 106, 61, 0.7);
 }
 .cm-fab:active {
   transform: scale(0.94);
@@ -241,12 +251,20 @@
 .cm-tip.center {
   text-align: center;
 }
-.sk {
-  display: block;
-  border-radius: 10px;
-  background: linear-gradient(90deg, #ececf0 25%, #f5f5f7 50%, #ececf0 75%);
-  background-size: 200% 100%;
-  animation: cm-shimmer 1.2s linear infinite;
+/* 骨架里套的是真实卡片的外框：进场动画留给加载完的卡片 */
+.r-sk .cm-note,
+.r-sk .cm-shop {
+  animation: none;
+}
+/* 骨架里的大图：白卡片上默认的灰太淡，用和真实图片底一样的灰 */
+.sk.cm-img-sk {
+  background: #ebebef;
+}
+.cm-cat-skel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
 }
 .cm-stars {
   display: inline-flex;
@@ -329,9 +347,6 @@
   flex-direction: column;
   gap: 8px;
   min-width: 0;
-}
-.cm-mason.sk > div > i {
-  width: 100%;
 }
 .cm-note {
   border-radius: 10px;
@@ -645,9 +660,6 @@ button.cm-help {
   flex-direction: column;
   gap: 10px;
   padding: 0 16px;
-}
-.cm-shop-sk {
-  height: 118px;
 }
 .cm-shop {
   display: flex;
@@ -1194,8 +1206,15 @@ button.cm-help {
   height: 38px;
   padding: 0 16px;
   border-radius: 19px;
-  background: #ff7a45;
+  background: linear-gradient(150deg, #ff9156 0%, #ff6a3d 100%);
+  box-shadow: 0 8px 18px -8px rgba(255, 106, 61, 0.75);
   gap: 4px;
+  animation: cm-pop 0.35s var(--ease-out) both;
+  transition: transform 0.25s var(--ease-out);
+}
+.cm-helpme:active {
+  transform: scale(0.95);
+  transition-duration: 0.1s;
 }
 
 /* ---------- 底部面板 ---------- */
@@ -1284,15 +1303,184 @@ button.cm-help {
   text-align: center;
 }
 
+/* ---------- 需求详情（.is-help）：浅灰底 + 白卡片，主色 --c 是需求分类色 ---------- */
+.cm-detail.is-help {
+  background: var(--bg);
+}
+.is-help .cm-dnav {
+  background: var(--bg);
+}
+.is-help .cm-body,
+.is-help .cm-hp,
+.is-help .cm-comments {
+  position: relative;
+  margin: 12px 16px 0;
+  padding: 18px;
+  border: 0;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 8px 24px -14px rgba(15, 23, 42, 0.14);
+  animation: cm-rise 0.5s var(--ease-out) both;
+}
+/* 有照片时，正文卡片往上压一点在照片上 */
+.is-help .cm-gal + .cm-body {
+  margin-top: -24px;
+}
+.is-help .cm-hp {
+  animation-delay: 0.06s;
+}
+.is-help .cm-comments {
+  padding-bottom: 6px;
+  animation-delay: 0.12s;
+}
+.r-sk .cm-body,
+.r-sk .cm-hp,
+.r-sk .cm-comments {
+  animation: none;
+}
+.is-help .cm-body h1 {
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.is-help .cm-body p {
+  margin-top: 8px;
+  color: var(--label);
+}
+.is-help .cm-help-head {
+  margin-bottom: 12px;
+}
+.cm-help-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px 0 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c, var(--brand));
+  background: color-mix(in srgb, var(--c, var(--brand)) 11%, #fff);
+}
+.is-help .cm-help-head .cm-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  animation: cm-pop 0.35s var(--ease-out) both;
+}
+.cm-help-head .cm-status i,
+.cm-thread-post .cm-status i {
+  position: relative;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.cm-help-head .cm-status i::after,
+.cm-thread-post .cm-status i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: currentColor;
+  animation: cm-ping 1.8s var(--ease-out) infinite;
+}
+.is-help .cm-hp > p {
+  font-size: 16px;
+}
+.is-help .cm-hp > small {
+  margin-top: 6px;
+  line-height: 1.55;
+}
+.is-help .cm-hp h2 {
+  font-size: 17px;
+}
+.is-help .cm-offer {
+  border-top: 0.5px solid var(--sep);
+  animation: cm-rise 0.4s var(--ease-out) both;
+}
+.cm-offer button {
+  transition: transform 0.25s var(--ease-out);
+}
+.cm-offer button:active {
+  transform: scale(0.92);
+  transition-duration: 0.1s;
+}
+.is-help .cm-comments h2 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--label);
+}
+.is-help .cm-comment:last-of-type > div {
+  border-bottom: 0;
+}
+.is-help .cm-dbar {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-top: 0.5px solid var(--sep);
+}
+@keyframes cm-ping {
+  from {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
 /* ---------- 发帖、写评价 ---------- */
 .cm-compose {
   background: var(--bg);
 }
 .cm-card {
   margin: 12px 16px 0;
-  padding: 14px;
-  border-radius: var(--r-l);
+  padding: 16px;
+  border-radius: 20px;
   background: var(--card);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 8px 24px -14px rgba(15, 23, 42, 0.14);
+}
+/* 发需求顶上的提示：淡橙色的说明条 */
+.cm-callout {
+  display: flex;
+  gap: 8px;
+  margin: 12px 16px 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #8a4b1c;
+  background: #fff4ec;
+  box-shadow: inset 0 0 0 0.5px rgba(255, 122, 69, 0.22);
+  animation: cm-rise 0.45s var(--ease-out) both;
+}
+.cm-callout svg {
+  flex: none;
+  margin-top: 2px;
+  color: #ff7a45;
+}
+.cm-pick-chips button {
+  transition:
+    background-color 0.25s var(--ease-out),
+    color 0.25s var(--ease-out),
+    transform 0.25s var(--ease-out);
+}
+.cm-pick-chips button:active {
+  transform: scale(0.94);
+  transition-duration: 0.1s;
+}
+.cm-compose.is-help .cm-pick-chips button.on {
+  background: #ff7a45;
+  box-shadow: 0 6px 14px -6px rgba(255, 122, 69, 0.75);
 }
 .cm-picks {
   display: grid;
@@ -1460,10 +1648,25 @@ button.cm-help {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 8px 16px 0;
+  margin: 10px 16px 0;
   padding: 6px 8px 6px 12px;
-  border-radius: 12px;
+  border-radius: 16px;
   background: #fff;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 6px 18px -10px rgba(15, 23, 42, 0.16);
+  animation: cm-rise 0.45s var(--ease-out) both;
+}
+.r-sk .cm-thread-post,
+.r-sk .cm-msg {
+  animation: none;
+}
+.cm-thread-sk {
+  flex: 1;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .cm-thread-post > button:first-child {
   flex: 1;
@@ -1477,12 +1680,25 @@ button.cm-help {
   gap: 8px;
   color: inherit;
   text-align: left;
+  transition: opacity 0.2s;
+}
+.cm-thread-post > button:first-child:active {
+  opacity: 0.6;
+}
+.cm-thread-post .cm-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 11px;
+  animation: cm-pop 0.35s var(--ease-out) both;
 }
 .cm-thread-post b {
   flex: 1;
   min-width: 0;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1490,8 +1706,8 @@ button.cm-help {
 .cm-choose,
 .cm-thread-post em {
   flex: none;
-  padding: 4px 10px;
-  border-radius: 12px;
+  padding: 5px 11px;
+  border-radius: 13px;
   background: var(--brand);
   color: #fff;
   font-size: 12px;
@@ -1500,10 +1716,17 @@ button.cm-help {
 }
 .cm-choose {
   border: 0;
+  box-shadow: 0 6px 14px -6px rgba(51, 112, 255, 0.7);
+  transition: transform 0.25s var(--ease-out);
+}
+.cm-choose:active {
+  transform: scale(0.92);
+  transition-duration: 0.1s;
 }
 .cm-thread-post em {
   background: var(--green-t);
   color: var(--green);
+  animation: cm-pop 0.35s var(--ease-out) both;
 }
 .cm-thread-post em.done {
   background: var(--green-t);
@@ -1513,34 +1736,55 @@ button.cm-help {
   padding: 8px 16px 16px;
 }
 .cm-msgs-tip {
-  margin: 8px auto 12px;
-  max-width: 260px;
+  margin: 10px auto 14px;
+  max-width: 270px;
+  padding: 6px 12px;
+  border-radius: 12px;
   font-size: 12px;
+  line-height: 1.5;
   color: var(--label3);
   text-align: center;
+  background: rgba(0, 0, 0, 0.035);
+}
+.cm-msgs-tip:empty {
+  display: none;
 }
 .cm-msg {
   display: flex;
   align-items: flex-end;
   gap: 8px;
   margin-bottom: 12px;
-  animation: cm-rise 0.3s var(--ease-out) both;
-}
-.cm-msg p {
-  max-width: 72%;
-  padding: 9px 13px;
-  border-radius: 18px 18px 18px 6px;
-  background: #fff;
-  font-size: 15px;
-  line-height: 1.5;
+  animation: cm-msg-in 0.4s var(--ease-out) both;
+  transform-origin: left bottom;
 }
 .cm-msg.mine {
   justify-content: flex-end;
+  transform-origin: right bottom;
+}
+.cm-msg p {
+  max-width: 72%;
+  padding: 10px 14px;
+  border-radius: 20px 20px 20px 6px;
+  background: #fff;
+  font-size: 15px;
+  line-height: 1.5;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 .cm-msg.mine p {
-  border-radius: 18px 18px 6px 18px;
-  background: var(--brand);
+  border-radius: 20px 20px 6px 20px;
+  background: linear-gradient(160deg, #4a82ff 0%, #3370ff 100%);
   color: #fff;
+  box-shadow: 0 6px 14px -8px rgba(51, 112, 255, 0.7);
+}
+@keyframes cm-msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* ---------- 我的社区 ---------- */

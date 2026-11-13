@@ -11,9 +11,9 @@ import {
 } from 'lucide-react';
 import { type CSSProperties, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ErrorState } from '../../../components';
+import { ErrorState, Sk, Skeleton, SkText } from '../../../components';
 import { ago, type Card, listPosts, type Meta } from '../api';
-import { Avatar, useEndReached, usePaged } from '../ui';
+import { Avatar, coverRatio, useEndReached, usePaged } from '../ui';
 
 const ROOT = '/s/community';
 
@@ -25,7 +25,7 @@ const KIND_LOOK: Record<string, { icon: LucideIcon; color: string }> = {
   errand: { icon: ClipboardCheck, color: '#20a35a' },
   other: { icon: Sparkles, color: '#7a8699' },
 };
-const kindLook = (k: string) => KIND_LOOK[k] ?? KIND_LOOK.other;
+export const kindLook = (k: string) => KIND_LOOK[k] ?? KIND_LOOK.other;
 
 /**
  * 社区页的「找人帮忙」一栏（需求广场，D-140）：顶上按分类直接发需求（借东西、寻物、代收代取、办事……），
@@ -39,13 +39,13 @@ export function HelpPane({ meta }: { meta: Meta }) {
         <h2>有事找邻居搭把手</h2>
         <p>选一类直接发，邻居和社区手艺人看到会来接，私信里谈，不露手机号</p>
         <div className="op-ask-kinds">
-          {(Object.entries(meta.help_kinds) as [string, string][]).map(([k, label]) => {
+          {(Object.entries(meta.help_kinds) as [string, string][]).map(([k, label], i) => {
             const { icon: Icon, color } = kindLook(k);
             return (
               <button
                 key={k}
                 type="button"
-                style={{ '--c': color } as CSSProperties}
+                style={{ '--c': color, '--i': i } as CSSProperties}
                 onClick={() => nav(`${ROOT}/new?kind=help&help_kind=${k}`)}
               >
                 <span>
@@ -81,7 +81,8 @@ function Needs({ meta }: { meta: Meta }) {
             <h2>需求广场</h2>
             <p>邻居发的事，谁有空谁来接</p>
           </div>
-          <div className="op-seg" role="tablist">
+          <div className="op-seg" role="tablist" style={{ '--at': status === 'open' ? 0 : 1 } as CSSProperties}>
+            <i className="op-seg-thumb" aria-hidden />
             {[
               ['open', '待接单'],
               ['', '全部'],
@@ -119,7 +120,7 @@ function Needs({ meta }: { meta: Meta }) {
 
       {error && !items && <ErrorState message={error} onRetry={first} />}
       <div className="op-needs">
-        {!items && !error && [0, 1, 2].map((i) => <i key={i} className="sk op-need-sk" />)}
+        {!items && !error && <NeedCardsSkeleton />}
         {items?.length === 0 && (
           <div className="op-needs-empty">
             <HandHeart size={30} strokeWidth={1.6} />
@@ -128,7 +129,12 @@ function Needs({ meta }: { meta: Meta }) {
           </div>
         )}
         {items?.map((c, i) => (
-          <NeedCard key={c.id} c={c} i={i} onOpen={() => nav(`${ROOT}/post/${c.id}`)} />
+          <NeedCard
+            key={c.id}
+            c={c}
+            i={i}
+            onOpen={() => nav(`${ROOT}/post/${c.id}`, { state: { kind: 'help', ratio: c.cover ? coverRatio(c) : 0 } })}
+          />
         ))}
       </div>
       <div ref={end} className="cm-end">
@@ -189,5 +195,80 @@ function NeedCard({ c, i, onOpen }: { c: Card; i: number; onOpen: () => void }) 
         )}
       </div>
     </button>
+  );
+}
+
+/** 需求卡片的骨架：和 NeedCard 同一个外框（.op-need）——分类胶囊 + 状态胶囊、两行标题一行正文、分隔线下头像昵称和「去接单」 */
+function NeedCardsSkeleton() {
+  return (
+    <Skeleton className="op-skel op-sk-stack">
+      <NeedBlocks />
+    </Skeleton>
+  );
+}
+
+function NeedBlocks() {
+  return (
+    <>
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="op-need">
+          <div className="op-need-top">
+            <Sk w={64} h={26} />
+            <Sk w={58} h={24} />
+          </div>
+          <div className="op-need-main">
+            <div>
+              <SkText widths={[i === 1 ? '58%' : '76%']} size={18} />
+              <SkText widths={['94%', i === 2 ? '40%' : '62%']} size={13} gap={9} style={{ marginTop: 10 }} />
+            </div>
+          </div>
+          <div className="op-need-foot">
+            <Sk w={22} h={22} />
+            <span className="op-sk-col">
+              <Sk w={i === 1 ? 140 : 168} h={12} />
+            </span>
+            <Sk w={72} h={30} />
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** 「找人帮忙」整栏的骨架（社区页的分类表还没回来时）：顶上分类卡（标题、说明、五个图标格）+ 需求广场标题条 + 需求卡片 */
+export function HelpPaneSkeleton() {
+  return (
+    <Skeleton className="op-skel">
+      <section className="op-ask">
+        <h2>有事找邻居搭把手</h2>
+        <p>选一类直接发，邻居和社区手艺人看到会来接，私信里谈，不露手机号</p>
+        <div className="op-ask-kinds sk-kinds">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <span key={i}>
+              <Sk w={50} h={50} r={16} />
+              <Sk w={40} h={13} />
+            </span>
+          ))}
+        </div>
+      </section>
+      <div className="op-needs-head">
+        <div className="op-needs-title">
+          <div>
+            <h2>需求广场</h2>
+            <p>邻居发的事，谁有空谁来接</p>
+          </div>
+          <Sk w={130} h={34} />
+        </div>
+        <div className="op-kinds">
+          {[52, 82, 68, 92, 68].map((w, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位条
+            <Sk key={i} w={w} h={32} />
+          ))}
+        </div>
+      </div>
+      <div className="op-needs">
+        <NeedBlocks />
+      </div>
+    </Skeleton>
   );
 }
