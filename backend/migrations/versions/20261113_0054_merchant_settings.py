@@ -2,8 +2,8 @@
 按小时的单数 shop_hourly_orders 加来源 source（收款流水导入，同一天同一个来源覆盖）；
 商品照片 shop_product.photo_id、thumb_id；商户的反馈 merchant_feedback（AI 店长答复好不好、帮助与反馈）。
 
-Revision ID: 0046
-Revises: 0045
+Revision ID: 0054
+Revises: 0053
 Create Date: 2026-11-13 09:00:00
 
 """
@@ -13,8 +13,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0046"
-down_revision: str | Sequence[str] | None = "0045"
+revision: str = "0054"
+down_revision: str | Sequence[str] | None = "0053"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

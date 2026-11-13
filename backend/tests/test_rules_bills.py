@@ -35,3 +35,9 @@ def test_import_limits():
     table = {row[0]: row[1] for row in DOC.table("账单导入")}
     assert re.fullmatch(r"(\d+) 个月", table["一笔账单的计费周期最长"]).group(1) == str(rules.PERIOD_MAX_MONTHS)
     assert re.fullmatch(r"(\d+) 元", table["一笔账单金额不超过"]).group(1) == str(rules.AMOUNT_MAX_YUAN)
+
+
+def test_resident_pay():
+    limits, status = tables("居民线上缴费")
+    assert re.fullmatch(r"(\d+) 笔", limits["一次最多合并缴"]).group(1) == str(rules.PAY_MAX_BILLS)
+    assert {code: name for name, code in status.items()} == rules.PAYMENT_STATUS

@@ -1,0 +1,406 @@
+/* 儿童服务共用样式（D-135）：家长页、计时锁定、儿童服务切换、通用小部件。前缀 kd- */
+
+@keyframes kd-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.kd-rise {
+  animation: kd-rise 0.35s var(--ease-out) both;
+}
+
+/* ---------- 家长页 ---------- */
+.kd-hero {
+  margin: var(--sp-4) var(--sp-4) 0;
+  padding: var(--sp-5);
+  border-radius: var(--r-l);
+  background: linear-gradient(150deg, var(--kd-tint, #eef3ff), #fff 70%);
+  color: var(--kd-ink, var(--brand));
+}
+.kd-hero h2 {
+  margin: var(--sp-3) 0 var(--sp-1);
+  font-size: var(--fs-h1);
+  color: var(--label);
+}
+.kd-hero p {
+  margin: 0;
+  font-size: var(--fs-sub);
+  line-height: 1.6;
+  color: var(--label2);
+}
+.kd-points {
+  list-style: none;
+  margin: var(--sp-3) var(--sp-4) 0;
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-l);
+  background: var(--card);
+}
+.kd-points li {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: flex-start;
+  padding: var(--sp-2) 0;
+  font-size: var(--fs-sub);
+  line-height: 1.55;
+  color: var(--label2);
+}
+.kd-points li + li {
+  border-top: 1px solid var(--sep);
+}
+.kd-points svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--kd-ink, var(--brand));
+}
+.kd-empty {
+  margin: 0 var(--sp-5);
+  font-size: var(--fs-sub);
+  line-height: 1.6;
+  color: var(--label3);
+}
+.kd-add {
+  margin: var(--sp-3) var(--sp-4) 0;
+  width: auto;
+}
+.kd-child {
+  display: grid;
+  gap: var(--sp-3);
+}
+.kd-child-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.kd-child-head strong {
+  display: block;
+  font-size: var(--fs-h2);
+}
+.kd-child-head small {
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.kd-avatar {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--kd-tint, var(--brand-t));
+  color: var(--kd-ink, var(--brand));
+  font-weight: 700;
+  font-size: 18px;
+}
+.kd-confirm {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-m);
+  background: var(--orange-t);
+}
+.kd-confirm p {
+  display: flex;
+  gap: var(--sp-2);
+  margin: 0;
+  font-size: var(--fs-sub);
+  line-height: 1.55;
+  color: var(--orange);
+}
+.kd-confirm svg {
+  flex: none;
+  margin-top: 3px;
+}
+.kd-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+}
+
+/* ---------- 列表行 ---------- */
+.kd-list {
+  display: grid;
+}
+.kd-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  color: inherit;
+  text-decoration: none;
+}
+.kd-row-main {
+  flex: 1;
+  min-width: 0;
+}
+.kd-row-main strong {
+  display: block;
+  font-size: var(--fs-body);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kd-row-main small {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.kd-row > svg {
+  flex: none;
+  color: var(--label3);
+}
+.kd-score {
+  flex: none;
+  min-width: 48px;
+  text-align: right;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--kd-ink, var(--brand));
+  font-variant-numeric: tabular-nums;
+}
+.kd-score small {
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--label3);
+}
+
+/* ---------- 儿童服务切换 ---------- */
+.kd-switch {
+  display: flex;
+  gap: var(--sp-2);
+  margin: var(--sp-3) var(--sp-4) 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.kd-switch::-webkit-scrollbar {
+  display: none;
+}
+.kd-switch-item {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 6px 12px 6px 6px;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--label2);
+  font-size: var(--fs-sub);
+  text-decoration: none;
+}
+.kd-switch-item span {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.kd-switch-item.on {
+  color: var(--label);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 2px var(--kd-ink, var(--brand));
+}
+
+/* ---------- 孩子首页的头 ---------- */
+.kd-kid-head {
+  padding: var(--sp-5) var(--sp-5) var(--sp-2);
+  text-align: center;
+}
+.kd-kid-head h2 {
+  margin: var(--sp-2) 0 0;
+  font-size: 21px;
+  line-height: 1.4;
+}
+.kd-kid-head p {
+  margin: var(--sp-1) 0 0;
+  font-size: var(--fs-sub);
+  color: var(--label3);
+}
+
+/* ---------- 计时、锁定、休息 ---------- */
+.kd-timeleft {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+  padding: 4px 12px 4px 8px;
+  border-radius: 999px;
+  background: var(--blue-t);
+  color: var(--blue);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+.kd-timeleft.low {
+  background: var(--orange-t);
+  color: var(--orange);
+}
+.kd-timeleft-bar {
+  width: 44px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(51, 112, 255, 0.18);
+  overflow: hidden;
+}
+.kd-timeleft-bar i {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  transform-origin: left;
+  transition: transform 0.6s var(--ease-out);
+}
+.kd-clock-err {
+  margin: var(--sp-3) var(--sp-4);
+  font-size: var(--fs-small);
+  color: var(--red);
+  text-align: center;
+}
+.kd-lock {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  padding: var(--sp-6);
+  text-align: center;
+  background: linear-gradient(170deg, #eaf1ff, #f8fbff 60%);
+  animation: kd-rise 0.4s var(--ease-out) both;
+}
+.kd-lock.night {
+  background: linear-gradient(170deg, #1d2a52, #2c3f78);
+  color: #fff;
+}
+.kd-lock h2 {
+  margin: var(--sp-2) 0 0;
+  font-size: 22px;
+  line-height: 1.4;
+}
+.kd-lock p {
+  margin: 0;
+  max-width: 300px;
+  line-height: 1.6;
+  opacity: 0.85;
+}
+.kd-lock small {
+  margin-top: var(--sp-4);
+  font-size: var(--fs-small);
+  opacity: 0.65;
+}
+.kd-big-icon {
+  width: 92px;
+  height: 92px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(51, 112, 255, 0.12);
+  color: var(--brand);
+}
+.kd-lock.night .kd-big-icon {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffe9a8;
+}
+.kd-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, 0.32);
+}
+.kd-sheet {
+  width: 100%;
+  padding: var(--sp-6) var(--sp-5) calc(var(--sp-5) + var(--safe-b));
+  border-radius: 22px 22px 0 0;
+  background: var(--card);
+  animation: kd-rise 0.4s var(--ease-out) both;
+}
+.kd-rest {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-3);
+  text-align: center;
+}
+.kd-rest h3,
+.kd-rest p {
+  margin: 0;
+}
+.kd-rest p {
+  color: var(--label2);
+  line-height: 1.6;
+}
+
+/* ---------- 通用 ---------- */
+.kd-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--fill);
+  color: var(--label2);
+}
+.kd-tag.ai {
+  background: #f1ecff;
+  color: #6b46c1;
+}
+.kd-textarea,
+.kd-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--sep);
+  border-radius: var(--r-m);
+  padding: var(--sp-3);
+  font: inherit;
+  font-size: var(--fs-body);
+  background: #fff;
+  color: var(--label);
+  resize: vertical;
+}
+.kd-textarea:focus,
+.kd-input:focus {
+  outline: 2px solid var(--kd-ink, var(--brand));
+  outline-offset: -1px;
+}
+.kd-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.kd-chip {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--fill);
+  color: var(--label);
+  font: inherit;
+  font-size: var(--fs-sub);
+}
+.kd-chip.on {
+  background: var(--kd-ink, var(--brand));
+  color: #fff;
+  font-weight: 600;
+}
+.kd-field {
+  display: grid;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-4);
+}
+.kd-field > span {
+  font-size: var(--fs-sub);
+  font-weight: 600;
+  color: var(--label2);
+}
+.kd-note {
+  margin: var(--sp-3) var(--sp-5) 0;
+  font-size: var(--fs-small);
+  line-height: 1.6;
+  color: var(--label3);
+}

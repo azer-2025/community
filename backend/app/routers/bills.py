@@ -1,6 +1,9 @@
 """物业缴费 · 后台（A2-58、A2-59，D-107、D-130）：账单导入（模板、预览、确认）、导入记录、账单列表。
 
 只给平台管理员和物业财务（`finance`）；物业管家只看收缴统计（A5-57，以后做）。
+
+居民端（`mine`，/api/bills/mine，居民令牌，A3-51～A3-53，D-137）：本户账单、合并缴费（建支付单，金额中台算）、缴费记录与电子收据。
+内部接口（`internal`，/api/internal/bills，只认服务令牌）：缴费 MCP `query_bills`（mcp/hys_bills/，A3-55，只查不付）。
 """
 
 from datetime import date
@@ -8,17 +11,29 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import Response
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from ..db import get_db
-from ..deps import require
+from ..deps import current_resident, require
 from ..models.bills import Bill, BillImport
-from ..models.houses import Building, House
+from ..models.houses import Building, House, Resident
 from ..models.staff import Staff
 from ..rules.bills import BILL_STATUS, FEE_TYPES, PAID_VIA
-from ..serial.bills import bill_out, import_out
-from ..services.bills import IMPORT_MAX_MB, TEMPLATE_NAME, ImportPlan, build_template, digest, read_table
+from ..serial.bills import bill_out, import_out, mine_out, payment_out
+from ..serial.payments import order_out
+from ..services import bills_pay, payments
+from ..services.bills import (
+    IMPORT_MAX_MB,
+    TEMPLATE_NAME,
+    ImportPlan,
+    build_template,
+    digest,
+    money,
+    period_label,
+    read_table,
+)
 from ..services.staff import log_operation
 
 router = APIRouter(prefix="/api/bills", tags=["物业缴费：后台"])
@@ -151,4 +166,111 @@ def list_bills(
         "total": total,
         "items": [bill_out(b) for b in rows],
         "buildings": [{"id": i, "name": n} for i, n in buildings],
+    }
+
+
+# ---- 居民端（A3-51～A3-53，D-137）----
+
+mine = APIRouter(prefix="/mine")
+
+
+def _bill_out(db: Session, b: Bill) -> dict:
+    receipt = bills_pay.receipt_of(db, b) if b.paid_via == "online" else None
+    return mine_out(b, receipt.id if receipt else None)
+
+
+@mine.get("")
+def my_bills(
+    status: str = Query("", description="unpaid 待缴 / paid 已缴，不填全部"),
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
+):
+    """本户账单：待缴的按到期日先后，已缴的新的在前；summary 是待缴几笔、合计多少分。"""
+    bills = bills_pay.house_bills(db, me, status)
+    every = bills if not status else bills_pay.house_bills(db, me)
+    s = bills_pay.summary(every)
+    return {
+        "house": me.house.label,
+        "summary": {**s, "next_due": s["next_due"] and s["next_due"].isoformat()},
+        "items": [_bill_out(db, b) for b in bills],
+    }
+
+
+@mine.get("/bill/{bill_id}")
+def my_bill(bill_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """一笔账单的明细：费用、周期、怎么算的、前台已收、还要缴多少；线上缴的带电子收据编号。"""
+    return _bill_out(db, bills_pay.get_bill(db, me, bill_id))
+
+
+class PayIn(BaseModel):
+    bill_ids: list[int] = Field(min_length=1, description="勾选的账单；金额由中台按账单算，不收前端金额")
+
+
+@mine.post("/pay")
+def pay(body: PayIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """勾选几笔合并缴：返回缴费单和支付单（前端按 pay.prepay 去付钱，付好了轮询缴费单）。"""
+    payment, order = bills_pay.start(db, me, body.bill_ids)
+    return {"payment": payment_out(payment), "pay": {**order_out(order), "prepay": payments.prepay(order)}}
+
+
+@mine.get("/payments")
+def my_payments(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """本户缴费记录（付好了的，含家人缴的），每条就是一张电子收据。"""
+    return [payment_out(p) for p in bills_pay.my_payments(db, me)]
+
+
+@mine.get("/payments/{payment_id}")
+def my_payment(payment_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """一张缴费单 / 电子收据。还没付的带支付单（接着付）。"""
+    p = bills_pay.get_payment(db, me, payment_id)
+    out = payment_out(p)
+    if p.status == "unpaid":
+        order = payments.by_no(db, p.pay_no)
+        out["pay"] = {**order_out(order), "prepay": payments.prepay(order)}
+    return out
+
+
+router.include_router(mine)
+
+# ---- 内部接口：缴费 MCP（A3-55，只查不付，D-107）----
+
+internal = APIRouter(prefix="/bills", tags=["内部：物业缴费"])
+
+
+@internal.get("/query")
+def internal_query(resident_id: int, status: str = "", db: Session = Depends(get_db)):
+    """query_bills：本户待缴几笔、合计多少、每笔一句话，最近缴过的；附一张进缴费页的服务卡（付款只在页面里）。"""
+    me = db.get(Resident, resident_id)
+    if me is None or not me.activated:
+        raise HTTPException(403, "要先在居民端登录绑定，才能查账单")
+    bills = bills_pay.house_bills(db, me, status)
+    s = bills_pay.summary(bills_pay.house_bills(db, me))
+    unpaid = [b for b in bills if b.status == "unpaid"]
+    paid = [b for b in bills if b.status == "paid"][:5]
+    return {
+        "house": me.house.label,
+        "unpaid_count": s["unpaid"],
+        "unpaid_fen": s["unpaid_fen"],
+        "unpaid_yuan": money(s["unpaid_fen"]),
+        "next_due": s["next_due"] and s["next_due"].isoformat(),
+        "unpaid": [
+            {
+                "fee_type": b.fee_type,
+                "period": period_label(b.period_start, b.period_end),
+                "due_fen": b.due_fen,
+                "due_date": b.due_date.isoformat(),
+                "calc": b.calc,
+                "text": bills_pay.bill_brief(b),
+            }
+            for b in unpaid
+        ],
+        "recent_paid": [{"fee_type": b.fee_type, "text": bills_pay.bill_brief(b)} for b in paid],
+        "card": {
+            "type": "service",
+            "service": "bills",
+            "title": f"待缴 {s['unpaid']} 笔，共 {money(s['unpaid_fen'])} 元" if s["unpaid"] else "物业费都缴清了",
+            "desc": "在缴费页勾选账单、看清金额后再付；管家不在对话里付款",
+            "button": "去缴费" if s["unpaid"] else "看缴费记录",
+            "link": "/s/bills/" if s["unpaid"] else "/s/bills/records",
+        },
     }

@@ -1,0 +1,231 @@
+import { Keyboard, Mic, RotateCcw, Send, Trophy } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { isLocked, speak, stopSpeaking } from '../../../kids/api';
+import { useKidsClock } from '../../../kids/KidsClock';
+import { finishPractice, getPractice, type Practice as P, say, startPractice } from '../api';
+import { Recorder } from '../recorder';
+import { Bubbles } from './Bubbles';
+
+const MAX_SECONDS = 30;
+
+/** 一次练习（D-135）：角色先开口（浏览器读出来）→ 孩子按住说话或打字 → 逐词对照、纠错打分 → 角色回下一句；练完看总分。 */
+export default function Practice() {
+  const id = Number(useParams().id);
+  const toast = useToast();
+  const navigate = useNavigate();
+  const { refresh } = useKidsClock();
+  const [loaded, reload, error] = useLoad(() => getPractice(id), [id]);
+  const [p, setP] = useState<P | null>(null);
+  const [mode, setMode] = useState<'voice' | 'text'>('voice');
+  const [text, setText] = useState('');
+  const [rec, setRec] = useState<'idle' | 'recording' | 'sending'>('idle');
+  const [praise, setPraise] = useState('');
+  const recorder = useRef(new Recorder());
+  const end = useRef<HTMLDivElement>(null);
+  const spoken = useRef(0);
+
+  useEffect(() => {
+    if (loaded) setP(loaded);
+  }, [loaded]);
+
+  // 新来的角色台词自动读一遍
+  const turns = p?.turns ?? [];
+  const lastAi = [...turns].reverse().find((t) => t.role === 'ai' && !t.blocked);
+  useEffect(() => {
+    if (p?.status === 'going' && lastAi && lastAi.id !== spoken.current) {
+      spoken.current = lastAi.id;
+      speak(lastAi.text, 'en-US');
+    }
+  }, [lastAi, p?.status]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 有新的一句或鼓励时滚到最下面
+  useEffect(() => {
+    end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [turns.length, praise]);
+  useEffect(
+    () => () => {
+      recorder.current.cancel();
+      stopSpeaking();
+    },
+    [],
+  );
+
+  if (error) return <ErrorState message={error} onRetry={reload} />;
+  if (!p) return <Loading />;
+
+  const fail = (e: unknown) => {
+    if (isLocked(e)) refresh();
+    else toast((e as Error).message, 'err');
+  };
+
+  const send = async (input: { audio: Blob } | { text: string }) => {
+    setRec('sending');
+    setPraise('');
+    try {
+      const r = await say(p.id, input);
+      setP({ ...p, turns: [...turns, ...r.turns] });
+      setPraise(r.praise);
+      setText('');
+    } catch (e) {
+      fail(e);
+    } finally {
+      setRec('idle');
+    }
+  };
+
+  const down = async () => {
+    if (rec !== 'idle') return;
+    stopSpeaking();
+    try {
+      await recorder.current.start(MAX_SECONDS, up);
+      setRec('recording');
+    } catch (e) {
+      toast((e as Error).message, 'err');
+      setMode('text');
+    }
+  };
+  async function up() {
+    if (recorder.current.startedAt === 0) return;
+    let audio: Blob | null;
+    try {
+      audio = await recorder.current.stop();
+    } catch (e) {
+      toast((e as Error).message, 'err');
+      setRec('idle');
+      return;
+    } finally {
+      recorder.current.startedAt = 0;
+    }
+    if (!audio) {
+      setRec('idle');
+      toast('说得太短啦，按住按钮再说', 'err');
+      return;
+    }
+    await send({ audio });
+  }
+
+  const finish = async () => {
+    try {
+      setP(await finishPractice(p.id));
+      stopSpeaking();
+    } catch (e) {
+      fail(e);
+    }
+  };
+  const again = async () => {
+    try {
+      const n = await startPractice(p.scene.id);
+      navigate(`/s/speaking/p/${n.id}`, { replace: true });
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  const going = p.status === 'going';
+  const said = turns.filter((t) => t.role === 'child' && !t.blocked).length;
+
+  return (
+    <div className="r-page sp-page">
+      <NavBar
+        title={p.scene.title}
+        right={
+          going && said > 0 ? (
+            <button type="button" className="sp-finish" onClick={finish}>
+              练完了
+            </button>
+          ) : null
+        }
+      />
+      <div className="r-scroll">
+        <div className="sp-scene-bar">
+          <strong>{p.scene.title_en}</strong>
+          <span>
+            老师扮演 {p.scene.role} · {p.scene.goal}
+          </span>
+        </div>
+        <Bubbles turns={turns} />
+        {praise && <p className="sp-praise kd-rise">{praise}</p>}
+        {rec === 'sending' && (
+          <div className="sp-thinking">
+            <span className="r-spinner" />
+            老师在听，等一下下…
+          </div>
+        )}
+        {!going && (
+          <div className="r-card sp-result kd-rise">
+            <Trophy size={34} strokeWidth={1.6} />
+            {p.score != null ? (
+              <>
+                <strong>{p.score} 分</strong>
+                <span>
+                  {p.band}！说了 {said} 句英语
+                </span>
+              </>
+            ) : (
+              <span>这次还没开口哦</span>
+            )}
+            <div className="kd-btns">
+              <Button kind="ghost" onClick={() => navigate('/s/speaking/')}>
+                换一课
+              </Button>
+              <Button onClick={again}>
+                <RotateCcw size={16} />
+                再练一次
+              </Button>
+            </div>
+          </div>
+        )}
+        <div ref={end} />
+      </div>
+
+      {going && (
+        <div className="sp-dock">
+          {mode === 'voice' ? (
+            <>
+              <button type="button" className="sp-mode" onClick={() => setMode('text')} aria-label="打字说">
+                <Keyboard size={22} />
+              </button>
+              <button
+                type="button"
+                className={`sp-hold ${rec}`}
+                disabled={rec === 'sending'}
+                onPointerDown={down}
+                onPointerUp={up}
+                onPointerLeave={() => rec === 'recording' && up()}
+                onContextMenu={(e) => e.preventDefault()}
+              >
+                <Mic size={22} />
+                {rec === 'recording' ? '松开发送' : rec === 'sending' ? '老师在听…' : '按住说英语'}
+              </button>
+              <span className="sp-mode-gap" />
+            </>
+          ) : (
+            <>
+              <button type="button" className="sp-mode" onClick={() => setMode('voice')} aria-label="按住说话">
+                <Mic size={22} />
+              </button>
+              <input
+                className="kd-input sp-text"
+                placeholder="用英语打一句"
+                aria-label="打字说一句"
+                maxLength={200}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && text.trim() && rec === 'idle' && send({ text })}
+              />
+              <Button
+                onClick={() => send({ text })}
+                loading={rec === 'sending'}
+                disabled={!text.trim()}
+                aria-label="发送"
+              >
+                <Send size={18} />
+              </Button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

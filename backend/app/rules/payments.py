@@ -24,4 +24,5 @@ BIZ = {
     "nearby": "附近店铺买单",
     "album_fix": "AI 相册修复",
     "life": "生活服务",
+    "bills": "物业缴费",
 }

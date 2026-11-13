@@ -1,0 +1,138 @@
+import { Siren } from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Button, ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import { type Answer, ask, distanceText, getPets, getQuestions, type Place } from '../api';
+
+const SAMPLES = ['猫咪换粮要注意什么？', '狗狗多久洗一次澡？', '打完疫苗能洗澡吗？'];
+
+/** 宠物健康问答：选哪只、说说怎么了，AI 回答；说到抽搐、误食这类紧急情况，最上面提示尽快去宠物医院。 */
+export default function Ask() {
+  const toast = useToast();
+  const [pets] = useLoad(getPets);
+  const [history, reload, error] = useLoad(getQuestions);
+  const [petId, setPetId] = useState<number>();
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [answer, setAnswer] = useState<Answer>();
+
+  const send = () => {
+    setBusy(true);
+    ask(text, petId)
+      .then((a) => {
+        setAnswer(a);
+        setText('');
+        reload();
+      })
+      .catch((e: Error) => toast(e.message, 'err'))
+      .finally(() => setBusy(false));
+  };
+
+  return (
+    <div className="r-page pt-page">
+      <NavBar title="宠物健康问答" />
+      <div className="r-scroll pt-scroll">
+        {answer && <AnswerCard a={answer} />}
+        <div className="r-card">
+          {pets && pets.length > 0 && (
+            <>
+              <span className="pt-label">问的是哪只</span>
+              <div className="pt-chips">
+                {pets.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={petId === p.id}
+                    onClick={() => setPetId(petId === p.id ? undefined : p.id)}
+                  >
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          <label className="pt-label" htmlFor="pt-q" style={pets?.length ? undefined : { marginTop: 0 }}>
+            说说怎么了
+          </label>
+          <textarea
+            id="pt-q"
+            className="pt-input"
+            maxLength={300}
+            placeholder="如：猫咪两天没怎么吃东西，精神还行"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <div className="pt-chips" style={{ marginTop: 8 }}>
+            {SAMPLES.map((s) => (
+              <button key={s} type="button" onClick={() => setText(s)}>
+                {s}
+              </button>
+            ))}
+          </div>
+          <div className="pt-form-actions">
+            <Button loading={busy} disabled={!text.trim()} onClick={send}>
+              {busy ? 'AI 正在想…' : '问一问'}
+            </Button>
+          </div>
+        </div>
+        <p className="pt-note">
+          回答由 AI 生成，仅供参考，不替代兽医诊断；抽搐、误食、出血、呼吸困难请直接去宠物医院。
+        </p>
+        <h3 className="r-sec-title">问过的</h3>
+        {error ? (
+          <ErrorState message={error} onRetry={reload} />
+        ) : !history ? (
+          <Loading />
+        ) : history.length === 0 ? (
+          <p className="pt-note">还没问过</p>
+        ) : (
+          history.filter((h) => h.id !== answer?.id).map((h) => <AnswerCard key={h.id} a={h} compact />)
+        )}
+      </div>
+    </div>
+  );
+}
+
+function AnswerCard({ a, compact }: { a: Answer; compact?: boolean }) {
+  return (
+    <>
+      {a.urgent && !compact && (
+        <div className="pt-urgent">
+          <Siren size={18} />
+          <span>情况可能紧急，请尽快带它去宠物医院。</span>
+        </div>
+      )}
+      <div className="r-card">
+        <p className="pt-q">
+          {a.pet_name && `${a.pet_name}：`}
+          {a.question}
+        </p>
+        <p className="pt-answer">{a.answer}</p>
+        <div className="pt-meta">
+          <Pill tone="blue">{a.label}</Pill>
+          {a.urgent && <Pill tone="red">建议就医</Pill>}
+          {!compact && <span>{a.disclaimer}</span>}
+        </div>
+      </div>
+      {!compact && a.hospitals && a.hospitals.length > 0 && <Hospitals list={a.hospitals} />}
+    </>
+  );
+}
+
+function Hospitals({ list }: { list: Place[] }) {
+  return (
+    <div className="pt-list">
+      {list.map((h) => (
+        <Link key={h.id} to={`/s/community/shop/${h.id}`} className="pt-row">
+          <div className="pt-row-main">
+            <b>{h.name}</b>
+            <small>
+              {distanceText(h.distance_m)} · {h.landmark}
+            </small>
+          </div>
+          <Pill tone="red">宠物医院</Pill>
+        </Link>
+      ))}
+    </div>
+  );
+}

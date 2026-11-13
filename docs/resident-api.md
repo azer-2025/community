@@ -126,6 +126,29 @@
 | 周边好店 | `/api/resident/shops` | B | `backend/app/routers/shops.py` |
 | 绑定房屋、照片上传（本文件「接口清单」的绑定三项、上传两项） | `/api/resident` | A | `backend/app/routers/resident.py` |
 | 附近商圈 | `/api/nearby` | A | `backend/app/routers/nearby.py` |
+| 家庭账本（D-131） | `/api/ledger` | A | `backend/app/routers/ledger.py` |
+| 营养菜谱（D-131） | `/api/recipes` | A | `backend/app/routers/recipes.py` |
+| 宠物管家（D-131） | `/api/pets` | A | `backend/app/routers/pets.py` |
+| 邻里闲置 | `/api/swap` | A | `backend/app/routers/swap.py` |
+| 证件照 | `/api/idphoto` | A | `backend/app/routers/idphoto.py` |
+| 家族回忆录 | `/api/memoir` | A | `backend/app/routers/memoir.py` |
+| 私人助理（D-136） | `/api/assistant` | A | `backend/app/routers/assistant.py` |
+| 求职（D-136） | `/api/career` | A | `backend/app/routers/career.py` |
+| 写作翻译（D-136） | `/api/writing` | A | `backend/app/routers/writing.py` |
+| 慢病管理 | `/api/chronic` | A | `backend/app/routers/chronic.py` |
+| 报告解读 | `/api/report` | A | `backend/app/routers/report.py` |
+| 康复训练 | `/api/rehab` | A | `backend/app/routers/rehab.py` |
+| 健身教练 | `/api/fitness` | A | `backend/app/routers/fitness.py` |
+| 物业缴费（居民端接口在 `/api/bills/mine` 下，同前缀的其余接口是后台财务用的） | `/api/bills` | A | `backend/app/routers/bills.py` |
+| AI 家庭安防 | `/api/security` | A | `backend/app/routers/security_home.py` |
+| 银发守护（D-138） | `/api/eldercare` | A | `backend/app/routers/eldercare.py` |
+| 老人陪伴（D-134） | `/api/companion` | A | `backend/app/routers/companion.py` |
+| 心理陪伴（D-134） | `/api/mind` | A | `backend/app/routers/mind.py` |
+| 法律咨询（D-134） | `/api/legal` | A | `backend/app/routers/legal.py` |
+| 口语陪练（D-135，儿童令牌） | `/api/speaking` | A | `backend/app/routers/speaking.py` |
+| 作文批改（D-135，儿童令牌） | `/api/essay` | A | `backend/app/routers/essay.py` |
+| 绘本伴读（D-135，儿童令牌） | `/api/picturebook` | A | `backend/app/routers/picturebook.py` |
+| 学情周报（D-135） | `/api/weekly` | A | `backend/app/routers/weekly.py` |
 
 ## 请求与返回示例
 

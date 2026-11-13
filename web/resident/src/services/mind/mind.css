@@ -1,0 +1,524 @@
+/* 心理陪伴（D-134）：类名带 mi- 前缀，只用 styles/base.css 的变量。柔和的粉紫色，危险提示用红。 */
+
+.mi-page {
+  --mi: #b5487a;
+  --mi-t: #fbeef4;
+  --mi-soft: #faf7fb;
+  background: var(--mi-soft);
+}
+.mi-hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: var(--sp-4) var(--sp-4) 0;
+  padding: var(--sp-5);
+  border-radius: 20px;
+  background: linear-gradient(140deg, #f3a7c4 0%, #b5487a 70%, #8a3f9e 100%);
+  color: #fff;
+}
+.mi-hero h2 {
+  font-size: var(--fs-title);
+}
+.mi-hero p {
+  font-size: var(--fs-sub);
+  line-height: 1.6;
+  opacity: 0.95;
+}
+.mi-hero-go {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: var(--sp-2);
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.22);
+  font-weight: 600;
+  font-size: var(--fs-sub);
+}
+.mi-h3 {
+  margin: var(--sp-6) var(--sp-5) var(--sp-2);
+  font-size: var(--fs-sub);
+  font-weight: 650;
+  color: var(--label2);
+}
+.mi-scales {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+  margin: 0 var(--sp-4);
+}
+.mi-scale {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--sp-4);
+  border-radius: var(--r-l);
+  background: #fff;
+  color: var(--mi);
+}
+.mi-scale b {
+  color: var(--label);
+  font-size: var(--fs-sub);
+  line-height: 1.4;
+}
+.mi-scale small {
+  color: var(--label3);
+  font-size: var(--fs-small);
+}
+.mi-list {
+  margin: 0 var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.mi-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  min-height: 60px;
+  border-radius: var(--r-l);
+  background: #fff;
+  color: var(--label3);
+}
+.mi-row > svg:first-child {
+  color: var(--mi);
+  flex: none;
+}
+.mi-row > span:not(.r-pill) {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mi-row b {
+  color: var(--label);
+  font-size: var(--fs-sub);
+}
+.mi-row small {
+  font-size: var(--fs-small);
+}
+.mi-card {
+  margin: var(--sp-3) var(--sp-4) 0;
+  padding: var(--sp-4);
+  border-radius: var(--r-l);
+  background: #fff;
+}
+.mi-card.danger {
+  background: var(--red-t);
+}
+.mi-card-t {
+  font-size: var(--fs-sub);
+  font-weight: 600;
+  margin-bottom: var(--sp-3);
+}
+.mi-hotlines {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+}
+.mi-hotline {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-radius: var(--r-m);
+  background: var(--mi-t);
+  color: var(--mi);
+  min-height: var(--tap);
+}
+.mi-hotline:first-child {
+  grid-column: 1 / -1;
+  background: var(--mi);
+  color: #fff;
+}
+.mi-hotline span {
+  display: flex;
+  flex-direction: column;
+}
+.mi-hotline b {
+  font-size: var(--fs-h2);
+}
+.mi-hotline small {
+  font-size: 12px;
+  opacity: 0.85;
+}
+.mi-hotlines.compact .mi-hotline b {
+  font-size: var(--fs-sub);
+}
+.mi-privacy {
+  margin: var(--sp-6) var(--sp-5) 0;
+  font-size: var(--fs-small);
+  color: var(--label3);
+  line-height: 1.6;
+}
+.mi-wipe {
+  margin-top: var(--sp-3);
+  border: 0;
+  background: none;
+  color: var(--red);
+  font-size: var(--fs-sub);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--tap);
+  padding: 0;
+}
+.mi-confirm {
+  margin-top: var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-m);
+  background: #fff;
+  color: var(--label);
+  font-size: var(--fs-sub);
+}
+.mi-confirm div {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+.mi-confirm .r-btn {
+  flex: 1;
+}
+
+/* 倾诉 */
+.mi-nav-call {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--mi);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mi-chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-4) var(--sp-6);
+}
+.mi-bubble {
+  max-width: 86%;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: 18px;
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.mi-bubble.ai {
+  align-self: flex-start;
+  background: #fff;
+  border-top-left-radius: 6px;
+}
+.mi-bubble.ai.high {
+  background: var(--red-t);
+}
+.mi-bubble.me {
+  align-self: flex-end;
+  background: var(--mi);
+  color: #fff;
+  border-top-right-radius: 6px;
+}
+.mi-ai {
+  display: block;
+  margin-top: var(--sp-2);
+  font-style: normal;
+  font-size: 12px;
+  color: var(--label3);
+}
+.mi-bubble-sos {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: var(--sp-2);
+  border: 0;
+  border-radius: 16px;
+  background: var(--red);
+  color: #fff;
+  padding: 6px 14px;
+  font-size: var(--fs-sub);
+  min-height: 36px;
+}
+.mi-typing {
+  display: flex;
+  gap: 6px;
+  padding: var(--sp-4);
+}
+.mi-typing i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--label3);
+  animation: mi-dot 1s infinite ease-in-out;
+}
+.mi-typing i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.mi-typing i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes mi-dot {
+  50% {
+    opacity: 0.3;
+  }
+}
+.mi-suggest {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: var(--sp-3) var(--sp-4) 0;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-l);
+  background: var(--mi-t);
+  color: var(--mi);
+  font-size: var(--fs-sub);
+  line-height: 1.5;
+}
+.mi-chat .mi-suggest {
+  margin: 0;
+}
+.mi-suggest svg {
+  flex: none;
+}
+.mi-input {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-4) calc(var(--sp-2) + var(--safe-b));
+  background: #fff;
+  border-top: 1px solid var(--sep);
+}
+.mi-input textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 120px;
+  border: 1px solid var(--sep);
+  border-radius: 22px;
+  padding: 10px var(--sp-4);
+  font-size: var(--fs-body);
+  resize: none;
+  field-sizing: content;
+}
+.mi-input button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--mi);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mi-input button:disabled {
+  background: var(--fill);
+  color: var(--label3);
+}
+
+/* 高风险整屏 */
+.mi-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.mi-sheet-box {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  padding: var(--sp-6) var(--sp-5) calc(var(--sp-6) + var(--safe-b));
+  border-radius: 24px 24px 0 0;
+  background: #fff;
+  text-align: center;
+}
+.mi-sheet-x {
+  position: absolute;
+  top: var(--sp-3);
+  right: var(--sp-3);
+  border: 0;
+  background: none;
+  color: var(--label3);
+  min-width: var(--tap);
+  min-height: var(--tap);
+}
+.mi-sheet-ic {
+  color: var(--red);
+}
+.mi-sheet-box h2 {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-title);
+}
+.mi-sheet-box p {
+  margin: var(--sp-2) 0 var(--sp-4);
+  color: var(--label2);
+  line-height: 1.6;
+  font-size: var(--fs-sub);
+}
+.mi-sheet-box .mi-hotlines {
+  text-align: left;
+}
+.mi-sheet-go {
+  display: block;
+  margin-top: var(--sp-4);
+  padding: var(--sp-3);
+  border-radius: var(--r-m);
+  background: var(--fill);
+  font-weight: 600;
+}
+
+/* 测评 */
+.mi-progress {
+  height: 6px;
+  margin: var(--sp-4) var(--sp-4) 0;
+  border-radius: 3px;
+  background: var(--fill);
+  overflow: hidden;
+}
+.mi-progress i {
+  display: block;
+  height: 100%;
+  background: var(--mi);
+  transition: width 0.25s var(--ease-out);
+}
+.mi-q-n {
+  margin: var(--sp-4) var(--sp-5) 0;
+  font-size: var(--fs-small);
+  color: var(--label3);
+  line-height: 1.5;
+}
+.mi-q {
+  margin: var(--sp-2) var(--sp-5) 0;
+  font-size: 22px;
+  line-height: 1.5;
+  min-height: 100px;
+}
+.mi-opts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: var(--sp-4) var(--sp-4) 0;
+}
+.mi-opts button {
+  min-height: 56px;
+  border: 1.5px solid transparent;
+  border-radius: var(--r-l);
+  background: #fff;
+  font-size: var(--fs-body);
+  text-align: left;
+  padding: 0 var(--sp-4);
+  transition: transform 0.12s var(--ease-out);
+}
+.mi-opts button:active {
+  transform: scale(0.98);
+}
+.mi-opts button.on {
+  border-color: var(--mi);
+  background: var(--mi-t);
+  color: var(--mi);
+  font-weight: 600;
+}
+.mi-q-nav {
+  display: flex;
+  gap: var(--sp-3);
+  margin: var(--sp-5) var(--sp-4) 0;
+}
+.mi-q-nav .r-btn {
+  flex: 1;
+}
+.mi-note {
+  margin: var(--sp-5) var(--sp-5) 0;
+  font-size: var(--fs-small);
+  color: var(--label3);
+  line-height: 1.6;
+}
+.mi-result {
+  margin: var(--sp-4) var(--sp-4) 0;
+  padding: var(--sp-5);
+  border-radius: 20px;
+  background: #fff;
+  text-align: center;
+}
+.mi-result.warn {
+  background: var(--orange-t);
+}
+.mi-result small {
+  color: var(--label3);
+  font-size: var(--fs-small);
+}
+.mi-score {
+  margin-top: var(--sp-2);
+}
+.mi-score b {
+  font-size: 48px;
+  color: var(--mi);
+}
+.mi-score span {
+  color: var(--label3);
+  margin-left: 4px;
+}
+.mi-result h2 {
+  font-size: var(--fs-h1);
+  margin-top: var(--sp-1);
+}
+.mi-result p {
+  margin-top: var(--sp-2);
+  line-height: 1.6;
+  color: var(--label2);
+  font-size: var(--fs-sub);
+}
+.mi-ok {
+  color: var(--green);
+}
+
+/* 转介表单 */
+.mi-form {
+  margin: var(--sp-4) var(--sp-4) 0;
+  padding: var(--sp-4);
+  border-radius: 20px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.mi-form-t {
+  font-size: var(--fs-sub);
+  color: var(--label2);
+  line-height: 1.6;
+}
+.mi-form label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  font-size: var(--fs-small);
+  color: var(--label2);
+}
+.mi-form input,
+.mi-form textarea {
+  border: 1px solid var(--sep);
+  border-radius: var(--r-m);
+  padding: var(--sp-3);
+  font-size: var(--fs-body);
+  resize: none;
+}
+.mi-form input {
+  height: 48px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mi-typing i {
+    animation: none;
+  }
+  .mi-opts button,
+  .mi-progress i {
+    transition: none;
+  }
+}

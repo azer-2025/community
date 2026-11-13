@@ -1,0 +1,361 @@
+/* 宠物管家（D-131）：只用 styles/base.css 的变量，类名带 pt- 前缀（docs/frontend.md 第 3 节）。白卡片、不用渐变。 */
+
+.pt-page {
+  position: relative;
+}
+.pt-scroll {
+  padding-bottom: calc(96px + var(--safe-b));
+}
+.pt-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-size: var(--fs-h2);
+  font-weight: 650;
+  margin-bottom: var(--sp-3);
+}
+.pt-title a,
+.pt-more {
+  font-size: var(--fs-sub);
+  font-weight: 400;
+  color: var(--brand);
+  text-decoration: none;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.pt-note {
+  font-size: var(--fs-small);
+  color: var(--label3);
+  line-height: 1.5;
+  margin: var(--sp-3) var(--sp-5) 0;
+}
+.pt-text {
+  font-size: var(--fs-sub);
+  color: var(--label2);
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* 到期提醒 */
+.pt-due {
+  display: grid;
+  gap: var(--sp-2);
+}
+.pt-due-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-m);
+  background: var(--orange-t);
+  color: var(--orange);
+  text-decoration: none;
+  font-size: var(--fs-sub);
+}
+.pt-due-row.over {
+  background: var(--red-t);
+  color: var(--red);
+}
+.pt-due-row b {
+  flex: 1;
+  font-weight: 600;
+  min-width: 0;
+}
+.pt-due-row small {
+  flex: none;
+}
+
+/* 宠物卡片 */
+.pt-pets {
+  display: grid;
+  gap: var(--sp-3);
+  margin: var(--sp-3) var(--sp-4) 0;
+}
+.pt-pet {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-l);
+  background: var(--card);
+  color: inherit;
+  text-decoration: none;
+}
+.pt-pet:active {
+  background: var(--fill);
+}
+.pt-av {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--orange-t);
+  color: #c2410c;
+}
+.pt-av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pt-av.lg {
+  width: 88px;
+  height: 88px;
+  border-radius: 26px;
+}
+.pt-pet-main {
+  flex: 1;
+  min-width: 0;
+}
+.pt-pet-main b {
+  font-size: var(--fs-h2);
+  font-weight: 650;
+}
+.pt-pet-main small {
+  display: block;
+  color: var(--label3);
+  font-size: var(--fs-small);
+  margin: 2px 0 4px;
+}
+.pt-chev {
+  color: var(--label3);
+}
+
+/* 入口 */
+.pt-entries {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+  margin: var(--sp-3) var(--sp-4) 0;
+}
+.pt-entry {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-4);
+  border-radius: var(--r-l);
+  background: var(--card);
+  color: inherit;
+  text-decoration: none;
+}
+.pt-entry:active {
+  background: var(--fill);
+}
+.pt-entry svg {
+  color: #c2410c;
+}
+.pt-entry b {
+  font-size: var(--fs-body);
+  font-weight: 650;
+}
+.pt-entry small {
+  color: var(--label3);
+  font-size: var(--fs-small);
+}
+
+/* 列表 */
+.pt-list {
+  background: var(--card);
+  border-radius: var(--r-l);
+  margin: var(--sp-3) var(--sp-4) 0;
+  overflow: hidden;
+}
+.pt-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 56px;
+  padding: var(--sp-3) var(--sp-4);
+  color: inherit;
+  text-decoration: none;
+}
+.pt-row + .pt-row {
+  border-top: 1px solid var(--sep);
+}
+.pt-row-main {
+  flex: 1;
+  min-width: 0;
+}
+.pt-row-main b {
+  font-weight: 500;
+}
+.pt-row-main small {
+  display: block;
+  font-size: var(--fs-small);
+  color: var(--label3);
+  margin-top: 2px;
+}
+.pt-x {
+  flex: none;
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  background: none;
+  color: var(--label3);
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-m);
+}
+.pt-x:active {
+  background: var(--fill);
+}
+.pt-cover {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: var(--fill);
+  display: grid;
+  place-items: center;
+  color: var(--label3);
+}
+
+/* 档案头 */
+.pt-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-5) var(--sp-5) var(--sp-2);
+}
+.pt-head h2 {
+  font-size: var(--fs-title);
+  font-weight: 700;
+  margin: 0;
+}
+.pt-head p {
+  margin: 4px 0 0;
+  color: var(--label2);
+  font-size: var(--fs-sub);
+}
+
+/* 表单 */
+.pt-label {
+  display: block;
+  font-size: var(--fs-sub);
+  color: var(--label3);
+  margin: var(--sp-4) 0 var(--sp-2);
+}
+.pt-label:first-child {
+  margin-top: 0;
+}
+.pt-input {
+  width: 100%;
+  min-height: var(--tap);
+  border: 1px solid var(--sep);
+  border-radius: var(--r-m);
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-body);
+  background: var(--card);
+  color: var(--label);
+}
+textarea.pt-input {
+  padding: var(--sp-3);
+  min-height: 108px;
+  resize: none;
+  line-height: 1.5;
+}
+.pt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.pt-chips button {
+  border: 0;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  background: var(--fill);
+  color: var(--label);
+  font-size: var(--fs-sub);
+}
+.pt-chips button[aria-pressed='true'] {
+  background: #c2410c;
+  color: #fff;
+  font-weight: 600;
+}
+.pt-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+}
+.pt-photo-pick {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--brand);
+  font-size: var(--fs-sub);
+}
+.pt-hint {
+  font-size: var(--fs-small);
+  color: var(--label3);
+  margin: var(--sp-2) 0 0;
+  line-height: 1.5;
+}
+.pt-form-actions {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+}
+.pt-form-actions .r-btn {
+  flex: 1;
+}
+
+/* 问答 */
+.pt-urgent {
+  margin: var(--sp-3) var(--sp-4) 0;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-l);
+  background: var(--red-t);
+  color: var(--red);
+  font-size: var(--fs-sub);
+  line-height: 1.5;
+  display: flex;
+  gap: var(--sp-2);
+}
+.pt-urgent svg {
+  flex: none;
+  margin-top: 2px;
+}
+.pt-answer {
+  white-space: pre-wrap;
+  font-size: var(--fs-body);
+  line-height: 1.65;
+  margin: 0;
+}
+.pt-q {
+  font-weight: 600;
+  margin: 0 0 var(--sp-2);
+}
+.pt-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+  font-size: var(--fs-small);
+  color: var(--label3);
+  flex-wrap: wrap;
+}
+
+/* 底部操作 */
+.pt-actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  gap: 10px;
+  padding: var(--sp-3) var(--sp-4) calc(12px + var(--safe-b));
+  background: rgba(245, 245, 247, 0.96);
+  border-top: 1px solid var(--sep);
+}
+.pt-actions .r-btn {
+  flex: 1;
+  min-height: 50px;
+}

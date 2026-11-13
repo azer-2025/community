@@ -1,0 +1,166 @@
+/* 学情周报（D-135）。前缀 wk- */
+.wk-page {
+  --kd-ink: #2f7fd8;
+  --kd-tint: #e8f1fd;
+}
+.wk-weeks {
+  display: grid;
+  gap: var(--sp-3);
+}
+.wk-week {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.wk-week strong {
+  display: block;
+}
+.wk-week small {
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.wk-file {
+  flex: none;
+  color: var(--kd-ink);
+}
+.wk-top {
+  display: grid;
+  gap: var(--sp-2);
+}
+.wk-top > small {
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.wk-total strong {
+  font-size: 40px;
+  line-height: 1;
+  color: var(--kd-ink);
+}
+.wk-total span {
+  margin-left: 6px;
+  color: var(--label2);
+}
+.wk-bars {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--sp-2);
+  height: 110px;
+  margin-top: var(--sp-2);
+}
+.wk-bar {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+}
+.wk-bar i {
+  width: 70%;
+  border-radius: 6px 6px 3px 3px;
+  background: var(--kd-ink);
+}
+.wk-bar i.none {
+  background: var(--fill);
+}
+.wk-bar small {
+  font-size: 12px;
+  color: var(--label3);
+}
+.wk-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--label3);
+}
+.wk-comment {
+  display: grid;
+  gap: var(--sp-3);
+  justify-items: start;
+  background: linear-gradient(170deg, #f4f0ff, #fff 60%);
+}
+.wk-comment p {
+  margin: 0;
+  line-height: 1.75;
+}
+.wk-comment ol {
+  margin: 0;
+  padding-left: 1.3em;
+  display: grid;
+  gap: var(--sp-2);
+  line-height: 1.6;
+  color: var(--label2);
+}
+.wk-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+  margin: 0 var(--sp-4);
+}
+.wk-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--sp-4);
+  border-radius: var(--r-l);
+  background: var(--card);
+  min-width: 0;
+}
+.wk-card-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 650;
+}
+.wk-card p {
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--label2);
+  overflow-wrap: anywhere;
+}
+.wk-stat {
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.wk-stat b {
+  margin-right: 4px;
+  font-size: 20px;
+  color: var(--label);
+}
+.kd-note .r-pill {
+  margin: 0 4px 4px 0;
+}
+.wk-org {
+  display: grid;
+  gap: var(--sp-2);
+}
+.wk-org-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.wk-org p {
+  margin: 0;
+  font-size: var(--fs-sub);
+  line-height: 1.6;
+  color: var(--label2);
+}
+.wk-org-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wk-org ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.wk-org li {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
