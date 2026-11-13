@@ -127,12 +127,35 @@ function DrawerFrame({ children }: { children: ReactNode }) {
       setDrag(null);
     };
 
-    const ts = (e: TouchEvent) => {
-      if (e.touches.length === 1) start(e.touches[0].clientX, e.touches[0].clientY, e.target, e.timeStamp);
-      else g = null;
+    // 一根手指按下后，滑动和抬起直接在按下的那个元素上听：浏览器只把这两种事件发给按下的元素，
+    // 拖到一半页面刷新（工单每 4 秒轮询、数据刚回来重画列表）把它从页面上换掉后，事件就冒泡不到外框，抽屉会停在半路
+    let held: EventTarget | null = null;
+    const release = () => {
+      if (!held) return;
+      held.removeEventListener('touchmove', tm as EventListener);
+      held.removeEventListener('touchend', te);
+      held.removeEventListener('touchcancel', te);
+      held = null;
+    };
+    const te = () => {
+      release();
+      end();
     };
     const tm = (e: TouchEvent) => {
       if (move(e.touches[0].clientX, e.touches[0].clientY, e.timeStamp) && e.cancelable) e.preventDefault();
+    };
+    const ts = (e: TouchEvent) => {
+      release();
+      if (e.touches.length !== 1) {
+        g = null;
+        return;
+      }
+      start(e.touches[0].clientX, e.touches[0].clientY, e.target, e.timeStamp);
+      if (!g || !e.target) return;
+      held = e.target;
+      held.addEventListener('touchmove', tm as EventListener, { passive: false });
+      held.addEventListener('touchend', te);
+      held.addEventListener('touchcancel', te);
     };
     const pd = (e: PointerEvent) => {
       if (e.pointerType === 'mouse' && e.button === 0) start(e.clientX, e.clientY, e.target, e.timeStamp);
@@ -144,17 +167,12 @@ function DrawerFrame({ children }: { children: ReactNode }) {
       if (e.pointerType === 'mouse') end();
     };
     el.addEventListener('touchstart', ts, { passive: true });
-    el.addEventListener('touchmove', tm, { passive: false });
-    el.addEventListener('touchend', end);
-    el.addEventListener('touchcancel', end);
     el.addEventListener('pointerdown', pd);
     window.addEventListener('pointermove', pm);
     window.addEventListener('pointerup', pu);
     return () => {
       el.removeEventListener('touchstart', ts);
-      el.removeEventListener('touchmove', tm);
-      el.removeEventListener('touchend', end);
-      el.removeEventListener('touchcancel', end);
+      release();
       el.removeEventListener('pointerdown', pd);
       window.removeEventListener('pointermove', pm);
       window.removeEventListener('pointerup', pu);
