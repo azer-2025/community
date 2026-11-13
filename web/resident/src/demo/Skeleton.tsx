@@ -71,10 +71,7 @@ function Flow({ top, children }: { top: number; children: ReactNode }) {
   );
 }
 
-/* ---------- 首页：顶上两个圆钮、问候卡片、常用说法、常用服务、底部菜单 ---------- */
-
-const CHIPS = [96, 78, 78, 78, 96];
-const TILES = [0, 1, 2, 3, 4, 5, 6, 7];
+/* ---------- 首页：顶上两个圆钮；上下居中排管家、问候两行、大输入条、「试试这样说」四张卡；底部菜单 ---------- */
 
 function Home() {
   return (
@@ -84,16 +81,19 @@ function Home() {
         <B w={46} h={46} />
       </div>
       <div className="skb-hello">
-        <i className="sk skb-hero" />
-        <div className="skb-chips">
-          {CHIPS.map((w, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位块，顺序不变
-            <B key={i} w={w} h={34} />
-          ))}
-        </div>
-        <div className="skb-hf">
-          {TILES.map((i) => (
-            <B key={i} w={50} h={50} r={15} />
+        <span className="skb-bot">
+          <B w={140} h={140} r={70} />
+        </span>
+        <B w={200} h={26} r={9} style={{ marginTop: 10 }} />
+        <B w={240} h={15} style={{ marginTop: 12 }} />
+        <i className="sk skb-ask" />
+        <div className="skb-try">
+          {[0, 1, 2, 3].map((i) => (
+            <span key={i}>
+              <B w={36} h={36} r={12} />
+              <B w={64} h={15} />
+              <B w="86%" h={11} />
+            </span>
           ))}
         </div>
       </div>

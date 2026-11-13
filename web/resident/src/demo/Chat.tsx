@@ -22,6 +22,7 @@ import {
   Plus,
   RotateCcw,
   Share,
+  Sparkles,
   ThumbsDown,
   ThumbsUp,
   Users,
@@ -37,7 +38,7 @@ import { type DemoTicket, demoApi } from './api';
 import { useHome } from './DemoApp';
 import { FeedbackSheet } from './Feedback';
 import { GREET, type OptionCard, REPAIR_DRAFT, type Reply, replyFor, SUGGESTIONS } from './script';
-import { BUTLER, greeting, menuShows, pinnedServices, shortTime, TONE, tone, useToast } from './ui';
+import { BUTLER, greeting, menuShows, shortTime, TONE, tone, useToast } from './ui';
 
 type Msg =
   | { id: number; role: 'me'; text: string; photo?: string }
@@ -171,7 +172,7 @@ export default function Chat() {
         }}
       />
 
-      <div className="dm-scroll" ref={scroller}>
+      <div className={`dm-scroll${msgs.length === 0 ? ' home' : ''}`} ref={scroller}>
         {msgs.length === 0 ? (
           <Welcome onStart={start} onSend={(t) => send(t)} />
         ) : (
@@ -212,102 +213,89 @@ function questionBefore(msgs: Msg[], id: number): string {
 /* ---------------- 首页（空对话） ---------------- */
 
 /**
- * 首页（D-139、D-141）：顶上一张问候卡片（管家形象、问候、输入条），点一下管家先打招呼、底部输入框升上来，直接开始问答；
- * 下面一排常用说法（点了直接问），再下面高频常用服务（运营后台下发的才出）。
- * 通知在顶栏中间一条，要办的事在抽屉「通知」里。
+ * 首页（D-139、D-141、D-143）：整页一片淡淡的晨光底，正中管家形象（浮着、身后一圈光），下面问候、一条大输入条，
+ * 再下面「试试这样说」四张卡片（点了直接问；运营后台没下发的服务不出）。点管家或输入条：管家先打招呼、底部输入框升上来，直接开始问答。
+ * 服务入口在底部「服务」，通知在顶栏中间一条，要办的事在抽屉「通知」里。
  */
 function Welcome({ onStart, onSend }: { onStart: () => void; onSend: (text: string) => void }) {
   const { home } = useHome();
   return (
     <div className="dm-welcome">
+      <div className="dm-aura" aria-hidden />
+      <button className="dm-stage" aria-label="和澍智管家聊聊" onClick={onStart}>
+        <span className="dm-halo" />
+        <img className="dm-stage-bot" src={BUTLER} alt="" draggable={false} />
+        <span className="dm-floor" />
+      </button>
       {home ? (
-        <button className="dm-hero" aria-label="和澍智管家聊聊" onClick={onStart}>
-          <span className="dm-hero-tx">
-            <b>
-              {greeting()}，{home.name}
-            </b>
-            <span>我是澍智管家，家里的事说一句就办好。</span>
-          </span>
-          <img className="dm-hero-bot" src={BUTLER} alt="" draggable={false} />
-          <span className="dm-hero-inp">
-            和管家说一句话就能办事…
-            <i>
-              <Mic size={18} strokeWidth={2} />
-            </i>
-          </span>
-        </button>
+        <h1 className="dm-hi">
+          {greeting()}，<em>{home.name}</em>
+        </h1>
       ) : (
         // 名字还没读回来：和首屏骨架（index.html、Skeleton.tsx）同一个位置、同样大小，读回来原地换成内容
-        <i className="sk dm-hero" role="status" aria-label="加载中" />
+        <i className="sk dm-hi-sk" role="status" aria-label="加载中" />
       )}
+      <p className="dm-sub">我是澍智管家，家里的事说一句就办好</p>
+      <button className="dm-ask" onClick={onStart}>
+        <Sparkles size={18} strokeWidth={2} className="dm-ask-spark" />
+        <span>和管家说一句话就能办事…</span>
+        <i>
+          <Mic size={19} strokeWidth={2.2} />
+        </i>
+      </button>
       <Prompts onSend={onSend} />
-      <HomeServices />
     </div>
   );
 }
 
-/** 常用说法：点了直接问；运营后台没下发的服务不出（菜单还没读回来、读失败时也先不出） */
-function Prompts({ onSend, className = 'dm-chips' }: { onSend: (text: string) => void; className?: string }) {
+/** 「试试这样说」卡片的颜色（跟着图标走） */
+const TRY_TINT: Record<keyof typeof CHIP_ICON, string> = {
+  camera: '#ff7a45',
+  package: '#c2853a',
+  broom: '#14a3a3',
+  coins: '#e2a400',
+  images: '#ef6c9c',
+  water: '#2d9cdb',
+  users: '#20a35a',
+};
+
+/** 试试这样说：点了直接问；运营后台没下发的服务不出。菜单还没读回来画同样四张卡的骨架，读失败就不出 */
+function Prompts({ onSend }: { onSend: (text: string) => void }) {
   const { menu } = useHome();
-  const chips = SUGGESTIONS.filter((q) => menuShows(menu, q.service));
-  if (chips.length === 0) return null;
+  const chips = SUGGESTIONS.filter((q) => menuShows(menu, q.service)).slice(0, 4);
+  if (menu && chips.length === 0) return null;
+  if (menu && 'error' in menu) return null;
   return (
-    <div className={className}>
-      {chips.map((q) => {
-        const Icon = CHIP_ICON[q.icon];
-        return (
-          <button key={q.label} className="dm-chip" onClick={() => onSend(q.text)}>
-            <Icon size={16} strokeWidth={1.8} />
-            {q.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-/** 首页常用服务：pin 的服务，运营后台关掉的不出；菜单没读出来说清楚、能重试 */
-function HomeServices() {
-  const { menu, reloadMenu } = useHome();
-  const nav = useNavigate();
-  const items = pinnedServices(menu).slice(0, 8);
-  return (
-    <div className="dm-hf">
-      <div className="dm-hf-h">
-        <b>常用服务</b>
-        <button onClick={() => nav('/demo/svc')}>
-          全部
-          <ChevronRight size={15} />
-        </button>
-      </div>
-      {menu && 'error' in menu ? (
-        <button className="dm-hf-err" onClick={reloadMenu}>
-          服务菜单没读出来：{menu.error}
-          <span>
-            <RotateCcw size={14} />
-            重试
-          </span>
-        </button>
-      ) : (
-        <div className="dm-svg">
-          {menu
-            ? items.map((s) => (
-                <button key={s.key} className="dm-sv" onClick={() => nav(s.to)}>
-                  <span className="dm-sv-i dm-c" style={tone(s.color)}>
-                    <s.icon size={23} strokeWidth={1.7} />
+    <section className="dm-try">
+      <h2>试试这样说</h2>
+      <div className="dm-try-g">
+        {menu
+          ? chips.map((q, i) => {
+              const Icon = CHIP_ICON[q.icon];
+              return (
+                <button
+                  key={q.label}
+                  className="dm-try-c"
+                  style={{ '--c': TRY_TINT[q.icon], '--i': i } as React.CSSProperties}
+                  onClick={() => onSend(q.text)}
+                >
+                  <span className="dm-try-i">
+                    <Icon size={19} strokeWidth={1.9} />
                   </span>
-                  {s.name}
+                  <b>{q.label}</b>
+                  <small>“{q.text}”</small>
                 </button>
-              ))
-            : [0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-                <span key={i} className="dm-sv">
-                  <i className="sk dm-sv-i" />
-                  <i className="sk" style={{ width: 48, height: 12 }} />
-                </span>
-              ))}
-        </div>
-      )}
-    </div>
+              );
+            })
+          : [0, 1, 2, 3].map((i) => (
+              <span key={i} className="dm-try-c" role="status" aria-label="加载中">
+                <i className="sk dm-try-i" />
+                <i className="sk" style={{ width: 64, height: 15, marginTop: 12 }} />
+                <i className="sk" style={{ width: '86%', height: 11, marginTop: 8 }} />
+              </span>
+            ))}
+      </div>
+    </section>
   );
 }
 

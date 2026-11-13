@@ -57,42 +57,47 @@
         justify-content: space-between;
         padding: 8px 16px 0;
       }
-      /* 演示页（对话首页，D-141）：和 demo.css 的 .dm-welcome（问候卡片、常用说法、常用服务）/ .dm-tabs 同位置同大小 */
+      /* 演示页（对话首页，D-143）：和 demo.css 的 .dm-welcome 同位置同大小——上下居中排：管家、问候两行、大输入条、「试试这样说」四张卡 */
       .skb-hello {
         position: absolute;
         left: 0;
         right: 0;
-        top: calc(env(safe-area-inset-top, 0px) + 70px);
+        top: calc(env(safe-area-inset-top, 0px) + 66px);
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 100px);
         display: flex;
         flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 0 16px 8px;
       }
-      .skb-hello > .skb-hero {
-        margin: 0 16px;
-        height: 210px;
-        border-radius: 26px;
-      }
-      .skb-chips {
+      .skb-bot {
+        width: 176px;
+        height: 176px;
         display: flex;
-        gap: 8px;
-        margin-top: 16px;
-        padding-left: 16px;
-        overflow: hidden;
+        align-items: center;
+        justify-content: center;
       }
-      .skb-chips .sk {
-        flex: none;
-        height: 34px;
-        border-radius: 17px;
+      .skb-ask {
+        align-self: stretch;
+        margin-top: 22px;
+        height: 58px;
+        border-radius: 29px;
       }
-      /* 首页常用服务（demo.css 的 .dm-hf）：两行四格 */
-      .skb-hf {
-        margin: 18px 16px 0;
-        padding: 46px 8px 14px;
-        border-radius: 22px;
-        background: #f7f7f9;
+      .skb-try {
+        align-self: stretch;
+        margin-top: 28px;
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        row-gap: 34px;
-        justify-items: center;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .skb-try > span {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        height: 113px;
+        padding: 14px;
+        border-radius: 20px;
+        box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06);
       }
       .skb-tabs {
         position: absolute;
@@ -125,9 +130,12 @@
         if (/^\/r\/demo\/?$/.test(path)) {
           html =
             '<div class="skb skb-demo"><div class="skb-top">' + c('46px', 46) + c('46px', 46) + '</div>' +
-            '<div class="skb-hello"><i class="sk skb-hero"></i>' +
-            '<div class="skb-chips">' + c('96px', 34) + c('78px', 34) + c('78px', 34) + c('78px', 34) + c('96px', 34) + '</div>' +
-            '<div class="skb-hf">' + times(8, function () { return c('50px', 50, 15); }) + '</div></div>' +
+            '<div class="skb-hello"><span class="skb-bot">' + c('140px', 140, 70) + '</span>' +
+            '<span style="height:10px"></span>' + c('200px', 26, 9) + '<span style="height:12px"></span>' + c('240px', 15) +
+            '<i class="sk skb-ask"></i>' +
+            '<div class="skb-try">' + times(4, function () {
+              return '<span>' + c('36px', 36, 12) + c('64px', 15) + c('86%', 11) + '</span>';
+            }) + '</div></div>' +
             '<div class="skb-tabs"></div></div>';
         } else if (/^\/r\/demo\/(svc|community|opc|mine)\/?$/.test(path)) {
           html = '<div class="skb skb-demo"><div class="skb-tabs"></div></div>';

@@ -260,150 +260,264 @@
   padding: calc(var(--top) + 66px) 0 calc(var(--bottom) + var(--tabh) + 150px);
 }
 
-/* 首页（空对话，D-141）：问候卡片 + 常用说法 + 常用服务，从顶栏下面往下排 */
+/* 首页（空对话，D-143）：底部输入框收着，下面不用留那么多 */
+.dm-scroll.home {
+  padding-bottom: calc(var(--bottom) + var(--tabh) + 28px);
+}
+/* 首页：正中管家、问候、大输入条、「试试这样说」四张卡；整页一片淡淡的晨光底 */
 .dm-welcome {
-  display: flex;
-  flex-direction: column;
-  padding-top: 4px;
-}
-/* 问候卡片：蓝色渐变，左边问候，右边管家形象（慢慢上下浮），底下一条白色输入条；整张卡片点了就开始聊 */
-/* 按钮默认把内容竖着居中，这里要从顶上排 */
-.dm-hero {
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  flex: none;
-  margin: 0 16px;
-  height: calc(176px + 34px * var(--s));
-  padding: 22px 20px 0;
-  border-radius: 26px;
-  overflow: hidden;
-  text-align: left;
-  color: #fff;
-  background:
-    radial-gradient(circle at 92% 8%, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 42%),
-    linear-gradient(128deg, #22b2e6 0%, #2d8cf5 52%, #3a6ff3 100%);
-  box-shadow: 0 14px 30px rgba(45, 140, 245, 0.26);
-  transition: transform 0.12s ease-out;
+  align-items: center;
+  min-height: 100%;
+  justify-content: center;
+  padding: 0 16px 8px;
 }
-.dm-hero:active {
-  transform: scale(0.985);
-}
-.dm .sk.dm-hero {
-  box-shadow: none;
-}
-.dm-hero-tx {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  width: 60%;
-}
-.dm-hero-tx b {
-  font-size: calc(23px * var(--s));
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1.25;
-  white-space: nowrap;
-}
-.dm-hero-tx span {
-  margin-top: 7px;
-  font-size: calc(14px * var(--s));
-  line-height: 1.5;
-  opacity: 0.94;
-}
-.dm-hero-bot {
+/* 晨光：左上一团天蓝、右上一团淡紫、中间一点暖粉，往下化进白底；盖到顶栏后面 */
+.dm-aura {
   position: absolute;
-  right: 2px;
-  top: 4px;
-  width: 128px;
-  height: 128px;
+  z-index: -1;
+  left: 0;
+  right: 0;
+  top: calc(-1 * (var(--top) + 66px));
+  height: 560px;
   pointer-events: none;
-  filter: drop-shadow(0 10px 14px rgba(10, 50, 140, 0.28));
+  background:
+    radial-gradient(60% 46% at 12% 14%, rgba(110, 182, 255, 0.34), rgba(110, 182, 255, 0) 70%),
+    radial-gradient(56% 42% at 92% 10%, rgba(160, 140, 255, 0.28), rgba(160, 140, 255, 0) 70%),
+    radial-gradient(50% 36% at 56% 46%, rgba(255, 170, 200, 0.16), rgba(255, 170, 200, 0) 70%);
+  mask-image: linear-gradient(#000 55%, transparent);
+  -webkit-mask-image: linear-gradient(#000 55%, transparent);
+}
+.dm-stage {
+  position: relative;
+  flex: none;
+  width: 176px;
+  height: 176px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease-out;
+}
+.dm-stage:active {
+  transform: scale(0.96);
+}
+/* 身后一圈光，慢慢呼吸 */
+.dm-halo {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(120, 170, 255, 0.42) 0%,
+    rgba(150, 140, 255, 0.18) 46%,
+    rgba(150, 140, 255, 0) 70%
+  );
+  animation: dm-halo 4.2s ease-in-out infinite alternate;
+}
+@keyframes dm-halo {
+  from {
+    transform: scale(0.92);
+    opacity: 0.75;
+  }
+  to {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+.dm-stage-bot {
+  position: relative;
+  width: 150px;
+  height: 150px;
+  pointer-events: none;
+  filter: drop-shadow(0 14px 18px rgba(40, 80, 170, 0.22));
   animation: dm-bot-float 3.6s ease-in-out infinite alternate;
 }
 @keyframes dm-bot-float {
   to {
-    translate: 0 -5px;
+    translate: 0 -7px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .dm-hero-bot {
-    animation: none;
-  }
-}
-.dm-hero-inp {
+/* 脚下一团影子，管家飘高时变淡变小 */
+.dm-floor {
   position: absolute;
-  z-index: 2;
-  left: 14px;
-  right: 14px;
-  bottom: 14px;
-  height: 50px;
-  padding: 0 6px 0 18px;
-  border-radius: 25px;
+  bottom: 8px;
+  left: 50%;
+  width: 84px;
+  height: 12px;
+  margin-left: -42px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(40, 70, 140, 0.22), rgba(40, 70, 140, 0));
+  animation: dm-floor 3.6s ease-in-out infinite alternate;
+}
+@keyframes dm-floor {
+  to {
+    transform: scale(0.8);
+    opacity: 0.6;
+  }
+}
+.dm-hi {
+  margin-top: 6px;
+  font-size: calc(27px * var(--s));
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  text-align: center;
+  animation: dm-rise 0.55s 0.05s var(--spring) both;
+}
+.dm-hi em {
+  font-style: normal;
+  background: linear-gradient(100deg, #2f7bff 0%, #6a5cff 60%, #b05cff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.dm .sk.dm-hi-sk {
+  margin: 10px 0 4px;
+  width: 200px;
+  height: calc(26px * var(--s));
+  border-radius: 9px;
+}
+.dm-sub {
+  margin-top: 6px;
+  font-size: calc(15px * var(--s));
+  color: var(--l2);
+  text-align: center;
+  animation: dm-rise 0.55s 0.1s var(--spring) both;
+}
+/* 大输入条：白底、细细一圈彩色边、淡蓝的投影；右边渐变话筒 */
+.dm-ask {
+  align-self: stretch;
+  margin-top: 22px;
+  height: calc(58px * var(--s));
+  padding: 0 7px 0 18px;
+  border: 1px solid transparent !important;
+  border-radius: 999px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  background: #fff;
-  color: var(--l3);
-  font-size: calc(15px * var(--s));
-  box-shadow: 0 4px 14px rgba(10, 50, 140, 0.14);
+  gap: 10px;
+  text-align: left;
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(110deg, rgba(90, 160, 255, 0.55), rgba(140, 120, 255, 0.45), rgba(255, 150, 200, 0.45)) border-box !important;
+  box-shadow:
+    0 2px 6px rgba(40, 80, 200, 0.05),
+    0 16px 34px -14px rgba(60, 100, 230, 0.34);
+  animation: dm-rise 0.55s 0.15s var(--spring) both;
+  transition: transform 0.15s ease-out;
 }
-.dm-hero-inp i {
-  width: 38px;
-  height: 38px;
+.dm-ask:active {
+  transform: scale(0.985);
+}
+.dm-ask-spark {
+  flex: none;
+  color: #6a6cff;
+}
+.dm-ask > span {
+  flex: 1;
+  min-width: 0;
+  font-size: calc(16px * var(--s));
+  color: var(--l3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dm-ask > i {
+  flex: none;
+  width: calc(44px * var(--s));
+  height: calc(44px * var(--s));
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   color: #fff;
-  background: linear-gradient(135deg, #22b2e6, #2d7ff5);
+  background: linear-gradient(140deg, #4c9bff 0%, #5a6cff 60%, #7d5cff 100%);
+  box-shadow: 0 6px 14px -6px rgba(80, 90, 255, 0.7);
 }
-/* 首页的常用说法：卡片下面一排，横着滑 */
-.dm-welcome .dm-chips {
-  margin: 14px 0 0;
-}
-
-/* 首页常用服务：和服务页同样的宫格，浅灰底圆角块，左右留 16px */
-.dm-hf {
+/* 试试这样说：两列四张卡 */
+.dm-try {
   align-self: stretch;
-  margin: 18px 16px 0;
-  padding: 14px 8px;
-  border-radius: 22px;
-  background: var(--fill2);
+  margin-top: 28px;
 }
-.dm-hf-h {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0 10px 12px;
-}
-.dm-hf-h b {
-  font-size: calc(16px * var(--s));
-  font-weight: 600;
-}
-.dm-hf-h button {
-  display: flex;
-  align-items: center;
+.dm-try h2 {
+  padding: 0 4px;
   font-size: calc(14px * var(--s));
-  color: var(--l2) !important;
+  font-weight: 600;
+  color: var(--l2);
+  animation: dm-rise 0.55s 0.2s var(--spring) both;
 }
-.dm-hf-err {
+.dm-try-g {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+.dm-try-c {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 10px 12px 6px;
-  font-size: calc(14px * var(--s));
-  color: var(--bad) !important;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 14px 14px 13px !important;
+  border-radius: 20px;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.86) !important;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.06),
+    0 1px 2px rgba(0, 0, 0, 0.03),
+    0 10px 24px -16px rgba(30, 50, 120, 0.22);
+  animation: dm-rise 0.55s calc(0.24s + var(--i, 0) * 0.05s) var(--spring) both;
+  transition: transform 0.15s ease-out;
 }
-.dm-hf-err span {
+.dm-try-c:active {
+  transform: scale(0.96);
+}
+.dm-try-i {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
-  gap: 4px;
-  color: var(--link);
+  justify-content: center;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 13%, #fff);
+}
+.dm-try-c b {
+  margin-top: 12px;
+  font-size: calc(15.5px * var(--s));
+  font-weight: 600;
+}
+.dm-try-c small {
+  margin-top: 3px;
+  max-width: 100%;
+  font-size: calc(12.5px * var(--s));
+  color: var(--l2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@keyframes dm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dm-halo,
+  .dm-stage-bot,
+  .dm-floor,
+  .dm-hi,
+  .dm-sub,
+  .dm-ask,
+  .dm-try h2,
+  .dm-try-c {
+    animation: none;
+  }
 }
 
 /* 顶栏中间的通知：一条玻璃胶囊，夹在菜单和更多两个圆钮之间 */
@@ -816,43 +930,6 @@
   background: linear-gradient(rgba(255, 255, 255, 0), #fff 42%);
   z-index: -1;
   pointer-events: none;
-}
-/* 输入框上方的快捷按钮：横着滑，左右两头渐隐 */
-.dm-chips {
-  display: flex;
-  gap: 8px;
-  margin: 0 -16px 10px;
-  padding: 2px 16px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  touch-action: pan-x;
-  overscroll-behavior-x: contain;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
-}
-.dm-chips::-webkit-scrollbar {
-  display: none;
-}
-.dm-chip {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  height: 34px;
-  padding: 0 13px 0 11px;
-  border-radius: 17px;
-  background: #fff !important;
-  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.14);
-  font-size: calc(14px * var(--s));
-  white-space: nowrap;
-  transition: transform 0.1s ease-out;
-}
-.dm-chip svg {
-  color: var(--l2);
-}
-.dm-chip:active {
-  transform: scale(0.95);
-  background: var(--fill) !important;
 }
 .dm-cb-dot {
   position: absolute;
