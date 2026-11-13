@@ -3,13 +3,13 @@ import {
   ChevronDown,
   ChevronRight,
   ClipboardList,
+  Handshake,
   LayoutGrid,
   MessageCircle,
   Phone,
   Pill,
   Settings,
   ShoppingBasket,
-  Sparkles,
   Type,
   User,
   Users,
@@ -21,15 +21,27 @@ import { ErrorState } from '../components';
 import { type DemoTicket, type DemoTickets, demoApi, LIFE_ACTIVE } from './api';
 import { useHome } from './DemoApp';
 import { LargeTitle, SubPage } from './Layout';
-import { type DemoService, GROUP_FOLD, initial, shortTime, TONE, tone, useToast, visibleGroups } from './ui';
+import {
+  BUTLER_HEAD,
+  type DemoService,
+  GROUP_FOLD,
+  initial,
+  shortTime,
+  TONE,
+  tone,
+  useToast,
+  visibleGroups,
+} from './ui';
 
 /** 工单页多久刷新一次：后台派单、改状态后手机上几秒内跟上 */
 const POLL_MS = 4000;
 
+/** 五格，管家在正中间（D-141）；顺序和 Stack.tsx 的 TAB_INDEX 一致 */
 const TABS = [
-  { to: '/demo/', icon: Sparkles, label: '管家', end: true },
   { to: '/demo/svc', icon: LayoutGrid, label: '服务' },
   { to: '/demo/community', icon: Users, label: '社区' },
+  { to: '/demo/', icon: null, label: '管家', end: true },
+  { to: '/demo/opc', icon: Handshake, label: 'OPC' },
   { to: '/demo/mine', icon: User, label: '我的' },
 ];
 
@@ -45,10 +57,24 @@ export function TabBar({ active, home }: { active: number; home: boolean }) {
     <>
       <div className={`dm-tabfade${cls}`} />
       <nav className={`dm-tabs dm-glass${cls}`}>
-        <span className="dm-tab-pill" style={{ transform: `translateX(${active * 100}%)` }} />
+        <span
+          className={`dm-tab-pill${TABS[active].icon ? '' : ' off'}`}
+          style={{ transform: `translateX(${active * 100}%)` }}
+        />
         {TABS.map((t, i) => (
-          <NavLink key={t.to} to={t.to} end={t.end} className={`dm-tab${i === active ? ' on' : ''}`}>
-            <t.icon size={24} strokeWidth={1.6} />
+          <NavLink
+            key={t.to}
+            to={t.to}
+            end={t.end}
+            className={`dm-tab${t.icon ? '' : ' dm-tab-ai'}${i === active ? ' on' : ''}`}
+          >
+            {t.icon ? (
+              <t.icon size={24} strokeWidth={1.6} />
+            ) : (
+              <span className="dm-ai">
+                <img src={BUTLER_HEAD} alt="" draggable={false} />
+              </span>
+            )}
             {t.label}
           </NavLink>
         ))}

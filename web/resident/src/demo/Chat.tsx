@@ -1,7 +1,6 @@
 import {
   ArrowUp,
   AudioLines,
-  Bot,
   BrushCleaning,
   Camera,
   Check,
@@ -35,6 +34,7 @@ import {
   X,
 } from 'lucide-react';
 import { type ReactNode, type RefObject, type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { PhotoPicker, type PhotoPickerState, usePhotoPicker } from '../components';
@@ -43,7 +43,7 @@ import { type DemoTicket, demoApi, LIFE_ACTIVE, type LifeOrder } from './api';
 import { useHome } from './DemoApp';
 import { FeedbackSheet } from './Feedback';
 import { GREET, type OptionCard, REPAIR_DRAFT, type Reply, replyFor, SUGGESTIONS } from './script';
-import { greeting, initial, menuShows, pinnedServices, shortTime, TONE, tone, useToast } from './ui';
+import { BUTLER, greeting, initial, menuShows, pinnedServices, shortTime, TONE, tone, useToast } from './ui';
 
 type Msg =
   | { id: number; role: 'me'; text: string; photo?: string }
@@ -143,9 +143,10 @@ export default function Chat() {
     }
   };
 
-  /** 点首页的管家形象：管家先打招呼，输入框聚焦，直接开始问答 */
+  /** 点首页的问候卡片：管家先打招呼，输入框升上来并聚焦，直接开始问答。
+   *  先同步渲染一遍让输入框不再 inert，再在同一次点击里聚焦（iOS 只在用户点击当下才肯弹键盘） */
   const start = () => {
-    speak(GREET);
+    flushSync(() => speak(GREET));
     input.current?.focus();
   };
 
@@ -179,7 +180,7 @@ export default function Chat() {
 
         <div className="dm-scroll" ref={scroller}>
           {msgs.length === 0 ? (
-            <Welcome onStart={start} />
+            <Welcome onStart={start} onSend={(t) => send(t)} />
           ) : (
             <div className="dm-msgs">
               {msgs.map((m) => (
@@ -198,7 +199,7 @@ export default function Chat() {
           )}
         </div>
 
-        <Composer plus={plus} setPlus={setPlus} onSend={send} inputRef={input} />
+        <Composer idle={msgs.length === 0} plus={plus} setPlus={setPlus} onSend={send} inputRef={input} />
         {share !== null && <ShareSheet text={share} close={() => setShare(null)} />}
         {bad && <FeedbackSheet question={bad.question} answer={bad.answer} onClose={() => setBad(null)} />}
       </div>
@@ -219,37 +220,56 @@ function questionBefore(msgs: Msg[], id: number): string {
 /* ---------------- 首页（空对话） ---------------- */
 
 /**
- * 首页（D-139）：中间是管家形象和问候，点一下直接开始问答；下面摆高频常用服务（运营后台下发的才出）；
- * 通知在顶栏中间一条，要办的事在抽屉「通知」里，常用说法在输入框上方的快捷按钮里。
+ * 首页（D-139、D-141）：顶上一张问候卡片（管家形象、问候、输入条），点一下管家先打招呼、底部输入框升上来，直接开始问答；
+ * 下面一排常用说法（点了直接问），再下面高频常用服务（运营后台下发的才出）。
+ * 通知在顶栏中间一条，要办的事在抽屉「通知」里。
  */
-function Welcome({ onStart }: { onStart: () => void }) {
+function Welcome({ onStart, onSend }: { onStart: () => void; onSend: (text: string) => void }) {
   const { home } = useHome();
   return (
     <div className="dm-welcome">
       {home ? (
-        <div className="dm-hello">
-          <button className="dm-bot" aria-label="和澍智管家聊聊" onClick={onStart}>
-            <span className="dm-bot-face">
-              <Bot size={46} strokeWidth={1.5} />
-            </span>
-          </button>
-          <h1>
-            {greeting()}，{home.name}
-          </h1>
-          <button className="dm-bot-go" onClick={onStart}>
-            <MessageCircle size={15} strokeWidth={1.9} />
-            点我，和管家聊聊
-          </button>
-        </div>
+        <button className="dm-hero" aria-label="和澍智管家聊聊" onClick={onStart}>
+          <span className="dm-hero-tx">
+            <b>
+              {greeting()}，{home.name}
+            </b>
+            <span>我是澍智管家，就在咱们小区。家里的事，说一句就办好。</span>
+          </span>
+          <img className="dm-hero-bot" src={BUTLER} alt="" draggable={false} />
+          <span className="dm-hero-inp">
+            和管家说一句话就能办事…
+            <i>
+              <Mic size={18} strokeWidth={2} />
+            </i>
+          </span>
+        </button>
       ) : (
         // 名字还没读回来：和首屏骨架（index.html、Skeleton.tsx）同一个位置、同样大小，读回来原地换成内容
-        <div className="dm-hello" role="status" aria-label="加载中">
-          <i className="sk dm-bot" />
-          <i className="sk" style={{ width: 168, height: 26, borderRadius: 8 }} />
-          <i className="sk" style={{ width: 132, height: 32, marginTop: 12, borderRadius: 16 }} />
-        </div>
+        <i className="sk dm-hero" role="status" aria-label="加载中" />
       )}
+      <Prompts onSend={onSend} />
       <HomeServices />
+    </div>
+  );
+}
+
+/** 常用说法：点了直接问；运营后台没下发的服务不出（菜单还没读回来、读失败时也先不出） */
+function Prompts({ onSend, className = 'dm-chips' }: { onSend: (text: string) => void; className?: string }) {
+  const { menu } = useHome();
+  const chips = SUGGESTIONS.filter((q) => menuShows(menu, q.service));
+  if (chips.length === 0) return null;
+  return (
+    <div className={className}>
+      {chips.map((q) => {
+        const Icon = CHIP_ICON[q.icon];
+        return (
+          <button key={q.label} className="dm-chip" onClick={() => onSend(q.text)}>
+            <Icon size={16} strokeWidth={1.8} />
+            {q.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -619,11 +639,14 @@ const CHIP_ICON = {
 };
 
 function Composer({
+  idle,
   plus,
   setPlus,
   onSend,
   inputRef,
 }: {
+  /** 首页上（还没开聊）收在下面：问候卡片就是入口；点卡片时输入框照样能先聚焦，键盘和输入框一起起来 */
+  idle: boolean;
   plus: boolean;
   setPlus: (v: boolean) => void;
   onSend: (text: string, photo?: Attached) => void;
@@ -634,10 +657,6 @@ function Composer({
   const camera = useRef<HTMLInputElement>(null);
   const album = useRef<HTMLInputElement>(null);
   const toast = useToast();
-  const { menu } = useHome();
-  /** 运营后台没下发的服务不出快捷按钮（菜单还没读回来、读失败时也先不出） */
-  const chips = SUGGESTIONS.filter((q) => menuShows(menu, q.service));
-
   const pick = (files: FileList | null) => {
     const f = files?.[0];
     if (f) setPhoto({ file: f, url: URL.createObjectURL(f) });
@@ -684,20 +703,8 @@ function Composer({
       />
       <input ref={album} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files)} />
 
-      <div className="dm-dock">
-        {!photo && chips.length > 0 && (
-          <div className="dm-chips">
-            {chips.map((q) => {
-              const Icon = CHIP_ICON[q.icon];
-              return (
-                <button key={q.label} className="dm-chip" onClick={() => onSend(q.text)}>
-                  <Icon size={16} strokeWidth={1.8} />
-                  {q.label}
-                </button>
-              );
-            })}
-          </div>
-        )}
+      <div className={`dm-dock${idle ? ' idle' : ''}`} inert={idle}>
+        {!photo && <Prompts onSend={onSend} />}
         {photo && (
           <div className="dm-attach">
             <img src={photo.url} alt="" />

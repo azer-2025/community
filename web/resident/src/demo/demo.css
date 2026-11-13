@@ -296,121 +296,112 @@
   padding: calc(var(--top) + 66px) 0 calc(var(--bottom) + var(--tabh) + 150px);
 }
 
-/* 首页（空对话）：管家形象 + 问候 + 常用服务，放在输入框上方留白的视觉中心偏上 */
+/* 首页（空对话，D-141）：问候卡片 + 常用说法 + 常用服务，从顶栏下面往下排 */
 .dm-welcome {
-  min-height: 100%;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding-bottom: 4vh;
+  padding-top: 4px;
 }
-.dm-hello {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  padding: 0 32px;
-}
-.dm-hello h1 {
-  margin: 0;
-  font-size: calc(22px * var(--s));
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
-}
-
-/* 管家形象：一颗玻璃球里的机器人，慢慢上下浮；外圈一层淡蓝光晕 */
-.dm-bot {
+/* 问候卡片：蓝色渐变，左边问候，右边管家形象（慢慢上下浮），底下一条白色输入条；整张卡片点了就开始聊 */
+.dm-hero {
   position: relative;
-  width: 96px;
-  height: 96px;
-  border-radius: 48px;
-  margin-bottom: 18px;
+  display: block;
   flex: none;
-}
-button.dm-bot {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  animation: dm-bot-float 3.6s ease-in-out infinite alternate;
+  margin: 0 16px;
+  height: calc(176px + 34px * var(--s));
+  padding: 22px 20px 0;
+  border-radius: 26px;
+  overflow: hidden;
+  text-align: left;
+  color: #fff;
+  background:
+    radial-gradient(circle at 92% 8%, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 42%),
+    linear-gradient(128deg, #22b2e6 0%, #2d8cf5 52%, #3a6ff3 100%);
+  box-shadow: 0 14px 30px rgba(45, 140, 245, 0.26);
   transition: transform 0.12s ease-out;
 }
-button.dm-bot::before {
-  content: '';
-  position: absolute;
-  inset: -12px;
-  border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--link) 18%, transparent) 30%, transparent 70%);
-  animation: dm-bot-halo 3.6s ease-in-out infinite alternate;
-  pointer-events: none;
+.dm-hero:active {
+  transform: scale(0.985);
 }
-button.dm-bot:active {
-  transform: scale(0.94);
+.dm .sk.dm-hero {
+  box-shadow: none;
 }
-.dm-bot-face {
+.dm-hero-tx {
   position: relative;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
+  z-index: 1;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--link);
-  background:
-    radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 46%),
-    linear-gradient(160deg, #eef5ff, #d5e6ff 60%, #c3d9ff);
-  box-shadow:
-    0 0 0 0.5px rgba(0, 60, 160, 0.12),
-    0 14px 30px rgba(0, 122, 255, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    inset 0 -8px 16px rgba(0, 90, 220, 0.1);
+  flex-direction: column;
+  width: 60%;
 }
-.dm-bot-face svg {
-  fill: rgba(255, 255, 255, 0.75);
+.dm-hero-tx b {
+  font-size: calc(23px * var(--s));
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.dm-hero-tx span {
+  margin-top: 7px;
+  font-size: calc(14px * var(--s));
+  line-height: 1.5;
+  opacity: 0.94;
+}
+.dm-hero-bot {
+  position: absolute;
+  right: 2px;
+  top: 4px;
+  width: 128px;
+  height: 128px;
+  pointer-events: none;
+  filter: drop-shadow(0 10px 14px rgba(10, 50, 140, 0.28));
+  animation: dm-bot-float 3.6s ease-in-out infinite alternate;
 }
 @keyframes dm-bot-float {
   to {
     translate: 0 -5px;
   }
 }
-@keyframes dm-bot-halo {
-  from {
-    opacity: 0.55;
-    scale: 0.94;
-  }
-  to {
-    opacity: 1;
-    scale: 1.04;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  button.dm-bot,
-  button.dm-bot::before {
+  .dm-hero-bot {
     animation: none;
   }
 }
-.dm-bot-go {
+.dm-hero-inp {
+  position: absolute;
+  z-index: 2;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  height: 50px;
+  padding: 0 6px 0 18px;
+  border-radius: 25px;
   display: flex;
   align-items: center;
-  gap: 6px;
-  height: 32px;
-  margin-top: 12px;
-  padding: 0 14px;
-  border-radius: 16px;
-  font-size: calc(14px * var(--s));
-  color: var(--link) !important;
-  background: color-mix(in srgb, var(--link) 9%, transparent) !important;
-  transition: transform 0.1s ease-out;
+  justify-content: space-between;
+  background: #fff;
+  color: var(--l3);
+  font-size: calc(15px * var(--s));
+  box-shadow: 0 4px 14px rgba(10, 50, 140, 0.14);
 }
-.dm-bot-go:active {
-  transform: scale(0.95);
+.dm-hero-inp i {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: linear-gradient(135deg, #22b2e6, #2d7ff5);
+}
+/* 首页的常用说法：卡片下面一排，横着滑 */
+.dm-welcome .dm-chips {
+  margin: 14px 0 0;
 }
 
 /* 首页常用服务：和服务页同样的宫格，浅灰底圆角块，左右留 16px */
 .dm-hf {
   align-self: stretch;
-  margin: 30px 16px 0;
+  margin: 18px 16px 0;
   padding: 14px 8px;
   border-radius: 22px;
   background: var(--fill2);
@@ -498,7 +489,16 @@ button.dm-bot:active {
   bottom: 0;
   z-index: 55;
   padding: 24px 16px calc(var(--bottom) + var(--tabh) + 10px);
-  transition: padding 0.3s var(--spring);
+  transition:
+    padding 0.3s var(--spring),
+    opacity 0.25s ease,
+    transform 0.4s var(--spring);
+}
+/* 首页上收在下面（问候卡片就是入口），开聊后升上来 */
+.dm-dock.idle {
+  opacity: 0;
+  transform: translateY(24px);
+  pointer-events: none;
 }
 .dm-dock::before {
   content: '';
@@ -1151,12 +1151,52 @@ button.dm-bot:active {
   position: absolute;
   left: 5px;
   top: 5px;
-  width: calc((100% - 10px) / 4);
+  width: calc((100% - 10px) / 5);
   height: 52px;
   border-radius: 26px;
   background: rgba(120, 120, 128, 0.13);
-  transition: transform 0.45s var(--spring);
+  transition:
+    transform 0.45s var(--spring),
+    opacity 0.2s ease;
   pointer-events: none;
+}
+/* 停在管家那格时不要底色，那格有自己的蓝色圆球 */
+.dm-tab-pill.off {
+  opacity: 0;
+}
+/* 中间的管家（D-141）：蓝色圆球托着管家头像，往上冒出菜单一截；选中时圆球亮一点、头像微微放大 */
+.dm-tab-ai {
+  justify-content: flex-end;
+  padding-bottom: 5px;
+}
+.dm-ai {
+  position: absolute;
+  left: 50%;
+  top: -22px;
+  width: 54px;
+  height: 54px;
+  margin-left: -27px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #6fc3ff, #1f7bff 62%, #1662e6);
+  box-shadow:
+    0 0 0 3px #fff,
+    0 8px 18px rgba(31, 123, 255, 0.32);
+  overflow: hidden;
+  transition: transform 0.35s var(--spring);
+}
+.dm-ai img {
+  position: absolute;
+  left: 4px;
+  top: 5px;
+  width: 46px;
+  height: 46px;
+  transition: transform 0.35s var(--spring);
+}
+.dm-tab-ai.on .dm-ai img {
+  transform: scale(1.08) translateY(-1px);
+}
+.dm-tab-ai.on {
+  color: var(--link) !important;
 }
 .dm-seg {
   display: flex;
@@ -1399,9 +1439,6 @@ button.dm-bot:active {
 /* ---------- 骨架（灰块 .sk 在 index.html）：数据没回来时占住内容的位置 ---------- */
 .dm .sk {
   background: rgba(120, 120, 128, 0.12);
-}
-.dm-hello-sk .sk + .sk {
-  margin-top: 14px;
 }
 .dm-sk-v {
   width: 56px;

@@ -36,6 +36,10 @@ import {
 } from 'lucide-react';
 import { type CSSProperties, createContext, type ReactNode, useCallback, useContext, useRef, useState } from 'react';
 
+/** 管家形象（D-141）：首页问候卡片上是全身，底部菜单中间那格是头像 */
+export const BUTLER = `${import.meta.env.BASE_URL}demo/butler.webp`;
+export const BUTLER_HEAD = `${import.meta.env.BASE_URL}demo/butler-head.webp`;
+
 /** 图标颜色：iOS 系统色。只给服务、我的、今天这些入口上色，底部菜单和操作按钮保持黑白 */
 export const TONE = {
   red: '#ff3b30',

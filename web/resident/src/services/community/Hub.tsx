@@ -44,18 +44,32 @@ const TABS = [
   ['pros', '接单赚钱'],
   ['nearby', '附近'],
 ] as const;
-type Tab = (typeof TABS)[number][0];
-const LAST_TAB = 'hys-community-tab';
+export type Tab = (typeof TABS)[number][0];
+const ALL: readonly Tab[] = TABS.map(([k]) => k);
 
 /**
- * 社区四个入口（D-118、D-140）：帖子（照小红书，双列瀑布流）、找人帮忙（需求广场）、接单赚钱（社区手艺人）、附近（照大众点评）。
- * 四栏左右滑切换（原生横向滚动 + 吸附，跟手），标签下面的横条跟着滑。每栏自己上下滚，切回来位置还在。
+ * 社区入口（D-118、D-140、D-141）：帖子（照小红书，双列瀑布流）、找人帮忙（需求广场）、接单赚钱（社区手艺人）、附近（照大众点评）。
+ * 独立页 /s/community/ 四个都摆；演示页底部菜单拆成两格：「社区」只摆帖子、附近，「OPC」只摆找人帮忙、接单赚钱（tabs 传进来）。
+ * 几栏左右滑切换（原生横向滚动 + 吸附，跟手），标签下面的横条跟着滑。每栏自己上下滚，切回来位置还在。
  * banner：放在帖子栏最上面的东西（演示页传物业通知进来）。bottomGap：底下有标签栏时留出空间。
  */
-export function Hub({ title, banner, bottomGap = 0 }: { title?: ReactNode; banner?: ReactNode; bottomGap?: number }) {
+export function Hub({
+  title,
+  banner,
+  bottomGap = 0,
+  tabs = ALL,
+}: {
+  title?: ReactNode;
+  banner?: ReactNode;
+  bottomGap?: number;
+  tabs?: readonly Tab[];
+}) {
+  const shown = TABS.filter(([k]) => tabs.includes(k));
+  /** 每种组合各记各的上次停在哪一栏，社区页和 OPC 页互不影响 */
+  const lastKey = `hys-community-tab:${tabs.join(',')}`;
   const [tab, setTab] = useState<Tab>(() => {
-    const last = sessionStorage.getItem(LAST_TAB);
-    return TABS.find(([k]) => k === last)?.[0] ?? 'notes';
+    const last = sessionStorage.getItem(lastKey);
+    return shown.find(([k]) => k === last)?.[0] ?? shown[0][0];
   });
   const [meta, setMeta] = useState<Meta>();
   const [nmeta, setNmeta] = useState<NearbyMeta>();
@@ -77,35 +91,35 @@ export function Hub({ title, banner, bottomGap = 0 }: { title?: ReactNode; banne
   useEffect(load, [load]);
 
   // 打开时停在上次看的那一栏（不带动画）
-  const initial = useRef(tab);
+  const initial = useRef(shown.findIndex(([k]) => k === tab));
   useEffect(() => {
     const el = track.current;
-    if (el) el.scrollLeft = TABS.findIndex(([k]) => k === initial.current) * el.clientWidth;
+    if (el) el.scrollLeft = initial.current * el.clientWidth;
   }, []);
 
   const onScroll = () => {
     const el = track.current;
     if (!el || !bar.current) return;
-    const p = el.scrollLeft / el.clientWidth; // 0～3，滑到一半就是 0.5
+    const p = el.scrollLeft / el.clientWidth; // 0～栏数-1，滑到一半就是 0.5
     bar.current.style.transform = `translateX(${p * 100}%)`;
-    const k = TABS[Math.round(p)][0];
+    const k = shown[Math.round(p)][0];
     if (k !== tab) {
       setTab(k);
-      sessionStorage.setItem(LAST_TAB, k);
+      sessionStorage.setItem(lastKey, k);
     }
   };
   const go = (k: Tab) => {
     const el = track.current;
-    if (el) el.scrollTo({ left: TABS.findIndex(([x]) => x === k) * el.clientWidth, behavior: 'smooth' });
+    if (el) el.scrollTo({ left: shown.findIndex(([x]) => x === k) * el.clientWidth, behavior: 'smooth' });
   };
 
   const unread = meta?.me.unread ?? 0;
   return (
-    <div className="cm-hub" style={{ '--gap-b': `${bottomGap}px` } as React.CSSProperties}>
+    <div className="cm-hub" style={{ '--gap-b': `${bottomGap}px`, '--tabs': shown.length } as React.CSSProperties}>
       <header className="cm-hub-top">
         {title}
         <nav className="cm-tabs" aria-label="社区">
-          {TABS.map(([k, label]) => (
+          {shown.map(([k, label]) => (
             <button key={k} className={k === tab ? 'on' : ''} aria-current={k === tab} onClick={() => go(k)}>
               {label}
             </button>
@@ -123,18 +137,14 @@ export function Hub({ title, banner, bottomGap = 0 }: { title?: ReactNode; banne
         <ErrorState message={error} onRetry={load} />
       ) : (
         <div className="cm-track" ref={track} onScroll={onScroll}>
-          <section className="cm-pane" aria-label="帖子">
-            {meta && <Notes meta={meta} banner={banner} />}
-          </section>
-          <section className="cm-pane" aria-label="找人帮忙">
-            {meta && <HelpPane meta={meta} />}
-          </section>
-          <section className="cm-pane" aria-label="接单赚钱">
-            <ProsPane />
-          </section>
-          <section className="cm-pane" aria-label="附近">
-            {nmeta && <Nearby meta={nmeta} />}
-          </section>
+          {shown.map(([k, label]) => (
+            <section key={k} className="cm-pane" aria-label={label}>
+              {k === 'notes' && meta && <Notes meta={meta} banner={banner} />}
+              {k === 'help' && meta && <HelpPane meta={meta} />}
+              {k === 'pros' && <ProsPane />}
+              {k === 'nearby' && nmeta && <Nearby meta={nmeta} />}
+            </section>
+          ))}
         </div>
       )}
       {(tab === 'notes' || tab === 'help') && (

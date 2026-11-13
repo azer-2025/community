@@ -28,7 +28,7 @@
 .cm-tabs {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(4, 76px);
+  grid-template-columns: repeat(var(--tabs, 4), 76px);
   height: 100%;
 }
 .cm-tabs button {

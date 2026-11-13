@@ -1,5 +1,5 @@
 /**
- * 演示页代码还没下完时的骨架：对话首页的样子（顶上两个圆钮、居中的管家形象和问候、常用服务、快捷按钮、输入框、底部菜单）。
+ * 演示页代码还没下完时的骨架：对话首页的样子（顶上两个圆钮、问候卡片、常用说法、常用服务、底部菜单，D-141）。
  * 和 index.html 首屏骨架的演示页那段一模一样，React 接管时看不出切换；样式 .sk、.skb-* 也在 index.html。
  * 打进主包（App.tsx 直接 import），所以不引 demo.css、不用图标。
  */
@@ -14,22 +14,19 @@ export default function DemoSkeleton() {
         <i className="sk" style={{ width: 46, height: 46 }} />
       </div>
       <div className="skb-hello">
-        <i className="sk" style={{ width: 96, height: 96, borderRadius: 48 }} />
-        <i className="sk" style={{ width: 168, height: 26, borderRadius: 8 }} />
-        <i className="sk" style={{ width: 132, height: 32, borderRadius: 16 }} />
+        <i className="sk skb-hero" />
+        <div className="skb-chips">
+          {CHIPS.map((w, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位块，顺序不变
+            <i key={i} className="sk" style={{ width: w, height: 34 }} />
+          ))}
+        </div>
         <div className="skb-hf">
           {TILES.map((i) => (
             <i key={i} className="sk" style={{ width: 50, height: 50, borderRadius: 15 }} />
           ))}
         </div>
       </div>
-      <div className="skb-chips">
-        {CHIPS.map((w, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位块，顺序不变
-          <i key={i} className="sk" style={{ width: w, height: 34 }} />
-        ))}
-      </div>
-      <div className="skb-dock" />
       <div className="skb-tabs" />
     </div>
   );

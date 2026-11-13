@@ -6,14 +6,27 @@ import { useHome } from './DemoApp';
 import { useToast } from './ui';
 
 /**
- * 社区（D-118）：帖子（照小红书）、求助、附近（照大众点评）三个入口，和居民端 /s/community/ 是同一个 Hub。
+ * 底部菜单「社区」（D-118、D-141）：帖子（照小红书）、附近（照大众点评）两个入口，和居民端 /s/community/ 是同一个 Hub。
  * 物业发的通知和活动（后台「通知与活动」，B 的功能）收成帖子栏最上面一条，点开看全部。
  */
 export function Community() {
   const { home } = useHome();
   return (
     <div className="dm-page dm-tabpage dm-cm">
-      <Hub banner={home && home.notices.length > 0 ? <Notices notices={home.notices} /> : undefined} bottomGap={84} />
+      <Hub
+        tabs={['notes', 'nearby']}
+        banner={home && home.notices.length > 0 ? <Notices notices={home.notices} /> : undefined}
+        bottomGap={84}
+      />
+    </div>
+  );
+}
+
+/** 底部菜单「OPC」（D-140、D-141）：从社区里单独拿出来的邻里互助，找人帮忙（需求广场）、接单赚钱（社区手艺人） */
+export function Opc() {
+  return (
+    <div className="dm-page dm-tabpage dm-cm">
+      <Hub tabs={['help', 'pros']} bottomGap={84} />
     </div>
   );
 }
