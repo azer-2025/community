@@ -82,6 +82,20 @@ function Agree({ consent, onAgreed }: { consent: Consent; onAgreed: () => void }
   );
 }
 
+/** 「看谁的」还没读回来：和切换条同样的浅色底条、两个人（头像加名字） */
+function WhoSkeleton() {
+  return (
+    <Skeleton className="md-who">
+      {[28, 42].map((w) => (
+        <span key={w} style={{ display: 'flex', alignItems: 'center', gap: 6, height: 36, padding: '0 14px 0 6px' }}>
+          <Sk w={24} h={24} />
+          <Sk w={w} h={14} r={5} />
+        </span>
+      ))}
+    </Skeleton>
+  );
+}
+
 /** 在看谁的用药：自己、同户成员、我是授权家属的老人。别人还没同意的点了说明要本人同意。 */
 function Who({ people, current }: { people: Person[]; current: number | undefined }) {
   const navigate = useNavigate();
@@ -544,7 +558,7 @@ export default function Home() {
   const [consent, reloadConsent, consentErr] = useLoad(getConsent, []);
   const [people] = useLoad(getPeople, []);
   const viewing = id === undefined ? undefined : people?.find((p) => p.id === id);
-  const top = people && <Who people={people} current={id} />;
+  const top = people ? <Who people={people} current={id} /> : <WhoSkeleton />;
   const ready = id !== undefined || consent?.agreed;
   return (
     <div className="r-page md-page">
