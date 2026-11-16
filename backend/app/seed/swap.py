@@ -1,7 +1,9 @@
 """邻里闲置演示数据（A，D-132）：小区里十来件闲置（有免费送的、已约好的、已出的），演示居民自己发了两件
 （一件有邻居想要、一件已出），也点过别人的「我想要」。
 
-照片要写对象存储，本地和 CI 没有存储，演示数据不带照片（居民端按分类显示图标）；识图估价要真拍照试。
+每件一张照片（AI 生成的随手拍，DEMO_PHOTOS_DIR 里 idle-*.jpg，不进仓库，见 docs/deploy.md）：要写对象存储，
+和邻里社区一样只在测试服务器（有 DEMO_PHOTOS_DIR）带图；本地、CI 没有存储，不带图（居民端按分类显示图标）。
+识图估价要真拍照试。
 """
 
 import random
@@ -10,13 +12,16 @@ from datetime import datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..config import DEMO_PHOTOS_DIR
 from ..models.houses import Building, House, Resident
-from ..models.swap import SwapItem, SwapWant
+from ..models.swap import SwapItem, SwapPhoto, SwapWant
+from ..services import photos
+from ..services.swap import SERVICE
 
 REQUIRES = ("houses",)
 DEMO_BUILDING = "1栋"  # 和 routers/dev_demo.py 的演示楼一致
 
-# (标题, 描述, 分类, 成色, 价钱元, 自提地点, 几小时前)
+# (标题, 描述, 分类, 成色, 价钱元, 自提地点, 几小时前)；照片按顺序对 PHOTOS
 ITEMS = [
     ("宝宝餐椅 可折叠", "孩子大了用不上，可调三档高度，餐盘可拆洗，无破损。", "baby", "good", 60, "3栋楼下", 5),
     (
@@ -57,6 +62,21 @@ MINE = [
         "on",
     ),
     ("考研英语资料一套", "真题和单词书，有笔记，免费送给需要的同学。", "books", "used", 0, "1栋楼下", 200, "sold"),
+]
+# ITEMS、MINE 依次对应的照片（DEMO_PHOTOS_DIR 里的文件名，不带 .jpg）
+PHOTOS = [
+    "idle-high-chair-0",
+    "idle-rice-cooker-0",
+    "idle-picture-books-0",
+    "idle-kid-bike-0",
+    "idle-bookshelf-0",
+    "idle-yoga-mat-0",
+    "idle-flower-pots-0",
+    "idle-ereader-0",
+    "idle-down-jacket-0",
+    "idle-stroller-0",
+    "idle-floor-lamp-0",
+    "idle-study-books-0",
 ]
 WANT_NOTES = [
     "我想要，今晚七点后方便吗？",
@@ -114,6 +134,21 @@ def seed(db: Session, rng: random.Random, now: datetime) -> None:
         db.add(item)
         items.append(item)
     db.flush()
+    if DEMO_PHOTOS_DIR.is_dir():
+        for item, name in zip(items, PHOTOS, strict=True):
+            path = DEMO_PHOTOS_DIR / f"{name}.jpg"
+            p = photos.from_bytes(db, SERVICE, path.read_bytes(), path.name, "system:seed")
+            db.add(
+                SwapPhoto(
+                    resident_id=item.resident_id,
+                    item_id=item.id,
+                    file_id=p.large.id,
+                    thumb_id=p.thumb.id,
+                    width=p.width,
+                    height=p.height,
+                    created_at=item.created_at,
+                )
+            )
 
     def want(item: SwapItem, who: Resident, status: str, hours_after: int) -> None:
         when = item.created_at + timedelta(hours=hours_after)

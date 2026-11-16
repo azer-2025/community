@@ -3,6 +3,8 @@
 
 附近商圈（D-118）的演示店里「宠物」分类只有宠物美容和宠物用品店，没有宠物医院；这里补两家宠物医院（nearby_shop，
 category=pet），宠物管家「附近」和健康问答里提示就医时用。真上线时由物业或商户在附近商圈里登记。
+
+宠物照片用 DEMO_PHOTOS_DIR 里的橘猫、柯基（和邻里社区共用，不进仓库，见 docs/deploy.md），只在测试服务器带图。
 """
 
 import random
@@ -11,11 +13,13 @@ from datetime import date, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..config import DEMO_PHOTOS_DIR
 from ..models.houses import Building, House, Resident
 from ..models.nearby import NearbyShop
 from ..models.pets import Pet, PetCare
 from ..rules import pets as rules
-from ..services import household
+from ..services import household, photos
+from ..services.pets import SERVICE
 from ..timeutil import cn_date
 
 REQUIRES = ("houses", "nearby")
@@ -44,7 +48,7 @@ HOSPITALS = [
     ),
 ]
 
-# (名字, 种类, 品种, 性别, 生日, 体重, [(项目, 名称, 几天前做的)])
+# (名字, 种类, 品种, 性别, 生日, 体重, 照片, [(项目, 名称, 几天前做的)])
 PETS = [
     (
         "橘子",
@@ -53,6 +57,7 @@ PETS = [
         "male",
         date(2023, 5, 1),
         5.2,
+        "pet-orange-cat-0",
         [("vaccine", "猫三联", 200), ("deworm_in", "拜宠清", 95), ("deworm_out", "大宠爱", 12)],
     ),
     (
@@ -62,6 +67,7 @@ PETS = [
         "female",
         date(2024, 9, 15),
         11.5,
+        "pet-corgi-0",
         [("vaccine", "狂犬疫苗", 120), ("deworm_in", "拜宠清", 40), ("deworm_out", "福来恩", 26)],
     ),
 ]
@@ -95,7 +101,7 @@ def seed(db: Session, rng: random.Random, now: datetime) -> None:
     if demo is None:
         return
     today = cn_date(now)
-    for name, species, breed, gender, birthday, weight, cares in PETS:
+    for name, species, breed, gender, birthday, weight, photo, cares in PETS:
         pet = Pet(
             house_id=demo.house_id,
             house_group=household.group_of(demo),
@@ -107,6 +113,10 @@ def seed(db: Session, rng: random.Random, now: datetime) -> None:
             weight_kg=weight,
             created_by=demo.id,
         )
+        if DEMO_PHOTOS_DIR.is_dir():
+            path = DEMO_PHOTOS_DIR / f"{photo}.jpg"
+            p = photos.from_bytes(db, SERVICE, path.read_bytes(), path.name, "system:seed")
+            pet.photo_id, pet.thumb_id = p.large.id, p.thumb.id
         db.add(pet)
         db.flush()
         for kind, care_name, ago in cares:
