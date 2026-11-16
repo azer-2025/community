@@ -101,39 +101,6 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
-/* ---------- 抽屉外框：抽屉在下，对话页在上，拉开时对话页右移缩小 ---------- */
-.dm-frame {
-  position: absolute;
-  inset: 0;
-  background: #fff;
-  touch-action: pan-y;
-}
-.dm-drawer {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  background: #fff;
-  will-change: transform;
-}
-.dm-main {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  background: #fff;
-  transform-origin: 0 50%;
-  will-change: transform;
-}
-.dm-main.pushed {
-  box-shadow: -6px 0 30px rgba(0, 0, 0, 0.12);
-}
-.dm-main-cover {
-  position: absolute;
-  inset: 0;
-  z-index: 100;
-  background: rgba(0, 0, 0, 0.06);
-}
-
 /* ---------- 导航栈（Stack.tsx）：对话页在底，服务/工单/我的从右边推进来 ---------- */
 .dm-base,
 .dm-layer {
@@ -144,6 +111,8 @@
 }
 .dm-base {
   transition: transform 0.5s var(--spring);
+  /* 对话页里的顶栏、输入框各有 z-index，关在这一层里，不压到推进来的标签页、二级页上面 */
+  isolation: isolate;
 }
 .dm-base-dim {
   position: absolute;
@@ -155,34 +124,29 @@
 }
 .dm-layer {
   z-index: 10;
+  transition: transform 0.5s var(--spring);
+}
+.dm-layer.pre,
+.dm-layer.out {
+  transform: translateX(100%);
+}
+/* 藏起来的标签页：不占眼、不接手势，但留在页面里，滚到的位置都还在（display: none 会丢滚动位置） */
+.dm-layer.kept {
+  visibility: hidden;
+  pointer-events: none;
+}
+/* 二级页盖住底部菜单（iOS 推入详情页时标签栏跟着被盖住），左边一道阴影压在下面那页上 */
+.dm-layer.sub {
+  z-index: 50;
   box-shadow:
     -1px 0 0 rgba(0, 0, 0, 0.04),
     -12px 0 36px rgba(0, 0, 0, 0.1);
-  transition: transform 0.5s var(--spring);
-}
-.dm-layer.slide.pre,
-.dm-layer.slide.out {
-  transform: translateX(100%);
-}
-.dm-layer.fade {
-  box-shadow: none;
-  transition:
-    opacity 0.26s ease,
-    transform 0.5s var(--spring);
-}
-/* 二级页盖住底部菜单（iOS 推入详情页时标签栏跟着被盖住） */
-.dm-layer.sub {
-  z-index: 50;
-}
-.dm-layer.fade.pre {
-  opacity: 0;
 }
 .dm-base.drag,
 .dm-base.drag .dm-base-dim,
 .dm-layer.drag {
   transition: none;
 }
-/* 标签切换：新页在上面淡入，旧页不动、等新页完全盖住再卸掉（两层一起变淡会透出底下的对话页） */
 /* 左边缘返回：窄条，不挡页面里的按钮 */
 .dm-back-grab {
   position: absolute;
@@ -296,61 +260,446 @@
   padding: calc(var(--top) + 66px) 0 calc(var(--bottom) + var(--tabh) + 150px);
 }
 
-/* 空对话：一句问候，放在输入框上方留白的视觉中心偏上 */
-.dm-welcome {
-  min-height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding-bottom: 12vh;
+/* 首页（空对话，D-143）：底部输入框收着，下面不用留那么多 */
+.dm-scroll.home {
+  padding-bottom: calc(var(--bottom) + var(--tabh) + 28px);
 }
-.dm-hello {
+/* 首页顶上那层白色渐隐换成和晨光底同色 */
+.dm-page.home .dm-edge {
+  height: calc(var(--top) + 80px);
+  background: linear-gradient(rgba(236, 242, 255, 0.98) 62%, rgba(236, 242, 255, 0));
+}
+/* 顶栏中间：哪个社区、哪一户 */
+.dm-where {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  text-align: center;
-  padding: 0 32px;
+  justify-content: center;
+  line-height: 1.2;
 }
-.dm-hello-i {
-  width: 48px;
-  height: 48px;
-  border-radius: 24px;
-  margin-bottom: 16px;
+.dm-where b {
+  font-size: calc(17px * var(--s));
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.dm-where small {
+  margin-top: 2px;
+  font-size: calc(12px * var(--s));
+  color: var(--l2);
+}
+
+/* 首页：问候卡片、可以这样说、家里今天，从顶栏下面往下排；整页一层淡淡的晨光底 */
+.dm-welcome {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  padding-top: 26px; /* 给探出卡片上沿的管家留位置 */
+}
+.dm-welcome > * {
+  flex: none;
+}
+.dm-aura {
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  right: 0;
+  top: calc(-1 * (var(--top) + 66px));
+  height: 720px;
+  pointer-events: none;
+  background:
+    radial-gradient(70% 40% at 0% 0%, rgba(120, 180, 255, 0.32), rgba(120, 180, 255, 0) 70%),
+    radial-gradient(60% 34% at 100% 6%, rgba(170, 150, 255, 0.26), rgba(170, 150, 255, 0) 70%),
+    linear-gradient(#ecf2ff, #f6f8fd 46%, rgba(255, 255, 255, 0));
+}
+
+/* 问候卡片：蓝紫渐变 + 右上一团亮光 + 两圈细环；管家从右上探出卡片上沿；底下一条白色输入条 */
+.dm-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 0 16px;
+  height: calc(162px + 30px * var(--s));
+  padding: 26px 20px 0;
+  border-radius: 28px;
+  text-align: left;
+  color: #fff;
+  background:
+    radial-gradient(90% 80% at 100% 0%, rgba(120, 210, 255, 0.55), rgba(120, 210, 255, 0) 60%),
+    linear-gradient(135deg, #2f80ff 0%, #4a63ff 52%, #7559ff 100%);
+  box-shadow:
+    0 2px 6px rgba(50, 80, 220, 0.12),
+    0 22px 40px -20px rgba(70, 80, 255, 0.65);
+  transition: transform 0.15s ease-out;
+}
+.dm-hero:active {
+  transform: scale(0.985);
+}
+.dm .sk.dm-hero {
+  box-shadow: none;
+  background: rgba(120, 120, 128, 0.12);
+}
+/* 装饰：只在卡片里面画，裁掉出界的部分（管家不裁，所以单独一层） */
+.dm-hero-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+.dm-hero-bg::before {
+  /* 顶边一道高光 */
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.dm-hero-bg i {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.dm-hero-bg i:first-child {
+  width: 220px;
+  height: 220px;
+  right: -60px;
+  top: -70px;
+}
+.dm-hero-bg i:last-child {
+  width: 320px;
+  height: 320px;
+  right: -110px;
+  top: -120px;
+  border-color: rgba(255, 255, 255, 0.09);
+}
+.dm-hero-bot {
+  position: absolute;
+  right: 6px;
+  top: -34px;
+  width: 132px;
+  height: 132px;
+  pointer-events: none;
+  filter: drop-shadow(0 12px 16px rgba(20, 30, 120, 0.35));
+  animation: dm-bot-float 3.6s ease-in-out infinite alternate;
+}
+@keyframes dm-bot-float {
+  to {
+    translate: 0 -6px;
+  }
+}
+.dm-hero-tx {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 62%;
+}
+.dm-hero-tx b {
+  font-size: calc(24px * var(--s));
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.dm-hero-tx span {
+  margin-top: 8px;
+  font-size: calc(14px * var(--s));
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.86);
+}
+.dm-hero-inp {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  height: calc(52px * var(--s));
+  padding: 0 6px 0 16px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.97);
+  color: #6a6cff;
+  box-shadow: 0 8px 20px -8px rgba(20, 30, 120, 0.45);
+}
+.dm-hero-inp > span {
+  flex: 1;
+  min-width: 0;
+  font-size: calc(15px * var(--s));
+  color: var(--l3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dm-hero-inp > i {
+  flex: none;
+  width: calc(40px * var(--s));
+  height: calc(40px * var(--s));
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 22px;
-  color: var(--link);
-  background: color-mix(in srgb, var(--link) 9%, transparent);
-}
-.dm-hello h1 {
-  margin: 0;
-  font-size: calc(22px * var(--s));
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
-}
-.dm-hello p {
-  margin: 6px 0 0;
-  color: var(--l2);
-  font-size: calc(15px * var(--s));
+  color: #fff;
+  background: linear-gradient(140deg, #3f8cff, #6a5cff);
+  box-shadow: 0 4px 10px -4px rgba(80, 90, 255, 0.8);
 }
 
-.dm-sec {
+/* 可以这样说：整句话的白色胶囊，横着滑 */
+.dm-says {
   display: flex;
-  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 2px 16px 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
+}
+.dm-says::-webkit-scrollbar {
+  display: none;
+}
+.dm-says button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px 0 12px;
+  border-radius: 19px;
+  background: rgba(255, 255, 255, 0.9) !important;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.06),
+    0 4px 12px -6px rgba(30, 50, 120, 0.18);
+  font-size: calc(14px * var(--s));
+  white-space: nowrap;
+  transition: transform 0.12s ease-out;
+}
+.dm-says button svg {
+  color: var(--c);
+}
+.dm-says button:active {
+  transform: scale(0.95);
+}
+
+/* 家里今天 */
+.dm-today {
+  margin-top: 22px;
+  padding: 0 16px;
+}
+.dm-today header {
+  display: flex;
   align-items: baseline;
-  margin: 24px 24px 8px;
+  justify-content: space-between;
+  padding: 0 4px 12px;
 }
-.dm-sec b {
-  font-size: calc(20px * var(--s));
+.dm-today h2 {
+  font-size: calc(19px * var(--s));
   font-weight: 700;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.015em;
 }
-.dm-sec span {
-  font-size: calc(15px * var(--s));
+.dm-today header span {
+  font-size: calc(13px * var(--s));
+  color: var(--l3);
+}
+.dm-bento {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.dm-bx {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 15px 16px 16px !important;
+  border-radius: 22px;
+  text-align: left;
+  background: #fff !important;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.05),
+    0 1px 2px rgba(0, 0, 0, 0.03),
+    0 12px 28px -18px rgba(30, 50, 120, 0.25);
+  animation: dm-rise 0.5s var(--spring) both;
+  transition: transform 0.15s ease-out;
+}
+button.dm-bx:active {
+  transform: scale(0.97);
+}
+.dm-bx.wide {
+  grid-column: 1 / -1;
+}
+.dm-bx:nth-child(2) {
+  animation-delay: 0.04s;
+}
+.dm-bx:nth-child(3) {
+  animation-delay: 0.08s;
+}
+.dm-bx:nth-child(4) {
+  animation-delay: 0.12s;
+}
+.dm-bx-h {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: calc(13px * var(--s));
+  font-weight: 600;
   color: var(--l2);
 }
+.dm-bx-h svg {
+  color: var(--c);
+}
+.dm-bx-h .dm-bx-go {
+  margin-left: auto;
+  color: var(--l3);
+}
+.dm-bx-n {
+  margin-top: 12px;
+  font-size: calc(30px * var(--s));
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--c, var(--l1));
+  font-variant-numeric: tabular-nums;
+}
+.dm-bx-n small {
+  margin-left: 3px;
+  font-size: calc(14px * var(--s));
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--l1);
+}
+.dm-bx-n.calm {
+  font-size: calc(20px * var(--s));
+  line-height: 30px;
+  color: var(--l1);
+}
+.dm-bx-s {
+  margin-top: 8px;
+  max-width: 100%;
+  font-size: calc(12.5px * var(--s));
+  color: var(--l2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dm-bx-s em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--l1);
+  font-variant-numeric: tabular-nums;
+}
+/* 相册：左边张数、谁在传，右边最近三张叠着摆 */
+.dm-bx-album {
+  --c: #ef6c9c;
+}
+.dm-bx-album-row {
+  align-self: stretch;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dm-bx-album-tx {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.dm-bx-thumbs {
+  flex: none;
+  display: flex;
+  margin-top: 10px;
+}
+.dm-bx-thumbs img {
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+  object-fit: cover;
+  background: var(--fill);
+  box-shadow:
+    0 0 0 2.5px #fff,
+    0 6px 14px -6px rgba(0, 0, 0, 0.35);
+  transform: rotate(calc((var(--i) - 1) * 6deg));
+}
+.dm-bx-thumbs img + img {
+  margin-left: -14px;
+}
+.dm-bx-thumbs img:nth-child(2) {
+  z-index: 1;
+  transform: translateY(-4px);
+}
+/* 社区通知活动：一行一条 */
+.dm-bx-news {
+  padding-bottom: 6px !important;
+}
+.dm-news {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  font-size: calc(15px * var(--s));
+  text-align: left;
+  border-bottom: 0.5px solid var(--line) !important;
+}
+.dm-bx-h + .dm-news {
+  margin-top: 6px;
+}
+.dm-news:last-child {
+  border-bottom: 0 !important;
+}
+.dm-news em {
+  flex: none;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 20px;
+  color: #c05600;
+  background: #fff1e3;
+}
+.dm-news em.act {
+  color: #1a8a43;
+  background: #e8f6ed;
+}
+.dm-news span {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dm-news svg {
+  flex: none;
+  color: var(--l3);
+}
+.dm-news:active span {
+  opacity: 0.6;
+}
+@keyframes dm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dm-hero-bot,
+  .dm-bx {
+    animation: none;
+  }
+}
+
+/* ---------- 列表行、对话气泡、选项卡片、按钮、确认卡片（D-139 时误删，D-141 原样放回） ---------- */
 .dm-group {
   margin: 0 16px;
   background: var(--fill2);
@@ -700,7 +1049,16 @@
   bottom: 0;
   z-index: 55;
   padding: 24px 16px calc(var(--bottom) + var(--tabh) + 10px);
-  transition: padding 0.3s var(--spring);
+  transition:
+    padding 0.3s var(--spring),
+    opacity 0.25s ease,
+    transform 0.4s var(--spring);
+}
+/* 首页上收在下面（问候卡片就是入口），开聊后升上来 */
+.dm-dock.idle {
+  opacity: 0;
+  transform: translateY(24px);
+  pointer-events: none;
 }
 .dm-dock::before {
   content: '';
@@ -1095,174 +1453,6 @@
   justify-content: center;
 }
 
-/* 抽屉内容 */
-.dm-dbody {
-  height: 100%;
-  overflow-y: auto;
-  padding-top: calc(var(--top) + 10px);
-  position: relative;
-  scrollbar-width: none;
-}
-.dm-dbody::-webkit-scrollbar {
-  display: none;
-}
-.dm-srch {
-  margin: 0 16px;
-  height: 40px;
-  border-radius: 12px;
-  background: rgba(120, 120, 128, 0.12);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 10px;
-  color: var(--l2);
-  font-size: calc(16px * var(--s));
-}
-.dm-nv {
-  width: calc(100% - 16px);
-  margin: 12px 8px 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 48px;
-  padding: 0 12px;
-  border-radius: 14px;
-  font-size: calc(16px * var(--s));
-  font-weight: 500;
-  text-align: left;
-}
-.dm-nv.on {
-  background: var(--fill);
-}
-.dm-nv-i {
-  font-size: 18px;
-}
-.dm-dg {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin: 18px 22px 8px;
-}
-.dm-dg b {
-  font-size: calc(15px * var(--s));
-  font-weight: 600;
-}
-.dm-dg span {
-  font-size: 12px;
-  color: var(--l3);
-}
-.dm-dempty {
-  margin: 0 22px;
-  font-size: calc(14px * var(--s));
-  color: var(--l3);
-}
-/* 通知：图标 + 两行字，像 ChatGPT 抽屉里的列表，不加底色块 */
-.dm-dn {
-  width: calc(100% - 16px);
-  margin: 0 8px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  padding: 8px 14px;
-  border-radius: 14px;
-  text-align: left;
-}
-.dm-dn-i {
-  flex: none;
-  display: flex;
-  color: var(--l1);
-}
-.dm-dn-t {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.dm-dn-t b,
-.dm-dn-t small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.dm-dn-t b {
-  font-size: calc(15.5px * var(--s));
-  font-weight: 500;
-}
-.dm-dn-t small {
-  margin-top: 2px;
-  font-size: calc(12.5px * var(--s));
-  color: var(--l2);
-}
-.dm-dn:disabled {
-  color: inherit;
-}
-/* 常用应用：一行一个，彩色线框图标 */
-.dm-da {
-  width: calc(100% - 16px);
-  margin: 0 8px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  height: 46px;
-  padding: 0 14px;
-  border-radius: 14px;
-  font-size: calc(15.5px * var(--s));
-  text-align: left;
-}
-.dm-da > span {
-  display: flex;
-}
-.dm-da .dm-chev {
-  margin-left: auto;
-}
-.dm-dn:not(:disabled):active,
-.dm-da:active {
-  background: var(--fill);
-}
-.dm-dpad {
-  height: 24px;
-}
-.dm-dfoot {
-  position: sticky;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 26px 16px calc(var(--bottom) + 14px);
-  background: linear-gradient(rgba(255, 255, 255, 0), #fff 36%);
-}
-.dm-who {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  text-align: left;
-  min-width: 0;
-}
-.dm-who b {
-  display: block;
-  font-size: calc(15px * var(--s));
-  font-weight: 600;
-}
-.dm-who small {
-  display: block;
-  font-size: 12px;
-  color: var(--l2);
-}
-.dm-av {
-  width: 38px;
-  height: 38px;
-  border-radius: 19px;
-  background: #e5e5ea;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 600;
-  font-size: 15px;
-  flex: none;
-}
-
 /* ---------- 大标题页（服务 / 工单 / 我的）+ 浮动标签栏 ---------- */
 .dm-pscroll {
   position: absolute;
@@ -1330,22 +1520,14 @@
 .dm-tab.on {
   font-weight: 600;
 }
-/* 管家页上：跟着抽屉和对话页一起右移、变淡（--dm-dp 是抽屉拉开程度，Chat.tsx 的 DrawerFrame 写）；
-   键盘起来时收到屏幕下面，输入框贴着键盘 */
-.dm-tabs.home {
-  transform: translateX(calc(var(--dm-dp, 0) * var(--dm-dw, 0px)));
-  opacity: calc(1 - var(--dm-dp, 0));
-}
-:root.dm-ddrag .dm-tabs.home {
-  transition: none;
-}
+/* 管家页上：键盘起来时收到屏幕下面，输入框贴着键盘（全局侧边栏拉开时整页连菜单一起右移，不用单独处理） */
 :root.dm-kb .dm-tabs.home {
   transform: translateY(calc(100% + 20px));
   opacity: 0;
   pointer-events: none;
 }
-/* 管家页的输入框自己带渐隐底，不用再叠一层 */
-.dm-tabfade.home {
+/* 管家页上：首页输入框收着（D-141），菜单下面也要这层白色渐隐，不然往上滚的内容从菜单底下透出来；键盘起来时收掉 */
+:root.dm-kb .dm-tabfade.home {
   opacity: 0;
 }
 /* 选中底色只有一块，切标签时滑过去 */
@@ -1357,8 +1539,48 @@
   height: 52px;
   border-radius: 26px;
   background: rgba(120, 120, 128, 0.13);
-  transition: transform 0.45s var(--spring);
+  transition:
+    transform 0.45s var(--spring),
+    opacity 0.2s ease;
   pointer-events: none;
+}
+/* 停在管家那格时不要底色，那格有自己的蓝色圆球 */
+.dm-tab-pill.off {
+  opacity: 0;
+}
+/* 中间的管家（D-141）：蓝色圆球托着管家头像，往上冒出菜单一截；选中时圆球亮一点、头像微微放大 */
+.dm-tab-ai {
+  justify-content: flex-end;
+  padding-bottom: 5px;
+}
+.dm-tab-bot {
+  position: absolute;
+  left: 50%;
+  top: -22px;
+  width: 54px;
+  height: 54px;
+  margin-left: -27px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #6fc3ff, #1f7bff 62%, #1662e6);
+  box-shadow:
+    0 0 0 3px #fff,
+    0 8px 18px rgba(31, 123, 255, 0.32);
+  overflow: hidden;
+  transition: transform 0.35s var(--spring);
+}
+.dm-tab-bot img {
+  position: absolute;
+  left: 4px;
+  top: 5px;
+  width: 46px;
+  height: 46px;
+  transition: transform 0.35s var(--spring);
+}
+.dm-tab-ai.on .dm-tab-bot img {
+  transform: scale(1.08) translateY(-1px);
+}
+.dm-tab-ai.on {
+  color: var(--link) !important;
 }
 .dm-seg {
   display: flex;
@@ -1601,9 +1823,6 @@
 /* ---------- 骨架（灰块 .sk 在 index.html）：数据没回来时占住内容的位置 ---------- */
 .dm .sk {
   background: rgba(120, 120, 128, 0.12);
-}
-.dm-hello-sk .sk + .sk {
-  margin-top: 14px;
 }
 .dm-sk-v {
   width: 56px;
@@ -3796,6 +4015,24 @@ button.dm-lf-card:active {
   font-size: calc(13px * var(--s));
   color: var(--l3);
 }
+.dm-svs-more {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 26px;
+  padding: 0 8px 0 10px;
+  border-radius: 13px;
+  font-size: calc(13px * var(--s));
+  color: var(--link) !important;
+  background: color-mix(in srgb, var(--link) 9%, transparent) !important;
+}
+.dm-svs-more svg {
+  transition: transform 0.3s var(--spring);
+}
+.dm-svs-more.on svg {
+  transform: rotate(180deg);
+}
 .dm-svg,
 .dm-nbs {
   display: grid;
@@ -3844,14 +4081,8 @@ button.dm-lf-card:active {
 .dm-sv.soon .dm-c svg {
   fill: none;
 }
-.dm-svs-end {
-  margin: 18px 0 0;
-  text-align: center;
-  font-size: calc(13px * var(--s));
-  color: var(--l3);
-}
 
-/* ---------- 技能、社区 ---------- */
+/* ---------- 社区 ---------- */
 .dm-evs {
   display: flex;
   gap: 10px;
@@ -3913,168 +4144,6 @@ button.dm-lf-card:active {
   height: 52px;
   margin: 0 -16px;
   border-radius: 22px;
-}
-
-/* ---------- 技能：技能包卡片，开关 + 能这样问；第三方服务开之前在卡片里展开授权说明 ---------- */
-.dm-skh {
-  margin: 10px 16px 0;
-  padding: 18px 20px;
-  border-radius: 24px;
-  color: #fff;
-  background:
-    radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.22), transparent 60%),
-    linear-gradient(135deg, #2f7bff, #1f5fe0 55%, #4a4fd9);
-  box-shadow: 0 10px 28px rgba(31, 95, 224, 0.22);
-}
-.dm-skh-n {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-.dm-skh-n b {
-  font-size: calc(40px * var(--s));
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-  animation: dm-pop-n 0.4s var(--spring);
-}
-.dm-skh-n span {
-  font-size: calc(16px * var(--s));
-  font-weight: 500;
-}
-.dm-skh p {
-  margin: 6px 0 0;
-  font-size: calc(13.5px * var(--s));
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.82);
-}
-@keyframes dm-pop-n {
-  from {
-    transform: translateY(6px);
-    opacity: 0;
-  }
-}
-.dm-sks {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 0 16px;
-}
-.dm-sk {
-  border-radius: 20px;
-  background: #fff;
-  box-shadow:
-    0 0 0 0.5px rgba(0, 0, 0, 0.1),
-    0 4px 14px rgba(0, 0, 0, 0.04);
-  overflow: hidden;
-}
-.dm-sk-row {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 14px 0 14px;
-  text-align: left;
-}
-.dm-sk-i {
-  flex: none;
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: color-mix(in srgb, var(--c) 12%, #fff);
-  transition:
-    background 0.3s ease,
-    color 0.3s ease;
-}
-.dm-sk:not(.on) .dm-sk-i {
-  background: var(--fill2);
-  color: var(--l3);
-}
-.dm-sk:not(.on) .dm-sk-i svg {
-  fill: none;
-}
-.dm-sk-t {
-  flex: 1;
-  min-width: 0;
-}
-.dm-sk-t b {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: calc(16.5px * var(--s));
-  font-weight: 600;
-}
-.dm-sk-t em {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px 6px;
-  border-radius: 6px;
-  font-style: normal;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--link);
-  background: color-mix(in srgb, var(--link) 10%, #fff);
-}
-.dm-sk-t small {
-  display: block;
-  margin-top: 2px;
-  font-size: calc(13px * var(--s));
-  color: var(--l2);
-}
-.dm-sk-asks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 10px 14px 14px 72px;
-  transition: opacity 0.3s ease;
-}
-.dm-sk:not(.on) .dm-sk-asks {
-  opacity: 0.45;
-}
-.dm-sk-asks span {
-  padding: 3px 9px;
-  border-radius: 9px;
-  background: var(--fill2);
-  font-size: calc(12px * var(--s));
-  color: var(--l2);
-}
-/* 授权说明：高度从 0 展开（grid 0fr → 1fr，不用量高度） */
-.dm-sk-auth {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 0.4s var(--spring);
-}
-.dm-sk.asking .dm-sk-auth {
-  grid-template-rows: 1fr;
-}
-.dm-sk-auth > div {
-  overflow: hidden;
-  min-height: 0;
-}
-.dm-sk-auth p {
-  margin: 0 14px 12px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--link) 7%, #fff);
-  font-size: calc(13.5px * var(--s));
-  line-height: 1.55;
-  color: var(--l1);
-}
-.dm-sk-auth p b {
-  font-weight: 600;
-}
-.dm-sk-auth .dm-two {
-  padding: 0 14px 14px;
-}
-.dm-sk-auth .dm-btn {
-  height: 42px;
-}
-.dm-sk-row:active .dm-sw {
-  transform: scale(0.94);
 }
 
 /* ---------- 我的：头像、四个数、积分卡（蓝） ---------- */
@@ -4363,4 +4432,29 @@ button.dm-lf-card:active {
   border-radius: 10px;
   object-fit: cover;
   background: var(--fill);
+}
+
+/* 管家对话里的周边好店卡片（D-229）：一行一单 / 一个号 / 一个预约，点了进去 */
+.dm-pk-go {
+  width: 100%;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  gap: 12px;
+}
+.dm-pk-go span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dm-pk-go b {
+  flex: none;
+  font-size: calc(17px * var(--s));
+}
+.dm-pk-none {
+  margin: 10px 2px 0;
+  font-size: calc(14px * var(--s));
+  color: var(--label2);
 }

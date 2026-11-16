@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { getOverview, type Overview, openToday, saveSettings, settingsCode } from '../api';
 
 const time = (iso: string) => {
@@ -26,7 +26,7 @@ export default function ChildView() {
   const [o, reload, error] = useLoad(() => getOverview(id), [id]);
   const [panel, setPanel] = useState<'' | 'settings' | 'today'>('');
   if (error) return <ErrorState message={error} onRetry={reload} />;
-  if (!o) return <Loading />;
+  if (!o) return <ChildViewSkeleton />;
   const max = Math.max(...o.days.map((d) => d.minutes), o.child.daily_minutes);
   const todayMin = Math.round(o.today.used_seconds / 60);
   const limitMin = Math.round(o.today.limit_seconds / 60);
@@ -351,6 +351,82 @@ function Today({ o, onDone }: { o: Overview; onDone: () => void }) {
       <Button block onClick={save} loading={busy} disabled={!ready || (!extra && !night)}>
         确认
       </Button>
+    </div>
+  );
+}
+
+const BAR_SK = [38, 0, 52, 70, 22, 46, 64, 30, 0, 58, 80, 44, 26, 12];
+
+/** 家长查看页的骨架：今天用时的蓝卡（字 + 进度环）、两个控制按钮照常、14 天柱状图、错题本汇总、讲过的题几行 */
+function ChildViewSkeleton() {
+  return (
+    <div className="r-page">
+      <NavBar title="学习情况" />
+      <Skeleton className="r-scroll st-pad">
+        <div className="st-today">
+          <span className="st-sk-col" style={{ gap: 12 }}>
+            <Sk w={28} h={14} />
+            <Sk w={110} h={37} r={8} />
+            <Sk w={150} h={14} />
+          </span>
+          <Sk w={68} h={68} />
+        </div>
+        <div className="st-ctl">
+          <button type="button" disabled>
+            <SlidersHorizontal size={18} />
+            时长和时段
+          </button>
+          <button type="button" disabled>
+            <CalendarClock size={18} />
+            今天加时
+          </button>
+        </div>
+        <Sk w={190} h={19} r={6} className="st-sk-title" />
+        <div className="r-card st-bars">
+          {BAR_SK.map((h, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 固定的 14 根柱子
+            <div key={i} className="st-col">
+              <Sk w="100%" h={h + 2} r="5px 5px 2px 2px" className="st-sk-blue" style={{ maxWidth: 18 }} />
+              <Sk w={12} h={11} />
+            </div>
+          ))}
+        </div>
+        <Sk w={96} h={19} r={6} className="st-sk-title" />
+        <div className="st-list">
+          <div className="r-card st-row">
+            <span className="st-row-text st-sk-gap">
+              <Sk w="52%" h={17} />
+              <Sk w="64%" h={13} />
+            </span>
+            <Sk w={18} h={18} r={4} />
+          </div>
+        </div>
+        <h3 className="r-sec-title">
+          <BookMarked size={15} /> 错题本
+        </h3>
+        <div className="r-card st-wrong-sum">
+          {['38%', '30%', '44%'].map((w) => (
+            <div key={w}>
+              <Sk w={w} h={15} />
+              <span className="st-ws-name" />
+              <Sk w={28} h={13} />
+              <Sk w={62} h={22} r={11} className="st-sk-warm" />
+            </div>
+          ))}
+        </div>
+        <h3 className="r-sec-title">讲过的题</h3>
+        <div className="st-list">
+          {['80%', '68%', '74%'].map((w) => (
+            <div key={w} className="r-card st-row">
+              <span className="st-row-text st-sk-gap">
+                <Sk w={w} h={17} />
+                <Sk w="86%" h={13} />
+              </span>
+              <Sk w={18} h={18} r={4} />
+            </div>
+          ))}
+        </div>
+      </Skeleton>
     </div>
   );
 }

@@ -24,6 +24,8 @@ export interface Product {
   name: string;
   category: string;
   price_fen: number;
+  /** 店长拍的商品照片（缩略图临时链接，D-225）；没拍过是 null */
+  thumb: string | null;
 }
 
 export type OrderStatus = 'new' | 'making' | 'ready' | 'done' | 'cancelled';
@@ -234,6 +236,15 @@ export function bestCoupon(coupons: StoreCoupon[], total: number): { coupon: Sto
 
 /** 「2026-11-05」→「11月5日」 */
 export const md = (iso: string) => `${Number(iso.slice(5, 7))}月${Number(iso.slice(8, 10))}日`;
+/** 手机上的今天、明天（2026-11-16），和接口给的日期比 */
+function isoDay(offset: number) {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** 「今天」「明天」「11月18日」 */
+export const dayWord = (iso: string) => (iso === isoDay(0) ? '今天' : iso === isoDay(1) ? '明天' : md(iso));
 
 /** 邻里社区里跟这家店有关的帖子（D-220）：店家以门店身份发的、居民发帖时提到这家店的。点进去是邻里社区的帖子页。 */
 export interface StoreTalk {
@@ -262,8 +273,10 @@ export interface MyBooking {
   day: string;
   slot: string;
   note: string;
-  /** 被店里取消的也列出来，带原因 */
-  status: 'booked' | 'cancelled';
+  /** 店铺页只列「已预约」和被店里取消的（带原因）；「我的预约排号」里以前的还有到店、没来 */
+  status: 'booked' | 'arrived' | 'no_show' | 'cancelled';
+  /** 谁取消的：resident 自己 / merchant 店里 */
+  cancelled_by: '' | 'resident' | 'merchant';
   status_name: string;
   cancel_reason: string;
   store: { id: number; name: string };
@@ -291,3 +304,24 @@ export const bookSlot = (store: number, day: string, slot: string, note: string)
   api<StoreBooking>(`${SB}/${store}/bookings`, { method: 'POST', json: { day, slot, note } });
 export const cancelBooking = (id: number) => api<StoreBooking>(`${SB}/bookings/${id}/cancel`, { method: 'POST' });
 export const BOOK_NOTE_MAX = 60;
+
+/** 「我的预约排号」里的一个号：今天在哪家店取的（D-229） */
+export interface VisitTicket {
+  id: number;
+  no: number;
+  status: 'waiting' | 'called' | 'served' | 'skipped' | 'cancelled';
+  status_name: string;
+  ahead: number;
+  day: string;
+  store: { id: number; name: string };
+}
+export interface MyVisits {
+  /** 今天取的号，新取的在前 */
+  tickets: VisitTicket[];
+  /** 今天起的预约（含店里取消的），近的在前 */
+  upcoming: MyBooking[];
+  /** 以前的预约、自己取消的，近的在前 */
+  past: MyBooking[];
+}
+export const getMyVisits = () => api<MyVisits>(`${SB}/bookings`);
+export const ticketOpen = (t: VisitTicket) => t.status === 'waiting' || t.status === 'called';

@@ -1,7 +1,7 @@
 import { Check, MapPin, Minus, Plus } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { type Payment, yuan } from '../../../pay/api';
 import { PaySheet } from '../../../pay/PaySheet';
 import { createPrint, getMeta, getWork } from '../api';
@@ -42,12 +42,7 @@ export default function Print() {
         />
       </Shell>
     );
-  if (!meta || !work)
-    return (
-      <Shell>
-        <Loading />
-      </Shell>
-    );
+  if (!meta || !work) return <PrintSkeleton />;
   const sizes = meta.print_sizes.filter((s) => work.print_sizes.includes(s.key));
   if (!sizes.length)
     return (
@@ -147,6 +142,70 @@ function Shell({ children, bar }: { children: ReactNode; bar?: ReactNode }) {
       <NavBar title="冲印" />
       <div className="r-scroll dr-form">{children}</div>
       {bar}
+    </div>
+  );
+}
+
+/**
+ * 下单页的骨架：作品小图和名字、「选尺寸」下四行尺寸（名字说明、价格、圆圈）、「张数」那行的加减器换成灰块；
+ * 小标题、驿站自取卡、说明、底部「去支付」照常（还不能点）。
+ */
+function PrintSkeleton() {
+  return (
+    <div className="r-page">
+      <NavBar title="冲印" />
+      <Skeleton className="r-scroll dr-form">
+        <div className="dr-print-work">
+          <Sk w={64} h={64} r={12} />
+          <span className="dr-sk-sum">
+            <Sk w={72} h={17} />
+            <Sk w={150} h={13} />
+          </span>
+        </div>
+        <h2 className="dr-step">选尺寸</h2>
+        <div className="dr-sizes">
+          {[
+            [64, 130],
+            [64, 130],
+            [70, 150],
+            [110, 170],
+          ].map(([a, b], i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 固定的四行尺寸
+            <div key={i} className="dr-sk-size">
+              <span className="dr-sk-sum">
+                <Sk w={a} h={18} />
+                <Sk w={b} h={14} />
+              </span>
+              <Sk w={36} h={19} />
+              <Sk w={22} h={22} r="50%" className="dr-sk-ring" />
+            </div>
+          ))}
+        </div>
+        <h2 className="dr-step">张数</h2>
+        <div className="r-card dr-qty">
+          <span>印几张</span>
+          <div className="dr-stepper">
+            <Sk w={36} h={36} r="50%" />
+            <Sk w={18} h={22} r={6} style={{ margin: '0 11px' }} />
+            <Sk w={36} h={36} r="50%" />
+          </div>
+        </div>
+        <div className="r-card dr-pickup">
+          <MapPin size={20} />
+          <div>
+            <b>送到小区驿站自取</b>
+            <small>一般第二天上午到，到了在「我的冲印」里看取件码</small>
+          </div>
+        </div>
+        <p className="dr-tip">冲印是实物，下单后不退款；印坏了免费重印。价格是演示价，以冲印店报价为准。</p>
+      </Skeleton>
+      <div className="dr-bar">
+        <Skeleton className="dr-bar-sum dr-sk-sum">
+          <Sk w={90} h={19} />
+          <Sk w={80} h={13} />
+        </Skeleton>
+        <Button disabled>去支付</Button>
+      </div>
     </div>
   );
 }

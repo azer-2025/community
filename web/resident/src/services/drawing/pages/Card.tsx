@@ -1,7 +1,7 @@
 import { RefreshCw } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { type CardTemplate, createWork, getMeta } from '../api';
 import { AiMark, PhotoPick, previewOf, SubmitBar, usePhoto } from '../parts';
 
@@ -27,8 +27,11 @@ export default function Card() {
     );
   if (!meta)
     return (
-      <Shell>
-        <Loading />
+      <Shell bar={<CardBarSkeleton />}>
+        <h2 className="dr-step">1 · 选模板</h2>
+        <CardFormSkeleton>
+          <PhotoPick photo={photo} onChange={setPhoto} />
+        </CardFormSkeleton>
       </Shell>
     );
   const template = meta.templates.find((t) => t.key === chosen) ?? meta.templates[0];
@@ -131,6 +134,61 @@ export function CardView({
       <b style={{ color: template.ink }}>{template.title}</b>
       <figcaption>{text.trim() || template.greetings[0]}</figcaption>
     </figure>
+  );
+}
+
+/**
+ * 模板还没回来：三张竖版模板、贺卡预览、照片说明、祝福语框换成灰块；步骤标题照常，选照片照常能点（选好的照片留着）。
+ */
+function CardFormSkeleton({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <Skeleton className="dr-tpls">
+        {[48, 48, 48].map((w, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 固定的三张模板
+          <span key={i} className="dr-tpl">
+            <Sk w="100%" r={12} className="dr-sk-paper" />
+            <Sk w={w} h={15} style={{ margin: '2px 0' }} />
+          </span>
+        ))}
+      </Skeleton>
+      <Skeleton className="dr-card dr-sk-card">
+        <Sk w="100%" r={10} className="dr-sk-square" />
+        <Sk w={110} h={22} r={6} style={{ marginTop: 14 }} />
+        <SkText
+          widths={['86%', '60%']}
+          size={13}
+          gap={7}
+          style={{ marginTop: 10, alignItems: 'center', width: '100%' }}
+        />
+      </Skeleton>
+      <h2 className="dr-step">2 · 选一张照片</h2>
+      {children}
+      <Skeleton className="dr-tip">
+        <Sk w="86%" h={13} />
+      </Skeleton>
+      <h2 className="dr-step">3 · 祝福语</h2>
+      <Skeleton className="r-card dr-greet">
+        <SkText widths={['92%', '60%']} size={17} gap={9} style={{ padding: '4px 0 22px' }} />
+        <div className="dr-greet-foot">
+          <Sk w={60} h={13} />
+          <Sk w={64} h={15} style={{ margin: '10px 0' }} />
+        </div>
+      </Skeleton>
+    </>
+  );
+}
+
+/** 底部栏：用几次、还剩几次换成两条灰，生成按钮照常（还不能点） */
+function CardBarSkeleton() {
+  return (
+    <div className="dr-bar">
+      <Skeleton className="dr-bar-sum dr-sk-sum">
+        <Sk w={52} h={15} />
+        <Sk w={96} h={13} />
+      </Skeleton>
+      <Button disabled>生成贺卡</Button>
+    </div>
   );
 }
 

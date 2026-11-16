@@ -191,6 +191,14 @@
 .sh-good + .sh-good {
   border-top: 1px solid var(--sep);
 }
+.sh-good .sh-good-pic {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--r-2, 10px);
+  object-fit: cover;
+  flex: none;
+  background: var(--fill, #f2f3f5);
+}
 .sh-good-tx {
   flex: 1;
   min-width: 0;
@@ -1177,4 +1185,34 @@ fieldset.sh-stars {
   flex: none;
   font-size: var(--fs-sub);
   color: #d70015;
+}
+
+/* 骨架屏（每页自己的骨架，见 components/Skeleton.tsx） */
+.sh-sk-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: 1px;
+}
+.sh-sk-cat {
+  display: block;
+  margin: 23px var(--sp-5) 11px;
+}
+
+/* 我的预约排号（D-229）：沿用店铺页排号预约那一块的行 */
+.sh-page a.sh-bk-row,
+.sh-page a.sh-bk-tx,
+.sh-page a.sh-bk-ic {
+  color: inherit;
+}
+.sh-page a.sh-bk-ic {
+  color: var(--brand);
+}
+.sh-bk-chev {
+  flex: none;
+  color: var(--label3);
+}
+.sh-icons {
+  display: flex;
+  justify-content: flex-end;
 }

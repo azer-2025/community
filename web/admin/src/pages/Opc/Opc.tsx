@@ -4,7 +4,7 @@ import { Badge, Empty, Loading, Modal, PageHead, Segmented, type Tone, useLoad, 
 import { fmtTime } from '../../format';
 import './opc.css';
 
-/** 后端 backend/app/routers/opc.py 的后台接口（D-124） */
+/** 后端 backend/app/routers/opc.py 的后台接口（D-124、D-140；代码里的域名还叫 opc） */
 const BASE = '/api/opc/admin';
 
 interface AdminStudio {
@@ -12,71 +12,45 @@ interface AdminStudio {
   name: string;
   field_name: string;
   intro: string;
+  available: string;
   services: { name: string; price: string }[];
   tags: string[];
   owner: { nickname: string; where: string };
   done: number;
   days: number;
+  pinned: boolean;
   status: 'pending' | 'approved' | 'rejected';
   status_name: string;
   reject_reason: string;
   updated_at: string;
   resident: { name: string; house: string };
 }
-interface AdminBooking {
-  id: number;
-  space: { name: string; kind_name: string };
-  day: string;
-  slot_name: string;
-  time: string;
-  created_at: string;
-  resident: { name: string; house: string; nickname: string };
-}
-interface AdminEvent {
-  id: number;
-  title: string;
-  kind_name: string;
-  starts_at: string;
-  place: string;
-  host: string;
-  capacity: number;
-  signed: number;
-  signups: { name: string; house: string; at: string }[];
-}
-
 const STATUS_TONE: Record<AdminStudio['status'], Tone> = { pending: 'orange', approved: 'green', rejected: 'red' };
-type Tab = 'studios' | 'bookings' | 'events';
+type Filter = 'all' | 'pending' | 'approved' | 'pinned';
+const SHOWN: Record<Filter, (s: AdminStudio) => boolean> = {
+  all: () => true,
+  pending: (s) => s.status === 'pending',
+  approved: (s) => s.status === 'approved',
+  pinned: (s) => s.pinned,
+};
 
 /**
- * 社区OPC（D-124）：居民端「社区OPC」的后台。入驻审核（通过就展示；不通过写原因，居民收到站内信）、
- * 共享空间预约（前台按这个留位）、活动报名名单。物业客服、物业管家做社区运营，平台管理员都能用。
+ * 接单手艺人（D-124、D-140）：居民端「接单赚钱」的后台。主页审核（通过就上线；不通过写原因，居民收到站内信），
+ * 推荐置顶（口碑好的手艺人排在居民端最前面、标「推荐」，同时有上限）。物业客服、物业管家做社区运营，平台管理员都能用。
  */
 export default function Opc() {
-  const [tab, setTab] = useState<Tab>('studios');
   return (
     <div className="page">
-      <PageHead title="社区OPC" sub="一人公司主理人的入驻审核、共享空间预约、活动报名" />
-      <div className="op-tabs">
-        <Segmented
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: 'studios', label: '入驻审核' },
-            { value: 'bookings', label: '工位预约' },
-            { value: 'events', label: '活动报名' },
-          ]}
-        />
-      </div>
-      {tab === 'studios' && <Studios />}
-      {tab === 'bookings' && <Bookings />}
-      {tab === 'events' && <Events />}
+      <PageHead title="接单手艺人" sub="居民端「接单赚钱」：手艺人主页审核、推荐置顶" />
+      <Studios />
     </div>
   );
 }
 
 function Studios() {
   const toast = useToast();
-  const [data, reload, error] = useLoad(() => api<AdminStudio[]>(`${BASE}/studios`), []);
+  const [data, reload, error] = useLoad(() => api<{ items: AdminStudio[]; pinned_max: number }>(`${BASE}/studios`), []);
+  const [filter, setFilter] = useState<Filter>('all');
   const [rejecting, setRejecting] = useState<AdminStudio | null>(null);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(0);
@@ -85,7 +59,7 @@ function Studios() {
     setBusy(s.id);
     try {
       await api(`${BASE}/studios/${s.id}/review`, { method: 'POST', json: { approve, reason: why } });
-      toast(approve ? `「${s.name}」已入驻，居民收到了消息` : '已退回，居民收到了原因');
+      toast(approve ? `「${s.name}」已上线，居民收到了消息` : '已退回，居民收到了原因');
       setRejecting(null);
       setReason('');
       reload();
@@ -95,23 +69,54 @@ function Studios() {
     setBusy(0);
   };
 
+  const pin = async (s: AdminStudio, pinned: boolean) => {
+    setBusy(s.id);
+    try {
+      await api(`${BASE}/studios/${s.id}/pin`, { method: 'PUT', json: { pinned } });
+      toast(pinned ? `「${s.name}」排到居民端最前面了` : `「${s.name}」取消了推荐`);
+      reload();
+    } catch (e) {
+      toast((e as Error).message, 'err');
+    }
+    setBusy(0);
+  };
+
   if (error) return <div className="card">{error}</div>;
   if (!data) return <Loading />;
-  if (data.length === 0) return <Empty>还没有居民申请入驻</Empty>;
-  const pending = data.filter((s) => s.status === 'pending').length;
+  const all = data.items;
+  if (all.length === 0) return <Empty>还没有居民开手艺主页</Empty>;
+  const pending = all.filter((s) => s.status === 'pending').length;
+  const pinned = all.filter((s) => s.pinned).length;
+  const shown = all.filter(SHOWN[filter]);
   return (
     <>
+      <div className="op-tabs">
+        <Segmented
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: 'all', label: '全部' },
+            { value: 'pending', label: `待审核 ${pending}` },
+            { value: 'approved', label: '已上线' },
+            { value: 'pinned', label: `推荐 ${pinned}/${data.pinned_max}` },
+          ]}
+        />
+      </div>
       <p className="op-count">
-        共 {data.length} 家，<b>{pending}</b> 家待审核
+        共 {all.length} 位，<b>{pending}</b> 位待审核；推荐的排在居民端最前面，同时最多 {data.pinned_max} 位
       </p>
+      {shown.length === 0 && <Empty>这一栏没有</Empty>}
       <div className="op-grid">
-        {data.map((s) => (
+        {shown.map((s) => (
           <article key={s.id} className={`card op-studio-a st-${s.status}`}>
             <header>
               <h3>{s.name}</h3>
-              <Badge tone={STATUS_TONE[s.status]} dot>
-                {s.status_name}
-              </Badge>
+              <span className="op-badges">
+                {s.pinned && <Badge tone="orange">推荐</Badge>}
+                <Badge tone={STATUS_TONE[s.status]} dot>
+                  {s.status_name}
+                </Badge>
+              </span>
             </header>
             <div className="op-meta">
               <Badge tone="blue">{s.field_name}</Badge>
@@ -120,6 +125,7 @@ function Studios() {
               </span>
             </div>
             <p className="op-intro-a">{s.intro}</p>
+            {s.available && <p className="op-dim">有空的时间：{s.available}</p>}
             <ul className="op-svcs-a">
               {s.services.map((v) => (
                 <li key={v.name}>
@@ -133,9 +139,19 @@ function Studios() {
             <footer>
               <small>
                 {s.status === 'approved'
-                  ? `入驻 ${s.days} 天 · 完成需求 ${s.done} 条`
+                  ? `上线 ${s.days} 天 · 帮过邻居 ${s.done} 次`
                   : `提交于 ${fmtTime(s.updated_at)}`}
               </small>
+              {s.status === 'approved' && (
+                <button
+                  className={`btn${s.pinned ? '' : ' primary'}`}
+                  disabled={busy === s.id || (!s.pinned && pinned >= data.pinned_max)}
+                  title={!s.pinned && pinned >= data.pinned_max ? `最多推荐 ${data.pinned_max} 位，先取消一位` : ''}
+                  onClick={() => pin(s, !s.pinned)}
+                >
+                  {s.pinned ? '取消推荐' : '推荐置顶'}
+                </button>
+              )}
               {s.status === 'pending' && (
                 <span className="op-acts">
                   <button className="btn" disabled={busy === s.id} onClick={() => setRejecting(s)}>
@@ -181,91 +197,5 @@ function Studios() {
         </Modal>
       )}
     </>
-  );
-}
-
-function Bookings() {
-  const [data, , error] = useLoad(() => api<AdminBooking[]>(`${BASE}/bookings`), []);
-  if (error) return <div className="card">{error}</div>;
-  if (!data) return <Loading />;
-  if (data.length === 0) return <Empty>最近 7 天没有预约</Empty>;
-  return (
-    <div className="card op-table-card">
-      <table className="table">
-        <thead>
-          <tr>
-            <th>日期</th>
-            <th>时段</th>
-            <th>空间</th>
-            <th>居民</th>
-            <th>约的时间</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((b) => (
-            <tr key={b.id}>
-              <td>{b.day}</td>
-              <td>
-                {b.slot_name} <small className="op-dim">{b.time}</small>
-              </td>
-              <td>
-                {b.space.name} <small className="op-dim">{b.space.kind_name}</small>
-              </td>
-              <td>
-                {b.resident.name} <small className="op-dim">{b.resident.house}</small>
-              </td>
-              <td className="op-dim">{fmtTime(b.created_at)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function Events() {
-  const [data, , error] = useLoad(() => api<AdminEvent[]>(`${BASE}/events`), []);
-  const [open, setOpen] = useState<number | null>(null);
-  if (error) return <div className="card">{error}</div>;
-  if (!data) return <Loading />;
-  if (data.length === 0) return <Empty>最近没有活动</Empty>;
-  return (
-    <div className="op-events-a">
-      {data.map((e) => (
-        <article key={e.id} className="card op-event-a">
-          <header>
-            <Badge tone="purple">{e.kind_name}</Badge>
-            <h3>{e.title}</h3>
-            <span className="op-dim">
-              {fmtTime(e.starts_at)} · {e.place} · {e.host}
-            </span>
-          </header>
-          <div className="op-bar-a">
-            <i style={{ width: `${Math.min(100, (e.signed / e.capacity) * 100)}%` }} />
-          </div>
-          <footer>
-            <span>
-              已报 <b>{e.signed}</b> / {e.capacity}
-            </span>
-            {e.signups.length > 0 && (
-              <button className="btn" onClick={() => setOpen(open === e.id ? null : e.id)}>
-                {open === e.id ? '收起名单' : '看名单'}
-              </button>
-            )}
-          </footer>
-          {open === e.id && (
-            <ol className="op-signups">
-              {e.signups.map((s) => (
-                <li key={`${s.name}${s.at}`}>
-                  <span>{s.name}</span>
-                  <span className="op-dim">{s.house}</span>
-                  <span className="op-dim">{fmtTime(s.at)}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </article>
-      ))}
-    </div>
   );
 }

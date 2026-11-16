@@ -1602,3 +1602,49 @@
     animation-duration: 3s;
   }
 }
+
+/* ---------- 骨架（每页自己的，灰块尺寸照真实内容） ---------- */
+.album-sk-cell {
+  aspect-ratio: 1;
+  border-radius: 0;
+}
+/* 一行字的骨架：外层按真实行高给高度，灰条竖直居中（灰条上下的 margin 会和外层折叠，不能靠它撑行高） */
+.album-sk-ln {
+  display: flex;
+  align-items: center;
+}
+.album-sk-sc {
+  animation: sk-pulse 1.6s ease-in-out infinite;
+}
+.album-sk-sc > span {
+  background: none;
+  gap: 0;
+}
+.album-sk-sc .sk {
+  background: rgba(120, 120, 128, 0.18);
+}
+.album-sk-quota {
+  background: var(--fill);
+}
+.album-sk-tip {
+  background: var(--fill);
+}
+.album-sk-vc {
+  animation: none;
+}
+.album-sk-player {
+  display: block;
+  margin: var(--sp-4) var(--sp-4) 0;
+  aspect-ratio: 16 / 9;
+}
+.album-sk-items {
+  display: grid;
+  gap: var(--sp-3);
+}
+.album-sk-items > span {
+  display: flex;
+  gap: var(--sp-3);
+}
+.album-sk-items > span > span {
+  flex: 1;
+}

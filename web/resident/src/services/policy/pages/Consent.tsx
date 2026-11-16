@@ -1,7 +1,7 @@
 import { Check, ChevronDown, Lock } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { type FieldDef, getMeta, getProfile, type Profile, putField, revokeField } from '../api';
 import { rise } from '../parts';
 
@@ -34,7 +34,12 @@ export default function Consent() {
     getProfile().then(setProfile, (e: Error) => setError(e.message));
   }, []);
   if (metaErr || error) return <Shell>{<ErrorState message={metaErr || error} />}</Shell>;
-  if (!meta || !profile) return <Shell>{<Loading />}</Shell>;
+  if (!meta || !profile)
+    return (
+      <Shell>
+        <ConsentSkeleton />
+      </Shell>
+    );
   const items = new Map(profile.items.map((x) => [x.field, x]));
   const granted = profile.items.filter((x) => x.granted).length;
   const disabled = !(items.get('身份')?.value ?? '').includes('残疾');
@@ -73,6 +78,48 @@ export default function Consent() {
       </div>
       <p className="po-foot-note">不清楚的可以选「不清楚」，这一项比对时算缺信息，不会把您筛掉。</p>
     </Shell>
+  );
+}
+
+/** 授权项还没回来：说明卡（锁图标、已授权几项、固定说明）+ 一列授权项（勾选框、名称、为什么要这一项、展开箭头） */
+function ConsentSkeleton() {
+  return (
+    <Skeleton>
+      <div className="po-intro">
+        <span className="po-intro-ic">
+          <Lock size={22} strokeWidth={1.9} />
+        </span>
+        <div>
+          <Sk w={110} h={17} r={6} style={{ margin: '3px 0 7px' }} />
+          <p>
+            勾选的信息只用来比对政策、预填申请表，不给物业和网格员看明细。随时可以撤回，撤回就删掉，之后不再比对。身份证号、银行卡号不在这里收。
+          </p>
+        </div>
+      </div>
+      <div className="po-fields">
+        {[
+          ['14%', '62%'],
+          ['14%', '42%'],
+          ['30%', '58%'],
+          ['30%', '66%'],
+          ['14%', '54%'],
+          ['24%', '50%'],
+          ['14%', '48%'],
+        ].map(([name, why], k) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位行，顺序不变
+          <div key={k} className="po-field">
+            <div className="po-field-h">
+              <Sk w={24} h={24} r={8} />
+              <span className="po-field-t">
+                <Sk w={name} h={17} r={6} style={{ margin: '3px 0 6px' }} />
+                <Sk w={why} h={13} r={5} style={{ margin: '2px 0' }} />
+              </span>
+              <ChevronDown size={18} className="po-chev" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </Skeleton>
   );
 }
 

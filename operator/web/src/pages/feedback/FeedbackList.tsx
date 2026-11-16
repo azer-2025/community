@@ -50,7 +50,7 @@ export default function FeedbackList() {
     <div className="page">
       <PageHead
         title="反馈工单"
-        sub="居民、网格员、物业提交的反馈：答不准、不好用、缺能力。分类闭环，沉淀成下一轮迭代需求"
+        sub="居民、商户、网格员、物业提交的反馈：答不准、不好用、缺能力。分类闭环，沉淀成下一轮迭代需求"
         actions={
           <button className="btn" onClick={() => setAdding(true)}>
             <Plus size={15} /> 代录反馈
@@ -61,10 +61,10 @@ export default function FeedbackList() {
         <div className={`notice-bar${hub.error ? ' danger' : ''}`} style={{ marginBottom: 16 }}>
           <CloudDownload size={15} />
           {hub.error
-            ? `居民端的新反馈没拉到：${hub.error}`
+            ? `居民端、商户端的新反馈没拉到：${hub.error}`
             : hub.imported
-              ? `刚从居民端拉到 ${hub.imported} 条新反馈，标着「居民端」`
-              : '居民端没有新反馈（打开这一页时自动去中台拉一次）'}
+              ? `刚从居民端、商户端拉到 ${hub.imported} 条新反馈，标着「居民端」「商户端」`
+              : '居民端、商户端没有新反馈（打开这一页时自动去中台拉一次）'}
         </div>
       )}
       <Card flush>
@@ -122,7 +122,7 @@ export default function FeedbackList() {
                     <td className="nowrap">{f.agent?.name ?? <span className="muted">未关联</span>}</td>
                     <td className="nowrap">
                       {f.source_name}
-                      {f.from_hub && <span className="tag soft">居民端</span>}
+                      {f.from_hub && <span className="tag soft">{f.source === 'merchant' ? '商户端' : '居民端'}</span>}
                       <span className="cell-sub">{f.community?.name}</span>
                     </td>
                     <td className="nowrap">{f.assignee?.name ?? <span className="muted">未分配</span>}</td>
@@ -144,7 +144,7 @@ export default function FeedbackList() {
 }
 
 /**
- * 打开页面时把居民在居民端新提的反馈从中台拉过来（D-115），拉完刷新列表。
+ * 打开页面时把居民在居民端、商户在商户端新提的反馈从中台拉过来（D-115、D-225），拉完刷新列表。
  * 只读账号不拉（拉取会写库）；中台连不上就把原因显示出来，列表照常用。
  */
 function useHubPull(reload: () => void) {

@@ -1,7 +1,7 @@
 import { CalendarDays, Check, Flag, Minus, NotebookPen, PackagePlus, Plus, Sparkles, X } from 'lucide-react';
 import { type CSSProperties, Fragment, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { type Dose, dayText, doseText, getMed, type MedDetail, restock, setTimes, stopMed } from '../api';
 import { hueOf, MedIcon, stagger } from '../look';
 import { usePatient } from '../patient';
@@ -14,6 +14,70 @@ const DAYS = 7;
 function dayBefore(n: number) {
   const d = new Date(Date.now() - n * 86_400_000);
   return d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
+}
+
+/** 药还没回来：药名大卡（药图标、药名、规格、每次几粒/每天几次）+ 开始/吃到两行 +「每天几点提醒」三个时间格 +「这一周」打卡格子 */
+function MedSkeleton() {
+  return (
+    <Skeleton>
+      <section className="md-dh md-sk-dh">
+        <Sk w={60} h={60} r={18} style={{ marginBottom: 6 }} />
+        <Sk w={170} h={23} r={7} style={{ margin: '3px 0' }} />
+        <Sk w={90} h={15} r={5} style={{ margin: '3px 0' }} />
+        <div className="md-tags">
+          <Sk w={84} h={30} r={14} />
+          <Sk w={84} h={30} r={14} />
+        </div>
+      </section>
+      <section className="md-card md-kvs">
+        <div>
+          <CalendarDays size={18} />
+          <span>开始</span>
+          <Sk w={70} h={17} r={6} style={{ marginTop: 3 }} />
+        </div>
+        <div>
+          <Flag size={18} />
+          <span>吃到</span>
+          <Sk w={56} h={17} r={6} style={{ marginTop: 3 }} />
+        </div>
+      </section>
+      <section className="md-card">
+        <div className="md-card-h">
+          <h3>每天几点提醒</h3>
+          <span>点时间可以改</span>
+        </div>
+        <div className="md-times">
+          {[1, 2, 3].map((n) => (
+            <div key={n} className="md-time">
+              <Sk w={40} h={13} r={5} style={{ margin: '2px 0' }} />
+              <Sk w={70} h={24} r={7} style={{ margin: '3px 0' }} />
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="md-card">
+        <div className="md-card-h">
+          <h3>这一周</h3>
+        </div>
+        <div className="md-week" style={{ '--cols': DAYS } as CSSProperties}>
+          <span />
+          {Array.from({ length: DAYS }, (_, c) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位格，顺序不变
+            <Sk key={c} w={26} h={12} r={4} />
+          ))}
+          {[0, 1].map((r) => (
+            <Fragment key={r}>
+              <Sk w={38} h={13} r={4} style={{ justifySelf: 'start' }} />
+              {Array.from({ length: DAYS }, (_, c) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位格，顺序不变
+                <Sk key={c} w={30} h={30} r={10} />
+              ))}
+            </Fragment>
+          ))}
+        </div>
+      </section>
+    </Skeleton>
+  );
 }
 
 /** 这一周每个提醒时刻吃没吃：服药记录由到点提醒生成（A4-36），没有记录的格子是空的 */
@@ -236,7 +300,7 @@ export default function Detail() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !m ? (
-          <Loading />
+          <MedSkeleton />
         ) : (
           <>
             <section className="md-dh md-in" style={{ ...stagger(0), '--hue': hueOf(m.name) } as CSSProperties}>

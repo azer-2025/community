@@ -12,7 +12,7 @@ export interface Store {
 }
 
 export interface Me {
-  user: { id: number; name: string; phone: string; role: Role; role_name: string };
+  user: { id: number; name: string; phone: string; role: Role; role_name: string; notify: NotifyState };
   merchant: {
     id: number;
     name: string;
@@ -93,3 +93,9 @@ export const getLogs = (q: { group?: string; user_id?: number; before?: number }
   for (const [k, v] of Object.entries(q)) if (v) p.set(k, String(v));
   return api<LogPage>(`/api/merchant/logs?${p}`);
 };
+
+/** 通知开关（docs/rules/merchant.md「通知」）：每个账号自己的，存在中台，换手机一样 */
+export type NotifyKey = 'orders' | 'reviews' | 'report' | 'review';
+export type NotifyState = Record<NotifyKey, boolean>;
+export const putNotify = (changes: Partial<NotifyState>) =>
+  api<NotifyState>('/api/merchant/notify', { method: 'PUT', json: changes });

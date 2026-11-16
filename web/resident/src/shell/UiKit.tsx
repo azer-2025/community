@@ -1,4 +1,4 @@
-import { Button, Empty, ErrorState, Loading, NavBar, Pill, useToast } from '../components';
+import { Button, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useToast } from '../components';
 import './uikit.css';
 
 const COLORS = [
@@ -69,7 +69,11 @@ export default function UiKit() {
         </div>
         <h2 className="r-sec-title">加载、空、出错</h2>
         <div className="r-card">
-          <Loading />
+          {/* 骨架每页照自己的版面画（D-142），这里只示意积木：一行图标加两行字 */}
+          <Skeleton now style={{ display: 'flex', gap: 14, alignItems: 'center', padding: '12px 0' }}>
+            <Sk w={44} h={44} r={12} />
+            <SkText widths={['62%', '38%']} style={{ flex: 1 }} />
+          </Skeleton>
           <Empty>还没有工单</Empty>
           <ErrorState message="网络连不上，请检查网络后再试" onRetry={() => toast('重新加载')} />
         </div>

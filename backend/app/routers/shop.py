@@ -33,6 +33,7 @@ from ..db import get_db
 from ..models.marketing import MarketingContent
 from ..models.merchant import Merchant, MerchantStore, MerchantUser
 from ..models.shop import (
+    MerchantFeedback,
     ShopBooking,
     ShopCoupon,
     ShopNotice,
@@ -44,16 +45,24 @@ from ..models.shop import (
 )
 from ..rules.community import BODY_MAX, COMMENT_MAX, IMAGES_MAX, PHOTO_MAX_MB, TITLE_MAX, TOPICS
 from ..rules.marketing import BRIEF_MAX, CHANNELS
-from ..rules.merchant import STATUS
+from ..rules.merchant import ROLES, STATUS
 from ..rules.shop import (
+    APP_FEEDBACK_MAX,
+    APP_FEEDBACK_TAGS,
     BOOK_DAYS,
+    CHAT_IMAGE_NOTE_MAX,
     COUPON_ACTIVE_MAX,
     COUPON_CUT_MAX_FEN,
     COUPON_DAYS_MAX,
     COUPON_TOTAL_MAX,
+    FEEDBACK_KINDS,
+    FEEDBACK_REASONS,
+    FEEDBACK_TEXT_MAX,
     FIELDS,
     FORMATS,
     IMPORT_MAX_MB,
+    LEDGER_FIELDS,
+    LEDGERS,
     MANUAL_ITEMS_MAX,
     ORDER_OPEN,
     PRICE_MAX_FEN,
@@ -82,6 +91,7 @@ from ..serial.shop import (
 from ..services import (
     community,
     marketing,
+    menu,
     nearby,
     photos,
     shop,
@@ -89,12 +99,16 @@ from ..services import (
     shop_booking,
     shop_community,
     shop_coupon,
+    shop_media,
+    shop_notify,
     shop_report,
     shop_review,
 )
 from ..services import merchant_log as log
 from ..services.merchant import require_merchant
 from ..services.storage import start_upload
+from ..storage import client as storage_client
+from ..storage.buckets import BUCKETS
 from ..timeutil import cn_today, iso, utcnow
 
 router = APIRouter(prefix="/api/merchant/shop", tags=["AI 店长"])
@@ -116,6 +130,7 @@ def _store(user: MerchantUser, store_id: int) -> MerchantStore:
 def meta(user: MerchantUser = Depends(owner)):
     return {
         "formats": FORMATS,
+        "ledgers": LEDGERS,
         "stores": [{"id": s.id, "name": s.name} for s in user.merchant.stores],
         "max_mb": IMPORT_MAX_MB,
     }
@@ -158,6 +173,8 @@ def _period_out(p: shop.Period) -> dict:
         "items": len(p.lines),
         "quantity": sum(x.quantity for x in p.lines),
         "amount_fen": sum(x.amount_fen for x in p.lines),
+        "revenue_fen": p.revenue_fen,
+        "orders": p.orders,
         "replaces": p.replaces is not None,
     }
 
@@ -174,11 +191,13 @@ async def preview(
     """认格式、认列、按统计期汇总，不写库。返回的 digest 确认导入时带上。"""
     _, raw, header, periods, new, notes = await _plan(db, user, file, store_id, start_date, end_date)
     lines = [x for p in periods for x in p.lines]
+    ledger = header.format in LEDGERS
     return {
         "format": header.format,
-        "format_name": FORMATS[header.format],
+        "format_name": SOURCES[header.format],
+        "kind": "ledger" if ledger else "items",  # ledger 收款流水：没有商品行，看 periods 里每天的营业额、笔数
         "header_line": header.line,
-        "columns": [FIELDS[k][0] for k in header.columns],
+        "columns": [(LEDGER_FIELDS if ledger else FIELDS)[k][0] for k in header.columns],
         "periods": [_period_out(p) for p in periods],
         "new_products": new,
         "notes": notes,
@@ -194,7 +213,7 @@ async def preview(
             }
             for x in lines[:PREVIEW_ROWS]
         ],
-        "total_rows": len(lines),
+        "total_rows": sum(p.orders or 0 for p in periods) if ledger else len(lines),
         "digest": shop.digest(raw),
     }
 
@@ -214,10 +233,15 @@ async def confirm(
     if shop.digest(raw) != digest:
         raise HTTPException(400, "文件和预览时的不一样，请重新预览")
     created = shop.apply(db, store, header.format, periods, user.id)
-    rows = sum(len(p.lines) for p in periods)
-    log.add(db, user, "sales_import", store.name, f"{FORMATS[header.format]}，{len(created)} 天、{rows} 行", store.id)
+    if header.format in LEDGERS:
+        rows = sum(p.orders or 0 for p in periods)
+        detail = f"{LEDGERS[header.format]}，{len(created)} 天、{rows} 笔"
+    else:
+        rows = sum(len(p.lines) for p in periods)
+        detail = f"{FORMATS[header.format]}，{len(created)} 天、{rows} 行"
+    log.add(db, user, "sales_import", store.name, detail, store.id)
     db.commit()
-    return {"periods": len(created), "rows": sum(len(p.lines) for p in periods)}
+    return {"periods": len(created), "rows": rows}
 
 
 @router.get("/periods")
@@ -236,6 +260,8 @@ def periods(store_id: int, user: MerchantUser = Depends(owner), db: Session = De
             "items": len(p.sales),
             "quantity": sum(s.quantity for s in p.sales),
             "amount_fen": sum(s.amount_fen for s in p.sales),
+            "revenue_fen": p.revenue_fen,
+            "orders": p.orders,
             "created_at": iso(p.created_at),
         }
         for p in rows
@@ -268,6 +294,7 @@ def order_act(
     if not order or order.store_id not in _store_ids(user):
         raise HTTPException(404, "没有这个订单")
     shop.merchant_act(order, action, body.reason)
+    shop_notify.order_changed(db, order, action)  # 居民端「消息」里收到（D-229）
     detail = f"原因：{order.cancel_reason}" if action == "cancel" else ""
     log.add(db, user, f"order_{action}", f"{order.store.name} {f'{order.day_no} 号'}", detail, order.store_id)
     db.commit()
@@ -426,7 +453,7 @@ def _yuan(fen: int | None) -> str:
     return "没定价" if fen is None else f"¥{fen / 100:.2f}"
 
 
-def _product_out(p: ShopProduct) -> dict:
+def _product_out(p: ShopProduct, links: dict[int, str]) -> dict:
     return {
         "id": p.id,
         "store_id": p.store_id,
@@ -434,14 +461,21 @@ def _product_out(p: ShopProduct) -> dict:
         "category": p.category,
         "price_fen": p.price_fen,
         "active": p.active,
+        "photo": links.get(p.photo_id) if p.photo_id else None,
+        "thumb": links.get(p.thumb_id) if p.thumb_id else None,
     }
+
+
+def _product_links(db: Session, rows: list[ShopProduct]) -> dict[int, str]:
+    return photos.link_map(db, shop_media.SERVICE, [i for p in rows for i in (p.photo_id, p.thumb_id) if i])
 
 
 @router.get("/products")
 def product_list(store_id: int, user: MerchantUser = Depends(owner), db: Session = Depends(get_db)):
     """一家门店的全部商品（在售的在前，再按分类）。"""
     rows = db.scalars(select(ShopProduct).where(ShopProduct.store_id == _store(user, store_id).id)).all()
-    return [_product_out(p) for p in sorted(rows, key=lambda p: (not p.active, p.category, p.id))]
+    links = _product_links(db, rows)
+    return [_product_out(p, links) for p in sorted(rows, key=lambda p: (not p.active, p.category, p.id))]
 
 
 def _product_fields(p: ShopProduct, name: str | None, category: str | None, price_fen: int | None) -> None:
@@ -470,11 +504,28 @@ def _no_same_name(db: Session, p: ShopProduct) -> None:
         raise HTTPException(409, f"这家店已经有「{p.name}」了")
 
 
+class PhotoRef(BaseModel):
+    """「拍商品」存好的照片（POST /products/photo 返回的大图、缩略图编号）。"""
+
+    photo_id: int
+    thumb_id: int
+
+
+def _set_photo(db: Session, user: MerchantUser, p: ShopProduct, ref: PhotoRef | None) -> bool:
+    if ref is None:
+        return False
+    large, thumb = shop_media.own_photo(db, user, ref.photo_id, ref.thumb_id)
+    changed = (p.photo_id, p.thumb_id) != (large.id, thumb.id)
+    p.photo_id, p.thumb_id = large.id, thumb.id
+    return changed
+
+
 class ProductIn(BaseModel):
     store_id: int
     name: str
     category: str = ""
     price_fen: int | None = None
+    photo: PhotoRef | None = None
 
 
 @router.post("/products", status_code=201)
@@ -482,11 +533,48 @@ def add_product(body: ProductIn, user: MerchantUser = Depends(owner), db: Sessio
     p = ShopProduct(store_id=_store(user, body.store_id).id, name="", category="")
     _product_fields(p, body.name, body.category, body.price_fen)
     _no_same_name(db, p)
+    _set_photo(db, user, p, body.photo)
     db.add(p)
-    detail = f"{p.category or '没分类'}，{_yuan(p.price_fen)}"
+    detail = f"{p.category or '没分类'}，{_yuan(p.price_fen)}" + ("，带照片" if p.photo_id else "")
     log.add(db, user, "product_add", p.name, detail, p.store_id)
     db.commit()
-    return _product_out(p)
+    return _product_out(p, _product_links(db, [p]))
+
+
+@router.post("/products/photo", status_code=201)
+def product_photo(
+    file: UploadFile = File(...),
+    user: MerchantUser = Depends(owner),
+    db: Session = Depends(get_db),
+):
+    """拍商品（D-225）：照片压成大图、缩略图存起来，返回编号和链接；加商品、改商品时带上编号才挂到商品上。"""
+    shot = shop_media.save_photo(db, user, file.file.read(), file.filename or "")
+    db.commit()
+    links = photos.link_map(db, shop_media.SERVICE, [shot.large.id, shot.thumb.id])
+    return {
+        "photo_id": shot.large.id,
+        "thumb_id": shot.thumb.id,
+        "photo": links[shot.large.id],
+        "thumb": links[shot.thumb.id],
+    }
+
+
+@router.post("/products/recognize")
+def product_recognize(body: PhotoRef, user: MerchantUser = Depends(owner), db: Session = Depends(get_db)):
+    """看图认商品：商品名、分类、价签上的价格，填进「加商品」给店长改。认不出的字段是空的。"""
+    large, _ = shop_media.own_photo(db, user, body.photo_id, body.thumb_id)
+    data = storage_client.read(BUCKETS[shop_media.SERVICE], large.key)
+    with httpx.Client(timeout=60) as http:
+        guess = shop_media.recognize_product(http, db, data)
+    db.commit()  # 记模型用量
+    taken = None
+    if guess.name:
+        taken = db.scalar(
+            select(ShopProduct.id).where(
+                ShopProduct.store_id.in_([s.id for s in user.merchant.stores]), ShopProduct.name == guess.name
+            )
+        )
+    return {"name": guess.name, "category": guess.category, "price_fen": guess.price_fen, "same_name_id": taken}
 
 
 class ProductEdit(BaseModel):
@@ -494,6 +582,7 @@ class ProductEdit(BaseModel):
     category: str | None = None
     price_fen: int | None = None
     active: bool | None = None
+    photo: PhotoRef | None = None
 
 
 @router.put("/products/{product_id}")
@@ -510,6 +599,7 @@ def edit_product(
         _no_same_name(db, p)
     if body.active is not None:
         p.active = body.active
+    new_photo = _set_photo(db, user, p, body.photo)
     changed = [
         f"{label} {old} → {new}"
         for label, old, new in (
@@ -521,10 +611,12 @@ def edit_product(
     ]
     if before[3] != p.active:
         changed.append("上架" if p.active else "下架")
+    if new_photo:
+        changed.append("换了照片")
     if changed:
         log.add(db, user, "product_edit", p.name, "，".join(changed), p.store_id)
     db.commit()
-    return _product_out(p)
+    return _product_out(p, _product_links(db, [p]))
 
 
 # ---------- 优惠券（D-219） ----------
@@ -596,6 +688,21 @@ AGENT = "shop-manager"
 class ChatIn(BaseModel):
     text: str = Field(min_length=1, max_length=500)
     chat_id: int | None = Field(None, description="接着哪段对话说；不带 = 新对话")
+    image_note: str = Field(
+        "", max_length=CHAT_IMAGE_NOTE_MAX, description="随这句话发的图里有什么（POST /chat/image）"
+    )
+    store_id: int | None = Field(None, description="对话里选的当前门店：没说哪家店时按这家查")
+
+
+def _said(user: MerchantUser, body: ChatIn) -> str:
+    """交给 AI 店长的这句话：前面补上图里有什么、当前门店（店长看得到的是自己打的字和图）。"""
+    head = []
+    if body.store_id is not None:
+        store = _store(user, body.store_id)
+        head.append(f"（当前门店：{store.name}，门店编号 {store.id}；没说哪家店就按这家查）")
+    if body.image_note.strip():
+        head.append(f"（店长发了一张图，图里是：{body.image_note.strip()}）")
+    return "\n".join([*head, body.text])
 
 
 @router.post("/chat")
@@ -612,6 +719,7 @@ async def chat(
     if not config.DEEPSEEK_API_KEY or not config.SHOP_MANAGER_TOKEN:
         raise HTTPException(503, "AI 店长暂时不能用，请稍后再试")
     agent = load_agent(AGENT)
+    said = _said(user, body)
     session = shop_agent.chat_of(db, user, body.chat_id)
     history = list(session.messages)
     db.rollback()  # 等模型和工具时不占着事务：工具经中台内部接口写草稿，答完重新读
@@ -625,7 +733,7 @@ async def chat(
             async def complete(messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> dict[str, Any]:
                 return await llm.complete(http, messages, tools)
 
-            reply = await run_turn(agent, history, body.text, gateway=gateway, complete=complete)
+            reply = await run_turn(agent, history, said, gateway=gateway, complete=complete)
     except (httpx.HTTPError, TurnLimitError, TimeoutError) as e:
         # 商户看到的是「暂时不能用」；真实原因（网关、模型连不上，模型绕圈，超时）记日志给运营方查
         logger.error("AI 店长对话失败：%s %s", type(e).__name__, e)
@@ -640,6 +748,54 @@ async def chat(
         "steps": list(dict.fromkeys(shop_agent.TOOL_NAMES.get(c.name, c.name) for c in reply.tool_calls)),
         "drafts": shop_agent.cards(db, user, reply.tool_calls),
     }
+
+
+@router.post("/chat/image")
+def chat_image(file: UploadFile = File(...), user: MerchantUser = Depends(anyone), db: Session = Depends(get_db)):
+    """发图片（D-225）：看图模型先说图里有什么，前端随下一句话带上（image_note）交给 AI 店长。图不存。"""
+    with httpx.Client(timeout=60) as http:
+        note = shop_media.describe_for_chat(http, db, file.file.read())
+    db.commit()  # 记模型用量
+    return {"note": note}
+
+
+@router.post("/voice")
+def voice(file: UploadFile = File(...), user: MerchantUser = Depends(anyone), db: Session = Depends(get_db)):
+    """说话（D-225）：一段录音转成文字，前端填进输入框（语音对话时直接发）。录音不存。"""
+    with httpx.Client(timeout=120) as http:
+        text = shop_media.transcribe(http, db, file.file.read(), file.filename or "")
+    db.commit()
+    return {"text": text}
+
+
+class FeedbackIn(BaseModel):
+    good: bool
+    reason: str = ""
+    text: str = Field("", max_length=FEEDBACK_TEXT_MAX)
+    trace_id: str = Field("", max_length=64)
+    reply: str = Field("", max_length=4000)
+
+
+@router.post("/chat/{chat_id}/feedback", status_code=201)
+def chat_feedback(chat_id: int, body: FeedbackIn, user: MerchantUser = Depends(anyone), db: Session = Depends(get_db)):
+    """对一次答复点「有帮助」「回答不对」（D-225）：回答不对要选原因。存下来给运营方对着追踪号查。"""
+    chat = shop_agent.chat_of(db, user, chat_id)
+    if not body.good and body.reason not in FEEDBACK_REASONS:
+        raise HTTPException(400, f"选一个原因：{'、'.join(FEEDBACK_REASONS)}")
+    db.add(
+        MerchantFeedback(
+            kind="answer",
+            chat_id=chat.id,
+            merchant_user_id=user.id,
+            trace_id=body.trace_id,
+            good=body.good,
+            reason="" if body.good else body.reason,
+            text=body.text.strip(),
+            reply=body.reply,
+        )
+    )
+    db.commit()
+    return {"ok": True}
 
 
 # ---------- 社区（D-220，docs/rules/shop.md「社区动态与回复」） ----------
@@ -842,7 +998,7 @@ def booking_setting(
 def queue_call(store_id: int, user: MerchantUser = Depends(anyone), db: Session = Depends(get_db)):
     """叫下一位：号码最小的「等叫号」。"""
     store = _stores(user, store_id)[0]
-    shop_booking.call_next(db, store)
+    shop_notify.queue_called(db, shop_booking.call_next(db, store))
     db.commit()
     return _booking_page(db, user, store, cn_today())
 
@@ -872,6 +1028,7 @@ def booking_act(
         raise HTTPException(404, "没有这个预约")
     shop_booking.booking_act(b, action, body.reason)
     if action == "cancel":
+        shop_notify.booking_cancelled(db, b)
         log.add(
             db,
             user,
@@ -928,7 +1085,9 @@ def reply_review(
 ):
     """店长回复（AI 店长拟的草稿也是从这里确认发出），居民就看得到了。source：shop 线上下单 / nearby 到店买单。"""
     r = _review(db, user, source, review_id)
+    first = r.reply_at is None
     shop_review.reply(r, body.text, user)
+    shop_notify.review_replied(db, r, first)
     out = _review_out(db, r)
     log.add(
         db,
@@ -996,6 +1155,12 @@ def merchant_user(db: Session, merchant_user_id: int) -> MerchantUser:
     return user
 
 
+def opened(user: MerchantUser, key: str) -> MerchantUser:
+    """工具对应的商户端服务运营端停发了，AI 店长不用（D-139，services/menu.py）；运营端连不上 502。"""
+    menu.need_merchant_service(key)
+    return user
+
+
 def owner_only(user: MerchantUser) -> MerchantUser:
     if user.role != "owner":
         raise HTTPException(403, "这个要店长来，店员只能查自己门店的报告、今天的订单、商品和评价")
@@ -1010,24 +1175,24 @@ def internal_report(
     store_id: int | None = None,
     db: Session = Depends(get_db),
 ):
-    return _report(db, merchant_user(db, merchant_user_id), kind, day, store_id)
+    return _report(db, opened(merchant_user(db, merchant_user_id), "biz_report"), kind, day, store_id)
 
 
 @internal.get("/products")
 def internal_products(merchant_user_id: int, store_id: int | None = None, db: Session = Depends(get_db)):
-    user = owner_only(merchant_user(db, merchant_user_id))
+    user = opened(owner_only(merchant_user(db, merchant_user_id)), "analysis")
     return shop_report.hot_slow(db, [s.id for s in _stores(user, store_id)])
 
 
 @internal.get("/restock")
 def internal_restock(merchant_user_id: int, store_id: int | None = None, db: Session = Depends(get_db)):
-    user = owner_only(merchant_user(db, merchant_user_id))
+    user = opened(owner_only(merchant_user(db, merchant_user_id)), "restock")
     return shop_report.restock(db, _stores(user, store_id))
 
 
 @internal.get("/staffing")
 def internal_staffing(merchant_user_id: int, store_id: int | None = None, db: Session = Depends(get_db)):
-    user = owner_only(merchant_user(db, merchant_user_id))
+    user = opened(owner_only(merchant_user(db, merchant_user_id)), "staffing")
     return [
         {**s, "text": shop_report.staffing_text(s)}
         for s in (shop_report.staffing(db, x) for x in _stores(user, store_id))
@@ -1035,10 +1200,10 @@ def internal_staffing(merchant_user_id: int, store_id: int | None = None, db: Se
 
 
 @internal.get("/today")
-def internal_today(merchant_user_id: int, db: Session = Depends(get_db)):
-    """今天的订单汇总和进行中的单（不含居民信息以外的东西，和商户端接单管理看到的一样）。"""
-    user = merchant_user(db, merchant_user_id)
-    data = shop.board(db, _store_ids(user))
+def internal_today(merchant_user_id: int, store_id: int | None = None, db: Session = Depends(get_db)):
+    """今天的订单汇总和进行中的单（和商户端接单管理看到的一样）；store_id 只看这一家门店，不填是能看的全部门店。"""
+    user = opened(merchant_user(db, merchant_user_id), "orders")
+    data = shop.board(db, [s.id for s in _stores(user, store_id)])
     open_orders = [order_for_merchant(o) for o in data["orders"] if o.status in ORDER_OPEN]
     return {"day": cn_today().isoformat(), "stats": data["stats"], "open": open_orders, "week": data["week"]}
 
@@ -1063,7 +1228,7 @@ def internal_reviews(
     store_id: int | None = None,
     db: Session = Depends(get_db),
 ):
-    return _reviews(db, merchant_user(db, merchant_user_id), store_id, stars_max, unreplied)
+    return _reviews(db, opened(merchant_user(db, merchant_user_id), "reviews"), store_id, stars_max, unreplied)
 
 
 @internal.get("/goods")
@@ -1074,6 +1239,36 @@ def internal_goods(
     return shop_agent.products(db, _stores(user, store_id), keyword)
 
 
+@internal.get("/my-coupons")
+def internal_my_coupons(merchant_user_id: int, db: Session = Depends(get_db)):
+    """本商户发的券（D-225，和商户端「优惠券」一样；店员只看自己门店的和发给全部门店的）。"""
+    user = opened(merchant_user(db, merchant_user_id), "coupons")
+    rows = shop_coupon.of_merchant(db, user.merchant_id)
+    if user.store_id:
+        rows = [c for c in rows if c.store_id in (None, user.store_id)]
+    return {"items": _coupons_out(db, rows)}
+
+
+@internal.get("/booking-today")
+def internal_booking_today(merchant_user_id: int, store_id: int | None = None, db: Session = Depends(get_db)):
+    """今天的排号和预约（D-225）：每家门店开没开、排队的号、今天约的时段和谁到了。"""
+    user = opened(merchant_user(db, merchant_user_id), "booking")
+    today = cn_today()
+    out = []
+    for store in _stores(user, store_id):
+        setting = shop_booking.setting_of(db, store)
+        out.append(
+            {
+                "store_id": store.id,
+                "store": store.name,
+                "setting": booking_setting_out(setting),
+                "queue": [queue_for_merchant(t) for t in shop_booking.queue_today(db, store)],
+                "bookings": [booking_for_merchant(b) for b in shop_booking.bookings_on(db, store, today)],
+            }
+        )
+    return {"day": today.isoformat(), "stores": out}
+
+
 class DraftIn(BaseModel):
     merchant_user_id: int
     text: str = Field(max_length=1000)
@@ -1081,7 +1276,7 @@ class DraftIn(BaseModel):
 
 @internal.post("/reviews/{source}/{review_id}/draft")
 def internal_review_draft(source: str, review_id: int, body: DraftIn, db: Session = Depends(get_db)):
-    user = owner_only(merchant_user(db, body.merchant_user_id))
+    user = opened(owner_only(merchant_user(db, body.merchant_user_id)), "reviews")
     r = _review(db, user, source, review_id)
     shop_review.set_draft(r, body.text)
     db.commit()
@@ -1099,7 +1294,7 @@ class MarketingDraftIn(BaseModel):
 @internal.post("/marketing-draft")
 async def internal_marketing_draft(body: MarketingDraftIn, db: Session = Depends(get_db)):
     """按营销文案智能体写一稿，存成营销内容的草稿（和「AI 营销」页生成的一样）。"""
-    user = owner_only(merchant_user(db, body.merchant_user_id))
+    user = opened(owner_only(merchant_user(db, body.merchant_user_id)), "marketing")
     if body.channel not in CHANNELS:
         raise HTTPException(400, f"渠道只有：{'、'.join(CHANNELS)}")
     if not body.promo.strip():
@@ -1122,7 +1317,7 @@ async def internal_marketing_draft(body: MarketingDraftIn, db: Session = Depends
 
 @internal.post("/marketing/{content_id}/revise")
 def internal_marketing_revise(content_id: int, body: DraftIn, db: Session = Depends(get_db)):
-    user = owner_only(merchant_user(db, body.merchant_user_id))
+    user = opened(owner_only(merchant_user(db, body.merchant_user_id)), "marketing")
     c = db.get(MarketingContent, content_id)
     if not c or c.merchant_id != user.merchant_id:
         raise HTTPException(404, "没有这条营销内容")
@@ -1145,6 +1340,51 @@ def internal_notice_draft(body: NoticeIn, db: Session = Depends(get_db)):
     n = shop_agent.draft_notice(db, user, body.text, store, body.notice_id)
     db.commit()
     return {"kind": "notice", **shop_agent.notice_out(db, n)}
+
+
+class AppFeedbackIn(BaseModel):
+    tag: str
+    text: str = Field(min_length=1, max_length=APP_FEEDBACK_MAX)
+
+
+@router.post("/feedback", status_code=201)
+def app_feedback(body: AppFeedbackIn, user: MerchantUser = Depends(anyone), db: Session = Depends(get_db)):
+    """「设置 → 帮助与反馈」（D-225）：运营端反馈工单拉过去处理。"""
+    if body.tag not in APP_FEEDBACK_TAGS:
+        raise HTTPException(400, f"选一类：{'、'.join(APP_FEEDBACK_TAGS)}")
+    if not body.text.strip():
+        raise HTTPException(400, "写一下遇到了什么")
+    db.add(MerchantFeedback(kind="app", merchant_user_id=user.id, reason=body.tag, text=body.text.strip()))
+    db.commit()
+    return {"ok": True}
+
+
+@internal.get("/feedback")
+def internal_feedback(after_id: int = 0, db: Session = Depends(get_db)):
+    """运营端反馈工单拉商户的反馈（D-225）：回答不对的和帮助与反馈，编号比 after_id 大的，旧的在前，一次最多 200 条。"""
+    rows = db.scalars(
+        select(MerchantFeedback)
+        .where(MerchantFeedback.id > after_id, MerchantFeedback.good.is_(False))
+        .order_by(MerchantFeedback.id)
+        .limit(200)
+    ).all()
+    return {
+        "items": [
+            {
+                "id": f.id,
+                "kind": f.kind,
+                "kind_name": FEEDBACK_KINDS[f.kind],
+                "merchant": f.user.merchant.name,
+                "who": f"{f.user.name or f.user.phone[-4:]}（{ROLES[f.user.role]}）",
+                "reason": f.reason,
+                "text": f.text,
+                "reply": f.reply,
+                "trace_id": f.trace_id,
+                "created_at": iso(f.created_at),
+            }
+            for f in rows
+        ]
+    }
 
 
 @internal.get("/coupons")

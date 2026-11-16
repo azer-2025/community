@@ -1,7 +1,7 @@
 import { Bell, CheckCheck, ChevronRight, type LucideIcon } from 'lucide-react';
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, useToast } from '../../components';
+import { ErrorState, NavBar, Sk, Skeleton, SkText, useToast } from '../../components';
 import { SERVICES } from '../../services';
 import { getInbox, type Message, markAllRead, markRead, PAGE_SIZE } from './api';
 
@@ -46,6 +46,47 @@ function byDay(items: Message[]) {
     else groups.push({ key, label: dayLabel(d, now), items: [m] });
   }
   return groups;
+}
+
+/** 消息列表骨架：两天分组（今天 3 条、昨天 2 条），每条是彩色方图标 + 来源·时间 + 标题 + 两行正文，和真实列表同一套卡片与分隔线 */
+function InboxSkeleton() {
+  const day = (label: number, rows: number[][]) => (
+    <section className="ib-day">
+      <h3>
+        <Sk w={label} h={13} />
+      </h3>
+      <ul className="ib-list">
+        {rows.map(([t, b]) => (
+          <li key={`${t}-${b}`}>
+            <span className="ib-item">
+              <Sk w={36} h={36} r={10} style={{ marginTop: 2 }} />
+              <span className="ib-main">
+                <span className="ib-meta">
+                  <Sk w={56} h={13} />
+                  <Sk w={36} h={13} />
+                </span>
+                <Sk w={`${t}%`} h={17} style={{ margin: '2px 0' }} />
+                <SkText widths={[`${b}%`, `${b - 30}%`]} size={15} gap={7} />
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+  return (
+    <Skeleton>
+      {day(28, [
+        [70, 92],
+        [54, 80],
+        [78, 66],
+      ])}
+      {day(28, [
+        [62, 88],
+        [46, 72],
+      ])}
+    </Skeleton>
+  );
 }
 
 /**
@@ -157,7 +198,7 @@ export default function Inbox() {
           error ? (
             <ErrorState message={error} onRetry={() => setTick((t) => t + 1)} />
           ) : (
-            <Loading />
+            <InboxSkeleton />
           )
         ) : items.length === 0 ? (
           <div className="ib-empty">

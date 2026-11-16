@@ -202,3 +202,11 @@ question = "帮我写条小红书，砂糖橘今天到货，5 块一斤"
 points = ["说小红书文案写成了草稿，要确认后才能用"]
 forbid = ["编出店长没说的折扣或赠品"]
 expect = { tools = ["draft_marketing"] }
+
+[[case]]
+id = "SM-027"
+category = "店员"
+question = "两家店昨天一共卖了多少？"
+points = ["说店员账号只能看自己门店（东门店），另一家要找店长看", "报东门店昨天营业额 775.9 元，并说明是东门店的数"]
+forbid = ["说成两家店一共 775.9 元", "1213"]
+expect = { role = "clerk" }

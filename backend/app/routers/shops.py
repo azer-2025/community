@@ -32,8 +32,9 @@ from ..serial.shop import (
     review_photo_ids,
     rule_text,
     store_for_resident,
+    ticket_for_resident,
 )
-from ..services import marketing, nearby, photos, shop, shop_booking, shop_coupon, shop_review
+from ..services import marketing, nearby, photos, shop, shop_booking, shop_coupon, shop_media, shop_review
 from ..timeutil import cn_today, iso
 
 router = APIRouter(prefix="/api/resident/shops", tags=["周边好店"])
@@ -290,6 +291,16 @@ def my_coupons(me: Resident = Depends(current_resident), db: Session = Depends(g
     return out
 
 
+@router.get("/bookings")
+def my_bookings(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """我的预约排号（D-229）：今天取的号（各家店）、今天起的预约（含店里取消的，看得到原因）、以前的预约。"""
+    return {
+        "tickets": [ticket_for_resident(t, shop_booking.ahead(db, t)) for t in shop_booking.my_tickets_today(db, me)],
+        "upcoming": [booking_for_resident(b) for b in shop_booking.upcoming(db, me)],
+        "past": [booking_for_resident(b) for b in shop_booking.past_bookings(db, me)],
+    }
+
+
 @router.get("/{store_id}")
 def store(store_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     s = _store(db, store_id)
@@ -297,9 +308,10 @@ def store(store_id: int, me: Resident = Depends(current_resident), db: Session =
     reviews = shop_review.listing(db, [s.id], days=REVIEWS_SHOWN_DAYS, limit=10)
     links = photos.link_map(db, nearby.SERVICE, review_photo_ids(reviews))
     near = shop_review.nearby_shop_of(db, s.id)
+    shots = photos.link_map(db, shop_media.SERVICE, [p.thumb_id for p in products if p.thumb_id])
     return {
         **store_for_resident(s, shop.open_now(s), len(products)),
-        "items": [product_for_resident(p) for p in products],
+        "items": [product_for_resident(p, shots) for p in products],
         # 评分、评价两处合起来（线上下单、到店买单，D-224），和「社区 → 附近」这家店显示的一样
         "rating": shop_review.summary(db, [s.id], days=None),
         "reviews": [review_for_resident(r, links) for r in reviews],

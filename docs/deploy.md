@@ -93,6 +93,8 @@ docker compose exec -T -w /app/backend -e PYTHONPATH=/app/backend app python -m 
 
 两个域都没有数据时才灌，重复跑不会重复灌。目录不在时只灌求助和不带照片的店铺。
 
+邻里闲置（`idle-*.jpg`，每件一张）、宠物管家（`pet-orange-cat-0`、`pet-corgi-0`）的演示照片也从这个目录读，只在库为空灌演示数据时写进去；目录不在时闲置按分类显示图标、宠物显示默认头像。
+
 ## 周边好店、AI 店长、营销内容的演示数据（D-215、D-216）
 
 库是在加订单、经营报告、营销推送这些表之前灌的演示数据时（测试服务器就是），补灌：
@@ -102,3 +104,24 @@ docker compose exec -T -w /app/backend -e PYTHONPATH=/app/backend app python -m 
 ```
 
 补上后加的两家商户（好邻居便利店、周记卤味）和门店缺的商品；还没有订单的门店灌近 5 周订单；收银数据、营销内容整个没有时才灌；最近 3 天的 8 点推送推过的不重推。重复跑不会重复灌。
+
+门店在邻里社区的帖子（商户端「社区」的笔记、动态）要配照片，补灌前先按上一节把 `demo-photos` 拷进 app 容器，没有照片目录时这一项跳过。
+
+灌完以后不用再管日期（D-227）：`DEV_MODE=1` 时定时任务 `shop.demo_roll` 每 30 分钟把演示商户的订单、评价、收银数据、排号预约、优惠券补到现在，停了几天再起会把中间的日子补上。后台「定时任务」里能看每次补了多少。
+
+## AI 店长（MCP 网关 + hys-shop，D-226）
+
+商户端首页和 AI 店长对话：中台把每句话交给 AI 店长智能体，智能体经 MCP 网关（容器 `mcp-gateway`）调 hys-shop（容器 `mcp-shop`）查店里的数据。两个容器由 `deploy/compose/mcp.yml` 起，只在容器网络里访问，不对外开端口；每次部署 `deploy/deploy.sh` 会重读一遍 hys-shop 的工具清单。
+
+首次（只做一次）：签一个只能调 hys-shop 的智能体令牌，连同网关地址写进 `.env`，再重启中台。令牌只打印一次，直接写进文件、不要贴到别处：
+
+```bash
+cd /opt/hys-community
+docker compose up -d --wait mcp-gateway mcp-shop
+docker compose exec -T app python -m app.agent.register hys-shop http://mcp-shop:8205/mcp --title "AI 店长" --owner B
+echo "MCP_GATEWAY_URL=http://mcp-gateway:8200/mcp" >> .env
+echo "SHOP_MANAGER_TOKEN=$(docker compose exec -T app python -m app.agent.token AI店长 hys-shop | tail -1)" >> .env
+docker compose up -d --wait app
+```
+
+`.env` 里还要有 `DEEPSEEK_API_KEY`。没配好时商户端对话回「AI 店长暂时不能用」（503）。令牌在管理后台「审计与计量 → 智能体令牌」能看到、停用，每次调用记在「审计日志」。

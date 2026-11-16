@@ -14,3 +14,5 @@ include:
     project_directory: .
   - path: deploy/compose/operator.yml
     project_directory: .
+  - path: deploy/compose/mcp.yml
+    project_directory: .

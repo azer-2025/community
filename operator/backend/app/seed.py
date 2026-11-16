@@ -6,6 +6,7 @@ from datetime import date, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from . import menu
 from .models import (
     Agent,
     AgentEvent,
@@ -355,6 +356,8 @@ def seed_if_empty(db: Session) -> None:
     users = {u: User(username=u, name=n, role=r, password_hash=hash_password(PASSWORD)) for u, n, r in USERS}
     db.add_all(users.values())
     db.flush()
+    # 服务分发：澍园小区两个端的服务全部开着（其余小区没配置，同样默认全开）
+    menu.seed_defaults(db, next(c for c in comms if c.name == "澍园小区"), now)
 
     # 知识库与文档
     kbs: dict[str, KnowledgeBase] = {}

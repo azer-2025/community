@@ -1,6 +1,6 @@
 import { ImageOff } from 'lucide-react';
 import { useParams } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, Pill, useLoad } from '../../../components';
+import { ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { parentQuestion } from '../api';
 
 /** 家长看一道题的讲解过程（B4-44）：照片 7 天后删除，之后只剩题目文字。 */
@@ -8,7 +8,7 @@ export default function ParentQuestion() {
   const { id, qid } = useParams();
   const [q, reload, error] = useLoad(() => parentQuestion(Number(id), Number(qid)), [id, qid]);
   if (error) return <ErrorState message={error} onRetry={reload} />;
-  if (!q) return <Loading />;
+  if (!q) return <ParentQuestionSkeleton />;
   return (
     <div className="r-page">
       <NavBar title={q.knowledge || '讲过的题'} />
@@ -48,6 +48,42 @@ export default function ParentQuestion() {
           <p className="st-empty">还没开始讲。</p>
         )}
       </div>
+    </div>
+  );
+}
+
+/** 一道题讲解过程的骨架：题目卡（科目、知识点标签，两行题目，一行要点）、「讲解过程」标题照常、孩子和成长伙伴一来一回的气泡 */
+function ParentQuestionSkeleton() {
+  return (
+    <div className="r-page">
+      <NavBar title="讲过的题" />
+      <Skeleton className="r-scroll st-pad">
+        <div className="r-card st-result st-sk-result">
+          <div className="st-tags">
+            <Sk w={44} h={22} r={11} className="st-sk-blue" />
+            <Sk w={100} h={22} r={11} />
+          </div>
+          <SkText widths={['96%', '62%']} size={17} gap={10} />
+          <Sk w="80%" h={13} />
+        </div>
+        <h3 className="r-sec-title">讲解过程</h3>
+        <div className="st-bubbles">
+          <div className="st-bubble child">
+            <Sk w="46%" h={48} r="18px 18px 6px 18px" className="st-sk-blue" />
+          </div>
+          <div className="st-bubble buddy">
+            <Sk w={32} h={32} className="st-sk-buddy" />
+            <Sk w="68%" h={77} r="18px 18px 18px 6px" className="st-sk-card" />
+          </div>
+          <div className="st-bubble child">
+            <Sk w="22%" h={48} r="18px 18px 6px 18px" className="st-sk-blue" />
+          </div>
+          <div className="st-bubble buddy">
+            <Sk w={32} h={32} className="st-sk-buddy" />
+            <Sk w="68%" h={106} r="18px 18px 18px 6px" className="st-sk-card" />
+          </div>
+        </div>
+      </Skeleton>
     </div>
   );
 }

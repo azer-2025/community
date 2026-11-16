@@ -1,7 +1,7 @@
 import { CheckCircle2, Delete } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useToast } from '../../../components';
 import { type Payment, yuan } from '../../../pay/api';
 import { PaySheet } from '../../../pay/PaySheet';
 import { type BillOrder, bill, getOrder, getShop, type Shop } from '../api';
@@ -51,9 +51,27 @@ export default function Bill() {
     );
   if (!shop)
     return (
-      <div className="r-page">
+      <div className="r-page cm-bill">
         <NavBar title="买单" />
-        <Loading />
+        {/* 骨架：店名一行没回来，金额、提示和键盘是固定的照常显示（键盘先不能按） */}
+        <Skeleton className="cm-bill-main">
+          <Sk w={120} h={15} style={{ margin: '0 auto' }} />
+          <div className="cm-amount empty">
+            <span>¥</span>
+            <b>0</b>
+          </div>
+          <p className="cm-tip center">和收银员核对一下金额</p>
+        </Skeleton>
+        <div className="cm-pad">
+          {KEYS.map((k) => (
+            <button key={k} disabled aria-label={k === 'del' ? '删除' : k}>
+              {k === 'del' ? <Delete size={22} /> : k}
+            </button>
+          ))}
+          <Button className="cm-pad-ok" disabled>
+            付款
+          </Button>
+        </div>
       </div>
     );
   if (done)

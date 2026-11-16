@@ -1,32 +1,31 @@
 import { type ComponentType, type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import Chat from './Chat';
-import { Community } from './Community';
+import { Community, Opc } from './Community';
 import { Parcels } from './More';
 import { Mine, Services, TabBar, Tickets } from './Pages';
-import { Skills } from './Skills';
 
 /**
  * 演示页的导航栈（照 iOS 的标签栏 + push / pop）：
  * - 对话页（管家）是栈底，一直挂着（对话内容不会因为去看工单就没了）；
- * - 底部菜单固定在首页（管家对话）、服务、技能、社区、我的五页上，五页之间切换是淡入淡出，和 iOS 标签栏一样不滑动；
+ * - 底部菜单固定在服务、社区、管家（首页对话，中间那格）、OPC、我的五页上，五页之间切换和 iOS 标签栏一样当场换、不带动画
+ *   （以前淡入淡出：新旧两页叠着半透明、切回管家时旧页原样停一下才消失，底部菜单已经换了状态，菜单下面透出内容）；
+ *   看过的标签页留着不卸（kept，藏起来），切回来内容和滚到的位置都还在，不用重新加载；
  * - 二级页（快递、我的工单）从右边推进来，盖住底部菜单，下面那页往左退一点；
  *   返回时滑走、下面那页回来；从左边缘往右拖也能返回，跟手，松手按速度决定退不退。
  */
 
 /** back：二级页左上角返回，回到推它进来的那一页 */
 type PageProps = { back: () => void };
-const TAB_PAGES = { svc: Services, skills: Skills, community: Community, mine: Mine } satisfies Record<
-  string,
-  ComponentType
->;
+const TAB_PAGES = { svc: Services, community: Community, opc: Opc, mine: Mine } satisfies Record<string, ComponentType>;
 const SUB_PAGES = { parcels: Parcels, tickets: Tickets } satisfies Record<string, ComponentType<PageProps>>;
 const PAGES: Record<PageKey, ComponentType<PageProps>> = { ...TAB_PAGES, ...SUB_PAGES };
 type TabKey = keyof typeof TAB_PAGES;
 type PageKey = TabKey | keyof typeof SUB_PAGES;
 const isSub = (k: PageKey | null): boolean => k !== null && k in SUB_PAGES;
-/** 底部菜单里的位置（0 是管家） */
-const TAB_INDEX: Record<TabKey, number> = { svc: 1, skills: 2, community: 3, mine: 4 };
+/** 底部菜单里的位置（中间 2 是管家，见 Pages.tsx 的 TABS） */
+const TAB_INDEX: Record<TabKey, number> = { svc: 0, community: 1, opc: 3, mine: 4 };
+const HOME_INDEX = 2;
 
 /** '/demo/tickets' → 'tickets'；'/demo/' → null（对话页）；认不出的返回 undefined */
 function pageOf(pathname: string): PageKey | null | undefined {
@@ -35,16 +34,16 @@ function pageOf(pathname: string): PageKey | null | undefined {
   return rest in PAGES ? (rest as PageKey) : undefined;
 }
 
-/** 推入、返回用的时长；和 CSS 里 .dm-layer / .dm-base 的 transition 一致 */
+/** 二级页推入、返回用的时长；和 CSS 里 .dm-layer / .dm-base 的 transition 一致 */
 const SLIDE_MS = 500;
-const FADE_MS = 260;
 
 interface Layer {
   id: number;
   key: PageKey;
-  /** pre：刚挂上、还在屏幕外（或透明）；in：在位；out：正在离开 */
+  /** pre：二级页刚挂上、还在屏幕外；in：在位；out：二级页正在滑走（标签页不走 pre、out，当场换） */
   phase: 'pre' | 'in' | 'out';
-  how: 'slide' | 'fade';
+  /** 看过、现在没在看的标签页：留着不卸，只是藏起来 */
+  kept?: boolean;
 }
 
 let layerSeq = 0;
@@ -53,9 +52,7 @@ export default function Stack() {
   const { pathname } = useLocation();
   const key = pageOf(pathname);
   const nav = useNavigate();
-  const [layers, setLayers] = useState<Layer[]>(() =>
-    key ? [{ id: ++layerSeq, key, phase: 'in', how: 'slide' }] : [],
-  );
+  const [layers, setLayers] = useState<Layer[]>(() => (key ? [{ id: ++layerSeq, key, phase: 'in' }] : []));
   const [shown, setShown] = useState<PageKey | null>(key ?? null);
   const [drag, setDrag] = useState<number | null>(null); // 左边缘返回手势：页面右移了多少 px
   const width = window.innerWidth;
@@ -63,38 +60,36 @@ export default function Stack() {
   // 地址变了就安排进出场（渲染时比较上一次的页面，React 允许这种写法）
   if (key !== undefined && key !== shown) {
     setShown(key);
-    const current = layers.filter((l) => l.phase !== 'out');
+    const current = layers.filter((l) => l.phase !== 'out' && !l.kept);
     const backTo = current.findIndex((l) => l.key === key);
     if (key === null) {
-      setLayers((ls) => ls.map((l) => ({ ...l, phase: 'out', how: isSub(l.key) ? 'slide' : 'fade' })));
+      // 回管家：标签页当场藏起来，直接盖在对话页上的二级页滑走
+      setLayers((ls) => ls.map((l) => (isSub(l.key) ? { ...l, phase: 'out' } : { ...l, kept: true })));
     } else if (isSub(shown) && backTo >= 0 && backTo < current.length - 1) {
       // 从二级页返回到下面那页：上面的滑走
       const leaving = new Set(current.slice(backTo + 1).map((l) => l.id));
-      setLayers((ls) => ls.map((l) => (leaving.has(l.id) ? { ...l, phase: 'out', how: 'slide' } : l)));
+      setLayers((ls) => ls.map((l) => (leaving.has(l.id) ? { ...l, phase: 'out' } : l)));
     } else if (isSub(key)) {
-      setLayers((ls) => [...ls.filter((l) => l.phase !== 'out'), { id: ++layerSeq, key, phase: 'pre', how: 'slide' }]);
+      setLayers((ls) => [...ls.filter((l) => l.phase !== 'out'), { id: ++layerSeq, key, phase: 'pre' }]);
     } else {
-      setLayers((ls) => [
-        ...ls.filter((l) => l.phase !== 'out' || l.how === 'fade'),
-        { id: ++layerSeq, key, phase: 'pre', how: 'fade' },
-      ]);
+      // 标签页之间：当场换，旧页藏起来；看过的就地拿出来接着用，没看过的挂在标签页最后。
+      // 已有的页不挪位置：挪动元素 WebKit 会把里面的滚动位置清零。二级页都在标签页后面（z-index 也更高）
+      setLayers((ls) => {
+        const tabs: Layer[] = ls.filter((l) => !isSub(l.key)).map((l) => ({ ...l, kept: l.key !== key }));
+        if (!tabs.some((l) => l.key === key)) tabs.push({ id: ++layerSeq, key, phase: 'in' });
+        return [...tabs, ...ls.filter((l) => isSub(l.key) && l.phase === 'out')];
+      });
     }
   }
 
-  // pre → in：先让新页在屏幕外画一帧，下一帧再放进来，transition 才有起点
+  // pre → in：先让二级页在屏幕外画一帧，下一帧再推进来，transition 才有起点
   const hasPre = layers.some((l) => l.phase === 'pre');
   useEffect(() => {
     if (!hasPre) return;
     let r2 = 0;
     const r1 = requestAnimationFrame(() => {
       r2 = requestAnimationFrame(() =>
-        setLayers((ls) => {
-          const top = ls[ls.length - 1];
-          // 新页放进来；被盖住的旧页淡出（标签切换）
-          return ls.map((l) =>
-            l.phase === 'pre' ? { ...l, phase: 'in' } : top.how === 'fade' ? { ...l, phase: 'out', how: 'fade' } : l,
-          );
-        }),
+        setLayers((ls) => ls.map((l) => (l.phase === 'pre' ? { ...l, phase: 'in' } : l))),
       );
     });
     return () => {
@@ -103,7 +98,7 @@ export default function Stack() {
     };
   }, [hasPre]);
 
-  // 离场动画放完再卸掉
+  // 滑走的动画放完再卸掉
   const outIds = layers
     .filter((l) => l.phase === 'out')
     .map((l) => l.id)
@@ -111,13 +106,9 @@ export default function Stack() {
   useEffect(() => {
     if (!outIds) return;
     const ids = outIds.split(',').map(Number);
-    const slow = layers.some((l) => ids.includes(l.id) && l.how === 'slide');
-    const t = window.setTimeout(
-      () => setLayers((ls) => ls.filter((l) => !ids.includes(l.id))),
-      slow ? SLIDE_MS : FADE_MS,
-    );
+    const t = window.setTimeout(() => setLayers((ls) => ls.filter((l) => !ids.includes(l.id))), SLIDE_MS);
     return () => window.clearTimeout(t);
-  }, [outIds, layers]);
+  }, [outIds]);
 
   /* ---------- 左边缘拖动返回 ---------- */
   const g = useRef<{ x: number; y: number; t: number; v: number; locked: boolean | null } | null>(null);
@@ -156,7 +147,7 @@ export default function Stack() {
     if (projected > width / 2) goBack();
   };
 
-  const live = layers.filter((l) => l.phase !== 'out');
+  const live = layers.filter((l) => l.phase !== 'out' && !l.kept);
   const top = live.at(-1);
   /** 二级页下面压着的那页（标签页）；没有就是对话页 */
   const below = top && isSub(top.key) ? live.at(-2) : undefined;
@@ -193,7 +184,7 @@ export default function Stack() {
         return (
           <div
             key={l.id}
-            className={`dm-layer ${l.how} ${l.phase}${isSub(l.key) ? ' sub' : ''}${(isTop || isBelow) && dragging ? ' drag' : ''}`}
+            className={`dm-layer ${l.phase}${l.kept ? ' kept' : ''}${isSub(l.key) ? ' sub' : ''}${(isTop || isBelow) && dragging ? ' drag' : ''}`}
             style={
               isTop && dragging
                 ? { transform: `translateX(${drag}px)` }
@@ -217,7 +208,7 @@ export default function Stack() {
           </div>
         );
       })}
-      <TabBar active={tabKey ? TAB_INDEX[tabKey] : 0} home={!tabKey} />
+      <TabBar active={tabKey ? TAB_INDEX[tabKey] : HOME_INDEX} home={!tabKey} />
     </>
   );
 }

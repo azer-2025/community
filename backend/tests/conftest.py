@@ -24,3 +24,48 @@ def migrated_db():
     cfg = alembic_config()
     cfg.attributes["configure_logger"] = False
     command.upgrade(cfg, "head")
+
+
+# ---- 运营端服务分发（D-139）：AI 店长调工具前要问运营端商户端开着哪些服务 ----
+# 测试里不起运营端：/api/open/menu 由这里假一个（目录照运营端 rules.py 的 MENU_SERVICES，默认全开），
+# 别的路径交给测试自己设的假运营端，没设就当连不上。要停发某项，往 merchant_menu_off 里加 key。
+MENU_OFF: set[str] = set()
+
+
+def _operator_catalog() -> dict:
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[2] / "operator" / "backend" / "app" / "rules.py"
+    spec = importlib.util.spec_from_file_location("operator_rules_for_menu", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.MENU_SERVICES
+
+
+@pytest.fixture(autouse=True)
+def operator_menu(monkeypatch):
+    import httpx
+
+    from app.services import operator
+
+    catalog = _operator_catalog()
+    inner = operator.TRANSPORT
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/open/menu":
+            app_ = request.url.params["app"]
+            items = [{"key": k, "on": k not in MENU_OFF} for k, (_, _, apps) in catalog.items() if app_ in apps]
+            return httpx.Response(200, json={"app": app_, "community": request.url.params["community"], "items": items})
+        if inner is None:
+            raise httpx.ConnectError("测试里没有运营端", request=request)
+        return inner.handle_request(request)
+
+    monkeypatch.setattr(operator, "TRANSPORT", httpx.MockTransport(handle))
+    yield
+    MENU_OFF.clear()
+
+
+@pytest.fixture
+def merchant_menu_off() -> set[str]:
+    return MENU_OFF

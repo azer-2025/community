@@ -1253,3 +1253,11 @@
     transition: none !important;
   }
 }
+
+/* 骨架屏（每页自己的骨架，见 components/Skeleton.tsx） */
+.hl-hero .sk.hl-sk-light {
+  background: rgba(255, 255, 255, 0.28);
+}
+.hl-bubble.hl-sk-user {
+  background: var(--blue-t);
+}

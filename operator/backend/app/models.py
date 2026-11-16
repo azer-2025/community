@@ -1664,3 +1664,29 @@ class PartnerCode(Base):
     code: Mapped[str] = mapped_column(String(6))
     expires_at: Mapped[datetime] = mapped_column(DateTime)
     used: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class HubMerchantFeedback(Base):
+    """从中台拉来的商户反馈（D-225）：中台反馈编号 → 这边的反馈工单。商户的反馈编号和居民的各算各的，单独记，
+    下次接着最大的编号往后拉。"""
+
+    __tablename__ = "hub_merchant_feedback"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    hub_id: Mapped[int] = mapped_column(Integer, unique=True)
+    feedback_id: Mapped[int] = mapped_column(ForeignKey("feedback.id", ondelete="CASCADE"))
+
+
+class MenuSwitch(Base):
+    """服务分发（rules.MENU_SERVICES）：某个小区、某个端下发不下发这项服务。没有这一行就是开着（默认全开）。"""
+
+    __tablename__ = "menu_switch"
+    __table_args__ = (UniqueConstraint("community_id", "app", "key"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    community_id: Mapped[int] = mapped_column(ForeignKey("community.id"), index=True)
+    app: Mapped[str] = mapped_column(String(12))  # resident / merchant
+    key: Mapped[str] = mapped_column(String(20))
+    on: Mapped[bool] = mapped_column(Boolean, default=True)
+    updated_by: Mapped[int | None] = mapped_column(ForeignKey("op_user.id"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    editor: Mapped[User | None] = relationship()

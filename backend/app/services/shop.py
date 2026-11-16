@@ -1,6 +1,7 @@
 """AI 店长 · 销售数据导入（B2-56，docs/rules/shop.md、docs/shop-data.md 第 3 节）。
 
 读文件（.xlsx / .csv）→ 在前几行找表头、定格式 → 按列名取各字段 → 跳过合计行 → 按统计期分组。
+认不出商品报表时再认收款流水（饿了么、收钱码账单，docs/rules/shop.md「收款流水」）：一笔一行，按天算营业额、笔数和按小时的单数。
 预览和确认导入用同一个 plan()：预览只算不写，确认时带上预览返回的文件指纹，保证导入的就是预览过的那个文件。
 文件后半是周边好店订单（D-215）：居民下单、商户接单、商户端经营页的汇总。
 """
@@ -22,7 +23,15 @@ from sqlalchemy.orm import Session, selectinload
 
 from ..models.houses import Resident
 from ..models.merchant import MerchantStore
-from ..models.shop import ShopOrder, ShopOrderItem, ShopProduct, ShopSale, ShopSalesPeriod, ShopStock
+from ..models.shop import (
+    ShopHourlyOrders,
+    ShopOrder,
+    ShopOrderItem,
+    ShopProduct,
+    ShopSale,
+    ShopSalesPeriod,
+    ShopStock,
+)
 from ..rules.merchant import STATUS
 from ..rules.shop import (
     CANCEL_REASON_MAX,
@@ -31,6 +40,11 @@ from ..rules.shop import (
     HEADER_SEARCH_ROWS,
     IMPORT_MAX_MB,
     IMPORT_MAX_ROWS,
+    LEDGER_FIELDS,
+    LEDGER_HEADER_ROWS,
+    LEDGER_INCOME,
+    LEDGER_SKIP,
+    LEDGERS,
     MERCHANT_ACTIONS,
     ORDER_LINES_MAX,
     ORDER_MODES,
@@ -39,11 +53,13 @@ from ..rules.shop import (
     ORDER_STATUS,
     RESIDENT_CANCEL_FROM,
     SKIP_NAMES,
+    SOURCES,
 )
 from ..timeutil import CN, cn_today, utcnow
 from . import shop_coupon
 
 REQUIRED = [k for k, (_, required, _) in FIELDS.items() if required]
+LEDGER_REQUIRED = [k for k, (_, required, _) in LEDGER_FIELDS.items() if required]
 
 
 def digest(raw: bytes) -> str:
@@ -83,24 +99,37 @@ class Header:
     ignored: list[str]
 
 
-def find_header(rows: list[list]) -> Header:
-    for i, row in enumerate(rows[:HEADER_SEARCH_ROWS]):
+def _match(rows: list[list], formats, fields: dict, required: list[str], search: int) -> Header | None:
+    """在前 search 行里找表头：哪一行同时有某种格式的全部必填列，那一行就是表头，按它定格式。"""
+    for i, row in enumerate(rows[:search]):
         names = [_text(v) for v in row]
-        for fmt in FORMATS:
+        for fmt in formats:
             columns: dict[str, list[int]] = {}
-            for key, (_, _, aliases) in FIELDS.items():
+            for key, (_, _, aliases) in fields.items():
                 # 按别名的先后排：同时有「条码」「货号」时先取条码
                 cols = [j for alias in aliases.get(fmt, ()) for j, n in enumerate(names) if n == alias]
                 if cols:
                     columns[key] = cols
-            if all(k in columns for k in REQUIRED):
+            if all(k in columns for k in required):
                 used = {j for cols in columns.values() for j in cols}
                 return Header(i + 1, fmt, columns, [n for j, n in enumerate(names) if n and j not in used])
+    return None
+
+
+def find_header(rows: list[list]) -> Header:
+    """先认商品报表（美团收银、银豹、标准模板），认不出再认收款流水（饿了么、收钱码账单）。"""
+    header = _match(rows, FORMATS, FIELDS, REQUIRED, HEADER_SEARCH_ROWS) or _match(
+        rows, LEDGERS, LEDGER_FIELDS, LEDGER_REQUIRED, LEDGER_HEADER_ROWS
+    )
+    if header:
+        return header
     seen = "、".join(n for n in (_text(v) for v in (rows[0] if rows else [])) if n) or "（空）"
     need = "、".join(FIELDS[k][0] for k in REQUIRED)
+    need_ledger = "、".join(LEDGER_FIELDS[k][0] for k in LEDGER_REQUIRED)
     raise HTTPException(
         400,
-        f"没认出这是哪种收银系统的报表：前 {HEADER_SEARCH_ROWS} 行里没找到同时有{need}的表头。第一行是：{seen}",
+        f"没认出这是哪种收银系统的报表：前 {HEADER_SEARCH_ROWS} 行里没找到同时有{need}的表头，"
+        f"前 {LEDGER_HEADER_ROWS} 行里也没有带{need_ledger}的账单表头。第一行是：{seen}",
     )
 
 
@@ -134,6 +163,65 @@ class Line:
     stock: int | None
     day: date | None
     rounded: bool = False
+
+
+_TIME = re.compile(r"(\d{4})[-/年.](\d{1,2})[-/月.](\d{1,2})日?\s*(\d{1,2})?:?(\d{2})?")
+
+
+def _time(v, line: int) -> datetime:
+    """账单里的交易时间（北京时间）：Excel 的日期时间，或「2026-11-08 12:30:45」「2026/11/8 12:30」这样的文字。"""
+    if isinstance(v, datetime):
+        return v.replace(tzinfo=CN)
+    m = _TIME.match(_text(v))
+    if not m:
+        raise HTTPException(400, f"第 {line} 行的时间「{_text(v)}」看不懂")
+    y, mo, d, h, mi = (int(x) if x else 0 for x in m.groups())
+    try:
+        return datetime(y, mo, d, h, mi, tzinfo=CN)
+    except ValueError as e:
+        raise HTTPException(400, f"第 {line} 行的时间「{_text(v)}」看不懂") from e
+
+
+@dataclass
+class Payment:
+    """收款流水里算数的一笔。"""
+
+    line: int
+    at: datetime  # 账单上的时间（北京时间）
+    amount_fen: int
+    status: str
+
+
+def parse_ledger(rows: list[list], header: Header) -> tuple[list[Payment], int]:
+    """取算数的收款：有「收/支」列的只要收入，状态里有退款、关闭……的不要。返回 (收款, 跳过了几行)。"""
+    cols = header.columns
+
+    def cell(row: list, key: str):
+        for j in cols.get(key, []):
+            if j < len(row) and _text(row[j]):
+                return row[j]
+        return None
+
+    out, skipped = [], 0
+    for i, row in enumerate(rows[header.line :], start=header.line + 1):
+        when = cell(row, "time")
+        if when is None or not _TIME.match(_text(when)) and not isinstance(when, datetime):
+            continue  # 空行、账单末尾的说明行
+        direction, status = _text(cell(row, "direction")), _text(cell(row, "status"))
+        if ("direction" in cols and direction != LEDGER_INCOME) or any(w in status for w in LEDGER_SKIP):
+            skipped += 1
+            continue
+        amount = _number(cell(row, "amount"), "金额", i)
+        fen = int((amount * 100).to_integral_value(ROUND_HALF_UP))
+        if fen <= 0:
+            skipped += 1
+            continue
+        out.append(Payment(i, _time(when, i), fen, status))
+    if not out:
+        raise HTTPException(400, "账单里没有算数的收款（只算收入、成功的；退款、关闭的不算）")
+    if len(out) > IMPORT_MAX_ROWS:
+        raise HTTPException(400, f"一次最多导入 {IMPORT_MAX_ROWS} 笔，这个文件有 {len(out)} 笔，请分几次导出")
+    return out, skipped
 
 
 def parse(rows: list[list]) -> tuple[Header, list[Line]]:
@@ -183,11 +271,51 @@ class Period:
     end: date
     lines: list[Line] = field(default_factory=list)
     replaces: ShopSalesPeriod | None = None
+    # 收款流水才有：这一天的营业额、笔数，按小时 {时: (笔数, 金额)}
+    revenue_fen: int | None = None
+    orders: int | None = None
+    hours: dict[int, tuple[int, int]] = field(default_factory=dict)
+
+
+def _ledger_periods(payments: list[Payment]) -> list[Period]:
+    by_day: dict[date, Period] = {}
+    for x in payments:
+        d = x.at.date()
+        p = by_day.setdefault(d, Period(d, d, revenue_fen=0, orders=0))
+        p.revenue_fen += x.amount_fen
+        p.orders += 1
+        n, fen = p.hours.get(x.at.hour, (0, 0))
+        p.hours[x.at.hour] = (n + 1, fen + x.amount_fen)
+    return [by_day[d] for d in sorted(by_day)]
 
 
 def plan(db: Session, store: MerchantStore, raw: bytes, filename: str, start: date | None, end: date | None):
-    """算出要导入什么：(表头, 统计期列表, 要新建的商品名, 提示)。不写库。"""
-    header, lines = parse(read_table(raw, filename))
+    """算出要导入什么：(表头, 统计期列表, 要新建的商品名, 提示)。不写库。收款流水按交易时间分天，不用选日期。"""
+    rows = read_table(raw, filename)
+    header = find_header(rows)
+    if header.format in LEDGERS:
+        payments, skipped = parse_ledger(rows, header)
+        periods = _ledger_periods(payments)
+        _replaces(db, store, header.format, periods)
+        notes = [f"{LEDGERS[header.format]}导出的是收款流水，没有商品明细：只算营业额、笔数，爆品和补货建议用不上"]
+        if skipped:
+            notes.append(f"有 {skipped} 行是支出、退款、关闭或没付成功的，不算")
+        days = [p.start for p in periods]
+        others = db.scalars(
+            select(ShopSalesPeriod.source)
+            .where(
+                ShopSalesPeriod.store_id == store.id,
+                ShopSalesPeriod.start_date <= days[-1],
+                ShopSalesPeriod.end_date >= days[0],
+                ShopSalesPeriod.source != header.format,
+            )
+            .distinct()
+        ).all()
+        if others:
+            names = "、".join(SOURCES[x] for x in sorted(others))
+            notes.append(f"这几天已经有{names}的数，营业额会加在一起；同一笔钱别两边都导")
+        return header, periods, [], notes
+    header, lines = parse(rows)
     if header.format == "template":
         if any(x.day is None for x in lines):
             bad = next(x.line for x in lines if x.day is None)
@@ -200,16 +328,7 @@ def plan(db: Session, store: MerchantStore, raw: bytes, filename: str, start: da
         if end < start:
             raise HTTPException(400, "结束日期不能早于开始日期")
         periods = [Period(start, end, lines)]
-    source = header.format
-    for p in periods:
-        p.replaces = db.scalar(
-            select(ShopSalesPeriod).where(
-                ShopSalesPeriod.store_id == store.id,
-                ShopSalesPeriod.start_date == p.start,
-                ShopSalesPeriod.end_date == p.end,
-                ShopSalesPeriod.source == source,
-            )
-        )
+    _replaces(db, store, header.format, periods)
     products = db.scalars(select(ShopProduct).where(ShopProduct.store_id == store.id)).all()
     known_codes = {p.barcode for p in products if p.barcode}
     known_names = {p.name for p in products}
@@ -224,6 +343,19 @@ def plan(db: Session, store: MerchantStore, raw: bytes, filename: str, start: da
     return header, periods, new, notes
 
 
+def _replaces(db: Session, store: MerchantStore, source: str, periods: list[Period]) -> None:
+    """同一家门店、同一个统计期、同一个来源之前导入过的，这次导入会覆盖。"""
+    for p in periods:
+        p.replaces = db.scalar(
+            select(ShopSalesPeriod).where(
+                ShopSalesPeriod.store_id == store.id,
+                ShopSalesPeriod.start_date == p.start,
+                ShopSalesPeriod.end_date == p.end,
+                ShopSalesPeriod.source == source,
+            )
+        )
+
+
 def apply(db: Session, store: MerchantStore, source: str, periods: list[Period], user_id: int) -> list[ShopSalesPeriod]:
     """按 plan() 的结果写库（手工录入也用它，source 是 manual）：同一统计期之前导入的先删掉（覆盖），商品没有的新建，
     库存记在统计期最后一天。"""
@@ -236,10 +368,28 @@ def apply(db: Session, store: MerchantStore, source: str, periods: list[Period],
             db.delete(p.replaces)
             db.flush()
         period = ShopSalesPeriod(
-            store_id=store.id, start_date=p.start, end_date=p.end, source=source, uploaded_by=user_id
+            store_id=store.id,
+            start_date=p.start,
+            end_date=p.end,
+            source=source,
+            uploaded_by=user_id,
+            revenue_fen=p.revenue_fen,
+            orders=p.orders,
         )
         db.add(period)
         db.flush()
+        if source in LEDGERS:  # 按小时的单数（排班建议用）：这个来源这一天的整天换掉
+            db.execute(
+                ShopHourlyOrders.__table__.delete().where(
+                    ShopHourlyOrders.store_id == store.id,
+                    ShopHourlyOrders.on_date == p.start,
+                    ShopHourlyOrders.source == source,
+                )
+            )
+            db.add_all(
+                ShopHourlyOrders(store_id=store.id, on_date=p.start, hour=h, orders=n, amount_fen=fen, source=source)
+                for h, (n, fen) in sorted(p.hours.items())
+            )
         for x in p.lines:
             product = (by_code.get(x.code) if x.code else None) or products.get(x.name)
             if not product:

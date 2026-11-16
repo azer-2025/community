@@ -78,7 +78,20 @@ ALERT_ORDER = {"high": 0, "medium": 1, "low": 2}  # 列表里高风险排前面
 ALERT_STATUS = {"open": "待处理", "ack": "处理中", "closed": "已关闭"}
 
 # 反馈工单
-FEEDBACK_SOURCES = {"resident": "居民", "grid": "网格员", "property": "物业", "care": "客服投诉转办"}
+FEEDBACK_SOURCES = {
+    "resident": "居民",
+    "grid": "网格员",
+    "property": "物业",
+    "care": "客服投诉转办",
+    "merchant": "商户",
+}
+# 商户反馈（中台 docs/rules/shop.md「商户反馈」，D-225）拉过来时按原因归到哪个标签
+MERCHANT_FEEDBACK_TAGS = {
+    "数不对": "outdated",
+    "没听懂我的话": "off_topic",
+    "该做的没做": "missing",
+    "想要新功能": "missing",
+}  # 其余（太啰嗦、其他、用不明白、出错了、投诉建议）记「其他」
 FEEDBACK_TAGS = {"off_topic": "答非所问", "outdated": "信息过时", "missing": "功能缺失", "other": "其他"}
 FEEDBACK_STATUS = {"pending": "待分配", "processing": "处理中", "fixed": "已修复", "closed": "已关闭"}
 # 问题归类后的处理方式
@@ -1462,3 +1475,75 @@ DA_COST_KINDS = {
 DA_LIFE_MONTHS = 60  # 无形资产 5 年直线摊销，入表当月开始摊
 DA_SALE_UNITS = 36  # 存货：预计可售 36 个订阅月，每出账一个订阅月结转 1/36 的成本
 DA_MOVES = {"book": "入表", "amortize": "摊销", "carry": "结转成本", "impair": "计提减值"}
+
+# ======================= 服务分发（会议结论第五节第 2 条） =======================
+# 居民、商户不自己开关技能；运营按端、按小区决定每个服务下不下发，各端只显示下发了的服务入口。
+# 没配置过的小区和服务一律算开着（默认全开）；改动记审计。中台从 /api/open/menu 现取。
+MENU_APPS = {"resident": "居民端", "merchant": "商户端"}
+# 服务分类 → 是不是家庭类。家庭类服务只能下发到居民端，后端拦着不让勾到商户端
+MENU_CATEGORIES = {
+    "物业": True,
+    "生活": True,
+    "健康养老": True,
+    "教育": True,
+    "工作": True,
+    "记录与创作": True,
+    "营销": False,
+    "接单": False,
+    "数据与报告": False,
+    "门店": False,
+}
+# 服务目录：key（和各端代码里的入口 key 一致）→ (名称, 分类, 能下发到的端)
+MENU_SERVICES = {
+    # 居民端（key 与居民端统一）
+    "repair": ("报事报修", "物业", ("resident",)),
+    "bills": ("物业缴费", "物业", ("resident",)),
+    "parcels": ("快递驿站", "物业", ("resident",)),
+    "security": ("家庭安防", "物业", ("resident",)),
+    "life": ("生活助手", "生活", ("resident",)),
+    "shops": ("周边好店", "生活", ("resident",)),
+    "ledger": ("家庭账本", "生活", ("resident",)),
+    "recipes": ("营养菜谱", "生活", ("resident",)),
+    "pets": ("宠物管家", "生活", ("resident",)),
+    "swap": ("邻里闲置", "生活", ("resident",)),
+    "policy": ("惠民政策", "生活", ("resident",)),
+    "legal": ("法律咨询", "生活", ("resident",)),
+    "elder": ("银发守护", "健康养老", ("resident",)),
+    "health": ("AI 问诊", "健康养老", ("resident",)),
+    "medication": ("用药提醒", "健康养老", ("resident",)),
+    "chronic": ("慢病管理", "健康养老", ("resident",)),
+    "report": ("报告解读", "健康养老", ("resident",)),
+    "companion": ("老人陪伴", "健康养老", ("resident",)),
+    "rehab": ("康复训练", "健康养老", ("resident",)),
+    "mind": ("心理陪伴", "健康养老", ("resident",)),
+    "fitness": ("健身教练", "健康养老", ("resident",)),
+    "study": ("成长伙伴", "教育", ("resident",)),
+    "speaking": ("口语陪练", "教育", ("resident",)),
+    "essay": ("作文批改", "教育", ("resident",)),
+    "picturebook": ("绘本伴读", "教育", ("resident",)),
+    "weekly": ("学情周报", "教育", ("resident",)),
+    "assistant": ("私人助理", "工作", ("resident",)),
+    "jobs": ("求职", "工作", ("resident",)),
+    "writing": ("写作翻译", "工作", ("resident",)),
+    "album": ("AI 相册", "记录与创作", ("resident",)),
+    "drawing": ("AI 绘画", "记录与创作", ("resident",)),
+    "memoir": ("家族回忆录", "记录与创作", ("resident",)),
+    "idphoto": ("证件照", "记录与创作", ("resident",)),
+    # 商户端（「经营」页的功能入口；AI 店长对话是商户端首页本身、操作日志是账号留痕，不做开关）
+    "marketing": ("AI 营销", "营销", ("merchant",)),
+    "coupons": ("优惠券", "营销", ("merchant",)),
+    "poster": ("海报设计", "营销", ("merchant",)),
+    "nearby": ("周边好店发布", "营销", ("merchant",)),
+    "orders": ("接单管理", "接单", ("merchant",)),
+    "reviews": ("评价回复", "接单", ("merchant",)),
+    "booking": ("预约排号", "接单", ("merchant",)),
+    "analysis": ("接单分析", "数据与报告", ("merchant",)),
+    "biz_report": ("经营报告", "数据与报告", ("merchant",)),
+    "sales": ("销售数据", "数据与报告", ("merchant",)),
+    "manual": ("手工录销售", "数据与报告", ("merchant",)),
+    "restock": ("补货建议", "数据与报告", ("merchant",)),
+    "products": ("商品管理", "门店", ("merchant",)),
+    "stores": ("门店与店员", "门店", ("merchant",)),
+    "stock": ("库存", "门店", ("merchant",)),
+    "staffing": ("排班", "门店", ("merchant",)),
+}

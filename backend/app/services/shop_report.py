@@ -19,7 +19,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..models.merchant import Merchant, MerchantStore, MerchantUser
+from ..models.merchant import Merchant, MerchantStore
 from ..models.shop import (
     ShopHourlyOrders,
     ShopOrder,
@@ -48,7 +48,8 @@ from ..rules.shop import (
     TREND_DAYS,
 )
 from ..timeutil import CN, cn_date, cn_today
-from . import jobs, notify, shop
+from . import jobs, shop
+from . import merchant as merchant_svc
 
 
 def _yuan(fen: int | float) -> str:
@@ -642,19 +643,7 @@ def push_merchant(db: Session, merchant: Merchant, today: date) -> list[ShopRepo
         )
         db.add(r)
         created.append(r)
-        for owner in db.scalars(
-            select(MerchantUser).where(
-                MerchantUser.merchant_id == merchant.id, MerchantUser.role == "owner", MerchantUser.active
-            )
-        ):
-            notify.send(
-                db,
-                biz="shop",
-                title=f"{data['label']}{data['kind_name']}",
-                body=sms_text(merchant.name, data),
-                phone=owner.phone,
-                channels=("sms",),
-            )
+        merchant_svc.tell(db, merchant, "report", f"{data['label']}{data['kind_name']}", sms_text(merchant.name, data))
     db.flush()
     return created
 

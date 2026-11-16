@@ -1,7 +1,7 @@
 import { ChevronRight, ScanFace, Settings2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ErrorState, Loading, useLoad } from '../../../components';
+import { ErrorState, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { type FaceStatus, getFace, getPeople, type Person } from '../api';
 import { FaceAvatar } from '../face';
 
@@ -39,6 +39,47 @@ function Tile({ p, i }: { p: Person; i: number }) {
   );
 }
 
+/** 人物格子里的一位：84 圆头像、名字、「N 张」 */
+function SkTile() {
+  return (
+    <span className="album-pp">
+      <Sk w={84} h={84} r="50%" />
+      <Sk w={40} h={15} r={5} style={{ margin: '7px 0 3px' }} />
+      <Sk w={32} h={13} r={5} style={{ margin: '2px 0' }} />
+    </span>
+  );
+}
+
+/** 人物分页（识别状态还没回来）：两排 6 位家人 + 底下「人物识别：谁开启」那一条 */
+function PeopleTabSkeleton() {
+  return (
+    <Skeleton>
+      <div className="album-people">
+        {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+          <SkTile key={i} />
+        ))}
+      </div>
+      <div className="album-face-set">
+        <Sk w={18} h={18} r={5} />
+        <SkText widths={['84%']} size={13} style={{ flex: 1 }} />
+      </div>
+    </Skeleton>
+  );
+}
+
+/** 人物列表（识别状态已到、人物还没回来）：只有头像格子，「人物识别」那条已经是真的 */
+function PeopleListSkeleton() {
+  return (
+    <Skeleton>
+      <div className="album-people">
+        {[0, 1, 2].map((i) => (
+          <SkTile key={i} />
+        ))}
+      </div>
+    </Skeleton>
+  );
+}
+
 /** 识别还在做：几秒刷一次进度和人物，做完就停 */
 function useLive(face: FaceStatus | undefined, reload: () => void) {
   const running = !!face?.on && face.progress.done < face.progress.total;
@@ -58,7 +99,7 @@ export function PeopleTab() {
     setTick((t) => t + 1);
   });
   if (faceErr) return <ErrorState message={faceErr} onRetry={reloadFace} />;
-  if (!face) return <Loading />;
+  if (!face) return <PeopleTabSkeleton />;
   if (!face.on) return <Off face={face} />;
   return <OnList face={face} running={running} tick={tick} />;
 }
@@ -82,7 +123,7 @@ function OnList({ face, running, tick }: { face: FaceStatus; running: boolean; t
       {error ? (
         <ErrorState message={error} onRetry={reload} />
       ) : !people ? (
-        <Loading />
+        <PeopleListSkeleton />
       ) : people.items.length === 0 && people.others.length === 0 ? (
         <p className="album-hint">{running ? '认出的家人会陆续出现在这里。' : '照片里还没认出人脸。'}</p>
       ) : (

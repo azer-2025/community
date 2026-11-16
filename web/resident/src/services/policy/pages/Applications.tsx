@@ -1,8 +1,36 @@
 import { BellRing, ChevronRight, ClipboardList } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, Pill, useLoad } from '../../../components';
+import { ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
 import { BASE, dayText, getApplications, STATUS_TONE } from '../api';
 import { rise } from '../parts';
+
+/** 申请还没回来：三张申请卡（政策名 + 进度胶囊、备注或材料几项、提醒日期） */
+function ApplicationsSkeleton() {
+  return (
+    <Skeleton className="po-list">
+      {[
+        ['86%', '48%', 96],
+        ['62%', '', 0],
+        ['90%', '40%', 96],
+      ].map(([name, two, remind]) => (
+        <div key={String(name)} className="po-card">
+          <span className="po-card-top">
+            <span className="po-sk-name">
+              <Sk w={name} h={17} r={6} />
+              {two && <Sk w={two} h={17} r={6} />}
+            </span>
+            <Sk w={60} h={22} r={11} />
+          </span>
+          <Sk w="46%" h={15} r={5} style={{ margin: '3px 0' }} />
+          <span className="po-card-foot">
+            {remind ? <Sk w={remind} h={13} r={5} style={{ margin: '3px 0' }} /> : null}
+            <Sk w={110} h={13} r={5} style={{ margin: '3px 0' }} />
+          </span>
+        </div>
+      ))}
+    </Skeleton>
+  );
+}
 
 /** 我的申请（B5-44）：自己记的进度、材料备了几项、哪天提醒。点进去在政策详情里改。 */
 export default function Applications() {
@@ -14,7 +42,7 @@ export default function Applications() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
-          <Loading />
+          <ApplicationsSkeleton />
         ) : data.items.length === 0 ? (
           <div className="po-empty po-in">
             <span>

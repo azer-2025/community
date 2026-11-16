@@ -34,6 +34,8 @@ TOOL_NAMES = {
     "staffing_advice": "排班建议",
     "list_reviews": "评价",
     "product_info": "商品",
+    "list_coupons": "优惠券",
+    "booking_today": "预约排号",
     "draft_review_reply": "写评价回复",
     "draft_marketing": "写营销文案",
     "revise_marketing": "改营销文案",

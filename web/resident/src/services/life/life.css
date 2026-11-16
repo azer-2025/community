@@ -737,3 +737,24 @@
 .lf-stars button.on svg {
   fill: currentColor;
 }
+
+/* ---------- 骨架屏（每页自己的骨架，见 components/Skeleton.tsx） ---------- */
+.lf-sk-tags {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+.lf-sk-entry {
+  margin: var(--sp-3) var(--sp-4) 0;
+}
+.lf-sk-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 1px 0;
+}
+.lf-steps li i.sk {
+  justify-self: start;
+  background: rgba(120, 120, 128, 0.12);
+}

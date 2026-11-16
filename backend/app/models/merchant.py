@@ -5,8 +5,9 @@
 """
 
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, String
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..db import Base
@@ -61,6 +62,8 @@ class MerchantUser(Base):
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    # 自己的通知开关（rules/merchant.py 的 NOTIFY），只存改过的，没存的按默认（都开）
+    notify: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     merchant: Mapped[Merchant] = relationship()
     store: Mapped[MerchantStore | None] = relationship()
 

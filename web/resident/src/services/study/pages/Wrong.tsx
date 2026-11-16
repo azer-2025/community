@@ -1,7 +1,7 @@
 import { CheckCircle2, ChevronRight, Lightbulb } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Empty, ErrorState, Loading, NavBar, useLoad } from '../../../components';
+import { Empty, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { wrongBook } from '../api';
 
 /** 错题本（B4-42）：问过的题按知识点归类，没讲完的在前；点进去接着讲，或者去讲讲这个知识点。 */
@@ -15,7 +15,7 @@ export default function Wrong() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !book ? (
-          <Loading />
+          <WrongSkeleton />
         ) : book.length === 0 ? (
           <Empty>还没有错题。拍一道不会的题，讲完就会收进来。</Empty>
         ) : (
@@ -63,5 +63,40 @@ export default function Wrong() {
         )}
       </div>
     </div>
+  );
+}
+
+/** 错题本的骨架：第一组展开（进度环、知识点、两道题、讲讲按钮），下面几组收起（进度环 + 两行字 + 箭头） */
+function WrongSkeleton() {
+  const head = (w: string) => (
+    <div className="st-group-head">
+      <Sk w={44} h={44} className="st-sk-warm" />
+      <span className="st-row-text st-sk-gap">
+        <Sk w={w} h={17} />
+        <Sk w="62%" h={13} />
+      </span>
+      <Sk w={18} h={18} r={4} />
+    </div>
+  );
+  return (
+    <Skeleton>
+      <section className="r-card st-group">
+        {head('42%')}
+        <div className="st-group-body">
+          {[0, 1].map((k) => (
+            <div key={k} className="st-wrong-q">
+              <SkText widths={['94%', '58%', '86%']} size={14} gap={9} />
+              <Sk w={44} h={14} className="st-sk-blue" style={{ gridColumn: 2, gridRow: 1, alignSelf: 'center' }} />
+            </div>
+          ))}
+          <Sk w="100%" h={50} r={12} />
+        </div>
+      </section>
+      {['30%', '22%', '28%', '40%'].map((w) => (
+        <section key={w} className="r-card st-group">
+          {head(w)}
+        </section>
+      ))}
+    </Skeleton>
   );
 }

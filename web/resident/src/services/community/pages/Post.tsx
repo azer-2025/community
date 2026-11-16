@@ -10,8 +10,8 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, useToast } from '../../../components';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Button, ErrorState, Sk, Skeleton, SkText, useToast } from '../../../components';
 import {
   addComment,
   ago,
@@ -30,6 +30,7 @@ import {
   SHOPS,
 } from '../api';
 import { ROOT } from '../Hub';
+import { kindLook } from '../opc/Needs';
 import { Avatar, LikeHeart, Sheet } from '../ui';
 
 const STATUS_TONE: Record<string, string> = { open: 'blue', taken: 'orange', solved: 'green', closed: 'gray' };
@@ -54,15 +55,27 @@ export default function Post() {
   useEffect(load, [id]);
 
   if (error) return <Frame>{<ErrorState message={error} onRetry={load} />}</Frame>;
-  if (!post || !comments || !meta) return <Frame>{<Loading variant="list" />}</Frame>;
+  if (!post || !comments || !meta) return <PostSkeleton />;
   return <Detail post={post} setPost={setPost} comments={comments} setComments={setComments} meta={meta} />;
 }
 
-function Frame({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
+function Frame({
+  children,
+  right,
+  help,
+}: {
+  children: React.ReactNode;
+  right?: React.ReactNode;
+  /** 需求：浅灰底 + 白卡片，主色是需求分类的颜色 */
+  help?: string;
+}) {
   const nav = useNavigate();
   const back = () => ((window.history.state as { idx?: number } | null)?.idx ? nav(-1) : nav(`${ROOT}/`));
   return (
-    <div className="r-page cm-detail">
+    <div
+      className={`r-page cm-detail${help ? ' is-help' : ''}`}
+      style={help ? ({ '--c': kindLook(help).color } as React.CSSProperties) : undefined}
+    >
       <header className="cm-dnav">
         <button aria-label="返回" onClick={back}>
           <ChevronLeft size={26} strokeWidth={2} />
@@ -155,8 +168,10 @@ function Detail({
     }
   };
 
+  const KindIcon = kindLook(post.help_kind).icon;
   return (
     <Frame
+      help={help ? post.help_kind || 'other' : undefined}
       right={
         <>
           <button
@@ -185,8 +200,14 @@ function Detail({
         <article className="cm-body">
           {help && (
             <div className="cm-help-head">
-              <span className={`cm-status t-${STATUS_TONE[post.status]}`}>{post.status_name}</span>
-              <span className="cm-kind">{post.help_kind_name}</span>
+              <span className="cm-help-kind">
+                <KindIcon size={15} strokeWidth={2.2} />
+                {post.help_kind_name}
+              </span>
+              <span key={post.status} className={`cm-status t-${STATUS_TONE[post.status]}`}>
+                {post.status === 'open' && <i />}
+                {post.status_name}
+              </span>
             </div>
           )}
           <h1>{post.title}</h1>
@@ -449,14 +470,14 @@ function HelpPanel({
               ? `已经有 ${post.offer_count} 人说要来接`
               : '还没有人来接，你可以第一个'}
         </p>
-        <small>点「我来接」会和发需求的人开一个私信，双方都看不到手机号。主理人、邻居都能接。</small>
+        <small>点「我来接」会和发需求的人开一个私信，双方都看不到手机号。手艺人、邻居都能接。</small>
       </section>
     );
   }
   return (
     <section className="cm-hp mine">
       <h2>来接的人（{post.offers?.length ?? 0}）</h2>
-      {post.offers?.length === 0 && <p>还没有人回应，邻居和主理人看到会来的。</p>}
+      {post.offers?.length === 0 && <p>还没有人回应，邻居和手艺人看到会来的。</p>}
       {post.offers?.map((o) => {
         const chosen = post.helper?.id === o.helper.id;
         return (
@@ -501,5 +522,76 @@ function HelpPanel({
       )}
       {post.status === 'solved' && <p className="cm-solved">已解决{post.thanked ? '，已经感谢过接单的人' : ''}</p>}
     </section>
+  );
+}
+
+/**
+ * 详情页的骨架：从列表点进来时带着是帖子还是需求（location.state），按那一种画——
+ * 帖子：顶栏头像昵称、按封面比例的大图、标题、三行正文、时间、评论区几条；
+ * 需求：浅灰底白卡片——分类和状态胶囊、标题、两行正文、「几人来接」那张卡、评论卡。直接打开链接不知道是哪种，按帖子画。
+ */
+function PostSkeleton() {
+  const st = (useLocation().state ?? {}) as { kind?: 'note' | 'help'; ratio?: number };
+  const help = st.kind === 'help';
+  const ratio = st.ratio ?? (help ? 0 : 1.2);
+  const who = (
+    <span className="cm-dnav-who">
+      <Sk w={30} h={30} />
+      <span style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+        <Sk w={72} h={14} />
+        <Sk w={56} h={10} />
+      </span>
+    </span>
+  );
+  const comments = (
+    <section className="cm-comments">
+      <Sk w={84} h={13} style={{ marginBottom: 8 }} />
+      {[0, 1].map((i) => (
+        <div key={i} className="cm-comment">
+          <Sk w={30} h={30} />
+          <div>
+            <Sk w={64} h={12} />
+            <SkText widths={[i ? '70%' : '90%']} size={14} style={{ marginTop: 8 }} />
+            <Sk w={110} h={11} style={{ marginTop: 9 }} />
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+  return (
+    <Frame help={help ? 'other' : undefined} right={who}>
+      <Skeleton className="r-scroll cm-dscroll">
+        {ratio > 0 && (
+          <Sk w="100%" r={0} className="cm-img-sk" style={{ aspectRatio: `1 / ${ratio}`, height: 'auto' }} />
+        )}
+        <article className="cm-body">
+          {help && (
+            <div className="cm-help-head">
+              <Sk w={64} h={26} />
+              <Sk w={60} h={24} />
+            </div>
+          )}
+          <SkText widths={['72%']} size={20} />
+          <SkText widths={['96%', '90%', help ? '48%' : '62%']} size={15} gap={12} style={{ marginTop: 14 }} />
+          <Sk w={50} h={11} style={{ marginTop: 16 }} />
+        </article>
+        {help && (
+          <section className="cm-hp">
+            <Sk w="54%" h={15} />
+            <SkText widths={['92%', '58%']} size={11} gap={7} style={{ marginTop: 9 }} />
+          </section>
+        )}
+        {comments}
+      </Skeleton>
+      <footer className="cm-dbar">
+        <span className="cm-say" />
+        {help ? (
+          <Sk w={96} h={38} style={{ margin: '0 4px' }} />
+        ) : (
+          [0, 1].map((i) => <Sk key={i} w={22} h={22} style={{ margin: '0 13px' }} />)
+        )}
+        <Sk w={22} h={22} style={{ margin: '0 13px' }} />
+      </footer>
+    </Frame>
   );
 }

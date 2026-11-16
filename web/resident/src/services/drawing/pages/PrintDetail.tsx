@@ -1,7 +1,7 @@
 import { Check, CircleAlert, Printer, Store, Truck, Wallet } from 'lucide-react';
 import { type CSSProperties, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
 import { yuan } from '../../../pay/api';
 import { PaySheet } from '../../../pay/PaySheet';
 import { getPrint, type PrintOrder, type PrintStatus } from '../api';
@@ -42,7 +42,7 @@ export default function PrintDetail() {
         {error && !order ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !order ? (
-          <Loading />
+          <PrintDetailSkeleton />
         ) : (
           <>
             {order.status === 'arrived' && (
@@ -129,5 +129,44 @@ function Steps({ order }: { order: PrintOrder }) {
         );
       })}
     </ol>
+  );
+}
+
+/** 冲印单还没回来：五步进度（圆点、步骤名、时间）、作品小图和尺寸金额几行（左边的小标题照常），底下说明照常 */
+function PrintDetailSkeleton() {
+  return (
+    <Skeleton>
+      <ol className="r-card dr-steps">
+        {STEPS.map((s, i) => (
+          <li key={s.status}>
+            <Sk w={32} h={32} r="50%" />
+            <span className="dr-step-txt dr-sk-sum dr-sk-step">
+              <Sk w={[170, 170, 120, 150, 70][i]} h={18} />
+              {i < 2 && <Sk w={90} h={13} />}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <div className="r-card dr-print-sum">
+        <Sk w={84} h={84} r={12} />
+        <dl>
+          <dt>尺寸</dt>
+          <dd>
+            <Sk w={110} h={15} style={{ marginTop: 3 }} />
+          </dd>
+          <dt>金额</dt>
+          <dd>
+            <Sk w={50} h={15} style={{ marginTop: 3 }} />
+          </dd>
+          <dt>取件</dt>
+          <dd>小区驿站</dd>
+          <dt>下单</dt>
+          <dd>
+            <Sk w={100} h={15} style={{ marginTop: 3 }} />
+          </dd>
+        </dl>
+      </div>
+      <p className="dr-tip center">冲印是实物，下单后不退款；印坏了免费重印，找驿站说一声就行。</p>
+    </Skeleton>
   );
 }

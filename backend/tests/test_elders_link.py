@@ -7,7 +7,7 @@ from sqlalchemy import select
 from app.db import SessionLocal
 from app.main import app
 from app.models.elders import Elder
-from app.models.houses import House, Resident
+from app.models.houses import Building, House, Resident
 from app.services import elders
 
 PASSWORD = "Hys@2026"
@@ -38,7 +38,10 @@ def body(house_id: int, resident_id: int | None, contacts: list[str], signed: bo
 
 def test_seeded_elders_linked(c):
     with SessionLocal() as db:
-        linked = db.scalars(select(Elder).where(Elder.resident_id.is_not(None))).all()
+        # 只看演示数据「1栋」的老人：别的测试会在自己的测试楼里建老人档案
+        linked = db.scalars(
+            select(Elder).join(House).join(Building).where(Building.name == "1栋", Elder.resident_id.is_not(None))
+        ).all()
         assert len(linked) == 6
         for e in linked:
             me = db.get(Resident, e.resident_id)
@@ -68,14 +71,19 @@ def test_link_checks(c, mgr):
 
 def test_interfaces_for_medication_and_health(c, mgr):
     with SessionLocal() as db:
-        houses = db.scalars(select(House).order_by(House.id.desc()).limit(3)).all()
-        old = houses[0].residents[0]
-        child = houses[1].residents[0]  # 住别的户的子女，手机号登记成家属联系人
-        stranger = houses[2].residents[0]
-        old_id, child_id, stranger_id, house_id, child_phone = old.id, child.id, stranger.id, old.house_id, child.phone
-        for e in db.scalars(select(Elder).where(Elder.resident_id == old_id)):
-            e.resident_id = None
+        # 自己建三户，不借用别的测试或演示数据里的房屋（那些房屋可能已有老人档案和家属）
+        building = Building(name="关联测试楼")
+        houses = [House(building=building, unit="1", room=f"010{i}") for i in range(1, 4)]
+        old, child, stranger = (
+            Resident(house=h, name=n, phone=p, relation="业主", activated=True)
+            for h, n, p in zip(
+                houses, ("关联老人", "关联子女", "关联路人"), ("19820000001", "19820000002", "19820000003"), strict=True
+            )
+        )
+        # child 住别的户，手机号登记成老人的家属联系人
+        db.add_all([building, *houses, old, child, stranger])
         db.commit()
+        old_id, child_id, stranger_id, house_id, child_phone = old.id, child.id, stranger.id, old.house_id, child.phone
     e = c.post("/api/elders", json=body(house_id, old_id, [child_phone, "13700000002"], signed=False), headers=mgr)
     with SessionLocal() as db:
         assert elders.elder_of(db, old_id).id == e.json()["id"]

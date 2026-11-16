@@ -1,35 +1,47 @@
 import {
   BadgeCheck,
+  ChevronDown,
   ChevronRight,
   ClipboardList,
+  Handshake,
   LayoutGrid,
   MessageCircle,
   Phone,
   Pill,
   Settings,
   ShoppingBasket,
-  Sparkles,
   Type,
   User,
   Users,
-  WandSparkles,
 } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
+import { ErrorState } from '../components';
 import { type DemoTicket, type DemoTickets, demoApi, LIFE_ACTIVE } from './api';
 import { useHome } from './DemoApp';
 import { LargeTitle, SubPage } from './Layout';
-import { type DemoService, initial, SERVICE_GROUPS, shortTime, TONE, tone, useToast } from './ui';
+import {
+  BUTLER_HEAD,
+  type DemoService,
+  GROUP_FOLD,
+  initial,
+  shortTime,
+  TONE,
+  tone,
+  useToast,
+  visibleGroups,
+} from './ui';
 
 /** 工单页多久刷新一次：后台派单、改状态后手机上几秒内跟上 */
 const POLL_MS = 4000;
 
+/** 五格，管家在正中间（D-141）；顺序和 Stack.tsx 的 TAB_INDEX 一致 */
 const TABS = [
-  { to: '/demo/', icon: Sparkles, label: '首页', end: true },
   { to: '/demo/svc', icon: LayoutGrid, label: '服务' },
-  { to: '/demo/skills', icon: WandSparkles, label: '技能' },
   { to: '/demo/community', icon: Users, label: '社区' },
+  { to: '/demo/', icon: null, label: '管家', end: true },
+  { to: '/demo/opc', icon: Handshake, label: 'OPC' },
   { to: '/demo/mine', icon: User, label: '我的' },
 ];
 
@@ -45,10 +57,24 @@ export function TabBar({ active, home }: { active: number; home: boolean }) {
     <>
       <div className={`dm-tabfade${cls}`} />
       <nav className={`dm-tabs dm-glass${cls}`}>
-        <span className="dm-tab-pill" style={{ transform: `translateX(${active * 100}%)` }} />
+        <span
+          className={`dm-tab-pill${TABS[active].icon ? '' : ' off'}`}
+          style={{ transform: `translateX(${active * 100}%)` }}
+        />
         {TABS.map((t, i) => (
-          <NavLink key={t.to} to={t.to} end={t.end} className={`dm-tab${i === active ? ' on' : ''}`}>
-            <t.icon size={24} strokeWidth={1.6} />
+          <NavLink
+            key={t.to}
+            to={t.to}
+            end={t.end}
+            className={`dm-tab${t.icon ? '' : ' dm-tab-ai'}${i === active ? ' on' : ''}`}
+          >
+            {t.icon ? (
+              <t.icon size={24} strokeWidth={1.6} />
+            ) : (
+              <span className="dm-tab-bot">
+                <img src={BUTLER_HEAD} alt="" draggable={false} />
+              </span>
+            )}
             {t.label}
           </NavLink>
         ))}
@@ -94,7 +120,10 @@ export function Row({
   );
 }
 
-/* ---------------- 服务：居民端全部服务，按类别排，顶上分类条跟着滚动高亮、点了跳过去 ---------------- */
+/*
+ * ---------------- 服务：居民端全部服务，按类别排，顶上分类条跟着滚动高亮、点了跳过去 ----------------
+ * 只列运营后台下发的服务（D-139）；每组先摆 GROUP_FOLD 个，多出来的点这组右上角「更多」在原地展开。
+ */
 
 export function Services() {
   const nav = useNavigate();
@@ -103,6 +132,16 @@ export function Services() {
   const bar = useRef<HTMLDivElement>(null);
   const [cur, setCur] = useState(0);
   const [stuck, setStuck] = useState(false);
+  /** 点开了「更多」的组 */
+  const [unfold, setUnfold] = useState<ReadonlySet<string>>(new Set());
+  const { menu, reloadMenu } = useHome();
+  const groups = visibleGroups(menu);
+  const toggle = (name: string) =>
+    setUnfold((old) => {
+      const next = new Set(old);
+      if (!next.delete(name)) next.add(name);
+      return next;
+    });
   const open = (s: DemoService) => (s.live ? nav(s.to) : toast(`${s.name}即将上线`));
 
   const sections = () => [...(scroller.current?.querySelectorAll<HTMLElement>('[data-cat]') ?? [])];
@@ -130,7 +169,7 @@ export function Services() {
     sections().forEach((sec, i) => {
       if (sec.getBoundingClientRect().top <= line) k = i;
     });
-    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) k = SERVICE_GROUPS.length - 1;
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) k = groups.length - 1;
     setCur(k);
   };
   const jump = (i: number) => {
@@ -152,38 +191,81 @@ export function Services() {
     <div className="dm-page dm-tabpage">
       <div className="dm-pscroll" ref={scroller} onScroll={onScroll}>
         <LargeTitle title="服务" />
-        <div className={`dm-cats${stuck ? ' stuck' : ''}`} ref={bar}>
-          <div>
-            {SERVICE_GROUPS.map((g, i) => (
-              <button key={g.name} className={i === cur ? 'on' : ''} onClick={() => jump(i)}>
-                {g.name}
-              </button>
-            ))}
-          </div>
-        </div>
-        {SERVICE_GROUPS.map((g) => (
-          <section key={g.name} data-cat={g.name} className="dm-svs">
-            <div className="dm-svs-h">
-              <div>
-                <b>{g.name}</b>
-                <small>{g.desc}</small>
-              </div>
-              <span>{g.items.filter((s) => s.live).length} 项可用</span>
-            </div>
-            <div className="dm-svg">
-              {g.items.map((s) => (
-                <button key={s.name} className={`dm-sv${s.live ? '' : ' soon'}`} onClick={() => open(s)}>
-                  <span className="dm-sv-i dm-c" style={tone(s.color)}>
-                    <s.icon size={23} strokeWidth={1.7} />
-                  </span>
-                  {s.name}
+        {menu && 'error' in menu && <ErrorState message={`服务菜单没读出来：${menu.error}`} onRetry={reloadMenu} />}
+        {!menu && <ServicesSkeleton />}
+        {groups.length > 0 && (
+          <div className={`dm-cats${stuck ? ' stuck' : ''}`} ref={bar}>
+            <div>
+              {groups.map((g, i) => (
+                <button key={g.name} className={i === cur ? 'on' : ''} onClick={() => jump(i)}>
+                  {g.name}
                 </button>
               ))}
             </div>
-          </section>
-        ))}
-        <p className="dm-svs-end">灰色的是二、三期的服务，还没上线</p>
+          </div>
+        )}
+        {groups.map((g) => {
+          const more = g.items.length - GROUP_FOLD;
+          const all = more <= 0 || unfold.has(g.name);
+          return (
+            <section key={g.name} data-cat={g.name} className="dm-svs">
+              <div className="dm-svs-h">
+                <div>
+                  <b>{g.name}</b>
+                  <small>{g.desc}</small>
+                </div>
+                {more > 0 ? (
+                  <button
+                    className={`dm-svs-more${all ? ' on' : ''}`}
+                    onClick={() => toggle(g.name)}
+                    aria-expanded={all}
+                  >
+                    {all ? '收起' : `更多 ${more} 项`}
+                    <ChevronDown size={14} strokeWidth={2} />
+                  </button>
+                ) : (
+                  <span>{g.items.filter((s) => s.live).length} 项可用</span>
+                )}
+              </div>
+              <div className="dm-svg">
+                {(all ? g.items : g.items.slice(0, GROUP_FOLD)).map((s) => (
+                  <button key={s.key} className={`dm-sv${s.live ? '' : ' soon'}`} onClick={() => open(s)}>
+                    <span className="dm-sv-i dm-c" style={tone(s.color)}>
+                      <s.icon size={23} strokeWidth={1.7} />
+                    </span>
+                    {s.name}
+                  </button>
+                ))}
+              </div>
+            </section>
+          );
+        })}
+        {menu && 'off' in menu && groups.length === 0 && <div className="dm-empty">物业还没给这个小区开通服务</div>}
       </div>
+    </div>
+  );
+}
+
+/** 服务菜单还没读回来：两组宫格的骨架 */
+function ServicesSkeleton() {
+  return (
+    <div role="status" aria-label="加载中">
+      {[8, 4].map((n) => (
+        <div key={n} className="dm-svs">
+          <div className="dm-svs-h">
+            <i className="sk" style={{ width: 72, height: 20 }} />
+          </div>
+          <div className="dm-svg">
+            {Array.from({ length: n }, (_, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位块，顺序不变
+              <span key={i} className="dm-sv">
+                <i className="sk dm-sv-i" />
+                <i className="sk" style={{ width: 48, height: 12 }} />
+              </span>
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

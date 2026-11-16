@@ -1,6 +1,5 @@
 import {
   ArrowUp,
-  AtSign,
   AudioLines,
   BrushCleaning,
   Camera,
@@ -13,8 +12,6 @@ import {
   HandCoins,
   Image as ImageIcon,
   Images,
-  Inbox,
-  LayoutGrid,
   Link,
   Megaphone,
   Menu,
@@ -24,26 +21,45 @@ import {
   Paperclip,
   Plus,
   RotateCcw,
-  Search,
-  Settings,
   Share,
-  ShoppingBasket,
+  Sparkles,
+  Store,
   ThumbsDown,
   ThumbsUp,
   Users,
   Wrench,
   X,
 } from 'lucide-react';
-import { type ReactNode, type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import {
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+  type PointerEvent as RPointerEvent,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { flushSync } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { PhotoPicker, type PhotoPickerState, usePhotoPicker } from '../components';
-import { getInbox, type InboxPage } from '../services/inbox/api';
-import { type DemoTicket, demoApi, LIFE_ACTIVE, type LifeOrder } from './api';
+import {
+  dayWord,
+  getMyCoupons,
+  getMyVisits,
+  getOrders,
+  type MyCoupon,
+  type MyVisits,
+  OPEN,
+  type Order,
+  ticketOpen,
+} from '../services/shops/api';
+import { useDrawer } from '../shell/drawer/Drawer';
+import { type DemoTicket, demoApi } from './api';
 import { useHome } from './DemoApp';
 import { FeedbackSheet } from './Feedback';
-import { type OptionCard, REPAIR_DRAFT, type Reply, replyFor, SUGGESTIONS } from './script';
-import { greeting, initial, PINNED_SERVICES, shortTime, TONE, tone, useToast } from './ui';
+import { GREET, type OptionCard, REPAIR_DRAFT, type Reply, replyFor, SUGGESTIONS } from './script';
+import { BUTLER, greeting, menuShows, shortTime, TONE, tone, useToast } from './ui';
 
 type Msg =
   | { id: number; role: 'me'; text: string; photo?: string }
@@ -64,7 +80,7 @@ const THINK_MS = 650;
 
 export default function Chat() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
-  const [drawer, setDrawer] = useState(false);
+  const drawer = useDrawer();
   const [plus, setPlus] = useState(false);
   const [more, setMore] = useState(false);
   const [share, setShare] = useState<string | null>(null);
@@ -74,8 +90,8 @@ export default function Chat() {
   const { home, reload } = useHome();
   /** 报修照片（A3-22）：对话里发的照片马上开始传，确认卡片上还能再拍、删 */
   const repairPhotos = usePhotoPicker(6);
-  const location = useLocation();
-  const nav = useNavigate();
+  /** 输入框：点首页的管家形象时让它聚焦，键盘起来直接说 */
+  const input = useRef<HTMLInputElement>(null);
   /** 有要办的事（报修在处理、快递待取）时菜单按钮上带个点，事情在抽屉「通知」里 */
   const todo = !!home && (home.open_tickets > 0 || home.parcels.length > 0);
 
@@ -143,66 +159,69 @@ export default function Chat() {
     }
   };
 
-  // 从「技能」页点进来：替居民把那句话说出去，再把路由 state 清掉（刷新、返回不会再说一遍）
-  const say = (location.state as { say?: string } | null)?.say;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: 只在带着 say 进来时说一次，send 每次渲染都是新的
-  useEffect(() => {
-    if (!say) return;
-    send(say);
-    nav('/demo/', { replace: true, state: null });
-  }, [say]);
+  /** 点首页的问候卡片：管家先打招呼，输入框升上来并聚焦，直接开始问答。
+   *  先同步渲染一遍让输入框不再 inert，再在同一次点击里聚焦（iOS 只在用户点击当下才肯弹键盘） */
+  const start = () => {
+    flushSync(() => speak(GREET));
+    input.current?.focus();
+  };
 
   const cancel = (id: number) => patch(id, (m) => (m.role === 'confirm' ? { ...m, state: 'cancelled' } : m));
 
   return (
-    <DrawerFrame open={drawer} setOpen={setDrawer}>
-      <div className="dm-page">
-        <div className="dm-edge" />
-        <div className="dm-top">
-          <button className="dm-cb dm-glass" aria-label="菜单" onClick={() => setDrawer(true)}>
-            <Menu size={22} strokeWidth={1.7} />
-            {todo && <span className="dm-cb-dot" />}
-          </button>
-          <button className="dm-cb dm-glass" aria-label="更多" onClick={() => setMore((v) => !v)}>
-            <Ellipsis size={22} strokeWidth={1.7} />
-          </button>
-        </div>
-        <MoreMenu
-          open={more}
-          close={() => setMore(false)}
-          restart={() => {
-            setMsgs([]);
-            repairPhotos.clear();
-            setMore(false);
-          }}
-        />
-
-        <div className="dm-scroll" ref={scroller}>
-          {msgs.length === 0 ? (
-            <Welcome />
-          ) : (
-            <div className="dm-msgs">
-              {msgs.map((m) => (
-                <Message
-                  key={m.id}
-                  m={m}
-                  onCard={onCard}
-                  photos={repairPhotos}
-                  onConfirm={confirm}
-                  onCancel={cancel}
-                  onShare={(text) => setShare(text)}
-                  onBad={(answer) => setBad({ question: questionBefore(msgs, m.id), answer })}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-
-        <Composer plus={plus} setPlus={setPlus} onSend={send} />
-        {share !== null && <ShareSheet text={share} close={() => setShare(null)} />}
-        {bad && <FeedbackSheet question={bad.question} answer={bad.answer} onClose={() => setBad(null)} />}
+    <div className={`dm-page${msgs.length === 0 ? ' home' : ''}`}>
+      <div className="dm-edge" />
+      <div className="dm-top">
+        <button className="dm-cb dm-glass" aria-label="菜单" onClick={drawer.open}>
+          <Menu size={22} strokeWidth={1.7} />
+          {todo && <span className="dm-cb-dot" />}
+        </button>
+        {msgs.length === 0 && (
+          // 首页顶上：哪个社区、哪一户
+          <div className="dm-where">
+            <b>汉阳澍社区</b>
+            {home ? <small>{home.name}家</small> : <i className="sk" style={{ width: 56, height: 11, marginTop: 4 }} />}
+          </div>
+        )}
+        <button className="dm-cb dm-glass" aria-label="更多" onClick={() => setMore((v) => !v)}>
+          <Ellipsis size={22} strokeWidth={1.7} />
+        </button>
       </div>
-    </DrawerFrame>
+      <MoreMenu
+        open={more}
+        close={() => setMore(false)}
+        restart={() => {
+          setMsgs([]);
+          repairPhotos.clear();
+          setMore(false);
+        }}
+      />
+
+      <div className={`dm-scroll${msgs.length === 0 ? ' home' : ''}`} ref={scroller}>
+        {msgs.length === 0 ? (
+          <Welcome onStart={start} onSend={(t) => send(t)} openDrawer={drawer.open} />
+        ) : (
+          <div className="dm-msgs">
+            {msgs.map((m) => (
+              <Message
+                key={m.id}
+                m={m}
+                onCard={onCard}
+                photos={repairPhotos}
+                onConfirm={confirm}
+                onCancel={cancel}
+                onShare={(text) => setShare(text)}
+                onBad={(answer) => setBad({ question: questionBefore(msgs, m.id), answer })}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      <Composer idle={msgs.length === 0} plus={plus} setPlus={setPlus} onSend={send} inputRef={input} />
+      {share !== null && <ShareSheet text={share} close={() => setShare(null)} />}
+      {bad && <FeedbackSheet question={bad.question} answer={bad.answer} onClose={() => setBad(null)} />}
+    </div>
   );
 }
 
@@ -218,27 +237,229 @@ function questionBefore(msgs: Msg[], id: number): string {
 
 /* ---------------- 首页（空对话） ---------------- */
 
-/** 首页只放一句问候，要办的事在抽屉「通知」里，常用说法在输入框上方的快捷按钮里 */
-function Welcome() {
+/**
+ * 首页（D-139、D-141、D-143）：顶上是哪个社区、哪一户；一张渐变问候卡片（管家从卡片上沿探出来、问候、输入条），点了管家先打招呼、底部输入框升上来；
+ * 下面一排「可以这样说」（整句，点了直接问）；再下面「家里今天」：快递、报修、家庭相册、社区通知活动，都是这一户的真数据，点了去对应的页。
+ * 服务入口在底部「服务」和侧边栏，首页不摆宫格。
+ */
+function Welcome({
+  onStart,
+  onSend,
+  openDrawer,
+}: {
+  onStart: () => void;
+  onSend: (text: string) => void;
+  openDrawer: () => void;
+}) {
   const { home } = useHome();
   return (
     <div className="dm-welcome">
+      <div className="dm-aura" aria-hidden />
       {home ? (
-        <div className="dm-hello">
-          <span className="dm-hello-i">✦</span>
-          <h1>
-            {greeting()}，{home.name}
-          </h1>
-          <p>今天想办点什么？</p>
-        </div>
+        <button className="dm-hero" aria-label="和澍智管家聊聊" onClick={onStart}>
+          <span className="dm-hero-bg" aria-hidden>
+            <i />
+            <i />
+          </span>
+          <img className="dm-hero-bot" src={BUTLER} alt="" draggable={false} />
+          <span className="dm-hero-tx">
+            <b>
+              {greeting()}，{home.name}
+            </b>
+            <span>家里的事，说一句就办好</span>
+          </span>
+          <span className="dm-hero-inp">
+            <Sparkles size={17} strokeWidth={2} />
+            <span>和管家说一句话就能办事…</span>
+            <i>
+              <Mic size={18} strokeWidth={2.2} />
+            </i>
+          </span>
+        </button>
       ) : (
         // 名字还没读回来：和首屏骨架（index.html、Skeleton.tsx）同一个位置、同样大小，读回来原地换成内容
-        <div className="dm-hello" role="status" aria-label="加载中">
-          <i className="sk dm-hello-i" />
-          <i className="sk" style={{ width: 168, height: 26, borderRadius: 8 }} />
-          <i className="sk" style={{ width: 112, height: 14, marginTop: 10 }} />
-        </div>
+        <i className="sk dm-hero" role="status" aria-label="加载中" />
       )}
+      <Says onSend={onSend} />
+      <Today openDrawer={openDrawer} />
+    </div>
+  );
+}
+
+/** 可以这样说：整句话，横着滑，点了直接问；运营后台没下发的服务不出。菜单还没读回来画同样的几块骨架，读失败就不出 */
+function Says({ onSend }: { onSend: (text: string) => void }) {
+  const { menu } = useHome();
+  if (menu && 'error' in menu) return null;
+  const chips = SUGGESTIONS.filter((q) => menuShows(menu, q.service));
+  if (menu && chips.length === 0) return null;
+  return (
+    <div className="dm-says">
+      {menu
+        ? chips.map((q) => {
+            const Icon = CHIP_ICON[q.icon];
+            return (
+              <button key={q.label} style={{ '--c': SAY_TINT[q.icon] } as CSSProperties} onClick={() => onSend(q.text)}>
+                <Icon size={15} strokeWidth={2} />
+                {q.text}
+              </button>
+            );
+          })
+        : [150, 120, 170].map((w) => <i key={w} className="sk" style={{ width: w, height: 38, flex: 'none' }} />)}
+    </div>
+  );
+}
+
+/** 「可以这样说」小图标的颜色（跟着图标走） */
+const SAY_TINT: Record<keyof typeof CHIP_ICON, string> = {
+  camera: '#ff7a45',
+  package: '#c2853a',
+  broom: '#14a3a3',
+  coins: '#e2a400',
+  images: '#ef6c9c',
+  water: '#2d9cdb',
+  users: '#20a35a',
+};
+
+/** 家里今天：快递、报修两张小卡，家庭相册一张宽卡（最近几张照片），社区通知活动一张列表卡。运营后台关掉的服务那张卡不出 */
+function Today({ openDrawer }: { openDrawer: () => void }) {
+  const { home, menu } = useHome();
+  const nav = useNavigate();
+  /** 菜单还没读回来或读失败时先照常显示，不让卡片闪一下又没了 */
+  const shows = (key: string) => !menu || 'error' in menu || menuShows(menu, key);
+  if (!home)
+    return (
+      <section className="dm-today" role="status" aria-label="加载中">
+        <header>
+          <i className="sk" style={{ width: 72, height: 19 }} />
+        </header>
+        <div className="dm-bento">
+          {[0, 1].map((i) => (
+            <span key={i} className="dm-bx">
+              <i className="sk" style={{ width: 70, height: 13 }} />
+              <i className="sk" style={{ width: 84, height: 28, marginTop: 14 }} />
+              <i className="sk" style={{ width: '80%', height: 12, marginTop: 10 }} />
+            </span>
+          ))}
+          <span className="dm-bx wide">
+            <i className="sk" style={{ width: 70, height: 13 }} />
+            <i className="sk" style={{ width: '100%', height: 64, marginTop: 14, borderRadius: 12 }} />
+          </span>
+        </div>
+      </section>
+    );
+  const parcel = home.parcels[0];
+  return (
+    <section className="dm-today">
+      <header>
+        <h2>家里今天</h2>
+        <span>{home.house}</span>
+      </header>
+      <div className="dm-bento">
+        {shows('parcels') && (
+          <button className="dm-bx" style={{ '--c': '#d48a1f' } as CSSProperties} onClick={() => nav('/demo/parcels')}>
+            <span className="dm-bx-h">
+              <Package size={15} strokeWidth={2.1} />
+              快递驿站
+            </span>
+            {home.parcels.length > 0 ? (
+              <>
+                <b className="dm-bx-n">
+                  {home.parcels.length}
+                  <small>件待取</small>
+                </b>
+                <span className="dm-bx-s">
+                  {parcel.carrier} · 取件码 <em>{parcel.pickup_code}</em>
+                </span>
+              </>
+            ) : (
+              <>
+                <b className="dm-bx-n calm">没有待取</b>
+                <span className="dm-bx-s">到站了第一时间告诉你</span>
+              </>
+            )}
+          </button>
+        )}
+        {shows('repair') && (
+          <button className="dm-bx" style={{ '--c': '#3370ff' } as CSSProperties} onClick={() => nav('/demo/tickets')}>
+            <span className="dm-bx-h">
+              <Wrench size={15} strokeWidth={2.1} />
+              报事报修
+            </span>
+            {home.open_tickets > 0 ? (
+              <>
+                <b className="dm-bx-n">
+                  {home.open_tickets}
+                  <small>张在处理</small>
+                </b>
+                <span className="dm-bx-s">点开看师傅进度</span>
+              </>
+            ) : (
+              <>
+                <b className="dm-bx-n calm">一切正常</b>
+                <span className="dm-bx-s">坏了拍张照，说一句就报</span>
+              </>
+            )}
+          </button>
+        )}
+        {shows('album') && (
+          <button className="dm-bx wide dm-bx-album" onClick={() => nav('/s/album/')}>
+            <span className="dm-bx-h" style={{ '--c': '#ef6c9c' } as CSSProperties}>
+              <Images size={15} strokeWidth={2.1} />
+              家庭相册
+              <ChevronRight size={15} className="dm-bx-go" />
+            </span>
+            <span className="dm-bx-album-row">
+              <span className="dm-bx-album-tx">
+                <b className="dm-bx-n">
+                  {home.album.photos}
+                  <small>张</small>
+                </b>
+                <span className="dm-bx-s">{home.album.members.join('、')}</span>
+              </span>
+              <span className="dm-bx-thumbs">
+                {home.album.recent.slice(0, 3).map((p, i) => (
+                  <img key={p.id} src={p.thumb} alt="" loading="lazy" style={{ '--i': i } as CSSProperties} />
+                ))}
+              </span>
+            </span>
+          </button>
+        )}
+        {home.notices.length > 0 && (
+          <div className="dm-bx wide dm-bx-news">
+            <span className="dm-bx-h" style={{ '--c': '#ff8a3d' } as CSSProperties}>
+              <Megaphone size={15} strokeWidth={2.1} />
+              社区通知 · 活动
+            </span>
+            {home.notices.slice(0, 3).map((n) => (
+              <button key={n.id} className="dm-news" onClick={openDrawer}>
+                <em className={n.kind === 'activity' ? 'act' : ''}>{n.kind === 'activity' ? '活动' : '通知'}</em>
+                <span>{n.title}</span>
+                <ChevronRight size={15} />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** 对话里输入框上方的快捷说法：横着滑，点了直接问；运营后台没下发的服务不出（菜单还没读回来、读失败时也先不出） */
+function QuickChips({ onSend }: { onSend: (text: string) => void }) {
+  const { menu } = useHome();
+  const chips = SUGGESTIONS.filter((q) => menuShows(menu, q.service));
+  if (chips.length === 0) return null;
+  return (
+    <div className="dm-chips">
+      {chips.map((q) => {
+        const Icon = CHIP_ICON[q.icon];
+        return (
+          <button key={q.label} className="dm-chip" onClick={() => onSend(q.text)}>
+            <Icon size={16} strokeWidth={1.8} />
+            {q.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -395,6 +616,7 @@ function Message({
       )}
       {done && reply.album && <AlbumCard />}
       {done && reply.parcels && <ParcelsCard />}
+      {done && reply.shops && <ShopsCard />}
       {done && reply.link && <LinkCard link={reply.link} />}
       {done && reply.cards && (
         <div className="dm-opts">
@@ -515,6 +737,73 @@ function ParcelsCard() {
   );
 }
 
+/** 周边好店卡片（D-229）：进行中的订单、今天还在排的号、最近一个预约、能用的券（真实数据，周边好店的接口），点开进周边好店 */
+function ShopsCard() {
+  const nav = useNavigate();
+  const [data, setData] = useState<{ orders: Order[]; visits: MyVisits; coupons: MyCoupon[] }>();
+  const [error, setError] = useState('');
+  useEffect(() => {
+    Promise.all([getOrders(), getMyVisits(), getMyCoupons()]).then(
+      ([orders, visits, coupons]) => setData({ orders, visits, coupons }),
+      (e: Error) => setError(e.message),
+    );
+  }, []);
+  const open = data?.orders.filter((o) => OPEN.includes(o.status)) ?? [];
+  const tickets = data?.visits.tickets.filter(ticketOpen) ?? [];
+  const next = data?.visits.upcoming.find((b) => b.status === 'booked');
+  const usable = data?.coupons.filter((c) => c.state === 'usable').length ?? 0;
+  const nothing = data && !open.length && !tickets.length && !next;
+  return (
+    <div className="dm-card dm-album">
+      <div className="dm-album-h">
+        <span className="dm-tile dm-c" style={tone(TONE.orange)}>
+          <Store size={18} />
+        </span>
+        <span className="dm-tx">
+          <b>周边好店</b>
+          <small>
+            {error
+              ? `没读出来：${error}`
+              : !data
+                ? '正在看你的订单和预约…'
+                : usable
+                  ? `${usable} 张券能用，下单时自动用`
+                  : '社区周边入驻的店'}
+          </small>
+        </span>
+      </div>
+      {open.map((o) => (
+        <button key={`o${o.id}`} className="dm-pk dm-pk-go" onClick={() => nav(`/s/shops/orders/${o.id}`)}>
+          <span>
+            {o.store.name} · {o.status_name}
+          </span>
+          <b>{o.no}</b>
+        </button>
+      ))}
+      {tickets.map((t) => (
+        <button key={`t${t.id}`} className="dm-pk dm-pk-go" onClick={() => nav('/s/shops/bookings')}>
+          <span>
+            {t.store.name} · {t.status === 'called' ? '叫到你了' : `前面 ${t.ahead} 位`}
+          </span>
+          <b>{t.no} 号</b>
+        </button>
+      ))}
+      {next && (
+        <button className="dm-pk dm-pk-go" onClick={() => nav('/s/shops/bookings')}>
+          <span>{next.store.name} · 预约</span>
+          <b>
+            {dayWord(next.day)} {next.slot}
+          </b>
+        </button>
+      )}
+      {nothing && <p className="dm-pk-none">现在没有进行中的订单、排号和预约</p>}
+      <button className="dm-btn dm-btn-l dm-full" onClick={() => nav('/s/shops/')}>
+        去周边好店
+      </button>
+    </div>
+  );
+}
+
 /** 入口卡片：惠民政策、生活助手 */
 function LinkCard({ link }: { link: NonNullable<Reply['link']> }) {
   const nav = useNavigate();
@@ -552,24 +841,24 @@ const CHIP_ICON = {
 };
 
 function Composer({
+  idle,
   plus,
   setPlus,
   onSend,
+  inputRef,
 }: {
+  /** 首页上（还没开聊）收在下面：问候卡片就是入口；点卡片时输入框照样能先聚焦，键盘和输入框一起起来 */
+  idle: boolean;
   plus: boolean;
   setPlus: (v: boolean) => void;
   onSend: (text: string, photo?: Attached) => void;
+  inputRef: RefObject<HTMLInputElement | null>;
 }) {
   const [text, setText] = useState('');
   const [photo, setPhoto] = useState<Attached>();
   const camera = useRef<HTMLInputElement>(null);
   const album = useRef<HTMLInputElement>(null);
   const toast = useToast();
-  const nav = useNavigate();
-  const { skills } = useHome();
-  /** 关掉的技能不出快捷按钮 */
-  const chips = SUGGESTIONS.filter((q) => skills[q.skill]);
-
   const pick = (files: FileList | null) => {
     const f = files?.[0];
     if (f) setPhoto({ file: f, url: URL.createObjectURL(f) });
@@ -586,7 +875,6 @@ function Composer({
     { icon: <Camera size={22} />, label: '相机', act: () => camera.current?.click() },
     { icon: <ImageIcon size={22} />, label: '照片', act: () => album.current?.click() },
     { icon: <Paperclip size={22} />, label: '文件', act: () => toast('演示版：发文件还没接入') },
-    { icon: <AtSign size={22} />, label: '技能', act: () => nav('/demo/skills') },
   ];
 
   return (
@@ -617,20 +905,8 @@ function Composer({
       />
       <input ref={album} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files)} />
 
-      <div className="dm-dock">
-        {!photo && chips.length > 0 && (
-          <div className="dm-chips">
-            {chips.map((q) => {
-              const Icon = CHIP_ICON[q.icon];
-              return (
-                <button key={q.label} className="dm-chip" onClick={() => onSend(q.text)}>
-                  <Icon size={16} strokeWidth={1.8} />
-                  {q.label}
-                </button>
-              );
-            })}
-          </div>
-        )}
+      <div className={`dm-dock${idle ? ' idle' : ''}`} inert={idle}>
+        {!photo && <QuickChips onSend={onSend} />}
         {photo && (
           <div className="dm-attach">
             <img src={photo.url} alt="" />
@@ -644,6 +920,7 @@ function Composer({
             <Plus size={24} strokeWidth={1.7} />
           </button>
           <input
+            ref={inputRef}
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && submit()}
@@ -782,287 +1059,5 @@ function ShareSheet({ text, close }: { text: string; close: () => void }) {
         </div>
       </div>
     </>
-  );
-}
-
-/* ---------------- 抽屉：跟手拖、按速度决定开合 ---------------- */
-
-const SPRING = 'transform .5s cubic-bezier(.32,.72,0,1)';
-
-function DrawerFrame({
-  open,
-  setOpen,
-  children,
-}: {
-  open: boolean;
-  setOpen: (v: boolean) => void;
-  children: ReactNode;
-}) {
-  const width = Math.min(window.innerWidth * 0.84, 330);
-  const [drag, setDrag] = useState<number | null>(null); // 拖动中的打开程度 0～1
-  const g = useRef<{ x: number; y: number; p0: number; t: number; v: number; locked: boolean | null } | null>(null);
-  const p = drag ?? (open ? 1 : 0);
-
-  // 底部菜单不在这个框里（挂在导航栈上，见 Stack.tsx），靠这两个 CSS 变量跟着对话页一起右移、变淡
-  useEffect(() => {
-    const root = document.documentElement;
-    root.style.setProperty('--dm-dp', String(p));
-    root.style.setProperty('--dm-dw', `${width}px`);
-    root.classList.toggle('dm-ddrag', drag !== null);
-  }, [p, width, drag]);
-  useEffect(
-    () => () => {
-      const root = document.documentElement;
-      root.style.removeProperty('--dm-dp');
-      root.style.removeProperty('--dm-dw');
-      root.classList.remove('dm-ddrag');
-    },
-    [],
-  );
-
-  /** 关着时在对话页任何地方往右滑都能拉开（像 ChatGPT）；横向滚动的卡片和快捷按钮、弹层、输入框里的手势留给它们自己，
-   *  玻璃圆按钮按住拖是在拉按钮（glass.ts），也不拉抽屉 */
-  const OWN_GESTURE = '.dm-opts, .dm-chips, .dm-sheet, .dm-pop, .dm-more, input, .dm-cb';
-  const down = (e: RPointerEvent) => {
-    if (!open && (e.target as HTMLElement).closest(OWN_GESTURE)) return;
-    g.current = { x: e.clientX, y: e.clientY, p0: open ? 1 : 0, t: e.timeStamp, v: 0, locked: null };
-  };
-  const move = (e: RPointerEvent) => {
-    const s = g.current;
-    if (!s) return;
-    const dx = e.clientX - s.x;
-    const dy = e.clientY - s.y;
-    if (s.locked === null) {
-      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-      // 横向为主才算拉抽屉；关着时只认往右，开着时只认往左
-      s.locked = Math.abs(dx) > Math.abs(dy) && (s.p0 === 0 ? dx > 0 : dx < 0);
-      if (s.locked) (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    }
-    if (!s.locked) return;
-    const next = Math.min(1, Math.max(0, s.p0 + dx / width));
-    s.v = ((next - (drag ?? s.p0)) * width) / Math.max(1, e.timeStamp - s.t); // px/ms
-    s.t = e.timeStamp;
-    setDrag(next);
-  };
-  const up = () => {
-    const s = g.current;
-    g.current = null;
-    if (!s?.locked || drag === null) {
-      setDrag(null);
-      return;
-    }
-    // 按速度往前推一段再决定停在哪边（Apple 的 project 公式，减速率 0.998）
-    const projected = drag + (s.v * 0.998) / (1 - 0.998) / width;
-    setOpen(projected > 0.5);
-    setDrag(null);
-  };
-
-  const anim = drag === null ? SPRING : 'none';
-  return (
-    <div className="dm-frame" onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-      <aside
-        className="dm-drawer"
-        style={{ width, transform: `translateX(${(p - 1) * 0.3 * width}px)`, transition: anim }}
-        onPointerDown={down}
-      >
-        <DrawerBody open={open} close={() => setOpen(false)} />
-      </aside>
-      <div
-        className={`dm-main${p > 0 ? ' pushed' : ''}`}
-        onPointerDown={down}
-        style={{
-          transform: `translateX(${p * width}px) scale(${1 - p * 0.06})`,
-          borderRadius: `${p * 34}px`,
-          transition: drag === null ? `${SPRING}, border-radius .5s` : 'none',
-        }}
-      >
-        {children}
-        {p > 0 && (
-          <button
-            aria-label="关上菜单"
-            className="dm-main-cover"
-            style={{ opacity: p }}
-            onClick={() => drag === null && setOpen(false)}
-          />
-        )}
-      </div>
-    </div>
-  );
-}
-
-/** 抽屉「通知」里的一行：要办的事放上面，点了直接去办 */
-interface Notice {
-  key: string;
-  icon: ReactNode;
-  title: string;
-  sub: string;
-  dot?: boolean;
-  go?: () => void;
-}
-
-function DrawerBody({ open, close }: { open: boolean; close: () => void }) {
-  const nav = useNavigate();
-  const { home, openSettings } = useHome();
-  const [life, setLife] = useState<{ active: LifeOrder[] } | { error: string } | null>(null);
-  const [inbox, setInbox] = useState<InboxPage | { error: string } | null>(null);
-  // 抽屉合上和新页推进来同时发生，不等
-  const go = (to: string) => {
-    close();
-    nav(to);
-  };
-
-  // 每次拉开抽屉读一次生活助手订单（运营端那边派单、接单会变）和站内信未读数（D-119）
-  useEffect(() => {
-    if (!open) return;
-    const errOf = (e: unknown) => ({ error: e instanceof ApiError ? e.message : String(e) });
-    demoApi.lifeOrders().then(
-      (r) => setLife({ active: r.items.filter((o) => LIFE_ACTIVE.has(o.status)) }),
-      (e: unknown) => setLife(errOf(e)),
-    );
-    getInbox().then(setInbox, (e: unknown) => setInbox(errOf(e)));
-  }, [open]);
-
-  const notices: Notice[] = [];
-  if (inbox && 'items' in inbox && inbox.unread > 0)
-    notices.push({
-      key: 'inbox',
-      icon: <Inbox size={20} strokeWidth={1.7} />,
-      title: `${inbox.unread} 条未读消息`,
-      sub: inbox.items.find((m) => !m.read)?.title ?? '点开看看',
-      dot: true,
-      go: () => go('/s/inbox/'),
-    });
-  if (inbox && 'error' in inbox)
-    notices.push({
-      key: 'inbox-error',
-      icon: <Inbox size={20} strokeWidth={1.7} />,
-      title: '消息没读出来',
-      sub: inbox.error,
-    });
-  if (home) {
-    if (home.open_tickets > 0)
-      notices.push({
-        key: 'tickets',
-        icon: <Wrench size={20} strokeWidth={1.7} />,
-        title: `${home.open_tickets} 张报修在处理`,
-        sub: '看师傅进度',
-        dot: true,
-        go: () => go('/demo/tickets'),
-      });
-    if (life && 'active' in life && life.active.length > 0)
-      notices.push({
-        key: 'life',
-        icon: <ShoppingBasket size={20} strokeWidth={1.7} />,
-        title: `${life.active.length} 单上门服务进行中`,
-        sub: `${life.active[0].service} · ${life.active[0].status_text}`,
-        dot: true,
-        go: () => go('/s/life/orders'),
-      });
-    if (life && 'error' in life)
-      notices.push({
-        key: 'life-error',
-        icon: <ShoppingBasket size={20} strokeWidth={1.7} />,
-        title: '上门服务订单没读出来',
-        sub: life.error,
-      });
-    if (home.parcels.length > 0)
-      notices.push({
-        key: 'parcels',
-        icon: <Package size={20} strokeWidth={1.7} />,
-        title: `${home.parcels.length} 件快递到驿站`,
-        sub: `${home.parcels[0].carrier} · 取件码 ${home.parcels[0].pickup_code}`,
-        go: () => go('/demo/parcels'),
-      });
-    for (const n of home.notices)
-      notices.push({
-        key: `n${n.id}`,
-        icon: <Megaphone size={20} strokeWidth={1.7} />,
-        title: n.title,
-        sub: n.kind === 'activity' ? '社区活动' : '社区通知',
-      });
-  }
-
-  return (
-    <div className="dm-dbody">
-      <div className="dm-srch">
-        <Search size={17} />
-        搜索服务、聊天记录
-      </div>
-      <button className="dm-nv on" onClick={close}>
-        <span className="dm-nv-i">✦</span>
-        澍智管家
-      </button>
-
-      <div className="dm-dg">
-        <b>通知</b>
-        {home && <span>{notices.length} 条</span>}
-      </div>
-      {home ? (
-        notices.length > 0 ? (
-          notices.map((n) => (
-            <button key={n.key} className="dm-dn" onClick={n.go} disabled={!n.go}>
-              <span className="dm-dn-i">{n.icon}</span>
-              <span className="dm-dn-t">
-                <b>{n.title}</b>
-                <small>{n.sub}</small>
-              </span>
-              {n.dot && <span className="dm-dot" />}
-            </button>
-          ))
-        ) : (
-          <p className="dm-dempty">没有新通知</p>
-        )
-      ) : (
-        [0, 1, 2].map((i) => (
-          <div key={i} className="dm-dn">
-            <i className="sk" style={{ width: 22, height: 22, borderRadius: 6, flex: 'none' }} />
-            <span className="dm-dn-t">
-              <i className="sk" style={{ width: '64%', height: 14 }} />
-              <i className="sk" style={{ width: '40%', height: 11, marginTop: 7 }} />
-            </span>
-          </div>
-        ))
-      )}
-
-      <div className="dm-dg">
-        <b>常用应用</b>
-      </div>
-      {PINNED_SERVICES.map((s) => (
-        <button key={s.name} className="dm-da" onClick={() => go(s.to)}>
-          <span className="dm-c" style={tone(s.color)}>
-            <s.icon size={21} strokeWidth={1.7} />
-          </span>
-          {s.name}
-        </button>
-      ))}
-      <button className="dm-da" onClick={() => go('/demo/svc')}>
-        <span>
-          <LayoutGrid size={21} strokeWidth={1.7} />
-        </span>
-        全部服务
-        <ChevronRight size={16} className="dm-chev" />
-      </button>
-
-      <div className="dm-dpad" />
-      <div className="dm-dfoot">
-        <button className="dm-who" onClick={() => go('/demo/mine')}>
-          {home ? <span className="dm-av">{initial(home.name)}</span> : <i className="sk dm-av" />}
-          <span>
-            {home ? <b>{home.name}</b> : <i className="sk" style={{ width: 56, height: 16, marginBottom: 4 }} />}
-            <small>积分 1,280 · 我的</small>
-          </span>
-        </button>
-        <button
-          className="dm-cb dm-glass dm-cb-s"
-          aria-label="设置"
-          onClick={() => {
-            close();
-            openSettings();
-          }}
-        >
-          <Settings size={18} />
-        </button>
-      </div>
-    </div>
   );
 }

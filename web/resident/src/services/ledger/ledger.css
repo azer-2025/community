@@ -1,0 +1,489 @@
+/* 家庭账本（D-131）：只用 styles/base.css 的变量，类名带 lg- 前缀（docs/frontend.md 第 3 节）。白卡片、不用渐变。 */
+
+.lg-page {
+  position: relative;
+}
+.lg-scroll {
+  padding-bottom: calc(96px + var(--safe-b));
+}
+.lg-icon {
+  width: var(--tap);
+  height: var(--tap);
+  display: grid;
+  place-items: center;
+  color: var(--brand);
+  border-radius: var(--r-m);
+}
+.lg-icon:active {
+  background: var(--fill);
+}
+
+/* 月份切换 */
+.lg-month {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  margin: var(--sp-3) var(--sp-4) 0;
+}
+.lg-month b {
+  font-size: var(--fs-h2);
+  font-weight: 650;
+  min-width: 120px;
+  text-align: center;
+}
+.lg-month button {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--label2);
+  display: grid;
+  place-items: center;
+}
+.lg-month button:disabled {
+  color: var(--label3);
+  opacity: 0.5;
+}
+
+/* 本月概览 */
+.lg-sum small {
+  font-size: var(--fs-sub);
+  color: var(--label3);
+}
+.lg-sum .big {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  margin: 2px 0 var(--sp-3);
+  font-variant-numeric: tabular-nums;
+}
+.lg-sum .big i {
+  font-style: normal;
+  font-size: 20px;
+  margin-right: 2px;
+}
+.lg-sum-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--sep);
+}
+.lg-sum-row div {
+  display: grid;
+  gap: 2px;
+}
+.lg-sum-row b {
+  font-size: var(--fs-h2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.lg-change {
+  margin-top: var(--sp-3);
+  font-size: var(--fs-sub);
+  color: var(--label2);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+/* 分类占比 */
+.lg-card-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-size: var(--fs-h2);
+  font-weight: 650;
+  margin-bottom: var(--sp-3);
+}
+.lg-bar {
+  display: flex;
+  height: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--fill);
+  margin-bottom: var(--sp-3);
+}
+.lg-bar span {
+  height: 100%;
+}
+.lg-cats {
+  display: grid;
+  gap: var(--sp-3);
+}
+.lg-cat {
+  display: grid;
+  grid-template-columns: 10px 1fr auto;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-sub);
+}
+.lg-cat > i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.lg-cat em {
+  font-style: normal;
+  color: var(--label3);
+  margin-left: var(--sp-1);
+}
+.lg-cat b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.lg-cat small {
+  display: block;
+  color: var(--label3);
+  font-size: var(--fs-small);
+  font-weight: 400;
+}
+
+/* 节省建议 */
+.lg-tips {
+  display: grid;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lg-tips li {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  gap: var(--sp-2);
+}
+.lg-tips li > span {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--orange-t);
+  color: var(--orange);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+.lg-tips b {
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+.lg-tips p {
+  margin: 2px 0 0;
+  font-size: var(--fs-sub);
+  color: var(--label2);
+  line-height: 1.5;
+}
+.lg-muted {
+  font-size: var(--fs-sub);
+  color: var(--label3);
+  line-height: 1.5;
+  margin: 0 0 var(--sp-3);
+}
+.lg-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--sp-3);
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.lg-link {
+  border: 0;
+  background: none;
+  color: var(--brand);
+  font-size: var(--fs-sub);
+  padding: var(--sp-1) 0;
+}
+
+/* 流水 */
+.lg-day {
+  display: flex;
+  justify-content: space-between;
+  margin: var(--sp-5) var(--sp-5) var(--sp-2);
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+.lg-list {
+  background: var(--card);
+  border-radius: var(--r-l);
+  margin: 0 var(--sp-4);
+  overflow: hidden;
+}
+.lg-row {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  color: inherit;
+  text-decoration: none;
+}
+.lg-row + .lg-row {
+  border-top: 1px solid var(--sep);
+}
+.lg-row:active {
+  background: var(--fill);
+}
+.lg-ic {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: var(--hue);
+  background: color-mix(in srgb, var(--hue) 13%, #fff);
+}
+.lg-row-main {
+  min-width: 0;
+}
+.lg-row-main b {
+  display: block;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lg-row-main small {
+  display: block;
+  font-size: var(--fs-small);
+  color: var(--label3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lg-amt {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.lg-amt.in {
+  color: var(--green);
+}
+
+/* 底部操作 */
+.lg-actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  gap: 10px;
+  padding: var(--sp-3) var(--sp-4) calc(12px + var(--safe-b));
+  background: rgba(245, 245, 247, 0.96);
+  border-top: 1px solid var(--sep);
+}
+.lg-actions .r-btn {
+  flex: 1;
+  min-height: 50px;
+}
+
+/* 表单 */
+.lg-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--fill);
+  border-radius: var(--r-m);
+  padding: 3px;
+  margin: var(--sp-3) var(--sp-4) 0;
+}
+.lg-seg button {
+  border: 0;
+  background: none;
+  min-height: 38px;
+  border-radius: 9px;
+  font-size: var(--fs-body);
+  color: var(--label2);
+}
+.lg-seg button[aria-pressed='true'] {
+  background: var(--card);
+  color: var(--label);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.lg-amount {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-1);
+  border-bottom: 1px solid var(--sep);
+  padding-bottom: var(--sp-2);
+}
+.lg-amount span {
+  font-size: 26px;
+  font-weight: 600;
+}
+.lg-amount input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: 34px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--label);
+}
+.lg-label {
+  display: block;
+  font-size: var(--fs-sub);
+  color: var(--label3);
+  margin: var(--sp-4) 0 var(--sp-2);
+}
+.lg-label:first-child {
+  margin-top: 0;
+}
+.lg-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.lg-chips button {
+  border: 0;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  background: var(--fill);
+  color: var(--label);
+  font-size: var(--fs-sub);
+}
+.lg-chips button[aria-pressed='true'] {
+  background: var(--brand);
+  color: #fff;
+  font-weight: 600;
+}
+.lg-input {
+  width: 100%;
+  min-height: var(--tap);
+  border: 1px solid var(--sep);
+  border-radius: var(--r-m);
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-body);
+  background: var(--card);
+  color: var(--label);
+}
+.lg-ai {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: flex-start;
+  margin: var(--sp-3) var(--sp-4) 0;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-l);
+  background: var(--blue-t);
+  color: var(--brand-h);
+  font-size: var(--fs-sub);
+  line-height: 1.5;
+}
+.lg-ai svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+/* 拍小票 */
+.lg-shot {
+  margin: var(--sp-3) var(--sp-4) 0;
+  aspect-ratio: 3 / 4;
+  max-height: 52vh;
+  border-radius: var(--r-l);
+  background: var(--card);
+  border: 1.5px dashed rgba(0, 0, 0, 0.14);
+  overflow: hidden;
+  position: relative;
+}
+.lg-shot > button.add {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: none;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--sp-2);
+  color: var(--label2);
+  font-size: var(--fs-body);
+}
+.lg-shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #111;
+}
+.lg-shot .x {
+  position: absolute;
+  top: var(--sp-2);
+  right: var(--sp-2);
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  display: grid;
+  place-items: center;
+}
+.lg-steps {
+  margin: var(--sp-3) var(--sp-5) 0;
+  padding-left: 1.2em;
+  font-size: var(--fs-sub);
+  color: var(--label2);
+  line-height: 1.7;
+}
+
+/* 详情 */
+.lg-detail-amt {
+  text-align: center;
+  padding: var(--sp-6) var(--sp-4) var(--sp-4);
+}
+.lg-detail-amt b {
+  display: block;
+  font-size: 36px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin-top: var(--sp-2);
+}
+.lg-kv {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: var(--sp-3) var(--sp-3);
+  font-size: var(--fs-body);
+}
+.lg-kv dt {
+  color: var(--label3);
+}
+.lg-kv dd {
+  margin: 0;
+  word-break: break-all;
+}
+.lg-result {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+  gap: var(--sp-2);
+}
+.lg-result b {
+  display: block;
+  font-size: 26px;
+  font-weight: 700;
+}
+.lg-result small {
+  color: var(--label3);
+  font-size: var(--fs-small);
+}
+.lg-problems {
+  margin: var(--sp-3) 0 0;
+  padding-left: 1.2em;
+  font-size: var(--fs-sub);
+  color: var(--label2);
+}
+
+/* 骨架屏（每页自己的骨架，见 components/Skeleton.tsx） */
+.lg-sk-amt {
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+}
+.lg-sk-seg {
+  margin: var(--sp-3) var(--sp-4) 0;
+}

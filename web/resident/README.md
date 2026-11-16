@@ -1,6 +1,6 @@
 # 居民端 H5
 
-居民在微信里打开的手机网页：首页 `/r/demo/`（管家对话、服务、技能、社区、我的，D-123），以及首页里的各项服务 `/r/s/<服务>/`。
+居民在微信里打开的手机网页：首页 `/r/demo/`（管家对话、服务、社区、我的，D-123、D-139），以及首页里的各项服务 `/r/s/<服务>/`。
 目录、服务注册（`services/<服务>/manifest.ts`）和路由前缀见 `docs/frontend.md`（D-200）。本目录的壳子由 B 维护。
 
 ## 本地运行
@@ -50,7 +50,9 @@ npm run build    # tsc --noEmit + vite build
 | `NavBar` | 顶栏：返回、标题、右侧操作；同时设置微信顶栏标题。直接打开的页面没有上一页时，返回回到首页 |
 | `Button` | `kind`：primary / ghost / danger；`block` 占满一行；`loading` 提交中（禁用 + 转圈，防连点） |
 | `Pill` | 状态标签，`tone`：red / orange / blue / green / gray |
-| `Loading`、`Empty`、`ErrorState` | 加载中（300ms 内加载完不闪）、没有内容、请求失败（带重试） |
+| `Skeleton`、`Sk`、`SkText` | 加载中的骨架积木（D-142）：每页照自己加载完的版面单独画骨架，用本页真实的布局类名，把文字、图片换成 `Sk`/`SkText`，外面套 `Skeleton`（300ms 内加载完不闪）；不同页面不共用骨架模板 |
+| `Spinner` | 只转圈：看大图、等生成结果这类没有固定版面的地方 |
+| `Empty`、`ErrorState` | 没有内容、请求失败（带重试） |
 | `ComingSoon` | 还没开放的页面 |
 | `useToast` | 底部轻提示：`toast('已提交')`、`toast(message, 'err')` |
 | `useLoad` | 拉数据：`const [data, reload, error] = useLoad(() => api(...))`，error 用 `ErrorState` 显示出来 |

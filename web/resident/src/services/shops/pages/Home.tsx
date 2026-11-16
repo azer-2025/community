@@ -1,10 +1,21 @@
-import { BellRing, ChevronRight, ClipboardList, Clock, MapPin, Store, TicketPercent } from 'lucide-react';
+import {
+  BellRing,
+  CalendarClock,
+  ChevronRight,
+  ClipboardList,
+  Clock,
+  MapPin,
+  Store,
+  TicketPercent,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import {
+  dayWord,
   getInbox,
   getMyCoupons,
+  getMyVisits,
   getOrders,
   getPosts,
   getShops,
@@ -13,13 +24,14 @@ import {
   type Shop,
   setSubscribe,
   stateLine,
+  ticketOpen,
 } from '../api';
 import { PostCard, useSeen } from './Posts';
 
 export const BASE = '/s/shops';
 
 /**
- * 周边好店首页：进行中的订单在最上面，领了能用的券（D-219）；推给我的商户消息；店铺动态（商户发布的内容，D-216）；
+ * 周边好店首页：进行中的订单在最上面，今天还在排的号、最近一个预约（D-229），领了能用的券（D-219）；推给我的商户消息；店铺动态（商户发布的内容，D-216）；
  * 社区周边能下单的店（能下单的排前面）；最下面是「接收周边商户消息」开关（默认关，B4-54）。
  */
 export default function Home() {
@@ -28,6 +40,9 @@ export default function Home() {
   const [posts, , postsError] = useLoad(() => getPosts());
   const [inbox] = useLoad(getInbox);
   const [coupons] = useLoad(getMyCoupons);
+  const [visits] = useLoad(getMyVisits);
+  const tickets = visits?.tickets.filter(ticketOpen) ?? [];
+  const next = visits?.upcoming.find((b) => b.status === 'booked');
   const usable = coupons?.filter((c) => c.state === 'usable').length ?? 0;
   const open = orders?.filter((o) => OPEN.includes(o.status)) ?? [];
   const unread = inbox?.filter((p) => !p.opened) ?? [];
@@ -57,6 +72,32 @@ export default function Home() {
             <ChevronRight size={18} />
           </Link>
         ))}
+        {tickets.map((t) => (
+          <Link key={`t${t.id}`} className="sh-live" to={`${BASE}/bookings`}>
+            <span className="sh-live-no">{t.no}</span>
+            <span className="sh-live-tx">
+              <b>
+                {t.store.name} · {t.status === 'called' ? '叫到你了' : '排号中'}
+              </b>
+              <small>{t.status === 'called' ? '请到店里' : `前面还有 ${t.ahead} 位`}</small>
+            </span>
+            <ChevronRight size={18} />
+          </Link>
+        ))}
+        {next && (
+          <Link className="sh-live" to={`${BASE}/bookings`}>
+            <span className="sh-live-no">
+              <CalendarClock size={20} />
+            </span>
+            <span className="sh-live-tx">
+              <b>
+                预约 · {dayWord(next.day)} {next.slot}
+              </b>
+              <small>{next.store.name}，到店报手机尾号</small>
+            </span>
+            <ChevronRight size={18} />
+          </Link>
+        )}
         {usable > 0 && (
           <Link className="sh-live sh-live-cp" to={`${BASE}/coupons`}>
             <span className="sh-live-no">
@@ -89,10 +130,16 @@ export default function Home() {
             </div>
           </>
         )}
+        {!posts && !postsError && (
+          <>
+            <h2 className="r-sec-title">店铺动态</h2>
+            <FeedSkeleton />
+          </>
+        )}
         {postsError && <p className="sh-foot">店铺动态没读出来：{postsError}</p>}
         <h2 className="r-sec-title">社区周边的店</h2>
         {error && <ErrorState message={error} onRetry={reload} />}
-        {!shops && !error && <Loading />}
+        {!shops && !error && <ShopsSkeleton />}
         {shops?.length === 0 && <div className="r-state">周边还没有商户入驻</div>}
         <div className="sh-list">
           {shops?.map((s) => (
@@ -103,6 +150,46 @@ export default function Home() {
         <p className="sh-foot">一期不在线付款：到店自提时付，送货上门送到时付。</p>
       </div>
     </div>
+  );
+}
+
+/** 店铺动态还没回来：三张动态卡（两行正文 + 店名、几天前、AI 生成） */
+function FeedSkeleton() {
+  return (
+    <Skeleton className="sh-posts">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="sh-post">
+          <span className="sh-post-tx">
+            <Sk w="78%" h={15} r={5} style={{ margin: '3px 0' }} />
+            <Sk w={i === 1 ? '60%' : '88%'} h={15} r={5} style={{ margin: '3px 0' }} />
+            <span className="sh-sk-meta">
+              <Sk w={72} h={13} r={5} />
+              <Sk w={40} h={13} r={5} />
+              <Sk w={58} h={16} r={6} />
+            </span>
+          </span>
+        </div>
+      ))}
+    </Skeleton>
+  );
+}
+
+/** 周边的店还没回来：四张店卡（店图标、店名、营业状态+品类、营业时间+地址） */
+function ShopsSkeleton() {
+  return (
+    <Skeleton className="sh-list">
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className="sh-shop">
+          <Sk w={52} h={52} r={12} />
+          <span className="sh-shop-tx">
+            <Sk w={['58%', '42%', '50%', '36%'][i]} h={17} r={6} style={{ margin: '3px 0' }} />
+            <Sk w="46%" h={13} r={5} style={{ margin: '2px 0' }} />
+            <Sk w="84%" h={13} r={5} style={{ margin: '2px 0' }} />
+          </span>
+          <ChevronRight size={18} className="sh-chev" />
+        </div>
+      ))}
+    </Skeleton>
   );
 }
 

@@ -158,7 +158,8 @@ def feedback_out(f: Feedback, with_conversation: bool = False) -> dict:
         "id": f.id,
         "source": f.source,
         "source_name": rules.FEEDBACK_SOURCES[f.source],
-        "from_hub": f.hub_id is not None,  # 居民在居民端提的（从中台拉来的），不是演示数据
+        # 居民在居民端、商户在商户端提的（从中台拉来的，D-115、D-225），不是演示数据
+        "from_hub": f.hub_id is not None or f.source == "merchant",
         "community": {"id": f.community.id, "name": f.community.name} if f.community else None,
         "agent": {"id": f.agent.id, "name": f.agent.name} if f.agent else None,
         "conversation_id": f.conversation_id,

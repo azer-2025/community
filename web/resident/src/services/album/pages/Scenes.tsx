@@ -1,12 +1,33 @@
 import { Link } from 'react-router-dom';
-import { ErrorState, Loading, useLoad } from '../../../components';
+import { ErrorState, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { getScenes } from '../api';
+
+/** 场景分页：两列 4:5 的封面卡（圆角 18，左下角标签名和张数），两排一屏，底下一行说明 */
+function ScenesSkeleton() {
+  return (
+    <Skeleton>
+      <div className="album-scenes">
+        {[0, 1, 2, 3].map((i) => (
+          <span key={i} className="sk album-sc album-sk-sc">
+            <span>
+              <Sk w={44} h={19} r={6} style={{ margin: '3px 0 4px' }} />
+              <Sk w={30} h={13} r={5} />
+            </span>
+          </span>
+        ))}
+      </div>
+      <p className="album-foot">
+        <SkText widths={['92%', '40%']} size={15} gap={8} />
+      </p>
+    </Skeleton>
+  );
+}
 
 /** 场景（A3-33）：管家看图打的标签，每个标签一张封面、几张照片 */
 export function ScenesTab() {
   const [scenes, reload, error] = useLoad(getScenes, []);
   if (error) return <ErrorState message={error} onRetry={reload} />;
-  if (!scenes) return <Loading />;
+  if (!scenes) return <ScenesSkeleton />;
   return (
     <>
       {scenes.items.length === 0 ? (

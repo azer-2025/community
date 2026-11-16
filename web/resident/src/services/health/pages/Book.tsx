@@ -1,7 +1,7 @@
 import { Check, FileText } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import {
   BASE,
   book,
@@ -37,6 +37,73 @@ function works(d: Doctor, day: string) {
 interface FromChat {
   chatId: number | null;
   history: { role: string; text: string }[];
+}
+
+/** 这一天的号还没回来：四列时段格（几点、余几个） */
+function SlotsSkeleton() {
+  return (
+    <Skeleton className="hl-slots">
+      {Array.from({ length: 8 }, (_, k) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位格，顺序不变
+        <Sk key={k} w="100%" h={52} r={12} />
+      ))}
+    </Skeleton>
+  );
+}
+
+/** 挂号页还没回来：说明条、给谁约/科室两排胶囊、两张医生卡（头像、名字职称、擅长、出诊）、一排日期、时段格 */
+function BookSkeleton() {
+  const pills = (ws: number[]) => (
+    <div className="hl-pills">
+      {ws.map((w, k) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位块，顺序不变
+        <Sk key={k} w={w} h={40} r={20} />
+      ))}
+    </div>
+  );
+  return (
+    <Skeleton className="r-scroll hl-scroll hl-book">
+      <div className="hl-top">
+        <Sk w="92%" h={13} r={5} style={{ margin: '3px 0 7px' }} />
+        <Sk w="40%" h={13} r={5} style={{ margin: '0 0 3px' }} />
+      </div>
+      <section className="hl-sec">
+        <h3>给谁约</h3>
+        {pills([80, 80])}
+      </section>
+      <section className="hl-sec">
+        <h3>科室</h3>
+        {pills([64, 80, 80, 80])}
+      </section>
+      <section className="hl-sec">
+        <h3>医生</h3>
+        <div className="hl-docs">
+          {[0, 1].map((k) => (
+            <div key={k} className="hl-doc">
+              <Sk w={44} h={44} r="50%" />
+              <span className="hl-doc-tx">
+                <Sk w="62%" h={17} r={6} style={{ margin: '3px 0' }} />
+                <Sk w="84%" h={13} r={5} style={{ margin: '3px 0' }} />
+                <Sk w="92%" h={13} r={5} style={{ margin: '3px 0' }} />
+                <Sk w="30%" h={13} r={5} style={{ margin: '3px 0' }} />
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="hl-sec">
+        <h3>日期</h3>
+        <div className="hl-days">
+          {Array.from({ length: 6 }, (_, k) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位格，顺序不变
+            <Sk key={k} w={54} h={60} r={14} />
+          ))}
+        </div>
+        <h3>时段</h3>
+        <SlotsSkeleton />
+      </section>
+    </Skeleton>
+  );
 }
 
 /** 预约挂号（A4-42）：选给谁约、科室、医生、日期、时段；本人从症状自查过来的可以附上问诊摘要（A5-41） */
@@ -88,7 +155,7 @@ export default function Book() {
     return (
       <div className="r-page hl-page">
         <NavBar title="预约挂号" />
-        <Loading />
+        <BookSkeleton />
       </div>
     );
   }
@@ -232,7 +299,7 @@ export default function Book() {
             ) : !day ? (
               <p className="hl-muted">这周{doctor.name}医生没有出诊</p>
             ) : !slots ? (
-              <Loading variant="spinner" />
+              <SlotsSkeleton />
             ) : (
               <div className="hl-slots">
                 {slots.map((s) => (

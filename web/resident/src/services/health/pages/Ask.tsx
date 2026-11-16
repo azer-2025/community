@@ -1,7 +1,7 @@
 import { ArrowUp, CalendarPlus, Lock, RotateCcw, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import {
   type AiMsg,
   ask,
@@ -99,9 +99,9 @@ export default function Ask() {
   if (error) return <ErrorState message={error} onRetry={reload} />;
   if (!data) {
     return (
-      <div className="r-page hl-page">
+      <div className="r-page hl-page hl-chat-page">
         <NavBar title="症状自查" />
-        <Loading />
+        <AskSkeleton withChat={!!chatParam} />
       </div>
     );
   }
@@ -222,6 +222,47 @@ export default function Ask() {
       </form>
       {sos && <SosScreen sos={sos} told={told} onClose={() => setSos(null)} />}
     </div>
+  );
+}
+
+/**
+ * 还没读出来：顶上免责照常显示；打开以前的问诊画一问（右边蓝气泡）一答（左边灰气泡几行 + 分诊结果），
+ * 新开的画开场那一个灰气泡。底下输入框照常显示。
+ */
+function AskSkeleton({ withChat }: { withChat: boolean }) {
+  return (
+    <>
+      <Skeleton className="r-scroll hl-chat">
+        <TopNote />
+        {withChat ? (
+          <>
+            <div className="hl-user-row">
+              <div className="hl-bubble user hl-sk-user">
+                <Sk w={120} h={17} r={6} style={{ margin: '3px 0' }} />
+              </div>
+            </div>
+            <div className="hl-ai-row">
+              <div className="hl-bubble ai" style={{ width: '86%' }}>
+                <SkText widths={['94%', '88%', '96%', '52%']} size={17} gap={9} style={{ padding: '3px 0' }} />
+                <Sk w="100%" h={74} r={14} style={{ marginTop: 12 }} />
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="hl-ai-row">
+            <div className="hl-bubble ai" style={{ width: '78%' }}>
+              <SkText widths={['92%', '86%', '74%']} size={17} gap={9} style={{ padding: '3px 0' }} />
+            </div>
+          </div>
+        )}
+      </Skeleton>
+      <div className="hl-input">
+        <input disabled placeholder="说说哪里不舒服、多久了" aria-label="输入症状" />
+        <button type="button" disabled aria-label="发送">
+          <ArrowUp size={20} strokeWidth={2.6} />
+        </button>
+      </div>
+    </>
   );
 }
 

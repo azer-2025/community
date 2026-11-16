@@ -9,11 +9,84 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, useLoad } from '../../../components';
+import { ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
 import { BASE, consentAsked, dayText, getAppts, getConsent, getFamilyDoctor, getMeta } from '../api';
 import { ConsentSheet, stagger, TopNote } from './parts';
 
 const SYMPTOMS = ['头晕', '咳嗽发烧', '胃不舒服', '腰腿疼', '睡不好', '牙疼'];
+
+/**
+ * 首页还没回来：不依赖数据的照常画（免责、主卡的标题和按钮、常见症状、急救提示、两个入口）；
+ * 中心名、急救电话、预约几个、下一次预约卡、家庭医生这些换成灰块。
+ */
+function HomeSkeleton() {
+  return (
+    <Skeleton className="r-scroll hl-scroll">
+      <TopNote />
+      <section className="hl-hero">
+        <span className="hl-hero-ic" aria-hidden>
+          <HeartPulse size={26} strokeWidth={2} />
+        </span>
+        <Sk w={150} h={13} r={5} className="hl-sk-light" style={{ margin: '3px 0' }} />
+        <h2>哪里不舒服？跟我说说</h2>
+        <p>问几个问题，帮您看看是在家观察、来中心看，还是要尽快去医院，该挂哪个科。</p>
+        <span className="hl-hero-go">
+          <MessageCircleHeart size={20} />
+          开始症状自查
+        </span>
+        <Sk w={130} h={12} r={4} className="hl-sk-light" style={{ margin: '12px auto 0' }} />
+      </section>
+      <div className="hl-chips">
+        {SYMPTOMS.map((s) => (
+          <span key={s} className="hl-chip">
+            {s}
+          </span>
+        ))}
+      </div>
+      <div className="hl-sos-bar">
+        <Phone size={18} strokeWidth={2.2} />
+        <span style={{ flex: 1 }}>
+          胸口疼得厉害、说话不清、喘不上气？
+          <Sk w={110} h={15} r={5} style={{ margin: '3px 0' }} />
+        </span>
+      </div>
+      <div className="hl-tiles">
+        <div className="hl-tile">
+          <span className="hl-tile-ic blue">
+            <CalendarPlus size={22} />
+          </span>
+          <b>预约挂号</b>
+          <small>只约本中心的号</small>
+        </div>
+        <div className="hl-tile">
+          <span className="hl-tile-ic green">
+            <Stethoscope size={22} />
+          </span>
+          <b>我的预约</b>
+          <Sk w={70} h={13} r={5} style={{ margin: '3px 0' }} />
+        </div>
+      </div>
+      <div className="r-card hl-next">
+        <Sk w={56} h={52} r={12} />
+        <span className="hl-next-tx">
+          <Sk w="54%" h={17} r={6} style={{ margin: '3px 0' }} />
+          <Sk w="36%" h={13} r={5} style={{ margin: '3px 0' }} />
+        </span>
+        <ChevronRight size={18} className="hl-chev" />
+      </div>
+      <div className="r-card hl-row">
+        <span className="hl-tile-ic gray">
+          <ClipboardList size={20} />
+        </span>
+        <span className="hl-row-tx">
+          <b>问诊记录与设置</b>
+          <Sk w="58%" h={13} r={5} style={{ margin: '3px 0' }} />
+        </span>
+        <ChevronRight size={18} className="hl-chev" />
+      </div>
+    </Skeleton>
+  );
+}
 
 /** 问诊首页：免责、开始症状自查、常见症状、预约挂号、我的预约、问诊记录与设置；第一次打开弹同意（A4-45） */
 export default function Home() {
@@ -24,7 +97,7 @@ export default function Home() {
     return (
       <div className="r-page hl-page">
         <NavBar title="AI 问诊" />
-        <Loading />
+        <HomeSkeleton />
       </div>
     );
   }

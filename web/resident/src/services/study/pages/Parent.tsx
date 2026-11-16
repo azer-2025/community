@@ -1,7 +1,7 @@
 import { BarChart3, BookOpenCheck, Clock, Lock, Plus, ShieldCheck, Smartphone } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { useSession } from '../../../shell/session';
 import { type Child, getChildren, startKidsMode } from '../api';
 
@@ -34,7 +34,7 @@ export default function Parent() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
-          <Loading />
+          <ParentSkeleton />
         ) : (
           <>
             <h3 className="r-sec-title">孩子</h3>
@@ -108,5 +108,29 @@ function ChildCard({ child }: { child: Child }) {
         </Button>
       )}
     </div>
+  );
+}
+
+/** 孩子档案还没回来：「孩子」标题照常，一张孩子卡（头像、称呼、年级时长、两个整行按钮），底下建档案按钮照常 */
+function ParentSkeleton() {
+  return (
+    <Skeleton>
+      <h3 className="r-sec-title">孩子</h3>
+      <div className="r-card st-child">
+        <div className="st-child-head">
+          <Sk w={44} h={44} className="st-sk-blue" />
+          <span className="st-sk-col">
+            <Sk w={64} h={17} />
+            <Sk w={150} h={13} />
+          </span>
+        </div>
+        <Sk w="100%" h={44} r={12} className="st-sk-blue" />
+        <Sk w="100%" h={44} r={12} />
+      </div>
+      <Link to="/s/study/new" className="r-btn ghost block st-add">
+        <Plus size={18} />
+        给孩子建档案
+      </Link>
+    </Skeleton>
   );
 }

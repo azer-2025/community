@@ -1032,3 +1032,25 @@
   flex: 1;
   min-width: 0;
 }
+
+/* ---------- 骨架屏（每页自己的骨架，见 components/Skeleton.tsx） ---------- */
+.po-hero.po-sk-hero {
+  background: var(--po-soft);
+  box-shadow: none;
+}
+.po-sk-n {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+.po-sk-name {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 3px 0;
+}
+.po-sk-count {
+  margin: 12px var(--sp-5) 12px;
+}

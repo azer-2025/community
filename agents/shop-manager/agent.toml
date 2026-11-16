@@ -5,5 +5,6 @@
 name = "AI 店长"
 tools = [
   "my_stores", "sales_summary", "today_orders", "product_ranking", "restock_advice", "staffing_advice",
-  "list_reviews", "product_info", "draft_review_reply", "draft_marketing", "revise_marketing", "draft_staff_notice",
+  "list_reviews", "product_info", "list_coupons", "booking_today",
+  "draft_review_reply", "draft_marketing", "revise_marketing", "draft_staff_notice",
 ]

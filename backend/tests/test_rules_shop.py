@@ -113,6 +113,9 @@ def test_shop_agent():
     text = DOC.section("AI 店长")
     assert f"留最近 {rules.CHAT_KEEP_TURNS} 句商户的话" in text
     assert f"店长发给店员，{rules.NOTICE_MAX} 字以内" in text
+    assert f"图片不超过 {rules.CHAT_PHOTO_MAX_MB} MB" in text and f"最多 {rules.CHAT_IMAGE_NOTE_MAX} 字" in text
+    assert f"一段语音不超过 {rules.VOICE_MAX_MB} MB" in text
+    assert f"选原因（{'、'.join(rules.FEEDBACK_REASONS)}），可以再写 {rules.FEEDBACK_TEXT_MAX} 字以内" in text
 
 
 def test_products():
@@ -157,3 +160,27 @@ def test_booking():
     assert f"每 {'、'.join(map(str, rules.SLOT_MINUTES))} 分钟一格" in text
     assert f"（1～{rules.SLOT_CAPACITY_MAX} 位）" in text
     assert f"不超过 {rules.BOOK_NOTE_MAX} 字" in text
+
+
+def test_ledgers():
+    assert {row[0]: row[1] for row in DOC.table("收款流水")} == rules.LEDGERS
+    order = list(rules.LEDGERS)
+    table = {
+        row[0]: (row[1] == "是", {f: tuple(row[2 + i].split("、")) for i, f in enumerate(order) if row[2 + i] != "—"})
+        for row in DOC.table("认流水的列")
+    }
+    assert table == {v[0]: (v[1], v[2]) for v in rules.LEDGER_FIELDS.values()}
+    text = DOC.section("认流水的列")
+    assert f"前 {rules.LEDGER_HEADER_ROWS} 行" in text and f"只算「{rules.LEDGER_INCOME}」" in text
+    assert "、".join(rules.LEDGER_SKIP) + "的不算" in text
+
+
+def test_merchant_feedback():
+    assert {row[0]: row[1] for row in DOC.table("商户反馈")} == rules.FEEDBACK_KINDS
+    text = DOC.section("商户反馈")
+    assert f"选一类（{'、'.join(rules.APP_FEEDBACK_TAGS)}），写 {rules.APP_FEEDBACK_MAX} 字以内" in text
+
+
+def test_resident_notices():
+    assert {row[0]: row[1] for row in DOC.table("居民收到的消息")} == rules.RESIDENT_NOTICES
+    assert f"预约当天早上 {rules.BOOKING_REMIND_AT}" in rules.RESIDENT_NOTICES["booking_today"]

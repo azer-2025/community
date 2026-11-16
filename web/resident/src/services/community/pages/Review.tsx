@@ -1,7 +1,7 @@
 import { Star } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useToast } from '../../../components';
 import { yuan } from '../../../pay/api';
 import { addReview, type BillOrder, getNearbyMeta, getOrder, NEARBY, type NearbyMeta, uploadPhoto } from '../api';
 import { ROOT } from '../Hub';
@@ -44,7 +44,34 @@ export default function Review() {
     </div>
   );
   if (error) return frame(<ErrorState message={error} />);
-  if (!order || !meta) return frame(<Loading />);
+  if (!order || !meta)
+    return frame(
+      // 骨架：店名和消费那张小卡、五颗星 + 提示、写评价的框、加照片的格、最底一行说明
+      <Skeleton>
+        <div className="cm-card cm-rv-shop">
+          <Sk w={130} h={15} style={{ margin: '3px 0' }} />
+          <Sk w={150} h={11} style={{ marginTop: 8 }} />
+        </div>
+        <div className="cm-card">
+          <div className="cm-rate-pick">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <Sk key={i} w={34} h={34} r={9} />
+            ))}
+            <Sk w={64} h={13} />
+          </div>
+          <SkText widths={['78%', '52%']} size={15} gap={12} style={{ marginTop: 18, minHeight: 168 }} />
+          <div className="cm-picks">
+            <Sk w="100%" r={10} style={{ aspectRatio: '1', height: 'auto' }} />
+          </div>
+        </div>
+        <SkText widths={['84%', '30%']} size={11} gap={8} style={{ margin: '14px 20px 0' }} />
+      </Skeleton>,
+      <div className="cm-cbar">
+        <Button block disabled>
+          发布评价
+        </Button>
+      </div>,
+    );
   const block = order.reviewed ? '这笔已经评价过了' : order.review_block;
   if (block) return frame(<p className="cm-empty">{block}</p>);
 

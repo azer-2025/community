@@ -1,7 +1,7 @@
 import { Phone, Star } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, Pill, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { cancelOrder, getOrder, OPEN, type Order, REVIEW_TEXT_MAX, reviewOrder, stateLine, yuan } from '../api';
 import { toneOf, when } from './Orders';
 
@@ -9,6 +9,59 @@ const STEPS = ['下单', '接单', '备好', '完成'];
 const stepOf: Record<Order['status'], number> = { new: 0, making: 1, ready: 2, done: 3, cancelled: 3 };
 /** 进行中的单开着页面时多久问一次商家那边到哪一步了 */
 const POLL_MS = 10_000;
+
+/** 订单还没回来：取货号卡（大号码、状态、一句话、四步进度）+ 店和明细卡（店名地址、几行商品、合计、取货方式与时间） */
+function OrderSkeleton() {
+  return (
+    <Skeleton>
+      <div className="sh-no">
+        <small>取货号</small>
+        <Sk w={84} h={40} r={10} style={{ display: 'block', margin: '6px auto 10px' }} />
+        <Sk w={56} h={22} r={11} style={{ display: 'block', margin: '0 auto' }} />
+        <Sk w={120} h={15} r={5} style={{ display: 'block', margin: '12px auto 2px' }} />
+        <div className="sh-steps">
+          {STEPS.map((s) => (
+            <span key={s}>
+              <i />
+              {s}
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="r-card">
+        <div className="sh-store-row">
+          <span>
+            <Sk w="42%" h={17} r={6} style={{ margin: '3px 0' }} />
+            <Sk w="52%" h={13} r={5} style={{ margin: '2px 0' }} />
+          </span>
+          <Sk w={24} h={24} r={8} />
+        </div>
+        <ul className="sh-lines">
+          {['28%', '24%'].map((w) => (
+            <li key={w}>
+              <Sk w={w} h={15} r={5} style={{ margin: '3px 0' }} />
+              <Sk w={36} h={15} r={5} style={{ margin: '3px 0' }} />
+            </li>
+          ))}
+          <li className="sum">
+            <Sk w="36%" h={15} r={5} style={{ margin: '3px 0' }} />
+            <Sk w={48} h={15} r={5} style={{ margin: '3px 0' }} />
+          </li>
+        </ul>
+        <dl className="sh-kv">
+          <dt>取货方式</dt>
+          <dd>
+            <Sk w={64} h={15} r={5} />
+          </dd>
+          <dt>下单时间</dt>
+          <dd>
+            <Sk w={110} h={15} r={5} />
+          </dd>
+        </dl>
+      </div>
+    </Skeleton>
+  );
+}
 
 /** 一单的详情：取货号、到哪一步了、买了什么；商家还没接单时可以取消 */
 export default function OrderPage() {
@@ -46,7 +99,7 @@ export default function OrderPage() {
       <NavBar title="订单详情" />
       <div className="r-scroll">
         {error && <ErrorState message={error} onRetry={reload} />}
-        {!order && !error && <Loading />}
+        {!order && !error && <OrderSkeleton />}
         {order && (
           <>
             {placed && order.status === 'new' && <p className="sh-ok">下单成功，商家接单后这里会更新</p>}

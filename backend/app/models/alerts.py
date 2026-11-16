@@ -11,7 +11,7 @@ from .elders import Elder
 
 
 class Alert(Base):
-    """银发守护告警。kind: sos 呼救 / no_checkin 未报平安。status 流转见 rules.eldercare.ALERT_STATUS。"""
+    """银发守护告警。kind: sos 呼救 / fall 跌倒 / no_checkin 未报平安。status 流转见 rules.eldercare.ALERT_STATUS。"""
 
     __tablename__ = "alert"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -24,6 +24,12 @@ class Alert(Base):
     outcome: Mapped[str] = mapped_column(String(20), default="")
     note: Mapped[str] = mapped_column(Text, default="")
     ticket_id: Mapped[int | None] = mapped_column(ForeignKey("ticket.id"))
+    # 呼救链路（A，D-138）：从哪来（rules.SOS_SOURCES）、家属谁在什么时候点了什么确认（rules.ACK_ACTIONS）、什么时候升级值班
+    source: Mapped[str] = mapped_column(String(20), default="")
+    acked_at: Mapped[datetime | None] = mapped_column(DateTime)
+    acked_by: Mapped[str] = mapped_column(String(40), default="")
+    ack_action: Mapped[str] = mapped_column(String(20), default="")
+    escalated_at: Mapped[datetime | None] = mapped_column(DateTime)
     elder: Mapped[Elder] = relationship()
     events: Mapped[list["AlertEvent"]] = relationship(order_by="AlertEvent.id", cascade="all, delete-orphan")
 

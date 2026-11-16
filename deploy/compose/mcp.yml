@@ -1,0 +1,43 @@
+# MCP 网关 + 业务 MCP（D-226）：智能体经网关调工具，网关鉴权、注入身份、记审计，再转给业务 MCP；
+# 业务 MCP 只调中台内部接口。都只在容器网络里互相访问，不对外开端口。
+# 中台连网关的地址和 AI 店长的智能体令牌写在 .env（MCP_GATEWAY_URL、SHOP_MANAGER_TOKEN），见 docs/deploy.md「AI 店长」。
+x-mcp: &mcp
+  build:
+    context: ./mcp
+    args:
+      PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.12-slim}
+      PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+  image: hys-community-mcp
+  restart: unless-stopped
+
+services:
+  mcp-gateway:
+    <<: *mcp
+    command: python -m gateway.server
+    environment:
+      BACKEND_URL: http://app:8100
+      SERVICE_TOKEN: ${SERVICE_TOKEN}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8200/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    depends_on:
+      app:
+        condition: service_healthy
+
+  # AI 店长的工具（hys-shop，D-216）
+  mcp-shop:
+    <<: *mcp
+    command: python -m hys_shop.server
+    environment:
+      BACKEND_URL: http://app:8100
+      SERVICE_TOKEN: ${SERVICE_TOKEN}
+    healthcheck:  # MCP 端点没有 GET 的健康检查，能连上端口就算起来了
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8205), 2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    depends_on:
+      app:
+        condition: service_healthy

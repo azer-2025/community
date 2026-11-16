@@ -1,4 +1,4 @@
-/* 后台「社区OPC」（D-124）：样式用 op- 前缀 */
+/* 后台「接单手艺人」（D-124、D-140）：样式用 op- 前缀 */
 .op-tabs {
   margin-bottom: 16px;
 }
@@ -104,58 +104,8 @@
   width: 100%;
   resize: vertical;
 }
-.op-table-card {
-  padding: 0;
-  overflow: hidden;
-}
-.op-events-a {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-  gap: 16px;
-}
-.op-event-a {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 18px;
-}
-.op-event-a header {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+.op-badges {
+  display: inline-flex;
   gap: 6px;
-}
-.op-event-a h3 {
-  font-size: 16px;
-  font-weight: 600;
-}
-.op-bar-a {
-  height: 6px;
-  border-radius: 3px;
-  overflow: hidden;
-  background: var(--fill);
-}
-.op-bar-a i {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--brand);
-}
-.op-event-a footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 13px;
-}
-.op-signups {
-  margin: 0;
-  padding: 8px 0 0 18px;
-  border-top: 1px solid var(--sep);
-}
-.op-signups li {
-  display: grid;
-  grid-template-columns: 80px 1fr auto;
-  gap: 8px;
-  padding: 4px 0;
-  font-size: 13px;
+  flex: none;
 }

@@ -6,14 +6,17 @@
 from collections.abc import Callable
 
 from fastapi import Depends, Header, HTTPException, Request
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models.merchant import Merchant, MerchantUser
+from ..models.merchant import Merchant, MerchantStore, MerchantUser
 from ..models.staff import Staff
-from ..rules.merchant import REASON_MAX, REVIEW, ROLES, STATUS
+from ..rules.merchant import NEEDS_LICENSE, NOTIFY, REASON_MAX, REVIEW, ROLES, STATUS
+from ..rules.shop import LOW_STARS, REVIEW_SOURCES
 from ..security import read_merchant_token
 from ..timeutil import utcnow
+from . import notify
 from .staff import log_operation
 
 
@@ -24,6 +27,8 @@ def review(db: Session, request: Request, staff: Staff, merchant: Merchant, acti
     name, allowed, to, needs_reason = REVIEW[action]
     if merchant.status not in allowed:
         raise HTTPException(400, f"商户现在是「{STATUS[merchant.status][0]}」，不能{name}")
+    if action in NEEDS_LICENSE and merchant.license_file_id is None:
+        raise HTTPException(400, f"商户还没上传营业执照照片，不能{name}；可以驳回让店长在商户端补传")
     reason = reason.strip()
     if needs_reason and not reason:
         raise HTTPException(400, f"请写明{name}原因")
@@ -38,6 +43,13 @@ def review(db: Session, request: Request, staff: Staff, merchant: Merchant, acti
         merchant.reject_reason = ""
     detail = f"{STATUS[before][0]} → {STATUS[to][0]}" + (f"：{reason}" if reason else "")
     log_operation(db, request, staff, f"merchant_{action}", f"{merchant.name}（{merchant.credit_code}）", detail)
+    text = {
+        "approve": f"{merchant.name}的入驻申请通过了，现在可以登录商户端开始用。",
+        "reject": f"{merchant.name}的入驻申请没通过：{reason}。登录商户端改好资料再提交。",
+        "disable": f"{merchant.name}的商户端账号已停用：{reason}。",
+        "enable": f"{merchant.name}的商户端账号已恢复，可以正常使用。",
+    }[action]
+    tell(db, merchant, "review", "入驻审核结果", text)
 
 
 def current_merchant_user(authorization: str = Header(default=""), db: Session = Depends(get_db)) -> MerchantUser:
@@ -61,3 +73,42 @@ def require_merchant(*roles: str, usable: bool = True) -> Callable[..., Merchant
         return user
 
     return checker
+
+
+# ---------- 通知开关（docs/rules/merchant.md「通知」） ----------
+
+
+def notify_of(u: MerchantUser) -> dict[str, bool]:
+    return {k: bool(u.notify.get(k, True)) for k in NOTIFY}
+
+
+def set_notify(u: MerchantUser, changes: dict[str, bool]) -> dict[str, bool]:
+    unknown = [k for k in changes if k not in NOTIFY]
+    if unknown:
+        raise HTTPException(400, f"没有这种通知：{'、'.join(unknown)}")
+    u.notify = {**u.notify, **{k: bool(v) for k, v in changes.items()}}
+    return notify_of(u)
+
+
+def tell(db: Session, merchant: Merchant, kind: str, title: str, body: str, store_id: int | None = None) -> int:
+    """按「通知」规则给这个商户里该收的人发短信：店长都算；store_id 给了的，再加这家门店的店员（只有差评这样发）。
+    各人自己关了这种通知的不发。返回发了几个人。"""
+    q = select(MerchantUser).where(MerchantUser.merchant_id == merchant.id, MerchantUser.active)
+    sent = 0
+    for u in db.scalars(q.order_by(MerchantUser.id)):
+        if u.role != "owner" and (store_id is None or u.store_id != store_id):
+            continue
+        if not notify_of(u)[kind]:
+            continue
+        notify.send(db, biz="shop", title=title, body=body, phone=u.phone, channels=("sms",))
+        sent += 1
+    return sent
+
+
+def tell_low_review(db: Session, store: MerchantStore, stars: int, text: str, source: str) -> None:
+    """来了差评（3 星及以下，线上下单、到店买单都算）：短信告诉店长和这家门店的店员。"""
+    if stars > LOW_STARS:
+        return
+    quote = f"：「{text[:30]}{'…' if len(text) > 30 else ''}」" if text else ""
+    body = f"{store.name}收到一条 {stars} 星{REVIEW_SOURCES[source]}的评价{quote}。在商户端「社区 → 点评」回复。"
+    tell(db, store.merchant, "reviews", "差评提醒", body, store_id=store.id)

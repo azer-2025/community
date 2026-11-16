@@ -1,6 +1,16 @@
 import { useParams } from 'react-router-dom';
-import { ErrorState, Loading, NavBar } from '../../../components';
-import { MonthGrid, useSentinel, useTimeline } from '../timeline';
+import { ErrorState, NavBar, Skeleton } from '../../../components';
+import { MonthGrid, SkMonth, useSentinel, useTimeline } from '../timeline';
+
+/** 一个场景：只有按月的方格，没有头；本月 12 张一屏多，再露出下个月的标题 */
+function ScenePageSkeleton() {
+  return (
+    <Skeleton>
+      <SkMonth w={44} n={12} />
+      <SkMonth w={36} n={3} />
+    </Skeleton>
+  );
+}
 
 /** 一个场景的全部照片（时间线同样的格子） */
 export default function ScenePage() {
@@ -11,7 +21,7 @@ export default function ScenePage() {
     <div className="r-page">
       <NavBar title={tag} />
       <div className="r-scroll">
-        {!timeline.done && !timeline.photos.length && !timeline.error && <Loading variant="grid" />}
+        {!timeline.done && !timeline.photos.length && !timeline.error && <ScenePageSkeleton />}
         <MonthGrid photos={timeline.photos} />
         <div ref={sentinel} />
         {timeline.error && <ErrorState message={timeline.error} onRetry={timeline.retry} />}

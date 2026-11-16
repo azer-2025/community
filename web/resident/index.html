@@ -16,7 +16,7 @@
     <title>汉阳澍社区</title>
     <!--
       骨架屏：JS 还没下完时先把页面的样子画出来（测试服务器出网慢，脚本要下好几秒，以前这段时间是白屏）。
-      .sk 是骨架块的公共样式，React 里的骨架（components/feedback.tsx、demo/Skeleton.tsx）也用它，所以写在这里而不是 base.css：
+      .sk 是骨架块的公共样式，React 里的骨架（components/Skeleton.tsx 和各页自己的骨架、demo/Skeleton.tsx）也用它，所以写在这里而不是 base.css：
       base.css 跟着脚本一起到，首屏用不上。React 挂载时会替换掉 #root 里的这段，接着由各页面自己的骨架接上。
     -->
     <style>
@@ -43,29 +43,11 @@
         padding-top: env(safe-area-inset-top, 0px);
         background: #f5f5f7;
       }
+      /* 服务页的顶栏（和 base.css 的 .r-nav 同高同底色）；内容区由各页自己的骨架接上 */
       .skb-nav {
         height: 48px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-      .skb-list {
-        margin: 12px 16px;
-        padding: 4px 16px;
-        border-radius: 16px;
-        background: #fff;
-      }
-      .skb-row {
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        height: 72px;
-      }
-      .skb-row > div {
-        flex: 1;
-      }
-      .skb-row > div .sk + .sk {
-        margin-top: 9px;
+        background: rgba(245, 245, 247, 0.94);
+        border-bottom: 1px solid rgba(0, 0, 0, 0.08);
       }
       .skb-demo {
         background: #fff;
@@ -75,50 +57,71 @@
         justify-content: space-between;
         padding: 8px 16px 0;
       }
-      /* 演示页（对话首页）：和 demo.css 的 .dm-welcome / .dm-chips / .dm-dock / .dm-tabs 同位置同大小 */
-      .skb-hello {
-        position: absolute;
-        left: 0;
-        right: 0;
-        top: calc(env(safe-area-inset-top, 0px) + 66px);
-        bottom: calc(env(safe-area-inset-bottom, 0px) + 222px);
-        padding-bottom: 12vh;
+      /* 演示页（对话首页，D-143）：和 demo.css 的 .dm-welcome 同位置同大小——问候卡片、一排「可以这样说」、「家里今天」两张小卡 + 一张宽卡 */
+      .skb-home {
+        background: linear-gradient(#ecf2ff, #f6f8fd 330px, #fff 720px);
+      }
+      .skb-where {
+        flex: 1;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 10px;
+        gap: 6px;
       }
-      .skb-hello .sk:first-child {
-        margin-bottom: 6px;
-      }
-      .skb-chips {
+      .skb-hello {
         position: absolute;
-        left: 16px;
+        left: 0;
         right: 0;
-        bottom: calc(env(safe-area-inset-bottom, 0px) + 148px);
+        top: calc(env(safe-area-inset-top, 0px) + 92px);
+        display: flex;
+        flex-direction: column;
+      }
+      .skb-hello > * {
+        flex: none;
+      }
+      .skb-hello > .skb-hero {
+        margin: 0 16px;
+        height: 192px;
+        border-radius: 28px;
+      }
+      .skb-says {
         display: flex;
         gap: 8px;
+        margin-top: 16px;
+        padding-left: 16px;
         overflow: hidden;
       }
-      .skb-chips .sk {
+      .skb-says .sk {
         flex: none;
-        height: 34px;
-        border-radius: 17px;
       }
-      .skb-dock,
+      .skb-today {
+        margin-top: 28px;
+        padding: 0 16px;
+      }
+      .skb-bento {
+        margin-top: 16px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .skb-bento > span {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        height: 124px;
+        padding: 15px 16px;
+        border-radius: 22px;
+        box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+      }
+      .skb-bento > span.wide {
+        grid-column: 1 / -1;
+      }
       .skb-tabs {
         position: absolute;
         left: 16px;
         right: 16px;
         box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 6px 24px rgba(0, 0, 0, 0.06);
-      }
-      .skb-dock {
-        bottom: calc(env(safe-area-inset-bottom, 0px) + 82px);
-        height: 54px;
-        border-radius: 27px;
-      }
-      .skb-tabs {
         bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
         height: 62px;
         border-radius: 31px;
@@ -133,25 +136,31 @@
         var c = function (w, h, r) {
           return '<i class="sk" style="width:' + w + ';height:' + h + 'px' + (r ? ';border-radius:' + r + 'px' : '') + '"></i>';
         };
-        var row = function (tile, r) {
-          return '<div class="skb-row">' + c(tile + 'px', tile, r) + '<div>' + c('62%', 13) + c('38%', 11) + '</div></div>';
-        };
         var times = function (n, f) {
           var s = '';
           for (var i = 0; i < n; i++) s += f(i);
           return s;
         };
+        // 每页的骨架各画各的（D-142），这里只画首页（大多数人从这进来）；别的地址先只画所有页面都有的框架
+        // （首页标签页的底部菜单、服务页的顶栏），内容区留底色，等脚本到了由那一页自己的骨架接上，不拿别页的骨架凑
         var html;
-        if (/^\/r\/demo(\/|$)/.test(location.pathname)) {
+        var path = location.pathname;
+        if (/^\/r\/demo\/?$/.test(path)) {
           html =
-            '<div class="skb skb-demo"><div class="skb-top">' + c('46px', 46) + c('46px', 46) + '</div>' +
-            '<div class="skb-hello">' + c('48px', 48, 24) + c('168px', 26, 8) + c('112px', 14) + '</div>' +
-            '<div class="skb-chips">' + c('96px', 34) + c('78px', 34) + c('78px', 34) + c('78px', 34) + c('96px', 34) + '</div>' +
-            '<div class="skb-dock"></div><div class="skb-tabs"></div></div>';
+            '<div class="skb skb-demo skb-home"><div class="skb-top">' + c('46px', 46) +
+            '<span class="skb-where">' + c('96px', 17, 6) + c('56px', 11) + '</span>' + c('46px', 46) + '</div>' +
+            '<div class="skb-hello"><i class="sk skb-hero"></i>' +
+            '<div class="skb-says">' + c('150px', 38) + c('120px', 38) + c('170px', 38) + '</div>' +
+            '<div class="skb-today">' + c('72px', 19, 6) + '<div class="skb-bento">' +
+            times(2, function () { return '<span>' + c('70px', 13) + c('84px', 28, 8) + c('80%', 12) + '</span>'; }) +
+            '<span class="wide">' + c('70px', 13) + c('100%', 64, 12) + '</span></div></div></div>' +
+            '<div class="skb-tabs"></div></div>';
+        } else if (/^\/r\/demo\/(svc|community|opc|mine)\/?$/.test(path)) {
+          html = '<div class="skb skb-demo"><div class="skb-tabs"></div></div>';
+        } else if (/^\/r\/demo\//.test(path)) {
+          html = '<div class="skb skb-demo"></div>';
         } else {
-          html =
-            '<div class="skb"><div class="skb-nav">' + c('88px', 17) + '</div>' +
-            '<div class="skb-list">' + times(6, function () { return row(44, 12); }) + '</div></div>';
+          html = '<div class="skb"><div class="skb-nav"></div></div>';
         }
         document.getElementById('root').innerHTML = html;
       })();

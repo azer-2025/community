@@ -82,8 +82,10 @@ def store_for_resident(s: MerchantStore, open_now: bool, products: int) -> dict:
     }
 
 
-def product_for_resident(p: ShopProduct) -> dict:
-    return {"id": p.id, "name": p.name, "category": p.category, "price_fen": p.price_fen}
+def product_for_resident(p: ShopProduct, links: dict[int, str] | None = None) -> dict:
+    """links：商品照片的临时链接（店长拍过的才有，D-225）。"""
+    thumb = (links or {}).get(p.thumb_id) if p.thumb_id else None
+    return {"id": p.id, "name": p.name, "category": p.category, "price_fen": p.price_fen, "thumb": thumb}
 
 
 def _review_photos(r: Review, links: dict[int, str]) -> list[dict]:
@@ -255,6 +257,11 @@ def queue_for_merchant(t: ShopQueue) -> dict:
 
 def queue_for_resident(t: ShopQueue, ahead: int) -> dict:
     return {"id": t.id, "no": t.no, "status": t.status, "status_name": QUEUE_STATUS[t.status], "ahead": ahead}
+
+
+def ticket_for_resident(t: ShopQueue, ahead: int) -> dict:
+    """「我的预约排号」里的一个号：哪家店、哪天。"""
+    return {**queue_for_resident(t, ahead), "day": t.day.isoformat(), "store": {"id": t.store.id, "name": t.store.name}}
 
 
 def _booking_base(b: ShopBooking) -> dict:

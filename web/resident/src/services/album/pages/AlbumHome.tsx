@@ -1,9 +1,9 @@
 import { Archive, Clapperboard, ImagePlus, Plus, Trash2 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ErrorState, Loading, NavBar, useLoad } from '../../../components';
+import { ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
 import { getSummary } from '../api';
 import { useQueue } from '../queue';
-import { MonthGrid, useSentinel, useTimeline } from '../timeline';
+import { MonthGrid, SkMonth, useSentinel, useTimeline } from '../timeline';
 import { PeopleTab } from './People';
 import { Picker } from './Picker';
 import { ScenesTab } from './Scenes';
@@ -32,6 +32,51 @@ function Tabs({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
   );
 }
 
+/** 「回忆视频 · 回收站 · 打包下载」三个入口，不依赖数据，骨架里也照常显示 */
+function MoreLinks() {
+  return (
+    <nav className="album-more" aria-label="更多">
+      <Link to="/s/album/videos">
+        <Clapperboard size={20} strokeWidth={1.8} />
+        回忆视频
+      </Link>
+      <Link to="/s/album/trash">
+        <Trash2 size={20} strokeWidth={1.8} />
+        回收站
+      </Link>
+      <Link to="/s/album/export">
+        <Archive size={20} strokeWidth={1.8} />
+        打包下载
+      </Link>
+    </nav>
+  );
+}
+
+/** 时间线第一页还没回来：本月 9 张、上个月 6 张的方格 */
+function TimelineSkeleton() {
+  return (
+    <Skeleton>
+      <SkMonth w={44} n={9} />
+      <SkMonth w={36} n={6} />
+    </Skeleton>
+  );
+}
+
+/** 家庭空间卡还没回来：「家庭空间 17.3 MB / 5.0 GB」一行、百分比、8px 进度条 */
+function SpaceSkeleton() {
+  return (
+    <Skeleton>
+      <div className="r-card album-space">
+        <div className="album-space-t album-sk-ln" style={{ height: 23 }}>
+          <Sk w={168} h={15} r={5} />
+          <Sk w={26} h={15} r={5} />
+        </div>
+        <Sk w="100%" h={8} r={4} style={{ marginTop: 8 }} />
+      </div>
+    </Skeleton>
+  );
+}
+
 export default function AlbumHome() {
   const { version } = useQueue();
   const [params, setParams] = useSearchParams();
@@ -39,6 +84,7 @@ export default function AlbumHome() {
   const [summary, reloadSummary, summaryError] = useLoad(getSummary, [version]);
   const timeline = useTimeline(version);
   const sentinel = useSentinel(timeline.more);
+  const onTab = (t: Tab) => setParams(t === 'timeline' ? {} : { tab: t }, { replace: true });
 
   const add = summary && (
     <Picker limits={summary.upload} className="album-add" label="上传照片">
@@ -53,49 +99,36 @@ export default function AlbumHome() {
         <ErrorState message={summaryError} onRetry={reloadSummary} />
       </div>
     );
-  if (!summary)
-    return (
-      <div className="r-page">
-        <NavBar title="家庭相册" />
-        <Loading />
-      </div>
-    );
-
-  const { space } = summary;
-  const family = summary.members.length > 1;
-  const shared = family ? `${summary.members.length} 位家人共享` : '家人绑定这套房后也能看到';
+  const space = summary?.space;
+  const family = !!summary && summary.members.length > 1;
+  const shared = family ? `${summary?.members.length} 位家人共享` : '家人绑定这套房后也能看到';
   const first = !timeline.done && !timeline.photos.length && !timeline.error; // 第一页还没回来
   const empty = timeline.done && !timeline.photos.length;
   return (
     <div className="r-page">
       <NavBar title="家庭相册" right={add} />
       <div className="r-scroll">
-        <p className="album-who">
-          {summary.house} · {shared}
-        </p>
+        {summary ? (
+          <p className="album-who">
+            {summary.house} · {shared}
+          </p>
+        ) : (
+          <Skeleton>
+            <p className="album-who album-sk-ln" style={{ height: 23 }}>
+              <Sk w={190} h={15} r={5} />
+            </p>
+          </Skeleton>
+        )}
         <SearchBox />
-        <Tabs tab={tab} onChange={(t) => setParams(t === 'timeline' ? {} : { tab: t }, { replace: true })} />
+        <Tabs tab={tab} onChange={onTab} />
         {tab === 'people' && <PeopleTab />}
         {tab === 'scenes' && <ScenesTab />}
         {tab === 'timeline' && (
           <>
-            <SpaceBar space={space} />
-            <nav className="album-more" aria-label="更多">
-              <Link to="/s/album/videos">
-                <Clapperboard size={20} strokeWidth={1.8} />
-                回忆视频
-              </Link>
-              <Link to="/s/album/trash">
-                <Trash2 size={20} strokeWidth={1.8} />
-                回收站
-              </Link>
-              <Link to="/s/album/export">
-                <Archive size={20} strokeWidth={1.8} />
-                打包下载
-              </Link>
-            </nav>
-            {first && <Loading variant="grid" />}
-            {empty ? (
+            {space ? <SpaceBar space={space} /> : <SpaceSkeleton />}
+            <MoreLinks />
+            {(first || (empty && !summary)) && <TimelineSkeleton />}
+            {empty && summary ? (
               <div className="album-empty">
                 <ImagePlus size={40} strokeWidth={1.5} />
                 <p>还没有照片</p>
@@ -116,7 +149,8 @@ export default function AlbumHome() {
               <ErrorState message={timeline.error} onRetry={timeline.retry} />
             ) : (
               !empty &&
-              !first && <p className="album-end">{timeline.done ? `共 ${space.photos} 张` : '正在加载更早的照片…'}</p>
+              !first &&
+              space && <p className="album-end">{timeline.done ? `共 ${space.photos} 张` : '正在加载更早的照片…'}</p>
             )}
           </>
         )}

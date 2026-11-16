@@ -52,7 +52,11 @@ export default function Pending() {
           <div>
             <strong>{rejected ? '入驻申请没通过' : '入驻申请审核中'}</strong>
             <span>
-              {rejected ? `物业的意见：${m.reject_reason}` : '物业审核通过后就能用了。审核期间可以补营业执照、改资料。'}
+              {rejected
+                ? `物业的意见：${m.reject_reason}`
+                : m.license_url
+                  ? '物业审核通过后就能用了。审核期间可以换营业执照、改资料。'
+                  : '先在下面上传营业执照照片，物业要看过执照才能通过。'}
             </span>
           </div>
         </div>

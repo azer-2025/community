@@ -1,8 +1,62 @@
 import { Check, ScanFace, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { type FaceStatus, forgetMe, formatTime, getFace, turnOffFace, turnOnFace } from '../api';
+
+/** 人物识别设置（已开启时的版面）：「已开启」卡、同意过的几条（带编号圆点）、我的人脸数据、关闭人物识别 */
+function FaceSkeleton() {
+  return (
+    <Skeleton>
+      <div className="r-card album-on">
+        <Sk w={22} h={22} r="50%" />
+        <div style={{ flex: 1 }}>
+          <span className="album-sk-ln" style={{ height: 25 }}>
+            <Sk w={56} h={17} r={6} />
+          </span>
+          <span className="album-sk-ln" style={{ height: 19 }}>
+            <Sk w="96%" h={13} r={5} />
+          </span>
+          <span className="album-sk-ln" style={{ height: 19 }}>
+            <Sk w={16} h={13} r={5} />
+          </span>
+        </div>
+      </div>
+      <h3 className="r-sec-title">开启时同意的</h3>
+      <div className="r-card">
+        <div className="album-sk-items">
+          {[
+            ['92%', '30%'],
+            ['92%', '30%'],
+            ['92%', '18%'],
+            ['92%', '30%'],
+          ].map((w, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位条
+            <span key={i}>
+              <Sk w={24} h={24} r="50%" />
+              <span>
+                {w.map((x, j) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位条
+                  <span key={j} className="album-sk-ln" style={{ height: 25.5 }}>
+                    <Sk w={x} h={16} r={5} />
+                  </span>
+                ))}
+              </span>
+            </span>
+          ))}
+        </div>
+      </div>
+      <h3 className="r-sec-title">我的人脸数据</h3>
+      <div className="r-card">
+        <Sk w="100%" h={46} r={23} />
+      </div>
+      <h3 className="r-sec-title">关闭人物识别</h3>
+      <div className="r-card">
+        <Sk w="100%" h={46} r={23} />
+      </div>
+    </Skeleton>
+  );
+}
 
 /** 开启人物识别的同意页（户主）、开启后的设置：删自己的人脸数据、户主关闭并清空（A3-31、A3-35，D-101） */
 export default function FacePage() {
@@ -14,7 +68,7 @@ export default function FacePage() {
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !face ? (
-          <Loading />
+          <FaceSkeleton />
         ) : face.on ? (
           <Settings face={face} reload={reload} />
         ) : (

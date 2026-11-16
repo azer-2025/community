@@ -11,11 +11,11 @@ import {
   Store,
   User,
   Users,
-  WandSparkles,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
+import { menuShows } from '../api/menu';
 import { Imports, Today } from './Analysis';
 import { countOf, fen, trend } from './board';
 import { useHome } from './home';
@@ -25,7 +25,6 @@ import { type BizItem, bizFor, initial, TONE, tone, useToast } from './ui';
 const TABS = [
   { to: '/', icon: Sparkles, label: '首页', end: true },
   { to: '/biz', icon: LayoutGrid, label: '经营' },
-  { to: '/skills', icon: WandSparkles, label: '技能' },
   { to: '/community', icon: Users, label: '社区' },
   { to: '/mine', icon: User, label: '我的' },
 ];
@@ -94,8 +93,8 @@ export function Row({
 export function Biz() {
   const nav = useNavigate();
   const toast = useToast();
-  const { me, owner } = useHome();
-  const groups = bizFor(me.user.role);
+  const { me, owner, menu, reloadMenu } = useHome();
+  const groups = bizFor(me.user.role, menu);
   /** 分类条：第一个是「今天」的数据，后面是功能分组 */
   const cats = ['今天', ...groups.map((g) => g.name)];
   const scroller = useRef<HTMLDivElement>(null);
@@ -158,6 +157,16 @@ export function Biz() {
           </div>
         </div>
         <Today />
+        {menu && 'error' in menu && (
+          <div className="dm-banner">
+            功能清单没读出来：{menu.error}
+            <button className="dm-link" onClick={reloadMenu}>
+              重试
+            </button>
+          </div>
+        )}
+        {!menu && <p className="dm-svs-end">正在读功能清单…</p>}
+        {menu && 'off' in menu && groups.length === 0 && <p className="dm-svs-end">社区还没给本店开通功能</p>}
         {groups.map((g) => (
           <section key={g.name} data-cat={g.name} className="dm-svs">
             <div className="dm-svs-h">
@@ -190,7 +199,8 @@ export function Biz() {
 
 /** 我的：店铺和账号在顶上，下面是四个数（点了直接去办）、今日营业额卡、常用入口和设置 */
 export function Mine() {
-  const { me, shop, owner, board, openSettings } = useHome();
+  const { me, shop, owner, board, openSettings, menu, reloadMenu } = useHome();
+  const shows = (key: string) => menuShows(menu, key);
   const nav = useNavigate();
   const toast = useToast();
   const [drafts, setDrafts] = useState<number | null>(null);
@@ -218,8 +228,62 @@ export function Mine() {
           value: board ? String(countOf(board, 'making')) : undefined,
           go: () => nav('/orders'),
         },
-    { label: '门店', value: String(me.merchant.store_list.length), go: () => toast('演示版：门店管理还没接入') },
+    {
+      label: '门店',
+      value: String(me.merchant.store_list.length),
+      // 店长去「门店与店员」改营业时间、电话、暂停营业；店员只看自己那家
+      go: () => {
+        const s = me.merchant.store_list[0];
+        if (owner) nav('/stores');
+        else if (s) toast(`${s.name} · ${s.address}${s.hours ? ` · ${s.hours}` : ''}`);
+      },
+    },
   ];
+
+  /** 常用入口：运营端停发的不出（D-139），营销内容、销售数据只给店长 */
+  const entries = [
+    shows('orders') && (
+      <Row
+        key="orders"
+        icon={<ClipboardList size={18} />}
+        color={TONE.blue}
+        title="接单管理"
+        value={fresh ? `${fresh} 单待接` : ''}
+        dot={!!fresh}
+        onClick={() => nav('/orders')}
+      />
+    ),
+    shows('biz_report') && (
+      <Row
+        key="report"
+        icon={<FileText size={18} />}
+        color={TONE.teal}
+        title="经营报告"
+        value=""
+        onClick={() => nav('/report')}
+      />
+    ),
+    owner && shows('marketing') && (
+      <Row
+        key="marketing"
+        icon={<Megaphone size={18} />}
+        color={TONE.orange}
+        title="营销内容"
+        value=""
+        onClick={() => nav('/marketing')}
+      />
+    ),
+    owner && shows('sales') && (
+      <Row
+        key="sales"
+        icon={<FileSpreadsheet size={18} />}
+        color={TONE.green}
+        title="销售数据"
+        value=""
+        onClick={() => nav('/sales')}
+      />
+    ),
+  ].filter(Boolean);
 
   return (
     <div className="dm-page dm-tabpage">
@@ -258,10 +322,12 @@ export function Mine() {
         <div className="dm-me-pts">
           <div className="dm-me-pts-h">
             <small>今日营业额 · 周边好店</small>
-            <button onClick={() => nav('/analysis')}>
-              分析
-              <ChevronRight size={14} />
-            </button>
+            {shows('analysis') && (
+              <button onClick={() => nav('/analysis')}>
+                分析
+                <ChevronRight size={14} />
+              </button>
+            )}
           </div>
           <div className="dm-me-pts-n">
             <b>{board ? fen(board.stats.revenue_fen) : '–'}</b>
@@ -272,45 +338,19 @@ export function Mine() {
           </div>
           <div className="dm-me-pts-f">
             <span>{board ? trend(board.stats.vs_yesterday) : ''}</span>
-            <button onClick={() => nav('/report')}>看日报</button>
+            {shows('biz_report') && <button onClick={() => nav('/report')}>看日报</button>}
           </div>
         </div>
 
-        <div className="dm-group dm-mt">
-          <Row
-            icon={<ClipboardList size={18} />}
-            color={TONE.blue}
-            title="接单管理"
-            value={fresh ? `${fresh} 单待接` : ''}
-            dot={!!fresh}
-            onClick={() => nav('/orders')}
-          />
-          <Row
-            icon={<FileText size={18} />}
-            color={TONE.teal}
-            title="经营报告"
-            value=""
-            onClick={() => nav('/report')}
-          />
-          {owner && (
-            <Row
-              icon={<Megaphone size={18} />}
-              color={TONE.orange}
-              title="营销内容"
-              value=""
-              onClick={() => nav('/marketing')}
-            />
-          )}
-          {owner && (
-            <Row
-              icon={<FileSpreadsheet size={18} />}
-              color={TONE.green}
-              title="销售数据"
-              value=""
-              onClick={() => nav('/sales')}
-            />
-          )}
-        </div>
+        {menu && 'error' in menu && (
+          <div className="dm-banner dm-mt">
+            功能清单没读出来：{menu.error}
+            <button className="dm-link" onClick={reloadMenu}>
+              重试
+            </button>
+          </div>
+        )}
+        {entries.length > 0 && <div className="dm-group dm-mt">{entries}</div>}
 
         <div className="dm-group dm-mt">
           {me.merchant.store_list.map((s) => (

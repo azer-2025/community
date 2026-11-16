@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Sk } from '../../components';
 import { getPage, type Photo } from './api';
 
 /** 只看某个场景、某个人的照片；不传是全部 */
@@ -103,4 +104,21 @@ export function MonthGrid({ photos, onPick }: { photos: Photo[]; onPick?: (p: Ph
       </div>
     </section>
   ));
+}
+
+/** 骨架里的一个月：月份标题 + n 个方格（和 MonthGrid 同样的 album-month / album-grid，3 列、2px 缝、外圆角 8） */
+export function SkMonth({ w = 44, n }: { w?: number; n: number }) {
+  return (
+    <section>
+      <h3 className="album-month album-sk-ln" style={{ height: 29 }}>
+        <Sk w={w} h={19} r={6} />
+      </h3>
+      <div className="album-grid">
+        {Array.from({ length: n }, (_, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位格
+          <i key={i} className="sk album-sk-cell" aria-hidden />
+        ))}
+      </div>
+    </section>
+  );
 }

@@ -1,0 +1,357 @@
+/* 证件照（A）：只用 styles/base.css 的变量，类名带 ip- 前缀（docs/frontend.md 第 3 节）。 */
+
+.ip-page {
+  --ip-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 18px rgba(0, 0, 0, 0.05);
+  background: var(--bg);
+  position: relative;
+}
+.ip-scroll {
+  padding-bottom: calc(104px + var(--safe-b));
+}
+.ip-icon {
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  background: none;
+  display: grid;
+  place-items: center;
+  color: var(--label2);
+  border-radius: 50%;
+}
+.ip-icon:active {
+  background: var(--fill);
+}
+.ip-h2 {
+  margin: var(--sp-5) var(--sp-4) var(--sp-2);
+  font-size: var(--fs-h2);
+}
+.ip-note {
+  margin: var(--sp-3) var(--sp-4) 0;
+  font-size: var(--fs-small);
+  color: var(--label3);
+  line-height: 1.55;
+  text-align: center;
+}
+.ip-note.left {
+  text-align: left;
+}
+.ip-card {
+  margin: 0 var(--sp-4);
+  padding: var(--sp-4);
+  border-radius: 16px;
+  background: var(--card);
+}
+
+/* 入口 */
+.ip-entries {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: var(--sp-4) var(--sp-4) 0;
+}
+.ip-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--sp-4);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--ip-shadow);
+  transition: transform 0.18s var(--ease-out);
+}
+.ip-entry:active {
+  transform: scale(0.97);
+}
+.ip-entry svg {
+  margin-bottom: 6px;
+}
+.ip-entry.id svg {
+  color: var(--brand);
+}
+.ip-entry.pro svg {
+  color: #7a4fd6;
+}
+.ip-entry b {
+  font-size: var(--fs-h2);
+}
+.ip-entry small {
+  font-size: var(--fs-small);
+  color: var(--label3);
+}
+
+/* 我的照片 */
+.ip-works {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 0 var(--sp-4);
+}
+.ip-work {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.ip-work-img {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--fill);
+}
+.ip-work-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ip-work-img img.dim,
+.ip-wait img.dim {
+  filter: grayscale(0.6) opacity(0.6);
+}
+.ip-work-state {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 4px;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  font-size: 12px;
+  text-align: center;
+}
+.ip-work b {
+  font-size: var(--fs-small);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ip-work small {
+  font-size: 12px;
+  color: var(--label3);
+}
+.ip-work .r-pill {
+  align-self: flex-start;
+}
+
+/* 规格表 */
+.ip-specs {
+  list-style: none;
+  margin: 0 var(--sp-4);
+  padding: 0 var(--sp-4);
+  border-radius: 16px;
+  background: var(--card);
+}
+.ip-specs li + li {
+  border-top: 1px solid var(--sep);
+}
+.ip-specs a {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) 0;
+  color: var(--label3);
+}
+.ip-specs a > div {
+  flex: 1;
+}
+.ip-specs b {
+  display: block;
+  font-size: var(--fs-sub);
+  color: var(--label);
+  font-weight: 500;
+}
+.ip-specs small {
+  font-size: 12px;
+}
+.ip-dots {
+  display: flex;
+  gap: 4px;
+}
+.ip-dots i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid var(--sep);
+}
+
+/* 生成页 */
+.ip-spec-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0 var(--sp-4);
+}
+.ip-spec-grid button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 6px 10px;
+  border-radius: 12px;
+  border: 1.5px solid transparent;
+  background: var(--card);
+  transition:
+    border-color 0.2s,
+    transform 0.15s var(--ease-out);
+}
+.ip-spec-grid button:active {
+  transform: scale(0.97);
+}
+.ip-spec-grid button[aria-pressed='true'] {
+  border-color: var(--brand);
+  background: var(--brand-t);
+}
+.ip-shape {
+  height: 34px;
+  border-radius: 3px;
+  border: 1.5px solid var(--label3);
+  margin-bottom: 6px;
+}
+.ip-spec-grid button[aria-pressed='true'] .ip-shape {
+  border-color: var(--brand);
+}
+.ip-spec-grid b {
+  font-size: var(--fs-sub);
+  font-weight: 500;
+}
+.ip-spec-grid small {
+  font-size: 12px;
+  color: var(--label3);
+}
+.ip-bgs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 var(--sp-4);
+}
+.ip-bgs button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px 0 8px;
+  border-radius: 22px;
+  border: 1.5px solid transparent;
+  background: var(--card);
+  font-size: var(--fs-sub);
+}
+.ip-bgs button.text {
+  padding: 0 18px;
+}
+.ip-bgs button[aria-pressed='true'] {
+  border-color: var(--brand);
+}
+.ip-bgs i {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--sep);
+  display: grid;
+  place-items: center;
+  color: var(--label);
+}
+.ip-bgs button[aria-pressed='true'] i {
+  color: #fff;
+  mix-blend-mode: normal;
+}
+.ip-tips {
+  margin: var(--sp-3) 0 0;
+  padding-left: 1.2em;
+  font-size: var(--fs-small);
+  color: var(--label2);
+  line-height: 1.7;
+}
+.ip-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + var(--safe-b));
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: saturate(180%) blur(16px);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  border-top: 1px solid var(--sep);
+}
+
+/* 作品页 */
+.ip-wait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: var(--sp-6) var(--sp-5) 0;
+  text-align: center;
+}
+.ip-wait img {
+  width: 160px;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 14px;
+}
+.ip-wait b {
+  font-size: var(--fs-h2);
+}
+.ip-wait p {
+  font-size: var(--fs-sub);
+  color: var(--label2);
+  line-height: 1.55;
+}
+.ip-result {
+  display: flex;
+  justify-content: center;
+  margin: var(--sp-5) var(--sp-4) 0;
+}
+.ip-result img {
+  max-width: 62%;
+  max-height: 46vh;
+  border-radius: 6px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+}
+.ip-result.pro img {
+  max-width: 78%;
+  border-radius: 14px;
+}
+.ip-actions {
+  display: flex;
+  justify-content: center;
+  margin: var(--sp-4) var(--sp-4) 0;
+}
+.ip-actions .r-btn {
+  gap: 6px;
+}
+.ip-sheet {
+  display: block;
+  margin: 0 var(--sp-4);
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--ip-shadow);
+}
+.ip-sheet img {
+  display: block;
+  width: 100%;
+  border-radius: 4px;
+}
+
+/* 骨架屏 */
+.ip-sk-note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.ip-specs .ip-sk-spec {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) 0;
+}
+.ip-sk-spec > div {
+  flex: 1;
+}
+.ip-sk-spec-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 6px 10px;
+  border-radius: 12px;
+  background: var(--card);
+}

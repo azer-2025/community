@@ -207,12 +207,14 @@ function MerchantDialog({
               .map((a) => {
                 const primary = a === 'approve' || a === 'enable' || a === asking;
                 const danger = a === 'reject' || a === 'disable';
+                const noLicense = a === 'approve' && !m?.license_url; // 通过前要先有营业执照照片（D-228）
                 return (
                   <button
                     key={a}
                     className={`btn${primary ? (danger ? ' danger' : ' primary') : ''}`}
                     onClick={() => act(a)}
-                    disabled={busy}
+                    disabled={busy || noLicense}
+                    title={noLicense ? '还没上传营业执照照片，不能通过；可以驳回让店长补传' : undefined}
                   >
                     {asking === a ? `确认${meta.review[a].name}` : meta.review[a].name}
                   </button>
@@ -271,7 +273,7 @@ function MerchantDialog({
           ) : (
             <div className="mer-license none">
               <ImageOff size={22} strokeWidth={1.6} />
-              没有上传营业执照照片
+              没有上传营业执照照片，传了才能通过；可以驳回让店长在商户端补传
             </div>
           )}
 

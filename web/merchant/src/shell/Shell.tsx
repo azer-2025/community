@@ -1,39 +1,60 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError } from '../api/client';
+import { getMenu, type MenuState, offKeys } from '../api/menu';
 import { actOrder, type Board, getBoard, type OrderAction, type ShopOrder } from '../api/shop';
 import { useSession } from '../session';
 import { useGlassPress } from './glass';
 import { HomeCtx, type HomeState } from './home';
 import Settings from './Settings';
 import Stack from './Stack';
-import { loadSkills, type SkillId, saveSkills } from './skillset';
 import { ToastLayer, useToast } from './ui';
 import './app.css';
 
 /**
  * 登录后的外壳：整体布局照居民端演示页（web/resident/src/demo/）——首页是 AI 店长对话，左边抽屉放通知和常用应用，
- * 底部五个标签（首页、经营、技能、社区、我的），二级页从右边推进来。居民端的相册、绘画、报修、快递这些换成
+ * 底部四个标签（首页、经营、社区、我的），二级页从右边推进来。居民端的相册、绘画、报修、快递这些换成
  * 商户用的 AI 营销、接单、接单分析、经营报告、销售数据。pages/ 目录登记的页面（nav.ts）放进二级页。
  */
 
 const POLL_MS = 15_000;
 
-/** 来了新的待接单：弹一句、手机震一下（第一次读到的不算） */
+/** 叮一声：用 Web Audio 现做，不带音频文件；浏览器没开声音权限（还没点过页面）时静默失败 */
+function ding() {
+  try {
+    const ctx = new AudioContext();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.frequency.value = 880;
+    g.gain.setValueAtTime(0.25, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+    o.connect(g).connect(ctx.destination);
+    o.start();
+    o.stop(ctx.currentTime + 0.6);
+    o.onended = () => ctx.close();
+  } catch {
+    // 没有 Web Audio 的浏览器：只震动、弹字
+  }
+}
+
+/** 来了新的待接单：弹一句、响一声、手机震一下（第一次读到的不算）。「设置 → 通知」关了新订单提醒就都不做 */
 function NewOrders({ board }: { board: Board | null }) {
   const toast = useToast();
+  const { me } = useSession();
+  const on = me.user.notify.orders;
   const seen = useRef<Set<number> | null>(null);
   useEffect(() => {
     if (!board) return;
     const fresh = board.orders.filter((o) => o.status === 'new');
     if (seen.current) {
       const added = fresh.filter((o) => !seen.current?.has(o.id));
-      if (added.length) {
+      if (added.length && on) {
         toast(added.length === 1 ? `来新订单了：${added[0].no}` : `来了 ${added.length} 个新订单`);
         navigator.vibrate?.(200);
+        ding();
       }
     }
     seen.current = new Set(board.orders.map((o) => o.id));
-  }, [board, toast]);
+  }, [board, toast, on]);
   return null;
 }
 
@@ -113,7 +134,16 @@ export default function Shell() {
   const [board, setBoard] = useState<Board | null>(null);
   const [boardError, setBoardError] = useState('');
   const [settings, setSettings] = useState(false);
-  const [skills, setSkills] = useState(loadSkills);
+  const [menu, setMenu] = useState<MenuState>(null);
+  // 服务菜单（D-139）：运营端按小区下发，没读出来不当成全开，页面上说原因、能重试
+  const reloadMenu = useCallback(() => {
+    setMenu(null);
+    getMenu().then(
+      (m) => setMenu({ off: offKeys(m) }),
+      (e: unknown) => setMenu({ error: e instanceof ApiError ? e.message : String(e) }),
+    );
+  }, []);
+  useEffect(reloadMenu, [reloadMenu]);
 
   // 今天的订单：打开时读一次，之后每 15 秒、切回这个页面时再读，居民新下的单不用刷新就能看到；读不出来在页面上显示原因
   const load = useCallback(
@@ -138,13 +168,6 @@ export default function Shell() {
     };
   }, [load]);
 
-  const setSkill = useCallback((id: SkillId, on: boolean) => {
-    setSkills((old) => {
-      const next = { ...old, [id]: on };
-      saveSkills(next);
-      return next;
-    });
-  }, []);
   const act = useCallback(
     async (order: ShopOrder, action: OrderAction, reason = '') => {
       const next = await actOrder(order.id, action, reason);
@@ -163,11 +186,11 @@ export default function Shell() {
       board,
       boardError,
       act,
-      skills,
-      setSkill,
+      menu,
+      reloadMenu,
       openSettings: () => setSettings(true),
     }),
-    [me, shop, owner, board, boardError, act, skills, setSkill],
+    [me, shop, owner, board, boardError, act, menu, reloadMenu],
   );
 
   return (

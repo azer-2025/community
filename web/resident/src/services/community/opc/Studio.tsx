@@ -1,17 +1,18 @@
 import { BadgeCheck, CalendarDays, Clock3, MessageSquarePlus, PencilLine, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ErrorState, Loading, NavBar } from '../../../components';
+import { ErrorState, NavBar, Sk, Skeleton, SkText } from '../../../components';
 import { getStudio, type MyStudio, type Studio as StudioT } from '../opc-api';
 import { Avatar } from '../ui';
-import { lookOf, tint } from './look';
+import { lookOf, PinnedMark, tint } from './look';
 import { OPC } from './Pane';
 
 type Shown = (StudioT & { mine: false }) | (MyStudio & { mine: true });
 
 /**
- * 主理人主页：领域色的头图、工作室名、主理人、完成需求、入驻天数、简介、服务和价格。
- * 邻居点「找 TA 做」发一条需求（标题带上工作室名和服务），主理人来接；自己的主页能看审核状态、去改。
+ * 手艺人主页：分类色的头图、招牌名、手艺人、帮过几次、有空的时间、简介、会做的活和价格；社区推荐的标「推荐」。
+ * 邻居点「找 TA 帮忙」发一条需求（标题带上招牌名和活儿），发出去后给手艺人发消息，他点「我来接」就在私信里谈，
+ * 双方都看不到手机号（D-140）。自己的主页能看审核状态、去改。
  */
 export default function Studio() {
   const id = Number(useParams().id);
@@ -27,22 +28,16 @@ export default function Studio() {
   if (error)
     return (
       <div className="r-page op-page">
-        <NavBar title="主理人" />
+        <NavBar title="手艺人" />
         <ErrorState message={error} onRetry={load} />
       </div>
     );
-  if (!s)
-    return (
-      <div className="r-page op-page">
-        <NavBar title="主理人" />
-        <Loading />
-      </div>
-    );
+  if (!s) return <StudioSkeleton />;
 
   const { icon: Icon, color } = lookOf(s.field);
   const ask = (service?: string) => {
-    const title = service ? `找「${s.name}」做${service}` : `找「${s.name}」帮个忙`;
-    nav(`/s/community/new?kind=help&title=${encodeURIComponent(title)}`);
+    const title = service ? `找「${s.name}」：${service}` : `找「${s.name}」帮个忙`;
+    nav(`/s/community/new?kind=help&help_kind=errand&studio=${s.id}&title=${encodeURIComponent(title)}`);
   };
   return (
     <div className="r-page op-page op-detail" style={tint(color)}>
@@ -54,12 +49,13 @@ export default function Studio() {
             <Icon size={13} strokeWidth={2.2} />
             {s.field_name}
           </span>
+          {s.pinned && <PinnedMark />}
         </header>
         <section className="op-card op-id">
           <Avatar person={s.owner} size={64} />
           <h1>{s.name}</h1>
           <p>
-            主理人 {s.owner.nickname} · {s.owner.where}
+            {s.owner.nickname} · {s.owner.where}
           </p>
           {s.tags.length > 0 && (
             <div className="op-tags center">
@@ -71,15 +67,15 @@ export default function Studio() {
           <div className="op-id-stats">
             <div>
               <b>{s.done}</b>
-              <span>完成需求</span>
+              <span>帮过邻居</span>
             </div>
             <div>
               <b>{s.days || '–'}</b>
-              <span>入驻天数</span>
+              <span>上线天数</span>
             </div>
             <div>
               <b>{s.services.length}</b>
-              <span>项服务</span>
+              <span>样拿手活</span>
             </div>
           </div>
         </section>
@@ -87,12 +83,18 @@ export default function Studio() {
         {s.mine && <MineBanner s={s} onEdit={() => nav(`${OPC}/join`)} />}
 
         <section className="op-card">
-          <h2 className="op-h">关于工作室</h2>
+          <h2 className="op-h">关于我</h2>
           <p className="op-intro">{s.intro}</p>
+          {s.available && (
+            <p className="op-when">
+              <Clock3 size={15} />
+              有空的时间：{s.available}
+            </p>
+          )}
         </section>
 
         <section className="op-card">
-          <h2 className="op-h">能做的服务</h2>
+          <h2 className="op-h">会做的活</h2>
           <ul className="op-services">
             {s.services.map((sv) => (
               <li key={sv.name}>
@@ -102,20 +104,19 @@ export default function Studio() {
                 </div>
                 {!s.mine && (
                   <button className="op-chip-btn" onClick={() => ask(sv.name)}>
-                    找 TA 做
+                    找 TA
                   </button>
                 )}
               </li>
             ))}
           </ul>
         </section>
-        <p className="op-note">先发需求、私信谈好，钱线下结。平台不经手，也不显示双方手机号。</p>
+        <p className="op-note">发了需求会告诉 TA，在平台私信里谈好，钱线下结。平台不经手，也不显示双方手机号。</p>
       </div>
       {!s.mine && (
         <div className="op-bar">
           <button className="op-primary" onClick={() => ask()}>
-            <MessageSquarePlus size={19} />
-            发需求给 TA
+            <MessageSquarePlus size={19} />找 TA 帮忙
           </button>
         </div>
       )}
@@ -125,7 +126,7 @@ export default function Studio() {
 
 function MineBanner({ s, onEdit }: { s: MyStudio; onEdit: () => void }) {
   const look = {
-    approved: { icon: BadgeCheck, text: '已入驻，邻居能看到你的主页' },
+    approved: { icon: BadgeCheck, text: '已上线，邻居能看到你的主页' },
     pending: { icon: Clock3, text: '审核中，社区运营看过后会发消息给你' },
     rejected: { icon: XCircle, text: `没通过：${s.reject_reason}` },
   }[s.status];
@@ -144,5 +145,59 @@ function MineBanner({ s, onEdit }: { s: MyStudio; onEdit: () => void }) {
         </small>
       )}
     </section>
+  );
+}
+
+/** 手艺人主页的骨架：头图色带（分类没回来先是浅灰）、压在头图上的身份卡（头像、招牌名、昵称楼栋、标签、三个数字）、
+ * 「关于我」两行简介、「会做的活」三行（活儿名 + 价格 + 「找 TA」）、最底一段说明；底栏「找 TA 帮忙」先占着位置 */
+function StudioSkeleton() {
+  return (
+    <div className="r-page op-page op-detail">
+      <NavBar title="手艺人" />
+      <Skeleton className="r-scroll op-skel">
+        <header className="op-cover sk-cover">
+          <Sk w={80} h={24} style={{ background: 'rgba(255,255,255,0.7)' }} />
+        </header>
+        <section className="op-card op-id">
+          <Sk w={64} h={64} className="sk-av" />
+          <Sk w={150} h={22} style={{ marginTop: 17 }} />
+          <Sk w={120} h={13} style={{ marginTop: 12 }} />
+          <div className="op-tags center" style={{ marginTop: 13 }}>
+            <Sk w={64} h={24} r={8} />
+            <Sk w={76} h={24} r={8} />
+          </div>
+          <div className="op-id-stats">
+            {[0, 1, 2].map((i) => (
+              <div key={i} style={{ alignItems: 'center', gap: 2 }}>
+                <Sk w={28} h={22} r={6} style={{ margin: '3px 0' }} />
+                <Sk w={48} h={11} style={{ margin: '3px 0' }} />
+              </div>
+            ))}
+          </div>
+        </section>
+        <section className="op-card">
+          <h2 className="op-h">关于我</h2>
+          <SkText widths={['96%', '64%']} size={15} gap={11} style={{ marginTop: 16 }} />
+        </section>
+        <section className="op-card">
+          <h2 className="op-h">会做的活</h2>
+          <ul className="op-services">
+            {[0, 1, 2].map((i) => (
+              <li key={i}>
+                <div>
+                  <Sk w={[110, 80, 96][i]} h={16} style={{ margin: '3px 0' }} />
+                  <Sk w={54} h={13} style={{ margin: '3.5px 0' }} />
+                </div>
+                <Sk w={58} h={32} />
+              </li>
+            ))}
+          </ul>
+        </section>
+        <SkText widths={['90%', '60%']} size={11} gap={8} style={{ margin: '16px 24px 0' }} />
+      </Skeleton>
+      <div className="op-bar">
+        <Sk w="100%" h={50} />
+      </div>
+    </div>
   );
 }

@@ -1,7 +1,7 @@
 import { ChevronDown, PartyPopper, SendHorizontal, Shapes, ThumbsUp } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useToast } from '../../../components';
 import { chat, getQuestion, markMastered, type StudyQ, similar, type Turn } from '../api';
 import { isLocked, TimeLeft, useClock } from '../clock';
 
@@ -72,7 +72,7 @@ export default function Chat() {
   }, [turns, thinking, solved, more]);
 
   if (error) return <ErrorState message={error} />;
-  if (!q) return <Loading variant="spinner" />;
+  if (!q) return <ChatSkeleton />;
 
   const makeMore = async () => {
     setMaking(true);
@@ -200,6 +200,52 @@ export default function Chat() {
             disabled={!text.trim() || thinking}
             onClick={() => send(text.trim())}
           >
+            <SendHorizontal size={20} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** 讲题对话的骨架：收起的题目卡（一行）、孩子和成长伙伴一来一回的气泡，底下的快捷说法和输入框照常显示（还不能点）。 */
+function ChatSkeleton() {
+  return (
+    <div className="r-page st-chat">
+      <NavBar title="一起想一想" right={<TimeLeft />} />
+      <Skeleton className="r-scroll">
+        <div className="st-qcard st-sk-qcard">
+          <Sk w={52} h={22} className="st-sk-white" />
+          <Sk w="70%" h={17} className="st-sk-white" style={{ marginTop: 3 }} />
+        </div>
+        <div className="st-bubbles">
+          <div className="st-bubble child">
+            <Sk w="44%" h={48} r="18px 18px 6px 18px" className="st-sk-blue" />
+          </div>
+          <div className="st-bubble buddy">
+            <Sk w={32} h={32} className="st-sk-buddy" />
+            <Sk w="68%" h={77} r="18px 18px 18px 6px" className="st-sk-card" />
+          </div>
+          <div className="st-bubble child">
+            <Sk w="22%" h={48} r="18px 18px 6px 18px" className="st-sk-blue" />
+          </div>
+          <div className="st-bubble buddy">
+            <Sk w={32} h={32} className="st-sk-buddy" />
+            <Sk w="68%" h={106} r="18px 18px 18px 6px" className="st-sk-card" />
+          </div>
+        </div>
+      </Skeleton>
+      <div className="st-inputbar">
+        <div className="st-quick">
+          {QUICK.map((w) => (
+            <button type="button" key={w} disabled>
+              {w}
+            </button>
+          ))}
+        </div>
+        <div className="st-compose">
+          <input className="st-input" placeholder="说说你是怎么想的…" aria-label="说点什么" disabled />
+          <button type="button" className="st-send" aria-label="发送" disabled>
             <SendHorizontal size={20} />
           </button>
         </div>

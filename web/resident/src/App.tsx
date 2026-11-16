@@ -1,8 +1,9 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { PageLoading, ToastHost } from './components';
+import { ToastHost } from './components';
 import DemoSkeleton from './demo/Skeleton';
 import { SERVICES } from './services';
+import { DrawerProvider } from './shell/drawer/Drawer';
 import ServiceHost from './shell/ServiceHost';
 import { NotForKids, SessionProvider, useSession } from './shell/session';
 
@@ -21,40 +22,42 @@ function Landing() {
 }
 
 /**
- * 路由（docs/frontend.md 第 4 节）。首页、管家、服务、技能、社区、我的都在 /demo/*（src/demo/）；
+ * 路由（docs/frontend.md 第 4 节）。首页（管家）、服务、社区、我的都在 /demo/*（src/demo/）；
  * 各服务由 services.ts 自动生成 /s/<目录名>/，新加服务不改本文件，入口加在 demo/ui.tsx 的 SERVICE_GROUPS。
  */
 export default function App() {
   return (
     <SessionProvider>
       <ToastHost>
-        <Routes>
-          <Route index element={<Landing />} />
-          {SERVICES.map((s) => (
-            <Route key={s.dir} path={`s/${s.dir}/*`} element={<ServiceHost service={s} />} />
-          ))}
-          <Route
-            path="demo/*"
-            element={
-              <NotForKids>
-                <Suspense fallback={<DemoSkeleton />}>
-                  <Demo />
-                </Suspense>
-              </NotForKids>
-            }
-          />
-          {UiKit && (
+        <DrawerProvider>
+          <Routes>
+            <Route index element={<Landing />} />
+            {SERVICES.map((s) => (
+              <Route key={s.dir} path={`s/${s.dir}/*`} element={<ServiceHost service={s} />} />
+            ))}
             <Route
-              path="ui"
+              path="demo/*"
               element={
-                <Suspense fallback={<PageLoading />}>
-                  <UiKit />
-                </Suspense>
+                <NotForKids>
+                  <Suspense fallback={<DemoSkeleton />}>
+                    <Demo />
+                  </Suspense>
+                </NotForKids>
               }
             />
-          )}
-          <Route path="*" element={<Landing />} />
-        </Routes>
+            {UiKit && (
+              <Route
+                path="ui"
+                element={
+                  <Suspense fallback={null}>
+                    <UiKit />
+                  </Suspense>
+                }
+              />
+            )}
+            <Route path="*" element={<Landing />} />
+          </Routes>
+        </DrawerProvider>
       </ToastHost>
     </SessionProvider>
   );

@@ -23,7 +23,7 @@
 ```
 web/resident/src/
   main.tsx、App.tsx      入口、登录与绑定跳转（没绑定房屋先跳绑定页，D-015）
-  demo/                  居民首页 /r/demo/：管家对话、服务、技能、社区、我的（D-123）
+  demo/                  居民首页 /r/demo/：管家对话、服务、社区、我的（D-123、D-139）
   shell/                 服务挂载、儿童模式会话
   services.ts            收集全部服务的 manifest，生成 /s/<目录>/ 路由
   api/client.ts          请求方法 api()、居民令牌、401 重新授权

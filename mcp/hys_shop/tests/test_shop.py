@@ -6,6 +6,7 @@
 
 from collections.abc import Iterator
 
+import httpx
 import pytest
 from sqlalchemy import select
 
@@ -17,6 +18,34 @@ from hys_shop.server import server
 pytestmark = pytest.mark.anyio
 
 OWNER_ONLY = ("product_ranking", "restock_advice", "staffing_advice")
+# 运营端「服务分发」停发的商户端服务（D-139）：中台调工具前问运营端，这里假一个运营端，默认全开
+MENU_OFF: set[str] = set()
+MERCHANT_KEYS = (
+    "marketing",
+    "coupons",
+    "orders",
+    "reviews",
+    "booking",
+    "analysis",
+    "biz_report",
+    "restock",
+    "staffing",
+)
+
+
+@pytest.fixture(autouse=True)
+def operator_menu(backend, monkeypatch):
+    from app.services import operator
+
+    def fake(request: httpx.Request) -> httpx.Response:
+        if request.url.path != "/api/open/menu":
+            raise httpx.ConnectError("测试里没有运营端", request=request)
+        items = [{"key": k, "on": k not in MENU_OFF} for k in MERCHANT_KEYS]
+        return httpx.Response(200, json={"app": "merchant", "community": "澍园小区", "items": items})
+
+    monkeypatch.setattr(operator, "TRANSPORT", httpx.MockTransport(fake))
+    yield
+    MENU_OFF.clear()
 
 
 def account(backend, phone: str):
@@ -205,3 +234,43 @@ async def test_eval_tools_same_as_real(backend):
 
     fake = shop_eval.server_for({}, shop_eval.load_data(), [])
     assert await schemas(fake) == await schemas(server)
+
+
+async def test_coupons_booking_and_menu(backend, monkeypatch):
+    """D-225：优惠券、今天的预约排号，店长、店员都能查（店员只有自己门店的）；运营端停发了就 forbidden（D-139）。"""
+    owner, clerk = account(backend, "13900000201"), account(backend, "13900000202")
+    coupons = assert_ok(await call(server, "list_coupons", identity=who(owner)))
+    assert "items" in coupons and all("total" in c and "claimed" in c for c in coupons["items"])
+    mine = assert_ok(await call(server, "list_coupons", identity=who(clerk)))
+    assert all(c["store_id"] in (None, clerk.store_id) for c in mine["items"])
+    booking = assert_ok(await call(server, "booking_today", identity=who(owner)))
+    assert len(booking["stores"]) == 2 and {"setting", "queue", "bookings"} <= set(booking["stores"][0])
+    only = assert_ok(await call(server, "booking_today", identity=who(clerk)))
+    assert [s["store_id"] for s in only["stores"]] == [clerk.store_id]
+
+    MENU_OFF.update({"coupons", "booking", "orders"})
+    for tool in ("list_coupons", "booking_today", "today_orders"):
+        got = assert_error(await call(server, tool, identity=who(owner)), "forbidden")
+        assert got["message"] == "这个功能社区还没开通"
+    assert_ok(await call(server, "sales_summary", identity=who(owner)))  # 别的照常
+
+    from app.services import operator
+
+    def down(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("连不上", request=request)
+
+    monkeypatch.setattr(operator, "TRANSPORT", httpx.MockTransport(down))
+    assert_error(await call(server, "list_reviews", identity=who(owner)), "unavailable")  # 运营端连不上不当成全开
+
+
+async def test_today_orders_by_store(backend):
+    """D-225：今天的订单能按门店查；两家门店的单数加起来等于全部门店的，不拿合计说成一家的。"""
+    owner = account(backend, "13900000201")
+    whole = assert_ok(await call(server, "today_orders", identity=who(owner)))
+    parts = [
+        assert_ok(await call(server, "today_orders", {"store_id": s.id}, identity=who(owner)))
+        for s in owner.merchant.stores
+    ]
+    assert sum(p["stats"]["orders"] for p in parts) == whole["stats"]["orders"]
+    other = account(backend, "13900000101").merchant.stores[0].id
+    assert_error(await call(server, "today_orders", {"store_id": other}, identity=who(owner)), "not_found")

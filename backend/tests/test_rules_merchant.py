@@ -21,6 +21,8 @@ def test_review():
     table = {row[0]: (row[1], tuple(row[2].split("、")), row[3], YES[row[4]]) for row in DOC.table("后台审核")}
     assert table == rules.REVIEW
     assert f"原因不超过 {rules.REASON_MAX} 字" in DOC.section("后台审核")
+    names = "、".join(rules.REVIEW[a][0] for a in rules.NEEDS_LICENSE)
+    assert f"{names}前商户要先上传营业执照照片" in DOC.section("后台审核")
 
 
 def test_categories():
@@ -60,3 +62,7 @@ def test_log_covers_actions():
 
     assert {f"order_{k}" for k in shop.MERCHANT_ACTIONS} <= set(rules.LOG_ACTIONS)
     assert {f"content_{k}" for k in marketing.ACTIONS} <= set(rules.LOG_ACTIONS)
+
+
+def test_notify():
+    assert {row[0]: (row[1], row[2], row[3]) for row in DOC.table("通知")} == rules.NOTIFY

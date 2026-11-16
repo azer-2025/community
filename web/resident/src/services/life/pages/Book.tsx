@@ -1,7 +1,7 @@
 import { CalendarCheck, Scale } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import type { Payment } from '../../../pay/api';
 import { PaySheet } from '../../../pay/PaySheet';
 import { book, getDays, getServices, getSlots, type LifeOrder, minutesText, rmb } from '../api';
@@ -17,6 +17,52 @@ function pickFrom(at: string | null): { day: string; hour: number } | null {
   if (!at) return null;
   const m = at.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}):00/);
   return m ? { day: m[1], hour: Number(m[2]) } : null;
+}
+
+/** 这一天的钟点还没回来：四列钟点格（几点、剩几位） */
+function HoursSkeleton() {
+  return (
+    <Skeleton className="lf-hours">
+      {Array.from({ length: 12 }, (_, k) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位格，顺序不变
+        <Sk key={k} w="100%" h={54} r={12} />
+      ))}
+    </Skeleton>
+  );
+}
+
+/** 服务和可约日子还没回来：服务头卡（图标、服务名、品类·时长、价格）、口碑入口、「哪天上门」一排日子、「几点上门」钟点格 */
+function BookSkeleton() {
+  return (
+    <Skeleton>
+      <div className="r-card lf-head">
+        <Sk w={52} h={52} r={12} />
+        <span className="lf-t">
+          <Sk w="62%" h={17} r={6} style={{ margin: '3px 0' }} />
+          <Sk w="50%" h={13} r={5} style={{ margin: '2px 0' }} />
+        </span>
+        <span className="lf-p">
+          <Sk w={34} h={12} r={4} style={{ marginBottom: 4 }} />
+          <Sk w={64} h={26} r={7} />
+        </span>
+      </div>
+      <Sk h={42} r={12} className="lf-sk-entry" />
+      <div className="lf-st">哪天上门</div>
+      <div className="lf-days">
+        {Array.from({ length: 5 }, (_, k) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位格，顺序不变
+          <Sk key={k} w={64} h={58} r={12} />
+        ))}
+      </div>
+      <div className="lf-st">几点上门</div>
+      <div className="lf-hours">
+        {Array.from({ length: 12 }, (_, k) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位格，顺序不变
+          <Sk key={k} w="100%" h={54} r={12} />
+        ))}
+      </div>
+    </Skeleton>
+  );
 }
 
 /**
@@ -73,7 +119,7 @@ export default function Book() {
         {error ? (
           <ErrorState message={error} onRetry={reloadSlots} />
         ) : !catalog || !days ? (
-          <Loading />
+          <BookSkeleton />
         ) : !s ? (
           <ErrorState message={`没有「${service}」这项服务`} />
         ) : !s.available ? (
@@ -120,7 +166,7 @@ export default function Book() {
             </div>
             <div className="lf-st">几点上门</div>
             {!slots ? (
-              <Loading />
+              <HoursSkeleton />
             ) : (
               <div className="lf-hours" key={day}>
                 {slots.slots.map((x) => (

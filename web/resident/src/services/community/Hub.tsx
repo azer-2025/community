@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ErrorState } from '../../components';
+import { ErrorState, Sk, Skeleton, SkText } from '../../components';
 import { yuan } from '../../pay/api';
 import {
   ago,
@@ -33,27 +33,43 @@ import {
   react,
   type ShopCard,
 } from './api';
-import { OpcPane } from './opc/Pane';
-import { Chips, Masonry, NoteCard, Stars, useEndReached, usePaged } from './ui';
+import { HelpPane, HelpPaneSkeleton } from './opc/Needs';
+import { ProsPane } from './opc/Pane';
+import { Chips, coverRatio, Masonry, NoteCard, Stars, useEndReached, usePaged } from './ui';
 
 export const ROOT = '/s/community';
 const TABS = [
   ['notes', '帖子'],
-  ['opc', '社区OPC'],
+  ['help', '找人帮忙'],
+  ['pros', '接单赚钱'],
   ['nearby', '附近'],
 ] as const;
-type Tab = (typeof TABS)[number][0];
-const LAST_TAB = 'hys-community-tab';
+export type Tab = (typeof TABS)[number][0];
+const ALL: readonly Tab[] = TABS.map(([k]) => k);
 
 /**
- * 社区三个入口（D-118）：帖子（照小红书，双列瀑布流）、社区OPC（需求和一人公司主理人，D-124）、附近（照大众点评）。
- * 三栏左右滑切换（原生横向滚动 + 吸附，跟手），标签下面的横条跟着滑。每栏自己上下滚，切回来位置还在。
+ * 社区入口（D-118、D-140、D-141）：帖子（照小红书，双列瀑布流）、找人帮忙（需求广场）、接单赚钱（社区手艺人）、附近（照大众点评）。
+ * 独立页 /s/community/ 四个都摆；演示页底部菜单拆成两格：「社区」只摆帖子、附近，「OPC」只摆找人帮忙、接单赚钱（tabs 传进来）。
+ * 几栏左右滑切换（原生横向滚动 + 吸附，跟手），标签下面的横条跟着滑。每栏自己上下滚，切回来位置还在。
  * banner：放在帖子栏最上面的东西（演示页传物业通知进来）。bottomGap：底下有标签栏时留出空间。
  */
-export function Hub({ title, banner, bottomGap = 0 }: { title?: ReactNode; banner?: ReactNode; bottomGap?: number }) {
+export function Hub({
+  title,
+  banner,
+  bottomGap = 0,
+  tabs = ALL,
+}: {
+  title?: ReactNode;
+  banner?: ReactNode;
+  bottomGap?: number;
+  tabs?: readonly Tab[];
+}) {
+  const shown = TABS.filter(([k]) => tabs.includes(k));
+  /** 每种组合各记各的上次停在哪一栏，社区页和 OPC 页互不影响 */
+  const lastKey = `hys-community-tab:${tabs.join(',')}`;
   const [tab, setTab] = useState<Tab>(() => {
-    const last = sessionStorage.getItem(LAST_TAB);
-    return TABS.find(([k]) => k === last)?.[0] ?? 'notes';
+    const last = sessionStorage.getItem(lastKey);
+    return shown.find(([k]) => k === last)?.[0] ?? shown[0][0];
   });
   const [meta, setMeta] = useState<Meta>();
   const [nmeta, setNmeta] = useState<NearbyMeta>();
@@ -75,35 +91,35 @@ export function Hub({ title, banner, bottomGap = 0 }: { title?: ReactNode; banne
   useEffect(load, [load]);
 
   // 打开时停在上次看的那一栏（不带动画）
-  const initial = useRef(tab);
+  const initial = useRef(shown.findIndex(([k]) => k === tab));
   useEffect(() => {
     const el = track.current;
-    if (el) el.scrollLeft = TABS.findIndex(([k]) => k === initial.current) * el.clientWidth;
+    if (el) el.scrollLeft = initial.current * el.clientWidth;
   }, []);
 
   const onScroll = () => {
     const el = track.current;
     if (!el || !bar.current) return;
-    const p = el.scrollLeft / el.clientWidth; // 0～2，滑到一半就是 0.5
+    const p = el.scrollLeft / el.clientWidth; // 0～栏数-1，滑到一半就是 0.5
     bar.current.style.transform = `translateX(${p * 100}%)`;
-    const k = TABS[Math.round(p)][0];
+    const k = shown[Math.round(p)][0];
     if (k !== tab) {
       setTab(k);
-      sessionStorage.setItem(LAST_TAB, k);
+      sessionStorage.setItem(lastKey, k);
     }
   };
   const go = (k: Tab) => {
     const el = track.current;
-    if (el) el.scrollTo({ left: TABS.findIndex(([x]) => x === k) * el.clientWidth, behavior: 'smooth' });
+    if (el) el.scrollTo({ left: shown.findIndex(([x]) => x === k) * el.clientWidth, behavior: 'smooth' });
   };
 
   const unread = meta?.me.unread ?? 0;
   return (
-    <div className="cm-hub" style={{ '--gap-b': `${bottomGap}px` } as React.CSSProperties}>
+    <div className="cm-hub" style={{ '--gap-b': `${bottomGap}px`, '--tabs': shown.length } as React.CSSProperties}>
       <header className="cm-hub-top">
         {title}
         <nav className="cm-tabs" aria-label="社区">
-          {TABS.map(([k, label]) => (
+          {shown.map(([k, label]) => (
             <button key={k} className={k === tab ? 'on' : ''} aria-current={k === tab} onClick={() => go(k)}>
               {label}
             </button>
@@ -121,24 +137,31 @@ export function Hub({ title, banner, bottomGap = 0 }: { title?: ReactNode; banne
         <ErrorState message={error} onRetry={load} />
       ) : (
         <div className="cm-track" ref={track} onScroll={onScroll}>
-          <section className="cm-pane" aria-label="帖子">
-            {meta && <Notes meta={meta} banner={banner} />}
-          </section>
-          <section className="cm-pane" aria-label="社区OPC">
-            {meta && <OpcPane meta={meta} />}
-          </section>
-          <section className="cm-pane" aria-label="附近">
-            {nmeta && <Nearby meta={nmeta} />}
-          </section>
+          {shown.map(([k, label]) => (
+            <section key={k} className="cm-pane" aria-label={label}>
+              {k === 'notes' &&
+                (meta ? (
+                  <Notes meta={meta} banner={banner} />
+                ) : (
+                  <>
+                    {banner}
+                    <NotesSkeleton />
+                  </>
+                ))}
+              {k === 'help' && (meta ? <HelpPane meta={meta} /> : <HelpPaneSkeleton />)}
+              {k === 'pros' && <ProsPane />}
+              {k === 'nearby' && (nmeta ? <Nearby meta={nmeta} /> : <NearbySkeleton />)}
+            </section>
+          ))}
         </div>
       )}
-      {tab !== 'nearby' && (
+      {(tab === 'notes' || tab === 'help') && (
         <button
-          className={`cm-fab${tab === 'opc' ? ' help' : ''}`}
-          onClick={() => nav(`${ROOT}/new?kind=${tab === 'opc' ? 'help' : 'note'}`)}
+          className={`cm-fab${tab === 'help' ? ' help' : ''}`}
+          onClick={() => nav(`${ROOT}/new?kind=${tab === 'help' ? 'help' : 'note'}`)}
         >
-          {tab === 'opc' ? <HandHeart size={20} /> : <Plus size={22} strokeWidth={2.4} />}
-          <span>{tab === 'opc' ? '发需求' : '发帖'}</span>
+          {tab === 'help' ? <HandHeart size={20} /> : <Plus size={22} strokeWidth={2.4} />}
+          <span>{tab === 'help' ? '发需求' : '发帖'}</span>
         </button>
       )}
     </div>
@@ -179,7 +202,15 @@ function Notes({ meta, banner }: { meta: Meta; banner?: ReactNode }) {
         <Masonry
           items={items}
           render={(c, i) => (
-            <NoteCard key={c.id} c={c} i={i} onOpen={() => nav(`${ROOT}/post/${c.id}`)} onLike={() => like(c)} />
+            <NoteCard
+              key={c.id}
+              c={c}
+              i={i}
+              onOpen={() =>
+                nav(`${ROOT}/post/${c.id}`, { state: { kind: 'note', ratio: c.cover ? coverRatio(c) : 0 } })
+              }
+              onLike={() => like(c)}
+            />
           )}
         />
       )}
@@ -190,18 +221,119 @@ function Notes({ meta, banner }: { meta: Meta; banner?: ReactNode }) {
   );
 }
 
+/** 瀑布流的骨架：两列帖子卡（.cm-note），封面高低错开，下面两行标题、头像昵称和赞 */
 function MasonrySkeleton() {
   return (
-    <div className="cm-mason sk">
-      {[0, 1].map((k) => (
+    <Skeleton>
+      <MasonryBlocks />
+    </Skeleton>
+  );
+}
+
+function MasonryBlocks() {
+  const cols = [
+    [1.25, 0.9, 1.1],
+    [0.95, 1.3, 0.8],
+  ];
+  return (
+    <div className="cm-mason">
+      {cols.map((col, k) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: 两列固定
         <div key={k}>
-          {[1.25, 0.9, 1.1].map((r, i) => (
+          {col.map((r, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: 占位
-            <i key={i} className="sk" style={{ aspectRatio: `1 / ${k ? 2.2 - r : r}` }} />
+            <div key={i} className="cm-note">
+              <Sk w="100%" r={0} className="cm-img-sk" style={{ aspectRatio: `1 / ${r}`, height: 'auto' }} />
+              <SkText
+                widths={['88%', (i + k) % 2 ? '52%' : '64%']}
+                size={13}
+                gap={7}
+                style={{ margin: '10px 10px 0' }}
+              />
+              <footer>
+                <Sk w={18} h={18} />
+                <Sk w={56} h={11} />
+                <span style={{ flex: 1 }} />
+                <Sk w={26} h={11} />
+              </footer>
+            </div>
           ))}
         </div>
       ))}
     </div>
+  );
+}
+
+/** 帖子栏的骨架（分类表还没回来时）：话题条 + 瀑布流 */
+function NotesSkeleton() {
+  return (
+    <Skeleton>
+      <div className="cm-chips cm-topics">
+        {[44, 44, 44, 44, 44, 44].map((w, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位条
+          <Sk key={i} w={w + (i % 3) * 8} h={30} />
+        ))}
+      </div>
+      <MasonryBlocks />
+    </Skeleton>
+  );
+}
+
+/** 店铺卡片的骨架：和 .cm-shop 一样左图右字——店名、星级人均、类别地标距离、两个标签 */
+function ShopCardsSkeleton() {
+  return (
+    <Skeleton className="cm-shops">
+      <ShopBlocks />
+    </Skeleton>
+  );
+}
+
+function ShopBlocks() {
+  return (
+    <>
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className="cm-shop cm-shop-skel">
+          <Sk w={92} h={92} r={10} />
+          <div className="cm-shop-tx" style={{ gap: 9, paddingTop: 2 }}>
+            <Sk w={i % 2 ? '52%' : '66%'} h={16} />
+            <Sk w="74%" h={12} />
+            <Sk w="88%" h={12} />
+            <span style={{ display: 'flex', gap: 6 }}>
+              <Sk w={52} h={18} r={5} />
+              <Sk w={64} h={18} r={5} />
+            </span>
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** 附近栏的骨架（分类表还没回来时）：搜索框是真的样子，下面九个分类格 + 「全部」、排序条、店铺卡片 */
+function NearbySkeleton() {
+  return (
+    <Skeleton>
+      <div className="cm-search">
+        <Search size={16} />
+        <span style={{ fontSize: 15 }}>搜店名、吃的、修东西…</span>
+      </div>
+      <div className="cm-cats">
+        {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
+          <span key={i} className="cm-cat-skel">
+            <Sk w={42} h={42} r={14} />
+            <Sk w={36} h={11} />
+          </span>
+        ))}
+      </div>
+      <div className="cm-sorts">
+        <Sk w={56} h={14} />
+        <Sk w={56} h={14} />
+        <Sk w={56} h={14} />
+      </div>
+      <div className="cm-shops">
+        <ShopBlocks />
+      </div>
+    </Skeleton>
   );
 }
 
@@ -288,13 +420,7 @@ function Nearby({ meta }: { meta: NearbyMeta }) {
         </span>
       </div>
       {error && <ErrorState message={error} onRetry={load} />}
-      {!shops && !error && (
-        <div className="cm-shops">
-          {[0, 1, 2, 3].map((i) => (
-            <i key={i} className="sk cm-shop-sk" />
-          ))}
-        </div>
-      )}
+      {!shops && !error && <ShopCardsSkeleton />}
       {shops?.length === 0 && <p className="cm-empty">附近没找到，换个词试试</p>}
       <div className="cm-shops">
         {shops?.map((s, i) => (

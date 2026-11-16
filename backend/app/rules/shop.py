@@ -37,7 +37,28 @@ ORDER_NOTE_MAX = 60  # 备注字数
 CANCEL_REASON_MAX = 60  # 取消原因字数
 
 # 销售数据来源：导入的三种格式 + 商户端手工录入（B5-51）
-SOURCES = {**FORMATS, "manual": "手工录入"}
+# 收款流水（docs/rules/shop.md「收款流水」）：第三方平台导出的一笔一行的账单。没有商品，只按天算营业额、笔数，
+# 按小时算单数（排班建议用）。各平台还没开放接口，商户在「技能」里开了这个平台，就从平台后台导出账单上传。
+LEDGERS = {"eleme": "饿了么", "pay": "收钱码账单"}
+# 流水字段 → (名称, 必填, {格式: 文件里可能的列名})
+LEDGER_FIELDS = {
+    "time": ("时间", True, {"eleme": ("下单时间",), "pay": ("交易时间", "交易创建时间", "付款时间")}),
+    "amount": (
+        "金额",
+        True,
+        {
+            "eleme": ("商家实收", "实收金额", "顾客实付", "订单金额"),
+            "pay": ("金额(元)", "金额（元）", "金额", "订单金额"),
+        },
+    ),
+    "direction": ("收/支", False, {"pay": ("收/支",)}),
+    "status": ("状态", False, {"eleme": ("订单状态",), "pay": ("当前状态", "交易状态")}),
+}
+LEDGER_HEADER_ROWS = 30  # 微信、支付宝的账单表头上面有十几行说明：在前 30 行里找
+LEDGER_INCOME = "收入"  # 有「收/支」列的只算这一种
+LEDGER_SKIP = ("退款", "关闭", "失败", "取消", "未支付", "无效")  # 状态里有这些字的不算
+
+SOURCES = {**FORMATS, **LEDGERS, "manual": "手工录入"}
 MANUAL_ITEMS_MAX = 30  # 手工录一天最多几种商品
 MANUAL_DAYS_BACK = 31  # 最多补录多少天以前的
 MANUAL_REVENUE_MAX = 1_000_000  # 一天营业额最多填多少元，防止多打几个 0
@@ -77,6 +98,15 @@ REVIEW_SOURCES = {
 # 和 AI 店长对话、店内通知（docs/rules/shop.md「AI 店长」，D-217）
 CHAT_KEEP_TURNS = 8  # 一段对话留最近几句商户的话（连同中间的工具调用和答复）
 NOTICE_MAX = 200  # 店内通知字数
+CHAT_PHOTO_MAX_MB = 10  # 发给 AI 店长的图片、拍的商品照片多大
+CHAT_IMAGE_NOTE_MAX = 800  # 看图模型说的「图里有什么」最多几个字（随这句话一起交给 AI 店长）
+VOICE_MAX_MB = 5  # 一段语音多大（手机录一分钟左右）
+FEEDBACK_REASONS = ("数不对", "没听懂我的话", "太啰嗦", "该做的没做", "其他")  # 点「回答不对」时选的原因
+FEEDBACK_TEXT_MAX = 200
+# 商户的反馈（docs/rules/shop.md「商户反馈」）：哪种 → 名称
+FEEDBACK_KINDS = {"answer": "AI 店长的答复", "app": "帮助与反馈"}
+APP_FEEDBACK_TAGS = ("用不明白", "出错了", "想要新功能", "投诉建议")  # 「帮助与反馈」里选的
+APP_FEEDBACK_MAX = 500
 
 # 商品管理（docs/rules/shop.md「商品管理」，D-218）
 PRODUCT_NAME_MAX = 40  # 商品名字数
@@ -112,7 +142,22 @@ BOOKING_ACTIONS = {
     "no_show": ("没来", ("booked",), "no_show"),
     "cancel": ("取消预约", ("booked",), "cancelled"),
 }
+BOOKING_ON_DAY = ("arrive", "no_show")  # 到了预约那天（或之后）才能点的操作
 BOOK_DAYS = 7  # 能约今天起几天（含今天）
 SLOT_MINUTES = (15, 30, 60)  # 预约一格多长可选
 SLOT_CAPACITY_MAX = 10  # 一格最多约几位
 BOOK_NOTE_MAX = 60  # 预约备注、商户取消原因的字数
+
+# 居民收到的消息（docs/rules/shop.md「居民收到的消息」，D-229）：商户那边办了跟居民有关的事，居民端「消息」里收到一条站内信
+# 事 → 什么时候发
+RESIDENT_NOTICES = {
+    "order_accept": "商户接单",
+    "order_ready": "商户点「备好了」：到店自提的是可以来取了，送货上门的是出发去送了",
+    "order_cancel": "商户取消订单，带上取消原因",
+    "queue_call": "商户叫到这个号",
+    "booking_cancel": "商户取消预约，带上取消原因",
+    "booking_today": "预约当天早上 08:00，提醒今天几点去哪家店",
+    "review_reply": "店长第一次回复居民的评价（线上下单、到店买单的都算；改回复不再发）",
+    "content_push": "商户推送营销内容，收到推送的居民同时收到一条",
+}
+BOOKING_REMIND_AT = "08:00"  # 预约当天几点提醒（北京时间）

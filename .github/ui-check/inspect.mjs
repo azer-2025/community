@@ -48,6 +48,18 @@ export function inspect({ mobile, edge }) {
       }
       return false;
     };
+    // 省略号截断、overflow 裁掉的那截看不见：文字框左右和每层裁剪的祖先取交集，只量露出来的部分
+    const shownSpan = (el, r) => {
+      let { left, right } = r;
+      for (let p = el; p && p !== document.body; p = p.parentElement) {
+        if (/(hidden|clip)/.test(getComputedStyle(p).overflowX)) {
+          const b = p.getBoundingClientRect();
+          left = Math.max(left, b.left);
+          right = Math.min(right, b.right);
+        }
+      }
+      return { left, right };
+    };
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     const hits = new Set();
     const range = document.createRange();
@@ -63,7 +75,8 @@ export function inspect({ mobile, edge }) {
       const cy = Math.min(Math.max(r.top + r.height / 2, 0), window.innerHeight - 1);
       const top = document.elementFromPoint(cx, cy);
       const shown = top && (n.parentElement.contains(top) || top.contains(n.parentElement));
-      if (shown && (r.left < edge || r.right > window.innerWidth - edge) && !inScroller(n.parentElement))
+      const span = shownSpan(n.parentElement, r);
+      if (shown && (span.left < edge || span.right > window.innerWidth - edge) && !inScroller(n.parentElement))
         hits.add(`「${n.textContent.trim().slice(0, 12)}」`);
     }
     if (hits.size) problems.push(`文字贴边（离屏幕边缘不到 ${edge}px）：${[...hits].slice(0, 5).join('、')}`);

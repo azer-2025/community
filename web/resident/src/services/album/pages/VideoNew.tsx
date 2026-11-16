@@ -1,7 +1,7 @@
 import { Check, Music } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, ErrorState, Loading, NavBar, useLoad } from '../../../components';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
 import { createVideo, getVideoOptions, type Photo, pickVideoPhotos } from '../api';
 
 const MUSIC_HINT: Record<string, string> = {
@@ -11,6 +11,62 @@ const MUSIC_HINT: Record<string, string> = {
   festive: '热闹、喜气',
   calm: '安安静静',
 };
+
+/** 挑出来的照片还没回来：3 列方格，不分月份，每格右上角一个勾 */
+function PickSkeleton() {
+  return (
+    <Skeleton>
+      <div className="album-grid album-pickgrid">
+        {Array.from({ length: 9 }, (_, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位格
+          <i key={i} className="sk album-sk-cell" aria-hidden />
+        ))}
+      </div>
+    </Skeleton>
+  );
+}
+
+/** 做回忆视频（选项还没回来）：小标题照常；年份胶囊、照片方格、标题输入框、两列配乐卡、底部按钮画成灰块 */
+function VideoNewSkeleton() {
+  return (
+    <>
+      <h3 className="album-sec">哪一年</h3>
+      <Skeleton>
+        <div className="album-chips">
+          {[0, 1].map((i) => (
+            <Sk key={i} w={76} h={60} r={14} />
+          ))}
+        </div>
+      </Skeleton>
+      <h3 className="album-sec album-sk-ln">
+        用这些照片
+        <Sk w={150} h={13} r={5} style={{ marginLeft: 8 }} />
+      </h3>
+      <PickSkeleton />
+      <h3 className="album-sec">标题</h3>
+      <Skeleton>
+        <div className="album-field">
+          <Sk w="52%" h={17} r={6} />
+          <Sk w={30} h={13} r={5} style={{ marginLeft: 'auto' }} />
+        </div>
+      </Skeleton>
+      <h3 className="album-sec">配乐</h3>
+      <Skeleton>
+        <div className="album-music">
+          {[0, 1, 2, 3].map((i) => (
+            <Sk key={i} w="100%" h={70} r={14} />
+          ))}
+        </div>
+      </Skeleton>
+      <p className="album-foot">配乐是社区自己合成的简单曲子，没有版权问题。</p>
+      <Skeleton>
+        <div className="album-submit">
+          <Sk w="100%" h={50} r={12} />
+        </div>
+      </Skeleton>
+    </>
+  );
+}
 
 /** 做回忆视频（A5-31）：选年份 → 中台挑好照片（点掉不要的）→ 标题、配乐 → 排队。 */
 export default function VideoNew() {
@@ -55,7 +111,9 @@ export default function VideoNew() {
     return (
       <div className="r-page">
         <NavBar title="做回忆视频" />
-        <Loading />
+        <div className="r-scroll">
+          <VideoNewSkeleton />
+        </div>
       </div>
     );
 
@@ -109,7 +167,7 @@ export default function VideoNew() {
               用这些照片<small>点一下去掉不要的，至少 {opts.photos_min} 张</small>
             </h3>
             {pickError && <ErrorState message={pickError} onRetry={() => setYear(year)} />}
-            {!photos && !pickError && <Loading variant="grid" />}
+            {!photos && !pickError && <PickSkeleton />}
             {photos && photos.length < opts.photos_min && (
               <p className="album-hint">
                 这一年只有 {photos.length} 张照片，至少要 {opts.photos_min} 张，换一年试试。
