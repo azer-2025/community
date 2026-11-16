@@ -5,7 +5,7 @@ import { Emoji, ErrorState, Sk, Skeleton, SkText } from '../../../components';
 import { ago, type Card, listPosts, type Meta } from '../api';
 import { listStudios, type Studio } from '../opc-api';
 import { Avatar, coverRatio, useEndReached, usePaged } from '../ui';
-import { lookOf } from './look';
+import { lookOf, StudioMark } from './look';
 import { OPC } from './Pane';
 
 const ROOT = '/s/community';
@@ -70,7 +70,7 @@ function AskHero({ children }: { children: ReactNode }) {
 const PROS_SHOWN = 8;
 
 /**
- * 附近能人：本小区审核通过的手艺人（推荐的排前面，接口已排好），横着滑的小卡片——头像右下角挂手艺 emoji，
+ * 附近能人：本小区审核通过的手艺人（推荐的排前面，接口已排好），横着滑的小卡片——分类色方块里放手艺 emoji，
  * 昵称、手艺（分类色）、帮过几次。最后一张「全部 N 位」去「接单赚钱」。点了进手艺人主页。一位都没有就不出这块。
  */
 function Pros({ onAll }: { onAll: () => void }) {
@@ -98,7 +98,7 @@ function Pros({ onAll }: { onAll: () => void }) {
       <div className="op-pros">
         {!list && !error && <ProCards />}
         {list?.slice(0, PROS_SHOWN).map((s, i) => {
-          const { emoji, color } = lookOf(s.field);
+          const { color } = lookOf(s.field);
           return (
             <button
               key={s.id}
@@ -107,10 +107,7 @@ function Pros({ onAll }: { onAll: () => void }) {
               style={{ '--c': color, '--i': i } as CSSProperties}
               onClick={() => nav(`${OPC}/studio/${s.id}`)}
             >
-              <span className="op-pc-av">
-                <Avatar person={s.owner} size={52} />
-                <Emoji e={emoji} size={14} tile={24} color="#fff" className="op-pc-badge" />
-              </span>
+              <StudioMark field={s.field} size={56} />
               <b>{s.owner.nickname}</b>
               <em>{s.field_name}</em>
               <small>{s.done > 0 ? `帮过 ${s.done} 次` : '新来的'}</small>
@@ -129,13 +126,13 @@ function Pros({ onAll }: { onAll: () => void }) {
   );
 }
 
-/** 附近能人小卡片的骨架：同一个外框（.op-pc）——头像、名字、手艺、帮过几次 */
+/** 附近能人小卡片的骨架：同一个外框（.op-pc）——手艺 emoji 方块、名字、手艺、帮过几次 */
 function ProCards() {
   return (
     <>
       {[0, 1, 2, 3].map((i) => (
         <div key={i} className="op-pc">
-          <Sk w={52} h={52} />
+          <Sk w={56} h={56} r={18} />
           <Sk w={i === 1 ? 44 : 56} h={14} style={{ marginTop: 10 }} />
           <Sk w={50} h={18} r={9} style={{ marginTop: 6 }} />
           <Sk w={44} h={11} style={{ marginTop: 6 }} />

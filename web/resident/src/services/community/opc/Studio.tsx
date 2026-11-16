@@ -3,8 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Emoji, ErrorState, NavBar, Sk, Skeleton, SkText } from '../../../components';
 import { getStudio, type MyStudio, type Studio as StudioT } from '../opc-api';
-import { Avatar } from '../ui';
-import { lookOf, PinnedMark, tint } from './look';
+import { lookOf, PinnedMark, StudioMark, tint } from './look';
 import { OPC } from './Pane';
 
 type Shown = (StudioT & { mine: false }) | (MyStudio & { mine: true });
@@ -44,7 +43,6 @@ export default function Studio() {
       <NavBar title={s.name} />
       <div className="r-scroll">
         <header className="op-cover">
-          <Emoji e={emoji} size={84} className="op-cover-mark" />
           <span className="op-field on-cover">
             <Emoji e={emoji} size={14} />
             {s.field_name}
@@ -52,7 +50,7 @@ export default function Studio() {
           {s.pinned && <PinnedMark />}
         </header>
         <section className="op-card op-id">
-          <Avatar person={s.owner} size={64} />
+          <StudioMark field={s.field} size={76} card />
           <h1>{s.name}</h1>
           <p>
             {s.owner.nickname} · {s.owner.where}
@@ -159,7 +157,7 @@ function StudioSkeleton() {
           <Sk w={80} h={24} style={{ background: 'rgba(255,255,255,0.7)' }} />
         </header>
         <section className="op-card op-id">
-          <Sk w={64} h={64} className="sk-av" />
+          <Sk w={76} h={76} r={24} className="sk-av" />
           <Sk w={150} h={22} style={{ marginTop: 17 }} />
           <Sk w={120} h={13} style={{ marginTop: 12 }} />
           <div className="op-tags center" style={{ marginTop: 13 }}>
