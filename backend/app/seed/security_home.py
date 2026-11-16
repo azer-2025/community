@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..config import DEMO_PHOTOS_DIR
+from ..config import DEMO_PHOTOS_DIR, has_demo_photos
 from ..models.houses import Building, House, Resident
 from ..models.security_home import SecurityArm, SecurityDevice, SecurityEvent
 from ..rules import security_home as rules
@@ -58,7 +58,7 @@ def seed(db: Session, rng: random.Random, now: datetime) -> None:
         devices[kind] = d
     db.add(SecurityArm(house_id=me.house_id, household=household, armed=False, changed_by=me.name, changed_at=now))
     db.flush()
-    with_photos = DEMO_PHOTOS_DIR.is_dir()
+    with_photos = has_demo_photos(DEMO_PHOTOS_DIR)
     people = svc.members(db, me.house_id, household)
     for hours, kind, event, level, armed, status, detail in EVENTS:
         at = now - timedelta(hours=hours, minutes=rng.randint(0, 50))

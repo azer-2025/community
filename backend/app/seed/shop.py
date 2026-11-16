@@ -12,7 +12,7 @@ from datetime import UTC, datetime, time, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..config import DEMO_PHOTOS_DIR
+from ..config import DEMO_PHOTOS_DIR, has_demo_photos
 from ..models.community import CommunityComment, CommunityImage, CommunityPost, CommunityReaction
 from ..models.houses import Resident
 from ..models.merchant import Merchant, MerchantLog, MerchantStore, MerchantUser
@@ -602,7 +602,7 @@ def _community_post(db: Session, post: CommunityPost, photo: str) -> None:
 def seed_community(db: Session, rng: random.Random, now: datetime) -> int:
     """门店在邻里社区发的帖子、居民提到店的帖子，居民评论、店家回复（没回复的就是商户端的「待回复」）。
     帖子要配照片，没有演示照片目录（DEMO_PHOTOS_DIR）就不灌。返回灌了几条帖子。"""
-    if not DEMO_PHOTOS_DIR.is_dir():
+    if not has_demo_photos(DEMO_PHOTOS_DIR):
         return 0
     stores = {s.name: s for s in db.scalars(select(MerchantStore))}
     owners = {u.merchant_id: u for u in db.scalars(select(MerchantUser).where(MerchantUser.role == "owner"))}

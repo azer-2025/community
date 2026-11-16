@@ -13,7 +13,7 @@ from datetime import date, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..config import DEMO_PHOTOS_DIR
+from ..config import DEMO_PHOTOS_DIR, has_demo_photos
 from ..models.houses import Building, House, Resident
 from ..models.nearby import NearbyShop
 from ..models.pets import Pet, PetCare
@@ -113,7 +113,7 @@ def seed(db: Session, rng: random.Random, now: datetime) -> None:
             weight_kg=weight,
             created_by=demo.id,
         )
-        if DEMO_PHOTOS_DIR.is_dir():
+        if has_demo_photos(DEMO_PHOTOS_DIR):
             path = DEMO_PHOTOS_DIR / f"{photo}.jpg"
             p = photos.from_bytes(db, SERVICE, path.read_bytes(), path.name, "system:seed")
             pet.photo_id, pet.thumb_id = p.large.id, p.thumb.id

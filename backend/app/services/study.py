@@ -224,7 +224,7 @@ def needs_help(text: str) -> bool:
 
 
 def record_block(db: Session, child_id: int, direction: str, category: str) -> None:
-    db.add(StudyBlock(child_id=child_id, direction=direction, category=category))
+    db.add(StudyBlock(child_id=child_id, direction=direction, category=category, at=clock()))
 
 
 def check_input(db: Session, child_id: int, text: str) -> None:

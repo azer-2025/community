@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..config import DEMO_PHOTOS_DIR
+from ..config import DEMO_PHOTOS_DIR, has_demo_photos
 from ..models.community import (
     CommunityComment,
     CommunityHelpOffer,
@@ -357,7 +357,7 @@ def seed(db: Session, rng: random.Random, now: datetime) -> None:
         return
     me, others = residents[0], residents[1:]
     community.profiles(db, residents)
-    with_photos = DEMO_PHOTOS_DIR.is_dir()
+    with_photos = has_demo_photos(DEMO_PHOTOS_DIR)
 
     if with_photos:
         for i, (topic, title, body, names, days, likes) in enumerate(NOTES):

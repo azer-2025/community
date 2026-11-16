@@ -14,7 +14,7 @@ from PIL import Image
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..config import DEMO_PHOTOS_DIR, REPO_DIR
+from ..config import DEMO_PHOTOS_DIR, REPO_DIR, has_demo_photos
 from ..models.album import Album, AlbumPhoto, AlbumPhotoTag
 from ..models.houses import Building, House, Resident
 from ..models.storage import UPLOAD_DONE, StoredFile
@@ -110,7 +110,7 @@ def _put(db: Session, me: Resident, album_id: int, name: str, when: str, tags: t
 
 
 def seed(db: Session, rng: random.Random, now: datetime) -> None:
-    if not DEMO_PHOTOS_DIR.is_dir() or not PHOTOS.is_dir():
+    if not has_demo_photos(DEMO_PHOTOS_DIR) or not PHOTOS.is_dir():
         return
     me = _demo_resident(db)
     if me is None:

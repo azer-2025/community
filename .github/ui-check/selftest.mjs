@@ -9,6 +9,20 @@ const CASES = [
   { name: '白屏', mobile: false, html: '<div></div>', expect: ['白屏'] },
   { name: '文字贴左边', mobile: true, html: '<p>贴边的一段字</p>', expect: ['文字贴边'] },
   {
+    name: '省略号截断的长字不算贴边',
+    mobile: true,
+    html:
+      '<div class="pad"><p style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis">' +
+      '租的房子合同到期搬走了，房东说押金要扣一半，理由是墙上有钉子眼，这样合理吗，我该怎么要回来</p></div>',
+    expect: [],
+  },
+  {
+    name: '裁剪区里的字真贴边照样报',
+    mobile: true,
+    html: '<div style="overflow:hidden"><p>没留间距的一段字</p></div>',
+    expect: ['文字贴边'],
+  },
+  {
     name: '电脑页不查贴边',
     mobile: false,
     html: '<p>后台表格的字可以靠左</p>',

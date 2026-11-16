@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..config import DEMO_PHOTOS_DIR
+from ..config import DEMO_PHOTOS_DIR, has_demo_photos
 from ..models.houses import Resident
 from ..models.merchant import MerchantStore
 from ..models.nearby import NearbyOrder, NearbyReview, NearbyShop
@@ -462,7 +462,7 @@ def seed(db: Session, rng: random.Random, now: datetime) -> None:
         return
     me, others = residents[0], residents[1:]
     stores = {s.name: s for s in db.scalars(select(MerchantStore))}
-    with_photos = DEMO_PHOTOS_DIR.is_dir()
+    with_photos = has_demo_photos(DEMO_PHOTOS_DIR)
     for name, cat, sub, addr, landmark, dist, avg, tags, deal, hours, shop_photos, review_photos, intro in SHOPS:
         store = stores.get(name)
         shop = NearbyShop(
@@ -535,7 +535,7 @@ def main() -> None:
             print("已有邻里社区或附近商圈数据，不重复灌")
             return
         now = utcnow()
-        print(f"照片目录 {DEMO_PHOTOS_DIR}：{'有' if DEMO_PHOTOS_DIR.is_dir() else '没有，不带照片'}")
+        print(f"照片目录 {DEMO_PHOTOS_DIR}：{'有' if has_demo_photos(DEMO_PHOTOS_DIR) else '没有，不带照片'}")
         community.seed(db, random.Random(f"{SEED}:community"), now)
         db.flush()
         seed(db, random.Random(f"{SEED}:nearby"), now)

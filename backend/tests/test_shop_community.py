@@ -261,6 +261,11 @@ def test_seeded_community(c, people, tmp_path, monkeypatch):
     monkeypatch.setattr(seed, "DEMO_PHOTOS_DIR", tmp_path / "none")
     with SessionLocal() as db:
         assert seed.seed_community(db, random.Random(1), utcnow()) == 0, "没有演示照片目录就不灌"
+    monkeypatch.setattr(seed, "DEMO_PHOTOS_DIR", tmp_path)
+    with SessionLocal() as db:
+        assert seed.seed_community(db, random.Random(1), utcnow()) == 0, (
+            "目录在但没放照片（compose 挂进来的空目录）也不灌"
+        )
     for row in (*seed.STORE_POSTS, *seed.MENTIONS):
         (tmp_path / f"{row[4]}.jpg").write_bytes(jpeg(600, 800))
     monkeypatch.setattr(seed, "DEMO_PHOTOS_DIR", tmp_path)
