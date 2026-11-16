@@ -100,6 +100,7 @@ from ..services import (
     shop_community,
     shop_coupon,
     shop_media,
+    shop_notify,
     shop_report,
     shop_review,
 )
@@ -293,6 +294,7 @@ def order_act(
     if not order or order.store_id not in _store_ids(user):
         raise HTTPException(404, "没有这个订单")
     shop.merchant_act(order, action, body.reason)
+    shop_notify.order_changed(db, order, action)  # 居民端「消息」里收到（D-229）
     detail = f"原因：{order.cancel_reason}" if action == "cancel" else ""
     log.add(db, user, f"order_{action}", f"{order.store.name} {f'{order.day_no} 号'}", detail, order.store_id)
     db.commit()
@@ -996,7 +998,7 @@ def booking_setting(
 def queue_call(store_id: int, user: MerchantUser = Depends(anyone), db: Session = Depends(get_db)):
     """叫下一位：号码最小的「等叫号」。"""
     store = _stores(user, store_id)[0]
-    shop_booking.call_next(db, store)
+    shop_notify.queue_called(db, shop_booking.call_next(db, store))
     db.commit()
     return _booking_page(db, user, store, cn_today())
 
@@ -1026,6 +1028,7 @@ def booking_act(
         raise HTTPException(404, "没有这个预约")
     shop_booking.booking_act(b, action, body.reason)
     if action == "cancel":
+        shop_notify.booking_cancelled(db, b)
         log.add(
             db,
             user,
@@ -1082,7 +1085,9 @@ def reply_review(
 ):
     """店长回复（AI 店长拟的草稿也是从这里确认发出），居民就看得到了。source：shop 线上下单 / nearby 到店买单。"""
     r = _review(db, user, source, review_id)
+    first = r.reply_at is None
     shop_review.reply(r, body.text, user)
+    shop_notify.review_replied(db, r, first)
     out = _review_out(db, r)
     log.add(
         db,

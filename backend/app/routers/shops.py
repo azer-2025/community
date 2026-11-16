@@ -32,6 +32,7 @@ from ..serial.shop import (
     review_photo_ids,
     rule_text,
     store_for_resident,
+    ticket_for_resident,
 )
 from ..services import marketing, nearby, photos, shop, shop_booking, shop_coupon, shop_media, shop_review
 from ..timeutil import cn_today, iso
@@ -288,6 +289,16 @@ def my_coupons(me: Resident = Depends(current_resident), db: Session = Depends(g
             }
         )
     return out
+
+
+@router.get("/bookings")
+def my_bookings(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """我的预约排号（D-229）：今天取的号（各家店）、今天起的预约（含店里取消的，看得到原因）、以前的预约。"""
+    return {
+        "tickets": [ticket_for_resident(t, shop_booking.ahead(db, t)) for t in shop_booking.my_tickets_today(db, me)],
+        "upcoming": [booking_for_resident(b) for b in shop_booking.upcoming(db, me)],
+        "past": [booking_for_resident(b) for b in shop_booking.past_bookings(db, me)],
+    }
 
 
 @router.get("/{store_id}")

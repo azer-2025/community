@@ -259,6 +259,11 @@ def queue_for_resident(t: ShopQueue, ahead: int) -> dict:
     return {"id": t.id, "no": t.no, "status": t.status, "status_name": QUEUE_STATUS[t.status], "ahead": ahead}
 
 
+def ticket_for_resident(t: ShopQueue, ahead: int) -> dict:
+    """「我的预约排号」里的一个号：哪家店、哪天。"""
+    return {**queue_for_resident(t, ahead), "day": t.day.isoformat(), "store": {"id": t.store.id, "name": t.store.name}}
+
+
 def _booking_base(b: ShopBooking) -> dict:
     return {
         "id": b.id,

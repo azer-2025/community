@@ -18,7 +18,7 @@ from app.models.shop import ShopProduct
 from app.rules.ai_label import TEXT_FOOTER
 from app.rules.marketing import PUSH_PER_WEEK
 from app.security import create_merchant_token, create_resident_token
-from app.services import marketing
+from app.services import marketing, notify
 from app.storage.buckets import BUCKETS
 
 OWNER = "13900000101"  # 老街坊早餐铺
@@ -243,6 +243,11 @@ def test_push_only_optin_and_weekly_limit(c, clean_push):
     )
     with SessionLocal() as db:
         assert {p.resident_id for p in db.scalars(select(MarketingPush))} == {r.id for r in pair}  # 没同意的没推
+        # 居民端「消息」里也收到一条，点进去是这条内容（D-229）
+        for r in pair:
+            got = [m for m in notify.sent_to(db, "shops", resident_id=r.id) if m.link == f"/s/shops/post/{first}"]
+            assert len(got) == 1 and got[0].channel == "app"
+        assert not [m for m in notify.sent_to(db, "shops", resident_id=single.id) if m.link == f"/s/shops/post/{first}"]
     # 第二条：别的商户推的也算进每户每周的数
     second = published(OTHER, "莲藕 9.9 元一斤。")
     assert c.post(f"/api/merchant/marketing/contents/{second}/push", headers=merchant(OTHER)).json()["households"] == 1
