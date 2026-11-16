@@ -162,6 +162,12 @@ def test_booking_flow(c):
     r = c.post(f"{S}/{store}/bookings", json={"day": day, "slot": "10:00"}, headers=resident(R2))
     assert r.status_code == 201, "取消了的那格空出来了"
     b2 = r.json()["my_bookings"][0]
+    early = c.post(f"{M}/bookings/{b2['id']}/arrive", json={}, headers=boss)
+    assert early.status_code == 409 and "到那天" in early.json()["detail"], "明天的预约今天不能点到店"
+    assert c.post(f"{M}/bookings/{b2['id']}/no_show", json={}, headers=boss).status_code == 409
+    with SessionLocal() as db:  # 到了预约那天
+        db.get(ShopBooking, b2["id"]).day = cn_today()
+        db.commit()
     assert c.post(f"{M}/bookings/{b2['id']}/arrive", json={}, headers=boss).status_code == 200
     assert c.post(f"{S}/bookings/{b2['id']}/cancel", headers=resident(R2)).status_code == 409, "到店了取消不了"
     r3 = c.post(f"{S}/{store}/bookings", json={"day": day, "slot": "12:00"}, headers=resident(R3)).json()

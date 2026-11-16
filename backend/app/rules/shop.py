@@ -142,6 +142,7 @@ BOOKING_ACTIONS = {
     "no_show": ("没来", ("booked",), "no_show"),
     "cancel": ("取消预约", ("booked",), "cancelled"),
 }
+BOOKING_ON_DAY = ("arrive", "no_show")  # 到了预约那天（或之后）才能点的操作
 BOOK_DAYS = 7  # 能约今天起几天（含今天）
 SLOT_MINUTES = (15, 30, 60)  # 预约一格多长可选
 SLOT_CAPACITY_MAX = 10  # 一格最多约几位

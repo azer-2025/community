@@ -17,6 +17,7 @@ from ..rules.shop import (
     BOOK_DAYS,
     BOOK_NOTE_MAX,
     BOOKING_ACTIONS,
+    BOOKING_ON_DAY,
     BOOKING_STATUS,
     QUEUE_ACTIONS,
     QUEUE_OPEN,
@@ -246,6 +247,8 @@ def booking_act(b: ShopBooking, action: str, reason: str = "") -> None:
     label, allowed, to = BOOKING_ACTIONS[action]
     if b.status not in allowed:
         raise HTTPException(409, f"这个预约现在是「{BOOKING_STATUS[b.status]}」，不能{label}")
+    if action in BOOKING_ON_DAY and b.day > cn_today():
+        raise HTTPException(409, f"这是 {b.day.month} 月 {b.day.day} 日的预约，到那天才能点「{label}」")
     if to == "cancelled":
         reason = reason.strip()
         if not reason:
