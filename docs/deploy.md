@@ -104,3 +104,20 @@ docker compose exec -T -w /app/backend -e PYTHONPATH=/app/backend app python -m 
 ```
 
 补上后加的两家商户（好邻居便利店、周记卤味）和门店缺的商品；还没有订单的门店灌近 5 周订单；收银数据、营销内容整个没有时才灌；最近 3 天的 8 点推送推过的不重推。重复跑不会重复灌。
+
+## AI 店长（MCP 网关 + hys-shop，D-226）
+
+商户端首页和 AI 店长对话：中台把每句话交给 AI 店长智能体，智能体经 MCP 网关（容器 `mcp-gateway`）调 hys-shop（容器 `mcp-shop`）查店里的数据。两个容器由 `deploy/compose/mcp.yml` 起，只在容器网络里访问，不对外开端口；每次部署 `deploy/deploy.sh` 会重读一遍 hys-shop 的工具清单。
+
+首次（只做一次）：签一个只能调 hys-shop 的智能体令牌，连同网关地址写进 `.env`，再重启中台。令牌只打印一次，直接写进文件、不要贴到别处：
+
+```bash
+cd /opt/hys-community
+docker compose up -d --wait mcp-gateway mcp-shop
+docker compose exec -T app python -m app.agent.register hys-shop http://mcp-shop:8205/mcp --title "AI 店长" --owner B
+echo "MCP_GATEWAY_URL=http://mcp-gateway:8200/mcp" >> .env
+echo "SHOP_MANAGER_TOKEN=$(docker compose exec -T app python -m app.agent.token AI店长 hys-shop | tail -1)" >> .env
+docker compose up -d --wait app
+```
+
+`.env` 里还要有 `DEEPSEEK_API_KEY`。没配好时商户端对话回「AI 店长暂时不能用」（503）。令牌在管理后台「审计与计量 → 智能体令牌」能看到、停用，每次调用记在「审计日志」。

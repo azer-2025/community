@@ -50,8 +50,8 @@ if [ "${HYS_DEPLOY_FETCHED:-}" != "$ref" ]; then
   HYS_DEPLOY_FETCHED="$ref" exec bash deploy/deploy.sh "$ref"
 fi
 
-echo "==> 构建镜像（中台、运营端）"
-docker compose build app operator
+echo "==> 构建镜像（中台、运营端、MCP）"
+docker compose build app operator mcp-gateway
 
 echo "==> 迁移数据库、建存储桶（用新镜像，失败则不替换正在运行的服务）"
 docker compose up -d --wait postgres storage
@@ -61,6 +61,10 @@ docker compose run --rm --no-deps app python -m app.ai.faces download --if-missi
 
 echo "==> 重启服务"
 docker compose up -d --wait
+
+# 业务 MCP 的工具清单每次部署重读一遍，工具改了网关才转发得到（mcp/README.md「服务要先登记」）
+echo "==> 登记 AI 店长的工具（hys-shop）"
+docker compose exec -T app python -m app.agent.register hys-shop http://mcp-shop:8205/mcp --title "AI 店长" --owner B
 
 port="$(grep -E '^APP_PORT=' .env | cut -d= -f2 || true)"
 echo "==> 健康检查：$(curl -fsS "http://127.0.0.1:${port:-8100}/api/health")"
