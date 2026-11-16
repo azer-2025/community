@@ -1,6 +1,9 @@
 /* 社区优选（A，D-146）：白卡片、圆角、轻阴影，暖色头卡；图标是浅色方块里的彩色 emoji（D-145） */
 .sl-page {
   --sl-orange: #f0612a;
+  /* 社区优选的主色是暖橙：主按钮等用 --brand 的地方都跟着变 */
+  --brand: #f0612a;
+  --brand-h: #d9501d;
   --sl-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.04), 0 6px 20px -12px rgba(60, 40, 20, 0.22);
   background: #f7f6f4;
 }
