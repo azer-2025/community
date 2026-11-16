@@ -1,4 +1,4 @@
-import { ChevronRight, TicketPercent } from 'lucide-react';
+import { CalendarClock, ChevronRight, TicketPercent } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
 import { getOrders, OPEN, type Order, yuan } from '../api';
@@ -48,9 +48,14 @@ export default function Orders() {
       <NavBar
         title="我的订单"
         right={
-          <Link className="sh-icon" to={`${BASE}/coupons`} aria-label="我的券">
-            <TicketPercent size={22} strokeWidth={1.8} />
-          </Link>
+          <span className="sh-icons">
+            <Link className="sh-icon" to={`${BASE}/bookings`} aria-label="我的预约排号">
+              <CalendarClock size={22} strokeWidth={1.8} />
+            </Link>
+            <Link className="sh-icon" to={`${BASE}/coupons`} aria-label="我的券">
+              <TicketPercent size={22} strokeWidth={1.8} />
+            </Link>
+          </span>
         }
       />
       <div className="r-scroll">

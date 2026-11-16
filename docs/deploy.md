@@ -105,6 +105,10 @@ docker compose exec -T -w /app/backend -e PYTHONPATH=/app/backend app python -m 
 
 补上后加的两家商户（好邻居便利店、周记卤味）和门店缺的商品；还没有订单的门店灌近 5 周订单；收银数据、营销内容整个没有时才灌；最近 3 天的 8 点推送推过的不重推。重复跑不会重复灌。
 
+门店在邻里社区的帖子（商户端「社区」的笔记、动态）要配照片，补灌前先按上一节把 `demo-photos` 拷进 app 容器，没有照片目录时这一项跳过。
+
+灌完以后不用再管日期（D-227）：`DEV_MODE=1` 时定时任务 `shop.demo_roll` 每 30 分钟把演示商户的订单、评价、收银数据、排号预约、优惠券补到现在，停了几天再起会把中间的日子补上。后台「定时任务」里能看每次补了多少。
+
 ## AI 店长（MCP 网关 + hys-shop，D-226）
 
 商户端首页和 AI 店长对话：中台把每句话交给 AI 店长智能体，智能体经 MCP 网关（容器 `mcp-gateway`）调 hys-shop（容器 `mcp-shop`）查店里的数据。两个容器由 `deploy/compose/mcp.yml` 起，只在容器网络里访问，不对外开端口；每次部署 `deploy/deploy.sh` 会重读一遍 hys-shop 的工具清单。

@@ -4091,3 +4091,27 @@ button.dm-lf-card:active {
   object-fit: cover;
   background: var(--fill);
 }
+
+/* 管家对话里的周边好店卡片（D-229）：一行一单 / 一个号 / 一个预约，点了进去 */
+.dm-pk-go {
+  width: 100%;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  gap: 12px;
+}
+.dm-pk-go span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dm-pk-go b {
+  flex: none;
+}
+.dm-pk-none {
+  margin: 10px 2px 0;
+  font-size: calc(14px * var(--s));
+  color: var(--label2);
+}

@@ -142,6 +142,17 @@ def test_credit_code_taken(c):
     assert (r.status_code, r.json()["detail"]) == (400, "这个统一社会信用代码已经入驻过了，请联系物业")
 
 
+def upload_license(c, token: str) -> dict:
+    """店长在商户端传一张营业执照照片（通过审核前要有，D-228），返回商户资料。"""
+    form = c.post(
+        "/api/merchant/license/uploads",
+        json={"filename": "执照.jpg", "content_type": "image/jpeg", "size": len(JPEG)},
+        headers=bearer(token),
+    ).json()
+    FILES[form["fields"]["key"]] = JPEG
+    return c.post("/api/merchant/license", json={"file_id": form["id"]}, headers=bearer(token)).json()["merchant"]
+
+
 def test_rejected_resubmit_and_license(c, store):
     r = apply(c)
     token, mid = r.json()["token"], r.json()["me"]["merchant"]["id"]
@@ -150,19 +161,12 @@ def test_rejected_resubmit_and_license(c, store):
     me = c.get("/api/merchant/me", headers=bearer(token)).json()["merchant"]
     assert (me["status"], me["reject_reason"]) == ("rejected", "执照看不清")
     # 换营业执照
-    form = c.post(
-        "/api/merchant/license/uploads",
-        json={"filename": "执照.jpg", "content_type": "image/jpeg", "size": len(JPEG)},
-        headers=bearer(token),
-    ).json()
-    FILES[form["fields"]["key"]] = JPEG
-    me = c.post("/api/merchant/license", json={"file_id": form["id"]}, headers=bearer(token)).json()["merchant"]
-    assert me["license_url"].startswith("mem://")
+    assert upload_license(c, token)["license_url"].startswith("mem://")
     # 改资料重新提交 → 待审核
     me = c.put("/api/merchant/application", json=application(name="测试面馆（改）"), headers=bearer(token)).json()
     assert (me["merchant"]["name"], me["merchant"]["status"]) == ("测试面馆（改）", "pending")
     # 通过后不能再在商户端改
-    c.post(f"/api/merchants/{mid}/review", json={"action": "approve"}, headers=bearer(staff))
+    assert c.post(f"/api/merchants/{mid}/review", json={"action": "approve"}, headers=bearer(staff)).status_code == 200
     r = c.put("/api/merchant/application", json=application(), headers=bearer(token))
     assert (r.status_code, r.json()["detail"]) == (400, "商户现在是「已通过」，资料不能在这里改，请联系物业")
 
@@ -171,7 +175,8 @@ def test_disabled_merchant_logged_out(c):
     r = apply(c)
     token, mid, phone = r.json()["token"], r.json()["me"]["merchant"]["id"], r.json()["me"]["user"]["phone"]
     staff = c.post("/api/auth/login", json={"username": "guanjia", "password": "Hys@2026"}).json()["token"]
-    c.post(f"/api/merchants/{mid}/review", json={"action": "approve"}, headers=bearer(staff))
+    upload_license(c, token)
+    assert c.post(f"/api/merchants/{mid}/review", json={"action": "approve"}, headers=bearer(staff)).status_code == 200
     c.post(f"/api/merchants/{mid}/review", json={"action": "disable", "reason": "停业"}, headers=bearer(staff))
     assert c.get("/api/merchant/me", headers=bearer(token)).status_code == 401  # 已登录的下一次请求就失效
     r = c.post("/api/merchant/auth/code", json={"phone": phone, "purpose": "login"})

@@ -1,10 +1,21 @@
-import { BellRing, ChevronRight, ClipboardList, Clock, MapPin, Store, TicketPercent } from 'lucide-react';
+import {
+  BellRing,
+  CalendarClock,
+  ChevronRight,
+  ClipboardList,
+  Clock,
+  MapPin,
+  Store,
+  TicketPercent,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import {
+  dayWord,
   getInbox,
   getMyCoupons,
+  getMyVisits,
   getOrders,
   getPosts,
   getShops,
@@ -13,13 +24,14 @@ import {
   type Shop,
   setSubscribe,
   stateLine,
+  ticketOpen,
 } from '../api';
 import { PostCard, useSeen } from './Posts';
 
 export const BASE = '/s/shops';
 
 /**
- * 周边好店首页：进行中的订单在最上面，领了能用的券（D-219）；推给我的商户消息；店铺动态（商户发布的内容，D-216）；
+ * 周边好店首页：进行中的订单在最上面，今天还在排的号、最近一个预约（D-229），领了能用的券（D-219）；推给我的商户消息；店铺动态（商户发布的内容，D-216）；
  * 社区周边能下单的店（能下单的排前面）；最下面是「接收周边商户消息」开关（默认关，B4-54）。
  */
 export default function Home() {
@@ -28,6 +40,9 @@ export default function Home() {
   const [posts, , postsError] = useLoad(() => getPosts());
   const [inbox] = useLoad(getInbox);
   const [coupons] = useLoad(getMyCoupons);
+  const [visits] = useLoad(getMyVisits);
+  const tickets = visits?.tickets.filter(ticketOpen) ?? [];
+  const next = visits?.upcoming.find((b) => b.status === 'booked');
   const usable = coupons?.filter((c) => c.state === 'usable').length ?? 0;
   const open = orders?.filter((o) => OPEN.includes(o.status)) ?? [];
   const unread = inbox?.filter((p) => !p.opened) ?? [];
@@ -57,6 +72,32 @@ export default function Home() {
             <ChevronRight size={18} />
           </Link>
         ))}
+        {tickets.map((t) => (
+          <Link key={`t${t.id}`} className="sh-live" to={`${BASE}/bookings`}>
+            <span className="sh-live-no">{t.no}</span>
+            <span className="sh-live-tx">
+              <b>
+                {t.store.name} · {t.status === 'called' ? '叫到你了' : '排号中'}
+              </b>
+              <small>{t.status === 'called' ? '请到店里' : `前面还有 ${t.ahead} 位`}</small>
+            </span>
+            <ChevronRight size={18} />
+          </Link>
+        ))}
+        {next && (
+          <Link className="sh-live" to={`${BASE}/bookings`}>
+            <span className="sh-live-no">
+              <CalendarClock size={20} />
+            </span>
+            <span className="sh-live-tx">
+              <b>
+                预约 · {dayWord(next.day)} {next.slot}
+              </b>
+              <small>{next.store.name}，到店报手机尾号</small>
+            </span>
+            <ChevronRight size={18} />
+          </Link>
+        )}
         {usable > 0 && (
           <Link className="sh-live sh-live-cp" to={`${BASE}/coupons`}>
             <span className="sh-live-no">

@@ -179,3 +179,8 @@ def test_merchant_feedback():
     assert {row[0]: row[1] for row in DOC.table("商户反馈")} == rules.FEEDBACK_KINDS
     text = DOC.section("商户反馈")
     assert f"选一类（{'、'.join(rules.APP_FEEDBACK_TAGS)}），写 {rules.APP_FEEDBACK_MAX} 字以内" in text
+
+
+def test_resident_notices():
+    assert {row[0]: row[1] for row in DOC.table("居民收到的消息")} == rules.RESIDENT_NOTICES
+    assert f"预约当天早上 {rules.BOOKING_REMIND_AT}" in rules.RESIDENT_NOTICES["booking_today"]

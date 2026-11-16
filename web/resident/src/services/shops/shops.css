@@ -1198,3 +1198,21 @@ fieldset.sh-stars {
   display: block;
   margin: 23px var(--sp-5) 11px;
 }
+
+/* 我的预约排号（D-229）：沿用店铺页排号预约那一块的行 */
+.sh-page a.sh-bk-row,
+.sh-page a.sh-bk-tx,
+.sh-page a.sh-bk-ic {
+  color: inherit;
+}
+.sh-page a.sh-bk-ic {
+  color: var(--brand);
+}
+.sh-bk-chev {
+  flex: none;
+  color: var(--label3);
+}
+.sh-icons {
+  display: flex;
+  justify-content: flex-end;
+}

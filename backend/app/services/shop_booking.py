@@ -269,6 +269,27 @@ def bookings_on(db: Session, store: MerchantStore, day: date) -> list[ShopBookin
     )
 
 
+def my_tickets_today(db: Session, resident: Resident) -> list[ShopQueue]:
+    """这位居民今天在各家门店取的号（还在排的、叫过的、不排了的都要），新取的在前。"""
+    return list(
+        db.scalars(
+            select(ShopQueue)
+            .where(ShopQueue.resident_id == resident.id, ShopQueue.day == cn_today())
+            .order_by(ShopQueue.created_at.desc())
+        )
+    )
+
+
+def past_bookings(db: Session, resident: Resident, limit: int = 30) -> list[ShopBooking]:
+    """这位居民今天以前的预约，和今天起自己取消的（店里取消的在 upcoming 里），近的在前。"""
+    q = select(ShopBooking).where(
+        ShopBooking.resident_id == resident.id,
+        (ShopBooking.day < cn_today())
+        | ((ShopBooking.status == "cancelled") & (ShopBooking.cancelled_by == "resident")),
+    )
+    return list(db.scalars(q.order_by(ShopBooking.day.desc(), ShopBooking.slot.desc()).limit(limit)))
+
+
 def upcoming(db: Session, resident: Resident, store: MerchantStore | None = None) -> list[ShopBooking]:
     """这位居民今天起的预约：还没到的，和被店里取消的（居民要看到原因），近的在前。"""
     q = select(ShopBooking).where(

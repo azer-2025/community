@@ -147,3 +147,17 @@ BOOK_DAYS = 7  # 能约今天起几天（含今天）
 SLOT_MINUTES = (15, 30, 60)  # 预约一格多长可选
 SLOT_CAPACITY_MAX = 10  # 一格最多约几位
 BOOK_NOTE_MAX = 60  # 预约备注、商户取消原因的字数
+
+# 居民收到的消息（docs/rules/shop.md「居民收到的消息」，D-229）：商户那边办了跟居民有关的事，居民端「消息」里收到一条站内信
+# 事 → 什么时候发
+RESIDENT_NOTICES = {
+    "order_accept": "商户接单",
+    "order_ready": "商户点「备好了」：到店自提的是可以来取了，送货上门的是出发去送了",
+    "order_cancel": "商户取消订单，带上取消原因",
+    "queue_call": "商户叫到这个号",
+    "booking_cancel": "商户取消预约，带上取消原因",
+    "booking_today": "预约当天早上 08:00，提醒今天几点去哪家店",
+    "review_reply": "店长第一次回复居民的评价（线上下单、到店买单的都算；改回复不再发）",
+    "content_push": "商户推送营销内容，收到推送的居民同时收到一条",
+}
+BOOKING_REMIND_AT = "08:00"  # 预约当天几点提醒（北京时间）

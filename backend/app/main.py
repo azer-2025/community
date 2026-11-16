@@ -19,6 +19,7 @@ async def lifespan(_: FastAPI):
     ensure_up_to_date()
     if DEV_MODE:
         from .seed import seed_if_empty
+        from .services import shop_demo  # noqa: F401  登记定时任务：演示商户的数据跟着日期补到今天（D-227）
 
         with SessionLocal() as db:
             seed_if_empty(db)

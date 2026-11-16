@@ -34,10 +34,10 @@ from ..models.shop import (
     ShopStock,
 )
 from ..rules.merchant import STATUS
-from ..rules.shop import PUSH_HOUR
+from ..rules.shop import BOOK_DAYS, PUSH_HOUR
 from ..services import community, nearby, photos, shop_booking, shop_coupon, shop_report
 from ..services.shop import HOURS
-from ..timeutil import CN
+from ..timeutil import CN, cn_date
 from . import SEED
 
 REQUIRES = ("merchant", "houses", "community", "nearby")
@@ -223,6 +223,26 @@ POS = {
 RUSH = {"老街坊早餐铺": (0.22, 0.28, 0.2, 0.12, 0.08, 0.06, 0.04)}
 
 
+def _restock_levels(store: MerchantStore, goods: dict[str, ShopProduct]) -> tuple[dict[str, float], dict[str, int]]:
+    """带库存的商品每天大概卖多少（收银 + 周边好店，好店一单平均 3 件摊到每样商品上）、进货补到多少。"""
+    _, per_day, mix, every, _ = POS[store.name]
+    daily = {n: per_day * mix[n] * 1.06 + DAILY.get(store.name, 0) * 3 / len(goods) for n in every}
+    return daily, {n: math.ceil(daily[n] * (every[n] + 3.6)) for n in every}
+
+
+def _online_sold(db: Session, store: MerchantStore) -> dict[tuple, int]:
+    """周边好店每天每样卖了多少：库存也要减掉（库存数是店里的，不分卖给谁）。"""
+    return {
+        (day, pid): qty
+        for day, pid, qty in db.execute(
+            select(ShopOrder.day, ShopOrderItem.product_id, func.sum(ShopOrderItem.quantity))
+            .join(ShopOrder, ShopOrder.id == ShopOrderItem.order_id)
+            .where(ShopOrder.store_id == store.id, ShopOrder.status != "cancelled")
+            .group_by(ShopOrder.day, ShopOrderItem.product_id)
+        )
+    }
+
+
 def seed_pos(db: Session, rng: random.Random, now: datetime) -> None:
     """近 5 周每家门店每天一份收银数据（今天的还没导，到昨天为止），周末多两成；库存每天记一次，进货那天补满；
     导入的（银豹、美团）带按小时的单数，排班建议用。"""
@@ -234,20 +254,9 @@ def seed_pos(db: Session, rng: random.Random, now: datetime) -> None:
         source, per_day, mix, every, tight = POS[store.name]
         goods = {p.name: p for p in db.scalars(select(ShopProduct).where(ShopProduct.store_id == store.id))}
         owner_user = owners[store.merchant_id]
-        # 每天大概卖多少（收银 + 周边好店，好店一单平均 3 件摊到每样商品上）→ 进货补到多少
-        daily = {n: per_day * mix[n] * 1.06 + DAILY.get(store.name, 0) * 3 / len(goods) for n in every}
-        full = {n: math.ceil(daily[n] * (every[n] + 3.6)) for n in every}
+        daily, full = _restock_levels(store, goods)
         stock = {n: full[n] for n in every}
-        # 周边好店每天每样卖了多少：库存也要减掉（库存数是店里的，不分卖给谁）
-        online = {
-            (day, pid): qty
-            for day, pid, qty in db.execute(
-                select(ShopOrder.day, ShopOrderItem.product_id, func.sum(ShopOrderItem.quantity))
-                .join(ShopOrder, ShopOrder.id == ShopOrderItem.order_id)
-                .where(ShopOrder.store_id == store.id, ShopOrder.status != "cancelled")
-                .group_by(ShopOrder.day, ShopOrderItem.product_id)
-            )
-        }
+        online = _online_sold(db, store)
         # 先定好每天几笔、每样想卖几件，偏少的那样最后一次进货（倒数第 every 天）就能按「卖到昨天还剩半天」算准
         plan = []
         for back in range(DAYS, 0, -1):
@@ -260,45 +269,51 @@ def seed_pos(db: Session, rng: random.Random, now: datetime) -> None:
         short = math.ceil(daily[tight] * 0.5) + sum(
             wants[tight] + online.get((day, goods[tight].id), 0) for back, day, _, wants in plan if back <= last_fill
         )
-        m = HOURS.search(store.hours)
-        open_h, close_h = int(m[1]), int(m[3])
         for back, day, orders, wants in plan:
-            period = ShopSalesPeriod(
-                store_id=store.id,
-                start_date=day,
-                end_date=day,
-                source=source,
-                orders=orders,
-                uploaded_by=owner_user,
-                created_at=datetime.combine(day + timedelta(days=1), time(9), CN).astimezone(UTC).replace(tzinfo=None),
-            )
-            revenue = 0
-            for name, qty in wants.items():
-                p = goods[name]
-                if name in stock:
-                    if back % every[name] == 0:
-                        stock[name] = short if name == tight and back == last_fill else full[name]  # 进货
-                    qty = min(qty, stock[name])
-                    stock[name] = max(0, stock[name] - qty - online.get((day, p.id), 0))
-                if qty:
-                    period.sales.append(ShopSale(product_id=p.id, quantity=qty, amount_fen=qty * p.price_fen))
-                    revenue += qty * p.price_fen
-            period.revenue_fen = revenue  # 当作同时导了营业概况：实收 = 商品金额加总（演示数据不算优惠）
-            db.add(period)
-            db.flush()
-            for name, left in stock.items():
-                db.add(ShopStock(product_id=goods[name].id, on_date=day, quantity=left, period_id=period.id))
-            if source != "manual":
-                weights = RUSH.get(store.name) or tuple(
-                    1 + (0.8 if h in (11, 12, 17, 18, 19) else 0) for h in range(open_h, close_h)
-                )
-                hours = list(range(open_h, open_h + len(weights)))
-                spread: dict[int, int] = {}
-                for h in rng.choices(hours, weights=weights, k=orders):
-                    spread[h] = spread.get(h, 0) + 1
-                db.add_all(
-                    ShopHourlyOrders(store_id=store.id, on_date=day, hour=h, orders=n) for h, n in spread.items()
-                )
+            fills = {n: (short if n == tight and back == last_fill else full[n]) for n in every if back % every[n] == 0}
+            _pos_day(db, rng, store, source, day, orders, wants, goods, stock, fills, online, owner_user)
+
+
+def _pos_day(db, rng, store, source, day, orders, wants, goods, stock, fills, online, owner_user) -> None:
+    """一家门店一天的收银数据：一个统计期（卖了什么）、带库存的商品当天收市的库存（fills 里的先进货补到这个数），
+    导入的（银豹、美团）再带按小时的单数。stock 原地更新成收市后的库存。"""
+    period = ShopSalesPeriod(
+        store_id=store.id,
+        start_date=day,
+        end_date=day,
+        source=source,
+        orders=orders,
+        uploaded_by=owner_user,
+        created_at=datetime.combine(day + timedelta(days=1), time(9), CN).astimezone(UTC).replace(tzinfo=None),
+    )
+    revenue = 0
+    for name, qty in wants.items():
+        p = goods[name]
+        if name in stock:
+            if name in fills:
+                stock[name] = fills[name]  # 进货
+            qty = min(qty, stock[name])
+            stock[name] = max(0, stock[name] - qty - online.get((day, p.id), 0))
+        if qty:
+            period.sales.append(ShopSale(product_id=p.id, quantity=qty, amount_fen=qty * p.price_fen))
+            revenue += qty * p.price_fen
+    period.revenue_fen = revenue  # 当作同时导了营业概况：实收 = 商品金额加总（演示数据不算优惠）
+    db.add(period)
+    db.flush()
+    for name, left in stock.items():
+        db.add(ShopStock(product_id=goods[name].id, on_date=day, quantity=left, period_id=period.id))
+    if source == "manual":
+        return
+    m = HOURS.search(store.hours)
+    open_h, close_h = int(m[1]), int(m[3])
+    weights = RUSH.get(store.name) or tuple(
+        1 + (0.8 if h in (11, 12, 17, 18, 19) else 0) for h in range(open_h, close_h)
+    )
+    hours = list(range(open_h, open_h + len(weights)))
+    spread: dict[int, int] = {}
+    for h in rng.choices(hours, weights=weights, k=orders):
+        spread[h] = spread.get(h, 0) + 1
+    db.add_all(ShopHourlyOrders(store_id=store.id, on_date=day, hour=h, orders=n) for h, n in spread.items())
 
 
 def seed_reports(db: Session, now: datetime) -> None:
@@ -778,6 +793,343 @@ def seed_logs(db: Session, rng: random.Random, now: datetime) -> int:
     rows.sort(key=lambda r: r.created_at)
     db.add_all(rows)
     return len(rows)
+
+
+# ---------- 演示数据跟着日期走（D-227）：定时任务 shop.demo_roll（services/shop_demo.py）每半小时补一次 ----------
+
+ROLL_LAG = timedelta(minutes=40)  # 只补到 40 分钟前：补出来的单、号都已经走完，待接单、在排的留给真人操作
+
+
+def _cn(at: datetime) -> datetime:
+    """库里不带时区的 UTC → 北京时间（带时区）。"""
+    return at.replace(tzinfo=UTC).astimezone(CN)
+
+
+def demo_stores(db: Session) -> list[MerchantStore]:
+    """演示商户的门店：店名在 DAILY 里、商户审核通过了。真人新入驻的商户不碰。"""
+    return [
+        s
+        for s in db.scalars(select(MerchantStore).order_by(MerchantStore.id))
+        if s.name in DAILY and STATUS[s.merchant.status][2]
+    ]
+
+
+def roll(db: Session, now: datetime) -> str:
+    """演示商户的数据补到现在：周边好店的订单（带评价、操作日志）、收银数据、排号预约、优惠券。
+    每天的单数、下单时间按门店和日期定好，同一段重复补结果一样，已经补过的不重复补；停了几天再跑会把中间的日子补上。
+    不 commit，跟定时任务一起提交。返回一句话结果。"""
+    stores = demo_stores(db)
+    orders = roll_orders(db, now, stores)
+    db.flush()
+    reviews = roll_reviews(db, now, orders)
+    roll_logs(db, orders)
+    periods = roll_pos(db, now, stores)
+    tickets, bookings = roll_booking(db, now, stores)
+    coupons = roll_coupons(db, now)
+    return (
+        f"补了订单 {len(orders)} 单、评价 {reviews} 条、收银数据 {periods} 天、"
+        f"排号 {tickets} 个、预约 {bookings} 个、优惠券 {coupons} 种"
+    )
+
+
+def roll_orders(db: Session, now: datetime, stores: list[MerchantStore]) -> list[ShopOrder]:
+    """每家演示门店从最后一单往后补到 ROLL_LAG 之前，最多往回补 DAYS 天；周末多两成。补出来的单都走完了（完成，少数被店家取消）。"""
+    residents = list(db.scalars(select(Resident).where(Resident.activated).order_by(Resident.id)))
+    now_cn = _cn(now)
+    until = now_cn - ROLL_LAG
+    made: list[ShopOrder] = []
+    for store in stores:
+        goods = list(db.scalars(select(ShopProduct).where(ShopProduct.store_id == store.id, ShopProduct.active)))
+        hours = shop_booking.hours_of(store)
+        last = db.scalar(select(func.max(ShopOrder.created_at)).where(ShopOrder.store_id == store.id))
+        if not goods or not hours or not residents or last is None:
+            continue
+        since = max(_cn(last), until - timedelta(days=DAYS))
+        day = since.date()
+        while day <= until.date():
+            rng = random.Random(f"{SEED}:shop-roll:{store.id}:{day.isoformat()}")
+            base = datetime.combine(day, time.min, CN)
+            start, end = base + timedelta(minutes=hours[0]), base + timedelta(minutes=hours[1])
+            busy = 1.2 if day.weekday() >= 5 else 1.0
+            count = round(DAILY[store.name] * busy * rng.uniform(0.75, 1.25))
+            ats = sorted(start + (end - start) * rng.random() ** 0.8 for _ in range(count))
+            todo = [at for at in ats if since < at <= until]
+            no = (
+                db.scalar(
+                    select(func.max(ShopOrder.day_no)).where(ShopOrder.store_id == store.id, ShopOrder.day == day)
+                )
+                or 0
+            )
+            for at in todo:
+                no += 1
+                one = random.Random(f"{SEED}:shop-roll:{store.id}:{at.isoformat()}")
+                o = _order(one, store, residents, goods, day, no, at, now_cn)
+                db.add(o)
+                made.append(o)
+            day += timedelta(days=1)
+    return made
+
+
+def roll_reviews(db: Session, now: datetime, orders: list[ShopOrder]) -> int:
+    """补出来的已完成的单约 15% 有评价。每家店没回复的差评（3 星及以下）最多攒 2 条，再有就当好评，
+    免得天天攒下一堆没回的差评；写了两天以上的照演示库的比例回复过。返回几条。"""
+    waiting = dict(
+        db.execute(
+            select(ShopReview.store_id, func.count())
+            .where(ShopReview.stars <= 3, ShopReview.reply == "")
+            .group_by(ShopReview.store_id)
+        ).all()
+    )
+    owners = {u.merchant_id: u.id for u in db.scalars(select(MerchantUser).where(MerchantUser.role == "owner"))}
+    count = 0
+    for o in orders:
+        if o.status != "done":
+            continue
+        rng = random.Random(f"{SEED}:shop-roll-review:{o.store_id}:{o.day.isoformat()}:{o.day_no}")
+        if rng.random() >= REVIEW_SHARE:
+            continue
+        stars = rng.choices(list(STARS_WEIGHT), weights=list(STARS_WEIGHT.values()))[0]
+        at = min(o.done_at + timedelta(minutes=rng.randint(20, 300)), now)
+        replied = now - at > timedelta(days=2) and rng.random() < (0.6 if stars <= 3 else 0.3)
+        if stars <= 3 and not replied and waiting.get(o.store_id, 0) >= 2:
+            stars = 5
+        r = ShopReview(
+            order_id=o.id,
+            store_id=o.store_id,
+            resident_id=o.resident_id,
+            stars=stars,
+            text=rng.choice(REVIEW_TEXT[stars]).format(item=rng.choice(o.items).name),
+            created_at=at,
+        )
+        if replied:
+            r.reply = REPLY_TEXT[stars <= 3].format(fix=rng.choice(REPLY_FIX))
+            r.reply_at = min(at + timedelta(hours=rng.randint(1, 20)), now)
+            r.reply_by = owners.get(o.store.merchant_id)
+        elif stars <= 3:
+            waiting[o.store_id] = waiting.get(o.store_id, 0) + 1
+        db.add(r)
+        count += 1
+    for x in db.scalars(select(NearbyShop).where(NearbyShop.store_id.in_({o.store_id for o in orders}))):
+        nearby.recount(db, x)  # 入驻门店的评分算上线上下单的评价（D-224）
+    return count
+
+
+def roll_logs(db: Session, orders: list[ShopOrder]) -> None:
+    """补出来的单照着写操作日志（接单、完成、店家取消），六成是店员点的。"""
+    users = {(u.merchant_id, u.role): u for u in db.scalars(select(MerchantUser).where(MerchantUser.active))}
+    clerks = {u.store_id: u for u in db.scalars(select(MerchantUser).where(MerchantUser.role == "clerk"))}
+    for o in orders:
+        boss = users.get((o.store.merchant_id, "owner"))
+        if boss is None:
+            continue
+        rng = random.Random(f"{SEED}:shop-roll-log:{o.store_id}:{o.day.isoformat()}:{o.day_no}")
+        who = clerks.get(o.store_id) if o.store_id in clerks and rng.random() < 0.6 else boss
+        target = f"{o.store.name} {o.day_no} 号"
+        events = [("order_accept", "", o.accepted_at), ("order_done", "", o.done_at)]
+        if o.cancelled_by == "merchant":
+            events.append(("order_cancel", f"原因：{o.cancel_reason}", o.cancelled_at))
+        db.add_all(
+            MerchantLog(
+                merchant_id=o.store.merchant_id,
+                user_id=who.id,
+                store_id=o.store_id,
+                action=action,
+                target=target,
+                detail=detail,
+                created_at=at,
+            )
+            for action, detail, at in events
+            if at
+        )
+
+
+def roll_pos(db: Session, now: datetime, stores: list[MerchantStore]) -> int:
+    """收银数据补到昨天：每家演示门店从最后一份往后每天一份（最多往回补 DAYS 天），库存接着最后记的数往下减，
+    每样到进货的日子（按日期轮，隔几天一次）补满；偏少的那样每次只进够卖「间隔 − 半天」的量，进货前一天总是快卖完，
+    补货建议哪天都有得说。哪天已经有导入、手工录的数据就不补。返回补了几天（门店 × 天）。"""
+    yesterday = cn_date(now) - timedelta(days=1)
+    owners = {u.merchant_id: u.id for u in db.scalars(select(MerchantUser).where(MerchantUser.role == "owner"))}
+    count = 0
+    for store in stores:
+        last = db.scalar(select(func.max(ShopSalesPeriod.end_date)).where(ShopSalesPeriod.store_id == store.id))
+        goods = {p.name: p for p in db.scalars(select(ShopProduct).where(ShopProduct.store_id == store.id))}
+        if store.name not in POS or last is None or any(n not in goods for n in POS[store.name][2]):
+            continue
+        source, per_day, mix, every, tight = POS[store.name]
+        daily, full = _restock_levels(store, goods)
+        stock = {}
+        for n in every:
+            q = db.scalar(
+                select(ShopStock.quantity)
+                .where(ShopStock.product_id == goods[n].id)
+                .order_by(ShopStock.on_date.desc())
+                .limit(1)
+            )
+            stock[n] = full[n] if q is None else q
+        online = _online_sold(db, store)
+        stocked = [goods[n].id for n in every]
+        day = max(last + timedelta(days=1), yesterday - timedelta(days=DAYS - 1))
+        while day <= yesterday:
+            taken = db.scalar(
+                select(func.count())
+                .select_from(ShopSalesPeriod)
+                .where(
+                    ShopSalesPeriod.store_id == store.id,
+                    ShopSalesPeriod.start_date <= day,
+                    ShopSalesPeriod.end_date >= day,
+                )
+            ) or db.scalar(
+                select(func.count())
+                .select_from(ShopStock)
+                .where(ShopStock.product_id.in_(stocked), ShopStock.on_date == day)
+            )
+            if not taken:
+                rng = random.Random(f"{SEED}:shop-roll-pos:{store.id}:{day.isoformat()}")
+                busy = 1.2 if day.weekday() >= 5 else 1.0
+                orders = max(1, round(per_day * busy * rng.uniform(0.8, 1.2)))
+                wants = {name: max(0, round(orders * per * rng.uniform(0.75, 1.25))) for name, per in mix.items()}
+                fills = {
+                    n: math.ceil(daily[n] * (every[n] - 0.5)) if n == tight else full[n]
+                    for n in every
+                    if day.toordinal() % every[n] == 0
+                }
+                _pos_day(
+                    db, rng, store, source, day, orders, wants, goods, stock, fills, online, owners[store.merchant_id]
+                )
+                count += 1
+            day += timedelta(days=1)
+    return count
+
+
+QUEUE_PER_DAY = (6, 12)  # 开了排号的店一天取几个号
+
+
+def roll_booking(db: Session, now: datetime, stores: list[MerchantStore]) -> tuple[int, int]:
+    """开了预约、排号的演示门店：
+    - 预约：今天起能约的几天里哪天一个预约都没有，就补几个（居民前几天约的）；过去的日子里还是「已预约」的，
+      照演示库的比例标到店或没来（演示里替店家点了，商户端的预约列表不会一直挂着前几天的）。
+    - 排号：今天开门后按定好的取号时间补到 ROLL_LAG 之前，都已经叫过（到店或过号）；还在排的号留给真人操作。
+    返回 (号, 预约) 各补了几个。"""
+    residents = db.scalars(select(Resident).where(Resident.activated).order_by(Resident.id)).all()[1:]
+    now_cn = _cn(now)
+    today, until = now_cn.date(), now_cn - ROLL_LAG
+    tickets = bookings = 0
+    for store in stores:
+        setting = db.scalar(select(ShopBookingSetting).where(ShopBookingSetting.store_id == store.id))
+        hours = shop_booking.hours_of(store)
+        if setting is None or hours is None or not residents:
+            continue
+        if setting.booking_on:
+            for b in db.scalars(
+                select(ShopBooking).where(
+                    ShopBooking.store_id == store.id, ShopBooking.status == "booked", ShopBooking.day < today
+                )
+            ):
+                rng = random.Random(f"{SEED}:shop-roll-booked:{b.id}")
+                b.status = rng.choice(("arrived", "arrived", "arrived", "no_show"))
+                at = datetime.combine(b.day, time(int(b.slot[:2]), int(b.slot[3:])), CN) + timedelta(minutes=10)
+                b.done_at = at.astimezone(UTC).replace(tzinfo=None)
+            slots = shop_booking.slots(store, setting.slot_minutes)
+            for d in range(BOOK_DAYS):
+                day = today + timedelta(days=d)
+                if not slots or db.scalar(
+                    select(func.count())
+                    .select_from(ShopBooking)
+                    .where(ShopBooking.store_id == store.id, ShopBooking.day == day)
+                ):
+                    continue
+                rng = random.Random(f"{SEED}:shop-roll-book:{store.id}:{day.isoformat()}")
+                for slot in sorted(rng.sample(slots, min(len(slots), rng.randint(2, 5)))):
+                    if d == 0 and slot <= f"{now_cn.hour:02d}:{now_cn.minute:02d}":
+                        continue  # 今天已经过了的时段不约
+                    db.add(
+                        ShopBooking(
+                            store_id=store.id,
+                            resident_id=rng.choice(residents).id,
+                            day=day,
+                            slot=slot,
+                            note=rng.choice(BOOK_NOTES),
+                            created_at=now - timedelta(days=rng.randint(1, 3), hours=rng.randint(0, 8)),
+                        )
+                    )
+                    bookings += 1
+        if setting.queue_on:
+            base = datetime.combine(today, time.min, CN)
+            start, end = base + timedelta(minutes=hours[0]), base + timedelta(minutes=hours[1])
+            rng = random.Random(f"{SEED}:shop-roll-queue:{store.id}:{today.isoformat()}")
+            ats = sorted(start + (end - start) * rng.random() for _ in range(rng.randint(*QUEUE_PER_DAY)))
+            last = db.scalar(
+                select(func.max(ShopQueue.created_at)).where(ShopQueue.store_id == store.id, ShopQueue.day == today)
+            )
+            since = _cn(last) if last else start - timedelta(minutes=1)
+            no = (
+                db.scalar(select(func.max(ShopQueue.no)).where(ShopQueue.store_id == store.id, ShopQueue.day == today))
+                or 0
+            )
+            for at in ats:
+                if not since < at <= until:
+                    continue
+                one = random.Random(f"{SEED}:shop-roll-queue:{store.id}:{at.isoformat()}")
+                utc = at.astimezone(UTC).replace(tzinfo=None)
+                no += 1
+                db.add(
+                    ShopQueue(
+                        store_id=store.id,
+                        day=today,
+                        no=no,
+                        resident_id=one.choice(residents).id,
+                        status=one.choice(("served", "served", "served", "skipped")),
+                        created_at=utc,
+                        called_at=utc + timedelta(minutes=one.randint(5, 20)),
+                        done_at=utc + timedelta(minutes=one.randint(21, 30)),
+                    )
+                )
+                tickets += 1
+    return tickets, bookings
+
+
+def roll_coupons(db: Session, now: datetime) -> int:
+    """演示商户的券（COUPONS 里还在发的那几种）到期了就照原样再发一期：从今天起，期限和原来一样长，
+    AI 店长、居民端领券一直有券可演示。停发的、灌的时候就已经结束的不续。返回续了几种。"""
+    today = cn_date(now)
+    merchants = {m.name: m for m in db.scalars(select(Merchant))}
+    stores = {s.name: s for s in db.scalars(select(MerchantStore))}
+    count = 0
+    for name, store_name, threshold, cut, total, start, end, stopped in COUPONS:
+        m = merchants.get(name)
+        if stopped or end < 0 or not m or not STATUS[m.status][2] or (store_name and store_name not in stores):
+            continue
+        store_id = stores[store_name].id if store_name else None
+        live = db.scalar(
+            select(func.count())
+            .select_from(ShopCoupon)
+            .where(
+                ShopCoupon.merchant_id == m.id,
+                ShopCoupon.store_id.is_(None) if store_id is None else ShopCoupon.store_id == store_id,
+                ShopCoupon.threshold_fen == threshold,
+                ShopCoupon.cut_fen == cut,
+                ShopCoupon.status == "active",
+                ShopCoupon.end_on >= today,
+            )
+        )
+        owner = db.scalar(select(MerchantUser).where(MerchantUser.merchant_id == m.id, MerchantUser.role == "owner"))
+        if live or owner is None:
+            continue
+        db.add(
+            ShopCoupon(
+                merchant_id=m.id,
+                store_id=store_id,
+                threshold_fen=threshold,
+                cut_fen=cut,
+                total=total,
+                start_on=today,
+                end_on=today + timedelta(days=end - start),
+                created_by=owner.id,
+                created_at=now,
+            )
+        )
+        count += 1
+    return count
 
 
 def main() -> None:

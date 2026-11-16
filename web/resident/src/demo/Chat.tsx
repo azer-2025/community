@@ -22,6 +22,7 @@ import {
   RotateCcw,
   Share,
   Sparkles,
+  Store,
   ThumbsDown,
   ThumbsUp,
   Users,
@@ -41,6 +42,17 @@ import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { PhotoPicker, type PhotoPickerState, usePhotoPicker } from '../components';
+import {
+  dayWord,
+  getMyCoupons,
+  getMyVisits,
+  getOrders,
+  type MyCoupon,
+  type MyVisits,
+  OPEN,
+  type Order,
+  ticketOpen,
+} from '../services/shops/api';
 import { useDrawer } from '../shell/drawer/Drawer';
 import { type DemoTicket, demoApi } from './api';
 import { useHome } from './DemoApp';
@@ -421,6 +433,7 @@ function Message({
       )}
       {done && reply.album && <AlbumCard />}
       {done && reply.parcels && <ParcelsCard />}
+      {done && reply.shops && <ShopsCard />}
       {done && reply.link && <LinkCard link={reply.link} />}
       {done && reply.cards && (
         <div className="dm-opts">
@@ -536,6 +549,73 @@ function ParcelsCard() {
       ))}
       <button className="dm-btn dm-btn-l dm-full" onClick={() => nav('/demo/parcels')}>
         看全部快递
+      </button>
+    </div>
+  );
+}
+
+/** 周边好店卡片（D-229）：进行中的订单、今天还在排的号、最近一个预约、能用的券（真实数据，周边好店的接口），点开进周边好店 */
+function ShopsCard() {
+  const nav = useNavigate();
+  const [data, setData] = useState<{ orders: Order[]; visits: MyVisits; coupons: MyCoupon[] }>();
+  const [error, setError] = useState('');
+  useEffect(() => {
+    Promise.all([getOrders(), getMyVisits(), getMyCoupons()]).then(
+      ([orders, visits, coupons]) => setData({ orders, visits, coupons }),
+      (e: Error) => setError(e.message),
+    );
+  }, []);
+  const open = data?.orders.filter((o) => OPEN.includes(o.status)) ?? [];
+  const tickets = data?.visits.tickets.filter(ticketOpen) ?? [];
+  const next = data?.visits.upcoming.find((b) => b.status === 'booked');
+  const usable = data?.coupons.filter((c) => c.state === 'usable').length ?? 0;
+  const nothing = data && !open.length && !tickets.length && !next;
+  return (
+    <div className="dm-card dm-album">
+      <div className="dm-album-h">
+        <span className="dm-tile dm-c" style={tone(TONE.orange)}>
+          <Store size={18} />
+        </span>
+        <span className="dm-tx">
+          <b>周边好店</b>
+          <small>
+            {error
+              ? `没读出来：${error}`
+              : !data
+                ? '正在看你的订单和预约…'
+                : usable
+                  ? `${usable} 张券能用，下单时自动用`
+                  : '社区周边入驻的店'}
+          </small>
+        </span>
+      </div>
+      {open.map((o) => (
+        <button key={`o${o.id}`} className="dm-pk dm-pk-go" onClick={() => nav(`/s/shops/orders/${o.id}`)}>
+          <span>
+            {o.store.name} · {o.status_name}
+          </span>
+          <b>{o.no}</b>
+        </button>
+      ))}
+      {tickets.map((t) => (
+        <button key={`t${t.id}`} className="dm-pk dm-pk-go" onClick={() => nav('/s/shops/bookings')}>
+          <span>
+            {t.store.name} · {t.status === 'called' ? '叫到你了' : `前面 ${t.ahead} 位`}
+          </span>
+          <b>{t.no} 号</b>
+        </button>
+      ))}
+      {next && (
+        <button className="dm-pk dm-pk-go" onClick={() => nav('/s/shops/bookings')}>
+          <span>预约 · {next.store.name}</span>
+          <b>
+            {dayWord(next.day)} {next.slot}
+          </b>
+        </button>
+      )}
+      {nothing && <p className="dm-pk-none">现在没有进行中的订单、排号和预约</p>}
+      <button className="dm-btn dm-btn-l dm-full" onClick={() => nav('/s/shops/')}>
+        去周边好店
       </button>
     </div>
   );

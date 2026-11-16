@@ -49,6 +49,7 @@ from ..rules.merchant import STATUS as MERCHANT_STATUS
 from ..storage import client as storage
 from ..storage.buckets import BUCKETS
 from ..timeutil import cn_day_start, cn_today, utcnow
+from . import shop_notify
 
 BUCKET = BUCKETS["marketing"]
 logger = logging.getLogger(__name__)
@@ -425,6 +426,7 @@ def push(db: Session, c: MarketingContent) -> dict:
             full += 1
             continue
         db.add_all(MarketingPush(content_id=c.id, resident_id=r.id, house_id=house_id, created_at=now) for r in people)
+        shop_notify.content_pushed(db, c, people)  # 居民端「消息」里也收到一条（D-229）
         sent_houses += 1
         sent_people += len(people)
     c.pushed_at = now

@@ -25,6 +25,8 @@ export interface Reply {
   album?: boolean;
   /** 正文后面接一张本户待取快递卡片（真实数据：取件码） */
   parcels?: boolean;
+  /** 正文后面接一张周边好店卡片（真实数据：进行中的订单、今天的号、最近的预约、能用的券，D-229） */
+  shops?: boolean;
   /** 正文后面接一张入口卡片，点了进对应页面 */
   link?: { to: string; title: string; sub: string; tone: 'yellow' | 'orange' | 'brown'; icon: 'policy' | 'life' };
 }
@@ -66,20 +68,15 @@ const REPAIR: Reply = {
 };
 
 const WATER: Reply = {
-  text: '好的，楼下**澍园超市**有桶装水，30 分钟内送到家门口。每单还会返 1% 到你的物业费里。',
-  cards: [
-    {
-      tag: '商户',
-      meta: '30 分钟送达',
-      title: '澍园超市 · 桶装水 ×2',
-      desc: '18.9L 饮用纯净水，空桶上门回收',
-      price: '¥36',
-      button: '下单',
-      primary: true,
-      action: 'toast',
-      toast: '演示版：下单支付还没接入',
-    },
-  ],
+  text:
+    '小区周边入驻的店都在**周边好店**里，便利店的饮用水、生鲜店的菜都能在线下单，选「送货上门」送到家门口再付钱。' +
+    '你现在的订单和预约在这儿：',
+  shops: true,
+};
+
+const SHOPS: Reply = {
+  text: '你在**周边好店**的订单、排号和预约都在这儿。店里接单、备好、叫到你的号，或者取消了预约，「消息」里都会告诉你：',
+  shops: true,
 };
 
 const CHECKUP: Reply = {
@@ -135,7 +132,7 @@ const LIFE: Reply = {
 
 const FALLBACK: Reply = {
   text:
-    '这一版是演示，我预设了几件事：**拍照报修**、**查快递**、**找保洁**、**看能领的补贴**、**楼下送水**、' +
+    '这一版是演示，我预设了几件事：**拍照报修**、**查快递**、**找保洁**、**看能领的补贴**、**周边好店的订单和预约**、' +
     '**约社区体检**、**看家里的照片**。你可以点下面的推荐说法试试。',
 };
 
@@ -145,6 +142,7 @@ export function replyFor(text: string, hasPhoto: boolean): Reply {
   if (/保洁|打扫|家政|搬家|洗衣|干洗|清洗|家电/.test(text)) return LIFE;
   if (/漏|滴水|渗|坏了|报修|维修|堵/.test(text)) return REPAIR;
   if (/水/.test(text) && /送|买|桶/.test(text)) return WATER;
+  if (/订单|外卖|下单|买菜|优惠券|领券|排号|叫号|周边|好店|理发/.test(text)) return SHOPS;
   if (/体检|医院|看病|预约/.test(text)) return CHECKUP;
   if (/照片|相片|相册|拍的/.test(text)) return ALBUM;
   if (/快递|包裹|取件|驿站/.test(text)) return PARCELS;

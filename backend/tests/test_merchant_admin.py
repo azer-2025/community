@@ -11,6 +11,7 @@ from app.main import app
 from app.models.merchant import Merchant, MerchantStore, MerchantUser
 from app.models.notify import NotifyMessage
 from app.models.staff import OperationLog
+from app.models.storage import UPLOAD_DONE, StoredFile
 from app.rules.merchant import credit_check_char
 
 PASSWORD = "Hys@2026"
@@ -33,11 +34,26 @@ def mgr(c):
     return headers(c, "guanjia")
 
 
-def make(status: str = "pending", name: str = "审核测试小店") -> int:
+def make(status: str = "pending", name: str = "审核测试小店", license: bool = True) -> int:
+    """建一家测试商户；license=True 带一张已上传的营业执照照片（通过要先有执照，D-228）。"""
     n = next(SERIAL)
     body = f"92420105MA4T{n:05d}"
     with SessionLocal() as db:
+        photo = None
+        if license:
+            photo = StoredFile(
+                service="merchant",
+                key=f"test/license-{n}.jpg",
+                filename="执照.jpg",
+                content_type="image/jpeg",
+                size=100,
+                uploader="merchant:test",
+                status=UPLOAD_DONE,
+            )
+            db.add(photo)
+            db.flush()
         m = Merchant(
+            license_file_id=photo.id if photo else None,
             name=f"{name}{n}",
             credit_code=body + credit_check_char(body),
             contact_name="测试店长",
@@ -78,7 +94,7 @@ def test_filter_and_search(c, mgr):
 
 
 def test_detail(c, mgr):
-    mid = make()
+    mid = make(license=False)
     d = c.get(f"/api/merchants/{mid}", headers=mgr).json()
     assert d["license_url"] is None
     assert [s["address"] for s in d["store_list"]] == ["测试地址 1 号"]
@@ -103,6 +119,18 @@ def test_approve_then_disable_enable(c, mgr):
             ("merchant_disable", "已通过 → 已停用：食品经营许可证过期"),
             ("merchant_enable", "已停用 → 已通过"),
         ]
+
+
+def test_approve_needs_license(c, mgr):
+    """没上传营业执照的不能通过，可以驳回让店长补传（docs/rules/merchant.md「后台审核」，D-228）。"""
+    mid = make(license=False)
+    r = review(c, mgr, mid, "approve")
+    assert (r.status_code, r.json()["detail"]) == (
+        400,
+        "商户还没上传营业执照照片，不能通过；可以驳回让店长在商户端补传",
+    )
+    assert c.get(f"/api/merchants/{mid}", headers=mgr).json()["status"] == "pending"
+    assert review(c, mgr, mid, "reject", "请补传营业执照照片").json()["status"] == "rejected"
 
 
 def test_reject_needs_reason(c, mgr):
