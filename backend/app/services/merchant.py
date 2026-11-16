@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from ..db import get_db
 from ..models.merchant import Merchant, MerchantStore, MerchantUser
 from ..models.staff import Staff
-from ..rules.merchant import NOTIFY, REASON_MAX, REVIEW, ROLES, STATUS
+from ..rules.merchant import NEEDS_LICENSE, NOTIFY, REASON_MAX, REVIEW, ROLES, STATUS
 from ..rules.shop import LOW_STARS, REVIEW_SOURCES
 from ..security import read_merchant_token
 from ..timeutil import utcnow
@@ -27,6 +27,8 @@ def review(db: Session, request: Request, staff: Staff, merchant: Merchant, acti
     name, allowed, to, needs_reason = REVIEW[action]
     if merchant.status not in allowed:
         raise HTTPException(400, f"商户现在是「{STATUS[merchant.status][0]}」，不能{name}")
+    if action in NEEDS_LICENSE and merchant.license_file_id is None:
+        raise HTTPException(400, f"商户还没上传营业执照照片，不能{name}；可以驳回让店长在商户端补传")
     reason = reason.strip()
     if needs_reason and not reason:
         raise HTTPException(400, f"请写明{name}原因")

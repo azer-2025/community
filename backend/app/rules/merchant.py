@@ -18,6 +18,7 @@ REVIEW = {
     "enable": ("恢复", ("disabled",), "approved", False),
 }
 REASON_MAX = 200  # 驳回、停用原因的字数
+NEEDS_LICENSE = ("approve",)  # 这些审核操作要商户先上传营业执照照片（D-228）
 
 CATEGORIES = ("餐饮", "便利店", "生鲜", "烘焙", "理发美容", "洗衣", "其他")
 
