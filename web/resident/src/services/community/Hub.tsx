@@ -148,7 +148,7 @@ export function Hub({
                     <NotesSkeleton />
                   </>
                 ))}
-              {k === 'help' && (meta ? <HelpPane meta={meta} /> : <HelpPaneSkeleton />)}
+              {k === 'help' && (meta ? <HelpPane meta={meta} onAllPros={() => go('pros')} /> : <HelpPaneSkeleton />)}
               {k === 'pros' && <ProsPane />}
               {k === 'nearby' && (nmeta ? <Nearby meta={nmeta} /> : <NearbySkeleton />)}
             </section>

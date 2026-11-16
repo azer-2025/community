@@ -10,11 +10,14 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
-import { type CSSProperties, type ReactNode, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ErrorState, Sk, Skeleton, SkText } from '../../../components';
 import { ago, type Card, listPosts, type Meta } from '../api';
+import { listStudios, type Studio } from '../opc-api';
 import { Avatar, coverRatio, useEndReached, usePaged } from '../ui';
+import { lookOf } from './look';
+import { OPC } from './Pane';
 
 const ROOT = '/s/community';
 
@@ -30,9 +33,10 @@ export const kindLook = (k: string) => KIND_LOOK[k] ?? KIND_LOOK.other;
 
 /**
  * 社区页的「找人帮忙」一栏（需求广场，D-140）：顶上一张白卡按分类直接发需求（借东西、寻物、代收代取、办事……），
- * 下面是邻居发的需求，邻居、手艺人谁都能接。点进去「我来接」开私信，发需求的人选人、确认解决或关掉（帖子详情页）。
+ * 再下面「附近能人」：本小区开了主页的手艺人，点了进他的主页私信；然后是邻居发的需求，邻居、手艺人谁都能接。
+ * 点进去「我来接」开私信，发需求的人选人、确认解决或关掉（帖子详情页）。
  */
-export function HelpPane({ meta }: { meta: Meta }) {
+export function HelpPane({ meta, onAllPros }: { meta: Meta; onAllPros: () => void }) {
   const nav = useNavigate();
   return (
     <>
@@ -63,7 +67,85 @@ export function HelpPane({ meta }: { meta: Meta }) {
           })}
         </div>
       </section>
+      <Pros onAll={onAllPros} />
       <Needs meta={meta} />
+    </>
+  );
+}
+
+/** 附近能人最多摆几位，多的点「全部」去「接单赚钱」看 */
+const PROS_SHOWN = 6;
+
+/**
+ * 附近能人：本小区审核通过的手艺人（推荐的排前面，接口已排好），一行一位——头像、昵称、手艺和住哪，
+ * 下面帮过几次和标签。点了进手艺人主页。一位都没有就不出这块。
+ */
+function Pros({ onAll }: { onAll: () => void }) {
+  const nav = useNavigate();
+  const [list, setList] = useState<Studio[]>();
+  const [error, setError] = useState('');
+  const load = () => {
+    setError('');
+    listStudios().then(setList, (e: Error) => setError(e.message));
+  };
+  useEffect(load, []);
+  if (list?.length === 0) return null;
+  return (
+    <section className="op-near">
+      <header>
+        <h2>附近能人</h2>
+        {list && (
+          <button type="button" onClick={onAll}>
+            全部 {list.length} 位
+            <ChevronRight size={14} strokeWidth={2.2} />
+          </button>
+        )}
+      </header>
+      {error && <ErrorState message={error} onRetry={load} />}
+      {!list && !error && <ProRows />}
+      {list?.slice(0, PROS_SHOWN).map((s) => {
+        const { icon: Icon, color } = lookOf(s.field);
+        const meta = [s.done > 0 ? `帮过 ${s.done} 次` : '新来的', ...s.tags.slice(0, 3)];
+        return (
+          <button
+            key={s.id}
+            type="button"
+            className="op-near-row"
+            style={{ '--c': color } as CSSProperties}
+            onClick={() => nav(`${OPC}/studio/${s.id}`)}
+          >
+            <Avatar person={s.owner} size={44} />
+            <span className="op-near-tx">
+              <span className="op-near-name">
+                <b>{s.owner.nickname}</b>
+                <small>
+                  <Icon size={12} strokeWidth={2.2} />
+                  {s.field_name} · {s.owner.where}
+                </small>
+              </span>
+              <span className="op-near-meta">{meta.join(' · ')}</span>
+            </span>
+            <ChevronRight size={16} strokeWidth={2} className="op-near-go" />
+          </button>
+        );
+      })}
+    </section>
+  );
+}
+
+/** 附近能人几行的骨架：和 .op-near-row 同样的头像、两行字 */
+function ProRows() {
+  return (
+    <>
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="op-near-row">
+          <Sk w={44} h={44} />
+          <span className="op-near-tx">
+            <Sk w={i === 1 ? 150 : 180} h={15} />
+            <Sk w={i === 2 ? 120 : 160} h={12} style={{ marginTop: 8 }} />
+          </span>
+        </div>
+      ))}
     </>
   );
 }
@@ -238,7 +320,7 @@ function NeedBlocks() {
   );
 }
 
-/** 「找人帮忙」整栏的骨架（社区页的分类表还没回来时）：顶上分类卡（标题、五个图标格）+ 需求广场标题行、分类条 + 需求卡片 */
+/** 「找人帮忙」整栏的骨架（社区页的分类表还没回来时）：顶上分类卡（标题、五个图标格）+ 附近能人几行 + 需求广场标题行、分类条 + 需求卡片 */
 export function HelpPaneSkeleton() {
   return (
     <Skeleton className="op-skel">
@@ -258,6 +340,12 @@ export function HelpPaneSkeleton() {
             </span>
           ))}
         </div>
+      </section>
+      <section className="op-near">
+        <header>
+          <h2>附近能人</h2>
+        </header>
+        <ProRows />
       </section>
       <NeedsTitle>
         <Sk w={124} h={30} r={9} />
