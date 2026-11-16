@@ -15,17 +15,17 @@ import type { CSSProperties } from 'react';
 import type { Studio } from '../opc-api';
 import { Avatar } from '../ui';
 
-/** 手艺分类的图标和颜色（分类名称以后端 rules/opc.py 的 FIELDS 为准，这里只管长相） */
-export const FIELD_LOOK: Record<string, { icon: LucideIcon; color: string }> = {
-  repair: { icon: Wrench, color: '#3370ff' },
-  clean: { icon: SprayCan, color: '#14a3a3' },
-  craft: { icon: Cake, color: '#e2a400' },
-  edu: { icon: GraduationCap, color: '#20a35a' },
-  media: { icon: Camera, color: '#9b51e0' },
-  tech: { icon: Smartphone, color: '#2d9cdb' },
-  care: { icon: HeartHandshake, color: '#ef6c9c' },
-  consult: { icon: Stamp, color: '#ff7a45' },
-  other: { icon: Sparkles, color: '#7a8699' },
+/** 手艺分类的图标、颜色和 emoji（emoji 用在浅色圆角方块里，技能培训页先用；分类名称以后端 rules/opc.py 的 FIELDS 为准，这里只管长相） */
+export const FIELD_LOOK: Record<string, { icon: LucideIcon; color: string; emoji: string }> = {
+  repair: { icon: Wrench, color: '#3370ff', emoji: '🔧' },
+  clean: { icon: SprayCan, color: '#14a3a3', emoji: '🧺' },
+  craft: { icon: Cake, color: '#e2a400', emoji: '🧁' },
+  edu: { icon: GraduationCap, color: '#20a35a', emoji: '✏️' },
+  media: { icon: Camera, color: '#9b51e0', emoji: '📸' },
+  tech: { icon: Smartphone, color: '#2d9cdb', emoji: '📱' },
+  care: { icon: HeartHandshake, color: '#ef6c9c', emoji: '🩺' },
+  consult: { icon: Stamp, color: '#ff7a45', emoji: '📋' },
+  other: { icon: Sparkles, color: '#7a8699', emoji: '✨' },
 };
 export const lookOf = (field: string) => FIELD_LOOK[field] ?? FIELD_LOOK.other;
 export const tint = (color: string) => ({ '--c': color }) as CSSProperties;
