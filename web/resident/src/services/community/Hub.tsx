@@ -35,6 +35,7 @@ import {
 } from './api';
 import { HelpPane, HelpPaneSkeleton } from './opc/Needs';
 import { ProsPane } from './opc/Pane';
+import { TrainPane } from './opc/Train';
 import { Chips, coverRatio, Masonry, NoteCard, Stars, useEndReached, usePaged } from './ui';
 
 export const ROOT = '/s/community';
@@ -42,14 +43,15 @@ const TABS = [
   ['notes', '帖子'],
   ['help', '找人帮忙'],
   ['pros', '接单赚钱'],
+  ['train', '技能培训'],
   ['nearby', '附近'],
 ] as const;
 export type Tab = (typeof TABS)[number][0];
 const ALL: readonly Tab[] = TABS.map(([k]) => k);
 
 /**
- * 社区入口（D-118、D-140、D-141）：帖子（照小红书，双列瀑布流）、找人帮忙（需求广场）、接单赚钱（社区手艺人）、附近（照大众点评）。
- * 独立页 /s/community/ 四个都摆；演示页底部菜单拆成两格：「社区」只摆帖子、附近，「OPC」只摆找人帮忙、接单赚钱（tabs 传进来）。
+ * 社区入口（D-118、D-140、D-141、D-144）：帖子（照小红书，双列瀑布流）、找人帮忙（需求广场）、接单赚钱（社区手艺人）、技能培训（接单培训课）、附近（照大众点评）。
+ * 独立页 /s/community/ 五个都摆；演示页底部菜单拆成两格：「社区」只摆帖子、附近，「OPC」只摆找人帮忙、接单赚钱、技能培训（tabs 传进来）。
  * 几栏左右滑切换（原生横向滚动 + 吸附，跟手），标签下面的横条跟着滑。每栏自己上下滚，切回来位置还在。
  * banner：放在帖子栏最上面的东西（演示页传物业通知进来）。bottomGap：底下有标签栏时留出空间。
  */
@@ -150,6 +152,7 @@ export function Hub({
                 ))}
               {k === 'help' && (meta ? <HelpPane meta={meta} onAllPros={() => go('pros')} /> : <HelpPaneSkeleton />)}
               {k === 'pros' && <ProsPane />}
+              {k === 'train' && <TrainPane />}
               {k === 'nearby' && (nmeta ? <Nearby meta={nmeta} /> : <NearbySkeleton />)}
             </section>
           ))}

@@ -48,6 +48,7 @@
 .op-ask,
 .op-near,
 .op-pro,
+.op-course,
 .op-need,
 .op-studio {
   background: var(--card);
@@ -837,6 +838,224 @@ button.op-near-row:active {
   box-shadow: 0 3px 8px -3px rgba(255, 138, 61, 0.7);
 }
 
+/* ---------- 技能培训（D-144）：说明卡、课程卡 ---------- */
+.op-train {
+  padding-bottom: 14px;
+}
+.op-course {
+  width: 100%;
+  display: block;
+  padding: 16px 16px 14px;
+  text-align: left;
+  animation: op-in 0.45s var(--ease-out) calc(var(--i, 0) * 0.04s) both;
+  transition: transform 0.25s var(--ease-out);
+}
+.op-course:active {
+  transform: scale(0.985);
+  transition-duration: 0.1s;
+}
+.op-course-top {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.op-course-ic {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  color: var(--c);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--c) 18%, #fff), color-mix(in srgb, var(--c) 8%, #fff));
+}
+.op-course-top > div {
+  min-width: 0;
+  flex: 1;
+}
+.op-course h3 {
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.op-course-top small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--label3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.op-course-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.op-course-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 12px;
+  color: var(--label2);
+  background: #f4f5f7;
+}
+.op-course-meta svg {
+  color: var(--label3);
+}
+.op-course-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 0.5px solid var(--sep);
+}
+.op-course-foot b {
+  font-size: 18px;
+  font-weight: 700;
+  color: #f05a24;
+  font-variant-numeric: tabular-nums;
+}
+.op-course-foot b.free {
+  color: #20a35a;
+}
+.op-course-learn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--c);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.op-course-learn svg {
+  flex: none;
+}
+.op-course-foot em {
+  margin-left: auto;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-style: normal;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--brand);
+}
+.op-course-foot em.mine {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 12px;
+  color: #fff;
+  background: #20a35a;
+}
+.op-course-foot em.off {
+  color: var(--label3);
+  font-weight: 500;
+}
+
+/* 课程详情：课名、老师、几行信息；课程安排编号列表；已报名的底栏 */
+.op-cs-id {
+  position: relative;
+  margin-top: -40px;
+}
+.op-cs-id h1 {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+}
+.op-cs-id > p {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--label3);
+}
+.op-cs-rows {
+  margin-top: 14px;
+  padding-top: 4px;
+  border-top: 0.5px solid var(--sep);
+  list-style: none;
+}
+.op-cs-rows li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0 0;
+  font-size: 14px;
+}
+.op-cs-rows svg {
+  flex: none;
+  color: var(--c);
+}
+.op-cs-rows span {
+  flex: none;
+  color: var(--label3);
+}
+.op-cs-rows b {
+  margin-left: auto;
+  min-width: 0;
+  font-weight: 500;
+  text-align: right;
+}
+.op-cs-lessons {
+  margin-top: 12px;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.op-cs-lessons li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.op-cs-lessons em {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 13%, #fff);
+}
+.op-cs-done {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+}
+.op-cs-done > span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #20a35a;
+}
+.op-primary:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+}
+
 /* ---------- 二级页通用 ---------- */
 .op-page {
   background: var(--bg);
@@ -1366,6 +1585,7 @@ button.op-near-row:active {
 
 @media (prefers-reduced-motion: reduce) {
   .op-pro,
+  .op-course,
   .op-pro-stats b,
   .op-pro-mine-tx,
   .op-sec-h small,

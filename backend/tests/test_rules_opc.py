@@ -45,3 +45,12 @@ def test_limits():
 def test_pinned():
     table = {row[0]: number(row[1]) for row in DOC.table("推荐置顶")}
     assert table == {"同时推荐的手艺人": rules.PINNED_MAX}
+
+
+def test_course_modes():
+    assert [row[0] for row in DOC.table("上课方式")] == list(rules.COURSE_MODES.values())
+
+
+def test_enroll():
+    table = {row[0]: number(row[1]) for row in DOC.table("报名")}
+    assert table == {"报名截止": rules.ENROLL_CLOSE_HOURS, "自己取消报名": rules.CANCEL_BEFORE_HOURS}

@@ -1,23 +1,125 @@
-"""接单赚钱演示数据（D-124、D-140）：10 位手艺人（8 位已上线、其中 2 位社区推荐，1 位审核中、1 位没通过）、
-他们接过并解决的需求、几条等人接的需求。
+"""接单赚钱演示数据（D-124、D-140、D-144）：10 位手艺人（8 位已上线、其中 2 位社区推荐，1 位审核中、1 位没通过）、
+他们接过并解决的需求、几条等人接的需求；技能培训 6 门课（一门免费入门课演示居民已报名，一门报满了）。
 
 手艺人主页上的「帮过几次」是现算的：这里给每位已上线的手艺人灌几条他被选中、已解决的需求帖，数字就来自这些帖子。
 """
 
 import random
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..models.community import CommunityHelpOffer, CommunityMessage, CommunityPointLog, CommunityPost
 from ..models.houses import Resident
-from ..models.opc import OpcStudio
+from ..models.opc import OpcCourse, OpcEnroll, OpcStudio
 from ..models.staff import Staff
 from ..rules.community import THANKS_POINTS
 from ..services import community
+from ..timeutil import cn_date
 
 REQUIRES = ("houses", "staff", "community")
+
+# 技能培训：(课名, 学完接哪类活, 简介, 老师, 老师一句话, [每节课], 学费元, 名额, 方式, 地点, 几天后开课, 几点开课(北京时间), 已报几人)
+# 第一门免费入门课演示居民已报名；「家电清洗」报满了
+COURSES = [
+    (
+        "接单入门：在小区里把手艺变成收入",
+        "other",
+        "第一次接单的人先听这一课：怎么开手艺人主页、照片和简介怎么写邻居才愿意找你、怎么报价、怎么在私信里谈清楚再上门，"
+        "遇到压价、临时变卦、不付钱怎么办。听完当场帮你把主页开起来。",
+        "社区运营 小周",
+        "带小区 30 多位邻居开了主页",
+        [
+            "开主页：招牌名、简介、拿手活怎么写",
+            "报价：按次、按小时、上门费怎么定",
+            "谈单和售后：私信说清楚，防压价防扯皮",
+        ],
+        0,
+        30,
+        "offline",
+        "社区活动室（2栋旁）",
+        3,
+        19,
+        14,
+    ),
+    (
+        "家电清洗上门服务实操",
+        "repair",
+        "空调、洗衣机、油烟机清洗是邻居找得最多的活。老师傅带着拆装、清洗、复原，讲清工具怎么买、上门怎么收费、怎么不把东西弄坏。"
+        "学完能接空调清洗和洗衣机除垢的单。",
+        "老马师傅",
+        "家电维修 20 年，小区里帮过邻居上百次",
+        ["工具和清洗剂：买什么、花多少钱", "挂式空调拆洗复原", "滚筒、波轮洗衣机除垢", "油烟机清洗和上门收费"],
+        299,
+        8,
+        "offline",
+        "社区活动室（2栋旁）",
+        5,
+        14,
+        8,
+    ),
+    (
+        "收纳整理师入门",
+        "clean",
+        "从衣柜、厨房到儿童房，学会一套能照着做的整理方法，再学怎么上门评估、怎么按房间报价。适合时间灵活、手脚勤快的居民。",
+        "收纳师 林姐",
+        "做上门整理 6 年，带出 40 多位整理师",
+        ["整理的三步：清空、分类、归位", "衣柜和儿童房实操", "上门评估和按房间报价"],
+        199,
+        12,
+        "offline",
+        "社区活动室（2栋旁）",
+        8,
+        14,
+        7,
+    ),
+    (
+        "陪诊陪护服务培训",
+        "care",
+        "子女不在身边的老人看病最需要人陪。讲医院挂号、检查、取药的流程，陪老人时要注意什么，出了状况怎么跟家属沟通，以及怎么收费。",
+        "护士长 王老师",
+        "三甲医院护理 25 年，退休后做陪诊",
+        ["医院就诊流程：挂号、检查、取药、医保", "陪老人要注意的安全和沟通", "和家属对接、服务记录、收费"],
+        159,
+        15,
+        "online",
+        "手机上看直播，课后能回看",
+        10,
+        19,
+        5,
+    ),
+    (
+        "手机短视频带货：给自家手艺拍视频",
+        "media",
+        "用手机给自己的手艺拍好看的短视频和照片：光线、构图、剪辑，发到主页和朋友圈让邻居看到。做烘焙、手工、维修的都用得上。",
+        "摄影师 陈陈",
+        "社区手艺人里接拍照单最多的一位",
+        ["手机拍照：光线和构图", "15 秒短视频：拍、剪、配字", "主页照片和朋友圈怎么发"],
+        99,
+        20,
+        "online",
+        "手机上看直播，课后能回看",
+        12,
+        19,
+        11,
+    ),
+    (
+        "私房烘焙接单：从家里厨房到邻居订单",
+        "craft",
+        "教三款最好卖的蛋糕和面包，讲清成本怎么算、怎么定价、怎么接预订、怎么保证食品卫生，学完能接生日蛋糕和早餐面包的单。",
+        "芳姐",
+        "小区私房烘焙，一年做了 600 多个蛋糕",
+        ["成本核算和定价", "戚风蛋糕和奶油抹面", "早餐吐司和预订排单", "食品卫生和包装配送"],
+        259,
+        10,
+        "offline",
+        "芳姐家的烘焙间（6栋 1 单元）",
+        16,
+        14,
+        3,
+    ),
+]
 
 # (昵称, 招牌名, 分类, 简介, 有空的时间, [(活儿, 价格)], [标签], 状态, 解决过的需求, 推荐)
 STUDIOS = [
@@ -263,4 +365,41 @@ def seed(db: Session, rng: random.Random, now: datetime) -> None:
             CommunityPost(kind="help", resident_id=asker.id, title=title, body=body, help_kind=kind, created_at=when)
         )
 
+    db.flush()
+
+    courses(db, rng, now, residents[0], others[1:])
+
+
+def courses(db: Session, rng: random.Random, now: datetime, demo: Resident, others: list[Resident]) -> None:
+    """技能培训的课和报名：开课时间从今天往后排；demo（演示账号）报了免费入门课，others 里随机挑人报名。"""
+    for k, (title, field, intro, teacher, tintro, lessons, price, seats, mode, place, days, hour, signed) in enumerate(
+        COURSES
+    ):
+        # 第 days 天北京时间 hour 点开课，库里存 UTC
+        starts = datetime.combine(cn_date(now) + timedelta(days=days), time(hour)) - timedelta(hours=8)
+        course = OpcCourse(
+            title=title,
+            field=field,
+            intro=intro,
+            teacher=teacher,
+            teacher_intro=tintro,
+            lessons=lessons,
+            price_fen=price * 100,
+            seats=seats,
+            mode=mode,
+            place=place,
+            starts_at=starts,
+            created_at=now - timedelta(days=10 - k),
+        )
+        db.add(course)
+        db.flush()
+        takers = rng.sample(others, signed - (k == 0)) + ([demo] if k == 0 else [])
+        for who in takers:
+            db.add(
+                OpcEnroll(
+                    course_id=course.id,
+                    resident_id=who.id,
+                    created_at=now - timedelta(days=rng.randint(0, 8), hours=rng.randint(0, 20)),
+                )
+            )
     db.flush()

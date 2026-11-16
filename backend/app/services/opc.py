@@ -4,7 +4,7 @@
 这里只拿它来算数，以及邻居从手艺人主页发需求时给手艺人发一条消息。
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from fastapi import HTTPException
 from sqlalchemy import func, select
@@ -12,10 +12,12 @@ from sqlalchemy.orm import Session
 
 from ..models.community import CommunityPost
 from ..models.houses import Resident
-from ..models.opc import OpcStudio
+from ..models.opc import OpcCourse, OpcEnroll, OpcStudio
 from ..models.staff import Staff
 from ..rules.opc import (
     AVAILABLE_MAX,
+    CANCEL_BEFORE_HOURS,
+    ENROLL_CLOSE_HOURS,
     FIELDS,
     INTRO_MAX,
     NAME_MAX,
@@ -224,4 +226,77 @@ def invite(db: Session, me: Resident, studio: OpcStudio, post_id: int) -> None:
         link=f"/s/community/post/{post.id}",
         resident=studio.owner,
     )
+    db.commit()
+
+
+# ---- 技能培训（D-144） ----
+
+
+def courses(db: Session) -> list[OpcCourse]:
+    """全部课，开课早的在前。"""
+    return list(db.scalars(select(OpcCourse).order_by(OpcCourse.starts_at, OpcCourse.id)))
+
+
+def get_course(db: Session, course_id: int) -> OpcCourse:
+    course = db.get(OpcCourse, course_id)
+    if course is None:
+        raise HTTPException(404, "没有这门课")
+    return course
+
+
+def enrolled_counts(db: Session, course_ids: list[int]) -> dict[int, int]:
+    """每门课报了几个人（取消的不算）。"""
+    if not course_ids:
+        return {}
+    rows = db.execute(
+        select(OpcEnroll.course_id, func.count())
+        .where(OpcEnroll.course_id.in_(course_ids), OpcEnroll.cancelled_at.is_(None))
+        .group_by(OpcEnroll.course_id)
+    )
+    return dict(rows.all())
+
+
+def my_courses(db: Session, me: Resident) -> set[int]:
+    """我报了（没取消）的课。"""
+    return set(
+        db.scalars(select(OpcEnroll.course_id).where(OpcEnroll.resident_id == me.id, OpcEnroll.cancelled_at.is_(None)))
+    )
+
+
+def enroll_closed(course: OpcCourse, now: datetime) -> bool:
+    return now >= course.starts_at - timedelta(hours=ENROLL_CLOSE_HOURS)
+
+
+def can_cancel(course: OpcCourse, now: datetime) -> bool:
+    return now < course.starts_at - timedelta(hours=CANCEL_BEFORE_HOURS)
+
+
+def _enroll_of(db: Session, me: Resident, course: OpcCourse) -> OpcEnroll | None:
+    return db.scalar(select(OpcEnroll).where(OpcEnroll.course_id == course.id, OpcEnroll.resident_id == me.id))
+
+
+def enroll(db: Session, me: Resident, course: OpcCourse, now: datetime) -> None:
+    """报名：没截止、有名额才行；已经报了不重复报，取消过的重新报。"""
+    row = _enroll_of(db, me, course)
+    if row is not None and row.cancelled_at is None:
+        return
+    if enroll_closed(course, now):
+        raise HTTPException(400, f"开课前 {ENROLL_CLOSE_HOURS} 小时截止报名，这门课已经截止了")
+    if enrolled_counts(db, [course.id]).get(course.id, 0) >= course.seats:
+        raise HTTPException(400, "名额报满了，下一期再来")
+    if row is None:
+        db.add(OpcEnroll(course_id=course.id, resident_id=me.id, created_at=now))
+    else:
+        row.cancelled_at, row.created_at = None, now
+    db.commit()
+
+
+def cancel_enroll(db: Session, me: Resident, course: OpcCourse, now: datetime) -> None:
+    """取消报名：开课前 CANCEL_BEFORE_HOURS 小时以外才能自己取消。"""
+    row = _enroll_of(db, me, course)
+    if row is None or row.cancelled_at is not None:
+        raise HTTPException(400, "你没报这门课")
+    if not can_cancel(course, now):
+        raise HTTPException(400, f"开课前 {CANCEL_BEFORE_HOURS} 小时以内不能自己取消，有事找社区运营")
+    row.cancelled_at = now
     db.commit()
