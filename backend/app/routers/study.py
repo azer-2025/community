@@ -217,7 +217,13 @@ def recognize_question(
             raise HTTPException(422, "没看清这道题，换个角度、拍清楚一点再试试") from e
         except (ai.AiError, httpx.HTTPError) as e:
             raise HTTPException(502, "认题的服务暂时连不上，请稍后再试") from e
-    q = StudyQuestion(child_id=session.child_id, photo_file_id=photo.id, question=got.question, figure=got.figure)
+    q = StudyQuestion(
+        child_id=session.child_id,
+        photo_file_id=photo.id,
+        question=got.question,
+        figure=got.figure,
+        created_at=study.clock(),
+    )
     db.add(q)
     db.commit()
     return {
@@ -303,7 +309,7 @@ def text_question(
     if len(text) > QUESTION_TEXT_MAX:
         raise HTTPException(400, f"题目最多 {QUESTION_TEXT_MAX} 个字，太长的拍照吧")
     study.check_input(db, session.child_id, text)
-    q = StudyQuestion(child_id=session.child_id, question=text, source="text")
+    q = StudyQuestion(child_id=session.child_id, question=text, source="text", created_at=study.clock())
     db.add(q)
     db.commit()
     return question_out(q, turns=True)
@@ -407,6 +413,7 @@ async def similar(question_id: int, session: KidsSession = Depends(study.current
     except (httpx.HTTPError, study.ModelError) as e:
         logger.error("举一反三失败：%s %s", type(e).__name__, str(e)[:300])
         raise HTTPException(502, "同类题没出来，再试一次吧") from e
+    now = study.clock()
     rows = [
         StudyQuestion(
             child_id=session.child_id,
@@ -414,6 +421,7 @@ async def similar(question_id: int, session: KidsSession = Depends(study.current
             source="similar",
             from_id=q.id,
             knowledge=q.knowledge,
+            created_at=now,
         )
         for text in got
     ]
@@ -490,7 +498,7 @@ async def explain(body: ExplainIn, session: KidsSession = Depends(study.current_
         raise HTTPException(502, "成长伙伴开了个小差，再试一次吧") from e
     if text == BLOCK_REPLY:
         study.record_block(db, session.child_id, "out", "讲解")
-    row = StudyExplain(child_id=session.child_id, topic=topic, content=text)
+    row = StudyExplain(child_id=session.child_id, topic=topic, content=text, created_at=study.clock())
     db.add(row)
     db.commit()
     return explain_out(row)
