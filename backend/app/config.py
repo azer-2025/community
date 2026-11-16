@@ -94,5 +94,11 @@ AIGC_PRODUCER = os.getenv("AIGC_PRODUCER", "汉阳澍数字社区")
 
 # 支付（A2-45～A2-47）：一期只有模拟支付（只在 DEV_MODE=1 时能用）；微信支付商户号下来后接 wechat 渠道（A2-48）
 PAYMENT_CHANNEL = os.getenv("PAYMENT_CHANNEL", "mock")
-# 邻里社区、附近商圈演示照片（D-118，不进仓库；目录不在时演示数据不带照片）
+# 邻里社区、附近商圈演示照片（D-118，不进仓库；没放照片时演示数据不带照片）。测试服务器上放在仓库的
+# backend/data/demo-photos/，deploy/compose/app.yml 只读挂进容器，重建容器不丢（D-234）
 DEMO_PHOTOS_DIR = Path(os.getenv("DEMO_PHOTOS_DIR", str(BASE_DIR / "data" / "demo-photos")))
+
+
+def has_demo_photos(folder: Path) -> bool:
+    """演示照片放好了没有：目录里有 .jpg 才算。compose 挂载时目录总在，没放照片就是个空目录。"""
+    return any(folder.glob("*.jpg"))
