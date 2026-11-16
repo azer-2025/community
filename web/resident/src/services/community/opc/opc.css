@@ -478,8 +478,8 @@
   font-size: 13px;
   font-weight: 650;
   color: #fff;
-  background: var(--c);
-  box-shadow: 0 6px 14px -8px var(--c);
+  background: linear-gradient(135deg, #ff9a52, #f0612a);
+  box-shadow: 0 6px 14px -8px rgba(240, 97, 42, 0.9);
 }
 .op-need-go svg {
   transition: transform 0.2s var(--ease-out);
