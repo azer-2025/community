@@ -82,7 +82,7 @@
   background: #fff;
   color: var(--label3);
 }
-.mi-row > span:not(.r-pill) {
+.mi-row > span:not(.r-pill, .emo) {
   flex: 1;
   min-width: 0;
   display: flex;

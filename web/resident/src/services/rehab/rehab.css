@@ -167,7 +167,7 @@
   gap: var(--sp-2);
   margin-top: var(--sp-2);
 }
-.rh-hero-stats span {
+.rh-hero-stats > span {
   display: inline-flex;
   align-items: center;
   gap: 4px;

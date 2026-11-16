@@ -129,7 +129,7 @@
   align-items: center;
   gap: var(--sp-3);
 }
-.lf-trust span {
+.lf-trust > span:not(.emo) {
   display: flex;
   flex-direction: column;
 }
@@ -284,7 +284,7 @@
   gap: var(--sp-2);
   font-size: var(--fs-sub);
 }
-.lf-cmp-entry span {
+.lf-cmp-entry > span:not(.emo) {
   flex: 1;
 }
 .lf-list {

@@ -787,7 +787,7 @@
 .md-kvs > div > .emo {
   margin-top: 1px;
 }
-.md-kvs span {
+.md-kvs span:not(.emo) {
   flex: none;
   width: 44px;
   color: var(--label3);
