@@ -48,7 +48,7 @@
 .op-ask,
 .op-near,
 .op-pro,
-.op-course,
+.op-tc,
 .op-need,
 .op-studio {
   background: var(--card);
@@ -838,11 +838,238 @@ button.op-near-row:active {
   box-shadow: 0 3px 8px -3px rgba(255, 138, 61, 0.7);
 }
 
-/* ---------- 技能培训（D-144）：说明卡、课程卡 ---------- */
-.op-train {
-  padding-bottom: 14px;
+/* ---------- 技能培训（D-144）：暖色头卡、我报的课、emoji 分类、课程卡 ---------- */
+.op-emo {
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  font-style: normal;
+  line-height: 1;
 }
-.op-course {
+.op-tr-hero {
+  position: relative;
+  margin: 12px 16px 0;
+  padding: 20px 18px 18px;
+  min-height: 158px;
+  border-radius: 24px;
+  overflow: hidden;
+  background:
+    radial-gradient(70% 90% at 92% 8%, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(135deg, #fff1e3 0%, #ffe8ef 55%, #ecebff 100%);
+  box-shadow:
+    0 0 0 0.5px rgba(255, 138, 61, 0.12),
+    0 10px 28px -18px rgba(255, 120, 80, 0.45);
+  animation: op-in 0.45s var(--ease-out) both;
+}
+.op-tr-hero-tx {
+  position: relative;
+  z-index: 1;
+  max-width: 62%;
+}
+.op-tr-hero h2 {
+  font-size: 22px;
+  font-weight: 750;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: #3a2418;
+}
+.op-tr-hero p {
+  margin-top: 6px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #8a6a5a;
+}
+.op-tr-nums {
+  display: flex;
+  gap: 14px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: #8a6a5a;
+  white-space: nowrap;
+}
+.op-tr-nums b {
+  margin-right: 1px;
+  font-size: 17px;
+  font-weight: 750;
+  color: #f0612a;
+  font-variant-numeric: tabular-nums;
+}
+.op-tr-art {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 42%;
+}
+.op-tr-art .op-emo {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 30%;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 8px 20px -10px rgba(160, 80, 40, 0.35);
+  animation: op-float 4s ease-in-out infinite;
+}
+.op-tr-art .a1 {
+  width: 68px;
+  height: 68px;
+  right: 34px;
+  top: 40px;
+  font-size: 38px;
+}
+.op-tr-art .a2 {
+  width: 40px;
+  height: 40px;
+  right: 14px;
+  top: 14px;
+  font-size: 21px;
+  animation-delay: -1s;
+}
+.op-tr-art .a3 {
+  width: 42px;
+  height: 42px;
+  right: 108px;
+  top: 24px;
+  font-size: 22px;
+  animation-delay: -2s;
+}
+.op-tr-art .a4 {
+  width: 38px;
+  height: 38px;
+  right: 16px;
+  bottom: 16px;
+  font-size: 19px;
+  animation-delay: -3s;
+}
+@keyframes op-float {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+/* 我报的课：日历票 */
+.op-tr-next {
+  width: calc(100% - 32px);
+  margin: 12px 16px 0;
+  padding: 12px 14px 12px 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.05),
+    0 8px 24px -16px rgba(0, 0, 0, 0.12);
+  animation: op-in 0.45s var(--ease-out) 0.04s both;
+  transition: transform 0.25s var(--ease-out);
+}
+.op-tr-next:active {
+  transform: scale(0.985);
+  transition-duration: 0.1s;
+}
+.op-tr-date {
+  flex: none;
+  width: 54px;
+  padding: 6px 0;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #fff;
+  background: linear-gradient(160deg, #ffa25e, #f0612a);
+  box-shadow: 0 6px 14px -8px rgba(240, 97, 42, 0.8);
+}
+.op-tr-date small {
+  font-size: 11px;
+  opacity: 0.9;
+}
+.op-tr-date b {
+  font-size: 22px;
+  font-weight: 750;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.op-tr-next-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.op-tr-next-tx em {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+  color: #20a35a;
+}
+.op-tr-next-tx b {
+  font-size: 15px;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.op-tr-next-tx small {
+  font-size: 12px;
+  color: var(--label3);
+}
+.op-tr-next > svg {
+  flex: none;
+  color: var(--label3);
+}
+
+/* emoji 分类：浅色圆角方块 + 下面一行字，点了筛课 */
+.op-tr-cats {
+  margin: 12px 16px 0;
+  padding: 14px 6px 10px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  row-gap: 12px;
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.05),
+    0 8px 24px -16px rgba(0, 0, 0, 0.12);
+  animation: op-in 0.45s var(--ease-out) 0.08s both;
+}
+.op-tr-cats button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--label2);
+  transition: transform 0.25s var(--ease-out);
+}
+.op-tr-cats button:active {
+  transform: scale(0.92);
+  transition-duration: 0.1s;
+}
+.op-tr-cats .op-emo {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  font-size: 24px;
+  background: color-mix(in srgb, var(--c) 11%, #fff);
+  transition:
+    box-shadow 0.2s,
+    background 0.2s;
+}
+.op-tr-cats button.on {
+  color: var(--c);
+  font-weight: 650;
+}
+.op-tr-cats button.on .op-emo {
+  background: color-mix(in srgb, var(--c) 18%, #fff);
+  box-shadow: 0 0 0 2px var(--c);
+}
+
+/* 课程卡 */
+.op-tc {
   width: 100%;
   display: block;
   padding: 16px 16px 14px;
@@ -850,30 +1077,34 @@ button.op-near-row:active {
   animation: op-in 0.45s var(--ease-out) calc(var(--i, 0) * 0.04s) both;
   transition: transform 0.25s var(--ease-out);
 }
-.op-course:active {
+.op-tc:active {
   transform: scale(0.985);
   transition-duration: 0.1s;
 }
-.op-course-top {
+.op-tc-main {
   display: flex;
-  gap: 12px;
+  gap: 13px;
   align-items: flex-start;
 }
-.op-course-ic {
+.op-tc-ic {
   flex: none;
   width: 56px;
   height: 56px;
-  border-radius: 16px;
   display: grid;
   place-items: center;
-  color: var(--c);
-  background: linear-gradient(150deg, color-mix(in srgb, var(--c) 18%, #fff), color-mix(in srgb, var(--c) 8%, #fff));
+  border-radius: 18px;
+  font-size: 30px;
+  background: color-mix(in srgb, var(--c) 11%, #fff);
 }
-.op-course-top > div {
+.op-tc.off .op-tc-ic {
+  filter: grayscale(0.6);
+  opacity: 0.7;
+}
+.op-tc-main > div {
   min-width: 0;
   flex: 1;
 }
-.op-course h3 {
+.op-tc h3 {
   font-size: 16px;
   font-weight: 650;
   line-height: 1.4;
@@ -883,8 +1114,7 @@ button.op-near-row:active {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.op-course-top small {
-  display: block;
+.op-tc-main p {
   margin-top: 4px;
   font-size: 12.5px;
   color: var(--label3);
@@ -892,151 +1122,256 @@ button.op-near-row:active {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.op-course-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 12px;
-}
-.op-course-meta span {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 24px;
-  padding: 0 8px;
-  border-radius: 7px;
-  font-size: 12px;
+.op-tc-main p.op-tc-when {
+  margin-top: 6px;
   color: var(--label2);
-  background: #f4f5f7;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
-.op-course-meta svg {
-  color: var(--label3);
-}
-.op-course-foot {
+.op-tc-foot {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 12px;
+  gap: 10px;
+  margin-top: 13px;
   padding-top: 12px;
   border-top: 0.5px solid var(--sep);
 }
-.op-course-foot b {
-  font-size: 18px;
-  font-weight: 700;
-  color: #f05a24;
+.op-tc-seat {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--label3);
+}
+.op-tc-seat i {
+  position: relative;
+  width: 64px;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--c) 12%, #f1f2f4);
+}
+.op-tc-seat i::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--p);
+  border-radius: 3px;
+  background: var(--c);
+}
+.op-tc.off .op-tc-seat i::after {
+  background: #c4c8cf;
+}
+.op-tc-seat .hot {
+  color: #f0612a;
+  font-weight: 600;
+}
+.op-tc-mine {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 650;
+  color: #20a35a;
+  background: #e8f6ee;
+}
+.op-tc-foot > b {
+  margin-left: auto;
+  font-size: 19px;
+  font-weight: 750;
+  color: #f0612a;
   font-variant-numeric: tabular-nums;
 }
-.op-course-foot b.free {
+.op-tc-foot > b.free,
+.op-tc-price b.free {
   color: #20a35a;
 }
-.op-course-learn {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  min-width: 0;
-  font-size: 12px;
-  color: var(--c);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.op-course-learn svg {
-  flex: none;
-}
-.op-course-foot em {
-  margin-left: auto;
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-style: normal;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--brand);
-}
-.op-course-foot em.mine {
-  height: 24px;
-  padding: 0 9px;
-  border-radius: 12px;
-  color: #fff;
-  background: #20a35a;
-}
-.op-course-foot em.off {
+.op-tc.off .op-tc-foot > b {
   color: var(--label3);
-  font-weight: 500;
 }
 
-/* 课程详情：课名、老师、几行信息；课程安排编号列表；已报名的底栏 */
-.op-cs-id {
+/* 课程详情：头图、老师、四格、时间轴、底栏 */
+.op-tc-cover {
+  position: relative;
+  height: 188px;
+  display: grid;
+  place-items: center;
+  padding-bottom: 36px;
+  background:
+    radial-gradient(60% 70% at 50% 40%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 70%),
+    linear-gradient(160deg, color-mix(in srgb, var(--c) 22%, #fff) 0%, color-mix(in srgb, var(--c) 9%, #fff) 100%);
+}
+.op-tc-hero-ic {
+  width: 96px;
+  height: 96px;
+  display: grid;
+  place-items: center;
+  border-radius: 30px;
+  font-size: 54px;
+  background: #fff;
+  box-shadow: 0 14px 30px -14px color-mix(in srgb, var(--c) 70%, transparent);
+  animation: op-float 4s ease-in-out infinite;
+}
+.op-tc-mode {
+  position: absolute;
+  left: 16px;
+  top: 14px;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 13px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--c);
+  background: rgba(255, 255, 255, 0.92);
+}
+.op-tc-id {
   position: relative;
   margin-top: -40px;
 }
-.op-cs-id h1 {
+.op-tc-id h1 {
   font-size: 21px;
-  font-weight: 700;
+  font-weight: 750;
   line-height: 1.35;
   letter-spacing: -0.015em;
 }
-.op-cs-id > p {
-  margin-top: 6px;
-  font-size: 13px;
-  color: var(--label3);
-}
-.op-cs-rows {
-  margin-top: 14px;
-  padding-top: 4px;
-  border-top: 0.5px solid var(--sep);
-  padding-left: 0;
-  list-style: none;
-}
-.op-cs-rows li {
+.op-tc-teacher {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 0 0;
-  font-size: 14px;
+  gap: 10px;
+  margin-top: 12px;
 }
-.op-cs-rows svg {
+.op-tc-teacher > .op-emo {
   flex: none;
-  color: var(--c);
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  background: color-mix(in srgb, var(--c) 11%, #fff);
 }
-.op-cs-rows span {
-  flex: none;
-  color: var(--label3);
-}
-.op-cs-rows b {
-  margin-left: auto;
+.op-tc-teacher > span {
   min-width: 0;
-  font-weight: 500;
-  text-align: right;
-}
-.op-cs-lessons {
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 2px;
 }
-.op-cs-lessons li {
+.op-tc-teacher b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.op-tc-teacher small {
+  font-size: 12px;
+  color: var(--label3);
+}
+.op-tc-cells {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.op-tc-cells li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #f6f7f9;
+}
+.op-tc-cells .op-emo {
+  font-size: 20px;
+  margin-bottom: 2px;
+}
+.op-tc-cells small {
+  font-size: 11.5px;
+  color: var(--label3);
+}
+.op-tc-cells b {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.op-tc-steps {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.op-tc-steps li {
+  position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  font-size: 15px;
-  line-height: 1.5;
+  gap: 12px;
+  padding-bottom: 16px;
 }
-.op-cs-lessons em {
+.op-tc-steps li:last-child {
+  padding-bottom: 0;
+}
+.op-tc-steps li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 13.5px;
+  top: 30px;
+  bottom: 2px;
+  width: 1px;
+  background: color-mix(in srgb, var(--c) 30%, #fff);
+}
+.op-tc-steps em {
   flex: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 12px;
+  width: 28px;
+  height: 28px;
+  border-radius: 14px;
   display: grid;
   place-items: center;
   font-style: normal;
   font-size: 13px;
   font-weight: 700;
-  color: var(--c);
-  background: color-mix(in srgb, var(--c) 13%, #fff);
+  color: #fff;
+  background: var(--c);
+}
+.op-tc-steps span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 1px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.op-tc-steps small {
+  font-size: 11.5px;
+  color: var(--label3);
+}
+.op-tc-buy {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.op-tc-price {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.op-tc-price b {
+  font-size: 22px;
+  font-weight: 750;
+  line-height: 1.2;
+  color: #f0612a;
+  font-variant-numeric: tabular-nums;
+}
+.op-tc-price small {
+  font-size: 11.5px;
+  color: var(--label3);
+}
+.op-tc-buy .op-primary {
+  flex: none;
+  width: 170px;
 }
 .op-cs-done {
   display: flex;
@@ -1587,7 +1922,12 @@ button.op-near-row:active {
 
 @media (prefers-reduced-motion: reduce) {
   .op-pro,
-  .op-course,
+  .op-tc,
+  .op-tr-hero,
+  .op-tr-next,
+  .op-tr-cats,
+  .op-tr-art .op-emo,
+  .op-tc-hero-ic,
   .op-pro-stats b,
   .op-pro-mine-tx,
   .op-sec-h small,
