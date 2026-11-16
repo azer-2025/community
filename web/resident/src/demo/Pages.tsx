@@ -230,8 +230,8 @@ export function Services() {
               <div className="dm-svg">
                 {(all ? g.items : g.items.slice(0, GROUP_FOLD)).map((s) => (
                   <button key={s.key} className={`dm-sv${s.live ? '' : ' soon'}`} onClick={() => open(s)}>
-                    <span className="dm-sv-i dm-c" style={tone(s.color)}>
-                      <s.icon size={23} strokeWidth={1.7} />
+                    <span className="dm-sv-i dm-emo" style={tone(s.color)}>
+                      {s.emoji}
                     </span>
                     {s.name}
                   </button>

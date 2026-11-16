@@ -196,6 +196,18 @@
 .gd-c svg {
   fill: color-mix(in srgb, var(--c) 16%, transparent);
 }
+/* 常用应用：浅色圆角方块里的 emoji，和服务页一样 */
+.gd-emo {
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  font-size: 17px;
+  line-height: 1;
+  background: color-mix(in srgb, var(--c) 13%, #fff);
+}
 .gd-chev {
   margin-left: auto;
   color: var(--gd-l3);
