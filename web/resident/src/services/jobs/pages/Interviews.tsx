@@ -8,7 +8,7 @@ import { rise } from '../parts';
 /** 模拟面试：选一个楼里的岗位，或者自己写想面的岗位，开始；下面是练过的。 */
 export default function Interviews() {
   const [list, reload, error] = useLoad(getInterviews);
-  const [jobs] = useLoad(() => getJobs('', ''));
+  const [jobs] = useLoad(() => getJobs());
   const [pick, setPick] = useState<number | null>(null);
   const [title, setTitle] = useState('');
   const [busy, setBusy] = useState(false);

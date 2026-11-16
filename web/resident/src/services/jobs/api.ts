@@ -1,15 +1,18 @@
 /**
- * 求职的接口（backend/app/routers/career.py 的 /api/career/...，D-136）：简历（填写、拍照识别）、AI 简历优化、
- * 写字楼企业的岗位、投递、模拟面试（逐题点评、语音回答转文字、总评）。
+ * 社区招聘的接口（backend/app/routers/career.py 的 /api/career/...，D-136、D-148）：简历（填写、拍照识别）、AI 简历优化、
+ * 社区发布的岗位（社区岗位、周边商户、居民家里、写字楼企业）、投递与社区跟进、求职意向登记、模拟面试。
  */
 import { api } from '../../api/client';
 
 export const BASE = '/s/jobs';
 
-export interface Enterprise {
-  id: number;
+export type PublisherKind = 'community' | 'shop' | 'family' | 'enterprise';
+export type WorkType = 'full' | 'part' | 'gig' | 'volunteer';
+
+export interface Publisher {
+  kind: PublisherKind;
+  kind_name: string;
   name: string;
-  address: string;
   industry: string;
 }
 
@@ -24,13 +27,20 @@ export interface Job {
   id: number;
   title: string;
   category: string;
+  work_type: WorkType;
+  work_type_name: string;
   salary: string;
   headcount: number;
   education: string;
   experience: string;
   tags: string[];
   open: boolean;
-  enterprise: Enterprise;
+  publisher: Publisher;
+  place: string;
+  distance: string;
+  schedule: string;
+  verified: boolean;
+  is_new: boolean;
   applied: Applied | null;
   created_at: string;
 }
@@ -38,11 +48,53 @@ export interface Job {
 export interface JobDetail extends Job {
   description: string;
   requirements: string;
+  verifier: string;
+  verified_at: string | null;
+  contact: string;
+  resume_required: boolean;
+}
+
+export interface Step {
+  status: string;
+  status_name: string;
+  at: string;
+  note: string;
 }
 
 export interface Application extends Applied {
   note: string;
-  job: { id: number; title: string; salary: string; enterprise: string };
+  steps: Step[];
+  updated_at: string;
+  next: string[];
+  job: {
+    id: number;
+    title: string;
+    salary: string;
+    publisher: string;
+    publisher_kind: PublisherKind;
+    work_type_name: string;
+  };
+}
+
+export interface Intent {
+  registered: boolean;
+  id?: number;
+  wish?: string;
+  work_types?: WorkType[];
+  times?: string[];
+  reach?: string;
+  note?: string;
+  active?: boolean;
+  pushed?: { at: string; note: string; job: Job }[];
+  updated_at?: string;
+}
+
+export interface IntentIn {
+  wish: string;
+  work_types: WorkType[];
+  times: string[];
+  reach: string;
+  note: string;
 }
 
 export interface Resume {
@@ -91,7 +143,14 @@ export interface Interview {
 
 export interface Meta {
   categories: string[];
+  publisher_kinds: Record<PublisherKind, string>;
+  work_types: Record<WorkType, string>;
   application_status: Record<string, string>;
+  intent_times: string[];
+  intent_ranges: string[];
+  wish_max: number;
+  note_max: number;
+  contact: string;
   questions: number;
   score_max: number;
   resume_max: number;
@@ -116,12 +175,21 @@ export const getReviews = () => api<{ items: Review[] }>('/api/career/reviews');
 export const getReview = (id: number) => api<Review>(`/api/career/reviews/${id}`);
 export const adoptReview = (id: number) => api<Resume>(`/api/career/reviews/${id}/adopt`, { method: 'POST' });
 
-export const getJobs = (category: string, q: string) =>
-  api<{ items: Job[] }>(`/api/career/jobs?category=${encodeURIComponent(category)}&q=${encodeURIComponent(q)}`);
+export interface JobList {
+  items: Job[];
+  /** 各来源有几个岗位（不受来源筛选影响） */
+  kinds: Record<PublisherKind, number>;
+}
+export const getJobs = (f: { kind?: string; work_type?: string; q?: string } = {}) =>
+  api<JobList>(`/api/career/jobs?${new URLSearchParams({ kind: '', work_type: '', q: '', ...f })}`);
 export const getJob = (id: number) => api<JobDetail>(`/api/career/jobs/${id}`);
 export const applyJob = (id: number, note: string) =>
   api<Application>(`/api/career/jobs/${id}/apply`, { method: 'POST', json: { note } });
 export const getApplications = () => api<{ items: Application[] }>('/api/career/applications');
+
+export const getIntent = () => api<Intent>('/api/career/intent');
+export const saveIntent = (body: IntentIn) => api<Intent>('/api/career/intent', { method: 'PUT', json: body });
+export const closeIntent = () => api<Intent>('/api/career/intent/close', { method: 'POST' });
 
 export const startInterview = (body: { job_id?: number; title?: string }) =>
   slow<Interview>('/api/career/interviews', { json: body });
@@ -140,6 +208,22 @@ export const ocrResume = (photo: Blob) =>
   upload<{ text: string }>('/api/career/resume/ocr', 'photo', photo, 'photo.jpg');
 export const voiceAnswer = (id: number, audio: Blob, filename: string) =>
   upload<{ text: string }>(`/api/career/interviews/${id}/voice`, 'audio', audio, filename);
+
+/** 四类来源的 emoji 和颜色（D-145 浅色圆角方块） */
+export const KIND_LOOK: Record<PublisherKind, { e: string; color: string; short: string }> = {
+  community: { e: '🏘️', color: '#0f8a6c', short: '社区岗位' },
+  shop: { e: '🏪', color: '#ff8a3d', short: '周边商户' },
+  family: { e: '🏠', color: '#e5537a', short: '居民家里' },
+  enterprise: { e: '🏢', color: '#3370ff', short: '写字楼' },
+};
+
+/** 用工类型的胶囊颜色：零工、兼职突出 */
+export const WORK_TONE: Record<WorkType, string> = {
+  full: 'full',
+  part: 'part',
+  gig: 'gig',
+  volunteer: 'vol',
+};
 
 export function dateText(iso: string): string {
   const d = new Date(iso);
