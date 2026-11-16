@@ -257,7 +257,7 @@
   /* 只把竖向滚动交给浏览器，横向滑动留给抽屉（不写的话浏览器会接走横滑、抽屉收不到） */
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
-  padding: calc(var(--top) + 66px) 0 calc(var(--bottom) + var(--tabh) + 150px);
+  padding: calc(var(--top) + 66px) 0 calc(var(--bottom) + var(--tabh) + 160px);
 }
 
 /* 首页顶上那层白色渐隐换成和晨光底同色 */
@@ -997,7 +997,8 @@ button.dm-bx:active {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(rgba(255, 255, 255, 0), #fff 42%);
+  /* 只在最上面一小截渐隐，快捷按钮那一排起就是实心白底，滚上来的内容不会从按钮缝里透出来 */
+  background: linear-gradient(rgba(255, 255, 255, 0), #fff 20px);
   z-index: -1;
   pointer-events: none;
 }
