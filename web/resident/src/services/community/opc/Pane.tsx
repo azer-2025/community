@@ -116,12 +116,12 @@ function StudioCardsSkeleton() {
       {[0, 1, 2].map((i) => (
         <div key={i} className="op-studio">
           <div className="op-studio-who">
-            <Sk w={48} h={48} />
+            <Sk w={52} h={52} r={17} />
             <span className="op-sk-col" style={{ gap: 7 }}>
               <Sk w={i === 1 ? 112 : 140} h={16} />
               <Sk w={110} h={12} />
             </span>
-            <Sk w={64} h={13} style={{ alignSelf: 'flex-start', marginTop: 3 }} />
+            <Sk w={64} h={22} r={11} style={{ alignSelf: 'flex-start' }} />
           </div>
           <SkText widths={['96%', i === 2 ? '48%' : '70%']} size={14} gap={8} style={{ marginTop: 12 }} />
           <div className="op-studio-tags">

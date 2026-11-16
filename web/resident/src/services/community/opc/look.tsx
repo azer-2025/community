@@ -2,7 +2,6 @@ import { Star } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Emoji } from '../../../components';
 import type { Studio } from '../opc-api';
-import { Avatar } from '../ui';
 
 /** 手艺分类的颜色和 emoji（emoji 裸用或放进浅色圆角方块；分类名称以后端 rules/opc.py 的 FIELDS 为准，这里只管长相） */
 export const FIELD_LOOK: Record<string, { color: string; emoji: string }> = {
@@ -19,6 +18,17 @@ export const FIELD_LOOK: Record<string, { color: string; emoji: string }> = {
 export const lookOf = (field: string) => FIELD_LOOK[field] ?? FIELD_LOOK.other;
 export const tint = (color: string) => ({ '--c': color }) as CSSProperties;
 
+/**
+ * 手艺人的头像：分类 emoji 放在分类色的浅色圆角方块里（不用名字首字的彩色圆，手艺人看的是会什么活）。
+ * card 给白底方块，用在彩色头图上。
+ */
+export function StudioMark({ field, size, card }: { field: string; size: number; card?: boolean }) {
+  const { color, emoji } = lookOf(field);
+  return (
+    <Emoji e={emoji} size={Math.round(size * 0.52)} tile={size} color={card ? '#fff' : color} className="op-mark" />
+  );
+}
+
 /** 社区推荐的角标 */
 export function PinnedMark() {
   return (
@@ -29,9 +39,9 @@ export function PinnedMark() {
   );
 }
 
-/** 手艺人卡片：头像、招牌名（推荐的带小金标）、昵称和住哪、分类；简介、标签；分隔线下拿手的活和价钱，再一行帮过几次、有空的时间 */
+/** 手艺人卡片：分类 emoji 方块、招牌名（推荐的带小金标）、昵称和住哪、分类；简介、标签；分隔线下拿手的活和价钱，再一行帮过几次、有空的时间 */
 export function StudioCard({ s, i, onOpen }: { s: Studio; i: number; onOpen: () => void }) {
-  const { color, emoji } = lookOf(s.field);
+  const { color } = lookOf(s.field);
   const top = s.services[0];
   return (
     <button
@@ -41,7 +51,7 @@ export function StudioCard({ s, i, onOpen }: { s: Studio; i: number; onOpen: () 
       onClick={onOpen}
     >
       <div className="op-studio-who">
-        <Avatar person={s.owner} size={48} />
+        <StudioMark field={s.field} size={52} />
         <div>
           <h3>
             <span>{s.name}</span>
@@ -56,10 +66,7 @@ export function StudioCard({ s, i, onOpen }: { s: Studio; i: number; onOpen: () 
             {s.owner.nickname} · {s.owner.where}
           </small>
         </div>
-        <span className="op-studio-field">
-          <Emoji e={emoji} size={14} />
-          {s.field_name}
-        </span>
+        <span className="op-studio-field">{s.field_name}</span>
       </div>
       <p className="op-studio-intro">{s.intro}</p>
       {s.tags.length > 0 && (

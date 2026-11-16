@@ -176,15 +176,6 @@
   transform: scale(0.95);
   transition-duration: 0.08s;
 }
-.op-pc-av {
-  position: relative;
-}
-.op-pc-badge {
-  position: absolute;
-  right: -5px;
-  bottom: -3px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
-}
 .op-pc b {
   max-width: 100%;
   margin-top: 9px;
@@ -638,7 +629,7 @@
   align-items: center;
   gap: 12px;
 }
-.op-studio-who .cm-av {
+.op-studio-who .op-mark {
   flex: none;
 }
 .op-studio-who > div {
@@ -684,13 +675,15 @@
 .op-studio-field {
   flex: none;
   align-self: flex-start;
-  margin-top: 2px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 11px;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--c);
+  background: color-mix(in srgb, var(--c) 11%, #fff);
 }
 .op-studio-intro {
   margin-top: 12px;
@@ -1504,13 +1497,6 @@
     radial-gradient(80% 90% at 85% 10%, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0) 60%),
     linear-gradient(150deg, color-mix(in srgb, var(--c) 72%, #fff) 0%, color-mix(in srgb, var(--c) 34%, #fff) 100%);
 }
-.op-cover-mark {
-  position: absolute;
-  right: 22px;
-  top: 6px;
-  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.16));
-  animation: op-num 0.7s var(--ease-out) both;
-}
 .op-field.on-cover {
   background: rgba(255, 255, 255, 0.92);
 }
@@ -1522,12 +1508,11 @@
   flex-direction: column;
   align-items: center;
 }
-.op-id .cm-av {
-  margin-top: -36px;
+.op-id .op-mark {
+  margin-top: -44px;
   box-shadow:
     0 0 0 4px #fff,
-    0 8px 18px -6px rgba(0, 0, 0, 0.22);
-  font-size: 24px;
+    0 10px 22px -8px rgba(0, 0, 0, 0.26);
   animation: op-pop 0.5s var(--ease-out) 0.08s both;
 }
 .op-id h1 {
@@ -1907,7 +1892,7 @@
   background: #ececf1;
 }
 .op-id .sk-av {
-  margin-top: -36px;
+  margin-top: -44px;
   box-shadow: 0 0 0 4px #fff;
 }
 .op-fields.sk-fields > .sk {
@@ -1933,8 +1918,7 @@
   .op-needs-empty,
   .op-studio,
   .op-card,
-  .op-cover-mark,
-  .op-id .cm-av,
+  .op-id .op-mark,
   .op-id-stats b,
   .op-join-hero,
   .op-svc-row,
