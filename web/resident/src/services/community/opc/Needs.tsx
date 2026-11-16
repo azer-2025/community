@@ -59,7 +59,7 @@ function AskHero({ children }: { children: ReactNode }) {
       <h2>有事找邻居搭把手</h2>
       <p>
         <ShieldCheck size={13} strokeWidth={2.2} />
-        私信沟通，不露手机号 · 邻居和手艺人都能接
+        私信沟通，不露手机号
       </p>
       <div className="op-hp-kinds">{children}</div>
     </section>
@@ -224,7 +224,7 @@ function Needs({ meta }: { meta: Meta }) {
 
 const STATUS_CLASS: Record<string, string> = { open: 'open', taken: 'taken', solved: 'solved', closed: 'closed' };
 
-/** 需求卡片：左边分类 emoji 方块，右边标题、分类和时间、状态；正文（有图放右边）；分隔线下发需求的人、留言数和分类色的「去接单」 */
+/** 需求卡片：左边分类 emoji 方块，右边标题、分类和时间、状态；正文（有图放右边）；分隔线下发需求的人、留言数和橙色「去接单」（和右下角「发需求」同一个颜色） */
 function NeedCard({ c, i, onOpen }: { c: Card; i: number; onOpen: () => void }) {
   const { emoji, color } = kindLook(c.help_kind);
   const open = c.status === 'open';
