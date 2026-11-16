@@ -16,7 +16,6 @@ import {
   Megaphone,
   Menu,
   MessageCircle,
-  Mic,
   Package,
   Paperclip,
   Plus,
@@ -147,8 +146,8 @@ export default function Chat() {
     }
   };
 
-  /** 点首页的问候卡片：管家先打招呼，输入框升上来并聚焦，直接开始问答。
-   *  先同步渲染一遍让输入框不再 inert，再在同一次点击里聚焦（iOS 只在用户点击当下才肯弹键盘） */
+  /** 点首页的问候卡片：管家先打招呼，输入框聚焦，直接开始问答。
+   *  在同一次点击里聚焦（iOS 只在用户点击当下才肯弹键盘） */
   const start = () => {
     flushSync(() => speak(GREET));
     input.current?.focus();
@@ -187,7 +186,7 @@ export default function Chat() {
 
       <div className={`dm-scroll${msgs.length === 0 ? ' home' : ''}`} ref={scroller}>
         {msgs.length === 0 ? (
-          <Welcome onStart={start} onSend={(t) => send(t)} openDrawer={drawer.open} />
+          <Welcome onStart={start} openDrawer={drawer.open} />
         ) : (
           <div className="dm-msgs">
             {msgs.map((m) => (
@@ -206,7 +205,7 @@ export default function Chat() {
         )}
       </div>
 
-      <Composer idle={msgs.length === 0} plus={plus} setPlus={setPlus} onSend={send} inputRef={input} />
+      <Composer plus={plus} setPlus={setPlus} onSend={send} inputRef={input} />
       {share !== null && <ShareSheet text={share} close={() => setShare(null)} />}
       {bad && <FeedbackSheet question={bad.question} answer={bad.answer} onClose={() => setBad(null)} />}
     </div>
@@ -226,19 +225,12 @@ function questionBefore(msgs: Msg[], id: number): string {
 /* ---------------- 首页（空对话） ---------------- */
 
 /**
- * 首页（D-139、D-141、D-143）：顶上是哪个社区、哪一户；一张渐变问候卡片（管家从卡片上沿探出来、问候、输入条），点了管家先打招呼、底部输入框升上来；
- * 下面一排「可以这样说」（整句，点了直接问）；再下面「家里今天」：快递、报修、家庭相册、社区通知活动，都是这一户的真数据，点了去对应的页。
+ * 首页（D-139、D-141、D-143）：顶上是哪个社区、哪一户；一张渐变问候卡片（管家从卡片上沿探出来、问候），点了管家先打招呼、输入框聚焦；
+ * 下面「家里今天」：快递、报修、家庭相册、社区通知活动，都是这一户的真数据，点了去对应的页。
+ * 输入框和对话里是同一个（豆包式：快捷按钮 + 相机 / 输入 / 语音 / ＋），首页上也一直在底部。
  * 服务入口在底部「服务」和侧边栏，首页不摆宫格。
  */
-function Welcome({
-  onStart,
-  onSend,
-  openDrawer,
-}: {
-  onStart: () => void;
-  onSend: (text: string) => void;
-  openDrawer: () => void;
-}) {
+function Welcome({ onStart, openDrawer }: { onStart: () => void; openDrawer: () => void }) {
   const { home } = useHome();
   return (
     <div className="dm-welcome">
@@ -256,57 +248,19 @@ function Welcome({
             </b>
             <span>家里的事，说一句就办好</span>
           </span>
-          <span className="dm-hero-inp">
-            <Sparkles size={17} strokeWidth={2} />
-            <span>和管家说一句话就能办事…</span>
-            <i>
-              <Mic size={18} strokeWidth={2.2} />
-            </i>
+          <span className="dm-hero-go">
+            <Sparkles size={15} strokeWidth={2} />
+            和我聊聊
           </span>
         </button>
       ) : (
         // 名字还没读回来：和首屏骨架（index.html、Skeleton.tsx）同一个位置、同样大小，读回来原地换成内容
         <i className="sk dm-hero" role="status" aria-label="加载中" />
       )}
-      <Says onSend={onSend} />
       <Today openDrawer={openDrawer} />
     </div>
   );
 }
-
-/** 可以这样说：整句话，横着滑，点了直接问；运营后台没下发的服务不出。菜单还没读回来画同样的几块骨架，读失败就不出 */
-function Says({ onSend }: { onSend: (text: string) => void }) {
-  const { menu } = useHome();
-  if (menu && 'error' in menu) return null;
-  const chips = SUGGESTIONS.filter((q) => menuShows(menu, q.service));
-  if (menu && chips.length === 0) return null;
-  return (
-    <div className="dm-says">
-      {menu
-        ? chips.map((q) => {
-            const Icon = CHIP_ICON[q.icon];
-            return (
-              <button key={q.label} style={{ '--c': SAY_TINT[q.icon] } as CSSProperties} onClick={() => onSend(q.text)}>
-                <Icon size={15} strokeWidth={2} />
-                {q.text}
-              </button>
-            );
-          })
-        : [150, 120, 170].map((w) => <i key={w} className="sk" style={{ width: w, height: 38, flex: 'none' }} />)}
-    </div>
-  );
-}
-
-/** 「可以这样说」小图标的颜色（跟着图标走） */
-const SAY_TINT: Record<keyof typeof CHIP_ICON, string> = {
-  camera: '#ff7a45',
-  package: '#c2853a',
-  broom: '#14a3a3',
-  coins: '#e2a400',
-  images: '#ef6c9c',
-  water: '#2d9cdb',
-  users: '#20a35a',
-};
 
 /** 家里今天：快递、报修两张小卡，家庭相册一张宽卡（最近几张照片），社区通知活动一张列表卡。运营后台关掉的服务那张卡不出 */
 function Today({ openDrawer }: { openDrawer: () => void }) {
@@ -761,14 +715,11 @@ const CHIP_ICON = {
 };
 
 function Composer({
-  idle,
   plus,
   setPlus,
   onSend,
   inputRef,
 }: {
-  /** 首页上（还没开聊）收在下面：问候卡片就是入口；点卡片时输入框照样能先聚焦，键盘和输入框一起起来 */
-  idle: boolean;
   plus: boolean;
   setPlus: (v: boolean) => void;
   onSend: (text: string, photo?: Attached) => void;
@@ -825,7 +776,7 @@ function Composer({
       />
       <input ref={album} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files)} />
 
-      <div className={`dm-dock${idle ? ' idle' : ''}`} inert={idle}>
+      <div className="dm-dock">
         {!photo && <QuickChips onSend={onSend} />}
         {photo && (
           <div className="dm-attach">
@@ -835,16 +786,16 @@ function Composer({
             </button>
           </div>
         )}
-        <div className="dm-inp dm-glass">
-          <button className={`dm-ib${plus ? ' x' : ''}`} aria-label="添加" onClick={() => setPlus(!plus)}>
-            <Plus size={24} strokeWidth={1.7} />
+        <div className="dm-inp">
+          <button className="dm-ib" aria-label="拍照" onClick={() => camera.current?.click()}>
+            <Camera size={24} strokeWidth={1.8} />
           </button>
           <input
             ref={inputRef}
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && submit()}
-            placeholder={photo ? '说说照片里的问题' : '问问澍智管家'}
+            placeholder={photo ? '说说照片里的问题' : '发消息或按住说话…'}
             enterKeyHint="send"
           />
           {text.trim() || photo ? (
@@ -853,11 +804,11 @@ function Composer({
             </button>
           ) : (
             <>
-              <button className="dm-ib" aria-label="语音输入" onClick={() => toast('演示版：语音输入还没接入')}>
-                <Mic size={22} strokeWidth={1.7} />
+              <button className="dm-ib dm-ring" aria-label="语音对话" onClick={() => toast('演示版：语音对话还没接入')}>
+                <AudioLines size={17} strokeWidth={2.2} />
               </button>
-              <button className="dm-voice" aria-label="语音对话" onClick={() => toast('演示版：语音对话还没接入')}>
-                <AudioLines size={20} strokeWidth={2} />
+              <button className={`dm-ib dm-ring${plus ? ' x' : ''}`} aria-label="添加" onClick={() => setPlus(!plus)}>
+                <Plus size={19} strokeWidth={2.2} />
               </button>
             </>
           )}

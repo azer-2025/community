@@ -71,7 +71,7 @@ function Flow({ top, children }: { top: number; children: ReactNode }) {
   );
 }
 
-/* ---------- 首页：顶上两个圆钮夹着社区名、问候卡片、一排「可以这样说」、「家里今天」、底部菜单 ---------- */
+/* ---------- 首页：顶上两个圆钮夹着社区名、问候卡片、「家里今天」、底部快捷按钮 + 输入框、底部菜单 ---------- */
 
 function Home() {
   return (
@@ -86,11 +86,6 @@ function Home() {
       </div>
       <div className="skb-hello">
         <i className="sk skb-hero" />
-        <div className="skb-says">
-          {[150, 120, 170].map((w) => (
-            <B key={w} w={w} h={38} />
-          ))}
-        </div>
         <div className="skb-today">
           <B w={72} h={19} r={6} />
           <div className="skb-bento">
@@ -107,6 +102,14 @@ function Home() {
             </span>
           </div>
         </div>
+      </div>
+      <div className="skb-dock">
+        <div>
+          {[104, 92, 92, 92].map((w, i) => (
+            <B key={i} w={w} h={38} r={12} />
+          ))}
+        </div>
+        <span />
       </div>
       <TabBar />
     </>
