@@ -13,7 +13,7 @@ export default function DemoSkeleton() {
     .replace(/\/$/, '');
   const Page = PAGES[page] ?? Home;
   return (
-    <div className={`skb skb-demo${Page === Home ? ' skb-home' : ''}`} role="status" aria-label="加载中">
+    <div className="skb skb-demo" role="status" aria-label="加载中">
       <Page />
     </div>
   );
@@ -71,7 +71,7 @@ function Flow({ top, children }: { top: number; children: ReactNode }) {
   );
 }
 
-/* ---------- 首页：顶上两个圆钮夹着社区名、问候卡片、「家里今天」、底部快捷按钮 + 输入框、底部菜单 ---------- */
+/* ---------- 首页：顶上两个圆钮夹着社区名、中间管家 + 一句问候、底部快捷按钮 + 输入框、底部菜单 ---------- */
 
 function Home() {
   return (
@@ -85,23 +85,9 @@ function Home() {
         <B w={46} h={46} />
       </div>
       <div className="skb-hello">
-        <i className="sk skb-hero" />
-        <div className="skb-today">
-          <B w={72} h={19} r={6} />
-          <div className="skb-bento">
-            {[0, 1].map((i) => (
-              <span key={i}>
-                <B w={70} h={13} />
-                <B w={84} h={28} r={8} />
-                <B w="80%" h={12} />
-              </span>
-            ))}
-            <span className="wide">
-              <B w={70} h={13} />
-              <B w="100%" h={64} r={12} />
-            </span>
-          </div>
-        </div>
+        <i className="sk skb-bot" />
+        <B w={180} h={24} r={8} />
+        <B w={150} h={15} style={{ marginTop: 12 }} />
       </div>
       <div className="skb-dock">
         <div>
