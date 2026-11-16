@@ -3,7 +3,7 @@ import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Emoji, ErrorState, Sk, Skeleton, SkText } from '../../../components';
 import { ago, type Card, listPosts, type Meta } from '../api';
-import { listStudios, type Studio } from '../opc-api';
+import { getOpcMeta, listStudios, type MyStudio, type Studio } from '../opc-api';
 import { Avatar, coverRatio, useEndReached, usePaged } from '../ui';
 import { lookOf, StudioMark } from './look';
 import { OPC } from './Pane';
@@ -70,19 +70,24 @@ function AskHero({ children }: { children: ReactNode }) {
 const PROS_SHOWN = 8;
 
 /**
- * 附近能人：本小区审核通过的手艺人（推荐的排前面，接口已排好），横着滑的小卡片——分类色方块里放手艺 emoji，
- * 昵称、手艺（分类色）、帮过几次。最后一张「全部 N 位」去「接单赚钱」。点了进手艺人主页。一位都没有就不出这块。
+ * 附近能人：本小区审核通过的手艺人（推荐的排前面，接口已排好），横着滑的小卡片——本人照片或分类色方块里放手艺 emoji，
+ * 昵称、手艺（分类色）、帮过几次。最前面一张「我也是能人 · 上传我的信息」（开过主页的是「编辑我的主页」和审核状态，D-149），
+ * 最后一张「全部 N 位」去「接单赚钱」。点了进手艺人主页。一位能人都没有也显示，只剩「我也是能人」那张。
  */
 function Pros({ onAll }: { onAll: () => void }) {
   const nav = useNavigate();
   const [list, setList] = useState<Studio[]>();
+  const [mine, setMine] = useState<MyStudio | null>();
   const [error, setError] = useState('');
   const load = () => {
     setError('');
     listStudios().then(setList, (e: Error) => setError(e.message));
+    getOpcMeta().then(
+      (m) => setMine(m.mine),
+      () => setMine(null), // 拿不到我的主页就按没开过显示，点进去表单页会再拉一次、报错
+    );
   };
   useEffect(load, []);
-  if (list?.length === 0) return null;
   return (
     <>
       <div className="op-sec-h op-hp-h">
@@ -97,6 +102,7 @@ function Pros({ onAll }: { onAll: () => void }) {
       {error && <ErrorState message={error} onRetry={load} />}
       <div className="op-pros">
         {!list && !error && <ProCards />}
+        {list && mine !== undefined && <JoinCard mine={mine} onOpen={() => nav(`${OPC}/join`)} />}
         {list?.slice(0, PROS_SHOWN).map((s, i) => {
           const { color } = lookOf(s.field);
           return (
@@ -104,10 +110,10 @@ function Pros({ onAll }: { onAll: () => void }) {
               key={s.id}
               type="button"
               className="op-pc"
-              style={{ '--c': color, '--i': i } as CSSProperties}
+              style={{ '--c': color, '--i': i + 1 } as CSSProperties}
               onClick={() => nav(`${OPC}/studio/${s.id}`)}
             >
-              <StudioMark field={s.field} size={56} />
+              <StudioMark field={s.field} size={56} photo={s.avatar?.thumb} />
               <b>{s.owner.nickname}</b>
               <em>{s.field_name}</em>
               <small>{s.done > 0 ? `帮过 ${s.done} 次` : '新来的'}</small>
@@ -123,6 +129,27 @@ function Pros({ onAll }: { onAll: () => void }) {
         )}
       </div>
     </>
+  );
+}
+
+/** 「我也是能人」卡：没开过主页是暖色虚线卡「上传我的信息」；开过的显示自己的头像和「编辑我的主页」、审核状态 */
+function JoinCard({ mine, onOpen }: { mine: MyStudio | null; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      className={`op-pc op-pc-join${mine ? ` st-${mine.status}` : ''}`}
+      style={{ '--c': '#ff7a45', '--i': 0 } as CSSProperties}
+      onClick={onOpen}
+    >
+      {mine ? (
+        <StudioMark field={mine.field} size={56} photo={mine.avatar?.thumb} />
+      ) : (
+        <Emoji e="🙋" size={28} tile={56} color="#fff" />
+      )}
+      <b>{mine ? '编辑我的主页' : '我也是能人'}</b>
+      <em>{mine ? mine.status_name : '上传我的信息'}</em>
+      <small>{mine ? (mine.status === 'rejected' ? '看原因去改' : '照片、作品随时改') : '免费，社区审核'}</small>
+    </button>
   );
 }
 

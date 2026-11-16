@@ -2,6 +2,10 @@
 他们接过并解决的需求、几条等人接的需求；技能培训 6 门课（一门免费入门课演示居民已报名，一门报满了）。
 
 手艺人主页上的「帮过几次」是现算的：这里给每位已上线的手艺人灌几条他被选中、已解决的需求帖，数字就来自这些帖子。
+
+D-149 的从业年限、服务范围按简介里写的填。照片：没有真实手艺人的照片，不伪造人像——本人照片、资质证书一张都不灌；
+作品照片只给两位挑了 DEMO_PHOTOS_DIR 里不带人的 AI 图当占位（摄影师的小区风景、家政做完的厨房和客厅），
+只在测试服务器（有这个目录）灌。已有数据的库用 backfill(db) 补。
 """
 
 import random
@@ -10,12 +14,14 @@ from datetime import datetime, time, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..config import DEMO_PHOTOS_DIR
 from ..models.community import CommunityHelpOffer, CommunityMessage, CommunityPointLog, CommunityPost
 from ..models.houses import Resident
-from ..models.opc import OpcCourse, OpcEnroll, OpcStudio
+from ..models.opc import OpcCourse, OpcEnroll, OpcPhoto, OpcStudio
 from ..models.staff import Staff
 from ..rules.community import THANKS_POINTS
-from ..services import community
+from ..services import community, photos
+from ..services.opc import SERVICE
 from ..timeutil import cn_date
 
 REQUIRES = ("houses", "staff", "community")
@@ -271,6 +277,20 @@ STUDIOS = [
         False,
     ),
 ]
+# D-149：招牌名 → (从业年限, 服务范围, 作品照片)。年限按简介写的，简介没说的不填；作品照片是 DEMO_PHOTOS_DIR 里的文件名
+EXTRA = {
+    "老马家电维修": (20, ["home"], []),
+    "芳姐私房烘焙": (None, ["shop", "home"], []),
+    "王老师小学数学": (30, ["shop", "online"], []),
+    "张阿姨家政": (10, ["home"], ["home-kitchen-0", "home-kitchen-1", "home-living-0"]),
+    "光影小陈摄影": (None, ["home", "shop"], ["daily-sunset-0", "daily-ginkgo-0", "daily-sunset-1", "daily-sunset-3"]),
+    "小杰电脑手机": (None, ["home", "online"], []),
+    "李姐陪诊陪护": (None, ["home"], []),
+    "刘姐财税代办": (15, ["shop", "online"], []),
+    "安妮英语角": (None, ["shop", "online"], []),
+    "老周修车": (None, ["shop"], []),
+}
+
 REJECT_REASON = "简介写得太简单，补上修了几年、收费标准，再说明在哪里修（楼道里不能修车、不能充电）"
 
 # 等人接的需求（发需求的是普通居民）
@@ -303,6 +323,8 @@ def seed(db: Session, rng: random.Random, now: datetime) -> None:
             available=available,
             services=[{"name": n, "price": p} for n, p in services],
             tags=tags,
+            years=EXTRA[name][0],
+            scopes=EXTRA[name][1],
             status=status,
             reject_reason=REJECT_REASON if status == "rejected" else "",
             created_at=joined - timedelta(days=1),
@@ -366,8 +388,55 @@ def seed(db: Session, rng: random.Random, now: datetime) -> None:
         )
 
     db.flush()
+    work_photos(db)
 
     courses(db, rng, now, residents[0], others[1:])
+
+
+def work_photos(db: Session) -> int:
+    """给 EXTRA 里有作品照片、还一张照片都没有的演示手艺人灌作品照片（只在有 DEMO_PHOTOS_DIR 时），返回灌了几位。"""
+    if not DEMO_PHOTOS_DIR.is_dir():
+        return 0
+    done = 0
+    for name, (_, _, files) in EXTRA.items():
+        studio = db.scalar(select(OpcStudio).where(OpcStudio.name == name))
+        paths = [DEMO_PHOTOS_DIR / f"{f}.jpg" for f in files]
+        if not files or studio is None or not all(p.is_file() for p in paths):
+            continue
+        if db.scalar(select(OpcPhoto.id).where(OpcPhoto.studio_id == studio.id).limit(1)) is not None:
+            continue
+        for sort, path in enumerate(paths):
+            p = photos.from_bytes(db, SERVICE, path.read_bytes(), path.name, "system:seed")
+            db.add(
+                OpcPhoto(
+                    resident_id=studio.resident_id,
+                    studio_id=studio.id,
+                    kind="work",
+                    file_id=p.large.id,
+                    thumb_id=p.thumb.id,
+                    width=p.width,
+                    height=p.height,
+                    sort=sort,
+                    created_at=studio.created_at,
+                )
+            )
+        done += 1
+    db.flush()
+    return done
+
+
+def backfill(db: Session) -> str:
+    """已有数据的库补 D-149：演示手艺人的从业年限、服务范围（没填过的才补）和作品照片（一张都没有的才补），提交。"""
+    filled = 0
+    for name, (years, scopes, _) in EXTRA.items():
+        studio = db.scalar(select(OpcStudio).where(OpcStudio.name == name))
+        if studio is None or studio.years is not None or studio.scopes:
+            continue
+        studio.years, studio.scopes = years, scopes
+        filled += 1
+    photo_count = work_photos(db)
+    db.commit()
+    return f"补了 {filled} 位的年限和服务范围、{photo_count} 位的作品照片"
 
 
 def courses(db: Session, rng: random.Random, now: datetime, demo: Resident, others: list[Resident]) -> None:

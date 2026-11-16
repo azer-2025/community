@@ -1,9 +1,10 @@
-"""接单赚钱（D-124、D-140，docs/rules/opc.md）：手艺人主页与审核、推荐置顶、邻居点名找手艺人、数字概览。
+"""接单赚钱（D-124、D-140、D-149，docs/rules/opc.md）：手艺人主页（含照片、从业年限、服务范围）与审核、推荐置顶、邻居点名找手艺人、数字概览。
 
 找人帮忙（需求广场）就是邻里社区的需求帖（community_post，kind=help），发、接、私信、解决都走 services/community.py；
 这里只拿它来算数，以及邻居从手艺人主页发需求时给手艺人发一条消息。
 """
 
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from fastapi import HTTPException
@@ -12,16 +13,19 @@ from sqlalchemy.orm import Session
 
 from ..models.community import CommunityPost
 from ..models.houses import Resident
-from ..models.opc import OpcCourse, OpcEnroll, OpcStudio
+from ..models.opc import OpcCourse, OpcEnroll, OpcPhoto, OpcStudio
 from ..models.staff import Staff
 from ..rules.opc import (
     AVAILABLE_MAX,
     CANCEL_BEFORE_HOURS,
+    CERTS_MAX,
     ENROLL_CLOSE_HOURS,
     FIELDS,
     INTRO_MAX,
     NAME_MAX,
+    PHOTO_KINDS,
     PINNED_MAX,
+    SCOPES,
     SERVICE_NAME_MAX,
     SERVICE_PRICE_MAX,
     SERVICES_MAX,
@@ -29,12 +33,20 @@ from ..rules.opc import (
     STUDIO_STATUS,
     TAG_MAX,
     TAGS_MAX,
+    WORKS_MAX,
+    YEARS_MAX,
 )
 from ..timeutil import cn_date, cn_day_start, utcnow
-from . import notify
+from . import notify, photos
 from .community import check_text
 
 LINK = "/s/community/opc"  # 居民端手艺人各页的路径
+SERVICE = "opc"  # 照片的桶（storage/buckets/opc.py）
+PHOTO_MAX = {"avatar": 1, "work": WORKS_MAX, "cert": CERTS_MAX}
+
+
+def uploader_of(me: Resident) -> str:
+    return f"resident:{me.id}"
 
 
 def studio_of(db: Session, resident_id: int) -> OpcStudio | None:
@@ -58,6 +70,92 @@ def _clean(text: str, limit: int, label: str, *, required: bool = True) -> str:
     return text
 
 
+@dataclass(frozen=True)
+class PhotoPick:
+    """提交主页时带的照片编号：本人照片（可空）、作品和证书（按展示顺序）。"""
+
+    avatar: int | None
+    works: list[int]
+    certs: list[int]
+
+    def by_kind(self) -> dict[str, list[int]]:
+        return {"avatar": [self.avatar] if self.avatar else [], "work": self.works, "cert": self.certs}
+
+
+def add_photo(db: Session, me: Resident, file_id: int, kind: str) -> OpcPhoto:
+    """居民直传完一张主页照片：核对、压大图和缩略图，先存成草稿（提交主页时才挂上去）。
+
+    同一类草稿超过这一类的上限，删掉最早的草稿（换本人照片时上一张草稿自动作废），草稿不会越攒越多。
+    """
+    if kind not in PHOTO_KINDS:
+        raise HTTPException(400, "没有这类照片")
+    photo = photos.from_upload(db, SERVICE, file_id, uploader_of(me))
+    drafts = list(
+        db.scalars(
+            select(OpcPhoto)
+            .where(OpcPhoto.resident_id == me.id, OpcPhoto.kind == kind, OpcPhoto.studio_id.is_(None))
+            .order_by(OpcPhoto.id)
+        )
+    )
+    for old in drafts[: max(len(drafts) - PHOTO_MAX[kind] + 1, 0)]:
+        db.delete(old)
+    row = OpcPhoto(
+        resident_id=me.id,
+        kind=kind,
+        file_id=photo.large.id,
+        thumb_id=photo.thumb.id,
+        width=photo.width,
+        height=photo.height,
+    )
+    db.add(row)
+    db.commit()
+    return row
+
+
+def drop_photo(db: Session, me: Resident, photo_id: int) -> None:
+    """删一张还没提交的草稿照片；已经挂在主页上的，在表单里去掉再提交。"""
+    row = db.get(OpcPhoto, photo_id)
+    if row is None or row.resident_id != me.id:
+        raise HTTPException(404, "没有这张照片")
+    if row.studio_id is not None:
+        raise HTTPException(409, "这张已经在主页上了，在表单里去掉再提交")
+    db.delete(row)
+    db.commit()
+
+
+def photos_of(db: Session, studio_ids: list[int]) -> dict[int, list[OpcPhoto]]:
+    """每个主页挂着的照片，按类、按顺序排好。"""
+    if not studio_ids:
+        return {}
+    out: dict[int, list[OpcPhoto]] = {}
+    q = select(OpcPhoto).where(OpcPhoto.studio_id.in_(studio_ids)).order_by(OpcPhoto.sort, OpcPhoto.id)
+    for p in db.scalars(q):
+        out.setdefault(p.studio_id, []).append(p)
+    return out
+
+
+def _picked(db: Session, me: Resident, studio: OpcStudio | None, pick: PhotoPick) -> dict[str, list[OpcPhoto]]:
+    """核对提交带的照片：是本人传的、类别对、没挂到别的主页上、不重复、不超上限。"""
+    out = {}
+    for kind, ids in pick.by_kind().items():
+        if len(ids) > PHOTO_MAX[kind]:
+            raise HTTPException(400, f"{PHOTO_KINDS[kind]}最多 {PHOTO_MAX[kind]} 张")
+        if len(set(ids)) != len(ids):
+            raise HTTPException(400, f"{PHOTO_KINDS[kind]}有重复的")
+        rows = {p.id: p for p in db.scalars(select(OpcPhoto).where(OpcPhoto.id.in_(ids)))} if ids else {}
+        for i in ids:
+            p = rows.get(i)
+            if (
+                p is None
+                or p.resident_id != me.id
+                or p.kind != kind
+                or p.studio_id not in (None, studio.id if studio else None)
+            ):
+                raise HTTPException(404, "有照片找不到了，请重新传一下")
+        out[kind] = [rows[i] for i in ids]
+    return out
+
+
 def save_studio(
     db: Session,
     me: Resident,
@@ -68,8 +166,15 @@ def save_studio(
     available: str,
     services: list[dict],
     tags: list[str],
+    years: int | None = None,
+    scopes: list[str] | None = None,
+    pick: PhotoPick | None = None,
 ) -> OpcStudio:
-    """开主页或改主页：校验、查违禁词，然后回到审核中（STUDIO_FLOW 里手艺人能走的那几步）。"""
+    """开主页或改主页：校验、查违禁词，然后回到审核中（STUDIO_FLOW 里手艺人能走的那几步）。
+
+    D-149：pick 是这次要挂的照片（None = 照片不动）。已上线的主页只是删掉本人照片、几张作品或证书，或调作品先后，
+    别的都没改，不用重新审核（删和排序加不进新内容）；其余改动都回到审核中。
+    """
     if field not in FIELDS:
         raise HTTPException(400, "选一个手艺分类")
     name = _clean(name, NAME_MAX, "招牌名")
@@ -89,17 +194,63 @@ def save_studio(
     tags = list(dict.fromkeys(t for t in (_clean(t, TAG_MAX, "标签", required=False) for t in tags) if t))
     if len(tags) > TAGS_MAX:
         raise HTTPException(400, f"标签最多 {TAGS_MAX} 个")
+    if years is not None and not 0 <= years <= YEARS_MAX:
+        raise HTTPException(400, f"从业年限填 0～{YEARS_MAX} 年")
+    if scopes is None:
+        scopes = []
+    if any(s not in SCOPES for s in scopes):
+        raise HTTPException(400, "没有这种服务范围")
+    scopes = [k for k in SCOPES if k in scopes]  # 去重、按规则里的顺序
     check_text(name, intro, available, *(s["name"] for s in services), *(s["price"] for s in services), *tags)
 
     studio = studio_of(db, me.id)
+    if studio is not None and studio.status != "pending" and (studio.status, "pending") not in STUDIO_FLOW:
+        raise HTTPException(409, f"现在是「{STUDIO_STATUS[studio.status]}」，不能改")
+    chosen = _picked(db, me, studio, pick) if pick is not None else None
+
+    text = (name, field, intro, available, services, tags, years, scopes)
+    keep_online = False
+    if studio is not None and studio.status == "approved":
+        same = text == (
+            studio.name,
+            studio.field,
+            studio.intro,
+            studio.available,
+            studio.services,
+            studio.tags,
+            studio.years,
+            studio.scopes or [],
+        )
+        if same and chosen is not None:
+            now_on = {}
+            for p in photos_of(db, [studio.id]).get(studio.id, []):
+                now_on.setdefault(p.kind, set()).add(p.id)
+            keep_online = (
+                {p.id for p in chosen["avatar"]} <= now_on.get("avatar", set())
+                and {p.id for p in chosen["work"]} <= now_on.get("work", set())
+                and {p.id for p in chosen["cert"]} <= now_on.get("cert", set())
+            )
+        else:
+            keep_online = same
+
     if studio is None:
         studio = OpcStudio(resident_id=me.id)
         db.add(studio)
-    elif studio.status != "pending" and (studio.status, "pending") not in STUDIO_FLOW:
-        raise HTTPException(409, f"现在是「{STUDIO_STATUS[studio.status]}」，不能改")
     studio.name, studio.field, studio.intro, studio.available = name, field, intro, available
-    studio.services, studio.tags = services, tags
-    studio.status, studio.reject_reason, studio.updated_at = "pending", "", utcnow()
+    studio.services, studio.tags, studio.years, studio.scopes = services, tags, years, scopes
+    if not keep_online:
+        studio.status, studio.reject_reason, studio.updated_at = "pending", "", utcnow()
+    db.flush()
+    if chosen is not None:
+        keep = set()
+        for rows in chosen.values():
+            for sort, p in enumerate(rows):
+                p.studio_id, p.sort = studio.id, sort
+                keep.add(p.id)
+        # 这次没带上的（去掉的、换下来的、传了又不用的草稿）都删掉
+        for p in db.scalars(select(OpcPhoto).where(OpcPhoto.resident_id == me.id)):
+            if p.id not in keep:
+                db.delete(p)
     db.commit()
     return studio
 

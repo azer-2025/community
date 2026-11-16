@@ -1,15 +1,17 @@
-import { BadgeCheck, CalendarDays, Clock3, MessageSquarePlus, PencilLine, XCircle } from 'lucide-react';
+import { BadgeCheck, CalendarDays, Clock3, Lock, MessageSquarePlus, PencilLine, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Emoji, ErrorState, NavBar, Sk, Skeleton, SkText } from '../../../components';
-import { getStudio, type MyStudio, type Studio as StudioT } from '../opc-api';
-import { lookOf, PinnedMark, StudioMark, tint } from './look';
+import { getStudio, type MyStudio, type StudioPhoto, type Studio as StudioT } from '../opc-api';
+import { CertMark, lookOf, PhotoWall, PinnedMark, SCOPE_EMOJI, StudioMark, tint } from './look';
 import { OPC } from './Pane';
+import { Viewer } from './Viewer';
 
 type Shown = (StudioT & { mine: false }) | (MyStudio & { mine: true });
 
 /**
- * 手艺人主页：分类色的头图、招牌名、手艺人、帮过几次、有空的时间、简介、会做的活和价格；社区推荐的标「推荐」。
+ * 手艺人主页：分类色的头图、头像（本人照片或分类 emoji 方块）、招牌名、手艺人、帮过几次、从业几年、简介、服务范围、
+ * 有空的时间、作品照片墙（点开看大图）、会做的活和价格；社区推荐的标「推荐」，审过证书的标「已核验证书」（D-149）。
  * 邻居点「找 TA 帮忙」发一条需求（标题带上招牌名和活儿），发出去后给手艺人发消息，他点「我来接」就在私信里谈，
  * 双方都看不到手机号（D-140）。自己的主页能看审核状态、去改。
  */
@@ -17,6 +19,7 @@ export default function Studio() {
   const id = Number(useParams().id);
   const [s, setS] = useState<Shown>();
   const [error, setError] = useState('');
+  const [viewing, setViewing] = useState<{ photos: StudioPhoto[]; at: number }>();
   const nav = useNavigate();
   const load = useCallback(() => {
     setError('');
@@ -50,13 +53,14 @@ export default function Studio() {
           {s.pinned && <PinnedMark />}
         </header>
         <section className="op-card op-id">
-          <StudioMark field={s.field} size={76} card />
+          <StudioMark field={s.field} size={76} card photo={s.avatar?.thumb} />
           <h1>{s.name}</h1>
           <p>
             {s.owner.nickname} · {s.owner.where}
           </p>
-          {s.tags.length > 0 && (
+          {(s.tags.length > 0 || s.cert) && (
             <div className="op-tags center">
+              {s.cert && <CertMark />}
               {s.tags.map((t) => (
                 <span key={t}>{t}</span>
               ))}
@@ -68,12 +72,12 @@ export default function Studio() {
               <span>帮过邻居</span>
             </div>
             <div>
-              <b>{s.days || '–'}</b>
-              <span>上线天数</span>
+              <b>{s.years || '–'}</b>
+              <span>年从业</span>
             </div>
             <div>
-              <b>{s.services.length}</b>
-              <span>样拿手活</span>
+              <b>{s.days || '–'}</b>
+              <span>上线天数</span>
             </div>
           </div>
         </section>
@@ -83,6 +87,17 @@ export default function Studio() {
         <section className="op-card">
           <h2 className="op-h">关于我</h2>
           <p className="op-intro">{s.intro}</p>
+          {s.scope_names.length > 0 && (
+            <div className="op-scopes">
+              <span>服务方式</span>
+              {s.scopes.map((k, i) => (
+                <b key={k}>
+                  <Emoji e={SCOPE_EMOJI[k] ?? '✨'} size={14} />
+                  {s.scope_names[i]}
+                </b>
+              ))}
+            </div>
+          )}
           {s.available && (
             <p className="op-when">
               <Clock3 size={15} />
@@ -90,6 +105,29 @@ export default function Studio() {
             </p>
           )}
         </section>
+
+        {s.works.length > 0 && (
+          <section className="op-card">
+            <div className="op-h-row">
+              <h2 className="op-h">作品</h2>
+              <small>{s.works.length} 张，点开看大图</small>
+            </div>
+            <PhotoWall photos={s.works} onOpen={(at) => setViewing({ photos: s.works, at })} />
+          </section>
+        )}
+
+        {s.mine && s.certs.length > 0 && (
+          <section className="op-card">
+            <div className="op-h-row">
+              <h2 className="op-h">资质证书</h2>
+              <small className="op-private">
+                <Lock size={11} />
+                只有你和社区运营能看
+              </small>
+            </div>
+            <PhotoWall photos={s.certs} onOpen={(at) => setViewing({ photos: s.certs, at })} />
+          </section>
+        )}
 
         <section className="op-card">
           <h2 className="op-h">会做的活</h2>
@@ -111,6 +149,7 @@ export default function Studio() {
         </section>
         <p className="op-note">发了需求会告诉 TA，在平台私信里谈好，钱线下结。平台不经手，也不显示双方手机号。</p>
       </div>
+      {viewing && <Viewer photos={viewing.photos} start={viewing.at} onClose={() => setViewing(undefined)} />}
       {!s.mine && (
         <div className="op-bar">
           <button className="op-primary" onClick={() => ask()}>
@@ -139,7 +178,7 @@ function MineBanner({ s, onEdit }: { s: MyStudio; onEdit: () => void }) {
       {s.status === 'approved' && (
         <small>
           <CalendarDays size={12} />
-          改了主页要重新审核，审核期间先不展示
+          只删照片、调作品顺序不用重新审核；改了别的要重新审核，审核期间先不展示
         </small>
       )}
     </section>

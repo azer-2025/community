@@ -1,4 +1,4 @@
-"""接单赚钱（D-124、D-140、D-144，docs/rules/opc.md）：手艺人主页、审核与推荐置顶，技能培训的课和报名。
+"""接单赚钱（D-124、D-140、D-144、D-149，docs/rules/opc.md）：手艺人主页（照片、从业年限、服务范围）、审核与推荐置顶，技能培训的课和报名。
 
 - 代码里的域名、表名还叫 opc / opc_studio（D-124 起的名字）；居民看到的是「接单赚钱」「手艺人」。
 - 需求不另建表，就是邻里社区的需求帖（community_post，kind=help）；手艺人「帮过几次」= 他被选中、已解决的需求条数，现算不存。
@@ -28,6 +28,8 @@ class OpcStudio(Base):
     # 会做的活：[{"name": "修空调", "price": "上门 50 元"}]，最多 rules.SERVICES_MAX 项
     services: Mapped[list] = mapped_column(JSON, default=list)
     tags: Mapped[list] = mapped_column(JSON, default=list)
+    years: Mapped[int | None] = mapped_column(Integer)  # 从业年限，可不填（D-149）
+    scopes: Mapped[list] = mapped_column(JSON, default=list)  # 服务范围：rules.SCOPES 的键，可多选（D-149）
     status: Mapped[str] = mapped_column(String(10), default="pending", index=True)  # rules.STUDIO_STATUS
     reject_reason: Mapped[str] = mapped_column(String(100), default="")
     reviewed_by: Mapped[int | None] = mapped_column(ForeignKey("staff.id"))
@@ -38,6 +40,26 @@ class OpcStudio(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     owner: Mapped[Resident] = relationship()
+
+
+class OpcPhoto(Base):
+    """手艺人主页的照片（D-149）：本人照片、作品、资质证书（rules.PHOTO_KINDS）。
+
+    居民先传照片（studio_id 空，算草稿），提交主页时带上要用的照片编号挂到主页上、按顺序排好；没带上的删掉。
+    证书照片只给本人和社区运营看。大图、缩略图在 hys-opc 桶里（services/photos.py 压好的）。
+    """
+
+    __tablename__ = "opc_photo"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)  # 谁传的
+    studio_id: Mapped[int | None] = mapped_column(ForeignKey("opc_studio.id"), index=True)  # 提交主页前是空
+    kind: Mapped[str] = mapped_column(String(8))  # rules.PHOTO_KINDS
+    file_id: Mapped[int] = mapped_column(ForeignKey("stored_file.id"))  # 大图
+    thumb_id: Mapped[int] = mapped_column(ForeignKey("stored_file.id"))
+    width: Mapped[int] = mapped_column(Integer)
+    height: Mapped[int] = mapped_column(Integer)
+    sort: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
 class OpcCourse(Base):

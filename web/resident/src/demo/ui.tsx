@@ -58,7 +58,8 @@ export const GROUP_FOLD = 8;
  * 居民端的全部服务，按居民要办的事分类（服务页按这个顺序排，首页「常用服务」、抽屉「常用应用」取 pin 的）。
  * 来源：《AI 服务清单（50 项）》里给居民的 29 项，加上物业本来就有的报修、缴费、快递；
  * 家庭管家就是首页的对话本身，不重复列；通知活动在「社区」页。
- * 不设「规划」大类（D-139）：惠民政策、法律咨询归生活，私人助理、求职、写作翻译归工作。
+ * 不设「规划」大类（D-139）：惠民政策、法律咨询归生活，私人助理、社区招聘、写作翻译归工作。
+ * 社区优选、社区治理（D-146、D-147）和物业同级，一个目录拆成四格，key 写成「目录-功能」。
  */
 export const SERVICE_GROUPS: ServiceGroup[] = [
   {
@@ -77,6 +78,26 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
         pin: true,
       },
       { key: 'security', name: '家庭安防', emoji: '🛡️', color: TONE.teal, live: true, to: '/s/security/' },
+    ],
+  },
+  {
+    name: '社区优选',
+    desc: '今天下单明天自提，产地看得见，邻居一起拼',
+    items: [
+      { key: 'select-daily', name: '每日优选', emoji: '🥬', color: TONE.green, live: true, to: '/s/select/daily' },
+      { key: 'select-origin', name: '产地溯源', emoji: '🌾', color: TONE.brown, live: true, to: '/s/select/origin' },
+      { key: 'select-group', name: '拼团接龙', emoji: '🙋', color: TONE.orange, live: true, to: '/s/select/group' },
+      { key: 'select-gift', name: '节日礼盒', emoji: '🎁', color: TONE.red, live: true, to: '/s/select/gift' },
+    ],
+  },
+  {
+    name: '社区治理',
+    desc: '随手报事、看公告、问政策、做志愿',
+    items: [
+      { key: 'gov-report', name: '随手拍', emoji: '📷', color: TONE.blue, live: true, to: '/s/gov/report' },
+      { key: 'gov-notices', name: '社区公告', emoji: '📢', color: TONE.orange, live: true, to: '/s/gov/notices' },
+      { key: 'gov-policy', name: '政策问答', emoji: '💡', color: TONE.yellow, live: true, to: '/s/gov/policy' },
+      { key: 'gov-volunteer', name: '志愿服务', emoji: '🤝', color: TONE.red, live: true, to: '/s/gov/volunteer' },
     ],
   },
   {
@@ -129,10 +150,10 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
   },
   {
     name: '工作',
-    desc: '日程待办、找工作、写东西',
+    desc: '日程待办、家门口的工作、写东西',
     items: [
       { key: 'assistant', name: '私人助理', emoji: '📅', color: TONE.red, live: true, to: '/s/assistant/' },
-      { key: 'jobs', name: '求职', emoji: '💼', color: TONE.brown, live: true, to: '/s/jobs/' },
+      { key: 'jobs', name: '社区招聘', emoji: '💼', color: TONE.brown, live: true, to: '/s/jobs/' },
       { key: 'writing', name: '写作翻译', emoji: '✍️', color: TONE.purple, live: true, to: '/s/writing/' },
     ],
   },
@@ -163,7 +184,12 @@ export const visibleGroups = (menu: MenuState): ServiceGroup[] =>
     (g) => g.items.length > 0,
   );
 
-const EMOJI_OF = new Map(SERVICE_GROUPS.flatMap((g) => g.items).map((s) => [s.key, s.emoji]));
+/** 一个目录拆成几格的服务（社区优选、社区治理），按目录名找 emoji 时用这里的 */
+const DIR_EMOJI: Record<string, string> = { select: '🛍️', gov: '🏛️' };
+const EMOJI_OF = new Map([
+  ...SERVICE_GROUPS.flatMap((g) => g.items).map((s): [string, string] => [s.key, s.emoji]),
+  ...Object.entries(DIR_EMOJI),
+]);
 /** 服务的 emoji（key 是服务目录名），消息来源、儿童服务切换这些地方跟服务页用同一个；服务页没列的返回 undefined */
 export const serviceEmoji = (key: string): string | undefined => EMOJI_OF.get(key);
 
