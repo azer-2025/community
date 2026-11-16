@@ -4451,6 +4451,7 @@ button.dm-lf-card:active {
 }
 .dm-pk-go b {
   flex: none;
+  font-size: calc(17px * var(--s));
 }
 .dm-pk-none {
   margin: 10px 2px 0;

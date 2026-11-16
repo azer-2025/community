@@ -47,9 +47,11 @@ function BookingRow({ b, onCancel, busy }: { b: MyBooking; onCancel?: () => void
       </Link>
       <Link className="sh-bk-tx" to={`${BASE}/store/${b.store.id}`}>
         <b className={b.status === 'cancelled' ? 'off' : ''}>
-          {dayWord(b.day)} {b.slot} · {b.store.name}
+          {dayWord(b.day)} {b.slot}
         </b>
-        <small>{why}</small>
+        <small>
+          {b.store.name} · {why}
+        </small>
       </Link>
       {onCancel ? (
         <button className="sh-bk-btn ghost" disabled={busy} onClick={onCancel}>
