@@ -1,7 +1,7 @@
-import { Building2, GraduationCap, MapPin, MessagesSquare, Timer, Users } from 'lucide-react';
+import { MessagesSquare } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { applyJob, BASE, getJob, getResume, startInterview } from '../api';
 import { rise } from '../parts';
 
@@ -58,15 +58,15 @@ export default function JobDetail() {
               <b className="jb-salary big">{job.salary}</b>
               <div className="jb-facts">
                 <span>
-                  <GraduationCap size={15} />
+                  <Emoji e="🎓" size={16} />
                   {job.education}
                 </span>
                 <span>
-                  <Timer size={15} />
+                  <Emoji e="⏳" size={16} />
                   经验{job.experience}
                 </span>
                 <span>
-                  <Users size={15} />招{job.headcount}人
+                  <Emoji e="👥" size={16} />招{job.headcount}人
                 </span>
               </div>
               <div className="jb-meta">
@@ -86,12 +86,12 @@ export default function JobDetail() {
               <p>{job.requirements}</p>
             </div>
             <div className="jb-block jb-ent jb-in" style={rise(3)}>
-              <Building2 size={22} />
+              <Emoji e="🏢" size={24} />
               <div>
                 <b>{job.enterprise.name}</b>
                 <small>{job.enterprise.industry}</small>
                 <small>
-                  <MapPin size={12} /> {job.enterprise.address}
+                  <Emoji e="📍" size={13} /> {job.enterprise.address}
                 </small>
               </div>
             </div>
@@ -181,7 +181,7 @@ function JobDetailSkeleton() {
         <SkText widths={['70%']} size={17} style={{ padding: '6px 0' }} />
       </div>
       <div className="jb-block jb-ent">
-        <Sk w={22} h={22} r={6} className="jb-sk-t" />
+        <Sk w={24} h={24} r={6} className="jb-sk-t" />
         <div className="jb-sk-col" style={{ gap: 10, padding: '4px 0' }}>
           <Sk w={170} h={17} />
           <Sk w={80} h={13} />

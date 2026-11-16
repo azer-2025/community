@@ -1,6 +1,6 @@
-import { ChevronRight, ReceiptText } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Empty, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
+import { Emoji, Empty, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
 import { BASE, getPayments, money, when } from '../api';
 
 /** 缴费记录骨架：一张卡里三条记录（费用名、时间 · 谁缴 · 几笔、金额） */
@@ -35,7 +35,7 @@ export default function Records() {
         {!list && !error && <RecordsSkeleton />}
         {list && !list.length && (
           <Empty>
-            <ReceiptText size={32} strokeWidth={1.6} />
+            <Emoji e="🧾" size={34} />
             <p>还没有线上缴过费</p>
             <small>在物业前台交的看前台给的纸质收据</small>
           </Empty>

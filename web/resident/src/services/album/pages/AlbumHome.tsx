@@ -1,6 +1,6 @@
-import { Archive, Clapperboard, ImagePlus, Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
+import { Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
 import { getSummary } from '../api';
 import { useQueue } from '../queue';
 import { MonthGrid, SkMonth, useSentinel, useTimeline } from '../timeline';
@@ -37,15 +37,15 @@ function MoreLinks() {
   return (
     <nav className="album-more" aria-label="更多">
       <Link to="/s/album/videos">
-        <Clapperboard size={20} strokeWidth={1.8} />
+        <Emoji e="🎬" size={20} tile={38} color="#ff8a3d" />
         回忆视频
       </Link>
       <Link to="/s/album/trash">
-        <Trash2 size={20} strokeWidth={1.8} />
+        <Emoji e="🗑️" size={20} tile={38} color="#8e8e93" />
         回收站
       </Link>
       <Link to="/s/album/export">
-        <Archive size={20} strokeWidth={1.8} />
+        <Emoji e="📦" size={20} tile={38} color="#3370ff" />
         打包下载
       </Link>
     </nav>
@@ -130,7 +130,7 @@ export default function AlbumHome() {
             {(first || (empty && !summary)) && <TimelineSkeleton />}
             {empty && summary ? (
               <div className="album-empty">
-                <ImagePlus size={40} strokeWidth={1.5} />
+                <Emoji e="🖼️" size={42} />
                 <p>还没有照片</p>
                 <small>
                   {family

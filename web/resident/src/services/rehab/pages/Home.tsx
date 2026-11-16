@@ -1,7 +1,7 @@
-import { CalendarCheck, ChevronRight, Flame, Play, Send, Shuffle, Timer, TriangleAlert } from 'lucide-react';
+import { ChevronRight, Play } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { BASE, type CalendarDay, getPlan, getPrograms, type PlanInfo, type Progress } from '../api';
 import { Figure } from '../Figure';
 
@@ -51,7 +51,7 @@ function Calendar({ days }: { days: CalendarDay[] }) {
     <div className="r-card rh-cal">
       <div className="rh-cal-head">
         <h3>
-          <CalendarCheck size={18} />
+          <Emoji e="📅" size={20} />
           最近 4 周
         </h3>
         <div className="rh-cal-legend">
@@ -120,11 +120,11 @@ function Hero({ name, progress }: { name: string; progress: Progress }) {
         <h2>{progress.done_today ? '今天练过了' : '今天还没练'}</h2>
         <div className="rh-hero-stats">
           <span>
-            <Flame size={14} />
+            <Emoji e="🔥" size={15} />
             连续 {progress.streak} 天
           </span>
           <span>
-            <Timer size={14} />共 {progress.minutes} 分钟
+            <Emoji e="⏱️" size={15} />共 {progress.minutes} 分钟
           </span>
         </div>
         <p>
@@ -146,7 +146,7 @@ function Current({ info }: { info: PlanInfo }) {
       <Hero name={plan.program.name} progress={progress} />
       {progress.pain_stop && (
         <div className="rh-stop" role="alert">
-          <TriangleAlert size={22} />
+          <Emoji e="⚠️" size={24} />
           <div>
             <b>上次练完疼到 {progress.pain_last} 分，先停一停</b>
             <small>先别练了，联系您的康复师或医生问问，看要不要调整动作；疼得厉害请及时就医。</small>
@@ -170,9 +170,7 @@ function Current({ info }: { info: PlanInfo }) {
           <ChevronRight size={18} />
         </Link>
         <Link to={`${BASE}/share`} className="rh-link">
-          <span className="rh-link-ic">
-            <Send size={20} />
-          </span>
+          <Emoji e="📤" size={22} tile={42} color="#3370ff" />
           <span>
             <b>给康复师看</b>
             <small>生成训练记录摘要和查看链接</small>
@@ -198,7 +196,7 @@ function Current({ info }: { info: PlanInfo }) {
         </>
       )}
       <div className="rh-switch">
-        <Shuffle size={16} />
+        <Emoji e="🔄" size={17} />
         想换个方案？从下面选一个，开始后原来的记录还在
       </div>
       <Library title="换个方案" />
@@ -228,7 +226,7 @@ export default function Home() {
           </>
         )}
         <p className="rh-note">
-          <TriangleAlert size={16} />
+          <Emoji e="⚠️" size={17} className="rh-note-ic" />
           {info?.disclaimer ?? '动作指导仅供参考，不替代医生诊断和康复师当面指导'}
         </p>
       </div>
@@ -295,7 +293,7 @@ function HomeSkeleton() {
       <div className="rh-links">
         {['42%', '36%'].map((w) => (
           <div key={w} className="rh-link">
-            <Sk w={42} h={42} r={10} />
+            <Sk w={42} h={42} r={13} />
             <span>
               <Sk w={w} h={17} r={6} />
               <Sk w="60%" h={12} style={{ marginTop: 7 }} />

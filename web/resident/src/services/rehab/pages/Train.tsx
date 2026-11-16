@@ -1,7 +1,7 @@
-import { Check, CircleCheck, SkipForward, Timer, TriangleAlert } from 'lucide-react';
+import { Check, CircleCheck, SkipForward, Timer } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { amountText, BASE, type Exercise, getPlan, type Logged, logSession } from '../api';
 import { Figure } from '../Figure';
 
@@ -181,16 +181,14 @@ export default function Train() {
           <section className="r-card rh-result">
             {result.stop ? (
               <div className="rh-stop" role="alert">
-                <TriangleAlert size={22} />
+                <Emoji e="⚠️" size={24} />
                 <div>
                   <b>疼到 {result.session.pain} 分了，先停一停</b>
                   <small>接下来先别练，联系您的康复师或医生问问；疼得厉害、伤口红肿发热请及时就医。</small>
                 </div>
               </div>
             ) : (
-              <span className="rh-result-ic">
-                <CircleCheck size={40} strokeWidth={1.6} />
-              </span>
+              <Emoji e="🎉" size={30} tile={56} color="#1f7a36" className="rh-result-ic" />
             )}
             <h2>打卡成功</h2>
             <p>

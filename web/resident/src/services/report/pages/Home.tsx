@@ -1,6 +1,6 @@
-import { Camera, ChevronRight, FileText, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { Camera, ChevronRight } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
+import { Emoji, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
 import { BASE, dayText, getPeople, getReports, type Person } from '../api';
 import { usePatient } from '../patient';
 
@@ -56,7 +56,7 @@ export default function Home() {
           <ReportsSkeleton />
         ) : data.reports.length === 0 ? (
           <Empty>
-            <FileText size={32} strokeWidth={1.6} />
+            <Emoji e="📄" size={34} />
             <p>还没有报告</p>
             <small>体检单、化验单拍下来，这里会留着解读，方便以后对比</small>
           </Empty>
@@ -65,9 +65,7 @@ export default function Home() {
             {data.reports.map((r) => (
               <li key={r.id}>
                 <Link to={`${BASE}/r/${r.id}${qs}`} className="rp-row">
-                  <span className="rp-row-ic">
-                    <FileText size={20} />
-                  </span>
+                  <Emoji e="📄" size={21} tile={40} color="#3370ff" />
                   <div className="rp-row-tx">
                     <b>{r.title}</b>
                     <small>
@@ -92,11 +90,11 @@ export default function Home() {
         )}
 
         <p className="rp-note">
-          <ShieldCheck size={16} />
+          <Emoji e="🔒" size={17} className="rp-note-ic" />
           报告只有本人和授权家属能看；照片识别完就删，不保存。
         </p>
         <p className="rp-note">
-          <TriangleAlert size={16} />
+          <Emoji e="⚠️" size={17} className="rp-note-ic" />
           解读由 AI 生成，仅供参考，不替代医生诊断。
         </p>
       </div>
@@ -115,7 +113,7 @@ function ReportsSkeleton() {
           ['50%', '74%', [72, 64, 84]],
         ].map(([t, sub, tags]) => (
           <li key={t as string} className="rp-row">
-            <Sk w={40} h={40} r={12} />
+            <Sk w={40} h={40} r={13} />
             <div className="rp-row-tx">
               <Sk w={t as string} h={18} style={{ margin: '2px 0' }} />
               <Sk w={sub as string} h={13} style={{ marginTop: 6 }} />

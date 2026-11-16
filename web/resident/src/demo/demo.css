@@ -372,17 +372,6 @@
   height: 0.5px;
   background: var(--line);
 }
-.dm-tile {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: #fff;
-  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-}
 .dm-tx {
   flex: 1;
   min-width: 0;
@@ -737,9 +726,6 @@
   font-size: calc(15px * var(--s));
   white-space: nowrap;
   transition: transform 0.1s ease-out;
-}
-.dm-chip svg {
-  color: var(--l1);
 }
 .dm-chip:active {
   transform: scale(0.95);
@@ -1467,15 +1453,6 @@
     animation: none !important;
     transition-duration: 0.01s !important;
   }
-}
-
-/* ---------- 彩色图标（服务、我的、今天这些入口；底部菜单和按钮保持黑白） ---------- */
-/* 颜色从 style 的 --c 来（ui.tsx 的 TONE / tone()）：线条用原色，图形里面填一层淡色 */
-.dm-c {
-  color: var(--c);
-}
-.dm-c svg {
-  fill: color-mix(in srgb, var(--c) 16%, transparent);
 }
 
 /* ---------- 骨架（灰块 .sk 在 index.html）：数据没回来时占住内容的位置 ---------- */
@@ -4017,7 +3994,6 @@ button.dm-lf-card:active {
   align-items: center;
   gap: 8px;
   padding: 0 12px;
-  color: #d4380d;
   text-align: left;
 }
 .dm-cm-nhead b {
@@ -4030,7 +4006,7 @@ button.dm-lf-card:active {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.dm-cm-nhead span {
+.dm-cm-nhead > span:not(.emo) {
   flex: none;
   font-size: 12px;
   color: #86868b;
@@ -4058,7 +4034,7 @@ button.dm-lf-card:active {
   font-size: 14px;
   color: #515154;
 }
-.dm-cm-notice li span {
+.dm-cm-notice li > span:not(.emo) {
   flex: 1;
   min-width: 0;
 }

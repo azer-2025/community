@@ -1,7 +1,7 @@
-import { BarChart3, BookOpenCheck, Clock, Lock, Plus, ShieldCheck, Smartphone } from 'lucide-react';
+import { BarChart3, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { useSession } from '../../../shell/session';
 import { type Child, getChildren, startKidsMode } from '../api';
 
@@ -13,21 +13,21 @@ export default function Parent() {
       <NavBar title="成长伙伴" />
       <div className="r-scroll">
         <div className="st-hero">
-          <BookOpenCheck size={30} strokeWidth={1.7} />
+          <Emoji e="🎒" size={30} tile={56} color="#fff" />
           <h2>陪孩子做作业，讲思路不给答案</h2>
           <p>孩子拍下不会的题，成长伙伴一步一步提问引导，让孩子自己想出来。</p>
         </div>
         <ul className="st-points">
           <li>
-            <Smartphone size={18} />
+            <Emoji e="📱" size={19} />
             在孩子用的手机上开启儿童模式，首页只剩成长伙伴，别的服务都进不去
           </li>
           <li>
-            <Clock size={18} />
+            <Emoji e="⏰" size={19} />
             每天能用多久由您定，晚上 10 点到早上 6 点不能用
           </li>
           <li>
-            <ShieldCheck size={18} />
+            <Emoji e="🛡️" size={19} />
             只聊学习，不问孩子的姓名、学校、住址；题目照片 7 天后自动删除
           </li>
         </ul>
@@ -90,7 +90,7 @@ function ChildCard({ child }: { child: Child }) {
       {asking ? (
         <div className="st-confirm">
           <p>
-            <Lock size={16} />
+            <Emoji e="🔒" size={17} />
             开启后，这台手机只能用成长伙伴，您的账号会从这台手机上退出。退出儿童模式要收您手机上的验证码。
           </p>
           <div className="st-confirm-btns">

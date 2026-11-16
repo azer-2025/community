@@ -1,7 +1,7 @@
-import { ChevronRight, Lock, Plus, Smartphone } from 'lucide-react';
+import { ChevronRight, Lock, Plus } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../components';
 import { useSession } from '../shell/session';
 import { type KidChild, myChildren, startKidsMode } from './api';
 
@@ -41,7 +41,7 @@ export function ParentHome(p: Props) {
             </li>
           ))}
           <li>
-            <Smartphone size={18} />
+            <Emoji e="📱" size={19} />
             孩子在儿童模式下使用，和成长伙伴共用每天的时长；您在这里看孩子的记录
           </li>
         </ul>

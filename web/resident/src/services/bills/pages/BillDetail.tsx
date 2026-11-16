@@ -1,6 +1,6 @@
-import { Calculator, ReceiptText } from 'lucide-react';
+import { ReceiptText } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
-import { ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
+import { Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
 import { BASE, getBill, md, money, when } from '../api';
 
 /** 账单明细骨架：头卡（费用名、周期、状态胶囊）+ 明细卡（房屋、应收、怎么算的、前台已收、还要缴、期限六行）+ 一个链接卡 */
@@ -69,7 +69,7 @@ export default function BillDetail() {
               {b.calc && (
                 <div>
                   <dt>
-                    <Calculator size={14} /> 怎么算的
+                    <Emoji e="🧮" size={15} /> 怎么算的
                   </dt>
                   <dd>{b.calc}</dd>
                 </div>

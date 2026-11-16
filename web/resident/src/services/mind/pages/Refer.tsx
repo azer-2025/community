@@ -1,7 +1,6 @@
-import { CheckCircle2 } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { dayText, getReferrals, refer } from '../api';
 
 /** 转专业心理咨询师：留电话和方便的时间，建一条转介记录；看之前申请的状态。 */
@@ -41,7 +40,7 @@ export default function Refer() {
           <>
             {pending ? (
               <section className="mi-result">
-                <CheckCircle2 size={36} className="mi-ok" />
+                <Emoji e="✅" size={40} />
                 <h2>已经帮你转过去了</h2>
                 <p>
                   社区合作的心理咨询师会打 {pending.phone} 联系你{pending.prefer ? `（${pending.prefer}）` : ''}

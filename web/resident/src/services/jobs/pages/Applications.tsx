@@ -1,6 +1,6 @@
-import { ChevronRight, ClipboardList } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
+import { Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
 import { BASE, dateText, getApplications } from '../api';
 import { rise } from '../parts';
 
@@ -24,9 +24,7 @@ export default function Applications() {
           <ApplicationsSkeleton />
         ) : data.items.length === 0 ? (
           <div className="jb-empty jb-in">
-            <span>
-              <ClipboardList size={28} strokeWidth={1.6} />
-            </span>
+            <Emoji e="📋" size={32} tile={60} color="#fff" className="jb-empty-ic" />
             <b>还没有投过</b>
             <p>看到合适的岗位，点「投递简历」就会记到这里。</p>
             <Link to={BASE} className="r-btn">

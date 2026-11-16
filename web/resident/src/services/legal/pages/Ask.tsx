@@ -1,7 +1,7 @@
-import { ArrowUp, BookOpen, Footprints, Phone, Trash2, UserRound } from 'lucide-react';
+import { ArrowUp, Phone, Trash2, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { ask, BASE, deleteCase, getCase, getMeta, type Turn } from '../api';
 
 const EXAMPLES: Record<string, string[]> = {
@@ -236,7 +236,7 @@ function Opinion({ t }: { t: Turn }) {
       {t.laws.length > 0 && (
         <div className="lg-block">
           <h4>
-            <BookOpen size={16} /> 依据
+            <Emoji e="📖" size={17} /> 依据
           </h4>
           <ul>
             {t.laws.map((l) => (
@@ -248,7 +248,7 @@ function Opinion({ t }: { t: Turn }) {
       {t.steps.length > 0 && (
         <div className="lg-block">
           <h4>
-            <Footprints size={16} /> 下一步怎么做
+            <Emoji e="👣" size={17} /> 下一步怎么做
           </h4>
           <ol>
             {t.steps.map((s) => (

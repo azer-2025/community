@@ -1,20 +1,6 @@
-import {
-  Camera,
-  ChevronRight,
-  Droplet,
-  Gauge,
-  HeartPulse,
-  LineChart,
-  PencilLine,
-  ShieldCheck,
-  Smartphone,
-  Stethoscope,
-  TriangleAlert,
-  Weight,
-} from 'lucide-react';
-import type { ReactNode } from 'react';
+import { Camera, ChevronRight, PencilLine } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import {
   BASE,
   dayText,
@@ -31,12 +17,19 @@ import {
 import { usePatient } from '../patient';
 import { Who } from './Who';
 
-export const KIND_ICONS: Record<Kind, ReactNode> = {
-  bp: <Gauge size={18} />,
-  glucose: <Droplet size={18} />,
-  hr: <HeartPulse size={18} />,
-  weight: <Weight size={18} />,
+/** 四项指标的 emoji 和方块底色 */
+const KIND_LOOK: Record<Kind, [string, string]> = {
+  bp: ['🩺', '#ff3b30'],
+  glucose: ['🩸', '#ff9500'],
+  hr: ['💓', '#ff3b30'],
+  weight: ['⚖️', '#34c759'],
 };
+
+/** 指标格子左上角的浅色方块图标 */
+function KindIcon({ k }: { k: Kind }) {
+  const [e, color] = KIND_LOOK[k];
+  return <Emoji e={e} size={15} tile={28} color={color} />;
+}
 
 export default function Home() {
   const { id, qs, amp } = usePatient();
@@ -81,7 +74,7 @@ export default function Home() {
                 return (
                   <Link key={k} className="cr-cell" to={`${BASE}/trend?kind=${k}${amp}`}>
                     <span className="cr-cell-head">
-                      <i className={`cr-ic ${k}`}>{KIND_ICONS[k]}</i>
+                      <KindIcon k={k} />
                       {KIND_NAMES[k]}
                     </span>
                     {r ? (
@@ -106,14 +99,14 @@ export default function Home() {
             <h3 className="r-sec-title">最近 7 天的提醒</h3>
             {data.alerts.length === 0 ? (
               <div className="r-card cr-ok">
-                <ShieldCheck size={20} />
+                <Emoji e="✅" size={21} />
                 最近 7 天没有异常，继续保持
               </div>
             ) : (
               <ul className="cr-alerts">
                 {data.alerts.map((a) => (
                   <li key={a.id} className={a.level}>
-                    <TriangleAlert size={18} />
+                    <Emoji e={a.level === 'urgent' ? '🚨' : '⚠️'} size={19} />
                     <div>
                       <b>
                         {a.kind_name} {a.text} · {a.level_name}
@@ -128,9 +121,7 @@ export default function Home() {
 
             <h3 className="r-sec-title">家庭医生</h3>
             <Link className="cr-row" to={`${BASE}/followups${qs}`}>
-              <i className="cr-row-ic">
-                <Stethoscope size={20} />
-              </i>
+              <Emoji e="👨‍⚕️" size={21} tile={40} color="#3370ff" />
               <div className="cr-row-tx">
                 <b>随访记录</b>
                 <small>
@@ -142,9 +133,7 @@ export default function Home() {
               <ChevronRight size={18} className="cr-row-go" />
             </Link>
             <Link className="cr-row" to={`${BASE}/trend?kind=bp${amp}`}>
-              <i className="cr-row-ic">
-                <LineChart size={20} />
-              </i>
+              <Emoji e="📈" size={21} tile={40} color="#3370ff" />
               <div className="cr-row-tx">
                 <b>趋势</b>
                 <small>最近 7 天、30 天的变化</small>
@@ -152,9 +141,7 @@ export default function Home() {
               <ChevronRight size={18} className="cr-row-go" />
             </Link>
             <Link className="cr-row" to={`${BASE}/devices${qs}`}>
-              <i className="cr-row-ic">
-                <Smartphone size={20} />
-              </i>
+              <Emoji e="📱" size={21} tile={40} color="#3370ff" />
               <div className="cr-row-tx">
                 <b>{data.person.me ? '我的设备' : '设备'}</b>
                 <small>{data.devices ? `绑定了 ${data.devices} 台` : '绑定血压计、血糖仪，测完自动记上'}</small>
@@ -163,11 +150,11 @@ export default function Home() {
             </Link>
 
             <p className="cr-note">
-              <ShieldCheck size={16} />
+              <Emoji e="🔒" size={17} />
               只有本人、同住的家人和老人档案里授权的家属能看；有异常会提醒本人和授权家属。
             </p>
             <p className="cr-note">
-              <TriangleAlert size={16} />
+              <Emoji e="⚠️" size={17} />
               {data.disclaimer}
             </p>
           </>
@@ -194,7 +181,7 @@ function HomeSkeleton() {
         {KINDS.map((k) => (
           <div key={k} className="cr-cell">
             <span className="cr-cell-head">
-              <i className={`cr-ic ${k}`}>{KIND_ICONS[k]}</i>
+              <KindIcon k={k} />
               {KIND_NAMES[k]}
             </span>
             <Sk w={k === 'bp' ? '72%' : '48%'} h={26} r={8} />
@@ -209,7 +196,7 @@ function HomeSkeleton() {
       <ul className="cr-alerts">
         {['78%', '88%'].map((w) => (
           <li key={w}>
-            <Sk w={18} h={18} r={5} />
+            <Sk w={19} h={19} r={5} />
             <div className="cr-sk-alert">
               <Sk w={w} h={16} />
               <Sk w={88} h={13} />
@@ -221,7 +208,7 @@ function HomeSkeleton() {
       <h3 className="r-sec-title">家庭医生</h3>
       {['32%', '18%', '30%'].map((w, i) => (
         <div key={w} className="cr-row">
-          <Sk w={40} h={40} r={12} />
+          <Sk w={40} h={40} r={13} />
           <div className="cr-row-tx">
             <Sk w={w} h={17} />
             <Sk w={['62%', '44%', '70%'][i]} h={13} style={{ marginTop: 7 }} />

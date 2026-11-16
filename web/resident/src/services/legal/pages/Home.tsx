@@ -1,28 +1,17 @@
-import {
-  Baby,
-  Briefcase,
-  ChevronRight,
-  FileSignature,
-  FileText,
-  HandCoins,
-  Home as House,
-  type LucideIcon,
-  ShoppingBag,
-  UserRound,
-  Users,
-} from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
+import { Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
 import { BASE, dayText, getBookings, getCases, getMeta } from '../api';
 
-const ICONS: Record<string, LucideIcon> = {
-  rent: House,
-  labor: Briefcase,
-  contract: FileSignature,
-  debt: HandCoins,
-  neighbor: Users,
-  family: Baby,
-  consumer: ShoppingBag,
+/** 场景的 emoji 图标 */
+const ICONS: Record<string, string> = {
+  rent: '🏠',
+  labor: '💼',
+  contract: '📝',
+  debt: '💰',
+  neighbor: '🏘️',
+  family: '👨‍👩‍👧',
+  consumer: '🛍️',
 };
 
 /** 首页还没回来：固定的说明卡、七个场景格（图标、场景名）、文书起草/转人工律师两个入口、最近的咨询两行 */
@@ -38,14 +27,14 @@ function HomeSkeleton() {
         {[28, 28, 28, 28, 28, 56, 56].map((w, k) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位格，顺序不变
           <div key={k} className="lg-scene">
-            <Sk w={24} h={24} r={7} />
+            <Sk w={40} h={40} r={13} />
             <Sk w={w} h={13} r={5} style={{ margin: '2px 0' }} />
           </div>
         ))}
       </div>
       <div className="lg-entries">
         <div className="lg-entry">
-          <FileText size={24} />
+          <Emoji e="📝" size={21} tile={40} color="var(--lg)" />
           <span>
             <b>文书起草</b>
             <small>借条、催款函、劳动仲裁申请书…</small>
@@ -53,7 +42,7 @@ function HomeSkeleton() {
           <ChevronRight size={18} />
         </div>
         <div className="lg-entry">
-          <UserRound size={24} />
+          <Emoji e="👨‍⚖️" size={21} tile={40} color="var(--lg)" />
           <span>
             <b>转人工律师</b>
             <Sk w="62%" h={13} r={5} style={{ margin: '3px 0' }} />
@@ -98,10 +87,9 @@ export default function Home() {
             <h3 className="lg-h3">选一个场景开始问</h3>
             <div className="lg-scenes">
               {data[0].scenes.map((s) => {
-                const Icon = ICONS[s.key] ?? FileText;
                 return (
                   <Link key={s.key} to={`${BASE}/ask?scene=${s.key}`} className="lg-scene">
-                    <Icon size={24} strokeWidth={1.8} />
+                    <Emoji e={ICONS[s.key] ?? '📄'} size={21} tile={40} color="var(--lg)" />
                     <span>{s.name}</span>
                   </Link>
                 );
@@ -109,7 +97,7 @@ export default function Home() {
             </div>
             <div className="lg-entries">
               <Link to={`${BASE}/docs`} className="lg-entry">
-                <FileText size={24} />
+                <Emoji e="📝" size={21} tile={40} color="var(--lg)" />
                 <span>
                   <b>文书起草</b>
                   <small>借条、催款函、劳动仲裁申请书…</small>
@@ -117,7 +105,7 @@ export default function Home() {
                 <ChevronRight size={18} />
               </Link>
               <Link to={`${BASE}/lawyer`} className="lg-entry">
-                <UserRound size={24} />
+                <Emoji e="👨‍⚖️" size={21} tile={40} color="var(--lg)" />
                 <span>
                   <b>转人工律师</b>
                   <small>社区律师每{data[0].lawyer.weekdays.join('、')}下午坐班</small>

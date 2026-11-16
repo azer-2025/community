@@ -1,7 +1,7 @@
-import { ArrowUp, HeartHandshake, Phone } from 'lucide-react';
+import { ArrowUp, Phone } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { BASE, getMeta, getTurns, type Hotline, say, type Turn } from '../api';
 import { SafetySheet } from './parts';
 
@@ -100,7 +100,7 @@ export default function Chat() {
         )}
         {suggest && !sending && (
           <Link to={`${BASE}/refer?from=chat`} className="mi-suggest">
-            <HeartHandshake size={20} />
+            <Emoji e="🤝" size={22} />
             <span>想和专业心理咨询师聊聊？留个电话，咨询师会联系你。</span>
           </Link>
         )}

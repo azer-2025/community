@@ -1,7 +1,7 @@
-import { Check, ChevronDown, Lock } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { type FieldDef, getMeta, getProfile, type Profile, putField, revokeField } from '../api';
 import { rise } from '../parts';
 
@@ -47,7 +47,7 @@ export default function Consent() {
     <Shell>
       <div className="po-intro po-in" style={rise(0)}>
         <span className="po-intro-ic">
-          <Lock size={22} strokeWidth={1.9} />
+          <Emoji e="🔒" size={22} />
         </span>
         <div>
           <b>{granted ? `已授权 ${granted} 项` : '您来决定用哪些信息'}</b>
@@ -87,7 +87,7 @@ function ConsentSkeleton() {
     <Skeleton>
       <div className="po-intro">
         <span className="po-intro-ic">
-          <Lock size={22} strokeWidth={1.9} />
+          <Emoji e="🔒" size={22} />
         </span>
         <div>
           <Sk w={110} h={17} r={6} style={{ margin: '3px 0 7px' }} />

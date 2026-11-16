@@ -1,7 +1,7 @@
-import { ClipboardList, FileText, MessagesSquare, Search, Send } from 'lucide-react';
+import { ClipboardList, FileText, MessagesSquare, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
+import { Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
 import { BASE, getJobs, getMeta, getResume } from '../api';
 import { JobCard, rise } from '../parts';
 
@@ -71,9 +71,7 @@ export default function Home() {
           <JobsSkeleton />
         ) : jobs.items.length === 0 ? (
           <div className="jb-empty jb-in">
-            <span>
-              <Send size={28} strokeWidth={1.6} />
-            </span>
+            <Emoji e="📭" size={32} tile={60} color="#fff" className="jb-empty-ic" />
             <b>{cat || query ? '没找到合适的岗位' : '暂时还没有招聘'}</b>
             <p>{cat || query ? '换个分类或关键词试试。' : '写字楼企业发布招聘后会出现在这里。'}</p>
           </div>

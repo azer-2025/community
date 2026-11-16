@@ -349,7 +349,6 @@
   place-items: center;
   border-radius: 12px;
   background: #fff;
-  color: var(--brand);
 }
 .po-intro b {
   font-size: 17px;
@@ -659,9 +658,8 @@
   line-height: 1.5;
   color: var(--orange);
 }
-.po-warn svg {
-  flex: none;
-  margin-top: 2px;
+.po-warn .emo {
+  margin-top: 1px;
 }
 .po-mini-seg {
   display: inline-flex;
@@ -960,8 +958,7 @@
   line-height: 1.5;
   color: var(--green);
 }
-.po-safe svg {
-  flex: none;
+.po-safe .emo {
   margin-top: 1px;
 }
 
@@ -973,15 +970,6 @@
   gap: 8px;
   padding: 72px 32px 0;
   text-align: center;
-}
-.po-empty span {
-  width: 64px;
-  height: 64px;
-  display: grid;
-  place-items: center;
-  border-radius: 20px;
-  background: var(--brand-t);
-  color: var(--brand);
 }
 .po-empty b {
   margin-top: 6px;

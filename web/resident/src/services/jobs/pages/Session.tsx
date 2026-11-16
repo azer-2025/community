@@ -1,7 +1,7 @@
-import { Lightbulb, Mic, Send, Square, ThumbsUp, TrendingUp } from 'lucide-react';
+import { Mic, Send, Square } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { answerInterview, BASE, getInterview, type Interview, voiceAnswer } from '../api';
 import { rise, ScoreRing } from '../parts';
 import { useRecorder } from '../recorder';
@@ -82,7 +82,7 @@ export default function Session() {
                     <div className="jb-bubble a jb-in" style={rise(1)}>
                       {t.voice && (
                         <small>
-                          <Mic size={12} /> 语音转的文字
+                          <Emoji e="🎙️" size={13} /> 语音转的文字
                         </small>
                       )}
                       {t.answer}
@@ -94,7 +94,7 @@ export default function Session() {
                       <p>{t.comment}</p>
                       {t.better && (
                         <p className="jb-better">
-                          <Lightbulb size={14} /> {t.better}
+                          <Emoji e="💡" size={15} /> {t.better}
                         </p>
                       )}
                     </div>
@@ -121,7 +121,7 @@ export default function Session() {
                 {!!iv.summary?.strengths?.length && (
                   <div className="jb-sum-list good">
                     <h4>
-                      <ThumbsUp size={15} /> 做得好的
+                      <Emoji e="👍" size={16} /> 做得好的
                     </h4>
                     <ul>
                       {iv.summary.strengths.map((s) => (
@@ -133,7 +133,7 @@ export default function Session() {
                 {!!iv.summary?.improve?.length && (
                   <div className="jb-sum-list">
                     <h4>
-                      <TrendingUp size={15} /> 下次注意
+                      <Emoji e="📈" size={16} /> 下次注意
                     </h4>
                     <ul>
                       {iv.summary.improve.map((s) => (

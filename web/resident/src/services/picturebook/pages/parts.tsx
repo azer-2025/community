@@ -1,7 +1,7 @@
-import { BookHeart, ChevronLeft, ChevronRight, ImageOff, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Volume2, VolumeX } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Pill } from '../../../components';
+import { Emoji, Pill } from '../../../components';
 import { speak, stopSpeaking } from '../../../kids/api';
 import type { Book } from '../api';
 
@@ -23,7 +23,7 @@ export function BookTile({ b, to }: { b: Book; to: string }) {
           <img src={b.cover} alt="" />
         ) : (
           <span className="pb-cover-blank">
-            <BookHeart size={28} strokeWidth={1.6} />
+            <Emoji e="📖" size={30} />
             <b>{b.title}</b>
           </span>
         )}
@@ -74,7 +74,7 @@ export function Reader({ book, end }: { book: Book; end: ReactNode }) {
               </span>
             ) : (
               <span className="pb-art-wait">
-                <ImageOff size={26} />
+                <Emoji e="🖼️" size={28} />
                 这页插图还没画出来
               </span>
             )}
@@ -109,7 +109,7 @@ export function Reader({ book, end }: { book: Book; end: ReactNode }) {
         </button>
       </div>
       <p className="pb-ai">
-        <Sparkles size={12} />
+        <Emoji e="✨" size={13} />
         故事和插图都是 {book.ai_label}
       </p>
     </div>

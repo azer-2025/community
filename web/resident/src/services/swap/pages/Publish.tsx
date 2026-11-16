@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Button,
+  Emoji,
   ErrorState,
   NavBar,
   PhotoPicker,
@@ -73,7 +74,7 @@ function Shoot({ meta, onDone }: { meta: Meta; onDone: (r: Recognized) => void }
       }
     >
       <div className="sw-hero">
-        <Sparkles size={22} />
+        <Emoji e="📸" size={24} tile={44} color="var(--sw-free)" />
         <div>
           <h2>拍几张，AI 帮你写好</h2>
           <p>认出是什么、几成新、大概值多少钱，标题描述也写好，你改改就能发。</p>
@@ -239,7 +240,7 @@ function PublishSkeleton() {
       }
     >
       <div className="sw-hero">
-        <Sparkles size={22} />
+        <Emoji e="📸" size={24} tile={44} color="var(--sw-free)" />
         <div>
           <h2>拍几张，AI 帮你写好</h2>
           <p>认出是什么、几成新、大概值多少钱，标题描述也写好，你改改就能发。</p>

@@ -84,19 +84,14 @@
 .sh-shop:active {
   transform: scale(0.98);
 }
+/* 店铺 emoji 方块：底色跟品牌色走，休息中的店变灰 */
 .sh-shop-ic {
-  flex: none;
-  width: 52px;
-  height: 52px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--r-m);
-  background: var(--brand-t);
-  color: var(--brand);
+  --c: var(--brand);
 }
 .sh-shop.off .sh-shop-ic {
-  background: var(--fill);
-  color: var(--label3);
+  --c: var(--label3);
+  filter: grayscale(1);
+  opacity: 0.7;
 }
 .sh-shop-tx {
   flex: 1;
@@ -1043,16 +1038,6 @@ fieldset.sh-stars {
 }
 .sh-bk-row + .sh-bk-row {
   border-top: 0.5px solid var(--sep);
-}
-.sh-bk-ic {
-  flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  background: var(--brand-t);
-  color: var(--brand);
 }
 .sh-bk-tx {
   flex: 1;

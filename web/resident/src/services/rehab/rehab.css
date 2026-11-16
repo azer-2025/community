@@ -28,9 +28,8 @@
   color: var(--label3);
   line-height: 1.6;
 }
-.rh-note svg {
-  flex: none;
-  margin-top: 2px;
+.rh-note-ic {
+  margin-top: 1px;
 }
 .rh-fig {
   flex: none;
@@ -197,9 +196,6 @@
 .rh-result .rh-stop {
   margin: 0 0 var(--sp-4);
 }
-.rh-stop svg {
-  flex: none;
-}
 .rh-stop b {
   display: block;
   font-size: var(--fs-body);
@@ -327,13 +323,6 @@
 .rh-link > svg:last-child {
   color: var(--label3);
 }
-.rh-link-ic {
-  width: 42px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  color: var(--brand);
-}
 .rh-recent {
   list-style: none;
   margin: 0 var(--sp-4);
@@ -393,8 +382,7 @@
   background: var(--orange-t);
   color: var(--orange);
 }
-.rh-caution svg {
-  flex: none;
+.rh-caution-ic {
   margin-top: 2px;
 }
 .rh-caution p {
@@ -595,8 +583,6 @@
   margin-top: var(--sp-5);
 }
 .rh-result-ic {
-  display: inline-grid;
-  color: var(--green);
   margin-bottom: var(--sp-2);
 }
 
@@ -618,10 +604,8 @@
   word-break: break-all;
   user-select: text;
 }
-.rh-share-link p svg {
-  flex: none;
-  margin-top: 3px;
-  color: var(--brand);
+.rh-share-ic {
+  margin-top: 2px;
 }
 .rh-share-link small {
   display: block;

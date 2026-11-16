@@ -1,6 +1,6 @@
-import { BellRing, ChevronRight, MapPin, MessageCircleQuestion, Plus } from 'lucide-react';
+import { ChevronRight, Plus } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
 import { BASE, type Due, dayText, dueText, getPets, getReminders } from '../api';
 import { PetAvatar } from '../parts';
 
@@ -77,7 +77,7 @@ function Reminders({ due }: { due: Due[] }) {
     <div className="r-card">
       <div className="pt-title">
         <span>
-          <BellRing size={18} style={{ verticalAlign: '-3px', marginRight: 6 }} />
+          <Emoji e="🔔" size={19} style={{ verticalAlign: '-3px', marginRight: 6 }} />
           该做疫苗驱虫了
         </span>
       </div>
@@ -107,12 +107,12 @@ function Entries() {
   return (
     <div className="pt-entries">
       <Link to={`${BASE}/ask`} className="pt-entry">
-        <MessageCircleQuestion size={22} />
+        <Emoji e="🩺" size={22} tile={40} color="#c2410c" />
         <b>健康问答</b>
         <small>吃喝拉撒、不舒服问问 AI</small>
       </Link>
       <Link to={`${BASE}/places`} className="pt-entry">
-        <MapPin size={22} />
+        <Emoji e="📍" size={22} tile={40} color="#c2410c" />
         <b>附近宠物店</b>
         <small>宠物医院、美容、用品</small>
       </Link>

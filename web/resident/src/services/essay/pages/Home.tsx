@@ -1,6 +1,5 @@
-import { Camera, Keyboard, PenLine } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ErrorState, Sk, Skeleton, SkText, useLoad, useTitle } from '../../../components';
+import { Emoji, ErrorState, Sk, Skeleton, SkText, useLoad, useTitle } from '../../../components';
 import { TimeLeft } from '../../../kids/KidsClock';
 import { KidsSwitch } from '../../../kids/KidsSwitch';
 import { kidsHome } from '../api';
@@ -16,9 +15,7 @@ export default function Home() {
     <div className="r-page es-page">
       <div className="r-scroll">
         <div className="kd-kid-head">
-          <span className="es-hello">
-            <PenLine size={30} strokeWidth={1.8} />
-          </span>
+          <Emoji e="📝" size={34} tile={64} color="#d0631f" />
           <h2>{data.nickname}，写好的作文给老师看看吧</h2>
           <p>逐段点评、找错别字，再给一篇参考范文对照</p>
           <TimeLeft />
@@ -26,12 +23,12 @@ export default function Home() {
         <KidsSwitch current="essay" />
         <div className="es-starts">
           <Link to="/s/essay/new?by=photo" className="es-start photo kd-rise">
-            <Camera size={30} strokeWidth={1.6} />
+            <Emoji e="📷" size={28} tile={52} color="#d0631f" />
             <strong>拍作文</strong>
             <small>最多 {data.limits.pages} 页，一页拍一张</small>
           </Link>
           <Link to="/s/essay/new?by=text" className="es-start text kd-rise">
-            <Keyboard size={30} strokeWidth={1.6} />
+            <Emoji e="⌨️" size={28} tile={52} color="#3370ff" />
             <strong>直接输入</strong>
             <small>打字或粘贴进来</small>
           </Link>
@@ -57,9 +54,7 @@ function HomeSkeleton() {
     <div className="r-page es-page">
       <div className="r-scroll">
         <div className="kd-kid-head">
-          <span className="es-hello">
-            <PenLine size={30} strokeWidth={1.8} />
-          </span>
+          <Emoji e="📝" size={34} tile={64} color="#d0631f" />
           <Skeleton className="es-sk-hello">
             <Sk w="78%" h={21} r={6} />
           </Skeleton>
@@ -69,14 +64,14 @@ function HomeSkeleton() {
         <KidsSwitch current="essay" />
         <div className="es-starts">
           <Link to="/s/essay/new?by=photo" className="es-start photo">
-            <Camera size={30} strokeWidth={1.6} />
+            <Emoji e="📷" size={28} tile={52} color="#d0631f" />
             <strong>拍作文</strong>
             <Skeleton>
               <Sk w={124} h={12} style={{ marginTop: 3 }} />
             </Skeleton>
           </Link>
           <Link to="/s/essay/new?by=text" className="es-start text">
-            <Keyboard size={30} strokeWidth={1.6} />
+            <Emoji e="⌨️" size={28} tile={52} color="#3370ff" />
             <strong>直接输入</strong>
             <small>打字或粘贴进来</small>
           </Link>

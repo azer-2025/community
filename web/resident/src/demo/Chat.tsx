@@ -1,31 +1,23 @@
 import {
   ArrowUp,
   AudioLines,
-  BrushCleaning,
   Camera,
   Check,
   ChevronRight,
   Copy,
-  Droplets,
   Ellipsis,
   ExternalLink,
-  HandCoins,
   Image as ImageIcon,
-  Images,
   Link,
-  Megaphone,
   Menu,
   MessageCircle,
-  Package,
   Paperclip,
   Plus,
   RotateCcw,
   Share,
-  Sparkles,
   ThumbsDown,
   ThumbsUp,
   Users,
-  Wrench,
   X,
 } from 'lucide-react';
 import {
@@ -40,13 +32,13 @@ import {
 import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
-import { PhotoPicker, type PhotoPickerState, usePhotoPicker } from '../components';
+import { Emoji, PhotoPicker, type PhotoPickerState, usePhotoPicker } from '../components';
 import { useDrawer } from '../shell/drawer/Drawer';
 import { type DemoTicket, demoApi } from './api';
 import { useHome } from './DemoApp';
 import { FeedbackSheet } from './Feedback';
 import { GREET, type OptionCard, REPAIR_DRAFT, type Reply, replyFor, SUGGESTIONS } from './script';
-import { BUTLER, greeting, menuShows, shortTime, TONE, tone, useToast } from './ui';
+import { BUTLER, greeting, menuShows, shortTime, TONE, useToast } from './ui';
 
 type Msg =
   | { id: number; role: 'me'; text: string; photo?: string }
@@ -256,15 +248,12 @@ function QuickChips({ onSend }: { onSend: (text: string) => void }) {
   if (chips.length === 0) return null;
   return (
     <div className="dm-chips">
-      {chips.map((q) => {
-        const Icon = CHIP_ICON[q.icon];
-        return (
-          <button key={q.label} className="dm-chip" onClick={() => onSend(q.text)}>
-            <Icon size={16} strokeWidth={1.8} />
-            {q.label}
-          </button>
-        );
-      })}
+      {chips.map((q) => (
+        <button key={q.label} className="dm-chip" onClick={() => onSend(q.text)}>
+          <Emoji e={q.emoji} size={17} />
+          {q.label}
+        </button>
+      ))}
     </div>
   );
 }
@@ -488,9 +477,7 @@ function AlbumCard() {
   return (
     <div className="dm-card dm-album">
       <div className="dm-album-h">
-        <span className="dm-tile dm-c" style={tone(TONE.pink)}>
-          <Images size={18} />
-        </span>
+        <Emoji e="🖼️" size={18} tile={34} color={TONE.pink} />
         <span className="dm-tx">
           <b>家庭相册 · {photos} 张</b>
           <small>{shared}</small>
@@ -520,9 +507,7 @@ function ParcelsCard() {
   return (
     <div className="dm-card dm-album">
       <div className="dm-album-h">
-        <span className="dm-tile dm-c" style={tone(TONE.brown)}>
-          <Package size={18} />
-        </span>
+        <Emoji e="📦" size={18} tile={34} color={TONE.brown} />
         <span className="dm-tx">
           <b>{home.parcels.length ? `${home.parcels.length} 件待取` : '没有待取的快递'}</b>
           <small>社区驿站</small>
@@ -544,12 +529,9 @@ function ParcelsCard() {
 /** 入口卡片：惠民政策、生活助手 */
 function LinkCard({ link }: { link: NonNullable<Reply['link']> }) {
   const nav = useNavigate();
-  const Icon = link.icon === 'policy' ? HandCoins : BrushCleaning;
   return (
     <button className="dm-card dm-link" onClick={() => nav(link.to)}>
-      <span className="dm-tile dm-c" style={tone(TONE[link.tone])}>
-        <Icon size={18} />
-      </span>
+      <Emoji e={link.icon === 'policy' ? '🧧' : '🧹'} size={18} tile={34} color={TONE[link.tone]} />
       <span className="dm-tx">
         <b>{link.title}</b>
         <small>{link.sub}</small>
@@ -566,16 +548,6 @@ interface Attached {
   file: File;
   url: string;
 }
-
-const CHIP_ICON = {
-  camera: Camera,
-  water: Droplets,
-  users: Users,
-  images: Images,
-  package: Package,
-  coins: HandCoins,
-  broom: BrushCleaning,
-};
 
 function Composer({
   plus,

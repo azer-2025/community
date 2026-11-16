@@ -1,6 +1,6 @@
-import { ChevronRight, Film, Gift, Printer, Smile } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
+import { Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
 import { getMeta, listWorks } from '../api';
 import { QuotaCard, WorkThumb } from '../parts';
 
@@ -28,30 +28,22 @@ export default function Home() {
             {meta ? <QuotaCard quota={meta.quota} /> : <QuotaSkeleton />}
             <div className="dr-feats">
               <Link to="avatar" className="dr-feat">
-                <span className="dr-feat-ic avatar">
-                  <Smile size={26} strokeWidth={1.8} />
-                </span>
+                <Emoji e="😊" size={26} tile={48} color="#3370ff" />
                 <b>卡通头像</b>
                 <small>一张照片变卡通</small>
               </Link>
               <Link to="card" className="dr-feat">
-                <span className="dr-feat-ic card">
-                  <Gift size={26} strokeWidth={1.8} />
-                </span>
+                <Emoji e="🎁" size={26} tile={48} color="#ff9500" />
                 <b>节日贺卡</b>
                 <small>照片 + 祝福语</small>
               </Link>
               <Link to="animate" className="dr-feat">
-                <span className="dr-feat-ic animate">
-                  <Film size={26} strokeWidth={1.8} />
-                </span>
+                <Emoji e="🎬" size={26} tile={48} color="#6e45d8" />
                 <b>画作变动画</b>
                 <small>孩子的画动起来</small>
               </Link>
               <Link to="prints" className="dr-feat">
-                <span className="dr-feat-ic print">
-                  <Printer size={26} strokeWidth={1.8} />
-                </span>
+                <Emoji e="🖨️" size={26} tile={48} color="#34c759" />
                 <b>冲印</b>
                 <small>印成照片、贺卡</small>
               </Link>

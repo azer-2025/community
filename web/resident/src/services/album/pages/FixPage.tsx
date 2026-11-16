@@ -1,7 +1,7 @@
-import { Check, ImageOff, LoaderCircle } from 'lucide-react';
+import { Check, LoaderCircle } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { PaySheet } from '../../../pay/PaySheet';
 import { type Fix, getFix } from '../api';
 import { usePoll } from '../sheet';
@@ -79,7 +79,7 @@ export default function FixPage() {
             ) : (
               <>
                 <div className="album-fix-wait">
-                  {fix.source ? <img src={fix.source.thumb} alt="" /> : <ImageOff size={40} />}
+                  {fix.source ? <img src={fix.source.thumb} alt="" /> : <Emoji e="🖼️" size={42} />}
                   {waiting && (
                     <span className="album-fix-scan" aria-hidden>
                       <i />

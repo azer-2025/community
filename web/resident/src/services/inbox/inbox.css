@@ -82,17 +82,12 @@
 .ib-item:active {
   background: var(--fill);
 }
+/* 来源图标：里面是 emoji 方块，外面这层只给未读红点定位 */
 .ib-icon {
   position: relative;
   flex: none;
-  width: 36px;
-  height: 36px;
-  margin-top: 2px;
-  border-radius: 10px;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
+  margin-top: 2px;
 }
 .ib-dot {
   position: absolute;
@@ -194,16 +189,6 @@
   margin: 18vh var(--sp-6) 0;
   text-align: center;
   animation: ib-in 0.42s var(--ease-out) both;
-}
-.ib-empty-icon {
-  display: inline-flex;
-  width: 68px;
-  height: 68px;
-  border-radius: 50%;
-  align-items: center;
-  justify-content: center;
-  background: var(--brand-t);
-  color: var(--brand);
 }
 .ib-empty p {
   margin-top: var(--sp-4);

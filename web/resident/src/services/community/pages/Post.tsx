@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Sk, Skeleton, SkText, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, Sk, Skeleton, SkText, useToast } from '../../../components';
 import {
   addComment,
   ago,
@@ -168,7 +168,7 @@ function Detail({
     }
   };
 
-  const KindIcon = kindLook(post.help_kind).icon;
+  const kindEmoji = kindLook(post.help_kind).emoji;
   return (
     <Frame
       help={help ? post.help_kind || 'other' : undefined}
@@ -201,7 +201,7 @@ function Detail({
           {help && (
             <div className="cm-help-head">
               <span className="cm-help-kind">
-                <KindIcon size={15} strokeWidth={2.2} />
+                <Emoji e={kindEmoji} size={16} />
                 {post.help_kind_name}
               </span>
               <span key={post.status} className={`cm-status t-${STATUS_TONE[post.status]}`}>

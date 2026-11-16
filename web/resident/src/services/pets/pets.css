@@ -94,8 +94,7 @@
   overflow: hidden;
   display: grid;
   place-items: center;
-  background: var(--orange-t);
-  color: #c2410c;
+  background: color-mix(in srgb, #c2410c 12%, #fff);
 }
 .pt-av img {
   width: 100%;
@@ -143,9 +142,6 @@
 }
 .pt-entry:active {
   background: var(--fill);
-}
-.pt-entry svg {
-  color: #c2410c;
 }
 .pt-entry b {
   font-size: var(--fs-body);
@@ -211,7 +207,6 @@
   background: var(--fill);
   display: grid;
   place-items: center;
-  color: var(--label3);
 }
 
 /* 档案头 */
@@ -319,9 +314,8 @@ textarea.pt-input {
   display: flex;
   gap: var(--sp-2);
 }
-.pt-urgent svg {
-  flex: none;
-  margin-top: 2px;
+.pt-urgent .emo {
+  margin-top: 1px;
 }
 .pt-answer {
   white-space: pre-wrap;

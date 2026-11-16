@@ -21,13 +21,6 @@
   height: var(--tap);
   color: var(--brand);
 }
-.lf-ic {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--r-m);
-}
 .lf-t {
   flex: 1;
   min-width: 0;
@@ -355,10 +348,8 @@
   color: var(--label2);
   line-height: 1.5;
 }
-.lf-note svg {
-  flex: none;
-  margin-top: 2px;
-  color: var(--brand);
+.lf-note .emo {
+  margin-top: 1px;
 }
 .lf-table {
   padding: 4px var(--sp-4);
@@ -444,10 +435,8 @@
   font-size: var(--fs-small);
   color: var(--label2);
 }
-.lf-review svg {
-  flex: none;
+.lf-review .emo {
   margin-top: 2px;
-  color: var(--label3);
 }
 .lf-review small {
   display: block;

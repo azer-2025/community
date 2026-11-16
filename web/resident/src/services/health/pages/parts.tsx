@@ -1,7 +1,7 @@
-import { Phone, ShieldCheck, Users, X } from 'lucide-react';
+import { Phone, X } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { useState } from 'react';
-import { Button, useToast } from '../../../components';
+import { Button, Emoji, useToast } from '../../../components';
 import { agree, type Consent, consentAsked, type Sos, SUMMARY_FIELDS, type Summary } from '../api';
 
 export const stagger = (i: number) => ({ '--i': i }) as CSSProperties;
@@ -38,9 +38,7 @@ export function ConsentSheet({ consent, onDone }: { consent: Consent; onDone: (a
   return (
     <div className="hl-mask" role="dialog" aria-modal="true" aria-labelledby="hl-consent-title">
       <div className="hl-sheet">
-        <span className="hl-sheet-ic">
-          <ShieldCheck size={26} strokeWidth={1.8} />
-        </span>
+        <Emoji e="🔒" size={28} tile={52} color="var(--brand)" />
         <h2 id="hl-consent-title">要保存您的问诊记录吗？</h2>
         <p>健康信息比较私密，问诊要您单独同意。同意后会：</p>
         <ol>
@@ -72,7 +70,7 @@ export function SosScreen({ sos, told = 0, onClose }: { sos: Sos; told?: number;
       </button>
       <div className="hl-sos-body">
         <span className="hl-sos-pulse" aria-hidden>
-          <Phone size={34} strokeWidth={2} />
+          <Emoji e="🚑" size={40} />
         </span>
         <h2 id="hl-sos-title">{sos.title}</h2>
         <p>{sos.advice}。不要等，也不要自己吃药。</p>
@@ -82,7 +80,7 @@ export function SosScreen({ sos, told = 0, onClose }: { sos: Sos; told?: number;
         </a>
         {told > 0 && (
           <p className="hl-sos-told">
-            <Users size={16} strokeWidth={2.2} />
+            <Emoji e="👨‍👩‍👧" size={18} />
             已通知 {told} 位家人，他们会尽快联系您
           </p>
         )}

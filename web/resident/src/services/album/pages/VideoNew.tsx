@@ -1,7 +1,7 @@
-import { Check, Music } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
 import { createVideo, getVideoOptions, type Photo, pickVideoPhotos } from '../api';
 
 const MUSIC_HINT: Record<string, string> = {
@@ -213,7 +213,7 @@ export default function VideoNew() {
                   className={m.key === music ? 'on' : ''}
                   onClick={() => setMusic(m.key)}
                 >
-                  <Music size={18} />
+                  <Emoji e="🎵" size={20} />
                   <b>{m.name}</b>
                   <small>{MUSIC_HINT[m.key] ?? ''}</small>
                 </button>

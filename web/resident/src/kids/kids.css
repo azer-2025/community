@@ -52,10 +52,8 @@
 .kd-points li + li {
   border-top: 1px solid var(--sep);
 }
-.kd-points svg {
-  flex: none;
+.kd-points .emo {
   margin-top: 2px;
-  color: var(--kd-ink, var(--brand));
 }
 .kd-empty {
   margin: 0 var(--sp-5);
@@ -191,13 +189,6 @@
   font-size: var(--fs-sub);
   text-decoration: none;
 }
-.kd-switch-item span {
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-}
 .kd-switch-item.on {
   color: var(--label);
   font-weight: 600;
@@ -298,11 +289,9 @@
   place-items: center;
   border-radius: 50%;
   background: rgba(51, 112, 255, 0.12);
-  color: var(--brand);
 }
 .kd-lock.night .kd-big-icon {
   background: rgba(255, 255, 255, 0.12);
-  color: #ffe9a8;
 }
 .kd-mask {
   position: fixed;

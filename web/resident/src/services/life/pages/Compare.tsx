@@ -1,7 +1,6 @@
-import { Info, MessageSquareQuote } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
+import { Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
 import { getCompare, minutesText, rmb } from '../api';
 import { CatIcon, Stars } from '../look';
 
@@ -10,7 +9,7 @@ function CompareSkeleton() {
   return (
     <Skeleton>
       <div className="lf-note">
-        <Info size={16} />
+        <Emoji e="🏷️" size={17} />
         <span>同一项服务谁来做都是平台统一价。下单后系统按评分和忙闲派单，不能指定哪一家。</span>
       </div>
       <div className="lf-st">价目</div>
@@ -80,7 +79,7 @@ export default function Compare() {
         ) : (
           <>
             <div className="lf-note">
-              <Info size={16} />
+              <Emoji e="🏷️" size={17} />
               <span>同一项服务谁来做都是平台统一价。下单后系统按评分和忙闲派单，不能指定哪一家。</span>
             </div>
             <div className="lf-st">价目</div>
@@ -128,7 +127,7 @@ export default function Compare() {
                 </div>
                 {p.reviews.map((r) => (
                   <p key={`${r.on}${r.text}`} className="lf-review">
-                    <MessageSquareQuote size={14} />
+                    <Emoji e="💬" size={15} />
                     <span>
                       {r.text}
                       <small>

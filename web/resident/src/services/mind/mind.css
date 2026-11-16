@@ -82,10 +82,6 @@
   background: #fff;
   color: var(--label3);
 }
-.mi-row > svg:first-child {
-  color: var(--mi);
-  flex: none;
-}
 .mi-row > span:not(.r-pill) {
   flex: 1;
   min-width: 0;
@@ -280,9 +276,6 @@
 .mi-chat .mi-suggest {
   margin: 0;
 }
-.mi-suggest svg {
-  flex: none;
-}
 .mi-input {
   flex: none;
   display: flex;
@@ -349,9 +342,6 @@
   color: var(--label3);
   min-width: var(--tap);
   min-height: var(--tap);
-}
-.mi-sheet-ic {
-  color: var(--red);
 }
 .mi-sheet-box h2 {
   margin-top: var(--sp-2);
@@ -474,9 +464,6 @@
   line-height: 1.6;
   color: var(--label2);
   font-size: var(--fs-sub);
-}
-.mi-ok {
-  color: var(--green);
 }
 
 /* 转介表单 */

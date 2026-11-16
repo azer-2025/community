@@ -1,7 +1,7 @@
-import { BookOpen, Check, ChevronRight, Image, Mic, Pencil, Plus, Printer } from 'lucide-react';
+import { BookOpen, ChevronRight, Pencil, Plus, Printer } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { addChapter, BASE, type Book as BookT, deleteBook, editBook, getBook } from '../api';
 
 /** 一本回忆录：章节列表（录了没有、写好没有、几张照片）、加章、成书预览、印制申请。 */
@@ -183,19 +183,19 @@ function Body({ book, reload }: { book: BookT; reload: () => void }) {
                 <div className="mm-flags">
                   {c.has_raw && (
                     <span>
-                      <Mic size={12} />
+                      <Emoji e="🎙️" size={13} />
                       有口述
                     </span>
                   )}
                   {c.has_text && (
                     <span className="ok">
-                      <Check size={12} />
+                      <Emoji e="📝" size={13} />
                       {c.words} 字
                     </span>
                   )}
                   {c.photos > 0 && (
                     <span>
-                      <Image size={12} />
+                      <Emoji e="🖼️" size={13} />
                       {c.photos}
                     </span>
                   )}

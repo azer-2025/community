@@ -1,7 +1,7 @@
-import { Lightbulb, Search, Sparkles } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { explain, explainPage, type Explain as Item } from '../api';
 import { isLocked, useClock } from '../clock';
 
@@ -62,7 +62,7 @@ export default function Explain() {
         {busy && (
           <div className="r-card st-explain st-rise">
             <h3>
-              <Lightbulb size={18} />
+              <Emoji e="💡" size={19} />
               {busy}
             </h3>
             <p className="st-dots" role="status" aria-label="正在想怎么讲">
@@ -75,7 +75,7 @@ export default function Explain() {
         {shown && (
           <div className="r-card st-explain st-rise">
             <h3>
-              <Lightbulb size={18} />
+              <Emoji e="💡" size={19} />
               {shown.topic}
             </h3>
             <p>{shown.content}</p>
@@ -101,7 +101,7 @@ export default function Explain() {
               </>
             )}
             <h3 className="r-sec-title">
-              <Sparkles size={15} /> 这个年级常学的
+              <Emoji e="✨" size={16} /> 这个年级常学的
             </h3>
             <div className="st-chips">
               {page.suggest.map((t) => (
@@ -140,7 +140,7 @@ function ExplainSkeleton() {
         ))}
       </div>
       <h3 className="r-sec-title">
-        <Sparkles size={15} /> 这个年级常学的
+        <Emoji e="✨" size={16} /> 这个年级常学的
       </h3>
       <div className="st-chips st-sk-chips">
         {[102, 132, 133, 72].map((w) => (

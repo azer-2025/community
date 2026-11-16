@@ -1,6 +1,6 @@
-import { CalendarClock, Ticket, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useToast } from '../../../components';
+import { Emoji, useToast } from '../../../components';
 import {
   BOOK_NOTE_MAX,
   bookSlot,
@@ -53,9 +53,7 @@ export function BookingCard({
       <div className="sh-bk">
         {(b.queue_on || t) && (
           <div className="sh-bk-row">
-            <span className="sh-bk-ic">
-              <Ticket size={18} />
-            </span>
+            <Emoji e="🎫" size={19} tile={36} color="var(--brand)" />
             {t ? (
               <span className="sh-bk-tx">
                 <b>
@@ -86,9 +84,7 @@ export function BookingCard({
         )}
         {b.my_bookings.map((x) => (
           <div key={x.id} className="sh-bk-row">
-            <span className="sh-bk-ic">
-              <CalendarClock size={18} />
-            </span>
+            <Emoji e="📅" size={19} tile={36} color="var(--brand)" />
             <span className="sh-bk-tx">
               <b className={x.status === 'cancelled' ? 'off' : ''}>
                 {x.status === 'cancelled' ? '约过' : '已约'} {dayName(x.day, b.days.length ? b.days : [x.day])} {x.slot}
@@ -110,9 +106,7 @@ export function BookingCard({
         ))}
         {b.booking_on && (
           <div className="sh-bk-row">
-            <span className="sh-bk-ic">
-              <CalendarClock size={18} />
-            </span>
+            <Emoji e="📅" size={19} tile={36} color="var(--brand)" />
             <span className="sh-bk-tx">
               <b>预约到店</b>
               <small>选哪天、几点，到了不用等</small>

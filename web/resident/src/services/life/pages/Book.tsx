@@ -1,7 +1,7 @@
-import { CalendarCheck, Scale } from 'lucide-react';
+import { CalendarCheck } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import type { Payment } from '../../../pay/api';
 import { PaySheet } from '../../../pay/PaySheet';
 import { book, getDays, getServices, getSlots, type LifeOrder, minutesText, rmb } from '../api';
@@ -36,7 +36,7 @@ function BookSkeleton() {
   return (
     <Skeleton>
       <div className="r-card lf-head">
-        <Sk w={52} h={52} r={12} />
+        <Sk w={52} h={52} r={17} />
         <span className="lf-t">
           <Sk w="62%" h={17} r={6} style={{ margin: '3px 0' }} />
           <Sk w="50%" h={13} r={5} style={{ margin: '2px 0' }} />
@@ -143,7 +143,7 @@ export default function Book() {
               </span>
             </div>
             <Link to={`/s/life/compare/${encodeURIComponent(s.category)}`} className="lf-cmp-entry">
-              <Scale size={18} />
+              <Emoji e="⚖️" size={20} />
               <span>看看{s.category}的服务商口碑</span>
             </Link>
 

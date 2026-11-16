@@ -1,7 +1,6 @@
-import { ScanText } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import {
   addEntry,
   BASE,
@@ -159,7 +158,7 @@ function Form({ meta, id, receipt, initial }: { meta: Meta; id?: string; receipt
       <div className="r-scroll lg-scroll">
         {receipt && (
           <div className="lg-ai">
-            <ScanText size={18} />
+            <Emoji e="🧾" size={19} />
             <span>
               <Pill tone="blue">{receipt.label}</Pill>{' '}
               {receipt.result.readable ? receipt.tip : '这张没认清楚，请照小票填一下'}

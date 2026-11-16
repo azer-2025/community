@@ -1,4 +1,5 @@
-import { CircleCheck, Keyboard, Lightbulb, Volume2 } from 'lucide-react';
+import { Keyboard, Volume2 } from 'lucide-react';
+import { Emoji } from '../../../components';
 import { speak } from '../../../kids/api';
 import type { Turn } from '../api';
 
@@ -27,7 +28,7 @@ function AiBubble({ t, canListen }: { t: Turn; canListen: boolean }) {
       </div>
       {t.sample && (
         <div className="sp-sample">
-          <Lightbulb size={15} />
+          <Emoji e="💡" size={16} />
           <span>
             你可以这样说：<b>{t.sample}</b>
           </span>
@@ -84,7 +85,7 @@ function KidBubble({ t }: { t: Turn }) {
           ))}
           {t.errors.length > 0 && t.better && (
             <div className="sp-better">
-              <CircleCheck size={15} />
+              <Emoji e="✅" size={16} />
               <span>
                 更好的说法：<b>{t.better}</b>
               </span>

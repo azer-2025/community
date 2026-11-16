@@ -1,5 +1,6 @@
-import { CalendarHeart, ChevronDown, Megaphone } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
+import { Emoji } from '../components';
 import { Hub } from '../services/community/Hub';
 import '../services/community/community.css';
 import { useHome } from './DemoApp';
@@ -39,7 +40,7 @@ function Notices({ notices }: { notices: { id: number; kind: string; title: stri
   return (
     <div className={`dm-cm-notice${open ? ' open' : ''}`}>
       <button className="dm-cm-nhead" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <Megaphone size={16} />
+        <Emoji e="📢" size={18} />
         <b>{first.title}</b>
         <span>
           {notices.length - acts.length} 条通知{acts.length > 0 && ` · ${acts.length} 场活动`}
@@ -50,7 +51,7 @@ function Notices({ notices }: { notices: { id: number; kind: string; title: stri
         <ul>
           {notices.map((n) => (
             <li key={n.id}>
-              {n.kind === 'activity' ? <CalendarHeart size={15} /> : <Megaphone size={15} />}
+              <Emoji e={n.kind === 'activity' ? '🎉' : '📢'} size={17} />
               <span>{n.title}</span>
               {n.kind === 'activity' && <button onClick={() => toast('演示版：活动报名还没接入')}>报名</button>}
             </li>

@@ -157,14 +157,14 @@ export function replyFor(text: string, hasPhoto: boolean): Reply {
  * service 是它对应的服务 key（ui.tsx 的 SERVICE_GROUPS）：运营后台没下发这项服务，按钮就不出（D-139）。
  */
 export const SUGGESTIONS = [
-  { icon: 'camera', label: '拍照报修', service: 'repair', text: '拍一下，帮我看看哪里漏水' },
-  { icon: 'package', label: '查快递', service: 'parcels', text: '我有快递到了吗' },
-  { icon: 'broom', label: '找保洁', service: 'life', text: '想找人来做个深度保洁' },
-  { icon: 'coins', label: '领补贴', service: 'policy', text: '我家能领哪些补贴' },
-  { icon: 'images', label: '家庭相册', service: 'album', text: '看看家里最近拍的照片' },
-  { icon: 'water', label: '送水上门', service: 'shops', text: '楼下超市送两桶水上来' },
-  { icon: 'users', label: '约体检', service: 'health', text: '帮我妈约下周的社区体检' },
-] as const satisfies readonly { icon: string; label: string; service: string; text: string }[];
+  { emoji: '📷', label: '拍照报修', service: 'repair', text: '拍一下，帮我看看哪里漏水' },
+  { emoji: '📦', label: '查快递', service: 'parcels', text: '我有快递到了吗' },
+  { emoji: '🧹', label: '找保洁', service: 'life', text: '想找人来做个深度保洁' },
+  { emoji: '🧧', label: '领补贴', service: 'policy', text: '我家能领哪些补贴' },
+  { emoji: '🖼️', label: '家庭相册', service: 'album', text: '看看家里最近拍的照片' },
+  { emoji: '💧', label: '送水上门', service: 'shops', text: '楼下超市送两桶水上来' },
+  { emoji: '🩺', label: '约体检', service: 'health', text: '帮我妈约下周的社区体检' },
+] as const satisfies readonly { emoji: string; label: string; service: string; text: string }[];
 
 /** 点首页的管家形象：管家先开口打个招呼，居民接着说 */
 export const GREET: Reply = {

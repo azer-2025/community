@@ -1,7 +1,19 @@
-import { Check, ChevronRight, History, ReceiptText, Store } from 'lucide-react';
+import { Check, ChevronRight, History } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import {
+  Button,
+  Emoji,
+  Empty,
+  ErrorState,
+  NavBar,
+  Pill,
+  Sk,
+  Skeleton,
+  SkText,
+  useLoad,
+  useToast,
+} from '../../../components';
 import type { Payment } from '../../../pay/api';
 import { PaySheet } from '../../../pay/PaySheet';
 import { BASE, type Bill, type BillPayment, getBills, md, money, startPay } from '../api';
@@ -23,7 +35,7 @@ function UnpaidRow({ bill, on, onToggle }: { bill: Bill; on: boolean; onToggle: 
           </small>
           {bill.counter_paid_fen > 0 && (
             <em className="bl-part">
-              <Store size={13} /> 前台已收 ¥{money(bill.counter_paid_fen)}，只缴剩下的
+              <Emoji e="🏪" size={14} /> 前台已收 ¥{money(bill.counter_paid_fen)}，只缴剩下的
             </em>
           )}
         </span>
@@ -194,7 +206,7 @@ export default function Home() {
           ) : (
             <>
               <p className="bl-hero-ok">
-                <Check size={26} strokeWidth={2.6} /> 都缴清了
+                <Emoji e="✅" size={28} /> 都缴清了
               </p>
               <small>新账单出来了会发消息告诉你</small>
             </>
@@ -242,7 +254,7 @@ export default function Home() {
             </>
           ) : (
             <Empty>
-              <ReceiptText size={32} strokeWidth={1.6} />
+              <Emoji e="🧾" size={34} />
               <p>没有待缴的账单</p>
             </Empty>
           ))}

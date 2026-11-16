@@ -1,6 +1,5 @@
-import { ListTodo } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ErrorState, NavBar, Skeleton, useLoad, useToast } from '../../../components';
+import { Emoji, ErrorState, NavBar, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, getTodos, type Item, setDone } from '../api';
 import { ItemRow, ItemRowSk } from '../parts';
 
@@ -26,9 +25,7 @@ export default function Todos() {
           <TodosSkeleton />
         ) : !data.open.length && !data.done.length ? (
           <div className="as-empty as-in">
-            <span>
-              <ListTodo size={28} strokeWidth={1.6} />
-            </span>
+            <Emoji e="📝" size={32} tile={60} color="#3370ff" />
             <b>还没有待办</b>
             <p>在首页说一句「周五前交社保材料」，就能记成一条待办。</p>
             <Link to={`${BASE}/new?kind=todo`} className="r-btn">

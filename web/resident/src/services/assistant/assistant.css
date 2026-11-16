@@ -407,14 +407,7 @@ button.as-card:active {
   background: var(--as-soft);
   text-align: center;
 }
-.as-empty > span {
-  display: grid;
-  place-items: center;
-  width: 60px;
-  height: 60px;
-  border-radius: 20px;
-  background: #fff;
-  color: var(--as-c1);
+.as-empty > .emo {
   margin-bottom: var(--sp-1);
 }
 .as-empty b {
@@ -525,9 +518,6 @@ button.as-card:active {
   font-size: var(--fs-sub);
   color: var(--label2);
   transition: transform 0.12s var(--ease-out);
-}
-.as-tiles a svg {
-  color: var(--as-c1);
 }
 .as-tiles a:active {
   transform: scale(0.96);
@@ -657,9 +647,8 @@ button.as-card:active {
   gap: 6px;
   align-items: flex-start;
 }
-.as-tip svg {
-  flex: none;
-  margin-top: 4px;
+.as-tip .emo {
+  margin-top: 3px;
 }
 .as-seg button {
   display: inline-flex;
@@ -703,9 +692,8 @@ button.as-card:active {
 .as-info > div + div {
   border-top: 1px solid var(--as-line);
 }
-.as-info svg {
-  margin-top: 2px;
-  color: var(--as-c1);
+.as-info .emo {
+  margin-top: 1px;
 }
 .as-info span {
   color: var(--label3);

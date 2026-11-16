@@ -1,7 +1,7 @@
-import { Sparkles, Store } from 'lucide-react';
+import { Store } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { getPost, markClick, postText } from '../api';
 import { BASE } from './Home';
 
@@ -63,7 +63,7 @@ export default function PostPage() {
             )}
             {post.ai_generated && (
               <p className="sh-article-ai">
-                <Sparkles size={13} />
+                <Emoji e="✨" size={14} />
                 内容由 AI 生成，商家确认后发布
               </p>
             )}

@@ -1,7 +1,7 @@
-import { CalendarDays, ListTodo, Mail, Mic, Plus, Sparkles } from 'lucide-react';
+import { Plus, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, cnToday, getToday, type Item, parseSay, setDone, weekName } from '../api';
 import { ItemRow, ItemRowSk, rise } from '../parts';
 
@@ -81,15 +81,15 @@ export default function Home() {
 
         <div className="as-tiles as-in" style={rise(1)}>
           <Link to={`${BASE}/cal`}>
-            <CalendarDays size={22} />
+            <Emoji e="📅" size={21} tile={40} color="#3370ff" />
             日历
           </Link>
           <Link to={`${BASE}/todos`}>
-            <ListTodo size={22} />
+            <Emoji e="📝" size={21} tile={40} color="#ff8a3d" />
             全部待办
           </Link>
           <Link to={`${BASE}/draft`}>
-            <Mail size={22} />
+            <Emoji e="✉️" size={21} tile={40} color="#34c759" />
             起草消息
           </Link>
         </div>
@@ -148,7 +148,7 @@ export default function Home() {
               </>
             )}
             <p className="as-note">
-              <Mic size={13} /> 在输入法里点话筒就能用说的。AI 整理的内容会先给您看，确认了才保存。
+              <Emoji e="🎤" size={14} /> 在输入法里点话筒就能用说的。AI 整理的内容会先给您看，确认了才保存。
             </p>
           </>
         )}

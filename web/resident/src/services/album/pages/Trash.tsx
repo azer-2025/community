@@ -1,6 +1,6 @@
-import { CheckCircle2, Circle, Trash2 } from 'lucide-react';
+import { CheckCircle2, Circle } from 'lucide-react';
 import { useState } from 'react';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { erasePhotos, getTrash, restorePhotos } from '../api';
 import { Sheet } from '../sheet';
 
@@ -88,7 +88,7 @@ export default function Trash() {
             </p>
             {data.items.length === 0 ? (
               <div className="album-empty">
-                <Trash2 size={40} strokeWidth={1.5} />
+                <Emoji e="🗑️" size={42} />
                 <p>回收站是空的</p>
               </div>
             ) : (

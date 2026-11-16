@@ -126,29 +126,14 @@
 }
 
 /* 设备图标 */
-.sc-dev-ic {
+/* 「添加」格：灰底方块里一个加号，和设备 emoji 方块一样大 */
+.sc-dev-ic.add {
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 12px;
-  color: #fff;
-  background: #4f5bd5;
-}
-.sc-dev-ic.camera {
-  background: #4f5bd5;
-}
-.sc-dev-ic.gas {
-  background: #e8710a;
-}
-.sc-dev-ic.smoke {
-  background: #78808c;
-}
-.sc-dev-ic.door {
-  background: #0a9e7d;
-}
-.sc-dev-ic.add {
   width: 44px;
   height: 44px;
+  border-radius: 14px;
   background: var(--fill);
   color: var(--label3);
 }
@@ -356,7 +341,7 @@
   color: var(--label3);
   line-height: 1.6;
 }
-.sc-privacy svg {
+.sc-privacy-ic {
   vertical-align: -2px;
 }
 .sc-err {

@@ -2,22 +2,18 @@ import {
   BadgeCheck,
   ChevronDown,
   ChevronRight,
-  ClipboardList,
   Handshake,
   LayoutGrid,
   MessageCircle,
   Phone,
-  Pill,
   Settings,
-  ShoppingBasket,
-  Type,
   User,
   Users,
 } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
-import { ErrorState } from '../components';
+import { Emoji, ErrorState } from '../components';
 import { type DemoTicket, type DemoTickets, demoApi, LIFE_ACTIVE } from './api';
 import { useHome } from './DemoApp';
 import { LargeTitle, SubPage } from './Layout';
@@ -83,8 +79,9 @@ export function TabBar({ active, home }: { active: number; home: boolean }) {
   );
 }
 
+/** 「我的」里的一行：左边浅色方块里的 emoji，标题，右边灰字和箭头（或传进来的开关） */
 export function Row({
-  icon,
+  emoji,
   color,
   title,
   value,
@@ -92,7 +89,7 @@ export function Row({
   onClick,
   right,
 }: {
-  icon: ReactNode;
+  emoji: string;
   color: string;
   title: string;
   /** 右边的灰字；undefined 表示数据还没回来，显示一小段骨架 */
@@ -103,9 +100,7 @@ export function Row({
 }) {
   return (
     <button className="dm-row" onClick={onClick}>
-      <span className="dm-tile dm-c" style={tone(color)}>
-        {icon}
-      </span>
+      <Emoji e={emoji} size={18} tile={34} color={color} />
       <span className="dm-tx">
         <b>{title}</b>
       </span>
@@ -504,7 +499,7 @@ export function Mine() {
 
         <div className="dm-group dm-mt">
           <Row
-            icon={<ClipboardList size={18} />}
+            emoji="📋"
             color={TONE.orange}
             title="我的工单"
             value={home && home.open_tickets > 0 ? `${home.open_tickets} 件在办` : ''}
@@ -512,37 +507,31 @@ export function Mine() {
             onClick={() => nav('/demo/tickets')}
           />
           <Row
-            icon={<ShoppingBasket size={18} />}
+            emoji="🧺"
             color={TONE.teal}
             title="服务订单"
             value={orders ? `${orders} 单进行中` : ''}
             onClick={() => nav('/s/life/orders')}
           />
           <Row
-            icon={<Users size={18} />}
+            emoji="👨‍👩‍👧"
             color={TONE.blue}
             title="家人"
             value={home && home.album.members.length > 1 ? `${home.album.members.length} 人` : ''}
             onClick={() => toast('演示版：家人管理还没接入')}
           />
-          <Row
-            icon={<Pill size={18} />}
-            color={TONE.indigo}
-            title="用药提醒"
-            value=""
-            onClick={() => nav('/s/medication/')}
-          />
+          <Row emoji="💊" color={TONE.indigo} title="用药提醒" value="" onClick={() => nav('/s/medication/')} />
         </div>
 
         <div className="dm-group dm-mt">
           <Row
-            icon={<Type size={18} />}
+            emoji="🔠"
             color={TONE.gray}
             title="大字模式"
             onClick={() => setBig(!big)}
             right={<span className={`dm-sw${big ? ' on' : ''}`} />}
           />
-          <Row icon={<Settings size={18} />} color={TONE.gray} title="设置与反馈" value="" onClick={openSettings} />
+          <Row emoji="⚙️" color={TONE.gray} title="设置与反馈" value="" onClick={openSettings} />
         </div>
       </div>
     </div>

@@ -1,6 +1,5 @@
-import { CircleAlert, Image as ImageIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { Button, ErrorState, NavBar, useLoad } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, useLoad } from '../../../components';
 import { formatSize, getSummary } from '../api';
 import { type Item, retry, useQueue } from '../queue';
 import { Picker } from './Picker';
@@ -13,11 +12,7 @@ function Row({ it }: { it: Item }) {
         <img src={it.thumb} alt="" />
       ) : (
         <span className={`album-up-ph${it.status === 'fail' || it.status === 'skip' ? ' bad' : ''}`}>
-          {it.status === 'fail' || it.status === 'skip' ? (
-            <CircleAlert size={22} strokeWidth={1.8} />
-          ) : (
-            <ImageIcon size={22} strokeWidth={1.6} />
-          )}
+          {it.status === 'fail' || it.status === 'skip' ? <Emoji e="⚠️" size={24} /> : <Emoji e="🖼️" size={24} />}
         </span>
       )}
       <div className="album-up-tx">

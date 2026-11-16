@@ -1,7 +1,7 @@
-import { Building2, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { Pill } from '../../components';
+import { Emoji, Pill } from '../../components';
 import { BASE, type Job } from './api';
 
 export const rise = (i: number) => ({ '--i': i }) as CSSProperties;
@@ -14,7 +14,7 @@ export function JobCard({ job, i }: { job: Job; i: number }) {
         <span className="jb-salary">{job.salary}</span>
       </span>
       <span className="jb-meta">
-        <Building2 size={13} />
+        <Emoji e="🏢" size={14} />
         {job.enterprise.name}
       </span>
       <span className="jb-meta">

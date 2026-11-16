@@ -1,6 +1,6 @@
-import { BookOpenText, ChevronRight, CircleAlert, Lightbulb, PencilLine, Sparkles, ThumbsUp } from 'lucide-react';
+import { ChevronRight, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Pill } from '../../../components';
+import { Emoji, Pill } from '../../../components';
 import type { Review } from '../api';
 
 export const fmt = (iso: string) =>
@@ -54,19 +54,19 @@ export function ReviewBody({ r }: { r: Review }) {
           <p className="es-para-text">{p.text}</p>
           {p.good && (
             <p className="es-note good">
-              <ThumbsUp size={15} />
+              <Emoji e="👍" size={16} />
               {p.good}
             </p>
           )}
           {p.problem && (
             <p className="es-note problem">
-              <CircleAlert size={15} />
+              <Emoji e="⚠️" size={16} />
               {p.problem}
             </p>
           )}
           {p.suggest && (
             <p className="es-note suggest">
-              <Lightbulb size={15} />
+              <Emoji e="💡" size={16} />
               {p.suggest}
             </p>
           )}
@@ -93,7 +93,7 @@ export function ReviewBody({ r }: { r: Review }) {
       {r.model_essay && (
         <>
           <h3 className="r-sec-title">
-            <BookOpenText size={18} /> 同题{r.model_label}
+            <Emoji e="📖" size={19} /> 同题{r.model_label}
           </h3>
           <div className="r-card es-model">
             <div className="es-model-tags">
@@ -107,7 +107,7 @@ export function ReviewBody({ r }: { r: Review }) {
               <p key={line.slice(0, 24)}>{line}</p>
             ))}
             <small>
-              <PencilLine size={13} />
+              <Emoji e="✏️" size={14} />
               范文只给你对照学习：看看别人怎么写细节，再回去改自己的作文，不要照抄。
             </small>
           </div>

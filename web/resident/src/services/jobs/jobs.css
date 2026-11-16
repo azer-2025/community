@@ -407,14 +407,7 @@ button.jb-card:active {
   background: var(--jb-soft);
   text-align: center;
 }
-.jb-empty > span {
-  display: grid;
-  place-items: center;
-  width: 60px;
-  height: 60px;
-  border-radius: 20px;
-  background: #fff;
-  color: var(--jb-c1);
+.jb-empty-ic {
   margin-bottom: var(--sp-1);
 }
 .jb-empty b {
@@ -546,9 +539,6 @@ button.jb-card:active {
   align-items: center;
   gap: 4px;
 }
-.jb-facts svg {
-  color: var(--jb-c1);
-}
 .jb-block {
   margin: var(--sp-3) var(--sp-4) 0;
   padding: var(--sp-4);
@@ -569,11 +559,6 @@ button.jb-card:active {
   display: flex;
   gap: var(--sp-3);
   align-items: flex-start;
-}
-.jb-ent > svg {
-  flex: none;
-  color: var(--jb-c1);
-  margin-top: 2px;
 }
 .jb-ent div {
   display: flex;
@@ -842,9 +827,8 @@ button.jb-card:active {
   align-items: flex-start;
   color: var(--jb-c1) !important;
 }
-.jb-better svg {
-  flex: none;
-  margin-top: 4px;
+.jb-better .emo {
+  margin-top: 3px;
 }
 .jb-summary {
   margin-top: var(--sp-3);

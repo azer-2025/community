@@ -1,6 +1,6 @@
-import { BriefcaseBusiness, Camera, ChevronRight, IdCard } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Empty, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { Emoji, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { BASE, busy, getMeta, getWorks, type Meta, type Work } from '../api';
 
 /** 证件照首页：两个入口（证件照、职业形象照）、我的作品、规格表。 */
@@ -12,13 +12,13 @@ export default function Home() {
       <NavBar title="证件照" />
       <div className="r-scroll ip-scroll">
         <div className="ip-entries">
-          <Link to={`${BASE}/new?kind=id`} className="ip-entry id">
-            <IdCard size={28} strokeWidth={1.6} />
+          <Link to={`${BASE}/new?kind=id`} className="ip-entry">
+            <Emoji e="🤳" size={24} tile={44} color="var(--brand)" className="ip-entry-ic" />
             <b>证件照</b>
             <small>一寸、二寸、护照、签证…</small>
           </Link>
-          <Link to={`${BASE}/new?kind=pro`} className="ip-entry pro">
-            <BriefcaseBusiness size={28} strokeWidth={1.6} />
+          <Link to={`${BASE}/new?kind=pro`} className="ip-entry">
+            <Emoji e="👔" size={24} tile={44} color="#7a4fd6" className="ip-entry-ic" />
             <b>职业形象照</b>
             <small>简历、职场头像</small>
           </Link>
@@ -46,7 +46,7 @@ export default function Home() {
           <WorksSkeleton />
         ) : works.items.length === 0 ? (
           <Empty>
-            <Camera size={32} strokeWidth={1.5} />
+            <Emoji e="📷" size={34} />
             <p>还没有照片，拍张自拍试试</p>
           </Empty>
         ) : (

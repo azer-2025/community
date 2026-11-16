@@ -168,30 +168,24 @@
   height: 100%;
   display: grid;
   place-items: center;
-  color: var(--label3);
   background: var(--fill);
 }
 .sw-art.c-furniture,
 .sw-art.c-daily {
-  color: #8a6a3d;
   background: #f6efe4;
 }
 .sw-art.c-appliance,
 .sw-art.c-digital {
-  color: #3d6aa8;
   background: #e9f0fa;
 }
 .sw-art.c-baby,
 .sw-art.c-clothes {
-  color: #b0507a;
   background: #fbecf2;
 }
 .sw-art.c-books {
-  color: #4a7d3e;
   background: #ecf5e8;
 }
 .sw-art.c-sports {
-  color: #a05a1c;
   background: #fbf0e3;
 }
 .sw-card-body {
@@ -302,7 +296,6 @@
   padding: var(--sp-4);
   border-radius: 16px;
   background: var(--card);
-  color: var(--sw-free);
   box-shadow: var(--sw-shadow);
 }
 .sw-hero h2 {

@@ -31,10 +31,8 @@
   color: var(--label2);
   line-height: 1.5;
 }
-.st-points svg {
-  flex: none;
-  margin-top: 2px;
-  color: #3a6fd8;
+.st-points .emo {
+  margin-top: 1px;
 }
 .st-empty {
   margin: 0 var(--sp-4) var(--sp-3);
@@ -92,9 +90,8 @@
   font-size: var(--fs-sub);
   line-height: 1.5;
 }
-.st-confirm p svg {
-  flex: none;
-  margin-top: 3px;
+.st-confirm p .emo {
+  margin-top: 2px;
 }
 .st-confirm-btns {
   display: grid;
@@ -419,7 +416,7 @@
   margin-left: var(--sp-1);
   margin-right: var(--sp-1);
 }
-.r-sec-title svg {
+.st-pad .r-sec-title .emo {
   vertical-align: -2px;
 }
 
@@ -516,15 +513,13 @@
   height: 92px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
+  border-radius: 30px;
   background: #fff;
-  color: var(--blue);
   box-shadow: 0 10px 30px rgba(51, 112, 255, 0.18);
   animation: st-pop 0.6s var(--ease-out) both;
 }
 .st-lock.night .st-lock-icon {
   background: rgba(255, 255, 255, 0.12);
-  color: #ffd66b;
   box-shadow: none;
 }
 .st-sheet-mask {
@@ -634,7 +629,8 @@
 .st-tile:active {
   transform: scale(0.96);
 }
-.st-tile svg {
+.st-tile .emo {
+  justify-self: start;
   margin-bottom: var(--sp-2);
 }
 .st-tile strong {
@@ -647,14 +643,8 @@
 .st-tile.wrong {
   background: #fff3e6;
 }
-.st-tile.wrong svg {
-  color: #e07a00;
-}
 .st-tile.idea {
   background: #eef9ef;
-}
-.st-tile.idea svg {
-  color: #1f9a4a;
 }
 .st-list {
   display: grid;
@@ -818,8 +808,7 @@
   text-align: center;
   background: linear-gradient(160deg, #fff7e0, #fff);
 }
-.st-solved > svg {
-  color: #e8a000;
+.st-solved > .emo {
   animation: st-pop 0.6s var(--ease-out) both;
 }
 .st-solved strong {
@@ -1313,8 +1302,8 @@
   display: grid;
   gap: 2px;
 }
-.st-report-grid svg {
-  color: #e8a000;
+.st-report-grid .emo {
+  justify-self: start;
 }
 .st-report-grid strong {
   font-size: var(--fs-h1);

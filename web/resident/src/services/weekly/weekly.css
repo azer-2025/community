@@ -20,10 +20,6 @@
   font-size: var(--fs-small);
   color: var(--label3);
 }
-.wk-file {
-  flex: none;
-  color: var(--kd-ink);
-}
 .wk-top {
   display: grid;
   gap: var(--sp-2);

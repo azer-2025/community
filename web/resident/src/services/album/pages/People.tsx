@@ -1,7 +1,7 @@
-import { ChevronRight, ScanFace, Settings2 } from 'lucide-react';
+import { ChevronRight, Settings2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ErrorState, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { Emoji, ErrorState, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { type FaceStatus, getFace, getPeople, type Person } from '../api';
 import { FaceAvatar } from '../face';
 
@@ -9,9 +9,7 @@ import { FaceAvatar } from '../face';
 function Off({ face }: { face: FaceStatus }) {
   return (
     <div className="album-off">
-      <span className="album-off-ic">
-        <ScanFace size={30} strokeWidth={1.7} />
-      </span>
+      <Emoji e="👨‍👩‍👧" size={32} tile={60} color="#ec4899" />
       <b>把同一个人的照片归在一起</b>
       <p>开启后，管家认出照片里的家人，点一下头像就能看 TA 的全部照片。人脸特征只存在社区服务器，不传出去。</p>
       {face.can_manage ? (

@@ -1,7 +1,6 @@
-import { HeartHandshake } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { BASE, dayText, getTest } from '../api';
 import { Hotlines, SafetySheet } from './parts';
 
@@ -43,7 +42,7 @@ export default function Result() {
             )}
             {r.refer && (
               <Link to={`${BASE}/refer?from=test`} className="mi-suggest">
-                <HeartHandshake size={20} />
+                <Emoji e="🤝" size={22} />
                 <span>转专业心理咨询师：留个电话，咨询师会联系你。</span>
               </Link>
             )}

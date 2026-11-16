@@ -1,7 +1,7 @@
-import { Camera, RotateCw, TriangleAlert } from 'lucide-react';
+import { Camera, RotateCw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, NavBar, type Photo, Pill, shrinkPhoto, useToast } from '../../../components';
+import { Button, Emoji, NavBar, type Photo, Pill, shrinkPhoto, useToast } from '../../../components';
 import { BASE, type Prefill, scan, uploadPhoto } from '../api';
 import { usePatient } from '../patient';
 
@@ -96,7 +96,7 @@ export default function Scan() {
         />
         {missed && (
           <div className="cr-miss" role="alert">
-            <TriangleAlert size={18} />
+            <Emoji e="⚠️" size={19} />
             <div>
               <b>这张没认出来</b>
               <p>可能是反光、太糊，或者拍的不是血压计、血糖仪的屏幕。可以重拍一张，也可以手动填。</p>

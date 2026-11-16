@@ -1,7 +1,7 @@
-import { Camera, ChevronRight, ClipboardList, MapPin, Sparkles, TriangleAlert } from 'lucide-react';
+import { ChevronRight, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { BASE, getHome, makePlan } from '../api';
 
 /** 排计划（十几秒到几十秒）：按钮转圈，下面一句等待文案 */
@@ -36,20 +36,20 @@ export function AiTag() {
 
 function Entries() {
   const rows = [
-    { to: `${BASE}/form`, icon: <Camera size={20} />, title: '拍照纠正动作', sub: '拍几张练的样子，看哪里要改' },
+    { to: `${BASE}/form`, icon: '📷', title: '拍照纠正动作', sub: '拍几张练的样子，看哪里要改' },
     {
       to: `${BASE}/venues`,
-      icon: <MapPin size={20} />,
+      icon: '📍',
       title: '社区健身房、球馆',
       sub: '附近能练的地方，开放时间和价格',
     },
-    { to: `${BASE}/profile`, icon: <ClipboardList size={20} />, title: '改问卷', sub: '目标、时间、器械变了就改一下' },
+    { to: `${BASE}/profile`, icon: '📋', title: '改问卷', sub: '目标、时间、器械变了就改一下' },
   ];
   return (
     <div className="ft-list">
       {rows.map((r) => (
         <Link key={r.to} to={r.to} className="ft-row">
-          <span className="ft-row-ic">{r.icon}</span>
+          <Emoji e={r.icon} size={19} tile={36} color="#3370ff" />
           <span className="ft-row-tx">
             <b>{r.title}</b>
             <small>{r.sub}</small>
@@ -114,7 +114,7 @@ export default function Home() {
         )}
         {stats?.too_hard && (
           <div className="ft-warn">
-            <TriangleAlert size={18} />
+            <Emoji e="⚠️" size={19} />
             <span>最近几次都觉得太累，可以去「改问卷」把基础或时间调低，重新排一份轻一点的计划。</span>
           </div>
         )}

@@ -1,7 +1,7 @@
-import { ChevronRight, Mail, MessageCircle, Sparkles } from 'lucide-react';
+import { ChevronRight, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, createDraft, getDrafts, getMeta } from '../api';
 import { rise } from '../parts';
 
@@ -46,7 +46,7 @@ export default function Draft() {
             <div className="as-seg as-in" style={rise(0)} role="tablist">
               {Object.entries(meta.draft_kinds).map(([k, name]) => (
                 <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => setKind(k)}>
-                  {k === 'email' ? <Mail size={16} /> : <MessageCircle size={16} />} {name}
+                  <Emoji e={k === 'email' ? '✉️' : '💬'} size={17} /> {name}
                 </button>
               ))}
             </div>

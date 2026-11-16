@@ -3,15 +3,6 @@
   --kd-ink: #7c4ddb;
   --kd-tint: #f1ebff;
 }
-.pb-hello {
-  width: 64px;
-  height: 64px;
-  display: inline-grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--kd-tint);
-  color: var(--kd-ink);
-}
 .pb-make .kd-input {
   margin-top: var(--sp-1);
 }

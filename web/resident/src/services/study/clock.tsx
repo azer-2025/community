@@ -1,7 +1,6 @@
-import { Coffee, MoonStar, Timer } from 'lucide-react';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../api/client';
-import { Button } from '../../components';
+import { Button, Emoji } from '../../components';
 import { type KidsStatus, kidsBeat, kidsStatus } from './api';
 
 interface Clock {
@@ -60,7 +59,7 @@ export function KidsClock({ children }: { children: ReactNode }) {
         <div className="st-sheet-mask" role="dialog" aria-modal="true" aria-label="休息一下">
           <div className="st-sheet st-rest">
             <span className="st-rest-icon">
-              <Coffee size={34} strokeWidth={1.6} />
+              <Emoji e="☕" size={38} />
             </span>
             <h3>学了 30 分钟啦，休息一下吧</h3>
             <p>站起来走一走，看看窗外远处的东西，眼睛会舒服很多。</p>
@@ -79,7 +78,7 @@ function LockScreen({ status }: { status: KidsStatus }) {
   return (
     <div className={`st-lock ${night ? 'night' : ''}`} role="alertdialog" aria-label="成长伙伴锁定了">
       <span className="st-lock-icon">
-        {night ? <MoonStar size={44} strokeWidth={1.5} /> : <Timer size={44} strokeWidth={1.5} />}
+        <Emoji e={night ? '🌙' : '⏰'} size={46} />
       </span>
       <h2>{status.message}</h2>
       <p>

@@ -97,9 +97,8 @@
   font-size: var(--fs-sub);
   line-height: 1.5;
 }
-.ft-warn svg {
-  flex: none;
-  margin-top: 2px;
+.ft-warn .emo {
+  margin-top: 1px;
 }
 .ft-today small {
   color: var(--label3);
@@ -147,16 +146,6 @@
 }
 .ft-row:active {
   background: var(--fill);
-}
-.ft-row-ic {
-  flex: none;
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
-  background: var(--brand-t);
-  color: var(--brand);
 }
 .ft-row-tx {
   flex: 1;
@@ -466,10 +455,6 @@
   margin: var(--sp-1) 0 0;
   color: var(--label2);
   font-size: var(--fs-sub);
-}
-.ft-meta svg {
-  flex: none;
-  color: var(--label3);
 }
 .ft-tags {
   display: flex;

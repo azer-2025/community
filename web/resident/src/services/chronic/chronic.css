@@ -21,9 +21,8 @@
   color: var(--label3);
   line-height: 1.6;
 }
-.cr-note svg {
-  flex: none;
-  margin-top: 2px;
+.cr-note .emo {
+  margin-top: 1px;
 }
 
 /* 看谁的、指标切换、天数切换 */
@@ -130,28 +129,6 @@
   font-size: var(--fs-sub);
   color: var(--label2);
 }
-.cr-ic {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--r-s);
-  display: grid;
-  place-items: center;
-  background: var(--brand-t);
-  color: var(--brand);
-}
-.cr-ic.bp,
-.cr-ic.hr {
-  background: var(--red-t);
-  color: var(--red);
-}
-.cr-ic.glucose {
-  background: var(--orange-t);
-  color: var(--orange);
-}
-.cr-ic.weight {
-  background: var(--green-t);
-  color: var(--green);
-}
 .cr-cell b {
   font-size: 24px;
   font-weight: 650;
@@ -215,9 +192,8 @@
   background: var(--red-t);
   color: var(--red);
 }
-.cr-alerts li > svg {
-  flex: none;
-  margin-top: 2px;
+.cr-alerts li > .emo {
+  margin-top: 1px;
 }
 .cr-alerts b {
   display: block;
@@ -252,16 +228,6 @@
 }
 .cr-row:active {
   background: var(--fill);
-}
-.cr-row-ic {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--r-m);
-  display: grid;
-  place-items: center;
-  background: var(--brand-t);
-  color: var(--brand);
 }
 .cr-row-tx {
   flex: 1;
@@ -510,9 +476,8 @@
   background: var(--orange-t);
   color: var(--orange);
 }
-.cr-miss > svg {
-  flex: none;
-  margin-top: 2px;
+.cr-miss > .emo {
+  margin-top: 1px;
 }
 .cr-miss b {
   font-size: var(--fs-sub);

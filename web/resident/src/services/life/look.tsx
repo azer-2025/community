@@ -1,53 +1,31 @@
-import {
-  AirVent,
-  Baby,
-  Bike,
-  Droplets,
-  HeartHandshake,
-  KeyRound,
-  type LucideIcon,
-  Package,
-  PawPrint,
-  Scissors,
-  Shirt,
-  ShoppingBasket,
-  Soup,
-  SprayCan,
-  Star,
-  Stethoscope,
-  Truck,
-  Wrench,
-} from 'lucide-react';
+import { Star } from 'lucide-react';
+import { Emoji } from '../../components';
 
-/** 品类的图标和颜色（品类来自运营端 rules.SERVICES）；没列到的用通用图标 */
-const LOOK: Record<string, { icon: LucideIcon; color: string }> = {
-  家政保洁: { icon: SprayCan, color: '#0f9488' },
-  家电维修: { icon: Wrench, color: '#3370ff' },
-  家电清洗: { icon: AirVent, color: '#5b5bd6' },
-  居家养老: { icon: HeartHandshake, color: '#d46b08' },
-  老年助餐: { icon: Soup, color: '#d46b08' },
-  健康医疗: { icon: Stethoscope, color: '#d4380d' },
-  生鲜商超: { icon: ShoppingBasket, color: '#1f7a36' },
-  管道疏通: { icon: Droplets, color: '#1677c8' },
-  托育托管: { icon: Baby, color: '#8b46c9' },
-  跑腿代办: { icon: Bike, color: '#8c5a2b' },
-  开锁换锁: { icon: KeyRound, color: '#6b7280' },
-  宠物服务: { icon: PawPrint, color: '#8c5a2b' },
-  搬家货运: { icon: Truck, color: '#d46b08' },
-  洗衣洗鞋: { icon: Shirt, color: '#5b5bd6' },
-  上门理发: { icon: Scissors, color: '#8b46c9' },
+/** 品类的 emoji 图标和颜色（品类来自运营端 rules.SERVICES）；没列到的用通用图标 */
+const LOOK: Record<string, { emoji: string; color: string }> = {
+  家政保洁: { emoji: '🧹', color: '#0f9488' },
+  家电维修: { emoji: '🔧', color: '#3370ff' },
+  家电清洗: { emoji: '🧼', color: '#5b5bd6' },
+  居家养老: { emoji: '👵', color: '#d46b08' },
+  老年助餐: { emoji: '🍲', color: '#d46b08' },
+  健康医疗: { emoji: '🩺', color: '#d4380d' },
+  生鲜商超: { emoji: '🛒', color: '#1f7a36' },
+  管道疏通: { emoji: '🚰', color: '#1677c8' },
+  托育托管: { emoji: '👶', color: '#8b46c9' },
+  跑腿代办: { emoji: '🛵', color: '#8c5a2b' },
+  开锁换锁: { emoji: '🔑', color: '#6b7280' },
+  宠物服务: { emoji: '🐾', color: '#8c5a2b' },
+  搬家货运: { emoji: '🚚', color: '#d46b08' },
+  洗衣洗鞋: { emoji: '👕', color: '#5b5bd6' },
+  上门理发: { emoji: '💇', color: '#8b46c9' },
 };
-const OTHER = { icon: Package, color: '#8c5a2b' };
+const OTHER = { emoji: '📦', color: '#8c5a2b' };
 export const lookOf = (category: string) => LOOK[category] ?? OTHER;
 
-/** 品类图标：带底色的圆角方块 */
+/** 品类图标：彩色 emoji 放在浅色圆角方块里 */
 export function CatIcon({ category, size = 44 }: { category: string; size?: number }) {
-  const { icon: Icon, color } = lookOf(category);
-  return (
-    <span className="lf-ic" style={{ width: size, height: size, color, background: `${color}14` }}>
-      <Icon size={Math.round(size * 0.5)} strokeWidth={1.9} />
-    </span>
-  );
+  const { emoji, color } = lookOf(category);
+  return <Emoji e={emoji} size={Math.round(size * 0.53)} tile={size} color={color} />;
 }
 
 export function Stars({ value }: { value: number }) {

@@ -1,21 +1,7 @@
-import {
-  AlarmClock,
-  BellRing,
-  Camera,
-  Check,
-  ChevronRight,
-  PackageOpen,
-  PencilLine,
-  PhoneCall,
-  ShieldCheck,
-  Tablets,
-  TriangleAlert,
-  Users,
-  X,
-} from 'lucide-react';
+import { BellRing, Camera, Check, ChevronRight, PencilLine, PhoneCall, Users, X } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import {
   agree,
   type Consent,
@@ -58,9 +44,7 @@ function Agree({ consent, onAgreed }: { consent: Consent; onAgreed: () => void }
   };
   return (
     <div className="r-card md-agree md-in" style={stagger(0)}>
-      <span className="md-agree-ic">
-        <ShieldCheck size={26} strokeWidth={1.8} />
-      </span>
+      <Emoji e="🔒" size={32} tile={60} color="var(--brand)" className="md-agree-ic" />
       <h2>用药提醒要保存这些</h2>
       <p>用来按时提醒您吃药。只有您、同住的家人和老人档案里您授权的家属能看到。</p>
       <ol>
@@ -200,7 +184,7 @@ function Hero({ today, whose }: { today: Today; whose: string }) {
             </h2>
             <p>{next.items.map((x) => x.name).join('、')}</p>
             <span className="md-hero-tag">
-              <AlarmClock size={14} strokeWidth={2.2} />
+              <Emoji e="⏰" size={15} />
               {untilText(next.at, now)}
             </span>
           </>
@@ -322,9 +306,7 @@ function Alerts({ today, qs, viewing }: { today: Today; qs: string; viewing?: Pe
     <div className="md-alerts">
       {today.missed_streak >= 2 && (
         <div className="md-alert miss md-in" role="alert" style={stagger(1)}>
-          <span className="md-alert-ic">
-            <TriangleAlert size={20} strokeWidth={2} />
-          </span>
+          <Emoji e="⚠️" size={21} tile={40} color="var(--md-bad)" />
           <div>
             <b>
               {viewing ? viewing.name : '您'}最近连着 {today.missed_streak} 次没吃药
@@ -344,9 +326,7 @@ function Alerts({ today, qs, viewing }: { today: Today; qs: string; viewing?: Pe
           className="md-alert refill md-in"
           style={stagger(i + 2)}
         >
-          <span className="md-alert-ic">
-            <PackageOpen size={20} strokeWidth={2} />
-          </span>
+          <Emoji e="📦" size={21} tile={40} color="#d9730d" />
           <div>
             <b>{r.name}快吃完了</b>
             <p>{r.days_left > 0 ? `大约还能吃 ${r.days_left} 天，记得去续药` : '估计已经吃完了，记得去续药'}</p>
@@ -409,9 +389,7 @@ function MedList({ meds, qs, whose, from }: { meds: Med[]; qs: string; whose: st
       </div>
       {meds.length === 0 ? (
         <div className="md-blank md-in" style={stagger(from + 1)}>
-          <span className="md-blank-ic">
-            <Tablets size={30} strokeWidth={1.8} />
-          </span>
+          <Emoji e="💊" size={30} tile={56} color="#fff" className="md-blank-ic" />
           <b>还没加药</b>
           <p>拍一下药盒，管家帮您认药名和吃法，到点提醒您。</p>
         </div>
@@ -512,7 +490,7 @@ function Board({ id, qs, viewing, top }: { id?: number; qs: string; viewing?: Pe
           <>
             {viewing && (
               <p className="md-for md-in" style={stagger(0)}>
-                <ShieldCheck size={16} strokeWidth={2} />
+                <Emoji e="🛡️" size={17} />
                 <span>
                   您在看{viewing.name}的用药（{viewing.kind === 'authorized' ? '老人档案里有家属授权' : '同户家人'}
                   ）。帮着加药、改提醒时间，{viewing.name}那边也能看到。
@@ -524,9 +502,7 @@ function Board({ id, qs, viewing, top }: { id?: number; qs: string; viewing?: Pe
             <Timeline today={today} id={id} onTaken={setFresh} />
             <MedList meds={meds} qs={qs} whose={whose} from={today.slots.length + 2} />
             <Link to={`${BASE}/voice${qs}`} className="md-voice-entry md-in" style={stagger(today.slots.length + 4)}>
-              <span className="md-alert-ic">
-                <PhoneCall size={20} strokeWidth={2} />
-              </span>
+              <Emoji e="📞" size={21} tile={40} color="var(--brand)" />
               <span className="md-mc-tx">
                 <b>电话提醒</b>
                 <small>到点 30 分钟没记，会打电话提醒{viewing ? viewing.name : '您'}，设一下怎么称呼</small>

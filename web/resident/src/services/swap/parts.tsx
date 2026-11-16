@@ -1,36 +1,25 @@
-import {
-  Armchair,
-  Baby,
-  Bike,
-  BookOpen,
-  type LucideIcon,
-  Package,
-  Refrigerator,
-  Shirt,
-  Smartphone,
-  SprayCan,
-} from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { Emoji } from '../../components';
 import { BASE, type Brief, priceText } from './api';
 
-const ICONS: Record<string, LucideIcon> = {
-  furniture: Armchair,
-  appliance: Refrigerator,
-  digital: Smartphone,
-  baby: Baby,
-  books: BookOpen,
-  clothes: Shirt,
-  sports: Bike,
-  daily: SprayCan,
-  other: Package,
+/** 每个分类的 emoji */
+const EMOJI: Record<string, string> = {
+  furniture: '🛋️',
+  appliance: '📺',
+  digital: '📱',
+  baby: '🍼',
+  books: '📚',
+  clothes: '👕',
+  sports: '🚲',
+  daily: '🧴',
+  other: '📦',
 };
 
-/** 没有照片时（演示数据）按分类画个图标 */
+/** 没有照片时（演示数据）在分类淡色底上放个分类 emoji */
 export function CategoryArt({ category, size = 40 }: { category: string; size?: number }) {
-  const Icon = ICONS[category] ?? Package;
   return (
     <span className={`sw-art c-${category}`}>
-      <Icon size={size} strokeWidth={1.4} />
+      <Emoji e={EMOJI[category] ?? '📦'} size={size + 2} />
     </span>
   );
 }

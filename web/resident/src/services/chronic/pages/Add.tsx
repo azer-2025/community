@@ -1,7 +1,7 @@
-import { Camera, CircleCheck, Phone, TriangleAlert } from 'lucide-react';
+import { Camera, Phone } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import {
   addReading,
   BASE,
@@ -32,7 +32,7 @@ function Result({ r, onMore }: { r: Reading; onMore: () => void }) {
   return (
     <div className="r-scroll cr-scroll">
       <section className={`cr-result ${r.level}`}>
-        {bad ? <TriangleAlert size={36} /> : <CircleCheck size={36} />}
+        <Emoji e={bad ? '⚠️' : '✅'} size={38} />
         <h2>记好了</h2>
         <p className="cr-result-v">
           {r.kind_name} {r.text}
@@ -56,7 +56,7 @@ function Result({ r, onMore }: { r: Reading; onMore: () => void }) {
         </Link>
       </div>
       <p className="cr-note">
-        <TriangleAlert size={16} />
+        <Emoji e="⚠️" size={17} />
         分级只用来提醒您留意和复测，仅供参考，不替代医生诊断。
       </p>
     </div>

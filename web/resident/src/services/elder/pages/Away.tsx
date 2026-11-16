@@ -1,7 +1,6 @@
-import { CalendarOff } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { clearAway, dayText, getElder, getHome, setAway, todayStr } from '../api';
 
 const addDays = (d: string, n: number) => {
@@ -81,9 +80,7 @@ export default function Away() {
         ) : (
           <>
             <div className="eg-away-h">
-              <span className="eg-blank-ic">
-                <CalendarOff size={28} strokeWidth={1.8} />
-              </span>
+              <Emoji e="🧳" size={30} tile={56} color="#e5484d" />
               <p>
                 {e.name}出门、住院的这几天，不提醒报平安，也不会通知家属。呼救、跌倒照常有效。一次最长 {max} 天。
               </p>

@@ -1,7 +1,7 @@
-import { ChevronRight, ListChecks, RefreshCw, Refrigerator, Sparkles, Users } from 'lucide-react';
+import { ChevronRight, ListChecks, RefreshCw, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import {
   BASE,
   getFridge,
@@ -14,6 +14,9 @@ import {
   todayCn,
   weekday,
 } from '../api';
+
+/** 家人、冰箱两格 emoji 方块的底色 */
+const GREEN = '#1f7a36';
 
 const MEALS: MealKey[] = ['breakfast', 'lunch', 'dinner'];
 const MEAL_NAMES: Record<MealKey, string> = { breakfast: '早餐', lunch: '午餐', dinner: '晚餐' };
@@ -62,12 +65,12 @@ export default function Home() {
           <div className="r-scroll rc-scroll">
             <div className="rc-tiles">
               <Link to={`${BASE}/family`} className="rc-tile">
-                <Users size={22} />
+                <Emoji e="👨‍👩‍👧" size={21} tile={40} color={GREEN} />
                 <b>家人 {members.length} 位</b>
                 <small>{needs.length ? needs.join('、') : '登记一下谁要注意什么'}</small>
               </Link>
               <Link to={`${BASE}/fridge`} className="rc-tile">
-                <Refrigerator size={22} />
+                <Emoji e="🥬" size={21} tile={40} color={GREEN} />
                 <b>冰箱 {fridge.length} 样</b>
                 <small>{fridge.length ? fridge.map((f) => f.name).join('、') : '拍一张冰箱照片就能认'}</small>
               </Link>
@@ -159,15 +162,15 @@ function PlanView({ plan }: { plan: Plan }) {
   );
 }
 
-/** 菜谱首页：家人、冰箱两格（图标照常，几位几样和名单画灰）、这一周说明卡、七天日期条、早中晚三顿的菜（胶囊）、底部两个按钮 */
+/** 菜谱首页：家人、冰箱两格（emoji 方块照常，几位几样和名单画灰）、这一周说明卡、七天日期条、早中晚三顿的菜（胶囊）、底部两个按钮 */
 function HomeSkeleton() {
   return (
     <>
       <Skeleton className="r-scroll rc-scroll">
         <div className="rc-tiles">
-          {[Users, Refrigerator].map((Icon, i) => (
-            <div key={i === 0 ? 'family' : 'fridge'} className="rc-tile">
-              <Icon size={22} />
+          {['👨‍👩‍👧', '🥬'].map((e) => (
+            <div key={e} className="rc-tile">
+              <Emoji e={e} size={21} tile={40} color={GREEN} />
               <Sk w="62%" h={17} r={6} style={{ margin: '3px 0' }} />
               <Sk w="84%" h={12} />
             </div>

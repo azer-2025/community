@@ -1,6 +1,6 @@
-import { ChevronRight, FilePlus2, FileText } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
+import { Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
 import { BASE, dayText, getDocs, getMeta } from '../api';
 
 /** 模板和文书还没回来：「选一个模板」几行（图标、模板名、要填哪些）+「我起草的」一行（图标、文书名、日期） */
@@ -16,7 +16,7 @@ function DocsSkeleton() {
           ['28%', '76%'],
         ].map(([a, b]) => (
           <div key={a + b} className="lg-row">
-            <FilePlus2 size={22} className="lg-ic" />
+            <Emoji e="📝" size={21} tile={40} color="var(--lg)" />
             <span>
               <Sk w={a} h={15} r={5} style={{ margin: '3px 0' }} />
               <Sk w={b} h={13} r={5} style={{ margin: '3px 0' }} />
@@ -29,7 +29,7 @@ function DocsSkeleton() {
       <h3 className="lg-h3">我起草的</h3>
       <div className="lg-list">
         <div className="lg-row">
-          <FileText size={22} className="lg-ic" />
+          <Emoji e="📄" size={21} tile={40} color="var(--lg)" />
           <span>
             <Sk w="16%" h={15} r={5} style={{ margin: '3px 0' }} />
             <Sk w="24%" h={13} r={5} style={{ margin: '3px 0' }} />
@@ -58,7 +58,7 @@ export default function Docs() {
             <div className="lg-list">
               {data[0].templates.map((t) => (
                 <Link key={t.key} to={`${BASE}/docs/new/${t.key}`} className="lg-row">
-                  <FilePlus2 size={22} className="lg-ic" />
+                  <Emoji e="📝" size={21} tile={40} color="var(--lg)" />
                   <span>
                     <b>{t.name}</b>
                     <small>要填：{t.fields.map((f) => f.label).join('、')}</small>
@@ -74,7 +74,7 @@ export default function Docs() {
               <div className="lg-list">
                 {data[1].map((d) => (
                   <Link key={d.id} to={`${BASE}/docs/${d.id}`} className="lg-row">
-                    <FileText size={22} className="lg-ic" />
+                    <Emoji e="📄" size={21} tile={40} color="var(--lg)" />
                     <span>
                       <b>{d.name}</b>
                       <small>{dayText(d.created_at)}</small>

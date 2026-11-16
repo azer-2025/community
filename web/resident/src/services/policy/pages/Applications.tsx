@@ -1,6 +1,6 @@
-import { BellRing, ChevronRight, ClipboardList } from 'lucide-react';
+import { BellRing, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
+import { Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
 import { BASE, dayText, getApplications, STATUS_TONE } from '../api';
 import { rise } from '../parts';
 
@@ -45,9 +45,7 @@ export default function Applications() {
           <ApplicationsSkeleton />
         ) : data.items.length === 0 ? (
           <div className="po-empty po-in">
-            <span>
-              <ClipboardList size={30} strokeWidth={1.6} />
-            </span>
+            <Emoji e="📋" size={34} tile={64} color="var(--brand)" />
             <b>还没有记过申请</b>
             <p>在政策详情里点「记录申请」，或者勾一项材料，就会记到这里，还能设个提醒。</p>
             <Link to={BASE} className="r-btn">

@@ -335,7 +335,6 @@
   align-items: center;
   gap: var(--sp-1);
   padding: var(--sp-6) 0 var(--sp-2);
-  color: #0a9e7d;
 }
 .bl-done b {
   font-size: var(--fs-h1);

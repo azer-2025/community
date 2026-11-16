@@ -55,7 +55,7 @@ function OrdersSkeleton() {
     <Skeleton>
       {['34%', '44%', '30%', '40%'].map((w) => (
         <div key={w} className="r-card lf-order">
-          <Sk w={40} h={40} r={12} />
+          <Sk w={40} h={40} r={13} />
           <span className="lf-t">
             <Sk w={w} h={17} r={6} style={{ margin: '3px 0' }} />
             <Sk w="66%" h={13} r={5} style={{ margin: '2px 0' }} />

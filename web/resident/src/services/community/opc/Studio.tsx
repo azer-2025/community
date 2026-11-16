@@ -1,7 +1,7 @@
 import { BadgeCheck, CalendarDays, Clock3, MessageSquarePlus, PencilLine, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ErrorState, NavBar, Sk, Skeleton, SkText } from '../../../components';
+import { Emoji, ErrorState, NavBar, Sk, Skeleton, SkText } from '../../../components';
 import { getStudio, type MyStudio, type Studio as StudioT } from '../opc-api';
 import { Avatar } from '../ui';
 import { lookOf, PinnedMark, tint } from './look';
@@ -34,7 +34,7 @@ export default function Studio() {
     );
   if (!s) return <StudioSkeleton />;
 
-  const { icon: Icon, color } = lookOf(s.field);
+  const { emoji, color } = lookOf(s.field);
   const ask = (service?: string) => {
     const title = service ? `找「${s.name}」：${service}` : `找「${s.name}」帮个忙`;
     nav(`/s/community/new?kind=help&help_kind=errand&studio=${s.id}&title=${encodeURIComponent(title)}`);
@@ -44,9 +44,9 @@ export default function Studio() {
       <NavBar title={s.name} />
       <div className="r-scroll">
         <header className="op-cover">
-          <Icon className="op-cover-mark" size={150} strokeWidth={1} aria-hidden />
+          <Emoji e={emoji} size={84} className="op-cover-mark" />
           <span className="op-field on-cover">
-            <Icon size={13} strokeWidth={2.2} />
+            <Emoji e={emoji} size={14} />
             {s.field_name}
           </span>
           {s.pinned && <PinnedMark />}

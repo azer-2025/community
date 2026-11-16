@@ -1,11 +1,9 @@
 import {
-  BookMarked,
   Camera,
   ChevronRight,
   CircleAlert,
   ImageUp,
   Keyboard,
-  Lightbulb,
   LogOut,
   MessageCircleMore,
   RotateCcw,
@@ -15,6 +13,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Button,
+  Emoji,
   ErrorState,
   type Photo,
   Sk,
@@ -195,12 +194,12 @@ export default function Kids() {
 
         <div className="st-tiles">
           <Link to="/s/study/wrong" className="st-tile wrong">
-            <BookMarked size={24} />
+            <Emoji e="📕" size={26} />
             <strong>错题本</strong>
             <small>不会的题都在这</small>
           </Link>
           <Link to="/s/study/explain" className="st-tile idea">
-            <Lightbulb size={24} />
+            <Emoji e="💡" size={26} />
             <strong>讲讲知识点</strong>
             <small>弄懂一个概念</small>
           </Link>

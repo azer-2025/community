@@ -1,7 +1,7 @@
-import { Download, ShieldCheck } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, downloadForm, type FormCell, getForm } from '../api';
 import { rise } from '../parts';
 
@@ -148,7 +148,7 @@ export default function FormPage() {
                 </label>
               ))}
               <p className="po-safe">
-                <ShieldCheck size={16} />
+                <Emoji e="🛡️" size={17} />
                 身份证号、银行卡号只用来生成这一份表，不保存、不记日志。
               </p>
             </div>

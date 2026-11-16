@@ -166,11 +166,9 @@
 .album-up-ph {
   display: grid;
   place-items: center;
-  color: var(--label3);
 }
 .album-up-ph.bad {
   background: var(--red-t);
-  color: var(--red);
 }
 .album-up-tx {
   flex: 1;
@@ -346,16 +344,6 @@
   text-decoration: none;
   padding: 0 var(--sp-6);
 }
-.album-off-ic {
-  width: 60px;
-  height: 60px;
-  border-radius: 20px;
-  display: grid;
-  place-items: center;
-  color: #fff;
-  background: linear-gradient(135deg, #f472b6, #ec4899 50%, #a855f7);
-  box-shadow: 0 10px 24px -6px rgba(236, 72, 153, 0.5);
-}
 
 /* 人物格子 */
 .album-people {
@@ -416,7 +404,6 @@
 .album-face.empty {
   display: grid;
   place-items: center;
-  color: var(--label3);
 }
 .album-others {
   display: flex;
@@ -609,7 +596,6 @@
   display: flex;
   gap: var(--sp-3);
   align-items: center;
-  color: var(--green);
 }
 .album-on div {
   display: grid;
@@ -930,9 +916,6 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
   transition: transform 0.2s var(--ease-out);
 }
-.album-more a svg {
-  color: var(--brand);
-}
 .album-more a:active {
   transform: scale(0.96);
 }
@@ -1170,7 +1153,6 @@
   background: var(--fill);
   display: grid;
   place-items: center;
-  color: var(--label3);
 }
 .album-fix-wait img {
   width: 100%;
@@ -1254,7 +1236,6 @@
   border-radius: 12px;
   overflow: hidden;
   background: var(--fill);
-  color: var(--label3);
   display: grid;
   place-items: center;
 }
@@ -1401,9 +1382,8 @@
     border-color 0.2s,
     transform 0.2s var(--ease-out);
 }
-.album-music button svg {
+.album-music button .emo {
   grid-row: span 2;
-  color: var(--label3);
 }
 .album-music button small {
   color: var(--label3);
@@ -1411,9 +1391,6 @@
 }
 .album-music button.on {
   border-color: var(--brand);
-}
-.album-music button.on svg {
-  color: var(--brand);
 }
 .album-music button:active {
   transform: scale(0.97);
@@ -1565,7 +1542,7 @@
   width: 76px;
   height: 76px;
   border-radius: 24px;
-  background: var(--brand-t);
+  background: color-mix(in srgb, var(--brand) 12%, #fff);
   color: var(--brand);
   display: grid;
   place-items: center;

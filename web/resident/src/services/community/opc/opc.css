@@ -131,9 +131,6 @@ button.op-near-row:active {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.op-near-name small svg {
-  flex: none;
-}
 .op-near-meta {
   margin-top: 4px;
   font-size: 13px;
@@ -194,18 +191,10 @@ button.op-near-row:active {
   -webkit-tap-highlight-color: transparent;
   animation: op-pop 0.4s calc(0.08s + var(--i, 0) * 0.035s) var(--ease-out) both;
 }
-.op-ask-kinds button > span {
-  width: 48px;
-  height: 48px;
-  border-radius: 15px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--c);
-  background: color-mix(in srgb, var(--c) 11%, #fff);
+.op-ask-kinds .emo-tile {
   transition: transform 0.2s var(--ease-out);
 }
-.op-ask-kinds button:active > span {
+.op-ask-kinds button:active .emo-tile {
   transform: scale(0.9);
   transition-duration: 0.08s;
 }
@@ -485,16 +474,6 @@ button.op-near-row:active {
   text-align: center;
   animation: op-in 0.4s var(--ease-out) both;
 }
-.op-needs-empty > span {
-  width: 56px;
-  height: 56px;
-  border-radius: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #ff7a45;
-  background: #fff0e8;
-}
 .op-needs-empty p {
   margin-top: 12px;
   font-size: 15px;
@@ -576,18 +555,6 @@ button.op-near-row:active {
 }
 .op-pro-mine:active {
   background: #f6f7f9;
-}
-.op-pro-mine-i {
-  flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  background: linear-gradient(145deg, #5b8cff, #3370ff);
-  box-shadow: 0 4px 10px -4px rgba(51, 112, 255, 0.6);
 }
 .op-pro-mine-tx {
   flex: 1;
@@ -1513,10 +1480,9 @@ button.op-near-row:active {
 }
 .op-cover-mark {
   position: absolute;
-  right: -16px;
-  bottom: -30px;
-  color: #fff;
-  opacity: 0.3;
+  right: 22px;
+  top: 6px;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.16));
   animation: op-num 0.7s var(--ease-out) both;
 }
 .op-field.on-cover {
@@ -1793,8 +1759,7 @@ button.op-near-row:active {
     color 0.25s var(--ease-out),
     transform 0.25s var(--ease-out);
 }
-.op-fields button svg {
-  color: var(--c);
+.op-fields button .emo {
   transition: transform 0.3s var(--ease-out);
 }
 .op-fields button.on {
@@ -1803,7 +1768,7 @@ button.op-near-row:active {
   font-weight: 600;
   background: color-mix(in srgb, var(--c) 9%, #fff);
 }
-.op-fields button.on svg {
+.op-fields button.on .emo {
   transform: scale(1.12);
 }
 .op-fields button:active {
@@ -1952,9 +1917,9 @@ button.op-near-row:active {
   .op-seg-thumb,
   .op-need,
   .op-studio,
-  .op-ask-kinds button > span,
+  .op-ask-kinds .emo-tile,
   .op-need-go svg,
-  .op-fields button svg {
+  .op-fields button .emo {
     transition: none;
   }
 }

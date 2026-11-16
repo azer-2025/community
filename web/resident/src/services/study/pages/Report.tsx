@@ -1,6 +1,5 @@
-import { Lightbulb, Target, Trophy } from 'lucide-react';
 import { useParams } from 'react-router-dom';
-import { ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { parentReport } from '../api';
 
 const WEEK = ['一', '二', '三', '四', '五', '六', '日'];
@@ -37,12 +36,12 @@ export default function Report() {
         </div>
         <div className="st-report-grid">
           <div className="r-card">
-            <Trophy size={20} />
+            <Emoji e="🏆" size={22} />
             <strong>{d.solved}</strong>
             <small>道自己做出来</small>
           </div>
           <div className="r-card">
-            <Target size={20} />
+            <Emoji e="🎯" size={22} />
             <strong>{Object.keys(d.subjects).join('、') || '—'}</strong>
             <small>问过的科目</small>
           </div>
@@ -57,7 +56,7 @@ export default function Report() {
         {d.explained.length > 0 && (
           <div className="r-card st-report-sec">
             <h3>
-              <Lightbulb size={16} /> 问过的知识点
+              <Emoji e="💡" size={17} /> 问过的知识点
             </h3>
             <p>{d.explained.join('、')}</p>
           </div>
@@ -91,7 +90,7 @@ function ReportSkeleton() {
         <div className="st-report-grid">
           {[24, 110].map((w) => (
             <div key={w} className="r-card st-sk-col">
-              <Sk w={20} h={20} r={6} className="st-sk-warm" />
+              <Sk w={22} h={22} r={6} className="st-sk-warm" />
               <Sk w={w} h={19} r={6} />
               <Sk w={84} h={13} />
             </div>

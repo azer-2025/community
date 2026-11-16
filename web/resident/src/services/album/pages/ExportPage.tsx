@@ -1,6 +1,6 @@
-import { Archive, Download, LoaderCircle } from 'lucide-react';
+import { Download, LoaderCircle } from 'lucide-react';
 import { useState } from 'react';
-import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { formatSize, getExport, startExport } from '../api';
 import { monthDay, usePoll } from '../sheet';
 
@@ -51,9 +51,13 @@ export default function ExportPage() {
         {!error && !data && <ExportSkeleton />}
         {data && (
           <div className="album-export">
-            <span className="album-export-ic">
-              {waiting ? <LoaderCircle className="album-spin" size={34} /> : <Archive size={34} strokeWidth={1.6} />}
-            </span>
+            {waiting ? (
+              <span className="album-export-ic">
+                <LoaderCircle className="album-spin" size={34} />
+              </span>
+            ) : (
+              <Emoji e="📦" size={40} tile={76} color="#3370ff" className="album-export-ic" />
+            )}
             {exp?.status === 'done' && exp.url ? (
               <>
                 <b>打好了，{exp.photos} 张照片</b>
