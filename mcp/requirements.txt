@@ -1,2 +1,3 @@
 mcp==2.3.0
 uvicorn==0.32.1
+httpx==0.28.1  # 网关和业务 MCP 调中台内部接口（hys/backend.py）
