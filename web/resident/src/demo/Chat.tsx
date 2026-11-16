@@ -607,7 +607,7 @@ function ShopsCard() {
       ))}
       {next && (
         <button className="dm-pk dm-pk-go" onClick={() => nav('/s/shops/bookings')}>
-          <span>预约 · {next.store.name}</span>
+          <span>{next.store.name} · 预约</span>
           <b>
             {dayWord(next.day)} {next.slot}
           </b>
