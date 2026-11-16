@@ -84,14 +84,20 @@ docker run --rm -v hys-community_face-models:/m -v "$PWD":/src alpine cp /src/de
 
 ## 邻里社区、附近商圈的演示照片（D-118）
 
-演示帖子、店铺的照片是 AI 生成的，不进仓库，测试服务器上放在 `backend/data/demo-photos/`（容器里 `/app/backend/data/demo-photos`，即 `DEMO_PHOTOS_DIR` 的默认值）。已有数据的库补灌：
+演示帖子、店铺的照片是 AI 生成的，不进仓库，测试服务器上放在仓库的 `backend/data/demo-photos/`（`backend/data/` 不进 git，部署、换分支都不会动它）。`deploy/compose/app.yml` 把它只读挂进容器的 `/app/backend/data/demo-photos`（即 `DEMO_PHOTOS_DIR` 的默认值），重建容器不丢，不用再 `docker compose cp`（D-234）。第一次放照片：
 
 ```bash
-docker compose cp demo-photos app:/app/backend/data/demo-photos
+mkdir -p backend/data/demo-photos && cp /path/to/demo-photos/*.jpg backend/data/demo-photos/
+docker compose up -d app   # 原来没有这个挂载的容器要重建一次才挂上
+```
+
+已有数据的库补灌：
+
+```bash
 docker compose exec -T -w /app/backend -e PYTHONPATH=/app/backend app python -m app.seed.nearby
 ```
 
-两个域都没有数据时才灌，重复跑不会重复灌。目录不在时只灌求助和不带照片的店铺。
+两个域都没有数据时才灌，重复跑不会重复灌。目录里没有照片时（本地起 compose 会挂进来一个空目录）只灌求助和不带照片的店铺。
 
 邻里闲置（`idle-*.jpg`，每件一张）、宠物管家（`pet-orange-cat-0`、`pet-corgi-0`）的演示照片也从这个目录读，只在库为空灌演示数据时写进去；目录不在时闲置按分类显示图标、宠物显示默认头像。
 
@@ -105,7 +111,7 @@ docker compose exec -T -w /app/backend -e PYTHONPATH=/app/backend app python -m 
 
 补上后加的两家商户（好邻居便利店、周记卤味）和门店缺的商品；还没有订单的门店灌近 5 周订单；收银数据、营销内容整个没有时才灌；最近 3 天的 8 点推送推过的不重推。重复跑不会重复灌。
 
-门店在邻里社区的帖子（商户端「社区」的笔记、动态）要配照片，补灌前先按上一节把 `demo-photos` 拷进 app 容器，没有照片目录时这一项跳过。
+门店在邻里社区的帖子（商户端「社区」的笔记、动态）要配照片，补灌前先按上一节把照片放进 `backend/data/demo-photos/`，没有照片时这一项跳过。
 
 灌完以后不用再管日期（D-227）：`DEV_MODE=1` 时定时任务 `shop.demo_roll` 每 30 分钟把演示商户的订单、评价、收银数据、排号预约、优惠券补到现在，停了几天再起会把中间的日子补上。后台「定时任务」里能看每次补了多少。
 

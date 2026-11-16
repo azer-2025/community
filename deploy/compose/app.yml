@@ -22,6 +22,9 @@ services:
     volumes:
       # 人物识别的人脸模型（A3-31）：部署时没有才下载，放卷里换镜像不用重下
       - face-models:/app/backend/data/face-models
+      # 演示照片（D-118，不进仓库）：放在服务器仓库的 backend/data/demo-photos/，只读挂进来，重建容器不丢（D-234）。
+      # 没放时这里是个空目录，演示数据照常灌、不带照片（config.has_demo_photos）
+      - ./backend/data/demo-photos:/app/backend/data/demo-photos:ro
     depends_on:
       postgres:
         condition: service_healthy
