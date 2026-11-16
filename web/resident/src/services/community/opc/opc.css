@@ -1196,7 +1196,7 @@ button.op-near-row:active {
 /* 课程详情：头图、老师、四格、时间轴、底栏 */
 .op-tc-cover {
   position: relative;
-  height: 188px;
+  height: 172px;
   display: grid;
   place-items: center;
   padding-bottom: 36px;
@@ -1285,13 +1285,15 @@ button.op-near-row:active {
   border-radius: 14px;
   background: #f6f7f9;
 }
-.op-tc-cells .op-emo {
-  font-size: 20px;
-  margin-bottom: 2px;
-}
 .op-tc-cells small {
-  font-size: 11.5px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
   color: var(--label3);
+}
+.op-tc-cells .op-emo {
+  font-size: 15px;
 }
 .op-tc-cells b {
   font-size: 13.5px;

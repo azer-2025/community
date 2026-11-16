@@ -73,8 +73,10 @@ export default function Course() {
           <ul className="op-tc-cells">
             {cells.map(([e, k, v]) => (
               <li key={k}>
-                <Emo e={e} />
-                <small>{k}</small>
+                <small>
+                  <Emo e={e} />
+                  {k}
+                </small>
                 <b>{v}</b>
               </li>
             ))}
@@ -156,8 +158,7 @@ function CourseSkeleton() {
           <ul className="op-tc-cells">
             {[0, 1, 2, 3].map((i) => (
               <li key={i}>
-                <Sk w={22} h={22} r={7} />
-                <Sk w={44} h={11} />
+                <Sk w={64} h={14} />
                 <Sk w={[110, 90, 60, 100][i]} h={14} />
               </li>
             ))}
