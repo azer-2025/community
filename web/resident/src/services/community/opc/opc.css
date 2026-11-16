@@ -986,6 +986,7 @@ button.op-near-row:active {
   margin-top: 14px;
   padding-top: 4px;
   border-top: 0.5px solid var(--sep);
+  padding-left: 0;
   list-style: none;
 }
 .op-cs-rows li {
@@ -1010,7 +1011,8 @@ button.op-near-row:active {
   text-align: right;
 }
 .op-cs-lessons {
-  margin-top: 12px;
+  margin: 12px 0 0;
+  padding: 0;
   list-style: none;
   display: flex;
   flex-direction: column;
