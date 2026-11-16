@@ -1,7 +1,6 @@
-import { Siren } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { type Answer, ask, distanceText, getPets, getQuestions, type Place } from '../api';
 
 const SAMPLES = ['猫咪换粮要注意什么？', '狗狗多久洗一次澡？', '打完疫苗能洗澡吗？'];
@@ -98,7 +97,7 @@ function AnswerCard({ a, compact }: { a: Answer; compact?: boolean }) {
     <>
       {a.urgent && !compact && (
         <div className="pt-urgent">
-          <Siren size={18} />
+          <Emoji e="🚨" size={19} />
           <span>情况可能紧急，请尽快带它去宠物医院。</span>
         </div>
       )}

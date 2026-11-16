@@ -1,15 +1,7 @@
-import {
-  CalendarPlus,
-  ChevronRight,
-  ClipboardList,
-  HeartPulse,
-  MessageCircleHeart,
-  Phone,
-  Stethoscope,
-} from 'lucide-react';
+import { ChevronRight, MessageCircleHeart, Phone } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
+import { Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
 import { BASE, consentAsked, dayText, getAppts, getConsent, getFamilyDoctor, getMeta } from '../api';
 import { ConsentSheet, stagger, TopNote } from './parts';
 
@@ -24,9 +16,7 @@ function HomeSkeleton() {
     <Skeleton className="r-scroll hl-scroll">
       <TopNote />
       <section className="hl-hero">
-        <span className="hl-hero-ic" aria-hidden>
-          <HeartPulse size={26} strokeWidth={2} />
-        </span>
+        <Emoji e="🩺" size={24} tile={44} color="#fff" className="hl-hero-ic" />
         <Sk w={150} h={13} r={5} className="hl-sk-light" style={{ margin: '3px 0' }} />
         <h2>哪里不舒服？跟我说说</h2>
         <p>问几个问题，帮您看看是在家观察、来中心看，还是要尽快去医院，该挂哪个科。</p>
@@ -52,16 +42,12 @@ function HomeSkeleton() {
       </div>
       <div className="hl-tiles">
         <div className="hl-tile">
-          <span className="hl-tile-ic blue">
-            <CalendarPlus size={22} />
-          </span>
+          <Emoji e="📅" size={21} tile={40} color="var(--brand)" />
           <b>预约挂号</b>
           <small>只约本中心的号</small>
         </div>
         <div className="hl-tile">
-          <span className="hl-tile-ic green">
-            <Stethoscope size={22} />
-          </span>
+          <Emoji e="🏥" size={21} tile={40} color="var(--hl-ok)" />
           <b>我的预约</b>
           <Sk w={70} h={13} r={5} style={{ margin: '3px 0' }} />
         </div>
@@ -75,9 +61,7 @@ function HomeSkeleton() {
         <ChevronRight size={18} className="hl-chev" />
       </div>
       <div className="r-card hl-row">
-        <span className="hl-tile-ic gray">
-          <ClipboardList size={20} />
-        </span>
+        <Emoji e="📋" size={21} tile={40} />
         <span className="hl-row-tx">
           <b>问诊记录与设置</b>
           <Sk w="58%" h={13} r={5} style={{ margin: '3px 0' }} />
@@ -111,9 +95,7 @@ export default function Home() {
       <div className="r-scroll hl-scroll">
         <TopNote text={meta.page_disclaimer} />
         <section className="hl-hero hl-in" style={stagger(0)}>
-          <span className="hl-hero-ic" aria-hidden>
-            <HeartPulse size={26} strokeWidth={2} />
-          </span>
+          <Emoji e="🩺" size={24} tile={44} color="#fff" className="hl-hero-ic" />
           <small>{meta.center}</small>
           <h2>哪里不舒服？跟我说说</h2>
           <p>问几个问题，帮您看看是在家观察、来中心看，还是要尽快去医院，该挂哪个科。</p>
@@ -144,16 +126,12 @@ export default function Home() {
 
         <div className="hl-tiles">
           <Link className="hl-tile hl-in" style={stagger(3)} to={`${BASE}/book`}>
-            <span className="hl-tile-ic blue">
-              <CalendarPlus size={22} />
-            </span>
+            <Emoji e="📅" size={21} tile={40} color="var(--brand)" />
             <b>预约挂号</b>
             <small>只约本中心的号</small>
           </Link>
           <Link className="hl-tile hl-in" style={stagger(4)} to={`${BASE}/appts`}>
-            <span className="hl-tile-ic green">
-              <Stethoscope size={22} />
-            </span>
+            <Emoji e="🏥" size={21} tile={40} color="var(--hl-ok)" />
             <b>我的预约</b>
             <small>
               {moved ? `${moved} 个要您确认` : upcoming.length ? `${upcoming.length} 个待就诊` : '还没有预约'}
@@ -181,9 +159,7 @@ export default function Home() {
         )}
 
         <Link className="r-card hl-row hl-in" style={stagger(6)} to={`${BASE}/records`}>
-          <span className="hl-tile-ic gray">
-            <ClipboardList size={20} />
-          </span>
+          <Emoji e="📋" size={21} tile={40} />
           <span className="hl-row-tx">
             <b>问诊记录与设置</b>
             <small>

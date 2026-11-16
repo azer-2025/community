@@ -19,7 +19,7 @@ export const TONE = {
   gray: '#8e8e93',
 } as const;
 
-/** 彩色图标块的 style：颜色走 CSS 变量 --c（demo.css 的 .dm-c） */
+/** 彩色图标块的 style：颜色走 CSS 变量 --c（服务页 emoji 方块、快递公司标这些拿它打底） */
 export const tone = (c: string) => ({ '--c': c }) as CSSProperties;
 
 /**
@@ -162,6 +162,10 @@ export const visibleGroups = (menu: MenuState): ServiceGroup[] =>
   SERVICE_GROUPS.map((g) => ({ ...g, items: g.items.filter((s) => menuShows(menu, s.key)) })).filter(
     (g) => g.items.length > 0,
   );
+
+const EMOJI_OF = new Map(SERVICE_GROUPS.flatMap((g) => g.items).map((s) => [s.key, s.emoji]));
+/** 服务的 emoji（key 是服务目录名），消息来源、儿童服务切换这些地方跟服务页用同一个；服务页没列的返回 undefined */
+export const serviceEmoji = (key: string): string | undefined => EMOJI_OF.get(key);
 
 /** 高频常用服务（首页「常用服务」、抽屉「常用应用」），受菜单控制 */
 export const pinnedServices = (menu: MenuState): LiveService[] =>

@@ -1,7 +1,7 @@
 import { BadgeCheck, Clock3, Plus, Trash2, X, XCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useToast } from '../../../components';
 import { getOpcMeta, type OpcMeta, type StudioService, saveStudio } from '../opc-api';
 import { lookOf, tint } from './look';
 import { OPC } from './Pane';
@@ -108,7 +108,7 @@ function Form({ meta }: { meta: OpcMeta }) {
             <span>手艺分类</span>
             <div className="op-fields">
               {Object.entries(meta.fields).map(([k, label]) => {
-                const { icon: Icon, color } = lookOf(k);
+                const { emoji, color } = lookOf(k);
                 return (
                   <button
                     key={k}
@@ -118,7 +118,7 @@ function Form({ meta }: { meta: OpcMeta }) {
                     aria-pressed={field === k}
                     onClick={() => setField(k)}
                   >
-                    <Icon size={18} strokeWidth={1.9} />
+                    <Emoji e={emoji} size={21} />
                     {label}
                   </button>
                 );

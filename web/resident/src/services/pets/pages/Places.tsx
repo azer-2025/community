@@ -1,7 +1,7 @@
-import { PawPrint, Phone } from 'lucide-react';
+import { Phone } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
+import { Emoji, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
 import { distanceText, getPlaces } from '../api';
 
 const TABS = [
@@ -41,7 +41,7 @@ export default function Places() {
                     <img className="pt-cover" src={p.cover} alt="" />
                   ) : (
                     <span className="pt-cover">
-                      <PawPrint size={22} />
+                      <Emoji e={p.hospital ? '🏥' : '🐾'} size={28} />
                     </span>
                   )}
                   <div className="pt-row-main">

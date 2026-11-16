@@ -1,6 +1,6 @@
-import { Copy, Link2, Send } from 'lucide-react';
+import { Copy, Send } from 'lucide-react';
 import { useState } from 'react';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { createShare, getShares, revokeShare, type ShareLink, timeText } from '../api';
 
 async function copy(text: string): Promise<boolean> {
@@ -75,7 +75,7 @@ export default function Share() {
             </section>
             <section className="r-card rh-share-link">
               <p>
-                <Link2 size={16} />
+                <Emoji e="🔗" size={17} className="rh-share-ic" />
                 <span>{full(made.link)}</span>
               </p>
               <small>

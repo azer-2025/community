@@ -1,7 +1,7 @@
-import { BookHeart, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, createBook, getBooks, getMeta } from '../api';
 
 /** 我家的回忆录：同户的家人一起录、一起看。没有的话先建一本，按童年、求学、工作……分好章。 */
@@ -13,7 +13,7 @@ export default function Home() {
       <NavBar title="家族回忆录" />
       <div className="r-scroll mm-scroll">
         <div className="mm-hero">
-          <BookHeart size={26} strokeWidth={1.6} />
+          <Emoji e="📖" size={24} tile={44} color="#fff" />
           <div>
             <h2>把老人的故事留下来</h2>
             <p>老人对着手机讲，AI 把口述整理成通顺的文章，配上老照片，排成一本书，还能印出来。</p>

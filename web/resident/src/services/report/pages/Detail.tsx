@@ -1,7 +1,7 @@
-import { ChevronDown, Siren, Stethoscope, Trash2, TriangleAlert } from 'lucide-react';
+import { ChevronDown, Stethoscope, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { BASE, dayText, deleteReport, type Flag, getReport, type Item } from '../api';
 import { usePatient } from '../patient';
 
@@ -108,7 +108,7 @@ export default function Detail() {
 
         {r.urgent && (
           <div className="rp-urgent" role="alert">
-            <Siren size={22} />
+            <Emoji e="🚨" size={24} />
             <div>
               <b>有明显异常，建议尽快到医院就诊</b>
               <small>带上这份报告；如果有胸痛、呼吸困难、意识不清，立刻打 120</small>
@@ -161,7 +161,7 @@ export default function Detail() {
         )}
 
         <p className="rp-note">
-          <TriangleAlert size={16} />
+          <Emoji e="⚠️" size={17} className="rp-note-ic" />
           {r.disclaimer}
         </p>
         {r.can_delete && (

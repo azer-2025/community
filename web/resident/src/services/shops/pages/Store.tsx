@@ -1,19 +1,7 @@
-import {
-  Bike,
-  ChevronRight,
-  Clock,
-  Heart,
-  MapPin,
-  MessagesSquare,
-  Minus,
-  Phone,
-  Plus,
-  Store as StoreIcon,
-  X,
-} from 'lucide-react';
+import { Bike, ChevronRight, Clock, Heart, MapPin, Minus, Phone, Plus, Store as StoreIcon, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import {
   bestCoupon,
   COMMUNITY_POST,
@@ -47,7 +35,7 @@ function StoreSkeleton() {
   return (
     <Skeleton>
       <div className="sh-head">
-        <Sk w={52} h={52} r={12} />
+        <Sk w={52} h={52} r={17} />
         <div>
           <Sk w="66%" h={19} r={6} style={{ margin: '3px 0' }} />
           <Sk w="38%" h={13} r={5} style={{ margin: '2px 0' }} />
@@ -116,9 +104,7 @@ export default function StorePage() {
         {shop && (
           <>
             <div className="sh-head">
-              <span className="sh-shop-ic" aria-hidden>
-                <StoreIcon size={26} strokeWidth={1.7} />
-              </span>
+              <Emoji e="🏪" size={28} tile={52} className="sh-shop-ic" />
               <div>
                 <b>{shop.name}</b>
                 <small>
@@ -140,7 +126,7 @@ export default function StorePage() {
             {shop.nearby_shop_id && (
               <Link className="sh-live sh-near" to={`${NEARBY}/${shop.nearby_shop_id}`}>
                 <span className="sh-live-no">
-                  <MessagesSquare size={20} />
+                  <Emoji e="💬" size={26} />
                 </span>
                 <span className="sh-live-tx">
                   <b>看大家说 · 到店买单</b>

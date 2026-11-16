@@ -1,24 +1,25 @@
-import { Bell, CheckCheck, ChevronRight, type LucideIcon } from 'lucide-react';
+import { CheckCheck, ChevronRight } from 'lucide-react';
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ErrorState, NavBar, Sk, Skeleton, SkText, useToast } from '../../components';
+import { Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useToast } from '../../components';
+import { serviceEmoji } from '../../demo/ui';
 import { SERVICES } from '../../services';
 import { getInbox, type Message, markAllRead, markRead, PAGE_SIZE } from './api';
 
-/** 不是居民端服务目录的功能（工单、通知、缴费……）发来的消息：显示的名字和颜色 */
-const OTHER_BIZ: Record<string, { name: string; color: string }> = {
-  tickets: { name: '报修', color: '#3370ff' },
-  notices: { name: '社区通知', color: '#3370ff' },
-  bills: { name: '物业缴费', color: '#1f7a36' },
-  payments: { name: '支付', color: '#1f7a36' },
-  sos: { name: '呼救', color: '#d70015' },
-  checkin: { name: '报平安', color: '#c76a00' },
+/** 不是居民端服务目录的功能（工单、通知、缴费……）发来的消息：显示的名字、颜色和 emoji */
+const OTHER_BIZ: Record<string, { name: string; color: string; emoji: string }> = {
+  tickets: { name: '报修', color: '#3370ff', emoji: '🔧' },
+  notices: { name: '社区通知', color: '#3370ff', emoji: '📢' },
+  bills: { name: '物业缴费', color: '#1f7a36', emoji: '🧾' },
+  payments: { name: '支付', color: '#1f7a36', emoji: '💳' },
+  sos: { name: '呼救', color: '#d70015', emoji: '🆘' },
+  checkin: { name: '报平安', color: '#c76a00', emoji: '👋' },
 };
 
-function source(biz: string): { name: string; color: string; icon: LucideIcon } {
+function source(biz: string): { name: string; color: string; emoji: string } {
   const s = SERVICES.find((x) => x.dir === biz);
-  if (s) return { name: s.name, color: s.color, icon: s.icon };
-  return { ...(OTHER_BIZ[biz] ?? { name: '社区', color: '#3370ff' }), icon: Bell };
+  if (s) return { name: s.name, color: s.color, emoji: serviceEmoji(biz) ?? OTHER_BIZ[biz]?.emoji ?? '🔔' };
+  return OTHER_BIZ[biz] ?? { name: '社区', color: '#3370ff', emoji: '🔔' };
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -59,7 +60,7 @@ function InboxSkeleton() {
         {rows.map(([t, b]) => (
           <li key={`${t}-${b}`}>
             <span className="ib-item">
-              <Sk w={36} h={36} r={10} style={{ marginTop: 2 }} />
+              <Sk w={36} h={36} r={12} style={{ marginTop: 2 }} />
               <span className="ib-main">
                 <span className="ib-meta">
                   <Sk w={56} h={13} />
@@ -202,9 +203,7 @@ export default function Inbox() {
           )
         ) : items.length === 0 ? (
           <div className="ib-empty">
-            <span className="ib-empty-icon">
-              <Bell size={30} strokeWidth={1.7} />
-            </span>
+            <Emoji e="🔔" size={36} tile={68} color="#3370ff" />
             <p>还没有消息</p>
             <small>报修进度、快递到了、冲印照片可以取了，都会发到这里</small>
           </div>
@@ -233,8 +232,8 @@ export default function Inbox() {
                           onClick={() => tap(m)}
                           aria-expanded={go ? undefined : expanded}
                         >
-                          <span className="ib-icon" style={{ background: s.color }}>
-                            <s.icon size={19} strokeWidth={1.9} />
+                          <span className="ib-icon">
+                            <Emoji e={s.emoji} size={20} tile={36} color={s.color} />
                             <i className="ib-dot" />
                             {!m.read && <span className="ib-sr">未读</span>}
                           </span>

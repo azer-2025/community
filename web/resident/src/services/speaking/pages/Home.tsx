@@ -1,7 +1,7 @@
-import { ChevronRight, Mic, Sparkles } from 'lucide-react';
+import { ChevronRight, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ErrorState, Pill, Sk, Skeleton, SkText, useLoad, useTitle, useToast } from '../../../components';
+import { Emoji, ErrorState, Pill, Sk, Skeleton, SkText, useLoad, useTitle, useToast } from '../../../components';
 import { isLocked } from '../../../kids/api';
 import { TimeLeft, useKidsClock } from '../../../kids/KidsClock';
 import { KidsSwitch } from '../../../kids/KidsSwitch';
@@ -37,7 +37,7 @@ export default function Home() {
       <div className="r-scroll">
         <div className="kd-kid-head">
           <span className="sp-hello">
-            <Mic size={30} strokeWidth={1.8} />
+            <Emoji e="🎤" size={34} />
           </span>
           <h2>Hi，{data.nickname}！今天练哪一课？</h2>
           <p>选一个场景，和英语老师演一段对话</p>
@@ -129,7 +129,7 @@ function HomeSkeleton() {
       <div className="r-scroll">
         <div className="kd-kid-head">
           <span className="sp-hello">
-            <Mic size={30} strokeWidth={1.8} />
+            <Emoji e="🎤" size={34} />
           </span>
           <Skeleton className="sp-sk-hello">
             <Sk w="70%" h={21} r={6} />

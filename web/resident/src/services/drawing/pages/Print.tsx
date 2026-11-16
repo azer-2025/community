@@ -1,7 +1,7 @@
-import { Check, MapPin, Minus, Plus } from 'lucide-react';
+import { Check, Minus, Plus } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { type Payment, yuan } from '../../../pay/api';
 import { PaySheet } from '../../../pay/PaySheet';
 import { createPrint, getMeta, getWork } from '../api';
@@ -124,7 +124,7 @@ export default function Print() {
         </div>
       </div>
       <div className="r-card dr-pickup">
-        <MapPin size={20} />
+        <Emoji e="📍" size={21} />
         <div>
           <b>送到小区驿站自取</b>
           <small>一般第二天上午到，到了在「我的冲印」里看取件码</small>
@@ -191,7 +191,7 @@ function PrintSkeleton() {
           </div>
         </div>
         <div className="r-card dr-pickup">
-          <MapPin size={20} />
+          <Emoji e="📍" size={21} />
           <div>
             <b>送到小区驿站自取</b>
             <small>一般第二天上午到，到了在「我的冲印」里看取件码</small>

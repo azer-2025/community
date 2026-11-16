@@ -1,7 +1,7 @@
-import { Keyboard, Mic, RotateCcw, Send, Trophy } from 'lucide-react';
+import { Keyboard, Mic, RotateCcw, Send } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { isLocked, speak, stopSpeaking } from '../../../kids/api';
 import { useKidsClock } from '../../../kids/KidsClock';
 import { finishPractice, getPractice, type Practice as P, say, startPractice } from '../api';
@@ -154,7 +154,7 @@ export default function Practice() {
         )}
         {!going && (
           <div className="r-card sp-result kd-rise">
-            <Trophy size={34} strokeWidth={1.6} />
+            <Emoji e="🏆" size={36} />
             {p.score != null ? (
               <>
                 <strong>{p.score} 分</strong>

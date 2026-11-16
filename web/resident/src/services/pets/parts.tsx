@@ -1,11 +1,12 @@
-import { Cat, Dog, PawPrint } from 'lucide-react';
+import { Emoji } from '../../components';
 import type { Species } from './api';
 
 export function PetAvatar({ species, src, large }: { species: Species; src: string | null; large?: boolean }) {
-  const Icon = species === 'cat' ? Cat : species === 'dog' ? Dog : PawPrint;
+  // 没照片时放一个彩色 emoji：猫、狗、别的宠物用爪印
+  const e = species === 'cat' ? '🐱' : species === 'dog' ? '🐶' : '🐾';
   return (
     <span className={`pt-av${large ? ' lg' : ''}`}>
-      {src ? <img src={src} alt="" /> : <Icon size={large ? 40 : 28} strokeWidth={1.6} />}
+      {src ? <img src={src} alt="" /> : <Emoji e={e} size={large ? 48 : 30} />}
     </span>
   );
 }

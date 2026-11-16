@@ -3,15 +3,6 @@
   --kd-ink: #d0631f;
   --kd-tint: #fdeee3;
 }
-.es-hello {
-  width: 64px;
-  height: 64px;
-  display: inline-grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--kd-tint);
-  color: var(--kd-ink);
-}
 .es-starts {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -36,8 +27,8 @@
 .es-start.photo {
   background: linear-gradient(160deg, #fff3ea, #fff);
 }
-.es-start svg {
-  color: var(--kd-ink);
+.es-start .emo {
+  margin-bottom: 4px;
 }
 .es-start strong {
   font-size: var(--fs-h2);
@@ -198,8 +189,7 @@
   font-size: var(--fs-sub);
   line-height: 1.6;
 }
-.es-note svg {
-  flex: none;
+.es-note .emo {
   margin-top: 3px;
 }
 .es-note.good {
@@ -254,12 +244,11 @@
   font-size: var(--fs-small);
   color: var(--label3);
 }
-.es-model small svg {
-  flex: none;
+.es-model small .emo {
   margin-top: 2px;
 }
-.es-page .r-sec-title svg {
-  vertical-align: -2px;
+.es-page .r-sec-title .emo {
+  vertical-align: -3px;
 }
 
 /* 骨架屏：孩子首页的招呼语（21px 一行，居中） */

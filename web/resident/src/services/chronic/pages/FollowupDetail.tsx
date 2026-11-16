@@ -1,6 +1,5 @@
-import { TriangleAlert } from 'lucide-react';
 import { useParams } from 'react-router-dom';
-import { ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { dayText, getFollowup } from '../api';
 
 export default function FollowupDetail() {
@@ -39,7 +38,7 @@ export default function FollowupDetail() {
               </section>
             )}
             <p className="cr-note">
-              <TriangleAlert size={16} />
+              <Emoji e="⚠️" size={17} />
               随访由家庭医生团队录入；有疑问请直接联系您的家庭医生。
             </p>
           </>

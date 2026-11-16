@@ -1,6 +1,6 @@
-import { Smartphone, Unlink } from 'lucide-react';
+import { Unlink } from 'lucide-react';
 import { useState } from 'react';
-import { Button, Empty, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, Empty, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { bindDevice, getDevices, getRules, timeText, unbindDevice } from '../api';
 import { usePatient } from '../patient';
 
@@ -52,7 +52,7 @@ export default function Devices() {
           <DevicesSkeleton />
         ) : rows.length === 0 ? (
           <Empty>
-            <Smartphone size={32} strokeWidth={1.6} />
+            <Emoji e="📱" size={34} />
             <p>还没绑定设备</p>
           </Empty>
         ) : (

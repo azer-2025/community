@@ -1,6 +1,6 @@
-import { ChevronRight, ClipboardList, Plus } from 'lucide-react';
+import { ChevronRight, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
+import { Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
 import { home } from '../api';
 
 const day = (d: string) => `${Number(d.slice(5, 7))}月${Number(d.slice(8, 10))}日`;
@@ -13,7 +13,7 @@ export default function Home() {
       <NavBar title="学情周报" />
       <div className="r-scroll">
         <div className="kd-hero">
-          <ClipboardList size={30} strokeWidth={1.7} />
+          <Emoji e="📊" size={30} tile={56} color="var(--kd-ink)" />
           <h2>孩子这周学得怎么样</h2>
           <p>
             汇总成长伙伴、口语陪练、作文批改、绘本伴读这一周的记录，写一段看得懂的点评和下周建议，再推荐几家社区托管和兴趣班。

@@ -1,24 +1,7 @@
-import {
-  Apple,
-  HandHeart,
-  LayoutGrid,
-  MapPin,
-  MessageCircle,
-  PawPrint,
-  Pill,
-  Plus,
-  Scissors,
-  Search,
-  Shirt,
-  Sparkles,
-  Store,
-  UserRound,
-  UtensilsCrossed,
-  Wrench,
-} from 'lucide-react';
+import { HandHeart, MapPin, MessageCircle, Plus, Search, UserRound } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ErrorState, Sk, Skeleton, SkText } from '../../components';
+import { Emoji, ErrorState, Sk, Skeleton, SkText } from '../../components';
 import { yuan } from '../../pay/api';
 import {
   ago,
@@ -323,7 +306,7 @@ function NearbySkeleton() {
       <div className="cm-cats">
         {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
           <span key={i} className="cm-cat-skel">
-            <Sk w={42} h={42} r={14} />
+            <Sk w={42} h={42} r={13} />
             <Sk w={36} h={11} />
           </span>
         ))}
@@ -340,28 +323,19 @@ function NearbySkeleton() {
   );
 }
 
-const CAT_ICON: Record<string, typeof Store> = {
-  food: UtensilsCrossed,
-  market: Store,
-  fresh: Apple,
-  laundry: Shirt,
-  clean: Sparkles,
-  repair: Wrench,
-  hair: Scissors,
-  pharmacy: Pill,
-  pet: PawPrint,
+/** 附近店铺分类的 emoji 和方块底色（分类名称以后端为准，这里只管长相） */
+const CAT_LOOK: Record<string, { emoji: string; color: string }> = {
+  food: { emoji: '🍜', color: '#ff7a45' },
+  market: { emoji: '🏪', color: '#3370ff' },
+  fresh: { emoji: '🍎', color: '#20a35a' },
+  laundry: { emoji: '👕', color: '#2d9cdb' },
+  clean: { emoji: '🧹', color: '#9b51e0' },
+  repair: { emoji: '🔧', color: '#7a8699' },
+  hair: { emoji: '💇', color: '#ef6c9c' },
+  pharmacy: { emoji: '💊', color: '#14a3a3' },
+  pet: { emoji: '🐶', color: '#e2a400' },
 };
-const CAT_TONE: Record<string, string> = {
-  food: '#ff7a45',
-  market: '#3370ff',
-  fresh: '#20a35a',
-  laundry: '#2d9cdb',
-  clean: '#9b51e0',
-  repair: '#7a8699',
-  hair: '#ef6c9c',
-  pharmacy: '#14a3a3',
-  pet: '#e2a400',
-};
+const CAT_OTHER = { emoji: '🛍️', color: '#7a8699' };
 
 function Nearby({ meta }: { meta: NearbyMeta }) {
   const [category, setCategory] = useState('');
@@ -394,20 +368,16 @@ function Nearby({ meta }: { meta: NearbyMeta }) {
       </label>
       <div className="cm-cats">
         {Object.entries(meta.categories).map(([k, label]) => {
-          const Icon = CAT_ICON[k];
+          const { emoji, color } = CAT_LOOK[k] ?? CAT_OTHER;
           return (
             <button key={k} className={category === k ? 'on' : ''} onClick={() => setCategory(category === k ? '' : k)}>
-              <span style={{ color: CAT_TONE[k], background: `${CAT_TONE[k]}1a` }}>
-                <Icon size={21} strokeWidth={1.8} />
-              </span>
+              <Emoji e={emoji} size={23} tile={42} color={color} />
               {label}
             </button>
           );
         })}
         <button className={category === '' ? 'on' : ''} onClick={() => setCategory('')}>
-          <span style={{ color: '#3370ff', background: '#3370ff1a' }}>
-            <LayoutGrid size={21} strokeWidth={1.8} />
-          </span>
+          <Emoji e="🗂️" size={23} tile={42} color="#3370ff" />
           全部
         </button>
       </div>
@@ -435,7 +405,7 @@ function Nearby({ meta }: { meta: NearbyMeta }) {
             onClick={() => nav(`${ROOT}/shop/${s.id}`)}
           >
             <div className="cm-shop-img">
-              {s.cover ? <img src={s.cover} alt="" loading="lazy" /> : <Store size={28} strokeWidth={1.4} />}
+              {s.cover ? <img src={s.cover} alt="" loading="lazy" /> : <Emoji e="🏪" size={34} />}
             </div>
             <div className="cm-shop-tx">
               <h3>{s.name}</h3>

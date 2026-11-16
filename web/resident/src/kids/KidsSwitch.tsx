@@ -1,4 +1,6 @@
 import { NavLink } from 'react-router-dom';
+import { Emoji } from '../components';
+import { serviceEmoji } from '../demo/ui';
 import { SERVICES } from '../services';
 import './kids.css';
 
@@ -11,17 +13,12 @@ export function KidsSwitch({ current }: { current: string }) {
   if (kids.length < 2) return null;
   return (
     <nav className="kd-switch" aria-label="儿童服务">
-      {kids.map((s) => {
-        const Icon = s.icon;
-        return (
-          <NavLink key={s.dir} to={s.path} className={`kd-switch-item ${s.dir === current ? 'on' : ''}`}>
-            <span style={{ background: s.color }}>
-              <Icon size={18} color="#fff" />
-            </span>
-            {s.name}
-          </NavLink>
-        );
-      })}
+      {kids.map((s) => (
+        <NavLink key={s.dir} to={s.path} className={`kd-switch-item ${s.dir === current ? 'on' : ''}`}>
+          <Emoji e={serviceEmoji(s.dir) ?? '⭐'} size={16} tile={28} color={s.color} />
+          {s.name}
+        </NavLink>
+      ))}
     </nav>
   );
 }

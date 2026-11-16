@@ -1,6 +1,5 @@
-import { CircleCheck, ShieldAlert, Wrench } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { BASE, getForm } from '../api';
 import { AiTag } from './Home';
 
@@ -30,7 +29,7 @@ export default function FormResult() {
             {a.good.length > 0 && (
               <section className="r-card ft-adv">
                 <h3>
-                  <CircleCheck size={18} /> 做得好的
+                  <Emoji e="✅" size={19} /> 做得好的
                 </h3>
                 <ul>
                   {a.good.map((g) => (
@@ -41,7 +40,7 @@ export default function FormResult() {
             )}
             <section className="r-card ft-adv fix">
               <h3>
-                <Wrench size={18} /> 要改的
+                <Emoji e="🔧" size={19} /> 要改的
               </h3>
               {a.fixes.length ? (
                 <ol>
@@ -58,7 +57,7 @@ export default function FormResult() {
             </section>
             {a.safety && (
               <div className="ft-warn">
-                <ShieldAlert size={18} />
+                <Emoji e="⚠️" size={19} />
                 <span>{a.safety}</span>
               </div>
             )}

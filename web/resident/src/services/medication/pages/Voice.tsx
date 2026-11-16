@@ -1,6 +1,5 @@
-import { PhoneCall, Volume2 } from 'lucide-react';
 import { useState } from 'react';
-import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { getVoice, setVoice, type Voice } from '../api';
 import { stagger } from '../look';
 import { usePatient } from '../patient';
@@ -34,9 +33,7 @@ function Form({ v, id, onSaved }: { v: Voice; id?: number; onSaved: (v: Voice) =
   return (
     <>
       <section className="md-voice-hero md-in" style={stagger(0)}>
-        <span className="md-voice-ic">
-          <PhoneCall size={26} strokeWidth={1.8} />
-        </span>
+        <Emoji e="📞" size={28} tile={52} color="#fff" />
         <small>电话里会这样叫{id ? '' : '您'}</small>
         <h2>{v.call_name}</h2>
         <p>
@@ -81,7 +78,7 @@ function Form({ v, id, onSaved }: { v: Voice; id?: number; onSaved: (v: Voice) =
         <div className="md-card-h">
           <h3>电话里会这么说</h3>
           <span>
-            <Volume2 size={14} /> 慢一点，念 {v.play_count} 遍
+            <Emoji e="🔊" size={15} /> 慢一点，念 {v.play_count} 遍
           </span>
         </div>
         <p className="md-voice-say">{v.sample}</p>
@@ -96,7 +93,7 @@ function VoiceSkeleton() {
   return (
     <Skeleton>
       <section className="md-voice-hero md-sk-hero">
-        <Sk w={52} h={52} r={18} style={{ margin: '0 auto' }} />
+        <Sk w={52} h={52} r={17} style={{ margin: '0 auto' }} />
         <Sk w={110} h={13} r={5} style={{ margin: '13px auto 8px' }} />
         <Sk w={96} h={30} r={8} style={{ margin: '0 auto 12px' }} />
         <SkText widths={['92%', '96%', '50%']} size={13} gap={8} style={{ alignItems: 'center' }} />

@@ -1,6 +1,6 @@
-import { Clapperboard, Film, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
+import { Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
 import { getVideos, type Video } from '../api';
 import { usePoll } from '../sheet';
 
@@ -10,7 +10,7 @@ function Card({ v, i }: { v: Video; i: number }) {
   return (
     <Link to={`/s/album/videos/${v.id}`} className="album-vc" style={{ '--i': i } as React.CSSProperties}>
       <span className="album-vc-cover">
-        {v.cover ? <img src={v.cover} alt="" loading="lazy" /> : <Film size={30} strokeWidth={1.5} />}
+        {v.cover ? <img src={v.cover} alt="" loading="lazy" /> : <Emoji e="🎞️" size={32} />}
       </span>
       <span className="album-vc-tx">
         <b>{v.title}</b>
@@ -61,7 +61,7 @@ export default function Videos() {
         {!error && !data && <VideosSkeleton />}
         {data && data.items.length === 0 && (
           <div className="album-empty">
-            <Clapperboard size={40} strokeWidth={1.5} />
+            <Emoji e="🎬" size={42} />
             <p>把一年的照片做成 1 分钟视频</p>
             <small>挑好照片、配上音乐和字幕，做好了发消息告诉您，还能分享给家人</small>
             <Link to="/s/album/videos/new" className="r-btn">

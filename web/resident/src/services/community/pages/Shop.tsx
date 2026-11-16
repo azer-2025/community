@@ -1,7 +1,7 @@
-import { ChevronLeft, ChevronRight, Clock, MapPin, PenLine, Phone, ShoppingBag, Sparkles, Store } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock, MapPin, PenLine, Phone, ShoppingBag } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Sk, Skeleton, SkText, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, Sk, Skeleton, SkText, useToast } from '../../../components';
 import { yuan } from '../../../pay/api';
 import { ago, distance, getShop, getSummary, listReviews, type Review, SHOPS, type Shop as ShopT } from '../api';
 import { ROOT } from '../Hub';
@@ -81,7 +81,7 @@ function Body({ shop, onScrolled }: { shop: ShopT; onScrolled: (past: boolean) =
             </div>
           ) : (
             <div className="cm-hero-empty">
-              <Store size={44} strokeWidth={1.2} />
+              <Emoji e="🏪" size={56} />
             </div>
           )}
           {shop.photos.length > 1 && (
@@ -157,7 +157,7 @@ function Body({ shop, onScrolled }: { shop: ShopT; onScrolled: (past: boolean) =
         {(summaryState !== 'none' || summary?.length) && (
           <section className="cm-says">
             <h2>
-              <Sparkles size={16} />
+              <Emoji e="✨" size={17} />
               大家说
               <small>AI 总结自 {shop.reviews} 条评价</small>
             </h2>

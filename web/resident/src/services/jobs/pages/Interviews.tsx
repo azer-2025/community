@@ -1,7 +1,7 @@
-import { ChevronRight, MessagesSquare, Play } from 'lucide-react';
+import { ChevronRight, Play } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, dateText, getInterviews, getJobs, startInterview } from '../api';
 import { rise } from '../parts';
 
@@ -96,7 +96,7 @@ export default function Interviews() {
                   )}
                 </span>
                 <span className="jb-meta">
-                  <MessagesSquare size={13} />
+                  <Emoji e="💬" size={14} />
                   {dateText(iv.created_at)}
                   {iv.finished ? '练完了' : '还没答完，接着练'}
                   <ChevronRight size={17} className="jb-go" />

@@ -1,7 +1,7 @@
-import { Check, ScanFace, ShieldCheck } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { type FaceStatus, forgetMe, formatTime, getFace, turnOffFace, turnOnFace } from '../api';
 
 /** 人物识别设置（已开启时的版面）：「已开启」卡、同意过的几条（带编号圆点）、我的人脸数据、关闭人物识别 */
@@ -9,7 +9,7 @@ function FaceSkeleton() {
   return (
     <Skeleton>
       <div className="r-card album-on">
-        <Sk w={22} h={22} r="50%" />
+        <Sk w={40} h={40} r={13} />
         <div style={{ flex: 1 }}>
           <span className="album-sk-ln" style={{ height: 25 }}>
             <Sk w={56} h={17} r={6} />
@@ -112,9 +112,7 @@ function Consent({ face }: { face: FaceStatus }) {
   };
   return (
     <div className="r-card album-consent">
-      <span className="album-off-ic">
-        <ScanFace size={30} strokeWidth={1.7} />
-      </span>
+      <Emoji e="👨‍👩‍👧" size={32} tile={60} color="#ec4899" />
       <h2>开启人物识别</h2>
       <p>人脸属于敏感个人信息，开启前请{face.manager}本人看一下：</p>
       <Items items={face.items} />
@@ -159,7 +157,7 @@ function Settings({ face, reload }: { face: FaceStatus; reload: () => void }) {
   return (
     <>
       <div className="r-card album-on">
-        <ShieldCheck size={22} />
+        <Emoji e="🛡️" size={21} tile={40} color="#34c759" />
         <div>
           <b>已开启</b>
           <small>

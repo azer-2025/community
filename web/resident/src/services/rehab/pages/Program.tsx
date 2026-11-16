@@ -1,7 +1,7 @@
-import { CircleAlert, Play } from 'lucide-react';
+import { Play } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { amountText, BASE, getPlan, getProgram, startPlan } from '../api';
 import { Figure } from '../Figure';
 
@@ -49,7 +49,7 @@ export default function Program() {
               </small>
             </section>
             <div className="rh-caution" role="note">
-              <CircleAlert size={18} />
+              <Emoji e="⚠️" size={19} className="rh-caution-ic" />
               <p>{p.caution}</p>
             </div>
             <ol className="rh-exs">
@@ -117,7 +117,7 @@ function ProgramSkeleton() {
           <Sk w="66%" h={12} style={{ marginTop: 12 }} />
         </section>
         <div className="rh-caution rh-sk-caution">
-          <Sk w={18} h={18} r="50%" />
+          <Sk w={19} h={19} r={5} />
           <SkText widths={['92%', '86%', '40%']} size={14} gap={10} style={{ flex: 1 }} />
         </div>
         <ol className="rh-exs">

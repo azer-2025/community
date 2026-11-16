@@ -1,7 +1,7 @@
-import { ChevronRight, ClipboardList, HeartHandshake, MessageCircleHeart, Trash2, UserRoundCheck } from 'lucide-react';
+import { ChevronRight, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, dayText, deleteRecords, getHome, getMeta, getTests } from '../api';
 import { Hotlines } from './parts';
 
@@ -45,7 +45,7 @@ export default function Home() {
             <div className="mi-scales">
               {data[1].scales.map((s) => (
                 <Link key={s.key} to={`${BASE}/test/${s.key}`} className="mi-scale">
-                  <ClipboardList size={22} />
+                  <Emoji e="📝" size={21} tile={40} color="var(--mi)" />
                   <b>{s.name}</b>
                   <small>{s.questions.length} 题 · 约 2 分钟</small>
                 </Link>
@@ -77,7 +77,7 @@ export default function Home() {
             <h3 className="mi-h3">需要专业的人帮忙</h3>
             <div className="mi-list">
               <Link to={`${BASE}/refer`} className="mi-row">
-                {data[0].referral ? <UserRoundCheck size={22} /> : <HeartHandshake size={22} />}
+                <Emoji e={data[0].referral ? '✅' : '🤝'} size={21} tile={40} color="var(--mi)" />
                 <span>
                   <b>转专业心理咨询师</b>
                   <small>
@@ -125,7 +125,7 @@ export default function Home() {
 function Hero() {
   return (
     <Link to={`${BASE}/chat`} className="mi-hero">
-      <MessageCircleHeart size={36} strokeWidth={1.7} />
+      <Emoji e="💬" size={28} tile={52} color="#fff" />
       <h2>想说说吗？</h2>
       <p>烦心事、压力、说不出口的话，都可以在这里慢慢说。我会认真听，不评判。</p>
       <span className="mi-hero-go">
@@ -143,7 +143,7 @@ function HomeSkeleton() {
       <div className="mi-scales">
         {['86%', '78%'].map((w) => (
           <div key={w} className="mi-scale">
-            <Sk w={22} h={22} r={6} />
+            <Sk w={40} h={40} r={13} />
             <Sk w={w} h={16} r={5} style={{ marginTop: 5 }} />
             <Sk w="62%" h={12} style={{ marginTop: 4 }} />
           </div>
@@ -167,7 +167,7 @@ function HomeSkeleton() {
       <h3 className="mi-h3">需要专业的人帮忙</h3>
       <div className="mi-list">
         <div className="mi-row">
-          <Sk w={22} h={22} r={6} />
+          <Sk w={40} h={40} r={13} />
           <span>
             <Sk w="44%" h={15} r={5} />
             <Sk w="70%" h={12} style={{ marginTop: 4 }} />

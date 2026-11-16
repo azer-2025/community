@@ -182,7 +182,7 @@ function DevicesSkeleton() {
       <ul className="r-card sc-devlist">
         {['26%', '30%', '22%', '34%'].map((w) => (
           <li key={w}>
-            <Sk w={44} h={44} r={12} />
+            <Sk w={44} h={44} r={14} />
             <span className="sc-ev-t">
               <Sk w={w} h={17} r={6} style={{ margin: '2px 0' }} />
               <Sk w="66%" h={12} style={{ marginTop: 3 }} />

@@ -52,24 +52,8 @@
 .dr-feat:active:not(.off) {
   transform: scale(0.97);
 }
-.dr-feat-ic {
-  width: 48px;
-  height: 48px;
-  border-radius: var(--r-m);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--fill);
-  color: var(--label3);
+.dr-feat .emo {
   margin-bottom: var(--sp-2);
-}
-.dr-feat-ic.avatar {
-  background: var(--brand-t);
-  color: var(--brand);
-}
-.dr-feat-ic.card {
-  background: var(--orange-t);
-  color: var(--orange);
 }
 .dr-feat b {
   font-size: var(--fs-h2);
@@ -568,14 +552,6 @@
 }
 
 /* ---------- B3：首页入口 ---------- */
-.dr-feat-ic.animate {
-  background: #f3ecff;
-  color: #6e45d8;
-}
-.dr-feat-ic.print {
-  background: var(--green-t);
-  color: var(--green);
-}
 
 /* 进场：一条一条往上浮，第 i 个晚 i 拍 */
 @keyframes dr-rise {
@@ -617,17 +593,6 @@
 }
 .dr-motion.on {
   box-shadow: inset 0 0 0 1.5px var(--brand);
-}
-.dr-motion-ic {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--r-m);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #f3ecff;
-  color: #6e45d8;
 }
 .dr-motion-txt {
   flex: 1;
@@ -898,7 +863,6 @@
   display: flex;
   gap: var(--sp-3);
   margin: var(--sp-3) var(--sp-4) 0;
-  color: var(--brand);
 }
 .dr-pickup div {
   display: flex;

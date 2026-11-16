@@ -175,10 +175,6 @@
   background: var(--green-t);
   color: var(--green);
 }
-.sp-sample svg,
-.sp-better svg {
-  flex: none;
-}
 .sp-sample button,
 .sp-better button {
   flex: none;

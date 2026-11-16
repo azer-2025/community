@@ -1,7 +1,6 @@
-import { Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import {
   BASE,
   cnToday,
@@ -120,7 +119,7 @@ function Form({ meta, item }: { meta: Meta; item: Item | null }) {
       <div className="r-scroll as-scroll">
         {draft && (
           <div className="as-tip as-in" style={rise(0)}>
-            <Sparkles size={15} /> AI 按「{draft.said}」整理好了，核对一下再保存
+            <Emoji e="✨" size={16} /> AI 按「{draft.said}」整理好了，核对一下再保存
             {draft.missing.length > 0 &&
               `，还差${draft.missing.map((m) => (m === 'day' ? '日期' : '时间')).join('和')}`}
             。

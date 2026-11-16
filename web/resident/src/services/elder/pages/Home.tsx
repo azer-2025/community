@@ -1,19 +1,7 @@
-import {
-  BatteryLow,
-  CalendarOff,
-  ChevronRight,
-  HeartHandshake,
-  PersonStanding,
-  Phone,
-  ShieldAlert,
-  Smile,
-  UserRound,
-  Wifi,
-  WifiOff,
-} from 'lucide-react';
+import { BatteryLow, ChevronRight, PersonStanding, ShieldAlert, Smile, UserRound, Wifi, WifiOff } from 'lucide-react';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import {
   BASE,
   CHECKIN_TEXT,
@@ -181,7 +169,7 @@ function ElderSelf({ me, data, onChanged }: { me: ElderStatus; data: HomeData; o
       </button>
 
       <Link to={`${BASE}/elder/${me.id}/away`} className="eg-row big">
-        <CalendarOff size={26} strokeWidth={1.8} />
+        <Emoji e="🧳" size={24} tile={44} color="#3370ff" />
         <span>
           <b>{me.away ? '外出暂停中' : '要出门几天'}</b>
           <small>
@@ -192,7 +180,7 @@ function ElderSelf({ me, data, onChanged }: { me: ElderStatus; data: HomeData; o
       </Link>
 
       <a className="eg-row big call" href="tel:120">
-        <Phone size={26} strokeWidth={1.8} />
+        <Emoji e="🚑" size={24} tile={44} color="#e5484d" />
         <span>
           <b>直接拨打 120</b>
           <small>呼救服务不能代替 120，情况危急先打 120</small>
@@ -238,7 +226,7 @@ export function GuardCard({ e, i }: { e: ElderStatus; i: number }) {
       </div>
       {e.active_alert && (
         <div className="eg-card-alert">
-          <ShieldAlert size={18} strokeWidth={2} />
+          <Emoji e="🚨" size={19} />
           <b>{e.active_alert.kind_name}</b>
           <span>
             {e.active_alert.status_name} · {when(e.active_alert.created_at)}
@@ -266,9 +254,7 @@ function Guarded({ list }: { list: ElderStatus[] }) {
   if (list.length === 0) {
     return (
       <div className="eg-blank">
-        <span className="eg-blank-ic">
-          <HeartHandshake size={30} strokeWidth={1.8} />
-        </span>
+        <Emoji e="👵" size={30} tile={56} color="#e5484d" />
         <b>还没有守护的老人</b>
         <p>
           家里老人在物业建了老人档案、签了授权书，并把您的手机号登记为家属，这里就能看到 TA 每天报没报平安、有没有呼救。
@@ -331,7 +317,7 @@ function ElderHomeSkeleton() {
         </span>
         {[96, 120].map((w) => (
           <span key={w} className="eg-row big">
-            <Sk w={26} h={26} r={6} />
+            <Sk w={44} h={44} r={14} />
             <span>
               <Sk w={w} h={21} r={8} />
               <Sk w="88%" h={16} style={{ marginTop: 4 }} />

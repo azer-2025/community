@@ -609,22 +609,16 @@ button.cm-help {
   font-size: 12px;
   color: var(--label2);
 }
-.cm-cats button span {
-  width: 42px;
-  height: 42px;
-  border-radius: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.cm-cats button .emo-tile {
   transition: transform 0.2s var(--ease-out);
 }
 .cm-cats button.on {
   color: var(--label);
   font-weight: 600;
 }
-.cm-cats button.on span {
+.cm-cats button.on .emo-tile {
   transform: scale(1.08);
-  box-shadow: inset 0 0 0 1.5px currentColor;
+  box-shadow: inset 0 0 0 1.5px var(--c);
 }
 .cm-sorts {
   position: sticky;
@@ -684,7 +678,6 @@ button.cm-help {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--label3);
 }
 .cm-shop-img img {
   width: 100%;
@@ -880,7 +873,6 @@ button.cm-help {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--label3);
 }
 .cm-gal-track {
   height: 100%;
@@ -1827,7 +1819,6 @@ button.cm-help {
   display: flex;
   flex-direction: column;
   align-items: center;
-  color: #e2a400;
 }
 .cm-points b {
   font-size: 20px;
@@ -2014,9 +2005,6 @@ button.cm-help {
   gap: 6px;
   font-size: 16px;
   font-weight: 650;
-}
-.cm-says h2 svg {
-  color: #9b51e0;
 }
 .cm-says h2 small {
   margin-left: auto;

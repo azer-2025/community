@@ -1,6 +1,6 @@
-import { Camera, ChevronRight, History as HistoryIcon } from 'lucide-react';
+import { Camera, ChevronRight } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { BASE, getRecords, timeText } from '../api';
 import { rise } from '../parts';
 
@@ -38,9 +38,7 @@ export default function History() {
           <HistorySkeleton />
         ) : data.items.length === 0 ? (
           <div className="wr-empty wr-in">
-            <span>
-              <HistoryIcon size={28} strokeWidth={1.6} />
-            </span>
+            <Emoji e="🗂️" size={32} tile={60} color="#fff" />
             <b>还没有记录</b>
             <p>写过的、翻译过的、润色过的都会留在这里，换手机登录也能看到。</p>
             <Link to={BASE} className="r-btn">

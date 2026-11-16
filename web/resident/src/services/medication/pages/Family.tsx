@@ -1,5 +1,4 @@
-import { Check, Lock, ShieldCheck } from 'lucide-react';
-import { ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
+import { Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
 import { getPeople, getViewers } from '../api';
 import { hueOf, initial, stagger } from '../look';
 import { usePatient } from '../patient';
@@ -43,7 +42,7 @@ export default function Family() {
       <div className="r-scroll md-scroll">
         {who && (
           <p className="md-for md-in" style={stagger(0)}>
-            <ShieldCheck size={16} strokeWidth={2} />
+            <Emoji e="🛡️" size={17} />
             {who.kind === 'authorized'
               ? `您登记在${who.name}的老人档案里，${who.name}签了授权书，所以您能看、能帮着加药。`
               : `您和${who.name}是同户家人，不用另外授权。`}
@@ -97,22 +96,22 @@ export default function Family() {
               <b>他们能做的</b>
               <ul>
                 <li>
-                  <Check size={16} strokeWidth={2.6} />
+                  <Emoji e="✅" size={17} />
                   看在吃的药、每天的提醒时间和吃没吃
                 </li>
                 <li>
-                  <Check size={16} strokeWidth={2.6} />
+                  <Emoji e="✅" size={17} />
                   帮着拍药盒加药、改提醒时间、停用
                 </li>
               </ul>
               <b>看不到的</b>
               <ul className="no">
                 <li>
-                  <Lock size={16} strokeWidth={2.2} />
+                  <Emoji e="🔒" size={17} />
                   别的户、没有授权的人都看不到
                 </li>
                 <li>
-                  <Lock size={16} strokeWidth={2.2} />
+                  <Emoji e="🔒" size={17} />
                   物业后台、值班也看不到用药
                 </li>
               </ul>

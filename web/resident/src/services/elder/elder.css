@@ -222,11 +222,7 @@
 .eg-self .eg-row {
   margin: var(--sp-3) 0 0;
 }
-.eg-row > svg:first-child {
-  color: var(--brand);
-  flex: none;
-}
-.eg-row span {
+.eg-row > span:not(.emo) {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -250,9 +246,6 @@
 }
 .eg-row.big small {
   font-size: 16px;
-}
-.eg-row.call > svg:first-child {
-  color: var(--eg-red);
 }
 .eg-row:active:not(.static) {
   background: var(--fill);
@@ -483,16 +476,6 @@
   color: var(--label3);
   line-height: 1.6;
 }
-.eg-blank-ic {
-  width: 56px;
-  height: 56px;
-  display: grid;
-  place-items: center;
-  border-radius: 18px;
-  background: var(--red-t);
-  color: var(--eg-red);
-  flex: none;
-}
 
 /* 老人详情 */
 .eg-hero {
@@ -538,8 +521,8 @@
   background: var(--card);
   min-width: 0;
 }
-.eg-tile svg {
-  color: var(--brand);
+.eg-tile .emo {
+  align-self: flex-start;
   margin-bottom: var(--sp-1);
 }
 .eg-tile small {
@@ -555,7 +538,7 @@
 .eg-tile b.bad {
   color: var(--label3);
 }
-.eg-tile span {
+.eg-tile > span:not(.emo) {
   font-size: var(--fs-small);
   color: var(--label3);
   overflow: hidden;
@@ -693,11 +676,9 @@
   place-items: center;
   border-radius: 18px;
   background: var(--fill);
-  color: var(--label2);
 }
 .eg-ah.live .eg-ah-ic {
-  background: var(--eg-red);
-  color: #fff;
+  background: color-mix(in srgb, var(--eg-red) 14%, #fff);
   animation: eg-dot-ic 1.6s infinite;
 }
 @keyframes eg-dot-ic {
@@ -710,7 +691,6 @@
 }
 .eg-ah.handled .eg-ah-ic {
   background: var(--green-t);
-  color: var(--green);
 }
 .eg-ah small {
   font-size: var(--fs-small);

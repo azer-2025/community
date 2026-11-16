@@ -1,7 +1,7 @@
-import { ChevronRight, Plus, Shield, ShieldCheck, ShieldOff, Sparkles, TriangleAlert, VideoOff } from 'lucide-react';
+import { ChevronRight, Plus, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { ago, BASE, type Device, getHome, type SecEvent, setArm, simulate } from '../api';
 import { DeviceIcon, LEVEL_TONE } from '../look';
 
@@ -141,7 +141,9 @@ export default function Home() {
       <NavBar title="家庭安防" right={<Link to={`${BASE}/devices`}>设备</Link>} />
       <div className="r-scroll sc-scroll">
         <section className={`sc-hero sc-in${armed ? ' armed' : ''}`}>
-          <span className="sc-hero-ic">{armed ? <ShieldCheck size={34} /> : <ShieldOff size={34} />}</span>
+          <span className="sc-hero-ic">
+            <Emoji e={armed ? '🛡️' : '🏠'} size={34} />
+          </span>
           <b>{armed ? '外出布防中' : '在家 · 已撤防'}</b>
           <small>
             {armed
@@ -160,7 +162,7 @@ export default function Home() {
 
         {data.pending > 0 && (
           <Link to={`${BASE}/events`} className={`r-card sc-alert sc-in${data.pending_danger ? ' danger' : ''}`}>
-            <TriangleAlert size={20} />
+            <Emoji e="⚠️" size={21} />
             <span>
               {data.pending} 条事件还没处理{data.pending_danger ? `，其中 ${data.pending_danger} 条紧急` : ''}
             </span>
@@ -188,7 +190,7 @@ export default function Home() {
           </div>
         ) : (
           <div className="r-card sc-empty sc-in">
-            <Shield size={36} strokeWidth={1.5} />
+            <Emoji e="🛡️" size={38} />
             <b>还没有绑定设备</b>
             <small>门口摄像头、燃气报警器、烟感、门磁，输入设备背面的编号就能绑上</small>
             <Button onClick={() => navigate(`${BASE}/devices?add=1`)}>绑定设备</Button>
@@ -212,7 +214,8 @@ export default function Home() {
         )}
 
         <p className="sc-privacy">
-          <VideoOff size={14} /> 视频不出家门：只收设备识别出的事件和一张截图，不看实时画面、不录像；截图保存 30 天。
+          <Emoji e="🔒" size={15} className="sc-privacy-ic" />{' '}
+          视频不出家门：只收设备识别出的事件和一张截图，不看实时画面、不录像；截图保存 30 天。
         </p>
       </div>
     </div>
@@ -239,7 +242,7 @@ function HomeSkeleton() {
       <div className="sc-devs">
         {['60%', '56%', '64%', '68%', '52%'].map((w) => (
           <div key={w} className="sc-dev">
-            <Sk w={44} h={44} r={12} />
+            <Sk w={44} h={44} r={14} />
             <Sk w={w} h={15} r={5} style={{ marginTop: 2 }} />
             <Sk w="70%" h={11} />
           </div>

@@ -1,7 +1,7 @@
-import { BellRing, Check, Mic, Send, Trash2 } from 'lucide-react';
+import { Check, Mic, Send, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Empty, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, Emoji, Empty, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { getHome, getReport, getSent, leaveMessage, MOOD_TONE, type Mood, timeText } from '../api';
 import { type Clip, canRecord, useRecorder } from '../voice';
 
@@ -73,7 +73,7 @@ function ReportCard({ elderId }: { elderId: number }) {
       </div>
       {r.alerts > 0 && (
         <p className="cp-alert">
-          <BellRing size={16} /> 这周提醒过您 {r.alerts} 次：连着几次聊天情绪低落或孤独，多打打电话、回家看看。
+          <Emoji e="🔔" size={17} /> 这周提醒过您 {r.alerts} 次：连着几次聊天情绪低落或孤独，多打打电话、回家看看。
         </p>
       )}
       {r.talks === 0 ? (
@@ -148,7 +148,7 @@ function Leave({ elderId, name, max }: { elderId: number; name: string; max: num
       />
       {clip ? (
         <div className="cp-clip">
-          <Mic size={18} /> 语音 {Math.round(clip.seconds)} 秒
+          <Emoji e="🎤" size={19} /> 语音 {Math.round(clip.seconds)} 秒
           <audio src={clipUrl} controls>
             <track kind="captions" />
           </audio>

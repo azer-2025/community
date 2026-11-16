@@ -1,8 +1,8 @@
-import { Building2, ChevronRight, ShieldCheck } from 'lucide-react';
+import { ChevronRight, ShieldCheck } from 'lucide-react';
 import { type CSSProperties, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, tokenStore } from '../../../api/client';
-import { Button, NavBar, useToast } from '../../../components';
+import { Button, Emoji, NavBar, useToast } from '../../../components';
 import { bind } from '../api';
 import { CodeField } from './CodeField';
 import { HousePicker, type Picked } from './HousePicker';
@@ -86,9 +86,7 @@ export default function Bind() {
       <NavBar title={adding ? '再添一套房' : '绑定房屋'} />
       <div className="r-scroll bd-scroll">
         <header className="bd-hero bd-in" style={delay(0)}>
-          <div className="bd-hero-ic">
-            <Building2 size={26} strokeWidth={2} />
-          </div>
+          <Emoji e="🏠" size={28} tile={52} color="#3370ff" />
           <h2>{adding ? '再添一套房' : '绑定您的房屋'}</h2>
           <p>和物业登记的信息对上，就能报修、收社区通知、用家里的各项服务</p>
         </header>

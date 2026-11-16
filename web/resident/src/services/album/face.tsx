@@ -1,4 +1,4 @@
-import { UserRound } from 'lucide-react';
+import { Emoji } from '../../components';
 import type { Person } from './api';
 
 /**
@@ -12,7 +12,7 @@ export function FaceAvatar({ person, size }: { person: Pick<Person, 'cover' | 'n
   if (!c) {
     return (
       <span className="album-face empty" style={{ width: size, height: size }}>
-        <UserRound size={size * 0.5} strokeWidth={1.6} />
+        <Emoji e="👤" size={Math.round(size * 0.46)} />
       </span>
     );
   }

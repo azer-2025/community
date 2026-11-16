@@ -1,16 +1,7 @@
-import {
-  BellRing,
-  CalendarClock,
-  ChevronRight,
-  ClipboardList,
-  Clock,
-  MapPin,
-  Store,
-  TicketPercent,
-} from 'lucide-react';
+import { ChevronRight, ClipboardList, Clock, MapPin } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import {
   dayWord,
   getInbox,
@@ -87,7 +78,7 @@ export default function Home() {
         {next && (
           <Link className="sh-live" to={`${BASE}/bookings`}>
             <span className="sh-live-no">
-              <CalendarClock size={20} />
+              <Emoji e="📅" size={24} />
             </span>
             <span className="sh-live-tx">
               <b>
@@ -101,7 +92,7 @@ export default function Home() {
         {usable > 0 && (
           <Link className="sh-live sh-live-cp" to={`${BASE}/coupons`}>
             <span className="sh-live-no">
-              <TicketPercent size={20} />
+              <Emoji e="🎟️" size={26} />
             </span>
             <span className="sh-live-tx">
               <b>我的券 · {usable} 张能用</b>
@@ -180,7 +171,7 @@ function ShopsSkeleton() {
     <Skeleton className="sh-list">
       {[0, 1, 2, 3].map((i) => (
         <div key={i} className="sh-shop">
-          <Sk w={52} h={52} r={12} />
+          <Sk w={52} h={52} r={17} />
           <span className="sh-shop-tx">
             <Sk w={['58%', '42%', '50%', '36%'][i]} h={17} r={6} style={{ margin: '3px 0' }} />
             <Sk w="46%" h={13} r={5} style={{ margin: '2px 0' }} />
@@ -197,9 +188,7 @@ function ShopCard({ shop }: { shop: Shop }) {
   const state = shop.paused ? '暂停营业' : shop.open_now ? '营业中' : '休息中';
   return (
     <Link className={`sh-shop${shop.open_now ? '' : ' off'}`} to={`${BASE}/store/${shop.id}`}>
-      <span className="sh-shop-ic" aria-hidden>
-        <Store size={24} strokeWidth={1.7} />
-      </span>
+      <Emoji e="🏪" size={28} tile={52} className="sh-shop-ic" />
       <span className="sh-shop-tx">
         <b>{shop.name}</b>
         <small>
@@ -244,9 +233,7 @@ function Subscribe() {
   };
   return (
     <div className="sh-sub">
-      <span className="sh-shop-ic" aria-hidden>
-        <BellRing size={22} strokeWidth={1.7} />
-      </span>
+      <Emoji e="🔔" size={28} tile={52} className="sh-shop-ic" />
       <span className="sh-sub-tx">
         <b>接收周边商户消息</b>
         <small>{error ? `没读出来：${error}` : '商家的上新、活动推给你，每户每周最多 2 条'}</small>

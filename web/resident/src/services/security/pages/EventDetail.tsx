@@ -1,7 +1,7 @@
-import { BellOff, BellRing, CircleCheck, ImageOff, Phone, Sparkles, Wrench } from 'lucide-react';
+import { CircleCheck, Phone, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { describeEvent, getEvent, markEvent, type SecEvent } from '../api';
 import { DeviceIcon, LEVEL_TONE } from '../look';
 
@@ -93,7 +93,7 @@ export default function EventDetail() {
             <img src={e.snapshot} alt={`${e.kind_name}的截图`} />
           ) : (
             <figcaption>
-              <ImageOff size={28} strokeWidth={1.6} />
+              <Emoji e="🖼️" size={30} />
               {e.snapshot_purged ? '截图已过 30 天保存期，删掉了' : '这条事件没有截图'}
             </figcaption>
           )}
@@ -123,13 +123,15 @@ export default function EventDetail() {
             </div>
           )}
           <div>
-            <dt>{e.notified ? <BellRing size={14} /> : <BellOff size={14} />} 推送</dt>
+            <dt>
+              <Emoji e={e.notified ? '🔔' : '🔕'} size={15} /> 推送
+            </dt>
             <dd>{e.notified ? `推给了家里 ${e.notified} 人` : '撤防中，只记录没推送'}</dd>
           </div>
           {e.ticket && (
             <div>
               <dt>
-                <Wrench size={14} /> 物业
+                <Emoji e="🔧" size={15} /> 物业
               </dt>
               <dd>
                 已建特急工单 {e.ticket.no} · {e.ticket.status_name}
@@ -155,7 +157,7 @@ export default function EventDetail() {
             {e.ai_note ? (
               <>
                 <b>
-                  <Sparkles size={16} /> AI 看图说明
+                  <Emoji e="✨" size={17} /> AI 看图说明
                 </b>
                 <p>{e.ai_note}</p>
                 <small>由 AI 看截图生成，仅供参考，以你实际看到的为准</small>
@@ -201,7 +203,7 @@ function DetailSkeleton() {
     <Skeleton className="r-scroll sc-scroll">
       <Sk w="auto" r={16} className="sc-sk-shot" />
       <section className="r-card sc-head">
-        <Sk w={46} h={46} r={12} />
+        <Sk w={46} h={46} r={15} />
         <span className="sc-ev-t">
           <Sk w="40%" h={17} r={6} style={{ margin: '2px 0' }} />
           <Sk w="72%" h={12} style={{ marginTop: 4 }} />

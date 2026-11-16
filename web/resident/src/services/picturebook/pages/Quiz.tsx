@@ -1,6 +1,6 @@
-import { CircleCheck, CircleX, PartyPopper } from 'lucide-react';
+import { CircleCheck, CircleX } from 'lucide-react';
 import { useState } from 'react';
-import { Button } from '../../../components';
+import { Button, Emoji } from '../../../components';
 import type { Question } from '../api';
 
 /**
@@ -32,7 +32,7 @@ export function Quiz({
   return (
     <div className="pb-quiz kd-rise">
       <h3>
-        <PartyPopper size={20} />
+        <Emoji e="🎉" size={22} />
         读完啦！考考你
       </h3>
       {shown && (

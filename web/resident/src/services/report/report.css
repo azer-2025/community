@@ -21,9 +21,8 @@
   color: var(--label3);
   line-height: 1.6;
 }
-.rp-note svg {
-  flex: none;
-  margin-top: 2px;
+.rp-note-ic {
+  margin-top: 1px;
 }
 
 /* 看谁的 */
@@ -91,16 +90,6 @@
 }
 .rp-row:active {
   background: var(--fill);
-}
-.rp-row-ic {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--r-m);
-  display: grid;
-  place-items: center;
-  background: var(--brand-t);
-  color: var(--brand);
 }
 .rp-row-tx {
   flex: 1;
@@ -272,9 +261,6 @@
   border-radius: var(--r-l);
   background: var(--red-t);
   color: var(--red);
-}
-.rp-urgent svg {
-  flex: none;
 }
 .rp-urgent b {
   display: block;

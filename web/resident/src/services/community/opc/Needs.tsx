@@ -1,18 +1,7 @@
-import {
-  ChevronRight,
-  ClipboardCheck,
-  HandHeart,
-  HandHelping,
-  type LucideIcon,
-  MessageCircle,
-  PackageCheck,
-  SearchCheck,
-  ShieldCheck,
-  Sparkles,
-} from 'lucide-react';
+import { ChevronRight, MessageCircle, ShieldCheck } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ErrorState, Sk, Skeleton, SkText } from '../../../components';
+import { Emoji, ErrorState, Sk, Skeleton, SkText } from '../../../components';
 import { ago, type Card, listPosts, type Meta } from '../api';
 import { listStudios, type Studio } from '../opc-api';
 import { Avatar, coverRatio, useEndReached, usePaged } from '../ui';
@@ -21,13 +10,13 @@ import { OPC } from './Pane';
 
 const ROOT = '/s/community';
 
-/** 需求分类的图标和颜色（分类名称以后端 rules/community.py 的 HELP_KINDS 为准，这里只管长相） */
-const KIND_LOOK: Record<string, { icon: LucideIcon; color: string }> = {
-  borrow: { icon: HandHelping, color: '#ff7a45' },
-  lost: { icon: SearchCheck, color: '#9b51e0' },
-  pickup: { icon: PackageCheck, color: '#14a3a3' },
-  errand: { icon: ClipboardCheck, color: '#20a35a' },
-  other: { icon: Sparkles, color: '#7a8699' },
+/** 需求分类的 emoji 和颜色（分类名称以后端 rules/community.py 的 HELP_KINDS 为准，这里只管长相） */
+const KIND_LOOK: Record<string, { emoji: string; color: string }> = {
+  borrow: { emoji: '🧰', color: '#ff7a45' },
+  lost: { emoji: '🔍', color: '#9b51e0' },
+  pickup: { emoji: '📦', color: '#14a3a3' },
+  errand: { emoji: '🏃', color: '#20a35a' },
+  other: { emoji: '✨', color: '#7a8699' },
 };
 export const kindLook = (k: string) => KIND_LOOK[k] ?? KIND_LOOK.other;
 
@@ -50,7 +39,7 @@ export function HelpPane({ meta, onAllPros }: { meta: Meta; onAllPros: () => voi
         </header>
         <div className="op-ask-kinds">
           {(Object.entries(meta.help_kinds) as [string, string][]).map(([k, label], i) => {
-            const { icon: Icon, color } = kindLook(k);
+            const { emoji, color } = kindLook(k);
             return (
               <button
                 key={k}
@@ -58,9 +47,7 @@ export function HelpPane({ meta, onAllPros }: { meta: Meta; onAllPros: () => voi
                 style={{ '--c': color, '--i': i } as CSSProperties}
                 onClick={() => nav(`${ROOT}/new?kind=help&help_kind=${k}`)}
               >
-                <span>
-                  <Icon size={22} strokeWidth={1.8} />
-                </span>
+                <Emoji e={emoji} size={26} tile={48} color={color} />
                 {label}
               </button>
             );
@@ -104,7 +91,7 @@ function Pros({ onAll }: { onAll: () => void }) {
       {error && <ErrorState message={error} onRetry={load} />}
       {!list && !error && <ProRows />}
       {list?.slice(0, PROS_SHOWN).map((s) => {
-        const { icon: Icon, color } = lookOf(s.field);
+        const { emoji, color } = lookOf(s.field);
         const meta = [s.done > 0 ? `帮过 ${s.done} 次` : '新来的', ...s.tags.slice(0, 3)];
         return (
           <button
@@ -119,7 +106,7 @@ function Pros({ onAll }: { onAll: () => void }) {
               <span className="op-near-name">
                 <b>{s.owner.nickname}</b>
                 <small>
-                  <Icon size={12} strokeWidth={2.2} />
+                  <Emoji e={emoji} size={13} />
                   {s.field_name} · {s.owner.where}
                 </small>
               </span>
@@ -205,9 +192,7 @@ function Needs({ meta }: { meta: Meta }) {
         {!items && !error && <NeedCardsSkeleton />}
         {items?.length === 0 && (
           <div className="op-needs-empty">
-            <span>
-              <HandHeart size={26} strokeWidth={1.7} />
-            </span>
+            <Emoji e="🤝" size={30} tile={56} color="#ff7a45" />
             <p>{status === 'open' ? '现在没有等人接的需求' : '还没有需求'}</p>
             <small>有事要办？点右下角「发需求」</small>
           </div>
@@ -232,7 +217,7 @@ const STATUS_CLASS: Record<string, string> = { open: 'open', taken: 'taken', sol
 
 /** 需求卡片：分类和时间一行、状态在右；标题、正文（有图放右边）；分隔线下发需求的人和「去接单」 */
 function NeedCard({ c, i, onOpen }: { c: Card; i: number; onOpen: () => void }) {
-  const { icon: Icon, color } = kindLook(c.help_kind);
+  const { emoji, color } = kindLook(c.help_kind);
   const open = c.status === 'open';
   return (
     <button
@@ -243,7 +228,7 @@ function NeedCard({ c, i, onOpen }: { c: Card; i: number; onOpen: () => void }) 
     >
       <div className="op-need-top">
         <span className="op-need-kind">
-          <Icon size={14} strokeWidth={2.2} />
+          <Emoji e={emoji} size={15} />
           {c.help_kind_name}
         </span>
         <span className="op-need-time">{ago(c.created_at)}</span>

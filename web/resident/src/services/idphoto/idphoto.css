@@ -62,14 +62,8 @@
 .ip-entry:active {
   transform: scale(0.97);
 }
-.ip-entry svg {
+.ip-entry-ic {
   margin-bottom: 6px;
-}
-.ip-entry.id svg {
-  color: var(--brand);
-}
-.ip-entry.pro svg {
-  color: #7a4fd6;
 }
 .ip-entry b {
   font-size: var(--fs-h2);

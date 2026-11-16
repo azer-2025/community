@@ -1,7 +1,7 @@
-import { CircleAlert, Minus, Plus, Sparkles } from 'lucide-react';
+import { Minus, Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import {
   addMed,
   BEDTIME,
@@ -173,7 +173,7 @@ function ConfirmForm({ s }: { s?: Scan }) {
         {s && (
           <div className="r-card md-ai">
             <b>
-              <Sparkles size={16} />
+              <Emoji e="✨" size={17} />
               {s.label} · 请对照药盒核对{s.source === 'chat' ? '，确认后才开始提醒' : ''}
             </b>
             {s.result.usage_text && (
@@ -188,7 +188,7 @@ function ConfirmForm({ s }: { s?: Scan }) {
         {hasClash && clash && (
           <div className="md-clash" role="alert">
             <h4>
-              <CircleAlert size={18} />
+              <Emoji e="⚠️" size={19} />
               {clash.advice}
             </h4>
             {clash.items.map((c) => (

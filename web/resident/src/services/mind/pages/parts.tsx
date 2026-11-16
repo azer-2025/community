@@ -1,5 +1,6 @@
-import { Phone, ShieldAlert, X } from 'lucide-react';
+import { Phone, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { Emoji } from '../../../components';
 import { BASE, type Hotline } from '../api';
 
 /** 援助热线卡片：点号码直接拨打。 */
@@ -35,7 +36,7 @@ export function SafetySheet({
         <button type="button" className="mi-sheet-x" onClick={onClose} aria-label="关闭">
           <X size={22} />
         </button>
-        <ShieldAlert size={40} className="mi-sheet-ic" />
+        <Emoji e="🤗" size={44} />
         <h2>你不是一个人</h2>
         <p>你现在的感受很重要。请马上拨打援助热线，那里有专业的人 24 小时陪你；有危险请立刻打 120 或 110。</p>
         <Hotlines list={hotlines} />

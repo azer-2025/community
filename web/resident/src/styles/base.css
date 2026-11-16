@@ -351,3 +351,22 @@ p {
     transform: none;
   }
 }
+
+/* 彩色 emoji 图标（components/Emoji.tsx，D-145）：裸 emoji 或放进浅色圆角方块 */
+.emo {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  font-size: var(--es, 22px);
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1;
+}
+.emo-tile {
+  width: var(--et);
+  height: var(--et);
+  border-radius: calc(var(--et) * 0.32);
+  background: color-mix(in srgb, var(--c, #8e8e93) 12%, #fff);
+}

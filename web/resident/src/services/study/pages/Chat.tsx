@@ -1,7 +1,7 @@
-import { ChevronDown, PartyPopper, SendHorizontal, Shapes, ThumbsUp } from 'lucide-react';
+import { ChevronDown, SendHorizontal, Shapes, ThumbsUp } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useToast } from '../../../components';
 import { chat, getQuestion, markMastered, type StudyQ, similar, type Turn } from '../api';
 import { isLocked, TimeLeft, useClock } from '../clock';
 
@@ -129,7 +129,7 @@ export default function Chat() {
 
         {solved && (
           <div className="r-card st-solved st-rise">
-            <PartyPopper size={28} />
+            <Emoji e="🎉" size={30} />
             <strong>这道题你自己做出来了！</strong>
             <p>趁热打铁，再练几道同类题吧。</p>
             {!more && (

@@ -229,15 +229,6 @@
 .lg-row:active {
   background: var(--fill);
 }
-.lg-ic {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  color: var(--hue);
-  background: color-mix(in srgb, var(--hue) 13%, #fff);
-}
 .lg-row-main {
   min-width: 0;
 }
@@ -376,9 +367,8 @@
   font-size: var(--fs-sub);
   line-height: 1.5;
 }
-.lg-ai svg {
-  flex: none;
-  margin-top: 3px;
+.lg-ai .emo {
+  margin-top: 1px;
 }
 
 /* 拍小票 */

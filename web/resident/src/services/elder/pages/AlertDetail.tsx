@@ -1,8 +1,8 @@
-import { Check, Footprints, PhoneCall, ShieldAlert, UserX } from 'lucide-react';
+import { Check, PhoneCall } from 'lucide-react';
 import { type CSSProperties, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
-import { ack, type AlertDetail as Detail, elderSafe, getAlert, tone, when, whenSec } from '../api';
+import { Button, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { type AlertKind, ack, type AlertDetail as Detail, elderSafe, getAlert, tone, when, whenSec } from '../api';
 
 /** 进行中的告警顶上倒计时：离升级值班还有几秒 */
 function Countdown({ a }: { a: Detail }) {
@@ -27,6 +27,9 @@ function Countdown({ a }: { a: Detail }) {
 }
 
 /** 告警详情骨架：头卡（图标方块、老人·房屋、类型+状态胶囊、时间来源）+ 五步进度（圆点 + 标题 + 说明）+ 处理记录标题 + 三条记录（时间 + 两三行内容） */
+/** 告警头卡的大图标：跌倒、呼救、没报平安 */
+const KIND_EMOJI: Record<AlertKind, string> = { fall: '🤕', sos: '🆘', no_checkin: '⏰' };
+
 function AlertDetailSkeleton() {
   return (
     <Skeleton>
@@ -124,13 +127,7 @@ export default function AlertDetail() {
           <>
             <section className={`eg-ah ${a.active ? 'live' : a.status}`}>
               <span className="eg-ah-ic">
-                {a.kind === 'fall' ? (
-                  <Footprints size={28} strokeWidth={1.8} />
-                ) : a.kind === 'sos' ? (
-                  <ShieldAlert size={28} strokeWidth={1.8} />
-                ) : (
-                  <UserX size={28} strokeWidth={1.8} />
-                )}
+                <Emoji e={KIND_EMOJI[a.kind]} size={30} />
               </span>
               <div>
                 <small>

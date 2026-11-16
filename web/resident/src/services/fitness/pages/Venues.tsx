@@ -1,6 +1,6 @@
-import { Clock, MapPin, Phone, Wallet } from 'lucide-react';
+import { Phone } from 'lucide-react';
 import { useState } from 'react';
-import { Empty, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { Emoji, Empty, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { distanceText, getOptions, getVenues } from '../api';
 
 /** 社区健身房、球馆：按种类筛选，近的在前。 */
@@ -23,15 +23,15 @@ export default function Venues() {
           </small>
         </header>
         <p className="ft-meta">
-          <MapPin size={15} />
+          <Emoji e="📍" size={16} />
           {v.address}
         </p>
         <p className="ft-meta">
-          <Clock size={15} />
+          <Emoji e="🕐" size={16} />
           {v.hours}
         </p>
         <p className="ft-meta">
-          <Wallet size={15} />
+          <Emoji e="💰" size={16} />
           {v.price}
         </p>
         {v.tags.length > 0 && (

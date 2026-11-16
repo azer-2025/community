@@ -1,7 +1,6 @@
-import { CalendarCheck, MapPin } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { type Booking, book, cancelBooking, dayText, getBookings, getMeta, getSlots } from '../api';
 
 const TONE = { booked: 'blue', cancelled: 'gray', done: 'green' } as const;
@@ -106,14 +105,14 @@ export default function Lawyer() {
           <p>
             每{meta.lawyer.weekdays.join('、')}下午坐班，一次约一个小时。
             <br />
-            <MapPin size={14} /> {meta.lawyer.place}
+            <Emoji e="📍" size={15} /> {meta.lawyer.place}
           </p>
         </section>
 
         {active ? (
           <section className="lg-card">
             <div className="lg-booked-big">
-              <CalendarCheck size={28} />
+              <Emoji e="📅" size={24} tile={44} color="var(--lg)" />
               <span>
                 <b>
                   {dayText(active.day)} 周{active.weekday} {active.slot}

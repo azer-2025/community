@@ -1,7 +1,7 @@
-import { Copy, Film, Link2Off, LoaderCircle, Send, Share2, Trash2 } from 'lucide-react';
+import { Copy, Link2Off, LoaderCircle, Send, Share2, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { deleteVideo, getVideo, shareVideo, unshareVideo, type Video } from '../api';
 import { monthDay, Sheet, usePoll } from '../sheet';
 import { MonthGrid, SkMonth } from '../timeline';
@@ -133,7 +133,7 @@ export default function VideoPage() {
               <video className="album-player" src={video.url} poster={video.cover ?? undefined} controls playsInline />
             ) : (
               <div className="album-player wait">
-                <Film size={40} strokeWidth={1.4} />
+                <Emoji e="🎞️" size={42} />
                 {waiting && <LoaderCircle className="album-spin" size={22} />}
                 <b>
                   {video.status === 'queued'

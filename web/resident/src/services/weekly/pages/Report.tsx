@@ -1,7 +1,7 @@
-import { BookHeart, BookOpen, Clock, MapPin, Mic, PenLine, Phone, Sparkles } from 'lucide-react';
+import { Clock, MapPin, Phone, Sparkles } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
-import { ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { getReport, type Org } from '../api';
 
 const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'];
@@ -68,19 +68,19 @@ export default function ReportPage() {
 
         <h3 className="r-sec-title">这周学了什么</h3>
         <div className="wk-cards">
-          <Card icon={<BookOpen size={18} />} title="成长伙伴" color="#3a6fd8">
+          <Card icon={<Emoji e="🎒" size={19} />} title="成长伙伴" color="#3a6fd8">
             <Stat n={d.study.questions} unit="道题" />
             <Stat n={d.study.solved} unit="道自己做出来" />
             {d.study.weak.length > 0 && <p>常错：{d.study.weak.join('、')}</p>}
             {d.study.explained.length > 0 && <p>讲了：{d.study.explained.join('、')}</p>}
           </Card>
-          <Card icon={<Mic size={18} />} title="口语陪练" color="#14a37f">
+          <Card icon={<Emoji e="🗣️" size={19} />} title="口语陪练" color="#14a37f">
             <Stat n={d.speaking.practices} unit="次练习" />
             <Stat n={d.speaking.avg ?? '—'} unit="平均分" />
             {d.speaking.scenes.length > 0 && <p>练了：{d.speaking.scenes.join('、')}</p>}
             {d.speaking.fix.length > 0 && <p>要记住：{d.speaking.fix.join('；')}</p>}
           </Card>
-          <Card icon={<PenLine size={18} />} title="作文批改" color="#d0631f">
+          <Card icon={<Emoji e="📝" size={19} />} title="作文批改" color="#d0631f">
             <Stat n={d.essay.count} unit="篇" />
             <Stat n={d.essay.avg ?? '—'} unit="平均分" />
             {d.essay.items.map((e) => (
@@ -89,7 +89,7 @@ export default function ReportPage() {
               </p>
             ))}
           </Card>
-          <Card icon={<BookHeart size={18} />} title="绘本伴读" color="#7c4ddb">
+          <Card icon={<Emoji e="📖" size={19} />} title="绘本伴读" color="#7c4ddb">
             <Stat n={d.picturebook.books} unit="本绘本" />
             <Stat n={d.picturebook.read} unit="本读完答了题" />
             {d.picturebook.quiz && <p>读后问题答对 {d.picturebook.quiz}</p>}
@@ -221,7 +221,7 @@ function ReportSkeleton() {
         <div className="wk-cards">
           {['#3a6fd8', '#14a37f', '#d0631f', '#7c4ddb'].map((c) => (
             <div key={c} className="wk-card">
-              <Sk w={84} h={17} style={{ background: `color-mix(in srgb, ${c} 16%, transparent)` }} />
+              <Sk w={84} h={19} style={{ background: `color-mix(in srgb, ${c} 16%, transparent)` }} />
               <Sk w={70} h={20} r={6} />
               <Sk w={96} h={20} r={6} />
               <Sk w="90%" h={13} />

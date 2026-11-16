@@ -1,31 +1,20 @@
-import {
-  Cake,
-  Camera,
-  GraduationCap,
-  HeartHandshake,
-  type LucideIcon,
-  Smartphone,
-  Sparkles,
-  SprayCan,
-  Stamp,
-  Star,
-  Wrench,
-} from 'lucide-react';
+import { Star } from 'lucide-react';
 import type { CSSProperties } from 'react';
+import { Emoji } from '../../../components';
 import type { Studio } from '../opc-api';
 import { Avatar } from '../ui';
 
-/** 手艺分类的图标、颜色和 emoji（emoji 用在浅色圆角方块里，技能培训页先用；分类名称以后端 rules/opc.py 的 FIELDS 为准，这里只管长相） */
-export const FIELD_LOOK: Record<string, { icon: LucideIcon; color: string; emoji: string }> = {
-  repair: { icon: Wrench, color: '#3370ff', emoji: '🔧' },
-  clean: { icon: SprayCan, color: '#14a3a3', emoji: '🧺' },
-  craft: { icon: Cake, color: '#e2a400', emoji: '🧁' },
-  edu: { icon: GraduationCap, color: '#20a35a', emoji: '✏️' },
-  media: { icon: Camera, color: '#9b51e0', emoji: '📸' },
-  tech: { icon: Smartphone, color: '#2d9cdb', emoji: '📱' },
-  care: { icon: HeartHandshake, color: '#ef6c9c', emoji: '🩺' },
-  consult: { icon: Stamp, color: '#ff7a45', emoji: '📋' },
-  other: { icon: Sparkles, color: '#7a8699', emoji: '✨' },
+/** 手艺分类的颜色和 emoji（emoji 裸用或放进浅色圆角方块；分类名称以后端 rules/opc.py 的 FIELDS 为准，这里只管长相） */
+export const FIELD_LOOK: Record<string, { color: string; emoji: string }> = {
+  repair: { color: '#3370ff', emoji: '🔧' },
+  clean: { color: '#14a3a3', emoji: '🧺' },
+  craft: { color: '#e2a400', emoji: '🧁' },
+  edu: { color: '#20a35a', emoji: '✏️' },
+  media: { color: '#9b51e0', emoji: '📸' },
+  tech: { color: '#2d9cdb', emoji: '📱' },
+  care: { color: '#ef6c9c', emoji: '🩺' },
+  consult: { color: '#ff7a45', emoji: '📋' },
+  other: { color: '#7a8699', emoji: '✨' },
 };
 export const lookOf = (field: string) => FIELD_LOOK[field] ?? FIELD_LOOK.other;
 export const tint = (color: string) => ({ '--c': color }) as CSSProperties;
@@ -42,7 +31,7 @@ export function PinnedMark() {
 
 /** 手艺人卡片：头像、招牌名（推荐的带小金标）、昵称和住哪、分类；简介、标签；分隔线下拿手的活和价钱，再一行帮过几次、有空的时间 */
 export function StudioCard({ s, i, onOpen }: { s: Studio; i: number; onOpen: () => void }) {
-  const { icon: Icon, color } = lookOf(s.field);
+  const { color, emoji } = lookOf(s.field);
   const top = s.services[0];
   return (
     <button
@@ -68,7 +57,7 @@ export function StudioCard({ s, i, onOpen }: { s: Studio; i: number; onOpen: () 
           </small>
         </div>
         <span className="op-studio-field">
-          <Icon size={13} strokeWidth={2.2} />
+          <Emoji e={emoji} size={14} />
           {s.field_name}
         </span>
       </div>

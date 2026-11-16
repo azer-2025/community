@@ -1,7 +1,7 @@
-import { ArrowUp, CalendarPlus, Lock, RotateCcw, UserRound } from 'lucide-react';
+import { ArrowUp, CalendarPlus, RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import {
   type AiMsg,
   ask,
@@ -152,7 +152,7 @@ export default function Ask() {
         <TopNote text={meta.page_disclaimer} />
         {!consent.agreed && (
           <p className="hl-unsaved">
-            <Lock size={14} />
+            <Emoji e="🔒" size={15} />
             您没有同意保存健康信息，这次问诊离开页面就不保留
           </p>
         )}
@@ -185,9 +185,7 @@ export default function Ask() {
         )}
         {handoff && !sending && (
           <div className="hl-handoff hl-pop">
-            <span className="hl-handoff-ic">
-              <UserRound size={20} />
-            </span>
+            <Emoji e="👨‍⚕️" size={19} tile={36} color="var(--hl-warn)" />
             <p>{handoff.text}</p>
             {handoff.doctor ? (
               <Button block loading={referring} disabled={referred} onClick={askDoctor}>

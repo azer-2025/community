@@ -1,27 +1,17 @@
-import {
-  ChevronRight,
-  Inbox,
-  LayoutGrid,
-  Megaphone,
-  Package,
-  RotateCcw,
-  Search,
-  Settings,
-  ShoppingBasket,
-  Wrench,
-} from 'lucide-react';
-import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { ChevronRight, LayoutGrid, RotateCcw, Search, Settings } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { getMenu, offKeys } from '../../api/menu';
+import { Emoji } from '../../components';
 import { type DemoHome, demoApi, LIFE_ACTIVE, type LifeOrder } from '../../demo/api';
 import { initial, type MenuState, pinnedServices, tone } from '../../demo/ui';
 import { getInbox, type InboxPage } from '../../services/inbox/api';
 
-/** 抽屉「通知」里的一行：要办的事放上面，点了直接去办 */
+/** 抽屉「通知」里的一行：要办的事放上面，点了直接去办；左边一个裸 emoji 表示是哪类事 */
 interface Notice {
   key: string;
-  icon: ReactNode;
+  emoji: string;
   title: string;
   sub: string;
   dot?: boolean;
@@ -71,7 +61,7 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
   if (inbox && 'items' in inbox && inbox.unread > 0)
     notices.push({
       key: 'inbox',
-      icon: <Inbox size={20} strokeWidth={1.7} />,
+      emoji: '📬',
       title: `${inbox.unread} 条未读消息`,
       sub: inbox.items.find((m) => !m.read)?.title ?? '点开看看',
       dot: true,
@@ -80,7 +70,7 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
   if (inbox && 'error' in inbox)
     notices.push({
       key: 'inbox-error',
-      icon: <Inbox size={20} strokeWidth={1.7} />,
+      emoji: '📬',
       title: '消息没读出来',
       sub: inbox.error,
     });
@@ -88,7 +78,7 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
     if (me.open_tickets > 0)
       notices.push({
         key: 'tickets',
-        icon: <Wrench size={20} strokeWidth={1.7} />,
+        emoji: '🔧',
         title: `${me.open_tickets} 张报修在处理`,
         sub: '看师傅进度',
         dot: true,
@@ -97,7 +87,7 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
     if (life && 'active' in life && life.active.length > 0)
       notices.push({
         key: 'life',
-        icon: <ShoppingBasket size={20} strokeWidth={1.7} />,
+        emoji: '🧹',
         title: `${life.active.length} 单上门服务进行中`,
         sub: `${life.active[0].service} · ${life.active[0].status_text}`,
         dot: true,
@@ -106,14 +96,14 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
     if (life && 'error' in life)
       notices.push({
         key: 'life-error',
-        icon: <ShoppingBasket size={20} strokeWidth={1.7} />,
+        emoji: '🧹',
         title: '上门服务订单没读出来',
         sub: life.error,
       });
     if (me.parcels.length > 0)
       notices.push({
         key: 'parcels',
-        icon: <Package size={20} strokeWidth={1.7} />,
+        emoji: '📦',
         title: `${me.parcels.length} 件快递到驿站`,
         sub: `${me.parcels[0].carrier} · 取件码 ${me.parcels[0].pickup_code}`,
         go: () => go('/demo/parcels'),
@@ -121,7 +111,7 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
     for (const n of me.notices)
       notices.push({
         key: `n${n.id}`,
-        icon: <Megaphone size={20} strokeWidth={1.7} />,
+        emoji: '📢',
         title: n.title,
         sub: n.kind === 'activity' ? '社区活动' : '社区通知',
       });
@@ -156,7 +146,7 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
         notices.length > 0 ? (
           notices.map((n) => (
             <button key={n.key} className="gd-dn" onClick={n.go} disabled={!n.go}>
-              <span className="gd-dn-i">{n.icon}</span>
+              <Emoji e={n.emoji} size={21} />
               <span className="gd-dn-t">
                 <b>{n.title}</b>
                 <small>{n.sub}</small>
@@ -171,7 +161,7 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
         // 通知还没读回来：和通知行同样的图标位、两行字
         [0, 1, 2].map((i) => (
           <div key={i} className="gd-dn" role="status" aria-label="加载中">
-            <i className="sk" style={{ width: 22, height: 22, borderRadius: 6, flex: 'none' }} />
+            <i className="sk" style={{ width: 21, height: 21, borderRadius: 6, flex: 'none' }} />
             <span className="gd-dn-t">
               <i className="sk" style={{ width: '64%', height: 14 }} />
               <i className="sk" style={{ width: '40%', height: 11, marginTop: 7 }} />

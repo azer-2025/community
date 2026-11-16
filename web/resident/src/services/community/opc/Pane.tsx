@@ -1,7 +1,7 @@
-import { ChevronRight, UserRoundPlus } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ErrorState, Sk, Skeleton, SkText } from '../../../components';
+import { Emoji, ErrorState, Sk, Skeleton, SkText } from '../../../components';
 import { getOpcMeta, listStudios, type OpcMeta, type Studio } from '../opc-api';
 import { Chips } from '../ui';
 import { StudioCard } from './look';
@@ -54,9 +54,7 @@ export function ProsPane() {
           className="op-pro-mine"
           onClick={() => nav(mine?.status === 'approved' ? `${OPC}/studio/${mine.id}` : `${OPC}/join`)}
         >
-          <span className="op-pro-mine-i">
-            <UserRoundPlus size={19} strokeWidth={2} />
-          </span>
+          <Emoji e="🏪" size={20} tile={36} color="#3370ff" />
           {opc ? (
             <span className="op-pro-mine-tx" key={mine?.status ?? 'none'}>
               <b>{mine ? '我的手艺主页' : '我也有手艺，开个主页'}</b>

@@ -1,6 +1,5 @@
-import { SearchX } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
-import { ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
+import { Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
 import { searchPhotos } from '../api';
 import { MonthGrid, SkMonth } from '../timeline';
 import { SearchBox } from './SearchBox';
@@ -67,7 +66,7 @@ export default function SearchPage() {
               <MonthGrid photos={result.items} />
             ) : (
               <div className="album-empty small">
-                <SearchX size={36} strokeWidth={1.5} />
+                <Emoji e="🔍" size={38} />
               </div>
             )}
             {result.total > result.items.length && (

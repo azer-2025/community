@@ -1,7 +1,7 @@
-import { CalendarDays, Check, Flag, Minus, NotebookPen, PackagePlus, Plus, Sparkles, X } from 'lucide-react';
+import { Check, Minus, PackagePlus, Plus, X } from 'lucide-react';
 import { type CSSProperties, Fragment, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { type Dose, dayText, doseText, getMed, type MedDetail, restock, setTimes, stopMed } from '../api';
 import { hueOf, MedIcon, stagger } from '../look';
 import { usePatient } from '../patient';
@@ -21,7 +21,7 @@ function MedSkeleton() {
   return (
     <Skeleton>
       <section className="md-dh md-sk-dh">
-        <Sk w={60} h={60} r={18} style={{ marginBottom: 6 }} />
+        <Sk w={60} h={60} r={19} style={{ marginBottom: 6 }} />
         <Sk w={170} h={23} r={7} style={{ margin: '3px 0' }} />
         <Sk w={90} h={15} r={5} style={{ margin: '3px 0' }} />
         <div className="md-tags">
@@ -31,12 +31,12 @@ function MedSkeleton() {
       </section>
       <section className="md-card md-kvs">
         <div>
-          <CalendarDays size={18} />
+          <Emoji e="📅" size={19} />
           <span>开始</span>
           <Sk w={70} h={17} r={6} style={{ marginTop: 3 }} />
         </div>
         <div>
-          <Flag size={18} />
+          <Emoji e="🏁" size={19} />
           <span>吃到</span>
           <Sk w={56} h={17} r={6} style={{ marginTop: 3 }} />
         </div>
@@ -316,12 +316,12 @@ export default function Detail() {
             </section>
             <section className="md-card md-kvs md-in" style={stagger(1)}>
               <div>
-                <CalendarDays size={18} />
+                <Emoji e="📅" size={19} />
                 <span>开始</span>
                 <b>{dayText(m.start_date)}</b>
               </div>
               <div>
-                <Flag size={18} />
+                <Emoji e="🏁" size={19} />
                 <span>吃到</span>
                 <b>{m.end_date ? `${dayText(m.end_date)}，之后不再提醒` : '一直吃'}</b>
               </div>
@@ -337,14 +337,14 @@ export default function Detail() {
               )}
               {m.note && (
                 <div>
-                  <NotebookPen size={18} />
+                  <Emoji e="📝" size={19} />
                   <span>备注</span>
                   <b>{m.note}</b>
                 </div>
               )}
               {m.from_scan && (
                 <div>
-                  <Sparkles size={18} />
+                  <Emoji e="✨" size={19} />
                   <span>来源</span>
                   <b>拍药盒认的或管家记下的，核对过</b>
                 </div>

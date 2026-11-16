@@ -1,7 +1,7 @@
-import { BookHeart, Minus, Plus, Wand2 } from 'lucide-react';
+import { Minus, Plus, Wand2 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, ErrorState, Sk, Skeleton, useLoad, useTitle, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, Sk, Skeleton, useLoad, useTitle, useToast } from '../../../components';
 import { isLocked } from '../../../kids/api';
 import { TimeLeft, useKidsClock } from '../../../kids/KidsClock';
 import { KidsSwitch } from '../../../kids/KidsSwitch';
@@ -40,9 +40,7 @@ export default function Home() {
     <div className="r-page pb-page-root">
       <div className="r-scroll">
         <div className="kd-kid-head">
-          <span className="pb-hello">
-            <BookHeart size={30} strokeWidth={1.8} />
-          </span>
+          <Emoji e="📖" size={34} tile={64} color="#7c4ddb" />
           <h2>{data.nickname}，想听一个什么故事？</h2>
           <p>选主题和主角，AI 给你写一本带插图的绘本</p>
           <TimeLeft />
@@ -145,9 +143,7 @@ function HomeSkeleton() {
     <div className="r-page pb-page-root">
       <div className="r-scroll">
         <div className="kd-kid-head">
-          <span className="pb-hello">
-            <BookHeart size={30} strokeWidth={1.8} />
-          </span>
+          <Emoji e="📖" size={34} tile={64} color="#7c4ddb" />
           <Skeleton className="pb-sk-hello">
             <Sk w="72%" h={21} r={6} />
           </Skeleton>

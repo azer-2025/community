@@ -407,14 +407,7 @@ button.wr-card:active {
   background: var(--wr-soft);
   text-align: center;
 }
-.wr-empty > span {
-  display: grid;
-  place-items: center;
-  width: 60px;
-  height: 60px;
-  border-radius: 20px;
-  background: #fff;
-  color: var(--wr-c1);
+.wr-empty > .emo {
   margin-bottom: var(--sp-1);
 }
 .wr-empty b {

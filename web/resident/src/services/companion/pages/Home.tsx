@@ -1,7 +1,7 @@
-import { ChevronRight, HeartHandshake, Mail, MessageCircle, Music, Newspaper } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { BASE, getHome, MOOD_TONE } from '../api';
 
 const FOOT = '陪伴聊天由 AI 生成，聊的内容只有您自己看得到；家里人只看到情绪好不好。';
@@ -50,7 +50,7 @@ export default function Home() {
                 <div className="cp-list">
                   {data.elders.map((e) => (
                     <Link key={e.id} to={`${BASE}/family?e=${e.id}`} className="cp-row">
-                      <HeartHandshake size={22} />
+                      <Emoji e="👵" size={24} tile={44} color="#e8833a" />
                       <span>
                         <b>{e.name}</b>
                         <small>{e.kind === 'household' ? '同户家人' : '授权家属'} · 情绪周报、给老人留言</small>
@@ -74,20 +74,20 @@ function Tiles({ unplayed }: { unplayed: number }) {
   return (
     <div className="cp-tiles">
       <Link to={`${BASE}/chat`} className="cp-tile big" style={{ '--c': '#e8833a' } as CSSProperties}>
-        <MessageCircle size={40} strokeWidth={1.8} />
+        <Emoji e="💬" size={34} tile={64} color="#e8833a" />
         <b>陪我聊天</b>
         <small>按住说话，说什么都行</small>
       </Link>
       <Link to={`${BASE}/paper`} className="cp-tile" style={{ '--c': '#3370ff' } as CSSProperties}>
-        <Newspaper size={34} strokeWidth={1.8} />
+        <Emoji e="📰" size={30} tile={56} color="#3370ff" />
         <b>读报</b>
       </Link>
       <Link to={`${BASE}/operas`} className="cp-tile" style={{ '--c': '#c2255c' } as CSSProperties}>
-        <Music size={34} strokeWidth={1.8} />
+        <Emoji e="🎭" size={30} tile={56} color="#c2255c" />
         <b>听戏</b>
       </Link>
       <Link to={`${BASE}/messages`} className="cp-tile wide" style={{ '--c': '#2f9e44' } as CSSProperties}>
-        <Mail size={34} strokeWidth={1.8} />
+        <Emoji e="💌" size={30} tile={56} color="#2f9e44" />
         <b>子女留言</b>
         {unplayed > 0 && <em className="cp-badge">{unplayed} 条没听</em>}
       </Link>
@@ -115,7 +115,7 @@ function HomeSkeleton() {
         </h3>
         <div className="cp-list">
           <div className="cp-row">
-            <Sk w={22} h={22} r={6} />
+            <Sk w={44} h={44} r={14} />
             <span>
               <SkText widths={['30%', '78%']} size={17} gap={8} />
             </span>

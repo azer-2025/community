@@ -44,7 +44,7 @@ function OrderSkeleton() {
   return (
     <Skeleton>
       <div className="r-card lf-hero">
-        <Sk w={52} h={52} r={12} />
+        <Sk w={52} h={52} r={17} />
         <span className="lf-t">
           <span className="lf-sk-row">
             <Sk w={84} h={17} r={6} />

@@ -1,7 +1,7 @@
-import { Check, ExternalLink, FileText, MapPin, NotebookPen, Phone, ShieldAlert } from 'lucide-react';
+import { Check, ExternalLink, FileText, NotebookPen, Phone } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import {
   type Application,
   BASE,
@@ -154,7 +154,7 @@ function Body({
         </details>
         {r === '符合' && (
           <p className="po-warn">
-            <ShieldAlert size={16} />
+            <Emoji e="⚠️" size={17} />
             原文可能还有没法自动比对的条件，请对照上面的原文，能不能领以窗口审核为准。
           </p>
         )}
@@ -173,7 +173,7 @@ function Body({
                   </a>
                 ) : (
                   <small>
-                    <MapPin size={13} /> {c.address}
+                    <Emoji e="📍" size={14} /> {c.address}
                   </small>
                 ))}
               {c.phone && <small className="po-ch-ph">电话 {c.phone}</small>}

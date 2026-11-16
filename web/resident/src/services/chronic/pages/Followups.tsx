@@ -1,6 +1,6 @@
-import { CalendarClock, ChevronRight, Stethoscope } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
+import { Emoji, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
 import { BASE, dayText, getFollowups } from '../api';
 import { usePatient } from '../patient';
 
@@ -19,7 +19,7 @@ export default function Followups() {
           <FollowupsSkeleton />
         ) : rows.length === 0 ? (
           <Empty>
-            <Stethoscope size={32} strokeWidth={1.6} />
+            <Emoji e="👨‍⚕️" size={34} />
             <p>还没有随访记录</p>
             <small>签约家庭医生后，每次随访的情况和嘱咐会出现在这里</small>
           </Empty>
@@ -27,7 +27,7 @@ export default function Followups() {
           <>
             {next && (
               <div className="r-card cr-next">
-                <CalendarClock size={20} />
+                <Emoji e="📅" size={21} />
                 下次随访大约在 <b>{dayText(next)}</b>
               </div>
             )}
@@ -35,9 +35,7 @@ export default function Followups() {
               {rows.map((f) => (
                 <li key={f.id}>
                   <Link to={`${BASE}/followups/${f.id}${qs}`} className="cr-row">
-                    <i className="cr-row-ic">
-                      <Stethoscope size={20} />
-                    </i>
+                    <Emoji e="👨‍⚕️" size={21} tile={40} color="#3370ff" />
                     <div className="cr-row-tx">
                       <b>
                         {dayText(f.visited_on)} · {f.doctor}医生 <Pill tone="blue">{f.way_name}</Pill>
@@ -61,13 +59,13 @@ function FollowupsSkeleton() {
   return (
     <Skeleton>
       <div className="r-card cr-next">
-        <Sk w={20} h={20} r={6} />
+        <Sk w={21} h={21} r={6} />
         <Sk w="56%" h={15} />
       </div>
       <ul className="cr-fu">
         {['82%', '64%', '76%'].map((w) => (
           <li key={w} className="cr-row">
-            <Sk w={40} h={40} r={12} />
+            <Sk w={40} h={40} r={13} />
             <div className="cr-row-tx">
               <span className="cr-sk-line">
                 <Sk w="54%" h={19} />

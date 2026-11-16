@@ -1,7 +1,6 @@
-import { CircleCheck, CircleX, Clock3 } from 'lucide-react';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { PaySheet } from '../../../pay/PaySheet';
 import { getPayment, money, when } from '../api';
 
@@ -10,7 +9,7 @@ function ReceiptSkeleton() {
   return (
     <Skeleton className="r-scroll bl-scroll">
       <div className="bl-done">
-        <Sk w={44} h={44} />
+        <Sk w={46} h={46} />
         <Sk w={84} h={19} style={{ marginTop: 4 }} />
         <Sk w={110} h={13} style={{ marginTop: 4 }} />
       </div>
@@ -87,7 +86,7 @@ export default function Receipt() {
         <NavBar title="缴费单" />
         <div className="r-scroll">
           <div className="r-card bl-wait bl-in">
-            {p.status === 'unpaid' ? <Clock3 size={40} strokeWidth={1.6} /> : <CircleX size={40} strokeWidth={1.6} />}
+            <Emoji e={p.status === 'unpaid' ? '⏳' : '❌'} size={42} />
             <b>{p.status === 'unpaid' ? '这笔还没付' : '这笔没付成'}</b>
             <p>
               ¥{money(p.amount_fen)} · {p.items.length} 笔账单
@@ -125,7 +124,7 @@ export default function Receipt() {
       <NavBar title="电子收据" />
       <div className="r-scroll bl-scroll">
         <div className="bl-done bl-in">
-          <CircleCheck size={44} strokeWidth={1.8} />
+          <Emoji e="✅" size={46} />
           <b>缴费成功</b>
           <small>{when(p.paid_at)}</small>
         </div>

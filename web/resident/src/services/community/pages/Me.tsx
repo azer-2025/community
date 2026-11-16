@@ -1,7 +1,7 @@
-import { Award, Pencil } from 'lucide-react';
+import { Pencil } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useToast } from '../../../components';
 import { yuan } from '../../../pay/api';
 import {
   type BillOrder,
@@ -81,7 +81,7 @@ function Profile({ me, onEdit }: { me: MeT; onEdit: () => void }) {
         </p>
       </div>
       <div className="cm-points">
-        <Award size={18} />
+        <Emoji e="🏅" size={20} />
         <b>{me.points}</b>
         <small>社区积分</small>
       </div>
@@ -242,7 +242,7 @@ function MeSkeleton() {
           <SkText widths={['100%', '30%']} size={12} gap={6} />
         </div>
         <div className="cm-points" style={{ gap: 5 }}>
-          <Sk w={18} h={18} />
+          <Sk w={20} h={20} />
           <Sk w={30} h={18} r={6} />
           <Sk w={44} h={10} />
         </div>

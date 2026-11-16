@@ -159,7 +159,7 @@ function Rows({ n }: { n: number }) {
       {Array.from({ length: n }, (_, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位行，顺序不变
         <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 14, height: 58 }}>
-          <B w={34} h={34} r={10} />
+          <B w={34} h={34} r={11} />
           <B w={i % 2 ? 64 : 80} h={16} />
         </div>
       ))}

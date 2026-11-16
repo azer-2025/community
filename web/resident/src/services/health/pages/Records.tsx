@@ -1,7 +1,7 @@
-import { ShieldCheck, ShieldOff, Trash2, UserRound } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Empty, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, Emoji, Empty, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import {
   agree,
   BASE,
@@ -28,7 +28,7 @@ function daysLeft(expires: string) {
   return Math.max(0, Math.round((new Date(y, m - 1, d).getTime() - today.getTime()) / 86400000));
 }
 
-/** 记录还没回来：保存开关卡（盾牌图标、开没开、两行说明、按钮）、家庭医生卡（图标、签约医生、三行说明）、「保存的问诊」两张记录卡（标题、日期、摘要/给医生看/删除） */
+/** 记录还没回来：保存开关卡（锁图标、开没开、两行说明、按钮）、家庭医生卡（图标、签约医生、三行说明）、「保存的问诊」两张记录卡（标题、日期、摘要/给医生看/删除） */
 function RecordsSkeleton() {
   return (
     <Skeleton className="r-scroll hl-scroll">
@@ -41,9 +41,7 @@ function RecordsSkeleton() {
         <Sk w="100%" h={50} r={12} />
       </section>
       <section className="r-card hl-family">
-        <span className="hl-tile-ic blue">
-          <UserRound size={20} />
-        </span>
+        <Emoji e="👨‍⚕️" size={21} tile={40} color="var(--brand)" />
         <div style={{ flex: 1 }}>
           <Sk w={150} h={17} r={6} style={{ margin: '3px 0 10px' }} />
           <SkText widths={['96%', '90%', '20%']} size={13} gap={8} />
@@ -101,7 +99,12 @@ export default function Records() {
       <NavBar title="问诊记录与设置" />
       <div className="r-scroll hl-scroll">
         <section className={`r-card hl-consent hl-in ${consent.agreed ? 'on' : ''}`} style={stagger(0)}>
-          <span className="hl-consent-ic">{consent.agreed ? <ShieldCheck size={22} /> : <ShieldOff size={22} />}</span>
+          <Emoji
+            e={consent.agreed ? '🔒' : '🔓'}
+            size={21}
+            tile={40}
+            color={consent.agreed ? 'var(--hl-ok)' : undefined}
+          />
           <div>
             <b>{consent.agreed ? '已开启保存问诊记录' : '没有开启保存'}</b>
             <p>
@@ -140,9 +143,7 @@ export default function Records() {
         </section>
 
         <section className="r-card hl-family hl-in" style={stagger(1)}>
-          <span className="hl-tile-ic blue">
-            <UserRound size={20} />
-          </span>
+          <Emoji e="👨‍⚕️" size={21} tile={40} color="var(--brand)" />
           <div>
             <b>{family.doctor ? `签约家庭医生 · ${family.doctor.name}` : '还没有签约家庭医生'}</b>
             <p>

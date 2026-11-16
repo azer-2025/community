@@ -1,16 +1,7 @@
-import {
-  BookMarked,
-  CalendarClock,
-  ChevronRight,
-  Clock3,
-  FileText,
-  MoonStar,
-  ShieldAlert,
-  SlidersHorizontal,
-} from 'lucide-react';
+import { CalendarClock, ChevronRight, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { getOverview, type Overview, openToday, saveSettings, settingsCode } from '../api';
 
 const time = (iso: string) => {
@@ -82,7 +73,7 @@ export default function ChildView() {
         )}
 
         <h3 className="r-sec-title">
-          <Clock3 size={15} /> 最近 14 天 · 共 {total} 分钟
+          <Emoji e="⏱️" size={16} /> 最近 14 天 · 共 {total} 分钟
         </h3>
         <div className="r-card st-bars" role="img" aria-label="最近 14 天每天用了多少分钟">
           {o.days.map((d, i) => (
@@ -96,7 +87,7 @@ export default function ChildView() {
         {o.reports.length > 0 && (
           <>
             <h3 className="r-sec-title">
-              <FileText size={15} /> 学习周报
+              <Emoji e="📄" size={16} /> 学习周报
             </h3>
             <div className="st-list">
               {o.reports.slice(0, 4).map((r) => (
@@ -118,7 +109,7 @@ export default function ChildView() {
         )}
 
         <h3 className="r-sec-title">
-          <BookMarked size={15} /> 错题本
+          <Emoji e="📕" size={16} /> 错题本
         </h3>
         {o.wrong.length === 0 ? (
           <p className="st-empty">还没有错题。</p>
@@ -168,7 +159,7 @@ export default function ChildView() {
         )}
 
         <h3 className="r-sec-title">
-          <ShieldAlert size={15} /> 内容安全
+          <Emoji e="🛡️" size={16} /> 内容安全
         </h3>
         <div className="r-card st-blocks">
           {o.blocks.count === 0 ? (
@@ -300,7 +291,7 @@ function Settings({ o, onDone }: { o: Overview; onDone: () => void }) {
         end < hi,
       )}
       <p className="st-hint">
-        <MoonStar size={14} /> {s.quiet[0]} 到第二天 {s.quiet[1]} 一律不能用。
+        <Emoji e="🌙" size={15} /> {s.quiet[0]} 到第二天 {s.quiet[1]} 一律不能用。
       </p>
       {field}
       <Button block onClick={save} loading={busy} disabled={!ready}>
@@ -402,7 +393,7 @@ function ChildViewSkeleton() {
           </div>
         </div>
         <h3 className="r-sec-title">
-          <BookMarked size={15} /> 错题本
+          <Emoji e="📕" size={16} /> 错题本
         </h3>
         <div className="r-card st-wrong-sum">
           {['38%', '30%', '44%'].map((w) => (

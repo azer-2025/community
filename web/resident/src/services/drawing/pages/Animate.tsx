@@ -1,12 +1,12 @@
-import { Check, Sparkles, Wand2, Wind } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { createWork, getMeta } from '../api';
 import { PhotoPick, SubmitBar, usePhoto } from '../parts';
 
-/** 每种动法一个图标（动法本身写在 agents/drawing/animate-motions.toml） */
-const ICONS: Record<string, typeof Sparkles> = { alive: Sparkles, breeze: Wind, magic: Wand2 };
+/** 每种动法一个 emoji（动法本身写在 agents/drawing/animate-motions.toml） */
+const EMOJI: Record<string, string> = { alive: '✨', breeze: '🍃', magic: '🪄' };
 
 /**
  * 画作变动画（B3-32）：拍一张孩子的画，选一种动法 → 万相图生视频出 5 秒小动画，算 2 次。
@@ -68,7 +68,6 @@ export default function Animate() {
       ) : (
         <div className="dr-motions">
           {meta.motions.map((m, i) => {
-            const Icon = ICONS[m.key] ?? Sparkles;
             const on = m.key === motion.key;
             return (
               <button
@@ -78,9 +77,7 @@ export default function Animate() {
                 style={{ '--i': i } as CSSProperties}
                 onClick={() => setChosen(m.key)}
               >
-                <span className="dr-motion-ic">
-                  <Icon size={22} strokeWidth={1.8} />
-                </span>
+                <Emoji e={EMOJI[m.key] ?? '✨'} size={24} tile={44} color="#6e45d8" />
                 <span className="dr-motion-txt">
                   <b>{m.name}</b>
                   <small>{m.hint}</small>
@@ -120,7 +117,7 @@ function MotionsSkeleton() {
         [36, 110],
       ].map(([a, b]) => (
         <div key={b} className="dr-motion">
-          <Sk w={44} h={44} r={12} className="dr-sk-purple" />
+          <Sk w={44} h={44} r={14} className="dr-sk-purple" />
           <span className="dr-motion-txt dr-sk-sum">
             <Sk w={a} h={17} />
             <Sk w={b} h={13} />

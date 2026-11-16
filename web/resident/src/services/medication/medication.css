@@ -83,9 +83,8 @@
   font-size: var(--fs-sub);
   line-height: 1.5;
 }
-.md-for svg {
-  flex: none;
-  margin-top: 3px;
+.md-for .emo {
+  margin-top: 2px;
 }
 .md-warn-line {
   margin: var(--sp-3) var(--sp-4) 0;
@@ -102,16 +101,7 @@
   color: var(--label3);
 }
 
-/* 药的小方块图标、头像 */
-.md-ic {
-  flex: none;
-  display: grid;
-  place-items: center;
-  border-radius: 30%;
-  color: var(--hue);
-  background: color-mix(in srgb, var(--hue) 13%, #fff);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 10%, transparent);
-}
+/* 头像 */
 .md-av {
   flex: none;
   width: 24px;
@@ -141,15 +131,8 @@
   gap: var(--sp-3);
 }
 .md-agree-ic {
-  width: 60px;
-  height: 60px;
+  display: flex;
   margin: 0 auto var(--sp-1);
-  border-radius: 20px;
-  display: grid;
-  place-items: center;
-  color: #fff;
-  background: var(--md-grad);
-  box-shadow: 0 10px 24px rgba(51, 112, 255, 0.32);
 }
 .md-agree h2 {
   font-size: 22px;
@@ -623,13 +606,6 @@
   gap: 6px;
 }
 .md-blank-ic {
-  width: 56px;
-  height: 56px;
-  border-radius: 18px;
-  display: grid;
-  place-items: center;
-  color: var(--brand);
-  background: #fff;
   box-shadow: var(--md-shadow);
   margin-bottom: 4px;
 }
@@ -808,10 +784,8 @@
   align-items: flex-start;
   gap: 10px;
 }
-.md-kvs > div > svg {
-  flex: none;
-  color: var(--label3);
-  margin-top: 2px;
+.md-kvs > div > .emo {
+  margin-top: 1px;
 }
 .md-kvs span {
   flex: none;
@@ -825,7 +799,7 @@
   line-height: 1.45;
 }
 .md-course-l {
-  margin: -4px 0 0 28px;
+  margin: -4px 0 0 29px;
 }
 .md-week {
   display: grid;
@@ -1007,13 +981,8 @@
   gap: 8px;
   align-items: flex-start;
 }
-.md-can li svg {
-  flex: none;
-  margin-top: 3px;
-  color: var(--md-ok);
-}
-.md-can ul.no li svg {
-  color: var(--label3);
+.md-can li .emo {
+  margin-top: 2px;
 }
 
 /* 拍药盒 */
@@ -1332,24 +1301,8 @@
   background: var(--md-bad-t);
 }
 .md-alert.miss b,
-.md-alert.miss .md-alert-ic {
-  color: var(--md-bad);
-}
 .md-alert.refill {
   background: #fff6eb;
-}
-.md-alert.refill .md-alert-ic {
-  color: #d9730d;
-}
-.md-alert-ic {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.75);
-  color: var(--brand);
 }
 
 /* 首页底部「电话提醒」入口 */
@@ -1368,9 +1321,6 @@
 .md-voice-entry:active {
   transform: scale(0.98);
 }
-.md-voice-entry .md-alert-ic {
-  background: #fff;
-}
 
 /* 电话提醒页（A5-37） */
 .md-voice-hero {
@@ -1381,14 +1331,6 @@
   color: #fff;
   text-align: center;
   box-shadow: 0 14px 30px -14px rgba(51, 112, 255, 0.6);
-}
-.md-voice-ic {
-  display: inline-grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.18);
 }
 .md-voice-hero small {
   display: block;

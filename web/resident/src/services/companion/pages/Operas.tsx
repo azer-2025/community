@@ -1,6 +1,6 @@
-import { ExternalLink, Music } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { useState } from 'react';
-import { Empty, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { Emoji, Empty, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { getOperas } from '../api';
 
 /** 听戏：按剧种挑一段，点开到外部网站收听（平台上不放有版权的音频）。 */
@@ -31,9 +31,7 @@ export default function Operas() {
             <div className="cp-list">
               {list.map((o) => (
                 <a key={o.id} className="cp-opera" href={o.link} target="_blank" rel="noreferrer">
-                  <span className="cp-opera-ic">
-                    <Music size={22} />
-                  </span>
+                  <Emoji e="🎭" size={24} tile={44} color="#c2255c" />
                   <span>
                     <b>{o.title}</b>
                     <small>
@@ -66,7 +64,7 @@ function OperasSkeleton() {
         {['46%', '38%', '52%', '42%', '48%', '36%'].map((w, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位块
           <div key={i} className="cp-opera">
-            <Sk w={44} h={44} r={12} />
+            <Sk w={44} h={44} r={14} />
             <span>
               <Sk w={w} h={20} style={{ margin: '3px 0' }} />
               <SkText widths={['92%', '60%']} size={15} gap={8} style={{ marginTop: 6 }} />

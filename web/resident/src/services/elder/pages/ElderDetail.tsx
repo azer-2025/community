@@ -1,7 +1,7 @@
-import { CalendarOff, ChevronRight, Clock3, Cpu, Smartphone, Users } from 'lucide-react';
+import { ChevronRight, Smartphone } from 'lucide-react';
 import { type CSSProperties, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { BASE, CHECKIN_TEXT, dayText, demoAsElder, getElder, getHome, tone, when } from '../api';
 
 /** 老人详情骨架：报平安状态大卡（关系·年龄·房屋、状态大字、一行说明）+ 设备/报平安时间两格 + 外出暂停、登记家属两行 + 告警记录标题 + 三条告警 */
@@ -16,7 +16,7 @@ function ElderDetailSkeleton() {
       <div className="eg-grid">
         {[64, 80].map((w) => (
           <div key={w} className="eg-tile">
-            <Sk w={20} h={20} r={6} style={{ marginBottom: 4 }} />
+            <Sk w={22} h={22} r={6} style={{ marginBottom: 4 }} />
             <Sk w={w} h={13} />
             <Sk w={56} h={22} r={8} style={{ margin: '3px 0' }} />
             <Sk w="80%" h={13} />
@@ -25,7 +25,7 @@ function ElderDetailSkeleton() {
       </div>
       {[130, 90].map((w) => (
         <div key={w} className="eg-row static">
-          <Sk w={22} h={22} r={6} />
+          <Sk w={40} h={40} r={13} />
           <span>
             <Sk w={w} h={17} />
             <SkText widths={['92%', '30%']} size={15} gap={7} style={{ marginTop: 4 }} />
@@ -113,7 +113,7 @@ export default function ElderDetail() {
 
             <div className="eg-grid">
               <div className="eg-tile">
-                <Cpu size={20} strokeWidth={1.8} />
+                <Emoji e="📟" size={22} />
                 <small>呼救设备</small>
                 <b className={e.device?.online ? 'ok' : 'bad'}>
                   {e.device ? (e.device.online ? '在线' : '离线') : '没装'}
@@ -125,7 +125,7 @@ export default function ElderDetail() {
                 </span>
               </div>
               <div className="eg-tile">
-                <Clock3 size={20} strokeWidth={1.8} />
+                <Emoji e="⏰" size={22} />
                 <small>报平安时间</small>
                 <b>{e.checkin_time}</b>
                 <span>{e.last_checkin ? `上次 ${dayText(e.last_checkin)}` : '还没报过'}</span>
@@ -133,7 +133,7 @@ export default function ElderDetail() {
             </div>
 
             <Link to={`${BASE}/elder/${e.id}/away`} className="eg-row">
-              <CalendarOff size={22} strokeWidth={1.8} />
+              <Emoji e="🧳" size={21} tile={40} color="#3370ff" />
               <span>
                 <b>{e.away ? '外出暂停报平安' : '帮老人设外出暂停'}</b>
                 <small>
@@ -143,7 +143,7 @@ export default function ElderDetail() {
               <ChevronRight size={20} className="eg-chev" />
             </Link>
             <div className="eg-row static">
-              <Users size={22} strokeWidth={1.8} />
+              <Emoji e="👨‍👩‍👧" size={21} tile={40} color="#3370ff" />
               <span>
                 <b>登记的家属</b>
                 <small>{e.contacts.map((c) => `${c.relation} ${c.name}`).join('、')} · 呼救时按这个顺序通知</small>

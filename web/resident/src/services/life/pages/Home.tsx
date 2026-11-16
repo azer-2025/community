@@ -1,7 +1,7 @@
-import { ArrowDownUp, ChevronRight, ClipboardList, Gift, Scale, ShieldCheck } from 'lucide-react';
+import { ArrowDownUp, ChevronRight, ClipboardList, Gift } from 'lucide-react';
 import { type CSSProperties, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import {
   ACTIVE,
   type Benefits,
@@ -52,7 +52,7 @@ export default function Home() {
       />
       <div className="r-scroll">
         <div className="lf-trust">
-          <ShieldCheck size={20} />
+          <Emoji e="🛡️" size={22} />
           <span>
             <b>平台统一价 · 服务商都核验过资质</b>
             <small>先付款后派单，接单前取消全额退</small>
@@ -104,7 +104,7 @@ export default function Home() {
             </div>
             {category !== ALL && (
               <Link to={`compare/${encodeURIComponent(category)}`} className="lf-cmp-entry">
-                <Scale size={18} />
+                <Emoji e="⚖️" size={20} />
                 <span>比一比{category}的价目和服务商口碑</span>
                 <ChevronRight size={16} />
               </Link>
@@ -148,7 +148,7 @@ function CatalogSkeleton() {
       <div className="lf-list">
         {['46%', '30%', '28%', '34%'].map((w) => (
           <div key={w} className="lf-card">
-            <Sk w={44} h={44} r={12} />
+            <Sk w={44} h={44} r={14} />
             <span className="lf-t">
               <Sk w={w} h={17} r={6} style={{ margin: '3px 0' }} />
               <Sk w="58%" h={13} r={5} style={{ margin: '2px 0' }} />

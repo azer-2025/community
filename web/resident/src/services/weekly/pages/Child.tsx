@@ -1,7 +1,7 @@
-import { ChevronRight, FileText, Sparkles } from 'lucide-react';
+import { ChevronRight, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { childPage, makeReport } from '../api';
 
 const day = (d: string) => `${Number(d.slice(5, 7))}月${Number(d.slice(8, 10))}日`;
@@ -63,7 +63,7 @@ export default function Child() {
             <div className="kd-list">
               {data.reports.map((r) => (
                 <Link key={r.id} to={`/s/weekly/child/${id}/r/${r.id}`} className="r-card kd-row">
-                  <FileText size={22} className="wk-file" />
+                  <Emoji e="📄" size={22} tile={40} color="var(--kd-ink)" />
                   <span className="kd-row-main">
                     <strong>
                       {day(r.week_start)}～{day(r.week_end)}
@@ -103,7 +103,7 @@ function ChildSkeleton() {
       <h3 className="r-sec-title">历史周报</h3>
       <div className="kd-list">
         <div className="r-card kd-row">
-          <Sk w={22} h={22} r={5} className="wk-sk-tint" />
+          <Sk w={40} h={40} r={13} className="wk-sk-tint" />
           <span className="kd-row-main">
             <SkText widths={['42%', '82%']} size={14} gap={9} />
           </span>

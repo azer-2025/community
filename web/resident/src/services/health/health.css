@@ -97,13 +97,8 @@
   background: rgba(255, 255, 255, 0.12);
 }
 .hl-hero-ic {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
+  display: flex;
   margin-bottom: var(--sp-3);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.2);
 }
 .hl-hero small {
   opacity: 0.85;
@@ -219,26 +214,6 @@
 .hl-next small {
   color: var(--label3);
   font-size: var(--fs-small);
-}
-.hl-tile-ic {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-}
-.hl-tile-ic.blue {
-  background: var(--blue-t);
-  color: var(--brand);
-}
-.hl-tile-ic.green {
-  background: var(--hl-ok-t);
-  color: var(--hl-ok);
-}
-.hl-tile-ic.gray {
-  background: #fff;
-  color: var(--label2);
 }
 .hl-dot {
   position: absolute;
@@ -357,15 +332,6 @@
 }
 .hl-sheet .r-btn + .r-btn {
   margin-top: var(--sp-2);
-}
-.hl-sheet-ic {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  background: var(--blue-t);
-  color: var(--brand);
 }
 
 /* 对话 */
@@ -561,15 +527,6 @@
   margin: var(--sp-2) 0 var(--sp-3);
   font-size: var(--fs-sub);
   line-height: 1.55;
-}
-.hl-handoff-ic {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
-  background: #fff;
-  color: var(--hl-warn);
 }
 .hl-input {
   flex: none;
@@ -1103,19 +1060,6 @@
   color: var(--label2);
   font-size: var(--fs-sub);
   line-height: 1.6;
-}
-.hl-consent-ic {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: #fff;
-  color: var(--label3);
-}
-.hl-consent.on .hl-consent-ic {
-  background: var(--hl-ok-t);
-  color: var(--hl-ok);
 }
 .hl-family {
   display: flex;

@@ -37,16 +37,6 @@
 .bd-hero {
   padding: var(--sp-5) var(--sp-1) var(--sp-2);
 }
-.bd-hero-ic {
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  display: grid;
-  place-items: center;
-  color: #fff;
-  background: linear-gradient(135deg, #5b8cff 0%, #3370ff 55%, #4f5bd5 100%);
-  box-shadow: 0 6px 18px rgba(51, 112, 255, 0.28);
-}
 .bd-hero h2 {
   margin: var(--sp-4) 0 var(--sp-1);
   font-size: var(--fs-title);
