@@ -130,6 +130,7 @@
 | 营养菜谱（D-131） | `/api/recipes` | A | `backend/app/routers/recipes.py` |
 | 宠物管家（D-131） | `/api/pets` | A | `backend/app/routers/pets.py` |
 | 邻里闲置 | `/api/swap` | A | `backend/app/routers/swap.py` |
+| 社区优选（D-146） | `/api/select` | A | `backend/app/routers/select.py` |
 | 证件照 | `/api/idphoto` | A | `backend/app/routers/idphoto.py` |
 | 家族回忆录 | `/api/memoir` | A | `backend/app/routers/memoir.py` |
 | 私人助理（D-136） | `/api/assistant` | A | `backend/app/routers/assistant.py` |
@@ -149,6 +150,7 @@
 | 作文批改（D-135，儿童令牌） | `/api/essay` | A | `backend/app/routers/essay.py` |
 | 绘本伴读（D-135，儿童令牌） | `/api/picturebook` | A | `backend/app/routers/picturebook.py` |
 | 学情周报（D-135） | `/api/weekly` | A | `backend/app/routers/weekly.py` |
+| 社区治理（D-147，工作人员处理报事的 `/api/gov/staff/...` 用后台账号令牌） | `/api/gov` | A | `backend/app/routers/gov.py` |
 | 服务菜单（运营端「服务分发」按端、按小区下发的服务和开关：`GET` 返回 `{"items": [{"key", "on"}]}`，`on` 为 false 的服务不显示入口；运营端连不上 502） | `/api/resident/menu` | A | `backend/app/routers/menu.py` |
 
 ## 请求与返回示例

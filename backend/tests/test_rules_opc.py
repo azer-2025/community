@@ -54,3 +54,18 @@ def test_course_modes():
 def test_enroll():
     table = {row[0]: number(row[1]) for row in DOC.table("报名")}
     assert table == {"报名截止": rules.ENROLL_CLOSE_HOURS, "自己取消报名": rules.CANCEL_BEFORE_HOURS}
+
+
+def test_photos():
+    rows = DOC.table("主页照片")
+    assert [row[0] for row in rows] == list(rules.PHOTO_KINDS.values())
+    assert [number(row[1]) for row in rows] == [1, rules.WORKS_MAX, rules.CERTS_MAX]
+
+
+def test_photo_and_years_limits():
+    table = {row[0]: number(row[1]) for row in DOC.table("照片和年限上限")}
+    assert table == {"单张照片": rules.PHOTO_MAX_MB, "从业年限": rules.YEARS_MAX}
+
+
+def test_scopes():
+    assert [row[0] for row in DOC.table("服务范围")] == list(rules.SCOPES.values())

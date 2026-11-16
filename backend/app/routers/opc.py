@@ -1,7 +1,12 @@
-"""接单赚钱接口（D-124、D-140、D-144，docs/rules/opc.md）：居民端「OPC」页的「接单赚钱」「技能培训」两栏，后台「接单手艺人」页。
+"""接单赚钱接口（D-124、D-140、D-144、D-149，docs/rules/opc.md）：居民端「OPC」页的「接单赚钱」「技能培训」两栏，后台「接单手艺人」页。
 
 找人帮忙（需求广场）的发、接、私信、解决还是 /api/community/posts?kind=help 那一套，这里不重复。
+
+手艺人自己传主页照片（D-149，和邻里社区发帖一样直传）：`POST /api/opc/uploads` 申请直传 → 浏览器直传 →
+`POST /api/opc/photos` 确认并压好（先是草稿）→ `PUT /api/opc/studio` 带上 photos 里的编号挂到主页上、按顺序排好。
 """
+
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -14,19 +19,26 @@ from ..models.opc import OpcStudio
 from ..models.staff import Staff
 from ..rules.opc import (
     AVAILABLE_MAX,
+    CERTS_MAX,
     FIELDS,
     INTRO_MAX,
     NAME_MAX,
+    PHOTO_KINDS,
+    PHOTO_MAX_MB,
     PINNED_MAX,
+    SCOPES,
     SERVICE_NAME_MAX,
     SERVICE_PRICE_MAX,
     SERVICES_MAX,
     STUDIO_STATUS,
     TAG_MAX,
     TAGS_MAX,
+    WORKS_MAX,
+    YEARS_MAX,
 )
 from ..serial import opc as out
 from ..services import opc
+from ..services.storage import start_upload
 from ..timeutil import utcnow
 
 router = APIRouter(prefix="/api/opc", tags=["接单赚钱"])
@@ -44,6 +56,8 @@ def meta(me: Resident = Depends(current_resident), db: Session = Depends(get_db)
         "overview": opc.overview(db, now),
         "fields": FIELDS,
         "status": STUDIO_STATUS,
+        "scopes": SCOPES,
+        "photo_kinds": PHOTO_KINDS,
         "limits": {
             "name": NAME_MAX,
             "intro": INTRO_MAX,
@@ -53,6 +67,10 @@ def meta(me: Resident = Depends(current_resident), db: Session = Depends(get_db)
             "service_price": SERVICE_PRICE_MAX,
             "tags": TAGS_MAX,
             "tag": TAG_MAX,
+            "works": WORKS_MAX,
+            "certs": CERTS_MAX,
+            "years": YEARS_MAX,
+            "photo_mb": PHOTO_MAX_MB,
         },
         "mine": studio,
     }
@@ -120,6 +138,42 @@ class ServiceIn(BaseModel):
     price: str = ""
 
 
+class UploadIn(BaseModel):
+    filename: str = Field(min_length=1, max_length=200)
+    content_type: str
+    size: int
+
+
+@router.post("/uploads")
+def create_upload(body: UploadIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """申请直传一张主页照片（格式、大小在这一步查）。"""
+    return start_upload(db, opc.SERVICE, body.filename, body.content_type, body.size, opc.uploader_of(me))
+
+
+class PhotoIn(BaseModel):
+    file_id: int
+    kind: Literal["avatar", "work", "cert"]
+
+
+@router.post("/photos")
+def add_photo(body: PhotoIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """传完确认：压成大图和缩略图，先存成草稿，返回编号和只给本人看的临时链接；提交主页时带上编号才算用上。"""
+    row = opc.add_photo(db, me, body.file_id, body.kind)
+    return out.photos_out(db, [row])[0] | {"kind": row.kind}
+
+
+@router.delete("/photos/{photo_id}", status_code=204)
+def drop_photo(photo_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """删一张还没提交的草稿照片（传错了）。已经在主页上的，表单里去掉再提交。"""
+    opc.drop_photo(db, me, photo_id)
+
+
+class PhotosIn(BaseModel):
+    avatar: int | None = Field(default=None, description="本人照片的编号，不要就空")
+    works: list[int] = Field(default_factory=list, description="作品照片编号，按展示顺序")
+    certs: list[int] = Field(default_factory=list, description="资质证书照片编号")
+
+
 class StudioIn(BaseModel):
     name: str
     field: str
@@ -127,11 +181,15 @@ class StudioIn(BaseModel):
     available: str = ""
     services: list[ServiceIn] = Field(default_factory=list)
     tags: list[str] = Field(default_factory=list)
+    years: int | None = Field(default=None, description="从业年限，不填就空")
+    scopes: list[str] = Field(default_factory=list, description="服务范围：rules.SCOPES 的键")
+    photos: PhotosIn | None = Field(default=None, description="主页挂哪些照片；不带 = 照片不动")
 
 
 @router.put("/studio")
 def save_studio(body: StudioIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    """开主页或改我的主页，提交后都是「审核中」。"""
+    """开主页或改我的主页，提交后是「审核中」；已上线的只删照片、调作品顺序的不用重新审核（D-149）。"""
+    p = body.photos
     studio = opc.save_studio(
         db,
         me,
@@ -141,6 +199,9 @@ def save_studio(body: StudioIn, me: Resident = Depends(current_resident), db: Se
         available=body.available,
         services=[s.model_dump() for s in body.services],
         tags=body.tags,
+        years=body.years,
+        scopes=body.scopes,
+        pick=opc.PhotoPick(p.avatar, p.works, p.certs) if p is not None else None,
     )
     item = out.studios_out(db, [studio], utcnow(), full=True)[0]
     db.commit()

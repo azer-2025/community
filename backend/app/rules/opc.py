@@ -1,4 +1,4 @@
-"""接单赚钱规则（docs/rules/opc.md，D-124、D-140、D-144）：手艺人的手艺分类、主页审核、主页上限、推荐置顶、技能培训。
+"""接单赚钱规则（docs/rules/opc.md，D-124、D-140、D-144、D-149）：手艺人的手艺分类、主页审核、主页上限、推荐置顶、技能培训。
 
 代码里的域名还叫 opc（D-124 起的名字，免得改表名和接口）；居民看到的是「接单赚钱」「手艺人」，不出现 OPC。
 找人帮忙（需求广场）就是邻里社区的需求帖（community_post，kind=help），规则在 rules/community.py。
@@ -40,6 +40,23 @@ SERVICE_NAME_MAX = 16
 SERVICE_PRICE_MAX = 16
 TAGS_MAX = 4
 TAG_MAX = 8
+
+# 主页照片、从业年限、服务范围（D-149）：照片都是可选的。头像 1 张，作品最多 WORKS_MAX 张（按手艺人排的顺序展示），
+# 资质证书最多 CERTS_MAX 张——证书照片只给手艺人自己和社区运营审核看，邻居只看到「已核验证书」标记
+PHOTO_MAX_MB = 15
+PHOTO_KINDS = {
+    "avatar": "本人照片",
+    "work": "作品照片",
+    "cert": "资质证书",
+}
+WORKS_MAX = 9
+CERTS_MAX = 3
+YEARS_MAX = 60  # 从业年限可不填
+SCOPES = {
+    "home": "上门",
+    "shop": "到店",
+    "online": "线上",
+}
 
 # 推荐置顶：社区运营在后台给口碑好的手艺人开，同时最多这么多位
 PINNED_MAX = 5

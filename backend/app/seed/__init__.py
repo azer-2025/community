@@ -12,7 +12,7 @@ import random
 from datetime import datetime
 from types import ModuleType
 
-from sqlalchemy import func, select
+import sqlalchemy as sa  # 不写 from sqlalchemy import select：子模块 seed/select.py（D-146）加载后会盖掉包里的 select
 from sqlalchemy.orm import Session
 
 from ..autoload import submodules
@@ -51,7 +51,7 @@ def ordered(modules: list[ModuleType]) -> list[ModuleType]:
 
 
 def seed_if_empty(db: Session, now: datetime | None = None) -> None:
-    if db.scalar(select(func.count()).select_from(Staff)):
+    if db.scalar(sa.select(sa.func.count()).select_from(Staff)):
         return
     now = now or utcnow()
     for module in ordered(submodules(__name__, __path__)):

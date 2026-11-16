@@ -74,7 +74,12 @@ def parse_review(reply: str) -> dict:
 def job_brief(job: CareerJob | None, title: str) -> str:
     if job is None:
         return f"岗位：{title}"
-    return f"岗位：{job.title}（{job.category}）\n工作内容：{job.description}\n任职要求：{job.requirements}"
+    kind = rules.PUBLISHER_KINDS.get(job.publisher_kind, "")
+    work = rules.WORK_TYPES.get(job.work_type, "")
+    return (
+        f"岗位：{job.title}（{job.category}，{work}）\n用人方：{job.publisher}（{kind}，社区发布）\n"
+        f"时间：{job.schedule or '面谈'}\n工作内容：{job.description}\n任职要求：{job.requirements}"
+    )
 
 
 def questions_messages(brief: str, resume: str) -> list[dict[str, str]]:

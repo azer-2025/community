@@ -1,22 +1,34 @@
-"""求职演示数据（A，D-136）：写字楼里 3 家演示企业发的 9 个岗位；演示登录的居民有一份简历、一次简历优化、
-投过一个岗位、做过一场模拟面试。企业名、岗位、薪资都是演示数据，不是真实招聘。
+"""社区招聘演示数据（A，D-136、D-148）：社区发布的 16 个岗位——社区岗位 6 个（居委会、物业、长者食堂、保洁、志愿、义诊帮工）、
+周边商户 3 个、居民家里 3 个（社区上门核实过）、写字楼企业 4 个；演示登录的居民有一份简历、一次简历优化、
+投过两个岗位（一个社区已转给用人方、一个约了面试）、登记过求职意向（社区推荐了一个岗位）、做过一场模拟面试。
+发布方、岗位、薪资都是演示数据，不是真实招聘。
 
-库里已有写字楼企业（编号小于联调数据的 900001）就把岗位挂到它们上面，没有就建 3 家演示企业。
-已有库（测试服务器）补灌：`python -m app.seed.career`，还没有岗位时才灌。
+写字楼企业的岗位挂到库里已有的企业上（编号小于联调数据的 900001），没有就建 3 家演示企业。
+已有库（测试服务器）补灌用 backfill(db)：没有社区、商户、居民家里的岗位才补，旧的企业岗位补上核实和离小区多远；
+`python -m app.seed.career` 就是跑 backfill。
 """
 
 import random
 from datetime import datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models.career import CareerApplication, CareerInterview, CareerJob, CareerResume, CareerReview
+from ..models.career import (
+    CareerApplication,
+    CareerIntent,
+    CareerInterview,
+    CareerJob,
+    CareerResume,
+    CareerReview,
+)
 from ..models.enterprise import Enterprise
+from ..timeutil import iso
 from .assistant import demo_resident
 
 REQUIRES = ("houses",)
 FIXTURE_FIRST_ID = 900001  # app/fixtures 的联调企业从这个编号起，不挂演示岗位
+VERIFIER = "社区招聘专员 刘敏"
 
 ENTERPRISES = [
     ("武汉云帆数字科技有限公司", "9142010500000JOB01", "汉阳澍写字楼 A 座 1505", 60, "软件和信息技术服务业"),
@@ -24,8 +36,221 @@ ENTERPRISES = [
     ("江城优选商贸有限公司", "9142010500000JOB03", "汉阳澍写字楼 A 座 906", 25, "批发和零售业"),
 ]
 
-# (第几家企业, 岗位, 分类, 月薪下限, 上限, 人数, 学历, 经验, 标签, 做什么, 要什么人)
-JOBS = [
+
+def _job(kind: str, publisher: str, title: str, category: str, work: str, salary: tuple, **kw) -> dict:
+    lo, hi, unit = salary
+    return {
+        "publisher_kind": kind,
+        "publisher": publisher,
+        "title": title,
+        "category": category,
+        "work_type": work,
+        "salary_min": lo,
+        "salary_max": hi,
+        "salary_unit": unit,
+        **kw,
+    }
+
+
+# 社区、周边商户、居民家里的岗位（发布方是社区核实过的），days：几天前发布
+LOCAL_JOBS = [
+    _job(
+        "community",
+        "汉阳澍社区居委会",
+        "社区网格员",
+        "社区服务",
+        "full",
+        (3800, 4500, "月"),
+        place="社区党群服务中心 1 楼",
+        distance="小区南门旁",
+        schedule="周一到周五 8:30-17:30，轮流周末值班",
+        headcount=2,
+        education="高中/中专",
+        tags=["五险一金", "双休", "离家近"],
+        description="负责 3～5 栋的网格：入户走访、登记居民信息、收集大家反映的问题、协助社区活动和政策宣传。",
+        requirements="熟悉汉阳澍小区、会用智能手机填表，说话和气有耐心；本社区居民优先，45 岁以下。",
+        days=2,
+    ),
+    _job(
+        "community",
+        "汉阳澍物业服务中心",
+        "小区夜班保安",
+        "后勤保洁",
+        "full",
+        (3500, 4000, "月"),
+        place="小区北门岗亭",
+        distance="小区里",
+        schedule="做二休二，夜班 19:00-次日 7:00",
+        headcount=2,
+        tags=["包住宿", "夜班补贴", "五险"],
+        description="夜间门岗值守、来访登记、每两小时巡逻一圈，遇到漏水、报警及时报给值班员。",
+        requirements="身体健康，60 岁以下，能上夜班；有保安证或退伍军人优先。",
+        days=5,
+    ),
+    _job(
+        "community",
+        "汉阳澍长者食堂",
+        "食堂帮厨",
+        "餐饮零售",
+        "part",
+        (25, None, "时"),
+        place="2 栋底商 长者食堂",
+        distance="小区里",
+        schedule="每天 10:00-13:30，可只做工作日",
+        headcount=2,
+        tags=["包午餐", "离家近", "可做半天"],
+        description="洗菜切配、给老人打饭、饭后收拾餐具和桌面。",
+        requirements="爱干净、手脚麻利，有健康证（没有的社区带着去办）；退休阿姨叔叔也欢迎。",
+        days=1,
+    ),
+    _job(
+        "community",
+        "汉阳澍物业服务中心",
+        "楼道保洁（半天班）",
+        "后勤保洁",
+        "part",
+        (1600, 1800, "月"),
+        place="6～9 栋楼道和电梯",
+        distance="小区里",
+        schedule="每天 7:00-11:00，月休 4 天",
+        headcount=1,
+        tags=["半天班", "离家近"],
+        description="6～9 栋楼道、电梯厅、扶手的日常清扫和擦拭，每周拖一次楼梯。",
+        requirements="身体好、做事细心，65 岁以下；住在 6～9 栋的优先。",
+        days=9,
+    ),
+    _job(
+        "community",
+        "汉阳澍社区居委会",
+        "垃圾分类督导员",
+        "社区服务",
+        "volunteer",
+        (50, None, "次"),
+        place="各栋楼下垃圾投放点",
+        distance="小区里",
+        schedule="早 7:00-8:30 或晚 18:30-20:00，一周排 2～3 次",
+        headcount=8,
+        tags=["志愿补贴", "时间灵活", "可计志愿时长"],
+        description="在投放点提醒大家分好类、帮老人把垃圾分好，记下破袋和混投的情况。",
+        requirements="热心、愿意和邻居打交道，年龄不限，身体吃得消就行。",
+        days=3,
+    ),
+    _job(
+        "community",
+        "汉阳澍社区居委会",
+        "周末义诊活动帮工",
+        "社区服务",
+        "gig",
+        (120, None, "天"),
+        place="小区中心广场",
+        distance="小区里",
+        schedule="本周六 7:30-12:30，搭棚、维持排队、撤场",
+        headcount=4,
+        tags=["日结", "干完就结", "包早餐"],
+        description="社区卫生服务中心来小区义诊：早上搭棚摆桌椅、帮老人排队取号，结束后撤场收拾。",
+        requirements="能搬桌椅、说话和气，半天能站得住；18～65 岁。",
+        days=0,
+    ),
+    _job(
+        "shop",
+        "汉阳澍菜鸟驿站",
+        "驿站晚班理件员",
+        "餐饮零售",
+        "part",
+        (20, None, "时"),
+        place="4 栋底商 菜鸟驿站",
+        distance="小区里",
+        schedule="每天 18:00-21:00，周末可多排",
+        headcount=1,
+        tags=["晚班", "离家近", "学生可做"],
+        description="快递上架、按货架号整理、帮来取件的居民找件，晚上关门前清点。",
+        requirements="识字、会用手机扫码，能搬 20 斤的箱子；大学生、宝妈都可以。",
+        days=4,
+    ),
+    _job(
+        "shop",
+        "麦香坊面包店（澍里商业街）",
+        "面包店店员",
+        "餐饮零售",
+        "full",
+        (3600, 4200, "月"),
+        place="澍里商业街 12 号",
+        distance="出东门步行 5 分钟",
+        schedule="早晚两班轮换，月休 6 天",
+        headcount=1,
+        tags=["包两餐", "员工折扣", "可学烘焙"],
+        description="收银、摆货、给顾客装袋，空闲时跟师傅学做简单的面包。",
+        requirements="笑脸迎人、手脚勤快，有健康证或愿意办；做过门店的优先。",
+        days=12,
+    ),
+    _job(
+        "shop",
+        "邻家优选超市",
+        "周末理货零工",
+        "餐饮零售",
+        "gig",
+        (150, None, "天"),
+        place="汉阳大道 邻家优选超市（小区西门对面）",
+        distance="出西门过马路",
+        schedule="本周六、周日 8:00-17:00，做一天也行",
+        headcount=3,
+        tags=["日结", "包午餐", "干完就结"],
+        description="大促前补货上架、整理货架、搬卸小件货物。",
+        requirements="18～60 岁，能站一整天，听安排。",
+        days=1,
+    ),
+    _job(
+        "family",
+        "5 栋 张奶奶家",
+        "白天陪护老人",
+        "家政护理",
+        "part",
+        (3000, 3500, "月"),
+        place="5 栋",
+        distance="小区里",
+        schedule="周一到周六 9:00-17:00",
+        headcount=1,
+        tags=["家门口", "社区上门核实", "不住家"],
+        description="陪 82 岁的奶奶说话、散步，做一顿午饭，提醒按时吃药；奶奶能自己走动，不用翻身护理。",
+        requirements="性格开朗、有耐心，会做清淡家常菜；照顾过老人的优先，50～62 岁最合适。",
+        days=2,
+    ),
+    _job(
+        "family",
+        "3 栋 李先生家",
+        "小学数学家教",
+        "其他",
+        "part",
+        (80, 100, "时"),
+        place="3 栋",
+        distance="小区里",
+        schedule="每周二、周四 19:00-20:30",
+        headcount=1,
+        tags=["家门口", "社区上门核实", "按次结"],
+        description="给四年级的孩子辅导数学作业、讲错题，每周和家长说一下进度。",
+        requirements="大学在读或毕业，数学好、讲得清楚；退休老师更好。",
+        days=6,
+    ),
+    _job(
+        "family",
+        "8 栋 陈女士家",
+        "钟点工（打扫做饭）",
+        "家政护理",
+        "gig",
+        (35, None, "时"),
+        place="8 栋",
+        distance="小区里",
+        schedule="每周一、三、五 15:00-17:00",
+        headcount=1,
+        tags=["家门口", "社区上门核实", "周结"],
+        description="三室两厅的日常打扫、洗晒衣服，做一顿三菜一汤的晚饭（两口人加一个孩子）。",
+        requirements="干净利落、守时，会做湖北家常菜；做过家政的优先。",
+        days=8,
+    ),
+]
+
+# 写字楼企业的岗位：(第几家企业, 岗位, 分类, 月薪下限, 上限, 人数, 学历, 经验, 标签, 时间, 做什么, 要什么人, 几天前)
+ENTERPRISE_JOBS = [
     (
         0,
         "前台行政",
@@ -36,21 +261,10 @@ JOBS = [
         "大专",
         "1 年以上",
         ["双休", "五险一金", "离家近"],
+        "周一到周五 9:00-18:00",
         "接待来访客人、收发快递、会议室安排、办公用品采购和登记，协助人事办入离职手续。",
         "形象端正、说话有条理，会用 Word、Excel；有前台或行政经验优先，社区居民优先。",
-    ),
-    (
-        0,
-        "Java 开发工程师",
-        "技术开发",
-        12000,
-        18000,
-        2,
-        "本科",
-        "3 年以上",
-        ["双休", "五险一金", "年终奖"],
-        "参与社区数字化平台后端开发，负责接口设计、数据库设计和性能优化。",
-        "熟悉 Java、Spring Boot、MySQL，有微服务项目经验；能看懂英文文档。",
+        4,
     ),
     (
         0,
@@ -62,47 +276,10 @@ JOBS = [
         "大专",
         "不限",
         ["双休", "弹性上班"],
+        "周一到周五 9:30-18:30，可弹性",
         "负责公司公众号、视频号日常内容，策划线上活动，统计数据写周报。",
         "文字功底好，会用剪映、稿定设计；做过公众号或短视频账号的优先。",
-    ),
-    (
-        1,
-        "客服专员",
-        "销售客服",
-        3800,
-        4800,
-        3,
-        "高中/中专",
-        "不限",
-        ["五险一金", "包午餐", "可做四休三"],
-        "接听业主来电和线上咨询，登记报修、跟进进度、回访满意度。",
-        "普通话标准、有耐心，会基本的电脑操作；有客服经验优先，可接受轮班。",
-    ),
-    (
-        1,
-        "保洁员",
-        "后勤保洁",
-        2800,
-        3300,
-        4,
-        "不限",
-        "不限",
-        ["包午餐", "离家近", "可兼职"],
-        "负责写字楼公共区域、电梯厅、卫生间的日常清洁。",
-        "身体健康、做事细心，60 岁以下；社区居民优先，可做半天班。",
-    ),
-    (
-        1,
-        "物业会计",
-        "财务会计",
-        5500,
-        7000,
-        1,
-        "大专",
-        "2 年以上",
-        ["双休", "五险一金"],
-        "物业费收缴对账、开票、费用报销审核、月度报表。",
-        "会计相关专业，有初级会计证，熟练使用用友或金蝶。",
+        11,
     ),
     (
         2,
@@ -114,8 +291,10 @@ JOBS = [
         "不限",
         "不限",
         ["双休", "提成", "可居家办公"],
+        "白班 9:00-18:00 或晚班 14:00-23:00",
         "在淘宝、抖音店铺回复顾客咨询，处理订单和售后。",
         "打字快（每分钟 50 字以上），会用电脑；有电商客服经验优先，宝妈可兼职。",
+        10,
     ),
     (
         2,
@@ -127,21 +306,10 @@ JOBS = [
         "高中/中专",
         "1 年以上",
         ["五险一金", "包午餐"],
+        "周一到周六 8:30-17:30",
         "商品入库出库、盘点、整理货架，用系统登记库存。",
         "做事仔细，会用 Excel，能搬 20 斤左右的货。",
-    ),
-    (
-        2,
-        "出纳",
-        "财务会计",
-        None,
-        None,
-        1,
-        "大专",
-        "1 年以上",
-        ["双休"],
-        "现金和银行收付、日记账、发票整理，配合会计做账。",
-        "财会相关专业，细心、守规矩。",
+        13,
     ),
 ]
 
@@ -231,6 +399,15 @@ SUMMARY = {
 }
 
 
+INTENT = {
+    "wish": "离家近的半天班，做饭、保洁、食堂帮忙都行",
+    "work_types": ["part", "gig"],
+    "times": ["工作日白天"],
+    "reach": "步行 15 分钟内",
+    "note": "下午 4 点要接孩子放学。",
+}
+
+
 def enterprises(db: Session) -> list[Enterprise]:
     found = db.scalars(
         select(Enterprise).where(Enterprise.id < FIXTURE_FIRST_ID, Enterprise.active).order_by(Enterprise.id).limit(3)
@@ -243,66 +420,193 @@ def enterprises(db: Session) -> list[Enterprise]:
     return made
 
 
-def seed(db: Session, rng: random.Random, now: datetime) -> None:
+def _verified(now: datetime, days: float) -> dict:
+    return {"verified": True, "verifier": VERIFIER, "verified_at": now - timedelta(days=days, hours=2)}
+
+
+def local_jobs(db: Session, rng: random.Random, now: datetime) -> list[CareerJob]:
+    made = []
+    for row in LOCAL_JOBS:
+        row = dict(row)
+        days = row.pop("days")
+        at = now - timedelta(days=days, hours=rng.randint(0, 8))
+        made.append(CareerJob(**row, **_verified(now, days), created_at=at))
+    db.add_all(made)
+    return made
+
+
+def enterprise_jobs(db: Session, rng: random.Random, now: datetime) -> list[CareerJob]:
     ents = enterprises(db)
-    jobs = []
-    for k, (e, title, cat, lo, hi, n, edu, exp, tags, desc, req) in enumerate(JOBS):
-        job = CareerJob(
-            enterprise_id=ents[e % len(ents)].id,
-            title=title,
-            category=cat,
-            salary_min=lo,
-            salary_max=hi,
-            headcount=n,
-            education=edu,
-            experience=exp,
-            tags=tags,
-            description=desc,
-            requirements=req,
-            created_at=now - timedelta(days=len(JOBS) - k, hours=rng.randint(0, 8)),
+    made = []
+    for e, title, cat, lo, hi, n, edu, exp, tags, when, desc, req, days in ENTERPRISE_JOBS:
+        ent = ents[e % len(ents)]
+        made.append(
+            CareerJob(
+                publisher_kind="enterprise",
+                publisher=ent.name,
+                enterprise_id=ent.id,
+                title=title,
+                category=cat,
+                work_type="full",
+                salary_min=lo,
+                salary_max=hi,
+                salary_unit="月",
+                place=ent.address or "汉阳澍写字楼",
+                distance="汉阳澍写字楼，步行 8 分钟",
+                schedule=when,
+                headcount=n,
+                education=edu,
+                experience=exp,
+                tags=tags,
+                description=desc,
+                requirements=req,
+                created_at=now - timedelta(days=days, hours=rng.randint(0, 8)),
+                **_verified(now, days),
+            )
         )
-        db.add(job)
-        jobs.append(job)
-    db.flush()
+    db.add_all(made)
+    return made
+
+
+def _steps(now: datetime, *steps: tuple[str, float, str]) -> list[dict]:
+    return [{"status": st, "at": iso(now - timedelta(hours=h)), "note": note} for st, h, note in steps]
+
+
+def demo_resident_data(db: Session, now: datetime, jobs: dict[str, CareerJob]) -> None:
+    """演示居民的简历、优化、两条投递、求职意向、一场面试。jobs 按岗位名取。"""
     me = demo_resident(db)
     if me is None:
         return
     db.add(CareerResume(resident_id=me.id, content=RESUME, updated_at=now - timedelta(days=2)))
     db.add(CareerReview(resident_id=me.id, original=RESUME, created_at=now - timedelta(days=2), **REVIEW))
-    front = jobs[0]
-    db.add(CareerApplication(job_id=front.id, resident_id=me.id, resume=RESUME, created_at=now - timedelta(days=1)))
-    turns = [
-        {"question": q, "answer": a, "voice": i == 1, "score": s, "comment": c, "better": b}
-        for i, (q, a, s, c, b) in enumerate(INTERVIEW)
-    ]
+    front, canteen, cook = jobs.get("前台行政"), jobs.get("食堂帮厨"), jobs.get("钟点工（打扫做饭）")
+    if front:
+        steps = _steps(
+            now,
+            ("submitted", 30, ""),
+            ("forwarded", 20, "简历已经交给云帆科技的人事，一般三个工作日内回复，有消息我第一时间告诉您。"),
+        )
+        db.add(
+            CareerApplication(
+                job_id=front.id,
+                resident_id=me.id,
+                resume=RESUME,
+                status="forwarded",
+                steps=steps,
+                created_at=now - timedelta(hours=30),
+                updated_at=now - timedelta(hours=20),
+            )
+        )
+    if canteen:
+        steps = _steps(
+            now,
+            ("submitted", 22, ""),
+            ("forwarded", 18, "已经和长者食堂的周师傅说了。"),
+            ("invited", 3, "周师傅约您明天上午 10 点到 2 栋底商长者食堂试工半天，记得带上身份证。"),
+        )
+        db.add(
+            CareerApplication(
+                job_id=canteen.id,
+                resident_id=me.id,
+                resume=RESUME,
+                note="住 1 栋，工作日白天都有空。",
+                status="invited",
+                steps=steps,
+                created_at=now - timedelta(hours=22),
+                updated_at=now - timedelta(hours=3),
+            )
+        )
+    pushed = []
+    if cook:
+        pushed.append(
+            {"job_id": cook.id, "at": iso(now - timedelta(hours=5)), "note": "下午 3 点到 5 点，接孩子前能做完。"}
+        )
     db.add(
-        CareerInterview(
+        CareerIntent(
             resident_id=me.id,
-            job_id=front.id,
-            title=front.title,
-            turns=turns,
-            score=6,
-            summary=SUMMARY,
-            created_at=now - timedelta(days=1, hours=1),
-            finished_at=now - timedelta(days=1),
+            **INTENT,
+            pushed=pushed,
+            created_at=now - timedelta(days=3),
+            updated_at=now - timedelta(days=3),
         )
     )
+    if front:
+        turns = [
+            {"question": q, "answer": a, "voice": i == 1, "score": s, "comment": c, "better": b}
+            for i, (q, a, s, c, b) in enumerate(INTERVIEW)
+        ]
+        db.add(
+            CareerInterview(
+                resident_id=me.id,
+                job_id=front.id,
+                title=front.title,
+                turns=turns,
+                score=6,
+                summary=SUMMARY,
+                created_at=now - timedelta(days=1, hours=1),
+                finished_at=now - timedelta(days=1),
+            )
+        )
+
+
+def seed(db: Session, rng: random.Random, now: datetime) -> None:
+    jobs = local_jobs(db, rng, now) + enterprise_jobs(db, rng, now)
+    db.flush()
+    demo_resident_data(db, now, {j.title: j for j in jobs})
+
+
+def backfill(db: Session) -> str:
+    """已有库补灌：旧的企业岗位补上社区核实、离小区多远、时间；没有社区、商户、居民家里的岗位才补这 12 个，
+    演示居民没登记求职意向的补一条（推荐钟点工那个岗位）。可以重复跑。"""
+    from ..timeutil import utcnow
+    from . import SEED
+
+    now = utcnow()
+    rng = random.Random(f"{SEED}:career:backfill")
+    old = db.scalars(select(CareerJob).where(CareerJob.publisher_kind == "enterprise")).all()
+    when = {t: w for _, t, *_rest, w, _d, _r, _days in ENTERPRISE_JOBS}
+    for j in old:
+        if not j.verified:
+            j.verified, j.verifier, j.verified_at = True, VERIFIER, j.created_at
+        if j.distance in ("", "汉阳澍写字楼"):
+            j.distance = "汉阳澍写字楼，步行 8 分钟"
+        if not j.schedule:
+            j.schedule = when.get(j.title, "周一到周五 9:00-18:00")
+    done = [f"{len(old)} 个企业岗位补了核实和地点"]
+    has_local = db.scalar(select(CareerJob.id).where(CareerJob.publisher_kind != "enterprise").limit(1))
+    if has_local:
+        done.append("社区岗位已有，没补")
+    else:
+        made = local_jobs(db, rng, now)
+        if not old:
+            made += enterprise_jobs(db, rng, now)
+        db.flush()
+        done.append(f"补了 {len(made)} 个岗位")
+        me = demo_resident(db)
+        if me and not db.scalar(select(CareerIntent.id).where(CareerIntent.resident_id == me.id)):
+            cook = next(j for j in made if j.title == "钟点工（打扫做饭）")
+            push = {
+                "job_id": cook.id,
+                "at": iso(now - timedelta(hours=5)),
+                "note": "下午 3 点到 5 点，接孩子前能做完。",
+            }
+            db.add(
+                CareerIntent(
+                    resident_id=me.id, **INTENT, pushed=[push], created_at=now - timedelta(days=3), updated_at=now
+                )
+            )
+            done.append("演示居民补了求职意向")
+    db.commit()
+    return "；".join(done)
 
 
 def main() -> None:
     from ..db import SessionLocal
     from ..schema import ensure_up_to_date
-    from ..timeutil import utcnow
-    from . import SEED
 
     ensure_up_to_date()
     with SessionLocal() as db:
-        if db.scalar(select(func.count()).select_from(CareerJob)):
-            print("已有岗位数据，不重复灌")
-            return
-        seed(db, random.Random(f"{SEED}:career"), utcnow())
-        db.commit()
-        print(f"灌好了：{len(JOBS)} 个岗位，演示居民的简历、优化、投递和一场面试")
+        print(backfill(db))
 
 
 if __name__ == "__main__":

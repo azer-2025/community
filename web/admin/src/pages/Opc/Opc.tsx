@@ -24,6 +24,17 @@ interface AdminStudio {
   reject_reason: string;
   updated_at: string;
   resident: { name: string; house: string };
+  /** D-149：本人照片、作品、资质证书（证书只有后台和本人看得到）、从业年限、服务方式 */
+  avatar: Photo | null;
+  works: Photo[];
+  certs: Photo[];
+  years: number | null;
+  scope_names: string[];
+}
+interface Photo {
+  id: number;
+  url: string;
+  thumb: string;
 }
 const STATUS_TONE: Record<AdminStudio['status'], Tone> = { pending: 'orange', approved: 'green', rejected: 'red' };
 type Filter = 'all' | 'pending' | 'approved' | 'pinned';
@@ -125,7 +136,37 @@ function Studios() {
               </span>
             </div>
             <p className="op-intro-a">{s.intro}</p>
+            {(s.years !== null || s.scope_names.length > 0) && (
+              <p className="op-dim">
+                {s.years !== null && `从业 ${s.years} 年`}
+                {s.years !== null && s.scope_names.length > 0 && ' · '}
+                {s.scope_names.length > 0 && `服务方式：${s.scope_names.join('、')}`}
+              </p>
+            )}
             {s.available && <p className="op-dim">有空的时间：{s.available}</p>}
+            {(s.avatar || s.works.length > 0 || s.certs.length > 0) && (
+              <div className="op-photos-a">
+                {[
+                  ['本人照片', s.avatar ? [s.avatar] : []] as const,
+                  ['作品', s.works] as const,
+                  ['资质证书（居民看不到，审核用）', s.certs] as const,
+                ].map(
+                  ([label, list]) =>
+                    list.length > 0 && (
+                      <div key={label}>
+                        <small>{label}</small>
+                        <span>
+                          {list.map((p) => (
+                            <a key={p.id} href={p.url} target="_blank" rel="noreferrer" title="点开看大图">
+                              <img src={p.thumb} alt={label} />
+                            </a>
+                          ))}
+                        </span>
+                      </div>
+                    ),
+                )}
+              </div>
+            )}
             <ul className="op-svcs-a">
               {s.services.map((v) => (
                 <li key={v.name}>

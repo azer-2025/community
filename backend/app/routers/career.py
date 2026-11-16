@@ -1,6 +1,8 @@
-"""求职 · 居民端（A，D-136，居民端目录 services/jobs/）：填 / 拍简历、AI 简历优化、写字楼企业的岗位、投递、模拟面试。
+"""社区招聘 · 居民端（A，D-136、D-148，居民端目录 services/jobs/）：填 / 拍简历、AI 简历优化、社区发布的岗位、
+投递与社区跟进、求职意向登记、模拟面试；另有社区工作人员发布 / 下架岗位、推进投递、给登记了意向的居民推荐岗位的接口
+（/api/career/staff/...，运营端界面以后做，D-148）。
 
-只能看、改自己的简历、优化记录、投递和面试，别人的接口上和不存在一样返回 404。企业端处理投递以后做（D-136）。
+居民只能看、改自己的简历、优化记录、投递、意向和面试，别人的接口上和不存在一样返回 404。
 """
 
 import httpx
@@ -12,15 +14,23 @@ from sqlalchemy.orm import Session
 from .. import config
 from ..agent import llm
 from ..db import get_db
-from ..deps import current_resident
-from ..models.career import CareerApplication, CareerInterview, CareerJob, CareerResume, CareerReview
+from ..deps import current_resident, require
+from ..models.career import (
+    CareerApplication,
+    CareerIntent,
+    CareerInterview,
+    CareerJob,
+    CareerResume,
+    CareerReview,
+)
 from ..models.enterprise import Enterprise
 from ..models.houses import Resident
+from ..models.staff import Staff
 from ..rules import career as rules
-from ..serial.career import application_out, interview_out, job_out, resume_out, review_out
+from ..serial.career import application_out, intent_out, interview_out, job_out, resume_out, review_out
 from ..services import career as svc
 from ..services.writing import chat, ocr_photo
-from ..timeutil import utcnow
+from ..timeutil import iso, utcnow
 
 router = APIRouter(prefix="/api/career", tags=["求职"])
 CALLER = "career"
@@ -52,7 +62,14 @@ def _resume(db: Session, me: Resident) -> CareerResume | None:
 def meta(_: Resident = Depends(current_resident)):
     return {
         "categories": rules.CATEGORIES,
+        "publisher_kinds": rules.PUBLISHER_KINDS,
+        "work_types": rules.WORK_TYPES,
         "application_status": rules.APPLICATION_STATUS,
+        "intent_times": rules.INTENT_TIMES,
+        "intent_ranges": rules.INTENT_RANGES,
+        "wish_max": rules.WISH_MAX,
+        "note_max": rules.NOTE_MAX,
+        "contact": rules.CONTACT_TEXT,
         "questions": rules.INTERVIEW_QUESTIONS,
         "score_max": rules.SCORE_MAX,
         "resume_max": rules.RESUME_MAX,
@@ -157,34 +174,48 @@ def _applied(db: Session, me: Resident) -> dict[int, CareerApplication]:
     return {a.job_id: a for a in rows}
 
 
+def _visible():
+    """居民能看到的岗位：开着的；写字楼企业的岗位企业还得在用。"""
+    return (
+        select(CareerJob, Enterprise)
+        .outerjoin(Enterprise, CareerJob.enterprise_id == Enterprise.id)
+        .where(CareerJob.open.is_(True), (CareerJob.enterprise_id.is_(None)) | Enterprise.active.is_(True))
+    )
+
+
 @router.get("/jobs")
 def jobs(
+    kind: str = Query("", description="来源：rules.PUBLISHER_KINDS 的键；空是全部"),
+    work_type: str = Query("", description="用工类型：rules.WORK_TYPES 的键；空是全部"),
     category: str = Query("", description="岗位分类；空是全部"),
-    q: str = Query("", max_length=20, description="搜岗位名或企业名"),
+    q: str = Query("", max_length=20, description="搜岗位名或发布方"),
     me: Resident = Depends(current_resident),
     db: Session = Depends(get_db),
 ):
-    stmt = (
-        select(CareerJob, Enterprise)
-        .join(Enterprise, CareerJob.enterprise_id == Enterprise.id)
-        .where(CareerJob.open.is_(True), Enterprise.active.is_(True))
-    )
+    """另给各来源有几个岗位（kinds，不受来源筛选影响），首页的来源格子上显示。"""
+    stmt = _visible()
+    if work_type:
+        stmt = stmt.where(CareerJob.work_type == work_type)
     if category:
         stmt = stmt.where(CareerJob.category == category)
     if q.strip():
         like = f"%{q.strip()}%"
-        stmt = stmt.where(CareerJob.title.like(like) | Enterprise.name.like(like))
+        stmt = stmt.where(CareerJob.title.like(like) | CareerJob.publisher.like(like))
+    rows = db.execute(stmt.order_by(CareerJob.created_at.desc(), CareerJob.id.desc())).all()
+    kinds = dict.fromkeys(rules.PUBLISHER_KINDS, 0)
+    for j, _ in rows:
+        kinds[j.publisher_kind] = kinds.get(j.publisher_kind, 0) + 1
+    if kind:
+        rows = [(j, e) for j, e in rows if j.publisher_kind == kind]
     applied = _applied(db, me)
-    rows = db.execute(stmt.order_by(CareerJob.id.desc())).all()
-    return {"items": [job_out(j, e, applied.get(j.id)) for j, e in rows]}
+    return {"items": [job_out(j, e, applied.get(j.id)) for j, e in rows], "kinds": kinds}
 
 
-def _job(db: Session, job_id: int) -> tuple[CareerJob, Enterprise]:
-    job = db.get(CareerJob, job_id)
-    ent = db.get(Enterprise, job.enterprise_id) if job else None
-    if not job or not ent or not ent.active:
-        raise HTTPException(404, "没有这个岗位")
-    return job, ent
+def _job(db: Session, job_id: int) -> tuple[CareerJob, Enterprise | None]:
+    row = db.execute(_visible().where(CareerJob.id == job_id)).first() if job_id else None
+    if not row:
+        raise HTTPException(404, "没有这个岗位，可能已经招满下架了")
+    return row[0], row[1]
 
 
 @router.get("/jobs/{job_id}")
@@ -197,32 +228,264 @@ class ApplyIn(BaseModel):
     note: str = Field("", max_length=rules.NOTE_MAX)
 
 
+def _step(a: CareerApplication, status: str, note: str = "") -> None:
+    a.status, a.updated_at = status, utcnow()
+    a.steps = [*(a.steps or []), {"status": status, "at": iso(a.updated_at), "note": note}]
+
+
 @router.post("/jobs/{job_id}/apply")
 def apply(job_id: int, body: ApplyIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    j, e = _job(db, job_id)
-    if not j.open:
-        raise HTTPException(400, "这个岗位已经招满了")
+    """全职要先写好简历；兼职、零工、志愿没有简历时留一句话介绍自己也能报名。"""
+    j, _ = _job(db, job_id)
     if j.id in _applied(db, me):
         raise HTTPException(409, "已经投过这个岗位了")
     r = _resume(db, me)
-    if not r or not r.content:
-        raise HTTPException(400, "先填好简历再投递")
-    a = CareerApplication(job_id=j.id, resident_id=me.id, resume=r.content, note=body.note.strip())
+    resume = r.content if r else ""
+    note = body.note.strip()
+    if not resume and j.work_type in rules.RESUME_REQUIRED:
+        raise HTTPException(400, "全职岗位要先写好简历再投递")
+    if not resume and not note:
+        raise HTTPException(400, "没有简历的话，留一句话介绍一下自己吧")
+    a = CareerApplication(job_id=j.id, resident_id=me.id, resume=resume, note=note)
+    _step(a, "submitted")
     db.add(a)
     db.commit()
-    return application_out(a, j, e)
+    return application_out(a, j)
 
 
 @router.get("/applications")
 def applications(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     rows = db.execute(
-        select(CareerApplication, CareerJob, Enterprise)
+        select(CareerApplication, CareerJob)
         .join(CareerJob, CareerApplication.job_id == CareerJob.id)
-        .join(Enterprise, CareerJob.enterprise_id == Enterprise.id)
         .where(CareerApplication.resident_id == me.id)
-        .order_by(CareerApplication.id.desc())
+        .order_by(CareerApplication.updated_at.desc(), CareerApplication.id.desc())
     ).all()
-    return {"items": [application_out(a, j, e) for a, j, e in rows]}
+    return {"items": [application_out(a, j) for a, j in rows]}
+
+
+# ---- 求职意向登记 ----
+
+
+def _intent(db: Session, resident_id: int) -> CareerIntent | None:
+    return db.scalar(select(CareerIntent).where(CareerIntent.resident_id == resident_id))
+
+
+def _intent_jobs(db: Session, me: Resident, it: CareerIntent | None) -> dict:
+    ids = [p["job_id"] for p in (it.pushed if it else [])]
+    if not ids:
+        return {}
+    applied = _applied(db, me)
+    rows = db.execute(_visible().where(CareerJob.id.in_(ids))).all()
+    return {j.id: (j, applied.get(j.id)) for j, _ in rows}
+
+
+@router.get("/intent")
+def get_intent(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    it = _intent(db, me.id)
+    return intent_out(it, _intent_jobs(db, me, it))
+
+
+class IntentIn(BaseModel):
+    wish: str = Field(..., max_length=rules.WISH_MAX)
+    work_types: list[str] = []
+    times: list[str] = []
+    reach: str = ""
+    note: str = Field("", max_length=rules.NOTE_MAX)
+
+
+@router.put("/intent")
+def save_intent(body: IntentIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """登记或修改求职意向；改了就重新算「在找」。社区推荐过的岗位留着。"""
+    wish = body.wish.strip()
+    if not wish:
+        raise HTTPException(400, "说说想找什么活吧")
+    if any(w not in rules.WORK_TYPES for w in body.work_types):
+        raise HTTPException(400, "用工类型不对")
+    if any(t not in rules.INTENT_TIMES for t in body.times):
+        raise HTTPException(400, "有空的时间不对")
+    if body.reach and body.reach not in rules.INTENT_RANGES:
+        raise HTTPException(400, "离家远近不对")
+    it = _intent(db, me.id) or CareerIntent(resident_id=me.id, pushed=[])
+    it.wish, it.work_types, it.times = wish, list(dict.fromkeys(body.work_types)), list(dict.fromkeys(body.times))
+    it.reach, it.note, it.active, it.updated_at = body.reach, body.note.strip(), True, utcnow()
+    db.add(it)
+    db.commit()
+    return intent_out(it, _intent_jobs(db, me, it))
+
+
+@router.post("/intent/close")
+def close_intent(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """找到活了或不想找了：社区不再推荐，登记的内容留着，下次改一改就能重新登记。"""
+    it = _intent(db, me.id)
+    if not it:
+        raise HTTPException(404, "还没有登记过求职意向")
+    it.active, it.updated_at = False, utcnow()
+    db.commit()
+    return intent_out(it, _intent_jobs(db, me, it))
+
+
+# ---- 社区工作人员：发布 / 下架岗位、推进投递、给登记了意向的居民推荐（运营端界面以后做） ----
+
+staff_ok = require(*rules.STAFF_ROLES)
+
+
+class JobIn(BaseModel):
+    publisher_kind: str
+    publisher: str = Field(..., min_length=1, max_length=40)
+    enterprise_id: int | None = None
+    title: str = Field(..., min_length=1, max_length=40)
+    category: str
+    work_type: str
+    salary_min: int | None = Field(None, ge=0)
+    salary_max: int | None = Field(None, ge=0)
+    salary_unit: str = "月"
+    headcount: int = Field(1, ge=1, le=999)
+    place: str = Field("", max_length=60)
+    distance: str = Field("", max_length=20)
+    schedule: str = Field("", max_length=60)
+    education: str = "不限"
+    experience: str = Field("不限", max_length=20)
+    tags: list[str] = Field([], max_length=6)
+    description: str = Field("", max_length=2000)
+    requirements: str = Field("", max_length=2000)
+
+
+@router.get("/staff/jobs")
+def staff_jobs(db: Session = Depends(get_db), _: Staff = Depends(staff_ok)):
+    """全部岗位（含下架的），每个岗位有几个投递。"""
+    rows = db.execute(
+        select(CareerJob, Enterprise)
+        .outerjoin(Enterprise, CareerJob.enterprise_id == Enterprise.id)
+        .order_by(CareerJob.id.desc())
+    ).all()
+    counts: dict[int, int] = {}
+    for a in db.scalars(select(CareerApplication)):
+        counts[a.job_id] = counts.get(a.job_id, 0) + 1
+    return {"items": [job_out(j, e, full=True) | {"applications": counts.get(j.id, 0)} for j, e in rows]}
+
+
+@router.post("/staff/jobs")
+def publish_job(body: JobIn, db: Session = Depends(get_db), me: Staff = Depends(staff_ok)):
+    """社区发布岗位：发布的人就是核实的人，岗位直接标「社区核实」。"""
+    if body.publisher_kind not in rules.PUBLISHER_KINDS:
+        raise HTTPException(400, "岗位来源不对")
+    if body.work_type not in rules.WORK_TYPES:
+        raise HTTPException(400, "用工类型不对")
+    if body.category not in rules.CATEGORIES:
+        raise HTTPException(400, "岗位分类不对")
+    if body.salary_unit not in rules.SALARY_UNITS:
+        raise HTTPException(400, "薪资单位不对")
+    if body.education not in rules.EDUCATIONS:
+        raise HTTPException(400, "学历要求不对")
+    if body.salary_min and body.salary_max and body.salary_min > body.salary_max:
+        raise HTTPException(400, "最低薪资不能比最高的还高")
+    ent = None
+    if body.publisher_kind == "enterprise":
+        ent = db.get(Enterprise, body.enterprise_id) if body.enterprise_id else None
+        if not ent or not ent.active:
+            raise HTTPException(400, "写字楼企业的岗位要选一家在用的企业")
+    now = utcnow()
+    j = CareerJob(
+        **body.model_dump(exclude={"enterprise_id"}),
+        enterprise_id=ent.id if ent else None,
+        verified=True,
+        verifier=me.name,
+        verified_at=now,
+        staff_id=me.id,
+        created_at=now,
+    )
+    db.add(j)
+    db.commit()
+    return job_out(j, ent, full=True)
+
+
+def _staff_job(db: Session, job_id: int) -> CareerJob:
+    j = db.get(CareerJob, job_id)
+    if not j:
+        raise HTTPException(404, "没有这个岗位")
+    return j
+
+
+@router.post("/staff/jobs/{job_id}/close")
+def close_job(job_id: int, db: Session = Depends(get_db), _: Staff = Depends(staff_ok)):
+    """下架：招满了或用人方不要了，居民端就看不到了；已经投了的投递照常跟进。"""
+    j = _staff_job(db, job_id)
+    j.open = False
+    db.commit()
+    return job_out(j, db.get(Enterprise, j.enterprise_id) if j.enterprise_id else None, full=True)
+
+
+@router.post("/staff/jobs/{job_id}/open")
+def reopen_job(job_id: int, db: Session = Depends(get_db), _: Staff = Depends(staff_ok)):
+    j = _staff_job(db, job_id)
+    j.open = True
+    db.commit()
+    return job_out(j, db.get(Enterprise, j.enterprise_id) if j.enterprise_id else None, full=True)
+
+
+@router.get("/staff/applications")
+def staff_applications(
+    status: str = Query("", description="只看某个状态；空是全部"),
+    db: Session = Depends(get_db),
+    _: Staff = Depends(staff_ok),
+):
+    stmt = select(CareerApplication, CareerJob).join(CareerJob, CareerApplication.job_id == CareerJob.id)
+    if status:
+        stmt = stmt.where(CareerApplication.status == status)
+    rows = db.execute(stmt.order_by(CareerApplication.id.desc())).all()
+    return {"items": [application_out(a, j, staff_view=True) for a, j in rows]}
+
+
+class StepIn(BaseModel):
+    status: str
+    note: str = Field("", max_length=rules.NOTE_MAX, description="给居民的话：约在哪天哪里面试、为什么没成")
+
+
+@router.post("/staff/applications/{application_id}/status")
+def push_application(application_id: int, body: StepIn, db: Session = Depends(get_db), _: Staff = Depends(staff_ok)):
+    """社区招聘专员推进投递：已投递 → 社区已转给用人方 → 约面试 → 录用；哪一步都可以标未录用。"""
+    a = db.get(CareerApplication, application_id)
+    if not a:
+        raise HTTPException(404, "没有这条投递")
+    if body.status not in rules.APPLICATION_NEXT[a.status]:
+        raise HTTPException(400, f"「{rules.APPLICATION_STATUS[a.status]}」之后不能改成这个状态")
+    _step(a, body.status, body.note.strip())
+    db.commit()
+    return application_out(a, db.get(CareerJob, a.job_id), staff_view=True)
+
+
+@router.get("/staff/intents")
+def staff_intents(db: Session = Depends(get_db), _: Staff = Depends(staff_ok)):
+    """在找活的居民登记（不找了的不列）。"""
+    rows = db.execute(
+        select(CareerIntent, Resident)
+        .join(Resident, CareerIntent.resident_id == Resident.id)
+        .where(CareerIntent.active.is_(True))
+        .order_by(CareerIntent.updated_at.desc())
+    ).all()
+    return {"items": [intent_out(it) | {"resident": {"id": r.id, "name": r.name}} for it, r in rows]}
+
+
+class PushIn(BaseModel):
+    job_id: int
+    note: str = Field("", max_length=rules.NOTE_MAX)
+
+
+@router.post("/staff/intents/{intent_id}/push")
+def push_job(intent_id: int, body: PushIn, db: Session = Depends(get_db), _: Staff = Depends(staff_ok)):
+    """把一个岗位推荐给登记了意向的居民，居民在「求职意向」页的「社区推荐给您的」里看到。"""
+    it = db.get(CareerIntent, intent_id)
+    if not it or not it.active:
+        raise HTTPException(404, "没有这条在找活的登记")
+    j, _e = _job(db, body.job_id)
+    if any(p["job_id"] == j.id for p in it.pushed or []):
+        raise HTTPException(409, "这个岗位已经推荐过了")
+    if len(it.pushed or []) >= rules.INTENT_PUSH_MAX:
+        raise HTTPException(400, f"最多推荐 {rules.INTENT_PUSH_MAX} 个岗位")
+    it.pushed = [*(it.pushed or []), {"job_id": j.id, "at": iso(utcnow()), "note": body.note.strip()}]
+    db.commit()
+    return {"ok": True, "pushed": len(it.pushed)}
 
 
 # ---- 模拟面试 ----
