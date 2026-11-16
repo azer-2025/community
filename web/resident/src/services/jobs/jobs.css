@@ -1521,6 +1521,8 @@ button.jb-card:active {
 }
 .jb-intent-card .jb-hero-row .r-btn {
   flex: 1;
+  padding: 0 var(--sp-3);
+  white-space: nowrap;
   background: #fff;
 }
 .jb-empty.small {
