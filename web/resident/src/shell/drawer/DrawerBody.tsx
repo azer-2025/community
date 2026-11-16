@@ -196,8 +196,8 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
       ) : menu ? (
         pinnedServices(menu).map((s) => (
           <button key={s.key} className="gd-da" onClick={() => go(s.to)}>
-            <span className="gd-c" style={tone(s.color)}>
-              <s.icon size={21} strokeWidth={1.7} />
+            <span className="gd-c gd-emo" style={tone(s.color)}>
+              {s.emoji}
             </span>
             {s.name}
           </button>

@@ -3644,9 +3644,12 @@ button.dm-lf-card:active {
 }
 .dm-svs {
   margin: 14px 16px 0;
-  padding: 18px 8px 14px;
+  padding: 18px 8px 16px;
   border-radius: 22px;
-  background: var(--fill2);
+  background: #fff;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.06),
+    0 8px 24px -16px rgba(0, 0, 0, 0.14);
 }
 .dm-svs-h {
   display: flex;
@@ -3716,28 +3719,28 @@ button.dm-lf-card:active {
   transform: scale(0.94);
 }
 .dm-sv-i {
-  width: 50px;
-  height: 50px;
-  border-radius: 15px;
+  width: 52px;
+  height: 52px;
+  border-radius: 17px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.dm-sv-i.dm-c {
-  background: #fff;
-  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+/* 彩色 emoji 放浅色圆角方块里（服务页、技能培训同一套长相），方块底色取服务的 --c */
+.dm-emo {
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  font-size: calc(26px * var(--s));
+  line-height: 1;
+  background: color-mix(in srgb, var(--c) 12%, #fff);
 }
-/* 还没上线的灰掉，不上色 */
+/* 还没上线的灰掉 */
 .dm-sv.soon {
   color: var(--l3);
 }
-.dm-sv.soon .dm-sv-i.dm-c {
+.dm-sv.soon .dm-emo {
   background: rgba(120, 120, 128, 0.08);
-  box-shadow: none;
-  color: var(--l3);
-}
-.dm-sv.soon .dm-c svg {
-  fill: none;
+  filter: grayscale(1);
+  opacity: 0.6;
 }
 
 /* ---------- 社区 ---------- */
