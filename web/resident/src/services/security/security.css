@@ -105,7 +105,7 @@
   font-size: var(--fs-sub);
   font-weight: 500;
 }
-.sc-alert span {
+.sc-alert > span:not(.emo) {
   flex: 1;
 }
 .sc-alert.danger {

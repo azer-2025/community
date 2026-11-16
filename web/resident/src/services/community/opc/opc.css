@@ -77,6 +77,9 @@
   letter-spacing: -0.01em;
 }
 .op-near header button {
+  border: 0;
+  background: none;
+  padding: 0;
   display: inline-flex;
   align-items: center;
   gap: 1px;
@@ -85,6 +88,8 @@
 }
 .op-near-row {
   position: relative;
+  border: 0;
+  background: none;
   width: 100%;
   display: flex;
   align-items: center;
@@ -914,6 +919,7 @@ button.op-near-row:active {
 
 /* 我报的课：日历票 */
 .op-tr-next {
+  border: 0;
   width: calc(100% - 32px);
   margin: 12px 16px 0;
   padding: 12px 14px 12px 12px;
@@ -1002,6 +1008,9 @@ button.op-near-row:active {
   animation: op-in 0.45s var(--ease-out) 0.08s both;
 }
 .op-tr-cats button {
+  border: 0;
+  background: none;
+  padding: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1038,6 +1047,7 @@ button.op-near-row:active {
 /* 课程卡 */
 .op-tc {
   width: 100%;
+  border: 0;
   display: block;
   padding: 16px 16px 14px;
   text-align: left;
