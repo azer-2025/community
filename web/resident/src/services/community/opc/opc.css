@@ -45,8 +45,6 @@
 }
 
 /* ---------- 两栏共用的白卡 ---------- */
-.op-ask,
-.op-near,
 .op-pro,
 .op-tc,
 .op-need,
@@ -59,155 +57,167 @@
     0 8px 24px -16px rgba(0, 0, 0, 0.12);
 }
 
-/* ---------- 找人帮忙：附近能人（一行一位，行间细线） ---------- */
-.op-near {
-  margin: 12px 16px 0;
-  padding: 14px 0 4px;
-  animation: op-in 0.45s var(--ease-out) 0.05s both;
-}
-.op-near header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 18px 4px;
-}
-.op-near h2 {
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-.op-near header button {
-  border: 0;
-  background: none;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 1px;
-  font-size: 13px;
-  color: var(--label3);
-}
-.op-near-row {
+/* ---------- 找人帮忙：暖色头卡，一排白方块分类点了直接发需求 ---------- */
+.op-hp-hero {
   position: relative;
-  border: 0;
-  background: none;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px 12px 18px;
-  text-align: left;
-}
-.op-near-row + .op-near-row::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 74px;
-  right: 18px;
-  border-top: 0.5px solid var(--sep);
-}
-button.op-near-row:active {
-  background: var(--fill);
-}
-.op-near-tx {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.op-near-name {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-}
-.op-near-name b {
-  flex: none;
-  font-size: 16px;
-  font-weight: 600;
-}
-.op-near-name small {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  min-width: 0;
-  font-size: 12.5px;
-  color: var(--c);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.op-near-meta {
-  margin-top: 4px;
-  font-size: 13px;
-  color: var(--label2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.op-near-go {
-  flex: none;
-  color: var(--label3);
-}
-
-/* ---------- 找人帮忙：按分类发需求 ---------- */
-.op-ask {
   margin: 12px 16px 0;
-  padding: 16px 8px 14px;
+  padding: 20px 16px 16px;
+  border-radius: 24px;
+  overflow: hidden;
+  background:
+    radial-gradient(70% 90% at 92% 0%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(135deg, #fff1e3 0%, #ffeaf0 55%, #eaf4ff 100%);
+  box-shadow:
+    0 0 0 0.5px rgba(255, 138, 61, 0.12),
+    0 10px 28px -18px rgba(255, 120, 80, 0.45);
   animation: op-in 0.45s var(--ease-out) both;
 }
-.op-ask header {
+.op-hp-art {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  box-shadow: 0 8px 20px -10px rgba(160, 80, 40, 0.35);
+  animation: op-float 4s ease-in-out infinite;
+}
+.op-hp-hero h2 {
+  padding-right: 76px;
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: #3a2418;
+}
+.op-hp-hero > p {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 10px;
-}
-.op-ask h2 {
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-.op-ask header span {
-  display: inline-flex;
   align-items: center;
-  gap: 3px;
-  font-size: 12px;
-  color: var(--label3);
-  white-space: nowrap;
+  gap: 4px;
+  margin-top: 6px;
+  padding-right: 76px;
+  font-size: 12.5px;
+  color: #8a6a5a;
 }
-.op-ask header svg {
-  color: #34a853;
+.op-hp-hero > p svg {
+  flex: none;
+  color: #20a35a;
 }
-.op-ask-kinds {
+.op-hp-kinds {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  margin-top: 14px;
+  margin-top: 18px;
 }
-.op-ask-kinds button {
-  border: 0;
-  background: none;
-  padding: 2px 0;
+.op-hp-kinds button,
+.op-hp-sk {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 7px;
+  padding: 0;
+  border: 0;
+  background: none;
   font-size: 12.5px;
-  color: var(--label2);
-  -webkit-tap-highlight-color: transparent;
-  animation: op-pop 0.4s calc(0.08s + var(--i, 0) * 0.035s) var(--ease-out) both;
+  font-weight: 500;
+  color: #5a4436;
+  animation: op-in 0.4s var(--ease-out) calc(0.06s + var(--i, 0) * 0.04s) both;
 }
-.op-ask-kinds .emo-tile {
-  transition: transform 0.2s var(--ease-out);
+.op-hp-kinds .emo-tile {
+  box-shadow: 0 6px 16px -10px rgba(160, 80, 40, 0.45);
+  transition: transform 0.25s var(--ease-out);
 }
-.op-ask-kinds button:active .emo-tile {
+.op-hp-kinds button:active .emo-tile {
   transform: scale(0.9);
   transition-duration: 0.08s;
 }
-.op-ask-sk {
+
+/* ---------- 找人帮忙：附近能人（横着滑的小卡片） ---------- */
+.op-hp-h {
+  align-items: center;
+}
+.op-hp-h button {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  color: var(--label3);
+}
+.op-pros {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 2px 16px 6px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 16px;
+  scrollbar-width: none;
+}
+.op-pros::-webkit-scrollbar {
+  display: none;
+}
+.op-pc {
+  flex: none;
+  width: 104px;
+  padding: 14px 8px 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  border: 0;
+  border-radius: 18px;
+  text-align: center;
+  scroll-snap-align: start;
+  background: var(--card);
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.05),
+    0 8px 20px -16px rgba(0, 0, 0, 0.16);
+  animation: op-in 0.45s var(--ease-out) calc(var(--i, 0) * 0.04s) both;
+  transition: transform 0.25s var(--ease-out);
+}
+.op-pc:active {
+  transform: scale(0.95);
+  transition-duration: 0.08s;
+}
+.op-pc-av {
+  position: relative;
+}
+.op-pc-badge {
+  position: absolute;
+  right: -5px;
+  bottom: -3px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+}
+.op-pc b {
+  max-width: 100%;
+  margin-top: 9px;
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.op-pc em {
+  margin-top: 5px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 11%, #fff);
+}
+.op-pc small {
+  margin-top: 5px;
+  font-size: 11.5px;
+  color: var(--label3);
+}
+.op-pc-all {
+  justify-content: center;
+}
+.op-pc-all b {
+  font-size: 13.5px;
 }
 
 /* ---------- 需求广场 ---------- */
@@ -298,6 +308,11 @@ button.op-near-row:active {
     color 0.22s var(--ease-out),
     transform 0.22s var(--ease-out);
 }
+.op-kinds button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
 .op-kinds button.on,
 .op-sticky button.on {
   color: #fff;
@@ -321,7 +336,7 @@ button.op-near-row:active {
   display: block;
   width: 100%;
   border: 0;
-  padding: 14px 16px 0;
+  padding: 14px 14px 0;
   text-align: left;
   color: inherit;
   -webkit-tap-highlight-color: transparent;
@@ -333,30 +348,37 @@ button.op-near-row:active {
   transform: scale(0.985);
   transition-duration: 0.08s;
 }
-.op-need-top {
+.op-need.done .emo-tile {
+  filter: grayscale(0.6);
+  opacity: 0.75;
+}
+.op-need-head {
   display: flex;
-  align-items: center;
-  gap: 5px;
-  height: 22px;
+  align-items: flex-start;
+  gap: 12px;
 }
-.op-need-kind {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--c);
+.op-need-head > div {
+  flex: 1;
+  min-width: 0;
 }
-.op-need-time {
+.op-need h3 {
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.38;
+  letter-spacing: -0.01em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.op-need-sub {
+  display: block;
+  margin-top: 3px;
   font-size: 12px;
   color: var(--label3);
 }
-.op-need-time::before {
-  content: '·';
-  margin-right: 5px;
-}
 .op-need-st {
-  margin-left: auto;
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -394,26 +416,13 @@ button.op-near-row:active {
 .op-need-main {
   display: flex;
   gap: 12px;
-  margin-top: 8px;
-}
-.op-need-main > div {
-  flex: 1;
-  min-width: 0;
-}
-.op-need h3 {
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.35;
-  letter-spacing: -0.01em;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  margin-top: 10px;
 }
 .op-need p {
-  margin-top: 4px;
+  flex: 1;
+  min-width: 0;
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--label2);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -422,8 +431,9 @@ button.op-near-row:active {
 }
 .op-need-main img {
   flex: none;
-  width: 68px;
-  height: 68px;
+  width: 64px;
+  height: 64px;
+  margin-left: auto;
   border-radius: 12px;
   object-fit: cover;
   background: var(--fill);
@@ -433,7 +443,7 @@ button.op-near-row:active {
   align-items: center;
   gap: 8px;
   margin-top: 12px;
-  height: 48px;
+  height: 50px;
   border-top: 0.5px solid var(--sep);
 }
 .op-need-who {
@@ -461,9 +471,15 @@ button.op-near-row:active {
 .op-need-go {
   display: inline-flex;
   align-items: center;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--brand);
+  gap: 1px;
+  height: 28px;
+  padding: 0 8px 0 12px;
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 650;
+  color: #fff;
+  background: var(--c);
+  box-shadow: 0 6px 14px -8px var(--c);
 }
 .op-need-go svg {
   transition: transform 0.2s var(--ease-out);
@@ -1870,7 +1886,8 @@ button.op-near-row:active {
 .op-skel .op-need,
 .op-skel .op-studio,
 .op-skel .op-card,
-.op-skel .op-ask,
+.op-skel .op-hp-hero,
+.op-skel .op-pc,
 .op-skel .op-pro {
   animation: none;
 }
@@ -1908,9 +1925,10 @@ button.op-near-row:active {
   .op-pro-stats b,
   .op-pro-mine-tx,
   .op-sec-h small,
-  .op-ask,
-  .op-near,
-  .op-ask-kinds button,
+  .op-hp-hero,
+  .op-hp-art,
+  .op-hp-kinds button,
+  .op-pc,
   .op-need,
   .op-needs-empty,
   .op-studio,
@@ -1927,7 +1945,8 @@ button.op-near-row:active {
   .op-seg-thumb,
   .op-need,
   .op-studio,
-  .op-ask-kinds .emo-tile,
+  .op-hp-kinds .emo-tile,
+  .op-pc,
   .op-need-go svg,
   .op-fields button .emo {
     transition: none;
