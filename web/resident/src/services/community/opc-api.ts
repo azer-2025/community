@@ -66,3 +66,41 @@ export const saveStudio = (body: {
 /** 从手艺人主页发了需求后调：给手艺人发消息请他来接 */
 export const inviteStudio = (id: number, post_id: number) =>
   api<void>(`${O}/studios/${id}/invite`, { method: 'POST', json: { post_id } });
+
+/** 技能培训的一门课（D-144）：学费开课当天现场交，free 是免费课 */
+export interface Course {
+  id: number;
+  title: string;
+  /** 学完能接哪一类活（手艺分类） */
+  field: string;
+  field_name: string;
+  teacher: string;
+  teacher_intro: string;
+  price: number;
+  free: boolean;
+  seats: number;
+  enrolled: number;
+  /** 还剩几个名额 */
+  left: number;
+  mode: 'offline' | 'online';
+  mode_name: string;
+  place: string;
+  lesson_count: number;
+  starts_at: string;
+  /** 我报了 */
+  mine: boolean;
+  /** 开课前 2 小时截止报名，截止了 */
+  closed: boolean;
+  /** 开课前 24 小时以外，能自己取消 */
+  can_cancel: boolean;
+}
+export interface CourseDetail extends Course {
+  intro: string;
+  /** 每节课讲什么 */
+  lessons: string[];
+}
+
+export const listCourses = () => api<Course[]>(`${O}/courses`);
+export const getCourse = (id: number) => api<CourseDetail>(`${O}/courses/${id}`);
+export const enrollCourse = (id: number) => api<CourseDetail>(`${O}/courses/${id}/enroll`, { method: 'POST' });
+export const cancelCourse = (id: number) => api<CourseDetail>(`${O}/courses/${id}/enroll`, { method: 'DELETE' });

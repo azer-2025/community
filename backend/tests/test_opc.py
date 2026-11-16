@@ -1,4 +1,4 @@
-"""接单赚钱（D-124、D-140）：开主页、审核（不通过要写原因、站内信）、主页只给已上线的看、帮过几次从需求帖现算、
+"""接单赚钱（D-124、D-140、D-144）：技能培训报名（名额、截止、取消时限）；开主页、审核（不通过要写原因、站内信）、主页只给已上线的看、帮过几次从需求帖现算、
 推荐置顶（只有社区运营能开、只能推荐已上线的、有上限、排在最前）、邻居点名找手艺人发消息、后台接口只给社区运营；
 共享空间、活动、扶持政策的接口已经去掉（D-140）。"""
 
@@ -215,3 +215,63 @@ def test_removed_endpoints(c, people):
     meta = c.get("/api/opc/meta", headers=auth(people["me"])).json()
     assert set(meta["overview"]) == {"studios", "open_needs", "solved_this_month"}
     assert "slots" not in meta and "event_kinds" not in meta
+
+
+# ---- 技能培训（D-144） ----
+
+
+def _course(seats: int = 2, hours: float = 72) -> int:
+    from datetime import timedelta
+
+    from app.models.opc import OpcCourse
+
+    with SessionLocal() as db:
+        course = OpcCourse(
+            title="测试课",
+            field="repair",
+            intro="讲修空调",
+            teacher="老师",
+            teacher_intro="",
+            lessons=["第一节", "第二节"],
+            price_fen=19900,
+            seats=seats,
+            mode="offline",
+            place="活动室",
+            starts_at=utcnow() + timedelta(hours=hours),
+        )
+        db.add(course)
+        db.commit()
+        return course.id
+
+
+def test_course_enroll_and_cancel(c, people):
+    cid = _course()
+    me = auth(people["me"])
+    item = next(x for x in c.get("/api/opc/courses", headers=me).json() if x["id"] == cid)
+    assert (item["left"], item["mine"], item["price"], item["lesson_count"]) == (2, False, 199, 2)
+    r = c.post(f"/api/opc/courses/{cid}/enroll", headers=me)
+    assert r.status_code == 200 and r.json()["mine"] and r.json()["left"] == 1
+    assert r.json()["lessons"] == ["第一节", "第二节"]
+    assert c.post(f"/api/opc/courses/{cid}/enroll", headers=me).json()["left"] == 1  # 重复报不多占名额
+    r = c.delete(f"/api/opc/courses/{cid}/enroll", headers=me)
+    assert r.status_code == 200 and not r.json()["mine"] and r.json()["left"] == 2
+    assert c.delete(f"/api/opc/courses/{cid}/enroll", headers=me).status_code == 400
+    assert c.post(f"/api/opc/courses/{cid}/enroll", headers=me).json()["mine"]  # 取消了还能再报
+
+
+def test_course_full(c, people):
+    cid = _course(seats=1)
+    assert c.post(f"/api/opc/courses/{cid}/enroll", headers=auth(people["nb1"])).status_code == 200
+    r = c.post(f"/api/opc/courses/{cid}/enroll", headers=auth(people["nb2"]))
+    assert r.status_code == 400 and "满" in r.json()["detail"]
+
+
+def test_course_close_and_cancel_window(c, people):
+    soon = _course(hours=1)  # 开课前 2 小时截止
+    r = c.post(f"/api/opc/courses/{soon}/enroll", headers=auth(people["nb3"]))
+    assert r.status_code == 400 and "截止" in r.json()["detail"]
+    tomorrow = _course(hours=10)  # 能报，但 24 小时以内不能自己取消
+    assert c.post(f"/api/opc/courses/{tomorrow}/enroll", headers=auth(people["nb3"])).json()["can_cancel"] is False
+    r = c.delete(f"/api/opc/courses/{tomorrow}/enroll", headers=auth(people["nb3"]))
+    assert r.status_code == 400 and "24 小时" in r.json()["detail"]
+    assert c.get("/api/opc/courses/999999", headers=auth(people["nb3"])).status_code == 404

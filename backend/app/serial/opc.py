@@ -1,11 +1,12 @@
-"""接单赚钱转 JSON（D-124、D-140）。手艺人用邻里社区的昵称和「几栋几单元」显示，不露真名、门牌号和手机号。"""
+"""接单赚钱转 JSON（D-124、D-140、D-144）。手艺人用邻里社区的昵称和「几栋几单元」显示，不露真名、门牌号和手机号。"""
 
 from datetime import datetime
 
 from sqlalchemy.orm import Session
 
-from ..models.opc import OpcStudio
-from ..rules.opc import FIELDS, STUDIO_STATUS
+from ..models.houses import Resident
+from ..models.opc import OpcCourse, OpcStudio
+from ..rules.opc import COURSE_MODES, FIELDS, STUDIO_STATUS
 from ..services import community, opc
 from ..timeutil import cn_date, iso
 from .community import person
@@ -39,5 +40,39 @@ def studios_out(db: Session, rows: list[OpcStudio], now: datetime, *, full: bool
                 "reject_reason": s.reject_reason,
                 "updated_at": iso(s.updated_at),
             }
+        out.append(item)
+    return out
+
+
+def courses_out(db: Session, rows: list[OpcCourse], me: Resident, now: datetime, *, full: bool = False) -> list[dict]:
+    """技能培训的课；full 多给简介和每节课讲什么（详情页）。left 还剩几个名额，mine 我报了没有。"""
+    counts = opc.enrolled_counts(db, [c.id for c in rows])
+    mine = opc.my_courses(db, me)
+    out = []
+    for c in rows:
+        enrolled = counts.get(c.id, 0)
+        item = {
+            "id": c.id,
+            "title": c.title,
+            "field": c.field,
+            "field_name": FIELDS.get(c.field, FIELDS["other"]),
+            "teacher": c.teacher,
+            "teacher_intro": c.teacher_intro,
+            "price": c.price_fen / 100,
+            "free": c.price_fen == 0,
+            "seats": c.seats,
+            "enrolled": enrolled,
+            "left": max(c.seats - enrolled, 0),
+            "mode": c.mode,
+            "mode_name": COURSE_MODES[c.mode],
+            "place": c.place,
+            "lesson_count": len(c.lessons),
+            "starts_at": iso(c.starts_at),
+            "mine": c.id in mine,
+            "closed": opc.enroll_closed(c, now),
+            "can_cancel": opc.can_cancel(c, now),
+        }
+        if full:
+            item |= {"intro": c.intro, "lessons": c.lessons}
         out.append(item)
     return out

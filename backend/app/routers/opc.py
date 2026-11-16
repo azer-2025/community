@@ -1,4 +1,4 @@
-"""接单赚钱接口（D-124、D-140，docs/rules/opc.md）：居民端「社区」页的「接单赚钱」一栏，后台「接单手艺人」页。
+"""接单赚钱接口（D-124、D-140、D-144，docs/rules/opc.md）：居民端「OPC」页的「接单赚钱」「技能培训」两栏，后台「接单手艺人」页。
 
 找人帮忙（需求广场）的发、接、私信、解决还是 /api/community/posts?kind=help 那一套，这里不重复。
 """
@@ -82,6 +82,37 @@ class InviteIn(BaseModel):
 def invite(studio_id: int, body: InviteIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     """邻居从手艺人主页发了需求后调：给手艺人发消息，请他来接。"""
     opc.invite(db, me, opc.get_studio(db, studio_id, me), body.post_id)
+
+
+# ---- 技能培训（D-144） ----
+
+
+@router.get("/courses")
+def list_courses(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """全部课，开课早的在前；带名额、我报了没有、截止没有。"""
+    return out.courses_out(db, opc.courses(db), me, utcnow())
+
+
+@router.get("/courses/{course_id}")
+def get_course(course_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    return out.courses_out(db, [opc.get_course(db, course_id)], me, utcnow(), full=True)[0]
+
+
+@router.post("/courses/{course_id}/enroll")
+def enroll(course_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """报名（学费开课当天现场交），返回这门课的最新样子。"""
+    course = opc.get_course(db, course_id)
+    now = utcnow()
+    opc.enroll(db, me, course, now)
+    return out.courses_out(db, [course], me, now, full=True)[0]
+
+
+@router.delete("/courses/{course_id}/enroll")
+def cancel_enroll(course_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    course = opc.get_course(db, course_id)
+    now = utcnow()
+    opc.cancel_enroll(db, me, course, now)
+    return out.courses_out(db, [course], me, now, full=True)[0]
 
 
 class ServiceIn(BaseModel):

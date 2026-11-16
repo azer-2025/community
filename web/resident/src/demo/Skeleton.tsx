@@ -310,11 +310,11 @@ function White({ children, style }: { children?: ReactNode; style?: CSSPropertie
   );
 }
 
-/** OPC：「找人帮忙」栏——搭把手分类卡（标题、说明、五个分类）、需求广场标题与筛选、需求卡片 */
+/** OPC（三栏标签）：「找人帮忙」栏——搭把手分类卡（标题、说明、五个分类）、需求广场标题与筛选、需求卡片 */
 function Opc() {
   return (
     <div style={{ position: 'absolute', inset: 0, background: '#f5f5f7' }}>
-      <HubTop widths={[72, 72]} />
+      <HubTop widths={[72, 72, 72]} />
       <Flow top={58}>
         <White style={{ padding: '20px 20px 18px' }}>
           <B w={150} h={22} r={7} />
