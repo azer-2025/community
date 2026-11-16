@@ -260,10 +260,6 @@
   padding: calc(var(--top) + 66px) 0 calc(var(--bottom) + var(--tabh) + 150px);
 }
 
-/* 首页（空对话，D-143）：底部输入框收着，下面不用留那么多 */
-.dm-scroll.home {
-  padding-bottom: calc(var(--bottom) + var(--tabh) + 28px);
-}
 /* 首页顶上那层白色渐隐换成和晨光底同色 */
 .dm-page.home .dm-edge {
   height: calc(var(--top) + 80px);
@@ -290,7 +286,7 @@
   color: var(--l2);
 }
 
-/* 首页：问候卡片、可以这样说、家里今天，从顶栏下面往下排；整页一层淡淡的晨光底 */
+/* 首页：问候卡片、家里今天，从顶栏下面往下排；整页一层淡淡的晨光底 */
 .dm-welcome {
   position: relative;
   isolation: isolate;
@@ -315,15 +311,15 @@
     linear-gradient(#ecf2ff, #f6f8fd 46%, rgba(255, 255, 255, 0));
 }
 
-/* 问候卡片：蓝紫渐变 + 右上一团亮光 + 两圈细环；管家从右上探出卡片上沿；底下一条白色输入条 */
+/* 问候卡片：蓝紫渐变 + 右上一团亮光 + 两圈细环；管家从右上探出卡片上沿；左下「和我聊聊」 */
 .dm-hero {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   margin: 0 16px;
-  height: calc(162px + 30px * var(--s));
-  padding: 26px 20px 0;
+  height: calc(128px + 30px * var(--s));
+  padding: 24px 20px 0;
   border-radius: 28px;
   text-align: left;
   color: #fff;
@@ -410,81 +406,24 @@
   line-height: 1.5;
   color: rgba(255, 255, 255, 0.86);
 }
-.dm-hero-inp {
+/* 卡片左下一颗「和我聊聊」小胶囊：告诉人这张卡能点 */
+.dm-hero-go {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
-  height: calc(52px * var(--s));
-  padding: 0 6px 0 16px;
+  left: 20px;
+  bottom: 18px;
+  height: calc(32px * var(--s));
+  padding: 0 14px 0 11px;
   border-radius: 999px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  background: rgba(255, 255, 255, 0.97);
-  color: #6a6cff;
-  box-shadow: 0 8px 20px -8px rgba(20, 30, 120, 0.45);
-}
-.dm-hero-inp > span {
-  flex: 1;
-  min-width: 0;
-  font-size: calc(15px * var(--s));
-  color: var(--l3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.dm-hero-inp > i {
-  flex: none;
-  width: calc(40px * var(--s));
-  height: calc(40px * var(--s));
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  background: linear-gradient(140deg, #3f8cff, #6a5cff);
-  box-shadow: 0 4px 10px -4px rgba(80, 90, 255, 0.8);
-}
-
-/* 可以这样说：整句话的白色胶囊，横着滑 */
-.dm-says {
-  display: flex;
-  gap: 8px;
-  margin-top: 14px;
-  padding: 2px 16px 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  touch-action: pan-x;
-  overscroll-behavior-x: contain;
-}
-.dm-says::-webkit-scrollbar {
-  display: none;
-}
-.dm-says button {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 38px;
-  padding: 0 14px 0 12px;
-  border-radius: 19px;
-  background: rgba(255, 255, 255, 0.9) !important;
-  box-shadow:
-    0 0 0 0.5px rgba(0, 0, 0, 0.06),
-    0 4px 12px -6px rgba(30, 50, 120, 0.18);
+  gap: 5px;
   font-size: calc(14px * var(--s));
-  white-space: nowrap;
-  transition: transform 0.12s ease-out;
-}
-.dm-says button svg {
-  color: var(--c);
-}
-.dm-says button:active {
-  transform: scale(0.95);
+  font-weight: 600;
+  color: #4a5cff;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 6px 16px -6px rgba(20, 30, 120, 0.5);
 }
 
-/* 家里今天 */
 .dm-today {
   margin-top: 22px;
   padding: 0 16px;
@@ -1048,17 +987,11 @@ button.dm-bx:active {
   right: 0;
   bottom: 0;
   z-index: 55;
-  padding: 24px 16px calc(var(--bottom) + var(--tabh) + 10px);
+  padding: 22px 16px calc(var(--bottom) + var(--tabh) + 10px);
   transition:
     padding 0.3s var(--spring),
     opacity 0.25s ease,
     transform 0.4s var(--spring);
-}
-/* 首页上收在下面（问候卡片就是入口），开聊后升上来 */
-.dm-dock.idle {
-  opacity: 0;
-  transform: translateY(24px);
-  pointer-events: none;
 }
 .dm-dock::before {
   content: '';
@@ -1088,18 +1021,18 @@ button.dm-bx:active {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 5px;
-  height: 34px;
-  padding: 0 13px 0 11px;
-  border-radius: 17px;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px 0 12px;
+  border-radius: 12px;
   background: #fff !important;
-  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.14);
-  font-size: calc(14px * var(--s));
+  box-shadow: inset 0 0 0 1px #e6e6eb;
+  font-size: calc(15px * var(--s));
   white-space: nowrap;
   transition: transform 0.1s ease-out;
 }
 .dm-chip svg {
-  color: var(--l2);
+  color: var(--l1);
 }
 .dm-chip:active {
   transform: scale(0.95);
@@ -1141,13 +1074,18 @@ button.dm-bx:active {
   align-items: center;
   justify-content: center;
 }
+/* 豆包式输入框：白底大圆角，一圈细边加一层很淡的投影；左相机，右语音、＋ 两个描边圆钮 */
 .dm-inp {
-  height: 54px;
-  border-radius: 27px;
+  height: 58px;
+  border-radius: 22px;
   display: flex;
   align-items: center;
-  padding: 0 7px 0 6px;
-  gap: 2px;
+  padding: 0 10px 0 8px;
+  gap: 4px;
+  background: #fff;
+  box-shadow:
+    inset 0 0 0 1px #ececf0,
+    0 8px 24px rgba(0, 0, 0, 0.06);
 }
 .dm-inp input {
   flex: 1;
@@ -1164,6 +1102,7 @@ button.dm-bx:active {
   color: var(--l3);
 }
 .dm-ib {
+  position: relative;
   width: 42px;
   height: 42px;
   border-radius: 21px;
@@ -1178,11 +1117,23 @@ button.dm-bx:active {
 .dm-ib.x svg {
   transform: rotate(45deg);
 }
+.dm-ring {
+  width: 38px;
+  height: 38px;
+}
+.dm-ring::before {
+  content: '';
+  position: absolute;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  border: 2px solid var(--l1);
+}
 .dm-voice {
-  width: 42px;
-  height: 42px;
-  border-radius: 21px;
-  background: #000 !important;
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  background: linear-gradient(140deg, #3f8cff, #6a5cff) !important;
   color: #fff !important;
   display: flex;
   align-items: center;
@@ -1213,13 +1164,13 @@ button.dm-bx:active {
 }
 .dm-pop {
   position: absolute;
-  left: 18px;
-  bottom: calc(var(--bottom) + var(--tabh) + 74px);
+  right: 16px;
+  bottom: calc(var(--bottom) + var(--tabh) + 76px);
   width: 256px;
   z-index: 60;
   border-radius: 34px;
   padding: 10px;
-  transform-origin: 18px 100%;
+  transform-origin: calc(100% - 28px) 100%;
   background: rgba(255, 255, 255, 0.82);
   -webkit-backdrop-filter: blur(30px) saturate(180%);
   backdrop-filter: blur(30px) saturate(180%);

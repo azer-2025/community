@@ -57,7 +57,7 @@
         justify-content: space-between;
         padding: 8px 16px 0;
       }
-      /* 演示页（对话首页，D-143）：和 demo.css 的 .dm-welcome 同位置同大小——问候卡片、一排「可以这样说」、「家里今天」两张小卡 + 一张宽卡 */
+      /* 演示页（对话首页，D-143）：和 demo.css 的 .dm-welcome 同位置同大小——问候卡片、「家里今天」两张小卡 + 一张宽卡，底部快捷按钮 + 输入框 */
       .skb-home {
         background: linear-gradient(#ecf2ff, #f6f8fd 330px, #fff 720px);
       }
@@ -82,21 +82,33 @@
       }
       .skb-hello > .skb-hero {
         margin: 0 16px;
-        height: 192px;
+        height: 158px;
         border-radius: 28px;
       }
-      .skb-says {
+      .skb-dock {
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 82px);
+      }
+      .skb-dock > div {
         display: flex;
         gap: 8px;
-        margin-top: 16px;
-        padding-left: 16px;
+        margin-bottom: 10px;
         overflow: hidden;
       }
-      .skb-says .sk {
+      .skb-dock .sk {
         flex: none;
       }
+      .skb-dock > span {
+        display: block;
+        height: 58px;
+        border-radius: 22px;
+        box-shadow: 0 0 0 1px #ececf0;
+        background: #fff;
+      }
       .skb-today {
-        margin-top: 28px;
+        margin-top: 22px;
         padding: 0 16px;
       }
       .skb-bento {
@@ -150,11 +162,11 @@
             '<div class="skb skb-demo skb-home"><div class="skb-top">' + c('46px', 46) +
             '<span class="skb-where">' + c('96px', 17, 6) + c('56px', 11) + '</span>' + c('46px', 46) + '</div>' +
             '<div class="skb-hello"><i class="sk skb-hero"></i>' +
-            '<div class="skb-says">' + c('150px', 38) + c('120px', 38) + c('170px', 38) + '</div>' +
             '<div class="skb-today">' + c('72px', 19, 6) + '<div class="skb-bento">' +
             times(2, function () { return '<span>' + c('70px', 13) + c('84px', 28, 8) + c('80%', 12) + '</span>'; }) +
             '<span class="wide">' + c('70px', 13) + c('100%', 64, 12) + '</span></div></div></div>' +
-            '<div class="skb-tabs"></div></div>';
+            '<div class="skb-dock"><div>' + c('104px', 38, 12) + c('92px', 38, 12) + c('92px', 38, 12) + c('92px', 38, 12) +
+            '</div><span></span></div><div class="skb-tabs"></div></div>';
         } else if (/^\/r\/demo\/(svc|community|opc|mine)\/?$/.test(path)) {
           html = '<div class="skb skb-demo"><div class="skb-tabs"></div></div>';
         } else if (/^\/r\/demo\//.test(path)) {
