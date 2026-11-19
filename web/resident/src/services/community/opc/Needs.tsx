@@ -91,7 +91,7 @@ function Pros({ onAll }: { onAll: () => void }) {
   return (
     <>
       <div className="op-sec-h op-hp-h">
-        <h2>附近能人</h2>
+        <h2>人人都是OPC</h2>
         {list && (
           <button type="button" onClick={onAll}>
             全部 {list.length} 位
@@ -352,7 +352,7 @@ export function HelpPaneSkeleton() {
         ))}
       </AskHero>
       <div className="op-sec-h op-hp-h">
-        <h2>附近能人</h2>
+        <h2>人人都是OPC</h2>
       </div>
       <div className="op-pros">
         <ProCards />
