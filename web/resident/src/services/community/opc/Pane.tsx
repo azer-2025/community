@@ -75,7 +75,7 @@ export function ProsPane() {
       </section>
 
       <div className="op-sec-h">
-        <h2>社区手艺人</h2>
+        <h2>人人都是OPC</h2>
         {studios && <small>{studios.length} 位</small>}
       </div>
       {opc ? (
