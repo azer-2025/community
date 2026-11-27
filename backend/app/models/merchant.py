@@ -7,7 +7,7 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, String
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..db import Base
@@ -46,6 +46,14 @@ class MerchantStore(Base):
     phone: Mapped[str] = mapped_column(String(20), default="")
     hours: Mapped[str] = mapped_column(String(60), default="")  # 营业时间，如「08:00–22:00」
     is_open: Mapped[bool] = mapped_column(Boolean, default=True)  # 是否营业
+    # 收钱的设置（D-235，docs/rules/shop.md「线上支付」「结算」）：收银方式、平台佣金、结算周期
+    pay_mode: Mapped[str] = mapped_column(
+        String(10), default="offline", server_default="offline"
+    )  # offline 线下付 / online 线上付（rules/shop.py 的 PAY_MODES）
+    commission_bp: Mapped[int | None] = mapped_column(Integer)  # 佣金万分之几；空 = 用默认 COMMISSION_BP_DEFAULT
+    settle_cycle: Mapped[str] = mapped_column(
+        String(10), default="day", server_default="day"
+    )  # day 按天 / week 按周 / month 按月（rules/shop.py 的 SETTLE_CYCLES）
     merchant: Mapped[Merchant] = relationship(back_populates="stores")
 
 

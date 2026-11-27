@@ -161,3 +161,46 @@ RESIDENT_NOTICES = {
     "content_push": "商户推送营销内容，收到推送的居民同时收到一条",
 }
 BOOKING_REMIND_AT = "08:00"  # 预约当天几点提醒（北京时间）
+
+# ---------- 线上支付、对账、结算（docs/rules/shop.md「钱」几节，D-235） ----------
+# 收银方式：门店自己在商户端开关。offline 到店自提时付、送到时付（一期做法，默认）；online 居民下单就线上付，
+# 付过了商户才接单。门店没开线上支付就一直走线下，不影响老单子。
+PAY_MODES = {"offline": "线下付（取货/送达时付）", "online": "线上付（下单即付）"}
+PAY_MODE_DEFAULT = "offline"
+
+# 订单的收取状态（只在线上支付的门店有意义；线下付一直是 none）
+# none 不用线上收 / unpaid 待付款 / paid 已收款 / refunded 已退款
+ORDER_PAY_STATUS = {
+    "none": "线下付",
+    "unpaid": "待付款",
+    "paid": "已收款",
+    "refunded": "已退款",
+}
+
+# 平台佣金：按门店实收的百分比，单位是一万分之（bp，basis point）。300 = 3%
+# 只对线上收的钱抽，线下付的不抽（平台拿不到那笔钱）。费率在门店上可单独设，没设就用这个默认值。
+COMMISSION_BP_DEFAULT = 300
+COMMISSION_BP_MAX = 2000  # 最多抽 20%，防止设错把商户抽干
+
+# 结算单（商户到账）：一张结算单 = 某家门店某一段时间的线上收款扣掉佣金、退款后应打给商户的钱
+# calc 待确认 / confirmed 商户已确认 / paying 打款中 / paid 已打款 / void 已作废
+SETTLEMENT_STATUS = {
+    "calc": "待确认",
+    "confirmed": "已确认",
+    "paying": "打款中",
+    "paid": "已打款",
+    "void": "已作废",
+}
+# 结算周期：按天结、按周结（周一到周日）、按月结（自然月）。门店上选，默认按天。
+SETTLE_CYCLES = {"day": "按天结", "week": "按周结", "month": "按月结"}
+SETTLE_CYCLE_DEFAULT = "day"
+SETTLE_MIN_FEN = 100  # 应结金额不到 1 元先攒着，下期一起结（省的每笔都打款）
+SETTLE_HOLD_DAYS = 1  # 订单完成后压几天再结（留给退款、纠纷），默认压到第二天
+
+# 对账（docs/rules/shop.md「对账」）：一张对账单 = 某家门店某一天，平台账（订单实收）和支付渠道流水比
+# ok 对上了 / diff 有差异待处理
+RECON_STATUS = {
+    "ok": "已对平",
+    "diff": "有差异",
+}
+RECON_DIFF_FEN = 1  # 差 1 分就算对不上，要把差在哪说清楚

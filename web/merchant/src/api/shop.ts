@@ -19,6 +19,12 @@ export interface ShopOrder {
   /** 券减了多少（D-219，商户出），实付 = 商品金额 − 券 */
   discount_fen: number;
   pay_fen: number;
+  /** 线上收款状态（D-235，docs/rules/shop.md「线上支付」）：线下付的门店一直是 none */
+  pay_status: 'none' | 'unpaid' | 'paid' | 'refunded';
+  pay_status_name: string;
+  pay_no: string;
+  refunded_fen: number;
+  paid_at: string | null;
   /** 用的券「满 30 减 5」，没用券是空的 */
   coupon: string;
   note: string;
@@ -34,6 +40,124 @@ export interface ShopOrder {
   /** 自提「3 栋 · 尾号 1234」，送货上门带单元门牌；不给名字和完整手机号 */
   who: string;
 }
+
+export const getSettlements = () => api<{ items: Settlement[] }>('/api/merchant/shop/money/settlements');
+
+export const getSettlement = (id: number) => api<SettlementDetail>(`/api/merchant/shop/money/settlements/${id}`);
+
+export const refreshSettlement = (storeId: number) =>
+  api<{ items: Settlement[] }>(`/api/merchant/shop/money/settlements/refresh?store_id=${storeId}`, { method: 'POST' });
+
+export const confirmSettlement = (id: number, note: string) =>
+  api<Settlement>(`/api/merchant/shop/money/settlements/${id}/confirm`, { method: 'POST', json: { note } });
+
+/* ---------- 钱袋子（D-235，docs/rules/shop.md「线上支付」「对账」「结算」） ---------- */
+
+export type PayMode = 'offline' | 'online';
+export type ReconStatus = 'ok' | 'diff';
+export type SettlementStatus = 'calc' | 'confirmed' | 'paying' | 'paid' | 'void';
+
+/** 一家门店的收银设置 */
+export interface StoreMoney {
+  id: number;
+  name: string;
+  pay_mode: PayMode;
+  pay_mode_name: string;
+  /** 万分之几，3% 就是 300 */
+  commission_bp: number;
+  /** 是不是单独设的佣金（false 表示用平台默认值） */
+  commission_bp_set: boolean;
+  settle_cycle: 'day' | 'week' | 'month';
+  settle_cycle_name: string;
+}
+
+export interface Settlement {
+  id: number;
+  no: string;
+  store_id: number;
+  store: string;
+  period: string;
+  start_day: string;
+  end_day: string;
+  orders: number;
+  gross_fen: number;
+  refund_fen: number;
+  commission_fen: number;
+  net_fen: number;
+  status: SettlementStatus;
+  status_name: string;
+  note: string;
+  pay_ref: string;
+  created_at: string;
+  confirmed_at: string | null;
+  paid_at: string | null;
+}
+
+export interface SettlementDetail extends Settlement {
+  items: {
+    id: number;
+    no: string;
+    day: string;
+    pay_fen: number;
+    paid_fen: number;
+    refunded_fen: number;
+    done_at: string | null;
+  }[];
+}
+
+export interface Wallet {
+  from: string;
+  to: string;
+  /** 这段时间线上收到的钱 */
+  paid_fen: number;
+  orders: number;
+  refund_fen: number;
+  /** 完成了、还没进结算单的钱 */
+  unsettled_fen: number;
+  /** 已经打给商户的钱 */
+  paid_out_fen: number;
+  /** 有差异没处理的天数 */
+  diff_days: number;
+  stores: StoreMoney[];
+  pending_settlements: Settlement[];
+  commission_default_bp: number;
+  commission_max_bp: number;
+  /** 有没有门店开着线上支付 */
+  online: boolean;
+}
+
+export interface ReconRow {
+  id: number;
+  day: string;
+  orders: number;
+  orders_fen: number;
+  channel_fen: number;
+  refund_fen: number;
+  /** 平台账 − 渠道，正负都有 */
+  gap_fen: number;
+  status: ReconStatus;
+  status_name: string;
+  note: string;
+  checked_at: string | null;
+  check_note: string;
+}
+
+export const getWallet = () => api<Wallet>('/api/merchant/shop/money');
+
+export const putStoreMoney = (
+  storeId: number,
+  body: { pay_mode?: PayMode; commission_bp?: number; clear_commission?: boolean; settle_cycle?: string },
+) =>
+  api<{ store: StoreMoney; changed: string[] }>(`/api/merchant/shop/money/stores/${storeId}`, {
+    method: 'PUT',
+    json: body,
+  });
+
+export const getRecon = (storeId: number) =>
+  api<{ store: string; items: ReconRow[] }>(`/api/merchant/shop/money/recon?store_id=${storeId}`);
+
+export const checkRecon = (id: number, note: string) =>
+  api<ReconRow>(`/api/merchant/shop/money/recon/${id}/check`, { method: 'POST', json: { note } });
 
 export interface DayStat {
   /** 2026-11-05 */

@@ -17,6 +17,7 @@ import {
   TicketPercent,
   UserRound,
   UsersRound,
+  Wallet,
 } from 'lucide-react';
 import { type CSSProperties, createContext, type ReactNode, useCallback, useContext, useRef, useState } from 'react';
 import { type MenuState, menuShows } from '../api/menu';
@@ -99,6 +100,7 @@ export const BIZ_GROUPS: BizGroup[] = [
     desc: '居民下的单，接单、出餐、配送',
     items: [
       { key: 'orders', name: '接单管理', icon: ClipboardList, color: TONE.blue, live: true, to: '/orders', pin: true },
+      { key: 'money', name: '钱袋子', icon: Wallet, color: TONE.green, live: true, to: '/money', pin: true },
       { key: 'reviews', name: '评价回复', icon: MessageSquareReply, color: TONE.green, live: true, to: '/community' },
       { key: 'booking', name: '预约排号', icon: CalendarClock, color: TONE.indigo, live: true, to: '/booking' },
     ],

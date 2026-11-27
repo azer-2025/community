@@ -9,6 +9,7 @@ from ..rules.shop import (
     BOOKING_STATUS,
     LOW_STARS,
     ORDER_MODES,
+    ORDER_PAY_STATUS,
     ORDER_STATUS,
     QUEUE_STATUS,
     RESIDENT_CANCEL_FROM,
@@ -41,6 +42,11 @@ def _base(o: ShopOrder) -> dict:
         "total_fen": o.total_fen,
         "discount_fen": o.discount_fen,
         "pay_fen": o.pay_fen,
+        "pay_status": o.pay_status,
+        "pay_status_name": ORDER_PAY_STATUS[o.pay_status],
+        "pay_no": o.pay_no,
+        "refunded_fen": o.refunded_fen,
+        "paid_at": iso(o.paid_at),
         "coupon": rule_text(o.claim.coupon) if o.claim else "",
         "note": o.note,
         "cancel_reason": o.cancel_reason,
@@ -65,6 +71,8 @@ def order_for_resident(o: ShopOrder) -> dict:
         **_base(o),
         "store": {"id": s.id, "name": s.name, "address": s.address, "phone": s.phone},
         "can_cancel": o.status in RESIDENT_CANCEL_FROM,
+        # 线上付的还没付完：居民点「去付款」用这张支付单（D-235）
+        "need_pay": o.pay_status == "unpaid",
     }
 
 

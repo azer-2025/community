@@ -14,6 +14,7 @@ import { SubPage } from './Layout';
 import { Logs } from './Logs';
 import { Manual } from './Manual';
 import { Marketing } from './Marketing';
+import { Money } from './Money';
 import { Orders } from './Orders';
 import { Poster } from './Poster';
 import { Products } from './Products';
@@ -40,6 +41,7 @@ const TAB_INDEX: Record<TabKey, number> = { biz: 1, community: 2, mine: 3 };
 const OWN_SUB = {
   orders: Orders,
   analysis: Analysis,
+  money: Money,
   report: Report,
   marketing: Marketing,
   goods: Goods,

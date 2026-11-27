@@ -33,6 +33,14 @@
   text-align: center;
 }
 
+/* 线上付（D-235）：还没付款的提示，付款按钮上面一句 */
+.sh-pay-tip {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-small);
+  color: var(--orange, #b25000);
+  text-align: center;
+}
+
 /* 进行中的单 */
 .sh-live {
   display: flex;

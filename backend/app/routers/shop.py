@@ -294,6 +294,8 @@ def order_act(
     if not order or order.store_id not in _store_ids(user):
         raise HTTPException(404, "没有这个订单")
     shop.merchant_act(order, action, body.reason)
+    if action == "cancel":
+        shop.cancel_side_effects(db, order, "merchant")  # 线上付过的原路退（D-235）
     shop_notify.order_changed(db, order, action)  # 居民端「消息」里收到（D-229）
     detail = f"原因：{order.cancel_reason}" if action == "cancel" else ""
     log.add(db, user, f"order_{action}", f"{order.store.name} {f'{order.day_no} 号'}", detail, order.store_id)

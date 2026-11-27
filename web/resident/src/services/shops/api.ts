@@ -1,4 +1,5 @@
 import { api } from '../../api/client';
+import type { Payment } from '../../pay/api';
 
 /** 周边好店接口（backend/app/routers/shops.py，D-215）：附近的店、店里的商品、下单、我的订单。 */
 
@@ -45,6 +46,14 @@ export interface Order {
   /** 券减了多少（D-219）；实付 = 商品金额 − 券 */
   discount_fen: number;
   pay_fen: number;
+  /** 线上收款（D-235，docs/rules/shop.md「线上支付」）：线下付的门店一直是 none，不用管付款 */
+  pay_status: 'none' | 'unpaid' | 'paid' | 'refunded';
+  pay_status_name: string;
+  pay_no: string;
+  refunded_fen: number;
+  paid_at: string | null;
+  /** 这单要线上付、还没付：订单页显示「去付款」 */
+  need_pay: boolean;
   /** 用的券「满 30 减 5」，没用券是空的 */
   coupon: string;
   note: string;
@@ -97,6 +106,8 @@ export const getShop = (id: number) =>
       booking: StoreBooking;
       /** 这家店在「社区 → 附近」的店铺页（到店买单、看大家说）；没有就是 null */
       nearby_shop_id: number | null;
+      /** 线上付（D-235）：下单就要付钱，付了商家才能接单；offline 是取货、送到时付 */
+      pay_mode: 'offline' | 'online';
     }
   >(`/api/resident/shops/${id}`);
 export const getOrders = () => api<Order[]>('/api/resident/shops/orders');
@@ -108,6 +119,17 @@ export const REVIEW_TEXT_MAX = 200;
 export const cancelOrder = (id: number) => api<Order>(`/api/resident/shops/orders/${id}/cancel`, { method: 'POST' });
 export const placeOrder = (store: number, items: { product_id: number; qty: number }[], mode: Mode, note: string) =>
   api<Order>(`/api/resident/shops/${store}/orders`, { method: 'POST', json: { items, mode, note } });
+
+/** 拿这单的收银台（线上付的门店下单后、订单页「去付款」）：返回收银台信息，付不付由 PaySheet 做 */
+export const getOrderPayment = (id: number) =>
+  api<{
+    pay_status: 'none' | 'unpaid' | 'paid' | 'refunded';
+    pay_no?: string;
+    amount_fen?: number;
+    expires_at?: string;
+    /** 模拟支付给确认地址；微信给了也还不能直接调起（A2-48） */
+    prepay: Payment['prepay'] | null;
+  }>(`/api/resident/shops/orders/${id}/payment`);
 
 /** 分 → 「¥12.5」 */
 export function yuan(fen: number): string {

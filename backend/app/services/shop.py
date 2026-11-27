@@ -56,7 +56,7 @@ from ..rules.shop import (
     SOURCES,
 )
 from ..timeutil import CN, cn_today, utcnow
-from . import shop_coupon
+from . import payments, shop_coupon, shop_money
 
 REQUIRED = [k for k, (_, required, _) in FIELDS.items() if required]
 LEDGER_REQUIRED = [k for k, (_, required, _) in LEDGER_FIELDS.items() if required]
@@ -502,6 +502,8 @@ def place_order(
     shop_coupon.apply(db, order, resident, store)
     db.add(order)
     db.flush()
+    # 门店开了线上支付的，下单同时建支付单（D-235，docs/rules/shop.md「线上支付」）
+    shop_money.open_payment(db, order, store, f"{store.name} {order.pay_fen / 100:g} 元")
     return order
 
 
@@ -512,6 +514,9 @@ def merchant_act(order: ShopOrder, action: str, reason: str) -> None:
     label, allowed, to = MERCHANT_ACTIONS[action]
     if order.status not in allowed:
         raise HTTPException(400, f"这单现在是「{ORDER_STATUS[order.status]}」，不能{label}")
+    # 线上付款的门店，钱没到不能接单（D-235）：别备了货居民又不付
+    if action == "accept" and order.pay_status == "unpaid":
+        raise HTTPException(400, "这单还没付款，居民付了再接")
     now = utcnow()
     if to == "cancelled":
         reason = reason.strip()
@@ -533,6 +538,17 @@ def resident_cancel(order: ShopOrder) -> None:
     if order.status not in RESIDENT_CANCEL_FROM:
         raise HTTPException(400, "商户已经接单了，要取消请联系商户")
     order.status, order.cancelled_by, order.cancelled_at = "cancelled", "resident", utcnow()
+
+
+def cancel_side_effects(db: Session, order: ShopOrder, by: str) -> None:
+    """取消一单之后要办的事（D-235）：线上付过钱的原路全额退；还没付的支付单关掉，订单跟着不计钱。
+    券不用单独管：券算不算用掉看「有没有没取消的单挂着它」，取消了自然退回（docs/rules/shop.md「优惠券」）。"""
+    shop_money.refund_order(db, order, f"订单取消（{order.cancel_reason or by}）", by)
+    if order.pay_status == "unpaid" and order.pay_no:
+        pay = payments.by_no(db, order.pay_no)
+        if pay is not None:
+            payments.close(db, pay)
+        order.pay_status = "none"
 
 
 def board(db: Session, store_ids: list[int]) -> dict:

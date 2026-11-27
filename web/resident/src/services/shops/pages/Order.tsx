@@ -2,7 +2,19 @@ import { Phone, Star } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
-import { cancelOrder, getOrder, OPEN, type Order, REVIEW_TEXT_MAX, reviewOrder, stateLine, yuan } from '../api';
+import type { Payment } from '../../../pay/api';
+import { PaySheet } from '../../../pay/PaySheet';
+import {
+  cancelOrder,
+  getOrder,
+  getOrderPayment,
+  OPEN,
+  type Order,
+  REVIEW_TEXT_MAX,
+  reviewOrder,
+  stateLine,
+  yuan,
+} from '../api';
 import { toneOf, when } from './Orders';
 
 const STEPS = ['下单', '接单', '备好', '完成'];
@@ -70,6 +82,7 @@ export default function OrderPage() {
   const [loaded, reload, error] = useLoad(() => getOrder(id), [id]);
   const [order, setOrder] = useState<Order>();
   const [busy, setBusy] = useState(false);
+  const [paying, setPaying] = useState<Payment | null>(null);
   const toast = useToast();
   useEffect(() => setOrder(loaded), [loaded]);
   const live = !!order && OPEN.includes(order.status);
@@ -94,6 +107,38 @@ export default function OrderPage() {
     );
   };
 
+  /** 「去付款」：拿收银台（模拟支付是确认地址），弹 PaySheet */
+  const startPay = () => {
+    setBusy(true);
+    getOrderPayment(id).then(
+      (p) => {
+        setBusy(false);
+        if (!p.prepay) {
+          // 没开线上付、或者已经付了/超时关了：重新读一遍单子，状态就对了
+          reload();
+          toast('这单现在不用付了，看看最新状态', 'err');
+          return;
+        }
+        setPaying({
+          no: p.pay_no ?? '',
+          subject: `周边好店 · ${order?.store.name ?? ''}`,
+          amount_fen: p.amount_fen ?? order?.pay_fen ?? 0,
+          channel: p.prepay.channel,
+          channel_name: p.prepay.channel === 'mock' ? '模拟支付' : p.prepay.channel,
+          status: 'unpaid',
+          status_name: '待付款',
+          expires_at: p.expires_at ?? '',
+          paid_at: null,
+          prepay: p.prepay,
+        });
+      },
+      (e: Error) => {
+        setBusy(false);
+        toast(e.message, 'err');
+      },
+    );
+  };
+
   return (
     <div className="r-page sh-page">
       <NavBar title="订单详情" />
@@ -103,6 +148,14 @@ export default function OrderPage() {
         {order && (
           <>
             {placed && order.status === 'new' && <p className="sh-ok">下单成功，商家接单后这里会更新</p>}
+            {order.need_pay && (
+              <div className="sh-acts">
+                <p className="sh-pay-tip">还没付款，付了商家才能接单；超时没付会自动取消。</p>
+                <Button block loading={busy} onClick={startPay}>
+                  去付款 {yuan(order.pay_fen)}
+                </Button>
+              </div>
+            )}
             <div className="sh-no">
               <small>取货号</small>
               <b>{order.no}</b>
@@ -148,11 +201,22 @@ export default function OrderPage() {
                 )}
                 <li className="sum">
                   <span>
-                    {order.coupon ? '实付' : '合计'}（{order.mode === 'pickup' ? '取货时付' : '送到时付'}）
+                    {order.coupon ? '实付' : '合计'}（
+                    {order.pay_status === 'paid'
+                      ? '已线上付'
+                      : order.pay_status === 'refunded'
+                        ? '已原路退回'
+                        : order.pay_status === 'unpaid'
+                          ? '待付款'
+                          : order.mode === 'pickup'
+                            ? '取货时付'
+                            : '送到时付'}
+                    ）
                   </span>
                   <span>{yuan(order.pay_fen)}</span>
                 </li>
               </ul>
+              {order.pay_status === 'refunded' && <p className="sh-pay-tip">已原路退回 {yuan(order.refunded_fen)}</p>}
               <dl className="sh-kv">
                 <dt>取货方式</dt>
                 <dd>{order.mode_name}</dd>
@@ -181,6 +245,17 @@ export default function OrderPage() {
           </>
         )}
       </div>
+      {paying && (
+        <PaySheet
+          payment={paying}
+          onClose={() => setPaying(null)}
+          onPaid={() => {
+            setPaying(null);
+            toast('付好了，商家马上接单');
+            reload();
+          }}
+        />
+      )}
     </div>
   );
 }

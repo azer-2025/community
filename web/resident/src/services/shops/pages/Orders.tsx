@@ -67,7 +67,7 @@ export default function Orders() {
             <Link key={o.id} className="sh-ord" to={`${BASE}/orders/${o.id}`}>
               <span className="sh-ord-h">
                 <b>{o.store.name}</b>
-                <Pill tone={toneOf(o)}>{o.status_name}</Pill>
+                <Pill tone={o.need_pay ? 'orange' : toneOf(o)}>{o.need_pay ? '待付款' : o.status_name}</Pill>
               </span>
               <span className="sh-ord-items">{o.items.map((x) => `${x.name}×${x.qty}`).join('、')}</span>
               <span className="sh-ord-f">
