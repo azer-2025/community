@@ -96,6 +96,13 @@ export function Orders({ back }: { back: () => void }) {
                 {o.mode === 'delivery' ? <Bike size={14} /> : <Store size={14} />}
                 {o.mode_name} · {o.who} · {fen(o.pay_fen)}
               </small>
+              {o.pay_status !== 'none' && (
+                <small className={`mc-ord-note${o.pay_status === 'unpaid' ? ' mc-warn' : ''}`}>
+                  {o.pay_status === 'unpaid' && '还没付款：居民付了才能接单'}
+                  {o.pay_status === 'paid' && `线上已付 ${fen(o.pay_fen)}${o.pay_no ? ` · ${o.pay_no}` : ''}`}
+                  {o.pay_status === 'refunded' && `已原路退款 ${fen(o.refunded_fen)}`}
+                </small>
+              )}
               {o.coupon && (
                 <small className="mc-ord-note">
                   用了券：{o.coupon}，商品 {fen(o.total_fen)}，实付 {fen(o.pay_fen)}
@@ -125,8 +132,12 @@ export function Orders({ back }: { back: () => void }) {
                       {o.status === 'new' ? '拒单' : '取消'}
                     </button>
                   )}
-                  <button className="dm-btn" disabled={busy === o.id} onClick={() => run(o, next.action, next.toast)}>
-                    {next.label}
+                  <button
+                    className="dm-btn"
+                    disabled={busy === o.id || (o.status === 'new' && o.pay_status === 'unpaid')}
+                    onClick={() => run(o, next.action, next.toast)}
+                  >
+                    {o.status === 'new' && o.pay_status === 'unpaid' ? '等居民付款' : next.label}
                   </button>
                 </div>
               )}

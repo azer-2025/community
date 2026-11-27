@@ -34,7 +34,18 @@ from ..serial.shop import (
     store_for_resident,
     ticket_for_resident,
 )
-from ..services import marketing, nearby, photos, shop, shop_booking, shop_coupon, shop_media, shop_review
+from ..services import (
+    marketing,
+    nearby,
+    payments,
+    photos,
+    shop,
+    shop_booking,
+    shop_coupon,
+    shop_media,
+    shop_money,
+    shop_review,
+)
 from ..timeutil import cn_today, iso
 
 router = APIRouter(prefix="/api/resident/shops", tags=["周边好店"])
@@ -76,6 +87,8 @@ def my_orders(me: Resident = Depends(current_resident), db: Session = Depends(ge
 
 def _order(db: Session, o: ShopOrder) -> dict:
     """居民看的订单，带评价：评过的给评价和商户回复，没评过的给能不能评。"""
+    # 线上付的还没付、又过了期限的，先把支付单关掉（订单跟着取消，D-235）
+    shop_money.ensure_payable(db, o)
     r = shop_review.of_order(db, o)
     return {
         **order_for_resident(o),
@@ -114,6 +127,7 @@ def review(order_id: int, body: ReviewIn, me: Resident = Depends(current_residen
 def cancel(order_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     order = _mine(db, me, order_id)
     shop.resident_cancel(order)
+    shop.cancel_side_effects(db, order, "resident")  # 线上付过的原路退（D-235）
     db.commit()
     return _order(db, order)
 
@@ -318,6 +332,8 @@ def store(store_id: int, me: Resident = Depends(current_resident), db: Session =
         "nearby_shop_id": near.id if near else None,
         "coupons": _coupons_at(db, me, s),
         "booking": _booking_at(db, me, s),
+        # 线上付的门店下单就要付钱（D-235）：店铺页的确认框按这个换说法
+        "pay_mode": s.pay_mode,
     }
 
 
@@ -405,3 +421,20 @@ def place(store_id: int, body: OrderIn, me: Resident = Depends(current_resident)
     )
     db.commit()
     return _order(db, order)
+
+
+@router.get("/orders/{order_id}/payment")
+def order_payment(order_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """线上付的单：给居民前端付款用的参数（模拟支付是确认地址，微信是 JSAPI 参数，A2-48）。线下付的返回 none。"""
+    order = _mine(db, me, order_id)
+    shop_money.ensure_payable(db, order)
+    if order.pay_status != "unpaid" or not order.pay_no:
+        return {"pay_status": order.pay_status, "prepay": None}
+    pay = payments.by_no(db, order.pay_no)
+    return {
+        "pay_status": order.pay_status,
+        "pay_no": order.pay_no,
+        "amount_fen": pay.amount_fen,
+        "expires_at": iso(pay.expires_at),
+        "prepay": payments.prepay(pay),
+    }

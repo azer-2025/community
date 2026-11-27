@@ -184,3 +184,32 @@ def test_merchant_feedback():
 def test_resident_notices():
     assert {row[0]: row[1] for row in DOC.table("居民收到的消息")} == rules.RESIDENT_NOTICES
     assert f"预约当天早上 {rules.BOOKING_REMIND_AT}" in rules.RESIDENT_NOTICES["booking_today"]
+
+
+def _tables(title: str) -> list[list[list[str]]]:
+    """一节里的所有表（一行一个表，第一行是表头、第二行是分隔行，去掉）。"""
+    out: list[list[list[str]]] = []
+    for block in DOC.section(title).split("\n\n"):
+        lines = [ln for ln in block.splitlines() if ln.startswith("|")]
+        if lines:
+            out.append([[c.strip() for c in ln.strip("|").split("|")] for ln in lines[2:]])
+    return out
+
+
+def test_money():
+    """线上支付、对账、结算（D-235）：和 docs/rules/shop.md 的「钱」几节一致。"""
+    pay_tables = _tables("线上支付")
+    assert {row[0]: row[1] for row in pay_tables[0]} == rules.PAY_MODES
+    assert {row[0]: row[1] for row in pay_tables[1]} == rules.ORDER_PAY_STATUS
+
+    pay = DOC.section("手续费与结算设置")
+    assert f"默认 {rules.COMMISSION_BP_DEFAULT / 100:g}%" in pay
+    assert f"佣金最多 {rules.COMMISSION_BP_MAX / 100:g}%" in pay
+    assert f"不到 {rules.SETTLE_MIN_FEN / 100:g} 元先攒着" in pay
+    assert f"完成后压 {rules.SETTLE_HOLD_DAYS} 天再结" in pay
+    fee_tables = _tables("手续费与结算设置")
+    assert {row[0]: row[1] for row in fee_tables[0]} == rules.SETTLE_CYCLES
+
+    assert {row[0]: row[1] for row in DOC.table("对账")} == rules.RECON_STATUS
+    assert f"差 {rules.RECON_DIFF_FEN} 分就算对不上" in DOC.section("对账")
+    assert {row[0]: row[1] for row in DOC.table("结算")} == rules.SETTLEMENT_STATUS

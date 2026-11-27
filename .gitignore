@@ -4,6 +4,8 @@ __pycache__/
 .venv/
 .pytest_cache/
 .ruff_cache/
+# pytest 的临时目录（用的是相对路径，会落在 backend/ 下）
+pytest-of-*/
 backend/data/
 *.db
 *.sqlite3

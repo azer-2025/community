@@ -1677,3 +1677,79 @@ input.mk-edit {
   resize: none;
   outline: 0;
 }
+/* ---------- 钱袋子（D-235）：对账、结算 ---------- */
+/* 差异提示：对账差多少、结算单有异议时的一句，橙色但不抢眼 */
+.mc-warn {
+  color: #b25000;
+  font-size: calc(13px * var(--s));
+  line-height: 1.45;
+}
+/* 一家门店展开后的设置区：收银方式、佣金、结算周期 */
+.mc-edit .mk-f {
+  margin: 0 18px 6px;
+}
+/* 佣金输入 + 保存，一行 */
+.mc-comm {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0 18px 10px;
+}
+.mc-comm .mk-edit {
+  flex: 1;
+  margin: 0;
+}
+.mc-comm .dm-btn {
+  flex: 0 0 auto;
+  padding: 0 18px;
+  height: calc(40px * var(--s));
+}
+/* 结算单里的订单明细：一行一单，左边日期单号、右边金额 */
+.mc-settle-list {
+  margin: 4px 18px 10px;
+  max-height: 220px;
+  overflow: auto;
+}
+.mc-settle-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  font-size: calc(14px * var(--s));
+  color: var(--l2);
+  border-bottom: 1px solid rgba(60, 60, 67, 0.08);
+}
+.mc-settle-line b {
+  color: var(--label);
+  font-weight: 600;
+}
+/* 底部抽屉：跟 CancelSheet 一样是 dm-sheet，这里只补内容和按钮的边距 */
+.mc-sheet > h3,
+.mc-sheet > p,
+.mc-sheet > .dm-sec,
+.mc-sheet > textarea {
+  margin-left: 18px;
+  margin-right: 18px;
+}
+.mc-sheet-acts {
+  margin: 14px 18px 0;
+}
+/* 对账那行右边：状态 + 「核对」小按钮 */
+.mc-recon {
+  align-items: flex-start;
+}
+.mc-mini {
+  margin-top: 6px;
+  height: calc(28px * var(--s));
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: rgba(60, 60, 67, 0.08);
+  color: var(--label);
+  font-size: calc(13px * var(--s));
+}
+/* 多门店切换：门店多时横着排、能滑 */
+.mc-seg-wrap {
+  overflow-x: auto;
+  white-space: nowrap;
+}

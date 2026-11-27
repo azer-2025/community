@@ -117,6 +117,14 @@ class ShopOrder(Base):
     # 用了哪张券、减了多少（D-219）。取消了也留着记录；券算不算用掉看有没有没取消的单用着它
     coupon_claim_id: Mapped[int | None] = mapped_column(ForeignKey("shop_coupon_claim.id"), index=True)
     discount_fen: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # 线上支付（D-235，docs/rules/shop.md「线上支付」）：只有门店开了线上支付才有支付单；pay_status 见 rules.ORDER_PAY_STATUS
+    pay_status: Mapped[str] = mapped_column(String(10), default="none", server_default="none", index=True)
+    pay_no: Mapped[str] = mapped_column(String(32), default="", server_default="")  # 支付单号 pay_order.no
+    paid_fen: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # 线上实收（付过的钱）
+    refunded_fen: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # 已退给居民的钱
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime)
+    # 结算归属：哪张结算单把这单的钱算进去了（空 = 还没结）。商户取消、退款的不进结算
+    settlement_id: Mapped[int | None] = mapped_column(ForeignKey("shop_settlement.id"), index=True)
     items: Mapped[list["ShopOrderItem"]] = relationship(cascade="all, delete-orphan", order_by="ShopOrderItem.id")
     store: Mapped[MerchantStore] = relationship()
     resident: Mapped[Resident] = relationship()
@@ -253,6 +261,56 @@ class ShopCouponClaim(Base):
     resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
     claimed_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     coupon: Mapped[ShopCoupon] = relationship()
+
+
+class ShopRecon(Base):
+    """收款对账单（D-235，docs/rules/shop.md「对账」）：一家门店一天一张，把平台账（线上付过的订单实收）和
+    支付渠道流水对上：渠道流水按 pay_txn 那天合计，平台账按订单那天合计。差就是差在这，商户端要能看出来。
+    只对线上收款的门店出；线下付的没有渠道流水，不对账。"""
+
+    __tablename__ = "shop_recon"
+    __table_args__ = (UniqueConstraint("store_id", "day"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    store_id: Mapped[int] = mapped_column(ForeignKey("merchant_store.id"), index=True)
+    day: Mapped[date] = mapped_column(Date, index=True)  # 北京日期
+    orders: Mapped[int] = mapped_column(Integer, default=0)  # 这天线上付过的单数
+    orders_fen: Mapped[int] = mapped_column(Integer, default=0)  # 平台账：这些单的实收合计
+    channel_fen: Mapped[int] = mapped_column(Integer, default=0)  # 支付渠道：这些单的到账流水合计
+    refund_fen: Mapped[int] = mapped_column(Integer, default=0)  # 这天退掉的钱（渠道侧）
+    status: Mapped[str] = mapped_column(String(10), default="ok")  # rules.RECON_STATUS
+    note: Mapped[str] = mapped_column(String(200), default="")  # 差在哪、什么时候核的
+    checked_at: Mapped[datetime | None] = mapped_column(DateTime)  # 商户点了「已核对」的时间
+    check_note: Mapped[str] = mapped_column(String(200), default="", server_default="")  # 商户核对时写的话
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    store: Mapped[MerchantStore] = relationship()
+
+
+class ShopSettlement(Base):
+    """商户结算单（D-235，docs/rules/shop.md「结算」）：一家门店一个结算周期一张，线上收的钱扣佣金、
+    扣退款后应打给商户的。商户点确认（金额有异议就说明），运营端打款后记回单号。
+    明细不另建表：进了这张结算单的订单靠 ShopOrder.settlement_id 回查。"""
+
+    __tablename__ = "shop_settlement"
+    __table_args__ = (UniqueConstraint("store_id", "period"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    no: Mapped[str] = mapped_column(String(32), unique=True)  # 结算单号 JS-20261126-001
+    merchant_id: Mapped[int] = mapped_column(ForeignKey("merchant.id"), index=True)
+    store_id: Mapped[int] = mapped_column(ForeignKey("merchant_store.id"), index=True)
+    period: Mapped[str] = mapped_column(String(20))  # 结算周期标识：2026-11-26 / 2026-W48 / 2026-11
+    start_day: Mapped[date] = mapped_column(Date)
+    end_day: Mapped[date] = mapped_column(Date)
+    orders: Mapped[int] = mapped_column(Integer, default=0)  # 算进来的单数
+    gross_fen: Mapped[int] = mapped_column(Integer, default=0)  # 线上实收合计
+    refund_fen: Mapped[int] = mapped_column(Integer, default=0)  # 已退给居民的
+    commission_fen: Mapped[int] = mapped_column(Integer, default=0)  # 平台佣金
+    net_fen: Mapped[int] = mapped_column(Integer, default=0)  # 应打给商户 = 实收 − 退款 − 佣金
+    status: Mapped[str] = mapped_column(String(10), default="calc", index=True)  # rules.SETTLEMENT_STATUS
+    note: Mapped[str] = mapped_column(String(200), default="")  # 商户确认时的说明、打款备注
+    pay_ref: Mapped[str] = mapped_column(String(64), default="")  # 打款回单号 / 转账流水号
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime)
+    store: Mapped[MerchantStore] = relationship()
 
 
 class ShopBookingSetting(Base):

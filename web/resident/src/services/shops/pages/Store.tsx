@@ -258,6 +258,7 @@ export default function StorePage() {
       {confirm && shop && (
         <Confirm
           storeId={shop.id}
+          online={shop.pay_mode === 'online'}
           lines={chosen.map((p) => ({ p, qty: cart[p.id] }))}
           total={total}
           coupon={deal.coupon}
@@ -271,6 +272,7 @@ export default function StorePage() {
 
 function Confirm({
   storeId,
+  online,
   lines,
   total,
   coupon,
@@ -278,6 +280,8 @@ function Confirm({
   onClose,
 }: {
   storeId: number;
+  /** 门店开了线上付（D-235）：下单就要付钱，付了商家才接单 */
+  online: boolean;
   lines: { p: Product; qty: number }[];
   total: number;
   /** 会自动用的券和减多少；没有能用的券是 null、0 */
@@ -326,9 +330,11 @@ function Confirm({
           </button>
         </div>
         <p className="sh-tip">
-          {mode === 'pickup'
-            ? '商家备好了会告诉您，到店报取货号，取货时付款。'
-            : '送到您绑定的房屋，送到时付款。商家只看到楼栋门牌和手机尾号。'}
+          {online
+            ? '这家店下单就要付钱：付了商家才接单；取消会原路全额退回。'
+            : mode === 'pickup'
+              ? '商家备好了会告诉您，到店报取货号，取货时付款。'
+              : '送到您绑定的房屋，送到时付款。商家只看到楼栋门牌和手机尾号。'}
         </p>
         <ul className="sh-lines">
           {lines.map(({ p, qty }) => (

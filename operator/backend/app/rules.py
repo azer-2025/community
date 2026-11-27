@@ -1535,6 +1535,8 @@ MENU_SERVICES = {
     "poster": ("海报设计", "营销", ("merchant",)),
     "nearby": ("周边好店发布", "营销", ("merchant",)),
     "orders": ("接单管理", "接单", ("merchant",)),
+    # 钱袋子（D-235）：线上收款、按天对账、按周期结算，和接单是一组
+    "money": ("钱袋子", "接单", ("merchant",)),
     "reviews": ("评价回复", "接单", ("merchant",)),
     "booking": ("预约排号", "接单", ("merchant",)),
     "analysis": ("接单分析", "数据与报告", ("merchant",)),
