@@ -33,6 +33,59 @@ ssh root@39.103.58.134 "bash /opt/hys-community/deploy/deploy.sh"   # 或在 Act
 
 ## 首次部署（只做一次）
 
+## 部署到 `deploy-ai-shop` 演示分支时注意（D-235 钱链路实操记录）
+
+服务器 `/opt/hys-community` 默认停在 `deploy-ai-shop`，比 `main` 多 39 个提交（社区优选、社区治理、社区招聘、能人上传等）。把基于 `main` 的功能分支拉上去演示时：
+
+1. **不要直接 checkout 功能分支**，那会把 `deploy-ai-shop` 上那些演示功能全退掉。建临时分支合并：
+
+   ```bash
+   cd /opt/hys-community
+   git branch -f deploy-xxx-test HEAD && git checkout deploy-xxx-test
+   git merge --no-ff origin/b/xxx
+   ```
+
+2. **迁移版本号会撞车**。`deploy-ai-shop` 自己占用了 0057～0061（`opc_course`、`select`、`gov`、`career_community`、`opc_photos`），`main` 上的下一个号是 0057，两边必然重复。合并后把功能分支的迁移改成接在 `deploy-ai-shop` 链尾之后（这次是 `0057` → `0062`，`down_revision` 改成 `0061`），并同步改文件名。校验只留一个 head：
+
+   ```bash
+   cd backend && python3 -c "import ast,glob;revs={}
+   for p in glob.glob('migrations/versions/*.py'):
+       t=ast.parse(open(p,encoding='utf-8').read());r=d=None
+       for n in t.body:
+           if isinstance(n,ast.AnnAssign) and getattr(n.target,'id',None) in ('revision','down_revision'):
+               v=ast.literal_eval(n.value) if n.value else None
+               r,d=(v,d) if n.target.id=='revision' else (r,v)
+       if r: revs[r]=d
+   print(sorted(set(revs)-{d for d in revs.values() if d}))"
+   ```
+
+   仓库里的 `b/shop-money` 保持基于 `main` 的 `0057`（PR 用），只在部署分支上重编号，两边各自正确。
+
+3. **磁盘容易满**。服务器 40G 常年 90%+，构建前端（三个 `npm ci`）+ 拉 Python 基础镜像要 3～5G。构建前先清：
+
+   ```bash
+   docker container prune -f && docker image prune -a -f && docker builder prune -f
+   apt-get clean && journalctl --vacuum-size=64M
+   ```
+
+4. **Docker Hub 拉基础镜像可能卡死**（`python:3.12-slim` 某层停在 5MB/12MB 十几分钟不动，构建进程活着但缓存不涨）。变通：用服务器上已有的同版本镜像当基础，跳过下载：
+
+   ```bash
+   docker build --build-arg PYTHON_IMAGE=hys-community-app \
+     --build-arg NPM_REGISTRY=https://registry.npmmirror.com/ \
+     --build-arg PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple \
+     -t hys-community-app:new -f Dockerfile .
+   ```
+
+   `hys-community-app` 本身就是 `python:3.12.16` 的产物，当基础用不会多出东西；构建约 50 秒（前端全命中缓存）。
+
+5. **部署前备份数据库**（迁移会改表结构）：
+
+   ```bash
+   docker exec hys-community-postgres-1 sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > /opt/hys-backup/hys-$(date +%Y%m%d-%H%M).sql
+   ```
+
+
 1. 服务器装好 Docker（含 `docker compose` v2.20 以上：`docker-compose.yml` 用 `include` 引入 `deploy/compose/` 下各服务）和 git，阿里云安全组入方向放行后台端口（默认 TCP 8100）、对象存储端口（默认 TCP 9000，手机直传照片要直连）和运营端端口（默认 TCP 8300，D-115）。
 2. 生成只读部署密钥，让服务器能拉私有仓库：
    ```bash
