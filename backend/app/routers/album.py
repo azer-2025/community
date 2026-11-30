@@ -147,6 +147,7 @@ def get_photo(photo_id: int, me: Resident = Depends(current_resident), db: Sessi
         "people": [{"id": pid, "name": name} for pid, name in people],
         "tags": [t for t in rules.SCENE_TAGS if t in tags],
         "can_delete": svc.can_delete(me, photo),
+        "can_contribute": photo.uploader_id == me.id,
         "fix_kind": photo.fix_kind,
         "source": source and source.deleted_at is None and {"id": source.id, "thumb": photo_out(source)["thumb"]},
         "derived": [{"id": d.id, "kind": d.fix_kind, "thumb": photo_out(d)["thumb"]} for d in derived],
@@ -522,11 +523,12 @@ def share_page(token: str, db: Session = Depends(get_db)):
         return HTMLResponse(page.replace("{{title}}", "分享已失效").replace("{{body}}", body), status_code=410)
     media = client.temp_link(svc.BUCKET, video.file_key, SHARE_LINK_EXPIRES)
     cover = client.temp_link(svc.BUCKET, video.cover_key, SHARE_LINK_EXPIRES)
+    expires = cn_date(video.share_expires_at)
     body = (
         f'<video src="{escape(media)}" poster="{escape(cover)}" controls playsinline webkit-playsinline '
         f'x5-playsinline preload="metadata" aria-label="{escape(video.title)}"></video>'
         f'<p class="from">{escape(video.title)} · {escape(video.resident_name)} 分享 · '
-        f"{cn_date(video.share_expires_at):%-m月%-d日}前有效</p>"
+        f"{expires.month}月{expires.day}日前有效</p>"
     )
     return HTMLResponse(page.replace("{{title}}", escape(video.title)).replace("{{body}}", body))
 

@@ -35,6 +35,7 @@ def transcribe(
     speakers: int | None = None,
     diarize: bool = False,
     caller: str = "cli",
+    timeout: float = ASR_TIMEOUT,
 ) -> Transcript:
     """录音文件 → 文字。diarize 区分说话人，speakers 再给人数（2 以上）更准；只对单声道录音有效。"""
     if audio.suffix.lower() not in AUDIO_SUFFIXES:
@@ -48,7 +49,7 @@ def transcribe(
         url = client.upload(http, ASR_MODEL, audio)
         body = {"model": ASR_MODEL, "input": {"file_urls": [url]}, "parameters": parameters}
         result = client.submit_and_wait(
-            http, "/api/v1/services/audio/asr/transcription", body, timeout=ASR_TIMEOUT, interval=ASR_POLL, oss=True
+            http, "/api/v1/services/audio/asr/transcription", body, timeout=timeout, interval=ASR_POLL, oss=True
         )
         usage.seconds = float(result["usage"]["duration"])
         usage.cost_yuan = audio_cost(ASR_MODEL, usage.seconds)

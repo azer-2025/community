@@ -118,3 +118,17 @@ def test_video_and_share():
 
 def test_export():
     assert number(rows("打包导出")["打好的包保留"], "天") == rules.EXPORT_KEEP_DAYS
+
+
+def test_collections_and_stories():
+    collections = DOC.section("具名家庭共享相册（D-238）")
+    assert f"邀请 {rules.COLLECTION_INVITE_HOURS} 小时内可接受一次" in collections
+    assert f"每本最多 {rules.COLLECTION_MAX_PHOTOS} 张可见照片" in collections
+    assert f"最多初选 {rules.COLLECTION_DRAFT_MAX} 张" in collections
+    assert f"链接 {rules.SHARE_DAYS} 天有效" in collections
+    stories = DOC.section("照片语音故事（#192）")
+    assert f"录音最多 {rules.STORY_MAX_SECONDS} 秒" in stories
+    assert f"上传不超过 {rules.STORY_MAX_MB} MB" in stories
+    story_bucket = BUCKETS["album_story"]
+    assert story_bucket.max_mb == rules.STORY_MAX_MB
+    assert story_bucket.kinds == ("audio/mpeg",)

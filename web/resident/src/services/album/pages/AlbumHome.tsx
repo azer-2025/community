@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { ChevronRight, Images, Plus } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
 import { getSummary } from '../api';
@@ -108,6 +108,13 @@ export default function AlbumHome() {
     <div className="r-page">
       <NavBar title="家庭相册" right={add} />
       <div className="r-scroll">
+        <Link className="r-card album-book-entry" to="/s/album/collections">
+          <span className="album-book-icon">
+            <Images size={20} />
+          </span>
+          <span>家庭共享相册</span>
+          <ChevronRight size={18} />
+        </Link>
         {summary ? (
           <p className="album-who">
             {summary.house} · {shared}

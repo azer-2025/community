@@ -101,3 +101,12 @@ SHARE_DAYS = 7  # 分享链接有效期（D-101）
 
 # 打包导出（A5-35）
 EXPORT_KEEP_DAYS = 3  # 打好的包保留几天，过了要重新打包
+
+# 具名家庭共享相册与照片语音故事（D-238、#192、#193）
+COLLECTION_INVITE_HOURS = 48  # 共享相册邀请链接有效期（小时）
+COLLECTION_MAX_PHOTOS = 100  # 每本共享相册最多可见照片数
+COLLECTION_DRAFT_MAX = 24  # 回忆册草稿最多初选张数
+STORY_MAX_SECONDS = 60  # 单段照片语音故事最长秒数
+STORY_MAX_MB = 5  # 录音上传上限，和对象存储 album_story 桶一致
+STORY_MAX_PER_PHOTO = 12  # 单张共享照片最多保留录音段数
+STORY_TEXT_MAX = 3000  # 照片故事文字上限

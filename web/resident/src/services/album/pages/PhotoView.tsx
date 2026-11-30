@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button, ErrorState, Spinner, useLoad, useTitle, useToast } from '../../../components';
 import { deletePhoto, FIX_NAMES, type FixKind, formatSize, formatTime, getPhoto } from '../api';
 import { Sheet } from '../sheet';
+import { AddExistingPhoto } from './Collections';
 import { FixSheet } from './FixSheet';
 
 /** 照片大图：先显示缩略图，原图下好了再换上；底部写拍摄时间、谁传的、多大；修复、上色、删除（A4-31、A4-32、A5-34）。 */
@@ -102,6 +103,11 @@ export default function PhotoView() {
               )}
             </div>
           </div>
+          {photo.can_contribute && (
+            <div className="album-book-add">
+              <AddExistingPhoto key={photo.id} photo={photo.id} />
+            </div>
+          )}
           {fixing && <FixSheet photo={photo} kind={fixing} onClose={() => setFixing(null)} />}
           {asking && (
             <Sheet title="删除这张照片？" onClose={() => setAsking(false)} busy={busy}>

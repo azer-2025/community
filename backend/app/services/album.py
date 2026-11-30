@@ -36,6 +36,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import HTTPException
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageOps, UnidentifiedImageError
 from sqlalchemy import and_, delete, event, func, or_, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..agent.llm import complete
@@ -51,7 +52,7 @@ from ..models.payments import PayOrder
 from ..models.storage import UPLOAD_DONE, StoredFile
 from ..rules import album as rules
 from ..rules.album import PHOTO_TYPES, QUOTA_BYTES, QUOTA_WARN_PERCENT, THUMB_SHORT_SIDE
-from ..services import jobs, notify, payments
+from ..services import album_story, jobs, notify, payments
 from ..services.household import group_of
 from ..services.storage import reject
 from ..storage import client
@@ -73,11 +74,18 @@ def uploader_of(resident: Resident) -> str:
 def album_of(db: Session, resident: Resident) -> Album:
     """居民所在住户组的相册，组里第一次有人打开时建。"""
     household = group_of(resident)
-    album = db.scalar(select(Album).where(Album.house_id == resident.house_id, Album.household == household))
+    query = select(Album).where(Album.house_id == resident.house_id, Album.household == household)
+    album = db.scalar(query)
     if album is None:
         album = Album(house_id=resident.house_id, household=household)
         db.add(album)
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            album = db.scalar(query)
+            if album is None:
+                raise
     return album
 
 
@@ -648,6 +656,7 @@ def purge_photo(db: Session, photo: AlbumPhoto) -> None:
         if not db.scalar(select(func.count(AlbumFace.id)).where(AlbumFace.person_id == pid)):
             db.execute(update(AlbumFace).where(AlbumFace.not_person_id == pid).values(not_person_id=None))
             db.execute(delete(AlbumPerson).where(AlbumPerson.id == pid))
+    album_story.purge_photo(db, photo.id)
     db.delete(photo)
     if f is not None:
         db.delete(f)
@@ -1092,7 +1101,8 @@ def conditions_of(data: dict, today: date) -> Conditions:
     if start or end:
         start, end = start or date(1900, 1, 1), end or today
         ranges = [(min(start, end), max(start, end))]
-        text = f"{ranges[0][0]:%Y年%-m月%-d日}～{ranges[0][1]:%Y年%-m月%-d日}"
+        first, last = ranges[0]
+        text = f"{first.year}年{first.month}月{first.day}日～{last.year}年{last.month}月{last.day}日"
     elif festival:
         lunar = rules.FESTIVALS[festival][0] == "农历"
         if years:
@@ -1107,7 +1117,8 @@ def conditions_of(data: dict, today: date) -> Conditions:
         if years:
             text = "、".join(f"{y}年" for y in years) + festival
             if len(ranges) == 1:
-                text += f"（{ranges[0][0]:%-m月%-d日}～{ranges[0][1]:%-m月%-d日}）"
+                first, last = ranges[0]
+                text += f"（{first.month}月{first.day}日～{last.month}月{last.day}日）"
         else:
             text = f"每年{festival}"
     elif years:
@@ -1117,7 +1128,7 @@ def conditions_of(data: dict, today: date) -> Conditions:
     elif months:
         for m in months:  # 没说哪年：按最近的那一次
             ranges.append(month_range(today.year if m <= today.month else today.year - 1, m))
-        text = "、".join(f"{a:%Y年%-m月}" for a, _ in ranges)
+        text = "、".join(f"{a.year}年{a.month}月" for a, _ in ranges)
     people = [str(p).strip() for p in data.get("people") or [] if isinstance(p, str) and str(p).strip()]
     scenes = [t for t in rules.SCENE_TAGS if t in (data.get("scenes") or [])]
     return Conditions(ranges, text, list(dict.fromkeys(people)), scenes)
@@ -1662,7 +1673,8 @@ def caption_of(db: Session, photo: AlbumPhoto) -> str:
     """字幕：拍摄的年月，有场景标签的带上第一个。"""
     tags = set(db.scalars(select(AlbumPhotoTag.tag).where(AlbumPhotoTag.photo_id == photo.id)))
     first = next((t for t in rules.SCENE_TAGS if t in tags), "")
-    when = f"{cn_date(photo.sort_at):%Y年%-m月}"
+    day = cn_date(photo.sort_at)
+    when = f"{day.year}年{day.month}月"
     return f"{when} · {first}" if first else when
 
 

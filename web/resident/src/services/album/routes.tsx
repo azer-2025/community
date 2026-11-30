@@ -1,6 +1,7 @@
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import './album.css';
 import AlbumHome from './pages/AlbumHome';
+import { AlbumCollectionPage, AlbumCollections, AlbumInvitation } from './pages/Collections';
 import ExportPage from './pages/ExportPage';
 import FacePage from './pages/FacePage';
 import FixPage from './pages/FixPage';
@@ -17,9 +18,13 @@ import Videos from './pages/Videos';
 /** AI 相册（A，D-101）：时间线、上传、大图；人物识别同意页、人物、场景（A3-31～A3-35）；
  *  修复与上色、搜索、回忆视频、回收站、打包下载（A4-31～A4-34、A5-31～A5-35，D-120）。 */
 export default function AlbumRoutes() {
+  const { pathname } = useLocation();
   return (
     <Routes>
       <Route index element={<AlbumHome />} />
+      <Route path="collections" element={<AlbumCollections />} />
+      <Route path="collections/join" element={<AlbumInvitation />} />
+      <Route path="collections/:id" element={<AlbumCollectionPage key={pathname} />} />
       <Route path="upload" element={<Upload />} />
       <Route path="photo/:id" element={<PhotoView />} />
       <Route path="face" element={<FacePage />} />

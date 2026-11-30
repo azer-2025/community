@@ -1625,3 +1625,315 @@
 .album-sk-items > span > span {
   flex: 1;
 }
+
+/* 家庭共享相册 */
+.album-book-entry,
+.album-book-list-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+}
+.album-book-entry > svg:last-child,
+.album-book-list-row > svg:last-child {
+  color: var(--label3);
+}
+.album-book-list-row strong,
+.album-book-list-row small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.album-book-entry {
+  margin-block: var(--sp-3);
+  font-weight: 650;
+}
+.album-books {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-4);
+  padding: var(--sp-4) 0 calc(var(--sp-6) + var(--safe-b));
+}
+.album-books > .r-card,
+.album-book-photos {
+  margin: 0 var(--sp-4);
+}
+.album-book-hero {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-2);
+  padding: var(--sp-5);
+  background: var(--card);
+  border: 1px solid var(--sep);
+}
+.album-book-hero h1 {
+  font-size: var(--fs-title);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.album-book-hero p,
+.album-book-memory > p,
+.album-book-member,
+.album-book-empty p,
+.album-book-list-row small,
+.album-book-box small {
+  color: var(--label2);
+  font-size: var(--fs-sub);
+}
+.album-book-icon {
+  display: inline-grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: var(--r-m);
+  background: var(--brand-t);
+  color: var(--brand);
+}
+.album-book-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+.album-book-actions .r-btn {
+  flex: 1 1 auto;
+}
+.album-book-heading,
+.album-book-member,
+.album-book-member > span {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.album-book-heading h2,
+.album-book-photos h2 {
+  font-size: var(--fs-h1);
+}
+.album-book-member {
+  justify-content: space-between;
+  border-top: 1px solid var(--sep);
+  padding-top: var(--sp-2);
+}
+.album-book-photos {
+  display: grid;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+.album-book-photos > .r-card,
+.album-book-search .album-search,
+.album-book-search > .r-card {
+  margin: 0;
+}
+.album-book-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-1);
+  padding: var(--sp-1);
+  background: var(--fill);
+  border-radius: var(--r-m);
+}
+.album-book-tabs .r-btn {
+  background: transparent;
+  color: var(--label2);
+  font-size: var(--fs-sub);
+}
+.album-book-tabs .r-btn[aria-pressed='true'] {
+  background: var(--card);
+  color: var(--brand);
+  box-shadow: 0 1px 3px var(--sep);
+}
+.album-book-empty {
+  padding: var(--sp-6) var(--sp-3);
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-2);
+  text-align: center;
+}
+.album-book-box {
+  min-width: 0;
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+}
+.album-book-box > .album-book-box,
+.album-book-form {
+  padding: 0;
+  margin: 0;
+}
+.album-book-box label {
+  display: grid;
+  gap: var(--sp-2);
+  color: var(--label2);
+  font-size: var(--fs-sub);
+}
+.album-book-box input:not([type='checkbox'], [type='file']),
+.album-book-box select,
+.album-book-box textarea {
+  min-width: 0;
+  width: 100%;
+  min-height: var(--tap);
+  border: 1px solid transparent;
+  border-radius: var(--r-m);
+  padding: var(--sp-2) var(--sp-3);
+  font: inherit;
+  color: var(--label);
+  background: var(--bg);
+}
+.album-book-box textarea {
+  resize: vertical;
+}
+.album-book-box :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.album-book-box label.album-book-check {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  min-height: var(--tap);
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--bg);
+  border-radius: var(--r-m);
+}
+.album-book-check input {
+  margin: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--brand);
+}
+.album-book-box img,
+.album-book-grid img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--r-s);
+}
+.album-book-box figure {
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--r-m);
+  background: var(--bg);
+}
+.album-book-box figcaption {
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-sub);
+  color: var(--label2);
+  overflow-wrap: anywhere;
+}
+.album-book-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+.album-book-grid > div {
+  min-width: 0;
+}
+.album-book-grid button {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  color: var(--label2);
+  background: var(--fill);
+  border: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--r-s);
+}
+.album-book-grid button img {
+  height: 100%;
+  object-fit: cover;
+}
+.album-book-grid small {
+  display: block;
+  margin-top: var(--sp-1);
+  color: var(--label2);
+  font-size: var(--fs-small);
+  overflow-wrap: anywhere;
+}
+.album-book-add {
+  padding: 0 var(--sp-3) var(--sp-3);
+  overflow: auto;
+  max-height: 26vh;
+}
+
+.album-story-set,
+.album-story-card {
+  display: grid;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+.album-story-set {
+  padding-block: var(--sp-3);
+  border-block: 1px solid var(--sep);
+}
+.album-story-card {
+  border-radius: var(--r-m);
+  padding: var(--sp-3);
+  background: var(--bg);
+}
+.album-story-card p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.album-story-card audio,
+.album-story-rec audio {
+  max-width: 100%;
+  width: 100%;
+}
+.album-story-rec-box {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  text-align: center;
+}
+.album-story-rec-btn {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--card);
+}
+.album-story-rec-btn.on {
+  background: var(--red);
+}
+
+.album-book-campaign > strong,
+.album-book-preview > strong {
+  font-size: var(--fs-h1);
+  overflow-wrap: anywhere;
+}
+.album-book-alternates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+.album-book-alternates > div {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-1);
+  min-width: 0;
+  padding: var(--sp-2);
+  background: var(--bg);
+  border-radius: var(--r-m);
+}
+.album-book-alternates img {
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.album-book-alternates .r-btn {
+  padding-inline: var(--sp-2);
+  font-size: var(--fs-small);
+}
+.album-book-preview {
+  padding: var(--sp-3);
+  background: var(--brand-t);
+  border-radius: var(--r-m);
+}
+.album-book-preview figure {
+  background: var(--card);
+}

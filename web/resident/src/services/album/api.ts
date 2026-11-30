@@ -156,6 +156,7 @@ export function formatTime(iso: string, withTime = true) {
 
 export interface PhotoMore {
   can_delete: boolean;
+  can_contribute: boolean;
   /** restore / colorize：这张是修复、上色出来的 */
   fix_kind: string;
   /** 修复出来的照片指回原照片（原照片删了是 null） */

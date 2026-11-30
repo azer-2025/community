@@ -112,6 +112,7 @@
 | 服务 | 地址前缀 | 负责 | 接口文件 |
 |---|---|---|---|
 | AI 相册 | `/api/album` | A | `backend/app/routers/album.py` |
+| 家庭共享相册（D-238） | `/api/album/collections` | A | `backend/app/routers/album_collection.py` |
 | AI 问诊 | `/api/health` | A | `backend/app/routers/health.py` |
 | AI 用药提醒 | `/api/medication` | A | `backend/app/routers/medication.py` |
 | 消息通知 | `/api/notify` | A | `backend/app/routers/notify.py` |
