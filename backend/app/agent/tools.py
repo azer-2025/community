@@ -36,7 +36,7 @@ async def connect_gateway(
 
 
 def to_model_tool(tool: Tool) -> dict[str, Any]:
-    """MCP 工具定义 → DeepSeek（OpenAI 格式）的 function 工具定义。"""
+    """MCP 工具定义 → 模型（OpenAI 格式）的 function 工具定义。"""
     return {
         "type": "function",
         "function": {"name": tool.name, "description": tool.description or "", "parameters": tool.input_schema},

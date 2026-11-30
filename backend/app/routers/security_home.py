@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from ..ai.client import new_http
-from ..config import DASHSCOPE_API_KEY, DEV_MODE
+from ..config import AI_API_KEY, DASHSCOPE_API_KEY, DEV_MODE
 from ..db import get_db
 from ..deps import current_resident
 from ..models.houses import Resident
@@ -118,7 +118,7 @@ def mark(event_id: int, body: MarkIn, me: Resident = Depends(current_resident), 
 @router.post("/events/{event_id}/describe")
 def describe(event_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     """看图模型说一下截图里有什么（AI 看图说明，仅供参考）。没配看图模型时 503。"""
-    if not DASHSCOPE_API_KEY:
+    if not (AI_API_KEY or DASHSCOPE_API_KEY):
         raise HTTPException(503, "看图服务还没开通")
     with new_http() as http:
         return event_out(db, svc.describe(http, db, me, event_id))

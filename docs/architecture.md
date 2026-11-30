@@ -18,7 +18,7 @@
 
 | 层 | 做什么 | 放在哪 |
 |---|---|---|
-| 模型 | 推理：DeepSeek API `deepseek-flash`（非思考模式）；嵌入：阿里云百炼 `text-embedding-v4`（1024 维）；重排序：百炼 `qwen3-rerank`（D-009、D-010） | 调用 API，不自建 |
+| 模型 | 推理、看图、文生图：OpenAI 兼容中转（`AI_BASE_URL`/`AI_MODEL`/`AI_PROTOCOL`，默认模型 `registered/DeepSeek-V4.1-Flash-1017`，默认 Responses API，可切 Chat Completions；看图/生图可用 `AI_VISION_MODEL`/`AI_IMAGE_MODEL` 指定）；图生图、重绘、图生视频、语音识别、嵌入与重排序：阿里云百炼（`text-embedding-v4` 1024 维、`qwen3-rerank` 等） | 调用 API，不自建 |
 | 智能体运行时 | 读提示词和工具清单，调推理模型的工具调用，经 MCP 网关执行工具，多轮直到答复；知识库检索（pgvector + 百炼嵌入 / 重排序）。不用 Dify（D-013） | `backend/app/agent/`，提示词在 `agents/` |
 | MCP 网关 | 服务注册、给每个智能体发令牌、校验后转发；把居民身份、户、调用链编号注入上下文；每次调用写审计日志 | `mcp/gateway/` |
 | 业务 MCP | 把中台能力包装成工具给智能体用，见 `mcp-tools/`（一个服务一个文件） | `mcp/hys_*/` |

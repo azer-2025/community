@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app import config
-from app.ai import client
+from app.ai import client, relay
 from app.db import SessionLocal
 from app.main import app
 from app.models.houses import Building, House, Resident
@@ -22,7 +22,7 @@ from app.services import study
 from app.storage import client as storage
 
 JPEG = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00" + b"x" * 200
-VISION = "POST dashscope.test/compatible-mode/v1/chat/completions"
+VISION = "POST relay.test/v1/chat/completions"
 FILES: dict[str, bytes] = {}
 
 
@@ -42,9 +42,11 @@ def vision(monkeypatch):
         reply = replies.pop(0) if len(replies) > 1 else replies[0]
         return reply if isinstance(reply, httpx.Response) else httpx.Response(200, json=reply)
 
-    monkeypatch.setattr(client, "DASHSCOPE_API_KEY", "test-key")
-    monkeypatch.setattr(client, "DASHSCOPE_BASE_URL", "https://dashscope.test")
-    monkeypatch.setattr(client, "sleep", lambda seconds: None)
+    # 看图走中转；config.DASHSCOPE_API_KEY 只是让路由的「有没有配模型」检查通过
+    monkeypatch.setattr(relay, "AI_API_KEY", "test-key")
+    monkeypatch.setattr(relay, "AI_BASE_URL", "https://relay.test/v1")
+    monkeypatch.setattr(relay, "AI_VISION_MODEL", "test-vl")
+    monkeypatch.setattr(relay, "sleep", lambda seconds: None)
     monkeypatch.setattr(client, "new_http", lambda: httpx.Client(transport=httpx.MockTransport(handler)))
     monkeypatch.setattr(config, "DASHSCOPE_API_KEY", "test-key")
     return replies, seen

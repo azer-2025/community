@@ -18,7 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..ai import client, vision
-from ..config import DASHSCOPE_API_KEY
+from ..config import AI_API_KEY, DASHSCOPE_API_KEY
 from ..models.houses import Resident
 from ..models.storage import StoredFile
 from ..models.swap import SwapItem, SwapPhoto, SwapWant
@@ -129,7 +129,7 @@ def parse(text: str) -> dict:
 
 def recognize(http: httpx.Client, db: Session, rows: list[SwapPhoto]) -> dict:
     """几张照片一起给识图模型看，返回草稿。没配模型、模型出错返回 502/503，居民可以手动填。"""
-    if not DASHSCOPE_API_KEY:
+    if not (AI_API_KEY or DASHSCOPE_API_KEY):
         raise HTTPException(503, "识图服务还没开通，请手动填写")
     with tempfile.TemporaryDirectory() as tmp:
         paths = []

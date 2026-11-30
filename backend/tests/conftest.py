@@ -10,6 +10,9 @@ os.environ["STORAGE_ENDPOINT"] = os.environ["STORAGE_PUBLIC_URL"] = os.getenv(
     "STORAGE_TEST_ENDPOINT", "http://127.0.0.1:9"
 )
 os.environ["STORAGE_BUCKET_PREFIX"] = "hys-test-"
+# 推理模型中转：测试里的假模型都按 Chat Completions 的 URL 和返回体写，所以测试固定用 chat 协议；
+# 生产默认 responses（config.AI_PROTOCOL），两种协议的单测在 tests/test_llm_relay.py。
+os.environ["AI_PROTOCOL"] = "chat"
 
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402

@@ -101,7 +101,7 @@ def create_book(
     count = db.scalar(select(func.count()).select_from(Picturebook).where(Picturebook.child_id == session.child_id))
     if count >= BOOK_SHELF_MAX:
         raise HTTPException(400, f"书架上已经有 {BOOK_SHELF_MAX} 本啦，先删掉几本不看的吧")
-    if not config.DEEPSEEK_API_KEY or not config.DASHSCOPE_API_KEY:
+    if not config.DEEPSEEK_API_KEY or not (config.AI_API_KEY or config.DASHSCOPE_API_KEY):
         raise HTTPException(503, "绘本伴读暂时不能用，请稍后再试")
     book = Picturebook(child_id=session.child_id, theme=theme, hero=hero, age=body.age)
     db.add(book)
@@ -137,7 +137,7 @@ def redraw(
     if b.status != "done" or not failed:
         raise HTTPException(400, "这本书的插图都好好的")
     study.require_open(db, session.child, study.clock())
-    if not config.DASHSCOPE_API_KEY:
+    if not (config.AI_API_KEY or config.DASHSCOPE_API_KEY):
         raise HTTPException(503, "画插图的服务暂时不能用，请稍后再试")
     for p in failed:
         p.status = "queued"

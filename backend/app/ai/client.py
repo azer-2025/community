@@ -135,7 +135,10 @@ def image_data_uri(path: Path) -> str:
 
 
 def download(http: httpx.Client, url: str) -> bytes:
-    """下载百炼返回的结果地址（已签名的 OSS 地址，不能带百炼的 Authorization 头）。"""
+    """下载中转/百炼返回的结果地址。`data:` 地址（中转回 b64_json 时转的）直接解码，不发请求。"""
+    if url.startswith("data:"):
+        _, _, payload = url.partition(",")
+        return base64.b64decode(payload)
     response = http.get(url)
     if response.status_code != 200:
         raise AiError(f"下载结果失败：HTTP {response.status_code}")

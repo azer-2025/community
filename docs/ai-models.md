@@ -1,20 +1,33 @@
 # 多模态模型（看图、生图、语音识别）
 
-计划表 A1-43～A1-47。都用阿里云百炼（北京地域），和知识库共用环境变量 `DASHSCOPE_API_KEY`（见 `environments.md`）。代码在 `backend/app/ai/`，每次调用在 `ai_call` 表记一条用量。
+计划表 A1-43～A1-47。**看图、文字识别、文生图走 OpenAI 兼容中转**（`AI_*` 配置，代码在 `backend/app/ai/relay.py`）；图生图、人像风格重绘、图生视频、语音识别、知识库嵌入和重排序仍用阿里云百炼（`DASHSCOPE_API_KEY`）。每次调用在 `ai_call` 表记一条用量。
 
-## 用哪些模型、多少钱
+## 推理模型（文字大模型）、看图、文生图都走中转
+
+原来直连 DeepSeek API + 百炼千问 VL / 万相文生图，现在统一走 **OpenAI 兼容中转**：
+
+| 用途 | 环境变量（默认就是中转这套） | 代码 |
+|---|---|---|
+| 文字大模型 | `AI_BASE_URL`、`AI_API_KEY`、`AI_MODEL`、`AI_PROTOCOL` | `backend/app/agent/llm.py` |
+| 看图、文字识别 | `AI_VISION_MODEL`、`AI_OCR_MODEL`（默认同 `AI_MODEL`） | `backend/app/ai/vision.py`、`relay.chat` |
+| 文生图 | `AI_IMAGE_MODEL`（默认同 `AI_MODEL`） | `backend/app/ai/image.py`、`relay.images`（OpenAI Images API） |
+
+`AI_PROTOCOL`：`responses` = OpenAI Responses API（默认）；`chat` = Chat Completions；中转不认会自动换另一个再试。
+模型名默认 `registered/DeepSeek-V4.1-Flash-1017`。下面的「用哪些模型、多少钱」是仍走百炼的那几项（图生图、重绘、视频、语音识别）的参考价；中转那几项的费用在服务商那边结算，中台里 `ai_call.cost_yuan` 记 0。
+
+## 用哪些模型、多少钱（仍走百炼的部分）
 
 单价抄自百炼官方定价页和各模型的 API 文档（2026-11-04），是原价；费用以百炼账单为准。改价时同时改 `backend/app/ai/pricing.py`。
 
 | 用途 | 模型 | 单价 | 限流（北京） | 代码 |
 |---|---|---|---|---|
-| 看图回答问题 | `qwen3-vl-plus` | 单次输入 ≤32K Token：输入 1 元 / 百万 Token，输出 10 元 / 百万 Token（32K～128K：1.5 / 15；128K～256K：3 / 30）；送 100 万 Token | 每分钟 3,000 次、500 万 Token | `vision.describe`；几张图一起看用 `vision.describe_many`（药盒正面加用法那面） |
-| 文字识别 | `qwen-vl-ocr` | 输入 0.3 元、输出 0.5 元 / 百万 Token；送 100 万 Token | 每分钟 600 次、600 万 Token | `vision.ocr` |
-| 文生图 | `wan2.2-t2i-flash` | 0.14 元 / 张（只算生成成功的），无免费额度 | 提交 2 次 / 秒，**同时最多 2 个任务** | `image.text_to_image` |
 | 图生图 | `wanx2.1-imageedit` | 0.14 元 / 张；送 500 张。输入宽高 512～4096；整体换风格（`stylization_all`）只有「法国绘本」「金箔艺术」2 种 | 提交 2 次 / 秒，**同时最多 2 个任务** | `image.edit_image` |
 | 人像风格重绘 | `wanx-style-repaint-v1` | 0.12 元 / 张；送 500 张。一次 1 张，不用提示词，选预置风格编号；输入宽高 256～5760、长短边不超过 2:1、≤10MB，出图短边 1536 | 提交 2 次 / 秒，**同时只能 1 个任务** | `image.style_repaint` |
 | 图生视频 | `wan2.2-i2v-flash` | 按输出秒数：480P 0.10 元 / 秒，720P 0.20 元 / 秒；固定 5 秒、无声 | 提交 2 次 / 秒，**同时最多 2 个任务** | `image.image_to_video` |
 | 录音转文字 | `paraformer-v2` | 0.00008 元 / 秒（只算有人声的时长，约 0.29 元 / 小时）；每月送 10 小时 | 每分钟 1,200 次 | `asr.transcribe` |
+
+> 看图 / 文字识别 / 文生图现在走中转，下面的调用约定里关于「百炼图片 Base64」的部分对它们仍然适用（转成 OpenAI 的 image_url / Images API 格式）。本表不再列 `qwen3-vl-plus`、`qwen-vl-ocr`、`wan2.2-t2i-flash` 的单价——这几项已不在中转链路上用。
+
 
 - 图生视频 1080P 的单价没查到，代码里先不开放 1080P。
 - 万相的「同时最多 2 个任务」（人像风格重绘是 1 个）是整个账号的上限：多个服务同时生图时要排队，上线前要按实际用量评估是否申请提额。

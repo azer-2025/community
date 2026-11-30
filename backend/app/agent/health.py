@@ -7,7 +7,7 @@
 - 摘要（`summarize`）：提示词 agents/health/summary.md，结构化成 rules.SUMMARY_FIELDS，没说到的写「未提到」。
 - 评测（`run_eval`）：agents/evals/health/triage.toml 的 50 题，走和接口一样的「先查危急、再问模型」，按分诊档次判对错。
 
-在 backend/ 下跑真模型评测（要 DEEPSEEK_API_KEY）：
+在 backend/ 下跑真模型评测（要 AI_API_KEY）：
 
     python -m app.agent.health eval --out ../agents/evals/reports/health-triage.md
 """
@@ -237,7 +237,7 @@ def report(rows: list[EvalRow]) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="AI 问诊分诊评测（要 DEEPSEEK_API_KEY）")
+    parser = argparse.ArgumentParser(description="AI 问诊分诊评测（要 AI_API_KEY）")
     parser.add_argument("cmd", choices=["eval"])
     parser.add_argument("--out", type=Path, help="报告写到哪个文件，不写就打印")
     args = parser.parse_args()

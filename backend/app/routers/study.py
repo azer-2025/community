@@ -203,7 +203,7 @@ def recognize_question(
     body: QuestionIn, session: KidsSession = Depends(study.current_kids), db: Session = Depends(get_db)
 ):
     """认出照片里的题目（B2-53），记一道题。要等几秒到十几秒。"""
-    if not config.DASHSCOPE_API_KEY:
+    if not (config.AI_API_KEY or config.DASHSCOPE_API_KEY):
         raise HTTPException(503, "认题功能暂时不能用，请稍后再试")
     study.require_open(db, session.child, study.clock())
     photo = finish_upload(db, body.file_id, _uploader(session), "study")

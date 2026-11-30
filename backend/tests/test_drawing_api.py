@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 from sqlalchemy import select
 
-from app.ai import client, label
+from app.ai import client, label, relay
 from app.db import SessionLocal
 from app.main import app
 from app.models.ai import AiCall
@@ -49,7 +49,7 @@ PNG = png()
 SUBMIT = "POST dashscope.test/api/v1/services/aigc/image-generation/generation"
 TASK = "GET dashscope.test/api/v1/tasks/t-1"
 RESULT = "GET oss.test/result.png"
-VISION = "POST dashscope.test/compatible-mode/v1/chat/completions"  # 识图审核（B4-65）
+VISION = "POST relay.test/v1/chat/completions"  # 识图审核（B4-65）
 
 
 def seen(answer: str = "能用") -> dict:
@@ -93,6 +93,11 @@ def bailian(monkeypatch):
     monkeypatch.setattr(client, "DASHSCOPE_BASE_URL", "https://dashscope.test")
     monkeypatch.setattr(client, "sleep", lambda seconds: None)
     monkeypatch.setattr(client, "new_http", lambda: httpx.Client(transport=httpx.MockTransport(Fake(routes))))
+    # 识图审核走中转（看图/文生图换成中转），绘画生成仍走百炼
+    monkeypatch.setattr(relay, "AI_API_KEY", "test-key")
+    monkeypatch.setattr(relay, "AI_BASE_URL", "https://relay.test/v1")
+    monkeypatch.setattr(relay, "AI_VISION_MODEL", "test-vl")
+    monkeypatch.setattr(relay, "sleep", lambda seconds: None)
     monkeypatch.setattr(router, "DASHSCOPE_API_KEY", "test-key")
     return routes
 

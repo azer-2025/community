@@ -1,4 +1,5 @@
-"""多模态模型（A1-43～A1-47）：百炼接口用 httpx.MockTransport 模拟，不连外网、不花钱。"""
+"""多模态模型（A1-43～A1-47）：看图、文生图走 OpenAI 兼容中转，图生图/重绘/视频/语音识别仍是百炼。
+接口都用 httpx.MockTransport 模拟，不连外网、不花钱。"""
 
 import json
 
@@ -6,7 +7,7 @@ import httpx
 import pytest
 from sqlalchemy import select
 
-from app.ai import asr, client, image, vision
+from app.ai import asr, client, image, relay, vision
 from app.ai.pricing import token_cost
 from app.db import SessionLocal
 from app.models.ai import AiCall
@@ -24,6 +25,14 @@ def db():
 
 @pytest.fixture(autouse=True)
 def fake_env(monkeypatch):
+    # 图画、生图：走中转
+    monkeypatch.setattr(relay, "AI_API_KEY", "test-key")
+    monkeypatch.setattr(relay, "AI_BASE_URL", "https://relay.test/v1")
+    monkeypatch.setattr(relay, "sleep", lambda seconds: None)
+    monkeypatch.setattr(vision, "AI_VISION_MODEL", "test-vl")
+    monkeypatch.setattr(vision, "AI_OCR_MODEL", "test-vl-ocr")
+    monkeypatch.setattr(image, "AI_IMAGE_MODEL", "test-image")
+    # 图生图、重绘、视频、语音识别：还是百炼
     monkeypatch.setattr(client, "DASHSCOPE_API_KEY", "test-key")
     monkeypatch.setattr(client, "DASHSCOPE_BASE_URL", "https://dashscope.test")
     monkeypatch.setattr(client, "sleep", lambda seconds: None)
@@ -57,7 +66,8 @@ class Fake:
         return httpx.Client(transport=httpx.MockTransport(self))
 
 
-CHAT = "POST dashscope.test/compatible-mode/v1/chat/completions"
+CHAT = "POST relay.test/v1/chat/completions"  # 看图（config.AI_PROTOCOL 测试里固定 chat）
+IMAGES = "POST relay.test/v1/images/generations"  # 文生图
 TASK = "GET dashscope.test/api/v1/tasks/t-1"
 
 
@@ -77,18 +87,24 @@ def test_vision_sends_image_and_records_usage(db, photo):
     result = vision.describe(fake.http(), db, photo, "这是什么药？")
     assert result.text == "阿莫西林胶囊，一日三次"
     body = json.loads(fake.requests[0].content)
-    assert body["model"] == "qwen3-vl-plus"
+    assert body["model"] == "test-vl"
     assert body["messages"][0]["content"][0]["image_url"]["url"].startswith("data:image/png;base64,")
     assert fake.requests[0].headers["Authorization"] == "Bearer test-key"
     [call] = calls(db)
-    assert (call.capability, call.ok, call.input_tokens, call.output_tokens) == ("vision", True, 1200, 80)
-    assert call.cost_yuan == pytest.approx((1200 * 1 + 80 * 10) / 1e6)
+    assert (call.capability, call.ok, call.model, call.input_tokens, call.output_tokens) == (
+        "vision",
+        True,
+        "test-vl",
+        1200,
+        80,
+    )
+    assert call.cost_yuan == 0  # 中转的模型单价在服务商那边结算，中台不估算
 
 
 def test_ocr_uses_ocr_model(db, photo):
     fake = Fake({CHAT: chat_reply("阿莫西林胶囊\n0.25g×24粒")})
     assert vision.ocr(fake.http(), db, photo).text.startswith("阿莫西林")
-    assert json.loads(fake.requests[0].content)["model"] == "qwen-vl-ocr"
+    assert json.loads(fake.requests[0].content)["model"] == "test-vl-ocr"
 
 
 def test_token_price_tiers():
@@ -114,22 +130,22 @@ def test_no_retry_when_request_may_have_been_processed(db, photo):
 
 
 def test_client_error_is_not_retried(db, photo):
-    fake = Fake({CHAT: [httpx.Response(400, json={"code": "InvalidParameter", "message": "图片太大"})]})
-    with pytest.raises(client.AiError, match="InvalidParameter: 图片太大"):
+    fake = Fake({CHAT: [httpx.Response(400, json={"error": {"message": "图片太大"}})]})
+    with pytest.raises(relay.RelayError, match="图片太大"):
         vision.describe(fake.http(), db, photo, "看看")
     assert len(fake.requests) == 1
 
 
 def test_gives_up_after_three_attempts(db, photo):
     fake = Fake({CHAT: [httpx.Response(503, json={})] * 3})
-    with pytest.raises(client.AiError, match="503"):
+    with pytest.raises(relay.RelayError, match="503"):
         vision.describe(fake.http(), db, photo, "看看")
     assert len(fake.requests) == 3
 
 
 def test_missing_key(monkeypatch, db, photo):
-    monkeypatch.setattr(client, "DASHSCOPE_API_KEY", "")
-    with pytest.raises(RuntimeError, match="DASHSCOPE_API_KEY"):
+    monkeypatch.setattr(relay, "AI_API_KEY", "")
+    with pytest.raises(RuntimeError, match="AI_API_KEY"):
         vision.describe(Fake({}).http(), db, photo, "看看")
 
 
@@ -137,23 +153,22 @@ def submitted():
     return {"output": {"task_id": "t-1", "task_status": "PENDING"}}
 
 
-def test_text_to_image_polls_task(db):
-    done = {
-        "output": {"task_status": "SUCCEEDED", "results": [{"url": "https://oss.test/a.png"}]},
-        "usage": {"image_count": 1},
-    }
-    fake = Fake(
-        {
-            "POST dashscope.test/api/v1/services/aigc/text2image/image-synthesis": submitted(),
-            # 查询是只读的：网络错误、5xx 都重试
-            TASK: [{"output": {"task_status": "RUNNING"}}, httpx.ReadTimeout("slow"), httpx.Response(500), done],
-        }
-    )
+def test_text_to_image_uses_images_api(db):
+    fake = Fake({IMAGES: {"data": [{"url": "https://oss.test/a.png"}]}})
     result = image.text_to_image(fake.http(), db, "社区花园", n=1)
     assert result.urls == ["https://oss.test/a.png"]
-    assert fake.requests[0].headers["X-DashScope-Async"] == "enable"
+    body = json.loads(fake.requests[0].content)
+    assert body == {"model": "test-image", "prompt": "社区花园", "n": 1, "size": "1024x1024"}
+    assert fake.requests[0].headers["Authorization"] == "Bearer test-key"
     [call] = calls(db)
-    assert (call.capability, call.images, call.cost_yuan) == ("text_to_image", 1, pytest.approx(0.14))
+    assert (call.capability, call.images, call.cost_yuan) == ("text_to_image", 1, 0)
+
+
+def test_text_to_image_accepts_b64(db):
+    fake = Fake({IMAGES: {"data": [{"b64_json": "aGVsbG8="}]}})
+    [url] = image.text_to_image(fake.http(), db, "社区花园").urls
+    assert url.startswith("data:image/png;base64,")
+    assert client.download(fake.http(), url) == b"hello"
 
 
 def test_failed_task_is_error(db, photo):
@@ -164,16 +179,16 @@ def test_failed_task_is_error(db, photo):
     assert not calls(db)[0].ok
 
 
-def test_task_timeout(monkeypatch, db):
+def test_task_timeout(monkeypatch, db, photo):
     monkeypatch.setattr(image, "IMAGE_TIMEOUT", 9.0)  # 每 3 秒查一次，查 3 次
     fake = Fake(
         {
-            "POST dashscope.test/api/v1/services/aigc/text2image/image-synthesis": submitted(),
+            "POST dashscope.test/api/v1/services/aigc/image2image/image-synthesis": submitted(),
             TASK: [{"output": {"task_status": "RUNNING"}}] * 3,
         }
     )
     with pytest.raises(client.AiError, match="超过 9 秒"):
-        image.text_to_image(fake.http(), db, "社区花园")
+        image.edit_image(fake.http(), db, photo, "换成春天")
     assert len(fake.requests) == 4
 
 

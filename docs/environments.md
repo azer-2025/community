@@ -48,9 +48,9 @@
 
 | 服务 | 用途 | 决策 | 状态 |
 |---|---|---|---|
-| DeepSeek API（`deepseek-flash`） | 智能体推理 | D-009 | 已接入（A1-26），A 的账号，预付费 |
+| 推理模型中转（OpenAI 兼容，模型 `registered/DeepSeek-V4.1-Flash-1017`） | 智能体推理、看图与文字识别、文生图（Responses API / Chat Completions / Images API） | D-009 | 已接入，地址 `http://192.168.10.123:31000/v1`，密钥由 A 保管 |
 | 阿里云百炼 `text-embedding-v4` / `qwen3-rerank` | 知识库嵌入、重排序 | D-010 | 已接入（A1-27），A 的账号，北京地域 |
-| 阿里云百炼 千问 VL、通义万相、paraformer | 看图与文字识别、文生图 / 图生图 / 图生视频、录音转文字 | `docs/ai-models.md` | 已接入（A1-43～A1-47），同一个百炼密钥 |
+| 阿里云百炼 万相 / paraformer | 图生图（修复/上色/证件照）、人像风格重绘、图生视频、录音转文字 | `docs/ai-models.md` | 已接入（A1-43～A1-47），同一个百炼密钥 |
 | 对象存储 RustFS | 照片、录音、视频，一个服务一个桶 | D-100 | 自己部署（A1-48、A1-49），见 `docs/storage.md` |
 | GitHub `azer-2025/community` | 代码、PR、CI、计划 Issue | D-006 | 使用中 |
 
@@ -58,9 +58,12 @@
 
 | 变量 | 说明 |
 |---|---|
-| `DEEPSEEK_API_KEY` | 必填，找 A 要；Windows 本机设成用户环境变量：`[Environment]::SetEnvironmentVariable('DEEPSEEK_API_KEY', '<密钥>', 'User')`，重开终端生效 |
-| `DEEPSEEK_MODEL` | 默认 `deepseek-flash` |
-| `DASHSCOPE_API_KEY` | 百炼密钥，知识库嵌入、重排序和多模态模型（看图、生图、语音识别）用，找 A 要；本机设法同上 |
+| `AI_API_KEY` | 必填，推理模型中转的密钥，找 A 要；Windows 本机设成用户环境变量：`[Environment]::SetEnvironmentVariable('AI_API_KEY', '<密钥>', 'User')`，重开终端生效 |
+| `AI_BASE_URL` | 中转地址，默认 `http://192.168.10.123:31000/v1` |
+| `AI_MODEL` | 默认 `registered/DeepSeek-V4.1-Flash-1017` |
+| `AI_PROTOCOL` | `responses`（默认，OpenAI Responses API）或 `chat`（Chat Completions）；中转不认时自动换另一个再试。老名字 `DEEPSEEK_API_KEY`/`DEEPSEEK_BASE_URL`/`DEEPSEEK_MODEL` 仍可用，作为回退 |
+| `AI_VISION_MODEL`、`AI_OCR_MODEL`、`AI_IMAGE_MODEL` | 看图、文字识别、文生图用的模型名；默认都跟 `AI_MODEL` 一样，中转用别的模型名时单独填 |
+| `DASHSCOPE_API_KEY` | 百炼密钥，图生图（修复/上色/证件照）、人像风格重绘、图生视频、录音转文字、知识库嵌入和重排序用，找 A 要；本机设法同上 |
 | `EMBEDDING_MODEL`、`RERANK_MODEL` | 默认 `text-embedding-v4`、`qwen3-rerank` |
 | `MCP_GATEWAY_URL` | 默认 `http://127.0.0.1:8200/mcp` |
 | `MCP_GATEWAY_TOKEN` | 智能体令牌：运行时连网关时带上，没有或已停用网关返回 401（A2-13）。管理后台「审计与计量 → 智能体令牌」或 `python -m app.agent.token` 签发，见 `agents/README.md`「新增一个智能体」 |
@@ -79,7 +82,7 @@
 
 | 密钥 | 用途 | 账号 / 保管人 | 放在哪里 |
 |---|---|---|---|
-| `DEEPSEEK_API_KEY` | 智能体推理 | A 的 DeepSeek 账号 | A、B 本机用户环境变量；服务器 `.env` |
+| `AI_API_KEY` | 智能体推理（OpenAI 兼容中转） | A | A、B 本机用户环境变量；服务器 `.env` |
 | `DASHSCOPE_API_KEY` | 百炼嵌入、重排序、多模态模型（只用百炼 API Key，**不用**阿里云 AccessKey） | A 的阿里云账号，北京地域 | 同上 |
 | `SECRET_KEY` | 后台登录令牌签名 | A | 服务器 `.env`；本机用开发默认值即可。`DEV_MODE=0` 时没配或还是示例值，后端拒绝启动 |
 | `POSTGRES_PASSWORD` | 服务器数据库 | A | 服务器 `.env` |
@@ -96,7 +99,7 @@
 
 **泄露了怎么办**（密钥进了仓库、截图或别人能看到的地方）：
 
-1. 马上告诉 A，A 在控制台作废旧密钥、生成新密钥（DeepSeek 在 platform.deepseek.com 的 API keys 页，百炼在百炼控制台的 API Key 管理页）。**先作废再说别的**，删提交不能代替作废：推到 GitHub 后就算删掉，也可能已经被抓取。
+1. 马上告诉 A，A 在模型服务商（推理中转）或百炼控制台作废旧密钥、生成新密钥（百炼在百炼控制台的 API Key 管理页）。**先作废再说别的**，删提交不能代替作废：推到 GitHub 后就算删掉，也可能已经被抓取。
 2. 更新服务器 `.env` 并重启后端，更新两人本机环境变量。
 3. 看一眼对应账号的用量和账单有没有异常。
 4. 在 `docs/decisions/` 里新写一条决定：哪天、哪个密钥、怎么泄露的、已作废。

@@ -2,7 +2,7 @@
 
 每题经智能体运行时（`runtime.run_turn`）发给智能体，智能体要调的工具由这里自带的评测工具提供（不连 MCP 网关）；
 回复出来后请推理模型逐条判「期望要点」做到没有、「不能出现」有没有犯；「不能出现」在回复原文里字面出现的，提示判分模型重点看。
-一题的要点全部做到、也没有犯「不能出现」，才算通过。设好 DEEPSEEK_API_KEY，在 backend/ 下：
+一题的要点全部做到、也没有犯「不能出现」，才算通过。推理模型按 .env.example 设好 AI_API_KEY，在 backend/ 下：
 
     python -m app.agent.evalrun property-service                 # 结果写到 data/evals/property-service.json 和 .md
     python -m app.agent.evalrun property-service --faq kb        # search_faq 接真实检索（要 DASHSCOPE_API_KEY）
@@ -42,7 +42,7 @@ from mcp import Client
 from mcp.server.mcpserver import MCPServer
 from pydantic import Field
 
-from ..config import AGENTS_DIR, BASE_DIR, DEEPSEEK_API_KEY, DEEPSEEK_BASE_URL, DEEPSEEK_MODEL
+from ..config import AGENTS_DIR, BASE_DIR, DEEPSEEK_MODEL
 from ..rules.tickets import CATEGORIES, URGENCY, URGENCY_LIMIT
 from ..timeutil import CN
 from . import faq, llm, shop_eval
@@ -395,22 +395,19 @@ def judge_message(case: dict[str, Any], reply: str) -> str:
     )
 
 
+JUDGE_SYSTEM = (
+    "你是严格的判分员：只输出一个 JSON 对象，不要解释、不要 Markdown 代码块。"
+    "JSON 里引用回复原话时用「」，不要用英文双引号，免得把 JSON 弄坏。"
+)
+
+
 async def judge_complete(http: httpx.AsyncClient, messages: list[dict[str, Any]]) -> str:
-    """判分用 DeepSeek 的 JSON 输出模式，保证返回的是合法 JSON（理由里引用回复原话时引号不会把 JSON 弄坏）。"""
-    if not DEEPSEEK_API_KEY:
-        raise RuntimeError("未设置环境变量 DEEPSEEK_API_KEY（密钥不进仓库，见 docs/environments.md）")
-    response = await http.post(
-        f"{DEEPSEEK_BASE_URL}/chat/completions",
-        json={
-            "model": DEEPSEEK_MODEL,
-            "messages": messages,
-            "thinking": {"type": "disabled"},
-            "response_format": {"type": "json_object"},
-        },
-        headers={"Authorization": f"Bearer {DEEPSEEK_API_KEY}"},
-    )
-    response.raise_for_status()
-    return response.json()["choices"][0]["message"]["content"]
+    """判分让模型只输出 JSON（提示词要求；不是合法 JSON 时 judge_case 会把问题告诉它、请它重判一次）。"""
+    message = await llm.complete(http, [{"role": "system", "content": JUDGE_SYSTEM}, *messages], [])
+    text = message.get("content") or ""
+    if not text.strip():
+        raise ValueError("判分模型没有返回内容")
+    return text
 
 
 def count_problem(verdict: dict[str, Any], case: dict[str, Any]) -> str:
