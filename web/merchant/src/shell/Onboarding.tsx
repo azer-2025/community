@@ -49,11 +49,13 @@ export function Onboarding() {
   const { me, owner } = useHome();
   const nav = useNavigate();
   const store = me.merchant.store_list[0];
+  // 商户还没通过审核：商品、店员这些接口一律 403，引导点进去也是碰壁，不如不显示
+  const usable = me.merchant.usable;
   const [facts, setFacts] = useState<Facts | null>(null);
   const [closed, setClosed] = useState(false);
 
   useEffect(() => {
-    if (!owner || !store) return;
+    if (!owner || !store || !usable) return;
     let alive = true;
     Promise.all([
       getProducts(store.id).then(
@@ -70,9 +72,9 @@ export function Onboarding() {
     return () => {
       alive = false;
     };
-  }, [owner, store?.id]);
+  }, [owner, store?.id, usable]);
 
-  if (!owner || !store || !facts || closed) return null;
+  if (!owner || !store || !usable || !facts || closed) return null;
 
   const done: Record<StepKey, boolean> = {
     // 门店是申请入驻时就建好的，地址和营业时间都填了才算确认过
