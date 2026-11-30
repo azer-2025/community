@@ -33,8 +33,6 @@ ssh root@39.103.58.134 "bash /opt/hys-community/deploy/deploy.sh"   # 或在 Act
 - 服务器的 SSH 主机公钥写在 workflow 里（`HOST_KEY`），连错服务器会直接失败。服务器重装或换 IP 后要更新它和 `authorized_keys`。
 - 换密钥：本机 `ssh-keygen -t ed25519 -N "" -f deploy_key`，`gh secret set DEPLOY_SSH_KEY < deploy_key`，把服务器 `authorized_keys` 里那一行的公钥换成 `deploy_key.pub`，然后删掉本机的 `deploy_key`。
 
-## 首次部署（只做一次）
-
 ## 部署到 `deploy-ai-shop` 演示分支时注意（D-235 钱链路实操记录）
 
 服务器 `/opt/hys-community` 默认停在 `deploy-ai-shop`，比 `main` 多 39 个提交（社区优选、社区治理、社区招聘、能人上传等）。把基于 `main` 的功能分支拉上去演示时：
@@ -79,7 +77,22 @@ ssh root@39.103.58.134 "bash /opt/hys-community/deploy/deploy.sh"   # 或在 Act
      -t hys-community-app:new -f Dockerfile .
    ```
 
-   `hys-community-app` 本身就是 `python:3.12.16` 的产物，当基础用不会多出东西；构建约 50 秒（前端全命中缓存）。
+   **注意：不要拿 `hys-community-app:latest` 当基础镜像**。它自己带着上一版的 `/app/backend`，`COPY backend/ ./` 只是往上叠，**旧文件会留下来**——实测合并分支后容器一直起不来，报「多个迁移 head」（旧的 `0057_shop_money.py` 和新删掉的代码同时存在），而 `--no-cache`、`DOCKER_BUILDKIT=0`、清构建缓存都消不掉，因为文件就是继承来的。
+
+   正确做法二选一：
+
+   - **先拉官方镜像再构建**（网络恢复后推荐，验证过干净）：
+
+     ```bash
+     docker pull python:3.12-slim
+     docker build --build-arg PYTHON_IMAGE=python:3.12-slim \
+       --build-arg NPM_REGISTRY=https://registry.npmmirror.com/ \
+       --build-arg PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple \
+       --build-arg APT_MIRROR=http://mirrors.aliyun.com \
+       -t hys-community-app:new -f Dockerfile .
+     ```
+
+   - **非要用旧镜像当基础时**，构建完必须验证一遍：`docker run --rm --entrypoint sh <新镜像> -c 'ls /app/backend/migrations/versions/'`，确认里面没有本该删掉的文件。
 
 5. **部署前备份数据库**（迁移会改表结构）：
 
@@ -87,6 +100,8 @@ ssh root@39.103.58.134 "bash /opt/hys-community/deploy/deploy.sh"   # 或在 Act
    docker exec hys-community-postgres-1 sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > /opt/hys-backup/hys-$(date +%Y%m%d-%H%M).sql
    ```
 
+
+## 首次部署（只做一次）
 
 1. 服务器装好 Docker（含 `docker compose` v2.20 以上：`docker-compose.yml` 用 `include` 引入 `deploy/compose/` 下各服务）和 git，阿里云安全组入方向放行后台端口（默认 TCP 8100）、对象存储端口（默认 TCP 9000，手机直传照片要直连）和运营端端口（默认 TCP 8300，D-115）。
 2. 生成只读部署密钥，让服务器能拉私有仓库：
