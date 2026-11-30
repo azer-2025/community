@@ -2,6 +2,8 @@
 
 测试服务器：39.103.58.134（D-011），代码目录 `/opt/hys-community`，后台 `http://39.103.58.134:8100`（端口以服务器 `.env` 的 `APP_PORT` 为准）。服务器密码、数据库密码、密钥都不写进仓库。
 
+**切换到正式环境（`DEV_MODE=0`）之前，先看 [docs/dev-mode-off-checklist.md](dev-mode-off-checklist.md)**：关掉演示模式会连锁影响启动校验、登录方式、数据来源和支付渠道，清单里按「起得来 → 登得进 → 看得见 → 能用」分阶段列出了要补的东西。
+
 ## 日常部署：合并到 main 后自动部署（A2-05）
 
 PR 合并到 `main` 后，GitHub Actions 的 `deploy` workflow（`.github/workflows/deploy.yml`）自动 SSH 到服务器部署，几分钟内测试环境就是新版本（实测：从 11-03 的版本一次更新到 b52e906，含重装依赖、首次起存储，共 158 秒；代码没变时 17 秒）。在 GitHub 的 Actions 页能看到每次部署的完整输出；部署失败这个 workflow 显示红叉。连着合并几个 PR 会排队依次部署。
