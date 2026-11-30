@@ -1753,3 +1753,119 @@ input.mk-edit {
   overflow-x: auto;
   white-space: nowrap;
 }
+
+/* ---------- 开张引导（Onboarding.tsx）：新商户第一次进来，三步把店开起来 ---------- */
+.mc-onboard {
+  margin: 0 16px 14px;
+  padding: 16px 16px 12px;
+  border-radius: 16px;
+  background: linear-gradient(160deg, rgba(255, 246, 232, 0.98), rgba(255, 251, 244, 0.98));
+  box-shadow: 0 1px 3px rgba(60, 60, 67, 0.06);
+}
+.mc-onboard-h {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.mc-onboard-h > div {
+  flex: 1;
+  min-width: 0;
+}
+.mc-onboard-h b {
+  display: block;
+  font-size: calc(17px * var(--s));
+  font-weight: 600;
+  color: var(--label);
+}
+.mc-onboard-h small {
+  display: block;
+  margin-top: 3px;
+  font-size: calc(13px * var(--s));
+  color: var(--l2);
+  line-height: 1.4;
+}
+.mc-onboard-x {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  padding: 2px 0 2px 8px;
+  font-size: calc(13px * var(--s));
+  color: var(--l3);
+}
+.mc-onboard-l {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mc-onboard-i {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.86);
+  text-align: left;
+}
+.mc-onboard-i.done {
+  background: rgba(255, 255, 255, 0.55);
+}
+.mc-onboard-n {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(34px * var(--s));
+  height: calc(34px * var(--s));
+  border-radius: 10px;
+  color: #fff;
+}
+.mc-onboard-i.done .mc-onboard-n {
+  background: transparent;
+  color: var(--green, #1f7a36);
+}
+.mc-onboard-t {
+  flex: 1;
+  min-width: 0;
+}
+.mc-onboard-t b {
+  display: block;
+  font-size: calc(15px * var(--s));
+  font-weight: 600;
+  color: var(--label);
+}
+.mc-onboard-i.done .mc-onboard-t b {
+  color: var(--l2);
+}
+.mc-onboard-t small {
+  display: block;
+  margin-top: 2px;
+  font-size: calc(12.5px * var(--s));
+  color: var(--l2);
+  line-height: 1.35;
+}
+.mc-onboard-go {
+  flex: 0 0 auto;
+  font-size: calc(13.5px * var(--s));
+  font-weight: 500;
+  color: var(--blue, #1b6ef3);
+}
+.mc-onboard-ok {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: calc(12.5px * var(--s));
+  color: var(--green, #1f7a36);
+}
+.mc-onboard-foot {
+  margin: 11px 2px 0;
+  font-size: calc(12.5px * var(--s));
+  color: var(--l3);
+  line-height: 1.5;
+}
