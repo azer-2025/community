@@ -11,7 +11,8 @@
 from collections.abc import Iterable
 
 import httpx
-from sqlalchemy import select
+from fastapi import HTTPException
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from .. import config
@@ -19,6 +20,7 @@ from ..models.houses import Resident
 from ..models.notify import NotifyMessage
 from ..models.staff import Staff
 from ..rules.notify import CHANNELS, COST_FEN, SMS_MAX_CHARS, VOICE_MAX_CHARS
+from ..timeutil import utcnow
 from . import notify_providers as providers
 
 # 「没发出」的原因，按缺什么分开写，方便运营方一眼看出该补哪一项
@@ -209,6 +211,42 @@ def send(
     db.flush()
     return out
 
+
+
+
+def _inbox(target: str, target_id: int):
+    return select(NotifyMessage).where(
+        NotifyMessage.target == target, NotifyMessage.target_id == target_id, NotifyMessage.channel == "app"
+    )
+
+
+def inbox(db: Session, resident: Resident, before: int | None = None, limit: int = 30) -> list[NotifyMessage]:
+    q = _inbox("resident", resident.id)
+    if before:
+        q = q.where(NotifyMessage.id < before)
+    return list(db.scalars(q.order_by(NotifyMessage.id.desc()).limit(limit)))
+
+
+def unread(db: Session, resident: Resident) -> int:
+    q = _inbox("resident", resident.id).where(NotifyMessage.read_at.is_(None))
+    return db.scalar(select(func.count()).select_from(q.subquery())) or 0
+
+
+def read(db: Session, resident: Resident, message_id: int | None = None) -> None:
+    """点开一条（message_id）或全部标已读。"""
+    q = update(NotifyMessage).where(
+        NotifyMessage.target == "resident",
+        NotifyMessage.target_id == resident.id,
+        NotifyMessage.channel == "app",
+        NotifyMessage.read_at.is_(None),
+    )
+    if message_id is not None:
+        m = db.get(NotifyMessage, message_id)
+        if not m or m.target != "resident" or m.target_id != resident.id:
+            raise HTTPException(404, "没有这条消息")
+        q = q.where(NotifyMessage.id == message_id)
+    db.execute(q.values(read_at=utcnow()))
+    db.commit()
 
 def sent_to(db: Session, biz: str, **who) -> list[NotifyMessage]:
     """某功能发给某人的全部记录（测试、后台排查用）：sent_to(db, "medication", resident_id=3)。"""
