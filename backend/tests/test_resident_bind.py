@@ -2,6 +2,7 @@
 身份 MCP 用的内部接口（get_current_resident、list_my_houses、没绑定返回 not_bound）。验证码开发模式下由接口直接返回。"""
 
 import itertools
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
@@ -371,7 +372,12 @@ def test_family_home_reads_only_current_grants_and_uses_beijing_day(c, ledger, m
     assert c.get(home, headers=owner_auth).json() == {"items": []}
     r = c.get(home, headers=family_auth)
     assert r.headers["Cache-Control"] == "private, no-store"
-    expected = {"id": shared, "name": owner["resident"]["name"], "reported_today": False}
+    expected = {
+        "id": shared,
+        "name": owner["resident"]["name"],
+        "reported_today": False,
+        "reminder_status": "unavailable",
+    }
     assert r.json()["items"] == [{**expected, "last_checkin_at": None, "last_checkin_day": None}]
 
     with SessionLocal() as db:
@@ -393,3 +399,90 @@ def test_family_home_reads_only_current_grants_and_uses_beijing_day(c, ledger, m
     assert c.delete(f"{invitations}/{shared}", headers=owner_auth).status_code == 204
     assert c.get(home, headers=family_auth).json() == {"items": []}
     assert c.get(f"{invitations}/{shared}/checkin", headers=family_auth).status_code == 404
+
+
+def test_family_checkin_reminder_requires_opt_in_and_delivers_once_per_beijing_day(c, ledger, monkeypatch):
+    # 北京 23:58，跨到下一天时 UTC 仍为当天。
+    now = datetime(2026, 12, 1, 15, 58, tzinfo=UTC).replace(tzinfo=None)
+    monkeypatch.setattr(resident_family, "utcnow", lambda: now)
+    monkeypatch.setattr(eldercare, "utcnow", lambda: now)
+    owner = bind(c, ledger).json()
+    owner_auth = auth_for(owner)
+    family_auth = auth_for(bind(c, ledger, name="孙绑定", phone=ledger["family"]).json())
+    home = "/api/resident/family/checkins"
+    invites = "/api/resident/family/invitations"
+    with SessionLocal() as db:
+        elder = Elder(
+            resident_id=owner["resident"]["id"],
+            house_id=owner["resident"]["house"]["id"],
+            name=owner["resident"]["name"],
+            age=70,
+            consent_at=now - timedelta(days=1),
+        )
+        db.add(elder)
+        db.commit()
+        elder_id = elder.id
+
+    def new_invite() -> str:
+        r = c.post(invites, headers=owner_auth, json={"phone": ledger["family"], "share_checkin": True})
+        assert r.status_code == 200 and r.json()["allow_checkin_reminder"] is False
+        return f"{invites}/{r.json()['id']}"
+
+    def inbox(auth):
+        return [item for item in c.get("/api/notify/inbox", headers=auth).json()["items"] if item["biz"] == "checkin"]
+
+    path = new_invite()
+    permission = f"{path}/reminder-permission"
+    send = f"{path}/reminder"
+    assert c.post(send, headers=family_auth).status_code == 404
+    assert c.patch(permission, headers=owner_auth, json={"allowed": True}).status_code == 404
+    assert c.post(f"{path}/accept", headers=family_auth).status_code == 200
+    assert c.post(send, headers=family_auth).status_code == 404
+    assert c.patch(permission, headers=family_auth, json={"allowed": True}).status_code == 404
+    assert c.patch(permission, headers=owner_auth, json={"allowed": True}).json() == {"allow_checkin_reminder": True}
+    assert c.post(send, headers=owner_auth).status_code == 404
+    assert c.get(home, headers=family_auth).json()["items"][0]["reminder_status"] == "available"
+
+    with SessionLocal() as db:
+        elder = db.get(Elder, elder_id)
+        elder.away_from = elder.away_to = date(2026, 12, 1)
+        db.commit()
+    assert c.get(home, headers=family_auth).json()["items"][0]["reminder_status"] == "unavailable"
+    assert c.post(send, headers=family_auth).status_code == 404
+    assert inbox(owner_auth) == []
+    with SessionLocal() as db:
+        elder = db.get(Elder, elder_id)
+        elder.away_from = elder.away_to = None
+        db.commit()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(c.post, send, headers=family_auth) for _ in range(2)]
+        responses = [future.result() for future in futures]
+    assert all(r.status_code == 200 for r in responses)
+    assert {r.json()["status"] for r in responses} == {"sent", "already_sent"}
+    assert c.get(home, headers=family_auth).json()["items"][0]["reminder_status"] == "sent"
+    assert inbox(family_auth) == []
+    messages = inbox(owner_auth)
+    assert len(messages) == 1
+    assert messages[0]["title"] == "家人提醒您报平安"
+    assert messages[0]["link"] == "/s/elder/#checkin"
+
+    assert c.patch(permission, headers=owner_auth, json={"allowed": False}).status_code == 200
+    assert c.post(send, headers=family_auth).status_code == 404
+    assert c.delete(path, headers=owner_auth).status_code == 204
+    assert c.post(send, headers=family_auth).status_code == 404
+
+    path = new_invite()
+    assert c.post(f"{path}/accept", headers=family_auth).status_code == 200
+    assert c.patch(f"{path}/reminder-permission", headers=owner_auth, json={"allowed": True}).status_code == 200
+    assert c.post(f"{path}/reminder", headers=family_auth).json()["status"] == "already_sent"
+    assert len(inbox(owner_auth)) == 1
+
+    now += timedelta(minutes=3)
+    assert c.get(home, headers=family_auth).json()["items"][0]["reminder_status"] == "available"
+    assert c.post(f"{path}/reminder", headers=family_auth).json() == {"status": "sent"}
+    assert c.post("/api/eldercare/checkin", headers=owner_auth).status_code == 200
+    item = c.get(home, headers=family_auth).json()["items"][0]
+    assert item["reported_today"] and item["reminder_status"] == "unavailable"
+    assert c.post(f"{path}/reminder", headers=family_auth).json() == {"status": "already_reported"}
+    assert len(inbox(owner_auth)) == 2

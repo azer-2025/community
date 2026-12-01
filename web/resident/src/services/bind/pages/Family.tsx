@@ -13,6 +13,7 @@ import {
   inviteFamily,
   previewInvite,
   revokeInvite,
+  setReminderPermission,
 } from '../familyApi';
 import { FAMILY_PATH, familyQuery, LOGIN_PATH } from '../flow';
 
@@ -264,6 +265,22 @@ export default function Family() {
                           : '可查看对方的报平安时间'
                         : '已确认家人关系'}
                   </p>
+                  {item.outgoing && item.state === 'active' && item.share_checkin && (
+                    <label className="bd-family-check">
+                      <input
+                        type="checkbox"
+                        checked={item.allow_checkin_reminder}
+                        disabled={busy}
+                        onChange={(e) => {
+                          const allowed = e.target.checked;
+                          void run(async () => {
+                            await setReminderPermission(item.id, allowed);
+                          });
+                        }}
+                      />
+                      允许对方提醒我报平安
+                    </label>
+                  )}
                   <div className="bd-family-links">
                     {!item.outgoing && item.share_checkin && (
                       <Link to={`${FAMILY_PATH}?checkin=${item.id}`}>查看报平安</Link>

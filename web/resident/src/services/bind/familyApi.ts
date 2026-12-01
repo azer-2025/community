@@ -9,6 +9,7 @@ export interface Invitation {
   outgoing: boolean;
   state: 'pending' | 'active';
   share_checkin: boolean;
+  allow_checkin_reminder: boolean;
   expires_at: string | null;
 }
 
@@ -25,6 +26,7 @@ export interface FamilyCheckin {
   reported_today: boolean;
   last_checkin_at: string | null;
   last_checkin_day: string | null;
+  reminder_status: 'available' | 'sent' | 'unavailable';
 }
 
 export const getFamilyCheckins = (signal: AbortSignal) =>
@@ -39,6 +41,17 @@ export const previewInvite = (id: string, signal: AbortSignal) =>
 export const acceptInvite = (id: string) => api<Invitation>(`${ROOT}/invitations/${id}/accept`, { method: 'POST' });
 
 export const revokeInvite = (id: string) => api<void>(`${ROOT}/invitations/${id}`, { method: 'DELETE' });
+
+export const setReminderPermission = (id: string, allowed: boolean) =>
+  api<{ allow_checkin_reminder: boolean }>(`${ROOT}/invitations/${id}/reminder-permission`, {
+    method: 'PATCH',
+    json: { allowed },
+  });
+
+export const sendCheckinReminder = (id: string) =>
+  api<{ status: 'sent' | 'already_sent' | 'already_reported' }>(`${ROOT}/invitations/${id}/reminder`, {
+    method: 'POST',
+  });
 
 export const getSharedCheckin = (id: string, signal: AbortSignal) =>
   api<{ name: string; last_checkin_at: string | null }>(`${ROOT}/invitations/${id}/checkin`, {
