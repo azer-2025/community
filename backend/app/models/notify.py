@@ -24,5 +24,8 @@ class NotifyMessage(Base):
     result: Mapped[str] = mapped_column(String(10))  # rules/notify.py 的 RESULTS
     reason: Mapped[str] = mapped_column(String(200), default="")  # 没发出、失败的原因
     cost_fen: Mapped[int] = mapped_column(Integer, default=0)
+    provider: Mapped[str] = mapped_column(String(20), default="")  # 真发的服务商（aliyun）；只记录时为空
+    provider_msg_id: Mapped[str] = mapped_column(String(60), default="")  # 服务商回执：短信 BizId、外呼 CallId
+    template: Mapped[str] = mapped_column(String(40), default="")  # 用哪个报备模板，出问题按它去服务商后台查
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     read_at: Mapped[datetime | None] = mapped_column(DateTime)  # 站内信点开的时间
