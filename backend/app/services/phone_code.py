@@ -1,7 +1,6 @@
 """手机号验证码：获取（限频、每天次数）、校验（有效期、输错次数、只认最新一条）。规则见 docs/rules/phone_code.md。
 
-短信通道（W4 消息通知）接好之前不发短信：开发模式下把验证码交给调用方返回给页面，非开发模式下获取直接报错
-（D-114）。接好之后在 `send()` 里调消息通道，调用方不用改。
+开发模式把验证码交给页面。正式居民验证码使用专用短信模板，不把验证码写入通知日志。
 """
 
 import hashlib
@@ -10,6 +9,7 @@ import logging
 import secrets
 from datetime import timedelta
 
+import httpx
 from fastapi import HTTPException
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
@@ -18,6 +18,7 @@ from .. import config
 from ..models.phone_code import PhoneCode
 from ..rules import phone_code as rules
 from ..timeutil import cn_day_start, cn_today, utcnow
+from . import notify_providers
 
 logger = logging.getLogger(__name__)
 
@@ -37,12 +38,41 @@ def _latest(db: Session, phone: str, purpose: str) -> PhoneCode | None:
     ).first()
 
 
+def _lock_send(db: Session, phone: str, purpose: str) -> None:
+    if db.get_bind().dialect.name == "postgresql":
+        key = int.from_bytes(hmac.digest(_KEY, f"send:{phone}:{purpose}".encode(), "sha256")[:8], signed=True)
+        db.execute(select(func.pg_advisory_xact_lock(key)))
+    else:
+        db.execute(update(PhoneCode).where(PhoneCode.id == 0).values(id=PhoneCode.id))
+
+
+def _send_resident_sms(db: Session, phone: str, code: str, row: PhoneCode) -> None:
+    try:
+        outcome = notify_providers.send_sms(
+            phone, config.RESIDENT_CODE_SMS_TEMPLATE, {rules.RESIDENT_SMS_CODE_PARAM: code}
+        )
+        sent = outcome.ok
+    except httpx.HTTPError:
+        sent = False
+    if not sent:
+        # 服务商可能已经受理但连接超时。计入本次发送，验证码作废，不自动重发。
+        row.used_at = utcnow()
+        db.commit()
+        raise HTTPException(502, "验证码短信暂未发送成功，请稍后再试")
+
+
 def send(db: Session, phone: str, purpose: str) -> str:
     """获取一条验证码，返回明文（开发模式下由调用方交给页面）。之前没用的那条作废。"""
     if purpose not in rules.PURPOSES:
         raise ValueError(f"没有这个验证码用途：{purpose}")
     if not config.DEV_MODE:
-        raise HTTPException(503, "短信通道还没开通，暂时发不了验证码，请联系运营方")
+        if (
+            purpose not in rules.RESIDENT_SMS_PURPOSES
+            or not config.RESIDENT_CODE_SMS_TEMPLATE
+            or not notify_providers.enabled()
+        ):
+            raise HTTPException(503, "短信通道还没开通，暂时发不了验证码，请联系运营方")
+        _lock_send(db, phone, purpose)
     now = utcnow()
     last = _latest(db, phone, purpose)
     if last:
@@ -59,17 +89,19 @@ def send(db: Session, phone: str, purpose: str) -> str:
     if last and not last.used_at:
         last.used_at = now
     code = f"{secrets.randbelow(10**rules.CODE_DIGITS):0{rules.CODE_DIGITS}d}"
-    db.add(
-        PhoneCode(
-            phone=phone,
-            purpose=purpose,
-            digest=_digest(phone, purpose, code),
-            created_at=now,
-            expires_at=now + timedelta(minutes=rules.VALID_MINUTES),
-        )
+    row = PhoneCode(
+        phone=phone,
+        purpose=purpose,
+        digest=_digest(phone, purpose, code),
+        created_at=now,
+        expires_at=now + timedelta(minutes=rules.VALID_MINUTES),
     )
+    db.add(row)
+    db.flush()
+    if not config.DEV_MODE:
+        _send_resident_sms(db, phone, code, row)
     db.commit()
-    logger.info("验证码（开发模式，不发短信）：%s %s", rules.PURPOSES[purpose], phone[:3] + "****" + phone[-4:])
+    logger.info("验证码已签发：%s %s", rules.PURPOSES[purpose], phone[:3] + "****" + phone[-4:])
     return code
 
 

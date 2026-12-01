@@ -1,25 +1,140 @@
-"""家庭守护演练只处理专用住户、家属和值班账号。"""
+"""家庭守护试点和隔离的演练服务。"""
 
 from datetime import datetime
+from json import dumps
 from secrets import token_hex
 
-from fastapi import HTTPException
-from sqlalchemy import select, update
+from fastapi import HTTPException, Request
+from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session
 
-from .. import config
-from ..models.elders import Elder, FamilyContact
-from ..models.family_care import CareAccess, CareGrant, CareSubmission, CareVisit
-from ..models.houses import Resident
+from .. import config, errors
+from ..models.elders import Elder
+from ..models.family_care import CareAccess, CareGrant, CarePilot, CareSubmission, CareVisit
+from ..models.houses import Building, Resident
+from ..models.resident_family import FamilyInvitation
 from ..models.staff import Staff
 from ..models.tickets import TicketEvent
 from ..rules import family_care as rules
 from ..timeutil import cn_date, iso, utcnow
 from . import eldercare, household, notify
+from .staff import log_operation
 from .tickets import create_ticket
 
 BASE_URL = "/s/elder/care"
 NOT_FOUND = "没有找到该守护记录，或授权已失效"
+DEMO_BUILDINGS = (rules.DEMO_BUILDING_ID, rules.DEMO_FAMILY_BUILDING_ID)
+
+
+def pilot_status(pilot: CarePilot | None) -> dict:
+    return {
+        "pilot_enabled": pilot.enabled if pilot else rules.PILOT_DEFAULT_ENABLED,
+        "service_hours": pilot.service_hours if pilot else rules.PILOT_SERVICE_HOURS,
+        "duty_phone": pilot.duty_phone if pilot else rules.PILOT_DUTY_PHONE,
+    }
+
+
+def _lock_building(db: Session, building_id: int) -> None:
+    # 和开关管理使用同一事务锁，避免关停与新增授权、发单交叉提交。
+    db.execute(update(Building).where(Building.id == building_id).values(id=Building.id))
+
+
+def _require_pilot(pilot: CarePilot | None) -> dict:
+    status = pilot_status(pilot)
+    if not status["pilot_enabled"]:
+        message = rules.PILOT_CLOSED_MESSAGE
+        if status["duty_phone"]:
+            message += f"，可联系值班室 {status['duty_phone']}"
+        raise errors.Fail(403, message, code=rules.PILOT_NOT_OPEN, details=status)
+    return status
+
+
+def configure_pilot(
+    db: Session,
+    request: Request,
+    staff: Staff,
+    building_id: int | None,
+    enabled: bool,
+    service_hours: str | None,
+    duty_phone: str | None,
+    duty_staff_id: int | None,
+) -> list[dict]:
+    query = select(Building.id).where(Building.id.not_in(DEMO_BUILDINGS)).order_by(Building.id)
+    if building_id is not None:
+        query = query.where(Building.id == building_id)
+    ids = list(db.scalars(query))
+    if not ids:
+        raise HTTPException(404, "没有找到可设置试点的楼栋")
+    if duty_staff_id is not None:
+        duty = db.get(Staff, duty_staff_id)
+        if not duty or not duty.active or duty.role != "duty" or duty.username == rules.DEMO_STAFF:
+            raise HTTPException(400, "请指定有效的正式值班账号")
+    items = []
+    for ident in ids:
+        _lock_building(db, ident)
+        row = db.get(CarePilot, ident, populate_existing=True)
+        before = {**pilot_status(row), "duty_staff_id": row.duty_staff_id if row else None}
+        after = {
+            "pilot_enabled": enabled,
+            "service_hours": service_hours if service_hours is not None else before["service_hours"],
+            "duty_phone": duty_phone if duty_phone is not None else before["duty_phone"],
+            "duty_staff_id": duty_staff_id if duty_staff_id is not None else before["duty_staff_id"],
+        }
+        items.append({"building_id": ident, **after})
+        if before == after:
+            continue
+        if not after["duty_staff_id"] or not after["duty_phone"] or after["service_hours"] == rules.PILOT_SERVICE_HOURS:
+            raise HTTPException(400, "请填写服务时段、值班电话并指定值班账号")
+        if enabled:
+            receiver = db.get(Staff, after["duty_staff_id"])
+            if not receiver or not receiver.active or receiver.role != "duty" or receiver.username == rules.DEMO_STAFF:
+                raise HTTPException(409, "原值班账号已失效，请重新指定")
+        if row is None:
+            row = CarePilot(building_id=ident)
+            db.add(row)
+        row.enabled = enabled
+        row.service_hours = after["service_hours"]
+        row.duty_phone = after["duty_phone"]
+        row.duty_staff_id = after["duty_staff_id"]
+        log_operation(
+            db,
+            request,
+            staff,
+            rules.PILOT_OPERATION,
+            f"楼栋 {ident}",
+            dumps({"before": before, "after": after}, ensure_ascii=False),
+        )
+    return items
+
+
+def require_new_authorization(db: Session, resident: Resident) -> None:
+    """正式环境、已纳入试点管理的楼栋拦截新增家庭守护授权。"""
+    if resident.house.building_id in DEMO_BUILDINGS:
+        require_demo(resident)
+        return
+    building_id = resident.house.building_id
+    _lock_building(db, building_id)
+    pilot = db.get(CarePilot, building_id, populate_existing=True)
+    if pilot is not None or not config.DEV_MODE:
+        _require_pilot(pilot)
+
+
+def sharing_open(db: Session, resident: Resident) -> bool:
+    building_id = resident.house.building_id
+    if building_id in DEMO_BUILDINGS:
+        return eligible_resident(resident)
+    pilot = db.get(CarePilot, building_id)
+    return pilot.enabled if pilot else config.DEV_MODE
+
+
+def _require_home(db: Session, resident: Resident, *, writing: bool = False) -> dict:
+    building_id = resident.house.building_id
+    if building_id in DEMO_BUILDINGS:
+        require_demo(resident)
+        return {**pilot_status(None), "pilot_enabled": True}
+    if writing:
+        _lock_building(db, building_id)
+    return _require_pilot(db.get(CarePilot, building_id, populate_existing=writing))
 
 
 def enabled() -> bool:
@@ -31,7 +146,7 @@ def eligible_resident(resident: Resident) -> bool:
         enabled()
         and resident.activated
         and resident.id in rules.DEMO_RESIDENT_IDS
-        and (resident.house.building_id in (rules.DEMO_BUILDING_ID, rules.DEMO_FAMILY_BUILDING_ID))
+        and resident.house.building_id in DEMO_BUILDINGS
     )
 
 
@@ -41,48 +156,93 @@ def require_demo(resident: Resident) -> None:
 
 
 def _subject(elder: Elder | None) -> bool:
-    return bool(
-        elder
-        and elder.id in rules.DEMO_ELDER_IDS
-        and elder.resident
-        and eligible_resident(elder.resident)
-        and elder.house_id == elder.resident.house_id
-        and elder.house.building_id == rules.DEMO_BUILDING_ID
+    if not elder or not elder.resident or not elder.resident.activated or elder.house_id != elder.resident.house_id:
+        return False
+    if elder.house.building_id in DEMO_BUILDINGS:
+        return elder.id in rules.DEMO_ELDER_IDS and eligible_resident(elder.resident)
+    return (
+        elder.consent_at is not None
+        and elder.id not in rules.DEMO_ELDER_IDS
+        and elder.resident_id not in rules.DEMO_RESIDENT_IDS
     )
 
 
-def _lock(db: Session, elder_id: int) -> Elder | None:
+def lock_elder(db: Session, elder_id: int) -> Elder | None:
     """PG 锁该老人行。SQLite 也通过写入获取锁，覆盖并发建单、撤权和回执重试。"""
     db.execute(update(Elder).where(Elder.id == elder_id).values(id=Elder.id))
     return db.get(Elder, elder_id, populate_existing=True)
 
 
+def residence_conflict(db: Session, elder: Elder, resident: Resident) -> bool:
+    if elder.house_id != resident.house_id:
+        return True
+    if resident.house.building_id in DEMO_BUILDINGS:
+        return False
+    return (
+        db.scalar(
+            select(Elder.id)
+            .join(Resident, Elder.resident_id == Resident.id)
+            .where(
+                Elder.id != elder.id,
+                Elder.house_id != resident.house_id,
+                Resident.phone == resident.phone,
+                Resident.activated,
+            )
+            .limit(1)
+        )
+        is not None
+    )
+
+
 def own_elder(db: Session, me: Resident, *, writing: bool = False) -> Elder:
-    require_demo(me)
+    if me.house.building_id in DEMO_BUILDINGS:
+        require_demo(me)
     elder = eldercare.elder_of(db, me)
     if elder is not None and writing:
-        elder = _lock(db, elder.id)
+        elder = lock_elder(db, elder.id)
+    if elder and residence_conflict(db, elder, me):
+        raise HTTPException(409, rules.RESIDENCE_CONFLICT)
     if not _subject(elder) or elder.resident_id != me.id:
         raise HTTPException(404, NOT_FOUND)
     return elder
 
 
-def _binding(elder: Elder, family: Resident, contact: FamilyContact) -> tuple[int, str, int, str, int]:
-    return elder.house_id, household.group_of(elder.resident), family.house_id, household.group_of(family), contact.id
-
-
-def _contact(elder: Elder, family: Resident) -> FamilyContact | None:
-    if not _subject(elder) or not eligible_resident(family) or not family.phone or family.id == elder.resident_id:
+def _binding(db: Session, elder: Elder, family: Resident) -> tuple[int, str, int, str, int, str | None] | None:
+    if not _subject(elder) or not family.activated or not family.phone or family.id == elder.resident_id:
         return None
-    if family.house_id == elder.house_id and household.group_of(family) != household.group_of(elder.resident):
+    elder_group, family_group = household.group_of(elder.resident), household.group_of(family)
+    if family.house_id == elder.house_id and family_group != elder_group:
         return None
-    return next((contact for contact in elder.contacts if contact.phone == family.phone), None)
+    contact_id, invitation_id = 0, None
+    if elder.house.building_id in DEMO_BUILDINGS:
+        if not eligible_resident(family):
+            return None
+        contact = next((contact for contact in elder.contacts if contact.phone == family.phone), None)
+        if not contact:
+            return None
+        contact_id = contact.id
+    elif family.house.building_id in DEMO_BUILDINGS or residence_conflict(db, elder, elder.resident):
+        return None
+    elif family.house_id != elder.house_id:
+        invitation_id = db.scalar(
+            select(FamilyInvitation.id).where(
+                FamilyInvitation.inviter_id == elder.resident_id,
+                FamilyInvitation.inviter_phone == elder.resident.phone,
+                FamilyInvitation.inviter_house == elder.house_id,
+                FamilyInvitation.inviter_group == elder_group,
+                FamilyInvitation.member_id == family.id,
+                FamilyInvitation.member_house == family.house_id,
+                FamilyInvitation.member_group == family_group,
+                FamilyInvitation.invitee_phone == family.phone,
+                FamilyInvitation.revoked_at.is_(None),
+            )
+        )
+        if invitation_id is None:
+            return None
+    return elder.house_id, elder_group, family.house_id, family_group, contact_id, invitation_id
 
 
 def _grant(db: Session, elder: Elder, family: Resident) -> CareGrant | None:
-    contact = _contact(elder, family)
-    if contact is None:
-        return None
     grant = db.get(CareGrant, (elder.id, family.id))
     if grant is None or (
         grant.elder_house,
@@ -90,7 +250,8 @@ def _grant(db: Session, elder: Elder, family: Resident) -> CareGrant | None:
         grant.family_house,
         grant.family_group,
         grant.contact_id,
-    ) != _binding(elder, family, contact):
+        grant.invitation_id,
+    ) != _binding(db, elder, family):
         return None
     return grant
 
@@ -119,11 +280,13 @@ def _checkin_out(elder: Elder, now: datetime) -> dict:
 
 
 def checkin(db: Session, me: Resident) -> dict:
+    _require_home(db, me)
     elder = own_elder(db, me, writing=True)
+    _require_home(db, me, writing=True)
     now = utcnow()
     if _checkin_out(elder, now)["state"] != "reported":
-        # 专用演练老人没有实际呼救授权。复用已有报平安字段，今日重复提交保持首次确认时间。
-        eldercare.checkin(db, elder, "在家庭守护演练中", now)
+        source = "在家庭守护演练中" if elder.house.building_id in DEMO_BUILDINGS else "在家庭守护中"
+        eldercare.checkin(db, elder, source, now)
     return _checkin_out(elder, now)
 
 
@@ -138,19 +301,28 @@ def _grant_out(db: Session, elder: Elder, family: Resident) -> dict:
 
 
 def set_grant(db: Session, me: Resident, family_id: int, view_checkin: bool | None, request_visit: bool | None) -> dict:
+    if view_checkin or request_visit:
+        _require_home(db, me)
     elder = own_elder(db, me, writing=True)
+    if view_checkin or request_visit:
+        _require_home(db, me, writing=True)
     family = db.get(Resident, family_id)
-    contact = _contact(elder, family) if family else None
-    if contact is None:
+    binding = _binding(db, elder, family) if family else None
+    if binding is None:
         raise HTTPException(404, "请先核验并登记该家属的住户身份")
     grant = db.get(CareGrant, (elder.id, family_id))
     if not _grant(db, elder, family):
         if grant is None:
             grant = CareGrant(elder_id=elder.id, family_id=family_id, visit_version=0)
             db.add(grant)
-        grant.elder_house, grant.elder_group, grant.family_house, grant.family_group, grant.contact_id = _binding(
-            elder, family, contact
-        )
+        (
+            grant.elder_house,
+            grant.elder_group,
+            grant.family_house,
+            grant.family_group,
+            grant.contact_id,
+            grant.invitation_id,
+        ) = binding
         grant.view_checkin = grant.request_visit = False
         # 旧台账或联系人重新核验后，不恢复旧工单的家属访问范围。
         grant.visit_version += 1
@@ -171,24 +343,31 @@ def set_grant(db: Session, me: Resident, family_id: int, view_checkin: bool | No
 
 
 def _own_data(db: Session, elder: Elder, me: Resident, now: datetime) -> dict:
-    phones = {c.phone for c in elder.contacts}
-    rows = db.scalars(
-        select(Resident)
-        .where(Resident.id.in_(rules.DEMO_RESIDENT_IDS), Resident.activated, Resident.phone.in_(phones))
-        .order_by(Resident.id)
-    )
+    if elder.house.building_id in DEMO_BUILDINGS:
+        query = select(Resident).where(
+            Resident.id.in_(rules.DEMO_RESIDENT_IDS), Resident.phone.in_({c.phone for c in elder.contacts})
+        )
+    else:
+        invited = select(FamilyInvitation.member_id).where(
+            FamilyInvitation.inviter_id == me.id, FamilyInvitation.revoked_at.is_(None)
+        )
+        query = select(Resident).where(or_(Resident.house_id == elder.house_id, Resident.id.in_(invited)))
+    rows = db.scalars(query.where(Resident.activated).order_by(Resident.id))
     return {
         "name": me.name,
         "checkin": _checkin_out(elder, now),
-        "contacts": [_grant_out(db, elder, r) for r in rows if _contact(elder, r)],
+        "contacts": [_grant_out(db, elder, r) for r in rows if _binding(db, elder, r)],
     }
 
 
 def home(db: Session, me: Resident, focus: int | None) -> dict:
-    require_demo(me)
+    status = _require_home(db, me)
     now = utcnow()
     mine = eldercare.elder_of(db, me)
-    elders = db.scalars(select(Elder).where(Elder.id.in_(rules.DEMO_ELDER_IDS)).order_by(Elder.id)).all()
+    if mine and residence_conflict(db, mine, me):
+        raise HTTPException(409, rules.RESIDENCE_CONFLICT)
+    guardians = select(CareGrant.elder_id).where(CareGrant.family_id == me.id)
+    elders = db.scalars(select(Elder).where(Elder.id.in_(guardians)).order_by(Elder.id))
     guarded = []
     checkin_data = None
     visits = []
@@ -198,6 +377,12 @@ def home(db: Session, me: Resident, focus: int | None) -> dict:
         grant = _grant(db, elder, me)
         if not grant or not (grant.view_checkin or grant.request_visit):
             continue
+        if elder.house.building_id not in DEMO_BUILDINGS:
+            pilot = db.get(CarePilot, elder.house.building_id)
+            if not pilot or not pilot.enabled:
+                if focus == elder.id:
+                    _require_pilot(pilot)
+                continue
         guarded.append(
             {
                 "id": elder.id,
@@ -214,6 +399,7 @@ def home(db: Session, me: Resident, focus: int | None) -> dict:
         if grant.request_visit:
             visits = recent_visits(db, elder.id, me.id, grant.visit_version)
     return {
+        **status,
         "me": _own_data(db, mine, me, now) if _subject(mine) else None,
         "guarded": guarded,
         "checkin": checkin_data,
@@ -222,6 +408,7 @@ def home(db: Session, me: Resident, focus: int | None) -> dict:
 
 
 def access_records(db: Session, me: Resident, before: int | None) -> dict:
+    _require_home(db, me)
     elder = own_elder(db, me)
     query = select(CareAccess).where(CareAccess.elder_id == elder.id)
     if before:
@@ -268,13 +455,16 @@ def recent_visits(db: Session, elder_id: int, family_id: int, version: int) -> l
 
 
 def _receiver(db: Session, building_id: int) -> Staff | None:
-    if building_id != rules.DEMO_BUILDING_ID:
-        return None
-    return db.scalar(select(Staff).where(Staff.username == rules.DEMO_STAFF, Staff.active, Staff.role == "duty"))
+    query = select(Staff).where(Staff.active, Staff.role == "duty")
+    if building_id == rules.DEMO_BUILDING_ID:
+        return db.scalar(query.where(Staff.username == rules.DEMO_STAFF))
+    pilot = db.get(CarePilot, building_id)
+    return db.scalar(query.where(Staff.id == pilot.duty_staff_id)) if pilot else None
 
 
 def _visit_grant(db: Session, elder: Elder | None, me: Resident) -> CareGrant:
-    require_demo(me)
+    if me.house.building_id in DEMO_BUILDINGS:
+        require_demo(me)
     grant = _grant(db, elder, me) if _subject(elder) else None
     if not grant or not grant.request_visit:
         raise HTTPException(404, NOT_FOUND)
@@ -282,10 +472,8 @@ def _visit_grant(db: Session, elder: Elder | None, me: Resident) -> CareGrant:
 
 
 def submit_visit(db: Session, me: Resident, elder_id: int, key: str, explanation: str) -> dict:
-    require_demo(me)
-    if elder_id not in rules.DEMO_ELDER_IDS:
-        raise HTTPException(404, NOT_FOUND)
-    elder = _lock(db, elder_id)
+    _require_home(db, me)
+    elder = lock_elder(db, elder_id)
     grant = _visit_grant(db, elder, me)
     stored_key = f"{elder_id}:{key}"
     existing = db.scalar(
@@ -295,28 +483,30 @@ def submit_visit(db: Session, me: Resident, elder_id: int, key: str, explanation
         if existing.grant_version != grant.visit_version:
             raise HTTPException(409, "本次提交属于之前的授权，请重新发起")
         return {"visit": _visit_out(existing.visit), "merged": True}
+    _require_home(db, elder.resident, writing=True)
     visit = db.scalar(select(CareVisit).where(CareVisit.elder_id == elder_id, CareVisit.outcome == ""))
     merged = visit is not None
     if visit is None:
         staff = _receiver(db, elder.house.building_id)
         if staff is None:
-            raise HTTPException(409, "演练值班员暂不可用，请稍后再试")
+            raise HTTPException(409, "值班员暂不可用，请联系值班室")
+        demo = elder.house.building_id in DEMO_BUILDINGS
         ticket = create_ticket(
             db,
             house_id=elder.house_id,
             resident_id=None,
             category="其他",
             urgency="normal",
-            title=rules.TICKET_TITLE,
+            title=rules.TICKET_TITLE if demo else rules.PILOT_VISIT_TITLE,
             description="",
             source=rules.DEMO_TICKET_SOURCE,
-            actor="家庭守护演练",
+            actor="家庭守护演练" if demo else "家庭守护",
             number=f"FC{token_hex(8).upper()}",
         )
         visit = CareVisit(elder_id=elder_id, ticket=ticket, staff_id=staff.id)
         db.add(visit)
         db.flush()
-        notify.send(db, biz="family_care", title="演练：有上门核实待接单", staff=staff, link="/alerts")
+        notify.send(db, biz="family_care", title="有上门核实待接单", staff=staff, link="/alerts")
     db.add(
         CareSubmission(
             visit_id=visit.id,
@@ -330,7 +520,8 @@ def submit_visit(db: Session, me: Resident, elder_id: int, key: str, explanation
 
 
 def get_family_visit(db: Session, me: Resident, visit_id: int) -> dict:
-    require_demo(me)
+    if me.house.building_id in DEMO_BUILDINGS:
+        require_demo(me)
     visit = db.get(CareVisit, visit_id)
     if visit is None:
         raise HTTPException(404, NOT_FOUND)
@@ -349,21 +540,30 @@ def get_family_visit(db: Session, me: Resident, visit_id: int) -> dict:
 
 
 def _require_duty(staff: Staff) -> None:
-    if not enabled() or staff.username != rules.DEMO_STAFF or staff.role != "duty":
-        raise HTTPException(404, "没有家庭守护演练值班权限")
+    if staff.role != "duty" or staff.username == rules.DEMO_STAFF and not enabled():
+        raise HTTPException(404, "没有家庭守护值班权限")
+
+
+def _duty_building(staff: Staff, building_id: int) -> bool:
+    return (building_id in DEMO_BUILDINGS) == (staff.username == rules.DEMO_STAFF)
 
 
 def duty_queue(db: Session, staff: Staff) -> list[dict]:
     _require_duty(staff)
+    if staff.username != rules.DEMO_STAFF and not (
+        db.scalar(select(CarePilot.building_id).where(CarePilot.duty_staff_id == staff.id).limit(1))
+        or db.scalar(select(CareVisit.id).where(CareVisit.staff_id == staff.id).limit(1))
+    ):
+        raise HTTPException(404, "没有家庭守护值班权限")
     query = select(CareVisit).where(CareVisit.staff_id == staff.id)
     query = query.order_by((CareVisit.outcome != ""), CareVisit.id.desc()).limit(rules.PAGE_SIZE)
-    return [_visit_out(row) for row in db.scalars(query) if row.ticket.house.building_id == rules.DEMO_BUILDING_ID]
+    return [_visit_out(row) for row in db.scalars(query) if _duty_building(staff, row.ticket.house.building_id)]
 
 
 def _duty_visit(db: Session, staff: Staff, visit_id: int) -> CareVisit:
     _require_duty(staff)
     visit = db.get(CareVisit, visit_id, populate_existing=True)
-    if not visit or visit.staff_id != staff.id or visit.ticket.house.building_id != rules.DEMO_BUILDING_ID:
+    if not visit or visit.staff_id != staff.id or not _duty_building(staff, visit.ticket.house.building_id):
         raise HTTPException(404, NOT_FOUND)
     return visit
 
@@ -403,7 +603,7 @@ def transition(
     db: Session, staff: Staff, visit_id: int, state: str, outcome: str, handoff: str, reported_at: datetime | None
 ) -> dict:
     visit = _duty_visit(db, staff, visit_id)
-    _lock(db, visit.elder_id)
+    lock_elder(db, visit.elder_id)
     visit = _duty_visit(db, staff, visit_id)
     ticket = visit.ticket
     db.refresh(ticket)
@@ -431,7 +631,7 @@ def transition(
         notify.send(
             db,
             biz="family_care",
-            title="演练：上门核实进度已更新",
+            title="上门核实进度已更新",
             body="请打开家庭守护查看。",
             resident=family,
             link=f"{BASE_URL}/visit/{visit.id}",

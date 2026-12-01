@@ -4,7 +4,7 @@
 `{"items": [{"key", "on"}]}`。运营端连不上按 services/operator.py 的约定 502，不拿旧数据顶替。
 """
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
 from ..deps import current_resident
 from ..models.houses import Resident
@@ -20,7 +20,12 @@ merchant = APIRouter(prefix="/api/merchant/menu", tags=["商户端：服务菜�
 @resident.get("")
 def resident_menu(_: Resident = Depends(current_resident), op: OperatorClient = Depends(get_operator)):
     """居民端的全部服务和开关：on 是 false 的服务，首页和服务页都不显示入口"""
-    return {"items": menu.items(op, "resident")}
+    try:
+        return {"items": menu.items(op, "resident")}
+    except HTTPException as exc:
+        if exc.status_code != 502:
+            raise
+        raise HTTPException(502, "服务菜单暂时无法加载，请稍后再试") from exc
 
 
 @merchant.get("")
