@@ -25,8 +25,7 @@ from ..agent.definition import load_agent
 from ..agent.llm import complete
 from ..ai import client as ai_client
 from ..ai import image as ai_image
-from ..ai import label
-from ..ai import vision
+from ..ai import label, vision
 from ..models.houses import Resident
 from ..models.marketing import MarketingContent, MarketingEvent, MarketingOptin, MarketingPush
 from ..models.merchant import Merchant, MerchantStore, MerchantUser
@@ -59,8 +58,6 @@ from ..rules.marketing import (
     STATUS,
     XHS_BODY,
     XHS_BODY_SHORT,
-    XHS_BODY_SHORT_TARGET,
-    XHS_BODY_TARGET,
     XHS_PARAS,
     XHS_PARAS_SHORT,
     XHS_RISK,
@@ -165,7 +162,9 @@ def message(
     if screen["banned"]:
         must.insert(0, f"正文里绝对不能出现这些词：{'、'.join(screen['banned'])}")
     if screen["intents"]:
-        must.append(f"商户要求里有违规写法（{'、'.join(screen['intents'])}）：正文按合规的写法写，只在最后一行「提示：」里说明为什么不能那么写")
+        must.append(
+            f"商户要求里有违规写法（{'、'.join(screen['intents'])}）：正文按合规的写法写，只在最后一行「提示：」里说明为什么不能那么写"
+        )
     return "。".join(parts) + "。\n\n必须做到：" + "；".join(f"{i}. {m}" for i, m in enumerate(must, 1)) + "。"
 
 
@@ -349,6 +348,7 @@ def mask_sensitive(text: str, *, allow: set[str] | None = None) -> tuple[str, li
     found: list[dict] = []
     out = text
     for kind in ("idcard", "bank", "phone", "wechat", "email"):
+
         def repl(m: re.Match, kind: str = kind) -> str:
             value = m.group(0)
             if kind == "phone" and value in allow:
@@ -541,10 +541,9 @@ async def create_drafts(
         )
         db.add(c)
         needs = [*missing, *needs_of(d["body"])]
-        if brief.channel == "xhs":
-            # D-241：字数不达标只提示「还能补充」，不拦确认、也不再触发修稿
-            if hint := xhs_length_hint(d["body"], sparse=sparse):
-                needs.append(hint)
+        # D-241：字数不达标只提示「还能补充」，不拦确认、也不再触发修稿
+        if brief.channel == "xhs" and (hint := xhs_length_hint(d["body"], sparse=sparse)):
+            needs.append(hint)
         saved.append(
             Draft(
                 content=c,

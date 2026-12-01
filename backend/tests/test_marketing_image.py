@@ -52,9 +52,7 @@ def test_every_demo_category_has_a_look():
 
 def test_prompt_draws_one_product_only():
     """多件商品拼在一条提示词里，模型会把它们搅成一团；只画第一样。"""
-    prompt = marketing.image_prompt(
-        merchant(), [product("洪湖莲藕"), product("土鸡蛋"), product("青菜")], content()
-    )
+    prompt = marketing.image_prompt(merchant(), [product("洪湖莲藕"), product("土鸡蛋"), product("青菜")], content())
     assert "孔" in prompt  # 莲藕的外形
     assert "土鸡蛋" not in prompt and "青菜" not in prompt
     assert "占画面一半以上" in prompt

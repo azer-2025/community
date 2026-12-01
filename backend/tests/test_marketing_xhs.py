@@ -176,7 +176,5 @@ def test_problems_of_includes_xhs_format_only_for_xhs():
     d = marketing.draft(doc(tags="#热干面 #汉阳"), "xhs")
     xhs = marketing.problems_of(d, merchant(), [store()], [product()], brief(), sparse=False)
     assert any("话题" in p for p in xhs)
-    other = marketing.problems_of(
-        d, merchant(), [store()], [product()], brief(channel="moments"), sparse=False
-    )
+    other = marketing.problems_of(d, merchant(), [store()], [product()], brief(channel="moments"), sparse=False)
     assert not any("话题" in p for p in other)
