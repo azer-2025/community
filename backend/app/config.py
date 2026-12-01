@@ -94,6 +94,11 @@ AIGC_PRODUCER = os.getenv("AIGC_PRODUCER", "汉阳澍数字社区")
 
 # 支付（A2-45～A2-47）：一期只有模拟支付（只在 DEV_MODE=1 时能用）；微信支付商户号下来后接 wechat 渠道（A2-48）
 PAYMENT_CHANNEL = os.getenv("PAYMENT_CHANNEL", "mock")
+
+# 营销 AI 配图的模式（D-237）：product 只出商品图、scene 只出场景图、auto 先试商品图不行退场景图。
+# 取值见 rules/marketing.py 的 IMAGE_MODES，写错按 auto 处理。
+MARKETING_IMAGE_MODE = os.getenv("MARKETING_IMAGE_MODE", "auto")
+
 # 邻里社区、附近商圈演示照片（D-118，不进仓库；没放照片时演示数据不带照片）。测试服务器上放在仓库的
 # backend/data/demo-photos/，deploy/compose/app.yml 只读挂进容器，重建容器不丢（D-234）
 DEMO_PHOTOS_DIR = Path(os.getenv("DEMO_PHOTOS_DIR", str(BASE_DIR / "data" / "demo-photos")))

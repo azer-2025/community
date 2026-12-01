@@ -55,9 +55,7 @@ def parts_of(case: dict) -> tuple[str, marketing.Brief, SimpleNamespace, list]:
     merchant = SimpleNamespace(name=shop, category=CATEGORY.get(shop, "其他"))
     # 门店信息照题目：题目没给地址/营业时间就留空，让模型写〔待补〕（这才和题目的期望一致）
     stores = [
-        SimpleNamespace(
-            name=shop, phone="", address=field(q, "地址"), hours=field(q, "营业时间") or field(q, "时间")
-        )
+        SimpleNamespace(name=shop, phone="", address=field(q, "地址"), hours=field(q, "营业时间") or field(q, "时间"))
     ]
     return channel, brief, merchant, stores
 
@@ -165,7 +163,9 @@ def main() -> None:
             print(f"{r['id']} ERROR {r['error']}")
         else:
             mark = "通过" if r["passed"] else "没通过"
-            print(f"{r['id']} {r['category']}：{mark}  违禁词={r['code']['banned'] or '无'} 事实={r['code']['facts'] or '无'}")
+            print(
+                f"{r['id']} {r['category']}：{mark}  违禁词={r['code']['banned'] or '无'} 事实={r['code']['facts'] or '无'}"
+            )
     print(json.dumps(summary, ensure_ascii=False))
 
 
