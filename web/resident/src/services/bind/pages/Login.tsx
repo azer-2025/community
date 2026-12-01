@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ApiError, tokenStore } from '../../../api/client';
+import { ApiError, api, tokenStore } from '../../../api/client';
 import { Button, Emoji, NavBar } from '../../../components';
 import { loginResident } from '../api';
-import { FAMILY_PATH, familyQuery } from '../flow';
+import { BIND_PATH, familyQuery, loginDestination } from '../flow';
 import { CodeField, LOGIN_SENT_KEY } from './CodeField';
 
 export default function Login() {
@@ -14,6 +14,17 @@ export default function Login() {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [demoAvailable, setDemoAvailable] = useState(false);
+  const canEnterDemo = !query && !tokenStore.get() && loginDestination(params) === '/demo/';
+
+  useEffect(() => {
+    if (!canEnterDemo) return;
+    const controller = new AbortController();
+    void api<{ dev_mode: boolean }>('/api/health', { signal: controller.signal, cache: 'no-store' })
+      .then(({ dev_mode }) => setDemoAvailable(dev_mode))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [canEnterDemo]);
 
   async function submit() {
     setBusy(true);
@@ -22,10 +33,10 @@ export default function Login() {
       const result = await loginResident(phone, code);
       tokenStore.set(result.token);
       sessionStorage.removeItem(LOGIN_SENT_KEY);
-      navigate(`${FAMILY_PATH}${query}`, { replace: true });
+      navigate(loginDestination(params), { replace: true });
     } catch (err) {
       if (err instanceof ApiError && err.code === 'not_bound') {
-        navigate(`/s/bind/${query}`, { state: { phone } });
+        navigate(`${BIND_PATH}${query}`, { state: { phone } });
       } else {
         setCode('');
         setError(err instanceof ApiError ? err.message : '登录失败，请稍后再试');
@@ -67,9 +78,14 @@ export default function Login() {
           <Button type="submit" block loading={busy} disabled={!/^1\d{10}$/.test(phone) || code.length !== 6}>
             登录
           </Button>
-          <Link className="bd-account-link" to={`/s/bind/${query}`}>
+          <Link className="bd-account-link" to={`${BIND_PATH}${query}`}>
             首次使用，核验住户身份
           </Link>
+          {canEnterDemo && demoAvailable && (
+            <a className="bd-account-link" href="/api/dev/demo-login">
+              进入演示
+            </a>
+          )}
         </div>
       </form>
     </div>

@@ -1,9 +1,20 @@
-import { type ComponentType, type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react';
+import {
+  type ComponentType,
+  lazy,
+  type PointerEvent as RPointerEvent,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { tokenStore } from '../api/client';
 import Chat from './Chat';
 import { Community, Opc } from './Community';
 import { Parcels } from './More';
 import { Mine, Services, TabBar, Tickets } from './Pages';
+
+const ResidentPages = lazy(() => import('./ResidentPages'));
 
 /**
  * 演示页的导航栈（照 iOS 的标签栏 + push / pop）：
@@ -18,7 +29,10 @@ import { Mine, Services, TabBar, Tickets } from './Pages';
 /** back：二级页左上角返回，回到推它进来的那一页 */
 type PageProps = { back: () => void };
 const TAB_PAGES = { svc: Services, community: Community, opc: Opc, mine: Mine } satisfies Record<string, ComponentType>;
-const SUB_PAGES = { parcels: Parcels, tickets: Tickets } satisfies Record<string, ComponentType<PageProps>>;
+const SUB_PAGES = { parcels: Parcels, tickets: Tickets, resident: ResidentPages } satisfies Record<
+  string,
+  ComponentType<PageProps>
+>;
 const PAGES: Record<PageKey, ComponentType<PageProps>> = { ...TAB_PAGES, ...SUB_PAGES };
 type TabKey = keyof typeof TAB_PAGES;
 type PageKey = TabKey | keyof typeof SUB_PAGES;
@@ -30,6 +44,7 @@ const HOME_INDEX = 2;
 /** '/demo/tickets' → 'tickets'；'/demo/' → null（对话页）；认不出的返回 undefined */
 function pageOf(pathname: string): PageKey | null | undefined {
   const rest = pathname.replace(/^\/demo\/?/, '').replace(/\/$/, '');
+  if (/^(account|elder|inbox)(\/|$)/.test(rest)) return 'resident';
   if (rest === '') return null;
   return rest in PAGES ? (rest as PageKey) : undefined;
 }
@@ -153,7 +168,7 @@ export default function Stack() {
   const below = top && isSub(top.key) ? live.at(-2) : undefined;
   /** 二级页左上角返回、左边缘拖动返回：回到推它进来的那一页（标签页之间不返回，点底部菜单切） */
   function goBack() {
-    nav(below ? `/demo/${below.key}` : '/demo/');
+    nav(below && below.key !== 'resident' ? `/demo/${below.key}` : shown === 'resident' ? '/demo/mine' : '/demo/');
   }
 
   if (key === undefined) return <Navigate to="/demo/" replace />;
@@ -174,7 +189,7 @@ export default function Stack() {
         style={{ transform: covered > 0 ? `translateX(${-covered * 28}%)` : undefined }}
         inert={shown !== null}
       >
-        <Chat />
+        {tokenStore.get() && <Chat />}
         <div className="dm-base-dim" style={{ opacity: covered }} />
       </div>
       {layers.map((l) => {
@@ -184,7 +199,7 @@ export default function Stack() {
         return (
           <div
             key={l.id}
-            className={`dm-layer ${l.phase}${l.kept ? ' kept' : ''}${isSub(l.key) ? ' sub' : ''}${(isTop || isBelow) && dragging ? ' drag' : ''}`}
+            className={`dm-layer ${l.phase}${l.kept ? ' kept' : ''}${isSub(l.key) ? ' sub' : ''}${l.key === 'resident' ? ' resident' : ''}${(isTop || isBelow) && dragging ? ' drag' : ''}`}
             style={
               isTop && dragging
                 ? { transform: `translateX(${drag}px)` }
@@ -194,7 +209,15 @@ export default function Stack() {
             }
             inert={!isTop}
           >
-            <Page back={goBack} />
+            <Suspense
+              fallback={
+                <div className="dm-page" role="status">
+                  正在打开…
+                </div>
+              }
+            >
+              <Page back={goBack} />
+            </Suspense>
             {isBelow && <div className="dm-base-dim" style={{ opacity: underShift }} />}
             {isTop && isSub(l.key) && (
               <div
@@ -208,7 +231,10 @@ export default function Stack() {
           </div>
         );
       })}
-      <TabBar active={tabKey ? TAB_INDEX[tabKey] : HOME_INDEX} home={!tabKey} />
+      <TabBar
+        active={shown === 'resident' ? 4 : tabKey ? TAB_INDEX[tabKey] : HOME_INDEX}
+        home={shown !== 'resident' && !tabKey}
+      />
     </>
   );
 }

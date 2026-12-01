@@ -13,6 +13,7 @@ import {
   inviteFamily,
   previewInvite,
   revokeInvite,
+  setReminderPermission,
 } from '../familyApi';
 import { FAMILY_PATH, familyQuery, LOGIN_PATH } from '../flow';
 
@@ -22,7 +23,7 @@ const formatTime = (value: string) =>
   );
 
 function invitationUrl(id: string) {
-  return new URL(`${import.meta.env.BASE_URL}s/bind/family${familyQuery(id)}`, window.location.origin).href;
+  return new URL(`${import.meta.env.BASE_URL}${FAMILY_PATH.slice(1)}${familyQuery(id)}`, window.location.origin).href;
 }
 
 function errorText(error: unknown) {
@@ -83,6 +84,7 @@ export default function Family() {
   const query = familyQuery(params.get('invite'));
   const inviteId = query ? (params.get('invite') ?? '') : '';
   const checkinId = familyQuery(params.get('checkin')) ? (params.get('checkin') ?? '') : '';
+  const loginQuery = query || `?next=${encodeURIComponent(FAMILY_PATH + (checkinId ? `?checkin=${checkinId}` : ''))}`;
   const [revision, setRevision] = useState(0);
   const [phone, setPhone] = useState('');
   const [shareCheckin, setShareCheckin] = useState(false);
@@ -93,7 +95,7 @@ export default function Family() {
   const signedIn = !!tokenStore.get();
   const loaded = useFamilyPage(inviteId, checkinId, revision, signedIn);
 
-  if (!signedIn) return <Navigate to={`${LOGIN_PATH}${query}`} replace />;
+  if (!signedIn) return <Navigate to={`${LOGIN_PATH}${loginQuery}`} replace />;
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -125,7 +127,7 @@ export default function Family() {
         <NavBar title="我的家人" />
         <div className="r-scroll bd-scroll">
           <p className="bd-family-note">登录已失效，请重新登录。</p>
-          <Link className="bd-account-link" to={`${LOGIN_PATH}${query}`}>
+          <Link className="bd-account-link" to={`${LOGIN_PATH}${loginQuery}`}>
             居民登录
           </Link>
         </div>
@@ -264,6 +266,22 @@ export default function Family() {
                           : '可查看对方的报平安时间'
                         : '已确认家人关系'}
                   </p>
+                  {item.outgoing && item.state === 'active' && item.share_checkin && (
+                    <label className="bd-family-check">
+                      <input
+                        type="checkbox"
+                        checked={item.allow_checkin_reminder}
+                        disabled={busy}
+                        onChange={(e) => {
+                          const allowed = e.target.checked;
+                          void run(async () => {
+                            await setReminderPermission(item.id, allowed);
+                          });
+                        }}
+                      />
+                      允许对方提醒我报平安
+                    </label>
+                  )}
                   <div className="bd-family-links">
                     {!item.outgoing && item.share_checkin && (
                       <Link to={`${FAMILY_PATH}?checkin=${item.id}`}>查看报平安</Link>
@@ -300,7 +318,7 @@ export default function Family() {
               ))}
             </section>
             <div className="bd-family-links bd-family-account">
-              <Link to="/s/bind/?mode=add">再添一套房</Link>
+              <Link to="/demo/account/?mode=add">再添一套房</Link>
               <button
                 type="button"
                 onClick={() => {

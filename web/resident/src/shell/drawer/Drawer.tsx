@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useResidentToken } from '../../api/client';
 import { useSession } from '../session';
 import './drawer.css';
 
@@ -62,6 +63,7 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
 }
 
 function DrawerFrame({ children }: { children: ReactNode }) {
+  const token = useResidentToken();
   const [open, setOpen] = useState(false);
   const [drag, setDrag] = useState<number | null>(null); // 拖动中的打开程度 0～1
   /** 拉开过一次就一直挂着内容（合上时只是移到屏幕外），再拉开不用重画 */
@@ -201,7 +203,7 @@ function DrawerFrame({ children }: { children: ReactNode }) {
         >
           {used && (
             <Suspense fallback={<DrawerSkeleton />}>
-              <DrawerBody open={p > 0} close={close} />
+              <DrawerBody key={token} open={p > 0} close={close} />
             </Suspense>
           )}
         </aside>

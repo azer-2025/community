@@ -1,6 +1,6 @@
 import { BatteryLow, ChevronRight, PersonStanding, ShieldAlert, Smile, UserRound, Wifi, WifiOff } from 'lucide-react';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import {
   BASE,
@@ -97,6 +97,13 @@ function ElderSelf({ me, data, onChanged }: { me: ElderStatus; data: HomeData; o
   const navigate = useNavigate();
   const toast = useToast();
   const [busy, setBusy] = useState('');
+  const checkinButton = useRef<HTMLButtonElement>(null);
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash !== '#checkin') return;
+    checkinButton.current?.scrollIntoView({ block: 'center' });
+    checkinButton.current?.focus({ preventScroll: true });
+  }, [hash]);
   const active = me.active_alert;
   const goAlert = (id: number) => navigate(`${BASE}/alert/${id}`);
   const ok = () => {
@@ -153,6 +160,8 @@ function ElderSelf({ me, data, onChanged }: { me: ElderStatus; data: HomeData; o
 
       <button
         type="button"
+        id="checkin"
+        ref={checkinButton}
         className={`eg-ok${me.checked_in_today ? ' done' : ''}`}
         onClick={ok}
         disabled={me.checked_in_today || busy === 'checkin'}

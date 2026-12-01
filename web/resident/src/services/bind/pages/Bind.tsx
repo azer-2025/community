@@ -70,12 +70,12 @@ export default function Bind() {
       sessionStorage.removeItem(DRAFT_KEY);
       sessionStorage.removeItem(BIND_SENT_KEY);
       const state: ResultState = { ok: true, resident: r.resident };
-      navigate(`/s/bind/result${query}`, { replace: true, state });
+      navigate(`/demo/account/result${query}`, { replace: true, state });
     } catch (err) {
       const e = err instanceof ApiError ? err : new ApiError(0, '没有提交成功，请稍后再试');
       if (e.status === 409 || e.status === 429) {
         const state: ResultState = { ok: false, message: e.message, locked: e.status === 429 };
-        navigate(`/s/bind/result${query}`, { state });
+        navigate(`/demo/account/result${query}`, { state });
       } else if (e.status === 400 && e.message.includes('验证码')) {
         setCodeError(e.message);
         setCode('');
@@ -96,7 +96,7 @@ export default function Bind() {
           <h2>{adding ? '再添一套房' : '绑定您的房屋'}</h2>
           <p>用姓名、手机号和房号核对住户身份。</p>
           {!adding && (
-            <Link className="bd-account-link" to={`/s/bind/login${query}`}>
+            <Link className="bd-account-link" to={`/demo/account/login${query}`}>
               已绑定？手机号登录
             </Link>
           )}

@@ -1,7 +1,7 @@
 import { api } from '../api/client';
 import type { UploadedPhoto } from '../api/uploads';
 
-/** 演示页用的开发接口（backend/app/routers/dev_demo.py，只在 DEV_MODE=1 时有）。正式接口做好后改调正式接口。 */
+/** 居民主界面接口，旧报修和快递演示仍使用开发接口。 */
 
 export interface DemoHome {
   name: string;
@@ -100,10 +100,8 @@ export interface NewFeedback {
   answer?: string;
 }
 
-export const LOGIN_URL = '/api/dev/demo-login';
-
 export const demoApi = {
-  home: () => api<DemoHome>('/api/dev/demo/home'),
+  home: () => api<DemoHome>('/api/resident/home', { cache: 'no-store' }),
   tickets: () => api<DemoTickets>('/api/dev/demo/tickets'),
   parcels: () => api<{ items: DemoParcel[] }>('/api/dev/demo/parcels'),
   lifeOrders: () => api<{ items: LifeOrder[] }>('/api/life/orders'),

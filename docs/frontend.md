@@ -119,6 +119,18 @@ export default function AlbumRoutes() {
 | `/mine`、`/bind`、`/agree` | 我的、绑定房屋、协议 |
 | `/s/<目录名>/…` | 各服务，由 `services.ts` 按目录名自动生成 |
 
+居民实际主入口为 `/demo/`（管家），五个标签页为 `/demo/svc`、`/demo/community`、`/demo/`、`/demo/opc`、`/demo/mine`。居民身份与家庭守护已经接入同一个导航栈：
+
+| 路径（浏览器地址前加 `/r`） | 内容 |
+|---|---|
+| `/demo/account/login` | 居民手机号登录；登录后回到 `next` 指定的居民页面，默认回管家 |
+| `/demo/account/`、`/demo/account/result` | 住户核验、核验结果 |
+| `/demo/account/family` | 我的家人、邀请确认、提醒授权开关 |
+| `/demo/elder/`、`/demo/elder/family` | 本人报平安、家属家庭守护 |
+| `/demo/inbox/` | 居民消息，可从家属提醒直接进入本人报平安 |
+
+旧 `/s/bind/*`、`/s/elder/*`、`/s/inbox/*` 在 `App.tsx` 保留重定向，邀请参数、锚点和路由状态均保留。其他服务入口保持原路径。登录令牌仍统一存在 `hys-resident-token`，同页切换和跨标签页登录、退出会同步刷新身份；更换账号时清空旧账号的首页、对话和抽屉状态。`家庭守护` 服务入口随 `elder` 的运营开关显示。
+
 - 服务不能自己定路由前缀，前缀就是目录名，两个服务不会撞路径，也不会占用壳子的路径。
 - 跳到别的服务或从别处跳进来，都用完整路径，如 `/s/parcels/`。对话里的卡片（D-015 的消息 `payload`）、模板消息里的链接也用这个路径。
 - 工程配置：Vite `base: '/r/'`，路由 `<BrowserRouter basename="/r">`，所以浏览器里的完整地址是 `/r/s/album/`。

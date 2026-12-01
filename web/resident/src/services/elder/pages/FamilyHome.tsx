@@ -1,8 +1,9 @@
-import { ArrowRight, HeartHandshake, RefreshCw } from 'lucide-react';
+import { ArrowRight, BellRing, HeartHandshake, RefreshCw } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { tokenStore } from '../../../api/client';
-import { Button, Empty, ErrorState, NavBar, Pill, Sk, Skeleton } from '../../../components';
-import { type FamilyCheckin, getFamilyCheckins } from '../../bind/familyApi';
+import { ApiError, tokenStore } from '../../../api/client';
+import { Button, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useToast } from '../../../components';
+import { type FamilyCheckin, getFamilyCheckins, sendCheckinReminder } from '../../bind/familyApi';
 import { FAMILY_PATH, LOGIN_PATH } from '../../bind/flow';
 import { useCareLoad } from '../useCareLoad';
 
@@ -12,7 +13,30 @@ const checkinTime = new Intl.DateTimeFormat('zh-CN', {
   timeStyle: 'short',
 });
 
-function FamilyCheckinCard({ item }: { item: FamilyCheckin }) {
+function FamilyCheckinCard({ item, onRefresh }: { item: FamilyCheckin; onRefresh: () => void }) {
+  const toast = useToast();
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+
+  async function remind() {
+    if (sending || sent) return;
+    setSending(true);
+    try {
+      const reply = await sendCheckinReminder(item.id);
+      if (reply.status === 'already_reported') {
+        toast('家人今天已经报平安了');
+        onRefresh();
+      } else {
+        setSent(true);
+      }
+    } catch (error) {
+      toast(error instanceof ApiError ? error.message : '提醒未确认送达，请重试', 'err');
+      if (error instanceof ApiError && (error.status === 404 || error.status === 401)) onRefresh();
+    } finally {
+      setSending(false);
+    }
+  }
+
   const latest = item.last_checkin_at ?? item.last_checkin_day;
   return (
     <article className="eg-care-card eg-checkin-card">
@@ -35,6 +59,14 @@ function FamilyCheckinCard({ item }: { item: FamilyCheckin }) {
           '暂无报平安记录'
         )}
       </p>
+      {!item.reported_today && (sent || item.reminder_status === 'sent') ? (
+        <p role="status">今天已发送提醒</p>
+      ) : item.reminder_status === 'available' ? (
+        <Button kind="ghost" block loading={sending} onClick={() => void remind()}>
+          <BellRing size={17} aria-hidden="true" />
+          提醒报平安
+        </Button>
+      ) : null}
     </article>
   );
 }
@@ -61,7 +93,7 @@ function FamilyCheckins() {
           </div>
         </Skeleton>
       ) : data.items.length > 0 ? (
-        data.items.map((item) => <FamilyCheckinCard key={item.id} item={item} />)
+        data.items.map((item) => <FamilyCheckinCard key={item.id} item={item} onRefresh={reload} />)
       ) : (
         <Empty>
           <b>暂无家人共享报平安</b>

@@ -8,7 +8,7 @@
 import re
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -16,12 +16,20 @@ from sqlalchemy.orm import Session
 from .. import config, errors
 from ..db import get_db
 from ..deps import current_resident
+from ..models.album import Album, AlbumPhoto
 from ..models.houses import Resident
+from ..models.notices import Notice
+from ..models.parcels import Parcel
+from ..models.tickets import Ticket
 from ..rules import phone_code as code_rules
 from ..rules import resident as rules
+from ..rules.family_care import DEMO_TICKET_SOURCE
+from ..rules.tickets import OPEN_STATUSES
 from ..security import create_resident_token
-from ..services import phone_code, ticket_photos
+from ..serial.album import photo_out
+from ..services import household, phone_code, ticket_photos
 from ..services import resident as svc
+from ..services.album import space_of
 from ..services.storage import start_upload
 from ..storage.buckets import BUCKETS
 from ..timeutil import cn_iso, utcnow
@@ -30,6 +38,8 @@ router = APIRouter(prefix="/api/resident", tags=["居民端：绑定房屋"])
 PHONE = re.compile(r"1\d{10}")
 PURPOSE = "resident_bind"
 LOGIN_PURPOSE = "resident_login"
+NOTICES_ON_HOME = 3
+RECENT_PHOTOS = 6
 
 
 def phone_ok(phone: str) -> str:
@@ -90,6 +100,44 @@ def login(body: LoginIn, db: Session = Depends(get_db)):
 @router.get("/me")
 def resident_me(me: Resident = Depends(current_resident)):
     return svc.resident_out(me)
+
+
+@router.get("/home")
+def resident_home(response: Response, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "private, no-store"
+    parcels = db.scalars(
+        select(Parcel).where(Parcel.house_id == me.house_id, Parcel.status == "waiting").order_by(Parcel.in_at)
+    ).all()
+    notices = db.scalars(
+        select(Notice).where(Notice.published).order_by(Notice.created_at.desc()).limit(NOTICES_ON_HOME)
+    ).all()
+    open_tickets = db.scalars(
+        select(Ticket).where(
+            Ticket.house_id == me.house_id, Ticket.status.in_(OPEN_STATUSES), Ticket.source != DEMO_TICKET_SOURCE
+        )
+    ).all()
+    album = db.scalar(select(Album).where(Album.house_id == me.house_id, Album.household == household.group_of(me)))
+    recent = []
+    if album is not None:
+        recent = db.scalars(
+            select(AlbumPhoto)
+            .where(AlbumPhoto.album_id == album.id, AlbumPhoto.deleted_at.is_(None))
+            .order_by(AlbumPhoto.sort_at.desc(), AlbumPhoto.id.desc())
+            .limit(RECENT_PHOTOS)
+        ).all()
+    return {
+        "name": me.name,
+        "phone": f"{me.phone[:3]}****{me.phone[-4:]}",
+        "house": me.house.label,
+        "parcels": [{"carrier": p.carrier, "pickup_code": p.pickup_code} for p in parcels],
+        "notices": [{"id": n.id, "kind": n.kind, "title": n.title} for n in notices],
+        "open_tickets": len(open_tickets),
+        "album": {
+            "photos": space_of(db, album).photos if album is not None else 0,
+            "members": [r.name for r in household.members(db, me)],
+            "recent": [photo_out(p) for p in recent],
+        },
+    }
 
 
 @router.get("/houses/options")

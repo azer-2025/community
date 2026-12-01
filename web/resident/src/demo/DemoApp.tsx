@@ -1,9 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { ApiError, tokenStore } from '../api/client';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { ApiError, useResidentToken } from '../api/client';
 import { getMenu, offKeys } from '../api/menu';
-import { FAMILY_PATH, LOGIN_PATH } from '../services/bind/flow';
-import { type DemoHome, demoApi, LOGIN_URL } from './api';
+import { LOGIN_PATH } from '../services/bind/flow';
+import { type DemoHome, demoApi } from './api';
 import { useGlassPress } from './glass';
 import Settings from './Settings';
 import Stack from './Stack';
@@ -11,9 +11,8 @@ import { type MenuState, ToastLayer } from './ui';
 import './demo.css';
 
 /**
- * 居民端演示页（/r/demo/）：照手机端 agent 草图 v0.7 做的单会话「澍智管家」，给外人在手机上演示用。
- * 对话按剧本走（script.ts），报修建单和工单进度是真的（dev_demo 接口），后台工单池能看到。
- * 正式的管家、我的、工单页（B 负责）不受影响；演示结束后整个 demo/ 目录和 App.tsx 里一行路由删掉即可。
+ * 居民主入口（/r/demo/）：管家、服务、社区、我的，以及居民身份与家庭守护。
+ * 登录切换时重建当前账号的页面状态，避免沿用上一个账号的资料和对话。
  */
 
 interface HomeState {
@@ -124,6 +123,11 @@ function useVisualViewport() {
 }
 
 export default function DemoApp() {
+  const token = useResidentToken();
+  return <ResidentSession key={token} token={token} />;
+}
+
+function ResidentSession({ token }: { token: string }) {
   useManifest();
   useVisualViewport();
   useGlassPress();
@@ -133,6 +137,17 @@ export default function DemoApp() {
   const [big, setBig] = useState(false);
   // 全局侧边栏底部的齿轮（shell/drawer）：跳到「我的」并带上 settings，这里打开设置面板
   const location = useLocation();
+  useEffect(() => {
+    const titles: Record<string, string> = {
+      '/demo/': '汉阳澍社区',
+      '/demo': '汉阳澍社区',
+      '/demo/svc': '服务',
+      '/demo/community': '社区',
+      '/demo/opc': 'OPC',
+      '/demo/mine': '我的',
+    };
+    if (titles[location.pathname]) document.title = titles[location.pathname];
+  }, [location.pathname]);
   const nav = useNavigate();
   const wantSettings = (location.state as { settings?: boolean } | null)?.settings === true;
   useEffect(() => {
@@ -151,19 +166,34 @@ export default function DemoApp() {
   useEffect(reloadMenu, [reloadMenu]);
 
   const reload = useCallback(() => {
+    if (!token) return;
+    let active = true;
     demoApi
       .home()
       .then((h) => {
+        if (!active) return;
         setHome(h);
         setError(null);
       })
-      .catch((e: unknown) => setError(e instanceof ApiError ? e : new ApiError(0, String(e))));
-  }, []);
+      .catch((e: unknown) => {
+        if (active) setError(e instanceof ApiError ? e : new ApiError(0, String(e)));
+      });
+    return () => {
+      active = false;
+    };
+  }, [token]);
   useEffect(reload, [reload]);
 
-  if (error?.status === 404 && !home) return <Navigate to={tokenStore.get() ? FAMILY_PATH : LOGIN_PATH} replace />;
-  if (error?.status === 401) return <Enter />;
-  if (error && !home) return <Failed message={error.message} retry={reload} />;
+  const accountPage = location.pathname.startsWith('/demo/account');
+  if (!accountPage && (!token || error?.status === 401)) {
+    return (
+      <Navigate
+        to={`${LOGIN_PATH}?next=${encodeURIComponent(location.pathname + location.search + location.hash)}`}
+        replace
+      />
+    );
+  }
+  if (!accountPage && error && !home) return <Failed message={error.message} retry={reload} />;
 
   return (
     <HomeCtx.Provider value={{ home, reload, big, setBig, openSettings: () => setSettings(true), menu, reloadMenu }}>
@@ -174,22 +204,6 @@ export default function DemoApp() {
         </div>
       </ToastLayer>
     </HomeCtx.Provider>
-  );
-}
-
-function Enter() {
-  return (
-    <div className="dm dm-center">
-      <div className="dm-enter">
-        <div className="dm-logo">澍</div>
-        <h1>澍智管家</h1>
-        <p>以演示居民的身份进入，报修会真的进到物业后台。</p>
-        <a className="dm-btn dm-btn-lg" href={LOGIN_URL}>
-          进入演示
-        </a>
-        <Link to="/s/bind/login">居民登录</Link>
-      </div>
-    </div>
   );
 }
 

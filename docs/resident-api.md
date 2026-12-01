@@ -128,7 +128,7 @@
 | AI 惠民政策助手 | `/api/policy` | B | `backend/app/routers/policy.py` |
 | AI 成长伙伴 | `/api/study` | B | `backend/app/routers/study.py` |
 | 周边好店 | `/api/resident/shops` | B | `backend/app/routers/shops.py` |
-| 绑定房屋、照片上传（本文件「接口清单」的绑定三项、上传两项） | `/api/resident` | A | `backend/app/routers/resident.py` |
+| 居民首页、绑定房屋、照片上传 | `/api/resident` | A | `backend/app/routers/resident.py` |
 | 附近商圈 | `/api/nearby` | A | `backend/app/routers/nearby.py` |
 | 家庭账本（D-131） | `/api/ledger` | A | `backend/app/routers/ledger.py` |
 | 营养菜谱（D-131） | `/api/recipes` | A | `backend/app/routers/recipes.py` |
@@ -308,6 +308,10 @@
 }
 ```
 
+### `GET /api/resident/home`
+
+开发和正式模式均可使用。凭居民令牌获取姓名、脱敏手机号和本户首页信息。
+
 ### 家人邀请与确认
 
 - `GET /api/resident/family` 返回当前居民的有效关系及发出的待确认邀请。
@@ -315,6 +319,8 @@
 - `POST /api/resident/family/invitations` 接收受邀者的 `phone` 和可选的 `share_checkin`。发起人手动转发邀请链接，受邀人须在 7 天内使用登记的手机号登录并确认。
 - 受邀人通过 `GET /api/resident/family/invitations/{invitation}` 查看邀请，使用同一路径的 `/accept` POST 确认。确认后可通过 `/checkin` GET 读取发起人主动共享的最近一次报平安时间。
 - 在邀请详情路径发送 DELETE 可以撤回或解除。已确认的关系可由任一方解除，旧链接立即失效。住户身份以当前台账为准。
+- 报平安共享开启后，老人本人可通过 `PATCH /api/resident/family/invitations/{invitation}/reminder-permission` 单独设置 `allowed`。提醒权限默认关闭。
+- 获授权的家属通过 `POST /api/resident/family/invitations/{invitation}/reminder` 发送站内提醒。同一位家属对同一位老人，按北京时间每天最多一条。当天已经报平安时返回 `already_reported`，重复提交返回 `already_sent`，均不新增消息。授权关闭、关系解除或老人暂停提醒时返回 404。
 
 ### `GET /api/resident/meta`
 
