@@ -1,0 +1,43 @@
+{
+  "base": "http://127.0.0.1:8100",
+  "apps": [
+    {
+      "key": "merchant",
+      "name": "商户端",
+      "pages": [
+        {
+          "path": "/m/",
+          "file": "merchant/01.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 商户端",
+          "text": "搜索功能、聊天记录\n✦\nAI 店长\n通知\n0 条\n常用应用\nAI 营销\n接单管理"
+        },
+        {
+          "path": "/m/biz",
+          "file": "merchant/02.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 商户端",
+          "text": "搜索功能、聊天记录\n✦\nAI 店长\n通知\n0 条\n常用应用\nAI 营销\n接单管理"
+        },
+        {
+          "path": "/m/community",
+          "file": "merchant/03.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 商户端",
+          "text": "搜索功能、聊天记录\n✦\nAI 店长\n通知\n0 条\n常用应用\nAI 营销\n接单管理"
+        },
+        {
+          "path": "/m/mine",
+          "file": "merchant/04.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区 · 商户端",
+          "text": "搜索功能、聊天记录\n✦\nAI 店长\n通知\n0 条\n常用应用\nAI 营销\n接单管理"
+        }
+      ]
+    }
+  ]
+}
