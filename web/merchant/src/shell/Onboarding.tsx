@@ -1,14 +1,11 @@
 import { Check, CircleCheck, Package, Store as StoreIcon, UsersRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ApiError } from '../api/client';
 import { getStaff } from '../api/merchant';
 import { getProducts } from '../api/shop';
 import { useHome } from './home';
 import { TONE, tone } from './ui';
 import './biz.css';
-
-const errorText = (e: unknown) => (e instanceof ApiError ? e.message : String(e));
 
 /** 开张三步 */
 const STEPS = [
@@ -72,7 +69,7 @@ export function Onboarding() {
     return () => {
       alive = false;
     };
-  }, [owner, store?.id, usable]);
+  }, [owner, store, usable]);
 
   if (!owner || !store || !usable || !facts || closed) return null;
 
