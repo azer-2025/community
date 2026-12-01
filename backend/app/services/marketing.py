@@ -974,10 +974,17 @@ def optin_of(db: Session, resident: Resident) -> bool:
 
 
 def visible(db: Session, c: MarketingContent | None) -> bool:
-    """居民看得到：已发布，商户能正常使用（停用的商户内容下架）。"""
+    """居民看得到：已发布，商户能正常使用（停用的商户内容下架）。
+
+    商户行查不到就按看不到处理：演示数据重建、商户被删之后，老内容还挂在 `marketing_content` 里，
+    这里直接 `.status` 会抛 AttributeError，`POST /shops/posts/seen` 就 500（ui-check 反复红的那一页）。
+    """
     if c is None or c.status not in SHOW_FROM:
         return False
-    return MERCHANT_STATUS[db.get(Merchant, c.merchant_id).status][2]
+    merchant = db.get(Merchant, c.merchant_id)
+    if merchant is None:  # 商户没了，内容等于下架
+        return False
+    return bool(MERCHANT_STATUS.get(merchant.status, (None, None, False))[2])
 
 
 def record(db: Session, c: MarketingContent, resident: Resident, kind: str) -> bool:
