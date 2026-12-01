@@ -11,8 +11,6 @@
 from collections.abc import Iterable
 
 import httpx
-from fastapi import HTTPException
-from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from .. import config
@@ -20,7 +18,6 @@ from ..models.houses import Resident
 from ..models.notify import NotifyMessage
 from ..models.staff import Staff
 from ..rules.notify import CHANNELS, COST_FEN, SMS_MAX_CHARS, VOICE_MAX_CHARS
-from ..timeutil import utcnow
 from . import notify_providers as providers
 
 # 「没发出」的原因，按缺什么分开写，方便运营方一眼看出该补哪一项

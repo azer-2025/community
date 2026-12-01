@@ -37,4 +37,3 @@ SMS_MAX_CHARS = 350  # 阿里云单条最多 500 字，留余量
 SMS_SEGMENT_CHARS = 70  # 超过 70 字按 67 字一条拼长短信，费用按条数算
 VOICE_MAX_CHARS = 200  # 语音模板变量太长会念很久，外呼按分钟计费
 WECHAT_MAX_CHARS = 200  # 模板消息正文只放一句话，详情让居民点进链接看
-

@@ -124,9 +124,6 @@ WECHAT_APP_ID = os.getenv("WECHAT_APP_ID", "")
 WECHAT_APP_SECRET = os.getenv("WECHAT_APP_SECRET", "")
 WECHAT_TEMPLATE_ID = os.getenv("WECHAT_TEMPLATE_ID", "")
 
-# 营销 AI 配图的模式（D-237）：product 只出商品图、scene 只出场景图、auto 先试商品图不行退场景图。
-# 取值见 rules/marketing.py 的 IMAGE_MODES，写错按 auto 处理。
-MARKETING_IMAGE_MODE = os.getenv("MARKETING_IMAGE_MODE", "auto")
 
 # 邻里社区、附近商圈演示照片（D-118，不进仓库；没放照片时演示数据不带照片）。测试服务器上放在仓库的
 # backend/data/demo-photos/，deploy/compose/app.yml 只读挂进容器，重建容器不丢（D-234）

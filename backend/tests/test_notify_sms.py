@@ -13,7 +13,8 @@ import pytest
 from app.db import SessionLocal
 from app.models.notify import NotifyMessage
 from app.rules import notify as rules
-from app.services import notify, notify_providers as providers
+from app.services import notify
+from app.services import notify_providers as providers
 
 ENDPOINT = "https://dysmsapi.test/"
 
@@ -125,9 +126,7 @@ def test_sms_transport_error_is_failed_not_raised(db):
     """连不上：不知道发出去没有，记失败。连不上属于「肯定没发出去」，会重试一次，所以备两次异常。"""
     err = httpx.ConnectError("不通", request=httpx.Request("POST", ENDPOINT))
     fake = Fake(err, httpx.ConnectError("还是不通", request=httpx.Request("POST", ENDPOINT)))
-    (m,) = notify.send(
-        db, biz="shop", title="t", body="b", phone="13800000000", channels=("sms",), http=fake.http()
-    )
+    (m,) = notify.send(db, biz="shop", title="t", body="b", phone="13800000000", channels=("sms",), http=fake.http())
     assert m.result == "failed"
     assert "ConnectError" in m.reason
     assert len(fake.requests) == 2  # 重试过一次就不再试
@@ -136,9 +135,7 @@ def test_sms_transport_error_is_failed_not_raised(db):
 def test_sms_without_channel_is_logged_with_reason(db, monkeypatch):
     monkeypatch.setattr(providers.config, "ALIYUN_ACCESS_KEY_ID", "")
     fake = Fake()
-    (m,) = notify.send(
-        db, biz="shop", title="t", body="b", phone="13800000000", channels=("sms",), http=fake.http()
-    )
+    (m,) = notify.send(db, biz="shop", title="t", body="b", phone="13800000000", channels=("sms",), http=fake.http())
     assert m.result == "logged"
     assert m.reason == notify.NO_PROVIDER
     assert fake.requests == []  # 没配通道就不该发请求
@@ -147,9 +144,7 @@ def test_sms_without_channel_is_logged_with_reason(db, monkeypatch):
 def test_sms_without_template_is_logged(db, monkeypatch):
     monkeypatch.setattr(providers.config, "SMS_TEMPLATES", "")
     monkeypatch.setattr(providers.config, "SMS_DEFAULT_TEMPLATE", "")
-    (m,) = notify.send(
-        db, biz="shop", title="t", body="b", phone="13800000000", channels=("sms",), http=Fake().http()
-    )
+    (m,) = notify.send(db, biz="shop", title="t", body="b", phone="13800000000", channels=("sms",), http=Fake().http())
     assert m.result == "logged"
     assert m.reason == notify.NO_TEMPLATE
 
@@ -157,9 +152,7 @@ def test_sms_without_template_is_logged(db, monkeypatch):
 def test_sms_default_template_is_used_when_biz_has_none(db, monkeypatch):
     monkeypatch.setattr(providers.config, "SMS_DEFAULT_TEMPLATE", "SMS_999")
     fake = Fake(ok_response())
-    (m,) = notify.send(
-        db, biz="unknown", title="t", body="b", phone="13800000000", channels=("sms",), http=fake.http()
-    )
+    (m,) = notify.send(db, biz="unknown", title="t", body="b", phone="13800000000", channels=("sms",), http=fake.http())
     assert m.template == "SMS_999"
     assert m.result == "sent"
 
@@ -168,9 +161,7 @@ def test_sms_whitelist_blocks_other_numbers(db, monkeypatch):
     """测试环境只发白名单（A3-25）：不在名单里的号码只记录，避免给真实居民发测试短信。"""
     monkeypatch.setattr(providers.config, "SMS_TEST_WHITELIST", "13900000000")
     fake = Fake()
-    (m,) = notify.send(
-        db, biz="shop", title="t", body="b", phone="13800000000", channels=("sms",), http=fake.http()
-    )
+    (m,) = notify.send(db, biz="shop", title="t", body="b", phone="13800000000", channels=("sms",), http=fake.http())
     assert m.result == "logged"
     assert m.reason == notify.NOT_WHITELIST
     assert fake.requests == []
@@ -214,7 +205,13 @@ def test_no_phone_is_logged(db):
 def test_voice_sent(db):
     fake = Fake(ok_response())
     (m,) = notify.send(
-        db, biz="eldercare", title="跌倒告警", body="请马上联系", phone="13800000000", channels=("voice",), http=fake.http()
+        db,
+        biz="eldercare",
+        title="跌倒告警",
+        body="请马上联系",
+        phone="13800000000",
+        channels=("voice",),
+        http=fake.http(),
     )
     assert m.result == "sent"
     assert m.cost_fen == 15
