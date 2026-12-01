@@ -128,7 +128,7 @@
 | AI 惠民政策助手 | `/api/policy` | B | `backend/app/routers/policy.py` |
 | AI 成长伙伴 | `/api/study` | B | `backend/app/routers/study.py` |
 | 周边好店 | `/api/resident/shops` | B | `backend/app/routers/shops.py` |
-| 绑定房屋、照片上传（本文件「接口清单」的绑定三项、上传两项） | `/api/resident` | A | `backend/app/routers/resident.py` |
+| 居民首页、绑定房屋、照片上传 | `/api/resident` | A | `backend/app/routers/resident.py` |
 | 附近商圈 | `/api/nearby` | A | `backend/app/routers/nearby.py` |
 | 家庭账本（D-131） | `/api/ledger` | A | `backend/app/routers/ledger.py` |
 | 营养菜谱（D-131） | `/api/recipes` | A | `backend/app/routers/recipes.py` |
@@ -307,6 +307,10 @@
   "detail": "手机号要填 11 位、1 开头的数字"
 }
 ```
+
+### `GET /api/resident/home`
+
+开发和正式模式均可使用。凭居民令牌获取姓名、脱敏手机号和本户首页信息。
 
 ### 家人邀请与确认
 

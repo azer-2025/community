@@ -54,10 +54,12 @@ def test_demo_login_uses_seeded_resident(c):
 
 
 def test_home_needs_resident(c, tokens):
-    assert c.get("/api/dev/demo/home").status_code == 401
-    r = c.get("/api/dev/demo/home", headers=auth(tokens["a"]))
+    assert c.get("/api/resident/home").status_code == 401
+    r = c.get("/api/resident/home", headers=auth(tokens["a"]))
     assert r.status_code == 200
+    assert r.headers["Cache-Control"] == "private, no-store"
     data = r.json()
+    assert c.get("/api/dev/demo/home", headers=auth(tokens["a"])).json() == data
     assert data["name"] == "甲演示" and data["house"] == "演示接口测试楼1单元0101"
     assert data["open_tickets"] == 0
     assert data["phone"] == "199****1001", "设置页显示手机号，中间打码"
@@ -77,7 +79,8 @@ def test_new_ticket_goes_to_own_house_only(c, tokens):
     assert [t["id"] for t in mine["items"]] == [ticket["id"]]
     assert mine["status_labels"]["pending"] == "待派单"
     assert c.get("/api/dev/demo/tickets", headers=auth(tokens["b"])).json()["items"] == []
-    assert c.get("/api/dev/demo/home", headers=auth(tokens["a"])).json()["open_tickets"] == 1
+    assert c.get("/api/resident/home", headers=auth(tokens["a"])).json()["open_tickets"] == 1
+    assert c.get("/api/resident/home", headers=auth(tokens["b"])).json()["open_tickets"] == 0
 
 
 def test_new_ticket_rules_still_apply(c, tokens):

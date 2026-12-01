@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ApiError, tokenStore } from '../../../api/client';
+import { ApiError, api, tokenStore } from '../../../api/client';
 import { Button, Emoji, NavBar } from '../../../components';
 import { loginResident } from '../api';
 import { BIND_PATH, familyQuery, loginDestination } from '../flow';
@@ -14,6 +14,17 @@ export default function Login() {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [demoAvailable, setDemoAvailable] = useState(false);
+  const canEnterDemo = !query && !tokenStore.get() && loginDestination(params) === '/demo/';
+
+  useEffect(() => {
+    if (!canEnterDemo) return;
+    const controller = new AbortController();
+    void api<{ dev_mode: boolean }>('/api/health', { signal: controller.signal, cache: 'no-store' })
+      .then(({ dev_mode }) => setDemoAvailable(dev_mode))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [canEnterDemo]);
 
   async function submit() {
     setBusy(true);
@@ -70,6 +81,11 @@ export default function Login() {
           <Link className="bd-account-link" to={`${BIND_PATH}${query}`}>
             首次使用，核验住户身份
           </Link>
+          {canEnterDemo && demoAvailable && (
+            <a className="bd-account-link" href="/api/dev/demo-login">
+              进入演示
+            </a>
+          )}
         </div>
       </form>
     </div>

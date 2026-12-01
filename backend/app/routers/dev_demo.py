@@ -4,8 +4,7 @@
 接口（A3-07 接口约定、B3-23/B3-24 我的工单）做好之前，演示页走这里；正式接口上线后演示页改调正式接口，本文件删掉。
 
 - `GET /api/dev/demo-login`：用演示数据里第一位已绑定的居民登录，跳到演示页；
-- `GET /api/dev/demo/home`：首页要的称呼、房屋、待取快递、最新通知，家庭相册的张数、同户成员和最近几张（服务页入口、
-  管家里「看看最近的照片」用，A 的 AI 相册）；
+- `GET /api/dev/demo/home`：兼容旧演示页面，使用正式居民首页的同一个接口实现；
 - `GET /api/dev/demo/parcels`：本户快递，待取的和近 7 天取走的（居民查件 B3-60 做好前用）；
 - `GET /api/dev/demo/tickets`、`POST /api/dev/demo/tickets`：本户工单、报修建单（建单和智能体报修走同一个
   `create_resident_ticket`，只能给自己绑定的房屋建，来源记 ai）。
@@ -21,29 +20,23 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..deps import current_resident
-from ..models.album import AlbumPhoto
 from ..models.houses import Building, House, Resident
-from ..models.notices import Notice
 from ..models.parcels import Parcel
 from ..models.tickets import Ticket
 from ..rules.family_care import DEMO_TICKET_SOURCE
-from ..rules.tickets import OPEN_STATUSES, TICKET_STATUS
+from ..rules.tickets import TICKET_STATUS
 from ..security import create_resident_token
-from ..serial.album import photo_out
 from ..serial.tickets import ticket_out
-from ..services import household
-from ..services.album import album_of, space_of
 from ..services.tickets import create_resident_ticket
 from ..timeutil import iso, utcnow
 from .dev_resident import TOKEN_KEY, js
+from .resident import resident_home
 
 DEV_ONLY = True  # main.py 只在 DEV_MODE=1 时挂载
 
 router = APIRouter(prefix="/api/dev", tags=["开发模拟"])
 
 DEMO_BUILDING = "1栋"  # 演示数据的楼（seed/houses.py），联调楼的居民名字是「张联调」这类，不适合给外人看
-NOTICES_ON_HOME = 3
-RECENT_PHOTOS = 6  # 管家里的相册卡片放 3×2 张
 PICKED_DAYS = 7  # 快递页显示近几天取走的
 
 
@@ -71,39 +64,7 @@ def demo_login(db: Session = Depends(get_db)):
     return f"<!doctype html><meta charset=utf-8><title>进入演示</title><script>{script}</script>"
 
 
-@router.get("/demo/home")
-def demo_home(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    parcels = db.scalars(
-        select(Parcel).where(Parcel.house_id == me.house_id, Parcel.status == "waiting").order_by(Parcel.in_at)
-    ).all()
-    notices = db.scalars(
-        select(Notice).where(Notice.published).order_by(Notice.created_at.desc()).limit(NOTICES_ON_HOME)
-    ).all()
-    open_tickets = db.scalars(
-        select(Ticket).where(
-            Ticket.house_id == me.house_id, Ticket.status.in_(OPEN_STATUSES), Ticket.source != DEMO_TICKET_SOURCE
-        )
-    ).all()
-    album = album_of(db, me)
-    recent = db.scalars(
-        select(AlbumPhoto)
-        .where(AlbumPhoto.album_id == album.id)
-        .order_by(AlbumPhoto.sort_at.desc(), AlbumPhoto.id.desc())
-        .limit(RECENT_PHOTOS)
-    ).all()
-    return {
-        "name": me.name,
-        "phone": f"{me.phone[:3]}****{me.phone[-4:]}",
-        "house": me.house.label,
-        "parcels": [{"carrier": p.carrier, "pickup_code": p.pickup_code} for p in parcels],
-        "notices": [{"id": n.id, "kind": n.kind, "title": n.title} for n in notices],
-        "open_tickets": len(open_tickets),
-        "album": {
-            "photos": space_of(db, album).photos,
-            "members": [r.name for r in household.members(db, me)],
-            "recent": [photo_out(p) for p in recent],
-        },
-    }
+router.add_api_route("/demo/home", resident_home, methods=["GET"])
 
 
 @router.get("/demo/parcels")

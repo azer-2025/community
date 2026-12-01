@@ -15,6 +15,7 @@ from ..deps import current_resident
 from ..models.elders import Elder
 from ..models.houses import Resident
 from ..models.resident_family import FamilyCheckinReminder, FamilyInvitation
+from ..rules.eldercare import MANUAL_FAMILY_REMINDER_CHANNELS
 from ..services import eldercare, household, notify
 from ..services.resident import masked
 from ..timeutil import cn_date, iso, utcnow
@@ -334,7 +335,7 @@ def remind_checkin(invitation: UUID, me: Resident = Depends(current_resident), d
         title="家人提醒您报平安",
         body=f"{me.name}想知道您今天是否平安，有空时点开报个平安。",
         link="/s/elder/#checkin",
-        channels=("app",),
+        channels=MANUAL_FAMILY_REMINDER_CHANNELS,
         resident=inviter,
     )
     db.commit()
