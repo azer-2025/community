@@ -60,7 +60,7 @@ def test_message_one_store():
         "这次推：周六周日两天。卖点：粉藕，适合煨汤。地址：东门 3 号。营业时间：07:00–21:00。"
     )
     assert msg.startswith(head)
-    # D-238：后面跟一段硬约束，模型不许编、不许写敏感信息
+    # D-242：后面跟一段硬约束，模型不许编、不许写敏感信息
     assert "必须做到：" in msg
     assert "〔待补：…〕" in msg and "手机号" in msg
 

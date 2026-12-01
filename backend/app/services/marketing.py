@@ -25,8 +25,7 @@ from ..agent.definition import load_agent
 from ..agent.llm import complete
 from ..ai import client as ai_client
 from ..ai import image as ai_image
-from ..ai import label
-from ..ai import vision
+from ..ai import label, vision
 from ..models.houses import Resident
 from ..models.marketing import MarketingContent, MarketingEvent, MarketingOptin, MarketingPush
 from ..models.merchant import Merchant, MerchantStore, MerchantUser
@@ -59,8 +58,6 @@ from ..rules.marketing import (
     STATUS,
     XHS_BODY,
     XHS_BODY_SHORT,
-    XHS_BODY_SHORT_TARGET,
-    XHS_BODY_TARGET,
     XHS_PARAS,
     XHS_PARAS_SHORT,
     XHS_RISK,
@@ -136,7 +133,7 @@ def message(
 ) -> str:
     """拼给模型的用户消息，格式和评测集（agents/evals/marketing-copy.toml）一样。没有的项不写，模型会写〔待补：…〕。
 
-    D-238：商户填的「这次推」「卖点」先脱敏再拼（手机号、证件号不进模型），并把「正文里绝对不能出现」的词做成硬约束。
+    D-242：商户填的「这次推」「卖点」先脱敏再拼（手机号、证件号不进模型），并把「正文里绝对不能出现」的词做成硬约束。
     模型看不到敏感信息，就写不出来；看到负面清单，就不会照着抄。
     """
     screen = screen if screen is not None else scan_brief(brief.promo, brief.points, allow=allow)
@@ -165,7 +162,9 @@ def message(
     if screen["banned"]:
         must.insert(0, f"正文里绝对不能出现这些词：{'、'.join(screen['banned'])}")
     if screen["intents"]:
-        must.append(f"商户要求里有违规写法（{'、'.join(screen['intents'])}）：正文按合规的写法写，只在最后一行「提示：」里说明为什么不能那么写")
+        must.append(
+            f"商户要求里有违规写法（{'、'.join(screen['intents'])}）：正文按合规的写法写，只在最后一行「提示：」里说明为什么不能那么写"
+        )
     return "。".join(parts) + "。\n\n必须做到：" + "；".join(f"{i}. {m}" for i, m in enumerate(must, 1)) + "。"
 
 
@@ -336,7 +335,7 @@ def draft(text: str, channel: str = "moments") -> dict:
     return {"body": body, "hint": "；".join(hints), "flagged": check(body), **shape(channel, body)}
 
 
-# ---------- 输入脱敏与拦截（D-238） ----------
+# ---------- 输入脱敏与拦截（D-242） ----------
 
 
 def mask_sensitive(text: str, *, allow: set[str] | None = None) -> tuple[str, list[dict]]:
@@ -349,6 +348,7 @@ def mask_sensitive(text: str, *, allow: set[str] | None = None) -> tuple[str, li
     found: list[dict] = []
     out = text
     for kind in ("idcard", "bank", "phone", "wechat", "email"):
+
         def repl(m: re.Match, kind: str = kind) -> str:
             value = m.group(0)
             if kind == "phone" and value in allow:
@@ -486,7 +486,7 @@ async def create_drafts(
 ) -> list[Draft]:
     """按要求写 n 稿存成草稿（不 commit）。「AI 营销」页一次 3 稿，AI 店长一次 1 稿（D-217）。
 
-    D-238：生成前先脱敏并把违禁词做成硬约束；生成后自查一遍（违禁词、编出来的价格电话、编出来的限量年限口碑），
+    D-242：生成前先脱敏并把违禁词做成硬约束；生成后自查一遍（违禁词、编出来的价格电话、编出来的限量年限口碑），
     有问题就让模型只改那几处再交一稿；改不好保留原稿并标红，不悄悄放过。
 
     模型出错转成 502「暂时不能用」，真实原因（连不上、余额不足、限流）记日志给运营方查；没配密钥 503。
@@ -541,10 +541,9 @@ async def create_drafts(
         )
         db.add(c)
         needs = [*missing, *needs_of(d["body"])]
-        if brief.channel == "xhs":
-            # D-241：字数不达标只提示「还能补充」，不拦确认、也不再触发修稿
-            if hint := xhs_length_hint(d["body"], sparse=sparse):
-                needs.append(hint)
+        # D-241：字数不达标只提示「还能补充」，不拦确认、也不再触发修稿
+        if brief.channel == "xhs" and (hint := xhs_length_hint(d["body"], sparse=sparse)):
+            needs.append(hint)
         saved.append(
             Draft(
                 content=c,
