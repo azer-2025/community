@@ -99,6 +99,31 @@ AIGC_PRODUCER = os.getenv("AIGC_PRODUCER", "汉阳澍数字社区")
 # 支付（A2-45～A2-47）：一期只有模拟支付（只在 DEV_MODE=1 时能用）；微信支付商户号下来后接 wechat 渠道（A2-48）
 PAYMENT_CHANNEL = os.getenv("PAYMENT_CHANNEL", "mock")
 
+# 消息通知的真发通道（A3-25、A3-28、A3-29）：短信、语音外呼走阿里云短信，公众号模板消息走居民端授权那个服务号。
+# 相关配置为空时**不假装发出**，仍记「只记录没发出」，原因写清缺什么（docs/notify-providers.md）。
+# 阿里云短信和语音共用同一组 AccessKey（建议单独给一个 RAM 子账号，只授 dysmsapi 的 SendSms、SingleCallByTts）。
+SMS_PROVIDER = os.getenv("SMS_PROVIDER", "")  # aliyun；空 = 没有短信通道
+ALIYUN_SMS_ENDPOINT = os.getenv("ALIYUN_SMS_ENDPOINT", "https://dysmsapi.aliyuncs.com/")
+ALIYUN_ACCESS_KEY_ID = os.getenv("ALIYUN_ACCESS_KEY_ID", "")
+ALIYUN_ACCESS_KEY_SECRET = os.getenv("ALIYUN_ACCESS_KEY_SECRET", "")
+# 短信签名，必须是阿里云控制台审核通过的签名名称，如「汉阳澍数字社区」
+SMS_SIGN_NAME = os.getenv("SMS_SIGN_NAME", "")
+# 短信模板：biz=模板编号，逗号分隔，如 shop=SMS_111,medication=SMS_222；没单独配的用 SMS_DEFAULT_TEMPLATE
+SMS_TEMPLATES = os.getenv("SMS_TEMPLATES", "")
+SMS_DEFAULT_TEMPLATE = os.getenv("SMS_DEFAULT_TEMPLATE", "")
+# 报备模板里那个正文变量的名字（阿里云模板形如「${content}」，见 docs/notify-providers.md）
+SMS_TEMPLATE_PARAM = os.getenv("SMS_TEMPLATE_PARAM", "content")
+VOICE_TEMPLATE_PARAM = os.getenv("VOICE_TEMPLATE_PARAM", "content")
+# 语音外呼：TtsCode 是报备过的语音模板编号，CalledShowNumber 是控制台绑定的主叫号码
+VOICE_TTS_CODE = os.getenv("VOICE_TTS_CODE", "")
+VOICE_CALLED_SHOW = os.getenv("VOICE_CALLED_SHOW", "")
+# 测试环境白名单（A3-25）：填了就只有这些号码真发，其余号码仍只记录，避免给真实居民发到测试短信
+SMS_TEST_WHITELIST = os.getenv("SMS_TEST_WHITELIST", "")
+# 公众号模板消息（A3-27）：居民要先走过公众号授权才有 openid。授权没做之前这个渠道发不出去。
+WECHAT_APP_ID = os.getenv("WECHAT_APP_ID", "")
+WECHAT_APP_SECRET = os.getenv("WECHAT_APP_SECRET", "")
+WECHAT_TEMPLATE_ID = os.getenv("WECHAT_TEMPLATE_ID", "")
+
 # 营销 AI 配图的模式（D-237）：product 只出商品图、scene 只出场景图、auto 先试商品图不行退场景图。
 # 取值见 rules/marketing.py 的 IMAGE_MODES，写错按 auto 处理。
 MARKETING_IMAGE_MODE = os.getenv("MARKETING_IMAGE_MODE", "auto")

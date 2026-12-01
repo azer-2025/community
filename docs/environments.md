@@ -52,6 +52,8 @@
 | 阿里云百炼 `text-embedding-v4` / `qwen3-rerank` | 知识库嵌入、重排序 | D-010 | 已接入（A1-27），A 的账号，北京地域 |
 | 阿里云百炼 千问 VL、通义万相、paraformer | 看图与文字识别、文生图 / 图生图 / 图生视频、录音转文字 | `docs/ai-models.md` | 已接入（A1-43～A1-47），同一个百炼密钥 |
 | 对象存储 RustFS | 照片、录音、视频，一个服务一个桶 | D-100 | 自己部署（A1-48、A1-49），见 `docs/storage.md` |
+| 阿里云短信 dysmsapi | 短信、语音外呼的真发通道 | D-236 | **待开通**：需要签名、模板报备，见 `docs/notify-providers.md` |
+| 微信公众平台（模板消息） | 公众号模板消息 | D-236 | **阻塞中**：要先有公众号授权拿 openid（A3-03） |
 | GitHub `azer-2025/community` | 代码、PR、CI、计划 Issue | D-006 | 使用中 |
 
 智能体运行时用到的环境变量（默认值见 `backend/app/config.py`）：
@@ -72,6 +74,11 @@
 | `RESIDENT_TOKEN_TTL_HOURS` | 中台：居民会话令牌有效期，默认 720 小时（30 天）。用 `SECRET_KEY` 派生的密钥签名，换 `SECRET_KEY` 后居民要重新登录（A2-17，D-112） |
 | `MERCHANT_TOKEN_TTL_HOURS` | 中台：商户令牌有效期，默认 168 小时（7 天）。和后台、居民令牌各用一把由 `SECRET_KEY` 派生的密钥签名，互相冒充不了；商户账号或商户停用后每次请求查库立即生效（B2-33，D-201） |
 | `AGENT_MAX_TURNS`、`AGENT_TIMEOUT_SECONDS` | 每句话最多调几次模型（默认 6）、总时限秒数（默认 60） |
+| `SMS_PROVIDER`、`SMS_SIGN_NAME`、`SMS_TEMPLATES`、`SMS_DEFAULT_TEMPLATE` | 短信通道（D-236）：`aliyun` 表示用阿里云短信；签名必须是控制台审核过的；模板按功能配（`shop=SMS_100,...`）。没配全就仍记「只记录没发出」，原因写在 `notify_message.reason`，见 `docs/notify-providers.md` |
+| `SMS_TEMPLATE_PARAM`、`VOICE_TEMPLATE_PARAM` | 报备模板里正文变量的名字，默认都是 `content` |
+| `VOICE_TTS_CODE`、`VOICE_CALLED_SHOW` | 语音外呼的 TTS 模板编号、控制台绑定的主叫号码。呼救链路（银发守护）靠它打电话 |
+| `SMS_TEST_WHITELIST` | 测试环境白名单：填了就只有这些号码真发（A3-25），其余仍只记录 |
+| `ALIYUN_SMS_ENDPOINT` | 默认 `https://dysmsapi.aliyuncs.com/`，国内不用改 |
 
 ## 密钥管理（A1-28）
 
@@ -88,6 +95,8 @@
 | `SHOP_MANAGER_TOKEN` | 商户端 AI 店长对话的智能体令牌（D-216） | A 签发（范围 `hys-shop`） | 服务器 `.env`；本机自己签 |
 | `SERVICE_TOKEN` | 服务令牌：中台内部接口 `/api/internal/*` 只认它（A2-06、A2-07） | A | 服务器 `.env`，中台和 MCP 服务读同一个；本机用开发默认值即可。没设或还是默认值时部署脚本拒绝部署，`DEV_MODE=0` 时后端拒绝启动 |
 | `OPERATOR_TOKEN` | 运营端开放接口 `/api/open/*` 只认它：中台带着居民编号来查服务、下单（D-115） | A | 服务器 `.env`，中台和运营端读同一个；本机用开发默认值即可。没设或还是默认值时部署脚本拒绝部署，`DEV_MODE=0` 时中台拒绝启动 |
+| `ALIYUN_ACCESS_KEY_ID`、`ALIYUN_ACCESS_KEY_SECRET` | 短信、语音外呼（D-236）。**必须用单独一个 RAM 子账号**，只授 `dysmsapi:SendSms`、`dysmsapi:SingleCallByTts`，不要用主账号 AccessKey | A 的阿里云账号 | 服务器 `.env`；本机测试不用填（测试用 MockTransport） |
+| `WECHAT_APP_ID`、`WECHAT_APP_SECRET`、`WECHAT_TEMPLATE_ID` | 公众号模板消息（D-236）。要等公众号授权（A3-03）能拿到 openid 才有意义 | A | 服务器 `.env` |
 | `DEPLOY_SSH_KEY` | 合并后自动部署用的 SSH 私钥（A2-05），在服务器上只能执行部署脚本 | A | GitHub 仓库 Actions Secrets；不在任何人电脑上留存，换法见 `docs/deploy.md`「自动部署怎么接的」 |
 
 **怎么给**：A 当面或用私聊发给对方，不贴进 Issue、PR、提交信息、截图和聊天群。对方收到后设成本机用户环境变量，不要存进仓库目录下的文件（`.env` 除外，它被 `.gitignore` 排除）。
