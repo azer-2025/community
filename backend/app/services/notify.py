@@ -212,8 +212,6 @@ def send(
     return out
 
 
-
-
 def _inbox(target: str, target_id: int):
     return select(NotifyMessage).where(
         NotifyMessage.target == target, NotifyMessage.target_id == target_id, NotifyMessage.channel == "app"
@@ -247,6 +245,7 @@ def read(db: Session, resident: Resident, message_id: int | None = None) -> None
         q = q.where(NotifyMessage.id == message_id)
     db.execute(q.values(read_at=utcnow()))
     db.commit()
+
 
 def sent_to(db: Session, biz: str, **who) -> list[NotifyMessage]:
     """某功能发给某人的全部记录（测试、后台排查用）：sent_to(db, "medication", resident_id=3)。"""
