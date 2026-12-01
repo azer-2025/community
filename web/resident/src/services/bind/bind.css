@@ -516,3 +516,103 @@
     transition: none !important;
   }
 }
+
+/* 居民登录与家人管理沿用绑房页的卡片、字号和主色。 */
+.bd-account-actions,
+.bd-family-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.bd-account-link {
+  display: block;
+  margin-top: 10px;
+  text-align: center;
+}
+
+.bd-account-link,
+.bd-family-links a,
+.bd-family-links button {
+  color: #2863de;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.bd-family-card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+
+.bd-family-card h2,
+.bd-family-card h3,
+.bd-family-card p,
+.bd-family-list h3 {
+  margin: 0;
+}
+
+.bd-family-card p,
+.bd-family-note,
+.bd-family-share label {
+  color: var(--r-muted, #687689);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.bd-family-row,
+.bd-family-links,
+.bd-family-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bd-family-row {
+  justify-content: space-between;
+}
+
+.bd-family-check {
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.bd-family-check input {
+  flex-shrink: 0;
+  accent-color: #3370ff;
+}
+
+.bd-family-links {
+  flex-wrap: wrap;
+}
+
+.bd-family-links button {
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.bd-family-account {
+  justify-content: space-between;
+  margin: 14px 0 20px;
+}
+
+.bd-family-share {
+  display: grid;
+  gap: 8px;
+}
+
+.bd-family-share input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #d8e3f4;
+  border-radius: 8px;
+  background: #f6f9fe;
+  color: inherit;
+}

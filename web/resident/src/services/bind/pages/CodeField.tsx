@@ -5,37 +5,30 @@ import { sendCode } from '../api';
 const PHONE = /^1\d{10}$/;
 
 /** 发过验证码的手机号、倒计时截止时间、测试环境的验证码：去结果页再回来时接着倒数，不用重新获取 */
-const SENT_KEY = 'hys-bind-sent';
+export const BIND_SENT_KEY = 'hys-bind-sent';
+export const LOGIN_SENT_KEY = 'hys-resident-login-sent';
 interface Sent {
   phone: string;
   until: number;
   dev: string;
 }
-function loadSent(): Sent | null {
+function loadSent(key: string): Sent | null {
   try {
-    return JSON.parse(sessionStorage.getItem(SENT_KEY) ?? 'null');
+    return JSON.parse(sessionStorage.getItem(key) ?? 'null');
   } catch {
     return null;
   }
 }
 
 /** 还剩几秒：按截止时间算，切到后台再回来也准，不靠 setInterval 一秒一秒减 */
-function useCountdown(initial: number) {
-  const [until, setUntil] = useState(initial);
+function useCountdown(until: number) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (until <= now) return;
     const t = window.setTimeout(() => setNow(Date.now()), 250);
     return () => clearTimeout(t);
   }, [until, now]);
-  const left = Math.max(0, Math.ceil((until - now) / 1000));
-  const start = (seconds: number) => {
-    const t = Date.now();
-    setNow(t);
-    setUntil(t + seconds * 1000);
-    return t + seconds * 1000;
-  };
-  return { left, start };
+  return Math.max(0, Math.ceil((until - now) / 1000));
 }
 
 /**
@@ -48,6 +41,7 @@ export function CodeField({
   code,
   onCode,
   error,
+  login = false,
 }: {
   phone: string;
   onPhone: (v: string) => void;
@@ -55,14 +49,15 @@ export function CodeField({
   onCode: (v: string) => void;
   /** 提交时验证码不对的提示（由页面传进来） */
   error?: string;
+  login?: boolean;
 }) {
-  const [saved] = useState(loadSent);
+  const key = login ? LOGIN_SENT_KEY : BIND_SENT_KEY;
+  const [saved, setSaved] = useState(() => loadSent(key));
   const mine = saved?.phone === phone ? saved : null;
-  const { left, start } = useCountdown(mine?.until ?? 0);
+  const left = useCountdown(mine?.until ?? 0);
   const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(!!mine);
   const [hint, setHint] = useState('');
-  const [devCode, setDevCode] = useState(mine?.dev ?? '');
+  const devCode = mine?.dev ?? '';
   const codeRef = useRef<HTMLInputElement>(null);
   const phoneOk = PHONE.test(phone);
 
@@ -70,11 +65,10 @@ export function CodeField({
     setSending(true);
     setHint('');
     try {
-      const r = await sendCode(phone);
-      const until = start(r.cooldown_seconds);
-      setSent(true);
-      setDevCode(r.dev_code ?? '');
-      sessionStorage.setItem(SENT_KEY, JSON.stringify({ phone, until, dev: r.dev_code ?? '' } satisfies Sent));
+      const r = await sendCode(phone, login);
+      const next = { phone, until: Date.now() + r.cooldown_seconds * 1000, dev: r.dev_code ?? '' };
+      setSaved(next);
+      sessionStorage.setItem(key, JSON.stringify(next));
       codeRef.current?.focus();
     } catch (e) {
       setHint(e instanceof ApiError ? e.message : '验证码没发出去，请稍后再试');
@@ -83,7 +77,7 @@ export function CodeField({
     }
   };
 
-  const label = sending ? '发送中' : left > 0 ? `${left} 秒后重发` : sent ? '重新获取' : '获取验证码';
+  const label = sending ? '发送中' : left > 0 ? `${left} 秒后重发` : mine ? '重新获取' : '获取验证码';
   const shown = error || hint;
 
   return (
@@ -96,9 +90,13 @@ export function CodeField({
           inputMode="numeric"
           autoComplete="tel"
           maxLength={11}
-          placeholder="物业登记的手机号"
+          placeholder="住户台账登记的手机号"
           value={phone}
-          onChange={(e) => onPhone(e.target.value.replace(/\D/g, ''))}
+          onChange={(e) => {
+            setHint('');
+            onCode('');
+            onPhone(e.target.value.replace(/\D/g, ''));
+          }}
         />
       </label>
       <div className="bd-row">

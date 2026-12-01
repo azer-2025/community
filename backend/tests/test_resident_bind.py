@@ -11,10 +11,14 @@ from sqlalchemy import select
 from app import config
 from app.db import SessionLocal
 from app.main import app
+from app.models.elders import Elder
 from app.models.houses import Building, House, Resident
+from app.models.phone_code import PhoneCode
 from app.models.resident import ResidentBindFail
+from app.models.resident_family import FamilyInvitation
 from app.rules import resident as rules
 from app.security import create_resident_token
+from app.timeutil import utcnow
 
 PHONES = (f"1360000{n:04d}" for n in itertools.count(1))
 SERIAL = itertools.count(1)
@@ -219,3 +223,108 @@ def test_internal_not_bound(c, ledger):
     assert r.json() == {"code": "not_bound", "message": rules.NOT_BOUND_TEXT, "detail": rules.NOT_BOUND_TEXT}
     # 只认服务令牌
     assert c.get("/api/internal/resident/me", params=q).status_code == 401
+
+
+def auth_for(body):
+    return {"Authorization": f"Bearer {body['token']}"}
+
+
+def login_code(c, phone):
+    return c.post("/api/resident/login-code", json={"phone": phone}).json()["dev_code"]
+
+
+def test_bound_resident_can_log_in_on_another_device(c, ledger, monkeypatch):
+    phone = ledger["owner"]
+    monkeypatch.setattr(config, "RESIDENT_LOGIN_DEMO_PHONES", frozenset())
+    assert c.post("/api/resident/login-code", json={"phone": phone}).status_code == 503
+    monkeypatch.setattr(config, "RESIDENT_LOGIN_DEMO_PHONES", {phone})
+    bind_code = code_for(c, phone)
+    assert c.post("/api/resident/login", json={"phone": phone, "code": bind_code}).status_code == 400
+    unbound_code = login_code(c, phone)
+    r = c.post("/api/resident/login", json={"phone": phone, "code": unbound_code})
+    assert r.status_code == 403 and r.json()["code"] == "not_bound"
+    me = bind(c, ledger, code=bind_code).json()["resident"]
+    assert c.post("/api/resident/login", json={"phone": phone, "code": unbound_code}).status_code == 400
+    with SessionLocal() as db:
+        row = db.scalars(select(PhoneCode).where(PhoneCode.phone == phone, PhoneCode.purpose == "resident_login")).one()
+        row.created_at -= timedelta(minutes=2)
+        db.commit()
+    code = login_code(c, phone)
+    r = c.post("/api/resident/login", json={"phone": phone, "code": code})
+    assert r.status_code == 200 and r.json()["resident"] == me
+    assert c.get("/api/resident/me", headers=auth_for(r.json())).json() == me
+    assert c.post("/api/resident/login", json={"phone": phone, "code": code}).status_code == 400
+
+
+def test_family_sharing_requires_target_confirmation_and_revokes_old_links(c, ledger):
+    owner = bind(c, ledger).json()
+    owner_auth = auth_for(owner)
+    with SessionLocal() as db:
+        db.add(
+            Elder(
+                resident_id=owner["resident"]["id"],
+                house_id=owner["resident"]["house"]["id"],
+                name=owner["resident"]["name"],
+                age=70,
+                last_checkin_at=utcnow(),
+            )
+        )
+        db.commit()
+
+    endpoint = "/api/resident/family/invitations"
+    assert c.post(endpoint, headers=owner_auth, json={"phone": ledger["owner"]}).status_code == 400
+    request = {"phone": ledger["family"], "share_checkin": True}
+    r = c.post(endpoint, headers=owner_auth, json=request)
+    assert r.status_code == 200 and r.json()["state"] == "pending"
+    invitation_id = r.json()["id"]
+    assert ledger["family"] not in r.text
+    assert c.post(endpoint, headers=owner_auth, json=request).json()["id"] == invitation_id
+    path = f"{endpoint}/{invitation_id}"
+    assert c.get(path).status_code == 401
+    assert c.post(f"{path}/accept", headers=owner_auth).status_code == 404
+
+    family = bind(c, ledger, name="孙绑定", phone=ledger["family"]).json()
+    family_auth = auth_for(family)
+    assert c.get(path, headers=family_auth).json()["state"] == "pending"
+    assert c.get(f"{path}/checkin", headers=family_auth).status_code == 404
+    assert c.post(f"{path}/accept", headers=family_auth).json()["state"] == "active"
+    assert c.post(f"{path}/accept", headers=family_auth).json()["state"] == "active"
+    r = c.get(f"{path}/checkin", headers=family_auth)
+    assert r.status_code == 200 and r.json()["last_checkin_at"]
+    assert set(r.json()) == {"name", "last_checkin_at"}
+    assert r.headers["Cache-Control"] == "private, no-store"
+    assert c.get("/api/resident/family", headers=family_auth).json()["items"][0]["state"] == "active"
+    assert c.delete(path, headers=owner_auth).status_code == 204
+    assert c.get(f"{path}/checkin", headers=family_auth).status_code == 404
+    assert c.post(f"{path}/accept", headers=family_auth).status_code == 404
+    assert c.get("/api/resident/family", headers=family_auth).json()["items"] == []
+    assert c.post(endpoint, headers=owner_auth, json=request).json()["id"] != invitation_id
+
+
+def test_family_rejects_an_expired_or_incompatible_invitation(c, ledger):
+    owner = bind(c, ledger).json()
+    owner_auth = auth_for(owner)
+    phone = next(PHONES)
+    house_id = ledger["houses"][("1", "0101")]
+    with SessionLocal() as db:
+        db.add(Resident(house_id=house_id, name="同房租户", phone=phone, relation="租户"))
+        db.commit()
+    tenant_auth = auth_for(bind(c, ledger, name="同房租户", phone=phone).json())
+    endpoint = "/api/resident/family/invitations"
+    tenant = c.post(endpoint, json={"phone": phone}, headers=owner_auth).json()
+    assert c.post(f"{endpoint}/{tenant['id']}/accept", headers=tenant_auth).status_code == 404
+
+    family = c.post(endpoint, json={"phone": ledger["family"]}, headers=owner_auth).json()
+    family_auth = auth_for(bind(c, ledger, name="孙绑定", phone=ledger["family"]).json())
+    with SessionLocal() as db:
+        db.get(FamilyInvitation, family["id"]).expires_at = utcnow() - timedelta(seconds=1)
+        db.commit()
+    assert c.post(f"{endpoint}/{family['id']}/accept", headers=family_auth).status_code == 404
+    new = c.post(endpoint, json={"phone": ledger["family"]}, headers=owner_auth).json()
+    assert new["id"] != family["id"]
+    assert c.post(f"{endpoint}/{new['id']}/accept", headers=family_auth).status_code == 200
+    with SessionLocal() as db:
+        db.get(Resident, owner["resident"]["id"]).activated = False
+        db.commit()
+    assert c.get(f"{endpoint}/{new['id']}", headers=family_auth).status_code == 404
+    assert c.get("/api/resident/family", headers=family_auth).json()["items"] == []

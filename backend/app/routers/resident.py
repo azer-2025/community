@@ -10,6 +10,7 @@ from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import config, errors
@@ -28,6 +29,7 @@ from ..timeutil import cn_iso, utcnow
 router = APIRouter(prefix="/api/resident", tags=["居民端：绑定房屋"])
 PHONE = re.compile(r"1\d{10}")
 PURPOSE = "resident_bind"
+LOGIN_PURPOSE = "resident_login"
 
 
 def phone_ok(phone: str) -> str:
@@ -45,11 +47,49 @@ def send_code(body: CodeIn, db: Session = Depends(get_db)):
     """给要绑定的手机号发 6 位验证码：5 分钟有效、60 秒后才能重发（A3-10）。开发模式下验证码直接返回（dev_code，D-114）。"""
     phone = phone_ok(body.phone)
     svc.check_fail_limit(db, phone)
-    code = phone_code.send(db, phone, PURPOSE)
+    return _send_code(db, phone, PURPOSE)
+
+
+def _send_code(db: Session, phone: str, purpose: str) -> dict:
+    code = phone_code.send(db, phone, purpose)
     out = {"cooldown_seconds": code_rules.RESEND_SECONDS, "expires_in_seconds": code_rules.VALID_MINUTES * 60}
     if config.DEV_MODE:
         out["dev_code"] = code
     return out
+
+
+def login_phone(phone: str) -> str:
+    phone = phone_ok(phone)
+    if config.DEV_MODE and phone not in config.RESIDENT_LOGIN_DEMO_PHONES:
+        raise HTTPException(503, "当前环境仅支持已配置的演示号码登录")
+    return phone
+
+
+@router.post("/login-code")
+def send_login_code(body: CodeIn, db: Session = Depends(get_db)):
+    return _send_code(db, login_phone(body.phone), LOGIN_PURPOSE)
+
+
+class LoginIn(CodeIn):
+    code: str = Field(min_length=6, max_length=6)
+
+
+@router.post("/login")
+def login(body: LoginIn, db: Session = Depends(get_db)):
+    """已核验的居民换设备后重新登录。台账每套房仍保留独立居民记录。"""
+    phone = login_phone(body.phone)
+    code = phone_code.check(db, phone, LOGIN_PURPOSE, body.code)
+    rows = db.scalars(select(Resident).where(Resident.phone == phone, Resident.activated).order_by(Resident.id)).all()
+    phone_code.use(db, code)
+    db.commit()
+    if not rows or len({row.name.strip() for row in rows}) != 1:
+        raise errors.Fail(403, "请先选房并核对登记姓名，完成住户绑定", code=rules.NOT_BOUND_CODE)
+    return _session(rows[0])
+
+
+@router.get("/me")
+def resident_me(me: Resident = Depends(current_resident)):
+    return svc.resident_out(me)
 
 
 @router.get("/houses/options")
@@ -89,6 +129,10 @@ def bind(body: BindIn, authorization: str = Header(default=""), db: Session = De
         phone_code.use(db, row)
     me.activated = True
     db.commit()
+    return _session(me)
+
+
+def _session(me: Resident) -> dict:
     now = utcnow()
     return {
         "token": create_resident_token(me.id, me.house_id),

@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { ApiError } from '../api/client';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { ApiError, tokenStore } from '../api/client';
 import { getMenu, offKeys } from '../api/menu';
+import { FAMILY_PATH, LOGIN_PATH } from '../services/bind/flow';
 import { type DemoHome, demoApi, LOGIN_URL } from './api';
 import { useGlassPress } from './glass';
 import Settings from './Settings';
@@ -160,6 +161,7 @@ export default function DemoApp() {
   }, []);
   useEffect(reload, [reload]);
 
+  if (error?.status === 404 && !home) return <Navigate to={tokenStore.get() ? FAMILY_PATH : LOGIN_PATH} replace />;
   if (error?.status === 401) return <Enter />;
   if (error && !home) return <Failed message={error.message} retry={reload} />;
 
@@ -185,6 +187,7 @@ function Enter() {
         <a className="dm-btn dm-btn-lg" href={LOGIN_URL}>
           进入演示
         </a>
+        <Link to="/s/bind/login">居民登录</Link>
       </div>
     </div>
   );

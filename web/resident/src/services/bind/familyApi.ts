@@ -1,0 +1,36 @@
+import { api } from '../../api/client';
+
+const ROOT = '/api/resident/family';
+
+export interface Invitation {
+  id: string;
+  name: string | null;
+  phone: string | null;
+  outgoing: boolean;
+  state: 'pending' | 'active';
+  share_checkin: boolean;
+  expires_at: string | null;
+}
+
+export interface FamilyData {
+  can_share_checkin: boolean;
+  items: Invitation[];
+}
+
+export const getFamily = (signal: AbortSignal) => api<FamilyData>(ROOT, { signal, cache: 'no-store' });
+
+export const inviteFamily = (phone: string, share_checkin: boolean) =>
+  api<Invitation>(`${ROOT}/invitations`, { method: 'POST', json: { phone, share_checkin } });
+
+export const previewInvite = (id: string, signal: AbortSignal) =>
+  api<Invitation>(`${ROOT}/invitations/${id}`, { signal, cache: 'no-store' });
+
+export const acceptInvite = (id: string) => api<Invitation>(`${ROOT}/invitations/${id}/accept`, { method: 'POST' });
+
+export const revokeInvite = (id: string) => api<void>(`${ROOT}/invitations/${id}`, { method: 'DELETE' });
+
+export const getSharedCheckin = (id: string, signal: AbortSignal) =>
+  api<{ name: string; last_checkin_at: string | null }>(`${ROOT}/invitations/${id}/checkin`, {
+    signal,
+    cache: 'no-store',
+  });
