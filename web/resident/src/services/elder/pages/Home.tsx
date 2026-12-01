@@ -18,7 +18,7 @@ import {
   when,
 } from '../api';
 
-import { CARE_PATH } from '../careApi';
+import { CARE_PATH, FAMILY_CARE_PATH } from '../careApi';
 
 const HOLD_MS = 2000;
 
@@ -348,11 +348,21 @@ export default function Home() {
       <NavBar title="银发守护" />
       <div className="r-scroll">
         <DemoBar onLeave={reload} />
+        {data && (
+          <Link to={FAMILY_CARE_PATH} className="eg-row big eg-care-entry">
+            <Emoji e="🤝" size={23} />
+            <span>
+              <strong>家庭守护</strong>
+              <small>查看家人共享的报平安状态</small>
+            </span>
+            <ChevronRight size={18} />
+          </Link>
+        )}
         {data?.family_care_demo && (
           <Link to={CARE_PATH} className="eg-row big eg-care-entry">
             <Emoji e="🤝" size={23} />
             <span>
-              <strong>家庭守护</strong>
+              <strong>家庭守护演练</strong>
               <small>报平安、家属授权和上门核实演练</small>
             </span>
             <ChevronRight size={18} />
