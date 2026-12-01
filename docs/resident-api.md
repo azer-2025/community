@@ -65,8 +65,8 @@
 |---|---|---|---|---|---|
 | 登录与身份 | `POST /api/resident/auth/wechat` | 公众号网页授权回来后，用 code 换居民令牌；还没绑定的拿到只能绑定用的令牌 | A | A3-03、A3-05 | 待做 |
 | 登录与身份 | `GET /api/resident/me` | 当前居民及其已绑定的房屋 | A | A3-05 | 已有 |
-| 登录与身份 | `POST /api/resident/login-code`、`POST /api/resident/login` | 已核验居民使用专用验证码重新登录 | A | — | 已有，正式短信待接入 |
-| 家人 | `GET /api/resident/family`、`/api/resident/family/invitations/*` | 指定手机号确认邀请，查看约定的共享内容，解除关系 | A | — | 已有 |
+| 登录与身份 | `POST /api/resident/login-code` | 获取居民登录的专用验证码 | A | 待定 | 已有 |
+| 登录与身份 | `POST /api/resident/login` | 已核验居民使用专用验证码重新登录 | A | 待定 | 已有 |
 | 登录与身份 | `GET /api/resident/meta` | 居民端字典：报修分类、紧急度与处理时限、物业客服电话、协议版本；前端不写死规则 | A | A3-07 | 待做 |
 | 绑定 | `POST /api/resident/phone-code` | 给要绑定的手机号发 6 位验证码（5 分钟有效、60 秒冷却） | A | A3-10～A3-12 | 已有 |
 | 绑定 | `GET /api/resident/houses/options` | 选房：不带参数给楼栋，带 building_id 给单元，再带 unit 给房号 | A | A3-13、A3-15 | 已有 |
@@ -114,6 +114,7 @@
 | 服务 | 地址前缀 | 负责 | 接口文件 |
 |---|---|---|---|
 | AI 相册 | `/api/album` | A | `backend/app/routers/album.py` |
+| 家人绑定 | `/api/resident/family` | A | `backend/app/routers/resident_family.py` |
 | 家庭共享相册（D-238） | `/api/album/collections` | A | `backend/app/routers/album_collection.py` |
 | AI 问诊 | `/api/health` | A | `backend/app/routers/health.py` |
 | AI 用药提醒 | `/api/medication` | A | `backend/app/routers/medication.py` |
@@ -232,12 +233,87 @@
 
 - 在家人管理遇到 401 时，已绑定的居民可用手机号重新登录。首次使用前填写姓名、房号和登记手机号核验身份。
 
-### 居民重新登录与家人确认
+### `POST /api/resident/login-code`
 
-- `POST /api/resident/login-code` 接收 `phone`。登录和绑定的验证码用途独立。开发环境只对 `RESIDENT_LOGIN_DEMO_PHONES` 中的虚构号码返回模拟验证码，正式环境还需短信通道。
-- `POST /api/resident/login` 接收 `phone`、`code`，成功时与绑定返回相同的居民会话。找不到已核验的住户身份时返回 `403 not_bound`。
-- `POST /api/resident/family/invitations` 接收受邀者登记的 `phone` 和可选的 `share_checkin`。邀请 7 天内由该手机号的已核验居民确认。发起人手动转发邀请链接。已确认的关系可由任一方解除。
-- 仅受邀方确认后可读取发起人主动共享的最近一次报平安时间。撤回或解除后，旧链接失效。住户信息以当前台账为准。
+请求
+
+```json
+{"phone": "10000001501"}
+```
+
+成功 `200`：
+
+```json
+{"cooldown_seconds": 60, "expires_in_seconds": 300, "dev_code": "123456"}
+```
+
+登录与绑定验证码用途独立。开发环境只对 `RESIDENT_LOGIN_DEMO_PHONES` 配置的虚构号码返回 `dev_code`。正式登录需要接入短信通道。
+
+失败时的请求：
+
+```json
+{"phone": "123"}
+```
+
+失败 `400 invalid_argument`：
+
+```json
+{
+  "code": "invalid_argument",
+  "message": "手机号要填 11 位、1 开头的数字",
+  "detail": "手机号要填 11 位、1 开头的数字"
+}
+```
+
+### `POST /api/resident/login`
+
+请求
+
+```json
+{"phone": "10000001501", "code": "123456"}
+```
+
+成功 `200`：
+
+```json
+{
+  "token": "<resident-token>",
+  "expires_at": "2026-12-31T09:00:00+08:00",
+  "resident": {
+    "id": 900001,
+    "name": "演练居民",
+    "phone": "100****1501",
+    "relation": "业主",
+    "house": {"id": 101, "building": "3栋", "unit": "2", "room": "0502", "address": "3栋2单元0502"},
+    "bound": true
+  }
+}
+```
+
+已通过验证码但还没有可识别的已核验住户身份时，返回 `403 not_bound`，页面引导补做住户核验。
+
+失败时的请求：
+
+```json
+{"phone": "123", "code": "123456"}
+```
+
+失败 `400 invalid_argument`：
+
+```json
+{
+  "code": "invalid_argument",
+  "message": "手机号要填 11 位、1 开头的数字",
+  "detail": "手机号要填 11 位、1 开头的数字"
+}
+```
+
+### 家人邀请与确认
+
+- `GET /api/resident/family` 返回当前居民的有效关系及发出的待确认邀请。
+- `POST /api/resident/family/invitations` 接收受邀者的 `phone` 和可选的 `share_checkin`。发起人手动转发邀请链接，受邀人须在 7 天内使用登记的手机号登录并确认。
+- 受邀人通过 `GET /api/resident/family/invitations/{invitation}` 查看邀请，使用同一路径的 `/accept` POST 确认。确认后可通过 `/checkin` GET 读取发起人主动共享的最近一次报平安时间。
+- 在邀请详情路径发送 DELETE 可以撤回或解除。已确认的关系可由任一方解除，旧链接立即失效。住户身份以当前台账为准。
 
 ### `GET /api/resident/meta`
 
