@@ -462,10 +462,8 @@
         {
           "path": "/r/s/shops/",
           "file": "resident/33.png",
-          "ok": false,
-          "problems": [
-            "接口 500：POST /api/resident/shops/posts/seen"
-          ],
+          "ok": true,
+          "problems": [],
           "title": "周边好店",
           "text": "周边好店\n推给你的\n好邻居便利店早上 7 点开门。\n纯牛奶 3.5 元一盒，面包"
         },
