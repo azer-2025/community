@@ -1,6 +1,6 @@
 """本机调试智能体（A2-22）：命令行直接对话，打印每一步的模型调用、工具调用和耗时。
 
-先启动中台、业务 MCP 和网关（见 mcp/README.md），签一个智能体令牌设成 MCP_GATEWAY_TOKEN，设好 DEEPSEEK_API_KEY，
+先启动中台、业务 MCP 和网关（见 mcp/README.md），签一个智能体令牌设成 MCP_GATEWAY_TOKEN，推理模型按 .env.example 设好 AI_API_KEY，
 然后在 backend/ 下：
 
     python -m app.agent.chat hello-test --tools          # 只列出智能体能用的工具（经网关），检查令牌和 agent.toml 配对了

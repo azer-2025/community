@@ -34,13 +34,15 @@ AUDIO_PER_SECOND = {ASR_MODEL: 0.00008}  # 只计有人声的时长
 
 
 def token_cost(model: str, input_tokens: int, output_tokens: int) -> float:
-    tiers = TOKEN_PRICES[model]
+    tiers = TOKEN_PRICES.get(model)
+    if tiers is None:  # 中转的模型（AI_MODEL 那类）单价在服务商那边结算，这里不估算
+        return 0.0
     tier = next((t for t in tiers if input_tokens <= t.max_input), tiers[-1])
     return (input_tokens * tier.input + output_tokens * tier.output) / 1_000_000
 
 
 def image_cost(model: str, images: int) -> float:
-    return images * PER_IMAGE[model]
+    return images * PER_IMAGE.get(model, 0.0)
 
 
 def video_cost(model: str, seconds: float, resolution: int) -> float:

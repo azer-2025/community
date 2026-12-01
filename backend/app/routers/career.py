@@ -50,7 +50,7 @@ def _need_llm() -> None:
 
 
 def _need_bailian(what: str) -> None:
-    if not config.DASHSCOPE_API_KEY:
+    if not (config.AI_API_KEY or config.DASHSCOPE_API_KEY):
         raise HTTPException(503, f"{what}暂时不能用，请直接打字")
 
 

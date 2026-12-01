@@ -33,9 +33,24 @@ MERCHANT_DIST = Path(os.getenv("MERCHANT_DIST", str(REPO_DIR / "web" / "merchant
 
 # 智能体运行时（D-013）。密钥只放环境变量，不进仓库（A1-28）。
 AGENTS_DIR = Path(os.getenv("AGENTS_DIR", str(REPO_DIR / "agents")))
-DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY", "")
-DEEPSEEK_BASE_URL = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
-DEEPSEEK_MODEL = os.getenv("DEEPSEEK_MODEL", "deepseek-flash")  # D-009
+# 推理模型（D-009：原来是 DeepSeek API；现在统一走 OpenAI 兼容中转）。
+# 地址、模型名、协议不是密钥，可以写在默认值里；密钥只从环境变量读，不进仓库（A1-28）。
+# 协议 AI_PROTOCOL：responses = OpenAI Responses API（POST {base}/responses，默认）；
+#                  chat = OpenAI Chat Completions（POST {base}/chat/completions）。
+# 中转不认某个协议时（404/405）backend/app/agent/llm.py 会自动换另一个再试。
+AI_BASE_URL = os.getenv("AI_BASE_URL") or os.getenv("DEEPSEEK_BASE_URL") or "http://192.168.10.123:31000/v1"
+AI_API_KEY = os.getenv("AI_API_KEY") or os.getenv("DEEPSEEK_API_KEY") or ""
+AI_MODEL = os.getenv("AI_MODEL") or os.getenv("DEEPSEEK_MODEL") or "registered/DeepSeek-V4.1-Flash-1017"
+AI_PROTOCOL = os.getenv("AI_PROTOCOL", "responses")
+# 中转的看图、生图模型：默认和推理模型同一个；中转用别的模型名时单独填
+AI_VISION_MODEL = os.getenv("AI_VISION_MODEL") or AI_MODEL
+AI_OCR_MODEL = os.getenv("AI_OCR_MODEL") or AI_VISION_MODEL
+AI_IMAGE_MODEL = os.getenv("AI_IMAGE_MODEL") or AI_MODEL
+
+# 兼容旧名字：各服务的 503 判断、测试和文档还在用 DEEPSEEK_*（值就是上面四个）
+DEEPSEEK_BASE_URL = AI_BASE_URL
+DEEPSEEK_API_KEY = AI_API_KEY
+DEEPSEEK_MODEL = AI_MODEL
 MCP_GATEWAY_URL = os.getenv("MCP_GATEWAY_URL", "http://127.0.0.1:8200/mcp")
 MCP_GATEWAY_TOKEN = os.getenv("MCP_GATEWAY_TOKEN", "")  # 智能体令牌（A2-13），没有时网关返回 401
 # 商户端「AI 店长」对话用的智能体令牌（后台「智能体」给 shop-manager 签发，范围含 hys-shop；B，D-216）。没配时对话返回 503

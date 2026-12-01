@@ -24,7 +24,7 @@ agents/
 - `agent.toml`：`name`（显示名）、`tools`（允许调用的 MCP 工具名，网关上必须有）；
 - `prompt.md`：系统提示词。
 
-本机调试（A2-22，先按 `mcp/README.md` 起中台、网关和要用的 MCP，签好令牌设成 `MCP_GATEWAY_TOKEN`，设好 `DEEPSEEK_API_KEY`）：
+本机调试（A2-22，先按 `mcp/README.md` 起中台、网关和要用的 MCP，签好令牌设成 `MCP_GATEWAY_TOKEN`，推理模型按 `.env.example` 设好 `AI_API_KEY`）：
 
 ```powershell
 cd backend
@@ -87,7 +87,7 @@ python -m app.agent.kb search "家里停水了怎么办" --collection demo
    ```
 
    完整令牌只显示一次，设成环境变量 `MCP_GATEWAY_TOKEN`。现在运行时只读这一个变量，命令行试对话时设成要试的那个智能体的令牌；居民端对话接口按智能体分别用各自的令牌，在接对话接口时做。审计日志里「智能体」一列显示的就是令牌的名称。
-5. **试对话**（先按 `mcp/README.md` 起中台、网关和要用的 MCP，设好 `DEEPSEEK_API_KEY`）：
+5. **试对话**（先按 `mcp/README.md` 起中台、网关和要用的 MCP，推理模型按 `.env.example` 设好 `AI_API_KEY`）：
 
    ```powershell
    cd backend

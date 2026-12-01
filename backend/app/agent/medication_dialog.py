@@ -5,7 +5,7 @@
 一模一样（mcp/hys_medication/tests/test_medication.py 比对）。判分同 app/agent/evalrun.py：推理模型逐条判要点和「不能出现」；
 另外按 `expect` 直接比对：`tools` 里的工具要调过，`added = true` 的要调 add_medication 记了草稿，没写的不能记（居民没说要加药）。
 
-设好 DEEPSEEK_API_KEY，在 backend/ 下：
+设好 AI_API_KEY（推理模型中转），在 backend/ 下：
 
     python -m app.agent.medication_dialog                       # 结果写到 data/evals/medication.json 和 .md
     python -m app.agent.medication_dialog --only MD-001,MD-005

@@ -1,4 +1,5 @@
-"""图像生成（A1-44）：通义万相文生图、图生图、人像风格重绘、图生视频。都是异步任务：提交 → 轮询 → 拿结果地址（24 小时有效）。
+"""图像生成（A1-44）：文生图走 OpenAI 兼容中转的 Images API；图生图、人像风格重绘、图生视频仍用通义万相
+（百炼异步任务：提交 → 轮询 → 拿结果地址，24 小时有效）。
 
 输入图片以 Base64 data URI 传（万相图生图、图生视频支持），不需要先上传。
 """
@@ -9,12 +10,12 @@ from pathlib import Path
 import httpx
 from sqlalchemy.orm import Session
 
-from . import client
+from ..config import AI_IMAGE_MODEL
+from . import client, relay
 from .pricing import (
     IMAGE_EDIT_MODEL,
     IMAGE_TO_VIDEO_MODEL,
     STYLE_REPAINT_MODEL,
-    TEXT_TO_IMAGE_MODEL,
     image_cost,
     video_cost,
 )
@@ -79,11 +80,12 @@ def _images(http: httpx.Client, db: Session, capability: str, model: str, path: 
 def text_to_image(
     http: httpx.Client, db: Session, prompt: str, *, size: str = "1024*1024", n: int = 1, caller: str = "cli"
 ) -> ImageResult:
-    """文字描述 → 图片。size 写成「宽*高」，n 为 1～4 张。"""
-    body = {"model": TEXT_TO_IMAGE_MODEL, "input": {"prompt": prompt}, "parameters": {"size": size, "n": n}}
-    return _images(
-        http, db, "text_to_image", TEXT_TO_IMAGE_MODEL, "/api/v1/services/aigc/text2image/image-synthesis", body, caller
-    )
+    """文字描述 → 图片（中转的 OpenAI Images API）。size 写成「宽*高」，n 为 1～4 张。"""
+    with client.metered(db, "text_to_image", AI_IMAGE_MODEL, caller) as usage:
+        urls = relay.images(http, prompt, model=AI_IMAGE_MODEL, size=size.replace("*", "x"), n=n)
+        usage.images = len(urls)
+        usage.cost_yuan = image_cost(AI_IMAGE_MODEL, usage.images)
+    return ImageResult(urls, usage.cost_yuan)
 
 
 def edit_image(

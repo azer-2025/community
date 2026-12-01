@@ -1292,7 +1292,7 @@ def report(rows: list[dict]) -> str:
         "# 药盒识别评测报告",
         "",
         f"- 照片：`agents/evals/medication/`（{len(rows)} 张生成的模拟照片，见 boxes.toml 文件头）",
-        f"- 模型：{vision.VISION_MODEL}；费用合计约 {sum(r['cost'] for r in rows):.3f} 元",
+        f"- 模型：{vision.AI_VISION_MODEL}；费用合计约 {sum(r['cost'] for r in rows):.3f} 元",
         f"- 正确：{passed} / {len(rows)} = {passed / len(rows):.0%}（目标 ≥ {rules.EVAL_TARGET_PERCENT}%；"
         "判对：药名、规格、每种用法的每次用量和一天几次、「必要时」「详见说明书」全对）",
         "- 分项：" + "，".join(f"{f} {n} / {len(rows)}" for f, n in per_field.items()),

@@ -7,7 +7,7 @@
 - 格式：朋友圈 3～6 行、不超过 120 字；小红书标题不超过 20 字、话题 3～6 个；抖音 4～6 个镜头、总时长 15～30 秒；
 - 〔待补：…〕：商户没给的信息模型应该写成〔待补〕，不算错，列出来给人看。
 
-设好 DEEPSEEK_API_KEY，连着有演示数据的库（DEV_MODE 灌过的），在 backend/ 下：
+设好 AI_API_KEY（推理模型中转），连着有演示数据的库（DEV_MODE 灌过的），在 backend/ 下：
 
     python -m app.agent.marketing_audit                      # 30 条，报告写到 agents/evals/reports/marketing-audit.md
     python -m app.agent.marketing_audit --per 1 --out 抽查.md   # 每家每个渠道 1 条（15 条）

@@ -11,7 +11,7 @@
 
     python -m app.services.study photos --out ../agents/evals/reports/study-photos.md
 
-讲题不泄答案的评测（B3-50、B5-48，30 题，要 DEEPSEEK_API_KEY）和举一反三、知识点讲解的样例（B4-43、B5-46，各 10 个）：
+讲题不泄答案的评测（B3-50、B5-48，30 题，要 AI_API_KEY）和举一反三、知识点讲解的样例（B4-43、B5-46，各 10 个）：
 
     python -m app.services.study leak --out ../agents/evals/reports/study-buddy-leak.md
     python -m app.services.study samples --out ../agents/evals/reports/study-samples.md
@@ -183,7 +183,7 @@ def report(rows: list[dict]) -> str:
         "# 拍题识别评测报告",
         "",
         f"- 照片：`agents/study-buddy/photos/`（{len(rows)} 张合成的模拟拍照，见 photos.toml 文件头）",
-        f"- 模型：{vision.VISION_MODEL}；费用合计约 {sum(r['cost'] for r in rows):.3f} 元",
+        f"- 模型：{vision.AI_VISION_MODEL}；费用合计约 {sum(r['cost'] for r in rows):.3f} 元",
         f"- 正确：{passed} / {len(rows)} = {passed / len(rows):.0%}（判对：must 全部认出，且题目相似度 ≥ {PASS_SIMILARITY}）",
         "",
         "| 编号 | 年级 | 科目 | 对 | 相似度 | 没认出 | 识别结果 |",

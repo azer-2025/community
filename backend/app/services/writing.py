@@ -1,8 +1,8 @@
 """写作翻译（A，D-136）：写作、翻译、润色校对三种模式，拍照取字，用量记录。
 
 另有几样私人助理、求职也在用的小工具：
-- `chat`：调一次文字大模型（DeepSeek），成功失败都在 ai_call 记一条（capability=text），Token 按字数估算
-  （DeepSeek 接口这里只回消息不回用量，rules.TOKENS_PER_CHAR），运营端「Token 与算力」能看到；
+- `chat`：调一次文字大模型（推理模型中转），成功失败都在 ai_call 记一条（capability=text），Token 按字数估算
+  （中转接口这里只回消息不回用量，rules.TOKENS_PER_CHAR），运营端「Token 与算力」能看到；
 - `json_reply`：从模型回复里取出 JSON 对象（模型有时会包一层 ```json）；
 - `ocr_photo`：拍的照片交给千问文字识别，照片只放临时目录，识别完就删。
 """

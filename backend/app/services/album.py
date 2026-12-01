@@ -4,14 +4,14 @@
 识别和打标签在后台线程里一张张做：照片登记后、户主开启人物识别后叫醒它（`kick`），服务重启时接着做（`resume_unfinished`）。
 
 W4～W5（D-120）：回收站（A5-34，30 天后定时任务彻底删）；老照片修复、黑白上色（A4-31～A4-33，百炼改图，结果另存新照片，
-每户每月免费次数，超出走模拟支付）；一句话智能搜索（A4-34，DeepSeek 拆成时间 + 人物 + 场景，没配模型按关键词拆）；
+每户每月免费次数，超出走模拟支付）；一句话智能搜索（A4-34，推理模型拆成时间 + 人物 + 场景，没配模型按关键词拆）；
 回忆视频（A5-31～A5-33，中台合成配乐、字幕，ffmpeg 编码，分享链接 7 天有效）；打包导出（A5-35）。
 修复、视频、打包在另一个后台线程里排队做（`kick_media`），做完发站内信（A5-32）。
 
 命令行（backend/ 下运行）：
 
     python -m app.services.album fix-samples          # 10 张老照片样例跑修复、上色，出前后对比图（要 DASHSCOPE_API_KEY）
-    python -m app.services.album eval-search          # 10 条搜索句子让真模型拆条件、判分（要 DEEPSEEK_API_KEY）
+    python -m app.services.album eval-search          # 10 条搜索句子让真模型拆条件、判分（要 AI_API_KEY）
     python -m app.services.album sample-video out.mp4 # 用原型里的演示照片合成一段 1 分钟回忆视频（不用密钥）
     python -m app.services.album eval-faces <目录>      # 人物聚类评测（A3-31）
 """
@@ -1188,7 +1188,7 @@ def person_names(db: Session, album: Album) -> list[str]:
 
 
 async def understand(query: str, today: date, names: list[str]) -> tuple[dict, str]:
-    """一句话 → 条件。配了大模型用大模型（DeepSeek），没配或连不上按关键词拆。返回 (条件, "llm" / "keywords")。"""
+    """一句话 → 条件。配了大模型用大模型（推理模型中转），没配或连不上按关键词拆。返回 (条件, "llm" / "keywords")。"""
     if DEEPSEEK_API_KEY:
         prompt = SEARCH_PROMPT.format(
             today=f"{today:%Y-%m-%d}",
@@ -2047,11 +2047,11 @@ def same_conditions(got: Conditions, want: Conditions) -> bool:
 
 
 def eval_search(path: Path = SEARCH_EVAL) -> str:
-    """让真模型（DeepSeek）拆评测集里的 10 句话，和标准条件比，出报告。要 DEEPSEEK_API_KEY。"""
+    """让真模型（推理模型中转）拆评测集里的 10 句话，和标准条件比，出报告。要 AI_API_KEY。"""
     import asyncio
 
     if not DEEPSEEK_API_KEY:
-        raise SystemExit("要设 DEEPSEEK_API_KEY 才能跑真模型评测")
+        raise SystemExit("要设 AI_API_KEY（推理模型中转）才能跑真模型评测")
     data = load_search_eval(path)
     today = date.fromisoformat(data["today"])
     names = data["names"]

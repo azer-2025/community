@@ -130,4 +130,4 @@ echo "SHOP_MANAGER_TOKEN=$(docker compose exec -T app python -m app.agent.token 
 docker compose up -d --wait app
 ```
 
-`.env` 里还要有 `DEEPSEEK_API_KEY`。没配好时商户端对话回「AI 店长暂时不能用」（503）。令牌在管理后台「审计与计量 → 智能体令牌」能看到、停用，每次调用记在「审计日志」。
+`.env` 里还要有 `AI_API_KEY`（推理模型中转的密钥，见 `.env.example`）。没配好时商户端对话回「AI 店长暂时不能用」（503）。令牌在管理后台「审计与计量 → 智能体令牌」能看到、停用，每次调用记在「审计日志」。

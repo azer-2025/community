@@ -72,22 +72,55 @@ def rule_hits(db: Session, text: str, only_enabled: bool = True) -> list[RiskRul
 # ---------- 回答（测试面板、AI 助手共用） ----------
 
 ANSWER_MIN_SCORE = 0.34
+# 推理模型走 OpenAI 兼容中转：两种协议都支持，和 backend/app/agent/llm.py 的做法一致
+LLM_PROTOCOLS = ("responses", "chat")
+
+
+def _llm_request(messages: list[dict], protocol: str) -> tuple[str, dict]:
+    """按协议拼请求：responses 用 input items + instructions，chat 原样发 messages。"""
+    base = config.LLM_BASE_URL.rstrip("/")
+    if protocol == "responses":
+        system = "\n\n".join(m["content"] for m in messages if m.get("role") == "system" and m.get("content"))
+        items = [
+            {"role": m.get("role"), "content": m.get("content") or ""} for m in messages if m.get("role") != "system"
+        ]
+        body: dict = {"model": config.LLM_MODEL, "input": items}
+        if system:
+            body["instructions"] = system
+        return f"{base}/responses", body
+    return f"{base}/chat/completions", {"model": config.LLM_MODEL, "messages": messages, "temperature": 0.3}
+
+
+def _llm_text(protocol: str, data: dict) -> str:
+    if protocol == "responses":
+        return "".join(
+            part.get("text") or ""
+            for item in data.get("output") or []
+            if item.get("type") == "message"
+            for part in item.get("content") or []
+            if part.get("type") in ("output_text", "text")
+        )
+    return data["choices"][0]["message"]["content"]
 
 
 def llm_chat(messages: list[dict]) -> str:
-    """调模型（OpenAI 兼容）。出错直接报给运营，不假装有回答。"""
-    try:
-        r = httpx.post(
-            f"{config.LLM_BASE_URL}/chat/completions",
-            headers={"Authorization": f"Bearer {config.LLM_API_KEY}"},
-            json={"model": config.LLM_MODEL, "messages": messages, "temperature": 0.3},
-            timeout=60,
-        )
-    except httpx.HTTPError as e:
-        raise HTTPException(502, f"模型接口连不上：{e}") from e
-    if r.status_code != 200:
-        raise HTTPException(502, f"模型接口返回 {r.status_code}：{r.text[:200]}")
-    return r.json()["choices"][0]["message"]["content"]
+    """调模型（OpenAI 兼容中转）。协议不通（404/405）换另一个再试一次；出错直接报给运营，不假装有回答。"""
+    protocol = config.LLM_PROTOCOL if config.LLM_PROTOCOL in LLM_PROTOCOLS else "responses"
+    problems: list[str] = []
+    for name in (protocol, *[p for p in LLM_PROTOCOLS if p != protocol]):
+        url, body = _llm_request(messages, name)
+        try:
+            r = httpx.post(url, headers={"Authorization": f"Bearer {config.LLM_API_KEY}"}, json=body, timeout=60)
+        except httpx.HTTPError as e:
+            problems.append(f"{name} 协议：{e}")
+            continue
+        if r.status_code in (404, 405):
+            problems.append(f"{name} 协议：{url} 返回 {r.status_code}")
+            continue
+        if r.status_code != 200:
+            raise HTTPException(502, f"模型接口返回 {r.status_code}：{r.text[:200]}")
+        return _llm_text(name, r.json())
+    raise HTTPException(502, f"模型接口两种协议都调不通（{'；'.join(problems)}）")
 
 
 def answer(db: Session, version: AgentVersion, question: str) -> dict:

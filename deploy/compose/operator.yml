@@ -19,7 +19,11 @@ services:
       HUB_URL: http://app:8100
       HUB_TOKEN: ${SERVICE_TOKEN}
       HUB_COMMUNITY: ${OPERATOR_COMMUNITY:-澍园小区}
-      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      # 推理模型：OpenAI 兼容中转，和中台读同一套 AI_*（见 .env.example）
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_PROTOCOL: ${AI_PROTOCOL:-responses}
     volumes:
       - operator-data:/data
 

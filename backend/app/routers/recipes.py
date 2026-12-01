@@ -135,7 +135,7 @@ class ScanIn(BaseModel):
 @router.post("/fridge/scan")
 def scan_fridge(body: ScanIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     """认冰箱照片里的食材（十几秒），返回给居民勾选；不直接加进冰箱，照片认完就删。"""
-    if not config.DASHSCOPE_API_KEY:
+    if not (config.AI_API_KEY or config.DASHSCOPE_API_KEY):
         raise HTTPException(503, "识别服务还没开通，请手动加")
     with new_http() as http:
         items = recipes_service.scan_fridge(http, db, me, body.file_id)
