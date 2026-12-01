@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, tokenStore } from '../../../api/client';
 import { Button, Emoji, NavBar, Pill } from '../../../components';
+import { FAMILY_CARE_PATH } from '../../elder/careApi';
 import { getResident } from '../api';
 import {
   acceptInvite,
@@ -193,6 +194,9 @@ export default function Family() {
               <Emoji e="👨‍👩‍👧" size={28} tile={52} color="#3370ff" />
               <h2>{loaded.name}</h2>
               <p>{loaded.address} · 已核验住户</p>
+              <Link className="bd-account-link" to={FAMILY_CARE_PATH}>
+                打开家庭守护
+              </Link>
             </header>
             <form
               className="bd-card bd-family-card"

@@ -1,5 +1,5 @@
 import { ArrowRight, ClipboardList, HeartHandshake, ShieldCheck } from 'lucide-react';
-import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from 'react';
+import { type FormEvent, type ReactNode, useCallback, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '../../../api/client';
 import { Button, Empty, ErrorState, NavBar, Sk, Skeleton } from '../../../components';
@@ -18,7 +18,7 @@ import {
   reportCareCheckin,
   setCareScope,
 } from '../careApi';
-import '../care.css';
+import { useCareLoad } from '../useCareLoad';
 
 const LIVE_MS = 5_000;
 const NOTE_MAX = 120;
@@ -26,58 +26,6 @@ const scopes: [CareScope, string][] = [
   ['view_checkin', '查看我的报平安记录'],
   ['request_visit', '联系不上我时请物业核实'],
 ];
-
-function useCareLoad<T>(load: (signal: AbortSignal) => Promise<T>, interval = 0) {
-  const [data, setData] = useState<T>();
-  const [error, setError] = useState('');
-  const [revision, setRevision] = useState(0);
-  const reload = () => setRevision((value) => value + 1);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: revision is the explicit reload trigger.
-  useEffect(() => {
-    let controller: AbortController | undefined;
-    let timeout: number | undefined;
-    function revalidate() {
-      if (controller) return;
-      const active = new AbortController();
-      controller = active;
-      timeout = window.setTimeout(() => {
-        active.abort();
-        setData(undefined);
-        setError('网络连接超时，请稍后重试');
-      }, 20_000);
-      void load(active.signal)
-        .then(
-          (result) => {
-            if (active.signal.aborted) return;
-            setData(result);
-            setError('');
-          },
-          (reason: Error) => {
-            if (active.signal.aborted) return;
-            setData(undefined);
-            setError(reason.message);
-          },
-        )
-        .finally(() => {
-          window.clearTimeout(timeout);
-          controller = undefined;
-        });
-    }
-    const refreshVisible = () => {
-      if (document.visibilityState === 'visible') revalidate();
-    };
-    revalidate();
-    const timer = interval ? window.setInterval(refreshVisible, interval) : undefined;
-    document.addEventListener('visibilitychange', refreshVisible);
-    return () => {
-      controller?.abort();
-      window.clearTimeout(timeout);
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', refreshVisible);
-    };
-  }, [load, interval, revision]);
-  return { data, error, reload, setData };
-}
 
 function CareFrame({ title, children }: { title: string; children: ReactNode }) {
   return (

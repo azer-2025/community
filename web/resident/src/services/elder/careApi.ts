@@ -2,6 +2,7 @@ import { api } from '../../api/client';
 
 const API = '/api/family-care';
 export const CARE_PATH = '/s/elder/care';
+export const FAMILY_CARE_PATH = '/s/elder/family';
 
 export interface CareCheckin {
   state: 'reported' | 'pending' | 'empty' | 'stale';

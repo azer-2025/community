@@ -311,6 +311,7 @@
 ### 家人邀请与确认
 
 - `GET /api/resident/family` 返回当前居民的有效关系及发出的待确认邀请。
+- 家属首页通过 `GET /api/resident/family/checkins` 读取当前仍有效且已获授权的报平安摘要。按北京时间判定今天。旧记录只有日期时，只返回日期。
 - `POST /api/resident/family/invitations` 接收受邀者的 `phone` 和可选的 `share_checkin`。发起人手动转发邀请链接，受邀人须在 7 天内使用登记的手机号登录并确认。
 - 受邀人通过 `GET /api/resident/family/invitations/{invitation}` 查看邀请，使用同一路径的 `/accept` POST 确认。确认后可通过 `/checkin` GET 读取发起人主动共享的最近一次报平安时间。
 - 在邀请详情路径发送 DELETE 可以撤回或解除。已确认的关系可由任一方解除，旧链接立即失效。住户身份以当前台账为准。

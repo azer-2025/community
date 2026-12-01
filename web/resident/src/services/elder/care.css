@@ -130,3 +130,26 @@
 .eg-care-feedback:empty {
   display: none;
 }
+
+.eg-checkin-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.eg-checkin-header h2,
+.eg-checkin-card h3 {
+  margin: 0;
+  font-size: var(--fs-h1);
+  overflow-wrap: anywhere;
+}
+
+.eg-checkin-header .r-btn {
+  flex-shrink: 0;
+  min-height: 44px;
+}
+
+.eg-checkin-card {
+  line-height: 1.5;
+}

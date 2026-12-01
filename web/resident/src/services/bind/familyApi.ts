@@ -19,6 +19,17 @@ export interface FamilyData {
 
 export const getFamily = (signal: AbortSignal) => api<FamilyData>(ROOT, { signal, cache: 'no-store' });
 
+export interface FamilyCheckin {
+  id: string;
+  name: string;
+  reported_today: boolean;
+  last_checkin_at: string | null;
+  last_checkin_day: string | null;
+}
+
+export const getFamilyCheckins = (signal: AbortSignal) =>
+  api<{ items: FamilyCheckin[] }>(`${ROOT}/checkins`, { signal, cache: 'no-store' });
+
 export const inviteFamily = (phone: string, share_checkin: boolean) =>
   api<Invitation>(`${ROOT}/invitations`, { method: 'POST', json: { phone, share_checkin } });
 

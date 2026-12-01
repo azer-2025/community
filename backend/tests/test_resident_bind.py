@@ -2,7 +2,7 @@
 身份 MCP 用的内部接口（get_current_resident、list_my_houses、没绑定返回 not_bound）。验证码开发模式下由接口直接返回。"""
 
 import itertools
-from datetime import timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -16,8 +16,10 @@ from app.models.houses import Building, House, Resident
 from app.models.phone_code import PhoneCode
 from app.models.resident import ResidentBindFail
 from app.models.resident_family import FamilyInvitation
+from app.routers import resident_family
 from app.rules import resident as rules
 from app.security import create_resident_token
+from app.services import eldercare
 from app.timeutil import utcnow
 
 PHONES = (f"1360000{n:04d}" for n in itertools.count(1))
@@ -328,3 +330,66 @@ def test_family_rejects_an_expired_or_incompatible_invitation(c, ledger):
         db.commit()
     assert c.get(f"{endpoint}/{new['id']}", headers=family_auth).status_code == 404
     assert c.get("/api/resident/family", headers=family_auth).json()["items"] == []
+
+
+def test_family_home_reads_only_current_grants_and_uses_beijing_day(c, ledger, monkeypatch):
+    # 北京时间刚过午夜，UTC 日期仍是前一天。
+    now = datetime(2026, 12, 1, 16, 5, tzinfo=UTC).replace(tzinfo=None)
+    monkeypatch.setattr(resident_family, "utcnow", lambda: now)
+    monkeypatch.setattr(eldercare, "utcnow", lambda: now)
+    owner = bind(c, ledger).json()
+    owner_auth = auth_for(owner)
+    family_auth = auth_for(bind(c, ledger, name="孙绑定", phone=ledger["family"]).json())
+    home = "/api/resident/family/checkins"
+    invitations = "/api/resident/family/invitations"
+    with SessionLocal() as db:
+        elder = Elder(
+            resident_id=owner["resident"]["id"],
+            house_id=owner["resident"]["house"]["id"],
+            name=owner["resident"]["name"],
+            age=70,
+            consent_at=now - timedelta(days=1),
+        )
+        db.add(elder)
+        db.commit()
+        elder_id = elder.id
+
+    def invite(share: bool) -> str:
+        r = c.post(invitations, headers=owner_auth, json={"phone": ledger["family"], "share_checkin": share})
+        assert r.status_code == 200
+        return r.json()["id"]
+
+    assert c.get(home).status_code == 401
+    no_share = invite(False)
+    assert c.post(f"{invitations}/{no_share}/accept", headers=family_auth).status_code == 200
+    assert c.get(home, headers=family_auth).json() == {"items": []}
+    assert c.delete(f"{invitations}/{no_share}", headers=owner_auth).status_code == 204
+
+    shared = invite(True)
+    assert c.get(home, headers=family_auth).json() == {"items": []}
+    assert c.post(f"{invitations}/{shared}/accept", headers=family_auth).status_code == 200
+    assert c.get(home, headers=owner_auth).json() == {"items": []}
+    r = c.get(home, headers=family_auth)
+    assert r.headers["Cache-Control"] == "private, no-store"
+    expected = {"id": shared, "name": owner["resident"]["name"], "reported_today": False}
+    assert r.json()["items"] == [{**expected, "last_checkin_at": None, "last_checkin_day": None}]
+
+    with SessionLocal() as db:
+        db.get(Elder, elder_id).last_checkin = date(2026, 12, 1)
+        db.commit()
+    assert c.get(home, headers=family_auth).json()["items"] == [
+        {**expected, "last_checkin_at": None, "last_checkin_day": "2026-12-01"}
+    ]
+    assert c.post("/api/eldercare/checkin", headers=owner_auth).status_code == 200
+    assert c.get(home, headers=family_auth).json()["items"] == [
+        {
+            **expected,
+            "reported_today": True,
+            "last_checkin_at": "2026-12-01T16:05:00Z",
+            "last_checkin_day": "2026-12-02",
+        }
+    ]
+
+    assert c.delete(f"{invitations}/{shared}", headers=owner_auth).status_code == 204
+    assert c.get(home, headers=family_auth).json() == {"items": []}
+    assert c.get(f"{invitations}/{shared}/checkin", headers=family_auth).status_code == 404

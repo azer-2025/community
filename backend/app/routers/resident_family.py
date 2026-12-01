@@ -14,7 +14,7 @@ from ..models.houses import Resident
 from ..models.resident_family import FamilyInvitation
 from ..services import eldercare, household
 from ..services.resident import masked
-from ..timeutil import iso, utcnow
+from ..timeutil import cn_date, iso, utcnow
 from .resident import CodeIn, phone_ok
 
 INVALID = "邀请已失效，或不属于当前账号"
@@ -38,6 +38,16 @@ def bound_as(resident: Resident | None, phone: str, house: int | None) -> bool:
 
 def compatible(inviter: Resident, member: Resident) -> bool:
     return inviter.house_id != member.house_id or household.group_of(inviter) == household.group_of(member)
+
+
+def accepted_by(invite: FamilyInvitation, member: Resident) -> bool:
+    return invite.member_id == member.id and bound_as(member, invite.invitee_phone, invite.member_house)
+
+
+def can_view_invite(invite: FamilyInvitation, inviter: Resident | None, member: Resident) -> bool:
+    return bool(
+        inviter and bound_as(inviter, invite.inviter_phone, invite.inviter_house) and compatible(inviter, member)
+    )
 
 
 def own_elder(db: Session, me: Resident) -> Elder | None:
@@ -84,6 +94,46 @@ def family(me: Resident = Depends(current_resident), db: Session = Depends(get_d
         ):
             items.append(invite_out(invite, inviter, member, me))
     return {"can_share_checkin": own_elder(db, me) is not None, "items": items}
+
+
+@router.get("/checkins")
+def family_checkins(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    rows = db.execute(
+        select(FamilyInvitation, Resident, Elder)
+        .select_from(FamilyInvitation)
+        .join(Resident, Resident.id == FamilyInvitation.inviter_id)
+        .join(Elder, (Elder.resident_id == Resident.id) & (Elder.house_id == Resident.house_id))
+        .where(
+            FamilyInvitation.member_id == me.id,
+            FamilyInvitation.share_checkin,
+            FamilyInvitation.revoked_at.is_(None),
+        )
+        .order_by(FamilyInvitation.expires_at.desc(), FamilyInvitation.id)
+    )
+    now = utcnow()
+    today = cn_date(now)
+    items = []
+    for invite, inviter, elder in rows:
+        if not (can_view_invite(invite, inviter, me) and accepted_by(invite, me)):
+            continue
+        at = elder.last_checkin_at
+        if at is not None and at > now:
+            at = None
+        day = elder.last_checkin or (cn_date(at) if at is not None else None)
+        if day is not None and day > today:
+            day = None
+        if at is not None and cn_date(at) != day:
+            at = None
+        items.append(
+            {
+                "id": invite.id,
+                "name": inviter.name,
+                "reported_today": day == today,
+                "last_checkin_at": iso(at),
+                "last_checkin_day": day.isoformat() if day is not None else None,
+            }
+        )
+    return {"items": items}
 
 
 @router.post("/invitations")
@@ -136,9 +186,9 @@ def for_invitee(db: Session, invitation: UUID, me: Resident) -> tuple[FamilyInvi
     if invite is None or invite.revoked_at is not None or invite.invitee_phone != me.phone:
         raise HTTPException(404, INVALID)
     inviter = db.get(Resident, invite.inviter_id)
-    if not bound_as(inviter, invite.inviter_phone, invite.inviter_house) or not compatible(inviter, me):
+    if not can_view_invite(invite, inviter, me):
         raise HTTPException(404, INVALID)
-    if pending(invite) or (invite.member_id == me.id and bound_as(me, invite.invitee_phone, invite.member_house)):
+    if pending(invite) or accepted_by(invite, me):
         return invite, inviter
     raise HTTPException(404, INVALID)
 
