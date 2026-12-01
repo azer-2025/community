@@ -11,6 +11,7 @@
 from collections.abc import Iterable
 
 import httpx
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import config
@@ -207,3 +208,15 @@ def send(
         out.append(_record(db, **common, **fields))
     db.flush()
     return out
+
+
+def sent_to(db: Session, biz: str, **who) -> list[NotifyMessage]:
+    """某功能发给某人的全部记录（测试、后台排查用）：sent_to(db, "medication", resident_id=3)。"""
+    q = select(NotifyMessage).where(NotifyMessage.biz == biz)
+    if "resident_id" in who:
+        q = q.where(NotifyMessage.target == "resident", NotifyMessage.target_id == who["resident_id"])
+    if "staff_id" in who:
+        q = q.where(NotifyMessage.target == "staff", NotifyMessage.target_id == who["staff_id"])
+    if "phone" in who:
+        q = q.where(NotifyMessage.phone == who["phone"])
+    return list(db.scalars(q.order_by(NotifyMessage.id)))

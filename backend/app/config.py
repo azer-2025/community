@@ -99,6 +99,11 @@ AIGC_PRODUCER = os.getenv("AIGC_PRODUCER", "汉阳澍数字社区")
 # 支付（A2-45～A2-47）：一期只有模拟支付（只在 DEV_MODE=1 时能用）；微信支付商户号下来后接 wechat 渠道（A2-48）
 PAYMENT_CHANNEL = os.getenv("PAYMENT_CHANNEL", "mock")
 
+# 营销 AI 配图的模式（D-237）：product 只出商品图、scene 只出场景图、auto 先试商品图不行退场景图。
+# 取值见 rules/marketing.py 的 IMAGE_MODES，写错按 auto 处理。
+MARKETING_IMAGE_MODE = os.getenv("MARKETING_IMAGE_MODE", "auto")
+
+
 # 消息通知的真发通道（A3-25、A3-28、A3-29）：短信、语音外呼走阿里云短信，公众号模板消息走居民端授权那个服务号。
 # 相关配置为空时**不假装发出**，仍记「只记录没发出」，原因写清缺什么（docs/notify-providers.md）。
 # 阿里云短信和语音共用同一组 AccessKey（建议单独给一个 RAM 子账号，只授 dysmsapi 的 SendSms、SingleCallByTts）。
