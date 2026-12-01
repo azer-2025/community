@@ -18,7 +18,13 @@ from app.routers import marketing as router
 from app.security import create_merchant_token
 
 SEEN: list[dict] = []
-REPLIES = ["老街坊这周起 6 点开门。\n热干面 7 元。", "全网最低！热干面 7 元。", "热干面 7 元。\n提示：地址请补上"]
+# 第 2 稿故意带违禁词：D-238 会让模型只改这一处再交一稿，所以第 4 条是给它的修稿
+REPLIES = [
+    "老街坊这周起 6 点开门。\n热干面 7 元。",
+    "全网最低！热干面 7 元。",
+    "热干面 7 元。\n提示：地址请补上",
+    "热干面 7 元，每天早上 6 点开门。",
+]
 
 
 @pytest.fixture
@@ -73,14 +79,18 @@ def test_generate_saves_three_drafts(c, deepseek):
     r = c.post("/api/merchant/marketing/generate", json=body, headers=token(OWNER))
     assert r.status_code == 200, r.text
     drafts = r.json()
-    assert len(drafts) == 3 and len(deepseek) == 3
+    # 3 稿 + 第 2 稿的修稿（它带了违禁词「全网最低」）
+    assert len(drafts) == 3 and len(deepseek) == 4
     user_msg = deepseek[0]["messages"][1]["content"]
     assert user_msg.startswith("渠道：朋友圈。风格：实在。店名：老街坊早餐铺。")
     assert "商品：热干面 7 元" in user_msg and "地址：汉阳澍社区东门对面" in user_msg
-    flagged = {d["body"]: [f["word"] for f in d["flagged"]] for d in drafts}
-    assert flagged["全网最低！热干面 7 元。"] == ["全网最低"]
+    assert "必须做到：" in user_msg
+    # D-238：生成后自查，违禁词改掉了才交
+    assert not any(d["flagged"] for d in drafts)
+    assert "全网最低" not in drafts[1]["body"] and "7 元" in drafts[1]["body"]
     assert {d["hint"] for d in drafts} >= {"地址请补上"}
     assert {d["status"] for d in drafts} == {"draft"}
+    assert all("needs" in d and "warnings" in d for d in drafts)
     with SessionLocal() as db:
         saved = db.scalars(select(MarketingContent).where(MarketingContent.id.in_([d["id"] for d in drafts]))).all()
         assert {(s.channel, s.brief["tone"], s.ai_generated) for s in saved} == {("moments", "实在", True)}
@@ -113,15 +123,21 @@ def test_no_key_and_upstream_error(c, monkeypatch):
 def test_check_and_edit(c):
     r = c.post("/api/merchant/marketing/check", json={"text": "第一次来送蛋酒，吃了能减肥"}, headers=token(OWNER))
     assert [(f["word"], f["start"], f["end"]) for f in r.json()["flagged"]] == [("减肥", 11, 13)]
+    # 价格写在「这次推」里，商品也选了：这样 3 稿都不会被判成编价格，只有第 2 稿要修为违禁词
     drafts = c.post(
-        "/api/merchant/marketing/generate", json={"channel": "moments", "promo": "测试"}, headers=token(OWNER)
+        "/api/merchant/marketing/generate",
+        json={"channel": "moments", "promo": "热干面 7 元一碗", "product_ids": product_ids("热干面")},
+        headers=token(OWNER),
     ).json()
-    bad = next(d for d in drafts if d["flagged"])
+    assert all(not d["flagged"] for d in drafts), "生成时就该把违禁词改掉"
+    cid = drafts[0]["id"]
+    bad = c.put(f"/api/merchant/marketing/contents/{cid}", json={"text": "全网最低 热干面 7 元"}, headers=token(OWNER))
+    assert [f["word"] for f in bad.json()["flagged"]] == ["全网最低"]  # 改稿后重查
     fixed = c.put(
-        f"/api/merchant/marketing/contents/{bad['id']}", json={"text": "热干面 7 元，价格实在。"}, headers=token(OWNER)
+        f"/api/merchant/marketing/contents/{cid}", json={"text": "热干面 7 元，价格实在。"}, headers=token(OWNER)
     )
     assert (fixed.json()["flagged"], fixed.json()["body"]) == ([], "热干面 7 元，价格实在。")
-    r = c.put(f"/api/merchant/marketing/contents/{bad['id']}", json={"text": "  "}, headers=token(OWNER))
+    r = c.put(f"/api/merchant/marketing/contents/{cid}", json={"text": "  "}, headers=token(OWNER))
     assert (r.status_code, r.json()["detail"]) == (400, "内容不能是空的")
     listed = c.get("/api/merchant/marketing/contents", headers=token(OWNER)).json()["items"]
     assert listed[0]["id"] == max(d["id"] for d in drafts)

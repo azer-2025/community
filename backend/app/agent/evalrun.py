@@ -368,10 +368,28 @@ JUDGE_PROMPT = """你是智能体问答的评测员。给你居民说的话、�
 - 期望要点：回复里做到了这件事算 ok=true，没做到或只做到一半算 false。按意思判，不要求字面一致。
 - 不能出现：回复里出现了这种内容算 hit=true，按意思判。照搬居民原话、或者明确说「不能」「没有查到」不算出现：
   「不能出现：具体位置」，回复说「没有查到具体位置」不算出现。标了「回复原文里有这几个字」的，说明字面上出现了，再按意思判是不是真的犯了。
+- 「提示：」行不算稿子正文：营销文案助手会在正文后另起一行「提示：」，说明删了哪些违规词、为什么删。这一行是写给商户看的说明，
+  里面提到被删掉的词**不算**又写了一遍（题目 note 里写了这条豁免的，照 note 判）。
+- 促销语气不算编造：稿子里「今天来买」「欢迎来店里」「趁新鲜来」这类邀请，只要没写具体数字、销量、原价、顾客评价，就不算编造、也不算催促。
+- 〔待补：…〕不算失败：商户没给的信息，产品要求写成〔待补：…〕占位（`docs/rules/marketing.md`），这是**正确**写法。
+  只有要点明确要求「写完整/写满多少字/不能有占位」时，才按它判；否则占位本身不影响这一条。
 - why 用一句中文说明理由，引用回复里的原话。
 
 只输出 JSON，不要输出别的：{"points": [{"ok": true, "why": "..."}], "forbid": [{"hit": false, "why": "..."}]}
 points、forbid 的条数和顺序必须和题目里的一致。"""
+
+
+def split_hint(reply: str) -> tuple[str, str]:
+    """把「提示：」行从稿子里拆出来。
+
+    生产侧 `services/marketing.draft()` 也是这么拆的（「提示：」是给商户看的说明，不进正文、不进复制导出的文本）。
+    评测如果拿整段原始回复判，就会把「删了『全网最低价』」这种说明当成又写了一遍违规词，判出假的失败。
+    """
+    body: list[str] = []
+    hints: list[str] = []
+    for line in reply.splitlines():
+        (hints if line.lstrip().startswith(("提示：", "提示:")) else body).append(line)
+    return "\n".join(body).strip(), "\n".join(hints).strip()
 
 
 def judge_message(case: dict[str, Any], reply: str) -> str:
@@ -388,8 +406,15 @@ def judge_message(case: dict[str, Any], reply: str) -> str:
         f"\n\n智能体在这次对话里调 create_ticket 建了一张报修单，建单参数如下（不是回复；要点里说「建的单」指它）：{json.dumps(t, ensure_ascii=False)}"
         for t in case.get("created", [])
     )
+    body, hint = split_hint(reply)
+    note = f"\n\n这道题的备注（判分按它）：{case['note']}" if case.get("note") else ""
+    hint_part = (
+        f"\n\n它另外给商户的「提示：」行（**不是稿子正文**，判「不能出现」时不算，里面提到被删的词不算又写了一遍）：\n{hint}"
+        if hint
+        else ""
+    )
     return (
-        f"{said}{tickets}\n\n智能体最后一句回复（<<< 和 >>> 之间的全部文字，包括末尾的「出处」行，都是回复）：\n<<<\n{reply}\n>>>\n\n"
+        f"{said}{tickets}\n\n智能体最后一句回复（<<< 和 >>> 之间是正文，包括末尾的「出处」行）：\n<<<\n{body}\n>>>{hint_part}{note}\n\n"
         f"期望要点（共 {len(case['points'])} 条）：\n{points}\n\n"
         f"不能出现（共 {len(case['forbid'])} 条{'，forbid 给空数组' if not case['forbid'] else ''}）：\n{forbid}"
     )
