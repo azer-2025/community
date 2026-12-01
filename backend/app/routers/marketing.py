@@ -114,7 +114,7 @@ class BriefIn(BaseModel):
 
 @router.post("/brief-check")
 def brief_check(body: BriefIn, user: MerchantUser = Depends(owner), db: Session = Depends(get_db)):
-    """生成前先安检（D-238）：脱敏后的文本、会拦下来的违禁词、违规写法、还要填什么。
+    """生成前先安检（D-242）：脱敏后的文本、会拦下来的违禁词、违规写法、还要填什么。
 
     页面用它在商户一边填一边提示，不用等生成完才发现「这句不能写」。
     """

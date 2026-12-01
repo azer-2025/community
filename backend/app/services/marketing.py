@@ -133,7 +133,7 @@ def message(
 ) -> str:
     """拼给模型的用户消息，格式和评测集（agents/evals/marketing-copy.toml）一样。没有的项不写，模型会写〔待补：…〕。
 
-    D-238：商户填的「这次推」「卖点」先脱敏再拼（手机号、证件号不进模型），并把「正文里绝对不能出现」的词做成硬约束。
+    D-242：商户填的「这次推」「卖点」先脱敏再拼（手机号、证件号不进模型），并把「正文里绝对不能出现」的词做成硬约束。
     模型看不到敏感信息，就写不出来；看到负面清单，就不会照着抄。
     """
     screen = screen if screen is not None else scan_brief(brief.promo, brief.points, allow=allow)
@@ -335,7 +335,7 @@ def draft(text: str, channel: str = "moments") -> dict:
     return {"body": body, "hint": "；".join(hints), "flagged": check(body), **shape(channel, body)}
 
 
-# ---------- 输入脱敏与拦截（D-238） ----------
+# ---------- 输入脱敏与拦截（D-242） ----------
 
 
 def mask_sensitive(text: str, *, allow: set[str] | None = None) -> tuple[str, list[dict]]:
@@ -486,7 +486,7 @@ async def create_drafts(
 ) -> list[Draft]:
     """按要求写 n 稿存成草稿（不 commit）。「AI 营销」页一次 3 稿，AI 店长一次 1 稿（D-217）。
 
-    D-238：生成前先脱敏并把违禁词做成硬约束；生成后自查一遍（违禁词、编出来的价格电话、编出来的限量年限口碑），
+    D-242：生成前先脱敏并把违禁词做成硬约束；生成后自查一遍（违禁词、编出来的价格电话、编出来的限量年限口碑），
     有问题就让模型只改那几处再交一稿；改不好保留原稿并标红，不悄悄放过。
 
     模型出错转成 502「暂时不能用」，真实原因（连不上、余额不足、限流）记日志给运营方查；没配密钥 503。

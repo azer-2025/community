@@ -1314,7 +1314,7 @@ async def internal_marketing_draft(body: MarketingDraftIn, db: Session = Depends
     async with httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=10.0)) as http:
         [made] = await marketing.create_drafts(db, http, user, stores, products, brief, body.store_id, n=1)
     db.commit()
-    # 还缺什么（价格、时间、地址）一起交给 AI 店长，答复卡片上可以提示店长继续填（D-238）
+    # 还缺什么（价格、时间、地址）一起交给 AI 店长，答复卡片上可以提示店长继续填（D-242）
     return {"kind": "marketing", **content_out(made.content, made.hint, images=[]), "needs": made.needs}
 
 

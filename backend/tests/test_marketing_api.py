@@ -18,7 +18,7 @@ from app.routers import marketing as router
 from app.security import create_merchant_token
 
 SEEN: list[dict] = []
-# 第 2 稿故意带违禁词：D-238 会让模型只改这一处再交一稿，所以第 4 条是给它的修稿
+# 第 2 稿故意带违禁词：D-242 会让模型只改这一处再交一稿，所以第 4 条是给它的修稿
 REPLIES = [
     "老街坊这周起 6 点开门。\n热干面 7 元。",
     "全网最低！热干面 7 元。",
@@ -85,7 +85,7 @@ def test_generate_saves_three_drafts(c, deepseek):
     assert user_msg.startswith("渠道：朋友圈。风格：实在。店名：老街坊早餐铺。")
     assert "商品：热干面 7 元" in user_msg and "地址：汉阳澍社区东门对面" in user_msg
     assert "必须做到：" in user_msg
-    # D-238：生成后自查，违禁词改掉了才交
+    # D-242：生成后自查，违禁词改掉了才交
     assert not any(d["flagged"] for d in drafts)
     assert "全网最低" not in drafts[1]["body"] and "7 元" in drafts[1]["body"]
     assert {d["hint"] for d in drafts} >= {"地址请补上"}
