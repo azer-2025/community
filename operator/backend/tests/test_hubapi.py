@@ -1,8 +1,9 @@
 """开放接口（D-115）：中台带着居民编号来查服务、下单、操作自己的订单。"""
 
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 from app.config import OPEN_TOKEN
+from app.timeutil import iso, utcnow
 
 HUB = {"Authorization": f"Bearer {OPEN_TOKEN}"}
 COMMUNITY = "澍园小区"
@@ -13,15 +14,12 @@ def _available(client) -> dict:
     return next(i for i in items if i["available"])
 
 
-APPOINT = (
-    (datetime.now(UTC) + timedelta(days=1))
-    .replace(hour=2, minute=0, second=0, microsecond=0)
-    .strftime("%Y-%m-%dT%H:%M:%S")
-)  # 明天北京时间 10:00
+def _appointment() -> str:
+    return (utcnow() + timedelta(days=1)).replace(hour=2, minute=0, second=0, microsecond=0).isoformat()
 
 
 def _order(client, resident_id: int, service: str) -> dict:
-    at = APPOINT + "Z"
+    at = _appointment() + "Z"
     r = client.post(
         "/api/open/orders",
         headers=HUB,
@@ -49,7 +47,7 @@ def test_catalog_same_rule_as_create_order(client):
     items = client.get("/api/open/catalog", params={"community": COMMUNITY}, headers=HUB).json()["items"]
     assert any(i["available"] for i in items) and any(not i["available"] for i in items)
     off = next(i for i in items if not i["available"])
-    at = (datetime.now(UTC) + timedelta(hours=3)).isoformat()
+    at = iso(utcnow() + timedelta(hours=3))
     body = {"community": COMMUNITY, "service": off["service"], "resident_id": 1, "resident": "x", "appointment_at": at}
     r = client.post("/api/open/orders", headers=HUB, json=body)
     assert r.status_code == 400 and "下不了这个单" in r.json()["detail"]
@@ -58,7 +56,7 @@ def test_catalog_same_rule_as_create_order(client):
 
 def test_appointment_window(client):
     svc = _available(client)["service"]
-    soon = (datetime.now(UTC) + timedelta(minutes=5)).isoformat()
+    soon = iso(utcnow() + timedelta(minutes=5))
     body = {"community": COMMUNITY, "service": svc, "resident_id": 1, "resident": "x", "appointment_at": soon}
     r = client.post("/api/open/orders", headers=HUB, json=body)
     assert r.status_code == 400 and "30 分钟以后" in r.json()["detail"]
@@ -71,7 +69,7 @@ def test_resident_order_flow_shows_in_operator(client, operator):
     o = _order(client, rid, svc["service"])
     assert o["amount"] == svc["price"] and o["status"] in ("dispatched", "created")
     # 上门时间按居民选的时间点记，不因为换算丢秒
-    assert o["appointment_at"].startswith(APPOINT)
+    assert o["appointment_at"].startswith(_appointment())
     assert o["actions"] == (["cancel", "urge"] if o["status"] == "dispatched" else ["cancel"])
     assert "grade" not in o and "events" not in o  # 不给居民看运营口径的东西
 
