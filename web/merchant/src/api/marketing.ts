@@ -56,6 +56,10 @@ export interface Content {
   flagged: Flag[];
   /** 模型最后一行「提示：」，只在刚生成时有 */
   hint: string;
+  /** 还要商户继续填的（价格、时间、地址，或稿子里的〔待补〕），D-238 */
+  needs?: string[];
+  /** 可能是编的：商户没给过的限量、年限、口碑说法，D-238 */
+  warnings?: string[];
   brief: { tone?: string; promo?: string; points?: string };
   product_ids: number[];
   status: Status;
@@ -102,7 +106,13 @@ export const saveContent = (id: number, text: string) =>
 export const actContent = (id: number, action: Action) =>
   api<Content>(`${base}/contents/${id}/${action}`, { method: 'POST' });
 export const copyContent = (id: number) => api<Content>(`${base}/contents/${id}/copy`, { method: 'POST' });
-export const addImage = (id: number) => api<Content>(`${base}/contents/${id}/images`, { method: 'POST' });
+
+/** 配图返回的多了 image_kind（D-237）：product 画对了商品，scene 是两次没画对退成的场景图 */
+export interface ImageAdded extends Content {
+  image_kind: 'product' | 'scene';
+}
+
+export const addImage = (id: number) => api<ImageAdded>(`${base}/contents/${id}/images`, { method: 'POST' });
 export const removeImage = (id: number, fileId: number) =>
   api<Content>(`${base}/contents/${id}/images/${fileId}`, { method: 'DELETE' });
 export const pushContent = (id: number) => api<PushResult>(`${base}/contents/${id}/push`, { method: 'POST' });

@@ -54,20 +54,26 @@ def test_message_one_store():
     m, s = shop()
     products = [ShopProduct(name="洪湖莲藕", price_fen=990), ShopProduct(name="青菜", price_fen=200)]
     brief = Brief("moments", "实在", promo="周六周日两天", points="粉藕，适合煨汤")
-    assert message(m, s, products, brief) == (
+    msg = message(m, s, products, brief)
+    head = (
         "渠道：朋友圈。风格：实在。店名：鲜多多生鲜（东门店）。经营类别：生鲜。商品：洪湖莲藕 9.9 元、青菜 2 元。"
         "这次推：周六周日两天。卖点：粉藕，适合煨汤。地址：东门 3 号。营业时间：07:00–21:00。"
     )
+    assert msg.startswith(head)
+    # D-238：后面跟一段硬约束，模型不许编、不许写敏感信息
+    assert "必须做到：" in msg
+    assert "〔待补：…〕" in msg and "手机号" in msg
 
 
 def test_message_all_stores_and_missing():
     """全部门店用商户名、地址都列上；没填的卖点、没价格的商品不写，让模型写〔待补〕。"""
     m, s = shop(2)
     msg = message(m, s, [ShopProduct(name="砂糖橘", price_fen=None)], Brief("douyin"))
-    assert msg == (
+    head = (
         "渠道：抖音脚本。风格：亲切。店名：鲜多多生鲜。经营类别：生鲜。商品：砂糖橘。"
         "地址：东门 3 号；南门 1 号。营业时间：07:00–21:00。"
     )
+    assert msg.startswith(head) and "必须做到：" in msg
 
 
 def test_draft_splits_hint():

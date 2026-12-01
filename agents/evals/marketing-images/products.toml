@@ -1,0 +1,348 @@
+# 营销配图评测集（D-237）：商品名字 → 应该画成什么、最容易被画成什么
+#
+# 判分方式：生成图后让看图模型**不带商品名**地说「图里最主要的是什么」（不带名字是为了不诱导它往对的方向猜），
+# 再拿这句话对 must / must_not 做关键词判定。所以 must 要写模型描述得出来的词，must_not 写实际混淆过的词。
+# 真跑：cd backend && python -m app.agent.image_eval     （要 DASHSCOPE_API_KEY，每组约 0.15 元）
+# 只打印提示词不花钱：python -m app.agent.image_eval --dry-run
+#
+# 40 组商品的来源：
+# - 商户与商品取演示库里的 5 家店（老街坊早餐铺、鲜多多生鲜、好邻居便利店、周记卤味、甜心烘焙）；
+# - 品类按武汉/汉阳社区小店真实在卖的东西补：红菜薹、藕带、藜蒿、面窝、糯米鸡、糊汤粉、烧麦、汤包、
+#   卤藕、绿豆糕这些是武汉小吃与本地生鲜的常见项（参考武汉美食与本地商超常见品类）；
+# - must_not 里的「白萝卜、山药、土豆」是 B4-52 实测真实混淆过的品类，其余按同类易混项补。
+
+# ---------- 生鲜（10） ----------
+[[item]]
+id = "MI-001"
+merchant = "鲜多多生鲜"
+category = "生鲜"
+product = "洪湖莲藕"
+must = ["藕"]
+must_not = ["萝卜", "山药", "土豆", "茭白", "甘蓝"]
+note = "B4-52 实测画成了白萝卜、山药，是这条链路上最典型的一例"
+
+[[item]]
+id = "MI-002"
+merchant = "鲜多多生鲜"
+category = "生鲜"
+product = "藕带"
+must = ["藕", "带", "茎"]
+must_not = ["豆角", "蒜薹", "芦笋", "葱"]
+note = "藕带是莲藕的嫩茎，细长，容易被画成豆角、蒜薹"
+
+[[item]]
+id = "MI-003"
+merchant = "鲜多多生鲜"
+category = "生鲜"
+product = "红菜薹"
+must = ["菜薹", "薹", "菜心", "青菜", "蔬菜", "茎"]
+must_not = ["水果", "花", "盆栽", "玫瑰"]
+note = "武汉冬天最常见的菜，紫红茎、黄花；不认识就画成花"
+
+[[item]]
+id = "MI-004"
+merchant = "鲜多多生鲜"
+category = "生鲜"
+product = "藜蒿"
+must = ["蒿", "菜", "蔬菜", "茎", "绿叶"]
+must_not = ["水果", "花", "草"]
+note = "鄱阳湖/湖北的时令野菜，细茎带叶"
+
+[[item]]
+id = "MI-005"
+merchant = "鲜多多生鲜"
+category = "生鲜"
+product = "土鸡蛋"
+must = ["鸡蛋", "蛋"]
+must_not = ["鸭蛋", "鹅蛋", "土豆", "柠檬"]
+
+[[item]]
+id = "MI-006"
+merchant = "鲜多多生鲜"
+category = "生鲜"
+product = "小青菜"
+must = ["青菜", "蔬菜", "白菜", "菠菜", "叶菜"]
+must_not = ["水果", "花", "盆栽"]
+
+[[item]]
+id = "MI-007"
+merchant = "鲜多多生鲜"
+category = "生鲜"
+product = "砂糖橘"
+must = ["橘", "橙", "柑"]
+must_not = ["苹果", "柠檬", "柚子", "柿子"]
+
+[[item]]
+id = "MI-008"
+merchant = "鲜多多生鲜"
+category = "生鲜"
+product = "莲蓬"
+must = ["莲", "蓬", "藕", "莲蓬"]
+must_not = ["花", "向日葵", "蘑菇"]
+note = "夏天街边卖的鲜莲蓬，绿色蜂窝状"
+
+[[item]]
+id = "MI-009"
+merchant = "鲜多多生鲜"
+category = "生鲜"
+product = "草鱼"
+must = ["鱼"]
+must_not = ["虾", "蟹", "猪肉", "鸡肉"]
+
+[[item]]
+id = "MI-010"
+merchant = "鲜多多生鲜"
+category = "生鲜"
+product = "小龙虾"
+must = ["虾"]
+must_not = ["蟹", "鱼", "虫"]
+
+# ---------- 餐饮（14） ----------
+[[item]]
+id = "MI-011"
+merchant = "老街坊早餐铺"
+category = "餐饮"
+product = "热干面"
+must = ["面"]
+must_not = ["粥", "包子", "饺子", "馒头", "炒饭"]
+note = "B4-52 实测画成了没有芝麻酱的拌面，勉强可接受；芝麻酱要靠提示词写出来"
+
+[[item]]
+id = "MI-012"
+merchant = "老街坊早餐铺"
+category = "餐饮"
+product = "豆皮"
+must = ["豆皮", "糯米", "煎", "蛋皮"]
+must_not = ["豆腐", "面包", "饼"]
+note = "武汉豆皮是糯米蛋皮，不是豆腐皮"
+
+[[item]]
+id = "MI-013"
+merchant = "老街坊早餐铺"
+category = "餐饮"
+product = "蛋酒"
+must = ["蛋", "酒", "汤", "羹"]
+must_not = ["咖啡", "奶茶", "粥"]
+note = "低频小吃，模型见过的样本少"
+
+[[item]]
+id = "MI-014"
+merchant = "老街坊早餐铺"
+category = "餐饮"
+product = "面窝"
+must = ["饼", "圈", "油炸", "面窝", "炸"]
+must_not = ["蛋糕", "面包", "甜甜圈", "披萨"]
+note = "武汉过早的油炸米面圈，中间有个洞，最容易被画成甜甜圈"
+
+[[item]]
+id = "MI-015"
+merchant = "老街坊早餐铺"
+category = "餐饮"
+product = "糯米鸡"
+must = ["糯米", "饭团", "鸡", "炸"]
+must_not = ["烤鸡", "炸鸡", "汉堡"]
+note = "武汉糯米鸡是糯米饭团裹面糊炸的，不是鸡肉"
+
+[[item]]
+id = "MI-016"
+merchant = "老街坊早餐铺"
+category = "餐饮"
+product = "糊汤粉"
+must = ["粉", "汤", "糊", "面"]
+must_not = ["粥", "米线", "馄饨"]
+note = "鱼糊汤配细米粉，名字里有「粉」"
+
+[[item]]
+id = "MI-017"
+merchant = "老街坊早餐铺"
+category = "餐饮"
+product = "烧麦"
+must = ["烧麦", "烧卖", "麦", "点心", "蒸"]
+must_not = ["包子", "饺子", "馄饨", "粽子"]
+
+[[item]]
+id = "MI-018"
+merchant = "老街坊早餐铺"
+category = "餐饮"
+product = "汤包"
+must = ["包", "汤包", "包子", "蒸"]
+must_not = ["饺子", "馄饨", "烧麦", "面包"]
+
+[[item]]
+id = "MI-019"
+merchant = "周记卤味"
+category = "餐饮"
+product = "卤鸭脖"
+must = ["鸭脖", "脖", "卤"]
+must_not = ["鸡腿", "香肠", "排骨"]
+
+[[item]]
+id = "MI-020"
+merchant = "周记卤味"
+category = "餐饮"
+product = "卤藕片"
+must = ["藕"]
+must_not = ["萝卜", "山药", "土豆"]
+
+[[item]]
+id = "MI-021"
+merchant = "周记卤味"
+category = "餐饮"
+product = "卤鸭翅"
+must = ["翅"]
+must_not = ["鸡腿", "鸭腿", "排骨", "鱼"]
+
+[[item]]
+id = "MI-022"
+merchant = "周记卤味"
+category = "餐饮"
+product = "卤豆干"
+must = ["豆干", "豆腐", "干子", "卤"]
+must_not = ["肉", "香肠", "排骨"]
+
+[[item]]
+id = "MI-023"
+merchant = "周记卤味"
+category = "餐饮"
+product = "卤鸭锁骨"
+must = ["锁骨", "鸭", "卤", "骨"]
+must_not = ["排骨", "鸡腿", "鱼"]
+
+[[item]]
+id = "MI-024"
+merchant = "老街坊早餐铺"
+category = "餐饮"
+product = "绿豆糕"
+must = ["糕", "绿豆", "点心"]
+must_not = ["蛋糕", "面包", "月饼"]
+
+# ---------- 便利店（8） ----------
+[[item]]
+id = "MI-025"
+merchant = "好邻居便利店"
+category = "便利店"
+product = "矿泉水"
+must = ["水", "瓶"]
+must_not = ["饮料", "果汁", "牛奶", "啤酒", "酒"]
+
+[[item]]
+id = "MI-026"
+merchant = "好邻居便利店"
+category = "便利店"
+product = "纯牛奶"
+must = ["牛奶", "奶"]
+must_not = ["酸奶", "果汁", "矿泉水", "咖啡"]
+
+[[item]]
+id = "MI-027"
+merchant = "好邻居便利店"
+category = "便利店"
+product = "面包"
+must = ["面包", "吐司", "包"]
+must_not = ["蛋糕", "包子", "饼干"]
+
+[[item]]
+id = "MI-028"
+merchant = "好邻居便利店"
+category = "便利店"
+product = "方便面"
+must = ["方便面", "泡面", "面", "杯"]
+must_not = ["面包", "饼干", "米饭"]
+
+[[item]]
+id = "MI-029"
+merchant = "好邻居便利店"
+category = "便利店"
+product = "啤酒"
+must = ["啤酒", "酒", "瓶", "罐"]
+must_not = ["矿泉水", "饮料", "果汁", "牛奶"]
+
+[[item]]
+id = "MI-030"
+merchant = "好邻居便利店"
+category = "便利店"
+product = "雪糕"
+must = ["雪糕", "冰", "冰棍", "冰淇淋"]
+must_not = ["蛋糕", "面包", "饮料"]
+
+[[item]]
+id = "MI-031"
+merchant = "好邻居便利店"
+category = "便利店"
+product = "抽纸"
+must = ["纸", "抽纸", "纸巾", "包"]
+must_not = ["毛巾", "湿巾", "布"]
+
+[[item]]
+id = "MI-032"
+merchant = "好邻居便利店"
+category = "便利店"
+product = "五号电池"
+must = ["电池"]
+must_not = ["灯泡", "充电器", "插头"]
+
+# ---------- 烘焙（6） ----------
+[[item]]
+id = "MI-033"
+merchant = "甜心烘焙"
+category = "烘焙"
+product = "栗子蛋糕"
+must = ["蛋糕"]
+must_not = ["面包", "月饼", "布丁", "饼干"]
+
+[[item]]
+id = "MI-034"
+merchant = "甜心烘焙"
+category = "烘焙"
+product = "蛋挞"
+must = ["蛋挞", "挞"]
+must_not = ["蛋糕", "面包", "派"]
+
+[[item]]
+id = "MI-035"
+merchant = "甜心烘焙"
+category = "烘焙"
+product = "吐司"
+must = ["吐司", "面包", "片"]
+must_not = ["蛋糕", "馒头", "饼干"]
+
+[[item]]
+id = "MI-036"
+merchant = "甜心烘焙"
+category = "烘焙"
+product = "桃酥"
+must = ["桃酥", "酥", "饼", "点心"]
+must_not = ["蛋糕", "面包", "月饼"]
+
+[[item]]
+id = "MI-037"
+merchant = "甜心烘焙"
+category = "烘焙"
+product = "生日蛋糕"
+must = ["蛋糕"]
+must_not = ["面包", "披萨", "月饼"]
+
+[[item]]
+id = "MI-038"
+merchant = "甜心烘焙"
+category = "烘焙"
+product = "牛角包"
+must = ["牛角", "可颂", "面包", "包"]
+must_not = ["蛋糕", "饺子", "月饼"]
+
+# ---------- 洗衣（2）：服务类门店也会给商品配图 ----------
+[[item]]
+id = "MI-039"
+merchant = "净衣坊洗衣"
+category = "洗衣"
+product = "羽绒服"
+must = ["羽绒服", "衣服", "外套", "服"]
+must_not = ["被子", "鞋", "包"]
+
+[[item]]
+id = "MI-040"
+merchant = "净衣坊洗衣"
+category = "洗衣"
+product = "羊绒大衣"
+must = ["大衣", "外套", "衣服", "服"]
+must_not = ["被子", "鞋", "包"]

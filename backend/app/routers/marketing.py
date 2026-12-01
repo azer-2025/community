@@ -93,7 +93,48 @@ async def generate(body: GenerateIn, user: MerchantUser = Depends(owner), db: Se
     async with _client() as http:
         saved = await marketing.create_drafts(db, http, user, stores, products, brief, body.store_id)
     db.commit()
-    return [content_out(c, hint, images=[]) for c, hint in saved]
+    return [
+        {
+            **content_out(d.content, d.hint, images=[]),
+            "needs": d.needs,  # 还要商户继续填的（价格、时间、地址，或稿子里的〔待补〕）
+            "warnings": d.warnings,  # 可能是编的：商户没给过的限量、年限、口碑说法
+        }
+        for d in saved
+    ]
+
+
+class BriefIn(BaseModel):
+    channel: str
+    tone: str = "亲切"
+    promo: str = Field("", max_length=BRIEF_MAX)
+    points: str = Field("", max_length=BRIEF_MAX)
+    product_ids: list[int] = Field(default_factory=list)
+    store_id: int | None = None
+
+
+@router.post("/brief-check")
+def brief_check(body: BriefIn, user: MerchantUser = Depends(owner), db: Session = Depends(get_db)):
+    """生成前先安检（D-238）：脱敏后的文本、会拦下来的违禁词、违规写法、还要填什么。
+
+    页面用它在商户一边填一边提示，不用等生成完才发现「这句不能写」。
+    """
+    stores = user.merchant.stores
+    if body.store_id is not None:
+        stores = [s for s in stores if s.id == body.store_id] or stores
+    available = {p.id: p for p in _products(db, user)}
+    products = [available[i] for i in body.product_ids if i in available]
+    brief = marketing.Brief(body.channel, body.tone, body.promo.strip(), body.points.strip(), body.product_ids)
+    allow = {s.phone for s in stores if s.phone}
+    screen = marketing.scan_brief(brief.promo, brief.points, allow=allow)
+    return {
+        "promo": screen["promo"],
+        "points": screen["points"],
+        "banned": screen["banned"],
+        "intents": screen["intents"],
+        "sensitive": screen["sensitive"],
+        "needs": marketing.missing_fields(brief, products, stores),
+        "ok": not screen["banned"] and not screen["intents"] and not screen["sensitive"],
+    }
 
 
 class TextIn(BaseModel):
@@ -179,17 +220,20 @@ def copy(content_id: int, user: MerchantUser = Depends(owner), db: Session = Dep
 
 @router.post("/contents/{content_id}/images", status_code=201)
 def add_image(content_id: int, user: MerchantUser = Depends(owner), db: Session = Depends(get_db)):
-    """AI 配一张图（B4-52）：万相文生图，要十几秒。最多 3 张。"""
+    """AI 配一张图（B4-52、D-237）：生成后用看图模型验一遍，没画对就重来，最多 3 张。
+
+    返回的 `image_kind` 是 `product`（画的就是这个商品）或 `scene`（两次没画对，退成场景图）。
+    """
     c = _mine(db, user, content_id)
     products = [p for p in _products(db, user) if p.id in c.product_ids]
     try:
-        marketing.add_image(db, c, user.merchant, products)
+        _, kind = marketing.add_image(db, c, user.merchant, products)
     except AiError as e:
         # 商户看到的是「暂时不能用」；真实原因（没配密钥、额度、内容审核没过）记日志给运营方查
         logger.error("营销配图失败：%s", e)
         raise HTTPException(502, "配图暂时生成不了，请稍后再试") from e
     db.commit()
-    return _out(db, c)
+    return {**_out(db, c), "image_kind": kind}
 
 
 @router.delete("/contents/{content_id}/images/{file_id}")

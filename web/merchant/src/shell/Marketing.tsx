@@ -118,6 +118,9 @@ function Compose({ meta }: { meta: MarketingMeta }) {
       (d) => {
         setBusy(false);
         setDrafts(d);
+        // D-238：信息不全时提示继续填，而不是让模型自己编；稿子里的〔待补〕也一并提示
+        const needs = [...new Set(d.flatMap((x) => x.needs ?? []))];
+        if (needs.length) toast(`请继续填写：${needs.join('、')}`);
       },
       (e) => {
         setBusy(false);
@@ -390,8 +393,10 @@ function Draft({
     });
   const image = () =>
     run('image', async () => {
-      update(await addImage(c.id));
-      toast('配好了一张图');
+      const added = await addImage(c.id);
+      update(added);
+      // D-237：两次都没画对商品时会退成场景图，得告诉商户这张不是商品图，别当成实拍发出去
+      toast(added.image_kind === 'scene' ? '配好了一张场景图（这次没画成商品，可以再试一张）' : '配好了一张图');
     });
   const dropImage = (fileId: number) => run('image', async () => update(await removeImage(c.id, fileId)));
   const push = () =>
