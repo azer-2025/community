@@ -2,6 +2,8 @@
 
 测试服务器：39.103.58.134（D-011），代码目录 `/opt/hys-community`，后台 `http://39.103.58.134:8100`（端口以服务器 `.env` 的 `APP_PORT` 为准）。服务器密码、数据库密码、密钥都不写进仓库。
 
+**切换到正式环境（`DEV_MODE=0`）之前，先看 [docs/dev-mode-off-checklist.md](dev-mode-off-checklist.md)**：关掉演示模式会连锁影响启动校验、登录方式、数据来源和支付渠道，清单里按「起得来 → 登得进 → 看得见 → 能用」分阶段列出了要补的东西。
+
 ## 日常部署：合并到 main 后自动部署（A2-05）
 
 PR 合并到 `main` 后，GitHub Actions 的 `deploy` workflow（`.github/workflows/deploy.yml`）自动 SSH 到服务器部署，几分钟内测试环境就是新版本（实测：从 11-03 的版本一次更新到 b52e906，含重装依赖、首次起存储，共 158 秒；代码没变时 17 秒）。在 GitHub 的 Actions 页能看到每次部署的完整输出；部署失败这个 workflow 显示红叉。连着合并几个 PR 会排队依次部署。
@@ -30,6 +32,74 @@ ssh root@39.103.58.134 "bash /opt/hys-community/deploy/deploy.sh"   # 或在 Act
   先切到最新提交再执行脚本，跑的一定是新版本的 `deploy.sh`（脚本自己也分两段，手动跑时同样不会新旧混跑，见脚本开头注释）。
 - 服务器的 SSH 主机公钥写在 workflow 里（`HOST_KEY`），连错服务器会直接失败。服务器重装或换 IP 后要更新它和 `authorized_keys`。
 - 换密钥：本机 `ssh-keygen -t ed25519 -N "" -f deploy_key`，`gh secret set DEPLOY_SSH_KEY < deploy_key`，把服务器 `authorized_keys` 里那一行的公钥换成 `deploy_key.pub`，然后删掉本机的 `deploy_key`。
+
+## 部署到 `deploy-ai-shop` 演示分支时注意（D-235 钱链路实操记录）
+
+服务器 `/opt/hys-community` 默认停在 `deploy-ai-shop`，比 `main` 多 39 个提交（社区优选、社区治理、社区招聘、能人上传等）。把基于 `main` 的功能分支拉上去演示时：
+
+1. **不要直接 checkout 功能分支**，那会把 `deploy-ai-shop` 上那些演示功能全退掉。建临时分支合并：
+
+   ```bash
+   cd /opt/hys-community
+   git branch -f deploy-xxx-test HEAD && git checkout deploy-xxx-test
+   git merge --no-ff origin/b/xxx
+   ```
+
+2. **迁移版本号会撞车**。`deploy-ai-shop` 自己占用了 0057～0061（`opc_course`、`select`、`gov`、`career_community`、`opc_photos`），`main` 上的下一个号是 0057，两边必然重复。合并后把功能分支的迁移改成接在 `deploy-ai-shop` 链尾之后（这次是 `0057` → `0062`，`down_revision` 改成 `0061`），并同步改文件名。校验只留一个 head：
+
+   ```bash
+   cd backend && python3 -c "import ast,glob;revs={}
+   for p in glob.glob('migrations/versions/*.py'):
+       t=ast.parse(open(p,encoding='utf-8').read());r=d=None
+       for n in t.body:
+           if isinstance(n,ast.AnnAssign) and getattr(n.target,'id',None) in ('revision','down_revision'):
+               v=ast.literal_eval(n.value) if n.value else None
+               r,d=(v,d) if n.target.id=='revision' else (r,v)
+       if r: revs[r]=d
+   print(sorted(set(revs)-{d for d in revs.values() if d}))"
+   ```
+
+   仓库里的 `b/shop-money` 保持基于 `main` 的 `0057`（PR 用），只在部署分支上重编号，两边各自正确。
+
+3. **磁盘容易满**。服务器 40G 常年 90%+，构建前端（三个 `npm ci`）+ 拉 Python 基础镜像要 3～5G。构建前先清：
+
+   ```bash
+   docker container prune -f && docker image prune -a -f && docker builder prune -f
+   apt-get clean && journalctl --vacuum-size=64M
+   ```
+
+4. **Docker Hub 拉基础镜像可能卡死**（`python:3.12-slim` 某层停在 5MB/12MB 十几分钟不动，构建进程活着但缓存不涨）。变通：用服务器上已有的同版本镜像当基础，跳过下载：
+
+   ```bash
+   docker build --build-arg PYTHON_IMAGE=hys-community-app \
+     --build-arg NPM_REGISTRY=https://registry.npmmirror.com/ \
+     --build-arg PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple \
+     -t hys-community-app:new -f Dockerfile .
+   ```
+
+   **注意：不要拿 `hys-community-app:latest` 当基础镜像**。它自己带着上一版的 `/app/backend`，`COPY backend/ ./` 只是往上叠，**旧文件会留下来**——实测合并分支后容器一直起不来，报「多个迁移 head」（旧的 `0057_shop_money.py` 和新删掉的代码同时存在），而 `--no-cache`、`DOCKER_BUILDKIT=0`、清构建缓存都消不掉，因为文件就是继承来的。
+
+   正确做法二选一：
+
+   - **先拉官方镜像再构建**（网络恢复后推荐，验证过干净）：
+
+     ```bash
+     docker pull python:3.12-slim
+     docker build --build-arg PYTHON_IMAGE=python:3.12-slim \
+       --build-arg NPM_REGISTRY=https://registry.npmmirror.com/ \
+       --build-arg PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple \
+       --build-arg APT_MIRROR=http://mirrors.aliyun.com \
+       -t hys-community-app:new -f Dockerfile .
+     ```
+
+   - **非要用旧镜像当基础时**，构建完必须验证一遍：`docker run --rm --entrypoint sh <新镜像> -c 'ls /app/backend/migrations/versions/'`，确认里面没有本该删掉的文件。
+
+5. **部署前备份数据库**（迁移会改表结构）：
+
+   ```bash
+   docker exec hys-community-postgres-1 sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > /opt/hys-backup/hys-$(date +%Y%m%d-%H%M).sql
+   ```
+
 
 ## 首次部署（只做一次）
 

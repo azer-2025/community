@@ -20,6 +20,7 @@ import { Imports, Today } from './Analysis';
 import { countOf, fen, trend } from './board';
 import { useHome } from './home';
 import { LargeTitle } from './Layout';
+import { Onboarding } from './Onboarding';
 import { type BizItem, bizFor, initial, TONE, tone, useToast } from './ui';
 
 const TABS = [
@@ -157,6 +158,7 @@ export function Biz() {
           </div>
         </div>
         <Today />
+        <Onboarding />
         {menu && 'error' in menu && (
           <div className="dm-banner">
             功能清单没读出来：{menu.error}
