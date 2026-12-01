@@ -15,6 +15,7 @@ ENTERPRISE_TOKEN_TTL_HOURS = int(os.getenv("ENTERPRISE_TOKEN_TTL_HOURS", "168"))
 MERCHANT_TOKEN_TTL_HOURS = int(os.getenv("MERCHANT_TOKEN_TTL_HOURS", "168"))
 # 开发模式：启动时灌入演示数据，并开放 /api/dev/* 模拟接口（呼救、转人工）。生产环境必须关掉。
 DEV_MODE = os.getenv("DEV_MODE", "1") == "1"
+FAMILY_CARE_DEMO = os.getenv("FAMILY_CARE_DEMO", "0") == "1"
 JOBS_ENABLED = os.getenv("JOBS_ENABLED", "1") == "1"  # 定时任务线程（A4-25）；测试里关掉，直接调 jobs.run
 
 # 后台登录令牌的签名密钥。开发默认值是公开的，非开发模式下必须在 .env 里换掉（A1-28）。

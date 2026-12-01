@@ -27,6 +27,7 @@ class Elder(Base):
     health_consent: Mapped[bool] = mapped_column(Boolean, default=False)  # 健康信息单独同意
     # 以下是银发守护（A，D-138）用的：最近一次报平安的时间、未报平安第一段提醒的时间、外出暂停起止（北京日期）、设备心跳与电量
     last_checkin_at: Mapped[datetime | None] = mapped_column(DateTime)
+    last_checkin_source: Mapped[str] = mapped_column(String(24), default="", server_default="")
     checkin_reminded_at: Mapped[datetime | None] = mapped_column(DateTime)
     away_from: Mapped[date | None] = mapped_column(Date)
     away_to: Mapped[date | None] = mapped_column(Date)

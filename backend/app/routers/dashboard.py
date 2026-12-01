@@ -11,6 +11,7 @@ from ..models.audit import AuditLog
 from ..models.handoffs import Handoff
 from ..models.houses import House, Resident
 from ..models.tickets import Ticket
+from ..rules.family_care import DEMO_TICKET_SOURCE
 from ..rules.tickets import CATEGORIES, OPEN_STATUSES
 from ..serial.alerts import alert_out
 from ..serial.tickets import ticket_out
@@ -23,8 +24,10 @@ router = APIRouter(prefix="/api/dashboard", tags=["概览"], dependencies=[Depen
 def dashboard(db: Session = Depends(get_db)):
     now = utcnow()
     week_ago = now - timedelta(days=7)
-    open_tickets = db.scalars(select(Ticket).where(Ticket.status.in_(OPEN_STATUSES))).all()
-    week = db.scalars(select(Ticket).where(Ticket.created_at >= week_ago)).all()
+    open_tickets = db.scalars(
+        select(Ticket).where(Ticket.status.in_(OPEN_STATUSES), Ticket.source != DEMO_TICKET_SOURCE)
+    ).all()
+    week = db.scalars(select(Ticket).where(Ticket.created_at >= week_ago, Ticket.source != DEMO_TICKET_SOURCE)).all()
     finished = [t for t in week if t.finished_at]
     rated = [t.rating for t in week if t.rating]
     houses = db.scalar(select(func.count()).select_from(House)) or 0

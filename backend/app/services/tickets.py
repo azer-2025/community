@@ -58,6 +58,7 @@ def create_ticket(
     source: str,
     actor: str,
     at: datetime | None = None,
+    number: str | None = None,
 ) -> Ticket:
     if category not in CATEGORIES:
         raise HTTPException(400, f"报修分类只能是：{'、'.join(CATEGORIES)}，没有「{category}」")
@@ -66,7 +67,7 @@ def create_ticket(
         raise HTTPException(400, f"紧急度只能是：{choices}，没有「{urgency}」")
     at = at or utcnow()
     ticket = Ticket(
-        no=next_ticket_no(db, at),
+        no=number or next_ticket_no(db, at),
         house_id=house_id,
         resident_id=resident_id,
         category=category,

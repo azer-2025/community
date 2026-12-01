@@ -9,6 +9,7 @@ from ..models.houses import House, Resident
 from ..models.staff import Staff
 from ..models.tickets import Ticket, TicketEvent
 from ..models.workers import Worker
+from ..rules.family_care import DEMO_TICKET_SOURCE
 from ..rules.tickets import CATEGORIES, OPEN_STATUSES, TICKET_STATUS, TICKET_TRANSITIONS, URGENCY_LIMIT
 from ..serial.tickets import ticket_out
 from ..serial.workers import worker_out
@@ -73,7 +74,7 @@ class BatchAssignIn(BaseModel):
 
 def _get(db: Session, ticket_id: int) -> Ticket:
     ticket = db.get(Ticket, ticket_id)
-    if not ticket:
+    if not ticket or ticket.source == DEMO_TICKET_SOURCE:
         raise HTTPException(404, "工单不存在")
     return ticket
 
@@ -82,7 +83,9 @@ def _get_many(db: Session, ids: list[int]) -> list[Ticket]:
     """批量操作的工单，按传入顺序；有不存在的直接报错。"""
     if len(set(ids)) != len(ids):
         raise HTTPException(400, "工单重复选择")
-    found = {t.id: t for t in db.scalars(select(Ticket).where(Ticket.id.in_(ids))).all()}
+    found = {
+        t.id: t for t in db.scalars(select(Ticket).where(Ticket.id.in_(ids), Ticket.source != DEMO_TICKET_SOURCE)).all()
+    }
     missing = [i for i in ids if i not in found]
     if missing:
         raise HTTPException(404, f"工单不存在：{', '.join(map(str, missing))}")
@@ -129,7 +132,7 @@ def list_tickets(
     db: Session = Depends(get_db),
     _: Staff = Depends(readers),
 ):
-    stmt = select(Ticket)
+    stmt = select(Ticket).where(Ticket.source != DEMO_TICKET_SOURCE)
     if status == "open":
         stmt = stmt.where(Ticket.status.in_(OPEN_STATUSES))
     elif status:

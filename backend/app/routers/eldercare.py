@@ -21,6 +21,7 @@ from ..rules import eldercare as rules
 from ..security import create_resident_token
 from ..serial.eldercare import alert_brief, alert_detail, elder_status
 from ..services import eldercare as svc
+from ..services.family_care import eligible_resident
 from ..timeutil import cn_date, iso, utcnow
 
 router = APIRouter(prefix="/api/eldercare", tags=["AI 银发守护"])
@@ -43,6 +44,7 @@ def home(me: Resident = Depends(current_resident), db: Session = Depends(get_db)
         "me": _status(db, mine, me) if mine else None,
         "guarded": [_status(db, e, me) for e in svc.guarded(db, me)],
         "demo": DEV_MODE,
+        "family_care_demo": eligible_resident(me),
         "rules": {
             "escalate_seconds": int(rules.SOS_ESCALATE_AFTER.total_seconds()),
             "remind_minutes": int(rules.CHECKIN_REMIND_AFTER.total_seconds() // 60),

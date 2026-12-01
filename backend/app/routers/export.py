@@ -32,6 +32,7 @@ from ..models.staff import Staff
 from ..models.tickets import Ticket, TicketEvent
 from ..models.workers import Worker
 from ..rules.eldercare import ALERT_KIND, ALERT_STATUS
+from ..rules.family_care import DEMO_TICKET_SOURCE
 from ..rules.tickets import TICKET_STATUS, URGENCY
 from ..services.staff import log_operation
 from ..timeutil import CN, cn_day_start, cn_today, iso, utcnow
@@ -147,7 +148,10 @@ def _worker_stats(c: Ctx) -> dict[int, dict]:
         stats: dict[int, dict] = {}
         tickets = c.db.scalars(
             select(Ticket).where(
-                Ticket.worker_id.is_not(None), Ticket.created_at >= c.period.start, Ticket.created_at < c.period.end
+                Ticket.source != DEMO_TICKET_SOURCE,
+                Ticket.worker_id.is_not(None),
+                Ticket.created_at >= c.period.start,
+                Ticket.created_at < c.period.end,
             )
         ).all()
         for t in tickets:
@@ -251,7 +255,11 @@ DATASETS: list[Dataset] = [
             "评分",
             "评价内容",
         ],
-        lambda p: select(Ticket).where(Ticket.created_at >= p.start, Ticket.created_at < p.end).order_by(Ticket.id),
+        lambda p: (
+            select(Ticket)
+            .where(Ticket.created_at >= p.start, Ticket.created_at < p.end, Ticket.source != DEMO_TICKET_SOURCE)
+            .order_by(Ticket.id)
+        ),
         _ticket_row,
         personal=True,
     ),
@@ -264,6 +272,7 @@ DATASETS: list[Dataset] = [
         lambda p: (
             select(TicketEvent)
             .join(Ticket, TicketEvent.ticket_id == Ticket.id)
+            .where(Ticket.source != DEMO_TICKET_SOURCE)
             .where(TicketEvent.at >= p.start, TicketEvent.at < p.end)
             .order_by(TicketEvent.id)
         ),
@@ -466,7 +475,7 @@ def rows_of(db: Session, ds: Dataset, p: Period, mask: bool, limit: int | None =
 
 def metrics(db: Session, p: Period) -> list[dict]:
     in_range = lambda col: (col >= p.start, col < p.end)  # noqa: E731
-    tickets = db.scalars(select(Ticket).where(*in_range(Ticket.created_at))).all()
+    tickets = db.scalars(select(Ticket).where(*in_range(Ticket.created_at), Ticket.source != DEMO_TICKET_SOURCE)).all()
     done = [t for t in tickets if t.status == "done" and t.finished_at]
     rated = [t.rating for t in tickets if t.rating]
     overdue = [t for t in tickets if t.status != "closed" and (t.finished_at or utcnow()) > t.due_at]

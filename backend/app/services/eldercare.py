@@ -23,6 +23,7 @@ from ..models.houses import Resident
 from ..models.staff import Staff
 from ..models.tickets import Ticket
 from ..rules import eldercare as rules
+from ..rules.family_care import DEMO_STAFF
 from ..rules.notify import CHANNELS
 from ..timeutil import cn_date, cn_day_start, utcnow
 from . import jobs, notify
@@ -177,7 +178,7 @@ def _notify_elder(db: Session, elder: Elder, title: str, body: str, channels: tu
 
 
 def _notify_duty(db: Session, alert: Alert, title: str, body: str) -> int:
-    staff = db.scalars(select(Staff).where(Staff.role == "duty", Staff.active)).all()
+    staff = db.scalars(select(Staff).where(Staff.role == "duty", Staff.active, Staff.username != DEMO_STAFF)).all()
     for s in staff:
         notify.send(db, biz=BIZ, title=title, body=body, link="/alerts", channels=("app",), staff=s)
     return len(staff)
@@ -346,7 +347,7 @@ def checkin(db: Session, elder: Elder, how: str, now: datetime | None = None) ->
     """报平安：今天记为已报；今天已经生成的「未报平安」告警自动解除，告诉家属。"""
     now = now or utcnow()
     today = cn_date(now)
-    elder.last_checkin, elder.last_checkin_at = today, now
+    elder.last_checkin, elder.last_checkin_at, elder.last_checkin_source = today, now, how
     opened = db.scalars(
         select(Alert).where(
             Alert.elder_id == elder.id,

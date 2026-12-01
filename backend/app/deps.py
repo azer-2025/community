@@ -1,25 +1,37 @@
 import hmac
 from collections.abc import Callable
 
-from fastapi import Depends, Header, HTTPException
+from fastapi import Depends, Header, HTTPException, Request
 from sqlalchemy.orm import Session
 
+from . import config
 from .config import SERVICE_TOKEN
 from .db import get_db
 from .models.enterprise import Member
 from .models.houses import Resident
 from .models.staff import Staff
 from .rules.enterprise import ROLES
+from .rules.family_care import DEMO_STAFF
 from .security import read_enterprise_token, read_resident_token, read_token
 
 
-def current_staff(authorization: str = Header(default=""), db: Session = Depends(get_db)) -> Staff:
+def current_staff(request: Request, authorization: str = Header(default=""), db: Session = Depends(get_db)) -> Staff:
     """每次请求都查账号：停用了，或令牌签发后重置过密码、停用过（令牌版本对不上），都要重新登录。"""
     scheme, _, token = authorization.partition(" ")
     claims = read_token(token) if scheme.lower() == "bearer" and token else None
     staff = db.get(Staff, claims[0]) if claims else None
     if not staff or not staff.active or claims[1] != staff.token_version:
         raise HTTPException(401, "登录已失效，请重新登录")
+    if staff.username == DEMO_STAFF:
+        path = request.url.path.rstrip("/")
+        allowed = path in (
+            "/api/auth/me",
+            "/api/auth/password",
+            "/api/meta",
+            "/api/family-care/duty",
+        ) or path.startswith("/api/family-care/duty/visits/")
+        if not (config.DEV_MODE and config.FAMILY_CARE_DEMO and allowed):
+            raise HTTPException(403, "演练值班账号只能使用家庭守护演练值班台")
     return staff
 
 
