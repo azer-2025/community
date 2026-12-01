@@ -2,8 +2,8 @@
 
 没配通道时这三列留空，结果仍是「只记录没发出」，原因写在 reason 里（docs/notify-providers.md）。
 
-Revision ID: 0058
-Revises: 0057
+Revision ID: 0068
+Revises: 0067
 Create Date: 2026-11-30 14:50:00
 
 """
@@ -13,8 +13,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0058"
-down_revision: str | Sequence[str] | None = "0057"
+revision: str = "0068"
+down_revision: str | Sequence[str] | None = "0067"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
