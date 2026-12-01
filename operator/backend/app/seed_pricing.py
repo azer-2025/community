@@ -79,7 +79,14 @@ def seed_quota(db: Session, now: datetime) -> None:
     at(day(l0, 24, 3), lambda w: pricing.change_plan(db, accs["澍园小区"], "pro", "王晓", w))
     # 本月：锦绣花园预约下月降到基础版
     at(day(c0, 5, 2), lambda w: pricing.change_plan(db, accs["锦绣花园"], "basic", "李运营", w))
-    at(now - timedelta(hours=20), lambda w: pricing.remind(db, accs["汉阳老街社区"], "王晓", w))
+
+    def remind_if_due(w: datetime) -> None:
+        account = accs["汉阳老街社区"]
+        # 回放时刻可能已进入新账期，只有用量达到提醒条件才写演示记录。
+        if pricing.current(db, account, w).state in pricing.STATE_ACTION:
+            pricing.remind(db, account, "王晓", w)
+
+    at(now - timedelta(hours=20), remind_if_due)
 
     # 调价单：各环节都有，测算按当时的真实数据
     def change(t, kind, code, field, new, reason, planned: date, upto, by="王晓", note=""):
@@ -87,7 +94,9 @@ def seed_quota(db: Session, now: datetime) -> None:
         box = {}
 
         def mk(w):
-            box["c"] = pricing.propose(db, it, field, new, reason, planned, by, w)
+            old = pricing.values_at(it, w)[field]
+            first = pricing.earliest(kind, pricing.worse(field, old, new), w)
+            box["c"] = pricing.propose(db, it, field, new, reason, max(planned, first), by, w)
 
         at(t, mk)
         k = {"propose": 0, "measured": 1, "approve": 2, "notice": 3, "live": 3, "rejected": 3}[upto]
