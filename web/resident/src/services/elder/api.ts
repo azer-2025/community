@@ -68,6 +68,7 @@ export interface HomeData {
   me: ElderStatus | null;
   guarded: ElderStatus[];
   demo: boolean;
+  family_care_demo: boolean;
   rules: { escalate_seconds: number; remind_minutes: number; family_minutes: number; away_max_days: number };
 }
 

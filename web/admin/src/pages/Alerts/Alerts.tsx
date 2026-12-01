@@ -17,6 +17,7 @@ import {
 } from '../../components';
 import { ago, fmtClock, fmtTime } from '../../format';
 import { useSession } from '../../session';
+import CareDuty from './CareDuty';
 import './alerts.css';
 
 const STATUS_TONE: Record<string, 'red' | 'orange' | 'purple' | 'green'> = {
@@ -27,6 +28,11 @@ const STATUS_TONE: Record<string, 'red' | 'orange' | 'purple' | 'green'> = {
 };
 
 export default function Alerts() {
+  const { me } = useSession();
+  return me.username === 'care-demo-duty' ? <CareDuty /> : <LiveAlerts />;
+}
+
+function LiveAlerts() {
   const { meta } = useSession();
   const toast = useToast();
   const [scope, setScope] = useState<'active' | 'handled'>('active');

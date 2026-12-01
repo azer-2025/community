@@ -18,6 +18,8 @@ import {
   when,
 } from '../api';
 
+import { CARE_PATH } from '../careApi';
+
 const HOLD_MS = 2000;
 
 /** 一键呼救：按住 2 秒，圆环走满才发出；中途松手不算（防误触）。 */
@@ -346,6 +348,16 @@ export default function Home() {
       <NavBar title="银发守护" />
       <div className="r-scroll">
         <DemoBar onLeave={reload} />
+        {data?.family_care_demo && (
+          <Link to={CARE_PATH} className="eg-row big eg-care-entry">
+            <Emoji e="🤝" size={23} />
+            <span>
+              <strong>家庭守护</strong>
+              <small>报平安、家属授权和上门核实演练</small>
+            </span>
+            <ChevronRight size={18} />
+          </Link>
+        )}
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (

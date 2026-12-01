@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom';
 import './elder.css';
 import AlertDetail from './pages/AlertDetail';
 import Away from './pages/Away';
+import CareHome, { CareAccessPage, CareVisitPage } from './pages/Care';
 import ElderDetail from './pages/ElderDetail';
 import Home from './pages/Home';
 
@@ -10,6 +11,9 @@ export default function ElderRoutes() {
   return (
     <Routes>
       <Route index element={<Home />} />
+      <Route path="care" element={<CareHome />} />
+      <Route path="care/access" element={<CareAccessPage />} />
+      <Route path="care/visit/:id" element={<CareVisitPage />} />
       <Route path="elder/:id" element={<ElderDetail />} />
       <Route path="elder/:id/away" element={<Away />} />
       <Route path="alert/:id" element={<AlertDetail />} />

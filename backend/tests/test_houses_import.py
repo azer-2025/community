@@ -71,6 +71,7 @@ def test_template_downloads_as_xlsx(c, mgr):
 
 
 def test_errors_give_reasons_and_preview_writes_nothing(c, mgr):
+    before = counts("7栋")
     rows = [
         ["7栋", "1", "0101", 88, "甲", "13900000001", "业主"],  # 2 新房屋 + 业主
         ["7栋", "1单元", "0101", "", "乙", "139 0000 0002", ""],  # 3 单元写法、手机号空格都认；关系默认家属
@@ -108,7 +109,7 @@ def test_errors_give_reasons_and_preview_writes_nothing(c, mgr):
         "skipped": 1,
         "errors": 6,
     }
-    assert counts("7栋") == (0, 0)  # 预览不写库
+    assert counts("7栋") == before  # 预览不写库
 
 
 def test_confirm_writes_only_after_preview(c, mgr):

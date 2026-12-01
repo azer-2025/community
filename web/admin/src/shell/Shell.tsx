@@ -20,10 +20,12 @@ import './shell.css';
  */
 export default function Shell() {
   const { me, logout } = useSession();
-  const groups = NAV.map((g) => ({ ...g, items: g.items.filter((i) => allowed(i, me.role)) })).filter(
-    (g) => g.items.length,
-  );
-  const watchAlerts = me.role === 'admin' || me.role === 'duty' || me.role === 'manager';
+  const careDuty = me.username === 'care-demo-duty';
+  const groups = NAV.map((g) => ({
+    ...g,
+    items: g.items.filter((item) => (careDuty ? item.path === '/alerts' : allowed(item, me.role))),
+  })).filter((g) => g.items.length);
+  const watchAlerts = !careDuty && (me.role === 'admin' || me.role === 'duty' || me.role === 'manager');
   const watchHandoffs = me.role === 'admin' || me.role === 'cs';
   const { counts, incoming, offline, dismiss } = usePulse(watchAlerts, watchHandoffs);
   const navigate = useNavigate();
@@ -73,7 +75,7 @@ export default function Shell() {
           name={me.name}
           roleName={me.role_name}
           aiOpen={aiOpen}
-          onToggleAi={() => setAiOpen(!aiOpen)}
+          onToggleAi={careDuty ? undefined : () => setAiOpen(!aiOpen)}
           onChangePassword={() => setChanging(true)}
           onLogout={logout}
         />
@@ -92,7 +94,7 @@ export default function Shell() {
             </div>
           </main>
           <AiDrawer
-            open={aiOpen}
+            open={!careDuty && aiOpen}
             onClose={() => setAiOpen(false)}
             suggestions={suggestionsFor(groups.flatMap((g) => g.items))}
           />

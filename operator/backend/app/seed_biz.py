@@ -423,7 +423,7 @@ def seed_biz_if_empty(db: Session) -> None:
 
     # 1) 上个月 1 日起到昨天：每天按 DAILY 下单，整单回放到现在；入驻 / 证照事件按时间穿插
     last = money_last_period(now)
-    start, _ = period_range(last)
+    start, period_end = period_range(last)
     # 居民与推广渠道：开通以来的注册使用、起点前的会员；运营在演示窗口里的动作排进时间线
     seed_growth.codes(db)
     seed_growth.history(db, cn_date(start), now)
@@ -518,8 +518,8 @@ def seed_biz_if_empty(db: Session) -> None:
     seed_growth.eval_runs(db, now)
 
     # 4) 上月 SLA：出分 → 大多确认；被扣罚的里分最低的那家确认后提申诉
-    t = start + timedelta(days=31 + 1, hours=1)  # 下月 2 日
-    t = min(t, now - timedelta(hours=30))
+    # 月初启动时，预留的演示回放间隔不能把出分时间推回尚未结束的账期。
+    t = max(period_end, min(period_end + timedelta(days=1, hours=1), now - timedelta(hours=30)))
     fulfil.compute_sla(db, last, t)
     results = list(db.scalars(select(SlaResult).where(SlaResult.period == last)))
     for r in results:

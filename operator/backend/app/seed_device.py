@@ -406,7 +406,8 @@ def _alarms(
         lambda t: device.urge_api(db, gap, "李运营", t),
     )
     # 上月分润：和 seed_biz 一样，下月 2 日出 SLA 后算分润；资产方的在这里按设备数据算
-    t_bill = min(start + timedelta(days=32, hours=1), now - timedelta(hours=30)) + timedelta(hours=3, minutes=30)
+    sla_at = max(end, min(end + timedelta(days=1, hours=1), now - timedelta(hours=30)))
+    t_bill = sla_at + timedelta(hours=3, minutes=30)
     at(t_bill, lambda t: _asset_bills(db, last, t))
 
     day = cn_date(start)

@@ -144,6 +144,7 @@
 | 物业缴费（居民端接口在 `/api/bills/mine` 下，同前缀的其余接口是后台财务用的） | `/api/bills` | A | `backend/app/routers/bills.py` |
 | AI 家庭安防 | `/api/security` | A | `backend/app/routers/security_home.py` |
 | 银发守护（D-138） | `/api/eldercare` | A | `backend/app/routers/eldercare.py` |
+| 家庭守护演练（W11–W12） | `/api/family-care` | A／B | `backend/app/routers/family_care.py`，只在配置了演练的开发环境开放 |
 | 老人陪伴（D-134） | `/api/companion` | A | `backend/app/routers/companion.py` |
 | 心理陪伴（D-134） | `/api/mind` | A | `backend/app/routers/mind.py` |
 | 法律咨询（D-134） | `/api/legal` | A | `backend/app/routers/legal.py` |

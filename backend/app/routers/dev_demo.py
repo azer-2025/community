@@ -26,6 +26,7 @@ from ..models.houses import Building, House, Resident
 from ..models.notices import Notice
 from ..models.parcels import Parcel
 from ..models.tickets import Ticket
+from ..rules.family_care import DEMO_TICKET_SOURCE
 from ..rules.tickets import OPEN_STATUSES, TICKET_STATUS
 from ..security import create_resident_token
 from ..serial.album import photo_out
@@ -79,7 +80,9 @@ def demo_home(me: Resident = Depends(current_resident), db: Session = Depends(ge
         select(Notice).where(Notice.published).order_by(Notice.created_at.desc()).limit(NOTICES_ON_HOME)
     ).all()
     open_tickets = db.scalars(
-        select(Ticket).where(Ticket.house_id == me.house_id, Ticket.status.in_(OPEN_STATUSES))
+        select(Ticket).where(
+            Ticket.house_id == me.house_id, Ticket.status.in_(OPEN_STATUSES), Ticket.source != DEMO_TICKET_SOURCE
+        )
     ).all()
     album = album_of(db, me)
     recent = db.scalars(
@@ -129,7 +132,11 @@ def demo_parcels(me: Resident = Depends(current_resident), db: Session = Depends
 
 @router.get("/demo/tickets")
 def demo_tickets(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    tickets = db.scalars(select(Ticket).where(Ticket.house_id == me.house_id).order_by(Ticket.id.desc())).all()
+    tickets = db.scalars(
+        select(Ticket)
+        .where(Ticket.house_id == me.house_id, Ticket.source != DEMO_TICKET_SOURCE)
+        .order_by(Ticket.id.desc())
+    ).all()
     return {"status_labels": TICKET_STATUS, "items": [ticket_out(t, detail=True) for t in tickets]}
 
 

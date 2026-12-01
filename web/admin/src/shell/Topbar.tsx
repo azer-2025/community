@@ -18,7 +18,7 @@ export default function Topbar({
   name: string;
   roleName: string;
   aiOpen: boolean;
-  onToggleAi: () => void;
+  onToggleAi?: () => void;
   onChangePassword: () => void;
   onLogout: () => void;
 }) {
@@ -32,15 +32,17 @@ export default function Topbar({
           </span>
         ))}
       </nav>
-      <button
-        className={`ai-btn${aiOpen ? ' on' : ''}`}
-        aria-expanded={aiOpen}
-        aria-controls="ai-drawer"
-        onClick={onToggleAi}
-      >
-        <Sparkles size={15} />
-        AI 助手
-      </button>
+      {onToggleAi && (
+        <button
+          className={`ai-btn${aiOpen ? ' on' : ''}`}
+          aria-expanded={aiOpen}
+          aria-controls="ai-drawer"
+          onClick={onToggleAi}
+        >
+          <Sparkles size={15} />
+          AI 助手
+        </button>
+      )}
       <UserMenu name={name} roleName={roleName} onChangePassword={onChangePassword} onLogout={onLogout} />
     </header>
   );

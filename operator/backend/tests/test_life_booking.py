@@ -1,7 +1,7 @@
 """居民端生活助手（D-230）：预约时段不超约、先付款后派单、状态机、服务商端接单完工与通知、验收评价、取消退款、
 分润记录和分润单对得上、物业看订单与处理投诉、评分排序。一条用例对一个计划编号，名字里写着编号。"""
 
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 import pytest
 from sqlalchemy import select
@@ -296,7 +296,7 @@ def test_b4_33_cancel_refund_rules(client, operator):
     assert r["pay_info"]["refunded"] == o["pay_info"]["to_pay"]
 
     # 已接单、离上门不到 24 小时：退 80%，扣下的记误工费分润
-    at = (datetime.now(UTC) + timedelta(hours=3)).replace(minute=0, second=0, microsecond=0)
+    at = (utcnow() + timedelta(hours=3)).replace(minute=0, second=0, microsecond=0)
     at += timedelta(hours=((rules.SLOT_HOURS[0] + 24 - (at + CN).hour) % 24) if not 8 <= (at + CN).hour <= 20 else 0)
     o = _order(client, svc["service"], at.strftime("%Y-%m-%dT%H:%M:%SZ"))
     _pay(client, o)
@@ -307,7 +307,7 @@ def test_b4_33_cancel_refund_rules(client, operator):
             fulfil.assign(db, row, pid, "测试", utcnow())
         fulfil.accept(db, row, utcnow())
         db.commit()
-    hours_left = (at.replace(tzinfo=None) - utcnow()).total_seconds() / 3600
+    hours_left = (at - utcnow()).total_seconds() / 3600
     quote = _get(client, o)["pay_info"]["cancel_refund"]
     want = o["pay_info"]["to_pay"] * (rules.CANCEL_LATE_REFUND if hours_left < rules.CANCEL_FREE_HOURS else 1)
     assert quote["amount"] == round(want, 2)
