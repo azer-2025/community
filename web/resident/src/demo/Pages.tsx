@@ -513,13 +513,7 @@ export function Mine() {
             value={orders ? `${orders} 单进行中` : ''}
             onClick={() => nav('/s/life/orders')}
           />
-          <Row
-            emoji="👨‍👩‍👧"
-            color={TONE.blue}
-            title="家人"
-            value={home && home.album.members.length > 1 ? `${home.album.members.length} 人` : ''}
-            onClick={() => toast('演示版：家人管理还没接入')}
-          />
+          <Row emoji="👨‍👩‍👧" color={TONE.blue} title="家人" onClick={() => nav('/s/bind/family')} />
           <Row emoji="💊" color={TONE.indigo} title="用药提醒" value="" onClick={() => nav('/s/medication/')} />
         </div>
 

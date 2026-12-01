@@ -1,10 +1,11 @@
 import { ChevronRight, ShieldCheck } from 'lucide-react';
 import { type CSSProperties, useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, tokenStore } from '../../../api/client';
 import { Button, Emoji, NavBar, useToast } from '../../../components';
 import { bind } from '../api';
-import { CodeField } from './CodeField';
+import { familyQuery } from '../flow';
+import { BIND_SENT_KEY, CodeField } from './CodeField';
 import { HousePicker, type Picked } from './HousePicker';
 import type { ResultState } from './Result';
 
@@ -35,8 +36,13 @@ export default function Bind() {
   const navigate = useNavigate();
   const toast = useToast();
   const [params] = useSearchParams();
+  const query = familyQuery(params.get('invite'));
   const adding = params.get('mode') === 'add' && !!tokenStore.get();
-  const [draft, setDraft] = useState(loadDraft);
+  const initialPhone = (useLocation().state as { phone?: string } | null)?.phone;
+  const [draft, setDraft] = useState(() => {
+    const saved = loadDraft();
+    return initialPhone && saved.phone !== initialPhone ? { ...saved, phone: initialPhone, code: '' } : saved;
+  });
   const [codeError, setCodeError] = useState('');
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -62,14 +68,14 @@ export default function Bind() {
       });
       tokenStore.set(r.token);
       sessionStorage.removeItem(DRAFT_KEY);
-      sessionStorage.removeItem('hys-bind-sent');
+      sessionStorage.removeItem(BIND_SENT_KEY);
       const state: ResultState = { ok: true, resident: r.resident };
-      navigate('/s/bind/result', { replace: true, state });
+      navigate(`/s/bind/result${query}`, { replace: true, state });
     } catch (err) {
       const e = err instanceof ApiError ? err : new ApiError(0, '没有提交成功，请稍后再试');
       if (e.status === 409 || e.status === 429) {
         const state: ResultState = { ok: false, message: e.message, locked: e.status === 429 };
-        navigate('/s/bind/result', { state });
+        navigate(`/s/bind/result${query}`, { state });
       } else if (e.status === 400 && e.message.includes('验证码')) {
         setCodeError(e.message);
         setCode('');
@@ -88,7 +94,12 @@ export default function Bind() {
         <header className="bd-hero bd-in" style={delay(0)}>
           <Emoji e="🏠" size={28} tile={52} color="#3370ff" />
           <h2>{adding ? '再添一套房' : '绑定您的房屋'}</h2>
-          <p>和物业登记的信息对上，就能报修、收社区通知、用家里的各项服务</p>
+          <p>用姓名、手机号和房号核对住户身份。</p>
+          {!adding && (
+            <Link className="bd-account-link" to={`/s/bind/login${query}`}>
+              已绑定？手机号登录
+            </Link>
+          )}
         </header>
 
         <h3 className="bd-sec bd-in" style={delay(1)}>
@@ -128,7 +139,10 @@ export default function Bind() {
           ) : (
             <CodeField
               phone={phone}
-              onPhone={(v) => set({ phone: v })}
+              onPhone={(v) => {
+                setCodeError('');
+                set({ phone: v, code: '' });
+              }}
               code={code}
               onCode={(v) => {
                 setCode(v);
@@ -141,7 +155,7 @@ export default function Bind() {
 
         <p className="bd-privacy bd-in" style={delay(5)}>
           <ShieldCheck size={15} />
-          姓名、手机号只用来和物业台账核对，不会给别人看
+          姓名、手机号用于核验住户身份，手机号会脱敏显示
         </p>
       </div>
       <div className="bd-bar">

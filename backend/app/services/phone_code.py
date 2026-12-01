@@ -11,7 +11,7 @@ import secrets
 from datetime import timedelta
 
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from .. import config
@@ -91,5 +91,12 @@ def check(db: Session, phone: str, purpose: str, code: str) -> PhoneCode:
 
 
 def use(db: Session, row: PhoneCode) -> None:
-    """用过就作废（和调用方的改动一起提交）。"""
-    row.used_at = utcnow()
+    """用过就作废（和调用方的改动一起提交）。并行请求只能用一次。"""
+    now = utcnow()
+    used = db.execute(
+        update(PhoneCode)
+        .where(PhoneCode.id == row.id, PhoneCode.used_at.is_(None), PhoneCode.expires_at >= now)
+        .values(used_at=now)
+    )
+    if used.rowcount != 1:
+        raise HTTPException(400, "验证码已失效，请重新获取")

@@ -15,6 +15,9 @@ ENTERPRISE_TOKEN_TTL_HOURS = int(os.getenv("ENTERPRISE_TOKEN_TTL_HOURS", "168"))
 MERCHANT_TOKEN_TTL_HOURS = int(os.getenv("MERCHANT_TOKEN_TTL_HOURS", "168"))
 # 开发模式：启动时灌入演示数据，并开放 /api/dev/* 模拟接口（呼救、转人工）。生产环境必须关掉。
 DEV_MODE = os.getenv("DEV_MODE", "1") == "1"
+RESIDENT_LOGIN_DEMO_PHONES = frozenset(
+    phone.strip() for phone in os.getenv("RESIDENT_LOGIN_DEMO_PHONES", "").split(",") if phone.strip()
+)
 FAMILY_CARE_DEMO = os.getenv("FAMILY_CARE_DEMO", "0") == "1"
 JOBS_ENABLED = os.getenv("JOBS_ENABLED", "1") == "1"  # 定时任务线程（A4-25）；测试里关掉，直接调 jobs.run
 

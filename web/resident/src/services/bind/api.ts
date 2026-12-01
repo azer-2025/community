@@ -9,8 +9,16 @@ export interface CodeSent {
   dev_code?: string;
 }
 
-export const sendCode = (phone: string) =>
-  api<CodeSent>('/api/resident/phone-code', { method: 'POST', json: { phone } });
+export const sendCode = (phone: string, login = false) =>
+  api<CodeSent>(login ? '/api/resident/login-code' : '/api/resident/phone-code', {
+    method: 'POST',
+    json: { phone },
+  });
+
+export const loginResident = (phone: string, code: string) =>
+  api<Bound>('/api/resident/login', { method: 'POST', json: { phone, code } });
+
+export const getResident = (signal: AbortSignal) => api<ResidentOut>('/api/resident/me', { signal, cache: 'no-store' });
 
 export type Level = 'building' | 'unit' | 'room';
 export interface Option {

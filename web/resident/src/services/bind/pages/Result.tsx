@@ -1,8 +1,9 @@
-import { Check, CircleAlert, Phone, Plus } from 'lucide-react';
+import { Check, CircleAlert, Phone } from 'lucide-react';
 import { type CSSProperties, useEffect, useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, NavBar, Pill } from '../../../components';
 import { houseOptions, type ResidentOut } from '../api';
+import { FAMILY_PATH, familyQuery } from '../flow';
 
 export type ResultState = { ok: true; resident: ResidentOut } | { ok: false; message: string; locked: boolean };
 
@@ -15,6 +16,8 @@ const delay = (i: number) => ({ '--i': i }) as CSSProperties;
 export default function Result() {
   const navigate = useNavigate();
   const state = useLocation().state as ResultState | null;
+  const [params] = useSearchParams();
+  const query = familyQuery(params.get('invite'));
   const [phone, setPhone] = useState('');
 
   useEffect(() => {
@@ -25,7 +28,7 @@ export default function Result() {
     }
   }, [state]);
 
-  if (!state) return <Navigate to="/s/bind/" replace />;
+  if (!state) return <Navigate to={`/s/bind/${query}`} replace />;
 
   if (state.ok) {
     const { resident: me } = state;
@@ -58,13 +61,14 @@ export default function Result() {
           </div>
         </div>
         <div className="bd-bar bd-bar-2">
-          <Button block onClick={() => navigate('/', { replace: true })}>
-            进入首页
+          <Button block onClick={() => navigate(`${FAMILY_PATH}${query}`, { replace: true })}>
+            {query ? '继续确认家人邀请' : '管理家人'}
           </Button>
-          <Button block kind="ghost" onClick={() => navigate('/s/bind/?mode=add', { replace: true })}>
-            <Plus size={18} />
-            再添一套房
-          </Button>
+          {!query && (
+            <Button block kind="ghost" onClick={() => navigate('/', { replace: true })}>
+              进入首页
+            </Button>
+          )}
         </div>
       </div>
     );
