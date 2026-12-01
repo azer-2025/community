@@ -462,8 +462,10 @@
         {
           "path": "/r/s/shops/",
           "file": "resident/33.png",
-          "ok": true,
-          "problems": [],
+          "ok": false,
+          "problems": [
+            "接口 500：POST /api/resident/shops/posts/seen"
+          ],
           "title": "周边好店",
           "text": "周边好店\n推给你的\n好邻居便利店早上 7 点开门。\n纯牛奶 3.5 元一盒，面包"
         },
@@ -535,7 +537,7 @@
           "ok": true,
           "problems": [],
           "title": "汉阳澍社区 · 商户端",
-          "text": "搜索功能、聊天记录\n✦\nAI 店长\n通知\n1 条\n1 单待接单\n24 号 · 豆"
+          "text": "搜索功能、聊天记录\n✦\nAI 店长\n通知\n1 条\n1 单待接单\n25 号 · 豆"
         },
         {
           "path": "/m/biz",
@@ -543,7 +545,7 @@
           "ok": true,
           "problems": [],
           "title": "汉阳澍社区 · 商户端",
-          "text": "搜索功能、聊天记录\n✦\nAI 店长\n通知\n1 条\n1 单待接单\n24 号 · 豆"
+          "text": "搜索功能、聊天记录\n✦\nAI 店长\n通知\n1 条\n1 单待接单\n25 号 · 豆"
         },
         {
           "path": "/m/community",
@@ -551,7 +553,7 @@
           "ok": true,
           "problems": [],
           "title": "汉阳澍社区 · 商户端",
-          "text": "搜索功能、聊天记录\n✦\nAI 店长\n通知\n1 条\n1 单待接单\n24 号 · 豆"
+          "text": "搜索功能、聊天记录\n✦\nAI 店长\n通知\n1 条\n1 单待接单\n25 号 · 豆"
         },
         {
           "path": "/m/mine",
@@ -559,7 +561,7 @@
           "ok": true,
           "problems": [],
           "title": "汉阳澍社区 · 商户端",
-          "text": "搜索功能、聊天记录\n✦\nAI 店长\n通知\n1 条\n1 单待接单\n24 号 · 豆"
+          "text": "搜索功能、聊天记录\n✦\nAI 店长\n通知\n1 条\n1 单待接单\n25 号 · 豆"
         }
       ]
     }
