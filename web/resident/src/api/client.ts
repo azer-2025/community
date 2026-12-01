@@ -3,14 +3,37 @@
  * 居民令牌的获取、401 后重新走公众号授权由 A 在 A3-06 接上：收到 401 时这里通知 onUnauthorized 的监听者。
  */
 
+import { useSyncExternalStore } from 'react';
+
 const TOKEN_KEY = 'hys-resident-token';
+const SESSION_EVENT = 'hys-resident-session';
 const TIMEOUT_MS = 20_000;
 
 export const tokenStore = {
   get: () => localStorage.getItem(TOKEN_KEY) ?? '',
-  set: (t: string) => localStorage.setItem(TOKEN_KEY, t),
-  clear: () => localStorage.removeItem(TOKEN_KEY),
+  set: (t: string) => {
+    localStorage.setItem(TOKEN_KEY, t);
+    window.dispatchEvent(new Event(SESSION_EVENT));
+  },
+  clear: () => {
+    localStorage.removeItem(TOKEN_KEY);
+    window.dispatchEvent(new Event(SESSION_EVENT));
+  },
 };
+
+function subscribeResident(listener: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === TOKEN_KEY || event.key === null) listener();
+  };
+  window.addEventListener(SESSION_EVENT, listener);
+  window.addEventListener('storage', onStorage);
+  return () => {
+    window.removeEventListener(SESSION_EVENT, listener);
+    window.removeEventListener('storage', onStorage);
+  };
+}
+
+export const useResidentToken = () => useSyncExternalStore(subscribeResident, tokenStore.get);
 
 /**
  * 儿童模式（D-207）：家长在这台手机上开启后，居民令牌删掉、换成儿童令牌，之后的请求都带儿童令牌。

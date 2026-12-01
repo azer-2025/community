@@ -28,7 +28,7 @@ export default function Result() {
     }
   }, [state]);
 
-  if (!state) return <Navigate to={`/s/bind/${query}`} replace />;
+  if (!state) return <Navigate to={`/demo/account/${query}`} replace />;
 
   if (state.ok) {
     const { resident: me } = state;

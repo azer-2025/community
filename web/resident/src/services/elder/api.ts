@@ -2,7 +2,7 @@ import { api, tokenStore } from '../../api/client';
 
 /** 银发守护接口（backend/app/routers/eldercare.py）。 */
 
-export const BASE = '/s/elder';
+export const BASE = '/demo/elder';
 
 export type AlertKind = 'sos' | 'fall' | 'no_checkin';
 export type AlertStatus = 'open' | 'notified' | 'acked' | 'escalated' | 'handled' | 'cancelled';

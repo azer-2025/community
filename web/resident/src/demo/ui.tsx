@@ -126,7 +126,8 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
     name: '健康养老',
     desc: '老人守护、问诊、吃药、康复',
     items: [
-      { key: 'elder', name: '银发守护', emoji: '👵', color: TONE.red, live: true, to: '/s/elder/' },
+      { key: 'elder-family', name: '家庭守护', emoji: '💗', color: TONE.red, live: true, to: '/demo/elder/family' },
+      { key: 'elder', name: '银发守护', emoji: '👵', color: TONE.red, live: true, to: '/demo/elder/' },
       { key: 'health', name: 'AI 问诊', emoji: '🩺', color: TONE.teal, live: true, to: '/s/health/', pin: true },
       { key: 'medication', name: '用药提醒', emoji: '💊', color: TONE.indigo, live: true, to: '/s/medication/' },
       { key: 'chronic', name: '慢病管理', emoji: '📈', color: TONE.green, live: true, to: '/s/chronic/' },
@@ -176,7 +177,8 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
 export type MenuState = { off: ReadonlySet<string> } | { error: string } | null;
 
 /** 这项服务现在能不能给居民看：菜单读回来了、运营后台没关 */
-export const menuShows = (menu: MenuState, key: string): boolean => !!menu && 'off' in menu && !menu.off.has(key);
+export const menuShows = (menu: MenuState, key: string): boolean =>
+  !!menu && 'off' in menu && !menu.off.has(key === 'elder-family' ? 'elder' : key);
 
 /** 按菜单过滤后的分组，关得一项不剩的组整组不出 */
 export const visibleGroups = (menu: MenuState): ServiceGroup[] =>

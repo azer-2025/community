@@ -241,7 +241,7 @@ function Main({ open, close }: { open: (p: Pane) => void; close: () => void }) {
       </Group>
 
       <Group title="应用设置">
-        <Item icon={<Inbox size={20} />} label="消息" onClick={() => go('/s/inbox/')} />
+        <Item icon={<Inbox size={20} />} label="消息" onClick={() => go('/demo/inbox/')} />
         <Item icon={<Bell size={20} />} label="通知" onClick={() => open('notify')} />
         <Item icon={<AudioLines size={20} />} label="语音" onClick={() => toast('演示版：语音对话还没接入')} />
         <Item icon={<Smile size={20} />} label="儿童模式" onClick={() => go('/s/study/')} />

@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { useResidentToken } from './api/client';
 import { ToastHost } from './components';
 import DemoSkeleton from './demo/Skeleton';
 import { SERVICES } from './services';
@@ -11,6 +12,18 @@ import { NotForKids, SessionProvider, useSession } from './shell/session';
 const UiKit = import.meta.env.DEV ? lazy(() => import('./shell/UiKit')) : null;
 // 居民端首页（src/demo/，地址 /r/demo/）。骨架（demo/Skeleton.tsx）很小，直接打进主包，首页代码下载期间就能显示
 const Demo = lazy(() => import('./demo/DemoApp'));
+
+/** 旧邀请、站内通知和已收藏的地址保留参数，进入同一套居民界面。 */
+function ResidentRedirect({ from, to }: { from: string; to: string }) {
+  const location = useLocation();
+  return (
+    <Navigate
+      to={to + location.pathname.slice(from.length) + location.search + location.hash}
+      state={location.state}
+      replace
+    />
+  );
+}
 
 /** 儿童模式只能用标了 kids 的服务，回「首页」就是进第一个儿童服务（成长伙伴） */
 const KIDS_HOME = SERVICES.find((s) => s.kids)?.path ?? '/s/study/';
@@ -26,13 +39,17 @@ function Landing() {
  * 各服务由 services.ts 自动生成 /s/<目录名>/，新加服务不改本文件，入口加在 demo/ui.tsx 的 SERVICE_GROUPS。
  */
 export default function App() {
+  const residentToken = useResidentToken();
   return (
     <SessionProvider>
       <ToastHost>
         <DrawerProvider>
-          <Routes>
+          <Routes key={residentToken}>
             <Route index element={<Landing />} />
-            {SERVICES.map((s) => (
+            <Route path="s/bind/*" element={<ResidentRedirect from="/s/bind" to="/demo/account" />} />
+            <Route path="s/elder/*" element={<ResidentRedirect from="/s/elder" to="/demo/elder" />} />
+            <Route path="s/inbox/*" element={<ResidentRedirect from="/s/inbox" to="/demo/inbox" />} />
+            {SERVICES.filter((s) => !['bind', 'elder', 'inbox'].includes(s.dir)).map((s) => (
               <Route key={s.dir} path={`s/${s.dir}/*`} element={<ServiceHost service={s} />} />
             ))}
             <Route

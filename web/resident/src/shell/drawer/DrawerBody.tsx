@@ -65,7 +65,7 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
       title: `${inbox.unread} 条未读消息`,
       sub: inbox.items.find((m) => !m.read)?.title ?? '点开看看',
       dot: true,
-      go: () => go('/s/inbox/'),
+      go: () => go('/demo/inbox/'),
     });
   if (inbox && 'error' in inbox)
     notices.push({
