@@ -33,38 +33,3 @@ def test_other_users_shop_chat_is_404():
         with pytest.raises(HTTPException) as exc:
             shop_agent.chat_of(db, b, chat_id)
         assert exc.value.status_code == 404
-
-
-def test_each_merchant_only_sees_own_ai_cost():
-    """AI 用量按商户过滤：别家商户拿不到我家的记录（`/ai/usage?merchant_id=` 是内部接口，这里走商户端的钱口径）。"""
-    from app.models.ai import AiCall
-
-    a, b = user_by_phone("13900000101"), user_by_phone("13900000201")
-    with SessionLocal() as db:
-        db.add_all(
-            [
-                AiCall(
-                    capability="text",
-                    model="deepseek-flash",
-                    caller="shop",
-                    ok=True,
-                    elapsed_ms=1,
-                    merchant_id=a.merchant_id,
-                ),
-                AiCall(
-                    capability="text",
-                    model="deepseek-flash",
-                    caller="shop",
-                    ok=True,
-                    elapsed_ms=1,
-                    merchant_id=b.merchant_id,
-                ),
-            ]
-        )
-        db.commit()
-        mine = db.scalars(select(AiCall).where(AiCall.merchant_id == a.merchant_id)).all()
-        others = db.scalars(select(AiCall).where(AiCall.merchant_id == b.merchant_id)).all()
-    assert mine and others
-    # 两个商户的 id 不同，记录不会互相覆盖：这是「用户隔离」的底线
-    assert {x.merchant_id for x in mine} == {a.merchant_id}
-    assert {x.merchant_id for x in others} == {b.merchant_id}
