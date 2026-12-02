@@ -38,3 +38,12 @@ def test_care_grant_scopes_and_summaries_match_documentation():
         assert f"| `{level}` | {rules.CHRONIC_SUMMARY_LABELS[level]} |" in section
     for level, label in rules.SECURITY_SUMMARY_LABELS.items():
         assert f"| `{level}` | {label} |" in section
+
+
+def test_brief_rules_match_documentation():
+    section = DOC.split("## 今日平安简报", 1)[1].split("## 上门核实状态", 1)[0]
+    assert f"| 简报缓存 | **{rules.BRIEF_CACHE_SECONDS} 秒** |" in section
+    assert f"| 内网模型失败后重试间隔 | **{rules.BRIEF_RETRY_SECONDS} 秒** |" in section
+    assert f"| 每个进程缓存上限 | **{rules.BRIEF_CACHE_LIMIT} 条** |" in section
+    assert f"| 内网模型请求超时 | **{rules.BRIEF_MODEL_TIMEOUT_SECONDS} 秒** |" in section
+    assert set(rules.BRIEF_CHECKIN_PHRASES) == {*rules.CHECKIN_STATES, "away"}

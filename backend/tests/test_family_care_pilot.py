@@ -24,7 +24,7 @@ from app.routers import resident_family
 from app.rules import family_care as rules
 from app.rules.medication import CONSENT_VERSION
 from app.security import create_resident_token, create_token
-from app.services import family_care, notify_providers
+from app.services import eldercare, family_care, family_care_brief, notify_providers
 from app.services.operator import OperatorClient, get_operator
 from app.timeutil import cn_day_start, utcnow
 
@@ -127,6 +127,15 @@ def test_split_care_scopes_only_share_authorized_summary(pilot, monkeypatch):
     today = date(2026, 12, 2)
     now = cn_day_start(today) + timedelta(hours=12)
     monkeypatch.setattr(family_care, "utcnow", lambda: now)
+    sent_choices = []
+
+    def model_text(url, model, choices):
+        sent_choices.append(choices)
+        return None
+
+    monkeypatch.setattr(config, "CARE_BRIEF_MODEL_URL", "http://127.0.0.1/v1/chat/completions")
+    monkeypatch.setattr(config, "CARE_BRIEF_MODEL", "test-model")
+    monkeypatch.setattr(family_care_brief, "_model_text", model_text)
     patient, child = ids["elder"], ids["child"]
     assert set_pilot(client, headers, 1).status_code == 200
     assert set_pilot(client, headers, 2).status_code == 200
@@ -226,6 +235,8 @@ def test_split_care_scopes_only_share_authorized_summary(pilot, monkeypatch):
     assert flags["view_checkin"] is flags["request_visit"] is True
     data = load()
     assert data["medication"]["items"][0] == {"slot": "08:00", "name": "服药隐私标记", "done": True}
+    assert sent_choices and "服药隐私标记" not in str(sent_choices)
+    assert "服药隐私标记" not in data["summary_brief"]["text"]
     assert data["chronic_summary"]["level"] == "attention"
     assert data["chronic_summary"]["count"] == 2
     assert data["security_summary"]["detail"] == "门被打开"
@@ -257,6 +268,55 @@ def test_split_care_scopes_only_share_authorized_summary(pilot, monkeypatch):
         row["kind"] for row in access
     }
     assert "服药隐私标记" not in str(access)
+
+
+def test_brief_tracks_current_grant_checkin_and_beijing_midnight(pilot, monkeypatch):
+    client, factory, headers, ids = pilot
+    now = cn_day_start(date(2026, 12, 2)) + timedelta(hours=23, minutes=59)
+    monkeypatch.setattr(family_care, "utcnow", lambda: now)
+    monkeypatch.setattr(eldercare, "utcnow", lambda: now)
+    monkeypatch.setattr(config, "CARE_BRIEF_MODEL_URL", "http://127.0.0.1/v1/chat/completions")
+    monkeypatch.setattr(config, "CARE_BRIEF_MODEL", "test-model")
+    calls = []
+
+    def respond(url, model, choices):
+        calls.append(choices)
+        return choices[0][0] + "。"
+
+    monkeypatch.setattr(family_care_brief, "_model_text", respond)
+    assert set_pilot(client, headers, 1).status_code == 200
+    assert set_pilot(client, headers, 2).status_code == 200
+    with factory() as db:
+        recipient = db.get(Resident, ids["child"]).phone
+    link = invite(client, headers, recipient, share=False)
+    assert client.post(f"{link}/accept", headers=headers["child"]).status_code == 200
+
+    def read(who):
+        result = client.get(f"{CARE}/home?focus=1", headers=headers[who])
+        assert result.status_code == 200 and "no-store" in result.headers["Cache-Control"]
+        return result.json()["summary_brief"]
+
+    assert allow(client, headers, ids["child"], visit_apply=True).status_code == 200
+    assert read("child") is None and not calls
+    for who in ("child", "same"):
+        assert allow(client, headers, ids[who], checkin=True).status_code == 200
+    first = read("child")
+    assert first["local_compute"] and first["text"] == rules.BRIEF_CHECKIN_PHRASES["empty"][0] + "。"
+    assert read("child") == first and len(calls) == 1
+    assert read("same")["text"] == first["text"] and len(calls) == 2
+
+    assert client.post(f"{CARE}/checkin", headers=headers["elder"]).status_code == 200
+    assert "已报平安" in read("child")["text"] and len(calls) == 3
+    now += timedelta(microseconds=500)
+    assert client.post(f"{CARE}/checkin", headers=headers["elder"]).status_code == 200
+    assert "已报平安" in read("child")["text"] and len(calls) == 4
+    now += timedelta(minutes=1)
+    assert "还没报平安" in read("child")["text"] and len(calls) == 5
+    assert allow(client, headers, ids["child"], checkin=False).status_code == 200
+    assert read("child") is None and len(calls) == 5
+    assert read("same")["local_compute"] and len(calls) == 6
+    assert client.delete(link, headers=headers["elder"]).status_code == 204
+    assert read("child") is None and len(calls) == 6
 
 
 def test_pilot_permissions_get_current_ledger_and_admin_audit(pilot):

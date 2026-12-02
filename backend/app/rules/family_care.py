@@ -37,6 +37,17 @@ SECURITY_SUMMARY_LABELS = {
     "warning": "有居家安防提醒",
     "alert": "发现居家安防异常",
 }
+BRIEF_CACHE_SECONDS = 60
+BRIEF_RETRY_SECONDS = 10
+BRIEF_CACHE_LIMIT = 256
+BRIEF_MODEL_TIMEOUT_SECONDS = 2
+BRIEF_CHECKIN_PHRASES = {
+    "reported": ("长辈今天已报平安", "今天收到了长辈的报平安"),
+    "pending": ("长辈今天还没报平安", "今天暂未收到长辈的报平安"),
+    "empty": ("暂未收到长辈的报平安记录", "长辈暂时没有报平安记录"),
+    "stale": ("长辈的报平安状态有待更新", "今天的报平安状态暂未更新"),
+    "away": ("长辈今天外出，报平安提醒已暂停", "长辈处在外出免打扰时段"),
+}
 VISIT_STATES = {
     "pending": "待接单",
     "assigned": "已接单",

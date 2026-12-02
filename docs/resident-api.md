@@ -331,6 +331,8 @@
 - `GET /api/family-care/home` 保留 `me`、`guarded`、`checkin`、`visits`，增加 `pilot_enabled`（布尔值）、`service_hours`（字符串）、`duty_phone`（字符串）。非试点楼栋返回 `403 pilot_not_open`，同三项放在 `detail`。本楼栋开关不影响居民登录、绑定和其他社区服务。
 - `PATCH /api/family-care/grants/{family_id}` 可分别提交 `checkin`、`visit_apply`、`medication_rate`、`medication_name`、`chronic`、`security` 布尔值。`view_checkin` 和 `request_visit` 是前两项的兼容字段，同时提交时同一项的值须一致。返回和首页的授权对象同时包含两组字段名。开启药名须同时允许服药进度，关闭服药进度会撤回药名授权。
 - 指定 `GET /api/family-care/home?focus={elder_id}` 时按当前授权返回 `medication`（`total`、`completed`、`items`、`updated_at`）、`chronic_summary`（`level`、`label`、`days`、`count`、`bp_summary`、`glucose_summary`、`updated_at`）和 `security_summary`（`level`、`label`、`detail`、`updated_at`）。无相应授权时该摘要为 `null`。服药完成率权限仅返回计数和摘要更新时间，只有同时授权药名时 `items` 才含 `slot`、`name`、`done`。家庭守护首页响应使用 `private, no-store`。
+- 家属选中长辈且有已授权状态时，`summary_brief` 返回 `text`、`local_compute` 和 `updated_at`。内网模型成功选择并排列短句时 `local_compute` 为 `true`，规则简报为 `false`。没有可用的授权状态时为 `null`。
+- 内网模型使用 `CARE_BRIEF_MODEL_URL` 和 `CARE_BRIEF_MODEL`，可选 `CARE_BRIEF_MODEL_TOKEN`。地址使用社区内网 IP 或回环 IP，路径为 `/v1/chat/completions`。模型配置为空或调用失败时使用规则简报。
 - `PATCH /api/family-care/pilot` 只接受管理员令牌。请求填写 `building_id` 或当前部署的 `community`、`enabled`，首次配置另需 `service_hours`、`duty_phone` 和 `duty_staff_id`。返回 `community` 和按楼栋列出的 `items`；每项包含 `building_id`、`duty_staff_id` 和上述三个楼栋字段。
 - 开关关闭后拒绝新增照护授权与核实申请。在途核实单仍由原承办值班员处置，已失去居民授权的一方无法从列表、详情或后续通知读取该单。
 

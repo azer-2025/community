@@ -362,7 +362,8 @@ def mask_sensitive(text: str, *, allow: set[str] | None = None) -> tuple[str, li
     allow = allow or set()
     found: list[dict] = []
     out = text
-    for kind in ("idcard", "bank", "phone", "wechat", "email"):
+    # 顺序有讲究：先长号后短号；住址最后（它的正则以「栋/单元/室」定位，不会吃掉前面几种）
+    for kind in ("idcard", "bank", "phone", "wechat", "email", "address"):
 
         def repl(m: re.Match, kind: str = kind) -> str:
             value = m.group(0)
