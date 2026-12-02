@@ -7,12 +7,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..models.staff import OperationLog, Staff
+from ..rules.family_care import PILOT_OPERATION
 from ..rules.staff import LOGIN_LOCK, LOGIN_MAX_FAILURES, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH
 from ..security import verify_password
 from ..timeutil import utcnow
 
 # 操作日志的动作（B2-08）：代码 → 后台显示的名字
 OPERATIONS = {
+    PILOT_OPERATION: "设置家庭守护试点",
     "ticket_assign": "派单",
     "ticket_reassign": "改派",
     "ticket_close": "关闭工单",

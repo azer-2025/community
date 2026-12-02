@@ -52,6 +52,7 @@ class CodeIn(BaseModel):
     phone: str = Field(max_length=20, description="要绑定的手机号，11 位")
 
 
+@router.post("/auth/phone-code")
 @router.post("/phone-code")
 def send_code(body: CodeIn, db: Session = Depends(get_db)):
     """给要绑定的手机号发 6 位验证码：5 分钟有效、60 秒后才能重发（A3-10）。开发模式下验证码直接返回（dev_code，D-114）。"""
@@ -75,6 +76,7 @@ def login_phone(phone: str) -> str:
     return phone
 
 
+@router.post("/auth/login-code")
 @router.post("/login-code")
 def send_login_code(body: CodeIn, db: Session = Depends(get_db)):
     return _send_code(db, login_phone(body.phone), LOGIN_PURPOSE)
@@ -84,6 +86,7 @@ class LoginIn(CodeIn):
     code: str = Field(min_length=6, max_length=6)
 
 
+@router.post("/auth/login")
 @router.post("/login")
 def login(body: LoginIn, db: Session = Depends(get_db)):
     """已核验的居民换设备后重新登录。台账每套房仍保留独立居民记录。"""
@@ -97,6 +100,12 @@ def login(body: LoginIn, db: Session = Depends(get_db)):
     return _session(rows[0])
 
 
+@router.post("/auth/renew")
+def renew_session(me: Resident = Depends(current_resident)):
+    return _session(me)
+
+
+@router.get("/auth/me")
 @router.get("/me")
 def resident_me(me: Resident = Depends(current_resident)):
     return svc.resident_out(me)

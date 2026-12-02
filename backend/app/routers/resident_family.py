@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
-from sqlalchemy import or_, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from .. import config
@@ -16,9 +16,10 @@ from ..models.elders import Elder
 from ..models.houses import Resident
 from ..models.resident_family import FamilyCheckinReminder, FamilyInvitation
 from ..rules.eldercare import MANUAL_FAMILY_REMINDER_CHANNELS
-from ..services import eldercare, household, notify
+from ..rules.family_care import INVITATION_DAILY_MAX, INVITATION_HOURS, RESIDENCE_CONFLICT
+from ..services import eldercare, family_care, household, notify
 from ..services.resident import masked
-from ..timeutil import cn_date, iso, utcnow
+from ..timeutil import cn_date, cn_day_start, iso, utcnow
 from .resident import CodeIn, phone_ok
 
 INVALID = "邀请已失效，或不属于当前账号"
@@ -37,8 +38,14 @@ class InviteIn(CodeIn):
     share_checkin: bool = False
 
 
-def bound_as(resident: Resident | None, phone: str, house: int | None) -> bool:
-    return bool(resident and resident.activated and resident.phone == phone and resident.house_id == house)
+def bound_as(resident: Resident | None, phone: str, house: int | None, group: str) -> bool:
+    return bool(
+        resident
+        and resident.activated
+        and resident.phone == phone
+        and resident.house_id == house
+        and household.group_of(resident) == group
+    )
 
 
 def compatible(inviter: Resident, member: Resident) -> bool:
@@ -46,18 +53,26 @@ def compatible(inviter: Resident, member: Resident) -> bool:
 
 
 def accepted_by(invite: FamilyInvitation, member: Resident) -> bool:
-    return invite.member_id == member.id and bound_as(member, invite.invitee_phone, invite.member_house)
+    return invite.member_id == member.id and bound_as(
+        member, invite.invitee_phone, invite.member_house, invite.member_group or ""
+    )
 
 
 def can_view_invite(invite: FamilyInvitation, inviter: Resident | None, member: Resident) -> bool:
     return bool(
-        inviter and bound_as(inviter, invite.inviter_phone, invite.inviter_house) and compatible(inviter, member)
+        inviter
+        and bound_as(inviter, invite.inviter_phone, invite.inviter_house, invite.inviter_group)
+        and compatible(inviter, member)
     )
 
 
-def own_elder(db: Session, me: Resident) -> Elder | None:
+def own_elder(db: Session, me: Resident, *, writing: bool = False) -> Elder | None:
     elder = eldercare.elder_of(db, me)
-    return elder if elder is not None and elder.house_id == me.house_id else None
+    if elder and family_care.residence_conflict(db, elder, me):
+        if writing:
+            raise HTTPException(409, RESIDENCE_CONFLICT)
+        return None
+    return elder
 
 
 def pending(invite: FamilyInvitation) -> bool:
@@ -92,12 +107,10 @@ def family(me: Resident = Depends(current_resident), db: Session = Depends(get_d
     items = []
     for invite in invites:
         inviter = db.get(Resident, invite.inviter_id)
-        if not bound_as(inviter, invite.inviter_phone, invite.inviter_house):
+        if not bound_as(inviter, invite.inviter_phone, invite.inviter_house, invite.inviter_group):
             continue
         member = db.get(Resident, invite.member_id) if invite.member_id is not None else None
-        if pending(invite) or (
-            bound_as(member, invite.invitee_phone, invite.member_house) and compatible(inviter, member)
-        ):
+        if pending(invite) or (member and accepted_by(invite, member) and compatible(inviter, member)):
             items.append(invite_out(invite, inviter, member, me))
     return {"can_share_checkin": own_elder(db, me) is not None, "items": items}
 
@@ -147,7 +160,11 @@ def family_checkins(me: Resident = Depends(current_resident), db: Session = Depe
     )
     items = []
     for invite, inviter, elder in rows:
-        if not (can_view_invite(invite, inviter, me) and accepted_by(invite, me)):
+        if not (
+            can_view_invite(invite, inviter, me) and accepted_by(invite, me) and family_care.sharing_open(db, inviter)
+        ):
+            continue
+        if family_care.residence_conflict(db, elder, inviter):
             continue
         day, at = checkin_snapshot(elder, now)
         reminder_status = "unavailable"
@@ -166,19 +183,22 @@ def family_checkins(me: Resident = Depends(current_resident), db: Session = Depe
     return {"items": items}
 
 
+@router.post("/invite")
 @router.post("/invitations")
 def invite(body: InviteIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     phone = phone_ok(body.phone)
     if phone == me.phone:
         raise HTTPException(400, "请填写家人本人的手机号")
     # 同一邀请人的重复请求串行处理，包含 SQLite 联调环境。
-    signed_phone, signed_house = me.phone, me.house_id
-    db.execute(update(Resident).where(Resident.id == me.id).values(id=Resident.id))
+    signed_phone, signed_house, group = me.phone, me.house_id, household.group_of(me)
+    db.execute(update(Resident).where(Resident.phone == signed_phone).values(id=Resident.id))
     inviter = db.get(Resident, me.id, populate_existing=True)
-    if not bound_as(inviter, signed_phone, signed_house):
+    if not bound_as(inviter, signed_phone, signed_house, group):
         raise HTTPException(401, "登录已失效，请重新登录")
-    if body.share_checkin and own_elder(db, me) is None:
+    if body.share_checkin and own_elder(db, me, writing=True) is None:
         raise HTTPException(400, "当前账号没有可以共享的报平安记录")
+    if body.share_checkin:
+        family_care.require_new_authorization(db, me)
     current = db.scalar(
         select(FamilyInvitation).where(
             FamilyInvitation.inviter_id == me.id,
@@ -189,12 +209,25 @@ def invite(body: InviteIn, me: Resident = Depends(current_resident), db: Session
     now = utcnow()
     if current:
         member = db.get(Resident, current.member_id) if current.member_id is not None else None
-        if bound_as(me, current.inviter_phone, current.inviter_house):
-            if bound_as(member, phone, current.member_house) and compatible(me, member):
+        if bound_as(me, current.inviter_phone, current.inviter_house, current.inviter_group):
+            if member and accepted_by(current, member) and compatible(me, member):
                 raise HTTPException(409, "已经绑定这位家人")
             if pending(current) and current.share_checkin == body.share_checkin:
                 db.commit()
                 return invite_out(current, me, None, me)
+    day_start = cn_day_start(cn_date(now))
+    sent = db.scalar(
+        select(func.count())
+        .select_from(FamilyInvitation)
+        .where(
+            FamilyInvitation.inviter_phone == signed_phone,
+            FamilyInvitation.created_at >= day_start,
+            FamilyInvitation.created_at < day_start + timedelta(days=1),
+        )
+    )
+    if sent >= INVITATION_DAILY_MAX:
+        raise HTTPException(429, "今天发送家人邀请的次数已用完，请明天再试")
+    if current:
         current.revoked_at = now
         db.flush()
     created = FamilyInvitation(
@@ -202,9 +235,11 @@ def invite(body: InviteIn, me: Resident = Depends(current_resident), db: Session
         inviter_id=me.id,
         inviter_phone=me.phone,
         inviter_house=me.house_id,
+        inviter_group=group,
         invitee_phone=phone,
         share_checkin=body.share_checkin,
-        expires_at=now + timedelta(days=7),
+        created_at=now,
+        expires_at=now + timedelta(hours=INVITATION_HOURS),
     )
     db.add(created)
     db.commit()
@@ -232,21 +267,24 @@ def preview(invitation: UUID, me: Resident = Depends(current_resident), db: Sess
 @router.post("/invitations/{invitation}/accept")
 def accept(invitation: UUID, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     invite, inviter = for_invitee(db, invitation, me)
-    if invite.member_id is None:
-        db.execute(
-            update(FamilyInvitation)
-            .where(
-                FamilyInvitation.id == invite.id,
-                FamilyInvitation.revoked_at.is_(None),
-                FamilyInvitation.member_id.is_(None),
-                FamilyInvitation.expires_at > utcnow(),
-            )
-            .values(member_id=me.id, member_house=me.house_id)
+    if not pending(invite):
+        raise HTTPException(404, INVALID)
+    consumed = db.execute(
+        update(FamilyInvitation)
+        .where(
+            FamilyInvitation.id == invite.id,
+            FamilyInvitation.revoked_at.is_(None),
+            FamilyInvitation.member_id.is_(None),
+            FamilyInvitation.expires_at > utcnow(),
         )
-        db.refresh(invite)
-        if invite.revoked_at is not None or invite.member_id != me.id:
-            raise HTTPException(404, INVALID)
-        db.commit()
+        .values(member_id=me.id, member_house=me.house_id, member_group=household.group_of(me))
+    )
+    if consumed.rowcount != 1:
+        raise HTTPException(404, INVALID)
+    if invite.share_checkin:
+        family_care.require_new_authorization(db, inviter)
+    db.refresh(invite)
+    db.commit()
     return invite_out(invite, inviter, me, me)
 
 
@@ -254,6 +292,8 @@ def accept(invitation: UUID, me: Resident = Depends(current_resident), db: Sessi
 def shared_checkin(invitation: UUID, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     invite, inviter = for_invitee(db, invitation, me)
     if invite.member_id != me.id or not invite.share_checkin:
+        raise HTTPException(404, INVALID)
+    if not family_care.sharing_open(db, inviter):
         raise HTTPException(404, INVALID)
     elder = own_elder(db, inviter)
     if elder is None:
@@ -289,7 +329,8 @@ def set_reminder_permission(
     if not (member and accepted_by(invite, member) and can_view_invite(invite, me, member)):
         raise HTTPException(404, INVALID)
     if body.allowed:
-        elder = own_elder(db, me)
+        family_care.require_new_authorization(db, me)
+        elder = own_elder(db, me, writing=True)
         if elder is None or elder.consent_at is None:
             raise HTTPException(409, "请先启用银发守护的报平安功能")
     invite.allow_checkin_reminder = body.allowed
@@ -320,8 +361,13 @@ def remind_checkin(invitation: UUID, me: Resident = Depends(current_resident), d
     )
     now = utcnow()
     today = cn_date(now)
-    if elder is None or not receiving_reminders(invite, elder, today):
+    if (
+        elder is None
+        or family_care.residence_conflict(db, elder, inviter)
+        or not receiving_reminders(invite, elder, today)
+    ):
         raise HTTPException(404, REMINDER_UNAVAILABLE)
+    family_care.require_new_authorization(db, inviter)
     day, _ = checkin_snapshot(elder, now)
     if day == today:
         return {"status": "already_reported"}
@@ -352,4 +398,7 @@ def revoke(invitation: UUID, me: Resident = Depends(current_resident), db: Sessi
         .where(FamilyInvitation.id == invite.id, FamilyInvitation.revoked_at.is_(None))
         .values(revoked_at=utcnow())
     )
+    elder_id = db.scalar(select(Elder.id).where(Elder.resident_id == invite.inviter_id))
+    if elder_id is not None:
+        family_care.lock_elder(db, elder_id)
     db.commit()

@@ -12,6 +12,8 @@ PURPOSES = {
     "resident_login": "居民登录",
     "resident_bind": "居民绑定房屋",  # 居民端首次绑定房屋（A3-10～A3-14，D-128）
 }
+RESIDENT_SMS_PURPOSES = frozenset({"resident_bind", "resident_login"})
+RESIDENT_SMS_CODE_PARAM = "code"
 
 CODE_DIGITS = 6
 VALID_MINUTES = 5  # 发出后多久内有效

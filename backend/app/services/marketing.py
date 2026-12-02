@@ -58,8 +58,8 @@ from ..rules.marketing import (
     STATUS,
     XHS_BODY,
     XHS_BODY_SHORT,
-    XHS_PARAS,
-    XHS_PARAS_SHORT,
+    XHS_PARA_MAX_CHARS,
+    XHS_PARA_MIN,
     XHS_RISK,
     XHS_SENTENCES,
     XHS_SOURCE_MIN,
@@ -252,6 +252,20 @@ def source_count(brief: Brief, products: list[ShopProduct], stores: list[Merchan
     return n
 
 
+def paras_range(n: int) -> tuple[int, int]:
+    """按字数算合理的段数范围（D-244）。
+
+    下限：≥200 字至少 3 段，≥120 字至少 2 段，更短只有 1 段也行；
+    上限：每段至少 XHS_PARA_MAX_CHARS 字，且不少于 6 段（短稿允许分得碎一点）。
+    """
+    lo = 1
+    for floor, need in XHS_PARA_MIN:
+        if n >= floor:
+            lo = need
+            break
+    return lo, max(6, round(n / XHS_PARA_MAX_CHARS))
+
+
 def xhs_check(body: str, *, sparse: bool = False) -> list[str]:
     """小红书那几条**能被代码判定**的格式要求（D-239）。
 
@@ -266,9 +280,10 @@ def xhs_check(body: str, *, sparse: bool = False) -> list[str]:
         out.append(f"标题要 1～{XHS_TITLE_MAX} 字（现在 {len(title)} 字），单独一行用「标题：」开头")
     if not any(k in text for k in ("我们店", "我")):
         out.append("正文第一句用「我们店」开头，不要冒充顾客写探店")
-    # 分段和句数（D-240）：一段到底、一句顶三段，也都算不合格
+    # 分段和句数（D-240、D-244）：一段到底、一句顶三段，也都算不合格；
+    # 段数上下限按字数算，不再固定 3～5 段（170 字分 6 段是正常的）
     paras = [p for p in re.split(r"\n+", text) if p.strip()]
-    lo_p, hi_p = XHS_PARAS_SHORT if sparse else XHS_PARAS
+    lo_p, hi_p = paras_range(len(re.sub(r"\s", "", text)))
     if not lo_p <= len(paras) <= hi_p:
         out.append(f"正文要分 {lo_p}～{hi_p} 段（现在 {len(paras)} 段），每段 1～3 句")
     long_paras = [

@@ -2,10 +2,11 @@
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, String, text
+from sqlalchemy import DateTime, ForeignKey, Index, String, false, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..db import Base
+from ..rules import family_care as rules
 from ..timeutil import utcnow
 from .elders import Elder
 from .tickets import Ticket
@@ -17,6 +18,7 @@ class CareGrant(Base):
     elder_id: Mapped[int] = mapped_column(ForeignKey("elder.id", ondelete="CASCADE"), primary_key=True)
     family_id: Mapped[int] = mapped_column(ForeignKey("resident.id", ondelete="CASCADE"), primary_key=True)
     contact_id: Mapped[int]
+    invitation_id: Mapped[str | None] = mapped_column(String(32))
     elder_house: Mapped[int]
     elder_group: Mapped[str] = mapped_column(String(10))
     family_house: Mapped[int]
@@ -25,6 +27,18 @@ class CareGrant(Base):
     request_visit: Mapped[bool] = mapped_column(default=False)
     visit_version: Mapped[int] = mapped_column(default=0)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class CarePilot(Base):
+    """楼栋的家庭守护与家庭私档准入，本服务实例只管理一个小区。"""
+
+    __tablename__ = "care_pilot"
+
+    building_id: Mapped[int] = mapped_column(ForeignKey("building.id", ondelete="CASCADE"), primary_key=True)
+    enabled: Mapped[bool] = mapped_column(default=rules.PILOT_DEFAULT_ENABLED, server_default=false())
+    service_hours: Mapped[str] = mapped_column(String(80))
+    duty_phone: Mapped[str] = mapped_column(String(24))
+    duty_staff_id: Mapped[int] = mapped_column(ForeignKey("staff.id"))
 
 
 class CareVisit(Base):
