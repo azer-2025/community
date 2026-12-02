@@ -19,16 +19,16 @@ function formatTimer(sec: number): string {
 function EmergencySkeleton() {
   return (
     <Skeleton>
-      <div className="vt-emg-allergy vt-sk-emg">
+      <div className="vault-emg-allergy vault-sk-emg">
         <Sk w="45%" h={16} r={6} />
         <Sk w="82%" h={26} r={8} />
       </div>
-      <div className="vt-card vt-sk-stack">
+      <div className="vault-card vault-sk-stack">
         <Sk w="64%" h={22} r={8} />
         <Sk w="92%" h={18} r={6} />
         <Sk w="86%" h={18} r={6} />
       </div>
-      <div className="vt-card vt-sk-stack">
+      <div className="vault-card vault-sk-stack">
         <Sk w="52%" h={20} r={8} />
         <Sk w="100%" h={48} r={12} />
       </div>
@@ -116,26 +116,26 @@ export default function EmergencyPage() {
   }, [card, fetchCard]);
 
   return (
-    <div className="r-page vt-page vt-emg-page">
-      <header className="vt-emg-topbar">
+    <div className="r-page vault-page vault-emg-page">
+      <header className="vault-emg-topbar">
         <div>
           <strong>现场应急急救摘要</strong>
           <small>仅本次告警只读 · 不替代 120 现场医嘱</small>
         </div>
         {card && (
-          <span className="vt-emg-timer" role="timer" aria-label="剩余有效时间">
+          <span className="vault-emg-timer" role="timer" aria-label="剩余有效时间">
             <Clock size={14} aria-hidden="true" /> {formatTimer(remainSec)}
           </span>
         )}
       </header>
 
       <div className="r-scroll">
-        <div className="vt-wrap vt-emg-wrap">
+        <div className="vault-wrap vault-emg-wrap">
           {loading ? (
             <EmergencySkeleton />
           ) : statusErr?.code === 410 || statusErr?.code === 404 ? (
-            <section className="vt-card vt-destroyed-view" role="alert">
-              <div className="vt-destroyed-icon gone">
+            <section className="vault-card vault-destroyed-view" role="alert">
+              <div className="vault-destroyed-icon gone">
                 <ShieldOff size={34} aria-hidden="true" />
               </div>
               <h2>应急急救摘要已自动销毁</h2>
@@ -146,8 +146,8 @@ export default function EmergencyPage() {
               </a>
             </section>
           ) : statusErr?.code === 403 || statusErr?.code === 401 ? (
-            <section className="vt-card vt-destroyed-view" role="alert">
-              <div className="vt-destroyed-icon">
+            <section className="vault-card vault-destroyed-view" role="alert">
+              <div className="vault-destroyed-icon">
                 <ShieldOff size={34} aria-hidden="true" />
               </div>
               <h2>无权查看该急救摘要</h2>
@@ -161,12 +161,12 @@ export default function EmergencyPage() {
           ) : card ? (
             <>
               {/* 顶部红底白字置顶：严重药物与物质过敏 */}
-              <section className="vt-emg-allergy" aria-label="严重药物过敏警示">
-                <div className="vt-emg-allergy-label">
+              <section className="vault-emg-allergy" aria-label="严重药物过敏警示">
+                <div className="vault-emg-allergy-label">
                   <AlertOctagon size={20} aria-hidden="true" />
                   <span>严重药物 / 物质过敏（给药前必核）</span>
                 </div>
-                <strong className="vt-emg-allergy-val">
+                <strong className="vault-emg-allergy-val">
                   {card.allergies.length > 0
                     ? `禁用 / 过敏：${card.allergies.join('、')}`
                     : card.no_known_allergy
@@ -176,13 +176,13 @@ export default function EmergencyPage() {
               </section>
 
               {/* 患者住址与血型大字栏 */}
-              <section className="vt-emg-vitals">
-                <div className="vt-vital-box">
+              <section className="vault-emg-vitals">
+                <div className="vault-vital-box">
                   <small>救助对象 · {card.alert_kind_name}</small>
                   <b>{card.patient_name}</b>
                   {card.house_label && <span>{card.house_label}</span>}
                 </div>
-                <div className="vt-vital-box blood">
+                <div className="vault-vital-box blood">
                   <small>登记血型</small>
                   <b>{card.blood_type || '暂不清楚'}</b>
                   <span>以医院交叉配血为准</span>
@@ -190,13 +190,13 @@ export default function EmergencyPage() {
               </section>
 
               {/* 正在服用的药物表格 */}
-              <section className="vt-card vt-emg-sec">
-                <div className="vt-title-icon">
+              <section className="vault-card vault-emg-sec">
+                <div className="vault-title-icon">
                   <PillIcon size={20} aria-hidden="true" />
                   <h3>正在服用的药物清单</h3>
                 </div>
                 {card.active_medications.length > 0 ? (
-                  <table className="vt-med-table">
+                  <table className="vault-med-table">
                     <thead>
                       <tr>
                         <th scope="col">药品名称</th>
@@ -218,7 +218,7 @@ export default function EmergencyPage() {
                   <p>未挂接或暂无登记在服药物。</p>
                 )}
                 {card.emergency_med_location && (
-                  <div className="vt-med-loc">
+                  <div className="vault-med-loc">
                     <strong>常用急救药位置：</strong>
                     <span>{card.emergency_med_location}</span>
                   </div>
@@ -226,15 +226,15 @@ export default function EmergencyPage() {
               </section>
 
               {/* 重要基础病与体内植入物 */}
-              <section className="vt-card vt-emg-sec">
-                <div className="vt-title-icon">
+              <section className="vault-card vault-emg-sec">
+                <div className="vault-title-icon">
                   <HeartPulse size={20} aria-hidden="true" />
                   <h3>体内植入物与重要基础病</h3>
                 </div>
                 {card.implants.length === 0 && card.conditions.length === 0 ? (
                   <p>暂无登记的植入物或基础病记录。</p>
                 ) : (
-                  <div className="vt-chip-row">
+                  <div className="vault-chip-row">
                     {card.implants.map((imp) => (
                       <Pill key={imp} tone="red">
                         植入物：{imp}
@@ -251,17 +251,17 @@ export default function EmergencyPage() {
 
               {/* 应急入户指引 */}
               {card.entry_guide && (
-                <section className="vt-card vt-emg-sec">
-                  <div className="vt-title-icon">
+                <section className="vault-card vault-emg-sec">
+                  <div className="vault-title-icon">
                     <DoorOpen size={20} aria-hidden="true" />
                     <h3>应急入户指引</h3>
                   </div>
-                  <p className="vt-entry-text">{card.entry_guide}</p>
+                  <p className="vault-entry-text">{card.entry_guide}</p>
                 </section>
               )}
 
               {/* 直拨家属与 120 大按钮 */}
-              <div className="vt-emg-calls">
+              <div className="vault-emg-calls">
                 {card.emergency_contact?.phone && (
                   <a className="r-btn primary block" href={`tel:${card.emergency_contact.phone}`}>
                     <PhoneCall size={19} aria-hidden="true" /> 直拨家属：{card.emergency_contact.name || '紧急联系人'}

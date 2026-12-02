@@ -112,23 +112,23 @@ export function OcrDraftSheet({
   };
 
   return (
-    <div className="vt-sheet-mask on">
+    <div className="vault-sheet-mask on">
       <button
         type="button"
-        className="vt-sheet-backdrop"
+        className="vault-sheet-backdrop"
         tabIndex={-1}
         aria-label="关闭识图抽屉"
         onClick={discardAndClose}
       />
-      <div className="vt-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <div className="vt-head-row">
-          <div className="vt-title-icon">
+      <div className="vault-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <div className="vault-head-row">
+          <div className="vault-title-icon">
             <ScanText size={22} aria-hidden="true" />
             <h3 id={titleId}>拍病历 / 出院单智能填卡</h3>
           </div>
         </div>
 
-        <div className="vt-local-banner">
+        <div className="vault-local-banner">
           <Sparkles size={18} aria-hidden="true" />
           <div>
             <strong>社区本地算力识别 · 照片与文字绝不出院墙</strong>
@@ -140,11 +140,11 @@ export function OcrDraftSheet({
           <>
             <PhotoPicker picker={picker} hint="拍清楚病历首页、出院诊断或药物过敏记录，最多 2 张" />
             {error && (
-              <p role="alert" className="vt-error-text">
+              <p role="alert" className="vault-error-text">
                 {error}
               </p>
             )}
-            <div className="vt-sheet-btns">
+            <div className="vault-sheet-btns">
               <Button kind="ghost" type="button" disabled={extracting} onClick={discardAndClose}>
                 取消
               </Button>
@@ -159,15 +159,15 @@ export function OcrDraftSheet({
             </div>
           </>
         ) : (
-          <div className="vt-draft-card">
-            <div className="vt-draft-notice">
+          <div className="vault-draft-card">
+            <div className="vault-draft-notice">
               <Lock size={15} aria-hidden="true" />
               <span>{draft.confidence_note}</span>
             </div>
 
-            <div className="vt-draft-rows">
-              <div className="vt-draft-item">
-                <label className="vt-draft-check">
+            <div className="vault-draft-rows">
+              <div className="vault-draft-item">
+                <label className="vault-draft-check">
                   <input
                     type="checkbox"
                     checked={checked.blood_type}
@@ -186,8 +186,8 @@ export function OcrDraftSheet({
                 />
               </div>
 
-              <div className="vt-draft-item">
-                <label className="vt-draft-check">
+              <div className="vault-draft-item">
+                <label className="vault-draft-check">
                   <input
                     type="checkbox"
                     checked={checked.allergies}
@@ -206,8 +206,8 @@ export function OcrDraftSheet({
                 />
               </div>
 
-              <div className="vt-draft-item">
-                <label className="vt-draft-check">
+              <div className="vault-draft-item">
+                <label className="vault-draft-check">
                   <input
                     type="checkbox"
                     checked={checked.implants}
@@ -226,8 +226,8 @@ export function OcrDraftSheet({
                 />
               </div>
 
-              <div className="vt-draft-item">
-                <label className="vt-draft-check">
+              <div className="vault-draft-item">
+                <label className="vault-draft-check">
                   <input
                     type="checkbox"
                     checked={checked.conditions}
@@ -246,8 +246,8 @@ export function OcrDraftSheet({
                 />
               </div>
 
-              <div className="vt-draft-item">
-                <label className="vt-draft-check">
+              <div className="vault-draft-item">
+                <label className="vault-draft-check">
                   <input
                     type="checkbox"
                     checked={checked.emergency_med_location}
@@ -267,7 +267,7 @@ export function OcrDraftSheet({
               </div>
             </div>
 
-            <div className="vt-sheet-btns">
+            <div className="vault-sheet-btns">
               <Button kind="ghost" type="button" onClick={discardAndClose}>
                 一键放弃草稿
               </Button>

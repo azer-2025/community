@@ -64,16 +64,16 @@ function emptyPayload(): VaultCapsulePayload {
 function CapsuleSkeleton() {
   return (
     <Skeleton>
-      <div className="vt-card vt-sk-stack">
+      <div className="vault-card vault-sk-stack">
         <Sk w="55%" h={24} r={8} />
         <Sk w="92%" h={18} r={6} />
-        <div className="vt-blood-grid">
+        <div className="vault-blood-grid">
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <Sk key={i} w="100%" h={48} r={12} />
           ))}
         </div>
       </div>
-      <div className="vt-card vt-sk-stack">
+      <div className="vault-card vault-sk-stack">
         <Sk w="48%" h={22} r={8} />
         <Sk w="100%" h={52} r={12} />
         <Sk w="100%" h={52} r={12} />
@@ -85,9 +85,9 @@ function CapsuleSkeleton() {
 /** FE-26：应急调阅回执列表组件（在急救胶囊底部与独立回执页复用） */
 export function ReceiptsSection({ receipts }: { receipts: VaultAccessReceipt[] }) {
   return (
-    <section className="vt-card" aria-label="急救卡应急调阅回执">
-      <div className="vt-head-row">
-        <div className="vt-title-icon">
+    <section className="vault-card" aria-label="急救卡应急调阅回执">
+      <div className="vault-head-row">
+        <div className="vault-title-icon">
           <ClipboardCheck size={22} aria-hidden="true" />
           <h3>急救卡调阅回执</h3>
         </div>
@@ -103,10 +103,10 @@ export function ReceiptsSection({ receipts }: { receipts: VaultAccessReceipt[] }
           <p>您的急救胶囊尚未被任何人员应急调阅过。</p>
         </Empty>
       ) : (
-        <ul className="vt-receipt-list">
+        <ul className="vault-receipt-list">
           {receipts.map((r) => (
             <li key={r.id || `${r.alert_id}-${r.viewed_at}`}>
-              <div className="vt-head-row">
+              <div className="vault-head-row">
                 <strong>
                   {r.alert_kind_name}（告警 #{r.alert_id}）
                 </strong>
@@ -117,15 +117,15 @@ export function ReceiptsSection({ receipts }: { receipts: VaultAccessReceipt[] }
               </p>
               <p>调阅时间：{formatVaultTime(r.viewed_at)}</p>
               {r.approved_fields.length > 0 && (
-                <div className="vt-chip-row">
+                <div className="vault-chip-row">
                   {r.approved_fields.map((f) => (
-                    <span key={f} className="vt-mini-tag">
+                    <span key={f} className="vault-mini-tag">
                       获准字段：{f}
                     </span>
                   ))}
                 </div>
               )}
-              <small className="vt-receipt-destroy">
+              <small className="vault-receipt-destroy">
                 {r.destroyed_at ? `${formatVaultTime(r.destroyed_at)} 已销毁 · ${r.destroy_reason}` : r.destroy_reason}
               </small>
             </li>
@@ -163,16 +163,16 @@ function HealthConsentCard({
   };
 
   return (
-    <section className="vt-card vt-consent-card">
-      <div className="vt-title-icon">
+    <section className="vault-card vault-consent-card">
+      <div className="vault-title-icon">
         <LockKeyhole size={24} aria-hidden="true" />
         <h2>最小急救卡 · 健康信息单独同意书</h2>
       </div>
-      <p className="vt-consent-lead">
+      <p className="vault-consent-lead">
         为了在突发呼救或跌倒时争取黄金救援时间，请为 <strong>{houseLabel}</strong> 阅读并确认以下四条隐私承诺：
       </p>
 
-      <ol className="vt-consent-points">
+      <ol className="vault-consent-points">
         <li>
           <strong>一户一密存于社区本地加密库</strong>
           <span>血型、过敏史等敏感健康信息经本户独立密钥加密落库，绝不上传公网云端或用于任何商业推荐。</span>
@@ -193,7 +193,7 @@ function HealthConsentCard({
         </li>
       </ol>
 
-      <label className="vt-consent-check">
+      <label className="vault-consent-check">
         <input type="checkbox" checked={checked} disabled={busy} onChange={(e) => setChecked(e.target.checked)} />
         <span>我已清楚了解上述规则，单独同意在本社区加密保存最小急救信息</span>
       </label>
@@ -317,7 +317,7 @@ function CapsuleEditor({
   return (
     <>
       {view.members.length > 1 && (
-        <div className="vt-member-tabs" role="tablist" aria-label="切换同户家庭成员">
+        <div className="vault-member-tabs" role="tablist" aria-label="切换同户家庭成员">
           {view.members.map((m) => {
             const active = (selectedMember ?? view.member_id) === m.id;
             return (
@@ -326,7 +326,7 @@ function CapsuleEditor({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                className={`vt-member-tab${active ? ' on' : ''}`}
+                className={`vault-member-tab${active ? ' on' : ''}`}
                 onClick={() => onSelectMember(m.id)}
               >
                 {m.name}（{m.relation}）
@@ -336,7 +336,7 @@ function CapsuleEditor({
         </div>
       )}
 
-      <section className="vt-card vt-ocr-entry">
+      <section className="vault-card vault-ocr-entry">
         <div>
           <h3>拍病历 / 出院单智能填卡</h3>
           <p>社区本地算力提取血型、过敏原与诊断草稿，照片与文字绝不出院墙</p>
@@ -347,24 +347,24 @@ function CapsuleEditor({
       </section>
 
       {draftUnsaved && (
-        <div className="vt-unsaved-banner" role="status">
+        <div className="vault-unsaved-banner" role="status">
           <AlertTriangle size={20} aria-hidden="true" />
           <span>已填入本地识图草稿（尚未落库），请逐项核对无误后点击底部「加密保存急救卡」。</span>
         </div>
       )}
 
-      <form className="vt-form-stack" onSubmit={save}>
+      <form className="vault-form-stack" onSubmit={save}>
         {/* 1. 血型大按钮单选 */}
-        <section className="vt-card">
+        <section className="vault-card">
           <h3>1. 血型（大按钮单选）</h3>
-          <div className="vt-blood-grid" role="radiogroup" aria-label="选择血型">
+          <div className="vault-blood-grid" role="radiogroup" aria-label="选择血型">
             {BLOOD_TYPES.map((bt) => {
               const on = form.blood_type === bt;
               return (
                 <button
                   key={bt}
                   type="button"
-                  className={`vt-blood-btn${on ? ' on' : ''}`}
+                  className={`vault-blood-btn${on ? ' on' : ''}`}
                   aria-pressed={on}
                   onClick={() => setForm((cur) => ({ ...cur, blood_type: bt }))}
                 >
@@ -376,16 +376,16 @@ function CapsuleEditor({
         </section>
 
         {/* 2. 严重过敏原醒目红签 */}
-        <section className="vt-card vt-allergy-card">
-          <div className="vt-head-row">
-            <div className="vt-title-icon danger">
+        <section className="vault-card vault-allergy-card">
+          <div className="vault-head-row">
+            <div className="vault-title-icon danger">
               <ShieldAlert size={22} aria-hidden="true" />
               <h3>2. 严重药物与物质过敏（红签置顶）</h3>
             </div>
           </div>
           <p>现场急救页将以红底白字置顶展示，防止急救误用过敏药物。</p>
 
-          <label className="vt-switch-row">
+          <label className="vault-switch-row">
             <span>
               <strong>确认无已知药物过敏</strong>
               <small>勾选后会清空上方过敏红签，并在急救页注明</small>
@@ -405,14 +405,14 @@ function CapsuleEditor({
 
           {!form.no_known_allergy && (
             <>
-              <div className="vt-chip-row">
+              <div className="vault-chip-row">
                 {COMMON_ALLERGIES.map((al) => {
                   const on = form.allergies.includes(al);
                   return (
                     <button
                       key={al}
                       type="button"
-                      className={`vt-red-chip${on ? ' on' : ''}`}
+                      className={`vault-red-chip${on ? ' on' : ''}`}
                       aria-pressed={on}
                       onClick={() => setForm((cur) => ({ ...cur, allergies: toggleItem(cur.allergies, al) }))}
                     >
@@ -423,9 +423,9 @@ function CapsuleEditor({
               </div>
 
               {form.allergies.length > 0 && (
-                <div className="vt-selected-red-tags">
+                <div className="vault-selected-red-tags">
                   {form.allergies.map((al) => (
-                    <span key={al} className="vt-red-badge">
+                    <span key={al} className="vault-red-badge">
                       ⚠️ 禁：{al}
                       <button
                         type="button"
@@ -444,8 +444,8 @@ function CapsuleEditor({
                 </div>
               )}
 
-              <div className="vt-inline-add">
-                <label htmlFor={customAllergyId} className="vt-sr-only">
+              <div className="vault-inline-add">
+                <label htmlFor={customAllergyId} className="vault-sr-only">
                   补充其他严重过敏原
                 </label>
                 <input
@@ -465,19 +465,19 @@ function CapsuleEditor({
         </section>
 
         {/* 3. 体内植入物与重要基础病 */}
-        <section className="vt-card">
+        <section className="vault-card">
           <h3>3. 体内植入物与重要基础病</h3>
           <p>如装有心脏起搏器，请务必点选，提示医护避免强磁场检查。</p>
 
-          <small className="vt-sub-label">体内植入物快捷标签</small>
-          <div className="vt-chip-row">
+          <small className="vault-sub-label">体内植入物快捷标签</small>
+          <div className="vault-chip-row">
             {COMMON_IMPLANTS.map((imp) => {
               const on = form.implants.includes(imp);
               return (
                 <button
                   key={imp}
                   type="button"
-                  className={`vt-tag-chip${on ? ' on' : ''}`}
+                  className={`vault-tag-chip${on ? ' on' : ''}`}
                   aria-pressed={on}
                   onClick={() => setForm((cur) => ({ ...cur, implants: toggleItem(cur.implants, imp) }))}
                 >
@@ -487,15 +487,15 @@ function CapsuleEditor({
             })}
           </div>
 
-          <small className="vt-sub-label">重要基础病快捷标签</small>
-          <div className="vt-chip-row">
+          <small className="vault-sub-label">重要基础病快捷标签</small>
+          <div className="vault-chip-row">
             {COMMON_CONDITIONS.map((cond) => {
               const on = form.conditions.includes(cond);
               return (
                 <button
                   key={cond}
                   type="button"
-                  className={`vt-tag-chip${on ? ' on' : ''}`}
+                  className={`vault-tag-chip${on ? ' on' : ''}`}
                   aria-pressed={on}
                   onClick={() => setForm((cur) => ({ ...cur, conditions: toggleItem(cur.conditions, cond) }))}
                 >
@@ -505,8 +505,8 @@ function CapsuleEditor({
             })}
           </div>
 
-          <div className="vt-inline-add">
-            <label htmlFor={customConditionId} className="vt-sr-only">
+          <div className="vault-inline-add">
+            <label htmlFor={customConditionId} className="vault-sr-only">
               补充其他基础病或植入物
             </label>
             <input
@@ -524,10 +524,10 @@ function CapsuleEditor({
         </section>
 
         {/* 4. 急救药位置与本地在服药联动 */}
-        <section className="vt-card">
+        <section className="vault-card">
           <h3>4. 急救药存放位置与在吃药挂接</h3>
 
-          <label htmlFor={medLocId} className="vt-field">
+          <label htmlFor={medLocId} className="vault-field">
             <span>常用急救药存放位置（选填）</span>
             <input
               id={medLocId}
@@ -539,7 +539,7 @@ function CapsuleEditor({
             />
           </label>
 
-          <label className="vt-switch-row">
+          <label className="vault-switch-row">
             <span>
               <strong>附带我的本地在吃药清单</strong>
               <small>仅在合法应急调阅瞬间从本社区「用药提醒」只读挂接，平时不冗余落盘</small>
@@ -551,7 +551,7 @@ function CapsuleEditor({
             />
           </label>
 
-          <label className="vt-switch-row">
+          <label className="vault-switch-row">
             <span>
               <strong>呼救无人确认升级值班时允许当班实名调阅</strong>
               <small>开启后，若呼救超时无人确认转物业上门，当班人员可限时调阅本急救卡</small>
@@ -565,14 +565,14 @@ function CapsuleEditor({
         </section>
 
         {/* 5. 选填应急入户指引与紧急联系人 */}
-        <section className="vt-card">
+        <section className="vault-card">
           <h3>5. 应急入户指引与紧急联系人</h3>
-          <div className="vt-warn-box">
+          <div className="vault-warn-box">
             <AlertTriangle size={18} aria-hidden="true" />
             <span>请勿直接填写日常 6 位门锁密码；建议填写备用钥匙联系人或防盗链提示。</span>
           </div>
 
-          <label htmlFor={entryGuideId} className="vt-field">
+          <label htmlFor={entryGuideId} className="vault-field">
             <span>选填应急入户指引</span>
             <textarea
               id={entryGuideId}
@@ -584,8 +584,8 @@ function CapsuleEditor({
             />
           </label>
 
-          <div className="vt-contact-grid">
-            <label htmlFor={contactNameId} className="vt-field">
+          <div className="vault-contact-grid">
+            <label htmlFor={contactNameId} className="vault-field">
               <span>紧急联系人姓名</span>
               <input
                 id={contactNameId}
@@ -601,7 +601,7 @@ function CapsuleEditor({
                 }
               />
             </label>
-            <label htmlFor={contactRelId} className="vt-field">
+            <label htmlFor={contactRelId} className="vault-field">
               <span>关系</span>
               <input
                 id={contactRelId}
@@ -619,7 +619,7 @@ function CapsuleEditor({
             </label>
           </div>
 
-          <label htmlFor={contactPhoneId} className="vt-field">
+          <label htmlFor={contactPhoneId} className="vault-field">
             <span>紧急联系人电话</span>
             <input
               id={contactPhoneId}
@@ -637,16 +637,16 @@ function CapsuleEditor({
           </label>
         </section>
 
-        <section className="vt-card vt-save-footer">
+        <section className="vault-card vault-save-footer">
           <Button type="submit" block loading={saving}>
             <CheckCircle2 size={20} aria-hidden="true" /> 加密保存急救卡
           </Button>
-          <p className="vt-meta-note">
+          <p className="vault-meta-note">
             信息来源：{form.source === 'ocr_confirmed' ? '本地病历识图核对确认' : '本人或同户家人手填'}
             {' · '}
             {view.confirmed_at ? `最后确认时间：${formatVaultTime(view.confirmed_at)}` : '尚未首次保存'}
           </p>
-          <button type="button" className="vt-revoke-btn" onClick={() => setRevokeOpen(true)}>
+          <button type="button" className="vault-revoke-btn" onClick={() => setRevokeOpen(true)}>
             <Trash2 size={16} aria-hidden="true" /> 撤回健康信息同意并清空急救卡
           </button>
         </section>
@@ -663,20 +663,20 @@ function CapsuleEditor({
       />
 
       {revokeOpen && (
-        <div className="vt-sheet-mask on">
+        <div className="vault-sheet-mask on">
           <button
             type="button"
-            className="vt-sheet-backdrop"
+            className="vault-sheet-backdrop"
             tabIndex={-1}
             aria-label="取消撤回"
             onClick={() => !revoking && setRevokeOpen(false)}
           />
-          <div className="vt-sheet" role="dialog" aria-modal="true" aria-labelledby="vt-revoke-title">
-            <h3 id="vt-revoke-title">确认撤回同意并物理清空急救卡？</h3>
-            <p className="vt-sheet-desc">
+          <div className="vault-sheet" role="dialog" aria-modal="true" aria-labelledby="vault-revoke-title">
+            <h3 id="vault-revoke-title">确认撤回同意并物理清空急救卡？</h3>
+            <p className="vault-sheet-desc">
               撤回后，系统将立即物理删除本户已加密保存的血型、过敏原、植入物与入户指引，所有在途应急调阅链接即刻作废。
             </p>
-            <div className="vt-sheet-btns">
+            <div className="vault-sheet-btns">
               <Button kind="ghost" type="button" disabled={revoking} onClick={() => setRevokeOpen(false)}>
                 先保留
               </Button>
@@ -698,12 +698,12 @@ export default function CapsulePage() {
   const pilot = extractPilotInfo(errorObj, data);
 
   return (
-    <div className="r-page vt-page">
+    <div className="r-page vault-page">
       <NavBar title="最小急救与入户胶囊" />
       <div className="r-scroll">
-        <div className="vt-wrap">
+        <div className="vault-wrap">
           {!tokenStore.get() ? (
-            <section className="vt-card">
+            <section className="vault-card">
               <Empty>
                 <b>请先登录居民账号</b>
               </Empty>
@@ -739,15 +739,15 @@ export function ReceiptsPage() {
   const load = useCallback((signal: AbortSignal) => getVaultReceipts(signal), []);
   const { data, error, reload } = useVaultLoad(load);
   return (
-    <div className="r-page vt-page">
+    <div className="r-page vault-page">
       <NavBar title="应急调阅回执" />
       <div className="r-scroll">
-        <div className="vt-wrap">
+        <div className="vault-wrap">
           {error ? (
             <ErrorState message={error} onRetry={reload} />
           ) : !data ? (
             <Skeleton>
-              <div className="vt-card vt-sk-stack">
+              <div className="vault-card vault-sk-stack">
                 <Sk w="48%" h={22} r={8} />
                 <Sk w="86%" h={18} r={6} />
                 <Sk w="64%" h={16} r={6} />
@@ -756,7 +756,7 @@ export function ReceiptsPage() {
           ) : (
             <>
               <ReceiptsSection receipts={data} />
-              <Link className="vt-link muted" to={`${VAULT_BASE}/capsule`}>
+              <Link className="vault-link muted" to={`${VAULT_BASE}/capsule`}>
                 返回最小急救与入户胶囊
               </Link>
             </>
