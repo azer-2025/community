@@ -4,6 +4,21 @@
 
 批量评测脚本（`python -m app.agent.evalrun <智能体>`，B2-27）读这些文件：每题经智能体运行时发给智能体，按「期望要点」和「不能出现」逐条判，出准确率和错例报告（B2-28）。用法见脚本开头的说明。`backend/tests/test_evals.py` 在 CI 里检查格式，格式不对 CI 失败。
 
+## 用什么脚本跑（先看这张表）
+
+**不同智能体的入口不一样**。用错脚本会报「工具在网关上不存在」，看起来像产品缺功能，其实只是走错了门（2026-12-02 实测连踩两次：用药提醒、政策助手各一次）。
+
+| 评测集 | 跑法 | 为什么 |
+|---|---|---|
+| `property-service` / `repair` / `shop-manager` / `life` / `study-buddy` | `python -m app.agent.evalrun <智能体>` | 工具都在 `evalrun` 内置的假网关上 |
+| `medication.toml` | `python -m app.agent.medication_dialog` | 用药工具是模拟的（假数据在运行器里），`evalrun` 没有 `list_medications`/`today_doses`/`add_medication` |
+| `policy-helper.toml` | `python -m app.agent.policy eval --search case` | 政策检索工具在 `app/agent/policy.py`；`--search case` 用题目里的 `expect.policies` 当检索结果 |
+| `marketing-copy.toml` | `python -m app.agent.evalrun marketing-copy`（提示词层）<br>`python -m app.agent.marketing_eval`（服务层） | 服务层才测得到脱敏、硬约束、自查修稿、话题补齐 |
+| `marketing-images/products.toml` | `python -m app.agent.image_eval`（约 12 元） | 要真调文生图和看图模型 |
+
+- 一套跑不完（49 题要两分多钟，超过单次调用时限）就在 `evalrun` 上加 `--start N --end M` 分批，用 `--out` 分文件存，最后手工合并。
+- 换模型只改环境变量 `DEEPSEEK_MODEL`，报告里会写用的是哪个。
+
 ## 文件格式
 
 ```toml
