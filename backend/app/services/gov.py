@@ -384,8 +384,7 @@ def with_number_notice(answer: str, question: str) -> str:
 
     这条靠提示词治不住：模型把身份证号当成算年龄要用的输入，三次改提示词都没照做，所以放代码里兜。
     """
-    digits = sum(1 for ch in question if ch.isdigit())
-    if digits < 11 and "验证码" not in question:
+    if not any(k in question for k in ("身份证", "银行卡", "验证码")):
         return answer
     if "不用发给我" in answer:
         return answer
