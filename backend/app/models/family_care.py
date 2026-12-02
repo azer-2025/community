@@ -23,8 +23,12 @@ class CareGrant(Base):
     elder_group: Mapped[str] = mapped_column(String(10))
     family_house: Mapped[int]
     family_group: Mapped[str] = mapped_column(String(10))
-    view_checkin: Mapped[bool] = mapped_column(default=False)
-    request_visit: Mapped[bool] = mapped_column(default=False)
+    view_checkin: Mapped[bool] = mapped_column(default=rules.GRANT_DEFAULT, server_default=false())
+    request_visit: Mapped[bool] = mapped_column(default=rules.GRANT_DEFAULT, server_default=false())
+    medication_rate: Mapped[bool] = mapped_column(default=rules.GRANT_DEFAULT, server_default=false())
+    medication_name: Mapped[bool] = mapped_column(default=rules.GRANT_DEFAULT, server_default=false())
+    chronic: Mapped[bool] = mapped_column(default=rules.GRANT_DEFAULT, server_default=false())
+    security: Mapped[bool] = mapped_column(default=rules.GRANT_DEFAULT, server_default=false())
     visit_version: Mapped[int] = mapped_column(default=0)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 

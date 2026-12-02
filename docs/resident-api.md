@@ -329,6 +329,8 @@
 
 - `POST /api/resident/auth/phone-code`、`POST /api/resident/auth/login-code`、`POST /api/resident/auth/login` 和 `GET /api/resident/auth/me` 分别兼容原有无 `/auth` 前缀的地址。`POST /api/resident/auth/renew` 凭有效居民令牌续期，返回与登录相同的 `token`、`expires_at`、`resident`。迁出、绑定状态失效或令牌过期返回 401。
 - `GET /api/family-care/home` 保留 `me`、`guarded`、`checkin`、`visits`，增加 `pilot_enabled`（布尔值）、`service_hours`（字符串）、`duty_phone`（字符串）。非试点楼栋返回 `403 pilot_not_open`，同三项放在 `detail`。本楼栋开关不影响居民登录、绑定和其他社区服务。
+- `PATCH /api/family-care/grants/{family_id}` 可分别提交 `checkin`、`visit_apply`、`medication_rate`、`medication_name`、`chronic`、`security` 布尔值。`view_checkin` 和 `request_visit` 是前两项的兼容字段，同时提交时同一项的值须一致。返回和首页的授权对象同时包含两组字段名。开启药名须同时允许服药进度，关闭服药进度会撤回药名授权。
+- 指定 `GET /api/family-care/home?focus={elder_id}` 时按当前授权返回 `medication`（`total`、`completed`、`items`、`updated_at`）、`chronic_summary`（`level`、`label`、`days`、`count`、`bp_summary`、`glucose_summary`、`updated_at`）和 `security_summary`（`level`、`label`、`detail`、`updated_at`）。无相应授权时该摘要为 `null`。服药完成率权限仅返回计数和摘要更新时间，只有同时授权药名时 `items` 才含 `slot`、`name`、`done`。家庭守护首页响应使用 `private, no-store`。
 - `PATCH /api/family-care/pilot` 只接受管理员令牌。请求填写 `building_id` 或当前部署的 `community`、`enabled`，首次配置另需 `service_hours`、`duty_phone` 和 `duty_staff_id`。返回 `community` 和按楼栋列出的 `items`；每项包含 `building_id`、`duty_staff_id` 和上述三个楼栋字段。
 - 开关关闭后拒绝新增照护授权与核实申请。在途核实单仍由原承办值班员处置，已失去居民授权的一方无法从列表、详情或后续通知读取该单。
 

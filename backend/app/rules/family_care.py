@@ -15,6 +15,28 @@ CHECKIN_STATES = {
     "empty": "暂无记录",
     "stale": "状态暂未更新",
 }
+GRANT_DEFAULT = False
+GRANT_FIELDS = {
+    "checkin": "view_checkin",
+    "visit_apply": "request_visit",
+    "medication_rate": "medication_rate",
+    "medication_name": "medication_name",
+    "chronic": "chronic",
+    "security": "security",
+}
+CHRONIC_SUMMARY_DAYS = 7
+CHRONIC_SUMMARY_LEVELS = {"normal": "stable", "notice": "fluctuating", "warn": "attention", "urgent": "attention"}
+CHRONIC_SUMMARY_LABELS = {
+    "empty": "暂无测量记录",
+    "stable": "记录整体平稳",
+    "fluctuating": "部分记录有波动",
+    "attention": "有需要关注的记录",
+}
+SECURITY_SUMMARY_LABELS = {
+    "normal": "今日暂无待处理安防异常",
+    "warning": "有居家安防提醒",
+    "alert": "发现居家安防异常",
+}
 VISIT_STATES = {
     "pending": "待接单",
     "assigned": "已接单",
