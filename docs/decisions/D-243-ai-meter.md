@@ -2,7 +2,7 @@
 
 - 日期：2026-12-01
 - 决定：`complete()` 读响应里的 usage，成功失败都记一条 `ai_call`；新增 `meter` 上下文带商户、操作者和业务动作；
-  `ai_call` 加 `merchant_id`/`staff_id`/`action`/`request_id` 四列（迁移 0070）；运营端按商户筛选用量
+  `ai_call` 加 `merchant_id`/`staff_id`/`action`/`request_id` 四列（迁移 0074）；运营端按商户筛选用量
 - 理由：商户端真正花钱的是文本模型，之前 `usage` 被直接丢掉，账漏了最大一块，而且表里没有商户归属，
   没法回答「一个商户一个月烧多少钱」——积分定价缺这个数就定不准
 - 谁同意：A（#235 第 10 条回复：B 提独立 PR、A review）
@@ -18,7 +18,7 @@
 2. 新增 `app/ai/meter.py`：用上下文变量传「谁在花这笔钱」（`caller`、商户、操作者、业务动作），
    一次业务动作里的多次模型调用共用一个 `request_id`，按动作结算时看这一组。
 3. `ai_call` 加四列：`merchant_id`（外键 merchant）、`staff_id`、`action`（业务动作编码，如 `marketing.generate`）、
-   `request_id`；迁移 `0070`。
+   `request_id`；迁移 `0074`。
 4. 费用按 `pricing.TEXT_PRICE`（输入 2 元、输出 8 元 / 百万 Token）估算，以账单为准，改价改这一处。
 5. 运营端 `/api/internal/ai/usage` 带上商户和动作，支持 `merchant_id` 筛选，并返回这段时间有花费的商户列表；
    运营端 `hub-usage` 原样透传。`rules.ACCOUNT_KINDS` / `TOKEN_TIER` 加 `merchant`（系数 1.0，仅内部核算）。
