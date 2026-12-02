@@ -350,10 +350,14 @@ async def run(
     lookup: Lookup,
     agents_dir: Path = AGENTS_DIR,
     only: set[str] | None = None,
+    start: int = 0,
+    end: int = 0,
 ) -> list[dict[str, Any]]:
     agent = load_agent(key, agents_dir)
     data = load_cases(key, agents_dir)
     cases = [c for c in data["case"] if not only or c["id"] in only]
+    if end:  # 分批跑（D-244）：一套 49 题跑满要两分多钟，超过单次调用时限
+        cases = cases[start:end]
     gate = asyncio.Semaphore(CONCURRENCY)
 
     async def one(case: dict[str, Any]) -> dict[str, Any]:
@@ -517,7 +521,7 @@ async def kb_lookup(http: httpx.Client):
         yield lookup
 
 
-async def main(key: str, out: Path, faq_mode: str, only: set[str] | None) -> None:
+async def main(key: str, out: Path, faq_mode: str, only: set[str] | None, start: int = 0, end: int = 0) -> None:
     async with httpx.AsyncClient(timeout=120) as http:
 
         async def complete(messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> dict[str, Any]:
@@ -533,9 +537,9 @@ async def main(key: str, out: Path, faq_mode: str, only: set[str] | None) -> Non
         if faq_mode == "kb":
             with httpx.Client(timeout=30) as sync_http:
                 async with kb_lookup(sync_http) as lookup:
-                    results = await run(key, complete, judge, lookup, only=only)
+                    results = await run(key, complete, judge, lookup, only=only, start=start, end=end)
         else:
-            results = await run(key, complete, judge, case_lookup(faq.load_all()), only=only)
+            results = await run(key, complete, judge, case_lookup(faq.load_all()), only=only, start=start, end=end)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(results, ensure_ascii=False, indent=1), encoding="utf-8")
     out.with_suffix(".md").write_text(report(key, results, faq_mode), encoding="utf-8")
@@ -553,7 +557,9 @@ if __name__ == "__main__":
     parser.add_argument("--faq", choices=["case", "kb"], default="case", help="search_faq 的数据来源，默认 case")
     parser.add_argument("--only", help="只跑这几题，逗号分隔，如 PS-001,PS-005")
     parser.add_argument("--out", type=Path, help="结果文件，默认 data/evals/<智能体>.json，报告是同名 .md")
+    parser.add_argument("--start", type=int, default=0, help="从第几题开始（分批跑）")
+    parser.add_argument("--end", type=int, default=0, help="到第几题为止，0 = 到结尾")
     args = parser.parse_args()
     only = set(args.only.split(",")) if args.only else None
     out = args.out or BASE_DIR / "data" / "evals" / f"{args.agent}.json"
-    asyncio.run(main(args.agent, out, args.faq, only))
+    asyncio.run(main(args.agent, out, args.faq, only, args.start, args.end))
