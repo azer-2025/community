@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, String, false, text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, String, false, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..db import Base
@@ -43,6 +43,27 @@ class CarePilot(Base):
     service_hours: Mapped[str] = mapped_column(String(80))
     duty_phone: Mapped[str] = mapped_column(String(24))
     duty_staff_id: Mapped[int] = mapped_column(ForeignKey("staff.id"))
+    accept_timeout_minutes: Mapped[int] = mapped_column(
+        Integer, default=rules.PILOT_ACCEPT_TIMEOUT_MINUTES, server_default=str(rules.PILOT_ACCEPT_TIMEOUT_MINUTES)
+    )
+
+
+class CareDutyShift(Base):
+    __tablename__ = "care_duty_shift"
+    __table_args__ = (
+        CheckConstraint("ends_at > starts_at", name="ck_care_duty_shift_positive_duration"),
+        Index("ix_care_duty_shift_building_start", "building_id", "starts_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    building_id: Mapped[int] = mapped_column(ForeignKey("building.id", ondelete="CASCADE"))
+    starts_at: Mapped[datetime] = mapped_column(DateTime)
+    ends_at: Mapped[datetime] = mapped_column(DateTime)
+    primary_staff_id: Mapped[int] = mapped_column(ForeignKey("staff.id"))
+    substitute_staff_id: Mapped[int | None] = mapped_column(ForeignKey("staff.id"))
+    accept_timeout_minutes: Mapped[int] = mapped_column(
+        Integer, default=rules.PILOT_ACCEPT_TIMEOUT_MINUTES, server_default=str(rules.PILOT_ACCEPT_TIMEOUT_MINUTES)
+    )
 
 
 class CareVisit(Base):
@@ -61,6 +82,10 @@ class CareVisit(Base):
     elder_id: Mapped[int] = mapped_column(ForeignKey("elder.id"))
     ticket_id: Mapped[int] = mapped_column(ForeignKey("ticket.id", ondelete="CASCADE"), unique=True)
     staff_id: Mapped[int] = mapped_column(ForeignKey("staff.id"))
+    routed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    assignment_stage: Mapped[str] = mapped_column(String(16), default="primary", server_default="primary")
+    shift_id: Mapped[int | None] = mapped_column(ForeignKey("care_duty_shift.id", ondelete="SET NULL"))
+    fallback_prompted_at: Mapped[datetime | None] = mapped_column(DateTime)
     arrived_at: Mapped[datetime | None] = mapped_column(DateTime)
     outcome: Mapped[str] = mapped_column(String(20), default="")
     handoff: Mapped[str] = mapped_column(String(120), default="")
