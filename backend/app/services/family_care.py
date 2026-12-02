@@ -21,7 +21,7 @@ from ..models.tickets import TicketEvent
 from ..rules import family_care as rules
 from ..rules.security_home import EVENT_TYPES, TICKET_LEVEL
 from ..timeutil import cn_date, cn_day_start, cn_today, iso, utcnow
-from . import eldercare, household, medication, notify
+from . import eldercare, family_care_brief, household, medication, notify
 from .staff import log_operation
 from .tickets import create_ticket
 
@@ -446,6 +446,7 @@ def home(db: Session, me: Resident, focus: int | None) -> dict:
     guarded = []
     checkin_data = None
     medication_data = chronic_data = security_data = None
+    brief = None
     visits = []
     for elder in elders:
         if elder.resident_id == me.id:
@@ -478,12 +479,33 @@ def home(db: Session, me: Resident, focus: int | None) -> dict:
         if flags["security"]:
             security_data = _security_summary(db, elder, grant.elder_group, now)
             _write_access(db, elder.id, me, "family_security")
+
+        checkin_state = checkin_data["state"] if checkin_data else None
+        if checkin_state in ("pending", "empty") and eldercare.away_on(elder, cn_today(now)):
+            checkin_state = "away"
+        choices = family_care_brief.facts(
+            checkin_state,
+            (medication_data["completed"], medication_data["total"]) if medication_data else None,
+            chronic_data["level"] if chronic_data else None,
+            security_data["level"] if security_data else None,
+        )
+        scope = (
+            elder.id,
+            me.id,
+            grant.invitation_id,
+            grant.visit_version,
+            grant.updated_at,
+            tuple(flags.values()),
+            cn_today(now),
+            elder.last_checkin_at if checkin_state else None,
+        )
+        brief = family_care_brief.build(scope, choices, now)
     return {
         **status,
         "me": _own_data(db, mine, me, now) if _subject(mine) else None,
         "guarded": guarded,
         "checkin": checkin_data,
-        "summary_brief": None,
+        "summary_brief": brief,
         "medication": medication_data,
         "chronic_summary": chronic_data,
         "security_summary": security_data,

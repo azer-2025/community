@@ -37,6 +37,11 @@ AGENTS_DIR = Path(os.getenv("AGENTS_DIR", str(REPO_DIR / "agents")))
 DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY", "")
 DEEPSEEK_BASE_URL = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
 DEEPSEEK_MODEL = os.getenv("DEEPSEEK_MODEL", "deepseek-flash")  # D-009
+
+# 家庭守护简报使用单独的内网模型配置，缺省走规则文案。
+CARE_BRIEF_MODEL_URL = os.getenv("CARE_BRIEF_MODEL_URL", "").strip()
+CARE_BRIEF_MODEL = os.getenv("CARE_BRIEF_MODEL", "").strip()
+CARE_BRIEF_MODEL_TOKEN = os.getenv("CARE_BRIEF_MODEL_TOKEN", "").strip()
 MCP_GATEWAY_URL = os.getenv("MCP_GATEWAY_URL", "http://127.0.0.1:8200/mcp")
 MCP_GATEWAY_TOKEN = os.getenv("MCP_GATEWAY_TOKEN", "")  # 智能体令牌（A2-13），没有时网关返回 401
 # 商户端「AI 店长」对话用的智能体令牌（后台「智能体」给 shop-manager 签发，范围含 hys-shop；B，D-216）。没配时对话返回 503
