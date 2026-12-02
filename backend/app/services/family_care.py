@@ -663,12 +663,14 @@ def _elapsed_seconds(start: datetime | None, end: datetime | None) -> int | None
 def _visit_out(db: Session, visit: CareVisit) -> dict:
     ticket = visit.ticket
     waiting = ticket.status == "pending" and utcnow() >= ticket.created_at + rules.DEMO_WAIT_WARNING
+    outcome = rules.VISIT_OUTCOMES.get(visit.outcome) if ticket.status == "done" else None
     result = {
         "id": visit.id,
         "no": ticket.no,
         "state": ticket.status,
         "label": rules.VISIT_STATES[ticket.status],
-        "outcome": rules.VISIT_OUTCOMES.get(visit.outcome),
+        "outcome": outcome,
+        "outcome_code": visit.outcome if outcome else None,
         "created_at": iso(ticket.created_at),
         "accepted_at": iso(ticket.assigned_at),
         "arrived_at": iso(visit.arrived_at),
@@ -927,10 +929,17 @@ def transition(
     visit = _duty_visit(db, staff, visit_id)
     ticket = visit.ticket
     db.refresh(ticket)
+    handoff = handoff.strip()
+    if state == "done" and outcome not in rules.VISIT_OUTCOMES:
+        raise HTTPException(400, "请先选择回执结果")
+    if (state != "done" and (outcome or handoff)) or (handoff and outcome != "referred"):
+        raise HTTPException(400, "请按回执结果填写")
+    if outcome == "referred" and not handoff:
+        raise HTTPException(400, "请简短记录应急交接去向")
     before = ticket.status
     if before == state and (state != "done" or (visit.outcome == outcome and visit.handoff == handoff)):
         return _visit_out(db, visit)
-    if {"pending": "assigned", "assigned": "processing", "processing": "done"}.get(before) != state:
+    if rules.VISIT_NEXT_STATE.get(before) != state:
         raise HTTPException(409, "请刷新工单状态后按顺序处置")
     now = utcnow()
     at = reported_at or now

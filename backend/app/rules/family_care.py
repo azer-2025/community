@@ -54,6 +54,7 @@ VISIT_STATES = {
     "processing": "已到场",
     "done": "已回执",
 }
+VISIT_NEXT_STATE = {"pending": "assigned", "assigned": "processing", "processing": "done"}
 VISIT_OUTCOMES = {
     "safe": "已确认平安",
     "no_answer": "无人应答／暂未核实",

@@ -340,6 +340,8 @@
 - `POST /api/family-care/elders/{elder_id}/visits` 提交 UUID `request_key` 和 `explanation`。断网后用原键重试，返回原单而且保留原说明。新增情况使用新的键提交。同一老人只建一张在途单，后续提交追加到原单，返回 `merged: true`。工单和首次值班通知同一事务落库。
 - 发起新核实单时没有可用值班账号，返回 `409 conflict`，已配置的值班电话通过 `detail.fallback_phone` 返回。
 - 承办值班员在 `GET /api/family-care/duty/visits/{visit_id}` 可见 `explanation_timeline`，包含按写入时间顺序排列的 `items`（`id`、`at`、`text`）与更早一页的 `next`。用 `?before_note={next}` 向前翻页。旧说明的 `at` 可为 `null`。现有 `explanations` 仍返回最近 5 条不同的说明文字。
+- 核实单回执保留中文 `outcome`，并返回稳定的 `outcome_code`（`safe`、`no_answer` 或 `referred`）。未回执时两项均为 `null`。状态只允许 `pending → assigned → processing → done`，越序或改写已结案回执返回 409；重复相同回执直接返回原结果。只有 `referred` 必填 `handoff`，该交接说明仅在承办值班员详情返回。
+- 值班详情只提供工单处置状态和计时、房号、老人姓名、仍有授权的参与家属回拨号码、核实说明及应急交接去向。普通工单入口无法读取核实单。老人档案、告警和后台概览不会向值班角色返回健康备注。居民用药和慢病接口仍需独立居民身份与权限，不接受值班令牌。
 - 核实单列表、详情和状态更新响应沿用 `created_at`、`accepted_at`、`arrived_at`、`replied_at`，并返回 `ack_seconds`（提交至接单）、`arrive_seconds`（接单至到场）、`complete_seconds`（到场至回执）。按实际业务时间计算整秒，未完成或历史时间缺失、倒序时该段为 `null`。追加说明、转派和重复提交不重置提交时间。
 - `PATCH /api/family-care/duty/visits/{visit_id}` 的 `reported_at` 仅用于补录。传入带时区的现场时间，该阶段标为补录。省略时用服务端收单时间。补录时间须不早于上一阶段（接单还须不早于本次派单）且不得晚于服务端当前时间，越界返回 400。任何阶段有补录时，核实单顶层 `backfilled` 为 `true`。值班详情另返 `backfilled_stages`，键为 `assigned`、`processing`、`done`，未完成或历史来源未知的阶段为 `null`。
 

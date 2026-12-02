@@ -24,13 +24,13 @@ class HandleIn(BaseModel):
 
 
 @router.get("")
-def list_alerts(scope: str = "active", db: Session = Depends(get_db), _: Staff = Depends(duty)):
+def list_alerts(scope: str = "active", db: Session = Depends(get_db), staff: Staff = Depends(duty)):
     stmt = select(Alert).order_by(Alert.id.desc())
     if scope == "active":
         stmt = stmt.where(Alert.status != "handled")
     elif scope == "handled":
         stmt = stmt.where(Alert.status == "handled").limit(100)
-    return [alert_out(a) for a in db.scalars(stmt).all()]
+    return [alert_out(a, include_health_note=staff.role != "duty") for a in db.scalars(stmt).all()]
 
 
 @router.get("/pulse")
@@ -68,4 +68,4 @@ def handle(
     detail = f"{body.outcome}{'；' + body.note if body.note else ''}"
     log_operation(db, request, staff, "alert_handle", f"告警 #{alert.id} {alert.elder.name}", detail)
     db.commit()
-    return alert_out(alert)
+    return alert_out(alert, include_health_note=staff.role != "duty")

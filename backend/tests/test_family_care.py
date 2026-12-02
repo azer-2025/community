@@ -161,6 +161,7 @@ def test_staff_lifecycle_restricts_fields_and_deduplicates_notifications(care, o
     visit_id = data["visit"]["id"]
 
     assert data["merged"] is False
+    assert data["visit"]["outcome_code"] is None
     assert get(client, headers, "/duty", "outside").status_code == 404
     assert get(client, headers, f"/duty/visits/{visit_id}", "admin").status_code == 404
     assert client.get("/api/dashboard", headers=headers["duty"]).status_code == 403
@@ -186,16 +187,27 @@ def test_staff_lifecycle_restricts_fields_and_deduplicates_notifications(care, o
         db.commit()
     assert get(client, headers, f"/visits/{visit_id}", FAMILY).json()["waiting"] is True
     assert advance(client, headers, visit_id, "processing").status_code == 409
+    assert advance(client, headers, visit_id, "done", outcome=outcome, **extra).status_code == 409
+    assert advance(client, headers, visit_id, "assigned", outcome="safe").status_code == 400
     early = iso(utcnow() - timedelta(days=1))
     assert advance(client, headers, visit_id, "assigned", reported_at=early).status_code == 400
     backfilled = iso(utcnow() - timedelta(minutes=1))
     assert advance(client, headers, visit_id, "assigned", reported_at=backfilled).json()["accepted_at"] == backfilled
+    assert advance(client, headers, visit_id, "done", outcome=outcome, **extra).status_code == 409
     assert advance(client, headers, visit_id, "processing").json()["arrived_at"]
+    assert advance(client, headers, visit_id, "assigned").status_code == 409
+    assert advance(client, headers, visit_id, "done").status_code == 400
+    assert advance(client, headers, visit_id, "done", outcome="safe", handoff="交接说明").status_code == 400
     if outcome == "referred":
         assert advance(client, headers, visit_id, "done", outcome=outcome).status_code == 400
     finished = advance(client, headers, visit_id, "done", outcome=outcome, **extra).json()
     assert finished["outcome"] == label and finished["replied_at"]
+    assert finished["outcome_code"] == outcome
     assert advance(client, headers, visit_id, "done", outcome=outcome, **extra).json() == finished
+    alternative = "no_answer" if outcome == "safe" else "safe"
+    assert advance(client, headers, visit_id, "done", outcome=alternative).status_code == 409
+    if outcome == "referred":
+        assert advance(client, headers, visit_id, "done", outcome=outcome, handoff="改写交接").status_code == 409
     assert get(client, headers, f"/visits/{visit_id}", FAMILY).json() == finished
     assert submit(client, headers, key=key).json()["visit"] == finished
 

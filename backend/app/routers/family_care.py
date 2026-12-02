@@ -199,14 +199,7 @@ def duty_detail(
 
 @router.patch("/duty/visits/{visit_id}")
 def status(visit_id: int, body: VisitStatusIn, staff: Staff = Depends(duty_role), db: Session = Depends(get_db)):
-    handoff = body.handoff.strip()
-    if body.state == "done" and not body.outcome:
-        raise HTTPException(400, "请先选择回执结果")
-    if body.outcome == "referred" and not handoff:
-        raise HTTPException(400, "请简短记录应急交接去向")
-    if (body.state != "done" and body.outcome) or (handoff and body.outcome != "referred"):
-        raise HTTPException(400, "请按回执结果填写")
     at = body.reported_at.astimezone(UTC).replace(tzinfo=None) if body.reported_at else None
-    result = svc.transition(db, staff, visit_id, body.state, body.outcome, handoff, at)
+    result = svc.transition(db, staff, visit_id, body.state, body.outcome, body.handoff, at)
     db.commit()
     return result

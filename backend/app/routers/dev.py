@@ -12,6 +12,7 @@ from ..deps import current_staff
 from ..models.elders import Elder
 from ..models.handoffs import Handoff, HandoffMessage
 from ..models.houses import Resident
+from ..models.staff import Staff
 from ..serial.alerts import alert_out
 from ..serial.handoffs import handoff_out
 from ..services.alerts import raise_sos
@@ -49,11 +50,11 @@ class SosIn(BaseModel):
 
 
 @router.post("/sos")
-def simulate_sos(body: SosIn, db: Session = Depends(get_db)):
+def simulate_sos(body: SosIn, db: Session = Depends(get_db), staff: Staff = Depends(current_staff)):
     elder = db.get(Elder, body.elder_id) if body.elder_id else random.choice(db.scalars(select(Elder)).all())
     alert = raise_sos(db, elder)
     db.commit()
-    return alert_out(alert)
+    return alert_out(alert, include_health_note=staff.role in {"manager", "admin"})
 
 
 @router.post("/handoff")

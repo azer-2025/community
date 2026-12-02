@@ -10,6 +10,7 @@ from ..models.alerts import Alert
 from ..models.audit import AuditLog
 from ..models.handoffs import Handoff
 from ..models.houses import House, Resident
+from ..models.staff import Staff
 from ..models.tickets import Ticket
 from ..rules.family_care import DEMO_TICKET_SOURCE
 from ..rules.tickets import CATEGORIES, OPEN_STATUSES
@@ -21,7 +22,7 @@ router = APIRouter(prefix="/api/dashboard", tags=["概览"], dependencies=[Depen
 
 
 @router.get("")
-def dashboard(db: Session = Depends(get_db)):
+def dashboard(db: Session = Depends(get_db), staff: Staff = Depends(current_staff)):
     now = utcnow()
     week_ago = now - timedelta(days=7)
     open_tickets = db.scalars(
@@ -70,6 +71,6 @@ def dashboard(db: Session = Depends(get_db)):
         or 0,
         "daily": daily,
         "by_category": [{"name": c, "count": sum(t.category == c for t in week)} for c in CATEGORIES],
-        "alerts": [alert_out(a) for a in open_alerts[:5]],
+        "alerts": [alert_out(a, include_health_note=staff.role in {"manager", "admin"}) for a in open_alerts[:5]],
         "urgent_tickets": [ticket_out(t) for t in urgent],
     }
