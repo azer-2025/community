@@ -224,9 +224,13 @@
 }
 .cm-empty {
   margin: 48px var(--sp-5);
+  padding: 24px 18px;
+  border-radius: 18px;
+  background: var(--card);
   text-align: center;
-  color: var(--label3);
+  color: var(--label2);
   font-size: var(--fs-sub);
+  line-height: 1.6;
 }
 .cm-empty.small {
   margin: 20px var(--sp-4);
@@ -1198,8 +1202,9 @@ button.cm-help {
   height: 38px;
   padding: 0 16px;
   border-radius: 19px;
-  background: linear-gradient(150deg, #ff9156 0%, #ff6a3d 100%);
-  box-shadow: 0 8px 18px -8px rgba(255, 106, 61, 0.75);
+  white-space: nowrap;
+  background: #d94b16;
+  box-shadow: 0 8px 18px -8px rgba(217, 75, 22, 0.65);
   gap: 4px;
   animation: cm-pop 0.35s var(--ease-out) both;
   transition: transform 0.25s var(--ease-out);

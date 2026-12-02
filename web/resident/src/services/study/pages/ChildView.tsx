@@ -9,8 +9,6 @@ const time = (iso: string) => {
   return `${d.getMonth() + 1}月${d.getDate()}日 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
 
-const day = (d: string) => `${Number(d.slice(5, 7))}月${Number(d.slice(8, 10))}日`;
-
 /** 家长查看页（B4-44）：今天用了多久、最近 14 天、讲过的题、错题本、拦截次数、周报；家长控制（B4-45）。 */
 export default function ChildView() {
   const id = Number(useParams().id);

@@ -226,8 +226,9 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 26px 16px calc(env(safe-area-inset-bottom, 0px) + 14px);
-  background: linear-gradient(rgba(255, 255, 255, 0), #fff 36%);
+  padding: 14px 16px calc(env(safe-area-inset-bottom, 0px) + 14px);
+  background: #fff;
+  border-top: 0.5px solid rgba(0, 0, 0, 0.06);
 }
 .gd-who {
   flex: 1;

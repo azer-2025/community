@@ -27,6 +27,8 @@ export interface Reply {
   parcels?: boolean;
   /** 正文后面接一张周边好店卡片（真实数据：进行中的订单、今天的号、最近的预约、能用的券，D-229） */
   shops?: boolean;
+  /** 正文后面接一张家庭守护卡片（真实数据：长辈今日报平安状态与家庭私档急救入口，FE-45） */
+  elder?: boolean;
   /** 正文后面接一张入口卡片，点了进对应页面 */
   link?: { to: string; title: string; sub: string; tone: 'yellow' | 'orange' | 'brown'; icon: 'policy' | 'life' };
 }
@@ -116,6 +118,11 @@ const PARCELS: Reply = {
   parcels: true,
 };
 
+const ELDER: Reply = {
+  text: '家里长辈每天点一下「今天我很好」就能报平安，你在这儿可以实时看签到、管理授权，超过时间没动静也能请社区值班人员**上门敲门看一眼**：',
+  elder: true,
+};
+
 const POLICY: Reply = {
   text:
     '社区把居民能申请的补贴和优惠整理成了**惠民政策**，每条都写清了谁能领、领多少、要带什么、去哪办，' +
@@ -132,7 +139,7 @@ const LIFE: Reply = {
 
 const FALLBACK: Reply = {
   text:
-    '这一版是演示，我预设了几件事：**拍照报修**、**查快递**、**找保洁**、**看能领的补贴**、**周边好店的订单和预约**、' +
+    '这一版是演示，我预设了几件事：**拍照报修**、**查快递**、**看爸妈报平安**、**找保洁**、**看能领的补贴**、**周边好店的订单和预约**、' +
     '**约社区体检**、**看家里的照片**。你可以点下面的推荐说法试试。',
 };
 
@@ -144,6 +151,7 @@ export function replyFor(text: string, hasPhoto: boolean): Reply {
   if (/水/.test(text) && /送|买|桶/.test(text)) return WATER;
   if (/订单|外卖|下单|买菜|优惠券|领券|排号|叫号|周边|好店|理发/.test(text)) return SHOPS;
   if (/体检|医院|看病|预约/.test(text)) return CHECKUP;
+  if (/爸妈|父母|老人|爷爷|奶奶|外公|外婆|签到|报平安|守护|敲门/.test(text)) return ELDER;
   if (/照片|相片|相册|拍的/.test(text)) return ALBUM;
   if (/快递|包裹|取件|驿站/.test(text)) return PARCELS;
   if (/政策|补贴|津贴|补助|优惠|能领/.test(text)) return POLICY;
@@ -156,6 +164,7 @@ export function replyFor(text: string, hasPhoto: boolean): Reply {
  */
 export const SUGGESTIONS = [
   { emoji: '📷', label: '拍照报修', service: 'repair', text: '拍一下，帮我看看哪里漏水' },
+  { emoji: '💗', label: '看爸妈签到', service: 'elder-family', text: '看看爸妈今天报平安了吗' },
   { emoji: '📦', label: '查快递', service: 'parcels', text: '我有快递到了吗' },
   { emoji: '🧹', label: '找保洁', service: 'life', text: '想找人来做个深度保洁' },
   { emoji: '🧧', label: '领补贴', service: 'policy', text: '我家能领哪些补贴' },

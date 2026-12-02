@@ -5,7 +5,7 @@ import { ApiError } from '../../api/client';
 import { getMenu, offKeys } from '../../api/menu';
 import { Emoji } from '../../components';
 import { type DemoHome, demoApi, LIFE_ACTIVE, type LifeOrder } from '../../demo/api';
-import { initial, type MenuState, pinnedServices, tone } from '../../demo/ui';
+import { initial, type MenuState, pinnedServices, TONE } from '../../demo/ui';
 import { getInbox, type InboxPage } from '../../services/inbox/api';
 
 /** 抽屉「通知」里的一行：要办的事放上面，点了直接去办；左边一个裸 emoji 表示是哪类事 */
@@ -127,7 +127,8 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
         key: `n${n.id}`,
         emoji: '📢',
         title: n.title,
-        sub: n.kind === 'activity' ? '社区活动' : '社区通知',
+        sub: n.kind === 'activity' ? '社区活动 · 点开查看' : '社区通知 · 点开查看',
+        go: () => go(n.kind === 'activity' ? '/s/gov/volunteer' : '/s/gov/notices'),
       });
   }
 
@@ -200,9 +201,7 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
       ) : menu ? (
         pinnedServices(menu).map((s) => (
           <button key={s.key} className="gd-da" onClick={() => go(s.to)}>
-            <span className="gd-c gd-emo" style={tone(s.color)}>
-              {s.emoji}
-            </span>
+            <Emoji e={s.emoji} size={17} tile={30} color={s.color} />
             {s.name}
           </button>
         ))
@@ -216,9 +215,7 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
         ))
       )}
       <button className="gd-da" onClick={() => go('/s/vault/ledger')}>
-        <span className="gd-c gd-emo" style={tone('#4f46e5')}>
-          🔐
-        </span>
+        <Emoji e="🔐" size={17} tile={30} color={TONE.indigo} />
         隐私透明账本
         <ChevronRight size={16} className="gd-chev" />
       </button>

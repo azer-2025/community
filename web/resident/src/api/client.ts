@@ -66,11 +66,30 @@ const KIDS_TOKEN_KEY = 'hys-kids-token';
 export const kidsTokenStore = {
   get: () => localStorage.getItem(KIDS_TOKEN_KEY) ?? '',
   enter: (t: string) => {
-    tokenStore.clear();
+    clearSensitiveCache(true);
+    localStorage.removeItem(TOKEN_KEY);
     localStorage.setItem(KIDS_TOKEN_KEY, t);
+    window.dispatchEvent(new Event(SESSION_EVENT));
   },
-  leave: () => localStorage.removeItem(KIDS_TOKEN_KEY),
+  leave: () => {
+    localStorage.removeItem(KIDS_TOKEN_KEY);
+    window.dispatchEvent(new Event(SESSION_EVENT));
+  },
 };
+
+function subscribeKids(listener: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === KIDS_TOKEN_KEY || event.key === null) listener();
+  };
+  window.addEventListener(SESSION_EVENT, listener);
+  window.addEventListener('storage', onStorage);
+  return () => {
+    window.removeEventListener(SESSION_EVENT, listener);
+    window.removeEventListener('storage', onStorage);
+  };
+}
+
+export const useKidsToken = () => useSyncExternalStore(subscribeKids, kidsTokenStore.get);
 
 export class ApiError extends Error {
   constructor(

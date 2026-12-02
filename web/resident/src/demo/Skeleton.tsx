@@ -91,8 +91,15 @@ function Home() {
       </div>
       <div className="skb-dock">
         <div>
-          {[104, 92, 92, 92].map((w, i) => (
-            <B key={i} w={w} h={38} r={12} />
+          {(
+            [
+              ['c1', 104],
+              ['c2', 92],
+              ['c3', 92],
+              ['c4', 92],
+            ] as const
+          ).map(([k, w]) => (
+            <B key={k} w={w} h={38} r={12} />
           ))}
         </div>
         <span />

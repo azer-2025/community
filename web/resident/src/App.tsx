@@ -34,46 +34,76 @@ function Landing() {
   return <Navigate to={kids ? KIDS_HOME : '/demo/'} replace />;
 }
 
+function AppRoutes() {
+  const residentToken = useResidentToken();
+  const { kids } = useSession();
+  return (
+    <Routes key={`${residentToken}:${kids ? 'kids' : 'adult'}`}>
+      <Route index element={<Landing />} />
+      <Route
+        path="s/bind/*"
+        element={
+          <NotForKids>
+            <ResidentRedirect from="/s/bind" to="/demo/account" />
+          </NotForKids>
+        }
+      />
+      <Route
+        path="s/elder/*"
+        element={
+          <NotForKids>
+            <ResidentRedirect from="/s/elder" to="/demo/elder" />
+          </NotForKids>
+        }
+      />
+      <Route
+        path="s/inbox/*"
+        element={
+          <NotForKids>
+            <ResidentRedirect from="/s/inbox" to="/demo/inbox" />
+          </NotForKids>
+        }
+      />
+      {SERVICES.filter((s) => !['bind', 'elder', 'inbox'].includes(s.dir)).map((s) => (
+        <Route key={s.dir} path={`s/${s.dir}/*`} element={<ServiceHost service={s} />} />
+      ))}
+      <Route
+        path="demo/*"
+        element={
+          <NotForKids>
+            <Suspense fallback={<DemoSkeleton />}>
+              <Demo />
+            </Suspense>
+          </NotForKids>
+        }
+      />
+      {UiKit && (
+        <Route
+          path="ui"
+          element={
+            <NotForKids>
+              <Suspense fallback={null}>
+                <UiKit />
+              </Suspense>
+            </NotForKids>
+          }
+        />
+      )}
+      <Route path="*" element={<Landing />} />
+    </Routes>
+  );
+}
+
 /**
  * 路由（docs/frontend.md 第 4 节）。首页（管家）、服务、社区、我的都在 /demo/*（src/demo/）；
  * 各服务由 services.ts 自动生成 /s/<目录名>/，新加服务不改本文件，入口加在 demo/ui.tsx 的 SERVICE_GROUPS。
  */
 export default function App() {
-  const residentToken = useResidentToken();
   return (
     <SessionProvider>
       <ToastHost>
         <DrawerProvider>
-          <Routes key={residentToken}>
-            <Route index element={<Landing />} />
-            <Route path="s/bind/*" element={<ResidentRedirect from="/s/bind" to="/demo/account" />} />
-            <Route path="s/elder/*" element={<ResidentRedirect from="/s/elder" to="/demo/elder" />} />
-            <Route path="s/inbox/*" element={<ResidentRedirect from="/s/inbox" to="/demo/inbox" />} />
-            {SERVICES.filter((s) => !['bind', 'elder', 'inbox'].includes(s.dir)).map((s) => (
-              <Route key={s.dir} path={`s/${s.dir}/*`} element={<ServiceHost service={s} />} />
-            ))}
-            <Route
-              path="demo/*"
-              element={
-                <NotForKids>
-                  <Suspense fallback={<DemoSkeleton />}>
-                    <Demo />
-                  </Suspense>
-                </NotForKids>
-              }
-            />
-            {UiKit && (
-              <Route
-                path="ui"
-                element={
-                  <Suspense fallback={null}>
-                    <UiKit />
-                  </Suspense>
-                }
-              />
-            )}
-            <Route path="*" element={<Landing />} />
-          </Routes>
+          <AppRoutes />
         </DrawerProvider>
       </ToastHost>
     </SessionProvider>
