@@ -1,0 +1,804 @@
+/* 家庭私档与现场急救页样式：严格使用 base.css 变量，零渐变、零发光阴影、零内层滚动条，满足 WCAG AA (>= 4.5:1) */
+
+.vt-page {
+  --vt-blue-ink: #1a4bc8;
+  background: var(--bg);
+}
+
+.vt-wrap {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-6) + 28px);
+  font-size: var(--fs-body);
+}
+
+.vt-card,
+.vt-link {
+  min-width: 0;
+  border-radius: var(--r-l);
+  padding: var(--sp-4);
+  background: var(--card);
+  color: var(--label);
+}
+
+.vt-card {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.vt-card :is(h2, h3, p, ol, ul) {
+  margin: 0;
+}
+
+.vt-card h2 {
+  font-size: 21px;
+  line-height: 1.35;
+}
+
+.vt-card h3 {
+  font-size: var(--fs-h1);
+  line-height: 1.35;
+}
+
+.vt-card p {
+  color: var(--label2);
+  line-height: 1.55;
+}
+
+.vt-trust-hero {
+  border: 1px solid rgba(26, 75, 200, 0.22);
+  background: var(--blue-t);
+}
+
+.vt-badge-row,
+.vt-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.vt-badge-row small {
+  color: var(--label2);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.vt-trust-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--vt-blue-ink);
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+
+.vt-title-icon {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.vt-title-icon svg {
+  flex-shrink: 0;
+  color: var(--vt-blue-ink);
+}
+
+.vt-title-icon.danger svg {
+  color: var(--red);
+}
+
+.vt-summary-box {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--r-m);
+  background: var(--bg);
+}
+
+.vt-summary-box p {
+  color: var(--label);
+}
+
+.vt-summary-box small {
+  color: var(--label2);
+  font-size: var(--fs-small);
+}
+
+.vt-link {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.vt-link svg:first-child {
+  flex-shrink: 0;
+  color: var(--vt-blue-ink);
+}
+
+.vt-link svg:last-child {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.vt-link.muted {
+  background: var(--fill);
+}
+
+/* ---------- 单独同意书引导 (FE-20) ---------- */
+.vt-consent-lead {
+  font-size: var(--fs-body);
+}
+
+.vt-consent-points {
+  padding-left: 22px;
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.vt-consent-points li {
+  display: grid;
+  gap: 3px;
+}
+
+.vt-consent-points strong {
+  font-size: var(--fs-body);
+  color: var(--label);
+}
+
+.vt-consent-points span {
+  font-size: var(--fs-sub);
+  color: var(--label2);
+  line-height: 1.5;
+}
+
+.vt-consent-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: 12px;
+  border-radius: var(--r-m);
+  border: 1px solid var(--sep);
+  background: var(--bg);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.vt-consent-check input {
+  width: 24px;
+  height: 24px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  accent-color: var(--vt-blue-ink);
+}
+
+/* ---------- 胶囊编辑页 (FE-21) ---------- */
+.vt-member-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.vt-member-tab {
+  min-height: var(--tap);
+  padding: 0 14px;
+  border: 1px solid var(--sep);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--label2);
+  font-weight: 600;
+}
+
+.vt-member-tab.on {
+  border-color: var(--vt-blue-ink);
+  background: var(--blue-t);
+  color: var(--vt-blue-ink);
+}
+
+.vt-ocr-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  border: 1px solid rgba(26, 75, 200, 0.22);
+  background: var(--blue-t);
+}
+
+.vt-ocr-entry > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.vt-ocr-entry .r-btn {
+  flex-shrink: 0;
+  min-height: var(--tap);
+  background: var(--card);
+  color: var(--vt-blue-ink);
+}
+
+.vt-unsaved-banner,
+.vt-warn-box {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: 10px 12px;
+  border-radius: var(--r-m);
+  border: 1px solid rgba(168, 90, 0, 0.28);
+  background: var(--orange-t);
+  color: var(--orange);
+  font-size: var(--fs-sub);
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.vt-unsaved-banner svg,
+.vt-warn-box svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.vt-form-stack {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.vt-blood-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-2);
+}
+
+.vt-blood-btn {
+  min-height: 50px;
+  border: 1px solid var(--sep);
+  border-radius: var(--r-m);
+  background: var(--bg);
+  color: var(--label);
+  font-size: var(--fs-body);
+  font-weight: 700;
+}
+
+.vt-blood-btn.on {
+  border: 2px solid var(--vt-blue-ink);
+  background: var(--blue-t);
+  color: var(--vt-blue-ink);
+}
+
+.vt-allergy-card {
+  border: 1px solid rgba(215, 0, 21, 0.24);
+}
+
+.vt-chip-row,
+.vt-selected-red-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.vt-red-chip,
+.vt-tag-chip {
+  min-height: var(--tap);
+  padding: 0 14px;
+  border: 1px solid var(--sep);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--label);
+  font-size: var(--fs-sub);
+  font-weight: 600;
+}
+
+.vt-red-chip.on {
+  border-color: var(--red);
+  background: var(--red-t);
+  color: var(--red);
+}
+
+.vt-tag-chip.on {
+  border-color: var(--vt-blue-ink);
+  background: var(--blue-t);
+  color: var(--vt-blue-ink);
+}
+
+.vt-red-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font-size: var(--fs-sub);
+  font-weight: 700;
+}
+
+.vt-red-badge button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
+.vt-sub-label {
+  font-size: var(--fs-sub);
+  font-weight: 600;
+  color: var(--label2);
+}
+
+.vt-inline-add {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.vt-inline-add input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0 12px;
+  border: 1px solid var(--sep);
+  border-radius: var(--r-m);
+  background: var(--bg);
+}
+
+.vt-inline-add .r-btn {
+  flex-shrink: 0;
+  min-height: var(--tap);
+}
+
+.vt-field {
+  display: grid;
+  gap: 6px;
+}
+
+.vt-field span {
+  font-size: var(--fs-sub);
+  font-weight: 600;
+  color: var(--label);
+}
+
+.vt-field input,
+.vt-field textarea,
+.vt-draft-item input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--sep);
+  border-radius: var(--r-m);
+  padding: 10px 12px;
+  background: var(--bg);
+  color: var(--label);
+}
+
+.vt-field input,
+.vt-draft-item input {
+  min-height: var(--tap);
+}
+
+.vt-contact-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: var(--sp-2);
+}
+
+.vt-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-height: 54px;
+  padding: 8px 0;
+  border-top: 1px solid var(--sep);
+}
+
+.vt-switch-row > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vt-switch-row strong {
+  font-size: var(--fs-body);
+}
+
+.vt-switch-row small {
+  font-size: var(--fs-sub);
+  color: var(--label2);
+  line-height: 1.45;
+}
+
+.vt-switch-row input {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  accent-color: var(--vt-blue-ink);
+}
+
+.vt-save-footer {
+  text-align: center;
+}
+
+.vt-meta-note {
+  font-size: var(--fs-small);
+  color: var(--label2);
+}
+
+.vt-revoke-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--tap);
+  border: 0;
+  background: transparent;
+  color: var(--red);
+  font-size: var(--fs-sub);
+  font-weight: 600;
+}
+
+.vt-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- 识图草稿抽屉与调阅回执 (FE-22 / FE-26) ---------- */
+.vt-sheet-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.vt-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: rgba(15, 23, 42, 0.48);
+}
+
+.vt-sheet {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 540px;
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: var(--sp-5) var(--sp-4) calc(var(--sp-5) + var(--safe-b));
+  border-radius: 22px 22px 0 0;
+  background: var(--card);
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.vt-sheet h3 {
+  margin: 0;
+  font-size: var(--fs-h1);
+}
+
+.vt-sheet-desc {
+  margin: 0;
+  color: var(--label2);
+  line-height: 1.55;
+}
+
+.vt-local-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: 10px 12px;
+  border-radius: var(--r-m);
+  background: var(--blue-t);
+  color: var(--vt-blue-ink);
+}
+
+.vt-local-banner svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.vt-local-banner strong {
+  display: block;
+  font-size: var(--fs-sub);
+}
+
+.vt-local-banner p {
+  margin: 2px 0 0;
+  font-size: var(--fs-small);
+  color: var(--label2);
+}
+
+.vt-error-text {
+  margin: 0;
+  color: var(--red);
+  font-size: var(--fs-sub);
+  font-weight: 600;
+}
+
+.vt-draft-card,
+.vt-draft-rows {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.vt-draft-notice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--r-s);
+  background: var(--fill);
+  color: var(--label2);
+  font-size: var(--fs-small);
+}
+
+.vt-draft-item {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--sep);
+  border-radius: var(--r-m);
+}
+
+.vt-draft-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.vt-draft-check input {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  accent-color: var(--vt-blue-ink);
+}
+
+.vt-draft-check span {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 1;
+}
+
+.vt-draft-check small {
+  color: var(--label2);
+  font-size: var(--fs-small);
+}
+
+.vt-sheet-btns {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: var(--sp-2);
+}
+
+.vt-sheet-btns .r-btn {
+  min-height: var(--tap);
+}
+
+.vt-receipt-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.vt-receipt-list li {
+  display: grid;
+  gap: 6px;
+  padding: var(--sp-3);
+  border: 1px solid var(--sep);
+  border-radius: var(--r-m);
+  background: var(--bg);
+}
+
+.vt-mini-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--blue-t);
+  color: var(--vt-blue-ink);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.vt-receipt-destroy {
+  color: var(--label2);
+  font-size: var(--fs-small);
+}
+
+/* ---------- 免登录短期只读现场急救页 (FE-24 / FE-25) ---------- */
+.vt-emg-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: 12px var(--sp-4);
+  background: var(--card);
+  border-bottom: 1px solid var(--sep);
+}
+
+.vt-emg-topbar strong {
+  display: block;
+  font-size: var(--fs-h1);
+}
+
+.vt-emg-topbar small {
+  color: var(--label2);
+  font-size: var(--fs-small);
+}
+
+.vt-emg-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--orange-t);
+  color: var(--orange);
+  font-size: var(--fs-sub);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.vt-emg-wrap {
+  gap: 10px;
+  padding-top: var(--sp-3);
+}
+
+.vt-emg-allergy {
+  display: grid;
+  gap: 6px;
+  padding: var(--sp-4);
+  border-radius: var(--r-l);
+  background: var(--red);
+  color: #fff;
+}
+
+.vt-emg-allergy-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sub);
+  font-weight: 600;
+}
+
+.vt-emg-allergy-val {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.vt-emg-vitals {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 10px;
+}
+
+.vt-vital-box {
+  display: grid;
+  gap: 2px;
+  padding: 12px var(--sp-3);
+  border-radius: var(--r-l);
+  background: var(--card);
+}
+
+.vt-vital-box small {
+  font-size: var(--fs-small);
+  color: var(--label2);
+}
+
+.vt-vital-box b {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--label);
+}
+
+.vt-vital-box.blood b {
+  color: var(--red);
+}
+
+.vt-vital-box span {
+  font-size: var(--fs-small);
+  color: var(--label2);
+}
+
+.vt-emg-sec {
+  padding: 12px var(--sp-4);
+  gap: 8px;
+}
+
+.vt-med-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sub);
+}
+
+.vt-med-table th,
+.vt-med-table td {
+  padding: 8px 6px;
+  text-align: left;
+  border-bottom: 1px solid var(--sep);
+}
+
+.vt-med-table th {
+  color: var(--label2);
+  font-weight: 600;
+  font-size: var(--fs-small);
+}
+
+.vt-med-table td:first-child {
+  font-weight: 700;
+  color: var(--label);
+}
+
+.vt-med-loc {
+  padding: 8px 10px;
+  border-radius: var(--r-s);
+  background: var(--orange-t);
+  color: var(--orange);
+  font-size: var(--fs-sub);
+}
+
+.vt-card .vt-entry-text {
+  color: var(--label);
+  font-weight: 600;
+}
+
+.vt-emg-calls {
+  display: grid;
+  gap: 8px;
+}
+
+.vt-emg-calls .r-btn {
+  min-height: 50px;
+  font-size: var(--fs-body);
+}
+
+.vt-destroyed-view {
+  text-align: center;
+  justify-items: center;
+  padding: var(--sp-6) var(--sp-4);
+}
+
+.vt-destroyed-icon {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--fill);
+  color: var(--label2);
+}
+
+.vt-destroyed-icon.gone {
+  background: var(--red-t);
+  color: var(--red);
+}
+
+.vt-sk-stack {
+  display: grid;
+  gap: 10px;
+}
+
+.vt-sk-emg {
+  background: var(--card);
+}

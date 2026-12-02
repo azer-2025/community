@@ -449,14 +449,24 @@ export default function Home() {
       <div className="r-scroll">
         <DemoBar onLeave={reload} />
         {data && (
-          <Link to={FAMILY_CARE_PATH} className="eg-row big eg-care-entry">
-            <Emoji e="🤝" size={23} />
-            <span>
-              <strong>父母今日平安一页纸</strong>
-              <small>多长辈切换、分项健康与提醒报平安</small>
-            </span>
-            <ChevronRight size={18} />
-          </Link>
+          <>
+            <Link to={FAMILY_CARE_PATH} className="eg-row big eg-care-entry">
+              <Emoji e="🤝" size={23} />
+              <span>
+                <strong>父母今日平安一页纸</strong>
+                <small>多长辈切换、分项健康与提醒报平安</small>
+              </span>
+              <ChevronRight size={18} />
+            </Link>
+            <Link to="/s/vault/capsule" className="eg-row big eg-care-entry">
+              <Emoji e="🔐" size={23} />
+              <span>
+                <strong>家庭私档 · 最小急救卡</strong>
+                <small>本地加密血型、过敏原与入户指引，危急呼救按规调阅</small>
+              </span>
+              <ChevronRight size={18} />
+            </Link>
+          </>
         )}
         {data?.family_care_demo && (
           <>

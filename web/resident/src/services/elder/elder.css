@@ -801,6 +801,40 @@
   font-size: var(--fs-sub);
   text-decoration: none;
 }
+
+.eg-break-glass {
+  display: grid;
+  gap: var(--sp-3);
+  margin: var(--sp-4) var(--sp-4) 0;
+  padding: var(--sp-4);
+  border-radius: var(--r-l);
+  border: 1px solid rgba(26, 75, 200, 0.24);
+  background: var(--card);
+}
+.eg-bg-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+.eg-bg-head svg {
+  color: var(--eg-blue-ink);
+  flex-shrink: 0;
+}
+.eg-bg-head strong {
+  font-size: var(--fs-body);
+  margin-right: auto;
+}
+.eg-break-glass p {
+  margin: 0;
+  color: var(--label2);
+  font-size: var(--fs-sub);
+  line-height: 1.5;
+}
+.eg-bg-btns {
+  display: grid;
+  gap: var(--sp-2);
+}
 .eg-steps {
   list-style: none;
   margin: var(--sp-4) var(--sp-4) 0;
