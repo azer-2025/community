@@ -180,7 +180,9 @@ def test_staff_lifecycle_restricts_fields_and_deduplicates_notifications(care, o
     assert client.get(f"/api/tickets/{ticket_id}", headers=headers["admin"]).status_code == 404
 
     with db_factory() as db:
-        db.get(CareVisit, visit_id).ticket.created_at -= timedelta(minutes=12)
+        row = db.get(CareVisit, visit_id)
+        row.ticket.created_at -= timedelta(minutes=12)
+        row.routed_at = row.ticket.created_at
         db.commit()
     assert get(client, headers, f"/visits/{visit_id}", FAMILY).json()["waiting"] is True
     assert advance(client, headers, visit_id, "processing").status_code == 409
@@ -206,6 +208,59 @@ def test_staff_lifecycle_restricts_fields_and_deduplicates_notifications(care, o
     records = get(client, headers, "/access", OWNER).json()["items"]
     assert {r["kind"] for r in records} >= {"duty_read", "duty_assigned", "duty_processing", "duty_done"}
     assert all(EXPLANATION not in str(record) for record in records)
+
+
+def test_visit_timing_distinguishes_live_backfilled_and_legacy_stages(care, monkeypatch):
+    client, db_factory, headers = care
+    started = datetime(2026, 12, 2, 15, 59, 50, 800000, tzinfo=UTC).replace(tzinfo=None)
+    now = started
+    monkeypatch.setattr(family_care, "utcnow", lambda: now)
+    assert grant(client, headers, {"request_visit": True}).status_code == 200
+    visit = submit(client, headers).json()["visit"]
+    visit_id = visit["id"]
+    path = f"/visits/{visit_id}"
+    duty_path = f"/duty{path}"
+    assert [visit[k] for k in ("ack_seconds", "arrive_seconds", "complete_seconds")] == [None, None, None]
+    assert visit["backfilled"] is False
+
+    now = started + timedelta(seconds=30)
+    with db_factory.begin() as db:
+        db.get(CareVisit, visit_id).routed_at = started + timedelta(seconds=10)
+    assert advance(client, headers, visit_id, "assigned", reported_at="2026-12-02T23:59:59+08:00").status_code == 400
+    accepted = advance(client, headers, visit_id, "assigned", reported_at="2026-12-03T00:00:02.300+08:00")
+    assert accepted.status_code == 200
+    assert accepted.json()["accepted_at"] == "2026-12-02T16:00:02Z"
+    assert accepted.json()["ack_seconds"] == 11
+    assert accepted.json()["backfilled"] is True
+    assert advance(client, headers, visit_id, "assigned").json() == accepted.json()
+
+    now = started + timedelta(seconds=40)
+    assert advance(client, headers, visit_id, "processing", reported_at="2026-12-03T00:00:02+08:00").status_code == 400
+    assert advance(client, headers, visit_id, "processing", reported_at="2026-12-03T00:01:00+08:00").status_code == 400
+    assert advance(client, headers, visit_id, "processing", reported_at="2026-12-03T00:00:29").status_code == 422
+    arrived = advance(client, headers, visit_id, "processing").json()
+    assert arrived["arrive_seconds"] == 28 and arrived["complete_seconds"] is None
+
+    now = started + timedelta(seconds=70)
+    finished = advance(
+        client, headers, visit_id, "done", outcome="safe", reported_at="2026-12-03T00:00:45.100+08:00"
+    ).json()
+    assert finished["complete_seconds"] == 14 and finished["backfilled"] is True
+    assert get(client, headers, path, FAMILY).json() == finished
+    assert get(client, headers, path, STRANGER).status_code == 404
+    assert get(client, headers, duty_path, "outside").status_code == 404
+    assert get(client, headers, duty_path, "duty").json()["backfilled_stages"] == {
+        "assigned": True,
+        "processing": False,
+        "done": True,
+    }
+
+    with db_factory.begin() as db:
+        legacy = db.get(CareVisit, visit_id)
+        legacy.accepted_backfilled = legacy.arrived_backfilled = legacy.replied_backfilled = None
+    legacy_detail = get(client, headers, duty_path, "duty").json()
+    assert legacy_detail["backfilled_stages"] == {"assigned": None, "processing": None, "done": None}
+    assert legacy_detail["backfilled"] is False and legacy_detail["complete_seconds"] == 14
 
 
 def test_concurrent_submit_merges_revoke_stops_access_and_notice(care):

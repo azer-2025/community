@@ -87,6 +87,9 @@ class CareVisit(Base):
     shift_id: Mapped[int | None] = mapped_column(ForeignKey("care_duty_shift.id", ondelete="SET NULL"))
     fallback_prompted_at: Mapped[datetime | None] = mapped_column(DateTime)
     arrived_at: Mapped[datetime | None] = mapped_column(DateTime)
+    accepted_backfilled: Mapped[bool | None]
+    arrived_backfilled: Mapped[bool | None]
+    replied_backfilled: Mapped[bool | None]
     outcome: Mapped[str] = mapped_column(String(20), default="")
     handoff: Mapped[str] = mapped_column(String(120), default="")
     elder: Mapped[Elder] = relationship()
