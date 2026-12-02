@@ -74,6 +74,6 @@
   z-index: 40;
   box-shadow: none;
 }
-.dm .dm-layer.resident:has(.bd-mask.on) {
+.dm .dm-layer.resident:has(.bd-mask.on, .eg-sheet-mask.on) {
   z-index: 60;
 }

@@ -231,10 +231,12 @@ export default function Stack() {
           </div>
         );
       })}
-      <TabBar
-        active={shown === 'resident' ? 4 : tabKey ? TAB_INDEX[tabKey] : HOME_INDEX}
-        home={shown !== 'resident' && !tabKey}
-      />
+      {(Boolean(tokenStore.get()) || !pathname.startsWith('/demo/elder/duty')) && (
+        <TabBar
+          active={shown === 'resident' ? 4 : tabKey ? TAB_INDEX[tabKey] : HOME_INDEX}
+          home={shown !== 'resident' && !tabKey}
+        />
+      )}
     </>
   );
 }

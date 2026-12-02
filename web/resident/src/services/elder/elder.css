@@ -1,11 +1,12 @@
 /* 银发守护（A）：只用 styles/base.css 的变量，类名带 eg- 前缀。老人本人的页面字大、按钮大；系统要求减少动效时全关。 */
 
 .eg-page {
-  --eg-red: #e5484d;
-  --eg-red-d: #c4282d;
-  --eg-ok: #22a35a;
-  --eg-ok-t: #e7f7ee;
-  --eg-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+  --eg-red: #d70015;
+  --eg-red-d: #b40012;
+  --eg-ok: #1f7a36;
+  --eg-ok-t: #e6f6ea;
+  --eg-blue-ink: #1a4bc8;
+  --eg-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
   background: var(--bg);
 }
 
@@ -97,20 +98,73 @@
   color: var(--label);
   line-height: 1.35;
 }
+.eg-self-dev {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+  padding: 10px 14px;
+  border-radius: var(--r-m);
+  font-size: var(--fs-sub);
+  font-weight: 600;
+  line-height: 1.45;
+  background: var(--fill);
+  color: var(--label2);
+}
+.eg-self-dev svg {
+  flex-shrink: 0;
+}
+.eg-self-dev.on {
+  background: var(--green-t);
+  color: var(--green);
+}
+.eg-self-dev.warn {
+  background: var(--orange-t);
+  color: var(--orange);
+}
+.eg-away-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+  padding: var(--sp-4);
+  border-radius: var(--r-l);
+  border: 1px solid rgba(26, 75, 200, 0.24);
+  background: var(--blue-t);
+  color: var(--eg-blue-ink);
+  text-decoration: none;
+}
+.eg-away-banner > svg:first-child {
+  flex-shrink: 0;
+}
+.eg-away-banner > span {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.eg-away-banner b {
+  font-size: var(--fs-body);
+  font-weight: 700;
+}
+.eg-away-banner small {
+  font-size: var(--fs-sub);
+  color: var(--label2);
+  line-height: 1.45;
+}
+
 .eg-sos {
-  --p: 0;
   position: relative;
   align-self: center;
-  width: min(72vw, 280px);
+  width: min(68vw, 256px);
   aspect-ratio: 1;
   margin: var(--sp-6) 0 0;
-  border: 0;
+  border: 4px solid var(--red-t);
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #ff7a7e 0%, var(--eg-red) 45%, var(--eg-red-d) 100%);
+  background: var(--eg-red);
   color: #fff;
-  box-shadow:
-    0 18px 40px rgba(229, 72, 77, 0.38),
-    inset 0 -6px 16px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--eg-shadow);
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -119,6 +173,7 @@
 }
 .eg-sos.holding {
   transform: scale(0.96);
+  background: var(--eg-red-d);
 }
 .eg-sos:disabled {
   opacity: 0.85;
@@ -128,30 +183,37 @@
   position: absolute;
   inset: -14px;
   border-radius: 50%;
-  border: 2px solid rgba(229, 72, 77, 0.35);
+  border: 2px solid rgba(215, 0, 21, 0.3);
   animation: eg-pulse 2.4s var(--ease-out) infinite;
 }
 @keyframes eg-pulse {
   from {
-    transform: scale(0.92);
+    transform: scale(0.94);
     opacity: 1;
   }
   to {
-    transform: scale(1.12);
+    transform: scale(1.1);
     opacity: 0;
   }
 }
-.eg-sos-ring {
+.eg-sos-svg {
   position: absolute;
-  inset: -8px;
-  border-radius: 50%;
-  background: conic-gradient(#fff calc(var(--p) * 360deg), transparent 0);
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 8px), #000 calc(100% - 7px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 8px), #000 calc(100% - 7px));
-  opacity: calc(var(--p) * 4);
+  inset: -10px;
+  width: calc(100% + 20px);
+  height: calc(100% + 20px);
+  transform: rotate(-90deg);
+  pointer-events: none;
 }
-.eg-sos.holding .eg-sos-ring {
-  background: conic-gradient(var(--eg-red-d) calc(var(--p) * 360deg), rgba(229, 72, 77, 0.18) 0);
+.eg-sos-track {
+  fill: none;
+  stroke: rgba(215, 0, 21, 0.16);
+  stroke-width: 6;
+}
+.eg-sos-arc {
+  fill: none;
+  stroke: var(--eg-red-d);
+  stroke-width: 6;
+  stroke-linecap: round;
 }
 .eg-sos-in {
   position: relative;
@@ -167,22 +229,22 @@
 }
 .eg-sos-in small {
   font-size: 18px;
-  opacity: 0.9;
+  font-weight: 600;
 }
 
 .eg-ok {
   display: flex;
   align-items: center;
   gap: var(--sp-4);
-  min-height: 92px;
-  margin-top: var(--sp-6);
+  min-height: 98px;
+  margin-top: var(--sp-5);
   padding: var(--sp-4) var(--sp-5);
-  border: 0;
+  border: 2px solid var(--eg-ok);
   border-radius: 22px;
-  background: linear-gradient(135deg, #34c374, var(--eg-ok));
+  background: var(--eg-ok);
   color: #fff;
   text-align: left;
-  box-shadow: 0 10px 26px rgba(34, 163, 90, 0.28);
+  box-shadow: var(--eg-shadow);
   transition: transform 0.15s var(--ease-out);
 }
 .eg-ok:active:not(:disabled) {
@@ -190,22 +252,27 @@
 }
 .eg-ok.done {
   background: var(--eg-ok-t);
-  color: var(--green);
+  color: var(--eg-ok);
+  border-color: rgba(31, 122, 54, 0.35);
   box-shadow: none;
 }
 .eg-ok span {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
 }
 .eg-ok b {
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 700;
+  line-height: 1.2;
 }
 .eg-ok small {
   font-size: 16px;
-  opacity: 0.92;
+  line-height: 1.4;
+}
+.eg-ok.done small {
+  color: var(--label2);
 }
 
 .eg-row {
@@ -328,12 +395,11 @@
   flex: none;
   border-radius: 50%;
   background: var(--eg-red);
-  box-shadow: 0 0 0 0 rgba(229, 72, 77, 0.6);
   animation: eg-dot 1.4s infinite;
 }
 @keyframes eg-dot {
-  to {
-    box-shadow: 0 0 0 10px rgba(229, 72, 77, 0);
+  50% {
+    opacity: 0.4;
   }
 }
 
@@ -381,9 +447,9 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: linear-gradient(135deg, #ffb199, #ff7a7e);
-  color: #fff;
-  font-weight: 650;
+  background: var(--red-t);
+  color: var(--red);
+  font-weight: 700;
   font-size: var(--fs-sub);
 }
 .eg-card-n {
@@ -444,11 +510,15 @@
 }
 .eg-ck.away {
   background: var(--blue-t);
-  color: var(--blue);
+  color: var(--eg-blue-ink);
+}
+.eg-dev.warn {
+  background: var(--orange-t);
+  color: var(--orange);
 }
 .eg-dev.off {
   background: var(--fill);
-  color: var(--label3);
+  color: var(--label2);
 }
 .eg-card-last {
   margin: var(--sp-3) 0 0;
@@ -483,14 +553,20 @@
   padding: var(--sp-5);
   border-radius: 22px;
   color: #fff;
-  background: linear-gradient(135deg, #5b8cff, #3370ff 55%, #5546f0);
+  background: var(--eg-blue-ink);
   box-shadow: var(--eg-shadow);
 }
 .eg-hero.done {
-  background: linear-gradient(135deg, #34c374, #1f9a55);
+  background: var(--eg-ok);
 }
 .eg-hero.late {
-  background: linear-gradient(135deg, #ffa24d, #e8761c);
+  background: var(--orange);
+}
+.eg-hero.away {
+  background: var(--blue-t);
+  color: var(--eg-blue-ink);
+  border: 1px solid rgba(26, 75, 200, 0.24);
+  box-shadow: none;
 }
 .eg-hero small {
   font-size: var(--fs-small);
@@ -584,7 +660,7 @@
 }
 .eg-k.no_checkin {
   background: var(--blue-t);
-  color: var(--blue);
+  color: var(--eg-blue-ink);
 }
 .eg-list-t {
   flex: 1;
@@ -621,12 +697,12 @@
   margin: var(--sp-4) var(--sp-4) 0;
 }
 .eg-chips button {
-  min-height: 38px;
+  min-height: var(--tap);
   padding: 0 var(--sp-4);
   border: 0;
   border-radius: 999px;
   background: var(--card);
-  color: var(--brand);
+  color: var(--eg-blue-ink);
   font-size: var(--fs-sub);
   font-weight: 600;
 }
@@ -678,16 +754,8 @@
   background: var(--fill);
 }
 .eg-ah.live .eg-ah-ic {
-  background: color-mix(in srgb, var(--eg-red) 14%, #fff);
-  animation: eg-dot-ic 1.6s infinite;
-}
-@keyframes eg-dot-ic {
-  0% {
-    box-shadow: 0 0 0 0 rgba(229, 72, 77, 0.5);
-  }
-  100% {
-    box-shadow: 0 0 0 14px rgba(229, 72, 77, 0);
-  }
+  background: var(--red-t);
+  animation: eg-dot 1.6s infinite;
 }
 .eg-ah.handled .eg-ah-ic {
   background: var(--green-t);
