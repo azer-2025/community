@@ -6,7 +6,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.db import SessionLocal
 from app.main import app
@@ -17,7 +17,7 @@ from app.rules import health as rules
 from app.security import create_resident_token, create_token, hash_password
 from app.services import health as health_service
 from app.services import jobs, notify
-from app.timeutil import cn_day_start, utcnow
+from app.timeutil import cn_date, cn_day_start, utcnow
 
 
 @pytest.fixture(scope="module")
@@ -260,9 +260,13 @@ def test_overdue_flag():
 
 def test_remind_day_before(c, people):
     elder, son = people["elder"], people["son"]
-    now = datetime(2026, 12, 7, 10, tzinfo=UTC).replace(tzinfo=None)  # 北京时间 12 月 7 日 18:00
-    tomorrow = cn_day_start(date(2026, 12, 8))
     with SessionLocal() as db:
+        # 提醒任务会扫描全库，选已有预约之后的日期，避开滚动生成的演示预约。
+        last_appointment = db.scalar(select(func.max(HealthAppointment.starts_at)))
+        reminder_day = cn_date(last_appointment or utcnow())
+        now = cn_day_start(reminder_day) + timedelta(hours=18)
+        appointment_day = reminder_day + timedelta(days=1)
+        tomorrow = cn_day_start(appointment_day)
         doctor = db.scalar(select(HealthDoctor).where(HealthDoctor.name == "刘敏"))
         rows = [
             HealthAppointment(
@@ -288,7 +292,9 @@ def test_remind_day_before(c, people):
         got = {a.id: a.reminded_at for a in db.scalars(select(HealthAppointment).where(HealthAppointment.id.in_(ids)))}
         assert got[ids[0]] == now and got[ids[1]] is None and got[ids[2]] is None
         sent = [m for m in notify.sent_to(db, "health", resident_id=elder.id) if m.title == "明天要去看病"]
-        assert {m.channel for m in sent} == {"app", "sms"} and "12月8日 周二 09:00" in sent[0].body
+        weekday = "一二三四五六日"[appointment_day.weekday()]
+        assert {m.channel for m in sent} == {"app", "sms"}
+        assert f"{appointment_day.month}月{appointment_day.day}日 周{weekday} 09:00" in sent[0].body
         assert any(m.title == "明天要去看病" for m in notify.sent_to(db, "health", resident_id=son.id))
         before = len(sent)
     jobs.run("health.remind", now + timedelta(minutes=5))  # 再跑一次不重复提醒
