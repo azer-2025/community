@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ApiError } from '../../../api/client';
 import { sendCode } from '../api';
 
@@ -42,6 +42,7 @@ export function CodeField({
   onCode,
   error,
   login = false,
+  disabled = false,
 }: {
   phone: string;
   onPhone: (v: string) => void;
@@ -50,20 +51,25 @@ export function CodeField({
   /** 提交时验证码不对的提示（由页面传进来） */
   error?: string;
   login?: boolean;
+  disabled?: boolean;
 }) {
+  const codeId = useId();
   const key = login ? LOGIN_SENT_KEY : BIND_SENT_KEY;
   const [saved, setSaved] = useState(() => loadSent(key));
   const mine = saved?.phone === phone ? saved : null;
   const left = useCountdown(mine?.until ?? 0);
   const [sending, setSending] = useState(false);
   const [hint, setHint] = useState('');
+  const [canRetrySend, setCanRetrySend] = useState(false);
   const devCode = mine?.dev ?? '';
   const codeRef = useRef<HTMLInputElement>(null);
   const phoneOk = PHONE.test(phone);
 
   const send = async () => {
+    if (sending || disabled || !phoneOk || left > 0) return;
     setSending(true);
     setHint('');
+    setCanRetrySend(false);
     try {
       const r = await sendCode(phone, login);
       const next = { phone, until: Date.now() + r.cooldown_seconds * 1000, dev: r.dev_code ?? '' };
@@ -71,13 +77,14 @@ export function CodeField({
       sessionStorage.setItem(key, JSON.stringify(next));
       codeRef.current?.focus();
     } catch (e) {
+      setCanRetrySend(e instanceof ApiError && (e.code === 'network' || e.status >= 500));
       setHint(e instanceof ApiError ? e.message : '验证码没发出去，请稍后再试');
     } finally {
       setSending(false);
     }
   };
 
-  const label = sending ? '发送中' : left > 0 ? `${left} 秒后重发` : mine ? '重新获取' : '获取验证码';
+  const label = sending ? '发送中…' : left > 0 ? `${left} 秒后重发` : mine ? '重新获取' : '获取验证码';
   const shown = error || hint;
 
   return (
@@ -90,26 +97,29 @@ export function CodeField({
           inputMode="numeric"
           autoComplete="tel"
           maxLength={11}
+          disabled={disabled}
           placeholder="住户台账登记的手机号"
           value={phone}
           onChange={(e) => {
             setHint('');
+            setCanRetrySend(false);
             onCode('');
             onPhone(e.target.value.replace(/\D/g, ''));
           }}
         />
       </label>
-      <div className="bd-row">
-        <label className="bd-label" htmlFor="bd-code">
+      <div className="bd-row bd-code-row">
+        <label className="bd-label" htmlFor={codeId}>
           验证码
         </label>
         <input
-          id="bd-code"
+          id={codeId}
           ref={codeRef}
           className="bd-input bd-code"
           inputMode="numeric"
           autoComplete="one-time-code"
           maxLength={6}
+          disabled={disabled}
           placeholder="6 位数字"
           value={code}
           onChange={(e) => onCode(e.target.value.replace(/\D/g, ''))}
@@ -117,16 +127,25 @@ export function CodeField({
         <button
           type="button"
           className="bd-send"
-          disabled={!phoneOk || sending || left > 0}
-          onClick={send}
+          disabled={disabled || !phoneOk || sending || left > 0}
+          onClick={() => void send()}
           aria-live="polite"
         >
           <span key={left > 0 ? 'wait' : label}>{label}</span>
         </button>
       </div>
-      {shown && <p className="bd-field-err">{shown}</p>}
+      {shown && (
+        <div className="bd-field-err-row" role="alert">
+          <p className="bd-field-err">{shown}</p>
+          {!error && canRetrySend && phoneOk && !sending && (
+            <button type="button" className="bd-inline-retry" onClick={() => void send()}>
+              重试发送
+            </button>
+          )}
+        </div>
+      )}
       {devCode && !shown && (
-        <button type="button" className="bd-dev" onClick={() => onCode(devCode)}>
+        <button type="button" className="bd-dev" disabled={disabled} onClick={() => onCode(devCode)}>
           测试环境不发短信，验证码 <b>{devCode}</b>，点这里填入
         </button>
       )}

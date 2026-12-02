@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
+import { ApiError, clearSensitiveCache } from '../../api/client';
 
 export function useCareLoad<T>(load: (signal: AbortSignal) => Promise<T>, interval = 0, clearOnRefresh = false) {
   const [data, setData] = useState<T>();
   const [error, setError] = useState('');
+  const [errorObj, setErrorObj] = useState<unknown>(null);
   const [revision, setRevision] = useState(0);
   const reload = () => setRevision((value) => value + 1);
   // biome-ignore lint/correctness/useExhaustiveDependencies: revision is the explicit reload trigger.
@@ -16,11 +18,14 @@ export function useCareLoad<T>(load: (signal: AbortSignal) => Promise<T>, interv
       if (clearOnRefresh) {
         setData(undefined);
         setError('');
+        setErrorObj(null);
       }
       timeout = window.setTimeout(() => {
         active.abort();
         setData(undefined);
-        setError('网络连接超时，请稍后重试');
+        const err = new ApiError(0, '网络连接超时，请稍后重试', 'network');
+        setError(err.message);
+        setErrorObj(err);
       }, 20_000);
       void load(active.signal)
         .then(
@@ -28,11 +33,20 @@ export function useCareLoad<T>(load: (signal: AbortSignal) => Promise<T>, interv
             if (active.signal.aborted) return;
             setData(result);
             setError('');
+            setErrorObj(null);
           },
-          (reason: Error) => {
+          (reason: unknown) => {
             if (active.signal.aborted) return;
             setData(undefined);
-            setError(reason.message);
+            if (
+              reason instanceof ApiError &&
+              (reason.status === 401 || reason.status === 403 || reason.status === 404) &&
+              reason.code !== 'pilot_not_open'
+            ) {
+              clearSensitiveCache(false);
+            }
+            setErrorObj(reason);
+            setError(reason instanceof Error ? reason.message : '请求没有成功，请重试');
           },
         )
         .finally(() => {
@@ -55,5 +69,5 @@ export function useCareLoad<T>(load: (signal: AbortSignal) => Promise<T>, interv
       window.removeEventListener('pageshow', refreshVisible);
     };
   }, [load, interval, revision, clearOnRefresh]);
-  return { data, error, reload, setData };
+  return { data, error, errorObj, reload, setData };
 }

@@ -2,7 +2,18 @@ import { ArrowRight, BellRing, HeartHandshake, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, tokenStore } from '../../../api/client';
-import { Button, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useToast } from '../../../components';
+import {
+  Button,
+  Empty,
+  ErrorState,
+  extractPilotInfo,
+  NavBar,
+  Pill,
+  PilotNotice,
+  Sk,
+  Skeleton,
+  useToast,
+} from '../../../components';
 import { type FamilyCheckin, getFamilyCheckins, sendCheckinReminder } from '../../bind/familyApi';
 import { FAMILY_PATH, LOGIN_PATH } from '../../bind/flow';
 import { useCareLoad } from '../useCareLoad';
@@ -72,7 +83,8 @@ function FamilyCheckinCard({ item, onRefresh }: { item: FamilyCheckin; onRefresh
 }
 
 function FamilyCheckins() {
-  const { data, error, reload } = useCareLoad(getFamilyCheckins, 0, true);
+  const { data, error, errorObj, reload } = useCareLoad(getFamilyCheckins, 0, true);
+  const pilot = extractPilotInfo(errorObj, data);
   return (
     <>
       <div className="eg-checkin-header">
@@ -82,7 +94,9 @@ function FamilyCheckins() {
           刷新
         </Button>
       </div>
-      {error ? (
+      {pilot ? (
+        <PilotNotice info={pilot} onRetry={reload} />
+      ) : error ? (
         <ErrorState message={error} onRetry={reload} />
       ) : !data ? (
         <Skeleton>

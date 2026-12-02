@@ -1,4 +1,5 @@
 import { api } from '../../api/client';
+import type { PilotMeta } from '../../components';
 
 const ROOT = '/api/resident/family';
 
@@ -13,7 +14,7 @@ export interface Invitation {
   expires_at: string | null;
 }
 
-export interface FamilyData {
+export interface FamilyData extends PilotMeta {
   can_share_checkin: boolean;
   items: Invitation[];
 }
@@ -29,8 +30,12 @@ export interface FamilyCheckin {
   reminder_status: 'available' | 'sent' | 'unavailable';
 }
 
+export interface FamilyCheckinList extends PilotMeta {
+  items: FamilyCheckin[];
+}
+
 export const getFamilyCheckins = (signal: AbortSignal) =>
-  api<{ items: FamilyCheckin[] }>(`${ROOT}/checkins`, { signal, cache: 'no-store' });
+  api<FamilyCheckinList>(`${ROOT}/checkins`, { signal, cache: 'no-store' });
 
 export const inviteFamily = (phone: string, share_checkin: boolean) =>
   api<Invitation>(`${ROOT}/invitations`, { method: 'POST', json: { phone, share_checkin } });

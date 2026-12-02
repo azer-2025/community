@@ -211,8 +211,8 @@ export default function Stack() {
           >
             <Suspense
               fallback={
-                <div className="dm-page" role="status">
-                  正在打开…
+                <div className="r-page" role="status" aria-label="加载中">
+                  <div className="r-nav" />
                 </div>
               }
             >

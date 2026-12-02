@@ -6,6 +6,7 @@ export { ComingSoon, Empty, ErrorState } from './feedback';
 export { NavBar, useTitle } from './NavBar';
 export { PhotoPicker, type PhotoPickerState, type Shot, usePhotoPicker } from './PhotoPicker';
 export { Pill } from './Pill';
+export { extractPilotInfo, type PilotInfo, type PilotMeta, PilotNotice } from './PilotNotice';
 export { type Photo, shrinkPhoto } from './photo';
 export { Sk, Skeleton, SkText, Spinner } from './Skeleton';
 export { ToastHost, useToast } from './Toast';
