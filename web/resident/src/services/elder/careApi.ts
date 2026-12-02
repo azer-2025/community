@@ -1,4 +1,5 @@
 import { api } from '../../api/client';
+import type { PilotMeta } from '../../components';
 
 const API = '/api/family-care';
 export const CARE_PATH = '/demo/elder/care';
@@ -35,7 +36,7 @@ export interface CareVisit {
   waiting: boolean;
 }
 
-export interface CareHomeData {
+export interface CareHomeData extends PilotMeta {
   me: { name: string; checkin: CareCheckin; contacts: CarePerson[] } | null;
   guarded: CarePerson[];
   checkin: CareCheckin | null;

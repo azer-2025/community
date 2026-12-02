@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { ApiError, tokenStore } from '../../../api/client';
 import { Button, Emoji, NavBar, useToast } from '../../../components';
 import { bind } from '../api';
-import { familyQuery } from '../flow';
+import { authQuery, LOGIN_PATH } from '../flow';
 import { BIND_SENT_KEY, CodeField } from './CodeField';
 import { HousePicker, type Picked } from './HousePicker';
 import type { ResultState } from './Result';
@@ -36,7 +36,7 @@ export default function Bind() {
   const navigate = useNavigate();
   const toast = useToast();
   const [params] = useSearchParams();
-  const query = familyQuery(params.get('invite'));
+  const query = authQuery(params);
   const adding = params.get('mode') === 'add' && !!tokenStore.get();
   const initialPhone = (useLocation().state as { phone?: string } | null)?.phone;
   const [draft, setDraft] = useState(() => {
@@ -57,7 +57,7 @@ export default function Bind() {
   const ready = !!picked && name.trim() !== '' && (adding || (/^1\d{10}$/.test(phone) && code.length === 6));
 
   const submit = async () => {
-    if (!picked || !ready) return;
+    if (!picked || !ready || busy) return;
     setBusy(true);
     setCodeError('');
     try {
@@ -96,7 +96,7 @@ export default function Bind() {
           <h2>{adding ? '再添一套房' : '绑定您的房屋'}</h2>
           <p>用姓名、手机号和房号核对住户身份。</p>
           {!adding && (
-            <Link className="bd-account-link" to={`/demo/account/login${query}`}>
+            <Link className="bd-account-link" to={`${LOGIN_PATH}${query}`}>
               已绑定？手机号登录
             </Link>
           )}
@@ -105,7 +105,13 @@ export default function Bind() {
         <h3 className="bd-sec bd-in" style={delay(1)}>
           房屋
         </h3>
-        <button type="button" className="bd-card bd-house bd-in" style={delay(2)} onClick={() => setPicking(true)}>
+        <button
+          type="button"
+          className="bd-card bd-house bd-in"
+          style={delay(2)}
+          disabled={busy}
+          onClick={() => setPicking(true)}
+        >
           {picked ? (
             <span className="bd-house-val">
               <b>
@@ -129,6 +135,7 @@ export default function Bind() {
               className="bd-input"
               autoComplete="name"
               maxLength={40}
+              disabled={busy}
               placeholder="和物业登记的一致"
               value={name}
               onChange={(e) => set({ name: e.target.value })}
@@ -138,6 +145,7 @@ export default function Bind() {
             <p className="bd-row bd-note">用您已绑定的手机号核对，不用再收验证码</p>
           ) : (
             <CodeField
+              disabled={busy}
               phone={phone}
               onPhone={(v) => {
                 setCodeError('');

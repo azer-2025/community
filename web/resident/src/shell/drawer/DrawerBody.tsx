@@ -34,6 +34,10 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
   const [inbox, setInbox] = useState<Loaded<InboxPage>>(null);
 
   const load = useCallback(() => {
+    setHome(null);
+    setMenu(null);
+    setLife(null);
+    setInbox(null);
     demoApi.home().then(setHome, (e: unknown) => setHome(errOf(e)));
     getMenu().then(
       (m) => setMenu({ off: offKeys(m) }),
@@ -44,6 +48,14 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
       (e: unknown) => setLife(errOf(e)),
     );
     getInbox().then(setInbox, (e: unknown) => setInbox(errOf(e)));
+  }, []);
+
+  const reloadMenuOnly = useCallback(() => {
+    setMenu(null);
+    getMenu().then(
+      (m) => setMenu({ off: offKeys(m) }),
+      (e: unknown) => setMenu(errOf(e)),
+    );
   }, []);
   useEffect(() => {
     if (open) load();
@@ -71,8 +83,9 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
     notices.push({
       key: 'inbox-error',
       emoji: '📬',
-      title: '消息没读出来',
+      title: '消息没读出来，点一下重试',
       sub: inbox.error,
+      go: load,
     });
   if (me) {
     if (me.open_tickets > 0)
@@ -97,8 +110,9 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
       notices.push({
         key: 'life-error',
         emoji: '🧹',
-        title: '上门服务订单没读出来',
+        title: '上门服务订单没读出来，点一下重试',
         sub: life.error,
+        go: load,
       });
     if (me.parcels.length > 0)
       notices.push({
@@ -174,7 +188,7 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
         <b>常用应用</b>
       </div>
       {menu && 'error' in menu ? (
-        <button className="gd-dn" onClick={load}>
+        <button className="gd-dn" onClick={reloadMenuOnly}>
           <span className="gd-dn-i">
             <RotateCcw size={20} strokeWidth={1.7} />
           </span>

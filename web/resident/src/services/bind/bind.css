@@ -67,7 +67,7 @@
 }
 .bd-house {
   min-height: 64px;
-  padding: 0 var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
   display: flex;
   align-items: center;
   gap: var(--sp-3);
@@ -75,16 +75,22 @@
     transform 0.14s var(--bd-spring),
     background-color 0.14s;
 }
-.bd-house:active {
+.bd-house:active:not(:disabled) {
   transform: scale(0.985);
   background: #eceff6;
+}
+.bd-house:disabled {
+  opacity: 0.65;
+  cursor: default;
 }
 .bd-house-val {
   flex: 1;
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--sp-2);
+  gap: var(--sp-1) var(--sp-2);
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .bd-house-val b {
   font-weight: 600;
@@ -111,22 +117,26 @@
 .bd-row {
   display: flex;
   align-items: center;
-  gap: var(--sp-3);
+  gap: var(--sp-2) var(--sp-3);
   min-height: 58px;
   margin: 0;
+}
+.bd-code-row {
+  flex-wrap: wrap;
+  padding: var(--sp-1) 0;
 }
 .bd-row + .bd-row {
   border-top: 1px solid var(--bd-line);
 }
 .bd-label {
   flex: none;
-  width: 4em;
+  min-width: 4em;
   font-weight: 500;
 }
 .bd-input {
-  flex: 1;
+  flex: 1 1 112px;
   min-width: 0;
-  height: 56px;
+  min-height: 48px;
   border: 0;
   outline: 0;
   background: none;
@@ -136,7 +146,7 @@
   color: var(--label3);
 }
 .bd-code {
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   font-variant-numeric: tabular-nums;
 }
 .bd-code::placeholder {
@@ -144,11 +154,11 @@
 }
 .bd-send {
   flex: none;
-  min-width: 104px;
-  height: 36px;
+  min-width: 108px;
+  min-height: var(--tap);
   padding: 0 var(--sp-3);
   border: 0;
-  border-radius: 18px;
+  border-radius: 22px;
   background: var(--brand-t);
   color: var(--brand);
   font-size: var(--fs-sub);
@@ -176,15 +186,34 @@
     opacity: 0;
   }
 }
+.bd-field-err-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding-bottom: var(--sp-3);
+}
 .bd-field-err {
-  margin: 0 0 var(--sp-3);
+  margin: 0;
   color: var(--red);
   font-size: var(--fs-sub);
   animation: bd-fade 0.2s ease-out;
 }
+.bd-inline-retry {
+  min-height: var(--tap);
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--r-m);
+  background: var(--brand-t);
+  color: var(--brand);
+  font-size: var(--fs-sub);
+  font-weight: 600;
+}
 .bd-dev {
   display: block;
   width: 100%;
+  min-height: var(--tap);
   margin: 0 0 var(--sp-3);
   padding: var(--sp-2) var(--sp-3);
   border: 0;
@@ -272,10 +301,10 @@
   font-weight: 650;
 }
 .bd-x {
-  width: 34px;
-  height: 34px;
+  width: var(--tap);
+  height: var(--tap);
   border: 0;
-  border-radius: 17px;
+  border-radius: 22px;
   display: grid;
   place-items: center;
   background: var(--fill);
@@ -427,12 +456,11 @@
 }
 .bd-badge.ok {
   color: #fff;
-  background: var(--bd-ok);
-  box-shadow: 0 10px 28px rgba(34, 163, 90, 0.32);
+  background: var(--green);
 }
 .bd-badge.warn {
-  color: var(--bd-warn);
-  background: var(--bd-warn-t);
+  color: var(--orange);
+  background: var(--orange-t);
 }
 @keyframes bd-pop {
   from {
@@ -447,20 +475,23 @@
 }
 .bd-done-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sp-3);
+  gap: var(--sp-1) var(--sp-3);
   min-height: 52px;
+  padding: var(--sp-2) 0;
 }
 .bd-done-row + .bd-done-row {
   border-top: 1px solid var(--bd-line);
 }
 .bd-done-row span {
-  color: var(--label3);
+  color: var(--label2);
 }
 .bd-done-row b {
   font-weight: 600;
   text-align: right;
+  overflow-wrap: anywhere;
 }
 .bd-help {
   margin-top: var(--sp-6);
@@ -517,34 +548,82 @@
   }
 }
 
-/* 居民登录与家人管理沿用绑房页的卡片、字号和主色。 */
+/* 居民登录与家人管理沿用绑房页的卡片、适老字号和 44px 触控标准 */
 .bd-account-actions,
 .bd-family-list {
   display: grid;
-  gap: 12px;
-  margin-top: 18px;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+}
+
+.bd-sk-center {
+  display: flex;
+  justify-content: center;
+  min-height: var(--tap);
+  align-items: center;
+}
+
+.bd-sk-col {
+  display: grid;
+  gap: 6px;
 }
 
 .bd-account-link {
-  display: block;
-  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  margin-top: var(--sp-1);
   text-align: center;
+}
+
+.bd-family-care-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+  margin-top: var(--sp-3);
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-m);
+  background: var(--brand-t);
+  color: var(--brand);
+  font-size: var(--fs-sub);
+  font-weight: 600;
 }
 
 .bd-account-link,
 .bd-family-links a,
 .bd-family-links button {
-  color: #2863de;
+  color: var(--brand);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-sub);
   font-weight: 600;
+}
+
+.bd-family-links button.bd-danger-link {
+  color: var(--red);
 }
 
 .bd-family-card {
   display: grid;
-  gap: 12px;
-  padding: 16px;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
   overflow-wrap: anywhere;
+}
+
+.bd-family-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-6) var(--sp-4);
+  text-align: center;
+}
+
+.bd-family-empty p {
+  margin: 0;
+  color: var(--label2);
+  font-size: var(--fs-sub);
+  line-height: 1.6;
 }
 
 .bd-family-card h2,
@@ -554,12 +633,29 @@
   margin: 0;
 }
 
+.bd-family-list h3 {
+  padding: 0 var(--sp-1);
+  font-size: var(--fs-sub);
+  color: var(--label2);
+}
+
 .bd-family-card p,
 .bd-family-note,
 .bd-family-share label {
-  color: var(--r-muted, #687689);
-  font-size: 14px;
-  line-height: 1.55;
+  color: var(--label2);
+  font-size: var(--fs-sub);
+  line-height: 1.6;
+}
+
+.bd-family-meta {
+  color: var(--orange) !important;
+  font-weight: 500;
+}
+
+.bd-family-input-row {
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-m);
+  background: #fff;
 }
 
 .bd-family-row,
@@ -567,31 +663,44 @@
 .bd-family-check {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--sp-3);
 }
 
 .bd-family-row {
+  flex-wrap: wrap;
   justify-content: space-between;
 }
 
 .bd-family-check {
-  align-items: flex-start;
-  font-size: 14px;
+  min-height: var(--tap);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-m);
+  background: #fff;
+  font-size: var(--fs-sub);
   line-height: 1.5;
+  color: var(--label);
 }
 
 .bd-family-check input {
   flex-shrink: 0;
-  accent-color: #3370ff;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--brand);
 }
 
 .bd-family-links {
   flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
 }
 
+.bd-family-links a,
 .bd-family-links button {
-  min-height: 36px;
-  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap);
+  padding: 0 var(--sp-1);
   border: 0;
   background: none;
   cursor: pointer;
@@ -599,20 +708,55 @@
 
 .bd-family-account {
   justify-content: space-between;
-  margin: 14px 0 20px;
+  margin: var(--sp-3) 0 var(--sp-5);
+  padding: 0 var(--sp-1);
 }
 
 .bd-family-share {
   display: grid;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 .bd-family-share input {
   width: 100%;
   min-width: 0;
-  padding: 10px;
-  border: 1px solid #d8e3f4;
-  border-radius: 8px;
-  background: #f6f9fe;
+  min-height: var(--tap);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--sep);
+  border-radius: var(--r-m);
+  background: #fff;
   color: inherit;
+  font-size: var(--fs-sub);
+}
+
+.bd-confirm-sheet {
+  position: relative;
+  z-index: 1;
+  height: auto;
+  padding-bottom: calc(var(--sp-5) + var(--safe-b));
+  gap: var(--sp-3);
+}
+
+.bd-mask-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.bd-confirm-desc {
+  margin: 0;
+  color: var(--label2);
+  font-size: var(--fs-body);
+  line-height: 1.6;
+}
+
+.bd-confirm-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+  margin-top: var(--sp-2);
 }

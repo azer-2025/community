@@ -1,30 +1,38 @@
 import { Check, CircleAlert, Phone } from 'lucide-react';
 import { type CSSProperties, useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, NavBar, Pill } from '../../../components';
+import { Button, NavBar, Pill, Sk, Skeleton } from '../../../components';
 import { houseOptions, type ResidentOut } from '../api';
-import { FAMILY_PATH, familyQuery } from '../flow';
+import { authQuery, FAMILY_PATH, familyQuery, loginDestination, safeNext } from '../flow';
 
 export type ResultState = { ok: true; resident: ResidentOut } | { ok: false; message: string; locked: boolean };
 
 const delay = (i: number) => ({ '--i': i }) as CSSProperties;
 
 /**
- * 绑定结果（A3-16）：成功给房屋和身份，去首页或再添一套；对不上给中台的原话和物业电话（点了直接拨）。
- * 结果只在跳转时带过来，直接打开这一页回到填写页。
+ * 绑定结果（A3-16）：成功给房屋和身份，优先回到原访问深链或家人邀请，也可管理家人/去首页；
+ * 对不上给中台的原话和物业电话（点了直接拨）。结果只在跳转时带过来，直接打开这一页回到填写页。
  */
 export default function Result() {
   const navigate = useNavigate();
   const state = useLocation().state as ResultState | null;
   const [params] = useSearchParams();
-  const query = familyQuery(params.get('invite'));
-  const [phone, setPhone] = useState('');
+  const inviteOnly = familyQuery(params.get('invite'));
+  const query = authQuery(params);
+  const nextTarget = safeNext(params.get('next'));
+  const destination = loginDestination(params);
+  const [phone, setPhone] = useState<string | null>(null);
 
   useEffect(() => {
     if (state && !state.ok) {
+      let alive = true;
+      setPhone(null);
       houseOptions()
-        .then((r) => setPhone(r.property_phone))
-        .catch(() => setPhone(''));
+        .then((r) => alive && setPhone(r.property_phone || ''))
+        .catch(() => alive && setPhone(''));
+      return () => {
+        alive = false;
+      };
     }
   }, [state]);
 
@@ -32,6 +40,7 @@ export default function Result() {
 
   if (state.ok) {
     const { resident: me } = state;
+    const hasCustomNext = !inviteOnly && !!nextTarget && nextTarget !== '/demo/' && nextTarget !== FAMILY_PATH;
     return (
       <div className="r-page bd-page">
         <NavBar title="绑定结果" back={false} />
@@ -61,13 +70,26 @@ export default function Result() {
           </div>
         </div>
         <div className="bd-bar bd-bar-2">
-          <Button block onClick={() => navigate(`${FAMILY_PATH}${query}`, { replace: true })}>
-            {query ? '继续确认家人邀请' : '管理家人'}
-          </Button>
-          {!query && (
-            <Button block kind="ghost" onClick={() => navigate('/', { replace: true })}>
-              进入首页
-            </Button>
+          {hasCustomNext ? (
+            <>
+              <Button block onClick={() => navigate(destination, { replace: true })}>
+                返回刚才的页面
+              </Button>
+              <Button block kind="ghost" onClick={() => navigate(FAMILY_PATH, { replace: true })}>
+                管理家人
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button block onClick={() => navigate(`${FAMILY_PATH}${inviteOnly}`, { replace: true })}>
+                {inviteOnly ? '继续确认家人邀请' : '管理家人'}
+              </Button>
+              {!inviteOnly && (
+                <Button block kind="ghost" onClick={() => navigate('/demo/', { replace: true })}>
+                  进入首页
+                </Button>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -96,7 +118,17 @@ export default function Result() {
             <li>刚入住，还没在物业登记</li>
           </ul>
         </div>
-        {phone && (
+        {phone === null ? (
+          <Skeleton>
+            <div className="bd-card bd-call">
+              <Sk w={44} h={44} r={22} />
+              <span className="bd-sk-col">
+                <Sk w={92} h={17} r={5} />
+                <Sk w={164} h={15} r={4} />
+              </span>
+            </div>
+          </Skeleton>
+        ) : phone ? (
           <a className="bd-card bd-call bd-in" style={delay(4)} href={`tel:${phone.replace(/\s/g, '')}`}>
             <span className="bd-call-ic">
               <Phone size={20} />
@@ -106,7 +138,7 @@ export default function Result() {
               <small>{phone}，帮您核对或登记</small>
             </span>
           </a>
-        )}
+        ) : null}
       </div>
       <div className="bd-bar">
         <Button block kind={state.locked ? 'ghost' : 'primary'} onClick={() => navigate(-1)}>

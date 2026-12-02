@@ -370,3 +370,47 @@ p {
   border-radius: calc(var(--et) * 0.32);
   background: color-mix(in srgb, var(--c, #8e8e93) 12%, #fff);
 }
+
+/* ---------- 非试点楼栋 / 服务未开放温和引导卡 ---------- */
+.r-pilot {
+  display: grid;
+  gap: var(--sp-4);
+  border: 1px solid var(--sep);
+}
+.r-pilot-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+.r-pilot-head h2 {
+  font-size: var(--fs-h1);
+  font-weight: 650;
+  margin-bottom: var(--sp-1);
+}
+.r-pilot-head p {
+  color: var(--label2);
+  font-size: var(--fs-sub);
+  line-height: 1.6;
+}
+.r-pilot-meta {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-radius: var(--r-m);
+  background: var(--orange-t);
+  color: var(--orange);
+  font-size: var(--fs-sub);
+  font-weight: 500;
+}
+.r-pilot-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.r-pilot-row svg {
+  flex: none;
+}
+.r-pilot-actions {
+  display: grid;
+  gap: var(--sp-2);
+}

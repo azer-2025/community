@@ -186,7 +186,45 @@ export function Services() {
     <div className="dm-page dm-tabpage">
       <div className="dm-pscroll" ref={scroller} onScroll={onScroll}>
         <LargeTitle title="服务" />
-        {menu && 'error' in menu && <ErrorState message={`服务菜单没读出来：${menu.error}`} onRetry={reloadMenu} />}
+        {menu && 'error' in menu && (
+          <>
+            <ErrorState message={`服务菜单暂时没连上：${menu.error}`} onRetry={reloadMenu} />
+            <section className="dm-svs" aria-label="基础常驻入口">
+              <div className="dm-svs-h">
+                <div>
+                  <b>本小区基础服务</b>
+                  <small>菜单恢复前可先办理常用事项</small>
+                </div>
+              </div>
+              <div className="dm-svg">
+                <button className="dm-sv" onClick={() => nav('/demo/tickets')}>
+                  <span className="dm-sv-i dm-emo" style={tone('#ff8a3d')}>
+                    🔧
+                  </span>
+                  报事报修
+                </button>
+                <button className="dm-sv" onClick={() => nav('/demo/elder/family')}>
+                  <span className="dm-sv-i dm-emo" style={tone('#e5484d')}>
+                    👵
+                  </span>
+                  家庭守护
+                </button>
+                <button className="dm-sv" onClick={() => nav('/demo/account/family')}>
+                  <span className="dm-sv-i dm-emo" style={tone('#3370ff')}>
+                    👨‍👩‍👧
+                  </span>
+                  我的家人
+                </button>
+                <button className="dm-sv" onClick={() => nav('/demo/parcels')}>
+                  <span className="dm-sv-i dm-emo" style={tone('#a2653a')}>
+                    📦
+                  </span>
+                  快递驿站
+                </button>
+              </div>
+            </section>
+          </>
+        )}
         {!menu && <ServicesSkeleton />}
         {groups.length > 0 && (
           <div className={`dm-cats${stuck ? ' stuck' : ''}`} ref={bar}>

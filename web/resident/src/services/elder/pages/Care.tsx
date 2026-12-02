@@ -1,8 +1,8 @@
 import { ArrowRight, ClipboardList, HeartHandshake, ShieldCheck } from 'lucide-react';
 import { type FormEvent, type ReactNode, useCallback, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ApiError } from '../../../api/client';
-import { Button, Empty, ErrorState, NavBar, Sk, Skeleton } from '../../../components';
+import { ApiError, clearSensitiveCache } from '../../../api/client';
+import { Button, Empty, ErrorState, extractPilotInfo, NavBar, PilotNotice, Sk, Skeleton } from '../../../components';
 import { when } from '../api';
 import {
   askVisit,
@@ -207,13 +207,32 @@ function RequestVisit({ elderId }: { elderId: number }) {
   );
 }
 
-function GuardedCare({ elder }: { elder: CarePerson }) {
+function GuardedCare({ elder, onRevoked }: { elder: CarePerson; onRevoked?: () => void }) {
   const load = useCallback((signal: AbortSignal) => getGuarded(elder.id, signal), [elder.id]);
-  const { data, error, reload } = useCareLoad(load, LIVE_MS);
+  const { data, error, errorObj, reload } = useCareLoad(load, LIVE_MS);
+  const pilot = extractPilotInfo(errorObj, data);
+  if (pilot) return <PilotNotice info={pilot} onRetry={reload} />;
+  if (errorObj instanceof ApiError && (errorObj.status === 403 || errorObj.status === 404)) {
+    clearSensitiveCache(false);
+    return (
+      <Empty>
+        <b>守护权限已变更或收回</b>
+        <p>对方已调整共享范围，当前内容不再展示。</p>
+        {onRevoked && (
+          <Button kind="ghost" onClick={onRevoked}>
+            刷新列表
+          </Button>
+        )}
+      </Empty>
+    );
+  }
   if (error) return <ErrorState message={`状态暂未更新。 ${error}`} onRetry={reload} />;
   if (!data) return <CareSkeleton />;
   const current = data.guarded.find((person) => person.id === elder.id);
-  if (!current) return <Empty>这份守护授权已失效</Empty>;
+  if (!current) {
+    clearSensitiveCache(false);
+    return <Empty>这份守护授权已失效</Empty>;
+  }
   return (
     <>
       {current.view_checkin && data.checkin && (
@@ -245,16 +264,19 @@ function GuardedCare({ elder }: { elder: CarePerson }) {
 }
 
 export default function CareHome() {
-  const { data, error, reload, setData } = useCareLoad(getCareHome, LIVE_MS);
+  const { data, error, errorObj, reload, setData } = useCareLoad(getCareHome, LIVE_MS);
   const updateOwner = (update: (current: OwnerData) => OwnerData) => {
     setData((current) => (current?.me ? { ...current, me: update(current.me) } : current));
     reload();
   };
   const [selected, setSelected] = useState<number>();
+  const pilot = extractPilotInfo(errorObj, data);
   const elder = data?.guarded.find((person) => person.id === selected) ?? data?.guarded[0];
   return (
     <CareFrame title="家庭守护">
-      {error ? (
+      {pilot ? (
+        <PilotNotice info={pilot} onRetry={reload} />
+      ) : error ? (
         <ErrorState message={`状态暂未更新。 ${error}`} onRetry={reload} />
       ) : !data ? (
         <CareSkeleton />
@@ -278,7 +300,14 @@ export default function CareHome() {
                   ))}
                 </div>
               </section>
-              <GuardedCare key={elder.id} elder={elder} />
+              <GuardedCare
+                key={elder.id}
+                elder={elder}
+                onRevoked={() => {
+                  setSelected(undefined);
+                  reload();
+                }}
+              />
             </>
           )}
           {!data.me && !elder && <Empty>暂无授权家庭成员。请由老人本人在家庭守护里授权。</Empty>}
