@@ -490,11 +490,13 @@
   margin-top: 12px;
   font-size: 15px;
   font-weight: 600;
+  color: var(--label);
 }
 .op-needs-empty small {
   margin-top: 4px;
-  font-size: 13px;
-  color: var(--label3);
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--label2);
 }
 
 /* ---------- 接单赚钱：顶上一张白卡（标语、三个数、我的主页入口） ---------- */
@@ -1439,6 +1441,7 @@
   padding: 0 14px;
   border: 0;
   border-radius: 16px;
+  white-space: nowrap;
   font-size: 13px;
   font-weight: 600;
   color: var(--c, var(--brand));
@@ -1478,8 +1481,10 @@
   font-size: 17px;
   font-weight: 600;
   color: #fff;
-  background: var(--c, var(--brand));
-  box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--c, var(--brand)) 80%, transparent);
+  background: var(--c, #d94b16);
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--c, #d94b16) 80%, transparent);
   transition: transform 0.25s var(--ease-out);
 }
 .op-primary:active {

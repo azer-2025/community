@@ -1,11 +1,16 @@
 /* 社区优选（A，D-146）：白卡片、圆角、轻阴影，暖色头卡；图标是浅色方块里的彩色 emoji（D-145） */
 .sl-page {
-  --sl-orange: #f0612a;
-  /* 社区优选的主色是暖橙：主按钮等用 --brand 的地方都跟着变 */
-  --brand: #f0612a;
-  --brand-h: #d9501d;
+  --sl-orange: #d94b16;
+  /* 社区优选的主色是暖橙（通过 WCAG AA ≥ 4.5:1）：主按钮等用 --brand 的地方都跟着变 */
+  --brand: #d94b16;
+  --brand-h: #bf3e0f;
+  --brand-t: #fff1e8;
   --sl-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.04), 0 6px 20px -12px rgba(60, 40, 20, 0.22);
   background: #f7f6f4;
+}
+.sl-page .r-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .sl-scroll {
   padding-bottom: calc(32px + var(--safe-b));
@@ -105,11 +110,12 @@
 }
 .sl-empty {
   margin: 8px 20px;
-  padding: 20px 16px;
-  border-radius: 16px;
+  padding: 26px 18px;
+  border-radius: 18px;
   background: #fff;
-  font-size: 14px;
-  color: var(--label3);
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--label2);
   text-align: center;
 }
 .sl-foot {
@@ -141,7 +147,7 @@
 }
 .sl-tag.orange {
   background: #fff0e5;
-  color: #d4561c;
+  color: #b5430c;
 }
 .sl-tag.green {
   background: var(--green-t);
@@ -153,11 +159,11 @@
 }
 .sl-tag.red {
   background: #ffecec;
-  color: #d23a3a;
+  color: #b91c1c;
 }
 .sl-tag.gray {
   background: var(--fill);
-  color: var(--label3);
+  color: var(--label2);
 }
 
 /* 价钱 */

@@ -14,20 +14,11 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { Emoji, ErrorState } from '../components';
+import { getInbox } from '../services/inbox/api';
 import { type DemoTicket, type DemoTickets, demoApi, LIFE_ACTIVE } from './api';
 import { useHome } from './DemoApp';
 import { LargeTitle, SubPage } from './Layout';
-import {
-  BUTLER_HEAD,
-  type DemoService,
-  GROUP_FOLD,
-  initial,
-  shortTime,
-  TONE,
-  tone,
-  useToast,
-  visibleGroups,
-} from './ui';
+import { BUTLER_HEAD, type DemoService, GROUP_FOLD, initial, shortTime, TONE, useToast, visibleGroups } from './ui';
 
 /** 工单页多久刷新一次：后台派单、改状态后手机上几秒内跟上 */
 const POLL_MS = 4000;
@@ -198,27 +189,19 @@ export function Services() {
               </div>
               <div className="dm-svg">
                 <button className="dm-sv" onClick={() => nav('/demo/tickets')}>
-                  <span className="dm-sv-i dm-emo" style={tone('#ff8a3d')}>
-                    🔧
-                  </span>
+                  <Emoji e="🔧" size={26} tile={52} color={TONE.orange} className="dm-sv-i" />
                   报事报修
                 </button>
                 <button className="dm-sv" onClick={() => nav('/demo/elder/family')}>
-                  <span className="dm-sv-i dm-emo" style={tone('#e5484d')}>
-                    👵
-                  </span>
+                  <Emoji e="👵" size={26} tile={52} color={TONE.red} className="dm-sv-i" />
                   家庭守护
                 </button>
                 <button className="dm-sv" onClick={() => nav('/demo/account/family')}>
-                  <span className="dm-sv-i dm-emo" style={tone('#3370ff')}>
-                    👨‍👩‍👧
-                  </span>
+                  <Emoji e="👨‍👩‍👧" size={26} tile={52} color={TONE.blue} className="dm-sv-i" />
                   我的家人
                 </button>
                 <button className="dm-sv" onClick={() => nav('/demo/parcels')}>
-                  <span className="dm-sv-i dm-emo" style={tone('#a2653a')}>
-                    📦
-                  </span>
+                  <Emoji e="📦" size={26} tile={52} color={TONE.brown} className="dm-sv-i" />
                   快递驿站
                 </button>
               </div>
@@ -261,11 +244,13 @@ export function Services() {
                 )}
               </div>
               <div className="dm-svg">
-                {(all ? g.items : g.items.slice(0, GROUP_FOLD)).map((s) => (
-                  <button key={s.key} className={`dm-sv${s.live ? '' : ' soon'}`} onClick={() => open(s)}>
-                    <span className="dm-sv-i dm-emo" style={tone(s.color)}>
-                      {s.emoji}
-                    </span>
+                {(all ? g.items : g.items.slice(0, GROUP_FOLD)).map((s, idx) => (
+                  <button
+                    key={s.key}
+                    className={`dm-sv${s.live ? '' : ' soon'}${idx >= GROUP_FOLD ? ' extra' : ''}`}
+                    onClick={() => open(s)}
+                  >
+                    <Emoji e={s.emoji} size={26} tile={52} color={s.color} className="dm-sv-i" />
                     {s.name}
                   </button>
                 ))}
@@ -442,11 +427,20 @@ export function Mine() {
   const toast = useToast();
   const [orders, setOrders] = useState<number | null>(null);
   const [ordersError, setOrdersError] = useState('');
+  const [unread, setUnread] = useState<number | null>(null);
   useEffect(() => {
     demoApi.lifeOrders().then(
       (r) => setOrders(r.items.filter((o) => LIFE_ACTIVE.has(o.status)).length),
       (e: unknown) => setOrdersError(e instanceof ApiError ? e.message : String(e)),
     );
+    const refreshInbox = () => {
+      getInbox()
+        .then((r) => setUnread(r.unread))
+        .catch(() => setUnread(0));
+    };
+    refreshInbox();
+    window.addEventListener('focus', refreshInbox);
+    return () => window.removeEventListener('focus', refreshInbox);
   }, []);
 
   const stats: { label: string; value: string | undefined; go: () => void; hot?: boolean }[] = [
@@ -551,13 +545,22 @@ export function Mine() {
             value={orders ? `${orders} 单进行中` : ''}
             onClick={() => nav('/s/life/orders')}
           />
-          <Row emoji="👨‍👩‍👧" color={TONE.blue} title="我的家人" onClick={() => nav('/demo/account/family')} />
-          <Row emoji="💗" color={TONE.red} title="家庭守护" onClick={() => nav('/demo/elder/family')} />
-          <Row emoji="🔔" color={TONE.orange} title="消息" onClick={() => nav('/demo/inbox/')} />
+          <Row emoji="👨‍👩‍👧" color={TONE.blue} title="我的家人" value="" onClick={() => nav('/demo/account/family')} />
+          <Row emoji="💗" color={TONE.red} title="家庭守护" value="" onClick={() => nav('/demo/elder/family')} />
+          <Row emoji="🔐" color={TONE.indigo} title="家庭私档" value="" onClick={() => nav('/s/vault/')} />
+          <Row
+            emoji="🔔"
+            color={TONE.orange}
+            title="消息"
+            value={unread === null ? undefined : unread > 0 ? `${unread} 条未读` : ''}
+            dot={!!unread && unread > 0}
+            onClick={() => nav('/demo/inbox/')}
+          />
           <Row
             emoji="📱"
             color={TONE.blue}
             title="居民登录 / 切换账号"
+            value=""
             onClick={() => nav('/demo/account/login?next=%2Fdemo%2Fmine')}
           />
           <Row emoji="💊" color={TONE.indigo} title="用药提醒" value="" onClick={() => nav('/s/medication/')} />

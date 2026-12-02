@@ -12,11 +12,13 @@ export function setupWechat() {
   document.documentElement.classList.toggle('in-wechat', inWechat);
   if (inWechat && ios) {
     // iOS 微信收起键盘后，页面常停在被顶上去的位置：底部留白、按钮点偏。
-    // 居民端整页不滚动（滚的是页面里的 .r-scroll），所以收起键盘时把整页拉回顶部；从一个输入框跳到下一个时不动。
+    // 居民端整页不滚动（滚的是页面里的 .r-scroll），所以收起键盘时分两拍把整页拉回顶部；从一个输入框跳到下一个时不动。
     document.addEventListener('focusout', () => {
-      window.setTimeout(() => {
+      const snapBack = () => {
         if (!typing(document.activeElement)) window.scrollTo(0, 0);
-      }, 100);
+      };
+      window.setTimeout(snapBack, 90);
+      window.setTimeout(snapBack, 260);
     });
   }
 }

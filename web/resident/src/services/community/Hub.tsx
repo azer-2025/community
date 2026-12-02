@@ -1,10 +1,9 @@
-import { HandHeart, MapPin, MessageCircle, Plus, Search, UserRound } from 'lucide-react';
+import { HandHeart, MapPin, Plus, Search, UserRound } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Emoji, ErrorState, Sk, Skeleton, SkText } from '../../components';
 import { yuan } from '../../pay/api';
 import {
-  ago,
   type Card,
   distance,
   getMeta,

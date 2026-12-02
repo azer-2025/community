@@ -57,7 +57,12 @@ function pageOwns(target: EventTarget | null, stop: HTMLElement): boolean {
 export function DrawerProvider({ children }: { children: ReactNode }) {
   const { kids } = useSession();
   const { pathname } = useLocation();
-  const enabled = !kids && !pathname.startsWith('/s/bind');
+  const enabled =
+    !kids &&
+    !pathname.startsWith('/s/bind') &&
+    !pathname.startsWith('/demo/account') &&
+    !pathname.startsWith('/demo/elder/duty') &&
+    !pathname.startsWith('/s/vault/emergency');
   if (!enabled) return <>{children}</>;
   return <DrawerFrame>{children}</DrawerFrame>;
 }

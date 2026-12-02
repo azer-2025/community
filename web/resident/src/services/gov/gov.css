@@ -22,8 +22,15 @@
 }
 
 .gv-page {
+  --brand: #d94b16;
+  --brand-h: #bf3e0f;
+  --brand-t: #fff1e8;
   position: relative;
   background: var(--bg);
+}
+.gv-page .r-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .gv-scroll {
   scrollbar-width: none;
@@ -86,10 +93,11 @@
 }
 .gv-empty {
   margin: 16px 20px 0;
-  padding: 28px 16px;
+  padding: 28px 18px;
   text-align: center;
   font-size: 15px;
-  color: var(--label3);
+  line-height: 1.6;
+  color: var(--label2);
   border-radius: 20px;
   background: var(--card);
 }
@@ -130,7 +138,7 @@
   background: var(--red-t);
 }
 .gv-tag.orange {
-  color: #c2410c;
+  color: #9a3412;
   background: #ffedd5;
 }
 .gv-tag.blue {
@@ -183,7 +191,7 @@
   flex: none;
   font-size: 14px;
   font-weight: 700;
-  color: #f0612a;
+  color: #b5430c;
   font-variant-numeric: tabular-nums;
 }
 

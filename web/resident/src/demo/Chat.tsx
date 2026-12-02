@@ -20,19 +20,12 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import {
-  type CSSProperties,
-  type ReactNode,
-  type RefObject,
-  type PointerEvent as RPointerEvent,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { type ReactNode, type RefObject, type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { ApiError } from '../api/client';
+import { ApiError, api } from '../api/client';
 import { Emoji, PhotoPicker, type PhotoPickerState, usePhotoPicker } from '../components';
+import { getInbox } from '../services/inbox/api';
 import {
   dayWord,
   getMyCoupons,
@@ -76,22 +69,62 @@ export default function Chat() {
   const [share, setShare] = useState<string | null>(null);
   const [bad, setBad] = useState<{ question: string; answer: string } | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  const stickBottom = useRef(true);
+  const prevCount = useRef(0);
   const toast = useToast();
   const { home, reload } = useHome();
+  const [unread, setUnread] = useState(0);
   /** 报修照片（A3-22）：对话里发的照片马上开始传，确认卡片上还能再拍、删 */
   const repairPhotos = usePhotoPicker(6);
   /** 输入框：点首页的管家形象时让它聚焦，键盘起来直接说 */
   const input = useRef<HTMLInputElement>(null);
-  /** 有要办的事（报修在处理、快递待取）时菜单按钮上带个点，事情在抽屉「通知」里 */
-  const todo = !!home && (home.open_tickets > 0 || home.parcels.length > 0);
+  /** 有要办的事（未读通知、报修在处理、快递待取）时菜单按钮上带个点，事情在抽屉「通知」里 */
+  const todo = unread > 0 || (!!home && (home.open_tickets > 0 || home.parcels.length > 0));
+
+  useEffect(() => {
+    const refreshUnread = () => {
+      getInbox()
+        .then((r) => setUnread(r.unread))
+        .catch(() => undefined);
+    };
+    refreshUnread();
+    const onFocus = () => refreshUnread();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, []);
 
   const patch = (id: number, fn: (m: Msg) => Msg) => setMsgs((list) => list.map((m) => (m.id === id ? fn(m) : m)));
 
-  // 新消息、打字过程中都贴着底部；还没开聊时首页从顶上看起
+  // 新消息平滑滚底；流式打字与软键盘高度变化时即时贴底，避免 16ms 重启 smooth 造成抖动；用户上翻阅读时不抢滚
   useEffect(() => {
     const el = scroller.current;
-    if (el && msgs.length > 0) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    if (!el || msgs.length === 0) {
+      prevCount.current = msgs.length;
+      return;
+    }
+    const added = msgs.length > prevCount.current;
+    prevCount.current = msgs.length;
+    if (!stickBottom.current && !added) return;
+    if (added) {
+      stickBottom.current = true;
+      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    } else {
+      el.scrollTop = el.scrollHeight;
+    }
   }, [msgs]);
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const onViewport = () => {
+      const el = scroller.current;
+      if (el && stickBottom.current && prevCount.current > 0) {
+        el.scrollTop = el.scrollHeight;
+      }
+    };
+    vv.addEventListener('resize', onViewport);
+    return () => vv.removeEventListener('resize', onViewport);
+  }, []);
 
   const speak = (reply: Reply) => {
     const id = nextId();
@@ -187,7 +220,14 @@ export default function Chat() {
         }}
       />
 
-      <div className="dm-scroll" ref={scroller}>
+      <div
+        className="dm-scroll"
+        ref={scroller}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          stickBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 96;
+        }}
+      >
         {msgs.length === 0 ? (
           <Welcome onStart={start} />
         ) : (
@@ -422,6 +462,7 @@ function Message({
       {done && reply.album && <AlbumCard />}
       {done && reply.parcels && <ParcelsCard />}
       {done && reply.shops && <ShopsCard />}
+      {done && reply.elder && <ElderCareCard />}
       {done && reply.link && <LinkCard link={reply.link} />}
       {done && reply.cards && (
         <div className="dm-opts">
@@ -504,9 +545,63 @@ function AlbumCard() {
       ) : (
         <p className="dm-mute">还没有照片，打开相册就能从手机里挑照片传上来。</p>
       )}
-      <button className="dm-btn dm-btn-l dm-full" onClick={() => nav('/s/album/')}>
-        打开家庭相册
-      </button>
+      <div className="dm-two">
+        <button className="dm-btn dm-btn-l" onClick={() => nav('/s/album/')}>
+          打开家庭相册
+        </button>
+        <button className="dm-btn dm-btn-l" onClick={() => nav('/s/album/collections')}>
+          家庭共享相册
+        </button>
+      </div>
+    </div>
+  );
+}
+
+interface ElderBriefItem {
+  resident_id: number;
+  name: string;
+  checked_in_today?: boolean;
+  checked_at?: string | null;
+}
+
+/** 家庭守护卡片（FE-45）：展示已绑定长辈今日签到动态，一键跳家庭守护工作台与家庭私档急救卡 */
+function ElderCareCard() {
+  const nav = useNavigate();
+  const [items, setItems] = useState<ElderBriefItem[] | null>(null);
+  useEffect(() => {
+    api<{ items?: ElderBriefItem[] }>('/api/resident/family/checkins')
+      .then((res) => setItems(res.items ?? []))
+      .catch(() => setItems([]));
+  }, []);
+  return (
+    <div className="dm-card dm-album">
+      <div className="dm-album-h">
+        <Emoji e="💗" size={18} tile={34} color={TONE.red} />
+        <span className="dm-tx">
+          <b>家庭守护 · 长辈报平安</b>
+          <small>
+            {items === null
+              ? '正在读取家里长辈今日签到…'
+              : items.length > 0
+                ? `已关联 ${items.length} 位长辈 · 院内守护开启中`
+                : '绑定长辈账号后可每日看报平安与申请上门核实'}
+          </small>
+        </span>
+      </div>
+      {items?.map((el) => (
+        <div key={el.resident_id} className="dm-pk">
+          <span>{el.name}</span>
+          <b>{el.checked_in_today || el.checked_at ? '今日已报平安' : '今日待签到'}</b>
+        </div>
+      ))}
+      <div className="dm-two">
+        <button className="dm-btn dm-btn-l" onClick={() => nav('/demo/elder/family')}>
+          打开家庭守护
+        </button>
+        <button className="dm-btn dm-btn-l" onClick={() => nav('/s/vault/')}>
+          家庭私档急救卡
+        </button>
+      </div>
     </div>
   );
 }

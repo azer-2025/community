@@ -105,17 +105,25 @@ function useVisualViewport() {
     if (!vv) return unlock;
     const fit = () => {
       root.style.setProperty('--dm-vh', `${vv.height}px`);
+      root.style.setProperty('--dm-vv-top', `${Math.max(0, vv.offsetTop)}px`);
       // 键盘起来时底部安全区被键盘盖住，不用再留
       root.classList.toggle('dm-kb', window.innerHeight - vv.height > 120);
       if (window.scrollY !== 0) window.scrollTo(0, 0);
     };
+    const onFocusOut = () => {
+      window.setTimeout(fit, 100);
+      window.setTimeout(fit, 260);
+    };
     fit();
     vv.addEventListener('resize', fit);
     vv.addEventListener('scroll', fit);
+    document.addEventListener('focusout', onFocusOut);
     return () => {
       vv.removeEventListener('resize', fit);
       vv.removeEventListener('scroll', fit);
+      document.removeEventListener('focusout', onFocusOut);
       root.style.removeProperty('--dm-vh');
+      root.style.removeProperty('--dm-vv-top');
       root.classList.remove('dm-kb');
       unlock();
     };

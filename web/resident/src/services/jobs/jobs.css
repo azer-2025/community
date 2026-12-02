@@ -3,7 +3,10 @@
    进场一条条往上浮（jb-in + --i），按下微缩；系统要求减少动效时全关。 */
 
 .jb-page {
-  --jb-c1: #0f8a6c;
+  --brand: #d94b16;
+  --brand-h: #bf3e0f;
+  --brand-t: #fff1e8;
+  --jb-c1: #0d7a5f;
   --jb-c2: #2bb08c;
   --jb-t: #e3f5ef;
   --jb-soft: #f5f6fa;
@@ -11,6 +14,11 @@
   --jb-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
   --jb-spring: cubic-bezier(0.32, 0.72, 0, 1);
   background: #fff;
+}
+.jb-page .r-btn,
+.jb-hero-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .jb-page .r-nav {
   background: rgba(255, 255, 255, 0.88);
@@ -181,7 +189,7 @@
   transition: transform 0.12s var(--ease-out);
 }
 .jb-hero-btn.solid {
-  background: var(--jb-c1);
+  background: var(--brand);
   color: #fff;
 }
 .jb-hero-btn:active {
@@ -470,7 +478,7 @@ button.jb-card:active {
   min-height: 50px;
 }
 .jb-bar .r-btn:not(.ghost):not(:disabled) {
-  background: var(--jb-c1);
+  background: var(--brand);
 }
 
 /* 空、提示 */
@@ -492,13 +500,13 @@ button.jb-card:active {
   font-size: var(--fs-body);
 }
 .jb-empty p {
-  color: var(--label3);
+  color: var(--label2);
   font-size: var(--fs-sub);
-  line-height: 1.55;
+  line-height: 1.6;
 }
 .jb-empty .r-btn {
   margin-top: var(--sp-3);
-  background: var(--jb-c1);
+  background: var(--brand);
 }
 .jb-note {
   margin: var(--sp-4) var(--sp-5) 0;
@@ -534,7 +542,7 @@ button.jb-card:active {
 /* ---------- 求职自己的 ---------- */
 .jb-solid,
 .jb-page .r-btn.jb-solid {
-  background: var(--jb-c1);
+  background: var(--brand);
   color: #fff;
 }
 .jb-pad {

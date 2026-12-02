@@ -1,6 +1,6 @@
-import { createContext, type ReactNode, useContext, useState } from 'react';
+import { createContext, type ReactNode, useContext } from 'react';
 import { Navigate } from 'react-router-dom';
-import { kidsTokenStore } from '../api/client';
+import { kidsTokenStore, useKidsToken } from '../api/client';
 
 interface Session {
   /** 这台手机是否在儿童模式（docs/rules/children.md，D-207） */
@@ -19,22 +19,20 @@ export const useSession = () => useContext(SessionCtx);
  * 后端也只认儿童令牌调成长伙伴，调别的服务一律 401（D-207），不只靠这里藏入口。
  */
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [kids, setKids] = useState(() => !!kidsTokenStore.get());
+  const kids = !!useKidsToken();
   const value: Session = {
     kids,
     enterKids: (token) => {
       kidsTokenStore.enter(token);
-      setKids(true);
     },
     leaveKids: () => {
       kidsTokenStore.leave();
-      setKids(false);
     },
   };
   return <SessionCtx.Provider value={value}>{children}</SessionCtx.Provider>;
 }
 
-/** 管家、我的、报修、通知这些固定页面儿童模式下不能进，直接打开也回首页（docs/rules/children.md）。 */
+/** 管家、我的、报修、通知这些固定页面儿童模式下不能进，直接打开也回儿童首页（docs/rules/children.md）。 */
 export function NotForKids({ children }: { children: ReactNode }) {
   const { kids } = useSession();
   return kids ? <Navigate to="/" replace /> : children;
