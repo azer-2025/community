@@ -190,7 +190,8 @@ class SeenIn(BaseModel):
 def seen(body: SeenIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     """页面上露出来的内容各记一次浏览（同一天同一条只记一次）；下架了的跳过。"""
     counted = 0
-    for cid in dict.fromkeys(body.ids):
+    # 并发批次按相同顺序写入，避免 PostgreSQL 互相等待对方已写入的内容。
+    for cid in sorted(set(body.ids)):
         c = db.get(MarketingContent, cid)
         if marketing.visible(db, c):
             counted += marketing.record(db, c, me, "view")

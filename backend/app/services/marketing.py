@@ -18,6 +18,8 @@ import httpx
 from fastapi import HTTPException
 from PIL import Image, UnidentifiedImageError
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
 from .. import config
@@ -1007,18 +1009,15 @@ def record(db: Session, c: MarketingContent, resident: Resident, kind: str) -> b
     """记一次浏览或点击；同一位居民同一天同一种只记一次。返回这次有没有新记。"""
     if kind not in EVENTS:
         raise HTTPException(400, "只记浏览和点击")
-    day = cn_today()
-    exists = db.scalar(
-        select(MarketingEvent.id).where(
-            MarketingEvent.content_id == c.id,
-            MarketingEvent.resident_id == resident.id,
-            MarketingEvent.kind == kind,
-            MarketingEvent.day == day,
-        )
+    insert_event = sqlite_insert if db.get_bind().dialect.name == "sqlite" else pg_insert
+    event = (
+        insert_event(MarketingEvent)
+        .values(content_id=c.id, resident_id=resident.id, kind=kind, day=cn_today())
+        .on_conflict_do_nothing(index_elements=["content_id", "resident_id", "kind", "day"])
+        .returning(MarketingEvent.id)
     )
-    if exists:
+    if db.scalar(event) is None:
         return False
-    db.add(MarketingEvent(content_id=c.id, resident_id=resident.id, kind=kind, day=day))
     if kind == "click":
         db.execute(
             MarketingPush.__table__.update()
