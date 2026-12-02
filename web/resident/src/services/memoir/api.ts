@@ -1,8 +1,9 @@
-import { ApiError, api } from '../../api/client';
+import { ApiError, api, tokenStore } from '../../api/client';
 
 /** 家族回忆录（A，D-132）：接口见 backend/app/routers/memoir.py，规则见 docs/rules/memoir.md。 */
 export const BASE = '/s/memoir';
 const A = '/api/memoir';
+const SHARED_API = '/api/album/collections';
 /** 转文字、AI 整理要十几秒到半分钟 */
 const SLOW = 120_000;
 
@@ -96,6 +97,36 @@ export interface AlbumPhoto {
   height: number;
 }
 
+export interface SharedBookSummary {
+  id: number;
+  title: string;
+  owner: boolean;
+}
+
+export interface SharedPhotoItem {
+  id: number;
+  uploader: string;
+  mine: boolean;
+  year: number | null;
+  place: string;
+  people: string;
+  caption: string;
+  taken_at: string | null;
+}
+
+export interface SharedBookDetail extends SharedBookSummary {
+  photos: SharedPhotoItem[];
+}
+
+export interface SharedStoryItem {
+  id: number;
+  narrator: string;
+  text: string;
+  mine: boolean;
+  confirmed: boolean;
+  allow_publish: boolean;
+}
+
 export const getMeta = () => api<Meta>(`${A}/meta`);
 export const getBooks = () => api<{ items: BookBrief[] }>(`${A}/books`);
 export const createBook = (title: string, narrator: string) =>
@@ -130,6 +161,27 @@ export const getAlbumPhotos = (cursor: string | null) =>
   api<{ items: AlbumPhoto[]; next_cursor: string | null }>(
     `/api/album/photos?limit=60${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
   );
+
+/** 家庭共享相册与照片原声故事（FE-42：不跨服务目录 import，直接经统一 api/client 调接口） */
+export const getSharedBooks = () => api<SharedBookSummary[]>(SHARED_API);
+export const getSharedBook = (bookId: number) => api<SharedBookDetail>(`${SHARED_API}/${bookId}`);
+export const getSharedStories = (bookId: number, photoId: number) =>
+  api<SharedStoryItem[]>(`${SHARED_API}/${bookId}/photos/${photoId}/stories`);
+
+export async function fetchSharedMediaBlob(path: string, signal?: AbortSignal): Promise<Blob> {
+  const res = await fetch(path, {
+    headers: { Authorization: `Bearer ${tokenStore.get()}` },
+    signal,
+  });
+  if (!res.ok) throw new ApiError(res.status, '无法读取共享相册媒体');
+  return res.blob();
+}
+
+export const fetchSharedPhotoBlob = (bookId: number, photoId: number, full = false, signal?: AbortSignal) =>
+  fetchSharedMediaBlob(`${SHARED_API}/${bookId}/photos/${photoId}/image?full=${full}`, signal);
+
+export const fetchSharedStoryAudioBlob = (bookId: number, photoId: number, storyId: number, signal?: AbortSignal) =>
+  fetchSharedMediaBlob(`${SHARED_API}/${bookId}/photos/${photoId}/stories/${storyId}/audio`, signal);
 
 /** 传一段录音转文字（multipart 表单，api() 原样发 FormData，浏览器自己带边界） */
 export function sendVoice(chapterId: number, audio: Blob, ext: string) {

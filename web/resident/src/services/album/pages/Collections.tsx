@@ -1,16 +1,32 @@
-import { BookOpen, ChevronRight, ImagePlus, Images, Plus, Search, UserRoundPlus, UsersRound } from 'lucide-react';
+import {
+  Archive,
+  BookOpen,
+  ChevronRight,
+  Copy,
+  ExternalLink,
+  ImagePlus,
+  Images,
+  Plus,
+  RotateCcw,
+  Search,
+  UserRoundPlus,
+  UsersRound,
+} from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, tokenStore } from '../../../api/client';
 import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { uploadPhoto } from '../api';
 import { Sheet } from '../sheet';
 import CampaignCard, { type Campaign } from './CampaignCard';
+import { copyText, OfflinePackSheet } from './OfflinePackSheet';
 import PhotoStories, { StoryAudio } from './PhotoStories';
 
 const BASE = '/s/album/collections';
 const API = '/api/album/collections';
 const RECENT = 'hys-album-recent';
+const PENDING_INVITE_KEY = 'hys-album-pending-invite';
+
 type Summary = { id: number; title: string; owner: boolean };
 type Notes = { year: number | null; place: string; people: string; caption: string };
 type Photo = Notes & {
@@ -66,6 +82,7 @@ export function AlbumCollections() {
             <Images size={24} />
           </span>
           <h1>家庭共享相册</h1>
+          <p>跨户家人经 48 小时邀请授权后即可共同传图、录原声故事与编排节日回忆册。</p>
           <Button onClick={() => setCreating(true)}>
             <Plus size={18} /> 新建相册
           </Button>
@@ -104,36 +121,82 @@ export function AlbumCollections() {
             ))}
           </Skeleton>
         )}
+        {books && !books.length && (
+          <div className="r-card album-book-empty">
+            <span className="album-book-icon">
+              <Images size={24} />
+            </span>
+            <strong>还没有家庭共享相册</strong>
+            <p>点上方「新建相册」建一本，再把 48 小时邀请链接发给住在不同户的父母或子女即可一起看。</p>
+          </div>
+        )}
         {books
           ?.slice()
           .sort((a, b) => Number(String(b.id) === recent) - Number(String(a.id) === recent))
-          .map((book) => (
-            <Link className="r-card album-book-list-row" to={`${BASE}/${book.id}`} key={book.id}>
-              <span className="album-book-icon">
-                <Images size={20} />
-              </span>
-              <span>
-                <strong>{book.title}</strong>
-                <small>{String(book.id) === recent ? '最近看过' : book.owner ? '我创建的' : '家人邀请'}</small>
-              </span>
-              <ChevronRight size={18} />
-            </Link>
-          ))}
+          .map((book) => {
+            const isRecent = String(book.id) === recent;
+            return (
+              <Link
+                className={`r-card album-book-list-row${isRecent ? ' recent' : ''}`}
+                to={`${BASE}/${book.id}`}
+                key={book.id}
+              >
+                <span className="album-book-icon">
+                  <Images size={20} />
+                </span>
+                <span>
+                  <strong>{book.title}</strong>
+                  <small>{isRecent ? '最近看过 · 置顶' : book.owner ? '我创建的' : '家人邀请加入'}</small>
+                </span>
+                <ChevronRight size={18} />
+              </Link>
+            );
+          })}
       </div>
     </div>
   );
 }
 
+function readPendingInvite(): { token: string; event: string } | null {
+  try {
+    const raw = sessionStorage.getItem(PENDING_INVITE_KEY);
+    return raw ? (JSON.parse(raw) as { token: string; event: string }) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function AlbumInvitation() {
   const navigate = useNavigate();
+  const loc = useLocation();
+  const [params] = useSearchParams();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const token = new URLSearchParams(location.hash.slice(1)).get('invite');
+
+  const hashToken = new URLSearchParams(loc.hash.slice(1)).get('invite') || params.get('invite') || '';
+  const queryEvent = params.get('event') || '';
+  const saved = readPendingInvite();
+  const token = hashToken || saved?.token || '';
+  const event = queryEvent || saved?.event || '';
+
+  useEffect(() => {
+    if (hashToken) {
+      sessionStorage.setItem(PENDING_INVITE_KEY, JSON.stringify({ token: hashToken, event: queryEvent }));
+    }
+  }, [hashToken, queryEvent]);
+
+  const returnUrl = `/s/album/collections/join${event ? `?event=${encodeURIComponent(event)}` : ''}${
+    token ? `#invite=${encodeURIComponent(token)}` : ''
+  }`;
+  const nextQuery = `?next=${encodeURIComponent(returnUrl)}`;
+
   const join = async () => {
+    if (!token) return;
     setBusy(true);
     try {
       const book = await api<Summary>(`${API}/join`, { method: 'POST', json: { token } });
-      const event = new URLSearchParams(location.search).get('event');
+      sessionStorage.removeItem(PENDING_INVITE_KEY);
+      toast(`已加入《${book.title}》`);
       navigate(`${BASE}/${book.id}${event ? `?event=${encodeURIComponent(event)}` : ''}`, { replace: true });
     } catch (e) {
       toast((e as Error).message, 'err');
@@ -141,6 +204,7 @@ export function AlbumInvitation() {
       setBusy(false);
     }
   };
+
   return (
     <div className="r-page">
       <NavBar title="相册上传邀请" />
@@ -149,14 +213,33 @@ export function AlbumInvitation() {
           <span className="album-book-icon">
             <UserRoundPlus size={23} />
           </span>
-          <h1>加入家庭相册</h1>
-          <p>使用收到邀请的手机号绑定居民身份后，即可加入并上传照片。</p>
-          {tokenStore.get() && token ? (
-            <Button loading={busy} onClick={join}>
-              接受邀请
-            </Button>
+          <h1>加入家庭共享相册</h1>
+          {!token ? (
+            <>
+              <p>未检测到有效邀请码，邀请链接可能被截断或已超过 48 小时，请让家人重新发送邀请链接。</p>
+              <Link className="r-btn ghost" to={BASE}>
+                返回共享相册首页
+              </Link>
+            </>
+          ) : tokenStore.get() ? (
+            <>
+              <p>确认使用当前已绑定居民手机号加入家庭相册？加入后可共同查看大图、录故事与上传照片。</p>
+              <Button loading={busy} onClick={join}>
+                接受邀请并进入相册
+              </Button>
+            </>
           ) : (
-            <Link to="/s/bind/">绑定居民身份后重新打开邀请链接</Link>
+            <>
+              <p>请使用收到邀请的手机号登录或绑定房屋；完成后将自动回到本页继续加入相册（邀请 48 小时内有效）。</p>
+              <div className="album-book-actions album-invite-auth">
+                <Link className="r-btn" to={`/demo/account/login${nextQuery}`}>
+                  已绑房家人登录并加入
+                </Link>
+                <Link className="r-btn ghost" to={`/demo/account/${nextQuery}`}>
+                  未绑房先去绑房（完成后自动回跳）
+                </Link>
+              </div>
+            </>
           )}
         </div>
       </div>
@@ -197,33 +280,84 @@ function AlbumImage({ book, photo, full = false }: { book: number; photo: number
   }, [book, photo, full, retry]);
   if (failed)
     return (
-      <button type="button" onClick={() => setRetry(retry + 1)}>
-        重试加载照片
+      <button type="button" className="album-img-retry" onClick={() => setRetry(retry + 1)}>
+        <RotateCcw size={15} /> 点此重试
       </button>
     );
-  return url ? <img src={url} alt="家庭照片" /> : <span>加载照片…</span>;
+  return url ? <img src={url} alt="家庭照片" /> : <span className="album-img-loading">加载中…</span>;
 }
 
-export function AddExistingPhoto({ photo }: { photo: number }) {
+async function requestAddToBook(
+  book: number,
+  photo: number,
+  allowPublish: boolean,
+  allowDuplicate: boolean,
+  campaignId?: string,
+): Promise<'added' | 'duplicate'> {
+  try {
+    await api(`${API}/${book}/photos`, {
+      method: 'POST',
+      json: { photo_id: photo, allow_publish: allowPublish, allow_duplicate: allowDuplicate, campaign_id: campaignId },
+    });
+    return 'added';
+  } catch (e) {
+    if (!allowDuplicate && (e as Error).message === '相册里已经有相同的照片') {
+      return 'duplicate';
+    }
+    throw e;
+  }
+}
+
+export function AddExistingPhoto({ photo, onAdded }: { photo: number; onAdded?: () => void }) {
   const [books, , error] = useLoad(() => api<Summary[]>(API), []);
   const [selected, setSelected] = useState('');
   const [allowPublish, setAllowPublish] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [confirmDup, setConfirmDup] = useState(false);
   const toast = useToast();
-  const add = async () => {
+
+  const submit = async (forceDuplicate: boolean) => {
+    if (!selected) return;
+    setBusy(true);
     try {
-      if (await addToBook(Number(selected), photo, allowPublish)) toast('照片已加入相册');
+      const outcome = await requestAddToBook(Number(selected), photo, allowPublish, forceDuplicate);
+      if (outcome === 'duplicate') {
+        setConfirmDup(true);
+        return;
+      }
+      setConfirmDup(false);
+      toast('照片已加入家庭共享相册');
+      onAdded?.();
     } catch (e) {
       toast((e as Error).message, 'err');
+    } finally {
+      setBusy(false);
     }
   };
-  if (error) return <p>{error}</p>;
-  if (!books?.length) return <Link to={BASE}>创建家庭共享相册</Link>;
+
+  if (error) return <p className="album-sheet-err">{error}</p>;
+  if (!books?.length)
+    return (
+      <div className="album-book-box">
+        <p className="album-sheet-p">还没有家庭共享相册，先建一本即可把这张照片分享给家人。</p>
+        <Link className="r-btn" to={BASE}>
+          创建家庭共享相册
+        </Link>
+      </div>
+    );
   return (
     <div className="album-book-box">
       <label>
         加入家庭相册
-        <select aria-label="加入家庭相册" value={selected} onChange={(e) => setSelected(e.target.value)}>
-          <option value="">选择相册</option>
+        <select
+          aria-label="加入家庭相册"
+          value={selected}
+          onChange={(e) => {
+            setSelected(e.target.value);
+            setConfirmDup(false);
+          }}
+        >
+          <option value="">选择目标家庭相册</option>
           {books.map((book) => (
             <option key={book.id} value={book.id}>
               {book.title}
@@ -235,27 +369,25 @@ export function AddExistingPhoto({ photo }: { photo: number }) {
         <input type="checkbox" checked={allowPublish} onChange={(e) => setAllowPublish(e.target.checked)} />
         允许相册创建者对外分享此照片
       </label>
-      <Button kind="ghost" disabled={!selected} onClick={add}>
-        加入选定相册
-      </Button>
+      {confirmDup ? (
+        <div className="album-story-inline-confirm" role="alert">
+          <small>这本相册里已经有内容相同的照片，仍要重复放入吗？</small>
+          <div className="album-row">
+            <Button kind="ghost" disabled={busy} onClick={() => setConfirmDup(false)}>
+              不重复加了
+            </Button>
+            <Button loading={busy} onClick={() => void submit(true)}>
+              仍要加入
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Button loading={busy} disabled={!selected} onClick={() => void submit(false)}>
+          加入选定相册
+        </Button>
+      )}
     </div>
   );
-}
-
-async function addToBook(book: number, photo: number, allowPublish: boolean, campaignId?: string) {
-  const add = (allowDuplicate: boolean) =>
-    api(`${API}/${book}/photos`, {
-      method: 'POST',
-      json: { photo_id: photo, allow_publish: allowPublish, allow_duplicate: allowDuplicate, campaign_id: campaignId },
-    });
-  try {
-    await add(false);
-  } catch (e) {
-    if ((e as Error).message !== '相册里已经有相同的照片') throw e;
-    if (!window.confirm('相册里已有相同照片，仍要添加吗？')) return false;
-    await add(true);
-  }
-  return true;
 }
 
 function PhotoNotes({ photo, save }: { photo: Photo; save: (notes: Notes) => void }) {
@@ -286,22 +418,32 @@ function PhotoNotes({ photo, save }: { photo: Photo; save: (notes: Notes) => voi
       </label>
       <label>
         地点
-        <input name="place" maxLength={80} defaultValue={photo.place} />
+        <input name="place" maxLength={80} placeholder="如：汉阳公园" defaultValue={photo.place} />
       </label>
       <label>
         人物
-        <input name="people" maxLength={80} defaultValue={photo.people} />
+        <input name="people" maxLength={80} placeholder="如：爸妈、姐姐" defaultValue={photo.people} />
       </label>
       <label>
         照片说明
-        <textarea name="caption" maxLength={200} defaultValue={photo.caption} />
+        <textarea name="caption" maxLength={200} placeholder="写下这张照片背后的纪念" defaultValue={photo.caption} />
       </label>
       <Button type="submit">保存说明</Button>
     </form>
   );
 }
 
-function MemoryEditor({ book, initial, save }: { book: Book; initial: Memory; save: (memory: Memory) => void }) {
+function MemoryEditor({
+  book,
+  initial,
+  onCancel,
+  save,
+}: {
+  book: Book;
+  initial: Memory;
+  onCancel: () => void;
+  save: (memory: Memory) => void;
+}) {
   const [draft, setDraft] = useState(initial);
   const update = (index: number, move: number) => {
     const items = [...draft.items];
@@ -327,81 +469,121 @@ function MemoryEditor({ book, initial, save }: { book: Book; initial: Memory; sa
           onChange={(e) => setDraft({ ...draft, title: e.target.value })}
         />
       </label>
-      {draft.items.map((item, index) => (
-        <div className="album-book-box" key={item.photo_id}>
-          <AlbumImage book={book.id} photo={item.photo_id} />
-          {(() => {
-            const group = draft.groups?.find((ids) => ids.includes(item.photo_id));
-            const options = remaining.filter((photo) => group?.includes(photo.id));
-            if (!options.length) return null;
-            return (
-              <div className="album-book-box album-book-form">
-                <small>还有 {options.length} 张相似照片</small>
-                <div className="album-book-alternates">
+      {draft.items.map((item, index) => {
+        const meta = book.photos.find((p) => p.id === item.photo_id);
+        const autoMeta = [meta?.year || meta?.taken_at?.slice(0, 4), meta?.place, meta?.people]
+          .filter(Boolean)
+          .join(' · ');
+        return (
+          <div className="album-book-box album-memory-item" key={item.photo_id}>
+            <div className="album-memory-item-head">
+              <strong>
+                第 {index + 1} / {draft.items.length} 张
+              </strong>
+              {meta && (
+                <small>
+                  {meta.uploader}上传{!meta.mine && !meta.allow_publish ? ' · 仅相册内可见' : ''}
+                </small>
+              )}
+            </div>
+            <AlbumImage book={book.id} photo={item.photo_id} />
+            {(() => {
+              const group = draft.groups?.find((ids) => ids.includes(item.photo_id));
+              const options = remaining.filter((photo) => group?.includes(photo.id));
+              if (!options.length) return null;
+              return (
+                <div className="album-similar-panel">
+                  <small>还有 {options.length} 张相似照片，可左右对比后换用或同时保留：</small>
                   {options.map((photo) => (
-                    <div key={photo.id}>
-                      <AlbumImage book={book.id} photo={photo.id} />
-                      <Button
-                        kind="ghost"
-                        onClick={() =>
-                          setDraft({
-                            ...draft,
-                            items: draft.items.map((entry, n) =>
-                              n === index ? { photo_id: photo.id, caption: photo.caption } : entry,
-                            ),
-                          })
-                        }
-                      >
-                        换用这张
-                      </Button>
-                      <Button
-                        kind="ghost"
-                        onClick={() =>
-                          setDraft({
-                            ...draft,
-                            items: [...draft.items, { photo_id: photo.id, caption: photo.caption }],
-                          })
-                        }
-                      >
-                        也保留
-                      </Button>
+                    <div className="album-book-alternates" key={photo.id}>
+                      <div className="album-alt-col current">
+                        <span className="album-alt-tag">当前选片</span>
+                        <AlbumImage book={book.id} photo={item.photo_id} />
+                      </div>
+                      <div className="album-alt-col">
+                        <span className="album-alt-tag candidate">{photo.uploader}上传</span>
+                        <AlbumImage book={book.id} photo={photo.id} />
+                        <div className="album-alt-btns">
+                          <Button
+                            kind="ghost"
+                            onClick={() =>
+                              setDraft({
+                                ...draft,
+                                items: draft.items.map((entry, n) =>
+                                  n === index ? { photo_id: photo.id, caption: photo.caption || entry.caption } : entry,
+                                ),
+                              })
+                            }
+                          >
+                            换用这张
+                          </Button>
+                          <Button
+                            kind="ghost"
+                            onClick={() =>
+                              setDraft({
+                                ...draft,
+                                items: [...draft.items, { photo_id: photo.id, caption: photo.caption }],
+                              })
+                            }
+                          >
+                            也保留
+                          </Button>
+                        </div>
+                      </div>
                     </div>
                   ))}
                 </div>
-              </div>
-            );
-          })()}
-          <label>
-            第 {index + 1} 张照片的说明
-            <input
-              value={item.caption}
-              maxLength={200}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  items: draft.items.map((photo) =>
-                    photo.photo_id === item.photo_id ? { ...photo, caption: e.target.value } : photo,
-                  ),
-                })
-              }
-            />
-          </label>
-          <div className="album-row">
-            <Button kind="ghost" disabled={!index} onClick={() => update(index, -1)}>
-              上移
-            </Button>
-            <Button kind="ghost" disabled={index === draft.items.length - 1} onClick={() => update(index, 1)}>
-              下移
-            </Button>
-            <Button kind="ghost" onClick={() => update(index, 0)}>
-              移出
-            </Button>
+              );
+            })()}
+            <label>
+              第 {index + 1} 张照片的说明
+              <input
+                value={item.caption}
+                maxLength={200}
+                placeholder="写一句这张照片的故事说明"
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    items: draft.items.map((photo) =>
+                      photo.photo_id === item.photo_id ? { ...photo, caption: e.target.value } : photo,
+                    ),
+                  })
+                }
+              />
+            </label>
+            {autoMeta && item.caption !== autoMeta && (
+              <button
+                type="button"
+                className="album-caption-fill"
+                onClick={() =>
+                  setDraft({
+                    ...draft,
+                    items: draft.items.map((photo) =>
+                      photo.photo_id === item.photo_id ? { ...photo, caption: autoMeta } : photo,
+                    ),
+                  })
+                }
+              >
+                用照片信息填入：{autoMeta}
+              </button>
+            )}
+            <div className="album-row">
+              <Button kind="ghost" disabled={!index} onClick={() => update(index, -1)}>
+                上移
+              </Button>
+              <Button kind="ghost" disabled={index === draft.items.length - 1} onClick={() => update(index, 1)}>
+                下移
+              </Button>
+              <Button kind="ghost" onClick={() => update(index, 0)}>
+                移出
+              </Button>
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
       {!!remaining.length && (
         <label>
-          补选照片
+          补选相册内其他照片
           <select
             value=""
             onChange={(event) => {
@@ -410,7 +592,7 @@ function MemoryEditor({ book, initial, save }: { book: Book; initial: Memory; sa
                 setDraft({ ...draft, items: [...draft.items, { photo_id: photo.id, caption: photo.caption }] });
             }}
           >
-            <option value="">选择一张</option>
+            <option value="">选择一张加入回忆册</option>
             {remaining.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.caption || `${p.uploader}上传 · 照片 ${p.id}`}
@@ -419,9 +601,14 @@ function MemoryEditor({ book, initial, save }: { book: Book; initial: Memory; sa
           </select>
         </label>
       )}
-      <Button type="submit" disabled={!draft.items.length}>
-        保存回忆册
-      </Button>
+      <div className="album-row">
+        <Button kind="ghost" onClick={onCancel}>
+          取消编辑
+        </Button>
+        <Button type="submit" disabled={!draft.items.length}>
+          保存回忆册
+        </Button>
+      </div>
     </form>
   );
 }
@@ -459,7 +646,7 @@ function CollectionSearch({ book, filter }: { book: number; filter: (ids: number
           value={query}
           maxLength={100}
           required
-          placeholder="搜这本相册"
+          placeholder="搜这本相册（如：去年春节爸妈合照）"
           onChange={(e) => setQuery(e.target.value)}
         />
         <button type="submit" disabled={busy}>
@@ -487,7 +674,7 @@ function CollectionSearch({ book, filter }: { book: number; filter: (ids: number
             });
           }}
         >
-          <small>找到 {result.ids.length} 张，可调整识别出的条件。</small>
+          <small>找到 {result.ids.length} 张，可手动调整识别出的时间、人物和场景条件。</small>
           <label>
             开始日期
             <input name="start" type="date" defaultValue={result.start ?? ''} />
@@ -535,13 +722,20 @@ export function AlbumCollectionPage() {
   const [phone, setPhone] = useState('');
   const [panel, setPanel] = useState<'upload' | 'invite' | null>(null);
   const [campaignUpload, setCampaignUpload] = useState<string>();
+  const [pendingDupIds, setPendingDupIds] = useState<number[]>([]);
+  const [activeContributor, setActiveContributor] = useState<string | null>(null);
   const [contribution, setContribution] = useState<number[] | null>(null);
+  const [revokingMember, setRevokingMember] = useState<{ id: string; name: string } | null>(null);
+  const [removingPhoto, setRemovingPhoto] = useState<Photo | null>(null);
+  const [revokingShare, setRevokingShare] = useState(false);
+  const [offlinePackOpen, setOfflinePackOpen] = useState(false);
   const openedEvent = useRef<string | null>(null);
   const memorySection = useRef<HTMLElement>(null);
   const photosSection = useRef<HTMLElement>(null);
   const uploadInput = useRef<HTMLInputElement>(null);
   const [inviteLink, setInviteLink] = useState('');
   const [shareLink, setShareLink] = useState('');
+  const [shareExpires, setShareExpires] = useState('');
   const [includeAudio, setIncludeAudio] = useState(false);
   const [preview, setPreview] = useState<Preview | null>(null);
   const previewSection = useRef<HTMLDivElement>(null);
@@ -553,6 +747,7 @@ export function AlbumCollectionPage() {
   const detail = useRef<HTMLElement>(null);
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const toast = useToast();
+
   useEffect(() => {
     if (book) localStorage.setItem(RECENT, String(book.id));
   }, [book]);
@@ -567,6 +762,7 @@ export function AlbumCollectionPage() {
   useEffect(() => {
     if (preview) previewSection.current?.scrollIntoView({ block: 'start' });
   }, [preview]);
+
   const run = async (action: () => Promise<unknown>, refresh = true) => {
     setBusy(true);
     try {
@@ -578,6 +774,7 @@ export function AlbumCollectionPage() {
       setBusy(false);
     }
   };
+
   const recentPhotos = (book?.photos ?? [])
     .filter((p) => !p.mine)
     .sort((a, b) => b.uploaded_at.localeCompare(a.uploaded_at))
@@ -590,6 +787,7 @@ export function AlbumCollectionPage() {
   useEffect(() => {
     if (view !== null) detail.current?.scrollIntoView({ block: 'start' });
   }, [view]);
+
   return (
     <div className="r-page">
       <NavBar title="共享相册" />
@@ -631,6 +829,7 @@ export function AlbumCollectionPage() {
                 <Button
                   onClick={() => {
                     setCampaignUpload(undefined);
+                    setPendingDupIds([]);
                     setPanel('upload');
                   }}
                 >
@@ -650,17 +849,20 @@ export function AlbumCollectionPage() {
               campaign={book.campaign}
               owner={book.owner}
               path={path}
+              activeContributor={activeContributor}
               reload={reload}
               upload={(eventId) => {
                 setCampaignUpload(eventId);
+                setPendingDupIds([]);
                 setPanel('upload');
               }}
-              filter={(ids) => {
+              filter={(name, ids) => {
                 setView(null);
                 setRecentOnly(false);
                 setMatches(null);
+                setActiveContributor(name);
                 setContribution(ids);
-                photosSection.current?.scrollIntoView({ block: 'start' });
+                if (ids) photosSection.current?.scrollIntoView({ block: 'start' });
               }}
               suggest={(eventId) => {
                 void run(async () => {
@@ -677,7 +879,10 @@ export function AlbumCollectionPage() {
               <Sheet
                 title={campaignUpload ? `参加「${book.campaign?.title ?? '照片征集'}」` : '上传照片'}
                 busy={busy}
-                onClose={() => setPanel(null)}
+                onClose={() => {
+                  setPanel(null);
+                  setPendingDupIds([]);
+                }}
               >
                 <div className="album-book-box album-book-form">
                   <p className="album-sheet-p">一次最多选择 20 张照片。</p>
@@ -701,19 +906,61 @@ export function AlbumCollectionPage() {
                       }
                       void run(async () => {
                         let added = 0;
+                        const dups: number[] = [];
                         for (const file of files) {
                           try {
                             const photo = await uploadPhoto(file, () => undefined);
-                            if (await addToBook(book.id, photo.id, allowPublish, campaignUpload)) added += 1;
+                            const outcome = await requestAddToBook(
+                              book.id,
+                              photo.id,
+                              allowPublish,
+                              false,
+                              campaignUpload,
+                            );
+                            if (outcome === 'added') added += 1;
+                            else dups.push(photo.id);
                           } catch (e) {
                             toast(`${file.name}：${(e as Error).message}`, 'err');
                           }
                         }
                         if (added) toast(`已加入 ${added} 张照片`);
-                        if (added === files.length) setPanel(null);
+                        setPendingDupIds(dups);
+                        if (added === files.length && !dups.length) setPanel(null);
                       });
                     }}
                   />
+                  {pendingDupIds.length > 0 && (
+                    <div className="album-story-inline-confirm" role="alert">
+                      <small>发现 {pendingDupIds.length} 张相册里已有的相同照片，仍要重复放入吗？</small>
+                      <div className="album-row">
+                        <Button
+                          kind="ghost"
+                          disabled={busy}
+                          onClick={() => {
+                            setPendingDupIds([]);
+                            setPanel(null);
+                          }}
+                        >
+                          跳过重复
+                        </Button>
+                        <Button
+                          loading={busy}
+                          onClick={() =>
+                            void run(async () => {
+                              for (const pid of pendingDupIds) {
+                                await requestAddToBook(book.id, pid, allowPublish, true, campaignUpload);
+                              }
+                              toast(`已加入 ${pendingDupIds.length} 张照片`);
+                              setPendingDupIds([]);
+                              setPanel(null);
+                            })
+                          }
+                        >
+                          仍要加入
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                   {busy && <small role="status">正在处理，请稍候</small>}
                   <Button loading={busy} onClick={() => uploadInput.current?.click()}>
                     <ImagePlus size={18} /> 从手机选照片
@@ -733,12 +980,12 @@ export function AlbumCollectionPage() {
                           method: 'POST',
                           json: { phone },
                         });
-                        setInviteLink(
-                          new URL(
-                            `${import.meta.env.BASE_URL}s/album/collections/join${book.campaign?.open ? `?event=${book.campaign.id}` : ''}#invite=${reply.token}`,
-                            location.origin,
-                          ).href,
-                        );
+                        const url = new URL(
+                          `${import.meta.env.BASE_URL}s/album/collections/join${book.campaign?.open ? `?event=${book.campaign.id}` : ''}#invite=${reply.token}`,
+                          location.origin,
+                        ).href;
+                        setInviteLink(url);
+                        if (await copyText(url)) toast('48 小时邀请链接已生成并复制');
                       }, false);
                     }}
                   >
@@ -758,23 +1005,30 @@ export function AlbumCollectionPage() {
                     <Button type="submit" loading={busy}>
                       生成邀请链接
                     </Button>
-                    <small>邀请链接 48 小时内有效。</small>
+                    <small>住在不同户的家属须用受邀手机号核验加入，邀请链接 48 小时内有效。</small>
                   </form>
                   {inviteLink && (
-                    <label>
-                      把链接发给受邀家人
-                      <input readOnly value={inviteLink} onFocus={(e) => e.target.select()} />
-                    </label>
+                    <div className="album-link-box">
+                      <label>
+                        把链接发给受邀家人
+                        <input readOnly value={inviteLink} onFocus={(e) => e.target.select()} />
+                      </label>
+                      <Button
+                        kind="ghost"
+                        onClick={async () => {
+                          if (await copyText(inviteLink)) toast('邀请链接已复制');
+                        }}
+                      >
+                        <Copy size={16} /> 复制邀请链接
+                      </Button>
+                    </div>
                   )}
                   {Object.entries(book.members).map(([memberId, name]) => (
                     <div className="album-book-member" key={memberId}>
                       <span>
                         <UsersRound size={17} /> {name}
                       </span>
-                      <Button
-                        kind="ghost"
-                        onClick={() => run(() => api(`${path}/members/${memberId}`, { method: 'DELETE' }))}
-                      >
+                      <Button kind="ghost" onClick={() => setRevokingMember({ id: memberId, name })}>
                         撤回访问权
                       </Button>
                     </div>
@@ -782,8 +1036,51 @@ export function AlbumCollectionPage() {
                 </div>
               </Sheet>
             )}
+            {revokingMember && (
+              <Sheet
+                title={`撤回「${revokingMember.name}」的相册权限？`}
+                busy={busy}
+                onClose={() => setRevokingMember(null)}
+              >
+                <div className="album-book-box album-book-form">
+                  <p className="album-sheet-p">撤回后对方将立即无法打开本相册或继续上传照片。</p>
+                  <div className="album-row">
+                    <Button kind="ghost" disabled={busy} onClick={() => setRevokingMember(null)}>
+                      取消
+                    </Button>
+                    <Button
+                      kind="danger"
+                      loading={busy}
+                      onClick={() =>
+                        void run(async () => {
+                          await api(`${path}/members/${revokingMember.id}`, { method: 'DELETE' });
+                          setRevokingMember(null);
+                          toast('已撤回该成员访问权');
+                        })
+                      }
+                    >
+                      确认撤回
+                    </Button>
+                  </div>
+                </div>
+              </Sheet>
+            )}
             <section className="album-book-photos" aria-label="相册照片" ref={photosSection}>
-              <h2>相册照片</h2>
+              <div className="album-photos-head">
+                <h2>相册照片</h2>
+                {recentPhotos.length > 0 && !recentOnly && (
+                  <button
+                    type="button"
+                    className="album-recent-badge"
+                    onClick={() => {
+                      setRecentOnly(true);
+                      setView(null);
+                    }}
+                  >
+                    家人新传 {recentPhotos.length} 张 →
+                  </button>
+                )}
+              </div>
               <div className="album-book-tabs">
                 <Button
                   kind="ghost"
@@ -793,7 +1090,7 @@ export function AlbumCollectionPage() {
                     setView(null);
                   }}
                 >
-                  全部照片
+                  全部照片 ({book.photos.length})
                 </Button>
                 <Button
                   kind="ghost"
@@ -804,7 +1101,7 @@ export function AlbumCollectionPage() {
                     setView(null);
                   }}
                 >
-                  家人最近上传
+                  家人最近上传 ({recentPhotos.length})
                 </Button>
               </div>
               {!book.photos.length && (
@@ -813,7 +1110,7 @@ export function AlbumCollectionPage() {
                     <ImagePlus size={24} />
                   </span>
                   <strong>还没有照片</strong>
-                  <p>上传第一张，和家人一起看。</p>
+                  <p>上传第一张，和家人一起看大图、录故事。</p>
                 </div>
               )}
               {!!book.photos.length && (
@@ -826,13 +1123,22 @@ export function AlbumCollectionPage() {
                 />
               )}
               {contribution && (
-                <Button kind="ghost" onClick={() => setContribution(null)}>
-                  清除贡献者筛选
-                </Button>
+                <div className="album-active-filter">
+                  <span>当前只看：{activeContributor ?? '选定贡献者'}上传的照片</span>
+                  <Button
+                    kind="ghost"
+                    onClick={() => {
+                      setActiveContributor(null);
+                      setContribution(null);
+                    }}
+                  >
+                    清除筛选
+                  </Button>
+                </div>
               )}
               <div className="album-book-grid">
                 {visible.map((photo) => (
-                  <div key={photo.id}>
+                  <div key={photo.id} className={view === photo.id ? 'on' : undefined}>
                     <button
                       type="button"
                       onClick={() => setView(photo.id)}
@@ -889,47 +1195,84 @@ export function AlbumCollectionPage() {
                     .filter(Boolean)
                     .join(' · ')}
                 </p>
-                <small>{current.uploader}上传</small>
-                <PhotoStories key={current.id} book={book.id} photo={current.id} />
-                {current.mine && <Link to={`/s/album/photo/${current.id}`}>查看原图与修复</Link>}
+                <small>
+                  {current.uploader}上传 ·{' '}
+                  {current.allow_publish || current.mine ? '可纳入对外回忆册' : '仅相册内家人可见'}
+                </small>
+                <PhotoStories
+                  key={current.id}
+                  book={book.id}
+                  photo={current.id}
+                  hints={{
+                    year: current.year ?? current.taken_at?.slice(0, 4),
+                    place: current.place,
+                    people: current.people,
+                  }}
+                />
+                {current.mine && (
+                  <Link className="r-btn ghost" to={`/s/album/photo/${current.id}`}>
+                    查看原图与老照片修复
+                  </Link>
+                )}
                 {(book.owner || current.mine) && (
                   <>
                     <PhotoNotes
                       key={current.id}
                       photo={current}
                       save={(notes) =>
-                        void run(() => api(`${path}/photos/${current.id}`, { method: 'PATCH', json: notes }))
+                        void run(async () => {
+                          await api(`${path}/photos/${current.id}`, { method: 'PATCH', json: notes });
+                          toast('照片说明已保存');
+                        })
                       }
                     />
-                    <Button
-                      kind="ghost"
-                      disabled={busy}
-                      onClick={() => {
-                        if (window.confirm('从共享相册移出这张照片？'))
-                          void run(async () => {
-                            await api(`${path}/photos/${current.id}`, { method: 'DELETE' });
-                            setView(null);
-                            setShareLink('');
-                          });
-                      }}
-                    >
+                    <Button kind="ghost" disabled={busy} onClick={() => setRemovingPhoto(current)}>
                       移出共享相册
                     </Button>
                   </>
                 )}
               </section>
             )}
+            {removingPhoto && (
+              <Sheet title="从共享相册移出这张照片？" busy={busy} onClose={() => setRemovingPhoto(null)}>
+                <div className="album-book-box album-book-form">
+                  <p className="album-sheet-p">
+                    移出后原照片仍保留在上传者的个人相册中；若已生成对外分享链接，该照片与关联外链也会立即失效。
+                  </p>
+                  <div className="album-row">
+                    <Button kind="ghost" disabled={busy} onClick={() => setRemovingPhoto(null)}>
+                      先保留
+                    </Button>
+                    <Button
+                      kind="danger"
+                      loading={busy}
+                      onClick={() =>
+                        void run(async () => {
+                          await api(`${path}/photos/${removingPhoto.id}`, { method: 'DELETE' });
+                          setRemovingPhoto(null);
+                          setView(null);
+                          setShareLink('');
+                          toast('已从共享相册移出');
+                        })
+                      }
+                    >
+                      确认移出
+                    </Button>
+                  </div>
+                </div>
+              </Sheet>
+            )}
             <section className="r-card album-book-box album-book-memory" ref={memorySection}>
               <div className="album-book-heading">
                 <span className="album-book-icon">
                   <BookOpen size={20} />
                 </span>
-                <h2>回忆册</h2>
+                <h2>共同回忆册</h2>
               </div>
-              {!book.memory && !book.photos.length && <p>上传照片后，就可以制作回忆册。</p>}
+              {!book.memory && !book.photos.length && <p>上传照片后，就可以挑选照片制作回忆册。</p>}
               {book.memory && (
                 <p>
-                  {book.memory.title} · {book.memory.items.length} 张
+                  <strong>{book.memory.title}</strong> · 共 {book.memory.items.length} 张选片
                 </p>
               )}
               {book.memory &&
@@ -939,35 +1282,45 @@ export function AlbumCollectionPage() {
                   .map((item) => (
                     <figure key={item.photo_id}>
                       <AlbumImage book={book.id} photo={item.photo_id} />
-                      <figcaption>{item.caption}</figcaption>
+                      <figcaption>{item.caption || '（未填说明）'}</figcaption>
                     </figure>
                   ))}
+              {book.memory && !draft && (
+                <Button kind="ghost" onClick={() => setOfflinePackOpen(true)}>
+                  <Archive size={18} /> 下载离线传家纪念包
+                </Button>
+              )}
               {book.owner && (
                 <>
-                  <Button
-                    kind="ghost"
-                    disabled={busy || !book.photos.length}
-                    onClick={() =>
-                      run(async () => {
-                        const initial = book.memory ?? (await api<Memory>(`${path}/memory/suggest`));
-                        setPreview(null);
-                        setDraft({
-                          ...initial,
-                          items: initial.items.filter((item) => book.photos.some((p) => p.id === item.photo_id)),
-                        });
-                      }, false)
-                    }
-                  >
-                    {book.memory ? '编辑回忆册' : '生成回忆册草稿'}
-                  </Button>
+                  {!draft && (
+                    <Button
+                      kind="ghost"
+                      disabled={busy || !book.photos.length}
+                      onClick={() =>
+                        run(async () => {
+                          const initial = book.memory ?? (await api<Memory>(`${path}/memory/suggest`));
+                          setPreview(null);
+                          setDraft({
+                            ...initial,
+                            items: initial.items.filter((item) => book.photos.some((p) => p.id === item.photo_id)),
+                          });
+                        }, false)
+                      }
+                    >
+                      {book.memory ? '编辑回忆册选片与顺序' : '生成回忆册草稿'}
+                    </Button>
+                  )}
                   {draft && (
                     <MemoryEditor
                       book={book}
                       initial={draft}
+                      onCancel={() => setDraft(null)}
                       save={(memory) =>
                         void run(async () => {
                           await api(`${path}/memory`, { method: 'PUT', json: memory });
                           setDraft(null);
+                          setPreview(null);
+                          toast('回忆册已保存');
                         })
                       }
                     />
@@ -982,7 +1335,10 @@ export function AlbumCollectionPage() {
                           setPreview(null);
                         }}
                       />
-                      分享时同时带上录音者已授权的故事和原声
+                      <span>
+                        <strong>分享时同时带上已授权的故事与原声</strong>
+                        <small>仅包含录音者已确认且勾选「允许对外分享原声」的故事；默认关闭。</small>
+                      </span>
                     </label>
                   )}
                   {!draft && book.memory && (
@@ -999,18 +1355,20 @@ export function AlbumCollectionPage() {
                         }, false)
                       }
                     >
-                      预览对外分享
+                      预览对外分享效果
                     </Button>
                   )}
                   {!draft && preview && (
                     <div className="album-book-box album-book-preview" ref={previewSection}>
-                      <div className="album-book-heading">
-                        <h2>发布预览</h2>
+                      <div className="album-preview-head">
+                        <h2>发布预览（所见即外链实景）</h2>
+                        <span>{includeAudio ? '含授权原声' : '仅图文'}</span>
                       </div>
                       <strong>{preview.title}</strong>
                       {preview.blocked.length > 0 && (
-                        <p role="status">
-                          有 {preview.blocked.length} 张照片缺少分享授权或已移除。回到编辑中移出这些照片后再发布。
+                        <p className="album-preview-blocked" role="status">
+                          有 {preview.blocked.length}{' '}
+                          张照片缺少上传者对外分享授权或已移除。请点「编辑回忆册选片与顺序」移出这些照片后再发布。
                         </p>
                       )}
                       {preview.items.map((item) => (
@@ -1036,11 +1394,15 @@ export function AlbumCollectionPage() {
                           onClick={() =>
                             run(async () => {
                               try {
-                                const result = await api<{ path: string }>(`${path}/share`, {
+                                const result = await api<{ path: string; expires_at?: string }>(`${path}/share`, {
                                   method: 'POST',
                                   json: { include_audio: includeAudio, preview_hash: preview.preview_hash },
                                 });
-                                setShareLink(location.origin + result.path);
+                                const fullLink = location.origin + result.path;
+                                setShareLink(fullLink);
+                                setShareExpires(result.expires_at?.slice(0, 10) ?? '');
+                                if (await copyText(fullLink)) toast('7 天分享链接已生成并复制');
+                                else toast('7 天分享链接已生成');
                               } finally {
                                 setPreview(null);
                               }
@@ -1052,29 +1414,79 @@ export function AlbumCollectionPage() {
                       </div>
                     </div>
                   )}
-                  {book.sharing && (
-                    <Button
-                      kind="ghost"
-                      disabled={busy}
-                      onClick={() =>
-                        run(async () => {
-                          await api(`${path}/share`, { method: 'DELETE' });
-                          setShareLink('');
-                        })
-                      }
-                    >
-                      撤回分享
-                    </Button>
-                  )}
-                  {shareLink && (
-                    <label>
-                      分享链接
-                      <input readOnly value={shareLink} onFocus={(e) => e.target.select()} />
-                    </label>
+                  {(book.sharing || shareLink) && (
+                    <div className="album-share-status">
+                      <div className="album-share-status-head">
+                        <strong>对外分享开启中（7 天有效{shareExpires ? ` · 至 ${shareExpires}` : ''}）</strong>
+                        <small>任一成员撤回授权或点下方「撤回分享」，外部链接与音频将立即失效。</small>
+                      </div>
+                      {shareLink && (
+                        <>
+                          <label>
+                            7 天分享链接
+                            <input readOnly value={shareLink} onFocus={(e) => e.target.select()} />
+                          </label>
+                          <div className="album-row">
+                            <Button
+                              kind="ghost"
+                              onClick={async () => {
+                                if (await copyText(shareLink)) toast('分享链接已复制');
+                              }}
+                            >
+                              <Copy size={16} /> 复制链接
+                            </Button>
+                            <a className="r-btn ghost" href={shareLink} target="_blank" rel="noreferrer">
+                              <ExternalLink size={16} /> 打开外链
+                            </a>
+                          </div>
+                        </>
+                      )}
+                      {book.sharing && (
+                        <Button kind="danger" disabled={busy} onClick={() => setRevokingShare(true)}>
+                          撤回对外分享
+                        </Button>
+                      )}
+                    </div>
                   )}
                 </>
               )}
             </section>
+            {revokingShare && (
+              <Sheet title="撤回对外分享链接？" busy={busy} onClose={() => setRevokingShare(false)}>
+                <div className="album-book-box album-book-form">
+                  <p className="album-sheet-p">撤回后已发出的外部网页链接、照片与原声将立即停止访问（返回 404）。</p>
+                  <div className="album-row">
+                    <Button kind="ghost" disabled={busy} onClick={() => setRevokingShare(false)}>
+                      先不撤回
+                    </Button>
+                    <Button
+                      kind="danger"
+                      loading={busy}
+                      onClick={() =>
+                        void run(async () => {
+                          await api(`${path}/share`, { method: 'DELETE' });
+                          setShareLink('');
+                          setShareExpires('');
+                          setRevokingShare(false);
+                          toast('外链已撤回，外部访问与原声已立即断开');
+                        })
+                      }
+                    >
+                      确认撤回
+                    </Button>
+                  </div>
+                </div>
+              </Sheet>
+            )}
+            {offlinePackOpen && book.memory && (
+              <OfflinePackSheet
+                bookId={book.id}
+                memoryTitle={book.memory.title}
+                items={book.memory.items}
+                photos={book.photos}
+                onClose={() => setOfflinePackOpen(false)}
+              />
+            )}
           </>
         )}
       </div>

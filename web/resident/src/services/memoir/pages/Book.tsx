@@ -24,7 +24,7 @@ export default function Book() {
   );
 }
 
-/** 书还没回来：封面卡（书名、讲述人、三个数）+ 成书预览/印制成书两个按钮 + 章节列表（序号圈、章名、摘录、标记） */
+/** 书还没回来：封面卡 + 成书预览/印制成书两个按钮 + 章节列表 */
 function BookSkeleton() {
   return (
     <Skeleton>
@@ -79,6 +79,7 @@ function Body({ book, reload }: { book: BookT; reload: () => void }) {
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState('');
   const [editing, setEditing] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const [bookTitle, setBookTitle] = useState(book.title);
   const [narrator, setNarrator] = useState(book.narrator);
   const [busy, setBusy] = useState(false);
@@ -98,6 +99,7 @@ function Body({ book, reload }: { book: BookT; reload: () => void }) {
     try {
       await editBook(book.id, bookTitle.trim(), narrator.trim());
       setEditing(false);
+      setConfirmRemove(false);
       reload();
     } catch (e) {
       toast((e as Error).message, 'err');
@@ -106,13 +108,14 @@ function Body({ book, reload }: { book: BookT; reload: () => void }) {
     }
   };
   const remove = async () => {
-    if (!window.confirm(`删掉《${book.title}》？口述、正文和照片都会删掉，找不回来`)) return;
+    setBusy(true);
     try {
       await deleteBook(book.id);
-      toast('删掉了');
+      toast('已删掉这本回忆录');
       nav(BASE, { replace: true });
     } catch (e) {
       toast((e as Error).message, 'err');
+      setBusy(false);
     }
   };
 
@@ -129,14 +132,31 @@ function Body({ book, reload }: { book: BookT; reload: () => void }) {
               <span>讲述人</span>
               <input value={narrator} maxLength={20} onChange={(e) => setNarrator(e.target.value)} />
             </label>
-            <div className="mm-row">
-              <Button kind="danger" onClick={remove}>
-                删掉这本
-              </Button>
-              <Button loading={busy} onClick={save}>
-                保存
-              </Button>
-            </div>
+            {confirmRemove ? (
+              <div className="mm-confirm-box" role="alert">
+                <p>确定删掉《{book.title}》？口述、正文和照片都会删掉，无法恢复。</p>
+                <div className="mm-row">
+                  <Button kind="ghost" disabled={busy} onClick={() => setConfirmRemove(false)}>
+                    保留这本
+                  </Button>
+                  <Button kind="danger" loading={busy} onClick={() => void remove()}>
+                    确认删除
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="mm-row">
+                <Button kind="ghost" disabled={busy} onClick={() => setEditing(false)}>
+                  取消
+                </Button>
+                <Button kind="danger" disabled={busy} onClick={() => setConfirmRemove(true)}>
+                  删掉这本
+                </Button>
+                <Button loading={busy} onClick={save}>
+                  保存
+                </Button>
+              </div>
+            )}
           </div>
         ) : (
           <>
