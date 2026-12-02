@@ -5,30 +5,8 @@ import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from
 import { PaySheet } from '../../../pay/PaySheet';
 import { type Fix, getFix } from '../api';
 import { usePoll } from '../sheet';
-
-/** 前后对比：两张叠在一起，拖中间的把手看左边原图、右边结果。 */
-function Compare({ before, after }: { before: string; after: string }) {
-  const [at, setAt] = useState(50);
-  return (
-    <div className="album-cmp" style={{ '--at': `${at}%` } as React.CSSProperties}>
-      <img src={after} alt="修好的" />
-      <div className="album-cmp-before">
-        <img src={before} alt="原照片" />
-      </div>
-      <span className="album-cmp-tag l">原照片</span>
-      <span className="album-cmp-tag r">AI 生成</span>
-      <i className="album-cmp-line" aria-hidden />
-      <input
-        type="range"
-        min={0}
-        max={100}
-        value={at}
-        onChange={(e) => setAt(Number(e.target.value))}
-        aria-label="拖动对比原照片和结果"
-      />
-    </div>
-  );
-}
+import { AddExistingPhoto } from './Collections';
+import { Compare } from './Compare';
 
 const WAITING: Partial<Record<Fix['status'], string>> = {
   queued: '排上队了，马上开始',
@@ -51,7 +29,7 @@ function FixSkeleton() {
   );
 }
 
-/** 一次修复、上色的进度和结果（A4-31、A4-32）：做着的时候每 2.5 秒看一次，做好了前后对比。 */
+/** 一次修复、上色的进度和结果（A4-31、A4-32）：做着的时候每 2.5 秒看一次，做好了前后对比并可直接选入共享相册。 */
 export default function FixPage() {
   const { id = '' } = useParams();
   const [fix, reload, error] = useLoad(() => getFix(id), [id]);
@@ -70,11 +48,19 @@ export default function FixPage() {
               <>
                 <Compare before={fix.source.url} after={fix.result.url} />
                 <p className="album-fix-ok">
-                  <Check size={18} /> 做好了，另存了一张新照片，原照片没动
+                  <Check size={18} /> 做好了，已另存为新照片（含 AI 生成标识），原照片完整保留未改动
                 </p>
-                <Link className="r-btn block" to={`/s/album/photo/${fix.result.id}`} replace>
-                  看新照片
-                </Link>
+                <div className="r-card album-fix-share">
+                  <AddExistingPhoto photo={fix.result.id} />
+                </div>
+                <div className="album-row">
+                  <Link className="r-btn ghost" to={`/s/album/photo/${fix.source.id}`}>
+                    看原照片
+                  </Link>
+                  <Link className="r-btn" to={`/s/album/photo/${fix.result.id}`} replace>
+                    看修复后的新照片
+                  </Link>
+                </div>
               </>
             ) : (
               <>
