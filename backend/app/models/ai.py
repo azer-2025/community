@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String
+from sqlalchemy import Boolean, DateTime, Float, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ..db import Base
@@ -31,7 +31,9 @@ class AiCall(Base):
     seconds: Mapped[float] = mapped_column(Float, default=0)  # 生成的视频秒数 / 识别的语音秒数
     cost_yuan: Mapped[float] = mapped_column(Float, default=0)
     # 商户归属（D-243）：谁花的钱。居民、物业、开发者的调用为空
-    merchant_id: Mapped[int | None] = mapped_column(ForeignKey("merchant.id"), index=True)
-    staff_id: Mapped[int | None] = mapped_column(ForeignKey("staff.id"))  # 操作的店员，商户老板本人为空
+    merchant_id: Mapped[int | None] = mapped_column(
+        Integer, index=True
+    )  # 不加外键：计量表不参与业务事务，也不让迁移在 PG 上挑类型
+    staff_id: Mapped[int | None] = mapped_column(Integer)  # 操作的店员，商户老板本人为空
     action: Mapped[str | None] = mapped_column(String(40))  # 业务动作编码：marketing.generate / shop.ask / …
     request_id: Mapped[str | None] = mapped_column(String(40), index=True)  # 一次业务动作的关联号

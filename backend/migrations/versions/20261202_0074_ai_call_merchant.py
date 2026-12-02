@@ -22,8 +22,6 @@ def upgrade() -> None:
         b.add_column(sa.Column("staff_id", sa.Integer(), nullable=True))
         b.add_column(sa.Column("action", sa.String(length=40), nullable=True))
         b.add_column(sa.Column("request_id", sa.String(length=40), nullable=True))
-        b.create_foreign_key("fk_ai_call_merchant", "merchant", ["merchant_id"], ["id"])
-        b.create_foreign_key("fk_ai_call_staff", "staff", ["staff_id"], ["id"])
         b.create_index("ix_ai_call_merchant_id", ["merchant_id"])
         b.create_index("ix_ai_call_request_id", ["request_id"])
 
@@ -32,8 +30,6 @@ def downgrade() -> None:
     with op.batch_alter_table("ai_call") as b:
         b.drop_index("ix_ai_call_request_id")
         b.drop_index("ix_ai_call_merchant_id")
-        b.drop_constraint("fk_ai_call_staff", type_="foreignkey")
-        b.drop_constraint("fk_ai_call_merchant", type_="foreignkey")
         b.drop_column("request_id")
         b.drop_column("action")
         b.drop_column("staff_id")
