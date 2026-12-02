@@ -5,15 +5,17 @@
 工作人员：受理、处理、办结报事（可带办结照片），置顶公告，发志愿活动、看报名、标没到。运营端界面待做（D-147）。
 """
 
+import json
 from datetime import UTC, datetime
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from .. import config
 from ..agent import llm
+from ..agent import resident as resident_agent
 from ..db import get_db
 from ..deps import current_resident, require
 from ..models.gov import GovReport
@@ -188,11 +190,32 @@ class AskIn(BaseModel):
 
 
 @router.post("/policy/ask")
-async def ask(body: AskIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+async def ask(
+    body: AskIn,
+    authorization: str = Header(default=""),
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
+):
     """一句话问政策（十几秒）：按关键字找惠民政策，AI 结合这几条回答。
     AI 不可用或没答上来时不报 5xx：回答为空、ai_error 写明原因，照样列出按关键字找到的政策。"""
     svc.check_question(body.question)
-    complete = _complete if config.DEEPSEEK_API_KEY else None
+    # 先走智能体（D-247）：提示词由 agents/policy-helper/prompt.md 维护，和评测同一份；
+    # 网关不通 / 没配模型时退回原来的单轮实现，居民不会因此用不了
+    agent_text = None
+    if config.DEEPSEEK_API_KEY:
+        token = authorization.partition(" ")[2]
+        async with httpx.AsyncClient(timeout=60) as http:
+            reply = await resident_agent.ask_resident("policy-helper", body.question, resident_token=token, http=http)
+        agent_text = reply.text.strip() if reply and reply.text.strip() else None
+
+    if agent_text:
+
+        async def _prepared(messages, tools):
+            return {"content": json.dumps({"answer": agent_text}, ensure_ascii=False)}
+
+        complete = _prepared
+    else:
+        complete = _complete if config.DEEPSEEK_API_KEY else None
     row, policies = await svc.ask(complete, db, me, body.question, "" if complete else AI_OFF)
     return question_out(row, policies)
 
