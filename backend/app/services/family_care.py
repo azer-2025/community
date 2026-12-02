@@ -250,7 +250,8 @@ def sharing_open(db: Session, resident: Resident) -> bool:
     return pilot.enabled if pilot else config.DEV_MODE
 
 
-def _require_home(db: Session, resident: Resident, *, writing: bool = False) -> dict:
+def require_pilot_access(db: Session, resident: Resident, *, writing: bool = False) -> dict:
+    """家庭守护和家庭私档共用的楼栋准入，写入时与试点开关串行。"""
     building_id = resident.house.building_id
     if building_id in DEMO_BUILDINGS:
         require_demo(resident)
@@ -397,9 +398,9 @@ def _checkin_out(elder: Elder, now: datetime) -> dict:
 
 
 def checkin(db: Session, me: Resident) -> dict:
-    _require_home(db, me)
+    require_pilot_access(db, me)
     elder = own_elder(db, me, writing=True)
-    _require_home(db, me, writing=True)
+    require_pilot_access(db, me, writing=True)
     now = utcnow()
     source = "在家庭守护演练中" if elder.house.building_id in DEMO_BUILDINGS else "在家庭守护中"
     eldercare.record_checkin(db, elder, source, now)
@@ -414,10 +415,10 @@ def _grant_flags(grant: CareGrant | None) -> dict[str, bool]:
 
 def set_grant(db: Session, me: Resident, family_id: int, scopes: dict[str, bool]) -> dict:
     if any(scopes.values()):
-        _require_home(db, me)
+        require_pilot_access(db, me)
     elder = own_elder(db, me, writing=True)
     if any(scopes.values()):
-        _require_home(db, me, writing=True)
+        require_pilot_access(db, me, writing=True)
     family = db.get(Resident, family_id)
     binding = _binding(db, elder, family) if family else None
     if binding is None:
@@ -555,7 +556,7 @@ def _security_summary(db: Session, elder: Elder, group: str, now: datetime) -> d
 
 
 def home(db: Session, me: Resident, focus: int | None) -> dict:
-    status = _require_home(db, me)
+    status = require_pilot_access(db, me)
     now = utcnow()
     mine = eldercare.elder_of(db, me)
     if mine and residence_conflict(db, mine, me):
@@ -633,7 +634,7 @@ def home(db: Session, me: Resident, focus: int | None) -> dict:
 
 
 def access_records(db: Session, me: Resident, before: int | None) -> dict:
-    _require_home(db, me)
+    require_pilot_access(db, me)
     elder = own_elder(db, me)
     query = select(CareAccess).where(CareAccess.elder_id == elder.id)
     if before:
@@ -746,7 +747,7 @@ def _visit_grant(db: Session, elder: Elder | None, me: Resident) -> CareGrant:
 
 
 def submit_visit(db: Session, me: Resident, elder_id: int, key: str, explanation: str) -> dict:
-    _require_home(db, me)
+    require_pilot_access(db, me)
     elder = eldercare.lock_elder(db, elder_id)
     grant = _visit_grant(db, elder, me)
     stored_key = f"{elder_id}:{key}"
@@ -757,7 +758,7 @@ def submit_visit(db: Session, me: Resident, elder_id: int, key: str, explanation
         if existing.grant_version != grant.visit_version:
             raise HTTPException(409, "本次提交属于之前的授权，请重新发起")
         return {"visit": _visit_out(db, existing.visit), "merged": True}
-    _require_home(db, elder.resident, writing=True)
+    require_pilot_access(db, elder.resident, writing=True)
     visit = db.scalar(select(CareVisit).where(CareVisit.elder_id == elder_id, CareVisit.outcome == ""))
     merged = visit is not None
     now = utcnow()

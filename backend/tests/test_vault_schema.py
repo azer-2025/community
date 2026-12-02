@@ -1,7 +1,5 @@
 """BE-19：家庭私档核心表的结构边界。"""
 
-from pathlib import Path
-
 from sqlalchemy import LargeBinary
 
 from app.db import Base
@@ -35,10 +33,3 @@ def test_vault_core_tables_are_registered_and_sensitive_payloads_are_binary():
     assert {"ix_vault_emergency_token_alert", "ix_vault_emergency_token_expires"} <= {
         index.name for index in token.indexes
     }
-
-
-def test_vault_api_prefix_is_registered_as_future_resident_service():
-    doc = (Path(__file__).resolve().parents[2] / "docs" / "resident-api.md").read_text(encoding="utf-8")
-    assert "家庭私档与急救卡" in doc
-    assert "`/api/vault`" in doc
-    assert "`backend/app/routers/vault.py`（待做）" in doc
