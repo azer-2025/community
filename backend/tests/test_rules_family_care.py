@@ -25,3 +25,16 @@ def test_pilot_rules_match_documentation():
     assert f"| 邀请有效期 | **{rules.INVITATION_HOURS} 小时** |" in DOC
     assert f"| 每个邀请手机号每日最多生成 | **{rules.INVITATION_DAILY_MAX} 份** |" in DOC
     assert rules.RESIDENCE_CONFLICT in DOC
+
+
+def test_care_grant_scopes_and_summaries_match_documentation():
+    section = DOC.split("## 分项照护授权", 1)[1].split("## 上门核实状态", 1)[0]
+    assert len(rules.GRANT_FIELDS) == 6
+    for field in rules.GRANT_FIELDS:
+        assert f"| `{field}` | `{str(rules.GRANT_DEFAULT).lower()}` |" in section
+    assert f"**{rules.CHRONIC_SUMMARY_DAYS} 日**" in section
+    for code, level in rules.CHRONIC_SUMMARY_LEVELS.items():
+        assert f"`{code}`" in section
+        assert f"| `{level}` | {rules.CHRONIC_SUMMARY_LABELS[level]} |" in section
+    for level, label in rules.SECURITY_SUMMARY_LABELS.items():
+        assert f"| `{level}` | {label} |" in section

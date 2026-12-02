@@ -57,6 +57,22 @@ def configure_pilot(body: PilotIn, request: Request, admin: Staff = Depends(admi
 class GrantIn(BaseModel):
     view_checkin: bool | None = None
     request_visit: bool | None = None
+    checkin: bool | None = None
+    visit_apply: bool | None = None
+    medication_rate: bool | None = None
+    medication_name: bool | None = None
+    chronic: bool | None = None
+    security: bool | None = None
+
+    def scopes(self) -> dict[str, bool]:
+        fields = self.model_dump(exclude_none=True)
+        scopes = {}
+        for wire, stored in rules.GRANT_FIELDS.items():
+            if wire in fields and stored in fields and fields[wire] != fields[stored]:
+                raise HTTPException(400, "同一项授权的两个字段值不一致")
+            if wire in fields or stored in fields:
+                scopes[wire] = fields.get(wire, fields.get(stored))
+        return scopes
 
 
 class VisitIn(BaseModel):
@@ -89,7 +105,7 @@ def checkin(me: Resident = Depends(current_resident), db: Session = Depends(get_
 
 @router.patch("/grants/{family_id}")
 def grant(family_id: int, body: GrantIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    result = svc.set_grant(db, me, family_id, body.view_checkin, body.request_visit)
+    result = svc.set_grant(db, me, family_id, body.scopes())
     db.commit()
     return result
 

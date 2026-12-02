@@ -1,5 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
-from datetime import timedelta
+from datetime import date, timedelta
 from json import loads
 from uuid import uuid4
 
@@ -12,17 +12,21 @@ from sqlalchemy.orm import sessionmaker
 from app import config
 from app.db import Base, get_db
 from app.main import app
+from app.models.chronic import ChronicReading
 from app.models.elders import Elder
 from app.models.houses import Building, House, Resident
+from app.models.medication import MISSED, TAKEN, Medication, MedicationConsent, MedicationDose, MedicationPlan
 from app.models.notify import NotifyMessage
 from app.models.phone_code import PhoneCode
+from app.models.security_home import SecurityDevice, SecurityEvent
 from app.models.staff import OperationLog, Staff
 from app.routers import resident_family
 from app.rules import family_care as rules
+from app.rules.medication import CONSENT_VERSION
 from app.security import create_resident_token, create_token
-from app.services import notify_providers
+from app.services import family_care, notify_providers
 from app.services.operator import OperatorClient, get_operator
-from app.timeutil import utcnow
+from app.timeutil import cn_day_start, utcnow
 
 CARE = "/api/family-care"
 FAMILY = "/api/resident/family"
@@ -116,6 +120,143 @@ def submit(client, headers, who="child", key=None):
         headers=headers[who],
         json={"request_key": key or str(uuid4()), "explanation": "电话未接"},
     )
+
+
+def test_split_care_scopes_only_share_authorized_summary(pilot, monkeypatch):
+    client, factory, headers, ids = pilot
+    today = date(2026, 12, 2)
+    now = cn_day_start(today) + timedelta(hours=12)
+    monkeypatch.setattr(family_care, "utcnow", lambda: now)
+    patient, child = ids["elder"], ids["child"]
+    assert set_pilot(client, headers, 1).status_code == 200
+    assert set_pilot(client, headers, 2).status_code == 200
+    assert allow(client, headers, child, medication_rate=True).status_code == 404
+    assert allow(client, headers, ids["tenant"], security=True).status_code == 404
+    with factory.begin() as db:
+        recipient = db.get(Resident, child).phone
+        medication = Medication(resident_id=patient, name="服药隐私标记", created_by=patient, start_date=today)
+        db.add(medication)
+        db.add(MedicationConsent(resident_id=patient, version=CONSENT_VERSION))
+        db.flush()
+        for hour, state in ((8, TAKEN), (10, MISSED)):
+            plan = MedicationPlan(medication_id=medication.id, at=f"{hour:02}:00")
+            db.add(plan)
+            db.flush()
+            db.add(
+                MedicationDose(
+                    medication_id=medication.id,
+                    plan_id=plan.id,
+                    resident_id=patient,
+                    due_at=cn_day_start(today) + timedelta(hours=hour),
+                    status=state,
+                )
+            )
+        med_id = medication.id
+        for age, kind, level in (
+            (1, "bp", "notice"),
+            (6, "glucose", "warn"),
+            (7, "bp", "urgent"),
+            (0, "hr", "urgent"),
+            (-1, "bp", "urgent"),
+        ):
+            db.add(
+                ChronicReading(
+                    resident_id=patient,
+                    kind=kind,
+                    level=level,
+                    value=123.456,
+                    measured_at=now - timedelta(days=age),
+                    note="测量隐私标记",
+                )
+            )
+        device = SecurityDevice(no="pilot-owner-door", kind="door", house_id=1, household="owner")
+        other = SecurityDevice(no="pilot-tenant-smoke", kind="smoke", house_id=1, household="tenant")
+        db.add_all([device, other])
+        db.flush()
+        db.add_all(
+            [
+                SecurityEvent(
+                    device_id=device.id,
+                    house_id=1,
+                    household="owner",
+                    kind="door_open",
+                    level="warn",
+                    at=now - timedelta(minutes=3),
+                    detail="住宅隐私标记",
+                ),
+                SecurityEvent(device_id=other.id, house_id=1, household="tenant", kind="smoke", level="danger", at=now),
+                SecurityEvent(
+                    device_id=device.id,
+                    house_id=1,
+                    household="owner",
+                    kind="door_open",
+                    level="danger",
+                    at=now,
+                    status="false_alarm",
+                ),
+            ]
+        )
+
+    link = invite(client, headers, recipient, share=False)
+    assert client.post(f"{link}/accept", headers=headers["child"]).status_code == 200
+
+    def load():
+        response = client.get(f"{CARE}/home?focus=1", headers=headers["child"])
+        assert response.status_code == 200 and "no-store" in response.headers["Cache-Control"]
+        return response.json()
+
+    flags = allow(client, headers, child).json()
+    assert all(flags[field] is False for field in rules.GRANT_FIELDS)
+    assert allow(client, headers, child, checkin=True, view_checkin=False).status_code == 400
+    assert allow(client, headers, child, medication_name=True).status_code == 400
+    assert load()["guarded"] == []
+    assert allow(client, headers, child, medication_rate=True).status_code == 200
+    data = load()
+    assert data["guarded"][0]["medication_rate"] and not data["guarded"][0]["medication_name"]
+    assert data["medication"] == {"total": 2, "completed": 1, "items": [], "updated_at": now.isoformat() + "Z"}
+    assert data["checkin"] is data["chronic_summary"] is data["security_summary"] is None
+    assert "服药隐私标记" not in str(data)
+    assert "服药隐私标记" not in client.get("/api/notify/inbox", headers=headers["child"]).text
+    assert client.get(f"/api/medication/meds/{med_id}", headers=headers["child"]).status_code == 404
+    assert client.get(f"/api/chronic/readings?resident_id={patient}", headers=headers["child"]).status_code == 404
+
+    flags = allow(
+        client, headers, child, checkin=True, visit_apply=True, medication_name=True, chronic=True, security=True
+    ).json()
+    assert flags["view_checkin"] is flags["request_visit"] is True
+    data = load()
+    assert data["medication"]["items"][0] == {"slot": "08:00", "name": "服药隐私标记", "done": True}
+    assert data["chronic_summary"]["level"] == "attention"
+    assert data["chronic_summary"]["count"] == 2
+    assert data["security_summary"]["detail"] == "门被打开"
+    assert data["security_summary"]["level"] == "warning"
+    assert all(secret not in str(data) for secret in ("测量隐私标记", "住宅隐私标记", "123.456", "烟雾报警"))
+
+    assert allow(client, headers, child, medication_name=False).status_code == 200
+    assert "服药隐私标记" not in str(load())
+    assert allow(client, headers, child, medication_name=True).status_code == 200
+    result = allow(client, headers, child, medication_rate=False, chronic=False, security=False).json()
+    assert result["medication_name"] is False and result["checkin"] is True
+    data = load()
+    assert data["medication"] is data["chronic_summary"] is data["security_summary"] is None
+    assert (
+        allow(
+            client, headers, child, medication_rate=True, medication_name=True, chronic=True, security=True
+        ).status_code
+        == 200
+    )
+    assert client.delete(link, headers=headers["elder"]).status_code == 204
+    assert load()["guarded"] == []
+    link = invite(client, headers, recipient, share=False)
+    assert client.post(f"{link}/accept", headers=headers["child"]).status_code == 200
+    assert allow(client, headers, child, view_checkin=True).status_code == 200
+    data = load()
+    assert data["checkin"] and data["medication"] is data["chronic_summary"] is data["security_summary"] is None
+    access = client.get(f"{CARE}/access", headers=headers["elder"]).json()["items"]
+    assert {"medication_name_off", "family_medication", "family_chronic", "family_security"} <= {
+        row["kind"] for row in access
+    }
+    assert "服药隐私标记" not in str(access)
 
 
 def test_pilot_permissions_get_current_ledger_and_admin_audit(pilot):

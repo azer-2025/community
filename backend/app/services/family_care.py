@@ -1,23 +1,27 @@
 """家庭守护试点和隔离的演练服务。"""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from json import dumps
 from secrets import token_hex
 
 from fastapi import HTTPException, Request
-from sqlalchemy import or_, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from .. import config, errors
+from ..models.chronic import ChronicReading
 from ..models.elders import Elder
 from ..models.family_care import CareAccess, CareGrant, CarePilot, CareSubmission, CareVisit
 from ..models.houses import Building, Resident
+from ..models.medication import TAKEN
 from ..models.resident_family import FamilyInvitation
+from ..models.security_home import SecurityEvent
 from ..models.staff import Staff
 from ..models.tickets import TicketEvent
 from ..rules import family_care as rules
-from ..timeutil import cn_date, cn_today, iso, utcnow
-from . import eldercare, household, notify
+from ..rules.security_home import EVENT_TYPES, TICKET_LEVEL
+from ..timeutil import cn_date, cn_day_start, cn_today, iso, utcnow
+from . import eldercare, household, medication, notify
 from .staff import log_operation
 from .tickets import create_ticket
 
@@ -283,21 +287,17 @@ def checkin(db: Session, me: Resident) -> dict:
     return _checkin_out(elder, now)
 
 
-def _grant_out(db: Session, elder: Elder, family: Resident) -> dict:
-    grant = _grant(db, elder, family)
-    return {
-        "id": family.id,
-        "name": family.name,
-        "view_checkin": bool(grant and grant.view_checkin),
-        "request_visit": bool(grant and grant.request_visit),
-    }
+def _grant_flags(grant: CareGrant | None) -> dict[str, bool]:
+    flags = {name: bool(grant and getattr(grant, field)) for name, field in rules.GRANT_FIELDS.items()}
+    flags["medication_name"] = flags["medication_name"] and flags["medication_rate"]
+    return {**flags, "view_checkin": flags["checkin"], "request_visit": flags["visit_apply"]}
 
 
-def set_grant(db: Session, me: Resident, family_id: int, view_checkin: bool | None, request_visit: bool | None) -> dict:
-    if view_checkin or request_visit:
+def set_grant(db: Session, me: Resident, family_id: int, scopes: dict[str, bool]) -> dict:
+    if any(scopes.values()):
         _require_home(db, me)
     elder = own_elder(db, me, writing=True)
-    if view_checkin or request_visit:
+    if any(scopes.values()):
         _require_home(db, me, writing=True)
     family = db.get(Resident, family_id)
     binding = _binding(db, elder, family) if family else None
@@ -316,23 +316,28 @@ def set_grant(db: Session, me: Resident, family_id: int, view_checkin: bool | No
             grant.contact_id,
             grant.invitation_id,
         ) = binding
-        grant.view_checkin = grant.request_visit = False
+        for field in rules.GRANT_FIELDS.values():
+            setattr(grant, field, rules.GRANT_DEFAULT)
         # 旧台账或联系人重新核验后，不恢复旧工单的家属访问范围。
         grant.visit_version += 1
-    changed = []
-    if view_checkin is not None and grant.view_checkin != view_checkin:
-        grant.view_checkin = view_checkin
-        changed.append("checkin_on" if view_checkin else "checkin_off")
-    if request_visit is not None and grant.request_visit != request_visit:
-        grant.request_visit = request_visit
-        grant.visit_version += 1
-        changed.append("visit_on" if request_visit else "visit_off")
-    if changed:
+    if not scopes.get("medication_rate", grant.medication_rate):
+        if scopes.get("medication_name"):
+            raise HTTPException(400, "请先允许查看服药完成进度")
+        if scopes.get("medication_rate") is False:
+            scopes = {**scopes, "medication_name": False}
+
+    for name, on in scopes.items():
+        field = rules.GRANT_FIELDS[name]
+        if getattr(grant, field) == on:
+            continue
+        setattr(grant, field, on)
+        if name == "visit_apply":
+            grant.visit_version += 1
+            name = "visit"
         grant.updated_at = utcnow()
-        for kind in changed:
-            _write_access(db, elder.id, me, kind, f"家属 {family.id}")
+        _write_access(db, elder.id, me, f"{name}_{'on' if on else 'off'}", f"家属 {family.id}")
     db.flush()
-    return _grant_out(db, elder, family)
+    return {"id": family.id, "name": family.name, **_grant_flags(grant)}
 
 
 def _own_data(db: Session, elder: Elder, me: Resident, now: datetime) -> dict:
@@ -349,7 +354,84 @@ def _own_data(db: Session, elder: Elder, me: Resident, now: datetime) -> dict:
     return {
         "name": me.name,
         "checkin": _checkin_out(elder, now),
-        "contacts": [_grant_out(db, elder, r) for r in rows if _binding(db, elder, r)],
+        "contacts": [
+            {"id": r.id, "name": r.name, **_grant_flags(_grant(db, elder, r))} for r in rows if _binding(db, elder, r)
+        ],
+    }
+
+
+def _medication_summary(db: Session, elder: Elder, names: bool, now: datetime) -> dict | None:
+    if not medication.consented(db, elder.resident):
+        return None
+    slots = medication.today(db, elder.resident, now)["slots"]
+    return {
+        "total": len(slots),
+        "completed": sum(slot["state"] == TAKEN for slot in slots),
+        "items": [
+            {"slot": slot["at"], "name": item["name"], "done": item["status"] == TAKEN}
+            for slot in slots
+            for item in slot["items"]
+        ]
+        if names
+        else [],
+        "updated_at": iso(now),
+    }
+
+
+def _chronic_summary(db: Session, elder: Elder, now: datetime) -> dict:
+    days = rules.CHRONIC_SUMMARY_DAYS
+    start = cn_day_start(cn_today(now) - timedelta(days=days - 1))
+    rows = db.execute(
+        select(ChronicReading.kind, ChronicReading.level, func.count(), func.max(ChronicReading.measured_at))
+        .where(
+            ChronicReading.resident_id == elder.resident_id,
+            ChronicReading.kind.in_(("bp", "glucose")),
+            ChronicReading.measured_at >= start,
+            ChronicReading.measured_at <= now,
+        )
+        .group_by(ChronicReading.kind, ChronicReading.level)
+    ).all()
+    ranks = tuple(rules.CHRONIC_SUMMARY_LABELS)
+    levels = {"bp": "empty", "glucose": "empty"}
+    for kind, recorded, _, _ in rows:
+        levels[kind] = max((levels[kind], rules.CHRONIC_SUMMARY_LEVELS[recorded]), key=ranks.index)
+    level = max(levels.values(), key=ranks.index)
+    labels = rules.CHRONIC_SUMMARY_LABELS
+    return {
+        "level": level,
+        "label": f"近 {days} 日{labels[level]}",
+        "days": days,
+        "count": sum(count for _, _, count, _ in rows),
+        "bp_summary": labels[levels["bp"]] if levels["bp"] != "empty" else None,
+        "glucose_summary": labels[levels["glucose"]] if levels["glucose"] != "empty" else None,
+        "updated_at": iso(max((at for _, _, _, at in rows), default=None)),
+    }
+
+
+def _security_summary(db: Session, elder: Elder, group: str, now: datetime) -> dict:
+    event = db.execute(
+        select(SecurityEvent.kind, SecurityEvent.level, SecurityEvent.at)
+        .where(
+            SecurityEvent.house_id == elder.house_id,
+            SecurityEvent.household == group,
+            SecurityEvent.at >= cn_day_start(cn_today(now)),
+            SecurityEvent.at <= now,
+            SecurityEvent.status == "new",
+            SecurityEvent.level.in_(("warn", TICKET_LEVEL)),
+        )
+        .order_by((SecurityEvent.level == TICKET_LEVEL).desc(), SecurityEvent.at.desc(), SecurityEvent.id.desc())
+        .limit(1)
+    ).first()
+    level = "normal"
+    detail = None
+    if event:
+        level = "alert" if event.level == TICKET_LEVEL else "warning"
+        detail = EVENT_TYPES[event.kind][0] if event.kind in EVENT_TYPES else None
+    return {
+        "level": level,
+        "label": rules.SECURITY_SUMMARY_LABELS[level],
+        "detail": detail,
+        "updated_at": iso(event.at) if event else None,
     }
 
 
@@ -363,12 +445,14 @@ def home(db: Session, me: Resident, focus: int | None) -> dict:
     elders = db.scalars(select(Elder).where(Elder.id.in_(guardians)).order_by(Elder.id))
     guarded = []
     checkin_data = None
+    medication_data = chronic_data = security_data = None
     visits = []
     for elder in elders:
         if elder.resident_id == me.id:
             continue
         grant = _grant(db, elder, me)
-        if not grant or not (grant.view_checkin or grant.request_visit):
+        flags = _grant_flags(grant)
+        if not grant or not any(flags.values()):
             continue
         if elder.house.building_id not in DEMO_BUILDINGS:
             pilot = db.get(CarePilot, elder.house.building_id)
@@ -376,14 +460,7 @@ def home(db: Session, me: Resident, focus: int | None) -> dict:
                 if focus == elder.id:
                     _require_pilot(pilot)
                 continue
-        guarded.append(
-            {
-                "id": elder.id,
-                "name": elder.name,
-                "view_checkin": grant.view_checkin,
-                "request_visit": grant.request_visit,
-            }
-        )
+        guarded.append({"id": elder.id, "name": elder.name, **flags})
         if focus != elder.id:
             continue
         if grant.view_checkin:
@@ -391,11 +468,25 @@ def home(db: Session, me: Resident, focus: int | None) -> dict:
             _write_access(db, elder.id, me, "family_checkin", f"家属 {me.id}")
         if grant.request_visit:
             visits = recent_visits(db, elder.id, me.id, grant.visit_version)
+        if flags["medication_rate"]:
+            medication_data = _medication_summary(db, elder, flags["medication_name"], now)
+            if medication_data is not None:
+                _write_access(db, elder.id, me, "family_medication")
+        if flags["chronic"]:
+            chronic_data = _chronic_summary(db, elder, now)
+            _write_access(db, elder.id, me, "family_chronic")
+        if flags["security"]:
+            security_data = _security_summary(db, elder, grant.elder_group, now)
+            _write_access(db, elder.id, me, "family_security")
     return {
         **status,
         "me": _own_data(db, mine, me, now) if _subject(mine) else None,
         "guarded": guarded,
         "checkin": checkin_data,
+        "summary_brief": None,
+        "medication": medication_data,
+        "chronic_summary": chronic_data,
+        "security_summary": security_data,
         "visits": visits,
     }
 
