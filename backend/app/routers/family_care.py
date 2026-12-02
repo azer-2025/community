@@ -137,8 +137,13 @@ def duty(staff: Staff = Depends(duty_role), db: Session = Depends(get_db)):
 
 
 @router.get("/duty/visits/{visit_id}")
-def duty_detail(visit_id: int, staff: Staff = Depends(duty_role), db: Session = Depends(get_db)):
-    result = svc.duty_detail(db, staff, visit_id)
+def duty_detail(
+    visit_id: int,
+    before_note: int | None = Query(None, gt=0),
+    staff: Staff = Depends(duty_role),
+    db: Session = Depends(get_db),
+):
+    result = svc.duty_detail(db, staff, visit_id, before_note)
     db.commit()
     return result
 
