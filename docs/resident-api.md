@@ -333,9 +333,12 @@
 - 指定 `GET /api/family-care/home?focus={elder_id}` 时按当前授权返回 `medication`（`total`、`completed`、`items`、`updated_at`）、`chronic_summary`（`level`、`label`、`days`、`count`、`bp_summary`、`glucose_summary`、`updated_at`）和 `security_summary`（`level`、`label`、`detail`、`updated_at`）。无相应授权时该摘要为 `null`。服药完成率权限仅返回计数和摘要更新时间，只有同时授权药名时 `items` 才含 `slot`、`name`、`done`。家庭守护首页响应使用 `private, no-store`。
 - 家属选中长辈且有已授权状态时，`summary_brief` 返回 `text`、`local_compute` 和 `updated_at`。内网模型成功选择并排列短句时 `local_compute` 为 `true`，规则简报为 `false`。没有可用的授权状态时为 `null`。
 - 内网模型使用 `CARE_BRIEF_MODEL_URL` 和 `CARE_BRIEF_MODEL`，可选 `CARE_BRIEF_MODEL_TOKEN`。地址使用社区内网 IP 或回环 IP，路径为 `/v1/chat/completions`。模型配置为空或调用失败时使用规则简报。
-- `PATCH /api/family-care/pilot` 只接受管理员令牌。请求填写 `building_id` 或当前部署的 `community`、`enabled`，首次配置另需 `service_hours`、`duty_phone` 和 `duty_staff_id`。返回 `community` 和按楼栋列出的 `items`；每项包含 `building_id`、`duty_staff_id` 和上述三个楼栋字段。
+- `PATCH /api/family-care/pilot` 只接受管理员令牌。请求填写 `building_id` 或当前部署的 `community`、`enabled`，首次配置另需 `service_hours`、`duty_phone` 和 `duty_staff_id`。可选 `accept_timeout_minutes` 配置无生效班次时的接单时限，默认 10 分钟。返回 `community` 和按楼栋列出的 `items`；每项包含 `building_id`、`duty_staff_id`、`accept_timeout_minutes` 和上述三个楼栋字段。
+- `GET /api/family-care/pilot/{building_id}/roster` 只接受管理员令牌，返回该楼栋最多 128 个排班时段，包含时区归一化后的开始/结束时间、当班/替班账号和接单时限。`PUT` 使用 `{ "shifts": [{ "starts_at": "2026-12-02T09:00:00+08:00", "ends_at": "2026-12-02T18:00:00+08:00", "primary_staff_id": 12, "substitute_staff_id": 13, "accept_timeout_minutes": 10 }] }` 整体替换未结束的排班，保留已结束时段；同楼栋时段不可重叠，账号必须为有效值班员，接单时限为 1～120 分钟。修改排班会记录操作审计，在途待接单工单由每分钟调度任务平滑转给生效的新班次。
+- 新核实单优先派给当前排班的当班员；没有生效排班时交给楼栋配置的值班室账号，家属响应带 `fallback_phone`。当班员超时未接单时先转替班，再转值班室；交接班也会重新派发未接单工单，已接单工单不自动转派。通知失败时路由更新回滚并在下轮重试；值班室不可用时保留原承办人并记录一次电话兜底事件，家属响应显示已配置的值班电话。
 - 开关关闭后拒绝新增照护授权与核实申请。在途核实单仍由原承办值班员处置，已失去居民授权的一方无法从列表、详情或后续通知读取该单。
 - `POST /api/family-care/elders/{elder_id}/visits` 提交 UUID `request_key` 和 `explanation`。断网后用原键重试，返回原单而且保留原说明。新增情况使用新的键提交。同一老人只建一张在途单，后续提交追加到原单，返回 `merged: true`。工单和首次值班通知同一事务落库。
+- 发起新核实单时没有可用值班账号，返回 `409 conflict`，已配置的值班电话通过 `detail.fallback_phone` 返回。
 - 承办值班员在 `GET /api/family-care/duty/visits/{visit_id}` 可见 `explanation_timeline`，包含按写入时间顺序排列的 `items`（`id`、`at`、`text`）与更早一页的 `next`。用 `?before_note={next}` 向前翻页。旧说明的 `at` 可为 `null`。现有 `explanations` 仍返回最近 5 条不同的说明文字。
 
 ### `GET /api/resident/meta`

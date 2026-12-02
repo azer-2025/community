@@ -1,27 +1,28 @@
 """家庭守护试点和隔离的演练服务。"""
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from json import dumps
 from secrets import token_hex
 
 from fastapi import HTTPException, Request
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import delete, func, or_, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .. import config, errors
 from ..models.chronic import ChronicReading
 from ..models.elders import Elder
-from ..models.family_care import CareAccess, CareGrant, CarePilot, CareSubmission, CareVisit
+from ..models.family_care import CareAccess, CareDutyShift, CareGrant, CarePilot, CareSubmission, CareVisit
 from ..models.houses import Building, Resident
 from ..models.medication import TAKEN
 from ..models.resident_family import FamilyInvitation
 from ..models.security_home import SecurityEvent
 from ..models.staff import Staff
-from ..models.tickets import TicketEvent
+from ..models.tickets import Ticket, TicketEvent
 from ..rules import family_care as rules
 from ..rules.security_home import EVENT_TYPES, TICKET_LEVEL
 from ..timeutil import cn_date, cn_day_start, cn_today, iso, utcnow
-from . import eldercare, family_care_brief, household, medication, notify
+from . import eldercare, family_care_brief, household, jobs, medication, notify
 from .staff import log_operation
 from .tickets import create_ticket
 
@@ -62,6 +63,7 @@ def configure_pilot(
     service_hours: str | None,
     duty_phone: str | None,
     duty_staff_id: int | None,
+    accept_timeout_minutes: int | None,
 ) -> list[dict]:
     query = select(Building.id).where(Building.id.not_in(DEMO_BUILDINGS)).order_by(Building.id)
     if building_id is not None:
@@ -77,12 +79,19 @@ def configure_pilot(
     for ident in ids:
         _lock_building(db, ident)
         row = db.get(CarePilot, ident, populate_existing=True)
-        before = {**pilot_status(row), "duty_staff_id": row.duty_staff_id if row else None}
+        before = {
+            **pilot_status(row),
+            "duty_staff_id": row.duty_staff_id if row else None,
+            "accept_timeout_minutes": row.accept_timeout_minutes if row else rules.PILOT_ACCEPT_TIMEOUT_MINUTES,
+        }
         after = {
             "pilot_enabled": enabled,
             "service_hours": service_hours if service_hours is not None else before["service_hours"],
             "duty_phone": duty_phone if duty_phone is not None else before["duty_phone"],
             "duty_staff_id": duty_staff_id if duty_staff_id is not None else before["duty_staff_id"],
+            "accept_timeout_minutes": (
+                accept_timeout_minutes if accept_timeout_minutes is not None else before["accept_timeout_minutes"]
+            ),
         }
         items.append({"building_id": ident, **after})
         if before == after:
@@ -94,12 +103,13 @@ def configure_pilot(
             if not receiver or not receiver.active or receiver.role != "duty" or receiver.username == rules.DEMO_STAFF:
                 raise HTTPException(409, "原值班账号已失效，请重新指定")
         if row is None:
-            row = CarePilot(building_id=ident)
+            row = CarePilot(building_id=ident, accept_timeout_minutes=after["accept_timeout_minutes"])
             db.add(row)
         row.enabled = enabled
         row.service_hours = after["service_hours"]
         row.duty_phone = after["duty_phone"]
         row.duty_staff_id = after["duty_staff_id"]
+        row.accept_timeout_minutes = after["accept_timeout_minutes"]
         log_operation(
             db,
             request,
@@ -109,6 +119,115 @@ def configure_pilot(
             dumps({"before": before, "after": after}, ensure_ascii=False),
         )
     return items
+
+
+def _duty_staff(db: Session, staff_id: int | None) -> Staff | None:
+    staff = db.get(Staff, staff_id) if staff_id else None
+    return staff if staff and staff.active and staff.role == "duty" and staff.username != rules.DEMO_STAFF else None
+
+
+def _shift_out(db: Session, shift: CareDutyShift) -> dict:
+    primary = db.get(Staff, shift.primary_staff_id)
+    substitute = db.get(Staff, shift.substitute_staff_id) if shift.substitute_staff_id else None
+    return {
+        "id": shift.id,
+        "starts_at": iso(shift.starts_at),
+        "ends_at": iso(shift.ends_at),
+        "primary_staff_id": shift.primary_staff_id,
+        "primary_staff_name": primary.name if primary else "",
+        "substitute_staff_id": shift.substitute_staff_id,
+        "substitute_staff_name": substitute.name if substitute else None,
+        "accept_timeout_minutes": shift.accept_timeout_minutes,
+    }
+
+
+def duty_roster(db: Session, building_id: int) -> list[dict]:
+    if building_id in DEMO_BUILDINGS or db.get(CarePilot, building_id) is None:
+        raise HTTPException(404, "没有找到试点楼栋")
+    shifts = db.scalars(
+        select(CareDutyShift)
+        .where(CareDutyShift.building_id == building_id)
+        .order_by(CareDutyShift.starts_at.desc(), CareDutyShift.id.desc())
+        .limit(rules.MAX_DUTY_SHIFTS)
+    )
+    return [_shift_out(db, shift) for shift in shifts]
+
+
+def set_duty_roster(db: Session, request: Request, staff: Staff, building_id: int, shifts: list[dict]) -> list[dict]:
+    if building_id in DEMO_BUILDINGS:
+        raise HTTPException(404, "没有找到试点楼栋")
+    _lock_building(db, building_id)
+    pilot = db.get(CarePilot, building_id, populate_existing=True)
+    if pilot is None:
+        raise HTTPException(404, "请先配置该楼栋的家庭守护试点")
+    if len(shifts) > rules.MAX_DUTY_SHIFTS:
+        raise HTTPException(400, f"一次最多配置 {rules.MAX_DUTY_SHIFTS} 个值班时段")
+
+    now = utcnow()
+    normalized = []
+    for item in shifts:
+        starts_at = item["starts_at"]
+        ends_at = item["ends_at"]
+        if starts_at.tzinfo is None or ends_at.tzinfo is None:
+            raise HTTPException(400, "值班时段必须包含时区")
+        starts_at = starts_at.astimezone(UTC).replace(tzinfo=None)
+        ends_at = ends_at.astimezone(UTC).replace(tzinfo=None)
+        if ends_at <= starts_at or ends_at <= now:
+            raise HTTPException(400, "值班时段必须在当前时间之后结束")
+        primary_id = item["primary_staff_id"]
+        substitute_id = item["substitute_staff_id"]
+        if substitute_id == primary_id:
+            raise HTTPException(400, "当班与替班不能是同一账号")
+        if _duty_staff(db, primary_id) is None:
+            raise HTTPException(400, f"当班账号 {primary_id} 不存在、已停用或不是值班角色")
+        if substitute_id is not None and _duty_staff(db, substitute_id) is None:
+            raise HTTPException(400, f"替班账号 {substitute_id} 不存在、已停用或不是值班角色")
+        timeout = item["accept_timeout_minutes"]
+        if not 1 <= timeout <= rules.MAX_ACCEPT_TIMEOUT_MINUTES:
+            raise HTTPException(400, f"接单超时必须在 1 至 {rules.MAX_ACCEPT_TIMEOUT_MINUTES} 分钟之间")
+        normalized.append(
+            {
+                "starts_at": starts_at,
+                "ends_at": ends_at,
+                "primary_staff_id": primary_id,
+                "substitute_staff_id": substitute_id,
+                "accept_timeout_minutes": timeout,
+            }
+        )
+
+    normalized.sort(key=lambda item: (item["starts_at"], item["ends_at"]))
+    if any(
+        current["starts_at"] < previous["ends_at"]
+        for previous, current in zip(normalized, normalized[1:], strict=False)
+    ):
+        raise HTTPException(409, "同一楼栋的值班时段不能重叠")
+
+    before_rows = list(
+        db.scalars(
+            select(CareDutyShift)
+            .where(CareDutyShift.building_id == building_id, CareDutyShift.ends_at > now)
+            .order_by(CareDutyShift.starts_at)
+        )
+    )
+    if before_rows:
+        # 解除旧班次关联后，调度任务会在下一轮将待接单工单交给新班次或值班室。
+        old_ids = [row.id for row in before_rows]
+        db.execute(update(CareVisit).where(CareVisit.shift_id.in_(old_ids)).values(shift_id=None))
+        db.execute(delete(CareDutyShift).where(CareDutyShift.id.in_(old_ids)))
+    rows = [CareDutyShift(building_id=building_id, **item) for item in normalized]
+    db.add_all(rows)
+    db.flush()
+    after = [_shift_out(db, row) for row in rows]
+    before = [_shift_out(db, row) for row in before_rows]
+    log_operation(
+        db,
+        request,
+        staff,
+        rules.ROSTER_OPERATION,
+        f"楼栋 {building_id}",
+        dumps({"before": before, "after": after}, ensure_ascii=False),
+    )
+    return after
 
 
 def require_new_authorization(db: Session, resident: Resident) -> None:
@@ -535,10 +654,10 @@ def access_records(db: Session, me: Resident, before: int | None) -> dict:
     }
 
 
-def _visit_out(visit: CareVisit) -> dict:
+def _visit_out(db: Session, visit: CareVisit) -> dict:
     ticket = visit.ticket
     waiting = ticket.status == "pending" and utcnow() >= ticket.created_at + rules.DEMO_WAIT_WARNING
-    return {
+    result = {
         "id": visit.id,
         "no": ticket.no,
         "state": ticket.status,
@@ -550,6 +669,11 @@ def _visit_out(visit: CareVisit) -> dict:
         "replied_at": iso(ticket.finished_at),
         "waiting": waiting,
     }
+    if ticket.status == "pending" and (visit.assignment_stage == "room" or visit.fallback_prompted_at is not None):
+        pilot = db.get(CarePilot, ticket.house.building_id)
+        if pilot and pilot.duty_phone:
+            result["fallback_phone"] = pilot.duty_phone
+    return result
 
 
 def recent_visits(db: Session, elder_id: int, family_id: int, version: int) -> list[dict]:
@@ -557,15 +681,47 @@ def recent_visits(db: Session, elder_id: int, family_id: int, version: int) -> l
         CareSubmission.family_id == family_id, CareSubmission.grant_version == version
     )
     query = select(CareVisit).where(CareVisit.elder_id == elder_id, CareVisit.id.in_(submitted))
-    return [_visit_out(row) for row in db.scalars(query.order_by(CareVisit.id.desc()).limit(rules.PAGE_SIZE))]
+    return [_visit_out(db, row) for row in db.scalars(query.order_by(CareVisit.id.desc()).limit(rules.PAGE_SIZE))]
 
 
-def _receiver(db: Session, building_id: int) -> Staff | None:
-    query = select(Staff).where(Staff.active, Staff.role == "duty")
-    if building_id == rules.DEMO_BUILDING_ID:
-        return db.scalar(query.where(Staff.username == rules.DEMO_STAFF))
+def _active_shift(db: Session, building_id: int, now: datetime) -> CareDutyShift | None:
+    return db.scalar(
+        select(CareDutyShift)
+        .where(
+            CareDutyShift.building_id == building_id,
+            CareDutyShift.starts_at <= now,
+            CareDutyShift.ends_at > now,
+        )
+        .order_by(CareDutyShift.starts_at.desc(), CareDutyShift.id.desc())
+        .limit(1)
+    )
+
+
+def _room_staff(db: Session, pilot: CarePilot | None) -> Staff | None:
+    return _duty_staff(db, pilot.duty_staff_id if pilot else None)
+
+
+def _assignment_for_shift(
+    db: Session, pilot: CarePilot | None, shift: CareDutyShift | None
+) -> tuple[Staff | None, str, CareDutyShift | None]:
+    if shift:
+        primary = _duty_staff(db, shift.primary_staff_id)
+        if primary:
+            return primary, "primary", shift
+        substitute = _duty_staff(db, shift.substitute_staff_id)
+        if substitute:
+            return substitute, "substitute", shift
+    return _room_staff(db, pilot), "room", shift
+
+
+def _receiver(db: Session, building_id: int, now: datetime) -> tuple[Staff | None, str, CareDutyShift | None]:
+    if building_id in DEMO_BUILDINGS:
+        query = select(Staff).where(Staff.active, Staff.role == "duty", Staff.username == rules.DEMO_STAFF)
+        return db.scalar(query), "room", None
     pilot = db.get(CarePilot, building_id)
-    return db.scalar(query.where(Staff.id == pilot.duty_staff_id)) if pilot else None
+    if not pilot:
+        return None, "room", None
+    return _assignment_for_shift(db, pilot, _active_shift(db, building_id, now))
 
 
 def _visit_grant(db: Session, elder: Elder | None, me: Resident) -> CareGrant:
@@ -588,14 +744,18 @@ def submit_visit(db: Session, me: Resident, elder_id: int, key: str, explanation
     if existing:
         if existing.grant_version != grant.visit_version:
             raise HTTPException(409, "本次提交属于之前的授权，请重新发起")
-        return {"visit": _visit_out(existing.visit), "merged": True}
+        return {"visit": _visit_out(db, existing.visit), "merged": True}
     _require_home(db, elder.resident, writing=True)
     visit = db.scalar(select(CareVisit).where(CareVisit.elder_id == elder_id, CareVisit.outcome == ""))
     merged = visit is not None
     now = utcnow()
     if visit is None:
-        staff = _receiver(db, elder.house.building_id)
+        staff, assignment_stage, shift = _receiver(db, elder.house.building_id, now)
         if staff is None:
+            if elder.house.building_id not in DEMO_BUILDINGS:
+                pilot = db.get(CarePilot, elder.house.building_id)
+                if pilot and pilot.duty_phone:
+                    raise HTTPException(409, {"fallback_phone": pilot.duty_phone})
             raise HTTPException(409, "值班员暂不可用，请联系值班室")
         demo = elder.house.building_id in DEMO_BUILDINGS
         ticket = create_ticket(
@@ -611,7 +771,14 @@ def submit_visit(db: Session, me: Resident, elder_id: int, key: str, explanation
             at=now,
             number=f"FC{token_hex(8).upper()}",
         )
-        visit = CareVisit(elder_id=elder_id, ticket=ticket, staff_id=staff.id)
+        visit = CareVisit(
+            elder_id=elder_id,
+            ticket=ticket,
+            staff_id=staff.id,
+            routed_at=now,
+            assignment_stage=assignment_stage,
+            shift_id=shift.id if shift else None,
+        )
         db.add(visit)
     else:
         visit.ticket.events.append(TicketEvent(at=now, actor="家庭守护", action=rules.VISIT_SUPPLEMENT_EVENT))
@@ -629,7 +796,7 @@ def submit_visit(db: Session, me: Resident, elder_id: int, key: str, explanation
         # 工单、请求键和站内信同一事务提交。合单与重试无需再次派发。
         db.flush()
         notify.send(db, biz="family_care", title="有上门核实待接单", staff=staff, link="/alerts")
-    return {"visit": _visit_out(visit), "merged": merged}
+    return {"visit": _visit_out(db, visit), "merged": merged}
 
 
 def get_family_visit(db: Session, me: Resident, visit_id: int) -> dict:
@@ -649,7 +816,7 @@ def get_family_visit(db: Session, me: Resident, visit_id: int) -> dict:
         .limit(1)
     ):
         raise HTTPException(404, NOT_FOUND)
-    return _visit_out(visit)
+    return _visit_out(db, visit)
 
 
 def _require_duty(staff: Staff) -> None:
@@ -663,14 +830,24 @@ def _duty_building(staff: Staff, building_id: int) -> bool:
 
 def duty_queue(db: Session, staff: Staff) -> list[dict]:
     _require_duty(staff)
+    now = utcnow()
     if staff.username != rules.DEMO_STAFF and not (
         db.scalar(select(CarePilot.building_id).where(CarePilot.duty_staff_id == staff.id).limit(1))
         or db.scalar(select(CareVisit.id).where(CareVisit.staff_id == staff.id).limit(1))
+        or db.scalar(
+            select(CareDutyShift.id)
+            .where(
+                CareDutyShift.starts_at <= now,
+                CareDutyShift.ends_at > now,
+                or_(CareDutyShift.primary_staff_id == staff.id, CareDutyShift.substitute_staff_id == staff.id),
+            )
+            .limit(1)
+        )
     ):
         raise HTTPException(404, "没有家庭守护值班权限")
     query = select(CareVisit).where(CareVisit.staff_id == staff.id)
     query = query.order_by((CareVisit.outcome != ""), CareVisit.id.desc()).limit(rules.PAGE_SIZE)
-    return [_visit_out(row) for row in db.scalars(query) if _duty_building(staff, row.ticket.house.building_id)]
+    return [_visit_out(db, row) for row in db.scalars(query) if _duty_building(staff, row.ticket.house.building_id)]
 
 
 def _duty_visit(db: Session, staff: Staff, visit_id: int) -> CareVisit:
@@ -715,7 +892,7 @@ def duty_detail(db: Session, staff: Staff, visit_id: int, before_note: int | Non
     visit = _duty_visit(db, staff, visit_id)
     _write_access(db, visit.elder_id, staff, "duty_read", visit.ticket.no)
     return {
-        **_visit_out(visit),
+        **_visit_out(db, visit),
         "house": visit.ticket.house.label,
         "elder": visit.elder.name,
         "callback": next((p.phone for p in _participants(db, visit)), ""),
@@ -737,7 +914,7 @@ def transition(
     db.refresh(ticket)
     before = ticket.status
     if before == state and (state != "done" or (visit.outcome == outcome and visit.handoff == handoff)):
-        return _visit_out(visit)
+        return _visit_out(db, visit)
     if {"pending": "assigned", "assigned": "processing", "processing": "done"}.get(before) != state:
         raise HTTPException(409, "请刷新工单状态后按顺序处置")
     now = utcnow()
@@ -764,4 +941,131 @@ def transition(
             resident=family,
             link=f"{BASE_URL}/visit/{visit.id}",
         )
-    return _visit_out(visit)
+    return _visit_out(db, visit)
+
+
+def _route_pending_visit(
+    db: Session,
+    visit: CareVisit,
+    staff: Staff,
+    stage: str,
+    shift: CareDutyShift | None,
+    now: datetime,
+    action: str,
+) -> bool:
+    staff_changed = visit.staff_id != staff.id
+    assignment_changed = staff_changed or visit.assignment_stage != stage
+    visit.shift_id = shift.id if shift else None
+    if not assignment_changed:
+        return False
+    visit.staff_id = staff.id
+    visit.assignment_stage = stage
+    visit.routed_at = now
+    visit.fallback_prompted_at = None
+    visit.ticket.events.append(TicketEvent(at=now, actor="家庭守护系统", action=action))
+    if staff_changed:
+        notify.send(
+            db,
+            biz="family_care",
+            title="上门核实已转交给您",
+            body="请及时查看并接续处理。",
+            staff=staff,
+            link="/alerts",
+        )
+    return staff_changed
+
+
+def _phone_fallback_event(visit: CareVisit, now: datetime) -> None:
+    visit.fallback_prompted_at = now
+    visit.ticket.events.append(TicketEvent(at=now, actor="家庭守护系统", action=rules.VISIT_PHONE_FALLBACK_EVENT))
+
+
+@jobs.every("family_care.escalate_visits", minutes=1)
+def escalate_pending_visits(db: Session, now: datetime) -> int | str:
+    """按当前排班接续待接单核实单，替班和通知失败会在后续轮次重试。"""
+    visit_ids = list(
+        db.scalars(
+            select(CareVisit.id)
+            .join(Ticket, CareVisit.ticket_id == Ticket.id)
+            .where(
+                CareVisit.outcome == "",
+                Ticket.status == "pending",
+                Ticket.assigned_at.is_(None),
+            )
+            .order_by(CareVisit.routed_at, CareVisit.id)
+        )
+    )
+    rerouted = fallback_prompts = notification_failures = write_conflicts = 0
+    for visit_id in visit_ids:
+        try:
+            with db.begin_nested():
+                visit = db.get(CareVisit, visit_id)
+                if visit is None:
+                    continue
+                building_id = visit.ticket.house.building_id
+                if building_id in DEMO_BUILDINGS:
+                    continue
+                # 与接单共用老人锁。排班替换与调度写入由班次外键协调，避免交叉持有楼栋锁。
+                eldercare.lock_elder(db, visit.elder_id)
+                visit = db.get(CareVisit, visit_id, populate_existing=True)
+                if visit is None:
+                    continue
+                db.refresh(visit.ticket)
+                if visit.outcome or visit.ticket.status != "pending" or visit.ticket.assigned_at is not None:
+                    continue
+
+                pilot = db.get(CarePilot, building_id, populate_existing=True)
+                shift = _active_shift(db, building_id, now)
+                current_shift_id = shift.id if shift else None
+                if visit.shift_id != current_shift_id or (shift is None and visit.assignment_stage != "room"):
+                    target, stage, active_shift = _assignment_for_shift(db, pilot, shift)
+                    if target is not None:
+                        action = rules.VISIT_ROOM_EVENT if stage == "room" else rules.VISIT_HANDOFF_EVENT
+                        if _route_pending_visit(db, visit, target, stage, active_shift, now, action):
+                            rerouted += 1
+                    elif visit.fallback_prompted_at is None:
+                        _phone_fallback_event(visit, now)
+                        fallback_prompts += 1
+                    continue
+
+                timeout_minutes = (
+                    shift.accept_timeout_minutes
+                    if shift
+                    else pilot.accept_timeout_minutes
+                    if pilot
+                    else rules.PILOT_ACCEPT_TIMEOUT_MINUTES
+                )
+                routed_at = visit.routed_at or visit.ticket.created_at
+                if now < routed_at + timedelta(minutes=timeout_minutes):
+                    continue
+
+                substitute = _duty_staff(db, shift.substitute_staff_id if shift else None)
+                if visit.assignment_stage == "primary" and substitute and substitute.id != visit.staff_id:
+                    if _route_pending_visit(
+                        db, visit, substitute, "substitute", shift, now, rules.VISIT_ESCALATION_EVENT
+                    ):
+                        rerouted += 1
+                    continue
+
+                room = _room_staff(db, pilot)
+                if room and (room.id != visit.staff_id or visit.assignment_stage != "room"):
+                    if _route_pending_visit(db, visit, room, "room", shift, now, rules.VISIT_ROOM_EVENT):
+                        rerouted += 1
+                    continue
+
+                if visit.fallback_prompted_at is None:
+                    _phone_fallback_event(visit, now)
+                    fallback_prompts += 1
+        except IntegrityError:
+            # 写入期间删除了班次时，回滚本单并在下一轮重新读取排班。
+            write_conflicts += 1
+        except HTTPException:
+            # 发送失败时回滚本单的路由变更，下一轮重试，不阻塞其他值班工单。
+            notification_failures += 1
+
+    if notification_failures or write_conflicts:
+        return (
+            f"转派 {rerouted} 单，电话兜底 {fallback_prompts} 单，通知失败 {notification_failures} 单，"
+            f"写入冲突 {write_conflicts} 单，失败的转派会在下一轮重试"
+        )
+    return rerouted + fallback_prompts

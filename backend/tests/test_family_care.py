@@ -1,5 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from random import Random
 from threading import Barrier
 from uuid import uuid4
@@ -13,7 +13,7 @@ from app import config
 from app.db import Base, get_db
 from app.main import app
 from app.models.elders import Elder
-from app.models.family_care import CareSubmission, CareVisit
+from app.models.family_care import CarePilot, CareSubmission, CareVisit
 from app.models.houses import Resident
 from app.models.notify import NotifyMessage
 from app.models.staff import Staff
@@ -271,7 +271,9 @@ def test_duty_note_timeline_keeps_legacy_notes_and_paginates(care, monkeypatch):
     client, db_factory, headers = care
     monkeypatch.setattr(rules, "PAGE_SIZE", 2)
     assert grant(client, headers, {"request_visit": True}).status_code == 200
-    visit = submit(client, headers).json()["visit"]
+    response = submit(client, headers)
+    assert response.status_code == 200, response.text
+    visit = response.json()["visit"]
     with db_factory() as db:
         db.scalars(select(CareSubmission)).one().submitted_at = None
         db.commit()
@@ -362,3 +364,283 @@ def test_access_pagination_does_not_cross_members(care):
     rest = get(client, headers, f"/access?before={page['next']}", OWNER).json()
     assert len(page["items"]) == 20 and len(rest["items"]) == 3 and rest["next"] is None
     assert {row["actor"] for row in page["items"] + rest["items"]} == {"演练家属"}
+
+
+def prepare_roster_building(care, monkeypatch):
+    _, db_factory, _ = care
+    monkeypatch.setattr(family_care, "DEMO_BUILDINGS", ())
+    monkeypatch.setattr(rules, "DEMO_BUILDING_ID", -1)
+    monkeypatch.setattr(rules, "DEMO_ELDER_IDS", frozenset())
+    monkeypatch.setattr(rules, "DEMO_RESIDENT_IDS", frozenset())
+
+    def linked_family(db, elder, family):
+        if elder and elder.id == OWNER and family and family.id == SECOND_OWNER:
+            return (
+                elder.house_id,
+                family_care.household.group_of(elder.resident),
+                family.house_id,
+                family_care.household.group_of(family),
+                0,
+                None,
+            )
+        return None
+
+    monkeypatch.setattr(family_care, "_binding", linked_family)
+    with db_factory() as db:
+        elder = db.get(Elder, OWNER)
+        elder.consent_at = utcnow()
+        building_id = elder.house.building_id
+        room = Staff(username="roster-room", name="总值班室", role="duty", password_hash="")
+        primary = Staff(username="roster-primary", name="当班员", role="duty", password_hash="")
+        substitute = Staff(username="roster-substitute", name="替班员", role="duty", password_hash="")
+        db.add_all([room, primary, substitute])
+        db.flush()
+        db.add_all(
+            [
+                CarePilot(
+                    building_id=ident,
+                    enabled=True,
+                    service_hours="全天",
+                    duty_phone="+8613800000000",
+                    duty_staff_id=room.id,
+                    accept_timeout_minutes=5,
+                )
+                for ident in {building_id}
+            ]
+        )
+        db.commit()
+        return building_id, room.id, primary.id, substitute.id
+
+
+def test_duty_roster_admin_validation_timezone_and_audit(care, monkeypatch):
+    client, db_factory, headers = care
+    building_id, _, primary_id, substitute_id = prepare_roster_building(care, monkeypatch)
+    now = datetime(2026, 12, 2, 1, 0, tzinfo=UTC)
+    monkeypatch.setattr(family_care, "utcnow", lambda: now.replace(tzinfo=None))
+    path = f"{BASE}/pilot/{building_id}/roster"
+    shift = {
+        "starts_at": "2026-12-02T08:00:00+08:00",
+        "ends_at": "2026-12-02T12:00:00+08:00",
+        "primary_staff_id": primary_id,
+        "substitute_staff_id": substitute_id,
+        "accept_timeout_minutes": 5,
+    }
+    assert client.get(path, headers=headers[SECOND_OWNER]).status_code == 401
+    assert client.put(path, headers=headers["admin"], json={"shifts": [shift]}).status_code == 200
+    assert client.get(path, headers=headers["admin"]).json()["items"][0]["starts_at"] == "2026-12-02T00:00:00Z"
+
+    overlap = {**shift, "starts_at": "2026-12-02T11:00:00+08:00", "ends_at": "2026-12-02T13:00:00+08:00"}
+    conflict = client.put(path, headers=headers["admin"], json={"shifts": [shift, overlap]})
+    assert conflict.status_code == 409
+    with db_factory() as db:
+        admin_id = db.scalar(select(Staff.id).where(Staff.username == "outside-admin"))
+    invalid_role = {**shift, "primary_staff_id": admin_id}
+    assert client.put(path, headers=headers["admin"], json={"shifts": [invalid_role]}).status_code == 400
+    assert client.get(path, headers=headers["admin"]).json()["items"][0]["primary_staff_id"] == primary_id
+    with db_factory() as db:
+        logs = db.scalars(select(Staff).where(Staff.username == "roster-primary")).all()
+        assert len(logs) == 1
+        from app.models.staff import OperationLog
+
+        assert db.scalar(select(OperationLog).where(OperationLog.action == "family_care_roster")) is not None
+
+
+def test_duty_roster_routes_to_primary_substitute_room_and_exposes_fallback(care, monkeypatch):
+    from app.services.family_care import escalate_pending_visits
+
+    client, db_factory, headers = care
+    building_id, room_id, primary_id, substitute_id = prepare_roster_building(care, monkeypatch)
+    now = datetime(2026, 12, 2, 0, 30, tzinfo=UTC)
+    monkeypatch.setattr(family_care, "utcnow", lambda: now.replace(tzinfo=None))
+    assert grant(client, headers, {"request_visit": True}, who=SECOND_OWNER).status_code == 200
+    roster = client.put(
+        f"{BASE}/pilot/{building_id}/roster",
+        headers=headers["admin"],
+        json={
+            "shifts": [
+                {
+                    "starts_at": "2026-12-02T08:00:00+08:00",
+                    "ends_at": "2026-12-02T12:00:00+08:00",
+                    "primary_staff_id": primary_id,
+                    "substitute_staff_id": substitute_id,
+                    "accept_timeout_minutes": 5,
+                }
+            ]
+        },
+    )
+    assert roster.status_code == 200
+    response = submit(client, headers, who=SECOND_OWNER)
+    assert response.status_code == 200, response.text
+    visit = response.json()["visit"]
+    visit_id = visit["id"]
+    with db_factory() as db:
+        care_visit = db.get(CareVisit, visit_id)
+        shift_id = care_visit.shift_id
+        assert care_visit.staff_id == primary_id and care_visit.assignment_stage == "primary"
+
+    monkeypatch.setattr(family_care, "utcnow", lambda: (now + timedelta(minutes=5)).replace(tzinfo=None))
+    with db_factory() as db:
+        assert escalate_pending_visits(db, now.replace(tzinfo=None) + timedelta(minutes=5)) == 1
+        db.commit()
+        care_visit = db.get(CareVisit, visit_id)
+        assert care_visit.staff_id == substitute_id and care_visit.assignment_stage == "substitute"
+        assert care_visit.shift_id == shift_id
+
+    with db_factory() as db:
+        assert escalate_pending_visits(db, now.replace(tzinfo=None) + timedelta(minutes=5)) == 0
+        db.commit()
+    monkeypatch.setattr(family_care, "utcnow", lambda: (now + timedelta(minutes=10)).replace(tzinfo=None))
+    with db_factory() as db:
+        assert escalate_pending_visits(db, now.replace(tzinfo=None) + timedelta(minutes=10)) == 1
+        db.commit()
+        care_visit = db.get(CareVisit, visit_id)
+        assert care_visit.staff_id == room_id and care_visit.assignment_stage == "room"
+        events = [event.action for event in care_visit.ticket.events]
+        assert rules.VISIT_ESCALATION_EVENT in events and rules.VISIT_ROOM_EVENT in events
+    assert get(client, headers, f"/visits/{visit_id}", SECOND_OWNER).json()["fallback_phone"] == "+8613800000000"
+
+
+def test_no_active_roster_uses_room_and_records_one_phone_fallback(care, monkeypatch):
+    from app.services.family_care import escalate_pending_visits
+
+    client, db_factory, headers = care
+    _, room_id, _, _ = prepare_roster_building(care, monkeypatch)
+    now = datetime(2026, 12, 2, 0, 30, tzinfo=UTC)
+    monkeypatch.setattr(family_care, "utcnow", lambda: now.replace(tzinfo=None))
+    assert grant(client, headers, {"request_visit": True}, who=SECOND_OWNER).status_code == 200
+    with db_factory.begin() as db:
+        db.get(Staff, room_id).active = False
+    response = submit(client, headers, who=SECOND_OWNER)
+    assert response.status_code == 409
+    assert response.json()["detail"]["fallback_phone"] == "+8613800000000"
+    with db_factory.begin() as db:
+        db.get(Staff, room_id).active = True
+    response = submit(client, headers, who=SECOND_OWNER)
+    assert response.status_code == 200, response.text
+    visit = response.json()["visit"]
+    visit_id = visit["id"]
+    assert visit["fallback_phone"] == "+8613800000000"
+    with db_factory() as db:
+        row = db.get(CareVisit, visit_id)
+        assert row.staff_id == room_id and row.assignment_stage == "room" and row.shift_id is None
+
+    deadline = now.replace(tzinfo=None) + timedelta(minutes=5)
+    with db_factory() as db:
+        assert escalate_pending_visits(db, deadline) == 1
+        db.commit()
+        row = db.get(CareVisit, visit_id)
+        assert row.fallback_prompted_at == deadline
+        assert [event.action for event in row.ticket.events].count(rules.VISIT_PHONE_FALLBACK_EVENT) == 1
+    with db_factory() as db:
+        assert escalate_pending_visits(db, deadline + timedelta(minutes=1)) == 0
+        db.commit()
+        row = db.get(CareVisit, visit_id)
+        assert [event.action for event in row.ticket.events].count(rules.VISIT_PHONE_FALLBACK_EVENT) == 1
+
+
+def test_clearing_active_roster_hands_off_open_visits_to_room(care, monkeypatch):
+    from app.services.family_care import escalate_pending_visits
+
+    client, db_factory, headers = care
+    building_id, room_id, primary_id, substitute_id = prepare_roster_building(care, monkeypatch)
+    now = datetime(2026, 12, 2, 0, 30, tzinfo=UTC)
+    monkeypatch.setattr(family_care, "utcnow", lambda: now.replace(tzinfo=None))
+    assert grant(client, headers, {"request_visit": True}, who=SECOND_OWNER).status_code == 200
+    path = f"{BASE}/pilot/{building_id}/roster"
+    shift = {
+        "starts_at": "2026-12-02T08:00:00+08:00",
+        "ends_at": "2026-12-02T09:00:00+08:00",
+        "primary_staff_id": primary_id,
+        "substitute_staff_id": substitute_id,
+        "accept_timeout_minutes": 5,
+    }
+    assert client.put(path, headers=headers["admin"], json={"shifts": [shift]}).status_code == 200
+    response = submit(client, headers, who=SECOND_OWNER)
+    assert response.status_code == 200, response.text
+    visit_id = response.json()["visit"]["id"]
+    with db_factory() as db:
+        assert db.get(CareVisit, visit_id).staff_id == primary_id
+
+    assert client.put(path, headers=headers["admin"], json={"shifts": []}).status_code == 200
+    routed_at = now.replace(tzinfo=None) + timedelta(minutes=1)
+    with db_factory.begin() as db:
+        db.get(Staff, room_id).active = False
+    with db_factory.begin() as db:
+        assert escalate_pending_visits(db, routed_at) == 1
+        visit = db.get(CareVisit, visit_id)
+        assert visit.staff_id == primary_id and visit.assignment_stage == "primary"
+        assert visit.fallback_prompted_at == routed_at
+        assert rules.VISIT_ROOM_EVENT not in [event.action for event in visit.ticket.events]
+    with db_factory.begin() as db:
+        db.get(Staff, room_id).active = True
+    routed_at += timedelta(minutes=1)
+    with db_factory() as db:
+        assert escalate_pending_visits(db, routed_at) == 1
+        db.commit()
+        visit = db.get(CareVisit, visit_id)
+        assert visit.staff_id == room_id and visit.assignment_stage == "room" and visit.shift_id is None
+        assert visit.routed_at == routed_at
+
+
+def test_duty_roster_shift_handoff_and_failed_notice_retry(care, monkeypatch):
+    from fastapi import HTTPException
+
+    from app.services.family_care import escalate_pending_visits
+
+    client, db_factory, headers = care
+    building_id, room_id, primary_id, substitute_id = prepare_roster_building(care, monkeypatch)
+    now = datetime(2026, 12, 2, 0, 30, tzinfo=UTC)
+    monkeypatch.setattr(family_care, "utcnow", lambda: now.replace(tzinfo=None))
+    assert grant(client, headers, {"request_visit": True}, who=SECOND_OWNER).status_code == 200
+    path = f"{BASE}/pilot/{building_id}/roster"
+    first = {
+        "starts_at": "2026-12-02T08:00:00+08:00",
+        "ends_at": "2026-12-02T09:00:00+08:00",
+        "primary_staff_id": primary_id,
+        "substitute_staff_id": substitute_id,
+        "accept_timeout_minutes": 5,
+    }
+    second = {
+        "starts_at": "2026-12-02T09:00:00+08:00",
+        "ends_at": "2026-12-02T12:00:00+08:00",
+        "primary_staff_id": substitute_id,
+        "substitute_staff_id": None,
+        "accept_timeout_minutes": 5,
+    }
+    assert client.put(path, headers=headers["admin"], json={"shifts": [first, second]}).status_code == 200
+    response = submit(client, headers, who=SECOND_OWNER)
+    assert response.status_code == 200, response.text
+    visit_id = response.json()["visit"]["id"]
+    with db_factory() as db:
+        visit = db.get(CareVisit, visit_id)
+        old_shift_id = visit.shift_id
+        assert visit.staff_id == primary_id
+
+    handoff_time = now.replace(tzinfo=None) + timedelta(hours=1)
+    with db_factory() as db:
+        assert escalate_pending_visits(db, handoff_time) == 1
+        db.commit()
+        visit = db.get(CareVisit, visit_id)
+        assert visit.staff_id == substitute_id and visit.shift_id != old_shift_id
+        assert visit.routed_at == handoff_time
+
+    timeout_time = handoff_time + timedelta(minutes=5)
+
+    def unavailable(*_args, **_kwargs):
+        raise HTTPException(503, "通知暂不可用")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(family_care.notify, "send", unavailable)
+        with db_factory() as db:
+            result = escalate_pending_visits(db, timeout_time)
+            assert "通知失败 1 单" in result
+            db.commit()
+            visit = db.get(CareVisit, visit_id)
+            assert visit.staff_id == substitute_id and visit.assignment_stage == "primary"
+    with db_factory() as db:
+        assert escalate_pending_visits(db, timeout_time) == 1
+        db.commit()
+        visit = db.get(CareVisit, visit_id)
+        assert visit.staff_id == room_id and visit.assignment_stage == "room"
+        assert visit.fallback_prompted_at is None
+    assert get(client, headers, f"/visits/{visit_id}", SECOND_OWNER).json()["fallback_phone"] == "+8613800000000"
