@@ -12,8 +12,10 @@ from sqlalchemy.orm import sessionmaker
 from app import config
 from app.db import Base, get_db
 from app.main import app
+from app.models.alerts import Alert
 from app.models.chronic import ChronicReading
 from app.models.elders import Elder
+from app.models.family_care import CareVisit
 from app.models.houses import Building, House, Resident
 from app.models.medication import MISSED, TAKEN, Medication, MedicationConsent, MedicationDose, MedicationPlan
 from app.models.notify import NotifyMessage
@@ -413,6 +415,86 @@ def test_shutdown_preserves_in_flight_staff_path_and_blocks_new_requests(pilot, 
     assert client.get(duty_path, headers=headers["duty"]).json()["state"] == "done"
     assert set_pilot(client, headers, 1, full=False).status_code == 200
     assert client.get(f"{CARE}/home", headers=headers["elder"]).json()["pilot_enabled"]
+
+
+def test_real_duty_visit_exposes_only_operational_fields(pilot):
+    client, factory, headers, ids = pilot
+    patient = ids["elder"]
+    health_note, drug_name, chronic_note = "病历专用标记", "用药专用标记", "慢病专用标记"
+    with factory.begin() as db:
+        elder = db.get(Elder, 1)
+        elder.health_consent = True
+        elder.health_note = health_note
+        db.add(Alert(elder_id=elder.id, kind="sos"))
+        db.add(Medication(resident_id=patient, name=drug_name, created_by=patient, start_date=date(2026, 12, 2)))
+        db.add(
+            ChronicReading(
+                resident_id=patient, kind="bp", value=120, value2=80, measured_at=utcnow(), note=chronic_note
+            )
+        )
+
+    assert set_pilot(client, headers, 1).status_code == 200
+    assert allow(client, headers, ids["same"], request_visit=True).status_code == 200
+    summary = submit(client, headers, who="same").json()["visit"]
+    assert set(summary) == {
+        "id",
+        "no",
+        "state",
+        "label",
+        "outcome",
+        "outcome_code",
+        "created_at",
+        "accepted_at",
+        "arrived_at",
+        "replied_at",
+        "ack_seconds",
+        "arrive_seconds",
+        "complete_seconds",
+        "backfilled",
+        "waiting",
+        "fallback_phone",
+    }
+    duty_path = f"{CARE}/duty/visits/{summary['id']}"
+    detail = client.get(duty_path, headers=headers["duty"])
+    assert detail.status_code == 200 and "no-store" in detail.headers["Cache-Control"]
+    body = detail.json()
+    assert set(body) - set(summary) == {
+        "house",
+        "elder",
+        "callback",
+        "explanations",
+        "explanation_timeline",
+        "handoff",
+        "backfilled_stages",
+    }
+    assert body["house"] == "试点楼1单元101" and body["elder"] == "试点老人"
+    assert body["callback"] == "10000000002" and body["explanations"] == ["电话未接"]
+    assert not any(marker in detail.text for marker in (health_note, drug_name, chronic_note))
+    queue = client.get(f"{CARE}/duty", headers=headers["duty"])
+    assert queue.json() == [summary]
+    assert client.get(duty_path, headers=headers["other_duty"]).status_code == 404
+    assert client.patch(duty_path, headers=headers["other_duty"], json={"state": "assigned"}).status_code == 404
+    assert client.get(duty_path, headers=headers["same"]).status_code == 401
+
+    with factory() as db:
+        ticket_id = db.get(CareVisit, summary["id"]).ticket_id
+        alert_id = db.scalar(select(Alert.id).where(Alert.elder_id == 1))
+    assert client.get(f"/api/tickets/{ticket_id}", headers=headers["duty"]).status_code == 404
+    elder_detail = client.get("/api/elders/1", headers=headers["duty"]).json()
+    assert elder_detail["health_note"] == "" and elder_detail["alerts"][0]["elder"]["health_note"] == ""
+    alerts = client.get("/api/alerts", headers=headers["duty"]).json()
+    assert alerts[0]["elder"]["health_note"] == ""
+    dash = client.get("/api/dashboard", headers=headers["duty"]).json()
+    assert dash["alerts"][0]["elder"]["health_note"] == ""
+    handled = client.post(f"/api/alerts/{alert_id}/handle", headers=headers["duty"], json={"outcome": "误触"})
+    assert handled.status_code == 200 and handled.json()["elder"]["health_note"] == ""
+    assert client.get("/api/elders/1", headers=headers["admin"]).json()["health_note"] == health_note
+    assert client.get("/api/medication/people", headers=headers["duty"]).status_code == 401
+    assert client.get("/api/chronic/people", headers=headers["duty"]).status_code == 401
+
+    assert allow(client, headers, ids["same"], request_visit=False).status_code == 200
+    assert client.get(duty_path, headers=headers["duty"]).json()["callback"] == ""
+    assert client.get(f"{CARE}/visits/{summary['id']}", headers=headers["same"]).status_code == 404
 
 
 def test_cross_house_revocation_blocks_reads_and_receipts_even_after_reinvite(pilot):

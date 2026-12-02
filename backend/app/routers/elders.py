@@ -78,13 +78,14 @@ def list_elders(db: Session = Depends(get_db), _: Staff = Depends(require("manag
 
 
 @router.get("/{elder_id}")
-def get_elder(elder_id: int, db: Session = Depends(get_db), _: Staff = Depends(require("manager", "duty"))):
+def get_elder(elder_id: int, db: Session = Depends(get_db), staff: Staff = Depends(require("manager", "duty"))):
     elder = db.get(Elder, elder_id)
     if not elder:
         raise HTTPException(404, "档案不存在")
-    data = elder_out(elder, detail=True)
+    # 个人健康备注仅向有档案管理权限的账号展示。
+    data = elder_out(elder, detail=staff.role != "duty")
     data["alerts"] = [
-        alert_out(a)
+        alert_out(a, include_health_note=staff.role != "duty")
         for a in db.scalars(select(Alert).where(Alert.elder_id == elder_id).order_by(Alert.id.desc()).limit(20)).all()
     ]
     return data
