@@ -654,6 +654,12 @@ def access_records(db: Session, me: Resident, before: int | None) -> dict:
     }
 
 
+def _elapsed_seconds(start: datetime | None, end: datetime | None) -> int | None:
+    if start is None or end is None or end < start:
+        return None
+    return int((end - start).total_seconds())
+
+
 def _visit_out(db: Session, visit: CareVisit) -> dict:
     ticket = visit.ticket
     waiting = ticket.status == "pending" and utcnow() >= ticket.created_at + rules.DEMO_WAIT_WARNING
@@ -667,6 +673,10 @@ def _visit_out(db: Session, visit: CareVisit) -> dict:
         "accepted_at": iso(ticket.assigned_at),
         "arrived_at": iso(visit.arrived_at),
         "replied_at": iso(ticket.finished_at),
+        "ack_seconds": _elapsed_seconds(ticket.created_at, ticket.assigned_at),
+        "arrive_seconds": _elapsed_seconds(ticket.assigned_at, visit.arrived_at),
+        "complete_seconds": _elapsed_seconds(visit.arrived_at, ticket.finished_at),
+        "backfilled": any((visit.accepted_backfilled, visit.arrived_backfilled, visit.replied_backfilled)),
         "waiting": waiting,
     }
     if ticket.status == "pending" and (visit.assignment_stage == "room" or visit.fallback_prompted_at is not None):
@@ -901,6 +911,11 @@ def duty_detail(db: Session, staff: Staff, visit_id: int, before_note: int | Non
         ],
         "explanation_timeline": _visit_note_page(db, visit.id, before_note),
         "handoff": visit.handoff,
+        "backfilled_stages": {
+            "assigned": visit.accepted_backfilled,
+            "processing": visit.arrived_backfilled,
+            "done": visit.replied_backfilled,
+        },
     }
 
 
@@ -919,16 +934,26 @@ def transition(
         raise HTTPException(409, "请刷新工单状态后按顺序处置")
     now = utcnow()
     at = reported_at or now
-    previous_at = visit.arrived_at or ticket.assigned_at or ticket.created_at
-    if not previous_at.replace(microsecond=0) <= at <= now:
-        raise HTTPException(400, "补录时间要晚于上一环节，且不能晚于现在")
+    previous_at = {
+        "assigned": max(ticket.created_at, visit.routed_at or ticket.created_at),
+        "processing": ticket.assigned_at,
+        "done": visit.arrived_at,
+    }[state]
+    if previous_at is None:
+        raise HTTPException(409, "上一环节缺少时间，请联系管理员")
+    if not previous_at <= at <= now:
+        raise HTTPException(400, "操作时间不能早于上一环节或本次派单，也不能晚于现在")
+    backfilled = reported_at is not None
     ticket.status = state
     if state == "assigned":
         ticket.assigned_at = at
+        visit.accepted_backfilled = backfilled
     elif state == "processing":
         visit.arrived_at = at
+        visit.arrived_backfilled = backfilled
     else:
         ticket.finished_at = at
+        visit.replied_backfilled = backfilled
         visit.outcome, visit.handoff = outcome, handoff
     ticket.events.append(TicketEvent(at=at, actor=staff.name, action=rules.VISIT_STATES[state]))
     _write_access(db, visit.elder_id, staff, f"duty_{state}", ticket.no)
