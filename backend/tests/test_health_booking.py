@@ -283,11 +283,18 @@ def test_remind_day_before(c, people):
         db.commit()
         ids = [r.id for r in rows]
     run = jobs.run("health.remind", now)
-    assert run.ok and run.count == 1, run.result
+    # 演示数据里也有 12-08 的预约（日期是固定的），所以不能断言「总共只处理了 1 条」；
+    # 真正要证明的是：只提醒了自己造的那条、取消的和后天的都没动（见下面的逐条断言）
+    assert run.ok and run.count >= 1, run.result
     with SessionLocal() as db:
         got = {a.id: a.reminded_at for a in db.scalars(select(HealthAppointment).where(HealthAppointment.id.in_(ids)))}
         assert got[ids[0]] == now and got[ids[1]] is None and got[ids[2]] is None
-        sent = [m for m in notify.sent_to(db, "health", resident_id=elder.id) if m.title == "明天要去看病"]
+        # 只看自己那条（09:00 那台）：演示数据里也有 12-08 的预约，提醒会一起发出去
+        sent = [
+            m
+            for m in notify.sent_to(db, "health", resident_id=elder.id)
+            if m.title == "明天要去看病" and "09:00" in m.body
+        ]
         assert {m.channel for m in sent} == {"app", "sms"} and "12月8日 周二 09:00" in sent[0].body
         assert any(m.title == "明天要去看病" for m in notify.sent_to(db, "health", resident_id=son.id))
         before = len(sent)
