@@ -462,10 +462,8 @@
         {
           "path": "/r/s/shops/",
           "file": "resident/33.png",
-          "ok": false,
-          "problems": [
-            "接口 500：POST /api/resident/shops/posts/seen"
-          ],
+          "ok": true,
+          "problems": [],
           "title": "周边好店",
           "text": "周边好店\n推给你的\n鲜多多这周到了洪湖莲藕。\n9.9 元一斤，东门店、南门店都有"
         },
