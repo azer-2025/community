@@ -128,6 +128,7 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
     items: [
       { key: 'elder-family', name: '家庭守护', emoji: '💗', color: TONE.red, live: true, to: '/demo/elder/family' },
       { key: 'elder', name: '银发守护', emoji: '👵', color: TONE.red, live: true, to: '/demo/elder/' },
+      { key: 'vault', name: '家庭私档', emoji: '🔐', color: TONE.indigo, live: true, to: '/s/vault/', pin: true },
       { key: 'health', name: 'AI 问诊', emoji: '🩺', color: TONE.teal, live: true, to: '/s/health/', pin: true },
       { key: 'medication', name: '用药提醒', emoji: '💊', color: TONE.indigo, live: true, to: '/s/medication/' },
       { key: 'chronic', name: '慢病管理', emoji: '📈', color: TONE.green, live: true, to: '/s/chronic/' },

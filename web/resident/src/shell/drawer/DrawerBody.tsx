@@ -215,6 +215,13 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
           </div>
         ))
       )}
+      <button className="gd-da" onClick={() => go('/s/vault/ledger')}>
+        <span className="gd-c gd-emo" style={tone('#4f46e5')}>
+          🔐
+        </span>
+        隐私透明账本
+        <ChevronRight size={16} className="gd-chev" />
+      </button>
       <button className="gd-da" onClick={() => go('/demo/svc')}>
         <span>
           <LayoutGrid size={21} strokeWidth={1.7} />

@@ -9,13 +9,18 @@ const TOKEN_KEY = 'hys-resident-token';
 const SESSION_EVENT = 'hys-resident-session';
 const TIMEOUT_MS = 20_000;
 
-/** 权限收回、退租或退出登录时，立即清空本地缓存的家庭守护与绑房敏感草稿状态 */
+/** 权限收回、退租或退出登录时，立即清空本地缓存的家庭守护、家庭私档与绑房敏感草稿状态 */
 export function clearSensitiveCache(includeBindDraft = false) {
   try {
     const keys: string[] = [];
     for (let i = 0; i < sessionStorage.length; i += 1) {
       const k = sessionStorage.key(i);
-      if (k && (k.startsWith('hys-family-care-') || (includeBindDraft && k.startsWith('hys-bind-')))) {
+      if (
+        k &&
+        (k.startsWith('hys-family-care-') ||
+          k.startsWith('hys-vault-cache-') ||
+          (includeBindDraft && k.startsWith('hys-bind-')))
+      ) {
         keys.push(k);
       }
     }
