@@ -98,6 +98,22 @@ def test_length_hint_is_empty_when_in_range():
     assert marketing.xhs_length_hint(doc()) == ""
 
 
+def test_paras_range_scales_with_length():
+    """D-244：段数上下限按字数算，不再固定 3～5 段。"""
+    assert marketing.paras_range(80) == (1, 6)  # 很短：一段也行
+    assert marketing.paras_range(120)[0] == 2
+    assert marketing.paras_range(200)[0] == 3
+    assert marketing.paras_range(170) == (2, 6)  # 170 字最多 6 段
+    assert marketing.paras_range(600)[1] >= 20  # 越长允许段数越多
+
+
+def test_six_paragraphs_at_170_chars_is_ok():
+    """实测失败的那条（MK-006）：170 字分 6 段是正常的，不该判违规。"""
+    body = "\n".join(["我们店在汉阳澍社区东门对面，开了六年。热干面七元一碗。"] * 6)
+    problems = marketing.xhs_check(doc(body=body))
+    assert not [p for p in problems if "段（现在" in p]
+
+
 def test_sparse_body_without_placeholder_is_flagged():
     body = "我们店在汉阳澍社区东门对面，新到一种雪糕。" * 8
     problems = marketing.xhs_check(doc(title="新到的雪糕", body=body), sparse=True)

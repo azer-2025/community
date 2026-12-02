@@ -431,6 +431,9 @@ async def judge_complete(http: httpx.AsyncClient, messages: list[dict[str, Any]]
             "messages": messages,
             "thinking": {"type": "disabled"},
             "response_format": {"type": "json_object"},
+            # 判分要稳定（D-244）：同一份稿子反复判，温度不为 0 时结论会飘（实测同一套 30 题
+            # 在 83%～100% 之间跳），百分比就没法对外承诺
+            "temperature": 0,
         },
         headers={"Authorization": f"Bearer {DEEPSEEK_API_KEY}"},
     )
