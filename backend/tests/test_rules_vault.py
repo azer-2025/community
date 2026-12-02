@@ -1,0 +1,22 @@
+from pathlib import Path
+
+from app.rules import vault as rules
+
+DOC = (Path(__file__).resolve().parents[2] / "docs" / "rules" / "vault.md").read_text(encoding="utf-8")
+
+
+def test_vault_rules_match_documentation():
+    limits = {
+        "健康信息单独同意书版本": str(rules.CONSENT_VERSION),
+        "血型": "、".join(t or "空" for t in rules.BLOOD_TYPES),
+        "过敏原、基础病、植入物每项清单最多": f"{rules.LIST_MAX} 条",
+        "单个过敏原最多": f"{rules.ALLERGY_MAX} 字",
+        "单个基础病或植入物最多": f"{rules.CONDITION_MAX} 字",
+        "急救药存放位置最多": f"{rules.MED_LOCATION_MAX} 字",
+        "应急入户指引最多": f"{rules.ENTRY_GUIDE_MAX} 字",
+        "紧急联系人姓名最多": f"{rules.CONTACT_NAME_MAX} 字",
+        "紧急联系人关系最多": f"{rules.CONTACT_RELATION_MAX} 字",
+        "紧急联系人电话最多": f"{rules.CONTACT_PHONE_MAX} 字",
+    }
+    for label, value in limits.items():
+        assert f"| {label} | {value} |" in DOC

@@ -149,6 +149,7 @@
 | AI 家庭安防 | `/api/security` | A | `backend/app/routers/security_home.py` |
 | 银发守护（D-138） | `/api/eldercare` | A | `backend/app/routers/eldercare.py` |
 | 家庭守护试点与演练 | `/api/family-care` | A／B | `backend/app/routers/family_care.py`，按当前楼栋及居民授权开放 |
+| 家庭私档与急救卡 | `/api/vault` | A | `backend/app/routers/vault.py`，已开放急救卡和单独同意接口 |
 | 老人陪伴（D-134） | `/api/companion` | A | `backend/app/routers/companion.py` |
 | 心理陪伴（D-134） | `/api/mind` | A | `backend/app/routers/mind.py` |
 | 法律咨询（D-134） | `/api/legal` | A | `backend/app/routers/legal.py` |
@@ -159,11 +160,23 @@
 | 社区治理（D-147，工作人员处理报事的 `/api/gov/staff/...` 用后台账号令牌） | `/api/gov` | A | `backend/app/routers/gov.py` |
 | 服务菜单（运营端「服务分发」按端、按小区下发的服务和开关：`GET` 返回 `{"items": [{"key", "on"}]}`，`on` 为 false 的服务不显示入口；运营端连不上 502） | `/api/resident/menu` | A | `backend/app/routers/menu.py` |
 
-### 待做的服务接口
+### 家庭私档与急救卡（BE-20～BE-21）
 
-| 服务 | 地址前缀 | 负责 | 接口文件 |
-|---|---|---|---|
-| 家庭私档与急救卡（BE-19～BE-27） | `/api/vault` | A | `backend/app/routers/vault.py`（待做） |
+以下接口使用居民令牌。省略 `member_id` 指本人。指定其他成员时，服务端按当前台账核查同房且同住户组，越界返回 `404 not_found`。
+同户成员可在资料本人完成单独同意后协助编辑，只有本人可变更用药共享和应急预授权设置。普通读取、签署和保存受楼栋试点开关限制（`403 pilot_not_open`）。
+
+| 接口 | 请求 | 响应 |
+|---|---|---|
+| `GET /api/vault/capsule` | 可选查询参数 `member_id` | `200` 急救卡视图 |
+| `POST /api/vault/capsule/consent` | `{"agreed":true,"version":1}`，可选 `member_id` 须为本人 | `200` 急救卡视图，旧版本返回 `409` |
+| `PUT /api/vault/capsule` | 可选 `member_id` 和完整的急救卡内容，字段见下文 | `200` 急救卡视图，未同意返回 `403`，字段无效返回 `422` |
+| `DELETE /api/vault/capsule/consent` | 可选查询参数 `member_id` 须为本人 | `204`，重复撤回同样成功，试点关闭或主密钥不可用时仍可撤回 |
+
+视图含 `pilot_enabled`、`service_hours`、`duty_phone`，以及 `member_id`、`member_name`、`house_label`、`members`（本人及已同意的同组成员，每项含 `id`、`name`、`relation`、`is_self`）。此外返回 `consented`、`consented_at`、`consent_version`、`key_version`、`confirmed_at`、`capsule` 和 `receipts`。未同意或尚未保存时 `capsule` 为 `null`，应急调阅上线前 `receipts` 为空数组。
+
+`PUT` 接受 `blood_type`、`allergies`、`no_known_allergy`、`conditions`、`implants`、`emergency_med_location`、`include_active_medications`、`allow_auto_break_glass`、`entry_guide`、`emergency_contact`（`name`、`relation`、`phone`）和 `source`（`manual` / `ocr_confirmed`）。省略字段按空值或关闭处理。详情见 [家庭私档业务规则](rules/vault.md)。
+
+急救卡响应带 `Cache-Control: private, no-store`。主密钥不可用或已有卡片解密失败时，涉及密文的操作返回 `503 unavailable`。
 
 ## 请求与返回示例
 

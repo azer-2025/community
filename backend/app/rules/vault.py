@@ -1,0 +1,12 @@
+"""家庭私档与急救卡规则（docs/rules/vault.md）。"""
+
+CONSENT_VERSION = 1
+BLOOD_TYPES = ("", "A型", "B型", "AB型", "O型", "Rh阴性", "暂不清楚")
+LIST_MAX = 20
+ALLERGY_MAX = 30
+CONDITION_MAX = 40
+MED_LOCATION_MAX = 80
+ENTRY_GUIDE_MAX = 100
+CONTACT_NAME_MAX = 24
+CONTACT_RELATION_MAX = 16
+CONTACT_PHONE_MAX = 20
