@@ -31,6 +31,13 @@ PER_IMAGE = {TEXT_TO_IMAGE_MODEL: 0.14, IMAGE_EDIT_MODEL: 0.14, STYLE_REPAINT_MO
 # 图生视频按输出视频秒数计费，单价随分辨率（usage.SR）变；1080P 单价没查到，所以不开放 1080P
 VIDEO_PER_SECOND = {IMAGE_TO_VIDEO_MODEL: {480: 0.10, 720: 0.20}}
 AUDIO_PER_SECOND = {ASR_MODEL: 0.00008}  # 只计有人声的时长
+# 文本模型（DeepSeek，D-009）：官方公开价，输入 2 元、输出 8 元 / 百万 Token。改价时改这里和 docs/ai-models.md，
+# 实际以账单为准；这里只用于估算每次调用花了多少（D-243）
+TEXT_PRICE = TokenTier(10**9, 2.0, 8.0)
+
+
+def text_cost(input_tokens: int, output_tokens: int) -> float:
+    return (input_tokens * TEXT_PRICE.input + output_tokens * TEXT_PRICE.output) / 1_000_000
 
 
 def token_cost(model: str, input_tokens: int, output_tokens: int) -> float:

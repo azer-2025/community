@@ -509,9 +509,9 @@ PLAN_POLICY = {
     "degrade": "降到本地小模型，不另收费",
     "payg": "全部按量计费",
 }
-# 客户类型差价：Token 标准价 × 系数
-TOKEN_TIER = {"property": 1.0, "developer": 0.9}
-ACCOUNT_KINDS = {"property": "物业", "developer": "开发者"}
+# 客户类型差价：Token 标准价 × 系数。商户（AI 店长、营销文案）只做内部核算，1.0 不代表对商户再收 token 费（D-243）
+TOKEN_TIER = {"property": 1.0, "developer": 0.9, "merchant": 1.0}
+ACCOUNT_KINDS = {"property": "物业", "developer": "开发者", "merchant": "商户"}
 QUOTA_WARN = 0.8  # 用到 80% 提醒
 PACK_SIZES = [500, 1000, 2000]  # 加量包（万 token），只在本月有效
 PACK_PRICE = 0.03  # 加量包 元 / 万 token（= ¥3 / 百万，比按量便宜）

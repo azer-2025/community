@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from ..ai import meter
 from ..ai.client import AiError
 from ..db import get_db
 from ..models.marketing import MarketingContent
@@ -90,8 +91,11 @@ async def generate(body: GenerateIn, user: MerchantUser = Depends(owner), db: Se
         raise HTTPException(404, "有商品不在本店")
     products = [available[i] for i in body.product_ids]
     brief = marketing.Brief(body.channel, body.tone, body.promo.strip(), body.points.strip(), body.product_ids)
-    async with _client() as http:
-        saved = await marketing.create_drafts(db, http, user, stores, products, brief, body.store_id)
+    # 记这一次动作花了多少模型调用（D-243）：3 稿 + 可能的修稿都在同一个 request_id 下
+    mx = meter.meter(db, caller="marketing", merchant=user.merchant, action="marketing.generate")
+    with mx:
+        async with _client() as http:
+            saved = await marketing.create_drafts(db, http, user, stores, products, brief, body.store_id)
     db.commit()
     return [
         {

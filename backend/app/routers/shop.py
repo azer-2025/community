@@ -29,7 +29,8 @@ from ..agent import llm
 from ..agent.definition import load_agent
 from ..agent.runtime import TurnLimitError, run_turn
 from ..agent.tools import connect_gateway
-from ..db import get_db
+from ..ai.meter import meter as ai_meter
+from ..db import SessionLocal, get_db
 from ..models.marketing import MarketingContent
 from ..models.merchant import Merchant, MerchantStore, MerchantUser
 from ..models.shop import (
@@ -735,7 +736,14 @@ async def chat(
             async def complete(messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> dict[str, Any]:
                 return await llm.complete(http, messages, tools)
 
-            reply = await run_turn(agent, history, said, gateway=gateway, complete=complete)
+            # 记这一轮花掉多少模型调用（D-243）：商户端成本的大头，P0 计量漏了这块定价会偏低。
+            # 用单独的会话写 ai_call，不搅请求这边的事务（上面刚 rollback，等模型时也没挂着事务）。
+            meter_db = SessionLocal()
+            try:
+                with ai_meter(meter_db, caller="shop", merchant=user.merchant, action="shop.ask"):
+                    reply = await run_turn(agent, history, said, gateway=gateway, complete=complete)
+            finally:
+                meter_db.close()
     except (httpx.HTTPError, TurnLimitError, TimeoutError) as e:
         # 商户看到的是「暂时不能用」；真实原因（网关、模型连不上，模型绕圈，超时）记日志给运营方查
         logger.error("AI 店长对话失败：%s %s", type(e).__name__, e)

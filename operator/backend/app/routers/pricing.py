@@ -394,6 +394,17 @@ def summary(db: Session, mods: list[str]) -> dict:
 
 
 @router.get("/hub-usage")
-def hub_usage(days: int = 30, _: User = Depends(module("compute")), hub: Hub = Depends(get_hub)):
-    """中台里大模型的真实调用（D-115）：每天 × 能力 × 模型的次数、Token、估算费用，现取不落库。"""
-    return hub.get("/ai/usage", {"days": days})
+def hub_usage(
+    days: int = 30,
+    merchant_id: int | None = None,
+    _: User = Depends(module("compute")),
+    hub: Hub = Depends(get_hub),
+):
+    """中台里大模型的真实调用（D-115、D-243）：每天 × 能力 × 模型的次数、Token、估算费用，现取不落库。
+
+    商户端（AI 店长、营销文案）的调用还带商户和业务动作；传 `merchant_id` 只看某一个商户。
+    """
+    params: dict = {"days": days}
+    if merchant_id is not None:
+        params["merchant_id"] = merchant_id
+    return hub.get("/ai/usage", params)
