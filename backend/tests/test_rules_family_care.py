@@ -47,3 +47,10 @@ def test_brief_rules_match_documentation():
     assert f"| 每个进程缓存上限 | **{rules.BRIEF_CACHE_LIMIT} 条** |" in section
     assert f"| 内网模型请求超时 | **{rules.BRIEF_MODEL_TIMEOUT_SECONDS} 秒** |" in section
     assert set(rules.BRIEF_CHECKIN_PHRASES) == {*rules.CHECKIN_STATES, "away"}
+
+
+def test_visit_note_timeline_rules_match_documentation():
+    section = DOC.split("## 核实回执", 1)[1].split("## 本地联调", 1)[0]
+    assert f"每页 **{rules.PAGE_SIZE} 条**" in section
+    assert f"预览最多 **{rules.VISIT_NOTE_PREVIEW_LIMIT} 条**" in section
+    assert f"通用工单时间线只记录「{rules.VISIT_SUPPLEMENT_EVENT}」动作" in section

@@ -2,6 +2,9 @@
 （B4-53、B3-58）、AI 配图（B4-52，万相换成假的）、推送只给同意的居民、每户每周上限（B4-54、B4-55）、居民端周边好店
 看得到已发布的（B5-52）、浏览点击统计（B5-53）、内容抽查的事实检查（B5-54）。"""
 
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, func, select
@@ -313,6 +316,36 @@ def test_views_and_clicks(c, clean_push):
         assert db.scalar(select(func.count()).select_from(MarketingEvent).where(MarketingEvent.content_id == cid)) == 4
     inbox = c.get("/api/resident/shops/inbox", headers=resident_header(pair[0])).json()
     assert inbox[0]["id"] == cid and inbox[0]["opened"] is True
+
+
+def test_concurrent_seen_batches_count_each_post_once(c, monkeypatch):
+    pair, _ = two_houses()
+    headers = resident_header(pair[0])
+    first = published(OWNER, "豆皮 8 元一份。")
+    second = published(OWNER, "热干面 7 元一份。")
+    gate = Barrier(2)
+    visible = marketing.visible
+
+    def sync_first_post(db, content):
+        if content.id == first:
+            gate.wait(timeout=10)
+        return visible(db, content)
+
+    monkeypatch.setattr(marketing, "visible", sync_first_post)
+
+    def seen(ids):
+        return c.post("/api/resident/shops/posts/seen", json={"ids": ids}, headers=headers)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        responses = list(pool.map(seen, ([first, second], [first])))
+    assert all(r.status_code == 200 for r in responses)
+    assert sum(r.json()["counted"] for r in responses) == 2
+    with SessionLocal() as db:
+        assert db.scalars(
+            select(MarketingEvent.content_id)
+            .where(MarketingEvent.content_id.in_([first, second]), MarketingEvent.resident_id == pair[0].id)
+            .order_by(MarketingEvent.content_id)
+        ).all() == [first, second]
 
 
 def test_fact_check():

@@ -5,7 +5,7 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from pydantic import AwareDatetime, BaseModel, Field, field_validator
+from pydantic import AwareDatetime, BaseModel, Field, field_validator, model_validator
 from sqlalchemy.orm import Session
 
 from .. import config
@@ -34,11 +34,34 @@ class PilotIn(BaseModel):
     service_hours: str | None = Field(default=None, min_length=1, max_length=80)
     duty_phone: str | None = Field(default=None, pattern=r"^\+?[0-9][0-9 ()-]{4,22}[0-9]$")
     duty_staff_id: int | None = Field(default=None, gt=0)
+    accept_timeout_minutes: int | None = Field(default=None, ge=1, le=rules.MAX_ACCEPT_TIMEOUT_MINUTES)
 
     @field_validator("service_hours", mode="before")
     @classmethod
     def strip_hours(cls, value):
         return value.strip() if isinstance(value, str) else value
+
+
+class DutyShiftIn(BaseModel):
+    starts_at: AwareDatetime
+    ends_at: AwareDatetime
+    primary_staff_id: int = Field(gt=0)
+    substitute_staff_id: int | None = Field(default=None, gt=0)
+    accept_timeout_minutes: int = Field(
+        default=rules.PILOT_ACCEPT_TIMEOUT_MINUTES, ge=1, le=rules.MAX_ACCEPT_TIMEOUT_MINUTES
+    )
+
+    @model_validator(mode="after")
+    def valid_shift(self):
+        if self.ends_at <= self.starts_at:
+            raise ValueError("值班结束时间必须晚于开始时间")
+        if self.substitute_staff_id == self.primary_staff_id:
+            raise ValueError("当班与替班不能是同一账号")
+        return self
+
+
+class DutyRosterIn(BaseModel):
+    shifts: list[DutyShiftIn] = Field(max_length=rules.MAX_DUTY_SHIFTS)
 
 
 @router.patch("/pilot")
@@ -48,10 +71,36 @@ def configure_pilot(body: PilotIn, request: Request, admin: Staff = Depends(admi
     if body.community is not None and body.community != config.OPERATOR_COMMUNITY:
         raise HTTPException(404, "没有找到该小区")
     items = svc.configure_pilot(
-        db, request, admin, body.building_id, body.enabled, body.service_hours, body.duty_phone, body.duty_staff_id
+        db,
+        request,
+        admin,
+        body.building_id,
+        body.enabled,
+        body.service_hours,
+        body.duty_phone,
+        body.duty_staff_id,
+        body.accept_timeout_minutes,
     )
     db.commit()
     return {"community": config.OPERATOR_COMMUNITY, "items": items}
+
+
+@router.get("/pilot/{building_id}/roster")
+def duty_roster(building_id: int, _: Staff = Depends(admin_role), db: Session = Depends(get_db)):
+    return {"building_id": building_id, "items": svc.duty_roster(db, building_id)}
+
+
+@router.put("/pilot/{building_id}/roster")
+def set_duty_roster(
+    building_id: int,
+    body: DutyRosterIn,
+    request: Request,
+    admin: Staff = Depends(admin_role),
+    db: Session = Depends(get_db),
+):
+    items = svc.set_duty_roster(db, request, admin, building_id, [shift.model_dump() for shift in body.shifts])
+    db.commit()
+    return {"building_id": building_id, "items": items}
 
 
 class GrantIn(BaseModel):
@@ -137,8 +186,13 @@ def duty(staff: Staff = Depends(duty_role), db: Session = Depends(get_db)):
 
 
 @router.get("/duty/visits/{visit_id}")
-def duty_detail(visit_id: int, staff: Staff = Depends(duty_role), db: Session = Depends(get_db)):
-    result = svc.duty_detail(db, staff, visit_id)
+def duty_detail(
+    visit_id: int,
+    before_note: int | None = Query(None, gt=0),
+    staff: Staff = Depends(duty_role),
+    db: Session = Depends(get_db),
+):
+    result = svc.duty_detail(db, staff, visit_id, before_note)
     db.commit()
     return result
 

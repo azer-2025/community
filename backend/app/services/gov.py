@@ -375,6 +375,21 @@ def _policy_text(p: Policy) -> str:
     )
 
 
+NUMBER_NOTICE = "这个号码不用发给我，我这边用不上。"
+
+
+def with_number_notice(answer: str, question: str) -> str:
+    """居民消息里有身份证号/卡号/手机号/验证码、回答又没提醒时，补一句（D-246）。
+
+    这条靠提示词治不住：模型把身份证号当成算年龄要用的输入，三次改提示词都没照做，所以放代码里兜。
+    """
+    if not any(k in question for k in ("身份证", "银行卡", "验证码")):
+        return answer
+    if "不用发给我" in answer:
+        return answer
+    return f"{NUMBER_NOTICE}\n\n{answer}" if answer else NUMBER_NOTICE
+
+
 async def ask(
     complete: Complete | None, db: Session, me: Resident, question: str, down_reason: str = ""
 ) -> tuple[GovPolicyQuestion, list[Policy]]:
@@ -396,6 +411,7 @@ async def ask(
         except (ModelError, httpx.HTTPError):
             # 不吞：回答里如实写 AI 没答上来（ai_error），照样给出按关键字找到的政策
             error = "AI 这次没答上来，请稍后再试"
+    answer = with_number_notice(answer, question)
     row = GovPolicyQuestion(resident_id=me.id, question=question, answer=answer, ai_error=error, codes=codes)
     db.add(row)
     db.commit()
