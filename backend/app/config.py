@@ -123,6 +123,10 @@ VOICE_TEMPLATE_PARAM = os.getenv("VOICE_TEMPLATE_PARAM", "content")
 # 语音外呼：TtsCode 是报备过的语音模板编号，CalledShowNumber 是控制台绑定的主叫号码
 VOICE_TTS_CODE = os.getenv("VOICE_TTS_CODE", "")
 VOICE_CALLED_SHOW = os.getenv("VOICE_CALLED_SHOW", "")
+# 家属主动提醒总发站内信，可额外开启一个外部渠道。IVR 开场音引导老人按 1 报平安。
+FAMILY_CHECKIN_REMINDER_CHANNEL = os.getenv("FAMILY_CHECKIN_REMINDER_CHANNEL", "").strip()
+CHECKIN_VOICE_START_CODE = os.getenv("CHECKIN_VOICE_START_CODE", "").strip()
+ALIYUN_VOICE_ENDPOINT = os.getenv("ALIYUN_VOICE_ENDPOINT", "https://dyvmsapi.aliyuncs.com/")
 # 测试环境白名单（A3-25）：填了就只有这些号码真发，其余号码仍只记录，避免给真实居民发到测试短信
 SMS_TEST_WHITELIST = os.getenv("SMS_TEST_WHITELIST", "")
 # 公众号模板消息（A3-27）：居民要先走过公众号授权才有 openid。授权没做之前这个渠道发不出去。

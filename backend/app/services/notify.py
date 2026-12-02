@@ -9,6 +9,7 @@
 """
 
 from collections.abc import Iterable
+from datetime import datetime
 
 import httpx
 from fastapi import HTTPException
@@ -26,6 +27,7 @@ from . import notify_providers as providers
 # 「没发出」的原因，按缺什么分开写，方便运营方一眼看出该补哪一项
 NO_PROVIDER = "短信通道没配（缺 SMS_PROVIDER / ALIYUN_ACCESS_KEY_ID / ALIYUN_ACCESS_KEY_SECRET / SMS_SIGN_NAME）"
 NO_VOICE = "语音外呼没配（缺 VOICE_TTS_CODE / VOICE_CALLED_SHOW）"
+NO_CHECKIN_VOICE = "报平安交互外呼没配（缺阿里云凭证 / VOICE_CALLED_SHOW / CHECKIN_VOICE_START_CODE）"
 NO_TEMPLATE = "没有这个功能对应的短信模板（SMS_TEMPLATES 里没配，也没有 SMS_DEFAULT_TEMPLATE）"
 NO_PHONE = "收件人没有手机号"
 NOT_WHITELIST = "测试环境只发白名单号码（SMS_TEST_WHITELIST）"
@@ -73,6 +75,7 @@ def _record(
     provider: str = "",
     provider_msg_id: str = "",
     template: str = "",
+    created_at: datetime | None = None,
 ) -> NotifyMessage:
     m = NotifyMessage(
         channel=channel,
@@ -89,6 +92,7 @@ def _record(
         provider=provider,
         provider_msg_id=provider_msg_id[:60],
         template=template[:40],
+        created_at=created_at,
     )
     db.add(m)
     return m
@@ -127,33 +131,41 @@ def _send_sms(biz: str, to_phone: str, title: str, body: str, http: httpx.Client
     }
 
 
-def _send_voice(to_phone: str, title: str, body: str, http: httpx.Client | None) -> dict:
+def _send_voice(to_phone: str, title: str, body: str, http: httpx.Client | None, confirm_key: str) -> dict:
     """打语音外呼（呼救、催办这类要叫醒人的）。规则同短信。"""
-    if not providers.voice_enabled():
+    if confirm_key and not providers.checkin_voice_enabled():
+        return {"result": "logged", "reason": NO_CHECKIN_VOICE}
+    if not confirm_key and not providers.voice_enabled():
         return {"result": "logged", "reason": NO_VOICE}
     if not to_phone:
         return {"result": "logged", "reason": NO_PHONE}
     if not _whitelisted(to_phone):
         return {"result": "logged", "reason": NOT_WHITELIST}
+    template = config.CHECKIN_VOICE_START_CODE if confirm_key else config.VOICE_TTS_CODE
     try:
-        outcome = providers.call_voice(
-            to_phone, config.VOICE_TTS_CODE, {config.VOICE_TEMPLATE_PARAM: _text(title, body, VOICE_MAX_CHARS)}, http
-        )
+        if confirm_key:
+            outcome = providers.call_checkin_voice(to_phone, confirm_key, http)
+        else:
+            outcome = providers.call_voice(
+                to_phone, template, {config.VOICE_TEMPLATE_PARAM: _text(title, body, VOICE_MAX_CHARS)}, http
+            )
     except httpx.HTTPError as e:
-        return {"result": "failed", "reason": f"{PROVIDER_FAILED}：{type(e).__name__}", "template": "voice"}
+        return {"result": "failed", "reason": f"{PROVIDER_FAILED}：{type(e).__name__}", "template": template}
     if not outcome.ok:
         return {
             "result": "failed",
             "reason": f"{PROVIDER_FAILED} {outcome.code} {outcome.message}".strip(),
-            "template": config.VOICE_TTS_CODE,
+            "template": template,
             "provider": "aliyun",
         }
+    if confirm_key and not outcome.provider_msg_id:
+        return {"result": "failed", "reason": "服务商未返回外呼编号", "template": template, "provider": "aliyun"}
     return {
         "result": "sent",
         "cost_fen": COST_FEN["voice"],
         "provider": "aliyun",
         "provider_msg_id": outcome.provider_msg_id,
-        "template": config.VOICE_TTS_CODE,
+        "template": template,
     }
 
 
@@ -169,6 +181,7 @@ def send(
     staff: Staff | None = None,
     phone: str = "",
     http: httpx.Client | None = None,
+    voice_confirm_key: str = "",
 ) -> list[NotifyMessage]:
     """给一个人发一条通知；收件人三选一：居民、员工、只有手机号。不 commit，跟调用方的事务一起提交。
 
@@ -204,7 +217,10 @@ def send(
         elif ch == "sms":
             fields = _send_sms(biz, to_phone, title, body, http)
         elif ch == "voice":
-            fields = _send_voice(to_phone, title, body, http)
+            started_at = utcnow()
+            fields = _send_voice(to_phone, title, body, http, voice_confirm_key)
+            if voice_confirm_key:
+                fields["created_at"] = started_at
         else:  # wechat：模板消息要先有 openid，授权（A3-03）没做之前一律记没发出
             fields = {"result": "logged", "reason": NO_OPENID}
         out.append(_record(db, **common, **fields))

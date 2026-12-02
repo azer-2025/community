@@ -321,7 +321,9 @@
 - 受邀人通过 `GET /api/resident/family/invitations/{invitation}` 查看邀请，使用同一路径的 `/accept` POST 确认。确认只能成功一次，重复接受返回 `404 not_found`。确认后可通过 `/checkin` GET 读取发起人主动共享的最近一次报平安时间。
 - 在邀请详情路径发送 DELETE 可以撤回或解除。已确认的关系可由任一方解除，旧链接立即失效。住户身份以当前台账为准。
 - 报平安共享开启后，老人本人可通过 `PATCH /api/resident/family/invitations/{invitation}/reminder-permission` 单独设置 `allowed`。提醒权限默认关闭。
-- 获授权的家属通过 `POST /api/resident/family/invitations/{invitation}/reminder` 发送站内提醒。同一位家属对同一位老人，按北京时间每天最多一条。当天已经报平安时返回 `already_reported`，重复提交返回 `already_sent`，均不新增消息。授权关闭、关系解除或老人暂停提醒时返回 404。
+- 获授权的家属通过 `POST /api/resident/family/invitations/{invitation}/reminder` 发送提醒。同一位家属对同一位老人按北京时间每天最多一条。当天已报平安返回 `already_reported`，同一位家属重复提交返回 `already_sent`。同一老人最近 30 分钟已收到任何家属的提醒时返回 `429`。授权关闭、关系解除或老人暂停提醒时返回 `404`。冷却期间，家属首页会隐藏发送入口。
+- `sent` 表示站内信已生成。服务端可用 `FAMILY_CHECKIN_REMINDER_CHANNEL=sms` 或 `voice` 加送一个外部渠道，默认仅发站内信。短信使用 `checkin` 业务模板。交互外呼使用 `CHECKIN_VOICE_START_CODE` 配置审核通过、无需变量且引导按 `1` 的开场音，主叫号码使用 `VOICE_CALLED_SHOW`。
+- 语音接入层验证服务商按键回执后，用服务令牌调用 `POST /api/internal/eldercare/checkin/voice`，提交 `call_id`、`key` 和带时区的原始按键时间 `confirmed_at`。只有已发出的报平安外呼、当前仍匹配的老人住户和有效按键才能确认。设备、居民端与语音确认共用最近一次报平安记录。
 
 ### 居民会话与家庭守护试点
 

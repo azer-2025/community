@@ -9,7 +9,7 @@
 from datetime import UTC, date, datetime
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field
 from sqlalchemy.orm import Session
 
 from ..config import DEV_MODE
@@ -196,3 +196,17 @@ def device_event(body: DeviceEventIn, db: Session = Depends(get_db)):
         "seen_at": iso(elder.device_seen_at),
         "alert": alert_brief(a) if a else None,
     }
+
+
+class VoiceCheckinIn(BaseModel):
+    call_id: str = Field(min_length=1, max_length=60)
+    key: str = Field(min_length=1, max_length=1)
+    confirmed_at: AwareDatetime
+
+
+@internal.post("/checkin/voice")
+def voice_checkin(body: VoiceCheckinIn, db: Session = Depends(get_db)):
+    """供已验证回执的语音服务接入层调用。"""
+    svc.confirm_voice_checkin(db, body.call_id, body.key, body.confirmed_at.astimezone(UTC).replace(tzinfo=None))
+    db.commit()
+    return {"status": "confirmed"}

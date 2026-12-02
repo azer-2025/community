@@ -5,6 +5,7 @@ import itertools
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -14,13 +15,15 @@ from app.db import SessionLocal
 from app.main import app
 from app.models.elders import Elder
 from app.models.houses import Building, House, Resident
+from app.models.notify import NotifyMessage
 from app.models.phone_code import PhoneCode
 from app.models.resident import ResidentBindFail
 from app.models.resident_family import FamilyInvitation
 from app.routers import resident_family
+from app.rules import eldercare as eldercare_rules
 from app.rules import resident as rules
 from app.security import create_resident_token
-from app.services import eldercare
+from app.services import eldercare, notify_providers
 from app.timeutil import utcnow
 
 PHONES = (f"1360000{n:04d}" for n in itertools.count(1))
@@ -401,7 +404,10 @@ def test_family_home_reads_only_current_grants_and_uses_beijing_day(c, ledger, m
     assert c.get(f"{invitations}/{shared}/checkin", headers=family_auth).status_code == 404
 
 
-def test_family_checkin_reminder_requires_opt_in_and_delivers_once_per_beijing_day(c, ledger, monkeypatch):
+@pytest.mark.parametrize("external_channel", ["", "sms", "voice"])
+def test_family_checkin_reminder_requires_opt_in_and_delivers_once_per_beijing_day(
+    c, ledger, monkeypatch, external_channel
+):
     # 北京 23:58，跨到下一天时 UTC 仍为当天。
     now = datetime(2026, 12, 1, 15, 58, tzinfo=UTC).replace(tzinfo=None)
     monkeypatch.setattr(resident_family, "utcnow", lambda: now)
@@ -409,6 +415,27 @@ def test_family_checkin_reminder_requires_opt_in_and_delivers_once_per_beijing_d
     owner = bind(c, ledger).json()
     owner_auth = auth_for(owner)
     family_auth = auth_for(bind(c, ledger, name="孙绑定", phone=ledger["family"]).json())
+    calls = []
+
+    def provider_post(params, http, endpoint):
+        calls.append((params, endpoint))
+        return httpx.Response(
+            200,
+            json={"Code": "OK", "CallId": "checkin-test-call"}
+            if external_channel == "voice"
+            else {"Code": "OK", "BizId": "checkin-test-sms"},
+        )
+
+    monkeypatch.setattr(config, "FAMILY_CHECKIN_REMINDER_CHANNEL", external_channel)
+    monkeypatch.setattr(config, "SMS_PROVIDER", "aliyun")
+    monkeypatch.setattr(config, "ALIYUN_ACCESS_KEY_ID", "example_id")
+    monkeypatch.setattr(config, "ALIYUN_ACCESS_KEY_SECRET", "example_secret")
+    monkeypatch.setattr(config, "SMS_SIGN_NAME", "演示社区")
+    monkeypatch.setattr(config, "SMS_TEMPLATES", "checkin=SMS_CHECKIN")
+    monkeypatch.setattr(config, "SMS_TEST_WHITELIST", ledger["owner"])
+    monkeypatch.setattr(config, "VOICE_CALLED_SHOW", "01000000000")
+    monkeypatch.setattr(config, "CHECKIN_VOICE_START_CODE", "TTS_CHECKIN")
+    monkeypatch.setattr(notify_providers, "_post", provider_post)
     home = "/api/resident/family/checkins"
     invites = "/api/resident/family/invitations"
     with SessionLocal() as db:
@@ -443,6 +470,23 @@ def test_family_checkin_reminder_requires_opt_in_and_delivers_once_per_beijing_d
     assert c.post(send, headers=owner_auth).status_code == 404
     assert c.get(home, headers=family_auth).json()["items"][0]["reminder_status"] == "available"
 
+    second_phone = next(PHONES)
+    with SessionLocal() as db:
+        second_family = Resident(
+            house_id=ledger["houses"][("1", "0101")],
+            name="另一位家属",
+            phone=second_phone,
+            relation="家属",
+            activated=True,
+        )
+        db.add(second_family)
+        db.commit()
+        second_auth = {"Authorization": f"Bearer {create_resident_token(second_family.id, second_family.house_id)}"}
+    second_id = c.post(invites, headers=owner_auth, json={"phone": second_phone, "share_checkin": True}).json()["id"]
+    second_path = f"{invites}/{second_id}"
+    assert c.post(f"{second_path}/accept", headers=second_auth).status_code == 200
+    assert c.patch(f"{second_path}/reminder-permission", headers=owner_auth, json={"allowed": True}).status_code == 200
+
     with SessionLocal() as db:
         elder = db.get(Elder, elder_id)
         elder.away_from = elder.away_to = date(2026, 12, 1)
@@ -461,11 +505,32 @@ def test_family_checkin_reminder_requires_opt_in_and_delivers_once_per_beijing_d
     assert all(r.status_code == 200 for r in responses)
     assert {r.json()["status"] for r in responses} == {"sent", "already_sent"}
     assert c.get(home, headers=family_auth).json()["items"][0]["reminder_status"] == "sent"
+    assert c.get(home, headers=second_auth).json()["items"][0]["reminder_status"] == "unavailable"
+    assert c.post(f"{second_path}/reminder", headers=second_auth).status_code == 429
     assert inbox(family_auth) == []
     messages = inbox(owner_auth)
     assert len(messages) == 1
     assert messages[0]["title"] == "家人提醒您报平安"
     assert messages[0]["link"] == "/s/elder/#checkin"
+    assert len(calls) == bool(external_channel)
+    if external_channel:
+        params, endpoint = calls[0]
+        with SessionLocal() as db:
+            delivery = db.scalar(
+                select(NotifyMessage).where(
+                    NotifyMessage.biz == "checkin",
+                    NotifyMessage.channel == external_channel,
+                    NotifyMessage.target_id == owner["resident"]["id"],
+                )
+            )
+            assert delivery.result == "sent" and delivery.phone == ledger["owner"]
+            assert delivery.provider_msg_id
+        if external_channel == "sms":
+            assert params["Action"] == "SendSms" and params["TemplateCode"] == "SMS_CHECKIN"
+        else:
+            assert endpoint == config.ALIYUN_VOICE_ENDPOINT and params["Action"] == "IvrCall"
+            assert params["MenuKeyMap.1.Key"] == eldercare_rules.VOICE_CHECKIN_KEY
+            assert params["StartCode"] == "TTS_CHECKIN"
 
     assert c.patch(permission, headers=owner_auth, json={"allowed": False}).status_code == 200
     assert c.post(send, headers=family_auth).status_code == 404
@@ -479,6 +544,9 @@ def test_family_checkin_reminder_requires_opt_in_and_delivers_once_per_beijing_d
     assert len(inbox(owner_auth)) == 1
 
     now += timedelta(minutes=3)
+    assert c.get(home, headers=family_auth).json()["items"][0]["reminder_status"] == "unavailable"
+    assert c.post(f"{path}/reminder", headers=family_auth).status_code == 429
+    now += eldercare_rules.MANUAL_FAMILY_REMINDER_COOLDOWN - timedelta(minutes=3)
     assert c.get(home, headers=family_auth).json()["items"][0]["reminder_status"] == "available"
     assert c.post(f"{path}/reminder", headers=family_auth).json() == {"status": "sent"}
     assert c.post("/api/eldercare/checkin", headers=owner_auth).status_code == 200
@@ -486,3 +554,4 @@ def test_family_checkin_reminder_requires_opt_in_and_delivers_once_per_beijing_d
     assert item["reported_today"] and item["reminder_status"] == "unavailable"
     assert c.post(f"{path}/reminder", headers=family_auth).json() == {"status": "already_reported"}
     assert len(inbox(owner_auth)) == 2
+    assert len(calls) == 2 * bool(external_channel)

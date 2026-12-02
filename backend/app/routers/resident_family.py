@@ -15,7 +15,7 @@ from ..deps import current_resident
 from ..models.elders import Elder
 from ..models.houses import Resident
 from ..models.resident_family import FamilyCheckinReminder, FamilyInvitation
-from ..rules.eldercare import MANUAL_FAMILY_REMINDER_CHANNELS
+from ..rules import eldercare as eldercare_rules
 from ..rules.family_care import INVITATION_DAILY_MAX, INVITATION_HOURS, RESIDENCE_CONFLICT
 from ..services import eldercare, family_care, household, notify
 from ..services.resident import masked
@@ -24,6 +24,7 @@ from .resident import CodeIn, phone_ok
 
 INVALID = "邀请已失效，或不属于当前账号"
 REMINDER_UNAVAILABLE = "这位家人暂未允许您提醒报平安"
+REMINDER_COOLDOWN = "刚有家人提醒过，请稍后再试"
 
 
 def private_response(response: Response) -> None:
@@ -118,7 +119,7 @@ def family(me: Resident = Depends(current_resident), db: Session = Depends(get_d
 def checkin_snapshot(elder: Elder, now: datetime) -> tuple[date | None, datetime | None]:
     at = elder.last_checkin_at
     if at is not None and at > now:
-        at = None
+        return None, None
     day = elder.last_checkin or (cn_date(at) if at is not None else None)
     if day is not None and day > cn_date(now):
         day = None
@@ -133,6 +134,12 @@ def reminder_key(phone: str) -> str:
 
 def receiving_reminders(invite: FamilyInvitation, elder: Elder, today: date) -> bool:
     return invite.allow_checkin_reminder and elder.consent_at is not None and not eldercare.away_on(elder, today)
+
+
+def reminder_cooldown(now: datetime):
+    return select(FamilyCheckinReminder.elder_id).where(
+        FamilyCheckinReminder.sent_at > now - eldercare_rules.MANUAL_FAMILY_REMINDER_COOLDOWN
+    )
 
 
 @router.get("/checkins")
@@ -158,6 +165,7 @@ def family_checkins(me: Resident = Depends(current_resident), db: Session = Depe
             )
         )
     )
+    cooling_down = set(db.scalars(reminder_cooldown(now)))
     items = []
     for invite, inviter, elder in rows:
         if not (
@@ -169,7 +177,10 @@ def family_checkins(me: Resident = Depends(current_resident), db: Session = Depe
         day, at = checkin_snapshot(elder, now)
         reminder_status = "unavailable"
         if day != today and receiving_reminders(invite, elder, today):
-            reminder_status = "sent" if elder.id in reminded else "available"
+            if elder.id in reminded:
+                reminder_status = "sent"
+            elif elder.id not in cooling_down:
+                reminder_status = "available"
         items.append(
             {
                 "id": invite.id,
@@ -355,14 +366,14 @@ def remind_checkin(invitation: UUID, me: Resident = Depends(current_resident), d
     if locked.rowcount != 1:
         raise HTTPException(404, REMINDER_UNAVAILABLE)
     invite, inviter = for_invitee(db, invitation, me)
-    # PostgreSQL 锁住同一老人，防止与报平安或再次邀请后的发送同时提交。
-    elder = db.scalar(
-        select(Elder).where(Elder.resident_id == inviter.id, Elder.house_id == inviter.house_id).with_for_update()
-    )
+    # 同一老人下，不同家属也串行校验冷却时间和报平安状态。
+    elder_id = db.scalar(select(Elder.id).where(Elder.resident_id == inviter.id, Elder.house_id == inviter.house_id))
+    elder = eldercare.lock_elder(db, elder_id) if elder_id is not None else None
     now = utcnow()
     today = cn_date(now)
     if (
         elder is None
+        or elder.resident_id != inviter.id
         or family_care.residence_conflict(db, elder, inviter)
         or not receiving_reminders(invite, elder, today)
     ):
@@ -374,17 +385,26 @@ def remind_checkin(invitation: UUID, me: Resident = Depends(current_resident), d
     key = reminder_key(me.phone)
     if db.get(FamilyCheckinReminder, (key, today, elder.id)):
         return {"status": "already_sent"}
-    db.add(FamilyCheckinReminder(sender_key=key, day=today, elder_id=elder.id))
-    notify.send(
-        db,
-        biz="checkin",
+    if db.scalar(reminder_cooldown(now).where(FamilyCheckinReminder.elder_id == elder.id).limit(1)) is not None:
+        raise HTTPException(429, REMINDER_COOLDOWN)
+
+    db.add(FamilyCheckinReminder(sender_key=key, day=today, elder_id=elder.id, sent_at=now))
+    message = dict(
+        biz=eldercare_rules.MANUAL_FAMILY_REMINDER_BIZ,
         title="家人提醒您报平安",
         body=f"{me.name}想知道您今天是否平安，有空时点开报个平安。",
         link="/s/elder/#checkin",
-        channels=MANUAL_FAMILY_REMINDER_CHANNELS,
         resident=inviter,
     )
+    notify.send(db, **message)
     db.commit()
+
+    # 先持久化去重记录和站内信。外部调用超时或提交失败时，重试不会重复扣费或打扰老人。
+    channel = config.FAMILY_CHECKIN_REMINDER_CHANNEL
+    if channel in eldercare_rules.MANUAL_FAMILY_REMINDER_EXTERNAL_CHANNELS:
+        confirm_key = eldercare_rules.VOICE_CHECKIN_KEY if channel == "voice" else ""
+        notify.send(db, channels=(channel,), voice_confirm_key=confirm_key, **message)
+        db.commit()
     return {"status": "sent"}
 
 
@@ -400,5 +420,5 @@ def revoke(invitation: UUID, me: Resident = Depends(current_resident), db: Sessi
     )
     elder_id = db.scalar(select(Elder.id).where(Elder.resident_id == invite.inviter_id))
     if elder_id is not None:
-        family_care.lock_elder(db, elder_id)
+        eldercare.lock_elder(db, elder_id)
     db.commit()

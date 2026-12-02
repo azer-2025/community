@@ -1,7 +1,7 @@
 """AI 银发守护居民端（D-138）：呼救全链路、30 秒升级、家属确认、跌倒、两段式未报平安、外出暂停、家属权限、设备事件。"""
 
 import itertools
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -17,8 +17,8 @@ from app.models.notify import NotifyMessage
 from app.models.tickets import Ticket
 from app.rules import eldercare as rules
 from app.security import create_resident_token
-from app.services import jobs
-from app.timeutil import cn_day_start, utcnow
+from app.services import eldercare, jobs
+from app.timeutil import cn_date, cn_day_start, iso, utcnow
 
 _n = itertools.count()
 SERVICE = {"Authorization": f"Bearer {SERVICE_TOKEN}"}
@@ -244,6 +244,64 @@ def test_checkin_clears_alert(c):
     st = c.post("/api/eldercare/checkin", headers=auth(h["elder"])).json()
     assert st["checked_in_today"] and st["checkin_state"] == "done"
     assert _no_checkin(h["elder_id"])[0].status == "cancelled"
+
+
+def test_checkin_continues_across_device_app_and_voice_receipts(c, monkeypatch):
+    h = make_home()
+    today = date(2026, 12, 2)
+    now = cn_day_start(today) + timedelta(hours=23, minutes=58)
+    monkeypatch.setattr(eldercare, "utcnow", lambda: now)
+    with SessionLocal() as db:
+        db.add(Alert(elder_id=h["elder_id"], kind="no_checkin", status="open", created_at=now - timedelta(minutes=1)))
+        db.add(
+            NotifyMessage(
+                target="resident",
+                target_id=h["elder"].id,
+                phone=h["elder"].phone,
+                biz=rules.MANUAL_FAMILY_REMINDER_BIZ,
+                title="家人提醒您报平安",
+                result="sent",
+                channel="voice",
+                provider="aliyun",
+                provider_msg_id="eldercare-test-call",
+                created_at=now,
+            )
+        )
+        db.commit()
+
+    device_url = "/api/internal/eldercare/devices/events"
+    device = {"device_id": h["device"], "type": "checkin", "at": iso(now)}
+    assert c.post(device_url, headers=SERVICE, json=device).status_code == 200
+    assert c.post(device_url, headers=SERVICE, json=device).status_code == 200
+    now += timedelta(minutes=1)
+    assert c.post("/api/eldercare/checkin", headers=auth(h["elder"])).status_code == 200
+    with SessionLocal() as db:
+        elder = db.get(Elder, h["elder_id"])
+        assert (elder.last_checkin, elder.last_checkin_at, elder.last_checkin_source) == (today, now, "在居民端")
+    assert _no_checkin(h["elder_id"])[0].status == "cancelled"
+    assert [message.title for message in msgs(target_id=h["son"].id)] == ["银发老人报平安了"]
+
+    now += timedelta(minutes=2)
+    voice_url = "/api/internal/eldercare/checkin/voice"
+    receipt = {"call_id": "eldercare-test-call", "key": rules.VOICE_CHECKIN_KEY, "confirmed_at": iso(now)}
+    assert c.post(voice_url, headers=auth(h["son"]), json=receipt).status_code == 401
+    assert c.post(voice_url, headers=SERVICE, json={**receipt, "call_id": "unknown"}).status_code == 404
+    assert c.post(voice_url, headers=SERVICE, json={**receipt, "key": "2"}).status_code == 400
+    assert c.post(voice_url, headers=SERVICE, json=receipt).json() == {"status": "confirmed"}
+    confirmed = now
+    now += timedelta(minutes=1)
+    assert c.post(voice_url, headers=SERVICE, json=receipt).status_code == 200
+    assert c.post(device_url, headers=SERVICE, json=device).status_code == 200
+    now += rules.VOICE_CHECKIN_WINDOW
+    expired = now.replace(tzinfo=UTC).isoformat()
+    assert c.post(voice_url, headers=SERVICE, json={**receipt, "confirmed_at": expired}).status_code == 400
+    with SessionLocal() as db:
+        elder = db.get(Elder, h["elder_id"])
+        assert (elder.last_checkin, elder.last_checkin_at, elder.last_checkin_source) == (
+            cn_date(now),
+            confirmed,
+            "电话按键",
+        )
 
 
 def test_away_pauses_reminders(c):

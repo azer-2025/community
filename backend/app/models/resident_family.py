@@ -46,3 +46,4 @@ class FamilyCheckinReminder(Base):
     sender_key: Mapped[str] = mapped_column(String(64), primary_key=True)
     day: Mapped[date] = mapped_column(primary_key=True)
     elder_id: Mapped[int] = mapped_column(ForeignKey("elder.id", ondelete="CASCADE"), primary_key=True)
+    sent_at: Mapped[datetime | None] = mapped_column(index=True)
