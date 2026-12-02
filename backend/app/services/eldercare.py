@@ -13,13 +13,14 @@ import threading
 from datetime import date, datetime, timedelta
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from ..config import JOBS_ENABLED
 from ..models.alerts import Alert, AlertEvent
 from ..models.elders import Elder, FamilyContact
 from ..models.houses import Resident
+from ..models.notify import NotifyMessage
 from ..models.staff import Staff
 from ..models.tickets import Ticket
 from ..rules import eldercare as rules
@@ -50,6 +51,12 @@ def _channels_text(channels) -> str:
 def elder_of(db: Session, me: Resident) -> Elder | None:
     """我自己的老人档案（我是老人本人）；没有返回 None。"""
     return db.scalar(select(Elder).where(Elder.resident_id == me.id))
+
+
+def lock_elder(db: Session, elder_id: int) -> Elder | None:
+    """锁定并刷新老人记录，SQLite 联调和 PostgreSQL 共用同一写入顺序。"""
+    db.execute(update(Elder).where(Elder.id == elder_id).values(id=Elder.id))
+    return db.get(Elder, elder_id, populate_existing=True)
 
 
 def is_family(elder: Elder, me: Resident) -> bool:
@@ -344,9 +351,27 @@ def escalate_due(db: Session, now: datetime) -> int:
 
 
 def checkin(db: Session, elder: Elder, how: str, now: datetime | None = None) -> Elder:
-    """报平安：今天记为已报；今天已经生成的「未报平安」告警自动解除，告诉家属。"""
-    now = now or utcnow()
+    resident_id = elder.resident_id
+    locked = lock_elder(db, elder.id)
+    if locked is None or locked.consent_at is None or locked.resident_id != resident_id:
+        raise HTTPException(404, "没有找到已启用报平安的老人档案")
+    record_checkin(db, locked, how, now)
+    return locked
+
+
+def record_checkin(db: Session, elder: Elder, how: str, now: datetime | None = None) -> None:
+    """在老人行锁内推进最新确认时间，同一告警的解除和家属通知只处理一次。"""
+    received_at = utcnow()
+    now = now or received_at
+    if now > received_at:
+        raise HTTPException(400, "报平安时间不能晚于当前时间")
     today = cn_date(now)
+    last_day, last_at = elder.last_checkin, elder.last_checkin_at
+    if last_day is not None and today < last_day <= cn_date(received_at):
+        return
+    if last_at is not None and now <= last_at <= received_at and cn_date(last_at) == last_day:
+        return
+
     elder.last_checkin, elder.last_checkin_at, elder.last_checkin_source = today, now, how
     opened = db.scalars(
         select(Alert).where(
@@ -354,6 +379,7 @@ def checkin(db: Session, elder: Elder, how: str, now: datetime | None = None) ->
             Alert.kind == "no_checkin",
             Alert.status.in_(rules.ACTIVE_STATUSES),
             Alert.created_at >= cn_day_start(today),
+            Alert.created_at < cn_day_start(today + timedelta(days=1)),
         )
     ).all()
     for a in opened:
@@ -361,7 +387,41 @@ def checkin(db: Session, elder: Elder, how: str, now: datetime | None = None) ->
         a.events.append(AlertEvent(at=now, text=f"老人{how}报了平安，告警解除"))
         notify_family(db, a, f"{elder.name}报平安了", f"{elder.name}刚刚{how}报了平安，不用担心。", ("app",), ("app",))
     db.flush()
-    return elder
+
+
+def confirm_voice_checkin(db: Session, call_id: str, key: str, at: datetime) -> None:
+    """收到语音服务按键确认，只使用原外呼记录绑定的居民身份。"""
+    if key != rules.VOICE_CHECKIN_KEY:
+        raise HTTPException(400, "报平安请按确认键")
+    call = db.scalar(
+        select(NotifyMessage).where(
+            NotifyMessage.biz == rules.MANUAL_FAMILY_REMINDER_BIZ,
+            NotifyMessage.channel == "voice",
+            NotifyMessage.target == "resident",
+            NotifyMessage.provider == "aliyun",
+            NotifyMessage.result == "sent",
+            NotifyMessage.provider_msg_id == call_id,
+        )
+    )
+    if call is None:
+        raise HTTPException(404, "没有这条报平安外呼记录")
+    started = call.created_at.replace(microsecond=0)
+    if not started <= at <= min(utcnow(), started + rules.VOICE_CHECKIN_WINDOW):
+        raise HTTPException(400, "外呼按键时间不在有效确认范围内")
+    elder_id = db.scalar(select(Elder.id).where(Elder.resident_id == call.target_id))
+    elder = lock_elder(db, elder_id) if elder_id is not None else None
+    resident = db.get(Resident, call.target_id, populate_existing=True) if call.target_id is not None else None
+    if not (
+        elder
+        and resident
+        and resident.activated
+        and resident.phone == call.phone
+        and elder.consent_at is not None
+        and elder.resident_id == resident.id
+        and elder.house_id == resident.house_id
+    ):
+        raise HTTPException(404, "外呼对应的老人住户已失效")
+    record_checkin(db, elder, "电话按键", at)
 
 
 def set_away(db: Session, elder: Elder, start: date, end: date, note: str, who: str, today: date) -> Elder:
@@ -452,15 +512,21 @@ def device_event(
     if not elder:
         raise HTTPException(404, f"设备 {device_id} 没有绑定老人")
     now = at or utcnow()
-    elder.device_seen_at = now
-    if battery is not None:
-        elder.device_battery = battery
+    if kind == "checkin":
+        elder = lock_elder(db, elder.id)
+        if elder is None or elder.device_id != device_id:
+            raise HTTPException(404, f"设备 {device_id} 没有绑定老人")
+        if elder.consent_at is None:
+            raise HTTPException(403, "还没签银发守护授权书，无法报平安")
+        record_checkin(db, elder, "按设备", now)
+    if elder.device_seen_at is None or now >= elder.device_seen_at:
+        elder.device_seen_at = now
+        if battery is not None:
+            elder.device_battery = battery
     alert = None
     if kind == "sos":
         alert = trigger(db, elder, "sos", "device", now)
     elif kind == "fall":
         alert = trigger(db, elder, "fall", "radar", now)
-    elif kind == "checkin":
-        checkin(db, elder, "按设备", now)
     db.flush()
     return elder, alert

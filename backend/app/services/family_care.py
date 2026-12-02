@@ -16,7 +16,7 @@ from ..models.resident_family import FamilyInvitation
 from ..models.staff import Staff
 from ..models.tickets import TicketEvent
 from ..rules import family_care as rules
-from ..timeutil import cn_date, iso, utcnow
+from ..timeutil import cn_date, cn_today, iso, utcnow
 from . import eldercare, household, notify
 from .staff import log_operation
 from .tickets import create_ticket
@@ -167,12 +167,6 @@ def _subject(elder: Elder | None) -> bool:
     )
 
 
-def lock_elder(db: Session, elder_id: int) -> Elder | None:
-    """PG 锁该老人行。SQLite 也通过写入获取锁，覆盖并发建单、撤权和回执重试。"""
-    db.execute(update(Elder).where(Elder.id == elder_id).values(id=Elder.id))
-    return db.get(Elder, elder_id, populate_existing=True)
-
-
 def residence_conflict(db: Session, elder: Elder, resident: Resident) -> bool:
     if elder.house_id != resident.house_id:
         return True
@@ -199,7 +193,7 @@ def own_elder(db: Session, me: Resident, *, writing: bool = False) -> Elder:
         require_demo(me)
     elder = eldercare.elder_of(db, me)
     if elder is not None and writing:
-        elder = lock_elder(db, elder.id)
+        elder = eldercare.lock_elder(db, elder.id)
     if elder and residence_conflict(db, elder, me):
         raise HTTPException(409, rules.RESIDENCE_CONFLICT)
     if not _subject(elder) or elder.resident_id != me.id:
@@ -261,7 +255,7 @@ def _write_access(db: Session, elder_id: int, actor: Resident | Staff, kind: str
 
 
 def _checkin_out(elder: Elder, now: datetime) -> dict:
-    today = cn_date(now)
+    today = cn_today(now)
     at, day = elder.last_checkin_at, elder.last_checkin
     if at is not None and (cn_date(at) != day or at > now) or day is not None and day > today:
         state, at = "stale", None
@@ -284,9 +278,8 @@ def checkin(db: Session, me: Resident) -> dict:
     elder = own_elder(db, me, writing=True)
     _require_home(db, me, writing=True)
     now = utcnow()
-    if _checkin_out(elder, now)["state"] != "reported":
-        source = "在家庭守护演练中" if elder.house.building_id in DEMO_BUILDINGS else "在家庭守护中"
-        eldercare.checkin(db, elder, source, now)
+    source = "在家庭守护演练中" if elder.house.building_id in DEMO_BUILDINGS else "在家庭守护中"
+    eldercare.record_checkin(db, elder, source, now)
     return _checkin_out(elder, now)
 
 
@@ -473,7 +466,7 @@ def _visit_grant(db: Session, elder: Elder | None, me: Resident) -> CareGrant:
 
 def submit_visit(db: Session, me: Resident, elder_id: int, key: str, explanation: str) -> dict:
     _require_home(db, me)
-    elder = lock_elder(db, elder_id)
+    elder = eldercare.lock_elder(db, elder_id)
     grant = _visit_grant(db, elder, me)
     stored_key = f"{elder_id}:{key}"
     existing = db.scalar(
@@ -603,7 +596,7 @@ def transition(
     db: Session, staff: Staff, visit_id: int, state: str, outcome: str, handoff: str, reported_at: datetime | None
 ) -> dict:
     visit = _duty_visit(db, staff, visit_id)
-    lock_elder(db, visit.elder_id)
+    eldercare.lock_elder(db, visit.elder_id)
     visit = _duty_visit(db, staff, visit_id)
     ticket = visit.ticket
     db.refresh(ticket)

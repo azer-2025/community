@@ -20,6 +20,7 @@ from app.models.tickets import Ticket
 from app.rules.family_care import DEMO_STAFF, DEMO_TICKET_SOURCE
 from app.security import create_resident_token, create_token
 from app.seed.family_care import seed
+from app.services import eldercare, family_care
 from app.timeutil import cn_date, iso, utcnow
 
 BASE = "/api/family-care"
@@ -96,7 +97,7 @@ def advance(client, headers, visit_id, state, **detail):
     return client.patch(f"{BASE}/duty/visits/{visit_id}", headers=headers["duty"], json={"state": state, **detail})
 
 
-def test_status_states_independent_grants_and_audit(care):
+def test_status_states_independent_grants_and_audit(care, monkeypatch):
     client, db_factory, headers = care
     mine = get(client, headers, "/home", OWNER).json()
     assert mine["me"]["checkin"]["state"] == "empty"
@@ -121,10 +122,15 @@ def test_status_states_independent_grants_and_audit(care):
         db.commit()
     assert get(client, headers, f"/home?focus={OWNER}", FAMILY).json()["checkin"]["state"] == "stale"
 
+    now = utcnow()
+    monkeypatch.setattr(family_care, "utcnow", lambda: now)
+    monkeypatch.setattr(eldercare, "utcnow", lambda: now)
     first = client.post(f"{BASE}/checkin", headers=headers[OWNER]).json()
+    now += timedelta(seconds=1)
     repeated = client.post(f"{BASE}/checkin", headers=headers[OWNER]).json()
     assert first["state"] == "reported"
-    assert first["confirmed_at"] == repeated["confirmed_at"]
+    assert repeated["confirmed_at"] == iso(now)
+    assert first["confirmed_at"] != repeated["confirmed_at"]
     assert get(client, headers, f"/home?focus={OWNER}", FAMILY).json()["checkin"]["source"] == "在家庭守护演练中"
 
     assert grant(client, headers, {"view_checkin": False, "request_visit": True}).status_code == 200

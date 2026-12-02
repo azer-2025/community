@@ -18,9 +18,9 @@ def cn_iso(value: datetime | None) -> str | None:
     return value.replace(tzinfo=UTC).astimezone(CN).isoformat(timespec="seconds") if value else None
 
 
-def cn_today() -> date:
-    """北京时间的今天。"""
-    return datetime.now(CN).date()
+def cn_today(now: datetime | None = None) -> date:
+    """北京时间的今天，可复用同一请求采样的 UTC 时间。"""
+    return datetime.now(CN).date() if now is None else cn_date(now)
 
 
 def cn_date(value: datetime) -> date:

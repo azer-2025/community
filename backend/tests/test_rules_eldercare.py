@@ -63,3 +63,13 @@ def test_away_and_device():
     sec = DOC.section("未报平安")
     assert int(re.search(r"一次最长 (\d+) 天", sec).group(1)) == rules.AWAY_MAX_DAYS
     assert duration(re.search(r"设备 (\d+\s*分钟)没有心跳算离线", sec).group(1)) == rules.DEVICE_OFFLINE_AFTER
+
+
+def test_manual_checkin_reminder_rules():
+    sec = DOC.section("未报平安")
+    assert duration(re.search(r"所有家属须等 (\d+\s*分钟)", sec).group(1)) == rules.MANUAL_FAMILY_REMINDER_COOLDOWN
+    assert (
+        _channels(re.search(r"外部渠道（(.+)二选一）", sec).group(1)) == rules.MANUAL_FAMILY_REMINDER_EXTERNAL_CHANNELS
+    )
+    assert re.search(r"接到交互外呼后按 `([^`]+)`", sec).group(1) == rules.VOICE_CHECKIN_KEY
+    assert duration(re.search(r"外呼发起后 (\d+\s*分钟)", sec).group(1)) == rules.VOICE_CHECKIN_WINDOW

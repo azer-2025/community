@@ -54,6 +54,16 @@ def voice_enabled() -> bool:
     return enabled() and bool(config.VOICE_TTS_CODE and config.VOICE_CALLED_SHOW)
 
 
+def checkin_voice_enabled() -> bool:
+    return bool(
+        config.SMS_PROVIDER == "aliyun"
+        and config.ALIYUN_ACCESS_KEY_ID
+        and config.ALIYUN_ACCESS_KEY_SECRET
+        and config.VOICE_CALLED_SHOW
+        and config.CHECKIN_VOICE_START_CODE
+    )
+
+
 def _percent(value: str) -> str:
     """RFC 3986：除 A-Z a-z 0-9 - _ . ~ 之外全部转义，空格是 %20 不是 +。"""
     return quote(str(value), safe="~")
@@ -84,22 +94,22 @@ def _params(action: str, business: dict[str, str]) -> dict[str, str]:
     return params
 
 
-def _post(params: dict[str, str], http: httpx.Client | None) -> httpx.Response:
+def _post(params: dict[str, str], http: httpx.Client | None, endpoint: str) -> httpx.Response:
     """发一次请求；只有「肯定没发出去」的连不上重试一次。"""
     for attempt in range(CONNECT_RETRY + 1):
         try:
             if http is None:
-                return httpx.post(config.ALIYUN_SMS_ENDPOINT, data=params, timeout=TIMEOUT)
-            return http.post(config.ALIYUN_SMS_ENDPOINT, data=params, timeout=TIMEOUT)
+                return httpx.post(endpoint, data=params, timeout=TIMEOUT)
+            return http.post(endpoint, data=params, timeout=TIMEOUT)
         except (httpx.ConnectError, httpx.ConnectTimeout):
             if attempt == CONNECT_RETRY:
                 raise
     raise AssertionError("unreachable")  # pragma: no cover
 
 
-def _call(action: str, business: dict[str, str], http: httpx.Client | None = None) -> Outcome:
+def _call(action: str, business: dict[str, str], http: httpx.Client | None, *, endpoint: str = "") -> Outcome:
     """服务商返回的业务错误（钥匙、签名、模板、号码、欠费、限流）转成 Outcome，不抛异常。"""
-    response = _post(_params(action, business), http)
+    response = _post(_params(action, business), http, endpoint or config.ALIYUN_SMS_ENDPOINT)
     try:
         body = response.json()
     except ValueError:
@@ -131,3 +141,14 @@ def call_voice(phone: str, tts_code: str, params: dict[str, str], http: httpx.Cl
         "TtsParam": json.dumps(params, ensure_ascii=False),
     }
     return _call("SingleCallByTts", business, http)
+
+
+def call_checkin_voice(phone: str, key: str, http: httpx.Client | None) -> Outcome:
+    """交互外呼。开场音用已审核且无需变量的模板或音频，按键回执按 CallId 关联。"""
+    business = {
+        "CalledNumber": phone,
+        "CalledShowNumber": config.VOICE_CALLED_SHOW,
+        "StartCode": config.CHECKIN_VOICE_START_CODE,
+        "MenuKeyMap.1.Key": key,
+    }
+    return _call("IvrCall", business, http, endpoint=config.ALIYUN_VOICE_ENDPOINT)

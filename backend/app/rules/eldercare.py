@@ -31,8 +31,12 @@ CHECKIN_FAMILY_AFTER = timedelta(minutes=30)
 CHECKIN_ESCALATE_AFTER = timedelta(minutes=30)
 CHECKIN_REMIND_CHANNELS = ("app", "voice")
 CHECKIN_FAMILY_CHANNELS = ("app", "sms")
-# 家属主动发送的提醒只进站内消息，与定时提醒和告警分开。
-MANUAL_FAMILY_REMINDER_CHANNELS = ("app",)
+# 家属主动提醒按家属北京时间每日去重，按老人跨家属限频。
+MANUAL_FAMILY_REMINDER_BIZ = "checkin"
+MANUAL_FAMILY_REMINDER_COOLDOWN = timedelta(minutes=30)
+MANUAL_FAMILY_REMINDER_EXTERNAL_CHANNELS = ("sms", "voice")
+VOICE_CHECKIN_KEY = "1"
+VOICE_CHECKIN_WINDOW = timedelta(minutes=10)
 
 # 外出暂停报平安：一次最长多少天
 AWAY_MAX_DAYS = 60
