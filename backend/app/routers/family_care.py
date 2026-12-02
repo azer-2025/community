@@ -1,13 +1,14 @@
-"""家庭守护居民端和演练值班端。"""
+"""家庭守护居民端、值班端和试点管理。"""
 
 from datetime import UTC
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from pydantic import AwareDatetime, BaseModel, Field
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from pydantic import AwareDatetime, BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
+from .. import config
 from ..db import get_db
 from ..deps import current_resident, require
 from ..models.houses import Resident
@@ -15,16 +16,42 @@ from ..models.staff import Staff
 from ..rules import family_care as rules
 from ..services import family_care as svc
 
-DEV_ONLY = True
-
 
 def private_response(response: Response) -> None:
     response.headers["Cache-Control"] = "private, no-store"
     response.headers["Vary"] = "Authorization"
 
 
-router = APIRouter(prefix="/api/family-care", tags=["家庭守护演练"], dependencies=[Depends(private_response)])
+router = APIRouter(prefix="/api/family-care", tags=["家庭守护"], dependencies=[Depends(private_response)])
 duty_role = require("duty")
+admin_role = require()
+
+
+class PilotIn(BaseModel):
+    enabled: bool
+    building_id: int | None = Field(default=None, gt=0)
+    community: str | None = Field(default=None, max_length=80)
+    service_hours: str | None = Field(default=None, min_length=1, max_length=80)
+    duty_phone: str | None = Field(default=None, pattern=r"^\+?[0-9][0-9 ()-]{4,22}[0-9]$")
+    duty_staff_id: int | None = Field(default=None, gt=0)
+
+    @field_validator("service_hours", mode="before")
+    @classmethod
+    def strip_hours(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
+@router.patch("/pilot")
+def configure_pilot(body: PilotIn, request: Request, admin: Staff = Depends(admin_role), db: Session = Depends(get_db)):
+    if body.building_id is None and body.community is None:
+        raise HTTPException(400, "请指定楼栋或当前小区")
+    if body.community is not None and body.community != config.OPERATOR_COMMUNITY:
+        raise HTTPException(404, "没有找到该小区")
+    items = svc.configure_pilot(
+        db, request, admin, body.building_id, body.enabled, body.service_hours, body.duty_phone, body.duty_staff_id
+    )
+    db.commit()
+    return {"community": config.OPERATOR_COMMUNITY, "items": items}
 
 
 class GrantIn(BaseModel):

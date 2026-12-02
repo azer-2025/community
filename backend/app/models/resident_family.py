@@ -6,6 +6,7 @@ from sqlalchemy import ForeignKey, Index, String, false, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ..db import Base
+from ..timeutil import utcnow
 
 
 class FamilyInvitation(Base):
@@ -19,17 +20,21 @@ class FamilyInvitation(Base):
             sqlite_where=text("revoked_at IS NULL"),
             postgresql_where=text("revoked_at IS NULL"),
         ),
+        Index("ix_resident_family_inviter_created", "inviter_phone", "created_at"),
     )
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
     inviter_id: Mapped[int] = mapped_column(ForeignKey("resident.id", ondelete="CASCADE"))
     inviter_phone: Mapped[str] = mapped_column(String(20))
     inviter_house: Mapped[int]
+    inviter_group: Mapped[str] = mapped_column(String(10))
     invitee_phone: Mapped[str] = mapped_column(String(20))
     member_id: Mapped[int | None] = mapped_column(ForeignKey("resident.id", ondelete="CASCADE"), index=True)
     member_house: Mapped[int | None]
+    member_group: Mapped[str | None] = mapped_column(String(10))
     share_checkin: Mapped[bool]
     allow_checkin_reminder: Mapped[bool] = mapped_column(default=False, server_default=false())
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
     expires_at: Mapped[datetime]
     revoked_at: Mapped[datetime | None]
 

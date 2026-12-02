@@ -36,17 +36,19 @@ CODES: dict[int, tuple[str, str, str]] = {
 # 按业务另给的码（状态码 → 能用的码）
 EXTRA_CODES: dict[str, tuple[int, str, str]] = {
     "not_bound": (403, "居民还没绑定房屋，要先去绑定", "请先绑定房屋"),
+    "pilot_not_open": (403, "家庭守护或家庭私档在当前楼栋未开放", "本楼栋暂未开放家庭守护试点"),
 }
 
 
 class Fail(HTTPException):
     """要单独区分错误码时用：raise Fail(403, "请先绑定房屋", code="not_bound")。"""
 
-    def __init__(self, status_code: int, message: str, *, code: str) -> None:
+    def __init__(self, status_code: int, message: str, *, code: str, details: dict[str, Any] | None = None) -> None:
         if code not in EXTRA_CODES or EXTRA_CODES[code][0] != status_code:
             raise ValueError(f"错误码 {code} 不能配状态码 {status_code}，见 errors.EXTRA_CODES")
         super().__init__(status_code, message)
         self.code = code
+        self.details = details
 
 
 def code_of(status: int) -> str:
@@ -111,6 +113,8 @@ def install(app: FastAPI) -> None:
     @app.exception_handler(StarletteHTTPException)
     async def http_error(_: Request, exc: StarletteHTTPException) -> JSONResponse:
         payload = body(exc.status_code, exc.detail, getattr(exc, "code", ""))
+        if isinstance(exc, Fail) and exc.details is not None:
+            payload["detail"] = exc.details
         return JSONResponse(payload, status_code=exc.status_code, headers=getattr(exc, "headers", None))
 
     @app.exception_handler(RequestValidationError)

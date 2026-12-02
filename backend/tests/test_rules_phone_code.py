@@ -26,3 +26,12 @@ def test_send_and_check():
     assert number(table["重新获取间隔"], "秒") == rules.RESEND_SECONDS
     assert number(table["每天最多获取"], "次") == rules.DAILY_MAX
     assert number(table["最多输错"], "次") == rules.WRONG_MAX
+
+
+def test_resident_sms_template():
+    from pathlib import Path
+
+    text = (Path(__file__).resolve().parents[2] / "docs" / "rules" / "phone_code.md").read_text(encoding="utf-8")
+    row = next(line for line in text.splitlines() if "RESIDENT_CODE_SMS_TEMPLATE" in line)
+    assert set(re.findall(r"`(resident_\w+)`", row)) == rules.RESIDENT_SMS_PURPOSES
+    assert f"模板变量名为 `{rules.RESIDENT_SMS_CODE_PARAM}`" in row

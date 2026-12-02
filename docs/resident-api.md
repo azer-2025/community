@@ -27,7 +27,7 @@
 }
 ```
 
-- `code` 给程序判断用；`message` 是给居民看的一句中文，页面直接显示，不另外翻译；`detail` 和以前一样（字符串，或字段校验错误的列表），只为兼容老代码。
+- `code` 给程序判断用，`message` 是页面直接显示的中文提示。`detail` 通常是字符串或字段校验错误列表，`pilot_not_open` 携带楼栋的服务时段与值班电话。
 - 中台接口照常 `raise HTTPException(状态码, "中文提示")`，由 `backend/app/errors.py` 统一包成上面的样子；字段校验没过（422）的提示由它翻成中文（如「缺少 phone」「description 太长了，最多 200 个字」）。没写提示的用下表的默认提示。
 
 | 状态码 | 错误码 | 什么时候用 | 默认提示 |
@@ -51,6 +51,7 @@
 | 错误码 | 状态码 | 什么时候用 | 默认提示 |
 |---|---|---|---|
 | not_bound | 403 | 居民还没绑定房屋，要先去绑定 | 请先绑定房屋 |
+| pilot_not_open | 403 | 家庭守护或家庭私档在当前楼栋未开放 | 本楼栋暂未开放家庭守护试点 |
 
 居民端怎么处理（`web/resident/src/api/client.ts` 的 `ApiError` 带 `status`、`code`、`message`）：
 
@@ -147,7 +148,7 @@
 | 物业缴费（居民端接口在 `/api/bills/mine` 下，同前缀的其余接口是后台财务用的） | `/api/bills` | A | `backend/app/routers/bills.py` |
 | AI 家庭安防 | `/api/security` | A | `backend/app/routers/security_home.py` |
 | 银发守护（D-138） | `/api/eldercare` | A | `backend/app/routers/eldercare.py` |
-| 家庭守护演练（W11–W12） | `/api/family-care` | A／B | `backend/app/routers/family_care.py`，只在配置了演练的开发环境开放 |
+| 家庭守护试点与演练 | `/api/family-care` | A／B | `backend/app/routers/family_care.py`，按当前楼栋及居民授权开放 |
 | 老人陪伴（D-134） | `/api/companion` | A | `backend/app/routers/companion.py` |
 | 心理陪伴（D-134） | `/api/mind` | A | `backend/app/routers/mind.py` |
 | 法律咨询（D-134） | `/api/legal` | A | `backend/app/routers/legal.py` |
@@ -316,11 +317,18 @@
 
 - `GET /api/resident/family` 返回当前居民的有效关系及发出的待确认邀请。
 - 家属首页通过 `GET /api/resident/family/checkins` 读取当前仍有效且已获授权的报平安摘要。按北京时间判定今天。旧记录只有日期时，只返回日期。
-- `POST /api/resident/family/invitations` 接收受邀者的 `phone` 和可选的 `share_checkin`。发起人手动转发邀请链接，受邀人须在 7 天内使用登记的手机号登录并确认。
-- 受邀人通过 `GET /api/resident/family/invitations/{invitation}` 查看邀请，使用同一路径的 `/accept` POST 确认。确认后可通过 `/checkin` GET 读取发起人主动共享的最近一次报平安时间。
+- `POST /api/resident/family/invite` 与原有 `POST /api/resident/family/invitations` 接收受邀者的 `phone` 和可选的 `share_checkin`。发起人手动转发邀请链接，受邀人须在 48 小时内以登记手机号登录并确认。每个邀请者手机号按北京时间每天最多生成 10 份，重复发送同一有效配置复用原邀请。
+- 受邀人通过 `GET /api/resident/family/invitations/{invitation}` 查看邀请，使用同一路径的 `/accept` POST 确认。确认只能成功一次，重复接受返回 `404 not_found`。确认后可通过 `/checkin` GET 读取发起人主动共享的最近一次报平安时间。
 - 在邀请详情路径发送 DELETE 可以撤回或解除。已确认的关系可由任一方解除，旧链接立即失效。住户身份以当前台账为准。
 - 报平安共享开启后，老人本人可通过 `PATCH /api/resident/family/invitations/{invitation}/reminder-permission` 单独设置 `allowed`。提醒权限默认关闭。
 - 获授权的家属通过 `POST /api/resident/family/invitations/{invitation}/reminder` 发送站内提醒。同一位家属对同一位老人，按北京时间每天最多一条。当天已经报平安时返回 `already_reported`，重复提交返回 `already_sent`，均不新增消息。授权关闭、关系解除或老人暂停提醒时返回 404。
+
+### 居民会话与家庭守护试点
+
+- `POST /api/resident/auth/phone-code`、`POST /api/resident/auth/login-code`、`POST /api/resident/auth/login` 和 `GET /api/resident/auth/me` 分别兼容原有无 `/auth` 前缀的地址。`POST /api/resident/auth/renew` 凭有效居民令牌续期，返回与登录相同的 `token`、`expires_at`、`resident`。迁出、绑定状态失效或令牌过期返回 401。
+- `GET /api/family-care/home` 保留 `me`、`guarded`、`checkin`、`visits`，增加 `pilot_enabled`（布尔值）、`service_hours`（字符串）、`duty_phone`（字符串）。非试点楼栋返回 `403 pilot_not_open`，同三项放在 `detail`。本楼栋开关不影响居民登录、绑定和其他社区服务。
+- `PATCH /api/family-care/pilot` 只接受管理员令牌。请求填写 `building_id` 或当前部署的 `community`、`enabled`，首次配置另需 `service_hours`、`duty_phone` 和 `duty_staff_id`。返回 `community` 和按楼栋列出的 `items`；每项包含 `building_id`、`duty_staff_id` 和上述三个楼栋字段。
+- 开关关闭后拒绝新增照护授权与核实申请。在途核实单仍由原承办值班员处置，已失去居民授权的一方无法从列表、详情或后续通知读取该单。
 
 ### `GET /api/resident/meta`
 
@@ -394,7 +402,7 @@
 ```
 
 - 验证码用途是「居民绑定房屋」（`docs/rules/phone_code.md`）。60 秒内重发返回 `429 too_many_requests`「验证码已经发过了，N 秒后可以重新获取」；这个手机号最近 1 小时核对没通过满 5 次，也返回 429（`docs/rules/resident.md`）。
-- 测试环境（`DEV_MODE=1`）短信通道接好前不发短信，成功时多一个 `dev_code`，页面显示出来（D-114）；正式环境没开通短信时返回 `503 unavailable`。
+- 开发环境（`DEV_MODE=1`）返回 `dev_code` 而不发验证码短信。正式环境使用已报备的 `RESIDENT_CODE_SMS_TEMPLATE`，未配置时返回 `503 unavailable`，发送失败时返回 `502 upstream_error`。
 
 ### `GET /api/resident/houses/options`
 

@@ -29,3 +29,13 @@ VISIT_OUTCOMES = {
 DEMO_WAIT_WARNING = timedelta(minutes=10)
 NOTE_MAX = 120
 PAGE_SIZE = 20
+PILOT_DEFAULT_ENABLED = False
+PILOT_SERVICE_HOURS = "暂未公布"
+PILOT_DUTY_PHONE = ""  # 真实值班电话由管理员配置，未配置时不返回示例号码。
+PILOT_NOT_OPEN = "pilot_not_open"
+PILOT_CLOSED_MESSAGE = "本楼栋暂未开放家庭守护试点"
+PILOT_VISIT_TITLE = "家庭守护 · 上门核实"
+PILOT_OPERATION = "family_care_pilot"
+INVITATION_HOURS = 48
+INVITATION_DAILY_MAX = 10
+RESIDENCE_CONFLICT = "老人档案与当前住址不一致或登记了多个住址，请联系物业核对"

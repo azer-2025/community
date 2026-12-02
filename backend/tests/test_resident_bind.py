@@ -291,7 +291,7 @@ def test_family_sharing_requires_target_confirmation_and_revokes_old_links(c, le
     assert c.get(path, headers=family_auth).json()["state"] == "pending"
     assert c.get(f"{path}/checkin", headers=family_auth).status_code == 404
     assert c.post(f"{path}/accept", headers=family_auth).json()["state"] == "active"
-    assert c.post(f"{path}/accept", headers=family_auth).json()["state"] == "active"
+    assert c.post(f"{path}/accept", headers=family_auth).status_code == 404
     r = c.get(f"{path}/checkin", headers=family_auth)
     assert r.status_code == 200 and r.json()["last_checkin_at"]
     assert set(r.json()) == {"name", "last_checkin_at"}
