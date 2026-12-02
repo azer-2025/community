@@ -592,6 +592,7 @@ def submit_visit(db: Session, me: Resident, elder_id: int, key: str, explanation
     _require_home(db, elder.resident, writing=True)
     visit = db.scalar(select(CareVisit).where(CareVisit.elder_id == elder_id, CareVisit.outcome == ""))
     merged = visit is not None
+    now = utcnow()
     if visit is None:
         staff = _receiver(db, elder.house.building_id)
         if staff is None:
@@ -607,21 +608,27 @@ def submit_visit(db: Session, me: Resident, elder_id: int, key: str, explanation
             description="",
             source=rules.DEMO_TICKET_SOURCE,
             actor="家庭守护演练" if demo else "家庭守护",
+            at=now,
             number=f"FC{token_hex(8).upper()}",
         )
         visit = CareVisit(elder_id=elder_id, ticket=ticket, staff_id=staff.id)
         db.add(visit)
-        db.flush()
-        notify.send(db, biz="family_care", title="有上门核实待接单", staff=staff, link="/alerts")
+    else:
+        visit.ticket.events.append(TicketEvent(at=now, actor="家庭守护", action=rules.VISIT_SUPPLEMENT_EVENT))
     db.add(
         CareSubmission(
-            visit_id=visit.id,
+            visit=visit,
             family_id=me.id,
             grant_version=grant.visit_version,
             request_key=stored_key,
             explanation=explanation.strip(),
+            submitted_at=now,
         )
     )
+    if not merged:
+        # 工单、请求键和站内信同一事务提交。合单与重试无需再次派发。
+        db.flush()
+        notify.send(db, biz="family_care", title="有上门核实待接单", staff=staff, link="/alerts")
     return {"visit": _visit_out(visit), "merged": merged}
 
 
@@ -692,7 +699,19 @@ def _participants(db: Session, visit: CareVisit):
             yield family
 
 
-def duty_detail(db: Session, staff: Staff, visit_id: int) -> dict:
+def _visit_note_page(db: Session, visit_id: int, before: int | None) -> dict:
+    query = select(CareSubmission).where(CareSubmission.visit_id == visit_id, CareSubmission.explanation != "")
+    if before is not None:
+        query = query.where(CareSubmission.id < before)
+    rows = db.scalars(query.order_by(CareSubmission.id.desc()).limit(rules.PAGE_SIZE + 1)).all()
+    page = rows[: rules.PAGE_SIZE]
+    return {
+        "items": [{"id": row.id, "at": iso(row.submitted_at), "text": row.explanation} for row in reversed(page)],
+        "next": page[-1].id if len(rows) > rules.PAGE_SIZE else None,
+    }
+
+
+def duty_detail(db: Session, staff: Staff, visit_id: int, before_note: int | None = None) -> dict:
     visit = _duty_visit(db, staff, visit_id)
     _write_access(db, visit.elder_id, staff, "duty_read", visit.ticket.no)
     return {
@@ -700,7 +719,10 @@ def duty_detail(db: Session, staff: Staff, visit_id: int) -> dict:
         "house": visit.ticket.house.label,
         "elder": visit.elder.name,
         "callback": next((p.phone for p in _participants(db, visit)), ""),
-        "explanations": list(dict.fromkeys(row.explanation for row in _submissions(db, visit) if row.explanation))[:5],
+        "explanations": list(dict.fromkeys(row.explanation for row in _submissions(db, visit) if row.explanation))[
+            : rules.VISIT_NOTE_PREVIEW_LIMIT
+        ],
+        "explanation_timeline": _visit_note_page(db, visit.id, before_note),
         "handoff": visit.handoff,
     }
 

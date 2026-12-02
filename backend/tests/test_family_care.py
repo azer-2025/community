@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from random import Random
+from threading import Barrier
 from uuid import uuid4
 
 import pytest
@@ -17,6 +18,7 @@ from app.models.houses import Resident
 from app.models.notify import NotifyMessage
 from app.models.staff import Staff
 from app.models.tickets import Ticket
+from app.rules import family_care as rules
 from app.rules.family_care import DEMO_STAFF, DEMO_TICKET_SOURCE
 from app.security import create_resident_token, create_token
 from app.seed.family_care import seed
@@ -85,11 +87,11 @@ def grant(client, headers, scope, who=FAMILY, changed_by=OWNER):
     return client.patch(f"{BASE}/grants/{who}", headers=headers[changed_by], json=scope)
 
 
-def submit(client, headers, who=FAMILY, key=None, elder=OWNER):
+def submit(client, headers, who=FAMILY, key=None, elder=OWNER, explanation=EXPLANATION):
     return client.post(
         f"{BASE}/elders/{elder}/visits",
         headers=headers[who],
-        json={"request_key": str(key or uuid4()), "explanation": EXPLANATION},
+        json={"request_key": str(key or uuid4()), "explanation": explanation},
     )
 
 
@@ -210,15 +212,40 @@ def test_concurrent_submit_merges_revoke_stops_access_and_notice(care):
     client, db_factory, headers = care
     for who in (FAMILY, SECOND_FAMILY):
         assert grant(client, headers, {"request_visit": True, "view_checkin": True}, who=who).status_code == 200
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        first, second = list(pool.map(lambda who: submit(client, headers, who=who).json(), (FAMILY, SECOND_FAMILY)))
-    assert first["visit"]["id"] == second["visit"]["id"]
-    assert sorted((first["merged"], second["merged"])) == [False, True]
-    visit_id = first["visit"]["id"]
+    key = uuid4()
+    notes = {FAMILY: "电话没接，麻烦核实", SECOND_FAMILY: "按门铃也没有回应"}
+    gate = Barrier(4)
+
+    def concurrent_request(who):
+        gate.wait(timeout=10)
+        return submit(client, headers, who=who, key=key, explanation=notes[who])
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        responses = list(pool.map(concurrent_request, (FAMILY, SECOND_FAMILY, FAMILY, SECOND_FAMILY)))
+    assert all(response.status_code == 200 for response in responses)
+    results = [response.json() for response in responses]
+    visit = results[0]["visit"]
+    assert all(result["visit"] == visit for result in results)
+    assert sorted(result["merged"] for result in results) == [False, True, True, True]
+    visit_id = visit["id"]
+    assert submit(client, headers, key=key, explanation="断网后修改了文字").json() == {"visit": visit, "merged": True}
+
+    duty = get(client, headers, f"/duty/visits/{visit_id}", "duty").json()
+    timeline = duty["explanation_timeline"]
+    assert timeline["next"] is None
+    assert {item["text"] for item in timeline["items"]} == set(notes.values())
+    assert all(item["at"] and item["at"].endswith("Z") for item in timeline["items"])
+    assert get(client, headers, f"/duty/visits/{visit_id}", "outside").status_code == 404
+    for who in notes:
+        assert get(client, headers, f"/visits/{visit_id}", who).json() == visit
     with db_factory() as db:
         assert db.scalar(select(func.count()).select_from(Ticket)) == 1
         assert db.scalar(select(func.count()).select_from(CareSubmission)) == 2
-        assert db.scalar(select(func.count()).select_from(NotifyMessage)) == 1
+        notice = db.scalars(select(NotifyMessage)).one()
+        assert notice.target == "staff" and not notice.body
+        events = db.get(CareVisit, visit_id).ticket.events
+        assert [event.action for event in events] == ["建单", rules.VISIT_SUPPLEMENT_EVENT]
+        assert not events[-1].note
 
     assert grant(client, headers, {"request_visit": False}).status_code == 200
     assert get(client, headers, f"/visits/{visit_id}", FAMILY).status_code == 404
@@ -227,6 +254,7 @@ def test_concurrent_submit_merges_revoke_stops_access_and_notice(care):
     assert get(client, headers, f"/home?focus={OWNER}", FAMILY).json()["guarded"] == []
     assert grant(client, headers, {"request_visit": True}).status_code == 200
     assert get(client, headers, f"/visits/{visit_id}", FAMILY).status_code == 404
+    assert submit(client, headers, key=key).status_code == 409
 
     assert advance(client, headers, visit_id, "assigned").status_code == 200
     assert advance(client, headers, visit_id, "processing").status_code == 200
@@ -235,6 +263,28 @@ def test_concurrent_submit_merges_revoke_stops_access_and_notice(care):
         notified_ids = db.scalars(select(NotifyMessage.target_id).where(NotifyMessage.target == "resident")).all()
         assert notified_ids == [SECOND_FAMILY] * 3
     assert submit(client, headers, who=SECOND_FAMILY).json()["visit"]["id"] != visit_id
+    replay = submit(client, headers, who=SECOND_FAMILY, key=key).json()
+    assert replay["merged"] and replay["visit"]["id"] == visit_id and replay["visit"]["state"] == "done"
+
+
+def test_duty_note_timeline_keeps_legacy_notes_and_paginates(care, monkeypatch):
+    client, db_factory, headers = care
+    monkeypatch.setattr(rules, "PAGE_SIZE", 2)
+    assert grant(client, headers, {"request_visit": True}).status_code == 200
+    visit = submit(client, headers).json()["visit"]
+    with db_factory() as db:
+        db.scalars(select(CareSubmission)).one().submitted_at = None
+        db.commit()
+    for text in ("追加说明甲", "追加说明乙"):
+        assert submit(client, headers, explanation=text).json()["visit"]["id"] == visit["id"]
+
+    path = f"/duty/visits/{visit['id']}"
+    latest = get(client, headers, path, "duty").json()["explanation_timeline"]
+    assert [item["text"] for item in latest["items"]] == ["追加说明甲", "追加说明乙"]
+    earlier = get(client, headers, f"{path}?before_note={latest['next']}", "duty").json()["explanation_timeline"]
+    assert earlier["next"] is None
+    assert len(earlier["items"]) == 1
+    assert earlier["items"][0]["text"] == EXPLANATION and earlier["items"][0]["at"] is None
 
 
 def test_changed_binding_and_unavailable_duty(care):
@@ -281,7 +331,8 @@ def test_notification_failure_rolls_back_and_retry_is_safe(care, monkeypatch):
         patch.setattr(family_care.notify, "send", unavailable)
         assert submit(client, headers, key=key).status_code == 503
     with db_factory() as db:
-        assert db.scalar(select(func.count()).select_from(Ticket)) == 0
+        for model in (Ticket, CareVisit, CareSubmission, NotifyMessage):
+            assert db.scalar(select(func.count()).select_from(model)) == 0
 
     visit_id = submit(client, headers, key=key).json()["visit"]["id"]
     with monkeypatch.context() as patch:

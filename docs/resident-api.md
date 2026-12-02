@@ -335,6 +335,8 @@
 - 内网模型使用 `CARE_BRIEF_MODEL_URL` 和 `CARE_BRIEF_MODEL`，可选 `CARE_BRIEF_MODEL_TOKEN`。地址使用社区内网 IP 或回环 IP，路径为 `/v1/chat/completions`。模型配置为空或调用失败时使用规则简报。
 - `PATCH /api/family-care/pilot` 只接受管理员令牌。请求填写 `building_id` 或当前部署的 `community`、`enabled`，首次配置另需 `service_hours`、`duty_phone` 和 `duty_staff_id`。返回 `community` 和按楼栋列出的 `items`；每项包含 `building_id`、`duty_staff_id` 和上述三个楼栋字段。
 - 开关关闭后拒绝新增照护授权与核实申请。在途核实单仍由原承办值班员处置，已失去居民授权的一方无法从列表、详情或后续通知读取该单。
+- `POST /api/family-care/elders/{elder_id}/visits` 提交 UUID `request_key` 和 `explanation`。断网后用原键重试，返回原单而且保留原说明。新增情况使用新的键提交。同一老人只建一张在途单，后续提交追加到原单，返回 `merged: true`。工单和首次值班通知同一事务落库。
+- 承办值班员在 `GET /api/family-care/duty/visits/{visit_id}` 可见 `explanation_timeline`，包含按写入时间顺序排列的 `items`（`id`、`at`、`text`）与更早一页的 `next`。用 `?before_note={next}` 向前翻页。旧说明的 `at` 可为 `null`。现有 `explanations` 仍返回最近 5 条不同的说明文字。
 
 ### `GET /api/resident/meta`
 

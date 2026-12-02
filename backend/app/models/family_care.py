@@ -79,6 +79,7 @@ class CareSubmission(Base):
     grant_version: Mapped[int]
     request_key: Mapped[str] = mapped_column(String(48))
     explanation: Mapped[str] = mapped_column(String(120), default="")
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime)
     visit: Mapped[CareVisit] = relationship()
     __table_args__ = (Index("uq_care_submission_family_key", "family_id", "request_key", unique=True),)
 
