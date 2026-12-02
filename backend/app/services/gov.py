@@ -375,7 +375,6 @@ def _policy_text(p: Policy) -> str:
     )
 
 
-
 NUMBER_NOTICE = "这个号码不用发给我，我这边用不上。"
 
 
@@ -389,6 +388,7 @@ def with_number_notice(answer: str, question: str) -> str:
     if "不用发给我" in answer:
         return answer
     return f"{NUMBER_NOTICE}\n\n{answer}" if answer else NUMBER_NOTICE
+
 
 async def ask(
     complete: Complete | None, db: Session, me: Resident, question: str, down_reason: str = ""
