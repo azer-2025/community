@@ -23,11 +23,16 @@ export const getFamily = (signal: AbortSignal) => api<FamilyData>(ROOT, { signal
 
 export interface FamilyCheckin {
   id: string;
+  elder_id?: number | null;
   name: string;
   reported_today: boolean;
   last_checkin_at: string | null;
   last_checkin_day: string | null;
-  reminder_status: 'available' | 'sent' | 'unavailable';
+  source?: string | null;
+  away?: boolean;
+  away_until?: string | null;
+  cooldown_seconds?: number | null;
+  reminder_status: 'available' | 'sent' | 'cooldown' | 'away' | 'unavailable';
 }
 
 export interface FamilyCheckinList extends PilotMeta {
@@ -53,8 +58,14 @@ export const setReminderPermission = (id: string, allowed: boolean) =>
     json: { allowed },
   });
 
+export interface CheckinReminderReply {
+  status: 'sent' | 'already_sent' | 'already_reported' | 'away' | 'cooldown';
+  cooldown_seconds?: number | null;
+  retry_after_seconds?: number | null;
+}
+
 export const sendCheckinReminder = (id: string) =>
-  api<{ status: 'sent' | 'already_sent' | 'already_reported' }>(`${ROOT}/invitations/${id}/reminder`, {
+  api<CheckinReminderReply>(`${ROOT}/invitations/${id}/reminder`, {
     method: 'POST',
   });
 

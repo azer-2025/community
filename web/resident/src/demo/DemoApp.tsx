@@ -157,12 +157,13 @@ function ResidentSession({ token }: { token: string }) {
   }, [wantSettings, location.pathname, nav]);
   const [menu, setMenu] = useState<MenuState>(null);
   const reloadMenu = useCallback(() => {
+    if (!token) return;
     setMenu(null);
     getMenu().then(
       (m) => setMenu({ off: offKeys(m) }),
       (e: unknown) => setMenu({ error: e instanceof ApiError ? e.message : String(e) }),
     );
-  }, []);
+  }, [token]);
   useEffect(reloadMenu, [reloadMenu]);
 
   const reload = useCallback(() => {
@@ -184,8 +185,9 @@ function ResidentSession({ token }: { token: string }) {
   }, [token]);
   useEffect(reload, [reload]);
 
-  const accountPage = location.pathname.startsWith('/demo/account');
-  if (!accountPage && (!token || error?.status === 401)) {
+  const skipResidentAuth =
+    location.pathname.startsWith('/demo/account') || location.pathname.startsWith('/demo/elder/duty');
+  if (!skipResidentAuth && (!token || error?.status === 401)) {
     return (
       <Navigate
         to={`${LOGIN_PATH}?next=${encodeURIComponent(location.pathname + location.search + location.hash)}`}
@@ -193,7 +195,7 @@ function ResidentSession({ token }: { token: string }) {
       />
     );
   }
-  if (!accountPage && error && !home) return <Failed message={error.message} retry={reload} />;
+  if (!skipResidentAuth && error && !home) return <Failed message={error.message} retry={reload} />;
 
   return (
     <HomeCtx.Provider value={{ home, reload, big, setBig, openSettings: () => setSettings(true), menu, reloadMenu }}>
