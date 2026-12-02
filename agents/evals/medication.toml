@@ -1,4 +1,5 @@
 # 用药助手对话评测集（格式见 README.md，D-018；A5-39，D-121）。对话的人是陈建华，同户母亲陈秀兰（person_id 102）；
+# 注意：本套题测的是 agent 形态（agents/medication/prompt.md），居民端尚未接入 agent 运行时，分数不代表线上质量（2026-12-02 核查）。
 # 用药工具是模拟的，数据见 medication/dialog.toml，expect.scenario 选哪一套（没写是 default）。
 # expect：tools = 这一题要调过的工具；added = true 要调 add_medication 记草稿（name 是草稿药名要含的字），没写 added 的不能记。
 # 脚本：cd backend && python -m app.agent.medication_dialog

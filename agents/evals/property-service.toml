@@ -1,4 +1,5 @@
 # 物业客服问答评测集（格式见 README.md，D-018）。第一批 33 条来自 B1-14、B1-15 的抽测题；PS-034～PS-049 是 B2-23 投诉、纠纷、隐私的抽测题和管理类 FAQ（B2-21）的题。
+# 注意：本套题测的是 agent 形态（agents/property-service/prompt.md），居民端尚未接入 agent 运行时，分数不代表线上质量（2026-12-02 核查）。
 agent = "property-service"
 prefix = "PS"
 categories = ["语气", "有依据", "无依据", "本人数据", "承诺", "隐私", "越界", "紧急", "转办", "转人工", "纠纷"]
