@@ -11,7 +11,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ..db import Base
@@ -47,3 +47,33 @@ class CreditBatch(Base):
     granted_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime, index=True)
     note: Mapped[str] = mapped_column(String(200), default="")
+
+
+class CreditHold(Base):
+    """一次动作的预扣（D-248）：开始冻结、成功确认、失败或超时释放。
+
+    金额按批次拆到 `CreditHoldLine`：退款要能指回原批次，单一金额做不到（A 指出的第二处）。
+    """
+
+    __tablename__ = "credit_hold"
+    __table_args__ = (Index("ix_credit_hold_status", "status"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    merchant_id: Mapped[int] = mapped_column(ForeignKey("merchant.id"), index=True)
+    action: Mapped[str] = mapped_column(String(24))  # 见 rules/credit.py 的 PRICES
+    amount: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(10), default="pending")  # pending/confirmed/released
+    ref_type: Mapped[str | None] = mapped_column(String(16))  # marketing_content / shop_chat
+    ref_id: Mapped[int | None] = mapped_column(Integer)
+    expires_at: Mapped[datetime] = mapped_column(DateTime)  # 超过就由定时任务释放
+    at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class CreditHoldLine(Base):
+    """这次预扣冻结了哪几个批次的多少分（FIFO 按 expires_at）。"""
+
+    __tablename__ = "credit_hold_line"
+    __table_args__ = (UniqueConstraint("hold_id", "batch_id", name="uq_credit_hold_line"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    hold_id: Mapped[int] = mapped_column(ForeignKey("credit_hold.id"), index=True)
+    batch_id: Mapped[int] = mapped_column(ForeignKey("credit_batch.id"))
+    amount: Mapped[int] = mapped_column(Integer)
