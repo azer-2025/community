@@ -177,10 +177,9 @@ def test_real_escalation_duty_handoff_and_exact_expiry(scenario, monkeypatch):
         json={
             "shifts": [
                 {
-                    # 用真实当前时间（北京时区）造时段：写死 09:00 的话，CI 跑到 09:01 之后就会
-                    # 因为「结束时间已经过去」被 400 拒掉（2026-12-03 踩到）。语义不变：窗口仍覆盖 now 之后的交接点
-                    "starts_at": iso(utcnow() + timedelta(hours=8) - timedelta(minutes=2)),
-                    "ends_at": iso(utcnow() + timedelta(hours=8) + timedelta(minutes=30)),
+                    # 两班首尾相接：第一班到现在 +1 分钟结束，第二班从 +1 分钟开始（拉长会重叠被 409 拒）
+                    "starts_at": iso(now - timedelta(minutes=2)),
+                    "ends_at": iso(now + timedelta(minutes=1)),
                     "primary_staff_id": 2,
                     "substitute_staff_id": 3,
                     "accept_timeout_minutes": 5,
