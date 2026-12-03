@@ -1,12 +1,13 @@
 """积分预扣与流水（D-248）：先扣快到期的、原子扣减、幂等、超时释放、过期只清对应批次。"""
 
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
 from app.models.credit import CreditBatch, CreditHold, CreditHoldLine, CreditLedger, MerchantCreditAccount
+from app.models.merchant import Merchant
 from app.services import credit
 from app.timeutil import utcnow
 
@@ -14,7 +15,7 @@ from app.timeutil import utcnow
 @pytest.fixture
 def db():
     engine = create_engine("sqlite://")
-    for model in (MerchantCreditAccount, CreditBatch, CreditHold, CreditHoldLine, CreditLedger):
+    for model in (Merchant, MerchantCreditAccount, CreditBatch, CreditHold, CreditHoldLine, CreditLedger):
         model.__table__.create(engine)
     with Session(engine) as s:
         yield s
@@ -141,3 +142,30 @@ def test_charge_is_idempotent(db):
     with credit.charge(db, 1, "ai_chat", idempotency_key="k1"):
         pass
     assert credit.balance(db, 1) == 15  # 只扣一次
+
+
+def test_grant_month_only_on_first_day(db):
+    # 不是 1 号：不发
+    assert credit.grant_month(db, now=datetime(2026, 12, 5, 1, 0, tzinfo=UTC).replace(tzinfo=None)) == 0
+    assert credit.balance(db, 1) == 0
+
+
+def test_grant_month_idempotent(db):
+    db.add(
+        Merchant(
+            id=1,
+            name="测试商户",
+            credit_code="91420100MA4K000001",
+            contact_name="张三",
+            contact_phone="13900000000",
+            category="餐饮",
+            status="approved",
+        )
+    )
+    db.commit()
+    now = datetime(2026, 12, 1, 0, 30, tzinfo=UTC).replace(tzinfo=None)
+    assert credit.grant_month(db, now=now) == 1
+    assert credit.balance(db, 1) == 500
+    # 同月再跑：不重复发
+    assert credit.grant_month(db, now=now) == 0
+    assert credit.balance(db, 1) == 500
