@@ -1,0 +1,103 @@
+"""积分预扣与流水（D-248）：先扣快到期的、原子扣减、幂等、超时释放、过期只清对应批次。"""
+
+from datetime import timedelta
+
+import pytest
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import Session
+
+from app.models.credit import CreditBatch, CreditHold, CreditHoldLine, CreditLedger, MerchantCreditAccount
+from app.services import credit
+from app.timeutil import utcnow
+
+
+@pytest.fixture
+def db():
+    engine = create_engine("sqlite://")
+    for model in (MerchantCreditAccount, CreditBatch, CreditHold, CreditHoldLine, CreditLedger):
+        model.__table__.create(engine)
+    with Session(engine) as s:
+        yield s
+
+
+def add_batch(db, merchant_id=1, amount=10, days=30, kind="grant_promo"):
+    b = CreditBatch(
+        merchant_id=merchant_id,
+        kind=kind,
+        amount=amount,
+        remaining=amount,
+        granted_at=utcnow(),
+        expires_at=utcnow() + timedelta(days=days),
+        note="",
+    )
+    db.add(b)
+    db.commit()
+    return b
+
+
+def test_hold_takes_from_earliest_expiring_first(db):
+    soon = add_batch(db, amount=5, days=1)
+    later = add_batch(db, amount=10, days=60)
+    h = credit.hold(db, 1, "ai_chat", amount=7)
+    assert h is not None and h.amount == 7
+    db.refresh(soon)
+    db.refresh(later)
+    assert soon.remaining == 0  # 快过期的先花完
+    assert later.remaining == 8
+    lines = db.scalars(select(CreditHoldLine).where(CreditHoldLine.hold_id == h.id)).all()
+    assert sorted(line.amount for line in lines) == [2, 5]
+
+
+def test_hold_returns_none_when_not_enough(db):
+    add_batch(db, amount=3)
+    assert credit.hold(db, 1, "ai_image", amount=30) is None
+    assert credit.balance(db, 1) == 3  # 没冻成功，余额不动
+
+
+def test_confirm_keeps_deduction_and_marks_ledger(db):
+    add_batch(db, amount=10)
+    h = credit.hold(db, 1, "ai_chat", amount=5, idempotency_key="chat:1")
+    assert credit.confirm(db, h.id) is True
+    assert credit.balance(db, 1) == 5
+    (row,) = db.scalars(select(CreditLedger).where(CreditLedger.hold_id == h.id)).all()
+    assert row.kind == "consume" and row.delta == -5 and row.status == "confirmed"
+
+
+def test_release_returns_points(db):
+    add_batch(db, amount=10)
+    h = credit.hold(db, 1, "ai_marketing", amount=8)
+    assert credit.release(db, h.id) is True
+    assert credit.balance(db, 1) == 10
+
+
+def test_late_callback_after_release_is_ignored(db):
+    add_batch(db, amount=10)
+    h = credit.hold(db, 1, "ai_chat", amount=5)
+    credit.release(db, h.id)
+    assert credit.confirm(db, h.id) is False  # 释放后迟到的确认要忽略
+    assert credit.balance(db, 1) == 10
+
+
+def test_idempotency_key_prevents_double_hold(db):
+    add_batch(db, amount=20)
+    assert credit.hold(db, 1, "ai_chat", amount=5, idempotency_key="chat:9") is not None
+    assert credit.hold(db, 1, "ai_chat", amount=5, idempotency_key="chat:9") is None
+    assert credit.balance(db, 1) == 15  # 只扣了一次
+
+
+def test_expire_only_touches_expired_batch(db):
+    old = add_batch(db, amount=4, days=1)
+    fresh = add_batch(db, amount=6, days=30)
+    later = utcnow() + timedelta(days=2)
+    assert credit.expire(db, now=later) == 4
+    db.refresh(old)
+    db.refresh(fresh)
+    assert old.remaining == 0 and fresh.remaining == 6
+    assert credit.balance(db, 1, now=later) == 6
+
+
+def test_timeout_release_returns_points(db):
+    add_batch(db, amount=10)
+    h = credit.hold(db, 1, "ai_chat", amount=5)
+    assert credit.release_timeouts(db, now=h.expires_at + timedelta(seconds=1)) == 1
+    assert credit.balance(db, 1) == 10
