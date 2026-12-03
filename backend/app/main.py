@@ -1,12 +1,13 @@
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import errors, routers
 from .autoload import submodules
-from .config import ADMIN_DIST, DEV_MODE, JOBS_ENABLED, MERCHANT_DIST, RESIDENT_DIST
+from .config import ADMIN_DIST, DEV_MODE, JOBS_ENABLED, MERCHANT_DIST, RESIDENT_DIST, RESIDENT_NATIVE_WEB_ENABLED
 from .db import SessionLocal
 from .deps import service_caller
 from .schema import ensure_up_to_date
@@ -35,6 +36,14 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="汉阳澍数字社区 · 中台接口", version="0.1.0", lifespan=lifespan)
 errors.install(app)  # 出错统一返回 {code, message, detail}（A3-09，docs/resident-api.md）
+if RESIDENT_NATIVE_WEB_ENABLED:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["https://hys-resident.localhost", "capacitor://hys-resident.localhost"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["*"],
+        expose_headers=["Content-Disposition", "Retry-After"],
+    )
 
 # 接口按功能域一个文件（routers/<域>.py），新增域只加文件，不改这里。模块里可以有两个路由：
 # - router：后台和各端用的接口，账号鉴权写在各接口上；

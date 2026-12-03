@@ -1,12 +1,13 @@
 import { ShieldCheck, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '../components';
-import { mockPay, type Payment, yuan } from './api';
+import { mockPay, type Payment, refreshWechatPayment, wechatAppPrepay, yuan } from './api';
+import { hasWechatPay, launchWechatPay } from './nativeWechat';
 import './pay.css';
 
 /**
  * 收银台（A2-45）：从底部弹出，显示付什么、多少钱，点确认付钱。
- * 一期只有模拟支付（测试环境）：点确认后中台模拟渠道回调，和真实支付走同一条记账路；微信支付接通后（A2-48）在这里调起 JSAPI。
+ * 微信从 App 原生 SDK 打开，已付状态始终由中台确认。
  */
 export function PaySheet({
   payment,
@@ -20,25 +21,79 @@ export function PaySheet({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [shown, setShown] = useState(false);
+  const [checkingWechat, setCheckingWechat] = useState(false);
+  const busyRef = useRef(false);
+  const hasLeftApp = useRef(false);
   useEffect(() => {
     const t = requestAnimationFrame(() => setShown(true));
     return () => cancelAnimationFrame(t);
   }, []);
 
-  const pay = async () => {
-    const path = payment.prepay?.mock_pay;
-    if (!path) {
-      setError(`「${payment.channel_name}」还没接通，请稍后再试`);
-      return;
-    }
+  const run = useCallback(async (action: () => Promise<void>) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setError('');
     try {
-      onPaid(await mockPay(path));
+      await action();
     } catch (e) {
       setError((e as Error).message);
+    } finally {
+      busyRef.current = false;
       setBusy(false);
     }
+  }, []);
+
+  const checkWechat = useCallback(() => {
+    void run(async () => {
+      const status = await refreshWechatPayment(payment.no);
+      if (status.status === 'paid') {
+        onPaid(status);
+      } else {
+        if (status.status === 'unpaid') setCheckingWechat(false);
+        setError(
+          status.status === 'review'
+            ? '付款正在核对，请勿重复下单'
+            : status.status === 'unpaid'
+              ? '还未确认到账，可稍后再查'
+              : '支付单已结束，请返回查看订单',
+        );
+      }
+    });
+  }, [onPaid, payment.no, run]);
+
+  useEffect(() => {
+    if (!checkingWechat) return;
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') hasLeftApp.current = true;
+      if (document.visibilityState === 'visible' && hasLeftApp.current) {
+        hasLeftApp.current = false;
+        checkWechat();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [checkingWechat, checkWechat]);
+
+  const pay = () => {
+    void run(async () => {
+      if (payment.channel === 'wechat') {
+        if (!hasWechatPay()) throw new Error('请在居民 App 中使用微信支付');
+        const params = await wechatAppPrepay(payment.no);
+        hasLeftApp.current = false;
+        setCheckingWechat(true);
+        try {
+          await launchWechatPay(params);
+        } catch (e) {
+          setCheckingWechat(false);
+          throw e;
+        }
+      } else if (payment.prepay?.mock_pay) {
+        onPaid(await mockPay(payment.prepay.mock_pay));
+      } else {
+        throw new Error(`「${payment.channel_name}」还没接通，请稍后再试`);
+      }
+    });
   };
 
   return (
@@ -69,8 +124,8 @@ export function PaySheet({
             {error}
           </p>
         )}
-        <Button block loading={busy} onClick={pay}>
-          {busy ? '正在付款' : `确认支付 ¥${yuan(payment.amount_fen)}`}
+        <Button block loading={busy} onClick={checkingWechat ? checkWechat : pay}>
+          {busy ? '处理中' : checkingWechat ? '查看支付结果' : `确认支付 ¥${yuan(payment.amount_fen)}`}
         </Button>
       </div>
     </div>

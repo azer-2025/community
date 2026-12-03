@@ -100,6 +100,7 @@
 | `OPERATOR_TOKEN` | 运营端开放接口 `/api/open/*` 只认它：中台带着居民编号来查服务、下单（D-115） | A | 服务器 `.env`，中台和运营端读同一个；本机用开发默认值即可。没设或还是默认值时部署脚本拒绝部署，`DEV_MODE=0` 时中台拒绝启动 |
 | `ALIYUN_ACCESS_KEY_ID`、`ALIYUN_ACCESS_KEY_SECRET` | 短信、语音外呼（D-236）。**必须用单独一个 RAM 子账号**，只授 `dysmsapi:SendSms`、`dysmsapi:SingleCallByTts`，不要用主账号 AccessKey | A 的阿里云账号 | 服务器 `.env`；本机测试不用填（测试用 MockTransport） |
 | `WECHAT_APP_ID`、`WECHAT_APP_SECRET`、`WECHAT_TEMPLATE_ID` | 公众号模板消息（D-236）。要等公众号授权（A3-03）能拿到 openid 才有意义 | A | 服务器 `.env` |
+| `WECHAT_PAY_APIV3_KEY`、`WECHAT_PAY_PRIVATE_KEY_FILE` | 居民 App 微信支付。APIv3 密钥用于解密通知，商户私钥用于签名 | 商户平台管理员及部署负责人 | 密钥存正式环境 `.env`，私钥文件通过只读目录挂载。见 [居民 App 微信支付](resident-app-wechat-pay.md) |
 | `DEPLOY_SSH_KEY` | 合并后自动部署用的 SSH 私钥（A2-05），在服务器上只能执行部署脚本 | A | GitHub 仓库 Actions Secrets；不在任何人电脑上留存，换法见 `docs/deploy.md`「自动部署怎么接的」 |
 
 **怎么给**：A 当面或用私聊发给对方，不贴进 Issue、PR、提交信息、截图和聊天群。对方收到后设成本机用户环境变量，不要存进仓库目录下的文件（`.env` 除外，它被 `.gitignore` 排除）。

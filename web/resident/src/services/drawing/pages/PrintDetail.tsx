@@ -64,12 +64,14 @@ export default function PrintDetail() {
               <div className="r-card dr-unpaid">
                 <p className="dr-closed">
                   <CircleAlert size={18} />
-                  没有付款，这张单已取消
+                  {order.pay?.status === 'review' ? '这笔付款正在核对，请勿重复下单' : '没有付款，这张单已取消'}
                 </p>
-                <Link className="r-btn ghost block" to={`/s/drawing/print/${order.work_id}`}>
-                  <Printer size={18} />
-                  重新下单
-                </Link>
+                {order.pay?.status !== 'review' && (
+                  <Link className="r-btn ghost block" to={`/s/drawing/print/${order.work_id}`}>
+                    <Printer size={18} />
+                    重新下单
+                  </Link>
+                )}
               </div>
             )}
             {!['unpaid', 'closed'].includes(order.status) && <Steps order={order} />}
@@ -95,7 +97,7 @@ export default function PrintDetail() {
           </>
         )}
       </div>
-      {paying && order?.pay && (
+      {paying && order?.pay?.status === 'unpaid' && (
         <PaySheet
           payment={order.pay}
           onPaid={() => {
