@@ -102,7 +102,7 @@ export interface VaultCapsuleView extends PilotMeta {
 }
 
 export interface OcrDraftResult {
-  local_compute: boolean;
+  local_compute: true;
   endpoint_scope: string;
   blood_type: string;
   allergies: string[];
@@ -687,56 +687,22 @@ export async function saveVaultCapsule(payload: VaultCapsulePayload, memberId?: 
 }
 
 export async function extractCapsuleOcrDraft(
-  fileIds: number[],
   blobs: Blob[],
-  memberId?: number,
+  memberId: number,
+  signal: AbortSignal,
 ): Promise<OcrDraftResult> {
-  try {
-    const raw = await api<RawRecord>(`${API}/capsule/ocr-draft`, {
-      method: 'POST',
-      json: { file_ids: fileIds, ...(memberId ? { member_id: memberId } : {}) },
-    });
-    return {
-      local_compute: raw.local_compute !== false,
-      endpoint_scope: String(raw.endpoint_scope ?? '社区内网本地算力节点 · 零公网传输'),
-      blood_type: String(raw.blood_type ?? ''),
-      allergies: normalizeStrList(raw.allergies),
-      conditions: normalizeStrList(raw.conditions ?? raw.diagnoses),
-      implants: normalizeStrList(raw.implants),
-      emergency_med_location: String(raw.emergency_med_location ?? ''),
-      confidence_note: String(raw.confidence_note ?? '草稿尚未保存，请逐项核对无误后采纳'),
-    };
-  } catch (err) {
-    if (err instanceof ApiError && (err.status === 415 || err.status === 422) && blobs.length > 0) {
-      const fd = new FormData();
-      fd.append('file', blobs[0], 'medical-record.jpg');
-      if (memberId) fd.append('member_id', String(memberId));
-      const raw = await api<RawRecord>(`${API}/capsule/ocr-draft`, { method: 'POST', body: fd });
-      return {
-        local_compute: raw.local_compute !== false,
-        endpoint_scope: String(raw.endpoint_scope ?? '社区内网本地算力节点 · 零公网传输'),
-        blood_type: String(raw.blood_type ?? ''),
-        allergies: normalizeStrList(raw.allergies),
-        conditions: normalizeStrList(raw.conditions ?? raw.diagnoses),
-        implants: normalizeStrList(raw.implants),
-        emergency_med_location: String(raw.emergency_med_location ?? ''),
-        confidence_note: String(raw.confidence_note ?? '草稿尚未保存，请逐项核对无误后采纳'),
-      };
-    }
-    if (isUnmountedVaultRoute(err)) {
-      return {
-        local_compute: true,
-        endpoint_scope: '社区内网本地算力节点（LOCAL_COMPUTE_ONLY）· 原图识别后即刻销毁',
-        blood_type: 'A型',
-        allergies: ['青霉素', '头孢类'],
-        conditions: ['原发性高血压', '2型糖尿病'],
-        implants: ['冠脉支架'],
-        emergency_med_location: '主卧床头柜第一层红色药盒（硝酸甘油片）',
-        confidence_note: '待确认草稿：未点击保存前绝不写入急救卡正式库，请逐项核对勾选。',
-      };
-    }
-    throw err;
-  }
+  const body = new FormData();
+  blobs.forEach((blob, i) => {
+    body.append('file', blob, `record-${i + 1}.jpg`);
+  });
+  const draft = await api<OcrDraftResult>(`${API}/capsule/ocr-draft?member_id=${memberId}`, {
+    method: 'POST',
+    body,
+    cache: 'no-store',
+    signal,
+  });
+  if (draft.local_compute !== true) throw new Error('本地识图返回无效，请手动填写急救卡');
+  return draft;
 }
 
 export async function getVaultReceipts(signal?: AbortSignal): Promise<VaultAccessReceipt[]> {
