@@ -101,3 +101,39 @@ def test_timeout_release_returns_points(db):
     h = credit.hold(db, 1, "ai_chat", amount=5)
     assert credit.release_timeouts(db, now=h.expires_at + timedelta(seconds=1)) == 1
     assert credit.balance(db, 1) == 10
+
+
+def test_charge_confirms_on_success(db):
+    add_batch(db, amount=20)
+    with credit.charge(db, 1, "ai_chat"):
+        pass
+    assert credit.balance(db, 1) == 15  # 5 分扣掉了
+    (row,) = db.scalars(select(CreditLedger).where(CreditLedger.kind == "consume")).all()
+    assert row.status == "confirmed" and row.delta == -5
+
+
+def test_charge_releases_on_failure(db):
+    add_batch(db, amount=20)
+    try:
+        with credit.charge(db, 1, "ai_chat"):
+            raise RuntimeError("模型挂了")
+    except RuntimeError:
+        pass
+    assert credit.balance(db, 1) == 20  # 全部退回
+
+
+def test_charge_raises_when_not_enough(db):
+    add_batch(db, amount=3)
+    with pytest.raises(credit.InsufficientCredits) as exc:
+        credit.charge(db, 1, "ai_image")
+    assert exc.value.need == 30 and exc.value.have == 3
+    assert credit.balance(db, 1) == 3
+
+
+def test_charge_is_idempotent(db):
+    add_batch(db, amount=20)
+    with credit.charge(db, 1, "ai_chat", idempotency_key="k1"):
+        pass
+    with credit.charge(db, 1, "ai_chat", idempotency_key="k1"):
+        pass
+    assert credit.balance(db, 1) == 15  # 只扣一次

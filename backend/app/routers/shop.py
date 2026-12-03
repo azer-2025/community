@@ -105,6 +105,7 @@ from ..services import (
     shop_report,
     shop_review,
 )
+from ..services import credit as credit_service
 from ..services import merchant_log as log
 from ..services.merchant import require_merchant
 from ..services.storage import start_upload
@@ -739,11 +740,32 @@ async def chat(
             # 记这一轮花掉多少模型调用（D-243）：商户端成本的大头，P0 计量漏了这块定价会偏低。
             # 用单独的会话写 ai_call，不搅请求这边的事务（上面刚 rollback，等模型时也没挂着事务）。
             meter_db = SessionLocal()
+            credit_db = SessionLocal()
+            charge = None
             try:
+                # 先冻结积分（D-248）：余额不够就不烧模型钱，直接告诉商户
+                try:
+                    charge = credit_service.charge(credit_db, user.merchant_id, "ai_chat", ref_type="shop_chat")
+                except credit_service.InsufficientCredits as e:
+                    raise HTTPException(
+                        402,
+                        {
+                            "code": "insufficient_credits",
+                            "message": f"积分不够了（需要 {e.need}，还剩 {e.have}），下月 1 号会自动补",
+                            "need": e.need,
+                            "have": e.have,
+                        },
+                    ) from e
                 with ai_meter(meter_db, caller="shop", merchant=user.merchant, action="shop.ask"):
                     reply = await run_turn(agent, history, said, gateway=gateway, complete=complete)
+                credit_service.confirm(credit_db, charge.hold.id)
+            except BaseException:
+                if charge is not None:
+                    credit_service.release(credit_db, charge.hold.id, note="对话失败，已退回")
+                raise
             finally:
                 meter_db.close()
+                credit_db.close()
     except (httpx.HTTPError, TurnLimitError, TimeoutError) as e:
         # 商户看到的是「暂时不能用」；真实原因（网关、模型连不上，模型绕圈，超时）记日志给运营方查
         logger.error("AI 店长对话失败：%s %s", type(e).__name__, e)
