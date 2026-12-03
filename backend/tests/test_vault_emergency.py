@@ -17,7 +17,7 @@ from app.models.vault import VaultEmergencyReceipt, VaultEmergencyToken
 from app.rules import medication as medication_rules
 from app.rules import vault as rules
 from app.services import eldercare, family_care, jobs, vault_emergency
-from app.timeutil import cn_date, cn_day_start, iso, utcnow
+from app.timeutil import cn_date, iso, utcnow
 
 API = "/api/vault/emergency"
 UNLOCK = f"{API}/unlock"
