@@ -374,6 +374,17 @@ def _grant(db: Session, elder: Elder, family: Resident) -> CareGrant | None:
     return grant
 
 
+def emergency_family_binding(db: Session, elder: Elder, family: Resident) -> str | None:
+    """登记的银发家属还须有当前生效的同户或实名跨户绑定。"""
+    if not eldercare.is_family(elder, family):
+        return None
+    binding = _binding(db, elder, family)
+    if binding is None:
+        return None
+    contact = next(c for c in elder.contacts if c.phone == family.phone)
+    return f"{contact.id}:{binding[-1] or 'household'}"
+
+
 def _write_access(db: Session, elder_id: int, actor: Resident | Staff, kind: str, reference: str = "") -> None:
     db.add(CareAccess(elder_id=elder_id, actor_id=actor.id, actor_name=actor.name, kind=kind, reference=reference))
 
@@ -735,6 +746,10 @@ def _receiver(db: Session, building_id: int, now: datetime) -> tuple[Staff | Non
     if not pilot:
         return None, "room", None
     return _assignment_for_shift(db, pilot, _active_shift(db, building_id, now))
+
+
+def on_duty(db: Session, building_id: int, now: datetime) -> Staff | None:
+    return _receiver(db, building_id, now)[0]
 
 
 def _visit_grant(db: Session, elder: Elder | None, me: Resident) -> CareGrant:

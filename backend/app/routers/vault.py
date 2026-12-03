@@ -4,18 +4,42 @@ import re
 from typing import Annotated, Literal, Self
 from unicodedata import normalize
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.routing import APIRoute
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..deps import current_resident
+from ..deps import current_resident, current_staff
 from ..models.houses import Resident
+from ..models.staff import Staff
 from ..rules import vault as rules
 from ..services import vault as svc
-from .family_care import private_response
+from ..services import vault_emergency as emergency
 
-router = APIRouter(prefix="/api/vault", tags=["家庭私档"], dependencies=[Depends(private_response)])
+PRIVATE = {"Cache-Control": "private, no-store", "Vary": "Authorization", "Referrer-Policy": "no-referrer"}
+
+
+class PrivateRoute(APIRoute):
+    def get_route_handler(self):
+        handler = super().get_route_handler()
+
+        async def private(request: Request) -> Response:
+            try:
+                response = await handler(request)
+            except HTTPException as exc:
+                exc.headers = {**(exc.headers or {}), **PRIVATE}
+                raise
+            except RequestValidationError as exc:
+                response = await request.app.exception_handlers[RequestValidationError](request, exc)
+            response.headers.update(PRIVATE)
+            return response
+
+        return private
+
+
+router = APIRouter(prefix="/api/vault", tags=["家庭私档"], route_class=PrivateRoute)
 MemberId = Annotated[int, Field(gt=0)]
 Allergy = Annotated[str, Field(min_length=1, max_length=rules.ALLERGY_MAX)]
 Condition = Annotated[str, Field(min_length=1, max_length=rules.CONDITION_MAX)]
@@ -105,3 +129,64 @@ def revoke(
 ) -> None:
     svc.revoke(db, me, member_id)
     db.commit()
+
+
+EmergencyField = Literal[
+    "blood_type",
+    "allergies",
+    "no_known_allergy",
+    "conditions",
+    "implants",
+    "emergency_med_location",
+    "entry_guide",
+    "emergency_contact",
+    "active_medications",
+]
+
+
+class EmergencyGrantIn(VaultInput):
+    alert_id: MemberId
+    approved_fields: list[EmergencyField] | None = Field(
+        default=None, min_length=1, max_length=len(rules.EMERGENCY_FIELDS)
+    )
+
+
+@router.get("/emergency/unlock")
+def get_grant(
+    alert_id: Annotated[int, Query(gt=0)], me: Resident = Depends(current_resident), db: Session = Depends(get_db)
+):
+    return emergency.family_grant(db, me, alert_id)
+
+
+@router.post("/emergency/unlock")
+def unlock(body: EmergencyGrantIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    result = emergency.family_grant(db, me, body.alert_id, requested=body.approved_fields, create=True)
+    db.commit()
+    return result
+
+
+@router.delete("/emergency/unlock", status_code=204)
+def lock(
+    alert_id: Annotated[int, Query(gt=0)], me: Resident = Depends(current_resident), db: Session = Depends(get_db)
+) -> None:
+    emergency.revoke_family(db, me, alert_id)
+    db.commit()
+
+
+@router.post("/emergency/duty/{alert_id}")
+def unlock_duty(alert_id: MemberId, staff: Staff = Depends(current_staff), db: Session = Depends(get_db)):
+    result = emergency.duty_grant(db, staff, alert_id)
+    db.commit()
+    return result
+
+
+@router.get("/emergency/receipts")
+def receipts(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    return {"items": emergency.receipts(db, me.id)}
+
+
+@router.get("/emergency/{token}")
+def read_emergency(token: str, staff: Staff = Depends(current_staff), db: Session = Depends(get_db)):
+    result = emergency.read_card(db, staff, token)
+    db.commit()
+    return result

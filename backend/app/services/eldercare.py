@@ -253,6 +253,11 @@ def trigger(db: Session, elder: Elder, kind: str, source: str, now: datetime | N
 
 def ack(db: Session, alert: Alert, me: Resident, action: str, now: datetime | None = None) -> Alert:
     """家属确认：我知道了 / 我去处理；跌倒还能点「是误报」，没升级前点了就解除。"""
+    from .vault_emergency import close_alert, lock_alert
+
+    alert = lock_alert(db, alert.id)
+    if alert is None or not is_family(alert.elder, me):
+        raise HTTPException(404, "没有这条告警")
     if action not in rules.ACK_ACTIONS:
         raise HTTPException(400, "请选「我知道了」或「我去处理」")
     if action == "false_alarm" and alert.kind != "fall":
@@ -267,6 +272,7 @@ def ack(db: Session, alert: Alert, me: Resident, action: str, now: datetime | No
     if action == "false_alarm" and alert.status != "escalated":
         alert.status = "cancelled"
         alert.events.append(AlertEvent(at=now, text=f"{who} 点了「{label}」，告警解除，不升级值班"))
+        close_alert(db, alert.id, now)
     elif alert.status == "escalated":
         alert.events.append(AlertEvent(at=now, text=f"{who} 点了「{label}」（已升级值班，值班员会一起跟进）"))
     else:
@@ -278,6 +284,11 @@ def ack(db: Session, alert: Alert, me: Resident, action: str, now: datetime | No
 
 def elder_safe(db: Session, alert: Alert, now: datetime | None = None) -> Alert:
     """老人本人点「我没事」：只对跌倒，升级值班前点了就解除（D-103 老人按 1）。"""
+    from .vault_emergency import close_alert, lock_alert
+
+    alert = lock_alert(db, alert.id)
+    if alert is None:
+        raise HTTPException(404, "没有这条告警")
     if alert.kind != "fall":
         raise HTTPException(400, "呼救不能自己取消，物业值班会打电话跟您核实")
     if alert.status in CLOSED:
@@ -286,6 +297,7 @@ def elder_safe(db: Session, alert: Alert, now: datetime | None = None) -> Alert:
         raise HTTPException(400, "已经通知物业值班了，值班员会打电话跟您核实")
     now = now or utcnow()
     alert.status = "cancelled"
+    close_alert(db, alert.id, now)
     alert.events.append(AlertEvent(at=now, text="老人本人点了「我没事」，告警解除"))
     for r in [_bound(db, c.phone) for c in alert.elder.contacts]:
         if r:
@@ -328,6 +340,8 @@ def escalate(db: Session, alert: Alert, now: datetime) -> None:
 @jobs.every("eldercare.escalate", minutes=0.25)
 def escalate_due(db: Session, now: datetime) -> int:
     """呼救、跌倒 30 秒没人确认升级值班并建特急工单；未报平安通知家属后没人确认升级值班。"""
+    from .vault_emergency import lock_alert
+
     sos = db.scalars(
         select(Alert).where(
             Alert.kind.in_(SOS_KINDS),
@@ -342,9 +356,14 @@ def escalate_due(db: Session, now: datetime) -> int:
             Alert.created_at <= now - rules.CHECKIN_ESCALATE_AFTER,
         )
     ).all()
-    for a in [*sos, *quiet]:
-        escalate(db, a, now)
-    return len(sos) + len(quiet)
+    total = 0
+    for alert_id in sorted(a.id for a in [*sos, *quiet]):
+        a = lock_alert(db, alert_id)
+        if a is not None and a.status in ("open", "notified"):
+            escalate(db, a, now)
+            db.flush()
+            total += 1
+    return total
 
 
 # ---------- 报平安 ----------

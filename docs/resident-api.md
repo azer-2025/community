@@ -38,6 +38,7 @@
 | 404 | not_found | 没有这条记录，或者看不了（看不了的和不存在一样返回） | 没有找到 |
 | 405 | method_not_allowed | 接口不支持这个请求方法 | 请求方式不对 |
 | 409 | conflict | 和现有数据冲突：重复提交、名额满了、已经处理过 | 操作冲突，请刷新后再试 |
+| 410 | gone | 之前的访问已永久失效 | 该链接已失效 |
 | 413 | too_large | 上传的文件或内容太大 | 内容太大了 |
 | 415 | unsupported_type | 文件类型不支持 | 文件类型不支持 |
 | 422 | invalid_argument | 字段校验没过：少填、类型不对、超长 | 填写的内容有误 |
@@ -149,7 +150,7 @@
 | AI 家庭安防 | `/api/security` | A | `backend/app/routers/security_home.py` |
 | 银发守护（D-138） | `/api/eldercare` | A | `backend/app/routers/eldercare.py` |
 | 家庭守护试点与演练 | `/api/family-care` | A／B | `backend/app/routers/family_care.py`，按当前楼栋及居民授权开放 |
-| 家庭私档与急救卡 | `/api/vault` | A | `backend/app/routers/vault.py`，已开放急救卡和单独同意接口 |
+| 家庭私档与急救卡 | `/api/vault` | A | `backend/app/routers/vault.py`，急救卡、单独同意、应急调阅和回执 |
 | 老人陪伴（D-134） | `/api/companion` | A | `backend/app/routers/companion.py` |
 | 心理陪伴（D-134） | `/api/mind` | A | `backend/app/routers/mind.py` |
 | 法律咨询（D-134） | `/api/legal` | A | `backend/app/routers/legal.py` |
@@ -172,11 +173,28 @@
 | `PUT /api/vault/capsule` | 可选 `member_id` 和完整的急救卡内容，字段见下文 | `200` 急救卡视图，未同意返回 `403`，字段无效返回 `422` |
 | `DELETE /api/vault/capsule/consent` | 可选查询参数 `member_id` 须为本人 | `204`，重复撤回同样成功，试点关闭或主密钥不可用时仍可撤回 |
 
-视图含 `pilot_enabled`、`service_hours`、`duty_phone`，以及 `member_id`、`member_name`、`house_label`、`members`（本人及已同意的同组成员，每项含 `id`、`name`、`relation`、`is_self`）。此外返回 `consented`、`consented_at`、`consent_version`、`key_version`、`confirmed_at`、`capsule` 和 `receipts`。未同意或尚未保存时 `capsule` 为 `null`，应急调阅上线前 `receipts` 为空数组。
+视图含 `pilot_enabled`、`service_hours`、`duty_phone`，以及 `member_id`、`member_name`、`house_label`、`members`（本人及已同意的同组成员，每项含 `id`、`name`、`relation`、`is_self`）。此外返回 `consented`、`consented_at`、`consent_version`、`key_version`、`confirmed_at`、`capsule` 和 `receipts`。未同意或尚未保存时 `capsule` 为 `null`。`receipts` 仅在本人的视图返回回执。
 
 `PUT` 接受 `blood_type`、`allergies`、`no_known_allergy`、`conditions`、`implants`、`emergency_med_location`、`include_active_medications`、`allow_auto_break_glass`、`entry_guide`、`emergency_contact`（`name`、`relation`、`phone`）和 `source`（`manual` / `ocr_confirmed`）。省略字段按空值或关闭处理。详情见 [家庭私档业务规则](rules/vault.md)。
 
 急救卡响应带 `Cache-Control: private, no-store`。主密钥不可用或已有卡片解密失败时，涉及密文的操作返回 `503 unavailable`。
+
+### 应急调阅和回执（BE-22、BE-25、BE-26）
+
+| 接口 | 身份与请求 | 响应 |
+|---|---|---|
+| `GET /api/vault/emergency/unlock` | 告警老人的已绑定家属，查询参数 `alert_id` | 本账号当前授权，或 `{"active":false}` |
+| `POST /api/vault/emergency/unlock` | 同上，正文含 `alert_id`、可选 `approved_fields` | 开启授权，重复请求返回当前授权，其他家属已有授权时返回 `409` |
+| `DELETE /api/vault/emergency/unlock` | 授权家属，查询参数 `alert_id` | `204`，收回本账号为这条告警发出的授权 |
+| `POST /api/vault/emergency/duty/{alert_id}` | 告警楼栋当前当班值班令牌 | 优先使用家属授权。若无家属授权，要求告警已升级并有本人预授权 |
+| `GET /api/vault/emergency/{token}` | 告警楼栋当前当班值班令牌 | 只读急救卡，告警结案、授权撤回或到期后返回 `410 gone` |
+| `GET /api/vault/emergency/receipts` | 本人居民令牌 | `{"items":[...]}`，最新 50 条调阅回执 |
+
+有效授权返回 `active`、`alert_id`、`token`、`url`、`expires_at` 和 `remaining_seconds`。家属可从 `approved_fields` 选择 `blood_type`、`allergies`、`no_known_allergy`、`conditions`、`implants`、`emergency_med_location`、`entry_guide`、`emergency_contact` 和 `active_medications`。省略时使用卡片允许的字段。家属授权从开启起计时，本人预授权从告警升级起计时，有效期最长两小时。
+
+读取响应含 `alert_id`、`alert_kind_name`、`patient_name`、`house_label`、`channel_label`、`expires_at` 和 `remaining_milliseconds`，以及本次许可内的急救字段。开启共享且用药同意有效时，`active_medications` 返回当时的在服药物，每项含 `name`、`spec` 和 `frequency`。所有响应禁止缓存。
+
+每位值班员首次成功读取时生成回执。授权失效时给本人及仍有权限的家属发送站内通知。回执含 `id`、`alert_id`、`alert_kind_name`、`viewer_name`、`channel_label`、`viewed_at`、`approved_fields`（展示过的字段名称）、`destroyed_at` 和 `destroy_reason`。
 
 ## 请求与返回示例
 

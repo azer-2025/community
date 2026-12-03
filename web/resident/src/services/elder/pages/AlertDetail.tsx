@@ -6,7 +6,6 @@ import { type AlertKind, ack, type AlertDetail as Detail, elderSafe, getAlert, t
 import {
   type AlertEmergencyGrant,
   enableAlertEmergencyGrant,
-  markAlertEmergencyClosed,
   queryAlertEmergencyGrant,
   revokeAlertEmergencyGrant,
 } from '../vaultUnlockApi';
@@ -105,16 +104,19 @@ function BreakGlassCard({ alert }: { alert: Detail }) {
 
   useEffect(() => {
     if (!alert.active || alert.kind === 'no_checkin') {
-      markAlertEmergencyClosed(alert.id);
       setGrant(null);
       return;
     }
     let alive = true;
-    queryAlertEmergencyGrant(alert.id).then((res) => {
-      if (!alive) return;
-      setGrant(res);
-      setRemain(res?.remaining_seconds ?? 0);
-    });
+    queryAlertEmergencyGrant(alert.id)
+      .then((res) => {
+        if (!alive) return;
+        setGrant(res);
+        setRemain(res?.remaining_seconds ?? 0);
+      })
+      .catch(() => {
+        if (alive) setGrant(null);
+      });
     return () => {
       alive = false;
     };
@@ -134,7 +136,7 @@ function BreakGlassCard({ alert }: { alert: Detail }) {
     if (busy) return;
     setBusy(true);
     try {
-      const next = await enableAlertEmergencyGrant(alert.id, alert.kind_name);
+      const next = await enableAlertEmergencyGrant(alert.id);
       setGrant(next);
       setRemain(next.remaining_seconds);
       toast('已开启现场急救卡限时查看权限');
@@ -172,13 +174,10 @@ function BreakGlassCard({ alert }: { alert: Detail }) {
 
       {grant && remain > 0 ? (
         <>
-          <p>
-            已向当班响应人员与现场 120
-            开放只读急救摘要（含严重过敏原、血型、在服药物与入户指引）。本告警结案或倒计时归零后自动熔断销毁。
-          </p>
+          <p>当班值班员可实名查看已授权的急救摘要。告警结案或倒计时归零后，链接立即失效。</p>
           <div className="eg-bg-btns">
             <Link className="r-btn primary block" to={routerPath}>
-              <ExternalLink size={17} aria-hidden="true" /> 预览现场急救单页
+              <ExternalLink size={17} aria-hidden="true" /> 打开值班调阅页
             </Link>
             <Button kind="ghost" block loading={busy} onClick={() => void revoke()}>
               <ShieldOff size={17} aria-hidden="true" /> 提前收回查看权限
@@ -187,10 +186,7 @@ function BreakGlassCard({ alert }: { alert: Detail }) {
         </>
       ) : (
         <>
-          <p>
-            危急情况下可一键开启「最小急救卡」临时查看（最长 2 小时，告警解除即刻销毁），供到场值班员与 120
-            医护核对过敏史与在服药物。
-          </p>
+          <p>可为本次告警开启最长 2 小时的急救卡调阅权限，供当班值班员到场后核对已授权的信息。</p>
           <Button kind="ghost" block loading={busy} onClick={() => void unlock()}>
             <LockKeyhole size={17} aria-hidden="true" /> 授权现场查看急救卡
           </Button>
@@ -224,7 +220,6 @@ export default function AlertDetail() {
     p().then(
       (d) => {
         setBusy('');
-        if (!d.active) markAlertEmergencyClosed(d.id);
         setFresh(d);
         toast(msg);
       },
