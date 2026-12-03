@@ -63,6 +63,7 @@
 | `DEEPSEEK_API_KEY` | 必填，找 A 要；Windows 本机设成用户环境变量：`[Environment]::SetEnvironmentVariable('DEEPSEEK_API_KEY', '<密钥>', 'User')`，重开终端生效 |
 | `DEEPSEEK_MODEL` | 默认 `deepseek-flash` |
 | `DASHSCOPE_API_KEY` | 百炼密钥，知识库嵌入、重排序和多模态模型（看图、生图、语音识别）用，找 A 要；本机设法同上 |
+| `VAULT_LOCAL_VLM_URL`、`VAULT_LOCAL_VLM_MODEL`、`VAULT_LOCAL_VLM_API_KEY` | 急救卡识图专用节点的完整地址、OpenAI 兼容视觉模型名、可选的节点令牌。地址使用社区内网或回环 IP 字面量，路径为 `/v1/chat/completions`。地址或模型名未配置时返回 503。 |
 | `EMBEDDING_MODEL`、`RERANK_MODEL` | 默认 `text-embedding-v4`、`qwen3-rerank` |
 | `MCP_GATEWAY_URL` | 默认 `http://127.0.0.1:8200/mcp` |
 | `MCP_GATEWAY_TOKEN` | 智能体令牌：运行时连网关时带上，没有或已停用网关返回 401（A2-13）。管理后台「审计与计量 → 智能体令牌」或 `python -m app.agent.token` 签发，见 `agents/README.md`「新增一个智能体」 |
@@ -79,6 +80,8 @@
 | `VOICE_TTS_CODE`、`VOICE_CALLED_SHOW` | 语音外呼的 TTS 模板编号、控制台绑定的主叫号码。呼救链路（银发守护）靠它打电话 |
 | `SMS_TEST_WHITELIST` | 测试环境白名单：填了就只有这些号码真发（A3-25），其余仍只记录 |
 | `ALIYUN_SMS_ENDPOINT` | 默认 `https://dysmsapi.aliyuncs.com/`，国内不用改 |
+
+启用急救卡识图前，为专用节点禁用公网出口、远端遥测、请求正文日志和推理资料保留。中台容器须能直连该节点。在容器内，回环 IP 指容器自身。同主机的其他进程请使用容器可访问的专用内网 IP。节点跨机器时应使用能验证 IP 证书的 HTTPS。入口如有反向代理，应关闭该上传路由的请求落盘和正文日志。
 
 ## 密钥管理（A1-28）
 

@@ -654,13 +654,15 @@ function CapsuleEditor({
 
       <ReceiptsSection receipts={view.receipts} />
 
-      <OcrDraftSheet
-        open={ocrOpen}
-        memberId={view.member_id}
-        current={form}
-        onClose={() => setOcrOpen(false)}
-        onAdopt={handleAdoptDraft}
-      />
+      {ocrOpen && (
+        <OcrDraftSheet
+          key={view.member_id}
+          memberId={view.member_id}
+          current={form}
+          onClose={() => setOcrOpen(false)}
+          onAdopt={handleAdoptDraft}
+        />
+      )}
 
       {revokeOpen && (
         <div className="vault-sheet-mask on">

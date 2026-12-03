@@ -171,6 +171,7 @@
 | `GET /api/vault/capsule` | 可选查询参数 `member_id` | `200` 急救卡视图 |
 | `POST /api/vault/capsule/consent` | `{"agreed":true,"version":1}`，可选 `member_id` 须为本人 | `200` 急救卡视图，旧版本返回 `409` |
 | `PUT /api/vault/capsule` | 可选 `member_id` 和完整的急救卡内容，字段见下文 | `200` 急救卡视图，未同意返回 `403`，字段无效返回 `422` |
+| `POST /api/vault/capsule/ocr-draft` | 可选查询参数 `member_id`，`multipart/form-data` 中用重复的 `file` 字段上传 1～2 张照片 | `200` 待确认草稿，计算节点或模型未启用返回 `503` |
 | `DELETE /api/vault/capsule/consent` | 可选查询参数 `member_id` 须为本人 | `204`，重复撤回同样成功，试点关闭或主密钥不可用时仍可撤回 |
 
 视图含 `pilot_enabled`、`service_hours`、`duty_phone`，以及 `member_id`、`member_name`、`house_label`、`members`（本人及已同意的同组成员，每项含 `id`、`name`、`relation`、`is_self`）。此外返回 `consented`、`consented_at`、`consent_version`、`key_version`、`confirmed_at`、`capsule` 和 `receipts`。未同意或尚未保存时 `capsule` 为 `null`。`receipts` 仅在本人的视图返回回执。
@@ -178,6 +179,12 @@
 `PUT` 接受 `blood_type`、`allergies`、`no_known_allergy`、`conditions`、`implants`、`emergency_med_location`、`include_active_medications`、`allow_auto_break_glass`、`entry_guide`、`emergency_contact`（`name`、`relation`、`phone`）和 `source`（`manual` / `ocr_confirmed`）。省略字段按空值或关闭处理。详情见 [家庭私档业务规则](rules/vault.md)。
 
 急救卡响应带 `Cache-Control: private, no-store`。主密钥不可用或已有卡片解密失败时，涉及密文的操作返回 `503 unavailable`。
+
+### 急救卡本地识图（BE-23、BE-24）
+
+上传限 JPEG、PNG、WebP 静态照片，每张最多 4 MB，长边最多 4096 像素。提交前需有楼栋试点准入，以及该成员当前版本的健康信息单独同意。格式或大小不符返回 `415` 或 `413`。本地节点不可用、重定向或返回无效数据时返回 `502 upstream_error`。
+
+成功响应包括 `local_compute: true`、`endpoint_scope`、`confidence_note` 和候选字段 `blood_type`、`allergies`、`conditions`、`implants`、`emergency_med_location`。缺失的候选值为空字符串或空数组。本接口只返回草稿。逐项核对并采纳后，通过现有的 `PUT /api/vault/capsule` 提交完整卡片和 `source: "ocr_confirmed"`。
 
 ### 应急调阅和回执（BE-22、BE-25、BE-26）
 
