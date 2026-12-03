@@ -16,7 +16,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from ..models.credit import CreditBatch, CreditHold, CreditHoldLine, CreditLedger, MerchantCreditAccount
-from ..rules.credit import HOLD_STATUS, HOLD_TIMEOUT_MINUTES
+from ..rules.credit import HOLD_STATUS, HOLD_TIMEOUT_MINUTES, PRICES
 from ..timeutil import utcnow
 from . import jobs
 
@@ -250,3 +250,59 @@ def grant(
 
 def statuses() -> tuple[str, ...]:
     return HOLD_STATUS
+
+
+class InsufficientCredits(Exception):
+    """余额不够。调用方翻译成 402（D-248），并把可用的降级动作告诉商户。"""
+
+    def __init__(self, need: int, have: int):
+        self.need, self.have = need, have
+        super().__init__(f"积分不够：需要 {need}，还剩 {have}")
+
+
+class Charge:
+    """一次计费：`with` 块正常结束就确认扣分，抛异常就退回。"""
+
+    def __init__(self, db: Session, hold: CreditHold | None):
+        self.db, self.hold = db, hold
+
+    def __enter__(self) -> "Charge":
+        return self
+
+    def __exit__(self, exc_type, exc, tb) -> bool:
+        if self.hold is None:  # 没开通积分的商户：不扣也不退
+            return False
+        if exc_type is None:
+            confirm(self.db, self.hold.id)
+        else:
+            release(self.db, self.hold.id, note="动作失败，已退回")
+        return False
+
+
+def charge(
+    db: Session,
+    merchant_id: int,
+    action: str,
+    *,
+    ref_type: str | None = None,
+    ref_id: int | None = None,
+    idempotency_key: str | None = None,
+) -> Charge:
+    """按动作冻结积分。余额不够抛 `InsufficientCredits`，别的地方不用再查余额。"""
+    amount = PRICES[action]
+    # 没有积分账户的租户不参与计费（试点之外的商户，D-248）：开通了才开始扣
+    if db.scalar(select(MerchantCreditAccount.id).where(MerchantCreditAccount.merchant_id == merchant_id)) is None:
+        return Charge(db, None)
+    if idempotency_key and db.scalar(select(CreditLedger).where(CreditLedger.idempotency_key == idempotency_key)):
+        # 重复提交：不再扣，但也不报错——按"已经扣过"返回一个已确认的假 hold
+        same = db.scalar(select(CreditLedger).where(CreditLedger.idempotency_key == idempotency_key))
+        h = db.get(CreditHold, same.hold_id) if same and same.hold_id else None
+        if h is not None:
+            h.status = "confirmed"
+            return Charge(db, h)
+    held = hold(
+        db, merchant_id, action, amount=amount, ref_type=ref_type, ref_id=ref_id, idempotency_key=idempotency_key
+    )
+    if held is None:
+        raise InsufficientCredits(amount, balance(db, merchant_id))
+    return Charge(db, held)

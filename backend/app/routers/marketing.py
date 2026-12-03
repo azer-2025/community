@@ -16,12 +16,13 @@ from sqlalchemy.orm import Session
 
 from ..ai import meter
 from ..ai.client import AiError
-from ..db import get_db
+from ..db import SessionLocal, get_db
 from ..models.marketing import MarketingContent
 from ..models.merchant import MerchantUser
 from ..models.shop import ShopProduct
 from ..rules.marketing import ACTIONS, BRIEF_MAX, CHANNELS, DRAFTS_PER_RUN, IMAGES_MAX, STATUS, TONES
 from ..serial.marketing import content_out
+from ..services import credit as credit_service
 from ..services import marketing
 from ..services import merchant_log as log
 from ..services.merchant import require_merchant
@@ -91,11 +92,35 @@ async def generate(body: GenerateIn, user: MerchantUser = Depends(owner), db: Se
         raise HTTPException(404, "有商品不在本店")
     products = [available[i] for i in body.product_ids]
     brief = marketing.Brief(body.channel, body.tone, body.promo.strip(), body.points.strip(), body.product_ids)
-    # 记这一次动作花了多少模型调用（D-243）：3 稿 + 可能的修稿都在同一个 request_id 下
-    mx = meter.meter(db, caller="marketing", merchant=user.merchant, action="marketing.generate")
-    with mx:
-        async with _client() as http:
-            saved = await marketing.create_drafts(db, http, user, stores, products, brief, body.store_id)
+    # 先冻结积分（D-248）：余额不够就不烧模型钱
+    credit_db = SessionLocal()
+    try:
+        try:
+            charge = credit_service.charge(credit_db, user.merchant_id, "ai_marketing", ref_type="marketing")
+        except credit_service.InsufficientCredits as e:
+            raise HTTPException(
+                402,
+                {
+                    "code": "insufficient_credits",
+                    "message": f"积分不够了（需要 {e.need}，还剩 {e.have}），下月 1 号会自动补",
+                    "need": e.need,
+                    "have": e.have,
+                },
+            ) from e
+        try:
+            # 记这一次动作花了多少模型调用（D-243）：3 稿 + 可能的修稿都在同一个 request_id 下
+            mx = meter.meter(db, caller="marketing", merchant=user.merchant, action="marketing.generate")
+            with mx:
+                async with _client() as http:
+                    saved = await marketing.create_drafts(db, http, user, stores, products, brief, body.store_id)
+        except BaseException:
+            if charge.hold is not None:
+                credit_service.release(credit_db, charge.hold.id, note="生成失败，已退回")
+            raise
+        if charge.hold is not None:
+            credit_service.confirm(credit_db, charge.hold.id)
+    finally:
+        credit_db.close()
     db.commit()
     return [
         {
