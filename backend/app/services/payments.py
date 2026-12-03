@@ -147,8 +147,9 @@ def create(db: Session, *, biz: str, biz_id: int, subject: str, amount_fen: int,
 
 def prepay(order: PayOrder) -> dict:
     """下单和查询返回渠道信息；只有实际点击付款才向微信预下单。"""
-    channel = channel_of(order.channel)
-    return channel.display_prepay(order) if isinstance(channel, WechatPay) else channel.prepay(order)
+    if order.channel == "wechat":
+        return {"channel": "wechat"}
+    return channel_of(order.channel).prepay(order)
 
 
 def by_no(db: Session, no: str) -> PayOrder | None:

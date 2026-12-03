@@ -16,7 +16,7 @@
 
 在 `web/resident` 安装依赖，设置 `VITE_NATIVE_API_ORIGIN` 为正式居民 API 的 HTTPS 来源（不带路径），然后运行 `npm run build:native`。产物随 App 打包。
 
-- Android 使用 JDK 21 和 Android SDK 36。将环境变量 `WECHAT_OPEN_APP_ID` 设为已绑定的移动应用 ID，运行 `npx cap sync android`，用 Android Studio 或 Gradle 生成与微信登记签名一致的测试包。正式签名配置保存在受控构建环境。
+- Android 使用 JDK 21 和 Android SDK 36，安装 Build Tools 35.0.0 和 36.0.0。将环境变量 `WECHAT_OPEN_APP_ID` 设为已绑定的移动应用 ID，运行 `npx cap sync android`，用 Android Studio 或 Gradle 生成与微信登记签名一致的测试包。正式签名配置保存在受控构建环境。
 - iOS 在 macOS 安装 Xcode 和 CocoaPods，运行 `npx cap sync ios`，打开 `ios/App/App.xcworkspace`。设置 `WECHAT_OPEN_APP_ID`、`WECHAT_OPEN_LINK_HOST`、`WECHAT_OPEN_UNIVERSAL_LINK`，选择正式签名团队和匹配的描述文件。使用已配置 Associated Domains 的签名包做真机验证。
 
 两端在安装了微信的手机上验证下单、取消付款、再次打开收银台、成功付款返回 App 与订单最终状态。小额实付使用运营方批准的正式测试订单，金额按后端商品规则计算。随后在微信账单、商户平台以及系统支付流水中核对商户、交易号与金额一致，再提交应用审核。

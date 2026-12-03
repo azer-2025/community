@@ -42,8 +42,6 @@ class WechatError(HTTPException):
 
 
 class WechatPay:
-    name = "wechat"
-
     def __init__(
         self,
         *,
@@ -158,9 +156,6 @@ class WechatPay:
             return data
         except (httpx.RequestError, ValueError) as exc:
             raise WechatError() from exc
-
-    def display_prepay(self, _order: PayOrder) -> dict:
-        return {"channel": self.name}
 
     def create_prepay_id(self, order: PayOrder) -> str:
         response = self._request(
