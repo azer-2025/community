@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ApiError, api, tokenStore } from '../../../api/client';
+import { ApiError, tokenStore } from '../../../api/client';
 import {
   Button,
   Empty,
@@ -35,7 +35,9 @@ import {
   formatBytes,
   formatVaultTime,
   getVaultBoxOverview,
+  lockVaultBox,
   resetVaultBoxBySms,
+  sendVaultResetCode,
   setVaultPasscode,
   unlockVaultBox,
   updateVaultDocItem,
@@ -73,9 +75,11 @@ function BoxSkeleton() {
 /** FE-29：机密箱二次口令解锁大按钮面板 + 忘记口令透明风险清空重置抽屉 */
 function BoxUnlockPanel({
   initialLockSec,
+  canReset,
   onUnlocked,
 }: {
   initialLockSec: number;
+  canReset: boolean;
   onUnlocked: (next: VaultBoxOverview) => void;
 }) {
   const toast = useToast();
@@ -144,11 +148,8 @@ function BoxUnlockPanel({
     }
     setSendingSms(true);
     try {
-      const res = await api<{ dev_code?: string }>('/api/resident/auth/code', {
-        method: 'POST',
-        json: { phone: phone.trim(), purpose: 'login' },
-      });
-      if (res.dev_code) setDevCodeHint(res.dev_code);
+      const res = await sendVaultResetCode(phone.trim());
+      setDevCodeHint(res.dev_code ?? '');
       toast('验证码已发送');
     } catch (err) {
       toast(err instanceof Error ? err.message : '发送验证码失败', 'err');
@@ -180,7 +181,7 @@ function BoxUnlockPanel({
           <Lock size={24} aria-hidden="true" />
           <h2>机密证件箱已加锁</h2>
         </div>
-        <p>本户已开启独立二次口令（PBKDF2 密钥包裹保护），请输入 4～12 位口令解锁查看。</p>
+        <p>请输入 4～12 位数字口令解锁证件箱。</p>
 
         {lockSec > 0 && (
           <div className="vault-warn-box" role="alert">
@@ -200,7 +201,7 @@ function BoxUnlockPanel({
             value={pin}
             disabled={busy || lockSec > 0}
             onChange={(e) => {
-              setPin(e.target.value);
+              setPin(e.target.value.replace(/[^0-9]/g, ''));
               setErrMsg('');
             }}
           />
@@ -244,9 +245,11 @@ function BoxUnlockPanel({
           <LockOpen size={19} aria-hidden="true" /> 解锁机密证件箱
         </Button>
 
-        <button type="button" className="vault-revoke-btn" onClick={() => setResetOpen(true)}>
-          忘记二次口令？核验短信清空重建
-        </button>
+        {canReset && (
+          <button type="button" className="vault-revoke-btn" onClick={() => setResetOpen(true)}>
+            忘记二次口令？核验短信清空重建
+          </button>
+        )}
       </form>
 
       {resetOpen && (
@@ -268,9 +271,7 @@ function BoxUnlockPanel({
             <h3 id="vault-reset-pin-title">忘记二次口令 · 安全清空重建</h3>
             <div className="vault-danger-banner">
               <ShieldAlert size={20} aria-hidden="true" />
-              <span>
-                社区后台绝不保存您的二次口令明文，任何工作人员均无法代找回。验证户主短信后，原有机密证件箱密文将被彻底销毁并重新建箱。
-              </span>
+              <span>验证户主短信后，旧证件会立即失效，系统会清理原件密文。</span>
             </div>
 
             <label htmlFor={phoneId} className="vault-field">
@@ -282,7 +283,10 @@ function BoxUnlockPanel({
                   maxLength={11}
                   placeholder="请输入 11 位绑定手机号"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => {
+                    setPhone(e.target.value);
+                    setDevCodeHint('');
+                  }}
                   required
                 />
                 <Button kind="ghost" type="button" loading={sendingSms} onClick={() => void sendOtp()}>
@@ -385,9 +389,10 @@ function BoxWorkspace() {
   const noteInputId = useId();
   const fileInputId = useId();
   const newPinId = useId();
+  const confirmPinId = useId();
 
   const load = useCallback((signal: AbortSignal) => getVaultBoxOverview(signal), []);
-  const { data, error, errorObj, reload, setData } = useVaultLoad(load);
+  const { data, error, errorObj, reload, setData } = useVaultLoad(load, 5000);
   const pilot = extractPilotInfo(errorObj, data);
 
   const [activeCat, setActiveCat] = useState<VaultDocCategory | 'all'>('all');
@@ -402,6 +407,7 @@ function BoxWorkspace() {
 
   const [pinSheetOpen, setPinSheetOpen] = useState(false);
   const [newPin, setNewPin] = useState('');
+  const [confirmedPin, setConfirmedPin] = useState('');
   const [savingPin, setSavingPin] = useState(false);
 
   const [previewState, setPreviewState] = useState<{
@@ -428,12 +434,82 @@ function BoxWorkspace() {
     };
   }, []);
 
-  const closePreview = () => {
+  const closePreview = useCallback(() => {
     if (activeBlobUrlRef.current) {
       URL.revokeObjectURL(activeBlobUrlRef.current);
       activeBlobUrlRef.current = '';
     }
     setPreviewState(null);
+  }, []);
+
+  const clearBoxUi = useCallback(() => {
+    activePreviewRequest.current?.abort();
+    closePreview();
+    setLoadingPreviewId('');
+    setUploadOpen(false);
+    setEditTarget(null);
+    setSelectedFile(null);
+    setDocTitle('');
+    setDocNote('');
+    setPinSheetOpen(false);
+    setNewPin('');
+    setConfirmedPin('');
+    setShredTarget(null);
+  }, [closePreview]);
+
+  const locked = data?.passcode_enabled === true && data.unlocked === false;
+  const unlockExpiry = data?.unlocked_until;
+  const version = data?.key_version;
+  const observedVersion = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (locked) {
+      clearBoxUi();
+    }
+  }, [locked, clearBoxUi]);
+  useEffect(() => {
+    if (version === undefined) return;
+    if (observedVersion.current !== undefined && observedVersion.current !== version) {
+      vaultPasscodeSession.lock();
+      clearBoxUi();
+    }
+    observedVersion.current = version;
+  }, [version, clearBoxUi]);
+  useEffect(() => {
+    const syncVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        reload();
+      } else {
+        activePreviewRequest.current?.abort();
+        closePreview();
+        setLoadingPreviewId('');
+      }
+    };
+    document.addEventListener('visibilitychange', syncVisibility);
+    return () => document.removeEventListener('visibilitychange', syncVisibility);
+  }, [closePreview, reload]);
+  useEffect(() => {
+    if (!unlockExpiry) return;
+    const timer = window.setTimeout(
+      () => {
+        vaultPasscodeSession.lock();
+        clearBoxUi();
+        setData((current) => (current ? { ...current, unlocked: false, unlocked_until: null, items: [] } : current));
+        reload();
+      },
+      Math.max(0, Date.parse(unlockExpiry) - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [unlockExpiry, clearBoxUi, reload, setData]);
+
+  const updateBox = (next: VaultBoxOverview) => {
+    setData(next);
+    reload();
+  };
+
+  const closePinSheet = () => {
+    setPinSheetOpen(false);
+    setNewPin('');
+    setConfirmedPin('');
   };
 
   const openPreview = async (item: VaultDocItem) => {
@@ -482,14 +558,13 @@ function BoxWorkspace() {
 
   const submitSetPin = async (e: FormEvent) => {
     e.preventDefault();
-    if (savingPin || newPin.trim().length < 4) return;
+    if (savingPin || !/^[0-9]{4,12}$/.test(newPin) || newPin !== confirmedPin) return;
     setSavingPin(true);
     try {
-      const next = await setVaultPasscode(newPin.trim());
-      setData(next);
-      setNewPin('');
-      setPinSheetOpen(false);
-      toast('已开启家庭机密箱二次口令锁');
+      const next = await setVaultPasscode(newPin);
+      updateBox(next);
+      closePinSheet();
+      toast('证件箱二次口令已设置');
     } catch (err) {
       toast(err instanceof Error ? err.message : '设置口令失败', 'err');
     } finally {
@@ -519,7 +594,13 @@ function BoxWorkspace() {
   if (!data) return <BoxSkeleton />;
 
   if (data.passcode_enabled && !data.unlocked) {
-    return <BoxUnlockPanel initialLockSec={data.remaining_lock_seconds} onUnlocked={setData} />;
+    return (
+      <BoxUnlockPanel
+        initialLockSec={data.remaining_lock_seconds}
+        canReset={data.passcode_available === true}
+        onUnlocked={updateBox}
+      />
+    );
   }
 
   const quotaBytes = data.quota_bytes || VAULT_QUOTA_BYTES;
@@ -573,23 +654,29 @@ function BoxWorkspace() {
           >
             <Plus size={18} aria-hidden="true" /> 加密上传证件
           </Button>
-          {data.passcode_enabled ? (
+          {data.passcode_enabled && (
             <Button
               kind="ghost"
               type="button"
               onClick={() => {
-                vaultPasscodeSession.lock();
+                const request = lockVaultBox();
+                clearBoxUi();
+                setData({ ...data, unlocked: false, unlocked_until: null, items: [] });
                 reload();
-                toast('机密证件箱已立即上锁');
+                void request.then(
+                  () => toast('证件箱已上锁'),
+                  () => toast('本页已上锁，暂未确认服务端撤销', 'err'),
+                );
               }}
             >
               <Lock size={17} aria-hidden="true" /> 立即锁箱
             </Button>
-          ) : data.passcode_available ? (
+          )}
+          {data.passcode_available && (
             <Button kind="ghost" type="button" onClick={() => setPinSheetOpen(true)}>
-              <KeyRound size={17} aria-hidden="true" /> 设二次口令锁
+              <KeyRound size={17} aria-hidden="true" /> {data.passcode_enabled ? '修改二次口令' : '设二次口令锁'}
             </Button>
-          ) : null}
+          )}
         </div>
       </section>
 
@@ -820,7 +907,7 @@ function BoxWorkspace() {
             className="vault-sheet-backdrop"
             tabIndex={-1}
             aria-label="关闭口令设置"
-            onClick={() => !savingPin && setPinSheetOpen(false)}
+            onClick={() => !savingPin && closePinSheet()}
           />
           <form
             className="vault-sheet"
@@ -829,7 +916,7 @@ function BoxWorkspace() {
             aria-labelledby="vault-set-pin-title"
             onSubmit={submitSetPin}
           >
-            <h3 id="vault-set-pin-title">设置家庭机密箱二次口令锁</h3>
+            <h3 id="vault-set-pin-title">{data.passcode_enabled ? '修改二次口令' : '设置家庭机密箱二次口令锁'}</h3>
             <p className="vault-sheet-desc">
               开启后，即使他人拿到已登录手机，未输入此口令也无法查看机密证件箱。请注意：社区后台不保存口令明文，若遗忘只能经户主短信核验后清空重建机密箱。
             </p>
@@ -841,18 +928,31 @@ function BoxWorkspace() {
                 inputMode="numeric"
                 minLength={4}
                 maxLength={12}
-                placeholder="请输入 4～12 位数字或字母"
+                placeholder="请输入 4～12 位数字"
                 value={newPin}
-                onChange={(e) => setNewPin(e.target.value)}
+                onChange={(e) => setNewPin(e.target.value.replace(/[^0-9]/g, ''))}
+                required
+              />
+            </label>
+            <label className="vault-field" htmlFor={confirmPinId}>
+              <span>再输入一次口令</span>
+              <input
+                id={confirmPinId}
+                type="password"
+                inputMode="numeric"
+                autoComplete="new-password"
+                maxLength={12}
+                value={confirmedPin}
+                onChange={(e) => setConfirmedPin(e.target.value.replace(/[^0-9]/g, ''))}
                 required
               />
             </label>
             <div className="vault-sheet-btns">
-              <Button kind="ghost" type="button" disabled={savingPin} onClick={() => setPinSheetOpen(false)}>
+              <Button kind="ghost" type="button" disabled={savingPin} onClick={closePinSheet}>
                 暂不设置
               </Button>
-              <Button type="submit" loading={savingPin} disabled={newPin.trim().length < 4}>
-                确认开启口令锁
+              <Button type="submit" loading={savingPin} disabled={newPin.length < 4 || newPin !== confirmedPin}>
+                {data.passcode_enabled ? '保存新口令' : '确认开启口令锁'}
               </Button>
             </div>
           </form>

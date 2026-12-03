@@ -148,6 +148,7 @@ export interface VaultBoxOverview extends PilotMeta {
   passcode_enabled: boolean;
   unlocked: boolean;
   locked_until: string | null;
+  unlocked_until?: string | null;
   remaining_lock_seconds: number;
   used_bytes: number;
   quota_bytes: number;
@@ -239,37 +240,26 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
-/** 仅存于当前标签页内存/会话的机密箱已解锁口令（锁箱、权限收回或粉碎立即擦除） */
-let unlockedPasscodeMemory = '';
+/** 当前居民在本标签页的短期解锁凭据。刷新页面后须重新解锁。 */
+let boxUnlock: { token: string; residentToken: string } | null = null;
 
 export const vaultPasscodeSession = {
   get(): string {
-    if (unlockedPasscodeMemory) return unlockedPasscodeMemory;
-    try {
-      return sessionStorage.getItem(PASSCODE_SESSION_KEY) || '';
-    } catch {
-      return '';
-    }
-  },
-  set(code: string) {
-    unlockedPasscodeMemory = code;
-    try {
-      if (code) sessionStorage.setItem(PASSCODE_SESSION_KEY, code);
-      else sessionStorage.removeItem(PASSCODE_SESSION_KEY);
-    } catch {
-      // ignore
-    }
-  },
-  lock() {
-    unlockedPasscodeMemory = '';
     try {
       sessionStorage.removeItem(PASSCODE_SESSION_KEY);
     } catch {
-      // ignore
+      // 存储不可用时仍按内存会话处理。
     }
+    if (boxUnlock?.residentToken !== tokenStore.get()) boxUnlock = null;
+    return boxUnlock?.token ?? '';
+  },
+  set(token: string) {
+    boxUnlock = { token, residentToken: tokenStore.get() };
+  },
+  lock() {
+    boxUnlock = null;
   },
 };
-
 export function useVaultLoad<T>(load: (signal: AbortSignal) => Promise<T>, interval = 0) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState('');
@@ -746,9 +736,9 @@ export async function getEmergencyCardByToken(
 
 /* ==================== 模块四：机密证件箱、二次口令锁、隐私账本、权利受理、离线归档与物理粉碎 ==================== */
 
-function passcodeHeaders(passcode?: string): Record<string, string> {
-  const code = passcode ?? vaultPasscodeSession.get();
-  return code ? { 'X-Vault-Passcode': code } : {};
+function passcodeHeaders(): Record<string, string> {
+  const token = vaultPasscodeSession.get();
+  return token ? { 'X-Vault-Unlock': token } : {};
 }
 
 function normalizeDocItem(raw: RawRecord): VaultDocItem {
@@ -764,40 +754,6 @@ function normalizeDocItem(raw: RawRecord): VaultDocItem {
     size_bytes: Number(raw.size_bytes ?? raw.size ?? 0),
     created_at: String(raw.created_at ?? ''),
     key_version: Number(raw.key_version ?? 1),
-  };
-}
-
-async function buildPreviewBoxOverview(passcode?: string): Promise<VaultBoxOverview> {
-  const store = readPreview();
-  const now = Date.now();
-  const lockEnd = store.lockedUntil ? Date.parse(store.lockedUntil) : 0;
-  const remLock = lockEnd > now ? Math.ceil((lockEnd - now) / 1000) : 0;
-  const code = passcode ?? vaultPasscodeSession.get();
-  let unlocked = !store.passcodeHash;
-  if (store.passcodeHash && code && remLock === 0) {
-    unlocked = (await sha256Hex(`hys-vault-pin:${code}`)) === store.passcodeHash;
-  }
-  const counts: Record<VaultDocCategory, number> = {
-    property: 0,
-    identity: 0,
-    insurance: 0,
-    utility: 0,
-  };
-  let usedBytes = 0;
-  for (const d of store.docs) {
-    counts[d.category] += 1;
-    usedBytes += d.size_bytes;
-  }
-  return {
-    passcode_enabled: Boolean(store.passcodeHash),
-    unlocked,
-    locked_until: remLock > 0 ? store.lockedUntil : null,
-    remaining_lock_seconds: remLock,
-    used_bytes: usedBytes,
-    quota_bytes: VAULT_QUOTA_BYTES,
-    key_version: store.keyVersion,
-    category_counts: counts,
-    items: unlocked ? store.docs.map(({ dataUrl: _, ...rest }) => rest) : [],
   };
 }
 
@@ -841,6 +797,7 @@ export async function getVaultBoxOverview(signal?: AbortSignal): Promise<VaultBo
       passcode_enabled: Boolean(raw.passcode_enabled),
       unlocked: raw.unlocked !== false,
       locked_until: lockedUntil,
+      unlocked_until: typeof raw.unlocked_until === 'string' ? raw.unlocked_until : null,
       remaining_lock_seconds: rem,
       used_bytes: Number(raw.used_bytes ?? items.reduce((s, x) => s + x.size_bytes, 0)),
       quota_bytes: Number(raw.quota_bytes ?? VAULT_QUOTA_BYTES),
@@ -867,129 +824,45 @@ export async function getVaultBoxOverview(signal?: AbortSignal): Promise<VaultBo
   }
 }
 
-export async function setVaultPasscode(newPasscode: string, currentPasscode?: string): Promise<VaultBoxOverview> {
-  try {
-    await api<RawRecord>(`${API}/passcode`, {
-      method: 'POST',
-      headers: passcodeHeaders(currentPasscode),
-      json: { passcode: newPasscode, ...(currentPasscode ? { current_passcode: currentPasscode } : {}) },
-    });
-    vaultPasscodeSession.set(newPasscode);
-    return getVaultBoxOverview();
-  } catch (err) {
-    if (isUnmountedVaultRoute(err)) {
-      const store = readPreview();
-      if (store.passcodeHash && currentPasscode !== undefined) {
-        const curHash = await sha256Hex(`hys-vault-pin:${currentPasscode}`);
-        if (curHash !== store.passcodeHash) {
-          throw new ApiError(403, '原二次口令不正确', 'forbidden');
-        }
-      }
-      store.passcodeHash = await sha256Hex(`hys-vault-pin:${newPasscode}`);
-      store.failedAttempts = 0;
-      store.lockedUntil = null;
-      await ensureSeededLedger(store);
-      await appendLedgerEntry(
-        store,
-        'sovereignty',
-        '本户户主',
-        '开启/更新机密证件箱二次口令锁（PBKDF2 包裹密钥）',
-        '机密证件箱密钥保护',
-      );
-      writePreview(store);
-      vaultPasscodeSession.set(newPasscode);
-      return buildPreviewBoxOverview(newPasscode);
-    }
-    throw err;
-  }
+async function openVaultSession(path: string, passcode: string): Promise<VaultBoxOverview> {
+  const residentToken = tokenStore.get();
+  const session = await api<{ unlock_token: string }>(`${API}${path}`, {
+    method: 'POST',
+    headers: passcodeHeaders(),
+    json: { passcode },
+  });
+  if (!session.unlock_token) throw new Error('证件箱解锁凭据不可用');
+  if (tokenStore.get() !== residentToken) throw new Error('居民登录已变更，请重新解锁');
+  vaultPasscodeSession.set(session.unlock_token);
+  return getVaultBoxOverview();
 }
 
-export async function unlockVaultBox(passcode: string): Promise<VaultBoxOverview> {
-  try {
-    const res = await api<RawRecord>(`${API}/passcode/verify`, {
-      method: 'POST',
-      json: { passcode },
-    });
-    if (res && res.unlocked === false) {
-      throw new ApiError(403, '二次口令不正确', 'forbidden');
-    }
-    vaultPasscodeSession.set(passcode);
-    return getVaultBoxOverview();
-  } catch (err) {
-    if (isUnmountedVaultRoute(err)) {
-      const store = readPreview();
-      const now = Date.now();
-      const lockEnd = store.lockedUntil ? Date.parse(store.lockedUntil) : 0;
-      if (lockEnd > now) {
-        const sec = Math.ceil((lockEnd - now) / 1000);
-        throw new ApiError(429, `口令输错次数过多，请等待 ${sec} 秒后再试`, 'too_many_requests', {
-          remaining_lock_seconds: sec,
-        });
-      }
-      const inputHash = await sha256Hex(`hys-vault-pin:${passcode}`);
-      if (inputHash !== store.passcodeHash) {
-        store.failedAttempts += 1;
-        if (store.failedAttempts >= 3) {
-          const backoffSec = Math.min(300, 15 * 2 ** (store.failedAttempts - 3));
-          store.lockedUntil = new Date(now + backoffSec * 1000).toISOString();
-          writePreview(store);
-          throw new ApiError(
-            429,
-            `连续输错 ${store.failedAttempts} 次，已触发退避保护锁定 ${backoffSec} 秒`,
-            'too_many_requests',
-            { remaining_lock_seconds: backoffSec },
-          );
-        }
-        writePreview(store);
-        throw new ApiError(403, `二次口令不正确（已错 ${store.failedAttempts} 次，满 3 次将触发锁定）`, 'forbidden');
-      }
-      store.failedAttempts = 0;
-      store.lockedUntil = null;
-      await ensureSeededLedger(store);
-      await appendLedgerEntry(store, 'sovereignty', '本户居民本人', '输入二次口令解锁家庭机密证件箱', '机密证件箱目录');
-      writePreview(store);
-      vaultPasscodeSession.set(passcode);
-      return buildPreviewBoxOverview(passcode);
-    }
-    throw err;
-  }
+export function setVaultPasscode(passcode: string): Promise<VaultBoxOverview> {
+  return openVaultSession('/passcode', passcode);
+}
+
+export function unlockVaultBox(passcode: string): Promise<VaultBoxOverview> {
+  return openVaultSession('/passcode/verify', passcode);
+}
+
+export function lockVaultBox(): Promise<void> {
+  const request = api<void>(`${API}/passcode/lock`, { method: 'POST', headers: passcodeHeaders() });
+  vaultPasscodeSession.lock();
+  return request;
+}
+
+export function sendVaultResetCode(phone: string): Promise<{ dev_code?: string }> {
+  return api<{ dev_code?: string }>(`${API}/passcode/reset/code`, { method: 'POST', json: { phone } });
 }
 
 export async function resetVaultBoxBySms(phone: string, code: string): Promise<VaultBoxOverview> {
-  try {
-    await api<RawRecord>(`${API}/passcode/reset`, {
-      method: 'POST',
-      json: { phone, code, confirm_clear_box: true },
-    });
-    vaultPasscodeSession.lock();
-    return getVaultBoxOverview();
-  } catch (err) {
-    if (isUnmountedVaultRoute(err)) {
-      if (!/^\d{6}$/.test(code.trim())) {
-        throw new ApiError(400, '请输入 6 位短信验证码', 'invalid_argument');
-      }
-      const store = readPreview();
-      store.docs = [];
-      store.passcodeHash = null;
-      store.failedAttempts = 0;
-      store.lockedUntil = null;
-      store.keyVersion += 1;
-      await ensureSeededLedger(store);
-      await appendLedgerEntry(
-        store,
-        'sovereignty',
-        `户主手机核验（${phone.slice(0, 3)}****${phone.slice(-4)}）`,
-        '忘记二次口令 · 经短信核验后安全清空并重建机密证件箱',
-        '原有机密证件密文已不可逆销毁',
-      );
-      writePreview(store);
-      vaultPasscodeSession.lock();
-      return buildPreviewBoxOverview('');
-    }
-    throw err;
-  }
+  await api<void>(`${API}/passcode/reset`, {
+    method: 'POST',
+    json: { phone, code, confirm_clear_box: true },
+  });
+  vaultPasscodeSession.lock();
+  return getVaultBoxOverview();
 }
-
 export async function uploadVaultDocItem(
   category: VaultDocCategory,
   title: string,
@@ -1015,8 +888,8 @@ export async function uploadVaultDocItem(
     xhr.open('POST', `${API}/items`);
     const tok = tokenStore.get();
     if (tok) xhr.setRequestHeader('Authorization', `Bearer ${tok}`);
-    const pin = vaultPasscodeSession.get();
-    if (pin) xhr.setRequestHeader('X-Vault-Passcode', pin);
+    const unlock = vaultPasscodeSession.get();
+    if (unlock) xhr.setRequestHeader('X-Vault-Unlock', unlock);
 
     xhr.upload.onprogress = (ev) => {
       if (ev.lengthComputable) onProgress(Math.min(98, Math.round((ev.loaded / ev.total) * 100)));

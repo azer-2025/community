@@ -13,6 +13,7 @@
 | 商户申请入驻 | merchant_apply |
 | 居民绑定房屋 | resident_bind |
 | 居民登录 | resident_login |
+| 家庭证件箱重置 | vault_box_reset |
 
 - 验证码按「手机号 + 用途」分开发、分开校验：企业端登录收到的验证码不能拿去绑定房屋。
 - 居民绑定（A3，D-128）、商户端登录（D-201）用同一套，加用途即可。
@@ -37,5 +38,6 @@
 
 - 开发模式（`DEV_MODE=1`，本机和测试服务器）不发验证码短信，接口把验证码直接返回给页面。
 - 已绑定居民的模拟登录只开放给 `RESIDENT_LOGIN_DEMO_PHONES` 配置的虚构号码。
-- 正式短信开放 `resident_bind`、`resident_login` 两种用途。须配置阿里云短信通道和独立报备模板 `RESIDENT_CODE_SMS_TEMPLATE`，模板变量名为 `code`。验证码正文不写通知或日志，接口不返回验证码。
+- 正式短信开放 `resident_bind`、`resident_login` 和 `vault_box_reset`。须配置阿里云短信通道和独立报备模板 `RESIDENT_CODE_SMS_TEMPLATE`，模板变量名为 `code`。验证码正文不写通知或日志，接口不返回验证码。
+- 证件箱重置验证码绑定当前户主账号、证件箱和口令配置。开发模式下只向 `RESIDENT_LOGIN_DEMO_PHONES` 里的虚构手机号返回模拟验证码。
 - 未配置通道返回 503。发送失败或超时返回 502，本次计入限频且验证码作废。

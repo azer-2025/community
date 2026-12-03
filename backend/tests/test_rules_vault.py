@@ -34,6 +34,12 @@ def test_vault_rules_match_documentation():
         "证件分类键": "、".join(rules.DOCUMENT_CATEGORIES),
         "证件标题最多": f"{rules.DOCUMENT_TITLE_MAX} 字",
         "证件备注最多": f"{rules.DOCUMENT_NOTE_MAX} 字",
+        "口令位数": f"{rules.PASSCODE_MIN_DIGITS}～{rules.PASSCODE_MAX_DIGITS} 位数字",
+        "PBKDF2-HMAC-SHA256 迭代次数": str(rules.PASSCODE_KDF_ITERATIONS),
+        "触发退避的连续失败次数": f"{rules.PASSCODE_FAILURE_THRESHOLD} 次",
+        "初次退避时长": f"{rules.PASSCODE_BACKOFF_INITIAL} 秒",
+        "最长退避时长": f"{rules.PASSCODE_BACKOFF_MAX} 秒",
+        "解锁凭据有效期": f"{rules.PASSCODE_SESSION_MINUTES} 分钟",
     }
     for label, value in limits.items():
         assert f"| {label} | {value} |" in DOC

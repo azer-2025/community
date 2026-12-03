@@ -15,13 +15,13 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ..models.houses import Resident
-from ..models.vault import VaultDocument, VaultKeySalt
+from ..models.vault import VaultDocument
 from ..rules import vault as rules
 from ..storage import client as storage
 from ..storage.buckets import BUCKETS
 from ..storage.kinds import HEAD_BYTES, sniff
 from ..timeutil import iso
-from . import family_care, jobs, vault
+from . import family_care, jobs, vault, vault_passcode
 
 BUCKET = BUCKETS["vault"]
 PENDING, READY, DELETING = "pending", "ready", "deleting"
@@ -38,11 +38,10 @@ def _aad(row: VaultDocument, part: str) -> bytes:
     return f"community/vault/document/v1/{row.house_id}/{row.household}/{row.key_version}/{row.id}/{row.size_bytes}/{part}".encode()
 
 
-def _cipher(db: Session, row: VaultDocument) -> bytes:
-    salt = vault._salt(db, {"house_id": row.house_id, "household": row.household})
-    if salt is None or salt.key_version != row.key_version:
+def _document_key(row: VaultDocument, grant: vault_passcode.Access) -> bytes:
+    if grant.key is None or grant.version != row.key_version:
         raise HTTPException(503, "证件箱密钥版本不可用")
-    return vault.household_key(salt, purpose="document")
+    return grant.key
 
 
 def _set_metadata(row: VaultDocument, key: bytes, metadata: dict) -> None:
@@ -76,48 +75,52 @@ def _find(db: Session, scope: dict, item_id: str, *statuses: str) -> VaultDocume
     return row
 
 
-def _usage(db: Session, scope: dict) -> int:
+def _usage(db: Session, scope: dict, version: int) -> int:
     # 待上传和待删除的对象同样预留配额，直到本次写入完成或清理成功。
-    return db.scalar(select(func.coalesce(func.sum(VaultDocument.size_bytes), 0)).filter_by(**scope))
+    return db.scalar(
+        select(func.coalesce(func.sum(VaultDocument.size_bytes), 0)).filter_by(key_version=version, **scope)
+    )
 
 
-def upload_scope(db: Session, me: Resident) -> dict:
+def upload_scope(db: Session, me: Resident, token: str) -> dict:
     family_care.require_pilot_access(db, me)
     scope = vault._scope(me)
+    vault_passcode.access(db, me, token)
     db.rollback()
     return scope
 
 
-def overview(db: Session, me: Resident) -> dict:
+def overview(db: Session, me: Resident, token: str) -> dict:
     pilot = family_care.require_pilot_access(db, me)
     scope = vault._scope(me)
-    salt = vault._salt(db, scope)
-    rows = db.scalars(select(VaultDocument).filter_by(status=READY, **scope).order_by(VaultDocument.created_at.desc()))
+    grant = vault_passcode.access(db, me, token, allow_locked=True)
     counts = dict.fromkeys(rules.DOCUMENT_CATEGORIES, 0)
     items = []
-    key = None
-    for row in rows:
-        if salt is None or salt.key_version != row.key_version:
-            raise HTTPException(503, "证件箱密钥版本不可用")
-        if key is None:
-            key = vault.household_key(salt, purpose="document")
-        item = _out(row, _metadata(row, key))
-        counts[item["category"]] += 1
-        items.append(item)
+    if grant.unlocked:
+        rows = db.scalars(
+            select(VaultDocument).filter_by(status=READY, **scope).order_by(VaultDocument.created_at.desc())
+        )
+        for row in rows:
+            item = _out(row, _metadata(row, _document_key(row, grant)))
+            counts[item["category"]] += 1
+            items.append(item)
     return {
         **pilot,
-        "passcode_available": False,
-        "passcode_enabled": False,
-        "unlocked": True,
-        "key_version": salt.key_version if salt else 1,
+        "passcode_available": vault_passcode.owner(me),
+        "passcode_enabled": grant.enabled,
+        "unlocked": grant.unlocked,
+        "locked_until": iso(grant.locked_until),
+        "unlocked_until": iso(grant.expires_at),
+        "remaining_lock_seconds": vault_passcode.remaining_seconds(grant.locked_until),
+        "key_version": grant.version,
         "quota_bytes": rules.DOCUMENT_QUOTA_BYTES,
-        "used_bytes": _usage(db, scope),
+        "used_bytes": _usage(db, scope, grant.version) if grant.unlocked else 0,
         "category_counts": counts,
         "items": items,
     }
 
 
-def create(db: Session, me: Resident, scope: dict, metadata: dict, content: bytes) -> dict:
+def create(db: Session, me: Resident, scope: dict, metadata: dict, content: bytes, token: str) -> dict:
     if not content:
         raise HTTPException(400, "文件是空的")
     if len(content) > BUCKET.max_bytes:
@@ -130,23 +133,18 @@ def create(db: Session, me: Resident, scope: dict, metadata: dict, content: byte
     me = vault._lock_household(db, me)
     if vault._scope(me) != scope:
         raise HTTPException(401, "住户身份已变更，请重新登录")
-    if _usage(db, scope) + len(content) > rules.DOCUMENT_QUOTA_BYTES:
+    grant = vault_passcode.access(db, me, token, create_salt=True)
+    if _usage(db, scope, grant.version) + len(content) > rules.DOCUMENT_QUOTA_BYTES:
         raise HTTPException(409, "机密证件箱空间不足")
-    salt = vault._salt(db, scope)
-    if salt is None:
-        salt = VaultKeySalt(**scope)
-        db.add(salt)
-        db.flush()
     row = VaultDocument(
         id=uuid4().hex,
         **scope,
-        key_version=salt.key_version,
+        key_version=grant.version,
         size_bytes=len(content),
         content_nonce=token_bytes(12),
         status=PENDING,
     )
-    key = vault.household_key(salt, purpose="document")
-    _set_metadata(row, key, metadata)
+    _set_metadata(row, _document_key(row, grant), metadata)
     item_id = row.id
     db.add(row)
     db.commit()
@@ -157,7 +155,7 @@ def create(db: Session, me: Resident, scope: dict, metadata: dict, content: byte
     if vault._scope(me) != scope:
         raise HTTPException(401, "住户身份已变更，请重新登录")
     row = _find(db, scope, item_id, PENDING)
-    key = _cipher(db, row)
+    key = _document_key(row, vault_passcode.access(db, me, token))
     encrypted = AESGCM(key).encrypt(row.content_nonce, content, _aad(row, "content"))
     try:
         storage.put_bytes(BUCKET, _key(row), encrypted, "application/octet-stream")
@@ -169,17 +167,19 @@ def create(db: Session, me: Resident, scope: dict, metadata: dict, content: byte
     return result
 
 
-def detail(db: Session, me: Resident, item_id: str) -> dict:
+def detail(db: Session, me: Resident, item_id: str, token: str) -> dict:
     family_care.require_pilot_access(db, me)
+    grant = vault_passcode.access(db, me, token)
     row = _find(db, vault._scope(me), item_id, READY)
-    return _out(row, _metadata(row, _cipher(db, row)))
+    return _out(row, _metadata(row, _document_key(row, grant)))
 
 
-def edit(db: Session, me: Resident, item_id: str, changes: dict) -> dict:
+def edit(db: Session, me: Resident, item_id: str, changes: dict, token: str) -> dict:
     family_care.require_pilot_access(db, me, writing=True)
     me = vault._lock_household(db, me)
+    grant = vault_passcode.access(db, me, token)
     row = _find(db, vault._scope(me), item_id, READY)
-    key = _cipher(db, row)
+    key = _document_key(row, grant)
     metadata = {**_metadata(row, key), **changes}
     _set_metadata(row, key, metadata)
     result = _out(row, metadata)
@@ -187,14 +187,17 @@ def edit(db: Session, me: Resident, item_id: str, changes: dict) -> dict:
     return result
 
 
-def open_content(db: Session, me: Resident, item_id: str) -> tuple[dict, BytesIO]:
+def open_content(db: Session, me: Resident, item_id: str, token: str) -> tuple[dict, BytesIO]:
     family_care.require_pilot_access(db, me)
-    row = _find(db, vault._scope(me), item_id, READY)
-    key = _cipher(db, row)
+    scope = vault._scope(me)
+    grant = vault_passcode.access(db, me, token)
+    row = _find(db, scope, item_id, READY)
+    key = _document_key(row, grant)
     item = _out(row, _metadata(row, key))
     decryptor = Cipher(algorithms.AES(key), modes.GCM(row.content_nonce)).decryptor()
     decryptor.authenticate_additional_data(_aad(row, "content"))
     size, object_key = row.size_bytes, _key(row)
+    resident_id = me.id
     db.rollback()
     stream = BytesIO()
     try:
@@ -212,6 +215,20 @@ def open_content(db: Session, me: Resident, item_id: str) -> tuple[dict, BytesIO
     except (*STORAGE_ERRORS, InvalidTag, OSError, ValueError) as exc:
         stream.close()
         raise HTTPException(503, "证件无法读取或完整性校验失败") from exc
+    # 对象读取期间可能锁箱、换密钥或撤回住户绑定。发送明文之前再检查。
+    try:
+        current = db.scalar(select(Resident).filter_by(id=resident_id).execution_options(populate_existing=True))
+        if not current or not current.activated or vault._scope(current) != scope:
+            raise HTTPException(401, "住户身份已变更，请重新登录")
+        family_care.require_pilot_access(db, current)
+        new_grant = vault_passcode.access(db, current, token)
+        if new_grant.version != grant.version:
+            raise HTTPException(404, "没有找到这份证件")
+        _find(db, scope, item_id, READY)
+    except HTTPException:
+        stream.close()
+        raise
+    db.rollback()
     # GCM 完整性通过后才允许响应写出任何明文，缓冲最多一份证件且不落盘。
     stream.seek(0)
     return item, stream
@@ -226,11 +243,14 @@ def _delete(db: Session, row: VaultDocument) -> None:
     db.commit()
 
 
-def remove(db: Session, me: Resident, item_id: str) -> None:
+def remove(db: Session, me: Resident, item_id: str, token: str) -> None:
     family_care.require_pilot_access(db, me, writing=True)
     me = vault._lock_household(db, me)
     scope = vault._scope(me)
+    grant = vault_passcode.access(db, me, token)
     row = _find(db, scope, item_id, READY, DELETING)
+    if row.key_version != grant.version:
+        raise HTTPException(404, "没有找到这份证件")
     row.status = DELETING
     db.commit()
 

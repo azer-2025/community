@@ -6,7 +6,7 @@ from typing import Annotated, Literal, Self
 from unicodedata import normalize
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import StreamingResponse
@@ -21,10 +21,11 @@ from ..deps import current_resident, current_staff
 from ..models.houses import Resident
 from ..models.staff import Staff
 from ..rules import vault as rules
+from ..rules.phone_code import CODE_DIGITS
 from ..services import vault as svc
 from ..services import vault_documents as documents
 from ..services import vault_emergency as emergency
-from ..services import vault_ocr
+from ..services import vault_ocr, vault_passcode
 
 PRIVATE = {"Cache-Control": "private, no-store", "Vary": "Authorization", "Referrer-Policy": "no-referrer"}
 
@@ -213,6 +214,8 @@ async def ocr_draft(
 
 
 DocumentId = Annotated[str, Field(pattern=r"^[a-f0-9]{32}$")]
+BoxToken = Annotated[str, Header(alias="X-Vault-Unlock")]
+Pin = Annotated[str, Field(pattern=rf"^[0-9]{{{rules.PASSCODE_MIN_DIGITS},{rules.PASSCODE_MAX_DIGITS}}}$")]
 DocumentCategory = Literal["property", "identity", "insurance", "utility"]
 DocumentTitle = Annotated[str, Field(min_length=1, max_length=rules.DOCUMENT_TITLE_MAX)]
 DocumentNote = Annotated[str, Field(max_length=rules.DOCUMENT_NOTE_MAX)]
@@ -240,9 +243,49 @@ class DocumentEdit(VaultInput):
     note: DocumentNote | None = None
 
 
+class PasscodeIn(VaultInput):
+    passcode: Pin
+
+
+class ResetCodeIn(VaultInput):
+    phone: Annotated[str, Field(pattern=r"^1[0-9]{10}$")]
+
+
+class ResetBoxIn(ResetCodeIn):
+    code: Annotated[str, Field(pattern=rf"^[0-9]{{{CODE_DIGITS}}}$")]
+    confirm_clear_box: Literal[True]
+
+
+@router.post("/passcode")
+def set_passcode(
+    body: PasscodeIn, token: BoxToken = "", me: Resident = Depends(current_resident), db: Session = Depends(get_db)
+):
+    return vault_passcode.configure(db, me, token, body.passcode)
+
+
+@router.post("/passcode/verify")
+def verify_passcode(body: PasscodeIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    return vault_passcode.verify(db, me, body.passcode)
+
+
+@router.post("/passcode/lock", status_code=204)
+def lock_box(token: BoxToken = "", me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    vault_passcode.lock(db, me, token)
+
+
+@router.post("/passcode/reset/code")
+def send_box_reset_code(body: ResetCodeIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    return vault_passcode.send_reset_code(db, me, body.phone)
+
+
+@router.post("/passcode/reset", status_code=204)
+def reset_box(body: ResetBoxIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    vault_passcode.reset(db, me, body.phone, body.code)
+
+
 @router.get("/items")
-def document_overview(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    return documents.overview(db, me)
+def document_overview(token: BoxToken = "", me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    return documents.overview(db, me, token)
 
 
 @router.post(
@@ -268,8 +311,10 @@ def document_overview(me: Resident = Depends(current_resident), db: Session = De
         },
     },
 )
-async def create_document(request: Request, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    scope = await run_in_threadpool(documents.upload_scope, db, me)
+async def create_document(
+    request: Request, token: BoxToken = "", me: Resident = Depends(current_resident), db: Session = Depends(get_db)
+):
+    scope = await run_in_threadpool(documents.upload_scope, db, me, token)
     form = await _private_form(request, DOCUMENT_REQUEST_BYTES, max_files=1, max_fields=3)
     try:
         file = form.get("file")
@@ -290,27 +335,35 @@ async def create_document(request: Request, me: Resident = Depends(current_resid
         content = await file.read(documents.BUCKET.max_bytes + 1)
     finally:
         await form.close()
-    return await run_in_threadpool(documents.create, db, me, scope, metadata.model_dump(), content)
+    return await run_in_threadpool(documents.create, db, me, scope, metadata.model_dump(), content, token)
 
 
 @router.get("/items/{item_id}")
-def get_document(item_id: DocumentId, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    return documents.detail(db, me, item_id)
+def get_document(
+    item_id: DocumentId, token: BoxToken = "", me: Resident = Depends(current_resident), db: Session = Depends(get_db)
+):
+    return documents.detail(db, me, item_id, token)
 
 
 @router.patch("/items/{item_id}")
 def edit_document(
-    item_id: DocumentId, body: DocumentEdit, me: Resident = Depends(current_resident), db: Session = Depends(get_db)
+    item_id: DocumentId,
+    body: DocumentEdit,
+    token: BoxToken = "",
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
 ):
     changes = body.model_dump(exclude_none=True)
     if not changes:
         raise HTTPException(422, "请填写要修改的证件分类、标题或备注")
-    return documents.edit(db, me, item_id, changes)
+    return documents.edit(db, me, item_id, changes, token)
 
 
 @router.get("/items/{item_id}/content")
-def get_document_content(item_id: DocumentId, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    item, stream = documents.open_content(db, me, item_id)
+def get_document_content(
+    item_id: DocumentId, token: BoxToken = "", me: Resident = Depends(current_resident), db: Session = Depends(get_db)
+):
+    item, stream = documents.open_content(db, me, item_id, token)
 
     def chunks():
         with stream:
@@ -330,8 +383,10 @@ def get_document_content(item_id: DocumentId, me: Resident = Depends(current_res
 
 
 @router.delete("/items/{item_id}", status_code=204)
-def delete_document(item_id: DocumentId, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    documents.remove(db, me, item_id)
+def delete_document(
+    item_id: DocumentId, token: BoxToken = "", me: Resident = Depends(current_resident), db: Session = Depends(get_db)
+):
+    documents.remove(db, me, item_id, token)
 
 
 @router.delete("/capsule/consent", status_code=204)

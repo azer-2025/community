@@ -29,6 +29,7 @@ CODES: dict[int, tuple[str, str, str]] = {
     413: ("too_large", "上传的文件或内容太大", "内容太大了"),
     415: ("unsupported_type", "文件类型不支持", "文件类型不支持"),
     422: ("invalid_argument", "字段校验没过：少填、类型不对、超长", "填写的内容有误"),
+    423: ("locked", "证件箱需要解锁后才能操作", "请先解锁机密证件箱"),
     429: ("too_many_requests", "太频繁：验证码冷却、催单限频", "操作太频繁，请稍后再试"),
     500: ("server_error", "中台自己出错", "服务暂时出了点问题，请稍后再试"),
     502: ("upstream_error", "调用的外部服务（模型、存储、短信）出错", "服务暂时出了点问题，请稍后再试"),
@@ -38,6 +39,8 @@ CODES: dict[int, tuple[str, str, str]] = {
 EXTRA_CODES: dict[str, tuple[int, str, str]] = {
     "not_bound": (403, "居民还没绑定房屋，要先去绑定", "请先绑定房屋"),
     "pilot_not_open": (403, "家庭守护或家庭私档在当前楼栋未开放", "本楼栋暂未开放家庭守护试点"),
+    "vault_passcode_incorrect": (403, "机密证件箱二次口令不正确", "二次口令不正确"),
+    "vault_passcode_backoff": (429, "机密证件箱口令尝试暂时锁定", "请等待锁定结束后重试"),
 }
 
 

@@ -30,6 +30,7 @@ def scenario(pilot, monkeypatch):
     # 因为「有效期已满」失败（2026-12-03 第三次踩到，前两次见 #277 和 issue #276）
     now = utcnow() + timedelta(hours=8)
     monkeypatch.setattr(vault_emergency, "utcnow", lambda: now)
+    monkeypatch.setattr(eldercare, "utcnow", lambda: now)
     monkeypatch.setattr(config, "VAULT_MASTER_KEY", token_hex(32))
     for building in (1, 2):
         assert set_pilot(client, headers, building).status_code == 200
