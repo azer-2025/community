@@ -114,9 +114,11 @@ async def generate(body: GenerateIn, user: MerchantUser = Depends(owner), db: Se
                 async with _client() as http:
                     saved = await marketing.create_drafts(db, http, user, stores, products, brief, body.store_id)
         except BaseException:
-            credit_service.release(credit_db, charge.hold.id, note="生成失败，已退回")
+            if charge.hold is not None:
+                credit_service.release(credit_db, charge.hold.id, note="生成失败，已退回")
             raise
-        credit_service.confirm(credit_db, charge.hold.id)
+        if charge.hold is not None:
+            credit_service.confirm(credit_db, charge.hold.id)
     finally:
         credit_db.close()
     db.commit()

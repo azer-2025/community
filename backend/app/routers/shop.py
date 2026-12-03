@@ -758,9 +758,10 @@ async def chat(
                     ) from e
                 with ai_meter(meter_db, caller="shop", merchant=user.merchant, action="shop.ask"):
                     reply = await run_turn(agent, history, said, gateway=gateway, complete=complete)
-                credit_service.confirm(credit_db, charge.hold.id)
+                if charge.hold is not None:
+                    credit_service.confirm(credit_db, charge.hold.id)
             except BaseException:
-                if charge is not None:
+                if charge is not None and charge.hold is not None:
                     credit_service.release(credit_db, charge.hold.id, note="对话失败，已退回")
                 raise
             finally:
