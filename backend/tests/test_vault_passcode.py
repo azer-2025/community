@@ -159,6 +159,35 @@ def test_does_not_release_preview_if_session_is_revoked_during_read(vault_pilot,
     assert result.status_code == 423 and b"SYNTHETIC-PRIVATE-DOCUMENT" not in result.content
 
 
+def test_does_not_release_preview_if_box_is_reset_during_read(vault_pilot, objects, monkeypatch):
+    client, _, headers, ids = vault_pilot
+    elder = headers["elder"]
+    phone = f"1000000{ids['elder']:04d}"
+    monkeypatch.setattr(config, "RESIDENT_CODE_SMS_TEMPLATE", "test-template")
+    monkeypatch.setattr(notify_providers, "enabled", lambda: True)
+    sent = []
+
+    def deliver(target, template, params):
+        sent.append((target, params["code"]))
+        return SimpleNamespace(ok=True)
+
+    monkeypatch.setattr(notify_providers, "send_sms", deliver)
+    item = upload(client, elder).json()
+    grant = unlocked(elder, token_of(client.post(PASSCODE, headers=elder, json={"passcode": PIN})))
+    assert client.post(RESET_CODE, headers=elder, json={"phone": phone}).status_code == 200
+    reset = {"phone": phone, "code": sent[-1][1], "confirm_clear_box": True}
+
+    @contextmanager
+    def reset_during_read(bucket, key):
+        assert client.post(RESET, headers=elder, json=reset).status_code == 204
+        with objects.open(bucket, key) as stream:
+            yield stream
+
+    monkeypatch.setattr(storage, "open_object", reset_during_read)
+    result = client.get(f"{ITEMS}/{item['id']}/content", headers=grant)
+    assert result.status_code == 404 and b"SYNTHETIC-PRIVATE-DOCUMENT" not in result.content
+
+
 def test_reset_requires_bound_owner_and_its_own_sms_challenge(vault_pilot, objects, monkeypatch):
     client, factory, headers, ids = vault_pilot
     elder, family = headers["elder"], headers["same"]
