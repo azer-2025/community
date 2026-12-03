@@ -26,7 +26,9 @@ UNLOCK = f"{API}/unlock"
 @pytest.fixture
 def scenario(pilot, monkeypatch):
     client, factory, headers, ids = pilot
-    now = cn_day_start(cn_date(utcnow())) + timedelta(hours=9)
+    # 用真实当前时间（北京时区）：写死当天 09:00 的话，跑到 11:00 之后带 2 小时有效期的用例就会
+    # 因为「有效期已满」失败（2026-12-03 第三次踩到，前两次见 #277 和 issue #276）
+    now = utcnow() + timedelta(hours=8)
     monkeypatch.setattr(vault_emergency, "utcnow", lambda: now)
     monkeypatch.setattr(config, "VAULT_MASTER_KEY", token_hex(32))
     for building in (1, 2):
