@@ -12,7 +12,7 @@ from app.services import nearby
 
 SHOPS = [
     (1, "老张牛肉面", "food", "面馆", "汉阳大道 88 号", "小区东门对面", 120),
-    (2, "康宁药房", "food", "药店", "龙阳大道 18 号", "小区东门往北", 150),
+    (2, "康宁药房", "pharmacy", "药店", "龙阳大道 18 号", "小区东门往北", 150),
     (3, "张记卤味", "food", "熟食", "汉阳大道 96 号", "菜市场入口", 300),
     (4, "惠民便利店", "market", "便利店", "龙阳大道 5 号", "小区西门", 60),
 ]
@@ -70,4 +70,4 @@ def test_unknown_keyword_returns_nothing(db):
 
 def test_category_filter_still_works(db):
     """:param category: 分类过滤不受检索改动影响"""
-    assert names(nearby.shops(db, q="东门", category="food")) == ["康宁药房"]
+    assert names(nearby.shops(db, q="东门", category="pharmacy")) == ["康宁药房"]
