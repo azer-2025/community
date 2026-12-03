@@ -52,6 +52,11 @@ def test_recovers_legacy_0080_vault_stamp_without_dropping_data(tmp_path, monkey
                 )
             )
         command.stamp(config, "0080")
+        command.upgrade(config, "0082")
+        with legacy_engine.connect() as conn:
+            assert MigrationContext.configure(conn).get_current_revision() == "0082"
+            assert "credit_ledger" in inspect(conn).get_table_names()
+
         command.upgrade(config, "head")
         with legacy_engine.connect() as conn:
             assert MigrationContext.configure(conn).get_current_revision() == head_revision()
