@@ -17,7 +17,7 @@ from app.models.vault import VaultEmergencyReceipt, VaultEmergencyToken
 from app.rules import medication as medication_rules
 from app.rules import vault as rules
 from app.services import eldercare, family_care, jobs, vault_emergency
-from app.timeutil import cn_date, cn_day_start, iso, utcnow
+from app.timeutil import cn_date, iso, utcnow
 
 API = "/api/vault/emergency"
 UNLOCK = f"{API}/unlock"
@@ -26,7 +26,9 @@ UNLOCK = f"{API}/unlock"
 @pytest.fixture
 def scenario(pilot, monkeypatch):
     client, factory, headers, ids = pilot
-    now = cn_day_start(cn_date(utcnow())) + timedelta(hours=9)
+    # 用真实当前时间（北京时区）：写死当天 09:00 的话，跑到 11:00 之后带 2 小时有效期的用例就会
+    # 因为「有效期已满」失败（2026-12-03 第三次踩到，前两次见 #277 和 issue #276）
+    now = utcnow() + timedelta(hours=8)
     monkeypatch.setattr(vault_emergency, "utcnow", lambda: now)
     monkeypatch.setattr(config, "VAULT_MASTER_KEY", token_hex(32))
     for building in (1, 2):
@@ -175,10 +177,9 @@ def test_real_escalation_duty_handoff_and_exact_expiry(scenario, monkeypatch):
         json={
             "shifts": [
                 {
-                    # 用真实当前时间（北京时区）造时段：写死 09:00 的话，CI 跑到 09:01 之后就会
-                    # 因为「结束时间已经过去」被 400 拒掉（2026-12-03 踩到）。语义不变：窗口仍覆盖 now 之后的交接点
-                    "starts_at": iso(utcnow() + timedelta(hours=8) - timedelta(minutes=2)),
-                    "ends_at": iso(utcnow() + timedelta(hours=8) + timedelta(minutes=30)),
+                    # 两班首尾相接：第一班到现在 +1 分钟结束，第二班从 +1 分钟开始（拉长会重叠被 409 拒）
+                    "starts_at": iso(now - timedelta(minutes=2)),
+                    "ends_at": iso(now + timedelta(minutes=1)),
                     "primary_staff_id": 2,
                     "substitute_staff_id": 3,
                     "accept_timeout_minutes": 5,
