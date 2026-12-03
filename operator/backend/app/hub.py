@@ -36,6 +36,22 @@ class Hub:
             raise HTTPException(502, f"中台返回 {r.status_code}：{r.text[:200]}")
         return r.json()
 
+    def post(self, path: str, body: dict) -> dict:
+        """写操作（开通积分账户、送分）。同样连不上就 502，不吞。"""
+        try:
+            with httpx.Client(
+                base_url=HUB_URL,
+                headers={"Authorization": f"Bearer {HUB_TOKEN}"},
+                timeout=TIMEOUT_SECONDS,
+                transport=self._transport,
+            ) as http:
+                r = http.post(f"/api/internal{path}", json=body)
+        except httpx.HTTPError as e:
+            raise HTTPException(502, f"中台连不上（{HUB_URL}）：{e}") from e
+        if r.status_code != 200:
+            raise HTTPException(502, f"中台返回 {r.status_code}：{r.text[:200]}")
+        return r.json()
+
 
 def get_hub() -> Hub:
     """接口里用 Depends(get_hub)；测试用 dependency_overrides 换成假的中台。"""
