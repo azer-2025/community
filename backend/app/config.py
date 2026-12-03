@@ -21,6 +21,9 @@ RESIDENT_LOGIN_DEMO_PHONES = frozenset(
 RESIDENT_CODE_SMS_TEMPLATE = os.getenv("RESIDENT_CODE_SMS_TEMPLATE", "").strip()
 FAMILY_CARE_DEMO = os.getenv("FAMILY_CARE_DEMO", "0") == "1"
 VAULT_MASTER_KEY = os.getenv("VAULT_MASTER_KEY", "")
+VAULT_LOCAL_VLM_URL = os.getenv("VAULT_LOCAL_VLM_URL", "").strip()
+VAULT_LOCAL_VLM_MODEL = os.getenv("VAULT_LOCAL_VLM_MODEL", "").strip()
+VAULT_LOCAL_VLM_API_KEY = os.getenv("VAULT_LOCAL_VLM_API_KEY", "").strip()
 JOBS_ENABLED = os.getenv("JOBS_ENABLED", "1") == "1"  # 定时任务线程（A4-25）；测试里关掉，直接调 jobs.run
 
 # 后台登录令牌的签名密钥。开发默认值是公开的，非开发模式下必须在 .env 里换掉（A1-28）。

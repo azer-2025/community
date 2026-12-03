@@ -16,7 +16,7 @@ from app.models.staff import Staff
 from app.models.vault import VaultEmergencyReceipt, VaultEmergencyToken
 from app.rules import medication as medication_rules
 from app.rules import vault as rules
-from app.services import eldercare, jobs, vault_emergency
+from app.services import eldercare, family_care, jobs, vault_emergency
 from app.timeutil import cn_date, cn_day_start, iso, utcnow
 
 API = "/api/vault/emergency"
@@ -168,14 +168,17 @@ def test_real_escalation_duty_handoff_and_exact_expiry(scenario, monkeypatch):
     assert (
         client.put(CAPSULE, headers=headers["elder"], json={**CARD, "allow_auto_break_glass": True}).status_code == 200
     )
+    monkeypatch.setattr(family_care, "utcnow", lambda: now)
     roster = client.put(
         "/api/family-care/pilot/1/roster",
         headers=headers["admin"],
         json={
             "shifts": [
                 {
-                    "starts_at": iso(now - timedelta(minutes=2)),
-                    "ends_at": iso(now + timedelta(minutes=1)),
+                    # 用真实当前时间（北京时区）造时段：写死 09:00 的话，CI 跑到 09:01 之后就会
+                    # 因为「结束时间已经过去」被 400 拒掉（2026-12-03 踩到）。语义不变：窗口仍覆盖 now 之后的交接点
+                    "starts_at": iso(utcnow() + timedelta(hours=8) - timedelta(minutes=2)),
+                    "ends_at": iso(utcnow() + timedelta(hours=8) + timedelta(minutes=30)),
                     "primary_staff_id": 2,
                     "substitute_staff_id": 3,
                     "accept_timeout_minutes": 5,

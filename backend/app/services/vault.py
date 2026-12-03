@@ -1,5 +1,6 @@
 """急救卡的住户组隔离、单独同意和加密存储。"""
 
+from datetime import datetime
 from json import dumps, loads
 from secrets import token_bytes
 
@@ -135,6 +136,24 @@ def _view(db: Session, me: Resident, member: Resident, pilot: dict) -> dict:
 def get_capsule(db: Session, me: Resident, member_id: int | None) -> dict:
     pilot = family_care.require_pilot_access(db, me)
     return _view(db, me, _member(db, me, member_id), pilot)
+
+
+def require_ocr_access(
+    db: Session, me: Resident, member_id: int | None, scope: tuple[int, str, datetime] | None = None
+) -> tuple[int, str, datetime]:
+    household_scope = scope[:2] if scope else (me.house_id, household.group_of(me))
+    current = db.get(Resident, me.id, populate_existing=True)
+    if current is None or not current.activated or (current.house_id, household.group_of(current)) != household_scope:
+        raise HTTPException(401, "住户身份已变更，请重新登录")
+    family_care.require_pilot_access(db, current)
+    member = _member(db, current, member_id)
+    consent = _active_consents(db, _scope(current)).get(member.id)
+    if consent is None or (scope and consent.agreed_at != scope[2]):
+        raise HTTPException(403, "请由本人先阅读并勾选健康信息单独同意书")
+    verified = (*household_scope, consent.agreed_at)
+    # 不在上传或等待本地算力时占用数据库连接，下一次检查从数据库读取最新权限。
+    db.rollback()
+    return verified
 
 
 def agree(db: Session, me: Resident, member_id: int | None, version: int) -> dict:

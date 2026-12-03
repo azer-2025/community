@@ -1,14 +1,18 @@
 """居民端急救卡。"""
 
 import re
+from collections.abc import AsyncIterator
 from typing import Annotated, Literal, Self
 from unicodedata import normalize
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy.orm import Session
+from starlette.datastructures import UploadFile
+from starlette.formparsers import MultiPartException, MultiPartParser
 
 from ..db import get_db
 from ..deps import current_resident, current_staff
@@ -17,6 +21,7 @@ from ..models.staff import Staff
 from ..rules import vault as rules
 from ..services import vault as svc
 from ..services import vault_emergency as emergency
+from ..services import vault_ocr
 
 PRIVATE = {"Cache-Control": "private, no-store", "Vary": "Authorization", "Referrer-Policy": "no-referrer"}
 
@@ -119,6 +124,75 @@ def save(body: CapsuleIn, me: Resident = Depends(current_resident), db: Session 
     view = svc.save(db, me, body.member_id, body.model_dump(exclude={"member_id"}))
     db.commit()
     return view
+
+
+OCR_REQUEST_BYTES = rules.OCR_IMAGE_COUNT * rules.OCR_IMAGE_BYTES + 16 * 1024
+
+
+class OcrFormParser(MultiPartParser):
+    # 请求总量受限，调高本路由的阈值使这些上传始终留在内存。
+    spool_max_size = OCR_REQUEST_BYTES
+    complete = False
+
+    def on_end(self) -> None:
+        self.complete = True
+
+
+async def _bounded_ocr_body(request: Request) -> AsyncIterator[bytes]:
+    size = 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > OCR_REQUEST_BYTES:
+            raise HTTPException(413, "识图照片上传内容太大")
+        yield chunk
+
+
+@router.post(
+    "/capsule/ocr-draft",
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "multipart/form-data": {
+                    "schema": {
+                        "type": "object",
+                        "required": ["file"],
+                        "properties": {"file": {"type": "array", "items": {"type": "string", "format": "binary"}}},
+                    }
+                }
+            },
+        }
+    },
+)
+async def ocr_draft(
+    request: Request,
+    member_id: Annotated[int | None, Query(gt=0)] = None,
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
+) -> vault_ocr.OcrDraft:
+    scope = await run_in_threadpool(svc.require_ocr_access, db, me, member_id)
+    if request.headers.get("Content-Type", "").partition(";")[0].strip().lower() != "multipart/form-data":
+        raise HTTPException(415, "请使用 multipart/form-data 上传识图照片")
+    parser = OcrFormParser(request.headers, _bounded_ocr_body(request), max_files=rules.OCR_IMAGE_COUNT, max_fields=0)
+    try:
+        form = await parser.parse()
+    except MultiPartException as exc:
+        raise HTTPException(400, "请通过 file 上传一至两张照片") from exc
+    try:
+        files = form.getlist("file")
+        if not parser.complete or not files or len(files) != len(form.multi_items()):
+            raise HTTPException(400, "请通过 file 上传一至两张照片")
+        images = []
+        for file in files:
+            if not isinstance(file, UploadFile):
+                raise HTTPException(400, "请通过 file 上传一至两张照片")
+            images.append(await file.read(rules.OCR_IMAGE_BYTES + 1))
+    finally:
+        await form.close()
+    await run_in_threadpool(svc.require_ocr_access, db, me, member_id, scope)
+    draft = await run_in_threadpool(vault_ocr.extract, images)
+    await run_in_threadpool(svc.require_ocr_access, db, me, member_id, scope)
+    return draft
 
 
 @router.delete("/capsule/consent", status_code=204)
