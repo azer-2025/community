@@ -84,6 +84,12 @@ def wechat_checkout(
     )
 
 
+@router.post("/{no}/app-prepay")
+def app_prepay(no: str, response: Response, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "private, no-store"
+    return payments.app_prepay(db, _mine(db, no, me))
+
+
 @router.post("/{no}/refresh")
 def refresh(no: str, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     try:

@@ -1,5 +1,8 @@
 **/node_modules
 **/dist
+**/native-dist
+web/resident/android
+web/resident/ios
 **/__pycache__
 backend/data
 .git

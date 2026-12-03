@@ -174,7 +174,9 @@ def _checkout_order(db: Session, no: str, trade_type: str) -> PayOrder:
     if order is None or order.status != "unpaid" or utcnow() + timedelta(minutes=1) >= order.expires_at:
         raise HTTPException(409, "订单已支付或即将超时，请查看订单状态")
     if order.wechat_trade_type not in (None, trade_type):
-        entry = "微信内" if order.wechat_trade_type == "JSAPI" else "手机浏览器"
+        entry = {"JSAPI": "微信内", "MWEB": "手机浏览器", "APP": "居民 App"}.get(
+            order.wechat_trade_type, "其他入口"
+        )
         raise HTTPException(409, f"这笔订单已从{entry}发起支付，请回到原入口继续付款")
     return order
 
@@ -199,6 +201,8 @@ def wechat_checkout(
     if not config.WECHAT_PAY_PRINT_ENABLED:
         raise HTTPException(503, "冲印微信支付暂未开放")
     channel = WechatPay.configured()
+    if not channel.appid:
+        raise HTTPException(503, "公众号网页支付尚未配置")
     no = order.no
     trade_type = "JSAPI" if mode == "jsapi" else "MWEB"
     order = _checkout_order(db, no, trade_type)
@@ -232,13 +236,31 @@ def wechat_checkout(
     return {"kind": "jsapi", "params": params}
 
 
+def app_prepay(db: Session, order: PayOrder) -> dict:
+    if order.channel != "wechat" or order.biz != "print":
+        raise HTTPException(400, "这张单不能使用微信 App 支付")
+    if not config.WECHAT_PAY_PRINT_ENABLED:
+        raise HTTPException(503, "冲印微信支付暂未开放")
+    channel = WechatPay.configured()
+    order = _checkout_order(db, order.no, "APP")
+    if order.wechat_trade_type is None:
+        order.wechat_trade_type = "APP"
+        db.commit()
+        order = _checkout_order(db, order.no, "APP")
+    if not order.wechat_prepay_id:
+        order.wechat_prepay_id = channel.app_prepay_id(order)
+    params = channel.app_params(order.wechat_prepay_id)
+    db.commit()
+    return params
+
+
 def refresh_wechat_payment(db: Session, order: PayOrder) -> PayOrder:
     if order.channel != "wechat" or order.status != "unpaid":
         return expire(db, order)
     order = _lock_order(db, order.no)
     if order.status == "unpaid":
         channel = channel_of(order.channel)
-        state, notice = channel.query(order.no)
+        state, notice = channel.query(order.no, order.wechat_trade_type or "")
         if notice:
             _record_payment(db, order, notice)
         elif state == "CLOSED":
@@ -263,7 +285,7 @@ def _close_wechat(db: Session, order: PayOrder, channel: WechatPay) -> None:
         _mark_closed(db, order)
     else:
         # A customer may pay while the close request is in flight.
-        _, notice = channel.query(order.no)
+        _, notice = channel.query(order.no, order.wechat_trade_type or "")
         if notice:
             _record_payment(db, order, notice)
 

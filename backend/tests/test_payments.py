@@ -328,6 +328,7 @@ def test_unknown_biz_rejected():
 
 class WechatStub:
     appid = "wx0000000000000001"
+    app_appid = "wx0000000000000002"
     mchid = "1900000001"
     key_id = "PUB_KEY_ID_0001"
     api_key = b"t" * 32
@@ -398,11 +399,16 @@ class WechatStub:
         )
         self.requests.append((request.method, request.url.path, json.loads(body) if body else {}))
         path = request.url.path
-        if path in ("/v3/pay/transactions/h5", "/v3/pay/transactions/jsapi") and self.prepay_fails:
+        if (
+            path in ("/v3/pay/transactions/h5", "/v3/pay/transactions/jsapi", "/v3/pay/transactions/app")
+            and self.prepay_fails
+        ):
             status, content = 500, {"code": "SYSTEM_ERROR"}
         elif path == "/v3/pay/transactions/h5":
             status, content = 200, {"h5_url": self.h5_url}
         elif path == "/v3/pay/transactions/jsapi":
+            status, content = 200, {"prepay_id": self.prepay_id}
+        elif path == "/v3/pay/transactions/app":
             status, content = 200, {"prepay_id": self.prepay_id}
         elif path.endswith("/close"):
             no = path.split("/")[-2]
@@ -438,6 +444,7 @@ def wechat(c, tmp_path, monkeypatch):
         "DEV_MODE": False,
         "WECHAT_PAY_PRINT_ENABLED": True,
         "WECHAT_PAY_APPID": fake.appid,
+        "WECHAT_PAY_APP_APPID": fake.app_appid,
         "WECHAT_PAY_APP_SECRET": "fixture-application-secret",
         "WECHAT_PAY_MCHID": fake.mchid,
         "WECHAT_PAY_CERT_SERIAL": "ABC123",
@@ -513,6 +520,48 @@ def test_wechat_h5_checkout_and_verified_callback(c, people, wechat):
     assert c.get(path, headers=auth(me)).json()["status"] == "unpaid"
     for _ in range(3):
         assert c.post(notify, **signed_notice).status_code == 200
+    with SessionLocal() as db:
+        saved = payments.by_no(db, pay["no"])
+        assert saved.status == "paid" and db.get(PrintOrder, body["order"]["id"]).status == "paid"
+        row = db.scalars(select(PayTxn).where(PayTxn.order_id == saved.id)).one()
+        assert row.channel_txn_id == txn["transaction_id"]
+
+
+def test_wechat_app_prepay_and_verified_callback(c, people, wechat):
+    me = people["me"]
+    body = order(c, me, qty=1)
+    pay = body["pay"]
+    path = f"/api/payments/{pay['no']}"
+    assert pay["prepay"] == {"channel": "wechat"} and not wechat.requests
+    assert c.post(f"{path}/app-prepay", headers=auth(people["other"])).status_code == 404
+    assert c.post(f"{path}/mock-pay", headers=auth(me)).status_code == 400
+
+    for _ in range(2):
+        reply = c.post(f"{path}/app-prepay", headers=auth(me))
+        assert reply.status_code == 200 and reply.headers["cache-control"] == "private, no-store"
+        params = reply.json()
+        assert params["appId"] == wechat.app_appid
+        assert params["prepayId"] == wechat.prepay_id and params["packageValue"] == "Sign=WXPay"
+        signed_data = "\n".join(params[key] for key in ("appId", "timeStamp", "nonceStr", "prepayId"))
+        wechat.merchant.public_key().verify(
+            base64.b64decode(params["sign"]), (signed_data + "\n").encode(), padding.PKCS1v15(), hashes.SHA256()
+        )
+    assert len(wechat.requests) == 1
+    method, endpoint, payload = wechat.requests[0]
+    assert (method, endpoint) == ("POST", "/v3/pay/transactions/app")
+    assert payload["appid"] == wechat.app_appid
+    assert payload["out_trade_no"] == pay["no"]
+    assert payload["amount"] == {"total": pay["amount_fen"], "currency": "CNY"}
+    assert c.post(f"{path}/wechat", headers=auth(me), json={"mode": "h5"}).status_code == 409
+
+    notify = "/api/payments/notify/wechat"
+    txn = wechat.transaction(pay, "wx-app-transaction-001", appid=wechat.app_appid, trade_type="APP")
+    assert c.post(notify, **wechat.notice(txn | {"appid": wechat.appid})).status_code == 400
+    assert c.post(notify, **wechat.notice(txn | {"trade_type": "MWEB"})).status_code == 400
+    signed_notice = wechat.notice(txn)
+    for _ in range(3):
+        response = c.post(notify, **signed_notice)
+        assert response.status_code == 200, response.text
     with SessionLocal() as db:
         saved = payments.by_no(db, pay["no"])
         assert saved.status == "paid" and db.get(PrintOrder, body["order"]["id"]).status == "paid"
