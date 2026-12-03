@@ -2,6 +2,8 @@ from pathlib import Path
 
 from app.rules import vault as rules
 from app.rules.eldercare import ALERT_KIND
+from app.storage.buckets import BUCKETS
+from app.storage.kinds import KINDS
 
 DOC = (Path(__file__).resolve().parents[2] / "docs" / "rules" / "vault.md").read_text(encoding="utf-8")
 
@@ -26,6 +28,12 @@ def test_vault_rules_match_documentation():
         "授权最长有效期": f"{rules.EMERGENCY_TTL.total_seconds() / 3600:g} 小时",
         "调阅渠道": "、".join(rules.EMERGENCY_CHANNELS.values()),
         "可调阅字段": "、".join(rules.EMERGENCY_FIELDS.values()),
+        "证件原件大小最多": f"{rules.DOCUMENT_MAX_MB} MB",
+        "每个房屋住户组配额": f"{rules.DOCUMENT_QUOTA_BYTES // 1024**3} GB",
+        "证件类型": "、".join(KINDS[kind].label.split()[0] for kind in BUCKETS["vault"].kinds),
+        "证件分类键": "、".join(rules.DOCUMENT_CATEGORIES),
+        "证件标题最多": f"{rules.DOCUMENT_TITLE_MAX} 字",
+        "证件备注最多": f"{rules.DOCUMENT_NOTE_MAX} 字",
     }
     for label, value in limits.items():
         assert f"| {label} | {value} |" in DOC

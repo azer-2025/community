@@ -144,6 +144,7 @@ export interface VaultDocItem {
 }
 
 export interface VaultBoxOverview extends PilotMeta {
+  passcode_available?: boolean;
   passcode_enabled: boolean;
   unlocked: boolean;
   locked_until: string | null;
@@ -836,6 +837,7 @@ export async function getVaultBoxOverview(signal?: AbortSignal): Promise<VaultBo
       pilot_enabled: typeof raw.pilot_enabled === 'boolean' ? raw.pilot_enabled : undefined,
       service_hours: typeof raw.service_hours === 'string' ? raw.service_hours : undefined,
       duty_phone: typeof raw.duty_phone === 'string' ? raw.duty_phone : undefined,
+      passcode_available: raw.passcode_available === true,
       passcode_enabled: Boolean(raw.passcode_enabled),
       unlocked: raw.unlocked !== false,
       locked_until: lockedUntil,
@@ -861,7 +863,6 @@ export async function getVaultBoxOverview(signal?: AbortSignal): Promise<VaultBo
         items: [],
       };
     }
-    if (isUnmountedVaultRoute(err)) return buildPreviewBoxOverview();
     throw err;
   }
 }
@@ -989,24 +990,6 @@ export async function resetVaultBoxBySms(phone: string, code: string): Promise<V
   }
 }
 
-function fileToDataUrl(file: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result ?? ''));
-    reader.onerror = () => reject(new Error('读取本地文件失败'));
-    reader.readAsDataURL(file);
-  });
-}
-
-function dataUrlToBlob(dataUrl: string): Blob {
-  const [meta, b64] = dataUrl.split(',');
-  const mime = meta.match(/:(.*?);/)?.[1] || 'application/octet-stream';
-  const bin = atob(b64 || '');
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
-  return new Blob([bytes], { type: mime });
-}
-
 export async function uploadVaultDocItem(
   category: VaultDocCategory,
   title: string,
@@ -1039,57 +1022,18 @@ export async function uploadVaultDocItem(
       if (ev.lengthComputable) onProgress(Math.min(98, Math.round((ev.loaded / ev.total) * 100)));
     };
 
-    xhr.onload = async () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        onProgress(100);
-        const raw = JSON.parse(xhr.responseText || '{}') as RawRecord;
-        resolve(normalizeDocItem(raw));
-        return;
-      }
-      let errBody: { code?: string; message?: string } = {};
+    xhr.onload = () => {
       try {
-        errBody = JSON.parse(xhr.responseText || '{}') as typeof errBody;
-      } catch {
-        // ignore
-      }
-      const apiErr = new ApiError(xhr.status, errBody.message || '加密上传失败', errBody.code || '');
-      if (isUnmountedVaultRoute(apiErr)) {
-        try {
-          onProgress(65);
-          const dataUrl = await fileToDataUrl(file);
-          const store = readPreview();
-          await ensureSeededLedger(store);
-          const item: StoredDocPreview = {
-            id: `doc-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
-            category,
-            title: title.trim() || file.name,
-            note: note.trim(),
-            filename: file.name,
-            content_type: file.type,
-            size_bytes: file.size,
-            created_at: new Date().toISOString(),
-            key_version: store.keyVersion,
-            dataUrl,
-          };
-          store.docs.unshift(item);
-          const catLabel = DOC_CATEGORIES.find((c) => c.key === category)?.name ?? category;
-          await appendLedgerEntry(
-            store,
-            'sovereignty',
-            '本户居民本人',
-            `加密存入机密证件「${item.title}」`,
-            `机密证件箱 · ${catLabel}`,
-          );
-          writePreview(store);
+        const raw = JSON.parse(xhr.responseText) as RawRecord;
+        if (xhr.status >= 200 && xhr.status < 300 && typeof raw.id === 'string') {
           onProgress(100);
-          const { dataUrl: _, ...clean } = item;
-          resolve(clean);
-        } catch (fallbackErr) {
-          reject(fallbackErr);
+          resolve(normalizeDocItem(raw));
+        } else {
+          reject(new ApiError(xhr.status, String(raw.message ?? '加密上传失败'), String(raw.code ?? '')));
         }
-        return;
+      } catch {
+        reject(new ApiError(xhr.status, '加密上传失败，请稍后重试'));
       }
-      reject(apiErr);
     };
 
     xhr.onerror = () => reject(new ApiError(0, '网络连接中断，请重试', 'network'));
@@ -1119,26 +1063,7 @@ export async function fetchVaultDocBlob(
   }
 
   const errBody = (await res.json().catch(() => ({}))) as { code?: string; message?: string };
-  const apiErr = new ApiError(res.status, errBody.message || '无法读取该私档附件', errBody.code || '');
-  if (isUnmountedVaultRoute(apiErr)) {
-    const store = readPreview();
-    const hit = store.docs.find((d) => d.id === itemId);
-    if (!hit) {
-      throw new ApiError(410, '该机密证件已被物理粉碎或不存在', 'gone');
-    }
-    await ensureSeededLedger(store);
-    await appendLedgerEntry(
-      store,
-      'sovereignty',
-      '本户居民本人',
-      `流式解密预览机密证件「${hit.title}」`,
-      '机密证件箱附件流',
-    );
-    writePreview(store);
-    const blob = dataUrlToBlob(hit.dataUrl);
-    return { blob, contentType: hit.content_type };
-  }
-  throw apiErr;
+  throw new ApiError(res.status, errBody.message || '无法读取该私档附件', errBody.code || '');
 }
 
 export async function getVaultLedger(
@@ -1465,31 +1390,22 @@ export async function downloadVaultExportBlob(
   throw apiErr;
 }
 
-/** FE-34：单条机密证件物理粉碎 */
-export async function shredVaultDocItem(itemId: string): Promise<void> {
-  try {
-    await api<void>(`${API}/shred?item_id=${encodeURIComponent(itemId)}`, {
-      method: 'DELETE',
-      headers: passcodeHeaders(),
-    });
-  } catch (err) {
-    if (isUnmountedVaultRoute(err)) {
-      const store = readPreview();
-      const target = store.docs.find((d) => d.id === itemId);
-      store.docs = store.docs.filter((d) => d.id !== itemId);
-      await ensureSeededLedger(store);
-      await appendLedgerEntry(
-        store,
-        'sovereignty',
-        '本户居民本人',
-        `单条物理粉碎机密证件「${target?.title ?? itemId}」`,
-        '密文记录与私有存储对象已销毁',
-      );
-      writePreview(store);
-      return;
-    }
-    throw err;
-  }
+export async function deleteVaultDocItem(itemId: string): Promise<void> {
+  await api<void>(`${API}/items/${encodeURIComponent(itemId)}`, {
+    method: 'DELETE',
+    headers: passcodeHeaders(),
+  });
+}
+
+export function updateVaultDocItem(
+  itemId: string,
+  fields: Pick<VaultDocItem, 'title' | 'note' | 'category'>,
+): Promise<VaultDocItem> {
+  return api<VaultDocItem>(`${API}/items/${encodeURIComponent(itemId)}`, {
+    method: 'PATCH',
+    headers: passcodeHeaders(),
+    json: fields,
+  });
 }
 
 /** FE-34：整户金库彻底物理粉碎（Crypto-Shredding：轮换密钥盐、销毁全部密文与历史导出临时包、写墓碑） */

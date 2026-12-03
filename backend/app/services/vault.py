@@ -20,7 +20,7 @@ from ..timeutil import iso, utcnow
 from . import family_care, household
 
 
-def _household_cipher(salt: VaultKeySalt) -> AESGCM:
+def household_key(salt: VaultKeySalt, *, purpose: str) -> bytes:
     # 空值、无效密钥均拒绝，不能回退到通用签名密钥或开发默认值。
     master = config.VAULT_MASTER_KEY
     try:
@@ -29,8 +29,12 @@ def _household_cipher(salt: VaultKeySalt) -> AESGCM:
         raw = b""
     if len(master) != 64 or len(raw) != 32:
         raise HTTPException(503, "家庭私档主密钥未配置或格式有误")
-    info = f"community/vault/dek/v1/{salt.house_id}/{salt.household}/{salt.key_version}".encode()
-    return AESGCM(HKDF(algorithm=hashes.SHA256(), length=32, salt=salt.salt, info=info).derive(raw))
+    info = f"community/vault/{purpose}/v1/{salt.house_id}/{salt.household}/{salt.key_version}".encode()
+    return HKDF(algorithm=hashes.SHA256(), length=32, salt=salt.salt, info=info).derive(raw)
+
+
+def _household_cipher(salt: VaultKeySalt) -> AESGCM:
+    return AESGCM(household_key(salt, purpose="dek"))
 
 
 def _capsule_aad(salt: VaultKeySalt, member_id: int) -> bytes:
@@ -60,10 +64,14 @@ def decrypt_capsule(salt: VaultKeySalt | None, capsule: VaultCapsule) -> dict:
     return loads(plaintext)
 
 
-def _lock_household(db: Session, me: Resident) -> Resident:
+def lock_house(db: Session, house_id: int) -> None:
     # 和本域其他写入共用房屋行锁。SQLite 与 PostgreSQL 都在读取同意、卡片和盐之前取锁。
-    house_id = me.house_id
     db.execute(update(House).where(House.id == house_id).values(id=House.id))
+
+
+def _lock_household(db: Session, me: Resident) -> Resident:
+    house_id = me.house_id
+    lock_house(db, house_id)
     current = db.get(Resident, me.id, populate_existing=True)
     if current is None or not current.activated or current.house_id != house_id:
         raise HTTPException(401, "登录已失效，请重新打开")
