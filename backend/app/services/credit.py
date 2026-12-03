@@ -16,7 +16,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from ..models.credit import CreditBatch, CreditHold, CreditHoldLine, CreditLedger, MerchantCreditAccount
-from ..rules.credit import GRANT_AT, GRANT_DAY, HOLD_STATUS, HOLD_TIMEOUT_MINUTES, MONTH_GRANT, PRICES
+from ..rules.credit import EXPIRE_AT, GRANT_AT, GRANT_DAY, HOLD_STATUS, HOLD_TIMEOUT_MINUTES, MONTH_GRANT, PRICES
 from ..timeutil import cn_date, utcnow
 from . import jobs
 
@@ -347,4 +347,13 @@ def grant_month_job(db: Session, now: datetime) -> int:
     n = grant_month(db, now=now)
     if n:
         log.info("给 %d 个商户发了月赠 %d 分", n, MONTH_GRANT)
+    return n
+
+
+@jobs.daily("credit.expire", EXPIRE_AT)
+def expire_job(db: Session, now: datetime) -> int:
+    """每天清一次过期积分（同步在 credit.expire）。"""
+    n = expire(db, now=now)
+    if n:
+        log.info("清掉 %d 分过期积分", n)
     return n
