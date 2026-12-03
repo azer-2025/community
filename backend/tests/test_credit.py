@@ -169,3 +169,17 @@ def test_grant_month_idempotent(db):
     # 同月再跑：不重复发
     assert credit.grant_month(db, now=now) == 0
     assert credit.balance(db, 1) == 500
+
+
+def test_expire_job_clears_only_expired(db):
+    from datetime import UTC, datetime
+
+    old = add_batch(db, amount=4, days=1)
+    fresh = add_batch(db, amount=6, days=30)
+    later = datetime(2026, 12, 31, 0, 30, tzinfo=UTC).replace(tzinfo=None)
+    # 直接调任务函数：说明该清的清、该留的留
+    credit.expire(db, now=later)
+    db.refresh(old)
+    db.refresh(fresh)
+    assert old.remaining == 0
+    assert fresh.remaining == 6
