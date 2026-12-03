@@ -1531,6 +1531,7 @@ MENU_SERVICES = {
     "idphoto": ("证件照", "记录与创作", ("resident",)),
     # 商户端（「经营」页的功能入口；AI 店长对话是商户端首页本身、操作日志是账号留痕，不做开关）
     "marketing": ("AI 营销", "营销", ("merchant",)),
+    "credits": ("AI 积分", "营销", ("merchant",)),
     "coupons": ("优惠券", "营销", ("merchant",)),
     "poster": ("海报设计", "营销", ("merchant",)),
     "nearby": ("周边好店发布", "营销", ("merchant",)),
