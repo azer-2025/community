@@ -33,12 +33,13 @@ export default function Alerts() {
 }
 
 function LiveAlerts() {
-  const { meta } = useSession();
+  const { meta, me } = useSession();
   const toast = useToast();
   const [scope, setScope] = useState<'active' | 'handled'>('active');
   const [list, reload] = useLoad(() => api<Alert[]>(`/api/alerts?scope=${scope}`), [scope]);
   const [handling, setHandling] = useState<Alert | null>(null);
   const [dev, setDev] = useState(false);
+  const [openingCard, setOpeningCard] = useState<number | null>(null);
 
   useEffect(() => {
     api<{ dev_mode: boolean }>('/api/health').then((h) => setDev(h.dev_mode));
@@ -54,6 +55,21 @@ function LiveAlerts() {
     toast('已模拟一次呼救');
     setScope('active');
     reload();
+  };
+
+  const openEmergencyCard = async (alert: Alert) => {
+    setOpeningCard(alert.id);
+    try {
+      const { url } = await api<{ url: string }>(`/api/vault/emergency/duty/${alert.id}`, {
+        method: 'POST',
+        cache: 'no-store',
+      });
+      window.location.assign(`/r${url}`);
+    } catch (error) {
+      toast(error instanceof Error ? error.message : '暂时无法打开急救卡');
+    } finally {
+      setOpeningCard(null);
+    }
   };
 
   return (
@@ -147,6 +163,11 @@ function LiveAlerts() {
                   </li>
                 ))}
               </ol>
+              {me.role === 'duty' && a.kind !== 'no_checkin' && (
+                <button className="btn block" disabled={openingCard !== null} onClick={() => void openEmergencyCard(a)}>
+                  {openingCard === a.id ? '正在核验调阅权限…' : '实名调阅急救卡'}
+                </button>
+              )}
               <button className="btn danger block" onClick={() => setHandling(a)}>
                 <Check size={16} />
                 确认已处置

@@ -17,7 +17,7 @@ from ..models.houses import Resident
 from ..models.resident_family import FamilyCheckinReminder, FamilyInvitation
 from ..rules import eldercare as eldercare_rules
 from ..rules.family_care import INVITATION_DAILY_MAX, INVITATION_HOURS, RESIDENCE_CONFLICT
-from ..services import eldercare, family_care, household, notify
+from ..services import eldercare, family_care, household, notify, vault_emergency
 from ..services.resident import masked
 from ..timeutil import cn_date, cn_day_start, iso, utcnow
 from .resident import CodeIn, phone_ok
@@ -413,12 +413,15 @@ def revoke(invitation: UUID, me: Resident = Depends(current_resident), db: Sessi
     invite = db.get(FamilyInvitation, invitation.hex)
     if invite is None or me.id not in (invite.inviter_id, invite.member_id):
         raise HTTPException(404, INVALID)
+    now = utcnow()
     db.execute(
         update(FamilyInvitation)
         .where(FamilyInvitation.id == invite.id, FamilyInvitation.revoked_at.is_(None))
-        .values(revoked_at=utcnow())
+        .values(revoked_at=now)
     )
     elder_id = db.scalar(select(Elder.id).where(Elder.resident_id == invite.inviter_id))
     if elder_id is not None:
         eldercare.lock_elder(db, elder_id)
+    if invite.member_id is not None:
+        vault_emergency.revoke_invitation(db, invite, now)
     db.commit()

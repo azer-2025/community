@@ -117,17 +117,17 @@ export interface EmergencyReadonlyCard {
   alert_kind_name: string;
   patient_name: string;
   house_label: string;
-  blood_type: string;
-  allergies: string[];
-  no_known_allergy: boolean;
-  conditions: string[];
-  implants: string[];
-  emergency_med_location: string;
-  entry_guide: string;
-  emergency_contact: EmergencyContact | null;
-  active_medications: ActiveMedItem[];
+  blood_type?: string;
+  allergies?: string[];
+  no_known_allergy?: boolean;
+  conditions?: string[];
+  implants?: string[];
+  emergency_med_location?: string;
+  entry_guide?: string;
+  emergency_contact?: EmergencyContact;
+  active_medications?: ActiveMedItem[];
   expires_at: string;
-  remaining_seconds: number;
+  remaining_milliseconds: number;
   channel_label: string;
 }
 
@@ -753,119 +753,23 @@ export async function getVaultReceipts(signal?: AbortSignal): Promise<VaultAcces
   }
 }
 
-/** 免登录读取短期应急急救摘要（强制 cache: 'no-store'；结案或超 2h 抛 410 Gone） */
-export async function getEmergencyCardByToken(token: string, signal?: AbortSignal): Promise<EmergencyReadonlyCard> {
+/** 每次读取都使用值班实名会话，结案或过期返回 410。 */
+export async function getEmergencyCardByToken(
+  token: string,
+  staffToken: string,
+  signal?: AbortSignal,
+): Promise<EmergencyReadonlyCard> {
   const res = await fetch(`${API}/emergency/${encodeURIComponent(token)}`, {
     method: 'GET',
+    headers: { Authorization: `Bearer ${staffToken}` },
+    referrerPolicy: 'no-referrer',
     cache: 'no-store',
     signal,
   });
 
-  if (res.ok) {
-    const raw = (await res.json()) as RawRecord;
-    const ec =
-      raw.emergency_contact && typeof raw.emergency_contact === 'object' ? (raw.emergency_contact as RawRecord) : null;
-    const medsRaw = Array.isArray(raw.active_medications ?? raw.medications)
-      ? ((raw.active_medications ?? raw.medications) as RawRecord[])
-      : [];
-    const expiresAt = String(raw.expires_at ?? '');
-    return {
-      alert_id: Number(raw.alert_id ?? 0),
-      alert_kind_name: String(raw.alert_kind_name ?? '危急呼救告警'),
-      patient_name: String(raw.patient_name ?? raw.name ?? '本户居民'),
-      house_label: String(raw.house_label ?? raw.house ?? ''),
-      blood_type: String(raw.blood_type ?? '暂不清楚'),
-      allergies: normalizeStrList(raw.allergies),
-      no_known_allergy: Boolean(raw.no_known_allergy),
-      conditions: normalizeStrList(raw.conditions ?? raw.chronic_diseases),
-      implants: normalizeStrList(raw.implants),
-      emergency_med_location: String(raw.emergency_med_location ?? ''),
-      entry_guide: String(raw.entry_guide ?? ''),
-      emergency_contact: ec
-        ? {
-            name: String(ec.name ?? ''),
-            relation: String(ec.relation ?? ''),
-            phone: String(ec.phone ?? ''),
-          }
-        : null,
-      active_medications: medsRaw.map((m) => ({
-        name: String(m.name ?? ''),
-        spec: String(m.spec ?? m.dose ?? ''),
-        frequency: String(m.frequency ?? m.times ?? ''),
-      })),
-      expires_at: expiresAt,
-      remaining_seconds:
-        typeof raw.remaining_seconds === 'number'
-          ? raw.remaining_seconds
-          : Math.max(0, Math.floor((Date.parse(expiresAt) - Date.now()) / 1000)),
-      channel_label: String(raw.channel_label ?? '受控应急调阅'),
-    };
-  }
+  if (res.ok) return (await res.json()) as EmergencyReadonlyCard;
 
   const errData = (await res.json().catch(() => ({}))) as { code?: string; message?: string };
-  if (res.status === 404 && (errData.message === '接口不存在' || errData.message === 'Not Found')) {
-    const store = readPreview();
-    const hit = store.tokens.find((t) => t.token === token);
-    if (!hit) {
-      throw new ApiError(410, '该应急急救链接不存在或已失效销毁', 'gone');
-    }
-    const rem = Math.floor((Date.parse(hit.expiresAt) - Date.now()) / 1000);
-    if (hit.revokedAt || rem <= 0) {
-      throw new ApiError(
-        410,
-        hit.closedReason || '关联呼救告警已结案或满 2 小时有效期，现场急救摘要已自动熔断销毁',
-        'gone',
-      );
-    }
-    const cap = store.capsule ?? defaultCapsule();
-    if (hit.viewedCount === 0) {
-      hit.viewedCount += 1;
-      const fields = ['严重过敏原', '血型', '基础病与植入物'];
-      if (cap.include_active_medications) fields.push('本地在服药物');
-      if (cap.entry_guide) fields.push('应急入户指引');
-      store.receipts.unshift({
-        id: `rcpt-${hit.token.slice(0, 8)}`,
-        alert_id: hit.alertId,
-        alert_kind_name: hit.alertKindName,
-        viewer_name: '当班应急响应员 / 120 现场端',
-        channel_label: '家属手动应急授权',
-        viewed_at: new Date().toISOString(),
-        approved_fields: fields,
-        destroyed_at: null,
-        destroy_reason: '生效中（结案或满 2 小时自动销毁）',
-      });
-      await ensureSeededLedger(store);
-      await appendLedgerEntry(
-        store,
-        'emergency',
-        '当班应急响应员 / 120 现场端',
-        `关联${hit.alertKindName}（#${hit.alertId}）家属手动应急授权调阅`,
-        fields.join('、'),
-      );
-      writePreview(store);
-    }
-    return {
-      alert_id: hit.alertId,
-      alert_kind_name: hit.alertKindName,
-      patient_name: '本户长辈',
-      house_label: '本社区实名住户',
-      blood_type: cap.blood_type || '暂不清楚',
-      allergies: cap.allergies,
-      no_known_allergy: cap.no_known_allergy,
-      conditions: cap.conditions,
-      implants: cap.implants,
-      emergency_med_location: cap.emergency_med_location,
-      entry_guide: cap.entry_guide,
-      emergency_contact: cap.emergency_contact.phone ? cap.emergency_contact : null,
-      active_medications: cap.include_active_medications
-        ? [{ name: '苯磺酸氨氯地平片', spec: '5mg/片', frequency: '每日 1 次（早餐后）' }]
-        : [],
-      expires_at: hit.expiresAt,
-      remaining_seconds: rem,
-      channel_label: '家属手动应急授权',
-    };
-  }
-
   throw new ApiError(
     res.status,
     errData.message || (res.status === 410 ? '关联告警已结案或已超时，急救摘要已销毁' : '无权调阅该急救摘要'),

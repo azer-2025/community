@@ -1,8 +1,9 @@
 import { AlertOctagon, Clock, DoorOpen, HeartPulse, PhoneCall, Pill as PillIcon, ShieldOff } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { ApiError } from '../../../api/client';
-import { ErrorState, Pill, Sk, Skeleton } from '../../../components';
+import { Button, ErrorState, Pill, Sk, Skeleton } from '../../../components';
+import { dutySession, loginDutyStaff } from '../../elder/dutyApi';
 import { type EmergencyReadonlyCard, getEmergencyCardByToken } from '../api';
 
 function formatTimer(sec: number): string {
@@ -36,84 +37,150 @@ function EmergencySkeleton() {
   );
 }
 
-/**
- * FE-24 / FE-25：短期只读现场急救页（/r/s/vault/emergency/:token）。
- * 免登录高对比度大字单页，专为现场值班员与 120 医护设计；结案或满 2h 返回 410 即时销毁，页面隐藏/卸载主动清零内存。
- */
+function DutyLogin({ onLogin }: { onLogin: (token: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const login = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (busy) return;
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    setBusy(true);
+    setError('');
+    try {
+      const { token } = await loginDutyStaff(
+        String(fields.get('username') ?? ''),
+        String(fields.get('password') ?? ''),
+      );
+      form.reset();
+      onLogin(token);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '值班登录失败，请重试');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form className="vault-card" onSubmit={login}>
+      <h2>当班值班员实名登录</h2>
+      <label className="vault-field">
+        值班账号
+        <input name="username" autoComplete="username" required />
+      </label>
+      <label className="vault-field">
+        密码
+        <input name="password" type="password" autoComplete="current-password" required />
+      </label>
+      {error && <p role="alert">{error}</p>}
+      <Button type="submit" block loading={busy}>
+        登录并核验本次调阅
+      </Button>
+    </form>
+  );
+}
+
 export default function EmergencyPage() {
   const { token = '' } = useParams();
+  return <EmergencyCard key={token} token={token} />;
+}
+
+function EmergencyCard({ token }: { token: string }) {
   const [card, setCard] = useState<EmergencyReadonlyCard | null>(null);
   const [statusErr, setStatusErr] = useState<{ code: number; message: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [remainSec, setRemainSec] = useState(0);
+  const [staffToken, setStaffToken] = useState(() => dutySession.getToken());
+  const retry = useRef<() => void>(() => {});
 
-  const fetchCard = useCallback(
-    async (signal?: AbortSignal) => {
-      if (!token) {
-        setCard(null);
-        setStatusErr({ code: 410, message: '应急调阅链接无效或已销毁' });
+  useEffect(() => {
+    if (!staffToken || !token) return;
+    let request: AbortController | undefined;
+    let expiresAt = 0;
+    let expiryTimer: number | undefined;
+    let active = true;
+    const hideCard = () => {
+      request?.abort();
+      expiresAt = 0;
+      window.clearTimeout(expiryTimer);
+      setCard(null);
+    };
+    const showExpired = () => {
+      hideCard();
+      setLoading(false);
+      setStatusErr({ code: 410, message: '两小时有效期已满' });
+    };
+    const fetchCard = async (initial: boolean) => {
+      if (!active || document.visibilityState !== 'visible') return;
+      if (request && !request.signal.aborted) return;
+      const ctrl = new AbortController();
+      request = ctrl;
+      const startedAt = performance.now();
+      if (initial) setLoading(true);
+      const timeout = window.setTimeout(() => {
+        if (request !== ctrl || ctrl.signal.aborted) return;
+        hideCard();
         setLoading(false);
-        return;
-      }
-      setLoading(true);
+        setStatusErr({ code: 0, message: '连接超时，请检查网络后重试' });
+      }, 5000);
       try {
-        const res = await getEmergencyCardByToken(token, signal);
-        if (signal?.aborted) return;
+        const res = await getEmergencyCardByToken(token, staffToken, ctrl.signal);
+        if (ctrl.signal.aborted || document.visibilityState !== 'visible') return;
+        const deadline = startedAt + res.remaining_milliseconds;
+        expiresAt = expiresAt ? Math.min(expiresAt, deadline) : deadline;
+        const left = expiresAt - performance.now();
+        if (left <= 0) {
+          showExpired();
+          return;
+        }
+        window.clearTimeout(expiryTimer);
+        expiryTimer = window.setTimeout(showExpired, left);
         setCard(res);
-        setRemainSec(res.remaining_seconds);
+        setRemainSec(Math.ceil(left / 1000));
         setStatusErr(null);
       } catch (err) {
-        if (signal?.aborted) return;
-        setCard(null);
+        if (ctrl.signal.aborted) return;
+        hideCard();
+        setLoading(false);
         if (err instanceof ApiError) {
           setStatusErr({ code: err.status, message: err.message });
+          if (err.status === 401) setStaffToken('');
         } else {
           setStatusErr({ code: 0, message: '网络暂不可用，请检查连接后重试' });
         }
       } finally {
-        if (!signal?.aborted) setLoading(false);
+        window.clearTimeout(timeout);
+        if (request === ctrl) request = undefined;
+        if (!ctrl.signal.aborted) setLoading(false);
       }
-    },
-    [token],
-  );
-
-  // 初次加载与组件卸载时主动清空敏感医疗状态（FE-25）
-  useEffect(() => {
-    const ctrl = new AbortController();
-    void fetchCard(ctrl.signal);
-    return () => {
-      ctrl.abort();
-      setCard(null);
     };
-  }, [fetchCard]);
-
-  // 页面切后台隐藏时立即擦除内存中的急救明文；重新切回前台时强制向服务端重验是否已结案销毁（FE-25）
-  useEffect(() => {
     const onVisChange = () => {
-      if (document.visibilityState === 'hidden') {
-        setCard(null);
-      } else {
-        void fetchCard();
-      }
+      if (document.visibilityState === 'visible') void fetchCard(true);
+      else hideCard();
     };
+    retry.current = () => void fetchCard(true);
+    void fetchCard(true);
     document.addEventListener('visibilitychange', onVisChange);
-    return () => document.removeEventListener('visibilitychange', onVisChange);
-  }, [fetchCard]);
-
-  // 倒计时归零自动触发重验并转入 410 销毁态
-  useEffect(() => {
-    if (!card) return;
-    const timer = window.setInterval(() => {
-      setRemainSec((prev) => {
-        if (prev <= 1) {
-          void fetchCard();
-          return 0;
-        }
-        return prev - 1;
-      });
+    window.addEventListener('pagehide', hideCard);
+    window.addEventListener('pageshow', onVisChange);
+    const poll = window.setInterval(() => {
+      if (expiresAt) void fetchCard(false);
+    }, 5000);
+    const tick = window.setInterval(() => {
+      if (!expiresAt) return;
+      setRemainSec(Math.max(0, Math.ceil((expiresAt - performance.now()) / 1000)));
     }, 1000);
-    return () => window.clearInterval(timer);
-  }, [card, fetchCard]);
+    return () => {
+      active = false;
+      retry.current = () => {};
+      request?.abort();
+      document.removeEventListener('visibilitychange', onVisChange);
+      window.removeEventListener('pagehide', hideCard);
+      window.removeEventListener('pageshow', onVisChange);
+      window.clearInterval(poll);
+      window.clearInterval(tick);
+      window.clearTimeout(expiryTimer);
+    };
+  }, [token, staffToken]);
 
   return (
     <div className="r-page vault-page vault-emg-page">
@@ -131,16 +198,17 @@ export default function EmergencyPage() {
 
       <div className="r-scroll">
         <div className="vault-wrap vault-emg-wrap">
-          {loading ? (
+          {!staffToken && token ? (
+            <DutyLogin onLogin={setStaffToken} />
+          ) : loading && token ? (
             <EmergencySkeleton />
-          ) : statusErr?.code === 410 || statusErr?.code === 404 ? (
+          ) : !token || statusErr?.code === 410 || statusErr?.code === 404 ? (
             <section className="vault-card vault-destroyed-view" role="alert">
               <div className="vault-destroyed-icon gone">
                 <ShieldOff size={34} aria-hidden="true" />
               </div>
               <h2>应急急救摘要已自动销毁</h2>
-              <p>{statusErr.message || '关联呼救告警已结案或已超过 2 小时有效期，现场敏感医疗资料已清除。'}</p>
-              <small>零残留保护已生效 · 本页面不缓存任何急救明文。若现场仍有危急情况请立即拨打 120。</small>
+              <p>{statusErr?.message || '应急调阅链接已失效。'}</p>
               <a className="r-btn danger block" href="tel:120">
                 <PhoneCall size={19} aria-hidden="true" /> 紧急拨打 120
               </a>
@@ -152,28 +220,33 @@ export default function EmergencyPage() {
               </div>
               <h2>无权查看该急救摘要</h2>
               <p>{statusErr.message || '仅限当班授权人员在告警有效期内查看，或家属已提前收回查看权限。'}</p>
+              <Button kind="ghost" block onClick={() => setStaffToken('')}>
+                切换值班账号
+              </Button>
               <a className="r-btn danger block" href="tel:120">
                 <PhoneCall size={19} aria-hidden="true" /> 紧急拨打 120
               </a>
             </section>
           ) : statusErr ? (
-            <ErrorState message={statusErr.message} onRetry={() => void fetchCard()} />
+            <ErrorState message={statusErr.message} onRetry={() => retry.current()} />
           ) : card ? (
             <>
               {/* 顶部红底白字置顶：严重药物与物质过敏 */}
-              <section className="vault-emg-allergy" aria-label="严重药物过敏警示">
-                <div className="vault-emg-allergy-label">
-                  <AlertOctagon size={20} aria-hidden="true" />
-                  <span>严重药物 / 物质过敏（给药前必核）</span>
-                </div>
-                <strong className="vault-emg-allergy-val">
-                  {card.allergies.length > 0
-                    ? `禁用 / 过敏：${card.allergies.join('、')}`
-                    : card.no_known_allergy
-                      ? '本人登记无已知药物过敏（仍请当面核实）'
-                      : '暂未登记过敏史（给药前务必核实）'}
-                </strong>
-              </section>
+              {(card.allergies !== undefined || card.no_known_allergy !== undefined) && (
+                <section className="vault-emg-allergy" aria-label="严重药物过敏警示">
+                  <div className="vault-emg-allergy-label">
+                    <AlertOctagon size={20} aria-hidden="true" />
+                    <span>严重药物 / 物质过敏（给药前必核）</span>
+                  </div>
+                  <strong className="vault-emg-allergy-val">
+                    {card.allergies?.length
+                      ? `禁用 / 过敏：${card.allergies.join('、')}`
+                      : card.no_known_allergy
+                        ? '本人登记无已知药物过敏（仍请当面核实）'
+                        : '请当面核实过敏史'}
+                  </strong>
+                </section>
+              )}
 
               {/* 患者住址与血型大字栏 */}
               <section className="vault-emg-vitals">
@@ -182,72 +255,74 @@ export default function EmergencyPage() {
                   <b>{card.patient_name}</b>
                   {card.house_label && <span>{card.house_label}</span>}
                 </div>
-                <div className="vault-vital-box blood">
-                  <small>登记血型</small>
-                  <b>{card.blood_type || '暂不清楚'}</b>
-                  <span>以医院交叉配血为准</span>
-                </div>
-              </section>
-
-              {/* 正在服用的药物表格 */}
-              <section className="vault-card vault-emg-sec">
-                <div className="vault-title-icon">
-                  <PillIcon size={20} aria-hidden="true" />
-                  <h3>正在服用的药物清单</h3>
-                </div>
-                {card.active_medications.length > 0 ? (
-                  <table className="vault-med-table">
-                    <thead>
-                      <tr>
-                        <th scope="col">药品名称</th>
-                        <th scope="col">规格/剂量</th>
-                        <th scope="col">频次</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {card.active_medications.map((m) => (
-                        <tr key={`${m.name}-${m.spec}`}>
-                          <td>{m.name}</td>
-                          <td>{m.spec || '—'}</td>
-                          <td>{m.frequency || '按医嘱'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                ) : (
-                  <p>未挂接或暂无登记在服药物。</p>
-                )}
-                {card.emergency_med_location && (
-                  <div className="vault-med-loc">
-                    <strong>常用急救药位置：</strong>
-                    <span>{card.emergency_med_location}</span>
+                {card.blood_type !== undefined && (
+                  <div className="vault-vital-box blood">
+                    <small>登记血型</small>
+                    <b>{card.blood_type || '暂不清楚'}</b>
+                    <span>以医院交叉配血为准</span>
                   </div>
                 )}
               </section>
 
+              {/* 正在服用的药物表格 */}
+              {(card.active_medications !== undefined || card.emergency_med_location) && (
+                <section className="vault-card vault-emg-sec">
+                  <div className="vault-title-icon">
+                    <PillIcon size={20} aria-hidden="true" />
+                    <h3>{card.active_medications !== undefined ? '正在服用的药物清单' : '急救药位置'}</h3>
+                  </div>
+                  {card.active_medications?.length ? (
+                    <table className="vault-med-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">药品名称</th>
+                          <th scope="col">规格/剂量</th>
+                          <th scope="col">频次</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {card.active_medications.map((m) => (
+                          <tr key={`${m.name}-${m.spec}`}>
+                            <td>{m.name}</td>
+                            <td>{m.spec || '—'}</td>
+                            <td>{m.frequency || '—'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  ) : card.active_medications ? (
+                    <p>暂无登记在服药物。</p>
+                  ) : null}
+                  {card.emergency_med_location && (
+                    <div className="vault-med-loc">
+                      <strong>常用急救药位置：</strong>
+                      <span>{card.emergency_med_location}</span>
+                    </div>
+                  )}
+                </section>
+              )}
+
               {/* 重要基础病与体内植入物 */}
-              <section className="vault-card vault-emg-sec">
-                <div className="vault-title-icon">
-                  <HeartPulse size={20} aria-hidden="true" />
-                  <h3>体内植入物与重要基础病</h3>
-                </div>
-                {card.implants.length === 0 && card.conditions.length === 0 ? (
-                  <p>暂无登记的植入物或基础病记录。</p>
-                ) : (
+              {card.implants?.length || card.conditions?.length ? (
+                <section className="vault-card vault-emg-sec">
+                  <div className="vault-title-icon">
+                    <HeartPulse size={20} aria-hidden="true" />
+                    <h3>体内植入物与重要基础病</h3>
+                  </div>
                   <div className="vault-chip-row">
-                    {card.implants.map((imp) => (
+                    {card.implants?.map((imp) => (
                       <Pill key={imp} tone="red">
                         植入物：{imp}
                       </Pill>
                     ))}
-                    {card.conditions.map((cond) => (
+                    {card.conditions?.map((cond) => (
                       <Pill key={cond} tone="orange">
                         {cond}
                       </Pill>
                     ))}
                   </div>
-                )}
-              </section>
+                </section>
+              ) : null}
 
               {/* 应急入户指引 */}
               {card.entry_guide && (

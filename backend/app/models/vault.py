@@ -78,12 +78,14 @@ class VaultEmergencyToken(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     token_hash: Mapped[str] = mapped_column(String(128), unique=True)
+    token_nonce: Mapped[str | None] = mapped_column(String(64))
     capsule_id: Mapped[int] = mapped_column(ForeignKey("vault_capsule.id", ondelete="CASCADE"))
     alert_id: Mapped[int] = mapped_column(ForeignKey("alert.id", ondelete="CASCADE"))
     house_id: Mapped[int] = mapped_column(ForeignKey("house.id", ondelete="CASCADE"))
     household: Mapped[str] = mapped_column(String(10))
     resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id", ondelete="CASCADE"))
     issued_by_id: Mapped[int | None] = mapped_column(Integer)
+    family_binding: Mapped[str | None] = mapped_column(String(64))
     issued_by_role: Mapped[str] = mapped_column(String(20), default="", server_default="")
     channel: Mapped[str] = mapped_column(String(20), default="", server_default="")
     approved_fields: Mapped[list[str]] = mapped_column(JSON, default=list)
@@ -91,3 +93,25 @@ class VaultEmergencyToken(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime)
     revoked_reason: Mapped[str] = mapped_column(String(120), default="", server_default="")
+
+
+class VaultEmergencyReceipt(Base):
+    """每个授权、每位实名查看人一条回执。授权删除后仍保留调阅元数据。"""
+
+    __tablename__ = "vault_emergency_receipt"
+    __table_args__ = (
+        UniqueConstraint("token_id", "staff_id", name="uq_vault_emergency_receipt_viewer"),
+        Index("ix_vault_emergency_receipt_resident", "resident_id", "id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    token_id: Mapped[int | None] = mapped_column(ForeignKey("vault_emergency_token.id", ondelete="SET NULL"))
+    alert_id: Mapped[int] = mapped_column(ForeignKey("alert.id", ondelete="CASCADE"))
+    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id", ondelete="CASCADE"))
+    staff_id: Mapped[int]
+    viewer_name: Mapped[str] = mapped_column(String(40))
+    channel: Mapped[str] = mapped_column(String(20))
+    viewed_at: Mapped[datetime] = mapped_column(DateTime)
+    approved_fields: Mapped[list[str]] = mapped_column(JSON)
+    destroyed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    destroy_reason: Mapped[str] = mapped_column(String(120), default="")

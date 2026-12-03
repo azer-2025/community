@@ -8,12 +8,12 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from fastapi import HTTPException
-from sqlalchemy import delete, select, update
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from .. import config
 from ..models.houses import House, Resident
-from ..models.vault import VaultCapsule, VaultEmergencyToken, VaultHealthConsent, VaultKeySalt
+from ..models.vault import VaultCapsule, VaultHealthConsent, VaultKeySalt
 from ..rules import vault as rules
 from ..timeutil import iso, utcnow
 from . import family_care, household
@@ -105,6 +105,8 @@ def _salt(db: Session, scope: dict) -> VaultKeySalt | None:
 
 
 def _view(db: Session, me: Resident, member: Resident, pilot: dict) -> dict:
+    from .vault_emergency import receipts
+
     scope = _scope(me)
     consents = _active_consents(db, scope)
     consent = consents.get(member.id)
@@ -126,7 +128,7 @@ def _view(db: Session, me: Resident, member: Resident, pilot: dict) -> dict:
         "capsule": decrypt_capsule(salt, capsule) if capsule else None,
         "key_version": salt.key_version if salt else 1,
         "confirmed_at": iso(capsule.confirmed_at) if capsule else None,
-        "receipts": [],
+        "receipts": receipts(db, me.id) if member.id == me.id else [],
     }
 
 
@@ -154,6 +156,8 @@ def agree(db: Session, me: Resident, member_id: int | None, version: int) -> dic
 
 
 def save(db: Session, me: Resident, member_id: int | None, payload: dict) -> dict:
+    from .vault_emergency import disable_auto_grants
+
     pilot = family_care.require_pilot_access(db, me, writing=True)
     me = _lock_household(db, me)
     member = _member(db, me, member_id)
@@ -178,11 +182,15 @@ def save(db: Session, me: Resident, member_id: int | None, payload: dict) -> dic
     capsule.key_version = salt.key_version
     capsule.source = payload["source"]
     capsule.confirmed_at = capsule.updated_at = utcnow()
+    if existing.get("allow_auto_break_glass") and not payload["allow_auto_break_glass"]:
+        disable_auto_grants(db, capsule.id, capsule.updated_at)
     db.flush()
     return _view(db, me, member, pilot)
 
 
 def revoke(db: Session, me: Resident, member_id: int | None) -> None:
+    from .vault_emergency import remove_capsule_tokens
+
     # 试点关闭或密钥不可用也允许本人删除密文。
     me = _lock_household(db, me)
     _require_self(me, _member(db, me, member_id))
@@ -192,5 +200,5 @@ def revoke(db: Session, me: Resident, member_id: int | None) -> None:
         consent.revoked_at = utcnow()
     capsule = _capsule(db, scope, me.id)
     if capsule is not None:
-        db.execute(delete(VaultEmergencyToken).where(VaultEmergencyToken.capsule_id == capsule.id))
+        remove_capsule_tokens(db, capsule.id)
         db.delete(capsule)

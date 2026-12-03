@@ -3,7 +3,7 @@ import type { Elder } from './elders';
 
 export interface Alert {
   id: number;
-  kind: 'sos' | 'no_checkin';
+  kind: 'sos' | 'fall' | 'no_checkin';
   status: string;
   created_at: string;
   handled_at: string | null;

@@ -8,7 +8,7 @@ import VaultHome from './pages/Home';
 import LedgerPage from './pages/Ledger';
 import RightsPage from './pages/Rights';
 
-/** 家庭私档路由：总览、最小急救胶囊、机密证件箱、全链路隐私透明账本、权利受理、离线归档与物理粉碎、免登录限时现场急救页。 */
+/** 家庭私档路由，现场急救页由当班人员实名调阅。 */
 export default function VaultRoutes() {
   return (
     <Routes>

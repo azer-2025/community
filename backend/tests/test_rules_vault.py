@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from app.rules import vault as rules
+from app.rules.eldercare import ALERT_KIND
 
 DOC = (Path(__file__).resolve().parents[2] / "docs" / "rules" / "vault.md").read_text(encoding="utf-8")
 
@@ -17,6 +18,10 @@ def test_vault_rules_match_documentation():
         "紧急联系人姓名最多": f"{rules.CONTACT_NAME_MAX} 字",
         "紧急联系人关系最多": f"{rules.CONTACT_RELATION_MAX} 字",
         "紧急联系人电话最多": f"{rules.CONTACT_PHONE_MAX} 字",
+        "告警类型": "、".join(ALERT_KIND[kind] for kind in rules.EMERGENCY_KINDS),
+        "授权最长有效期": f"{rules.EMERGENCY_TTL.total_seconds() / 3600:g} 小时",
+        "调阅渠道": "、".join(rules.EMERGENCY_CHANNELS.values()),
+        "可调阅字段": "、".join(rules.EMERGENCY_FIELDS.values()),
     }
     for label, value in limits.items():
         assert f"| {label} | {value} |" in DOC

@@ -12,6 +12,7 @@ from ..rules.eldercare import ALERT_OUTCOMES
 from ..rules.tickets import OPEN_STATUSES
 from ..serial.alerts import alert_out
 from ..services.staff import log_operation
+from ..services.vault_emergency import close_alert, lock_alert
 from ..timeutil import utcnow
 
 router = APIRouter(prefix="/api/alerts", tags=["值班告警"])
@@ -45,7 +46,7 @@ def pulse(db: Session = Depends(get_db), _: Staff = Depends(duty)):
 def handle(
     alert_id: int, body: HandleIn, request: Request, db: Session = Depends(get_db), staff: Staff = Depends(duty)
 ):
-    alert = db.get(Alert, alert_id)
+    alert = lock_alert(db, alert_id)
     if not alert:
         raise HTTPException(404, "告警不存在")
     if alert.status == "handled":
@@ -55,6 +56,7 @@ def handle(
     now = utcnow()
     alert.status, alert.outcome, alert.note = "handled", body.outcome, body.note
     alert.handled_at, alert.handled_by = now, staff.name
+    close_alert(db, alert.id, now)
     alert.events.append(
         AlertEvent(at=now, text=f"{staff.name} 确认已处置：{body.outcome}{'，' + body.note if body.note else ''}")
     )
