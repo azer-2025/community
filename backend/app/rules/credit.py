@@ -27,4 +27,6 @@ PRICES = {
 }
 
 HOLD_TIMEOUT_MINUTES = 10  # 预扣挂这么久没确认就自动释放
+GRANT_DAY = 1  # 每月几号发月赠
+GRANT_AT = "00:10"  # 发放时间（北京时间）
 MONTH_GRANT = 500  # 月赠积分（A 第 2 条：统一 500，店员共用）
