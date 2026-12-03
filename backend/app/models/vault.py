@@ -67,6 +67,27 @@ class VaultHealthConsent(Base):
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime)
 
 
+class VaultDocument(Base):
+    """证件箱元数据密文，原件密文在专用 RustFS 桶。"""
+
+    __tablename__ = "vault_document"
+    __table_args__ = (
+        Index("ix_vault_document_scope", "house_id", "household", "status"),
+        Index("ix_vault_document_cleanup", "status", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    house_id: Mapped[int] = mapped_column(ForeignKey("house.id", ondelete="CASCADE"))
+    household: Mapped[str] = mapped_column(String(10))
+    key_version: Mapped[int]
+    size_bytes: Mapped[int]
+    metadata_ciphertext: Mapped[bytes] = mapped_column(LargeBinary)
+    metadata_nonce: Mapped[bytes] = mapped_column(LargeBinary(12))
+    content_nonce: Mapped[bytes] = mapped_column(LargeBinary(12))
+    status: Mapped[str] = mapped_column(String(10))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
 class VaultEmergencyToken(Base):
     """急救卡限时调阅令牌；只保存令牌哈希，不保存可直接使用的明文令牌。"""
 

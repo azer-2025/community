@@ -7,6 +7,7 @@
 
 import functools
 import uuid
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -82,6 +83,8 @@ def new_key(content_type: str) -> str:
 
 def presign_upload(bucket: Bucket, key: str, content_type: str, size: int) -> dict:
     """浏览器直传用的表单（S3 POST Object）。存储端会拒绝：换了文件名、换了类型、大小和申请时不一样、过期。"""
+    if not bucket.browser_upload:
+        raise ValueError("该存储桶不支持前端直传")
     return public().generate_presigned_post(
         Bucket=bucket.name,
         Key=key,
@@ -98,6 +101,8 @@ def start_multipart(bucket: Bucket, key: str, content_type: str) -> str:
 
 def presign_part(bucket: Bucket, key: str, upload_id: str, number: int, expires: int) -> str:
     """一个分片的上传链接，浏览器用 PUT 把这一片的字节传上去。"""
+    if not bucket.browser_upload:
+        raise ValueError("该存储桶不支持前端直传")
     params = {"Bucket": bucket.name, "Key": key, "UploadId": upload_id, "PartNumber": number}
     return public().generate_presigned_url("upload_part", Params=params, ExpiresIn=expires)
 
@@ -163,6 +168,13 @@ def read(bucket: Bucket, key: str) -> bytes:
     return server().get_object(Bucket=bucket.name, Key=key)["Body"].read()
 
 
+@contextmanager
+def open_object(bucket: Bucket, key: str):
+    result = server().get_object(Bucket=bucket.name, Key=key)
+    with closing(result["Body"]) as body:
+        yield body, result["ContentLength"]
+
+
 def download(bucket: Bucket, key: str, path: Path) -> None:
     """大文件（会议录音）下载到本地文件，不整个读进内存。"""
     server().download_file(bucket.name, key, str(path))
@@ -170,6 +182,8 @@ def download(bucket: Bucket, key: str, path: Path) -> None:
 
 def temp_link(bucket: Bucket, key: str, expires: int = LINK_EXPIRES) -> str:
     """临时下载链接：桶是私有的，不带签名访问一律 403；过期后链接失效。"""
+    if bucket.encrypted_only:
+        raise ValueError("该存储桶不签发下载链接")
     return public().generate_presigned_url("get_object", Params={"Bucket": bucket.name, "Key": key}, ExpiresIn=expires)
 
 

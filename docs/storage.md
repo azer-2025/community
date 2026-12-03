@@ -14,6 +14,7 @@
 | `hys-study` | 成长伙伴：孩子拍的题目照片（保存 7 天） | B | 前端直传 | 10 MB | 同上 |
 | `hys-medication` | 用药提醒：药盒、药单照片 | A | 前端直传 | 10 MB | 同上 |
 | `hys-health` | AI 问诊：症状、检查单照片 | A | 前端直传 | 10 MB | 同上 |
+| `hys-vault` | 家庭机密证件箱（BE-28） | A | 中台校验后仅写 AES-256-GCM 密文 | 20 MB 原件 | JPEG、PNG、WebP、PDF |
 | `hys-security-home` | 家庭安防：告警抓拍的图片和短视频 | A | 中台写入 | 50 MB | 图片、MP4 |
 | `hys-patrol` | 视频巡检：事件截图和片段 | A | 中台写入 | 100 MB | 图片、MP4 |
 | `hys-ai` | 多模态模型：生成的图片、视频，待识别的录音 | A | 中台写入 | 200 MB | 图片、MP4、WAV、MP3、M4A |
@@ -28,7 +29,9 @@
 | `hys-companion` | 老人陪伴：子女给老人的语音留言（D-134） | A | 中台写入 | 5 MB | WAV、MP3、M4A（浏览器录的 WebM、Ogg 也收） |
 | `hys-opc` | 接单赚钱：手艺人的本人照片、作品、资质证书（D-149，证书只给本人和社区运营看） | A | 前端直传，中台压大图和缩略图 | 15 MB | JPEG、PNG、WebP |
 
-最新的以代码为准：`python -m app.storage.cli buckets`。暂不收 HEIC：电脑上的浏览器显示不了，后台看报修照片会是破图；iPhone 在网页里选照片一般会自动转成 JPEG。缩略图（A2-66）能把 HEIC 转成 JPEG 后再加回来（Issue #73 S4）。桶都是私有的：不带签名的链接一律 403，看文件要用中台签发的临时链接（10 分钟有效）。
+最新的以代码为准：`python -m app.storage.cli buckets`。暂不收 HEIC：电脑上的浏览器显示不了，后台看报修照片会是破图；iPhone 在网页里选照片一般会自动转成 JPEG。缩略图（A2-66）能把 HEIC 转成 JPEG 后再加回来（Issue #73 S4）。桶都是私有的：不带签名的链接一律 403。支持浏览器直读的服务由中台发放 10 分钟有效的临时链接。
+
+家庭证件桶的附件必须从 `/api/vault/items/{item_id}/content` 持居民令牌读取。桶禁用直传、分片预签名和下载签名，通用命令行也无法把原件写入该桶。照常通过 `python -m app.storage.cli init` 创建私有桶。
 
 ## 前端直传：三步
 

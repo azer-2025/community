@@ -6,6 +6,7 @@ import {
   KeyRound,
   Lock,
   LockOpen,
+  Pencil,
   Plus,
   ShieldAlert,
   Trash2,
@@ -29,14 +30,15 @@ import {
 } from '../../../components';
 import {
   DOC_CATEGORIES,
+  deleteVaultDocItem,
   fetchVaultDocBlob,
   formatBytes,
   formatVaultTime,
   getVaultBoxOverview,
   resetVaultBoxBySms,
   setVaultPasscode,
-  shredVaultDocItem,
   unlockVaultBox,
+  updateVaultDocItem,
   uploadVaultDocItem,
   useVaultLoad,
   VAULT_BASE,
@@ -390,6 +392,7 @@ function BoxWorkspace() {
 
   const [activeCat, setActiveCat] = useState<VaultDocCategory | 'all'>('all');
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState<VaultDocItem | null>(null);
   const [uploadCat, setUploadCat] = useState<VaultDocCategory>('property');
   const [docTitle, setDocTitle] = useState('');
   const [docNote, setDocNote] = useState('');
@@ -407,6 +410,7 @@ function BoxWorkspace() {
     contentType: string;
   } | null>(null);
   const activeBlobUrlRef = useRef<string>('');
+  const activePreviewRequest = useRef<AbortController | null>(null);
   const [loadingPreviewId, setLoadingPreviewId] = useState<string>('');
 
   const [shredTarget, setShredTarget] = useState<VaultDocItem | null>(null);
@@ -416,6 +420,7 @@ function BoxWorkspace() {
   // 组件卸载时确保任何在途 Blob URL 100% 释放
   useEffect(() => {
     return () => {
+      activePreviewRequest.current?.abort();
       if (activeBlobUrlRef.current) {
         URL.revokeObjectURL(activeBlobUrlRef.current);
         activeBlobUrlRef.current = '';
@@ -432,38 +437,46 @@ function BoxWorkspace() {
   };
 
   const openPreview = async (item: VaultDocItem) => {
-    if (loadingPreviewId) return;
+    if (activePreviewRequest.current) return;
+    const request = new AbortController();
+    activePreviewRequest.current = request;
     setLoadingPreviewId(item.id);
     try {
-      const { blob, contentType } = await fetchVaultDocBlob(item.id);
+      const { blob, contentType } = await fetchVaultDocBlob(item.id, request.signal);
+      if (request.signal.aborted) return;
       if (activeBlobUrlRef.current) URL.revokeObjectURL(activeBlobUrlRef.current);
       const url = URL.createObjectURL(blob);
       activeBlobUrlRef.current = url;
       setPreviewState({ item, url, contentType });
     } catch (err) {
-      toast(err instanceof Error ? err.message : '读取预览失败', 'err');
+      if (!request.signal.aborted) toast(err instanceof Error ? err.message : '读取预览失败', 'err');
     } finally {
-      setLoadingPreviewId('');
+      activePreviewRequest.current = null;
+      if (!request.signal.aborted) setLoadingPreviewId('');
     }
   };
 
   const submitUpload = async (e: FormEvent) => {
     e.preventDefault();
-    if (!selectedFile || uploadPct !== null) return;
+    if ((!selectedFile && !editTarget) || uploadPct !== null || !docTitle.trim()) return;
     setUploadErr('');
     setUploadPct(1);
     try {
-      await uploadVaultDocItem(uploadCat, docTitle || selectedFile.name, docNote, selectedFile, setUploadPct);
+      if (editTarget) {
+        await updateVaultDocItem(editTarget.id, { category: uploadCat, title: docTitle.trim(), note: docNote.trim() });
+      } else if (selectedFile) {
+        await uploadVaultDocItem(uploadCat, docTitle, docNote, selectedFile, setUploadPct);
+      }
       setUploadOpen(false);
       setDocTitle('');
       setDocNote('');
       setSelectedFile(null);
       setUploadPct(null);
-      toast('文件已加密存入家庭机密证件箱');
+      toast(editTarget ? '证件资料已更新' : '文件已加密存入家庭机密证件箱');
       reload();
     } catch (err) {
       setUploadPct(null);
-      setUploadErr(err instanceof Error ? err.message : '上传失败，请重试');
+      setUploadErr(err instanceof Error ? err.message : '保存失败，请重试');
     }
   };
 
@@ -488,14 +501,14 @@ function BoxWorkspace() {
     if (!shredTarget || !shredAck || shredding) return;
     setShredding(true);
     try {
-      await shredVaultDocItem(shredTarget.id);
+      await deleteVaultDocItem(shredTarget.id);
       if (previewState?.item.id === shredTarget.id) closePreview();
       setShredTarget(null);
       setShredAck(false);
-      toast('已物理粉碎该机密证件及对应加密块');
+      toast('已删除该机密证件');
       reload();
     } catch (err) {
-      toast(err instanceof Error ? err.message : '粉碎失败，请重试', 'err');
+      toast(err instanceof Error ? err.message : '删除失败，请重试', 'err');
     } finally {
       setShredding(false);
     }
@@ -542,7 +555,7 @@ function BoxWorkspace() {
         </div>
         <p className="vault-meta-note">
           已加密使用 <strong>{formatBytes(data.used_bytes)}</strong> / {formatBytes(quotaBytes)}（共 {data.items.length}{' '}
-          份）· 呼救告警与物业工单 100% 物理隔离不可见
+          份）· 仅本住户组可访问
         </p>
 
         <div className="vault-action-row">
@@ -550,6 +563,11 @@ function BoxWorkspace() {
             type="button"
             onClick={() => {
               if (activeCat !== 'all') setUploadCat(activeCat);
+              setEditTarget(null);
+              setDocTitle('');
+              setDocNote('');
+              setSelectedFile(null);
+              setUploadErr('');
               setUploadOpen(true);
             }}
           >
@@ -567,11 +585,11 @@ function BoxWorkspace() {
             >
               <Lock size={17} aria-hidden="true" /> 立即锁箱
             </Button>
-          ) : (
+          ) : data.passcode_available ? (
             <Button kind="ghost" type="button" onClick={() => setPinSheetOpen(true)}>
               <KeyRound size={17} aria-hidden="true" /> 设二次口令锁
             </Button>
-          )}
+          ) : null}
         </div>
       </section>
 
@@ -644,7 +662,22 @@ function BoxWorkspace() {
                       loading={loadingPreviewId === item.id}
                       onClick={() => void openPreview(item)}
                     >
-                      <Eye size={16} aria-hidden="true" /> 流式解密预览
+                      <Eye size={16} aria-hidden="true" /> 解密预览
+                    </Button>
+                    <Button
+                      kind="ghost"
+                      type="button"
+                      onClick={() => {
+                        setEditTarget(item);
+                        setUploadCat(item.category);
+                        setDocTitle(item.title);
+                        setDocNote(item.note);
+                        setSelectedFile(null);
+                        setUploadErr('');
+                        setUploadOpen(true);
+                      }}
+                    >
+                      <Pencil size={16} aria-hidden="true" /> 编辑
                     </Button>
                     <Button
                       kind="ghost"
@@ -654,7 +687,7 @@ function BoxWorkspace() {
                         setShredAck(false);
                       }}
                     >
-                      <Trash2 size={16} aria-hidden="true" /> 物理粉碎
+                      <Trash2 size={16} aria-hidden="true" /> 删除
                     </Button>
                   </div>
                 </li>
@@ -681,10 +714,7 @@ function BoxWorkspace() {
             aria-labelledby="vault-upload-title"
             onSubmit={submitUpload}
           >
-            <h3 id="vault-upload-title">加密上传家庭机密证件</h3>
-            <p className="vault-sheet-desc">
-              文件经 HTTPS 直送社区本地中台完成 AES-256-GCM 加密落盘，严禁签发任何公网直链。
-            </p>
+            <h3 id="vault-upload-title">{editTarget ? '编辑证件资料' : '加密上传家庭机密证件'}</h3>
 
             <div className="vault-chip-row" role="radiogroup" aria-label="选择证件类别">
               {DOC_CATEGORIES.map((c) => {
@@ -708,7 +738,7 @@ function BoxWorkspace() {
               <input
                 id={titleInputId}
                 type="text"
-                maxLength={60}
+                maxLength={100}
                 placeholder="例如：1栋201不动产权证首页"
                 value={docTitle}
                 onChange={(e) => setDocTitle(e.target.value)}
@@ -721,35 +751,37 @@ function BoxWorkspace() {
               <input
                 id={noteInputId}
                 type="text"
-                maxLength={80}
+                maxLength={500}
                 placeholder="例如：2026 年续签存档"
                 value={docNote}
                 onChange={(e) => setDocNote(e.target.value)}
               />
             </label>
 
-            <label htmlFor={fileInputId} className="vault-file-drop">
-              <Upload size={22} aria-hidden="true" />
-              <span>
-                {selectedFile
-                  ? `${selectedFile.name}（${formatBytes(selectedFile.size)}）`
-                  : '选择 JPG / PNG / WebP 图片或 PDF（≤ 20 MB）'}
-              </span>
-              <input
-                id={fileInputId}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,application/pdf"
-                hidden
-                onChange={(e) => {
-                  const f = e.target.files?.[0] ?? null;
-                  setSelectedFile(f);
-                  if (f && !docTitle.trim()) setDocTitle(f.name.replace(/\.[^.]+$/, ''));
-                  setUploadErr('');
-                }}
-              />
-            </label>
+            {!editTarget && (
+              <label htmlFor={fileInputId} className="vault-file-drop">
+                <Upload size={22} aria-hidden="true" />
+                <span>
+                  {selectedFile
+                    ? `${selectedFile.name}（${formatBytes(selectedFile.size)}）`
+                    : '选择 JPG / PNG / WebP 图片或 PDF（≤ 20 MB）'}
+                </span>
+                <input
+                  id={fileInputId}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,application/pdf"
+                  hidden
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] ?? null;
+                    setSelectedFile(f);
+                    if (f && !docTitle.trim()) setDocTitle(f.name.replace(/\.[^.]+$/, ''));
+                    setUploadErr('');
+                  }}
+                />
+              </label>
+            )}
 
-            {uploadPct !== null && (
+            {!editTarget && uploadPct !== null && (
               <div className="vault-upload-prog" role="status">
                 <div className="vault-quota-bar">
                   <span style={{ width: `${uploadPct}%` }} />
@@ -768,8 +800,12 @@ function BoxWorkspace() {
               <Button kind="ghost" type="button" disabled={uploadPct !== null} onClick={() => setUploadOpen(false)}>
                 取消
               </Button>
-              <Button type="submit" loading={uploadPct !== null} disabled={!selectedFile || !docTitle.trim()}>
-                加密存入机密箱
+              <Button
+                type="submit"
+                loading={uploadPct !== null}
+                disabled={(!editTarget && !selectedFile) || !docTitle.trim()}
+              >
+                {editTarget ? '保存修改' : '加密存入机密箱'}
               </Button>
             </div>
           </form>
@@ -830,21 +866,20 @@ function BoxWorkspace() {
             type="button"
             className="vault-sheet-backdrop"
             tabIndex={-1}
-            aria-label="取消粉碎"
+            aria-label="取消删除"
             onClick={() => !shredding && setShredTarget(null)}
           />
           <div className="vault-sheet" role="dialog" aria-modal="true" aria-labelledby="vault-shred-doc-title">
-            <h3 id="vault-shred-doc-title">彻底物理粉碎这份证件？</h3>
+            <h3 id="vault-shred-doc-title">删除这份证件？</h3>
             <div className="vault-danger-banner">
               <ShieldAlert size={20} aria-hidden="true" />
               <span>
-                即将永久销毁「<strong>{shredTarget.title}</strong>
-                」的数据库密文及私有对象存储块，写入不可逆销毁墓碑，无法恢复。
+                将从当前证件箱和私有存储中删除「<strong>{shredTarget.title}</strong>」。
               </span>
             </div>
             <label className="vault-consent-check">
               <input type="checkbox" checked={shredAck} onChange={(e) => setShredAck(e.target.checked)} />
-              <span>我确认永久物理粉碎该证件且不可恢复</span>
+              <span>我确认删除这份证件</span>
             </label>
             <div className="vault-sheet-btns">
               <Button kind="ghost" type="button" disabled={shredding} onClick={() => setShredTarget(null)}>
@@ -857,7 +892,7 @@ function BoxWorkspace() {
                 disabled={!shredAck}
                 onClick={() => void confirmShredSingle()}
               >
-                确认物理粉碎
+                确认删除
               </Button>
             </div>
           </div>

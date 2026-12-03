@@ -44,6 +44,8 @@ def _buckets(_) -> None:
 
 def _put(args) -> None:
     bucket = _bucket(args.service)
+    if bucket.encrypted_only:
+        raise SystemExit("该存储桶只接受专用业务接口写入")
     path = Path(args.file)
     with path.open("rb") as f:
         content_type = sniff(f.read(HEAD_BYTES))
@@ -79,7 +81,10 @@ def _get(args) -> None:
 
 
 def _link(args) -> None:
-    print(client.temp_link(_bucket(args.service), args.key))
+    bucket = _bucket(args.service)
+    if bucket.encrypted_only:
+        raise SystemExit("该存储桶不签发下载链接")
+    print(client.temp_link(bucket, args.key))
 
 
 def _ls(args) -> None:

@@ -23,6 +23,7 @@ class Bucket:
     max_mb: int  # 单个文件上限
     browser_upload: bool  # 前端能否直传；False 的只由中台自己写（设备抓拍、模型生成结果）
     domain: str = ""  # 由下面的注册表按文件名填
+    encrypted_only: bool = False  # 禁止浏览器预签名，只有专用业务可写入密文
 
     @property
     def name(self) -> str:
@@ -42,7 +43,12 @@ def _load() -> dict[str, Bucket]:
         domain = module.__name__.rsplit(".", 1)[1]
         bucket = replace(module.BUCKET, domain=domain)
         unknown = set(bucket.kinds) - KINDS.keys()
-        if unknown or bucket.max_mb <= 0 or not BUCKET_NAME.match(bucket.name):
+        if (
+            unknown
+            or bucket.max_mb <= 0
+            or not BUCKET_NAME.match(bucket.name)
+            or (bucket.encrypted_only and bucket.browser_upload)
+        ):
             raise ValueError(f"存储桶 {domain} 写错了：类型 {sorted(unknown)} 不认识，或上限、桶名不合法")
         buckets[domain] = bucket
     return buckets

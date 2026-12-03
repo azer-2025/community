@@ -203,6 +203,21 @@
 
 每位值班员首次成功读取时生成回执。授权失效时给本人及仍有权限的家属发送站内通知。回执含 `id`、`alert_id`、`alert_kind_name`、`viewer_name`、`channel_label`、`viewed_at`、`approved_fields`（展示过的字段名称）、`destroyed_at` 和 `destroy_reason`。
 
+### 家庭机密证件箱（BE-28、BE-29）
+
+以下接口只接受已绑定且在试点楼栋的居民令牌。证件按当前房屋与住户组隔离，其他户组的证件统一返回 `404`。
+
+| 接口 | 说明 |
+|---|---|
+| `GET /api/vault/items` | 返回 `items`、`used_bytes`、`quota_bytes`、`category_counts`、`key_version` 和试点信息 |
+| `POST /api/vault/items` | `multipart/form-data` 上传 `file`、`title`、`category` 和可选 `note`，成功返回 `201` 与证件元数据 |
+| `GET /api/vault/items/{item_id}` | 返回单件证件元数据 |
+| `PATCH /api/vault/items/{item_id}` | 修改 `title`、`note`、`category` 中的非空参数。传空字符串可清空备注 |
+| `GET /api/vault/items/{item_id}/content` | 返回认证通过的文件字节，携带真实内容类型及 `Cache-Control: private, no-store` |
+| `DELETE /api/vault/items/{item_id}` | 从证件箱移除并删除原件密文，成功返回 `204`。存储不可用时先移除可见性并重试清理 |
+
+四类证件键为 `property`（产权与租赁合同）、`identity`（户口和身份证件）、`insurance`（保单和重要凭证）、`utility`（水电燃气和保修卡）。原件支持 JPEG、PNG、WebP、PDF，单件最多 20 MB，超过限制返回 `413`，文件头与声明类型不符返回 `415`。户级配额为 2 GB，空间不足返回 `409`。所有内容均通过中台读取，无对象存储直链。
+
 ## 请求与返回示例
 
 每个接口一个成功、一个失败示例（失败示例前写了「失败时的请求」的，测试照它真打一遍）；字段以这里为准，做的时候可以加字段，改名、删字段要先改这里。查询参数写成 JSON 只是为了好看，实际放在地址上。
