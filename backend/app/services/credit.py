@@ -16,8 +16,8 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from ..models.credit import CreditBatch, CreditHold, CreditHoldLine, CreditLedger, MerchantCreditAccount
-from ..rules.credit import HOLD_STATUS, HOLD_TIMEOUT_MINUTES, PRICES
-from ..timeutil import utcnow
+from ..rules.credit import GRANT_AT, GRANT_DAY, HOLD_STATUS, HOLD_TIMEOUT_MINUTES, MONTH_GRANT, PRICES
+from ..timeutil import cn_date, utcnow
 from . import jobs
 
 log = logging.getLogger(__name__)
@@ -306,3 +306,45 @@ def charge(
     if held is None:
         raise InsufficientCredits(amount, balance(db, merchant_id))
     return Charge(db, held)
+
+
+def grant_month(db: Session, *, now: datetime | None = None) -> int:
+    """给审核通过的商户发本月月赠。同商户同月份只发一次（period 唯一约束兜底）。"""
+    now = now or utcnow()
+    today = cn_date(now)
+    if today.day != GRANT_DAY:
+        return 0
+    period = today.strftime("%Y-%m")
+    from ..models.merchant import Merchant  # 放这里避免循环导入
+
+    ids = db.scalars(select(Merchant.id).where(Merchant.status == "approved")).all()
+    n = 0
+    for merchant_id in ids:
+        exists = db.scalar(
+            select(CreditBatch.id).where(
+                CreditBatch.merchant_id == merchant_id,
+                CreditBatch.kind == "grant_month",
+                CreditBatch.period == period,
+            )
+        )
+        if exists is not None:
+            continue
+        grant(
+            db,
+            merchant_id,
+            kind="grant_month",
+            amount=MONTH_GRANT,
+            period=period,
+            days=None,
+        )
+        n += 1
+    return n
+
+
+@jobs.daily("credit.grant_month", GRANT_AT)
+def grant_month_job(db: Session, now: datetime) -> int:
+    """定时任务：每月 1 号发月赠（同步在 credit.grant_month）。"""
+    n = grant_month(db, now=now)
+    if n:
+        log.info("给 %d 个商户发了月赠 %d 分", n, MONTH_GRANT)
+    return n
