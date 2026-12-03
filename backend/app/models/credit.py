@@ -11,7 +11,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, UniqueConstraint
+from sqlalchemy import DateTime, Float, ForeignKey, Index, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ..db import Base
@@ -77,3 +77,30 @@ class CreditHoldLine(Base):
     hold_id: Mapped[int] = mapped_column(ForeignKey("credit_hold.id"), index=True)
     batch_id: Mapped[int] = mapped_column(ForeignKey("credit_batch.id"))
     amount: Mapped[int] = mapped_column(Integer)
+
+
+class CreditLedger(Base):
+    """积分流水（D-248）：append-only，唯一可信源；批次的 remaining 是它的物化结果。
+
+    `idempotency_key` 唯一：同一个动作重复提交只扣一次（幂等靠唯一键，不靠调度锁）。
+    """
+
+    __tablename__ = "credit_ledger"
+    __table_args__ = (UniqueConstraint("idempotency_key", name="uq_credit_ledger_idem"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    merchant_id: Mapped[int] = mapped_column(ForeignKey("merchant.id"), index=True)
+    account_owner_id: Mapped[int | None] = mapped_column(Integer)  # 谁触发的（店员也会触发）
+    batch_id: Mapped[int | None] = mapped_column(Integer)  # 入账/过期/退款指向哪一批
+    hold_id: Mapped[int | None] = mapped_column(Integer)
+    kind: Mapped[str] = mapped_column(String(16))  # grant_month/grant_promo/consume/refund/expire/adjust
+    action: Mapped[str | None] = mapped_column(String(24))
+    delta: Mapped[int] = mapped_column(Integer)  # 正数入账、负数出账
+    status: Mapped[str] = mapped_column(String(10), default="confirmed")
+    ref_type: Mapped[str | None] = mapped_column(String(16))
+    ref_id: Mapped[int | None] = mapped_column(Integer)
+    idempotency_key: Mapped[str | None] = mapped_column(String(64))
+    tokens_in: Mapped[int] = mapped_column(Integer, default=0)
+    tokens_out: Mapped[int] = mapped_column(Integer, default=0)
+    cost_yuan: Mapped[float] = mapped_column(Float, default=0)
+    at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+    note: Mapped[str] = mapped_column(String(200), default="")
