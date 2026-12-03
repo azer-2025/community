@@ -88,6 +88,34 @@ class VaultDocument(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
+class VaultBoxLock(Base):
+    """每个住户组独立包裹证件密钥，失败次数在所有设备之间共享。"""
+
+    __tablename__ = "vault_box_lock"
+    __table_args__ = (UniqueConstraint("house_id", "household", name="uq_vault_box_lock_scope"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    house_id: Mapped[int] = mapped_column(ForeignKey("house.id", ondelete="CASCADE"))
+    household: Mapped[str] = mapped_column(String(10))
+    key_version: Mapped[int]
+    wrapped_key: Mapped[bytes] = mapped_column(LargeBinary(48))
+    wrap_nonce: Mapped[bytes] = mapped_column(LargeBinary(12))
+    passcode_salt: Mapped[bytes | None] = mapped_column(LargeBinary(32))
+    failed_attempts: Mapped[int] = mapped_column(default=0)
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class VaultBoxUnlock(Base):
+    __tablename__ = "vault_box_unlock"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    box_id: Mapped[int] = mapped_column(ForeignKey("vault_box_lock.id", ondelete="CASCADE"), index=True)
+    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id", ondelete="CASCADE"))
+    expires_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    key_nonce: Mapped[bytes] = mapped_column(LargeBinary(12))
+    wrapped_key: Mapped[bytes] = mapped_column(LargeBinary(48))
+
+
 class VaultEmergencyToken(Base):
     """急救卡限时调阅令牌；只保存令牌哈希，不保存可直接使用的明文令牌。"""
 

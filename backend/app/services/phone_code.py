@@ -25,8 +25,11 @@ logger = logging.getLogger(__name__)
 _KEY = hmac.new(config.SECRET_KEY.encode(), b"hys/phone-code", hashlib.sha256).digest()
 
 
-def _digest(phone: str, purpose: str, code: str) -> str:
-    return hmac.new(_KEY, f"{phone}|{purpose}|{code}".encode(), hashlib.sha256).hexdigest()
+def _digest(phone: str, purpose: str, code: str, binding: str = "") -> str:
+    value = f"{phone}|{purpose}|{code}"
+    if binding:
+        value = f"{value}|{binding}"
+    return hmac.new(_KEY, value.encode(), hashlib.sha256).hexdigest()
 
 
 def _latest(db: Session, phone: str, purpose: str) -> PhoneCode | None:
@@ -61,11 +64,12 @@ def _send_resident_sms(db: Session, phone: str, code: str, row: PhoneCode) -> No
         raise HTTPException(502, "验证码短信暂未发送成功，请稍后再试")
 
 
-def send(db: Session, phone: str, purpose: str) -> str:
+def send(db: Session, phone: str, purpose: str, *, binding: str = "", require_sms: bool = False) -> str:
     """获取一条验证码，返回明文（开发模式下由调用方交给页面）。之前没用的那条作废。"""
     if purpose not in rules.PURPOSES:
         raise ValueError(f"没有这个验证码用途：{purpose}")
-    if not config.DEV_MODE:
+    send_sms = require_sms or not config.DEV_MODE
+    if send_sms:
         if (
             purpose not in rules.RESIDENT_SMS_PURPOSES
             or not config.RESIDENT_CODE_SMS_TEMPLATE
@@ -92,25 +96,25 @@ def send(db: Session, phone: str, purpose: str) -> str:
     row = PhoneCode(
         phone=phone,
         purpose=purpose,
-        digest=_digest(phone, purpose, code),
+        digest=_digest(phone, purpose, code, binding),
         created_at=now,
         expires_at=now + timedelta(minutes=rules.VALID_MINUTES),
     )
     db.add(row)
     db.flush()
-    if not config.DEV_MODE:
+    if send_sms:
         _send_resident_sms(db, phone, code, row)
     db.commit()
     logger.info("验证码已签发：%s %s", rules.PURPOSES[purpose], phone[:3] + "****" + phone[-4:])
     return code
 
 
-def check(db: Session, phone: str, purpose: str, code: str) -> PhoneCode:
+def check(db: Session, phone: str, purpose: str, code: str, *, binding: str = "") -> PhoneCode:
     """验证码对了返回这条记录（还没作废，调用方办完事再 `use()`）；不对、过期、作废都报 400。"""
     row = _latest(db, phone, purpose)
     if not row or row.used_at or row.expires_at < utcnow():
         raise HTTPException(400, "验证码已失效，请重新获取")
-    if hmac.compare_digest(row.digest, _digest(phone, purpose, code.strip())):
+    if hmac.compare_digest(row.digest, _digest(phone, purpose, code.strip(), binding)):
         return row
     row.wrong += 1
     left = rules.WRONG_MAX - row.wrong

@@ -33,5 +33,5 @@ def test_resident_sms_template():
 
     text = (Path(__file__).resolve().parents[2] / "docs" / "rules" / "phone_code.md").read_text(encoding="utf-8")
     row = next(line for line in text.splitlines() if "RESIDENT_CODE_SMS_TEMPLATE" in line)
-    assert set(re.findall(r"`(resident_\w+)`", row)) == rules.RESIDENT_SMS_PURPOSES
+    assert set(re.findall(r"`((?:resident|vault)_\w+)`", row)) == rules.RESIDENT_SMS_PURPOSES
     assert f"模板变量名为 `{rules.RESIDENT_SMS_CODE_PARAM}`" in row

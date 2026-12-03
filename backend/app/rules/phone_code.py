@@ -11,8 +11,9 @@ PURPOSES = {
     "merchant_apply": "商户申请入驻",  # 还没入驻的手机号，申请后成为店长（B2-33）
     "resident_login": "居民登录",
     "resident_bind": "居民绑定房屋",  # 居民端首次绑定房屋（A3-10～A3-14，D-128）
+    "vault_box_reset": "家庭证件箱重置",
 }
-RESIDENT_SMS_PURPOSES = frozenset({"resident_bind", "resident_login"})
+RESIDENT_SMS_PURPOSES = frozenset({"resident_bind", "resident_login", "vault_box_reset"})
 RESIDENT_SMS_CODE_PARAM = "code"
 
 CODE_DIGITS = 6

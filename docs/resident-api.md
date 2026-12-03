@@ -42,6 +42,7 @@
 | 413 | too_large | 上传的文件或内容太大 | 内容太大了 |
 | 415 | unsupported_type | 文件类型不支持 | 文件类型不支持 |
 | 422 | invalid_argument | 字段校验没过：少填、类型不对、超长 | 填写的内容有误 |
+| 423 | locked | 证件箱需要解锁后才能操作 | 请先解锁机密证件箱 |
 | 429 | too_many_requests | 太频繁：验证码冷却、催单限频 | 操作太频繁，请稍后再试 |
 | 500 | server_error | 中台自己出错 | 服务暂时出了点问题，请稍后再试 |
 | 502 | upstream_error | 调用的外部服务（模型、存储、短信）出错 | 服务暂时出了点问题，请稍后再试 |
@@ -53,6 +54,8 @@
 |---|---|---|---|
 | not_bound | 403 | 居民还没绑定房屋，要先去绑定 | 请先绑定房屋 |
 | pilot_not_open | 403 | 家庭守护或家庭私档在当前楼栋未开放 | 本楼栋暂未开放家庭守护试点 |
+| vault_passcode_incorrect | 403 | 机密证件箱二次口令不正确 | 二次口令不正确 |
+| vault_passcode_backoff | 429 | 机密证件箱口令尝试暂时锁定 | 请等待锁定结束后重试 |
 
 居民端怎么处理（`web/resident/src/api/client.ts` 的 `ApiError` 带 `status`、`code`、`message`）：
 
@@ -217,6 +220,18 @@
 | `DELETE /api/vault/items/{item_id}` | 从证件箱移除并删除原件密文，成功返回 `204`。存储不可用时先移除可见性并重试清理 |
 
 四类证件键为 `property`（产权与租赁合同）、`identity`（户口和身份证件）、`insurance`（保单和重要凭证）、`utility`（水电燃气和保修卡）。原件支持 JPEG、PNG、WebP、PDF，单件最多 20 MB，超过限制返回 `413`，文件头与声明类型不符返回 `415`。户级配额为 2 GB，空间不足返回 `409`。所有内容均通过中台读取，无对象存储直链。
+
+### 机密证件箱二次口令（BE-30）
+
+户主可设置独立数字口令。开启后，`GET /api/vault/items` 在锁箱时仅返回锁状态及权限标记，无证件条目或配额用量。其他证件操作须携带 `X-Vault-Unlock`，缺失、过期或已撤回返回 `423 locked`。解锁凭据与签发它的居民和住户组绑定，最长有效 15 分钟。
+
+| 接口 | 请求与返回 |
+|---|---|
+| `POST /api/vault/passcode` | 户主提交 `{"passcode":"123456"}`，返回 `unlock_token`、`unlocked_until`。修改口令须带当前有效的解锁凭据，并撤回上一份配置下的所有凭据。 |
+| `POST /api/vault/passcode/verify` | 同住户组居民提交 `passcode`，验证成功返回短期凭据。退避时返回 `429`，带 `Retry-After` 和 `detail.remaining_lock_seconds`。 |
+| `POST /api/vault/passcode/lock` | 携带 `X-Vault-Unlock` 撤回本次凭据，返回 `204`。 |
+| `POST /api/vault/passcode/reset/code` | 户主提交本人绑定的 `phone`，发送专用重置验证码。 |
+| `POST /api/vault/passcode/reset` | 户主提交 `phone`、`code` 和 `confirm_clear_box:true`，返回 `204`。重置立即清空旧版证件、撤回所有解锁凭据并轮换箱密钥。原件密文由后台清理。 |
 
 ## 请求与返回示例
 

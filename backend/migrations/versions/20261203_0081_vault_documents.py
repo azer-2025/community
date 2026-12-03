@@ -4,8 +4,10 @@ Revision ID: 0081
 Revises: 0080
 """
 
+from importlib import import_module
+
 import sqlalchemy as sa
-from alembic import op
+from alembic import context, op
 
 revision = "0081"
 down_revision = "0080"
@@ -14,6 +16,16 @@ depends_on = None
 
 
 def upgrade() -> None:
+    # 短暂发布的主分支有两个 0080。已有库可能只应用了旧 0080 证件箱迁移。
+    if not context.is_offline_mode():
+        tables = set(sa.inspect(op.get_bind()).get_table_names())
+        credit_tables = {"credit_hold", "credit_hold_line"}
+        if credit_tables.isdisjoint(tables):
+            import_module("migrations.versions.20261203_0080_credit_hold").upgrade()
+        elif not credit_tables.issubset(tables):
+            raise RuntimeError("Duplicate revision 0080 left an incomplete credit hold schema")
+        if "vault_document" in tables:
+            return
     op.create_table(
         "vault_document",
         sa.Column("id", sa.String(length=32), nullable=False),
