@@ -4,15 +4,16 @@
 """
 
 from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models.credit import CreditBatch, CreditLedger
-from ..models.merchant import MerchantUser
+from ..models.credit import CreditBatch, CreditLedger, MerchantCreditAccount
+from ..models.merchant import Merchant, MerchantUser
 from ..services import credit as service
 from ..services.merchant import require_merchant
-from ..timeutil import iso
+from ..timeutil import iso, utcnow
 
 router = APIRouter(prefix="/api/merchant/credits", tags=["积分"])
 owner = require_merchant("owner")
@@ -63,3 +64,57 @@ def prices(user: MerchantUser = Depends(owner)):
     from ..rules.credit import PRICES
 
     return [{"action": action, "points": points} for action, points in PRICES.items()]
+
+
+# ---- 给运营端用的内部接口（只认服务令牌，A2-07/D-110）----
+
+internal = APIRouter(prefix="/credit", tags=["积分"])
+
+
+class GrantIn(BaseModel):
+    merchant_id: int
+    amount: int = Field(gt=0, le=100000)
+    days: int | None = Field(None, gt=0, le=3650, description="多少天后过期；不填 = 不过期")
+    note: str = Field("", max_length=100)
+
+
+class OpenIn(BaseModel):
+    merchant_id: int
+
+
+@internal.post("/open")
+def open_account(body: OpenIn, db: Session = Depends(get_db)):
+    """给商户开通积分账户（此后他的 AI 调用才会计费）。重复调用不报错。"""
+    account = db.scalar(select(MerchantCreditAccount).where(MerchantCreditAccount.merchant_id == body.merchant_id))
+    if account is None:
+        db.add(MerchantCreditAccount(merchant_id=body.merchant_id, granted_at=utcnow(), updated_at=utcnow()))
+        db.commit()
+        return {"opened": True, "merchant_id": body.merchant_id}
+    return {"opened": False, "merchant_id": body.merchant_id}
+
+
+@internal.post("/grant")
+def grant_points(body: GrantIn, db: Session = Depends(get_db)):
+    """运营送分（投诉补偿、活动赠送）。这批默认 12 个月有效，可以指定天数或不限期。"""
+    batch = service.grant(
+        db,
+        body.merchant_id,
+        kind="grant_promo",
+        amount=body.amount,
+        period=None,
+        days=body.days if body.days is not None else 365,
+    )
+    return {"batch_id": batch.id, "amount": batch.amount, "balance": service.balance(db, body.merchant_id)}
+
+
+@internal.get("/merchants")
+def merchants(q: str = "", db: Session = Depends(get_db)):
+    """商户列表 + 余额，给运营端选人用。只返回开通了积分账户的。"""
+    rows = db.execute(
+        select(Merchant.id, Merchant.name, MerchantCreditAccount.month_grant)
+        .join(MerchantCreditAccount, MerchantCreditAccount.merchant_id == Merchant.id)
+        .where(Merchant.name.like(f"%{q}%") if q else True)
+        .order_by(Merchant.id)
+        .limit(200)
+    ).all()
+    return [{"merchant_id": r[0], "name": r[1], "balance": service.balance(db, r[0])} for r in rows]
