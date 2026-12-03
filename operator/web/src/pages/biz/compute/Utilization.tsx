@@ -7,6 +7,7 @@ import { dt } from '../../../format';
 import { useSession } from '../../../session';
 import { BizHead, KV, Meter, Section, StatRow, Status, Tag, Timeline } from '../kit';
 import { FormButton, statusMap, timeline, useAct } from '../live';
+import Credits from './Credits';
 import { type ComputeOptions, hourText, type NodeRow, pctText, RENTAL_TONE, type Rental } from './computeKit';
 import HubUsage from './HubUsage';
 
@@ -71,6 +72,7 @@ export default function Utilization() {
         }
       />
       <HubUsage />
+      <Credits />
       <StatRow
         items={[
           { label: '昨日平均利用率', value: pctText(avg), foot: `${d.nodes.length} 个节点 · ${cards} 张卡 · 含出租` },

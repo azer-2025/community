@@ -408,3 +408,41 @@ def hub_usage(
     if merchant_id is not None:
         params["merchant_id"] = merchant_id
     return hub.get("/ai/usage", params)
+
+
+# ---- 商户 AI 积分（D-248）：开通账户、送分、看余额 ----
+
+class OpenIn(BaseModel):
+    merchant_id: int
+
+
+class GrantIn(BaseModel):
+    merchant_id: int
+    amount: int = Field(gt=0, le=100000)
+    days: int | None = Field(None, gt=0, le=3650)
+    note: str = Field("", max_length=100)
+
+
+@router.get("/credit/merchants")
+def credit_merchants(
+    q: str = "",
+    _: User = Depends(module("compute")),
+    hub: Hub = Depends(get_hub),
+):
+    """已开通积分账户的商户 + 余额；q 按名字模糊搜。"""
+    return hub.get("/credit/merchants", {"q": q} if q else None)
+
+
+@router.post("/credit/open")
+def credit_open(body: OpenIn, _: User = Depends(module("compute")), hub: Hub = Depends(get_hub)):
+    """开通积分账户：开通后这个商户的 AI 调用才开始扣分。"""
+    return hub.post("/credit/open", {"merchant_id": body.merchant_id})
+
+
+@router.post("/credit/grant")
+def credit_grant(body: GrantIn, _: User = Depends(module("compute")), hub: Hub = Depends(get_hub)):
+    """送分（补偿、活动）。不填 days 默认 365 天有效。"""
+    payload: dict = {"merchant_id": body.merchant_id, "amount": body.amount, "note": body.note}
+    if body.days is not None:
+        payload["days"] = body.days
+    return hub.post("/credit/grant", payload)
