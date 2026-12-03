@@ -21,6 +21,10 @@ def db():
 
 
 def add_batch(db, merchant_id=1, amount=10, days=30, kind="grant_promo"):
+    # 有账户才计费：没账户的商户不扣钱（试点之外）
+    if db.scalar(select(MerchantCreditAccount).where(MerchantCreditAccount.merchant_id == merchant_id)) is None:
+        db.add(MerchantCreditAccount(merchant_id=merchant_id, granted_at=utcnow()))
+        db.commit()
     b = CreditBatch(
         merchant_id=merchant_id,
         kind=kind,
