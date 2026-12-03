@@ -3,6 +3,7 @@ import {
   CalendarClock,
   ChartColumn,
   ClipboardList,
+  Coins,
   FileSpreadsheet,
   FileText,
   History,
@@ -82,6 +83,7 @@ export const BIZ_GROUPS: BizGroup[] = [
         pin: true,
         owner: true,
       },
+      { key: 'credits', name: 'AI 积分', icon: Coins, color: TONE.orange, live: true, to: '/credits', owner: true },
       { key: 'coupons', name: '优惠券', icon: TicketPercent, color: TONE.red, live: true, to: '/coupons' },
       { key: 'poster', name: '海报设计', icon: ImageIcon, color: TONE.purple, live: true, to: '/poster' },
       {
