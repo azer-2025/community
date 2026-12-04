@@ -64,10 +64,11 @@ export const GROUP_FOLD = 8;
 export const SERVICE_GROUPS: ServiceGroup[] = [
   {
     name: '物业',
-    desc: '报修、缴费，家里的事物业来办',
+    desc: '报修、缴费、公告，家里的事物业来办',
     items: [
       { key: 'repair', name: '报事报修', emoji: '🔧', color: TONE.orange, live: true, to: '/demo/tickets', pin: true },
-      { key: 'bills', name: '物业缴费', emoji: '🧾', color: TONE.green, live: true, to: '/s/bills/', pin: true },
+      { key: 'bills', name: '生活缴费', emoji: '🧾', color: TONE.green, live: true, to: '/s/bills/', pin: true },
+      { key: 'gov-notices', name: '物业公告', emoji: '📢', color: TONE.orange, live: true, to: '/s/gov/notices' },
       {
         key: 'parcels',
         name: '快递驿站',
@@ -92,17 +93,16 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
   },
   {
     name: '社区治理',
-    desc: '随手报事、看公告、问政策、做志愿',
+    desc: '随手报事、问政策、做志愿',
     items: [
       { key: 'gov-report', name: '随手拍', emoji: '📷', color: TONE.blue, live: true, to: '/s/gov/report' },
-      { key: 'gov-notices', name: '社区公告', emoji: '📢', color: TONE.orange, live: true, to: '/s/gov/notices' },
       { key: 'gov-policy', name: '政策问答', emoji: '💡', color: TONE.yellow, live: true, to: '/s/gov/policy' },
       { key: 'gov-volunteer', name: '志愿服务', emoji: '🤝', color: TONE.red, live: true, to: '/s/gov/volunteer' },
     ],
   },
   {
     name: '生活',
-    desc: '记账、吃饭、闲置、补贴、法律',
+    desc: '记账、吃饭、补贴、法律',
     items: [
       {
         key: 'life',
@@ -115,8 +115,8 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
       },
       { key: 'policy', name: '惠民政策', emoji: '🧧', color: TONE.yellow, live: true, to: '/s/policy/', pin: true },
       { key: 'shops', name: '周边好店', emoji: '🏪', color: TONE.teal, live: true, to: '/s/shops/' },
-      { key: 'ledger', name: '家庭账本', emoji: '📒', color: TONE.teal, live: true, to: '/s/ledger/' },
-      { key: 'recipes', name: '营养菜谱', emoji: '🍳', color: TONE.orange, live: true, to: '/s/recipes/' },
+      { key: 'ledger', name: '生活记账', emoji: '📒', color: TONE.teal, live: true, to: '/s/ledger/' },
+      { key: 'recipes', name: '智能菜谱', emoji: '🍳', color: TONE.orange, live: true, to: '/s/recipes/' },
       { key: 'pets', name: '宠物管家', emoji: '🐶', color: TONE.brown, live: true, to: '/s/pets/' },
       { key: 'swap', name: '邻里闲置', emoji: '♻️', color: TONE.yellow, live: true, to: '/s/swap/' },
       { key: 'legal', name: '法律咨询', emoji: '⚖️', color: TONE.indigo, live: true, to: '/s/legal/' },
@@ -192,6 +192,7 @@ const HIDDEN_SERVICE_ENTRIES = new Set([
   'life',
   'shops',
   'pets',
+  'swap',
   'elder-family',
   'elder',
   'companion',
@@ -199,6 +200,7 @@ const HIDDEN_SERVICE_ENTRIES = new Set([
   'mind',
   'fitness',
   'picturebook',
+  'study',
   'jobs',
   'writing',
 ]);
