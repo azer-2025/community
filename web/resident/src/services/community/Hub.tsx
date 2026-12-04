@@ -117,6 +117,33 @@ export function Hub({
           {unread > 0 && <em>{unread > 9 ? '9+' : unread}</em>}
         </button>
       </header>
+      {/* 社区三个角（D-249）：活动、闲置、达人，各自独立页 */}
+      <nav className="cm-v5-entries" style={{ display: 'flex', gap: 8, padding: '10px 14px 0' }}>
+        {[
+          ['闲置出租', 'items'],
+          ['社区活动', 'events'],
+          ['邻居达人', 'talents'],
+        ].map(([label, path]) => (
+          <button
+            key={path}
+            type="button"
+            onClick={() => nav(`${ROOT}/${path}`)}
+            style={{
+              flex: 1,
+              height: 54,
+              borderRadius: 14,
+              border: 0,
+              background: '#fff',
+              fontSize: 13,
+              fontWeight: 600,
+              color: 'var(--label)',
+              boxShadow: '0 1px 3px rgba(0,0,0,.04)',
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
       {error ? (
         <ErrorState message={error} onRetry={load} />
       ) : (
