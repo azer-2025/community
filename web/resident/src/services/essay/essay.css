@@ -211,6 +211,13 @@
   align-items: flex-start;
   font-size: var(--fs-sub);
 }
+.es-typo-body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.es-typo-action {
+  margin-top: var(--sp-2);
+}
 .es-typo s {
   color: var(--red);
 }

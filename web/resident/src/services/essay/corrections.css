@@ -1,0 +1,54 @@
+.es-correction summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+  cursor: pointer;
+  list-style: none;
+}
+.es-correction summary::-webkit-details-marker {
+  display: none;
+}
+.es-correction summary > span:first-child {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+.es-correction summary strong,
+.es-correction summary small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.es-correction summary small,
+.es-correction summary svg,
+.es-correction dt {
+  color: var(--label3);
+}
+.es-correction summary svg {
+  flex: none;
+}
+.es-correction[open] summary svg {
+  transform: rotate(180deg);
+}
+.es-correction dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-sub);
+}
+.es-correction dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.es-correction-actions,
+.es-correction-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.es-correction-pages:not(:empty) {
+  justify-content: center;
+  margin: var(--sp-3) var(--sp-4);
+}

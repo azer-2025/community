@@ -12,11 +12,14 @@ from datetime import timedelta
 from pathlib import Path
 
 import httpx
-from sqlalchemy.orm import Session
+from fastapi import HTTPException
+from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, contains_eager
 
 from ..ai import vision
 from ..db import SessionLocal
-from ..models.essay import EssayReview
+from ..models.essay import EssayCorrection, EssayReview
 from ..rules import children as child_rules
 from ..rules import kids_learning as rules
 from ..timeutil import utcnow
@@ -24,6 +27,7 @@ from .study import Complete, blocked_category, record_block
 
 logger = logging.getLogger(__name__)
 STALE = timedelta(minutes=10)  # 排队、批改中超过这么久还没好，多半是中途服务重启了，记成失败
+CORRECTIONS_PAGE_SIZE = 30
 
 
 class ModelError(RuntimeError):
@@ -178,3 +182,68 @@ def expire_stale(db: Session, rows: list[EssayReview]) -> None:
             changed = True
     if changed:
         db.commit()
+
+
+def save_correction(db: Session, essay: EssayReview, index: int) -> EssayCorrection:
+    lookup = select(EssayCorrection).where(EssayCorrection.review_id == essay.id, EssayCorrection.typo_index == index)
+    if existing := db.scalar(lookup):
+        return existing
+    if essay.status != "done":
+        raise HTTPException(409, "等待作文批改完成后再保存")
+    if index < 0 or index >= len(essay.typos):
+        raise HTTPException(404, "没有这条批改")
+    typo = essay.typos[index]
+    wrong = typo["wrong"].strip()
+    right = typo["right"].strip()
+    if not wrong or not right:
+        raise HTTPException(400, "这条批改缺少原文或修改建议")
+    correction = EssayCorrection(
+        review_id=essay.id,
+        typo_index=index,
+        kind=typo["kind"],
+        wrong=wrong,
+        right=right,
+        why=typo["why"],
+    )
+    db.add(correction)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        if existing := db.scalar(lookup):
+            return existing
+        raise
+    return correction
+
+
+def _child_corrections(child_id: int):
+    return (
+        select(EssayCorrection)
+        .join(EssayCorrection.review)
+        .options(contains_eager(EssayCorrection.review))
+        .where(EssayReview.child_id == child_id)
+    )
+
+
+def corrections_page(db: Session, child_id: int, before: int | None) -> tuple[list[EssayCorrection], int | None]:
+    stmt = _child_corrections(child_id)
+    if before is not None:
+        stmt = stmt.where(EssayCorrection.id < before)
+    rows = list(db.scalars(stmt.order_by(EssayCorrection.id.desc()).limit(CORRECTIONS_PAGE_SIZE + 1)))
+    page = rows[:CORRECTIONS_PAGE_SIZE]
+    return page, page[-1].id if len(rows) > CORRECTIONS_PAGE_SIZE else None
+
+
+def review_correction(db: Session, child_id: int, correction_id: int) -> EssayCorrection:
+    correction = db.scalar(_child_corrections(child_id).where(EssayCorrection.id == correction_id))
+    if correction is None:
+        raise HTTPException(404, "没有这条作文错题")
+    if correction.reviewed_at is None:
+        db.execute(
+            update(EssayCorrection)
+            .where(EssayCorrection.id == correction.id, EssayCorrection.reviewed_at.is_(None))
+            .values(reviewed_at=utcnow())
+        )
+        db.commit()
+        db.refresh(correction)
+    return correction
