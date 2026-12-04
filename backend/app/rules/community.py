@@ -71,3 +71,77 @@ NAME_SHOW = {
     "unit": "楼栋单元",
     "anon": "只显示邻居",
 }
+
+# ---- 社区活动（D-249）----
+# 主办方三类：谁办的写谁，没有笼统的「官方」
+EVENT_ORGANIZERS = {
+    "property": "物业发起",
+    "committee": "居委会/社区办",
+    "merchant": "周边商户",
+}
+EVENT_STATUS = {
+    "draft": "草稿",
+    "published": "报名中",
+    "full": "名额已满",
+    "cancelled": "已取消",
+    "ended": "已结束",
+}
+# 报名状态：waitlist 是候补，名额空出来按报名时间顺序转成 signed
+SIGNUP_STATUS = {
+    "signed": "已报名",
+    "waitlist": "候补中",
+    "cancelled": "已取消",
+    "checked_in": "已签到",
+}
+EVENT_TITLE_MAX = 40
+EVENT_PLACE_MAX = 60
+
+# ---- 闲置物品短借（D-249 第二档；房屋车位不做）----
+ITEM_STATUS = {
+    "available": "可借",
+    "requested": "有人申请",
+    "agreed": "已约定",
+    "borrowed": "借出中",
+    "returned": "已归还",
+    "off": "已下架",
+}
+ITEM_CATEGORIES = {
+    "tool": "工具",
+    "baby": "母婴",
+    "appliance": "家电",
+    "book": "图书",
+    "outdoor": "户外",
+    "other": "其他",
+}
+
+# ---- 邻居达人（D-249）----
+TALENT_STATUS = {
+    "pending": "待审核",
+    "active": "可约",
+    "paused": "暂停接单",
+    "off": "已下架",
+}
+TALENT_SKILLS = {
+    "repair": "水电维修",
+    "hair": "理发",
+    "tutor": "家教",
+    "photo": "摄影",
+    "pet": "宠物照看",
+    "housekeeping": "家政收纳",
+    "other": "其他",
+}
+# 档期：free 可约 / held 被占待确认 / booked 已确认
+SLOT_STATE = {
+    "free": "可约",
+    "held": "待确认",
+    "booked": "已约",
+}
+TALENT_ORDER_STATUS = {
+    "requested": "待达人确认",
+    "accepted": "已确认",
+    "done": "已完成",
+    "declined": "已拒绝",
+    "cancelled": "已取消",
+}
+# 预约挂多久没确认就自动放档期（分钟）
+SLOT_HOLD_MINUTES = 30
