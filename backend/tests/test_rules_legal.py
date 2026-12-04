@@ -5,7 +5,6 @@ from rules_doc import RulesDoc
 from app.rules import legal as rules
 
 DOC = RulesDoc("legal")
-WEEKDAYS = "一二三四五六日"
 
 
 def kv(title: str) -> dict[str, str]:
@@ -31,10 +30,7 @@ def test_templates():
     assert f"每一格最多 {rules.FIELD_MAX} 字" in DOC.section("文书模板")
 
 
-def test_lawyer():
-    table = kv("社区律师")
-    assert table["坐班"] == "、".join(f"周{WEEKDAYS[d]}" for d in rules.LAWYER_WEEKDAYS)
-    assert tuple(table["时段"].split("、")) == rules.LAWYER_SLOTS
+def test_historical_booking():
+    table = kv("历史律师预约")
     assert table["地点"] == rules.LAWYER_PLACE
-    assert table["能约"] == f"今天往后 {rules.BOOK_DAYS} 天"
     assert table["状态"].split("、") == list(rules.BOOKING_STATUS.values())

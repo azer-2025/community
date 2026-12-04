@@ -9,7 +9,6 @@ export interface Meta {
   scenes: { key: string; name: string }[];
   templates: { key: string; name: string; fields: { key: string; label: string }[] }[];
   disclaimer: string;
-  lawyer: { weekdays: string[]; slots: string[]; place: string };
   field_max: number;
   question_max: number;
 }
@@ -49,29 +48,6 @@ export interface Doc {
   text?: string;
 }
 
-export interface Day {
-  day: string;
-  weekday: string;
-  today: boolean;
-  slots: { slot: string; free: boolean }[];
-}
-
-export interface Booking {
-  id: number;
-  scene: string;
-  scene_name: string;
-  day: string;
-  weekday: string;
-  slot: string;
-  place: string;
-  phone: string;
-  summary: string;
-  case_id: number | null;
-  status: 'booked' | 'cancelled' | 'done';
-  status_name: string;
-  created_at: string;
-}
-
 export const getMeta = () => api<Meta>('/api/legal/meta');
 export const getCases = () => api<Case[]>('/api/legal/cases');
 export const getCase = (id: number) => api<Case>(`/api/legal/cases/${id}`);
@@ -83,17 +59,6 @@ export const getDoc = (id: number) => api<Doc>(`/api/legal/docs/${id}`);
 export const deleteDoc = (id: number) => api<void>(`/api/legal/docs/${id}`, { method: 'DELETE' });
 export const draftDoc = (template: string, fields: Record<string, string>) =>
   api<Doc>('/api/legal/docs', { method: 'POST', json: { template, fields }, ...slow() });
-export const getSlots = () => api<Day[]>('/api/legal/slots');
-export const getBookings = () => api<Booking[]>('/api/legal/bookings');
-export const book = (body: {
-  scene: string;
-  day: string;
-  slot: string;
-  phone: string;
-  summary: string;
-  case_id: number | null;
-}) => api<Booking>('/api/legal/bookings', { method: 'POST', json: body });
-export const cancelBooking = (id: number) => api<Booking>(`/api/legal/bookings/${id}/cancel`, { method: 'POST' });
 
 export function dayText(iso: string) {
   const d = new Date(iso.length === 10 ? `${iso}T00:00:00` : iso);

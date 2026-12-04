@@ -1,7 +1,7 @@
 import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
-import { BASE, dayText, getBookings, getCases, getMeta } from '../api';
+import { BASE, dayText, getCases, getMeta } from '../api';
 
 /** 场景的 emoji 图标 */
 const ICONS: Record<string, string> = {
@@ -14,13 +14,13 @@ const ICONS: Record<string, string> = {
   consumer: '🛍️',
 };
 
-/** 首页还没回来：固定的说明卡、七个场景格（图标、场景名）、文书起草/转人工律师两个入口、最近的咨询两行 */
+/** 法律咨询首页骨架 */
 function HomeSkeleton() {
   return (
     <Skeleton>
       <section className="lg-hero">
         <h2>遇到麻烦事，先问问</h2>
-        <p>说说遇到的事，AI 法律助手给初步意见、依据的法律和下一步怎么做；复杂的约社区律师当面谈。</p>
+        <p>说说遇到的事，AI 法律助手给出初步意见、法律依据和处理建议。</p>
       </section>
       <h3 className="lg-h3">选一个场景开始问</h3>
       <div className="lg-scenes">
@@ -38,14 +38,6 @@ function HomeSkeleton() {
           <span>
             <b>文书起草</b>
             <small>借条、催款函、劳动仲裁申请书…</small>
-          </span>
-          <ChevronRight size={18} />
-        </div>
-        <div className="lg-entry">
-          <Emoji e="👨‍⚖️" size={21} tile={40} color="var(--lg)" />
-          <span>
-            <b>转人工律师</b>
-            <Sk w="62%" h={13} r={5} style={{ margin: '3px 0' }} />
           </span>
           <ChevronRight size={18} />
         </div>
@@ -67,9 +59,9 @@ function HomeSkeleton() {
   );
 }
 
-/** 首页：选场景开始问、写文书、约社区律师；最近的咨询和预约。 */
+/** 首页：选场景开始问、写文书、查看最近的咨询。 */
 export default function Home() {
-  const [data, reload, error] = useLoad(() => Promise.all([getMeta(), getCases(), getBookings()]));
+  const [data, reload, error] = useLoad(() => Promise.all([getMeta(), getCases()]));
   return (
     <div className="r-page lg-page">
       <NavBar title="法律咨询" />
@@ -82,7 +74,7 @@ export default function Home() {
           <>
             <section className="lg-hero">
               <h2>遇到麻烦事，先问问</h2>
-              <p>说说遇到的事，AI 法律助手给初步意见、依据的法律和下一步怎么做；复杂的约社区律师当面谈。</p>
+              <p>说说遇到的事，AI 法律助手给出初步意见、法律依据和处理建议。</p>
             </section>
             <h3 className="lg-h3">选一个场景开始问</h3>
             <div className="lg-scenes">
@@ -104,25 +96,7 @@ export default function Home() {
                 </span>
                 <ChevronRight size={18} />
               </Link>
-              <Link to={`${BASE}/lawyer`} className="lg-entry">
-                <Emoji e="👨‍⚖️" size={21} tile={40} color="var(--lg)" />
-                <span>
-                  <b>转人工律师</b>
-                  <small>社区律师每{data[0].lawyer.weekdays.join('、')}下午坐班</small>
-                </span>
-                <ChevronRight size={18} />
-              </Link>
             </div>
-            {data[2]
-              .filter((b) => b.status === 'booked')
-              .map((b) => (
-                <Link key={b.id} to={`${BASE}/lawyer`} className="lg-booked">
-                  <Pill tone="blue">已约律师</Pill>
-                  <span>
-                    {dayText(b.day)} 周{b.weekday} {b.slot} · {b.place}
-                  </span>
-                </Link>
-              ))}
             {data[1].length > 0 && (
               <>
                 <h3 className="lg-h3">最近的咨询</h3>

@@ -1,6 +1,5 @@
 import {
   BadgeCheck,
-  ChevronDown,
   ChevronRight,
   Handshake,
   LayoutGrid,
@@ -18,7 +17,7 @@ import { getInbox } from '../services/inbox/api';
 import { type DemoTicket, type DemoTickets, demoApi, LIFE_ACTIVE } from './api';
 import { useHome } from './DemoApp';
 import { LargeTitle, SubPage } from './Layout';
-import { BUTLER_HEAD, type DemoService, GROUP_FOLD, initial, shortTime, TONE, useToast, visibleGroups } from './ui';
+import { BUTLER_HEAD, initial, menuShows, shortTime, TONE, useToast, visibleGroups, WORK_ASSISTANT } from './ui';
 
 /** 工单页多久刷新一次：后台派单、改状态后手机上几秒内跟上 */
 const POLL_MS = 4000;
@@ -108,7 +107,7 @@ export function Row({
 
 /*
  * ---------------- 服务：居民端全部服务，按类别排，顶上分类条跟着滚动高亮、点了跳过去 ----------------
- * 只列运营后台下发的服务（D-139）；每组先摆 GROUP_FOLD 个，多出来的点这组右上角「更多」在原地展开。
+ * 按固定分组展示运营菜单允许的服务，工作助手单独展示。
  */
 
 export function Services() {
@@ -118,17 +117,9 @@ export function Services() {
   const bar = useRef<HTMLDivElement>(null);
   const [cur, setCur] = useState(0);
   const [stuck, setStuck] = useState(false);
-  /** 点开了「更多」的组 */
-  const [unfold, setUnfold] = useState<ReadonlySet<string>>(new Set());
   const { menu, reloadMenu } = useHome();
   const groups = visibleGroups(menu);
-  const toggle = (name: string) =>
-    setUnfold((old) => {
-      const next = new Set(old);
-      if (!next.delete(name)) next.add(name);
-      return next;
-    });
-  const open = (s: DemoService) => (s.live ? nav(s.to) : toast(`${s.name}即将上线`));
+  const showWork = menuShows(menu, WORK_ASSISTANT.key);
 
   const sections = () => [...(scroller.current?.querySelectorAll<HTMLElement>('[data-cat]') ?? [])];
   /** 分类条吸顶后的上沿、下沿（吸顶前它还在大标题下面，跳转要按吸顶后的位置算） */
@@ -212,45 +203,40 @@ export function Services() {
             </div>
           </div>
         )}
-        {groups.map((g) => {
-          const more = g.items.length - GROUP_FOLD;
-          const all = more <= 0 || unfold.has(g.name);
-          return (
-            <section key={g.name} data-cat={g.name} className="dm-svs">
-              <div className="dm-svs-h">
-                <div>
-                  <b>{g.name}</b>
-                  <small>{g.desc}</small>
-                </div>
-                {more > 0 ? (
-                  <button
-                    className={`dm-svs-more${all ? ' on' : ''}`}
-                    onClick={() => toggle(g.name)}
-                    aria-expanded={all}
-                  >
-                    {all ? '收起' : `更多 ${more} 项`}
-                    <ChevronDown size={14} strokeWidth={2} />
-                  </button>
-                ) : (
-                  <span>{g.items.filter((s) => s.live).length} 项可用</span>
-                )}
-              </div>
-              <div className="dm-svg">
-                {(all ? g.items : g.items.slice(0, GROUP_FOLD)).map((s, idx) => (
-                  <button
-                    key={s.key}
-                    className={`dm-sv${s.live ? '' : ' soon'}${idx >= GROUP_FOLD ? ' extra' : ''}`}
-                    onClick={() => open(s)}
-                  >
-                    <Emoji e={s.emoji} size={26} tile={52} color={s.color} className="dm-sv-i" />
-                    {s.name}
-                  </button>
-                ))}
-              </div>
-            </section>
-          );
-        })}
-        {menu && 'off' in menu && groups.length === 0 && <div className="dm-empty">物业还没给这个小区开通服务</div>}
+        {groups.map((g) => (
+          <section key={g.name} data-cat={g.name} className="dm-svs" aria-label={g.name}>
+            <div className="dm-svs-h">
+              <h2>{g.name}</h2>
+            </div>
+            <div className="dm-svg">
+              {g.items.map((s) => (
+                <button
+                  key={s.key}
+                  className={`dm-sv${s.live ? '' : ' soon'}`}
+                  onClick={() => (s.live ? nav(s.to) : toast(`${s.name}即将上线`))}
+                >
+                  <Emoji e={s.emoji} size={26} tile={52} color={s.color} className="dm-sv-i" />
+                  <span>{s.name}</span>
+                  {!s.live && <small>待上线</small>}
+                </button>
+              ))}
+            </div>
+          </section>
+        ))}
+        {showWork && (
+          <section className="dm-svs dm-work-assistant" aria-label={WORK_ASSISTANT.name}>
+            <Row
+              emoji={WORK_ASSISTANT.emoji}
+              color={WORK_ASSISTANT.color}
+              title={WORK_ASSISTANT.name}
+              value=""
+              onClick={() => nav(WORK_ASSISTANT.to)}
+            />
+          </section>
+        )}
+        {menu && 'off' in menu && groups.length === 0 && !showWork && (
+          <div className="dm-empty">物业还没给这个小区开通服务</div>
+        )}
       </div>
     </div>
   );
@@ -260,7 +246,7 @@ export function Services() {
 function ServicesSkeleton() {
   return (
     <div role="status" aria-label="加载中">
-      {[8, 4].map((n) => (
+      {[5, 4].map((n) => (
         <div key={n} className="dm-svs">
           <div className="dm-svs-h">
             <i className="sk" style={{ width: 72, height: 20 }} />

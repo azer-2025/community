@@ -4,9 +4,11 @@
 采购清单在居民端「去周边好店买」跳到周边好店（/s/shops/），这里不自建下单。
 """
 
+from typing import Annotated, Literal
+
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 from sqlalchemy.orm import Session
 
 from .. import config
@@ -17,11 +19,12 @@ from ..deps import current_resident
 from ..models.houses import Resident
 from ..rules import recipes as rules
 from ..rules.ai_label import LABEL_TEXT
-from ..serial.recipes import fridge_out, member_out, plan_out
+from ..serial.recipes import custom_recipe_card, custom_recipe_out, fridge_out, member_out, plan_out
 from ..services import recipes as recipes_service
+from ..services.recipe_nutrition import REFERENCE_FOODS, generated_dish_nutrition
 from ..services.storage import start_upload
 
-router = APIRouter(prefix="/api/recipes", tags=["营养菜谱"])
+router = APIRouter(prefix="/api/recipes", tags=["智能菜谱"])
 LLM_TIMEOUT = 90
 
 
@@ -47,6 +50,16 @@ def meta(me: Resident = Depends(current_resident)):
             "name": rules.NAME_MAX,
             "allergies": rules.ALLERGY_MAX,
             "fridge": rules.FRIDGE_MAX,
+        },
+        "custom": {
+            "name_max": rules.CUSTOM_NAME_MAX,
+            "servings_max": rules.CUSTOM_SERVINGS_MAX,
+            "ingredients_max": rules.CUSTOM_INGREDIENTS_MAX,
+            "ingredient_name_max": rules.CUSTOM_INGREDIENT_NAME_MAX,
+            "steps_max": rules.CUSTOM_STEPS_MAX,
+            "step_max_length": rules.CUSTOM_STEP_MAX_LENGTH,
+            "amount_max": rules.CUSTOM_AMOUNT_MAX,
+            "reference_foods": REFERENCE_FOODS,
         },
         "disclaimer": rules.DISCLAIMER,
         "shop_link": rules.SHOP_LINK,
@@ -189,4 +202,88 @@ async def dish(plan_id: int, body: DishIn, me: Resident = Depends(current_reside
         detail = await recipes_service.dish_detail(_complete, db, me, plan, body.name)
     except (recipes_service.ModelError, httpx.HTTPError) as e:
         raise HTTPException(502, "做法这次没写出来，请稍后再试") from e
-    return {"name": body.name, **detail, "label": LABEL_TEXT, "disclaimer": rules.DISCLAIMER}
+    return {
+        "name": body.name,
+        **detail,
+        "label": LABEL_TEXT,
+        "disclaimer": rules.DISCLAIMER,
+        "nutrition": generated_dish_nutrition(detail),
+    }
+
+
+# ---- 我的菜谱 ----
+
+RecipeName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=rules.CUSTOM_NAME_MAX)]
+IngredientName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=rules.CUSTOM_INGREDIENT_NAME_MAX)
+]
+Step = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=rules.CUSTOM_STEP_MAX_LENGTH)]
+Macro = Annotated[float, Field(strict=True, ge=0, le=100, allow_inf_nan=False)]
+Quantity = Annotated[float, Field(strict=True, gt=0, le=rules.CUSTOM_AMOUNT_MAX, allow_inf_nan=False)]
+
+
+class NutrientsPer100g(BaseModel):
+    kcal: float = Field(strict=True, ge=0, le=1_000, allow_inf_nan=False)
+    protein_g: Macro
+    fat_g: Macro
+    carbs_g: Macro
+
+
+class CustomIngredient(BaseModel):
+    name: IngredientName
+    amount: Quantity
+    unit: Literal["g", "kg", "ml", "piece", "tbsp", "tsp"]
+    grams: Quantity | None = None
+    per_100g: NutrientsPer100g | None = None
+
+    @model_validator(mode="after")
+    def validate_weight(self):
+        if self.unit == "kg" and self.amount * 1_000 > rules.CUSTOM_AMOUNT_MAX:
+            raise ValueError("食材重量不能超过 100 千克")
+        if self.unit in ("g", "kg") and self.grams is not None:
+            raise ValueError("克、千克可直接换算，无需填写折合克数")
+        return self
+
+
+class CustomRecipeBody(BaseModel):
+    name: RecipeName
+    servings: int = Field(strict=True, ge=1, le=rules.CUSTOM_SERVINGS_MAX)
+    ingredients: list[CustomIngredient] = Field(min_length=1, max_length=rules.CUSTOM_INGREDIENTS_MAX)
+    steps: list[Step] = Field(min_length=1, max_length=rules.CUSTOM_STEPS_MAX)
+
+
+@router.get("/mine")
+def list_custom_recipes(
+    page: int = Query(1, ge=1, le=100_000),
+    size: int = Query(20, ge=1, le=50),
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
+):
+    rows, has_more = recipes_service.custom_recipes(db, me, page, size)
+    return {"items": [custom_recipe_card(row) for row in rows], "has_more": has_more}
+
+
+@router.post("/mine", status_code=201)
+def create_custom_recipe(
+    body: CustomRecipeBody, me: Resident = Depends(current_resident), db: Session = Depends(get_db)
+):
+    return custom_recipe_out(recipes_service.save_custom_recipe(db, me, **body.model_dump(exclude_none=True)))
+
+
+@router.get("/mine/{recipe_id}")
+def get_custom_recipe(recipe_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    return custom_recipe_out(recipes_service.custom_recipe_of(db, me, recipe_id))
+
+
+@router.put("/mine/{recipe_id}")
+def update_custom_recipe(
+    recipe_id: int, body: CustomRecipeBody, me: Resident = Depends(current_resident), db: Session = Depends(get_db)
+):
+    return custom_recipe_out(
+        recipes_service.save_custom_recipe(db, me, recipe_id=recipe_id, **body.model_dump(exclude_none=True))
+    )
+
+
+@router.delete("/mine/{recipe_id}", status_code=204)
+def delete_custom_recipe(recipe_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    recipes_service.delete_custom_recipe(db, me, recipe_id)

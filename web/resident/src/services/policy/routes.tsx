@@ -14,6 +14,7 @@ export default function PolicyRoutes() {
   return (
     <Routes>
       <Route index element={<Home />} />
+      <Route path="hall" element={<Home title="政务大厅" />} />
       <Route path="consent" element={<Consent />} />
       <Route path="apply" element={<Applications />} />
       <Route path="p/:code" element={<Detail />} />

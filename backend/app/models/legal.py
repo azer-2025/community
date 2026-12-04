@@ -49,7 +49,7 @@ class LegalDoc(Base):
 
 
 class LegalBooking(Base):
-    """约社区律师：哪天、哪个时段（rules.LAWYER_SLOTS），状态 rules.BOOKING_STATUS。"""
+    """历史社区律师预约，状态见 rules.BOOKING_STATUS。"""
 
     __tablename__ = "legal_booking"
     id: Mapped[int] = mapped_column(primary_key=True)

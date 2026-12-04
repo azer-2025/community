@@ -10,7 +10,7 @@ export default function NoticeDetail() {
   const activity = n?.kind === 'activity';
   return (
     <div className="r-page gv-page">
-      <NavBar title={activity ? '社区活动' : '社区公告'} />
+      <NavBar title={activity ? '社区活动' : '物业公告'} />
       <div className="r-scroll gv-scroll">
         {error ? (
           <ErrorState message={error} onRetry={reload} />

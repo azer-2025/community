@@ -18,7 +18,7 @@ const HINTS: Record<string, string> = {
 };
 
 /** 首页：写作 / 翻译 / 润色校对三种模式，填好交给 AI，结果在下一页看、复制。 */
-export default function Home() {
+export default function Home({ title = '写作翻译' }: { title?: string }) {
   const [params, setParams] = useSearchParams();
   const mode = (MODES.includes(params.get('m') as Mode) ? params.get('m') : 'write') as Mode;
   const [meta, reload, error] = useLoad(getMeta);
@@ -27,7 +27,7 @@ export default function Home() {
   return (
     <div className="r-page wr-page">
       <NavBar
-        title="写作翻译"
+        title={title}
         right={
           <Link to={`${BASE}/history`} className="wr-icon" aria-label="历史记录">
             <History size={22} strokeWidth={1.8} />

@@ -1,9 +1,7 @@
 """法律咨询（D-134）：居民端接口，用居民会话令牌。规则见 docs/rules/legal.md。
 
-选场景问答（初步意见、依据的法律、下一步，注明仅供参考）、按模板起草文书、约社区律师。只有本人看得到。
+选场景问答（初步意见、依据的法律、下一步，注明仅供参考）、按模板起草文书。只有本人看得到。
 """
-
-from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -17,14 +15,13 @@ from ..models.legal import LegalBooking, LegalCase, LegalDoc
 from ..rules import legal as rules
 from ..serial.legal import booking_out, case_out, doc_out
 from ..services import legal as service
-from ..timeutil import cn_today
 
 router = APIRouter(prefix="/api/legal", tags=["法律咨询"])
 
 
 @router.get("/meta")
 def meta(_: Resident = Depends(current_resident)):
-    """场景、文书模板、律师坐班：页面照着画。"""
+    """咨询场景、文书模板与表单限制。"""
     return {
         "scenes": [{"key": k, "name": n} for k, n in rules.SCENES.items()],
         "templates": [
@@ -33,9 +30,9 @@ def meta(_: Resident = Depends(current_resident)):
         ],
         "disclaimer": rules.DISCLAIMER,
         "lawyer": {
-            "weekdays": ["周" + "一二三四五六日"[d] for d in rules.LAWYER_WEEKDAYS],
-            "slots": list(rules.LAWYER_SLOTS),
-            "place": rules.LAWYER_PLACE,
+            "weekdays": [],
+            "slots": [],
+            "place": "",
         },
         "field_max": rules.FIELD_MAX,
         "question_max": rules.QUESTION_MAX,
@@ -120,39 +117,13 @@ def delete_doc(doc_id: int, me: Resident = Depends(current_resident), db: Sessio
     db.commit()
 
 
-# ---- 约社区律师 ----
+# ---- 历史律师预约 ----
 
 
 @router.get("/slots")
-def slots(db: Session = Depends(get_db), _: Resident = Depends(current_resident)):
-    """今天往后 BOOK_DAYS 天律师坐班的日子和时段，约满的标出来。"""
-    days = service.open_days()
-    full = service.taken(db, days)
-    return [
-        {
-            "day": d.isoformat(),
-            "weekday": "一二三四五六日"[d.weekday()],
-            "today": d == cn_today(),
-            "slots": [{"slot": s, "free": (d, s) not in full} for s in rules.LAWYER_SLOTS],
-        }
-        for d in days
-    ]
-
-
-class BookingIn(BaseModel):
-    scene: str
-    day: date
-    slot: str
-    phone: str = Field(max_length=20)
-    summary: str = Field("", max_length=500)
-    case_id: int | None = None
-
-
 @router.post("/bookings")
-def book(body: BookingIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    """转人工律师：约一个坐班时段。"""
-    row = service.book(db, me, body.scene, body.day, body.slot, body.phone, body.summary, body.case_id)
-    return booking_out(row)
+def booking_unavailable(_: Resident = Depends(current_resident)):
+    raise HTTPException(410, "社区律师预约已下线，请返回法律咨询")
 
 
 @router.get("/bookings")

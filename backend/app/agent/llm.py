@@ -1,4 +1,4 @@
-"""推理模型：DeepSeek API（OpenAI 兼容的 /chat/completions，D-009）。"""
+"""统一文本模型：ICTrek 的 OpenAI 兼容 /chat/completions。"""
 
 import time
 from typing import Any
@@ -18,11 +18,10 @@ async def complete(
     没套就只发请求不记账（命令行、评测脚本）。记账失败不影响业务，见 `meter.record`。
     """
     if not DEEPSEEK_API_KEY:
-        raise RuntimeError("未设置环境变量 DEEPSEEK_API_KEY（密钥不进仓库，见 docs/environments.md）")
+        raise RuntimeError("未设置环境变量 ICTREK_API_KEY（密钥不进仓库，见 docs/environments.md）")
     body: dict[str, Any] = {
         "model": DEEPSEEK_MODEL,
         "messages": messages,
-        "thinking": {"type": "disabled"},  # 非思考模式：快、便宜（D-009）
     }
     if tools:
         body["tools"] = tools

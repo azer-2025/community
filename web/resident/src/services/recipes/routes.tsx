@@ -1,9 +1,12 @@
 import { Route, Routes } from 'react-router-dom';
 import './recipes.css';
+import CustomRecipeDetail from './pages/CustomRecipeDetail';
 import Dish from './pages/Dish';
 import Family from './pages/Family';
 import Fridge from './pages/Fridge';
 import Home from './pages/Home';
+import MyRecipes from './pages/MyRecipes';
+import RecipeForm from './pages/RecipeForm';
 import Shopping from './pages/Shopping';
 
 /**
@@ -14,6 +17,10 @@ export default function RecipesRoutes() {
   return (
     <Routes>
       <Route index element={<Home />} />
+      <Route path="mine" element={<MyRecipes />} />
+      <Route path="mine/new" element={<RecipeForm />} />
+      <Route path="mine/:id" element={<CustomRecipeDetail />} />
+      <Route path="mine/:id/edit" element={<RecipeForm />} />
       <Route path="family" element={<Family />} />
       <Route path="fridge" element={<Fridge />} />
       <Route path="shopping/:id" element={<Shopping />} />

@@ -13,18 +13,18 @@ from pathlib import Path
 
 import httpx
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from ..ai import vision
 from ..ai.client import AiError
 from ..models.houses import Resident
-from ..models.recipes import RecipeFridge, RecipeMember, RecipePlan
+from ..models.recipes import CustomRecipe, RecipeFridge, RecipeMember, RecipePlan
 from ..models.storage import StoredFile
 from ..rules import recipes as rules
 from ..storage import client as storage
 from ..storage.buckets import BUCKETS
-from ..timeutil import cn_today
+from ..timeutil import cn_today, utcnow
 from . import household
 from . import storage as uploads
 
@@ -344,7 +344,9 @@ def dates_of(plan: RecipePlan) -> list[str]:
 DISH_SYSTEM = (
     "你是社区的营养菜谱助手。写一道家常菜的做法：用料和大概的量、几步做法（每步一句话），"
     "再针对这家人的情况说一句要注意什么（如高血压少放盐）。过敏、忌口的食材不能用。"
-    '只回 JSON：{"ingredients": [{"name": "食材", "amount": "量"}], "steps": ["第一步"], "tips": "要注意什么"}'
+    f"写明整道菜能分几份（1～{rules.CUSTOM_SERVINGS_MAX} 的整数），用料优先用可食部分克数，并区分生重和熟重。"
+    '只回 JSON：{"servings": 2, "ingredients": [{"name": "鸡蛋（生）", "amount": "100 克"}], '
+    '"steps": ["第一步"], "tips": "要注意什么"}'
 )
 
 
@@ -373,6 +375,74 @@ async def dish_detail(complete: Complete, db: Session, me: Resident, plan: Recip
     if bad:
         raise ModelError(f"做法里有过敏的「{bad}」")
     detail = {"ingredients": ingredients, "steps": steps, "tips": str(data.get("tips") or "").strip()[:200]}
+    servings = data.get("servings")
+    if type(servings) is int and 1 <= servings <= rules.CUSTOM_SERVINGS_MAX:
+        detail["servings"] = servings
     plan.dishes = {**(plan.dishes or {}), name: detail}
     db.commit()
     return detail
+
+
+# ---- 我的菜谱 ----
+
+
+def _custom_scope(me: Resident):
+    house_id, group = home_of(me)
+    return (CustomRecipe.created_by == me.id, CustomRecipe.house_id == house_id, CustomRecipe.house_group == group)
+
+
+def custom_recipes(db: Session, me: Resident, page: int, size: int) -> tuple[list[CustomRecipe], bool]:
+    rows = list(
+        db.scalars(
+            select(CustomRecipe)
+            .where(*_custom_scope(me))
+            .order_by(CustomRecipe.updated_at.desc(), CustomRecipe.id.desc())
+            .offset((page - 1) * size)
+            .limit(size + 1)
+        )
+    )
+    return rows[:size], len(rows) > size
+
+
+def custom_recipe_of(db: Session, me: Resident, recipe_id: int) -> CustomRecipe:
+    row = db.scalar(select(CustomRecipe).where(CustomRecipe.id == recipe_id, *_custom_scope(me)))
+    if row is None:
+        raise HTTPException(404, "没有这份自建菜谱")
+    return row
+
+
+def save_custom_recipe(
+    db: Session,
+    me: Resident,
+    *,
+    name: str,
+    servings: int,
+    ingredients: list[dict],
+    steps: list[str],
+    recipe_id: int | None = None,
+) -> CustomRecipe:
+    fields = dict(name=name, servings=servings, ingredients=ingredients, steps=steps, updated_at=utcnow())
+    if recipe_id is None:
+        house_id, group = home_of(me)
+        row = CustomRecipe(house_id=house_id, house_group=group, created_by=me.id, **fields)
+        db.add(row)
+    else:
+        row = db.scalar(
+            update(CustomRecipe)
+            .where(CustomRecipe.id == recipe_id, *_custom_scope(me))
+            .values(**fields)
+            .returning(CustomRecipe)
+        )
+        if row is None:
+            raise HTTPException(404, "没有这份自建菜谱")
+    db.commit()
+    return row
+
+
+def delete_custom_recipe(db: Session, me: Resident, recipe_id: int) -> None:
+    deleted = db.scalar(
+        delete(CustomRecipe).where(CustomRecipe.id == recipe_id, *_custom_scope(me)).returning(CustomRecipe.id)
+    )
+    if deleted is None:
+        raise HTTPException(404, "没有这份自建菜谱")
+    db.commit()

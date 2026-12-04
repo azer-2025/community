@@ -10,10 +10,11 @@ from app.models import AuditLog, Community, MenuSwitch
 HUB = {"Authorization": f"Bearer {OPEN_TOKEN}"}
 COMMUNITY = "澍园小区"
 RESIDENT_KEYS = [
-    "repair", "bills", "parcels", "security", "life", "shops", "ledger", "recipes", "pets", "swap", "policy",
-    "legal", "elder", "health", "medication", "chronic", "report", "companion", "rehab", "mind", "fitness",
-    "study", "speaking", "essay", "picturebook", "weekly", "assistant", "jobs", "writing", "album", "drawing",
-    "memoir", "idphoto",
+    "family-plan", "repair", "bills", "parcels", "security", "life", "shops", "ledger", "recipes", "pets",
+    "swap", "policy", "legal", "elder", "health", "medication", "chronic", "report", "companion", "rehab",
+    "mind", "fitness", "study", "speaking", "essay", "picturebook", "weekly", "assistant", "jobs", "writing",
+    "album", "ai-conversation", "drawing", "memoir", "idphoto", "complaints", "health-records",
+    "learning-plan",
 ]  # fmt: skip
 
 

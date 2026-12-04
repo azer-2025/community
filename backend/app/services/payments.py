@@ -19,7 +19,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..config import DEV_MODE, PAYMENT_CHANNEL, SECRET_KEY
@@ -158,8 +159,7 @@ def by_no(db: Session, no: str) -> PayOrder | None:
 
 def expire(db: Session, order: PayOrder) -> PayOrder:
     """过了付款期限还没付的关掉，业务单跟着取消。查询、付款前都先调一次（一期没有定时任务，A4-25 后改成定时扫）。"""
-    if order.status == "unpaid" and utcnow() >= order.expires_at:
-        order.status, order.closed_at = "closed", utcnow()
+    if utcnow() >= order.expires_at and close(db, order):
         handler = _on_closed.get(order.biz)
         if handler:
             handler(db, order)
@@ -167,13 +167,28 @@ def expire(db: Session, order: PayOrder) -> PayOrder:
     return order
 
 
-def close(db: Session, order: PayOrder) -> None:
-    """业务取消了还没付的单（不提交）。"""
-    if order.status == "unpaid":
-        order.status, order.closed_at = "closed", utcnow()
+def close(db: Session, order: PayOrder) -> bool:
+    """只关闭仍待付的支付单，避免查询或取消覆盖同时到达的支付确认。"""
+    if order.status != "unpaid":
+        return False
+    claimed = db.scalar(
+        update(PayOrder)
+        .where(PayOrder.id == order.id, PayOrder.status == "unpaid")
+        .values(status="closed", closed_at=utcnow())
+        .returning(PayOrder.id)
+    )
+    db.refresh(order)
+    return claimed is not None
 
 
 # ---- 回调：验签、幂等、记账 ----
+
+
+def _seen_txn(db: Session, order: PayOrder, notice: Notice) -> bool:
+    seen = db.scalar(select(PayTxn).where(PayTxn.channel == order.channel, PayTxn.channel_txn_id == notice.txn_id))
+    if seen is not None and seen.order_id != order.id:
+        raise BadNotice("这笔渠道交易已经关联到另一张支付单")
+    return seen is not None
 
 
 def notify(db: Session, channel: str, body: bytes, headers: dict[str, str]) -> PayOrder:
@@ -182,12 +197,22 @@ def notify(db: Session, channel: str, body: bytes, headers: dict[str, str]) -> P
     order = by_no(db, notice.order_no)
     if order is None or order.channel != channel:
         raise BadNotice("没有这张支付单")
-    seen = db.scalars(select(PayTxn).where(PayTxn.channel == channel, PayTxn.channel_txn_id == notice.txn_id)).first()
-    if seen is not None:
-        return order  # 重放、渠道重试：已经记过了
     if notice.amount_fen != order.amount_fen:
         raise BadNotice(f"金额对不上：回调 {notice.amount_fen} 分，支付单 {order.amount_fen} 分")
-    if order.status == "paid":
+    if _seen_txn(db, order, notice):
+        db.refresh(order)
+        return order
+    # 先争取唯一的支付状态流转，再写渠道流水与业务数据。并发通知只能有一笔进入业务处理。
+    claimed = db.scalar(
+        update(PayOrder)
+        .where(PayOrder.id == order.id, PayOrder.status.in_(("unpaid", "closed")))
+        .values(status="paid", paid_at=utcnow(), closed_at=None)
+        .returning(PayOrder.id)
+    )
+    if claimed is None:
+        if _seen_txn(db, order, notice):
+            db.refresh(order)
+            return order
         raise BadNotice("这张支付单已经用另一笔交易付过了")
     db.add(
         PayTxn(
@@ -198,14 +223,18 @@ def notify(db: Session, channel: str, body: bytes, headers: dict[str, str]) -> P
             raw=notice.raw,
         )
     )
-    was_closed = order.status == "closed"
-    order.status, order.paid_at, order.closed_at = "paid", utcnow(), None
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        if _seen_txn(db, order, notice):
+            return order
+        raise
+    db.refresh(order)
     handler = _on_paid.get(order.biz)
     if handler:
         handler(db, order)
     db.commit()
-    if was_closed:
-        db.refresh(order)
     return order
 
 

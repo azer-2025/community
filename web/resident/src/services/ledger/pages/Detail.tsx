@@ -1,9 +1,9 @@
 import { Fragment, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
-import { BASE, dayText, deleteEntry, getEntry, yuan } from '../api';
+import { BASE, dayText, deleteEntry, getEntry, netAmount, yuan } from '../api';
 
-/** 这一笔还没回来：居中的收支·分类胶囊和大金额、五行明细（日期、商家、备注、怎么记的、谁记的）、底部删除/修改 */
+/** 这一笔还没回来：居中的收支胶囊和大金额、五行明细（日期、事项、备注、怎么记的、谁记的）、底部删除/修改 */
 function EntrySkeleton() {
   return (
     <>
@@ -16,7 +16,7 @@ function EntrySkeleton() {
           <dl className="lg-kv">
             {[
               ['日期', 110],
-              ['商家', 80],
+              ['事项', 80],
               ['备注', 40],
               ['怎么记的', 70],
               ['谁记的', 56],
@@ -48,6 +48,7 @@ export default function Detail() {
   const toast = useToast();
   const [e, reload, error] = useLoad(() => getEntry(id), [id]);
   const [busy, setBusy] = useState(false);
+  const amount = e ? netAmount(e) : 0;
   const remove = () => {
     if (!window.confirm('删掉这一笔？同户的家人也会看不到。')) return;
     setBusy(true);
@@ -73,35 +74,51 @@ export default function Detail() {
         <>
           <div className="r-scroll lg-scroll">
             <div className="lg-detail-amt">
-              <Pill tone={e.kind === 'income' ? 'green' : 'gray'}>
-                {e.kind === 'income' ? '收入' : '支出'} · {e.category_name}
-              </Pill>
+              <Pill tone={e.kind === 'income' ? 'green' : 'gray'}>{e.kind === 'income' ? '收入' : '支出'}</Pill>
               <b>
-                {e.kind === 'income' ? '+' : '-'}¥{yuan(e.amount_fen)}
+                {amount > 0 && (e.kind === 'income' ? '+' : '-')}¥{yuan(amount)}
               </b>
             </div>
             <div className="r-card">
               <dl className="lg-kv">
                 <dt>日期</dt>
                 <dd>{dayText(e.spent_on)}</dd>
-                <dt>商家</dt>
+                <dt>事项</dt>
                 <dd>{e.merchant || '没填'}</dd>
                 <dt>备注</dt>
                 <dd>{e.note || '没填'}</dd>
                 <dt>怎么记的</dt>
                 <dd>{e.source_name}</dd>
-                <dt>谁记的</dt>
+                <dt>{e.payment ? '付款人' : '谁记的'}</dt>
                 <dd>{e.by || '家人'}</dd>
+                {e.payment && (
+                  <>
+                    <dt>原付款</dt>
+                    <dd>¥{yuan(e.payment.paid_fen)}</dd>
+                    <dt>已退款</dt>
+                    <dd>¥{yuan(e.payment.refunded_fen)}</dd>
+                    <dt>净支出</dt>
+                    <dd>¥{yuan(e.payment.net_fen)}</dd>
+                  </>
+                )}
               </dl>
             </div>
           </div>
           <div className="lg-actions">
-            <Button kind="ghost" loading={busy} onClick={remove}>
-              删除
-            </Button>
-            <Button disabled={busy} onClick={() => navigate(`${BASE}/entry/${id}/edit`)}>
-              修改
-            </Button>
+            {e.payment ? (
+              <Link className="r-btn primary block" to={`/s/bills/receipts/${e.payment.bill_payment_id}`}>
+                查看原缴费记录
+              </Link>
+            ) : (
+              <>
+                <Button kind="ghost" loading={busy} onClick={remove}>
+                  删除
+                </Button>
+                <Button disabled={busy} onClick={() => navigate(`${BASE}/entry/${id}/edit`)}>
+                  修改
+                </Button>
+              </>
+            )}
           </div>
         </>
       )}

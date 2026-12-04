@@ -14,7 +14,7 @@ export default function Notices() {
   const [rows, reload, error] = useLoad(() => getNotices(tab), [tab]);
   return (
     <div className="r-page gv-page">
-      <NavBar title="社区公告" />
+      <NavBar title="物业公告" />
       <div className="r-scroll gv-scroll">
         <div className="gv-seg-wrap">
           <Seg<Tab>

@@ -1,4 +1,4 @@
-"""家庭账本（D-131）：记一笔、按户共享与权限、拍小票识别后核对入账、导入微信 / 支付宝 CSV、月度分析、节省建议。
+"""家庭账本（D-131）：记一笔、按户共享与权限、拍小票识别后核对入账、月度分析、节省建议。
 
 看图换成假的 vision.describe，节省建议换成假的模型（routers.ledger._complete），对象存储换成内存里的字典，不连外网。
 """
@@ -14,6 +14,7 @@ from app.ai import vision
 from app.db import SessionLocal
 from app.main import app
 from app.models.houses import Building, House, Resident
+from app.models.ledger import LedgerEntry
 from app.routers import ledger as router
 from app.security import create_resident_token
 from app.storage import client as storage
@@ -187,60 +188,44 @@ def test_receipt_unreadable_amount(c, people, monkeypatch):
     assert c.post("/api/ledger/receipts", json={"file_id": file_id}, headers=auth(people["other"])).status_code == 404
 
 
-def day(n: int) -> str:
-    return (cn_today() - timedelta(days=n)).strftime("%Y-%m-%d %H:%M:%S")
-
-
-def wechat_csv() -> bytes:
-    lines = [
-        "微信支付账单明细,,,,,,,,,,",
-        "微信昵称：[某某],,,,,,,,,,",
-        "----------------------微信支付账单明细列表--------------------,,,,,,,,,,",
-        "交易时间,交易类型,交易对方,商品,收/支,金额(元),支付方式,当前状态,交易单号,商户单号,备注",
-        f"{day(0)},商户消费,美团外卖,午饭,支出,¥32.50,零钱,支付成功,4200001\t,1,/",
-        f"{day(0)},商户消费,国家电网,电费,支出,¥188.00,零钱,支付成功,4200002\t,2,/",
-        f"{day(0)},转账,张三,/,收入,¥100.00,/,已存入零钱,4200003\t,3,/",
-        f"{day(0)},商户消费,某商家,退货,支出,¥20.00,零钱,已全额退款,4200004\t,4,/",
-        f"{day(0)},零钱提现,招商银行,/,/,¥50.00,/,提现已到账,4200005\t,5,/",
-        f"{day(0)},商户消费,某商家,东西,支出,很多钱,零钱,支付成功,4200006\t,6,/",
-    ]
-    return ("\n".join(lines) + "\n").encode("utf-8")
-
-
-def alipay_csv() -> bytes:
-    lines = [
-        "------------------------------------------------------------------------------------",
-        "导出信息：支付宝交易明细",
-        "交易时间,交易分类,交易对方,对方账号,商品说明,收/支,金额,收/付款方式,交易状态,交易订单号,商家订单号,备注,",
-        f"{day(1)},餐饮美食,老汉口热干面,***,热干面,支出,8.00,花呗,交易成功,2026A1,,,",
-        f"{day(1)},交通出行,滴滴出行,***,快车,支出,23.40,余额宝,交易成功,2026A2,,,",
-        f"{day(1)},投资理财,余额宝,***,收益,不计收支,0.35,余额宝,交易成功,2026A3,,,",
-    ]
-    return ("\n".join(lines) + "\n").encode("gb18030")
-
-
-def test_import_wechat_and_alipay(c, people):
-    h = auth(people["family"])
-    r = c.post("/api/ledger/import", files={"file": ("wx.csv", wechat_csv(), "text/csv")}, headers=h)
-    assert r.status_code == 200, r.text
-    got = r.json()
-    assert (got["source"], got["total"], got["added"], got["skipped"], got["failed"]) == ("wechat", 6, 3, 2, 1)
-    rows = {e["merchant"]: e for e in c.get("/api/ledger/entries", headers=h).json() if e["source"] == "import"}
-    assert rows["美团外卖"]["category"] == "food" and rows["美团外卖"]["amount_fen"] == 3250
-    assert rows["国家电网"]["category"] == "utility"
-    assert rows["张三"]["kind"] == "income" and rows["张三"]["category"] == "other_income"
-    # 同一个文件再导一次不记重
-    again = c.post("/api/ledger/import", files={"file": ("wx.csv", wechat_csv(), "text/csv")}, headers=h).json()
-    assert again["added"] == 0 and again["skipped"] == 5
-    # 支付宝 GBK，交易分类直接对上，不计收支跳过
-    got = c.post("/api/ledger/import", files={"file": ("ali.csv", alipay_csv(), "text/csv")}, headers=h).json()
-    assert (got["source"], got["added"], got["skipped"]) == ("alipay", 2, 1)
-    rows = {e["merchant"]: e for e in c.get("/api/ledger/entries", headers=h).json()}
-    if cn_today().day > 1:  # 昨天和今天同一个月才在本月流水里
-        assert rows["老汉口热干面"]["category"] == "food" and rows["滴滴出行"]["category"] == "transport"
-    # 认不出表头的文件
-    r = c.post("/api/ledger/import", files={"file": ("x.csv", b"a,b,c\n1,2,3\n", "text/csv")}, headers=h)
-    assert r.status_code == 400 and "交易时间" in r.json()["message"]
+def test_free_text_and_historical_import(c, people):
+    owner = people["owner"]
+    h = auth(owner)
+    data = entry(merchant="  周末买水果  ", note="招待朋友")
+    del data["category"]
+    response = c.post("/api/ledger/entries", json=data, headers=h)
+    assert response.status_code == 200, response.text
+    new = response.json()
+    assert new["merchant"] == "周末买水果" and new["amount_fen"] == 2350
+    assert c.post("/api/ledger/entries", json=data | {"merchant": " "}, headers=h).status_code == 400
+    with SessionLocal() as db:
+        old = LedgerEntry(
+            house_id=owner.house_id,
+            house_group="owner",
+            kind="expense",
+            amount_fen=3250,
+            category="food",
+            merchant="美团外卖",
+            note="午饭",
+            spent_on=cn_today() - timedelta(days=390),
+            source="import",
+            trade_no="test-historical-001",
+            created_by=owner.id,
+        )
+        db.add(old)
+        db.commit()
+        old_id, day = old.id, old.spent_on
+    old_url = f"/api/ledger/entries/{old_id}"
+    historical_month = c.get("/api/ledger/month", params={"month": day.strftime("%Y-%m")}, headers=h)
+    assert historical_month.json()["expense_fen"] == 3250
+    denied = c.post("/api/ledger/import", files={"file": ("wx.csv", b"test", "text/csv")}, headers=h)
+    assert denied.status_code == 410 and "导入已下线" in denied.json()["message"]
+    before = c.get(old_url, headers=h).json()
+    response = c.put(old_url, json=data | {"merchant": "同事聚餐", "spent_on": before["spent_on"]}, headers=h)
+    assert response.status_code == 200, response.text
+    after = response.json()
+    assert (after["merchant"], after["category"], after["source"]) == ("同事聚餐", "food", "import")
+    assert c.get(old_url, headers=auth(people["tenant"])).status_code == 404
 
 
 def test_month_summary_and_advice(c, people, monkeypatch):

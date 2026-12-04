@@ -8,13 +8,13 @@ import { PolicyCard, rise } from '../parts';
 const ALL = '全部';
 
 /** 为我推荐（B3-46）：按授权的信息比对出的三组；切到「全部政策」看全部上架的，按主题筛。 */
-export default function Home() {
+export default function Home({ title = '惠民政策' }: { title?: string }) {
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') === 'all' ? 'all' : 'mine';
   return (
     <div className="r-page po-page">
       <NavBar
-        title="惠民政策"
+        title={title}
         right={
           <Link to={`${BASE}/apply`} className="po-icon" aria-label="我的申请">
             <ClipboardList size={22} strokeWidth={1.8} />

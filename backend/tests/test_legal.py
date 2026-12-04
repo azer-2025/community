@@ -1,8 +1,7 @@
 """法律咨询（D-134）：选场景问答（初步意见、依据、下一步、仅供参考）、说到人身安全提示 110、文书起草、
-约社区律师（坐班日、一个时段一位、一人同时一个预约、取消）；别人的咨询、文书、预约看不到。模型换成假的。"""
+新预约停用，历史预约可查阅或取消。别人的咨询、文书、预约看不到。模型换成假的。"""
 
 import json
-from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -10,6 +9,7 @@ from fastapi.testclient import TestClient
 from app.db import SessionLocal
 from app.main import app
 from app.models.houses import Building, House, Resident
+from app.models.legal import LegalBooking
 from app.rules import legal as rules
 from app.security import create_resident_token
 from app.services import legal as service
@@ -94,6 +94,9 @@ def test_ask_and_follow_up(c, people, model):
     # 校验
     assert c.post("/api/legal/ask", json={"scene": "xx", "question": "问"}, headers=auth(me)).status_code == 400
     assert c.post("/api/legal/ask", json={"scene": "rent", "question": " "}, headers=auth(me)).status_code == 400
+    assert c.get(f"/api/legal/cases/{case['id']}", headers=auth(me)).json()["count"] == 2
+    assert c.delete(f"/api/legal/cases/{case['id']}", headers=auth(me)).status_code == 204
+    assert c.get(f"/api/legal/cases/{case['id']}", headers=auth(me)).status_code == 404
 
 
 def test_urgent(c, people, model):
@@ -119,25 +122,21 @@ def test_docs(c, people, model):
     assert c.delete(f"/api/legal/docs/{doc['id']}", headers=auth(me)).status_code == 204
 
 
-def test_booking(c, people):
+def test_booking_retired(c, people):
     me, other = people["me"], people["other"]
-    days = c.get("/api/legal/slots", headers=auth(me)).json()
-    assert days and all(d["weekday"] in ("二", "四") for d in days)
-    day = days[-1]["day"]
-    body = {"scene": "labor", "day": day, "slot": rules.LAWYER_SLOTS[0], "phone": "19988880001"}
-    r = c.post("/api/legal/bookings", json=body, headers=auth(me))
-    assert r.status_code == 200 and r.json()["status_name"] == "已预约" and r.json()["place"] == rules.LAWYER_PLACE
-    booking = r.json()
-    assert c.post("/api/legal/bookings", json=body, headers=auth(me)).status_code == 409  # 一人同时一个
-    assert c.post("/api/legal/bookings", json={**body, "phone": "19988880002"}, headers=auth(other)).status_code == 409
-    slots = next(d for d in c.get("/api/legal/slots", headers=auth(other)).json() if d["day"] == day)["slots"]
-    assert [s["free"] for s in slots] == [False, True, True]
-    # 不坐班的日子、不对的时段、不对的电话
-    monday = cn_today() + timedelta(days=(0 - cn_today().weekday()) % 7 or 7)
-    for wrong in ({"day": monday.isoformat()}, {"slot": "09:00-10:00"}, {"phone": "123"}):
-        bad = {**body, "slot": rules.LAWYER_SLOTS[1], **wrong}
-        assert c.post("/api/legal/bookings", json=bad, headers=auth(other)).status_code == 400
-    assert c.post(f"/api/legal/bookings/{booking['id']}/cancel", headers=auth(other)).status_code == 404
-    assert c.post(f"/api/legal/bookings/{booking['id']}/cancel", headers=auth(me)).json()["status"] == "cancelled"
-    assert c.post(f"/api/legal/bookings/{booking['id']}/cancel", headers=auth(me)).status_code == 409
-    assert c.post("/api/legal/bookings", json={**body, "phone": "19988880002"}, headers=auth(other)).status_code == 200
+    with SessionLocal() as db:
+        booking = LegalBooking(resident_id=me.id, scene="labor", day=cn_today(), slot="14:00-15:00", phone=me.phone)
+        db.add(booking)
+        db.commit()
+        booking_id = booking.id
+
+    assert c.get("/api/legal/meta", headers=auth(me)).json()["lawyer"]["slots"] == []
+    assert c.get("/api/legal/slots", headers=auth(me)).status_code == 410
+    assert c.post("/api/legal/bookings", json={}, headers=auth(me)).status_code == 410
+    assert c.get("/api/legal/bookings", headers=auth(other)).json() == []
+    records = c.get("/api/legal/bookings", headers=auth(me)).json()
+    assert [record["id"] for record in records] == [booking_id]
+    cancel = f"/api/legal/bookings/{booking_id}/cancel"
+    assert c.post(cancel, headers=auth(other)).status_code == 404
+    assert c.post(cancel, headers=auth(me)).json()["status"] == "cancelled"
+    assert c.post(cancel, headers=auth(me)).status_code == 409

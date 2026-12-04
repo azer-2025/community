@@ -1,4 +1,4 @@
-import { api } from '../../api/client';
+import { api, apiResponse } from '../../api/client';
 import type { Payment } from '../../pay/api';
 
 /** 物业缴费 · 居民端（backend/app/routers/bills.py 的 /api/bills/mine，D-137）。金额一律是分。 */
@@ -57,7 +57,19 @@ export const getBill = (id: string) => api<Bill>(`/api/bills/mine/bill/${id}`);
 /** 合并缴费：只传勾了哪几笔，金额中台算 */
 export const startPay = (bill_ids: number[]) =>
   api<{ payment: BillPayment; pay: Payment }>('/api/bills/mine/pay', { method: 'POST', json: { bill_ids } });
-export const getPayments = () => api<BillPayment[]>('/api/bills/mine/payments');
+export const getPayments = (query = '') => api<BillPayment[]>(`/api/bills/mine/payments${query}`);
+
+export async function downloadPayments(query: string): Promise<void> {
+  const response = await apiResponse(`/api/bills/mine/payments/export${query}`, { cache: 'no-store' });
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = '生活缴费报表.csv';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
 export const getPayment = (id: string | number) => api<BillPayment>(`/api/bills/mine/payments/${id}`);
 
 /** 分 → 「1,234.56」 */

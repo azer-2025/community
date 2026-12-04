@@ -37,10 +37,15 @@ RESIDENT_DIST = Path(os.getenv("RESIDENT_DIST", str(REPO_DIR / "web" / "resident
 MERCHANT_DIST = Path(os.getenv("MERCHANT_DIST", str(REPO_DIR / "web" / "merchant" / "dist")))  # 商户端构建产物（D-215）
 
 # 智能体运行时（D-013）。密钥只放环境变量，不进仓库（A1-28）。
+# 所有文本生成、规划和工具调用统一走 ICTrek；DEEPSEEK_* 是现有业务代码沿用的兼容名。
+ICTREK_API_KEY = os.getenv("ICTREK_API_KEY", "").strip()
+ICTREK_BASE_URL = os.getenv("ICTREK_BASE_URL", "https://ai.ictrek.com/v1").rstrip("/")
+ICTREK_MODEL = os.getenv("ICTREK_MODEL", "glm-5.3/pro").strip()
+
 AGENTS_DIR = Path(os.getenv("AGENTS_DIR", str(REPO_DIR / "agents")))
-DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY", "")
-DEEPSEEK_BASE_URL = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
-DEEPSEEK_MODEL = os.getenv("DEEPSEEK_MODEL", "deepseek-flash")  # D-009
+DEEPSEEK_API_KEY = ICTREK_API_KEY
+DEEPSEEK_BASE_URL = ICTREK_BASE_URL
+DEEPSEEK_MODEL = ICTREK_MODEL
 
 # 家庭守护简报使用单独的内网模型配置，缺省走规则文案。
 CARE_BRIEF_MODEL_URL = os.getenv("CARE_BRIEF_MODEL_URL", "").strip()
