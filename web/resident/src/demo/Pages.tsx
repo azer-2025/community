@@ -192,17 +192,9 @@ export function Services() {
                   <Emoji e="🔧" size={26} tile={52} color={TONE.orange} className="dm-sv-i" />
                   报事报修
                 </button>
-                <button className="dm-sv" onClick={() => nav('/demo/elder/family')}>
-                  <Emoji e="👵" size={26} tile={52} color={TONE.red} className="dm-sv-i" />
-                  家庭守护
-                </button>
                 <button className="dm-sv" onClick={() => nav('/demo/account/family')}>
                   <Emoji e="👨‍👩‍👧" size={26} tile={52} color={TONE.blue} className="dm-sv-i" />
                   我的家人
-                </button>
-                <button className="dm-sv" onClick={() => nav('/demo/parcels')}>
-                  <Emoji e="📦" size={26} tile={52} color={TONE.brown} className="dm-sv-i" />
-                  快递驿站
                 </button>
               </div>
             </section>
