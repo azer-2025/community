@@ -11,6 +11,7 @@ from datetime import datetime, timedelta
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from ledger_kit import assert_purchase, purchase_entries
 from sqlalchemy import select
 
 from app.config import OPERATOR_COMMUNITY, SERVICE_TOKEN
@@ -18,7 +19,7 @@ from app.db import SessionLocal
 from app.main import app
 from app.models.houses import Building, House, Resident
 from app.models.life import LifeOrder
-from app.models.payments import PayOrder
+from app.models.payments import PayOrder, PayRefund
 from app.models.staff import Staff
 from app.security import create_resident_token, create_token
 from app.services import jobs, notify, operator
@@ -158,9 +159,13 @@ def test_b3_40_book_then_pay_then_dispatch(c, me, op):
     # 支付单金额是运营端算好的实付（会员 9 折后），挂在业务类型 life 上
     assert p["amount_fen"] == 13500 and p["biz"] == "life" and p["status"] == "unpaid"
     assert o["status"] == "unpaid" and o["payment"]["no"] == p["no"]
+    assert not purchase_entries(c, auth(me), p["no"])
     assert c.get(f"/api/life/orders/{o['no']}/pay", headers=auth(me)).json()["no"] == p["no"]
     paid = pay(c, me, data)
     assert paid["status"] == "paid"
+    entry = assert_purchase(c, auth(me), p["no"], biz="life", paid_fen=13500)
+    detail = c.get(f"/api/ledger/entries/{entry['id']}", headers=auth(me)).json()
+    assert detail["payment"]["order_path"] == f"/s/life/orders/{o['no']}"
     assert op.order(o["no"])["status"] == "dispatched"  # 钱收到了才告诉运营端派单
     call = json.loads(next(r for r in reversed(op.sent) if r.url.path.endswith("/paid")).content)
     assert call == {"resident_id": me.id, "pay_no": p["no"], "amount": 135.0}
@@ -177,6 +182,7 @@ def test_b3_40_operator_down_payment_not_recorded(c, me, op, monkeypatch):
     monkeypatch.setattr(operator, "TRANSPORT", httpx.MockTransport(down))
     r = c.post(data["pay"]["prepay"]["mock_pay"], headers=auth(me))
     assert r.status_code == 502 and "运营平台连不上" in r.json()["detail"]
+    assert not purchase_entries(c, auth(me), data["pay"]["no"])
     with SessionLocal() as db:
         assert db.scalar(select(PayOrder).where(PayOrder.no == data["pay"]["no"])).status == "unpaid"
 
@@ -191,6 +197,7 @@ def test_b4_33_cancel_refunds_through_payments(c, me, op):
     r = c.post(f"/api/life/orders/{no}/cancel", json={"reason": "不需要了"}, headers=auth(me)).json()
     assert r["status"] == "cancelled" and r["payment"]["refunded_fen"] == 13500 and r["payment"]["status"] == "refunded"
     assert op.order(no)["pay_info"]["refunded"] == 135.0  # 退完回报运营端
+    assert_purchase(c, auth(me), data["pay"]["no"], biz="life", paid_fen=13500, refunded_fen=13500)
     with SessionLocal() as db:
         lo = db.scalar(select(LifeOrder).where(LifeOrder.no == no))
         assert lo.done and lo.refunded_fen == 13500
@@ -209,6 +216,18 @@ def test_b4_33_late_cancel_partial_refund(c, me, op):
     op.order(no)["status"] = "accepted"
     r = c.post(f"/api/life/orders/{no}/cancel", json={"reason": "时间不合适"}, headers=auth(me)).json()
     assert r["payment"]["refunded_fen"] == 10800 and r["payment"]["status"] == "paid"  # 部分退款仍算已支付
+    # 模拟支付侧已退、业务侧还没保存本地进度，重新同步时应补齐进度。
+    with SessionLocal() as db:
+        local = db.scalar(select(LifeOrder).where(LifeOrder.no == no))
+        local.refunded_fen, local.done = 0, False
+        db.commit()
+    op.order(no)["pay_info"]["refunded"] = 0
+    assert c.get(f"/api/life/orders/{no}", headers=auth(me)).status_code == 200
+    assert op.order(no)["pay_info"]["refunded"] == 108.0
+    assert_purchase(c, auth(me), data["pay"]["no"], biz="life", paid_fen=13500, refunded_fen=10800)
+    with SessionLocal() as db:
+        pay_order = db.scalar(select(PayOrder).where(PayOrder.no == data["pay"]["no"]))
+        assert list(db.scalars(select(PayRefund.amount_fen).where(PayRefund.order_id == pay_order.id))) == [10800]
 
 
 def test_b4_32_sync_job_notifies_progress(c, me, op):

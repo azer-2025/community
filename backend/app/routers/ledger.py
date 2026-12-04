@@ -100,7 +100,9 @@ def add_entry(body: NewEntry, me: Resident = Depends(current_resident), db: Sess
 
 @router.get("/entries/{entry_id}")
 def get_entry(entry_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    return entry_out(ledger_service.entry_of(db, me, entry_id), _names(db, me))
+    entry = ledger_service.entry_of(db, me, entry_id)
+    path = ledger_service.purchase_order_path(db, entry.pay_order, me)
+    return entry_out(entry, _names(db, me), order_path=path)
 
 
 @router.put("/entries/{entry_id}")

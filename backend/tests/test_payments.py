@@ -4,21 +4,24 @@
 """
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
+from ledger_kit import assert_purchase, purchase_entries
 from sqlalchemy import func, select
 
 from app.db import SessionLocal
 from app.main import app
 from app.models.drawing import DrawingWork, PrintOrder
 from app.models.houses import Building, House, Resident
+from app.models.ledger import LedgerEntry
 from app.models.payments import PayRefund, PayTxn
 from app.rules.drawing import PRINT_SIZES
 from app.rules.payments import PAY_WITHIN
 from app.security import create_resident_token
-from app.services import drawing, payments
+from app.services import drawing, ledger, payments
 from app.timeutil import utcnow
 
 
@@ -77,6 +80,7 @@ def test_mock_pay_full_flow(c, people):
     assert pay["status"] == "unpaid" and pay["channel"] == "mock"
     assert pay["prepay"]["mock_pay"] == f"/api/payments/{pay['no']}/mock-pay"
     assert body["order"]["status"] == "unpaid"
+    assert not purchase_entries(c, auth(me), pay["no"])
     with SessionLocal() as db:
         fresh = payments.by_no(db, pay["no"])
         assert fresh.expires_at - fresh.created_at == PAY_WITHIN, "30 分钟内要付"
@@ -85,6 +89,8 @@ def test_mock_pay_full_flow(c, people):
     assert paid["status"] == "paid" and paid["paid_at"]
     assert c.get(f"/api/payments/{pay['no']}", headers=auth(me)).json()["status_name"] == "已支付"
     assert c.get(f"/api/drawing/prints/{body['order']['id']}", headers=auth(me)).json()["status"] == "paid"
+    entry = assert_purchase(c, auth(me), pay["no"], biz="print", paid_fen=pay["amount_fen"])
+    assert entry["payment"]["biz_id"] == body["order"]["id"]
     with SessionLocal() as db:
         saved = payments.by_no(db, pay["no"])
         txns = db.scalars(select(PayTxn).where(PayTxn.order_id == saved.id)).all()
@@ -110,14 +116,85 @@ def test_notify_replay_counted_once(c, people):
     body = order(c, people["me"])
     no, fen = body["pay"]["no"], body["pay"]["amount_fen"]
     raw, headers = signed(no, "TXN-REPLAY-1", fen)
-    for _ in range(3):
-        r = c.post("/api/payments/notify/mock", content=raw, headers=headers)
-        assert (r.status_code, r.json()) == (200, {"code": "SUCCESS"})
+
+    def notify():
+        response = c.post("/api/payments/notify/mock", content=raw, headers=headers)
+        return response.status_code, response.json()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        attempts = [pool.submit(notify) for _ in range(2)]
+        assert all(attempt.result() == (200, {"code": "SUCCESS"}) for attempt in attempts)
+    assert notify() == (200, {"code": "SUCCESS"})
+    assert_purchase(c, auth(people["me"]), no, biz="print", paid_fen=fen)
     with SessionLocal() as db:
         saved = payments.by_no(db, no)
         assert saved.status == "paid"
         assert db.scalar(select(func.count()).select_from(PayTxn).where(PayTxn.order_id == saved.id)) == 1
         assert db.get(PrintOrder, body["order"]["id"]).status == "paid"
+
+
+def test_purchase_ledger_write_failure_rolls_back(c, people, monkeypatch):
+    me = people["me"]
+    payment = order(c, me)["pay"]
+    raw, headers = signed(payment["no"], "TXN-LEDGER-RETRY", payment["amount_fen"])
+    record = ledger.record_purchase
+
+    def fail_after_add(db, order):
+        record(db, order)
+        raise RuntimeError("ledger unavailable")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(ledger, "record_purchase", fail_after_add)
+        with pytest.raises(RuntimeError, match="ledger unavailable"):
+            c.post("/api/payments/notify/mock", content=raw, headers=headers)
+    with SessionLocal() as db:
+        saved = payments.by_no(db, payment["no"])
+        assert saved.status == "unpaid"
+        assert db.scalar(select(PayTxn.id).where(PayTxn.order_id == saved.id)) is None
+        assert db.scalar(select(LedgerEntry.id).where(LedgerEntry.pay_order_id == saved.id)) is None
+    assert c.post("/api/payments/notify/mock", content=raw, headers=headers).status_code == 200
+    assert_purchase(c, auth(me), payment["no"], biz="print", paid_fen=payment["amount_fen"])
+
+
+@pytest.mark.parametrize("move_home", [False, True])
+def test_purchase_ledger_keeps_checkout_household(c, people, move_home):
+    payer = people["me"]
+    payment = order(c, payer)["pay"]
+    with SessionLocal() as db:
+        occupant = db.get(Resident, payer.id)
+        if move_home:
+            new_house = House(building_id=occupant.house.building_id, unit="1", room="0202")
+            db.add(new_house)
+            db.flush()
+            occupant.house_id = new_house.id
+        else:
+            occupant.relation = "租户"
+        db.commit()
+        changed_headers = auth(occupant)
+    try:
+        raw, headers = signed(payment["no"], f"TXN-SCOPE-{payment['no']}", payment["amount_fen"])
+        assert c.post("/api/payments/notify/mock", content=raw, headers=headers).status_code == 200
+        member_headers = auth(people["other"])
+        entry = assert_purchase(c, member_headers, payment["no"], biz="print", paid_fen=payment["amount_fen"])
+        path = f"/api/ledger/entries/{entry['id']}"
+        assert c.get(path, headers=member_headers).json()["payment"]["order_path"] is None
+        assert c.get(path, headers=changed_headers).status_code == 404
+    finally:
+        with SessionLocal() as db:
+            occupant = db.get(Resident, payer.id)
+            occupant.house_id, occupant.relation = payer.house_id, payer.relation
+            db.commit()
+
+
+def test_existing_checkout_without_household_can_still_be_paid(c, people):
+    me = people["me"]
+    payment = order(c, me)["pay"]
+    with SessionLocal() as db:
+        saved = payments.by_no(db, payment["no"])
+        saved.ledger_house_id, saved.ledger_house_group = None, None
+        db.commit()
+    assert c.post(payment["prepay"]["mock_pay"], headers=auth(me)).json()["status"] == "paid"
+    assert not purchase_entries(c, auth(me), payment["no"])
 
 
 @pytest.mark.parametrize(
@@ -167,6 +244,7 @@ def test_expired_order_closed_and_print_cancelled(c, people):
     assert c.get(f"/api/drawing/prints/{body['order']['id']}", headers=auth(me)).json()["status"] == "closed"
     r = c.post(body["pay"]["prepay"]["mock_pay"], headers=auth(me))
     assert (r.status_code, r.json()["detail"]) == (409, "订单已关闭，请重新下单")
+    assert not purchase_entries(c, auth(me), body["pay"]["no"])
 
 
 def test_late_payment_after_close_still_recorded(c, people):
@@ -196,9 +274,27 @@ def test_partial_refund(c, people):
             payments.refund(db, saved, fen + 1, "多退", "staff:1")
         payments.refund(db, saved, 100, "印坏一张，退一张钱", "staff:1")
         assert (saved.status, saved.refunded_fen) == ("paid", 100), "部分退款仍是已支付"
+        assert_purchase(c, auth(people["me"]), no, biz="print", paid_fen=fen, refunded_fen=100)
         payments.refund(db, saved, fen - 100, "全退", "staff:1")
         assert (saved.status, saved.refunded_fen) == ("refunded", fen)
         assert db.scalar(select(func.count()).select_from(PayRefund).where(PayRefund.order_id == saved.id)) == 2
+    assert_purchase(c, auth(people["me"]), no, biz="print", paid_fen=fen, refunded_fen=fen)
+
+
+def test_same_refund_target_is_counted_once(c, people):
+    me = people["me"]
+    payment = order(c, me)["pay"]
+    assert c.post(payment["prepay"]["mock_pay"], headers=auth(me)).status_code == 200
+
+    def refund():
+        with SessionLocal() as db:
+            saved = payments.by_no(db, payment["no"])
+            return payments.refund_to(db, saved, 100, "部分退款", "system:test") is not None
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        done = [pool.submit(refund) for _ in range(2)]
+        assert sum(task.result() for task in done) == 1
+    assert_purchase(c, auth(me), payment["no"], biz="print", paid_fen=payment["amount_fen"], refunded_fen=100)
 
 
 def test_mock_off_outside_dev(c, people, monkeypatch):
