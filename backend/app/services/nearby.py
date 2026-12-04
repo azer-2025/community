@@ -60,8 +60,15 @@ def shops(db: Session, *, category: str = "", sort: str = "near", q: str = "") -
     if category:
         stmt = stmt.where(NearbyShop.category == category)
     if q.strip():
-        like = f"%{q.strip()}%"
-        stmt = stmt.where(NearbyShop.name.like(like) | NearbyShop.sub.like(like) | NearbyShop.address.like(like))
+        # 检索前两边都去掉空白：居民会写「老张 牛肉面」，地址里也带空格（2026-12-03 召回评测）
+        like = f"%{''.join(q.split())}%"
+        flat = lambda col: func.replace(col, " ", "")  # noqa: E731 - 内联别名，可读性更好
+        stmt = stmt.where(
+            flat(NearbyShop.name).like(like)
+            | flat(NearbyShop.sub).like(like)
+            | flat(NearbyShop.address).like(like)
+            | flat(NearbyShop.landmark).like(like)  # 地标：居民常说「东门」「菜市场」
+        )
     rows = list(db.scalars(stmt))
     if sort == "near":
         rows.sort(key=lambda s: (s.distance_m, s.id))
