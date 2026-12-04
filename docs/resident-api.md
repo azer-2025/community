@@ -163,7 +163,7 @@
 | 心理陪伴（D-134） | `/api/mind` | A | `backend/app/routers/mind.py` |
 | 法律咨询（D-134） | `/api/legal` | A | `backend/app/routers/legal.py` |
 | 口语陪练（D-135，儿童令牌） | `/api/speaking` | A | `backend/app/routers/speaking.py` |
-| 作文批改（D-135，儿童令牌） | `/api/essay` | A | `backend/app/routers/essay.py` |
+| 作文批改（D-135，孩子提交、收藏错题和标记复习，已登记家长可查看） | `/api/essay` | A | `backend/app/routers/essay.py` |
 | 绘本伴读（D-135，儿童令牌） | `/api/picturebook` | A | `backend/app/routers/picturebook.py` |
 | 学情周报（D-135） | `/api/weekly` | A | `backend/app/routers/weekly.py` |
 | 社区治理（D-147，工作人员处理报事的 `/api/gov/staff/...` 用后台账号令牌） | `/api/gov` | A | `backend/app/routers/gov.py` |
