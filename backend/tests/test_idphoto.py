@@ -10,7 +10,9 @@ from g2_kit import auth, new_house, upload
 from PIL import Image
 
 from app.ai import client, label
+from app.db import SessionLocal
 from app.main import app
+from app.models.idphoto import IdPhotoWork
 from app.rules import idphoto as rules
 from app.services import idphoto as svc
 
@@ -34,14 +36,17 @@ def storage(monkeypatch):
 
 @pytest.fixture
 def model(monkeypatch):
-    seen: dict = {"prompts": [], "fail": None}
+    seen: dict = {"prompts": [], "strengths": [], "colors": [], "fail": None}
 
     def fake(http, db, path, prompt, strength):
         seen["prompts"].append(prompt)
+        seen["strengths"].append(strength)
         seen["input"] = Image.open(path).size
         if seen["fail"]:
             raise seen["fail"]
-        return png((768, 1070), (70, 140, 215)), 0.14
+        selected = next((color for _, color in rules.BACKGROUNDS.values() if color in prompt), BLUE)
+        color = seen["colors"].pop(0) if seen["colors"] else svc.hex_rgb(selected)
+        return png((768, 1070), color), 0.14
 
     monkeypatch.setattr(svc, "edit", fake)
     monkeypatch.setattr(svc, "DASHSCOPE_API_KEY", "test-key")
@@ -66,6 +71,7 @@ def make(c, who, **body):
 
 def test_id_photo_with_sheet(c, model):
     (me,) = new_house("证件甲")
+    model["colors"] = [(70, 140, 215)]
     meta = c.get("/api/idphoto/meta", headers=auth(me)).json()
     assert meta["left_today"] == rules.DAILY_MAX and [s["key"] for s in meta["specs"]] == list(rules.SPECS)
 
@@ -85,6 +91,32 @@ def test_id_photo_with_sheet(c, model):
     assert sheet.size == rules.SHEET_PX and w["sheet_count"] == 10
     assert w["title"] == "一寸 · 蓝色底" and w["ai_label"] == "AI 生成"
     assert c.get("/api/idphoto/meta", headers=auth(me)).json()["left_today"] == rules.DAILY_MAX - 1
+    assert model["strengths"] == [0.7]
+
+
+def test_wrong_background_retries_and_checks_new_result(c, model):
+    (me,) = new_house("换底重试")
+    model["colors"] = [(238, 235, 230), (70, 140, 215)]
+    work_id = make(c, me, kind="id", spec="one_inch", background="blue").json()["id"]
+    work = c.get(f"/api/idphoto/works/{work_id}", headers=auth(me)).json()
+
+    assert model["strengths"] == [0.7, 0.85]
+    assert work["status"] == "done" and work["sheet_count"] == 10
+    assert stored(work["result"]).getpixel((2, 2)) == pytest.approx(svc.hex_rgb(BLUE), abs=3)
+    with SessionLocal() as db:
+        assert db.get(IdPhotoWork, work_id).cost_yuan == pytest.approx(0.28)
+
+
+def test_wrong_background_returns_failure_without_consuming_quota(c, model):
+    (me,) = new_house("换底失败")
+    model["colors"] = [(238, 235, 230), (238, 235, 230)]
+    work_id = make(c, me, kind="id", spec="one_inch", background="blue").json()["id"]
+    work = c.get(f"/api/idphoto/works/{work_id}", headers=auth(me)).json()
+
+    assert model["strengths"] == [0.7, 0.85]
+    assert work["status"] == "failed" and "不扣次数" in work["error"]
+    assert work["result"] is None and work["sheet"] is None
+    assert c.get("/api/idphoto/meta", headers=auth(me)).json()["left_today"] == rules.DAILY_MAX
 
 
 def test_pro_portrait(c, model):
@@ -94,6 +126,7 @@ def test_pro_portrait(c, model):
     assert w["status"] == "done" and w["sheet"] is None
     assert stored(w["result"]).size == rules.PRO_SIZE_PX
     assert "深色西装" in model["prompts"][0]
+    assert model["strengths"] == [0.75]
 
 
 def test_choices_checked(c, model):
