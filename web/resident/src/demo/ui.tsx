@@ -64,7 +64,7 @@ export const GROUP_FOLD = 8;
 export const SERVICE_GROUPS: ServiceGroup[] = [
   {
     name: '物业',
-    desc: '报修、缴费、快递，家里的事物业来办',
+    desc: '报修、缴费，家里的事物业来办',
     items: [
       { key: 'repair', name: '报事报修', emoji: '🔧', color: TONE.orange, live: true, to: '/demo/tickets', pin: true },
       { key: 'bills', name: '物业缴费', emoji: '🧾', color: TONE.green, live: true, to: '/s/bills/', pin: true },
@@ -102,7 +102,7 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
   },
   {
     name: '生活',
-    desc: '上门服务、记账、吃饭、养宠、补贴、法律',
+    desc: '记账、吃饭、闲置、补贴、法律',
     items: [
       {
         key: 'life',
@@ -124,7 +124,7 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
   },
   {
     name: '健康养老',
-    desc: '老人守护、问诊、吃药、康复',
+    desc: '家庭私档、问诊、用药和健康管理',
     items: [
       { key: 'elder-family', name: '家庭守护', emoji: '💗', color: TONE.red, live: true, to: '/demo/elder/family' },
       { key: 'elder', name: '银发守护', emoji: '👵', color: TONE.red, live: true, to: '/demo/elder/' },
@@ -141,7 +141,7 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
   },
   {
     name: '教育',
-    desc: '孩子的作业、口语、阅读',
+    desc: '孩子的作业、口语和学习周报',
     items: [
       { key: 'study', name: '成长伙伴', emoji: '🎒', color: TONE.blue, live: true, to: '/s/study/', pin: true },
       { key: 'speaking', name: '口语陪练', emoji: '🗣️', color: TONE.teal, live: true, to: '/s/speaking/' },
@@ -152,7 +152,7 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
   },
   {
     name: '工作',
-    desc: '日程待办、家门口的工作、写东西',
+    desc: '日程和待办',
     items: [
       { key: 'assistant', name: '私人助理', emoji: '📅', color: TONE.red, live: true, to: '/s/assistant/' },
       { key: 'jobs', name: '社区招聘', emoji: '💼', color: TONE.brown, live: true, to: '/s/jobs/' },
@@ -181,11 +181,34 @@ export type MenuState = { off: ReadonlySet<string> } | { error: string } | null;
 export const menuShows = (menu: MenuState, key: string): boolean =>
   !!menu && 'off' in menu && !menu.off.has(key === 'elder-family' ? 'elder' : key);
 
-/** 按菜单过滤后的分组，关得一项不剩的组整组不出 */
+/** 居民服务列表和常用入口暂不展示的服务。 */
+const HIDDEN_SERVICE_ENTRIES = new Set([
+  'security',
+  'parcels',
+  'select-daily',
+  'select-origin',
+  'select-group',
+  'select-gift',
+  'life',
+  'shops',
+  'pets',
+  'elder-family',
+  'elder',
+  'companion',
+  'rehab',
+  'mind',
+  'fitness',
+  'picturebook',
+  'jobs',
+  'writing',
+]);
+
+/** 按展示范围和运营菜单过滤，隐藏没有可用入口的分组。 */
 export const visibleGroups = (menu: MenuState): ServiceGroup[] =>
-  SERVICE_GROUPS.map((g) => ({ ...g, items: g.items.filter((s) => menuShows(menu, s.key)) })).filter(
-    (g) => g.items.length > 0,
-  );
+  SERVICE_GROUPS.map((g) => ({
+    ...g,
+    items: g.items.filter((s) => !HIDDEN_SERVICE_ENTRIES.has(s.key) && menuShows(menu, s.key)),
+  })).filter((g) => g.items.length > 0);
 
 /** 一个目录拆成几格的服务（社区优选、社区治理），按目录名找 emoji 时用这里的 */
 const DIR_EMOJI: Record<string, string> = { select: '🛍️', gov: '🏛️' };
