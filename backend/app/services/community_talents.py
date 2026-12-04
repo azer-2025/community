@@ -1,0 +1,216 @@
+"""邻居达人（D-249）：入驻申请、档期、预约。
+
+并发：抢档期用 `update ... where state='free'`；预约后档期是 held，30 分钟没确认自动放回 free。
+"""
+
+import logging
+from datetime import datetime, timedelta
+
+from fastapi import HTTPException
+from sqlalchemy import select, update
+from sqlalchemy.orm import Session
+
+from ..models.community import CommunityTalent, CommunityTalentOrder, CommunityTalentSlot
+from ..models.houses import Resident
+from ..rules import community as rules
+from ..timeutil import utcnow
+from . import jobs, notify
+
+log = logging.getLogger(__name__)
+
+
+def apply(
+    db: Session,
+    me: Resident,
+    *,
+    skills: list[str],
+    intro: str,
+    price_fen: int,
+    price_unit: str,
+    service_area: str,
+    accepts_home: bool,
+) -> CommunityTalent:
+    bad = [s for s in skills if s not in rules.TALENT_SKILLS]
+    if bad:
+        raise HTTPException(400, "技能不对")
+    talent = db.scalar(select(CommunityTalent).where(CommunityTalent.resident_id == me.id))
+    if talent is None:
+        talent = CommunityTalent(resident_id=me.id)
+        db.add(talent)
+    talent.skills = skills
+    talent.intro = intro.strip()
+    talent.price_fen = max(0, price_fen)
+    talent.price_unit = price_unit[:8]
+    talent.service_area = service_area[:40]
+    talent.accepts_home = accepts_home
+    talent.status = "pending"  # 一期人工审核，先待审核
+    db.commit()
+    return talent
+
+
+def review(db: Session, talent_id: int, *, ok: bool) -> CommunityTalent:
+    talent = db.get(CommunityTalent, talent_id)
+    if talent is None:
+        raise HTTPException(404, "达人不存在")
+    talent.status = "active" if ok else "off"
+    db.commit()
+    return talent
+
+
+def list_active(db: Session, *, skill: str = "") -> list[CommunityTalent]:
+    stmt = select(CommunityTalent).where(CommunityTalent.status == "active")
+    if skill:
+        if skill not in rules.TALENT_SKILLS:
+            raise HTTPException(400, "技能不对")
+        stmt = stmt.where(CommunityTalent.skills.contains(skill))
+    return list(db.scalars(stmt.order_by(CommunityTalent.service_count.desc())))
+
+
+def add_slots(db: Session, me: Resident, slots: list[tuple[datetime, datetime]]) -> int:
+    talent = db.scalar(select(CommunityTalent).where(CommunityTalent.resident_id == me.id))
+    if talent is None:
+        raise HTTPException(404, "先申请成为达人")
+    n = 0
+    for start, end in slots:
+        if end <= start:
+            continue
+        exists = db.scalar(
+            select(CommunityTalentSlot).where(
+                CommunityTalentSlot.talent_id == talent.id, CommunityTalentSlot.start_at == start
+            )
+        )
+        if exists is not None:
+            continue
+        db.add(CommunityTalentSlot(talent_id=talent.id, start_at=start, end_at=end, state="free"))
+        n += 1
+    db.commit()
+    return n
+
+
+def slots_of(db: Session, talent_id: int) -> list[CommunityTalentSlot]:
+    return list(
+        db.scalars(
+            select(CommunityTalentSlot)
+            .where(CommunityTalentSlot.talent_id == talent_id)
+            .order_by(CommunityTalentSlot.start_at)
+        )
+    )
+
+
+def book(db: Session, me: Resident, talent_id: int, slot_id: int, *, note: str = "") -> CommunityTalentOrder:
+    """预约：先把档期从 free 抢成 held，抢不到说明被别人约了。"""
+    talent = db.get(CommunityTalent, talent_id)
+    if talent is None or talent.status != "active":
+        raise HTTPException(404, "这个达人现在不能约")
+    if talent.resident_id == me.id:
+        raise HTTPException(409, "不能约自己")
+    hit = db.execute(
+        update(CommunityTalentSlot)
+        .where(CommunityTalentSlot.id == slot_id, CommunityTalentSlot.state == "free")
+        .values(state="held", held_at=utcnow())
+    ).rowcount
+    if hit == 0:
+        raise HTTPException(409, "这个时段已经被约了")
+    order = CommunityTalentOrder(
+        talent_id=talent_id, slot_id=slot_id, resident_id=me.id, status="requested", note=note[:200]
+    )
+    db.add(order)
+    db.commit()
+    try:
+        who = db.get(Resident, talent.resident_id)
+        if who is not None:
+            notify.send(db, biz="community", title="有邻居约你", body="有人约了你的服务时段，去看看吧", resident=who)
+    except Exception:  # noqa: BLE001
+        log.warning("预约通知没发出去：order=%s", order.id)
+    return order
+
+
+def accept(db: Session, me: Resident, order_id: int) -> CommunityTalentOrder:
+    order = db.get(CommunityTalentOrder, order_id)
+    if order is None:
+        raise HTTPException(404, "预约不存在")
+    talent = db.get(CommunityTalent, order.talent_id)
+    if talent is None or talent.resident_id != me.id:
+        raise HTTPException(403, "只有达人本人能确认")
+    hit = db.execute(
+        update(CommunityTalentOrder)
+        .where(CommunityTalentOrder.id == order_id, CommunityTalentOrder.status == "requested")
+        .values(status="accepted")
+    ).rowcount
+    if hit == 0:
+        raise HTTPException(409, "这个预约状态变了")
+    db.execute(update(CommunityTalentSlot).where(CommunityTalentSlot.id == order.slot_id).values(state="booked"))
+    db.commit()
+    db.refresh(order)
+    return order
+
+
+def decline(db: Session, me: Resident, order_id: int) -> CommunityTalentOrder:
+    order = db.get(CommunityTalentOrder, order_id)
+    if order is None:
+        raise HTTPException(404, "预约不存在")
+    talent = db.get(CommunityTalent, order.talent_id)
+    if talent is None or talent.resident_id != me.id:
+        raise HTTPException(403, "只有达人本人能拒绝")
+    order.status = "declined"
+    db.execute(
+        update(CommunityTalentSlot).where(CommunityTalentSlot.id == order.slot_id).values(state="free", held_at=None)
+    )
+    db.commit()
+    return order
+
+
+def finish(db: Session, me: Resident, order_id: int) -> CommunityTalentOrder:
+    order = db.get(CommunityTalentOrder, order_id)
+    if order is None:
+        raise HTTPException(404, "预约不存在")
+    talent = db.get(CommunityTalent, order.talent_id)
+    if talent is None:
+        raise HTTPException(404, "达人不存在")
+    if me.id not in (talent.resident_id, order.resident_id):
+        raise HTTPException(403, "跟你没关系")
+    hit = db.execute(
+        update(CommunityTalentOrder)
+        .where(CommunityTalentOrder.id == order_id, CommunityTalentOrder.status == "accepted")
+        .values(status="done")
+    ).rowcount
+    if hit == 0:
+        raise HTTPException(409, "还没确认或已经完成")
+    talent.service_count += 1
+    db.execute(update(CommunityTalentSlot).where(CommunityTalentSlot.id == order.slot_id).values(state="booked"))
+    db.commit()
+    db.refresh(order)
+    return order
+
+
+def release_stale(db: Session, now: datetime | None = None) -> int:
+    """held 超过 SLOT_HOLD_MINUTES 没确认的：档期放回 free，预约置 cancelled。"""
+    now = now or utcnow()
+    deadline = now - timedelta(minutes=rules.SLOT_HOLD_MINUTES)
+    stale = list(
+        db.scalars(
+            select(CommunityTalentOrder).where(
+                CommunityTalentOrder.status == "requested", CommunityTalentOrder.created_at <= deadline
+            )
+        )
+    )
+    n = 0
+    for order in stale:
+        order.status = "cancelled"
+        db.execute(
+            update(CommunityTalentSlot)
+            .where(CommunityTalentSlot.id == order.slot_id, CommunityTalentSlot.state == "held")
+            .values(state="free", held_at=None)
+        )
+        n += 1
+    if n:
+        db.commit()
+    return n
+
+
+@jobs.every("community.release_slots", minutes=5)
+def release_stale_job(db: Session, now: datetime) -> int:
+    n = release_stale(db, now)
+    if n:
+        log.info("释放了 %d 个超时未确认的档期", n)
+    return n

@@ -1,0 +1,142 @@
+"""邻居达人真跑通（D-249）：入驻 → 排班 → 预约锁档期 → 确认 → 完成；两人抢同一档期只有一个成功。"""
+
+from datetime import timedelta
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from app.db import SessionLocal
+from app.main import app
+from app.models.houses import Building, House, Resident
+from app.security import create_resident_token
+from app.timeutil import utcnow
+
+c = TestClient(app)
+
+
+def _family(db, name: str) -> Resident:
+    building = db.scalar(select(Building).where(Building.name == "达人测试楼"))
+    if building is None:
+        building = Building(name="达人测试楼")
+        db.add(building)
+        db.flush()
+    suffix = uuid4().hex[:6]
+    house = House(building_id=building.id, unit=1, room=f"{name}-{suffix}", area=89)
+    db.add(house)
+    db.flush()
+    r = Resident(name=name, phone=f"139{suffix}3", house_id=house.id, relation="业主", activated=True)
+    db.add(r)
+    db.flush()
+    return r
+
+
+def auth(r: Resident) -> dict:
+    return {"Authorization": f"Bearer {create_resident_token(r.id, r.house_id)}"}
+
+
+@pytest.fixture
+def neighbors():
+    with SessionLocal() as db:
+        talent, a, b = _family(db, "老赵"), _family(db, "邻居甲"), _family(db, "邻居乙")
+        db.commit()
+        for x in (talent, a, b):
+            db.refresh(x)
+        return talent, a, b
+
+
+def make_talent(owner) -> int:
+    r = c.post(
+        "/api/community/talents/apply",
+        headers=auth(owner),
+        json={
+            "skills": ["repair"],
+            "intro": "水电维修 20 年",
+            "price_fen": 5000,
+            "price_unit": "次",
+            "accepts_home": True,
+        },
+    )
+    assert r.status_code == 200, r.text
+    tid = r.json()["id"]
+    assert c.post(f"/api/community/talents/{tid}/review", json={"ok": True}).json()["status"] == "active"
+    return tid
+
+
+def add_slot(owner, hours: int = 2) -> int:
+    start = utcnow() + timedelta(days=1)
+    r = c.post(
+        "/api/community/talents/me/slots",
+        headers=auth(owner),
+        json={"slots": [{"start_at": start.isoformat(), "end_at": (start + timedelta(hours=hours)).isoformat()}]},
+    )
+    assert r.status_code == 200, r.text
+    tid = make_talent_id(owner)
+    return c.get(f"/api/community/talents/{tid}/slots").json()[0]["id"]
+
+
+def make_talent_id(owner) -> int:
+    r = c.post(
+        "/api/community/talents/apply",
+        headers=auth(owner),
+        json={"skills": ["repair"], "price_fen": 5000},
+    )
+    return r.json()["id"]
+
+
+def test_book_accept_done(neighbors):
+    owner, a, _ = neighbors
+    tid = make_talent(owner)
+    start = utcnow() + timedelta(days=1)
+    c.post(
+        "/api/community/talents/me/slots",
+        headers=auth(owner),
+        json={"slots": [{"start_at": start.isoformat(), "end_at": (start + timedelta(hours=2)).isoformat()}]},
+    )
+    slot_id = c.get(f"/api/community/talents/{tid}/slots").json()[0]["id"]
+
+    booked = c.post(f"/api/community/talents/{tid}/book", headers=auth(a), json={"slot_id": slot_id})
+    assert booked.status_code == 200, booked.text
+    order_id = booked.json()["id"]
+    # 档期被占住
+    assert c.get(f"/api/community/talents/{tid}/slots").json()[0]["state"] == "held"
+
+    assert (
+        c.post(f"/api/community/talents/orders/{order_id}/accept", headers=auth(owner)).json()["status"] == "accepted"
+    )
+    done = c.post(f"/api/community/talents/orders/{order_id}/done", headers=auth(owner))
+    assert done.json()["status"] == "done"
+    assert c.get("/api/community/talents?skill=repair").json()[0]["service_count"] == 1
+
+
+def test_two_people_race_one_slot(neighbors):
+    owner, a, b = neighbors
+    tid = make_talent(owner)
+    start = utcnow() + timedelta(days=2)
+    c.post(
+        "/api/community/talents/me/slots",
+        headers=auth(owner),
+        json={"slots": [{"start_at": start.isoformat(), "end_at": (start + timedelta(hours=2)).isoformat()}]},
+    )
+    slot_id = c.get(f"/api/community/talents/{tid}/slots").json()[0]["id"]
+
+    first = c.post(f"/api/community/talents/{tid}/book", headers=auth(a), json={"slot_id": slot_id})
+    second = c.post(f"/api/community/talents/{tid}/book", headers=auth(b), json={"slot_id": slot_id})
+    assert first.status_code == 200
+    assert second.status_code == 409, second.text
+
+
+def test_cannot_book_self(neighbors):
+    owner, _, _ = neighbors
+    tid = make_talent(owner)
+    start = utcnow() + timedelta(days=3)
+    c.post(
+        "/api/community/talents/me/slots",
+        headers=auth(owner),
+        json={"slots": [{"start_at": start.isoformat(), "end_at": (start + timedelta(hours=1)).isoformat()}]},
+    )
+    slot_id = c.get(f"/api/community/talents/{tid}/slots").json()[0]["id"]
+    assert (
+        c.post(f"/api/community/talents/{tid}/book", headers=auth(owner), json={"slot_id": slot_id}).status_code == 409
+    )

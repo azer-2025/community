@@ -14,7 +14,7 @@ from ..models.community import CommunityEvent, CommunityEventSignup
 from ..models.houses import Resident
 from ..rules import community as rules
 from ..timeutil import utcnow
-from . import notify
+from . import jobs, notify
 
 log = logging.getLogger(__name__)
 
@@ -195,4 +195,13 @@ def close_due(db: Session, now: datetime) -> int:
             n += 1
     if n:
         db.commit()
+    return n
+
+
+@jobs.every("community.close_events", minutes=30)
+def close_due_job(db: Session, now: datetime) -> int:
+    """每 30 分钟把结束了的活动归档（状态 ended）。"""
+    n = close_due(db, now)
+    if n:
+        log.info("归档了 %d 场结束的活动", n)
     return n
