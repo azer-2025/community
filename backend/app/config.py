@@ -108,6 +108,16 @@ AIGC_PRODUCER = os.getenv("AIGC_PRODUCER", "汉阳澍数字社区")
 
 # 支付（A2-45～A2-47）：一期只有模拟支付（只在 DEV_MODE=1 时能用）；微信支付商户号下来后接 wechat 渠道（A2-48）
 PAYMENT_CHANNEL = os.getenv("PAYMENT_CHANNEL", "mock")
+WECHAT_PAY_PRINT_ENABLED = os.getenv("WECHAT_PAY_PRINT_ENABLED", "0") == "1"
+WECHAT_PAY_APPID = os.getenv("WECHAT_PAY_APPID", "").strip()
+WECHAT_PAY_MCHID = os.getenv("WECHAT_PAY_MCHID", "").strip()
+WECHAT_PAY_CERT_SERIAL = os.getenv("WECHAT_PAY_CERT_SERIAL", "").strip()
+WECHAT_PAY_PRIVATE_KEY_FILE = os.getenv("WECHAT_PAY_PRIVATE_KEY_FILE", "").strip()
+WECHAT_PAY_PUBLIC_KEY_ID = os.getenv("WECHAT_PAY_PUBLIC_KEY_ID", "").strip()
+WECHAT_PAY_PUBLIC_KEY_FILE = os.getenv("WECHAT_PAY_PUBLIC_KEY_FILE", "").strip()
+WECHAT_PAY_APIV3_KEY = os.getenv("WECHAT_PAY_APIV3_KEY", "")
+WECHAT_PAY_NOTIFY_URL = os.getenv("WECHAT_PAY_NOTIFY_URL", "").strip()
+RESIDENT_NATIVE_WEB_ENABLED = os.getenv("RESIDENT_NATIVE_WEB_ENABLED", "0") == "1"
 
 # 营销 AI 配图的模式（D-237）：product 只出商品图、scene 只出场景图、auto 先试商品图不行退场景图。
 # 取值见 rules/marketing.py 的 IMAGE_MODES，写错按 auto 处理。

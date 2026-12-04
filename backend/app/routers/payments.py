@@ -3,7 +3,7 @@
 下单不在这里：由各业务在自己的接口里建业务单和支付单（如 `POST /api/drawing/prints`），金额服务端算。
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy.orm import Session
 
 from ..db import get_db
@@ -33,6 +33,21 @@ def get_order(no: str, me: Resident = Depends(current_resident), db: Session = D
 def mock_pay(no: str, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     """模拟收银台的「确认支付」（只在测试环境）：中台模拟渠道回调，走和真实回调一样的验签、记账。"""
     return order_out(payments.mock_pay(db, _mine(db, no, me)))
+
+
+@router.post("/{no}/app-prepay")
+def app_prepay(no: str, response: Response, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "private, no-store"
+    return payments.app_prepay(db, _mine(db, no, me))
+
+
+@router.post("/{no}/refresh")
+def refresh(no: str, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    try:
+        return order_out(payments.refresh_app_payment(db, _mine(db, no, me)))
+    except payments.BadNotice as exc:
+        db.rollback()
+        raise HTTPException(502, "渠道账单待核对") from exc
 
 
 @router.post("/notify/{channel}")

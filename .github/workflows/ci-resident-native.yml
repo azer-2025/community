@@ -1,0 +1,57 @@
+name: resident-native
+
+on:
+  pull_request:
+    paths:
+      - web/resident/**
+      - .github/workflows/ci-resident-native.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: web/resident
+
+env:
+  VITE_NATIVE_API_ORIGIN: https://resident.example.com
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/resident/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: sdkmanager "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0"
+      - run: npm ci
+      - run: npm run build:native
+      - run: npx cap sync android
+      - run: bash ./gradlew :app:assembleDebug
+        working-directory: web/resident/android
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/resident/package-lock.json
+      - run: npm ci
+      - run: npm run build:native
+      - run: npx cap sync ios
+      - run: >-
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App
+          -destination 'generic/platform=iOS' -configuration Debug
+          CODE_SIGNING_ALLOWED=NO build

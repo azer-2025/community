@@ -142,7 +142,7 @@ docker run --rm -v hys-community_face-models:/m -v "$PWD":/src alpine cp /src/de
 
 视频加标识用 `imageio-ffmpeg` 自带的 ffmpeg，跟着 `requirements.txt` 装，不用另装。
 
-支付一期只有模拟支付（`PAYMENT_CHANNEL=mock`，只在 `DEV_MODE=1` 时能用）；微信支付商户号下来后改成 `wechat`（A2-48）。
+测试服的模拟支付使用 `PAYMENT_CHANNEL=mock` 和 `DEV_MODE=1`。居民 App 自营冲印的微信支付使用独立开关和正式环境，见 [居民 App 微信支付](resident-app-wechat-pay.md)。
 
 ## 操作日志里的 IP
 
