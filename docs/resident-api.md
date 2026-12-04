@@ -122,6 +122,8 @@
 | AI 会话（ICTrek Responses；会话和消息按居民隔离，只有模型成功返回才成对保存） | `/api/ai/conversations` | A | `backend/app/routers/ai_conversation.py` |
 | 家庭规划（同房屋同住户组共享；新建请求带 `request_key` 保证重试幂等） | `/api/family-plans` | A | `backend/app/routers/family_plan.py` |
 | 投诉建议（居民提交与时间线；`/staff` 子路由供物业管家、主管、客服、值班处理） | `/api/complaints` | A | `backend/app/routers/complaints.py` |
+| 健康档案（本人读取与保存，身高和体重齐全时计算 BMI） | `/api/health-archive` | A | `backend/app/routers/health_archive.py` |
+| 学习规划（同住址且已绑定儿童档案的监护人可生成、查阅、编辑和删除） | `/api/learning-plans` | A | `backend/app/routers/learning_plan.py` |
 | 家人绑定 | `/api/resident/family` | A | `backend/app/routers/resident_family.py` |
 | 家庭共享相册（D-238） | `/api/album/collections` | A | `backend/app/routers/album_collection.py` |
 | AI 问诊 | `/api/health` | A | `backend/app/routers/health.py` |
