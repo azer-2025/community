@@ -4,8 +4,9 @@
 造数直接写库，省掉同意、问诊这些前置流程。
 """
 
-import pytest
 from uuid import uuid4
+
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
