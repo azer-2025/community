@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>社区模块原型 v2 · 顶部 Tab + 原生底栏</title>
+<style>
+  :root {
+    --brand: #3370ff; --brand-h: #245bdb; --brand-t: #ebf1ff;
+    --bg: #f5f5f7; --card: #fff; --label: #1d1d1f; --label2: #515154; --label3: #86868b;
+    --sep: rgba(0,0,0,.08); --fill: #ececf0;
+    --red: #d70015; --red-t: #ffeceb; --orange: #a85a00; --orange-t: #fff2e0;
+    --green: #1f7a36; --green-t: #e6f6ea;
+    --fs-title: 22px; --fs-h1: 19px; --fs-body: 17px; --fs-sub: 15px; --fs-small: 13px;
+  }
+  * { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+  body { margin: 0; background: #e9e9ee; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: var(--label); padding: 96px 32px 32px; display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+  .phone { width: 390px; height: 844px; background: var(--bg); border-radius: 32px; overflow: hidden; box-shadow: 0 18px 50px rgba(0,0,0,.18); display: flex; flex-direction: column; position: relative; }
+  .status { height: 44px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; font-size: 13px; font-weight: 600; }
+
+  /* ---- 顶部 Tab：照 cm-hub-top / cm-tabs 复刻 ---- */
+  .hub-top { flex: none; position: relative; display: flex; align-items: center; justify-content: center; height: 46px; padding: 0 50px; background: rgba(255,255,255,.96); border-bottom: 1px solid var(--sep); }
+  .tabs { position: relative; display: grid; grid-template-columns: repeat(3, 90px); height: 100%; }
+  .tabs button { border: 0; background: none; padding: 0; font-size: 16px; font-weight: 600; letter-spacing: -.005em; white-space: nowrap; color: var(--label3); transform: scale(.94); font-family: inherit; }
+  .tabs button.on { color: var(--label); transform: none; }
+  .tabs-bar { position: absolute; left: 0; bottom: 5px; width: 90px; display: flex; justify-content: center; pointer-events: none; }
+  .tabs-bar i { width: 18px; height: 3px; border-radius: 2px; background: var(--brand); box-shadow: 0 2px 6px rgba(51,112,255,.35); }
+  .me-btn { position: absolute; right: 6px; top: 8px; height: 30px; padding: 0 10px; border-radius: 15px; border: 1px solid var(--sep); background: #fff; font-size: 13px; color: var(--label2); font-family: inherit; }
+
+  .scroll { flex: 1; overflow: hidden; padding: 12px 16px 0; }
+  .h2 { font-size: var(--fs-h1); font-weight: 700; margin: 16px 0 10px; display: flex; align-items: baseline; gap: 8px; }
+  .h2 small { font-size: var(--fs-small); font-weight: 400; color: var(--label3); }
+  .card { background: var(--card); border-radius: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .muted { color: var(--label3); font-size: var(--fs-small); }
+  .pill { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 12px; background: var(--fill); color: var(--label2); }
+  .pill.blue { background: var(--brand-t); color: var(--brand); }
+  .pill.green { background: var(--green-t); color: var(--green); }
+  .pill.orange { background: var(--orange-t); color: var(--orange); }
+  .btn { height: 40px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--brand); color: #fff; font-size: var(--fs-sub); font-weight: 600; font-family: inherit; }
+  .btn.ghost { background: var(--brand-t); color: var(--brand); }
+  .btn.off { background: var(--fill); color: var(--label3); }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--brand-t); color: var(--brand); display: grid; place-items: center; font-size: 13px; font-weight: 700; flex: none; }
+  .thumb { border-radius: 10px; background: linear-gradient(135deg,#dfe7ff,#f2f5ff); display: grid; place-items: center; font-size: 26px; }
+
+  /* ---- 底部导航：照 dm-tabs 复刻（玻璃胶囊 + 中间圆球） ---- */
+  .tabfade { position: absolute; left: 0; right: 0; bottom: 0; height: 110px; z-index: 39; pointer-events: none; background: linear-gradient(rgba(255,255,255,0), #fff 60%); }
+  .tabs-bottom { position: absolute; left: 16px; right: 16px; bottom: 10px; z-index: 45; height: 62px; border-radius: 31px; display: flex; align-items: center; padding: 0 5px;
+    background: rgba(255,255,255,.7); -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%);
+    box-shadow: 0 6px 24px rgba(0,0,0,.10), inset 0 0 0 .5px rgba(0,0,0,.04); }
+  .tab-pill { position: absolute; left: 5px; top: 5px; width: calc((100% - 10px) / 5); height: 52px; border-radius: 26px; background: rgba(120,120,128,.13); }
+  .tab { position: relative; flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--label3); font-size: 10px; font-weight: 500; }
+  .tab.on { color: var(--label); font-weight: 600; }
+  .tab svg { width: 22px; height: 22px; stroke-width: 1.9; }
+  .tab.center { justify-content: flex-end; padding-bottom: 5px; }
+  .orb { position: absolute; left: 50%; top: -22px; width: 54px; height: 54px; margin-left: -27px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 28%, #6fc3ff, #1f7bff 62%, #1662e6);
+    box-shadow: 0 0 0 3px #fff, 0 8px 20px rgba(31,123,255,.35); display: grid; place-items: center; color: #fff; }
+  .orb svg { width: 24px; height: 24px; }
+  .note { width: 390px; font-size: 13px; color: #4a4a55; line-height: 1.75; }
+</style>
+</head>
+<body>
+<script>
+const ICON = {
+  服务: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg>',
+  社区: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M16 20v-1.6a3.4 3.4 0 0 0-3.4-3.4H6.4A3.4 3.4 0 0 0 3 18.4V20"/><circle cx="9.5" cy="8" r="3.2"/><path d="M21 20v-1.6a3.4 3.4 0 0 0-2.6-3.3"/><path d="M15.5 5.1a3.2 3.2 0 0 1 0 5.8"/></svg>',
+  OPC: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M11 12.5 8.5 10a2.1 2.1 0 0 1 3-3l1 1 1-1a2.1 2.1 0 0 1 3 3L14 12.5"/><path d="M3 13.5 7 17l2.5-2.5"/><path d="M21 13.5 17 17l-2.5-2.5"/></svg>',
+  我的: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c0-3.6 3.4-5.6 7.5-5.6s7.5 2 7.5 5.6"/></svg>',
+  管家: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3.5 13.9 9l5.6 2-5.6 2-1.9 5.5L10.1 13 4.5 11l5.6-2z"/></svg>',
+};
+
+const TABBAR = (active) => `
+  <div class="tabfade"></div>
+  <nav class="tabs-bottom">
+    <span class="tab-pill" style="transform: translateX(${active * 100}%)"></span>
+    ${['服务','社区','管家','OPC','我的'].map((name, i) => {
+      const center = name === '管家';
+      return `<div class="tab${i === active ? ' on' : ''}${center ? ' center' : ''}">
+        ${center ? `<span class="orb">${ICON['管家']}</span>` : ICON[name]}
+        <span>${name}</span></div>`;
+    }).join('')}
+  </nav>`;
+
+const HUBTOP = (active) => {
+  const names = ['闲置出租', '社区活动', '邻居达人'];
+  return `<div class="hub-top">
+    <div class="tabs">
+      ${names.map((n, i) => `<button class="${i === active ? 'on' : ''}">${n}</button>`).join('')}
+      <span class="tabs-bar" style="transform: translateX(${active * 90}px)"><i></i></span>
+    </div>
+    <button class="me-btn">我发布的</button>
+  </div>`;
+};
+
+const STATUS = `<div class="status"><span>9:41</span><span>●●● ⌁ ▮</span></div>`;
+
+/* ---------- 1. 闲置出租 ---------- */
+const RENT = `
+<div class="scroll">
+  <div class="card" style="padding:12px;background:var(--brand-t)">
+    <div class="row">
+      <div style="font-size:22px">🔧</div>
+      <div style="flex:1">
+        <div style="font-size:var(--fs-sub);font-weight:600;color:var(--brand-h)">家里有闲着的？挂上来</div>
+        <div class="muted">邻居用得上，你也不用扔；押金和归还时间平台帮你说清</div>
+      </div>
+      <button class="btn" style="height:34px;font-size:13px">去发布</button>
+    </div>
+  </div>
+
+  <div class="h2">本小区 <small>按离我近排 · 12 件可租</small></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    ${[
+      ['🔧','博世家用电钻','8 成新 · 附钻头','10','押金 100','李','3 号楼'],
+      ['🚼','婴儿推车（可平躺）','9 成新 · 已擦洗','15','押金 200','张','1 号楼'],
+      ['⛺','露营套装（帐篷+桌椅）','周末可租 · 需自提','40','仅周末','陈','5 号楼'],
+      ['📚','小学课外书 30 本','整套借 · 一月起','免费','押金 0','刘','2 号楼'],
+    ].map(([emoji, title, sub, price, dep, who, bld]) => `
+      <div class="card" style="overflow:hidden">
+        <div class="thumb" style="height:104px">${emoji}</div>
+        <div style="padding:10px">
+          <div style="font-size:var(--fs-sub);font-weight:600">${title}</div>
+          <div class="muted" style="margin-top:2px">${sub}</div>
+          <div class="row" style="margin-top:8px">
+            <div style="font-size:var(--fs-body);font-weight:700;color:${price === '免费' ? 'var(--green)' : 'var(--red)'}">${price}</div>
+            ${price === '免费' ? '' : '<div class="muted">元/天</div>'}
+            <span class="pill" style="margin-left:auto">${dep}</span>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <div class="avatar" style="width:22px;height:22px;font-size:11px">${who}</div>
+            <div class="muted" style="flex:1">${who}先生 · ${bld}</div>
+            <span class="pill green">已实名</span>
+          </div>
+        </div>
+      </div>`).join('')}
+  </div>
+</div>`;
+
+/* ---------- 2. 社区活动 ---------- */
+const EVENT = `
+<div class="scroll">
+  <div class="card" style="padding:16px;background:linear-gradient(135deg,#fff4e8,#ffe9d2)">
+    <div style="font-size:var(--fs-small);color:var(--orange);font-weight:600">本周 · 汉阳澍社区</div>
+    <div style="font-size:var(--fs-title);font-weight:800;margin-top:4px">3 场活动</div>
+    <div class="muted" style="margin-top:2px;color:#8a5a20">2 场还能报名 · 都在小区里或门口</div>
+  </div>
+
+  <div class="h2">即将开始 <small>按时间排</small></div>
+
+  ${[
+    ['07','周六','亲子手工：做一盏兔子灯','官方','14:00–16:00 · 小区活动室（3 号楼一层）',70,'已报 21 / 30 · 还剩 9 个名额','报名','var(--brand)','var(--brand-t)'],
+    ['08','周日','中医义诊（量血压、把脉）','免费','09:00–11:30 · 社区卫生服务中心',100,'已报 40 / 40 · 名额已满','候补','var(--orange)','#eaf7ee'],
+    ['14','周六','旧物交换市集','邻里自发','10:00–12:00 · 小区中庭',0,'不用报名，来就行 · 已 12 位邻居报名摆摊','我要摆摊','var(--orange)','#fff3e8'],
+  ].map(([d, w, title, tag, where, pct, note, action, color, bg]) => `
+    <div class="card" style="padding:14px;margin-bottom:10px">
+      <div class="row" style="align-items:stretch">
+        <div style="width:58px;border-radius:12px;background:${bg};display:grid;place-items:center;flex:none">
+          <div style="text-align:center"><div style="font-size:20px;font-weight:800;color:${color}">${d}</div><div style="font-size:11px;color:${color}">${w}</div></div>
+        </div>
+        <div style="flex:1;min-width:0">
+          <div class="row"><div style="font-size:var(--fs-body);font-weight:700">${title}</div>
+            <span class="pill ${tag === '官方' ? 'orange' : ''}">${tag}</span></div>
+          <div class="muted" style="margin-top:4px">${where}</div>
+          <div class="row" style="margin-top:10px">
+            <div style="flex:1">
+              ${pct ? `<div style="height:6px;border-radius:3px;background:var(--fill);overflow:hidden"><div style="width:${pct}%;height:100%;background:${pct >= 100 ? 'var(--orange)' : 'var(--brand)'}"></div></div>` : ''}
+              <div class="muted" style="margin-top:4px">${note}</div>
+            </div>
+            <button class="btn ${pct >= 100 ? 'off' : ''}">${action}</button>
+          </div>
+        </div>
+      </div>
+    </div>`).join('')}
+</div>`;
+
+/* ---------- 3. 邻居达人 ---------- */
+const TALENT = `
+<div class="scroll">
+  <div class="card" style="padding:16px;background:linear-gradient(135deg,#eef3ff,#e4ecff)">
+    <div class="row">
+      <div style="font-size:24px">👍</div>
+      <div style="flex:1">
+        <div style="font-size:var(--fs-body);font-weight:700">隔壁就有能人</div>
+        <div class="muted">都是本小区实名邻居，服务完互相评价，做不好会被下架</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="h2">本小区达人 <small>平均 4.9 分 · 8 位可约</small></div>
+
+  ${[
+    ['老','老赵 · 3 号楼','水电维修 · 服务 68 次 · 评分 4.9',['换灯泡','通下水','装窗帘'],'50','起/次','今天 18:00 后 / 明天全天可上门',['已实名','green']],
+    ['刘','刘老师 · 2 号楼','小学数学 · 服务 31 次 · 评分 5.0',['三年级','奥数','作业辅导'],'80','/小时','周六日白天 · 可到家里或活动室',['已实名','green']],
+    ['小','小陈 · 5 号楼','宠物代遛 · 服务 12 次 · 评分 4.8',['遛狗','喂猫','短期寄养'],'25','起/次','工作日中午 / 晚上 7 点后',['已实名','green']],
+  ].map(([av, name, meta, tags, price, unit, when, [tagText, tagTone]]) => `
+    <div class="card" style="padding:14px;margin-bottom:10px">
+      <div class="row">
+        <div class="avatar" style="width:46px;height:46px;font-size:16px">${av}</div>
+        <div style="flex:1;min-width:0">
+          <div class="row"><div style="font-size:var(--fs-body);font-weight:700">${name}</div><span class="pill ${tagTone}">${tagText}</span></div>
+          <div class="muted" style="margin-top:2px">${meta}</div>
+          <div class="row" style="margin-top:8px;gap:6px">${tags.map((t) => `<span class="pill blue">${t}</span>`).join('')}</div>
+        </div>
+        <div style="text-align:right;flex:none"><div style="font-size:var(--fs-body);font-weight:700;color:var(--red)">${price}</div><div class="muted">${unit}</div></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div class="muted" style="flex:1">${when}</div>
+        <button class="btn">约一下</button>
+      </div>
+    </div>`).join('')}
+</div>`;
+
+const PAGES = [RENT, EVENT, TALENT];
+const IDS = ['s-rent', 's-event', 's-talent'];
+
+document.body.insertAdjacentHTML('beforeend', PAGES.map((body, i) => `
+  <div class="phone" id="${IDS[i]}">
+    ${STATUS}
+    ${HUBTOP(i)}
+    ${body}
+    ${TABBAR(1)}
+  </div>`).join(''));
+</script>
+
+<div class="note">
+  <h3>v2 改动</h3>
+  1. 底栏按 <code>demo/demo.css</code> 的 <code>.dm-tabs</code> 复刻：左右 16px、高 62、圆角 31 的玻璃胶囊，选中块 52px 圆角 26，中间「管家」蓝色圆球上凸 22px。<br />
+  2. 三个模块移到顶部 Tab，按 <code>community.css</code> 的 <code>.cm-hub-top/.cm-tabs</code>：白底 46px、16px 粗体、选中黑色 + 18×3 蓝色下划条，右侧「我发布的」。<br />
+  3. 底栏 5 项：服务 / 社区 / 管家 / OPC / 我的，「社区」选中。
+</div>
+</body>
+</html>

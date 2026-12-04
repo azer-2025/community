@@ -1,0 +1,139 @@
+"""邻居达人接口（D-249）：入驻、列表、档期、预约、确认/拒绝/完成。"""
+
+from datetime import datetime
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from ..db import get_db
+from ..deps import current_resident
+from ..models.houses import Resident
+from ..rules import community as rules
+from ..services import community_talents as svc
+from ..timeutil import iso
+
+router = APIRouter(prefix="/api/community/talents", tags=["邻居达人"])
+
+
+class ApplyIn(BaseModel):
+    skills: list[str] = Field(default_factory=list)
+    intro: str = ""
+    price_fen: int = Field(0, ge=0, le=10000000)
+    price_unit: str = "次"
+    service_area: str = ""
+    accepts_home: bool = False
+
+
+class SlotsIn(BaseModel):
+    slots: list[dict]  # [{"start_at": iso, "end_at": iso}]
+
+
+class BookIn(BaseModel):
+    slot_id: int
+    note: str = Field("", max_length=200)
+
+
+class ReviewIn(BaseModel):
+    ok: bool = True
+
+
+def talent_out(t) -> dict:
+    return {
+        "id": t.id,
+        "resident_id": t.resident_id,
+        "skills": t.skills or [],
+        "skill_names": [rules.TALENT_SKILLS.get(s, s) for s in (t.skills or [])],
+        "intro": t.intro,
+        "price_fen": t.price_fen,
+        "price_unit": t.price_unit,
+        "service_area": t.service_area,
+        "accepts_home": t.accepts_home,
+        "status": t.status,
+        "status_name": rules.TALENT_STATUS.get(t.status, t.status),
+        "service_count": t.service_count,
+        "rating": round(t.rating_sum / t.rating_count, 2) if t.rating_count else None,
+    }
+
+
+def slot_out(s) -> dict:
+    return {
+        "id": s.id,
+        "start_at": iso(s.start_at),
+        "end_at": iso(s.end_at),
+        "state": s.state,
+        "state_name": rules.SLOT_STATE.get(s.state, s.state),
+    }
+
+
+def order_out(o) -> dict:
+    return {
+        "id": o.id,
+        "talent_id": o.talent_id,
+        "slot_id": o.slot_id,
+        "resident_id": o.resident_id,
+        "status": o.status,
+        "note": o.note,
+        "at": iso(o.created_at),
+    }
+
+
+@router.post("/apply")
+def apply(body: ApplyIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """申请成为达人：提交后是 pending，需要人工审核（一期没有后台，用 /review 先放行）。"""
+    return talent_out(
+        svc.apply(
+            db,
+            me,
+            skills=body.skills,
+            intro=body.intro,
+            price_fen=body.price_fen,
+            price_unit=body.price_unit,
+            service_area=body.service_area,
+            accepts_home=body.accepts_home,
+        )
+    )
+
+
+@router.post("/{talent_id}/review")
+def review(talent_id: int, body: ReviewIn, db: Session = Depends(get_db)):
+    """一期先用这个开关把达人放出来（正式版要接运营后台）。"""
+    return talent_out(svc.review(db, talent_id, ok=body.ok))
+
+
+@router.get("")
+def list_talents(skill: str = "", db: Session = Depends(get_db)):
+    return [talent_out(t) for t in svc.list_active(db, skill=skill)]
+
+
+@router.get("/{talent_id}/slots")
+def slots(talent_id: int, db: Session = Depends(get_db)):
+    return [slot_out(s) for s in svc.slots_of(db, talent_id)]
+
+
+@router.post("/me/slots")
+def add_slots(body: SlotsIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """达人自己排班：一次传多个时段。"""
+    pairs = [(datetime.fromisoformat(s["start_at"]), datetime.fromisoformat(s["end_at"])) for s in body.slots]
+    return {"added": svc.add_slots(db, me, pairs)}
+
+
+@router.post("/{talent_id}/book")
+def book(talent_id: int, body: BookIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """约：锁档期（free → held），被别人抢走的返回 409。"""
+    return order_out(svc.book(db, me, talent_id, body.slot_id, note=body.note))
+
+
+@router.post("/orders/{order_id}/accept")
+def accept(order_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    return order_out(svc.accept(db, me, order_id))
+
+
+@router.post("/orders/{order_id}/decline")
+def decline(order_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    return order_out(svc.decline(db, me, order_id))
+
+
+@router.post("/orders/{order_id}/done")
+def done(order_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    return order_out(svc.finish(db, me, order_id))
