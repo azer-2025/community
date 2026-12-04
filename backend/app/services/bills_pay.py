@@ -7,6 +7,8 @@
 - 付款期间账单变了（财务重新导入改了金额、前台已经收了）的不自动记已缴，明细标「没记上」，留给财务对账。
 """
 
+from datetime import date, timedelta
+
 from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -15,8 +17,8 @@ from ..models.bills import Bill, BillPayment, BillPaymentItem
 from ..models.houses import House, Resident
 from ..models.payments import PayOrder
 from ..rules.bills import BILL_STATUS, FEE_TYPES, PAY_MAX_BILLS
-from ..timeutil import cn_date, utcnow
-from . import notify, payments
+from ..timeutil import cn_date, cn_day_start, utcnow
+from . import household, ledger, notify, payments
 from .bills import money, period_label
 
 BIZ = "bills"
@@ -74,6 +76,15 @@ def _open_payments(db: Session, bill_ids: list[int]) -> list[BillPayment]:
     return still
 
 
+def payment_group(db: Session, payment: BillPayment) -> str | None:
+    if payment.house_group is not None:
+        return payment.house_group
+    payer = db.get(Resident, payment.resident_id)
+    if payer is not None and payer.house_id == payment.house_id:
+        return household.group_of(payer)
+    return None
+
+
 def start(db: Session, me: Resident, bill_ids: list[int]) -> tuple[BillPayment, PayOrder]:
     """勾选的几笔合并缴：建缴费单和支付单（同一个事务）。金额按此刻库里的账单算。"""
     ids = list(dict.fromkeys(bill_ids))
@@ -86,17 +97,25 @@ def start(db: Session, me: Resident, bill_ids: list[int]) -> tuple[BillPayment, 
         raise HTTPException(404, "有账单不是你家的，或已经没有了，请刷新")
     if any(b.status != "unpaid" or b.due_fen <= 0 for b in bills):
         raise HTTPException(409, "有账单已经缴过了，请刷新后再缴")
+    group = household.group_of(me)
     for p in _open_payments(db, ids):
         order = payments.by_no(db, p.pay_no)
-        if {i.bill_id for i in p.items} == set(ids) and p.amount_fen == sum(b.due_fen for b in bills):
-            return p, order  # 同样几笔、金额没变：接着付原来那张
-        payments.close(db, order)  # 换了勾选：关掉原来那张重开
-        p.status = "closed"
+        if (
+            payment_group(db, p) == group
+            and {i.bill_id for i in p.items} == set(ids)
+            and p.amount_fen == sum(b.due_fen for b in bills)
+        ):
+            return p, order  # 同一住户组选了同样账单、金额没变：接着付原来那张
+        if payments.close(db, order):
+            p.status = "closed"
+        elif order.status in ("paid", "refunded"):
+            raise HTTPException(409, "原缴费单已支付，请刷新账单")
     bills.sort(key=lambda b: (b.due_date, b.id))
     payment = BillPayment(
         house_id=me.house_id,
         resident_id=me.id,
         payer=me.name,
+        house_group=group,
         amount_fen=sum(b.due_fen for b in bills),
         items=[BillPaymentItem(bill_id=b.id, amount_fen=b.due_fen) for b in bills],
     )
@@ -128,7 +147,10 @@ def _paid(db: Session, order: PayOrder) -> None:
             item.applied = True
             applied += 1
     payer = db.get(Resident, payment.resident_id)
-    if payer is not None:
+    group = payment_group(db, payment)
+    if group is not None:
+        ledger.record_bill_payment(db, order, house_id=payment.house_id, house_group=group, paid_on=cn_date(now))
+    if payer is not None and payer.house_id == payment.house_id:
         left = len(payment.items) - applied
         notify.send(
             db,
@@ -148,17 +170,23 @@ def _closed(db: Session, order: PayOrder) -> None:
         payment.status = "closed"
 
 
-def my_payments(db: Session, me: Resident) -> list[BillPayment]:
-    """本户缴费记录（付好了的），新的在前。"""
-    return list(
-        db.scalars(
-            select(BillPayment)
-            .where(BillPayment.house_id == me.house_id, BillPayment.status == "paid")
-            .options(selectinload(BillPayment.items).selectinload(BillPaymentItem.bill))
-            .order_by(BillPayment.paid_at.desc(), BillPayment.id.desc())
-            .limit(50)
-        )
+def my_payments(db: Session, me: Resident, start: date | None = None, end: date | None = None) -> list[BillPayment]:
+    """本户已支付的记录，筛选区间按北京时间，包含首尾日期。"""
+    if start and end and start > end:
+        raise HTTPException(400, "开始日期不能晚于结束日期")
+    stmt = (
+        select(BillPayment)
+        .where(BillPayment.house_id == me.house_id, BillPayment.status == "paid")
+        .options(selectinload(BillPayment.items).selectinload(BillPaymentItem.bill))
+        .order_by(BillPayment.paid_at.desc(), BillPayment.id.desc())
     )
+    if start and start != date.min:
+        stmt = stmt.where(BillPayment.paid_at >= cn_day_start(start))
+    if end and end != date.max:
+        stmt = stmt.where(BillPayment.paid_at < cn_day_start(end + timedelta(days=1)))
+    if start is None and end is None:
+        stmt = stmt.limit(50)
+    return list(db.scalars(stmt))
 
 
 def get_payment(db: Session, me: Resident, payment_id: int) -> BillPayment:

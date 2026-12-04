@@ -11,6 +11,16 @@ export interface Meta {
   condition_rules: Record<string, string>;
   meals: Record<MealKey, string>;
   limits: { members: number; name: number; allergies: number; fridge: number };
+  custom: {
+    name_max: number;
+    servings_max: number;
+    ingredients_max: number;
+    ingredient_name_max: number;
+    steps_max: number;
+    step_max_length: number;
+    amount_max: number;
+    reference_foods: string[];
+  };
   disclaimer: string;
   shop_link: string;
 }
@@ -50,9 +60,65 @@ export interface DishDetail {
   ingredients: { name: string; amount: string }[];
   steps: string[];
   tips: string;
+  nutrition: Nutrition;
   label: string;
   disclaimer: string;
 }
+
+export interface Nutrients {
+  kcal: number;
+  protein_g: number;
+  fat_g: number;
+  carbs_g: number;
+}
+
+export interface Nutrition {
+  servings: number | null;
+  ingredient_grams: number | null;
+  total: Nutrients | null;
+  per_serving: Nutrients | null;
+  missing: string[];
+}
+
+export const UNITS = { g: '克', kg: '千克', ml: '毫升', piece: '个', tbsp: '汤匙', tsp: '茶匙' } as const;
+export type Unit = keyof typeof UNITS;
+
+export interface RecipeIngredient {
+  name: string;
+  amount: number;
+  unit: Unit;
+  grams?: number;
+  per_100g?: Nutrients;
+}
+
+export interface CustomRecipeInput {
+  name: string;
+  servings: number;
+  ingredients: RecipeIngredient[];
+  steps: string[];
+}
+
+export interface CustomRecipeCard {
+  id: number;
+  name: string;
+  servings: number;
+  updated_at: string;
+}
+
+export interface CustomRecipe extends CustomRecipeInput, CustomRecipeCard {
+  nutrition: Nutrition;
+}
+
+const MY_RECIPES_API = '/api/recipes/mine';
+
+export const getMyRecipes = (page: number) =>
+  api<{ items: CustomRecipeCard[]; has_more: boolean }>(`${MY_RECIPES_API}?page=${page}`);
+export const getMyRecipe = (id: string) => api<CustomRecipe>(`${MY_RECIPES_API}/${id}`);
+export const createMyRecipe = (body: CustomRecipeInput) =>
+  api<CustomRecipe>(MY_RECIPES_API, { method: 'POST', json: body });
+export const updateMyRecipe = (id: string, body: CustomRecipeInput) =>
+  api<CustomRecipe>(`${MY_RECIPES_API}/${id}`, { method: 'PUT', json: body });
+export const deleteMyRecipe = (id: string) => api<void>(`${MY_RECIPES_API}/${id}`, { method: 'DELETE' });
 
 export interface Seen {
   name: string;

@@ -119,6 +119,9 @@
 | 服务 | 地址前缀 | 负责 | 接口文件 |
 |---|---|---|---|
 | AI 相册 | `/api/album` | A | `backend/app/routers/album.py` |
+| AI 会话（ICTrek Responses；会话和消息按居民隔离，只有模型成功返回才成对保存） | `/api/ai/conversations` | A | `backend/app/routers/ai_conversation.py` |
+| 家庭规划（同房屋同住户组共享；新建请求带 `request_key` 保证重试幂等） | `/api/family-plans` | A | `backend/app/routers/family_plan.py` |
+| 投诉建议（居民提交与时间线；`/staff` 子路由供物业管家、主管、客服、值班处理） | `/api/complaints` | A | `backend/app/routers/complaints.py` |
 | 家人绑定 | `/api/resident/family` | A | `backend/app/routers/resident_family.py` |
 | 家庭共享相册（D-238） | `/api/album/collections` | A | `backend/app/routers/album_collection.py` |
 | AI 问诊 | `/api/health` | A | `backend/app/routers/health.py` |
@@ -135,8 +138,8 @@
 | 周边好店 | `/api/resident/shops` | B | `backend/app/routers/shops.py` |
 | 居民首页、绑定房屋、照片上传 | `/api/resident` | A | `backend/app/routers/resident.py` |
 | 附近商圈 | `/api/nearby` | A | `backend/app/routers/nearby.py` |
-| 家庭账本（D-131） | `/api/ledger` | A | `backend/app/routers/ledger.py` |
-| 营养菜谱（D-131） | `/api/recipes` | A | `backend/app/routers/recipes.py` |
+| 生活记账（D-131，事项使用 `merchant`，新版可省略 `category`，旧导入接口返回 410。自动缴费条目带 `payment`，含原缴费单 ID、实付、已退款和净支出，金额用分。自动条目不可手动修改或删除） | `/api/ledger` | A | `backend/app/routers/ledger.py` |
+| 智能菜谱（D-131，自建菜谱使用 `/api/recipes/mine` 列表、创建、详情、修改和删除，详情包含整道菜和每份营养估算） | `/api/recipes` | A | `backend/app/routers/recipes.py` |
 | 宠物管家（D-131） | `/api/pets` | A | `backend/app/routers/pets.py` |
 | 邻里闲置 | `/api/swap` | A | `backend/app/routers/swap.py` |
 | 社区优选（D-146） | `/api/select` | A | `backend/app/routers/select.py` |
@@ -149,7 +152,7 @@
 | 报告解读 | `/api/report` | A | `backend/app/routers/report.py` |
 | 康复训练 | `/api/rehab` | A | `backend/app/routers/rehab.py` |
 | 健身教练 | `/api/fitness` | A | `backend/app/routers/fitness.py` |
-| 物业缴费（居民端接口在 `/api/bills/mine` 下，同前缀的其余接口是后台财务用的） | `/api/bills` | A | `backend/app/routers/bills.py` |
+| 物业缴费（居民端 `/api/bills/mine/payments` 支持 `start`、`end` 北京日期筛选，`/api/bills/mine/payments/export` 按相同范围导出 CSV，默认均取最近 50 笔线上缴费） | `/api/bills` | A | `backend/app/routers/bills.py` |
 | AI 家庭安防 | `/api/security` | A | `backend/app/routers/security_home.py` |
 | 银发守护（D-138） | `/api/eldercare` | A | `backend/app/routers/eldercare.py` |
 | 家庭守护试点与演练 | `/api/family-care` | A／B | `backend/app/routers/family_care.py`，按当前楼栋及居民授权开放 |

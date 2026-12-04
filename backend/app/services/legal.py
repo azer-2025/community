@@ -1,23 +1,21 @@
-"""法律咨询（D-134，docs/rules/legal.md）：按场景给初步意见、按模板起草文书、约社区律师。
+"""法律咨询（D-134，docs/rules/legal.md）：按场景给初步意见、按模板起草文书。
 
 模型调用都经过本文件的 complete()，测试里整个换成假的。
 """
 
 import json
 import re
-from datetime import date, timedelta
 
 import httpx
 from fastapi import HTTPException
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import config
 from ..agent import llm
 from ..models.houses import Resident
-from ..models.legal import LegalBooking, LegalCase, LegalTurn
+from ..models.legal import LegalCase, LegalTurn
 from ..rules import legal as rules
-from ..timeutil import cn_today, utcnow
+from ..timeutil import utcnow
 
 LLM_TIMEOUT = 90
 AI_DOC_NOTE = f"（本文书由 AI 生成，{rules.DISCLAIMER}）"
@@ -28,7 +26,7 @@ CONSULT_PROMPT = """你是汉阳澍社区居民端「法律咨询」里的法律
 - laws 只写法律法规的名称和条文号（如「《中华人民共和国民法典》第七百二十二条」），拿不准条文号的只写法律名称，不要编条文。
 - steps 写居民下一步可以怎么做，2～4 条，具体可操作（收集什么证据、找哪个部门、打什么电话、时效多久）。
 - 涉及人身安全的，steps 第一条写立即报警（110）。
-- 案情复杂、金额大或要上法庭的，建议约社区律师当面谈。
+- 案情复杂、金额大或要上法庭的，可以建议咨询持证律师，勿暗示社区提供律师预约。
 只输出一个 JSON 对象，不要别的文字：
 {{"opinion": "初步意见，300 字以内", "laws": ["依据的法律"], "steps": ["下一步怎么做"]}}"""
 
@@ -48,9 +46,9 @@ class ModelError(RuntimeError):
 
 
 async def complete(messages: list[dict]) -> str:
-    """一次 DeepSeek 调用，返回文字。测试里换成假的。"""
+    """调用文本模型，返回文字。"""
     if not config.DEEPSEEK_API_KEY:
-        raise HTTPException(503, "法律咨询暂时不能用，可以先约社区律师")
+        raise HTTPException(503, "法律咨询暂时不可用，请稍后再试")
     async with httpx.AsyncClient(timeout=LLM_TIMEOUT) as http:
         message = await llm.complete(http, messages, [])
     return (message.get("content") or "").strip()
@@ -146,55 +144,3 @@ async def draft(template: str, fields: dict[str, str]) -> str:
     if not text:
         raise HTTPException(502, "文书没写出来，请再试一次")
     return f"{text}\n\n{AI_DOC_NOTE}"
-
-
-# ---- 约社区律师 ----
-
-
-def open_days(today: date | None = None) -> list[date]:
-    """今天往后 BOOK_DAYS 天里律师坐班的日子（今天也算，时段过没过不细分）。"""
-    today = today or cn_today()
-    return [
-        today + timedelta(days=i)
-        for i in range(rules.BOOK_DAYS + 1)
-        if (today + timedelta(days=i)).weekday() in rules.LAWYER_WEEKDAYS
-    ]
-
-
-def taken(db: Session, days: list[date]) -> set[tuple[date, str]]:
-    rows = db.execute(
-        select(LegalBooking.day, LegalBooking.slot).where(LegalBooking.day.in_(days), LegalBooking.status == "booked")
-    ).all()
-    return {(d, s) for d, s in rows}
-
-
-def book(db: Session, me: Resident, scene: str, day: date, slot: str, phone: str, summary: str, case_id: int | None):
-    if scene not in rules.SCENES:
-        raise HTTPException(400, "先选一个场景")
-    if slot not in rules.LAWYER_SLOTS or day not in open_days():
-        raise HTTPException(400, "律师这个时间不坐班，换一个时间吧")
-    if not re.fullmatch(r"1\d{10}", phone.strip()):
-        raise HTTPException(400, "请填 11 位手机号，律师要联系您")
-    if case_id is not None:
-        own_case(db, me, case_id)
-    mine = db.scalar(
-        select(LegalBooking).where(
-            LegalBooking.resident_id == me.id, LegalBooking.status == "booked", LegalBooking.day >= cn_today()
-        )
-    )
-    if mine:
-        raise HTTPException(409, "您已经约了一次，咨询完或取消后再约")
-    if (day, slot) in taken(db, [day]):
-        raise HTTPException(409, "这个时段刚被约走了，换一个吧")
-    row = LegalBooking(
-        resident_id=me.id,
-        scene=scene,
-        day=day,
-        slot=slot,
-        phone=phone.strip(),
-        summary=summary.strip(),
-        case_id=case_id,
-    )
-    db.add(row)
-    db.commit()
-    return row

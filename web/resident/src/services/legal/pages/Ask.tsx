@@ -1,6 +1,6 @@
-import { ArrowUp, Phone, Trash2, UserRound } from 'lucide-react';
+import { ArrowUp, Phone, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { ask, BASE, deleteCase, getCase, getMeta, type Turn } from '../api';
 
@@ -261,9 +261,6 @@ function Opinion({ t }: { t: Turn }) {
         <em>{t.label}</em>
         {t.disclaimer}
       </div>
-      <Link to={`${BASE}/lawyer`} className="lg-to-lawyer">
-        <UserRound size={16} /> 转人工律师
-      </Link>
     </div>
   );
 }

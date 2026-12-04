@@ -5,7 +5,7 @@ import { ParentHome } from '../../../kids/ParentHome';
 export default function ParentPage() {
   return (
     <ParentHome
-      title="口语陪练"
+      title="口语练习"
       home="/s/speaking/"
       icon={<Emoji e="🎤" size={32} />}
       headline="在情景里开口说英语"

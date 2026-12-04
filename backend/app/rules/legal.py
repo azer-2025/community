@@ -1,4 +1,4 @@
-"""法律咨询规则（docs/rules/legal.md，D-134）：场景、初步意见、文书起草、转人工律师（社区律师服务时间）。"""
+"""法律咨询规则（docs/rules/legal.md，D-134）：场景、初步意见、文书起草、历史预约。"""
 
 SCENES = {
     "rent": "租房",
@@ -56,9 +56,6 @@ TEMPLATES = {
 }
 FIELD_MAX = 300  # 每一格最多几个字
 
-# 转人工律师：社区律师每周两个下午坐班
-LAWYER_WEEKDAYS = (1, 3)  # 周二、周四（Python weekday，周一是 0）
-LAWYER_SLOTS = ("14:00-15:00", "15:00-16:00", "16:00-17:00")
+# 历史预约展示
 LAWYER_PLACE = "社区服务中心二楼法律服务室"
-BOOK_DAYS = 14  # 能约今天往后多少天
 BOOKING_STATUS = {"booked": "已预约", "cancelled": "已取消", "done": "已咨询"}

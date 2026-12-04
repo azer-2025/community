@@ -60,8 +60,9 @@
 
 | 变量 | 说明 |
 |---|---|
-| `DEEPSEEK_API_KEY` | 必填，找 A 要；Windows 本机设成用户环境变量：`[Environment]::SetEnvironmentVariable('DEEPSEEK_API_KEY', '<密钥>', 'User')`，重开终端生效 |
-| `DEEPSEEK_MODEL` | 默认 `deepseek-flash` |
+| `ICTREK_API_KEY` | ICTrek 统一文本模型密钥，只放服务端；所有文字生成、规划、问答和工具调用都走 `glm-5.3/pro` |
+| `ICTREK_BASE_URL` | 默认 `https://ai.ictrek.com/v1` |
+| `ICTREK_MODEL` | 默认 `glm-5.3/pro`；以 `GET /v1/models` 实际返回为准 |
 | `DASHSCOPE_API_KEY` | 百炼密钥，知识库嵌入、重排序和多模态模型（看图、生图、语音识别）用，找 A 要；本机设法同上 |
 | `VAULT_LOCAL_VLM_URL`、`VAULT_LOCAL_VLM_MODEL`、`VAULT_LOCAL_VLM_API_KEY` | 急救卡识图专用节点的完整地址、OpenAI 兼容视觉模型名、可选的节点令牌。地址使用社区内网或回环 IP 字面量，路径为 `/v1/chat/completions`。地址或模型名未配置时返回 503。 |
 | `EMBEDDING_MODEL`、`RERANK_MODEL` | 默认 `text-embedding-v4`、`qwen3-rerank` |
@@ -87,9 +88,11 @@
 
 密钥只放环境变量，不进仓库：本机放用户环境变量（或本机 `.env`），测试服务器放 `/opt/hys-community/.env`（只有 root 能读）。代码只通过 `backend/app/config.py` 的 `os.getenv` 读取。CI 不需要真密钥：测试里用假密钥和 `httpx.MockTransport`。
 
+现有业务代码里的 `DEEPSEEK_API_KEY`、`DEEPSEEK_BASE_URL`、`DEEPSEEK_MODEL` 是兼容名，分别取 `ICTREK_*` 的值。`DASHSCOPE_API_KEY` 只保留给当前 ICTrek 模型不支持的识图、OCR、语音识别、向量检索和图片生成。
+
 | 密钥 | 用途 | 账号 / 保管人 | 放在哪里 |
 |---|---|---|---|
-| `DEEPSEEK_API_KEY` | 智能体推理 | A 的 DeepSeek 账号 | A、B 本机用户环境变量；服务器 `.env` |
+| `ICTREK_API_KEY` | 所有文本类 AI 与智能体工具调用 | A 的 ICTrek 账号 | 服务器 `.env`；本机只放进程环境变量 |
 | `DASHSCOPE_API_KEY` | 百炼嵌入、重排序、多模态模型（只用百炼 API Key，**不用**阿里云 AccessKey） | A 的阿里云账号，北京地域 | 同上 |
 | `SECRET_KEY` | 后台登录令牌签名 | A | 服务器 `.env`；本机用开发默认值即可。`DEV_MODE=0` 时没配或还是示例值，后端拒绝启动 |
 | `POSTGRES_PASSWORD` | 服务器数据库 | A | 服务器 `.env` |

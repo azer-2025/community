@@ -1,6 +1,7 @@
 import { useParams, useSearchParams } from 'react-router-dom';
 import { ErrorState, NavBar, Pill, useLoad } from '../../../components';
 import { getDish } from '../api';
+import { NutritionCard } from '../NutritionCard';
 
 /** 单道菜做法：第一次看由 AI 写（十几秒），存起来下次直接看。 */
 export default function Dish() {
@@ -20,6 +21,7 @@ export default function Dish() {
           </div>
         ) : (
           <>
+            <NutritionCard nutrition={dish.nutrition} />
             <div className="r-card">
               <div className="rc-title">
                 <span>用料</span>

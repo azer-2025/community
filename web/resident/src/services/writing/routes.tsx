@@ -9,6 +9,7 @@ export default function WritingRoutes() {
   return (
     <Routes>
       <Route index element={<Home />} />
+      <Route path="work" element={<Home title="工作助手" />} />
       <Route path="r/:id" element={<Result />} />
       <Route path="history" element={<History />} />
     </Routes>

@@ -6,18 +6,6 @@
 .lg-scroll {
   padding-bottom: calc(96px + var(--safe-b));
 }
-.lg-icon {
-  width: var(--tap);
-  height: var(--tap);
-  display: grid;
-  place-items: center;
-  color: var(--brand);
-  border-radius: var(--r-m);
-}
-.lg-icon:active {
-  background: var(--fill);
-}
-
 /* 月份切换 */
 .lg-month {
   display: flex;
@@ -90,7 +78,7 @@
   flex-wrap: wrap;
 }
 
-/* 分类占比 */
+/* 节省建议卡标题 */
 .lg-card-title {
   display: flex;
   align-items: center;
@@ -100,50 +88,6 @@
   font-weight: 650;
   margin-bottom: var(--sp-3);
 }
-.lg-bar {
-  display: flex;
-  height: 12px;
-  border-radius: 6px;
-  overflow: hidden;
-  background: var(--fill);
-  margin-bottom: var(--sp-3);
-}
-.lg-bar span {
-  height: 100%;
-}
-.lg-cats {
-  display: grid;
-  gap: var(--sp-3);
-}
-.lg-cat {
-  display: grid;
-  grid-template-columns: 10px 1fr auto;
-  align-items: center;
-  gap: var(--sp-2);
-  font-size: var(--fs-sub);
-}
-.lg-cat > i {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-}
-.lg-cat em {
-  font-style: normal;
-  color: var(--label3);
-  margin-left: var(--sp-1);
-}
-.lg-cat b {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-.lg-cat small {
-  display: block;
-  color: var(--label3);
-  font-size: var(--fs-small);
-  font-weight: 400;
-}
-
 /* 节省建议 */
 .lg-tips {
   display: grid;
@@ -326,25 +270,6 @@
 .lg-label:first-child {
   margin-top: 0;
 }
-.lg-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-}
-.lg-chips button {
-  border: 0;
-  min-height: 36px;
-  padding: 0 14px;
-  border-radius: 18px;
-  background: var(--fill);
-  color: var(--label);
-  font-size: var(--fs-sub);
-}
-.lg-chips button[aria-pressed='true'] {
-  background: var(--brand);
-  color: #fff;
-  font-weight: 600;
-}
 .lg-input {
   width: 100%;
   min-height: var(--tap);
@@ -469,11 +394,6 @@
 }
 
 /* 骨架屏（每页自己的骨架，见 components/Skeleton.tsx） */
-.lg-sk-amt {
-  display: grid;
-  justify-items: end;
-  gap: 5px;
-}
 .lg-sk-seg {
   margin: var(--sp-3) var(--sp-4) 0;
 }

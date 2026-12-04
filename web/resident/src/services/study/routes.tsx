@@ -9,7 +9,7 @@ import Kids from './pages/Kids';
 import Parent from './pages/Parent';
 import ParentQuestion from './pages/ParentQuestion';
 import Report from './pages/Report';
-import Wrong from './pages/Wrong';
+import Wrong, { ParentWrong } from './pages/Wrong';
 import './study.css';
 
 /**
@@ -34,6 +34,7 @@ export default function StudyRoutes() {
   return (
     <Routes>
       <Route index element={<Parent />} />
+      <Route path="wrong" element={<ParentWrong />} />
       <Route path="new" element={<ChildForm />} />
       <Route path="child/:id" element={<ChildView />} />
       <Route path="child/:id/q/:qid" element={<ParentQuestion />} />

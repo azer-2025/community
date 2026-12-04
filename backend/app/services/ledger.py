@@ -1,11 +1,9 @@
-"""家庭账本（D-131，docs/rules/ledger.md）：记一笔、拍小票识别、导入微信 / 支付宝账单、月度分析、节省建议。
+"""家庭账本（D-131，docs/rules/ledger.md）：记一笔、拍小票识别、月度分析、节省建议。
 
 账本按户共享（D-109）：同一套房、同一住户组的成员看同一本账，别的户和不存在一样 404。
 看图用百炼千问 VL（ai/vision.py），节省建议用 DeepSeek（agent/llm.py）；模型调用由路由传进来，测试里换成假的。
 """
 
-import csv
-import io
 import json
 import re
 import tempfile
@@ -17,12 +15,13 @@ from pathlib import Path
 import httpx
 from fastapi import HTTPException
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from ..ai import vision
 from ..ai.client import AiError
 from ..models.houses import Resident
 from ..models.ledger import LedgerAdvice, LedgerEntry, LedgerReceipt
+from ..models.payments import PayOrder
 from ..models.storage import StoredFile
 from ..rules import ledger as rules
 from ..storage import client as storage
@@ -94,24 +93,33 @@ def prev_month(month: str) -> str:
 class EntryIn:
     kind: str
     amount_fen: int
-    category: str
+    category: str | None
     spent_on: date
     merchant: str = ""
     note: str = ""
 
 
-def check(body: EntryIn) -> EntryIn:
+def check(body: EntryIn, previous: LedgerEntry | None = None) -> EntryIn:
     if body.kind not in rules.KINDS:
         raise HTTPException(400, "要选是支出还是收入")
     allowed = rules.EXPENSE_CATEGORIES if body.kind == "expense" else rules.INCOME_CATEGORIES
-    if body.category not in allowed:
+    if body.category is None:
+        if not body.merchant.strip():
+            raise HTTPException(400, "请填写事项")
+        if previous and previous.category in allowed:
+            body.category = previous.category
+        else:
+            body.category = "other" if body.kind == "expense" else "other_income"
+    elif body.category not in allowed:
         raise HTTPException(400, f"{rules.KINDS[body.kind]}没有这个分类")
     if not 0 < body.amount_fen <= rules.AMOUNT_MAX_FEN:
         raise HTTPException(400, f"金额要大于 0、不超过 {rules.AMOUNT_MAX_FEN // 100} 元")
     today = cn_today()
     if body.spent_on > today:
         raise HTTPException(400, "日期不能是明天以后")
-    if body.spent_on < today - timedelta(days=rules.BACKDATE_DAYS):
+    if body.spent_on < today - timedelta(days=rules.BACKDATE_DAYS) and (
+        previous is None or body.spent_on != previous.spent_on
+    ):
         raise HTTPException(400, f"最早只能记到 {rules.BACKDATE_DAYS} 天前")
     body.merchant = body.merchant.strip()
     body.note = body.note.strip()
@@ -143,6 +151,24 @@ def add(db: Session, me: Resident, body: EntryIn, receipt_id: int | None = None)
     return entry
 
 
+def record_bill_payment(db: Session, order: PayOrder, *, house_id: int, house_group: str, paid_on: date) -> None:
+    """随已确认的缴费事务写入一笔支出，原支付金额以支付单为准。"""
+    db.add(
+        LedgerEntry(
+            house_id=house_id,
+            house_group=house_group,
+            kind="expense",
+            amount_fen=order.amount_fen,
+            category="housing",
+            merchant="生活缴费",
+            spent_on=paid_on,
+            source="payment",
+            pay_order_id=order.id,
+            created_by=order.resident_id,
+        )
+    )
+
+
 def entry_of(db: Session, me: Resident, entry_id: int) -> LedgerEntry:
     entry = db.get(LedgerEntry, entry_id)
     if entry is None or (entry.house_id, entry.house_group) != home_of(me):
@@ -152,7 +178,9 @@ def entry_of(db: Session, me: Resident, entry_id: int) -> LedgerEntry:
 
 def update(db: Session, me: Resident, entry_id: int, body: EntryIn) -> LedgerEntry:
     entry = entry_of(db, me, entry_id)
-    for k, v in asdict(check(body)).items():
+    if entry.pay_order_id is not None:
+        raise HTTPException(409, "自动记账的金额由原缴费记录更新")
+    for k, v in asdict(check(body, entry)).items():
         setattr(entry, k, v)
     db.commit()
     return entry
@@ -160,6 +188,8 @@ def update(db: Session, me: Resident, entry_id: int, body: EntryIn) -> LedgerEnt
 
 def remove(db: Session, me: Resident, entry_id: int) -> None:
     entry = entry_of(db, me, entry_id)
+    if entry.pay_order_id is not None:
+        raise HTTPException(409, "自动记账的记录用于缴费对账，不能删除")
     for r in db.scalars(select(LedgerReceipt).where(LedgerReceipt.entry_id == entry.id)):
         r.entry_id = None
     db.delete(entry)
@@ -169,6 +199,7 @@ def remove(db: Session, me: Resident, entry_id: int) -> None:
 def entries(db: Session, me: Resident, start: date, end: date) -> list[LedgerEntry]:
     stmt = (
         select(LedgerEntry)
+        .options(joinedload(LedgerEntry.pay_order))
         .where(_mine(me), LedgerEntry.spent_on >= start, LedgerEntry.spent_on < end)
         .order_by(LedgerEntry.spent_on.desc(), LedgerEntry.id.desc())
     )
@@ -180,11 +211,11 @@ def entries(db: Session, me: Resident, start: date, end: date) -> list[LedgerEnt
 
 def _totals(rows: list[LedgerEntry]) -> tuple[int, int, dict[str, int]]:
     income = sum(e.amount_fen for e in rows if e.kind == "income")
-    spent = sum(e.amount_fen for e in rows if e.kind == "expense")
+    spent = sum(e.net_amount_fen for e in rows if e.kind == "expense")
     by_cat: dict[str, int] = {}
     for e in rows:
-        if e.kind == "expense":
-            by_cat[e.category] = by_cat.get(e.category, 0) + e.amount_fen
+        if e.kind == "expense" and e.net_amount_fen:
+            by_cat[e.category] = by_cat.get(e.category, 0) + e.net_amount_fen
     return income, spent, by_cat
 
 
@@ -212,7 +243,7 @@ def summary(db: Session, me: Resident, month: str | None) -> dict:
         "expense_fen": spent,
         "balance_fen": income - spent,
         "count": len(rows),
-        "expense_count": sum(1 for e in rows if e.kind == "expense"),
+        "expense_count": sum(1 for e in rows if e.kind == "expense" and e.net_amount_fen > 0),
         "last_expense_fen": last_spent,
         "change_percent": round((spent - last_spent) * 100 / last_spent, 1) if last_spent else None,
         "categories": cats,
@@ -308,140 +339,6 @@ def receipt_of(db: Session, me: Resident, receipt_id: int) -> LedgerReceipt:
     return row
 
 
-# ---- 导入账单 ----
-
-
-@dataclass
-class ImportResult:
-    source: str  # wechat / alipay / csv
-    total: int = 0
-    added: int = 0
-    skipped: int = 0
-    problems: list[dict] = field(default_factory=list)  # [{line, reason}]
-
-
-def decode(data: bytes) -> str:
-    for enc in ("utf-8-sig", "gb18030"):
-        try:
-            return data.decode(enc)
-        except UnicodeDecodeError:
-            continue
-    raise HTTPException(400, "文件读不出来：请导出成 CSV 再传")
-
-
-def _header(rows: list[list[str]]) -> tuple[int, dict[str, int]]:
-    """找表头那一行：时间、收/支、金额三列都认得出的第一行。返回 (行号, 列 → 第几列)。"""
-    for n, row in enumerate(rows[:60]):
-        cells = [c.strip() for c in row]
-        cols = {}
-        for key, names in rules.IMPORT_COLUMNS.items():
-            for name in names:
-                if name in cells:
-                    cols[key] = cells.index(name)
-                    break
-        if {"time", "direction", "amount"} <= cols.keys():
-            return n, cols
-    raise HTTPException(400, "没找到「交易时间」「收/支」「金额」这几列：请传微信或支付宝导出的账单明细 CSV")
-
-
-def guess_category(kind: str, alipay_cat: str, text: str) -> str:
-    if kind == "income":
-        if "退款" in text:
-            return "refund"
-        if "红包" in text:
-            return "bonus"
-        if "工资" in text:
-            return "salary"
-        return "other_income"
-    if alipay_cat in rules.ALIPAY_CATEGORIES:
-        return rules.ALIPAY_CATEGORIES[alipay_cat]
-    for cat, words in rules.IMPORT_KEYWORDS.items():
-        if any(w in text for w in words):
-            return cat
-    return "other"
-
-
-def _amount(text: str) -> int | None:
-    cleaned = re.sub(r"[¥￥,\s元]", "", text)
-    try:
-        fen = round(float(cleaned) * 100)
-    except ValueError:
-        return None
-    return fen if 0 < fen <= rules.AMOUNT_MAX_FEN else None
-
-
-def _day(text: str) -> date | None:
-    m = re.match(r"(\d{4})[-/年](\d{1,2})[-/月](\d{1,2})", text.strip())
-    if not m:
-        return None
-    try:
-        return date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
-    except ValueError:
-        return None
-
-
-def import_csv(db: Session, me: Resident, filename: str, data: bytes) -> ImportResult:
-    if len(data) > rules.IMPORT_MAX_KB * 1024:
-        raise HTTPException(400, f"文件不超过 {rules.IMPORT_MAX_KB} KB，可以按月分开导出")
-    text = decode(data)
-    rows = list(csv.reader(io.StringIO(text)))
-    head, cols = _header(rows)
-    body = [r for r in rows[head + 1 :] if any(c.strip() for c in r)]
-    if len(body) > rules.IMPORT_ROWS_MAX:
-        raise HTTPException(400, f"一次最多导入 {rules.IMPORT_ROWS_MAX} 笔，可以按月分开导出")
-    source = "wechat" if "微信" in text[:2000] else "alipay" if "支付宝" in text[:2000] else "csv"
-    result = ImportResult(source=source, total=len(body))
-    house_id, group = home_of(me)
-    known = set(
-        db.scalars(
-            select(LedgerEntry.trade_no).where(_mine(me), LedgerEntry.source == "import", LedgerEntry.trade_no != "")
-        )
-    )
-    today = cn_today()
-
-    def cell(row: list[str], key: str) -> str:
-        i = cols.get(key)
-        return row[i].strip().strip("\t") if i is not None and i < len(row) else ""
-
-    for n, row in enumerate(body, head + 2):
-        direction = cell(row, "direction")
-        kind = {"支出": "expense", "收入": "income"}.get(direction)
-        status = cell(row, "status")
-        if kind is None or any(w in status for w in rules.IMPORT_SKIP_STATUS):
-            result.skipped += 1
-            continue
-        fen, day = _amount(cell(row, "amount")), _day(cell(row, "time"))
-        if fen is None or day is None or day > today:
-            result.problems.append({"line": n, "reason": "金额或时间看不懂"})
-            continue
-        trade_no = cell(row, "trade_no")[:64]
-        if trade_no and trade_no in known:
-            result.skipped += 1
-            continue
-        merchant, goods = cell(row, "merchant"), cell(row, "goods")
-        goods = "" if goods in ("/", "-") else goods
-        db.add(
-            LedgerEntry(
-                house_id=house_id,
-                house_group=group,
-                kind=kind,
-                amount_fen=fen,
-                category=guess_category(kind, cell(row, "category"), f"{merchant} {goods}"),
-                merchant=merchant[: rules.MERCHANT_MAX],
-                note=goods[: rules.NOTE_MAX],
-                spent_on=day,
-                source="import",
-                trade_no=trade_no,
-                created_by=me.id,
-            )
-        )
-        if trade_no:
-            known.add(trade_no)
-        result.added += 1
-    db.commit()
-    return result
-
-
 # ---- 节省建议 ----
 
 ADVICE_SYSTEM = (
@@ -459,13 +356,13 @@ def _yuan(fen: int) -> str:
 def advice_prompt(db: Session, me: Resident, month: str) -> tuple[str, int]:
     data = summary(db, me, month)
     _, start, end = month_range(month)
-    rows = [e for e in entries(db, me, start, end) if e.kind == "expense"]
+    rows = [e for e in entries(db, me, start, end) if e.kind == "expense" and e.net_amount_fen > 0]
     if len(rows) < rules.ADVICE_MIN_ENTRIES:
         raise HTTPException(400, f"本月至少记 {rules.ADVICE_MIN_ENTRIES} 笔支出才能给建议")
     merchants: dict[str, int] = {}
     for e in rows:
         if e.merchant:
-            merchants[e.merchant] = merchants.get(e.merchant, 0) + e.amount_fen
+            merchants[e.merchant] = merchants.get(e.merchant, 0) + e.net_amount_fen
     top = sorted(merchants.items(), key=lambda kv: -kv[1])[:8]
     lines = [
         f"月份：{month}；收入 {_yuan(data['income_fen'])} 元，支出 {_yuan(data['expense_fen'])} 元，"

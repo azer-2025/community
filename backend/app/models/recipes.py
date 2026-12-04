@@ -8,7 +8,7 @@
 
 from datetime import date, datetime
 
-from sqlalchemy import JSON, Date, DateTime, ForeignKey, Index, String
+from sqlalchemy import JSON, Date, DateTime, ForeignKey, Index, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ..db import Base
@@ -54,3 +54,20 @@ class RecipePlan(Base):
     dishes: Mapped[dict] = mapped_column(JSON, default=dict)  # 菜名 → {ingredients, steps, tips}
     created_by: Mapped[int] = mapped_column(ForeignKey("resident.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class CustomRecipe(Base):
+    __tablename__ = "recipe_custom"
+    __table_args__ = (
+        Index("ix_recipe_custom_owner_updated", "created_by", "house_id", "house_group", "updated_at", "id"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    house_id: Mapped[int] = mapped_column(ForeignKey("house.id"))
+    house_group: Mapped[str] = mapped_column(String(10))
+    created_by: Mapped[int] = mapped_column(ForeignKey("resident.id"))
+    name: Mapped[str] = mapped_column(String(60))
+    servings: Mapped[int] = mapped_column(Integer)
+    ingredients: Mapped[list[dict]] = mapped_column(JSON)
+    steps: Mapped[list[str]] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

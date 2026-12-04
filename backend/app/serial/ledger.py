@@ -8,10 +8,19 @@ from ..timeutil import iso
 
 
 def entry_out(e: LedgerEntry, names: dict[int, str]) -> dict:
+    order = e.pay_order
     return {
         "id": e.id,
         "kind": e.kind,
         "amount_fen": e.amount_fen,
+        "payment": {
+            "bill_payment_id": order.biz_id,
+            "paid_fen": e.amount_fen,
+            "refunded_fen": e.refunded_fen,
+            "net_fen": e.net_amount_fen,
+        }
+        if order
+        else None,
         "category": e.category,
         "category_name": rules.CATEGORIES.get(e.category, e.category),
         "merchant": e.merchant,

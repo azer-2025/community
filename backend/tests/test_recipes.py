@@ -69,6 +69,13 @@ def people() -> dict[str, Resident]:
                 relation="家属",
                 activated=True,
             ),
+            "tenant": Resident(
+                house=a,
+                name="菜谱租户",
+                phone="1981030004",
+                relation="租户",
+                activated=True,
+            ),
             "other": Resident(
                 house=b,
                 name="别户业主",
@@ -232,6 +239,8 @@ def test_plan_dish_and_allergy(c, people, monkeypatch):
     r = c.post(f"/api/recipes/plans/{plan['id']}/dish", json={"name": "清蒸鲈鱼"}, headers=h)
     assert r.status_code == 200, r.text
     assert r.json()["steps"] == ["鱼洗净", "蒸 8 分钟"] and r.json()["label"] == "AI 生成"
+    assert r.json()["nutrition"]["per_serving"] is None
+    assert r.json()["nutrition"]["missing"] == ["鲈鱼"]
     r = c.post(
         f"/api/recipes/plans/{plan['id']}/dish",
         json={"name": "清蒸鲈鱼"},
@@ -248,6 +257,19 @@ def test_plan_dish_and_allergy(c, people, monkeypatch):
     )
     assert r.status_code == 404
 
+    model = FakeModel(
+        {
+            "ingredients": [{"name": "鸡蛋", "amount": "100 克"}, {"name": "番茄", "amount": "50g"}],
+            "servings": 2,
+            "steps": ["炒鸡蛋和番茄"],
+        }
+    )
+    monkeypatch.setattr(router, "_complete", model)
+    generated = c.post(f"/api/recipes/plans/{plan['id']}/dish", json={"name": "番茄炒蛋"}, headers=h)
+    assert generated.status_code == 200
+    assert generated.json()["nutrition"]["total"]["kcal"] == 152
+    assert generated.json()["nutrition"]["per_serving"]["kcal"] == 76
+
     # 一直有过敏食材、天数不够：不给菜谱
     monkeypatch.setattr(router, "_complete", FakeModel(week(dinner="油焖大虾")))
     assert c.post("/api/recipes/plans", headers=h).status_code == 502
@@ -260,3 +282,86 @@ def test_plan_dish_and_allergy(c, people, monkeypatch):
 def test_no_model_key(c, people, monkeypatch):
     monkeypatch.setattr(config, "DEEPSEEK_API_KEY", "")
     assert c.post("/api/recipes/plans", headers=auth(people["other"])).status_code == 503
+
+
+def test_custom_recipes_owner_crud_and_nutrition(c, people, monkeypatch):
+    monkeypatch.setattr(config, "DEEPSEEK_API_KEY", "")
+    h = auth(people["owner"])
+    base = "/api/recipes/mine"
+    original = {
+        "name": " 蛋炒饭 ",
+        "servings": 2,
+        "ingredients": [{"name": "鸡蛋", "amount": 100, "unit": "g"}, {"name": "米饭", "amount": 0.1, "unit": "kg"}],
+        "steps": [" 打散鸡蛋 ", " 翻炒米饭 "],
+    }
+    forbidden = c.post(base, json=original)
+    assert forbidden.status_code == 401
+    made = c.post(base, json=original, headers=h)
+    assert made.status_code == 201, made.text
+    recipe = made.json()
+    url = f"{base}/{recipe['id']}"
+    assert recipe["name"] == "蛋炒饭" and recipe["steps"] == ["打散鸡蛋", "翻炒米饭"]
+    assert recipe["nutrition"]["ingredient_grams"] == 200
+    assert recipe["nutrition"]["total"] == {"kcal": 273, "protein_g": 15.2, "fat_g": 9.8, "carbs_g": 28.9}
+    assert recipe["nutrition"]["per_serving"]["kcal"] == 136.5
+    assert c.get(url, headers=h).json() == recipe
+
+    second = c.post(base, json=original | {"name": "另一个菜谱"}, headers=h).json()
+    first_page = c.get(base, params={"size": 1}, headers=h).json()
+    assert first_page["has_more"] and first_page["items"][0]["id"] == second["id"]
+    next_page = c.get(base, params={"size": 1, "page": 2}, headers=h).json()
+    assert not next_page["has_more"] and next_page["items"][0]["id"] == recipe["id"]
+    for person in ("family", "tenant", "other"):
+        another = auth(people[person])
+        assert c.get(base, headers=another).json() == {"items": [], "has_more": False}
+        assert c.get(url, headers=another).status_code == 404
+        assert c.put(url, headers=another, json=original).status_code == 404
+        assert c.delete(url, headers=another).status_code == 404
+
+    update = original | {"servings": 4, "ingredients": [{"name": "鸡蛋", "amount": 2, "unit": "piece", "grams": 150}]}
+    changed = c.put(url, json=update, headers=h)
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["nutrition"]["ingredient_grams"] == 150
+    assert changed.json()["nutrition"]["total"]["kcal"] == 214.5
+    assert changed.json()["nutrition"]["per_serving"]["kcal"] == 53.6
+    assert c.get(url, headers=h).json() == changed.json()
+    assert c.delete(url, headers=h).status_code == 204
+    assert c.delete(f"{base}/{second['id']}", headers=h).status_code == 204
+    assert c.get(url, headers=h).status_code == 404
+    assert c.get(base, headers=h).json() == {"items": [], "has_more": False}
+
+
+def test_custom_recipe_missing_data_and_validation(c, people):
+    h = auth(people["owner"])
+    base = "/api/recipes/mine"
+    base_body = {
+        "name": "自制饼",
+        "servings": 2,
+        "steps": ["加热"],
+        "ingredients": [{"name": "自制面团", "unit": "g", "amount": 50}],
+    }
+    for changes in [
+        {"name": "  "},
+        {"servings": 0},
+        {"servings": 1.5},
+        {"steps": ["  "]},
+        {"ingredients": [{"name": "鸡蛋", "unit": "g", "amount": 0}]},
+        {"ingredients": [{"name": "鸡蛋", "unit": "kg", "amount": 101}]},
+        {"ingredients": [{"name": "鸡蛋", "unit": "g", "amount": 1, "grams": 100}]},
+        {"ingredients": [{"name": "鸡蛋", "unit": "g", "amount": 100, "per_100g": {"kcal": 1}}]},
+    ]:
+        assert c.post(base, json=base_body | changes, headers=h).status_code == 422
+    result = c.post(base, json=base_body, headers=h).json()
+    url = f"{base}/{result['id']}"
+    assert result["nutrition"]["total"] is None and result["nutrition"]["per_serving"] is None
+    assert result["nutrition"]["missing"] == ["自制面团"]
+    measured = base_body["ingredients"][0] | {"per_100g": {"kcal": 200, "protein_g": 7, "fat_g": 2, "carbs_g": 40}}
+    changed = c.put(
+        url,
+        json=base_body | {"ingredients": [measured, {"name": "鸡蛋", "unit": "piece", "amount": 1}]},
+        headers=h,
+    ).json()
+    assert changed["nutrition"]["missing"] == ["鸡蛋"] and changed["nutrition"]["ingredient_grams"] is None
+    assert changed["nutrition"]["total"]["kcal"] == 100
+    assert changed["nutrition"]["per_serving"]["kcal"] == 50
+    assert c.delete(url, headers=h).status_code == 204

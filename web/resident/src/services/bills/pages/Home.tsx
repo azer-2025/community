@@ -173,7 +173,7 @@ export default function Home() {
   if (error && !data) {
     return (
       <div className="r-page bl">
-        <NavBar title="物业缴费" right={right} />
+        <NavBar title="生活缴费" right={right} />
         <ErrorState message={error} onRetry={reload} />
       </div>
     );
@@ -181,7 +181,7 @@ export default function Home() {
   if (!data) {
     return (
       <div className="r-page bl">
-        <NavBar title="物业缴费" right={right} />
+        <NavBar title="生活缴费" right={right} />
         <BillsHomeSkeleton />
       </div>
     );
@@ -190,7 +190,7 @@ export default function Home() {
   const s = data.summary;
   return (
     <div className="r-page bl">
-      <NavBar title="物业缴费" right={right} />
+      <NavBar title="生活缴费" right={right} />
       <div className="r-scroll bl-scroll">
         <section className="bl-hero bl-in">
           <span className="bl-hero-house">{data.house}</span>
