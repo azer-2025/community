@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
+from ledger_kit import assert_purchase
 from sqlalchemy import select
 
 from app.db import SessionLocal
@@ -162,6 +163,7 @@ def test_cancel_refunds_paid_order(c):
         r = c.post(f"/api/resident/shops/orders/{o['id']}/cancel", headers=resident())
         assert r.json()["pay_status"] == "refunded"
         assert r.json()["refunded_fen"] == 700
+        assert_purchase(c, resident(), o["pay_no"], biz="shop", paid_fen=700, refunded_fen=700)
         with SessionLocal() as db:
             pay = db.scalar(select(PayOrder).where(PayOrder.no == o["pay_no"]))
             assert (pay.status, pay.refunded_fen) == ("refunded", 700)

@@ -140,7 +140,7 @@
 | 周边好店 | `/api/resident/shops` | B | `backend/app/routers/shops.py` |
 | 居民首页、绑定房屋、照片上传 | `/api/resident` | A | `backend/app/routers/resident.py` |
 | 附近商圈 | `/api/nearby` | A | `backend/app/routers/nearby.py` |
-| 生活记账（D-131，事项使用 `merchant`，新版可省略 `category`，旧导入接口返回 410。自动缴费条目带 `payment`，含原缴费单 ID、实付、已退款和净支出，金额用分。自动条目不可手动修改或删除） | `/api/ledger` | A | `backend/app/routers/ledger.py` |
+| 生活记账（D-131，事项使用 `merchant`，新版可省略 `category`，旧导入接口返回 410。自动条目的 `payment` 带实付、已退款和净支出，金额用分。缴费保留 `bill_payment_id`，其他消费包含 `biz`、`biz_name`、`biz_id` 和 `pay_no`。详情接口按权限返回 `order_path`） | `/api/ledger` | A | `backend/app/routers/ledger.py` |
 | 智能菜谱（D-131，自建菜谱使用 `/api/recipes/mine` 列表、创建、详情、修改和删除，详情包含整道菜和每份营养估算） | `/api/recipes` | A | `backend/app/routers/recipes.py` |
 | 宠物管家（D-131） | `/api/pets` | A | `backend/app/routers/pets.py` |
 | 邻里闲置 | `/api/swap` | A | `backend/app/routers/swap.py` |

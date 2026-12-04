@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 
 import pytest
 from PIL import Image
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app.db import SessionLocal
 from app.models.album import Album, AlbumPhoto, AlbumPhotoTag
@@ -148,6 +148,7 @@ def add_photo(
 def clear_album(r: Resident) -> None:
     """清空这一户相册里的照片（测试之间互不影响）。"""
     from app.models.album import AlbumExport, AlbumFace, AlbumFix, AlbumPerson, AlbumVideo
+    from app.models.ledger import LedgerEntry
     from app.models.payments import PayOrder, PayRefund, PayTxn
 
     with SessionLocal() as db:
@@ -158,6 +159,7 @@ def clear_album(r: Resident) -> None:
         # 修复的支付单（biz + biz_id 唯一）一起删：SQLite 删了最大的 id 会重用，不删新修复会撞上旧支付单
         fixes = list(db.scalars(select(AlbumFix.id).where(AlbumFix.album_id == album.id)))
         orders = list(db.scalars(select(PayOrder.id).where(PayOrder.biz == "album_fix", PayOrder.biz_id.in_(fixes))))
+        db.execute(delete(LedgerEntry).where(LedgerEntry.pay_order_id.in_(orders)))
         for model in (PayTxn, PayRefund):
             for row in db.scalars(select(model).where(model.order_id.in_(orders))):
                 db.delete(row)
