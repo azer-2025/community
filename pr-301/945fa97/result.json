@@ -1,0 +1,331 @@
+{
+  "base": "http://127.0.0.1:8100",
+  "apps": [
+    {
+      "key": "resident",
+      "name": "居民端",
+      "pages": [
+        {
+          "path": "/r/demo/",
+          "file": "resident/01.png",
+          "ok": true,
+          "problems": [],
+          "title": "汉阳澍社区",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/ai/",
+          "file": "resident/02.png",
+          "ok": true,
+          "problems": [],
+          "title": "AI会话",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/album/",
+          "file": "resident/03.png",
+          "ok": true,
+          "problems": [],
+          "title": "家庭相册",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/assistant/",
+          "file": "resident/04.png",
+          "ok": true,
+          "problems": [],
+          "title": "私人助理",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/bills/",
+          "file": "resident/05.png",
+          "ok": true,
+          "problems": [],
+          "title": "生活缴费",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/bind/",
+          "file": "resident/06.png",
+          "ok": true,
+          "problems": [],
+          "title": "绑定房屋",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/chronic/",
+          "file": "resident/07.png",
+          "ok": true,
+          "problems": [],
+          "title": "慢病管理",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/community/",
+          "file": "resident/08.png",
+          "ok": true,
+          "problems": [],
+          "title": "邻里社区",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/companion/",
+          "file": "resident/09.png",
+          "ok": true,
+          "problems": [],
+          "title": "老人陪伴",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/complaints/",
+          "file": "resident/10.png",
+          "ok": true,
+          "problems": [],
+          "title": "投诉建议",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/drawing/",
+          "file": "resident/11.png",
+          "ok": true,
+          "problems": [],
+          "title": "AI 绘画",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/elder/",
+          "file": "resident/12.png",
+          "ok": true,
+          "problems": [],
+          "title": "银发守护",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/essay/",
+          "file": "resident/13.png",
+          "ok": true,
+          "problems": [],
+          "title": "作业批改",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/family-plan/",
+          "file": "resident/14.png",
+          "ok": true,
+          "problems": [],
+          "title": "家庭规划",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/fitness/",
+          "file": "resident/15.png",
+          "ok": true,
+          "problems": [],
+          "title": "健身教练",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/gov/",
+          "file": "resident/16.png",
+          "ok": true,
+          "problems": [],
+          "title": "社区治理",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/health/",
+          "file": "resident/17.png",
+          "ok": true,
+          "problems": [],
+          "title": "AI 问诊",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/health-archive/",
+          "file": "resident/18.png",
+          "ok": true,
+          "problems": [],
+          "title": "健康档案",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/idphoto/",
+          "file": "resident/19.png",
+          "ok": true,
+          "problems": [],
+          "title": "证件照",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/inbox/",
+          "file": "resident/20.png",
+          "ok": true,
+          "problems": [],
+          "title": "消息（13）",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/jobs/",
+          "file": "resident/21.png",
+          "ok": true,
+          "problems": [],
+          "title": "社区招聘",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/learning-plan/",
+          "file": "resident/22.png",
+          "ok": true,
+          "problems": [],
+          "title": "学习规划",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/ledger/",
+          "file": "resident/23.png",
+          "ok": true,
+          "problems": [],
+          "title": "生活记账",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/legal/",
+          "file": "resident/24.png",
+          "ok": true,
+          "problems": [],
+          "title": "法律咨询",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/life/",
+          "file": "resident/25.png",
+          "ok": true,
+          "problems": [],
+          "title": "生活服务",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/medication/",
+          "file": "resident/26.png",
+          "ok": true,
+          "problems": [],
+          "title": "用药提醒",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/memoir/",
+          "file": "resident/27.png",
+          "ok": true,
+          "problems": [],
+          "title": "家族回忆录",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/mind/",
+          "file": "resident/28.png",
+          "ok": true,
+          "problems": [],
+          "title": "心理陪伴",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/parcels/",
+          "file": "resident/29.png",
+          "ok": true,
+          "problems": [],
+          "title": "我的快递",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/pets/",
+          "file": "resident/30.png",
+          "ok": true,
+          "problems": [],
+          "title": "宠物管家",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/picturebook/",
+          "file": "resident/31.png",
+          "ok": true,
+          "problems": [],
+          "title": "绘本伴读",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/policy/",
+          "file": "resident/32.png",
+          "ok": true,
+          "problems": [],
+          "title": "惠民政策",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/recipes/",
+          "file": "resident/33.png",
+          "ok": true,
+          "problems": [],
+          "title": "智能菜谱",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/rehab/",
+          "file": "resident/34.png",
+          "ok": true,
+          "problems": [],
+          "title": "康复训练",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/report/",
+          "file": "resident/35.png",
+          "ok": true,
+          "problems": [],
+          "title": "报告解读",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/security/",
+          "file": "resident/36.png",
+          "ok": true,
+          "problems": [],
+          "title": "家庭安防",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/select/",
+          "file": "resident/37.png",
+          "ok": true,
+          "problems": [],
+          "title": "社区优选",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/shops/",
+          "file": "resident/38.png",
+          "ok": true,
+          "problems": [],
+          "title": "周边好店",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/speaking/",
+          "file": "resident/39.png",
+          "ok": true,
+          "problems": [],
+          "title": "口语练习",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        },
+        {
+          "path": "/r/s/study/",
+          "file": "resident/40.png",
+          "ok": true,
+          "problems": [],
+          "title": "成长伙伴",
+          "text": "汉阳澍社区\n曹宇航家\n重新开始演示\n打开物业后台\n晚上好，曹宇航\n\n有什么我能帮"
+        }
+      ]
+    }
+  ]
+}
