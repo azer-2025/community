@@ -61,7 +61,7 @@ final class ResidentWechat: NSObject, WXApiDelegate {
 final class WechatPayPlugin: CAPPlugin, CAPBridgedPlugin {
     let identifier = "WechatPayPlugin"
     let jsName = "WechatPay"
-    let pluginMethods = [CAPPluginMethod(name: "launch", returnType: CAPPluginReturnPromise)]
+    let pluginMethods = [CAPPluginMethod(name: "launch", returnType: CAPPluginReturnPromise)!]
 
     @objc func launch(_ call: CAPPluginCall) {
         guard call.getString("appId") == ResidentWechat.appId,
