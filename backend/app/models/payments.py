@@ -28,6 +28,10 @@ class PayOrder(Base):
     channel: Mapped[str] = mapped_column(String(10))  # mock 模拟支付 / wechat 微信支付（A2-48）
     status: Mapped[str] = mapped_column(String(10), default="unpaid", index=True)
     resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)  # 付款的居民
+    ledger_house_id: Mapped[int | None] = mapped_column(
+        ForeignKey("house.id", name="fk_pay_order_ledger_house_id_house", ondelete="SET NULL")
+    )
+    ledger_house_group: Mapped[str | None] = mapped_column(String(10))  # 下单时的住户组
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     expires_at: Mapped[datetime] = mapped_column(DateTime)  # 过了还没付就关闭
     paid_at: Mapped[datetime | None] = mapped_column(DateTime)

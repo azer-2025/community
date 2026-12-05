@@ -5,52 +5,88 @@
 
 const RATE = 16_000;
 
+interface Recording {
+  media: MediaRecorder;
+  stream: MediaStream;
+  chunks: Blob[];
+  startedAt: number;
+  timer: number;
+}
+
 export class Recorder {
-  private rec: MediaRecorder | null = null;
-  private chunks: Blob[] = [];
-  private stream: MediaStream | null = null;
-  private timer = 0;
-  startedAt = 0;
+  private current: Recording | null = null;
+  private attempt = 0;
+
+  get recording() {
+    return this.current !== null;
+  }
 
   /** 开始录；maxSeconds 到了自动停（onAutoStop 里拿结果）。没给麦克风权限抛出给人看的错。 */
   async start(maxSeconds: number, onAutoStop: () => void) {
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined')
       throw new Error('这个浏览器不能录音，可以打字说');
+    const attempt = ++this.attempt;
+    let stream: MediaStream;
     try {
-      this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
+      if (attempt !== this.attempt) return false;
       throw new Error('没有麦克风权限，请允许使用麦克风，或者打字说');
     }
-    this.chunks = [];
-    this.rec = new MediaRecorder(this.stream);
-    this.rec.ondataavailable = (e) => e.data.size && this.chunks.push(e.data);
-    this.rec.start();
-    this.startedAt = Date.now();
-    this.timer = window.setTimeout(onAutoStop, maxSeconds * 1000);
+    if (attempt !== this.attempt) {
+      for (const track of stream.getTracks()) track.stop();
+      return false;
+    }
+    try {
+      const media = new MediaRecorder(stream);
+      const chunks: Blob[] = [];
+      media.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+      media.start();
+      this.current = {
+        media,
+        stream,
+        chunks,
+        startedAt: performance.now(),
+        timer: window.setTimeout(onAutoStop, maxSeconds * 1000),
+      };
+      return true;
+    } catch {
+      for (const track of stream.getTracks()) track.stop();
+      throw new Error('麦克风没能开始录音，可以打字说');
+    }
   }
 
   /** 停下，返回 16 kHz 单声道 WAV；录得太短返回 null。 */
   async stop(): Promise<Blob | null> {
-    window.clearTimeout(this.timer);
-    const rec = this.rec;
-    if (!rec) return null;
-    const done = new Promise<void>((resolve) => {
-      rec.onstop = () => resolve();
+    const recording = this.current;
+    if (!recording) return null;
+    this.current = null;
+    const { media, stream, chunks, startedAt, timer } = recording;
+    window.clearTimeout(timer);
+    const duration = performance.now() - startedAt;
+    if (media.state === 'inactive') {
+      for (const track of stream.getTracks()) track.stop();
+      throw new Error('录音中断了，再说一次吧');
+    }
+    const done = new Promise<void>((resolve, reject) => {
+      media.onstop = () => resolve();
+      media.onerror = () => reject(new Error('录音中断了，再说一次吧'));
+      media.stop();
     });
-    if (rec.state !== 'inactive') rec.stop();
+    for (const track of stream.getTracks()) track.stop();
     await done;
-    for (const t of this.stream?.getTracks() ?? []) t.stop();
-    this.rec = null;
-    if (Date.now() - this.startedAt < 600) return null;
-    const raw = new Blob(this.chunks, { type: rec.mimeType });
-    return toWav(raw);
+    if (duration < 600) return null;
+    return toWav(new Blob(chunks, { type: media.mimeType }));
   }
 
   cancel() {
-    window.clearTimeout(this.timer);
-    if (this.rec && this.rec.state !== 'inactive') this.rec.stop();
-    for (const t of this.stream?.getTracks() ?? []) t.stop();
-    this.rec = null;
+    this.attempt += 1;
+    const recording = this.current;
+    if (!recording) return;
+    this.current = null;
+    window.clearTimeout(recording.timer);
+    if (recording.media.state !== 'inactive') recording.media.stop();
+    for (const track of recording.stream.getTracks()) track.stop();
   }
 }
 

@@ -9,6 +9,7 @@ from datetime import timedelta
 import pytest
 from album_kit import add_photo, auth, clear_album, cn, fake_storage, jpeg, make_house  # noqa: F401
 from fastapi.testclient import TestClient
+from ledger_kit import assert_purchase
 from PIL import Image
 from sqlalchemy import select
 
@@ -230,6 +231,7 @@ def test_paid_failure_refunded(c, home, photo, bailian):
     svc.media_pending()
     data = c.get(f"/api/album/fixes/{out['id']}", headers=auth(owner)).json()
     assert data["status"] == "failed" and data["pay"]["status"] == "refunded"
+    assert_purchase(c, auth(owner), out["pay"]["no"], biz="album_fix", paid_fen=100, refunded_fen=100)
     with SessionLocal() as db:
         assert "已原路退回" in notify.sent_to(db, "album", resident_id=owner.id)[-1].body
 

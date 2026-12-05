@@ -910,8 +910,8 @@ def _fix_failed(db: Session, fix: AlbumFix, why: str) -> None:
     refunded = ""
     if fix.pay_no:
         order = payments.by_no(db, fix.pay_no)
-        if order is not None and order.status == "paid":
-            payments.refund(db, order, order.amount_fen, "相册修复没做成，自动退款", "system:album")
+        if order is not None and order.status in ("paid", "refunded"):
+            payments.refund_to(db, order, order.amount_fen, "相册修复没做成，自动退款", "system:album")
             refunded = "，付的钱已原路退回"
     resident = db.get(Resident, fix.resident_id)
     if resident is not None:

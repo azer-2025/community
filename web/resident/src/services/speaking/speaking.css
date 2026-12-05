@@ -314,6 +314,9 @@
   flex: 1;
   min-width: 0;
 }
+.sp-retry {
+  flex: 1;
+}
 
 /* 家长：汇总 */
 .sp-sum {

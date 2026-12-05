@@ -21,9 +21,11 @@ from ..ai import vision
 from ..ai.client import AiError
 from ..models.houses import Resident
 from ..models.ledger import LedgerAdvice, LedgerEntry, LedgerReceipt
+from ..models.life import LifeOrder
 from ..models.payments import PayOrder
 from ..models.storage import StoredFile
 from ..rules import ledger as rules
+from ..rules.payments import BIZ
 from ..storage import client as storage
 from ..storage.buckets import BUCKETS
 from ..timeutil import cn_today, utcnow
@@ -152,21 +154,59 @@ def add(db: Session, me: Resident, body: EntryIn, receipt_id: int | None = None)
 
 
 def record_bill_payment(db: Session, order: PayOrder, *, house_id: int, house_group: str, paid_on: date) -> None:
-    """随已确认的缴费事务写入一笔支出，原支付金额以支付单为准。"""
+    _record_payment(db, order, house_id, house_group, paid_on, "生活缴费", "housing")
+
+
+def record_purchase(db: Session, order: PayOrder) -> None:
+    """按支付确认时间和下单时的住户组记录消费。"""
+    if order.ledger_house_id is None or order.ledger_house_group is None:
+        return
+    _record_payment(
+        db,
+        order,
+        order.ledger_house_id,
+        order.ledger_house_group,
+        cn_today(order.paid_at),
+        (order.subject or BIZ[order.biz])[: rules.MERCHANT_MAX],
+        "other",
+    )
+
+
+def _record_payment(
+    db: Session, order: PayOrder, house_id: int, house_group: str, paid_on: date, merchant: str, category: str
+) -> None:
     db.add(
         LedgerEntry(
             house_id=house_id,
             house_group=house_group,
             kind="expense",
             amount_fen=order.amount_fen,
-            category="housing",
-            merchant="生活缴费",
+            category=category,
+            merchant=merchant,
             spent_on=paid_on,
             source="payment",
             pay_order_id=order.id,
             created_by=order.resident_id,
         )
     )
+
+
+_ORDER_PATHS = {
+    "shop": "/s/shops/orders",
+    "album_fix": "/s/album/fix",
+    "print": "/s/drawing/prints",
+}
+
+
+def purchase_order_path(db: Session, order: PayOrder | None, me: Resident) -> str | None:
+    if order is None or order.resident_id != me.id:
+        return None
+    if order.biz == "life":
+        life_order = db.get(LifeOrder, order.biz_id)
+        return f"/s/life/orders/{life_order.no}" if life_order else None
+    if prefix := _ORDER_PATHS.get(order.biz):
+        return f"{prefix}/{order.biz_id}"
+    return None
 
 
 def entry_of(db: Session, me: Resident, entry_id: int) -> LedgerEntry:
@@ -179,7 +219,7 @@ def entry_of(db: Session, me: Resident, entry_id: int) -> LedgerEntry:
 def update(db: Session, me: Resident, entry_id: int, body: EntryIn) -> LedgerEntry:
     entry = entry_of(db, me, entry_id)
     if entry.pay_order_id is not None:
-        raise HTTPException(409, "自动记账的金额由原缴费记录更新")
+        raise HTTPException(409, "自动记账的金额由原支付单更新")
     for k, v in asdict(check(body, entry)).items():
         setattr(entry, k, v)
     db.commit()
@@ -189,7 +229,7 @@ def update(db: Session, me: Resident, entry_id: int, body: EntryIn) -> LedgerEnt
 def remove(db: Session, me: Resident, entry_id: int) -> None:
     entry = entry_of(db, me, entry_id)
     if entry.pay_order_id is not None:
-        raise HTTPException(409, "自动记账的记录用于缴费对账，不能删除")
+        raise HTTPException(409, "自动记账的记录用于支付对账，不能删除")
     for r in db.scalars(select(LedgerReceipt).where(LedgerReceipt.entry_id == entry.id)):
         r.entry_id = None
     db.delete(entry)
