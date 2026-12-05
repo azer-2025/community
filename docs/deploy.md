@@ -200,4 +200,9 @@ echo "SHOP_MANAGER_TOKEN=$(docker compose exec -T app python -m app.agent.token 
 docker compose up -d --wait app
 ```
 
-`.env` 里还要有 `DEEPSEEK_API_KEY`。没配好时商户端对话回「AI 店长暂时不能用」（503）。令牌在管理后台「审计与计量 → 智能体令牌」能看到、停用，每次调用记在「审计日志」。
+居民端和中台业务的文本 AI 统一读取 `.env` 里的 `ICTREK_API_KEY`，默认地址为
+`https://ai.ictrek.com/v1`、模型为 `glm-5.3/pro`。只配旧变量名 `DEEPSEEK_API_KEY` 时，法律咨询、AI 问诊、
+家庭规划、学习规划、作文批改和写作等接口会返回 503。运营端自己的 AI 店长配置仍可单独使用
+`DEEPSEEK_API_KEY`、`DEEPSEEK_BASE_URL` 和 `DEEPSEEK_MODEL`。
+
+没配好时商户端对话回「AI 店长暂时不能用」（503）。令牌在管理后台「审计与计量 → 智能体令牌」能看到、停用，每次调用记在「审计日志」。
