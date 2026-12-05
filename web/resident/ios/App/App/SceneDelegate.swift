@@ -1,6 +1,5 @@
 import UIKit
 import Capacitor
-import WechatOpenSDK
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
