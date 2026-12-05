@@ -24,6 +24,12 @@ from ..rules.ai_label import LABEL_CORNER, LABEL_TEXT, MIN_HEIGHT_RATIO
 
 SANS, SANS_BOLD = "NotoSansCJK-Regular.ttc", "NotoSansCJK-Bold.ttc"
 SERIF, SERIF_BOLD = "NotoSerifCJK-Regular.ttc", "NotoSerifCJK-Bold.ttc"
+WINDOWS_FONTS = {
+    SANS: ("NotoSansSC-VF.ttf", "msyh.ttc"),
+    SANS_BOLD: ("NotoSansSC-VF.ttf", "msyhbd.ttc"),
+    SERIF: ("NotoSerifSC-VF.ttf", "simsun.ttc"),
+    SERIF_BOLD: ("NotoSerifSC-VF.ttf", "simsunb.ttf"),
+}
 SC = 2  # ttc 里简体中文是第 3 个字形（0 日文、1 韩文、2 简体、3 繁体）
 INK = (255, 255, 255, 255)
 PLATE = (20, 24, 32, 140)  # 深色半透明底：浅色、深色画面上都看得清
@@ -41,10 +47,18 @@ class FontMissing(RuntimeError):
 
 @cache
 def font(px: int, name: str = SANS_BOLD) -> ImageFont.FreeTypeFont:
-    path = FONT_DIR / name
-    if not path.exists():
-        raise FontMissing(f"缺字体 {path}：镜像里装 fonts-noto-cjk，或在 .env 里把 FONT_DIR 指到思源字体目录")
-    return ImageFont.truetype(str(path), px, index=SC)
+    candidates = (name, *WINDOWS_FONTS.get(name, ()))
+    path = next((FONT_DIR / candidate for candidate in candidates if (FONT_DIR / candidate).exists()), None)
+    if path is None:
+        raise FontMissing(
+            f"缺字体 {FONT_DIR / name}：镜像里装 fonts-noto-cjk，"
+            "或在 .env 里把 FONT_DIR 指到思源字体目录（Windows 可用 C:\\Windows\\Fonts）"
+        )
+    try:
+        # Noto CJK 的 TTC 把简体中文放在第 3 个字面；单字面 TTF/OTF 用第 1 个。
+        return ImageFont.truetype(str(path), px, index=SC if path.suffix.lower() == ".ttc" else 0)
+    except OSError:
+        return ImageFont.truetype(str(path), px, index=0)
 
 
 def _text_font(min_height: int) -> ImageFont.FreeTypeFont:

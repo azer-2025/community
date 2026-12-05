@@ -1258,6 +1258,69 @@
   flex-direction: column;
   gap: 10px;
 }
+.dm-repair-fields,
+.dm-repair-fields > label,
+.dm-repair-fields > div {
+  display: grid;
+  gap: var(--sp-2);
+}
+.dm-repair-fields {
+  gap: var(--sp-4);
+}
+.dm-repair-fields label,
+.dm-repair-fields > div > span {
+  font-size: var(--fs-sub);
+  color: var(--label2);
+}
+.dm-repair-fields :is(input, select, textarea):not([type='file']) {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 10px 12px;
+  border: 1px solid var(--sep);
+  border-radius: var(--r-s);
+  background: var(--bg);
+  color: var(--label);
+  font: inherit;
+  font-size: var(--fs-body);
+}
+.dm-repair-fields textarea {
+  resize: vertical;
+}
+.dm-repair-link {
+  margin-top: var(--sp-3);
+}
+.dm-repair-result h2 {
+  margin: var(--sp-2) 0;
+  font-size: var(--fs-h2);
+}
+.dm-repair-result small {
+  display: block;
+  color: var(--label2);
+}
+.dm-repair-result p {
+  margin: var(--sp-2) 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dm-repair-events {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.dm-repair-events li {
+  padding: var(--sp-3) 0;
+  border-bottom: 1px solid var(--sep);
+}
+.dm-repair-events li:last-child {
+  border-bottom: 0;
+}
+.dm-repair-events img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  margin: var(--sp-2) var(--sp-2) 0 0;
+  border-radius: var(--r-s);
+}
 .dm-tk {
   border-radius: 22px;
   background: var(--fill2);

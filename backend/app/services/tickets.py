@@ -1,6 +1,7 @@
 """建单、派单与时限（报修建单、自动派单，A）。"""
 
 from datetime import datetime
+from typing import Literal
 
 from fastapi import HTTPException
 from sqlalchemy import func, select
@@ -100,12 +101,13 @@ def create_resident_ticket(
     title: str,
     description: str,
     photos: list[int],
+    source: Literal["ai", "manual"] = "ai",
 ) -> Ticket:
-    """居民经智能体报修建单（A2-23）：只能给自己已绑定的当前房屋建单，照片记在「建单」这条处理记录上。
+    """居民报修建单：只能给自己已绑定的当前房屋建单，照片记在「建单」这条处理记录上。
 
     photos 是居民自己传好的照片 file_id（POST /api/resident/uploads，D-129）。
 
-    居民和房屋来自网关注入的身份（MCP 从上下文取了传进来），这里再核对一次绑定关系：
+    居民和房屋来自登录会话或智能体上下文，这里再核对一次绑定关系：
     居民不存在、没绑定、或现在绑的不是这套房，都按 403 拒绝。
     """
     resident = db.get(Resident, resident_id)
@@ -125,7 +127,7 @@ def create_resident_ticket(
         urgency=urgency,
         title=title,
         description=description.strip(),
-        source="ai",
+        source=source,
         actor=resident.name,
     )
     ticket_photos.attach(db, ticket.events[0], photos, resident_svc.uploader_of(resident))

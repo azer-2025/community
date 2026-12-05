@@ -1,22 +1,14 @@
-import {
-  BadgeCheck,
-  ChevronRight,
-  Handshake,
-  LayoutGrid,
-  MessageCircle,
-  Phone,
-  Settings,
-  User,
-  Users,
-} from 'lucide-react';
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { BadgeCheck, ChevronRight, Handshake, LayoutGrid, Plus, Settings, User, Users } from 'lucide-react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
-import { Emoji, ErrorState } from '../components';
+import { Button, Emoji, ErrorState } from '../components';
 import { getInbox } from '../services/inbox/api';
-import { type DemoTicket, type DemoTickets, demoApi, LIFE_ACTIVE } from './api';
+import { demoApi, LIFE_ACTIVE } from './api';
 import { useHome } from './DemoApp';
 import { LargeTitle, SubPage } from './Layout';
+import { RepairForm, RepairProgress } from './Repair';
+import { listRepairs, REPAIR_PAGE_SIZE, type RepairList, type RepairSummary } from './repair-api';
 import { BUTLER_HEAD, initial, menuShows, shortTime, TONE, useToast, visibleGroups, WORK_ASSISTANT } from './ui';
 
 /** 工单页多久刷新一次：后台派单、改状态后手机上几秒内跟上 */
@@ -277,104 +269,151 @@ function stepOf(status: string): number {
 }
 const OPEN = ['pending', 'assigned', 'processing', 'accepting'];
 
-function progressText(t: DemoTicket): string {
+function progressText(t: RepairSummary): string {
   if (t.status === 'pending') return `物业正在安排师傅，${shortTime(t.due_at)} 前处理`;
-  if (t.status === 'assigned') return `${t.worker || '师傅'}已接单，${shortTime(t.due_at)} 前处理`;
+  if (t.status === 'assigned') return `已派给${t.worker || '维修师傅'}，${shortTime(t.due_at)} 前处理`;
   if (t.status === 'processing') return `${t.worker || '师傅'}正在处理`;
-  if (t.status === 'accepting') return `${t.worker || '师傅'}已完工，等你确认`;
+  if (t.status === 'accepting') return `${t.worker || '师傅'}已完工，等待验收`;
   if (t.status === 'done') return `${shortTime(t.finished_at)} 完工${t.worker ? ` · ${t.worker}` : ''}`;
   return '已关闭';
 }
 
 export function Tickets({ back }: { back: () => void }) {
-  const [data, setData] = useState<DemoTickets | null>(null);
+  const [data, setData] = useState<RepairList | null>(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<'open' | 'done'>('open');
-  const nav = useNavigate();
-  const toast = useToast();
+  const [page, setPage] = useState(1);
+  const [view, setView] = useState<{ kind: 'list' } | { kind: 'form' } | { kind: 'detail'; no: string }>({
+    kind: 'list',
+  });
+  const [retry, setRetry] = useState(0);
   const { reload } = useHome();
 
-  const load = useCallback(() => {
-    demoApi.tickets().then(
-      (d) => {
-        setData(d);
-        setError('');
-      },
-      (e: unknown) => setError(e instanceof ApiError ? e.message : String(e)),
-    );
-  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: retry restarts the polling request after a failure
   useEffect(() => {
+    if (view.kind !== 'list') return;
+    let active = true;
+    let pending = false;
+    const load = async () => {
+      if (pending) return;
+      pending = true;
+      try {
+        const result = await listRepairs(tab, page);
+        if (!active) return;
+        setData(result);
+        setError('');
+      } catch (e) {
+        if (active) setError(e instanceof ApiError ? e.message : String(e));
+      } finally {
+        pending = false;
+      }
+    };
     load();
     const timer = window.setInterval(load, POLL_MS);
     return () => {
+      active = false;
       window.clearInterval(timer);
-      reload();
     };
-  }, [load, reload]);
+  }, [page, tab, view.kind, retry]);
 
-  const items = (data?.items ?? []).filter((t) => (tab === 'open') === OPEN.includes(t.status));
-  const openCount = (data?.items ?? []).filter((t) => OPEN.includes(t.status)).length;
+  const showList = () => setView({ kind: 'list' });
+  const switchList = (group: 'open' | 'done', nextPage = 1) => {
+    if (tab === group && page === nextPage) return;
+    setError('');
+    setData(null);
+    setPage(nextPage);
+    setTab(group);
+  };
+  if (view.kind === 'form') {
+    return (
+      <RepairForm
+        back={showList}
+        onSubmitted={(no) => {
+          switchList('open');
+          setView({ kind: 'detail', no });
+          reload();
+        }}
+      />
+    );
+  }
+  if (view.kind === 'detail') return <RepairProgress back={showList} no={view.no} />;
+  const items = data?.items ?? [];
   return (
-    <SubPage title="我的工单" back={back}>
+    <SubPage title="我的报修" back={back}>
       <div className="dm-seg">
-        <button className={tab === 'open' ? 'on' : ''} onClick={() => setTab('open')}>
-          进行中 {openCount || ''}
+        <button
+          type="button"
+          className={tab === 'open' ? 'on' : ''}
+          aria-pressed={tab === 'open'}
+          onClick={() => switchList('open')}
+        >
+          进行中
         </button>
-        <button className={tab === 'done' ? 'on' : ''} onClick={() => setTab('done')}>
+        <button
+          type="button"
+          className={tab === 'done' ? 'on' : ''}
+          aria-pressed={tab === 'done'}
+          onClick={() => switchList('done')}
+        >
           已完成
         </button>
       </div>
-      {error && <div className="dm-banner">刷新失败：{error}</div>}
       <div className="dm-tkl">
+        <Button block onClick={() => setView({ kind: 'form' })}>
+          <Plus size={18} /> 提交报修
+        </Button>
+        {error && <ErrorState message={error} onRetry={() => setRetry((n) => n + 1)} />}
         {!data && !error && <TicketSkeleton />}
         {data && items.length === 0 && (
-          <div className="dm-empty">{tab === 'open' ? '没有进行中的工单，回首页拍照就能报修' : '还没有完成的工单'}</div>
+          <div className="dm-empty">{tab === 'open' ? '没有进行中的报修' : '还没有结束的报修'}</div>
         )}
         {items.map((t, i) => {
           const step = stepOf(t.status);
           const big = tab === 'open' && i === 0;
           return (
-            <div key={t.id} className={`dm-tk${big ? ' big' : ''}`}>
+            <div key={t.no} className={`dm-tk${big ? ' big' : ''}`}>
               <div className="dm-tk-h">
-                <span className={`dm-st ${OPEN.includes(t.status) ? 'o' : 'g'}`}>
-                  {data?.status_labels[t.status] ?? t.status}
-                </span>
-                <span className="dm-mute">
-                  {t.no}
-                  {t.urgency !== 'normal' && ` · ${t.urgency === 'critical' ? '特急' : '紧急'}`}
-                </span>
+                <span className={`dm-st ${OPEN.includes(t.status) ? 'o' : 'g'}`}>{t.status_name}</span>
+                <span className="dm-mute">{t.no}</span>
               </div>
               <b>{t.title}</b>
               <small>{progressText(t)}</small>
               {big && (
-                <>
-                  <div className="dm-tl">
-                    {STEPS.map((s, k) => (
-                      <span key={s} className={`dm-tl-s${k <= step ? ' d' : ''}${k === step ? ' cur' : ''}`}>
-                        {k > 0 && <i className="dm-tl-ln" />}
-                        <i className="dm-tl-dot" />
-                        {s}
-                      </span>
-                    ))}
-                  </div>
-                  <div className="dm-two">
-                    <button
-                      className="dm-btn dm-btn-l"
-                      onClick={() => toast(t.worker ? `演示版：拨打${t.worker}的电话` : '还没派师傅')}
-                    >
-                      <Phone size={15} />
-                      联系师傅
-                    </button>
-                    <button className="dm-btn dm-btn-l" onClick={() => nav('/demo/')}>
-                      <MessageCircle size={15} />
-                      问管家
-                    </button>
-                  </div>
-                </>
+                <div className="dm-tl">
+                  {STEPS.map((s, k) => (
+                    <span key={s} className={`dm-tl-s${k <= step ? ' d' : ''}${k === step ? ' cur' : ''}`}>
+                      {k > 0 && <i className="dm-tl-ln" />}
+                      <i className="dm-tl-dot" />
+                      {s}
+                    </span>
+                  ))}
+                </div>
               )}
+              <Button
+                className="dm-repair-link"
+                kind="ghost"
+                block
+                onClick={() => setView({ kind: 'detail', no: t.no })}
+              >
+                查看进度
+              </Button>
             </div>
           );
         })}
+        {tab === 'done' && (page > 1 || (data?.total ?? 0) > REPAIR_PAGE_SIZE) && (
+          <div className="dm-two">
+            <Button kind="ghost" disabled={page === 1} onClick={() => switchList('done', page - 1)}>
+              上一页
+            </Button>
+            <Button
+              kind="ghost"
+              disabled={!data || page * REPAIR_PAGE_SIZE >= data.total}
+              onClick={() => switchList('done', page + 1)}
+            >
+              下一页
+            </Button>
+          </div>
+        )}
       </div>
     </SubPage>
   );
