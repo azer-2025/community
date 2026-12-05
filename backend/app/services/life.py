@@ -148,17 +148,18 @@ def apply(db: Session, op: OperatorClient, lo: LifeOrder, data: dict) -> dict:
     due = fen(info.get("refund_due", 0))
     if due > lo.refunded_fen:
         pay = payments.by_no(db, lo.pay_no)
-        payments.refund(db, pay, due - lo.refunded_fen, info.get("refund_note") or "生活服务取消", by="system:life")
-        lo.refunded_fen = due
-        title, body = REFUND_NOTICE
-        notify.send(
-            db,
-            biz="life",
-            title=title,
-            body=body.format(service=lo.service, yuan=f"{due / 100:g}"),
-            link=f"/s/life/orders/{lo.no}",
-            resident=resident,
-        )
+        refund = payments.refund_to(db, pay, due, info.get("refund_note") or "生活服务取消", by="system:life")
+        lo.refunded_fen = min(due, pay.refunded_fen)
+        if refund is not None:
+            title, body = REFUND_NOTICE
+            notify.send(
+                db,
+                biz="life",
+                title=title,
+                body=body.format(service=lo.service, yuan=f"{lo.refunded_fen / 100:g}"),
+                link=f"/s/life/orders/{lo.no}",
+                resident=resident,
+            )
     if lo.refunded_fen > fen(info.get("refunded", 0)):
         data = op.call(
             "POST", f"/orders/{lo.no}/refunded", json={"resident_id": lo.resident_id, "amount": lo.refunded_fen / 100}

@@ -24,9 +24,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..config import DEV_MODE, PAYMENT_CHANNEL, SECRET_KEY
+from ..models.houses import Resident
 from ..models.payments import PayOrder, PayRefund, PayTxn
 from ..rules.payments import BIZ, CHANNELS, PAY_WITHIN
 from ..timeutil import cn_today, utcnow
+from . import household, ledger
 
 
 class BadNotice(ValueError):
@@ -131,6 +133,8 @@ def create(db: Session, *, biz: str, biz_id: int, subject: str, amount_fen: int,
     if amount_fen <= 0:
         raise ValueError("金额要大于 0 分")
     channel_of(PAYMENT_CHANNEL)  # 渠道没开通就别建单
+    # 缴费单本身已固定房屋和住户组，继续由缴费回调入账。
+    payer = db.get(Resident, resident_id) if biz != "bills" else None
     now = utcnow()
     order = PayOrder(
         no=_new_no("P"),
@@ -140,6 +144,8 @@ def create(db: Session, *, biz: str, biz_id: int, subject: str, amount_fen: int,
         amount_fen=amount_fen,
         channel=PAYMENT_CHANNEL,
         resident_id=resident_id,
+        ledger_house_id=payer.house_id if payer else None,
+        ledger_house_group=household.group_of(payer) if payer else None,
         created_at=now,
         expires_at=now + PAY_WITHIN,
     )
@@ -231,6 +237,8 @@ def notify(db: Session, channel: str, body: bytes, headers: dict[str, str]) -> P
             return order
         raise
     db.refresh(order)
+    ledger.record_purchase(db, order)
+    db.flush()
     handler = _on_paid.get(order.biz)
     if handler:
         handler(db, order)
@@ -255,6 +263,24 @@ def mock_pay(db: Session, order: PayOrder) -> PayOrder:
 
 def refund(db: Session, order: PayOrder, amount_fen: int, reason: str, by: str) -> PayRefund:
     """原路退款，支持部分退款；退款合计不超过实付金额。"""
+    _lock_refund(db, order)
+    return _refund_locked(db, order, amount_fen, reason, by)
+
+
+def refund_to(db: Session, order: PayOrder, total_fen: int, reason: str, by: str) -> PayRefund | None:
+    """补退到业务确认的累计金额，重试时仅处理剩余差额。"""
+    _lock_refund(db, order)
+    remaining = total_fen - order.refunded_fen
+    return _refund_locked(db, order, remaining, reason, by) if remaining > 0 else None
+
+
+def _lock_refund(db: Session, order: PayOrder) -> None:
+    # 先锁定支付单，再按数据库里最新的累计金额计算差额。
+    db.execute(update(PayOrder).where(PayOrder.id == order.id).values(refunded_fen=PayOrder.refunded_fen))
+    db.refresh(order)
+
+
+def _refund_locked(db: Session, order: PayOrder, amount_fen: int, reason: str, by: str) -> PayRefund:
     if order.status not in ("paid", "refunded"):
         raise HTTPException(409, "这张单没付款，不能退")
     left = order.amount_fen - order.refunded_fen

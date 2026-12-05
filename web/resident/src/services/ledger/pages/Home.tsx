@@ -270,7 +270,7 @@ function Entries({ list }: { list: Entry[] }) {
       <Empty>
         这个月还没有记账
         <br />
-        手动记一笔，或拍小票识别。线上缴费成功后会自动记账。
+        手动记一笔，或拍小票识别。社区里的线上消费成功后会自动记账。
       </Empty>
     );
   const days: [string, Entry[]][] = [];

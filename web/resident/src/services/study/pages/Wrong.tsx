@@ -1,7 +1,8 @@
 import { CheckCircle2, ChevronRight, Lightbulb } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { Empty, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import EssayCorrections from '../../essay/Corrections';
 import { getChildren, wrongBook } from '../api';
 
 /** 家长选择自己的孩子后，查看该孩子的错题与学习记录。 */
@@ -25,7 +26,7 @@ export function ParentWrong() {
         ) : (
           <div className="st-list">
             {data.children.map((child) => (
-              <Link key={child.id} to={`/s/study/child/${child.id}`} className="r-card st-row">
+              <Link key={child.id} to={`/s/study/wrong/${child.id}`} className="r-card st-row">
                 <span className="st-row-text">
                   <strong>{child.nickname}</strong>
                   <small>查看错题与学习记录</small>
@@ -40,20 +41,38 @@ export function ParentWrong() {
   );
 }
 
+export function ParentWrongChild() {
+  const id = Number(useParams().id);
+  return (
+    <div className="r-page">
+      <NavBar title="错题回顾" />
+      <div className="r-scroll st-pad">
+        <EssayCorrections key={id} childId={id} />
+        <h3 className="r-sec-title">讲题记录</h3>
+        <Link to={`/s/study/child/${id}`} className="r-btn ghost block">
+          查看孩子的讲题和错题
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 /** 错题本（B4-42）：问过的题按知识点归类，没讲完的在前；点进去接着讲，或者去讲讲这个知识点。 */
 export default function Wrong() {
   const [book, reload, error] = useLoad(wrongBook);
   const [open, setOpen] = useState<string | null>(null);
   return (
     <div className="r-page">
-      <NavBar title="错题本" />
+      <NavBar title="错题回顾" />
       <div className="r-scroll st-pad">
+        <EssayCorrections />
+        <h3 className="r-sec-title">讲题错题</h3>
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !book ? (
           <WrongSkeleton />
         ) : book.length === 0 ? (
-          <Empty>还没有错题。拍一道不会的题，讲完就会收进来。</Empty>
+          <Empty>还没有讲题记录。拍一道不会的题，讲完就会收进来。</Empty>
         ) : (
           book.map((g, i) => {
             const shown = open === g.knowledge || (open === null && i === 0);

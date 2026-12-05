@@ -80,9 +80,10 @@
 | 上传 | `POST /api/resident/uploads/{file_id}/complete` | 浏览器传完后确认：中台核对大小和真实类型，压成大图和缩略图，返回只有本人能看的临时链接 | A | A3-20、A3-21 | 已有 |
 | 对话 | `POST /api/resident/chat` | 和家庭管家对话：流式返回（SSE），带居民身份调智能体 | B | B3-12 | 待做 |
 | 对话 | `GET /api/resident/chat/messages` | 对话历史，按时间倒序分页 | B | B3-13 | 待做 |
-| 工单 | `POST /api/resident/tickets` | 表单报修：分类、描述、照片，紧急度由系统判断 | A | A5-08 | 待做 |
-| 工单 | `GET /api/resident/tickets` | 我的工单：只返回本户，进行中的全给，已结束的分页 | B | B3-23 | 待做 |
-| 工单 | `GET /api/resident/tickets/{no}` | 工单详情：状态、截止时间、师傅、照片、处理记录 | B | B3-24 | 待做 |
+| 工单 | `GET /api/resident/tickets/meta` | 当前绑定房屋、报修分类、紧急程度和照片张数上限 | A | A5-08 | 已有 |
+| 工单 | `POST /api/resident/tickets` | 表单报修，地点写在问题描述里，可选照片 | A | A5-08 | 已有 |
+| 工单 | `GET /api/resident/tickets` | 我的报修，只返回当前住户组的工单，已结束的工单分页 | B | B3-23 | 已有 |
+| 工单 | `GET /api/resident/tickets/{no}` | 工单详情，含状态、截止时间、师傅、照片和处理记录 | B | B3-24 | 已有 |
 | 工单 | `POST /api/resident/tickets/{no}/urge` | 催一下：提醒师傅和主管，限频 | B | B4-08、B4-10 | 待做 |
 | 工单 | `POST /api/resident/tickets/{no}/cancel` | 取消报修：要选原因，写进处理记录 | B | 待定 | 待做 |
 | 工单 | `POST /api/resident/tickets/{no}/accept` | 验收：确认修好了，或者说还没修好退回处理 | B | 待定 | 待做 |
@@ -139,8 +140,9 @@
 | AI 成长伙伴 | `/api/study` | B | `backend/app/routers/study.py` |
 | 周边好店 | `/api/resident/shops` | B | `backend/app/routers/shops.py` |
 | 居民首页、绑定房屋、照片上传 | `/api/resident` | A | `backend/app/routers/resident.py` |
+| 居民报修（当前住户组工单、住户组权限、请求幂等） | `/api/resident/tickets` | A | `backend/app/routers/resident_tickets.py` |
 | 附近商圈 | `/api/nearby` | A | `backend/app/routers/nearby.py` |
-| 生活记账（D-131，事项使用 `merchant`，新版可省略 `category`，旧导入接口返回 410。自动缴费条目带 `payment`，含原缴费单 ID、实付、已退款和净支出，金额用分。自动条目不可手动修改或删除） | `/api/ledger` | A | `backend/app/routers/ledger.py` |
+| 生活记账（D-131，事项使用 `merchant`，新版可省略 `category`，旧导入接口返回 410。自动条目的 `payment` 带实付、已退款和净支出，金额用分。缴费保留 `bill_payment_id`，其他消费包含 `biz`、`biz_name`、`biz_id` 和 `pay_no`。详情接口按权限返回 `order_path`） | `/api/ledger` | A | `backend/app/routers/ledger.py` |
 | 智能菜谱（D-131，自建菜谱使用 `/api/recipes/mine` 列表、创建、详情、修改和删除，详情包含整道菜和每份营养估算） | `/api/recipes` | A | `backend/app/routers/recipes.py` |
 | 宠物管家（D-131） | `/api/pets` | A | `backend/app/routers/pets.py` |
 | 邻里闲置 | `/api/swap` | A | `backend/app/routers/swap.py` |
@@ -163,7 +165,7 @@
 | 心理陪伴（D-134） | `/api/mind` | A | `backend/app/routers/mind.py` |
 | 法律咨询（D-134） | `/api/legal` | A | `backend/app/routers/legal.py` |
 | 口语陪练（D-135，儿童令牌） | `/api/speaking` | A | `backend/app/routers/speaking.py` |
-| 作文批改（D-135，儿童令牌） | `/api/essay` | A | `backend/app/routers/essay.py` |
+| 作文批改（D-135，孩子提交、收藏错题和标记复习，已登记家长可查看） | `/api/essay` | A | `backend/app/routers/essay.py` |
 | 绘本伴读（D-135，儿童令牌） | `/api/picturebook` | A | `backend/app/routers/picturebook.py` |
 | 学情周报（D-135） | `/api/weekly` | A | `backend/app/routers/weekly.py` |
 | 社区治理（D-147，工作人员处理报事的 `/api/gov/staff/...` 用后台账号令牌） | `/api/gov` | A | `backend/app/routers/gov.py` |
@@ -755,13 +757,53 @@
 
 - 请求是查询参数；`next` 是下一页的 `before`，没有更多是 null。
 
+### `GET /api/resident/tickets/meta`
+
+成功 `200`：
+
+```json
+{
+  "address": "3 栋 2 单元 0502",
+  "categories": [
+    "水电",
+    "管道漏水",
+    "门窗门锁",
+    "电梯",
+    "燃气",
+    "公共设施",
+    "其他"
+  ],
+  "urgencies": {
+    "normal": "一般",
+    "urgent": "紧急",
+    "critical": "特急"
+  },
+  "default_urgency": "urgent",
+  "max_photos": 6
+}
+```
+
+失败 `401 unauthorized`：
+
+```json
+{
+  "code": "unauthorized",
+  "message": "登录已失效，请重新打开",
+  "detail": "登录已失效，请重新打开"
+}
+```
+
+- 房屋取当前居民会话绑定的房屋，分类、紧急程度和照片上限由服务端下发。
+
 ### `POST /api/resident/tickets`
 
 请求：
 
 ```json
 {
-  "category": "water",
+  "category": "管道漏水",
+  "urgency": "urgent",
+  "title": "厨房水槽漏水",
   "description": "厨房水槽下面漏水",
   "photo_ids": [
     5521
@@ -776,31 +818,42 @@
 {
   "no": "BX20261120001",
   "title": "厨房水槽下面漏水",
-  "category": "water",
-  "category_name": "水电",
+  "category": "管道漏水",
   "urgency": "urgent",
   "urgency_name": "紧急",
-  "status": "assigned",
-  "status_name": "已派单",
-  "worker": "李师傅",
+  "status": "pending",
+  "status_name": "待派单",
+  "worker": "",
   "due_at": "2026-11-20T13:30:00+08:00",
   "overdue": false,
-  "rated": false,
-  "created_at": "2026-11-20T09:30:00+08:00"
+  "finished_at": null,
+  "created_at": "2026-11-20T11:30:00+08:00",
+  "address": "3 栋 2 单元 0502",
+  "description": "厨房水槽下面漏水",
+  "events": [
+    {
+      "at": "2026-11-20T11:30:00+08:00",
+      "actor": "报修居民",
+      "action": "建单",
+      "note": "紧急 · 管道漏水",
+      "photos": []
+    }
+  ]
 }
 ```
 
-失败 `400 invalid_argument`：
+失败 `401 unauthorized`：
 
 ```json
 {
-  "code": "invalid_argument",
-  "message": "没有这个报修分类",
-  "detail": "没有这个报修分类"
+  "code": "unauthorized",
+  "message": "登录已失效，请重新打开",
+  "detail": "登录已失效，请重新打开"
 }
 ```
 
-- 带幂等键防连点重复建单：同一个 `idempotency_key` 返回同一张工单。
+- 分类、紧急程度及照片上限由 `GET /api/resident/tickets/meta` 返回。报修房屋由会话中的当前绑定取得。
+- 同一居民在当前房屋用相同的 `idempotency_key` 重试会返回同一张工单。
 
 ### `GET /api/resident/tickets`
 
@@ -822,8 +875,7 @@
     {
       "no": "BX20261120001",
       "title": "厨房水槽下面漏水",
-      "category": "water",
-      "category_name": "水电",
+      "category": "管道漏水",
       "urgency": "urgent",
       "urgency_name": "紧急",
       "status": "done",
@@ -831,8 +883,8 @@
       "worker": "李师傅",
       "due_at": "2026-11-20T13:30:00+08:00",
       "overdue": false,
-      "rated": false,
-      "created_at": "2026-11-20T09:30:00+08:00"
+      "created_at": "2026-11-20T09:30:00+08:00",
+      "finished_at": "2026-11-20T11:30:00+08:00"
     }
   ],
   "total": 12
@@ -859,8 +911,7 @@
 {
   "no": "BX20261120001",
   "title": "厨房水槽下面漏水",
-  "category": "water",
-  "category_name": "水电",
+  "category": "管道漏水",
   "urgency": "urgent",
   "urgency_name": "紧急",
   "status": "assigned",
@@ -868,40 +919,33 @@
   "worker": "李师傅",
   "due_at": "2026-11-20T13:30:00+08:00",
   "overdue": false,
-  "rated": false,
+  "finished_at": null,
   "created_at": "2026-11-20T09:30:00+08:00",
   "address": "3 栋 2 单元 0502",
-  "photos": [
-    {
-      "id": 5521,
-      "thumb": "https://…",
-      "url": "https://…",
-      "width": 3024,
-      "height": 4032
-    }
-  ],
+  "description": "厨房水槽下面漏水",
   "events": [
     {
       "at": "2026-11-20T09:30:00+08:00",
-      "who": "系统",
+      "actor": "物业主管",
       "action": "派单",
-      "note": "派给李师傅"
+      "note": "派给李师傅",
+      "photos": []
     }
   ]
 }
 ```
 
-失败 `404 not_found`：
+失败 `401 unauthorized`：
 
 ```json
 {
-  "code": "not_found",
-  "message": "没有这张工单",
-  "detail": "没有这张工单"
+  "code": "unauthorized",
+  "message": "登录已失效，请重新打开",
+  "detail": "登录已失效，请重新打开"
 }
 ```
 
-- 别户的工单和不存在一样返回 404。
+- 跨房屋或同房不同住户组的工单均返回 404。照片链接随对应处理记录返回。
 
 ### `POST /api/resident/tickets/{no}/urge`
 

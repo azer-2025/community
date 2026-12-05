@@ -14,6 +14,18 @@ export interface Meta {
   limits: { amount_max_fen: number; merchant: number; note: number; advice_min: number };
 }
 
+interface PaymentAmounts {
+  paid_fen: number;
+  refunded_fen: number;
+  net_fen: number;
+}
+
+type LedgerPayment = PaymentAmounts &
+  (
+    | { bill_payment_id: number }
+    | { biz: string; biz_name: string; biz_id: number; pay_no: string; order_path: string | null }
+  );
+
 export interface Entry {
   id: number;
   kind: Kind;
@@ -23,7 +35,7 @@ export interface Entry {
   spent_on: string;
   source: 'manual' | 'receipt' | 'import' | 'payment';
   source_name: string;
-  payment?: { bill_payment_id: number; paid_fen: number; refunded_fen: number; net_fen: number } | null;
+  payment?: LedgerPayment | null;
   /** 谁记的（同户成员的名字） */
   by: string;
 }

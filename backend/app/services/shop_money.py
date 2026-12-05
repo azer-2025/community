@@ -134,13 +134,10 @@ def refund_order(db: Session, order: ShopOrder, reason: str, by: str) -> int:
     pay = payments.by_no(db, order.pay_no)
     if pay is None or pay.status not in ("paid", "refunded"):
         return 0
-    left = pay.amount_fen - pay.refunded_fen
-    if left <= 0:
-        return 0
-    payments.refund(db, pay, left, (reason or "订单取消")[:100], by)
-    order.refunded_fen += left
+    refund = payments.refund_to(db, pay, pay.amount_fen, reason or "订单取消", by)
+    order.refunded_fen = pay.refunded_fen
     order.pay_status = "refunded"
-    return left
+    return refund.amount_fen if refund is not None else 0
 
 
 # ---- 对账 ----

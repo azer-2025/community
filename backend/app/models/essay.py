@@ -6,7 +6,7 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, backref, mapped_column, relationship
 
 from ..db import Base
@@ -35,3 +35,21 @@ class EssayReview(Base):
     child: Mapped[ChildProfile] = relationship(
         backref=backref("essay_reviews", cascade="all, delete-orphan", passive_deletes=True)
     )
+    corrections: Mapped[list["EssayCorrection"]] = relationship(back_populates="review", cascade="all, delete-orphan")
+
+
+class EssayCorrection(Base):
+    """孩子收藏的批改条目，保留当时看到的原文、建议和讲解。"""
+
+    __tablename__ = "essay_correction"
+    __table_args__ = (UniqueConstraint("review_id", "typo_index", name="uq_essay_correction_review_typo"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    review_id: Mapped[int] = mapped_column(ForeignKey("essay_review.id", ondelete="CASCADE"))
+    typo_index: Mapped[int] = mapped_column(Integer)
+    kind: Mapped[str] = mapped_column(String(8))
+    wrong: Mapped[str] = mapped_column(String(100))
+    right: Mapped[str] = mapped_column(String(100))
+    why: Mapped[str] = mapped_column(String(100))
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    review: Mapped[EssayReview] = relationship(back_populates="corrections")

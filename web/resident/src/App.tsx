@@ -1,9 +1,10 @@
-import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { useResidentToken } from './api/client';
+import { lazy, Suspense, useEffect } from 'react';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { onUnauthorized, useResidentToken } from './api/client';
 import { ToastHost } from './components';
 import DemoSkeleton from './demo/Skeleton';
 import { SERVICES } from './services';
+import { LOGIN_PATH } from './services/bind/flow';
 import { DrawerProvider } from './shell/drawer/Drawer';
 import ServiceHost from './shell/ServiceHost';
 import { NotForKids, SessionProvider, useSession } from './shell/session';
@@ -37,6 +38,17 @@ function Landing() {
 function AppRoutes() {
   const residentToken = useResidentToken();
   const { kids } = useSession();
+  const navigate = useNavigate();
+  const location = useLocation();
+  useEffect(
+    () =>
+      onUnauthorized(() => {
+        if (location.pathname.startsWith(LOGIN_PATH)) return;
+        const next = `${location.pathname}${location.search}`;
+        navigate(`${LOGIN_PATH}?next=${encodeURIComponent(next)}`, { replace: true });
+      }),
+    [location.pathname, location.search, navigate],
+  );
   return (
     <Routes key={`${residentToken}:${kids ? 'kids' : 'adult'}`}>
       <Route index element={<Landing />} />

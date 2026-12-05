@@ -49,6 +49,9 @@ export default function Detail() {
   const [e, reload, error] = useLoad(() => getEntry(id), [id]);
   const [busy, setBusy] = useState(false);
   const amount = e ? netAmount(e) : 0;
+  const payment = e?.payment;
+  const bill = payment && 'bill_payment_id' in payment ? payment : null;
+  const purchase = payment && 'order_path' in payment ? payment : null;
   const remove = () => {
     if (!window.confirm('删掉这一笔？同户的家人也会看不到。')) return;
     setBusy(true);
@@ -91,35 +94,51 @@ export default function Detail() {
                 <dd>{e.source_name}</dd>
                 <dt>{e.payment ? '付款人' : '谁记的'}</dt>
                 <dd>{e.by || '家人'}</dd>
-                {e.payment && (
+                {purchase && (
+                  <>
+                    <dt>消费来源</dt>
+                    <dd>{purchase.biz_name}</dd>
+                    <dt>支付单号</dt>
+                    <dd>{purchase.pay_no}</dd>
+                  </>
+                )}
+                {payment && (
                   <>
                     <dt>原付款</dt>
-                    <dd>¥{yuan(e.payment.paid_fen)}</dd>
+                    <dd>¥{yuan(payment.paid_fen)}</dd>
                     <dt>已退款</dt>
-                    <dd>¥{yuan(e.payment.refunded_fen)}</dd>
+                    <dd>¥{yuan(payment.refunded_fen)}</dd>
                     <dt>净支出</dt>
-                    <dd>¥{yuan(e.payment.net_fen)}</dd>
+                    <dd>¥{yuan(payment.net_fen)}</dd>
                   </>
                 )}
               </dl>
             </div>
           </div>
-          <div className="lg-actions">
-            {e.payment ? (
-              <Link className="r-btn primary block" to={`/s/bills/receipts/${e.payment.bill_payment_id}`}>
+          {bill && (
+            <div className="lg-actions">
+              <Link className="r-btn primary block" to={`/s/bills/receipts/${bill.bill_payment_id}`}>
                 查看原缴费记录
               </Link>
-            ) : (
-              <>
-                <Button kind="ghost" loading={busy} onClick={remove}>
-                  删除
-                </Button>
-                <Button disabled={busy} onClick={() => navigate(`${BASE}/entry/${id}/edit`)}>
-                  修改
-                </Button>
-              </>
-            )}
-          </div>
+            </div>
+          )}
+          {purchase?.order_path && (
+            <div className="lg-actions">
+              <Link className="r-btn primary block" to={purchase.order_path}>
+                查看原订单
+              </Link>
+            </div>
+          )}
+          {!payment && (
+            <div className="lg-actions">
+              <Button kind="ghost" loading={busy} onClick={remove}>
+                删除
+              </Button>
+              <Button disabled={busy} onClick={() => navigate(`${BASE}/entry/${id}/edit`)}>
+                修改
+              </Button>
+            </div>
+          )}
         </>
       )}
     </div>

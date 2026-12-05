@@ -4,23 +4,37 @@ from ..models.houses import Resident
 from ..models.ledger import LedgerAdvice, LedgerEntry, LedgerReceipt
 from ..rules import ledger as rules
 from ..rules.ai_label import LABEL_TEXT
+from ..rules.payments import BIZ
 from ..timeutil import iso
 
 
-def entry_out(e: LedgerEntry, names: dict[int, str]) -> dict:
+def payment_out(e: LedgerEntry, order_path: str | None) -> dict | None:
     order = e.pay_order
+    if order is None:
+        return None
+    out = {
+        "paid_fen": e.amount_fen,
+        "refunded_fen": e.refunded_fen,
+        "net_fen": e.net_amount_fen,
+    }
+    if order.biz == "bills":
+        return {**out, "bill_payment_id": order.biz_id}
+    return {
+        **out,
+        "biz": order.biz,
+        "biz_name": BIZ[order.biz],
+        "biz_id": order.biz_id,
+        "pay_no": order.no,
+        "order_path": order_path,
+    }
+
+
+def entry_out(e: LedgerEntry, names: dict[int, str], *, order_path: str | None = None) -> dict:
     return {
         "id": e.id,
         "kind": e.kind,
         "amount_fen": e.amount_fen,
-        "payment": {
-            "bill_payment_id": order.biz_id,
-            "paid_fen": e.amount_fen,
-            "refunded_fen": e.refunded_fen,
-            "net_fen": e.net_amount_fen,
-        }
-        if order
-        else None,
+        "payment": payment_out(e, order_path),
         "category": e.category,
         "category_name": rules.CATEGORIES.get(e.category, e.category),
         "merchant": e.merchant,

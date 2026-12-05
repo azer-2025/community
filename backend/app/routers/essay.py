@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 
 import httpx
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -33,7 +33,7 @@ from ..rules.kids_learning import (
     ESSAY_TITLE_MAX,
     TOO_SHORT_TEXT,
 )
-from ..serial.essay import review_out
+from ..serial.essay import correction_out, review_out
 from ..services import essay, study
 from ..services.storage import finish_upload, start_upload
 from ..storage import client as storage
@@ -207,6 +207,37 @@ def retry(
     return review_out(r, full=True)
 
 
+@router.put("/kids/essays/{review_id}/corrections/{index}")
+def save_correction(
+    review_id: int, index: int, session: KidsSession = Depends(study.current_kids), db: Session = Depends(get_db)
+):
+    """收藏一条已完成的作文批改，同一条重复请求返回原记录。"""
+    return correction_out(essay.save_correction(db, _mine(db, session, review_id), index))
+
+
+@router.put("/kids/corrections/{correction_id}/reviewed")
+def review_correction(
+    correction_id: int, session: KidsSession = Depends(study.current_kids), db: Session = Depends(get_db)
+):
+    return correction_out(essay.review_correction(db, session.child_id, correction_id))
+
+
+def _correction_page(response: Response, db: Session, child_id: int, before: int | None) -> dict:
+    response.headers["Cache-Control"] = "private, no-store"
+    rows, cursor = essay.corrections_page(db, child_id, before)
+    return {"items": [correction_out(row) for row in rows], "next": cursor}
+
+
+@router.get("/kids/corrections")
+def kids_corrections(
+    response: Response,
+    before: int | None = Query(None, ge=1),
+    session: KidsSession = Depends(study.current_kids),
+    db: Session = Depends(get_db),
+):
+    return _correction_page(response, db, session.child_id, before)
+
+
 # ---- 家长（居民令牌） ----
 
 
@@ -229,3 +260,15 @@ def parent_essay(
     if not r or r.child_id != child.id:
         raise HTTPException(404, "没有这篇作文")
     return review_out(r, full=True)
+
+
+@router.get("/children/{child_id}/corrections")
+def parent_corrections(
+    child_id: int,
+    response: Response,
+    before: int | None = Query(None, ge=1),
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
+):
+    child = study.child_of(db, me, child_id)
+    return _correction_page(response, db, child.id, before)
