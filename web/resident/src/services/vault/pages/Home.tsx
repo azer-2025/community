@@ -1,18 +1,19 @@
-import {
-  Archive,
-  ArrowRight,
-  ClipboardCheck,
-  FileLock2,
-  HeartPulse,
-  LockKeyhole,
-  Scale,
-  ScrollText,
-  ShieldAlert,
-} from 'lucide-react';
+import { FileLock2, LockKeyhole, ShieldAlert } from 'lucide-react';
 import { useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { tokenStore } from '../../../api/client';
-import { Empty, ErrorState, extractPilotInfo, NavBar, Pill, PilotNotice, Sk, Skeleton } from '../../../components';
+import {
+  ApGroup,
+  ApRow,
+  Empty,
+  ErrorState,
+  extractPilotInfo,
+  NavBar,
+  Pill,
+  PilotNotice,
+  Sk,
+  Skeleton,
+} from '../../../components';
 import { formatVaultTime, getVaultCapsule, useVaultLoad, VAULT_BASE, VAULT_LOGIN_PATH } from '../api';
 
 function VaultHomeSkeleton() {
@@ -23,11 +24,11 @@ function VaultHomeSkeleton() {
         <Sk w="92%" h={18} r={6} />
         <Sk w="74%" h={18} r={6} />
       </div>
-      {[0, 1, 2].map((i) => (
+      {[0, 1].map((i) => (
         <div key={i} className="vault-card vault-sk-stack">
           <Sk w="48%" h={24} r={8} />
           <Sk w="86%" h={17} r={6} />
-          <Sk w="100%" h={46} r={12} />
+          <Sk w="100%" h={48} r={24} />
         </div>
       ))}
     </Skeleton>
@@ -35,6 +36,7 @@ function VaultHomeSkeleton() {
 }
 
 function VaultOverview() {
+  const navigate = useNavigate();
   const load = useCallback((signal: AbortSignal) => getVaultCapsule(undefined, signal), []);
   const { data, error, errorObj, reload } = useVaultLoad(load);
   const pilot = extractPilotInfo(errorObj, data);
@@ -50,12 +52,12 @@ function VaultOverview() {
       <section className="vault-card vault-trust-hero">
         <div className="vault-badge-row">
           <span className="vault-trust-badge">
-            <LockKeyhole size={15} aria-hidden="true" />
-            一户一密信封加密 · 数据不出社区院墙
+            <LockKeyhole size={14} aria-hidden="true" />
+            一户一密信封加密 · 数据不出院墙
           </span>
           <small>密钥 v{data.key_version}</small>
         </div>
-        <h2>{data.house_label} · 家庭私档与数据主权</h2>
+        <h2>{data.house_label}</h2>
         <p>
           所有急救摘要与机密证件均经本户独立密钥（{data.encryption_label}
           ）加密存放于社区本地库；每一次授权查看均写入防篡改哈希链，随时可导出或彻底物理粉碎。
@@ -65,8 +67,8 @@ function VaultOverview() {
       {/* 1. 最小急救与入户胶囊 */}
       <section className="vault-card">
         <div className="vault-head-row">
-          <div className="vault-title-icon">
-            <ShieldAlert size={22} aria-hidden="true" />
+          <div className="vault-title-icon danger">
+            <ShieldAlert size={21} aria-hidden="true" />
             <h3>最小急救与入户胶囊</h3>
           </div>
           <Pill tone={data.consented ? 'green' : 'orange'}>
@@ -100,10 +102,10 @@ function VaultOverview() {
       <section className="vault-card">
         <div className="vault-head-row">
           <div className="vault-title-icon">
-            <FileLock2 size={22} aria-hidden="true" />
+            <FileLock2 size={21} aria-hidden="true" />
             <h3>家庭机密证件箱</h3>
           </div>
-          <Pill tone="blue">2 GB 专享</Pill>
+          <Pill tone="gray">2 GB 专享</Pill>
         </div>
         <p>
           分类加密存放房产租赁合同、户口身份证明、保单与水电保修卡；支持独立二次口令锁与流式解密预览，与物业工单及应急呼救
@@ -114,34 +116,49 @@ function VaultOverview() {
         </Link>
       </section>
 
-      {/* 3. 主权透明导航入口组 */}
-      <div className="vault-nav-list">
-        <Link className="vault-link" to={`${VAULT_BASE}/ledger`}>
-          <ScrollText size={20} aria-hidden="true" />
-          <span>全链路隐私透明账本（SHA-256 自检）</span>
-          <ArrowRight size={18} aria-hidden="true" />
-        </Link>
-        <Link className="vault-link" to={`${VAULT_BASE}/rights`}>
-          <Scale size={20} aria-hidden="true" />
-          <span>隐私告知与查阅 / 更正 / 删除权利受理</span>
-          <ArrowRight size={18} aria-hidden="true" />
-        </Link>
-        <Link className="vault-link" to={`${VAULT_BASE}/export`}>
-          <Archive size={20} aria-hidden="true" />
-          <span>导出离线归档包 / 彻底物理粉碎</span>
-          <ArrowRight size={18} aria-hidden="true" />
-        </Link>
-        <Link className="vault-link muted" to={`${VAULT_BASE}/receipts`}>
-          <ClipboardCheck size={20} aria-hidden="true" />
-          <span>应急调阅回执（{data.receipts.length} 条）</span>
-          <ArrowRight size={18} aria-hidden="true" />
-        </Link>
-        <Link className="vault-link muted" to="/demo/elder/">
-          <HeartPulse size={20} aria-hidden="true" />
-          <span>前往银发守护（呼救与报平安）</span>
-          <ArrowRight size={18} aria-hidden="true" />
-        </Link>
-      </div>
+      {/* 3. 数据主权与透明治理入口组（对齐我的页圆角列表规范） */}
+      <ApGroup className="vault-edge-group" title="数据主权与透明审计">
+        <ApRow
+          emoji="📜"
+          color="#007aff"
+          title="全链路隐私透明账本"
+          sub="SHA-256 防篡改哈希链自检"
+          arrow
+          onClick={() => navigate(`${VAULT_BASE}/ledger`)}
+        />
+        <ApRow
+          emoji="⚖️"
+          color="#5856d6"
+          title="隐私告知与权利受理"
+          sub="查阅、更正、撤回授权与删除申请"
+          arrow
+          onClick={() => navigate(`${VAULT_BASE}/rights`)}
+        />
+        <ApRow
+          emoji="📦"
+          color="#ff9500"
+          title="离线归档包与彻底物理粉碎"
+          sub="一键可携带导出或整户密码学擦除"
+          arrow
+          onClick={() => navigate(`${VAULT_BASE}/export`)}
+        />
+        <ApRow
+          emoji="🧾"
+          color="#34c759"
+          title="应急调阅回执"
+          value={`${data.receipts.length} 条`}
+          arrow
+          onClick={() => navigate(`${VAULT_BASE}/receipts`)}
+        />
+        <ApRow
+          emoji="💗"
+          color="#ff2d55"
+          title="银发守护"
+          sub="一键呼救与每日报平安"
+          arrow
+          onClick={() => navigate('/demo/elder/')}
+        />
+      </ApGroup>
     </>
   );
 }

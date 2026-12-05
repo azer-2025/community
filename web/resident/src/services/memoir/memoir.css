@@ -1003,3 +1003,115 @@
 .mm-front i.sk {
   background: rgba(120, 120, 128, 0.12);
 }
+
+/* ---------- Apple Design 圆角无边框与悬浮面板统一覆盖 ---------- */
+.mm-card,
+.mm-book,
+.mm-chapters,
+.mm-prints,
+.mm-hero {
+  border-radius: 22px;
+  box-shadow: none;
+}
+.mm-card,
+.mm-book,
+.mm-chapters,
+.mm-prints {
+  background: #f7f7f9;
+}
+.mm-chapters li + li,
+.mm-prints li + li {
+  border-top: 0.5px solid rgba(60, 60, 67, 0.14);
+}
+.mm-add {
+  border: 0;
+  border-radius: 999px;
+  background: #f2f2f7;
+  color: #000;
+  font-weight: 600;
+  transition:
+    transform 0.1s ease-out,
+    background-color 0.15s;
+}
+.mm-add:active {
+  transform: scale(0.97);
+  background: #e5e5ea;
+}
+.mm-cover {
+  border: 0;
+  border-radius: 22px;
+}
+.mm-action {
+  border-radius: 999px;
+  background: #f2f2f7;
+  color: #000;
+  font-weight: 600;
+  box-shadow: none;
+  transition: transform 0.1s ease-out;
+}
+.mm-action:active {
+  transform: scale(0.96);
+}
+.mm-form input,
+.mm-form textarea,
+.mm-note textarea {
+  background: #fff;
+  border-radius: 14px;
+}
+.mm-img-retry,
+.mm-shared-retry {
+  border: 0;
+  border-radius: 14px;
+  background: #f2f2f7;
+  color: #000;
+}
+.mm-sheet-seg {
+  margin: 0 0 12px;
+}
+.mm-sheet-content {
+  display: grid;
+  gap: 10px;
+}
+.mm-book-chips button {
+  height: 36px;
+  min-height: 36px;
+  border: 0;
+  background: #f2f2f7;
+  color: #000;
+  font-weight: 500;
+}
+.mm-book-chips button[aria-pressed='true'] {
+  background: #000;
+  color: #fff;
+  font-weight: 600;
+}
+.mm-shared-field input {
+  border: 0;
+  border-radius: 14px;
+  background: #f2f2f7;
+}
+.mm-shared-stories {
+  border: 0;
+  border-radius: 18px;
+}
+.mm-shared-story-item {
+  border-top: 0.5px solid rgba(60, 60, 67, 0.14);
+}
+.mm-shared-switch {
+  padding: 0 12px;
+  border-radius: 16px;
+  background: #fff;
+}
+.mm-seg button {
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+}
+.mm-seg button[aria-pressed='true'] {
+  background: #000;
+  color: #fff;
+}
+.mm-stepper button {
+  border: 0;
+  background: #fff;
+}

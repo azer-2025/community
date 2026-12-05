@@ -493,30 +493,32 @@ export default function DutyPage() {
                   {viewDetail.state === 'processing' && (
                     <section className="eg-care-card">
                       <h2>第三步：选择敲门核实回执</h2>
-                      <div className="eg-duty-radios" role="radiogroup" aria-label="核实回执结果">
+                      <fieldset className="eg-duty-radios" aria-label="核实回执结果">
                         {OUTCOME_OPTIONS.map((opt) => {
                           const checked = outcome === opt.code;
                           return (
-                            <label key={opt.code} className={`eg-duty-radio ${opt.tone}${checked ? ' on' : ''}`}>
-                              <input
-                                type="radio"
-                                name="duty-outcome"
-                                value={opt.code}
-                                checked={checked}
-                                disabled={submitting}
-                                onChange={() => {
-                                  setOutcome(opt.code);
-                                  setActionError('');
-                                }}
-                              />
+                            <button
+                              key={opt.code}
+                              type="button"
+                              aria-pressed={checked}
+                              disabled={submitting}
+                              className={`eg-duty-radio ${opt.tone}${checked ? ' on' : ''}`}
+                              onClick={() => {
+                                setOutcome(opt.code);
+                                setActionError('');
+                              }}
+                            >
+                              <span className={`ap-check-dot${checked ? ' on' : ''}`} aria-hidden="true">
+                                <CheckCircle2 size={14} strokeWidth={2.8} />
+                              </span>
                               <div>
                                 <strong>{opt.title}</strong>
                                 <small>{opt.desc}</small>
                               </div>
-                            </label>
+                            </button>
                           );
                         })}
-                      </div>
+                      </fieldset>
 
                       {outcome === 'referred' && (
                         <div className="eg-emergency-guide">

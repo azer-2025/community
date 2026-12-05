@@ -1,12 +1,14 @@
 import { Camera, ChevronDown, Images, Mic, Pencil, Play, RotateCcw, Sparkles, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '../../../api/client';
 import { uploadPhoto } from '../../../api/uploads';
 import {
   Button,
   ErrorState,
+  IosSegmented,
+  IosSheet,
+  IosSwitch,
   NavBar,
   Sk,
   Skeleton,
@@ -646,168 +648,153 @@ function AlbumSheet({
       .catch(() => setStories([]));
   };
 
-  return createPortal(
-    <div className="mm-sheet-mask" role="dialog" aria-label="从家庭相册选老照片与原声">
-      <button type="button" className="mm-sheet-scrim" aria-label="关闭" onClick={onClose} />
-      <div className="mm-sheet">
-        <div className="mm-sheet-head">
-          <b>从家庭相册选老照片与原声</b>
-          <button type="button" aria-label="关闭" onClick={onClose}>
-            <X size={20} />
-          </button>
-        </div>
-        <div className="mm-sheet-tabs">
-          <button
-            type="button"
-            aria-pressed={tab === 'shared'}
-            onClick={() => {
-              setTab('shared');
-              setSelectedPhoto(null);
-            }}
-          >
-            家庭共享相册（含原声）
-          </button>
-          <button
-            type="button"
-            aria-pressed={tab === 'personal'}
-            onClick={() => {
-              setTab('personal');
-              setSelectedPhoto(null);
-            }}
-          >
-            本户 AI 相册
-          </button>
-        </div>
-        <div className="mm-sheet-body">
-          {tab === 'personal' ? (
-            errorPersonal ? (
-              <ErrorState message={errorPersonal} onRetry={reloadPersonal} />
-            ) : !page ? (
-              <AlbumSkeleton />
-            ) : personalItems.length === 0 ? (
-              <p className="mm-sub center">本户相册还没有照片，可切换到「家庭共享相册」挑选</p>
-            ) : (
-              <>
-                <div className="mm-album">
-                  {personalItems.map((p) => (
-                    <button key={p.id} type="button" onClick={() => onPickPersonal(p)}>
-                      <img src={p.thumb} alt="" loading="lazy" />
-                    </button>
-                  ))}
-                </div>
-                {next && (
-                  <div className="mm-row center">
-                    <Button kind="ghost" onClick={loadMore}>
-                      看更多
-                    </Button>
-                  </div>
-                )}
-              </>
-            )
-          ) : errorBooks ? (
-            <ErrorState message={errorBooks} onRetry={reloadBooks} />
-          ) : !books ? (
+  return (
+    <IosSheet title="从家庭相册选老照片与原声" onClose={onClose}>
+      <IosSegmented
+        value={tab}
+        ariaLabel="切换选图相册"
+        className="mm-sheet-seg"
+        options={[
+          { value: 'shared', label: '家庭共享相册（含原声）' },
+          { value: 'personal', label: '本户 AI 相册' },
+        ]}
+        onChange={(next) => {
+          setTab(next);
+          setSelectedPhoto(null);
+        }}
+      />
+      <div className="mm-sheet-content">
+        {tab === 'personal' ? (
+          errorPersonal ? (
+            <ErrorState message={errorPersonal} onRetry={reloadPersonal} />
+          ) : !page ? (
             <AlbumSkeleton />
-          ) : books.length === 0 ? (
-            <p className="mm-sub center">还没有加入家庭共享相册，可先切到「本户 AI 相册」选择</p>
-          ) : selectedPhoto && activeBookId ? (
-            <div className="mm-shared-detail">
-              <div className="mm-shared-preview-row">
-                <div className="mm-shared-preview-img">
-                  <SharedThumb bookId={activeBookId} photoId={selectedPhoto.id} />
-                </div>
-                <div>
-                  <strong>{selectedPhoto.uploader}上传的老照片</strong>
-                  <small>免手机下载重传，直接选入《回忆录》当前章节</small>
-                </div>
-              </div>
-              <label className="mm-shared-field">
-                <span>配图说明（将排进书页图注）</span>
-                <input
-                  value={captionDraft}
-                  maxLength={200}
-                  placeholder="如：1985年汉阳公园全家福"
-                  onChange={(e) => setCaptionDraft(e.target.value)}
-                />
-              </label>
-              {stories === null ? (
-                <Spinner />
-              ) : stories.length > 0 ? (
-                <div className="mm-shared-stories">
-                  <div className="mm-shared-stories-head">
-                    <Mic size={16} /> 发现 {stories.length} 段家人已确认的照片原声故事
-                  </div>
-                  {stories.map((st) => (
-                    <div className="mm-shared-story-item" key={st.id}>
-                      <b>{st.narrator}讲述：</b>
-                      <p>{st.text}</p>
-                      <SharedStoryAudioPreview bookId={activeBookId} photoId={selectedPhoto.id} storyId={st.id} />
-                    </div>
-                  ))}
-                  <label className="mm-shared-check">
-                    <input type="checkbox" checked={withStories} onChange={(e) => setWithStories(e.target.checked)} />
-                    <span>同时把原声故事文字带进本章「① 讲一讲」口述记录，供 AI 整理成文</span>
-                  </label>
-                </div>
-              ) : (
-                <p className="mm-sub">这张照片暂未录制语音故事，将直接选入照片与图注。</p>
-              )}
-              <div className="mm-row">
-                <Button kind="ghost" onClick={() => setSelectedPhoto(null)}>
-                  换一张
-                </Button>
-                <Button
-                  onClick={() =>
-                    onPickShared({
-                      bookId: activeBookId,
-                      photo: selectedPhoto,
-                      caption: captionDraft.trim(),
-                      storyTexts:
-                        withStories && stories?.length
-                          ? stories.map((s) => `【照片原声故事 · ${s.narrator}】${s.text}`)
-                          : [],
-                    })
-                  }
-                >
-                  选入本章
-                </Button>
-              </div>
-            </div>
+          ) : personalItems.length === 0 ? (
+            <p className="mm-sub center">本户相册还没有照片，可切换到「家庭共享相册」挑选</p>
           ) : (
             <>
-              <div className="mm-book-chips">
-                {books.map((b) => (
-                  <button
-                    key={b.id}
-                    type="button"
-                    aria-pressed={b.id === activeBookId}
-                    onClick={() => setSelectedBookId(b.id)}
-                  >
-                    {b.title}
+              <div className="mm-album">
+                {personalItems.map((p) => (
+                  <button key={p.id} type="button" onClick={() => onPickPersonal(p)}>
+                    <img src={p.thumb} alt="" loading="lazy" />
                   </button>
                 ))}
               </div>
-              {errorSharedBook ? (
-                <ErrorState message={errorSharedBook} onRetry={reloadSharedBook} />
-              ) : !sharedBook ? (
-                <AlbumSkeleton />
-              ) : sharedBook.photos.length === 0 ? (
-                <p className="mm-sub center">《{sharedBook.title}》里还没有上传照片</p>
-              ) : (
-                <div className="mm-shared-grid">
-                  {sharedBook.photos.map((p) => (
-                    <div key={p.id}>
-                      <SharedThumb bookId={sharedBook.id} photoId={p.id} onSelect={() => openSharedPhoto(p)} />
-                      <small>{p.caption || `${p.uploader}上传`}</small>
-                    </div>
-                  ))}
+              {next && (
+                <div className="mm-row center">
+                  <Button kind="ghost" onClick={loadMore}>
+                    看更多
+                  </Button>
                 </div>
               )}
             </>
-          )}
-        </div>
+          )
+        ) : errorBooks ? (
+          <ErrorState message={errorBooks} onRetry={reloadBooks} />
+        ) : !books ? (
+          <AlbumSkeleton />
+        ) : books.length === 0 ? (
+          <p className="mm-sub center">还没有加入家庭共享相册，可先切到「本户 AI 相册」选择</p>
+        ) : selectedPhoto && activeBookId ? (
+          <div className="mm-shared-detail">
+            <div className="mm-shared-preview-row">
+              <div className="mm-shared-preview-img">
+                <SharedThumb bookId={activeBookId} photoId={selectedPhoto.id} />
+              </div>
+              <div>
+                <strong>{selectedPhoto.uploader}上传的老照片</strong>
+                <small>免手机下载重传，直接选入《回忆录》当前章节</small>
+              </div>
+            </div>
+            <label className="mm-shared-field">
+              <span>配图说明（将排进书页图注）</span>
+              <input
+                value={captionDraft}
+                maxLength={200}
+                placeholder="如：1985年汉阳公园全家福"
+                onChange={(e) => setCaptionDraft(e.target.value)}
+              />
+            </label>
+            {stories === null ? (
+              <Spinner />
+            ) : stories.length > 0 ? (
+              <div className="mm-shared-stories">
+                <div className="mm-shared-stories-head">
+                  <Mic size={16} /> 发现 {stories.length} 段家人已确认的照片原声故事
+                </div>
+                {stories.map((st) => (
+                  <div className="mm-shared-story-item" key={st.id}>
+                    <b>{st.narrator}讲述：</b>
+                    <p>{st.text}</p>
+                    <SharedStoryAudioPreview bookId={activeBookId} photoId={selectedPhoto.id} storyId={st.id} />
+                  </div>
+                ))}
+                <div className="mm-shared-switch">
+                  <IosSwitch
+                    checked={withStories}
+                    label="同步带入原声故事文字"
+                    sub="同时加进本章「① 讲一讲」口述记录，供 AI 整理成文"
+                    onChange={setWithStories}
+                  />
+                </div>
+              </div>
+            ) : (
+              <p className="mm-sub">这张照片暂未录制语音故事，将直接选入照片与图注。</p>
+            )}
+            <div className="mm-row">
+              <Button kind="ghost" onClick={() => setSelectedPhoto(null)}>
+                换一张
+              </Button>
+              <Button
+                onClick={() =>
+                  onPickShared({
+                    bookId: activeBookId,
+                    photo: selectedPhoto,
+                    caption: captionDraft.trim(),
+                    storyTexts:
+                      withStories && stories?.length
+                        ? stories.map((s) => `【照片原声故事 · ${s.narrator}】${s.text}`)
+                        : [],
+                  })
+                }
+              >
+                选入本章
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="mm-book-chips">
+              {books.map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  aria-pressed={b.id === activeBookId}
+                  onClick={() => setSelectedBookId(b.id)}
+                >
+                  {b.title}
+                </button>
+              ))}
+            </div>
+            {errorSharedBook ? (
+              <ErrorState message={errorSharedBook} onRetry={reloadSharedBook} />
+            ) : !sharedBook ? (
+              <AlbumSkeleton />
+            ) : sharedBook.photos.length === 0 ? (
+              <p className="mm-sub center">《{sharedBook.title}》里还没有上传照片</p>
+            ) : (
+              <div className="mm-shared-grid">
+                {sharedBook.photos.map((p) => (
+                  <div key={p.id}>
+                    <SharedThumb bookId={sharedBook.id} photoId={p.id} onSelect={() => openSharedPhoto(p)} />
+                    <small>{p.caption || `${p.uploader}上传`}</small>
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        )}
       </div>
-    </div>,
-    document.body,
+    </IosSheet>
   );
 }

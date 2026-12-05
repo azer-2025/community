@@ -1,29 +1,44 @@
-/* 家庭私档全模块样式（FE-35）：所有类名严格带 .vault- 前缀，只用 base.css 变量，零渐变、零发光阴影、零内层滚动条，满足 WCAG AA (>= 4.5:1) */
+/* 家庭私档全模块样式（Apple Settings 无边框圆角分组 + iOS 医疗急救卡规范）：所有类名严格带 .vault- 前缀 */
 
 .vault-page {
-  --vault-blue-ink: #1a4bc8;
-  background: var(--bg);
+  --vault-blue-ink: #007aff;
+  background: #fff;
+}
+.vault-page.ap-gray {
+  background: #f2f2f7;
 }
 
 .vault-wrap {
   display: grid;
-  gap: var(--sp-3);
-  padding: var(--sp-3) var(--sp-4) calc(var(--sp-6) + 32px);
+  gap: 12px;
+  padding: 4px 16px calc(32px + var(--safe-b));
   font-size: var(--fs-body);
+}
+
+.vault-edge-group > .ap-group {
+  margin: 0;
+}
+.vault-edge-group > .ap-sec-label {
+  margin-left: 8px;
+  margin-right: 8px;
 }
 
 .vault-card,
 .vault-link {
   min-width: 0;
-  border-radius: var(--r-l);
-  padding: var(--sp-4);
-  background: var(--card);
-  color: var(--label);
+  border-radius: 22px;
+  border: 0;
+  padding: 16px;
+  background: #f7f7f9;
+  color: #000;
+}
+.vault-page.ap-gray .vault-card {
+  background: #fff;
 }
 
 .vault-card {
   display: grid;
-  gap: var(--sp-3);
+  gap: 12px;
 }
 
 .vault-card :is(h2, h3, p, ol, ul) {
@@ -31,23 +46,27 @@
 }
 
 .vault-card h2 {
-  font-size: 21px;
+  font-size: calc(19px * var(--s, 1));
+  font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1.35;
 }
 
 .vault-card h3 {
-  font-size: var(--fs-h1);
+  font-size: calc(17px * var(--s, 1));
+  font-weight: 650;
+  letter-spacing: -0.015em;
   line-height: 1.35;
 }
 
 .vault-card p {
-  color: var(--label2);
+  color: rgba(60, 60, 67, 0.62);
+  font-size: var(--fs-sub);
   line-height: 1.55;
 }
 
 .vault-trust-hero {
-  border: 1px solid rgba(26, 75, 200, 0.22);
-  background: var(--blue-t);
+  background: #f7f7f9;
 }
 
 .vault-badge-row,
@@ -56,11 +75,11 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: var(--sp-2);
+  gap: 8px;
 }
 
 .vault-badge-row small {
-  color: var(--label2);
+  color: rgba(60, 60, 67, 0.52);
   font-size: var(--fs-small);
   font-weight: 600;
 }
@@ -68,84 +87,73 @@
 .vault-trust-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: var(--card);
-  color: var(--vault-blue-ink);
-  font-size: var(--fs-small);
-  font-weight: 700;
+  background: #fff;
+  color: #000;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
 .vault-title-icon {
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
+  gap: 8px;
 }
 
 .vault-title-icon svg {
   flex-shrink: 0;
-  color: var(--vault-blue-ink);
+  color: #000;
 }
 
 .vault-title-icon.danger svg {
-  color: var(--red);
+  color: #ff3b30;
 }
 
 .vault-summary-box {
   display: grid;
   gap: 4px;
-  padding: 10px 12px;
-  border-radius: var(--r-m);
-  background: var(--bg);
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #fff;
 }
 
 .vault-summary-box p {
-  color: var(--label);
+  color: #000;
 }
 
 .vault-summary-box small {
-  color: var(--label2);
+  color: rgba(60, 60, 67, 0.52);
   font-size: var(--fs-small);
-}
-
-.vault-nav-list {
-  display: grid;
-  gap: var(--sp-2);
 }
 
 .vault-link {
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
-  min-height: var(--tap);
+  gap: 8px;
+  min-height: 50px;
   font-weight: 600;
   text-decoration: none;
+  transition: transform 0.1s ease-out;
 }
-
-.vault-link svg:first-child {
-  flex-shrink: 0;
-  color: var(--vault-blue-ink);
-}
-
-.vault-link svg:last-child {
-  margin-left: auto;
-  flex-shrink: 0;
+.vault-link:active {
+  transform: scale(0.985);
 }
 
 .vault-link.muted {
-  background: var(--fill);
+  background: #f2f2f7;
 }
 
-/* ---------- 单独同意书引导 (FE-20) ---------- */
+/* ---------- 单独同意书引导 ---------- */
 .vault-consent-lead {
   font-size: var(--fs-body);
 }
 
 .vault-consent-points {
-  padding-left: 22px;
+  padding-left: 20px;
   display: grid;
-  gap: var(--sp-3);
+  gap: 12px;
 }
 
 .vault-consent-points li {
@@ -155,65 +163,49 @@
 
 .vault-consent-points strong {
   font-size: var(--fs-body);
-  color: var(--label);
+  color: #000;
 }
 
 .vault-consent-points span {
   font-size: var(--fs-sub);
-  color: var(--label2);
+  color: rgba(60, 60, 67, 0.62);
   line-height: 1.5;
 }
 
-.vault-consent-check {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--sp-3);
-  padding: 12px;
-  border-radius: var(--r-m);
-  border: 1px solid var(--sep);
-  background: var(--bg);
-  font-weight: 600;
-  line-height: 1.5;
-}
-
-.vault-consent-check input {
-  width: 24px;
-  height: 24px;
-  margin-top: 2px;
-  flex-shrink: 0;
-  accent-color: var(--vault-blue-ink);
-}
-
-/* ---------- 胶囊编辑页 (FE-21) ---------- */
+/* ---------- 胶囊编辑页 ---------- */
 .vault-member-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-2);
+  gap: 8px;
 }
 
 .vault-member-tab {
-  min-height: var(--tap);
-  padding: 0 14px;
-  border: 1px solid var(--sep);
+  height: 38px;
+  padding: 0 16px;
+  border: 0;
   border-radius: 999px;
-  background: var(--card);
-  color: var(--label2);
+  background: #f2f2f7;
+  color: rgba(60, 60, 67, 0.68);
+  font-size: calc(14.5px * var(--s, 1));
   font-weight: 600;
+  transition:
+    transform 0.1s ease-out,
+    background-color 0.15s;
 }
-
+.vault-member-tab:active {
+  transform: scale(0.96);
+}
 .vault-member-tab.on {
-  border-color: var(--vault-blue-ink);
-  background: var(--blue-t);
-  color: var(--vault-blue-ink);
+  background: #000;
+  color: #fff;
 }
 
 .vault-ocr-entry {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sp-3);
-  border: 1px solid rgba(26, 75, 200, 0.22);
-  background: var(--blue-t);
+  gap: 12px;
+  background: #f7f7f9;
 }
 
 .vault-ocr-entry > div {
@@ -223,24 +215,26 @@
 
 .vault-ocr-entry .r-btn {
   flex-shrink: 0;
-  min-height: var(--tap);
-  background: var(--card);
-  color: var(--vault-blue-ink);
+  height: 40px;
+  min-height: 40px;
+  padding: 0 16px;
+  background: #000;
+  color: #fff;
 }
 
 .vault-unsaved-banner,
 .vault-warn-box {
   display: flex;
   align-items: flex-start;
-  gap: var(--sp-2);
-  padding: 10px 12px;
-  border-radius: var(--r-m);
-  border: 1px solid rgba(168, 90, 0, 0.28);
-  background: var(--orange-t);
-  color: var(--orange);
-  font-size: var(--fs-sub);
-  font-weight: 600;
-  line-height: 1.45;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: 16px;
+  border: 0;
+  background: rgba(255, 149, 0, 0.13);
+  color: #a85a00;
+  font-size: calc(14px * var(--s, 1));
+  font-weight: 500;
+  line-height: 1.48;
 }
 
 .vault-unsaved-banner svg,
@@ -252,15 +246,15 @@
 .vault-danger-banner {
   display: flex;
   align-items: flex-start;
-  gap: var(--sp-2);
-  padding: 10px 12px;
-  border-radius: var(--r-m);
-  border: 1px solid rgba(215, 0, 21, 0.28);
-  background: var(--red-t);
-  color: var(--red);
-  font-size: var(--fs-sub);
-  font-weight: 600;
-  line-height: 1.45;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 0;
+  background: rgba(255, 59, 48, 0.12);
+  color: #d93025;
+  font-size: calc(14px * var(--s, 1));
+  font-weight: 500;
+  line-height: 1.48;
 }
 
 .vault-danger-banner svg {
@@ -268,116 +262,147 @@
   margin-top: 2px;
 }
 
-.vault-form-stack {
+.vault-form-stack,
+.vault-sheet-stack {
   display: grid;
-  gap: var(--sp-3);
+  gap: 12px;
 }
 
 .vault-blood-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: var(--sp-2);
+  gap: 8px;
 }
 
 .vault-blood-btn {
-  min-height: 50px;
-  border: 1px solid var(--sep);
-  border-radius: var(--r-m);
-  background: var(--bg);
-  color: var(--label);
+  height: 48px;
+  border: 0;
+  border-radius: 16px;
+  background: #fff;
+  color: #000;
   font-size: var(--fs-body);
-  font-weight: 700;
+  font-weight: 650;
+  transition:
+    transform 0.1s ease-out,
+    background-color 0.15s;
 }
-
+.vault-blood-btn:active {
+  transform: scale(0.96);
+}
 .vault-blood-btn.on {
-  border: 2px solid var(--vault-blue-ink);
-  background: var(--blue-t);
-  color: var(--vault-blue-ink);
+  background: #000;
+  color: #fff;
 }
 
 .vault-allergy-card {
-  border: 1px solid rgba(215, 0, 21, 0.24);
+  background: #f7f7f9;
+}
+
+.vault-switch-box {
+  padding: 0 14px;
+  border-radius: 18px;
+  background: #fff;
+}
+.vault-switch-box .ap-row + .ap-row::before {
+  left: 0;
 }
 
 .vault-chip-row,
 .vault-selected-red-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-2);
+  gap: 8px;
 }
 
 .vault-red-chip,
 .vault-tag-chip {
-  min-height: var(--tap);
-  padding: 0 14px;
-  border: 1px solid var(--sep);
+  height: 38px;
+  padding: 0 15px;
+  border: 0;
   border-radius: 999px;
-  background: var(--bg);
-  color: var(--label);
-  font-size: var(--fs-sub);
-  font-weight: 600;
+  background: #fff;
+  color: #000;
+  font-size: calc(14px * var(--s, 1));
+  font-weight: 500;
+  transition:
+    transform 0.1s ease-out,
+    background-color 0.15s;
+}
+.vault-wrap > .vault-chip-row .vault-tag-chip,
+.vault-sheet-stack .vault-tag-chip {
+  background: #f2f2f7;
+}
+.vault-red-chip:active,
+.vault-tag-chip:active {
+  transform: scale(0.96);
 }
 
 .vault-red-chip.on {
-  border-color: var(--red);
-  background: var(--red-t);
-  color: var(--red);
+  background: rgba(255, 59, 48, 0.14);
+  color: #d93025;
+  font-weight: 600;
 }
 
-.vault-tag-chip.on {
-  border-color: var(--vault-blue-ink);
-  background: var(--blue-t);
-  color: var(--vault-blue-ink);
+.vault-tag-chip.on,
+.vault-wrap > .vault-chip-row .vault-tag-chip.on,
+.vault-sheet-stack .vault-tag-chip.on {
+  background: #000;
+  color: #fff;
+  font-weight: 600;
 }
 
 .vault-red-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 38px;
+  min-height: 36px;
   padding: 4px 12px;
   border-radius: 999px;
-  background: var(--red);
+  background: #ff3b30;
   color: #fff;
-  font-size: var(--fs-sub);
-  font-weight: 700;
+  font-size: calc(14px * var(--s, 1));
+  font-weight: 600;
 }
 
 .vault-red-badge button {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   border: 0;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.24);
   color: #fff;
 }
 
 .vault-sub-label {
-  font-size: var(--fs-sub);
+  font-size: calc(13px * var(--s, 1));
   font-weight: 600;
-  color: var(--label2);
+  color: rgba(60, 60, 67, 0.58);
 }
 
 .vault-inline-add {
   display: flex;
-  gap: var(--sp-2);
+  gap: 8px;
 }
 
 .vault-inline-add input {
   flex: 1;
   min-width: 0;
-  min-height: var(--tap);
-  padding: 0 12px;
-  border: 1px solid var(--sep);
-  border-radius: var(--r-m);
-  background: var(--bg);
+  min-height: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+  outline: none;
+}
+.vault-sheet-stack .vault-inline-add input {
+  background: #f2f2f7;
 }
 
 .vault-inline-add .r-btn {
   flex-shrink: 0;
-  min-height: var(--tap);
+  min-height: 46px;
 }
 
 .vault-field {
@@ -386,9 +411,9 @@
 }
 
 .vault-field span {
-  font-size: var(--fs-sub);
+  font-size: calc(14px * var(--s, 1));
   font-weight: 600;
-  color: var(--label);
+  color: #000;
 }
 
 .vault-field input,
@@ -396,55 +421,28 @@
 .vault-draft-item input {
   width: 100%;
   box-sizing: border-box;
-  border: 1px solid var(--sep);
-  border-radius: var(--r-m);
-  padding: 10px 12px;
-  background: var(--bg);
-  color: var(--label);
+  border: 0;
+  border-radius: 14px;
+  padding: 11px 14px;
+  background: #fff;
+  color: #000;
+  outline: none;
+}
+.vault-sheet-stack .vault-field input,
+.vault-sheet-stack .vault-field textarea,
+.vault-draft-item input {
+  background: #f2f2f7;
 }
 
 .vault-field input,
 .vault-draft-item input {
-  min-height: var(--tap);
+  min-height: 46px;
 }
 
 .vault-contact-grid {
   display: grid;
   grid-template-columns: 1.2fr 0.8fr;
-  gap: var(--sp-2);
-}
-
-.vault-switch-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-3);
-  min-height: 54px;
-  padding: 8px 0;
-  border-top: 1px solid var(--sep);
-}
-
-.vault-switch-row > span {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.vault-switch-row strong {
-  font-size: var(--fs-body);
-}
-
-.vault-switch-row small {
-  font-size: var(--fs-sub);
-  color: var(--label2);
-  line-height: 1.45;
-}
-
-.vault-switch-row input {
-  width: 24px;
-  height: 24px;
-  flex-shrink: 0;
-  accent-color: var(--vault-blue-ink);
+  gap: 8px;
 }
 
 .vault-save-footer {
@@ -453,7 +451,7 @@
 
 .vault-meta-note {
   font-size: var(--fs-small);
-  color: var(--label2);
+  color: rgba(60, 60, 67, 0.55);
 }
 
 .vault-revoke-btn {
@@ -461,10 +459,10 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: var(--tap);
+  min-height: 44px;
   border: 0;
   background: transparent;
-  color: var(--red);
+  color: #ff3b30;
   font-size: var(--fs-sub);
   font-weight: 600;
 }
@@ -472,7 +470,7 @@
 .vault-text-btn {
   border: 0;
   background: transparent;
-  color: var(--vault-blue-ink);
+  color: #007aff;
   font-size: var(--fs-sub);
   font-weight: 600;
 }
@@ -489,11 +487,11 @@
   border: 0;
 }
 
-/* ---------- 机密证件箱与二次口令锁 (FE-28 / FE-29) ---------- */
+/* ---------- 机密证件箱与二次口令锁 ---------- */
 .vault-quota-bar {
-  height: 12px;
+  height: 10px;
   border-radius: 999px;
-  background: var(--fill);
+  background: #e5e5ea;
   overflow: hidden;
 }
 
@@ -501,88 +499,104 @@
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: var(--vault-blue-ink);
-  transition: width 0.25s var(--ease-out);
+  background: #000;
+  transition: width 0.3s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .vault-action-row {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-2);
+  gap: 8px;
 }
 
 .vault-action-row .r-btn {
   flex: 1;
-  min-height: var(--tap);
 }
 
 .vault-cat-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--sp-2);
+  gap: 10px;
 }
 
 .vault-cat-tile {
   display: grid;
   gap: 6px;
-  padding: var(--sp-3);
-  border: 1px solid var(--sep);
-  border-radius: var(--r-l);
-  background: var(--card);
-  color: var(--label);
+  padding: 15px;
+  border: 0;
+  border-radius: 20px;
+  background: #f7f7f9;
+  color: #000;
   text-align: left;
+  transition:
+    transform 0.1s ease-out,
+    background-color 0.15s;
+}
+.vault-cat-tile:active {
+  transform: scale(0.98);
 }
 
 .vault-cat-tile small {
-  color: var(--label2);
+  color: rgba(60, 60, 67, 0.58);
   font-size: var(--fs-small);
   line-height: 1.4;
 }
 
 .vault-cat-tile.on {
-  border: 2px solid var(--vault-blue-ink);
-  background: var(--blue-t);
+  background: #000;
+  color: #fff;
+}
+.vault-cat-tile.on small {
+  color: rgba(255, 255, 255, 0.75);
 }
 
 .vault-doc-list {
   list-style: none;
   padding: 0;
   display: grid;
-  gap: var(--sp-3);
+  gap: 10px;
 }
 
 .vault-doc-item {
   display: grid;
   gap: 8px;
-  padding: var(--sp-3);
-  border: 1px solid var(--sep);
-  border-radius: var(--r-m);
-  background: var(--bg);
+  padding: 14px;
+  border: 0;
+  border-radius: 18px;
+  background: #fff;
 }
 
 .vault-doc-btns {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr));
-  gap: var(--sp-2);
+  gap: 8px;
 }
 
 .vault-doc-btns .r-btn {
-  min-height: var(--tap);
+  min-height: 42px;
+  font-size: calc(14.5px * var(--s, 1));
 }
 
 .vault-file-drop {
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
+  gap: 10px;
   min-height: 56px;
-  padding: 12px;
-  border: 1.5px dashed var(--label3);
-  border-radius: var(--r-m);
-  background: var(--bg);
-  color: var(--vault-blue-ink);
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 18px;
+  background: #f2f2f7;
+  color: #000;
   font-size: var(--fs-sub);
   font-weight: 600;
   overflow-wrap: anywhere;
+  transition:
+    transform 0.1s ease-out,
+    background-color 0.15s;
+}
+.vault-file-drop:active {
+  transform: scale(0.985);
+  background: #e5e5ea;
 }
 
 .vault-file-drop svg {
@@ -595,67 +609,62 @@
 }
 
 .vault-upload-prog small {
-  color: var(--label2);
+  color: rgba(60, 60, 67, 0.62);
   font-size: var(--fs-small);
 }
 
 .vault-keypad {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: var(--sp-2);
+  gap: 8px;
 }
 
 .vault-key-btn {
-  min-height: 50px;
-  border: 1px solid var(--sep);
-  border-radius: var(--r-m);
-  background: var(--bg);
-  color: var(--label);
-  font-size: 20px;
-  font-weight: 700;
+  min-height: 52px;
+  border: 0;
+  border-radius: 16px;
+  background: #fff;
+  color: #000;
+  font-size: 21px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  transition:
+    transform 0.08s ease-out,
+    background-color 0.12s;
+}
+.vault-key-btn:active:not(:disabled) {
+  transform: scale(0.94);
+  background: #e5e5ea;
 }
 
 .vault-key-btn.sub {
   font-size: var(--fs-sub);
-  color: var(--label2);
+  font-weight: 500;
+  color: rgba(60, 60, 67, 0.68);
 }
 
 .vault-dev-code {
-  padding: 8px 10px;
-  border-radius: var(--r-s);
-  background: var(--blue-t);
-  color: var(--vault-blue-ink);
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(255, 149, 0, 0.13);
+  color: #a85a00;
   font-size: var(--fs-sub);
-  font-weight: 700;
-}
-
-.vault-preview-sheet {
-  max-height: 90vh;
-}
-
-.vault-icon-close {
-  display: grid;
-  place-items: center;
-  width: var(--tap);
-  height: var(--tap);
-  border: 0;
-  border-radius: 50%;
-  background: var(--fill);
-  color: var(--label);
+  font-weight: 600;
 }
 
 .vault-preview-stage {
   display: grid;
   place-items: center;
-  padding: var(--sp-2);
-  border-radius: var(--r-m);
-  background: var(--bg);
+  padding: 8px;
+  border-radius: 18px;
+  background: #f2f2f7;
 }
 
 .vault-preview-img {
   max-width: 100%;
   max-height: 55vh;
-  border-radius: var(--r-s);
+  border-radius: 12px;
   object-fit: contain;
 }
 
@@ -663,43 +672,38 @@
   width: 100%;
   height: 55vh;
   border: 0;
-  border-radius: var(--r-s);
+  border-radius: 12px;
 }
 
-/* ---------- 隐私透明账本与哈希链印章 (FE-30 / FE-31) ---------- */
+/* ---------- 隐私透明账本与哈希链印章 ---------- */
 .vault-seal-ok {
-  border: 1px solid rgba(31, 122, 54, 0.34);
-  background: var(--green-t);
+  background: rgba(52, 199, 89, 0.13);
 }
 
 .vault-seal-bad {
-  border: 1px solid rgba(215, 0, 21, 0.34);
-  background: var(--red-t);
+  background: rgba(255, 59, 48, 0.12);
 }
 
 .vault-seal-detail {
   display: grid;
   gap: 4px;
-  padding: 10px 12px;
-  border-radius: var(--r-m);
-  background: var(--card);
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #fff;
 }
 
-.vault-seal-ok .vault-seal-detail .vault-title-icon {
-  color: var(--green);
-}
-
+.vault-seal-ok .vault-seal-detail .vault-title-icon,
 .vault-seal-ok .vault-seal-detail .vault-title-icon svg {
-  color: var(--green);
+  color: #1f8a3a;
 }
 
 .vault-seal-bad .vault-seal-detail .vault-title-icon,
 .vault-seal-bad .vault-seal-detail .vault-title-icon svg {
-  color: var(--red);
+  color: #d93025;
 }
 
 .vault-seal-detail small {
-  color: var(--label2);
+  color: rgba(60, 60, 67, 0.62);
   font-size: var(--fs-small);
   overflow-wrap: anywhere;
 }
@@ -708,15 +712,15 @@
   list-style: none;
   padding: 0;
   display: grid;
-  gap: var(--sp-3);
+  gap: 10px;
 }
 
 .vault-ledger-card {
-  gap: 8px;
+  gap: 6px;
 }
 
 .vault-card .vault-ledger-who {
-  color: var(--label);
+  color: #000;
 }
 
 .vault-hash-pill {
@@ -724,15 +728,15 @@
   align-items: center;
   gap: 5px;
   width: fit-content;
-  padding: 3px 9px;
+  padding: 4px 10px;
   border-radius: 999px;
-  background: var(--fill);
-  color: var(--label2);
-  font-size: var(--fs-small);
+  background: #fff;
+  color: rgba(60, 60, 67, 0.68);
+  font-size: 12px;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 
-/* ---------- 权利受理、离线归档与彻底物理粉碎 (FE-32 / FE-33 / FE-34) ---------- */
+/* ---------- 权利受理、离线归档与彻底物理粉碎 ---------- */
 .vault-matrix-table th,
 .vault-matrix-table td {
   vertical-align: top;
@@ -750,82 +754,47 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 8px 10px;
-  border-radius: var(--r-s);
-  background: var(--bg);
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #fff;
   font-size: var(--fs-sub);
 }
 
 .vault-scope-checklist svg {
   flex-shrink: 0;
   margin-top: 2px;
-  color: var(--green);
+  color: #34c759;
 }
 
 .vault-export-ready {
   display: grid;
-  gap: var(--sp-2);
-  padding: 12px;
-  border: 1px solid rgba(31, 122, 54, 0.3);
-  border-radius: var(--r-m);
-  background: var(--green-t);
+  gap: 10px;
+  padding: 14px;
+  border-radius: 18px;
+  background: rgba(52, 199, 89, 0.13);
 }
 
 .vault-danger-zone {
-  border: 1px solid rgba(215, 0, 21, 0.3);
+  background: #f7f7f9;
 }
 
-/* ---------- 识图草稿抽屉与调阅回执 (FE-22 / FE-26) ---------- */
-.vault-sheet-mask {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-
-.vault-sheet-backdrop {
-  position: absolute;
-  inset: 0;
-  border: 0;
-  padding: 0;
-  background: rgba(15, 23, 42, 0.48);
-}
-
-.vault-sheet {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  max-width: 540px;
-  max-height: 88vh;
-  overflow-y: auto;
-  padding: var(--sp-5) var(--sp-4) calc(var(--sp-5) + var(--safe-b));
-  border-radius: 22px 22px 0 0;
-  background: var(--card);
-  display: grid;
-  gap: var(--sp-3);
-}
-
-.vault-sheet h3 {
-  margin: 0;
-  font-size: var(--fs-h1);
-}
-
+/* ---------- 识图草稿面板与调阅回执 ---------- */
 .vault-sheet-desc {
   margin: 0;
-  color: var(--label2);
+  color: rgba(60, 60, 67, 0.68);
+  font-size: calc(15px * var(--s, 1));
   line-height: 1.55;
 }
 
 .vault-local-banner {
   display: flex;
   align-items: flex-start;
-  gap: var(--sp-2);
-  padding: 10px 12px;
-  border-radius: var(--r-m);
-  background: var(--blue-t);
-  color: var(--vault-blue-ink);
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 11px 14px;
+  border-radius: 16px;
+  background: #f2f2f7;
+  color: #000;
 }
 
 .vault-local-banner svg {
@@ -835,18 +804,18 @@
 
 .vault-local-banner strong {
   display: block;
-  font-size: var(--fs-sub);
+  font-size: calc(14px * var(--s, 1));
 }
 
 .vault-local-banner p {
   margin: 2px 0 0;
   font-size: var(--fs-small);
-  color: var(--label2);
+  color: rgba(60, 60, 67, 0.62);
 }
 
 .vault-error-text {
   margin: 0;
-  color: var(--red);
+  color: #ff3b30;
   font-size: var(--fs-sub);
   font-weight: 600;
 }
@@ -854,113 +823,88 @@
 .vault-draft-card,
 .vault-draft-rows {
   display: grid;
-  gap: var(--sp-3);
+  gap: 10px;
 }
 
 .vault-draft-notice {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 10px;
-  border-radius: var(--r-s);
-  background: var(--fill);
-  color: var(--label2);
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #f2f2f7;
+  color: rgba(60, 60, 67, 0.62);
   font-size: var(--fs-small);
 }
 
 .vault-draft-item {
   display: grid;
   gap: 6px;
-  padding: 10px;
-  border: 1px solid var(--sep);
-  border-radius: var(--r-m);
-}
-
-.vault-draft-check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.vault-draft-check input {
-  width: 22px;
-  height: 22px;
-  flex-shrink: 0;
-  accent-color: var(--vault-blue-ink);
-}
-
-.vault-draft-check span {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  flex: 1;
-}
-
-.vault-draft-check small {
-  color: var(--label2);
-  font-size: var(--fs-small);
 }
 
 .vault-sheet-btns {
   display: grid;
   grid-template-columns: 1fr 1.25fr;
-  gap: var(--sp-2);
-}
-
-.vault-sheet-btns .r-btn {
-  min-height: var(--tap);
+  gap: 10px;
+  margin-top: 8px;
 }
 
 .vault-receipt-list {
   list-style: none;
   padding: 0;
   display: grid;
-  gap: var(--sp-3);
+  gap: 10px;
 }
 
 .vault-receipt-list li {
   display: grid;
   gap: 6px;
-  padding: var(--sp-3);
-  border: 1px solid var(--sep);
-  border-radius: var(--r-m);
-  background: var(--bg);
+  padding: 14px;
+  border-radius: 18px;
+  background: #fff;
 }
 
 .vault-mini-tag {
-  padding: 2px 8px;
+  padding: 3px 10px;
   border-radius: 999px;
-  background: var(--blue-t);
-  color: var(--vault-blue-ink);
+  background: #f2f2f7;
+  color: #000;
   font-size: var(--fs-small);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .vault-receipt-destroy {
-  color: var(--label2);
+  color: rgba(60, 60, 67, 0.58);
   font-size: var(--fs-small);
 }
 
-/* ---------- 免登录短期只读现场急救页 (FE-24 / FE-25) ---------- */
+/* ---------- 免登录短期只读现场急救页（iOS 医疗急救卡风格） ---------- */
 .vault-emg-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sp-2);
-  padding: 12px var(--sp-4);
-  background: var(--card);
-  border-bottom: 1px solid var(--sep);
+  gap: 10px;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 18px 12px;
+  background: #fff;
+}
+
+.vault-emg-star {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ff3b30;
+  letter-spacing: -0.01em;
 }
 
 .vault-emg-topbar strong {
   display: block;
-  font-size: var(--fs-h1);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .vault-emg-topbar small {
-  color: var(--label2);
+  color: rgba(60, 60, 67, 0.58);
   font-size: var(--fs-small);
 }
 
@@ -968,26 +912,26 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 10px;
+  padding: 6px 12px;
   border-radius: 999px;
-  background: var(--orange-t);
-  color: var(--orange);
-  font-size: var(--fs-sub);
+  background: rgba(255, 149, 0, 0.14);
+  color: #b85d00;
+  font-size: calc(14px * var(--s, 1));
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .vault-emg-wrap {
   gap: 10px;
-  padding-top: var(--sp-3);
+  padding-top: 12px;
 }
 
 .vault-emg-allergy {
   display: grid;
   gap: 6px;
-  padding: var(--sp-4);
-  border-radius: var(--r-l);
-  background: var(--red);
+  padding: 18px;
+  border-radius: 22px;
+  background: #ff3b30;
   color: #fff;
 }
 
@@ -995,13 +939,14 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--fs-sub);
+  font-size: calc(14px * var(--s, 1));
   font-weight: 600;
+  opacity: 0.92;
 }
 
 .vault-emg-allergy-val {
-  font-size: 22px;
-  font-weight: 800;
+  font-size: 21px;
+  font-weight: 750;
   line-height: 1.35;
 }
 
@@ -1014,34 +959,34 @@
 .vault-vital-box {
   display: grid;
   gap: 2px;
-  padding: 12px var(--sp-3);
-  border-radius: var(--r-l);
-  background: var(--card);
+  padding: 15px 16px;
+  border-radius: 22px;
+  background: #fff;
 }
 
 .vault-vital-box small {
   font-size: var(--fs-small);
-  color: var(--label2);
+  color: rgba(60, 60, 67, 0.55);
 }
 
 .vault-vital-box b {
   font-size: 22px;
-  font-weight: 800;
-  color: var(--label);
+  font-weight: 750;
+  color: #000;
 }
 
 .vault-vital-box.blood b {
-  color: var(--red);
+  color: #ff3b30;
 }
 
 .vault-vital-box span {
   font-size: var(--fs-small);
-  color: var(--label2);
+  color: rgba(60, 60, 67, 0.55);
 }
 
 .vault-emg-sec {
-  padding: 12px var(--sp-4);
-  gap: 8px;
+  padding: 16px;
+  gap: 10px;
 }
 
 .vault-med-table {
@@ -1052,64 +997,68 @@
 
 .vault-med-table th,
 .vault-med-table td {
-  padding: 8px 6px;
+  padding: 9px 6px;
   text-align: left;
-  border-bottom: 1px solid var(--sep);
+  border-bottom: 0.5px solid rgba(60, 60, 67, 0.14);
+}
+
+.vault-med-table tr:last-child td {
+  border-bottom: 0;
 }
 
 .vault-med-table th {
-  color: var(--label2);
+  color: rgba(60, 60, 67, 0.55);
   font-weight: 600;
   font-size: var(--fs-small);
 }
 
 .vault-med-table td:first-child {
-  font-weight: 700;
-  color: var(--label);
+  font-weight: 650;
+  color: #000;
 }
 
 .vault-med-loc {
-  padding: 8px 10px;
-  border-radius: var(--r-s);
-  background: var(--orange-t);
-  color: var(--orange);
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 149, 0, 0.12);
+  color: #a85a00;
   font-size: var(--fs-sub);
 }
 
 .vault-card .vault-entry-text {
-  color: var(--label);
+  color: #000;
   font-weight: 600;
 }
 
 .vault-emg-calls {
   display: grid;
-  gap: 8px;
+  gap: 10px;
 }
 
 .vault-emg-calls .r-btn {
-  min-height: 50px;
+  min-height: 52px;
   font-size: var(--fs-body);
 }
 
 .vault-destroyed-view {
   text-align: center;
   justify-items: center;
-  padding: var(--sp-6) var(--sp-4);
+  padding: 28px 18px;
 }
 
 .vault-destroyed-icon {
-  width: 64px;
-  height: 64px;
+  width: 60px;
+  height: 60px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  background: var(--fill);
-  color: var(--label2);
+  border-radius: 30px;
+  background: #f2f2f7;
+  color: rgba(60, 60, 67, 0.58);
 }
 
 .vault-destroyed-icon.gone {
-  background: var(--red-t);
-  color: var(--red);
+  background: rgba(255, 59, 48, 0.12);
+  color: #ff3b30;
 }
 
 .vault-sk-stack {
@@ -1118,5 +1067,5 @@
 }
 
 .vault-sk-emg {
-  background: var(--card);
+  background: #fff;
 }

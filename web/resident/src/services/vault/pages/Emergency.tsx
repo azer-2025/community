@@ -183,9 +183,10 @@ function EmergencyCard({ token }: { token: string }) {
   }, [token, staffToken]);
 
   return (
-    <div className="r-page vault-page vault-emg-page">
+    <div className="r-page vault-page vault-emg-page ap-gray">
       <header className="vault-emg-topbar">
         <div>
+          <span className="vault-emg-star">✱ 医疗急救卡</span>
           <strong>现场应急急救摘要</strong>
           <small>仅本次告警只读 · 不替代 120 现场医嘱</small>
         </div>

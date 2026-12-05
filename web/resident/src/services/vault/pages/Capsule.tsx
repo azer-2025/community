@@ -17,6 +17,9 @@ import {
   Empty,
   ErrorState,
   extractPilotInfo,
+  IosCheck,
+  IosSheet,
+  IosSwitch,
   NavBar,
   Pill,
   PilotNotice,
@@ -193,10 +196,9 @@ function HealthConsentCard({
         </li>
       </ol>
 
-      <label className="vault-consent-check">
-        <input type="checkbox" checked={checked} disabled={busy} onChange={(e) => setChecked(e.target.checked)} />
-        <span>我已清楚了解上述规则，单独同意在本社区加密保存最小急救信息</span>
-      </label>
+      <IosCheck checked={checked} disabled={busy} onChange={setChecked}>
+        我已清楚了解上述规则，单独同意在本社区加密保存最小急救信息
+      </IosCheck>
 
       <Button block loading={busy} disabled={!checked} onClick={() => void submit()}>
         同意并解锁急救卡编辑
@@ -385,23 +387,20 @@ function CapsuleEditor({
           </div>
           <p>现场急救页将以红底白字置顶展示，防止急救误用过敏药物。</p>
 
-          <label className="vault-switch-row">
-            <span>
-              <strong>确认无已知药物过敏</strong>
-              <small>勾选后会清空上方过敏红签，并在急救页注明</small>
-            </span>
-            <input
-              type="checkbox"
+          <div className="vault-switch-box">
+            <IosSwitch
               checked={form.no_known_allergy}
-              onChange={(e) =>
+              label="确认无已知药物过敏"
+              sub="开启后会清空上方过敏红签，并在急救页注明"
+              onChange={(on) =>
                 setForm((cur) => ({
                   ...cur,
-                  no_known_allergy: e.target.checked,
-                  allergies: e.target.checked ? [] : cur.allergies,
+                  no_known_allergy: on,
+                  allergies: on ? [] : cur.allergies,
                 }))
               }
             />
-          </label>
+          </div>
 
           {!form.no_known_allergy && (
             <>
@@ -539,29 +538,20 @@ function CapsuleEditor({
             />
           </label>
 
-          <label className="vault-switch-row">
-            <span>
-              <strong>附带我的本地在吃药清单</strong>
-              <small>仅在合法应急调阅瞬间从本社区「用药提醒」只读挂接，平时不冗余落盘</small>
-            </span>
-            <input
-              type="checkbox"
+          <div className="vault-switch-box">
+            <IosSwitch
               checked={form.include_active_medications}
-              onChange={(e) => setForm((cur) => ({ ...cur, include_active_medications: e.target.checked }))}
+              label="附带我的本地在吃药清单"
+              sub="仅在合法应急调阅瞬间从本社区「用药提醒」只读挂接，平时不冗余落盘"
+              onChange={(on) => setForm((cur) => ({ ...cur, include_active_medications: on }))}
             />
-          </label>
-
-          <label className="vault-switch-row">
-            <span>
-              <strong>呼救无人确认升级值班时允许当班实名调阅</strong>
-              <small>开启后，若呼救超时无人确认转物业上门，当班人员可限时调阅本急救卡</small>
-            </span>
-            <input
-              type="checkbox"
+            <IosSwitch
               checked={form.allow_auto_break_glass}
-              onChange={(e) => setForm((cur) => ({ ...cur, allow_auto_break_glass: e.target.checked }))}
+              label="呼救超时升级值班时允许当班调阅"
+              sub="开启后，若呼救超时无人确认转物业上门，当班人员可限时调阅本急救卡"
+              onChange={(on) => setForm((cur) => ({ ...cur, allow_auto_break_glass: on }))}
             />
-          </label>
+          </div>
         </section>
 
         {/* 5. 选填应急入户指引与紧急联系人 */}
@@ -665,29 +655,19 @@ function CapsuleEditor({
       )}
 
       {revokeOpen && (
-        <div className="vault-sheet-mask on">
-          <button
-            type="button"
-            className="vault-sheet-backdrop"
-            tabIndex={-1}
-            aria-label="取消撤回"
-            onClick={() => !revoking && setRevokeOpen(false)}
-          />
-          <div className="vault-sheet" role="dialog" aria-modal="true" aria-labelledby="vault-revoke-title">
-            <h3 id="vault-revoke-title">确认撤回同意并物理清空急救卡？</h3>
-            <p className="vault-sheet-desc">
-              撤回后，系统将立即物理删除本户已加密保存的血型、过敏原、植入物与入户指引，所有在途应急调阅链接即刻作废。
-            </p>
-            <div className="vault-sheet-btns">
-              <Button kind="ghost" type="button" disabled={revoking} onClick={() => setRevokeOpen(false)}>
-                先保留
-              </Button>
-              <Button kind="danger" type="button" loading={revoking} onClick={() => void confirmRevoke()}>
-                确认撤回清空
-              </Button>
-            </div>
+        <IosSheet title="确认撤回同意并物理清空急救卡？" onClose={() => setRevokeOpen(false)} busy={revoking}>
+          <p className="vault-sheet-desc">
+            撤回后，系统将立即物理删除本户已加密保存的血型、过敏原、植入物与入户指引，所有在途应急调阅链接即刻作废。
+          </p>
+          <div className="vault-sheet-btns">
+            <Button kind="ghost" type="button" disabled={revoking} onClick={() => setRevokeOpen(false)}>
+              先保留
+            </Button>
+            <Button kind="danger" type="button" loading={revoking} onClick={() => void confirmRevoke()}>
+              确认撤回清空
+            </Button>
           </div>
-        </div>
+        </IosSheet>
       )}
     </>
   );

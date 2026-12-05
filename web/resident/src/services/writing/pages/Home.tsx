@@ -1,7 +1,17 @@
 import { ArrowLeftRight, Camera, History, Sparkles } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, shrinkPhoto, useLoad, useToast } from '../../../components';
+import {
+  Button,
+  ErrorState,
+  IosSelectSheet,
+  NavBar,
+  Sk,
+  Skeleton,
+  shrinkPhoto,
+  useLoad,
+  useToast,
+} from '../../../components';
 import { BASE, getMeta, getUsage, type Meta, type Mode, ocr, polish, translate, write } from '../api';
 import { rise } from '../parts';
 
@@ -208,24 +218,26 @@ function TranslateForm({ meta }: { meta: Meta }) {
     <>
       <div className="wr-form wr-in" style={rise(1)}>
         <div className="wr-langs">
-          <select value={source} onChange={(e) => setSource(e.target.value)} aria-label="原文语言">
-            <option value="auto">自动识别</option>
-            {Object.entries(meta.languages).map(([k, n]) => (
-              <option key={k} value={k}>
-                {n}
-              </option>
-            ))}
-          </select>
+          <IosSelectSheet
+            title="选择原文语言"
+            ariaLabel="原文语言"
+            value={source}
+            options={[
+              { value: 'auto', label: '自动识别' },
+              ...Object.entries(meta.languages).map(([k, n]) => ({ value: k, label: n })),
+            ]}
+            onChange={setSource}
+          />
           <button type="button" onClick={swap} aria-label="对调" disabled={source === 'auto'}>
             <ArrowLeftRight size={18} />
           </button>
-          <select value={target} onChange={(e) => setTarget(e.target.value)} aria-label="译成">
-            {Object.entries(meta.languages).map(([k, n]) => (
-              <option key={k} value={k}>
-                {n}
-              </option>
-            ))}
-          </select>
+          <IosSelectSheet
+            title="选择目标语言"
+            ariaLabel="译成"
+            value={target}
+            options={Object.entries(meta.languages).map(([k, n]) => ({ value: k, label: n }))}
+            onChange={setTarget}
+          />
         </div>
         <label className="wr-field">
           <textarea

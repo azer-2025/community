@@ -11,7 +11,6 @@ import {
   ShieldAlert,
   Trash2,
   Upload,
-  X,
 } from 'lucide-react';
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -21,6 +20,8 @@ import {
   Empty,
   ErrorState,
   extractPilotInfo,
+  IosCheck,
+  IosSheet,
   NavBar,
   Pill,
   PilotNotice,
@@ -253,22 +254,8 @@ function BoxUnlockPanel({
       </form>
 
       {resetOpen && (
-        <div className="vault-sheet-mask on">
-          <button
-            type="button"
-            className="vault-sheet-backdrop"
-            tabIndex={-1}
-            aria-label="关闭重置抽屉"
-            onClick={() => !resetting && setResetOpen(false)}
-          />
-          <form
-            className="vault-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="vault-reset-pin-title"
-            onSubmit={confirmResetBox}
-          >
-            <h3 id="vault-reset-pin-title">忘记二次口令 · 安全清空重建</h3>
+        <IosSheet title="忘记二次口令 · 安全清空重建" onClose={() => setResetOpen(false)} busy={resetting}>
+          <form className="vault-sheet-stack" onSubmit={confirmResetBox}>
             <div className="vault-danger-banner">
               <ShieldAlert size={20} aria-hidden="true" />
               <span>验证户主短信后，旧证件会立即失效，系统会清理原件密文。</span>
@@ -311,10 +298,9 @@ function BoxUnlockPanel({
               />
             </label>
 
-            <label className="vault-consent-check">
-              <input type="checkbox" checked={ackClear} onChange={(e) => setAckClear(e.target.checked)} />
-              <span>我已知晓后台无法找回原口令，同意不可逆清空旧机密箱并重建</span>
-            </label>
+            <IosCheck checked={ackClear} onChange={setAckClear}>
+              我已知晓后台无法找回原口令，同意不可逆清空旧机密箱并重建
+            </IosCheck>
 
             <div className="vault-sheet-btns">
               <Button kind="ghost" type="button" disabled={resetting} onClick={() => setResetOpen(false)}>
@@ -330,7 +316,7 @@ function BoxUnlockPanel({
               </Button>
             </div>
           </form>
-        </div>
+        </IosSheet>
       )}
     </>
   );
@@ -349,24 +335,8 @@ function StreamingBlobPreviewModal({
   onClose: () => void;
 }) {
   return (
-    <div className="vault-sheet-mask on">
-      <button type="button" className="vault-sheet-backdrop" tabIndex={-1} aria-label="关闭预览" onClick={onClose} />
-      <div
-        className="vault-sheet vault-preview-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-label={`预览 ${item.title}`}
-      >
-        <div className="vault-head-row">
-          <div>
-            <h3>{item.title}</h3>
-            <small className="vault-meta-note">受控内存 Blob 流式解密预览 · 关闭即刻销毁对象引用</small>
-          </div>
-          <button type="button" className="vault-icon-close" aria-label="关闭预览并释放内存" onClick={onClose}>
-            <X size={20} />
-          </button>
-        </div>
-
+    <IosSheet title={item.title} subtitle="受控内存 Blob 流式解密预览 · 关闭即刻销毁对象引用" onClose={onClose}>
+      <div className="vault-sheet-stack">
         <div className="vault-preview-stage">
           {contentType.startsWith('image/') ? (
             <img src={blobUrl} alt={item.title} className="vault-preview-img" />
@@ -374,12 +344,11 @@ function StreamingBlobPreviewModal({
             <iframe src={blobUrl} title={item.title} className="vault-preview-pdf" />
           )}
         </div>
-
         <Button block kind="ghost" type="button" onClick={onClose}>
           关闭预览并擦除内存缓存
         </Button>
       </div>
-    </div>
+    </IosSheet>
   );
 }
 
@@ -786,23 +755,13 @@ function BoxWorkspace() {
 
       {/* 上传抽屉 */}
       {uploadOpen && (
-        <div className="vault-sheet-mask on">
-          <button
-            type="button"
-            className="vault-sheet-backdrop"
-            tabIndex={-1}
-            aria-label="关闭上传抽屉"
-            onClick={() => uploadPct === null && setUploadOpen(false)}
-          />
-          <form
-            className="vault-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="vault-upload-title"
-            onSubmit={submitUpload}
-          >
-            <h3 id="vault-upload-title">{editTarget ? '编辑证件资料' : '加密上传家庭机密证件'}</h3>
-
+        <IosSheet
+          title={editTarget ? '编辑证件资料' : '加密上传家庭机密证件'}
+          subtitle="AES-256-GCM 院内加密落盘，不生成任何公网直链"
+          onClose={() => setUploadOpen(false)}
+          busy={uploadPct !== null}
+        >
+          <form className="vault-sheet-stack" onSubmit={submitUpload}>
             <div className="vault-chip-row" role="radiogroup" aria-label="选择证件类别">
               {DOC_CATEGORIES.map((c) => {
                 const on = uploadCat === c.key;
@@ -847,7 +806,7 @@ function BoxWorkspace() {
 
             {!editTarget && (
               <label htmlFor={fileInputId} className="vault-file-drop">
-                <Upload size={22} aria-hidden="true" />
+                <Upload size={20} aria-hidden="true" />
                 <span>
                   {selectedFile
                     ? `${selectedFile.name}（${formatBytes(selectedFile.size)}）`
@@ -896,27 +855,17 @@ function BoxWorkspace() {
               </Button>
             </div>
           </form>
-        </div>
+        </IosSheet>
       )}
 
       {/* 设置二次口令锁抽屉 */}
       {pinSheetOpen && (
-        <div className="vault-sheet-mask on">
-          <button
-            type="button"
-            className="vault-sheet-backdrop"
-            tabIndex={-1}
-            aria-label="关闭口令设置"
-            onClick={() => !savingPin && closePinSheet()}
-          />
-          <form
-            className="vault-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="vault-set-pin-title"
-            onSubmit={submitSetPin}
-          >
-            <h3 id="vault-set-pin-title">{data.passcode_enabled ? '修改二次口令' : '设置家庭机密箱二次口令锁'}</h3>
+        <IosSheet
+          title={data.passcode_enabled ? '修改二次口令' : '设置家庭机密箱二次口令锁'}
+          onClose={closePinSheet}
+          busy={savingPin}
+        >
+          <form className="vault-sheet-stack" onSubmit={submitSetPin}>
             <p className="vault-sheet-desc">
               开启后，即使他人拿到已登录手机，未输入此口令也无法查看机密证件箱。请注意：社区后台不保存口令明文，若遗忘只能经户主短信核验后清空重建机密箱。
             </p>
@@ -956,31 +905,22 @@ function BoxWorkspace() {
               </Button>
             </div>
           </form>
-        </div>
+        </IosSheet>
       )}
 
       {/* 单条证件物理粉碎确认抽屉 */}
       {shredTarget && (
-        <div className="vault-sheet-mask on">
-          <button
-            type="button"
-            className="vault-sheet-backdrop"
-            tabIndex={-1}
-            aria-label="取消删除"
-            onClick={() => !shredding && setShredTarget(null)}
-          />
-          <div className="vault-sheet" role="dialog" aria-modal="true" aria-labelledby="vault-shred-doc-title">
-            <h3 id="vault-shred-doc-title">删除这份证件？</h3>
+        <IosSheet title="删除这份证件？" onClose={() => setShredTarget(null)} busy={shredding}>
+          <div className="vault-sheet-stack">
             <div className="vault-danger-banner">
               <ShieldAlert size={20} aria-hidden="true" />
               <span>
                 将从当前证件箱和私有存储中删除「<strong>{shredTarget.title}</strong>」。
               </span>
             </div>
-            <label className="vault-consent-check">
-              <input type="checkbox" checked={shredAck} onChange={(e) => setShredAck(e.target.checked)} />
-              <span>我确认删除这份证件</span>
-            </label>
+            <IosCheck checked={shredAck} onChange={setShredAck}>
+              我确认删除这份证件
+            </IosCheck>
             <div className="vault-sheet-btns">
               <Button kind="ghost" type="button" disabled={shredding} onClick={() => setShredTarget(null)}>
                 先保留
@@ -996,7 +936,7 @@ function BoxWorkspace() {
               </Button>
             </div>
           </div>
-        </div>
+        </IosSheet>
       )}
 
       {/* 流式 Blob 解密预览弹层 */}

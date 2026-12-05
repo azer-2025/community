@@ -1,8 +1,19 @@
-import { ArrowRight, HeartHandshake, RefreshCw, ShieldCheck } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { useCallback, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ApiError, clearSensitiveCache, tokenStore } from '../../../api/client';
-import { Button, Empty, ErrorState, extractPilotInfo, NavBar, PilotNotice, Sk, Skeleton } from '../../../components';
+import {
+  ApGroup,
+  ApRow,
+  Button,
+  Empty,
+  ErrorState,
+  extractPilotInfo,
+  NavBar,
+  PilotNotice,
+  Sk,
+  Skeleton,
+} from '../../../components';
 import { type FamilyCheckin, type FamilyCheckinList, getFamilyCheckins } from '../../bind/familyApi';
 import { FAMILY_PATH, LOGIN_PATH } from '../../bind/flow';
 import { buildFallbackBrief, GuardedHealthCards, LocalBriefCard, RequestVisitPanel } from '../CareWidgets';
@@ -34,7 +45,6 @@ async function loadCombinedOverview(signal: AbortSignal): Promise<CombinedOvervi
   if (careResult.status === 'fulfilled') {
     careHome = careResult.value;
   } else if (careResult.reason instanceof ApiError) {
-    // 404 表示当前账号暂无分项照护演练/档案，保留邀请共享报平安结果；pilot_not_open 若 checkins 也未开放则由 checkins 抛出
     if (careResult.reason.status !== 404 && careResult.reason.status !== 403) {
       throw careResult.reason;
     }
@@ -74,13 +84,12 @@ function mergeEntries(data: CombinedOverview): MergedElderEntry[] {
   return entries;
 }
 
-/** 父母今日平安一页纸骨架：顶栏标题 + 多长辈切换胶囊 + 本地算力简报卡 + 今日报平安与健康卡 */
 function FamilyHomeSkeleton() {
   return (
     <Skeleton>
       <div className="eg-elder-switcher">
-        <Sk w={88} h={40} r={999} />
-        <Sk w={88} h={40} r={999} />
+        <Sk w={88} h={38} r={999} />
+        <Sk w={88} h={38} r={999} />
       </div>
       <div className="eg-care-card eg-care-skeleton">
         <Sk w="62%" h={22} r={999} />
@@ -90,7 +99,7 @@ function FamilyHomeSkeleton() {
       <div className="eg-care-card eg-care-skeleton">
         <Sk w="44%" h={22} r={8} />
         <Sk w="68%" h={18} r={6} />
-        <Sk w="100%" h={44} r={12} />
+        <Sk w="100%" h={46} r={23} />
       </div>
     </Skeleton>
   );
@@ -158,7 +167,8 @@ function FocusedElderSheet({ entry, onReloadOverview }: { entry: MergedElderEntr
   );
 }
 
-function FamilyOnePager() {
+function AuthedFamilyHome() {
+  const navigate = useNavigate();
   const { data, error, errorObj, reload } = useCareLoad(loadCombinedOverview, LIVE_MS);
   const [selectedKey, setSelectedKey] = useState<string>();
   const pilot = extractPilotInfo(errorObj, data?.checkins);
@@ -166,89 +176,99 @@ function FamilyOnePager() {
   const active = entries.find((item) => item.key === selectedKey) ?? entries[0] ?? null;
 
   return (
-    <>
-      <div className="eg-checkin-header">
-        <div>
-          <h2>父母今日平安一页纸</h2>
-          <p className="eg-header-sub">仅展示长辈主动授权的分项状态</p>
+    <div className="r-page eg-page">
+      <NavBar
+        title="家庭守护"
+        right={
+          <button type="button" onClick={reload} disabled={!data && !error} aria-label="刷新平安状态">
+            <RefreshCw size={15} aria-hidden="true" />
+            刷新
+          </button>
+        }
+      />
+      <div className="r-scroll">
+        <div className="eg-care">
+          <p className="eg-header-sub">父母今日平安一页纸 · 仅展示长辈主动授权的分项状态</p>
+
+          {pilot ? (
+            <PilotNotice info={pilot} onRetry={reload} />
+          ) : error ? (
+            <ErrorState message={error} onRetry={reload} />
+          ) : !data ? (
+            <FamilyHomeSkeleton />
+          ) : entries.length === 0 ? (
+            <Empty>
+              <b>暂无长辈共享守护状态</b>
+              <p>请让父母或长辈在「我的家人」或「家庭守护」里邀请您并开启需要共享的分项。</p>
+            </Empty>
+          ) : (
+            <>
+              <div className="eg-elder-switcher" role="tablist" aria-label="切换查看的长辈">
+                {entries.map((entry) => {
+                  const selected = entry.key === active?.key;
+                  const isAway = Boolean(entry.familyCheckin?.away || entry.familyCheckin?.reminder_status === 'away');
+                  const isReported = Boolean(entry.familyCheckin?.reported_today);
+                  const dotClass = isAway ? 'away' : isReported ? 'ok' : 'wait';
+                  return (
+                    <button
+                      key={entry.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      className={`eg-elder-tab${selected ? ' on' : ''}`}
+                      onClick={() => setSelectedKey(entry.key)}
+                    >
+                      <span className={`eg-elder-dot ${dotClass}`} aria-hidden="true" />
+                      <span>{entry.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {active && <FocusedElderSheet key={active.key} entry={active} onReloadOverview={reload} />}
+            </>
+          )}
+
+          <ApGroup className="eg-edge-group" title="关联与授权">
+            <ApRow
+              emoji="👨‍👩‍👧"
+              color="#007aff"
+              title="我的家人与邀请"
+              sub="管理跨户或同住家人绑定关系"
+              arrow
+              onClick={() => navigate(FAMILY_PATH)}
+            />
+            {data?.careHome?.me && (
+              <ApRow
+                emoji="🛡️"
+                color="#34c759"
+                title="管理我自己的分项授权"
+                sub="决定家人能看哪些健康与安防状态"
+                arrow
+                onClick={() => navigate(CARE_PATH)}
+              />
+            )}
+          </ApGroup>
         </div>
-        <Button kind="ghost" onClick={reload} disabled={!data && !error}>
-          <RefreshCw size={16} aria-hidden="true" />
-          刷新
-        </Button>
       </div>
-
-      {pilot ? (
-        <PilotNotice info={pilot} onRetry={reload} />
-      ) : error ? (
-        <ErrorState message={error} onRetry={reload} />
-      ) : !data ? (
-        <FamilyHomeSkeleton />
-      ) : entries.length === 0 ? (
-        <Empty>
-          <b>暂无长辈共享守护状态</b>
-          <p>请让父母或长辈在「我的家人」或「家庭守护」里邀请您并开启需要共享的分项。</p>
-        </Empty>
-      ) : (
-        <>
-          <div className="eg-elder-switcher" role="tablist" aria-label="切换查看的长辈">
-            {entries.map((entry) => {
-              const selected = entry.key === active?.key;
-              const isAway = Boolean(entry.familyCheckin?.away || entry.familyCheckin?.reminder_status === 'away');
-              const isReported = Boolean(entry.familyCheckin?.reported_today);
-              const dotClass = isAway ? 'away' : isReported ? 'ok' : 'wait';
-              return (
-                <button
-                  key={entry.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  className={`eg-elder-tab${selected ? ' on' : ''}`}
-                  onClick={() => setSelectedKey(entry.key)}
-                >
-                  <span className={`eg-elder-dot ${dotClass}`} aria-hidden="true" />
-                  <span>{entry.name}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {active && <FocusedElderSheet key={active.key} entry={active} onReloadOverview={reload} />}
-        </>
-      )}
-
-      <div className="eg-bottom-links">
-        <Link className="eg-care-link" to={FAMILY_PATH}>
-          <HeartHandshake size={20} aria-hidden="true" /> 管理我的家人与邀请 <ArrowRight size={18} aria-hidden="true" />
-        </Link>
-        {data?.careHome?.me && (
-          <Link className="eg-care-link" to={CARE_PATH}>
-            <ShieldCheck size={20} aria-hidden="true" /> 管理我自己的分项授权{' '}
-            <ArrowRight size={18} aria-hidden="true" />
-          </Link>
-        )}
-      </div>
-    </>
+    </div>
   );
 }
 
 export default function FamilyHome() {
+  if (tokenStore.get()) return <AuthedFamilyHome />;
   return (
     <div className="r-page eg-page">
       <NavBar title="家庭守护" />
       <div className="r-scroll">
         <div className="eg-care">
-          {tokenStore.get() ? (
-            <FamilyOnePager />
-          ) : (
-            <div className="eg-care-card">
-              <h2>登录后查看父母今日平安</h2>
-              <p>实名绑定房屋或接受家人邀请后，可在此查看长辈授权的今日报平安与分项健康状态。</p>
-              <Link className="r-btn primary block" to={`${LOGIN_PATH}?next=${encodeURIComponent(FAMILY_CARE_PATH)}`}>
-                居民登录
-              </Link>
-            </div>
-          )}
+          <div className="eg-care-card">
+            <h2>登录后查看父母今日平安</h2>
+            <p>实名绑定房屋或接受家人邀请后，可在此查看长辈授权的今日报平安与分项健康状态。</p>
+            <Link className="r-btn primary block" to={`${LOGIN_PATH}?next=${encodeURIComponent(FAMILY_CARE_PATH)}`}>
+              居民登录
+            </Link>
+          </div>
         </div>
       </div>
     </div>

@@ -1,12 +1,16 @@
-import { Check, Copy, HeartHandshake, Link2, LogOut, Plus, UserMinus, X } from 'lucide-react';
+import { Check, Copy, Link2, UserMinus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, clearSensitiveCache, tokenStore } from '../../../api/client';
 import {
+  ApGroup,
+  ApRow,
   Button,
   Emoji,
   ErrorState,
   extractPilotInfo,
+  IosSheet,
+  IosSwitch,
   NavBar,
   Pill,
   PilotNotice,
@@ -46,10 +50,10 @@ function FamilyCardSkeleton() {
   return (
     <Skeleton>
       <div className="bd-card bd-family-card">
-        <Sk w="48%" h={24} r={6} />
-        <Sk w="88%" h={16} r={5} />
-        <Sk w="64%" h={16} r={5} />
-        <Sk w="100%" h={44} r={12} />
+        <Sk w="48%" h={24} r={8} />
+        <Sk w="88%" h={16} r={6} />
+        <Sk w="64%" h={16} r={6} />
+        <Sk w="100%" h={48} r={24} />
       </div>
     </Skeleton>
   );
@@ -58,28 +62,15 @@ function FamilyCardSkeleton() {
 function FamilyPageSkeleton() {
   return (
     <Skeleton>
-      <header className="bd-hero">
-        <Sk w={52} h={52} r={16} />
-        <Sk w={120} h={28} r={6} style={{ marginTop: 16 }} />
-        <Sk w={210} h={16} r={5} style={{ marginTop: 8 }} />
-      </header>
       <div className="bd-card bd-family-card">
-        <Sk w={96} h={20} r={5} />
-        <Sk w="92%" h={16} r={5} />
-        <Sk w="100%" h={52} r={12} />
-        <Sk w="100%" h={44} r={12} />
+        <Sk w={120} h={22} r={6} />
+        <Sk w={210} h={15} r={5} />
       </div>
-      <div className="bd-family-list">
-        <Sk w={112} h={18} r={5} />
-        {[0, 1].map((n) => (
-          <div className="bd-card bd-family-card" key={`sk-${n}`}>
-            <div className="bd-family-row">
-              <Sk w={104} h={19} r={5} />
-              <Sk w={58} h={22} r={11} />
-            </div>
-            <Sk w="76%" h={16} r={5} />
-          </div>
-        ))}
+      <div className="bd-card bd-family-card" style={{ marginTop: 14 }}>
+        <Sk w={128} h={20} r={6} />
+        <Sk w="92%" h={16} r={5} />
+        <Sk w="100%" h={50} r={16} />
+        <Sk w="100%" h={48} r={24} />
       </div>
     </Skeleton>
   );
@@ -222,9 +213,17 @@ export default function Family() {
         {!pilot && loaded && 'error' in loaded && (
           <div className="bd-card bd-family-card">
             <ErrorState message={errorText(loaded.error)} onRetry={reload} />
-            <div className="bd-family-links">
-              {(inviteId || checkinId) && <Link to={FAMILY_PATH}>返回我的家人</Link>}
-              {inviteId && <Link to={`${LOGIN_PATH}${query}`}>切换受邀手机号登录</Link>}
+            <div className="bd-family-pills">
+              {(inviteId || checkinId) && (
+                <Link className="r-btn ghost" to={FAMILY_PATH}>
+                  返回我的家人
+                </Link>
+              )}
+              {inviteId && (
+                <Link className="r-btn ghost" to={`${LOGIN_PATH}${query}`}>
+                  切换受邀手机号登录
+                </Link>
+              )}
             </div>
           </div>
         )}
@@ -232,8 +231,8 @@ export default function Family() {
         {loaded && 'invite' in loaded && (
           <div className="bd-card bd-family-card">
             <div className="bd-family-row">
-              <Emoji e="💌" size={26} tile={48} color="#3370ff" />
-              <Pill tone={loaded.invite.state === 'pending' ? 'orange' : 'blue'}>
+              <Emoji e="💌" size={24} tile={46} color="#ff2d55" />
+              <Pill tone={loaded.invite.state === 'pending' ? 'orange' : 'green'}>
                 {loaded.invite.state === 'pending' ? '待确认' : '已生效'}
               </Pill>
             </div>
@@ -270,33 +269,45 @@ export default function Family() {
 
         {loaded && 'checkin' in loaded && (
           <div className="bd-card bd-family-card">
+            <div className="bd-family-row">
+              <Emoji e="💚" size={22} tile={42} color="#34c759" />
+              <Pill tone={loaded.checkin.last_checkin_at ? 'green' : 'gray'}>
+                {loaded.checkin.last_checkin_at ? '已打卡' : '待打卡'}
+              </Pill>
+            </div>
             <h2>{loaded.checkin.name}</h2>
             <p>
               {loaded.checkin.last_checkin_at
                 ? `最近一次报平安 · ${formatTime(loaded.checkin.last_checkin_at)}`
                 : '暂无报平安记录'}
             </p>
-            <div className="bd-family-links">
-              <Link to={FAMILY_CARE_PATH}>进入家庭守护</Link>
-              <Link to={FAMILY_PATH}>返回我的家人</Link>
+            <div className="bd-family-pills">
+              <Link className="r-btn" to={FAMILY_CARE_PATH}>
+                进入家庭守护
+              </Link>
+              <Link className="r-btn ghost" to={FAMILY_PATH}>
+                返回我的家人
+              </Link>
             </div>
           </div>
         )}
 
         {!pilot && loaded && 'family' in loaded && (
           <>
-            <header className="bd-hero">
-              <Emoji e="👨‍👩‍👧" size={28} tile={52} color="#3370ff" />
-              <h2>{loaded.name}</h2>
-              <p>{loaded.address} · 已核验住户</p>
-              <Link className="bd-family-care-entry" to={FAMILY_CARE_PATH}>
-                <HeartHandshake size={18} aria-hidden="true" />
-                <span>打开家庭守护</span>
-              </Link>
-            </header>
+            <ApGroup className="bd-edge-group">
+              <ApRow emoji="🏡" color="#007aff" title={loaded.name} sub={`${loaded.address} · 已核验住户`} />
+              <ApRow
+                emoji="💗"
+                color="#ff2d55"
+                title="家庭守护"
+                sub="查看长辈今日平安、分项照护授权与上门核实"
+                arrow
+                onClick={() => navigate(FAMILY_CARE_PATH)}
+              />
+            </ApGroup>
 
             <form
-              className="bd-card bd-family-card"
+              className="bd-card bd-family-card bd-mt"
               onSubmit={(e) => {
                 e.preventDefault();
                 void run(async () => {
@@ -310,8 +321,13 @@ export default function Family() {
                 });
               }}
             >
-              <h3>邀请跨户或同住家人</h3>
-              <p>填入家人绑定居民端所用的手机号，把生成的专属链接发给对方，对方登录确认后生效。</p>
+              <div className="bd-family-head">
+                <Emoji e="👨‍👩‍👧" size={20} tile={36} color="#5856d6" />
+                <div>
+                  <h3>邀请跨户或同住家人</h3>
+                  <p>输入家人手机号生成专属链接，对方登录确认后生效。</p>
+                </div>
+              </div>
               <label className="bd-row bd-family-input-row">
                 <span className="bd-label">家人手机</span>
                 <input
@@ -326,15 +342,17 @@ export default function Family() {
                 />
               </label>
               {loaded.family.can_share_checkin && (
-                <label className="bd-family-check">
-                  <input
-                    type="checkbox"
-                    disabled={busy}
+                <div className="bd-switch-box">
+                  <IosSwitch
                     checked={shareCheckin}
-                    onChange={(e) => setShareCheckin(e.target.checked)}
+                    disabled={busy}
+                    onChange={setShareCheckin}
+                    emoji="💚"
+                    color="#34c759"
+                    label="共享我的报平安状态"
+                    sub="允许对方查看我最近一次报平安的时间"
                   />
-                  <span>允许对方查看我最近一次报平安的时间</span>
-                </label>
+                </div>
               )}
               <Button type="submit" block loading={busy} disabled={!/^1\d{10}$/.test(phone)}>
                 生成邀请链接
@@ -352,8 +370,8 @@ export default function Family() {
             </form>
 
             {items.length === 0 && (
-              <div className="bd-card bd-family-empty">
-                <Emoji e="🤝" size={28} tile={52} color="#3370ff" />
+              <div className="bd-card bd-family-empty bd-mt">
+                <Emoji e="🤝" size={26} tile={48} color="#007aff" />
                 <b>还没有绑定跨户家人</b>
                 <p>在上方输入父母或子女的手机号生成邀请链接，确认后即可在「家庭守护」互相关照。</p>
               </div>
@@ -366,17 +384,23 @@ export default function Family() {
                   <article className="bd-card bd-family-card" key={item.id}>
                     <div className="bd-family-row">
                       <b>{item.name ?? item.phone}</b>
-                      <Pill tone={item.share_checkin ? 'green' : 'blue'}>
+                      <Pill tone={item.share_checkin ? 'green' : 'gray'}>
                         {item.share_checkin ? '共享报平安' : '已生效'}
                       </Pill>
                     </div>
                     <p>{item.share_checkin ? '已获授权查看对方今日报平安状态' : '已建立实名家人关联'}</p>
-                    <div className="bd-family-links">
-                      {item.share_checkin && <Link to={`${FAMILY_PATH}?checkin=${item.id}`}>查看报平安</Link>}
-                      <Link to={FAMILY_CARE_PATH}>去家庭守护</Link>
+                    <div className="bd-family-pills">
+                      {item.share_checkin && (
+                        <Link className="bd-pill-btn" to={`${FAMILY_PATH}?checkin=${item.id}`}>
+                          查看报平安
+                        </Link>
+                      )}
+                      <Link className="bd-pill-btn" to={FAMILY_CARE_PATH}>
+                        去家庭守护
+                      </Link>
                       <button
                         type="button"
-                        className="bd-danger-link"
+                        className="bd-pill-btn danger"
                         disabled={busy}
                         onClick={() => setConfirming(item)}
                       >
@@ -395,30 +419,31 @@ export default function Family() {
                   <article className="bd-card bd-family-card" key={item.id}>
                     <div className="bd-family-row">
                       <b>{item.name ?? item.phone}</b>
-                      <Pill tone="blue">已生效</Pill>
+                      <Pill tone="green">已生效</Pill>
                     </div>
                     <p>{item.share_checkin ? '对方可查看我最近一次报平安时间' : '已建立实名家人关联'}</p>
                     {item.share_checkin && (
-                      <label className="bd-family-check">
-                        <input
-                          type="checkbox"
+                      <div className="bd-switch-box">
+                        <IosSwitch
                           checked={item.allow_checkin_reminder}
                           disabled={busy}
-                          onChange={(e) => {
-                            const allowed = e.target.checked;
+                          onChange={(allowed) => {
                             void run(async () => {
                               await setReminderPermission(item.id, allowed);
                               toast(allowed ? '已允许对方提醒报平安' : '已关闭提醒报平安权限');
                             });
                           }}
+                          emoji="🔔"
+                          color="#ff9500"
+                          label="允许未打卡提醒"
+                          sub="允许对方在我未打卡时发消息提醒我报平安"
                         />
-                        <span>允许对方在我未打卡时发消息提醒我报平安</span>
-                      </label>
+                      </div>
                     )}
-                    <div className="bd-family-links">
+                    <div className="bd-family-pills">
                       <button
                         type="button"
-                        className="bd-danger-link"
+                        className="bd-pill-btn danger"
                         disabled={busy}
                         onClick={() => setConfirming(item)}
                       >
@@ -445,18 +470,20 @@ export default function Family() {
                         {item.outgoing ? '等待对方登录确认' : '对方邀请您成为家人'}
                         {item.expires_at ? ` · 有效期至 ${formatTime(item.expires_at)}` : ''}
                       </p>
-                      <div className="bd-family-links">
+                      <div className="bd-family-pills">
                         {item.outgoing ? (
-                          <button type="button" onClick={() => void copyLink(url, item.id)}>
-                            <Link2 size={16} aria-hidden="true" />
+                          <button type="button" className="bd-pill-btn" onClick={() => void copyLink(url, item.id)}>
+                            <Link2 size={15} aria-hidden="true" />
                             {copiedId === item.id ? '已复制链接' : '复制邀请链接'}
                           </button>
                         ) : (
-                          <Link to={`${FAMILY_PATH}${familyQuery(item.id)}`}>去确认邀请</Link>
+                          <Link className="bd-pill-btn primary" to={`${FAMILY_PATH}${familyQuery(item.id)}`}>
+                            去确认邀请
+                          </Link>
                         )}
                         <button
                           type="button"
-                          className="bd-danger-link"
+                          className="bd-pill-btn danger"
                           disabled={busy}
                           onClick={() => setConfirming(item)}
                         >
@@ -469,92 +496,71 @@ export default function Family() {
               </section>
             )}
 
-            <div className="bd-family-links bd-family-account">
-              <Link to="/demo/account/?mode=add">
-                <Plus size={16} aria-hidden="true" />
-                再添一套房
-              </Link>
-              <button
-                type="button"
-                className="bd-danger-link"
+            <ApGroup className="bd-edge-group" title="账户与房屋">
+              <ApRow
+                emoji="➕"
+                color="#34c759"
+                title="再添一套房"
+                sub="绑定同社区名下其他房产"
+                arrow
+                onClick={() => navigate('/demo/account/?mode=add')}
+              />
+              <ApRow
+                emoji="🚪"
+                color="#ff3b30"
+                title="退出登录"
+                danger
                 onClick={() => {
                   tokenStore.clear();
                   navigate(LOGIN_PATH, { replace: true });
                 }}
-              >
-                <LogOut size={16} aria-hidden="true" />
-                退出登录
-              </button>
-            </div>
+              />
+            </ApGroup>
           </>
         )}
 
         {error && (
-          <p className="bd-field-err" role="alert">
+          <p className="bd-field-err bd-mt" role="alert">
             {error}
           </p>
         )}
       </div>
 
       {confirming && (
-        <div className="bd-mask on">
-          <button
-            type="button"
-            className="bd-mask-bg"
-            tabIndex={-1}
-            aria-label="关闭"
-            onClick={busy ? undefined : () => setConfirming(null)}
-          />
-          <div
-            className="bd-sheet bd-confirm-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-label={confirming.state === 'pending' ? '确认撤回邀请' : '确认解除家人关系'}
-            onKeyDown={(e) => e.key === 'Escape' && !busy && setConfirming(null)}
-          >
-            <div className="bd-grab" />
-            <div className="bd-sheet-head">
-              <b>{confirming.state === 'pending' ? '撤回这条邀请？' : '解除家人关系？'}</b>
-              <button
-                type="button"
-                className="bd-x"
-                disabled={busy}
-                onClick={() => setConfirming(null)}
-                aria-label="关闭"
-              >
-                <X size={20} />
-              </button>
-            </div>
-            <p className="bd-confirm-desc">
-              {confirming.state === 'pending'
-                ? `撤回发给「${confirming.name ?? confirming.phone}」的邀请后，原邀请链接将立即失效。`
-                : `与「${confirming.name ?? confirming.phone}」解除关系后，报平安查看、提醒及上门核实权限会立即停止。`}
-            </p>
-            <div className="bd-confirm-actions">
-              <Button kind="ghost" block disabled={busy} onClick={() => setConfirming(null)}>
-                先保留
-              </Button>
-              <Button
-                kind="danger"
-                block
-                loading={busy}
-                onClick={() => {
-                  const target = confirming;
-                  void run(async () => {
-                    await revokeInvite(target.id);
-                    clearSensitiveCache(false);
-                    if (shareLink === invitationUrl(target.id)) setShareLink('');
-                    setConfirming(null);
-                    toast(target.state === 'pending' ? '邀请已撤回' : '已解除家人关系');
-                  });
-                }}
-              >
-                <UserMinus size={17} aria-hidden="true" />
-                {confirming.state === 'pending' ? '确认撤回' : '确认解除'}
-              </Button>
-            </div>
+        <IosSheet
+          title={confirming.state === 'pending' ? '撤回这条邀请？' : '解除家人关系？'}
+          onClose={() => setConfirming(null)}
+          busy={busy}
+        >
+          <p className="bd-confirm-desc">
+            {confirming.state === 'pending'
+              ? `撤回发给「${confirming.name ?? confirming.phone}」的邀请后，原邀请链接将立即失效。`
+              : `与「${confirming.name ?? confirming.phone}」解除关系后，报平安查看、提醒及上门核实权限会立即停止。`}
+          </p>
+          <div className="bd-confirm-actions">
+            <Button kind="ghost" block disabled={busy} onClick={() => setConfirming(null)}>
+              先保留
+            </Button>
+            <Button
+              kind="danger"
+              block
+              loading={busy}
+              onClick={() => {
+                const target = confirming;
+                void run(async () => {
+                  await revokeInvite(target.id);
+                  clearSensitiveCache(false);
+                  if (shareLink === invitationUrl(target.id)) setShareLink('');
+                  setConfirming(null);
+                  toast(target.state === 'pending' ? '邀请已撤回' : '已解除家人关系');
+                });
+              }}
+            >
+              <UserMinus size={17} aria-hidden="true" />
+              {confirming.state === 'pending' ? '确认撤回' : '确认解除'}
+            </Button>
           </div>
-        </div>
+        </IosSheet>
       )}
     </div>
   );

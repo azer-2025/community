@@ -1,79 +1,15 @@
-/* 居民功能嵌入管家主界面，沿用白底、浅灰分组和玻璃导航。 */
+/* 居民功能子页嵌入统一推拉导航栈：完整覆盖底部标签栏，保持与二级页（SubPage）一致的左侧投影、白底与圆角分组。 */
 .dm-resident {
   height: 100%;
-  padding-bottom: calc(var(--bottom) + var(--tabh) + 18px);
   background: var(--bg);
   --fs-body: calc(17px * var(--s));
   --fs-sub: calc(15px * var(--s));
   --fs-h2: calc(20px * var(--s));
   --fs-title: calc(30px * var(--s));
 }
-.dm-resident .r-page {
-  background: var(--bg);
-}
-.dm-resident .r-nav {
-  height: calc(var(--top) + 64px);
-  padding-top: var(--top);
-  background: var(--bg);
-  border: 0;
-}
-.dm-resident .r-nav-back {
-  width: 46px;
-  height: 46px;
-  margin-left: 16px;
-  color: var(--l1);
-  border-radius: 50%;
-  border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.85);
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
-}
 .dm-resident .bd-scroll,
 .dm-resident .eg-care {
   width: 100%;
   max-width: 760px;
   margin-inline: auto;
-  padding-inline: 20px;
-}
-.dm-resident .bd-page {
-  --bd-soft: var(--fill2);
-}
-.dm-resident .bd-label {
-  flex: 0 0 82px;
-  white-space: nowrap;
-}
-.dm-resident .bd-input {
-  min-width: 0;
-}
-.dm-resident .bd-card,
-.dm-resident .eg-care-card {
-  border-radius: 22px;
-  background: var(--fill2);
-}
-.dm-resident .bd-family-check {
-  align-items: flex-start;
-  line-height: 1.6;
-}
-.dm-resident .bd-family-check input {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  margin-top: 3px;
-}
-.dm-resident .r-btn.primary:not(:disabled) {
-  background: var(--l1);
-  color: var(--bg);
-}
-.dm-resident .bd-send,
-.dm-resident .bd-account-link {
-  color: var(--link);
-}
-.dm-resident .bd-dev {
-  text-align: left;
-}
-.dm .dm-layer.resident {
-  z-index: 40;
-  box-shadow: none;
-}
-.dm .dm-layer.resident:has(.bd-mask.on, .eg-sheet-mask.on) {
-  z-index: 60;
 }

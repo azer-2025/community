@@ -2278,3 +2278,103 @@
   display: grid;
   gap: 4px;
 }
+
+/* ---------- Apple Design 圆角无边框与控件统一覆盖 ---------- */
+.album-book-hero {
+  border: 0;
+  border-radius: 22px;
+  background: #f7f7f9;
+}
+.album-book-icon {
+  border-radius: 14px;
+  background: rgba(0, 122, 255, 0.12);
+  color: #007aff;
+}
+.album-book-tabs {
+  border-radius: 20px;
+  padding: 3px;
+  background: #f2f2f7;
+}
+.album-book-tabs .r-btn {
+  min-height: 34px;
+  height: 34px;
+  border-radius: 17px;
+  color: rgba(60, 60, 67, 0.62);
+}
+.album-book-tabs .r-btn[aria-pressed='true'] {
+  background: #fff;
+  color: #000;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+.album-field-stack {
+  display: grid;
+  gap: 6px;
+}
+.album-field-label {
+  font-size: calc(14px * var(--s, 1));
+  font-weight: 600;
+  color: rgba(60, 60, 67, 0.68);
+}
+.album-switch-card {
+  padding: 0 14px;
+  border-radius: 18px;
+  background: #f7f7f9;
+}
+.ap-sheet-body .album-switch-card {
+  background: #f2f2f7;
+}
+.ap-sheet-body .album-book-box input:not([type='checkbox'], [type='file']),
+.ap-sheet-body .album-book-box textarea {
+  background: #f2f2f7;
+  border: 0;
+  border-radius: 14px;
+}
+.album-book-member {
+  border-top: 0.5px solid rgba(60, 60, 67, 0.14);
+}
+.album-story-set {
+  border-block: 0.5px solid rgba(60, 60, 67, 0.14);
+}
+.album-story-card {
+  border-radius: 18px;
+  background: #fff;
+}
+.album-story-upload-alt {
+  border-top: 0.5px solid rgba(60, 60, 67, 0.14);
+}
+.album-img-retry,
+.album-caption-fill {
+  border: 0;
+  border-radius: 999px;
+  background: #f2f2f7;
+  color: #000;
+}
+.album-campaign-chips {
+  border-top: 0.5px solid rgba(60, 60, 67, 0.14);
+}
+.album-campaign-chips button,
+.album-story-chips button {
+  border: 0;
+  background: #fff;
+  color: #000;
+}
+.album-campaign-chips button[aria-pressed='true'] {
+  background: #000;
+  color: #fff;
+}
+.album-memory-item {
+  border: 0;
+  border-radius: 18px;
+  background: #fff;
+}
+.album-book-list-row.recent {
+  border: 0;
+  background: #f2f2f7;
+}
+.album-book-preview {
+  border: 0;
+  border-radius: 20px;
+}
+.album-book-preview figure {
+  border: 0;
+}
