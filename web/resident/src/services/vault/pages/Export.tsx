@@ -2,7 +2,18 @@ import { AlertTriangle, Archive, CheckCircle2, Clock, Download, Flame, ShieldAle
 import { type FormEvent, useCallback, useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { tokenStore } from '../../../api/client';
-import { Button, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useToast } from '../../../components';
+import {
+  Button,
+  Empty,
+  ErrorState,
+  IosCheck,
+  IosSheet,
+  NavBar,
+  Pill,
+  Sk,
+  Skeleton,
+  useToast,
+} from '../../../components';
 import {
   downloadVaultExportBlob,
   formatBytes,
@@ -241,22 +252,8 @@ function ExportAndShredWorkspace() {
       </section>
 
       {shredOpen && (
-        <div className="vault-sheet-mask on">
-          <button
-            type="button"
-            className="vault-sheet-backdrop"
-            tabIndex={-1}
-            aria-label="取消物理粉碎"
-            onClick={() => !shredding && setShredOpen(false)}
-          />
-          <form
-            className="vault-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="vault-shred-all-title"
-            onSubmit={executeHouseholdShred}
-          >
-            <h3 id="vault-shred-all-title">高危确认：彻底物理粉碎整户私档</h3>
+        <IosSheet title="高危确认：彻底物理粉碎整户私档" onClose={() => setShredOpen(false)} busy={shredding}>
+          <form className="vault-sheet-stack" onSubmit={executeHouseholdShred}>
             <div className="vault-danger-banner">
               <ShieldAlert size={20} aria-hidden="true" />
               <span>
@@ -265,10 +262,9 @@ function ExportAndShredWorkspace() {
               </span>
             </div>
 
-            <label className="vault-consent-check">
-              <input type="checkbox" checked={shredChecked} onChange={(e) => setShredChecked(e.target.checked)} />
-              <span>我已导出所需备份，知晓物理粉碎后社区后台与冷备均无法恢复</span>
-            </label>
+            <IosCheck checked={shredChecked} onChange={setShredChecked}>
+              我已导出所需备份，知晓物理粉碎后社区后台与冷备均无法恢复
+            </IosCheck>
 
             <label htmlFor={wordInputId} className="vault-field">
               <span>请输入确认词「{CONFIRM_WORD}」解锁执行按钮</span>
@@ -296,7 +292,7 @@ function ExportAndShredWorkspace() {
               </Button>
             </div>
           </form>
-        </div>
+        </IosSheet>
       )}
     </>
   );

@@ -1,7 +1,17 @@
 import { Minus, Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import {
+  Button,
+  Emoji,
+  ErrorState,
+  IosSelectSheet,
+  NavBar,
+  Sk,
+  Skeleton,
+  useLoad,
+  useToast,
+} from '../../../components';
 import {
   addMed,
   BEDTIME,
@@ -263,16 +273,14 @@ function ConfirmForm({ s }: { s?: Scan }) {
                   <Plus size={18} />
                 </button>
               </div>
-              <select
+              <IosSelectSheet
+                title="选择剂量单位"
+                ariaLabel="单位"
                 value={d.unit}
-                aria-label="单位"
-                onChange={(e) => set({ unit: e.target.value })}
                 disabled={d.dose === null}
-              >
-                {DOSE_UNITS.map((u) => (
-                  <option key={u}>{u}</option>
-                ))}
-              </select>
+                options={DOSE_UNITS.map((u) => ({ value: u, label: u }))}
+                onChange={(val) => set({ unit: val })}
+              />
               <button
                 className={`md-chip-s${d.dose === null ? ' on' : ''}`}
                 onClick={() => set({ dose: d.dose === null ? 1 : null })}

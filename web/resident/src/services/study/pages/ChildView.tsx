@@ -1,7 +1,18 @@
 import { CalendarClock, ChevronRight, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import {
+  Button,
+  Emoji,
+  ErrorState,
+  IosSwitch,
+  NavBar,
+  Pill,
+  Sk,
+  Skeleton,
+  useLoad,
+  useToast,
+} from '../../../components';
 import { getOverview, type Overview, openToday, saveSettings, settingsCode } from '../api';
 
 const time = (iso: string) => {
@@ -332,10 +343,7 @@ function Today({ o, onDone }: { o: Overview; onDone: () => void }) {
           </button>
         ))}
       </div>
-      <label className="st-check">
-        <input type="checkbox" checked={night} onChange={(e) => setNight(e.target.checked)} />
-        今天放开一次（夜里和时段外也能用，只看时长）
-      </label>
+      <IosSwitch checked={night} label="今天放开一次" sub="夜里和时段外也能用，只看时长" onChange={setNight} />
       {field}
       <Button block onClick={save} loading={busy} disabled={!ready || (!extra && !night)}>
         确认

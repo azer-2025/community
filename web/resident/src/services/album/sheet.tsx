@@ -1,7 +1,7 @@
-import { X } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
+import { IosSheet } from '../../components';
 
-/** 底部弹层：从下面滑上来，点外面或右上角关。busy 时关不掉（正在提交）。 */
+/** 底部弹层：统一走全局悬浮圆角 IosSheet（支持顶部横条跟手下拉收起与弹簧进出场）。busy 时锁定关闭。 */
 export function Sheet({
   title,
   onClose,
@@ -13,28 +13,10 @@ export function Sheet({
   busy?: boolean;
   children: ReactNode;
 }) {
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    const t = requestAnimationFrame(() => setShown(true));
-    return () => cancelAnimationFrame(t);
-  }, []);
   return (
-    <div className={`album-mask${shown ? ' on' : ''}`}>
-      <button
-        type="button"
-        className="album-mask-bg"
-        tabIndex={-1}
-        aria-label="关闭"
-        onClick={busy ? undefined : onClose}
-      />
-      <div className="album-sheet" role="dialog" aria-modal="true" aria-label={title}>
-        <button type="button" className="album-sheet-x" onClick={onClose} disabled={busy} aria-label="关闭">
-          <X size={20} />
-        </button>
-        <h3>{title}</h3>
-        {children}
-      </div>
-    </div>
+    <IosSheet title={title} onClose={onClose} busy={busy}>
+      {children}
+    </IosSheet>
   );
 }
 

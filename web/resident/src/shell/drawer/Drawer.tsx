@@ -57,17 +57,15 @@ function pageOwns(target: EventTarget | null, stop: HTMLElement): boolean {
 export function DrawerProvider({ children }: { children: ReactNode }) {
   const { kids } = useSession();
   const { pathname } = useLocation();
+  if (kids || pathname.startsWith('/s/vault/emergency')) return <>{children}</>;
   const enabled =
-    !kids &&
     !pathname.startsWith('/s/bind') &&
     !pathname.startsWith('/demo/account') &&
-    !pathname.startsWith('/demo/elder/duty') &&
-    !pathname.startsWith('/s/vault/emergency');
-  if (!enabled) return <>{children}</>;
-  return <DrawerFrame>{children}</DrawerFrame>;
+    !pathname.startsWith('/demo/elder/duty');
+  return <DrawerFrame enabled={enabled}>{children}</DrawerFrame>;
 }
 
-function DrawerFrame({ children }: { children: ReactNode }) {
+function DrawerFrame({ enabled, children }: { enabled: boolean; children: ReactNode }) {
   const token = useResidentToken();
   const [open, setOpen] = useState(false);
   const [drag, setDrag] = useState<number | null>(null); // 拖动中的打开程度 0～1
@@ -78,8 +76,23 @@ function DrawerFrame({ children }: { children: ReactNode }) {
   const p = drag ?? (open ? 1 : 0);
   if ((open || drag !== null) && !used) setUsed(true);
 
+  const live = useRef({ open, width, enabled });
+  live.current = { open, width, enabled };
+
   const close = useCallback(() => setOpen(false), []);
-  const api = useRef<DrawerApi>({ open: () => setOpen(true), close: () => setOpen(false) }).current;
+  const api = useRef<DrawerApi>({
+    open: () => {
+      if (live.current.enabled) setOpen(true);
+    },
+    close: () => setOpen(false),
+  }).current;
+
+  useEffect(() => {
+    if (!enabled) {
+      setOpen(false);
+      setDrag(null);
+    }
+  }, [enabled]);
 
   useEffect(() => {
     const idle = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 1500));
@@ -87,8 +100,6 @@ function DrawerFrame({ children }: { children: ReactNode }) {
   }, []);
 
   // 手势：触摸用 touch 事件（跟手时要 preventDefault 拦下浏览器的横向滚动和返回手势），鼠标用 pointer 事件
-  const live = useRef({ open, width });
-  live.current = { open, width };
   useEffect(() => {
     const el = frame.current;
     if (!el) return;
@@ -97,6 +108,7 @@ function DrawerFrame({ children }: { children: ReactNode }) {
 
     const start = (x: number, y: number, target: EventTarget | null, t: number) => {
       const isOpen = live.current.open;
+      if (!isOpen && !live.current.enabled) return;
       if (!isOpen && x - el.getBoundingClientRect().left > el.clientWidth * LEFT_ZONE) return;
       g = { x, y, p0: isOpen ? 1 : 0, t, last: isOpen ? 1 : 0, v: 0, locked: null };
       // 关着时，按下的地方是页面自己的手势区就不管（开着时整屏左滑都能收）

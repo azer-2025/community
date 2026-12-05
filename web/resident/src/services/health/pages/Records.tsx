@@ -1,7 +1,19 @@
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Emoji, Empty, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import {
+  Button,
+  Emoji,
+  Empty,
+  ErrorState,
+  IosSwitch,
+  NavBar,
+  Sk,
+  Skeleton,
+  SkText,
+  useLoad,
+  useToast,
+} from '../../../components';
 import {
   agree,
   BASE,
@@ -241,11 +253,15 @@ function ChatCard({ c, i, doctor, onChange }: { c: Chat; i: number; doctor: Doct
           {busy === 'sum' ? '整理中…' : summary ? '收起摘要' : c.has_summary ? '看摘要' : '生成摘要'}
         </button>
         {doctor && (
-          <label className="hl-switch">
-            <input type="checkbox" checked={c.shared} disabled={busy === 'share'} onChange={toggleShare} />
-            <span aria-hidden />
+          <span className="hl-switch">
+            <IosSwitch
+              checked={c.shared}
+              disabled={busy === 'share'}
+              ariaLabel="给家庭医生看"
+              onChange={() => toggleShare()}
+            />
             给家庭医生看
-          </label>
+          </span>
         )}
         <button
           type="button"

@@ -11,7 +11,7 @@ import { type MenuState, ToastLayer } from './ui';
 import './demo.css';
 
 /**
- * 居民主入口（/r/demo/）：管家、服务、社区、我的，以及居民身份与家庭守护。
+ * 居民主入口（/r/demo/ 与各 /r/s/* 服务共用导航栈）：管家、服务、社区、我的，以及居民身份、家庭守护与全部社区服务。
  * 登录切换时重建当前账号的页面状态，避免沿用上一个账号的资料和对话。
  */
 
@@ -66,10 +66,6 @@ function canScroll(el: HTMLElement, dy: number): boolean {
 /**
  * 键盘弹起时让整页正好等于可见区域（iOS 默认把整页往上推，顶栏被推出屏幕、输入框和键盘之间空一截）：
  * 高度跟 visualViewport 走，页面被系统滚动了就滚回去；同时关掉 body 的橡皮筋回弹，只让里面的列表滚。
- *
- * 键盘开着时在输入框、顶栏这些不能滚的地方上下滑，iOS 会把整个可见区域往上拖（键盘开着时页面比可见区域高），
- * 我们又在 scroll 事件里把它滚回去，两边来回拉扯，整页就抖。所以竖向滑动只交给手指下面真能往那个方向滚的列表，
- * 其余的 touchmove 一律 preventDefault，系统就不会去拖整页；列表滚到头也不再把滚动传给整页。
  */
 function useVisualViewport() {
   useEffect(() => {
@@ -85,10 +81,10 @@ function useVisualViewport() {
       start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
     };
     const touchMove = (e: TouchEvent) => {
-      if (e.touches.length > 1) return; // 双指缩放不管
+      if (e.touches.length > 1) return;
       const dx = e.touches[0].clientX - start.x;
       const dy = e.touches[0].clientY - start.y;
-      if (Math.abs(dx) > Math.abs(dy)) return; // 横滑留给抽屉、返回手势和横向卡片
+      if (Math.abs(dx) > Math.abs(dy)) return;
       for (let el = e.target as HTMLElement | null; el && el !== body; el = el.parentElement) {
         if (canScroll(el, dy)) return;
       }
@@ -106,7 +102,6 @@ function useVisualViewport() {
     const fit = () => {
       root.style.setProperty('--dm-vh', `${vv.height}px`);
       root.style.setProperty('--dm-vv-top', `${Math.max(0, vv.offsetTop)}px`);
-      // 键盘起来时底部安全区被键盘盖住，不用再留
       root.classList.toggle('dm-kb', window.innerHeight - vv.height > 120);
       if (window.scrollY !== 0) window.scrollTo(0, 0);
     };
@@ -143,7 +138,6 @@ function ResidentSession({ token }: { token: string }) {
   const [settings, setSettings] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [big, setBig] = useState(false);
-  // 全局侧边栏底部的齿轮（shell/drawer）：跳到「我的」并带上 settings，这里打开设置面板
   const location = useLocation();
   useEffect(() => {
     const titles: Record<string, string> = {
@@ -194,7 +188,10 @@ function ResidentSession({ token }: { token: string }) {
   useEffect(reload, [reload]);
 
   const skipResidentAuth =
-    location.pathname.startsWith('/demo/account') || location.pathname.startsWith('/demo/elder/duty');
+    location.pathname.startsWith('/demo/account') ||
+    location.pathname.startsWith('/demo/elder/duty') ||
+    location.pathname.startsWith('/s/bind') ||
+    location.pathname.startsWith('/s/');
   if (!skipResidentAuth && (!token || error?.status === 401)) {
     return (
       <Navigate
@@ -223,7 +220,7 @@ function Failed({ message, retry }: { message: string; retry: () => void }) {
       <div className="dm-enter">
         <h1>没连上后台</h1>
         <p>{message}</p>
-        <button className="dm-btn dm-btn-lg" onClick={retry}>
+        <button type="button" className="dm-btn dm-btn-lg" onClick={retry}>
           再试一次
         </button>
       </div>

@@ -5,6 +5,7 @@ import {
   Button,
   Emoji,
   ErrorState,
+  IosSwitch,
   NavBar,
   PhotoPicker,
   Sk,
@@ -205,13 +206,12 @@ function ReportForm({ meta }: { meta: Meta }) {
           onChange={(e) => setPlace(e.target.value)}
         />
 
-        <label className="gv-check">
-          <input type="checkbox" checked={open} onChange={(e) => setOpen(e.target.checked)} />
-          <span>
-            公开到「大家报的」
-            <small>只显示您住几栋，不显示名字和门牌；噪音这类不想公开的可以勾掉</small>
-          </span>
-        </label>
+        <IosSwitch
+          checked={open}
+          label="公开到「大家报的」"
+          sub="只显示您住几栋，不显示名字和门牌；噪音这类不想公开的可以关掉"
+          onChange={setOpen}
+        />
       </div>
 
       <p className="gv-note">社区工作人员 {meta.accept_within_hours} 小时内受理，处理进展会发到「消息」里。</p>

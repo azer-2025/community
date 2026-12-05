@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, api, tokenStore } from '../../../api/client';
-import { Button, Emoji, NavBar, Sk, Skeleton } from '../../../components';
+import { Button, NavBar, Sk, Skeleton } from '../../../components';
 import { loginResident } from '../api';
 import { authQuery, BIND_PATH, familyQuery, loginDestination, safeNext } from '../flow';
 import { CodeField, LOGIN_SENT_KEY } from './CodeField';
@@ -66,17 +66,13 @@ export default function Login() {
           void submit();
         }}
       >
-        <header className="bd-hero">
-          <Emoji e="🏠" size={28} tile={52} color="#3370ff" />
-          <h2>欢迎回家</h2>
-          <p>
-            {inviteOnly
-              ? '用受邀手机号登录，再确认家人邀请。'
-              : nextTarget && nextTarget !== '/demo/'
-                ? '用已绑定手机号登录，完成后直接回到刚才的页面。'
-                : '用已绑定的手机号登录。'}
-          </p>
-        </header>
+        <p className="bd-lead">
+          {inviteOnly
+            ? '用受邀手机号登录，完成后确认家人邀请。'
+            : nextTarget && nextTarget !== '/demo/'
+              ? '用已绑定手机号登录，完成后直接回到刚才的页面。'
+              : '请输入已在社区物业登记绑定的手机号。'}
+        </p>
         <div className="bd-card bd-form">
           <CodeField
             login
@@ -100,19 +96,19 @@ export default function Login() {
           <Button type="submit" block loading={busy} disabled={!/^1\d{10}$/.test(phone) || code.length !== 6}>
             {canRetry ? '重试登录' : '登录'}
           </Button>
-          <Link className="bd-account-link" to={`${BIND_PATH}${query}`}>
+          <Link className="r-btn ghost block" to={`${BIND_PATH}${query}`}>
             首次使用，核验住户身份
           </Link>
           {canEnterDemo && demoAvailable === null && (
             <Skeleton>
               <div className="bd-sk-center">
-                <Sk w={88} h={20} r={6} />
+                <Sk w={88} h={20} r={10} />
               </div>
             </Skeleton>
           )}
           {canEnterDemo && demoAvailable === true && (
             <a className="bd-account-link" href="/api/dev/demo-login">
-              进入演示
+              使用演示账号体验
             </a>
           )}
         </div>

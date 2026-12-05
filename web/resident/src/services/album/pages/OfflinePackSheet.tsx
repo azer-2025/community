@@ -1,7 +1,7 @@
 import { Archive, Check, Download } from 'lucide-react';
 import { useState } from 'react';
 import { api, tokenStore } from '../../../api/client';
-import { Button, useToast } from '../../../components';
+import { Button, IosSwitch, useToast } from '../../../components';
 import { Sheet } from '../sheet';
 import type { Story } from './PhotoStories';
 
@@ -234,15 +234,15 @@ export function OfflinePackSheet({
             </small>
           </div>
         </div>
-        <label className="album-book-check">
-          <input
-            type="checkbox"
+        <div className="album-switch-card">
+          <IosSwitch
             checked={includeAudio}
             disabled={busy}
-            onChange={(e) => setIncludeAudio(e.target.checked)}
+            label="打包家人原声故事音频"
+            sub="同时内嵌已确认且允许导出的原声录音"
+            onChange={setIncludeAudio}
           />
-          同时打包已确认且允许导出的家人原声故事音频
-        </label>
+        </div>
         {stepText && (
           <p className="album-story-asr-wait" role="status">
             {stepText}

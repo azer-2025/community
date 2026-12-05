@@ -15,7 +15,7 @@ import {
 import { type FormEvent, useEffect, useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError } from '../../api/client';
-import { Button, Pill, useToast } from '../../components';
+import { Button, IosSheet, Pill, useToast } from '../../components';
 import { type FamilyCheckin, sendCheckinReminder } from '../bind/familyApi';
 import { when } from './api';
 import {
@@ -501,89 +501,80 @@ export function RequestVisitPanel({
       </section>
 
       {open && (
-        <div className="eg-sheet-mask on">
-          <button
-            type="button"
-            className="eg-sheet-backdrop"
-            tabIndex={-1}
-            aria-label="关闭抽屉"
-            onClick={() => !busy && setOpen(false)}
-          />
-          <div className="eg-sheet" role="dialog" aria-modal="true" aria-labelledby={`${noteId}-title`}>
-            <h3 id={`${noteId}-title`}>
-              {activeVisit ? `补充联络说明（并入 ${activeVisit.no}）` : `请物业上门看一眼 · ${elderName}`}
-            </h3>
-
-            {activeVisit && (
-              <div className="eg-sheet-active-tip">
-                <span>当前已有在途核实单 {activeVisit.no}，提交后将自动合并至原单，不重复派单。</span>
-                <Link to={`${CARE_PATH}/visit/${activeVisit.id}`} onClick={() => setOpen(false)}>
-                  直接看进度
-                </Link>
-              </div>
-            )}
-
-            <div className="eg-warn-banner" id={hintId}>
-              <AlertTriangle size={20} aria-hidden="true" />
-              <span>请勿填写病历、具体药名或门锁密码。只写联络情况，方便值班员敲门核实。</span>
+        <IosSheet
+          title={activeVisit ? `补充联络说明（并入 ${activeVisit.no}）` : `请物业上门看一眼 · ${elderName}`}
+          onClose={() => setOpen(false)}
+          busy={busy}
+        >
+          {activeVisit && (
+            <div className="eg-sheet-active-tip">
+              <span>当前已有在途核实单 {activeVisit.no}，提交后将自动合并至原单，不重复派单。</span>
+              <Link to={`${CARE_PATH}/visit/${activeVisit.id}`} onClick={() => setOpen(false)}>
+                直接看进度
+              </Link>
             </div>
+          )}
 
-            <fieldset className="eg-quick-chips" aria-label="快捷原因词条">
-              {QUICK_REASONS.map((phrase) => {
-                const active = note.includes(phrase);
-                return (
-                  <button
-                    key={phrase}
-                    type="button"
-                    className={`eg-quick-chip${active ? ' on' : ''}`}
-                    aria-pressed={active}
-                    onClick={() => toggleChip(phrase)}
-                    disabled={busy}
-                  >
-                    {phrase}
-                  </button>
-                );
-              })}
-            </fieldset>
-
-            <form className="eg-sheet-form" onSubmit={submit}>
-              <label htmlFor={noteId}>核实说明（必填，最多 {NOTE_MAX} 字）</label>
-              <textarea
-                id={noteId}
-                aria-describedby={hintId}
-                maxLength={NOTE_MAX}
-                required
-                rows={3}
-                placeholder="点选上方快捷词条，或补充例如：上午打了三次电话都没人接"
-                value={note}
-                disabled={busy}
-                onChange={(event) => {
-                  setNote(event.target.value);
-                  if (error) setError('');
-                }}
-              />
-              <div className="eg-char-count">
-                <span>{looksLikePasscode ? '检测到疑似密码字样，请勿填写门锁密码' : '值班员将在敲门后回执结果'}</span>
-                <span>
-                  {note.length}/{NOTE_MAX}
-                </span>
-              </div>
-              {error && (
-                <p role="alert" className="eg-care-error">
-                  {error}
-                </p>
-              )}
-              <div className="eg-sheet-btns">
-                <Button kind="ghost" type="button" disabled={busy} onClick={() => setOpen(false)}>
-                  取消
-                </Button>
-                <Button type="submit" loading={busy} disabled={!note.trim()}>
-                  {activeVisit ? '并入原核实单' : '提交上门核实单'}
-                </Button>
-              </div>
-            </form>
+          <div className="eg-warn-banner" id={hintId}>
+            <AlertTriangle size={19} aria-hidden="true" />
+            <span>请勿填写病历、具体药名或门锁密码。只写联络情况，方便值班员敲门核实。</span>
           </div>
-        </div>
+
+          <fieldset className="eg-quick-chips" aria-label="快捷原因词条">
+            {QUICK_REASONS.map((phrase) => {
+              const active = note.includes(phrase);
+              return (
+                <button
+                  key={phrase}
+                  type="button"
+                  className={`eg-quick-chip${active ? ' on' : ''}`}
+                  aria-pressed={active}
+                  onClick={() => toggleChip(phrase)}
+                  disabled={busy}
+                >
+                  {phrase}
+                </button>
+              );
+            })}
+          </fieldset>
+
+          <form className="eg-sheet-form" onSubmit={submit}>
+            <label htmlFor={noteId}>核实说明（必填，最多 {NOTE_MAX} 字）</label>
+            <textarea
+              id={noteId}
+              aria-describedby={hintId}
+              maxLength={NOTE_MAX}
+              required
+              rows={3}
+              placeholder="点选上方快捷词条，或补充例如：上午打了三次电话都没人接"
+              value={note}
+              disabled={busy}
+              onChange={(event) => {
+                setNote(event.target.value);
+                if (error) setError('');
+              }}
+            />
+            <div className="eg-char-count">
+              <span>{looksLikePasscode ? '检测到疑似密码字样，请勿填写门锁密码' : '值班员将在敲门后回执结果'}</span>
+              <span>
+                {note.length}/{NOTE_MAX}
+              </span>
+            </div>
+            {error && (
+              <p role="alert" className="eg-care-error">
+                {error}
+              </p>
+            )}
+            <div className="eg-sheet-btns">
+              <Button kind="ghost" type="button" disabled={busy} onClick={() => setOpen(false)}>
+                取消
+              </Button>
+              <Button type="submit" loading={busy} disabled={!note.trim()}>
+                {activeVisit ? '并入原核实单' : '提交上门核实单'}
+              </Button>
+            </div>
+          </form>
+        </IosSheet>
       )}
     </>
   );

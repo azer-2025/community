@@ -17,6 +17,8 @@ import {
   Empty,
   ErrorState,
   extractPilotInfo,
+  IosSheet,
+  IosSwitch,
   NavBar,
   Pill,
   PilotNotice,
@@ -48,6 +50,8 @@ interface ScopeMeta {
   key: CareScope;
   title: string;
   desc: string;
+  emoji: string;
+  color: string;
   subOf?: CareScope;
 }
 
@@ -56,39 +60,51 @@ const SCOPE_ITEMS: ScopeMeta[] = [
     key: 'view_checkin',
     title: '允许看今日报平安',
     desc: '家人能看到我今天有没有报平安，不显示实时定位',
+    emoji: '💚',
+    color: '#34c759',
   },
   {
     key: 'request_visit',
     title: '联系不上我时请物业上门看一眼',
     desc: '多次电话未接时，允许家人请物业值班员敲门确认平安',
+    emoji: '🚪',
+    color: '#ff9500',
   },
   {
     key: 'medication_rate',
     title: '允许看吃药完成进度',
     desc: '只显示“今日几次药、已按时吃几次”，绝不显示具体药名',
+    emoji: '💊',
+    color: '#007aff',
   },
   {
     key: 'medication_name',
     title: '同时允许看具体药名',
     desc: '需先开启上方「允许看吃药完成进度」；关闭吃药进度时会一并关闭药名',
+    emoji: '🏷️',
+    color: '#5856d6',
     subOf: 'medication_rate',
   },
   {
     key: 'chronic',
     title: '允许看近 7 日血压/血糖平稳度',
     desc: '只展示近 7 日平稳或波动提示，方便家人日常关心',
+    emoji: '❤️',
+    color: '#ff2d55',
   },
   {
     key: 'security',
     title: '允许看居家安防异常提醒',
     desc: '门磁超时未关、烟雾或燃气异常时同步提醒这位家人',
+    emoji: '🛡️',
+    color: '#30b0c7',
   },
 ];
 
-function CareFrame({ title, children }: { title: string; children: ReactNode }) {
+function CareFrame({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
   return (
     <div className="r-page eg-page">
-      <NavBar title={title} />
+      <NavBar title={title} right={right} />
       <div className="r-scroll">
         <div className="eg-care">{children}</div>
       </div>
@@ -96,14 +112,13 @@ function CareFrame({ title, children }: { title: string; children: ReactNode }) 
   );
 }
 
-/** 家庭守护首页骨架：我的报平安卡 + 分项照护家人开关卡 + 底部访问记录入口 */
 function CareSkeleton() {
   return (
     <Skeleton>
       <div className="eg-care-card eg-care-skeleton">
         <Sk w="44%" h={24} r={8} />
         <Sk w="72%" h={18} r={6} />
-        <Sk w="100%" h={48} r={12} />
+        <Sk w="100%" h={48} r={24} />
       </div>
       <div className="eg-care-card eg-care-skeleton">
         <Sk w="56%" h={24} r={8} />
@@ -114,7 +129,7 @@ function CareSkeleton() {
               <Sk w="62%" h={18} r={6} />
               <Sk w="86%" h={14} r={6} style={{ marginTop: 6 }} />
             </div>
-            <Sk w={48} h={28} r={999} />
+            <Sk w={51} h={31} r={999} />
           </div>
         ))}
       </div>
@@ -122,7 +137,6 @@ function CareSkeleton() {
   );
 }
 
-/** 访问记录页骨架 */
 function CareAccessSkeleton() {
   return (
     <Skeleton>
@@ -138,7 +152,6 @@ function CareAccessSkeleton() {
   );
 }
 
-/** 上门核实进度四步时间线骨架 */
 function CareVisitSkeleton() {
   return (
     <Skeleton>
@@ -180,7 +193,7 @@ interface PendingRevoke {
   cascadeDrugName: boolean;
 }
 
-/** FE-10：老人端「分项照护授权管理」大白话开关面板 + 两级吃药联动 + 撤权底部确认抽屉 */
+/** FE-10：老人端「分项照护授权管理」iOS 胶囊开关面板 + 两级吃药联动 + 撤权悬浮底部抽屉 */
 function OwnerCare({
   owner,
   onUpdate,
@@ -254,7 +267,7 @@ function OwnerCare({
     <>
       <section className="eg-care-card">
         <div className="eg-care-heading">
-          <HeartHandshake size={23} aria-hidden="true" />
+          <HeartHandshake size={21} aria-hidden="true" />
           <h2>我的今日报平安</h2>
         </div>
         <CheckinCard checkin={owner.checkin} />
@@ -275,7 +288,7 @@ function OwnerCare({
 
       <section className="eg-care-card">
         <div className="eg-care-heading">
-          <ShieldCheck size={22} aria-hidden="true" />
+          <ShieldCheck size={21} aria-hidden="true" />
           <h2>分项照护授权管理</h2>
         </div>
         <p>按每位家人独立决定能看什么；默认全部关闭，随时可撤回，撤回后立即生效。</p>
@@ -298,39 +311,32 @@ function OwnerCare({
                 </Pill>
               </legend>
 
-              <div className="eg-grant-list">
+              <div className="ap-group eg-grant-group">
                 {SCOPE_ITEMS.map((item) => {
                   const checked = person[item.key];
                   const lockedByParent = item.subOf ? !person[item.subOf] : false;
                   return (
-                    <label
+                    <IosSwitch
                       key={item.key}
-                      className={`eg-grant-row${item.subOf ? ' sub' : ''}${lockedByParent ? ' locked' : ''}`}
-                    >
-                      <span className="eg-grant-copy">
-                        <strong>{item.title}</strong>
-                        <small>
-                          {lockedByParent ? '请先开启「允许看吃药完成进度」，再决定是否公开具体药名' : item.desc}
-                        </small>
-                      </span>
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        disabled={writing || lockedByParent}
-                        onChange={(event) => {
-                          const on = event.target.checked;
-                          if (!on) {
-                            setConfirmRevoke({
-                              person,
-                              scope: item,
-                              cascadeDrugName: item.key === 'medication_rate' && person.medication_name,
-                            });
-                            return;
-                          }
-                          void applyGrantPatch(person, item, true);
-                        }}
-                      />
-                    </label>
+                      checked={checked}
+                      disabled={writing || lockedByParent}
+                      emoji={item.emoji}
+                      color={item.color}
+                      label={item.title}
+                      sub={lockedByParent ? '请先开启「允许看吃药完成进度」，再决定是否公开具体药名' : item.desc}
+                      className={item.subOf ? 'eg-grant-sub-row' : ''}
+                      onChange={(on) => {
+                        if (!on) {
+                          setConfirmRevoke({
+                            person,
+                            scope: item,
+                            cascadeDrugName: item.key === 'medication_rate' && person.medication_name,
+                          });
+                          return;
+                        }
+                        void applyGrantPatch(person, item, true);
+                      }}
+                    />
                   );
                 })}
               </div>
@@ -344,43 +350,33 @@ function OwnerCare({
       </section>
 
       <Link className="eg-care-link" to={`${CARE_PATH}/access`}>
-        <ClipboardList size={20} aria-hidden="true" /> 谁看过我的记录 <ArrowRight size={18} aria-hidden="true" />
+        <ClipboardList size={19} aria-hidden="true" /> 谁看过我的记录 <ArrowRight size={18} aria-hidden="true" />
       </Link>
 
       {confirmRevoke && (
-        <div className="eg-sheet-mask on">
-          <button
-            type="button"
-            className="eg-sheet-backdrop"
-            tabIndex={-1}
-            aria-label="取消撤回"
-            onClick={() => !writing && setConfirmRevoke(null)}
-          />
-          <div className="eg-sheet" role="dialog" aria-modal="true" aria-labelledby="eg-revoke-title">
-            <h3 id="eg-revoke-title">确认撤回这项授权？</h3>
-            <p className="eg-sheet-desc">
-              关闭后，<strong>{confirmRevoke.person.name}</strong>将立即无法查看「
-              <strong>{confirmRevoke.scope.title}</strong>」
-              {confirmRevoke.cascadeDrugName ? '，且「同时允许看具体药名」也会一并自动关闭' : ''}
-              ，已发出的旧通知链接点开也会即时拦截。之后您随时可以重新开启。
-            </p>
-            <div className="eg-sheet-btns">
-              <Button kind="ghost" type="button" disabled={writing} onClick={() => setConfirmRevoke(null)}>
-                先保留
-              </Button>
-              <Button
-                kind="danger"
-                type="button"
-                loading={writing}
-                onClick={() =>
-                  void applyGrantPatch(confirmRevoke.person, confirmRevoke.scope, false, confirmRevoke.cascadeDrugName)
-                }
-              >
-                确认撤回
-              </Button>
-            </div>
+        <IosSheet title="确认撤回这项授权？" onClose={() => setConfirmRevoke(null)} busy={writing}>
+          <p className="eg-sheet-desc">
+            关闭后，<strong>{confirmRevoke.person.name}</strong>将立即无法查看「
+            <strong>{confirmRevoke.scope.title}</strong>」
+            {confirmRevoke.cascadeDrugName ? '，且「同时允许看具体药名」也会一并自动关闭' : ''}
+            ，已发出的旧通知链接点开也会即时拦截。之后您随时可以重新开启。
+          </p>
+          <div className="eg-sheet-btns">
+            <Button kind="ghost" type="button" disabled={writing} onClick={() => setConfirmRevoke(null)}>
+              先保留
+            </Button>
+            <Button
+              kind="danger"
+              type="button"
+              loading={writing}
+              onClick={() =>
+                void applyGrantPatch(confirmRevoke.person, confirmRevoke.scope, false, confirmRevoke.cascadeDrugName)
+              }
+            >
+              确认撤回
+            </Button>
           </div>
-        </div>
+        </IosSheet>
       )}
     </>
   );

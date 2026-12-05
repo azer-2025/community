@@ -1,14 +1,32 @@
 import {
   type ComponentType,
   lazy,
+  type ReactNode,
   type PointerEvent as RPointerEvent,
   Suspense,
+  type UIEvent,
+  useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import {
+  type Location,
+  Navigate,
+  NavigationType,
+  Route,
+  Routes,
+  UNSAFE_LocationContext,
+  UNSAFE_RouteContext,
+  useLocation,
+  useNavigate,
+  useNavigationType,
+} from 'react-router-dom';
 import { tokenStore } from '../api/client';
+import { StackBackContext } from '../components';
+import { SERVICES } from '../services';
+import ServiceHost from '../shell/ServiceHost';
 import Chat from './Chat';
 import { Community, Opc } from './Community';
 import { Parcels } from './More';
@@ -17,118 +35,312 @@ import { Mine, Services, TabBar, Tickets } from './Pages';
 const ResidentPages = lazy(() => import('./ResidentPages'));
 
 /**
- * 演示页的导航栈（照 iOS 的标签栏 + push / pop）：
- * - 对话页（管家）是栈底，一直挂着（对话内容不会因为去看工单就没了）；
- * - 底部菜单固定在服务、社区、管家（首页对话，中间那格）、OPC、我的五页上，五页之间切换和 iOS 标签栏一样当场换、不带动画
- *   （以前淡入淡出：新旧两页叠着半透明、切回管家时旧页原样停一下才消失，底部菜单已经换了状态，菜单下面透出内容）；
- *   看过的标签页留着不卸（kept，藏起来），切回来内容和滚到的位置都还在，不用重新加载；
- * - 二级页（快递、我的工单）从右边推进来，盖住底部菜单，下面那页往左退一点；
- *   返回时滑走、下面那页回来；从左边缘往右拖也能返回，跟手，松手按速度决定退不退。
+ * 统一 iOS 推拉导航栈（覆盖管家 / 服务 / 社区 / OPC / 我的五格标签，以及全部 /demo/* 与 /s/* 多级子页）：
+ * - 五个一级标签页之间原地秒切并持久保留滚动位置；
+ * - 任何二级、三级子页（快递、工单、我的家人、家庭守护、颗粒度授权、家庭私档、共享相册、回忆录等）
+ *   从右侧 100% 推入（0.5s cubic-bezier(0.32, 0.72, 0, 1)），底页同步左移 -28% 并叠加 0.1 遮罩；
+ * - 每一层子页冻结自身的 Location 快照，推入下一层或右滑退出时底页与退出页内容绝不跳变；
+ * - 左边缘 18px 1:1 跟手右滑（Apple 0.998 惯性投射）与顶栏毛玻璃圆形返回钮逐级出栈。
  */
 
-/** back：二级页左上角返回，回到推它进来的那一页 */
-type PageProps = { back: () => void };
 const TAB_PAGES = { svc: Services, community: Community, opc: Opc, mine: Mine } satisfies Record<string, ComponentType>;
-const SUB_PAGES = { parcels: Parcels, tickets: Tickets, resident: ResidentPages } satisfies Record<
+const DEMO_SUB_PAGES = { parcels: Parcels, tickets: Tickets } satisfies Record<
   string,
-  ComponentType<PageProps>
+  ComponentType<{ back: () => void }>
 >;
-const PAGES: Record<PageKey, ComponentType<PageProps>> = { ...TAB_PAGES, ...SUB_PAGES };
 type TabKey = keyof typeof TAB_PAGES;
-type PageKey = TabKey | keyof typeof SUB_PAGES;
-const isSub = (k: PageKey | null): boolean => k !== null && k in SUB_PAGES;
-/** 底部菜单里的位置（中间 2 是管家，见 Pages.tsx 的 TABS） */
+type SubKey = keyof typeof DEMO_SUB_PAGES | `sub:${string}`;
+type PageKey = TabKey | SubKey;
+
+const isSub = (k: PageKey | null): k is SubKey => k !== null && (k in DEMO_SUB_PAGES || k.startsWith('sub:'));
+
 const TAB_INDEX: Record<TabKey, number> = { svc: 0, community: 1, opc: 3, mine: 4 };
 const HOME_INDEX = 2;
+const SERVICE_DIRS = new Set(SERVICES.map((s) => s.dir));
 
-/** '/demo/tickets' → 'tickets'；'/demo/' → null（对话页）；认不出的返回 undefined */
-function pageOf(pathname: string): PageKey | null | undefined {
-  const rest = pathname.replace(/^\/demo\/?/, '').replace(/\/$/, '');
-  if (/^(account|elder|inbox)(\/|$)/.test(rest)) return 'resident';
-  if (rest === '') return null;
-  return rest in PAGES ? (rest as PageKey) : undefined;
+/** 旧 /s/{bind,elder,inbox} 地址平滑归一到 /demo/{account,elder,inbox}，避免卸载导航栈 */
+function canonicalPath(pathname: string): string {
+  if (/^\/s\/bind(\/|$)/.test(pathname)) return `/demo/account${pathname.slice('/s/bind'.length)}`;
+  if (/^\/s\/elder(\/|$)/.test(pathname)) return `/demo/elder${pathname.slice('/s/elder'.length)}`;
+  if (/^\/s\/inbox(\/|$)/.test(pathname)) return `/demo/inbox${pathname.slice('/s/inbox'.length)}`;
+  return pathname;
 }
 
-/** 二级页推入、返回用的时长；和 CSS 里 .dm-layer / .dm-base 的 transition 一致 */
+function cleanPath(pathname: string): string {
+  return canonicalPath(pathname).replace(/\/+$/, '') || '/';
+}
+
+function pageOf(pathname: string): PageKey | null | undefined {
+  const clean = cleanPath(pathname);
+  if (clean === '/demo') return null;
+  const demoRest = clean.startsWith('/demo/') ? clean.slice('/demo/'.length) : null;
+  if (demoRest !== null) {
+    if (demoRest in TAB_PAGES) return demoRest as TabKey;
+    if (demoRest in DEMO_SUB_PAGES) return demoRest as keyof typeof DEMO_SUB_PAGES;
+    if (/^(account|elder|inbox)(\/|$)/.test(demoRest)) return `sub:${clean}`;
+    return undefined;
+  }
+  const svcMatch = clean.match(/^\/s\/([a-z0-9-]+)(\/|$)/);
+  if (svcMatch && SERVICE_DIRS.has(svcMatch[1])) {
+    return `sub:${clean}`;
+  }
+  return undefined;
+}
+
+/** 直接打开深层链接（栈内无底页）时的层级回退地址 */
+function logicalParent(pathname: string): string {
+  const clean = cleanPath(pathname);
+  if (clean === '/demo/parcels') return '/demo/';
+  if (clean === '/demo/tickets') return '/demo/mine';
+  if (clean.startsWith('/demo/inbox/')) return '/demo/inbox/';
+  if (clean === '/demo/inbox') return '/demo/mine';
+  if (clean.startsWith('/demo/account')) {
+    return tokenStore.get() ? '/demo/mine' : '/demo/account/login';
+  }
+  if (clean.startsWith('/demo/elder')) {
+    if (clean.startsWith('/demo/elder/care/')) return '/demo/elder/care';
+    if (clean === '/demo/elder/care') return '/demo/elder/family';
+    if (/^\/demo\/elder\/elder\/[^/]+\/away$/.test(clean)) return clean.replace(/\/away$/, '');
+    if (/^\/demo\/elder\/(elder|alert)\/[^/]+$/.test(clean)) return '/demo/elder/';
+    return '/demo/mine';
+  }
+  const svc = clean.match(/^\/s\/([a-z0-9-]+)(?:\/(.+))?$/);
+  if (svc) {
+    const [, dir, rest] = svc;
+    if (!rest) return dir === 'vault' || dir === 'medication' ? '/demo/mine' : '/demo/svc';
+    if (dir === 'memoir' && /^book\/[^/]+\/(preview|print)$/.test(rest)) {
+      return `/s/memoir/${rest.replace(/\/(preview|print)$/, '')}`;
+    }
+    if (dir === 'album' && /^collections\/.+/.test(rest)) return '/s/album/collections';
+    if (dir === 'album' && /^videos\/.+/.test(rest)) return '/s/album/videos';
+    return `/s/${dir}/`;
+  }
+  return '/demo/';
+}
+
+function makeLocation(base: Location, pathname: string): Location {
+  return { ...base, pathname };
+}
+
+function FrozenLocation({ location, children }: { location: Location; children: ReactNode }) {
+  return (
+    <UNSAFE_LocationContext.Provider value={{ location, navigationType: NavigationType.Push }}>
+      <UNSAFE_RouteContext.Provider value={{ outlet: null, matches: [], isDataRoute: false }}>
+        {children}
+      </UNSAFE_RouteContext.Provider>
+    </UNSAFE_LocationContext.Provider>
+  );
+}
+
 const SLIDE_MS = 500;
 
 interface Layer {
   id: number;
   key: PageKey;
-  /** pre：二级页刚挂上、还在屏幕外；in：在位；out：二级页正在滑走（标签页不走 pre、out，当场换） */
   phase: 'pre' | 'in' | 'out';
-  /** 看过、现在没在看的标签页：留着不卸，只是藏起来 */
   kept?: boolean;
+  replaced?: boolean;
+  location: Location;
+  histIdx: number;
 }
 
 let layerSeq = 0;
 
-export default function Stack() {
-  const { pathname } = useLocation();
-  const key = pageOf(pathname);
-  const nav = useNavigate();
-  const [layers, setLayers] = useState<Layer[]>(() => (key ? [{ id: ++layerSeq, key, phase: 'in' }] : []));
-  const [shown, setShown] = useState<PageKey | null>(key ?? null);
-  const [drag, setDrag] = useState<number | null>(null); // 左边缘返回手势：页面右移了多少 px
-  const width = window.innerWidth;
+function readHistIdx(): number {
+  return (window.history.state as { idx?: number } | null)?.idx ?? 0;
+}
 
-  // 地址变了就安排进出场（渲染时比较上一次的页面，React 允许这种写法）
-  if (key !== undefined && key !== shown) {
-    setShown(key);
-    const current = layers.filter((l) => l.phase !== 'out' && !l.kept);
-    const backTo = current.findIndex((l) => l.key === key);
-    if (key === null) {
-      // 回管家：标签页当场藏起来，直接盖在对话页上的二级页滑走
-      setLayers((ls) => ls.map((l) => (isSub(l.key) ? { ...l, phase: 'out' } : { ...l, kept: true })));
-    } else if (isSub(shown) && backTo >= 0 && backTo < current.length - 1) {
-      // 从二级页返回到下面那页：上面的滑走
-      const leaving = new Set(current.slice(backTo + 1).map((l) => l.id));
-      setLayers((ls) => ls.map((l) => (leaving.has(l.id) ? { ...l, phase: 'out' } : l)));
-    } else if (isSub(key)) {
-      setLayers((ls) => [...ls.filter((l) => l.phase !== 'out'), { id: ++layerSeq, key, phase: 'pre' }]);
-    } else {
-      // 标签页之间：当场换，旧页藏起来；看过的就地拿出来接着用，没看过的挂在标签页最后。
-      // 已有的页不挪位置：挪动元素 WebKit 会把里面的滚动位置清零。二级页都在标签页后面（z-index 也更高）
-      setLayers((ls) => {
-        const tabs: Layer[] = ls.filter((l) => !isSub(l.key)).map((l) => ({ ...l, kept: l.key !== key }));
-        if (!tabs.some((l) => l.key === key)) tabs.push({ id: ++layerSeq, key, phase: 'in' });
-        return [...tabs, ...ls.filter((l) => isSub(l.key) && l.phase === 'out')];
+export default function Stack() {
+  const rawLocation = useLocation();
+  const nav = useNavigate();
+  const navType = useNavigationType();
+
+  const canonPathname = canonicalPath(rawLocation.pathname);
+  const canonLoc: Location =
+    canonPathname === rawLocation.pathname ? rawLocation : { ...rawLocation, pathname: canonPathname };
+
+  useEffect(() => {
+    if (canonPathname !== rawLocation.pathname) {
+      nav(canonPathname + rawLocation.search + rawLocation.hash, {
+        replace: true,
+        state: rawLocation.state,
       });
+    }
+  }, [canonPathname, rawLocation.pathname, rawLocation.search, rawLocation.hash, rawLocation.state, nav]);
+
+  const key = pageOf(canonPathname);
+  const [layers, setLayers] = useState<Layer[]>(() =>
+    key ? [{ id: ++layerSeq, key, phase: 'in', location: canonLoc, histIdx: readHistIdx() }] : [],
+  );
+  const [shown, setShown] = useState<PageKey | null>(key ?? null);
+  const [drag, setDrag] = useState<number | null>(null);
+  const coldPopKeyRef = useRef<PageKey | null>(null);
+  const width = window.innerWidth || 390;
+
+  // 路由切换：驱动推入（pre → in）、逐级退回（out）或一级标签秒切
+  if (key !== undefined && key !== shown) {
+    const prevShown = shown;
+    const histIdx = readHistIdx();
+    setShown(key);
+    const current = layers.filter((l) => l.phase !== 'out' && !l.kept && !l.replaced);
+    const backTo = current.findIndex((l) => l.key === key);
+
+    if (key === null) {
+      coldPopKeyRef.current = null;
+      setLayers((ls) => ls.map((l) => (isSub(l.key) ? { ...l, phase: 'out' } : { ...l, kept: true })));
+    } else if (isSub(prevShown) && backTo >= 0 && backTo < current.length - 1) {
+      coldPopKeyRef.current = null;
+      const leaving = new Set(current.slice(backTo + 1).map((l) => l.id));
+      const targetId = current[backTo].id;
+      setLayers((ls) =>
+        ls.map((l) =>
+          leaving.has(l.id) ? { ...l, phase: 'out' } : l.id === targetId ? { ...l, location: canonLoc } : l,
+        ),
+      );
+    } else if (isSub(prevShown) && isSub(key) && coldPopKeyRef.current === key) {
+      coldPopKeyRef.current = null;
+      setLayers((ls) => {
+        const base = ls.filter((l) => l.phase !== 'out' && !l.replaced);
+        const topActive = base.at(-1);
+        const underLayer: Layer = { id: ++layerSeq, key, phase: 'in', location: canonLoc, histIdx };
+        if (!topActive) return [underLayer];
+        return [...base.slice(0, -1), underLayer, { ...topActive, phase: 'out' }];
+      });
+    } else if (isSub(key)) {
+      coldPopKeyRef.current = null;
+      const isReplaceSub = navType === NavigationType.Replace && isSub(prevShown);
+      setLayers((ls) => {
+        const cleaned = ls
+          .filter((l) => l.phase !== 'out' && !l.replaced)
+          .map((l, idx, arr) =>
+            isReplaceSub && idx === arr.length - 1 && isSub(l.key) ? { ...l, replaced: true } : l,
+          );
+        return [...cleaned, { id: ++layerSeq, key, phase: 'pre', location: canonLoc, histIdx }];
+      });
+    } else {
+      coldPopKeyRef.current = null;
+      setLayers((ls) => {
+        const tabs: Layer[] = ls
+          .filter((l) => !isSub(l.key))
+          .map((l) => (l.key === key ? { ...l, kept: false, location: canonLoc } : { ...l, kept: true }));
+        if (!tabs.some((l) => l.key === key)) {
+          tabs.push({ id: ++layerSeq, key, phase: 'in', location: canonLoc, histIdx });
+        }
+        const subs: Layer[] = ls
+          .filter((l) => isSub(l.key) && !l.replaced)
+          .map((l) => (l.phase === 'out' ? l : { ...l, phase: 'out' }));
+        return [...tabs, ...subs];
+      });
+    }
+  } else if (key !== undefined && key !== null && key === shown) {
+    // 同一子页地址内仅 search / hash / state 更新时，原位刷新顶层快照而不触发推页动画
+    const activeTop = layers.filter((l) => l.phase !== 'out' && !l.kept && !l.replaced).at(-1);
+    if (
+      activeTop &&
+      (activeTop.location.search !== canonLoc.search ||
+        activeTop.location.hash !== canonLoc.hash ||
+        activeTop.location.state !== canonLoc.state)
+    ) {
+      setLayers((ls) => ls.map((l) => (l.id === activeTop.id ? { ...l, location: canonLoc } : l)));
     }
   }
 
-  // pre → in：先让二级页在屏幕外画一帧，下一帧再推进来，transition 才有起点
-  const hasPre = layers.some((l) => l.phase === 'pre');
-  useEffect(() => {
-    if (!hasPre) return;
-    let r2 = 0;
-    const r1 = requestAnimationFrame(() => {
-      r2 = requestAnimationFrame(() =>
-        setLayers((ls) => ls.map((l) => (l.phase === 'pre' ? { ...l, phase: 'in' } : l))),
-      );
-    });
-    return () => {
-      cancelAnimationFrame(r1);
-      cancelAnimationFrame(r2);
-    };
-  }, [hasPre]);
-
-  // 滑走的动画放完再卸掉
-  const outIds = layers
-    .filter((l) => l.phase === 'out')
+  // pre → in：先在右侧画一帧，下一帧启动弹簧推入过渡（附 24ms 定时兜底，防止后台/节流标签页挂起 rAF）
+  const preIds = layers
+    .filter((l) => l.phase === 'pre')
     .map((l) => l.id)
     .join(',');
   useEffect(() => {
-    if (!outIds) return;
-    const ids = outIds.split(',').map(Number);
-    const t = window.setTimeout(() => setLayers((ls) => ls.filter((l) => !ids.includes(l.id))), SLIDE_MS);
-    return () => window.clearTimeout(t);
-  }, [outIds]);
+    if (!preIds) return;
+    let done = false;
+    const promote = () => {
+      if (done) return;
+      done = true;
+      void document.body.offsetHeight;
+      setLayers((ls) => ls.map((l) => (l.phase === 'pre' ? { ...l, phase: 'in' } : l)));
+    };
+    let r2 = 0;
+    const r1 = requestAnimationFrame(() => {
+      r2 = requestAnimationFrame(promote);
+    });
+    const t = window.setTimeout(promote, 24);
+    return () => {
+      done = true;
+      cancelAnimationFrame(r1);
+      cancelAnimationFrame(r2);
+      window.clearTimeout(t);
+    };
+  }, [preIds]);
 
-  /* ---------- 左边缘拖动返回 ---------- */
-  const g = useRef<{ x: number; y: number; t: number; v: number; locked: boolean | null } | null>(null);
+  // 滑出或被 replace 覆盖的旧层在动画结束后卸载
+  const cleanupIds = layers
+    .filter((l) => l.phase === 'out' || l.replaced)
+    .map((l) => l.id)
+    .join(',');
+  const scrollMapRef = useRef(new Map<number, Map<HTMLElement, number>>());
+  useEffect(() => {
+    if (!cleanupIds) return;
+    const ids = cleanupIds.split(',').map(Number);
+    const t = window.setTimeout(() => {
+      for (const id of ids) scrollMapRef.current.delete(id);
+      setLayers((ls) => ls.filter((l) => !ids.includes(l.id)));
+    }, SLIDE_MS);
+    return () => window.clearTimeout(t);
+  }, [cleanupIds]);
+
+  const live = layers.filter((l) => l.phase !== 'out' && !l.kept && !l.replaced);
+  const top = live.at(-1);
+  const below = top && isSub(top.key) ? live.at(-2) : undefined;
+  const topId = top?.id;
+
+  useLayoutEffect(() => {
+    if (topId === undefined) return;
+    const saved = scrollMapRef.current.get(topId);
+    if (!saved) return;
+    for (const [el, topPx] of saved) {
+      if (el.isConnected && Math.abs(el.scrollTop - topPx) > 1) {
+        el.scrollTop = topPx;
+      }
+    }
+  }, [topId]);
+
+  const rememberScroll = useCallback((layerId: number, e: UIEvent<HTMLDivElement>) => {
+    const target = e.target;
+    if (!(target instanceof HTMLElement)) return;
+    let map = scrollMapRef.current.get(layerId);
+    if (!map) {
+      map = new Map();
+      scrollMapRef.current.set(layerId, map);
+    }
+    map.set(target, target.scrollTop);
+  }, []);
+
+  const goBack = useCallback(() => {
+    if (below) {
+      const curIdx = readHistIdx();
+      const delta = below.histIdx - curIdx;
+      if (delta < 0) {
+        nav(delta);
+      } else {
+        const href = below.location.pathname + below.location.search + below.location.hash;
+        nav(href, { replace: true });
+      }
+      return;
+    }
+    const parent = logicalParent(canonPathname);
+    const parentKey = pageOf(parent);
+    if (parentKey && isSub(parentKey)) {
+      coldPopKeyRef.current = parentKey;
+    }
+    nav(parent, { replace: true });
+  }, [below, canonPathname, nav]);
+
+  /* ---------- 左边缘 1:1 跟手右滑退回 ---------- */
+  const g = useRef<{ x: number; y: number; t: number; v: number; last: number | null; locked: boolean | null } | null>(
+    null,
+  );
   const down = (e: RPointerEvent) => {
-    g.current = { x: e.clientX, y: e.clientY, t: e.timeStamp, v: 0, locked: null };
+    g.current = { x: e.clientX, y: e.clientY, t: e.timeStamp, v: 0, last: null, locked: null };
   };
   const move = (e: RPointerEvent) => {
     const s = g.current;
@@ -145,45 +357,35 @@ export default function Stack() {
       (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     }
     const next = Math.max(0, dx);
-    s.v = (next - (drag ?? 0)) / Math.max(1, e.timeStamp - s.t);
+    s.v = (next - (s.last ?? 0)) / Math.max(1, e.timeStamp - s.t);
+    s.last = next;
     s.t = e.timeStamp;
     setDrag(next);
   };
   const up = () => {
     const s = g.current;
     g.current = null;
-    if (!s?.locked || drag === null) {
+    if (!s?.locked || s.last === null) {
       setDrag(null);
       return;
     }
-    // 按速度往前推一段再决定（Apple 的 project 公式，减速率 0.998）
-    const projected = drag + (s.v * 0.998) / (1 - 0.998);
+    const projected = s.last + (s.v * 0.998) / (1 - 0.998);
     setDrag(null);
     if (projected > width / 2) goBack();
   };
 
-  const live = layers.filter((l) => l.phase !== 'out' && !l.kept);
-  const top = live.at(-1);
-  /** 二级页下面压着的那页（标签页）；没有就是对话页 */
-  const below = top && isSub(top.key) ? live.at(-2) : undefined;
-  /** 二级页左上角返回、左边缘拖动返回：回到推它进来的那一页（标签页之间不返回，点底部菜单切） */
-  function goBack() {
-    nav(below && below.key !== 'resident' ? `/demo/${below.key}` : shown === 'resident' ? '/demo/mine' : '/demo/');
-  }
-
   if (key === undefined) return <Navigate to="/demo/" replace />;
 
   const dragging = drag !== null;
-  // 被二级页盖住的程度：1 = 完全退到左边、变暗；拖返回时跟手变小
   const follow = drag === null ? 1 : 1 - drag / width;
   const subOnChat = isSub(shown) && !below;
   const covered = subOnChat ? follow : 0;
   const underShift = top?.phase === 'in' && below ? follow : 0;
-  /** 底部菜单停在哪一格：二级页看它下面那页，直接盖在对话页上的二级页算管家 */
-  const tabKey = (isSub(shown) ? below?.key : shown) as TabKey | null | undefined;
+  const baseTab = live.find((l) => !isSub(l.key));
+  const tabKey = (isSub(shown) ? baseTab?.key : shown) as TabKey | null | undefined;
 
   return (
-    <>
+    <StackBackContext.Provider value={goBack}>
       <div
         className={`dm-base${covered > 0 ? ' under' : ''}${dragging ? ' drag' : ''}`}
         style={{ transform: covered > 0 ? `translateX(${-covered * 28}%)` : undefined }}
@@ -195,19 +397,24 @@ export default function Stack() {
       {layers.map((l) => {
         const isTop = l === top;
         const isBelow = l === below;
-        const Page = PAGES[l.key];
+        const liveIdx = live.indexOf(l);
+        const isBuried = liveIdx >= 0 && below !== undefined && liveIdx < live.indexOf(below);
+        const subLayer = isSub(l.key);
         return (
           <div
             key={l.id}
-            className={`dm-layer ${l.phase}${l.kept ? ' kept' : ''}${isSub(l.key) ? ' sub' : ''}${l.key === 'resident' ? ' resident' : ''}${(isTop || isBelow) && dragging ? ' drag' : ''}`}
+            className={`dm-layer ${l.phase}${l.kept ? ' kept' : ''}${subLayer ? ' sub' : ''}${l.key.startsWith('sub:/demo/') ? ' resident' : ''}${(isTop || isBelow) && dragging ? ' drag' : ''}`}
             style={
               isTop && dragging
                 ? { transform: `translateX(${drag}px)` }
                 : isBelow
                   ? { transform: `translateX(${-underShift * 28}%)` }
-                  : undefined
+                  : isBuried
+                    ? { transform: 'translateX(-28%)' }
+                    : undefined
             }
             inert={!isTop}
+            onScrollCapture={(e) => rememberScroll(l.id, e)}
           >
             <Suspense
               fallback={
@@ -216,10 +423,10 @@ export default function Stack() {
                 </div>
               }
             >
-              <Page back={goBack} />
+              <LayerView layer={l} back={goBack} />
             </Suspense>
             {isBelow && <div className="dm-base-dim" style={{ opacity: underShift }} />}
-            {isTop && isSub(l.key) && (
+            {isTop && subLayer && (
               <div
                 className="dm-back-grab"
                 onPointerDown={down}
@@ -231,12 +438,43 @@ export default function Stack() {
           </div>
         );
       })}
-      {(Boolean(tokenStore.get()) || !pathname.startsWith('/demo/elder/duty')) && (
-        <TabBar
-          active={shown === 'resident' ? 4 : tabKey ? TAB_INDEX[tabKey] : HOME_INDEX}
-          home={shown !== 'resident' && !tabKey}
-        />
+      {(Boolean(tokenStore.get()) || !canonPathname.startsWith('/demo/elder/duty')) && (
+        <TabBar active={tabKey ? TAB_INDEX[tabKey] : HOME_INDEX} home={!tabKey && !isSub(shown)} />
       )}
-    </>
+    </StackBackContext.Provider>
   );
+}
+
+function LayerView({ layer, back }: { layer: Layer; back: () => void }) {
+  const { key, location } = layer;
+  if (key in TAB_PAGES) {
+    const Tab = TAB_PAGES[key as TabKey];
+    return <Tab />;
+  }
+  if (key in DEMO_SUB_PAGES) {
+    const Sub = DEMO_SUB_PAGES[key as keyof typeof DEMO_SUB_PAGES];
+    return <Sub back={back} />;
+  }
+  const clean = key.slice(4);
+  if (clean.startsWith('/demo/')) {
+    return (
+      <FrozenLocation location={makeLocation(location, location.pathname)}>
+        <Routes>
+          <Route path="demo/*" element={<ResidentPages />} />
+        </Routes>
+      </FrozenLocation>
+    );
+  }
+  const svcMatch = clean.match(/^\/s\/([a-z0-9-]+)/);
+  const service = svcMatch ? SERVICES.find((s) => s.dir === svcMatch[1]) : undefined;
+  if (service) {
+    return (
+      <FrozenLocation location={makeLocation(location, location.pathname)}>
+        <Routes>
+          <Route path={`s/${service.dir}/*`} element={<ServiceHost service={service} />} />
+        </Routes>
+      </FrozenLocation>
+    );
+  }
+  return null;
 }

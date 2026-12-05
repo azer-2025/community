@@ -1,7 +1,7 @@
 import { Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, IosCheck, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { createChild, getChildren } from '../api';
 
 /** 给孩子建档案（B2-51、B2-52）：只记称呼、年级、每天时长，家长单独同意儿童个人信息处理规则。 */
@@ -102,10 +102,9 @@ export default function ChildForm() {
             <li>学习记录只有登记在档案里的家长能看，物业看不到。</li>
             <li>您删除档案后，孩子的学习记录、错题本、周报一起删除。</li>
           </ul>
-          <label className="st-check">
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+          <IosCheck checked={consent} onChange={setConsent}>
             我是孩子的家长，已阅读并同意以上规则
-          </label>
+          </IosCheck>
         </div>
       </div>
       <div className="st-bar">
