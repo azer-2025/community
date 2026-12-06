@@ -3,7 +3,10 @@
 下单不在这里：由各业务在自己的接口里建业务单和支付单（如 `POST /api/drawing/prints`），金额服务端算。
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.orm import Session
 
 from ..db import get_db
@@ -16,11 +19,37 @@ from ..services import payments
 router = APIRouter(prefix="/api/payments", tags=["支付"])
 
 
+class WechatCheckout(BaseModel):
+    mode: Literal["h5", "jsapi"]
+    code: str | None = Field(default=None, min_length=1, max_length=128)
+    state: str | None = Field(default=None, min_length=1, max_length=128)
+
+    @model_validator(mode="after")
+    def validate_oauth(self):
+        if self.code is None and self.state is None:
+            return self
+        if self.mode != "jsapi" or self.code is None or self.state is None:
+            raise ValueError("微信授权需要同时提供 code 和 state")
+        return self
+
+
 def _mine(db: Session, no: str, me: Resident) -> PayOrder:
     order = payments.by_no(db, no)
     if order is None or order.resident_id != me.id:
         raise HTTPException(404, "没有这张支付单")
     return order
+
+
+@router.post("/notify/{channel}")
+async def notify(channel: str, request: Request, db: Session = Depends(get_db)):
+    """支付渠道回调：验签 → 同一笔交易只记一次 → 改支付单状态、通知业务。验签不过、金额不对返回 400。"""
+    body = await request.body()
+    try:
+        payments.notify(db, channel, body, request.headers)
+    except payments.BadNotice as e:
+        db.rollback()
+        raise HTTPException(400, str(e)) from e
+    return {"code": "SUCCESS"}
 
 
 @router.get("/{no}")
@@ -35,14 +64,30 @@ def mock_pay(no: str, me: Resident = Depends(current_resident), db: Session = De
     return order_out(payments.mock_pay(db, _mine(db, no, me)))
 
 
-@router.post("/notify/{channel}")
-async def notify(channel: str, request: Request, db: Session = Depends(get_db)):
-    """支付渠道回调：验签 → 同一笔交易只记一次 → 改支付单状态、通知业务。验签不过、金额不对返回 400。"""
-    body = await request.body()
-    headers = {k.lower(): v for k, v in request.headers.items()}
+@router.post("/{no}/wechat")
+def wechat_checkout(
+    no: str,
+    body: WechatCheckout,
+    request: Request,
+    response: Response,
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
+):
+    response.headers["Cache-Control"] = "private, no-store"
+    return payments.wechat_checkout(
+        db,
+        _mine(db, no, me),
+        mode=body.mode,
+        code=body.code,
+        state=body.state,
+        client_ip=request.client.host if request.client else "",
+    )
+
+
+@router.post("/{no}/refresh")
+def refresh(no: str, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     try:
-        payments.notify(db, channel, body, headers)
-    except payments.BadNotice as e:
+        return order_out(payments.refresh_wechat_payment(db, _mine(db, no, me)))
+    except payments.BadNotice as exc:
         db.rollback()
-        raise HTTPException(400, str(e)) from e
-    return {"code": "SUCCESS"}
+        raise HTTPException(502, "渠道账单待核对") from exc

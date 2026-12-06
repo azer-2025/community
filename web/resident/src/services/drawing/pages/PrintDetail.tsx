@@ -1,8 +1,8 @@
 import { Check, CircleAlert, Printer, Store, Truck, Wallet } from 'lucide-react';
-import { type CSSProperties, useEffect, useState } from 'react';
+import { type CSSProperties, useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
-import { yuan } from '../../../pay/api';
+import { refreshPayment, takeWechatReturn, yuan } from '../../../pay/api';
 import { PaySheet } from '../../../pay/PaySheet';
 import { getPrint, type PrintOrder, type PrintStatus } from '../api';
 
@@ -28,6 +28,37 @@ export default function PrintDetail() {
   const id = Number(useParams().id);
   const [order, reload, error] = useLoad(() => getPrint(id), [id]);
   const [paying, setPaying] = useState(false);
+  const [returned, setReturned] = useState<ReturnType<typeof takeWechatReturn>>();
+  const [checking, setChecking] = useState(false);
+  const [paymentMessage, setPaymentMessage] = useState('');
+  const payNo =
+    order?.id === id && order.pay?.channel === 'wechat' && order.pay.status === 'unpaid' ? order.pay.no : undefined;
+  const oauth = returned?.oauth?.no === payNo ? returned?.oauth : undefined;
+
+  useEffect(() => {
+    const result = takeWechatReturn();
+    if (result) setReturned(result);
+  }, []);
+
+  const checkPayment = useCallback(async () => {
+    if (!payNo) return;
+    setChecking(true);
+    try {
+      const checked = await refreshPayment(payNo);
+      setPaymentMessage(checked.status === 'unpaid' ? '暂未确认到账' : '');
+      reload();
+    } catch (e) {
+      setPaymentMessage((e as Error).message);
+    } finally {
+      setChecking(false);
+    }
+  }, [payNo, reload]);
+
+  useEffect(() => {
+    if (!returned?.h5 || !payNo) return;
+    setReturned(undefined);
+    void checkPayment();
+  }, [checkPayment, payNo, returned]);
 
   useEffect(() => {
     if (!order || ['picked', 'closed'].includes(order.status)) return;
@@ -58,18 +89,26 @@ export default function PrintDetail() {
                 <Button block onClick={() => setPaying(true)}>
                   去支付 ¥{yuan(order.amount_fen)}
                 </Button>
+                {payNo && (
+                  <Button block kind="ghost" loading={checking} onClick={checkPayment}>
+                    查询支付结果
+                  </Button>
+                )}
+                {paymentMessage && <p role="status">{paymentMessage}</p>}
               </div>
             )}
             {order.status === 'closed' && (
               <div className="r-card dr-unpaid">
                 <p className="dr-closed">
                   <CircleAlert size={18} />
-                  没有付款，这张单已取消
+                  {order.pay?.status === 'review' ? '这笔付款正在核对，请勿重复下单' : '没有付款，这张单已取消'}
                 </p>
-                <Link className="r-btn ghost block" to={`/s/drawing/print/${order.work_id}`}>
-                  <Printer size={18} />
-                  重新下单
-                </Link>
+                {order.pay?.status !== 'review' && (
+                  <Link className="r-btn ghost block" to={`/s/drawing/print/${order.work_id}`}>
+                    <Printer size={18} />
+                    重新下单
+                  </Link>
+                )}
               </div>
             )}
             {!['unpaid', 'closed'].includes(order.status) && <Steps order={order} />}
@@ -95,14 +134,21 @@ export default function PrintDetail() {
           </>
         )}
       </div>
-      {paying && order?.pay && (
+      {(paying || oauth) && order?.pay?.status === 'unpaid' && (
         <PaySheet
+          key={order.pay.no}
           payment={order.pay}
+          oauth={oauth ? { code: oauth.code, state: oauth.state } : undefined}
           onPaid={() => {
             setPaying(false);
+            setReturned(undefined);
             reload();
           }}
-          onClose={() => setPaying(false)}
+          onClose={() => {
+            setPaying(false);
+            setReturned(undefined);
+            reload();
+          }}
         />
       )}
     </div>
