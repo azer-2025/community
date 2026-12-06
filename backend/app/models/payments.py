@@ -1,7 +1,7 @@
 """支付（A2-45～A2-47，D-117）：支付单、支付流水、退款流水，金额一律用分（整数）。
 
 - 支付单（pay_order）：一笔要收的钱，挂在一条业务单上（biz + biz_id，如冲印单 print / 3）。金额由业务在服务端算好，
-  前端传来的金额不认。状态：unpaid 待支付 / paid 已支付 / closed 已关闭（超时没付或业务取消）/ refunded 已全额退款。
+  前端传来的金额不认。状态：unpaid 待支付 / paid 已支付 / closed 已关闭 / review 付款待核对 / refunded 已全额退款。
 - 支付流水（pay_txn）：渠道通知「钱收到了」一次记一条。渠道交易号唯一，同一笔通知重复来（回调重放）只记一次（A2-47）。
 - 退款流水（pay_refund）：每次退款一条，支持部分退款；一笔支付单退款合计不超过实付金额。
 """
@@ -26,6 +26,9 @@ class PayOrder(Base):
     amount_fen: Mapped[int] = mapped_column(Integer)
     refunded_fen: Mapped[int] = mapped_column(Integer, default=0)
     channel: Mapped[str] = mapped_column(String(10))  # mock 模拟支付 / wechat 微信支付（A2-48）
+    wechat_prepay_id: Mapped[str | None] = mapped_column(String(64))
+    wechat_trade_type: Mapped[str | None] = mapped_column(String(5))
+    wechat_payer_hash: Mapped[str | None] = mapped_column(String(64))
     status: Mapped[str] = mapped_column(String(10), default="unpaid", index=True)
     resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)  # 付款的居民
     ledger_house_id: Mapped[int | None] = mapped_column(

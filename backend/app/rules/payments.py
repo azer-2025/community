@@ -7,6 +7,7 @@ STATUS = {
     "unpaid": "待支付",
     "paid": "已支付",
     "closed": "已关闭",
+    "review": "付款待核对",
     "refunded": "已全额退款",
 }
 

@@ -1,42 +1,107 @@
 import { ShieldCheck, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '../components';
-import { mockPay, type Payment, yuan } from './api';
+import { inWechat } from '../shell/wechat';
+import {
+  checkoutWechat,
+  mockPay,
+  type Payment,
+  refreshPayment,
+  startWechatOAuth,
+  type WechatJsapiParams,
+  type WechatOAuth,
+  yuan,
+} from './api';
 import './pay.css';
 
-/**
- * 收银台（A2-45）：从底部弹出，显示付什么、多少钱，点确认付钱。
- * 一期只有模拟支付（测试环境）：点确认后中台模拟渠道回调，和真实支付走同一条记账路；微信支付接通后（A2-48）在这里调起 JSAPI。
- */
+declare global {
+  interface Window {
+    WeixinJSBridge?: {
+      invoke(
+        method: 'getBrandWCPayRequest',
+        params: WechatJsapiParams,
+        callback: (result: { err_msg?: string }) => void,
+      ): void;
+    };
+  }
+}
+
+/** 收银台（A2-45）：显示金额，打开对应渠道并核对付款结果。 */
 export function PaySheet({
   payment,
+  oauth,
   onPaid,
   onClose,
 }: {
   payment: Payment;
+  oauth?: WechatOAuth;
   onPaid: (p: Payment) => void;
   onClose: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [shown, setShown] = useState(false);
+  const [authorization, setAuthorization] = useState(oauth);
+  const [jsapi, setJsapi] = useState<WechatJsapiParams>();
+  const [confirming, setConfirming] = useState(false);
   useEffect(() => {
     const t = requestAnimationFrame(() => setShown(true));
     return () => cancelAnimationFrame(t);
   }, []);
 
-  const pay = async () => {
-    const path = payment.prepay?.mock_pay;
-    if (!path) {
-      setError(`「${payment.channel_name}」还没接通，请稍后再试`);
-      return;
+  const reconcile = async (result?: string) => {
+    setConfirming(true);
+    const checked = await refreshPayment(payment.no);
+    if (checked.status === 'paid') {
+      onPaid(checked);
+    } else if (checked.status !== 'unpaid') {
+      onClose();
+    } else if (result === 'get_brand_wcpay_request:cancel' || result === 'get_brand_wcpay_request:fail') {
+      setConfirming(false);
+      setError(result.endsWith(':cancel') ? '已取消付款，可以重新支付' : '微信收银台未完成付款，请重试');
+    } else {
+      setError('暂未确认到账，可以再次查询支付结果');
     }
+  };
+
+  const pay = async () => {
     setBusy(true);
     setError('');
     try {
-      onPaid(await mockPay(path));
+      if (confirming) {
+        await reconcile();
+        return;
+      }
+      if (payment.channel === 'wechat') {
+        let params = jsapi;
+        if (!params) {
+          setAuthorization(undefined);
+          const checkout = await checkoutWechat(payment.no, inWechat ? 'jsapi' : 'h5', authorization);
+          if (checkout.kind === 'authorize') {
+            startWechatOAuth(payment.no, checkout.state, checkout.url);
+            return;
+          }
+          if (checkout.kind === 'h5') {
+            window.location.assign(checkout.url);
+            return;
+          }
+          params = checkout.params;
+          setJsapi(params);
+        }
+        const bridge = window.WeixinJSBridge;
+        if (!bridge) throw new Error('微信收银台正在加载，请稍后再试');
+        const result = await new Promise<string | undefined>((resolve) => {
+          bridge.invoke('getBrandWCPayRequest', params, (reply) => resolve(reply.err_msg));
+        });
+        await reconcile(result);
+      } else if (payment.prepay?.mock_pay) {
+        onPaid(await mockPay(payment.prepay.mock_pay));
+      } else {
+        setError(`「${payment.channel_name}」还没接通，请稍后再试`);
+      }
     } catch (e) {
       setError((e as Error).message);
+    } finally {
       setBusy(false);
     }
   };
@@ -70,7 +135,7 @@ export function PaySheet({
           </p>
         )}
         <Button block loading={busy} onClick={pay}>
-          {busy ? '正在付款' : `确认支付 ¥${yuan(payment.amount_fen)}`}
+          {confirming ? '查询支付结果' : `确认支付 ¥${yuan(payment.amount_fen)}`}
         </Button>
       </div>
     </div>
