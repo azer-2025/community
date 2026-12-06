@@ -291,6 +291,8 @@ def get_print(print_id: int, me: Resident = Depends(current_resident), db: Sessi
     pay = payments.by_no(db, order.pay_no)
     if pay is not None and pay.status == "unpaid":
         out["pay"] = {**order_out(pay), "prepay": payments.prepay(pay)}
+    elif pay is not None and pay.status == "review":
+        out["pay"] = order_out(pay)
     return out
 
 
