@@ -13,6 +13,7 @@ import ItemNew from './pages/ItemNew';
 import Items from './pages/Items';
 import Me from './pages/Me';
 import Messages from './pages/Messages';
+import MyCommunity from './pages/MyCommunity';
 import Post from './pages/Post';
 import Review from './pages/Review';
 import Shop from './pages/Shop';
@@ -42,6 +43,7 @@ export default function CommunityRoutes() {
       />
       <Route path="events" element={<Events />} />
       <Route path="messages" element={<Messages />} />
+      <Route path="mine" element={<MyCommunity />} />
       <Route path="events/new" element={<EventNew />} />
       <Route path="items" element={<Items />} />
       <Route path="items/new" element={<ItemNew />} />
