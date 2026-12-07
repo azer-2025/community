@@ -58,6 +58,17 @@ def health():
     return {"ok": True, "dev_mode": DEV_MODE}
 
 
+# 前端托管的缓存策略（D-249 部署踩过）：index.html 必须每次回源校验，
+# 否则浏览器按启发式缓存一直用旧 HTML，而旧 HTML 指向旧 JS 哈希，部署了看不见新东西。
+# 构建产物带内容哈希，可以长期缓存。
+INDEX_HEADERS = {"Cache-Control": "no-cache, must-revalidate"}
+ASSET_HEADERS = {"Cache-Control": "public, max-age=31536000, immutable"}
+
+
+def cache_headers(path: str) -> dict[str, str]:
+    return ASSET_HEADERS if path.startswith("assets/") else INDEX_HEADERS
+
+
 # 构建好的居民端（web/resident/dist，A3-01）挂在 /r/ 下，手机直接打开；要写在后台的兜底路由之前。
 # 构建时 base 是 /r/，静态文件在 /r/assets/；其余地址是居民端的前端路由，回落到居民端的 index.html
 if RESIDENT_DIST.is_dir():
@@ -71,8 +82,12 @@ if RESIDENT_DIST.is_dir():
         file = RESIDENT_DIST / path
         if path and file.is_file() and RESIDENT_DIST in file.resolve().parents:
             # Windows 的系统 MIME 映射可能把 .js 当作 text/plain，浏览器会拒绝加载 ES 模块。
-            return FileResponse(file, media_type="text/javascript" if file.suffix == ".js" else None)
-        return FileResponse(RESIDENT_DIST / "index.html")
+            return FileResponse(
+                file,
+                media_type="text/javascript" if file.suffix == ".js" else None,
+                headers=cache_headers(path),
+            )
+        return FileResponse(RESIDENT_DIST / "index.html", headers=INDEX_HEADERS)
 
 
 # 构建好的商户端（web/merchant/dist，D-215）挂在 /m/ 下，和居民端一样：构建时 base 是 /m/，其余地址回落到商户端的 index.html
@@ -86,8 +101,8 @@ if MERCHANT_DIST.is_dir():
     def merchant_spa(path: str):
         file = MERCHANT_DIST / path
         if path and file.is_file() and MERCHANT_DIST in file.resolve().parents:
-            return FileResponse(file)
-        return FileResponse(MERCHANT_DIST / "index.html")
+            return FileResponse(file, headers=cache_headers(path))
+        return FileResponse(MERCHANT_DIST / "index.html", headers=INDEX_HEADERS)
 
 
 # 构建好的管理后台（web/admin/dist）由这里直接托管，前端路由统一回落到 index.html
@@ -100,5 +115,5 @@ if ADMIN_DIST.is_dir():
             raise HTTPException(404, "接口不存在")
         file = ADMIN_DIST / path
         if path and file.is_file() and ADMIN_DIST in file.resolve().parents:
-            return FileResponse(file)
-        return FileResponse(ADMIN_DIST / "index.html")
+            return FileResponse(file, headers=cache_headers(path))
+        return FileResponse(ADMIN_DIST / "index.html", headers=INDEX_HEADERS)
