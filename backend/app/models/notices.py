@@ -33,5 +33,6 @@ class Signup(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     notice_id: Mapped[int] = mapped_column(ForeignKey("notice.id"))
     resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"))
+    checked_in_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     resident: Mapped[Resident] = relationship()

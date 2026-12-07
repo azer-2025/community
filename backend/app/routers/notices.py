@@ -10,7 +10,7 @@ from ..deps import require
 from ..models.notices import Notice, Signup
 from ..models.staff import Staff
 from ..serial.notices import notice_out
-from ..timeutil import iso
+from ..timeutil import iso, utcnow
 
 router = APIRouter(prefix="/api/notices", tags=["通知与活动"])
 managers = require("manager")
@@ -72,9 +72,22 @@ def list_signups(notice_id: int, db: Session = Depends(get_db), _: Staff = Depen
             "name": r.resident.name if r.resident else "",
             "phone_tail": (r.resident.phone or "")[-4:] if r.resident else "",
             "at": iso(r.created_at),
+            "checked_in_at": iso(r.checked_in_at) if r.checked_in_at else None,
         }
         for r in rows
     ]
+
+
+@router.post("/{notice_id}/signups/{resident_id}/checkin")
+def checkin(notice_id: int, resident_id: int, db: Session = Depends(get_db), _: Staff = Depends(managers)):
+    """现场核销：把某个居民的报名标成已签到（重复点不改时间）。"""
+    row = db.scalar(select(Signup).where(Signup.notice_id == notice_id, Signup.resident_id == resident_id))
+    if row is None:
+        raise HTTPException(404, "这个人没报名")
+    if row.checked_in_at is None:
+        row.checked_in_at = utcnow()
+        db.commit()
+    return {"resident_id": resident_id, "checked_in_at": iso(row.checked_in_at)}
 
 
 @router.post("")

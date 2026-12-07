@@ -267,3 +267,18 @@ class CommunityItemMessage(Base):
     body: Mapped[str] = mapped_column(String(300))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     read_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class CommunityReview(Base):
+    """评价（D-256）：买到的闲置、做完的达人服务、参加过的活动，一单只能评一次。"""
+
+    __tablename__ = "community_review"
+    __table_args__ = (UniqueConstraint("target_type", "target_id", "from_id", name="uq_review_once"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    target_type: Mapped[str] = mapped_column(String(10), index=True)
+    target_id: Mapped[int] = mapped_column(Integer, index=True)
+    from_id: Mapped[int] = mapped_column(ForeignKey("resident.id"))
+    to_id: Mapped[int | None] = mapped_column(ForeignKey("resident.id"), index=True)
+    rating: Mapped[int] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

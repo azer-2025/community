@@ -5,6 +5,7 @@ import Course from './opc/Course';
 import Join from './opc/Join';
 import Studio from './opc/Studio';
 import Bill from './pages/Bill';
+import CommunityReview from './pages/CommunityReview';
 import Compose from './pages/Compose';
 import EventNew from './pages/EventNew';
 import Events from './pages/Events';
@@ -44,6 +45,7 @@ export default function CommunityRoutes() {
       <Route path="events" element={<Events />} />
       <Route path="messages" element={<Messages />} />
       <Route path="mine" element={<MyCommunity />} />
+      <Route path="review" element={<CommunityReview />} />
       <Route path="events/new" element={<EventNew />} />
       <Route path="items" element={<Items />} />
       <Route path="items/new" element={<ItemNew />} />
