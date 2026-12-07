@@ -31,6 +31,12 @@ echo "disk-guard: pruning unused build cache older than 7 days"
 docker builder prune -f --filter 'until=168h' >/dev/null
 
 used="$(usage)"
+if (( used >= critical )); then
+  echo "disk-guard: still critical, clearing all rebuildable Docker build cache"
+  docker builder prune -f >/dev/null
+  used="$(usage)"
+fi
+
 echo "disk-guard: final $mount usage=${used}%"
 if (( used >= critical )); then
   echo "disk-guard: disk still critically full" >&2
