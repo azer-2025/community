@@ -73,6 +73,7 @@ export const bookTalent = (id: number, slotId: number) =>
 /** 活动（D-250）：后台发的 notice，居民侧 */
 export interface Activity {
   id: number;
+  photos: string[];
   title: string;
   body: string;
   place: string;

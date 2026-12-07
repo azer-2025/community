@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -10,6 +10,7 @@ from ..deps import require
 from ..models.notices import Notice, Signup
 from ..models.staff import Staff
 from ..serial.notices import notice_out
+from ..services import photos as photo_svc
 from ..timeutil import iso, utcnow
 
 router = APIRouter(prefix="/api/notices", tags=["通知与活动"])
@@ -25,6 +26,7 @@ class NoticeIn(BaseModel):
     end_at: datetime | None = None
     capacity: int = 0
     published: bool = False
+    photos: list[str] = []
 
 
 def _naive_utc(value: datetime | None) -> datetime | None:
@@ -57,6 +59,17 @@ def get_notice(notice_id: int, db: Session = Depends(get_db), _: Staff = Depends
     if not notice:
         raise HTTPException(404, "不存在")
     return notice_out(notice, detail=True)
+
+
+@router.post("/uploads")
+async def upload_cover(file: UploadFile = File(...), db: Session = Depends(get_db), _: Staff = Depends(managers)):
+    """上传活动封面（管家）：返回可直接放进 photos 的 URL。"""
+    data = await file.read()
+    if not data:
+        raise HTTPException(400, "文件是空的")
+    photo = photo_svc.from_bytes(db, "community", data, file.filename or "cover", uploader="staff")
+    urls = photo_svc.links(db, "community", [photo.file_id])
+    return {"url": urls[0] if urls else "", "file_id": photo.file_id}
 
 
 @router.get("/{notice_id}/signups")
