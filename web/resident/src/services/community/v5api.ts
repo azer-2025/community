@@ -135,3 +135,11 @@ export const acceptTalentOrder = (id: number) => api(`${C}/talents/orders/${id}/
 export const declineTalentOrder = (id: number) =>
   api(`${C}/talents/orders/${id}/decline`, { method: 'POST', json: {} });
 export const finishTalentOrder = (id: number) => api(`${C}/talents/orders/${id}/done`, { method: 'POST', json: {} });
+
+export interface MyItems {
+  mine: { id: number; title: string; status: string; price_fen: number }[];
+  bought: { id: number; item_id: number; status: string; at: string }[];
+  incoming: { id: number; item_id: number; buyer_id: number; status: string; at: string }[];
+}
+
+export const myItems = () => api<MyItems>(`${C}/items/mine`);
