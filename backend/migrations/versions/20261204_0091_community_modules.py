@@ -1,7 +1,7 @@
 """社区三模块：活动、闲置短借、达人（D-249）
 
-Revision ID: 0084
-Revises: 0083
+Revision ID: 0091_community_modules
+Revises: 0090_essay_corrections
 """
 
 from collections.abc import Sequence
@@ -9,8 +9,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0084"
-down_revision: str | Sequence[str] | None = "0083"
+revision: str = "0091_community_modules"
+down_revision: str | Sequence[str] | None = "0090_essay_corrections"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
