@@ -180,7 +180,35 @@ function NoticeDialog({
     capacity: notice?.capacity ?? 0,
     published: notice?.published ?? false,
   });
+  const [oneLiner, setOneLiner] = useState('');
+  const [drafting, setDrafting] = useState(false);
   const activity = k === 'activity';
+
+  /** 一句话填表（D-259）：只填不存，物业确认后再保存 */
+  const fillFromText = async () => {
+    if (!oneLiner.trim()) return;
+    setDrafting(true);
+    try {
+      const r = await api<{ fields: Record<string, string | number>; note: string }>('/api/community/draft-admin', {
+        method: 'POST',
+        json: { kind: k, text: oneLiner.trim() },
+      });
+      const f2 = r.fields;
+      setF((prev) => ({
+        ...prev,
+        title: String(f2.title ?? prev.title),
+        body: String(f2.body ?? prev.body),
+        place: String(f2.place ?? prev.place),
+        start: f2.start ? String(f2.start).slice(0, 16) : prev.start,
+        capacity: Number(f2.capacity ?? prev.capacity),
+      }));
+      toast(r.note);
+    } catch (e) {
+      toast((e as Error).message, 'err');
+    } finally {
+      setDrafting(false);
+    }
+  };
   const v = useValidation({
     title: needText(f.title, '标题', 2),
     start: activity && !f.start && '请选择活动开始时间',
@@ -224,6 +252,19 @@ function NoticeDialog({
       }
     >
       <div className="form-grid">
+        <Field label="一句话填表" wide hint="说一句，比如「周六下午3点在活动室办亲子手工，30 个名额」">
+          <div className="row">
+            <input
+              className="input"
+              value={oneLiner}
+              onChange={(e) => setOneLiner(e.target.value)}
+              placeholder="一句话描述，帮你把下面填好"
+            />
+            <button className="btn" type="button" disabled={drafting || !oneLiner.trim()} onClick={fillFromText}>
+              {drafting ? '正在理解…' : '帮我填'}
+            </button>
+          </div>
+        </Field>
         <Field label="标题" wide required error={v.err('title')}>
           <input className="input" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} autoFocus />
         </Field>

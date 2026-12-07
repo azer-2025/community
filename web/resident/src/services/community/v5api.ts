@@ -152,3 +152,12 @@ export const submitReview = (targetType: string, targetId: number, rating: numbe
 
 export const reportTarget = (targetType: string, targetId: number, reason: string) =>
   api('/api/community/reports', { method: 'POST', json: { target_type: targetType, target_id: targetId, reason } });
+
+export interface DraftResult {
+  source: 'ai' | 'rule';
+  note: string;
+  fields: Record<string, string | number>;
+}
+
+export const draftFromText = (kind: 'item' | 'activity', text: string) =>
+  api<DraftResult>('/api/community/draft', { method: 'POST', json: { kind, text } });
