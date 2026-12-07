@@ -22,6 +22,7 @@ import Review from './pages/Review';
 import Shop from './pages/Shop';
 import TalentApply from './pages/TalentApply';
 import TalentOrders from './pages/TalentOrders';
+import TalentSlots from './pages/TalentSlots';
 import Talents from './pages/Talents';
 import Thread from './pages/Thread';
 import './community.css';
@@ -57,6 +58,7 @@ export default function CommunityRoutes() {
       <Route path="talents" element={<Talents />} />
       <Route path="talents/apply" element={<TalentApply />} />
       <Route path="talents/orders" element={<TalentOrders />} />
+      <Route path="talents/slots" element={<TalentSlots />} />
       <Route path="post/:id" element={<Post />} />
       <Route path="new" element={<Compose />} />
       <Route path="thread/:id" element={<Thread />} />

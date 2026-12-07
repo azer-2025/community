@@ -125,6 +125,20 @@ def slots(talent_id: int, db: Session = Depends(get_db)):
     return [slot_out(s) for s in svc.slots_of(db, talent_id)]
 
 
+@router.get("/me")
+def my_talent(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """我的达人档案（没申请过就是 null）。档期页要拿 id 和状态。"""
+    talent = svc.my_talent(db, me)
+    return talent_out(talent) if talent else None
+
+
+@router.delete("/me/slots/{slot_id}")
+def remove_slot(slot_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """删掉一个还空着的时段。"""
+    svc.remove_slot(db, me, slot_id)
+    return {"ok": True}
+
+
 @router.post("/me/slots")
 def add_slots(body: SlotsIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     """达人自己排班：一次传多个时段。"""

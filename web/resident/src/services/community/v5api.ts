@@ -161,3 +161,10 @@ export interface DraftResult {
 
 export const draftFromText = (kind: 'item' | 'activity', text: string) =>
   api<DraftResult>('/api/community/draft', { method: 'POST', json: { kind, text } });
+
+export const myTalent = () => api<Talent | null>(`${C}/talents/me`);
+export const talentSlots = (id: number) => api<Slot[]>(`${C}/talents/${id}/slots`);
+export const addSlots = (slots: { start_at: string; end_at: string }[]) =>
+  api(`${C}/talents/me/slots`, { method: 'POST', json: { slots } });
+export const removeSlot = (slotId: number) => api(`${C}/talents/me/slots/${slotId}`, { method: 'DELETE' });
+export const offItem = (id: number) => api(`${C}/items/${id}/off`, { method: 'POST', json: {} });

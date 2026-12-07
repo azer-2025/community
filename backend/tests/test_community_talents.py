@@ -157,3 +157,41 @@ def test_cannot_book_self(neighbors):
     assert (
         c.post(f"/api/community/talents/{tid}/book", headers=auth(owner), json={"slot_id": slot_id}).status_code == 409
     )
+
+
+def test_owner_can_manage_slots(neighbors):
+    """达人自己能看档案、加档期、删空档期；被约走的删不了。"""
+    owner, a, _ = neighbors
+    tid = make_talent(owner)
+
+    me = c.get("/api/community/talents/me", headers=auth(owner)).json()
+    assert me["id"] == tid and me["status"] == "active"
+
+    start = utcnow() + timedelta(days=4)
+    added = c.post(
+        "/api/community/talents/me/slots",
+        headers=auth(owner),
+        json={"slots": [{"start_at": start.isoformat(), "end_at": (start + timedelta(hours=2)).isoformat()}]},
+    )
+    assert added.json()["added"] == 1
+
+    slots = c.get(f"/api/community/talents/{tid}/slots", headers=auth(owner)).json()
+    free = [s for s in slots if s["state"] == "free"]
+    assert free
+    slot_id = free[0]["id"]
+
+    # 被约走之后不能删
+    c.post(f"/api/community/talents/{tid}/book", headers=auth(a), json={"slot_id": slot_id})
+    blocked = c.delete(f"/api/community/talents/me/slots/{slot_id}", headers=auth(owner))
+    assert blocked.status_code == 409
+
+    # 再排一个空的，能删
+    start2 = utcnow() + timedelta(days=5)
+    c.post(
+        "/api/community/talents/me/slots",
+        headers=auth(owner),
+        json={"slots": [{"start_at": start2.isoformat(), "end_at": (start2 + timedelta(hours=1)).isoformat()}]},
+    )
+    slots = c.get(f"/api/community/talents/{tid}/slots", headers=auth(owner)).json()
+    spare = [s for s in slots if s["state"] == "free"][0]["id"]
+    assert c.delete(f"/api/community/talents/me/slots/{spare}", headers=auth(owner)).status_code == 200

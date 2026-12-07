@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { NavBar } from '../../../components';
 import { useLoad } from '../../../components/useLoad';
@@ -8,6 +8,7 @@ import {
   listActivities,
   type MyItems,
   myItems,
+  offItem,
   type TalentOrder,
   talentOrders,
 } from '../v5api';
@@ -43,6 +44,7 @@ export default function MyCommunity() {
   const loadActivities = useCallback(() => listActivities(), []);
   const loadItems = useCallback(() => myItems(), []);
   const loadOrders = useCallback(() => talentOrders(), []);
+  const [busyOff, setBusyOff] = useState(0);
   const [acts, reloadActs, actsError] = useLoad<Activity[]>(loadActivities);
   const [items, , itemsError] = useLoad<MyItems>(loadItems);
   const [orders, , ordersError] = useLoad<{ as_buyer: TalentOrder[]; as_talent: TalentOrder[] }>(loadOrders);
@@ -125,6 +127,24 @@ export default function MyCommunity() {
               <button type="button" className="v5-btn ghost" onClick={() => nav(`/s/community/items/${i.id}/chat`)}>
                 私信
               </button>
+              {i.status !== 'off' && (
+                <button
+                  type="button"
+                  className="v5-btn ghost"
+                  disabled={busyOff === i.id}
+                  onClick={async () => {
+                    setBusyOff(i.id);
+                    try {
+                      await offItem(i.id);
+                      window.location.reload();
+                    } finally {
+                      setBusyOff(0);
+                    }
+                  }}
+                >
+                  下架
+                </button>
+              )}
             </div>
           </div>
         ))}
