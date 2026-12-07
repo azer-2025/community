@@ -15,9 +15,36 @@ ENTERPRISE_TOKEN_TTL_HOURS = int(os.getenv("ENTERPRISE_TOKEN_TTL_HOURS", "168"))
 MERCHANT_TOKEN_TTL_HOURS = int(os.getenv("MERCHANT_TOKEN_TTL_HOURS", "168"))
 # 开发模式：启动时灌入演示数据，并开放 /api/dev/* 模拟接口（呼救、转人工）。生产环境必须关掉。
 DEV_MODE = os.getenv("DEV_MODE", "1") == "1"
-RESIDENT_LOGIN_DEMO_PHONES = frozenset(
-    phone.strip() for phone in os.getenv("RESIDENT_LOGIN_DEMO_PHONES", "").split(",") if phone.strip()
-)
+
+
+# 开发模式允许登录的号码：配置里写的 + 联调数据里的居民（测试里会 monkeypatch 这个常量）
+def _configured_demo_phones() -> frozenset[str]:
+    return frozenset(phone.strip() for phone in os.getenv("RESIDENT_LOGIN_DEMO_PHONES", "").split(",") if phone.strip())
+
+
+def _fixture_phones() -> frozenset[str]:
+    """联调数据（backend/app/fixtures/data.toml）里的居民手机号。
+
+    开发模式允许「配置的演示号码 + 联调居民」登录：测试服务器加一个联调账号不用再改 .env，
+    也不会把线上任何一个真实居民放进来。
+    """
+    import tomllib
+
+    path = Path(__file__).with_name("fixtures") / "data.toml"
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return frozenset()
+    phones: set[str] = set()
+    for house in data.get("houses", []):
+        for person in house.get("residents", []):
+            phone = str(person.get("phone", "")).strip()
+            if phone:
+                phones.add(phone)
+    return frozenset(phones)
+
+
+RESIDENT_LOGIN_DEMO_PHONES = _configured_demo_phones() | _fixture_phones()
 RESIDENT_CODE_SMS_TEMPLATE = os.getenv("RESIDENT_CODE_SMS_TEMPLATE", "").strip()
 FAMILY_CARE_DEMO = os.getenv("FAMILY_CARE_DEMO", "0") == "1"
 VAULT_MASTER_KEY = os.getenv("VAULT_MASTER_KEY", "")
