@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { NavBar } from '../../../components';
 import { useLoad } from '../../../components/useLoad';
 import { type Item, listItems, requestItem } from '../v5api';
@@ -6,6 +7,7 @@ import '../v5.css';
 
 /** 闲置短借：申请即锁物品，别人抢不到 */
 export default function Items() {
+  const nav = useNavigate();
   const load = useCallback(() => listItems(), []);
   const [data, reload, error] = useLoad<Item[]>(load);
   const [msg, setMsg] = useState('');

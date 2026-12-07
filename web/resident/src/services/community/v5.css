@@ -101,3 +101,19 @@
   place-items: center;
   font-size: 28px;
 }
+.v5-input {
+  width: 100%;
+  min-height: 42px;
+  margin: 6px 0;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 1px solid var(--sep);
+  background: #fff;
+  font-size: 15px;
+  font-family: inherit;
+  color: var(--label);
+}
+textarea.v5-input {
+  padding: 10px 12px;
+  line-height: 1.5;
+}

@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { NavBar } from '../../../components';
 import { useLoad } from '../../../components/useLoad';
 import { cancelSignup, type Event, listEvents, signupEvent } from '../v5api';
@@ -6,6 +7,7 @@ import '../v5.css';
 
 /** 社区活动：真报名（占名额）、满员进候补、可取消 */
 export default function Events() {
+  const nav = useNavigate();
   const load = useCallback(() => listEvents(), []);
   const [data, reload, error] = useLoad<Event[]>(load);
   const [msg, setMsg] = useState('');

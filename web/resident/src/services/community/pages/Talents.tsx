@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { NavBar } from '../../../components';
 import { useLoad } from '../../../components/useLoad';
 import { bookTalent, listTalents, type Slot, slotsOf, type Talent } from '../v5api';
@@ -6,6 +7,7 @@ import '../v5.css';
 
 /** 邻居达人：先看人（实名/服务次数/价），再看档期，约就锁住 */
 export default function Talents() {
+  const nav = useNavigate();
   const load = useCallback(() => listTalents(), []);
   const [data, , error] = useLoad<Talent[]>(load);
   const [open, setOpen] = useState(0);

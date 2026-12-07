@@ -54,15 +54,18 @@ export interface Slot {
   state_name: string;
 }
 
-export const listEvents = () => api<Event[]>(C + '/events');
-export const signupEvent = (id: number) => api(C + '/events/' + id + '/signup', { method: 'POST', json: {} });
-export const cancelSignup = (id: number) => api(C + '/events/' + id + '/signup', { method: 'DELETE' });
+export const listEvents = () => api<Event[]>(`${C}/events`);
+export const createEvent = (json: unknown) => api<Event>(`${C}/events`, { method: 'POST', json });
+export const signupEvent = (id: number) => api(`${C}/events/${id}/signup`, { method: 'POST', json: {} });
+export const cancelSignup = (id: number) => api(`${C}/events/${id}/signup`, { method: 'DELETE' });
 
-export const listItems = (category = '') => api<Item[]>(C + '/items' + (category ? '?category=' + category : ''));
+export const listItems = (category = '') => api<Item[]>(`${C}/items${category ? `?category=${category}` : ''}`);
+export const createItem = (json: unknown) => api<Item>(`${C}/items`, { method: 'POST', json });
 export const requestItem = (id: number, note = '') =>
-  api(C + '/items/' + id + '/request', { method: 'POST', json: { note } });
+  api(`${C}/items/${id}/request`, { method: 'POST', json: { note } });
 
-export const listTalents = (skill = '') => api<Talent[]>(C + '/talents' + (skill ? '?skill=' + skill : ''));
-export const slotsOf = (id: number) => api<Slot[]>(C + '/talents/' + id + '/slots');
+export const listTalents = (skill = '') => api<Talent[]>(`${C}/talents${skill ? `?skill=${skill}` : ''}`);
+export const applyTalent = (json: unknown) => api<Talent>(`${C}/talents/apply`, { method: 'POST', json });
+export const slotsOf = (id: number) => api<Slot[]>(`${C}/talents/${id}/slots`);
 export const bookTalent = (id: number, slotId: number) =>
-  api(C + '/talents/' + id + '/book', { method: 'POST', json: { slot_id: slotId } });
+  api(`${C}/talents/${id}/book`, { method: 'POST', json: { slot_id: slotId } });
