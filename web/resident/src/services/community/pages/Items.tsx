@@ -38,6 +38,14 @@ export default function Items() {
         >
           挂一件闲置
         </button>
+        <button
+          type="button"
+          className="v5-btn ghost"
+          style={{ width: '100%', marginBottom: 10 }}
+          onClick={() => nav('/s/community/ai-draft')}
+        >
+          说一句就能发
+        </button>
         {error && <div className="v5-card v5-muted">没取到：{error}</div>}
         {msg && <div className="v5-card v5-muted">{msg}</div>}
         {!data && !error && <div className="v5-card v5-muted">正在加载…</div>}

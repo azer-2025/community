@@ -4,6 +4,7 @@ import { Hub } from './Hub';
 import Course from './opc/Course';
 import Join from './opc/Join';
 import Studio from './opc/Studio';
+import AiDraft from './pages/AiDraft';
 import Bill from './pages/Bill';
 import CommunityReport from './pages/CommunityReport';
 import CommunityReview from './pages/CommunityReview';
@@ -48,6 +49,7 @@ export default function CommunityRoutes() {
       <Route path="mine" element={<MyCommunity />} />
       <Route path="review" element={<CommunityReview />} />
       <Route path="report" element={<CommunityReport />} />
+      <Route path="ai-draft" element={<AiDraft />} />
       <Route path="events/new" element={<EventNew />} />
       <Route path="items" element={<Items />} />
       <Route path="items/new" element={<ItemNew />} />
