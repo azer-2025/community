@@ -254,3 +254,16 @@ class CommunityTalentOrder(Base):
     note: Mapped[str] = mapped_column(String(200), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class CommunityItemMessage(Base):
+    """闲置转让的站内私信（D-251）：买家与卖家在「某件东西」下直接聊，手机号互不可见。"""
+
+    __tablename__ = "community_item_message"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    item_id: Mapped[int] = mapped_column(ForeignKey("community_item.id"), index=True)
+    from_id: Mapped[int] = mapped_column(ForeignKey("resident.id"))
+    to_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
+    body: Mapped[str] = mapped_column(String(300))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime)

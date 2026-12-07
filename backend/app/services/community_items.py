@@ -1,18 +1,23 @@
-"""闲置物品短借（D-249 第二档）：发布、申请、同意/拒绝、借出、归还。
+"""闲置转让（D-251）：直接卖断，不收押金、不走线上支付，钱线下一手交。
 
-一期不收押金、不做资金托管；价格只是参考，钱线下一手交。
-并发：借还状态迁移一律用 `update ... where status=期望值`，同一个人抢不到第二次。
+- 物品：在售 → 有人想要 → 已谈好 → 已卖出
+- 私信：买家和卖家在「某件东西」下直接聊，**手机号互不可见**
+- 并发：抢物品用 `where status='available'`，只有一个人抢得到
 """
+
+import logging
 
 from fastapi import HTTPException
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from ..models.community import CommunityItem, CommunityRentOrder
+from ..models.community import CommunityItem, CommunityItemMessage, CommunityRentOrder
 from ..models.houses import Resident
 from ..rules import community as rules
-from ..timeutil import utcnow
+from ..timeutil import iso, utcnow
 from . import notify
+
+log = logging.getLogger(__name__)
 
 
 def create(
@@ -57,60 +62,66 @@ def _item(db: Session, item_id: int) -> CommunityItem:
     return item
 
 
+def order_of(db: Session, item_id: int, resident_id: int) -> CommunityRentOrder | None:
+    return db.scalar(
+        select(CommunityRentOrder)
+        .where(CommunityRentOrder.item_id == item_id, CommunityRentOrder.borrower_id == resident_id)
+        .order_by(CommunityRentOrder.id.desc())
+    )
+
+
 def request(db: Session, me: Resident, item_id: int, *, note: str = "") -> CommunityRentOrder:
-    """申请借用：把物品从 available 抢成 requested，只有一个申请能成功。"""
+    """我想要：把物品从在售抢成「有人想要」，同时建一条订单。"""
     item = _item(db, item_id)
     if item.owner_id == me.id:
-        raise HTTPException(409, "自己的东西不用申请")
+        raise HTTPException(409, "自己的东西不用想要")
     hit = db.execute(
         update(CommunityItem)
         .where(CommunityItem.id == item_id, CommunityItem.status == "available")
         .values(status="requested")
     ).rowcount
     if hit == 0:
-        raise HTTPException(409, "已经有人先申请了")
+        raise HTTPException(409, "已经有人先要了")
     order = CommunityRentOrder(item_id=item_id, borrower_id=me.id, status="requested", note=note[:200])
     db.add(order)
     db.commit()
     try:
         owner = db.get(Resident, item.owner_id)
         if owner is not None:
-            notify.send(
-                db, biz="community", title="有人想借你的东西", body=f"「{item.title}」有人申请借用", resident=owner
-            )
-    except Exception:  # noqa: BLE001 - 通知失败不影响申请
-        pass
+            notify.send(db, biz="community", title="有人想要你的闲置", body=f"「{item.title}」有人想要", resident=owner)
+            db.commit()
+    except Exception:  # noqa: BLE001 - 通知失败不影响下单
+        log.warning("闲置通知没发出去：item=%s", item_id)
     return order
 
 
-def agree(db: Session, me: Resident, order_id: int) -> CommunityRentOrder:
+def _owner_order(db: Session, me: Resident, order_id: int) -> tuple[CommunityRentOrder, CommunityItem]:
     order = db.get(CommunityRentOrder, order_id)
     if order is None:
-        raise HTTPException(404, "申请不存在")
+        raise HTTPException(404, "订单不存在")
     item = _item(db, order.item_id)
     if item.owner_id != me.id:
-        raise HTTPException(403, "只有主人家能同意")
+        raise HTTPException(403, "只有卖家能操作")
+    return order, item
+
+
+def agree(db: Session, me: Resident, order_id: int) -> CommunityRentOrder:
+    order, item = _owner_order(db, me, order_id)
     hit = db.execute(
         update(CommunityItem)
         .where(CommunityItem.id == item.id, CommunityItem.status == "requested")
         .values(status="agreed")
     ).rowcount
     if hit == 0:
-        raise HTTPException(409, "这个申请状态变了")
+        raise HTTPException(409, "这个订单状态变了")
     order.status = "agreed"
     db.commit()
     return order
 
 
 def reject(db: Session, me: Resident, order_id: int) -> CommunityRentOrder:
-    order = db.get(CommunityRentOrder, order_id)
-    if order is None:
-        raise HTTPException(404, "申请不存在")
-    item = _item(db, order.item_id)
-    if item.owner_id != me.id:
-        raise HTTPException(403, "只有主人家能拒绝")
+    order, item = _owner_order(db, me, order_id)
     order.status = "declined"
-    # 退回可借，别人还能申请
     db.execute(
         update(CommunityItem)
         .where(CommunityItem.id == item.id, CommunityItem.status.in_(("requested", "agreed")))
@@ -120,53 +131,168 @@ def reject(db: Session, me: Resident, order_id: int) -> CommunityRentOrder:
     return order
 
 
-def _move(db: Session, order: CommunityRentOrder, frm: str, to: str, item_status: str) -> CommunityRentOrder:
+def complete(db: Session, me: Resident, order_id: int) -> CommunityRentOrder:
+    """成交（卖断）：卖家或买家都能点，物品置为已卖出。"""
+    order = db.get(CommunityRentOrder, order_id)
+    if order is None:
+        raise HTTPException(404, "订单不存在")
+    item = _item(db, order.item_id)
+    if me.id not in (item.owner_id, order.borrower_id):
+        raise HTTPException(403, "跟你没关系")
     hit = db.execute(
         update(CommunityRentOrder)
-        .where(CommunityRentOrder.id == order.id, CommunityRentOrder.status == frm)
-        .values(status=to)
+        .where(CommunityRentOrder.id == order_id, CommunityRentOrder.status == "agreed")
+        .values(status="sold")
     ).rowcount
     if hit == 0:
-        raise HTTPException(409, "状态变了，刷新看看")
-    db.execute(update(CommunityItem).where(CommunityItem.id == order.item_id).values(status=item_status))
+        raise HTTPException(409, "还没谈好或已经卖出")
+    db.execute(update(CommunityItem).where(CommunityItem.id == item.id).values(status="sold"))
     db.commit()
     db.refresh(order)
     return order
 
 
-def mark_borrowed(db: Session, me: Resident, order_id: int) -> CommunityRentOrder:
+def cancel(db: Session, me: Resident, order_id: int) -> CommunityRentOrder:
+    """买家反悔：订单取消，物品回到在售。"""
     order = db.get(CommunityRentOrder, order_id)
     if order is None:
-        raise HTTPException(404, "申请不存在")
-    item = _item(db, order.item_id)
-    if me.id not in (item.owner_id, order.borrower_id):
-        raise HTTPException(403, "跟你没关系")
-    return _move(db, order, "agreed", "borrowed", "borrowed")
+        raise HTTPException(404, "订单不存在")
+    if order.borrower_id != me.id:
+        raise HTTPException(403, "只有买家能取消")
+    if order.status not in ("requested", "agreed"):
+        raise HTTPException(409, "这个订单取消不了")
+    order.status = "cancelled"
+    db.execute(
+        update(CommunityItem)
+        .where(CommunityItem.id == order.item_id, CommunityItem.status.in_(("requested", "agreed")))
+        .values(status="available")
+    )
+    db.commit()
+    return order
 
 
-def mark_returned(db: Session, me: Resident, order_id: int) -> CommunityRentOrder:
-    order = db.get(CommunityRentOrder, order_id)
-    if order is None:
-        raise HTTPException(404, "申请不存在")
-    item = _item(db, order.item_id)
-    if me.id not in (item.owner_id, order.borrower_id):
-        raise HTTPException(403, "跟你没关系")
-    # 归还后物品回到"可借"，别人还能申请
-    return _move(db, order, "borrowed", "returned", "available")
+# ---- 站内私信（不暴露手机号） ----
+
+
+def send_message(db: Session, me: Resident, item_id: int, body: str) -> CommunityItemMessage:
+    item = _item(db, item_id)
+    text = body.strip()
+    if not text:
+        raise HTTPException(400, "说点什么吧")
+    if me.id == item.owner_id:
+        # 卖家回谁：回最后一个找他的买家
+        last = db.scalar(
+            select(CommunityItemMessage)
+            .where(CommunityItemMessage.item_id == item_id, CommunityItemMessage.to_id == me.id)
+            .order_by(CommunityItemMessage.id.desc())
+        )
+        if last is None:
+            raise HTTPException(409, "还没有人给你发消息")
+        to_id = last.from_id
+    else:
+        to_id = item.owner_id
+    row = CommunityItemMessage(item_id=item_id, from_id=me.id, to_id=to_id, body=text[:300])
+    db.add(row)
+    db.commit()
+    try:
+        who = db.get(Resident, to_id)
+        if who is not None:
+            notify.send(db, biz="community", title="闲置有新消息", body=f"「{item.title}」收到一条新消息", resident=who)
+            db.commit()
+    except Exception:  # noqa: BLE001 - 通知失败不影响消息
+        log.warning("私信通知没发出去：item=%s", item_id)
+    return row
+
+
+def messages_of(db: Session, me: Resident, item_id: int) -> list[CommunityItemMessage]:
+    """这件东西下我参与的所有消息；顺手把发给我的标成已读。"""
+    item = _item(db, item_id)
+    if me.id != item.owner_id:
+        order = order_of(db, item_id, me.id)
+        any_msg = db.scalar(
+            select(CommunityItemMessage).where(
+                CommunityItemMessage.item_id == item_id,
+                (CommunityItemMessage.from_id == me.id) | (CommunityItemMessage.to_id == me.id),
+            )
+        )
+        if order is None and any_msg is None:
+            raise HTTPException(403, "先跟卖家说句话吧")
+    rows = list(
+        db.scalars(
+            select(CommunityItemMessage)
+            .where(
+                CommunityItemMessage.item_id == item_id,
+                (CommunityItemMessage.from_id == me.id) | (CommunityItemMessage.to_id == me.id),
+            )
+            .order_by(CommunityItemMessage.id)
+        )
+    )
+    dirty = False
+    for row in rows:
+        if row.to_id == me.id and row.read_at is None:
+            row.read_at = utcnow()
+            dirty = True
+    if dirty:
+        db.commit()
+    return rows
+
+
+def messages_out(rows: list[CommunityItemMessage], me_id: int) -> list[dict]:
+    return [
+        {
+            "id": r.id,
+            "from_me": r.from_id == me_id,
+            "body": r.body,
+            "at": iso(r.created_at),
+            "read": r.read_at is not None,
+        }
+        for r in rows
+    ]
+
+
+def threads(db: Session, me: Resident) -> list[dict]:
+    """我的闲置私信：按东西分组，显示对方最后一句和未读数。"""
+    rows = list(
+        db.scalars(
+            select(CommunityItemMessage)
+            .where((CommunityItemMessage.from_id == me.id) | (CommunityItemMessage.to_id == me.id))
+            .order_by(CommunityItemMessage.id.desc())
+        )
+    )
+    seen: dict[int, dict] = {}
+    for row in rows:
+        if row.item_id in seen:
+            continue
+        item = db.get(CommunityItem, row.item_id)
+        partner = db.get(Resident, row.to_id if row.from_id == me.id else row.from_id)
+        seen[row.item_id] = {
+            "item_id": row.item_id,
+            "item_title": item.title if item else "",
+            "partner_name": partner.name if partner else "邻居",
+            "last": row.body,
+            "at": iso(row.created_at),
+            "unread": 0,
+        }
+    for row in db.scalars(
+        select(CommunityItemMessage).where(CommunityItemMessage.to_id == me.id, CommunityItemMessage.read_at.is_(None))
+    ):
+        if row.item_id in seen:
+            seen[row.item_id]["unread"] += 1
+    return list(seen.values())
 
 
 def orders_of(db: Session, me: Resident) -> dict:
     mine = list(
         db.scalars(select(CommunityItem).where(CommunityItem.owner_id == me.id).order_by(CommunityItem.id.desc()))
     )
-    borrowed = list(
+    bought = list(
         db.scalars(
             select(CommunityRentOrder)
             .where(CommunityRentOrder.borrower_id == me.id)
             .order_by(CommunityRentOrder.id.desc())
         )
     )
-    incoming = []
+    incoming: list[CommunityRentOrder] = []
     if mine:
         ids = [i.id for i in mine]
         incoming = list(
@@ -178,18 +304,9 @@ def orders_of(db: Session, me: Resident) -> dict:
         )
     return {
         "mine": [{"id": i.id, "title": i.title, "status": i.status, "price_fen": i.price_fen} for i in mine],
-        "borrowed": [
-            {"id": o.id, "item_id": o.item_id, "status": o.status, "at": o.created_at.isoformat()} for o in borrowed
-        ],
+        "bought": [{"id": o.id, "item_id": o.item_id, "status": o.status, "at": iso(o.created_at)} for o in bought],
         "incoming": [
-            {
-                "id": o.id,
-                "item_id": o.item_id,
-                "borrower_id": o.borrower_id,
-                "status": o.status,
-                "at": o.created_at.isoformat(),
-            }
+            {"id": o.id, "item_id": o.item_id, "buyer_id": o.borrower_id, "status": o.status, "at": iso(o.created_at)}
             for o in incoming
         ],
-        "now": utcnow().isoformat(),
     }
