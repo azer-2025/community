@@ -73,11 +73,11 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
   const me = home && 'name' in home ? home : null;
 
   const notices: Notice[] = [];
-  if (community && community.item_messages > 0) {
+  if (community && (community.item_messages > 0 || community.notices > 0)) {
     notices.push({
       key: 'community-item',
       emoji: '🛍️',
-      title: `${community.item_messages} 条闲置消息`,
+      title: '社区消息',
       sub: community.latest_item ? `${community.latest_item.from_name}：${community.latest_item.body}` : '有人联系你',
       dot: true,
       go: () =>
