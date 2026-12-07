@@ -65,13 +65,13 @@ export const startPractice = (sceneId: number) =>
 export const getPractice = (id: number) => api<Practice>(`${BASE}/kids/practices/${id}`);
 export const finishPractice = (id: number) => api<Practice>(`${BASE}/kids/practices/${id}/finish`, { method: 'POST' });
 
-/** 说一句：录音（先直传）或打字。听写加模型要几秒到十几秒。 */
-export async function say(id: number, input: { audio: Blob } | { text: string }) {
-  const json =
-    'audio' in input ? { file_id: await directUpload(`${BASE}/kids/uploads`, input.audio, 'say.wav') } : input;
+export const uploadSpeech = (audio: Blob) => directUpload(`${BASE}/kids/uploads`, audio, 'say.wav');
+
+/** 说一句：提交已直传的录音，或者直接提交文字。 */
+export function say(id: number, input: { file_id: number } | { text: string }) {
   return api<{ turns: Turn[]; praise: string }>(`${BASE}/kids/practices/${id}/say`, {
     method: 'POST',
-    json,
+    json: input,
     signal: AbortSignal.timeout(120_000),
   });
 }

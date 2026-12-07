@@ -1482,6 +1482,7 @@ DA_MOVES = {"book": "入表", "amortize": "摊销", "carry": "结转成本", "im
 MENU_APPS = {"resident": "居民端", "merchant": "商户端"}
 # 服务分类 → 是不是家庭类。家庭类服务只能下发到居民端，后端拦着不让勾到商户端
 MENU_CATEGORIES = {
+    "家庭": True,
     "物业": True,
     "生活": True,
     "健康养老": True,
@@ -1496,6 +1497,7 @@ MENU_CATEGORIES = {
 # 服务目录：key（和各端代码里的入口 key 一致）→ (名称, 分类, 能下发到的端)
 MENU_SERVICES = {
     # 居民端（key 与居民端统一）
+    "family-plan": ("家庭规划", "家庭", ("resident",)),
     "repair": ("报事报修", "物业", ("resident",)),
     "bills": ("物业缴费", "物业", ("resident",)),
     "parcels": ("快递驿站", "物业", ("resident",)),
@@ -1526,9 +1528,13 @@ MENU_SERVICES = {
     "jobs": ("求职", "工作", ("resident",)),
     "writing": ("写作翻译", "工作", ("resident",)),
     "album": ("AI 相册", "记录与创作", ("resident",)),
+    "ai-conversation": ("AI会话", "家庭", ("resident",)),
     "drawing": ("AI 绘画", "记录与创作", ("resident",)),
     "memoir": ("家族回忆录", "记录与创作", ("resident",)),
     "idphoto": ("证件照", "记录与创作", ("resident",)),
+    "complaints": ("投诉建议", "物业", ("resident",)),
+    "health-records": ("健康档案", "健康养老", ("resident",)),
+    "learning-plan": ("学习规划", "教育", ("resident",)),
     # 商户端（「经营」页的功能入口；AI 店长对话是商户端首页本身、操作日志是账号留痕，不做开关）
     "marketing": ("AI 营销", "营销", ("merchant",)),
     "credits": ("AI 积分", "营销", ("merchant",)),

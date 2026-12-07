@@ -453,3 +453,31 @@
 .bl-sk .bl-check i.sk {
   border: 0;
 }
+
+.bl-record-filters,
+.bl-record-report {
+  display: grid;
+  gap: var(--sp-3);
+  margin: var(--sp-3) var(--sp-4);
+}
+.bl-record-filters p,
+.bl-record-report p {
+  margin: 0;
+}
+.bl-record-dates,
+.bl-record-actions {
+  display: grid;
+  gap: var(--sp-2);
+}
+.bl-record-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.bl-record-dates small {
+  display: block;
+  margin-bottom: var(--sp-1);
+  color: var(--label2);
+}
+.bl-record-dates .date-popover,
+.lg-page .date-popover {
+  max-width: 100%;
+}

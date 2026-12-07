@@ -1,13 +1,13 @@
 """家庭账本（D-131，docs/rules/ledger.md）：居民端接口，用居民会话令牌，账本按户共享（D-109）。
 
-记一笔、改、删；拍小票（直传照片 → 看图识别 → 居民核对后记一笔）；导入微信 / 支付宝账单 CSV；
+记一笔、改、删；拍小票（直传照片 → 看图识别 → 居民核对后记一笔）；支持自由填写事项；
 按月看收支和分类占比、和上月比；大模型按本月账目给 3 条节省建议。
 """
 
 from datetime import date
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -48,7 +48,6 @@ def meta(me: Resident = Depends(current_resident)):
             "amount_max_fen": rules.AMOUNT_MAX_FEN,
             "merchant": rules.MERCHANT_MAX,
             "note": rules.NOTE_MAX,
-            "import_kb": rules.IMPORT_MAX_KB,
             "advice_min": rules.ADVICE_MIN_ENTRIES,
         },
     }
@@ -57,7 +56,7 @@ def meta(me: Resident = Depends(current_resident)):
 class EntryBody(BaseModel):
     kind: str = "expense"
     amount_fen: int
-    category: str
+    category: str | None = Field(None, description="兼容旧客户端的分类，新版直接填写事项")
     spent_on: str = Field(description="北京日期 2026-11-12")
     merchant: str = Field("", max_length=200)
     note: str = Field("", max_length=200)
@@ -101,7 +100,9 @@ def add_entry(body: NewEntry, me: Resident = Depends(current_resident), db: Sess
 
 @router.get("/entries/{entry_id}")
 def get_entry(entry_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    return entry_out(ledger_service.entry_of(db, me, entry_id), _names(db, me))
+    entry = ledger_service.entry_of(db, me, entry_id)
+    path = ledger_service.purchase_order_path(db, entry.pay_order, me)
+    return entry_out(entry, _names(db, me), order_path=path)
 
 
 @router.put("/entries/{entry_id}")
@@ -158,18 +159,9 @@ def get_receipt(receipt_id: int, me: Resident = Depends(current_resident), db: S
 
 
 @router.post("/import")
-async def import_bills(file: UploadFile, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    """导入微信 / 支付宝导出的账单 CSV：支出、收入记进账本，带交易单号的不重复记。"""
-    data = await file.read(rules.IMPORT_MAX_KB * 1024 + 1)
-    result = ledger_service.import_csv(db, me, file.filename or "", data)
-    return {
-        "source": result.source,
-        "total": result.total,
-        "added": result.added,
-        "skipped": result.skipped,
-        "problems": result.problems[:20],
-        "failed": len(result.problems),
-    }
+def import_removed(_: Resident = Depends(current_resident)) -> None:
+    """兼容旧客户端，给账单导入的旧请求返回明确提示。"""
+    raise HTTPException(410, rules.IMPORT_REMOVED_MESSAGE)
 
 
 @router.get("/advice")

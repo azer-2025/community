@@ -70,7 +70,8 @@ if RESIDENT_DIST.is_dir():
     def resident_spa(path: str):
         file = RESIDENT_DIST / path
         if path and file.is_file() and RESIDENT_DIST in file.resolve().parents:
-            return FileResponse(file)
+            # Windows 的系统 MIME 映射可能把 .js 当作 text/plain，浏览器会拒绝加载 ES 模块。
+            return FileResponse(file, media_type="text/javascript" if file.suffix == ".js" else None)
         return FileResponse(RESIDENT_DIST / "index.html")
 
 

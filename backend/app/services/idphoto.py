@@ -1,9 +1,7 @@
 """证件照（A，D-132）：自拍 → 证件照（按规格裁剪、换底色、冲印版）/ 职业形象照。规则见 docs/rules/idphoto.md。
 
 - 自拍：居民用居民端统一的拍照组件传（POST /api/resident/uploads），建作品时中台读原图、转正，存进 hys-idphoto。
-- 抠图换底色：仓库里没有人像分割模型，requirements 里也没有 rembg（要装 onnx 分割模型和一串依赖），所以用万相图像编辑
-  （app/ai/image.py 的 edit_image，「按描述修改」）把背景换成底色、人物不动；之后中台按规格缩到准确像素，从上边两个角和上边中间
-  把接近底色的背景补成准确色值（模型给的底色会有一点偏差）。
+- 换底色：用万相图像编辑换背景，按规格缩放后补平接近目标色的区域。两侧上缘底色不符时重试一次，仍不符则记为失败。
 - 裁剪：本机装了人脸模型（app/ai/faces.py）就按脸的位置裁，脸占画面高度约 45%、头顶留白；没装或检测不到就按画面中间偏上裁。
 - 职业形象照：同样用图像编辑，换服装和浅灰背景。人像风格重绘（style_repaint）的预置风格都是卡通、国风，没有职业照，所以不用它。
 - 生成用 FastAPI 的后台任务：接口建一条「排队中」就返回，居民端轮询作品；服务重启时没画完的，下次看列表时记为失败（不扣次数）。
@@ -239,6 +237,15 @@ def even_background(img: Image.Image, color: str) -> Image.Image:
     return Image.fromarray(arr)
 
 
+def background_matches(img: Image.Image, color: str) -> bool:
+    """检查头肩以上的两侧边缘，给主体居中的证件照留下中间区域。"""
+    pixels = np.asarray(img)
+    rows = max(1, img.height // 5)
+    cols = max(1, img.width // 20)
+    matches = (pixels[:rows] == hex_rgb(color)).all(axis=2)
+    return bool(matches[:, :cols].mean() >= 0.9 and matches[:, -cols:].mean() >= 0.9)
+
+
 def sheet(photo: Image.Image) -> tuple[Image.Image, int]:
     """6 寸冲印版：能排几张排几张，居中，张与张之间留白，画浅灰剪裁线。返回版面和张数。"""
     sw, sh = rules.SHEET_PX
@@ -267,19 +274,29 @@ def make(http: httpx.Client, db: Session, work: IdPhotoWork) -> None:
     src = db.get(StoredFile, work.source_id)
     selfie = Image.open(io.BytesIO(storage.read(BUCKET, src.key))).convert("RGB")
     if work.kind == "id":
-        name, pw, ph, _, _, _ = rules.SPECS[work.spec]
+        _, pw, ph, _, _, _ = rules.SPECS[work.spec]
         color_name, color = rules.BACKGROUNDS[work.background]
-        prompt, strength, size = ID_PROMPT.format(color=color_name, hex=color), 0.7, (pw, ph)
+        prompt, strengths, size = ID_PROMPT.format(color=color_name, hex=color), (0.7, 0.85), (pw, ph)
     else:
+        color = None
         size = rules.PRO_SIZE_PX
-        prompt, strength = PRO_PROMPT.format(outfit=rules.OUTFITS[work.outfit]), 0.75
+        prompt, strengths = PRO_PROMPT.format(outfit=rules.OUTFITS[work.outfit]), (0.75,)
     cropped = selfie.crop(crop_box(selfie.size, size[0] / size[1], face_box(selfie), work.kind))
+    cost_yuan = 0.0
     with tempfile.TemporaryDirectory() as tmp:
-        data, cost = edit(http, db, model_input(cropped, Path(tmp) / "in.jpg"), prompt, strength)
-    work.cost_yuan = cost
-    result = ImageOps.fit(open_result(data), size, Image.Resampling.LANCZOS, centering=(0.5, 0.4))
-    if work.kind == "id":
-        result = even_background(result, color)
+        path = model_input(cropped, Path(tmp) / "in.jpg")
+        for strength in strengths:
+            data, cost = edit(http, db, path, prompt, strength)
+            cost_yuan += cost
+            result = ImageOps.fit(open_result(data), size, Image.Resampling.LANCZOS, centering=(0.5, 0.4))
+            if color is None:
+                break
+            result = even_background(result, color)
+            if background_matches(result, color):
+                break
+        else:
+            raise client.AiError("图像模型未换成所选底色")
+    work.cost_yuan = cost_yuan
     result = label.stamp(result)
     cid = content_id(work)
     uploader = f"system:{SERVICE}"

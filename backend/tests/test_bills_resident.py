@@ -1,9 +1,13 @@
 """物业缴费 · 居民端（A3-51～A3-53，D-137）：本户账单（待缴、已缴、怎么算的）、只能看和缴自己房的、合并缴费金额中台算
 （部分前台已收的只缴剩余）、模拟支付回调记已缴出电子收据、重复回调不重复入账、勾选变了关掉旧单、缴费 MCP 用的内部接口。"""
 
+import csv
+import io
 import itertools
 import json
-from datetime import date
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, timedelta
+from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,12 +16,14 @@ from sqlalchemy import func, select
 from app.config import SERVICE_TOKEN
 from app.db import SessionLocal
 from app.main import app
-from app.models.bills import Bill, BillPayment
+from app.models.bills import Bill, BillPayment, BillPaymentItem
 from app.models.houses import Building, House, Resident
+from app.models.ledger import LedgerEntry
 from app.models.notify import NotifyMessage
 from app.models.payments import PayTxn
 from app.security import create_resident_token
-from app.services import payments
+from app.services import ledger, payments
+from app.timeutil import cn_day_start, cn_today
 
 N = itertools.count(1)
 
@@ -132,6 +138,59 @@ def test_pay_merged_amount_from_server(c, home):
     assert c.post(data["pay"]["prepay"]["mock_pay"], headers=auth(home["kin"])).status_code == 409
 
 
+def test_export_matches_filtered_household_payments(c, home):
+    day = date(2026, 12, 4)
+    t0 = cn_day_start(day)
+    with SessionLocal() as db:
+        for resident, receipt, at, items in [
+            (home["me"], "SJ-START", t0, [(home["fee"], 28384), (home["water"], 2356)]),
+            (home["me"], "SJ-END", t0 + timedelta(days=1) - timedelta(seconds=1), [(home["water9"], 3120)]),
+            (home["me"], "SJ-BEFORE", t0 - timedelta(seconds=1), [(home["fee"], 1)]),
+            (home["me"], "SJ-AFTER", t0 + timedelta(days=1), [(home["fee"], 2)]),
+            (home["nb"], "SJ-OTHER", t0, [(home["theirs"], 1999)]),
+        ]:
+            db.add(
+                BillPayment(
+                    house_id=resident.house_id,
+                    resident_id=resident.id,
+                    payer=resident.name,
+                    amount_fen=sum(amount for _, amount in items),
+                    status="paid",
+                    receipt_no=receipt,
+                    paid_at=at,
+                    items=[BillPaymentItem(bill_id=bill.id, amount_fen=amount, applied=True) for bill, amount in items],
+                )
+            )
+        db.commit()
+
+    url = "/api/bills/mine/payments"
+    query = {"start": day.isoformat(), "end": day.isoformat()}
+    records = c.get(url, params=query, headers=auth(home["me"])).json()
+    assert [p["receipt_no"] for p in records] == ["SJ-END", "SJ-START"]
+    exported = c.get(url + "/export", params=query, headers=auth(home["kin"]))
+    assert exported.status_code == 200 and exported.headers["content-type"].startswith("text/csv")
+    assert exported.headers["cache-control"] == "private, no-store"
+    assert exported.content.startswith(b"\xef\xbb\xbf")
+    rows = list(csv.DictReader(io.StringIO(exported.content.decode("utf-8-sig"))))
+    assert len(rows) == sum(len(p["items"]) for p in records)
+    assert sum(Decimal(row["实付金额（元）"]) * 100 for row in rows) == sum(p["amount_fen"] for p in records)
+    assert {int(row["账单编号"]) for row in rows} == {home[k].id for k in ("fee", "water", "water9")}
+    assert [row["支付时间（北京时间）"] for row in rows] == [
+        "2026-12-04T23:59:59+08:00",
+        "2026-12-04T00:00:00+08:00",
+        "2026-12-04T00:00:00+08:00",
+    ]
+    assert c.get(url + "/export", params=query).status_code == 401
+    assert (
+        c.get(
+            url + "/export", params={"start": "2026-12-05", "end": "2026-12-04"}, headers=auth(home["me"])
+        ).status_code
+        == 400
+    )
+    empty = c.get(url + "/export", params={"end": "2026-12-03"}, headers=auth(home["nb"]))
+    assert len(empty.content.decode("utf-8-sig").splitlines()) == 1
+
+
 def test_replayed_callback_counts_once(c, home):
     data = c.post("/api/bills/mine/pay", json={"bill_ids": [home["water9"].id]}, headers=auth(home["me"])).json()
     with SessionLocal() as db:
@@ -153,6 +212,105 @@ def test_replayed_callback_counts_once(c, home):
         "/api/payments/notify/mock", content=forged, headers={"x-mock-signature": payments.MockChannel().sign(forged)}
     )
     assert r.status_code == 400
+
+
+def test_ledger_payment_retry_and_refund(c, home, monkeypatch):
+    owner, family = auth(home["me"]), auth(home["kin"])
+    ledger_path = "/api/ledger/entries"
+    original = c.post(
+        "/api/bills/mine/pay", json={"bill_ids": [home["fee"].id, home["water"].id]}, headers=owner
+    ).json()
+    pid, no = original["payment"]["id"], original["pay"]["no"]
+    with SessionLocal() as db:
+        order = payments.by_no(db, no)
+        order_id, amount = order.id, order.amount_fen
+        body, headers = payments.MockChannel().paid_notice(order)
+    assert c.get(ledger_path, headers=owner).json() == []
+
+    record_payment = ledger.record_bill_payment
+
+    def write_then_fail(*args, **kwargs):
+        record_payment(*args, **kwargs)
+        raise RuntimeError("test ledger write failure")
+
+    with monkeypatch.context() as failure:
+        failure.setattr(ledger, "record_bill_payment", write_then_fail)
+        with pytest.raises(RuntimeError, match="test ledger write failure"):
+            c.post("/api/payments/notify/mock", content=body, headers=headers)
+    with SessionLocal() as db:
+        assert payments.by_no(db, no).status == "unpaid"
+        assert db.scalar(select(func.count()).select_from(PayTxn).where(PayTxn.order_id == order_id)) == 0
+        assert db.scalar(select(func.count()).select_from(LedgerEntry).where(LedgerEntry.pay_order_id == order_id)) == 0
+
+    def notify_payment():
+        with SessionLocal() as db:
+            return payments.notify(db, "mock", body, headers).id
+
+    with SessionLocal() as stale_session:
+        stale_order = payments.by_no(stale_session, no)
+        assert stale_order.status == "unpaid"
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first = pool.submit(notify_payment)
+            second = pool.submit(notify_payment)
+            assert first.result() == second.result() == order_id
+        assert not payments.close(stale_session, stale_order)
+        assert stale_order.status == "paid"
+    (entry,) = c.get(ledger_path, headers=family).json()
+    assert entry["source"] == "payment" and entry["kind"] == "expense"
+    entry_url = f"{ledger_path}/{entry['id']}"
+    assert entry["payment"] == {"bill_payment_id": pid, "paid_fen": amount, "refunded_fen": 0, "net_fen": amount}
+    for person in ("tenant", "nb"):
+        assert c.get(entry_url, headers=auth(home[person])).status_code == 404
+        assert c.get(ledger_path, headers=auth(home[person])).json() == []
+    assert c.delete(entry_url, headers=owner).status_code == 409
+    assert (
+        c.put(
+            entry_url,
+            json={"amount_fen": 1, "spent_on": entry["spent_on"], "merchant": "覆盖原付款"},
+            headers=owner,
+        ).status_code
+        == 409
+    )
+
+    refund_day = (cn_today().replace(day=1) + timedelta(days=32)).replace(day=1)
+    with SessionLocal() as db:
+        refund = payments.refund(db, payments.by_no(db, no), 100, "测试部分退款", "staff:1")
+        refund.created_at = cn_day_start(refund_day)
+        db.commit()
+    refund_month = c.get("/api/ledger/month", params={"month": refund_day.strftime("%Y-%m")}, headers=owner)
+    assert refund_month.json()["expense_fen"] == 0
+    partial = c.get(entry_url, headers=owner).json()
+    assert partial["payment"]["refunded_fen"] == 100 and partial["payment"]["net_fen"] == amount - 100
+    assert c.get("/api/ledger/month", headers=owner).json()["expense_fen"] == amount - 100
+    with SessionLocal() as db:
+        payments.refund(db, payments.by_no(db, no), amount - 100, "测试剩余退款", "staff:1")
+    assert c.post("/api/payments/notify/mock", content=body, headers=headers).status_code == 200
+    with SessionLocal() as db:
+        assert payments.by_no(db, no).status == "refunded"
+        assert db.scalar(select(func.count()).select_from(PayTxn).where(PayTxn.order_id == order_id)) == 1
+    (refunded,) = c.get(ledger_path, headers=owner).json()
+    assert refunded["id"] == entry["id"]
+    assert refunded["amount_fen"] == refunded["payment"]["paid_fen"] == amount
+    assert refunded["payment"]["refunded_fen"] == amount and refunded["payment"]["net_fen"] == 0
+    assert c.get("/api/ledger/month", headers=owner).json()["expense_fen"] == 0
+    assert c.get(f"/api/bills/mine/payments/{pid}", headers=owner).json()["amount_fen"] == amount
+
+
+def test_replaced_bill_payment_uses_actual_payer_household(c, home):
+    owner, tenant = auth(home["me"]), auth(home["tenant"])
+    body = {"bill_ids": [home["fee"].id]}
+    original = c.post("/api/bills/mine/pay", json=body, headers=owner).json()
+    other_view = c.get(f"/api/bills/mine/payments/{original['payment']['id']}", headers=tenant).json()
+    assert "pay" not in other_view
+    new = c.post("/api/bills/mine/pay", json=body, headers=tenant).json()
+    assert new["pay"]["no"] != original["pay"]["no"]
+    assert c.post(original["pay"]["prepay"]["mock_pay"], headers=owner).status_code == 409
+    assert c.get("/api/ledger/entries", headers=owner).json() == []
+    assert c.get("/api/ledger/entries", headers=tenant).json() == []
+    assert c.post(new["pay"]["prepay"]["mock_pay"], headers=tenant).status_code == 200
+    assert c.get("/api/ledger/entries", headers=owner).json() == []
+    (tenant_entry,) = c.get("/api/ledger/entries", headers=tenant).json()
+    assert tenant_entry["payment"]["bill_payment_id"] == new["payment"]["id"]
 
 
 def test_change_selection_closes_old(c, home):

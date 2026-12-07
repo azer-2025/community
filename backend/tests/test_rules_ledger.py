@@ -26,7 +26,7 @@ def test_categories():
 def test_entry_limits():
     table = {row[0]: row[1] for row in DOC.table("记一笔")}
     assert table["单笔金额"] == f"不超过 {rules.AMOUNT_MAX_FEN // 100} 元"
-    assert table["商家"] == f"不超过 {rules.MERCHANT_MAX} 字"
+    assert table["事项"] == f"不超过 {rules.MERCHANT_MAX} 字"
     assert table["备注"] == f"不超过 {rules.NOTE_MAX} 字"
     assert table["最早记到"] == f"{rules.BACKDATE_DAYS} 天前"
     assert "、".join(rules.SOURCES.values()) in DOC.section("记一笔")
@@ -37,38 +37,8 @@ def test_receipt():
     assert number(table["单张照片"], "MB") == rules.RECEIPT_PHOTO_MAX_MB == BUCKETS["ledger"].max_mb
 
 
-def _pairs(header: str) -> dict[str, str]:
-    """「导入账单」一节里表头是 header 的那张表：第一列 → 第二列，读到下一张表的表头为止。"""
-    lines = [ln for ln in DOC.section("导入账单").splitlines() if ln.startswith("|")]
-    out = {}
-    i = lines.index(header) + 2
-    while i < len(lines) and not (i + 1 < len(lines) and lines[i + 1].startswith("|---")):
-        cells = [c.strip() for c in lines[i].strip("|").split("|")]
-        out[cells[0]] = cells[1]
-        i += 1
-    return out
-
-
-def test_import():
-    table = {row[0]: row[1] for row in DOC.table("导入账单")}
-    assert number(table["文件大小"], "KB") == rules.IMPORT_MAX_KB
-    assert number(table["最多"], "行") == rules.IMPORT_ROWS_MAX
-    text = DOC.section("导入账单")
-    for word in rules.IMPORT_SKIP_STATUS:
-        assert f"「{word}」" in text
-    names = {"时间": "time", "收/支": "direction", "金额": "amount", "商家": "merchant", "商品": "goods"}
-    names |= {"分类": "category", "状态": "status", "单号": "trade_no"}
-    columns = _pairs("| 列 | 认这些表头 |")
-    assert {names[k]: tuple(v.split("、")) for k, v in columns.items()} == rules.IMPORT_COLUMNS
-
-
-def test_alipay_and_keywords():
-    alipay = _pairs("| 交易分类 | 记成 |")
-    assert alipay == {k: rules.EXPENSE_CATEGORIES[v] for k, v in rules.ALIPAY_CATEGORIES.items()}
-    keywords = _pairs("| 分类 | 带这些字 |")
-    assert {k: tuple(v.split("、")) for k, v in keywords.items()} == {
-        rules.EXPENSE_CATEGORIES[k]: v for k, v in rules.IMPORT_KEYWORDS.items()
-    }
+def test_import_removed():
+    assert rules.IMPORT_REMOVED_MESSAGE in DOC.section("历史导入账单")
 
 
 def test_advice():

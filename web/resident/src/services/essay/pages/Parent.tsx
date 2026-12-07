@@ -7,7 +7,7 @@ import { ParentHome } from '../../../kids/ParentHome';
 export default function ParentPage() {
   return (
     <ParentHome
-      title="作文批改"
+      title="作业批改"
       home="/s/essay/"
       icon={<Emoji e="📝" size={30} tile={56} color="#d0631f" />}
       headline="像老师一样逐段批改作文"

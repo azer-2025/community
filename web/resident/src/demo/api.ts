@@ -31,11 +31,6 @@ export interface DemoTicket {
   events: { at: string; actor: string; action: string; note: string; photos: UploadedPhoto[] }[];
 }
 
-export interface DemoTickets {
-  status_labels: Record<string, string>;
-  items: DemoTicket[];
-}
-
 export interface NewTicket {
   category: string;
   urgency: string;
@@ -102,7 +97,6 @@ export interface NewFeedback {
 
 export const demoApi = {
   home: () => api<DemoHome>('/api/resident/home', { cache: 'no-store' }),
-  tickets: () => api<DemoTickets>('/api/dev/demo/tickets'),
   parcels: () => api<{ items: DemoParcel[] }>('/api/dev/demo/parcels'),
   lifeOrders: () => api<{ items: LifeOrder[] }>('/api/life/orders'),
   feedbackMeta: () => api<{ tags: Record<string, string>; content_max: number }>('/api/feedback/meta'),

@@ -1,6 +1,6 @@
-import { Camera, ChevronLeft, ChevronRight, FileUp, PencilLine, Sparkles } from 'lucide-react';
+import { Camera, ChevronLeft, ChevronRight, PencilLine, Sparkles } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import {
   type Advice,
@@ -13,15 +13,16 @@ import {
   type Month,
   makeAdvice,
   monthText,
+  netAmount,
   shiftMonth,
   today,
   yuan,
 } from '../api';
-import { EntryRow, hueOf } from '../parts';
+import { EntryRow } from '../parts';
 
 const ADVICE_MIN = 3;
 
-/** 家庭账本首页：月份切换、本月收支、分类占比、节省建议、流水；底部拍小票、记一笔。 */
+/** 家庭账本首页：月份切换、本月收支、节省建议、流水；底部拍小票、记一笔。 */
 export default function Home() {
   const [params, setParams] = useSearchParams();
   const thisMonth = today().slice(0, 7);
@@ -33,14 +34,7 @@ export default function Home() {
 
   return (
     <div className="r-page lg-page">
-      <NavBar
-        title="家庭账本"
-        right={
-          <Link to={`${BASE}/import`} className="lg-icon" aria-label="导入账单">
-            <FileUp size={22} strokeWidth={1.8} />
-          </Link>
-        }
-      />
+      <NavBar title="生活记账" />
       <div className="r-scroll lg-scroll">
         <div className="lg-month">
           <button type="button" aria-label="上个月" onClick={() => go(-1)}>
@@ -58,7 +52,6 @@ export default function Home() {
         ) : (
           <>
             <Summary s={sum} />
-            <Categories s={sum} />
             <AdviceCard key={month} s={sum} />
           </>
         )}
@@ -86,7 +79,7 @@ export default function Home() {
 
 /**
  * 本月的数还没回来：月度支出大卡（标题、大金额、收入/结余两栏、环比一行）、
- * 支出分类卡（彩色条 + 五行分类）、省钱建议卡（三条建议）
+ * 省钱建议卡（三条建议）
  */
 function MonthSkeleton() {
   return (
@@ -212,42 +205,6 @@ function Summary({ s }: { s: Month }) {
   );
 }
 
-function Categories({ s }: { s: Month }) {
-  if (!s.categories.length) return null;
-  return (
-    <div className="r-card">
-      <div className="lg-card-title">支出分类</div>
-      <div className="lg-bar" aria-hidden>
-        {s.categories.map((c) => (
-          <span key={c.category} style={{ width: `${c.percent}%`, background: hueOf(c.category) }} />
-        ))}
-      </div>
-      <div className="lg-cats">
-        {s.categories.map((c) => {
-          const diff = c.fen - c.last_fen;
-          return (
-            <div key={c.category} className="lg-cat">
-              <i style={{ background: hueOf(c.category) }} />
-              <span>
-                {c.name}
-                <em>{c.percent}%</em>
-              </span>
-              <b>
-                {yuan(c.fen)}
-                {s.change_percent !== null && diff !== 0 && (
-                  <small>
-                    比上月{diff > 0 ? '多' : '少'} {yuan(Math.abs(diff))}
-                  </small>
-                )}
-              </b>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
 function AdviceCard({ s }: { s: Month }) {
   const toast = useToast();
   const [data, reload, error] = useLoad(() => getAdvice(s.month), [s.month]);
@@ -313,7 +270,7 @@ function Entries({ list }: { list: Entry[] }) {
       <Empty>
         这个月还没有记账
         <br />
-        拍一张小票，或者导入微信、支付宝账单试试
+        手动记一笔，或拍小票识别。社区里的线上消费成功后会自动记账。
       </Empty>
     );
   const days: [string, Entry[]][] = [];
@@ -325,7 +282,7 @@ function Entries({ list }: { list: Entry[] }) {
   return (
     <>
       {days.map(([day, rows]) => {
-        const out = rows.filter((e) => e.kind === 'expense').reduce((n, e) => n + e.amount_fen, 0);
+        const out = rows.filter((e) => e.kind === 'expense').reduce((n, e) => n + netAmount(e), 0);
         return (
           <section key={day}>
             <div className="lg-day">

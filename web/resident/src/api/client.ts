@@ -121,7 +121,7 @@ interface ErrorBody {
   detail?: unknown;
 }
 
-export async function api<T = unknown>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
+export async function apiResponse(path: string, init: RequestInit & { json?: unknown } = {}): Promise<Response> {
   const headers = new Headers(init.headers);
   const residentToken = tokenStore.get();
   const token = kidsTokenStore.get() || residentToken;
@@ -152,6 +152,11 @@ export async function api<T = unknown>(path: string, init: RequestInit & { json?
     const fallback = res.status >= 500 ? '服务暂时出了点问题，请稍后再试' : '请求没有成功';
     throw new ApiError(res.status, data.message || fallback, data.code ?? '', data.detail);
   }
+  return res;
+}
+
+export async function api<T = unknown>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
+  const res = await apiResponse(path, init);
   // 204（删除、标已读这类）没有正文
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;

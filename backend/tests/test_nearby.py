@@ -6,6 +6,7 @@ from datetime import timedelta
 import pytest
 from community_fixtures import fake_storage, jpeg, upload
 from fastapi.testclient import TestClient
+from ledger_kit import assert_purchase
 
 from app.db import SessionLocal
 from app.main import app
@@ -13,7 +14,7 @@ from app.models.houses import Building, House, Resident
 from app.models.nearby import NearbyOrder, NearbyShop
 from app.routers import nearby as router
 from app.security import create_resident_token
-from app.services import nearby
+from app.services import nearby, payments
 from app.timeutil import utcnow
 
 
@@ -88,6 +89,10 @@ def test_review_needs_payment(c, world):
 def test_bill_then_review_once(c, world):
     me, other, shop = world["me"], world["other"], world["shops"][0]
     order = pay_bill(c, me, shop.id)
+    with SessionLocal() as db:
+        pay_no = db.get(NearbyOrder, order["id"]).pay_no
+    entry = assert_purchase(c, auth(me), pay_no, biz="nearby", paid_fen=4200)
+    assert entry["payment"]["biz_id"] == order["id"]
     assert order["status_name"] == "已支付" and order["review_block"] == ""
     assert c.get(f"/api/nearby/shops/{shop.id}", headers=auth(me)).json()["can_review_order"] == order["id"]
     assert c.get(f"/api/nearby/orders/{order['id']}", headers=auth(other)).status_code == 404, "别人的买单看不到"
@@ -106,6 +111,10 @@ def test_bill_then_review_once(c, world):
     assert detail["can_review_order"] is None
     pics = c.get(f"/api/nearby/shops/{shop.id}/reviews", params={"photos": True}, headers=auth(me)).json()
     assert [r["id"] for r in pics] == [review["id"]]
+    with SessionLocal() as db:
+        pay_order = payments.by_no(db, pay_no)
+        payments.refund_to(db, pay_order, 200, "退单差额", "system:test")
+    assert_purchase(c, auth(me), pay_no, biz="nearby", paid_fen=4200, refunded_fen=200)
 
 
 @pytest.mark.parametrize(

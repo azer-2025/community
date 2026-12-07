@@ -48,7 +48,14 @@ export default function Home() {
   const needs = [...new Set((members ?? []).flatMap((m) => m.condition_names))];
   return (
     <div className="r-page rc-page">
-      <NavBar title="营养菜谱" />
+      <NavBar
+        title="智能菜谱"
+        right={
+          <Link className="rc-my-nav" to={`${BASE}/mine`}>
+            我的菜谱
+          </Link>
+        }
+      />
       {error ? (
         <ErrorState
           message={error}

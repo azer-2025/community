@@ -6,6 +6,8 @@
 内部接口（`internal`，/api/internal/bills，只认服务令牌）：缴费 MCP `query_bills`（mcp/hys_bills/，A3-55，只查不付）。
 """
 
+import csv
+import io
 from datetime import date
 from urllib.parse import quote
 
@@ -23,7 +25,7 @@ from ..models.staff import Staff
 from ..rules.bills import BILL_STATUS, FEE_TYPES, PAID_VIA
 from ..serial.bills import bill_out, import_out, mine_out, payment_out
 from ..serial.payments import order_out
-from ..services import bills_pay, payments
+from ..services import bills_pay, household, payments
 from ..services.bills import (
     IMPORT_MAX_MB,
     TEMPLATE_NAME,
@@ -35,6 +37,7 @@ from ..services.bills import (
     read_table,
 )
 from ..services.staff import log_operation
+from ..timeutil import cn_iso
 
 router = APIRouter(prefix="/api/bills", tags=["物业缴费：后台"])
 finance = require("finance")  # admin 能用全部接口（deps.require）
@@ -214,9 +217,63 @@ def pay(body: PayIn, me: Resident = Depends(current_resident), db: Session = Dep
 
 
 @mine.get("/payments")
-def my_payments(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    """本户缴费记录（付好了的，含家人缴的），每条就是一张电子收据。"""
-    return [payment_out(p) for p in bills_pay.my_payments(db, me)]
+def my_payments(
+    start: date | None = None,
+    end: date | None = None,
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
+):
+    """本户线上缴费记录，按支付日期筛选；未指定日期时取最近 50 笔。"""
+    return [payment_out(p) for p in bills_pay.my_payments(db, me, start, end)]
+
+
+@mine.get("/payments/export")
+def export_my_payments(
+    start: date | None = None,
+    end: date | None = None,
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
+):
+    """导出与缴费记录相同的线上支付，每张账单一行。"""
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(
+        [
+            "账单编号",
+            "缴费项目",
+            "账期",
+            "应缴金额（元）",
+            "实付金额（元）",
+            "支付状态",
+            "入账状态",
+            "支付时间（北京时间）",
+            "电子收据号",
+        ]
+    )
+    for p in bills_pay.my_payments(db, me, start, end):
+        for item in p.items:
+            bill = item.bill
+            writer.writerow(
+                [
+                    bill.id,
+                    bill.fee_type,
+                    period_label(bill.period_start, bill.period_end),
+                    f"{bill.amount_fen / 100:.2f}",
+                    f"{item.amount_fen / 100:.2f}",
+                    "已支付",
+                    "已入账" if item.applied else "待对账",
+                    cn_iso(p.paid_at) or "",
+                    p.receipt_no or "",
+                ]
+            )
+    return Response(
+        buf.getvalue().encode("utf-8-sig"),
+        media_type="text/csv",
+        headers={
+            "Content-Disposition": f"attachment; filename=bill-payments.csv; filename*=UTF-8''{quote('生活缴费报表.csv')}",
+            "Cache-Control": "private, no-store",
+        },
+    )
 
 
 @mine.get("/payments/{payment_id}")
@@ -224,7 +281,7 @@ def my_payment(payment_id: int, me: Resident = Depends(current_resident), db: Se
     """一张缴费单 / 电子收据。还没付的带支付单（接着付）。"""
     p = bills_pay.get_payment(db, me, payment_id)
     out = payment_out(p)
-    if p.status == "unpaid":
+    if p.status == "unpaid" and bills_pay.payment_group(db, p) == household.group_of(me):
         order = payments.by_no(db, p.pay_no)
         out["pay"] = {**order_out(order), "prepay": payments.prepay(order)}
     return out

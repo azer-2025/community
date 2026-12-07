@@ -73,7 +73,7 @@ export default function Result() {
             </Button>
           </div>
         )}
-        {r.status === 'done' && <ReviewBody r={r} />}
+        {r.status === 'done' && <ReviewBody r={r} collect />}
       </div>
     </div>
   );

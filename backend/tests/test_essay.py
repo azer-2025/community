@@ -1,6 +1,8 @@
 """作文批改（D-135）：拍作文多页认字（照片认完就删）、直接输入、后台批改（逐段点评、错别字病句、分数档、参考范文）、
 不代写（太短不批）、内容安全、失败重批、家长查看、别人的看不到。"""
 
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 from kids_kit import FakeModel, auth, c, daytime, files, keys, kid, lock_up, make_people, upload  # noqa: F401
 
@@ -103,6 +105,88 @@ def test_failed_review_can_retry(c, people, model):  # noqa: F811
     assert r.status_code == 200
     assert c.get(f"/api/essay/kids/essays/{rid}", headers=kid_h).json()["status"] == "done"
     assert c.post(f"/api/essay/kids/essays/{rid}/retry", headers=kid_h).status_code == 400
+
+
+def test_corrections_saved_reviewed_and_scoped_to_child(c, people, model, monkeypatch):  # noqa: F811
+    child_id, kid_h = kid(c, people["parent"])
+    model.state["review"] = {
+        **REVIEW,
+        "typos": [
+            {"kind": "错别字", "wrong": "银杏数", "right": "银杏树", "why": "这里说的是一种树。"},
+            {"kind": "病句", "wrong": "开了菊花湖边", "right": "湖边开了菊花", "why": "把地点放在句首。"},
+        ],
+    }
+    response = c.post(
+        "/api/essay/kids/essays",
+        json={"title": "秋游", "grade": "三年级", "text": TEXT.replace("银杏树", "银杏数")},
+        headers=kid_h,
+    )
+    assert response.status_code == 200, response.text
+    rid = response.json()["id"]
+    review_path = f"/api/essay/kids/essays/{rid}"
+    save_path = review_path + "/corrections/0"
+    assert c.put(review_path + "/corrections/20", headers=kid_h).status_code == 404
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        requests = [pool.submit(c.put, save_path, headers=kid_h) for _ in range(2)]
+        first, again = [result.result() for result in requests]
+    assert first.status_code == again.status_code == 200
+    saved = first.json()
+    assert again.json() == saved
+    assert saved["wrong"] == "银杏数" and saved["right"] == "银杏树" and saved["why"] == "这里说的是一种树。"
+    assert saved["review_id"] == rid and saved["reviewed_at"] is None
+    assert c.get(review_path, headers=kid_h).json()["saved_corrections"] == [0]
+
+    path = f"/api/essay/kids/corrections/{saved['id']}/reviewed"
+    marked = c.put(path, headers=kid_h).json()
+    assert marked["reviewed_at"]
+    assert c.put(path, headers=kid_h).json() == marked
+    assert c.get("/api/essay/kids/corrections", headers=kid_h).json() == {"items": [marked], "next": None}
+
+    # 历史纠错保留收藏时的内容，批改数据今后变化也能继续复习。
+    assert c.put(review_path + "/corrections/1", headers=kid_h).status_code == 200
+    with SessionLocal() as db:
+        db.get(EssayReview, rid).typos = []
+        db.commit()
+    assert c.put(save_path, headers=kid_h).json() == marked
+    guardian_path = f"/api/essay/children/{child_id}/corrections"
+    parent = c.get(guardian_path, headers=auth(people["parent"]))
+    assert parent.headers["cache-control"] == "private, no-store"
+    assert parent.json()["items"][1] == marked
+
+    monkeypatch.setattr(essay, "CORRECTIONS_PAGE_SIZE", 1)
+    first_page = c.get(guardian_path, headers=auth(people["parent"])).json()
+    assert first_page["next"] == first_page["items"][0]["id"]
+    second_page = c.get(guardian_path, params={"before": first_page["next"]}, headers=auth(people["parent"])).json()
+    assert second_page == {"items": [marked], "next": None}
+
+    _, sibling = kid(c, people["parent"])
+    assert c.put(save_path, headers=sibling).status_code == 404
+    assert c.put(path, headers=sibling).status_code == 404
+    assert c.get("/api/essay/kids/corrections", headers=sibling).json()["items"] == []
+    assert c.get(guardian_path, headers=auth(people["family"])).status_code == 404
+    assert c.get(guardian_path, headers=auth(people["other"])).status_code == 404
+
+
+def test_corrections_require_finished_review_with_suggestions(c, people):  # noqa: F811
+    child_id, kid_h = kid(c, people["parent"])
+    with SessionLocal() as db:
+        pending = EssayReview(child_id=child_id, grade="三年级", title="批改中", text=TEXT)
+        incomplete = EssayReview(
+            child_id=child_id,
+            grade="三年级",
+            title="缺少建议",
+            text=TEXT,
+            status="done",
+            typos=[{"kind": "错别字", "wrong": "银杏数", "right": "", "why": ""}],
+        )
+        db.add_all([pending, incomplete])
+        db.commit()
+        pending_id, incomplete_id = pending.id, incomplete.id
+
+    assert c.put(f"/api/essay/kids/essays/{pending_id}/corrections/0", headers=kid_h).status_code == 409
+    assert c.put(f"/api/essay/kids/essays/{incomplete_id}/corrections/0", headers=kid_h).status_code == 400
+    assert c.get("/api/essay/kids/corrections", headers=kid_h).json()["items"] == []
 
 
 def test_seeded_reviews():

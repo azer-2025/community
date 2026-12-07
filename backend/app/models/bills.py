@@ -64,6 +64,7 @@ class BillPayment(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     house_id: Mapped[int] = mapped_column(ForeignKey("house.id"), index=True)
     resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"))  # 谁缴的
+    house_group: Mapped[str | None] = mapped_column(String(10))  # 下单时的账本归属，旧单可能为空
     payer: Mapped[str] = mapped_column(String(40))  # 缴的时候叫什么，收据上写
     amount_fen: Mapped[int] = mapped_column(Integer)  # 中台按每笔「应收 − 前台已收」加起来
     status: Mapped[str] = mapped_column(String(10), default="unpaid", index=True)  # rules/bills.py 的 PAYMENT_STATUS

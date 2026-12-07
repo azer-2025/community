@@ -56,6 +56,9 @@ ALBUM = [
 
 
 def _demo_resident(db: Session) -> Resident | None:
+    linked = db.get(Resident, 900001)
+    if linked is not None and linked.activated:
+        return linked
     return db.scalars(
         select(Resident)
         .join(House, Resident.house_id == House.id)
@@ -115,8 +118,26 @@ def seed(db: Session, rng: random.Random, now: datetime) -> None:
     me = _demo_resident(db)
     if me is None:
         return
-    album = Album(house_id=me.house_id, household=group_of(me))  # 不用 svc.album_of：它会提交，演示数据要一次灌完
-    db.add(album)
-    db.flush()
+    household = group_of(me)
+    album = db.scalar(select(Album).where(Album.house_id == me.house_id, Album.household == household))
+    if album is None:
+        album = Album(house_id=me.house_id, household=household)  # 不用 svc.album_of：它会提交，演示数据要一次灌完
+        db.add(album)
+        db.flush()
+    elif db.scalar(select(AlbumPhoto.id).where(AlbumPhoto.album_id == album.id).limit(1)) is not None:
+        return
     for name, when, tags in ALBUM:
         _put(db, me, album.id, name, when, tags, now)
+
+
+if __name__ == "__main__":
+    from ..config import DEV_MODE
+    from ..db import SessionLocal
+    from ..timeutil import utcnow
+
+    if not DEV_MODE:
+        raise SystemExit("仅可在开发环境生成演示数据")
+    with SessionLocal() as session:
+        seed(session, random.Random(0), utcnow())
+        session.commit()
+    print("AI 相册演示数据已就位")

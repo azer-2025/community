@@ -1,0 +1,6 @@
+"""家庭规划规则。"""
+
+TITLE_MAX = 60
+CONTENT_MAX = 2_000
+REQUEST_KEY_MAX = 48
+LIST_LIMIT = 100

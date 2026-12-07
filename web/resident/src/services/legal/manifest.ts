@@ -1,7 +1,7 @@
 import { Scale } from 'lucide-react';
 import type { ServiceDef } from '../../services';
 
-// 法律咨询（D-134）：选场景问答、文书起草、转人工律师
+// 法律咨询（D-134）：选场景问答、文书起草
 export const service: ServiceDef = {
   name: '法律咨询',
   icon: Scale,
