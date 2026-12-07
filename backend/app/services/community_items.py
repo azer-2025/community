@@ -15,7 +15,7 @@ from ..models.community import CommunityItem, CommunityItemMessage, CommunityRen
 from ..models.houses import Resident
 from ..rules import community as rules
 from ..timeutil import iso, utcnow
-from . import notify
+from . import notify, photos
 
 log = logging.getLogger(__name__)
 
@@ -28,17 +28,24 @@ def create(
     category: str,
     description: str,
     price_fen: int,
-    photos: list | None = None,
+    photos_in: list | None = None,
 ) -> CommunityItem:
     if category not in rules.ITEM_CATEGORIES:
         raise HTTPException(400, "分类不对")
+    ids: list[int] = []
+    for fid in (photos_in or [])[:3]:
+        try:
+            photo = photos.from_upload(db, "community", int(fid), "resident")
+            ids.append(photo.file_id)
+        except Exception:  # noqa: BLE001 - 图片有问题就不带这张，不影响发布
+            continue
     item = CommunityItem(
         owner_id=me.id,
         title=title.strip()[:40],
         category=category,
         description=description.strip(),
         price_fen=max(0, price_fen),
-        photos=photos or [],
+        photos=ids,
         status="available",
     )
     db.add(item)

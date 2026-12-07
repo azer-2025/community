@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { NavBar } from '../../../components';
+import { COMMUNITY, uploadPhoto } from '../api';
+import { PhotoPicker, type PickedPhoto } from '../ui';
 import { createItem } from '../v5api';
 import '../v5.css';
 
@@ -15,13 +17,14 @@ const CATEGORIES: [string, string][] = [
   ['other', '其他'],
 ];
 
-/** 挂一件闲置（D-249）：一期不收押金，价格只是参考 */
+/** 挂一件闲置（D-251）：卖断、不收押金；可以带 3 张照片 */
 export default function ItemNew() {
   const nav = useNavigate();
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('tool');
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState(0);
+  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -30,11 +33,14 @@ export default function ItemNew() {
     if (!title.trim()) return setErr('写个名字吧');
     setBusy(true);
     try {
+      const ids: number[] = [];
+      for (const p of photos) ids.push(await uploadPhoto(COMMUNITY, p.blob));
       await createItem({
         title: title.trim(),
         category,
         description: description.trim(),
         price_fen: Math.round(price * 100),
+        photos: ids,
       });
       nav('/s/community/items', { replace: true });
     } catch (e) {
@@ -55,6 +61,7 @@ export default function ItemNew() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />
+          <PhotoPicker photos={photos} max={3} onChange={setPhotos} onError={setErr} />
           <div className="v5-row" style={{ gap: 6, flexWrap: 'wrap' }}>
             {CATEGORIES.map(([k, label]) => (
               <button
@@ -75,7 +82,7 @@ export default function ItemNew() {
             onChange={(e) => setDescription(e.target.value)}
           />
           <div className="v5-row" style={{ gap: 8 }}>
-            <span className="v5-muted">参考价</span>
+            <span className="v5-muted">一口价</span>
             <input
               className="v5-input"
               type="number"
@@ -84,7 +91,7 @@ export default function ItemNew() {
               onChange={(e) => setPrice(Number(e.target.value))}
               style={{ width: 100 }}
             />
-            <span className="v5-muted">元/天，0 = 免费借</span>
+            <span className="v5-muted">元，0 = 免费送</span>
           </div>
         </div>
         {err && <div className="v5-card v5-muted">{err}</div>}

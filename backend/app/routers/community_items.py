@@ -9,6 +9,7 @@ from ..deps import current_resident
 from ..models.houses import Resident
 from ..rules import community as rules
 from ..services import community_items as svc
+from ..services import photos as photo_svc
 from ..timeutil import iso
 
 router = APIRouter(prefix="/api/community/items", tags=["闲置转让"])
@@ -30,7 +31,7 @@ class MessageIn(BaseModel):
     body: str = Field(min_length=1, max_length=300)
 
 
-def out(item) -> dict:
+def out(item, urls: list[str] | None = None) -> dict:
     return {
         "id": item.id,
         "title": item.title,
@@ -38,7 +39,7 @@ def out(item) -> dict:
         "category_name": rules.ITEM_CATEGORIES.get(item.category, item.category),
         "description": item.description,
         "price_fen": item.price_fen,
-        "photos": item.photos or [],
+        "photos": urls or [],
         "status": item.status,
         "status_name": rules.ITEM_STATUS.get(item.status, item.status),
         "owner_id": item.owner_id,
@@ -59,22 +60,25 @@ def order_out(order) -> dict:
 
 @router.get("")
 def list_items(category: str = "", db: Session = Depends(get_db)):
-    return [out(i) for i in svc.list_items(db, category=category)]
+    items = svc.list_items(db, category=category)
+    ids = [int(x) for i in items for x in (i.photos or []) if str(x).isdigit()]
+    urls = photo_svc.link_map(db, "community", ids) if ids else {}
+    return [out(i, [urls[int(x)] for x in (i.photos or []) if str(x).isdigit() and int(x) in urls]) for i in items]
 
 
 @router.post("")
 def create(body: CreateIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    return out(
-        svc.create(
-            db,
-            me,
-            title=body.title,
-            category=body.category,
-            description=body.description,
-            price_fen=body.price_fen,
-            photos=body.photos,
-        )
+    item = svc.create(
+        db,
+        me,
+        title=body.title,
+        category=body.category,
+        description=body.description,
+        price_fen=body.price_fen,
+        photos_in=body.photos,
     )
+    urls = photo_svc.link_map(db, "community", [int(x) for x in (item.photos or [])])
+    return out(item, [urls[int(x)] for x in (item.photos or []) if int(x) in urls])
 
 
 @router.post("/{item_id}/request")
