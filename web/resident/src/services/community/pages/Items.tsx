@@ -30,10 +30,18 @@ export default function Items() {
         <div className="v5-h">
           本小区闲置 <small>不收押金，线下一手交</small>
         </div>
+        <button
+          type="button"
+          className="v5-btn"
+          style={{ width: '100%', marginBottom: 10 }}
+          onClick={() => nav('/s/community/items/new')}
+        >
+          挂一件闲置
+        </button>
         {error && <div className="v5-card v5-muted">没取到：{error}</div>}
         {msg && <div className="v5-card v5-muted">{msg}</div>}
         {!data && !error && <div className="v5-card v5-muted">正在加载…</div>}
-        {data?.length === 0 && <div className="v5-card v5-muted">还没有人挂东西</div>}
+        {data?.length === 0 && <div className="v5-card v5-muted">还没有人挂东西，你可以第一个挂上去</div>}
         {data?.map((i: Item) => (
           <div className="v5-card" key={i.id}>
             <div className="v5-thumb">📦</div>
@@ -55,7 +63,12 @@ export default function Items() {
               <button type="button" className="v5-btn ghost" onClick={() => nav(`/s/community/items/${i.id}/chat`)}>
                 私信
               </button>
-              <button className="v5-btn" disabled={i.status !== 'available'} onClick={() => borrow(i.id)}>
+              <button
+                type="button"
+                className={'v5-btn' + (i.status === 'available' ? '' : ' off')}
+                disabled={i.status !== 'available'}
+                onClick={() => borrow(i.id)}
+              >
                 {i.status === 'available' ? '我想要' : i.status_name}
               </button>
             </div>

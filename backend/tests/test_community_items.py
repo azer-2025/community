@@ -113,3 +113,12 @@ def test_threads_and_mine(three):
     assert any(t["item_id"] == item_id for t in threads)
     mine = c.get("/api/community/items/mine", headers=auth(seller)).json()
     assert any(i["id"] == item_id for i in mine["mine"])
+
+
+def test_owner_can_take_off(three):
+    seller, buyer, _ = three
+    item_id = publish(seller, "旧台灯")
+    assert c.post(f"/api/community/items/{item_id}/off", headers=auth(buyer)).status_code == 403
+    assert c.post(f"/api/community/items/{item_id}/off", headers=auth(seller)).json()["status"] == "off"
+    listed = {i["id"]: i for i in c.get("/api/community/items").json()}
+    assert item_id not in listed
