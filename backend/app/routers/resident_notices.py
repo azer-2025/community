@@ -1,0 +1,120 @@
+"""居民端看活动与报名（D-250）。
+
+活动主数据用后台已有的 `notice`（物业在后台发），这里只补居民侧：列表、详情、报名、取消。
+名额靠 **锁住 notice 行再数报名人数**，不新增计数器，避免两套数字对不上。
+"""
+
+from contextlib import suppress
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from ..db import get_db
+from ..deps import current_resident
+from ..models.houses import Resident
+from ..models.notices import Notice, Signup
+from ..serial.notices import notice_out
+from ..services import notify
+from ..timeutil import iso, utcnow
+
+router = APIRouter(prefix="/api/community/notices", tags=["社区居民活动"])
+
+
+def _joined(db: Session, notice_id: int) -> int:
+    return db.scalar(select(func.count()).select_from(Signup).where(Signup.notice_id == notice_id)) or 0
+
+
+def _mine(db: Session, notice_id: int, resident_id: int) -> bool:
+    return (
+        db.scalar(
+            select(func.count())
+            .select_from(Signup)
+            .where(Signup.notice_id == notice_id, Signup.resident_id == resident_id)
+        )
+        or 0
+    ) > 0
+
+
+def _out(db: Session, notice: Notice, me: Resident) -> dict:
+    data = notice_out(notice, detail=True)
+    joined = _joined(db, notice.id)
+    data.update(
+        {
+            "joined": joined,
+            "capacity": notice.capacity,
+            "full": bool(notice.capacity) and joined >= notice.capacity,
+            "signed": _mine(db, notice.id, me.id),
+            "starts_at": iso(notice.start_at) if notice.start_at else None,
+            "ends_at": iso(notice.end_at) if notice.end_at else None,
+        }
+    )
+    return data
+
+
+def _published(db: Session, notice_id: int) -> Notice:
+    notice = db.get(Notice, notice_id)
+    if notice is None or not notice.published:
+        raise HTTPException(404, "活动不存在或还没发布")
+    return notice
+
+
+@router.get("")
+def list_activities(kind: str = "activity", me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """居民能看到的活动（只列已发布，按开始时间排）。"""
+    stmt = select(Notice).where(Notice.published.is_(True))
+    if kind:
+        stmt = stmt.where(Notice.kind == kind)
+    stmt = stmt.order_by(Notice.start_at.is_(None), Notice.start_at, Notice.id.desc())
+    return [_out(db, n, me) for n in db.scalars(stmt).all()]
+
+
+@router.get("/{notice_id}")
+def detail(notice_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    return _out(db, _published(db, notice_id), me)
+
+
+@router.post("/{notice_id}/signup")
+def signup(notice_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """报名。有名额才占得上，满员返回 409（前端据此提示「名额已满」）。"""
+    # 锁住这一行，两个请求同时报名时会排队，不会都读到"还没满"
+    notice = db.execute(select(Notice).where(Notice.id == notice_id).with_for_update()).scalar_one_or_none()
+    if notice is None or not notice.published:
+        raise HTTPException(404, "活动不存在或还没发布")
+    if notice.kind != "activity":
+        raise HTTPException(400, "这不是活动")
+    if notice.end_at is not None and notice.end_at < utcnow():
+        raise HTTPException(409, "活动已经结束了")
+    if _mine(db, notice_id, me.id):
+        return {"ok": True, "already": True, "joined": _joined(db, notice_id)}
+    if notice.capacity and _joined(db, notice_id) >= notice.capacity:
+        raise HTTPException(409, "名额已满")
+    db.add(Signup(notice_id=notice_id, resident_id=me.id))
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        return {"ok": True, "already": True, "joined": _joined(db, notice_id)}
+    _notify_signup(db, notice, me)
+    return {"ok": True, "already": False, "joined": _joined(db, notice_id)}
+
+
+def _notify_signup(db: Session, notice: Notice, me: Resident) -> None:
+    """报名成功告诉本人（消息中心能看到）。发不出去不影响报名。"""
+    with suppress(Exception):  # 通知失败不回滚报名
+        # notify.send 自己不 commit（跟调用方事务一起提交），这里补一次
+        notify.send(
+            db, biz="community", title="报名成功", body=f"「{notice.title}」已报名，记得按时到场。", resident=me
+        )
+        db.commit()
+
+
+@router.delete("/{notice_id}/signup")
+def cancel(notice_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    row = db.scalar(select(Signup).where(Signup.notice_id == notice_id, Signup.resident_id == me.id))
+    if row is None:
+        raise HTTPException(404, "没有报名记录")
+    db.delete(row)
+    db.commit()
+    return {"ok": True, "joined": _joined(db, notice_id)}
