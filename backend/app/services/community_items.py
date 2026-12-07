@@ -171,6 +171,16 @@ def cancel(db: Session, me: Resident, order_id: int) -> CommunityRentOrder:
     return order
 
 
+def take_off(db: Session, me: Resident, item_id: int) -> CommunityItem:
+    """卖家下架：卖掉了不想留、或者不卖了，都从列表里消失（记录还在）。"""
+    item = _item(db, item_id)
+    if item.owner_id != me.id:
+        raise HTTPException(403, "只有卖家能下架")
+    item.status = "off"
+    db.commit()
+    return item
+
+
 # ---- 站内私信（不暴露手机号） ----
 
 

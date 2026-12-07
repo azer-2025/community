@@ -106,6 +106,12 @@ def cancel(order_id: int, me: Resident = Depends(current_resident), db: Session 
     return order_out(svc.cancel(db, me, order_id))
 
 
+@router.post("/{item_id}/off")
+def take_off(item_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """卖家下架（卖掉了或者不卖了）。"""
+    return out(svc.take_off(db, me, item_id))
+
+
 @router.get("/{item_id}/messages")
 def list_messages(item_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     """和卖家的私信（不显示手机号）。"""
