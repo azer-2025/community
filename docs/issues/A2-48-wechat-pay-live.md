@@ -115,7 +115,7 @@ class WechatChannel:
 
 ### P1-2 配置与部署
 
-新增 `.env`：`WECHAT_PAY_MCHID`、`WECHAT_PAY_APIV3_KEY`、`WECHAT_PAY_CERT_SERIAL`、`WECHAT_PAY_PRIVATE_KEY`（路径或内容）、`WECHAT_PAY_APPID`、`WECHAT_PAY_NOTIFY_URL`。按 `docs/environments.md` 补进密钥表和 `.env.example`（只写变量名）。
+新增 `.env`：`WECHAT_PAY_MCHID`、`WECHAT_PAY_APIV3_KEY`、`WECHAT_PAY_CERT_SERIAL`、`WECHAT_PAY_PRIVATE_KEY`（路径或内容）、网页公众号 `WECHAT_PAY_APPID`、移动应用 `WECHAT_PAY_APP_APPID`、`WECHAT_PAY_NOTIFY_URL`。按 `docs/environments.md` 补进密钥表和 `.env.example`（只写变量名）。
 
 ## 四、三个外部前置条件（不全则做不了，需要用户/运营方去办）
 

@@ -1,4 +1,4 @@
-"""WeChat Pay v3 for a direct merchant's resident web checkout."""
+"""WeChat Pay v3 for a direct merchant's resident web and mobile checkout."""
 
 import base64
 import hmac
@@ -26,6 +26,8 @@ ORIGIN = "https://api.mch.weixin.qq.com"
 OAUTH_ORIGIN = "https://open.weixin.qq.com/connect/oauth2/authorize"
 OAUTH_TOKEN_URL = "https://api.weixin.qq.com/sns/oauth2/access_token"
 WEB_TRADE_TYPES = frozenset({"JSAPI", "MWEB"})
+APP_TRADE_TYPES = frozenset({"APP"})
+TRADE_TYPES = WEB_TRADE_TYPES | APP_TRADE_TYPES
 
 
 class BadNotice(ValueError):
@@ -51,6 +53,7 @@ class WechatPay:
         self,
         *,
         appid: str,
+        app_appid: str,
         mchid: str,
         serial: str,
         merchant_key: rsa.RSAPrivateKey,
@@ -60,6 +63,7 @@ class WechatPay:
         notify_url: str,
     ):
         self.appid = appid
+        self.app_appid = app_appid
         self.mchid = mchid
         self.serial = serial
         self.merchant_key = merchant_key
@@ -73,9 +77,13 @@ class WechatPay:
     @classmethod
     def configured(cls):
         url = urlsplit(config.WECHAT_PAY_NOTIFY_URL)
+        appid = config.WECHAT_PAY_APPID
+        app_appid = config.WECHAT_PAY_APP_APPID
         if (
             config.DEV_MODE
-            or not re.fullmatch(r"wx[0-9a-fA-F]{16}", config.WECHAT_PAY_APPID)
+            or not (appid or app_appid)
+            or (appid and not re.fullmatch(r"wx[0-9a-fA-F]{16}", appid))
+            or (app_appid and not re.fullmatch(r"wx[0-9a-fA-F]{16}", app_appid))
             or not re.fullmatch(r"[0-9]{6,32}", config.WECHAT_PAY_MCHID)
             or not re.fullmatch(r"[a-fA-F0-9]{1,64}", config.WECHAT_PAY_CERT_SERIAL)
             or not re.fullmatch(r"PUB_KEY_ID_[0-9]+", config.WECHAT_PAY_PUBLIC_KEY_ID)
@@ -100,7 +108,8 @@ class WechatPay:
         except (OSError, TypeError, ValueError) as exc:
             raise HTTPException(503, "冲印微信支付密钥不可用") from exc
         return cls(
-            appid=config.WECHAT_PAY_APPID,
+            appid=appid,
+            app_appid=app_appid,
             mchid=config.WECHAT_PAY_MCHID,
             serial=config.WECHAT_PAY_CERT_SERIAL,
             merchant_key=merchant,
@@ -164,12 +173,14 @@ class WechatPay:
         except (httpx.RequestError, ValueError) as exc:
             raise WechatError() from exc
 
-    def _order_request(self, endpoint: str, order: PayOrder, checkout_fields: dict) -> dict:
+    def _order_request(
+        self, endpoint: str, order: PayOrder, checkout_fields: dict, *, appid: str | None = None
+    ) -> dict:
         return self._request(
             "POST",
             f"/v3/pay/transactions/{endpoint}",
             {
-                "appid": self.appid,
+                "appid": appid or self.appid,
                 "mchid": self.mchid,
                 "out_trade_no": order.no,
                 "description": order.subject,
@@ -280,15 +291,38 @@ class WechatPay:
             "paySign": self._sign(f"{self.appid}\n{stamp}\n{nonce}\n{package}\n".encode()),
         }
 
+    def app_prepay_id(self, order: PayOrder) -> str:
+        if not self.app_appid:
+            raise HTTPException(503, "微信 App 支付尚未配置")
+        response = self._order_request("app", order, {}, appid=self.app_appid)
+        ident = response.get("prepay_id")
+        if not isinstance(ident, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", ident):
+            raise WechatError()
+        return ident
+
+    def app_params(self, prepay_id: str) -> dict:
+        stamp, nonce = str(int(time.time())), secrets.token_hex(16)
+        return {
+            "appId": self.app_appid,
+            "partnerId": self.mchid,
+            "prepayId": prepay_id,
+            "packageValue": "Sign=WXPay",
+            "nonceStr": nonce,
+            "timeStamp": stamp,
+            "sign": self._sign(f"{self.app_appid}\n{stamp}\n{nonce}\n{prepay_id}\n".encode()),
+        }
+
     def _paid(self, data: dict) -> Notice:
         try:
             total = data["amount"]["total"]
             order_no = data["out_trade_no"]
             txn_id = data["transaction_id"]
+            trade_type = data["trade_type"]
+            expected_appid = self.app_appid if trade_type in APP_TRADE_TYPES else self.appid
             if (
-                data["appid"] != self.appid
+                data["appid"] != expected_appid
                 or data["mchid"] != self.mchid
-                or data["trade_type"] not in WEB_TRADE_TYPES
+                or trade_type not in TRADE_TYPES
                 or data["trade_state"] != "SUCCESS"
                 or data["amount"]["currency"] != "CNY"
                 or type(total) is not int
@@ -299,7 +333,7 @@ class WechatPay:
                 raise BadNotice("微信支付交易信息不匹配")
         except (KeyError, TypeError) as exc:
             raise BadNotice("微信支付交易内容不完整") from exc
-        return Notice(order_no, txn_id, total, {"trade_type": data["trade_type"], "currency": "CNY"})
+        return Notice(order_no, txn_id, total, {"trade_type": trade_type, "currency": "CNY"})
 
     def verify(self, body: bytes, headers: Mapping[str, str]) -> Notice:
         self._verify_signature(body, headers)
@@ -323,7 +357,7 @@ class WechatPay:
             raise BadNotice("微信支付通知无法解密或格式错误") from exc
         return self._paid(data)
 
-    def query(self, order_no: str) -> tuple[str, Notice | None]:
+    def query(self, order_no: str, expected_trade_type: str = "") -> tuple[str, Notice | None]:
         path = f"/v3/pay/transactions/out-trade-no/{quote(order_no, safe='')}?mchid={self.mchid}"
         try:
             data = self._request("GET", path)
@@ -331,7 +365,19 @@ class WechatPay:
             if exc.code in ("ORDER_NOT_EXIST", "ORDERNOTEXIST"):
                 return "ABSENT", None
             raise
-        if data.get("out_trade_no") != order_no or data.get("mchid") != self.mchid or data.get("appid") != self.appid:
+        expected_appid = (
+            self.app_appid
+            if expected_trade_type in APP_TRADE_TYPES
+            else self.appid
+            if expected_trade_type in WEB_TRADE_TYPES
+            else ""
+        )
+        allowed_appids = {expected_appid} if expected_appid else {self.appid, self.app_appid} - {""}
+        if (
+            data.get("out_trade_no") != order_no
+            or data.get("mchid") != self.mchid
+            or data.get("appid") not in allowed_appids
+        ):
             raise WechatError()
         state = data.get("trade_state")
         try:
