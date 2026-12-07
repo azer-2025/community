@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from ..models.community import CommunityTalent, CommunityTalentOrder, CommunityTalentSlot
 from ..models.houses import Resident
 from ..rules import community as rules
-from ..timeutil import utcnow
+from ..timeutil import iso, utcnow
 from . import jobs, notify
 
 log = logging.getLogger(__name__)
@@ -55,6 +55,45 @@ def review(db: Session, talent_id: int, *, ok: bool) -> CommunityTalent:
     talent.status = "active" if ok else "off"
     db.commit()
     return talent
+
+
+def list_status(db: Session, status: str) -> list[CommunityTalent]:
+    return list(
+        db.scalars(select(CommunityTalent).where(CommunityTalent.status == status).order_by(CommunityTalent.id))
+    )
+
+
+def my_orders(db: Session, me: Resident) -> dict:
+    """我约别人的 + 别人约我的（带达人、时段、状态）。"""
+    mine = db.scalar(select(CommunityTalent).where(CommunityTalent.resident_id == me.id))
+    as_buyer = list(
+        db.scalars(
+            select(CommunityTalentOrder)
+            .where(CommunityTalentOrder.resident_id == me.id)
+            .order_by(CommunityTalentOrder.id.desc())
+        )
+    )
+    as_talent: list[CommunityTalentOrder] = []
+    if mine is not None:
+        as_talent = list(
+            db.scalars(
+                select(CommunityTalentOrder)
+                .where(CommunityTalentOrder.talent_id == mine.id)
+                .order_by(CommunityTalentOrder.id.desc())
+            )
+        )
+
+    def row(o: CommunityTalentOrder) -> dict:
+        slot = db.get(CommunityTalentSlot, o.slot_id)
+        return {
+            "id": o.id,
+            "talent_id": o.talent_id,
+            "status": o.status,
+            "slot_start": iso(slot.start_at) if slot else None,
+            "slot_end": iso(slot.end_at) if slot else None,
+        }
+
+    return {"as_buyer": [row(o) for o in as_buyer], "as_talent": [row(o) for o in as_talent]}
 
 
 def list_active(db: Session, *, skill: str = "") -> list[CommunityTalent]:

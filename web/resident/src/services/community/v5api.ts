@@ -121,3 +121,17 @@ export interface Unread {
 }
 
 export const communityUnread = () => api<Unread>(`${C}/unread`);
+
+export interface TalentOrder {
+  id: number;
+  talent_id: number;
+  status: string;
+  slot_start: string | null;
+  slot_end: string | null;
+}
+
+export const talentOrders = () => api<{ as_buyer: TalentOrder[]; as_talent: TalentOrder[] }>(`${C}/talents/my`);
+export const acceptTalentOrder = (id: number) => api(`${C}/talents/orders/${id}/accept`, { method: 'POST', json: {} });
+export const declineTalentOrder = (id: number) =>
+  api(`${C}/talents/orders/${id}/decline`, { method: 'POST', json: {} });
+export const finishTalentOrder = (id: number) => api(`${C}/talents/orders/${id}/done`, { method: 'POST', json: {} });
