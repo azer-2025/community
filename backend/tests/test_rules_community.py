@@ -63,3 +63,44 @@ def test_thanks_points():
 
 def test_name_show():
     assert [row[0] for row in DOC.table("名字显示")] == list(rules.NAME_SHOW.values())
+
+
+def clean(rows):
+    return [row[0].strip("`") for row in rows]
+
+
+def label(rows):
+    return [row[1] for row in rows]
+
+
+def test_event_organizers():
+    assert clean(DOC.table("社区活动主办方")) == list(rules.EVENT_ORGANIZERS)
+    assert label(DOC.table("社区活动主办方")) == list(rules.EVENT_ORGANIZERS.values())
+
+
+def test_event_status():
+    assert clean(DOC.table("活动状态")) == list(rules.EVENT_STATUS)
+
+
+def test_signup_status():
+    assert clean(DOC.table("报名状态")) == list(rules.SIGNUP_STATUS)
+
+
+def test_item_status():
+    assert clean(DOC.table("闲置物品短借")) == list(rules.ITEM_STATUS)
+
+
+def test_talent_status():
+    assert clean(DOC.table("达人状态")) == list(rules.TALENT_STATUS)
+
+
+def test_slot_state():
+    assert clean(DOC.table("档期")) == list(rules.SLOT_STATE)
+
+
+def test_talent_order_status():
+    assert clean(DOC.table("预约状态")) == list(rules.TALENT_ORDER_STATUS)
+
+
+def test_slot_hold_minutes():
+    assert f"{rules.SLOT_HOLD_MINUTES} 分钟" in DOC.text

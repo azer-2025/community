@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>社区模块原型 · 闲置出租 / 社区活动 / 邻居达人</title>
+<style>
+  :root {
+    --brand: #3370ff; --brand-h: #245bdb; --brand-t: #ebf1ff;
+    --bg: #f5f5f7; --card: #fff; --label: #1d1d1f; --label2: #515154; --label3: #86868b;
+    --sep: rgba(0,0,0,.08); --fill: #ececf0;
+    --red: #d70015; --red-t: #ffeceb; --orange: #a85a00; --orange-t: #fff2e0;
+    --green: #1f7a36; --green-t: #e6f6ea; --star: #ff8a00;
+    --r: 16px; --r-lg: 20px; --r-sm: 10px;
+    --fs-title: 22px; --fs-h1: 19px; --fs-body: 17px; --fs-sub: 15px; --fs-small: 13px;
+  }
+  * { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+  body {
+    margin: 0; background: #e9e9ee; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--label); padding: 32px; display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap;
+  }
+  .phone {
+    width: 390px; height: 844px; background: var(--bg); border-radius: 32px; overflow: hidden;
+    box-shadow: 0 18px 50px rgba(0,0,0,.18); display: flex; flex-direction: column; position: relative;
+  }
+  .status { height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; font-size: 13px; font-weight: 600; color: var(--label); }
+  .nav { height: 52px; display: flex; align-items: center; padding: 0 16px; gap: 10px; background: var(--bg); }
+  .nav .back { width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 1px solid var(--sep); display: grid; place-items: center; font-size: 16px; color: var(--label2); }
+  .nav .t { font-size: var(--fs-h1); font-weight: 700; }
+  .scroll { flex: 1; overflow: hidden; padding: 0 16px 16px; }
+  .h2 { font-size: var(--fs-h1); font-weight: 700; margin: 18px 0 10px; display: flex; align-items: baseline; gap: 8px; }
+  .h2 small { font-size: var(--fs-small); font-weight: 400; color: var(--label3); }
+  .card { background: var(--card); border-radius: var(--r); box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .muted { color: var(--label3); font-size: var(--fs-small); }
+  .sub { color: var(--label2); font-size: var(--fs-sub); }
+  .pill { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 12px; background: var(--fill); color: var(--label2); }
+  .pill.blue { background: var(--brand-t); color: var(--brand); }
+  .pill.green { background: var(--green-t); color: var(--green); }
+  .pill.orange { background: var(--orange-t); color: var(--orange); }
+  .pill.red { background: var(--red-t); color: var(--red); }
+  .btn { height: 40px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--brand); color: #fff; font-size: var(--fs-sub); font-weight: 600; }
+  .btn.ghost { background: var(--brand-t); color: var(--brand); }
+  .seg { display: flex; gap: 8px; padding: 4px 0 2px; overflow: hidden; }
+  .seg span { flex: none; height: 34px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 10px; font-size: var(--fs-sub); background: #fff; color: var(--label2); border: 1px solid var(--sep); }
+  .seg span.on { background: var(--brand); color: #fff; border-color: var(--brand); font-weight: 600; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--brand-t); color: var(--brand); display: grid; place-items: center; font-size: 13px; font-weight: 700; flex: none; }
+  .thumb { border-radius: var(--r-sm); background: linear-gradient(135deg, #dfe7ff, #f2f5ff); display: grid; place-items: center; color: #7f94c9; font-size: 26px; }
+  .tabbar { height: 74px; background: rgba(255,255,255,.94); border-top: 1px solid var(--sep); display: flex; align-items: center; justify-content: space-around; font-size: 11px; color: var(--label3); }
+  .tabbar b { display: block; font-size: 18px; font-weight: 400; margin-bottom: 2px; }
+  .tabbar .on { color: var(--brand); font-weight: 600; }
+  .note { width: 390px; font-size: 13px; color: #4a4a55; line-height: 1.7; }
+  .note h3 { margin: 0 0 6px; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<!-- ============ 1. 社区 Hub ============ -->
+<div class="phone" id="s-hub">
+  <div class="status"><span>9:41</span><span>●●● ⌁ ▮</span></div>
+  <div class="nav"><div class="t">邻里社区</div><span class="pill blue" style="margin-left:auto">我发布的</span></div>
+  <div class="scroll">
+    <div class="card" style="padding:16px">
+      <div class="row" style="gap:12px">
+        <div class="avatar" style="width:44px;height:44px;font-size:16px">汉</div>
+        <div style="flex:1">
+          <div style="font-size:var(--fs-body);font-weight:600">汉阳澍 · 3 号楼</div>
+          <div class="muted">已实名 · 邻里认证 · 128 位邻居在线</div>
+        </div>
+        <span class="pill green">可信</span>
+      </div>
+    </div>
+
+    <div class="h2">社区三个角 <small>都是邻居之间的事</small></div>
+    <div style="display:grid;gap:10px">
+      <div class="card row" style="padding:14px">
+        <div style="width:52px;height:52px;border-radius:14px;background:#eef3ff;display:grid;place-items:center;font-size:24px">🧰</div>
+        <div style="flex:1">
+          <div style="font-weight:600;font-size:var(--fs-body)">闲置出租</div>
+          <div class="muted">电钻、婴儿车、露营装备，按天租</div>
+        </div>
+        <div style="text-align:right">
+          <div class="pill blue">12 件可租</div>
+          <div class="muted" style="margin-top:6px">最近 3 号楼 ›</div>
+        </div>
+      </div>
+      <div class="card row" style="padding:14px">
+        <div style="width:52px;height:52px;border-radius:14px;background:#fff3e8;display:grid;place-items:center;font-size:24px">🎪</div>
+        <div style="flex:1">
+          <div style="font-weight:600;font-size:var(--fs-body)">社区活动</div>
+          <div class="muted">周末亲子手工、义诊、旧物交换</div>
+        </div>
+        <div style="text-align:right">
+          <div class="pill orange">本周 3 场</div>
+          <div class="muted" style="margin-top:6px">2 场还能报</div>
+        </div>
+      </div>
+      <div class="card row" style="padding:14px">
+        <div style="width:52px;height:52px;border-radius:14px;background:#eaf7ee;display:grid;place-items:center;font-size:24px">🛠️</div>
+        <div style="flex:1">
+          <div style="font-weight:600;font-size:var(--fs-body)">邻居达人</div>
+          <div class="muted">维修、理发、家教，隔壁就有能人</div>
+        </div>
+        <div style="text-align:right">
+          <div class="pill green">8 位可约</div>
+          <div class="muted" style="margin-top:6px">平均 4.9 分</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="h2">社区动态 <small>邻居刚发的</small></div>
+    <div class="card" style="padding:14px">
+      <div class="row">
+        <div class="avatar">王</div>
+        <div style="flex:1">
+          <div style="font-size:var(--fs-sub);font-weight:600">王阿姨 · 2 号楼</div>
+          <div class="muted">10 分钟前 · 闲置出租</div>
+        </div>
+      </div>
+      <div class="thumb" style="height:96px;margin-top:10px">🪑</div>
+      <div style="margin-top:8px;font-size:var(--fs-body)">实木折叠桌，闲置，10 元/天</div>
+    </div>
+  </div>
+  <div class="tabbar"><div><b>⌂</b>首页</div><div><b>🛍</b>服务</div><div class="on"><b>👥</b>社区</div><div><b>💬</b>消息</div><div><b>☺</b>我的</div></div>
+</div>
+
+<!-- ============ 2. 闲置出租 ============ -->
+<div class="phone" id="s-rent">
+  <div class="status"><span>9:41</span><span>●●● ⌁ ▮</span></div>
+  <div class="nav"><div class="back">‹</div><div class="t">闲置出租</div><span class="pill blue" style="margin-left:auto">＋ 出租</span></div>
+  <div class="scroll">
+    <div class="seg"><span class="on">全部</span><span>工具</span><span>母婴</span><span>家电</span><span>图书</span><span>户外</span></div>
+
+    <div class="card" style="padding:12px;margin-top:10px;background:var(--brand-t)">
+      <div class="row">
+        <div style="font-size:22px">🔧</div>
+        <div style="flex:1">
+          <div style="font-size:var(--fs-sub);font-weight:600;color:var(--brand-h)">家里有闲着的？挂上来</div>
+          <div class="muted">邻居用得上，你也不用扔；押金和归还时间平台帮你说清</div>
+        </div>
+        <button class="btn" style="height:34px;font-size:13px">去发布</button>
+      </div>
+    </div>
+
+    <div class="h2">本小区 <small>按离我近排</small></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="card" style="overflow:hidden">
+        <div class="thumb" style="height:104px">🔧</div>
+        <div style="padding:10px">
+          <div style="font-size:var(--fs-sub);font-weight:600">博世家用电钻</div>
+          <div class="muted" style="margin-top:2px">8 成新 · 附钻头</div>
+          <div class="row" style="margin-top:8px">
+            <div style="font-size:var(--fs-body);font-weight:700;color:var(--red)">10</div><div class="muted">元/天</div>
+            <span class="pill" style="margin-left:auto">押金 100</span>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <div class="avatar" style="width:22px;height:22px;font-size:11px">李</div>
+            <div class="muted" style="flex:1">李先生 · 3 号楼</div>
+            <span class="pill green">已实名</span>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="overflow:hidden">
+        <div class="thumb" style="height:104px">🚼</div>
+        <div style="padding:10px">
+          <div style="font-size:var(--fs-sub);font-weight:600">婴儿推车（可平躺）</div>
+          <div class="muted" style="margin-top:2px">9 成新 · 已擦洗</div>
+          <div class="row" style="margin-top:8px">
+            <div style="font-size:var(--fs-body);font-weight:700;color:var(--red)">15</div><div class="muted">元/天</div>
+            <span class="pill" style="margin-left:auto">押金 200</span>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <div class="avatar" style="width:22px;height:22px;font-size:11px">张</div>
+            <div class="muted" style="flex:1">张女士 · 1 号楼</div>
+            <span class="pill green">已实名</span>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="overflow:hidden">
+        <div class="thumb" style="height:104px">⛺</div>
+        <div style="padding:10px">
+          <div style="font-size:var(--fs-sub);font-weight:600">露营套装（帐篷+桌椅）</div>
+          <div class="muted" style="margin-top:2px">周末可租 · 需自提</div>
+          <div class="row" style="margin-top:8px">
+            <div style="font-size:var(--fs-body);font-weight:700;color:var(--red)">40</div><div class="muted">元/天</div>
+            <span class="pill orange">仅周末</span>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <div class="avatar" style="width:22px;height:22px;font-size:11px">陈</div>
+            <div class="muted" style="flex:1">陈先生 · 5 号楼</div>
+            <span class="pill green">已实名</span>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="overflow:hidden">
+        <div class="thumb" style="height:104px">📚</div>
+        <div style="padding:10px">
+          <div style="font-size:var(--fs-sub);font-weight:600">小学课外书 30 本</div>
+          <div class="muted" style="margin-top:2px">整套借 · 一月起</div>
+          <div class="row" style="margin-top:8px">
+            <div style="font-size:var(--fs-body);font-weight:700;color:var(--green)">免费</div>
+            <span class="pill" style="margin-left:auto">押金 0</span>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <div class="avatar" style="width:22px;height:22px;font-size:11px">刘</div>
+            <div class="muted" style="flex:1">刘老师 · 2 号楼</div>
+            <span class="pill green">已实名</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 3. 社区活动 ============ -->
+<div class="phone" id="s-event">
+  <div class="status"><span>9:41</span><span>●●● ⌁ ▮</span></div>
+  <div class="nav"><div class="back">‹</div><div class="t">社区活动</div><span class="pill orange" style="margin-left:auto">我报名的</span></div>
+  <div class="scroll">
+    <div class="card" style="padding:16px;background:linear-gradient(135deg,#fff4e8,#ffe9d2)">
+      <div style="font-size:var(--fs-small);color:var(--orange);font-weight:600">本周 · 汉阳澍社区</div>
+      <div style="font-size:var(--fs-title);font-weight:800;margin-top:4px">3 场活动</div>
+      <div class="sub" style="margin-top:2px">2 场还能报名 · 都在小区里或门口</div>
+    </div>
+
+    <div class="h2">即将开始 <small>按时间排</small></div>
+
+    <div class="card" style="padding:14px;margin-bottom:10px">
+      <div class="row" style="align-items:stretch">
+        <div style="width:58px;border-radius:12px;background:var(--brand-t);display:grid;place-items:center;flex:none">
+          <div style="text-align:center">
+            <div style="font-size:20px;font-weight:800;color:var(--brand)">07</div>
+            <div style="font-size:11px;color:var(--brand)">周六</div>
+          </div>
+        </div>
+        <div style="flex:1;min-width:0">
+          <div class="row"><div style="font-size:var(--fs-body);font-weight:700">亲子手工：做一盏兔子灯</div><span class="pill orange">官方</span></div>
+          <div class="muted" style="margin-top:4px">14:00–16:00 · 小区活动室（3 号楼一层）</div>
+          <div class="row" style="margin-top:10px">
+            <div style="flex:1">
+              <div style="height:6px;border-radius:3px;background:var(--fill);overflow:hidden"><div style="width:70%;height:100%;background:var(--brand)"></div></div>
+              <div class="muted" style="margin-top:4px">已报 21 / 30 · 还剩 9 个名额</div>
+            </div>
+            <button class="btn">报名</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:14px;margin-bottom:10px">
+      <div class="row" style="align-items:stretch">
+        <div style="width:58px;border-radius:12px;background:#eaf7ee;display:grid;place-items:center;flex:none">
+          <div style="text-align:center">
+            <div style="font-size:20px;font-weight:800;color:var(--green)">08</div>
+            <div style="font-size:11px;color:var(--green)">周日</div>
+          </div>
+        </div>
+        <div style="flex:1;min-width:0">
+          <div class="row"><div style="font-size:var(--fs-body);font-weight:700">中医义诊（量血压、把脉）</div><span class="pill green">免费</span></div>
+          <div class="muted" style="margin-top:4px">09:00–11:30 · 社区卫生服务中心</div>
+          <div class="row" style="margin-top:10px">
+            <div style="flex:1">
+              <div style="height:6px;border-radius:3px;background:var(--fill);overflow:hidden"><div style="width:100%;background:var(--orange);height:100%"></div></div>
+              <div class="muted" style="margin-top:4px">已报 40 / 40 · 名额已满</div>
+            </div>
+            <button class="btn ghost" style="background:var(--fill);color:var(--label3)">候补</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:14px">
+      <div class="row" style="align-items:stretch">
+        <div style="width:58px;border-radius:12px;background:#fff3e8;display:grid;place-items:center;flex:none">
+          <div style="text-align:center">
+            <div style="font-size:20px;font-weight:800;color:var(--orange)">14</div>
+            <div style="font-size:11px;color:var(--orange)">周六</div>
+          </div>
+        </div>
+        <div style="flex:1;min-width:0">
+          <div class="row"><div style="font-size:var(--fs-body);font-weight:700">旧物交换市集</div><span class="pill">邻里自发</span></div>
+          <div class="muted" style="margin-top:4px">10:00–12:00 · 小区中庭</div>
+          <div class="row" style="margin-top:10px">
+            <div class="muted" style="flex:1">不用报名，来就行 · 已 12 位邻居报名摆摊</div>
+            <button class="btn ghost">我要摆摊</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 4. 邻居达人 ============ -->
+<div class="phone" id="s-talent">
+  <div class="status"><span>9:41</span><span>●●● ⌁ ▮</span></div>
+  <div class="nav"><div class="back">‹</div><div class="t">邻居达人</div><span class="pill green" style="margin-left:auto">我要接单</span></div>
+  <div class="scroll">
+    <div class="seg"><span class="on">全部</span><span>维修</span><span>理发</span><span>家教</span><span>摄影</span><span>宠物</span></div>
+
+    <div class="card" style="padding:16px;margin-top:10px;background:linear-gradient(135deg,#eef3ff,#e4ecff)">
+      <div class="row">
+        <div style="font-size:24px">👍</div>
+        <div style="flex:1">
+          <div style="font-size:var(--fs-body);font-weight:700">隔壁就有能人</div>
+          <div class="muted">都是本小区实名邻居，服务完互相评价，做不好会被下架</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="h2">本小区达人 <small>平均 4.9 分</small></div>
+
+    <div class="card" style="padding:14px;margin-bottom:10px">
+      <div class="row">
+        <div class="avatar" style="width:46px;height:46px;font-size:16px">老</div>
+        <div style="flex:1;min-width:0">
+          <div class="row"><div style="font-size:var(--fs-body);font-weight:700">老赵 · 3 号楼</div><span class="pill green">已实名</span></div>
+          <div class="muted" style="margin-top:2px">水电维修 · 服务 68 次 · 评分 4.9</div>
+          <div class="row" style="margin-top:8px;gap:6px">
+            <span class="pill blue">换灯泡</span><span class="pill blue">通下水</span><span class="pill blue">装窗帘</span>
+          </div>
+        </div>
+        <div style="text-align:right;flex:none">
+          <div style="font-size:var(--fs-body);font-weight:700;color:var(--red)">50</div>
+          <div class="muted">起/次</div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div class="muted" style="flex:1">今天 18:00 后 / 明天全天可上门</div>
+        <button class="btn">约一下</button>
+      </div>
+    </div>
+
+    <div class="card" style="padding:14px;margin-bottom:10px">
+      <div class="row">
+        <div class="avatar" style="width:46px;height:46px;font-size:16px">刘</div>
+        <div style="flex:1;min-width:0">
+          <div class="row"><div style="font-size:var(--fs-body);font-weight:700">刘老师 · 2 号楼</div><span class="pill green">已实名</span><span class="pill orange">邻居推荐</span></div>
+          <div class="muted" style="margin-top:2px">小学数学 · 服务 31 次 · 评分 5.0</div>
+          <div class="row" style="margin-top:8px;gap:6px">
+            <span class="pill blue">三年级</span><span class="pill blue">奥数</span><span class="pill blue">作业辅导</span>
+          </div>
+        </div>
+        <div style="text-align:right;flex:none">
+          <div style="font-size:var(--fs-body);font-weight:700;color:var(--red)">80</div>
+          <div class="muted">/小时</div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div class="muted" style="flex:1">周六日白天 · 可到家里或活动室</div>
+        <button class="btn">约一下</button>
+      </div>
+    </div>
+
+    <div class="card" style="padding:14px">
+      <div class="row">
+        <div class="avatar" style="width:46px;height:46px;font-size:16px">小</div>
+        <div style="flex:1;min-width:0">
+          <div class="row"><div style="font-size:var(--fs-body);font-weight:700">小陈 · 5 号楼</div><span class="pill green">已实名</span></div>
+          <div class="muted" style="margin-top:2px">宠物代遛 · 服务 12 次 · 评分 4.8</div>
+          <div class="row" style="margin-top:8px;gap:6px">
+            <span class="pill blue">遛狗</span><span class="pill blue">喂猫</span><span class="pill blue">短期寄养</span>
+          </div>
+        </div>
+        <div style="text-align:right;flex:none">
+          <div style="font-size:var(--fs-body);font-weight:700;color:var(--red)">25</div>
+          <div class="muted">起/次</div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div class="muted" style="flex:1">工作日中午 / 晚上 7 点后</div>
+        <button class="btn">约一下</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="note">
+  <h3>原型说明</h3>
+  1440 宽画布，四个 390×844 手机屏：社区 Hub、闲置出租、社区活动、邻居达人。<br />
+  颜色、字号、圆角取自 <code>web/resident/src/styles/base.css</code>：主色 <code>#3370ff</code>，底 <code>#f5f5f7</code>，正文 17px 起（适老化），圆角 16px。<br />
+  活动用暖橙区分「官方 / 邻里自发」，达人用绿标「已实名」，出租用红价 + 押金标。
+</div>
+
+</body>
+</html>

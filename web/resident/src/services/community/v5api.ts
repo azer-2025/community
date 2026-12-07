@@ -1,0 +1,71 @@
+import { api } from '../../api/client';
+
+/** 社区三模块（D-249）：活动、闲置短借、邻居达人 */
+const C = '/api/community';
+
+export interface Event {
+  id: number;
+  title: string;
+  body: string;
+  place: string;
+  starts_at: string;
+  ends_at: string;
+  capacity: number;
+  joined: number;
+  status: string;
+  status_name: string;
+  organizer_type: string;
+  organizer_name: string;
+}
+
+export interface Item {
+  id: number;
+  title: string;
+  category: string;
+  category_name: string;
+  description: string;
+  price_fen: number;
+  photos: string[];
+  status: string;
+  status_name: string;
+  owner_id: number;
+}
+
+export interface Talent {
+  id: number;
+  skills: string[];
+  skill_names: string[];
+  intro: string;
+  price_fen: number;
+  price_unit: string;
+  service_area: string;
+  accepts_home: boolean;
+  status: string;
+  status_name: string;
+  service_count: number;
+  rating: number | null;
+}
+
+export interface Slot {
+  id: number;
+  start_at: string;
+  end_at: string;
+  state: string;
+  state_name: string;
+}
+
+export const listEvents = () => api<Event[]>(`${C}/events`);
+export const createEvent = (json: unknown) => api<Event>(`${C}/events`, { method: 'POST', json });
+export const signupEvent = (id: number) => api(`${C}/events/${id}/signup`, { method: 'POST', json: {} });
+export const cancelSignup = (id: number) => api(`${C}/events/${id}/signup`, { method: 'DELETE' });
+
+export const listItems = (category = '') => api<Item[]>(`${C}/items${category ? `?category=${category}` : ''}`);
+export const createItem = (json: unknown) => api<Item>(`${C}/items`, { method: 'POST', json });
+export const requestItem = (id: number, note = '') =>
+  api(`${C}/items/${id}/request`, { method: 'POST', json: { note } });
+
+export const listTalents = (skill = '') => api<Talent[]>(`${C}/talents${skill ? `?skill=${skill}` : ''}`);
+export const applyTalent = (json: unknown) => api<Talent>(`${C}/talents/apply`, { method: 'POST', json });
+export const slotsOf = (id: number) => api<Slot[]>(`${C}/talents/${id}/slots`);
+export const bookTalent = (id: number, slotId: number) =>
+  api(`${C}/talents/${id}/book`, { method: 'POST', json: { slot_id: slotId } });

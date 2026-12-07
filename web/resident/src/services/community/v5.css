@@ -1,0 +1,119 @@
+.v5-page {
+  padding: 12px 14px 96px;
+}
+.v5-h {
+  font-size: 18px;
+  font-weight: 800;
+  margin: 6px 0 10px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.v5-h small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--label3);
+}
+.v5-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+.v5-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.v5-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--fill);
+  color: var(--label2);
+}
+.v5-pill.blue {
+  background: var(--brand-t);
+  color: var(--brand);
+}
+.v5-pill.green {
+  background: var(--green-t);
+  color: var(--green);
+}
+.v5-pill.orange {
+  background: var(--orange-t);
+  color: var(--orange);
+}
+.v5-btn {
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+.v5-btn.ghost {
+  background: var(--brand-t);
+  color: var(--brand);
+}
+.v5-btn.off {
+  background: var(--fill);
+  color: var(--label3);
+}
+.v5-muted {
+  color: var(--label3);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.v5-date {
+  width: 56px;
+  border-radius: 12px;
+  background: var(--brand-t);
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 8px 0;
+}
+.v5-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--fill);
+  overflow: hidden;
+  margin-top: 8px;
+}
+.v5-bar i {
+  display: block;
+  height: 100%;
+  background: var(--brand);
+}
+.v5-thumb {
+  height: 96px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #dfe7ff, #f2f5ff);
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+}
+.v5-input {
+  width: 100%;
+  min-height: 42px;
+  margin: 6px 0;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 1px solid var(--sep);
+  background: #fff;
+  font-size: 15px;
+  font-family: inherit;
+  color: var(--label);
+}
+textarea.v5-input {
+  padding: 10px 12px;
+  line-height: 1.5;
+}

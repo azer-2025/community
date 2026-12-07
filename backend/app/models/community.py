@@ -145,3 +145,112 @@ class CommunityPointLog(Base):
     post_id: Mapped[int | None] = mapped_column(ForeignKey("community_post.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     extra: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
+class CommunityEvent(Base):
+    """社区活动（D-249）：主办方三类，名额用 joined/capacity，报名走 CommunityEventSignup。"""
+
+    __tablename__ = "community_event"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    organizer_type: Mapped[str] = mapped_column(String(16))  # property / committee / merchant
+    organizer_id: Mapped[int] = mapped_column(Integer)  # 物业=小区 id、居委会=0、商户=merchant.id
+    title: Mapped[str] = mapped_column(String(40))
+    body: Mapped[str] = mapped_column(Text, default="")
+    place: Mapped[str] = mapped_column(String(60), default="")
+    starts_at: Mapped[datetime] = mapped_column(DateTime)
+    ends_at: Mapped[datetime] = mapped_column(DateTime)
+    signup_deadline: Mapped[datetime | None] = mapped_column(DateTime)
+    capacity: Mapped[int] = mapped_column(Integer, default=0)  # 0 = 不限
+    joined: Mapped[int] = mapped_column(Integer, default=0)  # 已报名人数（含候补？不含）
+    status: Mapped[str] = mapped_column(String(12), default="published", index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class CommunityEventSignup(Base):
+    """报名/候补：一人在同一活动只有一条（取消后置 cancelled，可再报）。"""
+
+    __tablename__ = "community_event_signup"
+    __table_args__ = (UniqueConstraint("event_id", "resident_id", name="uq_event_signup"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    event_id: Mapped[int] = mapped_column(ForeignKey("community_event.id"), index=True)
+    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
+    status: Mapped[str] = mapped_column(String(10), default="signed")  # signed/waitlist/cancelled/checked_in
+    companions: Mapped[int] = mapped_column(Integer, default=0)
+    phone: Mapped[str] = mapped_column(String(20), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class CommunityItem(Base):
+    """闲置物品短借（D-249 第二档）：一期不收押金，价格只是参考。"""
+
+    __tablename__ = "community_item"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
+    title: Mapped[str] = mapped_column(String(40))
+    category: Mapped[str] = mapped_column(String(10), default="other")
+    description: Mapped[str] = mapped_column(Text, default="")
+    price_fen: Mapped[int] = mapped_column(Integer, default=0)  # 0 = 免费借
+    photos: Mapped[list] = mapped_column(JSON, default=list)
+    status: Mapped[str] = mapped_column(String(10), default="available", index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class CommunityRentOrder(Base):
+    """借还单：requested → agreed → borrowed → returned。"""
+
+    __tablename__ = "community_rent_order"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    item_id: Mapped[int] = mapped_column(ForeignKey("community_item.id"), index=True)
+    borrower_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
+    status: Mapped[str] = mapped_column(String(10), default="requested")
+    note: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class CommunityTalent(Base):
+    """邻居达人：技能、价格、可上门；档期在 CommunityTalentSlot。"""
+
+    __tablename__ = "community_talent"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), unique=True)
+    skills: Mapped[list] = mapped_column(JSON, default=list)
+    intro: Mapped[str] = mapped_column(Text, default="")
+    price_fen: Mapped[int] = mapped_column(Integer, default=0)
+    price_unit: Mapped[str] = mapped_column(String(8), default="次")
+    service_area: Mapped[str] = mapped_column(String(40), default="")
+    accepts_home: Mapped[bool] = mapped_column(Boolean, default=False)
+    status: Mapped[str] = mapped_column(String(10), default="pending", index=True)
+    service_count: Mapped[int] = mapped_column(Integer, default=0)
+    rating_sum: Mapped[int] = mapped_column(Integer, default=0)
+    rating_count: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class CommunityTalentSlot(Base):
+    """档期：free → held（预约后待确认）→ booked；held 超时自动放回 free。"""
+
+    __tablename__ = "community_talent_slot"
+    __table_args__ = (UniqueConstraint("talent_id", "start_at", name="uq_talent_slot_start"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    talent_id: Mapped[int] = mapped_column(ForeignKey("community_talent.id"), index=True)
+    start_at: Mapped[datetime] = mapped_column(DateTime)
+    end_at: Mapped[datetime] = mapped_column(DateTime)
+    state: Mapped[str] = mapped_column(String(8), default="free", index=True)
+    held_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class CommunityTalentOrder(Base):
+    """达人预约：requested → accepted → done / declined / cancelled。"""
+
+    __tablename__ = "community_talent_order"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    talent_id: Mapped[int] = mapped_column(ForeignKey("community_talent.id"), index=True)
+    slot_id: Mapped[int] = mapped_column(ForeignKey("community_talent_slot.id"), unique=True)
+    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
+    status: Mapped[str] = mapped_column(String(10), default="requested")
+    note: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)

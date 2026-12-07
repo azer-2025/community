@@ -6,10 +6,16 @@ import Join from './opc/Join';
 import Studio from './opc/Studio';
 import Bill from './pages/Bill';
 import Compose from './pages/Compose';
+import EventNew from './pages/EventNew';
+import Events from './pages/Events';
+import ItemNew from './pages/ItemNew';
+import Items from './pages/Items';
 import Me from './pages/Me';
 import Post from './pages/Post';
 import Review from './pages/Review';
 import Shop from './pages/Shop';
+import TalentApply from './pages/TalentApply';
+import Talents from './pages/Talents';
 import Thread from './pages/Thread';
 import './community.css';
 
@@ -31,6 +37,12 @@ export default function CommunityRoutes() {
           </div>
         }
       />
+      <Route path="events" element={<Events />} />
+      <Route path="events/new" element={<EventNew />} />
+      <Route path="items" element={<Items />} />
+      <Route path="items/new" element={<ItemNew />} />
+      <Route path="talents" element={<Talents />} />
+      <Route path="talents/apply" element={<TalentApply />} />
       <Route path="post/:id" element={<Post />} />
       <Route path="new" element={<Compose />} />
       <Route path="thread/:id" element={<Thread />} />
