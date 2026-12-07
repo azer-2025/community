@@ -14,7 +14,7 @@ from ..models.community import CommunityTalent, CommunityTalentOrder, CommunityT
 from ..models.houses import Resident
 from ..rules import community as rules
 from ..timeutil import iso, utcnow
-from . import jobs, notify
+from . import community_reports, jobs, notify
 
 log = logging.getLogger(__name__)
 
@@ -30,6 +30,7 @@ def apply(
     service_area: str,
     accepts_home: bool,
 ) -> CommunityTalent:
+    community_reports.check_text(intro)
     bad = [s for s in skills if s not in rules.TALENT_SKILLS]
     if bad:
         raise HTTPException(400, "技能不对")

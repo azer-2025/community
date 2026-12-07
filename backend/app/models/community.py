@@ -282,3 +282,16 @@ class CommunityReview(Base):
     rating: Mapped[int] = mapped_column(Integer)
     text: Mapped[str] = mapped_column(String(200), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class CommunityTargetReport(Base):
+    """闲置/达人的举报（D-258）；帖子举报仍在 CommunityReport 里。"""
+
+    __tablename__ = "community_target_report"
+    __table_args__ = (UniqueConstraint("target_type", "target_id", "resident_id", name="uq_target_report_once"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    target_type: Mapped[str] = mapped_column(String(10), index=True)
+    target_id: Mapped[int] = mapped_column(Integer, index=True)
+    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"))
+    reason: Mapped[str] = mapped_column(String(10))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

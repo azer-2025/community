@@ -149,3 +149,6 @@ export const submitReview = (targetType: string, targetId: number, rating: numbe
     method: 'POST',
     json: { target_type: targetType, target_id: targetId, rating, text },
   });
+
+export const reportTarget = (targetType: string, targetId: number, reason: string) =>
+  api('/api/community/reports', { method: 'POST', json: { target_type: targetType, target_id: targetId, reason } });

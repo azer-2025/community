@@ -68,6 +68,13 @@ export default function Items() {
             <div className="v5-row" style={{ marginTop: 10 }}>
               <span className={'v5-pill' + (i.status === 'available' ? ' green' : '')}>{i.status_name}</span>
               <div style={{ flex: 1 }} />
+              <button
+                type="button"
+                className="v5-btn ghost"
+                onClick={() => nav(`/s/community/report?type=item&id=${i.id}`)}
+              >
+                举报
+              </button>
               <button type="button" className="v5-btn ghost" onClick={() => nav(`/s/community/items/${i.id}/chat`)}>
                 私信
               </button>
