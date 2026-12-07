@@ -10,7 +10,8 @@ from sqlalchemy import select
 from app.db import SessionLocal
 from app.main import app
 from app.models.houses import Building, House, Resident
-from app.security import create_resident_token
+from app.models.staff import Staff
+from app.security import create_resident_token, create_token
 from app.timeutil import utcnow
 
 c = TestClient(app)
@@ -46,6 +47,17 @@ def neighbors():
         return talent, a, b
 
 
+def staff_auth(db) -> dict:
+    """后台账号：达人审核现在只有物业管家能做。"""
+    staff = db.scalar(select(Staff).where(Staff.username == "talent-review-test"))
+    if staff is None:
+        staff = Staff(username="talent-review-test", name="审核测试", role="manager", active=True, password_hash="x")
+        db.add(staff)
+        db.commit()
+        db.refresh(staff)
+    return {"Authorization": f"Bearer {create_token(staff.id, staff.token_version)}"}
+
+
 def make_talent(owner) -> int:
     r = c.post(
         "/api/community/talents/apply",
@@ -60,7 +72,12 @@ def make_talent(owner) -> int:
     )
     assert r.status_code == 200, r.text
     tid = r.json()["id"]
-    assert c.post(f"/api/community/talents/{tid}/review", json={"ok": True}).json()["status"] == "active"
+    with SessionLocal() as db:
+        auth_staff = staff_auth(db)
+    assert (
+        c.post(f"/api/community/talents/{tid}/review", json={"ok": True}, headers=auth_staff).json()["status"]
+        == "active"
+    )
     return tid
 
 

@@ -7,13 +7,15 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..deps import current_resident
+from ..deps import current_resident, require
 from ..models.houses import Resident
+from ..models.staff import Staff
 from ..rules import community as rules
 from ..services import community_talents as svc
 from ..timeutil import iso
 
 router = APIRouter(prefix="/api/community/talents", tags=["邻居达人"])
+managers = require("manager")
 
 
 class ApplyIn(BaseModel):
@@ -95,10 +97,22 @@ def apply(body: ApplyIn, me: Resident = Depends(current_resident), db: Session =
     )
 
 
+@router.get("/pending")
+def pending(db: Session = Depends(get_db), _: Staff = Depends(managers)):
+    """后台：待审核的达人（运营端/管理后台用）。"""
+    return [talent_out(x) for x in svc.list_status(db, "pending")]
+
+
 @router.post("/{talent_id}/review")
-def review(talent_id: int, body: ReviewIn, db: Session = Depends(get_db)):
-    """一期先用这个开关把达人放出来（正式版要接运营后台）。"""
+def review(talent_id: int, body: ReviewIn, db: Session = Depends(get_db), _: Staff = Depends(managers)):
+    """后台：通过 / 驳回。只有物业主管能操作。"""
     return talent_out(svc.review(db, talent_id, ok=body.ok))
+
+
+@router.get("/my")
+def my_orders(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """我的预约：我约别人的、别人约我的。"""
+    return svc.my_orders(db, me)
 
 
 @router.get("")

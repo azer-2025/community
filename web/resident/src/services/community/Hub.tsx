@@ -124,6 +124,7 @@ export function Hub({
           ['社区活动', 'events'],
           ['邻居达人', 'talents'],
           ['社区消息', 'messages'],
+          ['我的约', 'talents/orders'],
         ].map(([label, path]) => (
           <button
             key={path}
