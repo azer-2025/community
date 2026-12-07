@@ -14,6 +14,14 @@
 
 `WECHAT_PAY_NOTIFY_URL` 指向 `https://实际域名/api/payments/notify/wechat`。同一域名的 `/r/s/drawing/prints/` 用作两种入口的回跳页面。应用数据库迁移后，在 `DEV_MODE=0` 的正式环境设置 `WECHAT_PAY_PRINT_ENABLED=1` 启用冲印微信支付。无需将全局 `PAYMENT_CHANNEL` 改为 `wechat`。
 
+配置完成后先运行自检，不需要真实下单：
+
+```bash
+docker compose exec -T app python -m app.payment_readiness
+```
+
+输出只列出变量名和缺失/格式结果，不打印 AppSecret、APIv3 密钥或私钥内容。全部为 `PASS` 后才进入真实小额支付验收；任一 `FAIL` 时命令以非零状态退出。
+
 ## 真机验收
 
 1. 用测试居民账号在微信内和手机外部浏览器分别创建一笔 6 寸单张冲印订单，每笔 ¥3。分别调起对应收银台，核对商户名和金额后付款。

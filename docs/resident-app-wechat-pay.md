@@ -12,6 +12,8 @@
 
 应用包只包含可公开的微信 AppID 和 HTTPS 地址。商户私钥和 APIv3 密钥留在后端。普通网页会引导居民在 App 中付款。微信冲印的退款由有权限的人员在商户平台处理并人工核对，应用暂未接入异步退款回调或自动对账。
 
+发布前在服务端运行 `python -m app.payment_readiness`，确认网页和移动应用两套 AppID、商户密钥、APIv3 密钥、回调地址及 Capacitor 跨域开关全部通过。命令不会输出任何密钥内容。
+
 ## 构建与验收
 
 在 `web/resident` 安装依赖，设置 `VITE_NATIVE_API_ORIGIN` 为正式居民 API 的 HTTPS 来源（不带路径），然后运行 `npm run build:native`。产物随 App 打包。

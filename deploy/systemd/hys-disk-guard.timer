@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the HYS community disk guard daily
+
+[Timer]
+OnCalendar=*-*-* 04:15:00
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target
