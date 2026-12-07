@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..db import Base
@@ -23,6 +23,7 @@ class Notice(Base):
     end_at: Mapped[datetime | None] = mapped_column(DateTime)
     capacity: Mapped[int] = mapped_column(Integer, default=0)  # 0 = 不限
     published: Mapped[bool] = mapped_column(Boolean, default=False)
+    photos: Mapped[list | None] = mapped_column(JSON, default=list)  # 封面图 URL（D-262）
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     signups: Mapped[list["Signup"]] = relationship(cascade="all, delete-orphan")
 

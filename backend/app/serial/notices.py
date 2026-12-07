@@ -15,6 +15,7 @@ def notice_out(n: Notice, detail: bool = False) -> dict:
         "end_at": iso(n.end_at),
         "capacity": n.capacity,
         "published": n.published,
+        "photos": n.photos or [],
         "created_at": iso(n.created_at),
         "signup_count": len(n.signups),
     }

@@ -50,8 +50,11 @@ export default function Events() {
           const d = e.starts_at ? new Date(e.starts_at) : null;
           const pct = e.capacity ? Math.min(100, Math.round((e.joined / e.capacity) * 100)) : 0;
           return (
-            <div className="v5-card" key={e.id}>
-              <div className="v5-row" style={{ alignItems: 'stretch' }}>
+            <div className="v5-card" key={e.id} style={{ overflow: 'hidden' }}>
+              {e.photos?.[0] && (
+                <img src={e.photos[0]} alt={e.title} style={{ width: '100%', height: 130, objectFit: 'cover' }} />
+              )}
+              <div className="v5-row" style={{ alignItems: 'stretch', padding: e.photos?.[0] ? 12 : 0 }}>
                 <div className="v5-date">
                   <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--brand)' }}>
                     {d ? String(d.getDate()).padStart(2, '0') : '—'}
