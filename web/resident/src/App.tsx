@@ -5,6 +5,7 @@ import { ToastHost } from './components';
 import DemoSkeleton from './demo/Skeleton';
 import { SERVICES } from './services';
 import { LOGIN_PATH } from './services/bind/flow';
+import CommunityPing from './services/community/CommunityPing';
 import { DrawerProvider } from './shell/drawer/Drawer';
 import ServiceHost from './shell/ServiceHost';
 import { NotForKids, SessionProvider, useSession } from './shell/session';
@@ -116,6 +117,7 @@ export default function App() {
       <ToastHost>
         <DrawerProvider>
           <AppRoutes />
+          <CommunityPing />
         </DrawerProvider>
       </ToastHost>
     </SessionProvider>

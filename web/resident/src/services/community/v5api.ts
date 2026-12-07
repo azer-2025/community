@@ -112,3 +112,12 @@ export interface ItemMessage {
 export const itemMessages = (id: number) => api<ItemMessage[]>(`${C}/items/${id}/messages`);
 export const sendItemMessage = (id: number, body: string) =>
   api(`${C}/items/${id}/messages`, { method: 'POST', json: { body } });
+
+export interface Unread {
+  item_messages: number;
+  notices: number;
+  total: number;
+  latest_item: { item_id: number; item_title: string; from_name: string; body: string; at: string } | null;
+}
+
+export const communityUnread = () => api<Unread>(`${C}/unread`);

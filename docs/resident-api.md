@@ -132,6 +132,7 @@
 | 邻居达人（D-249；入驻待审核、档期锁、预约确认与完成） | `/api/community/talents` | B | `backend/app/routers/community_talents.py` |
 | 社区活动报名（D-250；居民看物业在后台发的活动、报名、取消，名额满返回 409） | `/api/community/notices` | B | `backend/app/routers/resident_notices.py` |
 | 居民消息中心（D-250；站内信列表、未读数、已读） | `/api/community/messages` | B | `backend/app/routers/resident_messages.py` |
+| 社区未读汇总（D-254；闲置私信 + 站内信，给侧边栏和首页提醒用） | `/api/community/unread` | B | `backend/app/routers/community_unread.py` |
 | AI 问诊 | `/api/health` | A | `backend/app/routers/health.py` |
 | AI 用药提醒 | `/api/medication` | A | `backend/app/routers/medication.py` |
 | 消息通知 | `/api/notify` | A | `backend/app/routers/notify.py` |

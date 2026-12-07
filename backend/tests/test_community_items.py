@@ -122,3 +122,21 @@ def test_owner_can_take_off(three):
     assert c.post(f"/api/community/items/{item_id}/off", headers=auth(seller)).json()["status"] == "off"
     listed = {i["id"]: i for i in c.get("/api/community/items").json()}
     assert item_id not in listed
+
+
+def test_unread_for_sidebar(three):
+    """有人联系我时，未读汇总里能看到是谁、哪件东西（侧边栏和首页提醒用）。"""
+    seller, buyer, _ = three
+    item_id = publish(seller, "扫地机器人")
+    c.post(f"/api/community/items/{item_id}/messages", headers=auth(buyer), json={"body": "能便宜点吗"})
+
+    box = c.get("/api/community/unread", headers=auth(seller)).json()
+    assert box["item_messages"] >= 1
+    assert box["latest_item"]["item_id"] == item_id
+    assert box["latest_item"]["body"] == "能便宜点吗"
+    assert box["latest_item"]["from_name"]
+
+    # 读掉之后未读减少
+    c.get(f"/api/community/items/{item_id}/messages", headers=auth(seller))
+    after = c.get("/api/community/unread", headers=auth(seller)).json()
+    assert after["item_messages"] == 0
