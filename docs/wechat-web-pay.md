@@ -1,0 +1,21 @@
+# 居民网页微信支付
+
+首批收款使用平台直连商户号，业务为自营实物冲印。居民进入订单详情后可支付，微信内打开使用 JSAPI，手机外部浏览器打开使用 H5。
+
+## 商户和域名
+
+1. 在微信支付商户平台开通 JSAPI 和 H5 支付，并绑定用于居民网页授权的公众号 AppID。公众号需具备网页授权权限。参考 [JSAPI 接入指引](https://pay.wechatpay.cn/doc/v3/merchant/4012791870) 和 [H5 接入指引](https://pay.wechatpay.cn/doc/v3/merchant/4012791831)。
+2. 使用已备案的正式 HTTPS 域名对外提供居民网页和支付回调。H5 域名须提交商户平台审核，备案主体要求见 [H5 支付域名配置](https://pay.wechatpay.cn/doc/v3/merchant/4013287193)。在公众号平台设置网页授权域名，在商户平台设置 JSAPI 支付授权目录 `https://community.example.com/r/s/drawing/prints/` 和 H5 支付域名。用实际域名替换示例域名。
+3. 反向代理须保留 H5 跳转时的来源域名，并把真实客户端 IP 传给中台。按 [部署说明](deploy.md) 设置 `FORWARDED_ALLOW_IPS`，仅信任实际反向代理的地址。
+
+## 服务器配置
+
+按 [.env.example](../.env.example) 配置 `WECHAT_PAY_APPID`、公众号 `WECHAT_PAY_APP_SECRET`、`WECHAT_PAY_MCHID`、商户 API 证书序列号、商户私钥、微信支付公钥及其 ID、APIv3 密钥。Compose 将 `backend/data/wechat-pay/` 只读挂载到 `/run/secrets/wechat-pay/`。密钥和实际环境变量保存在服务器，使用受限文件权限。
+
+`WECHAT_PAY_NOTIFY_URL` 指向 `https://实际域名/api/payments/notify/wechat`。同一域名的 `/r/s/drawing/prints/` 用作两种入口的回跳页面。应用数据库迁移后，在 `DEV_MODE=0` 的正式环境设置 `WECHAT_PAY_PRINT_ENABLED=1` 启用冲印微信支付。无需将全局 `PAYMENT_CHANNEL` 改为 `wechat`。
+
+## 真机验收
+
+1. 用测试居民账号在微信内和手机外部浏览器分别创建一笔 6 寸单张冲印订单，每笔 ¥3。分别调起对应收银台，核对商户名和金额后付款。
+2. 支付后回到对应冲印单，核实状态变为「已付款，等冲印商接单」。核对商户后台的交易号、金额和中台的支付流水。若返回时仍显示待支付，可点「查询支付结果」。
+3. 另建一笔单验证取消收银台后仍待支付，超时后关闭。切换入口需要创建另一笔订单或回到原入口继续。对付款待核对的订单，运营人员到微信商户平台核对流水。
