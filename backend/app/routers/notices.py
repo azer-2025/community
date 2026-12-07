@@ -7,9 +7,10 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..deps import require
-from ..models.notices import Notice
+from ..models.notices import Notice, Signup
 from ..models.staff import Staff
 from ..serial.notices import notice_out
+from ..timeutil import iso
 
 router = APIRouter(prefix="/api/notices", tags=["通知与活动"])
 managers = require("manager")
@@ -56,6 +57,24 @@ def get_notice(notice_id: int, db: Session = Depends(get_db), _: Staff = Depends
     if not notice:
         raise HTTPException(404, "不存在")
     return notice_out(notice, detail=True)
+
+
+@router.get("/{notice_id}/signups")
+def list_signups(notice_id: int, db: Session = Depends(get_db), _: Staff = Depends(managers)):
+    """物业看报名名单：谁、什么时候报的。手机号只给后四位。"""
+    notice = db.get(Notice, notice_id)
+    if not notice:
+        raise HTTPException(404, "不存在")
+    rows = db.scalars(select(Signup).where(Signup.notice_id == notice_id).order_by(Signup.created_at)).all()
+    return [
+        {
+            "resident_id": r.resident_id,
+            "name": r.resident.name if r.resident else "",
+            "phone_tail": (r.resident.phone or "")[-4:] if r.resident else "",
+            "at": iso(r.created_at),
+        }
+        for r in rows
+    ]
 
 
 @router.post("")

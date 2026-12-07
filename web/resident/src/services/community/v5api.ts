@@ -69,3 +69,34 @@ export const applyTalent = (json: unknown) => api<Talent>(`${C}/talents/apply`, 
 export const slotsOf = (id: number) => api<Slot[]>(`${C}/talents/${id}/slots`);
 export const bookTalent = (id: number, slotId: number) =>
   api(`${C}/talents/${id}/book`, { method: 'POST', json: { slot_id: slotId } });
+
+/** 活动（D-250）：后台发的 notice，居民侧 */
+export interface Activity {
+  id: number;
+  title: string;
+  body: string;
+  place: string;
+  starts_at: string | null;
+  ends_at: string | null;
+  capacity: number;
+  joined: number;
+  full: boolean;
+  signed: boolean;
+}
+
+export const listActivities = () => api<Activity[]>(`${C}/notices`);
+export const signupActivity = (id: number) => api(`${C}/notices/${id}/signup`, { method: 'POST', json: {} });
+export const cancelActivity = (id: number) => api(`${C}/notices/${id}/signup`, { method: 'DELETE' });
+
+export interface Message {
+  id: number;
+  biz: string;
+  title: string;
+  body: string;
+  link: string;
+  at: string;
+  read: boolean;
+}
+
+export const listMessages = () => api<{ items: Message[]; unread: number }>(`${C}/messages`);
+export const readMessage = (id: number) => api(`${C}/messages/${id}/read`, { method: 'POST', json: {} });
