@@ -44,7 +44,15 @@ export default function Items() {
         {data?.length === 0 && <div className="v5-card v5-muted">还没有人挂东西，你可以第一个挂上去</div>}
         {data?.map((i: Item) => (
           <div className="v5-card" key={i.id}>
-            <div className="v5-thumb">📦</div>
+            {i.photos?.[0] ? (
+              <img
+                src={i.photos[0]}
+                alt={i.title}
+                style={{ width: '100%', height: 160, objectFit: 'cover', borderRadius: 12 }}
+              />
+            ) : (
+              <div className="v5-thumb">📦</div>
+            )}
             <div className="v5-row" style={{ marginTop: 10 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 16, fontWeight: 700 }}>{i.title}</div>
