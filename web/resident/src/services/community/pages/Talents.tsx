@@ -41,6 +41,32 @@ export default function Talents() {
     <>
       <NavBar title="邻居达人" />
       <div className="v5-page">
+        <div className="v5-row" style={{ gap: 8, marginBottom: 10 }}>
+          <button
+            type="button"
+            className="v5-btn ghost"
+            style={{ flex: 1 }}
+            onClick={() => nav('/s/community/talents/slots')}
+          >
+            我的档期
+          </button>
+          <button
+            type="button"
+            className="v5-btn ghost"
+            style={{ flex: 1 }}
+            onClick={() => nav('/s/community/talents/orders')}
+          >
+            我的约
+          </button>
+          <button
+            type="button"
+            className="v5-btn ghost"
+            style={{ flex: 1 }}
+            onClick={() => nav('/s/community/talents/apply')}
+          >
+            申请入驻
+          </button>
+        </div>
         <div className="v5-h">
           本小区能人 <small>实名邻居 · 做完互相评价</small>
         </div>

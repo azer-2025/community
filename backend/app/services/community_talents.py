@@ -106,6 +106,24 @@ def list_active(db: Session, *, skill: str = "") -> list[CommunityTalent]:
     return list(db.scalars(stmt.order_by(CommunityTalent.service_count.desc())))
 
 
+def my_talent(db: Session, me: Resident) -> CommunityTalent | None:
+    return db.scalar(select(CommunityTalent).where(CommunityTalent.resident_id == me.id))
+
+
+def remove_slot(db: Session, me: Resident, slot_id: int) -> None:
+    """删掉一个还没被约的档期（已被约的不能删，得先拒绝）。"""
+    talent = my_talent(db, me)
+    if talent is None:
+        raise HTTPException(404, "还没申请成为达人")
+    slot = db.get(CommunityTalentSlot, slot_id)
+    if slot is None or slot.talent_id != talent.id:
+        raise HTTPException(404, "这个时段不存在")
+    if slot.state != "free":
+        raise HTTPException(409, "这个时段已经被约了，先把预约拒掉")
+    db.delete(slot)
+    db.commit()
+
+
 def add_slots(db: Session, me: Resident, slots: list[tuple[datetime, datetime]]) -> int:
     talent = db.scalar(select(CommunityTalent).where(CommunityTalent.resident_id == me.id))
     if talent is None:
