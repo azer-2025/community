@@ -144,3 +144,16 @@ TALENT_ORDER_STATUS = {
 }
 # 预约挂多久没确认就自动放档期（分钟）
 SLOT_HOLD_MINUTES = 30
+
+# ---- 评价与核销（D-256）----
+# 能评价的三类对象：买到的闲置、做完的达人服务、参加过的活动
+REVIEW_TARGETS = {
+    "item": "闲置",
+    "talent": "达人服务",
+    "activity": "活动",
+}
+RATING_MIN = 1
+RATING_MAX = 5
+REVIEW_TEXT_MAX = 200
+# 活动签到码位数（主办方在后台输入，居民现场报给主办方）
+CHECKIN_CODE_DIGITS = 4

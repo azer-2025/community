@@ -147,6 +147,15 @@ export default function MyCommunity() {
               <div className="v5-muted" style={{ flex: 1 }}>
                 别人约我 · {when(o.slot_start)} · {TALENT_STATUS[o.status] || o.status}
               </div>
+              {o.status === 'done' && (
+                <button
+                  type="button"
+                  className="v5-btn"
+                  onClick={() => nav(`/s/community/review?type=talent&id=${o.id}`)}
+                >
+                  评价
+                </button>
+              )}
               <button type="button" className="v5-btn ghost" onClick={() => nav('/s/community/talents/orders')}>
                 去处理
               </button>

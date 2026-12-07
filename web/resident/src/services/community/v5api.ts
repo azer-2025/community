@@ -143,3 +143,9 @@ export interface MyItems {
 }
 
 export const myItems = () => api<MyItems>(`${C}/items/mine`);
+
+export const submitReview = (targetType: string, targetId: number, rating: number, text: string) =>
+  api('/api/community/reviews', {
+    method: 'POST',
+    json: { target_type: targetType, target_id: targetId, rating, text },
+  });
