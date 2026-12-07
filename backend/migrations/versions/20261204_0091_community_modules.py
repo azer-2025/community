@@ -158,7 +158,7 @@ def downgrade() -> None:
     op.drop_index("ix_community_item_status", table_name="community_item")
     op.drop_index("ix_community_item_owner_id", table_name="community_item")
     op.drop_table("community_item")
-    op.drop_index("ix_community_esignup_resident_id", table_name="community_event_signup")
+    op.drop_index("ix_community_event_signup_resident_id", table_name="community_event_signup")
     op.drop_index("ix_community_event_signup_event_id", table_name="community_event_signup")
     op.drop_table("community_event_signup")
     op.drop_index("ix_community_event_status", table_name="community_event")
