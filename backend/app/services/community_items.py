@@ -15,7 +15,7 @@ from ..models.community import CommunityItem, CommunityItemMessage, CommunityRen
 from ..models.houses import Resident
 from ..rules import community as rules
 from ..timeutil import iso, utcnow
-from . import notify, photos
+from . import community_reports, notify, photos
 
 log = logging.getLogger(__name__)
 
@@ -32,6 +32,7 @@ def create(
 ) -> CommunityItem:
     if category not in rules.ITEM_CATEGORIES:
         raise HTTPException(400, "分类不对")
+    community_reports.check_text(title, description)
     ids: list[int] = []
     for fid in (photos_in or [])[:3]:
         try:
