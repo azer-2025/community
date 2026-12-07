@@ -1,0 +1,11 @@
+[Unit]
+Description=HYS community disk guard
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/hys-community
+Environment=HYS_DISK_THRESHOLD=85
+Environment=HYS_DISK_CRITICAL=90
+ExecStart=/opt/hys-community/deploy/disk-guard.sh
