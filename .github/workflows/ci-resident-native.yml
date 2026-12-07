@@ -40,6 +40,11 @@ jobs:
       - run: npx cap sync android
       - run: bash ./gradlew :app:assembleDebug
         working-directory: web/resident/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resident-android-debug
+          path: web/resident/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
 
   ios:
     runs-on: macos-latest
