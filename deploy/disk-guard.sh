@@ -33,7 +33,7 @@ docker builder prune -f --filter 'until=168h' >/dev/null
 used="$(usage)"
 if (( used >= critical )); then
   echo "disk-guard: still critical, clearing all rebuildable Docker build cache"
-  docker builder prune -f >/dev/null
+  docker builder prune -f --all >/dev/null
   used="$(usage)"
 fi
 
