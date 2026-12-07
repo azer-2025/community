@@ -67,7 +67,7 @@ ssh root@39.103.58.134 "bash /opt/hys-community/deploy/deploy.sh"   # 或在 Act
    bash deploy/disk-guard.sh
    ```
 
-   脚本只删除 `hys-community-app/operator/mcp` 的非 `latest` 标签和 7 天以前的构建缓存，不删除容器、数据卷或其他项目镜像。可安装 `deploy/systemd/hys-disk-guard.{service,timer}` 每日检查；达到 85% 自动清理，仍达到 90% 时服务失败供监控告警。
+   脚本只删除 `hys-community-app/operator/mcp` 的非 `latest` 标签和 7 天以前的构建缓存，不删除容器、数据卷或其他项目镜像。达到 90% 时还会清空所有可重建的 Docker 构建缓存；仍达到 90% 时服务失败供监控告警。可安装 `deploy/systemd/hys-disk-guard.{service,timer}` 每日检查。
 
 4. **Docker Hub 拉基础镜像可能卡死**（`python:3.12-slim` 某层停在 5MB/12MB 十几分钟不动，构建进程活着但缓存不涨）。变通：用服务器上已有的同版本镜像当基础，跳过下载：
 
