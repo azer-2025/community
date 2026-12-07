@@ -8,7 +8,7 @@
 2. 在平台自营商户号开通 APP 支付并绑定移动应用 AppID。准入材料和开通过程以 [微信支付接入准备](https://pay.wechatpay.cn/doc/v3/merchant/4015478291) 为准。
 3. 给居民 API、支付回调和客户端直传存储配置手机可访问的 HTTPS 域名。iOS Universal Link 的域名须提供匹配签名团队与 Bundle ID 的 `apple-app-site-association`，路径和微信开放平台登记保持一致。
 4. 正式服务使用 `DEV_MODE=0`，并配置居民的正式登录验证码通道。将商户证书私钥和微信支付公钥放到部署机的 `backend/data/wechat-pay/`，权限只授予部署服务，Compose 将它们只读挂载到 `/run/secrets/wechat-pay/`。
-5. 按 `.env.example` 填商户号、移动应用 AppID、商户证书序列号、微信支付公钥 ID、文件路径、APIv3 密钥和 `https://<API 域名>/api/payments/notify/wechat`。设置 `RESIDENT_NATIVE_WEB_ENABLED=1` 允许两个 App 本地来源请求 API。开通后启用 `WECHAT_PAY_PRINT_ENABLED=1`。
+5. 按 `.env.example` 填商户号、移动应用 AppID（`WECHAT_PAY_APP_APPID`）、商户证书序列号、微信支付公钥 ID、文件路径、APIv3 密钥和 `https://<API 域名>/api/payments/notify/wechat`。网页公众号 AppID 使用独立的 `WECHAT_PAY_APPID`。设置 `RESIDENT_NATIVE_WEB_ENABLED=1` 允许 Capacitor App 的本地来源请求 API。开通后启用 `WECHAT_PAY_PRINT_ENABLED=1`。
 
 应用包只包含可公开的微信 AppID 和 HTTPS 地址。商户私钥和 APIv3 密钥留在后端。普通网页会引导居民在 App 中付款。微信冲印的退款由有权限的人员在商户平台处理并人工核对，应用暂未接入异步退款回调或自动对账。
 

@@ -174,9 +174,7 @@ def _checkout_order(db: Session, no: str, trade_type: str) -> PayOrder:
     if order is None or order.status != "unpaid" or utcnow() + timedelta(minutes=1) >= order.expires_at:
         raise HTTPException(409, "订单已支付或即将超时，请查看订单状态")
     if order.wechat_trade_type not in (None, trade_type):
-        entry = {"JSAPI": "微信内", "MWEB": "手机浏览器", "APP": "居民 App"}.get(
-            order.wechat_trade_type, "其他入口"
-        )
+        entry = {"JSAPI": "微信内", "MWEB": "手机浏览器", "APP": "居民 App"}.get(order.wechat_trade_type, "其他入口")
         raise HTTPException(409, f"这笔订单已从{entry}发起支付，请回到原入口继续付款")
     return order
 

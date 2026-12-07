@@ -406,9 +406,7 @@ class WechatStub:
             status, content = 500, {"code": "SYSTEM_ERROR"}
         elif path == "/v3/pay/transactions/h5":
             status, content = 200, {"h5_url": self.h5_url}
-        elif path == "/v3/pay/transactions/jsapi":
-            status, content = 200, {"prepay_id": self.prepay_id}
-        elif path == "/v3/pay/transactions/app":
+        elif path in ("/v3/pay/transactions/jsapi", "/v3/pay/transactions/app"):
             status, content = 200, {"prepay_id": self.prepay_id}
         elif path.endswith("/close"):
             no = path.split("/")[-2]
