@@ -28,14 +28,17 @@ WEEKDAYS = {"一": 0, "二": 1, "三": 2, "四": 3, "五": 4, "六": 5, "日": 6
 PROMPT = """把居民的一句话整理成社区表单，只输出 JSON，不要解释。
 闲置（item）：{"title": "...", "category": "tool|baby|appliance|book|outdoor|other", "description": "...", "price_fen": 整数分}
 活动（activity）：{"title": "...", "place": "...", "body": "...", "start": "YYYY-MM-DDTHH:MM", "capacity": 整数}
-缺的信息留空（价格不知道填 0，名额不知道填 0）。今天是 {today}。
+缺的信息留空（价格不知道填 0，名额不知道填 0）。价格只认带「元/块」的数字，别把「30 本」当价格。今天是 {today}。
 居民原话：{text}"""
 
 
 def _price_fen(text: str) -> int:
+    """先找「100 块/元」这种明确标价的；没有再看裸数字，但要跳过「30 本」这类数量。"""
     if any(w in text for w in ("免费", "白送", "送人", "不要钱")):
         return 0
-    m = re.search(r"(\d+(?:\.\d+)?)\s*(?:块|元|块钱|rmb)?", text)
+    m = re.search(r"(\d+(?:\.\d+)?)\s*(?:块|块钱|元|rmb)", text, re.I)
+    if m is None:
+        m = re.search(r"(?<![\d.])(\d+(?:\.\d+)?)(?![\d.]*\s*(?:本|个|张|件|份|台|套|双|把))", text)
     if m is None:
         return 0
     try:
@@ -126,11 +129,20 @@ def rule_activity(text: str) -> dict:
     }
 
 
+def _unsure(kind: str, fields: dict, text: str) -> bool:
+    """规则拿不准才叫模型：白跑一遍模型每句多 1～2 秒、还要花钱。"""
+    if kind == "item":
+        # 没写价、也没说免费，但话里有数字——可能是「30 本」这种数量，交模型判断
+        return fields.get("price_fen") == 0 and not any(w in text for w in ("免费", "白送", "送人", "不要钱"))
+    # 活动：地点没认出来（时间必填，地点空着不完整）
+    return not fields.get("place")
+
+
 async def parse(http, kind: str, text: str) -> dict:
-    """优先模型，失败退回规则。返回 {source, fields, note}。"""
+    """规则优先；规则拿不准再问模型；模型失败就用规则。返回 {source, fields, note}。"""
     community_reports.check_text(text)
     fallback = rule_item(text) if kind == "item" else rule_activity(text)
-    if DEEPSEEK_API_KEY:
+    if DEEPSEEK_API_KEY and _unsure(kind, fallback, text):
         try:
             from ..agent import llm
 
@@ -138,8 +150,12 @@ async def parse(http, kind: str, text: str) -> dict:
                 http,
                 [
                     {"role": "system", "content": "你是社区表单助手，只输出 JSON。"},
-                    {"role": "user", "content": PROMPT.format(today=cn_today().isoformat(), text=text)},
+                    {
+                        "role": "user",
+                        "content": PROMPT.replace("{today}", cn_today().isoformat()).replace("{text}", text),
+                    },
                 ],
+                [],
             )
             body = raw if isinstance(raw, str) else json.dumps(raw, ensure_ascii=False)
             match = re.search(r"\{.*\}", body, re.S)
