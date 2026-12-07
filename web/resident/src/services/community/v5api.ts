@@ -100,3 +100,15 @@ export interface Message {
 
 export const listMessages = () => api<{ items: Message[]; unread: number }>(`${C}/messages`);
 export const readMessage = (id: number) => api(`${C}/messages/${id}/read`, { method: 'POST', json: {} });
+
+export interface ItemMessage {
+  id: number;
+  from_me: boolean;
+  body: string;
+  at: string;
+  read: boolean;
+}
+
+export const itemMessages = (id: number) => api<ItemMessage[]>(`${C}/items/${id}/messages`);
+export const sendItemMessage = (id: number, body: string) =>
+  api(`${C}/items/${id}/messages`, { method: 'POST', json: { body } });

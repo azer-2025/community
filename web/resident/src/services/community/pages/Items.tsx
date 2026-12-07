@@ -44,16 +44,19 @@ export default function Items() {
               </div>
               <div style={{ textAlign: 'right' }}>
                 <div style={{ fontSize: 16, fontWeight: 700, color: i.price_fen ? 'var(--red)' : 'var(--green)' }}>
-                  {i.price_fen ? '¥' + (i.price_fen / 100).toFixed(0) : '免费'}
+                  {i.price_fen ? `¥${(i.price_fen / 100).toFixed(0)}` : '免费送'}
                 </div>
-                <div className="v5-muted">{i.price_fen ? '元/天' : '借用'}</div>
+                <div className="v5-muted">{i.price_fen ? '一口价' : '白送'}</div>
               </div>
             </div>
             <div className="v5-row" style={{ marginTop: 10 }}>
               <span className={'v5-pill' + (i.status === 'available' ? ' green' : '')}>{i.status_name}</span>
               <div style={{ flex: 1 }} />
+              <button type="button" className="v5-btn ghost" onClick={() => nav(`/s/community/items/${i.id}/chat`)}>
+                私信
+              </button>
               <button className="v5-btn" disabled={i.status !== 'available'} onClick={() => borrow(i.id)}>
-                {i.status === 'available' ? '申请借用' : '已被申请'}
+                {i.status === 'available' ? '我想要' : i.status_name}
               </button>
             </div>
           </div>

@@ -98,11 +98,10 @@ EVENT_PLACE_MAX = 60
 
 # ---- 闲置物品短借（D-249 第二档；房屋车位不做）----
 ITEM_STATUS = {
-    "available": "可借",
-    "requested": "有人申请",
-    "agreed": "已约定",
-    "borrowed": "借出中",
-    "returned": "已归还",
+    "available": "在售",
+    "requested": "有人想要",
+    "agreed": "已谈好",
+    "sold": "已卖出",
     "off": "已下架",
 }
 ITEM_CATEGORIES = {

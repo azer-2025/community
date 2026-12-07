@@ -8,6 +8,7 @@ import Bill from './pages/Bill';
 import Compose from './pages/Compose';
 import EventNew from './pages/EventNew';
 import Events from './pages/Events';
+import ItemChat from './pages/ItemChat';
 import ItemNew from './pages/ItemNew';
 import Items from './pages/Items';
 import Me from './pages/Me';
@@ -43,6 +44,7 @@ export default function CommunityRoutes() {
       <Route path="events/new" element={<EventNew />} />
       <Route path="items" element={<Items />} />
       <Route path="items/new" element={<ItemNew />} />
+      <Route path="items/:id/chat" element={<ItemChat />} />
       <Route path="talents" element={<Talents />} />
       <Route path="talents/apply" element={<TalentApply />} />
       <Route path="post/:id" element={<Post />} />

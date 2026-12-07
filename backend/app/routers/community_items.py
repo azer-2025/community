@@ -1,4 +1,4 @@
-"""闲置短借接口（D-249）：发布、列表、申请、同意/拒绝、借出、归还、我的借还。"""
+"""闲置转让接口（D-251）：发布、列表、我想要、同意/拒绝、成交、取消、站内私信。"""
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
@@ -11,19 +11,23 @@ from ..rules import community as rules
 from ..services import community_items as svc
 from ..timeutil import iso
 
-router = APIRouter(prefix="/api/community/items", tags=["闲置短借"])
+router = APIRouter(prefix="/api/community/items", tags=["闲置转让"])
 
 
 class CreateIn(BaseModel):
     title: str = Field(min_length=1, max_length=40)
     category: str = "other"
     description: str = ""
-    price_fen: int = Field(0, ge=0, le=1000000)
+    price_fen: int = Field(0, ge=0, le=100000000)
     photos: list[str] = Field(default_factory=list)
 
 
 class RequestIn(BaseModel):
     note: str = Field("", max_length=200)
+
+
+class MessageIn(BaseModel):
+    body: str = Field(min_length=1, max_length=300)
 
 
 def out(item) -> dict:
@@ -46,7 +50,7 @@ def order_out(order) -> dict:
     return {
         "id": order.id,
         "item_id": order.item_id,
-        "borrower_id": order.borrower_id,
+        "buyer_id": order.borrower_id,
         "status": order.status,
         "note": order.note,
         "at": iso(order.created_at),
@@ -77,7 +81,7 @@ def create(body: CreateIn, me: Resident = Depends(current_resident), db: Session
 def request(
     item_id: int, body: RequestIn | None = None, me: Resident = Depends(current_resident), db: Session = Depends(get_db)
 ):
-    """申请借用。同一件只有一个申请能抢到，其余的 409。"""
+    """我想要：一件东西只有一个买家抢得到，其余 409。"""
     return order_out(svc.request(db, me, item_id, note=(body or RequestIn()).note))
 
 
@@ -91,17 +95,38 @@ def reject(order_id: int, me: Resident = Depends(current_resident), db: Session 
     return order_out(svc.reject(db, me, order_id))
 
 
-@router.post("/orders/{order_id}/borrow")
-def borrow(order_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    return order_out(svc.mark_borrowed(db, me, order_id))
+@router.post("/orders/{order_id}/complete")
+def complete(order_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """成交：钱线下一手交，平台只记状态。"""
+    return order_out(svc.complete(db, me, order_id))
 
 
-@router.post("/orders/{order_id}/return")
-def give_back(order_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    return order_out(svc.mark_returned(db, me, order_id))
+@router.post("/orders/{order_id}/cancel")
+def cancel(order_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    return order_out(svc.cancel(db, me, order_id))
+
+
+@router.get("/{item_id}/messages")
+def list_messages(item_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """和卖家的私信（不显示手机号）。"""
+    return svc.messages_out(svc.messages_of(db, me, item_id), me.id)
+
+
+@router.post("/{item_id}/messages")
+def send_message(
+    item_id: int, body: MessageIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)
+):
+    """给卖家发消息；卖家回最后一个找他的买家。"""
+    row = svc.send_message(db, me, item_id, body.body)
+    return {"id": row.id, "at": iso(row.created_at)}
+
+
+@router.get("/threads")
+def threads(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """我的闲置私信会话。"""
+    return svc.threads(db, me)
 
 
 @router.get("/mine")
 def mine(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    """我发布的、我借的、别人申请我东西的。"""
     return svc.orders_of(db, me)

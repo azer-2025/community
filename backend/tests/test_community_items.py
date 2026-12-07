@@ -1,4 +1,4 @@
-"""闲置短借真跑通（D-249）：发布 → 申请 → 同意 → 借出 → 归还；两个申请只有一个抢到。"""
+"""闲置转让真跑通（D-251）：发布 → 我想要 → 卖家同意 → 成交；私信不暴露手机号。"""
 
 from uuid import uuid4
 
@@ -15,16 +15,16 @@ c = TestClient(app)
 
 
 def _family(db, name: str) -> Resident:
-    building = db.scalar(select(Building).where(Building.name == "借还测试楼"))
+    building = db.scalar(select(Building).where(Building.name == "闲置转让楼"))
     if building is None:
-        building = Building(name="借还测试楼")
+        building = Building(name="闲置转让楼")
         db.add(building)
         db.flush()
     suffix = uuid4().hex[:6]
-    house = House(building_id=building.id, unit=1, room=f"{name}-{suffix}", area=89)
+    house = House(building_id=building.id, unit=1, room=f"{name}-{suffix}", area=88)
     db.add(house)
     db.flush()
-    r = Resident(name=name, phone=f"139{suffix}2", house_id=house.id, relation="业主", activated=True)
+    r = Resident(name=name, phone=f"199{suffix}7", house_id=house.id, relation="业主", activated=True)
     db.add(r)
     db.flush()
     return r
@@ -35,65 +35,81 @@ def auth(r: Resident) -> dict:
 
 
 @pytest.fixture
-def three_neighbors():
+def three():
     with SessionLocal() as db:
-        a, b, d = _family(db, "主人"), _family(db, "邻居乙"), _family(db, "邻居丙")
+        seller, b1, b2 = _family(db, "卖家"), _family(db, "买家甲"), _family(db, "买家乙")
         db.commit()
-        for x in (a, b, d):
+        for x in (seller, b1, b2):
             db.refresh(x)
-        return a, b, d
+        return seller, b1, b2
 
 
-def publish(owner, title="博世家用电钻") -> int:
+def publish(owner, title="博世家用电钻", price_fen=8000) -> int:
     r = c.post(
         "/api/community/items",
         headers=auth(owner),
-        json={"title": title, "category": "tool", "description": "8 成新，附钻头", "price_fen": 1000},
+        json={"title": title, "category": "tool", "description": "8 成新，附钻头", "price_fen": price_fen},
     )
     assert r.status_code == 200, r.text
     return r.json()["id"]
 
 
-def test_full_borrow_flow(three_neighbors):
-    a, b, _ = three_neighbors
-    item_id = publish(a)
+def test_sell_through_flow(three):
+    seller, buyer, _ = three
+    item_id = publish(seller)
 
-    req = c.post(f"/api/community/items/{item_id}/request", headers=auth(b), json={"note": "周六用一天"})
-    assert req.status_code == 200, req.text
-    order_id = req.json()["id"]
-
-    # 物品变成「有人申请」，别人不能再抢
+    want = c.post(f"/api/community/items/{item_id}/request", headers=auth(buyer), json={"note": "我来拿"})
+    assert want.status_code == 200, want.text
+    order_id = want.json()["id"]
     listed = {i["id"]: i for i in c.get("/api/community/items").json()}
     assert listed[item_id]["status"] == "requested"
 
-    assert c.post(f"/api/community/items/orders/{order_id}/agree", headers=auth(a)).json()["status"] == "agreed"
-    assert c.post(f"/api/community/items/orders/{order_id}/borrow", headers=auth(a)).json()["status"] == "borrowed"
-    assert c.post(f"/api/community/items/orders/{order_id}/return", headers=auth(a)).json()["status"] == "returned"
-
-    # 归还后回到可借
+    assert c.post(f"/api/community/items/orders/{order_id}/agree", headers=auth(seller)).json()["status"] == "agreed"
+    done = c.post(f"/api/community/items/orders/{order_id}/complete", headers=auth(seller))
+    assert done.json()["status"] == "sold"
     listed = {i["id"]: i for i in c.get("/api/community/items").json()}
-    assert listed[item_id]["status"] == "available"
+    assert listed[item_id]["status"] == "sold"
 
 
-def test_second_request_is_rejected(three_neighbors):
-    a, b, d = three_neighbors
-    item_id = publish(a, "露营帐篷")
-    assert c.post(f"/api/community/items/{item_id}/request", headers=auth(b), json={}).status_code == 200
-    second = c.post(f"/api/community/items/{item_id}/request", headers=auth(d), json={})
-    assert second.status_code == 409, second.text
+def test_second_buyer_is_rejected(three):
+    seller, b1, b2 = three
+    item_id = publish(seller, "露营帐篷")
+    assert c.post(f"/api/community/items/{item_id}/request", headers=auth(b1), json={}).status_code == 200
+    assert c.post(f"/api/community/items/{item_id}/request", headers=auth(b2), json={}).status_code == 409
 
 
-def test_owner_cannot_lend_to_self(three_neighbors):
-    a, _, _ = three_neighbors
-    item_id = publish(a, "折叠梯")
-    assert c.post(f"/api/community/items/{item_id}/request", headers=auth(a), json={}).status_code == 409
+def test_seller_cannot_buy_own_item(three):
+    seller, _, _ = three
+    item_id = publish(seller, "折叠梯")
+    assert c.post(f"/api/community/items/{item_id}/request", headers=auth(seller), json={}).status_code == 409
 
 
-def test_mine_shows_both_sides(three_neighbors):
-    a, b, _ = three_neighbors
-    item_id = publish(a, "婴儿推车")
-    c.post(f"/api/community/items/{item_id}/request", headers=auth(b), json={})
-    owner_view = c.get("/api/community/items/mine", headers=auth(a)).json()
-    assert len(owner_view["incoming"]) == 1
-    borrower_view = c.get("/api/community/items/mine", headers=auth(b)).json()
-    assert len(borrower_view["borrowed"]) == 1
+def test_private_messages_both_ways_and_no_phone(three):
+    seller, buyer, _ = three
+    item_id = publish(seller, "婴儿推车")
+
+    sent = c.post(f"/api/community/items/{item_id}/messages", headers=auth(buyer), json={"body": "还在吗？"})
+    assert sent.status_code == 200, sent.text
+
+    box = c.get(f"/api/community/items/{item_id}/messages", headers=auth(seller)).json()
+    assert [m["body"] for m in box] == ["还在吗？"]
+    assert box[0]["from_me"] is False
+    assert (
+        c.post(f"/api/community/items/{item_id}/messages", headers=auth(seller), json={"body": "在的"}).status_code
+        == 200
+    )
+
+    mine = c.get(f"/api/community/items/{item_id}/messages", headers=auth(buyer)).json()
+    assert [m["body"] for m in mine] == ["还在吗？", "在的"]
+    blob = str(mine)
+    assert "phone" not in blob and buyer.phone not in blob and seller.phone not in blob
+
+
+def test_threads_and_mine(three):
+    seller, buyer, _ = three
+    item_id = publish(seller, "小学课外书")
+    c.post(f"/api/community/items/{item_id}/messages", headers=auth(buyer), json={"body": "多少钱"})
+    threads = c.get("/api/community/items/threads", headers=auth(seller)).json()
+    assert any(t["item_id"] == item_id for t in threads)
+    mine = c.get("/api/community/items/mine", headers=auth(seller)).json()
+    assert any(i["id"] == item_id for i in mine["mine"])
