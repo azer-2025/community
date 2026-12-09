@@ -402,3 +402,35 @@
 .sqx .top-header {
   padding-top: 6px;
 }
+
+/* 边距修正：ui-check 要求文字离屏幕边缘 ≥8px */
+.sqx .top-header {
+  padding: 10px 16px 0;
+}
+.sqx .header-brand h2 {
+  margin: 0;
+}
+.sqx .header-brand span {
+  margin-left: 0;
+}
+.sqx .module-cards {
+  margin: 10px 16px 0;
+}
+.sqx .notice-strip {
+  margin: 10px 16px;
+}
+.sqx .page {
+  padding: 0 0 12px;
+}
+.sqx .card {
+  margin: 0 16px 10px;
+}
+.sqx .filters {
+  margin: 0 16px 8px;
+}
+.sqx .hero {
+  margin: 10px 16px;
+}
+.sqx .empty {
+  margin: 10px 16px;
+}
