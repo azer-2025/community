@@ -343,8 +343,8 @@
 }
 .sq-heart {
   position: absolute;
-  right: 12px;
-  bottom: 12px;
+  right: 10px;
+  top: 10px;
   border: 0;
   background: none;
   color: #c9ccd3;

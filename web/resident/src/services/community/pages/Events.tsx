@@ -12,7 +12,12 @@ const KINDS: [string, string][] = [
   ['mine', '我报名的'],
 ];
 
-const when = (at: string | null) => (at ? at.slice(5, 16).replace('T', ' ') : '时间待定');
+const when = (at: string | null) => {
+  if (!at) return '时间待定';
+  const d = new Date(at);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+};
 
 /** 社区活动（按 sq.html 重排）：海报 + 横排信息 + 橙色报名按钮 */
 export default function Events() {
