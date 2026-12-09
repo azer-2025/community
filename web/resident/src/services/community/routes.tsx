@@ -11,6 +11,7 @@ import CommunityReview from './pages/CommunityReview';
 import Compose from './pages/Compose';
 import EventNew from './pages/EventNew';
 import Events from './pages/Events';
+import CommunityHome from './pages/Home';
 import ItemChat from './pages/ItemChat';
 import ItemNew from './pages/ItemNew';
 import Items from './pages/Items';
@@ -40,7 +41,7 @@ export default function CommunityRoutes() {
         index
         element={
           <div className="r-page">
-            <Hub />
+            <CommunityHome />
           </div>
         }
       />
