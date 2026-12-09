@@ -2,6 +2,7 @@ import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import { Emoji } from '../components';
 import { Hub } from '../services/community/Hub';
+import CommunityHome from '../services/community/pages/Home';
 import '../services/community/community.css';
 import { useHome } from './DemoApp';
 import { useToast } from './ui';
