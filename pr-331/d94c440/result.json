@@ -64,10 +64,8 @@
         {
           "path": "/r/s/community/",
           "file": "resident/08.png",
-          "ok": false,
-          "problems": [
-            "文字贴边（离屏幕边缘不到 8px）：「社区」、「📢 通知」"
-          ],
+          "ok": true,
+          "problems": [],
           "title": "汉阳澍社区",
           "text": "社区\n附近的人和事\n👤\n🔍\nAI 搜\n📦\n闲置出租\n好物转让 · 房屋直租"
         },
