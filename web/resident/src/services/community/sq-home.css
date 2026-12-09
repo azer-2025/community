@@ -2568,3 +2568,14 @@
 .sqx .page {
   padding-bottom: 12px;
 }
+
+/* 空状态修正：同样留 16px 边距 */
+.sqx .empty {
+  margin: 12px 16px;
+  padding: 18px 16px;
+  background: #fff;
+  border-radius: 14px;
+  text-align: center;
+  color: #9aa0a6;
+  font-size: 13px;
+}
