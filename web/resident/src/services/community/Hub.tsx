@@ -1,3 +1,4 @@
+import './sq-ui.css';
 import { HandHeart, MapPin, Plus, Search, UserRound } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -117,33 +118,30 @@ export function Hub({
           {unread > 0 && <em>{unread > 9 ? '9+' : unread}</em>}
         </button>
       </header>
-      {/* 社区三个角（D-249）：活动、闲置、达人，各自独立页 */}
-      <nav className="cm-v5-entries" style={{ display: 'flex', gap: 8, padding: '10px 14px 0' }}>
+      {/* 三个模块入口（D-265 按 sq.html 重排） */}
+      <div className="sq-entry-grid" style={{ paddingTop: 10 }}>
         {[
-          ['闲置出租', 'items'],
-          ['社区活动', 'events'],
-          ['邻居达人', 'talents'],
-        ].map(([label, path]) => (
-          <button
-            key={path}
-            type="button"
-            onClick={() => nav(`${ROOT}/${path}`)}
-            style={{
-              flex: 1,
-              height: 54,
-              borderRadius: 14,
-              border: 0,
-              background: '#fff',
-              fontSize: 13,
-              fontWeight: 600,
-              color: 'var(--label)',
-              boxShadow: '0 1px 3px rgba(0,0,0,.04)',
-            }}
-          >
-            {label}
+          ['\u{1F6CD}\u{FE0F}', '闲置出租', '好物转让 · 当面交易', 'items'],
+          ['\u{1F3AA}', '社区活动', '邻里聚会 · 物业通知', 'events'],
+          ['\u{1F6E0}\u{FE0F}', '邻居达人', '技能互助 · 上门服务', 'talents'],
+        ].map(([icon, name, sub, path]) => (
+          <button key={path} type="button" className="sq-entry" onClick={() => nav(ROOT + '/' + path)}>
+            <span className="sq-entry-icon">{icon}</span>
+            <div className="sq-entry-name">{name}</div>
+            <div className="sq-entry-sub">{sub}</div>
           </button>
         ))}
-      </nav>
+      </div>
+      <div className="sq-ai">
+        <span style={{ fontSize: 20 }}>✨</span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div className="sq-ai-title">AI 帮你一键发布</div>
+          <div className="sq-ai-sub">说一句话，自动填好标题、价格</div>
+        </div>
+        <button type="button" className="sq-ai-btn" onClick={() => nav(ROOT + '/ai-draft')}>
+          立即发布
+        </button>
+      </div>
       {error ? (
         <ErrorState message={error} onRetry={load} />
       ) : (

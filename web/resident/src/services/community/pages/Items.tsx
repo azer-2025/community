@@ -1,102 +1,124 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { NavBar } from '../../../components';
 import { useLoad } from '../../../components/useLoad';
 import { type Item, listItems, requestItem } from '../v5api';
 import '../v5.css';
+import '../sq-ui.css';
 
-/** 闲置短借：申请即锁物品，别人抢不到 */
+const CATS: [string, string][] = [
+  ['', '全部'],
+  ['tool', '工具'],
+  ['baby', '母婴'],
+  ['appliance', '家电'],
+  ['book', '图书'],
+  ['outdoor', '户外'],
+];
+
+/** 闲置（按 sq.html 重排）：搜索 + chip 筛选 + 图左文右卡片 + 橙色价格 */
 export default function Items() {
   const nav = useNavigate();
   const load = useCallback(() => listItems(), []);
   const [data, reload, error] = useLoad<Item[]>(load);
+  const [cat, setCat] = useState('');
+  const [kw, setKw] = useState('');
   const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(0);
 
-  async function borrow(id: number) {
+  const shown = useMemo(() => {
+    const list = data || [];
+    return list.filter((i) => (!cat || i.category === cat) && (!kw || `${i.title}${i.description}`.includes(kw)));
+  }, [data, cat, kw]);
+
+  async function want(id: number) {
+    setBusy(id);
     setMsg('');
     try {
       await requestItem(id);
-      setMsg('已申请，等主人同意');
+      setMsg('已经告诉卖家了，等对方同意');
       reload();
     } catch (e) {
       setMsg(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(0);
     }
   }
 
   return (
     <>
-      <NavBar title="闲置出租" />
-      <div className="v5-page">
-        <div className="v5-h">
-          本小区闲置 <small>不收押金，线下一手交</small>
+      <NavBar title="闲置好物" />
+      <div className="sq-page">
+        <div className="sq-head">
+          <div className="sq-title">闲置好物</div>
+          <div className="sq-sub">邻居用不上的，正好你需要 · 当面交易</div>
+          <div className="sq-search">
+            <span>🔍</span>
+            <input placeholder="搜闲置、找好物…" value={kw} onChange={(e) => setKw(e.target.value)} />
+            <button type="button" className="sq-search-btn" onClick={() => reload()}>
+              搜索
+            </button>
+          </div>
         </div>
-        <button
-          type="button"
-          className="v5-btn"
-          style={{ width: '100%', marginBottom: 10 }}
-          onClick={() => nav('/s/community/items/new')}
-        >
-          挂一件闲置
-        </button>
-        <button
-          type="button"
-          className="v5-btn ghost"
-          style={{ width: '100%', marginBottom: 10 }}
-          onClick={() => nav('/s/community/ai-draft')}
-        >
-          说一句就能发
-        </button>
-        {error && <div className="v5-card v5-muted">没取到：{error}</div>}
-        {msg && <div className="v5-card v5-muted">{msg}</div>}
-        {!data && !error && <div className="v5-card v5-muted">正在加载…</div>}
-        {data?.length === 0 && <div className="v5-card v5-muted">还没有人挂东西，你可以第一个挂上去</div>}
-        {data?.map((i: Item) => (
-          <div className="v5-card" key={i.id}>
-            {i.photos?.[0] ? (
-              <img
-                src={i.photos[0]}
-                alt={i.title}
-                style={{ width: '100%', height: 160, objectFit: 'cover', borderRadius: 12 }}
-              />
-            ) : (
-              <div className="v5-thumb">📦</div>
-            )}
-            <div className="v5-row" style={{ marginTop: 10 }}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 16, fontWeight: 700 }}>{i.title}</div>
-                <div className="v5-muted">{i.description || i.category_name}</div>
+
+        <div className="sq-chips">
+          {CATS.map(([k, label]) => (
+            <button key={k} type="button" className={cat === k ? 'sq-chip on' : 'sq-chip'} onClick={() => setCat(k)}>
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {msg && <div className="sq-empty">{msg}</div>}
+        {error && <div className="sq-empty">没取到：{error}</div>}
+        {!data && !error && <div className="sq-empty">正在加载…</div>}
+        {data && shown.length === 0 && <div className="sq-empty">这里还没有东西，点右下角发布第一件</div>}
+
+        <div className="sq-list">
+          {shown.map((i: Item) => (
+            <div className="sq-card" key={i.id}>
+              <div className="sq-thumb">
+                {i.photos?.[0] ? <img src={i.photos[0]} alt={i.title} /> : '📦'}
+                <span className="sq-thumb-tag">闲置</span>
               </div>
-              <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: 16, fontWeight: 700, color: i.price_fen ? 'var(--red)' : 'var(--green)' }}>
-                  {i.price_fen ? `¥${(i.price_fen / 100).toFixed(0)}` : '免费送'}
+              <div className="sq-body">
+                <div className="sq-card-title">{i.title}</div>
+                <div className="sq-card-desc">{i.description || i.category_name}</div>
+                <div className="sq-tags">
+                  <span className="sq-tag">{i.category_name}</span>
+                  <span className="sq-tag peach">当面自提</span>
+                  {i.status !== 'available' && <span className="sq-tag gray">{i.status_name}</span>}
                 </div>
-                <div className="v5-muted">{i.price_fen ? '一口价' : '白送'}</div>
+                <div className="sq-price">
+                  <i>¥</i>
+                  <em>{(i.price_fen / 100).toFixed(0)}</em>
+                  <span>{i.price_fen ? '元' : '免费送'}</span>
+                </div>
+                <div className="sq-meta">🏘️ 本小区 · 刚刚</div>
               </div>
-            </div>
-            <div className="v5-row" style={{ marginTop: 10 }}>
-              <span className={'v5-pill' + (i.status === 'available' ? ' green' : '')}>{i.status_name}</span>
-              <div style={{ flex: 1 }} />
               <button
                 type="button"
-                className="v5-btn ghost"
-                onClick={() => nav(`/s/community/report?type=item&id=${i.id}`)}
-              >
-                举报
-              </button>
-              <button type="button" className="v5-btn ghost" onClick={() => nav(`/s/community/items/${i.id}/chat`)}>
-                私信
-              </button>
-              <button
-                type="button"
-                className={'v5-btn' + (i.status === 'available' ? '' : ' off')}
-                disabled={i.status !== 'available'}
-                onClick={() => borrow(i.id)}
+                className="sq-primary"
+                style={{ alignSelf: 'flex-end' }}
+                disabled={busy === i.id || i.status !== 'available'}
+                onClick={() => want(i.id)}
               >
                 {i.status === 'available' ? '我想要' : i.status_name}
               </button>
+              <button
+                type="button"
+                className="sq-heart"
+                aria-label="私信"
+                onClick={() => nav(`/s/community/items/${i.id}/chat`)}
+              >
+                💬
+              </button>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
+
+        <button type="button" className="sq-fab" onClick={() => nav('/s/community/items/new')}>
+          ＋ 发布
+        </button>
       </div>
     </>
   );
