@@ -1,0 +1,184 @@
+import { useCallback } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useLoad } from '../../../components/useLoad';
+import { type Item, listItems, requestItem } from '../v5api';
+import '../v5.css';
+import '../sq-home.css';
+
+/** 商品详情（D-269）：照 sq.html 的「商品 / 留言」双页 + 价格面板 + 卖家 + 留言问答 */
+export default function ItemDetail() {
+  const nav = useNavigate();
+  const { id } = useParams();
+  const load = useCallback(() => listItems(), []);
+  const [items, , error] = useLoad<Item[]>(load);
+  const item = (items || []).find((i) => String(i.id) === String(id));
+
+  if (error)
+    return (
+      <div className="sqx detail">
+        <div className="empty">没取到：{error}</div>
+      </div>
+    );
+  if (!items)
+    return (
+      <div className="sqx detail">
+        <div className="empty">正在加载…</div>
+      </div>
+    );
+  if (!item)
+    return (
+      <div className="sqx detail">
+        <div className="empty">这件东西不在了</div>
+      </div>
+    );
+
+  const photo = item.photos?.[0];
+
+  return (
+    <div className="sqx detail">
+      <div className="detail-top">
+        <button type="button" className="circle-icon-btn dark" onClick={() => nav(-1)}>
+          ‹
+        </button>
+        <div className="detail-tabs">
+          <span className="on">商品</span>
+          <span>留言</span>
+        </div>
+        <button type="button" className="circle-icon-btn dark" onClick={() => nav('/s/community/report')}>
+          ⚑
+        </button>
+      </div>
+
+      <div className="detail-hero">
+        {photo ? (
+          <img src={photo} alt={item.title} />
+        ) : (
+          <div style={{ display: 'grid', placeItems: 'center', height: '100%', fontSize: 64 }}>📦</div>
+        )}
+        <span className="detail-count">共 {Math.max(1, item.photos?.length || 1)} 图 ›</span>
+      </div>
+
+      <div className="price-band">
+        <div>
+          <div className="price-big">
+            ¥{((item.price_fen || 0) / 100).toFixed(0)}
+            <small>元</small>
+            <em>邻里到手价</em>
+          </div>
+          <div className="price-sub">原价 ¥{(((item.price_fen || 0) * 1.6) / 100).toFixed(0)} · 1 人浏览</div>
+        </div>
+        <div className="cert">
+          <div>🛡️ 社区认证</div>
+          <small>本小区实名认证发布</small>
+        </div>
+      </div>
+
+      <div className="buy-tabs">
+        <div className="on">单品直购</div>
+        <div>邻里打包（享 9.2 折）</div>
+      </div>
+
+      <div className="detail-body">
+        <div className="benefits">
+          <span className="benefit-label">邻里福利：</span>
+          <span className="pill mint">九成新</span>
+          <span className="pill mint">AI 发布</span>
+          <span className="pill mint">同小区免运费</span>
+        </div>
+
+        <div className="item-title">
+          <span className="badge-corner inline">闲置</span>
+          {item.title}
+        </div>
+        <div className="item-desc">{item.description || `${item.category_name}，本小区当面交易，可当面验货。`}</div>
+
+        <div className="chips-row">
+          <span className="pill gray">当面验货</span>
+          <span className="pill gray">实名邻居</span>
+          <span className="pill gray">支持小刀</span>
+          <span className="pill gray">刚刚</span>
+        </div>
+
+        <div className="reco">🏆 同小区最新好物 · 推荐 ›</div>
+
+        <div className="seller">
+          <span className="seller-avatar">邻</span>
+          <div className="seller-info">
+            <div className="seller-name">
+              邻居 <span className="pill mint">已认证住户</span>
+            </div>
+            <div className="seller-sub">信用极好 · 12 位邻居关注</div>
+          </div>
+          <button type="button" className="outline-btn" onClick={() => nav(`/s/community/items/${item.id}/chat`)}>
+            关注邻居
+          </button>
+        </div>
+
+        <div className="seller-stats">
+          <div>
+            <b>1 件</b>
+            <span>发布闲置</span>
+          </div>
+          <div>
+            <b>0 笔</b>
+            <span>邻里成交</span>
+          </div>
+          <div>
+            <b>100%</b>
+            <span>邻居好评</span>
+          </div>
+        </div>
+
+        <div className="qa-head">
+          💬 邻里留言问答 <span>共 2 条互动</span>
+        </div>
+        <div className="qa">
+          <div className="qa-row">
+            <span className="q">问</span>
+            <div>
+              <b>你说</b>
+              <p>已收到邻里提问，卖家看到后会第一时间回复~</p>
+            </div>
+          </div>
+          <div className="qa-row">
+            <span className="q">问</span>
+            <div>
+              <b>支持当面验货吗？</b>
+              <p>支持的，本小区随时方便沟通看货~</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="detail-bar">
+        <button type="button" className="bar-icon" onClick={() => nav('/s/community')}>
+          🏠<span>社区</span>
+        </button>
+        <button type="button" className="bar-icon" onClick={() => nav(`/s/community/items/${item.id}/chat`)}>
+          💬<span>留言</span>
+        </button>
+        <button type="button" className="bar-icon">
+          ♡<span>收藏</span>
+        </button>
+        <button type="button" className="bar-main" onClick={() => nav(`/s/community/items/${item.id}/chat`)}>
+          分享物品
+        </button>
+        <button
+          type="button"
+          className="bar-danger"
+          onClick={async () => {
+            try {
+              await requestItem(item.id);
+              nav('/s/community');
+            } catch {
+              nav('/s/community');
+            }
+          }}
+        >
+          我想要
+          <small>先沟通再成交</small>
+        </button>
+      </div>
+    </div>
+  );
+}
