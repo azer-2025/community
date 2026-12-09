@@ -1,17 +1,40 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { NavBar } from '../../../components';
 import { useLoad } from '../../../components/useLoad';
 import { type Activity, cancelActivity, listActivities, signupActivity } from '../v5api';
 import '../v5.css';
+import '../sq-ui.css';
 
-/** 社区活动（D-250）：看物业在后台发的活动，报名真的占名额 */
+const KINDS: [string, string][] = [
+  ['', '全部'],
+  ['week', '本周'],
+  ['mine', '我报名的'],
+];
+
+const when = (at: string | null) => (at ? at.slice(5, 16).replace('T', ' ') : '时间待定');
+
+/** 社区活动（按 sq.html 重排）：海报 + 横排信息 + 橙色报名按钮 */
 export default function Events() {
   const nav = useNavigate();
   const load = useCallback(() => listActivities(), []);
   const [data, reload, error] = useLoad<Activity[]>(load);
+  const [kind, setKind] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(0);
+
+  const shown = useMemo(() => {
+    const list = data || [];
+    if (kind === 'mine') return list.filter((a) => a.signed);
+    if (kind === 'week') {
+      const end = Date.now() + 7 * 86400000;
+      return list.filter((a) => {
+        const at = a.starts_at ? new Date(a.starts_at).getTime() : 0;
+        return at >= Date.now() - 3600000 && at <= end;
+      });
+    }
+    return list;
+  }, [data, kind]);
 
   async function act(id: number, fn: () => Promise<unknown>, text: string) {
     setBusy(id);
@@ -30,74 +53,77 @@ export default function Events() {
   return (
     <>
       <NavBar title="社区活动" />
-      <div className="v5-page">
-        <div className="v5-h">
-          本周社区 <small>物业 · 居委会 · 周边商户</small>
+      <div className="sq-page">
+        <div className="sq-head">
+          <div className="sq-title">社区活动</div>
+          <div className="sq-sub">邻里聚会 · 物业通知 · 一起参加</div>
+          <div className="sq-search">
+            <span>🎪</span>
+            <input placeholder="搜活动、看本周安排…" readOnly value="" />
+            <button type="button" className="sq-search-btn" onClick={() => nav('/s/community/ai-draft?kind=activity')}>
+              AI 发起
+            </button>
+          </div>
         </div>
-        <button
-          type="button"
-          className="v5-btn"
-          style={{ width: '100%', marginBottom: 10 }}
-          onClick={() => nav('/s/community/events/new')}
-        >
-          发起一场活动
-        </button>
-        {error && <div className="v5-card v5-muted">没取到：{error}</div>}
-        {msg && <div className="v5-card v5-muted">{msg}</div>}
-        {!data && !error && <div className="v5-card v5-muted">正在加载…</div>}
-        {data?.length === 0 && <div className="v5-card v5-muted">还没有活动，等社区发一场吧</div>}
-        {data?.map((e: Activity) => {
-          const d = e.starts_at ? new Date(e.starts_at) : null;
-          const pct = e.capacity ? Math.min(100, Math.round((e.joined / e.capacity) * 100)) : 0;
-          return (
-            <div className="v5-card" key={e.id} style={{ overflow: 'hidden' }}>
-              {e.photos?.[0] && (
-                <img src={e.photos[0]} alt={e.title} style={{ width: '100%', height: 130, objectFit: 'cover' }} />
-              )}
-              <div className="v5-row" style={{ alignItems: 'stretch', padding: e.photos?.[0] ? 12 : 0 }}>
-                <div className="v5-date">
-                  <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--brand)' }}>
-                    {d ? String(d.getDate()).padStart(2, '0') : '—'}
+
+        <div className="sq-chips">
+          {KINDS.map(([k, label]) => (
+            <button key={k} type="button" className={kind === k ? 'sq-chip on' : 'sq-chip'} onClick={() => setKind(k)}>
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {msg && <div className="sq-empty">{msg}</div>}
+        {error && <div className="sq-empty">没取到：{error}</div>}
+        {!data && !error && <div className="sq-empty">正在加载…</div>}
+        {data && shown.length === 0 && <div className="sq-empty">还没有活动，等社区发一场</div>}
+
+        <div className="sq-list">
+          {shown.map((a: Activity) => {
+            const pct = a.capacity ? Math.min(100, Math.round((a.joined / a.capacity) * 100)) : 0;
+            return (
+              <div className="sq-card" key={a.id}>
+                <div className="sq-thumb">
+                  {a.photos?.[0] ? <img src={a.photos[0]} alt={a.title} /> : '🎪'}
+                  <span className="sq-thumb-tag">活动</span>
+                </div>
+                <div className="sq-body">
+                  <div className="sq-card-title">{a.title}</div>
+                  <div className="sq-card-desc">
+                    📍 {a.place || '小区内'} · 🕒 {when(a.starts_at)}
                   </div>
-                  <div style={{ fontSize: 11, color: 'var(--brand)' }}>
-                    {d ? `周${'日一二三四五六'[d.getDay()]}` : '待定'}
+                  <div className="sq-tags">
+                    <span className="sq-tag peach">已报 {a.joined}</span>
+                    <span className="sq-tag">{a.capacity ? `限 ${a.capacity} 人` : '不限人数'}</span>
+                  </div>
+                  <div style={{ height: 5, background: 'var(--sq-line)', borderRadius: 3, marginTop: 4 }}>
+                    <div
+                      style={{ width: `${pct}%`, height: '100%', borderRadius: 3, background: 'var(--sq-action)' }}
+                    />
                   </div>
                 </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 16, fontWeight: 700 }}>{e.title}</div>
-                  <div className="v5-muted" style={{ marginTop: 4 }}>
-                    {e.starts_at ? e.starts_at.slice(11, 16) : ''} {e.place ? `· ${e.place}` : ''}
-                  </div>
-                  <div className="v5-bar">
-                    <i style={{ width: `${pct}%` }} />
-                  </div>
-                  <div className="v5-row" style={{ marginTop: 8 }}>
-                    <div className="v5-muted" style={{ flex: 1 }}>
-                      已报 {e.joined} / {e.capacity || '不限'}
-                    </div>
-                    {e.signed ? (
-                      <button
-                        className="v5-btn ghost"
-                        disabled={busy === e.id}
-                        onClick={() => act(e.id, () => cancelActivity(e.id), '已取消报名')}
-                      >
-                        取消报名
-                      </button>
-                    ) : (
-                      <button
-                        className="v5-btn"
-                        disabled={busy === e.id || e.full}
-                        onClick={() => act(e.id, () => signupActivity(e.id), '报名成功')}
-                      >
-                        {e.full ? '名额已满' : '报名'}
-                      </button>
-                    )}
-                  </div>
-                </div>
+                <button
+                  type="button"
+                  className="sq-primary"
+                  style={{ alignSelf: 'flex-end' }}
+                  disabled={busy === a.id || (a.full && !a.signed)}
+                  onClick={() =>
+                    a.signed
+                      ? act(a.id, () => cancelActivity(a.id), '已取消报名')
+                      : act(a.id, () => signupActivity(a.id), '报名成功')
+                  }
+                >
+                  {a.signed ? '取消报名' : a.full ? '名额已满' : '立即报名'}
+                </button>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
+
+        <button type="button" className="sq-fab" onClick={() => nav('/s/community/events/new')}>
+          ＋ 发起
+        </button>
       </div>
     </>
   );
