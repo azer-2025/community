@@ -10,11 +10,9 @@ import CommunityReport from './pages/CommunityReport';
 import CommunityReview from './pages/CommunityReview';
 import Compose from './pages/Compose';
 import EventNew from './pages/EventNew';
-import Events from './pages/Events';
 import CommunityHome from './pages/Home';
 import ItemChat from './pages/ItemChat';
 import ItemNew from './pages/ItemNew';
-import Items from './pages/Items';
 import Me from './pages/Me';
 import Messages from './pages/Messages';
 import MyCommunity from './pages/MyCommunity';
@@ -24,7 +22,6 @@ import Shop from './pages/Shop';
 import TalentApply from './pages/TalentApply';
 import TalentOrders from './pages/TalentOrders';
 import TalentSlots from './pages/TalentSlots';
-import Talents from './pages/Talents';
 import Thread from './pages/Thread';
 import './community.css';
 
@@ -45,17 +42,17 @@ export default function CommunityRoutes() {
           </div>
         }
       />
-      <Route path="events" element={<Events />} />
+      <Route path="events" element={<Navigate to="/s/community" replace />} />
       <Route path="messages" element={<Messages />} />
       <Route path="mine" element={<MyCommunity />} />
       <Route path="review" element={<CommunityReview />} />
       <Route path="report" element={<CommunityReport />} />
       <Route path="ai-draft" element={<AiDraft />} />
       <Route path="events/new" element={<EventNew />} />
-      <Route path="items" element={<Items />} />
+      <Route path="items" element={<Navigate to="/s/community" replace />} />
       <Route path="items/new" element={<ItemNew />} />
       <Route path="items/:id/chat" element={<ItemChat />} />
-      <Route path="talents" element={<Talents />} />
+      <Route path="talents" element={<Navigate to="/s/community" replace />} />
       <Route path="talents/apply" element={<TalentApply />} />
       <Route path="talents/orders" element={<TalentOrders />} />
       <Route path="talents/slots" element={<TalentSlots />} />
