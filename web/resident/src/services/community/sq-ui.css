@@ -451,15 +451,11 @@ button.sq-notice-more {
 }
 
 /* 列表里的卡片是按钮 */
-.sq-card {
-  display: block;
-  padding: 0;
-}
 .sq-card-main {
   display: flex;
   gap: 12px;
   width: 100%;
-  padding: 12px;
+  padding: 0;
   border: 0;
   background: transparent;
   text-align: left;
