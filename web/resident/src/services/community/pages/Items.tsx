@@ -89,9 +89,15 @@ export default function Items() {
                   {i.status !== 'available' && <span className="sq-tag gray">{i.status_name}</span>}
                 </div>
                 <div className="sq-price">
-                  <i>¥</i>
-                  <em>{(i.price_fen / 100).toFixed(0)}</em>
-                  <span>{i.price_fen ? '元' : '免费送'}</span>
+                  {i.price_fen ? (
+                    <>
+                      <i>¥</i>
+                      <em>{(i.price_fen / 100).toFixed(0)}</em>
+                      <span>元</span>
+                    </>
+                  ) : (
+                    <span style={{ color: 'var(--sq-mint-ink)', fontWeight: 700, fontSize: 15 }}>免费送</span>
+                  )}
                 </div>
                 <div className="sq-meta">🏘️ 本小区 · 刚刚</div>
               </div>
