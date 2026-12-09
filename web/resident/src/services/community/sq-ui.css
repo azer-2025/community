@@ -416,3 +416,50 @@
   font-size: 13px;
   box-shadow: var(--sq-shadow);
 }
+
+/* 头像按钮 */
+.sq-avatar {
+  margin-left: auto;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--sq-ink2);
+  display: grid;
+  place-items: center;
+  box-shadow: var(--sq-shadow);
+  position: relative;
+}
+.sq-avatar em {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 10px;
+  font-style: normal;
+  display: grid;
+  place-items: center;
+  padding: 0 3px;
+}
+
+/* 列表里的卡片是按钮 */
+.sq-card {
+  display: block;
+  padding: 0;
+}
+.sq-card-main {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
