@@ -146,10 +146,13 @@
 .sq-notice b {
   font-weight: 700;
 }
-.sq-notice .sq-notice-more {
+button.sq-notice-more {
   margin-left: auto;
+  border: 0;
+  background: none;
   color: var(--sq-ink3);
   font-size: 11px;
+  font-family: inherit;
 }
 
 /* AI 一键发布 */
