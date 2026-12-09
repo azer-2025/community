@@ -103,6 +103,9 @@ export function Hub({
     <div className="cm-hub" style={{ '--gap-b': `${bottomGap}px`, '--tabs': shown.length } as React.CSSProperties}>
       <div className="sq-head">
         <div className="sq-head-row">
+          <button type="button" className="sq-back" aria-label="返回" onClick={() => nav(-1)}>
+            ‹
+          </button>
           <div>
             <div className="sq-title">社区</div>
             <div className="sq-sub">附近的人和事</div>
