@@ -1,6 +1,6 @@
 // biome-ignore-all lint/a11y/noStaticElementInteractions: 整块卡片/筛选条承载点击，与 sq.html 原型的交互一致
 // biome-ignore-all lint/a11y/useKeyWithClickEvents: 同上；触屏场景无键盘导航
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLoad } from '../../../components/useLoad';
 import {
@@ -53,6 +53,7 @@ export default function CommunityHome() {
   const [eventFilter, setEventFilter] = useState('all');
   const [kw, setKw] = useState('');
   const [msg, setMsg] = useState('');
+  const [slide, setSlide] = useState(0);
   const [busy, setBusy] = useState(0);
   const [openTalent, setOpenTalent] = useState(0);
   const [slots, setSlots] = useState<
@@ -145,6 +146,12 @@ export default function CommunityHome() {
       setMsg(e instanceof Error ? e.message : String(e));
     }
   }
+
+  useEffect(() => {
+    if (tab !== 'event') return;
+    const timer = window.setInterval(() => setSlide((i) => (i + 1) % 3), 4000);
+    return () => window.clearInterval(timer);
+  }, [tab]);
 
   const noticeCount = events?.length || 0;
 
@@ -353,6 +360,46 @@ export default function CommunityHome() {
 
           {tab === 'event' && (
             <div className="page active">
+              <div className="banner">
+                {(events && events.length > 0
+                  ? events.slice(0, 3).map((e, i) => ({
+                      tag: i === 0 ? '物业通知' : i === 1 ? '社区公告' : '邻里活动',
+                      title: e.title,
+                      sub: `${when(e.starts_at)} · ${e.place || '小区内'}`,
+                      emoji: ['📢', '🎪', '🤝'][i],
+                    }))
+                  : [
+                      { tag: '社区公告', title: '邻里跳蚤市场开市啦', sub: '把闲置变成邻居的宝藏', emoji: '🎪' },
+                      { tag: '物业通知', title: '本周六上午停水检修', sub: '9:00-15:00 · 2 单元', emoji: '📢' },
+                      { tag: '商户优惠', title: '鲜果优选 · 新店开业', sub: '全场水果 8 折 · 仅限本周', emoji: '🍊' },
+                    ]
+                ).map((s, i) => (
+                  <div
+                    key={i}
+                    className={`slide slide-${i + 1}${slide === i ? ' on' : ''}`}
+                    onClick={() => setSlide(i)}
+                  >
+                    <div className="slide-txt">
+                      <small>{s.tag}</small>
+                      <h3>{s.title}</h3>
+                      <p>{s.sub}</p>
+                    </div>
+                    <span style={{ fontSize: 40 }}>{s.emoji}</span>
+                  </div>
+                ))}
+                <div className="dots">
+                  {[0, 1, 2].map((i) => (
+                    <i
+                      key={i}
+                      className={slide === i ? 'on' : ''}
+                      onClick={(ev) => {
+                        ev.stopPropagation();
+                        setSlide(i);
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
               <div className="filters">
                 {EVENT_FILTERS.map(([k, label]) => (
                   <div key={k} className={eventFilter === k ? 'chip on' : 'chip'} onClick={() => setEventFilter(k)}>
@@ -411,6 +458,15 @@ export default function CommunityHome() {
 
           {tab === 'talent' && (
             <div className="page active">
+              <div className="hero">
+                <div>
+                  <h3>🛠️ AI 帮你精准找达人</h3>
+                  <p>填写类目、时间、预算与服务方式，智能匹配达人</p>
+                </div>
+                <button type="button" className="hero-btn" onClick={() => nav('/s/community/new?kind=help')}>
+                  发布需求
+                </button>
+              </div>
               {talentErr && <div className="empty">没取到：{talentErr}</div>}
               {!talents && !talentErr && <div className="empty">正在加载…</div>}
               {talents?.length === 0 && <div className="empty">还没有达人入驻</div>}
