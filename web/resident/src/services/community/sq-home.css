@@ -1,0 +1,436 @@
+/* 从 sq.html 抽出的首页样式（D-267）：壳层 scoped 到 .sqx，避免影响其他页面 */
+
+.sqx {
+  --primary: #ff6a00;
+  --primary-2: #ff8a3d;
+  --ink: #1a1a1a;
+  --ink-2: #666;
+  --ink-3: #9aa0a6;
+  --line: #eceef2;
+  --bg: #f5f6f8;
+  --card: #fff;
+  background: var(--bg);
+  min-height: 100%;
+  padding-bottom: 96px;
+}
+
+.sqx .header-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.sqx .header-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.sqx .header-brand h2 {
+  font-size: 21px;
+  font-weight: 900;
+  color: var(--ink);
+  letter-spacing: -0.3px;
+}
+.sqx .header-brand span {
+  font-size: 12px;
+  color: var(--ink-3);
+  font-weight: 500;
+}
+.sqx .header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sqx .search-bar {
+  width: 100%;
+  background: #f5f5f7;
+  border-radius: 16px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  padding: 0 5px 0 13px;
+  gap: 8px;
+}
+.sqx .search-bar input {
+  border: none;
+  background: transparent;
+  outline: none;
+  flex: 1;
+  font-size: 12.5px;
+  color: var(--ink);
+  min-width: 0;
+}
+.sqx .search-bar input::placeholder {
+  color: #9ca3af;
+}
+.sqx .search-bar .ai-chip {
+  background: linear-gradient(135deg, #fb923c, #f97316);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 6px 13px;
+  border-radius: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 3px 10px rgba(249, 115, 22, 0.25);
+}
+.sqx .mod-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 10px 6px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  box-shadow: var(--shadow);
+  transition: 0.2s;
+}
+.sqx .mod-card .m-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.sqx .mod-card .m-ico {
+  width: 25px;
+  height: 25px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 13.5px;
+}
+.sqx .mod-card[data-tab='idle'] .m-ico {
+  background: var(--mint-soft);
+}
+.sqx .mod-card[data-tab='event'] .m-ico {
+  background: var(--peach-soft);
+}
+.sqx .mod-card[data-tab='talent'] .m-ico {
+  background: var(--lilac-soft);
+}
+.sqx .mod-card .m-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.sqx .mod-card .m-sub {
+  font-size: 9px;
+  color: var(--ink-3);
+}
+.sqx .mod-card.active {
+  border-color: #d4d4d8;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);
+}
+.sqx .mod-card.active .m-title {
+  font-weight: 800;
+  color: var(--ink);
+}
+.sqx .notice-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+.sqx .notice-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: var(--rose-soft);
+  color: var(--rose-ink);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 3px 7px;
+  border-radius: 7px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1;
+}
+.sqx .notice-txt {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sqx .notice-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--ink-2);
+  background: var(--bg);
+  padding: 3px 8px;
+  border-radius: 10px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.sqx .notice-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--action);
+}
+.sqx .hero h3 {
+  font-size: 13.5px;
+  font-weight: 800;
+  margin-bottom: 3px;
+  color: var(--ink);
+}
+.sqx .hero p {
+  font-size: 10.5px;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+.sqx .hero-btn {
+  background: var(--action);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 7px 14px;
+  border-radius: 16px;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-action);
+}
+.sqx .filters::-webkit-scrollbar {
+  display: none;
+}
+.sqx .chip {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 6px 13px;
+  font-size: 11px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  cursor: pointer;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.02);
+}
+.sqx .chip.on {
+  background: var(--pill-active);
+  border-color: var(--pill-active);
+  color: #fff;
+  font-weight: 700;
+}
+.sqx .card:active {
+  transform: scale(0.985);
+}
+.sqx .card .thumb {
+  width: 100px;
+  height: 100px;
+  border-radius: 14px;
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+  background: var(--mint-soft);
+}
+.sqx .card.card-house .thumb {
+  background: var(--peach-soft);
+}
+.sqx .card .thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.sqx .card .title {
+  font-size: 14px;
+  font-weight: 800;
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink);
+}
+.sqx .card .desc {
+  font-size: 11px;
+  color: var(--ink-2);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.sqx .card .tags {
+  display: flex;
+  gap: 5px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+.sqx .tag {
+  font-size: 9.5px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.sqx .tag.t-mint {
+  background: var(--mint-soft);
+  color: var(--mint-ink);
+}
+.sqx .tag.t-peach {
+  background: var(--peach-soft);
+  color: var(--peach-ink);
+}
+.sqx .tag.t-lilac {
+  background: var(--lilac-soft);
+  color: var(--lilac-ink);
+}
+.sqx .tag.t-cream {
+  background: var(--cream-soft);
+  color: var(--cream-ink);
+}
+.sqx .card .bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 6px;
+}
+.sqx .price {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--action);
+}
+.sqx .price small {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--ink-3);
+  margin-left: 2px;
+}
+.sqx .banner .slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 14px;
+  color: var(--ink);
+  opacity: 0;
+  transition: opacity 0.45s;
+  pointer-events: none;
+  cursor: pointer;
+}
+.sqx .banner .slide.on {
+  opacity: 1;
+  pointer-events: auto;
+}
+.sqx .slide-1 {
+  background: linear-gradient(125deg, #fff3e8, #ffe4cc);
+}
+.sqx .slide-2 {
+  background: linear-gradient(125deg, #e6f7f3, #d1f2ea);
+}
+.sqx .slide-3 {
+  background: linear-gradient(125deg, #f1eefa, #e4ddf7);
+}
+.sqx .slide-txt {
+  flex: 1;
+}
+.sqx .slide-txt small {
+  font-size: 9.5px;
+  background: #fff;
+  color: var(--ink);
+  padding: 2px 8px;
+  border-radius: 7px;
+  font-weight: 700;
+}
+.sqx .slide-txt h3 {
+  font-size: 15px;
+  margin: 5px 0 3px;
+  color: var(--ink);
+}
+.sqx .slide-txt p {
+  font-size: 10.5px;
+  color: var(--ink-2);
+}
+.sqx .sec-btn {
+  flex: 1;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+  padding: 11px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+/* 壳层修正：避开原生底栏，缩略图铺满 */
+.sqx .page {
+  padding: 0 0 12px;
+}
+.sqx .card {
+  margin: 0 12px 10px;
+}
+.sqx .filters {
+  margin: 0 12px 8px;
+}
+.sqx .hero {
+  margin: 10px 12px;
+}
+.sqx .thumb {
+  position: relative;
+  overflow: hidden;
+}
+.sqx .thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.sqx .empty {
+  margin: 12px;
+  padding: 16px;
+  text-align: center;
+  color: #9aa0a6;
+  font-size: 13px;
+  background: #fff;
+  border-radius: 12px;
+}
+.sqx .fab {
+  bottom: 88px;
+}
+.sqx .top-header {
+  padding-top: 6px;
+}
+
+/* 边距修正：ui-check 要求文字离屏幕边缘 ≥8px */
+.sqx .top-header {
+  padding: 10px 16px 0;
+}
+.sqx .header-brand h2 {
+  margin: 0;
+}
+.sqx .header-brand span {
+  margin-left: 0;
+}
+.sqx .module-cards {
+  margin: 10px 16px 0;
+}
+.sqx .notice-strip {
+  margin: 10px 16px;
+}
+.sqx .page {
+  padding: 0 0 12px;
+}
+.sqx .card {
+  margin: 0 16px 10px;
+}
+.sqx .filters {
+  margin: 0 16px 8px;
+}
+.sqx .hero {
+  margin: 10px 16px;
+}
+.sqx .empty {
+  margin: 10px 16px;
+}
