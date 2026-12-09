@@ -101,23 +101,25 @@ export function Hub({
   const unread = meta?.me.unread ?? 0;
   return (
     <div className="cm-hub" style={{ '--gap-b': `${bottomGap}px`, '--tabs': shown.length } as React.CSSProperties}>
-      <header className="cm-hub-top">
-        {title}
-        <nav className="cm-tabs" aria-label="社区">
-          {shown.map(([k, label]) => (
-            <button key={k} className={k === tab ? 'on' : ''} aria-current={k === tab} onClick={() => go(k)}>
-              {label}
-            </button>
-          ))}
-          <span className="cm-tabs-bar" ref={bar} aria-hidden>
-            <i />
-          </span>
-        </nav>
-        <button className="cm-me-btn" aria-label="我的社区" onClick={() => nav(`${ROOT}/me`)}>
-          <UserRound size={21} strokeWidth={1.9} />
-          {unread > 0 && <em>{unread > 9 ? '9+' : unread}</em>}
-        </button>
-      </header>
+      <div className="sq-head">
+        <div className="sq-head-row">
+          <div>
+            <div className="sq-title">社区</div>
+            <div className="sq-sub">附近的人和事</div>
+          </div>
+          <button type="button" className="sq-avatar" aria-label="我的社区" onClick={() => nav(`${ROOT}/me`)}>
+            <UserRound size={18} strokeWidth={2} />
+            {unread > 0 && <em>{unread > 9 ? '9+' : unread}</em>}
+          </button>
+        </div>
+        <div className="sq-search">
+          <Search size={16} />
+          <input placeholder="搜闲置、找活动、找达人…" readOnly value="" />
+          <button type="button" className="sq-search-btn" onClick={() => go('notes')}>
+            AI 搜
+          </button>
+        </div>
+      </div>
       {/* 三个模块入口（D-265 按 sq.html 重排） */}
       <div className="sq-entry-grid" style={{ paddingTop: 10 }}>
         {[
@@ -125,7 +127,7 @@ export function Hub({
           ['\u{1F3AA}', '社区活动', '邻里聚会 · 物业通知', 'events'],
           ['\u{1F6E0}\u{FE0F}', '邻居达人', '技能互助 · 上门服务', 'talents'],
         ].map(([icon, name, sub, path]) => (
-          <button key={path} type="button" className="sq-entry" onClick={() => nav(ROOT + '/' + path)}>
+          <button key={path} type="button" className="sq-entry" onClick={() => nav(`${ROOT}/${path}`)}>
             <span className="sq-entry-icon">{icon}</span>
             <div className="sq-entry-name">{name}</div>
             <div className="sq-entry-sub">{sub}</div>
@@ -136,6 +138,20 @@ export function Hub({
         <span style={{ fontSize: 20 }}>✨</span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="sq-ai-title">AI 帮你一键发布</div>
+          <div className="sq-chips" role="tablist">
+            {shown.map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={k === tab}
+                className={k === tab ? 'sq-chip on' : 'sq-chip'}
+                onClick={() => go(k)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <div className="sq-ai-sub">说一句话，自动填好标题、价格</div>
         </div>
         <button type="button" className="sq-ai-btn" onClick={() => nav(ROOT + '/ai-draft')}>
@@ -209,20 +225,37 @@ function Notes({ meta, banner }: { meta: Meta; banner?: ReactNode }) {
       {!items && !error && <MasonrySkeleton />}
       {items?.length === 0 && <p className="cm-empty">这个话题还没人发，来发第一条吧</p>}
       {items && items.length > 0 && (
-        <Masonry
-          items={items}
-          render={(c, i) => (
-            <NoteCard
-              key={c.id}
-              c={c}
-              i={i}
-              onOpen={() =>
-                nav(`${ROOT}/post/${c.id}`, { state: { kind: 'note', ratio: c.cover ? coverRatio(c) : 0 } })
-              }
-              onLike={() => like(c)}
-            />
-          )}
-        />
+        <div className="sq-list">
+          {items.map((c) => (
+            <div className="sq-card" key={c.id}>
+              <button
+                type="button"
+                className="sq-card-main"
+                onClick={() =>
+                  nav(`${ROOT}/post/${c.id}`, { state: { kind: 'note', ratio: c.cover ? coverRatio(c) : 0 } })
+                }
+              >
+                <div className="sq-thumb">
+                  {c.cover ? <img src={c.cover.url} alt="" /> : '📝'}
+                  <span className="sq-thumb-tag">{c.topic_name || '帖子'}</span>
+                </div>
+                <div className="sq-body" style={{ alignItems: 'flex-start', textAlign: 'left' }}>
+                  <div className="sq-card-title">{c.title}</div>
+                  <div className="sq-card-desc">
+                    {c.topic_name}
+                    {c.store?.name ? ` · ${c.store.name}` : ''}
+                  </div>
+                  <div className="sq-meta">
+                    👤 {c.author.nickname} · ❤️ {c.likes} · 💬 {c.comments}
+                  </div>
+                </div>
+              </button>
+              <button type="button" className="sq-heart" aria-label="点赞" onClick={() => void like(c)}>
+                {c.liked ? '❤️' : '🤍'}
+              </button>
+            </div>
+          ))}
+        </div>
       )}
       <div ref={end} className="cm-end">
         {items && items.length > 0 && (next === null ? '没有更多了' : '加载中…')}
