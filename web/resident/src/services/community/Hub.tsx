@@ -141,25 +141,25 @@ export function Hub({
         <span style={{ fontSize: 20 }}>✨</span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="sq-ai-title">AI 帮你一键发布</div>
-          <div className="sq-chips" role="tablist">
-            {shown.map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                role="tab"
-                aria-selected={k === tab}
-                className={k === tab ? 'sq-chip on' : 'sq-chip'}
-                onClick={() => go(k)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
           <div className="sq-ai-sub">说一句话，自动填好标题、价格</div>
         </div>
         <button type="button" className="sq-ai-btn" onClick={() => nav(ROOT + '/ai-draft')}>
           立即发布
         </button>
+      </div>
+      <div className="sq-chips" role="tablist">
+        {shown.map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={k === tab}
+            className={k === tab ? 'sq-chip on' : 'sq-chip'}
+            onClick={() => go(k)}
+          >
+            {label}
+          </button>
+        ))}
       </div>
       {error ? (
         <ErrorState message={error} onRetry={load} />
