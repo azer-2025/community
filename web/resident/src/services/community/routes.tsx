@@ -40,7 +40,6 @@ export default function CommunityRoutes() {
         index
         element={
           <div className="r-page">
-            <NavBar title="邻里社区" />
             <Hub />
           </div>
         }

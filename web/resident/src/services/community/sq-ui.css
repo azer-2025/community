@@ -463,3 +463,46 @@
   font: inherit;
   cursor: pointer;
 }
+
+/* 返回键 */
+.sq-back {
+  width: 32px;
+  height: 32px;
+  margin-right: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--sq-ink);
+  font-size: 24px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+
+/* 把话题 chip（cm-topics）也换成新的胶囊样式 */
+.cm-topics {
+  display: flex;
+  gap: 8px;
+  padding: 2px 16px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.cm-topics::-webkit-scrollbar {
+  display: none;
+}
+.cm-topics button {
+  flex: none;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--sq-ink2);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--sq-shadow);
+}
+.cm-topics button.on {
+  background: var(--sq-ink);
+  color: #fff;
+}
