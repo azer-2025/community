@@ -55,10 +55,11 @@ export default function CommunityHome() {
   const [msg, setMsg] = useState('');
   const [slide, setSlide] = useState(0);
   const [busy, setBusy] = useState(0);
-  const [openTalent, setOpenTalent] = useState(0);
-  const [slots, setSlots] = useState<
-    Record<number, { id: number; start_at: string; end_at: string; state: string; state_name: string }[]>
-  >({});
+  const [sheetTalent, setSheetTalent] = useState<Talent | null>(null);
+  const [sheetSlots, setSheetSlots] = useState<
+    { id: number; start_at: string; end_at: string; state: string; state_name: string }[]
+  >([]);
+  const [expect, setExpect] = useState('本周六上午');
 
   const [items, , itemErr] = useLoad<Item[]>(useCallback(() => listItems(), []));
   const [events, , eventErr] = useLoad<Activity[]>(useCallback(() => listActivities(), []));
@@ -123,17 +124,12 @@ export default function CommunityHome() {
     }
   }
 
-  async function toggleSlots(t: Talent) {
-    if (openTalent === t.id) {
-      setOpenTalent(0);
-      return;
-    }
-    setOpenTalent(t.id);
+  async function openBooking(t: Talent) {
+    setSheetTalent(t);
     try {
-      const rows = await slotsOf(t.id);
-      setSlots((prev) => ({ ...prev, [t.id]: rows }));
+      setSheetSlots(await slotsOf(t.id));
     } catch {
-      setSlots((prev) => ({ ...prev, [t.id]: [] }));
+      setSheetSlots([]);
     }
   }
 
@@ -227,7 +223,7 @@ export default function CommunityHome() {
             <div className="empty">没找到相关的内容</div>
           )}
           {searched.items.map((i) => (
-            <div className="card" key={`si${i.id}`} onClick={() => nav(`/s/community/items/${i.id}/chat`)}>
+            <div className="card" key={`si${i.id}`} onClick={() => nav(`/s/community/items/${i.id}`)}>
               <div className="thumb">
                 <span className="badge-corner">闲置</span>
                 {i.photos?.[0] ? (
@@ -254,7 +250,7 @@ export default function CommunityHome() {
             </div>
           ))}
           {searched.events.map((e) => (
-            <div className="card" key={`se${e.id}`} onClick={() => signup(e.id)}>
+            <div className="card" key={`se${e.id}`} onClick={() => nav(`/s/community/events/${e.id}`)}>
               <div className="thumb">
                 <span className="badge-corner">活动</span>
                 {e.photos?.[0] ? (
@@ -411,7 +407,7 @@ export default function CommunityHome() {
               {!events && !eventErr && <div className="empty">正在加载…</div>}
               {eventList.length === 0 && events && <div className="empty">还没有活动，等社区发一场</div>}
               {eventList.map((e) => (
-                <div className="card" key={e.id} onClick={() => signup(e.id)}>
+                <div className="card" key={e.id} onClick={() => nav(`/s/community/events/${e.id}`)}>
                   <div className="thumb">
                     <span className="badge-corner">活动</span>
                     {e.photos?.[0] ? (
@@ -500,38 +496,57 @@ export default function CommunityHome() {
                         className="heart"
                         onClick={(e) => {
                           e.stopPropagation();
-                          void toggleSlots(t);
+                          void openBooking(t);
                         }}
                       >
-                        {openTalent === t.id ? '收起' : '预约'}
+                        预约
                       </button>
                     </div>
-                    {openTalent === t.id && (
-                      <div style={{ marginTop: 8 }}>
-                        {(slots[t.id] || []).length === 0 && <div className="desc">这位达人还没排档期</div>}
-                        {(slots[t.id] || []).map((s) => (
-                          <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0' }}>
-                            <span className="desc" style={{ flex: 1 }}>
-                              {s.start_at.slice(5, 16).replace('T', ' ')}–{s.end_at.slice(11, 16)} · {s.state_name}
-                            </span>
-                            <button
-                              type="button"
-                              className="chip"
-                              disabled={s.state !== 'free'}
-                              onClick={() => book(t.id, s.id)}
-                            >
-                              {s.state === 'free' ? '约' : '已约'}
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
                   </div>
                 </div>
               ))}
             </div>
           )}
         </>
+      )}
+
+      {sheetTalent && (
+        <div className="sheet-mask" onClick={() => setSheetTalent(null)}>
+          <div className="sheet-card" onClick={(ev) => ev.stopPropagation()} style={{ position: 'relative' }}>
+            <button type="button" className="sheet-close" onClick={() => setSheetTalent(null)}>
+              ✕
+            </button>
+            <h3 className="sheet-title">立即预约 · {sheetTalent.skill_names.join(' / ')}</h3>
+            <div className="sheet-label">已选服务项目</div>
+            <div className="sheet-field">
+              【{sheetTalent.skill_names[0] || '上门服务'}】{sheetTalent.intro || '按约定内容服务'} · ¥
+              {(sheetTalent.price_fen / 100).toFixed(1)}（{sheetTalent.price_unit}）
+            </div>
+            <div className="sheet-label">达人可约时段与认证</div>
+            <div className="sheet-field">
+              {sheetSlots.length > 0
+                ? sheetSlots
+                    .slice(0, 2)
+                    .map((s) => `${s.start_at.slice(5, 16).replace('T', ' ')}–${s.end_at.slice(11, 16)}`)
+                    .join(' · ')
+                : '达人暂未排档期'}
+              {sheetTalent.accepts_home ? ' · 可上门' : ''}
+            </div>
+            <div className="sheet-label">期望上门时间</div>
+            <input className="sheet-field" value={expect} onChange={(ev) => setExpect(ev.target.value)} />
+            <button
+              type="button"
+              className="sheet-confirm"
+              onClick={async () => {
+                const free = sheetSlots.find((s) => s.state === 'free');
+                if (free) await book(sheetTalent.id, free.id);
+                setSheetTalent(null);
+              }}
+            >
+              确认预约（¥{(sheetTalent.price_fen / 100).toFixed(1)}）
+            </button>
+          </div>
+        </div>
       )}
 
       <button type="button" className="fab" onClick={() => nav('/s/community/items/new')}>
