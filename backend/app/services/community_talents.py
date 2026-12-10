@@ -183,6 +183,21 @@ def book(db: Session, me: Resident, talent_id: int, slot_id: int, *, note: str =
     return order
 
 
+def cancel(db: Session, me: Resident, order_id: int) -> CommunityTalentOrder:
+    """买家取消预约：档期放回可约，达人不用再处理。"""
+    order = db.get(CommunityTalentOrder, order_id)
+    if order is None or order.resident_id != me.id:
+        raise HTTPException(404, "这条预约不存在")
+    if order.status not in ("requested", "accepted"):
+        raise HTTPException(409, "这条预约已经不能取消了")
+    order.status = "cancelled"
+    slot = db.get(CommunityTalentSlot, order.slot_id)
+    if slot is not None and slot.state in ("held", "booked"):
+        slot.state = "free"
+    db.commit()
+    return order
+
+
 def accept(db: Session, me: Resident, order_id: int) -> CommunityTalentOrder:
     order = db.get(CommunityTalentOrder, order_id)
     if order is None:

@@ -67,8 +67,8 @@ export const requestItem = (id: number, note = '') =>
 export const listTalents = (skill = '') => api<Talent[]>(`${C}/talents${skill ? `?skill=${skill}` : ''}`);
 export const applyTalent = (json: unknown) => api<Talent>(`${C}/talents/apply`, { method: 'POST', json });
 export const slotsOf = (id: number) => api<Slot[]>(`${C}/talents/${id}/slots`);
-export const bookTalent = (id: number, slotId: number) =>
-  api(`${C}/talents/${id}/book`, { method: 'POST', json: { slot_id: slotId } });
+export const bookTalent = (id: number, slotId: number, note = '') =>
+  api(`${C}/talents/${id}/book`, { method: 'POST', json: { slot_id: slotId, note } });
 
 /** 活动（D-250）：后台发的 notice，居民侧 */
 export interface Activity {
@@ -129,6 +129,7 @@ export interface TalentOrder {
   status: string;
   slot_start: string | null;
   slot_end: string | null;
+  note?: string;
 }
 
 export const talentOrders = () => api<{ as_buyer: TalentOrder[]; as_talent: TalentOrder[] }>(`${C}/talents/my`);
@@ -136,6 +137,7 @@ export const acceptTalentOrder = (id: number) => api(`${C}/talents/orders/${id}/
 export const declineTalentOrder = (id: number) =>
   api(`${C}/talents/orders/${id}/decline`, { method: 'POST', json: {} });
 export const finishTalentOrder = (id: number) => api(`${C}/talents/orders/${id}/done`, { method: 'POST', json: {} });
+export const cancelTalentOrder = (id: number) => api(`${C}/talents/orders/${id}/cancel`, { method: 'POST', json: {} });
 
 export interface MyItems {
   mine: { id: number; title: string; status: string; price_fen: number }[];

@@ -195,3 +195,26 @@ def test_owner_can_manage_slots(neighbors):
     slots = c.get(f"/api/community/talents/{tid}/slots", headers=auth(owner)).json()
     spare = [s for s in slots if s["state"] == "free"][0]["id"]
     assert c.delete(f"/api/community/talents/me/slots/{spare}", headers=auth(owner)).status_code == 200
+
+
+def test_buyer_cancel_frees_slot(neighbors):
+    """买家取消预约后档期回到可约，达人不用处理。"""
+    owner, a, _ = neighbors
+    tid = make_talent(owner)
+    start = utcnow() + timedelta(days=6)
+    c.post(
+        "/api/community/talents/me/slots",
+        headers=auth(owner),
+        json={"slots": [{"start_at": start.isoformat(), "end_at": (start + timedelta(hours=2)).isoformat()}]},
+    )
+    slots = c.get(f"/api/community/talents/{tid}/slots", headers=auth(a)).json()
+    slot_id = [s for s in slots if s["state"] == "free"][0]["id"]
+    order = c.post(
+        f"/api/community/talents/{tid}/book", headers=auth(a), json={"slot_id": slot_id, "note": "周六上午"}
+    ).json()
+
+    assert c.post(f"/api/community/talents/orders/{order['id']}/cancel", headers=auth(a)).status_code == 200
+    after = c.get(f"/api/community/talents/{tid}/slots", headers=auth(a)).json()
+    assert [s for s in after if s["id"] == slot_id][0]["state"] == "free"
+    # 达人再处理会被拒
+    assert c.post(f"/api/community/talents/orders/{order['id']}/accept", headers=auth(owner)).status_code == 409
