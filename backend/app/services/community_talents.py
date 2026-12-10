@@ -176,8 +176,16 @@ def book(db: Session, me: Resident, talent_id: int, slot_id: int, *, note: str =
     db.commit()
     try:
         who = db.get(Resident, talent.resident_id)
+        slot = db.get(CommunityTalentSlot, slot_id)
+        when = slot.start_at.strftime("%m-%d %H:%M") if slot and slot.start_at else "待定"
         if who is not None:
-            notify.send(db, biz="community", title="有邻居约你", body="有人约了你的服务时段，去看看吧", resident=who)
+            notify.send(
+                db,
+                biz="community",
+                title="有邻居约你",
+                body=f"{when} 上门｜{note[:60] or '邻居没写备注'}，去「我的约」接单",
+                resident=who,
+            )
     except Exception:  # noqa: BLE001
         log.warning("预约通知没发出去：order=%s", order.id)
     return order
@@ -198,6 +206,12 @@ def cancel(db: Session, me: Resident, order_id: int) -> CommunityTalentOrder:
     return order
 
 
+def _notify_buyer(db: Session, order: CommunityTalentOrder, title: str, body: str) -> None:
+    buyer = db.get(Resident, order.resident_id)
+    if buyer is not None:
+        notify.send(db, biz="community", title=title, body=body, resident=buyer)
+
+
 def accept(db: Session, me: Resident, order_id: int) -> CommunityTalentOrder:
     order = db.get(CommunityTalentOrder, order_id)
     if order is None:
@@ -215,6 +229,8 @@ def accept(db: Session, me: Resident, order_id: int) -> CommunityTalentOrder:
     db.execute(update(CommunityTalentSlot).where(CommunityTalentSlot.id == order.slot_id).values(state="booked"))
     db.commit()
     db.refresh(order)
+    _notify_buyer(db, order, "达人已接单", "约好的时间会上门，记得留人在家")
+    db.commit()
     return order
 
 
@@ -229,6 +245,8 @@ def decline(db: Session, me: Resident, order_id: int) -> CommunityTalentOrder:
     db.execute(
         update(CommunityTalentSlot).where(CommunityTalentSlot.id == order.slot_id).values(state="free", held_at=None)
     )
+    db.commit()
+    _notify_buyer(db, order, "达人拒绝了这个时间", "换一个档期再约一次吧")
     db.commit()
     return order
 
@@ -253,6 +271,8 @@ def finish(db: Session, me: Resident, order_id: int) -> CommunityTalentOrder:
     db.execute(update(CommunityTalentSlot).where(CommunityTalentSlot.id == order.slot_id).values(state="booked"))
     db.commit()
     db.refresh(order)
+    _notify_buyer(db, order, "服务已完成", "给达人打个分吧，评价对邻居很有用")
+    db.commit()
     return order
 
 
