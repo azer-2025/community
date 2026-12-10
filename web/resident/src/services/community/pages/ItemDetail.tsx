@@ -1,4 +1,6 @@
-import { useCallback } from 'react';
+// biome-ignore-all lint/a11y/noStaticElementInteractions: 整块卡片/筛选条承载点击，与 sq.html 原型一致
+// biome-ignore-all lint/a11y/useKeyWithClickEvents: 同上；触屏场景无键盘导航
+import { useCallback, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useLoad } from '../../../components/useLoad';
 import { type Item, listItems, requestItem } from '../v5api';
@@ -12,6 +14,10 @@ export default function ItemDetail() {
   const load = useCallback(() => listItems(), []);
   const [items, , error] = useLoad<Item[]>(load);
   const item = (items || []).find((i) => String(i.id) === String(id));
+  const [buying, setBuying] = useState(false);
+  const [take, setTake] = useState('当面自提');
+  const [note, setNote] = useState('');
+  const [done, setDone] = useState(false);
 
   if (error)
     return (
@@ -150,6 +156,52 @@ export default function ItemDetail() {
         </div>
       </div>
 
+      {buying && (
+        <div className="sheet-mask" onClick={() => setBuying(false)}>
+          <div className="sheet-card" onClick={(ev) => ev.stopPropagation()} style={{ position: 'relative' }}>
+            <button type="button" className="sheet-close" onClick={() => setBuying(false)}>
+              ✕
+            </button>
+            <h3 className="sheet-title">确认购买 · {item.title}</h3>
+            <div className="sheet-label">成交方式</div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              {['当面自提', '楼栋自提', '送货上门'].map((k) => (
+                <button key={k} type="button" className={take === k ? 'chip on' : 'chip'} onClick={() => setTake(k)}>
+                  {k}
+                </button>
+              ))}
+            </div>
+            <div className="sheet-label">给卖家留言</div>
+            <input
+              className="sheet-field"
+              value={note}
+              onChange={(ev) => setNote(ev.target.value)}
+              placeholder="比如：今晚 7 点后可以在 3 号楼门口"
+            />
+            <div className="sheet-label">合计</div>
+            <div className="sheet-field" style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span>{take}</span>
+              <b style={{ color: '#ff6a00' }}>¥{((item.price_fen || 0) / 100).toFixed(0)}</b>
+            </div>
+            <button
+              type="button"
+              className="sheet-confirm"
+              onClick={async () => {
+                try {
+                  await requestItem(item.id, `${take}｜${note}`);
+                  setDone(true);
+                  setBuying(false);
+                } catch {
+                  setBuying(false);
+                }
+              }}
+            >
+              确认下单
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="detail-bar">
         <button type="button" className="bar-icon" onClick={() => nav('/s/community')}>
           🏠<span>社区</span>
@@ -163,20 +215,9 @@ export default function ItemDetail() {
         <button type="button" className="bar-main" onClick={() => nav(`/s/community/items/${item.id}/chat`)}>
           分享物品
         </button>
-        <button
-          type="button"
-          className="bar-danger"
-          onClick={async () => {
-            try {
-              await requestItem(item.id);
-              nav('/s/community');
-            } catch {
-              nav('/s/community');
-            }
-          }}
-        >
-          我想要
-          <small>先沟通再成交</small>
+        <button type="button" className="bar-danger" onClick={() => setBuying(true)}>
+          {done ? '已下单' : '立即购买'}
+          <small>{done ? '等卖家确认' : '当面验货 · 先到先得'}</small>
         </button>
       </div>
     </div>
