@@ -5,7 +5,9 @@ import { useNavigate } from 'react-router-dom';
 import { useLoad } from '../../../components/useLoad';
 import {
   type Activity,
+  applyTalent,
   bookTalent,
+  createItem,
   type Item,
   listActivities,
   listItems,
@@ -60,6 +62,14 @@ export default function CommunityHome() {
     { id: number; start_at: string; end_at: string; state: string; state_name: string }[]
   >([]);
   const [expect, setExpect] = useState('本周六上午');
+  const [publish, setPublish] = useState(false);
+  const [pTitle, setPTitle] = useState('');
+  const [pDesc, setPDesc] = useState('');
+  const [pPrice, setPPrice] = useState('');
+  const [become, setBecome] = useState(false);
+  const [bSkill, setBSkill] = useState('repair');
+  const [bIntro, setBIntro] = useState('');
+  const [bPrice, setBPrice] = useState('');
 
   const [items, , itemErr] = useLoad<Item[]>(useCallback(() => listItems(), []));
   const [events, , eventErr] = useLoad<Activity[]>(useCallback(() => listActivities(), []));
@@ -289,7 +299,7 @@ export default function CommunityHome() {
                   <h3>✦ AI 帮你一键发布闲置</h3>
                   <p>说一句话，自动填好标题、价格</p>
                 </div>
-                <button type="button" className="hero-btn" onClick={() => nav('/s/community/ai-draft')}>
+                <button type="button" className="hero-btn" onClick={() => setPublish(true)}>
                   立即发布
                 </button>
               </div>
@@ -510,6 +520,119 @@ export default function CommunityHome() {
         </>
       )}
 
+      {publish && (
+        <div className="sheet-mask" onClick={() => setPublish(false)}>
+          <div className="sheet-card" onClick={(ev) => ev.stopPropagation()} style={{ position: 'relative' }}>
+            <button type="button" className="sheet-close" onClick={() => setPublish(false)}>
+              ✕
+            </button>
+            <h3 className="sheet-title">✦ 发布闲置</h3>
+            <div className="sheet-label">标题</div>
+            <input
+              className="sheet-field"
+              value={pTitle}
+              onChange={(ev) => setPTitle(ev.target.value)}
+              placeholder="比如：九成新电钻 50 元"
+            />
+            <div className="sheet-label">描述</div>
+            <input
+              className="sheet-field"
+              value={pDesc}
+              onChange={(ev) => setPDesc(ev.target.value)}
+              placeholder="成色、配件、自提方式"
+            />
+            <div className="sheet-label">价格（元，0 = 免费送）</div>
+            <input
+              className="sheet-field"
+              value={pPrice}
+              onChange={(ev) => setPPrice(ev.target.value)}
+              placeholder="50"
+              inputMode="numeric"
+            />
+            <button
+              type="button"
+              className="sheet-confirm"
+              onClick={async () => {
+                if (!pTitle.trim()) return setMsg('先写个标题');
+                try {
+                  await createItem({
+                    title: pTitle.trim(),
+                    description: pDesc.trim(),
+                    category: 'other',
+                    price_fen: Math.round(Number(pPrice || 0) * 100),
+                    photos: [],
+                  });
+                  setPublish(false);
+                  setPTitle('');
+                  setPDesc('');
+                  setPPrice('');
+                  setMsg('已发布，邻居能看到啦');
+                  setIdleFilter('all');
+                } catch (e) {
+                  setMsg(e instanceof Error ? e.message : String(e));
+                }
+              }}
+            >
+              立即发布
+            </button>
+          </div>
+        </div>
+      )}
+
+      {become && (
+        <div className="sheet-mask" onClick={() => setBecome(false)}>
+          <div className="sheet-card" onClick={(ev) => ev.stopPropagation()} style={{ position: 'relative' }}>
+            <button type="button" className="sheet-close" onClick={() => setBecome(false)}>
+              ✕
+            </button>
+            <h3 className="sheet-title">🛠️ 申请成为社区达人</h3>
+            <div className="sheet-label">技能类目</div>
+            <select className="sheet-field" value={bSkill} onChange={(ev) => setBSkill(ev.target.value)}>
+              <option value="repair">水电维修</option>
+              <option value="cleaning">保洁收纳</option>
+              <option value="haircare">理发</option>
+              <option value="teaching">家教辅导</option>
+            </select>
+            <div className="sheet-label">介绍</div>
+            <input
+              className="sheet-field"
+              value={bIntro}
+              onChange={(ev) => setBIntro(ev.target.value)}
+              placeholder="做这行多久、服务范围"
+            />
+            <div className="sheet-label">参考价（元 / 次）</div>
+            <input
+              className="sheet-field"
+              value={bPrice}
+              onChange={(ev) => setBPrice(ev.target.value)}
+              placeholder="50"
+              inputMode="numeric"
+            />
+            <button
+              type="button"
+              className="sheet-confirm"
+              onClick={async () => {
+                try {
+                  await applyTalent({
+                    skills: [bSkill as 'repair'],
+                    intro: bIntro.trim(),
+                    price_fen: Math.round(Number(bPrice || 0) * 100),
+                    price_unit: '次',
+                    accepts_home: true,
+                  });
+                  setBecome(false);
+                  setMsg('已提交申请，物业审核通过后就能接单');
+                } catch (e) {
+                  setMsg(e instanceof Error ? e.message : String(e));
+                }
+              }}
+            >
+              提交申请
+            </button>
+          </div>
+        </div>
+      )}
+
       {sheetTalent && (
         <div className="sheet-mask" onClick={() => setSheetTalent(null)}>
           <div className="sheet-card" onClick={(ev) => ev.stopPropagation()} style={{ position: 'relative' }}>
@@ -549,7 +672,15 @@ export default function CommunityHome() {
         </div>
       )}
 
-      <button type="button" className="fab" onClick={() => nav('/s/community/items/new')}>
+      <button
+        type="button"
+        className="fab"
+        onClick={() => {
+          if (tab === 'idle') setPublish(true);
+          else if (tab === 'talent') setBecome(true);
+          else setMsg('社区活动由社区/物业统一发布，点活动可报名');
+        }}
+      >
         ＋ 发帖
       </button>
     </div>
