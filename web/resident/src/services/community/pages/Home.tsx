@@ -315,6 +315,9 @@ export default function CommunityHome() {
                   </div>
                 ))}
               </div>
+              <div className="reco" onClick={() => nav('/s/community/item-orders')} style={{ cursor: 'pointer' }}>
+                🧾 我的交易 · 我卖出的 / 我买到的 ›
+              </div>
               {itemErr && <div className="empty">没取到：{itemErr}</div>}
               {!items && !itemErr && <div className="empty">正在加载…</div>}
               {idleList.length === 0 && items && <div className="empty">这里还空着，点右下角发一件</div>}

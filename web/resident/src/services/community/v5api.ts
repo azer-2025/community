@@ -147,6 +147,11 @@ export interface MyItems {
 
 export const myItems = () => api<MyItems>(`${C}/items/mine`);
 
+export const agreeItemOrder = (id: number) => api(`${C}/items/orders/${id}/agree`, { method: 'POST', json: {} });
+export const rejectItemOrder = (id: number) => api(`${C}/items/orders/${id}/reject`, { method: 'POST', json: {} });
+export const completeItemOrder = (id: number) => api(`${C}/items/orders/${id}/complete`, { method: 'POST', json: {} });
+export const cancelItemOrder = (id: number) => api(`${C}/items/orders/${id}/cancel`, { method: 'POST', json: {} });
+
 export const submitReview = (targetType: string, targetId: number, rating: number, text: string) =>
   api('/api/community/reviews', {
     method: 'POST',
