@@ -314,7 +314,7 @@ export default function CommunityHome() {
               {!items && !itemErr && <div className="empty">正在加载…</div>}
               {idleList.length === 0 && items && <div className="empty">这里还空着，点右下角发一件</div>}
               {idleList.map((i) => (
-                <div className="card card-goods" key={i.id} onClick={() => nav(`/s/community/items/${i.id}/chat`)}>
+                <div className="card card-goods" key={i.id} onClick={() => nav(`/s/community/items/${i.id}`)}>
                   <div className="thumb">
                     <span className="badge-corner">闲置</span>
                     {i.photos?.[0] ? (
