@@ -15,6 +15,7 @@ import CommunityHome from './pages/Home';
 import ItemChat from './pages/ItemChat';
 import ItemDetail from './pages/ItemDetail';
 import ItemNew from './pages/ItemNew';
+import ItemOrders from './pages/ItemOrders';
 import Me from './pages/Me';
 import Messages from './pages/Messages';
 import MyCommunity from './pages/MyCommunity';
@@ -58,6 +59,7 @@ export default function CommunityRoutes() {
         <Route path="items/new" element={<ItemNew />} />
         <Route path="items/:id/chat" element={<ItemChat />} />
         <Route path="items/:id" element={<ItemDetail />} />
+        <Route path="item-orders" element={<ItemOrders />} />
         <Route path="talents" element={<Navigate to="/s/community" replace />} />
         <Route path="talents/apply" element={<TalentApply />} />
         <Route path="talents/orders" element={<TalentOrders />} />
