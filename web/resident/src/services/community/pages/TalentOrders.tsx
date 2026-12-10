@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { useLoad } from '../../../components/useLoad';
 import {
   acceptTalentOrder,
+  cancelTalentOrder,
   declineTalentOrder,
   finishTalentOrder,
   myTalent,
@@ -131,6 +132,7 @@ export default function TalentOrders() {
             <div className="body">
               <div className="title">上门服务</div>
               <div className="desc">🕒 {when(o.slot_start, o.slot_end)}</div>
+              {o.note && <div className="desc">📝 {o.note}</div>}
               <div className="tags">
                 <span className={o.status === 'requested' ? 'tag t-mint' : 'tag'}>{LABEL[o.status] || o.status}</span>
               </div>
@@ -169,6 +171,24 @@ export default function TalentOrders() {
                       onClick={() => act(o.id, () => finishTalentOrder(o.id), '已完成')}
                     >
                       完成
+                    </button>
+                  )}
+                  {tab === 'mine' && (o.status === 'requested' || o.status === 'accepted') && (
+                    <button
+                      type="button"
+                      className="chip"
+                      onClick={() => act(o.id, () => cancelTalentOrder(o.id), '已取消预约')}
+                    >
+                      取消预约
+                    </button>
+                  )}
+                  {tab === 'mine' && o.status === 'done' && (
+                    <button
+                      type="button"
+                      className="chip on"
+                      onClick={() => nav('/s/community/review?type=talent&id=' + o.id)}
+                    >
+                      评价
                     </button>
                   )}
                 </div>

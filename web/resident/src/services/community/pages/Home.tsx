@@ -62,6 +62,7 @@ export default function CommunityHome() {
     { id: number; start_at: string; end_at: string; state: string; state_name: string }[]
   >([]);
   const [expect, setExpect] = useState('本周六上午');
+  const [pickSlot, setPickSlot] = useState(0);
   const [publish, setPublish] = useState(false);
   const [pTitle, setPTitle] = useState('');
   const [pDesc, setPDesc] = useState('');
@@ -136,8 +137,12 @@ export default function CommunityHome() {
 
   async function openBooking(t: Talent) {
     setSheetTalent(t);
+    setPickSlot(0);
     try {
-      setSheetSlots(await slotsOf(t.id));
+      const rows = await slotsOf(t.id);
+      setSheetSlots(rows);
+      const free = rows.find((s) => s.state === 'free');
+      if (free) setPickSlot(free.id);
     } catch {
       setSheetSlots([]);
     }
@@ -146,7 +151,7 @@ export default function CommunityHome() {
   async function book(talentId: number, slotId: number) {
     setMsg('');
     try {
-      await bookTalent(talentId, slotId);
+      await bookTalent(talentId, slotId, `期望上门：${expect}`);
       setMsg('已约上，等达人确认');
     } catch (e) {
       setMsg(e instanceof Error ? e.message : String(e));
@@ -645,15 +650,25 @@ export default function CommunityHome() {
               【{sheetTalent.skill_names[0] || '上门服务'}】{sheetTalent.intro || '按约定内容服务'} · ¥
               {(sheetTalent.price_fen / 100).toFixed(1)}（{sheetTalent.price_unit}）
             </div>
-            <div className="sheet-label">达人可约时段与认证</div>
-            <div className="sheet-field">
-              {sheetSlots.length > 0
-                ? sheetSlots
-                    .slice(0, 2)
-                    .map((s) => `${s.start_at.slice(5, 16).replace('T', ' ')}–${s.end_at.slice(11, 16)}`)
-                    .join(' · ')
-                : '达人暂未排档期'}
-              {sheetTalent.accepts_home ? ' · 可上门' : ''}
+            <div className="sheet-label">选择档期{sheetTalent.accepts_home ? '（可上门）' : ''}</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {sheetSlots.length === 0 && <span className="sheet-field">达人暂未排档期</span>}
+              {sheetSlots.map((s) => {
+                const label = `${s.start_at.slice(5, 16).replace('T', ' ')}–${s.end_at.slice(11, 16)}`;
+                const free = s.state === 'free';
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={pickSlot === s.id && free ? 'chip on' : 'chip'}
+                    disabled={!free}
+                    onClick={() => setPickSlot(s.id)}
+                  >
+                    {label}
+                    {!free ? `（${s.state_name}）` : ''}
+                  </button>
+                );
+              })}
             </div>
             <div className="sheet-label">期望上门时间</div>
             <input className="sheet-field" value={expect} onChange={(ev) => setExpect(ev.target.value)} />
@@ -661,8 +676,9 @@ export default function CommunityHome() {
               type="button"
               className="sheet-confirm"
               onClick={async () => {
-                const free = sheetSlots.find((s) => s.state === 'free');
-                if (free) await book(sheetTalent.id, free.id);
+                const slot = sheetSlots.find((s) => s.id === pickSlot && s.state === 'free');
+                if (!slot) return setMsg('先选一个可约时段');
+                await book(sheetTalent.id, slot.id);
                 setSheetTalent(null);
               }}
             >

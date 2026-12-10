@@ -152,6 +152,12 @@ def book(talent_id: int, body: BookIn, me: Resident = Depends(current_resident),
     return order_out(svc.book(db, me, talent_id, body.slot_id, note=body.note))
 
 
+@router.post("/orders/{order_id}/cancel")
+def cancel_order(order_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """买家取消预约（档期放回可约）。"""
+    return order_out(svc.cancel(db, me, order_id))
+
+
 @router.post("/orders/{order_id}/accept")
 def accept(order_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     return order_out(svc.accept(db, me, order_id))
