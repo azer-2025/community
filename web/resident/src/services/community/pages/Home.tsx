@@ -62,6 +62,7 @@ export default function CommunityHome() {
     { id: number; start_at: string; end_at: string; state: string; state_name: string }[]
   >([]);
   const [expect, setExpect] = useState('本周六上午');
+  const [addr, setAddr] = useState('');
   const [pickSlot, setPickSlot] = useState(0);
   const [publish, setPublish] = useState(false);
   const [pTitle, setPTitle] = useState('');
@@ -151,7 +152,8 @@ export default function CommunityHome() {
   async function book(talentId: number, slotId: number) {
     setMsg('');
     try {
-      await bookTalent(talentId, slotId, `期望上门：${expect}`);
+      const note = [`地址：${addr || '本小区（面谈）'}`, `期望：${expect}`, '需求：按所选服务上门'].join('；');
+      await bookTalent(talentId, slotId, note);
       setMsg('已约上，等达人确认');
     } catch (e) {
       setMsg(e instanceof Error ? e.message : String(e));
@@ -673,6 +675,13 @@ export default function CommunityHome() {
                 );
               })}
             </div>
+            <div className="sheet-label">服务地址（楼栋/单元，不用写门牌）</div>
+            <input
+              className="sheet-field"
+              value={addr}
+              onChange={(ev) => setAddr(ev.target.value)}
+              placeholder="比如：3 号楼 2 单元，可在楼下接"
+            />
             <div className="sheet-label">期望上门时间</div>
             <input className="sheet-field" value={expect} onChange={(ev) => setExpect(ev.target.value)} />
             <button
