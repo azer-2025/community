@@ -3266,3 +3266,157 @@
   font-weight: 700;
   font-size: 16px;
 }
+
+/* 暖色主题（D-280）：浅橙 → 白渐变底，橙白为主，低饱和暖色点缀；底栏不在此文件里，未改 */
+.sqx {
+  --warm-bg-top: #fff4ea;
+  --warm-bg-mid: #fffaf5;
+  --warm-ink: #2f241d;
+  --warm-ink-2: #7a6a5e;
+  --warm-ink-3: #b3a196;
+  --warm-line: #f3e7dd;
+  --warm-card: #fffdfb;
+  --primary: #f0854b;
+  --primary-2: #f7a978;
+  background: linear-gradient(180deg, var(--warm-bg-top) 0%, var(--warm-bg-mid) 38%, #ffffff 100%);
+  background-attachment: local;
+  color: var(--warm-ink);
+}
+.sqx.detail {
+  background: linear-gradient(180deg, var(--warm-bg-top) 0%, var(--warm-bg-mid) 42%, #ffffff 100%);
+}
+
+/* 卡片：奶白 + 暖阴影 */
+.sqx .card,
+.sqx .card-block,
+.sqx .seller,
+.sqx .seller-stats,
+.sqx .qa-row,
+.sqx .post-card,
+.sqx .sheet-card,
+.sqx .mod-card,
+.sqx .hero,
+.sqx .banner,
+.sqx .notice-strip {
+  background: var(--warm-card);
+  border-color: var(--warm-line);
+  box-shadow: 0 6px 18px rgba(190, 120, 70, 0.08);
+}
+.sqx .mod-card.active {
+  border-color: #ffd9bd;
+  background: linear-gradient(180deg, #fffdfb 55%, #fff2e6 100%);
+}
+
+/* 文案层级 */
+.sqx .title,
+.sqx .item-title,
+.sqx .post-title,
+.sqx .event-hero h2 {
+  color: var(--warm-ink);
+}
+.sqx .desc,
+.sqx .item-desc,
+.sqx .poster,
+.sqx .qa-row p,
+.sqx .rule p {
+  color: var(--warm-ink-2);
+}
+.sqx .m-sub,
+.sqx .detail-sub,
+.sqx .news,
+.sqx .b-sub {
+  color: var(--warm-ink-3);
+}
+
+/* 选中 chip：暖橙，不用纯黑 */
+.sqx .chip.on,
+.sqx .detail-tabs span.on,
+.sqx .buy-tabs div.on {
+  background: linear-gradient(135deg, #f58a4e, #f6a26a);
+  color: #fff;
+  border-color: transparent;
+}
+.sqx .chip {
+  background: #fffaf5;
+  border: 1px solid var(--warm-line);
+  color: var(--warm-ink-2);
+}
+.sqx .detail-tabs span.on,
+.sqx .buy-tabs div.on {
+  background: #fff7ef;
+  color: #d1691f;
+  border-bottom-color: #f0854b;
+}
+
+/* 标签：暖色系 */
+.sqx .tag {
+  background: #fdeee2;
+  color: #b4642a;
+}
+.sqx .tag.t-mint,
+.sqx .tag.mint {
+  background: #eef6ec;
+  color: #5c7a4a;
+}
+.sqx .tag.peach {
+  background: #ffe9d8;
+  color: #c2661f;
+}
+.sqx .tag.lilac {
+  background: #f3eeec;
+  color: #8a7166;
+}
+
+/* 价格 / 主按钮 */
+.sqx .price,
+.sqx .post-input.price,
+.sqx .block-head .heat {
+  color: #e8722e;
+}
+.sqx .fab,
+.sqx .hero-btn,
+.sqx .ai-chip,
+.sqx .sheet-confirm,
+.sqx .bar-main.wide,
+.sqx .post-publish {
+  background: linear-gradient(135deg, #f0854b, #f6a26a);
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(240, 133, 75, 0.28);
+}
+.sqx .post-publish {
+  background: linear-gradient(135deg, #ffc46b, #ffd591);
+  color: #7a4a12;
+  box-shadow: 0 8px 16px rgba(255, 196, 107, 0.3);
+}
+
+/* 头部、通知条、搜索 */
+.sqx .top-header,
+.sqx .detail-top,
+.sqx .post-head {
+  background: transparent;
+}
+.sqx .search-bar {
+  background: #fffaf5;
+  border: 1px solid var(--warm-line);
+  box-shadow: 0 6px 16px rgba(190, 120, 70, 0.08);
+}
+.sqx .notice-strip {
+  background: linear-gradient(90deg, #fff1e4, #fff8f2);
+  border: 1px solid #ffe3cb;
+}
+.sqx .seller-avatar,
+.sqx .bar-danger {
+  background: #fff3e8;
+}
+.sqx .seller-avatar {
+  background: linear-gradient(135deg, #f0854b, #f7a978);
+  color: #fff;
+}
+.sqx .bar-icon,
+.sqx .circle-icon-btn {
+  color: var(--warm-ink-2);
+}
+.sqx .empty {
+  background: var(--warm-card);
+  color: var(--warm-ink-3);
+}
