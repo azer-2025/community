@@ -3158,16 +3158,15 @@
 
 /* 滚动修正（D-278）：社区页自己滚，内容多了能往下滑 */
 .sqx {
-  flex: 1 1 auto;
-  min-height: 0;
-  height: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
 .sqx.detail {
-  height: 100%;
-  min-height: 0;
+  height: 100dvh;
+  max-height: 100dvh;
 }
 /* 弹层内容多时内部滚动，保证「提交 / 确认」按钮够得到 */
 .sheet-card {
@@ -3442,4 +3441,38 @@
 /* 弹层要盖住原生底栏（D-281） */
 .sheet-mask {
   z-index: 900;
+}
+
+/* 发帖按钮：橙色胶囊（D-283，照截图） */
+.sqx .fab {
+  position: fixed;
+  right: 16px;
+  bottom: 96px;
+  height: 46px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: #f0854b;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: 0 8px 18px rgba(240, 133, 75, 0.3);
+  z-index: 30;
+}
+
+/* 发帖按钮：橙色胶囊（D-283，照截图） */
+.sqx .fab {
+  position: fixed;
+  right: 16px;
+  bottom: 96px;
+  height: 46px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: #f0854b;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: 0 8px 18px rgba(240, 133, 75, 0.3);
+  z-index: 30;
 }
