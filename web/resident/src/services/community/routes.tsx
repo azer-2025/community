@@ -27,6 +27,7 @@ import TalentApply from './pages/TalentApply';
 import TalentOrders from './pages/TalentOrders';
 
 const TalentChat = lazy(() => import('./pages/TalentChat'));
+const TalentBooking = lazy(() => import('./pages/TalentBooking'));
 
 import TalentSlots from './pages/TalentSlots';
 import Thread from './pages/Thread';
@@ -68,6 +69,7 @@ export default function CommunityRoutes() {
         <Route path="talents/apply" element={<TalentApply />} />
         <Route path="talents/orders" element={<TalentOrders />} />
         <Route path="talents/orders/:id/chat" element={<TalentChat />} />
+        <Route path="talents/bookings/:id" element={<TalentBooking />} />
         <Route path="talents/slots" element={<TalentSlots />} />
         <Route path="post/:id" element={<Post />} />
         <Route path="new" element={<Compose />} />

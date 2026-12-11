@@ -4228,3 +4228,11 @@ body:has(.dm-cm) .dm-tabs .dm-tab-pill {
 .toast.fail {
   background: rgba(190, 42, 42, 0.94);
 }
+
+/* 达人卡片：已预约态（D-294） */
+.sqx .heart.booked {
+  background: #e8f2ff;
+  color: #1677ff;
+  border: 1px solid #cfe3ff;
+  font-weight: 700;
+}
