@@ -550,6 +550,7 @@ export default function CommunityHome() {
               ✕
             </button>
             <h3 className="sheet-title">🙋 申请成为邻居达人</h3>
+            <div className="sheet-body">
 
             <div className="sheet-label">服务名称与楼栋</div>
             <input
@@ -602,6 +603,7 @@ export default function CommunityHome() {
               inputMode="numeric"
             />
 
+            </div>
             <button
               type="button"
               className="sheet-confirm"
@@ -623,7 +625,7 @@ export default function CommunityHome() {
                 }
               }}
             >
-              提交入驻
+              提交入驻申请
             </button>
           </div>
         </div>
