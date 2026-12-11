@@ -106,6 +106,24 @@ def list_active(db: Session, *, skill: str = "") -> list[CommunityTalent]:
     return list(db.scalars(stmt.order_by(CommunityTalent.service_count.desc())))
 
 
+def my_talent(db: Session, me: Resident) -> CommunityTalent | None:
+    return db.scalar(select(CommunityTalent).where(CommunityTalent.resident_id == me.id))
+
+
+def remove_slot(db: Session, me: Resident, slot_id: int) -> None:
+    """删掉一个还没被约的档期（已被约的不能删，得先拒绝）。"""
+    talent = my_talent(db, me)
+    if talent is None:
+        raise HTTPException(404, "还没申请成为达人")
+    slot = db.get(CommunityTalentSlot, slot_id)
+    if slot is None or slot.talent_id != talent.id:
+        raise HTTPException(404, "这个时段不存在")
+    if slot.state != "free":
+        raise HTTPException(409, "这个时段已经被约了，先把预约拒掉")
+    db.delete(slot)
+    db.commit()
+
+
 def add_slots(db: Session, me: Resident, slots: list[tuple[datetime, datetime]]) -> int:
     talent = db.scalar(select(CommunityTalent).where(CommunityTalent.resident_id == me.id))
     if talent is None:
@@ -158,11 +176,40 @@ def book(db: Session, me: Resident, talent_id: int, slot_id: int, *, note: str =
     db.commit()
     try:
         who = db.get(Resident, talent.resident_id)
+        slot = db.get(CommunityTalentSlot, slot_id)
+        when = slot.start_at.strftime("%m-%d %H:%M") if slot and slot.start_at else "待定"
         if who is not None:
-            notify.send(db, biz="community", title="有邻居约你", body="有人约了你的服务时段，去看看吧", resident=who)
+            notify.send(
+                db,
+                biz="community",
+                title="有邻居约你",
+                body=f"{when} 上门｜{note[:60] or '邻居没写备注'}，去「我的约」接单",
+                resident=who,
+            )
     except Exception:  # noqa: BLE001
         log.warning("预约通知没发出去：order=%s", order.id)
     return order
+
+
+def cancel(db: Session, me: Resident, order_id: int) -> CommunityTalentOrder:
+    """买家取消预约：档期放回可约，达人不用再处理。"""
+    order = db.get(CommunityTalentOrder, order_id)
+    if order is None or order.resident_id != me.id:
+        raise HTTPException(404, "这条预约不存在")
+    if order.status not in ("requested", "accepted"):
+        raise HTTPException(409, "这条预约已经不能取消了")
+    order.status = "cancelled"
+    slot = db.get(CommunityTalentSlot, order.slot_id)
+    if slot is not None and slot.state in ("held", "booked"):
+        slot.state = "free"
+    db.commit()
+    return order
+
+
+def _notify_buyer(db: Session, order: CommunityTalentOrder, title: str, body: str) -> None:
+    buyer = db.get(Resident, order.resident_id)
+    if buyer is not None:
+        notify.send(db, biz="community", title=title, body=body, resident=buyer)
 
 
 def accept(db: Session, me: Resident, order_id: int) -> CommunityTalentOrder:
@@ -182,6 +229,8 @@ def accept(db: Session, me: Resident, order_id: int) -> CommunityTalentOrder:
     db.execute(update(CommunityTalentSlot).where(CommunityTalentSlot.id == order.slot_id).values(state="booked"))
     db.commit()
     db.refresh(order)
+    _notify_buyer(db, order, "达人已接单", "约好的时间会上门，记得留人在家")
+    db.commit()
     return order
 
 
@@ -196,6 +245,8 @@ def decline(db: Session, me: Resident, order_id: int) -> CommunityTalentOrder:
     db.execute(
         update(CommunityTalentSlot).where(CommunityTalentSlot.id == order.slot_id).values(state="free", held_at=None)
     )
+    db.commit()
+    _notify_buyer(db, order, "达人拒绝了这个时间", "换一个档期再约一次吧")
     db.commit()
     return order
 
@@ -220,6 +271,8 @@ def finish(db: Session, me: Resident, order_id: int) -> CommunityTalentOrder:
     db.execute(update(CommunityTalentSlot).where(CommunityTalentSlot.id == order.slot_id).values(state="booked"))
     db.commit()
     db.refresh(order)
+    _notify_buyer(db, order, "服务已完成", "给达人打个分吧，评价对邻居很有用")
+    db.commit()
     return order
 
 

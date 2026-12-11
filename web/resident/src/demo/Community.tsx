@@ -2,6 +2,7 @@ import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import { Emoji } from '../components';
 import { Hub } from '../services/community/Hub';
+import CommunityHome from '../services/community/pages/Home';
 import '../services/community/community.css';
 import { useHome } from './DemoApp';
 import { useToast } from './ui';
@@ -11,14 +12,9 @@ import { useToast } from './ui';
  * 物业发的通知和活动（后台「通知与活动」，B 的功能）收成帖子栏最上面一条，点开看全部。
  */
 export function Community() {
-  const { home } = useHome();
   return (
-    <div className="dm-page dm-tabpage dm-cm">
-      <Hub
-        tabs={['notes', 'nearby']}
-        banner={home && home.notices.length > 0 ? <Notices notices={home.notices} /> : undefined}
-        bottomGap={84}
-      />
+    <div className="dm-page dm-tabpage dm-cm" style={{ overflowY: 'auto' }}>
+      <CommunityHome />
     </div>
   );
 }

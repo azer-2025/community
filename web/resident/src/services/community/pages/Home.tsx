@@ -1,0 +1,770 @@
+// biome-ignore-all lint/a11y/noStaticElementInteractions: 整块卡片/筛选条承载点击，与 sq.html 原型的交互一致
+// biome-ignore-all lint/a11y/useKeyWithClickEvents: 同上；触屏场景无键盘导航
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useLoad } from '../../../components/useLoad';
+import {
+  type Activity,
+  applyTalent,
+  bookTalent,
+  createItem,
+  type Item,
+  listActivities,
+  listItems,
+  listTalents,
+  type MyItems,
+  myItems,
+  myTalent,
+  requestItem,
+  signupActivity,
+  slotsOf,
+  type Talent,
+} from '../v5api';
+import '../v5.css';
+import '../sq-home.css';
+
+type Tab = 'idle' | 'event' | 'talent';
+
+const IDLE_FILTERS = [
+  ['all', '全部'],
+  ['goods', '闲置好物'],
+  ['house', '房屋出租'],
+  ['mine', '我的发布'],
+] as const;
+
+const EVENT_FILTERS = [
+  ['all', '全部'],
+  ['社区', '社区活动'],
+  ['物业', '物业通知'],
+] as const;
+
+const when = (at: string | null) => {
+  if (!at) return '时间待定';
+  const d = new Date(at);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${p(d.getMonth() + 1)}月${p(d.getDate())}日 ${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+
+/**
+ * 社区首页（D-267）：严格照 社区模块原型/sq.html 的布局、配色与交互。
+ * 三个入口卡片切换页面（闲置出租 / 社区活动 / 邻居达人），底部 tabbar 用 App 原生的。
+ */
+export default function CommunityHome() {
+  const nav = useNavigate();
+  const [tab, setTab] = useState<Tab>('idle');
+  const [idleFilter, setIdleFilter] = useState('all');
+  const [eventFilter, setEventFilter] = useState('all');
+  const [kw, setKw] = useState('');
+  const [msg, setMsg] = useState('');
+  const [slide, setSlide] = useState(0);
+  const [busy, setBusy] = useState(0);
+  const [sheetTalent, setSheetTalent] = useState<Talent | null>(null);
+  const [sheetSlots, setSheetSlots] = useState<
+    { id: number; start_at: string; end_at: string; state: string; state_name: string }[]
+  >([]);
+  const [expect, setExpect] = useState('本周六上午');
+  const [addr, setAddr] = useState('');
+  const [pickSlot, setPickSlot] = useState(0);
+  const [publish, setPublish] = useState(false);
+  const [pTitle, setPTitle] = useState('');
+  const [pDesc, setPDesc] = useState('');
+  const [pPrice, setPPrice] = useState('');
+  const [become, setBecome] = useState(false);
+  const [bSkill, setBSkill] = useState('repair');
+  const [bIntro, setBIntro] = useState('');
+  const [bName, setBName] = useState('');
+  const [bArea, setBArea] = useState('');
+  const [bPrice, setBPrice] = useState('');
+
+  const [items, , itemErr] = useLoad<Item[]>(useCallback(() => listItems(), []));
+  const [events, , eventErr] = useLoad<Activity[]>(useCallback(() => listActivities(), []));
+  const [mine] = useLoad<MyItems>(useCallback(() => myItems(), []));
+  const [talents, , talentErr] = useLoad<Talent[]>(useCallback(() => listTalents(), []));
+  const [me] = useLoad<Talent | null>(useCallback(() => myTalent(), []));
+
+  const idleList = useMemo<Item[]>(() => {
+    if (idleFilter === 'mine') {
+      return (mine?.mine || []).map(
+        (m) =>
+          ({
+            id: m.id,
+            title: m.title,
+            description: '',
+            category_name: '闲置',
+            category: 'other',
+            status: m.status,
+            status_name: m.status,
+            price_fen: m.price_fen,
+            photos: [],
+          }) as unknown as Item,
+      );
+    }
+    return items || [];
+  }, [items, mine, idleFilter]);
+
+  const eventList = useMemo(() => events || [], [events]);
+
+  const searched = useMemo(() => {
+    const k = kw.trim();
+    if (!k) return null;
+    return {
+      items: (items || []).filter((i) => `${i.title}${i.description}`.includes(k)),
+      events: (events || []).filter((e) => e.title.includes(k)),
+      talents: (talents || []).filter((t) => `${t.skill_names.join('')}${t.intro}`.includes(k)),
+    };
+  }, [kw, items, events, talents]);
+
+  async function want(id: number) {
+    setBusy(id);
+    setMsg('');
+    try {
+      await requestItem(id);
+      setMsg('已经告诉卖家了，等对方同意');
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(0);
+    }
+  }
+
+  async function signup(id: number) {
+    setBusy(id);
+    setMsg('');
+    try {
+      await signupActivity(id);
+      setMsg('报名成功');
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(0);
+    }
+  }
+
+  async function openBooking(t: Talent) {
+    setSheetTalent(t);
+    setPickSlot(0);
+    try {
+      const rows = await slotsOf(t.id);
+      setSheetSlots(rows);
+      const free = rows.find((s) => s.state === 'free');
+      if (free) setPickSlot(free.id);
+    } catch {
+      setSheetSlots([]);
+    }
+  }
+
+  async function book(talentId: number, slotId: number) {
+    setMsg('');
+    try {
+      const note = [`地址：${addr || '本小区（面谈）'}`, `期望：${expect}`, '需求：按所选服务上门'].join('；');
+      await bookTalent(talentId, slotId, note);
+      setMsg('已约上，等达人确认');
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  useEffect(() => {
+    if (tab !== 'event') return;
+    const timer = window.setInterval(() => setSlide((i) => (i + 1) % 3), 4000);
+    return () => window.clearInterval(timer);
+  }, [tab]);
+
+  const noticeCount = events?.length || 0;
+
+  return (
+    <div className="sqx">
+      <div className="top-header">
+        <div className="header-title-row">
+          <div className="header-brand">
+            <h2>社区</h2>
+            <span>附近的人和事</span>
+          </div>
+          <div className="header-actions">
+            <button type="button" className="circle-icon-btn" onClick={() => nav('/s/community/mine')}>
+              👤
+            </button>
+          </div>
+        </div>
+        <div className="search-bar">
+          <span>🔍</span>
+          <input
+            placeholder="搜闲置、找活动、找达人..."
+            value={kw}
+            onChange={(e) => setKw(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') setKw(e.currentTarget.value.trim());
+            }}
+          />
+          <span className="ai-chip" onClick={() => setKw(kw.trim())}>
+            AI 搜
+          </span>
+        </div>
+      </div>
+
+      <div className="module-cards">
+        {(
+          [
+            ['idle', '📦', '闲置出租', '好物转让 · 房屋直租'],
+            ['event', '📢', '社区活动', '邻里聚会 · 物业通知'],
+            ['talent', '🛠️', '邻居达人', '技能互助 · 上门服务'],
+          ] as const
+        ).map(([k, ico, title, sub]) => (
+          <div key={k} className={tab === k ? 'mod-card active' : 'mod-card'} onClick={() => setTab(k)}>
+            <div className="m-top">
+              <span className="m-ico">{ico}</span>
+              <span className="m-title">{title}</span>
+            </div>
+            <span className="m-sub">{sub}</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="notice-strip" onClick={() => setTab('event')}>
+        <div className="notice-left">
+          <span className="notice-tag">📢 通知</span>
+          <span className="notice-txt">
+            {events?.[0] ? `${when(events[0].starts_at)} ${events[0].title}` : '暂时没有新通知'}
+          </span>
+        </div>
+        <span className="notice-right">
+          <i className="notice-dot" />
+          {noticeCount} 场活动 ›
+        </span>
+      </div>
+
+      {msg && <div className="empty">{msg}</div>}
+
+      {searched ? (
+        <div className="page active">
+          <div className="filters">
+            <div className="chip on">搜索结果</div>
+          </div>
+          {searched.items.length + searched.events.length + searched.talents.length === 0 && (
+            <div className="empty">没找到相关的内容</div>
+          )}
+          {searched.items.map((i) => (
+            <div className="card" key={`si${i.id}`} onClick={() => nav(`/s/community/items/${i.id}`)}>
+              <div className="thumb">
+                <span className="badge-corner">闲置</span>
+                {i.photos?.[0] ? (
+                  <img src={i.photos[0]} alt="" />
+                ) : (
+                  <span style={{ fontSize: 30, display: 'grid', placeItems: 'center', height: '100%' }}>📦</span>
+                )}
+              </div>
+              <div className="body">
+                <div className="title">{i.title}</div>
+                <div className="desc">{i.description || i.category_name}</div>
+                <div className="tags">
+                  <span className="tag t-mint">{i.category_name}</span>
+                </div>
+                <div className="bottom">
+                  <div>
+                    <div className="price">
+                      ¥{(i.price_fen / 100).toFixed(0)}
+                      <small>元</small>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+          {searched.events.map((e) => (
+            <div className="card" key={`se${e.id}`} onClick={() => nav(`/s/community/events/${e.id}`)}>
+              <div className="thumb">
+                <span className="badge-corner">活动</span>
+                {e.photos?.[0] ? (
+                  <img src={e.photos[0]} alt="" />
+                ) : (
+                  <span style={{ fontSize: 30, display: 'grid', placeItems: 'center', height: '100%' }}>🎪</span>
+                )}
+              </div>
+              <div className="body">
+                <div className="title">{e.title}</div>
+                <div className="desc">
+                  📍 {e.place || '小区内'} · {when(e.starts_at)}
+                </div>
+              </div>
+            </div>
+          ))}
+          {searched.talents.map((t) => (
+            <div className="card" key={`st${t.id}`}>
+              <div className="thumb">
+                <span className="badge-corner">达人</span>
+                <span style={{ fontSize: 30, display: 'grid', placeItems: 'center', height: '100%' }}>🛠️</span>
+              </div>
+              <div className="body">
+                <div className="title">{t.skill_names.join(' / ')}</div>
+                <div className="desc">{t.intro}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <>
+          {tab === 'idle' && (
+            <div className="page active">
+              <div className="hero">
+                <div>
+                  <h3>✦ AI 帮你一键发布闲置</h3>
+                  <p>说一句话，自动填好标题、价格</p>
+                </div>
+                <button type="button" className="hero-btn" onClick={() => setPublish(true)}>
+                  立即发布
+                </button>
+              </div>
+              <div className="filters">
+                {IDLE_FILTERS.map(([k, label]) => (
+                  <div key={k} className={idleFilter === k ? 'chip on' : 'chip'} onClick={() => setIdleFilter(k)}>
+                    {label}
+                  </div>
+                ))}
+              </div>
+              <div className="reco" onClick={() => nav('/s/community/item-orders')} style={{ cursor: 'pointer' }}>
+                🧾 我的交易 · 我卖出的 / 我买到的 ›
+              </div>
+              {itemErr && <div className="empty">没取到：{itemErr}</div>}
+              {!items && !itemErr && <div className="empty">正在加载…</div>}
+              {idleList.length === 0 && items && <div className="empty">这里还空着，点右下角发一件</div>}
+              {idleList.map((i) => (
+                <div className="card card-goods" key={i.id} onClick={() => nav(`/s/community/items/${i.id}`)}>
+                  <div className="thumb">
+                    <span className="badge-corner">闲置</span>
+                    {i.photos?.[0] ? (
+                      <img src={i.photos[0]} alt="" />
+                    ) : (
+                      <span style={{ fontSize: 34, display: 'grid', placeItems: 'center', height: '100%' }}>📦</span>
+                    )}
+                  </div>
+                  <div className="body">
+                    <div className="title">{i.title}</div>
+                    <div className="desc">{i.description || i.category_name}</div>
+                    <div className="tags">
+                      <span className="tag t-mint">{i.category_name}</span>
+                      <span className="tag">当面自提</span>
+                    </div>
+                    <div className="bottom">
+                      <div>
+                        <div className="price">
+                          {i.price_fen ? (
+                            <>
+                              ¥{(i.price_fen / 100).toFixed(0)}
+                              <small>元</small>
+                            </>
+                          ) : (
+                            <span style={{ color: 'var(--primary)' }}>免费送</span>
+                          )}
+                        </div>
+                        <div className="poster">
+                          <span className="avatar">邻</span>本小区 · 邻居发布
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="heart"
+                        disabled={busy === i.id || i.status !== 'available'}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void want(i.id);
+                        }}
+                      >
+                        {i.status === 'available' ? '♡' : '✓'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {tab === 'event' && (
+            <div className="page active">
+              <div className="banner">
+                {(events && events.length > 0
+                  ? events.slice(0, 3).map((e, i) => ({
+                      tag: i === 0 ? '物业通知' : i === 1 ? '社区公告' : '邻里活动',
+                      title: e.title,
+                      sub: `${when(e.starts_at)} · ${e.place || '小区内'}`,
+                      emoji: ['📢', '🎪', '🤝'][i],
+                    }))
+                  : [
+                      { tag: '社区公告', title: '邻里跳蚤市场开市啦', sub: '把闲置变成邻居的宝藏', emoji: '🎪' },
+                      { tag: '物业通知', title: '本周六上午停水检修', sub: '9:00-15:00 · 2 单元', emoji: '📢' },
+                      { tag: '商户优惠', title: '鲜果优选 · 新店开业', sub: '全场水果 8 折 · 仅限本周', emoji: '🍊' },
+                    ]
+                ).map((s, i) => (
+                  <div
+                    key={i}
+                    className={`slide slide-${i + 1}${slide === i ? ' on' : ''}`}
+                    onClick={() => setSlide(i)}
+                  >
+                    <div className="slide-txt">
+                      <small>{s.tag}</small>
+                      <h3>{s.title}</h3>
+                      <p>{s.sub}</p>
+                    </div>
+                    <span style={{ fontSize: 40 }}>{s.emoji}</span>
+                  </div>
+                ))}
+                <div className="dots">
+                  {[0, 1, 2].map((i) => (
+                    <i
+                      key={i}
+                      className={slide === i ? 'on' : ''}
+                      onClick={(ev) => {
+                        ev.stopPropagation();
+                        setSlide(i);
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+              <div className="filters">
+                {EVENT_FILTERS.map(([k, label]) => (
+                  <div key={k} className={eventFilter === k ? 'chip on' : 'chip'} onClick={() => setEventFilter(k)}>
+                    {label}
+                  </div>
+                ))}
+              </div>
+              {eventErr && <div className="empty">没取到：{eventErr}</div>}
+              {!events && !eventErr && <div className="empty">正在加载…</div>}
+              {eventList.length === 0 && events && <div className="empty">还没有活动，等社区发一场</div>}
+              {eventList.map((e) => (
+                <div className="card" key={e.id} onClick={() => nav(`/s/community/events/${e.id}`)}>
+                  <div className="thumb">
+                    <span className="badge-corner">活动</span>
+                    {e.photos?.[0] ? (
+                      <img src={e.photos[0]} alt="" />
+                    ) : (
+                      <span style={{ fontSize: 34, display: 'grid', placeItems: 'center', height: '100%' }}>🎪</span>
+                    )}
+                  </div>
+                  <div className="body">
+                    <div className="title">{e.title}</div>
+                    <div className="desc">
+                      📍 {e.place || '小区内'} · {when(e.starts_at)}
+                    </div>
+                    <div className="tags">
+                      <span className="tag t-mint">已报 {e.joined}</span>
+                      <span className="tag">{e.capacity ? `限 ${e.capacity} 人` : '不限人数'}</span>
+                    </div>
+                    <div className="bottom">
+                      <div>
+                        <div className="price" style={{ fontSize: 15 }}>
+                          {e.signed ? '已报名' : e.full ? '名额已满' : '立即报名'}
+                        </div>
+                        <div className="poster">
+                          <span className="avatar">物</span>社区活动 · 物业发布
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="heart"
+                        disabled={busy === e.id || (e.full && !e.signed)}
+                        onClick={(ev) => {
+                          ev.stopPropagation();
+                          void signup(e.id);
+                        }}
+                      >
+                        {e.signed ? '✓' : '›'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {tab === 'talent' && (
+            <div className="page active">
+              <div className="hero">
+                <div>
+                  <h3>🛠️ AI 帮你精准找达人</h3>
+                  <p>填写类目、时间、预算与服务方式，智能匹配达人</p>
+                </div>
+                <button type="button" className="hero-btn" onClick={() => nav('/s/community/new?kind=help')}>
+                  发布需求
+                </button>
+              </div>
+              {/* 达人入驻 / 我的接单（D-275/D-276，照 sq 的入口条） */}
+              <div
+                className={me && me.status === 'active' ? 'become-entry active' : 'become-entry'}
+                onClick={() => (me && me.status === 'active' ? nav('/s/community/talents/orders') : setBecome(true))}
+              >
+                <span className="b-ico">🙋</span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="b-title">{`${me && me.status === 'active' ? '我的接单' : '我是达人 · 申请入驻'}`}</div>
+                  <div className="b-sub">
+                    {me && me.status === 'active'
+                      ? '看别人约你的需求，接单赚钱'
+                      : me
+                        ? `申请状态：${me.status_name}，通过后就能接单`
+                        : '展示生活技能，接单赚取邻里外快'}
+                  </div>
+                </div>
+                <span className="b-arrow">›</span>
+              </div>
+              {talentErr && <div className="empty">没取到：{talentErr}</div>}
+              {!talents && !talentErr && <div className="empty">正在加载…</div>}
+              {talents?.length === 0 && <div className="empty">还没有达人入驻</div>}
+              {talents?.map((t) => (
+                <div className="card" key={t.id}>
+                  <div className="thumb">
+                    <span className="badge-corner">邻居</span>
+                    <span style={{ fontSize: 34, display: 'grid', placeItems: 'center', height: '100%' }}>🛠️</span>
+                  </div>
+                  <div className="body">
+                    <div className="title">{t.skill_names.join(' / ')}</div>
+                    <div className="desc">{t.intro || t.service_area}</div>
+                    <div className="tags">
+                      <span className="tag t-mint">⭐ {t.rating ?? '新'}</span>
+                      <span className="tag">服务 {t.service_count} 次</span>
+                      {t.accepts_home && <span className="tag">可上门</span>}
+                    </div>
+                    <div className="bottom">
+                      <div>
+                        <div className="price">
+                          ¥{(t.price_fen / 100).toFixed(0)}
+                          <small>/{t.price_unit}</small>
+                        </div>
+                        <div className="poster">
+                          <span className="avatar">达</span>
+                          {t.service_area || '本小区'}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="heart"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void openBooking(t);
+                        }}
+                      >
+                        预约
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {publish && (
+        <div className="sheet-mask" onClick={() => setPublish(false)}>
+          <div className="sheet-card" onClick={(ev) => ev.stopPropagation()} style={{ position: 'relative' }}>
+            <button type="button" className="sheet-close" onClick={() => setPublish(false)}>
+              ✕
+            </button>
+            <h3 className="sheet-title">✦ 发布闲置</h3>
+            <div className="sheet-label">标题</div>
+            <input
+              className="sheet-field"
+              value={pTitle}
+              onChange={(ev) => setPTitle(ev.target.value)}
+              placeholder="比如：九成新电钻 50 元"
+            />
+            <div className="sheet-label">描述</div>
+            <input
+              className="sheet-field"
+              value={pDesc}
+              onChange={(ev) => setPDesc(ev.target.value)}
+              placeholder="成色、配件、自提方式"
+            />
+            <div className="sheet-label">价格（元，0 = 免费送）</div>
+            <input
+              className="sheet-field"
+              value={pPrice}
+              onChange={(ev) => setPPrice(ev.target.value)}
+              placeholder="50"
+              inputMode="numeric"
+            />
+            <button
+              type="button"
+              className="sheet-confirm"
+              onClick={async () => {
+                if (!pTitle.trim()) return setMsg('先写个标题');
+                try {
+                  await createItem({
+                    title: pTitle.trim(),
+                    description: pDesc.trim(),
+                    category: 'other',
+                    price_fen: Math.round(Number(pPrice || 0) * 100),
+                    photos: [],
+                  });
+                  setPublish(false);
+                  setPTitle('');
+                  setPDesc('');
+                  setPPrice('');
+                  setMsg('已发布，邻居能看到啦');
+                  setIdleFilter('all');
+                } catch (e) {
+                  setMsg(e instanceof Error ? e.message : String(e));
+                }
+              }}
+            >
+              立即发布
+            </button>
+          </div>
+        </div>
+      )}
+
+      {become && (
+        <div className="sheet-mask" onClick={() => setBecome(false)}>
+          <div className="sheet-card" onClick={(ev) => ev.stopPropagation()} style={{ position: 'relative' }}>
+            <button type="button" className="sheet-close" onClick={() => setBecome(false)}>
+              ✕
+            </button>
+            <h3 className="sheet-title">🙋 申请成为邻居达人</h3>
+
+            <div className="sheet-label">服务名称与楼栋</div>
+            <input
+              className="sheet-field"
+              value={bName}
+              onChange={(ev) => setBName(ev.target.value)}
+              placeholder="例如：陈师傅水电维修（3 栋）"
+            />
+
+            <div className="sheet-label">擅长技能类目</div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {[
+                ['repair', '水电维修'],
+                ['cleaning', '保洁收纳'],
+                ['haircare', '理发'],
+                ['teaching', '家教辅导'],
+              ].map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  className={bSkill === k ? 'chip on' : 'chip'}
+                  onClick={() => setBSkill(k)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div className="sheet-label">服务范围（楼栋，可不填）</div>
+            <input
+              className="sheet-field"
+              value={bArea}
+              onChange={(ev) => setBArea(ev.target.value)}
+              placeholder="例如：1–5 号楼"
+            />
+
+            <div className="sheet-label">代表服务项目与参考价（元 / 次）</div>
+            <input
+              className="sheet-field"
+              value={bIntro}
+              onChange={(ev) => setBIntro(ev.target.value)}
+              placeholder="例如：三菜一汤上门代做"
+            />
+            <input
+              className="sheet-field"
+              style={{ marginTop: 8 }}
+              value={bPrice}
+              onChange={(ev) => setBPrice(ev.target.value)}
+              placeholder="参考价：55"
+              inputMode="numeric"
+            />
+
+            <button
+              type="button"
+              className="sheet-confirm"
+              onClick={async () => {
+                if (!bName.trim()) return setMsg('先写个服务名称');
+                try {
+                  await applyTalent({
+                    skills: [bSkill as 'repair'],
+                    intro: [bName.trim(), bIntro.trim()].filter(Boolean).join(' · '),
+                    price_fen: Math.round(Number(bPrice || 0) * 100),
+                    price_unit: '次',
+                    service_area: bArea.trim(),
+                    accepts_home: true,
+                  });
+                  setBecome(false);
+                  setMsg('已提交入驻申请，物业通过后就能接单');
+                } catch (e) {
+                  setMsg(e instanceof Error ? e.message : String(e));
+                }
+              }}
+            >
+              提交入驻
+            </button>
+          </div>
+        </div>
+      )}
+
+      {sheetTalent && (
+        <div className="sheet-mask" onClick={() => setSheetTalent(null)}>
+          <div className="sheet-card" onClick={(ev) => ev.stopPropagation()} style={{ position: 'relative' }}>
+            <button type="button" className="sheet-close" onClick={() => setSheetTalent(null)}>
+              ✕
+            </button>
+            <h3 className="sheet-title">立即预约 · {sheetTalent.skill_names.join(' / ')}</h3>
+            <div className="sheet-label">已选服务项目</div>
+            <div className="sheet-field">
+              【{sheetTalent.skill_names[0] || '上门服务'}】{sheetTalent.intro || '按约定内容服务'} · ¥
+              {(sheetTalent.price_fen / 100).toFixed(1)}（{sheetTalent.price_unit}）
+            </div>
+            <div className="sheet-label">选择档期{sheetTalent.accepts_home ? '（可上门）' : ''}</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {sheetSlots.length === 0 && <span className="sheet-field">达人暂未排档期</span>}
+              {sheetSlots.map((s) => {
+                const label = `${s.start_at.slice(5, 16).replace('T', ' ')}–${s.end_at.slice(11, 16)}`;
+                const free = s.state === 'free';
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={pickSlot === s.id && free ? 'chip on' : 'chip'}
+                    disabled={!free}
+                    onClick={() => setPickSlot(s.id)}
+                  >
+                    {label}
+                    {!free ? `（${s.state_name}）` : ''}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="sheet-label">服务地址（楼栋/单元，不用写门牌）</div>
+            <input
+              className="sheet-field"
+              value={addr}
+              onChange={(ev) => setAddr(ev.target.value)}
+              placeholder="比如：3 号楼 2 单元，可在楼下接"
+            />
+            <div className="sheet-label">期望上门时间</div>
+            <input className="sheet-field" value={expect} onChange={(ev) => setExpect(ev.target.value)} />
+            <button
+              type="button"
+              className="sheet-confirm"
+              onClick={async () => {
+                const slot = sheetSlots.find((s) => s.id === pickSlot && s.state === 'free');
+                if (!slot) return setMsg('先选一个可约时段');
+                await book(sheetTalent.id, slot.id);
+                setSheetTalent(null);
+              }}
+            >
+              确认预约（¥{(sheetTalent.price_fen / 100).toFixed(1)}）
+            </button>
+          </div>
+        </div>
+      )}
+
+      <button
+        type="button"
+        className="fab"
+        onClick={() => {
+          if (tab === 'idle') setPublish(true);
+          else if (tab === 'talent') setBecome(true);
+          else setMsg('社区活动由社区/物业统一发布，点活动可报名');
+        }}
+      >
+        ＋ 发帖
+      </button>
+    </div>
+  );
+}

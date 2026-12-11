@@ -135,6 +135,7 @@
 | 社区未读汇总（D-254；闲置私信 + 站内信，给侧边栏和首页提醒用） | `/api/community/unread` | B | `backend/app/routers/community_unread.py` |
 | 社区评价（D-256；闲置/达人/活动，一单一次） | `/api/community/reviews` | B | `backend/app/routers/community_reviews.py` |
 | 社区举报（D-258；闲置/达人，闲置满 3 次自动下架） | `/api/community/reports` | B | `backend/app/routers/community_reports.py` |
+| 社区草稿（D-259；一句话→表单字段，不写库） | `/api/community/draft` | B | `backend/app/routers/community_draft.py` |
 | AI 问诊 | `/api/health` | A | `backend/app/routers/health.py` |
 | AI 用药提醒 | `/api/medication` | A | `backend/app/routers/medication.py` |
 | 消息通知 | `/api/notify` | A | `backend/app/routers/notify.py` |

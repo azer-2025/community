@@ -474,6 +474,16 @@ export function Mine() {
       go: () => nav('/s/life/orders'),
     },
     {
+      label: '我的社区',
+      value: '›',
+      go: () => nav('/s/community/mine'),
+    },
+    {
+      label: '我的约',
+      value: '›',
+      go: () => nav('/s/community/talents/orders'),
+    },
+    {
       label: '待取快递',
       value: home ? String(home.parcels.length) : undefined,
       hot: !!home && home.parcels.length > 0,

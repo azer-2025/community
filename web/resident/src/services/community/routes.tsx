@@ -1,18 +1,21 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { NavBar } from '../../components';
 import { Hub } from './Hub';
 import Course from './opc/Course';
 import Join from './opc/Join';
 import Studio from './opc/Studio';
+import AiDraft from './pages/AiDraft';
 import Bill from './pages/Bill';
 import CommunityReport from './pages/CommunityReport';
 import CommunityReview from './pages/CommunityReview';
 import Compose from './pages/Compose';
+import EventDetail from './pages/EventDetail';
 import EventNew from './pages/EventNew';
-import Events from './pages/Events';
+import CommunityHome from './pages/Home';
 import ItemChat from './pages/ItemChat';
+import ItemDetail from './pages/ItemDetail';
 import ItemNew from './pages/ItemNew';
-import Items from './pages/Items';
+import ItemOrders from './pages/ItemOrders';
 import Me from './pages/Me';
 import Messages from './pages/Messages';
 import MyCommunity from './pages/MyCommunity';
@@ -21,7 +24,7 @@ import Review from './pages/Review';
 import Shop from './pages/Shop';
 import TalentApply from './pages/TalentApply';
 import TalentOrders from './pages/TalentOrders';
-import Talents from './pages/Talents';
+import TalentSlots from './pages/TalentSlots';
 import Thread from './pages/Thread';
 import './community.css';
 
@@ -32,40 +35,47 @@ import './community.css';
  * 演示页底部菜单的「社区」也是这个 Hub（demo/Community.tsx）。
  */
 export default function CommunityRoutes() {
+  const location = useLocation();
   return (
-    <Routes>
-      <Route
-        index
-        element={
-          <div className="r-page">
-            <NavBar title="邻里社区" />
-            <Hub />
-          </div>
-        }
-      />
-      <Route path="events" element={<Events />} />
-      <Route path="messages" element={<Messages />} />
-      <Route path="mine" element={<MyCommunity />} />
-      <Route path="review" element={<CommunityReview />} />
-      <Route path="report" element={<CommunityReport />} />
-      <Route path="events/new" element={<EventNew />} />
-      <Route path="items" element={<Items />} />
-      <Route path="items/new" element={<ItemNew />} />
-      <Route path="items/:id/chat" element={<ItemChat />} />
-      <Route path="talents" element={<Talents />} />
-      <Route path="talents/apply" element={<TalentApply />} />
-      <Route path="talents/orders" element={<TalentOrders />} />
-      <Route path="post/:id" element={<Post />} />
-      <Route path="new" element={<Compose />} />
-      <Route path="thread/:id" element={<Thread />} />
-      <Route path="me" element={<Me />} />
-      <Route path="shop/:id" element={<Shop />} />
-      <Route path="shop/:id/pay" element={<Bill />} />
-      <Route path="review/:orderId" element={<Review />} />
-      <Route path="opc/studio/:id" element={<Studio />} />
-      <Route path="opc/join" element={<Join />} />
-      <Route path="opc/course/:id" element={<Course />} />
-      <Route path="*" element={<Navigate to="/s/community/" replace />} />
-    </Routes>
+    <div className="sq-fade" key={location.pathname}>
+      <Routes>
+        <Route
+          index
+          element={
+            <div className="r-page">
+              <CommunityHome />
+            </div>
+          }
+        />
+        <Route path="events" element={<Navigate to="/s/community" replace />} />
+        <Route path="messages" element={<Messages />} />
+        <Route path="mine" element={<MyCommunity />} />
+        <Route path="review" element={<CommunityReview />} />
+        <Route path="report" element={<CommunityReport />} />
+        <Route path="ai-draft" element={<AiDraft />} />
+        <Route path="events/:id" element={<EventDetail />} />
+        <Route path="events/new" element={<EventNew />} />
+        <Route path="items" element={<Navigate to="/s/community" replace />} />
+        <Route path="items/new" element={<ItemNew />} />
+        <Route path="items/:id/chat" element={<ItemChat />} />
+        <Route path="items/:id" element={<ItemDetail />} />
+        <Route path="item-orders" element={<ItemOrders />} />
+        <Route path="talents" element={<Navigate to="/s/community" replace />} />
+        <Route path="talents/apply" element={<TalentApply />} />
+        <Route path="talents/orders" element={<TalentOrders />} />
+        <Route path="talents/slots" element={<TalentSlots />} />
+        <Route path="post/:id" element={<Post />} />
+        <Route path="new" element={<Compose />} />
+        <Route path="thread/:id" element={<Thread />} />
+        <Route path="me" element={<Me />} />
+        <Route path="shop/:id" element={<Shop />} />
+        <Route path="shop/:id/pay" element={<Bill />} />
+        <Route path="review/:orderId" element={<Review />} />
+        <Route path="opc/studio/:id" element={<Studio />} />
+        <Route path="opc/join" element={<Join />} />
+        <Route path="opc/course/:id" element={<Course />} />
+        <Route path="*" element={<Navigate to="/s/community/" replace />} />
+      </Routes>
+    </div>
   );
 }

@@ -67,12 +67,13 @@ export const requestItem = (id: number, note = '') =>
 export const listTalents = (skill = '') => api<Talent[]>(`${C}/talents${skill ? `?skill=${skill}` : ''}`);
 export const applyTalent = (json: unknown) => api<Talent>(`${C}/talents/apply`, { method: 'POST', json });
 export const slotsOf = (id: number) => api<Slot[]>(`${C}/talents/${id}/slots`);
-export const bookTalent = (id: number, slotId: number) =>
-  api(`${C}/talents/${id}/book`, { method: 'POST', json: { slot_id: slotId } });
+export const bookTalent = (id: number, slotId: number, note = '') =>
+  api(`${C}/talents/${id}/book`, { method: 'POST', json: { slot_id: slotId, note } });
 
 /** 活动（D-250）：后台发的 notice，居民侧 */
 export interface Activity {
   id: number;
+  photos: string[];
   title: string;
   body: string;
   place: string;
@@ -128,6 +129,7 @@ export interface TalentOrder {
   status: string;
   slot_start: string | null;
   slot_end: string | null;
+  note?: string;
 }
 
 export const talentOrders = () => api<{ as_buyer: TalentOrder[]; as_talent: TalentOrder[] }>(`${C}/talents/my`);
@@ -135,6 +137,7 @@ export const acceptTalentOrder = (id: number) => api(`${C}/talents/orders/${id}/
 export const declineTalentOrder = (id: number) =>
   api(`${C}/talents/orders/${id}/decline`, { method: 'POST', json: {} });
 export const finishTalentOrder = (id: number) => api(`${C}/talents/orders/${id}/done`, { method: 'POST', json: {} });
+export const cancelTalentOrder = (id: number) => api(`${C}/talents/orders/${id}/cancel`, { method: 'POST', json: {} });
 
 export interface MyItems {
   mine: { id: number; title: string; status: string; price_fen: number }[];
@@ -144,6 +147,11 @@ export interface MyItems {
 
 export const myItems = () => api<MyItems>(`${C}/items/mine`);
 
+export const agreeItemOrder = (id: number) => api(`${C}/items/orders/${id}/agree`, { method: 'POST', json: {} });
+export const rejectItemOrder = (id: number) => api(`${C}/items/orders/${id}/reject`, { method: 'POST', json: {} });
+export const completeItemOrder = (id: number) => api(`${C}/items/orders/${id}/complete`, { method: 'POST', json: {} });
+export const cancelItemOrder = (id: number) => api(`${C}/items/orders/${id}/cancel`, { method: 'POST', json: {} });
+
 export const submitReview = (targetType: string, targetId: number, rating: number, text: string) =>
   api('/api/community/reviews', {
     method: 'POST',
@@ -152,3 +160,19 @@ export const submitReview = (targetType: string, targetId: number, rating: numbe
 
 export const reportTarget = (targetType: string, targetId: number, reason: string) =>
   api('/api/community/reports', { method: 'POST', json: { target_type: targetType, target_id: targetId, reason } });
+
+export interface DraftResult {
+  source: 'ai' | 'rule';
+  note: string;
+  fields: Record<string, string | number>;
+}
+
+export const draftFromText = (kind: 'item' | 'activity', text: string) =>
+  api<DraftResult>('/api/community/draft', { method: 'POST', json: { kind, text } });
+
+export const myTalent = () => api<Talent | null>(`${C}/talents/me`);
+export const talentSlots = (id: number) => api<Slot[]>(`${C}/talents/${id}/slots`);
+export const addSlots = (slots: { start_at: string; end_at: string }[]) =>
+  api(`${C}/talents/me/slots`, { method: 'POST', json: { slots } });
+export const removeSlot = (slotId: number) => api(`${C}/talents/me/slots/${slotId}`, { method: 'DELETE' });
+export const offItem = (id: number) => api(`${C}/items/${id}/off`, { method: 'POST', json: {} });

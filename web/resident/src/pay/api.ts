@@ -27,6 +27,16 @@ export type WechatJsapiParams = {
   paySign: string;
 };
 
+export type WechatAppParams = {
+  appId: string;
+  partnerId: string;
+  prepayId: string;
+  packageValue: string;
+  nonceStr: string;
+  timeStamp: string;
+  sign: string;
+};
+
 export type WechatOAuth = { code: string; state: string };
 
 type WechatCheckout =
@@ -38,6 +48,9 @@ const OAUTH_KEY = 'hys-wechat-pay-state';
 
 export const checkoutWechat = (no: string, mode: 'jsapi' | 'h5', oauth?: WechatOAuth) =>
   api<WechatCheckout>(`/api/payments/${no}/wechat`, { method: 'POST', json: { mode, ...oauth } });
+
+export const wechatAppPrepay = (no: string) =>
+  api<WechatAppParams>(`/api/payments/${no}/app-prepay`, { method: 'POST' });
 
 export const refreshPayment = (no: string) => api<Payment>(`/api/payments/${no}/refresh`, { method: 'POST' });
 
