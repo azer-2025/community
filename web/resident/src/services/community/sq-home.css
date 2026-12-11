@@ -3648,3 +3648,83 @@
   background: var(--card-blue);
   color: var(--ink-3-blue);
 }
+
+/* 商品留言面板（D-285） */
+.msg-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 220px);
+  padding: 0 14px 12px;
+}
+.msg-tip {
+  text-align: center;
+  color: var(--ink-3-blue, #9aa9c2);
+  font-size: 12px;
+  padding: 10px 0;
+}
+.msg-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 0 12px;
+}
+.msg-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+.msg-row.mine {
+  align-items: flex-end;
+}
+.msg-bubble {
+  max-width: 76%;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid var(--line-blue, #e3ecfb);
+  font-size: 14px;
+  color: var(--ink-blue, #16243d);
+  line-height: 1.5;
+  word-break: break-word;
+}
+.msg-row.mine .msg-bubble {
+  background: linear-gradient(135deg, #4c8dff, #6fb1ff);
+  border-color: transparent;
+  color: #fff;
+}
+.msg-at {
+  font-size: 10px;
+  color: var(--ink-3-blue, #9aa9c2);
+}
+.msg-input {
+  display: flex;
+  gap: 8px;
+  padding: 8px 0 10px;
+  position: sticky;
+  bottom: 66px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0), #fff 30%);
+}
+.msg-input input {
+  flex: 1;
+  height: 40px;
+  border: 1px solid var(--line-blue, #e3ecfb);
+  border-radius: 999px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-family: inherit;
+  outline: 0;
+}
+.msg-input button {
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #4c8dff, #6fb1ff);
+  color: #fff;
+  font-weight: 700;
+}
+.msg-input button:disabled {
+  opacity: 0.5;
+}
