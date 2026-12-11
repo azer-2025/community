@@ -20,6 +20,7 @@ from ..models.community import (
 from ..models.houses import Resident
 from ..rules import community as rules
 from ..timeutil import iso, utcnow
+from . import community as community_svc
 from . import community_reports, notify, photos
 
 log = logging.getLogger(__name__)
@@ -44,7 +45,7 @@ def create(
     ids: list[int] = []
     for fid in (photos_in or [])[:3]:
         try:
-            photo = photos.from_upload(db, "community", int(fid), "resident")
+            photo = photos.from_upload(db, "community", int(fid), community_svc.uploader_of(me))
             ids.append(photo.file_id)
         except HTTPException:
             raise
