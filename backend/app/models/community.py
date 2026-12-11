@@ -254,7 +254,7 @@ class CommunityTalentOrder(Base):
     __tablename__ = "community_talent_order"
     id: Mapped[int] = mapped_column(primary_key=True)
     talent_id: Mapped[int] = mapped_column(ForeignKey("community_talent.id"), index=True)
-    slot_id: Mapped[int] = mapped_column(ForeignKey("community_talent_slot.id"), unique=True)
+    slot_id: Mapped[int] = mapped_column(ForeignKey("community_talent_slot.id"), index=True)
     resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
     status: Mapped[str] = mapped_column(String(10), default="requested")
     note: Mapped[str] = mapped_column(String(200), default="")
