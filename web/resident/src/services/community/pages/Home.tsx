@@ -478,15 +478,6 @@ export default function CommunityHome() {
 
           {tab === 'talent' && (
             <div className="page active">
-              <div className="hero">
-                <div>
-                  <h3>🛠️ AI 帮你精准找达人</h3>
-                  <p>填写类目、时间、预算与服务方式，智能匹配达人</p>
-                </div>
-                <button type="button" className="hero-btn" onClick={() => nav('/s/community/new?kind=help')}>
-                  发布需求
-                </button>
-              </div>
               {/* 达人入驻 / 我的接单（D-275/D-276，照 sq 的入口条） */}
               <div
                 className={me && me.status === 'active' ? 'become-entry active' : 'become-entry'}
@@ -754,17 +745,11 @@ export default function CommunityHome() {
         </div>
       )}
 
-      <button
-        type="button"
-        className="fab"
-        onClick={() => {
-          if (tab === 'idle') setPublish(true);
-          else if (tab === 'talent') setBecome(true);
-          else setMsg('社区活动由社区/物业统一发布，点活动可报名');
-        }}
-      >
-        ＋ 发帖
-      </button>
+      {tab === 'idle' && (
+        <button type="button" className="fab" onClick={() => setPublish(true)}>
+          ＋ 发帖
+        </button>
+      )}
     </div>
   );
 }
