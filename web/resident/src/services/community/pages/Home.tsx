@@ -315,7 +315,7 @@ export default function CommunityHome() {
                   <h3>✦ AI 帮你一键发布闲置</h3>
                   <p>说一句话，自动填好标题、价格</p>
                 </div>
-                <button type="button" className="hero-btn" onClick={() => nav('/s/community/items/new')}>
+                <button type="button" className="hero-btn" onClick={() => setChooseKind(true)}>
                   立即发布
                 </button>
               </div>
