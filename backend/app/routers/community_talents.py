@@ -2,10 +2,11 @@
 
 from datetime import datetime
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from ..config import DEV_MODE
 from ..db import get_db
 from ..deps import current_resident, require
 from ..models.houses import Resident
@@ -149,7 +150,14 @@ def add_slots(body: SlotsIn, me: Resident = Depends(current_resident), db: Sessi
 @router.post("/{talent_id}/book")
 def book(talent_id: int, body: BookIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     """约：锁档期（free → held），被别人抢走的返回 409。"""
-    return order_out(svc.book(db, me, talent_id, body.slot_id, note=body.note))
+    try:
+        return order_out(svc.book(db, me, talent_id, body.slot_id, note=body.note))
+    except HTTPException:
+        raise
+    except Exception as e:  # noqa: BLE001 - DEV_MODE 下把原因回给前端，便于定位
+        if DEV_MODE:
+            raise HTTPException(500, f"预约失败：{type(e).__name__}: {e}") from e
+        raise
 
 
 @router.post("/orders/{order_id}/cancel")
