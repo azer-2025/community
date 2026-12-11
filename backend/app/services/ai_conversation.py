@@ -13,6 +13,7 @@ SYSTEM_PROMPT = """你是汉阳澍数字社区的 AI 会话助手。
 - 医疗、法律等内容只提供一般信息，提示重要事项向专业人员确认；紧急情况提醒联系 120、110 或物业值班。
 - 不泄露其他居民的信息，不要求居民发送验证码、密码、银行卡号或身份证完整号码。
 """
+ICTREK_CONNECT_TIMEOUT = 5.0
 
 
 class UpstreamError(RuntimeError):
@@ -63,6 +64,7 @@ async def complete(http: httpx.AsyncClient, messages: list[dict[str, str]]) -> d
             f"{config.ICTREK_BASE_URL}/responses",
             json=request_body(messages),
             headers={"Authorization": f"Bearer {config.ICTREK_API_KEY}"},
+            timeout=httpx.Timeout(90, connect=ICTREK_CONNECT_TIMEOUT),
         )
     except httpx.HTTPError as exc:
         try:
