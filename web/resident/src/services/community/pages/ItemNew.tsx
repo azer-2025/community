@@ -17,7 +17,7 @@ const CATEGORIES: [string, string][] = [
   ['other', '其他'],
 ];
 
-/** 发闲置（D-279）：图片、描述、价格、发货方式、地址（系统按认证住址自动填） */
+/** 发闲置 / 出租房屋（D-288）：图片、标题、描述、分类、价格（房屋另含户型与押付）、地址由系统填 */
 export default function ItemNew() {
   const nav = useNavigate();
   const [params] = useSearchParams();
@@ -26,7 +26,6 @@ export default function ItemNew() {
   const [category, setCategory] = useState('tool');
   const [desc, setDesc] = useState('');
   const [price, setPrice] = useState('');
-  const [delivery, setDelivery] = useState('自提');
   const [layout, setLayout] = useState('');
   const [deposit, setDeposit] = useState('');
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
@@ -54,7 +53,7 @@ export default function ItemNew() {
           .join('；'),
         price_fen: Math.round(Number(price || 0) * 100),
         photos: ids,
-        delivery,
+        delivery: '自提',
         kind,
         unit: kind === 'house' ? '月' : '次',
       } as never);
@@ -148,21 +147,6 @@ export default function ItemNew() {
             </div>
           </>
         )}
-        <div className="post-row">
-          <span>发货方式</span>
-          <div style={{ display: 'flex', gap: 6 }}>
-            {['自提', '包邮'].map((k) => (
-              <button
-                key={k}
-                type="button"
-                className={delivery === k ? 'chip on' : 'chip'}
-                onClick={() => setDelivery(k)}
-              >
-                {k}
-              </button>
-            ))}
-          </div>
-        </div>
         <div className="post-row">
           <span>所在位置</span>
           <span style={{ color: '#9aa0a6', fontSize: 13 }}>按认证住址自动填写 ›</span>
