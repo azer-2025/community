@@ -19,6 +19,8 @@ import {
   signupActivity,
   slotsOf,
   type Talent,
+  type TalentOrder,
+  talentOrders,
 } from '../v5api';
 import '../v5.css';
 import '../sq-home.css';
@@ -84,6 +86,14 @@ export default function CommunityHome() {
   const [mine] = useLoad<MyItems>(useCallback(() => myItems(), []));
   const [talents, , talentErr] = useLoad<Talent[]>(useCallback(() => listTalents(), []));
   const [me, reloadMe] = useLoad<Talent | null>(useCallback(() => myTalent(), []));
+  const [orders, reloadOrders] = useLoad(useCallback(() => talentOrders(), []));
+  const myBookings = useMemo(() => {
+    const map = new Map<number, TalentOrder>();
+    for (const o of orders?.as_buyer || []) {
+      if (o.status === 'requested' || o.status === 'accepted') map.set(o.talent_id, o);
+    }
+    return map;
+  }, [orders]);
 
   const idleList = useMemo<Item[]>(() => {
     if (idleFilter === 'mine') {
@@ -172,6 +182,7 @@ export default function CommunityHome() {
       setToastOk(true);
       setMsg('预约成功！达人确认后会通知你');
       setSheetTalent(null);
+      reloadOrders();
       setAddr('');
       setExpect('');
     } catch (e) {
@@ -536,16 +547,29 @@ export default function CommunityHome() {
                           {t.service_area || '本小区'}
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        className="heart"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          void openBooking(t);
-                        }}
-                      >
-                        预约
-                      </button>
+                      {myBookings.has(t.id) ? (
+                        <button
+                          type="button"
+                          className="heart booked"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            nav(`/s/community/talents/bookings/${myBookings.get(t.id)?.id}`);
+                          }}
+                        >
+                          已预约
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="heart"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void openBooking(t);
+                          }}
+                        >
+                          预约
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
