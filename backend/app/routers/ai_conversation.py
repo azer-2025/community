@@ -140,10 +140,11 @@ async def send_message(
     if not content:
         raise HTTPException(502, "AI 没有返回内容，请重试")
     usage = reply.get("usage") or {}
+    model = str(reply.get("model") or ICTREK_MODEL)
     db.add(
         AiCall(
             capability="text",
-            model=ICTREK_MODEL,
+            model=model,
             caller="ai_conversation",
             ok=True,
             elapsed_ms=int(reply.get("elapsed_ms") or 0),

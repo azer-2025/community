@@ -138,9 +138,8 @@ const LIFE: Reply = {
 };
 
 const FALLBACK: Reply = {
-  text:
-    '这一版是演示，我预设了几件事：**拍照报修**、**查快递**、**看爸妈报平安**、**找保洁**、**看能领的补贴**、**周边好店的订单和预约**、' +
-    '**约社区体检**、**看家里的照片**。你可以点下面的推荐说法试试。',
+  // 未命中社区业务卡片时，正文由居民 AI 会话接口实时生成。
+  text: '',
 };
 
 export function replyFor(text: string, hasPhoto: boolean): Reply {
