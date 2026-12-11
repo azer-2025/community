@@ -46,8 +46,10 @@ def create(
         try:
             photo = photos.from_upload(db, "community", int(fid), "resident")
             ids.append(photo.file_id)
-        except Exception:  # noqa: BLE001 - 图片有问题就不带这张，不影响发布
-            continue
+        except HTTPException:
+            raise
+        except Exception as e:  # noqa: BLE001 - 图片存不上就明确报错，不静默丢图
+            raise HTTPException(400, f"照片没存上：{type(e).__name__}: {e}") from e
     item = CommunityItem(
         owner_id=me.id,
         title=title.strip()[:40],
