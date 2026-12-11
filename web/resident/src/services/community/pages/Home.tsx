@@ -310,7 +310,7 @@ export default function CommunityHome() {
                   <h3>✦ AI 帮你一键发布闲置</h3>
                   <p>说一句话，自动填好标题、价格</p>
                 </div>
-                <button type="button" className="hero-btn" onClick={() => setPublish(true)}>
+                <button type="button" className="hero-btn" onClick={() => nav('/s/community/items/new')}>
                   立即发布
                 </button>
               </div>
@@ -543,65 +543,6 @@ export default function CommunityHome() {
         </>
       )}
 
-      {publish && (
-        <div className="sheet-mask" onClick={() => setPublish(false)}>
-          <div className="sheet-card" onClick={(ev) => ev.stopPropagation()} style={{ position: 'relative' }}>
-            <button type="button" className="sheet-close" onClick={() => setPublish(false)}>
-              ✕
-            </button>
-            <h3 className="sheet-title">✦ 发布闲置</h3>
-            <div className="sheet-label">标题</div>
-            <input
-              className="sheet-field"
-              value={pTitle}
-              onChange={(ev) => setPTitle(ev.target.value)}
-              placeholder="比如：九成新电钻 50 元"
-            />
-            <div className="sheet-label">描述</div>
-            <input
-              className="sheet-field"
-              value={pDesc}
-              onChange={(ev) => setPDesc(ev.target.value)}
-              placeholder="成色、配件、自提方式"
-            />
-            <div className="sheet-label">价格（元，0 = 免费送）</div>
-            <input
-              className="sheet-field"
-              value={pPrice}
-              onChange={(ev) => setPPrice(ev.target.value)}
-              placeholder="50"
-              inputMode="numeric"
-            />
-            <button
-              type="button"
-              className="sheet-confirm"
-              onClick={async () => {
-                if (!pTitle.trim()) return setMsg('先写个标题');
-                try {
-                  await createItem({
-                    title: pTitle.trim(),
-                    description: pDesc.trim(),
-                    category: 'other',
-                    price_fen: Math.round(Number(pPrice || 0) * 100),
-                    photos: [],
-                  });
-                  setPublish(false);
-                  setPTitle('');
-                  setPDesc('');
-                  setPPrice('');
-                  setMsg('已发布，邻居能看到啦');
-                  setIdleFilter('all');
-                } catch (e) {
-                  setMsg(e instanceof Error ? e.message : String(e));
-                }
-              }}
-            >
-              立即发布
-            </button>
-          </div>
-        </div>
-      )}
-
       {become && (
         <div className="sheet-mask" onClick={() => setBecome(false)}>
           <div className="sheet-card" onClick={(ev) => ev.stopPropagation()} style={{ position: 'relative' }}>
@@ -609,58 +550,58 @@ export default function CommunityHome() {
               ✕
             </button>
             <h3 className="sheet-title">🙋 申请成为邻居达人</h3>
+            <div className="sheet-body">
+              <div className="sheet-label">服务名称与楼栋</div>
+              <input
+                className="sheet-field"
+                value={bName}
+                onChange={(ev) => setBName(ev.target.value)}
+                placeholder="例如：陈师傅水电维修（3 栋）"
+              />
 
-            <div className="sheet-label">服务名称与楼栋</div>
-            <input
-              className="sheet-field"
-              value={bName}
-              onChange={(ev) => setBName(ev.target.value)}
-              placeholder="例如：陈师傅水电维修（3 栋）"
-            />
+              <div className="sheet-label">擅长技能类目</div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {[
+                  ['repair', '水电维修'],
+                  ['cleaning', '保洁收纳'],
+                  ['haircare', '理发'],
+                  ['teaching', '家教辅导'],
+                ].map(([k, label]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    className={bSkill === k ? 'chip on' : 'chip'}
+                    onClick={() => setBSkill(k)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
 
-            <div className="sheet-label">擅长技能类目</div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {[
-                ['repair', '水电维修'],
-                ['cleaning', '保洁收纳'],
-                ['haircare', '理发'],
-                ['teaching', '家教辅导'],
-              ].map(([k, label]) => (
-                <button
-                  key={k}
-                  type="button"
-                  className={bSkill === k ? 'chip on' : 'chip'}
-                  onClick={() => setBSkill(k)}
-                >
-                  {label}
-                </button>
-              ))}
+              <div className="sheet-label">服务范围（楼栋，可不填）</div>
+              <input
+                className="sheet-field"
+                value={bArea}
+                onChange={(ev) => setBArea(ev.target.value)}
+                placeholder="例如：1–5 号楼"
+              />
+
+              <div className="sheet-label">代表服务项目与参考价（元 / 次）</div>
+              <input
+                className="sheet-field"
+                value={bIntro}
+                onChange={(ev) => setBIntro(ev.target.value)}
+                placeholder="例如：三菜一汤上门代做"
+              />
+              <input
+                className="sheet-field"
+                style={{ marginTop: 8 }}
+                value={bPrice}
+                onChange={(ev) => setBPrice(ev.target.value)}
+                placeholder="参考价：55"
+                inputMode="numeric"
+              />
             </div>
-
-            <div className="sheet-label">服务范围（楼栋，可不填）</div>
-            <input
-              className="sheet-field"
-              value={bArea}
-              onChange={(ev) => setBArea(ev.target.value)}
-              placeholder="例如：1–5 号楼"
-            />
-
-            <div className="sheet-label">代表服务项目与参考价（元 / 次）</div>
-            <input
-              className="sheet-field"
-              value={bIntro}
-              onChange={(ev) => setBIntro(ev.target.value)}
-              placeholder="例如：三菜一汤上门代做"
-            />
-            <input
-              className="sheet-field"
-              style={{ marginTop: 8 }}
-              value={bPrice}
-              onChange={(ev) => setBPrice(ev.target.value)}
-              placeholder="参考价：55"
-              inputMode="numeric"
-            />
-
             <button
               type="button"
               className="sheet-confirm"
@@ -682,7 +623,7 @@ export default function CommunityHome() {
                 }
               }}
             >
-              提交入驻
+              提交入驻申请
             </button>
           </div>
         </div>
@@ -746,7 +687,7 @@ export default function CommunityHome() {
       )}
 
       {tab === 'idle' && (
-        <button type="button" className="fab" onClick={() => setPublish(true)}>
+        <button type="button" className="fab" onClick={() => nav('/s/community/items/new')}>
           ＋ 发帖
         </button>
       )}

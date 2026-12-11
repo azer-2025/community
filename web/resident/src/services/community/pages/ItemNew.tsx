@@ -1,12 +1,12 @@
+// biome-ignore-all lint/a11y/noStaticElementInteractions: 整块行承载点击，与 sq.html 原型一致
+// biome-ignore-all lint/a11y/useKeyWithClickEvents: 同上；触屏场景无键盘导航
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { NavBar } from '../../../components';
 import { COMMUNITY, uploadPhoto } from '../api';
 import { PhotoPicker, type PickedPhoto } from '../ui';
 import { createItem } from '../v5api';
 import '../v5.css';
-
-const cls = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(' ');
+import '../sq-home.css';
 
 const CATEGORIES: [string, string][] = [
   ['tool', '工具'],
@@ -17,88 +17,129 @@ const CATEGORIES: [string, string][] = [
   ['other', '其他'],
 ];
 
-/** 挂一件闲置（D-251）：卖断、不收押金；可以带 3 张照片 */
+/** 发闲置（D-279）：图片、描述、价格、发货方式、地址（系统按认证住址自动填） */
 export default function ItemNew() {
   const nav = useNavigate();
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('tool');
-  const [description, setDescription] = useState('');
-  const [price, setPrice] = useState(0);
+  const [desc, setDesc] = useState('');
+  const [price, setPrice] = useState('');
+  const [delivery, setDelivery] = useState('自提');
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
-  const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
 
-  async function submit() {
-    setErr('');
-    if (!title.trim()) return setErr('写个名字吧');
+  async function publish() {
+    if (!title.trim()) return setMsg('写个标题，让邻居知道是什么');
     setBusy(true);
+    setMsg('');
     try {
       const ids: number[] = [];
-      for (const p of photos) ids.push(await uploadPhoto(COMMUNITY, p.blob));
+      for (const p of photos.slice(0, 3)) {
+        try {
+          ids.push(await uploadPhoto(COMMUNITY, p.blob));
+        } catch {
+          // 单张失败不影响发布
+        }
+      }
       await createItem({
         title: title.trim(),
         category,
-        description: description.trim(),
-        price_fen: Math.round(price * 100),
+        description: desc.trim(),
+        price_fen: Math.round(Number(price || 0) * 100),
         photos: ids,
-      });
-      nav('/s/community/items', { replace: true });
+        delivery,
+      } as never);
+      nav('/s/community', { replace: true });
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      setMsg(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <>
-      <NavBar title="挂闲置" />
-      <div className="v5-page">
-        <div className="v5-card">
+    <div className="sqx detail" style={{ background: '#f5f6f8' }}>
+      <div className="post-head">
+        <button type="button" className="post-close" onClick={() => nav(-1)}>
+          ✕
+        </button>
+        <div className="post-title">发闲置</div>
+        <button type="button" className="post-publish" disabled={busy} onClick={publish}>
+          {busy ? '发布中…' : '发布'}
+        </button>
+      </div>
+
+      <div className="post-card">
+        <PhotoPicker photos={photos} max={3} onChange={setPhotos} onError={setMsg} />
+        <textarea
+          className="post-desc"
+          rows={4}
+          value={desc}
+          onChange={(e) => setDesc(e.target.value)}
+          placeholder="描述一下宝贝的品牌型号、货品来源…"
+        />
+        <div className="post-ai">✦ AI 帮你写 ›</div>
+
+        <div className="post-row">
+          <span>标题</span>
           <input
-            className="v5-input"
-            placeholder="东西的名字，如「博世家用电钻」"
+            className="post-input"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
+            placeholder="例如：九成新电钻"
           />
-          <PhotoPicker photos={photos} max={3} onChange={setPhotos} onError={setErr} />
-          <div className="v5-row" style={{ gap: 6, flexWrap: 'wrap' }}>
+        </div>
+        <div className="post-row">
+          <span>分类</span>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {CATEGORIES.map(([k, label]) => (
               <button
                 key={k}
                 type="button"
-                className={cls('v5-btn', category !== k && 'ghost')}
+                className={category === k ? 'chip on' : 'chip'}
                 onClick={() => setCategory(k)}
               >
                 {label}
               </button>
             ))}
           </div>
-          <textarea
-            className="v5-input"
-            rows={3}
-            placeholder="成色、配件、能不能送（可选）"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
+        </div>
+      </div>
+
+      <div className="post-card">
+        <div className="post-row">
+          <span>价格</span>
+          <input
+            className="post-input price"
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+            placeholder="¥0.00"
+            inputMode="decimal"
           />
-          <div className="v5-row" style={{ gap: 8 }}>
-            <span className="v5-muted">一口价</span>
-            <input
-              className="v5-input"
-              type="number"
-              min={0}
-              value={price}
-              onChange={(e) => setPrice(Number(e.target.value))}
-              style={{ width: 100 }}
-            />
-            <span className="v5-muted">元，0 = 免费送</span>
+        </div>
+        <div className="post-row">
+          <span>发货方式</span>
+          <div style={{ display: 'flex', gap: 6 }}>
+            {['自提', '包邮'].map((k) => (
+              <button
+                key={k}
+                type="button"
+                className={delivery === k ? 'chip on' : 'chip'}
+                onClick={() => setDelivery(k)}
+              >
+                {k}
+              </button>
+            ))}
           </div>
         </div>
-        {err && <div className="v5-card v5-muted">{err}</div>}
-        <button type="button" className="v5-btn" style={{ width: '100%', height: 46 }} disabled={busy} onClick={submit}>
-          {busy ? '正在发布…' : '挂上去'}
-        </button>
+        <div className="post-row">
+          <span>所在位置</span>
+          <span style={{ color: '#9aa0a6', fontSize: 13 }}>按认证住址自动填写 ›</span>
+        </div>
       </div>
-    </>
+
+      {msg && <div className="empty">{msg}</div>}
+    </div>
   );
 }
