@@ -3438,3 +3438,8 @@
 .sheet-card .sheet-confirm {
   flex: none;
 }
+
+/* 弹层要盖住原生底栏（D-281） */
+.sheet-mask {
+  z-index: 900;
+}
