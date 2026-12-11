@@ -3938,3 +3938,228 @@
   color: #fff;
   box-shadow: 0 8px 16px rgba(255, 138, 43, 0.28);
 }
+
+/* 通透蓝白（D-287）：冰蓝顶 → 冷白中 → 纯白卡片；主蓝 #1677FF，雾蓝 #EBF3FF 做底 */
+.sqx {
+  --brand: #1677ff;
+  --brand-2: #2563eb;
+  --brand-soft: #ebf3ff;
+  --brand-soft-2: #dcebff;
+  --line-ice: #e3ecf7;
+  --bg-cool: #f4f8fd;
+  --ink-900: #0f172a;
+  --ink-600: #64748b;
+  --ink-400: #94a3b8;
+  background: linear-gradient(180deg, #eef6ff 0%, var(--bg-cool) 34%, #ffffff 100%);
+  color: var(--ink-900);
+}
+.sqx.detail {
+  background: linear-gradient(180deg, #eef6ff 0%, var(--bg-cool) 38%, #ffffff 100%);
+}
+
+/* 卡片：1px 极淡描边 + 柔和蓝弥散 */
+.sqx .card,
+.sqx .card-block,
+.sqx .seller,
+.sqx .seller-stats,
+.sqx .qa-row,
+.sqx .post-card,
+.sqx .mod-card,
+.sqx .hero,
+.sqx .banner,
+.sqx .notice-strip,
+.sqx .empty {
+  background: #fff;
+  border: 1px solid var(--line-ice);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.03),
+    0 10px 26px rgba(22, 119, 255, 0.07);
+}
+.sqx .mod-card.active {
+  border-color: #cfe3ff;
+  background: linear-gradient(180deg, #ffffff 40%, #f2f8ff 100%);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 12px 28px rgba(22, 119, 255, 0.14);
+}
+
+/* 标题 / 副标题字重与色阶 */
+.sqx .title,
+.sqx .item-title,
+.sqx .post-title,
+.sqx .event-hero h2,
+.sqx .my-name,
+.sqx .talent-hero-name {
+  color: var(--ink-900);
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+.sqx .desc,
+.sqx .item-desc,
+.sqx .poster,
+.sqx .qa-row p,
+.sqx .rule p {
+  color: var(--ink-600);
+}
+.sqx .m-sub,
+.sqx .detail-sub,
+.sqx .b-sub,
+.sqx .my-meta {
+  color: var(--ink-400);
+}
+
+/* 搜索框：胶囊 + 细蓝边 + 聚焦光晕 */
+.sqx .search-bar {
+  background: #fff;
+  border: 1px solid var(--line-ice);
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(22, 119, 255, 0.08);
+}
+.sqx .search-bar:focus-within {
+  border-color: #9dc4ff;
+  box-shadow:
+    0 0 0 3px rgba(22, 119, 255, 0.14),
+    0 8px 20px rgba(22, 119, 255, 0.12);
+}
+.sqx .search-bar input {
+  color: var(--ink-900);
+}
+
+/* 主按钮：统一主蓝 */
+.sqx .ai-chip,
+.sqx .hero-btn,
+.sqx .sheet-confirm:not(:disabled),
+.sqx .t-btn.solid,
+.sqx .post-publish {
+  background: linear-gradient(135deg, var(--brand), #4f9bff);
+  color: #fff;
+  box-shadow: 0 10px 22px rgba(22, 119, 255, 0.28);
+}
+.sqx .sheet-confirm:disabled {
+  background: #eef4fd;
+  color: #b8c8de;
+  box-shadow: none;
+}
+
+/* 筛选胶囊：未选白底微蓝边，选中实心主蓝 */
+.sqx .filters .chip,
+.sqx .chip {
+  background: #fff;
+  border: 1px solid var(--line-ice);
+  color: var(--ink-600);
+  border-radius: 999px;
+  font-weight: 600;
+}
+.sqx .filters .chip.on,
+.sqx .chip.on {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(22, 119, 255, 0.28);
+}
+
+/* 标签统一雾蓝 */
+.sqx .tag {
+  background: var(--brand-soft);
+  color: #2f6bd8;
+  border: 1px solid #dbe9ff;
+}
+.sqx .tag.t-mint,
+.sqx .tag.mint {
+  background: #e9f6ff;
+  color: #0e7490;
+  border-color: #d6eefc;
+}
+.sqx .tag.lilac {
+  background: #eef0ff;
+  color: #4f46e5;
+  border-color: #e0e4ff;
+}
+.sqx .tag.peach {
+  background: #fff1ec;
+  color: #d2603a;
+  border-color: #ffe2d6;
+}
+
+/* 价格：深邃海蓝；免费/提醒用柔和青蓝 */
+.sqx .price,
+.sqx .post-input.price,
+.sqx .t-order-price,
+.sqx .block-head .heat {
+  color: #0b57d0;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+.sqx .price.free,
+.sqx .tag.free {
+  color: #0e7490;
+}
+
+/* 通知条 & 我的交易：浅蓝灰轻量条，不再暖色块 */
+.sqx .notice-strip {
+  background: linear-gradient(90deg, #f2f8ff, #fbfdff);
+  border: 1px solid #e1edff;
+  border-radius: 12px;
+  color: #2f5fae;
+}
+.sqx .notice-tag {
+  background: var(--brand-soft-2);
+  color: var(--brand-2);
+  border-radius: 6px;
+}
+.sqx .notice-dot {
+  background: var(--brand);
+}
+.sqx .reco {
+  background: #f3f7fd;
+  border: 1px solid #e6eef9;
+  border-radius: 12px;
+  color: #47617f;
+  font-weight: 600;
+}
+
+/* 缩略图：柔和冰蓝渐变 + 磨砂蓝角标 */
+.sqx .thumb {
+  background: linear-gradient(160deg, #eef6ff 0%, #dcebff 100%);
+  border-radius: 14px;
+}
+.sqx .badge-corner {
+  background: rgba(23, 62, 128, 0.72);
+  backdrop-filter: blur(4px);
+  color: #fff;
+  border-radius: 8px 0 10px 0;
+  font-weight: 600;
+}
+
+/* 悬浮发帖：天蓝 → 蓝紫渐变 + 蓝投影 */
+.sqx .fab {
+  background: linear-gradient(135deg, #3b9dff 0%, #1677ff 55%, #6366f1 100%);
+  box-shadow:
+    0 10px 24px rgba(22, 119, 255, 0.36),
+    0 0 0 6px rgba(22, 119, 255, 0.06);
+  font-weight: 700;
+}
+
+/* 详情页主按钮、底部栏强调 */
+.sqx .bar-main.wide,
+.sqx .buy-btn,
+.sqx .detail-bar .primary {
+  background: linear-gradient(135deg, var(--brand), #4f9bff);
+  color: #fff;
+}
+.sqx .seller-avatar {
+  background: linear-gradient(135deg, #e8f2ff, #cfe3ff);
+  color: var(--brand-2);
+  font-weight: 800;
+}
+
+/* 社区页显示时给底栏「社区」加冰蓝光晕 + 蓝字（仅社区页生效，其它 Tab 不受影响） */
+body:has(.dm-cm) .dm-tabs .dm-tab.on {
+  color: #1677ff;
+}
+body:has(.dm-cm) .dm-tabs .dm-tab-pill {
+  background: linear-gradient(180deg, #eaf3ff, #dcebff);
+  box-shadow:
+    0 0 0 4px rgba(22, 119, 255, 0.08),
+    0 8px 18px rgba(22, 119, 255, 0.2);
+}
