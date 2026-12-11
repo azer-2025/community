@@ -23,15 +23,6 @@ export function Community() {
   );
 }
 
-/** 底部菜单「OPC」（D-140、D-141）：从社区里单独拿出来的邻里互助，找人帮忙（需求广场）、接单赚钱（社区手艺人）、技能培训（接单培训课，D-144） */
-export function Opc() {
-  return (
-    <div className="dm-page dm-tabpage dm-cm">
-      <Hub tabs={['help', 'pros', 'train']} bottomGap={84} />
-    </div>
-  );
-}
-
 function Notices({ notices }: { notices: { id: number; kind: string; title: string }[] }) {
   const [open, setOpen] = useState(false);
   const toast = useToast();
