@@ -1,3 +1,5 @@
+// biome-ignore-all lint/a11y/noStaticElementInteractions: 整张卡片承载点击，与 sq.html 原型一致
+// biome-ignore-all lint/a11y/useKeyWithClickEvents: 同上；触屏场景无键盘导航
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLoad } from '../../../components/useLoad';
