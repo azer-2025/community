@@ -193,6 +193,9 @@ class CommunityItem(Base):
     description: Mapped[str] = mapped_column(Text, default="")
     price_fen: Mapped[int] = mapped_column(Integer, default=0)  # 0 = 免费借
     photos: Mapped[list] = mapped_column(JSON, default=list)
+    # 发布地址（D-279）：由系统按认证住址填写，用户不能改
+    place: Mapped[str] = mapped_column(String(120), default="")
+    delivery: Mapped[str] = mapped_column(String(10), default="自提")
     status: Mapped[str] = mapped_column(String(10), default="available", index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 

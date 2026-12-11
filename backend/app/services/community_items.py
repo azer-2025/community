@@ -29,6 +29,7 @@ def create(
     description: str,
     price_fen: int,
     photos_in: list | None = None,
+    delivery: str = "自提",
 ) -> CommunityItem:
     if category not in rules.ITEM_CATEGORIES:
         raise HTTPException(400, "分类不对")
@@ -47,6 +48,8 @@ def create(
         description=description.strip(),
         price_fen=max(0, price_fen),
         photos=ids,
+        place=(me.house.label if getattr(me, "house", None) is not None else ""),
+        delivery=delivery if delivery in ("自提", "包邮") else "自提",
         status="available",
     )
     db.add(item)

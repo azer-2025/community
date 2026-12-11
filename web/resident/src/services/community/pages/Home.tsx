@@ -310,7 +310,7 @@ export default function CommunityHome() {
                   <h3>✦ AI 帮你一键发布闲置</h3>
                   <p>说一句话，自动填好标题、价格</p>
                 </div>
-                <button type="button" className="hero-btn" onClick={() => setPublish(true)}>
+                <button type="button" className="hero-btn" onClick={() => nav('/s/community/items/new')}>
                   立即发布
                 </button>
               </div>
@@ -543,65 +543,6 @@ export default function CommunityHome() {
         </>
       )}
 
-      {publish && (
-        <div className="sheet-mask" onClick={() => setPublish(false)}>
-          <div className="sheet-card" onClick={(ev) => ev.stopPropagation()} style={{ position: 'relative' }}>
-            <button type="button" className="sheet-close" onClick={() => setPublish(false)}>
-              ✕
-            </button>
-            <h3 className="sheet-title">✦ 发布闲置</h3>
-            <div className="sheet-label">标题</div>
-            <input
-              className="sheet-field"
-              value={pTitle}
-              onChange={(ev) => setPTitle(ev.target.value)}
-              placeholder="比如：九成新电钻 50 元"
-            />
-            <div className="sheet-label">描述</div>
-            <input
-              className="sheet-field"
-              value={pDesc}
-              onChange={(ev) => setPDesc(ev.target.value)}
-              placeholder="成色、配件、自提方式"
-            />
-            <div className="sheet-label">价格（元，0 = 免费送）</div>
-            <input
-              className="sheet-field"
-              value={pPrice}
-              onChange={(ev) => setPPrice(ev.target.value)}
-              placeholder="50"
-              inputMode="numeric"
-            />
-            <button
-              type="button"
-              className="sheet-confirm"
-              onClick={async () => {
-                if (!pTitle.trim()) return setMsg('先写个标题');
-                try {
-                  await createItem({
-                    title: pTitle.trim(),
-                    description: pDesc.trim(),
-                    category: 'other',
-                    price_fen: Math.round(Number(pPrice || 0) * 100),
-                    photos: [],
-                  });
-                  setPublish(false);
-                  setPTitle('');
-                  setPDesc('');
-                  setPPrice('');
-                  setMsg('已发布，邻居能看到啦');
-                  setIdleFilter('all');
-                } catch (e) {
-                  setMsg(e instanceof Error ? e.message : String(e));
-                }
-              }}
-            >
-              立即发布
-            </button>
-          </div>
-        </div>
-      )}
-
       {become && (
         <div className="sheet-mask" onClick={() => setBecome(false)}>
           <div className="sheet-card" onClick={(ev) => ev.stopPropagation()} style={{ position: 'relative' }}>
@@ -746,7 +687,7 @@ export default function CommunityHome() {
       )}
 
       {tab === 'idle' && (
-        <button type="button" className="fab" onClick={() => setPublish(true)}>
+        <button type="button" className="fab" onClick={() => nav('/s/community/items/new')}>
           ＋ 发帖
         </button>
       )}

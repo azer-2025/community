@@ -3175,3 +3175,94 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
+/* 发闲置页（D-279，照截图） */
+.post-head {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: #f5f6f8;
+}
+.post-close {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  background: transparent;
+  font-size: 20px;
+  color: #1a1a1a;
+}
+.post-title {
+  font-size: 20px;
+  font-weight: 800;
+}
+.post-publish {
+  margin-left: auto;
+  height: 34px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #ffd60a;
+  color: #1a1a1a;
+  font-size: 15px;
+  font-weight: 700;
+}
+.post-publish:disabled {
+  opacity: 0.6;
+}
+.post-card {
+  background: #fff;
+  border-radius: 16px;
+  margin: 0 14px 12px;
+  padding: 14px;
+}
+.post-desc {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  resize: none;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #1a1a1a;
+  font-family: inherit;
+}
+.post-desc::placeholder {
+  color: #b8bcc4;
+}
+.post-ai {
+  color: #4f46e5;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 0 12px;
+}
+.post-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid #f2f3f5;
+  font-size: 14px;
+  color: #1a1a1a;
+}
+.post-row > span:first-child {
+  width: 72px;
+  flex: none;
+  font-weight: 600;
+}
+.post-input {
+  flex: 1;
+  border: 0;
+  outline: 0;
+  font-size: 14px;
+  font-family: inherit;
+  text-align: right;
+  color: #1a1a1a;
+}
+.post-input.price {
+  color: #f5222d;
+  font-weight: 700;
+  font-size: 16px;
+}
