@@ -17,6 +17,8 @@ router = APIRouter(prefix="/api/community/items", tags=["闲置转让"])
 
 class CreateIn(BaseModel):
     delivery: str = Field(default="自提", pattern="^(自提|包邮)$")
+    kind: str = Field(default="goods", pattern="^(goods|house)$")
+    unit: str = Field(default="次", max_length=6)
     title: str = Field(min_length=1, max_length=40)
     category: str = "other"
     description: str = ""
@@ -42,6 +44,8 @@ def out(item, urls: list[str] | None = None) -> dict:
         "price_fen": item.price_fen,
         "place": getattr(item, "place", "") or "",
         "delivery": getattr(item, "delivery", "自提") or "自提",
+        "kind": getattr(item, "kind", "goods") or "goods",
+        "unit": getattr(item, "unit", "次") or "次",
         "photos": urls or [],
         "status": item.status,
         "status_name": rules.ITEM_STATUS.get(item.status, item.status),
@@ -80,6 +84,8 @@ def create(body: CreateIn, me: Resident = Depends(current_resident), db: Session
         price_fen=body.price_fen,
         photos_in=body.photos,
         delivery=body.delivery,
+        kind=body.kind,
+        unit=body.unit,
     )
     urls = photo_svc.link_map(db, "community", [int(x) for x in (item.photos or [])])
     return out(item, [urls[int(x)] for x in (item.photos or []) if int(x) in urls])

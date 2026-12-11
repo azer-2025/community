@@ -29,6 +29,10 @@ export interface Item {
   status: string;
   status_name: string;
   owner_id: number;
+  kind?: 'goods' | 'house';
+  unit?: string;
+  place?: string;
+  delivery?: string;
 }
 
 export interface Talent {
