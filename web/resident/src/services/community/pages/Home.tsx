@@ -72,6 +72,8 @@ export default function CommunityHome() {
   const [become, setBecome] = useState(false);
   const [bSkill, setBSkill] = useState('repair');
   const [bIntro, setBIntro] = useState('');
+  const [bName, setBName] = useState('');
+  const [bArea, setBArea] = useState('');
   const [bPrice, setBPrice] = useState('');
 
   const [items, , itemErr] = useLoad<Item[]>(useCallback(() => listItems(), []));
@@ -485,42 +487,23 @@ export default function CommunityHome() {
                   发布需求
                 </button>
               </div>
-              {/* 达人入驻 / 我的接单（D-275） */}
+              {/* 达人入驻 / 我的接单（D-275/D-276，照 sq 的入口条） */}
               <div
-                className="card"
-                style={{ margin: '0 0 10px', cursor: 'pointer' }}
-                onClick={() =>
-                  nav(me && me.status === 'active' ? '/s/community/talents/orders' : '/s/community/talents/apply')
-                }
+                className={me && me.status === 'active' ? 'become-entry active' : 'become-entry'}
+                onClick={() => (me && me.status === 'active' ? nav('/s/community/talents/orders') : setBecome(true))}
               >
-                <div className="thumb">
-                  <span className="badge-corner">达人</span>
-                  <span style={{ fontSize: 30, display: 'grid', placeItems: 'center', height: '100%' }}>🛠️</span>
-                </div>
-                <div className="body">
-                  <div className="title">{me && me.status === 'active' ? '我的接单' : '达人入驻'}</div>
-                  <div className="desc">
+                <span className="b-ico">🙋</span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="b-title">{`${me && me.status === 'active' ? '我的接单' : '我是达人 · 申请入驻'}`}</div>
+                  <div className="b-sub">
                     {me && me.status === 'active'
                       ? '看别人约你的需求，接单赚钱'
                       : me
                         ? `申请状态：${me.status_name}，通过后就能接单`
-                        : '登记技能与价格，邻居下单你接单'}
-                  </div>
-                  <div className="tags">
-                    <span className="tag t-mint">{me && me.status === 'active' ? '已入驻' : '免费入驻'}</span>
-                    {me && me.status === 'active' && <span className="tag">档期可约</span>}
-                  </div>
-                  <div className="bottom">
-                    <div>
-                      <div className="price" style={{ fontSize: 15 }}>
-                        {me && me.status === 'active' ? '去看看 ›' : '立即申请 ›'}
-                      </div>
-                      <div className="poster">
-                        <span className="avatar">达</span>邻里达人
-                      </div>
-                    </div>
+                        : '展示生活技能，接单赚取邻里外快'}
                   </div>
                 </div>
+                <span className="b-arrow">›</span>
               </div>
               {talentErr && <div className="empty">没取到：{talentErr}</div>}
               {!talents && !talentErr && <div className="empty">正在加载…</div>}
@@ -634,49 +617,81 @@ export default function CommunityHome() {
             <button type="button" className="sheet-close" onClick={() => setBecome(false)}>
               ✕
             </button>
-            <h3 className="sheet-title">🛠️ 申请成为社区达人</h3>
-            <div className="sheet-label">技能类目</div>
-            <select className="sheet-field" value={bSkill} onChange={(ev) => setBSkill(ev.target.value)}>
-              <option value="repair">水电维修</option>
-              <option value="cleaning">保洁收纳</option>
-              <option value="haircare">理发</option>
-              <option value="teaching">家教辅导</option>
-            </select>
-            <div className="sheet-label">介绍</div>
+            <h3 className="sheet-title">🙋 申请成为邻居达人</h3>
+
+            <div className="sheet-label">服务名称与楼栋</div>
+            <input
+              className="sheet-field"
+              value={bName}
+              onChange={(ev) => setBName(ev.target.value)}
+              placeholder="例如：陈师傅水电维修（3 栋）"
+            />
+
+            <div className="sheet-label">擅长技能类目</div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {[
+                ['repair', '水电维修'],
+                ['cleaning', '保洁收纳'],
+                ['haircare', '理发'],
+                ['teaching', '家教辅导'],
+              ].map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  className={bSkill === k ? 'chip on' : 'chip'}
+                  onClick={() => setBSkill(k)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div className="sheet-label">服务范围（楼栋，可不填）</div>
+            <input
+              className="sheet-field"
+              value={bArea}
+              onChange={(ev) => setBArea(ev.target.value)}
+              placeholder="例如：1–5 号楼"
+            />
+
+            <div className="sheet-label">代表服务项目与参考价（元 / 次）</div>
             <input
               className="sheet-field"
               value={bIntro}
               onChange={(ev) => setBIntro(ev.target.value)}
-              placeholder="做这行多久、服务范围"
+              placeholder="例如：三菜一汤上门代做"
             />
-            <div className="sheet-label">参考价（元 / 次）</div>
             <input
               className="sheet-field"
+              style={{ marginTop: 8 }}
               value={bPrice}
               onChange={(ev) => setBPrice(ev.target.value)}
-              placeholder="50"
+              placeholder="参考价：55"
               inputMode="numeric"
             />
+
             <button
               type="button"
               className="sheet-confirm"
               onClick={async () => {
+                if (!bName.trim()) return setMsg('先写个服务名称');
                 try {
                   await applyTalent({
                     skills: [bSkill as 'repair'],
-                    intro: bIntro.trim(),
+                    intro: [bName.trim(), bIntro.trim()].filter(Boolean).join(' · '),
                     price_fen: Math.round(Number(bPrice || 0) * 100),
                     price_unit: '次',
+                    service_area: bArea.trim(),
                     accepts_home: true,
                   });
                   setBecome(false);
-                  setMsg('已提交申请，物业审核通过后就能接单');
+                  setMsg('已提交入驻申请，物业通过后就能接单');
                 } catch (e) {
                   setMsg(e instanceof Error ? e.message : String(e));
                 }
               }}
             >
-              提交申请
+              提交入驻
             </button>
           </div>
         </div>
