@@ -4163,3 +4163,68 @@ body:has(.dm-cm) .dm-tabs .dm-tab-pill {
     0 0 0 4px rgba(22, 119, 255, 0.08),
     0 8px 18px rgba(22, 119, 255, 0.2);
 }
+
+/* 商品详情蓝色调（D-292）：价格带等改高饱和蓝 */
+.sqx .price-band {
+  background: linear-gradient(135deg, #1677ff 0%, #3b8bff 55%, #4f9dff 100%);
+  color: #fff;
+  box-shadow: 0 12px 26px rgba(22, 119, 255, 0.3);
+}
+.sqx .price-band .price-big,
+.sqx .price-band .price-big small,
+.sqx .price-band b {
+  color: #fff;
+}
+.sqx .price-band .price-big em {
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #fff;
+}
+.sqx .price-band .price-tag,
+.sqx .price-band .band-tag {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+.sqx .price-band .sub,
+.sqx .price-band .price-sub {
+  color: rgba(255, 255, 255, 0.86);
+}
+.sqx .price-band .cert,
+.sqx .price-band .band-right {
+  color: #fff;
+}
+.sqx .detail-tabs span.on {
+  background: #e8f2ff;
+  color: #0b57d0;
+  border-bottom-color: #1677ff;
+}
+.sqx .detail-tabs span {
+  font-weight: 700;
+}
+.sqx .benefits .pill,
+.sqx .benefits .pill.mint,
+.sqx .detail .tag {
+  background: #e8f2ff;
+  color: #1f5fd0;
+  border: 1px solid #d6e6ff;
+}
+.sqx .detail-bar {
+  background: rgba(255, 255, 255, 0.96);
+  border-top: 1px solid #e3ecf7;
+  backdrop-filter: blur(10px);
+}
+.sqx .detail-bar .buy-btn,
+.sqx .detail-bar .bar-main {
+  background: linear-gradient(135deg, #1677ff, #4f9dff);
+  color: #fff;
+  box-shadow: 0 10px 22px rgba(22, 119, 255, 0.3);
+}
+.sqx .detail-bar .bar-danger {
+  background: #fff3ec;
+  border: 1px solid #ffd9c4;
+  color: #d2601e;
+}
+.toast.fail {
+  background: rgba(190, 42, 42, 0.94);
+}

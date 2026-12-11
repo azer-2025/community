@@ -56,6 +56,7 @@ export default function CommunityHome() {
   const [eventFilter, setEventFilter] = useState('all');
   const [kw, setKw] = useState('');
   const [msg, setMsg] = useState('');
+  const [toastOk, setToastOk] = useState(true);
   const [slide, setSlide] = useState(0);
   const [busy, setBusy] = useState(0);
   const [sheetTalent, setSheetTalent] = useState<Talent | null>(null);
@@ -163,9 +164,14 @@ export default function CommunityHome() {
     try {
       const note = [`地址：${addr || '本小区（面谈）'}`, `期望：${expect}`, '需求：按所选服务上门'].join('；');
       await bookTalent(talentId, slotId, note);
-      setMsg('已约上，等达人确认');
+      setToastOk(true);
+      setMsg('预约成功！达人确认后会通知你');
+      setSheetTalent(null);
+      setAddr('');
+      setExpect('');
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e));
+      setToastOk(false);
+      setMsg(`预约失败：${e instanceof Error ? e.message : String(e)}`);
     }
   }
 
@@ -238,7 +244,7 @@ export default function CommunityHome() {
         </span>
       </div>
 
-      {msg && <div className="toast">{msg}</div>}
+      {msg && <div className={toastOk ? 'toast' : 'toast fail'}>{msg}</div>}
 
       {searched ? (
         <div className="page active">
