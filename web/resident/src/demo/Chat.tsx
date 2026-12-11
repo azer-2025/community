@@ -360,6 +360,22 @@ function RichText({ text }: { text: string }) {
     <>
       {blocks.map((b, i) => {
         const lines = b.split('\n');
+        if (lines.length === 1 && /^#{1,6}\s+/.test(lines[0]))
+          return (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 固定文本拆出来的片段，顺序不变
+            <p key={i}>
+              <b>{inline(lines[0].replace(/^#{1,6}\s+/, ''))}</b>
+            </p>
+          );
+        if (lines.every((l) => /^[-*]\s+/.test(l)))
+          return (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 同上
+            <ul key={i}>
+              {lines.map((l) => (
+                <li key={l}>{inline(l.replace(/^[-*]\s+/, ''))}</li>
+              ))}
+            </ul>
+          );
         if (lines.every((l) => l.startsWith('1. ')))
           return (
             // biome-ignore lint/suspicious/noArrayIndexKey: 同上
