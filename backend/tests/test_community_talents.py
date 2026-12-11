@@ -218,3 +218,33 @@ def test_buyer_cancel_frees_slot(neighbors):
     assert [s for s in after if s["id"] == slot_id][0]["state"] == "free"
     # 达人再处理会被拒
     assert c.post(f"/api/community/talents/orders/{order['id']}/accept", headers=auth(owner)).status_code == 409
+
+
+def test_order_chat_between_two_sides(neighbors):
+    """预约双方能互发消息，第三个人看不到（D-289）。"""
+    owner, buyer, other = neighbors
+    tid = make_talent(owner)
+    start = utcnow() + timedelta(days=1)
+    c.post(
+        "/api/community/talents/me/slots",
+        headers=auth(owner),
+        json={"slots": [{"start_at": start.isoformat(), "end_at": (start + timedelta(hours=2)).isoformat()}]},
+    )
+    slot_id = c.get(f"/api/community/talents/{tid}/slots").json()[0]["id"]
+    oid = c.post(f"/api/community/talents/{tid}/book", headers=auth(buyer), json={"slot_id": slot_id}).json()["id"]
+    assert (
+        c.post(
+            f"/api/community/talents/orders/{oid}/messages", headers=auth(buyer), json={"body": "师傅几点到？"}
+        ).status_code
+        == 200
+    )
+    assert (
+        c.post(
+            f"/api/community/talents/orders/{oid}/messages", headers=auth(owner), json={"body": "七点前到"}
+        ).status_code
+        == 200
+    )
+    rows = c.get(f"/api/community/talents/orders/{oid}/messages", headers=auth(buyer)).json()
+    assert [r["body"] for r in rows] == ["师傅几点到？", "七点前到"]
+    assert rows[0]["from_me"] is True and rows[1]["from_me"] is False
+    assert c.get(f"/api/community/talents/orders/{oid}/messages", headers=auth(other)).status_code == 403

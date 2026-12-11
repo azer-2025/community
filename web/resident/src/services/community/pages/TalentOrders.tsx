@@ -1,6 +1,6 @@
 // biome-ignore-all lint/a11y/noStaticElementInteractions: 整块卡片/筛选条承载点击，与 sq.html 原型一致
 // biome-ignore-all lint/a11y/useKeyWithClickEvents: 同上；触屏场景无键盘导航
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLoad } from '../../../components/useLoad';
 import {
@@ -50,6 +50,10 @@ export default function TalentOrders() {
   const [data, reload, error] = useLoad(load);
   const loadTalent = useCallback(() => myTalent(), []);
   const [talent] = useLoad<Talent | null>(loadTalent);
+  useEffect(() => {
+    const timer = window.setInterval(() => reload(), 5000);
+    return () => window.clearInterval(timer);
+  }, [reload]);
 
   const groups = useMemo(() => {
     const t = data?.as_talent || [];
@@ -200,6 +204,13 @@ export default function TalentOrders() {
                 <span>/{o.unit || '次'}</span>
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
+                <button
+                  type="button"
+                  className="t-btn ghost"
+                  onClick={() => nav(`/s/community/talents/orders/${o.id}/chat`)}
+                >
+                  {tab === 'mine' ? '联系达人' : '联系邻居'}
+                </button>
                 {tab === 'incoming' && (
                   <>
                     <button

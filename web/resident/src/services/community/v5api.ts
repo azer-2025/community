@@ -186,3 +186,15 @@ export const addSlots = (slots: { start_at: string; end_at: string }[]) =>
   api(`${C}/talents/me/slots`, { method: 'POST', json: { slots } });
 export const removeSlot = (slotId: number) => api(`${C}/talents/me/slots/${slotId}`, { method: 'DELETE' });
 export const offItem = (id: number) => api(`${C}/items/${id}/off`, { method: 'POST', json: {} });
+
+export interface TalentMessage {
+  id: number;
+  from_me: boolean;
+  body: string;
+  at: string;
+}
+
+export const talentOrderMessages = (id: number) => api<TalentMessage[]>(`${C}/talents/orders/${id}/messages`);
+
+export const sendTalentOrderMessage = (id: number, body: string) =>
+  api(`${C}/talents/orders/${id}/messages`, { method: 'POST', json: { body } });

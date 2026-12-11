@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { NavBar } from '../../components';
 import { Hub } from './Hub';
@@ -24,6 +25,9 @@ import Review from './pages/Review';
 import Shop from './pages/Shop';
 import TalentApply from './pages/TalentApply';
 import TalentOrders from './pages/TalentOrders';
+
+const TalentChat = lazy(() => import('./pages/TalentChat'));
+
 import TalentSlots from './pages/TalentSlots';
 import Thread from './pages/Thread';
 import './community.css';
@@ -63,6 +67,7 @@ export default function CommunityRoutes() {
         <Route path="talents" element={<Navigate to="/s/community" replace />} />
         <Route path="talents/apply" element={<TalentApply />} />
         <Route path="talents/orders" element={<TalentOrders />} />
+        <Route path="talents/orders/:id/chat" element={<TalentChat />} />
         <Route path="talents/slots" element={<TalentSlots />} />
         <Route path="post/:id" element={<Post />} />
         <Route path="new" element={<Compose />} />

@@ -171,3 +171,24 @@ def decline(order_id: int, me: Resident = Depends(current_resident), db: Session
 @router.post("/orders/{order_id}/done")
 def done(order_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     return order_out(svc.finish(db, me, order_id))
+
+
+class TalentMessageIn(BaseModel):
+    body: str = Field(min_length=1, max_length=300)
+
+
+@router.get("/orders/{order_id}/messages")
+def list_order_messages(order_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """预约双方聊天记录（D-289）。"""
+    return svc.order_messages(db, me, order_id)
+
+
+@router.post("/orders/{order_id}/messages")
+def send_order_message(
+    order_id: int,
+    body: TalentMessageIn,
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
+):
+    """给预约的另一方发消息。"""
+    return svc.send_order_message(db, me, order_id, body.body)

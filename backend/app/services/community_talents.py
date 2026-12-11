@@ -10,7 +10,12 @@ from fastapi import HTTPException
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from ..models.community import CommunityTalent, CommunityTalentOrder, CommunityTalentSlot
+from ..models.community import (
+    CommunityTalent,
+    CommunityTalentMessage,
+    CommunityTalentOrder,
+    CommunityTalentSlot,
+)
 from ..models.houses import Resident
 from ..rules import community as rules
 from ..timeutil import iso, utcnow
@@ -317,3 +322,55 @@ def release_stale_job(db: Session, now: datetime) -> int:
     if n:
         log.info("释放了 %d 个超时未确认的档期", n)
     return n
+
+
+def _order_for(db: Session, me: Resident, order_id: int) -> tuple[CommunityTalentOrder, CommunityTalent]:
+    """取订单，并校验 me 是下单人或达人本人（D-289）。"""
+    order = db.get(CommunityTalentOrder, order_id)
+    if order is None:
+        raise HTTPException(404, "预约不存在")
+    talent = db.get(CommunityTalent, order.talent_id)
+    if talent is None:
+        raise HTTPException(404, "达人不存在")
+    if me.id not in (order.resident_id, talent.resident_id):
+        raise HTTPException(403, "这条预约不关你的事")
+    return order, talent
+
+
+def order_messages(db: Session, me: Resident, order_id: int) -> list[dict]:
+    """预约双方的聊天记录。"""
+    _order_for(db, me, order_id)
+    rows = db.scalars(
+        select(CommunityTalentMessage)
+        .where(CommunityTalentMessage.order_id == order_id)
+        .order_by(CommunityTalentMessage.id)
+    )
+    return [
+        {
+            "id": r.id,
+            "from_me": r.from_id == me.id,
+            "body": r.body,
+            "at": iso(r.created_at),
+        }
+        for r in rows
+    ]
+
+
+def send_order_message(db: Session, me: Resident, order_id: int, body: str) -> dict:
+    """给预约的另一方发消息，并推一条站内通知。"""
+    order, talent = _order_for(db, me, order_id)
+    text = body.strip()
+    if not text:
+        raise HTTPException(400, "说点什么吧")
+    to_id = talent.resident_id if me.id == order.resident_id else order.resident_id
+    row = CommunityTalentMessage(order_id=order_id, from_id=me.id, to_id=to_id, body=text[:300])
+    db.add(row)
+    db.commit()
+    try:
+        who = db.get(Resident, to_id)
+        if who is not None:
+            notify.send(db, biz="community", title="达人预约有新消息", body=text[:60], resident=who)
+            db.commit()
+    except Exception:  # noqa: BLE001 - 通知失败不影响聊天
+        pass
+    return {"id": row.id, "from_me": True, "body": row.body, "at": iso(row.created_at)}

@@ -301,3 +301,16 @@ class CommunityTargetReport(Base):
     resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"))
     reason: Mapped[str] = mapped_column(String(10))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class CommunityTalentMessage(Base):
+    """达人订单里的聊天（D-289）：预约双方一对一。"""
+
+    __tablename__ = "community_talent_message"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("community_talent_order.id"), index=True)
+    from_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
+    to_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
+    body: Mapped[str] = mapped_column(String(300), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
