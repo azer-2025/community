@@ -3,7 +3,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useLoad } from '../../../components/useLoad';
-import { type Item, type ItemMessage, itemMessages, listItems, requestItem, sendItemMessage } from '../v5api';
+import {
+  type Item,
+  type ItemMessage,
+  itemMessages,
+  listFavorites,
+  listItems,
+  requestItem,
+  sendItemMessage,
+  toggleFavorite,
+} from '../v5api';
 import '../v5.css';
 import '../sq-home.css';
 
@@ -15,6 +24,11 @@ export default function ItemDetail() {
   const [items, , error] = useLoad<Item[]>(load);
   const item = (items || []).find((i) => String(i.id) === String(id));
   const itemId = Number(id);
+  useEffect(() => {
+    listFavorites()
+      .then((list) => setFav(list.some((x) => String(x.id) === String(id))))
+      .catch(() => setFav(false));
+  }, [id]);
   useEffect(() => {
     if (!itemId) return;
     let alive = true;
@@ -38,6 +52,7 @@ export default function ItemDetail() {
   const [tab, setTab] = useState<'goods' | 'msg'>('goods');
   const [msgs, setMsgs] = useState<ItemMessage[]>([]);
   const [draft, setDraft] = useState('');
+  const [fav, setFav] = useState(false);
   const [err, setErr] = useState('');
 
   if (error)
@@ -283,8 +298,21 @@ export default function ItemDetail() {
         <button type="button" className="bar-icon" onClick={() => nav(`/s/community/items/${item.id}/chat`)}>
           💬<span>留言</span>
         </button>
-        <button type="button" className="bar-icon">
-          ♡<span>收藏</span>
+        <button
+          type="button"
+          className="bar-icon"
+          onClick={async () => {
+            try {
+              const r = await toggleFavorite(item.id);
+              setFav(r.favorited);
+              setErr(r.favorited ? '已收藏' : '已取消收藏');
+            } catch (e) {
+              setErr(e instanceof Error ? e.message : String(e));
+            }
+          }}
+        >
+          <span style={{ color: fav ? '#1677ff' : undefined }}>{fav ? '♥' : '♡'}</span>
+          <span style={{ color: fav ? '#1677ff' : undefined }}>收藏</span>
         </button>
         <button type="button" className="bar-main" onClick={() => nav(`/s/community/items/${item.id}/chat`)}>
           分享物品

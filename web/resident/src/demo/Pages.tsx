@@ -484,6 +484,11 @@ export function Mine() {
       go: () => nav('/s/community/talents/orders'),
     },
     {
+      label: '我的收藏',
+      value: '›',
+      go: () => nav('/s/community/favorites'),
+    },
+    {
       label: '待取快递',
       value: home ? String(home.parcels.length) : undefined,
       hot: !!home && home.parcels.length > 0,

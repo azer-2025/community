@@ -27,6 +27,7 @@ import TalentApply from './pages/TalentApply';
 import TalentOrders from './pages/TalentOrders';
 
 const TalentChat = lazy(() => import('./pages/TalentChat'));
+const Favorites = lazy(() => import('./pages/Favorites'));
 const TalentBooking = lazy(() => import('./pages/TalentBooking'));
 
 import TalentSlots from './pages/TalentSlots';
@@ -65,6 +66,7 @@ export default function CommunityRoutes() {
         <Route path="items/:id/chat" element={<ItemChat />} />
         <Route path="items/:id" element={<ItemDetail />} />
         <Route path="item-orders" element={<ItemOrders />} />
+        <Route path="favorites" element={<Favorites />} />
         <Route path="talents" element={<Navigate to="/demo/community" replace />} />
         <Route path="talents/apply" element={<TalentApply />} />
         <Route path="talents/orders" element={<TalentOrders />} />

@@ -150,3 +150,17 @@ def threads(me: Resident = Depends(current_resident), db: Session = Depends(get_
 @router.get("/mine")
 def mine(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     return svc.orders_of(db, me)
+
+
+@router.post("/{item_id}/fav")
+def toggle_fav(item_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """收藏 / 取消收藏（D-297）。"""
+    return svc.toggle_favorite(db, me, item_id)
+
+
+@router.get("/favorites/mine")
+def my_favorites(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """我收藏的闲置。"""
+    rows = svc.list_favorites(db, me)
+    urls = photo_svc.link_map(db, "community", [int(x) for it in rows for x in (it.photos or [])])
+    return [out(it, [urls[int(x)] for x in (it.photos or []) if int(x) in urls]) for it in rows]
