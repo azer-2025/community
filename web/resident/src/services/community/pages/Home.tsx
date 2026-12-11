@@ -550,58 +550,58 @@ export default function CommunityHome() {
               ✕
             </button>
             <h3 className="sheet-title">🙋 申请成为邻居达人</h3>
+            <div className="sheet-body">
+              <div className="sheet-label">服务名称与楼栋</div>
+              <input
+                className="sheet-field"
+                value={bName}
+                onChange={(ev) => setBName(ev.target.value)}
+                placeholder="例如：陈师傅水电维修（3 栋）"
+              />
 
-            <div className="sheet-label">服务名称与楼栋</div>
-            <input
-              className="sheet-field"
-              value={bName}
-              onChange={(ev) => setBName(ev.target.value)}
-              placeholder="例如：陈师傅水电维修（3 栋）"
-            />
+              <div className="sheet-label">擅长技能类目</div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {[
+                  ['repair', '水电维修'],
+                  ['cleaning', '保洁收纳'],
+                  ['haircare', '理发'],
+                  ['teaching', '家教辅导'],
+                ].map(([k, label]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    className={bSkill === k ? 'chip on' : 'chip'}
+                    onClick={() => setBSkill(k)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
 
-            <div className="sheet-label">擅长技能类目</div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {[
-                ['repair', '水电维修'],
-                ['cleaning', '保洁收纳'],
-                ['haircare', '理发'],
-                ['teaching', '家教辅导'],
-              ].map(([k, label]) => (
-                <button
-                  key={k}
-                  type="button"
-                  className={bSkill === k ? 'chip on' : 'chip'}
-                  onClick={() => setBSkill(k)}
-                >
-                  {label}
-                </button>
-              ))}
+              <div className="sheet-label">服务范围（楼栋，可不填）</div>
+              <input
+                className="sheet-field"
+                value={bArea}
+                onChange={(ev) => setBArea(ev.target.value)}
+                placeholder="例如：1–5 号楼"
+              />
+
+              <div className="sheet-label">代表服务项目与参考价（元 / 次）</div>
+              <input
+                className="sheet-field"
+                value={bIntro}
+                onChange={(ev) => setBIntro(ev.target.value)}
+                placeholder="例如：三菜一汤上门代做"
+              />
+              <input
+                className="sheet-field"
+                style={{ marginTop: 8 }}
+                value={bPrice}
+                onChange={(ev) => setBPrice(ev.target.value)}
+                placeholder="参考价：55"
+                inputMode="numeric"
+              />
             </div>
-
-            <div className="sheet-label">服务范围（楼栋，可不填）</div>
-            <input
-              className="sheet-field"
-              value={bArea}
-              onChange={(ev) => setBArea(ev.target.value)}
-              placeholder="例如：1–5 号楼"
-            />
-
-            <div className="sheet-label">代表服务项目与参考价（元 / 次）</div>
-            <input
-              className="sheet-field"
-              value={bIntro}
-              onChange={(ev) => setBIntro(ev.target.value)}
-              placeholder="例如：三菜一汤上门代做"
-            />
-            <input
-              className="sheet-field"
-              style={{ marginTop: 8 }}
-              value={bPrice}
-              onChange={(ev) => setBPrice(ev.target.value)}
-              placeholder="参考价：55"
-              inputMode="numeric"
-            />
-
             <button
               type="button"
               className="sheet-confirm"
@@ -623,7 +623,7 @@ export default function CommunityHome() {
                 }
               }}
             >
-              提交入驻
+              提交入驻申请
             </button>
           </div>
         </div>

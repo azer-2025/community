@@ -3420,3 +3420,19 @@
   background: var(--warm-card);
   color: var(--warm-ink-3);
 }
+
+/* 弹层：内容区滚动、底部按钮常驻（D-281） */
+.sheet-card {
+  display: flex;
+  flex-direction: column;
+  max-height: 88vh;
+}
+.sheet-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0 -2px;
+  padding: 0 2px;
+}
+.sheet-card .sheet-confirm {
+  flex: none;
+}
