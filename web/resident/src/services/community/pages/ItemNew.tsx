@@ -1,7 +1,7 @@
 // biome-ignore-all lint/a11y/noStaticElementInteractions: 整块行承载点击，与 sq.html 原型一致
 // biome-ignore-all lint/a11y/useKeyWithClickEvents: 同上；触屏场景无键盘导航
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { COMMUNITY, uploadPhoto } from '../api';
 import { PhotoPicker, type PickedPhoto } from '../ui';
 import { createItem } from '../v5api';
@@ -20,11 +20,15 @@ const CATEGORIES: [string, string][] = [
 /** 发闲置（D-279）：图片、描述、价格、发货方式、地址（系统按认证住址自动填） */
 export default function ItemNew() {
   const nav = useNavigate();
+  const [params] = useSearchParams();
+  const kind = params.get('kind') === 'house' ? 'house' : 'goods';
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('tool');
   const [desc, setDesc] = useState('');
   const [price, setPrice] = useState('');
   const [delivery, setDelivery] = useState('自提');
+  const [layout, setLayout] = useState('');
+  const [deposit, setDeposit] = useState('');
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -45,10 +49,14 @@ export default function ItemNew() {
       await createItem({
         title: title.trim(),
         category,
-        description: desc.trim(),
+        description: [desc.trim(), layout && `户型：${layout}`, deposit && `押付：${deposit}`]
+          .filter(Boolean)
+          .join('；'),
         price_fen: Math.round(Number(price || 0) * 100),
         photos: ids,
         delivery,
+        kind,
+        unit: kind === 'house' ? '月' : '次',
       } as never);
       nav('/s/community', { replace: true });
     } catch (e) {
@@ -64,7 +72,7 @@ export default function ItemNew() {
         <button type="button" className="post-close" onClick={() => nav(-1)}>
           ✕
         </button>
-        <div className="post-title">发闲置</div>
+        <div className="post-title">{kind === 'house' ? '出租房屋' : '发闲置'}</div>
         <button type="button" className="post-publish" disabled={busy} onClick={publish}>
           {busy ? '发布中…' : '发布'}
         </button>
@@ -109,15 +117,37 @@ export default function ItemNew() {
 
       <div className="post-card">
         <div className="post-row">
-          <span>价格</span>
+          <span>{kind === 'house' ? '租金（元/月）' : '价格'}</span>
           <input
             className="post-input price"
             value={price}
             onChange={(e) => setPrice(e.target.value)}
-            placeholder="¥0.00"
+            placeholder={kind === 'house' ? '¥2500/月' : '¥0.00'}
             inputMode="decimal"
           />
         </div>
+        {kind === 'house' && (
+          <>
+            <div className="post-row">
+              <span>户型</span>
+              <input
+                className="post-input"
+                value={layout}
+                onChange={(e) => setLayout(e.target.value)}
+                placeholder="例如：两居室 89㎡"
+              />
+            </div>
+            <div className="post-row">
+              <span>押付</span>
+              <input
+                className="post-input"
+                value={deposit}
+                onChange={(e) => setDeposit(e.target.value)}
+                placeholder="例如：押一付三"
+              />
+            </div>
+          </>
+        )}
         <div className="post-row">
           <span>发货方式</span>
           <div style={{ display: 'flex', gap: 6 }}>

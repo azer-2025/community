@@ -196,6 +196,9 @@ class CommunityItem(Base):
     # 发布地址（D-279）：由系统按认证住址填写，用户不能改
     place: Mapped[str] = mapped_column(String(120), default="")
     delivery: Mapped[str] = mapped_column(String(10), default="自提")
+    # 好物 / 房屋（D-282）
+    kind: Mapped[str] = mapped_column(String(10), default="goods")
+    unit: Mapped[str] = mapped_column(String(6), default="次")
     status: Mapped[str] = mapped_column(String(10), default="available", index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 

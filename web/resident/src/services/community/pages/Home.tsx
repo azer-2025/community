@@ -69,6 +69,7 @@ export default function CommunityHome() {
   const [pTitle, setPTitle] = useState('');
   const [pDesc, setPDesc] = useState('');
   const [pPrice, setPPrice] = useState('');
+  const [chooseKind, setChooseKind] = useState(false);
   const [become, setBecome] = useState(false);
   const [bSkill, setBSkill] = useState('repair');
   const [bIntro, setBIntro] = useState('');
@@ -99,7 +100,10 @@ export default function CommunityHome() {
           }) as unknown as Item,
       );
     }
-    return items || [];
+    const all = items || [];
+    if (idleFilter === 'house') return all.filter((i) => (i.kind || 'goods') === 'house');
+    if (idleFilter === 'goods') return all.filter((i) => (i.kind || 'goods') === 'goods');
+    return all;
   }, [items, mine, idleFilter]);
 
   const eventList = useMemo(() => events || [], [events]);
@@ -543,6 +547,53 @@ export default function CommunityHome() {
         </>
       )}
 
+      {chooseKind && (
+        <div className="sheet-mask" onClick={() => setChooseKind(false)}>
+          <div className="sheet-card" onClick={(ev) => ev.stopPropagation()} style={{ position: 'relative' }}>
+            <button type="button" className="sheet-close" onClick={() => setChooseKind(false)}>
+              ✕
+            </button>
+            <h3 className="sheet-title">发布什么？</h3>
+            <div className="sheet-body">
+              <div
+                className="card"
+                style={{ margin: '0 0 10px', cursor: 'pointer' }}
+                onClick={() => {
+                  setChooseKind(false);
+                  nav('/s/community/items/new?kind=goods');
+                }}
+              >
+                <div className="thumb">
+                  <span className="badge-corner">物品</span>
+                  <span style={{ fontSize: 30, display: 'grid', placeItems: 'center', height: '100%' }}>📦</span>
+                </div>
+                <div className="body">
+                  <div className="title">挂物品</div>
+                  <div className="desc">闲置好物、二手电器、书本玩具</div>
+                </div>
+              </div>
+              <div
+                className="card"
+                style={{ margin: '0 0 10px', cursor: 'pointer' }}
+                onClick={() => {
+                  setChooseKind(false);
+                  nav('/s/community/items/new?kind=house');
+                }}
+              >
+                <div className="thumb">
+                  <span className="badge-corner">房屋</span>
+                  <span style={{ fontSize: 30, display: 'grid', placeItems: 'center', height: '100%' }}>🏠</span>
+                </div>
+                <div className="body">
+                  <div className="title">出租房屋</div>
+                  <div className="desc">本小区房源，写清户型、面积与租金</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {become && (
         <div className="sheet-mask" onClick={() => setBecome(false)}>
           <div className="sheet-card" onClick={(ev) => ev.stopPropagation()} style={{ position: 'relative' }}>
@@ -687,7 +738,7 @@ export default function CommunityHome() {
       )}
 
       {tab === 'idle' && (
-        <button type="button" className="fab" onClick={() => nav('/s/community/items/new')}>
+        <button type="button" className="fab" onClick={() => setChooseKind(true)}>
           ＋ 发帖
         </button>
       )}
