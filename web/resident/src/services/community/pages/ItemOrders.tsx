@@ -133,6 +133,9 @@ export default function ItemOrders() {
                       取消
                     </button>
                   )}
+                  <button type="button" className="chip" onClick={() => nav(`/s/community/items/${o.item_id}/chat`)}>
+                    留言
+                  </button>
                   {tab === 'bought' && o.status === 'sold' && (
                     <button
                       type="button"
