@@ -46,6 +46,8 @@ def _out(db: Session, notice: Notice, me: Resident) -> dict:
             "capacity": notice.capacity,
             "full": bool(notice.capacity) and joined >= notice.capacity,
             "signed": _mine(db, notice.id, me.id),
+            "kind": notice.kind,
+            "kind_name": "社区活动" if notice.kind == "activity" else "物业通知",
             "starts_at": iso(notice.start_at) if notice.start_at else None,
             "ends_at": iso(notice.end_at) if notice.end_at else None,
         }

@@ -108,7 +108,12 @@ export default function CommunityHome() {
     return all;
   }, [items, mine, idleFilter]);
 
-  const eventList = useMemo(() => events || [], [events]);
+  const eventList = useMemo(() => {
+    const all = events || [];
+    if (eventFilter === '社区') return all.filter((e) => (e.kind || 'activity') === 'activity');
+    if (eventFilter === '物业') return all.filter((e) => (e.kind || 'activity') === 'notice');
+    return all;
+  }, [events, eventFilter]);
 
   const searched = useMemo(() => {
     const k = kw.trim();
