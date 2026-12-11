@@ -57,7 +57,7 @@ export default function ItemNew() {
         kind,
         unit: kind === 'house' ? '月' : '次',
       } as never);
-      nav('/s/community', { replace: true });
+      nav('/demo/community', { replace: true });
     } catch (e) {
       setMsg(e instanceof Error ? e.message : String(e));
     } finally {
