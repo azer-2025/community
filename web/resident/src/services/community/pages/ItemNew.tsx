@@ -37,10 +37,10 @@ export default function ItemNew() {
     setBusy(true);
     setMsg('');
     try {
-      const ids: number[] = [];
+      const ids: string[] = [];
       for (const p of photos.slice(0, 3)) {
         try {
-          ids.push(await uploadPhoto(COMMUNITY, p.blob));
+          ids.push(String(await uploadPhoto(COMMUNITY, p.blob)));
         } catch {
           // 单张失败不影响发布
         }
