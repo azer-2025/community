@@ -210,3 +210,8 @@ export const talentOrderMessages = (id: number) => api<TalentMessage[]>(`${C}/ta
 
 export const sendTalentOrderMessage = (id: number, body: string) =>
   api(`${C}/talents/orders/${id}/messages`, { method: 'POST', json: { body } });
+
+export const toggleFavorite = (id: number) =>
+  api<{ favorited: boolean }>(`${C}/items/${id}/fav`, { method: 'POST', json: {} });
+
+export const listFavorites = () => api<Item[]>(`${C}/items/favorites/mine`);

@@ -314,3 +314,15 @@ class CommunityTalentMessage(Base):
     to_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
     body: Mapped[str] = mapped_column(String(300), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class CommunityFavorite(Base):
+    """闲置收藏（D-297）：一个人对一件闲置最多一条。"""
+
+    __tablename__ = "community_favorite"
+    __table_args__ = (UniqueConstraint("resident_id", "item_id", name="uq_community_favorite"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
+    item_id: Mapped[int] = mapped_column(ForeignKey("community_item.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

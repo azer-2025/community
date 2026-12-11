@@ -11,7 +11,12 @@ from fastapi import HTTPException
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from ..models.community import CommunityItem, CommunityItemMessage, CommunityRentOrder
+from ..models.community import (
+    CommunityFavorite,
+    CommunityItem,
+    CommunityItemMessage,
+    CommunityRentOrder,
+)
 from ..models.houses import Resident
 from ..rules import community as rules
 from ..timeutil import iso, utcnow
@@ -335,3 +340,37 @@ def orders_of(db: Session, me: Resident) -> dict:
             for o in incoming
         ],
     }
+
+
+def toggle_favorite(db: Session, me: Resident, item_id: int) -> dict:
+    """收藏 / 取消收藏（D-297）。"""
+    _item(db, item_id)
+    row = db.scalar(
+        select(CommunityFavorite).where(
+            CommunityFavorite.resident_id == me.id,
+            CommunityFavorite.item_id == item_id,
+        )
+    )
+    if row is not None:
+        db.delete(row)
+        db.commit()
+        return {"favorited": False}
+    db.add(CommunityFavorite(resident_id=me.id, item_id=item_id))
+    db.commit()
+    return {"favorited": True}
+
+
+def list_favorites(db: Session, me: Resident, limit: int = 60) -> list[CommunityItem]:
+    """我收藏的闲置。"""
+    rows = db.scalars(
+        select(CommunityFavorite)
+        .where(CommunityFavorite.resident_id == me.id)
+        .order_by(CommunityFavorite.id.desc())
+        .limit(limit)
+    )
+    ids = [r.item_id for r in rows]
+    if not ids:
+        return []
+    items = list(db.scalars(select(CommunityItem).where(CommunityItem.id.in_(ids))))
+    order = {iid: idx for idx, iid in enumerate(ids)}
+    return sorted(items, key=lambda x: order.get(x.id, 999))
