@@ -18,7 +18,7 @@ import '../sq-home.css';
 
 const LABEL: Record<string, string> = {
   requested: '待接单',
-  accepted: '已接单',
+  accepted: '待上门',
   done: '已完成',
   declined: '已拒绝',
   cancelled: '已取消',
@@ -30,10 +30,18 @@ const when = (s: string | null, e: string | null) => {
   const p = (n: number) => String(n).padStart(2, '0');
   const start = `${p(d.getMonth() + 1)}月${p(d.getDate())}日 ${p(d.getHours())}:${p(d.getMinutes())}`;
   const end = e ? new Date(e).toTimeString().slice(0, 5) : '';
-  return end ? `${start}–${end}` : start;
+  return end ? `${start} – ${end}` : start;
 };
 
-/** 达人接单工作台（D-271）：待接单 / 进行中 / 已完成 / 我约的，照 sq.html 的卡片与动作 */
+const yuan = (fen?: number) => `¥${Math.round((fen || 0) / 100)}`;
+
+const addrOf = (o: TalentOrder) => {
+  const m = /地址：([^；;]+)/.exec(o.note || '');
+  if (m) return m[1];
+  return o.buyer_house || '见邻居备注';
+};
+
+/** 接单工作台（D-286）：橙色上岗卡 + 数据条 + 接单卡片，照参考图排版 */
 export default function TalentOrders() {
   const nav = useNavigate();
   const [tab, setTab] = useState<'incoming' | 'doing' | 'done' | 'mine'>('incoming');
@@ -53,6 +61,13 @@ export default function TalentOrders() {
     };
   }, [data]);
 
+  const stats = useMemo(() => {
+    const doing = groups.doing.length;
+    const done = (data?.as_talent || []).filter((o) => o.status === 'done');
+    const sum = done.reduce((acc, o) => acc + (o.price_fen || 0), 0);
+    return { doing, done: done.length, settled: sum };
+  }, [data, groups.doing.length]);
+
   async function act(id: number, fn: () => Promise<unknown>, text: string) {
     setMsg('');
     try {
@@ -65,6 +80,7 @@ export default function TalentOrders() {
   }
 
   const list = groups[tab];
+  const name = talent?.intro?.split('·')[0]?.trim() || '我的服务';
 
   return (
     <div className="sqx detail" style={{ paddingBottom: 80 }}>
@@ -72,33 +88,53 @@ export default function TalentOrders() {
         <button type="button" className="circle-icon-btn dark" onClick={() => nav(-1)}>
           ‹
         </button>
-        <div className="detail-tab-single">我的约 · 接单</div>
+        <div className="detail-tab-single">接单工作台</div>
         <button type="button" className="circle-icon-btn dark" onClick={() => nav('/s/community')}>
           ⌂
         </button>
       </div>
 
       <div style={{ padding: '0 14px' }}>
-        <div className="card-block" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span className="seller-avatar">达</span>
-          <div style={{ flex: 1 }}>
-            <div className="seller-name">
-              {talent ? talent.skill_names.join(' / ') : '还未入驻'}
-              {talent && <span className="pill mint">{talent.status_name}</span>}
+        <div className="talent-hero">
+          <div className="talent-hero-top">
+            <div className="talent-avatar">{name.slice(0, 1)}</div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="talent-hero-name">{name}</div>
+              <div className="talent-hero-sub">
+                {talent ? `${talent.service_area || '本小区'} · 已服务 ${talent.service_count} 次` : '入驻后可接单'}
+              </div>
             </div>
-            <div className="seller-sub">
-              {talent ? `服务 ${talent.service_count} 次 · 待接单 ${groups.incoming.length} 条` : '入驻后邻居才能约你'}
-            </div>
+            {talent && (
+              <button type="button" className="talent-hero-btn" onClick={() => nav('/s/community/talents/slots')}>
+                我的档期
+              </button>
+            )}
           </div>
-          {talent ? (
-            <button type="button" className="outline-btn" onClick={() => nav('/s/community/talents/slots')}>
-              我的档期
-            </button>
-          ) : (
-            <button type="button" className="bar-main wide" onClick={() => nav('/s/community/talents/apply')}>
-              申请入驻
-            </button>
-          )}
+          <div className="talent-hero-tags">
+            <span className="talent-pill">✅ 已完成实名认证</span>
+            <span className="talent-pill">⭐ {talent?.status_name || '待审核'}</span>
+            <span className="talent-pill">🏠 {talent?.service_area || '本小区服务'}</span>
+          </div>
+        </div>
+
+        <div className="talent-stats">
+          <div className="talent-stat">
+            <div className="num">{stats.doing}</div>
+            <div className="lab">待上门</div>
+          </div>
+          <div className="talent-stat">
+            <div className="num">{stats.done}</div>
+            <div className="lab">已完成</div>
+          </div>
+          <div className="talent-stat">
+            <div className="num accent">{yuan(stats.settled)}</div>
+            <div className="lab">已结算</div>
+          </div>
+        </div>
+
+        <div className="talent-sec">
+          <span>接单信息（{list.length}）</span>
+          <span className="talent-sec-right">按时间倒序</span>
         </div>
 
         <div className="filters" style={{ margin: '0 0 10px' }}>
@@ -116,7 +152,7 @@ export default function TalentOrders() {
           ))}
         </div>
 
-        {msg && <div className="empty">{msg}</div>}
+        {msg && <div className="toast">{msg}</div>}
         {error && <div className="empty">没取到：{error}</div>}
         {!data && !error && <div className="empty">正在加载…</div>}
         {data && list.length === 0 && (
@@ -124,74 +160,92 @@ export default function TalentOrders() {
         )}
 
         {list.map((o: TalentOrder) => (
-          <div className="card" key={o.id} style={{ margin: '0 0 10px' }}>
-            <div className="thumb">
-              <span className="badge-corner">约</span>
-              <span style={{ fontSize: 30, display: 'grid', placeItems: 'center', height: '100%' }}>🛠️</span>
-            </div>
-            <div className="body">
-              <div className="title">上门服务</div>
-              <div className="desc">🕒 {when(o.slot_start, o.slot_end)}</div>
-              {o.note && <div className="desc">📝 {o.note}</div>}
-              <div className="tags">
-                <span className={o.status === 'requested' ? 'tag t-mint' : 'tag'}>{LABEL[o.status] || o.status}</span>
+          <div className="t-order" key={o.id}>
+            <div className="t-order-head">
+              <div className="t-order-ava">{(o.buyer_name || '邻').slice(0, 1)}</div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="t-order-name">{o.buyer_name || '邻居'}</div>
+                <div className="t-order-sub">
+                  {o.buyer_house || '本小区'} · 下单 {(o.created_at || '').slice(5, 16).replace('T', ' ')}
+                </div>
               </div>
-              <div className="bottom">
-                <div>
-                  <div className="price" style={{ fontSize: 15 }}>
-                    {o.status === 'requested' ? '等你确认' : o.status === 'accepted' ? '待上门' : '—'}
-                  </div>
-                  <div className="poster">
-                    <span className="avatar">邻</span>邻居预约
-                  </div>
-                </div>
-                <div style={{ display: 'flex', gap: 6 }}>
-                  {tab === 'incoming' && (
-                    <>
-                      <button
-                        type="button"
-                        className="chip on"
-                        onClick={() => act(o.id, () => acceptTalentOrder(o.id), '已接单')}
-                      >
-                        接单
-                      </button>
-                      <button
-                        type="button"
-                        className="chip"
-                        onClick={() => act(o.id, () => declineTalentOrder(o.id), '已拒绝')}
-                      >
-                        拒绝
-                      </button>
-                    </>
-                  )}
-                  {tab === 'doing' && (
+              <span className="t-order-status">{LABEL[o.status] || o.status}</span>
+            </div>
+
+            <div className="t-order-row">
+              <span className="t-order-ico">📍</span>
+              <div>
+                <div className="t-order-lab">接单地址</div>
+                <div className="t-order-val">{addrOf(o)}</div>
+              </div>
+            </div>
+            <div className="t-order-row">
+              <span className="t-order-ico">🕐</span>
+              <div>
+                <div className="t-order-lab">接单时间</div>
+                <div className="t-order-val">{when(o.slot_start, o.slot_end)}</div>
+              </div>
+            </div>
+            <div className="t-order-row">
+              <span className="t-order-ico">🎁</span>
+              <div>
+                <div className="t-order-lab">服务项目</div>
+                <div className="t-order-val">{o.service || o.note || '本小区上门服务'}</div>
+              </div>
+            </div>
+
+            <div className="t-order-foot">
+              <div className="t-order-price">
+                {yuan(o.price_fen)}
+                <span>/{o.unit || '次'}</span>
+              </div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                {tab === 'incoming' && (
+                  <>
                     <button
                       type="button"
-                      className="chip on"
-                      onClick={() => act(o.id, () => finishTalentOrder(o.id), '已完成')}
+                      className="t-btn ghost"
+                      onClick={() => act(o.id, () => declineTalentOrder(o.id), '已拒绝')}
                     >
-                      完成
+                      拒绝
                     </button>
-                  )}
-                  {tab === 'mine' && (o.status === 'requested' || o.status === 'accepted') && (
                     <button
                       type="button"
-                      className="chip"
-                      onClick={() => act(o.id, () => cancelTalentOrder(o.id), '已取消预约')}
+                      className="t-btn solid"
+                      onClick={() => act(o.id, () => acceptTalentOrder(o.id), '已接单')}
                     >
-                      取消预约
+                      接单
                     </button>
-                  )}
-                  {tab === 'mine' && o.status === 'done' && (
-                    <button
-                      type="button"
-                      className="chip on"
-                      onClick={() => nav('/s/community/review?type=talent&id=' + o.id)}
-                    >
-                      评价
-                    </button>
-                  )}
-                </div>
+                  </>
+                )}
+                {tab === 'doing' && (
+                  <button
+                    type="button"
+                    className="t-btn solid"
+                    onClick={() => act(o.id, () => finishTalentOrder(o.id), '已完成')}
+                  >
+                    完成接单
+                  </button>
+                )}
+                {tab === 'done' && <span className="t-order-done">服务已完成</span>}
+                {tab === 'mine' && (o.status === 'requested' || o.status === 'accepted') && (
+                  <button
+                    type="button"
+                    className="t-btn ghost"
+                    onClick={() => act(o.id, () => cancelTalentOrder(o.id), '已取消预约')}
+                  >
+                    取消预约
+                  </button>
+                )}
+                {tab === 'mine' && o.status === 'done' && (
+                  <button
+                    type="button"
+                    className="t-btn solid"
+                    onClick={() => nav('/s/community/review?type=talent&id=' + o.id)}
+                  >
+                    去评价
+                  </button>
+                )}
               </div>
             </div>
           </div>

@@ -86,12 +86,22 @@ def my_orders(db: Session, me: Resident) -> dict:
 
     def row(o: CommunityTalentOrder) -> dict:
         slot = db.get(CommunityTalentSlot, o.slot_id)
+        t = db.get(CommunityTalent, o.talent_id)
+        buyer = db.get(Resident, o.resident_id)
+        house = getattr(buyer, "house", None) if buyer is not None else None
         return {
             "id": o.id,
             "talent_id": o.talent_id,
             "status": o.status,
             "slot_start": iso(slot.start_at) if slot else None,
             "slot_end": iso(slot.end_at) if slot else None,
+            "note": o.note or "",
+            "created_at": iso(o.created_at) if getattr(o, "created_at", None) else None,
+            "buyer_name": buyer.name if buyer is not None else "邻居",
+            "buyer_house": house.label if house is not None else "",
+            "price_fen": t.price_fen if t is not None else 0,
+            "unit": t.price_unit if t is not None else "次",
+            "service": (t.intro if t is not None else "") or "",
         }
 
     return {"as_buyer": [row(o) for o in as_buyer], "as_talent": [row(o) for o in as_talent]}

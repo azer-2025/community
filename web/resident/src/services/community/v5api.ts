@@ -134,6 +134,12 @@ export interface TalentOrder {
   slot_start: string | null;
   slot_end: string | null;
   note?: string;
+  created_at?: string | null;
+  buyer_name?: string;
+  buyer_house?: string;
+  price_fen?: number;
+  unit?: string;
+  service?: string;
 }
 
 export const talentOrders = () => api<{ as_buyer: TalentOrder[]; as_talent: TalentOrder[] }>(`${C}/talents/my`);

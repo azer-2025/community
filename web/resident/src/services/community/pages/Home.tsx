@@ -76,12 +76,13 @@ export default function CommunityHome() {
   const [bName, setBName] = useState('');
   const [bArea, setBArea] = useState('');
   const [bPrice, setBPrice] = useState('');
+  const canApply = Boolean(bName.trim() && bIntro.trim() && Number(bPrice) > 0);
 
   const [items, , itemErr] = useLoad<Item[]>(useCallback(() => listItems(), []));
   const [events, , eventErr] = useLoad<Activity[]>(useCallback(() => listActivities(), []));
   const [mine] = useLoad<MyItems>(useCallback(() => myItems(), []));
   const [talents, , talentErr] = useLoad<Talent[]>(useCallback(() => listTalents(), []));
-  const [me] = useLoad<Talent | null>(useCallback(() => myTalent(), []));
+  const [me, reloadMe] = useLoad<Talent | null>(useCallback(() => myTalent(), []));
 
   const idleList = useMemo<Item[]>(() => {
     if (idleFilter === 'mine') {
@@ -237,7 +238,7 @@ export default function CommunityHome() {
         </span>
       </div>
 
-      {msg && <div className="empty">{msg}</div>}
+      {msg && <div className="toast">{msg}</div>}
 
       {searched ? (
         <div className="page active">
@@ -484,18 +485,14 @@ export default function CommunityHome() {
             <div className="page active">
               {/* 达人入驻 / 我的接单（D-275/D-276，照 sq 的入口条） */}
               <div
-                className={me && me.status === 'active' ? 'become-entry active' : 'become-entry'}
-                onClick={() => (me && me.status === 'active' ? nav('/s/community/talents/orders') : setBecome(true))}
+                className={me ? 'become-entry active' : 'become-entry'}
+                onClick={() => (me ? nav('/s/community/talents/orders') : setBecome(true))}
               >
                 <span className="b-ico">🙋</span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="b-title">{`${me && me.status === 'active' ? '我的接单' : '我是达人 · 申请入驻'}`}</div>
+                  <div className="b-title">{`${me ? '我的接单' : '我是达人 · 申请入驻'}`}</div>
                   <div className="b-sub">
-                    {me && me.status === 'active'
-                      ? '看别人约你的需求，接单赚钱'
-                      : me
-                        ? `申请状态：${me.status_name}，通过后就能接单`
-                        : '展示生活技能，接单赚取邻里外快'}
+                    {me ? `状态：${me.status_name} · 看别人约你的需求` : '展示生活技能，接单赚取邻里外快'}
                   </div>
                 </div>
                 <span className="b-arrow">›</span>
@@ -656,6 +653,7 @@ export default function CommunityHome() {
             <button
               type="button"
               className="sheet-confirm"
+              disabled={!canApply}
               onClick={async () => {
                 if (!bName.trim()) return setMsg('先写个服务名称');
                 try {
@@ -668,7 +666,8 @@ export default function CommunityHome() {
                     accepts_home: true,
                   });
                   setBecome(false);
-                  setMsg('已提交入驻申请，物业通过后就能接单');
+                  setMsg('申请成功！物业审核通过后就能接单');
+                  reloadMe();
                 } catch (e) {
                   setMsg(e instanceof Error ? e.message : String(e));
                 }
