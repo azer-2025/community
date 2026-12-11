@@ -13,7 +13,7 @@ import { useToast } from './ui';
  */
 export function Community() {
   return (
-    <div className="dm-page dm-tabpage dm-cm" style={{ overflowY: 'auto' }}>
+    <div className="dm-page dm-tabpage dm-cm sq-fade" style={{ overflowY: 'auto' }}>
       <CommunityHome />
     </div>
   );
