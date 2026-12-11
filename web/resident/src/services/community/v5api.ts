@@ -87,9 +87,21 @@ export interface Activity {
   joined: number;
   full: boolean;
   signed: boolean;
+  kind?: 'activity' | 'notice';
+  kind_name?: string;
 }
 
-export const listActivities = () => api<Activity[]>(`${C}/notices`);
+export const listActivities = async (): Promise<Activity[]> => {
+  const [acts, notices] = await Promise.all([
+    api<Activity[]>(`${C}/notices?kind=activity`),
+    api<Activity[]>(`${C}/notices?kind=notice`),
+  ]);
+  const all = [
+    ...acts.map((a) => ({ ...a, kind: 'activity' as const })),
+    ...notices.map((n) => ({ ...n, kind: 'notice' as const })),
+  ];
+  return all.sort((a, b) => String(a.starts_at || '').localeCompare(String(b.starts_at || '')));
+};
 export const signupActivity = (id: number) => api(`${C}/notices/${id}/signup`, { method: 'POST', json: {} });
 export const cancelActivity = (id: number) => api(`${C}/notices/${id}/signup`, { method: 'DELETE' });
 
