@@ -51,7 +51,7 @@ export default function CommunityRoutes() {
             </div>
           }
         />
-        <Route path="events" element={<Navigate to="/s/community" replace />} />
+        <Route path="events" element={<Navigate to="/demo/community" replace />} />
         <Route path="messages" element={<Messages />} />
         <Route path="mine" element={<MyCommunity />} />
         <Route path="review" element={<CommunityReview />} />
@@ -59,12 +59,12 @@ export default function CommunityRoutes() {
         <Route path="ai-draft" element={<AiDraft />} />
         <Route path="events/:id" element={<EventDetail />} />
         <Route path="events/new" element={<EventNew />} />
-        <Route path="items" element={<Navigate to="/s/community" replace />} />
+        <Route path="items" element={<Navigate to="/demo/community" replace />} />
         <Route path="items/new" element={<ItemNew />} />
         <Route path="items/:id/chat" element={<ItemChat />} />
         <Route path="items/:id" element={<ItemDetail />} />
         <Route path="item-orders" element={<ItemOrders />} />
-        <Route path="talents" element={<Navigate to="/s/community" replace />} />
+        <Route path="talents" element={<Navigate to="/demo/community" replace />} />
         <Route path="talents/apply" element={<TalentApply />} />
         <Route path="talents/orders" element={<TalentOrders />} />
         <Route path="talents/orders/:id/chat" element={<TalentChat />} />

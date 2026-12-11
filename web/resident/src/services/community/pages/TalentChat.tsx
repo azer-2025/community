@@ -50,7 +50,7 @@ export default function TalentChat() {
           ‹
         </button>
         <div className="detail-tab-single">预约沟通</div>
-        <button type="button" className="circle-icon-btn dark" onClick={() => nav('/s/community')}>
+        <button type="button" className="circle-icon-btn dark" onClick={() => nav('/demo/community')}>
           ⌂
         </button>
       </div>

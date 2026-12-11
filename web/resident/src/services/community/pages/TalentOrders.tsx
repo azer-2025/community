@@ -93,7 +93,7 @@ export default function TalentOrders() {
           ‹
         </button>
         <div className="detail-tab-single">接单工作台</div>
-        <button type="button" className="circle-icon-btn dark" onClick={() => nav('/s/community')}>
+        <button type="button" className="circle-icon-btn dark" onClick={() => nav('/demo/community')}>
           ⌂
         </button>
       </div>

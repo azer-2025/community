@@ -277,7 +277,7 @@ export default function ItemDetail() {
       )}
 
       <div className="detail-bar">
-        <button type="button" className="bar-icon" onClick={() => nav('/s/community')}>
+        <button type="button" className="bar-icon" onClick={() => nav('/demo/community')}>
           🏠<span>社区</span>
         </button>
         <button type="button" className="bar-icon" onClick={() => nav(`/s/community/items/${item.id}/chat`)}>

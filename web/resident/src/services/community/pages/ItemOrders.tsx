@@ -48,7 +48,7 @@ export default function ItemOrders() {
           ‹
         </button>
         <div className="detail-tab-single">我的交易</div>
-        <button type="button" className="circle-icon-btn dark" onClick={() => nav('/s/community')}>
+        <button type="button" className="circle-icon-btn dark" onClick={() => nav('/demo/community')}>
           ⌂
         </button>
       </div>
