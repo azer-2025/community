@@ -3158,7 +3158,6 @@
 
 /* 滚动修正（D-278）：社区页自己滚，内容多了能往下滑 */
 .sqx {
-  height: 100vh;
   height: 100dvh;
   max-height: 100dvh;
   overflow-y: auto;
@@ -3166,7 +3165,6 @@
   -webkit-overflow-scrolling: touch;
 }
 .sqx.detail {
-  height: 100vh;
   height: 100dvh;
   max-height: 100dvh;
 }
