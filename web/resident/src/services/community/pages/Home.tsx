@@ -14,6 +14,7 @@ import {
   listTalents,
   type MyItems,
   myItems,
+  myTalent,
   requestItem,
   signupActivity,
   slotsOf,
@@ -77,6 +78,7 @@ export default function CommunityHome() {
   const [events, , eventErr] = useLoad<Activity[]>(useCallback(() => listActivities(), []));
   const [mine] = useLoad<MyItems>(useCallback(() => myItems(), []));
   const [talents, , talentErr] = useLoad<Talent[]>(useCallback(() => listTalents(), []));
+  const [me] = useLoad<Talent | null>(useCallback(() => myTalent(), []));
 
   const idleList = useMemo<Item[]>(() => {
     if (idleFilter === 'mine') {
@@ -482,6 +484,43 @@ export default function CommunityHome() {
                 <button type="button" className="hero-btn" onClick={() => nav('/s/community/new?kind=help')}>
                   发布需求
                 </button>
+              </div>
+              {/* 达人入驻 / 我的接单（D-275） */}
+              <div
+                className="card"
+                style={{ margin: '0 0 10px', cursor: 'pointer' }}
+                onClick={() =>
+                  nav(me && me.status === 'active' ? '/s/community/talents/orders' : '/s/community/talents/apply')
+                }
+              >
+                <div className="thumb">
+                  <span className="badge-corner">达人</span>
+                  <span style={{ fontSize: 30, display: 'grid', placeItems: 'center', height: '100%' }}>🛠️</span>
+                </div>
+                <div className="body">
+                  <div className="title">{me && me.status === 'active' ? '我的接单' : '达人入驻'}</div>
+                  <div className="desc">
+                    {me && me.status === 'active'
+                      ? '看别人约你的需求，接单赚钱'
+                      : me
+                        ? `申请状态：${me.status_name}，通过后就能接单`
+                        : '登记技能与价格，邻居下单你接单'}
+                  </div>
+                  <div className="tags">
+                    <span className="tag t-mint">{me && me.status === 'active' ? '已入驻' : '免费入驻'}</span>
+                    {me && me.status === 'active' && <span className="tag">档期可约</span>}
+                  </div>
+                  <div className="bottom">
+                    <div>
+                      <div className="price" style={{ fontSize: 15 }}>
+                        {me && me.status === 'active' ? '去看看 ›' : '立即申请 ›'}
+                      </div>
+                      <div className="poster">
+                        <span className="avatar">达</span>邻里达人
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
               {talentErr && <div className="empty">没取到：{talentErr}</div>}
               {!talents && !talentErr && <div className="empty">正在加载…</div>}
