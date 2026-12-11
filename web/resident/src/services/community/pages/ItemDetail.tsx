@@ -1,6 +1,6 @@
 // biome-ignore-all lint/a11y/noStaticElementInteractions: 整块卡片/筛选条承载点击，与 sq.html 原型一致
 // biome-ignore-all lint/a11y/useKeyWithClickEvents: 同上；触屏场景无键盘导航
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useLoad } from '../../../components/useLoad';
 import {
@@ -53,6 +53,8 @@ export default function ItemDetail() {
   const [msgs, setMsgs] = useState<ItemMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [fav, setFav] = useState(false);
+  const [slide, setSlide] = useState(0);
+  const heroRef = useRef<HTMLDivElement>(null);
   const [err, setErr] = useState('');
 
   if (error)
@@ -142,13 +144,45 @@ export default function ItemDetail() {
         </div>
       ) : (
         <>
-          <div className="detail-hero">
-            {photo ? (
-              <img src={photo} alt={item.title} />
-            ) : (
-              <div style={{ display: 'grid', placeItems: 'center', height: '100%', fontSize: 64 }}>📦</div>
+          <div className="detail-hero-wrap">
+            <div
+              className="detail-hero-slides"
+              ref={heroRef}
+              onScroll={(ev) => {
+                const el = ev.currentTarget;
+                const idx = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
+                if (idx !== slide) setSlide(idx);
+              }}
+            >
+              {(item.photos?.length ? item.photos : ['']).map((src, i) =>
+                src ? (
+                  <img key={`${item.id}-${i}`} className="hero-slide" src={src} alt={item.title} />
+                ) : (
+                  <div key={`${item.id}-ph-${i}`} className="hero-slide hero-ph">
+                    📦
+                  </div>
+                ),
+              )}
+            </div>
+            <span className="detail-count">
+              {slide + 1} / {Math.max(1, item.photos?.length || 1)}
+            </span>
+            {(item.photos?.length || 0) > 1 && (
+              <div className="hero-dots">
+                {item.photos?.map((src, i) => (
+                  <button
+                    key={`dot-${i}-${src.length}`}
+                    type="button"
+                    className={i === slide ? 'dot on' : 'dot'}
+                    onClick={() => {
+                      const el = heroRef.current;
+                      if (el) el.scrollTo({ left: el.clientWidth * i, behavior: 'smooth' });
+                      setSlide(i);
+                    }}
+                  />
+                ))}
+              </div>
             )}
-            <span className="detail-count">共 {Math.max(1, item.photos?.length || 1)} 图 ›</span>
           </div>
 
           <div className="price-band">
