@@ -32,9 +32,14 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.create_table(
         "community_report",
-        sa.Column("id", sa.Integer(), primary_key=True),
-        sa.Column("post_id", sa.Integer(), sa.ForeignKey("community_post.id")),
-        sa.Column("resident_id", sa.Integer(), sa.ForeignKey("resident.id")),
-        sa.Column("reason", sa.String(10)),
-        sa.Column("created_at", sa.DateTime()),
+        sa.Column("id", sa.Integer(), nullable=False),
+        sa.Column("post_id", sa.Integer(), nullable=False),
+        sa.Column("resident_id", sa.Integer(), nullable=False),
+        sa.Column("reason", sa.String(length=10), nullable=False),
+        sa.Column("created_at", sa.DateTime(), nullable=False),
+        sa.ForeignKeyConstraint(["post_id"], ["community_post.id"], name="fk_community_report_post_id_community_post"),
+        sa.ForeignKeyConstraint(["resident_id"], ["resident.id"], name="fk_community_report_resident_id_resident"),
+        sa.PrimaryKeyConstraint("id", name="pk_community_report"),
+        sa.UniqueConstraint("post_id", "resident_id", name="uq_community_report"),
     )
+    op.create_index("ix_community_report_post_id", "community_report", ["post_id"], unique=False)
