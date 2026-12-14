@@ -3,7 +3,15 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLoad } from '../../../components/useLoad';
-import { agreeItemOrder, cancelItemOrder, completeItemOrder, type MyItems, myItems, rejectItemOrder } from '../v5api';
+import {
+  agreeItemOrder,
+  cancelItemOrder,
+  completeItemOrder,
+  type MyItems,
+  myItems,
+  rejectItemOrder,
+  relistItem,
+} from '../v5api';
 import '../v5.css';
 import '../sq-home.css';
 
@@ -131,6 +139,20 @@ export default function ItemOrders() {
                       onClick={() => act(o.id, () => cancelItemOrder(o.id), '已取消')}
                     >
                       取消
+                    </button>
+                  )}
+                  {tab === 'mine' && (
+                    <button type="button" className="chip" onClick={() => nav(`/s/community/items/${o.item_id}/edit`)}>
+                      编辑
+                    </button>
+                  )}
+                  {tab === 'mine' && o.status === 'off' && (
+                    <button
+                      type="button"
+                      className="chip on"
+                      onClick={() => act(o.id, () => relistItem(o.item_id), '已重新上架')}
+                    >
+                      重新上架
                     </button>
                   )}
                   <button type="button" className="chip" onClick={() => nav(`/s/community/items/${o.item_id}/chat`)}>

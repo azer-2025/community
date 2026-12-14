@@ -65,6 +65,11 @@ export const createEvent = (json: unknown) => api<Event>(`${C}/events`, { method
 export const signupEvent = (id: number) => api(`${C}/events/${id}/signup`, { method: 'POST', json: {} });
 export const cancelSignup = (id: number) => api(`${C}/events/${id}/signup`, { method: 'DELETE' });
 
+export const updateItem = (id: number, body: Record<string, unknown>) =>
+  api<Item>(`${C}/items/${id}`, { method: 'PUT', json: body });
+
+export const relistItem = (id: number) => api<Item>(`${C}/items/${id}/on`, { method: 'POST' });
+
 export const getItem = (id: number) => api<Item>(`${C}/items/${id}`);
 
 export const listItems = (opts: { category?: string; kind?: string; cursor?: number; limit?: number } = {}) => {
