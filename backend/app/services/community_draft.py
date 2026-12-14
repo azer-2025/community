@@ -160,6 +160,10 @@ def _extract_json(raw) -> dict:
     return {}
 
 
+ITEM_KEYS = ("title", "category", "description", "price_fen")
+ACTIVITY_KEYS = ("title", "place", "body", "start", "capacity")
+
+
 async def parse(http, kind: str, text: str, *, use_ai: bool = False) -> dict:
     """默认只跑规则（毫秒级返回）；use_ai=True 或规则明显缺字段时才问模型（D-311）。"""
     community_reports.check_text(text)
@@ -180,16 +184,15 @@ async def parse(http, kind: str, text: str, *, use_ai: bool = False) -> dict:
                 ],
                 [],
             )
-            body = raw if isinstance(raw, str) else json.dumps(raw, ensure_ascii=False)
-            match = re.search(r"\{.*\}", body, re.S)
-            if match:
-                fields = json.loads(match.group(0))
-                merged = {**fallback, **{k: v for k, v in fields.items() if v not in (None, "")}}
+            fields = _extract_json(raw)
+            keys = ITEM_KEYS if kind == "item" else ACTIVITY_KEYS
+            picked = {k: fields[k] for k in keys if k in fields and fields[k] not in (None, "")}
+            if picked:
+                merged = {**fallback, **picked}
                 return {"source": "ai", "fields": merged, "note": "AI 填好了，你确认一下"}
         except Exception as exc:  # noqa: BLE001 - 模型挂了不影响填表
             log.warning("草稿模型失败，用规则：%s", exc)
             if DEV_MODE:
-                fallback = {**fallback}
                 return {"source": "rule", "fields": fallback, "note": f"模型没响应：{type(exc).__name__}: {exc}"}
     return {"source": "rule", "fields": fallback, "note": "按你说的时间/价格先填了，你确认一下"}
 
