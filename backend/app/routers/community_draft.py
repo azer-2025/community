@@ -16,6 +16,7 @@ router = APIRouter(prefix="/api/community/draft", tags=["社区草稿"])
 class DraftIn(BaseModel):
     kind: str = Field(pattern="^(item|activity)$")
     text: str = Field(min_length=2, max_length=300)
+    ai: bool = Field(default=False, description="true 时才让模型重写，默认规则秒回")
 
 
 class PolishIn(BaseModel):
@@ -59,5 +60,5 @@ async def polish(body: PolishIn, _: Resident = Depends(current_resident)):
 @router.post("")
 async def draft(body: DraftIn, _: Resident = Depends(current_resident)):
     """把一句话变成表单字段；居民改完自己发布，接口不落库。"""
-    async with httpx.AsyncClient(timeout=25) as http:
-        return await svc.parse(http, body.kind, body.text)
+    async with httpx.AsyncClient(timeout=8) as http:
+        return await svc.parse(http, body.kind, body.text, use_ai=body.ai)

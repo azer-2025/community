@@ -203,7 +203,7 @@ export interface DraftResult {
 }
 
 export const draftFromText = (kind: 'item' | 'activity', text: string) =>
-  api<DraftResult>('/api/community/draft', { method: 'POST', json: { kind, text } });
+  api<DraftResult>('/api/community/draft', { method: 'POST', json: { kind, text }, timeoutMs: 8_000 });
 
 export const myTalent = () => api<Talent | null>(`${C}/talents/me`);
 export const talentSlots = (id: number) => api<Slot[]>(`${C}/talents/${id}/slots`);
@@ -236,4 +236,4 @@ export interface PolishResult {
 }
 
 export const polishText = (body: { kind?: string; title?: string; description?: string; text?: string }) =>
-  api<PolishResult>('/api/community/draft/polish', { method: 'POST', json: body });
+  api<PolishResult>('/api/community/draft/polish', { method: 'POST', json: body, timeoutMs: 45_000 });
