@@ -121,11 +121,13 @@ def my_orders(me: Resident = Depends(current_resident), db: Session = Depends(ge
 @router.get("")
 def list_talents(
     skill: str = "",
+    q: str = Query(default="", max_length=40),
+    sort: str = Query(default="", pattern="^(latest|cheap|expensive|rating)$"),
     cursor: int | None = None,
     limit: int = Query(default=10, ge=1, le=50),
     db: Session = Depends(get_db),
 ):
-    return [talent_out(t) for t in svc.list_active(db, skill=skill, cursor=cursor, limit=limit)]
+    return [talent_out(t) for t in svc.list_active(db, skill=skill, q=q, sort=sort, cursor=cursor, limit=limit)]
 
 
 @router.get("/{talent_id}/slots")

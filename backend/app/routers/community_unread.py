@@ -141,6 +141,7 @@ def inbox(me: Resident = Depends(current_resident), db: Session = Depends(get_db
         order = db.get(CommunityTalentOrder, msg.order_id)
         talent = db.get(CommunityTalent, order.talent_id) if order else None
         other = db.get(Resident, msg.from_id if msg.to_id == me.id else msg.to_id)
+        unread_t = sum(1 for x in talent_msgs if x.order_id == msg.order_id and x.to_id == me.id and x.read_at is None)
         chats.append(
             {
                 "kind": "talent",
@@ -149,7 +150,7 @@ def inbox(me: Resident = Depends(current_resident), db: Session = Depends(get_db
                 "from_name": other.name if other else "邻居",
                 "preview": msg.body,
                 "at": iso(msg.created_at),
-                "unread": 0,
+                "unread": unread_t,
             }
         )
 

@@ -80,13 +80,15 @@ def order_out(order) -> dict:
 
 @router.get("")
 def list_items(
+    q: str = Query(default="", max_length=40),
+    sort: str = Query(default="", pattern="^(latest|cheap|expensive)$"),
     category: str = "",
     kind: str = "",
     cursor: int | None = None,
     limit: int = Query(default=10, ge=1, le=50),
     db: Session = Depends(get_db),
 ):
-    items = svc.list_items(db, category=category, kind=kind, cursor=cursor, limit=limit)
+    items = svc.list_items(db, category=category, kind=kind, q=q, sort=sort, cursor=cursor, limit=limit)
     ids = [int(x) for i in items for x in (i.photos or []) if str(x).isdigit()]
     urls = photo_svc.link_map(db, "community", ids) if ids else {}
     return [out(i, [urls[int(x)] for x in (i.photos or []) if str(x).isdigit() and int(x) in urls]) for i in items]
@@ -214,5 +216,13 @@ def edit_item(item_id: int, body: ItemEditIn, me: Resident = Depends(current_res
 def relist_item(item_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     """重新上架（D-318）。"""
     item = svc.relist(db, me, item_id)
+    urls = photo_svc.link_map(db, "community", [int(x) for x in (item.photos or [])])
+    return out(item, [urls[int(x)] for x in (item.photos or []) if int(x) in urls])
+
+
+@router.delete("/{item_id}/photos/{index}")
+def remove_photo(item_id: int, index: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """删掉自己发布的某一张图（D-322）：index 从 0 开始。"""
+    item = svc.remove_photo(db, me, item_id, index)
     urls = photo_svc.link_map(db, "community", [int(x) for x in (item.photos or [])])
     return out(item, [urls[int(x)] for x in (item.photos or []) if int(x) in urls])
