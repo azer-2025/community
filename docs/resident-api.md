@@ -127,7 +127,6 @@
 | 学习规划（同住址且已绑定儿童档案的监护人可生成、查阅、编辑和删除） | `/api/learning-plans` | A | `backend/app/routers/learning_plan.py` |
 | 家人绑定 | `/api/resident/family` | A | `backend/app/routers/resident_family.py` |
 | 家庭共享相册（D-238） | `/api/album/collections` | A | `backend/app/routers/album_collection.py` |
-| 社区活动（D-249；报名原子占名额、满员进候补、取消后候补转正、主办方核销） | `/api/community/events` | B | `backend/app/routers/community_events.py` |
 | 闲置短借（D-249；申请即锁物品、同意/借出/归还，一期不收押金） | `/api/community/items` | B | `backend/app/routers/community_items.py` |
 | 邻居达人（D-249；入驻待审核、档期锁、预约确认与完成） | `/api/community/talents` | B | `backend/app/routers/community_talents.py` |
 | 社区活动报名（D-250；居民看物业在后台发的活动、报名、取消，名额满返回 409） | `/api/community/notices` | B | `backend/app/routers/resident_notices.py` |
