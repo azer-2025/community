@@ -143,3 +143,42 @@ def test_ictrek_responses_protocol(monkeypatch):
     assert seen["body"]["model"] == "glm-test/pro"
     assert seen["body"]["input"][0]["content"][0]["text"] == "你好"
     assert "居民" in seen["body"]["instructions"]
+
+
+def test_ictrek_connection_failure_falls_back_to_dashscope(monkeypatch):
+    monkeypatch.setattr(config, "ICTREK_API_KEY", "ictrek-key")
+    monkeypatch.setattr(config, "ICTREK_BASE_URL", "https://ictrek.test/v1")
+    monkeypatch.setattr(config, "ICTREK_MODEL", "glm-test/pro")
+    monkeypatch.setattr(config, "DASHSCOPE_API_KEY", "dashscope-key")
+    monkeypatch.setattr(config, "DASHSCOPE_BASE_URL", "https://dashscope.test")
+    monkeypatch.setattr(config, "DASHSCOPE_TEXT_MODEL", "qwen-test")
+    seen: dict = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "ictrek.test":
+            raise httpx.ConnectTimeout("连接失败", request=request)
+        seen["url"] = str(request.url)
+        seen["authorization"] = request.headers["authorization"]
+        seen["body"] = __import__("json").loads(request.content)
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"role": "assistant", "content": "百炼真实回答"}}],
+                "usage": {"prompt_tokens": 12, "completion_tokens": 7},
+            },
+        )
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            return await service.complete(client, [{"role": "user", "content": "你好"}])
+
+    import asyncio
+
+    result = asyncio.run(run())
+    assert result["content"] == "百炼真实回答"
+    assert result["model"] == "qwen-test"
+    assert result["usage"] == {"input_tokens": 12, "output_tokens": 7}
+    assert seen["url"] == "https://dashscope.test/compatible-mode/v1/chat/completions"
+    assert seen["authorization"] == "Bearer dashscope-key"
+    assert seen["body"]["model"] == "qwen-test"
+    assert seen["body"]["messages"][-1] == {"role": "user", "content": "你好"}

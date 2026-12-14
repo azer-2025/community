@@ -89,6 +89,7 @@ IDEMPOTENCY_TTL_HOURS = int(os.getenv("IDEMPOTENCY_TTL_HOURS", "24"))  # 写类�
 # 知识库检索：阿里云百炼（D-010）。向量维度是表结构的一部分，见 models.EMBEDDING_DIM。
 DASHSCOPE_API_KEY = os.getenv("DASHSCOPE_API_KEY", "")
 DASHSCOPE_BASE_URL = os.getenv("DASHSCOPE_BASE_URL", "https://dashscope.aliyuncs.com")
+DASHSCOPE_TEXT_MODEL = os.getenv("DASHSCOPE_TEXT_MODEL", "qwen-plus").strip()
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "text-embedding-v4")
 RERANK_MODEL = os.getenv("RERANK_MODEL", "qwen3-rerank")
 
@@ -142,6 +143,7 @@ AIGC_PRODUCER = os.getenv("AIGC_PRODUCER", "汉阳澍数字社区")
 PAYMENT_CHANNEL = os.getenv("PAYMENT_CHANNEL", "mock")
 WECHAT_PAY_PRINT_ENABLED = os.getenv("WECHAT_PAY_PRINT_ENABLED", "0") == "1"
 WECHAT_PAY_APPID = os.getenv("WECHAT_PAY_APPID", "").strip()
+WECHAT_PAY_APP_APPID = os.getenv("WECHAT_PAY_APP_APPID", "").strip()
 WECHAT_PAY_APP_SECRET = os.getenv("WECHAT_PAY_APP_SECRET", "").strip()
 WECHAT_PAY_MCHID = os.getenv("WECHAT_PAY_MCHID", "").strip()
 WECHAT_PAY_CERT_SERIAL = os.getenv("WECHAT_PAY_CERT_SERIAL", "").strip()
@@ -150,6 +152,7 @@ WECHAT_PAY_PUBLIC_KEY_ID = os.getenv("WECHAT_PAY_PUBLIC_KEY_ID", "").strip()
 WECHAT_PAY_PUBLIC_KEY_FILE = os.getenv("WECHAT_PAY_PUBLIC_KEY_FILE", "").strip()
 WECHAT_PAY_APIV3_KEY = os.getenv("WECHAT_PAY_APIV3_KEY", "")
 WECHAT_PAY_NOTIFY_URL = os.getenv("WECHAT_PAY_NOTIFY_URL", "").strip()
+RESIDENT_NATIVE_WEB_ENABLED = os.getenv("RESIDENT_NATIVE_WEB_ENABLED", "0") == "1"
 
 # 营销 AI 配图的模式（D-237）：product 只出商品图、scene 只出场景图、auto 先试商品图不行退场景图。
 # 取值见 rules/marketing.py 的 IMAGE_MODES，写错按 auto 处理。

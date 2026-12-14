@@ -10,8 +10,9 @@ import {
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { tokenStore } from '../api/client';
 import Chat from './Chat';
-import { Community, Opc } from './Community';
+import { Community } from './Community';
 import { Parcels } from './More';
+import { Opc } from './OpcHome';
 import { Mine, Services, TabBar, Tickets } from './Pages';
 
 const ResidentPages = lazy(() => import('./ResidentPages'));

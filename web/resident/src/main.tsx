@@ -4,8 +4,10 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
+import { installNativeNetwork } from './api/nativeNetwork';
 import { setupWechat } from './shell/wechat';
 
+installNativeNetwork();
 setupWechat();
 
 // history 路由挂在 /r 下（docs/frontend.md 第 4 节），浏览器里的完整地址是 /r/s/<服务>/

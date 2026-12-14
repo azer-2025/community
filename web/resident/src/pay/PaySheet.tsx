@@ -1,5 +1,5 @@
 import { ShieldCheck, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '../components';
 import { inWechat } from '../shell/wechat';
 import {
@@ -10,8 +10,10 @@ import {
   startWechatOAuth,
   type WechatJsapiParams,
   type WechatOAuth,
+  wechatAppPrepay,
   yuan,
 } from './api';
+import { hasWechatPay, launchWechatPay } from './nativeWechat';
 import './pay.css';
 
 declare global {
@@ -44,6 +46,8 @@ export function PaySheet({
   const [authorization, setAuthorization] = useState(oauth);
   const [jsapi, setJsapi] = useState<WechatJsapiParams>();
   const [confirming, setConfirming] = useState(false);
+  const [checkingNative, setCheckingNative] = useState(false);
+  const leftApp = useRef(false);
   useEffect(() => {
     const t = requestAnimationFrame(() => setShown(true));
     return () => cancelAnimationFrame(t);
@@ -64,6 +68,38 @@ export function PaySheet({
     }
   };
 
+  const checkNative = useCallback(async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const checked = await refreshPayment(payment.no);
+      if (checked.status === 'paid') {
+        onPaid(checked);
+      } else if (checked.status !== 'unpaid') {
+        onClose();
+      } else {
+        setError('暂未确认到账，可稍后再次查询');
+      }
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }, [onClose, onPaid, payment.no]);
+
+  useEffect(() => {
+    if (!checkingNative) return;
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') leftApp.current = true;
+      if (document.visibilityState === 'visible' && leftApp.current) {
+        leftApp.current = false;
+        void checkNative();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [checkNative, checkingNative]);
+
   const pay = async () => {
     setBusy(true);
     setError('');
@@ -73,6 +109,17 @@ export function PaySheet({
         return;
       }
       if (payment.channel === 'wechat') {
+        if (hasWechatPay()) {
+          const params = await wechatAppPrepay(payment.no);
+          setCheckingNative(true);
+          try {
+            await launchWechatPay(params);
+          } catch (e) {
+            setCheckingNative(false);
+            throw e;
+          }
+          return;
+        }
         let params = jsapi;
         if (!params) {
           setAuthorization(undefined);
@@ -134,8 +181,8 @@ export function PaySheet({
             {error}
           </p>
         )}
-        <Button block loading={busy} onClick={pay}>
-          {confirming ? '查询支付结果' : `确认支付 ¥${yuan(payment.amount_fen)}`}
+        <Button block loading={busy} onClick={checkingNative ? () => void checkNative() : pay}>
+          {confirming || checkingNative ? '查询支付结果' : `确认支付 ¥${yuan(payment.amount_fen)}`}
         </Button>
       </div>
     </div>
