@@ -4374,3 +4374,9 @@ body:has(.dm-cm) .dm-tabs .dm-tab-pill {
   border-color: #1677ff;
   font-weight: 700;
 }
+
+/* 弹层打开时把原生底栏藏起来，避免挡住按钮（D-310） */
+body:has(.sheet-mask) .dm-tabs {
+  visibility: hidden;
+  pointer-events: none;
+}
