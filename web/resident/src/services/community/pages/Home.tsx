@@ -695,10 +695,10 @@ export default function CommunityHome() {
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {[
                   ['tutor', '家庭辅导'],
-                  ['editing', '剪辑教学'],
+                  ['editing', '剪辑培训'],
                   ['housekeeping', '保洁收纳'],
                   ['hair', '理发'],
-                  ['cooking', '家常烹饪'],
+                  ['cooking', '上门做饭'],
                 ].map(([k, label]) => (
                   <button
                     key={k}
