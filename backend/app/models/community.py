@@ -102,16 +102,6 @@ class CommunityReaction(Base):
     __table_args__ = (UniqueConstraint("post_id", "resident_id", "kind", name="uq_community_reaction"),)
 
 
-class CommunityReport(Base):
-    __tablename__ = "community_report"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    post_id: Mapped[int] = mapped_column(ForeignKey("community_post.id"), index=True)
-    resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"))
-    reason: Mapped[str] = mapped_column(String(10))  # rules.REPORT_REASONS
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
-    __table_args__ = (UniqueConstraint("post_id", "resident_id", name="uq_community_report"),)
-
-
 class CommunityHelpOffer(Base):
     """邻居点了「我来帮」：一条私信线。"""
 

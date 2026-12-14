@@ -207,3 +207,37 @@
 | 规则 | 值 | 说明 |
 | --- | --- | --- |
 | 报名截止 | 活动开始前 `SIGNUP_CUTOFF_HOURS` = 2 小时 | 超过这个时间报名返回 409「报名已截止」；没填开始时间的活动不限 |
+
+## 举报对象（D-324）
+
+| 键 | 说明 |
+| --- | --- |
+| `item` | 闲置 |
+| `talent` | 达人 |
+| `post` | 社区帖子（原 `CommunityReport` 表，已合并到 `community_target_report`） |
+
+## 达人技能（D-309、D-325）
+
+| 键 | 名称 |
+| --- | --- |
+| tutor | 家庭辅导 |
+| editing | 剪辑培训 |
+| housekeeping | 保洁收纳 |
+| hair | 理发 |
+| cooking | 上门做饭 |
+| photo | 摄影 |
+| pet | 宠物照看 |
+| other | 其他 |
+
+旧数据里的 `repair` 只用于显示（`LEGACY_TALENT_SKILLS`），新申请不能选。
+
+## 闲置分类（D-321）
+
+| 键 | 名称 |
+| --- | --- |
+| tool | 工具 |
+| baby | 母婴 |
+| appliance | 家电 |
+| book | 图书 |
+| outdoor | 户外 |
+| other | 其他 |

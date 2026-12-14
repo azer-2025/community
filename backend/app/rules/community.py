@@ -89,6 +89,8 @@ EVENT_STATUS = {
 # 报名状态：waitlist 是候补，名额空出来按报名时间顺序转成 signed
 # 活动开始前多少小时停止报名（D-323）
 SIGNUP_CUTOFF_HOURS = 2
+# 闲置最多几张图（D-325）
+ITEM_PHOTOS_MAX = 3
 SIGNUP_STATUS = {
     "signed": "已报名",
     "waitlist": "候补中",
@@ -169,6 +171,7 @@ CHECKIN_CODE_DIGITS = 4
 REPORT_TARGETS = {
     "item": "闲置",
     "talent": "达人",
+    "post": "社区帖子",
 }
 # 同一个对象被这么多次举报就自动下架；达人不在表里 = 只提醒物业，由人判断（B 方案）
 AUTO_HIDE_AFTER = {
