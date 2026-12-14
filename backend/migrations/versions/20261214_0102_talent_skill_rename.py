@@ -16,13 +16,21 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    op.execute(
-        sa.text(
-            "UPDATE community_talent "
-            "SET skills = REPLACE(skills::text, '"repair"', '"housekeeping"')::json "
-            "WHERE skills::text LIKE '%repair%'"
-        )
+    # 用 JSON 类型读写，SQLite / PostgreSQL 都能跑
+    meta = sa.MetaData()
+    talent = sa.Table(
+        "community_talent",
+        meta,
+        sa.Column("id", sa.Integer, primary_key=True),
+        sa.Column("skills", sa.JSON),
     )
+    conn = op.get_bind()
+    rows = conn.execute(sa.select(talent.c.id, talent.c.skills)).fetchall()
+    for row_id, skills in rows:
+        if not isinstance(skills, list) or "repair" not in skills:
+            continue
+        fixed = ["housekeeping" if s == "repair" else s for s in skills]
+        conn.execute(talent.update().where(talent.c.id == row_id).values(skills=fixed))
 
 
 def downgrade() -> None:
