@@ -33,7 +33,7 @@ DEMO_TALENTS = [
     ("cooking", "家常菜 20 年，可上门做饭", 60),
     ("editing", "短视频剪辑 5 年，手机剪映手把手教", 80),
 ]
-DEMO_TALENT_RESIDENTS = [900001, 900002, 900003]
+DEMO_TALENT_RESIDENTS = [900001, 900002, 900003, 900004, 900005, 900006, 900007, 900008]
 
 
 def _ensure_talents(db: Session) -> int:
