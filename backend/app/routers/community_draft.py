@@ -52,7 +52,7 @@ async def model_status(_: Resident = Depends(current_resident)):
 @router.post("/polish")
 async def polish(body: PolishIn, _: Resident = Depends(current_resident)):
     """把标题/描述润色得更好读（D-302）。"""
-    async with httpx.AsyncClient(timeout=8) as http:
+    async with httpx.AsyncClient(timeout=45) as http:
         return await svc.polish(http, body.kind, body.title, body.description, body.text)
 
 
