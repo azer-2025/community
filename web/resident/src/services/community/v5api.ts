@@ -147,6 +147,7 @@ export interface Unread {
   item_messages: number;
   notices: number;
   total: number;
+  upcoming?: { id: number; title: string; starts_at: string | null; minutes: number }[];
   latest_item: { item_id: number; item_title: string; from_name: string; body: string; at: string } | null;
 }
 

@@ -86,6 +86,16 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
         ),
     });
   }
+  for (const up of community?.upcoming ?? []) {
+    notices.push({
+      key: `upcoming-${up.id}`,
+      emoji: '📢',
+      title: `${up.minutes} 分钟后开始：${up.title}`,
+      sub: '活动即将开始 · 点开看详情',
+      dot: true,
+      go: () => go(`/s/community/events/${up.id}`),
+    });
+  }
   if (inbox && 'items' in inbox && inbox.unread > 0)
     notices.push({
       key: 'inbox',
