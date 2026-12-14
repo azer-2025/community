@@ -1,5 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
+import Shared from './pages/Shared';
 import './recipes.css';
+import './recipe-theme.css';
 import CustomRecipeDetail from './pages/CustomRecipeDetail';
 import Dish from './pages/Dish';
 import Family from './pages/Family';
@@ -17,6 +19,8 @@ export default function RecipesRoutes() {
   return (
     <Routes>
       <Route index element={<Home />} />
+      <Route path="week" element={<Home initialPeriod="week" />} />
+      <Route path="shared" element={<Shared />} />
       <Route path="mine" element={<MyRecipes />} />
       <Route path="mine/new" element={<RecipeForm />} />
       <Route path="mine/:id" element={<CustomRecipeDetail />} />

@@ -1,4 +1,5 @@
 import { Route, Routes, useLocation } from 'react-router-dom';
+import VoiceHistory from './pages/VoiceHistory';
 import './album.css';
 import AlbumHome from './pages/AlbumHome';
 import { AlbumCollectionPage, AlbumCollections, AlbumInvitation } from './pages/Collections';
@@ -22,6 +23,7 @@ export default function AlbumRoutes() {
   return (
     <Routes>
       <Route index element={<AlbumHome />} />
+      <Route path="voice-history" element={<VoiceHistory />} />
       <Route path="collections" element={<AlbumCollections />} />
       <Route path="collections/join" element={<AlbumInvitation />} />
       <Route path="collections/:id" element={<AlbumCollectionPage key={pathname} />} />

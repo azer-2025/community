@@ -6,76 +6,224 @@
 .lg-scroll {
   padding-bottom: calc(96px + var(--safe-b));
 }
-/* 月份切换 */
-.lg-month {
+/* 首页概览 */
+.lg-overview .lg-scroll {
+  background: #f5f5f9;
+  font-variant-numeric: tabular-nums;
+}
+.lg-overview .lg-icon {
+  color: #1267d8;
+}
+.lg-month,
+.lg-recent-title,
+.lg-total-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.lg-month,
+.lg-recent-title {
+  margin: 6px 16px 4px 20px;
+}
+.lg-month b,
+.lg-recent-title h2 {
+  font-size: calc(17px * var(--s, 1));
+  margin: 0 auto 0 0;
+  font-weight: 650;
+}
+.lg-month button,
+.lg-recent-title button,
+.lg-shortcuts button {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--sp-2);
-  margin: var(--sp-3) var(--sp-4) 0;
-}
-.lg-month b {
-  font-size: var(--fs-h2);
-  font-weight: 650;
-  min-width: 120px;
-  text-align: center;
-}
-.lg-month button {
-  width: 36px;
-  height: 36px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--card);
-  color: var(--label2);
-  display: grid;
-  place-items: center;
+  color: #1265cb;
+  min-height: 44px;
+  min-width: 44px;
+  font-size: calc(14px * var(--s, 1));
 }
 .lg-month button:disabled {
   color: var(--label3);
-  opacity: 0.5;
+  opacity: 0.45;
 }
-
-/* 本月概览 */
+.lg-sum,
+.lg-overview .lg-list,
+.lg-shortcuts {
+  background: var(--card);
+  margin: 0 16px;
+  border-radius: 21px;
+  box-shadow:
+    0 2px 12px #202f4d08,
+    0 0 0 0.5px #202f4d09;
+}
+.lg-sum {
+  padding: 16px 18px;
+}
 .lg-sum small {
-  font-size: var(--fs-sub);
-  color: var(--label3);
+  color: var(--label2);
+  font-size: calc(14px * var(--s, 1));
+}
+.lg-total-head span {
+  border-radius: 16px;
+  padding: 4px 9px;
+  font-size: calc(12px * var(--s, 1));
+  color: #135cb8;
+  background: #edf5ff;
+}
+.lg-total-head .is-higher {
+  color: #a3420b;
+  background: #fff1e6;
 }
 .lg-sum .big {
-  font-size: 34px;
-  font-weight: 700;
-  letter-spacing: -0.5px;
-  margin: 2px 0 var(--sp-3);
-  font-variant-numeric: tabular-nums;
+  font-size: calc(35px * var(--s, 1));
+  font-weight: 680;
+  letter-spacing: -0.035em;
+  margin: 3px 0 13px;
+  overflow-wrap: anywhere;
 }
 .lg-sum .big i {
+  font-size: 0.65em;
   font-style: normal;
-  font-size: 20px;
-  margin-right: 2px;
+  margin-right: 3px;
+}
+.lg-sum-row,
+.lg-shortcuts,
+.lg-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .lg-sum-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--sp-3);
-  padding-top: var(--sp-3);
   border-top: 1px solid var(--sep);
+  padding-top: 12px;
 }
-.lg-sum-row div {
-  display: grid;
-  gap: 2px;
+.lg-sum-row > div + div,
+.lg-shortcuts button + button {
+  border-left: 1px solid var(--sep);
 }
-.lg-sum-row b {
-  font-size: var(--fs-h2);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+.lg-sum-row > div + div {
+  padding-left: 16px;
 }
-.lg-change {
-  margin-top: var(--sp-3);
-  font-size: var(--fs-sub);
+.lg-sum-row b,
+.lg-compare b {
+  display: block;
+  margin-top: 2px;
+  font-weight: 620;
+  font-size: calc(17px * var(--s, 1));
+  overflow-wrap: anywhere;
+}
+.lg-shortcuts {
+  margin-top: 12px;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.lg-shortcuts button {
+  color: var(--label);
+  gap: 7px;
+  font-weight: 550;
+  min-height: 52px;
+}
+.lg-shortcuts svg:first-child {
+  color: #1377ed;
+}
+.lg-shortcuts button + button svg:first-child {
+  color: #7953da;
+}
+.lg-shortcuts svg:last-child {
+  color: var(--label3);
+}
+.lg-shortcuts button:active,
+.lg-month button:active {
+  background: var(--fill);
+}
+.lg-recent-title {
+  margin-top: 10px;
+}
+.lg-overview .lg-actions .r-btn {
+  background: #126be4;
+  color: white;
+  border-radius: 24px;
+}
+.lg-overview .lg-actions .r-btn.ghost {
+  background: #e5efff;
+  color: #105fca;
+}
+.lg-overview .lg-row {
+  padding: 11px 14px;
+}
+.lg-overview .lg-row-main b {
+  font-weight: 580;
+}
+.lg-overview .lg-row-main small {
   color: var(--label2);
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  flex-wrap: wrap;
+}
+.lg-panel .lg-compare {
+  padding: 12px 0;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--label2);
+}
+.lg-panel .lg-compare b {
+  color: var(--label);
+}
+.lg-panel .r-card,
+.lg-panel .lg-list {
+  margin: 0;
+}
+.lg-panel .lg-day {
+  margin: 15px 4px 7px;
+  color: var(--label2);
+}
+.lg-panel .lg-row {
+  padding-inline: 6px;
+}
+.lg-panel .lg-amt,
+.lg-overview .lg-amt {
+  max-width: 36vw;
+  overflow-wrap: anywhere;
+}
+.lg-panel .lg-cat,
+.lg-panel .lg-tips li {
+  line-height: 1.45;
+}
+@media (max-width: 360px) {
+  .lg-shortcuts button {
+    gap: 4px;
+  }
+  .lg-sum {
+    padding: 14px;
+  }
+  .lg-sum-row b {
+    font-size: calc(15px * var(--s, 1));
+  }
+  .lg-overview .lg-row {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+}
+
+@media (max-height: 760px) {
+  .lg-overview .lg-recent .lg-row:nth-child(n + 3) {
+    display: none;
+  }
+  .lg-overview .lg-row {
+    padding-block: 8px;
+  }
+  .lg-overview .lg-month,
+  .lg-overview .lg-recent-title {
+    margin-block: 2px;
+  }
+  .lg-overview .lg-sum {
+    padding-block: 12px;
+  }
+  .lg-overview .lg-sum .big {
+    margin-bottom: 8px;
+  }
+  .lg-overview .lg-sum-row {
+    padding-top: 8px;
+  }
+  .lg-shortcuts button {
+    min-height: 46px;
+  }
 }
 
 /* 节省建议卡标题 */

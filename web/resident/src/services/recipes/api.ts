@@ -128,12 +128,18 @@ export interface Seen {
 }
 
 export const getMeta = () => api<Meta>('/api/recipes/meta');
+export const kitchenChanged = new EventTarget();
+function invalidate<T>(result: T) {
+  kitchenChanged.dispatchEvent(new Event('change'));
+  return result;
+}
 export const getMembers = () => api<Member[]>('/api/recipes/members');
 export const addMember = (body: { name: string; conditions: string[]; allergies: string }) =>
-  api<Member>('/api/recipes/members', { method: 'POST', json: body });
+  api<Member>('/api/recipes/members', { method: 'POST', json: body }).then(invalidate);
 export const updateMember = (id: number, body: { name: string; conditions: string[]; allergies: string }) =>
-  api<Member>(`/api/recipes/members/${id}`, { method: 'PUT', json: body });
-export const deleteMember = (id: number) => api<void>(`/api/recipes/members/${id}`, { method: 'DELETE' });
+  api<Member>(`/api/recipes/members/${id}`, { method: 'PUT', json: body }).then(invalidate);
+export const deleteMember = (id: number) =>
+  api<void>(`/api/recipes/members/${id}`, { method: 'DELETE' }).then(invalidate);
 export const getFridge = () => api<FridgeItem[]>('/api/recipes/fridge');
 export const addFridge = (items: { name: string; amount: string }[], source: 'manual' | 'photo' = 'manual') =>
   api<FridgeItem[]>('/api/recipes/fridge', { method: 'POST', json: { items, source } });

@@ -1,7 +1,18 @@
-import { Camera, ChevronLeft, ChevronRight, PencilLine, Sparkles } from 'lucide-react';
+import { Camera, ChartPie, ChevronLeft, ChevronRight, PencilLine, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import {
+  Button,
+  Empty,
+  ErrorState,
+  IosSheet,
+  NavBar,
+  Pill,
+  Sk,
+  Skeleton,
+  useLoad,
+  useToast,
+} from '../../../components';
 import {
   type Advice,
   BASE,
@@ -22,8 +33,9 @@ import { EntryRow } from '../parts';
 
 const ADVICE_MIN = 3;
 
-/** 家庭账本首页：月份切换、本月收支、节省建议、流水；底部拍小票、记一笔。 */
+/** 生活记账首页：月份切换、本月收支、节省建议、流水；底部拍小票、记一笔。 */
 export default function Home() {
+  const [sheet, setSheet] = useState<'analysis' | 'tips' | 'entries'>();
   const [params, setParams] = useSearchParams();
   const thisMonth = today().slice(0, 7);
   const month = params.get('m') || thisMonth;
@@ -33,14 +45,14 @@ export default function Home() {
   const [list, reloadList, listErr] = useLoad(() => getEntries(month), [month]);
 
   return (
-    <div className="r-page lg-page">
+    <div className="r-page lg-page lg-overview">
       <NavBar title="生活记账" />
       <div className="r-scroll lg-scroll">
         <div className="lg-month">
+          <b>{monthText(month)}</b>
           <button type="button" aria-label="上个月" onClick={() => go(-1)}>
             <ChevronLeft size={20} />
           </button>
-          <b>{monthText(month)}</b>
           <button type="button" aria-label="下个月" disabled={month >= thisMonth} onClick={() => go(1)}>
             <ChevronRight size={20} />
           </button>
@@ -52,17 +64,68 @@ export default function Home() {
         ) : (
           <>
             <Summary s={sum} />
-            <AdviceCard key={month} s={sum} />
+            <div className="lg-shortcuts">
+              <button type="button" onClick={() => setSheet('analysis')} aria-haspopup="dialog">
+                <ChartPie size={19} />
+                支出分析
+                <ChevronRight size={15} />
+              </button>
+              <button type="button" onClick={() => setSheet('tips')} aria-haspopup="dialog">
+                <Sparkles size={19} />
+                省钱建议
+                <ChevronRight size={15} />
+              </button>
+            </div>
           </>
         )}
         {listErr ? (
           <ErrorState message={listErr} onRetry={reloadList} />
         ) : list ? (
-          <Entries list={list} />
+          list.length === 0 ? (
+            <Entries list={list} />
+          ) : (
+            <section className="lg-recent">
+              <div className="lg-recent-title">
+                <h2>最近账目</h2>
+                <button type="button" aria-haspopup="dialog" onClick={() => setSheet('entries')}>
+                  全部 {list.length} 笔<ChevronRight size={15} />
+                </button>
+              </div>
+              <div className="lg-list">
+                {list.slice(0, 3).map((e) => (
+                  <EntryRow key={e.id} e={e} showDate />
+                ))}
+              </div>
+            </section>
+          )
         ) : (
           <EntriesSkeleton />
         )}
       </div>
+      {sheet && (
+        <IosSheet
+          className="lg-panel"
+          subtitle={monthText(month)}
+          onClose={() => setSheet(undefined)}
+          title={{ analysis: '支出分析', tips: '省钱建议', entries: '全部账目' }[sheet]}
+        >
+          {sheet === 'entries' && list && <Entries list={list} />}
+          {sheet === 'analysis' && sum && (
+            <>
+              <div className="lg-compare">
+                <span>
+                  本月支出 <b>¥{yuan(sum.expense_fen)}</b>
+                </span>
+                <span>
+                  上月支出 <b>¥{yuan(sum.last_expense_fen)}</b>
+                </span>
+              </div>
+              <p className="lg-muted">本月共 {sum.expense_count} 笔支出</p>
+            </>
+          )}
+          {sheet === 'tips' && sum && <AdviceCard s={sum} />}
+        </IosSheet>
+      )}
       <div className="lg-actions">
         <Button kind="ghost" onClick={() => navigate(`${BASE}/scan`)}>
           <Camera size={20} />
@@ -77,94 +140,31 @@ export default function Home() {
   );
 }
 
-/**
- * 本月的数还没回来：月度支出大卡（标题、大金额、收入/结余两栏、环比一行）、
- * 省钱建议卡（三条建议）
- */
 function MonthSkeleton() {
   return (
     <Skeleton>
-      <div className="r-card lg-sum">
-        <Sk w={120} h={15} r={5} style={{ margin: '3px 0' }} />
-        <Sk w={170} h={34} r={9} style={{ margin: '8px 0 16px' }} />
-        <div className="lg-sum-row">
-          {[0, 1].map((k) => (
-            <div key={k}>
-              <Sk w={30} h={15} r={5} style={{ margin: '3px 0' }} />
-              <Sk w={96} h={17} r={6} style={{ margin: '3px 0' }} />
-            </div>
-          ))}
-        </div>
-        <div className="lg-change">
-          <Sk w={56} h={15} r={5} />
-          <Sk w={86} h={22} r={11} />
-          <Sk w={130} h={15} r={5} />
-        </div>
+      <div className="lg-sum">
+        <Sk w="100%" h={135} r={16} />
       </div>
-      <div className="r-card">
-        <div className="lg-card-title">支出分类</div>
-        <Sk w="100%" h={12} r={6} style={{ marginBottom: 12 }} />
-        <div className="lg-cats">
-          {[28, 28, 56, 28, 28].map((w, k) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位行，顺序不变
-            <div key={k} className="lg-cat">
-              <Sk w={10} h={10} r={3} />
-              <Sk w={w + 44} h={15} r={5} style={{ margin: '2px 0' }} />
-              <span className="lg-sk-amt">
-                <Sk w={62} h={15} r={5} />
-                <Sk w={86} h={12} r={4} />
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="r-card">
-        <div className="lg-card-title">
-          <span>怎么省一点</span>
-          <Sk w={64} h={22} r={11} />
-        </div>
-        <ol className="lg-tips">
-          {['32%', '30%', '26%'].map((w) => (
-            <li key={w}>
-              <Sk w={26} h={26} r="50%" />
-              <div>
-                <Sk w={w} h={17} r={6} style={{ margin: '3px 0 7px' }} />
-                <Sk w="94%" h={15} r={5} style={{ margin: '3px 0 8px' }} />
-                <Sk w="50%" h={15} r={5} style={{ margin: '0 0 3px' }} />
-              </div>
-            </li>
-          ))}
-        </ol>
+      <div className="lg-shortcuts">
+        <Sk w="100%" h={48} r={15} />
       </div>
     </Skeleton>
   );
 }
 
-/** 流水还没回来：按天分组的流水（日期 + 当天支出，一组几行：分类圆角块、商家和备注、金额） */
 function EntriesSkeleton() {
   return (
     <Skeleton>
-      {[3, 2].map((n) => (
-        <section key={n}>
-          <div className="lg-day">
-            <Sk w={84} h={13} r={5} />
-            <Sk w={72} h={13} r={5} />
+      <div className="lg-list">
+        {[1, 2, 3].map((id) => (
+          <div key={id} className="lg-row">
+            <Sk w={40} h={40} r={12} />
+            <Sk w="72%" h={16} r={5} />
+            <Sk w={58} h={16} r={5} />
           </div>
-          <div className="lg-list">
-            {Array.from({ length: n }, (_, k) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位行，顺序不变
-              <div key={k} className="lg-row">
-                <Sk w={40} h={40} r={12} />
-                <span className="lg-row-main">
-                  <Sk w={['40%', '28%', '48%'][k]} h={17} r={6} style={{ margin: '3px 0' }} />
-                  <Sk w="56%" h={13} r={5} style={{ margin: '3px 0' }} />
-                </span>
-                <Sk w={58} h={17} r={6} />
-              </div>
-            ))}
-          </div>
-        </section>
-      ))}
+        ))}
+      </div>
     </Skeleton>
   );
 }
@@ -172,8 +172,16 @@ function EntriesSkeleton() {
 function Summary({ s }: { s: Month }) {
   const pct = s.change_percent;
   return (
-    <div className="r-card lg-sum">
-      <small>{monthText(s.month)}支出（元）</small>
+    <section className="lg-sum" aria-label="月度收支">
+      <div className="lg-total-head">
+        <small>本月支出</small>
+        {pct !== null && (
+          <span className={pct > 0 ? 'is-higher' : ''}>
+            较上月{pct > 0 ? '多花' : pct < 0 ? '少花' : '持平'}
+            {pct !== 0 && ` ${Math.abs(pct)}%`}
+          </span>
+        )}
+      </div>
       <div className="big">
         <i>¥</i>
         {yuan(s.expense_fen)}
@@ -181,27 +189,14 @@ function Summary({ s }: { s: Month }) {
       <div className="lg-sum-row">
         <div>
           <small>收入</small>
-          <b>{yuan(s.income_fen)}</b>
+          <b>¥{yuan(s.income_fen)}</b>
         </div>
         <div>
           <small>结余</small>
-          <b>{yuan(s.balance_fen)}</b>
+          <b>¥{yuan(s.balance_fen)}</b>
         </div>
       </div>
-      <div className="lg-change">
-        {pct === null ? (
-          <span>上个月没有记账，先记着，下个月就能比了</span>
-        ) : (
-          <>
-            <span>比{monthText(s.last_month).slice(5)}</span>
-            <Pill tone={pct > 0 ? 'orange' : 'green'}>
-              {pct > 0 ? '多花' : pct < 0 ? '少花' : '持平'} {pct !== 0 && `${Math.abs(pct)}%`}
-            </Pill>
-            <span>上月支出 {yuan(s.last_expense_fen)} 元</span>
-          </>
-        )}
-      </div>
-    </div>
+    </section>
   );
 }
 
@@ -227,7 +222,9 @@ function AdviceCard({ s }: { s: Month }) {
       </div>
       {error ? (
         <ErrorState message={error} onRetry={reload} />
-      ) : !data ? null : advice ? (
+      ) : !data ? (
+        <p className="lg-muted">正在读取建议…</p>
+      ) : advice ? (
         <>
           <ol className="lg-tips">
             {advice.tips.map((t, i) => (

@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
 import { Emoji } from '../../components';
-import { BASE, type Entry, netAmount, yuan } from './api';
+import { BASE, dayText, type Entry, netAmount, yuan } from './api';
 
-export function EntryRow({ e }: { e: Entry }) {
+export function EntryRow({ e, showDate = false }: { e: Entry; showDate?: boolean }) {
   const income = e.kind === 'income';
   const sub = [
     e.note,
@@ -18,7 +18,7 @@ export function EntryRow({ e }: { e: Entry }) {
       <Emoji e={income ? '💰' : '🧾'} size={21} tile={40} color={income ? '#1f7a36' : '#3370ff'} />
       <span className="lg-row-main">
         <b>{e.merchant || (income ? '一笔收入' : '一笔支出')}</b>
-        {sub && <small>{sub}</small>}
+        {showDate ? <small>{dayText(e.spent_on)}</small> : sub && <small>{sub}</small>}
       </span>
       <span className={`lg-amt${income ? ' in' : ''}`}>
         {amount > 0 && (income ? '+' : '-')}
