@@ -212,6 +212,9 @@ class CommunityRentOrder(Base):
     item_id: Mapped[int] = mapped_column(ForeignKey("community_item.id"), index=True)
     borrower_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
     status: Mapped[str] = mapped_column(String(10), default="requested")
+    # 下单时的金额与标题快照（D-317）
+    price_fen: Mapped[int] = mapped_column(Integer, default=0)
+    title: Mapped[str] = mapped_column(String(60), default="")
     note: Mapped[str] = mapped_column(String(200), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
@@ -258,6 +261,9 @@ class CommunityTalentOrder(Base):
     slot_id: Mapped[int] = mapped_column(ForeignKey("community_talent_slot.id"), index=True)
     resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
     status: Mapped[str] = mapped_column(String(10), default="requested")
+    # 下单时的单价与服务名快照（D-317）
+    price_fen: Mapped[int] = mapped_column(Integer, default=0)
+    service: Mapped[str] = mapped_column(String(40), default="")
     note: Mapped[str] = mapped_column(String(200), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
