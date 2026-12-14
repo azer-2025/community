@@ -5,6 +5,7 @@
 """
 
 from contextlib import suppress
+from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
@@ -15,6 +16,7 @@ from ..db import get_db
 from ..deps import current_resident
 from ..models.houses import Resident
 from ..models.notices import Notice, Signup
+from ..rules import community as rules
 from ..serial.notices import notice_out
 from ..services import notify
 from ..timeutil import iso, utcnow
@@ -39,6 +41,14 @@ def _row(db: Session, notice_id: int, resident_id: int) -> Signup | None:
     return db.scalar(select(Signup).where(Signup.notice_id == notice_id, Signup.resident_id == resident_id))
 
 
+def _signup_open(notice: Notice) -> bool:
+    """还能不能报名：没结束时，且距离开始还有 SIGNUP_CUTOFF_HOURS 以上（D-323）。"""
+    now = utcnow()
+    if notice.end_at is not None and notice.end_at < now:
+        return False
+    return not (notice.start_at is not None and now > notice.start_at - timedelta(hours=rules.SIGNUP_CUTOFF_HOURS))
+
+
 def _ticket(signup: Signup) -> str:
     """签到码：就是报名记录的 6 位号，现场报给管家或给管家扫（D-319）。"""
     return f"{signup.id:06d}"
@@ -53,6 +63,7 @@ def _out(db: Session, notice: Notice, me: Resident) -> dict:
             "capacity": notice.capacity,
             "full": bool(notice.capacity) and joined >= notice.capacity,
             "signed": _mine(db, notice.id, me.id),
+            "signup_open": _signup_open(notice),
             "waitlisted": bool(row.waitlisted) if (row := _row(db, notice.id, me.id)) else False,
             "ticket": _ticket(row) if row and not row.waitlisted else None,
             "checked_in": bool(row.checked_in_at) if row else False,
@@ -113,6 +124,8 @@ def signup(
         raise HTTPException(400, "这不是活动")
     if notice.end_at is not None and notice.end_at < utcnow():
         raise HTTPException(409, "活动已经结束了")
+    if notice.start_at is not None and utcnow() > notice.start_at - timedelta(hours=rules.SIGNUP_CUTOFF_HOURS):
+        raise HTTPException(409, "报名已截止")
     if _mine(db, notice_id, me.id):
         return {"ok": True, "already": True, "joined": _joined(db, notice_id)}
     if notice.capacity and _joined(db, notice_id) >= notice.capacity:

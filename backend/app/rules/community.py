@@ -87,6 +87,8 @@ EVENT_STATUS = {
     "ended": "已结束",
 }
 # 报名状态：waitlist 是候补，名额空出来按报名时间顺序转成 signed
+# 活动开始前多少小时停止报名（D-323）
+SIGNUP_CUTOFF_HOURS = 2
 SIGNUP_STATUS = {
     "signed": "已报名",
     "waitlist": "候补中",

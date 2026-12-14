@@ -152,3 +152,25 @@ def test_signup_lands_in_message_center(neighbors):
     first = box["items"][0]
     assert c.post(f"/api/community/messages/{first['id']}/read", headers=auth(a)).status_code == 200
     assert c.get("/api/community/messages?unread=true", headers=auth(a)).json()["unread"] == box["unread"] - 1
+
+
+def test_signup_cutoff_before_start(neighbors):
+    """开始前 2 小时内不能报名（D-323）。"""
+    a, _ = neighbors
+    with SessionLocal() as db:
+        start = utcnow() + timedelta(minutes=30)
+        n = Notice(
+            kind="activity",
+            title="马上开始的活动",
+            body="x",
+            place="活动室",
+            start_at=start,
+            end_at=start + timedelta(hours=2),
+            capacity=10,
+            published=True,
+        )
+        db.add(n)
+        db.commit()
+        nid = n.id
+    assert c.post(f"/api/community/notices/{nid}/signup", headers=auth(a)).status_code == 409
+    assert c.get(f"/api/community/notices/{nid}", headers=auth(a)).json()["signup_open"] is False

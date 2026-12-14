@@ -17,7 +17,9 @@ def notice_out(n: Notice, detail: bool = False) -> dict:
         "published": n.published,
         "photos": n.photos or [],
         "created_at": iso(n.created_at),
-        "signup_count": len(n.signups),
+        "signup_count": len([x for x in n.signups if not x.waitlisted]),
+        "waitlist_count": len([x for x in n.signups if x.waitlisted]),
+        "checked_count": len([x for x in n.signups if x.checked_in_at]),
     }
     if detail:
         data["signups"] = [
