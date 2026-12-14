@@ -104,9 +104,9 @@ def my_orders(db: Session, me: Resident) -> dict:
             "created_at": iso(o.created_at) if getattr(o, "created_at", None) else None,
             "buyer_name": buyer.name if buyer is not None else "邻居",
             "buyer_house": house.label if house is not None else "",
-            "price_fen": t.price_fen if t is not None else 0,
+            "price_fen": o.price_fen or (t.price_fen if t is not None else 0),
             "unit": t.price_unit if t is not None else "次",
-            "service": (t.intro if t is not None else "") or "",
+            "service": o.service or ((t.intro if t is not None else "") or ""),
         }
 
     return {"as_buyer": [row(o) for o in as_buyer], "as_talent": [row(o) for o in as_talent]}
@@ -188,7 +188,13 @@ def book(db: Session, me: Resident, talent_id: int, slot_id: int, *, note: str =
     if hit == 0:
         raise HTTPException(409, "这个时段已经被约了")
     order = CommunityTalentOrder(
-        talent_id=talent_id, slot_id=slot_id, resident_id=me.id, status="requested", note=note[:200]
+        talent_id=talent_id,
+        slot_id=slot_id,
+        resident_id=me.id,
+        status="requested",
+        price_fen=talent.price_fen or 0,
+        service="、".join(rules.TALENT_SKILLS.get(s, s) for s in (talent.skills or []))[:40],
+        note=note[:200],
     )
     db.add(order)
     db.commit()

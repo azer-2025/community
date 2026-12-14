@@ -76,6 +76,8 @@ def order_out(o) -> dict:
         "slot_id": o.slot_id,
         "resident_id": o.resident_id,
         "status": o.status,
+        "price_fen": o.price_fen or 0,
+        "service": o.service or "",
         "note": o.note,
         "at": iso(o.created_at),
     }

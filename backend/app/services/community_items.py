@@ -112,7 +112,14 @@ def request(db: Session, me: Resident, item_id: int, *, note: str = "") -> Commu
     ).rowcount
     if hit == 0:
         raise HTTPException(409, "已经有人先要了")
-    order = CommunityRentOrder(item_id=item_id, borrower_id=me.id, status="requested", note=note[:200])
+    order = CommunityRentOrder(
+        item_id=item_id,
+        borrower_id=me.id,
+        status="requested",
+        price_fen=item.price_fen or 0,
+        title=item.title[:60],
+        note=note[:200],
+    )
     db.add(order)
     db.commit()
     try:

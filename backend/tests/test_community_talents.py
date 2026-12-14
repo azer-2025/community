@@ -248,3 +248,27 @@ def test_order_chat_between_two_sides(neighbors):
     assert [r["body"] for r in rows] == ["师傅几点到？", "七点前到"]
     assert rows[0]["from_me"] is True and rows[1]["from_me"] is False
     assert c.get(f"/api/community/talents/orders/{oid}/messages", headers=auth(other)).status_code == 403
+
+
+def test_order_price_snapshot(neighbors):
+    """改价后历史订单金额不变（D-317）。"""
+    owner, buyer, _ = neighbors
+    tid = make_talent(owner)
+    start = utcnow() + timedelta(days=1)
+    c.post(
+        "/api/community/talents/me/slots",
+        headers=auth(owner),
+        json={"slots": [{"start_at": start.isoformat(), "end_at": (start + timedelta(hours=2)).isoformat()}]},
+    )
+    slot_id = c.get(f"/api/community/talents/{tid}/slots").json()[0]["id"]
+    booked = c.post(f"/api/community/talents/{tid}/book", headers=auth(buyer), json={"slot_id": slot_id}).json()
+    assert booked["price_fen"] == 5000
+    from app.models.community import CommunityTalent
+
+    with SessionLocal() as db:
+        talent = db.get(CommunityTalent, tid)
+        talent.price_fen = 99900
+        db.commit()
+    rows = c.get("/api/community/talents/my", headers=auth(buyer)).json()["as_buyer"]
+    mine = next(r for r in rows if r["id"] == booked["id"])
+    assert mine["price_fen"] == 5000
