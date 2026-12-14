@@ -9,7 +9,7 @@ import logging
 import re
 from datetime import datetime, time, timedelta
 
-from ..config import DEEPSEEK_API_KEY
+from ..config import DEEPSEEK_API_KEY, DEV_MODE
 from ..timeutil import cn_today
 from . import community_reports
 
@@ -165,6 +165,9 @@ async def parse(http, kind: str, text: str) -> dict:
                 return {"source": "ai", "fields": merged, "note": "AI 填好了，你确认一下"}
         except Exception as exc:  # noqa: BLE001 - 模型挂了不影响填表
             log.warning("草稿模型失败，用规则：%s", exc)
+            if DEV_MODE:
+                fallback = {**fallback}
+                return {"source": "rule", "fields": fallback, "note": f"模型没响应：{type(exc).__name__}: {exc}"}
     return {"source": "rule", "fields": fallback, "note": "按你说的时间/价格先填了，你确认一下"}
 
 
@@ -214,4 +217,6 @@ async def polish(http, kind: str, title: str, description: str, text: str = "") 
             return {"source": "ai", "fields": out, "note": "已按邻居口吻润色，可再改"}
     except Exception as exc:  # noqa: BLE001 - 模型挂了不影响填写
         log.warning("润色失败，用原文：%s", exc)
+        if DEV_MODE:
+            return {"source": "rule", "fields": base, "note": f"模型没响应：{type(exc).__name__}: {exc}"}
     return {"source": "rule", "fields": base, "note": "模型没响应，先按你写的来"}

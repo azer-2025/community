@@ -26,12 +26,12 @@ class PolishIn(BaseModel):
 @router.post("/polish")
 async def polish(body: PolishIn, _: Resident = Depends(current_resident)):
     """把标题/描述润色得更好读（D-302）。"""
-    async with httpx.AsyncClient(timeout=12) as http:
+    async with httpx.AsyncClient(timeout=25) as http:
         return await svc.polish(http, body.kind, body.title, body.description, body.text)
 
 
 @router.post("")
 async def draft(body: DraftIn, _: Resident = Depends(current_resident)):
     """把一句话变成表单字段；居民改完自己发布，接口不落库。"""
-    async with httpx.AsyncClient(timeout=8) as http:
+    async with httpx.AsyncClient(timeout=25) as http:
         return await svc.parse(http, body.kind, body.text)
