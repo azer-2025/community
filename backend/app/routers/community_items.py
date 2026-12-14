@@ -26,6 +26,18 @@ class CreateIn(BaseModel):
     photos: list[str] = Field(default_factory=list)
 
 
+class ItemEditIn(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=40)
+    category: str | None = None
+    description: str | None = Field(default=None, max_length=1000)
+    price_fen: int | None = Field(default=None, ge=0, le=100000000)
+    photos: list[str] | None = None
+    place: str | None = Field(default=None, max_length=120)
+    delivery: str | None = Field(default=None, pattern="^(自提|包邮)$")
+    kind: str | None = Field(default=None, pattern="^(goods|house)$")
+    unit: str | None = Field(default=None, max_length=6)
+
+
 class RequestIn(BaseModel):
     note: str = Field("", max_length=200)
 
@@ -188,3 +200,19 @@ def item_detail(item_id: int, me: Resident = Depends(current_resident), db: Sess
         }
     )
     return payload
+
+
+@router.put("/{item_id}")
+def edit_item(item_id: int, body: ItemEditIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """编辑自己的闲置，改完自动重新上架（D-318）。"""
+    item = svc.edit_item(db, me, item_id, body.model_dump(exclude_none=True))
+    urls = photo_svc.link_map(db, "community", [int(x) for x in (item.photos or [])])
+    return out(item, [urls[int(x)] for x in (item.photos or []) if int(x) in urls])
+
+
+@router.post("/{item_id}/on")
+def relist_item(item_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """重新上架（D-318）。"""
+    item = svc.relist(db, me, item_id)
+    urls = photo_svc.link_map(db, "community", [int(x) for x in (item.photos or [])])
+    return out(item, [urls[int(x)] for x in (item.photos or []) if int(x) in urls])

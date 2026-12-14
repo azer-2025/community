@@ -156,3 +156,23 @@ def test_item_detail_counts_views(three):
     second = c.get(f"/api/community/items/{created['id']}", headers=auth(a)).json()
     assert second["view_count"] == 2
     assert second["favorited"] is False
+
+
+def test_edit_and_relist(three):
+    """编辑自己的闲置后重新上架；下架后能再上架（D-318）。"""
+    seller, buyer, _ = three
+    item_id = publish(seller, "旧自行车")
+    assert c.put(f"/api/community/items/{item_id}", headers=auth(buyer), json={"title": "改"}).status_code == 403
+    edited = c.put(
+        f"/api/community/items/{item_id}",
+        headers=auth(seller),
+        json={"title": "旧自行车（可小刀）", "price_fen": 8000},
+    )
+    assert edited.status_code == 200, edited.text
+    assert edited.json()["title"] == "旧自行车（可小刀）"
+    assert edited.json()["price_fen"] == 8000
+    assert c.post(f"/api/community/items/{item_id}/off", headers=auth(seller)).json()["status"] == "off"
+    back = c.post(f"/api/community/items/{item_id}/on", headers=auth(seller))
+    assert back.status_code == 200, back.text
+    assert back.json()["status"] == "available"
+    assert any(i["id"] == item_id for i in c.get("/api/community/items").json())

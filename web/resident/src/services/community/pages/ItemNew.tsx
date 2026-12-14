@@ -1,10 +1,10 @@
 // biome-ignore-all lint/a11y/noStaticElementInteractions: 整块行承载点击，与 sq.html 原型一致
 // biome-ignore-all lint/a11y/useKeyWithClickEvents: 同上；触屏场景无键盘导航
-import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { COMMUNITY, uploadPhoto } from '../api';
 import { PhotoPicker, type PickedPhoto } from '../ui';
-import { createItem, draftFromText, polishText } from '../v5api';
+import { createItem, draftFromText, getItem, polishText, updateItem } from '../v5api';
 import '../v5.css';
 import '../sq-home.css';
 
@@ -21,7 +21,10 @@ const CATEGORIES: [string, string][] = [
 export default function ItemNew() {
   const nav = useNavigate();
   const [params] = useSearchParams();
+  const { id: editParam } = useParams();
+  const editing = Number(editParam) > 0;
   const kind = params.get('kind') === 'house' ? 'house' : 'goods';
+  const [editKind, setEditKind] = useState<'goods' | 'house'>(kind);
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('tool');
   const [desc, setDesc] = useState('');
@@ -33,6 +36,19 @@ export default function ItemNew() {
   const [aiText, setAiText] = useState('');
   const [aiBusy, setAiBusy] = useState(false);
   const [aiNote, setAiNote] = useState('');
+
+  useEffect(() => {
+    if (!editing) return;
+    getItem(Number(editParam))
+      .then((it: { title?: string; category?: string; description?: string; price_fen?: number; kind?: string }) => {
+        setTitle(it.title || '');
+        setCategory(it.category || 'tool');
+        setDesc(it.description || '');
+        setPrice(it.price_fen ? String(it.price_fen / 100) : '');
+        setEditKind(it.kind === 'house' ? 'house' : 'goods');
+      })
+      .catch(() => setMsg('没取到这条发布'));
+  }, [editing, editParam]);
 
   async function aiFill() {
     if (!aiText.trim()) return setAiNote('先用一句话说清是什么');
@@ -88,19 +104,24 @@ export default function ItemNew() {
           // 单张失败不影响发布
         }
       }
-      await createItem({
+      const payload = {
         title: title.trim(),
         category,
         description: [desc.trim(), layout && `户型：${layout}`, deposit && `押付：${deposit}`]
           .filter(Boolean)
           .join('；'),
         price_fen: Math.round(Number(price || 0) * 100),
-        photos: ids,
         delivery: '自提',
-        kind,
-        unit: kind === 'house' ? '月' : '次',
-      } as never);
-      nav('/demo/community', { replace: true });
+        kind: editKind,
+        unit: editKind === 'house' ? '月' : '次',
+      };
+      if (editing) {
+        await updateItem(Number(editParam), { ...payload, ...(ids.length ? { photos: ids } : {}) } as never);
+        nav('/s/community/items/orders', { replace: true });
+      } else {
+        await createItem({ ...payload, photos: ids } as never);
+        nav('/demo/community', { replace: true });
+      }
     } catch (e) {
       setMsg(e instanceof Error ? e.message : String(e));
     } finally {
@@ -114,7 +135,7 @@ export default function ItemNew() {
         <button type="button" className="post-close" onClick={() => nav(-1)}>
           ✕
         </button>
-        <div className="post-title">{kind === 'house' ? '出租房屋' : '发闲置'}</div>
+        <div className="post-title">{editing ? '编辑发布' : kind === 'house' ? '出租房屋' : '发闲置'}</div>
         <button type="button" className="post-publish" disabled={busy} onClick={publish}>
           {busy ? '发布中…' : '发布'}
         </button>

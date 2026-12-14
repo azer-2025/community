@@ -409,3 +409,34 @@ def detail(db: Session, me: Resident, item_id: int) -> dict:
         "my_order": order.status if order is not None else None,
         "is_owner": me.id == item.owner_id,
     }
+
+
+def edit_item(db: Session, me: Resident, item_id: int, data: dict) -> CommunityItem:
+    """编辑自己的闲置（D-318）：改完重新上架，别人能再看到。"""
+    item = _item(db, item_id)
+    if item.owner_id != me.id:
+        raise HTTPException(403, "只能改自己发布的")
+    if item.status == "requested":
+        raise HTTPException(409, "已经有人想要了，先处理订单")
+    for key in ("title", "category", "description", "price_fen", "photos", "place", "delivery", "kind", "unit"):
+        if key in data and data[key] is not None:
+            setattr(item, key, data[key])
+    if item.kind not in ("goods", "house"):
+        item.kind = "goods"
+    item.status = "available"
+    db.commit()
+    db.refresh(item)
+    return item
+
+
+def relist(db: Session, me: Resident, item_id: int) -> CommunityItem:
+    """重新上架（D-318）：已下架 → 在售。"""
+    item = _item(db, item_id)
+    if item.owner_id != me.id:
+        raise HTTPException(403, "只能上架自己发布的")
+    if item.status == "requested":
+        raise HTTPException(409, "已经有人想要了，先处理订单")
+    item.status = "available"
+    db.commit()
+    db.refresh(item)
+    return item

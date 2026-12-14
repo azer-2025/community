@@ -62,6 +62,7 @@ export default function CommunityRoutes() {
         <Route path="items" element={<Navigate to="/demo/community" replace />} />
         <Route path="items/new" element={<ItemNew />} />
         <Route path="items/:id/chat" element={<ItemChat />} />
+        <Route path="items/:id/edit" element={<ItemNew />} />
         <Route path="items/:id" element={<ItemDetail />} />
         <Route path="item-orders" element={<ItemOrders />} />
         <Route path="favorites" element={<Favorites />} />
