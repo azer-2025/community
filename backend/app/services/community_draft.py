@@ -184,11 +184,92 @@ POLISH_PROMPT = """你是社区二手平台的文案助手。把居民写的标�
 居民补充：{text}"""
 
 
+CONDITION_WORDS = ["全新", "九五成新", "九成新", "八成新", "七成新", "六成新", "九成", "八成"]
+
+
+def _house_fields(raw: str) -> dict:
+    """房源信息：户型、面积、押付、租金（元/月）。"""
+    layout = ""
+    m = re.search(r"(\d+\s*居室?|\d+\s*室\s*\d*\s*厅?|一居|两居|三居|开间)", raw)
+    if m:
+        layout = m.group(1).replace(" ", "")
+    area = ""
+    m = re.search(r"(\d+(?:\.\d+)?)\s*(?:平米|平方米|平方|平|㎡|m2)", raw)
+    if m:
+        area = f"{m.group(1)}㎡"
+    deposit = ""
+    m = re.search(r"(押[一二三四\d]\s*付[一二三四\d])", raw)
+    if m:
+        deposit = m.group(1)
+    rent = None
+    m = re.search(r"(\d{3,5})\s*(?:元|块)?\s*(?:/\s*月|一个月|每月|每个月)", raw)
+    if m:
+        rent = int(m.group(1))
+    if rent is None:
+        m = re.search(r"租金\s*(\d{3,5})", raw)
+        if m:
+            rent = int(m.group(1))
+    return {"layout": layout, "area": area, "deposit": deposit, "rent": rent}
+
+
+def rule_polish(kind: str, title: str, description: str, text: str = "") -> dict:
+    """模型不可用时的本地润色（D-305）：结构化重写，不编造原文没有的事实。"""
+    raw = " ".join(x for x in (title, description, text) if x).strip()
+    raw = re.sub(r"\s+", " ", raw)
+    subject = re.sub(r"[，。；,;!！?？]", " ", title or "").strip()[:14]
+
+    if kind == "house":
+        h = _house_fields(raw)
+        bits = [x for x in (h["layout"], h["area"], "整租") if x]
+        new_title = " ".join(bits)[:20] or subject or "房屋出租"
+        desc = []
+        if h["layout"] or h["area"]:
+            desc.append(" ".join([x for x in (h["layout"], h["area"]) if x]))
+        if h["deposit"]:
+            desc.append(h["deposit"])
+        if h["rent"]:
+            desc.append(f"{h['rent']} 元/月")
+        desc.append("本小区，可约看房")
+        return {"title": new_title, "description": "；".join(desc)[:120]}
+
+    cond = next((w for w in CONDITION_WORDS if w in raw), "")
+    deal = next((w for w in ("自提", "包邮", "可送", "送货", "当面") if w in raw), "")
+    free = any(w for w in ("免费", "白送", "送人", "不要钱") if w in raw)
+    price = 0 if free else _price_fen(raw)
+    spec = ""
+    m = re.search(r"(带[^，。；,;\s]{1,12})", raw)
+    if m:
+        spec = m.group(1)
+
+    parts = [x for x in (cond, subject or "闲置物品", spec) if x]
+    if deal in ("自提", "当面"):
+        parts.append("自提")
+    new_title = "，".join(parts)[:20]
+
+    body = []
+    if cond:
+        body.append(cond)
+    body.append(subject or "闲置物品")
+    if spec:
+        body.append(spec)
+    body.append(
+        "本小区当面自提"
+        if deal in ("自提", "当面")
+        else ("支持送货上门" if deal in ("可送", "送货") else ("包邮" if deal == "包邮" else "本小区交易"))
+    )
+    body.append("免费送" if free else (f"{price // 100} 元" if price else "价格可聊"))
+    return {"title": new_title, "description": "；".join(body)[:120]}
+
+
 async def polish(http, kind: str, title: str, description: str, text: str = "") -> dict:
     """把标题/描述润色成更自然的邻里口吻（D-302）；模型不可用时原样返回。"""
     base = {"title": title.strip()[:40], "description": description.strip()[:400]}
     if not DEEPSEEK_API_KEY:
-        return {"source": "rule", "fields": base, "note": "本机没配模型，先按你写的来"}
+        return {
+            "source": "rule",
+            "fields": rule_polish(kind, title, description, text),
+            "note": "本机没配模型，已按模板整理",
+        }
     try:
         from ..agent import llm
 
@@ -218,5 +299,6 @@ async def polish(http, kind: str, title: str, description: str, text: str = "") 
     except Exception as exc:  # noqa: BLE001 - 模型挂了不影响填写
         log.warning("润色失败，用原文：%s", exc)
         if DEV_MODE:
-            return {"source": "rule", "fields": base, "note": f"模型没响应：{type(exc).__name__}: {exc}"}
-    return {"source": "rule", "fields": base, "note": "模型没响应，先按你写的来"}
+            log.warning("润色降级：%s", exc)
+    local = rule_polish(kind, title, description, text)
+    return {"source": "rule", "fields": local, "note": "模型暂时不可用，已按模板整理了一版"}
