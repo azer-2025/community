@@ -16,7 +16,7 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    # 旧帖子举报复制成 target_type=post（重复的跳过）
+    # 旧帖子举报复制成 target_type=post（重复的跳过），然后删掉旧表（D-324）
     op.execute(
         sa.text(
             "INSERT INTO community_target_report (target_type, target_id, resident_id, reason, created_at) "
@@ -26,10 +26,21 @@ def upgrade() -> None:
             "AND t.resident_id = community_report.resident_id)"
         )
     )
+    op.drop_table("community_report")
 
 
 def downgrade() -> None:
-    # 旧表保留（只复制不删除），回滚时把复制过去的数据删掉即可
     op.execute(sa.text("DELETE FROM community_target_report WHERE target_type = 'post'"))
-    # 兜底：老迁移降级时会删这个索引，PG 上先确保它还在（幂等）
-    op.execute(sa.text("CREATE INDEX IF NOT EXISTS ix_community_report_post_id ON community_report (post_id)"))
+    op.create_table(
+        "community_report",
+        sa.Column("id", sa.Integer(), nullable=False),
+        sa.Column("post_id", sa.Integer(), nullable=False),
+        sa.Column("resident_id", sa.Integer(), nullable=False),
+        sa.Column("reason", sa.String(length=10), nullable=False),
+        sa.Column("created_at", sa.DateTime(), nullable=False),
+        sa.ForeignKeyConstraint(["post_id"], ["community_post.id"], name="fk_community_report_post_id_community_post"),
+        sa.ForeignKeyConstraint(["resident_id"], ["resident.id"], name="fk_community_report_resident_id_resident"),
+        sa.PrimaryKeyConstraint("id", name="pk_community_report"),
+        sa.UniqueConstraint("post_id", "resident_id", name="uq_community_report"),
+    )
+    op.create_index("ix_community_report_post_id", "community_report", ["post_id"], unique=False)
