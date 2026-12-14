@@ -31,3 +31,5 @@ def upgrade() -> None:
 def downgrade() -> None:
     # 旧表保留（只复制不删除），回滚时把复制过去的数据删掉即可
     op.execute(sa.text("DELETE FROM community_target_report WHERE target_type = 'post'"))
+    # 兜底：老迁移降级时会删这个索引，PG 上先确保它还在（幂等）
+    op.execute(sa.text("CREATE INDEX IF NOT EXISTS ix_community_report_post_id ON community_report (post_id)"))
