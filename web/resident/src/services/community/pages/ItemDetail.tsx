@@ -4,11 +4,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useLoad } from '../../../components/useLoad';
 import {
+  getItem,
   type Item,
   type ItemMessage,
   itemMessages,
-  listFavorites,
-  listItems,
   requestItem,
   sendItemMessage,
   toggleFavorite,
@@ -20,15 +19,12 @@ import '../sq-home.css';
 export default function ItemDetail() {
   const nav = useNavigate();
   const { id } = useParams();
-  const load = useCallback(() => listItems(), []);
-  const [items, , error] = useLoad<Item[]>(load);
-  const item = (items || []).find((i) => String(i.id) === String(id));
   const itemId = Number(id);
+  const load = useCallback(() => getItem(itemId), [itemId]);
+  const [item, , error] = useLoad<Item>(load);
   useEffect(() => {
-    listFavorites()
-      .then((list) => setFav(list.some((x) => String(x.id) === String(id))))
-      .catch(() => setFav(false));
-  }, [id]);
+    if (item) setFav(Boolean((item as Item & { favorited?: boolean }).favorited));
+  }, [item]);
   useEffect(() => {
     if (!itemId) return;
     let alive = true;
@@ -61,12 +57,6 @@ export default function ItemDetail() {
     return (
       <div className="sqx detail">
         <div className="empty">没取到：{error}</div>
-      </div>
-    );
-  if (!items)
-    return (
-      <div className="sqx detail">
-        <div className="empty">正在加载…</div>
       </div>
     );
   if (!item)
@@ -192,7 +182,7 @@ export default function ItemDetail() {
                 <small>元</small>
                 <em>邻里到手价</em>
               </div>
-              <div className="price-sub">原价 ¥{(((item.price_fen || 0) * 1.6) / 100).toFixed(0)} · 1 人浏览</div>
+              <div className="price-sub">{item.view_count || 0} 人浏览</div>
             </div>
             <div className="cert">
               <div>🛡️ 社区认证</div>

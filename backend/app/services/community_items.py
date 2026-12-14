@@ -384,3 +384,21 @@ def list_favorites(db: Session, me: Resident, limit: int = 60) -> list[Community
     items = list(db.scalars(select(CommunityItem).where(CommunityItem.id.in_(ids))))
     order = {iid: idx for idx, iid in enumerate(ids)}
     return sorted(items, key=lambda x: order.get(x.id, 999))
+
+
+def detail(db: Session, me: Resident, item_id: int) -> dict:
+    """单品详情（D-316）：顺手把浏览数 +1。"""
+    item = _item(db, item_id)
+    item.view_count = (item.view_count or 0) + 1
+    db.commit()
+    db.refresh(item)
+    fav = db.scalar(
+        select(CommunityFavorite).where(CommunityFavorite.resident_id == me.id, CommunityFavorite.item_id == item_id)
+    )
+    order = order_of(db, item_id, me.id) if me.id != item.owner_id else None
+    return {
+        "item": item,
+        "favorited": fav is not None,
+        "my_order": order.status if order is not None else None,
+        "is_owner": me.id == item.owner_id,
+    }

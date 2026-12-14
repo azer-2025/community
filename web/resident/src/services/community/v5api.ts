@@ -31,6 +31,8 @@ export interface Item {
   owner_id: number;
   kind?: 'goods' | 'house';
   unit?: string;
+  view_count?: number;
+  favorited?: boolean;
   place?: string;
   delivery?: string;
 }
@@ -62,6 +64,8 @@ export const listEvents = () => api<Event[]>(`${C}/events`);
 export const createEvent = (json: unknown) => api<Event>(`${C}/events`, { method: 'POST', json });
 export const signupEvent = (id: number) => api(`${C}/events/${id}/signup`, { method: 'POST', json: {} });
 export const cancelSignup = (id: number) => api(`${C}/events/${id}/signup`, { method: 'DELETE' });
+
+export const getItem = (id: number) => api<Item>(`${C}/items/${id}`);
 
 export const listItems = (opts: { category?: string; kind?: string; cursor?: number; limit?: number } = {}) => {
   const q = new URLSearchParams();

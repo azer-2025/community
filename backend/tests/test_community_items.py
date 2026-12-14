@@ -140,3 +140,19 @@ def test_unread_for_sidebar(three):
     c.get(f"/api/community/items/{item_id}/messages", headers=auth(seller))
     after = c.get("/api/community/unread", headers=auth(seller)).json()
     assert after["item_messages"] == 0
+
+
+def test_item_detail_counts_views(three):
+    """单品详情能取到，浏览数会 +1（D-316）。"""
+    owner, a, _ = three
+    created = c.post(
+        "/api/community/items",
+        headers=auth(owner),
+        json={"title": "详情测试", "category": "tool", "price_fen": 100, "kind": "goods"},
+    ).json()
+    first = c.get(f"/api/community/items/{created['id']}", headers=auth(a)).json()
+    assert first["title"] == "详情测试"
+    assert first["view_count"] == 1
+    second = c.get(f"/api/community/items/{created['id']}", headers=auth(a)).json()
+    assert second["view_count"] == 2
+    assert second["favorited"] is False
