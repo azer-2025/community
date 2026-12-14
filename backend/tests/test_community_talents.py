@@ -97,7 +97,7 @@ def make_talent_id(owner) -> int:
     r = c.post(
         "/api/community/talents/apply",
         headers=auth(owner),
-        json={"skills": ["repair"], "price_fen": 5000},
+        json={"skills": ["housekeeping"], "price_fen": 5000},
     )
     return r.json()["id"]
 
