@@ -2553,8 +2553,6 @@
   opacity: 1;
   transform: translate(-50%, 0);
 }
-@media (max-width: 860px) {
-}
 /* 壳层修正 */
 .sqx .fab {
   bottom: 88px;
@@ -4367,4 +4365,12 @@ body:has(.dm-cm) .dm-tabs .dm-tab-pill {
   margin-top: 8px;
   font-size: 12px;
   color: #64748b;
+}
+
+/* 达人卡片预约状态（D-309） */
+.sqx .tag.booked-tag {
+  background: #1677ff;
+  color: #fff;
+  border-color: #1677ff;
+  font-weight: 700;
 }

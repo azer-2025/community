@@ -46,7 +46,7 @@ def talent_out(t) -> dict:
         "id": t.id,
         "resident_id": t.resident_id,
         "skills": t.skills or [],
-        "skill_names": [rules.TALENT_SKILLS.get(s, s) for s in (t.skills or [])],
+        "skill_names": [rules.TALENT_SKILLS.get(s) or rules.LEGACY_TALENT_SKILLS.get(s) or s for s in (t.skills or [])],
         "intro": t.intro,
         "price_fen": t.price_fen,
         "price_unit": t.price_unit,

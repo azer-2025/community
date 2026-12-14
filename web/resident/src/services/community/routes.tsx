@@ -1,7 +1,5 @@
 import { lazy } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { NavBar } from '../../components';
-import { Hub } from './Hub';
 import Course from './opc/Course';
 import Join from './opc/Join';
 import Studio from './opc/Studio';

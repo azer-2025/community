@@ -55,7 +55,7 @@ const when = (at: string | null) => {
  */
 export default function CommunityHome() {
   const nav = useNavigate();
-  const [tab, setTab] = useState<Tab>('idle');
+  const [tab, setTab] = useState<Tab>('event');
   const [idleFilter, setIdleFilter] = useState('all');
   const [eventFilter, setEventFilter] = useState('all');
   const [kw, setKw] = useState('');
@@ -76,7 +76,7 @@ export default function CommunityHome() {
   const [pPrice, setPPrice] = useState('');
   const [chooseKind, setChooseKind] = useState(false);
   const [become, setBecome] = useState(false);
-  const [bSkill, setBSkill] = useState('repair');
+  const [bSkill, setBSkill] = useState('tutor');
   const [bIntro, setBIntro] = useState('');
   const [bName, setBName] = useState('');
   const [bArea, setBArea] = useState('');
@@ -263,8 +263,8 @@ export default function CommunityHome() {
       <div className="module-cards">
         {(
           [
-            ['idle', '📦', '闲置出租', '好物转让 · 房屋直租'],
             ['event', '📢', '社区活动', '邻里聚会 · 物业通知'],
+            ['idle', '📦', '闲置出租', '好物转让 · 房屋直租'],
             ['talent', '🛠️', '邻居达人', '技能互助 · 上门服务'],
           ] as const
         ).map(([k, ico, title, sub]) => (
@@ -573,6 +573,9 @@ export default function CommunityHome() {
                     <div className="title">{t.skill_names.join(' / ')}</div>
                     <div className="desc">{t.intro || t.service_area}</div>
                     <div className="tags">
+                      <span className={myBookings.has(t.id) ? 'tag booked-tag' : 'tag'}>
+                        {myBookings.has(t.id) ? '已预约' : '未预约'}
+                      </span>
                       <span className="tag t-mint">⭐ {t.rating ?? '新'}</span>
                       <span className="tag">服务 {t.service_count} 次</span>
                       {t.accepts_home && <span className="tag">可上门</span>}
@@ -691,10 +694,11 @@ export default function CommunityHome() {
               <div className="sheet-label">擅长技能类目</div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {[
-                  ['repair', '水电维修'],
-                  ['cleaning', '保洁收纳'],
-                  ['haircare', '理发'],
-                  ['teaching', '家教辅导'],
+                  ['tutor', '家庭辅导'],
+                  ['editing', '剪辑教学'],
+                  ['housekeeping', '保洁收纳'],
+                  ['hair', '理发'],
+                  ['cooking', '家常烹饪'],
                 ].map(([k, label]) => (
                   <button
                     key={k}
@@ -739,7 +743,7 @@ export default function CommunityHome() {
                 if (!bName.trim()) return setMsg('先写个服务名称');
                 try {
                   await applyTalent({
-                    skills: [bSkill as 'repair'],
+                    skills: [bSkill as 'tutor'],
                     intro: [bName.trim(), bIntro.trim()].filter(Boolean).join(' · '),
                     price_fen: Math.round(Number(bPrice || 0) * 100),
                     price_unit: '次',

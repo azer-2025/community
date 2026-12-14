@@ -78,7 +78,9 @@ def test_item_hidden_after_three_reports(crowd):
 
 def test_talent_not_auto_hidden(crowd):
     owner, a, b, d = crowd
-    r = c.post("/api/community/talents/apply", headers=auth(owner), json={"skills": ["repair"], "price_fen": 5000})
+    r = c.post(
+        "/api/community/talents/apply", headers=auth(owner), json={"skills": ["housekeeping"], "price_fen": 5000}
+    )
     talent_id = r.json()["id"]
     with SessionLocal() as db:
         from app.models.staff import Staff

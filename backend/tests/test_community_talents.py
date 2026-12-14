@@ -63,8 +63,8 @@ def make_talent(owner) -> int:
         "/api/community/talents/apply",
         headers=auth(owner),
         json={
-            "skills": ["repair"],
-            "intro": "水电维修 20 年",
+            "skills": ["housekeeping"],
+            "intro": "保洁收纳 5 年",
             "price_fen": 5000,
             "price_unit": "次",
             "accepts_home": True,
@@ -97,7 +97,7 @@ def make_talent_id(owner) -> int:
     r = c.post(
         "/api/community/talents/apply",
         headers=auth(owner),
-        json={"skills": ["repair"], "price_fen": 5000},
+        json={"skills": ["housekeeping"], "price_fen": 5000},
     )
     return r.json()["id"]
 
@@ -124,7 +124,7 @@ def test_book_accept_done(neighbors):
     )
     done = c.post(f"/api/community/talents/orders/{order_id}/done", headers=auth(owner))
     assert done.json()["status"] == "done"
-    assert c.get("/api/community/talents?skill=repair").json()[0]["service_count"] == 1
+    assert c.get("/api/community/talents?skill=housekeeping").json()[0]["service_count"] == 1
 
 
 def test_two_people_race_one_slot(neighbors):
