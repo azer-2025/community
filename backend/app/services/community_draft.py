@@ -138,6 +138,28 @@ def _unsure(kind: str, fields: dict, text: str) -> bool:
     return not fields.get("place")
 
 
+def _extract_json(raw) -> dict:
+    """从模型回复里取 JSON（D-308）：兼容字符串、message 字典、content 里再套 JSON。"""
+    body = raw
+    for _ in range(3):
+        if isinstance(body, dict):
+            body = body.get("content") or body.get("message") or ""
+        if not isinstance(body, str):
+            body = json.dumps(body, ensure_ascii=False)
+        m = re.search(r"\{.*\}", body, re.S)
+        if not m:
+            return {}
+        try:
+            data = json.loads(m.group(0))
+        except json.JSONDecodeError:
+            return {}
+        if isinstance(data, dict) and isinstance(data.get("content"), str):
+            body = data["content"]
+            continue
+        return data if isinstance(data, dict) else {}
+    return {}
+
+
 async def parse(http, kind: str, text: str) -> dict:
     """规则优先；规则拿不准再问模型；模型失败就用规则。返回 {source, fields, note}。"""
     community_reports.check_text(text)
@@ -287,10 +309,8 @@ async def polish(http, kind: str, title: str, description: str, text: str = "") 
             ],
             [],
         )
-        body = raw if isinstance(raw, str) else json.dumps(raw, ensure_ascii=False)
-        match = re.search(r"\{.*\}", body, re.S)
-        if match:
-            fields = json.loads(match.group(0))
+        fields = _extract_json(raw)
+        if fields:
             out = {
                 "title": str(fields.get("title") or base["title"])[:40],
                 "description": str(fields.get("description") or base["description"])[:400],
