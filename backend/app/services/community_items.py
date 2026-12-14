@@ -46,7 +46,7 @@ def create(
     for fid in (photos_in or [])[:3]:
         try:
             photo = photos.from_upload(db, "community", int(fid), community_svc.uploader_of(me))
-            ids.append(photo.file_id)
+            ids.append(photo.large.id)
         except HTTPException:
             raise
         except Exception as e:  # noqa: BLE001 - 图片存不上就明确报错，不静默丢图
