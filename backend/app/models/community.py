@@ -199,6 +199,7 @@ class CommunityItem(Base):
     # 好物 / 房屋（D-282）
     kind: Mapped[str] = mapped_column(String(10), default="goods")
     unit: Mapped[str] = mapped_column(String(6), default="次")
+    view_count: Mapped[int] = mapped_column(Integer, default=0)
     status: Mapped[str] = mapped_column(String(10), default="available", index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 

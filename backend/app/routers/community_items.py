@@ -47,6 +47,7 @@ def out(item, urls: list[str] | None = None) -> dict:
         "kind": getattr(item, "kind", "goods") or "goods",
         "unit": getattr(item, "unit", "次") or "次",
         "photos": urls or [],
+        "view_count": getattr(item, "view_count", 0) or 0,
         "status": item.status,
         "status_name": rules.ITEM_STATUS.get(item.status, item.status),
         "owner_id": item.owner_id,
@@ -170,3 +171,20 @@ def my_favorites(me: Resident = Depends(current_resident), db: Session = Depends
     rows = svc.list_favorites(db, me)
     urls = photo_svc.link_map(db, "community", [int(x) for it in rows for x in (it.photos or [])])
     return [out(it, [urls[int(x)] for x in (it.photos or []) if int(x) in urls]) for it in rows]
+
+
+@router.get("/{item_id}")
+def item_detail(item_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """单品详情：带浏览数、是否已收藏、我的订单状态（D-316）。"""
+    data = svc.detail(db, me, item_id)
+    item = data["item"]
+    urls = photo_svc.link_map(db, "community", [int(x) for x in (item.photos or [])])
+    payload = out(item, [urls[int(x)] for x in (item.photos or []) if int(x) in urls])
+    payload.update(
+        {
+            "favorited": data["favorited"],
+            "my_order": data["my_order"],
+            "is_owner": data["is_owner"],
+        }
+    )
+    return payload
