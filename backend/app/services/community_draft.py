@@ -142,7 +142,7 @@ async def parse(http, kind: str, text: str) -> dict:
     """规则优先；规则拿不准再问模型；模型失败就用规则。返回 {source, fields, note}。"""
     community_reports.check_text(text)
     fallback = rule_item(text) if kind == "item" else rule_activity(text)
-    if DEEPSEEK_API_KEY and _unsure(kind, fallback, text):
+    if DEEPSEEK_API_KEY:
         try:
             from ..agent import llm
 
@@ -166,3 +166,52 @@ async def parse(http, kind: str, text: str) -> dict:
         except Exception as exc:  # noqa: BLE001 - 模型挂了不影响填表
             log.warning("草稿模型失败，用规则：%s", exc)
     return {"source": "rule", "fields": fallback, "note": "按你说的时间/价格先填了，你确认一下"}
+
+
+POLISH_PROMPT = """你是社区二手平台的文案助手。把居民写的标题和描述改得清楚、真实、有生活气，只输出 JSON，不要解释。
+要求：
+1) 标题 8～20 字，说清是什么、几成新、能否自提；不要夸张词（如「全网最低」）。
+2) 描述 40～120 字，按「成色 → 规格/来源 → 使用情况 → 交易方式」写，语气像邻居说话。
+3) 不要编造原话里没有的信息（品牌、型号、购买时间）。
+4) 保留原文里的价格、数量、时间等事实。
+输出格式：{"title": "...", "description": "..."}
+商品或活动：{kind}
+原标题：{title}
+原描述：{description}
+居民补充：{text}"""
+
+
+async def polish(http, kind: str, title: str, description: str, text: str = "") -> dict:
+    """把标题/描述润色成更自然的邻里口吻（D-302）；模型不可用时原样返回。"""
+    base = {"title": title.strip()[:40], "description": description.strip()[:400]}
+    if not DEEPSEEK_API_KEY:
+        return {"source": "rule", "fields": base, "note": "本机没配模型，先按你写的来"}
+    try:
+        from ..agent import llm
+
+        raw = await llm.complete(
+            http,
+            [
+                {"role": "system", "content": "你是社区二手平台的文案助手，只输出 JSON。"},
+                {
+                    "role": "user",
+                    "content": POLISH_PROMPT.replace("{kind}", kind)
+                    .replace("{title}", title)
+                    .replace("{description}", description)
+                    .replace("{text}", text or "无"),
+                },
+            ],
+            [],
+        )
+        body = raw if isinstance(raw, str) else json.dumps(raw, ensure_ascii=False)
+        match = re.search(r"\{.*\}", body, re.S)
+        if match:
+            fields = json.loads(match.group(0))
+            out = {
+                "title": str(fields.get("title") or base["title"])[:40],
+                "description": str(fields.get("description") or base["description"])[:400],
+            }
+            return {"source": "ai", "fields": out, "note": "已按邻居口吻润色，可再改"}
+    except Exception as exc:  # noqa: BLE001 - 模型挂了不影响填写
+        log.warning("润色失败，用原文：%s", exc)
+    return {"source": "rule", "fields": base, "note": "模型没响应，先按你写的来"}

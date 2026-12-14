@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -117,8 +117,13 @@ def my_orders(me: Resident = Depends(current_resident), db: Session = Depends(ge
 
 
 @router.get("")
-def list_talents(skill: str = "", db: Session = Depends(get_db)):
-    return [talent_out(t) for t in svc.list_active(db, skill=skill)]
+def list_talents(
+    skill: str = "",
+    cursor: int | None = None,
+    limit: int = Query(default=10, ge=1, le=50),
+    db: Session = Depends(get_db),
+):
+    return [talent_out(t) for t in svc.list_active(db, skill=skill, cursor=cursor, limit=limit)]
 
 
 @router.get("/{talent_id}/slots")

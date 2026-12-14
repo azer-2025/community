@@ -27,6 +27,8 @@ import '../sq-home.css';
 
 type Tab = 'idle' | 'event' | 'talent';
 
+const PAGE = 10;
+
 const IDLE_FILTERS = [
   ['all', '全部'],
   ['goods', '闲置好物'],
@@ -81,10 +83,18 @@ export default function CommunityHome() {
   const [bPrice, setBPrice] = useState('');
   const canApply = Boolean(bName.trim() && bIntro.trim() && Number(bPrice) > 0);
 
-  const [items, , itemErr] = useLoad<Item[]>(useCallback(() => listItems(), []));
+  const [firstItems, , itemErr] = useLoad<Item[]>(useCallback(() => listItems({ limit: PAGE }), []));
+  const [extraItems, setExtraItems] = useState<Item[]>([]);
+  const [itemEnd, setItemEnd] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [eventShown, setEventShown] = useState(PAGE);
   const [events, , eventErr] = useLoad<Activity[]>(useCallback(() => listActivities(), []));
+  const items = useMemo(() => [...(firstItems || []), ...extraItems], [firstItems, extraItems]);
   const [mine] = useLoad<MyItems>(useCallback(() => myItems(), []));
-  const [talents, , talentErr] = useLoad<Talent[]>(useCallback(() => listTalents(), []));
+  const [firstTalents, , talentErr] = useLoad<Talent[]>(useCallback(() => listTalents({ limit: PAGE }), []));
+  const [extraTalents, setExtraTalents] = useState<Talent[]>([]);
+  const [talentEnd, setTalentEnd] = useState(false);
+  const talents = useMemo(() => [...(firstTalents || []), ...extraTalents], [firstTalents, extraTalents]);
   const [me, reloadMe] = useLoad<Talent | null>(useCallback(() => myTalent(), []));
   const [orders, reloadOrders] = useLoad(useCallback(() => talentOrders(), []));
   const myBookings = useMemo(() => {
@@ -172,6 +182,27 @@ export default function CommunityHome() {
     } catch {
       setSheetSlots([]);
     }
+  }
+
+  async function loadMoreItems() {
+    const last = items[items.length - 1];
+    if (!last || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const next = await listItems({ limit: PAGE, cursor: last.id });
+      setExtraItems((prev) => [...prev, ...next]);
+      if (next.length < PAGE) setItemEnd(true);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  async function loadMoreTalents() {
+    const last = talents[talents.length - 1];
+    if (!last) return;
+    const next = await listTalents({ limit: PAGE, cursor: last.id });
+    setExtraTalents((prev) => [...prev, ...next]);
+    if (next.length < PAGE) setTalentEnd(true);
   }
 
   async function book(talentId: number, slotId: number) {
@@ -402,6 +433,11 @@ export default function CommunityHome() {
                   </div>
                 </div>
               ))}
+              {!itemEnd && idleList.length >= PAGE && (
+                <button type="button" className="load-more" disabled={loadingMore} onClick={() => void loadMoreItems()}>
+                  {loadingMore ? '加载中…' : '加载更多'}
+                </button>
+              )}
             </div>
           )}
 
@@ -457,7 +493,7 @@ export default function CommunityHome() {
               {eventErr && <div className="empty">没取到：{eventErr}</div>}
               {!events && !eventErr && <div className="empty">正在加载…</div>}
               {eventList.length === 0 && events && <div className="empty">还没有活动，等社区发一场</div>}
-              {eventList.map((e) => (
+              {eventList.slice(0, eventShown).map((e) => (
                 <div className="card" key={e.id} onClick={() => nav(`/s/community/events/${e.id}`)}>
                   <div className="thumb">
                     <span className="badge-corner">活动</span>
@@ -500,6 +536,11 @@ export default function CommunityHome() {
                   </div>
                 </div>
               ))}
+              {eventList.length > eventShown && (
+                <button type="button" className="load-more" onClick={() => setEventShown((n) => n + PAGE)}>
+                  加载更多
+                </button>
+              )}
             </div>
           )}
 
@@ -574,6 +615,11 @@ export default function CommunityHome() {
                   </div>
                 </div>
               ))}
+              {!talentEnd && (talents?.length || 0) >= PAGE && (
+                <button type="button" className="load-more" onClick={() => void loadMoreTalents()}>
+                  加载更多
+                </button>
+              )}
             </div>
           )}
         </>

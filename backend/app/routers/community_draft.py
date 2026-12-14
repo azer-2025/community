@@ -16,6 +16,20 @@ class DraftIn(BaseModel):
     text: str = Field(min_length=2, max_length=300)
 
 
+class PolishIn(BaseModel):
+    kind: str = Field(default="item", pattern="^(item|house|activity)$")
+    title: str = Field(default="", max_length=40)
+    description: str = Field(default="", max_length=400)
+    text: str = Field(default="", max_length=300)
+
+
+@router.post("/polish")
+async def polish(body: PolishIn, _: Resident = Depends(current_resident)):
+    """把标题/描述润色得更好读（D-302）。"""
+    async with httpx.AsyncClient(timeout=12) as http:
+        return await svc.polish(http, body.kind, body.title, body.description, body.text)
+
+
 @router.post("")
 async def draft(body: DraftIn, _: Resident = Depends(current_resident)):
     """把一句话变成表单字段；居民改完自己发布，接口不落库。"""

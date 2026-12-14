@@ -1,6 +1,6 @@
 """闲置转让接口（D-251）：发布、列表、我想要、同意/拒绝、成交、取消、站内私信。"""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -66,8 +66,14 @@ def order_out(order) -> dict:
 
 
 @router.get("")
-def list_items(category: str = "", db: Session = Depends(get_db)):
-    items = svc.list_items(db, category=category)
+def list_items(
+    category: str = "",
+    kind: str = "",
+    cursor: int | None = None,
+    limit: int = Query(default=10, ge=1, le=50),
+    db: Session = Depends(get_db),
+):
+    items = svc.list_items(db, category=category, kind=kind, cursor=cursor, limit=limit)
     ids = [int(x) for i in items for x in (i.photos or []) if str(x).isdigit()]
     urls = photo_svc.link_map(db, "community", ids) if ids else {}
     return [out(i, [urls[int(x)] for x in (i.photos or []) if str(x).isdigit() and int(x) in urls]) for i in items]

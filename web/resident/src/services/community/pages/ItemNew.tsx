@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { COMMUNITY, uploadPhoto } from '../api';
 import { PhotoPicker, type PickedPhoto } from '../ui';
-import { createItem } from '../v5api';
+import { createItem, draftFromText, polishText } from '../v5api';
 import '../v5.css';
 import '../sq-home.css';
 
@@ -30,6 +30,49 @@ export default function ItemNew() {
   const [deposit, setDeposit] = useState('');
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
   const [busy, setBusy] = useState(false);
+  const [aiText, setAiText] = useState('');
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiNote, setAiNote] = useState('');
+
+  async function aiFill() {
+    if (!aiText.trim()) return setAiNote('先用一句话说清是什么');
+    setAiBusy(true);
+    setAiNote('');
+    try {
+      const r = await draftFromText('item', aiText.trim());
+      const f = r.fields as Record<string, unknown>;
+      if (typeof f.title === 'string' && f.title) setTitle(String(f.title).slice(0, 40));
+      if (typeof f.description === 'string' && f.description) setDesc(String(f.description).slice(0, 400));
+      if (typeof f.price_fen === 'number' && f.price_fen > 0) setPrice(String(f.price_fen / 100));
+      if (typeof f.category === 'string' && CATEGORIES.some(([k]) => k === f.category)) setCategory(String(f.category));
+      setAiNote(r.note || 'AI 填好了，你确认一下');
+    } catch (e) {
+      setAiNote(e instanceof Error ? e.message : String(e));
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  async function aiPolish() {
+    if (!title.trim() && !desc.trim()) return setAiNote('先写点内容再润色');
+    setAiBusy(true);
+    setAiNote('');
+    try {
+      const r = await polishText({
+        kind: kind === 'house' ? 'house' : 'item',
+        title: title.trim(),
+        description: desc.trim(),
+        text: aiText.trim(),
+      });
+      setTitle(r.fields.title.slice(0, 40));
+      setDesc(r.fields.description.slice(0, 400));
+      setAiNote(r.note);
+    } catch (e) {
+      setAiNote(e instanceof Error ? e.message : String(e));
+    } finally {
+      setAiBusy(false);
+    }
+  }
   const [msg, setMsg] = useState('');
 
   async function publish() {
@@ -78,6 +121,26 @@ export default function ItemNew() {
       </div>
 
       <div className="post-card">
+        <div className="ai-box">
+          <div className="ai-box-title">✦ 一句话交给 AI</div>
+          <textarea
+            className="ai-input"
+            rows={2}
+            value={aiText}
+            onChange={(e) => setAiText(e.target.value)}
+            placeholder={`例如：${kind === 'house' ? '我 3 栋两居室整租，2500 一个月，押一付三，家电齐全' : '九成新电钻，用了两次，30 块自提，带钻头'}`}
+          />
+          <div className="ai-box-actions">
+            <button type="button" className="ai-btn" disabled={aiBusy} onClick={() => void aiFill()}>
+              {aiBusy ? '生成中…' : 'AI 帮我写'}
+            </button>
+            <button type="button" className="ai-btn ghost" disabled={aiBusy} onClick={() => void aiPolish()}>
+              ✦ 润色标题和描述
+            </button>
+          </div>
+          {aiNote && <div className="ai-note">{aiNote}</div>}
+        </div>
+
         <PhotoPicker photos={photos} max={3} onChange={setPhotos} onError={setMsg} />
         <textarea
           className="post-desc"
@@ -86,7 +149,6 @@ export default function ItemNew() {
           onChange={(e) => setDesc(e.target.value)}
           placeholder="描述一下宝贝的品牌型号、货品来源…"
         />
-        <div className="post-ai">✦ AI 帮你写 ›</div>
 
         <div className="post-row">
           <span>标题</span>

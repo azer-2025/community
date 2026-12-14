@@ -112,13 +112,16 @@ def my_orders(db: Session, me: Resident) -> dict:
     return {"as_buyer": [row(o) for o in as_buyer], "as_talent": [row(o) for o in as_talent]}
 
 
-def list_active(db: Session, *, skill: str = "") -> list[CommunityTalent]:
+def list_active(db: Session, *, skill: str = "", cursor: int | None = None, limit: int = 10) -> list[CommunityTalent]:
+    """按 id 倒序分页：cursor 传上一页最后一条的 id（D-303）。"""
     stmt = select(CommunityTalent).where(CommunityTalent.status == "active")
     if skill:
         if skill not in rules.TALENT_SKILLS:
             raise HTTPException(400, "技能不对")
         stmt = stmt.where(CommunityTalent.skills.contains(skill))
-    return list(db.scalars(stmt.order_by(CommunityTalent.service_count.desc())))
+    if cursor:
+        stmt = stmt.where(CommunityTalent.id < cursor)
+    return list(db.scalars(stmt.order_by(CommunityTalent.id.desc()).limit(limit)))
 
 
 def my_talent(db: Session, me: Resident) -> CommunityTalent | None:

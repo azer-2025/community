@@ -63,12 +63,25 @@ export const createEvent = (json: unknown) => api<Event>(`${C}/events`, { method
 export const signupEvent = (id: number) => api(`${C}/events/${id}/signup`, { method: 'POST', json: {} });
 export const cancelSignup = (id: number) => api(`${C}/events/${id}/signup`, { method: 'DELETE' });
 
-export const listItems = (category = '') => api<Item[]>(`${C}/items${category ? `?category=${category}` : ''}`);
+export const listItems = (opts: { category?: string; kind?: string; cursor?: number; limit?: number } = {}) => {
+  const q = new URLSearchParams();
+  if (opts.category) q.set('category', opts.category);
+  if (opts.kind) q.set('kind', opts.kind);
+  if (opts.cursor) q.set('cursor', String(opts.cursor));
+  q.set('limit', String(opts.limit ?? 10));
+  return api<Item[]>(`${C}/items?${q.toString()}`);
+};
 export const createItem = (json: unknown) => api<Item>(`${C}/items`, { method: 'POST', json });
 export const requestItem = (id: number, note = '') =>
   api(`${C}/items/${id}/request`, { method: 'POST', json: { note } });
 
-export const listTalents = (skill = '') => api<Talent[]>(`${C}/talents${skill ? `?skill=${skill}` : ''}`);
+export const listTalents = (opts: { skill?: string; cursor?: number; limit?: number } = {}) => {
+  const q = new URLSearchParams();
+  if (opts.skill) q.set('skill', opts.skill);
+  if (opts.cursor) q.set('cursor', String(opts.cursor));
+  q.set('limit', String(opts.limit ?? 10));
+  return api<Talent[]>(`${C}/talents?${q.toString()}`);
+};
 export const applyTalent = (json: unknown) => api<Talent>(`${C}/talents/apply`, { method: 'POST', json });
 export const slotsOf = (id: number) => api<Slot[]>(`${C}/talents/${id}/slots`);
 export const bookTalent = (id: number, slotId: number, note = '') =>
@@ -215,3 +228,12 @@ export const toggleFavorite = (id: number) =>
   api<{ favorited: boolean }>(`${C}/items/${id}/fav`, { method: 'POST', json: {} });
 
 export const listFavorites = () => api<Item[]>(`${C}/items/favorites/mine`);
+
+export interface PolishResult {
+  source: 'ai' | 'rule';
+  fields: { title: string; description: string };
+  note: string;
+}
+
+export const polishText = (body: { kind?: string; title?: string; description?: string; text?: string }) =>
+  api<PolishResult>('/api/community/draft/polish', { method: 'POST', json: body });
