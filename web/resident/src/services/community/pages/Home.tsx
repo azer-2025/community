@@ -573,8 +573,10 @@ export default function CommunityHome() {
                     <div className="title">{t.skill_names.join(' / ')}</div>
                     <div className="desc">{t.intro || t.service_area}</div>
                     <div className="tags">
-                      <span className={myBookings.has(t.id) ? 'tag booked-tag' : 'tag'}>{myBookings.has(t.id) ? '已预约' : '未预约'}</span>
-                        <span className="tag t-mint">⭐ {t.rating ?? '新'}</span>
+                      <span className={myBookings.has(t.id) ? 'tag booked-tag' : 'tag'}>
+                        {myBookings.has(t.id) ? '已预约' : '未预约'}
+                      </span>
+                      <span className="tag t-mint">⭐ {t.rating ?? '新'}</span>
                       <span className="tag">服务 {t.service_count} 次</span>
                       {t.accepts_home && <span className="tag">可上门</span>}
                     </div>
