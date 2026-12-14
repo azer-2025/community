@@ -26,20 +26,8 @@ def upgrade() -> None:
             "AND t.resident_id = community_report.resident_id)"
         )
     )
-    op.drop_table("community_report")
 
 
 def downgrade() -> None:
-    op.create_table(
-        "community_report",
-        sa.Column("id", sa.Integer(), nullable=False),
-        sa.Column("post_id", sa.Integer(), nullable=False),
-        sa.Column("resident_id", sa.Integer(), nullable=False),
-        sa.Column("reason", sa.String(length=10), nullable=False),
-        sa.Column("created_at", sa.DateTime(), nullable=False),
-        sa.ForeignKeyConstraint(["post_id"], ["community_post.id"], name="fk_community_report_post_id_community_post"),
-        sa.ForeignKeyConstraint(["resident_id"], ["resident.id"], name="fk_community_report_resident_id_resident"),
-        sa.PrimaryKeyConstraint("id", name="pk_community_report"),
-        sa.UniqueConstraint("post_id", "resident_id", name="uq_community_report"),
-    )
-    op.create_index("ix_community_report_post_id", "community_report", ["post_id"], unique=False)
+    # 旧表保留（只复制不删除），回滚时把复制过去的数据删掉即可
+    op.execute(sa.text("DELETE FROM community_target_report WHERE target_type = 'post'"))
