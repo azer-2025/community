@@ -121,14 +121,18 @@ TALENT_STATUS = {
     "off": "已下架",
 }
 TALENT_SKILLS = {
-    "repair": "水电维修",
+    "tutor": "家庭辅导",
+    "editing": "剪辑教学",
+    "housekeeping": "保洁收纳",
     "hair": "理发",
-    "tutor": "家教",
+    "cooking": "家常烹饪",
     "photo": "摄影",
     "pet": "宠物照看",
-    "housekeeping": "家政收纳",
     "other": "其他",
 }
+
+# 老数据里已经存在、但不再让新用户选的技能：只用于显示（D-309）
+LEGACY_TALENT_SKILLS = {"repair": "家电维修"}
 # 档期：free 可约 / held 被占待确认 / booked 已确认
 SLOT_STATE = {
     "free": "可约",

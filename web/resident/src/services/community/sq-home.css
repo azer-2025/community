@@ -4368,3 +4368,11 @@ body:has(.dm-cm) .dm-tabs .dm-tab-pill {
   font-size: 12px;
   color: #64748b;
 }
+
+/* 达人卡片预约状态（D-309） */
+.sqx .tag.booked-tag {
+  background: #1677ff;
+  color: #fff;
+  border-color: #1677ff;
+  font-weight: 700;
+}
