@@ -69,12 +69,19 @@ def create(
     return item
 
 
-def list_items(db: Session, *, category: str = "", limit: int = 40) -> list[CommunityItem]:
+def list_items(
+    db: Session, *, category: str = "", kind: str = "", cursor: int | None = None, limit: int = 10
+) -> list[CommunityItem]:
+    """按 id 倒序分页：cursor 传上一页最后一条的 id（D-303）。"""
     stmt = select(CommunityItem).where(CommunityItem.status != "off")
     if category:
         if category not in rules.ITEM_CATEGORIES:
             raise HTTPException(400, "分类不对")
         stmt = stmt.where(CommunityItem.category == category)
+    if kind in ("goods", "house"):
+        stmt = stmt.where(CommunityItem.kind == kind)
+    if cursor:
+        stmt = stmt.where(CommunityItem.id < cursor)
     return list(db.scalars(stmt.order_by(CommunityItem.id.desc()).limit(limit)))
 
 

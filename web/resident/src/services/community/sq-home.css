@@ -4289,3 +4289,82 @@ body:has(.dm-cm) .dm-tabs .dm-tab-pill {
   border-radius: 999px;
   background: #1677ff;
 }
+
+/* 分页：加载更多（D-303） */
+.sqx .load-more {
+  display: block;
+  width: calc(100% - 32px);
+  margin: 4px 16px 14px;
+  height: 42px;
+  border-radius: 999px;
+  border: 1px solid #dbe9ff;
+  background: #f4f9ff;
+  color: #1677ff;
+  font-size: 14px;
+  font-weight: 700;
+}
+.sqx .load-more:disabled {
+  color: #9aa9c2;
+  background: #f7f9fc;
+}
+
+/* 发布页 AI 区（D-302） */
+.sqx .ai-box {
+  border: 1px solid #dbe9ff;
+  background: linear-gradient(180deg, #f6faff, #ffffff);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.sqx .ai-box-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #1677ff;
+  margin-bottom: 8px;
+}
+.sqx .ai-input {
+  width: 100%;
+  border: 1px solid #e3ecf7;
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  font-family: inherit;
+  resize: none;
+  outline: 0;
+  background: #fff;
+}
+.sqx .ai-input:focus {
+  border-color: #9dc4ff;
+  box-shadow: 0 0 0 3px rgba(22, 119, 255, 0.12);
+}
+.sqx .ai-box-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.sqx .ai-btn {
+  flex: 1;
+  height: 38px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #1677ff, #4f9bff);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 8px 16px rgba(22, 119, 255, 0.22);
+}
+.sqx .ai-btn.ghost {
+  background: #eef5ff;
+  color: #1677ff;
+  box-shadow: none;
+  border: 1px solid #d6e6ff;
+}
+.sqx .ai-btn:disabled {
+  opacity: 0.6;
+}
+.sqx .ai-note {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #64748b;
+}
