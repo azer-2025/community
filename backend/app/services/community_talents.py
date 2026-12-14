@@ -112,16 +112,35 @@ def my_orders(db: Session, me: Resident) -> dict:
     return {"as_buyer": [row(o) for o in as_buyer], "as_talent": [row(o) for o in as_talent]}
 
 
-def list_active(db: Session, *, skill: str = "", cursor: int | None = None, limit: int = 10) -> list[CommunityTalent]:
-    """按 id 倒序分页：cursor 传上一页最后一条的 id（D-303）。"""
+def list_active(
+    db: Session,
+    *,
+    skill: str = "",
+    q: str = "",
+    sort: str = "",
+    cursor: int | None = None,
+    limit: int = 10,
+) -> list[CommunityTalent]:
+    """列表（D-321）：技能/关键词筛选，排序 latest/cheap/expensive/rating，游标为 id。"""
     stmt = select(CommunityTalent).where(CommunityTalent.status == "active")
     if skill:
         if skill not in rules.TALENT_SKILLS:
             raise HTTPException(400, "技能不对")
         stmt = stmt.where(CommunityTalent.skills.contains(skill))
+    if q:
+        like = f"%{q.strip()[:40]}%"
+        stmt = stmt.where(CommunityTalent.intro.like(like))
     if cursor:
         stmt = stmt.where(CommunityTalent.id < cursor)
-    return list(db.scalars(stmt.order_by(CommunityTalent.id.desc()).limit(limit)))
+    if sort == "cheap":
+        stmt = stmt.order_by(CommunityTalent.price_fen.asc(), CommunityTalent.id.desc())
+    elif sort == "expensive":
+        stmt = stmt.order_by(CommunityTalent.price_fen.desc(), CommunityTalent.id.desc())
+    elif sort == "rating":
+        stmt = stmt.order_by(CommunityTalent.rating_sum.desc(), CommunityTalent.id.desc())
+    else:
+        stmt = stmt.order_by(CommunityTalent.id.desc())
+    return list(db.scalars(stmt.limit(limit)))
 
 
 def my_talent(db: Session, me: Resident) -> CommunityTalent | None:
@@ -354,6 +373,14 @@ def order_messages(db: Session, me: Resident, order_id: int) -> list[dict]:
         .where(CommunityTalentMessage.order_id == order_id)
         .order_by(CommunityTalentMessage.id)
     )
+    # 打开聊天就算读过（D-322）
+    dirty = False
+    for r in rows:
+        if r.to_id == me.id and r.read_at is None:
+            r.read_at = utcnow()
+            dirty = True
+    if dirty:
+        db.commit()
     return [
         {
             "id": r.id,

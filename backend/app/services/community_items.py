@@ -8,7 +8,7 @@
 import logging
 
 from fastapi import HTTPException
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session
 
 from ..models.community import (
@@ -70,9 +70,16 @@ def create(
 
 
 def list_items(
-    db: Session, *, category: str = "", kind: str = "", cursor: int | None = None, limit: int = 10
+    db: Session,
+    *,
+    category: str = "",
+    kind: str = "",
+    q: str = "",
+    sort: str = "",
+    cursor: int | None = None,
+    limit: int = 10,
 ) -> list[CommunityItem]:
-    """按 id 倒序分页：cursor 传上一页最后一条的 id（D-303）。"""
+    """列表（D-321）：分类/类型/关键词，排序 latest/cheap/expensive，游标为 id。"""
     stmt = select(CommunityItem).where(CommunityItem.status != "off")
     if category:
         if category not in rules.ITEM_CATEGORIES:
@@ -80,9 +87,33 @@ def list_items(
         stmt = stmt.where(CommunityItem.category == category)
     if kind in ("goods", "house"):
         stmt = stmt.where(CommunityItem.kind == kind)
+    if q:
+        like = f"%{q.strip()[:40]}%"
+        stmt = stmt.where(or_(CommunityItem.title.like(like), CommunityItem.description.like(like)))
     if cursor:
         stmt = stmt.where(CommunityItem.id < cursor)
-    return list(db.scalars(stmt.order_by(CommunityItem.id.desc()).limit(limit)))
+    if sort == "cheap":
+        stmt = stmt.order_by(CommunityItem.price_fen.asc(), CommunityItem.id.desc())
+    elif sort == "expensive":
+        stmt = stmt.order_by(CommunityItem.price_fen.desc(), CommunityItem.id.desc())
+    else:
+        stmt = stmt.order_by(CommunityItem.id.desc())
+    return list(db.scalars(stmt.limit(limit)))
+
+
+def remove_photo(db: Session, me: Resident, item_id: int, index: int) -> CommunityItem:
+    """删一张图（D-322）。"""
+    item = _item(db, item_id)
+    if item.owner_id != me.id:
+        raise HTTPException(403, "只能改自己发布的")
+    photos = list(item.photos or [])
+    if index < 0 or index >= len(photos):
+        raise HTTPException(404, "没有这张图")
+    photos.pop(index)
+    item.photos = photos
+    db.commit()
+    db.refresh(item)
+    return item
 
 
 def _item(db: Session, item_id: int) -> CommunityItem:

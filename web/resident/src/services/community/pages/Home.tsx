@@ -59,6 +59,10 @@ export default function CommunityHome() {
   const [idleFilter, setIdleFilter] = useState('all');
   const [eventFilter, setEventFilter] = useState('all');
   const [kw, setKw] = useState('');
+  const [sort, setSort] = useState('latest');
+  const [searchItems, setSearchItems] = useState<Item[] | null>(null);
+  const [searchTalents, setSearchTalents] = useState<Talent[] | null>(null);
+  const [sortedItems, setSortedItems] = useState<Item[] | null>(null);
   const [msg, setMsg] = useState('');
   const [toastOk, setToastOk] = useState(true);
   const [slide, setSlide] = useState(0);
@@ -106,6 +110,11 @@ export default function CommunityHome() {
   }, [orders]);
 
   const idleList = useMemo<Item[]>(() => {
+    if (sortedItems && idleFilter !== 'mine') {
+      if (idleFilter === 'house') return sortedItems.filter((i) => (i.kind || 'goods') === 'house');
+      if (idleFilter === 'goods') return sortedItems.filter((i) => (i.kind || 'goods') === 'goods');
+      return sortedItems;
+    }
     if (idleFilter === 'mine') {
       return (mine?.mine || []).map(
         (m) =>
@@ -126,7 +135,7 @@ export default function CommunityHome() {
     if (idleFilter === 'house') return all.filter((i) => (i.kind || 'goods') === 'house');
     if (idleFilter === 'goods') return all.filter((i) => (i.kind || 'goods') === 'goods');
     return all;
-  }, [items, mine, idleFilter]);
+  }, [items, mine, idleFilter, sortedItems]);
 
   const eventList = useMemo(() => {
     const all = events || [];
@@ -139,11 +148,53 @@ export default function CommunityHome() {
     const k = kw.trim();
     if (!k) return null;
     return {
-      items: (items || []).filter((i) => `${i.title}${i.description}`.includes(k)),
+      items: searchItems ?? (items || []).filter((i) => `${i.title}${i.description}`.includes(k)),
       events: (events || []).filter((e) => e.title.includes(k)),
-      talents: (talents || []).filter((t) => `${t.skill_names.join('')}${t.intro}`.includes(k)),
+      talents: searchTalents ?? (talents || []).filter((t) => `${t.skill_names.join('')}${t.intro}`.includes(k)),
     };
-  }, [kw, items, events, talents]);
+  }, [kw, items, events, talents, searchItems, searchTalents]);
+
+  useEffect(() => {
+    const k = kw.trim();
+    if (!k) {
+      setSearchItems(null);
+      setSearchTalents(null);
+      return;
+    }
+    let alive = true;
+    const t = setTimeout(() => {
+      Promise.all([listItems({ q: k, limit: 20 }), listTalents({ q: k, limit: 20 })])
+        .then(([a, b]) => {
+          if (!alive) return;
+          setSearchItems(a);
+          setSearchTalents(b);
+        })
+        .catch(() => {
+          if (alive) {
+            setSearchItems([]);
+            setSearchTalents([]);
+          }
+        });
+    }, 250);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [kw]);
+
+  useEffect(() => {
+    if (sort === 'latest') {
+      setSortedItems(null);
+      return;
+    }
+    let alive = true;
+    listItems({ sort, limit: 30 })
+      .then((rows) => alive && setSortedItems(rows))
+      .catch(() => alive && setSortedItems([]));
+    return () => {
+      alive = false;
+    };
+  }, [sort]);
 
   async function want(id: number) {
     setBusy(id);
@@ -384,6 +435,17 @@ export default function CommunityHome() {
               </div>
               {itemErr && <div className="empty">没取到：{itemErr}</div>}
               {!items && !itemErr && <div className="empty">正在加载…</div>}
+              <div className="sort-row" style={{ display: 'flex', gap: 8, margin: '0 0 10px' }}>
+                {[
+                  ['latest', '最新'],
+                  ['cheap', '最便宜'],
+                  ['expensive', '最贵'],
+                ].map(([k, label]) => (
+                  <button key={k} type="button" className={sort === k ? 'chip on' : 'chip'} onClick={() => setSort(k)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
               {idleList.length === 0 && items && <div className="empty">这里还空着，点右下角发一件</div>}
               {idleList.map((i) => (
                 <div className="card card-goods" key={i.id} onClick={() => nav(`/s/community/items/${i.id}`)}>

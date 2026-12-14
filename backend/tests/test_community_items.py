@@ -176,3 +176,15 @@ def test_edit_and_relist(three):
     assert back.status_code == 200, back.text
     assert back.json()["status"] == "available"
     assert any(i["id"] == item_id for i in c.get("/api/community/items").json())
+
+
+def test_search_and_sort(three):
+    """关键词搜索与价格排序（D-321）。"""
+    seller, _, _ = three
+    cheap = publish(seller, "便宜台灯", price_fen=1000)
+    pricey = publish(seller, "贵台灯", price_fen=99900)
+    found = c.get("/api/community/items?q=台灯", headers=auth(seller)).json()
+    ids = [x["id"] for x in found]
+    assert cheap in ids and pricey in ids
+    sorted_ids = [x["id"] for x in c.get("/api/community/items?q=台灯&sort=cheap", headers=auth(seller)).json()]
+    assert sorted_ids.index(cheap) < sorted_ids.index(pricey)

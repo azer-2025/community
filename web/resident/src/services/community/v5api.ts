@@ -72,8 +72,12 @@ export const relistItem = (id: number) => api<Item>(`${C}/items/${id}/on`, { met
 
 export const getItem = (id: number) => api<Item>(`${C}/items/${id}`);
 
-export const listItems = (opts: { category?: string; kind?: string; cursor?: number; limit?: number } = {}) => {
+export const listItems = (
+  opts: { category?: string; kind?: string; q?: string; sort?: string; cursor?: number; limit?: number } = {},
+) => {
   const q = new URLSearchParams();
+  if (opts.q) q.set('q', opts.q);
+  if (opts.sort) q.set('sort', opts.sort);
   if (opts.category) q.set('category', opts.category);
   if (opts.kind) q.set('kind', opts.kind);
   if (opts.cursor) q.set('cursor', String(opts.cursor));
@@ -84,8 +88,12 @@ export const createItem = (json: unknown) => api<Item>(`${C}/items`, { method: '
 export const requestItem = (id: number, note = '') =>
   api(`${C}/items/${id}/request`, { method: 'POST', json: { note } });
 
-export const listTalents = (opts: { skill?: string; cursor?: number; limit?: number } = {}) => {
+export const listTalents = (
+  opts: { skill?: string; q?: string; sort?: string; cursor?: number; limit?: number } = {},
+) => {
   const q = new URLSearchParams();
+  if (opts.q) q.set('q', opts.q);
+  if (opts.sort) q.set('sort', opts.sort);
   if (opts.skill) q.set('skill', opts.skill);
   if (opts.cursor) q.set('cursor', String(opts.cursor));
   q.set('limit', String(opts.limit ?? 10));
