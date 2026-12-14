@@ -43,7 +43,7 @@ def create(
         raise HTTPException(400, "分类不对")
     community_reports.check_text(title, description)
     ids: list[int] = []
-    for fid in (photos_in or [])[:3]:
+    for fid in (photos_in or [])[: rules.ITEM_PHOTOS_MAX]:
         try:
             photo = photos.from_upload(db, "community", int(fid), community_svc.uploader_of(me))
             ids.append(photo.large.id)

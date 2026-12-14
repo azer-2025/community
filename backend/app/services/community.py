@@ -30,7 +30,7 @@ from ..models.community import (
     CommunityPost,
     CommunityProfile,
     CommunityReaction,
-    CommunityReport,
+    CommunityTargetReport,
 )
 from ..models.houses import Resident
 from ..models.merchant import MerchantStore
@@ -271,7 +271,6 @@ def remove(db: Session, post: CommunityPost) -> None:
         (CommunityHelpOffer, CommunityHelpOffer.post_id == post.id),
         (CommunityComment, CommunityComment.post_id == post.id),
         (CommunityReaction, CommunityReaction.post_id == post.id),
-        (CommunityReport, CommunityReport.post_id == post.id),
     ):
         for row in db.scalars(select(model).where(cond)).all():
             db.delete(row)
@@ -436,10 +435,14 @@ def report(db: Session, me: Resident, post: CommunityPost, reason: str) -> bool:
     if post.resident_id == me.id:
         raise HTTPException(400, "不能举报自己的帖子")
     exists = db.scalars(
-        select(CommunityReport).where(CommunityReport.post_id == post.id, CommunityReport.resident_id == me.id)
+        select(CommunityTargetReport).where(
+            CommunityTargetReport.target_type == "post",
+            CommunityTargetReport.target_id == post.id,
+            CommunityTargetReport.resident_id == me.id,
+        )
     ).first()
     if exists is None:
-        db.add(CommunityReport(post_id=post.id, resident_id=me.id, reason=reason))
+        db.add(CommunityTargetReport(target_type="post", target_id=post.id, resident_id=me.id, reason=reason))
         post.report_count += 1
         if post.report_count >= REPORT_HIDE_AT and not post.hidden:
             post.hidden = "report"
@@ -580,11 +583,15 @@ def hidden_posts(db: Session) -> list[CommunityPost]:
     return list(db.scalars(select(CommunityPost).where(CommunityPost.hidden != "").order_by(CommunityPost.id.desc())))
 
 
-def reports_of(db: Session, post_ids: list[int]) -> dict[int, list[CommunityReport]]:
-    out: dict[int, list[CommunityReport]] = {i: [] for i in post_ids}
+def reports_of(db: Session, post_ids: list[int]) -> dict[int, list[CommunityTargetReport]]:
+    out: dict[int, list[CommunityTargetReport]] = {i: [] for i in post_ids}
     if post_ids:
-        for r in db.scalars(select(CommunityReport).where(CommunityReport.post_id.in_(post_ids))):
-            out[r.post_id].append(r)
+        for r in db.scalars(
+            select(CommunityTargetReport).where(
+                CommunityTargetReport.target_type == "post", CommunityTargetReport.target_id.in_(post_ids)
+            )
+        ):
+            out[r.target_id].append(r)
     return out
 
 
@@ -593,7 +600,11 @@ def staff_act(db: Session, post: CommunityPost, act: str) -> None:
     if act == "restore":
         post.hidden = ""
         post.report_count = 0
-        for r in db.scalars(select(CommunityReport).where(CommunityReport.post_id == post.id)).all():
+        for r in db.scalars(
+            select(CommunityTargetReport).where(
+                CommunityTargetReport.target_type == "post", CommunityTargetReport.target_id == post.id
+            )
+        ).all():
             db.delete(r)
         if post.image_check == "bad":
             post.image_check = "ok"  # 人看过了，以人为准

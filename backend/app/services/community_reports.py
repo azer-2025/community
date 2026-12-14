@@ -10,7 +10,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..models.community import CommunityItem, CommunityTalent, CommunityTargetReport
+from ..models.community import CommunityItem, CommunityPost, CommunityTalent, CommunityTargetReport
 from ..models.houses import Resident
 from ..models.staff import Staff
 from ..rules import community as rules
@@ -29,6 +29,10 @@ def check_text(*texts: str) -> None:
 
 
 def _exists(db: Session, target_type: str, target_id: int) -> None:
+    if target_type == "post":
+        if db.get(CommunityPost, target_id) is None:
+            raise HTTPException(404, "这帖子不在了")
+        return
     if target_type == "item":
         if db.get(CommunityItem, target_id) is None:
             raise HTTPException(404, "这件东西不在了")
@@ -107,6 +111,10 @@ def list_reports(db: Session) -> list[dict]:
             item = db.get(CommunityItem, target_id)
             title = item.title if item else "（已删除）"
             status = item.status if item else ""
+        elif target_type == "post":
+            post = db.get(CommunityPost, target_id)
+            title = (post.title if post else "") or "（已删除）"
+            status = (post.hidden if post else "") or "ok"
         else:
             talent = db.get(CommunityTalent, target_id)
             title = " / ".join(talent.skills or []) if talent else "（已删除）"
