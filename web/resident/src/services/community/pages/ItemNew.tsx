@@ -132,7 +132,7 @@ export default function ItemNew() {
           />
           <div className="ai-box-actions">
             <button type="button" className="ai-btn" disabled={aiBusy} onClick={() => void aiFill()}>
-              {aiBusy ? '生成中…' : 'AI 帮我写'}
+              {aiBusy ? '正在整理…' : 'AI 帮我写'}
             </button>
             <button type="button" className="ai-btn ghost" disabled={aiBusy} onClick={() => void aiPolish()}>
               ✦ 润色标题和描述

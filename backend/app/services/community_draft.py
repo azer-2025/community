@@ -160,11 +160,12 @@ def _extract_json(raw) -> dict:
     return {}
 
 
-async def parse(http, kind: str, text: str) -> dict:
-    """规则优先；规则拿不准再问模型；模型失败就用规则。返回 {source, fields, note}。"""
+async def parse(http, kind: str, text: str, *, use_ai: bool = False) -> dict:
+    """默认只跑规则（毫秒级返回）；use_ai=True 或规则明显缺字段时才问模型（D-311）。"""
     community_reports.check_text(text)
     fallback = rule_item(text) if kind == "item" else rule_activity(text)
-    if DEEPSEEK_API_KEY:
+    need_ai = use_ai or _unsure(kind, fallback, text)
+    if DEEPSEEK_API_KEY and need_ai:
         try:
             from ..agent import llm
 

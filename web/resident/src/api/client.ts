@@ -121,7 +121,10 @@ interface ErrorBody {
   detail?: unknown;
 }
 
-export async function apiResponse(path: string, init: RequestInit & { json?: unknown } = {}): Promise<Response> {
+export async function apiResponse(
+  path: string,
+  init: RequestInit & { json?: unknown; timeoutMs?: number } = {},
+): Promise<Response> {
   const headers = new Headers(init.headers);
   const residentToken = tokenStore.get();
   const token = kidsTokenStore.get() || residentToken;
@@ -133,7 +136,12 @@ export async function apiResponse(path: string, init: RequestInit & { json?: unk
   }
   let res: Response;
   try {
-    res = await fetch(path, { ...init, headers, body, signal: init.signal ?? AbortSignal.timeout(TIMEOUT_MS) });
+    res = await fetch(path, {
+      ...init,
+      headers,
+      body,
+      signal: init.signal ?? AbortSignal.timeout(init.timeoutMs ?? TIMEOUT_MS),
+    });
   } catch (e) {
     // 调用方自己取消的请求原样抛出，由调用方处理
     if (init.signal?.aborted) throw e;
@@ -155,7 +163,10 @@ export async function apiResponse(path: string, init: RequestInit & { json?: unk
   return res;
 }
 
-export async function api<T = unknown>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
+export async function api<T = unknown>(
+  path: string,
+  init: RequestInit & { json?: unknown; timeoutMs?: number } = {},
+): Promise<T> {
   const res = await apiResponse(path, init);
   // 204（删除、标已读这类）没有正文
   if (res.status === 204) return undefined as T;
