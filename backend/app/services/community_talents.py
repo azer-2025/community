@@ -368,10 +368,12 @@ def _order_for(db: Session, me: Resident, order_id: int) -> tuple[CommunityTalen
 def order_messages(db: Session, me: Resident, order_id: int) -> list[dict]:
     """预约双方的聊天记录。"""
     _order_for(db, me, order_id)
-    rows = db.scalars(
-        select(CommunityTalentMessage)
-        .where(CommunityTalentMessage.order_id == order_id)
-        .order_by(CommunityTalentMessage.id)
+    rows = list(
+        db.scalars(
+            select(CommunityTalentMessage)
+            .where(CommunityTalentMessage.order_id == order_id)
+            .order_by(CommunityTalentMessage.id)
+        )
     )
     # 打开聊天就算读过（D-322）
     dirty = False

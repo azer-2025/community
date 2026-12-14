@@ -125,7 +125,7 @@ def test_review_needs_finished_deal(pair):
 def test_activity_checkin_and_review(pair):
     _, buyer = pair
     with SessionLocal() as db:
-        start = utcnow() - timedelta(hours=1)
+        start = utcnow() + timedelta(hours=5)
         notice = Notice(
             kind="activity",
             title="核销测试活动",
