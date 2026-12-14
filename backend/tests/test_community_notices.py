@@ -111,6 +111,34 @@ def test_full_activity_rejects(neighbors):
     assert c.get(f"/api/community/notices/{nid}", headers=auth(b)).json()["full"] is True
 
 
+def test_waitlist_promotes_on_cancel(neighbors):
+    """满员后等候补，前面的人取消就把候补转正（D-319）。"""
+    a, b = neighbors
+    nid = make_activity(capacity=1)
+    assert c.post(f"/api/community/notices/{nid}/signup", headers=auth(a)).status_code == 200
+    joined = c.post(f"/api/community/notices/{nid}/signup?waitlist=true", headers=auth(b))
+    assert joined.status_code == 200, joined.text
+    assert joined.json()["waitlisted"] is True and joined.json()["ahead"] == 1
+    before = c.get(f"/api/community/notices/{nid}", headers=auth(b)).json()
+    assert before["waitlisted"] is True and before["ticket"] is None
+    c.delete(f"/api/community/notices/{nid}/signup", headers=auth(a))
+    after = c.get(f"/api/community/notices/{nid}", headers=auth(b)).json()
+    assert after["waitlisted"] is False
+    assert after["ticket"] is not None and len(after["ticket"]) == 6
+
+
+def test_notices_pagination(neighbors):
+    """活动列表支持 offset 游标分页（D-319）。"""
+    a, _ = neighbors
+    make_activity(capacity=5, title="分页活动 A")
+    make_activity(capacity=5, title="分页活动 B")
+    first = c.get("/api/community/notices?limit=1", headers=auth(a)).json()
+    assert len(first) == 1
+    second = c.get("/api/community/notices?limit=1&cursor=1", headers=auth(a)).json()
+    assert len(second) == 1
+    assert first[0]["id"] != second[0]["id"]
+
+
 def test_signup_lands_in_message_center(neighbors):
     a, _ = neighbors
     nid = make_activity(capacity=5, title="有通知的活动")

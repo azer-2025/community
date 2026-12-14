@@ -63,6 +63,12 @@ export default function EventDetail() {
           <span className="pill white">免费参与</span>
           <span className="pill white">
             已报名 {ev.joined}/{ev.capacity || '不限'}
+            {ev.ticket && (
+              <div className="ticket-box">
+                我的签到码 <b>{ev.ticket}</b>
+                {ev.checked_in ? '（已签到）' : '（现场报给管家）'}
+              </div>
+            )}
           </span>
         </div>
         <h2>{ev.title}</h2>
@@ -139,7 +145,7 @@ export default function EventDetail() {
             }
           }}
         >
-          {ev.signed ? '取消报名' : '立即报名'}
+          {ev.signed ? '取消报名' : ev.full ? '排队候补' : '立即报名'}
         </button>
       </div>
     </div>

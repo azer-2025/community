@@ -109,6 +109,9 @@ export interface Activity {
   joined: number;
   full: boolean;
   signed: boolean;
+  waitlisted?: boolean;
+  ticket?: string | null;
+  checked_in?: boolean;
   kind?: 'activity' | 'notice';
   kind_name?: string;
 }
@@ -124,7 +127,11 @@ export const listActivities = async (): Promise<Activity[]> => {
   ];
   return all.sort((a, b) => String(a.starts_at || '').localeCompare(String(b.starts_at || '')));
 };
-export const signupActivity = (id: number) => api(`${C}/notices/${id}/signup`, { method: 'POST', json: {} });
+export const signupActivity = (id: number, waitlist = false) =>
+  api<{ ok: boolean; waitlisted?: boolean; ahead?: number; already?: boolean }>(
+    `${C}/notices/${id}/signup${waitlist ? '?waitlist=true' : ''}`,
+    { method: 'POST', json: {} },
+  );
 export const cancelActivity = (id: number) => api(`${C}/notices/${id}/signup`, { method: 'DELETE' });
 
 export interface Message {
@@ -136,6 +143,18 @@ export interface Message {
   at: string;
   read: boolean;
 }
+
+export interface ChatThread {
+  kind: 'item' | 'talent';
+  thread_id: number;
+  title: string;
+  from_name: string;
+  preview: string;
+  at: string;
+  unread: number;
+}
+
+export const listInbox = () => api<{ chats: ChatThread[] }>(`${C}/unread/inbox`);
 
 export const listMessages = () => api<{ items: Message[]; unread: number }>(`${C}/messages`);
 export const readMessage = (id: number) => api(`${C}/messages/${id}/read`, { method: 'POST', json: {} });

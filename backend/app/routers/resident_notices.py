@@ -6,7 +6,7 @@
 
 from contextlib import suppress
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -23,18 +23,25 @@ router = APIRouter(prefix="/api/community/notices", tags=["社区居民活动"])
 
 
 def _joined(db: Session, notice_id: int) -> int:
-    return db.scalar(select(func.count()).select_from(Signup).where(Signup.notice_id == notice_id)) or 0
+    return (
+        db.scalar(
+            select(func.count()).select_from(Signup).where(Signup.notice_id == notice_id, Signup.waitlisted.is_(False))
+        )
+        or 0
+    )
 
 
 def _mine(db: Session, notice_id: int, resident_id: int) -> bool:
-    return (
-        db.scalar(
-            select(func.count())
-            .select_from(Signup)
-            .where(Signup.notice_id == notice_id, Signup.resident_id == resident_id)
-        )
-        or 0
-    ) > 0
+    return _row(db, notice_id, resident_id) is not None
+
+
+def _row(db: Session, notice_id: int, resident_id: int) -> Signup | None:
+    return db.scalar(select(Signup).where(Signup.notice_id == notice_id, Signup.resident_id == resident_id))
+
+
+def _ticket(signup: Signup) -> str:
+    """签到码：就是报名记录的 6 位号，现场报给管家或给管家扫（D-319）。"""
+    return f"{signup.id:06d}"
 
 
 def _out(db: Session, notice: Notice, me: Resident) -> dict:
@@ -46,6 +53,9 @@ def _out(db: Session, notice: Notice, me: Resident) -> dict:
             "capacity": notice.capacity,
             "full": bool(notice.capacity) and joined >= notice.capacity,
             "signed": _mine(db, notice.id, me.id),
+            "waitlisted": bool(row.waitlisted) if (row := _row(db, notice.id, me.id)) else False,
+            "ticket": _ticket(row) if row and not row.waitlisted else None,
+            "checked_in": bool(row.checked_in_at) if row else False,
             "kind": notice.kind,
             "kind_name": "社区活动" if notice.kind == "activity" else "物业通知",
             "starts_at": iso(notice.start_at) if notice.start_at else None,
@@ -63,12 +73,22 @@ def _published(db: Session, notice_id: int) -> Notice:
 
 
 @router.get("")
-def list_activities(kind: str = "activity", me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    """居民能看到的活动（只列已发布，按开始时间排）。"""
+def list_activities(
+    kind: str = "activity",
+    cursor: int | None = Query(default=None, description="上一页最后一条的 id，向后翻"),
+    limit: int = Query(default=0, ge=0, le=100, description="0 = 不分页，全给（老前端）"),
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
+):
+    """居民能看到的活动（只列已发布，按开始时间排；可选游标分页，D-319）。"""
     stmt = select(Notice).where(Notice.published.is_(True))
     if kind:
         stmt = stmt.where(Notice.kind == kind)
-    stmt = stmt.order_by(Notice.start_at.is_(None), Notice.start_at, Notice.id.desc())
+    if limit:
+        # 分页时按 (start_at, id) 稳定倒序，游标用 id
+        stmt = stmt.order_by(Notice.start_at.is_(None), Notice.start_at, Notice.id).offset(cursor or 0).limit(limit)
+    else:
+        stmt = stmt.order_by(Notice.start_at.is_(None), Notice.start_at, Notice.id.desc())
     return [_out(db, n, me) for n in db.scalars(stmt).all()]
 
 
@@ -78,8 +98,13 @@ def detail(notice_id: int, me: Resident = Depends(current_resident), db: Session
 
 
 @router.post("/{notice_id}/signup")
-def signup(notice_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    """报名。有名额才占得上，满员返回 409（前端据此提示「名额已满」）。"""
+def signup(
+    notice_id: int,
+    waitlist: bool = Query(default=False, description="满了就排候补（D-319）"),
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
+):
+    """报名。有名额才占得上；满员时 waitlist=true 进入候补，否则 409。"""
     # 锁住这一行，两个请求同时报名时会排队，不会都读到"还没满"
     notice = db.execute(select(Notice).where(Notice.id == notice_id).with_for_update()).scalar_one_or_none()
     if notice is None or not notice.published:
@@ -91,7 +116,17 @@ def signup(notice_id: int, me: Resident = Depends(current_resident), db: Session
     if _mine(db, notice_id, me.id):
         return {"ok": True, "already": True, "joined": _joined(db, notice_id)}
     if notice.capacity and _joined(db, notice_id) >= notice.capacity:
-        raise HTTPException(409, "名额已满")
+        if not waitlist:
+            raise HTTPException(409, "名额已满")
+        db.add(Signup(notice_id=notice_id, resident_id=me.id, waitlisted=True))
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+        ahead = db.scalar(
+            select(func.count()).select_from(Signup).where(Signup.notice_id == notice_id, Signup.waitlisted.is_(True))
+        )
+        return {"ok": True, "waitlisted": True, "ahead": ahead or 0, "joined": _joined(db, notice_id)}
     db.add(Signup(notice_id=notice_id, resident_id=me.id))
     try:
         db.commit()
@@ -117,6 +152,28 @@ def cancel(notice_id: int, me: Resident = Depends(current_resident), db: Session
     row = db.scalar(select(Signup).where(Signup.notice_id == notice_id, Signup.resident_id == me.id))
     if row is None:
         raise HTTPException(404, "没有报名记录")
+    was_confirmed = not row.waitlisted
     db.delete(row)
     db.commit()
+    if was_confirmed:
+        # 腾出一个名额：按排队先后把第一个候补转正（D-319）
+        first = db.scalar(
+            select(Signup).where(Signup.notice_id == notice_id, Signup.waitlisted.is_(True)).order_by(Signup.id)
+        )
+        if first is not None:
+            notice = db.get(Notice, notice_id)
+            first.waitlisted = False
+            db.commit()
+            if notice is not None:
+                with suppress(Exception):
+                    person = db.get(Resident, first.resident_id)
+                    if person is not None:
+                        notify.send(
+                            db,
+                            biz="community",
+                            title="候补转正了",
+                            body=f"「{notice.title}」有空位了，已为你报名成功，记得按时到场。",
+                            resident=person,
+                        )
+                        db.commit()
     return {"ok": True, "joined": _joined(db, notice_id)}

@@ -11,7 +11,13 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..deps import current_resident
-from ..models.community import CommunityItem, CommunityItemMessage
+from ..models.community import (
+    CommunityItem,
+    CommunityItemMessage,
+    CommunityTalent,
+    CommunityTalentMessage,
+    CommunityTalentOrder,
+)
 from ..models.houses import Resident
 from ..models.notices import Notice
 from ..models.notify import NotifyMessage
@@ -88,3 +94,64 @@ def unread(me: Resident = Depends(current_resident), db: Session = Depends(get_d
         "latest_item": latest_item,
         "upcoming": upcoming,
     }
+
+
+@router.get("/inbox")
+def inbox(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """统一消息流（D-320）：闲置私信、达人订单聊天合并成会话列表，按最后一条排序。"""
+    chats: list[dict] = []
+
+    item_msgs = db.scalars(
+        select(CommunityItemMessage)
+        .where((CommunityItemMessage.from_id == me.id) | (CommunityItemMessage.to_id == me.id))
+        .order_by(CommunityItemMessage.id.desc())
+        .limit(300)
+    ).all()
+    seen: set[int] = set()
+    for msg in item_msgs:
+        if msg.item_id in seen:
+            continue
+        seen.add(msg.item_id)
+        item = db.get(CommunityItem, msg.item_id)
+        other = db.get(Resident, msg.from_id if msg.to_id == me.id else msg.to_id)
+        unread = sum(1 for m in item_msgs if m.item_id == msg.item_id and m.to_id == me.id and m.read_at is None)
+        chats.append(
+            {
+                "kind": "item",
+                "thread_id": msg.item_id,
+                "title": item.title if item else "闲置",
+                "from_name": other.name if other else "邻居",
+                "preview": msg.body,
+                "at": iso(msg.created_at),
+                "unread": unread,
+            }
+        )
+
+    talent_msgs = db.scalars(
+        select(CommunityTalentMessage)
+        .where((CommunityTalentMessage.from_id == me.id) | (CommunityTalentMessage.to_id == me.id))
+        .order_by(CommunityTalentMessage.id.desc())
+        .limit(300)
+    ).all()
+    seen_orders: set[int] = set()
+    for msg in talent_msgs:
+        if msg.order_id in seen_orders:
+            continue
+        seen_orders.add(msg.order_id)
+        order = db.get(CommunityTalentOrder, msg.order_id)
+        talent = db.get(CommunityTalent, order.talent_id) if order else None
+        other = db.get(Resident, msg.from_id if msg.to_id == me.id else msg.to_id)
+        chats.append(
+            {
+                "kind": "talent",
+                "thread_id": msg.order_id,
+                "title": (talent.intro if talent else "") or "达人预约",
+                "from_name": other.name if other else "邻居",
+                "preview": msg.body,
+                "at": iso(msg.created_at),
+                "unread": 0,
+            }
+        )
+
+    chats.sort(key=lambda c: c["at"] or "", reverse=True)
+    return {"chats": chats[:50]}

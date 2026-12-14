@@ -91,6 +91,28 @@ def list_signups(notice_id: int, db: Session = Depends(get_db), _: Staff = Depen
     ]
 
 
+@router.post("/{notice_id}/checkin_code")
+def checkin_code(
+    notice_id: int,
+    body: dict,
+    db: Session = Depends(get_db),
+    _: Staff = Depends(managers),
+):
+    """现场核销（D-319）：居民报名后拿到 6 位签到码，管家输码即签到。"""
+    code = str(body.get("code") or "").strip()
+    if not code.isdigit():
+        raise HTTPException(400, "签到码是 6 位数字")
+    row = db.get(Signup, int(code))
+    if row is None or row.notice_id != notice_id:
+        raise HTTPException(404, "这个签到码不存在")
+    if row.waitlisted:
+        raise HTTPException(409, "候补还没有转正")
+    if row.checked_in_at is None:
+        row.checked_in_at = utcnow()
+        db.commit()
+    return {"ok": True, "resident_id": row.resident_id, "at": row.checked_in_at}
+
+
 @router.post("/{notice_id}/signups/{resident_id}/checkin")
 def checkin(notice_id: int, resident_id: int, db: Session = Depends(get_db), _: Staff = Depends(managers)):
     """现场核销：把某个居民的报名标成已签到（重复点不改时间）。"""

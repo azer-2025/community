@@ -35,5 +35,6 @@ class Signup(Base):
     notice_id: Mapped[int] = mapped_column(ForeignKey("notice.id"))
     resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"))
     checked_in_at: Mapped[datetime | None] = mapped_column(DateTime)
+    waitlisted: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     resident: Mapped[Resident] = relationship()
