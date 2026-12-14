@@ -92,7 +92,7 @@ export default function CommunityHome() {
   const [itemEnd, setItemEnd] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [eventShown, setEventShown] = useState(PAGE);
-  const [events, , eventErr] = useLoad<Activity[]>(useCallback(() => listActivities(), []));
+  const [events, reloadEvents, eventErr] = useLoad<Activity[]>(useCallback(() => listActivities(), []));
   const items = useMemo(() => [...(firstItems || []), ...extraItems], [firstItems, extraItems]);
   const [mine] = useLoad<MyItems>(useCallback(() => myItems(), []));
   const [firstTalents, , talentErr] = useLoad<Talent[]>(useCallback(() => listTalents({ limit: PAGE }), []));
@@ -215,6 +215,7 @@ export default function CommunityHome() {
     try {
       await signupActivity(id);
       setMsg('报名成功');
+      reloadEvents();
     } catch (e) {
       setMsg(e instanceof Error ? e.message : String(e));
     } finally {
@@ -576,23 +577,21 @@ export default function CommunityHome() {
                     </div>
                     <div className="bottom">
                       <div>
-                        <div className="price" style={{ fontSize: 15 }}>
-                          {e.signed ? '已报名' : e.full ? '名额已满' : '立即报名'}
-                        </div>
                         <div className="poster">
                           <span className="avatar">物</span>社区活动 · 物业发布
                         </div>
                       </div>
                       <button
                         type="button"
-                        className="heart"
+                        className={e.signed ? 'heart booked' : 'heart'}
                         disabled={busy === e.id || (e.full && !e.signed)}
                         onClick={(ev) => {
                           ev.stopPropagation();
-                          void signup(e.id);
+                          if (e.signed) nav(`/s/community/events/${e.id}`);
+                          else void signup(e.id);
                         }}
                       >
-                        {e.signed ? '✓' : '›'}
+                        {e.signed ? '已报名' : e.full ? '名额已满' : '立即报名'}
                       </button>
                     </div>
                   </div>

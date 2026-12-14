@@ -4429,3 +4429,13 @@ body:has(.sheet-mask) .dm-tabs {
   letter-spacing: 2px;
   margin: 0 4px;
 }
+
+/* 卡片按钮：中文文案（立即报名 / 已报名）与禁用态（D-326） */
+.sqx .card .heart {
+  font-size: 14px;
+  min-width: 82px;
+}
+.sqx .card .heart:disabled {
+  opacity: 0.55;
+  box-shadow: none;
+}
