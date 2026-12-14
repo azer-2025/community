@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from ..config import DEV_MODE
 from ..models.notices import Notice
+from ..timeutil import utcnow
 from . import jobs
 
 log = logging.getLogger(__name__)
@@ -27,10 +28,67 @@ def _shift(start: datetime, end: datetime, now: datetime) -> timedelta:
     return delta
 
 
+DEMO_TALENTS = [
+    ("tutor", "家庭辅导 8 年，小学到初中都能带", 45),
+    ("cooking", "家常菜 20 年，可上门做饭", 60),
+    ("editing", "短视频剪辑 5 年，手机剪映手把手教", 80),
+]
+DEMO_TALENT_RESIDENTS = [900001, 900002, 900003]
+
+
+def _ensure_talents(db: Session) -> int:
+    """演示环境补几个不同技能的达人（D-314）：只在 DEV_MODE，缺了才建。"""
+    from ..models.community import CommunityTalent, CommunityTalentSlot
+    from ..models.houses import Resident
+
+    existing = {row.resident_id: row for row in db.scalars(select(CommunityTalent)).all()}
+    have_skills = {s for row in existing.values() for s in (row.skills or [])}
+    made = 0
+    for key, intro, price in DEMO_TALENTS:
+        if key in have_skills:
+            continue
+        free_id = next((rid for rid in DEMO_TALENT_RESIDENTS if rid not in existing), None)
+        if free_id is None:
+            break
+        if db.get(Resident, free_id) is None:
+            continue
+        talent = CommunityTalent(
+            resident_id=free_id,
+            skills=[key],
+            intro=intro,
+            price_fen=price * 100,
+            price_unit="次",
+            service_area="1–5 号楼",
+            accepts_home=True,
+            status="active",
+            service_count=0,
+        )
+        db.add(talent)
+        db.flush()
+        base = utcnow().replace(minute=0, second=0, microsecond=0)
+        for day in (1, 2, 3):
+            start = base + timedelta(days=day, hours=19)
+            db.add(
+                CommunityTalentSlot(
+                    talent_id=talent.id,
+                    start_at=start,
+                    end_at=start + timedelta(hours=2),
+                    state="free",
+                )
+            )
+        existing[free_id] = talent
+        have_skills.add(key)
+        made += 1
+    if made:
+        db.commit()
+    return made
+
+
 def refresh(db: Session, now: datetime) -> int:
     """把过期的已发布活动顺延到未来；返回挪了几场。"""
     if not DEV_MODE:
         return 0
+    _ensure_talents(db)
     rows = list(db.scalars(select(Notice).where(Notice.kind == "activity", Notice.published.is_(True))))
     moved = 0
     for notice in rows:
