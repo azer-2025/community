@@ -4380,3 +4380,36 @@ body:has(.sheet-mask) .dm-tabs {
   visibility: hidden;
   pointer-events: none;
 }
+
+/* 达人卡片预约按钮（D-315）：卡片正右侧的实心蓝胶囊；已预约变灰 */
+.sqx .card {
+  position: relative;
+}
+.sqx .card .body {
+  padding-right: 96px;
+}
+.sqx .card .heart {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 36px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #1677ff, #4f9bff);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  box-shadow: 0 8px 18px rgba(22, 119, 255, 0.28);
+}
+.sqx .card .heart.booked {
+  background: #eef1f5;
+  color: #b7bdc7;
+  font-weight: 600;
+  box-shadow: none;
+}
+.sqx .card .heart:active {
+  transform: translateY(-50%) scale(0.97);
+}
