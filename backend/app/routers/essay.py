@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from .. import config
 from ..agent import llm
 from ..ai import client as ai
+from ..ai import vision
 from ..db import get_db
 from ..deps import current_resident
 from ..models.essay import EssayReview
@@ -107,7 +108,7 @@ def ocr(body: OcrIn, session: KidsSession = Depends(study.current_kids), db: Ses
     """认出几页作文的字，按页拼好给孩子核对、改认错的字。照片认完（不管成没成）就删，不保存。每页要几秒。"""
     if not 1 <= len(body.file_ids) <= ESSAY_PAGES_MAX:
         raise HTTPException(400, f"一次拍 1～{ESSAY_PAGES_MAX} 页")
-    if not config.DASHSCOPE_API_KEY:
+    if not vision.available():
         raise HTTPException(503, "认字功能暂时不能用，可以直接把作文打进来")
     study.require_open(db, session.child, study.clock())
     files = [finish_upload(db, i, _uploader(session), "essay") for i in body.file_ids]

@@ -67,7 +67,14 @@ MERCHANT_DIST = Path(os.getenv("MERCHANT_DIST", str(REPO_DIR / "web" / "merchant
 # 所有文本生成、规划和工具调用统一走 ICTrek；DEEPSEEK_* 是现有业务代码沿用的兼容名。
 ICTREK_API_KEY = os.getenv("ICTREK_API_KEY", "").strip()
 ICTREK_BASE_URL = os.getenv("ICTREK_BASE_URL", "https://ai.ictrek.com/v1").rstrip("/")
-ICTREK_MODEL = os.getenv("ICTREK_MODEL", "glm-5.3/pro").strip()
+ICTREK_MODEL = os.getenv("ICTREK_TEXT_MODEL", os.getenv("ICTREK_MODEL", "glm-5.3/pro")).strip()
+ICTREK_VISION_MODEL = os.getenv("ICTREK_VISION_MODEL", "gpt-5.6-terra/fast").strip()
+# The default keeps existing ICTrek text + DashScope multimedia settings unchanged.
+AI_PROVIDER = os.getenv("AI_PROVIDER", "legacy").strip().lower()
+if AI_PROVIDER not in {"legacy", "ictrek"}:
+    raise RuntimeError("AI_PROVIDER 只能是 legacy 或 ictrek")
+if AI_PROVIDER == "ictrek" and ICTREK_BASE_URL != "https://ai.ictrek.com/v1":
+    raise RuntimeError("ICTrek-only 模式不能将凭据发送到其他域名")
 
 AGENTS_DIR = Path(os.getenv("AGENTS_DIR", str(REPO_DIR / "agents")))
 DEEPSEEK_API_KEY = ICTREK_API_KEY
@@ -87,7 +94,8 @@ AGENT_TIMEOUT_SECONDS = float(os.getenv("AGENT_TIMEOUT_SECONDS", "60"))  # 每�
 IDEMPOTENCY_TTL_HOURS = int(os.getenv("IDEMPOTENCY_TTL_HOURS", "24"))  # 写类工具的幂等键保留多久（A2-21）
 
 # 知识库检索：阿里云百炼（D-010）。向量维度是表结构的一部分，见 models.EMBEDDING_DIM。
-DASHSCOPE_API_KEY = os.getenv("DASHSCOPE_API_KEY", "")
+# Never send an ICTrek key to the legacy media/embedding APIs.
+DASHSCOPE_API_KEY = "" if AI_PROVIDER == "ictrek" else os.getenv("DASHSCOPE_API_KEY", "")
 DASHSCOPE_BASE_URL = os.getenv("DASHSCOPE_BASE_URL", "https://dashscope.aliyuncs.com")
 DASHSCOPE_TEXT_MODEL = os.getenv("DASHSCOPE_TEXT_MODEL", "qwen-plus").strip()
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "text-embedding-v4")

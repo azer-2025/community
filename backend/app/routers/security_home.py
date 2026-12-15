@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Query, Response, Up
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from ..ai import vision
 from ..ai.client import new_http
 from ..config import DASHSCOPE_API_KEY, DEV_MODE
 from ..db import get_db
@@ -118,7 +119,7 @@ def mark(event_id: int, body: MarkIn, me: Resident = Depends(current_resident), 
 @router.post("/events/{event_id}/describe")
 def describe(event_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     """看图模型说一下截图里有什么（AI 看图说明，仅供参考）。没配看图模型时 503。"""
-    if not DASHSCOPE_API_KEY:
+    if not (DASHSCOPE_API_KEY or vision.ictrek_available()):
         raise HTTPException(503, "看图服务还没开通")
     with new_http() as http:
         return event_out(db, svc.describe(http, db, me, event_id))

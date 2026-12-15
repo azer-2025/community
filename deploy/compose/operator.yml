@@ -20,6 +20,10 @@ services:
       HUB_TOKEN: ${SERVICE_TOKEN}
       HUB_COMMUNITY: ${OPERATOR_COMMUNITY:-澍园小区}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      AI_PROVIDER: ${AI_PROVIDER:-legacy}
+      ICTREK_API_KEY: ${ICTREK_API_KEY:-}
+      ICTREK_MODEL: ${ICTREK_MODEL:-glm-5.3/pro}
+      ICTREK_TEXT_MODEL: ${ICTREK_TEXT_MODEL:-}
     volumes:
       - operator-data:/data
 

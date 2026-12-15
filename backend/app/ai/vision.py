@@ -1,4 +1,4 @@
-"""看图与文字识别（A1-43）：百炼千问 VL，OpenAI 兼容接口，图片以 Base64 data URI 传。"""
+"""看图/OCR：ICTrek 或原百炼配置，图片以 Base64 data URI 传。"""
 
 import base64
 from dataclasses import dataclass
@@ -7,6 +7,7 @@ from pathlib import Path
 import httpx
 from sqlalchemy.orm import Session
 
+from .. import config
 from . import client
 from .pricing import OCR_MODEL, VISION_MODEL, token_cost
 
@@ -31,6 +32,14 @@ def _uri(image: Path | bytes | str, mime: str = "image/png") -> str:
     return client.image_data_uri(image)
 
 
+def ictrek_available() -> bool:
+    return config.AI_PROVIDER == "ictrek" and bool(config.ICTREK_API_KEY and config.ICTREK_VISION_MODEL)
+
+
+def available() -> bool:
+    return ictrek_available() or (config.AI_PROVIDER == "legacy" and bool(config.DASHSCOPE_API_KEY))
+
+
 def _chat(
     http: httpx.Client,
     db: Session,
@@ -42,16 +51,33 @@ def _chat(
 ):
     content = [{"type": "image_url", "image_url": {"url": _uri(image)}} for image in images]
     content.append({"type": "text", "text": prompt})
+    use_ictrek = config.AI_PROVIDER == "ictrek"
+    if use_ictrek and not ictrek_available():
+        raise client.AiError("未配置 ICTrek 看图服务")
+    if use_ictrek:
+        model = config.ICTREK_VISION_MODEL
+    payload = {"model": model, "messages": [{"role": "user", "content": content}]}
     with client.metered(db, capability, model, caller) as usage:
-        body = client.post(
-            http,
-            "/compatible-mode/v1/chat/completions",
-            {"model": model, "messages": [{"role": "user", "content": content}]},
-        )
-        usage.input_tokens = body["usage"]["prompt_tokens"]
-        usage.output_tokens = body["usage"]["completion_tokens"]
-        usage.cost_yuan = token_cost(model, usage.input_tokens, usage.output_tokens)
+        if use_ictrek:
+            response = http.post(
+                f"{config.ICTREK_BASE_URL}/chat/completions",
+                json=payload,
+                headers={"Authorization": f"Bearer {config.ICTREK_API_KEY}"},
+                follow_redirects=False,
+            )
+            response.raise_for_status()
+            body = response.json()
+        else:
+            body = client.post(http, "/compatible-mode/v1/chat/completions", payload)
+        tokens = body.get("usage") or {}
+        usage.input_tokens = int(tokens.get("prompt_tokens") or 0)
+        usage.output_tokens = int(tokens.get("completion_tokens") or 0)
+        if not use_ictrek:
+            usage.cost_yuan = token_cost(model, usage.input_tokens, usage.output_tokens)
+        # ICTrek rates depend on the account; do not apply Aliyun's model pricing.
         text = body["choices"][0]["message"]["content"]
+        if not isinstance(text, str):
+            raise client.AiError("看图服务未返回可用文本")
     return VisionResult(text, usage.input_tokens, usage.output_tokens, usage.cost_yuan)
 
 

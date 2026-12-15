@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from .. import config
 from ..agent import llm
+from ..ai import vision
 from ..db import get_db
 from ..deps import current_resident, require
 from ..models.career import (
@@ -104,7 +105,8 @@ def save_resume(body: ResumeIn, me: Resident = Depends(current_resident), db: Se
 @router.post("/resume/ocr")
 def resume_ocr(photo: UploadFile = File(...), me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     """拍纸质简历：返回认出的文字，居民核对改好再保存。照片不保存。"""
-    _need_bailian("拍照识别")
+    if not vision.available():
+        raise HTTPException(503, "拍照识别暂时不能用，请直接打字")
     return {"text": ocr_photo(db, photo.file.read(), photo.filename or "", CALLER)[: rules.RESUME_MAX]}
 
 

@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from .. import config
 from ..agent import llm
+from ..ai import vision
 from ..ai.client import new_http
 from ..db import get_db
 from ..deps import current_resident
@@ -146,7 +147,7 @@ class ReceiptIn(BaseModel):
 @router.post("/receipts")
 def scan_receipt(body: ReceiptIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     """识别小票（几秒到十几秒）：返回草稿给居民核对，照片认完就删；不入账，核对后 POST /entries 带 receipt_id 才记。"""
-    if not config.DASHSCOPE_API_KEY:
+    if not vision.available():
         raise HTTPException(503, "识别服务还没开通，请先手动记一笔")
     with new_http() as http:
         row = ledger_service.scan_receipt(http, db, me, body.file_id)

@@ -116,3 +116,10 @@
 2. 更新服务器 `.env` 并重启后端，更新两人本机环境变量。
 3. 看一眼对应账号的用量和账单有没有异常。
 4. 在 `docs/decisions/` 里新写一条决定：哪天、哪个密钥、怎么泄露的、已作废。
+
+### ICTrek-only（可选）
+
+- 设置 AI_PROVIDER=ictrek 后，居民端的文本、工具调用和显式提交的看图/OCR，以及运营端的文本，统一使用 ICTREK_API_KEY。该模式固定使用 https://ai.ictrek.com/v1。
+- 默认文本模型为 glm-5.3/pro，看图为 gpt-5.6-terra/fast。可配置账号已开通的 ICTREK_MODEL、ICTREK_VISION_MODEL；密钥只放后端运行环境，不进仓库。
+- 此模式不回退到百炼。出图、换装、视频、音频转写和嵌入检索仍需要相应的专用接口与模型权限，不用聊天模型代替，不自动批量提交历史相册。
+- AI_PROVIDER=legacy 是默认行为：保留主分支原有的 ICTrek 文本和独立百炼媒体配置。
