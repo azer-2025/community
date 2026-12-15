@@ -4,7 +4,15 @@ import { ErrorBoundary } from '../components';
 import type { Service } from '../services';
 import { useSession } from './session';
 
-const pages = new Map<string, LazyExoticComponent<ComponentType>>();
+const pages = new Map<string, ComponentType | LazyExoticComponent<ComponentType>>();
+
+/** 服务目录点按后才加载。已到达的组件直接挂载，不再闪一次 Suspense 占位；深链仍按需 lazy。 */
+export async function preloadService(s: Service) {
+  if (pages.has(s.dir)) return;
+  const module = await s.load();
+  if (!pages.has(s.dir)) pages.set(s.dir, module.default);
+}
+
 function pageOf(s: Service) {
   let page = pages.get(s.dir);
   if (!page) {

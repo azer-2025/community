@@ -9,6 +9,7 @@ import { useHome } from './DemoApp';
 import { LargeTitle, SubPage } from './Layout';
 import { RepairForm, RepairProgress } from './Repair';
 import { listRepairs, REPAIR_PAGE_SIZE, type RepairList, type RepairSummary } from './repair-api';
+import { reduceServiceMotion, useServiceEntry } from './serviceNavigation';
 import { BUTLER_HEAD, initial, menuShows, shortTime, TONE, useToast, visibleGroups, WORK_ASSISTANT } from './ui';
 
 /** 工单页多久刷新一次：后台派单、改状态后手机上几秒内跟上 */
@@ -70,6 +71,7 @@ export function Row({
   dot,
   onClick,
   right,
+  busy,
 }: {
   emoji: string;
   color: string;
@@ -79,9 +81,10 @@ export function Row({
   dot?: boolean;
   onClick?: () => void;
   right?: ReactNode;
+  busy?: boolean;
 }) {
   return (
-    <button className="dm-row" onClick={onClick}>
+    <button className="dm-row" aria-busy={busy || undefined} onClick={onClick}>
       <Emoji e={emoji} size={18} tile={34} color={color} />
       <span className="dm-tx">
         <b>{title}</b>
@@ -103,13 +106,13 @@ export function Row({
  */
 
 export function Services() {
-  const nav = useNavigate();
   const toast = useToast();
   const scroller = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const [cur, setCur] = useState(0);
   const [stuck, setStuck] = useState(false);
   const { menu, reloadMenu } = useHome();
+  const { enter, preparing } = useServiceEntry(scroller, menu);
   const groups = visibleGroups(menu);
   const showWork = menuShows(menu, WORK_ASSISTANT.key);
 
@@ -146,18 +149,26 @@ export function Services() {
     const sec = sections()[i];
     if (!el || !sec) return;
     const top = el.scrollTop + sec.getBoundingClientRect().top - pinned().bottom - 8;
-    el.scrollTo({ top, behavior: 'smooth' });
+    el.scrollTo({ top, behavior: reduceServiceMotion() ? 'instant' : 'smooth' });
   };
   // 选中的分类滚到分类条中间
   useEffect(() => {
     const row = bar.current?.firstElementChild as HTMLElement | null;
     const chip = row?.children[cur] as HTMLElement | undefined;
     if (row && chip)
-      row.scrollTo({ left: chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2, behavior: 'smooth' });
+      row.scrollTo({
+        left: chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2,
+        behavior: reduceServiceMotion() ? 'instant' : 'smooth',
+      });
   }, [cur]);
 
   return (
-    <div className="dm-page dm-tabpage">
+    <div className="dm-page dm-tabpage dm-services-page">
+      {preparing && (
+        <span className="dm-service-status" role="status">
+          正在打开服务
+        </span>
+      )}
       <div className="dm-pscroll" ref={scroller} onScroll={onScroll}>
         <LargeTitle title="服务" />
         {menu && 'error' in menu && (
@@ -171,13 +182,37 @@ export function Services() {
                 </div>
               </div>
               <div className="dm-svg">
-                <button className="dm-sv" onClick={() => nav('/demo/tickets')}>
+                <button
+                  className="dm-sv"
+                  aria-busy={preparing === '/demo/tickets' || undefined}
+                  onClick={() => enter('/demo/tickets')}
+                >
                   <Emoji e="🔧" size={26} tile={52} color={TONE.orange} className="dm-sv-i" />
                   报事报修
                 </button>
-                <button className="dm-sv" onClick={() => nav('/demo/account/family')}>
+                <button
+                  className="dm-sv"
+                  aria-busy={preparing === '/demo/elder/family' || undefined}
+                  onClick={() => enter('/demo/elder/family')}
+                >
+                  <Emoji e="👵" size={26} tile={52} color={TONE.red} className="dm-sv-i" />
+                  家庭守护
+                </button>
+                <button
+                  className="dm-sv"
+                  aria-busy={preparing === '/demo/account/family' || undefined}
+                  onClick={() => enter('/demo/account/family')}
+                >
                   <Emoji e="👨‍👩‍👧" size={26} tile={52} color={TONE.blue} className="dm-sv-i" />
                   我的家人
+                </button>
+                <button
+                  className="dm-sv"
+                  aria-busy={preparing === '/demo/parcels' || undefined}
+                  onClick={() => enter('/demo/parcels')}
+                >
+                  <Emoji e="📦" size={26} tile={52} color={TONE.brown} className="dm-sv-i" />
+                  快递驿站
                 </button>
               </div>
             </section>
@@ -205,7 +240,8 @@ export function Services() {
                 <button
                   key={s.key}
                   className={`dm-sv${s.live ? '' : ' soon'}`}
-                  onClick={() => (s.live ? nav(s.to) : toast(`${s.name}即将上线`))}
+                  aria-busy={s.live && preparing === s.to ? true : undefined}
+                  onClick={() => (s.live ? enter(s.to) : toast(`${s.name}即将上线`))}
                 >
                   <Emoji e={s.emoji} size={26} tile={52} color={s.color} className="dm-sv-i" />
                   <span>{s.name}</span>
@@ -222,7 +258,8 @@ export function Services() {
               color={WORK_ASSISTANT.color}
               title={WORK_ASSISTANT.name}
               value=""
-              onClick={() => nav(WORK_ASSISTANT.to)}
+              busy={preparing === WORK_ASSISTANT.to}
+              onClick={() => enter(WORK_ASSISTANT.to)}
             />
           </section>
         )}

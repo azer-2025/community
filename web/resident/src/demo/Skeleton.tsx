@@ -317,51 +317,45 @@ function White({ children, style }: { children?: ReactNode; style?: CSSPropertie
   );
 }
 
-/** OPC（三栏标签）：「找人帮忙」栏——搭把手分类卡（标题、说明、五个分类）、需求广场标题与筛选、需求卡片 */
+/** 数字 OPC：成长中心标题、学习入口、六步路径和练习卡片。 */
 function Opc() {
   return (
     <div style={{ position: 'absolute', inset: 0, background: '#f5f5f7' }}>
-      <HubTop widths={[72, 72, 72]} />
-      <Flow top={58}>
-        <White style={{ padding: '20px 20px 18px' }}>
-          <B w={150} h={22} r={7} />
-          <B w="86%" h={12} style={{ marginTop: 12 }} />
-          <B w="30%" h={12} style={{ marginTop: 7 }} />
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 18 }}>
-            {[0, 1, 2, 3, 4].map((i) => (
-              <span key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 9 }}>
-                <B w={50} h={50} r={16} />
-                <B w={36} h={12} />
-              </span>
-            ))}
+      <Flow top={8}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px' }}>
+          <B w={145} h={23} r={6} />
+          <B w={96} h={42} />
+        </div>
+        <White style={{ padding: 20, display: 'flex', alignItems: 'center', gap: 16 }}>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <B w="65%" h={13} />
+            <B w="95%" h={24} r={7} />
+            <B w="88%" h={14} />
+            <B w={104} h={44} style={{ marginTop: 5 }} />
           </div>
+          <B w={80} h={80} r={24} />
         </White>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 16px 0' }}>
-          <span style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <B w={84} h={20} r={6} />
-            <B w={128} h={12} />
-          </span>
-          <B w={118} h={34} />
-        </div>
-        <div style={{ display: 'flex', gap: 8, padding: '0 16px', overflow: 'hidden' }}>
-          {[52, 82, 70, 92, 70].map((w, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位块，顺序不变
-            <B key={i} w={w} h={34} />
+        <White style={{ padding: 14, display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 16 }}>
+          {['learn', 'event', 'dev', 'project', 'work', 'partner'].map((id) => (
+            <span key={id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 7 }}>
+              <B w={40} h={40} r={14} />
+              <B w="72%" h={13} />
+            </span>
           ))}
+        </White>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 9, padding: '8px 16px 0' }}>
+          <B w={90} h={20} r={6} />
+          <B w="91%" h={13} />
         </div>
-        {[0, 1].map((i) => (
-          <White key={i} style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 11 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <B w={60} h={24} r={8} />
-              <B w={58} h={20} r={8} />
-            </div>
-            <B w="62%" h={19} r={6} />
-            <B w="84%" h={13} />
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
-              <B w={24} h={24} />
-              <B w={130} h={12} />
-              <B w={64} h={30} style={{ marginLeft: 'auto' }} />
-            </div>
+        {[0, 1, 2].map((i) => (
+          <White key={i} style={{ padding: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
+            <B w={42} h={42} r={14} />
+            <span style={{ display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
+              <B w={60} h={12} />
+              <B w="82%" h={17} r={6} />
+              <B w="92%" h={12} />
+            </span>
+            <B w={19} h={21} r={4} />
           </White>
         ))}
       </Flow>
