@@ -53,7 +53,7 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
     name: '家庭',
     items: [
       { key: 'album', name: 'AI相册', emoji: '🖼️', color: TONE.pink, live: true, to: '/s/album/' },
-      { key: 'ai-conversation', name: 'AI会话', emoji: '💬', color: TONE.blue, live: true, to: '/s/ai/' },
+      { key: 'drawing', name: 'AI绘画', emoji: '🎨', color: TONE.purple, live: true, to: '/s/drawing/' },
       { key: 'family-plan', name: '家庭规划', emoji: '📅', color: TONE.indigo, live: true, to: '/s/family-plan/' },
       { key: 'memoir', name: '家族回忆录', emoji: '📜', color: TONE.red, live: true, to: '/s/memoir/' },
       { key: 'idphoto', name: '证件照', emoji: '📷', color: TONE.blue, live: true, to: '/s/idphoto/' },
@@ -161,7 +161,7 @@ const OTHER_EMOJI: Record<string, string> = {
   assistant: '📅',
   jobs: '💼',
   writing: '✍️',
-  drawing: '🎨',
+  'ai-conversation': '💬',
   study: '🎒',
 };
 

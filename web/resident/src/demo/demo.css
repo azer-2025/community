@@ -3706,6 +3706,55 @@ button.dm-lf-card:active {
   font-size: calc(13px * var(--s));
   color: var(--l2);
 }
+.dm-service-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.dm-services-page [aria-busy='true'] {
+  position: relative;
+}
+.dm-services-page [aria-busy='true']::after {
+  content: '';
+  position: absolute;
+  inset: 4px auto auto calc(50% + 14px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #007aff;
+  box-shadow: 0 0 0 2px #fff;
+  pointer-events: none;
+  animation: dm-service-pending 800ms ease-in-out alternate infinite;
+}
+.dm-services-page .dm-row[aria-busy='true']::after {
+  inset: calc(50% - 4px) 35px auto auto;
+}
+@keyframes dm-service-pending {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dm-services-page .dm-cats button,
+  .dm-services-page .dm-sv,
+  .dm-services-page .dm-row {
+    transition: none;
+  }
+  .dm-services-page .dm-cats button:active,
+  .dm-services-page .dm-sv:active,
+  .dm-services-page .dm-row:not(:disabled):active {
+    transform: none;
+    opacity: 0.7;
+  }
+  .dm-services-page [aria-busy='true']::after {
+    animation: none;
+  }
+}
 .dm-work-assistant {
   padding: 4px 8px;
 }
