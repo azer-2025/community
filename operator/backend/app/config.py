@@ -10,9 +10,14 @@ DATABASE_URL = os.getenv("OPERATOR_DB", f"sqlite:///{DATA_DIR / 'operator.db'}")
 SECRET_KEY = os.getenv("OPERATOR_SECRET", "dev-only-operator-secret")
 WEB_DIST = BASE.parent / "web" / "dist"
 # 配了就用模型回答（OpenAI 兼容接口）；不配时测试面板和 AI 助手用检索 + 规则
-LLM_API_KEY = os.getenv("DEEPSEEK_API_KEY", "")
-LLM_BASE_URL = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
-LLM_MODEL = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
+_USE_ICTREK = os.getenv("AI_PROVIDER", "legacy").strip().lower() == "ictrek"
+LLM_API_KEY = os.getenv("ICTREK_API_KEY" if _USE_ICTREK else "DEEPSEEK_API_KEY", "").strip()
+LLM_BASE_URL = "https://ai.ictrek.com/v1" if _USE_ICTREK else os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
+LLM_MODEL = (
+    os.getenv("ICTREK_TEXT_MODEL") or os.getenv("ICTREK_MODEL", "glm-5.3/pro")
+    if _USE_ICTREK
+    else os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
+)
 # 中台调运营端开放接口（/api/open/*）用的服务令牌，中台配同一个 OPERATOR_TOKEN（D-115）
 DEV_OPEN_TOKEN = "dev-operator-token"
 OPEN_TOKEN = os.getenv("OPERATOR_TOKEN", DEV_OPEN_TOKEN)

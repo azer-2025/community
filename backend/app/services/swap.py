@@ -129,7 +129,7 @@ def parse(text: str) -> dict:
 
 def recognize(http: httpx.Client, db: Session, rows: list[SwapPhoto]) -> dict:
     """几张照片一起给识图模型看，返回草稿。没配模型、模型出错返回 502/503，居民可以手动填。"""
-    if not DASHSCOPE_API_KEY:
+    if not (DASHSCOPE_API_KEY or vision.ictrek_available()):
         raise HTTPException(503, "识图服务还没开通，请手动填写")
     with tempfile.TemporaryDirectory() as tmp:
         paths = []

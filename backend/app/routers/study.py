@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from .. import config
 from ..agent import llm
 from ..ai import client as ai
+from ..ai import vision
 from ..db import get_db
 from ..deps import current_resident
 from ..models.houses import Resident
@@ -203,7 +204,7 @@ def recognize_question(
     body: QuestionIn, session: KidsSession = Depends(study.current_kids), db: Session = Depends(get_db)
 ):
     """认出照片里的题目（B2-53），记一道题。要等几秒到十几秒。"""
-    if not config.DASHSCOPE_API_KEY:
+    if not vision.available():
         raise HTTPException(503, "认题功能暂时不能用，请稍后再试")
     study.require_open(db, session.child, study.clock())
     photo = finish_upload(db, body.file_id, _uploader(session), "study")

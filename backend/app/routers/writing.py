@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from .. import config
 from ..agent import llm
+from ..ai import vision
 from ..db import get_db
 from ..deps import current_resident
 from ..models.houses import Resident
@@ -138,7 +139,7 @@ async def polish(body: PolishIn, me: Resident = Depends(current_resident), db: S
 @router.post("/ocr")
 def ocr(photo: UploadFile = File(...), me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     """拍照取字：返回认出的文字，居民核对后再翻译或润色。照片不保存。"""
-    if not config.DASHSCOPE_API_KEY:
+    if not vision.available():
         raise HTTPException(503, "拍照识字暂时不能用，请直接输入文字")
     return {"text": svc.ocr_photo(db, photo.file.read(), photo.filename or "", CALLER)[: rules.TEXT_MAX]}
 

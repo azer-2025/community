@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from .. import config
 from ..agent import llm
+from ..ai import vision
 from ..ai.client import new_http
 from ..db import get_db
 from ..deps import current_resident
@@ -148,7 +149,7 @@ class ScanIn(BaseModel):
 @router.post("/fridge/scan")
 def scan_fridge(body: ScanIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     """认冰箱照片里的食材（十几秒），返回给居民勾选；不直接加进冰箱，照片认完就删。"""
-    if not config.DASHSCOPE_API_KEY:
+    if not vision.available():
         raise HTTPException(503, "识别服务还没开通，请手动加")
     with new_http() as http:
         items = recipes_service.scan_fridge(http, db, me, body.file_id)
