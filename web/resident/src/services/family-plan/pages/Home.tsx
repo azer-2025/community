@@ -1,16 +1,23 @@
 import { CalendarPlus, ChevronRight } from 'lucide-react';
+import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button, Emoji, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
-import { BASE, dateText, type FamilyPlan, listPlans, today } from '../api';
+import { BASE, DEMO_UPDATE, dateText, type FamilyPlan, isFamilyPlanDemo, listPlans, today } from '../api';
 
 export default function Home() {
   const [data, reload, error] = useLoad(listPlans);
   const navigate = useNavigate();
+  useEffect(() => {
+    if (!isFamilyPlanDemo()) return;
+    window.addEventListener(DEMO_UPDATE, reload);
+    return () => window.removeEventListener(DEMO_UPDATE, reload);
+  }, [reload]);
   const upcoming = data?.items.filter((plan) => plan.plan_on >= today()).length ?? 0;
   return (
     <div className="r-page fp-page">
       <NavBar title="家庭规划" />
       <div className="r-scroll fp-scroll">
+        {isFamilyPlanDemo() && <p className="fp-demo-note">本机演示 · 测试数据仅保存在当前浏览器</p>}
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
@@ -19,7 +26,7 @@ export default function Home() {
           <Empty>
             <Emoji e="📅" size={30} tile={60} color="#5856d6" />
             <p>还没有家庭计划</p>
-            <small>把要一起做的事记下来，同住的家人也能看到。</small>
+            <small>{isFamilyPlanDemo() ? '新增一条计划试试。' : '把要一起做的事记下来，同住的家人也能看到。'}</small>
           </Empty>
         ) : (
           <>

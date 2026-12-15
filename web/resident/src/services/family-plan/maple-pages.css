@@ -1,0 +1,499 @@
+/* Family Planning layouts use the same white, neutral surfaces and semantic accents as AI Drawing. */
+.fa-page.fa-maple-page,
+.ap-sheet.fa-maple-sheet {
+  --fm-white: var(--ap-bg);
+  --fm-fill: var(--ap-group);
+  --fm-fill-deep: #e5e5ea;
+  --fm-ink: var(--ap-l1);
+  --fm-muted: var(--label2);
+  --fm-accent: #245bdb;
+  --fm-soft: color-mix(in srgb, #3370ff 12%, #fff);
+  --fm-r: 24px;
+  color: var(--fm-ink);
+  background: var(--fm-white);
+}
+.fa-maple-page .fa-wrap {
+  padding: 13px clamp(15px, 5vw, 23px) calc(29px + var(--safe-b));
+  overflow-x: hidden;
+}
+.fa-maple-page .ap-nav-bar {
+  padding-inline: clamp(15px, 5vw, 23px);
+}
+.fa-maple-page .ap-nav-inline-title {
+  font-weight: 620;
+  font-size: calc(17px * var(--s, 1));
+  color: var(--fm-ink);
+}
+.fa-maple-page .r-nav-right a,
+.fa-maple-page .r-nav-right button:not(.r-btn) {
+  background: var(--fm-fill);
+  color: var(--fm-accent);
+}
+.ap-sheet.fa-maple-sheet {
+  max-height: min(680px, 86%);
+  border-radius: 30px;
+}
+.fa-sheet.fa-maple-sheet .ap-sheet-body {
+  background: var(--fm-white);
+  padding-inline: clamp(16px, 5vw, 28px);
+  scroll-padding-bottom: 13px;
+}
+.fa-maple-sheet .ap-sheet-foot {
+  border: 0;
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  background: var(--fm-white);
+}
+.fa-maple-page .fa-bottom {
+  background: var(--fm-white);
+  border: 0;
+  padding-inline: clamp(15px, 5vw, 23px);
+}
+.fa-maple-page .fa-bottom .r-btn.primary:not(:disabled),
+.ap-sheet.fa-maple-sheet .ap-sheet-foot .r-btn.primary:not(:disabled),
+.fa-maple-page .fa-primary {
+  color: var(--ap-bg);
+  background: var(--ap-l1);
+  border: 0;
+  min-height: 49px;
+  font-weight: 650;
+}
+.fa-maple-page .fa-bottom .r-btn.primary:active:not(:disabled),
+.ap-sheet.fa-maple-sheet .ap-sheet-foot .r-btn.primary:active:not(:disabled),
+.fa-maple-page .fa-primary:active {
+  background: #1c1c1e;
+}
+.fa-maple-sheet .ap-sheet-foot .r-btn {
+  width: 100%;
+}
+.fa-maple-hero {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  width: 100%;
+  padding: 1px 0 16px;
+  text-align: center;
+}
+.fa-maple-medallion {
+  display: inline-grid;
+  width: 68px;
+  height: 68px;
+  place-items: center;
+  border-radius: 50%;
+  color: #245bdb;
+  background: color-mix(in srgb, #3370ff 12%, #fff);
+  box-shadow: none;
+}
+.fa-maple-hero h2 {
+  margin: 0;
+  font-size: calc(21px * var(--s, 1));
+  line-height: 1.3;
+  font-weight: 660;
+}
+.fa-maple-hero p {
+  max-width: 38ch;
+  margin: 0;
+  line-height: 1.45;
+  color: var(--fm-muted);
+  font-size: calc(13px * var(--s, 1));
+}
+.fa-maple-hero .fa-maple-caption {
+  color: var(--fm-accent);
+  font-weight: 640;
+}
+.fa-maple-sheet .fpb-compose-sheet .fa-notepad {
+  padding-top: 6px;
+  border-radius: 22px;
+  background: var(--fm-fill);
+}
+.fa-maple-sheet .fpb-compose-sheet .fa-notepad:has(textarea:focus-visible) {
+  outline: 2px solid #245bdb;
+}
+.fa-maple-sheet .fpb-compose-sheet .fa-compose textarea {
+  min-height: 72px;
+  max-height: 160px;
+  resize: none;
+  field-sizing: content;
+  padding: 9px 15px 0;
+  background: transparent;
+}
+.fa-maple-sheet .fa-paper-actions {
+  padding: 1px 12px 4px;
+}
+.fa-maple-sheet .fa-paper-actions :is(.fa-compose-chips button, .fa-manual) {
+  color: var(--fm-accent);
+}
+.fa-maple-sheet .fa-paper-actions svg {
+  color: var(--fm-accent);
+}
+.fa-maple-sheet .fa-draft-hint {
+  text-align: left;
+  margin-inline: 4px;
+}
+.fa-maple-sheet .fa-scenes {
+  margin: 15px 0 0;
+}
+.fa-maple-sheet .fa-scenes h2 {
+  padding: 0 3px;
+  font-size: calc(14px * var(--s, 1));
+  font-weight: 630;
+  color: var(--fm-muted);
+}
+.fa-maple-templates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 9px;
+  padding: 8px 0 1px;
+}
+.fa-maple-template {
+  flex: 1 1 110px;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  text-align: center;
+  min-height: 86px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: var(--fm-r);
+  background: transparent;
+  color: var(--fm-ink);
+}
+.fa-maple-template[aria-pressed='true'] {
+  background: var(--fm-fill);
+}
+.fa-maple-template:active {
+  background: var(--fm-fill-deep);
+}
+.fa-maple-template .fa-maple-icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #245bdb;
+  background: color-mix(in srgb, #3370ff 12%, #fff);
+}
+.fa-maple-template .fa-maple-icon.birthday {
+  color: #8f5100;
+  background: color-mix(in srgb, #ff9500 12%, #fff);
+}
+.fa-maple-template strong {
+  font-size: calc(14px * var(--s, 1));
+  font-weight: 630;
+  line-height: 1.35;
+}
+.fa-maple-template small {
+  color: var(--fm-muted);
+  font-size: calc(12px * var(--s, 1));
+  line-height: 1.35;
+}
+.fa-maple-sheet :is(.fpb-cal-toolbar, .fa-dt-nav) {
+  min-height: 46px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: var(--fm-fill);
+  margin-bottom: 10px;
+}
+.fa-maple-sheet :is(.fpb-cal-toolbar, .fa-dt-nav) button {
+  color: var(--fm-accent);
+  min-width: 44px;
+}
+.fa-maple-sheet :is(.fpb-cal-grid, .fa-dt-grid) {
+  padding: 2px 0;
+  background: transparent;
+  justify-items: center;
+}
+.fa-maple-sheet .fa-dt-week {
+  background: transparent;
+}
+.fa-maple-sheet :is(.fpb-cal-grid, .fa-dt-grid) button {
+  display: grid;
+  place-items: center;
+  width: min(100%, 44px);
+  min-height: 44px;
+  border: 0;
+  border-radius: 50%;
+  font-weight: 540;
+  background: transparent;
+}
+.fa-maple-sheet :is(.fpb-cal-grid, .fa-dt-grid) button[aria-current='date'] {
+  color: var(--fm-accent);
+  background: var(--fm-soft);
+}
+.fa-maple-sheet :is(.fpb-cal-grid, .fa-dt-grid) button[aria-pressed='true'] {
+  color: var(--fm-accent);
+  background: var(--fm-soft);
+  box-shadow: inset 0 0 0 1px #3370ff;
+}
+.fa-maple-sheet .fpb-today {
+  color: var(--fm-accent);
+  padding: 0 12px;
+}
+.fa-maple-sheet .fa-dt-time .fa-stepper {
+  border-radius: 999px;
+  background: var(--fm-fill);
+  border: 0;
+}
+.fa-maple-sheet .fa-dt-submit .r-btn.primary:not(:disabled) {
+  color: white;
+  background: var(--ap-l1);
+}
+.fa-maple-sheet .fa-dt-submit .r-btn.ghost:not(:disabled) {
+  color: var(--fm-accent);
+  background: var(--fm-fill);
+}
+.fa-maple-draft .fa-maple-hero {
+  padding-top: 4px;
+}
+.fa-maple-draft .fa-maple-title {
+  display: block;
+  width: 100%;
+}
+.fa-maple-draft .fa-maple-title input {
+  width: 100%;
+  min-height: 49px;
+  padding: 4px 12px;
+  background: transparent;
+  border: 0;
+  border-radius: 13px;
+  color: var(--fm-ink);
+  font: inherit;
+  text-align: center;
+  font-size: calc(21px * var(--s, 1));
+  font-weight: 650;
+}
+.fa-maple-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.fa-maple-draft .fa-intro {
+  margin: 0 0 9px;
+}
+.fa-maple-draft .fa-form-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.fa-maple-draft .fa-form-pair > .fa-field {
+  display: grid;
+  grid-template-columns: minmax(61px, 0.72fr) minmax(122px, 1.35fr);
+  gap: 3px;
+  align-items: center;
+  padding: 2px 9px 2px 13px;
+  background: var(--fm-fill);
+  border-radius: 999px;
+}
+.fa-maple-draft .fa-form-pair > .fa-field > .fa-field-label {
+  color: var(--fm-ink);
+  font-size: calc(14px * var(--s, 1));
+  font-weight: 600;
+}
+.fa-maple-draft .fa-form-pair .fa-field-trigger {
+  border: 0;
+  background: transparent;
+  color: var(--fm-muted);
+  padding: 0 1px;
+  gap: 5px;
+  font-size: calc(13px * var(--s, 1));
+  display: flex;
+}
+.fa-maple-draft .fa-form-pair .fa-field-trigger span {
+  flex: 1;
+  text-align: end;
+}
+.fa-maple-draft .fa-form-pair :is(.fa-field-trigger, .fa-stepper) svg {
+  color: var(--fm-accent);
+}
+.fa-maple-draft .fa-form-pair .fa-stepper {
+  margin-inline-start: auto;
+  border: 0;
+  min-width: 110px;
+  border-radius: 999px;
+}
+.fa-maple-draft .fa-form-pair .fa-stepper input {
+  min-height: 44px;
+}
+.fa-maple-draft .fa-form-pair .fa-stepper button {
+  min-width: 44px;
+}
+.fa-maple-draft .fa-maple-fold {
+  margin: 9px 0 0;
+  padding: 0;
+  border: 0;
+}
+.fa-maple-fold > summary {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 18px minmax(0, 1fr) auto 13px;
+  gap: 9px;
+  min-height: 49px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fm-fill);
+  color: var(--fm-ink);
+  font-size: calc(14px * var(--s, 1));
+  font-weight: 620;
+  line-height: 1.3;
+  list-style: none;
+  cursor: pointer;
+}
+.fa-maple-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.fa-maple-fold > summary :first-child {
+  color: var(--fm-accent);
+}
+.fa-maple-fold > summary > small {
+  color: var(--fm-muted);
+  font-weight: 450;
+  font-size: calc(13px * var(--s, 1));
+}
+.fa-maple-fold > summary > svg:last-child {
+  color: var(--fm-muted);
+  transition: transform 150ms var(--ease-out);
+}
+.fa-maple-fold[open] > summary > svg:last-child {
+  transform: rotate(90deg);
+}
+.fa-maple-fold[open] > .fa-form {
+  padding: 12px 5px 3px;
+  margin-bottom: 8px;
+}
+.fa-maple-draft .fa-form :is(textarea, input:not([type='checkbox']):not([type='radio']), select) {
+  background: var(--fm-fill);
+  border: 0;
+}
+.fa-maple-draft .fa-form textarea {
+  resize: vertical;
+}
+.fa-maple-draft .fa-form .r-btn.ghost:not(:disabled) {
+  color: var(--fm-accent);
+  background: var(--fm-soft);
+}
+.fa-maple-draft .fa-message {
+  margin-block-start: 13px;
+}
+.fa-maple-archive .fa-week-nav {
+  padding-inline: 3px;
+  border-radius: 999px;
+  background: var(--fm-fill);
+}
+.fa-maple-archive .fa-week-nav button {
+  color: var(--fm-accent);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+.fa-maple-archive .fa-week-nav h2 {
+  font-size: calc(16px * var(--s, 1));
+}
+.fa-maple-archive .fa-week-dates {
+  padding: 4px 0;
+  gap: 1px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.fa-maple-archive .fa-week-dates button {
+  min-height: 60px;
+  border-radius: 999px;
+  background: var(--fm-fill);
+}
+.fa-maple-archive .fa-week-dates button[aria-current='date'] {
+  box-shadow: inset 0 0 0 1px #3370ff;
+}
+.fa-maple-archive .fa-week-dates button[aria-pressed='true'] {
+  background: var(--fm-soft);
+  color: var(--fm-accent);
+  box-shadow: inset 0 0 0 1px #3370ff;
+}
+.fa-maple-archive .fa-week-dates button[aria-pressed='true'] small {
+  color: var(--fm-accent);
+}
+.fa-maple-page .fa-list {
+  display: grid;
+  gap: 7px;
+  border: 0;
+  background: transparent;
+}
+.fa-maple-page .fa-list .fa-row {
+  min-height: 59px;
+  border: 0;
+  border-radius: var(--fm-r);
+  background: var(--fm-fill);
+}
+.fa-maple-page .fa-list .fa-row::before {
+  display: none;
+}
+.fa-maple-page .fa-list .fa-icon,
+.fa-maple-page .fa-empty .fa-icon {
+  color: var(--fm-accent);
+  background: var(--fm-soft);
+  border-radius: 50%;
+}
+.fa-maple-page .fa-empty {
+  background: var(--fm-fill);
+  border-radius: var(--fm-r);
+}
+.fa-maple-page .fa-text-link,
+.fa-maple-page .fa-plain {
+  color: var(--fm-accent);
+}
+.fa-maple-samples .fa-maple-medallion {
+  color: #6e45d8;
+  background: color-mix(in srgb, #6e45d8 12%, #fff);
+  box-shadow: none;
+}
+.fa-maple-samples .fa-row:nth-child(2) .fa-icon {
+  color: #8f5100;
+  background: color-mix(in srgb, #ff9500 12%, #fff);
+}
+.fa-maple-samples .fa-row:nth-child(3) .fa-icon {
+  color: var(--label2);
+  background: var(--ap-group);
+}
+.fa-maple-samples .fpb-preview-entry {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 14px;
+}
+.fa-maple-samples .fpb-preview-entry > a {
+  border-radius: 999px;
+  padding-inline: 16px;
+  min-height: 46px;
+  background: var(--fm-soft);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fa-maple-fold > summary > svg:last-child {
+    transition: none;
+  }
+}
+
+.fa-maple-sheet .fa-paper-actions .fa-manual {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  min-width: 44px;
+  margin-inline-start: auto;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--fm-accent);
+  font: inherit;
+  font-size: calc(13px * var(--s, 1));
+}
+.fa-maple-sheet .fa-paper-actions .fa-manual:active {
+  background: var(--fm-fill-deep);
+}
+.fa-page.fa-maple-page .fa-home-tail .fa-plain {
+  color: var(--fm-muted);
+}

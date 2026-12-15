@@ -1,14 +1,29 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
-import { BASE, dateText, deletePlan, getPlan, today } from '../api';
+import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { BASE, dateText, deletePlan, getPlan, isFamilyPlanDemo, saveDemoTasks, today } from '../api';
+import { IosCheck } from '../FamilyControls';
+import { draftTasks, type PlanTask } from '../tasks';
 
 export default function Detail() {
   const { id = '' } = useParams();
   const [plan, reload, error] = useLoad(() => getPlan(id), [id]);
   const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState<PlanTask[] | undefined>();
   const navigate = useNavigate();
   const toast = useToast();
+  const past = plan ? plan.plan_on < today() : false;
+  const tasks = plan?.tasks ?? [];
+  const done = tasks.filter((task) => task.done).length;
+  const saveTasks = (next: PlanTask[]) => {
+    try {
+      saveDemoTasks(id, next);
+      setPreview(undefined);
+      reload();
+    } catch (failure) {
+      toast(failure instanceof Error ? failure.message : '保存待办失败，请重试', 'err');
+    }
+  };
 
   const remove = async () => {
     if (!plan || !window.confirm(`删除计划「${plan.title}」？`)) return;
@@ -32,24 +47,77 @@ export default function Detail() {
         ) : !plan ? (
           <DetailSkeleton />
         ) : (
-          <>
-            <article className="r-card fp-detail-card">
-              <div className="fp-detail-head">
-                <Emoji e="📅" size={23} tile={44} color="#5856d6" />
-                <span className="fp-detail-date">
-                  <b>{dateText(plan.plan_on)}</b>
-                  <Pill tone={plan.plan_on < today() ? 'gray' : 'blue'}>
-                    {plan.plan_on < today() ? '已过日期' : '待安排'}
-                  </Pill>
-                </span>
-              </div>
-              <h1>{plan.title}</h1>
-              <p>{plan.content}</p>
-            </article>
-            <p className="fp-note">
-              最后更新 {new Date(plan.updated_at).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })}
-            </p>
-          </>
+          <article className="r-card fp-detail-card" aria-labelledby="fp-plan-title">
+            <div className="fp-detail-head">
+              <h2 id="fp-plan-title">{plan.title}</h2>
+              <span className="fp-detail-state" data-past={past}>
+                {tasks.length > 0 && done === tasks.length ? '已完成' : past ? '已过日期' : '待安排'}
+              </span>
+            </div>
+            <div className="fp-detail-date">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="3" y="5" width="18" height="16" rx="3" />
+                <path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2" />
+              </svg>
+              <time dateTime={plan.plan_on}>{dateText(plan.plan_on)}</time>
+            </div>
+            <p className="fp-detail-content">{plan.content}</p>
+            {isFamilyPlanDemo() && (
+              <section aria-label="本机待办清单">
+                <h3>待办 {tasks.length > 0 ? `${done}/${tasks.length}` : ''}</h3>
+                <p className="fp-detail-meta">仅本机演示。按换行和分号拆分，可确认后逐条勾选。</p>
+                {preview ? (
+                  <>
+                    <ol>
+                      {preview.map((task) => (
+                        <li key={task.title}>{task.title}</li>
+                      ))}
+                    </ol>
+                    <Button kind="ghost" onClick={() => setPreview(undefined)}>
+                      取消
+                    </Button>
+                    <Button disabled={!preview.length} onClick={() => saveTasks(preview)}>
+                      确认待办
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    {tasks.map((task) => (
+                      <IosCheck
+                        key={task.title}
+                        checked={task.done}
+                        tone="blue"
+                        onChange={(checked) =>
+                          saveTasks(tasks.map((row) => (row.title === task.title ? { ...row, done: checked } : row)))
+                        }
+                      >
+                        {task.title}
+                      </IosCheck>
+                    ))}
+                    <Button kind="ghost" onClick={() => setPreview(draftTasks(plan.content, tasks))}>
+                      {tasks.length > 0 ? '按内容更新待办' : '从内容拆分待办'}
+                    </Button>
+                  </>
+                )}
+              </section>
+            )}
+            <footer className="fp-detail-meta">
+              最后更新{' '}
+              <time dateTime={plan.updated_at}>
+                {new Date(plan.updated_at).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })}
+              </time>
+            </footer>
+          </article>
         )}
       </div>
       {plan && !error && (

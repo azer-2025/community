@@ -149,38 +149,91 @@
 textarea.fp-input {
   resize: vertical;
 }
+/* 详情单独调整：白色卡片、实色文字与低饱和辅助信息。 */
 .fp-detail-card {
   margin: var(--sp-3) var(--sp-4) 0;
+  padding: clamp(14px, 4.5vw, 20px);
+  border: 1px solid var(--sep);
+  border-radius: 22px;
+  background: var(--card);
+  box-shadow: 0 3px 16px rgb(28 42 54 / 6%);
+  color: var(--label);
 }
 .fp-detail-head {
   display: flex;
-  align-items: center;
-  gap: var(--sp-3);
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+.fp-detail-head h2 {
+  flex: 1 1 150px;
+  min-width: 0;
+  margin: 0;
+  font-size: calc(23px * var(--s, 1));
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.fp-detail-state {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eaf3ff;
+  color: #095cbf;
+  font-size: calc(12px * var(--s, 1));
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.fp-detail-state[data-past='true'] {
+  color: var(--label2);
+  background: var(--fill);
 }
 .fp-detail-date {
-  display: grid;
-  gap: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--label2);
+  font-size: calc(14px * var(--s, 1));
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
 }
-.fp-detail-date b {
-  color: var(--brand);
-  font-size: var(--fs-sub);
-  font-weight: 550;
+.fp-detail-date svg {
+  flex: none;
+  color: #1168d8;
 }
-.fp-detail-card h1 {
-  margin: var(--sp-2) 0 var(--sp-4);
-  font-size: 26px;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-.fp-detail-card p {
-  margin: 0;
+.fp-detail-card .fp-detail-content {
+  margin: 13px 0 0;
+  color: var(--label);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: var(--fs-body);
-  line-height: 1.75;
+  font-size: calc(16px * var(--s, 1));
+  line-height: 1.55;
 }
-.fp-note {
-  margin: var(--sp-3) var(--sp-5);
-  color: var(--label3);
+.fp-detail-meta {
+  margin-top: 14px;
+  padding-top: 9px;
+  border-top: 1px solid var(--sep);
+  color: var(--label2);
+  font-size: calc(12px * var(--s, 1));
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.fp-detail-meta time {
+  display: inline-block;
+}
+
+.fp-demo-note {
+  margin: 4px var(--sp-4) 0;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--label2);
   font-size: var(--fs-small);
 }

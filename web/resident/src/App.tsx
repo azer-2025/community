@@ -1,15 +1,17 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { onUnauthorized, useResidentToken } from './api/client';
+import { onUnauthorized, useKidsToken, useResidentToken } from './api/client';
 import { ToastHost } from './components';
 import DemoSkeleton from './demo/Skeleton';
 import { SERVICES } from './services';
 import { LOGIN_PATH } from './services/bind/flow';
 import CommunityPing from './services/community/CommunityPing';
+import { isLocalFamilyBrowser } from './services/family-plan/local-browser';
 import { DrawerProvider } from './shell/drawer/Drawer';
 import ServiceHost from './shell/ServiceHost';
 import { NotForKids, SessionProvider, useSession } from './shell/session';
 
+const FamilyWeekPreview = lazy(() => import('./services/family-plan/FamilyWeekPreview'));
 // 组件样例页只在本地开发时有（npm run dev 后打开 /r/ui），不打进正式包
 const UiKit = import.meta.env.DEV ? lazy(() => import('./shell/UiKit')) : null;
 // 居民端首页（src/demo/，地址 /r/demo/）。骨架（demo/Skeleton.tsx）很小，直接打进主包，首页代码下载期间就能显示
@@ -112,6 +114,16 @@ function AppRoutes() {
  * 各服务由 services.ts 自动生成 /s/<目录名>/，新加服务不改本文件，入口加在 demo/ui.tsx 的 SERVICE_GROUPS。
  */
 export default function App() {
+  const { pathname } = useLocation();
+  const kidsToken = useKidsToken();
+  // Only the synthetic, read-only board can run outside the authenticated shell.
+  if (!kidsToken && isLocalFamilyBrowser() && /^\/s\/family-plan\/preview\/?$/.test(pathname)) {
+    return (
+      <Suspense fallback={<DemoSkeleton />}>
+        <FamilyWeekPreview />
+      </Suspense>
+    );
+  }
   return (
     <SessionProvider>
       <ToastHost>
