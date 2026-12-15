@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, DateField, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
-import { BASE, createPlan, type FamilyPlan, getPlan, requestKey, today, updatePlan } from '../api';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { BASE, createPlan, type FamilyPlan, getPlan, isFamilyPlanDemo, requestKey, today, updatePlan } from '../api';
 
 export default function Form() {
   const { id } = useParams();
@@ -64,12 +64,21 @@ function PlanForm({ source }: { source: FamilyPlan | null }) {
           <Emoji e="📝" size={23} tile={44} color="#5856d6" />
           <span>
             <b>{source ? '调整这次安排' : '记下要一起做的事'}</b>
-            <small>写清日期和内容，同住的家人可以一起查看。</small>
+            <small>{isFamilyPlanDemo() ? '写清日期和内容。' : '写清日期和内容，同住的家人可以一起查看。'}</small>
           </span>
         </div>
         <div className="r-card fp-form">
-          <span className="fp-label">计划日期</span>
-          <DateField ariaLabel="计划日期" value={planOn} onChange={setPlanOn} />
+          <label htmlFor="fp-date">计划日期</label>
+          <input
+            id="fp-date"
+            className="fp-input"
+            type="date"
+            min="1900-01-01"
+            max="2100-12-31"
+            required
+            value={planOn}
+            onChange={(event) => setPlanOn(event.target.value)}
+          />
           <label htmlFor="fp-title">标题</label>
           <input
             id="fp-title"
@@ -89,7 +98,9 @@ function PlanForm({ source }: { source: FamilyPlan | null }) {
             placeholder="写下要一起做的事、时间和要注意的安排"
             onChange={(event) => setContent(event.target.value)}
           />
-          <small className="fp-form-note">同一房屋、同一住户组的家人可以共同查看和维护。</small>
+          <small className="fp-form-note">
+            {isFamilyPlanDemo() ? '本机演示：保存后不会同步给家人。' : '同一房屋、同一住户组的家人可以共同查看和维护。'}
+          </small>
         </div>
       </form>
       <div className="fp-actions">

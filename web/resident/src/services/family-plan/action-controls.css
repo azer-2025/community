@@ -1,0 +1,223 @@
+/* 时间、人数和成员选择沿用智能菜谱的局部蓝色、浅填充和 iOS 弹层。 */
+.fa-field,
+.fa-field-trigger {
+  min-width: 0;
+  width: 100%;
+}
+.fa-field {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+}
+.fa-field-label,
+.fa-members legend {
+  color: var(--label2);
+  font-size: calc(var(--fs-sub) * var(--s, 1));
+}
+.fa-field-trigger,
+.fa-stepper,
+.fa-dt-nav button,
+.fa-members label > span {
+  border: 1px solid var(--sep);
+  border-radius: 13px;
+  background: var(--fa-fill);
+  color: var(--label);
+  font: inherit;
+}
+.fa-field-trigger {
+  display: grid;
+  grid-template-columns: 17px minmax(0, 1fr) 15px;
+  gap: 7px;
+  align-items: center;
+  padding: 7px 10px;
+  text-align: left;
+  min-height: 44px;
+  color: var(--fa-blue);
+  font-size: calc(var(--fs-sub) * var(--s, 1));
+}
+.fa-field-trigger span {
+  color: var(--label);
+  overflow-wrap: anywhere;
+}
+.fa-field-trigger:active {
+  background: var(--fa-tint);
+}
+.fa-stepper {
+  display: grid;
+  grid-template-columns: minmax(32px, 0.9fr) minmax(27px, 1fr) minmax(32px, 0.9fr);
+  align-items: stretch;
+  min-height: 44px;
+  min-width: 0;
+}
+.fa-stepper :is(button, input) {
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  margin: 0;
+  text-align: center;
+  padding: 0;
+}
+.fa-stepper button {
+  display: grid;
+  place-items: center;
+  color: var(--fa-blue);
+  min-height: 44px;
+  border-radius: 12px;
+}
+.fa-stepper button:active:not(:disabled) {
+  background: var(--fa-tint);
+}
+.fa-stepper button:disabled,
+.fa-dt-editor button:disabled {
+  opacity: 0.38;
+}
+.fa-stepper input,
+.fa-form .fa-stepper input:not([type='checkbox']):not([type='radio']) {
+  min-width: 0;
+  width: 100%;
+  height: 44px;
+  padding: 0 clamp(2px, 0.4vw, 7px);
+  background: transparent;
+  color: var(--label);
+  border: 0;
+  border-radius: 10px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.fa-members {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+.fa-members legend {
+  padding: 0 0 5px;
+}
+.fa-members > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.fa-members label {
+  display: inline-flex;
+  position: relative;
+  max-width: 100%;
+}
+.fa-members label input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  min-width: 0;
+  height: 1px;
+}
+.fa-members label > span {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 3px 10px;
+  overflow-wrap: anywhere;
+}
+.fa-members label:has(input:checked) > span {
+  color: var(--fa-blue);
+  background: var(--fa-tint);
+  border-color: #aac8f1;
+  font-weight: 650;
+}
+.fa-members label:has(input:focus-visible) > span {
+  outline: 2px solid var(--fa-blue);
+  outline-offset: 2px;
+}
+.fa-dt-editor {
+  font-variant-numeric: tabular-nums;
+}
+.fa-dt-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 5px;
+}
+.fa-dt-nav button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--fa-blue);
+}
+.fa-dt-week,
+.fa-dt-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+.fa-dt-week {
+  text-align: center;
+  color: var(--label2);
+  font-size: 0.82em;
+  padding: 5px 0;
+}
+.fa-dt-grid button {
+  appearance: none;
+  border: 0;
+  height: 38px;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--label);
+  font: inherit;
+  text-align: center;
+  padding: 0;
+}
+.fa-dt-grid button[data-other='true'] {
+  color: #747482;
+}
+.fa-dt-grid button[aria-current='date'] {
+  font-weight: 650;
+  box-shadow: inset 0 0 0 1px #72aafa;
+}
+.fa-dt-grid button[aria-pressed='true'] {
+  background: var(--fa-blue);
+  color: #fff;
+  font-weight: 650;
+}
+.fa-dt-grid button:active:not(:disabled):not([aria-pressed='true']) {
+  background: var(--fa-tint);
+}
+.fa-dt-time-label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 10px 5px;
+}
+.fa-dt-time-label svg {
+  color: var(--fa-blue);
+}
+.fa-dt-time-label span {
+  color: var(--label2);
+  font-size: calc(var(--fs-small) * var(--s, 1));
+}
+.fa-dt-time {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 5px;
+}
+.fa-dt-time > span {
+  color: var(--label2);
+  font-weight: 650;
+}
+.fa-dt-submit {
+  margin: 10px 0 0;
+}
+@media (max-width: 380px) {
+  .fa-dt-grid button {
+    height: 36px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fa-dt-editor button,
+  .fa-field-trigger {
+    transition-duration: 1ms;
+  }
+}
