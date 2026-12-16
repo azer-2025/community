@@ -1,6 +1,7 @@
 import { useParams } from 'react-router-dom';
-import { Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { Emoji, ErrorState, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { dayText, getFollowup } from '../api';
+import { NavBar } from '../ChronicNavBar';
 
 export default function FollowupDetail() {
   const id = Number(useParams().id);

@@ -1,7 +1,8 @@
 import { Unlink } from 'lucide-react';
 import { useState } from 'react';
-import { Button, Emoji, Empty, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, Empty, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { bindDevice, getDevices, getRules, timeText, unbindDevice } from '../api';
+import { NavBar } from '../ChronicNavBar';
 import { usePatient } from '../patient';
 
 export default function Devices() {

@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router-dom';
+import './chronic-controls.css';
 import './chronic.css';
 import Add from './pages/Add';
 import Devices from './pages/Devices';

@@ -1,6 +1,6 @@
-import { Camera, ChevronRight, PencilLine } from 'lucide-react';
+import { Camera, Check, ChevronRight, HeartPulse, PencilLine } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { Emoji, ErrorState, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import {
   BASE,
   dayText,
@@ -10,10 +10,12 @@ import {
   KIND_UNITS,
   KINDS,
   type Kind,
+  type Reading,
   shortValue,
   TONE,
   timeText,
 } from '../api';
+import { NavBar } from '../ChronicNavBar';
 import { usePatient } from '../patient';
 import { Who } from './Who';
 
@@ -28,14 +30,57 @@ const KIND_LOOK: Record<Kind, [string, string]> = {
 /** 指标格子左上角的浅色方块图标 */
 function KindIcon({ k }: { k: Kind }) {
   const [e, color] = KIND_LOOK[k];
-  return <Emoji e={e} size={15} tile={28} color={color} />;
+  return <Emoji e={e} size={16} tile={28} color={color} />;
+}
+
+function Reminders({ alerts, amp }: { alerts: Reading[]; amp: string }) {
+  return (
+    <>
+      {alerts.length > 0 && <h3 className="r-sec-title">最近 7 天的提醒</h3>}
+      {alerts.length === 0 ? (
+        <div className="r-card cr-ok">
+          <span className="cr-check" aria-hidden>
+            <Check size={15} strokeWidth={3} />
+          </span>
+          最近 7 天的记录没有异常提醒
+        </div>
+      ) : (
+        <ul className="cr-alerts">
+          {alerts.map((a) => (
+            <li key={a.id} className={a.level}>
+              <Emoji
+                e={a.level === 'urgent' ? '🚨' : '⚠️'}
+                size={21}
+                tile={40}
+                color={a.level === 'urgent' ? 'var(--red)' : 'var(--orange)'}
+              />
+              <div>
+                <b>
+                  {a.kind_name} {a.text} · {a.level_name}
+                </b>
+                <small>{timeText(a.measured_at)}</small>
+                <p>{a.advice}</p>
+                {a.level !== 'urgent' && (
+                  <Link className="r-btn ghost" to={`${BASE}/add?kind=${a.kind}${amp}`}>
+                    同项复测
+                  </Link>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
 }
 
 export default function Home() {
   const { id, qs, amp } = usePatient();
   const [people] = useLoad(getPeople, []);
-  const [data, reload, error] = useLoad(() => getOverview(id), [id]);
-  const whose = data && !data.person.me ? `${data.person.name}` : '我';
+  const [overview, reload, error] = useLoad(() => getOverview(id), [id]);
+  // 切换家人时，旧读数不能显示在新名字下面，也不能带着新成员的参数跳转。
+  const data = (id === undefined ? overview?.person.me : overview?.person.id === id) ? overview : undefined;
+  const whose = data && !data.person.me ? `${data.person.name} · ` : '';
 
   return (
     <div className="r-page cr-page">
@@ -49,25 +94,21 @@ export default function Home() {
         ) : (
           <>
             <section className="cr-today">
-              <div>
+              {/* 接口只有记录次数，没有每日目标。圆形心电图是图标，不暗示达标进度。 */}
+              <span className="cr-emblem" aria-hidden>
+                <HeartPulse strokeWidth={1.65} />
+              </span>
+              <div className="cr-summary">
                 <small>
                   {whose}今天 · {dayText(data.today)}
                 </small>
-                <h2>{data.measured_today ? `已经记了 ${data.measured_today} 次` : '今天还没量'}</h2>
-                <p>早上起床后、晚上睡前各量一次血压，记下来医生看得更准。</p>
-              </div>
-              <div className="cr-today-btns">
-                <Link className="r-btn" to={`${BASE}/add?kind=bp${amp}`}>
-                  <PencilLine size={18} />
-                  记一笔
-                </Link>
-                <Link className="r-btn ghost" to={`${BASE}/scan${qs}`}>
-                  <Camera size={18} />
-                  拍血压计
-                </Link>
+                <h2>{data.measured_today ? `已经记了 ${data.measured_today} 次` : '今天还没记录'}</h2>
+                <p>早起和睡前各量一次血压，记录下来方便医生查看。</p>
               </div>
             </section>
 
+            {data.alerts.length > 0 && <Reminders alerts={data.alerts} amp={amp} />}
+            <h3 className="r-sec-title">最近测量</h3>
             <div className="cr-grid">
               {KINDS.map((k) => {
                 const r = data.latest[k];
@@ -76,16 +117,17 @@ export default function Home() {
                     <span className="cr-cell-head">
                       <KindIcon k={k} />
                       {KIND_NAMES[k]}
+                      <ChevronRight size={16} className="cr-row-go" aria-hidden />
                     </span>
                     {r ? (
                       <>
                         <b className={r.level === 'urgent' ? 'urgent' : ''}>
-                          {shortValue(r)}
+                          <span>{shortValue(r)}</span>
                           <small>{KIND_UNITS[k]}</small>
                         </b>
                         <span className="cr-cell-foot">
                           <Pill tone={TONE[r.level]}>{r.level_name || r.level_text}</Pill>
-                          <small>{timeText(r.measured_at)}</small>
+                          <time dateTime={r.measured_at}>{timeText(r.measured_at)}</time>
                         </span>
                       </>
                     ) : (
@@ -96,28 +138,7 @@ export default function Home() {
               })}
             </div>
 
-            <h3 className="r-sec-title">最近 7 天的提醒</h3>
-            {data.alerts.length === 0 ? (
-              <div className="r-card cr-ok">
-                <Emoji e="✅" size={21} />
-                最近 7 天没有异常，继续保持
-              </div>
-            ) : (
-              <ul className="cr-alerts">
-                {data.alerts.map((a) => (
-                  <li key={a.id} className={a.level}>
-                    <Emoji e={a.level === 'urgent' ? '🚨' : '⚠️'} size={19} />
-                    <div>
-                      <b>
-                        {a.kind_name} {a.text} · {a.level_name}
-                      </b>
-                      <small>{timeText(a.measured_at)}</small>
-                      <p>{a.advice}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
+            {!data.alerts.length && <Reminders alerts={data.alerts} amp={amp} />}
 
             <h3 className="r-sec-title">家庭医生</h3>
             <Link className="cr-row" to={`${BASE}/followups${qs}`}>
@@ -160,23 +181,35 @@ export default function Home() {
           </>
         )}
       </div>
+      {data && !error && (
+        <div className="cr-actions cr-dock">
+          <Link className="r-btn ghost" to={`${BASE}/add?kind=bp${amp}`}>
+            <PencilLine size={20} />
+            记一笔
+          </Link>
+          <Link className="r-btn primary" to={`${BASE}/scan${qs}`}>
+            <Camera size={20} />
+            拍血压计
+          </Link>
+        </div>
+      )}
     </div>
   );
 }
 
-/** 首页骨架：「今天」卡（日期、几次、两行说明、两个按钮）、四宫格（指标名照常，数值 + 状态/时间灰掉）、最近提醒两条（标题、时间、两行建议）、家庭医生三行、两段说明 */
+/** 与实页同尺寸的摘要和最近测量占位，不预设测量值和分级。 */
 function HomeSkeleton() {
   return (
     <Skeleton>
       <section className="cr-today">
-        <Sk w={104} h={13} />
-        <Sk w="46%" h={22} style={{ margin: '8px 0 0' }} />
-        <SkText widths={['94%', '40%']} size={14} gap={10} style={{ margin: '12px 0 20px' }} />
-        <div className="cr-today-btns">
-          <Sk w="100%" h={44} r={12} />
-          <Sk w="100%" h={44} r={12} />
+        <Sk className="cr-emblem" r="50%" />
+        <div className="cr-summary">
+          <Sk w={104} h={13} />
+          <Sk w="72%" h={24} />
+          <SkText widths={['100%', '76%']} size={14} gap={7} />
         </div>
       </section>
+      <h3 className="r-sec-title">最近测量</h3>
       <div className="cr-grid">
         {KINDS.map((k) => (
           <div key={k} className="cr-cell">
@@ -187,7 +220,7 @@ function HomeSkeleton() {
             <Sk w={k === 'bp' ? '72%' : '48%'} h={26} r={8} />
             <span className="cr-cell-foot">
               <Sk w={k === 'bp' || k === 'glucose' ? 84 : 44} h={22} />
-              <Sk w={100} h={13} style={{ margin: '3px 0' }} />
+              <Sk w="76%" h={13} style={{ margin: '3px 0' }} />
             </span>
           </div>
         ))}
