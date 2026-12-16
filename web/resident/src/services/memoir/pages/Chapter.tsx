@@ -1,21 +1,9 @@
-import { Camera, ChevronDown, Images, Mic, Pencil, Play, RotateCcw, Sparkles, Trash2, X } from 'lucide-react';
+import { Camera, ChevronDown, Images, Keyboard, Mic, Pencil, Play, RotateCcw, Sparkles, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '../../../api/client';
 import { uploadPhoto } from '../../../api/uploads';
-import {
-  Button,
-  ErrorState,
-  NavBar,
-  Sk,
-  Skeleton,
-  SkText,
-  Spinner,
-  shrinkPhoto,
-  useLoad,
-  useToast,
-} from '../../../components';
+import { Button, ErrorState, Sk, Skeleton, SkText, Spinner, shrinkPhoto, useLoad, useToast } from '../../../components';
 import {
   type AlbumPhoto,
   addNote,
@@ -39,7 +27,10 @@ import {
   sendVoice,
   writeChapter,
 } from '../api';
+import { IosSegmented, IosSheet, IosSwitch } from '../MemoirControls';
+import { NavBar } from '../MemoirNavBar';
 import { Recorder } from './Recorder';
+import { bookChanged } from './sync';
 
 const PHOTOS_MAX = 6;
 const WRITE_MIN = 20;
@@ -49,50 +40,44 @@ export default function Chapter() {
   const { id = '' } = useParams();
   const [loaded, reload, error] = useLoad(() => getChapter(id), [id]);
   const [data, setData] = useState<ChapterT>();
-  const c = data?.id === Number(id) ? data : loaded;
+  const c = data?.id === Number(id) ? data : loaded?.id === Number(id) ? loaded : undefined;
   return (
     <div className="r-page mm-page">
-      <NavBar title={c?.title ?? '章节'} />
+      <NavBar title="编辑章节" compact />
       <div className="r-scroll mm-scroll">
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !c ? (
           <ChapterSkeleton />
         ) : (
-          <Body key={c.id} c={c} onChange={setData} />
+          <Body
+            key={c.id}
+            c={c}
+            onChange={(next) => {
+              setData(next);
+              bookChanged(next.book_id);
+            }}
+          />
         )}
       </div>
     </div>
   );
 }
 
-/** 一章还没回来：书名 + 章名，「① 讲一讲」卡，「② 整理成文」卡 */
 function ChapterSkeleton() {
   return (
     <Skeleton>
       <div className="mm-chapter-head">
-        <Sk w={110} h={13} r={5} style={{ margin: '3px 0 10px' }} />
-        <Sk w={96} h={26} r={7} style={{ margin: '4px 0' }} />
+        <Sk w="48%" h={14} />
+        <Sk w="58%" h={26} style={{ marginTop: 10 }} />
       </div>
-      <section className="mm-card">
-        <h2 className="mm-card-title">① 讲一讲</h2>
-        <div className="mm-rec">
-          <Sk w={84} h={84} r="50%" />
-          <Sk w={130} h={17} r={6} style={{ marginTop: 10 }} />
-          <Sk w={200} h={13} r={5} style={{ marginTop: 4 }} />
-        </div>
-        <Sk w={170} h={15} r={5} style={{ margin: '18px auto 4px' }} />
-        <div className="mm-raw">
-          <Sk w={120} h={15} r={5} style={{ margin: '9px 0' }} />
-        </div>
-      </section>
-      <section className="mm-card">
-        <h2 className="mm-card-title">② 整理成文</h2>
-        <Sk w="100%" h={50} r={12} />
-        <div className="mm-sk-text">
-          <SkText widths={['88%', '92%', '20%', '0', '90%', '86%', '94%']} size={16} gap={13} />
-        </div>
-      </section>
+      <Sk w="100%" h={44} r={14} />
+      <div className="mm-rec">
+        <Sk w={80} h={80} r="50%" />
+        <Sk w={130} h={18} r={6} style={{ marginTop: 10 }} />
+        <Sk w="75%" h={14} r={5} />
+      </div>
+      <SkText widths={['88%', '92%', '32%']} size={16} gap={13} />
     </Skeleton>
   );
 }
@@ -113,6 +98,11 @@ function Body({ c, onChange }: { c: ChapterT; onChange: (c: ChapterT) => void })
   const toast = useToast();
   const nav = useNavigate();
   const [busy, setBusy] = useState('');
+  const [recording, setRecording] = useState(false);
+  const [panel, setPanel] = useState<'voice' | 'text' | 'photos'>(c.text ? 'text' : 'voice');
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const locked = Boolean(busy) || recording || photoBusy;
+  const [manual, setManual] = useState(false);
   const [note, setNote] = useState('');
   const [typing, setTyping] = useState(false);
   const [showRaw, setShowRaw] = useState(false);
@@ -124,6 +114,7 @@ function Body({ c, onChange }: { c: ChapterT; onChange: (c: ChapterT) => void })
   const dirty = text !== c.text;
 
   const run = async (key: string, job: () => Promise<ChapterT>, ok?: string) => {
+    if (locked) return null;
     setBusy(key);
     try {
       const next = await job();
@@ -154,13 +145,25 @@ function Body({ c, onChange }: { c: ChapterT; onChange: (c: ChapterT) => void })
   const doWrite = async () => {
     setConfirmRewrite(false);
     const next = await run('write', () => writeChapter(c.id), '整理好了，看看哪里要改');
-    if (next) setText(next.text);
+    if (next) {
+      setText(next.text);
+      setManual(false);
+      setPanel('text');
+    }
   };
 
+  const saveText = async () => {
+    const next = await run('text', () => editChapter(c.id, { text }), '保存好了');
+    if (next) {
+      setManual(false);
+      setText(next.text);
+    }
+  };
   const remove = async () => {
     setBusy('delete');
     try {
       await deleteChapter(c.id);
+      bookChanged(c.book_id);
       nav(`${BASE}/book/${c.book_id}`, { replace: true });
     } catch (e) {
       toast(errText(e), 'err');
@@ -168,182 +171,292 @@ function Body({ c, onChange }: { c: ChapterT; onChange: (c: ChapterT) => void })
     }
   };
 
+  const canWrite = Array.from(c.raw.trim()).length >= WRITE_MIN;
+  const draftOpen = rawDraft !== null || Boolean(note.trim());
+  const writeAction = confirmRewrite ? (
+    <div className="mm-confirm-box" role="alert">
+      <p>重新整理会覆盖当前正文，确定继续吗？</p>
+      <div className="mm-row">
+        <Button kind="ghost" onClick={() => setConfirmRewrite(false)}>
+          保留正文
+        </Button>
+        <Button loading={busy === 'write'} disabled={locked || dirty || draftOpen} onClick={() => void doWrite()}>
+          确认重新整理
+        </Button>
+      </div>
+    </div>
+  ) : (
+    <Button
+      block
+      kind={c.text ? 'ghost' : 'primary'}
+      loading={busy === 'write'}
+      disabled={!canWrite || locked || dirty || draftOpen}
+      onClick={() => {
+        if (c.text) setConfirmRewrite(true);
+        else void doWrite();
+      }}
+    >
+      <Sparkles size={17} />
+      {busy === 'write' ? '正在整理…' : c.text ? '按口述重新整理' : 'AI 整理成文'}
+    </Button>
+  );
+
   return (
     <>
       <div className="mm-chapter-head">
-        {title === null ? (
-          <>
-            <small>《{c.book_title}》</small>
-            <h1>
-              {c.title}
-              <button type="button" aria-label="改章节名" onClick={() => setTitle(c.title)}>
-                <Pencil size={15} />
-              </button>
-            </h1>
-          </>
-        ) : (
-          <div className="mm-inline">
-            <input value={title} maxLength={20} onChange={(e) => setTitle(e.target.value)} />
-            <Button kind="ghost" onClick={() => setTitle(null)}>
-              取消
-            </Button>
-            <Button
-              loading={busy === 'title'}
-              disabled={!title.trim()}
-              onClick={async () =>
-                (await run('title', () => editChapter(c.id, { title: title.trim() }))) && setTitle(null)
-              }
-            >
-              保存
-            </Button>
-          </div>
-        )}
-      </div>
-
-      <section className="mm-card">
-        <h2 className="mm-card-title">① 讲一讲</h2>
-        <Recorder busy={busy === 'voice'} onDone={onVoice} />
-        {typing ? (
-          <div className="mm-note">
-            <textarea
-              rows={4}
-              value={note}
-              maxLength={2000}
-              placeholder="家人帮着打字也行，想到什么写什么"
-              onChange={(e) => setNote(e.target.value)}
-            />
-            <div className="mm-row">
-              <Button kind="ghost" onClick={() => setTyping(false)}>
-                收起
-              </Button>
-              <Button
-                loading={busy === 'note'}
-                disabled={!note.trim()}
-                onClick={async () => (await run('note', () => addNote(c.id, note.trim()), '记下了')) && setNote('')}
-              >
-                记下这段
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <button type="button" className="mm-link" onClick={() => setTyping(true)}>
-            不方便说话？打字记一段
-          </button>
-        )}
-        {c.raw && (
-          <div className="mm-raw">
-            <button type="button" className="mm-raw-toggle" onClick={() => setShowRaw((s) => !s)}>
-              口述记录 · {c.raw.length} 字
-              <ChevronDown size={16} className={showRaw ? 'up' : ''} />
-            </button>
-            {showRaw &&
-              (rawDraft === null ? (
-                <>
-                  <p>{c.raw}</p>
-                  <button type="button" className="mm-link" onClick={() => setRawDraft(c.raw)}>
-                    有认错的字？改一改
-                  </button>
-                </>
-              ) : (
-                <div className="mm-note">
-                  <textarea rows={8} value={rawDraft} onChange={(e) => setRawDraft(e.target.value)} />
-                  <div className="mm-row">
-                    <Button kind="ghost" onClick={() => setRawDraft(null)}>
-                      取消
-                    </Button>
-                    <Button
-                      loading={busy === 'raw'}
-                      onClick={async () =>
-                        (await run('raw', () => editChapter(c.id, { raw: rawDraft }), '改好了')) && setRawDraft(null)
-                      }
-                    >
-                      保存
-                    </Button>
-                  </div>
-                </div>
-              ))}
-          </div>
-        )}
-      </section>
-
-      <section className="mm-card">
-        <h2 className="mm-card-title">② 整理成文</h2>
-        {confirmRewrite ? (
-          <div className="mm-confirm-box" role="alert">
-            <p>重新整理会用最新口述覆盖现在的正文，确定继续吗？</p>
-            <div className="mm-row">
-              <Button kind="ghost" onClick={() => setConfirmRewrite(false)}>
-                先保留正文
-              </Button>
-              <Button loading={busy === 'write'} onClick={() => void doWrite()}>
-                确认重新整理
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <Button
-            kind={c.text ? 'ghost' : 'primary'}
-            block
-            loading={busy === 'write'}
-            disabled={c.raw.length < WRITE_MIN}
-            onClick={() => {
-              if (c.text) setConfirmRewrite(true);
-              else void doWrite();
-            }}
+        <small>《{c.book_title}》</small>
+        <h2>
+          {c.title}
+          <button
+            className="mm-icon"
+            type="button"
+            aria-label="改章节名"
+            disabled={locked}
+            onClick={() => setTitle(c.title)}
           >
-            <Sparkles size={18} />
-            {busy === 'write' ? 'AI 正在整理…' : c.text ? '按口述重新整理' : 'AI 整理成文'}
-          </Button>
-        )}
-        {c.raw.length < WRITE_MIN && <p className="mm-sub">先讲几句（至少 {WRITE_MIN} 个字），再让 AI 整理</p>}
-        {(c.text || dirty) && (
-          <>
-            <textarea className="mm-text" rows={12} value={text} onChange={(e) => setText(e.target.value)} />
-            {c.ai_footer && <p className="mm-ai">{c.ai_footer}</p>}
-            {dirty && (
+            <Pencil size={16} />
+          </button>
+        </h2>
+      </div>
+      {title !== null && (
+        <IosSheet
+          className="mm-sheet"
+          title="编辑章节"
+          busy={locked}
+          onClose={() => {
+            setTitle(null);
+            setConfirmDelete(false);
+          }}
+        >
+          <div className="mm-form">
+            <label>
+              <span>章节名</span>
+              <input value={title} maxLength={20} onChange={(e) => setTitle(e.target.value)} />
+            </label>
+            {confirmDelete ? (
+              <div className="mm-confirm-box" role="alert">
+                <p>删除「{c.title}」？本章口述、正文和照片都将删除，无法恢复。</p>
+                <div className="mm-row">
+                  <Button kind="ghost" disabled={locked} onClick={() => setConfirmDelete(false)}>
+                    不删了
+                  </Button>
+                  <Button kind="danger" loading={busy === 'delete'} onClick={() => void remove()}>
+                    确认删除
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <Button
+                  block
+                  loading={busy === 'title'}
+                  disabled={locked || !title.trim()}
+                  onClick={async () =>
+                    (await run('title', () => editChapter(c.id, { title: title.trim() }))) && setTitle(null)
+                  }
+                >
+                  保存
+                </Button>
+                <button type="button" className="mm-danger" disabled={locked} onClick={() => setConfirmDelete(true)}>
+                  <Trash2 size={16} />
+                  删掉这一章
+                </button>
+              </>
+            )}
+          </div>
+        </IosSheet>
+      )}
+      <IosSegmented
+        value={panel}
+        ariaLabel="章节内容"
+        className="mm-tabs"
+        options={[
+          { value: 'voice', label: '口述' },
+          { value: 'text', label: dirty ? '正文 ·' : '正文' },
+          { value: 'photos', label: c.photo_list.length ? `配图 ${c.photo_list.length}` : '配图' },
+        ]}
+        onChange={(next) => {
+          if (locked) return toast(recording ? '请先结束录音' : '操作还在进行，请稍等');
+          setPanel(next);
+          setConfirmRewrite(false);
+        }}
+      />
+      {panel === 'voice' && (
+        <section className="mm-panel mm-in" aria-label="口述">
+          <Recorder
+            busy={busy === 'voice'}
+            disabled={locked || rawDraft !== null}
+            onActive={setRecording}
+            onDone={onVoice}
+          />
+          {typing ? (
+            <div className="mm-note">
+              <textarea
+                rows={4}
+                value={note}
+                aria-label="打字记录"
+                disabled={locked}
+                maxLength={2000}
+                placeholder="比如，小时候我家门口有一棵树……"
+                onChange={(e) => setNote(e.target.value)}
+              />
               <div className="mm-row">
-                <Button kind="ghost" onClick={() => setText(c.text)}>
-                  不改了
+                <Button kind="ghost" onClick={() => setTyping(false)}>
+                  收起
                 </Button>
                 <Button
-                  loading={busy === 'text'}
-                  onClick={() => run('text', () => editChapter(c.id, { text }), '保存好了')}
+                  loading={busy === 'note'}
+                  disabled={locked || !note.trim() || rawDraft !== null}
+                  onClick={async () => {
+                    if (await run('note', () => addNote(c.id, note.trim()), '记下了')) {
+                      setNote('');
+                      setTyping(false);
+                      setShowRaw(true);
+                    }
+                  }}
                 >
-                  保存正文
+                  记下这段
                 </Button>
               </div>
-            )}
-          </>
-        )}
-        {!c.text && !dirty && c.raw.length >= WRITE_MIN && (
-          <button type="button" className="mm-link" onClick={() => setText(' ')}>
-            想自己写？直接写正文
-          </button>
-        )}
-      </section>
-
-      <Photos c={c} onChange={onChange} />
-
-      {confirmDelete ? (
-        <div className="mm-card mm-confirm-box" role="alert">
-          <p>删掉「{c.title}」这一章？口述、正文和照片都会删掉。</p>
-          <div className="mm-row">
-            <Button kind="ghost" onClick={() => setConfirmDelete(false)}>
-              不删了
-            </Button>
-            <Button kind="danger" loading={busy === 'delete'} onClick={() => void remove()}>
-              确认删掉这一章
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <button type="button" className="mm-danger" onClick={() => setConfirmDelete(true)}>
-          <Trash2 size={16} />
-          删掉这一章
-        </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="mm-link mm-type"
+              disabled={locked || rawDraft !== null}
+              onClick={() => setTyping(true)}
+            >
+              <Keyboard size={18} />
+              {note ? '继续打字' : '打字记一段'}
+            </button>
+          )}
+          {c.raw && (
+            <div className="mm-raw">
+              <button
+                type="button"
+                className="mm-raw-toggle"
+                aria-expanded={showRaw}
+                onClick={() => setShowRaw((s) => !s)}
+              >
+                口述记录 · {Array.from(c.raw).length} 字
+                <ChevronDown size={17} className={showRaw ? 'up' : ''} />
+              </button>
+              {showRaw &&
+                (rawDraft === null ? (
+                  <>
+                    <p>{c.raw}</p>
+                    <button
+                      type="button"
+                      className="mm-link"
+                      disabled={locked || Boolean(note.trim())}
+                      onClick={() => setRawDraft(c.raw)}
+                    >
+                      修改记录
+                    </button>
+                  </>
+                ) : (
+                  <div className="mm-note">
+                    <textarea
+                      rows={7}
+                      aria-label="修改口述"
+                      disabled={locked}
+                      value={rawDraft}
+                      onChange={(e) => setRawDraft(e.target.value)}
+                    />
+                    <div className="mm-row">
+                      <Button kind="ghost" disabled={locked} onClick={() => setRawDraft(null)}>
+                        取消
+                      </Button>
+                      <Button
+                        loading={busy === 'raw'}
+                        disabled={locked}
+                        onClick={async () =>
+                          (await run('raw', () => editChapter(c.id, { raw: rawDraft }), '改好了')) && setRawDraft(null)
+                        }
+                      >
+                        保存
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          )}
+          {canWrite ? writeAction : <p className="mm-sub center">记满 {WRITE_MIN} 字后，可以用 AI 整理成文</p>}
+          {canWrite && dirty && <p className="mm-sub">请先保存或撤销正文修改。</p>}
+          {draftOpen && <p className="mm-sub">有未保存的口述，请先保存或取消修改。</p>}
+        </section>
       )}
+
+      {panel === 'text' && (
+        <section className="mm-panel mm-in" aria-label="正文">
+          {c.text || dirty || manual ? (
+            <>
+              <div className="mm-word-count">
+                {Array.from(text).length} 字{dirty && ' · 未保存'}
+              </div>
+              <textarea
+                className="mm-text"
+                aria-label="章节正文"
+                placeholder="从这里写下第一段往事……"
+                rows={10}
+                disabled={locked}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+              />
+              {c.ai_footer && <p className="mm-ai">{c.ai_footer}</p>}
+              {dirty || manual ? (
+                <div className="mm-row">
+                  <Button
+                    kind="ghost"
+                    disabled={locked}
+                    onClick={() => {
+                      setText(c.text);
+                      setManual(false);
+                    }}
+                  >
+                    不改了
+                  </Button>
+                  <Button
+                    loading={busy === 'text'}
+                    disabled={locked || !dirty || (!c.text && !text.trim())}
+                    onClick={saveText}
+                  >
+                    保存正文
+                  </Button>
+                </div>
+              ) : (
+                canWrite && writeAction
+              )}
+            </>
+          ) : (
+            <div className="mm-blank">
+              <Pencil size={28} strokeWidth={1.5} />
+              <h3>这一章，等你落笔</h3>
+              {canWrite ? (
+                writeAction
+              ) : (
+                <Button block onClick={() => setPanel('voice')}>
+                  先讲一段往事
+                </Button>
+              )}
+              <button type="button" className="mm-link" disabled={locked} onClick={() => setManual(true)}>
+                自己写正文
+              </button>
+            </div>
+          )}
+          {canWrite && draftOpen && <p className="mm-sub">请先处理未保存的口述，再整理正文。</p>}
+        </section>
+      )}
+      <div hidden={panel !== 'photos'}>
+        <Photos c={c} onChange={onChange} onBusy={setPhotoBusy} allowStory={!draftOpen} />
+      </div>
     </>
   );
+}
+
+// 回忆录可下载、送印。能浏览家人的共享相册，不代表能将照片复制进书里。
+function canUsePhoto(photo: SharedPhotoItem) {
+  return photo.mine || ('allow_publish' in photo && photo.allow_publish === true);
 }
 
 interface PickedFromShared {
@@ -353,20 +466,34 @@ interface PickedFromShared {
   storyTexts: string[];
 }
 
-function Photos({ c, onChange }: { c: ChapterT; onChange: (c: ChapterT) => void }) {
+function Photos({
+  c,
+  onChange,
+  onBusy,
+  allowStory,
+}: {
+  c: ChapterT;
+  onChange: (c: ChapterT) => void;
+  onBusy: (busy: boolean) => void;
+  allowStory: boolean;
+}) {
   const toast = useToast();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState('');
   const [album, setAlbum] = useState(false);
   const full = c.photo_list.length >= PHOTOS_MAX;
+  useEffect(() => {
+    onBusy(Boolean(busy));
+  }, [busy, onBusy]);
 
   const upload = async (file: File | undefined) => {
     if (!file) return;
     setBusy('传照片…');
     try {
       const shrunk = await shrinkPhoto(file);
-      const up = await uploadPhoto(shrunk.blob, (p) => setBusy(`传照片 ${p}%`));
-      URL.revokeObjectURL(shrunk.url);
+      const up = await uploadPhoto(shrunk.blob, (p) => setBusy(`传照片 ${p}%`)).finally(() =>
+        URL.revokeObjectURL(shrunk.url),
+      );
       setBusy('排进书里…');
       onChange(await addPhoto(c.id, { file_id: up.id }));
     } catch (e) {
@@ -390,6 +517,7 @@ function Photos({ c, onChange }: { c: ChapterT; onChange: (c: ChapterT) => void 
   };
 
   const pickShared = async ({ bookId, photo, caption, storyTexts }: PickedFromShared) => {
+    if (!canUsePhoto(photo)) return toast('请先取得照片上传者的授权', 'err');
     setAlbum(false);
     setBusy('正在关联共享相册老照片…');
     try {
@@ -402,13 +530,18 @@ function Photos({ c, onChange }: { c: ChapterT; onChange: (c: ChapterT) => void 
         const blob = await fetchSharedPhotoBlob(bookId, photo.id, true);
         const file = new File([blob], `shared-${photo.id}.jpg`, { type: blob.type || 'image/jpeg' });
         const shrunk = await shrinkPhoto(file);
-        const up = await uploadPhoto(shrunk.blob, () => undefined);
-        URL.revokeObjectURL(shrunk.url);
+        const up = await uploadPhoto(shrunk.blob, () => undefined).finally(() => URL.revokeObjectURL(shrunk.url));
         next = await addPhoto(c.id, { file_id: up.id, caption });
       }
       if (storyTexts.length > 0) {
+        // 即使后续写入口述失败，照片也已经入章，及时更新避免重复插入。
+        onChange(next);
         setBusy('正在带入照片原声故事…');
-        next = await addNote(c.id, storyTexts.join('\n'));
+        try {
+          next = await addNote(c.id, storyTexts.join('\n'));
+        } catch (e) {
+          return toast(`照片已添加，故事未写入：${errText(e)}`, 'err');
+        }
       }
       onChange(next);
       toast(storyTexts.length > 0 ? '老照片与原声故事已一并选入本章' : '已从家庭共享相册选入老照片');
@@ -420,9 +553,9 @@ function Photos({ c, onChange }: { c: ChapterT; onChange: (c: ChapterT) => void 
   };
 
   return (
-    <section className="mm-card">
+    <section className="mm-panel mm-in">
       <h2 className="mm-card-title">
-        ③ 配老照片{' '}
+        本章照片{' '}
         <small>
           {c.photo_list.length}/{PHOTOS_MAX}
         </small>
@@ -438,11 +571,11 @@ function Photos({ c, onChange }: { c: ChapterT; onChange: (c: ChapterT) => void 
         <div className="mm-row">
           <Button kind="ghost" loading={!!busy && !album} onClick={() => input.current?.click()}>
             <Camera size={18} />
-            {busy || '拍照 / 手机里选'}
+            {busy || '拍照或上传'}
           </Button>
           <Button kind="ghost" disabled={!!busy} onClick={() => setAlbum(true)}>
             <Images size={18} />
-            从家庭相册选
+            家庭相册
           </Button>
         </div>
       )}
@@ -456,7 +589,14 @@ function Photos({ c, onChange }: { c: ChapterT; onChange: (c: ChapterT) => void 
           e.target.value = '';
         }}
       />
-      {album && <AlbumSheet onClose={() => setAlbum(false)} onPickPersonal={pickPersonal} onPickShared={pickShared} />}
+      {album && (
+        <AlbumSheet
+          allowStory={allowStory}
+          onClose={() => setAlbum(false)}
+          onPickPersonal={pickPersonal}
+          onPickShared={pickShared}
+        />
+      )}
     </section>
   );
 }
@@ -464,6 +604,8 @@ function Photos({ c, onChange }: { c: ChapterT; onChange: (c: ChapterT) => void 
 function PhotoTile({ p, onChange }: { p: ChapterT['photo_list'][number]; onChange: (c: ChapterT) => void }) {
   const toast = useToast();
   const [caption, setCaption] = useState(p.caption);
+  const [removing, setRemoving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const save = async () => {
@@ -491,23 +633,38 @@ function PhotoTile({ p, onChange }: { p: ChapterT['photo_list'][number]; onChang
       ) : (
         <img src={src} alt={p.caption} onError={() => setFailed(true)} />
       )}
-      <button
-        type="button"
-        className="mm-photo-del"
-        aria-label="删掉这张"
-        onClick={async () => {
-          try {
-            onChange(await deletePhoto(p.id));
-          } catch (e) {
-            toast(errText(e), 'err');
-          }
-        }}
-      >
+      <button type="button" className="mm-photo-del" aria-label="删掉这张" onClick={() => setRemoving(true)}>
         <X size={14} />
       </button>
+      {removing && (
+        <IosSheet title="移除这张照片？" className="mm-sheet" busy={deleting} onClose={() => setRemoving(false)}>
+          <p>只从本章移除，不影响相册中的原图。</p>
+          <div className="mm-row">
+            <Button kind="ghost" disabled={deleting} onClick={() => setRemoving(false)}>
+              保留
+            </Button>
+            <Button
+              kind="danger"
+              loading={deleting}
+              onClick={async () => {
+                setDeleting(true);
+                try {
+                  onChange(await deletePhoto(p.id));
+                } catch (e) {
+                  toast(errText(e), 'err');
+                  setDeleting(false);
+                }
+              }}
+            >
+              确认移除
+            </Button>
+          </div>
+        </IosSheet>
+      )}
       <input
+        aria-label="照片说明"
         value={caption}
-        maxLength={200}
+        maxLength={40}
         placeholder="写句说明"
         onChange={(e) => setCaption(e.target.value)}
         onBlur={save}
@@ -550,7 +707,7 @@ function SharedThumb({ bookId, photoId, onSelect }: { bookId: number; photoId: n
   }
   const inner = url ? <img src={url} alt="共享相册照片" /> : <span className="mm-shared-wait">加载…</span>;
   return onSelect ? (
-    <button type="button" className="mm-shared-pick" onClick={onSelect}>
+    <button type="button" aria-label="选择共享照片" className="mm-shared-pick" onClick={onSelect}>
       {inner}
     </button>
   ) : (
@@ -596,14 +753,17 @@ function SharedStoryAudioPreview({ bookId, photoId, storyId }: { bookId: number;
 }
 
 function AlbumSheet({
+  allowStory,
   onClose,
   onPickPersonal,
   onPickShared,
 }: {
+  allowStory: boolean;
   onClose: () => void;
   onPickPersonal: (p: AlbumPhoto) => void;
   onPickShared: (picked: PickedFromShared) => void;
 }) {
+  const toast = useToast();
   const [tab, setTab] = useState<'personal' | 'shared'>('shared');
   const [page, reloadPersonal, errorPersonal] = useLoad(() => getAlbumPhotos(null), []);
   const [books, reloadBooks, errorBooks] = useLoad(getSharedBooks, []);
@@ -617,7 +777,10 @@ function AlbumSheet({
   const [selectedPhoto, setSelectedPhoto] = useState<SharedPhotoItem | null>(null);
   const [captionDraft, setCaptionDraft] = useState('');
   const [stories, setStories] = useState<SharedStoryItem[] | null>(null);
-  const [withStories, setWithStories] = useState(true);
+  const [withStories, setWithStories] = useState(false);
+  const storyRequest = useRef(0);
+  const [storyFailure, setStoryFailure] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   const [more, setMore] = useState<AlbumPhoto[]>([]);
   const [cursor, setCursor] = useState<string | null | undefined>(undefined);
@@ -625,189 +788,199 @@ function AlbumSheet({
   const personalItems = [...(page?.items ?? []), ...more];
 
   const loadMore = async () => {
-    if (!next) return;
-    const r = await getAlbumPhotos(next);
-    setMore((m) => [...m, ...r.items]);
-    setCursor(r.next_cursor);
+    if (!next || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const r = await getAlbumPhotos(next);
+      setMore((m) => [...m, ...r.items]);
+      setCursor(r.next_cursor);
+    } catch (e) {
+      toast(errText(e), 'err');
+    } finally {
+      setLoadingMore(false);
+    }
   };
 
   const openSharedPhoto = (photo: SharedPhotoItem) => {
-    if (!activeBookId) return;
+    if (!activeBookId || !canUsePhoto(photo)) return;
     setSelectedPhoto(photo);
     const defaultCap = [photo.year || photo.taken_at?.slice(0, 4), photo.place, photo.people, photo.caption]
       .filter(Boolean)
       .join(' · ')
-      .slice(0, 200);
+      .slice(0, 40);
     setCaptionDraft(defaultCap);
     setStories(null);
-    setWithStories(true);
+    setWithStories(false);
+    setStoryFailure(false);
+    const request = ++storyRequest.current;
     void getSharedStories(activeBookId, photo.id)
-      .then((list) => setStories(list.filter((s) => s.confirmed)))
-      .catch(() => setStories([]));
+      .then((list) => {
+        if (request === storyRequest.current) setStories(list.filter((s) => s.confirmed && s.allow_publish));
+      })
+      .catch(() => {
+        if (request !== storyRequest.current) return;
+        setStoryFailure(true);
+        setStories([]);
+      });
   };
 
-  return createPortal(
-    <div className="mm-sheet-mask" role="dialog" aria-label="从家庭相册选老照片与原声">
-      <button type="button" className="mm-sheet-scrim" aria-label="关闭" onClick={onClose} />
-      <div className="mm-sheet">
-        <div className="mm-sheet-head">
-          <b>从家庭相册选老照片与原声</b>
-          <button type="button" aria-label="关闭" onClick={onClose}>
-            <X size={20} />
-          </button>
-        </div>
-        <div className="mm-sheet-tabs">
-          <button
-            type="button"
-            aria-pressed={tab === 'shared'}
-            onClick={() => {
-              setTab('shared');
-              setSelectedPhoto(null);
-            }}
-          >
-            家庭共享相册（含原声）
-          </button>
-          <button
-            type="button"
-            aria-pressed={tab === 'personal'}
-            onClick={() => {
-              setTab('personal');
-              setSelectedPhoto(null);
-            }}
-          >
-            本户 AI 相册
-          </button>
-        </div>
-        <div className="mm-sheet-body">
-          {tab === 'personal' ? (
-            errorPersonal ? (
-              <ErrorState message={errorPersonal} onRetry={reloadPersonal} />
-            ) : !page ? (
-              <AlbumSkeleton />
-            ) : personalItems.length === 0 ? (
-              <p className="mm-sub center">本户相册还没有照片，可切换到「家庭共享相册」挑选</p>
-            ) : (
-              <>
-                <div className="mm-album">
-                  {personalItems.map((p) => (
-                    <button key={p.id} type="button" onClick={() => onPickPersonal(p)}>
-                      <img src={p.thumb} alt="" loading="lazy" />
-                    </button>
-                  ))}
-                </div>
-                {next && (
-                  <div className="mm-row center">
-                    <Button kind="ghost" onClick={loadMore}>
-                      看更多
-                    </Button>
-                  </div>
-                )}
-              </>
-            )
-          ) : errorBooks ? (
-            <ErrorState message={errorBooks} onRetry={reloadBooks} />
-          ) : !books ? (
+  return (
+    <IosSheet className="mm-sheet" title="挑选老照片" onClose={onClose}>
+      <IosSegmented
+        value={tab}
+        ariaLabel="切换选图相册"
+        className="mm-sheet-seg"
+        options={[
+          { value: 'shared', label: '家庭共享相册' },
+          { value: 'personal', label: '本户 AI 相册' },
+        ]}
+        onChange={(next) => {
+          setTab(next);
+          setSelectedPhoto(null);
+        }}
+      />
+      <div className="mm-sheet-content">
+        {tab === 'personal' ? (
+          errorPersonal ? (
+            <ErrorState message={errorPersonal} onRetry={reloadPersonal} />
+          ) : !page ? (
             <AlbumSkeleton />
-          ) : books.length === 0 ? (
-            <p className="mm-sub center">还没有加入家庭共享相册，可先切到「本户 AI 相册」选择</p>
-          ) : selectedPhoto && activeBookId ? (
-            <div className="mm-shared-detail">
-              <div className="mm-shared-preview-row">
-                <div className="mm-shared-preview-img">
-                  <SharedThumb bookId={activeBookId} photoId={selectedPhoto.id} />
-                </div>
-                <div>
-                  <strong>{selectedPhoto.uploader}上传的老照片</strong>
-                  <small>免手机下载重传，直接选入《回忆录》当前章节</small>
-                </div>
-              </div>
-              <label className="mm-shared-field">
-                <span>配图说明（将排进书页图注）</span>
-                <input
-                  value={captionDraft}
-                  maxLength={200}
-                  placeholder="如：1985年汉阳公园全家福"
-                  onChange={(e) => setCaptionDraft(e.target.value)}
-                />
-              </label>
-              {stories === null ? (
-                <Spinner />
-              ) : stories.length > 0 ? (
-                <div className="mm-shared-stories">
-                  <div className="mm-shared-stories-head">
-                    <Mic size={16} /> 发现 {stories.length} 段家人已确认的照片原声故事
-                  </div>
-                  {stories.map((st) => (
-                    <div className="mm-shared-story-item" key={st.id}>
-                      <b>{st.narrator}讲述：</b>
-                      <p>{st.text}</p>
-                      <SharedStoryAudioPreview bookId={activeBookId} photoId={selectedPhoto.id} storyId={st.id} />
-                    </div>
-                  ))}
-                  <label className="mm-shared-check">
-                    <input type="checkbox" checked={withStories} onChange={(e) => setWithStories(e.target.checked)} />
-                    <span>同时把原声故事文字带进本章「① 讲一讲」口述记录，供 AI 整理成文</span>
-                  </label>
-                </div>
-              ) : (
-                <p className="mm-sub">这张照片暂未录制语音故事，将直接选入照片与图注。</p>
-              )}
-              <div className="mm-row">
-                <Button kind="ghost" onClick={() => setSelectedPhoto(null)}>
-                  换一张
-                </Button>
-                <Button
-                  onClick={() =>
-                    onPickShared({
-                      bookId: activeBookId,
-                      photo: selectedPhoto,
-                      caption: captionDraft.trim(),
-                      storyTexts:
-                        withStories && stories?.length
-                          ? stories.map((s) => `【照片原声故事 · ${s.narrator}】${s.text}`)
-                          : [],
-                    })
-                  }
-                >
-                  选入本章
-                </Button>
-              </div>
-            </div>
+          ) : personalItems.length === 0 ? (
+            <p className="mm-sub center">本户相册还没有照片，可切换到「家庭共享相册」挑选</p>
           ) : (
             <>
-              <div className="mm-book-chips">
-                {books.map((b) => (
-                  <button
-                    key={b.id}
-                    type="button"
-                    aria-pressed={b.id === activeBookId}
-                    onClick={() => setSelectedBookId(b.id)}
-                  >
-                    {b.title}
+              <div className="mm-album">
+                {personalItems.map((p) => (
+                  <button key={p.id} type="button" aria-label="选入本户照片" onClick={() => onPickPersonal(p)}>
+                    <img src={p.thumb} alt="" loading="lazy" />
                   </button>
                 ))}
               </div>
-              {errorSharedBook ? (
-                <ErrorState message={errorSharedBook} onRetry={reloadSharedBook} />
-              ) : !sharedBook ? (
-                <AlbumSkeleton />
-              ) : sharedBook.photos.length === 0 ? (
-                <p className="mm-sub center">《{sharedBook.title}》里还没有上传照片</p>
-              ) : (
-                <div className="mm-shared-grid">
-                  {sharedBook.photos.map((p) => (
-                    <div key={p.id}>
-                      <SharedThumb bookId={sharedBook.id} photoId={p.id} onSelect={() => openSharedPhoto(p)} />
-                      <small>{p.caption || `${p.uploader}上传`}</small>
-                    </div>
-                  ))}
+              {next && (
+                <div className="mm-row center">
+                  <Button kind="ghost" loading={loadingMore} onClick={loadMore}>
+                    看更多
+                  </Button>
                 </div>
               )}
             </>
-          )}
-        </div>
+          )
+        ) : errorBooks ? (
+          <ErrorState message={errorBooks} onRetry={reloadBooks} />
+        ) : !books ? (
+          <AlbumSkeleton />
+        ) : books.length === 0 ? (
+          <p className="mm-sub center">还没有加入家庭共享相册，可先切到「本户 AI 相册」选择</p>
+        ) : selectedPhoto && activeBookId ? (
+          <div className="mm-shared-detail">
+            <div className="mm-shared-preview-row">
+              <div className="mm-shared-preview-img">
+                <SharedThumb bookId={activeBookId} photoId={selectedPhoto.id} />
+              </div>
+              <div>
+                <strong>{selectedPhoto.uploader}上传的老照片</strong>
+                <small>选入后，同户家人可在这一章看到照片。</small>
+              </div>
+            </div>
+            <label className="mm-shared-field">
+              <span>照片说明 · 最多 40 字</span>
+              <input
+                value={captionDraft}
+                maxLength={40}
+                placeholder="如：1985年汉阳公园全家福"
+                onChange={(e) => setCaptionDraft(e.target.value)}
+              />
+            </label>
+            {stories === null ? (
+              <Spinner />
+            ) : stories.length > 0 ? (
+              <div className="mm-shared-stories">
+                <div className="mm-shared-stories-head">
+                  <Mic size={16} /> {stories.length} 段已授权的原声故事
+                </div>
+                {stories.map((st) => (
+                  <div className="mm-shared-story-item" key={st.id}>
+                    <b>{st.narrator}讲述：</b>
+                    <p>{st.text}</p>
+                    <SharedStoryAudioPreview bookId={activeBookId} photoId={selectedPhoto.id} storyId={st.id} />
+                  </div>
+                ))}
+                <div className="mm-shared-switch">
+                  {allowStory ? (
+                    <IosSwitch
+                      checked={withStories}
+                      label="同步带入原声故事文字"
+                      sub="把文字加入本章的口述记录"
+                      onChange={setWithStories}
+                    />
+                  ) : (
+                    <p className="mm-sub">先保存本章口述，再带入原声故事。</p>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <p className="mm-sub">
+                {storyFailure ? '故事读取失败，请重新选图或只添加照片。' : '暂无已授权的原声故事。'}
+              </p>
+            )}
+            <div className="mm-row">
+              <Button kind="ghost" onClick={() => setSelectedPhoto(null)}>
+                换一张
+              </Button>
+              <Button
+                onClick={() =>
+                  onPickShared({
+                    bookId: activeBookId,
+                    photo: selectedPhoto,
+                    caption: captionDraft.trim(),
+                    storyTexts:
+                      allowStory && withStories && stories?.length
+                        ? stories.map((s) => `【照片原声故事 · ${s.narrator}】${s.text}`)
+                        : [],
+                  })
+                }
+              >
+                选入本章
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="mm-book-chips">
+              {books.map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  aria-pressed={b.id === activeBookId}
+                  onClick={() => setSelectedBookId(b.id)}
+                >
+                  {b.title}
+                </button>
+              ))}
+            </div>
+            {errorSharedBook ? (
+              <ErrorState message={errorSharedBook} onRetry={reloadSharedBook} />
+            ) : !sharedBook || sharedBook.id !== activeBookId ? (
+              <AlbumSkeleton />
+            ) : sharedBook.photos.length === 0 ? (
+              <p className="mm-sub center">《{sharedBook.title}》里还没有上传照片</p>
+            ) : (
+              <div className="mm-shared-grid">
+                {sharedBook.photos.map((p) => (
+                  <div key={p.id}>
+                    <SharedThumb
+                      bookId={sharedBook.id}
+                      photoId={p.id}
+                      onSelect={canUsePhoto(p) ? () => openSharedPhoto(p) : undefined}
+                    />
+                    <small>{canUsePhoto(p) ? p.caption || `${p.uploader}上传` : '仅可浏览 · 尚未授权入书'}</small>
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        )}
       </div>
-    </div>,
-    document.body,
+    </IosSheet>
   );
 }
