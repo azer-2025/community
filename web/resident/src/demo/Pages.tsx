@@ -275,7 +275,7 @@ export function Services() {
 function ServicesSkeleton() {
   return (
     <div role="status" aria-label="加载中">
-      {[5, 4].map((n) => (
+      {[8, 4].map((n) => (
         <div key={n} className="dm-svs">
           <div className="dm-svs-h">
             <i className="sk" style={{ width: 72, height: 20 }} />
