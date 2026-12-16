@@ -1,7 +1,10 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { Button, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Link } from 'react-router-dom';
+import { Button, Empty, ErrorState, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { addMember, deleteMember, getMembers, getMeta, type Member, type Meta, updateMember } from '../api';
+import { IosSheet } from '../RecipeControls';
+import { NavBar } from '../RecipeNavBar';
 
 interface Draft {
   id?: number;
@@ -16,13 +19,29 @@ export default function Family() {
   const [list, reload, error] = useLoad(getMembers);
   const [draft, setDraft] = useState<Draft | null>(null);
   const toast = useToast();
-  const remove = (m: Member) => {
-    if (!window.confirm(`不再记「${m.name}」的饮食情况？`)) return;
-    deleteMember(m.id).then(reload, (e: Error) => toast(e.message, 'err'));
+  const [pendingRemoval, setPendingRemoval] = useState<Member | null>(null);
+  const [removing, setRemoving] = useState(false);
+  const closeRemove = () => {
+    if (!removing) setPendingRemoval(null);
+  };
+  const remove = () => {
+    if (!pendingRemoval || removing) return;
+    setRemoving(true);
+    deleteMember(pendingRemoval.id).then(
+      () => {
+        setRemoving(false);
+        setPendingRemoval(null);
+        reload();
+      },
+      (e: Error) => {
+        setRemoving(false);
+        toast(e.message, 'err');
+      },
+    );
   };
   return (
     <div className="r-page rc-page">
-      <NavBar title="家人饮食情况" />
+      <NavBar title="家人饮食情况" right={<Link to="/s/recipes/mine">我的菜谱</Link>} />
       <div className="r-scroll rc-scroll">
         {metaErr || error ? (
           <ErrorState
@@ -37,7 +56,7 @@ export default function Family() {
         ) : (
           <>
             <p className="rc-note">
-              登记家人的情况，排菜谱时会照顾到；过敏的东西一样都不会出现。同户家人都能看到、能改。
+              同户家人可以查看和编辑。智能菜谱仅按已勾选家人的明确忌口筛选，不根据病史定制。仅本次不参加，返回菜谱取消勾选即可。
             </p>
             {draft ? (
               <MemberForm
@@ -77,7 +96,12 @@ export default function Family() {
                     >
                       <Pencil size={18} />
                     </button>
-                    <button type="button" className="rc-x" aria-label={`删除${m.name}`} onClick={() => remove(m)}>
+                    <button
+                      type="button"
+                      className="rc-x"
+                      aria-label={`删除${m.name}`}
+                      onClick={() => setPendingRemoval(m)}
+                    >
                       <Trash2 size={18} />
                     </button>
                   </div>
@@ -87,6 +111,24 @@ export default function Family() {
           </>
         )}
       </div>
+      {pendingRemoval && (
+        <IosSheet
+          title={`删除「${pendingRemoval.name}」的档案？`}
+          className="rc-recipe-sheet"
+          onClose={closeRemove}
+          busy={removing}
+        >
+          <p className="rc-text">同户家人也会失去这条饮食档案。仅本次不参加，请回到菜谱取消勾选。</p>
+          <div className="rc-form-actions">
+            <Button kind="ghost" onClick={closeRemove} disabled={removing}>
+              取消
+            </Button>
+            <Button kind="danger" onClick={remove} loading={removing}>
+              删除档案
+            </Button>
+          </div>
+        </IosSheet>
+      )}
       {!draft && meta && list && (
         <div className="rc-actions">
           <Button
@@ -142,7 +184,7 @@ function MemberForm({
         value={d.name}
         onChange={(e) => setD({ ...d, name: e.target.value })}
       />
-      <span className="rc-label">要注意什么（可多选）</span>
+      <span className="rc-label">饮食情况（仅用于全家 AI 周菜谱）</span>
       <div className="rc-chips">
         {Object.entries(meta.conditions).map(([k, v]) => (
           <button key={k} type="button" aria-pressed={d.conditions.includes(k)} onClick={() => toggle(k)}>

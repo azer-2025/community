@@ -86,7 +86,7 @@
   color: var(--label);
 }
 .rc-days button[aria-pressed='true'] {
-  background: var(--green);
+  background: var(--rc-blue);
   color: #fff;
 }
 .rc-days button[aria-pressed='true'] b {
@@ -117,8 +117,8 @@
   min-height: 38px;
   padding: 0 var(--sp-3);
   border-radius: 19px;
-  background: var(--green-t);
-  color: var(--green);
+  background: var(--rc-tint);
+  color: var(--rc-blue);
   font-size: var(--fs-body);
   text-decoration: none;
 }
@@ -190,8 +190,8 @@
   color: #fff;
 }
 .rc-check.on {
-  background: var(--green);
-  border-color: var(--green);
+  background: var(--rc-blue);
+  border-color: var(--rc-blue);
 }
 .rc-row.done .rc-row-main b {
   color: var(--label3);
@@ -252,7 +252,7 @@
   font-size: var(--fs-sub);
 }
 .rc-chips button[aria-pressed='true'] {
-  background: var(--green);
+  background: var(--rc-blue);
   color: #fff;
   font-weight: 600;
 }
@@ -320,8 +320,8 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--green-t);
-  color: var(--green);
+  background: var(--rc-tint);
+  color: var(--rc-blue);
   font-size: var(--fs-small);
   font-weight: 700;
   display: grid;
