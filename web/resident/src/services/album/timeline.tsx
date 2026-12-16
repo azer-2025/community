@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Sk } from '../../components';
-import { getPage, type Photo } from './api';
+import { formatTime, getPage, type Photo } from './api';
 
 /** 只看某个场景、某个人的照片；不传是全部 */
 export interface Filter {
@@ -89,13 +89,18 @@ export function MonthGrid({ photos, onPick }: { photos: Photo[]; onPick?: (p: Ph
     <section key={g.month}>
       <h3 className="album-month">{monthLabel(g.month)}</h3>
       <div className="album-grid">
-        {g.photos.map((p) =>
+        {g.photos.map((p, i) =>
           onPick ? (
             <button key={p.id} type="button" className="album-cell pick" onClick={() => onPick(p)}>
               <img src={p.thumb} alt="" loading="lazy" decoding="async" />
             </button>
           ) : (
-            <Link key={p.id} to={`/s/album/photo/${p.id}`} className="album-cell">
+            <Link
+              key={p.id}
+              to={`/s/album/photo/${p.id}`}
+              className="album-cell"
+              aria-label={`${formatTime(p.taken_at ?? p.uploaded_at, false)}${p.taken_at ? '拍摄' : '上传'}，本月第 ${i + 1} 张照片`}
+            >
               <img src={p.thumb} alt="" loading="lazy" decoding="async" />
               {!p.taken_at && <span className="album-badge">无拍摄时间</span>}
             </Link>

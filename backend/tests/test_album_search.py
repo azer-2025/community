@@ -222,3 +222,35 @@ def test_eval_script_scoring(monkeypatch):
 
     monkeypatch.setattr(svc, "understand", wrong)
     assert "对了 0 / 10 句" in svc.eval_search()
+
+
+def test_voice_search_request_body_and_existing_get_match(c, home, album, monkeypatch):
+    monkeypatch.setattr(svc, "DEEPSEEK_API_KEY", "")
+    h = auth(home["owner"])
+    q = "去年过年的照片"
+    expected = c.get("/api/album/search", params={"q": q}, headers=h)
+    actual = c.post("/api/album/search/voice", json={"q": q}, headers=h)
+    assert expected.status_code == actual.status_code == 200
+    assert actual.json() == expected.json()
+
+
+def test_voice_search_keeps_only_active_photos_from_this_home(c, home, album, fake_storage, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(svc, "DEEPSEEK_API_KEY", "")
+    h = auth(home["owner"])
+    other = add_photo(fake_storage, home["other"], cn(2025, 1, 29), tags=("聚餐",))
+    wanted, removed = album["cny25-waipo"], album["cny25-home"]
+    assert c.delete(f"/api/album/photos/{removed}", headers=h).status_code in (200, 204)
+    payload = {"q": "去年过年的照片", "photo_ids": [wanted, removed, other]}
+    result = c.post("/api/album/search/voice", json=payload, headers=h)
+    assert result.status_code == 200
+    assert {row["id"] for row in result.json()["items"]} == {wanted}
+    foreign = c.post("/api/album/search/voice", json=payload, headers=auth(home["other"]))
+    assert foreign.status_code == 200
+    assert {row["id"] for row in foreign.json()["items"]} == {other}
+    assert c.post("/api/album/search/voice", json=payload).status_code == 401
+
+
+@pytest.mark.parametrize("ids", [[], [0], ["1"], [True], [1] * (svc.rules.SEARCH_RESULTS_MAX + 1)])
+def test_voice_search_validates_optional_candidate_ids(c, home, ids):
+    response = c.post("/api/album/search/voice", json={"q": "昨天的", "photo_ids": ids}, headers=auth(home["owner"]))
+    assert response.status_code == 422

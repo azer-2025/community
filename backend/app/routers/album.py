@@ -13,6 +13,7 @@ W4～W5（D-120）：回收站（A5-34）、修复与上色（A4-31～A4-33）�
 from datetime import UTC, datetime
 from html import escape
 from pathlib import Path
+from typing import Annotated
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -21,6 +22,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
+from ..config import DASHSCOPE_API_KEY
 from ..db import get_db
 from ..deps import current_resident
 from ..models.album import AlbumFace, AlbumFix, AlbumPerson, AlbumPhoto, AlbumPhotoTag, AlbumVideo
@@ -52,6 +54,7 @@ def summary(me: Resident = Depends(current_resident), db: Session = Depends(get_
         "house": db.get(House, me.house_id).label,
         "household": household.GROUP_NAMES[album.household],
         "members": [r.name for r in members],
+        "voice_ready": bool(DASHSCOPE_API_KEY.strip()),
         "space": {**space_out(space_of(db, album)), "warn_percent": QUOTA_WARN_PERCENT},
         "upload": {"batch_max": UPLOAD_BATCH_MAX, "photo_max_mb": PHOTO_MAX_MB, "types": list(PHOTO_TYPES)},
     }
@@ -426,6 +429,20 @@ async def search(
     """一句话搜照片：管家拆成时间、人物、场景再找（没配大模型时按关键词拆，by=keywords）。"""
     result, by = await svc.search_text(db, me, album_of(db, me), q)
     return _search_out(result, by, q.strip())
+
+
+class VoiceSearch(BaseModel):
+    q: str = Field(max_length=rules.SEARCH_QUERY_MAX)
+    photo_ids: list[Annotated[int, Field(strict=True, gt=0)]] | None = Field(
+        default=None, min_length=1, max_length=rules.SEARCH_RESULTS_MAX
+    )
+
+
+@router.post("/search/voice")
+async def voice_search(body: VoiceSearch, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """语音转写从请求体读取；可只在上轮候选里筛选，始终限制当前相册和未删除照片。"""
+    result, by = await svc.search_text(db, me, album_of(db, me), body.q, within=body.photo_ids)
+    return _search_out(result, by, body.q.strip())
 
 
 # ---- 回忆视频（A5-31～A5-33） ----
