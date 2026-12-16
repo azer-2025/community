@@ -1,8 +1,11 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import './ledger.css';
+import './receipt-controls.css';
+import './receipt-scan.css';
 import Detail from './pages/Detail';
 import EntryForm from './pages/EntryForm';
 import Home from './pages/Home';
+import ReceiptReview from './pages/ReceiptReview';
 import Scan from './pages/Scan';
 
 /**
@@ -15,6 +18,7 @@ export default function LedgerRoutes() {
       <Route index element={<Home />} />
       <Route path="add" element={<EntryForm />} />
       <Route path="scan" element={<Scan />} />
+      <Route path="scan/review/:receiptId" element={<ReceiptReview />} />
       <Route path="import" element={<Navigate to="/s/ledger/" replace />} />
       <Route path="entry/:id" element={<Detail />} />
       <Route path="entry/:id/edit" element={<EntryForm />} />

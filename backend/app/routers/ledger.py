@@ -132,9 +132,15 @@ class UploadIn(BaseModel):
     size: int
 
 
+def _require_receipt_vision() -> None:
+    if not vision.available():
+        raise HTTPException(503, "识别服务还没开通，请先手动记一笔")
+
+
 @router.post("/uploads")
 def create_upload(body: UploadIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     """申请直传一张小票照片（docs/storage.md「前端直传」）。"""
+    _require_receipt_vision()
     return start_upload(
         db, ledger_service.SERVICE, body.filename, body.content_type, body.size, ledger_service.uploader_of(me)
     )
@@ -147,8 +153,7 @@ class ReceiptIn(BaseModel):
 @router.post("/receipts")
 def scan_receipt(body: ReceiptIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     """识别小票（几秒到十几秒）：返回草稿给居民核对，照片认完就删；不入账，核对后 POST /entries 带 receipt_id 才记。"""
-    if not vision.available():
-        raise HTTPException(503, "识别服务还没开通，请先手动记一笔")
+    _require_receipt_vision()
     with new_http() as http:
         row = ledger_service.scan_receipt(http, db, me, body.file_id)
     return receipt_out(row)
