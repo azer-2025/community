@@ -1,0 +1,22 @@
+/* IosSheet portals to body. Only this sheet should dim without sampling the
+   page underneath: backdrop blur can mirror the avatar row at screen edges. */
+.ap-sheet-portal:has(> .rc-guest-sheet) > .ap-sheet-dim {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgba(19, 26, 33, 0.34);
+}
+
+.rc-guest-sheet .rc-label {
+  color: var(--label2);
+}
+
+.rc-guest-sheet .rc-input:focus {
+  outline: 2px solid var(--rc-blue);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.rc-guest-sheet .rc-input[aria-invalid='true'] {
+  border-color: var(--red);
+  outline-color: var(--red);
+}

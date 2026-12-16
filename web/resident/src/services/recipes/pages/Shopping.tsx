@@ -1,8 +1,10 @@
-import { Check, Store } from 'lucide-react';
+import { Store } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Empty, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, Empty, ErrorState, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { getPlan, type Plan, setBought } from '../api';
+import { IosCheck } from '../RecipeControls';
+import { NavBar } from '../RecipeNavBar';
 
 /** 采购清单：这周还要买的，买了就勾上；「去周边好店买」跳到周边好店，在那里选店下单。 */
 export default function Shopping() {
@@ -41,7 +43,7 @@ export default function Shopping() {
         ) : !p ? (
           <ShoppingSkeleton />
         ) : p.shopping.length === 0 ? (
-          <Empty>冰箱里的就够这周吃了，不用另买</Empty>
+          <Empty>这周没有待采购的食材</Empty>
         ) : (
           <>
             <p className="rc-note">
@@ -50,13 +52,12 @@ export default function Shopping() {
             <div className="rc-list">
               {p.shopping.map((s) => (
                 <div key={s.name} className={`rc-row${s.bought ? ' done' : ''}`}>
-                  <button type="button" className="rc-rowbtn" onClick={() => toggle(s.name)}>
-                    <span className={`rc-check${s.bought ? ' on' : ''}`}>{s.bought && <Check size={14} />}</span>
+                  <IosCheck checked={s.bought} tone="green" ariaLabel={s.name} onChange={() => toggle(s.name)}>
                     <span className="rc-row-main">
                       <b>{s.name}</b>
                       {s.amount && <small>{s.amount}</small>}
                     </span>
-                  </button>
+                  </IosCheck>
                 </div>
               ))}
             </div>

@@ -1,0 +1,793 @@
+/* Smart Recipes and its portalled sheets share one local palette. */
+.rc-page,
+.rc-recipe-sheet,
+.rc-guest-sheet {
+  --rc-blue: #1168d8;
+  --rc-tint: #eaf3ff;
+  --rc-fill: #eff1f6;
+  --brand: var(--rc-blue);
+  --brand-h: #0854b6;
+  --brand-t: var(--rc-tint);
+  --meal-breakfast: #549ff1;
+  --meal-lunch: var(--rc-blue);
+  --meal-dinner: #354f99;
+}
+.rc-planner .rc-plan-actions .r-btn.ghost {
+  color: var(--rc-blue);
+  background: var(--rc-tint);
+}
+.rc-planner .rc-plan-actions .r-btn:active:not(:disabled) {
+  background: var(--brand-h);
+  color: white;
+}
+.rc-planner .rc-participants h2 span {
+  color: var(--label2);
+}
+
+/* Scoped to Smart Recipes. Other services keep their shell and styling. */
+.rc-page :is(.rc-input, .rc-choice-trigger),
+:is(.rc-recipe-sheet, .rc-guest-sheet) .rc-input {
+  border: 1px solid var(--sep);
+  background: var(--rc-fill);
+  border-radius: 13px;
+  color: var(--label);
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+.rc-page :is(button, a, input):focus-visible,
+:is(.rc-recipe-sheet, .rc-guest-sheet) :is(button, a, input):focus-visible {
+  outline: 2px solid var(--rc-blue);
+  outline-offset: 2px;
+}
+.rc-page :is(.rc-diner-toggle, .rc-dish-open, .rc-dish-play, .rc-dish-swap, .rc-link),
+.rc-recipe-sheet button {
+  -webkit-tap-highlight-color: transparent;
+}
+.rc-page .r-card {
+  border-radius: 18px;
+}
+.rc-page .rc-chips button,
+.rc-choice-trigger {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+.rc-choice-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 11px;
+  border-radius: 13px;
+  color: var(--rc-blue);
+  font: inherit;
+  font-size: calc(var(--fs-sub) * var(--s, 1));
+  text-align: left;
+  transition: transform 160ms ease-out;
+}
+.rc-choice-trigger {
+  width: 100%;
+  justify-content: space-between;
+}
+.rc-dates {
+  margin-block: 8px;
+}
+.rc-choice-trigger:active {
+  transform: scale(0.97);
+}
+.ap-sheet-portal:has(> :is(.rc-recipe-sheet, .rc-guest-sheet)) {
+  top: var(--dm-vv-top, 0px);
+  height: var(--dm-vh, 100dvh);
+  bottom: auto;
+}
+.ap-sheet-portal:has(> .rc-recipe-sheet) > .ap-sheet-dim {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgba(19, 26, 33, 0.34);
+}
+.ap-sheet:is(.rc-recipe-sheet, .rc-guest-sheet) {
+  max-height: min(680px, calc(100% - 20px));
+  border-radius: 28px;
+}
+.rc-recipe-sheet .ap-sheet-body {
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: 10px clamp(14px, 4vw, 22px) 20px;
+}
+.ap-sheet.rc-dish-sheet {
+  max-height: min(520px, 72%);
+  border-radius: 20px;
+  box-shadow: none;
+}
+.rc-dish-sheet .ap-grab {
+  display: none;
+}
+.rc-dish-sheet .ap-grab-area {
+  padding-top: 14px;
+}
+.rc-dish-sheet .ap-sheet-body {
+  padding-bottom: max(20px, env(safe-area-inset-bottom, 0px));
+}
+.rc-dish-sheet .rc-macros {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--sep);
+}
+.rc-sheet-options {
+  background: var(--rc-fill);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.rc-sheet-options button {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  display: flex;
+  padding: 8px 13px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 46px;
+  text-align: left;
+  color: var(--label);
+}
+.rc-sheet-options button + button {
+  border-top: 1px solid var(--sep);
+}
+.rc-sheet-options button[aria-pressed='true'] {
+  color: var(--rc-blue);
+  font-weight: 650;
+}
+.rc-sheet-options button:active {
+  background: #dceaff;
+}
+.rc-date-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.rc-date-nav button,
+.rc-date-footer button {
+  border: 0;
+  font: inherit;
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 13px;
+  color: var(--rc-blue);
+  background: var(--rc-tint);
+  padding-inline: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.rc-date-nav .rc-date-month {
+  background: transparent;
+  font-weight: 700;
+  color: var(--label);
+}
+.rc-date-nav button:disabled {
+  opacity: 0.4;
+}
+.rc-date-week,
+.rc-date-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+.rc-date-week {
+  text-align: center;
+  color: var(--label2);
+  font-size: 0.82em;
+  padding: 5px 0;
+}
+.rc-date-grid button,
+.rc-month-grid button {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  min-height: 38px;
+  border-radius: 12px;
+  color: var(--label);
+  transition:
+    transform 155ms ease-out,
+    background-color 140ms ease-out,
+    color 140ms ease-out;
+  touch-action: manipulation;
+}
+.rc-date-grid button:active,
+.rc-month-grid button:active {
+  transform: scale(0.9);
+  background: #e3edff;
+}
+.rc-date-grid button.other-month {
+  color: #747482;
+}
+.rc-date-grid button[aria-current='date'] {
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px #72aafa;
+}
+.rc-date-grid button[aria-pressed='true'],
+.rc-month-grid button[aria-pressed='true'] {
+  background: var(--rc-blue);
+  color: #fff;
+  font-weight: 680;
+}
+.rc-date-grid button:disabled {
+  opacity: 0.35;
+}
+.rc-month-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+.rc-month-grid button {
+  background: var(--rc-tint);
+}
+.rc-date-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rc-calendar-launch,
+  .rc-choice-trigger,
+  .rc-date-grid button,
+  .rc-month-grid button {
+    transition: none;
+  }
+}
+
+.rc-flat-menu > h2 {
+  margin: 0 0 10px;
+}
+.rc-flat-day + .rc-flat-day {
+  margin-top: 19px;
+}
+.rc-flat-day h3 {
+  margin: 0 0 8px;
+  font-size: calc(14px * var(--s, 1));
+  font-weight: 650;
+  color: var(--label2);
+}
+.rc-flat-dishes {
+  display: grid;
+  gap: 7px;
+}
+.rc-dish-row {
+  position: relative;
+  border: 1px solid var(--sep);
+  border-radius: 13px;
+  background: var(--card);
+  font-variant-numeric: tabular-nums;
+}
+.rc-dish-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: inherit;
+  text-align: left;
+  color: var(--label);
+  transition: background-color 160ms ease;
+}
+.rc-dish-info {
+  padding-right: 70px;
+}
+.rc-dish-info strong {
+  display: flex;
+  align-items: center;
+  font-size: calc(17px * var(--s, 1));
+  font-weight: 650;
+  line-height: 1.35;
+}
+@media (max-width: 360px) {
+  .rc-dish-info strong {
+    font-size: calc(16px * var(--s, 1));
+  }
+}
+.rc-dish-energy {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+  color: var(--label2);
+  font-size: calc(15px * var(--s, 1));
+  font-weight: 600;
+}
+.rc-dish-energy svg {
+  color: var(--rc-blue);
+  fill: #dceaff;
+}
+.rc-dish-energy small {
+  font-weight: 450;
+}
+.rc-dish-body .rc-macros {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 4px 13px;
+  text-align: left;
+  color: var(--label2);
+  font-size: calc(12px * var(--s, 1));
+}
+.rc-dish-body .rc-macros b {
+  display: inline;
+  margin-inline-start: 2px;
+  color: var(--label);
+  font-weight: 600;
+  font-size: inherit;
+  white-space: nowrap;
+}
+.rc-dish-swap {
+  position: absolute;
+  right: 12px;
+  top: 3px;
+  min-height: 44px;
+  color: var(--rc-blue);
+  font-size: 13px;
+  font-weight: 600;
+  transition: transform 160ms ease;
+}
+.rc-dish-swap span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--rc-tint);
+  border-radius: 99px;
+  padding: 6px 8px;
+}
+.rc-dish-body:has(.rc-dish-open:active) {
+  background: var(--fill);
+}
+.rc-dish-swap:active {
+  transform: scale(0.95);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rc-dish-swap,
+  .rc-dish-body {
+    transition: none;
+  }
+}
+
+/* Compact plan controls and a nutrition card styled after native Health summaries. */
+.rc-plan-controls {
+  margin: 13px var(--sp-5) 14px;
+}
+.rc-health {
+  margin: 0 var(--sp-5) 20px;
+  padding: 15px;
+  color: var(--label);
+  background: var(--card);
+  border: 1px solid #ededf2;
+  border-radius: 22px;
+  box-shadow: 0 4px 18px #1724510c;
+}
+.rc-health-label svg {
+  color: var(--rc-blue);
+  fill: #dceaff;
+}
+.rc-health-nutrients h3 svg {
+  color: var(--rc-blue);
+}
+.rc-health-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(66px, 23vw, 96px);
+  align-items: center;
+  gap: 3px;
+  padding-bottom: 12px;
+}
+.rc-health-label,
+.rc-health-nutrients h3 {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  color: var(--label);
+  font-size: calc(var(--fs-small) * var(--s, 1));
+  font-weight: 640;
+}
+.rc-plan-scroll .rc-health h2 {
+  margin: 3px 0 0;
+  font-size: calc(17px * var(--s, 1));
+  font-weight: 700;
+  line-height: 1.35;
+}
+.rc-health h2 span {
+  font-size: calc(10px * var(--s, 1));
+  font-weight: 550;
+  display: inline-block;
+  margin-left: 4px;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: #f2f3f8;
+  color: #575766;
+  vertical-align: 1px;
+}
+.rc-health-total {
+  margin: 3px 0 0;
+  color: var(--label);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 5px;
+}
+.rc-health-total strong {
+  font-weight: 735;
+  font-size: clamp(32px, calc(42px * var(--s, 1)), 53px);
+  letter-spacing: -0.055em;
+  line-height: 1.03;
+}
+.rc-health-total span,
+.rc-health time,
+.rc-health-breakdown small,
+.rc-health-nutrients small {
+  font-size: calc(var(--fs-small) * var(--s, 1));
+  color: var(--label2);
+  font-weight: 500;
+}
+.rc-health time {
+  display: block;
+  margin-top: 4px;
+}
+.rc-health-ring {
+  display: block;
+  width: 100%;
+}
+.rc-health-ring :is(circle, path) {
+  fill: none;
+}
+.rc-health-ring circle {
+  stroke-width: 6.5px;
+}
+.rc-health-ring-track {
+  stroke: #f2f2f7;
+}
+.rc-health-ring-part {
+  stroke: var(--meal-color);
+  stroke-linecap: round;
+}
+.rc-health-wave {
+  stroke: var(--rc-blue);
+  stroke-width: 2.5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rc-health .meal-breakfast {
+  --meal-color: var(--meal-breakfast);
+}
+.rc-health .meal-lunch {
+  --meal-color: var(--meal-lunch);
+}
+.rc-health .meal-dinner {
+  --meal-color: var(--meal-dinner);
+}
+.rc-health-breakdown,
+.rc-health-nutrients dl {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.rc-health-breakdown li {
+  text-align: center;
+  padding: 6px 0;
+}
+.rc-health-breakdown li > span {
+  justify-content: center;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--label2);
+  font-size: calc(var(--fs-small) * var(--s, 1));
+}
+.rc-health-breakdown svg {
+  color: var(--meal-color);
+  flex: none;
+}
+.rc-health-breakdown li > b {
+  display: block;
+  font-size: calc(14px * var(--s, 1));
+  font-weight: 675;
+  margin-top: 1px;
+  overflow-wrap: normal;
+}
+.rc-health-breakdown small {
+  font-size: calc(9px * var(--s, 1));
+}
+.rc-health-nutrients {
+  border-top: 1px solid var(--sep);
+  margin-top: 13px;
+  padding-top: 9px;
+}
+.rc-health-nutrients dl {
+  margin-top: 5px;
+}
+.rc-health-nutrients dt {
+  color: var(--label2);
+  font-size: calc(var(--fs-small) * var(--s, 1));
+}
+.rc-health-nutrients dd {
+  margin: 1px 0 0;
+  font-weight: 700;
+  font-size: calc(16px * var(--s, 1));
+  overflow-wrap: normal;
+}
+.rc-health-nutrients small {
+  font-size: calc(10px * var(--s, 1));
+}
+@media (max-width: 360px) {
+  .rc-health {
+    padding: 12px;
+  }
+  .rc-health-breakdown li {
+    padding: 6px 0;
+  }
+}
+
+.rc-plan-days {
+  margin: 0 0 14px;
+  padding: 12px 5px;
+  border-radius: 21px;
+  background: var(--card);
+  color: var(--label);
+  box-shadow:
+    0 3px 16px rgb(28 42 54 / 6%),
+    0 0 0 1px rgb(40 56 72 / 5%);
+}
+.rc-plan-days-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 8px;
+  margin: 0 7px 13px;
+  color: var(--label2);
+  font-size: calc(13px * var(--s, 1));
+}
+.rc-plan-days-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--label);
+  font-size: calc(17px * var(--s, 1));
+  font-weight: 650;
+}
+.rc-plan-days-head h3 svg {
+  color: var(--rc-blue);
+}
+.rc-plan-day-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.rc-week-highlight {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(100% / 7);
+  pointer-events: none;
+}
+.rc-week-highlight::before {
+  content: '';
+  display: block;
+  margin: auto;
+  width: min(45px, 96%);
+  height: 100%;
+  background: linear-gradient(155deg, #388cff, var(--rc-blue));
+  border-radius: 24px;
+  box-shadow: 0 4px 9px rgb(25 99 220 / 18%);
+}
+.rc-plan-day-grid button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 66px;
+  border-radius: 22px;
+  color: var(--label);
+  line-height: 1.25;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.rc-plan-day-name {
+  color: var(--label2);
+  font-size: calc(12px * var(--s, 1));
+}
+.rc-plan-day-digit {
+  font-size: calc(19px * var(--s, 1));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.rc-plan-day-grid [aria-current='date'] .rc-plan-day-name {
+  color: var(--rc-blue);
+  font-weight: 650;
+}
+.rc-plan-day-grid [aria-pressed='true'],
+.rc-plan-day-grid [aria-pressed='true'] .rc-plan-day-name {
+  color: white;
+}
+.rc-plan-day-grid button:active {
+  opacity: 0.7;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rc-week-highlight {
+    transition: transform 230ms cubic-bezier(0.22, 0.78, 0.24, 1);
+  }
+  .rc-plan-day-grid button,
+  .rc-plan-day-name {
+    transition: color 165ms ease;
+  }
+  .rc-plan-day-grid button:active {
+    transform: scale(0.96);
+  }
+}
+
+/* Show today's food first; low-frequency choices are revealed on demand. */
+.rc-people-compact {
+  margin: 6px var(--sp-5) 8px;
+}
+.rc-people-summary {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  min-height: 55px;
+  border: 1px solid var(--sep);
+  border-radius: 15px;
+  background: var(--card);
+  text-align: left;
+  color: var(--rc-blue);
+  touch-action: manipulation;
+  transition: transform 160ms ease-out;
+}
+.rc-people-summary:active {
+  transform: scale(0.985);
+}
+.rc-people-summary-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--rc-tint);
+  flex: none;
+}
+.rc-people-summary-text {
+  flex: 1;
+  min-width: 0;
+}
+.rc-people-summary-text b,
+.rc-people-summary-text small {
+  display: block;
+}
+.rc-people-summary-text b {
+  font-size: calc(var(--fs-sub) * var(--s, 1));
+  color: #1f4230;
+  font-weight: 680;
+}
+.rc-people-summary-text small {
+  font-size: calc(var(--fs-small) * var(--s, 1));
+  color: var(--label2);
+}
+.rc-people-sheet .rc-participants {
+  margin: 0;
+}
+.rc-people-sheet .rc-participants h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.rc-people-sheet .rc-participants h2 span {
+  color: var(--rc-blue);
+}
+.rc-regenerate-controls {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.rc-regenerate-controls .rc-period {
+  margin: 0;
+}
+.rc-regenerate-date {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  color: var(--label2);
+}
+.rc-regenerate-date .rc-input {
+  min-width: 0;
+  margin: 0;
+}
+.rc-regenerate-note {
+  margin: 10px 2px 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rc-people-summary {
+    transition: none;
+  }
+  .rc-people-summary:active {
+    transform: none;
+  }
+}
+
+/* The full row opens details. The play icon and swap are separate buttons. */
+.rc-dish-title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.rc-dish-title > button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rc-dish-title > .rc-dish-open {
+  position: static;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rc-dish-title > .rc-dish-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 13px;
+}
+.rc-dish-title > .rc-dish-play {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  margin-block: -10px;
+  border-radius: 50%;
+  color: var(--rc-blue, #007aff);
+}
+.rc-dish-play svg {
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  padding: 5px 4px 5px 6px;
+  border-radius: 50%;
+  background: #007aff1c;
+}
+@supports (background: color-mix(in srgb, currentColor 13%, transparent)) {
+  .rc-dish-play svg {
+    background: color-mix(in srgb, currentColor 13%, transparent);
+  }
+}
+.rc-dish-play:active svg {
+  background: color-mix(in srgb, currentColor 25%, transparent);
+}
+.rc-dish-title > button:focus-visible {
+  outline: 2px solid var(--rc-blue, #007aff);
+  outline-offset: 1px;
+}
+.rc-dish-row > .rc-dish-swap {
+  z-index: 1;
+}
+.rc-method-sheet .rc-recipe-detail p {
+  white-space: pre-line;
+}

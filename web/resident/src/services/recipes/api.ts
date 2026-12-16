@@ -128,16 +128,24 @@ export interface Seen {
 }
 
 export const getMeta = () => api<Meta>('/api/recipes/meta');
+// 居民导航栈会保留底页。档案或冰箱在子页保存后通知底页重新读取，不在事件里传个人资料。
+export const kitchenChanged = new EventTarget();
+function invalidate<T>(result: T) {
+  kitchenChanged.dispatchEvent(new Event('change'));
+  return result;
+}
 export const getMembers = () => api<Member[]>('/api/recipes/members');
 export const addMember = (body: { name: string; conditions: string[]; allergies: string }) =>
-  api<Member>('/api/recipes/members', { method: 'POST', json: body });
+  api<Member>('/api/recipes/members', { method: 'POST', json: body }).then(invalidate);
 export const updateMember = (id: number, body: { name: string; conditions: string[]; allergies: string }) =>
-  api<Member>(`/api/recipes/members/${id}`, { method: 'PUT', json: body });
-export const deleteMember = (id: number) => api<void>(`/api/recipes/members/${id}`, { method: 'DELETE' });
+  api<Member>(`/api/recipes/members/${id}`, { method: 'PUT', json: body }).then(invalidate);
+export const deleteMember = (id: number) =>
+  api<void>(`/api/recipes/members/${id}`, { method: 'DELETE' }).then(invalidate);
 export const getFridge = () => api<FridgeItem[]>('/api/recipes/fridge');
 export const addFridge = (items: { name: string; amount: string }[], source: 'manual' | 'photo' = 'manual') =>
-  api<FridgeItem[]>('/api/recipes/fridge', { method: 'POST', json: { items, source } });
-export const deleteFridge = (id: number) => api<void>(`/api/recipes/fridge/${id}`, { method: 'DELETE' });
+  api<FridgeItem[]>('/api/recipes/fridge', { method: 'POST', json: { items, source } }).then(invalidate);
+export const deleteFridge = (id: number) =>
+  api<void>(`/api/recipes/fridge/${id}`, { method: 'DELETE' }).then(invalidate);
 export const scanFridge = (fileId: number) =>
   api<{ items: Seen[]; label: string }>('/api/recipes/fridge/scan', {
     method: 'POST',
