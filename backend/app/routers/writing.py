@@ -162,6 +162,62 @@ def record(record_id: int, me: Resident = Depends(current_resident), db: Session
     return record_out(_mine(db, me, record_id))
 
 
+class RewriteIn(BaseModel):
+    paragraph: str = Field(min_length=1, max_length=3000)
+    goal: str = Field(min_length=1, max_length=160)
+
+
+class FinalizeIn(BaseModel):
+    draft: str = Field(min_length=1, max_length=12_000)
+
+
+@router.post("/records/{record_id}/rewrite")
+async def rewrite(
+    record_id: int, body: RewriteIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)
+):
+    """Only the fragment the user explicitly selected is sent to the model. Preview is never saved."""
+    _mine(db, me, record_id)
+    _need_llm()
+    part = _text(body.paragraph, rules.TEXT_MAX, "先选中要改的一段文字")
+    goal = _text(body.goal, 160, "先写下想怎么改")
+    messages = [
+        {
+            "role": "system",
+            "content": (
+                "你是工作助手的局部改写编辑。仅改写用户选出的内容，按修改目标写。"
+                "原来的事实、数字、人名和语言保留，不增添没有的信息。只输出改写后的片段正文。"
+            ),
+        },
+        {"role": "user", "content": f"修改目标：{goal}\n\n选中的内容：{part}"},
+    ]
+    text, _ = await svc.chat(db, _complete, CALLER, messages)
+    if len(text) > rules.TEXT_MAX:
+        raise HTTPException(502, "修改建议太长了，请缩小选中的范围")
+    return {"text": text}
+
+
+@router.post("/records/{record_id}/finalize")
+def finalize(record_id: int, body: FinalizeIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """Explicit save creates another history item; it never overwrites the original."""
+    r = _mine(db, me, record_id)
+    text = _text(body.draft, 12_000, "定稿不能为空")
+    if text == r.result:
+        raise HTTPException(400, "稿件没有改动，不需要重复保存")
+    return _save(
+        db,
+        me,
+        0,
+        mode=r.mode,
+        scene=r.scene,
+        tone=r.tone,
+        source_lang=r.source_lang,
+        target_lang=r.target_lang,
+        source=r.source,
+        result=text,
+        from_photo=r.from_photo,
+    )
+
+
 @router.delete("/records/{record_id}", status_code=204)
 def delete_record(record_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     db.delete(_mine(db, me, record_id))
@@ -174,7 +230,7 @@ def usage(me: Resident = Depends(current_resident), db: Session = Depends(get_db
     month_start = cn_day_start(cn_today().replace(day=1))
     calls, tokens = db.execute(
         select(func.count(), func.coalesce(func.sum(WritingRecord.tokens), 0)).where(
-            WritingRecord.resident_id == me.id, WritingRecord.created_at >= month_start
+            WritingRecord.resident_id == me.id, WritingRecord.created_at >= month_start, WritingRecord.tokens > 0
         )
     ).one()
     return {"month_calls": calls, "month_tokens": int(tokens), "price_per_call": rules.PRICE_PER_CALL, "free": True}
