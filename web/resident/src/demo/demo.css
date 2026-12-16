@@ -3700,6 +3700,9 @@ button.dm-lf-card:active {
   font-weight: 700;
   letter-spacing: -0.02em;
 }
+.dm-services-page .dm-svs-h h2 {
+  letter-spacing: inherit;
+}
 .dm-svs-h small {
   display: block;
   margin-top: 3px;
@@ -3787,6 +3790,9 @@ button.dm-lf-card:active {
   padding-inline: 2px;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+.dm-services-page .dm-svg .dm-sv {
+  padding-inline: 0;
 }
 .dm-sv small {
   font-size: calc(11px * var(--s));
