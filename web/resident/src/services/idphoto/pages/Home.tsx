@@ -1,7 +1,8 @@
 import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Emoji, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { Emoji, Empty, ErrorState, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { BASE, busy, getMeta, getWorks, type Meta, type Work } from '../api';
+import { NavBar } from './IdPhotoNavBar';
 
 /** 证件照首页：两个入口（证件照、职业形象照）、我的作品、规格表。 */
 export default function Home() {

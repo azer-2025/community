@@ -1,8 +1,9 @@
 import { Download, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useToast } from '../../../components';
+import { Button, ErrorState, Sk, Skeleton, useToast } from '../../../components';
 import { BASE, busy, deleteWork, getWork, type Work as WorkT } from '../api';
+import { NavBar } from './IdPhotoNavBar';
 
 const POLL_MS = 3000;
 
@@ -15,6 +16,8 @@ export default function Work() {
   const [error, setError] = useState('');
   const [tick, setTick] = useState(0);
   const [removing, setRemoving] = useState(false);
+  const [actual, setActual] = useState<{ src: string; width: number; height: number }>();
+  const [imageError, setImageError] = useState<string>();
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: tick 是「重试」
   useEffect(() => {
@@ -73,7 +76,11 @@ export default function Work() {
             {w.source && <img src={w.source} alt="" />}
             <span className="r-spinner" />
             <b>{w.status_text}…</b>
-            <p>换底色、裁成规格，大概半分钟到一分钟，可以先去做别的，回来在「我的照片」里看。</p>
+            <p>
+              {w.kind === 'pro'
+                ? '正在处理服装和背景。可以先离开，之后在「我的照片」里查看。'
+                : '正在换底色、裁成规格。可以先离开，之后在「我的照片」里查看。'}
+            </p>
           </div>
         ) : w.status === 'failed' ? (
           <div className="ip-wait">
@@ -86,10 +93,34 @@ export default function Work() {
           </div>
         ) : (
           <>
-            <div className={`ip-result ${w.kind}`}>{w.result && <img src={w.result} alt={w.title} />}</div>
+            <div className="ip-result">
+              {w.result && (
+                <img
+                  src={w.result}
+                  alt={w.title}
+                  onLoad={({ currentTarget: img }) => {
+                    setActual({ src: img.src, width: img.naturalWidth, height: img.naturalHeight });
+                    setImageError(undefined);
+                  }}
+                  onError={({ currentTarget: img }) => setImageError(img.src)}
+                />
+              )}
+            </div>
             <p className="ip-note">
               {w.size_text || '900×1200 像素'} · 带「{w.ai_label}」标识
             </p>
+            {actual && w.result && actual.src === new URL(w.result, location.href).href && (
+              <p className="ip-note" role="status">
+                实际 {actual.width}×{actual.height} 像素
+                {w.result_bytes != null && ` · ${Math.ceil(w.result_bytes / 1024)} KB`}
+                {' · 请对照提交方的尺寸、体积和 AI 标识要求'}
+              </p>
+            )}
+            {imageError && w.result && imageError === new URL(w.result, location.href).href && (
+              <p className="ip-note" role="status">
+                成片预览读取失败，可刷新后重试。
+              </p>
+            )}
             <div className="ip-actions">
               {w.result && (
                 <a className="r-btn ghost" href={w.result} target="_blank" rel="noreferrer">

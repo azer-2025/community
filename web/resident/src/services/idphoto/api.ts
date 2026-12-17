@@ -37,6 +37,7 @@ export interface Work {
   error: string;
   source: string | null;
   result: string | null;
+  result_bytes?: number | null;
   sheet: string | null;
   sheet_count: number;
   ai_label: string;

@@ -26,7 +26,14 @@ def _out(db: Session, works: list[IdPhotoWork]) -> list[dict]:
     ids = [i for w in works for i in file_ids(w)]
     files = list(db.scalars(select(StoredFile).where(StoredFile.id.in_(ids)))) if ids else []
     links = links_for(files, svc.link)
-    return [work_out(w, links) for w in works]
+    by_id = {f.id: f for f in files}
+    return [
+        {
+            **work_out(w, links),
+            "result_bytes": by_id[w.result_id].size if w.result_id in by_id else None,
+        }
+        for w in works
+    ]
 
 
 @router.get("/meta")

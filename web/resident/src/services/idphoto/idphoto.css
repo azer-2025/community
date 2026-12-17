@@ -349,3 +349,57 @@
   border-radius: 12px;
   background: var(--card);
 }
+
+.ip-pro-photo {
+  border: 1px solid var(--sep);
+  border-radius: 20px;
+}
+.ip-pro-preview {
+  position: relative;
+  width: min(100%, 176px);
+  margin: 0 auto 14px;
+}
+.ip-pro-preview img {
+  display: block;
+  width: 100%;
+  max-height: min(35vh, 250px);
+  object-fit: contain;
+  border-radius: 14px;
+  background: var(--fill);
+}
+.ip-pro-clear {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--label);
+}
+.ip-pro-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ip-pro-pick .r-btn {
+  min-height: 44px;
+  flex: 1 1 auto;
+  border-radius: 999px;
+}
+.ip-pro-photo p {
+  margin-top: 10px;
+  color: var(--label2);
+  font-size: var(--fs-small);
+}
+.ip-pro-photo .ip-pro-error {
+  color: #a12532;
+}
+
+.ip-outfits {
+  min-inline-size: 0;
+  border: 0;
+  padding: 0;
+}
