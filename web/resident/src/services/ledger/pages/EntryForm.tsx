@@ -1,17 +1,7 @@
-import { Fragment, useState } from 'react';
-import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
-import {
-  Button,
-  DateField,
-  Emoji,
-  ErrorState,
-  NavBar,
-  Pill,
-  Sk,
-  Skeleton,
-  useLoad,
-  useToast,
-} from '../../../components';
+import { Plus, X } from 'lucide-react';
+import { Fragment, useEffect, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Button, Emoji, ErrorState, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import {
   addEntry,
   BASE,
@@ -25,21 +15,35 @@ import {
   today,
   updateEntry,
 } from '../api';
+import {
+  addCustomCategory,
+  CUSTOM_CAT_EMOJIS,
+  getEntryCategoryKey,
+  getEntryCustomCategory,
+  isCustomCategoryId,
+  removeCustomCategory,
+  setEntryCustomCategory,
+  useCustomCategories,
+} from '../custom-categories';
+import { LedgerHeader } from '../SplitUi';
 
 interface Draft {
   kind: Kind;
   amount: string;
+  category: string;
   spent_on: string;
   merchant: string;
   note: string;
 }
 
-const EMPTY: Draft = { kind: 'expense', amount: '', spent_on: today(), merchant: '', note: '' };
+const EMPTY: Draft = { kind: 'expense', amount: '', category: 'grocery', spent_on: today(), merchant: '', note: '' };
 
 function fromEntry(e: Entry): Draft {
+  const custom = getEntryCustomCategory(e.id);
   return {
     kind: e.kind,
     amount: String(e.amount_fen / 100),
+    category: custom ? custom.id : getEntryCategoryKey(e),
     spent_on: e.spent_on,
     merchant: e.merchant,
     note: e.note,
@@ -51,13 +55,14 @@ function fromReceipt(r: Receipt): Draft {
   return {
     ...EMPTY,
     amount: x.amount_fen === null ? '' : String(x.amount_fen / 100),
+    category: x.category ?? 'grocery',
     spent_on: x.spent_on ?? today(),
-    merchant: x.merchant || x.items[0] || '',
+    merchant: x.merchant,
     note: x.items.slice(0, 4).join('、').slice(0, 60),
   };
 }
 
-/** 表单数据等加载：收支切换、金额、日期、事项和备注，底部按钮 */
+/** 分类和原来那笔还没回来：支出/收入切换、金额大字、分类胶囊（三排）、日期、商家、备注三个输入框，底部按钮 */
 function FormSkeleton({ edit }: { edit: boolean }) {
   return (
     <>
@@ -68,7 +73,14 @@ function FormSkeleton({ edit }: { edit: boolean }) {
           <div className="lg-amount">
             <Sk w={150} h={34} r={9} style={{ margin: '4px 0' }} />
           </div>
-          {['日期', '事项', '备注（选填）'].map((k) => (
+          <span className="lg-label">分类</span>
+          <div className="lg-chips">
+            {[58, 58, 58, 58, 88, 88, 58, 58, 58, 58, 58, 58].map((w, k) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位块，顺序不变
+              <Sk key={k} w={w} h={36} r={18} />
+            ))}
+          </div>
+          {['日期', '在哪儿花的（选填）', '备注（选填）'].map((k) => (
             <Fragment key={k}>
               <span className="lg-label">{k}</span>
               <Sk w="100%" h={44} r={12} />
@@ -93,10 +105,9 @@ export default function EntryForm() {
   const [old, reloadOld, oldErr] = useLoad(() => (id ? getEntry(id) : Promise.resolve(null)), [id]);
   const title = id ? '改一笔' : receipt ? '核对小票' : '记一笔';
   const error = metaErr || oldErr;
-  if (old?.payment) return <Navigate to={`${BASE}/entry/${id}`} replace />;
   return (
-    <div className="r-page lg-page">
-      <NavBar title={title} />
+    <div className={receipt ? 'r-page lg-page lg-review' : 'r-page lg-page'}>
+      <LedgerHeader title={title} />
       {error ? (
         <ErrorState
           message={error}
@@ -122,31 +133,73 @@ export default function EntryForm() {
 function Form({ meta, id, receipt, initial }: { meta: Meta; id?: string; receipt?: Receipt; initial: Draft }) {
   const [d, setD] = useState<Draft>(initial);
   const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const navigate = useNavigate();
   const toast = useToast();
   const set = (patch: Partial<Draft>) => setD((x) => ({ ...x, ...patch }));
-  const fen = Math.round(Number(d.amount) * 100);
-  const validAmount =
-    /^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(d.amount) && fen > 0 && fen <= meta.limits.amount_max_fen;
-  const ready = validAmount && Boolean(d.spent_on && d.merchant.trim());
+  const cats = d.kind === 'expense' ? meta.expense_categories : meta.income_categories;
+  const { items: customCats } = useCustomCategories(d.kind);
+  const [addingCat, setAddingCat] = useState(false);
+  const [newCatName, setNewCatName] = useState('');
+  const [newCatEmoji, setNewCatEmoji] = useState<string>(CUSTOM_CAT_EMOJIS[0]);
+
+  useEffect(() => {
+    const validBuiltin = d.category in cats;
+    const validCustom = customCats.some((c) => c.id === d.category);
+    if (!validBuiltin && !validCustom) {
+      setD((x) => ({ ...x, category: Object.keys(cats)[0] }));
+    }
+  }, [cats, customCats, d.category]);
+
+  const handleCreateCategory = () => {
+    const created = addCustomCategory(d.kind, newCatName, newCatEmoji);
+    if (!created) return;
+    set({ category: created.id });
+    setNewCatName('');
+    setAddingCat(false);
+    toast(`已添加分类「${created.name}」`);
+  };
+
+  const handleRemoveCategory = (catId: string, catName: string) => {
+    removeCustomCategory(catId);
+    if (d.category === catId) {
+      set({ category: Object.keys(cats)[0] });
+    }
+    toast(`已移除自定义分类「${catName}」`);
+  };
+
+  const fen = Math.round(Number.parseFloat(d.amount) * 100);
+  const valid =
+    (!receipt || /^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(d.amount)) &&
+    Number.isFinite(fen) &&
+    fen > 0 &&
+    fen <= meta.limits.amount_max_fen;
   const save = async () => {
+    if (busy || !valid || !d.spent_on || (receipt && d.spent_on > today())) return;
+    setSaveError('');
+    const chosenCustom = isCustomCategoryId(d.category) ? (customCats.find((c) => c.id === d.category) ?? null) : null;
+    const backendCategory = chosenCustom ? (d.kind === 'expense' ? 'other' : 'other_income') : d.category;
     const body: EntryIn = {
       kind: d.kind,
       amount_fen: fen,
+      category: backendCategory,
       spent_on: d.spent_on,
-      merchant: d.merchant.trim(),
+      merchant: d.merchant,
       note: d.note,
       receipt_id: receipt?.id,
     };
     setBusy(true);
     try {
-      if (id) await updateEntry(id, body);
-      else await addEntry(body);
+      const saved = id ? await updateEntry(id, body) : await addEntry(body);
+      setEntryCustomCategory(saved.id, chosenCustom);
+      window.dispatchEvent(new Event('hys-ledger-entries-changed'));
       toast(id ? '改好了' : '记好了');
       if (id) navigate(-1);
-      else navigate(`${BASE}?m=${d.spent_on.slice(0, 7)}`, { replace: true });
+      else if (receipt) navigate(`${BASE}/entry/${saved.id}`, { replace: true });
+      else navigate(BASE, { replace: true });
     } catch (e) {
-      toast((e as Error).message, 'err');
+      if (receipt) setSaveError((e as Error).message);
+      else toast((e as Error).message, 'err');
       setBusy(false);
     }
   };
@@ -161,7 +214,11 @@ function Form({ meta, id, receipt, initial }: { meta: Meta; id?: string; receipt
               <Pill tone="blue">{receipt.label}</Pill>{' '}
               {receipt.result.readable ? receipt.tip : '这张没认清楚，请照小票填一下'}
               {receipt.result.amount_fen === null && receipt.result.readable && '；金额没认出来，请自己填'}
+              {!receipt.result.spent_on && '；日期未识别，请核对'}
             </span>
+            <button type="button" disabled={busy} onClick={() => navigate(`${BASE}/scan`, { replace: true })}>
+              重拍
+            </button>
           </div>
         )}
         <div className="lg-seg">
@@ -185,16 +242,130 @@ function Form({ meta, id, receipt, initial }: { meta: Meta; id?: string; receipt
               onChange={(e) => set({ amount: e.target.value.replace(/[^\d.]/g, '') })}
             />
           </div>
-          <span className="lg-label">日期</span>
-          <DateField ariaLabel="记账日期" max={today()} value={d.spent_on} onChange={(spent_on) => set({ spent_on })} />
+          {receipt && !valid && d.amount && (
+            <p role="alert" className="lg-capture-error">
+              请填写有效金额，最多两位小数
+            </p>
+          )}
+          <span className="lg-label">分类</span>
+          <div className="sb-cat-anchor">
+            <div className="lg-chips">
+              {Object.entries(cats).map(([k, v]) => (
+                <button key={k} type="button" aria-pressed={d.category === k} onClick={() => set({ category: k })}>
+                  {v}
+                </button>
+              ))}
+              {customCats.map((c) => {
+                const active = d.category === c.id;
+                return (
+                  <span key={c.id} className={`lg-chip-custom-wrap${active ? ' on' : ''}`}>
+                    <button
+                      type="button"
+                      className="lg-chip-custom"
+                      aria-pressed={active}
+                      onClick={() => set({ category: c.id })}
+                    >
+                      <span aria-hidden="true">{c.emoji}</span>
+                      <span>{c.name}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="lg-chip-del"
+                      aria-label={`删除分类${c.name}`}
+                      onClick={() => handleRemoveCategory(c.id, c.name)}
+                    >
+                      <X size={13} strokeWidth={2.4} />
+                    </button>
+                  </span>
+                );
+              })}
+              <button
+                type="button"
+                className="lg-chip-add"
+                aria-expanded={addingCat}
+                onClick={() => setAddingCat((v) => !v)}
+              >
+                <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
+                自定义
+              </button>
+            </div>
+            {addingCat && (
+              <div className="sb-cat-popover" role="dialog" aria-label="添加自定义分类">
+                <div className="sb-cat-pop-head">
+                  <b>新建{d.kind === 'expense' ? '支出' : '收入'}分类</b>
+                  <button
+                    type="button"
+                    className="sb-cat-pop-close"
+                    aria-label="收起新建分类"
+                    onClick={() => setAddingCat(false)}
+                  >
+                    <X size={14} strokeWidth={2.4} />
+                  </button>
+                </div>
+                <div className="sb-emoji-grid">
+                  {CUSTOM_CAT_EMOJIS.map((em) => (
+                    <button
+                      key={em}
+                      type="button"
+                      className={`sb-emoji-btn${newCatEmoji === em ? ' on' : ''}`}
+                      aria-label={`选择图标${em}`}
+                      aria-pressed={newCatEmoji === em}
+                      onClick={() => setNewCatEmoji(em)}
+                    >
+                      {em}
+                    </button>
+                  ))}
+                </div>
+                <div className="sb-cat-input-row">
+                  <input
+                    type="text"
+                    maxLength={10}
+                    placeholder="输入分类名，如：咖啡、宠物"
+                    value={newCatName}
+                    onChange={(e) => setNewCatName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleCreateCategory();
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="sb-cat-add-btn"
+                    disabled={!newCatName.trim()}
+                    onClick={handleCreateCategory}
+                  >
+                    添加
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+          <label className="lg-label" htmlFor="lg-day">
+            日期
+          </label>
+          <input
+            id="lg-day"
+            className="lg-input"
+            type="date"
+            max={today()}
+            value={d.spent_on}
+            onChange={(e) => set({ spent_on: e.target.value })}
+          />
+          {receipt && (!d.spent_on || d.spent_on > today()) && (
+            <p role="alert" className="lg-capture-error">
+              请选择今天或之前的日期
+            </p>
+          )}
           <label className="lg-label" htmlFor="lg-merchant">
-            事项
+            {d.kind === 'expense' ? '在哪儿花的' : '从哪儿来的'}（选填）
           </label>
           <input
             id="lg-merchant"
             className="lg-input"
             maxLength={meta.limits.merchant}
-            placeholder={d.kind === 'expense' ? '如：周末买水果' : '如：兼职收入'}
+            placeholder={d.kind === 'expense' ? '如：鲜丰生鲜' : '如：单位'}
             value={d.merchant}
             onChange={(e) => set({ merchant: e.target.value })}
           />
@@ -212,8 +383,18 @@ function Form({ meta, id, receipt, initial }: { meta: Meta; id?: string; receipt
         </div>
       </div>
       <div className="lg-actions">
-        <Button block disabled={!ready} loading={busy} onClick={save}>
-          {id ? '保存' : '记一笔'}
+        {receipt && saveError && (
+          <p role="alert" className="lg-capture-error">
+            {saveError}
+          </p>
+        )}
+        <Button
+          block
+          disabled={!valid || !d.spent_on || (!!receipt && d.spent_on > today())}
+          loading={busy}
+          onClick={save}
+        >
+          {id ? '保存' : receipt ? '确认入账' : '记一笔'}
         </Button>
       </div>
     </>
