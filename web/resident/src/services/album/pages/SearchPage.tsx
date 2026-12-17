@@ -1,8 +1,8 @@
-import { useSearchParams } from 'react-router-dom';
-import { Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Emoji, ErrorState, Sk, Skeleton, useLoad } from '../../../components';
+import { NavBar } from '../AlbumNavBar';
 import { searchPhotos } from '../api';
 import { MonthGrid, SkMonth } from '../timeline';
-import { SearchBox } from './SearchBox';
 
 /** 搜索结果还没回来：管家听懂的条件胶囊（时间、人、场景）、「找到 N 张」，下面一个月的结果方格 */
 function SearchSkeleton() {
@@ -27,12 +27,15 @@ export default function SearchPage() {
   const q = params.get('q') ?? '';
   const [result, reload, error] = useLoad(() => (q ? searchPhotos(q) : Promise.resolve(null)), [q]);
   return (
-    <div className="r-page">
+    <div className="r-page album-results">
       <NavBar title="搜照片" />
       <div className="r-scroll">
-        <SearchBox initial={q} replace autoFocus={!q} />
         {!q && (
-          <p className="album-hint">说一句要找的照片，比如「去年春节在外婆家的照片」「小宝的生日」「爸爸跑步」。</p>
+          <p className="album-hint">
+            <Link className="r-btn ghost" to="/s/album/">
+              回到相册用语音查找
+            </Link>
+          </p>
         )}
         {q && error && <ErrorState message={error} onRetry={reload} />}
         {q && !error && result === undefined && <SearchSkeleton />}

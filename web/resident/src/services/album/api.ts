@@ -17,6 +17,7 @@ export interface Summary {
   /** 业主组 / 租户组 */
   household: string;
   members: string[];
+  voice_ready: boolean;
   space: Space & { warn_percent: number };
   upload: { batch_max: number; photo_max_mb: number; types: string[] };
 }
@@ -228,6 +229,11 @@ export interface SearchResult {
   items: Photo[];
 }
 export const searchPhotos = (q: string) => api<SearchResult>(`/api/album/search?q=${encodeURIComponent(q)}`);
+export const searchPhotosByVoice = (q: string, within?: number[]) =>
+  api<SearchResult>('/api/album/search/voice', {
+    method: 'POST',
+    json: within ? { q, photo_ids: within } : { q },
+  });
 
 export interface Video {
   id: number;

@@ -1,0 +1,384 @@
+import { ArrowUp, AudioLines, ChevronDown, ImagePlus, MessageSquarePlus, Mic, Plus, Square, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ApiError, api } from '../../../api/client';
+import { canRecord, useRecorder } from '../../companion/voice';
+import { type SearchResult, type Summary, searchPhotosByVoice } from '../api';
+import {
+  readVoiceSessions,
+  saveVoiceSession,
+  useVoiceResidentId,
+  VOICE_SESSION_DELETED,
+  type VoiceMessage,
+} from '../voiceHistory';
+import { Picker } from './Picker';
+
+const formats: Record<string, string> = {
+  wav: 'audio/wav',
+  mp3: 'audio/mpeg',
+  m4a: 'audio/mp4',
+  mp4: 'audio/mp4',
+  webm: 'audio/webm',
+  ogg: 'audio/ogg',
+};
+function mime(file: Blob & { name?: string }) {
+  const type = file.type.split(';')[0].toLowerCase();
+  return Object.values(formats).includes(type) ? type : formats[file.name?.split('.').pop()?.toLowerCase() ?? ''];
+}
+
+type VoiceProps = { sessionId: string; onNew: () => void; upload: Summary['upload']; voiceReady: boolean };
+
+export function AlbumVoiceBox({ sessionId, onNew, upload, voiceReady }: VoiceProps) {
+  const resident = useVoiceResidentId();
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    const reset = (event: Event) => {
+      const detail = (event as CustomEvent<{ residentId: number; sessionId: string }>).detail;
+      if (detail?.residentId === resident && detail.sessionId === sessionId) setRevision((n) => n + 1);
+    };
+    window.addEventListener(VOICE_SESSION_DELETED, reset);
+    return () => window.removeEventListener(VOICE_SESSION_DELETED, reset);
+  }, [resident, sessionId]);
+  return (
+    <VoiceBox
+      key={revision + ':' + (resident ?? 'unverified')}
+      upload={upload}
+      voiceReady={voiceReady}
+      resident={resident}
+      sessionId={sessionId}
+      onNew={onNew}
+    />
+  );
+}
+
+function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps & { resident: number | null }) {
+  const [messages, setMessages] = useState<VoiceMessage[]>(
+    () => readVoiceSessions(resident).find((entry) => entry.id === sessionId)?.messages ?? [],
+  );
+  const [clip, setClip] = useState<(Blob & { name?: string }) | null>(null);
+  const [draft, setDraft] = useState('');
+  const [status, setStatus] = useState('');
+  const [tip, setTip] = useState('');
+  const [result, setResult] = useState<SearchResult>();
+  const [refine, setRefine] = useState(false);
+  const [expanded, setExpanded] = useState(!!messages.length);
+  const [menu, setMenu] = useState(false);
+  const root = useRef<HTMLElement>(null);
+  const composer = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const away = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setMenu(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenu(false);
+    };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [menu]);
+  const [mic] = useState(() => window.isSecureContext && canRecord());
+  const alive = useRef(true);
+  const asr = useRef<AbortController | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const thread = useRef<HTMLDivElement>(null);
+
+  const selectAudio = (file: Blob & { name?: string }) => {
+    if (!alive.current) return;
+    setExpanded(true);
+    setStatus('');
+    if (!file.size || file.size > 5 * 1024 * 1024 || !mime(file)) {
+      setTip('请选择 5 MB 以内的 WAV、MP3、M4A、WebM 或 OGG 录音。');
+      return;
+    }
+    setTip('');
+    setClip(file);
+  };
+  const recorder = useRecorder(
+    35,
+    ({ blob }) => selectAudio(blob),
+    () => {
+      if (!alive.current) return;
+      setStatus('');
+      setTip('没有录到声音。请确认麦克风权限，或从设备选择录音。');
+    },
+  );
+  const busy = !!status || recorder.recording;
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      asr.current?.abort();
+    };
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Each state changes the rendered height of the conversation.
+  useEffect(() => {
+    if (thread.current) thread.current.scrollTop = thread.current.scrollHeight;
+  }, [messages, result, draft, expanded, clip, tip]);
+
+  const transcribe = async () => {
+    if (!clip || !resident || !voiceReady || busy) return;
+    const type = mime(clip);
+    const ext = Object.keys(formats).find((key) => formats[key] === type) ?? 'wav';
+    const data = new FormData();
+    data.append('file', new Blob([clip], { type }), `album-voice.${ext}`);
+    const controller = new AbortController();
+    asr.current = controller;
+    const timer = window.setTimeout(() => controller.abort(), 60000);
+    setTip('');
+    setStatus('正在识别…');
+    try {
+      const response = await api<{ text: string }>('/api/companion/asr', {
+        method: 'POST',
+        body: data,
+        signal: controller.signal,
+      });
+      if (!alive.current) return;
+      const text =
+        typeof response.text === 'string'
+          ? Array.from(response.text.trim().replace(/\s+/g, ' ')).slice(0, 40).join('')
+          : '';
+      if (!text) {
+        setTip('没有识别到内容，请再录一段。');
+        return;
+      }
+      setDraft((previous) => [previous.trim(), text].filter(Boolean).join(' '));
+      setClip(null);
+    } catch (error) {
+      if (alive.current)
+        setTip(
+          error instanceof ApiError && error.status === 503
+            ? '语音识别服务暂不可用，请稍后再试。'
+            : '这段录音未能转写，请重试或换一段。',
+        );
+    } finally {
+      window.clearTimeout(timer);
+      if (alive.current) setStatus('');
+    }
+  };
+
+  const find = async (query: string, save: boolean, within?: number[]) => {
+    if (!resident || busy || !query) return;
+    setExpanded(true);
+    setTip('');
+    if (Array.from(query).length > 40) {
+      setTip('找照片的描述请控制在 40 字以内。');
+      return;
+    }
+    setStatus('正在找照片…');
+    try {
+      const found = await searchPhotosByVoice(query, within);
+      if (!alive.current) return;
+      setResult(found);
+      setRefine(false);
+      if (save) {
+        const reply = found.total
+          ? `${within ? '在上次结果里' : ''}找到 ${found.total} 张照片。${found.by === 'keywords' ? '这次按关键词匹配。' : ''}`
+          : within
+            ? '这批照片里没有符合的，可以换个条件，或重新搜全相册。'
+            : '没有找到照片，可以换个时间、人物或场景再试。';
+        const next = (
+          [
+            ...messages,
+            { role: 'user', text: query, ...(within ? { within } : {}) },
+            { role: 'assistant', text: reply },
+          ] satisfies VoiceMessage[]
+        ).slice(-40);
+        setMessages(next);
+        setDraft('');
+        if (!saveVoiceSession(resident, sessionId, next)) setTip('结果已显示，但本次会话未能保存。');
+      }
+    } catch {
+      if (alive.current) setTip('暂时没能查找照片，请稍后重试。');
+    } finally {
+      if (alive.current) setStatus('');
+    }
+  };
+
+  const last = [...messages].reverse().find((message) => message.role === 'user');
+  return (
+    <section className="album-voice" aria-label="相册 AI 对话" ref={root}>
+      {expanded && (messages.length > 0 || result || busy || tip || clip) && (
+        <>
+          <div className="album-voice-header">
+            <strong>相册助手</strong>
+            <button type="button" aria-label="收起对话" disabled={busy || !!clip} onClick={() => setExpanded(false)}>
+              <ChevronDown size={20} />
+            </button>
+          </div>
+          <div className="album-voice-thread" ref={thread} aria-live="polite">
+            {messages.map((message, i) => (
+              <p className={`album-voice-bubble ${message.role}`} key={i}>
+                {message.text}
+              </p>
+            ))}
+            {!result && last && !draft && !clip && (
+              <button
+                type="button"
+                className="album-voice-plain"
+                onClick={() => void find(last.text, false, last.within)}
+                disabled={busy}
+              >
+                再看上一次结果
+              </button>
+            )}
+            {!!result?.items.length && (
+              <div className="album-voice-results">
+                {result.items.slice(0, 4).map((photo, index) => (
+                  <Link key={photo.id} to={`/s/album/photo/${photo.id}`} aria-label={`打开第 ${index + 1} 张照片`}>
+                    <img src={photo.thumb} alt="" loading="lazy" />
+                  </Link>
+                ))}
+              </div>
+            )}
+            {!!result?.items.length && (
+              <button
+                type="button"
+                className="album-voice-plain"
+                aria-pressed={refine}
+                disabled={busy}
+                onClick={() => setRefine((current) => !current)}
+              >
+                {refine ? '正在限定这批照片 · 取消' : `在这 ${result.items.length} 张里继续找`}
+              </button>
+            )}
+            {clip && <p>确认后会把录音发送给语音识别服务。</p>}
+            {tip && <p role="status">{tip}</p>}
+            {status && <p role="status">{status}</p>}
+            {recorder.recording && <p role="status">正在录音，点停止结束</p>}
+          </div>
+        </>
+      )}
+      {menu && (
+        <div className="album-more">
+          <Picker limits={upload} label="上传照片" className="album-add-photo">
+            <ImagePlus size={20} />
+            上传照片
+          </Picker>
+          <button
+            type="button"
+            onClick={() => {
+              setMenu(false);
+              fileInput.current?.click();
+            }}
+            disabled={!voiceReady}
+          >
+            <AudioLines size={20} />
+            选择录音
+          </button>
+          <button type="button" onClick={onNew}>
+            <MessageSquarePlus size={20} />
+            新会话
+          </button>
+        </div>
+      )}
+      <form
+        className="album-voice-controls"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setMenu(false);
+          if (clip) {
+            void transcribe();
+            return;
+          }
+          if (draft.trim()) {
+            composer.current?.blur();
+            const within = refine ? result?.items.map((photo) => photo.id) : undefined;
+            if (refine && !within?.length) return;
+            void find(draft.trim(), true, within);
+          }
+        }}
+      >
+        <input
+          ref={fileInput}
+          hidden
+          type="file"
+          accept="audio/*,.webm,.ogg,.m4a,.mp3,.wav"
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = '';
+            if (file) selectAudio(file);
+          }}
+        />
+        {clip ? (
+          <>
+            <button type="button" aria-label="取消录音" disabled={busy} onClick={() => setClip(null)}>
+              <X size={22} />
+            </button>
+            <span>已选择录音</span>
+            <button type="submit" className="album-asr" disabled={busy || !resident}>
+              转写录音
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              aria-label="更多操作"
+              aria-expanded={menu}
+              disabled={busy}
+              onClick={() => setMenu(!menu)}
+            >
+              {menu ? <X size={23} /> : <Plus size={26} />}
+            </button>
+            <input
+              ref={composer}
+              type="text"
+              placeholder="告诉我想找的照片"
+              aria-label="给相册助手发消息"
+              readOnly
+              inputMode="none"
+              value={draft}
+              disabled={busy || !resident}
+              onFocus={() => {
+                setMenu(false);
+                setExpanded(true);
+              }}
+            />
+            <button
+              type="button"
+              aria-label={recorder.recording ? '结束录音' : mic ? '开始录音' : '选择语音录音'}
+              className={recorder.recording ? 'is-recording' : undefined}
+              onClick={async () => {
+                setMenu(false);
+                setExpanded(true);
+                if (recorder.recording) {
+                  recorder.stop();
+                  return;
+                }
+                if (!mic) {
+                  fileInput.current?.click();
+                  return;
+                }
+                setTip('');
+                setStatus('正在打开麦克风…');
+                try {
+                  await recorder.start();
+                } catch {
+                  setTip('无法录音，可以选择本机录音。');
+                } finally {
+                  if (alive.current) setStatus('');
+                }
+              }}
+              disabled={!resident || !voiceReady || (!!status && !recorder.recording)}
+            >
+              {recorder.recording ? <Square size={18} fill="currentColor" /> : <Mic size={22} />}
+            </button>
+            {draft.trim() && (
+              <button type="submit" className="album-send" aria-label="发送" disabled={busy || !resident}>
+                <ArrowUp size={23} strokeWidth={2.5} />
+              </button>
+            )}
+          </>
+        )}
+      </form>
+      {!resident && <small>需要验证居民身份，才能开始语音会话。</small>}
+      {!!resident && !voiceReady && <small role="status">语音识别暂未配置，不会上传录音。</small>}
+      {!!resident && voiceReady && !mic && menu && <small>当前设备可选择本地录音。</small>}
+    </section>
+  );
+}

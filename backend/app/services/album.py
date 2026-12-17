@@ -1233,10 +1233,14 @@ def resolve_people(
     return found, missing
 
 
-def search(db: Session, me: Resident, album: Album, cond: Conditions) -> SearchResult:
+def search(
+    db: Session, me: Resident, album: Album, cond: Conditions, *, within: list[int] | None = None
+) -> SearchResult:
     """按条件找照片（不含回收站）：几类条件同时满足；场景有一个就行；说了几个人都要在照片里。"""
     notes: list[str] = []
     query = select(AlbumPhoto).where(AlbumPhoto.album_id == album.id, LIVE)
+    if within is not None:
+        query = query.where(AlbumPhoto.id.in_(within))
     if cond.ranges:
         query = query.where(
             or_(
@@ -1277,7 +1281,7 @@ def search(db: Session, me: Resident, album: Album, cond: Conditions) -> SearchR
 
 
 async def search_text(
-    db: Session, me: Resident, album: Album, text: str, today: date | None = None
+    db: Session, me: Resident, album: Album, text: str, today: date | None = None, *, within: list[int] | None = None
 ) -> tuple[SearchResult, str]:
     text = text.strip()
     if not text:
@@ -1286,7 +1290,7 @@ async def search_text(
         raise HTTPException(400, f"一句话不超过 {rules.SEARCH_QUERY_MAX} 个字")
     today = today or cn_today()
     data, by = await understand(text, today, person_names(db, album))
-    result = search(db, me, album, conditions_of(data, today))
+    result = search(db, me, album, conditions_of(data, today), within=within)
     if result.cond.empty:
         result.notes.append(
             "没听出要找什么时候、谁、什么场景的照片，换个说法试试，比如「去年春节的照片」「小宝的生日」"
