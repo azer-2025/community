@@ -1,46 +1,22 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, getBook, getMeta, requestPrint } from '../api';
+import { NavBar } from '../MemoirNavBar';
+import { Cover } from './Cover';
+import { bookChanged } from './sync';
 
-/** 书和开本还没回来：书名说明卡（书名、几章几字的一段话）+ 申请表（开本两个选项、印几本、联系人、电话、想说的） */
 function PrintSkeleton() {
   return (
     <Skeleton>
-      <div className="mm-hero">
-        <div style={{ flex: 1 }}>
-          <Sk w={130} h={17} r={6} style={{ margin: '3px 0 9px' }} />
-          <Sk w="96%" h={15} r={5} style={{ margin: '4px 0 9px' }} />
-          <Sk w="92%" h={15} r={5} style={{ margin: '0 0 9px' }} />
-          <Sk w="30%" h={15} r={5} style={{ margin: '0 0 4px' }} />
-        </div>
+      <div className="mm-book">
+        <Sk w={70} h={98} />
+        <Sk w="60%" h={20} />
       </div>
-      <div className="mm-card mm-form">
-        <div>
-          <span>开本</span>
-          <div className="mm-seg">
-            <Sk w="50%" h={44} r={12} style={{ flex: 1 }} />
-            <Sk w="50%" h={44} r={12} style={{ flex: 1 }} />
-          </div>
-        </div>
-        <div>
-          <span>印几本</span>
-          <div className="mm-stepper">
-            <Sk w={40} h={40} r="50%" />
-            <Sk w={20} h={19} r={5} />
-            <Sk w={40} h={40} r="50%" />
-          </div>
-        </div>
-        {['联系人', '电话'].map((k) => (
-          <div key={k}>
-            <span>{k}</span>
-            <Sk w="100%" h={44} r={10} />
-          </div>
-        ))}
-        <div>
-          <span>想说的</span>
-          <Sk w="100%" h={94} r={10} />
-        </div>
+      <div className="mm-form">
+        <Sk w="100%" h={44} />
+        <Sk w="100%" h={44} />
+        <Sk w="100%" h={44} />
       </div>
     </Skeleton>
   );
@@ -66,6 +42,7 @@ export default function Print() {
     setBusy(true);
     try {
       await requestPrint(book.id, { size, copies, contact: contact.trim(), phone: phone.trim(), note: note.trim() });
+      bookChanged(book.id);
       toast('申请提交了，社区工作人员会打电话联系你');
       nav(`${BASE}/book/${book.id}`, { replace: true });
     } catch (e) {
@@ -76,7 +53,7 @@ export default function Print() {
 
   return (
     <div className="r-page mm-page">
-      <NavBar title="印制成书" />
+      <NavBar title="印制成书" compact />
       <div className="r-scroll mm-scroll">
         {error ? (
           <ErrorState
@@ -90,17 +67,17 @@ export default function Print() {
           <PrintSkeleton />
         ) : (
           <>
-            <div className="mm-hero">
-              <div>
-                <h2>《{book.title}》</h2>
-                <p>
-                  写好 {book.written} 章、{book.words} 字、{book.photos}{' '}
-                  张照片。提交申请后，社区工作人员会联系你确认排版、纸张和费用，线下印好送到家。
-                </p>
+            <div className="mm-book mm-print mm-in">
+              <Cover book={book} />
+              <div className="mm-book-info">
+                <h2>{book.title}</h2>
+                <small>
+                  {book.written} 章 · {book.words} 字 · {book.photos} 张照片
+                </small>
               </div>
             </div>
-            {book.written === 0 && <p className="mm-sub pad warn">还没有写好的章节，先整理几章再申请。</p>}
-            <div className="mm-card mm-form">
+            {book.written === 0 ? <p className="mm-sub warn">还没有写好的章节，请先完成一章再申请。</p> : null}
+            <div className="mm-form">
               <div>
                 <span>开本</span>
                 <div className="mm-seg">
@@ -111,7 +88,7 @@ export default function Print() {
                   ))}
                 </div>
               </div>
-              <div>
+              <div className="mm-quantity">
                 <span>印几本</span>
                 <div className="mm-stepper">
                   <button
@@ -139,10 +116,17 @@ export default function Print() {
               </label>
               <label>
                 <span>电话</span>
-                <input inputMode="tel" value={phone} maxLength={20} onChange={(e) => setPhone(e.target.value)} />
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  value={phone}
+                  maxLength={20}
+                  onChange={(e) => setPhone(e.target.value)}
+                />
               </label>
               <label>
-                <span>想说的</span>
+                <span>备注（选填）</span>
                 <textarea
                   rows={3}
                   value={note}
@@ -152,11 +136,11 @@ export default function Print() {
                 />
               </label>
             </div>
-            <p className="mm-sub pad">一期不在线付款，也不直接对接印厂，提交的只是申请。</p>
+            <p className="mm-sub">这里只提交申请，不会扣款。社区工作人员会来电确认排版、纸张和费用。</p>
           </>
         )}
       </div>
-      {book && meta && (
+      {!error && book && meta && (
         <div className="mm-bar">
           <Button block loading={busy} disabled={!book.written || !contact.trim() || !phone.trim()} onClick={submit}>
             提交印制申请

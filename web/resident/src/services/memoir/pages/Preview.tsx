@@ -2,8 +2,10 @@ import { Download, Printer, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { tokenStore } from '../../../api/client';
-import { Button, Empty, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, getPreview, type Preview as PreviewT } from '../api';
+import { NavBar } from '../MemoirNavBar';
+import { Cover } from './Cover';
 
 function escapeHtml(raw: string) {
   return raw
@@ -44,31 +46,24 @@ function PlateImage({ src, alt }: { src: string; alt: string }) {
   return <img src={url} alt={alt} loading="lazy" onError={() => setFailed(true)} />;
 }
 
-/** 书还没回来：封面页 + 目录页 */
 function PreviewSkeleton() {
   return (
     <Skeleton>
-      <article className="mm-page-paper mm-front">
-        <small>家族回忆录</small>
-        <Sk w={190} h={32} r={8} style={{ margin: '4px 0' }} />
-        <Sk w={130} h={16} r={5} style={{ margin: '4px 0' }} />
-        <i />
-        <span>汉阳澍社区 · 家人整理</span>
-      </article>
-      <article className="mm-page-paper mm-toc">
-        <h2>目录</h2>
-        <ol>
-          {['46%', '46%', '46%'].map((w, k) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位行，顺序不变
-            <li key={k}>
-              <Sk w={w} h={16} r={5} style={{ margin: '3px 0' }} />
-              <Sk w={44} h={13} r={5} style={{ margin: '5px 0' }} />
-            </li>
-          ))}
-        </ol>
-      </article>
+      <div className="mm-front">
+        <Sk w={112} h={156} />
+        <Sk w="65%" h={24} />
+      </div>
     </Skeleton>
   );
+}
+
+function jump(id: string) {
+  const target = document.getElementById(id);
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView({
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    block: 'start',
+  });
 }
 
 /** 成书预览：封面、目录、每章正文和配图，支持保存自包含离线传家网页（FE-43）。 */
@@ -83,6 +78,7 @@ export default function Preview() {
     try {
       const headers = { Authorization: `Bearer ${tokenStore.get()}` };
       const chapterHtml: string[] = [];
+      let skipped = 0;
       for (let i = 0; i < target.pages.length; i += 1) {
         const chap = target.pages[i];
         const paras = chap.text
@@ -93,7 +89,11 @@ export default function Preview() {
         const plates: string[] = [];
         for (const p of chap.photo_list) {
           try {
-            const res = await fetch(p.url, { headers });
+            const photo = new URL(p.url, window.location.href);
+            const res = await fetch(
+              photo,
+              photo.origin === window.location.origin ? { headers } : { credentials: 'omit' },
+            );
             if (res.ok) {
               const dataUri = await blobToDataUrl(await res.blob());
               plates.push(
@@ -106,6 +106,7 @@ export default function Preview() {
             // 单张照片失败不阻断导出
           }
         }
+        skipped += chap.photo_list.length - plates.length;
         chapterHtml.push(
           `<article class="paper"><span>第${i + 1}章</span><h2>${escapeHtml(chap.title)}</h2>${paras}${
             plates.length ? `<div class="plates">${plates.join('')}</div>` : ''
@@ -118,14 +119,14 @@ export default function Preview() {
         `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">` +
         `<title>《${escapeHtml(target.title)}》· 家族回忆录离线传家版</title>` +
         '<style>' +
-        'body{margin:0;padding:24px 14px 56px;background:#efe9df;color:#3b2a1a;font:17px/1.9 "Noto Serif SC","Songti SC",serif}' +
-        '.paper{max-width:42rem;margin:0 auto 20px;padding:32px 26px;background:#fffaf2;border:1px solid #e5d8c5;border-radius:6px}' +
+        'body{margin:0;padding:24px 14px 56px;background:#fffdfa;color:#233b36;overflow-wrap:anywhere;font:17px/1.9 "Noto Serif SC","Songti SC",serif}' +
+        '.paper{max-width:42rem;margin:0 auto 20px;padding:32px 26px;border-bottom:1px solid #e7e4d8}' +
         '.front{text-align:center;padding:56px 24px}.front h1{font-size:30px;margin:12px 0}' +
         'p{text-indent:2em;margin:0 0 .7em}.plates{display:grid;gap:12px;margin:18px 0}' +
         'figure{margin:0;padding:8px;background:#fff;border:1px solid #ece3d5}img{width:100%;display:block}' +
         'figcaption{text-align:center;font-size:14px;color:#6d5b49;margin-top:6px}.ai{display:block;text-align:right;color:#8a7865}' +
         '</style></head><body>' +
-        `<article class="paper front"><small>家族回忆录 · 离线永久典藏版</small><h1>${escapeHtml(target.title)}</h1>` +
+        `<article class="paper front"><small>家族回忆录 · 离线传家版</small><h1>${escapeHtml(target.title)}</h1>` +
         `${target.narrator ? `<div>${escapeHtml(target.narrator)} 口述</div>` : ''}</article>` +
         `${chapterHtml.join('')}</body></html>`;
 
@@ -138,7 +139,8 @@ export default function Preview() {
       a.click();
       document.body.removeChild(a);
       window.setTimeout(() => URL.revokeObjectURL(url), 3000);
-      toast('离线传家版已下载保存');
+      if (skipped > 0) toast(`已导出，但有 ${skipped} 张照片未能保存`, 'err');
+      else toast('已导出离线传家页');
     } catch (e) {
       toast((e as Error).message, 'err');
     } finally {
@@ -148,16 +150,7 @@ export default function Preview() {
 
   return (
     <div className="r-page mm-page mm-reader">
-      <NavBar
-        title="成书预览"
-        right={
-          book && (
-            <Link to={`${BASE}/book/${book.id}/print`} className="mm-icon" aria-label="印制成书">
-              <Printer size={20} />
-            </Link>
-          )
-        }
-      />
+      <NavBar compact title="成书预览" />
       <div className="r-scroll mm-scroll">
         {error ? (
           <ErrorState message={error} onRetry={reload} />
@@ -165,32 +158,46 @@ export default function Preview() {
           <PreviewSkeleton />
         ) : (
           <>
-            <article className="mm-page-paper mm-front">
-              <small>家族回忆录</small>
-              <h1>{book.title}</h1>
+            <article className="mm-front mm-in">
+              <Cover book={book} />
+              <h2>{book.title}</h2>
               {book.narrator && <p>{book.narrator} 口述</p>}
-              <i />
-              <span>汉阳澍社区 · 家人整理</span>
             </article>
             {book.pages.length === 0 ? (
-              <Empty>还没有写好的章节，先去讲一讲、整理一章</Empty>
+              <div className="mm-blank">
+                <p>写好第一章后，就能在这里翻阅。</p>
+                <Link to={`${BASE}/book/${book.id}`} replace className="mm-link">
+                  回到目录
+                </Link>
+              </div>
             ) : (
               <>
-                <article className="mm-page-paper mm-toc">
+                <div className="mm-actions">
+                  <Button kind="ghost" loading={exporting} onClick={() => void exportOfflineBook(book)}>
+                    <Download size={17} />
+                    保存离线传家页
+                  </Button>
+                  <Link to={`${BASE}/book/${book.id}/print`} className="r-btn primary">
+                    <Printer size={17} />
+                    印制成书
+                  </Link>
+                </div>
+                <article className="mm-toc" id="mm-contents" tabIndex={-1}>
                   <h2>目录</h2>
                   <ol>
                     {book.pages.map((c, i) => (
                       <li key={c.id}>
-                        <span>
-                          第{i + 1}章 {c.title}
-                        </span>
-                        <small>{c.words} 字</small>
+                        <button type="button" onClick={() => jump(`mm-page-${c.id}`)}>
+                          <span className="mm-no">{String(i + 1).padStart(2, '0')}</span>
+                          <b>{c.title}</b>
+                          <small>{c.words} 字</small>
+                        </button>
                       </li>
                     ))}
                   </ol>
                 </article>
                 {book.pages.map((c, i) => (
-                  <article key={c.id} className="mm-page-paper mm-chap">
+                  <article key={c.id} id={`mm-page-${c.id}`} tabIndex={-1} className="mm-chap">
                     <small>第{i + 1}章</small>
                     <h2>{c.title}</h2>
                     {c.text
@@ -211,18 +218,11 @@ export default function Preview() {
                       </div>
                     )}
                     {c.ai_footer && <p className="mm-ai">{c.ai_footer}</p>}
+                    <button type="button" className="mm-link" onClick={() => jump('mm-contents')}>
+                      回到目录
+                    </button>
                   </article>
                 ))}
-                <div className="mm-row center pad">
-                  <Button kind="ghost" loading={exporting} onClick={() => void exportOfflineBook(book)}>
-                    <Download size={18} />
-                    保存离线传家页
-                  </Button>
-                  <Link to={`${BASE}/book/${book.id}/print`} className="r-btn">
-                    <Printer size={18} />
-                    印制成书
-                  </Link>
-                </div>
               </>
             )}
           </>

@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router-dom';
+import './memoir-controls.css';
 import './memoir.css';
 import Book from './pages/Book';
 import Chapter from './pages/Chapter';
