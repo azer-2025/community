@@ -2,6 +2,7 @@ import { Fragment, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, dayText, deleteEntry, getEntry, netAmount, yuan } from '../api';
+import { NavBar as ReceiptNavBar } from './ReceiptNavBar';
 
 /** 这一笔还没回来：居中的收支胶囊和大金额、五行明细（日期、事项、备注、怎么记的、谁记的）、底部删除/修改 */
 function EntrySkeleton() {
@@ -50,6 +51,7 @@ export default function Detail() {
   const [busy, setBusy] = useState(false);
   const amount = e ? netAmount(e) : 0;
   const payment = e?.payment;
+  const fromReceipt = e?.source === 'receipt' && !payment;
   const bill = payment && 'bill_payment_id' in payment ? payment : null;
   const purchase = payment && 'order_path' in payment ? payment : null;
   const remove = () => {
@@ -67,8 +69,8 @@ export default function Detail() {
     );
   };
   return (
-    <div className="r-page lg-page">
-      <NavBar title="这一笔" />
+    <div className={fromReceipt ? 'r-page lg-page lg-receipt-detail' : 'r-page lg-page'}>
+      {fromReceipt ? <ReceiptNavBar title="这一笔" /> : <NavBar title="这一笔" />}
       {error ? (
         <ErrorState message={error} onRetry={reload} />
       ) : !e ? (
@@ -77,7 +79,10 @@ export default function Detail() {
         <>
           <div className="r-scroll lg-scroll">
             <div className="lg-detail-amt">
-              <Pill tone={e.kind === 'income' ? 'green' : 'gray'}>{e.kind === 'income' ? '收入' : '支出'}</Pill>
+              <Pill tone={e.kind === 'income' ? 'green' : 'gray'}>
+                {e.kind === 'income' ? '收入' : '支出'}
+                {fromReceipt && e.category_name ? ' · ' + e.category_name : ''}
+              </Pill>
               <b>
                 {amount > 0 && (e.kind === 'income' ? '+' : '-')}¥{yuan(amount)}
               </b>
@@ -86,7 +91,7 @@ export default function Detail() {
               <dl className="lg-kv">
                 <dt>日期</dt>
                 <dd>{dayText(e.spent_on)}</dd>
-                <dt>事项</dt>
+                <dt>{fromReceipt ? '商家' : '事项'}</dt>
                 <dd>{e.merchant || '没填'}</dd>
                 <dt>备注</dt>
                 <dd>{e.note || '没填'}</dd>

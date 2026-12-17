@@ -10,6 +10,8 @@ export type Kind = 'expense' | 'income';
 
 export interface Meta {
   kinds: Record<Kind, string>;
+  expense_categories: Record<string, string>;
+  income_categories: Record<string, string>;
   sources: Record<string, string>;
   limits: { amount_max_fen: number; merchant: number; note: number; advice_min: number };
 }
@@ -27,6 +29,7 @@ type LedgerPayment = PaymentAmounts &
   );
 
 export interface Entry {
+  category_name?: string;
   id: number;
   kind: Kind;
   amount_fen: number;
@@ -43,6 +46,7 @@ export interface Entry {
 export const netAmount = (entry: Entry) => entry.payment?.net_fen ?? entry.amount_fen;
 
 export interface EntryIn {
+  category?: string;
   kind: Kind;
   amount_fen: number;
   spent_on: string;
@@ -79,6 +83,7 @@ export interface Receipt {
     merchant: string;
     amount_fen: number | null;
     spent_on: string | null;
+    category?: string;
     items: string[];
   };
   entry_id: number | null;
@@ -99,8 +104,9 @@ export const deleteEntry = (id: string) => api<void>(`/api/ledger/entries/${id}`
 export const getAdvice = (month: string) => api<{ advice: Advice | null }>(`/api/ledger/advice${m(month)}`);
 export const makeAdvice = (month: string) =>
   api<{ advice: Advice }>(`/api/ledger/advice${m(month)}`, { method: 'POST', signal: SLOW() });
-export const scanReceipt = (fileId: number) =>
-  api<Receipt>('/api/ledger/receipts', { method: 'POST', json: { file_id: fileId }, signal: SLOW() });
+export const getReceipt = (id: string) => api<Receipt>(`/api/ledger/receipts/${encodeURIComponent(id)}`);
+export const scanReceipt = (fileId: number, signal?: AbortSignal) =>
+  api<Receipt>('/api/ledger/receipts', { method: 'POST', json: { file_id: fileId }, signal: signal ?? SLOW() });
 
 interface UploadForm {
   id: number;
@@ -109,15 +115,16 @@ interface UploadForm {
 }
 
 /** 传一张小票照片：申请直传表单 → 浏览器直传对象存储，返回文件编号，识别时带上。 */
-export async function uploadPhoto(blob: Blob): Promise<number> {
+export async function uploadPhoto(blob: Blob, signal?: AbortSignal): Promise<number> {
   const form = await api<UploadForm>('/api/ledger/uploads', {
     method: 'POST',
+    signal,
     json: { filename: 'receipt.jpg', content_type: 'image/jpeg', size: blob.size },
   });
   const body = new FormData();
   for (const [k, v] of Object.entries(form.fields)) body.append(k, v);
   body.append('file', blob, 'receipt.jpg');
-  const sent = await fetch(form.url, { method: 'POST', body }).catch(() => {
+  const sent = await fetch(form.url, { method: 'POST', body, signal }).catch(() => {
     throw new ApiError(0, '网络断了，照片没传上去');
   });
   if (!sent.ok) throw new ApiError(sent.status, '照片没传上去，请重拍');

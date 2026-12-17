@@ -273,3 +273,48 @@ def test_month_summary_and_advice(c, people, monkeypatch):
 
 async def _async(value):
     return value
+
+
+def test_receipt_vision_gate_does_not_issue_upload_or_disable_manual(c, people, monkeypatch):
+    owner = people["owner"]
+    monkeypatch.setattr(vision, "available", lambda: False)
+    monkeypatch.setattr(router, "start_upload", lambda *a, **kw: pytest.fail("签发了不可识别小票的上传表单"))
+    denied = c.post(
+        "/api/ledger/uploads",
+        json={"filename": "r.jpg", "content_type": "image/jpeg", "size": len(JPEG)},
+        headers=auth(owner),
+    )
+    assert denied.status_code == 503 and "手动记" in denied.text
+    assert c.post("/api/ledger/receipts", json={"file_id": 1}, headers=auth(owner)).status_code == 503
+    assert not FILES
+    manual = c.post("/api/ledger/entries", json=entry(merchant="合成记录"), headers=auth(owner))
+    assert manual.status_code == 200 and manual.json()["source"] == "manual"
+    assert c.delete(f"/api/ledger/entries/{manual.json()['id']}", headers=auth(owner)).status_code == 204
+
+
+def test_confirm_aborts_when_existing_receipt_is_already_claimed(c, people, monkeypatch):
+    from types import SimpleNamespace
+
+    from app.models.ledger import LedgerReceipt
+    from app.services import ledger as svc
+
+    owner = people["owner"]
+    house, group = svc.home_of(owner)
+    with SessionLocal() as db:
+        row = LedgerReceipt(house_id=house, house_group=group, scanned_by=owner.id, result={}, cost_yuan=0)
+        db.add(row)
+        db.commit()
+        rid = row.id
+    body = entry(receipt_id=rid, merchant="竞态合成小票")
+    confirmed = c.post("/api/ledger/entries", json=body, headers=auth(owner))
+    assert confirmed.status_code == 200, confirmed.text
+    original_id = confirmed.json()["id"]
+    # Simulate the second authorized caller having seen an earlier unclaimed snapshot.
+    monkeypatch.setattr(svc, "receipt_of", lambda *_: SimpleNamespace(id=rid, entry_id=None))
+    duplicate = c.post("/api/ledger/entries", json=body, headers=auth(people["family"]))
+    assert duplicate.status_code == 400 and "已经记过" in duplicate.text
+    items = c.get("/api/ledger/entries", headers=auth(owner)).json()
+    assert [one["id"] for one in items if one["merchant"] == "竞态合成小票"] == [original_id]
+    with SessionLocal() as db:
+        assert db.get(LedgerReceipt, rid).entry_id == original_id
+    assert c.delete(f"/api/ledger/entries/{original_id}", headers=auth(owner)).status_code == 204

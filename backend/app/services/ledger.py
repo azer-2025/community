@@ -15,6 +15,7 @@ from pathlib import Path
 import httpx
 from fastapi import HTTPException
 from sqlalchemy import select
+from sqlalchemy import update as sql_update
 from sqlalchemy.orm import Session, joinedload
 
 from ..ai import vision
@@ -148,7 +149,16 @@ def add(db: Session, me: Resident, body: EntryIn, receipt_id: int | None = None)
     db.add(entry)
     db.flush()
     if receipt:
-        receipt.entry_id = entry.id
+        # A receipt can be confirmed by any authorized household member, but only once.
+        # Claim it with a conditional update; if another confirmation wins, remove this draft entry.
+        claimed = db.execute(
+            sql_update(LedgerReceipt)
+            .where(LedgerReceipt.id == receipt.id, LedgerReceipt.entry_id.is_(None))
+            .values(entry_id=entry.id)
+        )
+        if claimed.rowcount != 1:
+            db.rollback()
+            raise HTTPException(400, "这张小票已经记过了")
     db.commit()
     return entry
 
