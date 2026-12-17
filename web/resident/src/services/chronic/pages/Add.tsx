@@ -1,7 +1,7 @@
 import { Camera, Phone } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import {
   addReading,
   BASE,
@@ -14,6 +14,7 @@ import {
   type Reading,
   TONE,
 } from '../api';
+import { NavBar } from '../ChronicNavBar';
 import { usePatient } from '../patient';
 
 /** datetime-local 要的「本地时间」：2026-11-12T08:05 */
@@ -27,7 +28,7 @@ const num = (s: string) => (s.trim() === '' ? null : Number(s));
 
 /** 存好以后：显示级别和建议；危急的醒目提示打 120 */
 function Result({ r, onMore }: { r: Reading; onMore: () => void }) {
-  const { qs } = usePatient();
+  const { qs, amp } = usePatient();
   const bad = r.level === 'warn' || r.level === 'urgent';
   return (
     <div className="r-scroll cr-scroll">
@@ -39,7 +40,7 @@ function Result({ r, onMore }: { r: Reading; onMore: () => void }) {
         </p>
         <Pill tone={TONE[r.level]}>{r.level_name || r.level_text}</Pill>
         {r.advice && <p className="cr-result-advice">{r.advice}</p>}
-        {r.notified > 1 && <small>已经告诉了您的授权家属</small>}
+        {r.notified > 1 && <small>已发起授权家属提醒，送达情况需另行确认</small>}
       </section>
       {r.level === 'urgent' && (
         <a className="r-btn danger block cr-120" href="tel:120">
@@ -55,6 +56,9 @@ function Result({ r, onMore }: { r: Reading; onMore: () => void }) {
           回首页
         </Link>
       </div>
+      <Link className="r-btn ghost block" to={`${BASE}/trend?kind=${r.kind}${amp}`}>
+        查看同项历史记录
+      </Link>
       <p className="cr-note">
         <Emoji e="⚠️" size={17} />
         分级只用来提醒您留意和复测，仅供参考，不替代医生诊断。

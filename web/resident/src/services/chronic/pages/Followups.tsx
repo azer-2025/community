@@ -1,7 +1,8 @@
 import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Emoji, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
+import { Emoji, Empty, ErrorState, Pill, Sk, Skeleton, useLoad } from '../../../components';
 import { BASE, dayText, getFollowups } from '../api';
+import { NavBar } from '../ChronicNavBar';
 import { usePatient } from '../patient';
 
 export default function Followups() {

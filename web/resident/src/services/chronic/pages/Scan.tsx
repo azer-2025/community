@@ -1,8 +1,9 @@
 import { Camera, RotateCw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Emoji, NavBar, type Photo, Pill, shrinkPhoto, useToast } from '../../../components';
+import { Button, Emoji, type Photo, Pill, shrinkPhoto, useToast } from '../../../components';
 import { BASE, type Prefill, scan, uploadPhoto } from '../api';
+import { NavBar } from '../ChronicNavBar';
 import { usePatient } from '../patient';
 
 /**

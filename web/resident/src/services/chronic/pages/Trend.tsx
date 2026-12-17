@@ -1,6 +1,6 @@
 import { Trash2 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Empty, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Empty, ErrorState, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import {
   BASE,
   deleteReading,
@@ -14,6 +14,7 @@ import {
   TONE,
   timeText,
 } from '../api';
+import { NavBar } from '../ChronicNavBar';
 import { usePatient } from '../patient';
 import { Chart } from './Chart';
 
