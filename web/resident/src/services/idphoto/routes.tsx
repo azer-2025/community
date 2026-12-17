@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router-dom';
+import './idphoto-controls.css';
 import './idphoto.css';
 import Home from './pages/Home';
 import Make from './pages/Make';

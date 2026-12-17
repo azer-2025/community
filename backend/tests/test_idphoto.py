@@ -80,6 +80,10 @@ def test_id_photo_with_sheet(c, model):
     work_id = r.json()["id"]
     w = c.get(f"/api/idphoto/works/{work_id}", headers=auth(me)).json()
     assert w["status"] == "done", w
+    assert r.json()["result_bytes"] is None  # stale/queued response has not generated a file
+    assert w["result_bytes"] == len(FILES[w["result"].removeprefix("mem://")])
+    listed = c.get("/api/idphoto/works", headers=auth(me)).json()["items"]
+    assert listed[0]["result_bytes"] == w["result_bytes"]
     assert "蓝色" in model["prompts"][0] and BLUE in model["prompts"][0]
     assert min(model["input"]) >= svc.MODEL_MIN_SIDE  # 给模型的图放大到够大
     photo = stored(w["result"])
