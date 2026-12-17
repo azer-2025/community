@@ -104,3 +104,39 @@ def test_model_down_and_bad_polish(c, model):
     model.fail = True
     assert c.post("/api/writing/polish", json={"text": "你好"}, headers=h).status_code == 502
     assert svc.parse_polish("直接给了全文", "原文") == ("直接给了全文", [])
+
+
+def test_work_fragment_and_final_draft_are_private_and_explicit(c, model, monkeypatch):
+    owner = auth(new_resident("工作助手"))
+    other = auth(new_resident("工作助手"))
+    old = c.post(
+        "/api/writing/write", json={"scene": "leave", "points": "私密上下文，仅合成测试"}, headers=owner
+    ).json()
+    path = f"/api/writing/records/{old['id']}"
+    fake = FakeModel([("工作助手的局部改写编辑", "只改这一小段")])
+    monkeypatch.setattr(router, "_complete", fake)
+    rewrite = {"paragraph": "明天请一天假", "goal": "简洁"}
+    final = {"draft": "另存的合成定稿"}
+    for action, payload in (("rewrite", rewrite), ("finalize", final)):
+        assert c.post(f"{path}/{action}", json=payload).status_code == 401
+        assert c.post(f"{path}/{action}", json=payload, headers=other).status_code == 404
+    assert not fake.calls
+
+    preview = c.post(f"{path}/rewrite", json=rewrite, headers=owner)
+    assert preview.status_code == 200 and preview.json() == {"text": "只改这一小段"}
+    prompt = fake.calls[0][1]["content"]
+    assert rewrite["paragraph"] in prompt and rewrite["goal"] in prompt
+    assert "私密上下文" not in prompt and "李老师您好" not in prompt
+    assert c.get(path, headers=owner).json()["result"] == old["result"]
+    assert len(c.get("/api/writing/records", headers=owner).json()["items"]) == 1
+
+    monkeypatch.setattr(config, "DEEPSEEK_API_KEY", "")
+    assert c.post(f"{path}/rewrite", json=rewrite, headers=owner).status_code == 503
+    assert c.post(f"{path}/finalize", json={"draft": old["result"]}, headers=owner).status_code == 400
+    out = c.post(f"{path}/finalize", json=final, headers=owner)
+    assert out.status_code == 200 and out.json()["result"] == final["draft"]
+    assert out.json()["id"] != old["id"]
+    assert c.get(path, headers=owner).json()["result"] == old["result"]
+    assert c.get(f"/api/writing/records/{out.json()['id']}", headers=other).status_code == 404
+    assert len(c.get("/api/writing/records", headers=owner).json()["items"]) == 2
+    assert c.get("/api/writing/usage", headers=owner).json()["month_calls"] == 1

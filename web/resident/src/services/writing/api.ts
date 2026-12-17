@@ -75,6 +75,11 @@ export const getRecords = (mode: string) => api<{ items: Brief[] }>(`/api/writin
 export const getRecord = (id: number) => api<Rec>(`/api/writing/records/${id}`);
 export const deleteRecord = (id: number) => api<void>(`/api/writing/records/${id}`, { method: 'DELETE' });
 
+export const rewriteFragment = (id: number, paragraph: string, goal: string) =>
+  slow<{ text: string }>(`/api/writing/records/${id}/rewrite`, { json: { paragraph, goal } });
+export const saveFinalDraft = (id: number, draft: string) =>
+  api<Rec>(`/api/writing/records/${id}/finalize`, { method: 'POST', json: { draft } });
+
 export function timeText(iso: string): string {
   const d = new Date(iso);
   const pad = (n: number) => String(n).padStart(2, '0');
