@@ -1,22 +1,23 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
+import '../bills/bills.css';
 import './legal.css';
-import { BASE } from './api';
+import './legal-apple.css';
 import Ask from './pages/Ask';
 import DocNew from './pages/DocNew';
 import Docs from './pages/Docs';
 import DocView from './pages/DocView';
-import Home from './pages/Home';
+import Lawyer from './pages/Lawyer';
 
-/** 法律咨询（D-134）：场景问答和文书起草。 */
+/** 法律咨询（D-134）：入口即私人卷宗工作台（Ask），兼容 /ask；文书起草与约社区律师。 */
 export default function LegalRoutes() {
   return (
     <Routes>
-      <Route index element={<Home />} />
+      <Route index element={<Ask />} />
       <Route path="ask" element={<Ask />} />
       <Route path="docs" element={<Docs />} />
       <Route path="docs/new/:template" element={<DocNew />} />
       <Route path="docs/:id" element={<DocView />} />
-      <Route path="lawyer" element={<Navigate to={BASE} replace />} />
+      <Route path="lawyer" element={<Lawyer />} />
     </Routes>
   );
 }

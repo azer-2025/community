@@ -1,7 +1,8 @@
 import { Download } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { BASE, downloadForm, type FormCell, getForm } from '../api';
 import { rise } from '../parts';
 
@@ -93,8 +94,8 @@ export default function FormPage() {
     );
   };
   return (
-    <div className="r-page po-page">
-      <NavBar title="协助填表" />
+    <div className="r-page bl-page po-page">
+      <BillsHeader title="协助填表" />
       <div className="r-scroll po-scroll po-has-bar">
         {error ? (
           <ErrorState message={error} onRetry={reload} />

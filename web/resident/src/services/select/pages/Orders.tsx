@@ -1,6 +1,8 @@
 import { type CSSProperties, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Button, Emoji, Empty, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Link, useNavigate } from 'react-router-dom';
+import { Button, Emoji, Empty, ErrorState, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { sendToLedger } from '../../../lib/link-bus';
+import { BillsHeader } from '../../bills/BillsUi';
 import { BASE, cancelOrder, getMine, type Order } from '../api';
 import { GroupCard, GroupCardSk } from '../cards';
 import { ORDER_TONE } from '../look';
@@ -15,8 +17,8 @@ export default function Orders() {
   const toCollect = list?.filter((o) => o.status === 'arrived') ?? [];
 
   return (
-    <div className="r-page sl-page">
-      <NavBar title="我的订单" />
+    <div className="r-page sl-page bl-page">
+      <BillsHeader title="我的订单" />
       <div className="r-scroll sl-scroll">
         <div className="sl-tabs" role="tablist">
           <button type="button" role="tab" aria-selected={tab === 'orders'} onClick={() => setTab('orders')}>
@@ -95,6 +97,7 @@ export default function Orders() {
 }
 
 function OrderCard({ o, i, onChange }: { o: Order; i: number; onChange: (o: Order) => void }) {
+  const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const cancel = async () => {
@@ -144,11 +147,29 @@ function OrderCard({ o, i, onChange }: { o: Order; i: number; onChange: (o: Orde
         <span>
           {o.status === 'picked' ? '已付' : '取货时付'} <b>{yuan(o.amount)}</b>
         </span>
-        {o.can_cancel && (
-          <Button kind="ghost" loading={busy} onClick={cancel}>
-            取消预订
-          </Button>
-        )}
+        <div style={{ display: 'flex', gap: 8 }}>
+          {o.status !== 'cancelled' && (
+            <Button
+              kind="ghost"
+              onClick={() =>
+                sendToLedger(navigate, {
+                  amount: String(o.amount),
+                  category: 'grocery',
+                  merchant: '社区优选',
+                  note: `${o.name} × ${o.qty}`,
+                  source: { kind: 'link', label: '社区优选', to: `${BASE}/orders` },
+                })
+              }
+            >
+              记一笔
+            </Button>
+          )}
+          {o.can_cancel && (
+            <Button kind="ghost" loading={busy} onClick={cancel}>
+              取消预订
+            </Button>
+          )}
+        </div>
       </div>
     </section>
   );

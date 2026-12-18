@@ -1,8 +1,8 @@
 import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Emoji, Empty, ErrorState, Pill, Sk, Skeleton, useLoad } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { BASE, dayText, getFollowups } from '../api';
-import { NavBar } from '../ChronicNavBar';
 import { usePatient } from '../patient';
 
 export default function Followups() {
@@ -10,8 +10,8 @@ export default function Followups() {
   const [rows, reload, error] = useLoad(() => getFollowups(id), [id]);
   const next = rows?.[0]?.next_on;
   return (
-    <div className="r-page cr-page">
-      <NavBar title="随访记录" />
+    <div className="r-page cr-page bl-page">
+      <BillsHeader title="随访记录" />
       <div className="r-scroll cr-scroll">
         <p className="cr-tip">随访由社区卫生服务中心的家庭医生团队录入，上门、电话、门诊都会记在这里。</p>
         {error ? (

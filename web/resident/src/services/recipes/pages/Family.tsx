@@ -1,10 +1,19 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Button, Empty, ErrorState, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import {
+  Button,
+  Empty,
+  ErrorState,
+  IosSheet,
+  NavBar,
+  Pill,
+  Sk,
+  Skeleton,
+  SkText,
+  useLoad,
+  useToast,
+} from '../../../components';
 import { addMember, deleteMember, getMembers, getMeta, type Member, type Meta, updateMember } from '../api';
-import { IosSheet } from '../RecipeControls';
-import { NavBar } from '../RecipeNavBar';
 
 interface Draft {
   id?: number;
@@ -41,7 +50,7 @@ export default function Family() {
   };
   return (
     <div className="r-page rc-page">
-      <NavBar title="家人饮食情况" right={<Link to="/s/recipes/mine">我的菜谱</Link>} />
+      <NavBar title="家人饮食情况" />
       <div className="r-scroll rc-scroll">
         {metaErr || error ? (
           <ErrorState

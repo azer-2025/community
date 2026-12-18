@@ -1,4 +1,3 @@
-import './family-controls.css';
 import { Route, Routes } from 'react-router-dom';
 import { ErrorState, NavBar, useLoad } from '../../components';
 import './family-plan.css';

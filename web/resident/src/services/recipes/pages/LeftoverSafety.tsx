@@ -10,7 +10,7 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { IosSegmented, IosSheet } from '../RecipeControls';
+import { IosSegmented, IosSheet } from '../../../components';
 
 const rules = {
   rice: {

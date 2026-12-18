@@ -1,5 +1,6 @@
 import { api } from '../../api/client';
-import { isLocalFamilyBrowser } from './local-browser';
+import type { MealSnapshot } from '../recipes/meal-api';
+import type { MealChoice } from './meal-model';
 
 export const ACTION_API = '/api/family-action';
 export type Member = { id: number; name: string };
@@ -18,19 +19,42 @@ export type Input = {
   dishes: string[];
   shopping: string[];
   tasks: TaskInput[];
+  meal_choice?: MealChoice;
 };
 export type Plan = Omit<Input, 'tasks'> & {
   id: string;
   revision: number;
   owner_id: number;
   bought: string[];
+  meal?: MealSnapshot;
+  meal_cost_fen?: number;
+  acquired?: string[];
+  missing?: string[];
+  extra_bought?: string[];
+  cook_task_id?: string;
+  cooked?: string[];
+  cooked_people?: Record<string, number>;
   status: 'active' | 'ready' | 'closed' | 'cancelled';
   tasks: Task[];
   events: Event[];
 };
 export type Context = { me_id: number; members: Member[]; plans: Plan[] };
 export type Action = {
-  type: 'accept' | 'decline' | 'done' | 'reassign' | 'close' | 'cancel' | 'purchase' | 'reschedule' | 'move';
+  type:
+    | 'accept'
+    | 'decline'
+    | 'done'
+    | 'reassign'
+    | 'close'
+    | 'cancel'
+    | 'purchase'
+    | 'reschedule'
+    | 'move'
+    | 'meal'
+    | 'cook'
+    | 'manual_meal';
+  meal_choice?: MealChoice;
+  manual_meal?: { dishes: string[]; shopping: string[]; confirmed: true };
   task_id?: string;
   assignee_id?: number;
   due?: string;
@@ -40,9 +64,8 @@ export type Action = {
 };
 const read = { mode: 'same-origin', redirect: 'error', cache: 'no-store' } as const;
 export async function hasFamilyAction() {
-  if (!isLocalFamilyBrowser()) return false;
+  if (!['127.0.0.1', 'localhost', '[::1]'].includes(window.location.hostname)) return false;
   const res = await fetch('/openapi.json', { ...read, credentials: 'omit', signal: AbortSignal.timeout(3000) });
-  if (res.status === 404) return false;
   if (!res.ok) throw new Error('暂时无法检查本机家庭协作服务');
   const data = await res.json();
   if (!data.paths || typeof data.paths !== 'object') throw new Error('本机返回了无效的服务状态');
@@ -78,11 +101,13 @@ export const taskStatus = { pending: '待接单', accepted: '已接单', decline
 
 export function deterministicTasks(person: number, at: string): TaskInput[] {
   const base = Date.parse(at);
-  const due = (hours: number) => new Date(base - hours * 3600_000).toISOString();
+  const now = Date.now();
+  const due = (hours: number) =>
+    new Date(base - Math.max(0, Math.min(hours * 3600_000, (base - now) * (hours / 4)))).toISOString();
   return [
     { title: '按清单采购食材', assignee_id: person, due: due(3) },
     { title: '备菜和布置餐桌', assignee_id: person, due: due(1) },
-    { title: '准备开饭', assignee_id: person, due: due(0.25) },
+    { title: '做饭并开饭', assignee_id: person, due: due(0.25) },
   ];
 }
 

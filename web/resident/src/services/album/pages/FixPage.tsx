@@ -1,12 +1,13 @@
 import { Check, LoaderCircle } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { Button, Emoji, ErrorState, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { PaySheet } from '../../../pay/PaySheet';
 import { type Fix, getFix } from '../api';
 import { usePoll } from '../sheet';
 import { AddExistingPhoto } from './Collections';
 import { Compare } from './Compare';
+import { AlbumHeader } from './PotluckUi';
 
 const WAITING: Partial<Record<Fix['status'], string>> = {
   queued: '排上队了，马上开始',
@@ -37,8 +38,8 @@ export default function FixPage() {
   const waiting = fix?.status === 'queued' || fix?.status === 'running';
   usePoll(reload, waiting);
   return (
-    <div className="r-page">
-      <NavBar title={fix ? fix.kind_name : '修复'} />
+    <div className="r-page pa-page">
+      <AlbumHeader title={fix ? fix.kind_name : '修复'} />
       <div className="r-scroll">
         {error && <ErrorState message={error} onRetry={reload} />}
         {!error && !fix && <FixSkeleton />}

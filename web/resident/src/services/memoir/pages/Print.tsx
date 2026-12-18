@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, getBook, getMeta, requestPrint } from '../api';
-import { NavBar } from '../MemoirNavBar';
 import { Cover } from './Cover';
+import { MemoirHeader, useMemoirDir } from './MemoirUi';
 import { bookChanged } from './sync';
 
 function PrintSkeleton() {
@@ -36,6 +36,7 @@ export default function Print() {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const error = bookError || metaError;
+  const dir = useMemoirDir();
 
   const submit = async () => {
     if (!book) return;
@@ -53,8 +54,8 @@ export default function Print() {
 
   return (
     <div className="r-page mm-page">
-      <NavBar title="印制成书" compact />
-      <div className="r-scroll mm-scroll">
+      <MemoirHeader title="印制成书" fallback={`${BASE}/book/${id}`} />
+      <div className={`r-scroll mm-scroll ${dir}`}>
         {error ? (
           <ErrorState
             message={error}

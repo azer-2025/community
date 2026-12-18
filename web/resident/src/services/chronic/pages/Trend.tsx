@@ -1,6 +1,7 @@
 import { Trash2 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Empty, ErrorState, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { BillsHeader, BillsSlidingSeg } from '../../bills/BillsUi';
 import {
   BASE,
   deleteReading,
@@ -14,11 +15,13 @@ import {
   TONE,
   timeText,
 } from '../api';
-import { NavBar } from '../ChronicNavBar';
 import { usePatient } from '../patient';
 import { Chart } from './Chart';
 
-const DAYS = [7, 30];
+const DAY_OPTIONS = [
+  { value: '7', label: '最近 7 天' },
+  { value: '30', label: '最近 30 天' },
+] as const;
 
 export default function Trend() {
   const { id, amp } = usePatient();
@@ -48,8 +51,8 @@ export default function Trend() {
 
   const s = trend?.stats;
   return (
-    <div className="r-page cr-page">
-      <NavBar title="趋势" />
+    <div className="r-page cr-page bl-page">
+      <BillsHeader title="趋势" />
       <div className="r-scroll cr-scroll">
         <div className="cr-tabs" role="tablist">
           {KINDS.map((x) => (
@@ -65,12 +68,13 @@ export default function Trend() {
             </button>
           ))}
         </div>
-        <div className="cr-seg">
-          {DAYS.map((d) => (
-            <button key={d} type="button" className={d === days ? 'on' : ''} onClick={() => go(kind, d)}>
-              最近 {d} 天
-            </button>
-          ))}
+        <div className="cr-seg-wrap">
+          <BillsSlidingSeg
+            options={DAY_OPTIONS}
+            value={String(days)}
+            onChange={(next) => go(kind, Number(next))}
+            ariaLabel="选择统计天数"
+          />
         </div>
 
         {error ? (

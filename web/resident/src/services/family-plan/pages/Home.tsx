@@ -1,7 +1,19 @@
 import { CalendarPlus, ChevronRight } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, Emoji, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
+import {
+  Button,
+  Emoji,
+  Empty,
+  ErrorState,
+  NavBar,
+  Pill,
+  Sk,
+  Skeleton,
+  SourceBadge,
+  useLoad,
+} from '../../../components';
+import { getEntitySource } from '../../../lib/link-bus';
 import { BASE, DEMO_UPDATE, dateText, type FamilyPlan, isFamilyPlanDemo, listPlans, today } from '../api';
 
 export default function Home() {
@@ -57,6 +69,7 @@ export default function Home() {
 
 function PlanRow({ plan }: { plan: FamilyPlan }) {
   const past = plan.plan_on < today();
+  const src = getEntitySource(`fp:${plan.id}`);
   return (
     <Link to={`${BASE}/${plan.id}`} className={`fp-row${past ? ' past' : ''}`}>
       <Emoji e={past ? '🗓️' : '📅'} size={22} tile={44} color="#5856d6" />
@@ -65,7 +78,10 @@ function PlanRow({ plan }: { plan: FamilyPlan }) {
           <b>{plan.title}</b>
           <Pill tone={past ? 'gray' : 'blue'}>{past ? '已过日期' : '待安排'}</Pill>
         </span>
-        <small>{dateText(plan.plan_on)}</small>
+        <small style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          {dateText(plan.plan_on)}
+          {src && <SourceBadge kind={src.kind} label={src.label} />}
+        </small>
         <p>{plan.content}</p>
       </span>
       <ChevronRight size={18} />

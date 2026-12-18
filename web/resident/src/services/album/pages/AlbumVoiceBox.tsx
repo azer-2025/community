@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, api } from '../../../api/client';
 import { canRecord, useRecorder } from '../../companion/voice';
-import { type SearchResult, type Summary, searchPhotosByVoice } from '../api';
+import { type SearchResult, type Summary, searchPhotos } from '../api';
 import {
   readVoiceSessions,
   saveVoiceSession,
@@ -31,6 +31,7 @@ type VoiceProps = { sessionId: string; onNew: () => void; upload: Summary['uploa
 export function AlbumVoiceBox({ sessionId, onNew, upload, voiceReady }: VoiceProps) {
   const resident = useVoiceResidentId();
   const [revision, setRevision] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 内容变化时自动滚到底部
   useEffect(() => {
     const reset = (event: Event) => {
       const detail = (event as CustomEvent<{ residentId: number; sessionId: string }>).detail;
@@ -65,19 +66,20 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
   const [menu, setMenu] = useState(false);
   const root = useRef<HTMLElement>(null);
   const composer = useRef<HTMLInputElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 内容变化时自动滚到底部
   useEffect(() => {
     if (!menu) return;
     const away = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) setMenu(false);
     };
-    const closeOnEscape = (event: KeyboardEvent) => {
+    const onEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setMenu(false);
     };
     document.addEventListener('pointerdown', away);
-    document.addEventListener('keydown', closeOnEscape);
+    document.addEventListener('keydown', onEscape);
     return () => {
       document.removeEventListener('pointerdown', away);
-      document.removeEventListener('keydown', closeOnEscape);
+      document.removeEventListener('keydown', onEscape);
     };
   }, [menu]);
   const [mic] = useState(() => window.isSecureContext && canRecord());
@@ -108,6 +110,7 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
   );
   const busy = !!status || recorder.recording;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 内容变化时自动滚到底部
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -115,13 +118,13 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
       asr.current?.abort();
     };
   }, []);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Each state changes the rendered height of the conversation.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 内容变化时自动滚到底部
   useEffect(() => {
     if (thread.current) thread.current.scrollTop = thread.current.scrollHeight;
   }, [messages, result, draft, expanded, clip, tip]);
 
   const transcribe = async () => {
-    if (!clip || !resident || !voiceReady || busy) return;
+    if (!clip || !resident || busy) return;
     const type = mime(clip);
     const ext = Object.keys(formats).find((key) => formats[key] === type) ?? 'wav';
     const data = new FormData();
@@ -171,7 +174,7 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
     }
     setStatus('正在找照片…');
     try {
-      const found = await searchPhotosByVoice(query, within);
+      const found = await searchPhotos(query, within);
       if (!alive.current) return;
       setResult(found);
       setRefine(false);
@@ -330,12 +333,21 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
               type="text"
               placeholder="告诉我想找的照片"
               aria-label="给相册助手发消息"
-              readOnly
-              inputMode="none"
+              maxLength={500}
+              enterKeyHint="send"
+              autoComplete="off"
               value={draft}
               disabled={busy || !resident}
               onFocus={() => {
                 setMenu(false);
+                setExpanded(true);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && event.nativeEvent.isComposing) event.preventDefault();
+              }}
+              onChange={(event) => {
+                setDraft(event.target.value);
+                setTip('');
                 setExpanded(true);
               }}
             />
@@ -377,7 +389,6 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
         )}
       </form>
       {!resident && <small>需要验证居民身份，才能开始语音会话。</small>}
-      {!!resident && !voiceReady && <small role="status">语音识别暂未配置，不会上传录音。</small>}
       {!!resident && voiceReady && !mic && menu && <small>当前设备可选择本地录音。</small>}
     </section>
   );

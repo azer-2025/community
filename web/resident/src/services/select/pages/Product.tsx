@@ -1,7 +1,8 @@
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { BASE, getMeta, getProduct } from '../api';
 import { BookSheet } from '../book';
 import { cart, useCart } from '../cart';
@@ -19,8 +20,8 @@ export default function ProductPage() {
   const gift = p?.kind === 'gift';
 
   return (
-    <div className="r-page sl-page">
-      <NavBar title={gift ? '节日礼盒' : '每日优选'} />
+    <div className="r-page sl-page bl-page">
+      <BillsHeader title={gift ? '节日礼盒' : '每日优选'} />
       <div className="r-scroll sl-scroll with-bar">
         {error ? (
           <ErrorState message={error} onRetry={reload} />
@@ -111,6 +112,15 @@ export default function ProductPage() {
                 <ChevronRight size={18} />
               </Link>
             )}
+
+            <Link to="/s/recipes/" className="sl-card sl-pd-origin">
+              <Emoji e="🍳" size={24} tile={46} color="#ea580c" />
+              <span>
+                <b>去智能菜谱看做法</b>
+                <small>看看「{p.name}」适合做什么家常菜</small>
+              </span>
+              <ChevronRight size={18} />
+            </Link>
           </>
         )}
       </div>
@@ -122,6 +132,7 @@ export default function ProductPage() {
             </Button>
           ) : (
             <>
+              <span className="sl-a-bar-price">{yuan(p.price)}</span>
               <Button
                 kind="ghost"
                 disabled={p.left < 1}
@@ -130,10 +141,10 @@ export default function ProductPage() {
                   toast('加进购物车了');
                 }}
               >
-                加入购物车{items[p.id] ? `（${items[p.id]}）` : ''}
+                加购{items[p.id] ? ` ${items[p.id]}` : ''}
               </Button>
               <Button disabled={p.left < 1} onClick={() => setBooking(true)}>
-                {p.left < 1 ? '订完了' : '直接预订'}
+                {p.left < 1 ? '订完了' : '立即预订'}
               </Button>
             </>
           )}

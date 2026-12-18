@@ -16,24 +16,27 @@ export const RESULT_WORD: Record<string, string> = {
   请自己确认: '自己对照',
 };
 
-/** 一条政策的卡片：名称、结果、一句理由、金额和主题 */
+/** 一条政策的 Apple Wallet 福利凭证卡：左金额 / 右详情与匹配理由 */
 export function PolicyCard({ p, i }: { p: Brief; i: number }) {
   const r = p.match.result;
+  const mt = moneyText(p);
+  const stubCls = r === '符合' ? 'is-fit' : r === '可能符合' ? 'is-maybe' : '';
   return (
-    <Link to={`${BASE}/p/${p.code}`} className="po-card po-in" style={rise(i)}>
-      <span className="po-card-top">
-        <b>{p.name}</b>
-        <Pill tone={RESULT_TONE[r]}>{RESULT_WORD[r]}</Pill>
+    <Link to={`${BASE}/p/${p.code}`} className="po-voucher po-in" style={rise(i)}>
+      <span className={`po-stub ${stubCls}`}>
+        <b className="po-stub-val">{mt || '补贴'}</b>
+        <span className="po-stub-sub">{p.topic || '惠民政策'}</span>
       </span>
-      <span className={`po-why ${r === '符合' ? 'ok' : r === '不符合' ? 'no' : ''}`}>
-        {r === '请自己确认' ? p.summary : p.match.reason}
-      </span>
-      <span className="po-card-foot">
-        <span className="po-money">{moneyText(p)}</span>
-        <span>
-          {p.topic} · {p.region}
+      <span className="po-vbody">
+        <span className="po-vtop">
+          <b>{p.name}</b>
+          <Pill tone={RESULT_TONE[r]}>{RESULT_WORD[r]}</Pill>
         </span>
-        <ChevronRight size={17} className="po-go" />
+        <span className={`po-vwhy ${r === '符合' ? 'ok' : ''}`}>{r === '请自己确认' ? p.summary : p.match.reason}</span>
+        <span className="po-vfoot">
+          <span>{p.region}</span>
+          <ChevronRight size={15} aria-hidden="true" />
+        </span>
       </span>
     </Link>
   );

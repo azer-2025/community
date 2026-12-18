@@ -2,9 +2,9 @@ import { ChevronRight, ClipboardList, Plus, Sparkles, Trash2, Utensils } from 'l
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useResidentToken } from '../../../api/client';
-import { Button, useLoad } from '../../../components';
-import { foods } from '../../recipes/cookbook';
-import { arrange, groceries } from '../../recipes/planner';
+import { Button, NavBar, useLoad } from '../../../components';
+import { getMeal, type MealSnapshot } from '../../recipes/meal-api';
+import { meals } from '../../recipes/planner';
 import { type DateField, DateFieldButton, DateTimeEditor, MemberField, PeopleField } from '../ActionControls';
 import ActionSheet from '../ActionSheet';
 import {
@@ -19,9 +19,19 @@ import {
   suggest,
   wireTime,
 } from '../action-api';
-import { getIntent, type Intent, prefillDay, validDay } from '../action-intent';
+import { cnNow, getIntent, type Intent, prefillDay, shiftDay, validDay } from '../action-intent';
 import { BASE } from '../api';
-import { NavBar } from '../FamilyNavBar';
+import { MealPicker } from '../MealPanel';
+import { type MealChoice, slotFor } from '../meal-model';
+import {
+  buildScenarioTasks,
+  LinkedServicesCard,
+  PLAN_SCENARIOS,
+  type PlanCategory,
+  resolvePlanMeta,
+  SCENARIO_MAP,
+  savePlanMeta,
+} from '../scenarios';
 
 type DraftState = {
   title: string;
@@ -42,23 +52,53 @@ const lines = (text: string) => [
 
 export default function Draft({ data }: { data: Context }) {
   const [search] = useSearchParams();
+  return <LoadDraft key={search.toString()} data={data} />;
+}
+
+function LoadDraft({ data }: { data: Context }) {
+  const [search] = useSearchParams();
   const from = search.get('from') ?? '';
   const token = useResidentToken();
   const intentKey = search.get('draft') ?? '';
   const requested = search.get('on');
   const selected = validDay(requested) ? prefillDay(requested) : '';
   const manual = search.get('manual') === '1';
+  const catParam = search.get('cat');
+  const initialCat = catParam && catParam in SCENARIO_MAP ? (catParam as PlanCategory) : undefined;
   const intent = intentKey ? getIntent(intentKey, token) : undefined;
 
+  const recipeId = search.get('recipe');
+  const version = Number(search.get('version'));
+  const slot = search.get('slot');
+  const [pin, refreshPin, pinError] = useLoad(async () => {
+    if (recipeId === null) return null;
+    if (
+      !recipeId ||
+      !validDay(requested) ||
+      !Number.isSafeInteger(version) ||
+      version <= 0 ||
+      (slot !== 'breakfast' && slot !== 'lunch' && slot !== 'dinner') ||
+      intentKey ||
+      from
+    )
+      throw new Error('菜谱引用不完整，请回智能菜谱重新选择。');
+    return getMeal({ recipeId, version, date: requested, slot });
+  }, [recipeId, version, requested, slot, intentKey, from]);
   const [source, reload, error] = useLoad(async () => (from ? detail(from) : null), [from]);
-  if (source === undefined || error)
+  if (source === undefined || error || pin === undefined || pinError)
     return (
       <div className="r-page fa-page">
         <NavBar title="新建行动单" />
         <p role="status" className="fa-hint">
-          {error || '正在查看可复用的安排…'}
+          {error || pinError || '正在读取安排…'}
         </p>
         {error && <Button onClick={reload}>重试</Button>}
+        {pinError && (
+          <>
+            <Button onClick={refreshPin}>重试</Button>
+            <Link to="/s/recipes/">返回智能菜谱</Link>
+          </>
+        )}
       </div>
     );
   const copied: DraftState | undefined = source
@@ -73,10 +113,13 @@ export default function Draft({ data }: { data: Context }) {
     : undefined;
   return (
     <Editor
-      key={[from, intentKey, requested, manual].join(':')}
+      key={[from, intentKey, requested, manual, catParam, recipeId, version, slot].join(':')}
+      pin={pin ?? undefined}
       data={data}
       copied={copied}
+      copiedMeta={source ? resolvePlanMeta(source) : undefined}
       intent={intent}
+      initialCat={initialCat}
       selected={selected}
       manual={manual}
     />
@@ -86,40 +129,82 @@ export default function Draft({ data }: { data: Context }) {
 function Editor({
   data,
   copied,
+  copiedMeta,
+  pin,
   intent,
+  initialCat,
   selected,
   manual,
 }: {
   data: Context;
   copied?: DraftState;
+  copiedMeta?: { category: PlanCategory; serviceIds: string[] };
+  pin?: MealSnapshot;
   intent?: Intent;
+  initialCat?: PlanCategory;
   selected: string;
   manual: boolean;
 }) {
   const navigate = useNavigate();
+  const [category, setCategory] = useState<PlanCategory>(() =>
+    pin ? 'meal' : (copiedMeta?.category ?? intent?.category ?? initialCat ?? 'home'),
+  );
+  const [serviceIds, setServiceIds] = useState<string[]>(() =>
+    copiedMeta?.serviceIds
+      ? [...copiedMeta.serviceIds]
+      : [...SCENARIO_MAP[pin ? 'meal' : (intent?.category ?? initialCat ?? 'home')].defaultServices],
+  );
+  const isMeal = category === 'meal';
+  const scenarioDef = SCENARIO_MAP[category];
+  const HeroIcon = scenarioDef.icon;
+
   const [d, set] = useState<DraftState>(() => {
     if (copied) return copied;
-    const at = intent?.at || selected;
+    const cat: PlanCategory = pin ? 'meal' : (intent?.category ?? initialCat ?? 'home');
+    const def = SCENARIO_MAP[cat];
+    const clock = pin ? { breakfast: '08:00', lunch: '12:00', dinner: '18:00' }[pin.slot] : '';
+    const preferred = pin ? `${pin.date}T${clock}` : '';
+    const soon = cnNow(Date.now() + 30 * 60_000);
+    const at = pin
+      ? preferred > cnNow()
+        ? preferred
+        : pin.date === soon.slice(0, 10) && slotFor(soon) === pin.slot
+          ? soon
+          : `${shiftDay(cnNow().slice(0, 10), 1)}T${clock}`
+      : intent?.at || selected;
     const time = wireTime(at);
-    const proposed = intent && time && Date.parse(time) > Date.now() ? deterministicTasks(data.me_id, time) : [];
+    const proposed =
+      (intent || pin) && time && Date.parse(time) > Date.now()
+        ? cat === 'meal'
+          ? deterministicTasks(data.me_id, time)
+          : buildScenarioTasks(cat, data.me_id, time)
+        : [];
     const tasks = proposed.every((task) => Date.parse(task.due) > Date.now())
       ? proposed.map((task) => ({ ...task, localId: requestId() }))
       : [];
-    return { title: intent?.title ?? '', at, people: intent?.people ?? 4, dishes: '', shopping: '', tasks };
+    return {
+      title: pin ? `家庭${meals[pin.slot]}` : (intent?.title ?? ''),
+      at,
+      people: pin?.people ?? intent?.people ?? def.defaultPeople,
+      dishes: '',
+      shopping: intent && !manual ? def.defaultChecklist.join('\n') : '',
+      tasks,
+    };
   });
   const [prompt, setPrompt] = useState(intent?.prompt ?? '');
   const [dateField, setDateField] = useState<DateField>();
   const closeDate = () => setDateField(undefined);
-  const [diet, setDiet] = useState('');
+  const [linked, setLinked] = useState<MealChoice>();
+  const [confirmedMeal, setConfirmedMeal] = useState(pin);
+  const [matched, setMatched] = useState(!!pin);
+  const [manualMenu, setManualMenu] = useState(!!copied);
   const [recipeConfirmed, setRecipeConfirmed] = useState(false);
   const [stage, setStage] = useState<'prompt' | 'edit' | 'review'>(
-    copied || intent || selected || manual ? 'edit' : 'prompt',
+    copied || intent || selected || manual || pin ? 'edit' : 'prompt',
   );
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [availableDiet, setAvailableDiet] = useState(false);
-  const [recipeQuantity, setRecipeQuantity] = useState(0);
   const menuRef = useRef<HTMLDetailsElement>(null);
   const tasksRef = useRef<HTMLDetailsElement>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
@@ -131,13 +216,26 @@ function Editor({
   const updateTask = (idx: number, value: Partial<Input['tasks'][number]>) =>
     set((before) => ({ ...before, tasks: before.tasks.map((t, i) => (i === idx ? { ...t, ...value } : t)) }));
   const changeWhen = (at: string) => {
+    if (linked) {
+      setLinked(undefined);
+      patch({ dishes: '', shopping: '' });
+    }
+    const delta = Date.parse(wireTime(at)) - Date.parse(wireTime(d.at));
+    if (Number.isFinite(delta) && delta) {
+      patch({
+        tasks: d.tasks.map((task) => ({
+          ...task,
+          due: task.due ? new Date(Date.parse(task.due) + delta).toISOString() : '',
+        })),
+      });
+    }
     patch({ at });
     setRecipeConfirmed(false);
   };
   const chosen = () => {
     const at = wireTime(d.at);
     const people = d.people;
-    if (!at || Date.parse(at) <= Date.now()) throw new Error('请选择未来的聚餐时间（北京时间）。');
+    if (!at || Date.parse(at) <= Date.now()) throw new Error('请选择未来的安排时间（北京时间）。');
     if (!Number.isInteger(people) || people < 1 || people > 30) throw new Error('人数需要在 1 到 30 之间。');
     return { at, people };
   };
@@ -161,34 +259,6 @@ function Editor({
       setBusy('');
     }
   };
-  const recipe = () => {
-    setError('');
-    setNotice('');
-    try {
-      const { people } = chosen();
-      if (!availableDiet) throw new Error('先确认已核对所有用餐人的忌口。');
-      const result = arrange({
-        members: [],
-        extra: diet,
-        fridge: [],
-        date: d.at.slice(0, 10),
-        period: 'day',
-        variant: 0,
-        single: true,
-      });
-      if (result.error || !result.days[0]) throw new Error(result.error || '没有可用的菜谱。');
-      const day = result.days[0];
-      const shopping = groceries({ ...day, breakfast: [], lunch: [] }, people)
-        .map(([food, quantity]) => `${foods[food][0]} · ${quantity} 克`)
-        .join('\n');
-      patch({ dishes: day.dinner.map((dish) => dish.name).join('\n'), shopping });
-      setRecipeQuantity(people);
-      setRecipeConfirmed(false);
-      setNotice('已从智能菜谱填入晚餐和采购清单。请核对后再确认。');
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  };
   const payload = () => {
     const { at, people } = chosen();
     const title = d.title.trim();
@@ -197,16 +267,15 @@ function Editor({
     if (
       tasks.some((t) => !t.title || !t.due || !(Date.parse(t.due) > Date.now() && Date.parse(t.due) <= Date.parse(at)))
     ) {
-      throw new Error('每项任务需要名称和未来的截止时间，且不能晚于聚餐。');
+      throw new Error('每项任务需要名称和未来的截止时间，且不能晚于安排时间。');
     }
-    const dishes = lines(d.dishes);
+    const dishes = isMeal ? lines(d.dishes) : [];
     const shopping = lines(d.shopping);
     if (dishes.length > 30 || shopping.length > 100 || [...dishes, ...shopping].some((item) => item.length > 80))
-      throw new Error('每项菜名或食材请不超过 80 字，菜单最多 30 项，采购最多 100 项。');
-    if (recipeQuantity && shopping.length && recipeQuantity !== people)
-      throw new Error('人数有变，请重新生成菜谱，核对新的采购量。');
-    if (dishes.length && !recipeConfirmed) throw new Error('请确认菜单和所有用餐人的忌口已经核对。');
-    return { title, at, people, dishes, shopping, tasks };
+      throw new Error('每项内容请不超过 80 字，菜单最多 30 项，清单最多 100 项。');
+    if (isMeal && (confirmedMeal || matched) && !linked) throw new Error('请先核对菜谱，再确认使用这顿饭。');
+    if (isMeal && dishes.length && !recipeConfirmed) throw new Error('请确认菜单和所有用餐人的忌口已经核对。');
+    return { title, at, people, dishes, shopping, tasks, meal_choice: isMeal ? linked : undefined };
   };
   const check = () => {
     setError('');
@@ -229,6 +298,7 @@ function Editor({
       if (submission.current.body !== body) submission.current = { body, key: requestId() };
       setBusy('publish');
       const plan = await publish(input, submission.current.key);
+      savePlanMeta(plan.id, { category, serviceIds });
       navigate(`${BASE}/action/${encodeURIComponent(plan.id)}`, { replace: true });
     } catch (e) {
       setError((e as Error).message);
@@ -239,17 +309,22 @@ function Editor({
   return (
     <>
       <div className="r-page fa-page fa-maple-page fa-maple-draft" inert={!!dateField}>
-        <NavBar title={stage === 'review' ? '确认行动单' : '新建行动单'} compact />
+        <NavBar title={stage === 'review' ? '确认安排' : '新建安排'} compact />
         <main className="r-scroll fa-wrap">
           {stage !== 'review' && (
             <>
               <section className="fa-maple-hero">
-                <span className="fa-maple-medallion">
-                  <Utensils size={32} aria-hidden />
+                <span
+                  key={category}
+                  className={`fps-tile is-${scenarioDef.tone} fps-pop-in`}
+                  style={{ width: 64, height: 64, borderRadius: 20 }}
+                  aria-hidden="true"
+                >
+                  <HeroIcon size={30} strokeWidth={2} />
                 </span>
                 {stage === 'edit' ? (
                   <label className="fa-maple-title">
-                    <span className="fa-maple-sr">行动单名称</span>
+                    <span className="fa-maple-sr">安排名称</span>
                     <input
                       value={d.title}
                       onChange={(e) => patch({ title: e.target.value })}
@@ -258,15 +333,42 @@ function Editor({
                     />
                   </label>
                 ) : (
-                  <h2>家庭聚餐</h2>
+                  <h2>{scenarioDef.name}</h2>
                 )}
                 <p className="fa-hint">
                   {stage === 'prompt'
-                    ? '填写时间和人数，可用 AI 拆分任务，也可以手动安排。'
+                    ? '选择场景并填写时间，可一键生成默认分工或手动安排。'
                     : intent
-                      ? '按一句话预填了可编辑的草案，未调用 AI，也未发邀请。'
+                      ? '已按场景预填可编辑的草案，发布前不会通知家人。'
                       : '发布前只有你能看到草案。'}
                 </p>
+              </section>
+              <section className="fps-cat-strip" aria-label="选择安排类型">
+                {PLAN_SCENARIOS.map((sc) => {
+                  const on = category === sc.id;
+                  const Icon = sc.icon;
+                  return (
+                    <button
+                      key={sc.id}
+                      type="button"
+                      aria-pressed={on}
+                      className={`fps-cat-pill${on ? ' is-on' : ''}`}
+                      onClick={() => {
+                        setCategory(sc.id);
+                        setServiceIds([...sc.defaultServices]);
+                        if (sc.id !== 'meal') {
+                          setLinked(undefined);
+                          setMatched(false);
+                          setConfirmedMeal(undefined);
+                          setRecipeConfirmed(false);
+                        }
+                      }}
+                    >
+                      <Icon size={14} strokeWidth={2.2} aria-hidden />
+                      {sc.name}
+                    </button>
+                  );
+                })}
               </section>
               <div className="fa-form">
                 {stage === 'prompt' && (
@@ -282,8 +384,8 @@ function Editor({
                 )}
                 <div className="fa-form-pair">
                   <DateFieldButton
-                    label="聚餐时间（北京时间）"
-                    displayLabel="聚餐时间"
+                    label={isMeal ? '聚餐时间（北京时间）' : '安排时间（北京时间）'}
+                    displayLabel={isMeal ? '聚餐时间' : '安排时间'}
                     value={d.at}
                     onOpen={setDateField}
                     select={changeWhen}
@@ -291,6 +393,10 @@ function Editor({
                   <PeopleField
                     value={d.people}
                     change={(count) => {
+                      if (linked) {
+                        setLinked(undefined);
+                        patch({ dishes: '', shopping: '' });
+                      }
                       patch({ people: count });
                       setRecipeConfirmed(false);
                     }}
@@ -301,7 +407,7 @@ function Editor({
                     点 AI 才会提交这句话、时间和人数给配置的 AI 服务。请勿输入姓名、地址和健康资料。
                   </p>
                 )}
-                {stage === 'edit' && intent && (
+                {stage === 'edit' && intent && isMeal && (
                   <details className="fa-maple-fold">
                     <summary>
                       <Sparkles size={17} aria-hidden /> <span>查看并修改原句</span>
@@ -329,85 +435,115 @@ function Editor({
                   <p className="fa-hint">原句未明确人数，请核对当前人数。</p>
                 )}
                 {stage === 'edit' && intent?.defaultTime && (
-                  <p className="fa-hint">时间不完整时按晚餐预填，请核对后再确认。</p>
+                  <p className="fa-hint">时间不完整时已按默认时段预填，请核对后再确认。</p>
                 )}
               </div>
             </>
           )}
           {stage === 'edit' && (
             <>
-              <details className="fa-maple-fold" ref={menuRef}>
-                <summary>
-                  <Utensils size={17} aria-hidden />
-                  <span>菜单与采购</span>
-                  <small>
-                    {lines(d.dishes).length || lines(d.shopping).length
-                      ? `${lines(d.dishes).length} 道菜 · ${lines(d.shopping).length} 项`
-                      : '可选'}
-                  </small>
-                  <ChevronRight size={14} aria-hidden />
-                </summary>
-                <div className="fa-form">
-                  <label>
-                    本次忌口（用顿号分隔）
-                    <input
-                      value={diet}
-                      onChange={(e) => {
-                        setDiet(e.target.value);
-                        setAvailableDiet(false);
+              {isMeal &&
+                !manualMenu &&
+                (linked ? (
+                  <section className="fm-meal">
+                    <strong>已确认本餐 · {linked.people} 人</strong>
+                    <p>{linked.dishes.join('、')}</p>
+                    <button
+                      type="button"
+                      className="fa-plain"
+                      onClick={() => {
+                        setLinked(undefined);
                         setRecipeConfirmed(false);
+                        patch({ dishes: '', shopping: '' });
                       }}
-                      maxLength={150}
-                      placeholder="比如：虾、花生；无忌口可留空"
-                    />
-                  </label>
-                  <label className="fa-check">
-                    <input
-                      type="checkbox"
-                      checked={availableDiet}
-                      onChange={(e) => setAvailableDiet(e.target.checked)}
-                    />{' '}
-                    已核对所有用餐人本次忌口
-                  </label>
-                  <Button kind="ghost" onClick={recipe}>
-                    用智能菜谱生成晚餐
-                  </Button>
-                  <label>
-                    菜单（每行一项）
-                    <textarea
-                      value={d.dishes}
-                      onChange={(e) => {
-                        patch({ dishes: e.target.value });
-                        setRecipeConfirmed(false);
-                      }}
-                      maxLength={1200}
-                    />
-                  </label>
-                  <label>
-                    采购清单（每行一项）
-                    <textarea
-                      value={d.shopping}
-                      onChange={(e) => {
-                        patch({ shopping: e.target.value });
-                        setRecipeConfirmed(false);
-                      }}
-                      maxLength={1500}
-                    />
-                  </label>
-                  <label className="fa-check">
-                    <input
-                      type="checkbox"
-                      checked={recipeConfirmed}
-                      onChange={(e) => setRecipeConfirmed(e.target.checked)}
-                    />{' '}
-                    已确认这份菜单及忌口
-                  </label>
-                  <Link className="fa-text-link" to="/s/recipes/">
-                    打开智能菜谱
-                  </Link>
-                </div>
-              </details>
-              <details className="fa-maple-fold" ref={tasksRef}>
+                    >
+                      重新核对
+                    </button>
+                  </section>
+                ) : (
+                  <MealPicker
+                    key={[d.at, d.people].join(':')}
+                    source={confirmedMeal}
+                    onMatched={setMatched}
+                    at={d.at}
+                    people={d.people}
+                    onApply={({ choice, shopping, snapshot }) => {
+                      setConfirmedMeal(snapshot);
+                      setLinked(choice);
+                      setRecipeConfirmed(true);
+                      setError('');
+                      patch({ dishes: choice.dishes.join('\n'), shopping: shopping.join('\n') });
+                    }}
+                    onManual={() => setManualMenu(true)}
+                  />
+                ))}
+              {isMeal && manualMenu && (
+                <details className="fa-maple-fold" ref={menuRef} open>
+                  <summary>
+                    <Utensils size={17} aria-hidden />
+                    <span>菜单与采购</span>
+                    <small>手填</small>
+                    <ChevronRight size={14} aria-hidden />
+                  </summary>
+                  <div className="fa-form">
+                    <label>
+                      菜单（每行一项）
+                      <textarea
+                        value={d.dishes}
+                        onChange={(e) => {
+                          patch({ dishes: e.target.value });
+                          setRecipeConfirmed(false);
+                        }}
+                        maxLength={1200}
+                      />
+                    </label>
+                    <label>
+                      采购清单（每行一项）
+                      <textarea
+                        value={d.shopping}
+                        onChange={(e) => {
+                          patch({ shopping: e.target.value });
+                          setRecipeConfirmed(false);
+                        }}
+                        maxLength={1500}
+                      />
+                    </label>
+                    <label className="fa-check">
+                      <input
+                        type="checkbox"
+                        checked={recipeConfirmed}
+                        onChange={(e) => setRecipeConfirmed(e.target.checked)}
+                      />{' '}
+                      已确认这份菜单及忌口
+                    </label>
+                    <Link className="fa-text-link" to="/s/recipes/">
+                      打开智能菜谱
+                    </Link>
+                  </div>
+                </details>
+              )}
+              {!isMeal && (
+                <details className="fa-maple-fold" ref={menuRef} open={Boolean(d.shopping)}>
+                  <summary>
+                    <ClipboardList size={17} aria-hidden />
+                    <span>准备清单</span>
+                    <small>{lines(d.shopping).length ? `${lines(d.shopping).length} 项` : '选填'}</small>
+                    <ChevronRight size={14} aria-hidden />
+                  </summary>
+                  <div className="fa-form">
+                    <label>
+                      需要提前准备的物品或事项（每行一项）
+                      <textarea
+                        value={d.shopping}
+                        onChange={(e) => patch({ shopping: e.target.value })}
+                        maxLength={1500}
+                        placeholder={scenarioDef.defaultChecklist.join('\n') || '例如：医保卡、身份证'}
+                      />
+                    </label>
+                  </div>
+                </details>
+              )}
+              <details className="fa-maple-fold" ref={tasksRef} open>
                 <summary>
                   <ClipboardList size={17} aria-hidden />
                   <span>分工</span>
@@ -415,15 +551,20 @@ function Editor({
                   <ChevronRight size={14} aria-hidden />
                 </summary>
                 <div className="fa-form">
-                  <p className="fa-hint">第一项任务负责人可勾选采购清单。自己负责的任务无需邀请。</p>
+                  <p className="fa-hint">
+                    第一项任务负责人可勾选{isMeal ? '采购清单' : '准备清单'}。自己负责的任务无需邀请。
+                  </p>
                   {!d.tasks.length && (
                     <Button
                       kind="ghost"
                       onClick={() => {
                         setError('');
                         try {
+                          const list = isMeal
+                            ? deterministicTasks(data.me_id, chosen().at)
+                            : buildScenarioTasks(category, data.me_id, chosen().at);
                           patch({
-                            tasks: deterministicTasks(data.me_id, chosen().at).map((t) => ({
+                            tasks: list.map((t) => ({
                               ...t,
                               localId: requestId(),
                             })),
@@ -433,7 +574,7 @@ function Editor({
                         }
                       }}
                     >
-                      填入常用分工
+                      填入{scenarioDef.name}常用分工
                     </Button>
                   )}
                   {d.tasks.map((t, i) => (
@@ -483,14 +624,28 @@ function Editor({
                   )}
                 </div>
               </details>
+              <LinkedServicesCard
+                editable
+                title="联动服务（发布后可一键直达）"
+                serviceIds={serviceIds}
+                onChange={setServiceIds}
+                ctx={{ title: d.title || scenarioDef.name, at: d.at, people: d.people, category }}
+              />
             </>
           )}
           {stage === 'review' && (
-            <section className="fa-form">
+            <section className="fa-form fps-stage-in">
               <h2>{d.title}</h2>
               <p>
                 {d.at.replace('T', ' ')} · {d.people} 人（北京时间）
               </p>
+              {isMeal && d.dishes && (
+                <>
+                  <p>{lines(d.dishes).join('、')}</p>
+                  <p className="fa-hint">采购：{lines(d.shopping).join('、') || '暂无'}</p>
+                </>
+              )}
+              {!isMeal && d.shopping && <p className="fa-hint">准备清单：{lines(d.shopping).join('、')}</p>}
               {d.tasks.map((t) => (
                 <p key={t.localId}>
                   {memberName(data, t.assignee_id)} · {t.title} · {inputTime(t.due).replace('T', ' ')} 前
@@ -538,7 +693,7 @@ function Editor({
           )}
           {stage === 'review' && (
             <Button block loading={busy === 'publish'} onClick={() => void send()}>
-              发布行动单
+              发布安排
             </Button>
           )}
         </div>

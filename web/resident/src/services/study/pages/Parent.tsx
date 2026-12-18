@@ -1,7 +1,10 @@
 import { BarChart3, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
+import '../../bills/bills.css';
+import '../../../kids/kids-apple.css';
 import { useSession } from '../../../shell/session';
 import { type Child, getChildren, startKidsMode } from '../api';
 
@@ -9,8 +12,8 @@ import { type Child, getChildren, startKidsMode } from '../api';
 export default function Parent() {
   const [data, reload, error] = useLoad(getChildren);
   return (
-    <div className="r-page">
-      <NavBar title="成长伙伴" />
+    <div className="r-page bl-page kd-apple">
+      <BillsHeader title="成长伙伴" />
       <div className="r-scroll">
         <div className="st-hero">
           <Emoji e="🎒" size={30} tile={56} color="#fff" />

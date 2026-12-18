@@ -1,6 +1,7 @@
 import { type CSSProperties, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Emoji, Empty, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { Emoji, Empty, ErrorState, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { BASE, listProducts, type Product } from '../api';
 import { FEST_LOOK } from '../look';
 import { Art, cutoffText, dateText, Hero, yuan } from '../parts';
@@ -13,8 +14,8 @@ export default function Gift() {
   const shown = fest ? list?.items.filter((p) => p.festival === fest) : list?.items;
 
   return (
-    <div className="r-page sl-page">
-      <NavBar title="节日礼盒" />
+    <div className="r-page sl-page bl-page">
+      <BillsHeader title="节日礼盒" />
       <div className="r-scroll sl-scroll">
         <Hero
           tone="red"

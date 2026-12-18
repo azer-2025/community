@@ -1,8 +1,9 @@
 import { Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
+import { Emoji, ErrorState, Pill, Sk, Skeleton, useLoad } from '../../../components';
 import { getVideos, type Video } from '../api';
 import { usePoll } from '../sheet';
+import { AlbumHeader } from './PotluckUi';
 
 const TONE = { queued: 'orange', running: 'blue', done: 'green', failed: 'red' } as const;
 
@@ -54,8 +55,8 @@ export default function Videos() {
     </Link>
   );
   return (
-    <div className="r-page">
-      <NavBar title="回忆视频" right={add} />
+    <div className="r-page pa-page">
+      <AlbumHeader title="回忆视频" right={add} />
       <div className="r-scroll">
         {error && <ErrorState message={error} onRetry={reload} />}
         {!error && !data && <VideosSkeleton />}

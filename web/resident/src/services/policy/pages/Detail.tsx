@@ -1,7 +1,9 @@
-import { Check, ExternalLink, FileText, NotebookPen, Phone } from 'lucide-react';
+import { CalendarPlus, Check, ExternalLink, FileText, NotebookPen, Phone, Sparkles } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Button, Emoji, ErrorState, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { askButler, sendToFamilyPlan } from '../../../lib/link-bus';
+import { BillsGlassMenu, BillsHeader } from '../../bills/BillsUi';
 import {
   type Application,
   BASE,
@@ -20,24 +22,88 @@ import { Block, Conditions, RESULT_WORD, rise } from '../parts';
 /** 政策详情：条件逐条比对（B3-45）、材料清单（B4-38）、怎么办、原文与巡检（B3-48）、帮我填表（B4-39）、记录申请（B5-44）。 */
 export default function Detail() {
   const { code = '' } = useParams();
+  const navigate = useNavigate();
   const [proxy, setProxy] = useState(false);
-  const [data, reload, error] = useLoad(() => getDetail(code, proxy), [code, proxy]);
+  const [result, reload, error] = useLoad(
+    async () => ({ code, proxy, detail: await getDetail(code, proxy) }),
+    [code, proxy],
+  );
   const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState<{ detail: D; application: Application }>();
+  const toast = useToast();
+  // 本人/代办切换后，过期的材料清单不能再写。材料与进度共用服务端最后确认的同一份申请。
+  const detail = !error && result?.code === code && result.proxy === proxy ? result.detail : undefined;
+  const data = detail && saved?.detail === detail ? { ...detail, application: saved.application } : detail;
+  const tick = async (name: string) => {
+    if (!detail || !data || saving || editing) return;
+    const app = data.application;
+    if (data.status !== '上架' && !app) return;
+    const ready = app?.ready ?? [];
+    setSaving(true);
+    try {
+      const application = await putApplication(code, {
+        status: app?.status ?? '准备材料',
+        note: app?.note ?? '',
+        remind_on: app?.remind_on ?? '',
+        ready: ready.includes(name) ? ready.filter((x) => x !== name) : [...ready, name],
+      });
+      setSaved({ detail, application });
+      if (!app) toast('已记进「我的申请」，下次打开还在');
+    } catch (e) {
+      toast((e as Error).message, 'err');
+    } finally {
+      setSaving(false);
+    }
+  };
   return (
-    <div className="r-page po-page">
-      <NavBar title="政策详情" />
+    <div className="r-page bl-page po-page">
+      <BillsHeader
+        title="政策详情"
+        right={
+          data && (
+            <BillsGlassMenu
+              ariaLabel="政策更多操作"
+              items={[
+                {
+                  key: 'ai',
+                  label: '问 AI 管家解读政策',
+                  icon: <Sparkles size={16} strokeWidth={2} />,
+                  onClick: () =>
+                    askButler(navigate, {
+                      prompt: `帮我用大白话解读「${data.name}」，补贴/待遇是：${data.benefit || '见详情'}；需要准备的材料有：${data.materials.map((m) => m.name).join('、') || '暂无'}。我最容易漏掉什么？`,
+                      source: { kind: 'link', label: '政务大厅', to: `${BASE}/policy/${code}` },
+                    }),
+                },
+                {
+                  key: 'plan',
+                  label: '申报提醒进家庭规划',
+                  icon: <CalendarPlus size={16} strokeWidth={2} />,
+                  onClick: () =>
+                    sendToFamilyPlan(navigate, {
+                      title: `办理政策 · ${data.name}`,
+                      planOn: data.application?.remind_on || undefined,
+                      content: `待准备材料：${data.materials.map((m) => m.name).join('、') || '请对照详情清单准备'}。${data.time_limit ? `办理时限：${data.time_limit}` : ''}`,
+                      source: { kind: 'link', label: '政务大厅', to: `${BASE}/policy/${code}` },
+                    }),
+                },
+              ]}
+            />
+          )
+        }
+      />
       <div className="r-scroll po-scroll po-has-bar">
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
           <DetailSkeleton />
         ) : (
-          <Body p={data} proxy={proxy} setProxy={setProxy} reload={reload} />
+          <Body p={data} proxy={proxy} setProxy={setProxy} saving={saving || editing} onTick={tick} />
         )}
       </div>
       {data && (
         <div className="po-bar">
-          <Button kind="ghost" onClick={() => setEditing(true)}>
+          <Button kind="ghost" disabled={saving} onClick={() => setEditing(true)}>
             <NotebookPen size={18} />
             {data.application ? '更新进度' : '记录申请'}
           </Button>
@@ -54,13 +120,13 @@ export default function Detail() {
           )}
         </div>
       )}
-      {data && editing && (
+      {data && detail && editing && (
         <ApplySheet
           p={data}
           onClose={() => setEditing(false)}
-          onSaved={() => {
+          onSaved={(application) => {
+            setSaved({ detail, application });
             setEditing(false);
-            reload();
           }}
         />
       )}
@@ -103,12 +169,14 @@ function Body({
   p,
   proxy,
   setProxy,
-  reload,
+  saving,
+  onTick,
 }: {
   p: D;
   proxy: boolean;
   setProxy: (v: boolean) => void;
-  reload: () => void;
+  saving: boolean;
+  onTick: (name: string) => void;
 }) {
   const r = p.match.result;
   const offline = p.status !== '上架';
@@ -127,7 +195,7 @@ function Body({
       </div>
       {p.application && (
         <Link to={`${BASE}/apply`} className="po-tip blue po-in" style={rise(1)}>
-          我的申请：{p.application.status}
+          本人记录：{p.application.status}
           {p.application.remind_on ? ` · ${dayText(p.application.remind_on)}提醒` : ''}
           <span>全部申请</span>
         </Link>
@@ -159,7 +227,7 @@ function Body({
           </p>
         )}
       </Block>
-      <Materials p={p} proxy={proxy} setProxy={setProxy} reload={reload} />
+      <Materials p={p} proxy={proxy} setProxy={setProxy} saving={saving} onTick={onTick} />
       <Block title="去哪办" i={5}>
         {p.channels.map((c) => (
           <div key={c.name} className="po-ch">
@@ -215,15 +283,16 @@ function Materials({
   p,
   proxy,
   setProxy,
-  reload,
+  saving,
+  onTick,
 }: {
   p: D;
   proxy: boolean;
   setProxy: (v: boolean) => void;
-  reload: () => void;
+  saving: boolean;
+  onTick: (name: string) => void;
 }) {
-  const toast = useToast();
-  const [ready, setReady] = useState<string[]>(p.application?.ready ?? []);
+  const ready = p.application?.ready ?? [];
   if (!p.materials.length)
     return (
       <Block title="要带的材料" i={4}>
@@ -231,29 +300,7 @@ function Materials({
       </Block>
     );
   const offline = p.status !== '上架' && !p.application;
-  const tick = (name: string) => {
-    if (offline) return;
-    const next = ready.includes(name) ? ready.filter((x) => x !== name) : [...ready, name];
-    setReady(next);
-    const app = p.application;
-    putApplication(p.code, {
-      status: app?.status ?? '准备材料',
-      note: app?.note ?? '',
-      remind_on: app?.remind_on ?? '',
-      ready: next,
-    }).then(
-      () => {
-        if (!app) {
-          toast('已记进「我的申请」，下次打开还在');
-          reload();
-        }
-      },
-      (e: Error) => {
-        setReady(ready);
-        toast(e.message, 'err');
-      },
-    );
-  };
+  const needed = p.materials.filter((m) => m.need !== '不要');
   const sorted = [...p.materials].sort((a, b) => NEED_ORDER.indexOf(a.need) - NEED_ORDER.indexOf(b.need));
   const hasProxy = p.materials.some((m) => m.needed_when.includes('代办'));
   return (
@@ -262,44 +309,56 @@ function Materials({
       i={4}
       extra={
         <small className="po-blk-x">
-          {ready.length}/{p.materials.filter((m) => m.need !== '不要').length} 已备好
+          {needed.filter((m) => ready.includes(m.name)).length}/{needed.length} 已备好
         </small>
       }
     >
       {hasProxy && (
         <div className="po-mini-seg">
-          <button type="button" aria-pressed={!proxy} onClick={() => setProxy(false)}>
+          <button type="button" disabled={saving} aria-pressed={!proxy} onClick={() => setProxy(false)}>
             本人去办
           </button>
-          <button type="button" aria-pressed={proxy} onClick={() => setProxy(true)}>
+          <button type="button" disabled={saving} aria-pressed={proxy} onClick={() => setProxy(true)}>
             请人代办
           </button>
         </div>
       )}
       {sorted.map((m) => {
-        const on = ready.includes(m.name);
+        const on = m.need !== '不要' && ready.includes(m.name);
+        const isPhoto = /照片|寸照|证件照/.test(`${m.name} ${m.note}`);
         return (
-          <button
-            type="button"
-            key={m.name}
-            className={`po-mat ${m.need === '不要' ? 'skip' : ''}${on ? ' on' : ''}`}
-            onClick={() => tick(m.name)}
-            aria-pressed={on}
-          >
-            <i className="po-check">{on && <Check size={14} strokeWidth={3} />}</i>
-            <span>
-              <b>{m.name}</b>
-              <small>
-                {[/^\d+$/.test(m.copies) ? `${m.copies} 份` : m.copies, m.note].filter(Boolean).join('；')}
-                {m.need !== '要' && (
-                  <em className={m.need === '不要' ? 'no' : 'q'}>
-                    {m.need === '不要' ? '不用带' : '看情况'}
-                    {m.why ? `：${m.why}` : ''}
-                  </em>
-                )}
-              </small>
-            </span>
-          </button>
+          <div key={m.name} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <button
+              type="button"
+              className={`po-mat ${m.need === '不要' ? 'skip' : ''}${on ? ' on' : ''}`}
+              disabled={saving || offline || m.need === '不要'}
+              onClick={() => onTick(m.name)}
+              aria-pressed={on}
+            >
+              <i className="po-check">{on && <Check size={14} strokeWidth={3} />}</i>
+              <span>
+                <b>{m.name}</b>
+                <small>
+                  {[/^\d+$/.test(m.copies) ? `${m.copies} 份` : m.copies, m.note].filter(Boolean).join('；')}
+                  {m.need !== '要' && (
+                    <em className={m.need === '不要' ? 'no' : 'q'}>
+                      {m.need === '不要' ? '不用带' : '看情况'}
+                      {m.why ? `：${m.why}` : ''}
+                    </em>
+                  )}
+                </small>
+              </span>
+            </button>
+            {isPhoto && m.need !== '不要' && (
+              <Link
+                to="/s/idphoto/"
+                className="src-badge is-link"
+                style={{ alignSelf: 'flex-start', marginLeft: 32, height: 26, padding: '0 10px' }}
+              >
+                去拍证件照 ↗
+              </Link>
+            )}
+          </div>
         );
       })}
     </Block>
@@ -331,17 +390,21 @@ function ApplySheet({ p, onClose, onSaved }: { p: D; onClose: () => void; onSave
   };
   return (
     <div className="po-sheet-wrap">
-      <button type="button" className="po-mask" aria-label="关闭" onClick={onClose} />
+      <button type="button" className="po-mask" aria-label="关闭" disabled={busy} onClick={onClose} />
       <div className="po-sheet" role="dialog" aria-label="记录申请">
         <i className="po-grab" />
         <h3>{app ? '更新申请进度' : '记录申请'}</h3>
-        <p className="po-sub">{p.name}。进度由您自己记，平台不对接政府系统、不替您提交。</p>
+        <p className="po-sub">{p.name}。这里保存的是本人记录，平台不对接政府系统、不替您提交。</p>
+        {status !== '准备材料' && (
+          <p className="po-sub">请按办理方的回执或答复更新。备注可写收到回执的日期，请不要填写证件号码。</p>
+        )}
         <div className="po-opts po-status">
           {(meta?.application_status ?? ['准备材料', '已提交', '审核中', '已通过', '未通过']).map((s) => (
             <button
               type="button"
               key={s}
               className={`${status === s ? 'on' : ''} t-${STATUS_TONE[s]}`}
+              disabled={busy}
               onClick={() => setStatus(s)}
             >
               {s}
@@ -350,13 +413,14 @@ function ApplySheet({ p, onClose, onSaved }: { p: D; onClose: () => void; onSave
         </div>
         <label className="po-input">
           <span>提醒我</span>
-          <input type="date" min={today} value={remind} onChange={(e) => setRemind(e.target.value)} />
+          <input type="date" disabled={busy} min={today} value={remind} onChange={(e) => setRemind(e.target.value)} />
         </label>
         <label className="po-input">
           <span>备注</span>
           <input
+            disabled={busy}
             maxLength={200}
-            placeholder="如：11 月 4 日交到社区"
+            placeholder={status === '准备材料' ? '如：还缺一张复印件' : '如：11 月 4 日收到办理回执'}
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />

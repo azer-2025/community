@@ -1,9 +1,10 @@
-import { Keyboard, Mic, RotateCcw, Send } from 'lucide-react';
+import { Keyboard, Mic, Pin, RotateCcw, Send } from 'lucide-react';
 import { type PointerEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { isLocked, speak, stopSpeaking } from '../../../kids/api';
 import { useKidsClock } from '../../../kids/KidsClock';
+import { sendToLearningPlan } from '../../../lib/link-bus';
 import { finishPractice, getPractice, type Practice as P, say, startPractice, uploadSpeech } from '../api';
 import { Recorder } from '../recorder';
 import { Bubbles } from './Bubbles';
@@ -219,6 +220,22 @@ function PracticeSession({ id }: { id: number }) {
             <div className="kd-btns">
               <Button kind="ghost" onClick={() => navigate('/s/speaking/')}>
                 换一课
+              </Button>
+              <Button
+                kind="ghost"
+                onClick={() =>
+                  sendToLearningPlan(navigate, {
+                    title: `复练：${p.scene.title}`.slice(0, 24),
+                    focus: p.score != null ? `上次 ${p.score} 分，再跟读一轮` : '再来一轮英语口语跟读',
+                    subject: 'english',
+                    day: 'tomorrow',
+                    minutes: 15,
+                    source: { kind: 'link', label: '口语陪练', to: `/s/speaking/p/${p.id}` },
+                  })
+                }
+              >
+                <Pin size={16} />
+                贴到学习规划
               </Button>
               <Button onClick={again}>
                 <RotateCcw size={16} />

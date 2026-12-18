@@ -1,19 +1,15 @@
-import { BadgeCheck, ChevronRight, Handshake, LayoutGrid, Plus, Settings, User, Users } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { BadgeCheck, ChevronRight, Handshake, LayoutGrid, Settings, User, Users } from 'lucide-react';
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
-import { Button, Emoji, ErrorState } from '../components';
+import { Emoji, ErrorState, IosSheet } from '../components';
 import { getInbox } from '../services/inbox/api';
 import { demoApi, LIFE_ACTIVE } from './api';
+import { cloudServiceUrl, compactServiceGroups, workAssistant } from './compact-services';
 import { useHome } from './DemoApp';
-import { LargeTitle, SubPage } from './Layout';
-import { RepairForm, RepairProgress } from './Repair';
-import { listRepairs, REPAIR_PAGE_SIZE, type RepairList, type RepairSummary } from './repair-api';
-import { reduceServiceMotion, useServiceEntry } from './serviceNavigation';
-import { BUTLER_HEAD, initial, menuShows, shortTime, TONE, useToast, visibleGroups, WORK_ASSISTANT } from './ui';
-
-/** 工单页多久刷新一次：后台派单、改状态后手机上几秒内跟上 */
-const POLL_MS = 4000;
+import { LargeTitle } from './Layout';
+import { prepareServiceRoute, reduceServiceMotion } from './serviceNavigation';
+import { BUTLER_HEAD, type DemoService, initial, menuShows, TONE, useToast } from './ui';
 
 /** 五格，管家在正中间（D-141）；顺序和 Stack.tsx 的 TAB_INDEX 一致 */
 const TABS = [
@@ -100,21 +96,72 @@ export function Row({
   );
 }
 
-/*
- * ---------------- 服务：居民端全部服务，按类别排，顶上分类条跟着滚动高亮、点了跳过去 ----------------
- * 按固定分组展示运营菜单允许的服务，工作助手单独展示。
- */
-
+/** 服务：采用云端精简版五组入口。运营关闭的服务不显示。 */
 export function Services() {
+  const nav = useNavigate();
   const toast = useToast();
   const scroller = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const [cur, setCur] = useState(0);
   const [stuck, setStuck] = useState(false);
+  const [cloudService, setCloudService] = useState<{ name: string; url: string } | null>(null);
   const { menu, reloadMenu } = useHome();
-  const { enter, preparing } = useServiceEntry(scroller, menu);
-  const groups = visibleGroups(menu);
-  const showWork = menuShows(menu, WORK_ASSISTANT.key);
+  const routeKey = useLocation().key;
+  const pending = useRef<{ to: string; show: number; expire: number } | null>(null);
+  const [preparing, setPreparing] = useState<string | null>(null);
+  const clearPending = useCallback(() => {
+    if (pending.current) {
+      window.clearTimeout(pending.current.show);
+      window.clearTimeout(pending.current.expire);
+      pending.current = null;
+    }
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 路由切换时重置预加载状态
+  useLayoutEffect(() => {
+    setPreparing(null);
+    return clearPending;
+  }, [routeKey, clearPending]);
+
+  const enter = (to: string) => {
+    if (pending.current?.to === to) return;
+    clearPending();
+    const load = prepareServiceRoute(to);
+    if (!load) {
+      setPreparing(null);
+      nav(to);
+      return;
+    }
+    const fail = () => {
+      if (pending.current !== job) return;
+      clearPending();
+      setPreparing(null);
+      toast('服务暂未加载，请检查网络后再试');
+    };
+    const job = {
+      to,
+      show: window.setTimeout(() => setPreparing(to), 140),
+      expire: window.setTimeout(fail, 12000),
+    };
+    pending.current = job;
+    void load.then(() => {
+      if (pending.current !== job) return;
+      clearPending();
+      setPreparing(null);
+      nav(to);
+    }, fail);
+  };
+  const groups = compactServiceGroups(menu);
+  const showWork = menuShows(menu, workAssistant.key);
+  const open = (service: DemoService) => {
+    if (service.live) enter(service.to);
+    else {
+      clearPending();
+      setPreparing(null);
+      const url = cloudServiceUrl(service.key);
+      if (url) setCloudService({ name: service.name, url });
+      else toast(`${service.name}目前只在云端版本可用，本地还未同步`);
+    }
+  };
 
   const sections = () => [...(scroller.current?.querySelectorAll<HTMLElement>('[data-cat]') ?? [])];
   /** 分类条吸顶后的上沿、下沿（吸顶前它还在大标题下面，跳转要按吸顶后的位置算） */
@@ -230,36 +277,36 @@ export function Services() {
             </div>
           </div>
         )}
-        {groups.map((g) => (
-          <section key={g.name} data-cat={g.name} className="dm-svs" aria-label={g.name}>
+        {groups.map((group) => (
+          <section key={group.name} data-cat={group.name} className="dm-svs" aria-label={group.name}>
             <div className="dm-svs-h">
-              <h2>{g.name}</h2>
+              <h2 className="dm-compact-service-title">{group.name}</h2>
             </div>
             <div className="dm-svg">
-              {g.items.map((s) => (
+              {group.items.map((service) => (
                 <button
-                  key={s.key}
-                  className={`dm-sv${s.live ? '' : ' soon'}`}
-                  aria-busy={s.live && preparing === s.to ? true : undefined}
-                  onClick={() => (s.live ? enter(s.to) : toast(`${s.name}即将上线`))}
+                  key={service.key}
+                  type="button"
+                  className="dm-sv"
+                  aria-busy={service.live && preparing === service.to ? true : undefined}
+                  onClick={() => open(service)}
                 >
-                  <Emoji e={s.emoji} size={26} tile={52} color={s.color} className="dm-sv-i" />
-                  <span>{s.name}</span>
-                  {!s.live && <small>待上线</small>}
+                  <Emoji e={service.emoji} size={26} tile={52} color={service.color} className="dm-sv-i" />
+                  <span>{service.name}</span>
                 </button>
               ))}
             </div>
           </section>
         ))}
         {showWork && (
-          <section className="dm-svs dm-work-assistant" aria-label={WORK_ASSISTANT.name}>
+          <section className="dm-svs dm-work-assistant" aria-label={workAssistant.name}>
             <Row
-              emoji={WORK_ASSISTANT.emoji}
-              color={WORK_ASSISTANT.color}
-              title={WORK_ASSISTANT.name}
+              emoji={workAssistant.emoji}
+              color={workAssistant.color}
+              title={workAssistant.name}
               value=""
-              busy={preparing === WORK_ASSISTANT.to}
-              onClick={() => enter(WORK_ASSISTANT.to)}
+              busy={preparing === workAssistant.to}
+              onClick={() => enter(workAssistant.to)}
             />
           </section>
         )}
@@ -267,6 +314,14 @@ export function Services() {
           <div className="dm-empty">物业还没给这个小区开通服务</div>
         )}
       </div>
+      {cloudService && (
+        <IosSheet title={cloudService.name} onClose={() => setCloudService(null)}>
+          <p>这个入口还未同步到本地，可到云端 Community 使用。</p>
+          <a className="r-btn" href={cloudService.url} target="_blank" rel="noopener noreferrer">
+            打开云端服务
+          </a>
+        </IosSheet>
+      )}
     </div>
   );
 }
@@ -295,182 +350,8 @@ function ServicesSkeleton() {
   );
 }
 
-/* ---------------- 工单：轮询后台，派单、改状态后跟上 ---------------- */
-
-const STEPS = ['提交', '派单', '上门', '完工'];
-function stepOf(status: string): number {
-  if (status === 'pending') return 0;
-  if (status === 'assigned') return 1;
-  if (status === 'processing') return 2;
-  return 3;
-}
-const OPEN = ['pending', 'assigned', 'processing', 'accepting'];
-
-function progressText(t: RepairSummary): string {
-  if (t.status === 'pending') return `物业正在安排师傅，${shortTime(t.due_at)} 前处理`;
-  if (t.status === 'assigned') return `已派给${t.worker || '维修师傅'}，${shortTime(t.due_at)} 前处理`;
-  if (t.status === 'processing') return `${t.worker || '师傅'}正在处理`;
-  if (t.status === 'accepting') return `${t.worker || '师傅'}已完工，等待验收`;
-  if (t.status === 'done') return `${shortTime(t.finished_at)} 完工${t.worker ? ` · ${t.worker}` : ''}`;
-  return '已关闭';
-}
-
-export function Tickets({ back }: { back: () => void }) {
-  const [data, setData] = useState<RepairList | null>(null);
-  const [error, setError] = useState('');
-  const [tab, setTab] = useState<'open' | 'done'>('open');
-  const [page, setPage] = useState(1);
-  const [view, setView] = useState<{ kind: 'list' } | { kind: 'form' } | { kind: 'detail'; no: string }>({
-    kind: 'list',
-  });
-  const [retry, setRetry] = useState(0);
-  const { reload } = useHome();
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: retry restarts the polling request after a failure
-  useEffect(() => {
-    if (view.kind !== 'list') return;
-    let active = true;
-    let pending = false;
-    const load = async () => {
-      if (pending) return;
-      pending = true;
-      try {
-        const result = await listRepairs(tab, page);
-        if (!active) return;
-        setData(result);
-        setError('');
-      } catch (e) {
-        if (active) setError(e instanceof ApiError ? e.message : String(e));
-      } finally {
-        pending = false;
-      }
-    };
-    load();
-    const timer = window.setInterval(load, POLL_MS);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
-  }, [page, tab, view.kind, retry]);
-
-  const showList = () => setView({ kind: 'list' });
-  const switchList = (group: 'open' | 'done', nextPage = 1) => {
-    if (tab === group && page === nextPage) return;
-    setError('');
-    setData(null);
-    setPage(nextPage);
-    setTab(group);
-  };
-  if (view.kind === 'form') {
-    return (
-      <RepairForm
-        back={showList}
-        onSubmitted={(no) => {
-          switchList('open');
-          setView({ kind: 'detail', no });
-          reload();
-        }}
-      />
-    );
-  }
-  if (view.kind === 'detail') return <RepairProgress back={showList} no={view.no} />;
-  const items = data?.items ?? [];
-  return (
-    <SubPage title="我的报修" back={back}>
-      <div className="dm-seg">
-        <button
-          type="button"
-          className={tab === 'open' ? 'on' : ''}
-          aria-pressed={tab === 'open'}
-          onClick={() => switchList('open')}
-        >
-          进行中
-        </button>
-        <button
-          type="button"
-          className={tab === 'done' ? 'on' : ''}
-          aria-pressed={tab === 'done'}
-          onClick={() => switchList('done')}
-        >
-          已完成
-        </button>
-      </div>
-      <div className="dm-tkl">
-        <Button block onClick={() => setView({ kind: 'form' })}>
-          <Plus size={18} /> 提交报修
-        </Button>
-        {error && <ErrorState message={error} onRetry={() => setRetry((n) => n + 1)} />}
-        {!data && !error && <TicketSkeleton />}
-        {data && items.length === 0 && (
-          <div className="dm-empty">{tab === 'open' ? '没有进行中的报修' : '还没有结束的报修'}</div>
-        )}
-        {items.map((t, i) => {
-          const step = stepOf(t.status);
-          const big = tab === 'open' && i === 0;
-          return (
-            <div key={t.no} className={`dm-tk${big ? ' big' : ''}`}>
-              <div className="dm-tk-h">
-                <span className={`dm-st ${OPEN.includes(t.status) ? 'o' : 'g'}`}>{t.status_name}</span>
-                <span className="dm-mute">{t.no}</span>
-              </div>
-              <b>{t.title}</b>
-              <small>{progressText(t)}</small>
-              {big && (
-                <div className="dm-tl">
-                  {STEPS.map((s, k) => (
-                    <span key={s} className={`dm-tl-s${k <= step ? ' d' : ''}${k === step ? ' cur' : ''}`}>
-                      {k > 0 && <i className="dm-tl-ln" />}
-                      <i className="dm-tl-dot" />
-                      {s}
-                    </span>
-                  ))}
-                </div>
-              )}
-              <Button
-                className="dm-repair-link"
-                kind="ghost"
-                block
-                onClick={() => setView({ kind: 'detail', no: t.no })}
-              >
-                查看进度
-              </Button>
-            </div>
-          );
-        })}
-        {tab === 'done' && (page > 1 || (data?.total ?? 0) > REPAIR_PAGE_SIZE) && (
-          <div className="dm-two">
-            <Button kind="ghost" disabled={page === 1} onClick={() => switchList('done', page - 1)}>
-              上一页
-            </Button>
-            <Button
-              kind="ghost"
-              disabled={!data || page * REPAIR_PAGE_SIZE >= data.total}
-              onClick={() => switchList('done', page + 1)}
-            >
-              下一页
-            </Button>
-          </div>
-        )}
-      </div>
-    </SubPage>
-  );
-}
-
-/** 工单还没读回来：一张大卡（带进度条那种）加一张小卡的骨架 */
-function TicketSkeleton() {
-  return (
-    <div className="dm-tk-skw" role="status" aria-label="加载中">
-      {[true, false].map((big) => (
-        <div key={String(big)} className={`dm-tk dm-tk-sk${big ? ' big' : ''}`}>
-          <i className="sk" style={{ width: 64, height: 22 }} />
-          <i className="sk" style={{ width: '56%', height: 18 }} />
-          <i className="sk" style={{ width: '78%', height: 13 }} />
-          {big && <i className="sk" style={{ width: '100%', height: 40, borderRadius: 14 }} />}
-        </div>
-      ))}
-    </div>
-  );
-}
+/* ---------------- 工单（已拆至 demo/Tickets.tsx，1:1 对齐生活缴费） ---------------- */
+export { Tickets } from './Tickets';
 
 /* ---------------- 我的 ---------------- */
 
@@ -509,21 +390,6 @@ export function Mine() {
       value: ordersError ? '–' : orders === null ? undefined : String(orders),
       hot: !!orders,
       go: () => nav('/s/life/orders'),
-    },
-    {
-      label: '我的社区',
-      value: '›',
-      go: () => nav('/s/community/mine'),
-    },
-    {
-      label: '我的约',
-      value: '›',
-      go: () => nav('/s/community/talents/orders'),
-    },
-    {
-      label: '我的收藏',
-      value: '›',
-      go: () => nav('/s/community/favorites'),
     },
     {
       label: '待取快递',

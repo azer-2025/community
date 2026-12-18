@@ -1,22 +1,20 @@
 import { type ReactNode, useEffect, useRef } from 'react';
-import { IosSheet } from './AlbumControls';
+import { IosSheet } from '../../components';
 
 /** 底部弹层：统一走全局悬浮圆角 IosSheet（支持顶部横条跟手下拉收起与弹簧进出场）。busy 时锁定关闭。 */
 export function Sheet({
   title,
   onClose,
   busy,
-  className,
   children,
 }: {
   title: string;
   onClose: () => void;
   busy?: boolean;
-  className?: string;
   children: ReactNode;
 }) {
   return (
-    <IosSheet title={title} onClose={onClose} busy={busy} className={className}>
+    <IosSheet title={title} onClose={onClose} busy={busy}>
       {children}
     </IosSheet>
   );

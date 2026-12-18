@@ -1,8 +1,9 @@
 import { CheckCircle2, Circle } from 'lucide-react';
 import { useState } from 'react';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { erasePhotos, getTrash, restorePhotos } from '../api';
 import { Sheet } from '../sheet';
+import { AlbumHeader } from './PotluckUi';
 
 /** 回收站：橙底两行提示条，下面 3 列方格（不分月份，每格左下角「N 天」） */
 function TrashSkeleton() {
@@ -63,8 +64,8 @@ export default function Trash() {
   };
   const all = picked.size > 0 && picked.size === mine.length;
   return (
-    <div className="r-page album-rel">
-      <NavBar
+    <div className="r-page pa-page album-rel">
+      <AlbumHeader
         title="回收站"
         right={
           mine.length > 0 && (

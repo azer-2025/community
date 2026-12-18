@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Empty, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Empty, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { BASE, draftDoc, getMeta } from '../api';
 
 const LONG = new Set(['reason', 'claims', 'facts', 'interest']);
@@ -47,8 +48,8 @@ export default function DocNew() {
   if (error) return <ErrorState message={error} onRetry={reload} />;
   if (!meta)
     return (
-      <div className="r-page lg-page">
-        <NavBar title="文书起草" />
+      <div className="r-page legal-page bl-page">
+        <BillsHeader title="文书起草" />
         <div className="r-scroll">
           <FormSkeleton />
         </div>
@@ -56,8 +57,8 @@ export default function DocNew() {
     );
   if (!t)
     return (
-      <div className="r-page lg-page">
-        <NavBar title="文书起草" />
+      <div className="r-page legal-page bl-page">
+        <BillsHeader title="文书起草" />
         <Empty>没有这个模板</Empty>
       </div>
     );
@@ -75,8 +76,8 @@ export default function DocNew() {
   };
 
   return (
-    <div className="r-page lg-page">
-      <NavBar title={t.name} />
+    <div className="r-page legal-page bl-page">
+      <BillsHeader title={t.name} />
       <div className="r-scroll">
         <section className="lg-form">
           {t.fields.map((f) => (
@@ -107,7 +108,7 @@ export default function DocNew() {
             {sending ? '正在起草，十几秒…' : '生成文书'}
           </Button>
         </section>
-        <p className="lg-foot">每一项都要填。身份证号、签名不用填，生成后打印出来手写。{meta.disclaimer}。</p>
+        <p className="legal-foot">每一项都要填。身份证号、签名不用填，生成后打印出来手写。{meta.disclaimer}。</p>
       </div>
     </div>
   );

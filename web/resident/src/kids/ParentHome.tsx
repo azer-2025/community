@@ -1,7 +1,10 @@
 import { ChevronRight, Lock, Plus } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../components';
+import { Button, Emoji, ErrorState, Sk, Skeleton, useLoad, useToast } from '../components';
+import { BillsHeader } from '../services/bills/BillsUi';
+import '../services/bills/bills.css';
+import './kids-apple.css';
 import { useSession } from '../shell/session';
 import { type KidChild, myChildren, startKidsMode } from './api';
 
@@ -25,8 +28,8 @@ interface Props {
 export function ParentHome(p: Props) {
   const [data, reload, error] = useLoad(myChildren);
   return (
-    <div className="r-page">
-      <NavBar title={p.title} />
+    <div className="r-page bl-page kd-apple">
+      <BillsHeader title={p.title} />
       <div className="r-scroll">
         <div className="kd-hero">
           {p.icon}

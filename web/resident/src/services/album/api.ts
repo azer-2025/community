@@ -228,12 +228,10 @@ export interface SearchResult {
   total: number;
   items: Photo[];
 }
-export const searchPhotos = (q: string) => api<SearchResult>(`/api/album/search?q=${encodeURIComponent(q)}`);
-export const searchPhotosByVoice = (q: string, within?: number[]) =>
-  api<SearchResult>('/api/album/search/voice', {
-    method: 'POST',
-    json: within ? { q, photo_ids: within } : { q },
-  });
+export const searchPhotos = (q: string, within?: number[]) =>
+  within
+    ? api<SearchResult>('/api/album/search/refine', { method: 'POST', json: { q, photo_ids: within } })
+    : api<SearchResult>(`/api/album/search?q=${encodeURIComponent(q)}`);
 
 export interface Video {
   id: number;

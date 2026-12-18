@@ -1,8 +1,7 @@
 import { Check, X } from 'lucide-react';
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
-import { Button } from '../../../components';
+import { Button, IosSheet } from '../../../components';
 import type { Member } from '../api';
-import { IosSheet } from '../RecipeControls';
 import '../guest-sheet.css';
 
 export const SELF_DINER: Member = { id: -1, name: '我', conditions: [], condition_names: [], allergies: '' };

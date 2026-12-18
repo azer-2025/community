@@ -771,12 +771,7 @@
   height: 22px;
   padding: 5px 4px 5px 6px;
   border-radius: 50%;
-  background: #007aff1c;
-}
-@supports (background: color-mix(in srgb, currentColor 13%, transparent)) {
-  .rc-dish-play svg {
-    background: color-mix(in srgb, currentColor 13%, transparent);
-  }
+  background: color-mix(in srgb, currentColor 13%, transparent);
 }
 .rc-dish-play:active svg {
   background: color-mix(in srgb, currentColor 25%, transparent);

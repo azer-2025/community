@@ -1,5 +1,6 @@
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { Button, Emoji, ErrorState, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { BASE, getOrigin } from '../api';
 import { Art, dateText, timeText } from '../parts';
 
@@ -11,8 +12,8 @@ export default function OriginDetail() {
   const nav = useNavigate();
 
   return (
-    <div className="r-page sl-page">
-      <NavBar title="产地溯源" />
+    <div className="r-page sl-page bl-page">
+      <BillsHeader title="产地溯源" />
       <div className="r-scroll sl-scroll with-bar">
         {error ? (
           <ErrorState message={error} onRetry={reload} />

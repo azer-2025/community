@@ -1,7 +1,8 @@
-import { Check, CheckCircle2, CheckSquare, HelpCircle, History, Square } from 'lucide-react';
+import { CalendarPlus, Check, CheckCircle2, CheckSquare, HelpCircle, History, Sparkles, Square } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Empty, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { askButler, sendToFamilyPlan } from '../../../lib/link-bus';
 import type { Payment } from '../../../pay/api';
 import { PaySheet } from '../../../pay/PaySheet';
 import { BASE, type Bill, type BillPayment, getBills, md, money, startPay } from '../api';
@@ -199,7 +200,40 @@ export default function Home() {
     );
   };
 
+  const unpaidTotal = useMemo(() => unpaid.reduce((s, b) => s + b.due_fen, 0), [unpaid]);
+
   const menuItems: BillsMenuItem[] = [
+    {
+      key: 'ai',
+      label: '带账单问 AI 管家',
+      icon: <Sparkles size={16} />,
+      onClick: () =>
+        askButler(navigate, {
+          prompt:
+            unpaid.length > 0
+              ? `我目前有 ${unpaid.length} 笔待缴账单，合计 ${money(unpaidTotal)}（${unpaid
+                  .slice(0, 4)
+                  .map((b) => `${b.fee_type} ${money(b.due_fen)}`)
+                  .join('、')}）。帮我核对一下并提醒我怎么安排家庭预算。`
+              : `我目前没有待缴账单，已缴 ${paid.length} 笔。帮我分析一下这个月的居家水电物业支出。`,
+          source: { kind: 'link', label: '生活缴费', to: `${BASE}/` },
+        }),
+    },
+    ...(unpaid.length > 0
+      ? [
+          {
+            key: 'plan',
+            label: '待缴同步到家庭规划',
+            icon: <CalendarPlus size={16} />,
+            onClick: () =>
+              sendToFamilyPlan(navigate, {
+                title: `缴纳 ${unpaid.length} 笔生活账单`,
+                content: `合计 ${money(unpaidTotal)}：${unpaid.map((b) => `${b.fee_type} ${money(b.due_fen)}`).join('、')}`,
+                source: { kind: 'link', label: '生活缴费', to: `${BASE}/` },
+              }),
+          },
+        ]
+      : []),
     {
       key: 'records',
       label: '缴费记录',

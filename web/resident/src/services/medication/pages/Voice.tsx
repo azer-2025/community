@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { getVoice, setVoice, type Voice } from '../api';
 import { stagger } from '../look';
 import { usePatient } from '../patient';
@@ -129,8 +130,8 @@ export default function VoicePage() {
   const [saved, setSaved] = useState<Voice>();
   const v = saved ?? loaded;
   return (
-    <div className="r-page md-page">
-      <NavBar title="电话提醒" />
+    <div className="r-page bl-page md-page">
+      <BillsHeader title="电话提醒" />
       <div className="r-scroll md-scroll">
         {error ? (
           <ErrorState message={error} onRetry={reload} />

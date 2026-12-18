@@ -1,7 +1,9 @@
-import { Check, Minus, PackagePlus, Plus, X } from 'lucide-react';
+import { CalendarPlus, Check, Minus, PackagePlus, Plus, ReceiptText, X } from 'lucide-react';
 import { type CSSProperties, Fragment, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { sendToFamilyPlan, sendToLedger } from '../../../lib/link-bus';
+import { BillsGlassMenu, BillsHeader, type BillsMenuItem } from '../../bills/BillsUi';
 import { type Dose, dayText, doseText, getMed, type MedDetail, restock, setTimes, stopMed } from '../api';
 import { hueOf, MedIcon, stagger } from '../look';
 import { usePatient } from '../patient';
@@ -293,9 +295,37 @@ export default function Detail() {
       },
     );
   };
+  const menuItems: BillsMenuItem[] = m
+    ? [
+        {
+          key: 'ledger',
+          label: '顺便记一笔药费',
+          icon: <ReceiptText size={16} strokeWidth={2} />,
+          onClick: () =>
+            sendToLedger(navigate, {
+              amount: '',
+              category: 'medical',
+              merchant: '购药',
+              note: m.spec ? `${m.name}（${m.spec}）` : m.name,
+              source: { kind: 'link', label: '用药提醒', to: `${BASE}/${m.id}${qs}` },
+            }),
+        },
+        {
+          key: 'refill-plan',
+          label: '提醒去续药',
+          icon: <CalendarPlus size={16} strokeWidth={2} />,
+          onClick: () =>
+            sendToFamilyPlan(navigate, {
+              title: `续药：${m.name}`,
+              content: m.spec ? `记得去医院或药店续配 ${m.name}（${m.spec}）。` : `记得去医院或药店续配 ${m.name}。`,
+              source: { kind: 'link', label: '用药提醒', to: `${BASE}/${m.id}${qs}` },
+            }),
+        },
+      ]
+    : [];
   return (
-    <div className="r-page md-page">
-      <NavBar title={m?.name ?? '药品'} />
+    <div className="r-page bl-page md-page">
+      <BillsHeader title={m?.name ?? '药品'} right={m ? <BillsGlassMenu items={menuItems} /> : undefined} />
       <div className="r-scroll md-scroll">
         {error ? (
           <ErrorState message={error} onRetry={reload} />

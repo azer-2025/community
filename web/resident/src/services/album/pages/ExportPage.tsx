@@ -1,8 +1,9 @@
 import { Download, LoaderCircle } from 'lucide-react';
 import { useState } from 'react';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { formatSize, getExport, startExport } from '../api';
 import { monthDay, usePoll } from '../sheet';
+import { AlbumHeader } from './PotluckUi';
 
 /** 打包下载：76 圆角图标、一行标题、两行说明、整宽按钮、底下两行小字，都居中 */
 function ExportSkeleton() {
@@ -44,8 +45,8 @@ export default function ExportPage() {
     }
   };
   return (
-    <div className="r-page">
-      <NavBar title="打包下载" />
+    <div className="r-page pa-page">
+      <AlbumHeader title="打包下载" />
       <div className="r-scroll">
         {error && <ErrorState message={error} onRetry={reload} />}
         {!error && !data && <ExportSkeleton />}
@@ -56,7 +57,7 @@ export default function ExportPage() {
                 <LoaderCircle className="album-spin" size={34} />
               </span>
             ) : (
-              <Emoji e="📦" size={40} tile={76} color="#3370ff" className="album-export-ic" />
+              <Emoji e="📦" size={40} tile={76} color="#111111" className="album-export-ic" />
             )}
             {exp?.status === 'done' && exp.url ? (
               <>

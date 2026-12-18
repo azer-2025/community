@@ -1,7 +1,7 @@
 import { CookingPot } from 'lucide-react';
 import type { ServiceDef } from '../../services';
 
-// 营养菜谱（D-131）：按家人健康状况和冰箱食材排一周菜谱，采购清单去周边好店买
+// 智能菜谱：本机按参与人排日、周、月菜单；原同户 AI 周菜谱独立保留。
 export const service: ServiceDef = {
   name: '智能菜谱',
   icon: CookingPot,

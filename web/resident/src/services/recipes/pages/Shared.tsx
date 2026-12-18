@@ -1,9 +1,8 @@
 import { ChevronRight, ListChecks, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, Emoji, ErrorState, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { BASE, getLatest, getMembers, getMeta, type MealKey, type Plan, todayCn, weekday } from '../api';
-import { NavBar } from '../RecipeNavBar';
 
 /** 家人 emoji 方块的底色 */
 const GREEN = '#1f7a36';

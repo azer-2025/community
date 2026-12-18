@@ -1,0 +1,43 @@
+.rc-flat-day .rc-date-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.rc-date-action h3,
+.rc-date-action h2 {
+  margin: 0;
+}
+.rc-page .rc-arrange {
+  min-height: 44px;
+  gap: 5px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.rc-page .rc-arrange:disabled {
+  opacity: 0.5;
+}
+.rc-recipe-sheet .rc-plan-slot button {
+  gap: 8px;
+  padding-block: 13px;
+}
+.rc-plan-slot strong,
+.rc-plan-slot small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.rc-plan-slot strong {
+  font-size: 1em;
+  font-weight: 600;
+}
+.rc-plan-slot small {
+  margin-top: 4px;
+  color: var(--label2);
+  line-height: 1.5;
+}
+.rc-plan-slot svg {
+  color: var(--label2);
+  flex: none;
+}

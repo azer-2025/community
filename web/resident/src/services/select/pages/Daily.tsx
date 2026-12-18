@@ -1,7 +1,8 @@
 import { Plus } from 'lucide-react';
 import { type CSSProperties, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Emoji, Empty, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { Emoji, Empty, ErrorState, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { BASE, getMeta, listProducts, type Product } from '../api';
 import { CartBar } from '../book';
 import { cart, useCart } from '../cart';
@@ -16,8 +17,8 @@ export default function Daily() {
   const shown = cat ? list?.items.filter((p) => p.category === cat) : list?.items;
 
   return (
-    <div className="r-page sl-page">
-      <NavBar title="每日优选" />
+    <div className="r-page sl-page bl-page">
+      <BillsHeader title="每日优选" />
       <div className="r-scroll sl-scroll with-bar">
         <section className="sl-batch">
           {meta ? (

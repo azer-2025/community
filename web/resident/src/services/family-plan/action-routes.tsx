@@ -3,8 +3,6 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
-  Gift,
-  House,
   ListChecks,
   Plus,
   RefreshCcw,
@@ -17,7 +15,7 @@ import {
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { Link, Navigate, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useResidentToken } from '../../api/client';
-import { ErrorState, useLoad } from '../../components';
+import { ErrorState, NavBar, useLoad } from '../../components';
 import { LOGIN_PATH } from '../bind/flow';
 import { type Context, context, memberName, type Plan, showTime, statusName } from './action-api';
 import {
@@ -27,7 +25,6 @@ import {
   planDate,
   prefillDay,
   retainIntent,
-  SCENARIOS,
   shiftDay,
   shortDate,
   validDay,
@@ -37,9 +34,9 @@ import {
 import { sampleContext, samples } from './action-samples';
 import { BASE } from './api';
 import DailyBoard from './DailyBoard';
-import { NavBar } from './FamilyNavBar';
 import PlanDetail from './pages/ActionDetail';
 import Draft from './pages/ActionDraft';
+import { PLAN_SCENARIOS, type PlanCategory, resolvePlanMeta, SCENARIO_MAP } from './scenarios';
 import './action.css';
 import './action-layout.css';
 import './maple-pages.css';
@@ -172,32 +169,40 @@ function useBoardAt(path: string) {
 function PlanList({ data, plans }: { data: Context; plans: Plan[] }) {
   return (
     <div className="fa-card fa-list">
-      {plans.map((plan) => (
-        <Link key={plan.id} className="fa-row" to={href(plan)}>
-          <span className="fa-icon">
-            <CalendarClock size={19} aria-hidden />
-          </span>
-          <span className="fa-row-copy">
-            <b>{plan.title}</b>
-            <small>
-              {showTime(plan.at)} · {memberName(data, plan.owner_id)}发起
-            </small>
-          </span>
-          <span className={`fa-tag ${plan.status === 'closed' ? 'done' : ''}`}>{statusName[plan.status]}</span>
-          <ChevronRight size={15} aria-hidden />
-        </Link>
-      ))}
+      {plans.map((plan) => {
+        const meta = resolvePlanMeta(plan);
+        const def = SCENARIO_MAP[meta.category];
+        const Icon = def.icon;
+        return (
+          <Link key={plan.id} className="fa-row" to={href(plan)}>
+            <span className={`fps-tile is-${def.tone}`} aria-hidden="true">
+              <Icon size={19} strokeWidth={2.1} />
+            </span>
+            <span className="fa-row-copy">
+              <b>{plan.title}</b>
+              <small>
+                {showTime(plan.at)} · {memberName(data, plan.owner_id)}发起
+              </small>
+            </span>
+            <span className={`fa-tag ${plan.status === 'closed' ? 'done' : ''}`}>{statusName[plan.status]}</span>
+            <ChevronRight size={15} aria-hidden />
+          </Link>
+        );
+      })}
     </div>
   );
 }
 
 const suggestions = [
+  { label: '明早 9 点', value: '明天上午九点', icon: CalendarDays },
   { label: '明晚 6 点', value: '明天晚上六点', icon: CalendarDays },
+  { label: '2 人', value: '两个人', icon: UsersRound },
   { label: '4 人', value: '四个人', icon: UsersRound },
 ] as const;
 
 function Composer({ day, onNavigate, formId }: { day: string; onNavigate: () => void; formId: string }) {
   const [sentence, setSentence] = useState('');
+  const [category, setCategory] = useState<PlanCategory>();
   const [warning, setWarning] = useState('');
   const [previous, setPrevious] = useState('');
   const field = useRef<HTMLTextAreaElement>(null);
@@ -212,7 +217,7 @@ function Composer({ day, onNavigate, formId }: { day: string; onNavigate: () => 
     requestAnimationFrame(() => field.current?.setSelectionRange(value.length, value.length));
   }
 
-  const missing = suggestions.filter(({ value }) => !sentence.includes(value));
+  const missing = suggestions.filter(({ value }) => !sentence.includes(value)).slice(0, 2);
   const suggested = !sentence || sentence.split('，').every((part) => suggestions.some(({ value }) => value === part));
 
   return (
@@ -223,21 +228,21 @@ function Composer({ day, onNavigate, formId }: { day: string; onNavigate: () => 
       onSubmit={(e) => {
         e.preventDefault();
         if (!sentence.trim() || !token) {
-          setWarning('写下聚餐想法，或从下面选一个场景。');
+          setWarning('写下想安排的事，或从下面选一个场景。');
           field.current?.focus();
           return;
         }
-        const key = retainIntent(interpret(sentence, Date.now(), day), token);
+        const key = retainIntent(interpret(sentence, Date.now(), day, category), token);
         onNavigate();
         nav(`${BASE}/new?draft=${encodeURIComponent(key)}`);
       }}
     >
       <div className="fa-maple-hero">
         <span className="fa-maple-medallion">
-          <Sparkles size={30} aria-hidden />
+          <Sparkles size={26} aria-hidden />
         </span>
         <h2>
-          <label htmlFor={sentenceId}>想安排哪顿饭？</label>
+          <label htmlFor={sentenceId}>想安排什么？</label>
         </h2>
       </div>
       <div className="fa-notepad" data-invalid={warning ? true : undefined}>
@@ -247,7 +252,7 @@ function Composer({ day, onNavigate, formId }: { day: string; onNavigate: () => 
           value={sentence}
           rows={2}
           maxLength={240}
-          placeholder="周六 18:00，四个人在家吃"
+          placeholder="比如：明天 9:00 陪家人复查，或周六晚 6 点四人在家吃"
           aria-invalid={!!warning}
           aria-describedby={`${sentenceId}-hint`}
           onChange={(e) => {
@@ -266,7 +271,7 @@ function Composer({ day, onNavigate, formId }: { day: string; onNavigate: () => 
                   aria-label={`填入${label}`}
                   onClick={() => fill([sentence, value].filter(Boolean).join('，'))}
                 >
-                  <Icon size={17} strokeWidth={1.65} aria-hidden />
+                  <Icon size={16} strokeWidth={1.8} aria-hidden />
                   {label}
                 </button>
               ))
@@ -276,9 +281,10 @@ function Composer({ day, onNavigate, formId }: { day: string; onNavigate: () => 
                 onClick={() => {
                   fill(previous);
                   setPrevious('');
+                  if (!previous) setCategory(undefined);
                 }}
               >
-                {previous ? <Undo2 size={17} aria-hidden /> : <XCircle size={17} aria-hidden />}
+                {previous ? <Undo2 size={16} aria-hidden /> : <XCircle size={16} aria-hidden />}
                 {previous ? '撤销填入' : '清空'}
               </button>
             )}
@@ -288,45 +294,41 @@ function Composer({ day, onNavigate, formId }: { day: string; onNavigate: () => 
             type="button"
             onClick={() => {
               onNavigate();
-              nav(`${BASE}/new?manual=1&on=${day}`);
+              nav(`${BASE}/new?manual=1&on=${day}${category ? `&cat=${category}` : ''}`);
             }}
           >
-            <SquarePen size={16} strokeWidth={1.7} aria-hidden />
+            <SquarePen size={15} strokeWidth={1.8} aria-hidden />
             手动填
           </button>
         </div>
       </div>
       <p id={`${sentenceId}-hint`} className="fa-draft-hint" role={warning ? 'alert' : undefined}>
-        {warning || '草稿可以修改，发布前不会通知家人'}
+        {warning || '草稿可随时修改，发布前不会通知家人'}
       </p>
 
-      <section className="fa-scenes" aria-label="填入例句">
+      <section className="fa-scenes" aria-label="选择场景">
         <h2>从场景开始</h2>
-        <div className="fa-maple-templates">
-          {SCENARIOS.map((scenario) => {
-            const birthday = scenario.name === '生日晚餐';
-            const selected = sentence === scenario.phrase;
-            const Icon = birthday ? Gift : House;
+        <div className="fps-scene-grid">
+          {PLAN_SCENARIOS.map((scenario) => {
+            const selected = category === scenario.id;
+            const Icon = scenario.icon;
             return (
               <button
-                key={scenario.name}
+                key={scenario.id}
                 type="button"
-                className="fa-maple-template"
-                aria-labelledby={`${sentenceId}-${scenario.name}`}
-                aria-describedby={`${sentenceId}-${scenario.name}-detail`}
+                className={`fps-scene-card${selected ? ' is-selected' : ''}`}
                 aria-pressed={selected}
                 onClick={() => {
                   if (!selected) setPrevious(sentence);
+                  setCategory(scenario.id);
                   fill(scenario.phrase);
                 }}
               >
-                <span className={`fa-maple-icon${birthday ? ' birthday' : ''}`}>
-                  <Icon size={20} strokeWidth={1.75} aria-hidden />
+                <span className={`fps-tile is-${scenario.tone}`} aria-hidden="true">
+                  <Icon size={19} strokeWidth={2.1} />
                 </span>
-                <strong id={`${sentenceId}-${scenario.name}`}>{scenario.name}</strong>
-                <small id={`${sentenceId}-${scenario.name}-detail`}>
-                  {birthday ? '蛋糕 · 餐桌 · 5 人' : '买菜 · 备菜 · 4 人'}
-                </small>
+                <strong>{scenario.name}</strong>
+                <small>{scenario.subtitle}</small>
               </button>
             );
           })}
@@ -452,7 +454,7 @@ function Week() {
             })}
           </section>
         </section>
-        <section className="fa-week-detail" aria-label="当天安排">
+        <section key={selected} className="fa-week-detail fps-stage-in" aria-label="当天安排">
           <div className="fa-section-title">
             <h2>{dayLabel}</h2>
           </div>

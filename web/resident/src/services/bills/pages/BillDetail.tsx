@@ -1,7 +1,8 @@
-import { Check, Copy, HelpCircle, ReceiptText, Split } from 'lucide-react';
+import { Check, Copy, HelpCircle, MessageSquareWarning, ReceiptText, Split } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { sendToComplaint } from '../../../lib/link-bus';
 import type { Payment } from '../../../pay/api';
 import { PaySheet } from '../../../pay/PaySheet';
 import { BASE, type BillPayment, getBill, md, money, startPay, when } from '../api';
@@ -97,6 +98,18 @@ export default function BillDetail() {
             label: '去生活记账 AA 分账',
             icon: <Split size={16} />,
             onClick: openSplit,
+          },
+          {
+            key: 'dispute',
+            label: '对账单有异议',
+            icon: <MessageSquareWarning size={16} />,
+            onClick: () => {
+              const fen = b.status === 'unpaid' ? b.due_fen : b.amount_fen;
+              sendToComplaint(navigate, {
+                body: `对账单 ${b.house} ${b.fee_type}（${b.period}，¥${money(fen)}）有疑问，请协助核对：`,
+                source: { kind: 'link', label: '生活缴费', to: `${BASE}/bills/${b.id}` },
+              });
+            },
           },
           {
             key: 'copy',

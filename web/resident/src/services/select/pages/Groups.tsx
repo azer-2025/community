@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Empty, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
+import { Empty, ErrorState, Sk, Skeleton, useLoad } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { BASE, listGroups } from '../api';
 import { GroupCard, GroupCardSk } from '../cards';
 import { Hero } from '../parts';
@@ -12,8 +13,8 @@ export default function Groups() {
   const ended = list?.items.filter((g) => g.closed) ?? [];
 
   return (
-    <div className="r-page sl-page">
-      <NavBar title="拼团接龙" />
+    <div className="r-page sl-page bl-page">
+      <BillsHeader title="拼团接龙" />
       <div className="r-scroll sl-scroll">
         <Hero
           title={

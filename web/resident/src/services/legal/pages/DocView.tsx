@@ -1,6 +1,7 @@
 import { Copy, Download, Trash2 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { BillsGlassMenu, BillsHeader } from '../../bills/BillsUi';
 import { BASE, dayText, deleteDoc, getDoc } from '../api';
 
 /** 文书还没回来：起草日期 + AI 生成标签、全文纸（标题、几段正文、签名几行）、复制/下载按钮 */
@@ -56,6 +57,7 @@ export default function DocView() {
     URL.revokeObjectURL(url);
   };
   const remove = async () => {
+    if (!window.confirm('删除这份文书？删了找不回来。')) return;
     try {
       await deleteDoc(Number(id));
       toast('删掉了');
@@ -66,14 +68,31 @@ export default function DocView() {
   };
 
   return (
-    <div className="r-page lg-page">
-      <NavBar
+    <div className="r-page legal-page bl-page">
+      <BillsHeader
         title={d?.name ?? '文书'}
         right={
           d && (
-            <button type="button" className="lg-nav-btn" onClick={() => void remove()} aria-label="删除这份文书">
-              <Trash2 size={18} />
-            </button>
+            <BillsGlassMenu
+              items={[
+                {
+                  key: 'copy',
+                  label: '复制全文',
+                  icon: <Copy size={17} strokeWidth={2} />,
+                  onClick: () => void copy(),
+                },
+                { key: 'dl', label: '下载为 txt', icon: <Download size={17} strokeWidth={2} />, onClick: download },
+                {
+                  key: 'del',
+                  label: '删除这份文书',
+                  icon: <Trash2 size={17} strokeWidth={2} />,
+                  danger: true,
+                  dividerBefore: true,
+                  onClick: () => void remove(),
+                },
+              ]}
+              ariaLabel="文书操作"
+            />
           )
         }
       />
@@ -97,7 +116,7 @@ export default function DocView() {
                 <Download size={18} /> 下载
               </Button>
             </div>
-            <p className="lg-foot">{d.disclaimer}。签字前请逐字核对，金额、日期、姓名不能错。</p>
+            <p className="legal-foot">{d.disclaimer}。签字前请逐字核对，金额、日期、姓名不能错。</p>
           </>
         )}
       </div>

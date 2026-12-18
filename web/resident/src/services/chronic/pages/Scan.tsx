@@ -1,9 +1,18 @@
-import { Camera, RotateCw } from 'lucide-react';
+import {
+  AlertCircle,
+  Camera,
+  Focus,
+  ImagePlus,
+  RotateCw,
+  Scan as ScanIcon,
+  ShieldCheck,
+  SunMedium,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Emoji, type Photo, Pill, shrinkPhoto, useToast } from '../../../components';
+import { Button, type Photo, shrinkPhoto, useToast } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { BASE, type Prefill, scan, uploadPhoto } from '../api';
-import { NavBar } from '../ChronicNavBar';
 import { usePatient } from '../patient';
 
 /**
@@ -14,12 +23,14 @@ export default function Scan() {
   const { id, amp } = usePatient();
   const navigate = useNavigate();
   const toast = useToast();
-  const input = useRef<HTMLInputElement>(null);
+  const camInput = useRef<HTMLInputElement>(null);
+  const albumInput = useRef<HTMLInputElement>(null);
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [step, setStep] = useState<'' | 'up' | 'scan'>('');
   const [missed, setMissed] = useState(false);
   const kept = useRef(photo);
   kept.current = photo;
+
   useEffect(
     () => () => {
       if (kept.current) URL.revokeObjectURL(kept.current.url);
@@ -64,28 +75,68 @@ export default function Scan() {
   };
 
   return (
-    <div className="r-page cr-page">
-      <NavBar title="拍血压计" />
-      <div className="r-scroll cr-scroll">
-        <p className="cr-tip">量完把手机对准血压计或血糖仪的屏幕拍一张，正对着拍、别反光，数字拍清楚就能认出来。</p>
-        <div className={`cr-shot${photo ? ' has' : ''}`}>
-          {photo ? (
-            <img src={photo.url} alt="屏幕照片" />
-          ) : (
-            <button type="button" className="cr-shot-add" onClick={() => input.current?.click()}>
-              <Camera size={34} strokeWidth={1.6} />
-              <span>拍屏幕</span>
-            </button>
-          )}
-        </div>
-        {photo && !step && (
-          <button type="button" className="cr-link" onClick={() => input.current?.click()}>
-            <RotateCw size={18} />
-            重拍一张
-          </button>
-        )}
+    <div className="r-page cr-page bl-page">
+      <BillsHeader title="拍血压计" />
+      <div className="r-scroll cr-scroll is-scan">
+        {/* 液态玻璃取景器主卡 */}
+        <section className="cr-scan-card cr-a-in">
+          <div className={`cr-scan-frame${photo ? ' has-photo' : ''}${step ? ' is-scanning' : ''}`}>
+            <span className="cr-scan-c is-tl" aria-hidden="true" />
+            <span className="cr-scan-c is-tr" aria-hidden="true" />
+            <span className="cr-scan-c is-bl" aria-hidden="true" />
+            <span className="cr-scan-c is-br" aria-hidden="true" />
+            {step && <span className="cr-scan-beam" aria-hidden="true" />}
+
+            {photo ? (
+              <>
+                <img src={photo.url} alt="仪器屏幕照片" />
+                {!step && (
+                  <button type="button" className="cr-scan-retake" onClick={() => camInput.current?.click()}>
+                    <RotateCw size={14} strokeWidth={2.4} aria-hidden="true" />
+                    重拍
+                  </button>
+                )}
+              </>
+            ) : (
+              <div className="cr-scan-empty">
+                <button
+                  type="button"
+                  className="cr-scan-trigger"
+                  onClick={() => camInput.current?.click()}
+                  aria-label="拍摄仪器屏幕"
+                >
+                  <span className="cr-scan-cam" aria-hidden="true">
+                    <Camera size={28} strokeWidth={1.85} />
+                  </span>
+                  <b>轻点拍摄仪器屏幕</b>
+                  <small>支持血压计 · 血糖仪</small>
+                </button>
+                <button type="button" className="cr-scan-album" onClick={() => albumInput.current?.click()}>
+                  <ImagePlus size={14} strokeWidth={2.2} aria-hidden="true" />
+                  从相册选
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="cr-scan-tips">
+            <span className="cr-scan-tip">
+              <ScanIcon size={13} strokeWidth={2.2} aria-hidden="true" />
+              正对屏幕
+            </span>
+            <span className="cr-scan-tip">
+              <SunMedium size={13} strokeWidth={2.2} aria-hidden="true" />
+              避开反光
+            </span>
+            <span className="cr-scan-tip">
+              <Focus size={13} strokeWidth={2.2} aria-hidden="true" />
+              数字清晰
+            </span>
+          </div>
+        </section>
+
         <input
-          ref={input}
+          ref={camInput}
           type="file"
           accept="image/*"
           capture="environment"
@@ -95,20 +146,38 @@ export default function Scan() {
             e.target.value = '';
           }}
         />
+        <input
+          ref={albumInput}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => {
+            pick(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+        />
+
         {missed && (
-          <div className="cr-miss" role="alert">
-            <Emoji e="⚠️" size={19} />
+          <div className="cr-scan-miss cr-a-in" role="alert">
+            <span className="cr-scan-miss-ic" aria-hidden="true">
+              <AlertCircle size={18} strokeWidth={2.2} />
+            </span>
             <div>
               <b>这张没认出来</b>
-              <p>可能是反光、太糊，或者拍的不是血压计、血糖仪的屏幕。可以重拍一张，也可以手动填。</p>
+              <p>可能是反光、太糊，或不是血压计、血糖仪的屏幕。可以重拍一张，也可以直接手动填。</p>
             </div>
           </div>
         )}
-        <p className="cr-ai">
-          <Pill tone="blue">AI 识别</Pill>
-          认出来的数请对照屏幕核对，改好再保存。照片认完就删，不保存。
-        </p>
+
+        <div className="cr-scan-ai cr-a-in">
+          <span className="cr-scan-ai-pill">
+            <ShieldCheck size={13} strokeWidth={2.3} aria-hidden="true" />
+            AI 识别
+          </span>
+          <p>认出来的数会先带到「记一笔」供您对照屏幕核对。照片识别完即自动删除，不保存原图。</p>
+        </div>
       </div>
+
       <div className="cr-actions cr-actions-2">
         <Button kind="ghost" disabled={!!step} onClick={() => navigate(`${BASE}/add?kind=bp${amp}`, { replace: true })}>
           手动填

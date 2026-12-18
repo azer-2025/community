@@ -1,4 +1,5 @@
-import { Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
+import { Emoji, ErrorState, Pill, Sk, Skeleton, useLoad } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { getPeople, getViewers } from '../api';
 import { hueOf, initial, stagger } from '../look';
 import { usePatient } from '../patient';
@@ -37,8 +38,8 @@ export default function Family() {
   const [people] = useLoad(getPeople, []);
   const who = id === undefined ? undefined : people?.find((p) => p.id === id);
   return (
-    <div className="r-page md-page">
-      <NavBar title={who ? `${who.name}的用药` : '谁能看我的用药'} />
+    <div className="r-page bl-page md-page">
+      <BillsHeader title={who ? `${who.name}的用药` : '谁能看我的用药'} />
       <div className="r-scroll md-scroll">
         {who && (
           <p className="md-for md-in" style={stagger(0)}>

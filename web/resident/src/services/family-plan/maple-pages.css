@@ -1,13 +1,13 @@
 /* Family Planning layouts use the same white, neutral surfaces and semantic accents as AI Drawing. */
 .fa-page.fa-maple-page,
 .ap-sheet.fa-maple-sheet {
-  --fm-white: var(--ap-bg);
-  --fm-fill: var(--ap-group);
+  --fm-white: #ffffff;
+  --fm-fill: #f2f2f4;
   --fm-fill-deep: #e5e5ea;
-  --fm-ink: var(--ap-l1);
-  --fm-muted: var(--label2);
-  --fm-accent: #245bdb;
-  --fm-soft: color-mix(in srgb, #3370ff 12%, #fff);
+  --fm-ink: #111111;
+  --fm-muted: #71717a;
+  --fm-accent: #ea580c;
+  --fm-soft: #fff1eb;
   --fm-r: 24px;
   color: var(--fm-ink);
   background: var(--fm-white);
@@ -79,8 +79,8 @@
   height: 68px;
   place-items: center;
   border-radius: 50%;
-  color: #245bdb;
-  background: color-mix(in srgb, #3370ff 12%, #fff);
+  color: #111111;
+  background: #f4f4f6;
   box-shadow: none;
 }
 .fa-maple-hero h2 {
@@ -103,10 +103,17 @@
 .fa-maple-sheet .fpb-compose-sheet .fa-notepad {
   padding-top: 6px;
   border-radius: 22px;
-  background: var(--fm-fill);
+  background: #f2f2f7;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.04);
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
-.fa-maple-sheet .fpb-compose-sheet .fa-notepad:has(textarea:focus-visible) {
-  outline: 2px solid #245bdb;
+.fa-maple-sheet .fpb-compose-sheet .fa-notepad:has(textarea:is(:focus, :focus-visible)) {
+  outline: 0;
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1.5px #111111;
 }
 .fa-maple-sheet .fpb-compose-sheet .fa-compose textarea {
   min-height: 72px;
@@ -115,6 +122,11 @@
   field-sizing: content;
   padding: 9px 15px 0;
   background: transparent;
+  outline: 0;
+}
+.fa-maple-sheet .fpb-compose-sheet .fa-compose textarea:is(:focus, :focus-visible) {
+  outline: 0;
+  box-shadow: none;
 }
 .fa-maple-sheet .fa-paper-actions {
   padding: 1px 12px 4px;
@@ -170,8 +182,8 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  color: #245bdb;
-  background: color-mix(in srgb, #3370ff 12%, #fff);
+  color: #111111;
+  background: #f4f4f6;
 }
 .fa-maple-template .fa-maple-icon.birthday {
   color: #8f5100;
@@ -223,7 +235,7 @@
 .fa-maple-sheet :is(.fpb-cal-grid, .fa-dt-grid) button[aria-pressed='true'] {
   color: var(--fm-accent);
   background: var(--fm-soft);
-  box-shadow: inset 0 0 0 1px #3370ff;
+  box-shadow: inset 0 0 0 1px #111111;
 }
 .fa-maple-sheet .fpb-today {
   color: var(--fm-accent);
@@ -405,12 +417,12 @@
   background: var(--fm-fill);
 }
 .fa-maple-archive .fa-week-dates button[aria-current='date'] {
-  box-shadow: inset 0 0 0 1px #3370ff;
+  box-shadow: inset 0 0 0 1px #111111;
 }
 .fa-maple-archive .fa-week-dates button[aria-pressed='true'] {
   background: var(--fm-soft);
   color: var(--fm-accent);
-  box-shadow: inset 0 0 0 1px #3370ff;
+  box-shadow: inset 0 0 0 1px #111111;
 }
 .fa-maple-archive .fa-week-dates button[aria-pressed='true'] small {
   color: var(--fm-accent);
@@ -461,6 +473,89 @@
   display: flex;
   justify-content: center;
   margin: 0 0 14px;
+}
+/* 统一对齐智能菜谱纯白 #FFFFFF 画布（var(--ap-bg)）+ Apple Design 极细描边白卡 + #111111 主胶囊 + #EA580C 焦糖橙点缀 + #22B567 翡翠绿完成态 */
+.fa-page.fa-maple-page {
+  background: #ffffff;
+}
+
+.fa-page.fa-maple-page .r-scroll {
+  background: transparent;
+}
+
+.fa-page.fa-maple-page .r-nav,
+.fa-page.fa-maple-page .ap-nav {
+  background: transparent;
+}
+
+.fa-page.fa-maple-page :is(.fa-card, .fa-task, .fa-form, .fa-empty, .fa-maple-fold, .fa-utility > .fa-row) {
+  background: #ffffff;
+  border-radius: 20px;
+  border-color: transparent;
+  box-shadow:
+    0 2px 12px rgba(0, 0, 0, 0.028),
+    0 0 0 0.5px rgba(0, 0, 0, 0.075);
+  transition: transform 0.16s ease-out;
+}
+
+.fa-page.fa-maple-page .fa-maple-fold > summary > svg:last-child {
+  transition: transform 0.24s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.fa-page.fa-maple-page .fa-maple-fold[open] > summary > svg:last-child {
+  transform: rotate(90deg);
+}
+
+.fa-page.fa-maple-page .fa-empty {
+  background: #f7f7f9;
+  box-shadow: none;
+}
+
+.fa-page.fa-maple-page .fa-tag.done,
+.ap-sheet.fa-maple-sheet .fa-tag.done {
+  background: #e8f8ef;
+  color: #15803d;
+}
+
+.fa-page.fa-maple-page .fa-primary,
+.fa-page.fa-maple-page .r-btn:not(.ghost):not(.danger),
+.ap-sheet.fa-maple-sheet .r-btn:not(.ghost):not(.danger) {
+  background: #111111;
+  color: #ffffff;
+  border-radius: 999px;
+}
+
+.fa-page.fa-maple-page .r-btn.ghost,
+.ap-sheet.fa-maple-sheet .r-btn.ghost {
+  background: #f2f2f7;
+  color: #1d1d1f;
+  border-radius: 999px;
+}
+
+.fa-page.fa-maple-page .r-btn.ghost:active:not(:disabled),
+.ap-sheet.fa-maple-sheet .r-btn.ghost:active:not(:disabled) {
+  background: #e5e5ea;
+}
+
+.fa-page.fa-maple-page .fa-bottom {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.94) 38%, #ffffff 100%);
+  border-top: 0;
+}
+
+.fa-page.fa-maple-page .fa-week-dates button[aria-pressed='true'],
+.ap-sheet.fa-maple-sheet :is(.fpb-cal-grid, .fa-dt-grid) button[aria-pressed='true'] {
+  background: #111111;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.ap-sheet.fa-maple-sheet .fa-manual {
+  color: #ea580c;
+  font-weight: 600;
+}
+
+.fa-page.fa-maple-page .fa-wrap {
+  animation: fps-fade-up 0.3s cubic-bezier(0.32, 0.72, 0, 1);
 }
 .fa-maple-samples .fpb-preview-entry > a {
   border-radius: 999px;

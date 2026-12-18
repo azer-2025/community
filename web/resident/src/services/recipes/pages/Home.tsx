@@ -2,12 +2,11 @@ import { ChevronRight, ListChecks, Plus, RefreshCw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useResidentToken } from '../../../api/client';
-import { Button, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, IosSheet, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, getMembers, kitchenChanged, type MealKey, type Member, todayCn, weekday } from '../api';
 import type { Dish } from '../cookbook';
 import { arrange, type BoughtAmounts, datesFor, periods, replaceDish } from '../planner';
-import { IosSheet } from '../RecipeControls';
-import { NavBar } from '../RecipeNavBar';
+import { useMenuReference } from '../useMenuReference';
 import { DayMenu, DayShopping } from './DayMenu';
 import { DinerAvatarButton, GuestSheet, SELF_DINER } from './DiningPeople';
 import LeftoverSafety from './LeftoverSafety';
@@ -68,6 +67,7 @@ function Planner({ members, initialPeriod }: { members: Member[]; initialPeriod:
   const [shopping, setShopping] = useState(false);
   const [boughtByPeriod, setBoughtByPeriod] = useState<Record<string, BoughtAmounts>>({});
   const [choices, setChoices] = useState<DishChoices>({});
+  const [generation, setGeneration] = useState(0);
   const toast = useToast();
   const scroll = useRef<HTMLDivElement>(null);
   const schedule = useRef<HTMLElement>(null);
@@ -106,6 +106,7 @@ function Planner({ members, initialPeriod }: { members: Member[]; initialPeriod:
   const day = days[0];
   const shoppingScope = `${period}:${date}`;
   const bought = boughtByPeriod[shoppingScope] ?? {};
+  const menu = useMenuReference({ days, people, avoid: [...prefs.blocked].sort(), bought }, generation);
   const swapDish = (target: (typeof days)[number], meal: MealKey, index: number) => {
     const next = replaceDish(target, meal, index, prefs);
     if (!next) {
@@ -127,6 +128,7 @@ function Planner({ members, initialPeriod }: { members: Member[]; initialPeriod:
     if (!day) return;
     const start = todayCn();
     const dateKeys = new Set(datesFor(nextPeriod, start));
+    setGeneration((current) => current + 1);
     setPeriod(nextPeriod);
     setDate(start);
     setDayVariants((current) => {
@@ -258,7 +260,17 @@ function Planner({ members, initialPeriod }: { members: Member[]; initialPeriod:
             day && (
               <>
                 <section className="rc-course rc-flat-menu" aria-label={period === 'week' ? '整周菜单' : '当天菜单'}>
-                  <h2>{period === 'week' ? '整周菜单' : '当天菜单'}</h2>
+                  {period === 'week' ? <h2>整周菜单</h2> : !menu.enabled && <h2>当天菜单</h2>}
+                  {menu.error && (
+                    <div className="rc-line">
+                      <p className="rc-caption" role="alert">
+                        暂未同步到家庭规划：{menu.error}
+                      </p>
+                      <button type="button" className="rc-link" onClick={menu.retry}>
+                        重试
+                      </button>
+                    </div>
+                  )}
                   {(period === 'week' ? days : [day]).map((item) => {
                     const label = weekday(item.date);
                     return (
@@ -266,6 +278,8 @@ function Planner({ members, initialPeriod }: { members: Member[]; initialPeriod:
                         key={item.date}
                         day={item}
                         dateLabel={period === 'week' ? `${label.w} · ${label.md}` : undefined}
+                        allowPlanning={menu.enabled}
+                        menu={menu.ref}
                         onRefreshDish={(meal, index) => swapDish(item, meal, index)}
                       />
                     );

@@ -1,4 +1,5 @@
 import { requestId } from './action-api';
+import { inferCategory, inferTitle, PLAN_SCENARIOS, type PlanCategory } from './scenarios';
 
 const OFFSET = 8 * 3600_000;
 const DAY = 24 * 3600_000;
@@ -45,13 +46,22 @@ function asNumber(text = '') {
 }
 const pad = (value: number) => String(value).padStart(2, '0');
 
-export const SCENARIOS = [
-  { name: '周末家宴', phrase: '周六晚上六点，四个人在家吃，提前安排买菜和备菜。' },
-  { name: '生日晚餐', phrase: '周六晚上七点，五个人一起过生日，留时间买蛋糕和布置餐桌。' },
-] as const;
+export const SCENARIOS = PLAN_SCENARIOS.map((s) => ({ name: s.name, phrase: s.phrase, id: s.id }));
 
-export type Intent = { prompt: string; title: string; at: string; people?: number; defaultTime: boolean };
-export function interpret(sentence: string, now = Date.now(), defaultDay?: string): Intent {
+export type Intent = {
+  prompt: string;
+  title: string;
+  at: string;
+  people?: number;
+  defaultTime: boolean;
+  category?: PlanCategory;
+};
+export function interpret(
+  sentence: string,
+  now = Date.now(),
+  defaultDay?: string,
+  chosenCategory?: PlanCategory,
+): Intent {
   const text = sentence.trim().slice(0, 240);
   const t = text.normalize('NFKC');
   const current = cnDay(now);
@@ -103,18 +113,14 @@ export function interpret(sentence: string, now = Date.now(), defaultDay?: strin
     Number.isInteger(hour) && hour >= 0 && hour <= 23 && Number.isInteger(minute) && minute >= 0 && minute <= 59;
   const maybe = validDay(day) && hasExplicitTime ? `${day}T${pad(hour)}:${pad(minute)}` : '';
   const future = maybe > cnNow(now);
+  const category = chosenCategory ?? inferCategory(text);
   return {
     prompt: text,
-    title: /生日|蛋糕/u.test(t)
-      ? '生日晚餐'
-      : /饺子/u.test(t)
-        ? '一起包饺子'
-        : /周[六日天末]|星期[六日天]/u.test(t)
-          ? '周末家宴'
-          : '家庭聚餐',
+    title: inferTitle(text, category),
     at: validDay(day) ? (future ? maybe : mentionedTime ? '' : prefillDay(day, now)) : '',
     people: people >= 1 && people <= 30 ? people : undefined,
     defaultTime: !!day && (!mentionedTime || assumedPeriod),
+    category,
   };
 }
 

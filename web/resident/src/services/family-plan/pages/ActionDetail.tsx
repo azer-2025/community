@@ -2,7 +2,7 @@ import { ArrowRight, CalendarClock, Check, ChevronRight, ListChecks, RefreshCcw,
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../../api/client';
-import { Button, ErrorState, useLoad } from '../../../components';
+import { Button, ErrorState, NavBar, useLoad } from '../../../components';
 import { type DateField, DateFieldButton, DateTimeEditor, MemberField } from '../ActionControls';
 import ActionSheet from '../ActionSheet';
 import {
@@ -22,10 +22,14 @@ import {
   wireTime,
 } from '../action-api';
 import { BASE } from '../api';
-import { NavBar } from '../FamilyNavBar';
+import { LinkedMeal } from '../MealPanel';
+import { LinkedServicesCard, resolvePlanMeta, SCENARIO_MAP, savePlanMeta } from '../scenarios';
 
 const eventName: Record<string, string> = {
   create: '发布行动单',
+  meal: '确认本餐菜单',
+  manual_meal: '补充手填菜单',
+  cook: '本人确认已做好',
   created: '发布行动单',
   accept: '接受任务',
   decline: '暂不能接',
@@ -44,7 +48,7 @@ type Panel = { kind: 'close' | 'cancel' | 'move' } | { kind: 'decline' | 'resche
 export default function PlanDetail({ id, data, sample }: { id: string; data: Context; sample?: Plan }) {
   const [loaded, reload, failed] = useLoad(() => (sample ? Promise.resolve(sample) : detail(id)), [id, sample]);
   const [last, setLast] = useState<Plan>();
-  const plan = sample ?? (last && (!loaded || last.revision >= loaded.revision) ? last : loaded);
+  const plan = sample ?? (last && (!loaded || last.revision > loaded.revision) ? last : loaded);
   const [query] = useSearchParams();
   const focusTask = sample ? '' : query.get('task') || '';
   const taskTarget = useRef<HTMLElement | null>(null);
@@ -64,6 +68,7 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
   const [error, setError] = useState('');
   const [noLongerAccessible, setNoLongerAccessible] = useState(false);
   const [busy, setBusy] = useState('');
+  const [metaOverride, setMetaOverride] = useState<Record<string, string[]>>({});
   const attempt = useRef<{ fingerprint: string; key: string; plan?: Plan }>({ fingerprint: '', key: '' });
   const panelRevision = useRef<number | undefined>(undefined);
   const lock = useRef(false);
@@ -77,10 +82,16 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
       )
         reload();
     };
+    // 导航栈可能保留这份详情，记账更新主库但不增加分工修订，不能只等定时刷新。
+    const receipt = (event: Event) => {
+      if (event instanceof CustomEvent && event.detail === id) reload();
+    };
+    window.addEventListener('family-receipt-confirmed', receipt);
     window.addEventListener('focus', refresh);
     document.addEventListener('visibilitychange', refresh);
     const interval = window.setInterval(refresh, 20000);
     return () => {
+      window.removeEventListener('family-receipt-confirmed', receipt);
       window.removeEventListener('focus', refresh);
       document.removeEventListener('visibilitychange', refresh);
       window.clearInterval(interval);
@@ -121,6 +132,14 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
     );
   const owner = !sample && plan.owner_id === data.me_id;
   const open = !sample && (plan.status === 'active' || plan.status === 'ready');
+  const meta = resolvePlanMeta(plan);
+  const serviceIds = metaOverride[plan.id] ?? meta.serviceIds;
+  const scenarioDef = SCENARIO_MAP[meta.category];
+  const HeroIcon = scenarioDef.icon;
+  const isMeal = meta.category === 'meal' || Boolean(plan.meal || plan.dishes.length > 0);
+  const noun = isMeal ? '聚餐' : '安排';
+  const listNoun = isMeal ? '采购清单' : '准备清单';
+  const boughtWord = isMeal ? '已买' : '已备';
   const canPurchase =
     open && (owner || (plan.tasks[0]?.status === 'accepted' && plan.tasks[0]?.assignee_id === data.me_id));
   const openPanel = (next: Panel) => {
@@ -216,7 +235,7 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
         Date.parse(wireTime(due)) <= Date.now() ||
         Date.parse(wireTime(due)) > Date.parse(plan.at)
       ) {
-        setError('请填写有效的任务截止时间，且不要晚于聚餐。');
+        setError(`请填写有效的任务截止时间，且不要晚于${noun}时间。`);
         return;
       }
       void perform({ type: 'reassign', task_id: panel.task.id, due: wireTime(due), assignee_id: assignee });
@@ -242,7 +261,7 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
     panel?.kind === 'adjust'
       ? '核对调整差异'
       : panel?.kind === 'close'
-        ? '聚餐已经办成？'
+        ? `${noun}已经办成？`
         : panel?.kind === 'cancel'
           ? '取消这份行动单？'
           : panel?.kind === 'move'
@@ -252,8 +271,8 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
               : '暂不能接这项任务？';
   return (
     <>
-      <div className="r-page fa-page" inert={!!panel || shopping}>
-        <NavBar title="家庭行动单" />
+      <div className="r-page fa-page fa-maple-page" inert={!!panel || shopping}>
+        <NavBar title="安排详情" compact />
         <main className="r-scroll fa-wrap">
           {sample && (
             <div>
@@ -267,15 +286,43 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
               </Link>
             </div>
           )}
-          <section className="fa-intro">
-            <div className="fa-kicker">
-              <CalendarClock size={17} aria-hidden /> {statusName[plan.status]}
+          <section className="fps-detail-hero">
+            <div className="fps-detail-av fps-pop-in">
+              <span className={`fps-tile is-${scenarioDef.tone}`} aria-hidden="true">
+                <HeroIcon size={32} strokeWidth={2} />
+              </span>
+              <span
+                className={`fps-detail-badge${plan.status === 'closed' ? ' is-done' : plan.status === 'cancelled' ? ' is-cancelled' : ''}`}
+                aria-hidden="true"
+              >
+                {plan.status === 'closed' ? (
+                  <Check size={13} strokeWidth={3} />
+                ) : (
+                  <CalendarClock size={12} strokeWidth={2.4} />
+                )}
+              </span>
             </div>
+            <p
+              className={`fps-detail-status${plan.status === 'closed' ? ' is-done' : plan.status === 'cancelled' ? ' is-cancelled' : ''}`}
+            >
+              {statusName[plan.status]}
+            </p>
             <h2>{plan.title}</h2>
-            <p className="fa-hint">
+            <p className="fps-detail-meta">
               {showTime(plan.at)} · {plan.people} 人 · {memberName(data, plan.owner_id)}发起
             </p>
+            <span className="fps-cat-chip">{scenarioDef.name}</span>
           </section>
+          {!sample && isMeal && (
+            <LinkedMeal
+              key={plan.revision}
+              plan={plan}
+              me={data.me_id}
+              busy={!!busy}
+              perform={perform}
+              canPurchase={canPurchase}
+            />
+          )}
           <div className="fa-section-title">
             <h2>分工与回应</h2>
             {!sample && (
@@ -287,6 +334,8 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
           <section className="fa-task-stack">
             {plan.tasks.map((t, i) => {
               const mine = t.assignee_id === data.me_id;
+              const waitingForCook =
+                plan.meal && t.id === plan.cook_task_id && (plan.cooked?.length ?? 0) < plan.dishes.length;
               const overdue = open && t.status !== 'done' && Date.parse(t.due) < Date.now();
               return (
                 <article
@@ -303,7 +352,7 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
                       <b>{t.title}</b>
                       <small>
                         {memberName(data, t.assignee_id)} · {showTime(t.due)} 前
-                        {i === 0 && plan.shopping.length ? ' · 采购负责人' : ''}
+                        {i === 0 && plan.shopping.length ? (isMeal ? ' · 采购负责人' : ' · 清单负责人') : ''}
                       </small>
                     </div>
                     <span className={`fa-tag ${t.status === 'done' ? 'done' : ''}`}>{taskStatus[t.status]}</span>
@@ -339,13 +388,18 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
                       {mine && t.status === 'accepted' && (
                         <>
                           <Button
-                            disabled={!!busy || (i === 0 && plan.bought.length < plan.shopping.length)}
+                            disabled={
+                              !!busy || waitingForCook || (i === 0 && plan.bought.length < plan.shopping.length)
+                            }
                             onClick={() => void perform({ type: 'done', task_id: t.id })}
                           >
                             标记完成
                           </Button>
+                          {waitingForCook && <p className="fa-hint">请在本餐菜单逐道勾选做好，查看做法不算完成。</p>}
                           {i === 0 && plan.bought.length < plan.shopping.length && (
-                            <p className="fa-hint">先在下方采购清单勾完已买。</p>
+                            <p className="fa-hint">
+                              先在下方{listNoun}勾完{boughtWord}。
+                            </p>
                           )}
                         </>
                       )}
@@ -365,7 +419,16 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
               {error}
             </p>
           )}
-          <section className="fa-utility" aria-label="菜单和记录">
+          <LinkedServicesCard
+            editable={!sample}
+            serviceIds={serviceIds}
+            onChange={(next) => {
+              setMetaOverride((prev) => ({ ...prev, [plan.id]: next }));
+              savePlanMeta(plan.id, { category: meta.category, serviceIds: next });
+            }}
+            ctx={{ planId: plan.id, title: plan.title, at: plan.at, people: plan.people, category: meta.category }}
+          />
+          <section className="fa-utility" aria-label={isMeal ? '菜单和记录' : '清单和记录'}>
             {(plan.dishes.length > 0 || plan.shopping.length > 0) && (
               <button
                 className="fa-row"
@@ -382,9 +445,9 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
                 </span>
                 <span className="fa-row-copy">
                   <b>
-                    菜单与采购 · {plan.bought.length}/{plan.shopping.length}
+                    {isMeal ? '菜单与采购' : '准备清单'} · {plan.bought.length}/{plan.shopping.length}
                   </b>
-                  <small>{sample ? '查看示例菜单和采购进度' : '查看菜单、勾选已买'}</small>
+                  <small>{sample ? `查看示例${listNoun}进度` : `查看并勾选${boughtWord}`}</small>
                 </span>
                 <ChevronRight size={15} aria-hidden />
               </button>
@@ -423,7 +486,10 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
               改期
             </Button>
             {plan.status === 'ready' && (
-              <Button disabled={!!busy} onClick={() => openPanel({ kind: 'close' })}>
+              <Button
+                disabled={!!busy || (!!plan.meal && !!plan.missing?.length)}
+                onClick={() => openPanel({ kind: 'close' })}
+              >
                 确认结果
               </Button>
             )}
@@ -512,7 +578,7 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
             {panel.kind === 'move' && (
               <>
                 <DateFieldButton
-                  label="新的聚餐时间（北京时间）"
+                  label={`新的${noun}时间（北京时间）`}
                   value={due}
                   select={setDue}
                   onOpen={setDateField}
@@ -527,7 +593,7 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
                 <textarea maxLength={240} value={note} onChange={(e) => setNote(e.target.value)} />
               </label>
             )}
-            {panel.kind === 'close' && <p>完成任务不代表聚餐已发生。确认实际办成后才归档。</p>}
+            {panel.kind === 'close' && <p>完成任务不代表{noun}已发生。确认实际办成后才归档。</p>}
             {panel.kind === 'cancel' && <p>旧邀请不再有效，已完成记录仍保留。</p>}
 
             {error && (
@@ -540,8 +606,8 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
       )}
       {shopping && (
         <ActionSheet
-          title="菜单与采购"
-          subtitle={`${plan.bought.length}/${plan.shopping.length} 项已买`}
+          title={isMeal ? '菜单与采购' : '准备清单'}
+          subtitle={`${plan.bought.length}/${plan.shopping.length} 项${boughtWord}`}
           busy={!!busy}
           returnFocus={returnFocus}
           onClose={() => {
@@ -555,20 +621,22 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
               <span>{item}</span>
               {plan.bought.includes(item) ? (
                 <span className="fa-tag done">
-                  <Check size={14} aria-hidden /> 已买
+                  <Check size={14} aria-hidden /> {boughtWord}
                 </span>
               ) : canPurchase ? (
                 <Button kind="ghost" onClick={() => void perform({ type: 'purchase', item })} disabled={!!busy}>
-                  标记已买
+                  标记{boughtWord}
                 </Button>
               ) : (
-                <span className="fa-tag">待买</span>
+                <span className="fa-tag">{isMeal ? '待买' : '待备'}</span>
               )}
             </div>
           ))}
-          <Link className="fa-text-link" to="/s/recipes/">
-            打开智能菜谱 <ChevronRight size={15} aria-hidden />
-          </Link>
+          {isMeal && (
+            <Link className="fa-text-link" to="/s/recipes/">
+              打开智能菜谱 <ChevronRight size={15} aria-hidden />
+            </Link>
+          )}
 
           {error && (
             <p className="fa-message fa-error" role="alert">

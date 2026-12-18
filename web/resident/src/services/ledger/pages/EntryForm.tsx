@@ -1,7 +1,8 @@
 import { Plus, X } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, Pill, Sk, Skeleton, SourceBadge, useLoad, useToast } from '../../../components';
+import { consumeLedgerDraft, type SourceMeta } from '../../../lib/link-bus';
 import {
   addEntry,
   BASE,
@@ -101,6 +102,7 @@ function FormSkeleton({ edit }: { edit: boolean }) {
 export default function EntryForm() {
   const { id } = useParams();
   const receipt = (useLocation().state as { receipt?: Receipt } | null)?.receipt;
+  const [linkDraft] = useState(() => (id || receipt ? null : consumeLedgerDraft()));
   const [meta, reloadMeta, metaErr] = useLoad(getMeta);
   const [old, reloadOld, oldErr] = useLoad(() => (id ? getEntry(id) : Promise.resolve(null)), [id]);
   const title = id ? '改一笔' : receipt ? '核对小票' : '记一笔';
@@ -123,14 +125,42 @@ export default function EntryForm() {
           meta={meta}
           id={id}
           receipt={receipt}
-          initial={old ? fromEntry(old) : receipt ? fromReceipt(receipt) : EMPTY}
+          linkSource={linkDraft?.source}
+          initial={
+            old
+              ? fromEntry(old)
+              : receipt
+                ? fromReceipt(receipt)
+                : linkDraft
+                  ? {
+                      ...EMPTY,
+                      amount: linkDraft.amount,
+                      category: linkDraft.category || 'grocery',
+                      merchant: linkDraft.merchant || '',
+                      note: linkDraft.note || '',
+                      spent_on: linkDraft.spentOn || today(),
+                    }
+                  : EMPTY
+          }
         />
       )}
     </div>
   );
 }
 
-function Form({ meta, id, receipt, initial }: { meta: Meta; id?: string; receipt?: Receipt; initial: Draft }) {
+function Form({
+  meta,
+  id,
+  receipt,
+  linkSource,
+  initial,
+}: {
+  meta: Meta;
+  id?: string;
+  receipt?: Receipt;
+  linkSource?: SourceMeta;
+  initial: Draft;
+}) {
   const [d, setD] = useState<Draft>(initial);
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState('');
@@ -207,6 +237,11 @@ function Form({ meta, id, receipt, initial }: { meta: Meta; id?: string; receipt
   return (
     <>
       <div className="r-scroll lg-scroll">
+        {linkSource && (
+          <div style={{ margin: '8px 16px 2px' }}>
+            <SourceBadge {...linkSource} />
+          </div>
+        )}
         {receipt && (
           <div className="lg-ai">
             <Emoji e="🧾" size={19} />

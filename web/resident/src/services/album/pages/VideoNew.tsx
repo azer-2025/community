@@ -1,8 +1,9 @@
 import { Check } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
+import { Button, Emoji, ErrorState, Sk, Skeleton, useLoad } from '../../../components';
 import { createVideo, getVideoOptions, type Photo, pickVideoPhotos } from '../api';
+import { AlbumHeader } from './PotluckUi';
 
 const MUSIC_HINT: Record<string, string> = {
   warm: '舒缓、温馨',
@@ -102,15 +103,15 @@ export default function VideoNew() {
 
   if (optsError)
     return (
-      <div className="r-page">
-        <NavBar title="做回忆视频" />
+      <div className="r-page pa-page">
+        <AlbumHeader title="做回忆视频" />
         <ErrorState message={optsError} onRetry={reloadOpts} />
       </div>
     );
   if (!opts)
     return (
-      <div className="r-page">
-        <NavBar title="做回忆视频" />
+      <div className="r-page pa-page">
+        <AlbumHeader title="做回忆视频" />
         <div className="r-scroll">
           <VideoNewSkeleton />
         </div>
@@ -140,8 +141,8 @@ export default function VideoNew() {
   };
 
   return (
-    <div className="r-page">
-      <NavBar title="做回忆视频" />
+    <div className="r-page pa-page">
+      <AlbumHeader title="做回忆视频" />
       <div className="r-scroll">
         {opts.years.length === 0 ? (
           <p className="album-hint">相册里还没有照片，先传一些照片再来做视频。</p>

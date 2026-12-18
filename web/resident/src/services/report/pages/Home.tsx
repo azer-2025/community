@@ -1,133 +1,291 @@
-import { Camera, ChevronRight } from 'lucide-react';
+import { Camera, ChevronRight, Filter, ImagePlus, RefreshCw, ScanLine } from 'lucide-react';
+import { type CSSProperties, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Emoji, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
-import { BASE, dayText, getPeople, getReports, type Person } from '../api';
+import { Emoji, Empty, ErrorState, FamilyGlassPicker, Pill, Sk, Skeleton, useLoad } from '../../../components';
+import { BillsGlassMenu, BillsHeader, type BillsMenuItem } from '../../bills/BillsUi';
+import { BASE, dayText, getPeople, getReports, type Person, type ReportBrief } from '../api';
 import { usePatient } from '../patient';
 
-/** 看谁的报告：自己、我是授权家属的老人。 */
+function monthKey(iso: string | null): string {
+  if (!iso || iso.length < 7) return '未知日期';
+  const [y, m] = iso.slice(0, 7).split('-').map(Number);
+  return y && m ? `${y}年${m}月` : '未知日期';
+}
+
+function groupByMonth(reports: ReportBrief[]): { month: string; items: ReportBrief[] }[] {
+  const map = new Map<string, ReportBrief[]>();
+  for (const r of reports) {
+    const key = monthKey(r.report_date ?? r.created_at);
+    const list = map.get(key);
+    if (list) list.push(r);
+    else map.set(key, [r]);
+  }
+  return [...map.entries()].map(([month, items]) => ({ month, items }));
+}
+
+/** 看谁的报告：复用共享 Apple 液态玻璃叠放粉彩头像弹窗。 */
 function Who({ people, current }: { people: Person[]; current: number | undefined }) {
   const navigate = useNavigate();
-  if (people.length < 2) return null;
+  const items = people.map((p) => ({
+    id: p.id,
+    name: p.name,
+    label: p.me ? '我' : p.name,
+    subtitle: p.me ? '本人报告' : '已授权查看',
+    active: p.me ? current === undefined : current === p.id,
+  }));
   return (
-    <div className="rp-who" role="tablist">
-      {people.map((p) => {
-        const on = p.me ? current === undefined : current === p.id;
-        return (
-          <button
-            key={p.id}
-            type="button"
-            role="tab"
-            aria-selected={on}
-            className={on ? 'on' : ''}
-            onClick={() => navigate(p.me ? BASE : `${BASE}?p=${p.id}`, { replace: true })}
-          >
-            {p.me ? '我' : p.name}
-          </button>
-        );
-      })}
-    </div>
+    <FamilyGlassPicker
+      items={items}
+      onSelect={(pid) => {
+        const p = people.find((x) => x.id === pid);
+        if (!p) return;
+        navigate(p.me ? BASE : `${BASE}?p=${p.id}`, { replace: true });
+      }}
+    />
   );
 }
 
 export default function Home() {
   const { id, qs } = usePatient();
+  const navigate = useNavigate();
+  const [filter, setFilter] = useState<'all' | 'bad'>('all');
+  const [paneDir, setPaneDir] = useState<'none' | 'fwd' | 'back'>('none');
+
   const [people] = useLoad(getPeople, []);
-  const [data, reload, error] = useLoad(() => getReports(id), [id]);
+  const [raw, reload, error] = useLoad(() => getReports(id), [id]);
+  // 切换家人时，旧报告不能显示在新名字下面。
+  const data = (id === undefined ? raw?.person.me : raw?.person.id === id) ? raw : undefined;
   const whose = data && !data.person.me ? `${data.person.name}的` : '我的';
+  const pagesMax = data?.pages_max ?? 6;
+  const albumQs = qs ? `${qs}&mode=album` : '?mode=album';
+
+  const reports = data?.reports ?? [];
+  const badCount = reports.filter((r) => r.abnormal > 0 || r.urgent).length;
+  const visible = useMemo(
+    () => (filter === 'bad' ? reports.filter((r) => r.abnormal > 0 || r.urgent) : reports),
+    [filter, reports],
+  );
+  const groups = useMemo(() => groupByMonth(visible), [visible]);
+
+  const switchFilter = (next: 'all' | 'bad') => {
+    if (next === filter) return;
+    setPaneDir(next === 'bad' ? 'fwd' : 'back');
+    setFilter(next);
+  };
+
+  const menuItems: BillsMenuItem[] = [
+    {
+      key: 'shoot',
+      label: '拍新报告',
+      icon: <Camera size={17} strokeWidth={2} />,
+      onClick: () => navigate(`${BASE}/new${qs}`),
+    },
+    {
+      key: 'album',
+      label: '从相册选',
+      icon: <ImagePlus size={17} strokeWidth={2} />,
+      onClick: () => navigate(`${BASE}/new${albumQs}`),
+    },
+    {
+      key: 'filter',
+      label: filter === 'bad' ? '查看全部报告' : '只看有异常报告',
+      icon: <Filter size={17} strokeWidth={2} />,
+      onClick: () => switchFilter(filter === 'bad' ? 'all' : 'bad'),
+    },
+    {
+      key: 'reload',
+      label: '刷新列表',
+      icon: <RefreshCw size={17} strokeWidth={2} />,
+      dividerBefore: true,
+      onClick: reload,
+    },
+  ];
 
   return (
-    <div className="r-page rp-page">
-      <NavBar title="报告解读" />
-      <div className="r-scroll rp-scroll">
+    <div className="r-page rp-page bl-page">
+      <BillsHeader title="报告解读" right={<BillsGlassMenu items={menuItems} ariaLabel="更多操作" />} />
+      <div className="r-scroll rp-scroll is-home">
         {people && <Who people={people} current={id} />}
-        <section className="rp-intro">
-          <h2>看不懂体检单、化验单？</h2>
-          <p>拍下来，用大白话给您讲每项指标是什么意思，哪些要复查、该挂哪个科。</p>
-          <Link className="r-btn block rp-shoot" to={`${BASE}/new${qs}`}>
-            <Camera size={20} />
-            拍报告
-          </Link>
+
+        {/* ① 四角取景框扫描卡 */}
+        <section className="rp-a-scanner rp-a-in" style={{ '--i': 0 } as CSSProperties}>
+          <span className="rp-a-corner is-tl" aria-hidden="true" />
+          <span className="rp-a-corner is-tr" aria-hidden="true" />
+          <span className="rp-a-corner is-bl" aria-hidden="true" />
+          <span className="rp-a-corner is-br" aria-hidden="true" />
+          <span className="rp-a-scan-ic" aria-hidden="true">
+            <ScanLine size={24} strokeWidth={2} />
+          </span>
+          <h2>拍一张，大白话讲清楚</h2>
+          <p>对准体检单、化验单，最多连拍 {pagesMax} 页；识别完成后自动删除原图。</p>
+          <div className="rp-a-scan-btns">
+            <Link className="r-btn" to={`${BASE}/new${qs}`}>
+              <Camera size={18} />
+              拍报告
+            </Link>
+            <Link className="r-btn ghost" to={`${BASE}/new${albumQs}`}>
+              <ImagePlus size={18} />
+              从相册选
+            </Link>
+          </div>
         </section>
 
-        <h3 className="r-sec-title">{whose}报告</h3>
+        {/* ② 档案标题与极简筛选 */}
+        <div className="rp-a-bar rp-a-in" style={{ '--i': 1 } as CSSProperties}>
+          <div className="rp-a-bar-title">
+            <h3>{whose}报告档案</h3>
+            {data && <small>共 {reports.length} 份</small>}
+          </div>
+          {reports.length > 0 && (
+            <div className="rp-a-pills" role="tablist" aria-label="筛选报告">
+              <span
+                className="rp-a-pills-thumb"
+                aria-hidden="true"
+                style={{ transform: `translate3d(${filter === 'bad' ? 100 : 0}%, 0, 0)` }}
+              />
+              <button
+                type="button"
+                role="tab"
+                aria-selected={filter === 'all'}
+                className={`rp-a-pill${filter === 'all' ? ' is-on' : ''}`}
+                onClick={() => switchFilter('all')}
+              >
+                全部
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={filter === 'bad'}
+                className={`rp-a-pill${filter === 'bad' ? ' is-on' : ''}`}
+                onClick={() => switchFilter('bad')}
+              >
+                有异常{badCount > 0 ? ` ${badCount}` : ''}
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* ③ 纵向病历时间轴 */}
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
           <ReportsSkeleton />
-        ) : data.reports.length === 0 ? (
+        ) : reports.length === 0 ? (
           <Empty>
             <Emoji e="📄" size={34} />
             <p>还没有报告</p>
-            <small>体检单、化验单拍下来，这里会留着解读，方便以后对比</small>
+            <small>体检单、化验单拍下来，这里会按时间留存解读，方便以后对比</small>
+          </Empty>
+        ) : visible.length === 0 ? (
+          <Empty>
+            <Emoji e="✅" size={32} />
+            <p>没有标出异常的报告</p>
+            <small>点击「全部」可查看所有历史解读</small>
           </Empty>
         ) : (
-          <ul className="rp-list">
-            {data.reports.map((r) => (
-              <li key={r.id}>
-                <Link to={`${BASE}/r/${r.id}${qs}`} className="rp-row">
-                  <Emoji e="📄" size={21} tile={40} color="#3370ff" />
-                  <div className="rp-row-tx">
-                    <b>{r.title}</b>
-                    <small>
-                      {r.kind_name} · {dayText(r.report_date ?? r.created_at)}
-                      {r.hospital ? ` · ${r.hospital}` : ''}
-                    </small>
-                    <div className="rp-row-tags">
-                      {r.urgent && <Pill tone="red">建议尽快就医</Pill>}
-                      {r.abnormal > 0 ? (
-                        <Pill tone="orange">{r.abnormal} 项异常</Pill>
-                      ) : (
-                        <Pill tone="green">指标都正常</Pill>
-                      )}
-                      {r.rechecks > 0 && <Pill tone="blue">{r.rechecks} 项要复查</Pill>}
-                    </div>
-                  </div>
-                  <ChevronRight size={18} className="rp-row-go" />
-                </Link>
-              </li>
+          <div
+            key={`${data.person.id}-${filter}`}
+            className={`rp-a-timeline rp-a-pane${paneDir === 'fwd' ? ' is-fwd' : paneDir === 'back' ? ' is-back' : ''}`}
+          >
+            {groups.map((g) => (
+              <section key={g.month} className="rp-a-month">
+                <div className="rp-a-month-label">{g.month}</div>
+                <ol className="rp-a-entries">
+                  {g.items.map((r) => {
+                    const shownNames = r.abnormal_names.slice(0, 3);
+                    const extraCount = r.abnormal_names.length - shownNames.length;
+                    return (
+                      <li key={r.id} className="rp-a-entry">
+                        <div className="rp-a-rail" aria-hidden="true">
+                          <span className={`rp-a-node${r.urgent ? ' is-urgent' : r.abnormal > 0 ? ' is-warn' : ''}`} />
+                        </div>
+                        <Link to={`${BASE}/r/${r.id}${qs}`} className="rp-a-slip">
+                          <div className="rp-a-slip-top">
+                            <div className="rp-a-slip-meta">
+                              <span className="rp-a-kind">{r.kind_name}</span>
+                              <span>{dayText(r.report_date ?? r.created_at)}</span>
+                            </div>
+                            <ChevronRight size={16} className="rp-row-go" aria-hidden="true" />
+                          </div>
+                          <h4 className="rp-a-slip-title">{r.title}</h4>
+                          {r.hospital && <p className="rp-a-slip-hosp">{r.hospital}</p>}
+                          {shownNames.length > 0 && (
+                            <div className="rp-a-chips">
+                              {shownNames.map((name) => (
+                                <span key={name} className="rp-a-chip">
+                                  {name}
+                                </span>
+                              ))}
+                              {extraCount > 0 && <span className="rp-a-chip is-more">+{extraCount}</span>}
+                            </div>
+                          )}
+                          <div className="rp-a-slip-foot">
+                            <div className="rp-a-slip-tags">
+                              {r.urgent && <Pill tone="red">建议尽快就医</Pill>}
+                              {r.abnormal > 0 ? (
+                                <Pill tone="orange">{r.abnormal} 项异常</Pill>
+                              ) : (
+                                <Pill tone="gray">未标出异常项</Pill>
+                              )}
+                              {r.rechecks > 0 && <Pill tone="blue">{r.rechecks} 项复查</Pill>}
+                            </div>
+                            <span>共 {r.items} 项</span>
+                          </div>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </section>
             ))}
-          </ul>
+          </div>
         )}
 
-        <p className="rp-note">
-          <Emoji e="🔒" size={17} className="rp-note-ic" />
-          报告只有本人和授权家属能看；照片识别完就删，不保存。
-        </p>
-        <p className="rp-note">
-          <Emoji e="⚠️" size={17} className="rp-note-ic" />
-          解读由 AI 生成，仅供参考，不替代医生诊断。
-        </p>
+        <div className="rp-a-notes rp-a-in" style={{ '--i': 2 } as CSSProperties}>
+          <p className="rp-note">
+            <Emoji e="🔒" size={15} className="rp-note-ic" />
+            报告只有本人和授权家属能看；照片识别完就删，不保存。
+          </p>
+          <p className="rp-note">
+            <Emoji e="⚠️" size={15} className="rp-note-ic" />
+            解读由 AI 生成，仅供参考，不替代医生诊断。
+          </p>
+        </div>
       </div>
     </div>
   );
 }
 
-/** 报告列表骨架：报告行 3 条（文件图标方块、标题、类型·日期·医院一行、两三个标签）；上面的介绍卡和下面的说明不依赖数据照常显示 */
+/** 纵向时间轴骨架占位 */
 function ReportsSkeleton() {
   return (
     <Skeleton>
-      <ul className="rp-list">
-        {[
-          ['56%', '82%', [72, 84]],
-          ['44%', '64%', [80]],
-          ['50%', '74%', [72, 64, 84]],
-        ].map(([t, sub, tags]) => (
-          <li key={t as string} className="rp-row">
-            <Sk w={40} h={40} r={13} />
-            <div className="rp-row-tx">
-              <Sk w={t as string} h={18} style={{ margin: '2px 0' }} />
-              <Sk w={sub as string} h={13} style={{ marginTop: 6 }} />
-              <div className="rp-row-tags">
-                {(tags as number[]).map((w, i) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位块
-                  <Sk key={i} w={w} h={22} />
-                ))}
+      <div className="rp-a-timeline">
+        <div className="rp-a-month">
+          <Sk w={74} h={13} r={5} />
+          <div className="rp-a-entries">
+            {['62%', '48%', '56%'].map((w) => (
+              <div key={w} className="rp-a-entry">
+                <div className="rp-a-rail" aria-hidden="true">
+                  <span className="rp-a-node" />
+                </div>
+                <div className="rp-a-slip">
+                  <div className="rp-a-slip-top">
+                    <Sk w={132} h={18} r={6} />
+                    <Sk w={14} h={14} r={4} />
+                  </div>
+                  <Sk w={w} h={18} r={6} />
+                  <Sk w="44%" h={13} r={5} />
+                  <div className="rp-a-slip-foot">
+                    <Sk w={84} h={20} r={10} />
+                    <Sk w={42} h={13} r={5} />
+                  </div>
+                </div>
               </div>
-            </div>
-            <Sk w={18} h={18} r={4} />
-          </li>
-        ))}
-      </ul>
+            ))}
+          </div>
+        </div>
+      </div>
     </Skeleton>
   );
 }

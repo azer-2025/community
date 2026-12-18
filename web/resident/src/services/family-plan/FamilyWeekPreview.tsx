@@ -1,4 +1,3 @@
-import './family-controls.css';
 import { useState } from 'react';
 import DailyBoard from './DailyBoard';
 import { createWeekPreview } from './preview-context';

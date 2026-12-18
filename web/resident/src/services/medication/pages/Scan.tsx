@@ -1,7 +1,8 @@
 import { Camera, ImagePlus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, NavBar, type Photo, shrinkPhoto, useToast } from '../../../components';
+import { Button, type Photo, shrinkPhoto, useToast } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { PHOTOS_MAX, scan, uploadPhoto } from '../api';
 import { usePatient } from '../patient';
 import { BASE } from './Home';
@@ -63,8 +64,8 @@ export default function Scan() {
   };
 
   return (
-    <div className="r-page md-page">
-      <NavBar title="拍药盒" />
+    <div className="r-page bl-page md-page">
+      <BillsHeader title="拍药盒" />
       <div className="r-scroll md-scroll">
         <p className="md-tip">拍清楚药名那一面就能认；写着「用法用量」的那面也拍一下，吃法认得更准。说明书也可以拍。</p>
         <div className="md-shots">

@@ -1,7 +1,8 @@
 import { Camera, ImagePlus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Button, NavBar, type Photo, shrinkPhoto, useLoad, useToast } from '../../../components';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Button, type Photo, shrinkPhoto, useLoad, useToast } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { BASE, createReport, getReports, uploadPage } from '../api';
 import { usePatient } from '../patient';
 
@@ -20,6 +21,8 @@ const STEPS = [
  */
 export default function Shoot() {
   const { id, qs } = usePatient();
+  const [params] = useSearchParams();
+  const albumFirst = params.get('mode') === 'album';
   const navigate = useNavigate();
   const toast = useToast();
   const [list] = useLoad(() => getReports(id), [id]);
@@ -79,9 +82,23 @@ export default function Shoot() {
   };
 
   return (
-    <div className="r-page rp-page">
-      <NavBar title="拍报告" />
-      <div className="r-scroll rp-scroll">
+    <div className="r-page rp-page bl-page">
+      <BillsHeader title="拍报告" />
+      <div className="r-scroll rp-scroll is-shoot">
+        <div className="rp-a-prog">
+          <div className="rp-a-prog-top">
+            <span>已选页面</span>
+            <b>
+              {photos.length} / {max} 页
+            </b>
+          </div>
+          <div className="rp-a-prog-track" aria-hidden="true">
+            <div
+              className="rp-a-prog-fill"
+              style={{ width: `${Math.min(100, (photos.length / Math.max(max, 1)) * 100)}%` }}
+            />
+          </div>
+        </div>
         <p className="rp-tip">
           把报告放平、光线亮一点，一页拍一张，字要拍清楚。多页的体检报告可以一次拍 {max} 页，有指标和结果的那几页就行。
         </p>
@@ -103,11 +120,21 @@ export default function Shoot() {
           ))}
           {photos.length < max && (
             <>
-              <button type="button" className="rp-shot-add" onClick={() => camera.current?.click()} disabled={!!step}>
+              <button
+                type="button"
+                className={`rp-shot-add${!albumFirst ? ' is-focus' : ''}`}
+                onClick={() => camera.current?.click()}
+                disabled={!!step}
+              >
                 <Camera size={28} strokeWidth={1.6} />
                 <span>拍一页</span>
               </button>
-              <button type="button" className="rp-shot-add" onClick={() => album.current?.click()} disabled={!!step}>
+              <button
+                type="button"
+                className={`rp-shot-add${albumFirst ? ' is-focus' : ''}`}
+                onClick={() => album.current?.click()}
+                disabled={!!step}
+              >
                 <ImagePlus size={28} strokeWidth={1.6} />
                 <span>从相册选</span>
               </button>

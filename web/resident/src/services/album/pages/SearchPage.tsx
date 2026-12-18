@@ -1,8 +1,8 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { Emoji, ErrorState, Sk, Skeleton, useLoad } from '../../../components';
-import { NavBar } from '../AlbumNavBar';
 import { searchPhotos } from '../api';
 import { MonthGrid, SkMonth } from '../timeline';
+import { AlbumHeader } from './PotluckUi';
 
 /** 搜索结果还没回来：管家听懂的条件胶囊（时间、人、场景）、「找到 N 张」，下面一个月的结果方格 */
 function SearchSkeleton() {
@@ -27,8 +27,8 @@ export default function SearchPage() {
   const q = params.get('q') ?? '';
   const [result, reload, error] = useLoad(() => (q ? searchPhotos(q) : Promise.resolve(null)), [q]);
   return (
-    <div className="r-page album-results">
-      <NavBar title="搜照片" />
+    <div className="r-page pa-page">
+      <AlbumHeader title="搜照片" />
       <div className="r-scroll">
         {!q && (
           <p className="album-hint">

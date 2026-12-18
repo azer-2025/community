@@ -2,7 +2,6 @@ import { ChevronRight, History, Images, MessageCirclePlus, Trash2 } from 'lucide
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button, useToast } from '../../../components';
-import { NavBar } from '../AlbumNavBar';
 import { Sheet } from '../sheet';
 import {
   deleteVoiceSession,
@@ -11,6 +10,7 @@ import {
   readVoiceSessions,
   useVoiceOwner,
 } from '../voiceHistory';
+import { AlbumHeader } from './PotluckUi';
 
 const updated = new Intl.DateTimeFormat('zh-CN', {
   year: 'numeric',
@@ -105,7 +105,7 @@ function Conversations({ residentId }: { residentId: number }) {
         })}
       </section>
       {removing && (
-        <Sheet title="删除这段对话？" className="album-history-dialog" onClose={() => setRemoving(undefined)}>
+        <Sheet title="删除这段对话？" onClose={() => setRemoving(undefined)}>
           <p className="album-sheet-p">本机上的这段文字记录将无法恢复。相册里的照片不受影响。</p>
           <div className="album-row">
             <Button kind="ghost" onClick={() => setRemoving(undefined)}>
@@ -125,8 +125,8 @@ export default function VoiceHistory() {
   const residentId = useVoiceOwner();
   const navigate = useNavigate();
   return (
-    <div className="r-page album-rel album-voice-history" style={{ width: 'min(100%, 640px)', marginInline: 'auto' }}>
-      <NavBar
+    <div className="r-page pa-page album-rel" style={{ width: 'min(100%, 640px)', marginInline: 'auto' }}>
+      <AlbumHeader
         title="会话历史"
         right={
           <Link className="album-add" to="/s/album/" aria-label="返回 AI 相册">

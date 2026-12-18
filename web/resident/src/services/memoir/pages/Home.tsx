@@ -1,74 +1,110 @@
-import { ChevronRight, Plus } from 'lucide-react';
+import { BookOpen, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, IosSheet, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, createBook, getBooks, getMeta } from '../api';
-import { IosSheet } from '../MemoirControls';
-import { NavBar } from '../MemoirNavBar';
 import { Cover, Progress } from './Cover';
+import { MemoirHeader, stagger, useMemoirDir } from './MemoirUi';
 import { bookChanged, useBookChanges } from './sync';
 
 export default function Home() {
   const [data, reload, error] = useLoad(getBooks);
   useBookChanges(reload);
   const [creating, setCreating] = useState(false);
+  const dir = useMemoirDir();
   const start = () => setCreating(true);
+  const items = data?.items ?? [];
+
   return (
     <div className="r-page mm-page">
-      <NavBar title="家族回忆录" compact />
+      <MemoirHeader
+        title="家族回忆录"
+        fallback="/demo/svc"
+        right={
+          items.length > 0 ? (
+            <button type="button" className="mm-circle-btn" aria-label="再建一本" onClick={start}>
+              <Plus size={20} strokeWidth={2.2} />
+            </button>
+          ) : undefined
+        }
+      />
       <div className="r-scroll mm-scroll mm-shelf">
-        {error ? (
-          <ErrorState message={error} onRetry={reload} />
-        ) : !data ? (
-          <Skeleton>
-            <Sk w="34%" h={30} />
-            <div className="mm-book">
-              <Sk w="30%" h={132} />
-              <div className="mm-book-info">
-                <Sk w="80%" h={23} />
-                <Sk w="45%" h={15} />
-                <Sk w="90%" h={8} />
+        <div className={dir}>
+          {error ? (
+            <ErrorState message={error} onRetry={reload} />
+          ) : !data ? (
+            <Skeleton>
+              <Sk w="34%" h={28} r={8} />
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, marginTop: 24 }}>
+                <Sk w={148} h={208} r={12} />
+                <Sk w={160} h={24} r={7} />
+                <Sk w={110} h={14} r={5} />
               </div>
+            </Skeleton>
+          ) : items.length === 0 ? (
+            <div className="mm-opening mm-in" style={stagger(0)}>
+              <Cover />
+              <h2>故事，从哪一年讲起？</h2>
+              <p>
+                讲一段往事，配几张老照片。
+                <br />
+                和家人一起，把回忆写成书。
+              </p>
+              <Button onClick={start}>
+                <Plus size={18} />
+                建一本回忆录
+              </Button>
+              <small>同户家人可以一起阅读和编辑</small>
             </div>
-          </Skeleton>
-        ) : !data.items.length ? (
-          <div className="mm-opening mm-in">
-            <Cover />
-            <h2>故事，从哪一年讲起？</h2>
-            <p>
-              讲一段往事，配几张老照片。
-              <br />
-              和家人一起，把回忆写成书。
-            </p>
-            <Button onClick={start}>
-              <Plus size={18} />
-              建一本回忆录
-            </Button>
-            <small>同户家人可以一起阅读和编辑</small>
-          </div>
-        ) : (
-          <>
-            <div className="mm-heading">
-              <h2>我家的书架</h2>
-              <button type="button" className="mm-link" onClick={start}>
-                <Plus size={19} />
-                再建一本
-              </button>
-            </div>
-            <p className="mm-sub">共 {data.items.length} 本 · 同户家人可一起编辑</p>
-            {data.items.map((b) => (
-              <Link key={b.id} to={`${BASE}/book/${b.id}`} className="mm-book mm-in">
-                <Cover book={b} />
-                <div className="mm-book-info">
+          ) : items.length === 1 ? (
+            <>
+              <div className="mm-shelf-head mm-in" style={stagger(0)}>
+                <h2>我家的书架</h2>
+                <span>同户家人可一起编辑</span>
+              </div>
+              {items.map((b) => (
+                <Link key={b.id} to={`${BASE}/book/${b.id}`} className="mm-spotlight mm-in" style={stagger(1)}>
+                  <Cover book={b} />
                   <h3>{b.title}</h3>
-                  {b.narrator && <small>{b.narrator} 口述</small>}
+                  {b.narrator && <span className="mm-spotlight-nar">{b.narrator} 口述</span>}
                   <Progress book={b} />
-                </div>
-                <ChevronRight size={16} aria-hidden="true" />
-              </Link>
-            ))}
-          </>
-        )}
+                  <span className="mm-spotlight-cta">
+                    <BookOpen size={17} strokeWidth={2.2} />
+                    {b.written > 0 ? '继续阅读与编辑' : '打开并开始讲述'}
+                  </span>
+                </Link>
+              ))}
+            </>
+          ) : (
+            <>
+              <div className="mm-shelf-head mm-in" style={stagger(0)}>
+                <h2>我家的书架</h2>
+                <span>共 {items.length} 本</span>
+              </div>
+              <div className="mm-gallery">
+                {items.map((b, i) => {
+                  const pct = b.chapters ? Math.min(100, (b.written / b.chapters) * 100) : 0;
+                  return (
+                    <Link key={b.id} to={`${BASE}/book/${b.id}`} className="mm-gal-item mm-in" style={stagger(i + 1)}>
+                      <Cover book={b} />
+                      <h3>{b.title}</h3>
+                      {b.narrator && <small>{b.narrator} 口述</small>}
+                      <span className="mm-gal-bar" aria-hidden="true">
+                        <i style={{ width: `${pct}%` }} />
+                      </span>
+                      <span className="mm-gal-meta">
+                        {b.written}/{b.chapters} 章 · {b.words} 字
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+              <p className="mm-sub center" style={{ marginTop: 18 }}>
+                同户家人可以一起阅读和编辑
+              </p>
+            </>
+          )}
+        </div>
         {creating && <NewBook onCancel={() => setCreating(false)} />}
       </div>
     </div>

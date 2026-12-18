@@ -1,192 +1,898 @@
+/* 健康档案：纯白苹果风（对齐生活记账 / 智能菜谱 #FFFFFF 画布 + #111111 主钮 + #F2F2F7 柔灰钮 + #EA580C 点缀）+ 2×2 体征 Bento 卡 + iOS 26 液态玻璃菜单 */
+
 .ha-page {
+  --ha-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ha-accent: #ea580c;
+  --ha-tint: rgba(234, 88, 12, 0.1);
+  --ha-ink: #111111;
+  --ha-muted: #6e6e73;
+  --ha-faint: #8e8e93;
+  --ha-soft: #f5f5f7;
+  --ha-card-shadow: 0 4px 18px rgba(0, 0, 0, 0.032), 0 0 0 0.5px rgba(0, 0, 0, 0.075);
+  width: 100%;
+  max-width: 680px;
+  margin-inline: auto;
+  background: #ffffff;
+  color: var(--ha-ink);
+  font-variant-numeric: tabular-nums;
   position: relative;
 }
+
 .ha-scroll {
-  padding-bottom: calc(96px + var(--safe-b));
+  background: #ffffff;
+  padding: 6px 16px calc(44px + var(--safe-b, 0px));
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
 }
-.ha-empty {
+
+.ha-page h2,
+.ha-page h3,
+.ha-page p,
+.ha-page dl,
+.ha-page dd {
+  margin: 0;
+}
+
+/* ---------- 方向性切换与交错进场 ---------- */
+.ha-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ha-stage.is-forward {
+  animation: ha-slide-fwd 0.34s var(--ha-spring) both;
+}
+
+.ha-stage.is-back {
+  animation: ha-slide-back 0.34s var(--ha-spring) both;
+}
+
+@keyframes ha-slide-fwd {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes ha-slide-back {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.ha-in {
+  animation: ha-rise 0.38s var(--ha-spring) both;
+  animation-delay: calc(var(--i, 0) * 34ms);
+}
+
+@keyframes ha-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ---------- 顶部栏（左 42×42 磨砂返回 / 居中粗标题 / 右 42×42 液态玻璃菜单） ---------- */
+.ha-header {
+  display: grid;
+  grid-template-columns: 42px 1fr 42px;
+  align-items: center;
+  gap: 8px;
+  padding: calc(var(--top, env(safe-area-inset-top, 0px)) + 10px) 16px 8px;
+  background: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  position: relative;
+  z-index: 30;
+  flex: none;
+}
+
+.ha-header-title {
+  margin: 0;
+  text-align: center;
+  font-size: calc(17px * var(--s, 1));
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--ha-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ha-header-right {
+  display: flex;
+  justify-content: flex-end;
+  position: relative;
+}
+
+.ha-circle-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.08),
+    0 5px 16px rgba(0, 0, 0, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94);
+  color: var(--ha-ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex: none;
+  transition:
+    transform 0.14s ease-out,
+    background-color 0.16s ease;
+}
+
+.ha-circle-btn:active,
+.ha-circle-btn.is-open {
+  transform: scale(0.92);
+  background: #f2f2f7;
+}
+
+.ha-circle-spacer {
+  width: 42px;
+  height: 42px;
+}
+
+/* ---------- iOS 26 液态玻璃浮层菜单 ---------- */
+.ha-menu-wrap {
+  position: relative;
+}
+
+.ha-glass-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  min-width: 210px;
+  padding: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.76) 0%, rgba(246, 246, 250, 0.64) 100%);
+  -webkit-backdrop-filter: blur(12px) saturate(220%) brightness(1.06);
+  backdrop-filter: blur(12px) saturate(220%) brightness(1.06);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.14),
+    0 4px 14px rgba(0, 0, 0, 0.05),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    inset 0 -2px 8px rgba(255, 255, 255, 0.6);
+  transform-origin: top right;
+  opacity: 0;
+  transform: scale(0.32, 0.18) translateY(-14px);
+  border-radius: 34px;
+  transition:
+    transform 0.34s var(--ha-spring),
+    opacity 0.2s ease,
+    border-radius 0.34s var(--ha-spring);
+  pointer-events: none;
+  z-index: 60;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.ha-glass-menu.is-open {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  border-radius: 24px;
+  pointer-events: auto;
+}
+
+.ha-glass-menu::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(165, 216, 255, 0.55) 18%,
+    rgba(255, 255, 255, 0.22) 44%,
+    rgba(255, 196, 158, 0.48) 72%,
+    rgba(196, 181, 253, 0.5) 88%,
+    rgba(255, 255, 255, 0.9) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.ha-glass-menu > * {
+  position: relative;
+  z-index: 3;
+}
+
+.ha-pop-inner {
+  opacity: 0;
+  filter: blur(6px);
+  transition:
+    opacity 0.2s ease 0.08s,
+    filter 0.22s ease 0.08s;
+}
+
+.ha-glass-menu.is-open .ha-pop-inner {
+  opacity: 1;
+  filter: blur(0);
+}
+
+.ha-menu-div {
+  border: 0;
+  height: 0.5px;
+  margin: 4px 12px;
+  background: rgba(0, 0, 0, 0.09);
+}
+
+.ha-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--ha-ink);
+  font-size: calc(15px * var(--s, 1));
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.ha-menu-item:active {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.ha-menu-item.is-active {
+  color: var(--ha-accent);
+  font-weight: 600;
+}
+
+.ha-menu-ic {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.ha-menu-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ha-accent);
+  margin-left: auto;
+}
+
+/* ---------- 纯白 Apple 医疗概览主卡 ---------- */
+.ha-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 18px 16px;
+  border-radius: 26px;
+  background: #ffffff;
+  box-shadow:
+    0 8px 28px rgba(0, 0, 0, 0.042),
+    0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  min-width: 0;
+}
+
+.ha-hero-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ha-hero-ic {
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  background: rgba(225, 29, 72, 0.09);
+  color: #e11d48;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.ha-hero-ic.is-local {
+  background: rgba(234, 88, 12, 0.1);
+  color: var(--ha-accent);
+}
+
+.ha-hero-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ha-hero-tx h2 {
+  font-size: calc(18.5px * var(--s, 1));
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ha-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ha-hero-tx p {
+  font-size: calc(12.5px * var(--s, 1));
+  color: var(--ha-muted);
+  line-height: 1.4;
+}
+
+.ha-hero-tag {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f2f2f7;
+  color: var(--ha-ink);
+  font-size: 12px;
+  font-weight: 620;
+  white-space: nowrap;
+  flex: none;
+}
+
+.ha-hero-tag.is-sample {
+  background: rgba(234, 88, 12, 0.1);
+  color: var(--ha-accent);
+}
+
+/* 4 列关键指标条（完整档案态） */
+.ha-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding-top: 14px;
+  border-top: 0.5px solid rgba(0, 0, 0, 0.065);
+}
+
+.ha-stat {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--sp-3);
-  margin-top: 8vh;
-  padding: var(--sp-6) var(--sp-5);
-  text-align: center;
+  gap: 3px;
+  padding: 0 4px;
+  min-width: 0;
 }
-.ha-empty h1 {
-  margin: 0;
-  font-size: 23px;
+
+.ha-stat + .ha-stat {
+  border-left: 0.5px solid rgba(0, 0, 0, 0.065);
 }
-.ha-empty p {
-  margin: 0 0 var(--sp-2);
-  color: var(--label2);
-  line-height: 1.6;
+
+.ha-stat b {
+  font-size: calc(17px * var(--s, 1));
+  font-weight: 720;
+  letter-spacing: -0.02em;
+  color: var(--ha-ink);
+  white-space: nowrap;
 }
-.ha-hero {
-  display: grid;
-  grid-template-columns: 104px 1fr;
+
+.ha-stat b small {
+  font-size: 11px;
+  font-weight: 560;
+  color: var(--ha-muted);
+  margin-left: 1px;
+}
+
+.ha-stat span {
+  font-size: 11.5px;
+  color: var(--ha-faint);
+}
+
+/* 2 列摘要条（本机慢病态） */
+.ha-stats.is-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ha-stats.is-two .ha-stat {
+  align-items: flex-start;
+  padding: 0 10px 0 2px;
+}
+
+.ha-stats.is-two .ha-stat + .ha-stat {
+  padding-left: 14px;
+}
+
+/* 极细 BMI 区间刻度条 */
+.ha-bmi {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 12px;
+  border-top: 0.5px solid rgba(0, 0, 0, 0.065);
+}
+
+.ha-bmi-head {
+  display: flex;
   align-items: center;
-  gap: var(--sp-4);
-  margin: var(--sp-3) var(--sp-4) 0;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: var(--ha-muted);
 }
-.ha-hero > div:first-child {
-  display: grid;
+
+.ha-bmi-badge {
+  font-size: 11.5px;
+  font-weight: 640;
+  padding: 2px 8px;
+  border-radius: 999px;
 }
-.ha-hero > div:first-child span,
-.ha-hero > div:first-child small {
-  color: var(--label3);
-  font-size: var(--fs-small);
+
+.ha-bmi-track {
+  position: relative;
+  display: flex;
+  height: 5px;
+  border-radius: 999px;
+  gap: 2px;
 }
-.ha-hero > div:first-child b {
-  font-size: 42px;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
+
+.ha-bmi-seg {
+  height: 100%;
+  border-radius: 999px;
 }
-.ha-vitals {
-  display: grid;
-  gap: 8px;
+
+.ha-bmi-seg.is-low {
+  background: rgba(37, 99, 235, 0.28);
 }
-.ha-vitals span {
+
+.ha-bmi-seg.is-ok {
+  background: rgba(5, 150, 105, 0.42);
+}
+
+.ha-bmi-seg.is-warn {
+  background: rgba(217, 119, 6, 0.34);
+}
+
+.ha-bmi-seg.is-high {
+  background: rgba(225, 29, 72, 0.3);
+}
+
+.ha-bmi-dot {
+  position: absolute;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2.5px solid #059669;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+}
+
+.ha-bmi-ticks {
   display: flex;
   justify-content: space-between;
-  gap: var(--sp-2);
+  font-size: 10.5px;
+  color: var(--ha-faint);
 }
-.ha-vitals small {
-  color: var(--label3);
+
+/* ---------- 过敏史微红细边高亮卡 ---------- */
+.ha-allergy {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 13px 15px;
+  border-radius: 20px;
+  background: #fffafb;
+  box-shadow:
+    0 2px 12px rgba(225, 29, 72, 0.045),
+    0 0 0 0.5px rgba(225, 29, 72, 0.2);
 }
-.ha-vitals b {
-  font-weight: 600;
+
+.ha-allergy-ic {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: rgba(225, 29, 72, 0.1);
+  color: #e11d48;
+  display: grid;
+  place-items: center;
+  flex: none;
+  margin-top: 1px;
 }
-.ha-info,
-.ha-form {
-  margin: var(--sp-3) var(--sp-4) 0;
+
+.ha-allergy-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
-.ha-info h2,
-.ha-form h2 {
-  margin: 0 0 var(--sp-3);
-  font-size: var(--fs-h2);
+
+.ha-allergy-tx small {
+  font-size: 11.5px;
+  font-weight: 650;
+  color: #e11d48;
 }
-.ha-row {
-  padding: var(--sp-3) 0;
-  border-top: 1px solid var(--sep);
-}
-.ha-row span {
-  color: var(--label3);
-  font-size: var(--fs-small);
-}
-.ha-row p {
-  margin: 4px 0 0;
+
+.ha-allergy-tx b {
+  font-size: calc(15px * var(--s, 1));
+  font-weight: 640;
+  color: var(--ha-ink);
+  line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  line-height: 1.55;
 }
-.ha-note {
+
+/* ---------- 分组标题 ---------- */
+.ha-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ha-sec-head {
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
-  margin: var(--sp-3) var(--sp-5);
-  color: var(--label3);
-  font-size: var(--fs-small);
-  line-height: 1.5;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
 }
-.ha-actions {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+
+.ha-sec-head h3 {
+  font-size: calc(15px * var(--s, 1));
+  font-weight: 680;
+  letter-spacing: -0.01em;
+  color: var(--ha-ink);
+}
+
+.ha-sec-head span {
+  font-size: 12.5px;
+  color: var(--ha-faint);
+}
+
+/* ---------- 2×2 纯白微影体征 Bento 指标卡 ---------- */
+.ha-bento {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+}
+
+.ha-tile {
   display: flex;
-  padding: var(--sp-3) var(--sp-4) calc(12px + var(--safe-b));
-  border-top: 1px solid var(--sep);
-  background: rgba(245, 245, 247, 0.96);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 122px;
+  padding: 14px;
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: var(--ha-card-shadow);
+  text-decoration: none;
+  color: inherit;
+  min-width: 0;
+  transition:
+    transform 0.16s var(--ha-spring),
+    box-shadow 0.2s ease;
 }
-.ha-actions .r-btn {
+
+.ha-tile:active {
+  transform: scale(0.97);
+}
+
+.ha-tile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ha-tile-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: calc(13.5px * var(--s, 1));
+  font-weight: 620;
+  color: var(--ha-ink);
+  min-width: 0;
+}
+
+.ha-tile-ic {
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.ha-tile-empty-tag {
+  font-size: 11px;
+  color: var(--ha-faint);
+  white-space: nowrap;
+}
+
+.ha-tile-val {
+  font-size: calc(22px * var(--s, 1));
+  font-weight: 740;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--ha-ink);
+  overflow-wrap: anywhere;
+}
+
+.ha-tile-val.is-empty {
+  font-size: calc(15px * var(--s, 1));
+  font-weight: 520;
+  color: var(--ha-faint);
+  letter-spacing: 0;
+}
+
+.ha-tile-val small {
+  font-size: 11.5px;
+  font-weight: 540;
+  color: var(--ha-muted);
+  margin-left: 3px;
+  letter-spacing: 0;
+}
+
+.ha-tile-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--ha-faint);
+}
+
+.ha-tile-foot time,
+.ha-tile-foot span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- 纯白细线分组列表卡 ---------- */
+.ha-panel {
+  background: #ffffff;
+  border-radius: 22px;
+  box-shadow: var(--ha-card-shadow);
+  padding: 0 15px;
+  overflow: hidden;
+}
+
+.ha-link,
+.ha-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 13px 0;
+  font-size: calc(15px * var(--s, 1));
+  text-decoration: none;
+  color: var(--ha-ink);
+  min-width: 0;
+}
+
+.ha-link + .ha-link,
+.ha-row + .ha-row {
+  border-top: 0.5px solid rgba(0, 0, 0, 0.065);
+}
+
+.ha-link {
+  transition: opacity 0.14s ease;
+}
+
+.ha-link:active {
+  opacity: 0.65;
+}
+
+.ha-link-ic {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: #f5f5f7;
+  color: var(--ha-ink);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.ha-link-ic.is-accent {
+  background: var(--ha-tint);
+  color: var(--ha-accent);
+}
+
+.ha-visit {
   flex: 1;
-  min-height: 50px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
-.ha-form-intro {
+
+.ha-visit b {
+  font-size: calc(15px * var(--s, 1));
+  font-weight: 620;
+  color: var(--ha-ink);
+}
+
+.ha-visit small {
+  font-size: 12.5px;
+  color: var(--ha-muted);
+}
+
+.ha-chev {
+  color: #c7c7cc;
+  flex: none;
+}
+
+/* 档案键值行 */
+.ha-row {
+  display: grid;
+  grid-template-columns: minmax(76px, 30%) minmax(0, 1fr);
+  align-items: start;
+  min-height: 48px;
+  line-height: 1.48;
+}
+
+.ha-row dt {
+  color: var(--ha-muted);
+  font-size: calc(14px * var(--s, 1));
+}
+
+.ha-row dd {
+  color: var(--ha-ink);
+  font-size: calc(14.5px * var(--s, 1));
+  font-weight: 500;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.ha-row dd.is-empty {
+  color: var(--ha-faint);
+  font-weight: 400;
+}
+
+.ha-row-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: var(--ha-ink);
+  cursor: pointer;
+  text-align: right;
+  width: 100%;
+}
+
+.ha-row-copy svg {
+  color: var(--ha-faint);
+  flex: none;
+}
+
+.ha-row-copy.is-copied svg {
+  color: #059669;
+}
+
+.ha-blank {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--ha-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.ha-blank b {
+  font-size: 15.5px;
+  color: var(--ha-ink);
+}
+
+.ha-blank p {
+  font-size: 13px;
+}
+
+.ha-blank-btn {
+  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 40px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: #111111;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 620;
+  text-decoration: none;
+}
+
+.ha-blank-btn:active {
+  transform: scale(0.96);
+}
+
+.ha-note {
+  padding: 0 4px;
+  color: var(--ha-faint);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.ha-sample-exit {
   display: flex;
   align-items: center;
-  gap: var(--sp-3);
-  margin: var(--sp-3) var(--sp-4) 0;
+  justify-content: center;
+  height: 44px;
+  border-radius: 999px;
+  background: #f2f2f7;
+  color: var(--ha-ink);
+  font-size: 14.5px;
+  font-weight: 620;
+  text-decoration: none;
+  transition: transform 0.14s ease;
 }
-.ha-form-intro span {
-  display: grid;
-  gap: 3px;
+
+.ha-sample-exit:active {
+  transform: scale(0.97);
 }
-.ha-form-intro small {
-  color: var(--label3);
-  font-size: var(--fs-small);
+
+/* 长辈大字模式适配 */
+.dm-big .ha-bento {
+  grid-template-columns: 1fr;
 }
-.ha-form {
-  display: grid;
-  gap: var(--sp-2);
+
+.dm-big .ha-tile {
+  min-height: 0;
 }
-.ha-label,
-.ha-field {
-  margin-top: var(--sp-3);
-  color: var(--label2);
-  font-size: var(--fs-sub);
+
+.dm-big .ha-row dd {
+  text-align: left;
 }
-.ha-label:first-of-type,
-.ha-form > .ha-field:first-of-type {
-  margin-top: 0;
+
+@media (max-width: 350px) {
+  .ha-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 12px;
+  }
+  .ha-stat:nth-child(3) {
+    border-left: 0;
+  }
 }
-.ha-field {
-  display: grid;
-  gap: var(--sp-2);
-}
-.ha-input {
-  width: 100%;
-  min-height: var(--tap);
-  padding: 10px 12px;
-  border: 1px solid var(--sep);
-  border-radius: 10px;
-  background: var(--bg);
-  color: var(--label);
-  font: inherit;
-  line-height: 1.5;
-}
-textarea.ha-input {
-  resize: vertical;
-}
-.ha-inline {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--sp-3);
-}
-.ha-inline label {
-  display: grid;
-  gap: var(--sp-2);
-  color: var(--label2);
-  font-size: var(--fs-sub);
-}
-.ha-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-}
-.ha-chips button {
-  min-width: 50px;
-  min-height: 36px;
-  padding: 0 13px;
-  border: 0;
-  border-radius: 18px;
-  background: var(--fill);
-  color: var(--label2);
-  font-size: var(--fs-sub);
-}
-.ha-chips button[aria-pressed='true'] {
-  background: var(--brand);
-  color: #fff;
-  font-weight: 600;
-}
-@media (prefers-reduced-transparency: reduce) {
-  .ha-actions {
-    background: var(--bg);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+
+/* ---------- 动效降级 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ha-stage.is-forward,
+  .ha-stage.is-back,
+  .ha-in {
+    animation: none;
+  }
+  .ha-tile,
+  .ha-glass-menu,
+  .ha-pop-inner {
+    transition: none;
   }
 }

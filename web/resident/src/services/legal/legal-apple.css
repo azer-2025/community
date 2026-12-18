@@ -1,0 +1,790 @@
+/* 法律咨询：私人卷宗工作台（纯白苹果风 + 克制暖古铜点缀，对齐生活记账 / BillsUi 材质与动效） */
+
+.legal-page.bl-page {
+  --lg-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --lg: #111111;
+  --lg-t: rgba(17, 17, 17, 0.08);
+  --lg-bronze: #9a6b2f;
+  --lg-bronze-bg: #fbf7f0;
+  --lg-bronze-line: rgba(154, 107, 47, 0.28);
+  --lg-shadow: 0 4px 18px rgba(0, 0, 0, 0.032), 0 0 0 0.5px rgba(0, 0, 0, 0.075);
+  --lg-brief-shadow: 0 8px 26px rgba(0, 0, 0, 0.042), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  --brand: #111111;
+  --brand-tint: rgba(17, 17, 17, 0.08);
+  --brand-t: rgba(17, 17, 17, 0.08);
+  background: #ffffff !important;
+  color: #111111;
+  font-variant-numeric: tabular-nums;
+}
+
+.legal-page.bl-page .bl-header {
+  z-index: 40;
+}
+
+.legal-page.bl-page .r-scroll {
+  background: #ffffff;
+  overflow-x: hidden;
+}
+
+/* ---------- 动效 ---------- */
+.lg-a-in {
+  animation: lg-a-rise 0.34s var(--lg-spring) both;
+  animation-delay: calc(var(--i, 0) * 32ms);
+}
+
+.lg-a-fade {
+  animation: lg-a-fade 0.24s var(--lg-spring) both;
+}
+
+@keyframes lg-a-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes lg-a-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ---------- 顶部常驻卷宗工具条（纯点击自动换行） ---------- */
+.lg-a-dock {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 16px 10px;
+  background: #ffffff;
+  border-bottom: 0.5px solid rgba(0, 0, 0, 0.06);
+}
+
+.lg-a-dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 31px;
+  padding: 0 11px;
+  border: 0.5px solid rgba(0, 0, 0, 0.09);
+  border-radius: 999px;
+  background: #ffffff;
+  color: #111111;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    transform 0.14s var(--lg-spring),
+    background-color 0.16s ease;
+}
+
+.lg-a-dock-btn:active {
+  transform: scale(0.95);
+  background: #f2f2f7;
+}
+
+.lg-a-dock-btn.is-soft {
+  border-color: transparent;
+  background: #f2f2f7;
+}
+
+.lg-a-dock-btn.is-booked {
+  background: var(--lg-bronze-bg);
+  border-color: var(--lg-bronze-line);
+  color: var(--lg-bronze);
+}
+
+.lg-a-dock-cnt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #f2f2f7;
+  color: #3a3a3c;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.lg-a-dock-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lg-bronze);
+  flex: none;
+}
+
+/* ---------- 聊天 / 卷宗主滚动区 ---------- */
+.legal-page.bl-page .lg-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 16px 24px;
+  background: #ffffff;
+}
+
+/* 空态：私密会客台 */
+.lg-a-welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 20px 8px 8px;
+  margin-top: auto;
+  margin-bottom: auto;
+}
+
+.lg-a-seal {
+  width: 52px;
+  height: 52px;
+  border-radius: 17px;
+  background: var(--lg-bronze-bg);
+  border: 1px solid var(--lg-bronze-line);
+  color: var(--lg-bronze);
+  display: grid;
+  place-items: center;
+}
+
+.lg-a-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #f5f5f7;
+  color: #6e6e73;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.lg-a-welcome h2 {
+  margin: 2px 0 0;
+  font-size: calc(22px * var(--s, 1));
+  font-weight: 760;
+  letter-spacing: -0.025em;
+  color: #111111;
+}
+
+.lg-a-welcome p {
+  margin: 0;
+  max-width: 290px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #6e6e73;
+}
+
+.lg-a-prompts {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.lg-a-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 13px 14px;
+  border: 0;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: var(--lg-shadow);
+  color: #111111;
+  font-size: 14px;
+  font-weight: 560;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s var(--lg-spring);
+}
+
+.lg-a-prompt:active {
+  transform: scale(0.985);
+}
+
+.lg-a-prompt-ic {
+  color: var(--lg-bronze);
+  flex: none;
+}
+
+/* 卷宗顶部标识 */
+.lg-a-case-tag {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: #f5f5f7;
+  color: #6e6e73;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+/* 当事人陈述气泡 */
+.lg-a-me {
+  align-self: flex-end;
+  max-width: 86%;
+  padding: 11px 15px;
+  border-radius: 20px 20px 6px 20px;
+  background: #111111;
+  color: #ffffff;
+  font-size: 15px;
+  line-height: 1.58;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* 正式「法律意见书」卡片（与普通聊天泡泡彻底区隔） */
+.lg-a-brief {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: var(--lg-brief-shadow);
+  border-top: 2px solid var(--lg-bronze);
+}
+
+.lg-a-brief-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lg-a-brief-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 720;
+  letter-spacing: 0.04em;
+  color: var(--lg-bronze);
+}
+
+.lg-a-brief-stamp {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--lg-bronze-bg);
+  color: var(--lg-bronze);
+  font-size: 11px;
+  font-weight: 640;
+}
+
+.lg-a-brief-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.66;
+  color: #111111;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.legal-page.bl-page .lg-urgent {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: #fff1f2;
+  border: 1px solid rgba(225, 29, 72, 0.28);
+  color: #be123c;
+  font-size: 14px;
+  font-weight: 680;
+  text-decoration: none;
+}
+
+/* 法条依据引用块 */
+.lg-a-laws {
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: var(--lg-bronze-bg);
+  border-left: 2.5px solid var(--lg-bronze);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lg-a-subhead {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #6e6e73;
+  margin: 0;
+}
+
+.lg-a-laws .lg-a-subhead {
+  color: var(--lg-bronze);
+}
+
+.lg-a-laws ul {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #3a3a3c;
+}
+
+.lg-a-laws li + li {
+  margin-top: 4px;
+}
+
+/* 可勾选行动清单 */
+.lg-a-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.lg-a-steps-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lg-a-step-btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 13px;
+  background: #f5f5f7;
+  color: #111111;
+  font-size: 13.5px;
+  line-height: 1.5;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.16s ease;
+}
+
+.lg-a-step-btn.is-done {
+  background: #fafafa;
+  color: #8e8e93;
+  text-decoration: line-through;
+}
+
+.lg-a-step-num {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  color: #111111;
+  font-size: 11px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex: none;
+  margin-top: 1px;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.lg-a-step-btn.is-done .lg-a-step-num {
+  background: #111111;
+  border-color: #111111;
+  color: #ffffff;
+}
+
+/* 意见书底栏动作 */
+.lg-a-brief-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 0.5px solid rgba(0, 0, 0, 0.06);
+}
+
+.lg-a-brief-foot a {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 36px;
+  border-radius: 999px;
+  background: #f2f2f7;
+  color: #111111;
+  font-size: 13px;
+  font-weight: 620;
+  text-decoration: none;
+  transition: transform 0.14s var(--lg-spring);
+}
+
+.lg-a-brief-foot a.is-primary {
+  background: #111111;
+  color: #ffffff;
+}
+
+.lg-a-brief-foot a:active {
+  transform: scale(0.96);
+}
+
+.lg-a-brief-disc {
+  font-size: 11.5px;
+  color: #8e8e93;
+  line-height: 1.45;
+  margin: -4px 0 0;
+}
+
+/* 正在拟定意见书 */
+.lg-a-drafting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 15px;
+  border-radius: 18px;
+  background: var(--lg-bronze-bg);
+  border: 0.5px solid var(--lg-bronze-line);
+  color: var(--lg-bronze);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.lg-a-pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lg-bronze);
+  animation: lg-pulse 1.2s ease-in-out infinite;
+  flex: none;
+}
+
+@keyframes lg-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+/* ---------- 底部带案由的提问台 ---------- */
+.lg-a-composer {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 16px calc(12px + var(--safe-b, 0px));
+  background: #ffffff;
+  border-top: 0.5px solid rgba(0, 0, 0, 0.06);
+}
+
+.lg-a-scenes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.lg-a-scene-pill {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #f2f2f7;
+  color: #6e6e73;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.14s var(--lg-spring);
+}
+
+.lg-a-scene-pill.is-on {
+  background: #111111;
+  color: #ffffff;
+}
+
+.lg-a-scene-pill:active {
+  transform: scale(0.95);
+}
+
+.lg-a-input-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 26px;
+  background: #f5f5f7;
+  transition:
+    background-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.lg-a-input-bar:focus-within {
+  background: #ffffff;
+  box-shadow: 0 0 0 2px #111111;
+}
+
+.lg-a-input-tag {
+  flex: none;
+  align-self: center;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--lg-bronze-bg);
+  color: var(--lg-bronze);
+  font-size: 11.5px;
+  font-weight: 640;
+  display: inline-flex;
+  align-items: center;
+}
+
+.lg-a-input-bar textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  max-height: 112px;
+  padding: 7px 0;
+  border: 0;
+  background: transparent;
+  color: #111111;
+  font-size: 15px;
+  line-height: 1.45;
+  font-family: inherit;
+  resize: none;
+  field-sizing: content;
+}
+
+.lg-a-input-bar textarea:focus {
+  outline: none;
+}
+
+.lg-a-send {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: #111111;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition:
+    transform 0.14s var(--lg-spring),
+    background-color 0.16s ease;
+}
+
+.lg-a-send:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.lg-a-send:disabled {
+  background: #d1d1d6;
+  color: #ffffff;
+  cursor: default;
+}
+
+/* ---------- 历史卷宗抽屉（BillsSheet 内容） ---------- */
+.lg-a-sheet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 6px;
+}
+
+.lg-a-case-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 13px;
+  border: 0;
+  border-radius: 16px;
+  background: #f5f5f7;
+  color: #111111;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lg-a-case-row.is-on {
+  background: var(--lg-bronze-bg);
+  box-shadow: inset 0 0 0 1px var(--lg-bronze-line);
+}
+
+.lg-a-case-row-tx {
+  min-width: 0;
+  flex: 1;
+}
+
+.lg-a-case-row-tx b {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 640;
+  color: #111111;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lg-a-case-row-tx small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: #6e6e73;
+}
+
+/* ---------- 4 个子页统一（Docs / DocNew / DocView / Lawyer） ---------- */
+.legal-page.bl-page .lg-hero {
+  background: #ffffff;
+  color: #111111;
+  border-radius: 22px;
+  box-shadow: var(--lg-brief-shadow);
+  border-top: 2px solid var(--lg-bronze);
+  margin: 8px 16px 0;
+}
+
+.legal-page.bl-page .lg-hero p {
+  color: #6e6e73;
+  opacity: 1;
+}
+
+.legal-page.bl-page .lg-h3 {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #111111;
+  margin: 20px 18px 10px;
+}
+
+.legal-page.bl-page .legal-list,
+.legal-page.bl-page .lg-card,
+.legal-page.bl-page .lg-form:not(.flat) {
+  margin-inline: 16px;
+  background: #ffffff;
+  border-radius: 22px;
+  box-shadow: var(--lg-shadow);
+  border: 0;
+}
+
+.legal-page.bl-page .lg-form input,
+.legal-page.bl-page .lg-form textarea {
+  background: #f5f5f7;
+  border: 0;
+  border-radius: 14px;
+  color: #111111;
+}
+
+.legal-page.bl-page .lg-form input:focus,
+.legal-page.bl-page .lg-form textarea:focus {
+  outline: none;
+  background: #ffffff;
+  box-shadow: 0 0 0 2px #111111;
+}
+
+.legal-page.bl-page .lg-doc-meta em {
+  background: var(--lg-bronze-bg);
+  color: var(--lg-bronze);
+}
+
+.legal-page.bl-page .lg-doc {
+  margin-inline: 16px;
+  background: #faf9f6;
+  border: 0.5px solid rgba(154, 107, 47, 0.22);
+  border-radius: 20px;
+  color: #111111;
+}
+
+.legal-page.bl-page .legal-chips button {
+  background: #f2f2f7;
+  color: #111111;
+  border-radius: 999px;
+}
+
+.legal-page.bl-page .legal-chips button.on {
+  background: #111111 !important;
+  color: #ffffff;
+}
+
+.legal-page.bl-page .lg-slots button {
+  background: #f5f5f7;
+  border: 0;
+  border-radius: 14px;
+  color: #111111;
+}
+
+.legal-page.bl-page .lg-slots button.on {
+  background: #111111;
+  color: #ffffff;
+}
+
+.legal-page.bl-page .r-btn:not(.danger, .ghost, :disabled, [aria-busy]) {
+  background: #111111;
+  color: #ffffff;
+  border-radius: 999px;
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.32);
+}
+
+.legal-page.bl-page .r-btn.ghost {
+  background: #f2f2f7;
+  color: #111111;
+  border-radius: 999px;
+  border: 0;
+  box-shadow: none;
+}
+
+.legal-page.bl-page .r-btn:disabled,
+.legal-page.bl-page .r-btn[aria-busy] {
+  border-radius: 999px;
+}
+
+/* ---------- 减弱动态效果 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .lg-a-in,
+  .lg-a-fade,
+  .lg-a-pulse {
+    animation: none !important;
+  }
+  .lg-a-dock-btn,
+  .lg-a-prompt,
+  .lg-a-scene-pill,
+  .lg-a-send,
+  .lg-a-brief-foot a,
+  .lg-a-step-btn,
+  .lg-a-step-num {
+    transition: none !important;
+  }
+}

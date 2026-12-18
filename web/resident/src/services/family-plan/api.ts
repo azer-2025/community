@@ -1,5 +1,4 @@
 import { api } from '../../api/client';
-import { isLocalFamilyBrowser } from './local-browser';
 import type { PlanTask } from './tasks';
 
 export interface FamilyPlan {
@@ -22,8 +21,7 @@ export const BASE = '/s/family-plan';
 const API = '/api/family-plans';
 const DEMO_KEY = 'community-family-plans-demo-v1';
 export const DEMO_UPDATE = 'community-family-plans-demo-updated';
-export const isFamilyPlanDemo = () =>
-  import.meta.env.DEV && import.meta.env.VITE_FAMILY_PLAN_DEMO === '1' && isLocalFamilyBrowser();
+export const isFamilyPlanDemo = () => ['127.0.0.1', 'localhost', '[::1]'].includes(window.location.hostname);
 
 type DemoPlan = FamilyPlan & { request_key?: string };
 function loadLocal(): DemoPlan[] {
@@ -64,7 +62,7 @@ export async function listPlans() {
   return { items: items.sort((a, b) => b.plan_on.localeCompare(a.plan_on) || b.id - a.id) };
 }
 export async function getPlan(id: string) {
-  return isFamilyPlanDemo() ? find(loadLocal(), id) : api<FamilyPlan>(`${API}/${id}`);
+  return isFamilyPlanDemo() ? find(loadLocal(), id) : api<FamilyPlan>(API + '/' + id);
 }
 export async function createPlan(body: FamilyPlanInput & { request_key: string }) {
   if (!isFamilyPlanDemo()) return api<FamilyPlan>(API, { method: 'POST', json: body });
@@ -78,7 +76,7 @@ export async function createPlan(body: FamilyPlanInput & { request_key: string }
   return row;
 }
 export async function updatePlan(id: string, body: FamilyPlanInput) {
-  if (!isFamilyPlanDemo()) return api<FamilyPlan>(`${API}/${id}`, { method: 'PUT', json: body });
+  if (!isFamilyPlanDemo()) return api<FamilyPlan>(API + '/' + id, { method: 'PUT', json: body });
   const all = loadLocal();
   const entry = find(all, id);
   const row = { ...entry, ...body, updated_at: new Date().toISOString() };
@@ -95,7 +93,7 @@ export function saveDemoTasks(id: string, tasks: PlanTask[]) {
 }
 
 export async function deletePlan(id: string) {
-  if (!isFamilyPlanDemo()) return api<void>(`${API}/${id}`, { method: 'DELETE' });
+  if (!isFamilyPlanDemo()) return api<void>(API + '/' + id, { method: 'DELETE' });
   const all = loadLocal();
   const entry = find(all, id);
   writeLocal(all.filter((item) => item.id !== entry.id));

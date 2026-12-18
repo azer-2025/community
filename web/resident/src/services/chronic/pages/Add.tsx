@@ -2,6 +2,7 @@ import { Camera, Phone } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Emoji, ErrorState, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import {
   addReading,
   BASE,
@@ -14,7 +15,6 @@ import {
   type Reading,
   TONE,
 } from '../api';
-import { NavBar } from '../ChronicNavBar';
 import { usePatient } from '../patient';
 
 /** datetime-local 要的「本地时间」：2026-11-12T08:05 */
@@ -122,8 +122,8 @@ export default function Add() {
 
   if (done) {
     return (
-      <div className="r-page cr-page">
-        <NavBar title="记一笔" />
+      <div className="r-page cr-page bl-page">
+        <BillsHeader title="记一笔" />
         <Result
           r={done}
           onMore={() => {
@@ -154,8 +154,8 @@ export default function Add() {
   );
 
   return (
-    <div className="r-page cr-page">
-      <NavBar title="记一笔" />
+    <div className="r-page cr-page bl-page">
+      <BillsHeader title="记一笔" />
       <div className="r-scroll cr-scroll">
         <div className="cr-tabs" role="tablist">
           {KINDS.map((k) => (

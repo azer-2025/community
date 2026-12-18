@@ -1,6 +1,7 @@
 import { BellRing, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
+import { Emoji, ErrorState, Pill, Sk, Skeleton, useLoad } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { BASE, dayText, getApplications, STATUS_TONE } from '../api';
 import { rise } from '../parts';
 
@@ -36,8 +37,8 @@ function ApplicationsSkeleton() {
 export default function Applications() {
   const [data, reload, error] = useLoad(getApplications);
   return (
-    <div className="r-page po-page">
-      <NavBar title="我的申请" />
+    <div className="r-page bl-page po-page">
+      <BillsHeader title="我的申请" />
       <div className="r-scroll po-scroll">
         {error ? (
           <ErrorState message={error} onRetry={reload} />
@@ -59,10 +60,11 @@ export default function Applications() {
                 <Link key={a.id} to={`${BASE}/p/${a.code}`} className="po-card po-in" style={rise(i)}>
                   <span className="po-card-top">
                     <b>{a.name}</b>
-                    <Pill tone={STATUS_TONE[a.status]}>{a.status}</Pill>
+                    <Pill tone={STATUS_TONE[a.status]}>本人记录 · {a.status}</Pill>
                   </span>
                   <span className="po-why">
-                    {a.note || (a.materials ? `材料备好 ${a.ready.length} / ${a.materials} 项` : '没有备注')}
+                    {a.materials ? `材料备好 ${a.ready.length} / ${a.materials} 项` : '待查看材料'}
+                    {a.note ? ` · ${a.note}` : ''}
                   </span>
                   <span className="po-card-foot">
                     {a.policy_status !== '上架' && <span className="po-off">政策已下架</span>}

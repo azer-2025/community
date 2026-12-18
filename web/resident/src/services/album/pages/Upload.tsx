@@ -1,8 +1,9 @@
 import { useNavigate } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, useLoad } from '../../../components';
+import { Button, Emoji, ErrorState, useLoad } from '../../../components';
 import { formatSize, getSummary } from '../api';
 import { type Item, retry, useQueue } from '../queue';
 import { Picker } from './Picker';
+import { AlbumHeader } from './PotluckUi';
 import { SpaceBar } from './SpaceBar';
 
 function Row({ it }: { it: Item }) {
@@ -51,8 +52,8 @@ export default function Upload() {
   const upload = summary?.upload;
   // 队列不依赖接口，选好照片马上显示；说明、空间、「再选几张」等相册信息回来再出
   return (
-    <div className="r-page">
-      <NavBar title="上传照片" />
+    <div className="r-page pa-page">
+      <AlbumHeader title="上传照片" />
       <div className="r-scroll">
         {upload && (
           <p className="album-tip">

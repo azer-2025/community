@@ -1,15 +1,18 @@
-import { ChevronDown, Stethoscope, Trash2 } from 'lucide-react';
+import { Camera, ChevronDown, Sparkles, Stethoscope, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Emoji, ErrorState, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { askButler, sendToHealthAsk } from '../../../lib/link-bus';
+import { BillsGlassMenu, BillsHeader, type BillsMenuItem, BillsSlidingSeg } from '../../bills/BillsUi';
 import { BASE, dayText, deleteReport, type Flag, getReport, type Item } from '../api';
 import { usePatient } from '../patient';
+import { ReportFollowUp } from '../ReportFollowUp';
 
 const TONE: Record<Flag, 'red' | 'orange' | 'green' | 'gray'> = {
   high: 'red',
   low: 'orange',
   abnormal: 'red',
-  normal: 'green',
+  normal: 'gray',
 };
 const ARROW: Record<Flag, string> = { high: '↑', low: '↓', abnormal: '!', normal: '' };
 
@@ -28,11 +31,19 @@ function ItemRow({ item }: { item: Item }) {
             {item.value}
             {ARROW[item.flag]} <small>{item.unit}</small>
           </span>
-          <Pill tone={TONE[item.flag]}>{item.flag_name}</Pill>
+          <Pill tone={TONE[item.flag]}>
+            {item.flag !== 'normal' ? item.flag_name : item.range ? '未标异常' : '无参考范围'}
+          </Pill>
         </div>
         <ChevronDown size={16} className={`rp-item-chev${open ? ' on' : ''}`} />
       </button>
-      {open && item.plain && <p className="rp-item-plain">{item.plain}</p>}
+      {item.plain && (
+        <div className={`rp-item-body${open ? ' is-open' : ''}`}>
+          <div className="rp-item-body-in">
+            <p className="rp-item-plain">{item.plain}</p>
+          </div>
+        </div>
+      )}
     </li>
   );
 }
@@ -45,19 +56,20 @@ export default function Detail() {
   const [r, reload, error] = useLoad(() => getReport(Number(rid)), [rid]);
   const [busy, setBusy] = useState(false);
   const [onlyBad, setOnlyBad] = useState(false);
+  const [paneDir, setPaneDir] = useState<'none' | 'fwd' | 'back'>('none');
 
   if (error) {
     return (
-      <div className="r-page rp-page">
-        <NavBar title="报告解读" />
+      <div className="r-page rp-page bl-page">
+        <BillsHeader title="报告解读" />
         <ErrorState message={error} onRetry={reload} />
       </div>
     );
   }
   if (!r) {
     return (
-      <div className="r-page rp-page">
-        <NavBar title="报告解读" />
+      <div className="r-page rp-page bl-page">
+        <BillsHeader title="报告解读" />
         <DetailSkeleton />
       </div>
     );
@@ -77,12 +89,82 @@ export default function Detail() {
       },
     );
   };
+  const badCount = r.items.filter((i) => i.flag !== 'normal').length;
   const items = onlyBad ? r.items.filter((i) => i.flag !== 'normal') : r.items;
+  const segOptions = [
+    { value: 'all', label: `全部（${r.items.length}）` },
+    { value: 'bad', label: `仅异常（${badCount}）` },
+  ] as const;
+
+  const menuItems: BillsMenuItem[] = [
+    {
+      key: 'ai-health',
+      label: '带异常项问 AI 问诊',
+      icon: <Stethoscope size={17} strokeWidth={2} />,
+      onClick: () =>
+        sendToHealthAsk(navigate, {
+          prompt:
+            r.abnormal_names.length > 0
+              ? `我的「${r.title}」标出了异常项：${r.abnormal_names.slice(0, 6).join('、')}，帮我结合症状评估一下。`
+              : `我想咨询一下「${r.title}」的体检结果。`,
+          source: { kind: 'link', label: '报告解读', to: `${BASE}/r/${r.id}${qs}` },
+        }),
+    },
+    {
+      key: 'ai-butler',
+      label: '问 AI 管家调理建议',
+      icon: <Sparkles size={17} strokeWidth={2} />,
+      onClick: () =>
+        askButler(navigate, {
+          prompt: `我的「${r.title}」显示：${r.abnormal_names.length ? `异常项有 ${r.abnormal_names.slice(0, 6).join('、')}` : '暂未标出异常项'}。日常饮食和复查计划该怎么安排？`,
+          source: { kind: 'link', label: '报告解读', to: `${BASE}/r/${r.id}${qs}` },
+        }),
+    },
+    ...(r.abnormal_names.some((n) => /血压|血糖|心率|脉搏|体重/.test(n))
+      ? [
+          {
+            key: 'to-chronic',
+            label: '异常项去慢病记一笔',
+            icon: <Camera size={17} strokeWidth={2} />,
+            onClick: () => {
+              const joined = r.abnormal_names.join(' ');
+              const k = /血压/.test(joined)
+                ? 'bp'
+                : /血糖/.test(joined)
+                  ? 'glucose'
+                  : /心率|脉搏/.test(joined)
+                    ? 'hr'
+                    : 'weight';
+              navigate(`/s/chronic/add?kind=${k}${qs ? `&${qs.slice(1)}` : ''}`);
+            },
+          },
+        ]
+      : []),
+    {
+      key: 'new',
+      label: '拍新报告',
+      icon: <Camera size={17} strokeWidth={2} />,
+      onClick: () => navigate(`${BASE}/new${qs}`),
+    },
+    ...(r.can_delete
+      ? [
+          {
+            key: 'del',
+            label: busy ? '正在删除…' : '删除这份报告',
+            icon: <Trash2 size={17} strokeWidth={2} />,
+            danger: true,
+            dividerBefore: true,
+            disabled: busy,
+            onClick: remove,
+          },
+        ]
+      : []),
+  ];
 
   return (
-    <div className="r-page rp-page">
-      <NavBar title={r.title} />
-      <div className="r-scroll rp-scroll">
+    <div className="r-page rp-page bl-page">
+      <BillsHeader title={r.title} right={<BillsGlassMenu items={menuItems} ariaLabel="更多操作" />} />
+      <div className="r-scroll rp-scroll is-detail">
         <section className="rp-head">
           <div className="rp-head-top">
             <span className="rp-ai">{r.label}</span>
@@ -139,21 +221,34 @@ export default function Detail() {
             </ul>
             <Link className="r-btn ghost block rp-ask" to="/s/health/">
               <Stethoscope size={18} />
-              不放心？问问 AI 医生
+              查看问诊和预约
             </Link>
           </>
         )}
 
+        <ReportFollowUp key={r.id} report={r} />
+
         <div className="rp-items-head">
-          <h3 className="r-sec-title">全部指标</h3>
-          <button type="button" className={`rp-filter${onlyBad ? ' on' : ''}`} onClick={() => setOnlyBad((v) => !v)}>
-            只看异常
-          </button>
+          <h3 className="r-sec-title">指标明细</h3>
+          <BillsSlidingSeg
+            options={segOptions}
+            value={onlyBad ? 'bad' : 'all'}
+            onChange={(next) => {
+              const isBad = next === 'bad';
+              if (isBad === onlyBad) return;
+              setPaneDir(isBad ? 'fwd' : 'back');
+              setOnlyBad(isBad);
+            }}
+            ariaLabel="筛选指标"
+          />
         </div>
         {items.length === 0 ? (
-          <p className="rp-tip">这份报告的指标都在正常范围里。</p>
+          <p className="rp-tip">未筛选到标为异常的项目，请以原报告为准。</p>
         ) : (
-          <ul className="rp-items">
+          <ul
+            key={onlyBad ? 'bad' : 'all'}
+            className={`rp-items rp-a-pane${paneDir === 'fwd' ? ' is-fwd' : paneDir === 'back' ? ' is-back' : ''}`}
+          >
             {items.map((i) => (
               <ItemRow key={`${i.name}-${i.value}`} item={i} />
             ))}
@@ -164,14 +259,6 @@ export default function Detail() {
           <Emoji e="⚠️" size={17} className="rp-note-ic" />
           {r.disclaimer}
         </p>
-        {r.can_delete && (
-          <div className="rp-del">
-            <Button kind="ghost" loading={busy} onClick={remove}>
-              <Trash2 size={16} />
-              删除这份报告
-            </Button>
-          </div>
-        )}
       </div>
     </div>
   );

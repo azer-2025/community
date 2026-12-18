@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, IosCheck, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, dateText, deletePlan, getPlan, isFamilyPlanDemo, saveDemoTasks, today } from '../api';
-import { IosCheck } from '../FamilyControls';
 import { draftTasks, type PlanTask } from '../tasks';
 
 export default function Detail() {

@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef } from 'react';
-import { IosSheet } from './FamilyControls';
+import { IosSheet } from '../../components';
 
 export default function ActionSheet({
   title,

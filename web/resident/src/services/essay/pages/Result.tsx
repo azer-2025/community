@@ -1,9 +1,10 @@
-import { RotateCcw } from 'lucide-react';
+import { Pin, RotateCcw } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { isLocked } from '../../../kids/api';
 import { useKidsClock } from '../../../kids/KidsClock';
+import { sendToLearningPlan } from '../../../lib/link-bus';
 import { getReview, type Review, retryReview } from '../api';
 import { ReviewBody } from './parts';
 
@@ -12,6 +13,7 @@ const POLL_MS = 3000;
 /** 批改结果：批改中每 3 秒查一次；批完显示点评和范文；失败可以重新批改。 */
 export default function Result() {
   const id = Number(useParams().id);
+  const navigate = useNavigate();
   const toast = useToast();
   const { refresh } = useKidsClock();
   const [loaded, reload, error] = useLoad(() => getReview(id), [id]);
@@ -73,7 +75,30 @@ export default function Result() {
             </Button>
           </div>
         )}
-        {r.status === 'done' && <ReviewBody r={r} collect />}
+        {r.status === 'done' && (
+          <>
+            <div style={{ padding: '0 16px 8px' }}>
+              <Button
+                kind="ghost"
+                block
+                onClick={() =>
+                  sendToLearningPlan(navigate, {
+                    title: `修改《${r.title}》`.slice(0, 24),
+                    focus: (r.overall || '按批改建议修改一段作文').slice(0, 32),
+                    subject: 'chinese',
+                    day: 'today',
+                    minutes: 25,
+                    source: { kind: 'link', label: '作文批改', to: `/s/essay/r/${r.id}` },
+                  })
+                }
+              >
+                <Pin size={16} />
+                贴到学习规划便签
+              </Button>
+            </div>
+            <ReviewBody r={r} collect />
+          </>
+        )}
       </div>
     </div>
   );
