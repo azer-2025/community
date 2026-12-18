@@ -116,6 +116,7 @@ export function Services() {
       pending.current = null;
     }
   }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 路由切换时重置预加载状态
   useLayoutEffect(() => {
     setPreparing(null);
     return clearPending;

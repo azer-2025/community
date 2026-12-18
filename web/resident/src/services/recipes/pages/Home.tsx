@@ -90,7 +90,7 @@ function Planner({ members, initialPeriod }: { members: Member[]; initialPeriod:
   const days = generated.map((initial) => {
     const epoch = dayVariants[initial.date];
     const base = epoch
-      ? arrange({ ...planInputs, period: 'day', date: initial.date, variant: epoch }).days[0] ?? initial
+      ? (arrange({ ...planInputs, period: 'day', date: initial.date, variant: epoch }).days[0] ?? initial)
       : initial;
     const overrides = choices[base.date];
     if (!overrides) return base;
@@ -148,7 +148,11 @@ function Planner({ members, initialPeriod }: { members: Member[]; initialPeriod:
   };
   const closeRegenerate = () => {
     setSurface(null);
-    requestAnimationFrame(() => regenerateTrigger.current?.querySelector<HTMLButtonElement>('button:last-of-type')?.focus({ preventScroll: true }));
+    requestAnimationFrame(() =>
+      regenerateTrigger.current
+        ?.querySelector<HTMLButtonElement>('button:last-of-type')
+        ?.focus({ preventScroll: true }),
+    );
   };
   return (
     <>
@@ -195,7 +199,9 @@ function Planner({ members, initialPeriod }: { members: Member[]; initialPeriod:
                 if (guests.length < 12) setSurface('guest');
               }}
             >
-              <span className="rc-diner-plus"><Plus size={23} /></span>
+              <span className="rc-diner-plus">
+                <Plus size={23} />
+              </span>
               <span className="rc-diner-name">添加客人</span>
             </button>
           </div>
@@ -257,8 +263,12 @@ function Planner({ members, initialPeriod }: { members: Member[]; initialPeriod:
                   {period === 'week' ? <h2>整周菜单</h2> : !menu.enabled && <h2>当天菜单</h2>}
                   {menu.error && (
                     <div className="rc-line">
-                      <p className="rc-caption" role="alert">暂未同步到家庭规划：{menu.error}</p>
-                      <button type="button" className="rc-link" onClick={menu.retry}>重试</button>
+                      <p className="rc-caption" role="alert">
+                        暂未同步到家庭规划：{menu.error}
+                      </p>
+                      <button type="button" className="rc-link" onClick={menu.retry}>
+                        重试
+                      </button>
                     </div>
                   )}
                   {(period === 'week' ? days : [day]).map((item) => {

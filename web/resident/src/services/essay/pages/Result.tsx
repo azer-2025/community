@@ -4,8 +4,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { isLocked } from '../../../kids/api';
 import { useKidsClock } from '../../../kids/KidsClock';
-import { getReview, type Review, retryReview } from '../api';
 import { sendToLearningPlan } from '../../../lib/link-bus';
+import { getReview, type Review, retryReview } from '../api';
 import { ReviewBody } from './parts';
 
 const POLL_MS = 3000;

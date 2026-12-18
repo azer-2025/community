@@ -4,9 +4,9 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { isLocked, speak, stopSpeaking } from '../../../kids/api';
 import { useKidsClock } from '../../../kids/KidsClock';
+import { sendToLearningPlan } from '../../../lib/link-bus';
 import { finishPractice, getPractice, type Practice as P, say, startPractice, uploadSpeech } from '../api';
 import { Recorder } from '../recorder';
-import { sendToLearningPlan } from '../../../lib/link-bus';
 import { Bubbles } from './Bubbles';
 
 const MAX_SECONDS = 30;

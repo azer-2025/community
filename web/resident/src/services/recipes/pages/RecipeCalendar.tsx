@@ -50,13 +50,11 @@ export default function RecipeCalendar({
   const shouldFocusDay = useRef(false);
   const today = todayCn();
   const startDate = weekDays?.[0]?.date ?? value;
-  const step = (direction: number) => period === 'month'
-    ? moveMonth(value, direction)
-    : adjacentDay(startDate, direction * (period === 'week' ? 7 : 1));
+  const step = (direction: number) =>
+    period === 'month' ? moveMonth(value, direction) : adjacentDay(startDate, direction * (period === 'week' ? 7 : 1));
   const unit = { day: '天', week: '周', month: '月' }[period];
-  const label = period === 'month'
-    ? `${value.slice(0, 4)}年${Number(value.slice(5, 7))}月`
-    : value.replaceAll('-', '.');
+  const label =
+    period === 'month' ? `${value.slice(0, 4)}年${Number(value.slice(5, 7))}月` : value.replaceAll('-', '.');
   const year = utc(cursor).getUTCFullYear();
   const month = utc(cursor).getUTCMonth();
   useEffect(() => {
@@ -112,69 +110,146 @@ export default function RecipeCalendar({
       <div className={{ day: 'rc-date-stepper', week: 'rc-week-heading', month: 'rc-month-heading' }[period]}>
         {period === 'month' && (
           <>
-            <button ref={trigger} type="button" className="rc-pick-month" aria-haspopup="dialog" aria-expanded={open} onClick={start}>
-              {label}<ChevronDown size={16} aria-hidden="true" />
+            <button
+              ref={trigger}
+              type="button"
+              className="rc-pick-month"
+              aria-haspopup="dialog"
+              aria-expanded={open}
+              onClick={start}
+            >
+              {label}
+              <ChevronDown size={16} aria-hidden="true" />
             </button>
-            <button type="button" onClick={() => onChange(today)}>今天</button>
+            <button type="button" onClick={() => onChange(today)}>
+              今天
+            </button>
           </>
         )}
-        <button type="button" aria-label={`上一${unit}`} disabled={!bounded(step(-1))} onClick={() => onChange(step(-1))}>
+        <button
+          type="button"
+          aria-label={`上一${unit}`}
+          disabled={!bounded(step(-1))}
+          onClick={() => onChange(step(-1))}
+        >
           <ChevronLeft size={19} />
         </button>
         {period === 'week' ? (
           <h2>
-            <button type="button" ref={trigger} aria-haspopup="dialog" aria-expanded={open} onClick={start}>七天菜谱</button>
+            <button type="button" ref={trigger} aria-haspopup="dialog" aria-expanded={open} onClick={start}>
+              七天菜谱
+            </button>
           </h2>
-        ) : period === 'day' && (
-          <button ref={trigger} type="button" className="rc-calendar-launch" aria-label={`选择计划日期，${formatDay(value)}`} aria-haspopup="dialog" aria-expanded={open} onClick={start}>
-            <CalendarDays size={18} aria-hidden="true" />
-            <time dateTime={value}>{label}</time>
-            <span>{value === today ? '今天' : weekday(value).w}</span>
-            <ChevronDown size={14} aria-hidden="true" />
-          </button>
+        ) : (
+          period === 'day' && (
+            <button
+              ref={trigger}
+              type="button"
+              className="rc-calendar-launch"
+              aria-label={`选择计划日期，${formatDay(value)}`}
+              aria-haspopup="dialog"
+              aria-expanded={open}
+              onClick={start}
+            >
+              <CalendarDays size={18} aria-hidden="true" />
+              <time dateTime={value}>{label}</time>
+              <span>{value === today ? '今天' : weekday(value).w}</span>
+              <ChevronDown size={14} aria-hidden="true" />
+            </button>
+          )
         )}
         <button type="button" aria-label={`下一${unit}`} disabled={!bounded(step(1))} onClick={() => onChange(step(1))}>
           <ChevronRight size={19} />
         </button>
       </div>
       {open && (
-        <IosSheet className="rc-recipe-sheet rc-date-sheet" title={period === 'month' ? '选择月份' : '选择计划日期'} onClose={close}>
+        <IosSheet
+          className="rc-recipe-sheet rc-date-sheet"
+          title={period === 'month' ? '选择月份' : '选择计划日期'}
+          onClose={close}
+        >
           {weekDays && weekDays.length > 0 && !monthPicker && (
             <PlanDatePicker days={weekDays} date={value} onChange={choose} />
           )}
           <div className="rc-date-nav">
-            <button type="button" aria-label={monthPicker ? '上一年' : '上个月'} disabled={!bounded(previous)} onClick={() => change(previous)}><ChevronLeft size={20} /></button>
-            <button type="button" className="rc-date-month" aria-expanded={monthPicker} disabled={period === 'month'} onClick={() => setMonthPicker((now) => !now)}>
+            <button
+              type="button"
+              aria-label={monthPicker ? '上一年' : '上个月'}
+              disabled={!bounded(previous)}
+              onClick={() => change(previous)}
+            >
+              <ChevronLeft size={20} />
+            </button>
+            <button
+              type="button"
+              className="rc-date-month"
+              aria-expanded={monthPicker}
+              disabled={period === 'month'}
+              onClick={() => setMonthPicker((now) => !now)}
+            >
               {year} 年{!monthPicker && ` ${month + 1} 月`} {period !== 'month' && <ChevronDown size={15} />}
             </button>
-            <button type="button" aria-label={monthPicker ? '下一年' : '下个月'} disabled={!bounded(next)} onClick={() => change(next)}><ChevronRight size={20} /></button>
+            <button
+              type="button"
+              aria-label={monthPicker ? '下一年' : '下个月'}
+              disabled={!bounded(next)}
+              onClick={() => change(next)}
+            >
+              <ChevronRight size={20} />
+            </button>
           </div>
           {monthPicker ? (
             <div className="rc-month-grid">
               {months.map((number) => (
-                <button key={number} type="button" aria-pressed={number === month + 1} onClick={() => {
-                  if (period === 'month') {
-                    choose(moveMonth(value, (year - utc(value).getUTCFullYear()) * 12 + number - 1 - utc(value).getUTCMonth()));
-                    return;
-                  }
-                  shouldFocusDay.current = true;
-                  setCursor(dateKey(new Date(Date.UTC(year, number - 1, 1))));
-                  setMonthPicker(false);
-                }}>{number} 月</button>
+                <button
+                  key={number}
+                  type="button"
+                  aria-pressed={number === month + 1}
+                  onClick={() => {
+                    if (period === 'month') {
+                      choose(
+                        moveMonth(
+                          value,
+                          (year - utc(value).getUTCFullYear()) * 12 + number - 1 - utc(value).getUTCMonth(),
+                        ),
+                      );
+                      return;
+                    }
+                    shouldFocusDay.current = true;
+                    setCursor(dateKey(new Date(Date.UTC(year, number - 1, 1))));
+                    setMonthPicker(false);
+                  }}
+                >
+                  {number} 月
+                </button>
               ))}
             </div>
           ) : (
             <>
-              <div className="rc-date-week" aria-hidden="true">{weekdays.map((w) => <span key={w}>{w}</span>)}</div>
+              <div className="rc-date-week" aria-hidden="true">
+                {weekdays.map((w) => (
+                  <span key={w}>{w}</span>
+                ))}
+              </div>
               <section className="rc-date-grid" aria-label="日历日期">
                 {cells.map((cell) => {
                   const key = dateKey(cell);
                   const otherMonth = cell.getUTCMonth() !== month;
                   return (
-                    <button key={key} type="button" ref={key === cursor ? activeDay : null}
-                      data-day={key} tabIndex={key === cursor ? 0 : -1} disabled={!bounded(key)} aria-label={formatDay(key)}
-                      aria-pressed={key === value} aria-current={key === today ? 'date' : undefined}
-                      className={otherMonth ? 'other-month' : ''} onClick={() => choose(key)} onKeyDown={moveDay}>
+                    <button
+                      key={key}
+                      type="button"
+                      ref={key === cursor ? activeDay : null}
+                      data-day={key}
+                      tabIndex={key === cursor ? 0 : -1}
+                      disabled={!bounded(key)}
+                      aria-label={formatDay(key)}
+                      aria-pressed={key === value}
+                      aria-current={key === today ? 'date' : undefined}
+                      className={otherMonth ? 'other-month' : ''}
+                      onClick={() => choose(key)}
+                      onKeyDown={moveDay}
+                    >
                       {cell.getUTCDate()}
                     </button>
                   );
@@ -182,7 +257,11 @@ export default function RecipeCalendar({
               </section>
             </>
           )}
-          <div className="rc-date-footer"><button type="button" onClick={() => choose(today)}>今天</button></div>
+          <div className="rc-date-footer">
+            <button type="button" onClick={() => choose(today)}>
+              今天
+            </button>
+          </div>
         </IosSheet>
       )}
     </>

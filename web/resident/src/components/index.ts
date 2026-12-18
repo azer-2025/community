@@ -10,6 +10,7 @@ export {
   IosSwitch,
 } from './AppleControls';
 export { Button } from './Button';
+export { DateField } from './DateField';
 export { Emoji } from './Emoji';
 export { ErrorBoundary } from './ErrorBoundary';
 export { FamilyGlassPicker, type FamilyOption } from './FamilyGlassPicker';
@@ -19,9 +20,8 @@ export { PhotoPicker, type PhotoPickerState, type Shot, usePhotoPicker } from '.
 export { Pill } from './Pill';
 export { extractPilotInfo, type PilotInfo, type PilotMeta, PilotNotice } from './PilotNotice';
 export { type Photo, shrinkPhoto } from './photo';
+export { SegmentedControl } from './SegmentedControl';
 export { Sk, Skeleton, SkText, Spinner } from './Skeleton';
 export { SourceBadge } from './SourceBadge';
 export { ToastHost, useToast } from './Toast';
 export { useLoad } from './useLoad';
-export { DateField } from './DateField';
-export { SegmentedControl } from './SegmentedControl';

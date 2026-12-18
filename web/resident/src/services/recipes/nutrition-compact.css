@@ -23,10 +23,13 @@
   font-weight: 600;
   font-size: inherit;
 }
-.rc-health-compact .rc-health-total { margin-top: 7px; gap: 7px; }
+.rc-health-compact .rc-health-total {
+  margin-top: 7px;
+  gap: 7px;
+}
 .rc-health-compact .rc-health-total strong {
   font-size: calc(34px * var(--s, 1));
-  letter-spacing: -.045em;
+  letter-spacing: -0.045em;
   font-weight: 680;
 }
 .rc-health-more {
@@ -48,23 +51,50 @@
   border-radius: 99px;
   background: var(--rc-tint);
 }
-.rc-health-more:active { transform: scale(.96); }
-.rc-health-more:active span { background: #dbebff; }
-.rc-page .rc-health-more:focus-visible { outline-color: var(--rc-blue); border-radius: 20px; }
-.rc-energy-bar { display: flex; gap: 3px; margin: 15px 0 13px; }
-.rc-energy-bar span { height: 7px; border-radius: 5px; background: var(--meal-color); }
-.rc-health-compact .rc-health-breakdown li { padding: 0; }
-.rc-health-compact .rc-health-breakdown li + li { border-left: 1px solid var(--sep); }
+.rc-health-more:active {
+  transform: scale(0.96);
+}
+.rc-health-more:active span {
+  background: #dbebff;
+}
+.rc-page .rc-health-more:focus-visible {
+  outline-color: var(--rc-blue);
+  border-radius: 20px;
+}
+.rc-energy-bar {
+  display: flex;
+  gap: 3px;
+  margin: 15px 0 13px;
+}
+.rc-energy-bar span {
+  height: 7px;
+  border-radius: 5px;
+  background: var(--meal-color);
+}
+.rc-health-compact .rc-health-breakdown li {
+  padding: 0;
+}
+.rc-health-compact .rc-health-breakdown li + li {
+  border-left: 1px solid var(--sep);
+}
 .rc-health-compact .rc-health-breakdown li > b {
   margin-top: 4px;
   font-size: calc(17px * var(--s, 1));
   font-weight: 620;
 }
-.rc-health-compact .rc-health-breakdown small { font-size: calc(11px * var(--s, 1)); }
+.rc-health-compact .rc-health-breakdown small {
+  font-size: calc(11px * var(--s, 1));
+}
 @media (max-width: 360px) {
-  .rc-health.rc-health-compact { padding: 13px 11px; }
-  .rc-health-summary .rc-health-label { font-size: calc(12px * var(--s, 1)); }
-  .rc-health-more span { padding-inline: 8px 4px; }
+  .rc-health.rc-health-compact {
+    padding: 13px 11px;
+  }
+  .rc-health-summary .rc-health-label {
+    font-size: calc(12px * var(--s, 1));
+  }
+  .rc-health-more span {
+    padding-inline: 8px 4px;
+  }
 }
 .rc-nutrition-sheet .rc-health {
   margin: 0;

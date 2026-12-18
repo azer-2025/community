@@ -31,7 +31,13 @@ function Portrait({ id }: { id: number }) {
       ) : (
         <path d="M15 22c0-9 4-15 12-15 7 0 12 5 12 15-4-2-6-4-7-7-4 3-10 5-17 7Z" fill={hair} />
       )}
-      <path d="M22 24h.1m8 0h.1m-7 6c2 2 4 2 6 0" fill="none" stroke="#574038" strokeWidth="1.15" strokeLinecap="round" />
+      <path
+        d="M22 24h.1m8 0h.1m-7 6c2 2 4 2 6 0"
+        fill="none"
+        stroke="#574038"
+        strokeWidth="1.15"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -60,9 +66,13 @@ export function DinerAvatarButton({
       >
         <span className="rc-diner-photo">
           <Portrait id={member.id} />
-          <span className="rc-diner-tick" aria-hidden="true"><Check size={10} strokeWidth={3} /></span>
+          <span className="rc-diner-tick" aria-hidden="true">
+            <Check size={10} strokeWidth={3} />
+          </span>
         </span>
-        <span className="rc-diner-name" title={member.name}>{member.name}</span>
+        <span className="rc-diner-name" title={member.name}>
+          {member.name}
+        </span>
         {guest && <span className="rc-diner-guest">客人</span>}
       </button>
       {onRemove && (
@@ -110,9 +120,16 @@ export function GuestSheet({
   };
 
   return (
-    <IosSheet className="rc-guest-sheet" title="添加客人" subtitle="只加入本次菜谱，不保存到家人档案。" onClose={onClose}>
+    <IosSheet
+      className="rc-guest-sheet"
+      title="添加客人"
+      subtitle="只加入本次菜谱，不保存到家人档案。"
+      onClose={onClose}
+    >
       <form className="rc-guest-form" onSubmit={submit}>
-        <label className="rc-label" htmlFor={`${uid}-name`}>客人称呼</label>
+        <label className="rc-label" htmlFor={`${uid}-name`}>
+          客人称呼
+        </label>
         <input
           ref={nameField}
           id={`${uid}-name`}
@@ -127,8 +144,14 @@ export function GuestSheet({
             setError('');
           }}
         />
-        {error && <p id={`${uid}-error`} className="rc-alert" role="alert">{error}</p>}
-        <label className="rc-label" htmlFor={`${uid}-avoid`}>这位客人的忌口（选填）</label>
+        {error && (
+          <p id={`${uid}-error`} className="rc-alert" role="alert">
+            {error}
+          </p>
+        )}
+        <label className="rc-label" htmlFor={`${uid}-avoid`}>
+          这位客人的忌口（选填）
+        </label>
         <input
           id={`${uid}-avoid`}
           className="rc-input"
@@ -137,7 +160,9 @@ export function GuestSheet({
           placeholder="如：鸡蛋、牛奶、虾"
           onChange={(ev) => setAllergies(ev.currentTarget.value)}
         />
-        <Button type="submit" block disabled={!name.trim()} className="rc-guest-submit">加入本次用餐</Button>
+        <Button type="submit" block disabled={!name.trim()} className="rc-guest-submit">
+          加入本次用餐
+        </Button>
       </form>
     </IosSheet>
   );

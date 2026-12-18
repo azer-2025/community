@@ -82,14 +82,16 @@ export default function NutritionOverview({ day }: { day: MenuDay }) {
             aria-expanded={open}
             onClick={() => setOpen(true)}
           >
-            <span>营养详情 <ChevronRight size={14} aria-hidden="true" /></span>
+            <span>
+              营养详情 <ChevronRight size={14} aria-hidden="true" />
+            </span>
           </button>
         </div>
         {energyPerDay > 0 && (
           <div className="rc-energy-bar" aria-hidden="true">
-            {energy.map(({ key, kcal }) => kcal > 0 && (
-              <span key={key} className={`meal-${key}`} style={{ flexGrow: kcal }} />
-            ))}
+            {energy.map(
+              ({ key, kcal }) => kcal > 0 && <span key={key} className={`meal-${key}`} style={{ flexGrow: kcal }} />,
+            )}
           </div>
         )}
         {breakdown}

@@ -1,7 +1,18 @@
 import { Store } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Empty, ErrorState, IosCheck, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import {
+  Button,
+  Empty,
+  ErrorState,
+  IosCheck,
+  NavBar,
+  Sk,
+  Skeleton,
+  SkText,
+  useLoad,
+  useToast,
+} from '../../../components';
 import { getPlan, type Plan, setBought } from '../api';
 
 /** 采购清单：这周还要买的，买了就勾上；「去周边好店买」跳到周边好店，在那里选店下单。 */

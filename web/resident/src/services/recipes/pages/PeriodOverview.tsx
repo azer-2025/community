@@ -8,7 +8,12 @@ import '../period-overview.css';
 
 const weekLabels = ['一', '二', '三', '四', '五', '六', '日'];
 
-export default function PeriodOverview({ period, days, selected, onChange }: {
+export default function PeriodOverview({
+  period,
+  days,
+  selected,
+  onChange,
+}: {
   period: 'week' | 'month';
   days: MenuDay[];
   selected: string;
@@ -32,10 +37,21 @@ export default function PeriodOverview({ period, days, selected, onChange }: {
       ) : (
         <RecipeCalendar period="month" value={selected} onChange={onChange} />
       )}
-      <button type="button" ref={toggle} className="rc-range-toggle" aria-expanded={expanded}
-        aria-controls={gridId} onClick={() => setExpanded(!expanded)}>
-        <span>{weekday(selected).md} {weekday(selected).w} · 日均 {average.toLocaleString('zh-CN')} kcal</span>
-        <span>{expanded ? '收起' : '展开'}{weekly ? '七天' : '日历'} <ChevronDown size={15} aria-hidden="true" /></span>
+      <button
+        type="button"
+        ref={toggle}
+        className="rc-range-toggle"
+        aria-expanded={expanded}
+        aria-controls={gridId}
+        onClick={() => setExpanded(!expanded)}
+      >
+        <span>
+          {weekday(selected).md} {weekday(selected).w} · 日均 {average.toLocaleString('zh-CN')} kcal
+        </span>
+        <span>
+          {expanded ? '收起' : '展开'}
+          {weekly ? '七天' : '日历'} <ChevronDown size={15} aria-hidden="true" />
+        </span>
       </button>
       <div className="rc-range-grid" id={gridId} hidden={!expanded}>
         {!weekly && weekLabels.map((label) => <span key={label}>{label}</span>)}

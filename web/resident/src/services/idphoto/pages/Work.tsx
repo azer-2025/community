@@ -102,8 +102,7 @@ export default function Work() {
                 回政务大厅办事
               </Link>
               <Link className="r-btn ghost" to="/s/album/">
-                <Images size={18} />
-                去 AI 相册
+                <Images size={18} />去 AI 相册
               </Link>
             </div>
             {w.sheet && (
