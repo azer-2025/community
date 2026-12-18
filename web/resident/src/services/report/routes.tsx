@@ -1,5 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
+import '../bills/bills.css';
 import './report.css';
+import './report-apple.css';
 import Detail from './pages/Detail';
 import Home from './pages/Home';
 import Shoot from './pages/Shoot';

@@ -1,10 +1,11 @@
 import { ArrowLeftRight, Check, ImageMinus, PencilLine, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { getPeople, getPerson, mergePerson, notThisPerson, type Person, type Photo, updatePerson } from '../api';
 import { FaceAvatar } from '../face';
 import { MonthGrid, SkMonth, useSentinel, useTimeline } from '../timeline';
+import { AlbumHeader } from './PotluckUi';
 
 const NAME_MAX = 10;
 
@@ -72,8 +73,8 @@ export default function PersonPage() {
   };
   const title = person?.name || '起个名字';
   return (
-    <div className="r-page album-rel">
-      <NavBar title={person ? title : '人物'} />
+    <div className="r-page pa-page album-rel">
+      <AlbumHeader title={person ? title : '人物'} />
       <div className="r-scroll">
         {error ? (
           <ErrorState message={error} onRetry={reload} />

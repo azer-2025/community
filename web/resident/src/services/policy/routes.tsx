@@ -1,5 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
+import '../bills/bills.css';
 import './policy.css';
+import './policy-apple.css';
 import Applications from './pages/Applications';
 import Consent from './pages/Consent';
 import Detail from './pages/Detail';

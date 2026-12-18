@@ -1,0 +1,96 @@
+.lg-meal-note,
+.lg-allocation p {
+  color: var(--label2);
+  font-size: var(--fs-sub);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.lg-allocation fieldset {
+  box-sizing: border-box;
+  margin: auto;
+  padding: 8px 18px 32px;
+  border: 0;
+  min-width: 0;
+  width: 100%;
+  max-width: 480px;
+}
+.lg-allocation h2 {
+  font-size: var(--fs-h2);
+  overflow-wrap: anywhere;
+}
+.lg-allocation-head,
+.lg-allocation-bill label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lg-allocation button:not(.r-btn) {
+  min-height: 44px;
+  color: #1066cc;
+  flex: none;
+}
+.lg-allocation-bill {
+  margin: 14px 0;
+  padding: 6px 13px;
+  border-radius: 18px;
+  background: var(--card);
+}
+.lg-allocation-bill label {
+  font-size: var(--fs-sub);
+}
+.lg-allocation-bill label + label {
+  border-top: 1px solid var(--sep);
+}
+.lg-allocation input,
+.lg-allocation select {
+  min-width: 0;
+  width: 100%;
+  border: none;
+  background: var(--card);
+  color: var(--label);
+  box-sizing: border-box;
+  font: inherit;
+  min-height: 44px;
+  border-radius: 12px;
+  padding: 4px 8px;
+}
+.lg-allocation-bill input {
+  max-width: 55%;
+  text-align: right;
+  font-size: 16px;
+}
+.lg-allocation-line {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr) minmax(92px, 0.8fr) 44px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--sep);
+  font-size: 16px;
+}
+.lg-allocation-line button:disabled {
+  opacity: 0.3;
+}
+.lg-allocation-line select {
+  grid-column: 1 / -1;
+  color: #145dae;
+  font-size: var(--fs-sub);
+  text-overflow: ellipsis;
+}
+.lg-allocation-add {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 6px 0;
+}
+.lg-allocation .lg-actions {
+  position: static;
+  flex-shrink: 0;
+  text-align: center;
+}
+.lg-allocation .lg-actions p {
+  font-variant-numeric: tabular-nums;
+}
+.lg-allocation .lg-capture-error {
+  color: #8d4900;
+}

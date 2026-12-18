@@ -1,7 +1,8 @@
 import { Check, ChevronDown } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { type FieldDef, getMeta, getProfile, type Profile, putField, revokeField } from '../api';
 import { rise } from '../parts';
 
@@ -125,8 +126,8 @@ function ConsentSkeleton() {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="r-page po-page">
-      <NavBar title="授权管理" />
+    <div className="r-page bl-page po-page">
+      <BillsHeader title="授权管理" />
       <div className="r-scroll po-scroll">{children}</div>
     </div>
   );

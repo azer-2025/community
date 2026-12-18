@@ -1,11 +1,11 @@
-import { Download, Printer, RotateCcw } from 'lucide-react';
+import { Download, List, Printer, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { tokenStore } from '../../../api/client';
 import { Button, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, getPreview, type Preview as PreviewT } from '../api';
-import { NavBar } from '../MemoirNavBar';
 import { Cover } from './Cover';
+import { MemoirHeader, useMemoirDir } from './MemoirUi';
 
 function escapeHtml(raw: string) {
   return raw
@@ -72,6 +72,7 @@ export default function Preview() {
   const [book, reload, error] = useLoad(() => getPreview(id), [id]);
   const [exporting, setExporting] = useState(false);
   const toast = useToast();
+  const dir = useMemoirDir();
 
   const exportOfflineBook = async (target: PreviewT) => {
     setExporting(true);
@@ -150,84 +151,107 @@ export default function Preview() {
 
   return (
     <div className="r-page mm-page mm-reader">
-      <NavBar compact title="成书预览" />
+      <MemoirHeader title="成书预览" fallback={`${BASE}/book/${id}`} />
       <div className="r-scroll mm-scroll">
-        {error ? (
-          <ErrorState message={error} onRetry={reload} />
-        ) : !book ? (
-          <PreviewSkeleton />
-        ) : (
-          <>
-            <article className="mm-front mm-in">
-              <Cover book={book} />
-              <h2>{book.title}</h2>
-              {book.narrator && <p>{book.narrator} 口述</p>}
-            </article>
-            {book.pages.length === 0 ? (
-              <div className="mm-blank">
-                <p>写好第一章后，就能在这里翻阅。</p>
-                <Link to={`${BASE}/book/${book.id}`} replace className="mm-link">
-                  回到目录
-                </Link>
-              </div>
-            ) : (
-              <>
-                <div className="mm-actions">
-                  <Button kind="ghost" loading={exporting} onClick={() => void exportOfflineBook(book)}>
-                    <Download size={17} />
-                    保存离线传家页
-                  </Button>
-                  <Link to={`${BASE}/book/${book.id}/print`} className="r-btn primary">
-                    <Printer size={17} />
-                    印制成书
+        <div className={dir}>
+          {error ? (
+            <ErrorState message={error} onRetry={reload} />
+          ) : !book ? (
+            <PreviewSkeleton />
+          ) : (
+            <>
+              <article className="mm-front mm-in">
+                <Cover book={book} />
+                <h2>{book.title}</h2>
+                {book.narrator && <p>{book.narrator} 口述</p>}
+              </article>
+              {book.pages.length === 0 ? (
+                <div className="mm-blank">
+                  <p>写好第一章后，就能在这里翻阅。</p>
+                  <Link to={`${BASE}/book/${book.id}`} replace className="mm-link">
+                    回到目录
                   </Link>
                 </div>
-                <article className="mm-toc" id="mm-contents" tabIndex={-1}>
-                  <h2>目录</h2>
-                  <ol>
-                    {book.pages.map((c, i) => (
-                      <li key={c.id}>
-                        <button type="button" onClick={() => jump(`mm-page-${c.id}`)}>
-                          <span className="mm-no">{String(i + 1).padStart(2, '0')}</span>
-                          <b>{c.title}</b>
-                          <small>{c.words} 字</small>
-                        </button>
-                      </li>
-                    ))}
-                  </ol>
-                </article>
-                {book.pages.map((c, i) => (
-                  <article key={c.id} id={`mm-page-${c.id}`} tabIndex={-1} className="mm-chap">
-                    <small>第{i + 1}章</small>
-                    <h2>{c.title}</h2>
-                    {c.text
-                      .split(/\n+/)
-                      .filter((x) => x.trim())
-                      .map((para, k) => (
-                        // biome-ignore lint/suspicious/noArrayIndexKey: 段落没有编号，顺序固定、不增删
-                        <p key={k}>{para.trim()}</p>
+              ) : (
+                <>
+                  <div className="mm-actions">
+                    <Button kind="ghost" loading={exporting} onClick={() => void exportOfflineBook(book)}>
+                      <Download size={17} />
+                      保存离线传家页
+                    </Button>
+                    <Link to={`${BASE}/book/${book.id}/print`} className="r-btn primary">
+                      <Printer size={17} />
+                      印制成书
+                    </Link>
+                  </div>
+                  <article className="mm-toc" id="mm-contents" tabIndex={-1}>
+                    <h2>目录</h2>
+                    <ol>
+                      {book.pages.map((c, i) => (
+                        <li key={c.id}>
+                          <button type="button" onClick={() => jump(`mm-page-${c.id}`)}>
+                            <span className="mm-no">{String(i + 1).padStart(2, '0')}</span>
+                            <b>{c.title}</b>
+                            <small>{c.words} 字</small>
+                          </button>
+                        </li>
                       ))}
-                    {c.photo_list.length > 0 && (
-                      <div className={`mm-plates n${Math.min(c.photo_list.length, 3)}`}>
-                        {c.photo_list.map((p) => (
-                          <figure key={p.id}>
-                            <PlateImage src={p.url} alt={p.caption} />
-                            {p.caption && <figcaption>{p.caption}</figcaption>}
-                          </figure>
-                        ))}
-                      </div>
-                    )}
-                    {c.ai_footer && <p className="mm-ai">{c.ai_footer}</p>}
-                    <button type="button" className="mm-link" onClick={() => jump('mm-contents')}>
-                      回到目录
-                    </button>
+                    </ol>
                   </article>
-                ))}
-              </>
-            )}
-          </>
-        )}
+                  {book.pages.map((c, i) => (
+                    <article key={c.id} id={`mm-page-${c.id}`} tabIndex={-1} className="mm-chap">
+                      <small>第{i + 1}章</small>
+                      <h2>{c.title}</h2>
+                      {c.text
+                        .split(/\n+/)
+                        .filter((x) => x.trim())
+                        .map((para, k) => (
+                          // biome-ignore lint/suspicious/noArrayIndexKey: 段落没有编号，顺序固定、不增删
+                          <p key={k}>{para.trim()}</p>
+                        ))}
+                      {c.photo_list.length > 0 && (
+                        <div className={`mm-plates n${Math.min(c.photo_list.length, 3)}`}>
+                          {c.photo_list.map((p) => (
+                            <figure key={p.id}>
+                              <PlateImage src={p.url} alt={p.caption} />
+                              {p.caption && <figcaption>{p.caption}</figcaption>}
+                            </figure>
+                          ))}
+                        </div>
+                      )}
+                      {c.ai_footer && <p className="mm-ai">{c.ai_footer}</p>}
+                      <button type="button" className="mm-link" onClick={() => jump('mm-contents')}>
+                        回到目录
+                      </button>
+                    </article>
+                  ))}
+                </>
+              )}
+            </>
+          )}
+        </div>
       </div>
+      {book && book.pages.length > 0 && (
+        <nav className="mm-float-bar" aria-label="阅读快捷操作">
+          <button type="button" className="mm-float-btn" onClick={() => jump('mm-contents')}>
+            <List size={15} strokeWidth={2.2} />
+            目录
+          </button>
+          <button
+            type="button"
+            className="mm-float-btn"
+            disabled={exporting}
+            onClick={() => void exportOfflineBook(book)}
+          >
+            <Download size={15} strokeWidth={2.2} />
+            {exporting ? '保存中…' : '保存离线页'}
+          </button>
+          <Link to={`${BASE}/book/${book.id}/print`} className="mm-float-btn is-primary">
+            <Printer size={15} strokeWidth={2.2} />
+            印制
+          </Link>
+        </nav>
+      )}
     </div>
   );
 }

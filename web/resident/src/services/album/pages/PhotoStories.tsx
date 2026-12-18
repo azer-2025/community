@@ -1,7 +1,7 @@
 import { Mic, PencilLine, Play, RotateCcw, Sparkles, Square, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { api, tokenStore } from '../../../api/client';
-import { Button, ErrorState, Spinner, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, IosSwitch, Spinner, useLoad, useToast } from '../../../components';
 import { Sheet } from '../sheet';
 
 const AUDIO_TYPES: [string, string][] = [
@@ -360,13 +360,14 @@ function StoryEditor({
             ))}
           </div>
         )}
-        <label className="album-book-check album-story-consent">
-          <input type="checkbox" checked={allowPublish} onChange={(e) => setAllowPublish(e.target.checked)} />
-          <span>
-            <strong>允许对外分享原声与故事</strong>
-            <small>默认仅相册内家人可见；勾选后相册创建者生成 7 天外链时可附带原声，随时取消勾选立即断流。</small>
-          </span>
-        </label>
+        <div className="album-switch-card">
+          <IosSwitch
+            checked={allowPublish}
+            label="允许对外分享原声与故事"
+            sub="默认仅相册内家人可见；开启后相册创建者生成 7 天外链时可附带原声，随时关闭立即断流"
+            onChange={setAllowPublish}
+          />
+        </div>
         <Button type="submit" loading={busy === 'save'} disabled={!!busy || !text.trim()}>
           确认并公开给相册家人
         </Button>

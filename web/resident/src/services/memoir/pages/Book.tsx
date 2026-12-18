@@ -1,29 +1,90 @@
-import { BookOpen, ChevronRight, Pencil, Plus, Printer } from 'lucide-react';
+import { BookOpen, CalendarPlus, ChevronRight, Mic, Pencil, Plus, Printer, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, IosSheet, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { askButler, sendToFamilyPlan } from '../../../lib/link-bus';
 import { addChapter, BASE, type Book as BookT, deleteBook, editBook, getBook } from '../api';
-import { IosSheet } from '../MemoirControls';
-import { NavBar } from '../MemoirNavBar';
 import { Cover, Progress } from './Cover';
+import { MemoirGlassMenu, MemoirHeader, type MemoirMenuItem, stagger, useMemoirDir } from './MemoirUi';
 import { bookChanged, useBookChanges } from './sync';
 
-/** 一本回忆录：章节列表（录了没有、写好没有、几张照片）、加章、成书预览、印制申请。 */
+/** 一本回忆录：居中封面卡、一键继续讲述、章节目录、加章、成书预览、印制申请。 */
 export default function Book() {
   const { id = '' } = useParams();
   const [book, reload, error] = useLoad(() => getBook(id), [id]);
   useBookChanges(reload, Number(id));
+  const [editing, setEditing] = useState(false);
+  const nav = useNavigate();
+  const dir = useMemoirDir();
+
+  const menuItems: MemoirMenuItem[] = book
+    ? [
+        {
+          key: 'ai',
+          label: '问 AI 管家想采访提纲',
+          icon: <Sparkles size={16} strokeWidth={2} />,
+          onClick: () =>
+            askButler(nav, {
+              prompt: `我正在编写家族回忆录《${book.title}》，讲述人是 ${book.narrator || '家里长辈'}，目前已整理 ${book.chapters ?? 0} 个章节。帮我拟 5 个温暖好聊的采访问题。`,
+              source: { kind: 'link', label: '家族回忆录', to: `${BASE}/book/${book.id}` },
+            }),
+        },
+        {
+          key: 'plan',
+          label: '约长辈录制进家庭规划',
+          icon: <CalendarPlus size={16} strokeWidth={2} />,
+          onClick: () =>
+            sendToFamilyPlan(nav, {
+              title: `录制回忆录 · 《${book.title}》`,
+              content: `抽 30 分钟陪 ${book.narrator || '长辈'} 聊一段往事并录音整理成新章节。`,
+              source: { kind: 'link', label: '家族回忆录', to: `${BASE}/book/${book.id}` },
+            }),
+        },
+        {
+          key: 'album',
+          label: '去 AI 相册找老照片',
+          icon: <BookOpen size={16} strokeWidth={2} />,
+          onClick: () => nav('/s/album/'),
+        },
+        {
+          key: 'edit',
+          label: '改书名与讲述人',
+          icon: <Pencil size={16} strokeWidth={2} />,
+          onClick: () => setEditing(true),
+        },
+        {
+          key: 'preview',
+          label: '成书预览',
+          icon: <BookOpen size={16} strokeWidth={2} />,
+          dividerBefore: true,
+          onClick: () => nav(`${BASE}/book/${book.id}/preview`),
+        },
+        {
+          key: 'print',
+          label: '印制成书',
+          icon: <Printer size={16} strokeWidth={2} />,
+          onClick: () => nav(`${BASE}/book/${book.id}/print`),
+        },
+      ]
+    : [];
+
   return (
     <div className="r-page mm-page">
-      <NavBar title="回忆录" compact />
+      <MemoirHeader
+        title="回忆录"
+        fallback={BASE}
+        right={menuItems.length > 0 ? <MemoirGlassMenu items={menuItems} /> : undefined}
+      />
       <div className="r-scroll mm-scroll">
-        {error ? (
-          <ErrorState message={error} onRetry={reload} />
-        ) : !book ? (
-          <BookSkeleton />
-        ) : (
-          <Body key={book.id} book={book} />
-        )}
+        <div className={dir}>
+          {error ? (
+            <ErrorState message={error} onRetry={reload} />
+          ) : !book ? (
+            <BookSkeleton />
+          ) : (
+            <Body key={book.id} book={book} editing={editing} setEditing={setEditing} />
+          )}
+        </div>
       </div>
     </div>
   );
@@ -32,37 +93,32 @@ export default function Book() {
 function BookSkeleton() {
   return (
     <Skeleton>
-      <div className="mm-book">
-        <Sk w="30%" h={132} />
-        <div className="mm-book-info">
-          <Sk w="80%" h={24} />
-          <Sk w="48%" h={14} />
-          <Sk w="95%" h={6} />
-        </div>
+      <div className="mm-book-hero">
+        <Sk w={124} h={174} r={12} />
+        <Sk w={160} h={24} r={7} />
+        <Sk w={96} h={14} r={5} />
+        <Sk w="100%" h={44} r={22} style={{ marginTop: 10 }} />
       </div>
-      <div className="mm-actions">
-        <Sk w="48%" h={48} />
-        <Sk w="48%" h={48} />
+      <div className="mm-card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <Sk w="78%" h={18} r={6} />
+        <Sk w="62%" h={18} r={6} />
+        <Sk w="84%" h={18} r={6} />
       </div>
-      <div className="mm-heading">
-        <Sk w="28%" h={20} />
-      </div>
-      <Sk w="86%" h={18} />
-      <Sk w="66%" h={14} />
     </Skeleton>
   );
 }
 
-function Body({ book }: { book: BookT }) {
+function Body({ book, editing, setEditing }: { book: BookT; editing: boolean; setEditing: (v: boolean) => void }) {
   const toast = useToast();
   const nav = useNavigate();
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState('');
-  const [editing, setEditing] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [bookTitle, setBookTitle] = useState(book.title);
   const [narrator, setNarrator] = useState(book.narrator);
   const [busy, setBusy] = useState(false);
+
+  const nextChapter = book.chapter_list.find((c) => !c.has_text) ?? book.chapter_list[0];
 
   const add = async () => {
     setBusy(true);
@@ -110,19 +166,33 @@ function Body({ book }: { book: BookT }) {
     setBookTitle(book.title);
     setNarrator(book.narrator);
   };
+
   return (
     <>
-      <div className="mm-book">
+      <section className="mm-book-hero mm-in" style={stagger(0)}>
         <Cover book={book} />
-        <div className="mm-book-info">
-          <h2>{book.title}</h2>
-          {book.narrator && <small>{book.narrator} 口述</small>}
-          <Progress book={book} />
+        <h2>{book.title}</h2>
+        {book.narrator && <span className="mm-book-hero-nar">{book.narrator} 口述</span>}
+        <Progress book={book} />
+        <div className="mm-book-hero-btns">
+          {nextChapter ? (
+            <Link to={`${BASE}/chapter/${nextChapter.id}`} className="r-btn primary">
+              <Mic size={16} strokeWidth={2.2} />
+              {book.written > 0 ? '继续讲述' : '开始讲述'}
+            </Link>
+          ) : (
+            <Button onClick={() => setAdding(true)}>
+              <Plus size={16} strokeWidth={2.2} />
+              加第一章
+            </Button>
+          )}
+          <Link to={`${BASE}/book/${book.id}/preview`} className="r-btn ghost">
+            <BookOpen size={16} strokeWidth={2} />
+            成书预览
+          </Link>
         </div>
-        <button type="button" className="mm-icon" aria-label="改书名" onClick={() => setEditing(true)}>
-          <Pencil size={17} />
-        </button>
-      </div>
+      </section>
+
       {editing && (
         <IosSheet title="编辑回忆录" className="mm-sheet" busy={busy} onClose={cancelEdit}>
           <div className="mm-form">
@@ -159,47 +229,44 @@ function Body({ book }: { book: BookT }) {
           </div>
         </IosSheet>
       )}
-      <div className="mm-actions">
-        <Link to={`${BASE}/book/${book.id}/preview`} className="r-btn primary">
-          <BookOpen size={18} />
-          成书预览
-        </Link>
-        <Link to={`${BASE}/book/${book.id}/print`} className="r-btn ghost">
-          <Printer size={18} />
-          印制成书
-        </Link>
-      </div>
-      <div className="mm-heading">
+
+      <div className="mm-heading mm-in" style={stagger(1)}>
         <h2>目录</h2>
         <button type="button" className="mm-link" onClick={() => setAdding(true)} disabled={book.chapters >= 20}>
-          <Plus size={18} />
+          <Plus size={17} />
           {book.chapters >= 20 ? '已满 20 章' : '加一章'}
         </button>
       </div>
-      {!book.chapter_list.length && <p className="mm-sub center">还没有章节，点「加一章」开始讲述。</p>}
-      <ol className="mm-chapters">
-        {book.chapter_list.map((c, i) => (
-          <li key={c.id}>
-            <Link to={`${BASE}/chapter/${c.id}`}>
-              <span className="mm-no">{String(i + 1).padStart(2, '0')}</span>
-              <div>
-                <b>{c.title}</b>
-                {c.excerpt && <p>{c.excerpt}</p>}
-                <small>
-                  {[
-                    c.has_text ? `${c.words} 字` : '',
-                    c.has_raw ? (c.has_text ? '有口述' : '口述待整理') : '',
-                    c.photos ? `${c.photos} 张照片` : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' · ') || '待讲述'}
-                </small>
-              </div>
-              <ChevronRight size={17} />
-            </Link>
-          </li>
-        ))}
-      </ol>
+      {!book.chapter_list.length ? (
+        <p className="mm-sub center">还没有章节，点「加一章」开始讲述。</p>
+      ) : (
+        <div className="mm-card mm-in" style={stagger(2)}>
+          <ol className="mm-chapters">
+            {book.chapter_list.map((c, i) => (
+              <li key={c.id}>
+                <Link to={`${BASE}/chapter/${c.id}`}>
+                  <span className="mm-no">{String(i + 1).padStart(2, '0')}</span>
+                  <div>
+                    <b>{c.title}</b>
+                    {c.excerpt && <p>{c.excerpt}</p>}
+                    <small>
+                      {[
+                        c.has_text ? `${c.words} 字` : '',
+                        c.has_raw ? (c.has_text ? '有口述' : '口述待整理') : '',
+                        c.photos ? `${c.photos} 张照片` : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ') || '待讲述'}
+                    </small>
+                  </div>
+                  <ChevronRight size={17} />
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+
       {adding && (
         <IosSheet className="mm-sheet" title="加一章" busy={busy} onClose={() => setAdding(false)}>
           <div className="mm-form">
@@ -218,27 +285,32 @@ function Body({ book }: { book: BookT }) {
           </div>
         </IosSheet>
       )}
+
       {book.prints.length > 0 && (
-        <>
-          <h2 className="mm-h2">印制申请</h2>
-          <ul className="mm-prints">
-            {book.prints.map((p) => (
-              <li key={p.id}>
-                <div>
-                  <b>
-                    {p.size_text} × {p.copies} 本
-                  </b>
-                  <small>
-                    {p.contact} · {p.created_at.slice(0, 10)}
-                  </small>
-                </div>
-                <Pill tone={p.status === 'submitted' ? 'blue' : p.status === 'done' ? 'green' : 'gray'}>
-                  {p.status_text}
-                </Pill>
-              </li>
-            ))}
-          </ul>
-        </>
+        <div className="mm-in" style={stagger(3)}>
+          <div className="mm-heading">
+            <h2>印制申请</h2>
+          </div>
+          <div className="mm-card">
+            <ul className="mm-prints">
+              {book.prints.map((p) => (
+                <li key={p.id}>
+                  <div>
+                    <b>
+                      {p.size_text} × {p.copies} 本
+                    </b>
+                    <small>
+                      {p.contact} · {p.created_at.slice(0, 10)}
+                    </small>
+                  </div>
+                  <Pill tone={p.status === 'submitted' ? 'blue' : p.status === 'done' ? 'green' : 'gray'}>
+                    {p.status_text}
+                  </Pill>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       )}
     </>
   );

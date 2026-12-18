@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Emoji, NavBar, useLoad, useToast } from '../../../components';
+import { Button, Emoji, useLoad, useToast } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { BASE, createGroup, getMeta } from '../api';
 import { Stepper } from '../parts';
 
@@ -47,8 +48,8 @@ export default function GroupNew() {
   };
 
   return (
-    <div className="r-page sl-page">
-      <NavBar title="发起接龙" />
+    <div className="r-page sl-page bl-page">
+      <BillsHeader title="发起接龙" />
       <div className="r-scroll sl-scroll with-bar">
         <section className="sl-card sl-form">
           <span className="sl-label">选个图标</span>

@@ -3,7 +3,20 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '../../../api/client';
 import { uploadPhoto } from '../../../api/uploads';
-import { Button, ErrorState, Sk, Skeleton, SkText, Spinner, shrinkPhoto, useLoad, useToast } from '../../../components';
+import {
+  Button,
+  ErrorState,
+  IosSegmented,
+  IosSheet,
+  IosSwitch,
+  Sk,
+  Skeleton,
+  SkText,
+  Spinner,
+  shrinkPhoto,
+  useLoad,
+  useToast,
+} from '../../../components';
 import {
   type AlbumPhoto,
   addNote,
@@ -27,8 +40,7 @@ import {
   sendVoice,
   writeChapter,
 } from '../api';
-import { IosSegmented, IosSheet, IosSwitch } from '../MemoirControls';
-import { NavBar } from '../MemoirNavBar';
+import { MemoirHeader, useMemoirDir } from './MemoirUi';
 import { Recorder } from './Recorder';
 import { bookChanged } from './sync';
 
@@ -41,10 +53,11 @@ export default function Chapter() {
   const [loaded, reload, error] = useLoad(() => getChapter(id), [id]);
   const [data, setData] = useState<ChapterT>();
   const c = data?.id === Number(id) ? data : loaded?.id === Number(id) ? loaded : undefined;
+  const dir = useMemoirDir();
   return (
     <div className="r-page mm-page">
-      <NavBar title="编辑章节" compact />
-      <div className="r-scroll mm-scroll">
+      <MemoirHeader title={c?.title || '编辑章节'} fallback={c ? `${BASE}/book/${c.book_id}` : BASE} />
+      <div className={`r-scroll mm-scroll ${dir}`}>
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !c ? (

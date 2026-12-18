@@ -1,0 +1,463 @@
+/* 家庭规划场景网格与联动服务卡片（统一 #F7F7F8 / #FFFFFF / #111111 / #EA580C / #22B567 视觉体系） */
+
+.fps-tile {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: #f4f4f6;
+  color: #3f3f46;
+}
+
+.fps-tile.is-amber {
+  background: #fef7e6;
+  color: #d97706;
+}
+
+.fps-tile.is-coral {
+  background: #fef2f2;
+  color: #e11d48;
+}
+
+.fps-tile.is-blue {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.fps-tile.is-green {
+  background: #ecfdf3;
+  color: #16a34a;
+}
+
+.fps-tile.is-purple {
+  background: #f5f3ff;
+  color: #7c3aed;
+}
+
+.fps-tile.is-pink {
+  background: #fdf2f8;
+  color: #db2777;
+}
+
+/* ---------- 联动服务区块 ---------- */
+.fps-wrap {
+  margin: 14px 0 6px;
+}
+
+.fps-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.fps-head h3 {
+  margin: 0;
+  font-size: calc(15px * var(--s, 1));
+  font-weight: 700;
+  color: #111111;
+  letter-spacing: -0.015em;
+}
+
+.fps-add-btn {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 0;
+  background: #ececee;
+  color: #3f3f46;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: transform 0.14s ease-out;
+}
+
+.fps-add-btn:active {
+  transform: scale(0.95);
+}
+
+.fps-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.fps-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.028),
+    0 0 0 0.5px rgba(0, 0, 0, 0.075);
+  min-width: 0;
+  transition: transform 0.14s ease-out;
+}
+
+.fps-card:active {
+  transform: scale(0.97);
+}
+
+.fps-card-btn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.fps-card-btn:active {
+  background: #f4f4f6;
+}
+
+.fps-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.fps-copy b {
+  display: block;
+  font-size: 13px;
+  font-weight: 650;
+  color: #111111;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fps-copy small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: #8e8e93;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fps-arrow {
+  color: #b4b4bb;
+  flex: none;
+}
+
+.fps-rm {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  background: #f4f4f5;
+  color: #71717a;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.fps-empty {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #f7f7f9;
+  color: #86868b;
+  font-size: 13px;
+}
+
+/* ---------- 关联服务选择面板 ---------- */
+.fps-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 4px 0 12px;
+}
+
+.fps-pick-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 10px;
+  border-radius: 16px;
+  border: 1.5px solid transparent;
+  background: #f6f6f7;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    transform 0.12s ease-out;
+}
+
+.fps-pick-item:active {
+  transform: scale(0.97);
+}
+
+.fps-pick-item.is-on {
+  background: #ffffff;
+  border-color: #111111;
+}
+
+.fps-pick-check {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.6px solid #d4d4d8;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: #ffffff;
+}
+
+.fps-pick-check.is-on {
+  background: #22b567;
+  border-color: #22b567;
+}
+
+.fps-picker-foot {
+  position: sticky;
+  bottom: 0;
+  padding: 8px 0 4px;
+  background: #ffffff;
+}
+
+.fps-done-btn {
+  width: 100%;
+  height: 48px;
+  border: 0;
+  border-radius: 999px;
+  background: #111111;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---------- 场景 3×2 卡片网格（Composer） ---------- */
+.fps-scene-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.fps-scene-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 13px 6px 11px;
+  border-radius: 18px;
+  border: 1.5px solid transparent;
+  background: #f6f6f7;
+  cursor: pointer;
+  min-width: 0;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    transform 0.14s ease-out;
+}
+
+.fps-scene-card:active {
+  transform: scale(0.95);
+}
+
+.fps-scene-card.is-selected {
+  background: #ffffff;
+  border-color: #111111;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+}
+
+.fps-scene-card strong {
+  font-size: 13px;
+  font-weight: 650;
+  color: #111111;
+  white-space: nowrap;
+}
+
+.fps-scene-card small {
+  font-size: 10px;
+  color: #8e8e93;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* ---------- 草稿页横向场景胶囊条 ---------- */
+.fps-cat-strip {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding: 2px 0 6px;
+  margin-bottom: 12px;
+  scrollbar-width: none;
+}
+
+.fps-cat-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.fps-cat-pill {
+  flex: none;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 0;
+  background: #ececee;
+  color: #52525b;
+  font-size: 13px;
+  font-weight: 550;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.fps-cat-pill.is-on {
+  background: #111111;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* ---------- 详情页居中苹果风 Hero ---------- */
+.fps-detail-hero {
+  text-align: center;
+  padding: 12px 16px 20px;
+}
+
+.fps-detail-av {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+}
+
+.fps-detail-av .fps-tile {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+}
+
+.fps-detail-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2.5px solid #ffffff;
+  background: #f04e14;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+}
+
+.fps-detail-badge.is-done {
+  background: #22b567;
+}
+
+.fps-detail-badge.is-cancelled {
+  background: #a1a1aa;
+}
+
+.fps-detail-status {
+  margin: 12px 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #c84b14;
+}
+
+.fps-detail-status.is-done {
+  color: #15803d;
+}
+
+.fps-detail-status.is-cancelled {
+  color: #71717a;
+}
+
+.fps-detail-hero h2 {
+  margin: 0;
+  font-size: calc(24px * var(--s, 1));
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #111111;
+}
+
+.fps-detail-meta {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #71717a;
+}
+
+.fps-cat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #f2f2f7;
+  color: #3f3f46;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.fps-pop-in {
+  animation: fps-pop 0.34s cubic-bezier(0.34, 1.45, 0.5, 1);
+}
+
+.fps-stage-in {
+  animation: fps-fade-up 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@keyframes fps-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes fps-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fps-card,
+  .fps-scene-card,
+  .fps-pick-item,
+  .fps-cat-pill,
+  .fps-pop-in,
+  .fps-stage-in {
+    animation: none;
+    transition: none;
+  }
+}

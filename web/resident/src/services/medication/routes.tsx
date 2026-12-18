@@ -1,5 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
+import '../bills/bills.css';
 import './medication.css';
+import './medication-apple.css';
 import Confirm from './pages/Confirm';
 import Detail from './pages/Detail';
 import Family from './pages/Family';

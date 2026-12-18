@@ -1,8 +1,8 @@
 import { Unlink } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Emoji, Empty, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { bindDevice, getDevices, getRules, timeText, unbindDevice } from '../api';
-import { NavBar } from '../ChronicNavBar';
 import { usePatient } from '../patient';
 
 export default function Devices() {
@@ -43,8 +43,8 @@ export default function Devices() {
   };
 
   return (
-    <div className="r-page cr-page">
-      <NavBar title="我的设备" />
+    <div className="r-page cr-page bl-page">
+      <BillsHeader title="我的设备" />
       <div className="r-scroll cr-scroll">
         <p className="cr-tip">绑定后，设备测的数会自动记上（需要设备厂商接入，目前支持的型号以社区通知为准）。</p>
         {error ? (

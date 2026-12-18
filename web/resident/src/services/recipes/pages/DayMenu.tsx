@@ -1,11 +1,13 @@
-import { Copy, Flame, Play, RefreshCw, Store } from 'lucide-react';
+import { CalendarPlus, Copy, Flame, Play, RefreshCw, Store } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Button, useToast } from '../../../components';
+import { useNavigate } from 'react-router-dom';
+import { Button, IosCheck, IosSheet, useToast } from '../../../components';
+import { sendToFamilyPlan, sendToSelect } from '../../../lib/link-bus';
 import type { MealKey } from '../api';
 import { type Dish, type Food, foods, type Nutrition } from '../cookbook';
+import type { MenuVersion } from '../meal-api';
 import { type BoughtAmounts, type MenuDay, meals, shoppingList } from '../planner';
-import { IosCheck, IosSheet } from '../RecipeControls';
+import { ArrangeMeal } from './ArrangeMeal';
 
 const mealKeys = Object.keys(meals) as MealKey[];
 function Macros({ data }: { data: Nutrition }) {
@@ -27,10 +29,14 @@ function Macros({ data }: { data: Nutrition }) {
 export function DayMenu({
   day,
   dateLabel,
+  menu,
+  allowPlanning,
   onRefreshDish,
 }: {
   day: MenuDay;
   dateLabel?: string;
+  menu?: MenuVersion;
+  allowPlanning?: boolean;
   onRefreshDish: (meal: MealKey, index: number) => void;
 }) {
   const [dishView, setDishView] = useState<{ mode: 'detail' | 'method'; dish: Dish }>();
@@ -38,10 +44,23 @@ export function DayMenu({
   return (
     <>
       <section className="rc-flat-day" aria-label={dateLabel ?? '当天全部菜品'} data-date={day.date}>
-        {dateLabel && (
-          <h3>
-            <time dateTime={day.date}>{dateLabel}</time>
-          </h3>
+        {allowPlanning ? (
+          <div className="rc-date-action">
+            {dateLabel ? (
+              <h3>
+                <time dateTime={day.date}>{dateLabel}</time>
+              </h3>
+            ) : (
+              <h2>当天菜单</h2>
+            )}
+            <ArrangeMeal day={day} menu={menu} />
+          </div>
+        ) : (
+          dateLabel && (
+            <h3>
+              <time dateTime={day.date}>{dateLabel}</time>
+            </h3>
+          )
         )}
         <div className="rc-flat-dishes">
           {mealKeys.flatMap((key) =>
@@ -154,6 +173,8 @@ export function DayShopping({
   const start = days[0]?.date;
   const end = days[days.length - 1]?.date;
   const range = isWeek ? `${start} – ${end}` : start;
+  const navigate = useNavigate();
+  const pendingNames = pending.map(({ key }) => foods[key][0]);
   const copy = async () => {
     const text = pending.map(({ key, remaining }) => `${foods[key][0]} ${remaining} g`).join('、');
     try {
@@ -162,6 +183,23 @@ export function DayShopping({
     } catch {
       toast('未能复制，请截图保存', 'err');
     }
+  };
+  const goSelect = () => {
+    onClose();
+    sendToSelect(navigate, {
+      items: pendingNames,
+      source: { kind: 'link', label: '智能菜谱', to: '/s/recipes/' },
+    });
+  };
+  const goPlan = () => {
+    const summary = pending.map(({ key, remaining }) => `${foods[key][0]} ${remaining}g`).join('、');
+    onClose();
+    sendToFamilyPlan(navigate, {
+      title: isWeek ? '本周采买与做饭' : '今日采买与做饭',
+      planOn: start,
+      content: summary ? `待备食材（${people}人份）：${summary}` : `${people}人份菜谱已备齐，按计划准备做饭。`,
+      source: { kind: 'link', label: '智能菜谱', to: '/s/recipes/' },
+    });
   };
   return (
     <IosSheet
@@ -172,13 +210,17 @@ export function DayShopping({
       onClose={onClose}
       footer={
         <div className="rc-buy-actions">
-          <Link className="r-btn ghost" to="/s/shops/" onClick={onClose}>
-            <Store size={18} />
-            周边好店
-          </Link>
+          <Button kind="ghost" onClick={goSelect}>
+            <Store size={17} />
+            社区优选
+          </Button>
+          <Button kind="ghost" onClick={goPlan}>
+            <CalendarPlus size={17} />
+            进家庭规划
+          </Button>
           <Button onClick={copy} disabled={!pending.length}>
             <Copy size={17} />
-            复制待备
+            复制
           </Button>
         </div>
       }

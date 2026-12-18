@@ -1,7 +1,8 @@
 import { ChevronRight } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { Emoji, Empty, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { Emoji, Empty, ErrorState, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { BASE, listOrigins } from '../api';
 import { Art, dateText, Hero } from '../parts';
 
@@ -11,8 +12,8 @@ export default function Origins() {
   const places = new Set(list?.items.map((p) => p.origin.place.split(' ')[0]));
 
   return (
-    <div className="r-page sl-page">
-      <NavBar title="产地溯源" />
+    <div className="r-page sl-page bl-page">
+      <BillsHeader title="产地溯源" />
       <div className="r-scroll sl-scroll">
         <Hero
           tone="green"

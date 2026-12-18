@@ -1,6 +1,6 @@
 import { Route, Routes } from 'react-router-dom';
-import './memoir-controls.css';
 import './memoir.css';
+import './memoir-apple.css';
 import Book from './pages/Book';
 import Chapter from './pages/Chapter';
 import Home from './pages/Home';

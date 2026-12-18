@@ -1,11 +1,25 @@
-import { Camera, Check, ChevronRight, HeartPulse, PencilLine } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import {
+  Activity,
+  Camera,
+  Check,
+  ChevronRight,
+  PencilLine,
+  RefreshCw,
+  Smartphone,
+  Sparkles,
+  Stethoscope,
+} from 'lucide-react';
+import { type CSSProperties, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Emoji, ErrorState, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { askButler, sendToHealthAsk } from '../../../lib/link-bus';
+import { BillsGlassMenu, BillsHeader, type BillsMenuItem } from '../../bills/BillsUi';
 import {
   BASE,
   dayText,
   getOverview,
   getPeople,
+  getTrend,
   KIND_NAMES,
   KIND_UNITS,
   KINDS,
@@ -15,31 +29,25 @@ import {
   TONE,
   timeText,
 } from '../api';
-import { NavBar } from '../ChronicNavBar';
 import { usePatient } from '../patient';
+import { Chart } from './Chart';
 import { Who } from './Who';
 
-/** 四项指标的 emoji 和方块底色 */
-const KIND_LOOK: Record<Kind, [string, string]> = {
-  bp: ['🩺', '#ff3b30'],
-  glucose: ['🩸', '#ff9500'],
-  hr: ['💓', '#ff3b30'],
-  weight: ['⚖️', '#34c759'],
-};
-
-/** 指标格子左上角的浅色方块图标 */
-function KindIcon({ k }: { k: Kind }) {
-  const [e, color] = KIND_LOOK[k];
-  return <Emoji e={e} size={16} tile={28} color={color} />;
-}
-
-function Reminders({ alerts, amp }: { alerts: Reading[]; amp: string }) {
+function Reminders({
+  alerts,
+  amp,
+  onAskHealth,
+}: {
+  alerts: Reading[];
+  amp: string;
+  onAskHealth: (a: Reading) => void;
+}) {
   return (
-    <>
+    <section id="cr-alerts" className="cr-a-in" style={{ '--i': 2 } as CSSProperties}>
       {alerts.length > 0 && <h3 className="r-sec-title">最近 7 天的提醒</h3>}
       {alerts.length === 0 ? (
         <div className="r-card cr-ok">
-          <span className="cr-check" aria-hidden>
+          <span className="cr-check" aria-hidden="true">
             <Check size={15} strokeWidth={3} />
           </span>
           最近 7 天的记录没有异常提醒
@@ -61,31 +69,130 @@ function Reminders({ alerts, amp }: { alerts: Reading[]; amp: string }) {
                 <small>{timeText(a.measured_at)}</small>
                 <p>{a.advice}</p>
                 {a.level !== 'urgent' && (
-                  <Link className="r-btn ghost" to={`${BASE}/add?kind=${a.kind}${amp}`}>
-                    同项复测
-                  </Link>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <Link className="r-btn ghost" to={`${BASE}/add?kind=${a.kind}${amp}`}>
+                      同项复测
+                    </Link>
+                    <button type="button" className="r-btn ghost" onClick={() => onAskHealth(a)}>
+                      问 AI 问诊
+                    </button>
+                    <Link className="r-btn ghost" to={`/s/medication/${amp ? `?${amp.slice(1)}` : ''}`}>
+                      核对今日用药
+                    </Link>
+                  </div>
                 )}
               </div>
             </li>
           ))}
         </ul>
       )}
-    </>
+    </section>
   );
 }
 
 export default function Home() {
   const { id, qs, amp } = usePatient();
+  const navigate = useNavigate();
+  const [activeKind, setActiveKind] = useState<Kind>('bp');
+  const [paneDir, setPaneDir] = useState<'none' | 'fwd' | 'back'>('none');
+  const prevIdx = useRef(0);
+
   const [people] = useLoad(getPeople, []);
   const [overview, reload, error] = useLoad(() => getOverview(id), [id]);
-  // 切换家人时，旧读数不能显示在新名字下面，也不能带着新成员的参数跳转。
+  const [trend, reloadTrend, trendError] = useLoad(
+    () => getTrend(id, activeKind, 7).then((t) => ({ forId: id, t })),
+    [id, activeKind],
+  );
+
+  // 切换家人时，旧读数和旧曲线不能显示在新名字下面，也不能带着新成员的参数跳转。
   const data = (id === undefined ? overview?.person.me : overview?.person.id === id) ? overview : undefined;
+  const activeTrend = data && trend && trend.forId === id && trend.t.kind === activeKind ? trend.t : undefined;
   const whose = data && !data.person.me ? `${data.person.name} · ` : '';
 
+  const selectKind = (next: Kind) => {
+    if (next === activeKind) return;
+    const nextIdx = KINDS.indexOf(next);
+    setPaneDir(nextIdx >= prevIdx.current ? 'fwd' : 'back');
+    prevIdx.current = nextIdx;
+    setActiveKind(next);
+  };
+
+  const menuItems: BillsMenuItem[] = [
+    {
+      key: 'ai',
+      label: '带数据问 AI 管家',
+      icon: <Sparkles size={17} strokeWidth={2} />,
+      onClick: () => {
+        const cur = data?.latest[activeKind];
+        askButler(navigate, {
+          prompt: cur
+            ? `我最近一次${KIND_NAMES[activeKind]}是 ${shortValue(cur)} ${KIND_UNITS[activeKind]}（${cur.level_name || cur.level_text}），帮我结合日常饮食和作息给点建议。`
+            : '我想了解一下日常慢病监测（血压/血糖/心率）的注意事项和记录频率。',
+          source: { kind: 'link', label: '慢病管理', to: `${BASE}/${qs}` },
+        });
+      },
+    },
+    {
+      key: 'add',
+      label: '记一笔',
+      icon: <PencilLine size={17} strokeWidth={2} />,
+      onClick: () => navigate(`${BASE}/add?kind=${activeKind}${amp}`),
+    },
+    {
+      key: 'scan',
+      label: '拍血压计',
+      icon: <Camera size={17} strokeWidth={2} />,
+      onClick: () => navigate(`${BASE}/scan${qs}`),
+    },
+    {
+      key: 'trend',
+      label: '全部趋势',
+      icon: <Activity size={17} strokeWidth={2} />,
+      onClick: () => navigate(`${BASE}/trend?kind=${activeKind}${amp}`),
+    },
+    {
+      key: 'followups',
+      label: '随访记录',
+      icon: <Stethoscope size={17} strokeWidth={2} />,
+      onClick: () => navigate(`${BASE}/followups${qs}`),
+    },
+    {
+      key: 'devices',
+      label: data && !data.person.me ? '设备管理' : '我的设备',
+      icon: <Smartphone size={17} strokeWidth={2} />,
+      onClick: () => navigate(`${BASE}/devices${qs}`),
+    },
+    {
+      key: 'reload',
+      label: '刷新数据',
+      icon: <RefreshCw size={17} strokeWidth={2} />,
+      dividerBefore: true,
+      onClick: () => {
+        reload();
+        reloadTrend();
+      },
+    },
+  ];
+
+  const currentReading = data?.latest[activeKind];
+  const hasUrgent = !!data?.alerts.some((a) => a.level === 'urgent');
+  const alertCount = data?.alerts.length ?? 0;
+  const stats = activeTrend?.stats;
+
+  const jumpAlerts = () => {
+    document.getElementById('cr-alerts')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const askHealthForAlert = (a: Reading) =>
+    sendToHealthAsk(navigate, {
+      prompt: `最近测得${a.kind_name} ${a.text}（${a.level_name}），${a.advice || '帮我评估一下需要注意什么'}`,
+      source: { kind: 'link', label: '慢病管理', to: `${BASE}/${qs}` },
+    });
+
   return (
-    <div className="r-page cr-page">
-      <NavBar title="慢病管理" />
-      <div className="r-scroll cr-scroll">
+    <div className="r-page cr-page bl-page">
+      <BillsHeader title="慢病管理" right={<BillsGlassMenu items={menuItems} ariaLabel="更多操作" />} />
+      <div className="r-scroll cr-scroll is-home">
         {people && <Who people={people} current={id} path={BASE} />}
         {error ? (
           <ErrorState message={error} onRetry={reload} />
@@ -93,102 +200,209 @@ export default function Home() {
           <HomeSkeleton />
         ) : (
           <>
-            <section className="cr-today">
-              {/* 接口只有记录次数，没有每日目标。圆形心电图是图标，不暗示达标进度。 */}
-              <span className="cr-emblem" aria-hidden>
-                <HeartPulse strokeWidth={1.65} />
-              </span>
-              <div className="cr-summary">
-                <small>
+            {/* ① 顶部精简状态条（接口无每日目标，只展示今日已记次数） */}
+            <div className="cr-a-status cr-a-in" style={{ '--i': 0 } as CSSProperties}>
+              <div className="cr-a-status-left">
+                <span className="cr-a-date">
                   {whose}今天 · {dayText(data.today)}
-                </small>
-                <h2>{data.measured_today ? `已经记了 ${data.measured_today} 次` : '今天还没记录'}</h2>
-                <p>早起和睡前各量一次血压，记录下来方便医生查看。</p>
+                </span>
+                <span className="cr-a-count">
+                  {data.measured_today ? `已记 ${data.measured_today} 次` : '今天还没记'}
+                </span>
+              </div>
+              <button
+                type="button"
+                className={`cr-a-badge${hasUrgent ? ' is-urgent' : alertCount > 0 ? ' is-warn' : ''}`}
+                onClick={jumpAlerts}
+              >
+                <span className="cr-a-dot" aria-hidden="true" />
+                {alertCount > 0 ? `${alertCount} 条提醒` : '近 7 天平稳'}
+              </button>
+            </div>
+
+            {hasUrgent && <Reminders alerts={data.alerts} amp={amp} onAskHealth={askHealthForAlert} />}
+
+            {/* ② 嵌入式 7 天实时走势仪主卡 */}
+            <section className="cr-a-monitor cr-a-in" style={{ '--i': 1 } as CSSProperties}>
+              <div className="cr-a-strip" role="tablist" aria-label="选择体征指标">
+                <span
+                  className="cr-a-strip-thumb"
+                  aria-hidden="true"
+                  style={{ transform: `translate3d(${Math.max(0, KINDS.indexOf(activeKind)) * 100}%, 0, 0)` }}
+                />
+                {KINDS.map((k) => {
+                  const r = data.latest[k];
+                  const on = k === activeKind;
+                  const askHealthForAlert = (a: Reading) =>
+                    sendToHealthAsk(navigate, {
+                      prompt: `最近测得${a.kind_name} ${a.text}（${a.level_name}），${a.advice || '帮我评估一下需要注意什么'}`,
+                      source: { kind: 'link', label: '慢病管理', to: `${BASE}/${qs}` },
+                    });
+
+                  return (
+                    <button
+                      key={k}
+                      type="button"
+                      role="tab"
+                      aria-selected={on}
+                      className={`cr-a-chip${on ? ' is-on' : ''}`}
+                      onClick={() => selectKind(k)}
+                    >
+                      <span className="cr-a-chip-top">
+                        <span className={`cr-a-chip-dot${r ? ` is-${r.level}` : ''}`} aria-hidden="true" />
+                        {KIND_NAMES[k]}
+                      </span>
+                      <span className={`cr-a-chip-val${r ? '' : ' is-empty'}`}>{r ? shortValue(r) : '--'}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div
+                key={`${data.person.id}-${activeKind}`}
+                className={`cr-a-pane${paneDir === 'fwd' ? ' is-fwd' : paneDir === 'back' ? ' is-back' : ''}`}
+              >
+                <div className="cr-a-readout">
+                  <div className="cr-a-readout-main">
+                    <div className="cr-a-val-row">
+                      <b
+                        className={currentReading ? (currentReading.level === 'urgent' ? 'is-urgent' : '') : 'is-none'}
+                      >
+                        {currentReading ? shortValue(currentReading) : '还没记过'}
+                      </b>
+                      <small>{KIND_UNITS[activeKind]}</small>
+                    </div>
+                    <div className="cr-a-meta">
+                      {currentReading ? (
+                        <>
+                          <Pill tone={TONE[currentReading.level]}>
+                            {currentReading.level_name || currentReading.level_text}
+                          </Pill>
+                          <time dateTime={currentReading.measured_at}>{timeText(currentReading.measured_at)}</time>
+                          {currentReading.context_name && <span>· {currentReading.context_name}</span>}
+                        </>
+                      ) : (
+                        <span>最近 7 天暂无{KIND_NAMES[activeKind]}读数</span>
+                      )}
+                    </div>
+                  </div>
+                  <Link className="cr-a-more" to={`${BASE}/trend?kind=${activeKind}&days=30${amp}`}>
+                    30 天
+                    <ChevronRight size={14} strokeWidth={2.4} aria-hidden="true" />
+                  </Link>
+                </div>
+
+                <div className="cr-a-chart-box">
+                  {trendError ? (
+                    <div className="cr-a-chart-empty">
+                      <span>走势图暂时没加载出来</span>
+                      <button type="button" onClick={reloadTrend}>
+                        重试
+                      </button>
+                    </div>
+                  ) : !activeTrend || !stats ? (
+                    <Skeleton>
+                      <Sk w="100%" r={12} style={{ aspectRatio: '340 / 180' }} />
+                    </Skeleton>
+                  ) : stats.count === 0 || activeTrend.points.length === 0 ? (
+                    <div className="cr-a-chart-empty">
+                      <span>最近 7 天还没记过{KIND_NAMES[activeKind]}</span>
+                      <Link to={`${BASE}/add?kind=${activeKind}${amp}`}>去记一笔</Link>
+                    </div>
+                  ) : (
+                    <>
+                      <Chart
+                        kind={activeKind}
+                        points={activeTrend.points}
+                        start={activeTrend.start}
+                        end={activeTrend.end}
+                      />
+                      <div className="cr-a-chart-foot">
+                        <div className="cr-a-chart-foot-left">
+                          <span>
+                            7 天均值{' '}
+                            <b>
+                              {stats.value?.avg}
+                              {stats.value2 ? `/${stats.value2.avg}` : ''}
+                            </b>
+                          </span>
+                          {stats.abnormal > 0 && (
+                            <span>
+                              异常 <b className="is-bad">{stats.abnormal} 次</b>
+                            </span>
+                          )}
+                        </div>
+                        {activeKind === 'bp' ? (
+                          <span className="cr-legend">
+                            <i className="main" aria-hidden="true" />
+                            高压
+                            <i className="second" aria-hidden="true" />
+                            低压
+                          </span>
+                        ) : (
+                          <span>近 7 天共 {stats.count} 条</span>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
               </div>
             </section>
 
-            {data.alerts.length > 0 && <Reminders alerts={data.alerts} amp={amp} />}
-            <h3 className="r-sec-title">最近测量</h3>
-            <div className="cr-grid">
-              {KINDS.map((k) => {
-                const r = data.latest[k];
-                return (
-                  <Link key={k} className="cr-cell" to={`${BASE}/trend?kind=${k}${amp}`}>
-                    <span className="cr-cell-head">
-                      <KindIcon k={k} />
-                      {KIND_NAMES[k]}
-                      <ChevronRight size={16} className="cr-row-go" aria-hidden />
-                    </span>
-                    {r ? (
-                      <>
-                        <b className={r.level === 'urgent' ? 'urgent' : ''}>
-                          <span>{shortValue(r)}</span>
-                          <small>{KIND_UNITS[k]}</small>
-                        </b>
-                        <span className="cr-cell-foot">
-                          <Pill tone={TONE[r.level]}>{r.level_name || r.level_text}</Pill>
-                          <time dateTime={r.measured_at}>{timeText(r.measured_at)}</time>
-                        </span>
-                      </>
-                    ) : (
-                      <span className="cr-cell-none">还没记过</span>
-                    )}
-                  </Link>
-                );
-              })}
+            {/* ③ 异常提醒 / 平稳条 */}
+            {!hasUrgent && <Reminders alerts={data.alerts} amp={amp} onAskHealth={askHealthForAlert} />}
+
+            {/* ④ 随访 / 设备双砖 */}
+            <div className="cr-a-tiles cr-a-in" style={{ '--i': 3 } as CSSProperties}>
+              <Link className="cr-a-tile" to={`${BASE}/followups${qs}`}>
+                <div className="cr-a-tile-top">
+                  <span className="cr-a-tile-ic is-accent" aria-hidden="true">
+                    <Stethoscope size={18} strokeWidth={2} />
+                  </span>
+                  <ChevronRight size={16} className="cr-row-go" aria-hidden="true" />
+                </div>
+                <div>
+                  <b>随访记录</b>
+                  <small>
+                    {data.next_followup?.next_on ? `下次 ${dayText(data.next_followup.next_on)}` : '查看医生随访记录'}
+                  </small>
+                </div>
+              </Link>
+              <Link className="cr-a-tile" to={`${BASE}/devices${qs}`}>
+                <div className="cr-a-tile-top">
+                  <span className="cr-a-tile-ic" aria-hidden="true">
+                    <Smartphone size={18} strokeWidth={2} />
+                  </span>
+                  <ChevronRight size={16} className="cr-row-go" aria-hidden="true" />
+                </div>
+                <div>
+                  <b>{data.person.me ? '我的设备' : '设备'}</b>
+                  <small>{data.devices ? `已绑 ${data.devices} 台` : '绑定自动同步'}</small>
+                </div>
+              </Link>
             </div>
 
-            {!data.alerts.length && <Reminders alerts={data.alerts} amp={amp} />}
-
-            <h3 className="r-sec-title">家庭医生</h3>
-            <Link className="cr-row" to={`${BASE}/followups${qs}`}>
-              <Emoji e="👨‍⚕️" size={21} tile={40} color="#3370ff" />
-              <div className="cr-row-tx">
-                <b>随访记录</b>
-                <small>
-                  {data.next_followup?.next_on
-                    ? `下次随访 ${dayText(data.next_followup.next_on)} · ${data.next_followup.doctor}医生`
-                    : '看医生每次随访说了什么'}
-                </small>
-              </div>
-              <ChevronRight size={18} className="cr-row-go" />
-            </Link>
-            <Link className="cr-row" to={`${BASE}/trend?kind=bp${amp}`}>
-              <Emoji e="📈" size={21} tile={40} color="#3370ff" />
-              <div className="cr-row-tx">
-                <b>趋势</b>
-                <small>最近 7 天、30 天的变化</small>
-              </div>
-              <ChevronRight size={18} className="cr-row-go" />
-            </Link>
-            <Link className="cr-row" to={`${BASE}/devices${qs}`}>
-              <Emoji e="📱" size={21} tile={40} color="#3370ff" />
-              <div className="cr-row-tx">
-                <b>{data.person.me ? '我的设备' : '设备'}</b>
-                <small>{data.devices ? `绑定了 ${data.devices} 台` : '绑定血压计、血糖仪，测完自动记上'}</small>
-              </div>
-              <ChevronRight size={18} className="cr-row-go" />
-            </Link>
-
-            <p className="cr-note">
-              <Emoji e="🔒" size={17} />
-              只有本人、同住的家人和老人档案里授权的家属能看；有异常会提醒本人和授权家属。
-            </p>
-            <p className="cr-note">
-              <Emoji e="⚠️" size={17} />
-              {data.disclaimer}
-            </p>
+            <div className="cr-a-notes cr-a-in" style={{ '--i': 4 } as CSSProperties}>
+              <p className="cr-note">
+                <Emoji e="🔒" size={15} />
+                只有本人、同住的家人和老人档案里授权的家属能看；有异常会提醒本人和授权家属。
+              </p>
+              <p className="cr-note">
+                <Emoji e="⚠️" size={15} />
+                {data.disclaimer}
+              </p>
+            </div>
           </>
         )}
       </div>
       {data && !error && (
         <div className="cr-actions cr-dock">
-          <Link className="r-btn ghost" to={`${BASE}/add?kind=bp${amp}`}>
-            <PencilLine size={20} />
+          <Link className="r-btn ghost" to={`${BASE}/add?kind=${activeKind}${amp}`}>
+            <PencilLine size={19} />
             记一笔
           </Link>
           <Link className="r-btn primary" to={`${BASE}/scan${qs}`}>
-            <Camera size={20} />
+            <Camera size={19} />
             拍血压计
           </Link>
         </div>
@@ -197,60 +411,56 @@ export default function Home() {
   );
 }
 
-/** 与实页同尺寸的摘要和最近测量占位，不预设测量值和分级。 */
+/** 与新布局同尺寸的占位骨架，不预设测量值和分级。 */
 function HomeSkeleton() {
   return (
     <Skeleton>
-      <section className="cr-today">
-        <Sk className="cr-emblem" r="50%" />
-        <div className="cr-summary">
-          <Sk w={104} h={13} />
-          <Sk w="72%" h={24} />
-          <SkText widths={['100%', '76%']} size={14} gap={7} />
+      <div className="cr-a-status">
+        <div className="cr-a-status-left">
+          <Sk w={118} h={16} r={6} />
+          <Sk w={74} h={24} r={12} />
+        </div>
+        <Sk w={84} h={26} r={13} />
+      </div>
+      <section className="cr-a-monitor" style={{ marginTop: 14 }}>
+        <div className="cr-a-strip">
+          {KINDS.map((k) => (
+            <div key={k} className="cr-a-chip">
+              <Sk w={34} h={12} r={5} />
+              <Sk w={42} h={15} r={6} />
+            </div>
+          ))}
+        </div>
+        <div className="cr-a-readout">
+          <div className="cr-a-readout-main">
+            <Sk w={140} h={34} r={10} />
+            <Sk w={124} h={16} r={6} style={{ marginTop: 6 }} />
+          </div>
+          <Sk w={64} h={30} r={15} />
+        </div>
+        <div className="cr-a-chart-box">
+          <Sk w="100%" r={12} style={{ aspectRatio: '340 / 180' }} />
         </div>
       </section>
-      <h3 className="r-sec-title">最近测量</h3>
-      <div className="cr-grid">
-        {KINDS.map((k) => (
-          <div key={k} className="cr-cell">
-            <span className="cr-cell-head">
-              <KindIcon k={k} />
-              {KIND_NAMES[k]}
-            </span>
-            <Sk w={k === 'bp' ? '72%' : '48%'} h={26} r={8} />
-            <span className="cr-cell-foot">
-              <Sk w={k === 'bp' || k === 'glucose' ? 84 : 44} h={22} />
-              <Sk w="76%" h={13} style={{ margin: '3px 0' }} />
-            </span>
+      <Sk w="100%" h={46} r={18} style={{ marginTop: 14 }} />
+      <div className="cr-a-tiles" style={{ marginTop: 14 }}>
+        <div className="cr-a-tile">
+          <Sk w={34} h={34} r={12} />
+          <div>
+            <Sk w={68} h={16} r={6} />
+            <Sk w={92} h={12} r={5} style={{ marginTop: 6 }} />
           </div>
-        ))}
-      </div>
-      <h3 className="r-sec-title">最近 7 天的提醒</h3>
-      <ul className="cr-alerts">
-        {['78%', '88%'].map((w) => (
-          <li key={w}>
-            <Sk w={19} h={19} r={5} />
-            <div className="cr-sk-alert">
-              <Sk w={w} h={16} />
-              <Sk w={88} h={13} />
-              <SkText widths={['100%', '30%']} size={13} gap={8} />
-            </div>
-          </li>
-        ))}
-      </ul>
-      <h3 className="r-sec-title">家庭医生</h3>
-      {['32%', '18%', '30%'].map((w, i) => (
-        <div key={w} className="cr-row">
-          <Sk w={40} h={40} r={13} />
-          <div className="cr-row-tx">
-            <Sk w={w} h={17} />
-            <Sk w={['62%', '44%', '70%'][i]} h={13} style={{ marginTop: 7 }} />
-          </div>
-          <Sk w={18} h={18} r={4} />
         </div>
-      ))}
-      <div className="cr-note">
-        <SkText widths={['100%', '64%']} size={13} gap={8} style={{ flex: 1 }} />
+        <div className="cr-a-tile">
+          <Sk w={34} h={34} r={12} />
+          <div>
+            <Sk w={68} h={16} r={6} />
+            <Sk w={78} h={12} r={5} style={{ marginTop: 6 }} />
+          </div>
+        </div>
+      </div>
+      <div className="cr-a-notes" style={{ marginTop: 14 }}>
+        <SkText widths={['100%', '68%']} size={12} gap={7} />
       </div>
     </Skeleton>
   );

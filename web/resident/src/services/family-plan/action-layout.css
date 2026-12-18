@@ -1,7 +1,7 @@
 /* Family planning: inset grouped lists and glass navigation as in iOS Reminders. */
 .fa-page,
 .fa-sheet {
-  --fa-blue: #245bdb;
+  --fa-blue: #ea580c;
   --fa-ios-gray: var(--ap-bg);
   --fa-ios-white: var(--ap-bg);
   --fa-ios-label: var(--ap-l1);

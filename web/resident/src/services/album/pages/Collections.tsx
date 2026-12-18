@@ -15,12 +15,13 @@ import {
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, tokenStore } from '../../../api/client';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, IosSelectSheet, IosSwitch, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { uploadPhoto } from '../api';
 import { Sheet } from '../sheet';
 import CampaignCard, { type Campaign } from './CampaignCard';
 import { copyText, OfflinePackSheet } from './OfflinePackSheet';
 import PhotoStories, { StoryAudio } from './PhotoStories';
+import { AlbumHeader } from './PotluckUi';
 
 const BASE = '/s/album/collections';
 const API = '/api/album/collections';
@@ -74,8 +75,8 @@ export function AlbumCollections() {
     }
   };
   return (
-    <div className="r-page">
-      <NavBar title="家庭共享相册" />
+    <div className="r-page pa-page">
+      <AlbumHeader title="家庭共享相册" />
       <div className="r-scroll album-books">
         <section className="r-card album-book-hero">
           <span className="album-book-icon">
@@ -206,8 +207,8 @@ export function AlbumInvitation() {
   };
 
   return (
-    <div className="r-page">
-      <NavBar title="相册上传邀请" />
+    <div className="r-page pa-page">
+      <AlbumHeader title="相册上传邀请" />
       <div className="r-scroll album-books">
         <div className="r-card album-book-hero">
           <span className="album-book-icon">
@@ -347,28 +348,28 @@ export function AddExistingPhoto({ photo, onAdded }: { photo: number; onAdded?: 
     );
   return (
     <div className="album-book-box">
-      <label>
-        加入家庭相册
-        <select
-          aria-label="加入家庭相册"
+      <div className="album-field-stack">
+        <span className="album-field-label">加入家庭相册</span>
+        <IosSelectSheet
+          title="选择目标家庭相册"
+          placeholder="选择目标家庭相册"
+          ariaLabel="加入家庭相册"
           value={selected}
-          onChange={(e) => {
-            setSelected(e.target.value);
+          options={books.map((book) => ({ value: String(book.id), label: book.title }))}
+          onChange={(val) => {
+            setSelected(val);
             setConfirmDup(false);
           }}
-        >
-          <option value="">选择目标家庭相册</option>
-          {books.map((book) => (
-            <option key={book.id} value={book.id}>
-              {book.title}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="album-book-check">
-        <input type="checkbox" checked={allowPublish} onChange={(e) => setAllowPublish(e.target.checked)} />
-        允许相册创建者对外分享此照片
-      </label>
+        />
+      </div>
+      <div className="album-switch-card">
+        <IosSwitch
+          checked={allowPublish}
+          label="允许对外分享此照片"
+          sub="相册创建者生成外链回忆册时可展示"
+          onChange={setAllowPublish}
+        />
+      </div>
       {confirmDup ? (
         <div className="album-story-inline-confirm" role="alert">
           <small>这本相册里已经有内容相同的照片，仍要重复放入吗？</small>
@@ -582,24 +583,24 @@ function MemoryEditor({
         );
       })}
       {!!remaining.length && (
-        <label>
-          补选相册内其他照片
-          <select
+        <div className="album-field-stack">
+          <span className="album-field-label">补选相册内其他照片</span>
+          <IosSelectSheet
+            title="选择一张加入回忆册"
+            placeholder="选择一张加入回忆册"
+            ariaLabel="补选相册内其他照片"
             value=""
-            onChange={(event) => {
-              const photo = remaining.find((p) => p.id === Number(event.target.value));
+            options={remaining.map((p) => ({
+              value: String(p.id),
+              label: p.caption || `${p.uploader}上传 · 照片 ${p.id}`,
+            }))}
+            onChange={(val) => {
+              const photo = remaining.find((p) => p.id === Number(val));
               if (photo)
                 setDraft({ ...draft, items: [...draft.items, { photo_id: photo.id, caption: photo.caption }] });
             }}
-          >
-            <option value="">选择一张加入回忆册</option>
-            {remaining.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.caption || `${p.uploader}上传 · 照片 ${p.id}`}
-              </option>
-            ))}
-          </select>
-        </label>
+          />
+        </div>
       )}
       <div className="album-row">
         <Button kind="ghost" onClick={onCancel}>
@@ -789,8 +790,8 @@ export function AlbumCollectionPage() {
   }, [view]);
 
   return (
-    <div className="r-page">
-      <NavBar title="共享相册" />
+    <div className="r-page pa-page">
+      <AlbumHeader title="共享相册" />
       <div className="r-scroll album-books">
         {error && <ErrorState message={error} onRetry={reload} />}
         {!book && !error && (
@@ -886,10 +887,14 @@ export function AlbumCollectionPage() {
               >
                 <div className="album-book-box album-book-form">
                   <p className="album-sheet-p">一次最多选择 20 张照片。</p>
-                  <label className="album-book-check">
-                    <input type="checkbox" checked={allowPublish} onChange={(e) => setAllowPublish(e.target.checked)} />
-                    允许相册创建者对外分享本次上传的照片
-                  </label>
+                  <div className="album-switch-card">
+                    <IosSwitch
+                      checked={allowPublish}
+                      label="允许对外分享本次照片"
+                      sub="相册创建者生成外链回忆册时可展示"
+                      onChange={setAllowPublish}
+                    />
+                  </div>
                   <input
                     ref={uploadInput}
                     hidden
@@ -1326,20 +1331,17 @@ export function AlbumCollectionPage() {
                     />
                   )}
                   {!draft && book.memory && (
-                    <label className="album-book-check">
-                      <input
-                        type="checkbox"
+                    <div className="album-switch-card">
+                      <IosSwitch
                         checked={includeAudio}
-                        onChange={(event) => {
-                          setIncludeAudio(event.target.checked);
+                        label="分享时同时带上已授权的故事与原声"
+                        sub="仅包含录音者已确认且开启「允许对外分享原声」的故事；默认关闭"
+                        onChange={(next) => {
+                          setIncludeAudio(next);
                           setPreview(null);
                         }}
                       />
-                      <span>
-                        <strong>分享时同时带上已授权的故事与原声</strong>
-                        <small>仅包含录音者已确认且勾选「允许对外分享原声」的故事；默认关闭。</small>
-                      </span>
-                    </label>
+                    </div>
                   )}
                   {!draft && book.memory && (
                     <Button

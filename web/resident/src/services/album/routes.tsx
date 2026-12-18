@@ -1,5 +1,4 @@
 import { Route, Routes, useLocation } from 'react-router-dom';
-import './album-controls.css';
 import './album.css';
 import AlbumHome from './pages/AlbumHome';
 import { AlbumCollectionPage, AlbumCollections, AlbumInvitation } from './pages/Collections';
@@ -16,6 +15,7 @@ import VideoNew from './pages/VideoNew';
 import VideoPage from './pages/VideoPage';
 import Videos from './pages/Videos';
 import VoiceHistory from './pages/VoiceHistory';
+import './pages/potluck.css';
 
 /** AI 相册（A，D-101）：时间线、上传、大图；人物识别同意页、人物、场景（A3-31～A3-35）；
  *  修复与上色、搜索、回忆视频、回收站、打包下载（A4-31～A4-34、A5-31～A5-35，D-120）。 */

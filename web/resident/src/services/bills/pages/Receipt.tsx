@@ -1,7 +1,8 @@
-import { Check, Clock3, Copy, HelpCircle, ReceiptText, Split, XCircle } from 'lucide-react';
+import { Check, Clock3, Copy, HelpCircle, MessageSquareWarning, ReceiptText, Split, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { sendToComplaint, sendToLedger } from '../../../lib/link-bus';
 import { PaySheet } from '../../../pay/PaySheet';
 import { BASE, getPayment, money, when } from '../api';
 import { BillsGlassMenu, BillsHeader, BillsHelpSheet, type BillsMenuItem, FeeAvatar, todayIso } from '../BillsUi';
@@ -111,10 +112,36 @@ export default function Receipt() {
     ...(p?.status === 'paid'
       ? [
           {
+            key: 'ledger',
+            label: '记一笔到生活记账',
+            icon: <ReceiptText size={16} />,
+            onClick: () => {
+              const names = [...new Set(p.items.map((i) => i.fee_type))].join('、') || '生活缴费';
+              sendToLedger(navigate, {
+                amount: (p.amount_fen / 100).toFixed(2),
+                category: 'housing',
+                merchant: `${names}（${p.items.length} 笔）`,
+                note: `${p.house} · 收据 ${p.receipt_no || p.pay_no}`,
+                spentOn: p.paid_at ? p.paid_at.slice(0, 10) : todayIso(),
+                source: { kind: 'link', label: '生活缴费', to: `${BASE}/receipts/${p.id}` },
+              });
+            },
+          },
+          {
             key: 'split',
             label: '去生活记账 AA 分账',
             icon: <Split size={16} />,
             onClick: openSplit,
+          },
+          {
+            key: 'dispute',
+            label: '对收据有异议',
+            icon: <MessageSquareWarning size={16} />,
+            onClick: () =>
+              sendToComplaint(navigate, {
+                body: `对电子收据 ${p.receipt_no || p.pay_no}（${p.house}，金额 ¥${money(p.amount_fen)}）有疑问，请协助核对：`,
+                source: { kind: 'link', label: '生活缴费', to: `${BASE}/receipts/${p.id}` },
+              }),
           },
           {
             key: 'copy',

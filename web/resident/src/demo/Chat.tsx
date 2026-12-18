@@ -24,8 +24,14 @@ import { type ReactNode, type RefObject, type PointerEvent as RPointerEvent, use
 import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
-import { Emoji, PhotoPicker, type PhotoPickerState, usePhotoPicker } from '../components';
-import { createConversation, sendMessage } from '../services/ai/api';
+import { Emoji, PhotoPicker, type PhotoPickerState, SourceBadge, usePhotoPicker } from '../components';
+import {
+  BUTLER_HANDOFF_EVENT,
+  type ButlerHandoff,
+  clearButlerHandoff,
+  peekButlerHandoff,
+  type SourceMeta,
+} from '../lib/link-bus';
 import { getInbox } from '../services/inbox/api';
 import {
   dayWord,
@@ -75,9 +81,6 @@ export default function Chat() {
   const toast = useToast();
   const { home, reload } = useHome();
   const [unread, setUnread] = useState(0);
-  const [thinking, setThinking] = useState(false);
-  const [sending, setSending] = useState(false);
-  const aiConversationId = useRef<number | null>(null);
   /** 报修照片（A3-22）：对话里发的照片马上开始传，确认卡片上还能再拍、删 */
   const repairPhotos = usePhotoPicker(6);
   /** 输入框：点首页的管家形象时让它聚焦，键盘起来直接说 */
@@ -130,7 +133,7 @@ export default function Chat() {
     return () => vv.removeEventListener('resize', onViewport);
   }, []);
 
-  const speak = (reply: Reply, delay = THINK_MS) => {
+  const speak = (reply: Reply) => {
     const id = nextId();
     setMsgs((list) => [...list, { id, role: 'ai', reply, shown: 0, done: false }]);
     window.setTimeout(() => {
@@ -144,32 +147,15 @@ export default function Chat() {
           }),
         );
       }, 16);
-    }, delay);
+    }, THINK_MS);
   };
 
-  const send = async (text: string, photo?: Attached) => {
+  const send = (text: string, photo?: Attached) => {
     const words = text.trim() || (photo ? '卫生间吊顶在滴水，怎么办' : '');
-    if (!words || sending) return;
+    if (!words) return;
     setMsgs((list) => [...list, { id: nextId(), role: 'me', text: words, photo: photo?.url }]);
     if (photo) repairPhotos.add([photo.file]).catch((e) => toast(e instanceof Error ? e.message : String(e)));
-    setSending(true);
-    setThinking(true);
-    try {
-      let conversationId = aiConversationId.current;
-      if (!conversationId) {
-        const conversation = await createConversation();
-        conversationId = conversation.id;
-        aiConversationId.current = conversationId;
-      }
-      const result = await sendMessage(conversationId, words);
-      speak({ ...replyFor(words, !!photo), text: result.assistant.content }, 0);
-    } catch (e) {
-      const message = e instanceof ApiError || e instanceof Error ? e.message : String(e);
-      setMsgs((list) => [...list, { id: nextId(), role: 'error', text: `AI 这次没有回复：${message}。请稍后再试。` }]);
-    } finally {
-      setThinking(false);
-      setSending(false);
-    }
+    speak(replyFor(words, !!photo));
   };
 
   const onCard = (card: OptionCard) => {
@@ -237,9 +223,6 @@ export default function Chat() {
         restart={() => {
           setMsgs([]);
           repairPhotos.clear();
-          aiConversationId.current = null;
-          setThinking(false);
-          setSending(false);
           setMore(false);
         }}
       />
@@ -268,20 +251,11 @@ export default function Chat() {
                 onBad={(answer) => setBad({ question: questionBefore(msgs, m.id), answer })}
               />
             ))}
-            {thinking && (
-              <div className="dm-ai" role="status" aria-label="澍智管家正在思考">
-                <div className="dm-typing">
-                  <i />
-                  <i />
-                  <i />
-                </div>
-              </div>
-            )}
           </div>
         )}
       </div>
 
-      <Composer plus={plus} setPlus={setPlus} onSend={send} sending={sending} inputRef={input} />
+      <Composer plus={plus} setPlus={setPlus} onSend={send} inputRef={input} />
       {share !== null && <ShareSheet text={share} close={() => setShare(null)} />}
       {bad && <FeedbackSheet question={bad.question} answer={bad.answer} onClose={() => setBad(null)} />}
     </div>
@@ -326,14 +300,14 @@ function Welcome({ onStart }: { onStart: () => void }) {
 }
 
 /** 对话里输入框上方的快捷说法：横着滑，点了直接问；运营后台没下发的服务不出（菜单还没读回来、读失败时也先不出） */
-function QuickChips({ onSend, disabled }: { onSend: (text: string) => void; disabled: boolean }) {
+function QuickChips({ onSend }: { onSend: (text: string) => void }) {
   const { menu } = useHome();
   const chips = SUGGESTIONS.filter((q) => menuShows(menu, q.service));
   if (chips.length === 0) return null;
   return (
     <div className="dm-chips">
       {chips.map((q) => (
-        <button key={q.label} className="dm-chip" disabled={disabled} onClick={() => onSend(q.text)}>
+        <button key={q.label} className="dm-chip" onClick={() => onSend(q.text)}>
           <Emoji e={q.emoji} size={17} />
           {q.label}
         </button>
@@ -360,22 +334,6 @@ function RichText({ text }: { text: string }) {
     <>
       {blocks.map((b, i) => {
         const lines = b.split('\n');
-        if (lines.length === 1 && /^#{1,6}\s+/.test(lines[0]))
-          return (
-            // biome-ignore lint/suspicious/noArrayIndexKey: 固定文本拆出来的片段，顺序不变
-            <p key={i}>
-              <b>{inline(lines[0].replace(/^#{1,6}\s+/, ''))}</b>
-            </p>
-          );
-        if (lines.every((l) => /^[-*]\s+/.test(l)))
-          return (
-            // biome-ignore lint/suspicious/noArrayIndexKey: 同上
-            <ul key={i}>
-              {lines.map((l) => (
-                <li key={l}>{inline(l.replace(/^[-*]\s+/, ''))}</li>
-              ))}
-            </ul>
-          );
         if (lines.every((l) => l.startsWith('1. ')))
           return (
             // biome-ignore lint/suspicious/noArrayIndexKey: 同上
@@ -559,8 +517,9 @@ function Message({
             <Ellipsis size={18} />
           </button>
           <span className="dm-src">
-            <i>AI</i>
-            生成
+            <i>物</i>
+            <i>修</i>
+            来源
           </span>
         </div>
       )}
@@ -773,20 +732,33 @@ function Composer({
   plus,
   setPlus,
   onSend,
-  sending,
   inputRef,
 }: {
   plus: boolean;
   setPlus: (v: boolean) => void;
   onSend: (text: string, photo?: Attached) => void;
-  sending: boolean;
   inputRef: RefObject<HTMLInputElement | null>;
 }) {
   const [text, setText] = useState('');
   const [photo, setPhoto] = useState<Attached>();
+  const [handoffSource, setHandoffSource] = useState<SourceMeta | null>(null);
   const camera = useRef<HTMLInputElement>(null);
   const album = useRef<HTMLInputElement>(null);
   const toast = useToast();
+
+  useEffect(() => {
+    const apply = (payload: ButlerHandoff | null) => {
+      if (!payload) return;
+      setText(payload.prompt);
+      setHandoffSource(payload.source);
+      clearButlerHandoff();
+      window.setTimeout(() => inputRef.current?.focus(), 60);
+    };
+    apply(peekButlerHandoff());
+    const onHandoff = (e: Event) => apply((e as CustomEvent<ButlerHandoff>).detail);
+    window.addEventListener(BUTLER_HANDOFF_EVENT, onHandoff);
+    return () => window.removeEventListener(BUTLER_HANDOFF_EVENT, onHandoff);
+  }, [inputRef]);
   const pick = (files: FileList | null) => {
     const f = files?.[0];
     if (f) setPhoto({ file: f, url: URL.createObjectURL(f) });
@@ -797,6 +769,7 @@ function Composer({
     onSend(text, photo);
     setText('');
     setPhoto(undefined);
+    setHandoffSource(null);
   };
 
   const items: { icon: ReactNode; label: string; act: () => void; sub?: string }[] = [
@@ -834,7 +807,23 @@ function Composer({
       <input ref={album} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files)} />
 
       <div className="dm-dock">
-        {!photo && <QuickChips onSend={onSend} disabled={sending} />}
+        {handoffSource && (
+          <div className="src-handoff-bar">
+            <div className="src-handoff-left">
+              <SourceBadge {...handoffSource} />
+              <span>已为你带入上下文，可直接发送或修改</span>
+            </div>
+            <button
+              type="button"
+              className="src-handoff-x"
+              aria-label="关闭来源提示"
+              onClick={() => setHandoffSource(null)}
+            >
+              <X size={13} />
+            </button>
+          </div>
+        )}
+        {!photo && !handoffSource && <QuickChips onSend={onSend} />}
         {photo && (
           <div className="dm-attach">
             <img src={photo.url} alt="" />
@@ -850,15 +839,13 @@ function Composer({
           <input
             ref={inputRef}
             value={text}
-            maxLength={2000}
-            disabled={sending}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && submit()}
             placeholder={photo ? '说说照片里的问题' : '发消息或按住说话…'}
             enterKeyHint="send"
           />
           {text.trim() || photo ? (
-            <button className="dm-voice" aria-label="发送" disabled={sending} onClick={submit}>
+            <button className="dm-voice" aria-label="发送" onClick={submit}>
               <ArrowUp size={20} strokeWidth={2.2} />
             </button>
           ) : (
@@ -887,7 +874,7 @@ function MoreMenu({ open, close, restart }: { open: boolean; close: () => void; 
       <div className={`dm-more${open ? ' on' : ''}`} inert={!open}>
         <button onClick={restart}>
           <RotateCcw size={18} />
-          开始新对话
+          重新开始演示
         </button>
         <a href="/" target="_blank" rel="noreferrer" onClick={close}>
           <ExternalLink size={18} />

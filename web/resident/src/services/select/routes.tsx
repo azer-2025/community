@@ -1,5 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
+import '../bills/bills.css';
 import './select.css';
+import './select-apple.css';
 import Daily from './pages/Daily';
 import Gift from './pages/Gift';
 import GroupDetail from './pages/GroupDetail';

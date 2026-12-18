@@ -1,0 +1,498 @@
+/* 物业公告列表：1:1 对齐生活缴费（services/bills）纯白苹果风 + 8 色比例条 + 3 段滑动胶囊 + 单列分组横条卡 */
+
+.gnl-page {
+  --gnl-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  background: #ffffff !important;
+  color: #111111;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  position: relative;
+  font-variant-numeric: tabular-nums;
+}
+
+.gnl-page .bl-header {
+  z-index: 40;
+}
+
+.gnl-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  background: #ffffff;
+  padding: 6px 16px calc(44px + var(--safe-b, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ---------- 顶部纯白大数字概览 ---------- */
+.gnl-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 12px 8px 4px;
+}
+
+.gnl-hero-eyebrow {
+  font-size: 13px;
+  font-weight: 560;
+  color: #6e6e73;
+}
+
+.gnl-hero-num {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px;
+  line-height: 1.05;
+  margin-top: 2px;
+}
+
+.gnl-hero-num b {
+  font-size: calc(46px * var(--s, 1));
+  font-weight: 760;
+  letter-spacing: -0.04em;
+  color: #111111;
+}
+
+.gnl-hero-num span {
+  font-size: 16px;
+  font-weight: 600;
+  color: #6e6e73;
+}
+
+.gnl-hero-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #8e8e93;
+}
+
+/* ---------- Apple 原生柔灰圆角搜索栏 ---------- */
+.gnl-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: #f2f2f7;
+  border: 1.5px solid transparent;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.gnl-search:focus-within {
+  background: #ffffff;
+  border-color: #111111;
+}
+
+.gnl-search-ic {
+  color: #8e8e93;
+  flex: none;
+}
+
+.gnl-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 14.5px;
+  color: #111111;
+  font-family: inherit;
+}
+
+.gnl-search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.gnl-search-x {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(0, 0, 0, 0.1);
+  color: #3a3a3c;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex: none;
+}
+
+.gnl-search-x:active {
+  transform: scale(0.9);
+}
+
+/* 筛选激活条 */
+.gnl-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 0 2px;
+}
+
+.gnl-fchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 0;
+  background: #111111;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.gnl-fcount {
+  margin-left: auto;
+  font-size: 12px;
+  color: #8e8e93;
+}
+
+/* ---------- 方向性切换与交错进场 ---------- */
+.gnl-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.gnl-body.is-fwd {
+  animation: gnl-fwd 0.3s var(--gnl-spring) both;
+}
+
+.gnl-body.is-back {
+  animation: gnl-back 0.3s var(--gnl-spring) both;
+}
+
+@keyframes gnl-fwd {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes gnl-back {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.gnl-in {
+  animation: gnl-rise 0.34s var(--gnl-spring) both;
+  animation-delay: calc(var(--i, 0) * 26ms);
+}
+
+@keyframes gnl-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ---------- 分组标题 ---------- */
+.gnl-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gnl-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+
+.gnl-group-head h3 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 660;
+  color: #6e6e73;
+}
+
+.gnl-group-head span {
+  font-size: 12px;
+  color: #8e8e93;
+}
+
+/* ---------- 单列分组纯白横条卡 ---------- */
+.gnl-card {
+  background: #ffffff;
+  border-radius: 24px;
+  box-shadow:
+    0 4px 18px rgba(0, 0, 0, 0.032),
+    0 0 0 0.5px rgba(0, 0, 0, 0.075);
+  overflow: hidden;
+  padding: 0 15px;
+  margin: 0;
+  list-style: none;
+}
+
+.gnl-item + .gnl-item {
+  border-top: 0.5px solid rgba(0, 0, 0, 0.065);
+}
+
+.gnl-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 0;
+  min-width: 0;
+}
+
+.gnl-row.is-past {
+  opacity: 0.62;
+}
+
+.gnl-row-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.gnl-link {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: inherit;
+  transition:
+    transform 0.14s var(--gnl-spring),
+    opacity 0.14s ease;
+}
+
+.gnl-link:active {
+  transform: scale(0.985);
+  opacity: 0.8;
+}
+
+.gnl-av {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.gnl-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gnl-title-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.gnl-title-line b {
+  font-size: calc(15px * var(--s, 1));
+  font-weight: 650;
+  color: #111111;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gnl-new-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ea580c;
+  flex: none;
+}
+
+.gnl-sum {
+  font-size: 12.5px;
+  color: #6e6e73;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gnl-time {
+  font-size: 11.5px;
+  color: #8e8e93;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gnl-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.gnl-tag {
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 620;
+  background: #f2f2f7;
+  color: #6e6e73;
+  white-space: nowrap;
+}
+
+.gnl-tag.is-red {
+  background: rgba(225, 29, 72, 0.1);
+  color: #e11d48;
+}
+
+.gnl-tag.is-orange {
+  background: rgba(234, 88, 12, 0.1);
+  color: #ea580c;
+}
+
+.gnl-tag.is-blue {
+  background: rgba(37, 99, 235, 0.1);
+  color: #2563eb;
+}
+
+.gnl-pin {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  color: #c7c7cc;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex: none;
+  transition:
+    transform 0.14s ease,
+    color 0.16s ease,
+    background-color 0.16s ease;
+}
+
+.gnl-pin:active {
+  transform: scale(0.86);
+  background: #f2f2f7;
+}
+
+.gnl-pin.is-on {
+  color: #ea580c;
+  background: rgba(234, 88, 12, 0.09);
+}
+
+/* 活动极细 5 段名额进度条 */
+.gnl-meter {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  padding-left: 54px;
+}
+
+.gnl-meter i {
+  height: 3.5px;
+  border-radius: 999px;
+  background: #f0f0f5;
+}
+
+.gnl-meter i.is-on {
+  background: #2563eb;
+}
+
+.gnl-meter i.is-full {
+  background: #059669;
+}
+
+/* 空状态 */
+.gnl-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 36px 20px;
+  border-radius: 24px;
+  background: #ffffff;
+  box-shadow:
+    0 4px 18px rgba(0, 0, 0, 0.03),
+    0 0 0 0.5px rgba(0, 0, 0, 0.075);
+}
+
+.gnl-empty-ic {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: #f5f5f7;
+  color: #111111;
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+}
+
+.gnl-empty b {
+  font-size: 16px;
+  color: #111111;
+}
+
+.gnl-empty small {
+  font-size: 13px;
+  color: #6e6e73;
+}
+
+.gnl-empty-btn {
+  margin-top: 10px;
+  height: 36px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 0;
+  background: #f2f2f7;
+  color: #111111;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gnl-body.is-fwd,
+  .gnl-body.is-back,
+  .gnl-in {
+    animation: none;
+  }
+  .gnl-link,
+  .gnl-pin {
+    transition: none;
+  }
+}

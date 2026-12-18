@@ -1,0 +1,794 @@
+/* 用药提醒：1:1 对齐生活记账 / 生活缴费（services/bills）纯白苹果风（#FFFFFF 画布 + #111111 主钮 + #F2F2F7 次钮 + #EA580C 点缀） */
+
+.md-page {
+  --md-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --brand: #111111;
+  --brand-tint: rgba(17, 17, 17, 0.08);
+  --md-accent: #ea580c;
+  --md-bad: #e11d48;
+  --md-ok: #059669;
+  --md-warn: #d97706;
+  --md-card-shadow: 0 4px 18px rgba(0, 0, 0, 0.032), 0 0 0 0.5px rgba(0, 0, 0, 0.075);
+  background: #ffffff !important;
+  color: #111111;
+  position: relative;
+  font-variant-numeric: tabular-nums;
+}
+
+.md-page .bl-header {
+  z-index: 40;
+}
+
+.md-page .md-scroll {
+  background: #ffffff;
+  padding: 6px 16px calc(44px + var(--safe-b, 0px));
+  overflow-x: hidden;
+}
+
+.md-page .md-scroll.is-home {
+  padding-bottom: calc(104px + var(--safe-b, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ---------- 方向性切换与交错进场 ---------- */
+.md-a-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.md-a-pane.is-fwd {
+  animation: md-a-fwd 0.3s var(--md-spring) both;
+}
+
+.md-a-pane.is-back {
+  animation: md-a-back 0.3s var(--md-spring) both;
+}
+
+@keyframes md-a-fwd {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes md-a-back {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.md-a-in {
+  animation: md-a-rise 0.34s var(--md-spring) both;
+  animation-delay: calc(var(--i, 0) * 28ms);
+}
+
+@keyframes md-a-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ---------- 家人切换胶囊（自动换行纯点击，绝不误触侧边栏） ---------- */
+.md-a-who {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.md-a-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px 0 5px;
+  border-radius: 999px;
+  border: 0;
+  background: #f2f2f7;
+  color: #111111;
+  font-size: 13.5px;
+  font-weight: 560;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.14s ease;
+}
+
+.md-a-person:active {
+  transform: scale(0.95);
+}
+
+.md-a-person.is-on {
+  background: #111111;
+  color: #ffffff;
+  font-weight: 620;
+}
+
+.md-a-person.is-off {
+  opacity: 0.58;
+}
+
+.md-a-person-av {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+/* 授权提示条（图标固定左侧不拉伸） */
+.md-page .md-for {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: #f5f5f7;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #6e6e73;
+  border: 0;
+}
+
+.md-page .is-home .md-for {
+  margin-bottom: 0;
+}
+
+.md-page .md-for > :first-child {
+  flex: none;
+}
+
+/* ---------- 顶部纯白大数字概览（对齐生活缴费） ---------- */
+.md-a-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 10px 8px 4px;
+}
+
+.md-a-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 560;
+  color: #6e6e73;
+}
+
+.md-a-eyebrow-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f2f2f7;
+  color: #111111;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.md-a-num {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px;
+  line-height: 1.05;
+  margin-top: 2px;
+}
+
+.md-a-num b {
+  font-size: calc(46px * var(--s, 1));
+  font-weight: 760;
+  letter-spacing: -0.04em;
+  color: #111111;
+}
+
+.md-a-num span {
+  font-size: 16px;
+  font-weight: 600;
+  color: #6e6e73;
+}
+
+.md-a-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #8e8e93;
+}
+
+/* ---------- 单列整行提醒条 ---------- */
+.md-a-alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.md-a-alert {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: var(--md-card-shadow);
+  text-decoration: none;
+  color: inherit;
+  min-width: 0;
+  transition: transform 0.14s ease;
+}
+
+a.md-a-alert:active {
+  transform: scale(0.985);
+}
+
+.md-a-alert.is-miss {
+  background: #fffafb;
+  box-shadow:
+    0 2px 10px rgba(225, 29, 72, 0.04),
+    0 0 0 0.5px rgba(225, 29, 72, 0.18);
+}
+
+.md-a-alert-ic {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.md-a-alert-ic.is-red {
+  background: rgba(225, 29, 72, 0.1);
+  color: #e11d48;
+}
+
+.md-a-alert-ic.is-amber {
+  background: rgba(217, 119, 6, 0.12);
+  color: #d97706;
+}
+
+.md-a-alert-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.md-a-alert-tx b {
+  font-size: 14.5px;
+  font-weight: 640;
+  color: #111111;
+}
+
+.md-a-alert-tx p {
+  margin: 0;
+  font-size: 12.5px;
+  color: #6e6e73;
+  line-height: 1.4;
+}
+
+/* ---------- 单列分组纯白横条卡 ---------- */
+.md-a-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.md-a-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+
+.md-a-group-head h3 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 660;
+  color: #6e6e73;
+}
+
+.md-a-group-head span {
+  font-size: 12px;
+  color: #8e8e93;
+}
+
+.md-a-card {
+  background: #ffffff;
+  border-radius: 24px;
+  box-shadow: var(--md-card-shadow);
+  padding: 0 15px;
+  margin: 0;
+  list-style: none;
+  overflow: hidden;
+}
+
+.md-a-item + .md-a-item {
+  border-top: 0.5px solid rgba(0, 0, 0, 0.065);
+}
+
+.md-a-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+}
+
+a.md-a-row {
+  transition:
+    transform 0.14s var(--md-spring),
+    opacity 0.14s ease;
+}
+
+a.md-a-row:active {
+  transform: scale(0.985);
+  opacity: 0.8;
+}
+
+.md-a-av {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.md-a-av.is-taken {
+  background: rgba(5, 150, 105, 0.12);
+  color: #059669;
+}
+
+.md-a-av.is-missed {
+  background: rgba(225, 29, 72, 0.1);
+  color: #e11d48;
+}
+
+.md-a-av.is-next {
+  background: rgba(234, 88, 12, 0.11);
+  color: #ea580c;
+}
+
+.md-a-av.is-pending {
+  background: #f2f2f7;
+  color: #6e6e73;
+}
+
+.md-a-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.md-a-title-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.md-a-title-line b {
+  font-size: calc(15px * var(--s, 1));
+  font-weight: 650;
+  color: #111111;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.md-a-row.is-taken .md-a-title-line b {
+  color: #8e8e93;
+  text-decoration: line-through;
+  text-decoration-thickness: 1.4px;
+}
+
+.md-a-tag {
+  font-size: 10.5px;
+  font-weight: 640;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #f2f2f7;
+  color: #6e6e73;
+  white-space: nowrap;
+  flex: none;
+}
+
+.md-a-tag.is-next {
+  background: rgba(234, 88, 12, 0.11);
+  color: #ea580c;
+}
+
+.md-a-tag.is-missed {
+  background: rgba(225, 29, 72, 0.1);
+  color: #e11d48;
+}
+
+.md-a-desc {
+  font-size: 12.5px;
+  color: #6e6e73;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.md-a-note {
+  font-size: 11.5px;
+  color: #8e8e93;
+}
+
+.md-a-right {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.md-a-time {
+  font-size: 14px;
+  font-weight: 640;
+  color: #8e8e93;
+  white-space: nowrap;
+}
+
+.md-a-row.is-next .md-a-time {
+  color: #ea580c;
+}
+
+.md-a-done-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(5, 150, 105, 0.1);
+  color: #059669;
+  font-size: 12px;
+  font-weight: 640;
+  white-space: nowrap;
+}
+
+.md-a-take {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 0;
+  background: #111111;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 640;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 0.14s var(--md-spring),
+    opacity 0.14s ease;
+}
+
+.md-a-take.is-late {
+  background: rgba(225, 29, 72, 0.11);
+  color: #e11d48;
+}
+
+.md-a-take:active {
+  transform: scale(0.94);
+}
+
+.md-a-take:disabled {
+  opacity: 0.5;
+}
+
+.md-a-chev {
+  color: #c7c7cc;
+  flex: none;
+}
+
+/* 空状态 */
+.md-a-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 36px 20px;
+  border-radius: 24px;
+  background: #ffffff;
+  box-shadow: var(--md-card-shadow);
+}
+
+.md-a-empty b {
+  font-size: 16px;
+  color: #111111;
+  margin-top: 4px;
+}
+
+.md-a-empty p {
+  margin: 0;
+  font-size: 13px;
+  color: #6e6e73;
+}
+
+/* ---------- 底部悬浮双胶囊加药栏 ---------- */
+.md-a-dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 10px;
+  padding: 12px 16px calc(14px + var(--safe-b, 0px));
+  background: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border-top: 0.5px solid rgba(0, 0, 0, 0.075);
+}
+
+.md-a-dock-ghost,
+.md-a-dock-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 46px;
+  border-radius: 999px;
+  border: 0;
+  font-size: 15px;
+  font-weight: 640;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.14s var(--md-spring);
+}
+
+.md-a-dock-ghost {
+  background: #f2f2f7;
+  color: #111111;
+}
+
+.md-a-dock-primary {
+  background: #111111;
+  color: #ffffff;
+}
+
+.md-a-dock-ghost:active,
+.md-a-dock-primary:active {
+  transform: scale(0.96);
+}
+
+/* ---------- 全 5 个子页统一纯白苹果风覆盖 ---------- */
+.md-page .md-card,
+.md-page .r-card {
+  background: #ffffff;
+  border: 0;
+  border-radius: 22px;
+  box-shadow: var(--md-card-shadow);
+}
+
+.md-page .md-dh,
+.md-page .md-voice-hero {
+  background: #ffffff;
+  color: #111111;
+  border-radius: 24px;
+  box-shadow: var(--md-card-shadow);
+}
+
+.md-page .md-voice-hero small,
+.md-page .md-voice-hero p {
+  color: #6e6e73;
+}
+
+.md-page .md-voice-hero h2 {
+  color: #111111;
+}
+
+.md-page .md-tags span {
+  background: #f2f2f7;
+  color: #111111;
+  border: 0;
+}
+
+.md-page .r-btn.primary,
+.md-page .r-btn:not(.ghost):not(.danger) {
+  background: #111111;
+  color: #ffffff;
+  border-radius: 999px;
+  border: 0;
+  font-weight: 620;
+}
+
+.md-page .r-btn.ghost {
+  background: #f2f2f7;
+  color: #111111;
+  border-radius: 999px;
+  border: 0;
+  font-weight: 620;
+}
+
+.md-page .r-btn.danger {
+  background: #e11d48;
+  color: #ffffff;
+  border-radius: 999px;
+  border: 0;
+}
+
+.md-page .md-chips button.on,
+.md-page .md-chip-s.on {
+  background: #111111;
+  color: #ffffff;
+  border-color: #111111;
+}
+
+.md-page .md-actions {
+  background: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border-top: 0.5px solid rgba(0, 0, 0, 0.075);
+}
+
+/* 修复详情页「又买了 / 好了 / 记上」紧凑 36px 胶囊行 */
+.md-page .md-restock-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.md-page .md-restock-row > span {
+  white-space: nowrap;
+  flex: none;
+  color: #6e6e73;
+  font-size: 13.5px;
+}
+
+.md-page .md-restock-row > small {
+  white-space: nowrap;
+  flex: none;
+  color: #6e6e73;
+}
+
+.md-page .md-restock-row .r-btn,
+.md-page .md-restock-row > button {
+  margin-left: auto;
+  width: auto !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 16px !important;
+  font-size: 13.5px !important;
+  font-weight: 620;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex: none;
+}
+
+.md-page .md-restock-in {
+  width: 64px;
+  height: 36px;
+  border-radius: 12px;
+  border: 0;
+  background: #f2f2f7;
+  text-align: center;
+  font-size: 14.5px;
+  font-weight: 600;
+  flex: none;
+}
+
+.md-page .md-step {
+  height: 36px;
+  border-radius: 999px;
+  background: #f2f2f7;
+  padding: 3px;
+}
+
+.md-page .md-step button {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+
+.md-page .md-restock-btn {
+  border-radius: 999px;
+  background: #f2f2f7;
+  color: #111111;
+  border: 0;
+}
+
+.md-page .md-stop-btn {
+  border-radius: 999px;
+}
+
+.md-page .md-fr input:focus {
+  box-shadow: 0 0 0 1.5px #111111;
+  outline: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-a-pane.is-fwd,
+  .md-a-pane.is-back,
+  .md-a-in {
+    animation: none;
+  }
+  .md-a-person,
+  .md-a-take,
+  .md-a-dock-ghost,
+  .md-a-dock-primary,
+  a.md-a-row {
+    transition: none;
+  }
+}
+
+/* ---------- Apple 液态玻璃去黑覆盖层（同步慢病管理试点） ---------- */
+.md-page {
+  --brand: #1d4ed8;
+  background: #f4f5f7 !important;
+}
+
+.md-page .bl-header {
+  background: rgba(244, 245, 247, 0.84);
+}
+
+.md-page .md-scroll {
+  background: #f4f5f7;
+}
+
+.md-page .r-btn:not(.danger, .ghost, :disabled, [aria-busy]) {
+  background: linear-gradient(180deg, rgba(219, 234, 254, 0.94) 0%, rgba(191, 219, 254, 0.86) 100%) !important;
+  color: #1d4ed8 !important;
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  box-shadow:
+    0 6px 16px -6px rgba(29, 78, 216, 0.28),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.94) !important;
+}
+
+.md-page .r-btn.ghost {
+  background: rgba(255, 255, 255, 0.78) !important;
+  color: #111111 !important;
+  border: 1px solid rgba(255, 255, 255, 0.88) !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.045) !important;
+}
+
+.md-page .md-a-person.is-on,
+.md-page .md-chip.on,
+.md-page .md-chips button.on {
+  background: rgba(29, 78, 216, 0.12) !important;
+  color: #1d4ed8 !important;
+}
+
+.md-page input:focus,
+.md-page textarea:focus,
+.md-page select:focus {
+  box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.32) !important;
+}

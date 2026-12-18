@@ -1,10 +1,11 @@
 import { Copy, Link2Off, LoaderCircle, Send, Share2, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { deleteVideo, getVideo, shareVideo, unshareVideo, type Video } from '../api';
 import { monthDay, Sheet, usePoll } from '../sheet';
 import { MonthGrid, SkMonth } from '../timeline';
+import { AlbumHeader } from './PotluckUi';
 
 const inWechat = () => /MicroMessenger/i.test(navigator.userAgent);
 
@@ -121,8 +122,8 @@ export default function VideoPage() {
     }
   };
   return (
-    <div className="r-page">
-      <NavBar title={video?.title ?? '回忆视频'} />
+    <div className="r-page pa-page">
+      <AlbumHeader title={video?.title ?? '回忆视频'} />
       <div className="r-scroll">
         {error && <ErrorState message={error} onRetry={reload} />}
         {!error && !video && <VideoSkeleton />}

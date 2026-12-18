@@ -3,15 +3,15 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, api } from '../../../api/client';
 import { canRecord, useRecorder } from '../../companion/voice';
-import { type SearchResult, type Summary, searchPhotosByVoice } from '../api';
+import { Picker } from './Picker';
+import { searchPhotos, type SearchResult, type Summary } from '../api';
 import {
   readVoiceSessions,
   saveVoiceSession,
+  type VoiceMessage,
   useVoiceResidentId,
   VOICE_SESSION_DELETED,
-  type VoiceMessage,
 } from '../voiceHistory';
-import { Picker } from './Picker';
 
 const formats: Record<string, string> = {
   wav: 'audio/wav',
@@ -70,14 +70,14 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
     const away = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) setMenu(false);
     };
-    const closeOnEscape = (event: KeyboardEvent) => {
+    const escape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setMenu(false);
     };
     document.addEventListener('pointerdown', away);
-    document.addEventListener('keydown', closeOnEscape);
+    document.addEventListener('keydown', escape);
     return () => {
       document.removeEventListener('pointerdown', away);
-      document.removeEventListener('keydown', closeOnEscape);
+      document.removeEventListener('keydown', escape);
     };
   }, [menu]);
   const [mic] = useState(() => window.isSecureContext && canRecord());
@@ -115,13 +115,12 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
       asr.current?.abort();
     };
   }, []);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Each state changes the rendered height of the conversation.
   useEffect(() => {
     if (thread.current) thread.current.scrollTop = thread.current.scrollHeight;
   }, [messages, result, draft, expanded, clip, tip]);
 
   const transcribe = async () => {
-    if (!clip || !resident || !voiceReady || busy) return;
+    if (!clip || !resident || busy) return;
     const type = mime(clip);
     const ext = Object.keys(formats).find((key) => formats[key] === type) ?? 'wav';
     const data = new FormData();
@@ -171,7 +170,7 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
     }
     setStatus('正在找照片…');
     try {
-      const found = await searchPhotosByVoice(query, within);
+      const found = await searchPhotos(query, within);
       if (!alive.current) return;
       setResult(found);
       setRefine(false);
@@ -182,11 +181,7 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
             ? '这批照片里没有符合的，可以换个条件，或重新搜全相册。'
             : '没有找到照片，可以换个时间、人物或场景再试。';
         const next = (
-          [
-            ...messages,
-            { role: 'user', text: query, ...(within ? { within } : {}) },
-            { role: 'assistant', text: reply },
-          ] satisfies VoiceMessage[]
+          [...messages, { role: 'user', text: query, ...(within ? { within } : {}) }, { role: 'assistant', text: reply }] satisfies VoiceMessage[]
         ).slice(-40);
         setMessages(next);
         setDraft('');
@@ -330,12 +325,21 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
               type="text"
               placeholder="告诉我想找的照片"
               aria-label="给相册助手发消息"
-              readOnly
-              inputMode="none"
+              maxLength={500}
+              enterKeyHint="send"
+              autoComplete="off"
               value={draft}
               disabled={busy || !resident}
               onFocus={() => {
                 setMenu(false);
+                setExpanded(true);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && event.nativeEvent.isComposing) event.preventDefault();
+              }}
+              onChange={(event) => {
+                setDraft(event.target.value);
+                setTip('');
                 setExpanded(true);
               }}
             />
@@ -377,7 +381,6 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
         )}
       </form>
       {!resident && <small>需要验证居民身份，才能开始语音会话。</small>}
-      {!!resident && !voiceReady && <small role="status">语音识别暂未配置，不会上传录音。</small>}
       {!!resident && voiceReady && !mic && menu && <small>当前设备可选择本地录音。</small>}
     </section>
   );

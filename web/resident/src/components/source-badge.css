@@ -1,0 +1,91 @@
+/* 统一数据来源徽章：Apple 液态玻璃 + 生活记账低饱和粉彩（零纯黑） */
+
+.src-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 640;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  max-width: 100%;
+  border: 0.5px solid rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  transition: transform 0.14s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+a.src-badge:active {
+  transform: scale(0.95);
+}
+
+.src-badge-tx {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.src-badge.is-ai {
+  background: #e7e0f6;
+  color: #5b3a9e;
+}
+
+.src-badge.is-link {
+  background: #dcebfa;
+  color: #1d4ed8;
+}
+
+.src-badge.is-api {
+  background: #d6f3e7;
+  color: #0f6b46;
+}
+
+.src-badge.is-local {
+  background: #e5e7eb;
+  color: #374151;
+}
+
+.src-handoff-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  margin-bottom: 6px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(244, 246, 250, 0.72) 100%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  backdrop-filter: blur(14px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.src-handoff-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 12px;
+  color: #4b5563;
+}
+
+.src-handoff-left > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.src-handoff-x {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(120, 120, 128, 0.12);
+  color: #3a3a3c;
+  display: grid;
+  place-items: center;
+  flex: none;
+  cursor: pointer;
+}

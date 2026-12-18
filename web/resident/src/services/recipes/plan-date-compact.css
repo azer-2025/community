@@ -1,0 +1,52 @@
+.rc-plan-controls .rc-period {
+  margin: 0;
+  height: 44px;
+  border-radius: 22px;
+  background: var(--rc-fill);
+}
+.rc-plan-controls .rc-period :is(.ap-seg-btn, .ap-seg-pill) {
+  height: 38px;
+  border-radius: 19px;
+}
+.rc-plan-controls .rc-period .ap-seg-btn { color: #60616d; }
+.rc-plan-controls .rc-period .ap-seg-btn.on { color: #17181d; font-weight: 650; }
+.rc-date-stepper {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  margin-top: 8px;
+  padding: 3px;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 2px 10px #17245109, inset 0 0 0 1px #ededf3;
+}
+.rc-date-stepper button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 15px;
+  color: var(--rc-blue);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.rc-date-stepper .rc-calendar-launch {
+  gap: 7px;
+  font-size: calc(15px * var(--s, 1));
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+}
+.rc-calendar-launch time { color: var(--label); }
+.rc-calendar-launch span { font-size: .87em; font-weight: 500; }
+.rc-calendar-launch svg:last-child { color: var(--label2); }
+.rc-date-stepper button:active { background: #edf4ff; }
+.rc-date-stepper button:disabled { opacity: .35; }
+.rc-page .rc-plan-controls button:focus-visible,
+.ap-sheet.rc-date-sheet button:focus-visible { outline-color: var(--rc-blue); }
+@media (max-width: 360px) {
+  .rc-date-stepper .rc-calendar-launch { gap: 4px; font-size: calc(14px * var(--s, 1)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rc-date-stepper button { transition: transform 145ms ease, background-color 145ms ease; }
+  .rc-date-stepper button:active { transform: scale(.96); }
+}

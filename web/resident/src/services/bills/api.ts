@@ -1,4 +1,4 @@
-import { api, apiResponse } from '../../api/client';
+import { api } from '../../api/client';
 import type { Payment } from '../../pay/api';
 
 /** 物业缴费 · 居民端（backend/app/routers/bills.py 的 /api/bills/mine，D-137）。金额一律是分。 */
@@ -60,7 +60,11 @@ export const startPay = (bill_ids: number[]) =>
 export const getPayments = (query = '') => api<BillPayment[]>(`/api/bills/mine/payments${query}`);
 
 export async function downloadPayments(query: string): Promise<void> {
-  const response = await apiResponse(`/api/bills/mine/payments/export${query}`, { cache: 'no-store' });
+  const response = await fetch(`/api/bills/mine/payments/export${query}`, {
+    credentials: 'same-origin',
+    cache: 'no-store',
+  });
+  if (!response.ok) throw new Error('报表下载失败，请重试');
   const url = URL.createObjectURL(await response.blob());
   const link = document.createElement('a');
   link.href = url;

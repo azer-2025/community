@@ -1,6 +1,6 @@
-import { Download, Trash2 } from 'lucide-react';
+import { Download, Images, Landmark, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button, ErrorState, NavBar, Sk, Skeleton, useToast } from '../../../components';
 import { BASE, busy, deleteWork, getWork, type Work as WorkT } from '../api';
 
@@ -97,6 +97,14 @@ export default function Work() {
                   看原图 / 保存
                 </a>
               )}
+              <Link className="r-btn ghost" to="/s/policy/hall">
+                <Landmark size={18} />
+                回政务大厅办事
+              </Link>
+              <Link className="r-btn ghost" to="/s/album/">
+                <Images size={18} />
+                去 AI 相册
+              </Link>
             </div>
             {w.sheet && (
               <>

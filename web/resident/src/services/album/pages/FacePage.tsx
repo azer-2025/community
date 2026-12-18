@@ -1,8 +1,9 @@
 import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { type FaceStatus, forgetMe, formatTime, getFace, turnOffFace, turnOnFace } from '../api';
+import { AlbumHeader } from './PotluckUi';
 
 /** 人物识别设置（已开启时的版面）：「已开启」卡、同意过的几条（带编号圆点）、我的人脸数据、关闭人物识别 */
 function FaceSkeleton() {
@@ -62,8 +63,8 @@ function FaceSkeleton() {
 export default function FacePage() {
   const [face, reload, error] = useLoad(getFace, []);
   return (
-    <div className="r-page">
-      <NavBar title="人物识别" />
+    <div className="r-page pa-page">
+      <AlbumHeader title="人物识别" />
       <div className="r-scroll">
         {error ? (
           <ErrorState message={error} onRetry={reload} />

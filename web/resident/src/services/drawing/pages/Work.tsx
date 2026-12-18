@@ -1,4 +1,4 @@
-import { CircleAlert, Download, Printer, RotateCcw, Share2, WifiOff } from 'lucide-react';
+import { BookHeart, CircleAlert, Download, Images, Printer, RotateCcw, Share2, WifiOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ErrorState, NavBar, Sk, Skeleton, SkText, useToast } from '../../../components';
@@ -177,6 +177,18 @@ function Done({ work, onChange }: { work: Work; onChange: (w: Work) => void }) {
             <RotateCcw size={22} />
           </span>
           再做一次
+        </Link>
+        <Link className="dr-act" to="/s/album/">
+          <span>
+            <Images size={22} />
+          </span>
+          去相册
+        </Link>
+        <Link className="dr-act" to="/s/memoir/">
+          <span>
+            <BookHeart size={22} />
+          </span>
+          回忆录
         </Link>
       </div>
       <p className="dr-tip center">

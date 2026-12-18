@@ -1,0 +1,626 @@
+/* 政务大厅：不对称 Bento 导览 + 左金额/右详情 Apple Wallet 福利凭证卡（纯白苹果风，对齐生活缴费材质与动效） */
+
+.po-page {
+  --po-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --po-ink: #111111;
+  --po-muted: #6e6e73;
+  --po-faint: #8e8e93;
+  --po-soft: #f5f5f7;
+  --po-line: rgba(0, 0, 0, 0.075);
+  --po-accent: #ea580c;
+  --brand: #111111;
+  --brand-t: rgba(17, 17, 17, 0.08);
+  --po-card-shadow: 0 4px 18px rgba(0, 0, 0, 0.032), 0 0 0 0.5px rgba(0, 0, 0, 0.075);
+  background: #ffffff !important;
+  color: #111111;
+  font-variant-numeric: tabular-nums;
+}
+
+.po-page .bl-header {
+  z-index: 40;
+}
+
+.po-page .po-scroll {
+  background: #ffffff;
+  padding: 8px 16px calc(44px + var(--safe-b, 0px));
+  overflow-x: hidden;
+}
+
+.po-page .po-scroll.is-home {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.po-page .po-has-bar {
+  padding-bottom: calc(108px + var(--safe-b, 0px));
+}
+
+/* ---------- ① 不对称 Bento 导览仪表板 ---------- */
+.po-bento {
+  display: grid;
+  grid-template-columns: 1.32fr 1fr;
+  gap: 10px;
+}
+
+.po-bento-main {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 152px;
+  padding: 16px;
+  border-radius: 24px;
+  background: #ffffff;
+  box-shadow:
+    0 8px 26px rgba(0, 0, 0, 0.042),
+    0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  text-decoration: none;
+  color: inherit;
+  min-width: 0;
+  transition: transform 0.14s var(--po-spring);
+}
+
+.po-bento-main:active {
+  transform: scale(0.98);
+}
+
+.po-bento-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #f2f2f7;
+  color: #3a3a3c;
+  font-size: 11.5px;
+  font-weight: 620;
+}
+
+.po-bento-kicker.is-ok {
+  background: rgba(5, 150, 105, 0.1);
+  color: #059669;
+}
+
+.po-bento-num {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  line-height: 1.05;
+}
+
+.po-bento-num b {
+  font-size: calc(36px * var(--s, 1));
+  font-weight: 760;
+  letter-spacing: -0.035em;
+  color: #111111;
+}
+
+.po-bento-num span {
+  font-size: 13px;
+  font-weight: 600;
+  color: #6e6e73;
+}
+
+.po-bento-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 720;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: #111111;
+}
+
+.po-bento-sub {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #6e6e73;
+}
+
+.po-bento-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #111111;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 620;
+  margin-top: 2px;
+}
+
+.po-bento-bar {
+  display: flex;
+  height: 4px;
+  border-radius: 999px;
+  background: #f0f0f5;
+  overflow: hidden;
+  gap: 2px;
+}
+
+.po-bento-bar i.is-fit {
+  background: #059669;
+  border-radius: 999px;
+}
+
+.po-bento-bar i.is-maybe {
+  background: #ea580c;
+  border-radius: 999px;
+}
+
+.po-bento-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.po-bento-tile {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 13px;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: var(--po-card-shadow);
+  text-decoration: none;
+  color: inherit;
+  min-width: 0;
+  transition: transform 0.14s var(--po-spring);
+}
+
+.po-bento-tile:active {
+  transform: scale(0.96);
+}
+
+.po-bento-ic {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.po-bento-ic.is-blue {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.po-bento-ic.is-orange {
+  background: #ffedd5;
+  color: #ea580c;
+}
+
+.po-bento-tile-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.po-bento-tile-tx b {
+  font-size: 13.5px;
+  font-weight: 660;
+  color: #111111;
+  white-space: nowrap;
+}
+
+.po-bento-tile-tx small {
+  font-size: 11px;
+  color: #8e8e93;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 补齐信息轻提示条 */
+.po-missing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 16px;
+  background: #f8f8fa;
+  text-decoration: none;
+  color: #3a3a3c;
+  font-size: 13px;
+  transition: transform 0.14s ease;
+}
+
+.po-missing:active {
+  transform: scale(0.985);
+}
+
+.po-missing span {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #111111;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 620;
+  white-space: nowrap;
+}
+
+/* ---------- ② 左对齐大号编辑感文字切换 ---------- */
+.po-etabs {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  padding: 2px 2px 0;
+}
+
+.po-etab {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: #a1a1aa;
+  cursor: pointer;
+  letter-spacing: -0.02em;
+  transition:
+    font-size 0.22s var(--po-spring),
+    color 0.18s ease;
+}
+
+.po-etab.is-on {
+  font-size: 22px;
+  font-weight: 760;
+  color: #111111;
+}
+
+.po-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.po-pane.is-fwd {
+  animation: po-fwd 0.28s var(--po-spring) both;
+}
+
+.po-pane.is-back {
+  animation: po-back 0.28s var(--po-spring) both;
+}
+
+@keyframes po-fwd {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes po-back {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* ---------- 搜索栏（全部政策） ---------- */
+.po-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: #f2f2f7;
+  border: 1.5px solid transparent;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.po-search:focus-within {
+  background: #ffffff;
+  border-color: #111111;
+}
+
+.po-search svg {
+  color: #8e8e93;
+  flex: none;
+}
+
+.po-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 14.5px;
+  color: #111111;
+  font-family: inherit;
+}
+
+.po-search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.po-search-x {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(0, 0, 0, 0.1);
+  color: #3a3a3c;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+/* ---------- ③ Apple Wallet 福利凭证卡（左金额 / 右详情） ---------- */
+.po-page .po-list {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 0;
+}
+
+.po-voucher {
+  display: flex;
+  align-items: stretch;
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: var(--po-card-shadow);
+  text-decoration: none;
+  color: inherit;
+  overflow: hidden;
+  min-width: 0;
+  transition: transform 0.14s var(--po-spring);
+}
+
+.po-voucher:active {
+  transform: scale(0.98);
+}
+
+.po-stub {
+  width: 94px;
+  flex: none;
+  padding: 14px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 3px;
+  background: #f8f8fa;
+  border-right: 1px dashed rgba(0, 0, 0, 0.09);
+}
+
+.po-stub.is-fit {
+  background: #f0fdf6;
+}
+
+.po-stub.is-maybe {
+  background: #fff7f2;
+}
+
+.po-stub-val {
+  font-size: 16px;
+  font-weight: 760;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: #111111;
+  overflow-wrap: anywhere;
+}
+
+.po-stub.is-fit .po-stub-val {
+  color: #059669;
+}
+
+.po-stub.is-maybe .po-stub-val {
+  color: #ea580c;
+}
+
+.po-stub-sub {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #8e8e93;
+}
+
+.po-vbody {
+  flex: 1;
+  min-width: 0;
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  justify-content: center;
+}
+
+.po-vtop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.po-vtop b {
+  font-size: calc(15px * var(--s, 1));
+  font-weight: 660;
+  line-height: 1.32;
+  color: #111111;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.po-vwhy {
+  font-size: 12.5px;
+  line-height: 1.42;
+  color: #6e6e73;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.po-vwhy.ok {
+  color: #047857;
+}
+
+.po-vfoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  color: #8e8e93;
+  margin-top: 2px;
+}
+
+.po-vfoot span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- 分组标题 & 胶囊 ---------- */
+.po-page .po-sec {
+  margin: 4px 2px -4px;
+  padding: 0;
+}
+
+.po-page .po-sec h3 {
+  font-size: 14.5px;
+  font-weight: 680;
+  color: #111111;
+}
+
+.po-page .po-sec em {
+  color: #ea580c;
+  font-style: normal;
+  margin-left: 3px;
+}
+
+.po-page .po-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 0;
+  margin: 0;
+}
+
+.po-page .po-chips button {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 0;
+  background: #f2f2f7;
+  color: #111111;
+  font-size: 12.5px;
+  font-weight: 580;
+  white-space: nowrap;
+}
+
+.po-page .po-chips button.on {
+  background: #111111;
+  color: #ffffff;
+}
+
+.po-page .po-count,
+.po-page .po-foot-note {
+  margin: 0;
+  padding: 0 2px;
+  font-size: 12px;
+  color: #8e8e93;
+  line-height: 1.55;
+}
+
+.po-page .po-more {
+  margin: 0;
+  border-radius: 16px;
+  background: #f5f5f7;
+  color: #3a3a3c;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+/* ---------- 内部 4 子页纯白苹果风覆盖 ---------- */
+.po-page .po-card,
+.po-page .po-blk,
+.po-page .r-card {
+  background: #ffffff;
+  border: 0;
+  border-radius: 22px;
+  box-shadow: var(--po-card-shadow);
+}
+
+.po-page .r-btn.primary,
+.po-page .r-btn:not(.ghost):not(.danger) {
+  background: #111111;
+  color: #ffffff;
+  border-radius: 999px;
+  border: 0;
+  font-weight: 620;
+}
+
+.po-page .r-btn.ghost {
+  background: #f2f2f7;
+  color: #111111;
+  border-radius: 999px;
+  border: 0;
+  font-weight: 620;
+}
+
+.po-page .r-btn.danger {
+  background: #e11d48;
+  color: #ffffff;
+  border-radius: 999px;
+  border: 0;
+}
+
+.po-page input[type='text']:focus,
+.po-page input[type='number']:focus,
+.po-page input[type='date']:focus,
+.po-page textarea:focus {
+  outline: 0;
+  border-color: #111111;
+  box-shadow: 0 0 0 1.5px #111111;
+}
+
+@media (max-width: 340px) {
+  .po-bento {
+    grid-template-columns: 1fr;
+  }
+  .po-bento-stack {
+    flex-direction: row;
+  }
+  .po-stub {
+    width: 82px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .po-pane.is-fwd,
+  .po-pane.is-back {
+    animation: none;
+  }
+  .po-bento-main,
+  .po-bento-tile,
+  .po-voucher,
+  .po-etab {
+    transition: none;
+  }
+}

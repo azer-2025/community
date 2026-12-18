@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SourceBadge, useLoad, useToast } from '../../../components';
+import { consumePlanDraft, setEntitySource } from '../../../lib/link-bus';
 import { BASE, createPlan, type FamilyPlan, getPlan, isFamilyPlanDemo, requestKey, today, updatePlan } from '../api';
 
 export default function Form() {
@@ -28,9 +29,10 @@ function EditForm({ id }: { id: string }) {
 }
 
 function PlanForm({ source }: { source: FamilyPlan | null }) {
-  const [planOn, setPlanOn] = useState(source?.plan_on ?? today());
-  const [title, setTitle] = useState(source?.title ?? '');
-  const [content, setContent] = useState(source?.content ?? '');
+  const [draft] = useState(() => (source ? null : consumePlanDraft()));
+  const [planOn, setPlanOn] = useState(source?.plan_on ?? draft?.planOn ?? today());
+  const [title, setTitle] = useState(source?.title ?? draft?.title ?? '');
+  const [content, setContent] = useState(source?.content ?? draft?.content ?? '');
   const [key] = useState(requestKey);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
@@ -49,6 +51,7 @@ function PlanForm({ source }: { source: FamilyPlan | null }) {
       const saved = source
         ? await updatePlan(String(source.id), body)
         : await createPlan({ ...body, request_key: key });
+      if (!source && draft?.source) setEntitySource(`fp:${saved.id}`, draft.source);
       toast(source ? '计划已更新' : '计划已创建');
       navigate(`${BASE}/${saved.id}`, { replace: true });
     } catch (error) {
@@ -60,6 +63,11 @@ function PlanForm({ source }: { source: FamilyPlan | null }) {
   return (
     <>
       <form id="family-plan-form" className="r-scroll fp-scroll" onSubmit={save}>
+        {draft?.source && (
+          <div style={{ margin: '10px 16px 0' }}>
+            <SourceBadge {...draft.source} />
+          </div>
+        )}
         <div className="r-card fp-form-intro">
           <Emoji e="📝" size={23} tile={44} color="#5856d6" />
           <span>

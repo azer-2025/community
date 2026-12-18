@@ -1,7 +1,8 @@
 import { Minus, Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import {
   addMed,
   BEDTIME,
@@ -167,8 +168,8 @@ function ConfirmForm({ s }: { s?: Scan }) {
 
   const hasClash = !!clash?.items.length;
   return (
-    <div className="r-page md-page">
-      <NavBar title={s ? '核对药品' : '手动加药'} />
+    <div className="r-page bl-page md-page">
+      <BillsHeader title={s ? '核对药品' : '手动加药'} />
       <div className="r-scroll md-scroll">
         {s && (
           <div className="r-card md-ai">
@@ -432,8 +433,8 @@ export default function Confirm() {
   if (!draft) return <ConfirmForm s={state} />;
   if (error)
     return (
-      <div className="r-page md-page">
-        <NavBar title="核对药品" />
+      <div className="r-page bl-page md-page">
+        <BillsHeader title="核对药品" />
         <div className="r-scroll md-scroll">
           <ErrorState message={error} onRetry={reload} />
         </div>
@@ -441,8 +442,8 @@ export default function Confirm() {
     );
   if (!loaded)
     return (
-      <div className="r-page md-page">
-        <NavBar title="核对药品" />
+      <div className="r-page bl-page md-page">
+        <BillsHeader title="核对药品" />
         <div className="r-scroll md-scroll">
           <DraftSkeleton />
         </div>

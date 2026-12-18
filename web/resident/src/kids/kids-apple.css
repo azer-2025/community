@@ -1,0 +1,65 @@
+/* 教育子页面共享苹果风主题：对齐学习规划（#F6F7F9 柔和灰白画布 + 纯白细边卡 + #111111 胶囊钮 + BillsHeader） */
+
+.kd-apple.bl-page {
+  --brand: #111111;
+  background: #f6f7f9 !important;
+  color: #111111;
+  font-variant-numeric: tabular-nums;
+}
+
+.kd-apple.bl-page .bl-header {
+  z-index: 40;
+  background: rgba(246, 247, 249, 0.88);
+}
+
+.kd-apple.bl-page .r-scroll {
+  background: #f6f7f9;
+  padding-bottom: calc(44px + var(--safe-b, 0px));
+}
+
+.kd-apple.bl-page .kd-hero,
+.kd-apple.bl-page .st-hero {
+  background: #fff4b8;
+  color: #111111;
+  border-radius: 18px;
+  box-shadow:
+    0 12px 26px rgba(0, 0, 0, 0.065),
+    0 0 0 0.5px rgba(0, 0, 0, 0.07);
+}
+
+.kd-apple.bl-page .kd-hero p,
+.kd-apple.bl-page .st-hero p {
+  color: rgba(17, 17, 17, 0.68);
+  opacity: 1;
+}
+
+.kd-apple.bl-page .kd-points,
+.kd-apple.bl-page .st-points,
+.kd-apple.bl-page .r-card {
+  background: #ffffff;
+  border-radius: 22px;
+  box-shadow:
+    0 4px 18px rgba(0, 0, 0, 0.032),
+    0 0 0 0.5px rgba(0, 0, 0, 0.075);
+  border: 0;
+}
+
+.kd-apple.bl-page .kd-avatar,
+.kd-apple.bl-page .st-avatar {
+  background: #fde876;
+  color: #111111;
+  font-weight: 700;
+}
+
+.kd-apple.bl-page .r-btn:not(.danger, .ghost, :disabled, [aria-busy]) {
+  background: #111111;
+  color: #ffffff;
+  border-radius: 999px;
+}
+
+.kd-apple.bl-page .r-btn.ghost {
+  background: #f2f2f7;
+  color: #111111;
+  border-radius: 999px;
+  border: 0;
+}

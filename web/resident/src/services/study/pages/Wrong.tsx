@@ -1,8 +1,9 @@
-import { CheckCircle2, ChevronRight, Lightbulb } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Lightbulb, Pin } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Empty, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import EssayCorrections from '../../essay/Corrections';
+import { sendToLearningPlan } from '../../../lib/link-bus';
 import { getChildren, wrongBook } from '../api';
 
 /** 家长选择自己的孩子后，查看该孩子的错题与学习记录。 */
@@ -58,7 +59,14 @@ export function ParentWrongChild() {
 }
 
 /** 错题本（B4-42）：问过的题按知识点归类，没讲完的在前；点进去接着讲，或者去讲讲这个知识点。 */
+function toSubject(s?: string): 'chinese' | 'math' | 'english' {
+  if (s && /语文|阅读|作文|古诗/.test(s)) return 'chinese';
+  if (s && /英语|口语|单词/.test(s)) return 'english';
+  return 'math';
+}
+
 export default function Wrong() {
+  const navigate = useNavigate();
   const [book, reload, error] = useLoad(wrongBook);
   const [open, setOpen] = useState<string | null>(null);
   return (
@@ -102,6 +110,7 @@ export default function Wrong() {
                       </Link>
                     ))}
                     {g.knowledge !== '还没归类' && (
+                      <>
                       <Link
                         to={`/s/study/explain?topic=${encodeURIComponent(g.knowledge)}`}
                         className="r-btn ghost block"
@@ -109,6 +118,24 @@ export default function Wrong() {
                         <Lightbulb size={17} />
                         讲讲「{g.knowledge}」
                       </Link>
+                      <button
+                        type="button"
+                        className="r-btn ghost block"
+                        onClick={() =>
+                          sendToLearningPlan(navigate, {
+                            title: `复习：${g.knowledge}`.slice(0, 24),
+                            focus: `巩固 ${Math.max(1, g.count - g.solved)} 道错题`,
+                            subject: toSubject(g.subject),
+                            day: 'today',
+                            minutes: 20,
+                            source: { kind: 'link', label: '错题本', to: '/s/study/wrong' },
+                          })
+                        }
+                      >
+                        <Pin size={16} />
+                        贴到学习规划便签
+                      </button>
+                      </>
                     )}
                   </div>
                 )}

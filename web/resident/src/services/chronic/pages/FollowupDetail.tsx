@@ -1,14 +1,14 @@
 import { useParams } from 'react-router-dom';
 import { Emoji, ErrorState, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { dayText, getFollowup } from '../api';
-import { NavBar } from '../ChronicNavBar';
 
 export default function FollowupDetail() {
   const id = Number(useParams().id);
   const [f, reload, error] = useLoad(() => getFollowup(id), [id]);
   return (
-    <div className="r-page cr-page">
-      <NavBar title="随访详情" />
+    <div className="r-page cr-page bl-page">
+      <BillsHeader title="随访详情" />
       <div className="r-scroll cr-scroll">
         {error ? (
           <ErrorState message={error} onRetry={reload} />

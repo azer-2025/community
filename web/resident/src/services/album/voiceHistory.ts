@@ -92,9 +92,7 @@ function transcript(input: unknown): VoiceMessage[] {
       continue;
     const within: number[] | undefined =
       item.role === 'user' && Array.isArray(item.within)
-        ? item.within
-            .slice(0, 200)
-            .filter((id: unknown) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0)
+        ? item.within.slice(0, 200).filter((id: unknown) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0)
         : undefined;
     // A malformed scoped turn must never be replayed against the whole album.
     if (item.within !== undefined && !within?.length) continue;

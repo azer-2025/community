@@ -15,7 +15,8 @@ import {
   type Summary,
   slotEnd,
 } from '../api';
-import { SummaryView, stagger, TopNote } from './parts';
+import { checkedVisitSummary, VISIT_SUMMARY_FIELDS } from '../visit-summary';
+import { stagger, TopNote } from './parts';
 
 const WEEK = '日一二三四五六';
 
@@ -121,6 +122,7 @@ export default function Book() {
   const [at, setAt] = useState('');
   const [note, setNote] = useState('');
   const [summary, setSummary] = useState<Summary | null>(null);
+  const [shareSummary, setShareSummary] = useState(false);
   const [summing, setSumming] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -171,6 +173,7 @@ export default function Book() {
     try {
       const r = await makeSummary(fromChat.chatId, fromChat.history);
       setSummary(r.summary);
+      setShareSummary(false);
     } catch (e) {
       toast((e as Error).message, 'err');
     } finally {
@@ -179,7 +182,7 @@ export default function Book() {
   };
 
   const submit = async () => {
-    if (!doctor || !day || !at) return;
+    if (!doctor || !day || !at || summing || busy) return;
     setBusy(true);
     try {
       await book({
@@ -188,9 +191,9 @@ export default function Book() {
         day,
         at,
         note,
-        summary: forSelf ? summary : null,
+        summary: checkedVisitSummary(summary, forSelf, shareSummary),
       });
-      toast('约好了，中心确认后会告诉您');
+      toast('预约申请已提交，等待中心确认');
       navigate(`${BASE}/appts`, { replace: true });
     } catch (e) {
       toast((e as Error).message, 'err');
@@ -213,9 +216,13 @@ export default function Book() {
                   type="button"
                   key={p.id}
                   className={(patient?.id === p.id ? 'on' : '') || undefined}
+                  disabled={summing || busy}
                   onClick={() => {
                     setWho(p.id);
-                    if (!p.me) setSummary(null);
+                    if (!p.me) {
+                      setSummary(null);
+                      setShareSummary(false);
+                    }
                   }}
                 >
                   {p.me ? '我自己' : p.name}
@@ -336,16 +343,48 @@ export default function Book() {
             <h3>问诊摘要</h3>
             {summary ? (
               <div className="hl-sum-card">
-                <SummaryView summary={summary} />
-                <p className="hl-muted">AI 生成，随预约一起交给医生。不想交可以去掉。</p>
-                <Button kind="ghost" onClick={() => setSummary(null)}>
-                  不附摘要
+                <p className="hl-muted">AI 草稿可能不准。请核对、补充或移除不想提供的内容。</p>
+                {Object.entries(VISIT_SUMMARY_FIELDS).map(([field, label]) => (
+                  <label key={field}>
+                    {label}
+                    <textarea
+                      className="hl-note"
+                      rows={2}
+                      maxLength={100}
+                      disabled={busy}
+                      value={summary[field] ?? ''}
+                      onChange={(event) => {
+                        setSummary({ ...summary, [field]: event.target.value });
+                        setShareSummary(false);
+                      }}
+                    />
+                  </label>
+                ))}
+                <label>
+                  <input
+                    type="checkbox"
+                    disabled={busy}
+                    checked={shareSummary}
+                    onChange={(event) => setShareSummary(event.target.checked)}
+                  />{' '}
+                  我已核对，允许随预约提交这份摘要
+                </label>
+                {!shareSummary && <p className="hl-muted">未勾选也可提交预约，不会发送摘要。</p>}
+                <Button
+                  kind="ghost"
+                  disabled={busy}
+                  onClick={() => {
+                    setSummary(null);
+                    setShareSummary(false);
+                  }}
+                >
+                  移除摘要
                 </Button>
               </div>
             ) : (
-              <Button kind="ghost" block loading={summing} onClick={attach}>
+              <Button kind="ghost" block disabled={busy} loading={summing} onClick={attach}>
                 <FileText size={18} />
-                把刚才的问诊整理成摘要，附给医生
+                从这次问诊生成摘要草稿
               </Button>
             )}
           </section>
@@ -366,7 +405,7 @@ export default function Book() {
             <small>选好医生、日期和时段</small>
           )}
         </span>
-        <Button loading={busy} disabled={!doctor || !day || !at} onClick={submit}>
+        <Button loading={busy} disabled={!doctor || !day || !at || summing} onClick={submit}>
           提交预约
         </Button>
       </div>
