@@ -88,6 +88,21 @@ def test_demo_listings_are_repeatable_and_keep_bookings(monkeypatch):
         assert {x.kind for x in items} == {"house", "goods"}
         talents = list(db.scalars(select(CommunityTalent).where(CommunityTalent.resident_id.in_(demo))))
         assert len(talents) == len(community_demo.DEMO_TALENTS)
+        assert all("演示" not in i.description + i.place for i in items)
+        assert all("演示" not in t.intro + t.service_area for t in talents)
+        seller = db.get(Resident, items[0].owner_id)
+        seller.house.building.name = "邻里社区演示楼"
+        seller.house.room = "演示户"
+        seller.name = "演示邻居"
+        items[0].description = "【演示】自定义物品"
+        items[0].place = "演示小区"
+        talents[0].intro = "自定义服务（演示）"
+        talents[0].service_area = "演示小区"
+        db.commit()
+        community_demo.ensure_listings(db, now)
+        assert "演示" not in seller.name + seller.house.label
+        assert (items[0].description, items[0].place) == ("自定义物品", "本小区")
+        assert (talents[0].intro, talents[0].service_area) == ("自定义服务", "本小区")
         slots = select(CommunityTalentSlot).filter_by(talent_id=talents[0].id)
         rows = list(db.scalars(slots))
         assert len(rows) == 3

@@ -4390,6 +4390,10 @@ body:has(.sheet-mask) .dm-tabs {
   gap: 6px;
 }
 .sqx .card .heart.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
   position: static;
   flex: none;
   width: auto;

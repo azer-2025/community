@@ -49,15 +49,32 @@ DEMO_ITEMS = [
 
 
 def _demo_home(db: Session) -> House:
-    name = "邻里社区演示楼"
+    name = "邻里社区服务楼"
     building = db.scalar(select(Building).where(Building.name == name))
+    if building is None:
+        building = db.scalar(
+            select(Building)
+            .join(House)
+            .join(Resident)
+            .where(Building.name == "邻里社区演示楼", House.room == "演示户", Resident.phone == "演示社区-items")
+        )
+        if building:
+            building.name = name
     if building is None:
         building = Building(name=name)
         db.add(building)
         db.flush()
-    house = db.scalar(select(House).filter_by(building_id=building.id, unit="1", room="演示户"))
+    house = db.scalar(select(House).filter_by(building_id=building.id, unit="1", room="服务室"))
     if house is None:
-        house = House(building_id=building.id, unit="1", room="演示户")
+        house = db.scalar(
+            select(House)
+            .join(Resident)
+            .where(House.building_id == building.id, House.room == "演示户", Resident.phone == "演示社区-items")
+        )
+        if house:
+            house.room = "服务室"
+    if house is None:
+        house = House(building_id=building.id, unit="1", room="服务室")
         db.add(house)
         db.flush()
     return house
@@ -67,9 +84,11 @@ def _demo_owner(db: Session, home: House, skill: str) -> Resident:
     phone = f"演示社区-{skill}"
     owner = db.scalar(select(Resident).filter_by(house_id=home.id, phone=phone))
     if owner is None:
-        owner = Resident(house_id=home.id, name="演示邻居", phone=phone)
+        owner = Resident(house_id=home.id, name="社区邻居", phone=phone)
         db.add(owner)
         db.flush()
+    if owner.name == "演示邻居":
+        owner.name = "社区邻居"
     return owner
 
 
@@ -87,14 +106,18 @@ def ensure_listings(db: Session, now: datetime) -> None:
             talent = CommunityTalent(
                 resident_id=owner.id,
                 skills=[skill],
-                intro=f"{intro}（演示）",
+                intro=intro,
                 price_fen=price * 100,
-                service_area="演示小区",
+                service_area="本小区",
                 accepts_home=True,
                 status="active",
             )
             db.add(talent)
             db.flush()
+        if talent.intro.endswith("（演示）"):
+            talent.intro = talent.intro.removesuffix("（演示）")
+        if talent.service_area == "演示小区":
+            talent.service_area = "本小区"
         if talent.status != "active":
             continue
         slots = list(db.scalars(select(CommunityTalentSlot).filter_by(talent_id=talent.id)))
@@ -111,7 +134,12 @@ def ensure_listings(db: Session, now: datetime) -> None:
             if start not in starts:
                 db.add(CommunityTalentSlot(talent_id=talent.id, start_at=start, end_at=start + timedelta(hours=2)))
     seller = _demo_owner(db, home, "items")
-    titles = set(db.scalars(select(CommunityItem.title).where(CommunityItem.owner_id == seller.id)))
+    titles = set()
+    for item in db.scalars(select(CommunityItem).where(CommunityItem.owner_id == seller.id)):
+        titles.add(item.title)
+        item.description = item.description.removeprefix("【演示】")
+        if item.place == "演示小区":
+            item.place = "本小区"
     for title, category, description, yuan, kind in DEMO_ITEMS:
         if title not in titles:
             db.add(
@@ -121,9 +149,9 @@ def ensure_listings(db: Session, now: datetime) -> None:
                     category=category,
                     kind=kind,
                     unit="月" if kind == "house" else "件",
-                    description=f"【演示】{description}",
+                    description=description,
                     price_fen=yuan * 100,
-                    place="演示小区",
+                    place="本小区",
                 )
             )
     db.commit()
