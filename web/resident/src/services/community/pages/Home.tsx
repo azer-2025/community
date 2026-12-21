@@ -1,5 +1,6 @@
 // biome-ignore-all lint/a11y/noStaticElementInteractions: 整块卡片/筛选条承载点击，与 sq.html 原型的交互一致
 // biome-ignore-all lint/a11y/useKeyWithClickEvents: 同上；触屏场景无键盘导航
+import { CalendarDays, CircleUserRound, Megaphone, Package, Search, Wrench } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLoad } from '../../../components/useLoad';
@@ -288,18 +289,23 @@ export default function CommunityHome() {
         <div className="header-title-row">
           <div className="header-brand">
             <h2>社区</h2>
-            <span>附近的人和事</span>
+            <span>邻里生活</span>
           </div>
           <div className="header-actions">
-            <button type="button" className="circle-icon-btn" onClick={() => nav('/s/community/mine')}>
-              👤
+            <button
+              type="button"
+              aria-label="我的社区"
+              className="circle-icon-btn"
+              onClick={() => nav('/s/community/mine')}
+            >
+              <CircleUserRound size={22} />
             </button>
           </div>
         </div>
         <div className="search-bar">
-          <span>🔍</span>
+          <Search size={18} aria-hidden="true" />
           <input
-            placeholder="搜闲置、找活动、找达人..."
+            placeholder="搜索活动、闲置或达人"
             value={kw}
             onChange={(e) => setKw(e.target.value)}
             onKeyDown={(e) => {
@@ -307,7 +313,7 @@ export default function CommunityHome() {
             }}
           />
           <span className="ai-chip" onClick={() => setKw(kw.trim())}>
-            AI 搜
+            搜索
           </span>
         </div>
       </div>
@@ -315,14 +321,16 @@ export default function CommunityHome() {
       <div className="module-cards">
         {(
           [
-            ['event', '📢', '社区活动', '邻里聚会 · 物业通知'],
-            ['idle', '📦', '闲置出租', '好物转让 · 房屋直租'],
-            ['talent', '🛠️', '邻居达人', '技能互助 · 上门服务'],
+            ['event', CalendarDays, '社区活动', '活动与通知'],
+            ['idle', Package, '闲置出租', '好物与房源'],
+            ['talent', Wrench, '邻居达人', '技能与服务'],
           ] as const
-        ).map(([k, ico, title, sub]) => (
-          <div key={k} className={tab === k ? 'mod-card active' : 'mod-card'} onClick={() => setTab(k)}>
+        ).map(([k, Icon, title, sub]) => (
+          <div key={k} data-tab={k} className={tab === k ? 'mod-card active' : 'mod-card'} onClick={() => setTab(k)}>
             <div className="m-top">
-              <span className="m-ico">{ico}</span>
+              <span className="m-ico">
+                <Icon size={19} />
+              </span>
               <span className="m-title">{title}</span>
             </div>
             <span className="m-sub">{sub}</span>
@@ -332,14 +340,15 @@ export default function CommunityHome() {
 
       <div className="notice-strip" onClick={() => setTab('event')}>
         <div className="notice-left">
-          <span className="notice-tag">📢 通知</span>
+          <span className="notice-tag">
+            <Megaphone size={15} /> 动态
+          </span>
           <span className="notice-txt">
             {events?.[0] ? `${when(events[0].starts_at)} ${events[0].title}` : '暂时没有新通知'}
           </span>
         </div>
         <span className="notice-right">
-          <i className="notice-dot" />
-          {noticeCount} 场活动 ›
+          <i className="notice-dot" />共 {noticeCount} 条 ›
         </span>
       </div>
 
@@ -351,7 +360,7 @@ export default function CommunityHome() {
             <div className="chip on">搜索结果</div>
           </div>
           {searched.items.length + searched.events.length + searched.talents.length === 0 && (
-            <div className="empty">没找到相关的内容</div>
+            <div className="empty">没有匹配的内容，试试更短的关键词</div>
           )}
           {searched.items.map((i) => (
             <div className="card" key={`si${i.id}`} onClick={() => nav(`/s/community/items/${i.id}`)}>
@@ -383,7 +392,7 @@ export default function CommunityHome() {
           {searched.events.map((e) => (
             <div className="card" key={`se${e.id}`} onClick={() => nav(`/s/community/events/${e.id}`)}>
               <div className="thumb">
-                <span className="badge-corner">活动</span>
+                <span className="badge-corner">{e.kind === 'notice' ? '通知' : '活动'}</span>
                 {e.photos?.[0] ? (
                   <img src={e.photos[0]} alt="" />
                 ) : (
@@ -434,7 +443,7 @@ export default function CommunityHome() {
               <div className="reco" onClick={() => nav('/s/community/item-orders')} style={{ cursor: 'pointer' }}>
                 🧾 我的交易 · 我卖出的 / 我买到的 ›
               </div>
-              {itemErr && <div className="empty">没取到：{itemErr}</div>}
+              {itemErr && <div className="empty">加载失败：{itemErr}</div>}
               {!items && !itemErr && <div className="empty">正在加载…</div>}
               <div className="sort-row" style={{ display: 'flex', gap: 8, margin: '0 0 10px' }}>
                 {[
@@ -509,15 +518,15 @@ export default function CommunityHome() {
               <div className="banner">
                 {(events && events.length > 0
                   ? events.slice(0, 3).map((e, i) => ({
-                      tag: i === 0 ? '物业通知' : i === 1 ? '社区公告' : '邻里活动',
+                      tag: e.kind === 'notice' ? '物业通知' : '社区活动',
                       title: e.title,
                       sub: `${when(e.starts_at)} · ${e.place || '小区内'}`,
                       emoji: ['📢', '🎪', '🤝'][i],
                     }))
                   : [
-                      { tag: '社区公告', title: '邻里跳蚤市场开市啦', sub: '把闲置变成邻居的宝藏', emoji: '🎪' },
-                      { tag: '物业通知', title: '本周六上午停水检修', sub: '9:00-15:00 · 2 单元', emoji: '📢' },
-                      { tag: '商户优惠', title: '鲜果优选 · 新店开业', sub: '全场水果 8 折 · 仅限本周', emoji: '🍊' },
+                      { tag: '社区活动', title: '发现身边的活动', sub: '在这里查看活动时间和地点', emoji: '🎪' },
+                      { tag: '物业通知', title: '关注小区新动态', sub: '选择物业分类查看通知', emoji: '📢' },
+                      { tag: '邻里互助', title: '找邻居帮个忙', sub: '在邻居达人中查找服务', emoji: '🤝' },
                     ]
                 ).map((s, i) => (
                   <div
@@ -553,13 +562,13 @@ export default function CommunityHome() {
                   </div>
                 ))}
               </div>
-              {eventErr && <div className="empty">没取到：{eventErr}</div>}
+              {eventErr && <div className="empty">加载失败：{eventErr}</div>}
               {!events && !eventErr && <div className="empty">正在加载…</div>}
-              {eventList.length === 0 && events && <div className="empty">还没有活动，等社区发一场</div>}
+              {eventList.length === 0 && events && <div className="empty">当前分类暂无动态</div>}
               {eventList.slice(0, eventShown).map((e) => (
                 <div className="card" key={e.id} onClick={() => nav(`/s/community/events/${e.id}`)}>
                   <div className="thumb">
-                    <span className="badge-corner">活动</span>
+                    <span className="badge-corner">{e.kind === 'notice' ? '通知' : '活动'}</span>
                     {e.photos?.[0] ? (
                       <img src={e.photos[0]} alt="" />
                     ) : (
@@ -578,12 +587,13 @@ export default function CommunityHome() {
                     <div className="bottom">
                       <div>
                         <div className="poster">
-                          <span className="avatar">物</span>社区活动 · 物业发布
+                          <span className="avatar">物</span>
+                          {e.kind === 'notice' ? '物业通知' : '社区活动'}
                         </div>
                       </div>
                       <button
                         type="button"
-                        className={e.signed ? 'heart booked' : 'heart'}
+                        className={e.signed ? 'heart pill booked' : 'heart pill'}
                         disabled={busy === e.id || (e.full && !e.signed)}
                         onClick={(ev) => {
                           ev.stopPropagation();
@@ -591,7 +601,7 @@ export default function CommunityHome() {
                           else void signup(e.id);
                         }}
                       >
-                        {e.signed ? '已报名' : e.full ? '名额已满' : '立即报名'}
+                        {e.waitlisted ? '候补中' : e.signed ? '已报名' : e.full ? '名额已满' : '立即报名'}
                       </button>
                     </div>
                   </div>
@@ -621,7 +631,7 @@ export default function CommunityHome() {
                 </div>
                 <span className="b-arrow">›</span>
               </div>
-              {talentErr && <div className="empty">没取到：{talentErr}</div>}
+              {talentErr && <div className="empty">加载失败：{talentErr}</div>}
               {!talents && !talentErr && <div className="empty">正在加载…</div>}
               {talents?.length === 0 && <div className="empty">还没有达人入驻</div>}
               {talents?.map((t) => (
@@ -655,7 +665,7 @@ export default function CommunityHome() {
                       {myBookings.has(t.id) ? (
                         <button
                           type="button"
-                          className="heart booked"
+                          className="heart pill booked"
                           onClick={(e) => {
                             e.stopPropagation();
                             nav(`/s/community/talents/bookings/${myBookings.get(t.id)?.id}`);
@@ -666,7 +676,7 @@ export default function CommunityHome() {
                       ) : (
                         <button
                           type="button"
-                          className="heart"
+                          className="heart pill"
                           onClick={(e) => {
                             e.stopPropagation();
                             void openBooking(t);
