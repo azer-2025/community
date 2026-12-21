@@ -5,7 +5,7 @@ import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useTo
 import { isLocked, speak, stopSpeaking } from '../../../kids/api';
 import { useKidsClock } from '../../../kids/KidsClock';
 import { sendToLearningPlan } from '../../../lib/link-bus';
-import { finishPractice, getPractice, type Practice as P, say, startPractice, uploadSpeech } from '../api';
+import { finishPractice, getPractice, type Practice as P, say, startPractice } from '../api';
 import { Recorder } from '../recorder';
 import { Bubbles } from './Bubbles';
 
@@ -14,23 +14,20 @@ const MAX_SECONDS = 30;
 /** 一次练习（D-135）：角色先开口（浏览器读出来）→ 孩子按住说话或打字 → 逐词对照、纠错打分 → 角色回下一句；练完看总分。 */
 export default function Practice() {
   const id = Number(useParams().id);
-  return <PracticeSession key={id} id={id} />;
-}
-
-function PracticeSession({ id }: { id: number }) {
   const toast = useToast();
   const navigate = useNavigate();
   const { refresh } = useKidsClock();
   const [loaded, reload, error] = useLoad(() => getPractice(id), [id]);
   const [p, setP] = useState<P | null>(null);
   const [mode, setMode] = useState<'voice' | 'text'>('voice');
+  const [audioProblem, setAudioProblem] = useState(false);
   const [text, setText] = useState('');
-  const [rec, setRec] = useState<'idle' | 'starting' | 'recording' | 'sending' | 'finishing'>('idle');
-  const [retryAudio, setRetryAudio] = useState<Blob | null>(null);
+  const [rec, setRec] = useState<'idle' | 'opening' | 'recording' | 'sending'>('idle');
   const [praise, setPraise] = useState('');
   const recorder = useRef(new Recorder());
-  const pointer = useRef<number | null>(null);
-  const active = useRef(false);
+  const interaction = useRef(0);
+  const opening = useRef(false);
+  const stopping = useRef(false);
   const end = useRef<HTMLDivElement>(null);
   const spoken = useRef(0);
 
@@ -51,16 +48,15 @@ function PracticeSession({ id }: { id: number }) {
   useEffect(() => {
     end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [turns.length, praise]);
-  useEffect(() => {
-    const mic = recorder.current;
-    active.current = true;
-    return () => {
-      active.current = false;
-      pointer.current = null;
-      mic.cancel();
+  useEffect(
+    () => () => {
+      interaction.current++;
+      opening.current = false;
+      recorder.current.cancel();
       stopSpeaking();
-    };
-  }, []);
+    },
+    [],
+  );
 
   if (error) return <ErrorState message={error} onRetry={reload} />;
   if (!p) return <PracticeSkeleton />;
@@ -73,71 +69,70 @@ function PracticeSession({ id }: { id: number }) {
   const send = async (input: { audio: Blob } | { text: string }) => {
     setRec('sending');
     setPraise('');
-    setRetryAudio(null);
     try {
-      let body: { file_id: number } | { text: string };
-      if ('audio' in input) {
-        try {
-          body = { file_id: await uploadSpeech(input.audio) };
-        } catch (e) {
-          if (active.current) {
-            if (!isLocked(e)) setRetryAudio(input.audio);
-            fail(e);
-          }
-          return;
-        }
-      } else {
-        body = input;
-      }
-      if (!active.current) return;
-      const r = await say(p.id, body);
-      if (!active.current) return;
-      setP((current) => current && { ...current, turns: [...(current.turns ?? []), ...r.turns] });
+      const r = await say(p.id, input);
+      setP({ ...p, turns: [...turns, ...r.turns] });
       setPraise(r.praise);
       setText('');
     } catch (e) {
-      if (active.current) fail(e);
+      fail(e);
     } finally {
-      if (active.current) setRec('idle');
+      setRec('idle');
     }
   };
 
+  const secureAudio = window.isSecureContext && Boolean(navigator.mediaDevices?.getUserMedia);
+  const canRecord = p.voice_available === true && secureAudio && !audioProblem;
   const down = async (event: PointerEvent<HTMLButtonElement>) => {
-    if (rec !== 'idle' || pointer.current !== null || !event.isPrimary || event.button !== 0) return;
+    if (rec !== 'idle' || !canRecord || opening.current || stopping.current || event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
-    pointer.current = event.pointerId;
-    setRec('starting');
+    const attempt = ++interaction.current;
+    opening.current = true;
+    setRec('opening');
     stopSpeaking();
     try {
-      if (await recorder.current.start(MAX_SECONDS, up)) setRec('recording');
+      const started = await recorder.current.start(MAX_SECONDS, up);
+      if (attempt === interaction.current && started) setRec('recording');
     } catch (e) {
-      pointer.current = null;
-      setRec('idle');
+      if (attempt !== interaction.current) return;
       toast((e as Error).message, 'err');
+      setAudioProblem(true);
       setMode('text');
+      setRec('idle');
+    } finally {
+      if (attempt === interaction.current) opening.current = false;
     }
+  };
+
+  const cancelVoice = () => {
+    interaction.current++;
+    opening.current = false;
+    recorder.current.cancel();
+    setRec('idle');
   };
 
   async function up() {
-    if (pointer.current === null) return;
-    pointer.current = null;
-    if (!recorder.current.recording) {
-      recorder.current.cancel();
-      setRec('idle');
+    if (opening.current) {
+      cancelVoice();
       return;
     }
+    if (recorder.current.startedAt === 0 || stopping.current) return;
+    const attempt = interaction.current;
+    stopping.current = true;
     setRec('sending');
     let audio: Blob | null;
     try {
       audio = await recorder.current.stop();
     } catch (e) {
-      if (active.current) {
+      if (attempt === interaction.current) {
         toast((e as Error).message, 'err');
         setRec('idle');
       }
       return;
+    } finally {
+      stopping.current = false;
     }
-    if (!active.current) return;
+    if (attempt !== interaction.current) return;
     if (!audio) {
       setRec('idle');
       toast('说得太短啦，按住按钮再说', 'err');
@@ -146,23 +141,12 @@ function PracticeSession({ id }: { id: number }) {
     await send({ audio });
   }
 
-  const cancelPress = (event: PointerEvent<HTMLButtonElement>) => {
-    if (pointer.current !== event.pointerId) return;
-    pointer.current = null;
-    recorder.current.cancel();
-    setRec('idle');
-  };
-
   const finish = async () => {
-    setRec('finishing');
     try {
       setP(await finishPractice(p.id));
-      setRetryAudio(null);
       stopSpeaking();
     } catch (e) {
       fail(e);
-    } finally {
-      setRec('idle');
     }
   };
   const again = async () => {
@@ -182,8 +166,8 @@ function PracticeSession({ id }: { id: number }) {
       <NavBar
         title={p.scene.title}
         right={
-          going && said > 0 ? (
-            <button type="button" className="sp-finish" disabled={rec !== 'idle'} onClick={finish}>
+          going && said > 0 && rec === 'idle' ? (
+            <button type="button" className="sp-finish" onClick={finish}>
               练完了
             </button>
           ) : null
@@ -195,6 +179,15 @@ function PracticeSession({ id }: { id: number }) {
           <span>
             老师扮演 {p.scene.role} · {p.scene.goal}
           </span>
+          {going && !canRecord && (
+            <span role="status">
+              {p.voice_available !== true
+                ? '暂不支持录音转写，可先打字练习。'
+                : !secureAudio
+                  ? '本页无法使用麦克风，在 HTTPS 页面打开后再试。'
+                  : '未能打开麦克风，可先打字练习。'}
+            </span>
+          )}
         </div>
         <Bubbles turns={turns} />
         {praise && <p className="sp-praise kd-rise">{praise}</p>}
@@ -209,13 +202,13 @@ function PracticeSession({ id }: { id: number }) {
             <Emoji e="🏆" size={36} />
             {p.score != null ? (
               <>
-                <strong>{p.score} 分</strong>
+                <strong>表达练习 {p.score} 分</strong>
                 <span>
-                  {p.band}！说了 {said} 句英语
+                  {p.band}！练了 {said} 句英语，不含发音评分
                 </span>
               </>
             ) : (
-              <span>这次还没开口哦</span>
+              <span>这次还没练习哦</span>
             )}
             <div className="kd-btns">
               <Button kind="ghost" onClick={() => navigate('/s/speaking/')}>
@@ -249,14 +242,7 @@ function PracticeSession({ id }: { id: number }) {
 
       {going && (
         <div className="sp-dock">
-          {retryAudio ? (
-            <div className="kd-btns sp-retry">
-              <Button kind="ghost" onClick={() => setRetryAudio(null)}>
-                重新录音
-              </Button>
-              <Button onClick={() => send({ audio: retryAudio })}>重试上传</Button>
-            </div>
-          ) : mode === 'voice' ? (
+          {mode === 'voice' && canRecord ? (
             <>
               <button
                 type="button"
@@ -270,35 +256,38 @@ function PracticeSession({ id }: { id: number }) {
               <button
                 type="button"
                 className={`sp-hold ${rec}`}
-                disabled={rec === 'sending' || rec === 'finishing'}
+                disabled={rec === 'sending'}
                 onPointerDown={down}
-                onPointerUp={(event) => pointer.current === event.pointerId && up()}
-                onPointerCancel={cancelPress}
-                onLostPointerCapture={cancelPress}
+                onPointerUp={up}
+                onPointerCancel={cancelVoice}
                 onContextMenu={(e) => e.preventDefault()}
               >
                 <Mic size={22} />
                 {rec === 'recording'
                   ? '松开发送'
-                  : rec === 'starting'
-                    ? '正在打开麦克风…'
-                    : rec === 'sending'
-                      ? '老师在听…'
+                  : rec === 'sending'
+                    ? '老师在听…'
+                    : rec === 'opening'
+                      ? '等待麦克风…'
                       : '按住说英语'}
               </button>
               <span className="sp-mode-gap" />
             </>
           ) : (
             <>
-              <button
-                type="button"
-                className="sp-mode"
-                onClick={() => setMode('voice')}
-                disabled={rec !== 'idle'}
-                aria-label="按住说话"
-              >
-                <Mic size={22} />
-              </button>
+              {p.voice_available === true && secureAudio && (
+                <button
+                  type="button"
+                  className="sp-mode"
+                  onClick={() => {
+                    setAudioProblem(false);
+                    setMode('voice');
+                  }}
+                  aria-label="切换录音"
+                >
+                  <Mic size={22} />
+                </button>
+              )}
               <input
                 className="kd-input sp-text"
                 placeholder="用英语打一句"
@@ -311,7 +300,7 @@ function PracticeSession({ id }: { id: number }) {
               <Button
                 onClick={() => send({ text })}
                 loading={rec === 'sending'}
-                disabled={!text.trim() || rec === 'finishing'}
+                disabled={!text.trim()}
                 aria-label="发送"
               >
                 <Send size={18} />

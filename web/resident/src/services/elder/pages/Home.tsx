@@ -13,7 +13,20 @@ import {
 } from 'lucide-react';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import {
+  ApGroup,
+  ApRow,
+  Emoji,
+  ErrorState,
+  IosSegmented,
+  NavBar,
+  Pill,
+  Sk,
+  Skeleton,
+  SkText,
+  useLoad,
+  useToast,
+} from '../../../components';
 import {
   BASE,
   CHECKIN_TEXT,
@@ -29,14 +42,13 @@ import {
   tone,
   when,
 } from '../api';
-
 import { CARE_PATH, DUTY_CARE_PATH, FAMILY_CARE_PATH } from '../careApi';
 
 const HOLD_MS = 2000;
 const RING_R = 54;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_R;
 
-/** 一键呼救：按住 2 秒，SVG 圆环走满才发出；中途松手不算（防误触，零 CSS 渐变）。 */
+/** 一键呼救：按住 2 秒，SVG 圆环走满才发出；中途松手不算（防误触，iOS 医疗急救卡红）。 */
 function SosButton({ onDone }: { onDone: (alertId: number) => void }) {
   const toast = useToast();
   const [progress, setProgress] = useState(0);
@@ -110,7 +122,7 @@ function SosButton({ onDone }: { onDone: (alertId: number) => void }) {
         />
       </svg>
       <span className="eg-sos-in">
-        <ShieldAlert size={44} strokeWidth={1.9} />
+        <ShieldAlert size={42} strokeWidth={1.9} />
         <b>{busy ? '正在呼救…' : '一键呼救'}</b>
         <small>{progress > 0 ? `继续按住 ${remainSec} 秒…` : '按住 2 秒防误触'}</small>
       </span>
@@ -123,7 +135,7 @@ function SelfDeviceStrip({ e }: { e: ElderStatus }) {
   if (!e.device) {
     return (
       <div className="eg-self-dev off" role="status">
-        <WifiOff size={18} aria-hidden="true" />
+        <WifiOff size={17} aria-hidden="true" />
         <span>未绑定居家呼救器 · 手机端可正常报平安与呼救</span>
       </div>
     );
@@ -133,11 +145,11 @@ function SelfDeviceStrip({ e }: { e: ElderStatus }) {
   return (
     <div className={`eg-self-dev ${cls}`} role="status">
       {!e.device.online ? (
-        <WifiOff size={18} aria-hidden="true" />
+        <WifiOff size={17} aria-hidden="true" />
       ) : lowBattery ? (
-        <BatteryLow size={18} aria-hidden="true" />
+        <BatteryLow size={17} aria-hidden="true" />
       ) : (
-        <BatteryCharging size={18} aria-hidden="true" />
+        <BatteryCharging size={17} aria-hidden="true" />
       )}
       <span>
         {e.device.online ? '居家呼救器在线' : '居家呼救器离线 · 请检查电源'}
@@ -151,7 +163,7 @@ function SelfDeviceStrip({ e }: { e: ElderStatus }) {
   );
 }
 
-/** 老人本人：超大高对比度「今天我很好」、2 秒防误触「一键呼救」、设备标签与外出暂停横幅。 */
+/** 老人本人：Apple Health / 医疗急救卡风格大按钮、2 秒防误触呼救与分组快捷操作。 */
 function ElderSelf({ me, data, onChanged }: { me: ElderStatus; data: HomeData; onChanged: () => void }) {
   const navigate = useNavigate();
   const toast = useToast();
@@ -200,25 +212,26 @@ function ElderSelf({ me, data, onChanged }: { me: ElderStatus; data: HomeData; o
   }
   return (
     <div className="eg-self">
-      <p className="eg-hello">
-        {me.name}，{me.checked_in_today ? '今天已报平安，祝您顺心' : '早上好，点下方大按钮报个平安'}
-      </p>
-
-      <SelfDeviceStrip e={me} />
+      <div className="eg-health-hero">
+        <p className="eg-hello">
+          {me.name}，{me.checked_in_today ? '今天已报平安' : '早上好，报个平安吧'}
+        </p>
+        <SelfDeviceStrip e={me} />
+      </div>
 
       {me.away && (
         <Link to={`${BASE}/elder/${me.id}/away`} className="eg-away-banner" role="status">
-          <CalendarClock size={24} aria-hidden="true" />
+          <CalendarClock size={22} aria-hidden="true" />
           <span>
             <b>
               {me.away.now ? '外出暂停报平安中' : '已安排外出暂停'} · {dayText(me.away.from)}～{dayText(me.away.to)}
             </b>
             <small>
               {me.away.note ? `${me.away.note} · ` : ''}
-              这几天不催报平安，遇到紧急情况呼救照常有效 · 点此调整
+              这几天不催报平安，遇到紧急情况呼救照常有效
             </small>
           </span>
-          <ChevronRight size={20} className="eg-chev" />
+          <ChevronRight size={19} className="eg-chev" />
         </Link>
       )}
 
@@ -231,7 +244,7 @@ function ElderSelf({ me, data, onChanged }: { me: ElderStatus; data: HomeData; o
             </b>
             <small>{when(active.created_at)} 发起，点这里看进展</small>
           </span>
-          <ChevronRight size={22} />
+          <ChevronRight size={20} />
         </Link>
       )}
 
@@ -243,12 +256,12 @@ function ElderSelf({ me, data, onChanged }: { me: ElderStatus; data: HomeData; o
         onClick={ok}
         disabled={busy === 'checkin'}
       >
-        {me.checked_in_today ? <CheckCircle2 size={38} strokeWidth={2} /> : <Smile size={38} strokeWidth={2} />}
+        {me.checked_in_today ? <CheckCircle2 size={36} strokeWidth={2.1} /> : <Smile size={36} strokeWidth={2.1} />}
         <span>
           <b>{busy === 'checkin' ? '正在记录平安…' : me.checked_in_today ? '今天已报平安' : '今天我很好'}</b>
           <small>
             {me.checked_in_today
-              ? `${when(me.last_checkin_at)} 已确认，家人放心了（再点可更新时间）`
+              ? `${when(me.last_checkin_at)} 已确认，家人放心了`
               : me.away?.now
                 ? '当前外出暂停中，点一下也能给家人报平安'
                 : `每天 ${me.checkin_time} 前点一下，家人就放心`}
@@ -256,33 +269,39 @@ function ElderSelf({ me, data, onChanged }: { me: ElderStatus; data: HomeData; o
         </span>
       </button>
 
-      <SosButton onDone={goAlert} />
-      <p className="eg-tip">
-        遇到危险按住圆钮 2 秒，马上通知家人；{data.rules.escalate_seconds} 秒没人回应就叫物业上门。
-      </p>
+      <div className="eg-sos-card">
+        <SosButton onDone={goAlert} />
+        <p className="eg-tip">
+          遇到危险按住红色圆钮 2 秒通知家人；{data.rules.escalate_seconds} 秒无人回应自动呼叫物业上门。
+        </p>
+      </div>
 
-      <Link to={`${BASE}/elder/${me.id}/away`} className="eg-row big">
-        <Emoji e="🧳" size={24} tile={44} color="#3370ff" />
-        <span>
-          <b>{me.away ? '管理外出暂停日期' : '要出门几天'}</b>
-          <small>
-            {me.away ? `${dayText(me.away.from)}～${dayText(me.away.to)} 不提醒报平安` : '出门探亲、住院这几天暂停提醒'}
-          </small>
-        </span>
-        <ChevronRight size={22} className="eg-chev" />
-      </Link>
-
-      <a className="eg-row big call" href="tel:120">
-        <Emoji e="🚑" size={24} tile={44} color="#d70015" />
-        <span>
-          <b>直接拨打 120</b>
-          <small>呼救服务不能代替 120，情况危急先打 120</small>
-        </span>
-      </a>
+      <ApGroup className="eg-self-group">
+        <ApRow
+          emoji="🧳"
+          color="#007aff"
+          title={me.away ? '管理外出暂停日期' : '要出门几天'}
+          sub={
+            me.away ? `${dayText(me.away.from)}～${dayText(me.away.to)} 不提醒报平安` : '出门探亲、住院这几天暂停提醒'
+          }
+          arrow
+          onClick={() => navigate(`${BASE}/elder/${me.id}/away`)}
+        />
+        <a className="ap-row" href="tel:120">
+          <Emoji e="🚑" size={19} tile={34} color="#ff3b30" />
+          <span className="ap-tx">
+            <b>直接拨打 120</b>
+            <small>呼救服务不能代替 120，情况危急先打 120</small>
+          </span>
+          <span className="ap-rv">
+            <ChevronRight size={18} className="ap-chev" />
+          </span>
+        </a>
+      </ApGroup>
 
       {data.demo && (
         <button type="button" className="eg-demo" onClick={fall} disabled={busy === 'fall'}>
-          <PersonStanding size={18} strokeWidth={2} />
+          <PersonStanding size={17} strokeWidth={2} />
           {busy === 'fall' ? '正在模拟…' : '模拟跌倒雷达报一次跌倒（仅演示环境）'}
         </button>
       )}
@@ -323,11 +342,11 @@ export function GuardCard({ e, i }: { e: ElderStatus; i: number }) {
             {e.age} 岁 · {e.house}
           </small>
         </span>
-        <ChevronRight size={20} className="eg-chev" />
+        <ChevronRight size={19} className="eg-chev" />
       </div>
       {e.active_alert && (
         <div className="eg-card-alert">
-          <Emoji e="🚨" size={19} />
+          <Emoji e="🚨" size={18} />
           <b>{e.active_alert.kind_name}</b>
           <span>
             {e.active_alert.status_name} · {when(e.active_alert.created_at)}
@@ -355,7 +374,7 @@ function Guarded({ list }: { list: ElderStatus[] }) {
   if (list.length === 0) {
     return (
       <div className="eg-blank">
-        <Emoji e="👵" size={30} tile={56} color="#e5484d" />
+        <Emoji e="👵" size={28} tile={52} color="#ff2d55" />
         <b>还没有守护的老人</b>
         <p>
           家里老人在物业建了老人档案、签了授权书，并把您的手机号登记为家属，这里就能看到 TA 每天报没报平安、有没有呼救。
@@ -393,49 +412,23 @@ function DemoBar({ onLeave }: { onLeave: () => void }) {
   );
 }
 
-/** 首页骨架（按老人本人的版面）：我自己/我守护的切换 + 问候一行 + 大圆呼救按钮 + 两行说明 + 「今天我很好」大卡 + 外出暂停、拨 120 两行 */
 function ElderHomeSkeleton() {
   return (
     <Skeleton>
-      <div className="eg-tabs">
-        <span className="eg-sk-tab on">
-          <Sk w={52} h={17} />
-        </span>
-        <span className="eg-sk-tab">
-          <Sk w={68} h={17} />
-        </span>
-      </div>
-      <div className="eg-self">
-        <Sk w="76%" h={24} r={8} style={{ margin: '20px 4px 4px' }} />
-        <Sk w="100%" h={42} r={12} style={{ marginTop: 10 }} />
-        <span className="eg-ok eg-sk-ok">
-          <Sk w={38} h={38} r="50%" />
-          <span>
-            <Sk w={140} h={28} r={8} />
-            <Sk w={190} h={16} style={{ marginTop: 6 }} />
-          </span>
-        </span>
+      <div className="eg-self" style={{ marginTop: 12 }}>
+        <Sk w="100%" h={96} r={24} />
         <Sk className="eg-sk-sos" r="50%" />
-        <SkText widths={['86%', '44%']} size={17} gap={10} style={{ alignItems: 'center', marginTop: 18 }} />
-        {[96, 120].map((w) => (
-          <span key={w} className="eg-row big">
-            <Sk w={44} h={44} r={14} />
-            <span>
-              <Sk w={w} h={21} r={8} />
-              <Sk w="88%" h={16} style={{ marginTop: 4 }} />
-            </span>
-          </span>
-        ))}
+        <SkText widths={['86%', '44%']} size={16} gap={10} style={{ alignItems: 'center', marginTop: 16 }} />
       </div>
     </Skeleton>
   );
 }
 
-/** 银发守护首页：老人本人看到大按钮；家属看到守护的老人。两种都有时顶上切换。 */
+/** 银发守护首页：Apple Health 白卡灰底布局，分组入口对齐系统规范。 */
 export default function Home() {
+  const navigate = useNavigate();
   const [data, reload, error] = useLoad(getHome, []);
   const [tab, setTab] = useState<'self' | 'family'>();
-  // 有进行中的告警时每 5 秒刷新，家属那边点了确认、升级了值班都能看到
   const live = !!data && (!!data.me?.active_alert || data.guarded.some((e) => e.active_alert));
   useEffect(() => {
     if (!live) return;
@@ -444,49 +437,49 @@ export default function Home() {
   }, [live, reload]);
   const view = tab ?? (data?.me ? 'self' : 'family');
   return (
-    <div className="r-page eg-page">
+    <div className="r-page eg-page ap-gray">
       <NavBar title="银发守护" />
       <div className="r-scroll">
         <DemoBar onLeave={reload} />
         {data && (
-          <>
-            <Link to={FAMILY_CARE_PATH} className="eg-row big eg-care-entry">
-              <Emoji e="🤝" size={23} />
-              <span>
-                <strong>父母今日平安一页纸</strong>
-                <small>多长辈切换、分项健康与提醒报平安</small>
-              </span>
-              <ChevronRight size={18} />
-            </Link>
-            <Link to="/s/vault/capsule" className="eg-row big eg-care-entry">
-              <Emoji e="🔐" size={23} />
-              <span>
-                <strong>家庭私档 · 最小急救卡</strong>
-                <small>本地加密血型、过敏原与入户指引，危急呼救按规调阅</small>
-              </span>
-              <ChevronRight size={18} />
-            </Link>
-          </>
-        )}
-        {data?.family_care_demo && (
-          <>
-            <Link to={CARE_PATH} className="eg-row big eg-care-entry">
-              <Emoji e="🛡️" size={23} />
-              <span>
-                <strong>分项照护授权与上门核实</strong>
-                <small>授权开关、请物业敲门看一眼与进度时间线</small>
-              </span>
-              <ChevronRight size={18} />
-            </Link>
-            <Link to={DUTY_CARE_PATH} className="eg-row big eg-care-entry">
-              <Emoji e="📋" size={23} />
-              <span>
-                <strong>移动值班核实台</strong>
-                <small>值班员手机接单、到场打卡与断网自动补录</small>
-              </span>
-              <ChevronRight size={18} />
-            </Link>
-          </>
+          <ApGroup title="家庭关照与急救">
+            <ApRow
+              emoji="💗"
+              color="#ff2d55"
+              title="父母今日平安一页纸"
+              sub="多长辈切换、分项健康与温和提醒"
+              arrow
+              onClick={() => navigate(FAMILY_CARE_PATH)}
+            />
+            <ApRow
+              emoji="🔐"
+              color="#5856d6"
+              title="家庭私档 · 最小急救卡"
+              sub="本地加密血型、过敏原与入户指引"
+              arrow
+              onClick={() => navigate('/s/vault/capsule')}
+            />
+            {data.family_care_demo && (
+              <ApRow
+                emoji="🛡️"
+                color="#34c759"
+                title="分项照护授权与上门核实"
+                sub="授权开关、请物业敲门看一眼与进度时间线"
+                arrow
+                onClick={() => navigate(CARE_PATH)}
+              />
+            )}
+            {data.family_care_demo && (
+              <ApRow
+                emoji="📋"
+                color="#ff9500"
+                title="移动值班核实台"
+                sub="值班员接单、到场打卡与断网自动补录"
+                arrow
+                onClick={() => navigate(DUTY_CARE_PATH)}
+              />
+            )}
+          </ApGroup>
         )}
         {error ? (
           <ErrorState message={error} onRetry={reload} />
@@ -495,14 +488,15 @@ export default function Home() {
         ) : (
           <>
             {data.me && (
-              <div className="eg-tabs" role="tablist">
-                <button role="tab" aria-selected={view === 'self'} onClick={() => setTab('self')}>
-                  我自己
-                </button>
-                <button role="tab" aria-selected={view === 'family'} onClick={() => setTab('family')}>
-                  我守护的
-                </button>
-              </div>
+              <IosSegmented
+                value={view}
+                ariaLabel="切换守护视角"
+                options={[
+                  { value: 'self', label: '我自己' },
+                  { value: 'family', label: '我守护的' },
+                ]}
+                onChange={setTab}
+              />
             )}
             {view === 'self' && data.me ? (
               <ElderSelf me={data.me} data={data} onChanged={reload} />

@@ -34,7 +34,9 @@ export interface Turn {
 
 /** 讲过的一道题（不含答案：答案只在后端给输出检查用，D-232） */
 export interface StudyQ extends Question {
-  source: 'photo' | 'text' | 'similar';
+  source: 'photo' | 'text' | 'similar' | 'recheck';
+  recheck_due?: boolean;
+  recheck_state?: 'passed' | 'try_again' | 'pending';
   from_id: number | null;
   subject: string;
   knowledge: string;
@@ -155,6 +157,13 @@ export const chat = (id: number, text = '') =>
 export const markMastered = (id: number) => api<StudyQ>(`${BASE}/kids/questions/${id}/mastered`, { method: 'POST' });
 export const similar = (id: number) =>
   api<StudyQ[]>(`${BASE}/kids/questions/${id}/similar`, { method: 'POST', signal: AbortSignal.timeout(90_000) });
+export const startRecheck = (id: number) =>
+  api<StudyQ & { submitted: boolean }>(`${BASE}/kids/questions/${id}/recheck`, {
+    method: 'POST',
+    signal: AbortSignal.timeout(90_000),
+  });
+export const answerRecheck = (id: number, answer: string) =>
+  api<{ passed: boolean }>(`${BASE}/kids/questions/${id}/recheck-answer`, { method: 'POST', json: { answer } });
 export const wrongBook = () => api<WrongGroup[]>(`${BASE}/kids/wrong`);
 export const explainPage = () => api<{ suggest: string[]; mine: string[]; history: Explain[] }>(`${BASE}/kids/explain`);
 export const explain = (topic: string) =>

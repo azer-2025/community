@@ -1,5 +1,6 @@
 // 基础样式必须最先引入：壳子和各服务的样式随组件引入，排在它后面才能覆盖
 import './styles/base.css';
+import './components/apple.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';

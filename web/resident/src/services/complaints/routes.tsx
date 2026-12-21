@@ -3,10 +3,15 @@ import {
   Car,
   Check,
   ChevronRight,
+  ChevronsUpDown,
+  CircleCheck,
+  Clock3,
+  Folder,
   Globe,
   HelpCircle,
   Lightbulb,
   Lock,
+  MapPin,
   MessageSquareText,
   PenLine,
   Plus,
@@ -16,9 +21,12 @@ import {
   Sparkles,
   ThumbsUp,
   Trees,
+  Users,
   Volume2,
+  X,
 } from 'lucide-react';
-import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Route, Routes, useNavigate } from 'react-router-dom';
 import {
   ErrorState,
@@ -31,6 +39,7 @@ import {
   usePhotoPicker,
   useToast,
 } from '../../components';
+import { AppleChipGroup } from '../../components/AppleChipGroup';
 import { askButler, consumeComplaintDraft, type SourceMeta, sendToLegal } from '../../lib/link-bus';
 import { BillsGlassMenu, BillsHeader, type BillsMenuItem, BillsSheet } from '../bills/BillsUi';
 import '../bills/bills.css';
@@ -90,7 +99,17 @@ function CatIcon({ name, size = 19 }: { name: string; size?: number }) {
   return <MessageSquareText {...p} />;
 }
 
-function CatAvatar({ name, size = 42, muted = false }: { name: string; size?: number; muted?: boolean }) {
+function CatAvatar({
+  name,
+  size = 42,
+  muted = false,
+  badge,
+}: {
+  name: string;
+  size?: number;
+  muted?: boolean;
+  badge?: 'done' | 'public' | 'open';
+}) {
   const tone = catToneOf(name);
   return (
     <span
@@ -103,7 +122,34 @@ function CatAvatar({ name, size = 42, muted = false }: { name: string; size?: nu
       }}
       aria-hidden="true"
     >
-      <CatIcon name={name} size={Math.round(size * 0.45)} />
+      <CatIcon name={name} size={Math.round(size * 0.46)} />
+      {badge && (
+        <i className={`cp-av-badge is-${badge}`}>
+          {badge === 'done' ? (
+            <Check size={9} strokeWidth={3.2} />
+          ) : badge === 'public' ? (
+            <Globe size={9} strokeWidth={2.6} />
+          ) : (
+            <Clock3 size={9} strokeWidth={2.6} />
+          )}
+        </i>
+      )}
+    </span>
+  );
+}
+
+function Scene({ category }: { category: string }) {
+  const kind = /车|停|占道|安全|消防|门禁/.test(category)
+    ? 'garage'
+    : /灯|照明|噪|吵|扰民|声/.test(category)
+      ? 'plaza'
+      : /设施|电梯|楼道|物业/.test(category)
+        ? 'lobby'
+        : 'garden';
+  const src = `${import.meta.env.BASE_URL}demo/complaints/${kind}.jpg`;
+  return (
+    <span className="cp-media cp-scene">
+      <img src={src} alt={`${category || '社区'}现场参考图`} loading="lazy" />
     </span>
   );
 }
@@ -136,6 +182,9 @@ function ComplaintsHome() {
   const [pub, reloadPub, pubErr] = useLoad(() => publicReports(), []);
 
   const [tab, setTab] = useState<Tab>('open');
+  const [catFilter, setCatFilter] = useState<string>('全部');
+  const [catMenuOpen, setCatMenuOpen] = useState(false);
+  const catMenuRef = useRef<HTMLDivElement>(null);
   const [tabDir, setTabDir] = useState<'' | 'is-fwd' | 'is-back'>('');
   const [detailId, setDetailId] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
@@ -153,12 +202,28 @@ function ComplaintsHome() {
     if (pub) setLocalPub(pub);
   }, [pub]);
 
+  useEffect(() => {
+    if (!catMenuOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (catMenuRef.current && !catMenuRef.current.contains(e.target as Node)) setCatMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [catMenuOpen]);
+
   const mineList = localMine ?? [];
   const pubList = localPub ?? [];
   const openItems = useMemo(() => mineList.filter((r) => r.status !== 'done'), [mineList]);
   const doneItems = useMemo(() => mineList.filter((r) => r.status === 'done'), [mineList]);
-  const items = tab === 'open' ? openItems : tab === 'done' ? doneItems : pubList;
-  const quickCats = useMemo(() => Object.entries(meta?.categories ?? {}).slice(0, 4), [meta]);
+  const baseItems = tab === 'open' ? openItems : tab === 'done' ? doneItems : pubList;
+  const catChoices = useMemo(() => {
+    const names = Array.from(new Set(baseItems.map((r) => r.category_name).filter(Boolean)));
+    return ['全部', ...names];
+  }, [baseItems]);
+  const items = useMemo(
+    () => (catFilter === '全部' ? baseItems : baseItems.filter((r) => r.category_name === catFilter)),
+    [baseItems, catFilter],
+  );
 
   const openCreate = (cat = '') => {
     setDraftCat(cat);
@@ -182,6 +247,9 @@ function ComplaintsHome() {
 
   const switchTab = (next: Tab) => {
     if (next === tab) return;
+    feed.current?.scrollTo(0, 0);
+    setDetailId(null);
+    setCatFilter('全部');
     setTabDir(TAB_ORDER.indexOf(next) > TAB_ORDER.indexOf(tab) ? 'is-fwd' : 'is-back');
     setTab(next);
   };
@@ -245,61 +313,80 @@ function ComplaintsHome() {
   const error = tab === 'public' ? pubErr : mineErr || metaErr;
   const loading = tab === 'public' ? !pub && !pubErr : !mine && !mineErr;
 
+  const feed = useRef<HTMLDivElement>(null);
+  const lastScroll = useRef(0);
+  const selected = items.find((item) => item.id === detailId);
+  const focusReport = (id: number | null) => {
+    const panel = feed.current;
+    if (!panel) return;
+    const key = id ?? detailId;
+    const trigger = () => panel.querySelector<HTMLButtonElement>(`[data-report="${key}"]`);
+    const before = trigger();
+    if (id !== null) lastScroll.current = panel.scrollTop;
+    const update = () => {
+      flushSync(() => setDetailId(id));
+      panel.scrollTop = id === null ? lastScroll.current : 0;
+      trigger()?.focus({ preventScroll: true });
+    };
+    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      update();
+      return;
+    }
+    if (before) before.style.viewTransitionName = 'cp-focus';
+    const transition = document.startViewTransition(() => {
+      update();
+      const after = trigger();
+      if (after) after.style.viewTransitionName = 'cp-focus';
+    });
+    void transition.finished.finally(() => trigger()?.style.removeProperty('view-transition-name'));
+  };
+
   return (
     <div className="r-page bl-page cp-page">
-      <BillsHeader title="投诉建议" right={<BillsGlassMenu items={menuItems} />} />
-
-      <div className="cp-scroll">
-        {/* ① 顶部「一句话快速发声」白卡 */}
-        <section className="cp-composer cp-in" style={{ '--i': 0 } as CSSProperties} aria-label="快速发起投诉建议">
-          <button type="button" className="cp-composer-trigger" onClick={() => openCreate()}>
-            <span className="cp-composer-ic" aria-hidden="true">
-              <PenLine size={17} strokeWidth={2.2} />
-            </span>
-            <span className="cp-composer-ph">对小区环境、停车或服务有想法？说一句…</span>
-            <span className="cp-composer-go">发声</span>
-          </button>
-          {quickCats.length > 0 && (
-            <div className="cp-composer-tags">
-              {quickCats.map(([code, label]) => (
-                <button key={code} type="button" className="cp-topic-pill" onClick={() => openCreate(code)}>
-                  #{label}
-                </button>
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* ② 左对齐轻量状态胶囊筛选 */}
-        <div
-          className="cp-filter-row cp-in"
-          style={{ '--i': 1 } as CSSProperties}
-          role="tablist"
-          aria-label="投诉建议筛选"
-        >
-          {(
-            [
-              { value: 'open', label: '处理中', count: openItems.length },
-              { value: 'done', label: '已办结', count: doneItems.length },
-              { value: 'public', label: '邻里广场', count: pubList.length },
-            ] as const
-          ).map((f) => (
+      <BillsHeader
+        title="投诉建议"
+        onBack={selected ? () => focusReport(null) : undefined}
+        right={<BillsGlassMenu items={menuItems} />}
+      />
+      <div ref={feed} className="cp-scroll">
+        {!selected && catChoices.length > 2 && (
+          <div className="cp-top-filter" ref={catMenuRef}>
             <button
-              key={f.value}
               type="button"
-              role="tab"
-              aria-selected={tab === f.value}
-              className={`cp-filter-pill${tab === f.value ? ' is-on' : ''}`}
-              onClick={() => switchTab(f.value)}
+              className={`cp-top-trigger${catMenuOpen ? ' is-open' : ''}`}
+              aria-haspopup="listbox"
+              aria-expanded={catMenuOpen}
+              onClick={() => setCatMenuOpen((v) => !v)}
             >
-              <span>{f.label}</span>
-              {f.count > 0 && <small>{f.count}</small>}
+              <span>{catFilter === '全部' ? '全部分类' : catFilter}</span>
+              <ChevronsUpDown size={13} strokeWidth={2.2} aria-hidden="true" />
             </button>
-          ))}
-        </div>
-
-        {/* ③ 独立动态卡片流 */}
-        <div key={tab} className={`cp-list-wrap ${tabDir}`}>
+            {catMenuOpen && (
+              <div className="ap-pk-pop cp-top-pop" role="listbox" aria-label="按分类筛选">
+                {catChoices.map((c) => {
+                  const on = c === catFilter;
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      role="option"
+                      aria-selected={on}
+                      className={`ap-pk-opt${on ? ' is-on' : ''}`}
+                      onClick={() => {
+                        setCatFilter(c);
+                        setCatMenuOpen(false);
+                      }}
+                    >
+                      <span>{c === '全部' ? '全部分类' : c}</span>
+                      {on && <Check size={14} strokeWidth={2.5} aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+        <div key={`${tab}-${catFilter}`} className={`cp-list-wrap ${selected ? '' : tabDir}`}>
           {error ? (
             <ErrorState message={error} onRetry={refreshAll} />
           ) : loading ? (
@@ -313,7 +400,7 @@ function ComplaintsHome() {
               <p>
                 {tab === 'public'
                   ? '提交建议时开启「公开到邻里广场」，邻居就能一起附议'
-                  : '对小区环境、停车、服务有想法，点上方即可快速发声'}
+                  : '对小区环境、停车、服务有想法，点下方即可快速发声'}
               </p>
               {tab !== 'done' && (
                 <button type="button" className="cp-empty-btn" onClick={() => openCreate()}>
@@ -324,83 +411,116 @@ function ComplaintsHome() {
             </div>
           ) : (
             <div className="cp-feed">
-              {items.map((r, i) => {
-                const isOpen = r.status !== 'done';
-                return (
-                  <article key={r.id} className="cp-post cp-in" style={{ '--i': i } as CSSProperties}>
-                    <div className="cp-post-head">
-                      <CatAvatar name={r.category_name} size={32} muted={!isOpen} />
-                      <div className="cp-post-author">
-                        <b>{tab === 'public' ? r.who || '小区邻居' : '我提交的'}</b>
-                        <small>
-                          {r.where ? `${r.where} · ` : ''}
-                          {agoText(r.created_at)}
-                        </small>
-                      </div>
-                      <span className="cp-post-cat">{r.category_name}</span>
-                    </div>
-
-                    <button type="button" className="cp-post-body" onClick={() => setDetailId(r.id)}>
-                      <p className="cp-post-text">{r.text}</p>
-                      {r.photos.length > 0 && (
-                        <div className="cp-post-thumbs">
-                          {r.photos.slice(0, 4).map((p) => (
-                            <img key={p.id} src={p.thumb || p.url} alt="" loading="lazy" />
-                          ))}
-                        </div>
-                      )}
-                    </button>
-
-                    <div className="cp-post-foot">
-                      <div className="cp-post-foot-l">
-                        <span className={`cp-status-pill${isOpen ? ' is-open' : ' is-ok'}`}>{r.status_name}</span>
-                        <span className="cp-vis">
-                          {r.public ? (
-                            <>
-                              <Globe size={11} strokeWidth={2.2} aria-hidden="true" />
-                              已公开
-                            </>
-                          ) : (
-                            <>
-                              <Lock size={11} strokeWidth={2.2} aria-hidden="true" />
-                              仅物业可见
-                            </>
-                          )}
-                        </span>
-                      </div>
-                      <div className="cp-post-foot-r">
-                        {r.public && (
-                          <button
-                            type="button"
-                            className={`cp-metoo-btn${r.metoo ? ' is-on' : ''}`}
-                            aria-pressed={r.metoo}
-                            aria-label="我也遇到"
-                            onClick={() => void toggleMetoo(r)}
-                          >
-                            <ThumbsUp size={13} strokeWidth={2.3} />
-                            <span>{r.metoo_count || '我也遇到'}</span>
-                          </button>
-                        )}
-                        <button type="button" className="cp-detail-link" onClick={() => setDetailId(r.id)}>
-                          进度
-                          <ChevronRight size={14} strokeWidth={2.3} aria-hidden="true" />
+              {(selected ? [selected] : items).map((r, i) => (
+                <article key={r.id} className={`cp-post${selected ? ' is-focused' : ''}`}>
+                  <button
+                    type="button"
+                    className="cp-preview"
+                    data-report={r.id}
+                    aria-expanded={!!selected}
+                    onClick={() => focusReport(selected ? null : r.id)}
+                  >
+                    <span className="cp-post-head">
+                      <CatAvatar
+                        name={r.category_name}
+                        size={38}
+                        badge={r.status === 'done' ? 'done' : r.public ? 'public' : 'open'}
+                      />
+                      <span className="cp-post-author">
+                        <b>
+                          {tab === 'public' ? r.who || '小区邻居' : '我提交的'} · {r.category_name}
+                        </b>
+                        <span className="cp-post-text">{r.text}</span>
+                      </span>
+                      <small>{agoText(r.created_at)}</small>
+                    </span>
+                    {r.photos.length ? (
+                      <span className="cp-media">
+                        {r.photos.slice(0, selected ? 1 : 2).map((p) => (
+                          <img
+                            key={p.id}
+                            src={selected ? p.url : p.thumb || p.url}
+                            alt="现场照片"
+                            loading={i > 2 ? 'lazy' : 'eager'}
+                          />
+                        ))}
+                        {!selected && r.photos.length > 2 && <small>+{r.photos.length - 2}</small>}
+                      </span>
+                    ) : (
+                      <Scene category={r.category_name} />
+                    )}
+                  </button>
+                  {!selected && (
+                    <div className="cp-caption">
+                      <span>
+                        {r.public ? <Globe size={12} /> : <Lock size={12} />}
+                        {r.public ? '已公开' : '仅物业可见'}
+                      </span>
+                      {r.public && (
+                        <button
+                          type="button"
+                          aria-label="我也遇到"
+                          aria-pressed={r.metoo}
+                          className={`cp-metoo-btn${r.metoo ? ' is-on' : ''}`}
+                          onClick={() => void toggleMetoo(r)}
+                        >
+                          <ThumbsUp size={13} />
+                          {r.metoo_count || '附议'}
                         </button>
-                      </div>
+                      )}
+                      <button type="button" className="cp-detail-link" onClick={() => focusReport(r.id)}>
+                        {r.status_name}
+                        <ChevronRight size={14} />
+                      </button>
                     </div>
-                  </article>
-                );
-              })}
+                  )}
+                  {selected && <DetailBody id={r.id} onMetooChanged={refreshAll} onClose={() => focusReport(null)} />}
+                </article>
+              ))}
             </div>
           )}
         </div>
       </div>
 
-      {/* 详情 Sheet */}
-      <BillsSheet open={detailId !== null} title="建议详情" onClose={() => setDetailId(null)}>
-        {detailId !== null && (
-          <DetailBody id={detailId} onMetooChanged={refreshAll} onClose={() => setDetailId(null)} />
-        )}
-      </BillsSheet>
+      {!selected && (
+        <div className="cp-dock">
+          <section className="cp-filter-row" aria-label="投诉建议筛选">
+            <span
+              className="cp-dock-thumb"
+              aria-hidden="true"
+              style={{
+                width: `calc((100% - 8px) / 3)`,
+                transform: `translate3d(${TAB_ORDER.indexOf(tab) * 100}%, 0, 0)`,
+              }}
+            />
+            {(
+              [
+                { value: 'open', label: '处理中', count: openItems.length, icon: Clock3 },
+                { value: 'done', label: '已办结', count: doneItems.length, icon: CircleCheck },
+                { value: 'public', label: '邻里广场', count: pubList.length, icon: Users },
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.value}
+                type="button"
+                aria-pressed={tab === f.value}
+                className="cp-filter-pill"
+                onClick={() => switchTab(f.value)}
+              >
+                <f.icon size={19} strokeWidth={tab === f.value ? 2.2 : 1.8} />
+                <span>
+                  {f.label}
+                  {f.count ? ` ${f.count}` : ''}
+                </span>
+              </button>
+            ))}
+          </section>
+          <button className="cp-write" type="button" aria-label="发起投诉建议" onClick={() => openCreate()}>
+            <PenLine size={19} strokeWidth={2.1} />
+            发声
+          </button>
+        </div>
+      )}
 
       {/* 新建 Sheet */}
       <NewComplaintSheet
@@ -412,6 +532,8 @@ function ComplaintsHome() {
         onClose={() => setCreating(false)}
         onCreated={(created) => {
           setCreating(false);
+          setDetailId(null);
+          feed.current?.scrollTo(0, 0);
           setTab('open');
           setLocalMine((prev) => [created, ...(prev ?? []).filter((x) => x.id !== created.id)]);
           if (created.public) setLocalPub((prev) => [created, ...(prev ?? []).filter((x) => x.id !== created.id)]);
@@ -475,61 +597,89 @@ function DetailBody({ id, onMetooChanged, onClose }: { id: number; onMetooChange
   };
 
   return (
-    <div>
-      <div className="cp-detail-hero">
-        <CatAvatar name={detail.category_name} size={56} muted={!isOpen} />
-        <p className="cp-detail-text">{detail.text}</p>
-        <div className="cp-detail-badges">
-          <span className={`cp-status-pill${isOpen ? ' is-open' : ' is-ok'}`}>{detail.status_name}</span>
-          <span className="cp-status-pill">{detail.category_name}</span>
-          {detail.public && <span className="cp-status-pill">已公开</span>}
+    <div className="cp-focus-detail">
+      {/* ① 1:1 复刻视频三列轻盈元信息（分类 / 位置 / 4 连进度圆点 Palette） */}
+      <div className="cp-meta-bar">
+        <div className="cp-meta-col">
+          <small>分类</small>
+          <b>
+            <Folder size={14} strokeWidth={2} aria-hidden="true" />
+            <span>{detail.category_name}</span>
+          </b>
+        </div>
+        <div className="cp-meta-col">
+          <small>位置</small>
+          <b className="is-place">
+            <MapPin size={13} strokeWidth={2} aria-hidden="true" />
+            <span>{detail.where || '小区内'}</span>
+          </b>
+        </div>
+        <div className="cp-meta-col is-palette">
+          <small>{detail.status_name}</small>
+          <div className="cp-palette" role="img" aria-label={`当前阶段：${detail.status_name}`}>
+            {STEPS.map((s, k) => {
+              const done = k < step || !isOpen;
+              const cur = isOpen && k === step;
+              return (
+                <i
+                  key={s.key}
+                  title={s.label}
+                  className={`cp-pal-dot${done ? ' is-done' : ''}${cur ? ' is-cur' : ''}`}
+                />
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      <section className="cp-steps-row" aria-label="处理阶段">
-        {STEPS.map((s, k) => {
-          const done = k < step || !isOpen;
-          const cur = isOpen && k === step;
-          return (
-            <div key={s.key} className={`cp-step${done ? ' is-done' : ''}${cur ? ' is-cur' : ''}`}>
-              <i className="cp-step-dot" aria-hidden="true">
-                {done ? <Check size={12} strokeWidth={3} /> : k + 1}
-              </i>
-              <span>{s.label}</span>
-            </div>
-          );
-        })}
-      </section>
+      {/* ② 1:1 复刻视频居中三个柔灰圆形图标动作钮 */}
+      <div className="cp-round-actions">
+        {detail.public ? (
+          <button
+            type="button"
+            className={`cp-round-btn${detail.metoo ? ' is-active' : ''}`}
+            aria-label={detail.metoo ? '取消附议' : '我也遇到'}
+            title={detail.metoo ? `已附议 (${detail.metoo_count})` : `我也遇到 (${detail.metoo_count})`}
+            onClick={() => void toggle()}
+          >
+            <ThumbsUp size={18} strokeWidth={2} />
+            {detail.metoo_count > 0 && <em className="cp-round-cnt">{detail.metoo_count}</em>}
+          </button>
+        ) : (
+          <span className="cp-round-btn is-muted" title="仅物业可见">
+            <Lock size={17} strokeWidth={2} />
+          </span>
+        )}
+        <button
+          type="button"
+          className="cp-round-btn"
+          aria-label="带着记录去法律咨询"
+          title="法律咨询"
+          onClick={() => {
+            sendToLegal(navigate, {
+              text: `我在物业提交了【${detail.category_name}】投诉（${detail.status_name}）：${detail.text}${detail.where ? `，地点：${detail.where}` : ''}。想咨询一下维权依据和后续怎么处理。`,
+              scene: 'neighbor',
+              source: { kind: 'link', label: '投诉建议', to: '/s/complaints/' },
+            });
+          }}
+        >
+          <Scale size={18} strokeWidth={2} />
+        </button>
+        <button type="button" className="cp-round-btn" aria-label="收起详情" title="收起" onClick={onClose}>
+          <X size={18} strokeWidth={2.1} />
+        </button>
+      </div>
 
-      <dl className="cp-kv">
-        <div>
-          <dt>位置</dt>
-          <dd>{detail.where || '未填写'}</dd>
-        </div>
-        <div>
-          <dt>提交人</dt>
-          <dd>{detail.who || '本人'}</dd>
-        </div>
-        <div>
-          <dt>提交时间</dt>
-          <dd>{agoText(detail.created_at)}</dd>
-        </div>
-        <div>
-          <dt>附议人数</dt>
-          <dd>{detail.metoo_count} 人遇到</dd>
-        </div>
-      </dl>
-
-      {detail.photos.length > 0 && (
+      {detail.photos.length > 1 && (
         <div className="cp-photos">
-          {detail.photos.map((p) => (
-            <img key={p.id} src={p.thumb || p.url} alt="" loading="lazy" />
+          {detail.photos.slice(1).map((p) => (
+            <img key={p.id} src={p.url} alt="现场照片" loading="lazy" />
           ))}
         </div>
       )}
 
       {detail.events.length > 0 && (
-        <>
+        <div className="cp-log-card">
           <h5 className="cp-events-title">处理日志</h5>
           <ul className="cp-events">
             {detail.events.map((ev) => (
@@ -548,39 +698,8 @@ function DetailBody({ id, onMetooChanged, onClose }: { id: number; onMetooChange
               </li>
             ))}
           </ul>
-        </>
+        </div>
       )}
-
-      <div className="cp-sheet-actions">
-        {detail.public ? (
-          <button type="button" className="cp-btn-ghost" onClick={() => void toggle()}>
-            <ThumbsUp size={15} strokeWidth={2.2} />
-            {detail.metoo ? '已附议' : '我也遇到'}（{detail.metoo_count}）
-          </button>
-        ) : (
-          <button type="button" className="cp-btn-ghost" onClick={onClose}>
-            仅物业可见
-          </button>
-        )}
-        <button
-          type="button"
-          className="cp-btn-ghost"
-          onClick={() => {
-            onClose();
-            sendToLegal(navigate, {
-              text: `我在物业提交了【${detail.category_name}】投诉（${detail.status_name}）：${detail.text}${detail.where ? `，地点：${detail.where}` : ''}。想咨询一下维权依据和后续怎么处理。`,
-              scene: 'neighbor',
-              source: { kind: 'link', label: '投诉建议', to: '/s/complaints/' },
-            });
-          }}
-        >
-          <Scale size={15} strokeWidth={2.2} />
-          法律咨询
-        </button>
-        <button type="button" className="cp-btn-primary" onClick={onClose}>
-          知道了
-        </button>
-      </div>
     </div>
   );
 }
@@ -712,22 +831,15 @@ function NewComplaintSheet({
               <span className="cp-field-label">问题分类</span>
               {categoryBy === 'ai' && <span style={{ fontSize: 11.5, color: '#ea580c' }}>AI 推荐</span>}
             </div>
-            <section className="cp-chips" aria-label="选择问题分类">
-              {catEntries.map(([code, label]) => (
-                <button
-                  key={code}
-                  type="button"
-                  className={`cp-chip${category === code ? ' is-on' : ''}`}
-                  aria-pressed={category === code}
-                  onClick={() => {
-                    setCategory(code);
-                    setCategoryBy('resident');
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </section>
+            <AppleChipGroup
+              ariaLabel="选择问题分类"
+              options={catEntries.map(([code, label]) => ({ value: code, label }))}
+              value={category}
+              onChange={(code) => {
+                setCategory(code);
+                setCategoryBy('resident');
+              }}
+            />
           </div>
         )}
 
@@ -738,19 +850,14 @@ function NewComplaintSheet({
             </label>
           </div>
           {meta && meta.places.length > 0 && (
-            <section className="cp-chips" aria-label="快捷位置" style={{ marginBottom: 8 }}>
-              {meta.places.slice(0, 6).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  className={`cp-chip${place === p ? ' is-on' : ''}`}
-                  aria-pressed={place === p}
-                  onClick={() => setPlace(place === p ? '' : p)}
-                >
-                  {p}
-                </button>
-              ))}
-            </section>
+            <div style={{ marginBottom: 8 }}>
+              <AppleChipGroup
+                ariaLabel="快捷位置"
+                options={meta.places.slice(0, 6)}
+                value={place}
+                onChange={(p) => setPlace(place === p ? '' : p)}
+              />
+            </div>
           )}
           <input
             id="cp-place-in"

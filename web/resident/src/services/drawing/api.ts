@@ -46,7 +46,7 @@ export interface DrawingMeta {
   motions: Motion[];
   print_sizes: PrintSize[];
   print_qty_max: number;
-  kinds: Record<WorkKind, { name: string; cost: number; open: boolean }>;
+  kinds: Record<WorkKind, { name: string; cost: number; open: boolean; ready: boolean }>;
   quota: Quota;
   photo_max_mb: number;
   greeting_max: number;

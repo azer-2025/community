@@ -24,7 +24,23 @@ import { askButler } from '../../lib/link-bus';
 import { LOGIN_PATH } from '../bind/flow';
 import { KIND_NAMES, KINDS, TONE, timeText } from '../chronic/api';
 import { ArchiveGlassMenu, ArchiveHeader, type ArchiveMenuItem, BmiGauge, KIND_STYLE, stagger } from './ArchiveUi';
-import { type ArchiveView, BASE, type HealthArchive, isArchiveLoopback, loadArchive, SAMPLE_PATH } from './api';
+import {
+  type ArchivePayload,
+  type ArchiveView,
+  BASE,
+  createMember,
+  deleteMember,
+  type HealthArchive,
+  isArchiveLoopback,
+  listMembers,
+  loadArchive,
+  type MemberArchive,
+  type MemberPayload,
+  SAMPLE_PATH,
+  saveSelfArchive,
+  updateMember,
+} from './api';
+import { ArchiveFormSheet, MemberSwitcher, PassportArchive, type SwitcherPerson } from './FamilyPassport';
 import { SAMPLE_ARCHIVE } from './sample';
 import './health-archive.css';
 
@@ -309,14 +325,32 @@ function View({
   dir: string;
   onSummary: (s: string) => void;
 }) {
+  const toast = useToast();
   const [data, reload, error] = useLoad(() => loadArchive(enabled), [enabled]);
+  const [members, reloadMembers] = useLoad(listMembers, []);
+  const [selectedId, setSelectedId] = useState(0);
+  const [sheet, setSheet] = useState<{
+    open: boolean;
+    mode: 'self' | 'create' | 'edit-member';
+    initial: (Partial<HealthArchive> & { name?: string; relation?: string; id?: number }) | null;
+  }>({ open: false, mode: 'create', initial: null });
+  const [busy, setBusy] = useState(false);
+
   const prevTick = useRef(refreshTick);
   useEffect(() => {
     if (refreshTick !== prevTick.current) {
       prevTick.current = refreshTick;
       reload();
+      reloadMembers();
     }
-  }, [refreshTick, reload]);
+  }, [refreshTick, reload, reloadMembers]);
+
+  const memberList: MemberArchive[] = members ?? [];
+  const activeMember = selectedId > 0 ? (memberList.find((m) => m.id === selectedId) ?? null) : null;
+
+  useEffect(() => {
+    if (selectedId > 0 && members && !activeMember) setSelectedId(0);
+  }, [selectedId, members, activeMember]);
 
   useEffect(() => {
     if (!data) {
@@ -324,18 +358,131 @@ function View({
       return;
     }
     if (data.source === 'archive') {
-      onSummary(data.archive ? archiveSummary(data.archive, false) : '');
+      const target = activeMember ?? data.archive;
+      onSummary(
+        target
+          ? `${activeMember ? `【${activeMember.name} · ${activeMember.relation || '家人'}】\n` : ''}${archiveSummary(target, false)}`
+          : '',
+      );
     } else {
       onSummary(localSummary(data.overview));
     }
-  }, [data, onSummary]);
+  }, [data, activeMember, onSummary]);
 
   if (error) return <ErrorState message={error} onRetry={reload} />;
   if (!data) return <Loading />;
-  return data.source === 'archive' ? (
-    <Archive archive={data.archive} chronicEnabled={enabled} dir={dir} />
-  ) : (
-    <LocalRecords overview={data.overview} dir={dir} />
+  if (data.source !== 'archive') {
+    return <LocalRecords overview={data.overview} dir={dir} />;
+  }
+
+  const selfArchive = data.archive;
+  const people: SwitcherPerson[] = [
+    {
+      id: 0,
+      name: '我',
+      relation: '本人',
+      subtitle:
+        selfArchive?.blood_type_name && selfArchive.blood_type_name !== '不清楚'
+          ? `${selfArchive.blood_type_name} 型 · 本人档案`
+          : '本人健康档案',
+      isSelf: true,
+    },
+    ...memberList.map((m) => ({
+      id: m.id,
+      name: m.name,
+      relation: m.relation || '家人',
+      subtitle: m.conditions?.trim()
+        ? m.conditions.trim().slice(0, 18)
+        : m.blood_type_name && m.blood_type_name !== '不清楚'
+          ? `${m.blood_type_name} 型`
+          : '关联人档案',
+      isSelf: false,
+    })),
+  ];
+  const activePerson = people.find((p) => p.id === (activeMember ? activeMember.id : 0)) ?? people[0];
+  const activeArchive = activeMember ?? selfArchive;
+
+  const handleDelete = async (p: SwitcherPerson) => {
+    if (p.isSelf) return;
+    if (!window.confirm(`确定删除「${p.name}」的健康档案吗？删除后无法恢复。`)) return;
+    try {
+      await deleteMember(p.id);
+      toast(`已删除「${p.name}」的档案`);
+      if (selectedId === p.id) setSelectedId(0);
+      reloadMembers();
+    } catch (e) {
+      toast((e as Error).message, 'err');
+    }
+  };
+
+  const handleSaveSelf = async (body: ArchivePayload) => {
+    setBusy(true);
+    try {
+      await saveSelfArchive(body);
+      toast('已保存本人健康档案');
+      setSheet((s) => ({ ...s, open: false }));
+      reload();
+    } catch (e) {
+      toast((e as Error).message, 'err');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSaveMember = async (body: MemberPayload, id?: number) => {
+    setBusy(true);
+    try {
+      if (id) {
+        const updated = await updateMember(id, body);
+        toast(`已更新「${updated.name}」的档案`);
+        setSelectedId(updated.id);
+      } else {
+        const created = await createMember(body);
+        toast(`已添加「${created.name}」的档案`);
+        setSelectedId(created.id);
+      }
+      setSheet((s) => ({ ...s, open: false }));
+      reloadMembers();
+    } catch (e) {
+      toast((e as Error).message, 'err');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className={`ha-stage ${dir}`}>
+      <MemberSwitcher
+        people={people}
+        selectedId={activePerson.id}
+        onSelect={setSelectedId}
+        onAdd={() => setSheet({ open: true, mode: 'create', initial: null })}
+        onDelete={(p) => void handleDelete(p)}
+      />
+      <PassportArchive
+        person={activePerson}
+        archive={activeArchive}
+        chronicEnabled={enabled}
+        onEdit={() =>
+          setSheet({
+            open: true,
+            mode: activeMember ? 'edit-member' : 'self',
+            initial: activeMember ?? selfArchive,
+          })
+        }
+        onDelete={activeMember ? () => void handleDelete(activePerson) : undefined}
+        onCopy={copyText}
+      />
+      <ArchiveFormSheet
+        open={sheet.open}
+        mode={sheet.mode}
+        initial={sheet.initial}
+        busy={busy}
+        onClose={() => setSheet((s) => ({ ...s, open: false }))}
+        onSaveSelf={handleSaveSelf}
+        onSaveMember={handleSaveMember}
+      />
+    </div>
   );
 }
 

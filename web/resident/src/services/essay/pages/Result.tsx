@@ -1,11 +1,21 @@
 import { Pin, RotateCcw } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import {
+  AppleDisclosure,
+  Button,
+  ErrorState,
+  NavBar,
+  Sk,
+  Skeleton,
+  SkText,
+  useLoad,
+  useToast,
+} from '../../../components';
 import { isLocked } from '../../../kids/api';
 import { useKidsClock } from '../../../kids/KidsClock';
 import { sendToLearningPlan } from '../../../lib/link-bus';
-import { getReview, type Review, retryReview } from '../api';
+import { getReview, type Review, retryReview, reviseParagraph } from '../api';
 import { ReviewBody } from './parts';
 
 const POLL_MS = 3000;
@@ -14,9 +24,12 @@ const POLL_MS = 3000;
 export default function Result() {
   const id = Number(useParams().id);
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const previousId = Number(params.get('before')) || 0;
   const toast = useToast();
   const { refresh } = useKidsClock();
   const [loaded, reload, error] = useLoad(() => getReview(id), [id]);
+  const [original] = useLoad(() => (previousId ? getReview(previousId) : Promise.resolve(null)), [previousId]);
   const [r, setR] = useState<Review | null>(null);
   const [pollError, setPollError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -75,8 +88,19 @@ export default function Result() {
             </Button>
           </div>
         )}
-        {r.status === 'done' && (
+        {r.status === 'done' && r.id === id && (
           <>
+            {original?.score != null && r.score != null && (
+              <section className="r-card">
+                <h3>两次批改对照</h3>
+                <p>
+                  原稿 {original.score} 分 · 修订稿 {r.score} 分（AI 评分仅供参考）
+                </p>
+                {original.overall && <p>原稿点评：{original.overall}</p>}
+                {r.overall && <p>修订稿点评：{r.overall}</p>}
+              </section>
+            )}
+            <Revise key={r.id} review={r} />
             <div style={{ padding: '0 16px 8px' }}>
               <Button
                 kind="ghost"
@@ -96,11 +120,72 @@ export default function Result() {
                 贴到学习规划便签
               </Button>
             </div>
-            <ReviewBody r={r} collect />
+            <ReviewBody r={r} />
           </>
         )}
       </div>
     </div>
+  );
+}
+
+function Revise({ review }: { review: Review }) {
+  const navigate = useNavigate();
+  const toast = useToast();
+  const { refresh } = useKidsClock();
+  const paragraphs = (review.text ?? '')
+    .split(/\n+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const [index, setIndex] = useState(0);
+  const [draft, setDraft] = useState(paragraphs[0] ?? '');
+  const [busy, setBusy] = useState(false);
+  if (!paragraphs.length) return null;
+
+  const submit = async () => {
+    if (busy || draft.trim() === paragraphs[index]) return;
+    setBusy(true);
+    try {
+      const next = await reviseParagraph(review.id, index, draft);
+      navigate(`/s/essay/r/${next.id}?before=${review.id}`);
+    } catch (e) {
+      if (isLocked(e)) refresh();
+      else toast((e as Error).message, 'err');
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AppleDisclosure title="自己修改一段，再批一次">
+      <label htmlFor="essay-revise-index">选要改的段落</label>
+      <select
+        id="essay-revise-index"
+        value={index}
+        disabled={busy}
+        onChange={(e) => {
+          const next = Number(e.target.value);
+          setIndex(next);
+          setDraft(paragraphs[next]);
+        }}
+      >
+        {paragraphs.map((_, i) => (
+          <option key={String(i)} value={i}>
+            第 {i + 1} 段
+          </option>
+        ))}
+      </select>
+      <p>{review.paragraphs?.[index]?.suggest || '想一想这段怎么写得更清楚。'}</p>
+      <textarea
+        aria-label="修订后的这一段"
+        className="kd-input"
+        rows={5}
+        value={draft}
+        disabled={busy}
+        onChange={(e) => setDraft(e.target.value)}
+      />
+      <Button onClick={submit} loading={busy} disabled={!draft.trim() || draft.trim() === paragraphs[index]}>
+        保留原稿并提交复批
+      </Button>
+    </AppleDisclosure>
   );
 }
 

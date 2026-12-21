@@ -7,6 +7,6 @@ export const service: ServiceDef = {
   color: '#8b5cf6',
   group: 'kids',
   order: 40,
-  kids: true,
+  kids: false,
   load: () => import('./routes'),
 };

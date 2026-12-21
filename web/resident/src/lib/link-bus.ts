@@ -202,7 +202,7 @@ const LEGAL_DRAFT_STORE = 'hys.link.legal-draft.v1';
 /** 带着案情摘要与来源跳去法律咨询并预填输入框 */
 export function sendToLegal(navigate: NavigateFunction, draft: LegalDraft) {
   writeJson(LEGAL_DRAFT_STORE, draft);
-  navigate('/s/legal/');
+  navigate('/s/legal/', { state: { legalDraft: draft } });
 }
 
 export function consumeLegalDraft(): LegalDraft | null {

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, useToast } from '../../components';
+import { AppleDatePicker, AppleSelect } from '../../components/ApplePickers';
 import { sendToFamilyPlan } from '../../lib/link-bus';
 import { dayText, getReport, getReports, type Report, type ReportBrief } from './api';
 import { alignMetrics, calendarText, previousReports, validCalendarDay } from './follow-up';
@@ -58,10 +59,16 @@ export function ReportFollowUp({ report }: { report: Report }) {
           <p className="rp-fu-desc">
             如果已和医护人员约好复查日期，可以下载一份不含报告内容的日历待办。本页不代约、不发送通知。
           </p>
-          <label className="rp-fu-field">
+          <div className="rp-fu-field">
             <span>复查日期</span>
-            <input type="date" min={localToday} value={day} onChange={(event) => setDay(event.target.value)} />
-          </label>
+            <AppleDatePicker
+              min={localToday}
+              value={day}
+              onChange={setDay}
+              placeholder="选择复查日期"
+              ariaLabel="复查日期"
+            />
+          </div>
           <Button kind="ghost" block disabled={!validCalendarDay(day) || day < localToday} onClick={download}>
             下载日历待办
           </Button>
@@ -107,24 +114,25 @@ export function ReportFollowUp({ report }: { report: Report }) {
           )}
           {!!candidates?.length && (
             <>
-              <label className="rp-fu-field">
+              <div className="rp-fu-field">
                 <span>选择旧报告</span>
-                <select
+                <AppleSelect
                   disabled={doing}
                   value={selected}
-                  onChange={(event) => {
+                  ariaLabel="选择旧报告"
+                  onChange={(next) => {
                     setEarlier(undefined);
-                    setSelected(event.target.value);
+                    setSelected(next);
                   }}
-                >
-                  <option value="">请选择</option>
-                  {candidates.map((item) => (
-                    <option value={item.id} key={item.id}>
-                      {dayText(item.report_date)} · {item.title}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  options={[
+                    { value: '', label: '请选择' },
+                    ...candidates.map((item) => ({
+                      value: String(item.id),
+                      label: `${dayText(item.report_date)} · ${item.title}`,
+                    })),
+                  ]}
+                />
+              </div>
               <Button
                 block
                 disabled={!selected}

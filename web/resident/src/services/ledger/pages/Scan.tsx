@@ -1,15 +1,41 @@
 import { Camera, ChevronRight, Image as PhotoIcon, ReceiptText, ShieldCheck, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Button, type Photo, shrinkPhoto } from '../../../components';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useResidentToken } from '../../../api/client';
+import { Button, ErrorState, NavBar, type Photo, shrinkPhoto, useLoad } from '../../../components';
 import { BASE, scanReceipt, uploadPhoto } from '../api';
-import { NavBar } from './ReceiptNavBar';
+import { getMealContext, type MealContext, type MealDraft, readMealPhoto } from '../meal-api';
+import MealReview from './MealReview';
 
 type Stage = 'prepare' | 'upload' | 'scan';
 const progress = { prepare: '正在处理照片…', upload: '正在上传…', scan: 'AI 正在识别小票…' };
 
 /** 两个原生文件入口，不要求网页相机权限。选择只在设备上预览，用户点击识别后再上传。 */
 export default function Scan() {
+  const [params] = useSearchParams();
+  const id = params.get('meal');
+  const token = useResidentToken();
+  return id === null ? <Capture /> : <MealCapture key={`${token}:${id}`} id={id} />;
+}
+
+function MealCapture({ id }: { id: string }) {
+  const [meal, retry, error] = useLoad(() => getMealContext(id), [id]);
+  const [draft, setDraft] = useState<MealDraft | null>();
+  if (!meal || error)
+    return (
+      <div className="r-page lg-page">
+        <NavBar title="本餐采购" />
+        {error ? <ErrorState message={error} onRetry={retry} /> : <p className="lg-capture-note">正在核对本餐清单…</p>}
+      </div>
+    );
+  return draft === undefined ? (
+    <Capture link={{ meal, review: setDraft }} />
+  ) : (
+    <MealReview meal={meal} draft={draft} retake={() => setDraft(undefined)} />
+  );
+}
+
+function Capture({ link }: { link?: { meal: MealContext; review: (draft: MealDraft | null) => void } }) {
   const navigate = useNavigate();
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [stage, setStage] = useState<Stage | null>(null);
@@ -59,13 +85,23 @@ export default function Scan() {
       const fileId = await uploadPhoto(photo.blob, op.signal);
       if (op.signal.aborted) return;
       setStage('scan');
+      if (link) {
+        const draft = await readMealPhoto(link.meal, fileId, op.signal);
+        if (op.signal.aborted) return;
+        if (!draft?.id || !draft.result?.readable || !Array.isArray(draft.result.lines)) {
+          setError('小票没有看清，请重拍或手动分摊。');
+          return;
+        }
+        link.review(draft);
+        return;
+      }
       const receipt = await scanReceipt(fileId, op.signal);
       if (op.signal.aborted) return;
       if (!receipt?.id || !receipt.result?.readable || !Array.isArray(receipt.result.items)) {
         setError('没看清这张小票。请拍清商家和实付金额，或手动记一笔。');
         return;
       }
-      navigate(BASE + '/scan/review/' + receipt.id, { replace: true });
+      navigate(`${BASE}/add`, { replace: true, state: { receipt } });
     } catch (e) {
       if (!op.signal.aborted) setError(e instanceof Error && e.message ? e.message : '识别失败，请重试或手动记一笔。');
     } finally {
@@ -101,9 +137,10 @@ export default function Scan() {
 
   return (
     <div className="r-page lg-page lg-capture">
-      <NavBar title="拍小票" />
+      <NavBar title={link ? '本餐采购' : '拍小票'} />
       <div className="r-scroll">
         <div className="lg-capture-content">
+          {link && <p className="lg-meal-note">{link.meal.title} · 整单记一笔，只把核对过的食材计入餐费。</p>}
           {photo ? (
             <div className="lg-capture-preview">
               <img src={photo.url} alt="已选小票预览" />
@@ -152,7 +189,11 @@ export default function Scan() {
             ) : (
               <>
                 <ShieldCheck size={16} aria-hidden="true" />
-                {photo ? '点击识别才上传，核对后再入账' : 'AI 识别并分类，确认后才入账'}
+                {link
+                  ? '点击识别后，AI 会收到照片和本餐食材名。'
+                  : photo
+                    ? '点击识别才上传，核对后再入账'
+                    : 'AI 识别并分类，确认后才入账'}
               </>
             )}
           </p>
@@ -160,7 +201,7 @@ export default function Scan() {
             type="button"
             className="lg-capture-manual"
             disabled={busy}
-            onClick={() => navigate(`${BASE}/add`, { replace: true })}
+            onClick={() => (link ? link.review(null) : navigate(`${BASE}/add`, { replace: true }))}
           >
             手动记一笔 <ChevronRight size={16} aria-hidden="true" />
           </button>

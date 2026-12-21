@@ -29,6 +29,14 @@ export default function Animate() {
     );
   const motion = meta ? (meta.motions.find((m) => m.key === chosen) ?? meta.motions[0]) : null;
 
+  if (meta && !meta.kinds.animate.ready) {
+    return (
+      <Shell>
+        <p className="dr-tip" role="status">暂未配置此生成能力，不会上传照片。历史作品仍可查看。</p>
+      </Shell>
+    );
+  }
+
   const submit = async () => {
     if (!photo || !motion) return;
     setBusy(true);

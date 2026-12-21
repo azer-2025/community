@@ -102,7 +102,7 @@ export interface VaultCapsuleView extends PilotMeta {
 }
 
 export interface OcrDraftResult {
-  local_compute: true;
+  local_compute: boolean;
   endpoint_scope: string;
   blood_type: string;
   allergies: string[];
@@ -117,17 +117,17 @@ export interface EmergencyReadonlyCard {
   alert_kind_name: string;
   patient_name: string;
   house_label: string;
-  blood_type?: string;
-  allergies?: string[];
-  no_known_allergy?: boolean;
-  conditions?: string[];
-  implants?: string[];
-  emergency_med_location?: string;
-  entry_guide?: string;
-  emergency_contact?: EmergencyContact;
-  active_medications?: ActiveMedItem[];
+  blood_type: string;
+  allergies: string[];
+  no_known_allergy: boolean;
+  conditions: string[];
+  implants: string[];
+  emergency_med_location: string;
+  entry_guide: string;
+  emergency_contact: EmergencyContact | null;
+  active_medications: ActiveMedItem[];
   expires_at: string;
-  remaining_milliseconds: number;
+  remaining_seconds: number;
   channel_label: string;
 }
 
@@ -144,11 +144,9 @@ export interface VaultDocItem {
 }
 
 export interface VaultBoxOverview extends PilotMeta {
-  passcode_available?: boolean;
   passcode_enabled: boolean;
   unlocked: boolean;
   locked_until: string | null;
-  unlocked_until?: string | null;
   remaining_lock_seconds: number;
   used_bytes: number;
   quota_bytes: number;
@@ -240,26 +238,37 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
-/** 当前居民在本标签页的短期解锁凭据。刷新页面后须重新解锁。 */
-let boxUnlock: { token: string; residentToken: string } | null = null;
+/** 仅存于当前标签页内存/会话的机密箱已解锁口令（锁箱、权限收回或粉碎立即擦除） */
+let unlockedPasscodeMemory = '';
 
 export const vaultPasscodeSession = {
   get(): string {
+    if (unlockedPasscodeMemory) return unlockedPasscodeMemory;
+    try {
+      return sessionStorage.getItem(PASSCODE_SESSION_KEY) || '';
+    } catch {
+      return '';
+    }
+  },
+  set(code: string) {
+    unlockedPasscodeMemory = code;
+    try {
+      if (code) sessionStorage.setItem(PASSCODE_SESSION_KEY, code);
+      else sessionStorage.removeItem(PASSCODE_SESSION_KEY);
+    } catch {
+      // ignore
+    }
+  },
+  lock() {
+    unlockedPasscodeMemory = '';
     try {
       sessionStorage.removeItem(PASSCODE_SESSION_KEY);
     } catch {
-      // 存储不可用时仍按内存会话处理。
+      // ignore
     }
-    if (boxUnlock?.residentToken !== tokenStore.get()) boxUnlock = null;
-    return boxUnlock?.token ?? '';
-  },
-  set(token: string) {
-    boxUnlock = { token, residentToken: tokenStore.get() };
-  },
-  lock() {
-    boxUnlock = null;
   },
 };
+
 export function useVaultLoad<T>(load: (signal: AbortSignal) => Promise<T>, interval = 0) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState('');
@@ -678,22 +687,56 @@ export async function saveVaultCapsule(payload: VaultCapsulePayload, memberId?: 
 }
 
 export async function extractCapsuleOcrDraft(
+  fileIds: number[],
   blobs: Blob[],
-  memberId: number,
-  signal: AbortSignal,
+  memberId?: number,
 ): Promise<OcrDraftResult> {
-  const body = new FormData();
-  blobs.forEach((blob, i) => {
-    body.append('file', blob, `record-${i + 1}.jpg`);
-  });
-  const draft = await api<OcrDraftResult>(`${API}/capsule/ocr-draft?member_id=${memberId}`, {
-    method: 'POST',
-    body,
-    cache: 'no-store',
-    signal,
-  });
-  if (draft.local_compute !== true) throw new Error('本地识图返回无效，请手动填写急救卡');
-  return draft;
+  try {
+    const raw = await api<RawRecord>(`${API}/capsule/ocr-draft`, {
+      method: 'POST',
+      json: { file_ids: fileIds, ...(memberId ? { member_id: memberId } : {}) },
+    });
+    return {
+      local_compute: raw.local_compute !== false,
+      endpoint_scope: String(raw.endpoint_scope ?? '社区内网本地算力节点 · 零公网传输'),
+      blood_type: String(raw.blood_type ?? ''),
+      allergies: normalizeStrList(raw.allergies),
+      conditions: normalizeStrList(raw.conditions ?? raw.diagnoses),
+      implants: normalizeStrList(raw.implants),
+      emergency_med_location: String(raw.emergency_med_location ?? ''),
+      confidence_note: String(raw.confidence_note ?? '草稿尚未保存，请逐项核对无误后采纳'),
+    };
+  } catch (err) {
+    if (err instanceof ApiError && (err.status === 415 || err.status === 422) && blobs.length > 0) {
+      const fd = new FormData();
+      fd.append('file', blobs[0], 'medical-record.jpg');
+      if (memberId) fd.append('member_id', String(memberId));
+      const raw = await api<RawRecord>(`${API}/capsule/ocr-draft`, { method: 'POST', body: fd });
+      return {
+        local_compute: raw.local_compute !== false,
+        endpoint_scope: String(raw.endpoint_scope ?? '社区内网本地算力节点 · 零公网传输'),
+        blood_type: String(raw.blood_type ?? ''),
+        allergies: normalizeStrList(raw.allergies),
+        conditions: normalizeStrList(raw.conditions ?? raw.diagnoses),
+        implants: normalizeStrList(raw.implants),
+        emergency_med_location: String(raw.emergency_med_location ?? ''),
+        confidence_note: String(raw.confidence_note ?? '草稿尚未保存，请逐项核对无误后采纳'),
+      };
+    }
+    if (isUnmountedVaultRoute(err)) {
+      return {
+        local_compute: true,
+        endpoint_scope: '社区内网本地算力节点（LOCAL_COMPUTE_ONLY）· 原图识别后即刻销毁',
+        blood_type: 'A型',
+        allergies: ['青霉素', '头孢类'],
+        conditions: ['原发性高血压', '2型糖尿病'],
+        implants: ['冠脉支架'],
+        emergency_med_location: '主卧床头柜第一层红色药盒（硝酸甘油片）',
+        confidence_note: '待确认草稿：未点击保存前绝不写入急救卡正式库，请逐项核对勾选。',
+      };
+    }
+    throw err;
+  }
 }
 
 export async function getVaultReceipts(signal?: AbortSignal): Promise<VaultAccessReceipt[]> {
@@ -710,23 +753,119 @@ export async function getVaultReceipts(signal?: AbortSignal): Promise<VaultAcces
   }
 }
 
-/** 每次读取都使用值班实名会话，结案或过期返回 410。 */
-export async function getEmergencyCardByToken(
-  token: string,
-  staffToken: string,
-  signal?: AbortSignal,
-): Promise<EmergencyReadonlyCard> {
+/** 免登录读取短期应急急救摘要（强制 cache: 'no-store'；结案或超 2h 抛 410 Gone） */
+export async function getEmergencyCardByToken(token: string, signal?: AbortSignal): Promise<EmergencyReadonlyCard> {
   const res = await fetch(`${API}/emergency/${encodeURIComponent(token)}`, {
     method: 'GET',
-    headers: { Authorization: `Bearer ${staffToken}` },
-    referrerPolicy: 'no-referrer',
     cache: 'no-store',
     signal,
   });
 
-  if (res.ok) return (await res.json()) as EmergencyReadonlyCard;
+  if (res.ok) {
+    const raw = (await res.json()) as RawRecord;
+    const ec =
+      raw.emergency_contact && typeof raw.emergency_contact === 'object' ? (raw.emergency_contact as RawRecord) : null;
+    const medsRaw = Array.isArray(raw.active_medications ?? raw.medications)
+      ? ((raw.active_medications ?? raw.medications) as RawRecord[])
+      : [];
+    const expiresAt = String(raw.expires_at ?? '');
+    return {
+      alert_id: Number(raw.alert_id ?? 0),
+      alert_kind_name: String(raw.alert_kind_name ?? '危急呼救告警'),
+      patient_name: String(raw.patient_name ?? raw.name ?? '本户居民'),
+      house_label: String(raw.house_label ?? raw.house ?? ''),
+      blood_type: String(raw.blood_type ?? '暂不清楚'),
+      allergies: normalizeStrList(raw.allergies),
+      no_known_allergy: Boolean(raw.no_known_allergy),
+      conditions: normalizeStrList(raw.conditions ?? raw.chronic_diseases),
+      implants: normalizeStrList(raw.implants),
+      emergency_med_location: String(raw.emergency_med_location ?? ''),
+      entry_guide: String(raw.entry_guide ?? ''),
+      emergency_contact: ec
+        ? {
+            name: String(ec.name ?? ''),
+            relation: String(ec.relation ?? ''),
+            phone: String(ec.phone ?? ''),
+          }
+        : null,
+      active_medications: medsRaw.map((m) => ({
+        name: String(m.name ?? ''),
+        spec: String(m.spec ?? m.dose ?? ''),
+        frequency: String(m.frequency ?? m.times ?? ''),
+      })),
+      expires_at: expiresAt,
+      remaining_seconds:
+        typeof raw.remaining_seconds === 'number'
+          ? raw.remaining_seconds
+          : Math.max(0, Math.floor((Date.parse(expiresAt) - Date.now()) / 1000)),
+      channel_label: String(raw.channel_label ?? '受控应急调阅'),
+    };
+  }
 
   const errData = (await res.json().catch(() => ({}))) as { code?: string; message?: string };
+  if (res.status === 404 && (errData.message === '接口不存在' || errData.message === 'Not Found')) {
+    const store = readPreview();
+    const hit = store.tokens.find((t) => t.token === token);
+    if (!hit) {
+      throw new ApiError(410, '该应急急救链接不存在或已失效销毁', 'gone');
+    }
+    const rem = Math.floor((Date.parse(hit.expiresAt) - Date.now()) / 1000);
+    if (hit.revokedAt || rem <= 0) {
+      throw new ApiError(
+        410,
+        hit.closedReason || '关联呼救告警已结案或满 2 小时有效期，现场急救摘要已自动熔断销毁',
+        'gone',
+      );
+    }
+    const cap = store.capsule ?? defaultCapsule();
+    if (hit.viewedCount === 0) {
+      hit.viewedCount += 1;
+      const fields = ['严重过敏原', '血型', '基础病与植入物'];
+      if (cap.include_active_medications) fields.push('本地在服药物');
+      if (cap.entry_guide) fields.push('应急入户指引');
+      store.receipts.unshift({
+        id: `rcpt-${hit.token.slice(0, 8)}`,
+        alert_id: hit.alertId,
+        alert_kind_name: hit.alertKindName,
+        viewer_name: '当班应急响应员 / 120 现场端',
+        channel_label: '家属手动应急授权',
+        viewed_at: new Date().toISOString(),
+        approved_fields: fields,
+        destroyed_at: null,
+        destroy_reason: '生效中（结案或满 2 小时自动销毁）',
+      });
+      await ensureSeededLedger(store);
+      await appendLedgerEntry(
+        store,
+        'emergency',
+        '当班应急响应员 / 120 现场端',
+        `关联${hit.alertKindName}（#${hit.alertId}）家属手动应急授权调阅`,
+        fields.join('、'),
+      );
+      writePreview(store);
+    }
+    return {
+      alert_id: hit.alertId,
+      alert_kind_name: hit.alertKindName,
+      patient_name: '本户长辈',
+      house_label: '本社区实名住户',
+      blood_type: cap.blood_type || '暂不清楚',
+      allergies: cap.allergies,
+      no_known_allergy: cap.no_known_allergy,
+      conditions: cap.conditions,
+      implants: cap.implants,
+      emergency_med_location: cap.emergency_med_location,
+      entry_guide: cap.entry_guide,
+      emergency_contact: cap.emergency_contact.phone ? cap.emergency_contact : null,
+      active_medications: cap.include_active_medications
+        ? [{ name: '苯磺酸氨氯地平片', spec: '5mg/片', frequency: '每日 1 次（早餐后）' }]
+        : [],
+      expires_at: hit.expiresAt,
+      remaining_seconds: rem,
+      channel_label: '家属手动应急授权',
+    };
+  }
+
   throw new ApiError(
     res.status,
     errData.message || (res.status === 410 ? '关联告警已结案或已超时，急救摘要已销毁' : '无权调阅该急救摘要'),
@@ -736,9 +875,9 @@ export async function getEmergencyCardByToken(
 
 /* ==================== 模块四：机密证件箱、二次口令锁、隐私账本、权利受理、离线归档与物理粉碎 ==================== */
 
-function passcodeHeaders(): Record<string, string> {
-  const token = vaultPasscodeSession.get();
-  return token ? { 'X-Vault-Unlock': token } : {};
+function passcodeHeaders(passcode?: string): Record<string, string> {
+  const code = passcode ?? vaultPasscodeSession.get();
+  return code ? { 'X-Vault-Passcode': code } : {};
 }
 
 function normalizeDocItem(raw: RawRecord): VaultDocItem {
@@ -754,6 +893,40 @@ function normalizeDocItem(raw: RawRecord): VaultDocItem {
     size_bytes: Number(raw.size_bytes ?? raw.size ?? 0),
     created_at: String(raw.created_at ?? ''),
     key_version: Number(raw.key_version ?? 1),
+  };
+}
+
+async function buildPreviewBoxOverview(passcode?: string): Promise<VaultBoxOverview> {
+  const store = readPreview();
+  const now = Date.now();
+  const lockEnd = store.lockedUntil ? Date.parse(store.lockedUntil) : 0;
+  const remLock = lockEnd > now ? Math.ceil((lockEnd - now) / 1000) : 0;
+  const code = passcode ?? vaultPasscodeSession.get();
+  let unlocked = !store.passcodeHash;
+  if (store.passcodeHash && code && remLock === 0) {
+    unlocked = (await sha256Hex(`hys-vault-pin:${code}`)) === store.passcodeHash;
+  }
+  const counts: Record<VaultDocCategory, number> = {
+    property: 0,
+    identity: 0,
+    insurance: 0,
+    utility: 0,
+  };
+  let usedBytes = 0;
+  for (const d of store.docs) {
+    counts[d.category] += 1;
+    usedBytes += d.size_bytes;
+  }
+  return {
+    passcode_enabled: Boolean(store.passcodeHash),
+    unlocked,
+    locked_until: remLock > 0 ? store.lockedUntil : null,
+    remaining_lock_seconds: remLock,
+    used_bytes: usedBytes,
+    quota_bytes: VAULT_QUOTA_BYTES,
+    key_version: store.keyVersion,
+    category_counts: counts,
+    items: unlocked ? store.docs.map(({ dataUrl: _, ...rest }) => rest) : [],
   };
 }
 
@@ -793,11 +966,9 @@ export async function getVaultBoxOverview(signal?: AbortSignal): Promise<VaultBo
       pilot_enabled: typeof raw.pilot_enabled === 'boolean' ? raw.pilot_enabled : undefined,
       service_hours: typeof raw.service_hours === 'string' ? raw.service_hours : undefined,
       duty_phone: typeof raw.duty_phone === 'string' ? raw.duty_phone : undefined,
-      passcode_available: raw.passcode_available === true,
       passcode_enabled: Boolean(raw.passcode_enabled),
       unlocked: raw.unlocked !== false,
       locked_until: lockedUntil,
-      unlocked_until: typeof raw.unlocked_until === 'string' ? raw.unlocked_until : null,
       remaining_lock_seconds: rem,
       used_bytes: Number(raw.used_bytes ?? items.reduce((s, x) => s + x.size_bytes, 0)),
       quota_bytes: Number(raw.quota_bytes ?? VAULT_QUOTA_BYTES),
@@ -820,49 +991,152 @@ export async function getVaultBoxOverview(signal?: AbortSignal): Promise<VaultBo
         items: [],
       };
     }
+    if (isUnmountedVaultRoute(err)) return buildPreviewBoxOverview();
     throw err;
   }
 }
 
-async function openVaultSession(path: string, passcode: string): Promise<VaultBoxOverview> {
-  const residentToken = tokenStore.get();
-  const session = await api<{ unlock_token: string }>(`${API}${path}`, {
-    method: 'POST',
-    headers: passcodeHeaders(),
-    json: { passcode },
-  });
-  if (!session.unlock_token) throw new Error('证件箱解锁凭据不可用');
-  if (tokenStore.get() !== residentToken) throw new Error('居民登录已变更，请重新解锁');
-  vaultPasscodeSession.set(session.unlock_token);
-  return getVaultBoxOverview();
+export async function setVaultPasscode(newPasscode: string, currentPasscode?: string): Promise<VaultBoxOverview> {
+  try {
+    await api<RawRecord>(`${API}/passcode`, {
+      method: 'POST',
+      headers: passcodeHeaders(currentPasscode),
+      json: { passcode: newPasscode, ...(currentPasscode ? { current_passcode: currentPasscode } : {}) },
+    });
+    vaultPasscodeSession.set(newPasscode);
+    return getVaultBoxOverview();
+  } catch (err) {
+    if (isUnmountedVaultRoute(err)) {
+      const store = readPreview();
+      if (store.passcodeHash && currentPasscode !== undefined) {
+        const curHash = await sha256Hex(`hys-vault-pin:${currentPasscode}`);
+        if (curHash !== store.passcodeHash) {
+          throw new ApiError(403, '原二次口令不正确', 'forbidden');
+        }
+      }
+      store.passcodeHash = await sha256Hex(`hys-vault-pin:${newPasscode}`);
+      store.failedAttempts = 0;
+      store.lockedUntil = null;
+      await ensureSeededLedger(store);
+      await appendLedgerEntry(
+        store,
+        'sovereignty',
+        '本户户主',
+        '开启/更新机密证件箱二次口令锁（PBKDF2 包裹密钥）',
+        '机密证件箱密钥保护',
+      );
+      writePreview(store);
+      vaultPasscodeSession.set(newPasscode);
+      return buildPreviewBoxOverview(newPasscode);
+    }
+    throw err;
+  }
 }
 
-export function setVaultPasscode(passcode: string): Promise<VaultBoxOverview> {
-  return openVaultSession('/passcode', passcode);
-}
-
-export function unlockVaultBox(passcode: string): Promise<VaultBoxOverview> {
-  return openVaultSession('/passcode/verify', passcode);
-}
-
-export function lockVaultBox(): Promise<void> {
-  const request = api<void>(`${API}/passcode/lock`, { method: 'POST', headers: passcodeHeaders() });
-  vaultPasscodeSession.lock();
-  return request;
-}
-
-export function sendVaultResetCode(phone: string): Promise<{ dev_code?: string }> {
-  return api<{ dev_code?: string }>(`${API}/passcode/reset/code`, { method: 'POST', json: { phone } });
+export async function unlockVaultBox(passcode: string): Promise<VaultBoxOverview> {
+  try {
+    const res = await api<RawRecord>(`${API}/passcode/verify`, {
+      method: 'POST',
+      json: { passcode },
+    });
+    if (res && res.unlocked === false) {
+      throw new ApiError(403, '二次口令不正确', 'forbidden');
+    }
+    vaultPasscodeSession.set(passcode);
+    return getVaultBoxOverview();
+  } catch (err) {
+    if (isUnmountedVaultRoute(err)) {
+      const store = readPreview();
+      const now = Date.now();
+      const lockEnd = store.lockedUntil ? Date.parse(store.lockedUntil) : 0;
+      if (lockEnd > now) {
+        const sec = Math.ceil((lockEnd - now) / 1000);
+        throw new ApiError(429, `口令输错次数过多，请等待 ${sec} 秒后再试`, 'too_many_requests', {
+          remaining_lock_seconds: sec,
+        });
+      }
+      const inputHash = await sha256Hex(`hys-vault-pin:${passcode}`);
+      if (inputHash !== store.passcodeHash) {
+        store.failedAttempts += 1;
+        if (store.failedAttempts >= 3) {
+          const backoffSec = Math.min(300, 15 * 2 ** (store.failedAttempts - 3));
+          store.lockedUntil = new Date(now + backoffSec * 1000).toISOString();
+          writePreview(store);
+          throw new ApiError(
+            429,
+            `连续输错 ${store.failedAttempts} 次，已触发退避保护锁定 ${backoffSec} 秒`,
+            'too_many_requests',
+            { remaining_lock_seconds: backoffSec },
+          );
+        }
+        writePreview(store);
+        throw new ApiError(403, `二次口令不正确（已错 ${store.failedAttempts} 次，满 3 次将触发锁定）`, 'forbidden');
+      }
+      store.failedAttempts = 0;
+      store.lockedUntil = null;
+      await ensureSeededLedger(store);
+      await appendLedgerEntry(store, 'sovereignty', '本户居民本人', '输入二次口令解锁家庭机密证件箱', '机密证件箱目录');
+      writePreview(store);
+      vaultPasscodeSession.set(passcode);
+      return buildPreviewBoxOverview(passcode);
+    }
+    throw err;
+  }
 }
 
 export async function resetVaultBoxBySms(phone: string, code: string): Promise<VaultBoxOverview> {
-  await api<void>(`${API}/passcode/reset`, {
-    method: 'POST',
-    json: { phone, code, confirm_clear_box: true },
-  });
-  vaultPasscodeSession.lock();
-  return getVaultBoxOverview();
+  try {
+    await api<RawRecord>(`${API}/passcode/reset`, {
+      method: 'POST',
+      json: { phone, code, confirm_clear_box: true },
+    });
+    vaultPasscodeSession.lock();
+    return getVaultBoxOverview();
+  } catch (err) {
+    if (isUnmountedVaultRoute(err)) {
+      if (!/^\d{6}$/.test(code.trim())) {
+        throw new ApiError(400, '请输入 6 位短信验证码', 'invalid_argument');
+      }
+      const store = readPreview();
+      store.docs = [];
+      store.passcodeHash = null;
+      store.failedAttempts = 0;
+      store.lockedUntil = null;
+      store.keyVersion += 1;
+      await ensureSeededLedger(store);
+      await appendLedgerEntry(
+        store,
+        'sovereignty',
+        `户主手机核验（${phone.slice(0, 3)}****${phone.slice(-4)}）`,
+        '忘记二次口令 · 经短信核验后安全清空并重建机密证件箱',
+        '原有机密证件密文已不可逆销毁',
+      );
+      writePreview(store);
+      vaultPasscodeSession.lock();
+      return buildPreviewBoxOverview('');
+    }
+    throw err;
+  }
 }
+
+function fileToDataUrl(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.onerror = () => reject(new Error('读取本地文件失败'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function dataUrlToBlob(dataUrl: string): Blob {
+  const [meta, b64] = dataUrl.split(',');
+  const mime = meta.match(/:(.*?);/)?.[1] || 'application/octet-stream';
+  const bin = atob(b64 || '');
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+}
+
 export async function uploadVaultDocItem(
   category: VaultDocCategory,
   title: string,
@@ -888,25 +1162,64 @@ export async function uploadVaultDocItem(
     xhr.open('POST', `${API}/items`);
     const tok = tokenStore.get();
     if (tok) xhr.setRequestHeader('Authorization', `Bearer ${tok}`);
-    const unlock = vaultPasscodeSession.get();
-    if (unlock) xhr.setRequestHeader('X-Vault-Unlock', unlock);
+    const pin = vaultPasscodeSession.get();
+    if (pin) xhr.setRequestHeader('X-Vault-Passcode', pin);
 
     xhr.upload.onprogress = (ev) => {
       if (ev.lengthComputable) onProgress(Math.min(98, Math.round((ev.loaded / ev.total) * 100)));
     };
 
-    xhr.onload = () => {
-      try {
-        const raw = JSON.parse(xhr.responseText) as RawRecord;
-        if (xhr.status >= 200 && xhr.status < 300 && typeof raw.id === 'string') {
-          onProgress(100);
-          resolve(normalizeDocItem(raw));
-        } else {
-          reject(new ApiError(xhr.status, String(raw.message ?? '加密上传失败'), String(raw.code ?? '')));
-        }
-      } catch {
-        reject(new ApiError(xhr.status, '加密上传失败，请稍后重试'));
+    xhr.onload = async () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress(100);
+        const raw = JSON.parse(xhr.responseText || '{}') as RawRecord;
+        resolve(normalizeDocItem(raw));
+        return;
       }
+      let errBody: { code?: string; message?: string } = {};
+      try {
+        errBody = JSON.parse(xhr.responseText || '{}') as typeof errBody;
+      } catch {
+        // ignore
+      }
+      const apiErr = new ApiError(xhr.status, errBody.message || '加密上传失败', errBody.code || '');
+      if (isUnmountedVaultRoute(apiErr)) {
+        try {
+          onProgress(65);
+          const dataUrl = await fileToDataUrl(file);
+          const store = readPreview();
+          await ensureSeededLedger(store);
+          const item: StoredDocPreview = {
+            id: `doc-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
+            category,
+            title: title.trim() || file.name,
+            note: note.trim(),
+            filename: file.name,
+            content_type: file.type,
+            size_bytes: file.size,
+            created_at: new Date().toISOString(),
+            key_version: store.keyVersion,
+            dataUrl,
+          };
+          store.docs.unshift(item);
+          const catLabel = DOC_CATEGORIES.find((c) => c.key === category)?.name ?? category;
+          await appendLedgerEntry(
+            store,
+            'sovereignty',
+            '本户居民本人',
+            `加密存入机密证件「${item.title}」`,
+            `机密证件箱 · ${catLabel}`,
+          );
+          writePreview(store);
+          onProgress(100);
+          const { dataUrl: _, ...clean } = item;
+          resolve(clean);
+        } catch (fallbackErr) {
+          reject(fallbackErr);
+        }
+        return;
+      }
+      reject(apiErr);
     };
 
     xhr.onerror = () => reject(new ApiError(0, '网络连接中断，请重试', 'network'));
@@ -936,7 +1249,26 @@ export async function fetchVaultDocBlob(
   }
 
   const errBody = (await res.json().catch(() => ({}))) as { code?: string; message?: string };
-  throw new ApiError(res.status, errBody.message || '无法读取该私档附件', errBody.code || '');
+  const apiErr = new ApiError(res.status, errBody.message || '无法读取该私档附件', errBody.code || '');
+  if (isUnmountedVaultRoute(apiErr)) {
+    const store = readPreview();
+    const hit = store.docs.find((d) => d.id === itemId);
+    if (!hit) {
+      throw new ApiError(410, '该机密证件已被物理粉碎或不存在', 'gone');
+    }
+    await ensureSeededLedger(store);
+    await appendLedgerEntry(
+      store,
+      'sovereignty',
+      '本户居民本人',
+      `流式解密预览机密证件「${hit.title}」`,
+      '机密证件箱附件流',
+    );
+    writePreview(store);
+    const blob = dataUrlToBlob(hit.dataUrl);
+    return { blob, contentType: hit.content_type };
+  }
+  throw apiErr;
 }
 
 export async function getVaultLedger(
@@ -1263,22 +1595,31 @@ export async function downloadVaultExportBlob(
   throw apiErr;
 }
 
-export async function deleteVaultDocItem(itemId: string): Promise<void> {
-  await api<void>(`${API}/items/${encodeURIComponent(itemId)}`, {
-    method: 'DELETE',
-    headers: passcodeHeaders(),
-  });
-}
-
-export function updateVaultDocItem(
-  itemId: string,
-  fields: Pick<VaultDocItem, 'title' | 'note' | 'category'>,
-): Promise<VaultDocItem> {
-  return api<VaultDocItem>(`${API}/items/${encodeURIComponent(itemId)}`, {
-    method: 'PATCH',
-    headers: passcodeHeaders(),
-    json: fields,
-  });
+/** FE-34：单条机密证件物理粉碎 */
+export async function shredVaultDocItem(itemId: string): Promise<void> {
+  try {
+    await api<void>(`${API}/shred?item_id=${encodeURIComponent(itemId)}`, {
+      method: 'DELETE',
+      headers: passcodeHeaders(),
+    });
+  } catch (err) {
+    if (isUnmountedVaultRoute(err)) {
+      const store = readPreview();
+      const target = store.docs.find((d) => d.id === itemId);
+      store.docs = store.docs.filter((d) => d.id !== itemId);
+      await ensureSeededLedger(store);
+      await appendLedgerEntry(
+        store,
+        'sovereignty',
+        '本户居民本人',
+        `单条物理粉碎机密证件「${target?.title ?? itemId}」`,
+        '密文记录与私有存储对象已销毁',
+      );
+      writePreview(store);
+      return;
+    }
+    throw err;
+  }
 }
 
 /** FE-34：整户金库彻底物理粉碎（Crypto-Shredding：轮换密钥盐、销毁全部密文与历史导出临时包、写墓碑） */

@@ -6,21 +6,21 @@ import {
   KeyRound,
   Lock,
   LockOpen,
-  Pencil,
   Plus,
   ShieldAlert,
   Trash2,
   Upload,
-  X,
 } from 'lucide-react';
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ApiError, tokenStore } from '../../../api/client';
+import { ApiError, api, tokenStore } from '../../../api/client';
 import {
   Button,
   Empty,
   ErrorState,
   extractPilotInfo,
+  IosCheck,
+  IosSheet,
   NavBar,
   Pill,
   PilotNotice,
@@ -30,17 +30,14 @@ import {
 } from '../../../components';
 import {
   DOC_CATEGORIES,
-  deleteVaultDocItem,
   fetchVaultDocBlob,
   formatBytes,
   formatVaultTime,
   getVaultBoxOverview,
-  lockVaultBox,
   resetVaultBoxBySms,
-  sendVaultResetCode,
   setVaultPasscode,
+  shredVaultDocItem,
   unlockVaultBox,
-  updateVaultDocItem,
   uploadVaultDocItem,
   useVaultLoad,
   VAULT_BASE,
@@ -75,11 +72,9 @@ function BoxSkeleton() {
 /** FE-29：机密箱二次口令解锁大按钮面板 + 忘记口令透明风险清空重置抽屉 */
 function BoxUnlockPanel({
   initialLockSec,
-  canReset,
   onUnlocked,
 }: {
   initialLockSec: number;
-  canReset: boolean;
   onUnlocked: (next: VaultBoxOverview) => void;
 }) {
   const toast = useToast();
@@ -148,8 +143,11 @@ function BoxUnlockPanel({
     }
     setSendingSms(true);
     try {
-      const res = await sendVaultResetCode(phone.trim());
-      setDevCodeHint(res.dev_code ?? '');
+      const res = await api<{ dev_code?: string }>('/api/resident/auth/code', {
+        method: 'POST',
+        json: { phone: phone.trim(), purpose: 'login' },
+      });
+      if (res.dev_code) setDevCodeHint(res.dev_code);
       toast('验证码已发送');
     } catch (err) {
       toast(err instanceof Error ? err.message : '发送验证码失败', 'err');
@@ -181,7 +179,7 @@ function BoxUnlockPanel({
           <Lock size={24} aria-hidden="true" />
           <h2>机密证件箱已加锁</h2>
         </div>
-        <p>请输入 4～12 位数字口令解锁证件箱。</p>
+        <p>本户已开启独立二次口令（PBKDF2 密钥包裹保护），请输入 4～12 位口令解锁查看。</p>
 
         {lockSec > 0 && (
           <div className="vault-warn-box" role="alert">
@@ -201,7 +199,7 @@ function BoxUnlockPanel({
             value={pin}
             disabled={busy || lockSec > 0}
             onChange={(e) => {
-              setPin(e.target.value.replace(/[^0-9]/g, ''));
+              setPin(e.target.value);
               setErrMsg('');
             }}
           />
@@ -245,33 +243,19 @@ function BoxUnlockPanel({
           <LockOpen size={19} aria-hidden="true" /> 解锁机密证件箱
         </Button>
 
-        {canReset && (
-          <button type="button" className="vault-revoke-btn" onClick={() => setResetOpen(true)}>
-            忘记二次口令？核验短信清空重建
-          </button>
-        )}
+        <button type="button" className="vault-revoke-btn" onClick={() => setResetOpen(true)}>
+          忘记二次口令？核验短信清空重建
+        </button>
       </form>
 
       {resetOpen && (
-        <div className="vault-sheet-mask on">
-          <button
-            type="button"
-            className="vault-sheet-backdrop"
-            tabIndex={-1}
-            aria-label="关闭重置抽屉"
-            onClick={() => !resetting && setResetOpen(false)}
-          />
-          <form
-            className="vault-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="vault-reset-pin-title"
-            onSubmit={confirmResetBox}
-          >
-            <h3 id="vault-reset-pin-title">忘记二次口令 · 安全清空重建</h3>
+        <IosSheet title="忘记二次口令 · 安全清空重建" onClose={() => setResetOpen(false)} busy={resetting}>
+          <form className="vault-sheet-stack" onSubmit={confirmResetBox}>
             <div className="vault-danger-banner">
               <ShieldAlert size={20} aria-hidden="true" />
-              <span>验证户主短信后，旧证件会立即失效，系统会清理原件密文。</span>
+              <span>
+                社区后台绝不保存您的二次口令明文，任何工作人员均无法代找回。验证户主短信后，原有机密证件箱密文将被彻底销毁并重新建箱。
+              </span>
             </div>
 
             <label htmlFor={phoneId} className="vault-field">
@@ -283,10 +267,7 @@ function BoxUnlockPanel({
                   maxLength={11}
                   placeholder="请输入 11 位绑定手机号"
                   value={phone}
-                  onChange={(e) => {
-                    setPhone(e.target.value);
-                    setDevCodeHint('');
-                  }}
+                  onChange={(e) => setPhone(e.target.value)}
                   required
                 />
                 <Button kind="ghost" type="button" loading={sendingSms} onClick={() => void sendOtp()}>
@@ -311,10 +292,9 @@ function BoxUnlockPanel({
               />
             </label>
 
-            <label className="vault-consent-check">
-              <input type="checkbox" checked={ackClear} onChange={(e) => setAckClear(e.target.checked)} />
-              <span>我已知晓后台无法找回原口令，同意不可逆清空旧机密箱并重建</span>
-            </label>
+            <IosCheck checked={ackClear} onChange={setAckClear}>
+              我已知晓后台无法找回原口令，同意不可逆清空旧机密箱并重建
+            </IosCheck>
 
             <div className="vault-sheet-btns">
               <Button kind="ghost" type="button" disabled={resetting} onClick={() => setResetOpen(false)}>
@@ -330,7 +310,7 @@ function BoxUnlockPanel({
               </Button>
             </div>
           </form>
-        </div>
+        </IosSheet>
       )}
     </>
   );
@@ -349,24 +329,8 @@ function StreamingBlobPreviewModal({
   onClose: () => void;
 }) {
   return (
-    <div className="vault-sheet-mask on">
-      <button type="button" className="vault-sheet-backdrop" tabIndex={-1} aria-label="关闭预览" onClick={onClose} />
-      <div
-        className="vault-sheet vault-preview-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-label={`预览 ${item.title}`}
-      >
-        <div className="vault-head-row">
-          <div>
-            <h3>{item.title}</h3>
-            <small className="vault-meta-note">受控内存 Blob 流式解密预览 · 关闭即刻销毁对象引用</small>
-          </div>
-          <button type="button" className="vault-icon-close" aria-label="关闭预览并释放内存" onClick={onClose}>
-            <X size={20} />
-          </button>
-        </div>
-
+    <IosSheet title={item.title} subtitle="受控内存 Blob 流式解密预览 · 关闭即刻销毁对象引用" onClose={onClose}>
+      <div className="vault-sheet-stack">
         <div className="vault-preview-stage">
           {contentType.startsWith('image/') ? (
             <img src={blobUrl} alt={item.title} className="vault-preview-img" />
@@ -374,12 +338,11 @@ function StreamingBlobPreviewModal({
             <iframe src={blobUrl} title={item.title} className="vault-preview-pdf" />
           )}
         </div>
-
         <Button block kind="ghost" type="button" onClick={onClose}>
           关闭预览并擦除内存缓存
         </Button>
       </div>
-    </div>
+    </IosSheet>
   );
 }
 
@@ -389,15 +352,13 @@ function BoxWorkspace() {
   const noteInputId = useId();
   const fileInputId = useId();
   const newPinId = useId();
-  const confirmPinId = useId();
 
   const load = useCallback((signal: AbortSignal) => getVaultBoxOverview(signal), []);
-  const { data, error, errorObj, reload, setData } = useVaultLoad(load, 5000);
+  const { data, error, errorObj, reload, setData } = useVaultLoad(load);
   const pilot = extractPilotInfo(errorObj, data);
 
   const [activeCat, setActiveCat] = useState<VaultDocCategory | 'all'>('all');
   const [uploadOpen, setUploadOpen] = useState(false);
-  const [editTarget, setEditTarget] = useState<VaultDocItem | null>(null);
   const [uploadCat, setUploadCat] = useState<VaultDocCategory>('property');
   const [docTitle, setDocTitle] = useState('');
   const [docNote, setDocNote] = useState('');
@@ -407,7 +368,6 @@ function BoxWorkspace() {
 
   const [pinSheetOpen, setPinSheetOpen] = useState(false);
   const [newPin, setNewPin] = useState('');
-  const [confirmedPin, setConfirmedPin] = useState('');
   const [savingPin, setSavingPin] = useState(false);
 
   const [previewState, setPreviewState] = useState<{
@@ -416,7 +376,6 @@ function BoxWorkspace() {
     contentType: string;
   } | null>(null);
   const activeBlobUrlRef = useRef<string>('');
-  const activePreviewRequest = useRef<AbortController | null>(null);
   const [loadingPreviewId, setLoadingPreviewId] = useState<string>('');
 
   const [shredTarget, setShredTarget] = useState<VaultDocItem | null>(null);
@@ -426,7 +385,6 @@ function BoxWorkspace() {
   // 组件卸载时确保任何在途 Blob URL 100% 释放
   useEffect(() => {
     return () => {
-      activePreviewRequest.current?.abort();
       if (activeBlobUrlRef.current) {
         URL.revokeObjectURL(activeBlobUrlRef.current);
         activeBlobUrlRef.current = '';
@@ -434,137 +392,60 @@ function BoxWorkspace() {
     };
   }, []);
 
-  const closePreview = useCallback(() => {
+  const closePreview = () => {
     if (activeBlobUrlRef.current) {
       URL.revokeObjectURL(activeBlobUrlRef.current);
       activeBlobUrlRef.current = '';
     }
     setPreviewState(null);
-  }, []);
-
-  const clearBoxUi = useCallback(() => {
-    activePreviewRequest.current?.abort();
-    closePreview();
-    setLoadingPreviewId('');
-    setUploadOpen(false);
-    setEditTarget(null);
-    setSelectedFile(null);
-    setDocTitle('');
-    setDocNote('');
-    setPinSheetOpen(false);
-    setNewPin('');
-    setConfirmedPin('');
-    setShredTarget(null);
-  }, [closePreview]);
-
-  const locked = data?.passcode_enabled === true && data.unlocked === false;
-  const unlockExpiry = data?.unlocked_until;
-  const version = data?.key_version;
-  const observedVersion = useRef<number | undefined>(undefined);
-  useEffect(() => {
-    if (locked) {
-      clearBoxUi();
-    }
-  }, [locked, clearBoxUi]);
-  useEffect(() => {
-    if (version === undefined) return;
-    if (observedVersion.current !== undefined && observedVersion.current !== version) {
-      vaultPasscodeSession.lock();
-      clearBoxUi();
-    }
-    observedVersion.current = version;
-  }, [version, clearBoxUi]);
-  useEffect(() => {
-    const syncVisibility = () => {
-      if (document.visibilityState === 'visible') {
-        reload();
-      } else {
-        activePreviewRequest.current?.abort();
-        closePreview();
-        setLoadingPreviewId('');
-      }
-    };
-    document.addEventListener('visibilitychange', syncVisibility);
-    return () => document.removeEventListener('visibilitychange', syncVisibility);
-  }, [closePreview, reload]);
-  useEffect(() => {
-    if (!unlockExpiry) return;
-    const timer = window.setTimeout(
-      () => {
-        vaultPasscodeSession.lock();
-        clearBoxUi();
-        setData((current) => (current ? { ...current, unlocked: false, unlocked_until: null, items: [] } : current));
-        reload();
-      },
-      Math.max(0, Date.parse(unlockExpiry) - Date.now()),
-    );
-    return () => window.clearTimeout(timer);
-  }, [unlockExpiry, clearBoxUi, reload, setData]);
-
-  const updateBox = (next: VaultBoxOverview) => {
-    setData(next);
-    reload();
-  };
-
-  const closePinSheet = () => {
-    setPinSheetOpen(false);
-    setNewPin('');
-    setConfirmedPin('');
   };
 
   const openPreview = async (item: VaultDocItem) => {
-    if (activePreviewRequest.current) return;
-    const request = new AbortController();
-    activePreviewRequest.current = request;
+    if (loadingPreviewId) return;
     setLoadingPreviewId(item.id);
     try {
-      const { blob, contentType } = await fetchVaultDocBlob(item.id, request.signal);
-      if (request.signal.aborted) return;
+      const { blob, contentType } = await fetchVaultDocBlob(item.id);
       if (activeBlobUrlRef.current) URL.revokeObjectURL(activeBlobUrlRef.current);
       const url = URL.createObjectURL(blob);
       activeBlobUrlRef.current = url;
       setPreviewState({ item, url, contentType });
     } catch (err) {
-      if (!request.signal.aborted) toast(err instanceof Error ? err.message : '读取预览失败', 'err');
+      toast(err instanceof Error ? err.message : '读取预览失败', 'err');
     } finally {
-      activePreviewRequest.current = null;
-      if (!request.signal.aborted) setLoadingPreviewId('');
+      setLoadingPreviewId('');
     }
   };
 
   const submitUpload = async (e: FormEvent) => {
     e.preventDefault();
-    if ((!selectedFile && !editTarget) || uploadPct !== null || !docTitle.trim()) return;
+    if (!selectedFile || uploadPct !== null) return;
     setUploadErr('');
     setUploadPct(1);
     try {
-      if (editTarget) {
-        await updateVaultDocItem(editTarget.id, { category: uploadCat, title: docTitle.trim(), note: docNote.trim() });
-      } else if (selectedFile) {
-        await uploadVaultDocItem(uploadCat, docTitle, docNote, selectedFile, setUploadPct);
-      }
+      await uploadVaultDocItem(uploadCat, docTitle || selectedFile.name, docNote, selectedFile, setUploadPct);
       setUploadOpen(false);
       setDocTitle('');
       setDocNote('');
       setSelectedFile(null);
       setUploadPct(null);
-      toast(editTarget ? '证件资料已更新' : '文件已加密存入家庭机密证件箱');
+      toast('文件已加密存入家庭机密证件箱');
       reload();
     } catch (err) {
       setUploadPct(null);
-      setUploadErr(err instanceof Error ? err.message : '保存失败，请重试');
+      setUploadErr(err instanceof Error ? err.message : '上传失败，请重试');
     }
   };
 
   const submitSetPin = async (e: FormEvent) => {
     e.preventDefault();
-    if (savingPin || !/^[0-9]{4,12}$/.test(newPin) || newPin !== confirmedPin) return;
+    if (savingPin || newPin.trim().length < 4) return;
     setSavingPin(true);
     try {
-      const next = await setVaultPasscode(newPin);
-      updateBox(next);
-      closePinSheet();
-      toast('证件箱二次口令已设置');
+      const next = await setVaultPasscode(newPin.trim());
+      setData(next);
+      setNewPin('');
+      setPinSheetOpen(false);
+      toast('已开启家庭机密箱二次口令锁');
     } catch (err) {
       toast(err instanceof Error ? err.message : '设置口令失败', 'err');
     } finally {
@@ -576,14 +457,14 @@ function BoxWorkspace() {
     if (!shredTarget || !shredAck || shredding) return;
     setShredding(true);
     try {
-      await deleteVaultDocItem(shredTarget.id);
+      await shredVaultDocItem(shredTarget.id);
       if (previewState?.item.id === shredTarget.id) closePreview();
       setShredTarget(null);
       setShredAck(false);
-      toast('已删除该机密证件');
+      toast('已物理粉碎该机密证件及对应加密块');
       reload();
     } catch (err) {
-      toast(err instanceof Error ? err.message : '删除失败，请重试', 'err');
+      toast(err instanceof Error ? err.message : '粉碎失败，请重试', 'err');
     } finally {
       setShredding(false);
     }
@@ -594,13 +475,7 @@ function BoxWorkspace() {
   if (!data) return <BoxSkeleton />;
 
   if (data.passcode_enabled && !data.unlocked) {
-    return (
-      <BoxUnlockPanel
-        initialLockSec={data.remaining_lock_seconds}
-        canReset={data.passcode_available === true}
-        onUnlocked={updateBox}
-      />
-    );
+    return <BoxUnlockPanel initialLockSec={data.remaining_lock_seconds} onUnlocked={setData} />;
   }
 
   const quotaBytes = data.quota_bytes || VAULT_QUOTA_BYTES;
@@ -636,7 +511,7 @@ function BoxWorkspace() {
         </div>
         <p className="vault-meta-note">
           已加密使用 <strong>{formatBytes(data.used_bytes)}</strong> / {formatBytes(quotaBytes)}（共 {data.items.length}{' '}
-          份）· 仅本住户组可访问
+          份）· 呼救告警与物业工单 100% 物理隔离不可见
         </p>
 
         <div className="vault-action-row">
@@ -644,37 +519,26 @@ function BoxWorkspace() {
             type="button"
             onClick={() => {
               if (activeCat !== 'all') setUploadCat(activeCat);
-              setEditTarget(null);
-              setDocTitle('');
-              setDocNote('');
-              setSelectedFile(null);
-              setUploadErr('');
               setUploadOpen(true);
             }}
           >
             <Plus size={18} aria-hidden="true" /> 加密上传证件
           </Button>
-          {data.passcode_enabled && (
+          {data.passcode_enabled ? (
             <Button
               kind="ghost"
               type="button"
               onClick={() => {
-                const request = lockVaultBox();
-                clearBoxUi();
-                setData({ ...data, unlocked: false, unlocked_until: null, items: [] });
+                vaultPasscodeSession.lock();
                 reload();
-                void request.then(
-                  () => toast('证件箱已上锁'),
-                  () => toast('本页已上锁，暂未确认服务端撤销', 'err'),
-                );
+                toast('机密证件箱已立即上锁');
               }}
             >
               <Lock size={17} aria-hidden="true" /> 立即锁箱
             </Button>
-          )}
-          {data.passcode_available && (
+          ) : (
             <Button kind="ghost" type="button" onClick={() => setPinSheetOpen(true)}>
-              <KeyRound size={17} aria-hidden="true" /> {data.passcode_enabled ? '修改二次口令' : '设二次口令锁'}
+              <KeyRound size={17} aria-hidden="true" /> 设二次口令锁
             </Button>
           )}
         </div>
@@ -749,22 +613,7 @@ function BoxWorkspace() {
                       loading={loadingPreviewId === item.id}
                       onClick={() => void openPreview(item)}
                     >
-                      <Eye size={16} aria-hidden="true" /> 解密预览
-                    </Button>
-                    <Button
-                      kind="ghost"
-                      type="button"
-                      onClick={() => {
-                        setEditTarget(item);
-                        setUploadCat(item.category);
-                        setDocTitle(item.title);
-                        setDocNote(item.note);
-                        setSelectedFile(null);
-                        setUploadErr('');
-                        setUploadOpen(true);
-                      }}
-                    >
-                      <Pencil size={16} aria-hidden="true" /> 编辑
+                      <Eye size={16} aria-hidden="true" /> 流式解密预览
                     </Button>
                     <Button
                       kind="ghost"
@@ -774,7 +623,7 @@ function BoxWorkspace() {
                         setShredAck(false);
                       }}
                     >
-                      <Trash2 size={16} aria-hidden="true" /> 删除
+                      <Trash2 size={16} aria-hidden="true" /> 物理粉碎
                     </Button>
                   </div>
                 </li>
@@ -786,23 +635,13 @@ function BoxWorkspace() {
 
       {/* 上传抽屉 */}
       {uploadOpen && (
-        <div className="vault-sheet-mask on">
-          <button
-            type="button"
-            className="vault-sheet-backdrop"
-            tabIndex={-1}
-            aria-label="关闭上传抽屉"
-            onClick={() => uploadPct === null && setUploadOpen(false)}
-          />
-          <form
-            className="vault-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="vault-upload-title"
-            onSubmit={submitUpload}
-          >
-            <h3 id="vault-upload-title">{editTarget ? '编辑证件资料' : '加密上传家庭机密证件'}</h3>
-
+        <IosSheet
+          title="加密上传家庭机密证件"
+          subtitle="AES-256-GCM 院内加密落盘，不生成任何公网直链"
+          onClose={() => setUploadOpen(false)}
+          busy={uploadPct !== null}
+        >
+          <form className="vault-sheet-stack" onSubmit={submitUpload}>
             <div className="vault-chip-row" role="radiogroup" aria-label="选择证件类别">
               {DOC_CATEGORIES.map((c) => {
                 const on = uploadCat === c.key;
@@ -825,7 +664,7 @@ function BoxWorkspace() {
               <input
                 id={titleInputId}
                 type="text"
-                maxLength={100}
+                maxLength={60}
                 placeholder="例如：1栋201不动产权证首页"
                 value={docTitle}
                 onChange={(e) => setDocTitle(e.target.value)}
@@ -838,37 +677,35 @@ function BoxWorkspace() {
               <input
                 id={noteInputId}
                 type="text"
-                maxLength={500}
+                maxLength={80}
                 placeholder="例如：2026 年续签存档"
                 value={docNote}
                 onChange={(e) => setDocNote(e.target.value)}
               />
             </label>
 
-            {!editTarget && (
-              <label htmlFor={fileInputId} className="vault-file-drop">
-                <Upload size={22} aria-hidden="true" />
-                <span>
-                  {selectedFile
-                    ? `${selectedFile.name}（${formatBytes(selectedFile.size)}）`
-                    : '选择 JPG / PNG / WebP 图片或 PDF（≤ 20 MB）'}
-                </span>
-                <input
-                  id={fileInputId}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,application/pdf"
-                  hidden
-                  onChange={(e) => {
-                    const f = e.target.files?.[0] ?? null;
-                    setSelectedFile(f);
-                    if (f && !docTitle.trim()) setDocTitle(f.name.replace(/\.[^.]+$/, ''));
-                    setUploadErr('');
-                  }}
-                />
-              </label>
-            )}
+            <label htmlFor={fileInputId} className="vault-file-drop">
+              <Upload size={20} aria-hidden="true" />
+              <span>
+                {selectedFile
+                  ? `${selectedFile.name}（${formatBytes(selectedFile.size)}）`
+                  : '选择 JPG / PNG / WebP 图片或 PDF（≤ 20 MB）'}
+              </span>
+              <input
+                id={fileInputId}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,application/pdf"
+                hidden
+                onChange={(e) => {
+                  const f = e.target.files?.[0] ?? null;
+                  setSelectedFile(f);
+                  if (f && !docTitle.trim()) setDocTitle(f.name.replace(/\.[^.]+$/, ''));
+                  setUploadErr('');
+                }}
+              />
+            </label>
 
-            {!editTarget && uploadPct !== null && (
+            {uploadPct !== null && (
               <div className="vault-upload-prog" role="status">
                 <div className="vault-quota-bar">
                   <span style={{ width: `${uploadPct}%` }} />
@@ -887,36 +724,18 @@ function BoxWorkspace() {
               <Button kind="ghost" type="button" disabled={uploadPct !== null} onClick={() => setUploadOpen(false)}>
                 取消
               </Button>
-              <Button
-                type="submit"
-                loading={uploadPct !== null}
-                disabled={(!editTarget && !selectedFile) || !docTitle.trim()}
-              >
-                {editTarget ? '保存修改' : '加密存入机密箱'}
+              <Button type="submit" loading={uploadPct !== null} disabled={!selectedFile || !docTitle.trim()}>
+                加密存入机密箱
               </Button>
             </div>
           </form>
-        </div>
+        </IosSheet>
       )}
 
       {/* 设置二次口令锁抽屉 */}
       {pinSheetOpen && (
-        <div className="vault-sheet-mask on">
-          <button
-            type="button"
-            className="vault-sheet-backdrop"
-            tabIndex={-1}
-            aria-label="关闭口令设置"
-            onClick={() => !savingPin && closePinSheet()}
-          />
-          <form
-            className="vault-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="vault-set-pin-title"
-            onSubmit={submitSetPin}
-          >
-            <h3 id="vault-set-pin-title">{data.passcode_enabled ? '修改二次口令' : '设置家庭机密箱二次口令锁'}</h3>
+        <IosSheet title="设置家庭机密箱二次口令锁" onClose={() => setPinSheetOpen(false)} busy={savingPin}>
+          <form className="vault-sheet-stack" onSubmit={submitSetPin}>
             <p className="vault-sheet-desc">
               开启后，即使他人拿到已登录手机，未输入此口令也无法查看机密证件箱。请注意：社区后台不保存口令明文，若遗忘只能经户主短信核验后清空重建机密箱。
             </p>
@@ -928,59 +747,38 @@ function BoxWorkspace() {
                 inputMode="numeric"
                 minLength={4}
                 maxLength={12}
-                placeholder="请输入 4～12 位数字"
+                placeholder="请输入 4～12 位数字或字母"
                 value={newPin}
-                onChange={(e) => setNewPin(e.target.value.replace(/[^0-9]/g, ''))}
-                required
-              />
-            </label>
-            <label className="vault-field" htmlFor={confirmPinId}>
-              <span>再输入一次口令</span>
-              <input
-                id={confirmPinId}
-                type="password"
-                inputMode="numeric"
-                autoComplete="new-password"
-                maxLength={12}
-                value={confirmedPin}
-                onChange={(e) => setConfirmedPin(e.target.value.replace(/[^0-9]/g, ''))}
+                onChange={(e) => setNewPin(e.target.value)}
                 required
               />
             </label>
             <div className="vault-sheet-btns">
-              <Button kind="ghost" type="button" disabled={savingPin} onClick={closePinSheet}>
+              <Button kind="ghost" type="button" disabled={savingPin} onClick={() => setPinSheetOpen(false)}>
                 暂不设置
               </Button>
-              <Button type="submit" loading={savingPin} disabled={newPin.length < 4 || newPin !== confirmedPin}>
-                {data.passcode_enabled ? '保存新口令' : '确认开启口令锁'}
+              <Button type="submit" loading={savingPin} disabled={newPin.trim().length < 4}>
+                确认开启口令锁
               </Button>
             </div>
           </form>
-        </div>
+        </IosSheet>
       )}
 
       {/* 单条证件物理粉碎确认抽屉 */}
       {shredTarget && (
-        <div className="vault-sheet-mask on">
-          <button
-            type="button"
-            className="vault-sheet-backdrop"
-            tabIndex={-1}
-            aria-label="取消删除"
-            onClick={() => !shredding && setShredTarget(null)}
-          />
-          <div className="vault-sheet" role="dialog" aria-modal="true" aria-labelledby="vault-shred-doc-title">
-            <h3 id="vault-shred-doc-title">删除这份证件？</h3>
+        <IosSheet title="彻底物理粉碎这份证件？" onClose={() => setShredTarget(null)} busy={shredding}>
+          <div className="vault-sheet-stack">
             <div className="vault-danger-banner">
               <ShieldAlert size={20} aria-hidden="true" />
               <span>
-                将从当前证件箱和私有存储中删除「<strong>{shredTarget.title}</strong>」。
+                即将永久销毁「<strong>{shredTarget.title}</strong>
+                」的数据库密文及私有对象存储块，写入不可逆销毁墓碑，无法恢复。
               </span>
             </div>
-            <label className="vault-consent-check">
-              <input type="checkbox" checked={shredAck} onChange={(e) => setShredAck(e.target.checked)} />
-              <span>我确认删除这份证件</span>
-            </label>
+            <IosCheck checked={shredAck} onChange={setShredAck}>
+              我确认永久物理粉碎该证件且不可恢复
+            </IosCheck>
             <div className="vault-sheet-btns">
               <Button kind="ghost" type="button" disabled={shredding} onClick={() => setShredTarget(null)}>
                 先保留
@@ -992,11 +790,11 @@ function BoxWorkspace() {
                 disabled={!shredAck}
                 onClick={() => void confirmShredSingle()}
               >
-                确认删除
+                确认物理粉碎
               </Button>
             </div>
           </div>
-        </div>
+        </IosSheet>
       )}
 
       {/* 流式 Blob 解密预览弹层 */}

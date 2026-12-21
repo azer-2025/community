@@ -1239,11 +1239,11 @@
   animation: st-grow 0.6s var(--ease-out) both;
 }
 .st-col small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--label3);
 }
 .st-col b {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--label2);
 }
