@@ -69,3 +69,40 @@ def test_noop_outside_dev(monkeypatch):
     with SessionLocal() as db:
         _notice(db, days_ago=30, title="生产不该动")
         assert community_demo.refresh(db, utcnow()) == 0
+
+
+def test_demo_listings_are_repeatable_and_keep_bookings(monkeypatch):
+    from sqlalchemy import select
+
+    from app.models.community import CommunityItem, CommunityTalent, CommunityTalentSlot
+    from app.models.houses import Resident
+
+    monkeypatch.setattr(community_demo, "DEV_MODE", True)
+    now = utcnow()
+    with SessionLocal() as db:
+        for _ in range(2):
+            community_demo.ensure_listings(db, now)
+        demo = select(Resident.id).where(Resident.phone.like("演示社区-%"))
+        items = list(db.scalars(select(CommunityItem).where(CommunityItem.owner_id.in_(demo))))
+        assert len(items) == len(community_demo.DEMO_ITEMS)
+        assert {x.kind for x in items} == {"house", "goods"}
+        talents = list(db.scalars(select(CommunityTalent).where(CommunityTalent.resident_id.in_(demo))))
+        assert len(talents) == len(community_demo.DEMO_TALENTS)
+        slots = select(CommunityTalentSlot).filter_by(talent_id=talents[0].id)
+        rows = list(db.scalars(slots))
+        assert len(rows) == 3
+        held = rows[0]
+        held.state = "booked"
+        db.commit()
+        later = now + timedelta(days=5)
+        community_demo.ensure_listings(db, later)
+        db.expire_all()
+        assert held.state == "booked"
+        assert len([s for s in db.scalars(slots) if s.start_at > later and s.state == "free"]) == 3
+
+
+def test_demo_listings_disabled(monkeypatch):
+    monkeypatch.setattr(community_demo, "DEV_MODE", False)
+    monkeypatch.setattr(community_demo, "_demo_home", lambda _: (_ for _ in ()).throw(AssertionError()))
+    with SessionLocal() as db:
+        community_demo.ensure_listings(db, utcnow())
