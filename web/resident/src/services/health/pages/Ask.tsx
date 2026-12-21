@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, Sk, Skeleton, SkText, SourceBadge, useLoad, useToast } from '../../../components';
+import { ApplePromptComposer, Button, ErrorState, Sk, Skeleton, SkText, SourceBadge, useLoad, useToast } from '../../../components';
 import { consumeHealthSource, sendToFamilyPlan } from '../../../lib/link-bus';
 import { BillsGlassMenu, BillsHeader, type BillsMenuItem, BillsSheet } from '../../bills/BillsUi';
 import {
@@ -413,19 +413,16 @@ export default function Ask() {
             </button>
           </div>
         )}
-        <div className="hl-a-bar">
-          <input
-            value={text}
-            disabled={sending}
-            maxLength={500}
-            placeholder="说说哪里不舒服、持续多久…"
-            onChange={(e) => setText(e.target.value)}
-            aria-label="输入症状"
-          />
-          <button type="submit" className="hl-a-send" disabled={!text.trim() || sending} aria-label="发送">
-            <ArrowUp size={19} strokeWidth={2.5} />
-          </button>
-        </div>
+        <ApplePromptComposer
+          value={text}
+          onChange={setText}
+          onSubmit={() => void send(text)}
+          maxLength={500}
+          loading={sending}
+          disabled={sending}
+          placeholder="说说哪里不舒服、持续多久…"
+          ariaLabel="输入症状"
+        />
       </form>
 
       {/* 就医自述卡弹窗（复用 makeSummary，一键复制给医生看） */}

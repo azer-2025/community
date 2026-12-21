@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, Sk, Skeleton, SkText, SourceBadge, useLoad, useToast } from '../../../components';
+import { ApplePromptComposer, Button, ErrorState, Sk, Skeleton, SkText, SourceBadge, useLoad, useToast } from '../../../components';
 import { AppleChipGroup } from '../../../components/AppleChipGroup';
 import { consumeLegalDraft, type LegalDraft, type SourceMeta } from '../../../lib/link-bus';
 import { BillsGlassMenu, BillsHeader, type BillsMenuItem, BillsSheet } from '../../bills/BillsUi';
@@ -376,21 +376,17 @@ export default function Ask() {
             }}
           />
         )}
-        <div className="lg-a-input-bar">
-          {caseId && sceneName && <span className="lg-a-input-tag">{sceneName}</span>}
-          <textarea
-            rows={1}
-            value={text}
-            maxLength={meta.question_max}
-            disabled={sending}
-            placeholder="写下时间、经过与手头证据…"
-            onChange={(e) => setText(e.target.value)}
-            aria-label="输入咨询内容"
-          />
-          <button type="submit" className="lg-a-send" disabled={!text.trim() || sending} aria-label="发送">
-            <ArrowUp size={19} strokeWidth={2.5} />
-          </button>
-        </div>
+        <ApplePromptComposer
+          value={text}
+          onChange={setText}
+          onSubmit={() => void send(text)}
+          maxLength={meta.question_max}
+          loading={sending}
+          disabled={sending}
+          placeholder="写下时间、经过与手头证据…"
+          ariaLabel="输入咨询内容"
+          leftActions={caseId && sceneName ? <span className="lg-a-input-tag">{sceneName}</span> : undefined}
+        />
       </form>
 
       {/* 历史卷宗抽屉 */}

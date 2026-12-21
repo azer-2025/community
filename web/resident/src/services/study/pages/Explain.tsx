@@ -1,7 +1,7 @@
 import { Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { ApplePromptComposer, Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { explain, explainPage, type Explain as Item } from '../api';
 import { isLocked, useClock } from '../clock';
 
@@ -44,20 +44,17 @@ export default function Explain() {
     <div className="r-page">
       <NavBar title="讲讲知识点" />
       <div className="r-scroll st-pad">
-        <div className="st-search">
-          <Search size={18} />
-          <input
-            placeholder="想弄懂什么？比如：分数"
-            aria-label="知识点"
-            maxLength={40}
-            value={topic}
-            onChange={(e) => setTopic(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && ask(topic)}
-          />
-          <Button onClick={() => ask(topic)} disabled={!topic.trim()} loading={!!busy && busy === topic}>
-            讲讲
-          </Button>
-        </div>
+        <ApplePromptComposer
+          value={topic}
+          onChange={setTopic}
+          onSubmit={() => ask(topic)}
+          maxLength={40}
+          loading={!!busy && busy === topic}
+          disabled={!!busy}
+          placeholder="想弄懂什么？比如：分数"
+          ariaLabel="知识点"
+          submitLabel="讲讲"
+        />
 
         {busy && (
           <div className="r-card st-explain st-rise">
