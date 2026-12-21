@@ -1,4 +1,4 @@
-import { ChevronRight, LayoutGrid, RotateCcw, Search, Settings } from 'lucide-react';
+import { ChevronDown, ChevronRight, ChevronUp, LayoutGrid, MessageSquare, RotateCcw, Search, Settings, SquarePen, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../../api/client';
@@ -7,6 +7,13 @@ import { Emoji } from '../../components';
 import { type DemoHome, demoApi, LIFE_ACTIVE, type LifeOrder } from '../../demo/api';
 import { initial, type MenuState, pinnedServices, TONE } from '../../demo/ui';
 import { getInbox, type InboxPage } from '../../services/inbox/api';
+import {
+  type ButlerConversation,
+  deleteButlerSession,
+  emitButlerSession,
+  getActiveButlerSessionId,
+  listButlerSessions,
+} from './butler-sessions';
 
 /** 抽屉「通知」里的一行：要办的事放上面，点了直接去办；左边一个裸 emoji 表示是哪类事 */
 interface Notice {
@@ -32,12 +39,17 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
   const [menu, setMenu] = useState<MenuState>(null);
   const [life, setLife] = useState<Loaded<{ active: LifeOrder[] }>>(null);
   const [inbox, setInbox] = useState<Loaded<InboxPage>>(null);
+  const [convs, setConvs] = useState<Loaded<ButlerConversation[]>>(null);
+  const [showAllConvs, setShowAllConvs] = useState(false);
+  const [deletingConv, setDeletingConv] = useState<number | null>(null);
+  const activeConvId = getActiveButlerSessionId();
 
   const load = useCallback(() => {
     setHome(null);
     setMenu(null);
     setLife(null);
     setInbox(null);
+    setConvs(null);
     demoApi.home().then(setHome, (e: unknown) => setHome(errOf(e)));
     getMenu().then(
       (m) => setMenu({ off: offKeys(m) }),
@@ -48,7 +60,37 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
       (e: unknown) => setLife(errOf(e)),
     );
     getInbox().then(setInbox, (e: unknown) => setInbox(errOf(e)));
+    listButlerSessions().then(
+      (r) => setConvs(r.items ?? []),
+      (e: unknown) => setConvs(errOf(e)),
+    );
   }, []);
+
+  const openNewConv = () => {
+    emitButlerSession({ type: 'new' });
+    if (atHome) close();
+    else go('/demo/');
+  };
+
+  const openConv = (id: number) => {
+    emitButlerSession({ type: 'open', id });
+    if (atHome) close();
+    else go('/demo/');
+  };
+
+  const removeConv = async (id: number) => {
+    if (deletingConv === id) return;
+    setDeletingConv(id);
+    try {
+      await deleteButlerSession(id);
+      setConvs((prev) => (Array.isArray(prev) ? prev.filter((c) => c.id !== id) : prev));
+      emitButlerSession({ type: 'deleted', id });
+    } catch {
+      // 忽略删除失败
+    } finally {
+      setDeletingConv(null);
+    }
+  };
 
   const reloadMenuOnly = useCallback(() => {
     setMenu(null);
@@ -183,6 +225,87 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
             </span>
           </div>
         ))
+      )}
+
+      <div className="gd-dg gd-conv-head">
+        <b>最近对话</b>
+        <button type="button" className="gd-new-conv-pill" onClick={openNewConv}>
+          <SquarePen size={13} strokeWidth={2.2} />
+          新对话
+        </button>
+      </div>
+      {convs && !Array.isArray(convs) ? (
+        <button className="gd-dn" onClick={load}>
+          <span className="gd-dn-i">
+            <RotateCcw size={18} strokeWidth={1.7} />
+          </span>
+          <span className="gd-dn-t">
+            <b>对话记录加载失败，点一下重试</b>
+            <small>{convs.error}</small>
+          </span>
+        </button>
+      ) : Array.isArray(convs) ? (
+        convs.length > 0 ? (
+          <div className="gd-conv-card">
+            {(showAllConvs ? convs : convs.slice(0, 5)).map((c) => {
+              const isOn = atHome && activeConvId === c.id;
+              return (
+                <div key={c.id} className={`gd-conv-item${isOn ? ' is-on' : ''}`}>
+                  <button type="button" className="gd-conv-main" onClick={() => openConv(c.id)}>
+                    <span className="gd-conv-ico" aria-hidden="true">
+                      <MessageSquare size={14} strokeWidth={2} />
+                    </span>
+                    <span className="gd-conv-title">{c.title || '新会话'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="gd-conv-del"
+                    aria-label={`删除对话 ${c.title || '新会话'}`}
+                    disabled={deletingConv === c.id}
+                    onClick={() => void removeConv(c.id)}
+                  >
+                    <X size={13} strokeWidth={2.2} />
+                  </button>
+                </div>
+              );
+            })}
+            {convs.length > 5 && (
+              <button
+                type="button"
+                className="gd-conv-more"
+                onClick={() => setShowAllConvs((v) => !v)}
+              >
+                {showAllConvs ? (
+                  <>
+                    收起 <ChevronUp size={14} />
+                  </>
+                ) : (
+                  <>
+                    展开全部 ({convs.length}) <ChevronDown size={14} />
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="gd-conv-empty">
+            <span>还没有历史对话</span>
+            <button type="button" onClick={openNewConv}>
+              去聊一句
+            </button>
+          </div>
+        )
+      ) : (
+        <div className="gd-conv-card">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="gd-conv-item" role="status" aria-label="加载中">
+              <div className="gd-conv-main">
+                <i className="sk" style={{ width: 26, height: 26, borderRadius: 9, flex: 'none' }} />
+                <i className="sk" style={{ width: i === 1 ? '56%' : '72%', height: 14 }} />
+              </div>
+            </div>
+          ))}
+        </div>
       )}
 
       <div className="gd-dg">

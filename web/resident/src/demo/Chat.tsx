@@ -15,6 +15,7 @@ import {
   Plus,
   RotateCcw,
   Share,
+  SquarePen,
   ThumbsDown,
   ThumbsUp,
   Users,
@@ -45,6 +46,13 @@ import {
   ticketOpen,
 } from '../services/shops/api';
 import { useDrawer } from '../shell/drawer/Drawer';
+import {
+  BUTLER_SESSION_EVENT,
+  type ButlerSessionAction,
+  consumePendingButlerSession,
+  getButlerSession,
+  setActiveButlerSessionId,
+} from '../shell/drawer/butler-sessions';
 import { type DemoTicket, demoApi } from './api';
 import { useHome } from './DemoApp';
 import { FeedbackSheet } from './Feedback';
@@ -151,6 +159,54 @@ export default function Chat() {
     }, THINK_MS);
   };
 
+  const resetChat = () => {
+    convIdRef.current = null;
+    setActiveButlerSessionId(null);
+    setMsgs([]);
+    repairPhotos.clear();
+  };
+
+  const loadConversation = async (id: number) => {
+    try {
+      const detail = await getButlerSession(id);
+      convIdRef.current = detail.conversation.id;
+      setActiveButlerSessionId(detail.conversation.id);
+      repairPhotos.clear();
+      const loaded: Msg[] = detail.messages.map((m) =>
+        m.role === 'user'
+          ? { id: nextId(), role: 'me', text: m.content }
+          : { id: nextId(), role: 'ai', reply: { text: m.content }, shown: m.content.length, done: true },
+      );
+      setMsgs(loaded);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : '加载历史对话失败');
+    }
+  };
+
+  useEffect(() => {
+    const handle = (action: ButlerSessionAction) => {
+      if (action.type === 'new') {
+        resetChat();
+        window.setTimeout(() => input.current?.focus(), 120);
+      } else if (action.type === 'open') {
+        void loadConversation(action.id);
+      } else if (action.type === 'deleted' && convIdRef.current === action.id) {
+        resetChat();
+      }
+    };
+    const pending = consumePendingButlerSession();
+    if (pending) handle(pending);
+    const onEvent = (ev: Event) => {
+      const detail = (ev as CustomEvent<ButlerSessionAction>).detail;
+      if (detail) {
+        consumePendingButlerSession();
+        handle(detail);
+      }
+    };
+    window.addEventListener(BUTLER_SESSION_EVENT, onEvent);
+    return () => window.removeEventListener(BUTLER_SESSION_EVENT, onEvent);
+  }, []);
+
   const askRealAi = async (words: string) => {
     const id = nextId();
     setMsgs((list) => [...list, { id, role: 'ai', reply: { text: '' }, shown: 0, done: false }]);
@@ -163,6 +219,7 @@ export default function Chat() {
         });
         cid = created.id;
         convIdRef.current = cid;
+        setActiveButlerSessionId(cid);
       }
       const res = await api<{ assistant: { content: string } }>(`/api/ai/conversations/${cid}/messages`, {
         method: 'POST',
@@ -260,16 +317,30 @@ export default function Chat() {
             {home ? <small>{home.name}家</small> : <i className="sk" style={{ width: 56, height: 11, marginTop: 4 }} />}
           </div>
         )}
-        <button className="dm-cb dm-glass" aria-label="更多" onClick={() => setMore((v) => !v)}>
-          <Ellipsis size={22} strokeWidth={1.7} />
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <button
+            type="button"
+            className="dm-cb dm-glass"
+            aria-label="新建对话"
+            title="新建对话"
+            onClick={() => {
+              resetChat();
+              toast('已开启新对话');
+              window.setTimeout(() => input.current?.focus(), 60);
+            }}
+          >
+            <SquarePen size={19} strokeWidth={1.85} />
+          </button>
+          <button className="dm-cb dm-glass" aria-label="更多" onClick={() => setMore((v) => !v)}>
+            <Ellipsis size={22} strokeWidth={1.7} />
+          </button>
+        </div>
       </div>
       <MoreMenu
         open={more}
         close={() => setMore(false)}
         restart={() => {
-          setMsgs([]);
-          repairPhotos.clear();
+          resetChat();
           setMore(false);
         }}
       />
