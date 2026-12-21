@@ -1,0 +1,335 @@
+/* 1:1 复刻视频动态变形头像个人中心（居中圆头像 ↔ 滚动收起进顶栏 ↔ 点击/下拉全幅展开 + 苹果极简列表） */
+
+.mp-page {
+  --mp-spring: cubic-bezier(0.22, 1.15, 0.36, 1);
+  background: #ffffff !important;
+  color: #141416;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', sans-serif;
+  position: relative;
+}
+
+/* 顶部悬浮液态玻璃操作栏（左二维码圆钮 + 中滚动显现姓名 + 右编辑胶囊） */
+.mp-topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: calc(var(--top, env(safe-area-inset-top, 0px)) + 10px) 16px 10px;
+  pointer-events: none;
+  transition: background-color 0.25s ease, backdrop-filter 0.25s ease;
+}
+
+.mp-topbar.is-scrolled {
+  background: rgba(255, 255, 255, 0.84);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border-bottom: 0.5px solid rgba(0, 0, 0, 0.06);
+}
+
+.mp-top-l {
+  justify-self: start;
+  pointer-events: auto;
+}
+
+.mp-top-r {
+  justify-self: end;
+  pointer-events: auto;
+}
+
+.mp-top-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #141416;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.24s ease,
+    transform 0.3s var(--mp-spring);
+  pointer-events: none;
+}
+
+.mp-topbar.is-scrolled .mp-top-title {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.mp-glass-circle,
+.mp-glass-pill {
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: blur(20px) saturate(200%);
+  backdrop-filter: blur(20px) saturate(200%);
+  box-shadow:
+    0 4px 16px -4px rgba(17, 24, 39, 0.12),
+    0 1px 3px rgba(17, 24, 39, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  color: #141416;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    transform 0.2s var(--mp-spring),
+    background-color 0.24s ease,
+    color 0.24s ease,
+    border-color 0.24s ease;
+}
+
+.mp-glass-circle {
+  width: 38px;
+  padding: 0;
+}
+
+.mp-glass-pill {
+  padding: 0 16px;
+}
+
+.mp-glass-circle:active,
+.mp-glass-pill:active {
+  transform: scale(0.92);
+}
+
+/* 展开全幅头像时：顶部按钮变为通透磨砂白字（1:1 复刻视频 00:04） */
+.mp-topbar.is-expanded .mp-glass-circle,
+.mp-topbar.is-expanded .mp-glass-pill {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.42);
+  color: #ffffff;
+  box-shadow: 0 6px 20px -6px rgba(0, 0, 0, 0.28);
+}
+
+/* 滚动容器 */
+.mp-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: #ffffff;
+  padding-bottom: calc(112px + var(--safe-b, 0px));
+}
+
+/* 动态变形头像区（点击或下拉在 104px 圆形 ↔ 310px 全幅封面之间丝滑变形） */
+.mp-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: calc(var(--top, env(safe-area-inset-top, 0px)) + 34px);
+  padding-bottom: 18px;
+  transition: padding-top 0.46s var(--mp-spring);
+}
+
+.mp-hero.is-expanded {
+  padding-top: 0;
+}
+
+.mp-avatar-btn {
+  position: relative;
+  width: 104px;
+  height: 104px;
+  border-radius: 52px;
+  border: 0;
+  padding: 0;
+  overflow: hidden;
+  background: linear-gradient(145deg, #f6b27e 0%, #e07a5f 100%);
+  box-shadow: 0 12px 28px -10px rgba(17, 24, 39, 0.22);
+  cursor: pointer;
+  transform-origin: center top;
+  transition:
+    width 0.46s var(--mp-spring),
+    height 0.46s var(--mp-spring),
+    border-radius 0.46s var(--mp-spring),
+    box-shadow 0.4s ease,
+    transform 0.2s ease,
+    opacity 0.2s ease;
+  will-change: width, height, border-radius, transform;
+}
+
+.mp-hero.is-expanded .mp-avatar-btn {
+  width: 100%;
+  height: 312px;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.mp-avatar-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  display: block;
+}
+
+.mp-avatar-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 112px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.82) 72%, #ffffff 100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.36s ease;
+}
+
+.mp-hero.is-expanded .mp-avatar-fade {
+  opacity: 1;
+}
+
+.mp-hero-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-top: 14px;
+  padding: 0 20px;
+  transition:
+    margin-top 0.42s var(--mp-spring),
+    opacity 0.22s ease;
+}
+
+.mp-hero.is-expanded .mp-hero-meta {
+  margin-top: -34px;
+  position: relative;
+  z-index: 4;
+}
+
+.mp-hero-name {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #141416;
+  line-height: 1.2;
+}
+
+.mp-hero-sub {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 400;
+  color: #8e8e93;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* 1:1 极简白底分组列表（无套娃卡片、细分隔线 + 柔灰圆角图标方块） */
+.mp-list-wrap {
+  padding: 4px 0 8px;
+}
+
+.mp-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.mp-group + .mp-group {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 0.5px solid rgba(0, 0, 0, 0.065);
+}
+
+.mp-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 20px;
+  border: 0;
+  background: transparent;
+  color: #141416;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease, transform 0.16s var(--mp-spring);
+}
+
+.mp-row:active {
+  background: rgba(0, 0, 0, 0.035);
+}
+
+/* 1:1 视频里的柔灰圆角方块图标底 */
+.mp-row-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: #c7cbd3;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.mp-row-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: #141416;
+}
+
+.mp-row-val {
+  font-size: 14.5px;
+  font-weight: 400;
+  color: #8e8e93;
+  margin-right: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mp-row-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff3b30;
+  margin-right: 4px;
+}
+
+.mp-row-chev {
+  color: #c7c7cc;
+  flex: none;
+}
+
+/* 住户二维码抽屉卡 */
+.mp-qr-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 8px 0 14px;
+  gap: 12px;
+}
+
+.mp-qr-box {
+  width: 176px;
+  height: 176px;
+  border-radius: 24px;
+  background: #f5f5f7;
+  display: grid;
+  place-items: center;
+  color: #141416;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.mp-qr-body b {
+  font-size: 18px;
+  font-weight: 700;
+  color: #141416;
+}
+
+.mp-qr-body small {
+  font-size: 13.5px;
+  color: #8e8e93;
+}
