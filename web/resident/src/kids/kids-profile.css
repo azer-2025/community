@@ -445,6 +445,10 @@
   background: linear-gradient(155deg, #f3ecff 0%, #e4d9fe 100%);
 }
 
+.kw-hub-badge.is-mint {
+  background: linear-gradient(155deg, #e7f8ef 0%, #d1f2e0 100%);
+}
+
 .kw-hub-sec-head {
   display: flex;
   align-items: baseline;

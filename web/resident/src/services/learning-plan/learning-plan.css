@@ -37,6 +37,22 @@
   background: #f6f7f9;
 }
 
+/* 儿童模式：与成长伙伴 / 口语陪练 / 作文批改完全统一的纯净白色无缝画布 */
+.lp-page.bl-page.kw-profile-page {
+  background: #ffffff !important;
+}
+
+.lp-page.bl-page.kw-profile-page .lp-scroll {
+  background: #ffffff !important;
+  padding: 0 18px calc(108px + var(--safe-b, 0px));
+  gap: 16px;
+}
+
+.lp-page.bl-page.kw-profile-page .kw-prof-wrap {
+  padding: 0;
+  gap: 14px;
+}
+
 /* ---------- 进场与方向切换 ---------- */
 .lp-in {
   animation: lp-rise 0.42s var(--lp-spring) both;
