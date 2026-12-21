@@ -2,13 +2,11 @@ import {
   Activity,
   BookOpen,
   Briefcase,
-  Building2,
   CalendarCheck2,
   Camera,
   FileHeart,
   FileText,
-  HeartPulse,
-  Home,
+  Heart,
   Image,
   Landmark,
   LayoutGrid,
@@ -82,6 +80,98 @@ export interface ServiceGroup {
   items: DemoService[];
 }
 
+interface EnvelopeTheme {
+  code?: string;
+  heart?: boolean;
+  script: string;
+  titleSuffix: string;
+  photos: [string, string, string];
+  stamp: string;
+  tints: [string, string, string];
+  stampTilt: number;
+}
+
+const ENVELOPE_THEMES: Record<string, EnvelopeTheme> = {
+  家庭: {
+    code: 'HOME',
+    script: '规划 · 相册',
+    titleSuffix: '服务',
+    photos: [
+      'https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=320&q=80',
+      'https://cdn.screenbench.dev/style-assets/paper/architecture.png',
+      'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=320&q=80',
+    ],
+    stamp: 'https://cdn.screenbench.dev/style-assets/paper/architecture.png',
+    tints: ['#dbeafe', '#fef3c7', '#e0e7ff'],
+    stampTilt: -9,
+  },
+  物业: {
+    code: 'PROP',
+    script: '报修 · 缴费',
+    titleSuffix: '服务',
+    photos: [
+      'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=320&q=80',
+      'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=320&q=80',
+      'https://images.unsplash.com/photo-1502005229762-cf1b2da7c5d6?auto=format&fit=crop&w=320&q=80',
+    ],
+    stamp: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=240&q=80',
+    tints: ['#dbeafe', '#e2e8f0', '#fde68a'],
+    stampTilt: -7,
+  },
+  生活: {
+    code: 'LIFE',
+    script: '菜谱 · 优选',
+    titleSuffix: '服务',
+    photos: [
+      'https://cdn.screenbench.dev/style-assets/paper/blossom.png',
+      'https://images.unsplash.com/photo-1490818387583-1baba5e638af?auto=format&fit=crop&w=320&q=80',
+      'https://cdn.screenbench.dev/style-assets/paper/bookstore.png',
+    ],
+    stamp: 'https://cdn.screenbench.dev/style-assets/paper/blossom.png',
+    tints: ['#fce7f3', '#ffedd5', '#fef3c7'],
+    stampTilt: -10,
+  },
+  养老: {
+    heart: true,
+    script: '用药 · 慢病',
+    titleSuffix: '守护',
+    photos: [
+      'https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=320&q=80',
+      'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=320&q=80',
+      'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=320&q=80',
+    ],
+    stamp: 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=240&q=80',
+    tints: ['#dcfce7', '#e0f2fe', '#fef9c3'],
+    stampTilt: -8,
+  },
+  教育: {
+    code: 'EDU',
+    script: '作业 · 规划',
+    titleSuffix: '成长',
+    photos: [
+      'https://cdn.screenbench.dev/style-assets/paper/bookstore.png',
+      'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=320&q=80',
+      'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=320&q=80',
+    ],
+    stamp: 'https://cdn.screenbench.dev/style-assets/paper/bookstore.png',
+    tints: ['#ede9fe', '#dbeafe', '#fae8ff'],
+    stampTilt: -9,
+  },
+  工作助手: {
+    code: 'WORK',
+    script: '写作 · 纪要',
+    titleSuffix: '',
+    photos: [
+      'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=320&q=80',
+      'https://cdn.screenbench.dev/style-assets/paper/warm-cream.png',
+      'https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=320&q=80',
+    ],
+    stamp: 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=240&q=80',
+    tints: ['#dcfce7', '#f1f5f9', '#e0e7ff'],
+    stampTilt: -7,
+  },
+};
+
 const POPULAR_KEYS = new Set(['family-plan', 'repair', 'tickets', 'bills', 'ledger', 'chronic', 'health']);
 
 export function ServicesPocketView({
@@ -114,9 +204,34 @@ export function ServicesPocketView({
 
   const popularServices = useMemo(() => allServices.filter((s) => POPULAR_KEYS.has(s.key)), [allServices]);
 
-  // 1 (Hero: 家庭) + 2x2 (物业 / 生活 / 养老 / 教育)
-  const heroGroup = groups[0];
-  const gridGroups = groups.slice(1);
+  const envelopeCards = useMemo(() => {
+    const cards: Array<{
+      key: string;
+      title: string;
+      count: number;
+      theme: EnvelopeTheme;
+      onClick: () => void;
+    }> = groups.map((g) => {
+      const theme = ENVELOPE_THEMES[g.name] ?? ENVELOPE_THEMES.家庭;
+      return {
+        key: g.name,
+        title: `${g.name}${theme.titleSuffix}`,
+        count: g.items.length,
+        theme,
+        onClick: () => setOpenPocket(g),
+      };
+    });
+    if (workItem && onOpenWork) {
+      cards.push({
+        key: 'work-assistant',
+        title: workItem.name,
+        count: 1,
+        theme: ENVELOPE_THEMES.工作助手,
+        onClick: onOpenWork,
+      });
+    }
+    return cards;
+  }, [groups, workItem, onOpenWork]);
 
   return (
     <>
@@ -138,7 +253,7 @@ export function ServicesPocketView({
           <button
             type="button"
             className={`fp-ic-btn${filter === 'flat' ? ' is-on' : ''}`}
-            aria-label={filter === 'flat' ? '切换磨砂插袋视图' : '切换全部平铺视图'}
+            aria-label={filter === 'flat' ? '切换信封插袋视图' : '切换全部平铺视图'}
             onClick={() => setFilter((f) => (f === 'flat' ? 'all' : 'flat'))}
           >
             <LayoutGrid size={16} strokeWidth={2.1} />
@@ -286,456 +401,66 @@ export function ServicesPocketView({
           )}
         </>
       ) : (
-        /* ==================== 1 + 2 + 2 三层磨砂亚克力收纳插袋 ==================== */
-        <>
-          {/* Hero 3-Layer Frosted Pocket: 家庭 */}
-          {heroGroup && (
+        /* ==================== 1:1 复刻白瓷信封相册插袋（扇形探出照片 + 锯齿邮票） ==================== */
+        <section className="fp-env-grid" aria-label="服务分类信封插袋">
+          {envelopeCards.map((card) => (
             <button
+              key={card.key}
               type="button"
-              className="fp-p3-hero-btn"
-              aria-label={`打开${heroGroup.name}分类（${heroGroup.items.length}项服务）`}
-              onClick={() => setOpenPocket(heroGroup)}
+              className="fp-env-item"
+              aria-label={`打开${card.title}（${card.count}项服务）`}
+              onClick={card.onClick}
             >
-              <div
-                className="fp-p3-back"
-                style={{
-                  background: 'linear-gradient(180deg, rgba(239,220,164,0.72) 0%, rgba(255,254,252,0.5) 100%)',
-                }}
-              />
-              {/* 探出袋口的三张层次纸签 */}
-              <div className="fp-p3-card" style={{ left: 12, top: 10, width: 124, height: 74 }}>
-                <img src="https://cdn.screenbench.dev/style-assets/paper/architecture.png" alt="" />
-              </div>
-              <div
-                className="fp-p3-card"
-                style={{
-                  left: 142,
-                  top: 12,
-                  width: 64,
-                  height: 78,
-                  background: '#FFFAEB',
-                  transform: 'rotate(7deg)',
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  justifyContent: 'center',
-                  paddingTop: 11,
-                  fontSize: 24,
-                  fontWeight: 500,
-                  color: '#191B21',
-                }}
-              >
-                家
-              </div>
-              <div
-                className="fp-p3-card"
-                style={{
-                  right: 14,
-                  top: 10,
-                  width: 102,
-                  height: 82,
-                  background: '#FFFDF5',
-                  transform: 'rotate(7deg)',
-                  padding: '10px 11px',
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(3, 1fr)',
-                  gap: 5,
-                  alignItems: 'start',
-                }}
-              >
-                <div style={{ height: 34, borderRadius: 3, background: '#F4D676' }} />
-                <div style={{ height: 34, borderRadius: 3, background: '#FBE4A6' }} />
-                <div style={{ height: 34, borderRadius: 3, background: '#D8D1B6' }} />
-              </div>
+              <div className="fp-env-pocket">
+                <div className="fp-env-back" aria-hidden="true" />
 
-              {/* 半透明磨砂亚克力前片 */}
-              <div
-                className="fp-p3-front fp-p3-hero-front"
-                style={{
-                  background: 'linear-gradient(180deg, rgba(255,254,247,0.52) 0%, rgba(239,220,164,0.78) 100%)',
-                }}
-              >
-                <div className="fp-p3-hero-title">
-                  <span className="fp-p3-hero-dot" aria-hidden="true">
-                    <Sparkles size={9} strokeWidth={2.5} />
+                {/* 探出信封口的三张扇形照片卡（悬停/按下时弹性上浮展开） */}
+                <div className="fp-env-fan" aria-hidden="true">
+                  <span className="fp-env-photo p1" style={{ background: card.theme.tints[0] }}>
+                    <img src={card.theme.photos[0]} alt="" loading="lazy" />
                   </span>
-                  <b>{heroGroup.name}服务</b>
+                  <span className="fp-env-photo p2" style={{ background: card.theme.tints[1] }}>
+                    <img src={card.theme.photos[1]} alt="" loading="lazy" />
+                  </span>
+                  <span className="fp-env-photo p3" style={{ background: card.theme.tints[2] }}>
+                    <img src={card.theme.photos[2]} alt="" loading="lazy" />
+                  </span>
                 </div>
-                <div className="fp-p3-hero-sub">{heroGroup.items.length} 项服务 · 规划 · 相册 · 回忆</div>
-              </div>
 
-              {/* 3px 白边模切贴纸徽章 */}
-              <span
-                className="fp-p3-stk"
-                style={{
-                  right: 14,
-                  bottom: 10,
-                  background: '#FBE9B7',
-                  color: '#8A5A00',
-                  transform: 'rotate(-5deg)',
-                }}
-                aria-hidden="true"
-              >
-                <Home size={15} strokeWidth={2.2} />
-              </span>
-            </button>
-          )}
+                {/* 纯白触感信封前袋面 */}
+                <div className="fp-env-front">
+                  <div className="fp-env-code">
+                    {card.theme.heart ? (
+                      <Heart size={16} strokeWidth={2.2} aria-hidden="true" />
+                    ) : (
+                      card.theme.code
+                    )}
+                  </div>
+                  <div className="fp-env-script">{card.theme.script}</div>
+                </div>
 
-          {/* 2x2 Grid of 3-Layer Frosted Pockets: 物业 / 生活 / 养老 / 教育 */}
-          <section className="fp-p3-grid" aria-label="服务分类收纳匣">
-            {gridGroups.map((g, idx) => {
-              const variant = idx % 4;
-              return (
-                <button
-                  key={g.name}
-                  type="button"
-                  className="fp-p3-mini-btn"
-                  aria-label={`打开${g.name}分类（${g.items.length}项服务）`}
-                  onClick={() => setOpenPocket(g)}
+                {/* 右侧倾斜锯齿边邮票贴纸 */}
+                <div
+                  className="fp-env-stamp"
+                  style={{ transform: `rotate(${card.theme.stampTilt}deg)` }}
+                  aria-hidden="true"
                 >
-                  <div className="fp-p3-mini">
-                    {variant === 0 && (
-                      <>
-                        {/* 物业 · 冰蓝磨砂袋 */}
-                        <div
-                          className="fp-p3-back"
-                          style={{
-                            background:
-                              'linear-gradient(180deg, rgba(207,221,242,0.74) 0%, rgba(255,254,252,0.5) 100%)',
-                          }}
-                        />
-                        <div
-                          className="fp-p3-card"
-                          style={{
-                            left: 6,
-                            top: 2,
-                            width: 102,
-                            height: 76,
-                            background: '#FFFFFF',
-                            transform: 'rotate(-6deg)',
-                            padding: '9px 9px',
-                            fontSize: 9,
-                            lineHeight: 1.4,
-                            color: '#4B5563',
-                            fontWeight: 600,
-                          }}
-                        >
-                          报修 · 缴费
-                          <br />
-                          <span style={{ color: '#94A3B8', fontWeight: 500 }}>水电 · 公告</span>
-                        </div>
-                        <div
-                          className="fp-p3-card"
-                          style={{
-                            right: 10,
-                            top: 22,
-                            width: 66,
-                            height: 60,
-                            background: '#E4ECFF',
-                            display: 'flex',
-                            alignItems: 'flex-start',
-                            justifyContent: 'center',
-                            paddingTop: 12,
-                          }}
-                        >
-                          <div
-                            style={{
-                              width: 28,
-                              height: 14,
-                              borderRadius: 7,
-                              background: '#8DABFC',
-                              padding: 1.5,
-                              display: 'flex',
-                              justifyContent: 'flex-end',
-                            }}
-                          >
-                            <div style={{ width: 11, height: 11, borderRadius: '50%', background: '#FFFFFF' }} />
-                          </div>
-                        </div>
-                        <div
-                          className="fp-p3-front"
-                          style={{
-                            background:
-                              'linear-gradient(180deg, rgba(255,254,247,0.5) 0%, rgba(207,221,242,0.78) 100%)',
-                          }}
-                        />
-                        <span
-                          className="fp-p3-stk"
-                          style={{ background: '#DBEAFE', color: '#1D4ED8', transform: 'rotate(6deg)' }}
-                          aria-hidden="true"
-                        >
-                          <Building2 size={15} strokeWidth={2.2} />
-                        </span>
-                      </>
-                    )}
-
-                    {variant === 1 && (
-                      <>
-                        {/* 生活 · 柔粉磨砂袋 */}
-                        <div
-                          className="fp-p3-back"
-                          style={{
-                            background:
-                              'linear-gradient(180deg, rgba(240,216,209,0.74) 0%, rgba(255,254,252,0.5) 100%)',
-                          }}
-                        />
-                        <div className="fp-p3-card" style={{ left: 6, top: 2, width: 70, height: 78 }}>
-                          <img src="https://cdn.screenbench.dev/style-assets/paper/blossom.png" alt="" />
-                        </div>
-                        <div className="fp-p3-card" style={{ right: 10, top: 10, width: 64, height: 74 }}>
-                          <img src="https://cdn.screenbench.dev/style-assets/paper/bookstore.png" alt="" />
-                        </div>
-                        <div
-                          className="fp-p3-front"
-                          style={{
-                            background:
-                              'linear-gradient(180deg, rgba(255,254,247,0.5) 0%, rgba(240,216,209,0.78) 100%)',
-                          }}
-                        />
-                        <span
-                          className="fp-p3-stk"
-                          style={{ background: '#FCE7F3', color: '#BE185D', transform: 'rotate(6deg)' }}
-                          aria-hidden="true"
-                        >
-                          <Utensils size={15} strokeWidth={2.2} />
-                        </span>
-                      </>
-                    )}
-
-                    {variant === 2 && (
-                      <>
-                        {/* 养老 · 暖沙磨砂袋 */}
-                        <div
-                          className="fp-p3-back"
-                          style={{
-                            background:
-                              'linear-gradient(180deg, rgba(239,218,158,0.74) 0%, rgba(255,254,252,0.5) 100%)',
-                          }}
-                        />
-                        <div
-                          className="fp-p3-card"
-                          style={{
-                            left: 10,
-                            top: 0,
-                            width: 118,
-                            height: 82,
-                            background: '#F6EAD3',
-                            transform: 'rotate(-5deg)',
-                            padding: '10px 10px',
-                          }}
-                        >
-                          <div style={{ fontSize: 13, fontWeight: 700, lineHeight: 1.25, color: '#191B21' }}>
-                            健康守护
-                            <br />
-                            用药 · 慢病
-                          </div>
-                          <div style={{ fontSize: 8.5, color: '#5A5346', marginTop: 3 }}>档案随身</div>
-                        </div>
-                        <div
-                          className="fp-p3-front"
-                          style={{
-                            background:
-                              'linear-gradient(180deg, rgba(255,254,247,0.5) 0%, rgba(239,218,158,0.78) 100%)',
-                          }}
-                        />
-                        <span
-                          className="fp-p3-stk"
-                          style={{ background: '#DCFCE7', color: '#15803D', transform: 'rotate(6deg)' }}
-                          aria-hidden="true"
-                        >
-                          <HeartPulse size={15} strokeWidth={2.2} />
-                        </span>
-                      </>
-                    )}
-
-                    {variant === 3 && (
-                      <>
-                        {/* 教育 · 薰衣草银磨砂袋 */}
-                        <div
-                          className="fp-p3-back"
-                          style={{
-                            background:
-                              'linear-gradient(180deg, rgba(222,218,231,0.74) 0%, rgba(255,254,252,0.5) 100%)',
-                          }}
-                        />
-                        <div
-                          className="fp-p3-card"
-                          style={{
-                            left: 12,
-                            top: 2,
-                            width: 64,
-                            height: 80,
-                            background: '#F9F7FB',
-                            transform: 'rotate(-5deg)',
-                            display: 'flex',
-                            alignItems: 'flex-start',
-                            justifyContent: 'center',
-                            paddingTop: 10,
-                            fontSize: 27,
-                            fontWeight: 400,
-                            color: '#191B21',
-                          }}
-                        >
-                          Aa
-                        </div>
-                        <div
-                          className="fp-p3-card"
-                          style={{
-                            right: 12,
-                            top: 12,
-                            width: 64,
-                            height: 76,
-                            background: '#FBFAFE',
-                            transform: 'rotate(6deg)',
-                            display: 'flex',
-                            alignItems: 'flex-start',
-                            justifyContent: 'center',
-                            paddingTop: 10,
-                            fontSize: 23,
-                            fontFamily: 'Georgia, serif',
-                            color: '#191B21',
-                          }}
-                        >
-                          学
-                        </div>
-                        <div
-                          className="fp-p3-front"
-                          style={{
-                            background:
-                              'linear-gradient(180deg, rgba(255,254,247,0.5) 0%, rgba(222,218,231,0.78) 100%)',
-                          }}
-                        />
-                        <span
-                          className="fp-p3-stk"
-                          style={{ background: '#EDE9FE', color: '#6D28D9', transform: 'rotate(-4deg)' }}
-                          aria-hidden="true"
-                        >
-                          <BookOpen size={15} strokeWidth={2.2} />
-                        </span>
-                      </>
-                    )}
+                  <div className="fp-env-stamp-inner">
+                    <img src={card.theme.stamp} alt="" loading="lazy" />
                   </div>
-                  <div className="fp-p3-label">
-                    <span>{g.name}</span>
-                    <span className="fp-p3-cnt">{g.items.length}</span>
-                  </div>
-                </button>
-              );
-            })}
-          </section>
-
-          {workItem && onOpenWork && (
-            <button
-              type="button"
-              className="fp-p3-hero-btn"
-              aria-label={`进入${workItem.name}`}
-              aria-busy={preparing === workItem.to || undefined}
-              onClick={onOpenWork}
-            >
-              <div
-                className="fp-p3-back"
-                style={{
-                  background: 'linear-gradient(180deg, rgba(196,228,214,0.78) 0%, rgba(255,254,252,0.5) 100%)',
-                }}
-              />
-              {/* 探出袋口的三张办公文档纸签 */}
-              <div
-                className="fp-p3-card"
-                style={{
-                  left: 12,
-                  top: 10,
-                  width: 120,
-                  height: 76,
-                  background: '#FFFFFF',
-                  transform: 'rotate(-4deg)',
-                  padding: '9px 10px',
-                  fontSize: 9.5,
-                  lineHeight: 1.45,
-                  color: '#285844',
-                  fontWeight: 600,
-                }}
-              >
-                会议纪要 · 周报
-                <br />
-                <span style={{ color: '#7D9B8E', fontWeight: 500 }}>一键润色与排版</span>
-              </div>
-              <div
-                className="fp-p3-card"
-                style={{
-                  left: 140,
-                  top: 12,
-                  width: 68,
-                  height: 78,
-                  background: '#F4FBF7',
-                  transform: 'rotate(5deg)',
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  justifyContent: 'center',
-                  paddingTop: 11,
-                  fontSize: 22,
-                  fontWeight: 500,
-                  color: '#191B21',
-                }}
-              >
-                文
-              </div>
-              <div
-                className="fp-p3-card"
-                style={{
-                  right: 14,
-                  top: 10,
-                  width: 104,
-                  height: 82,
-                  background: '#FBFEFC',
-                  transform: 'rotate(6deg)',
-                  padding: '10px 11px',
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(2, 1fr)',
-                  gap: 5,
-                  alignItems: 'start',
-                }}
-              >
-                <div style={{ height: 18, borderRadius: 4, background: '#CBE8D8' }} />
-                <div style={{ height: 18, borderRadius: 4, background: '#E2F3EA' }} />
-                <div style={{ height: 18, borderRadius: 4, background: '#D6E2F5' }} />
-                <div style={{ height: 18, borderRadius: 4, background: '#F4E8C6' }} />
-              </div>
-
-              {/* 半透明磨砂亚克力前片 */}
-              <div
-                className="fp-p3-front fp-p3-hero-front"
-                style={{
-                  background: 'linear-gradient(180deg, rgba(255,254,247,0.52) 0%, rgba(196,228,214,0.8) 100%)',
-                }}
-              >
-                <div className="fp-p3-hero-title">
-                  <span className="fp-p3-hero-dot" style={{ background: '#3C9E7A' }} aria-hidden="true">
-                    <Briefcase size={9} strokeWidth={2.5} />
-                  </span>
-                  <b>{workItem.name}</b>
                 </div>
-                <div className="fp-p3-hero-sub">效率写作 · 会议纪要 · 社区办公辅助</div>
               </div>
 
-              {/* 3px 白边模切贴纸徽章 */}
-              <span
-                className="fp-p3-stk"
-                style={{
-                  right: 14,
-                  bottom: 10,
-                  background: '#CBE8D8',
-                  color: '#285844',
-                  transform: 'rotate(5deg)',
-                }}
-                aria-hidden="true"
-              >
-                <Briefcase size={15} strokeWidth={2.2} />
-              </span>
+              <div className="fp-env-caption">
+                <b className="fp-env-title">{card.title}</b>
+                <span className="fp-env-count">{card.count} 项服务</span>
+              </div>
             </button>
-          )}
-        </>
+          ))}
+        </section>
       )}
 
-      {/* 打开磨砂插袋后展示该分类下的全部服务 */}
+      {/* 打开信封插袋后展示该分类下的全部服务 */}
       {openPocket && (
         <IosSheet
           title={`${openPocket.name}服务`}

@@ -1,21 +1,21 @@
-/* Frosted Pocket · 磨砂收纳（1:1 复刻 ScreenBench 视觉规范，作用于居民端服务页） */
+/* 白瓷信封相册插袋（1:1 复刻扇形照片探出 + 锯齿邮票 + 居中标题排版） */
 
 .dm-services-page.fp-screen {
-  --fp-ink: #1b1d22;
+  --fp-ink: #14161b;
   --fp-ink-2: #4f5561;
-  --fp-muted: #888f9c;
+  --fp-muted: #8a8f9c;
   --fp-line: rgba(24, 28, 36, 0.075);
-  background: linear-gradient(180deg, #fbf9fa 0%, #f2eff3 100%) !important;
+  background: linear-gradient(180deg, #f8f9fb 0%, #f3f4f7 100%) !important;
   color: var(--fp-ink);
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', 'Inter', sans-serif;
 }
 
 .fp-screen .dm-pscroll {
   background: transparent !important;
-  padding: calc(var(--top, env(safe-area-inset-top, 0px)) + 10px) 20px calc(108px + var(--safe-b, 0px)) !important;
+  padding: calc(var(--top, env(safe-area-inset-top, 0px)) + 10px) 18px calc(112px + var(--safe-b, 0px)) !important;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 /* ============ Header & Pills ============ */
@@ -23,13 +23,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 2px 0 0;
+  padding: 2px 2px 0;
   flex: none;
 }
 
 .fp-title {
   margin: 0;
-  font-size: 26px;
+  font-size: 27px;
   font-weight: 700;
   letter-spacing: -0.025em;
   color: var(--fp-ink);
@@ -75,7 +75,7 @@
   height: 44px;
   padding: 0 14px;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.92);
   border: 1px solid rgba(24, 28, 36, 0.07);
   box-shadow: 0 6px 18px -10px rgba(20, 24, 34, 0.08);
   color: var(--fp-muted);
@@ -117,8 +117,8 @@
   height: 31px;
   padding: 0 15px;
   border-radius: 99px;
-  background: #f1eff1;
-  border: 0.5px solid #dddadf;
+  background: #eceef2;
+  border: 0.5px solid rgba(24, 28, 36, 0.06);
   color: #191b21;
   font-family: inherit;
   font-size: 12px;
@@ -140,11 +140,11 @@
 
 .fp-chip.is-on {
   position: relative;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(244, 245, 249, 0.88) 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(244, 245, 249, 0.9) 100%);
   -webkit-backdrop-filter: blur(14px) saturate(210%) brightness(1.04);
   backdrop-filter: blur(14px) saturate(210%) brightness(1.04);
   color: #111114;
-  border-color: rgba(255, 255, 255, 0.92);
+  border-color: rgba(255, 255, 255, 0.96);
   font-weight: 600;
   box-shadow:
     0 6px 18px rgba(17, 24, 39, 0.1),
@@ -152,198 +152,254 @@
     inset 0 1.5px 1px rgba(255, 255, 255, 0.98);
 }
 
-/* ============ Exact 3-Layer Acrylic Pocket: Back -> Sandwiched Cards -> Translucent Front ============ */
-.fp-p3-hero-btn {
-  position: relative;
-  height: 164px;
-  width: 100%;
-  padding: 0;
-  border: 0;
+/* ============ 1:1 Postcard Envelope Photo Grid ============ */
+.fp-env-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 18px;
+  row-gap: 26px;
+  padding-top: 8px;
+}
+
+.fp-env-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   background: transparent;
-  text-align: left;
+  border: 0;
+  padding: 0;
   font-family: inherit;
+  text-align: center;
   cursor: pointer;
-  flex: none;
-  transition: transform 0.18s cubic-bezier(0.32, 0.72, 0, 1);
+  -webkit-tap-highlight-color: transparent;
 }
 
-.fp-p3-hero-btn:active,
-.fp-p3-mini-btn:active {
-  transform: scale(0.975);
+.fp-env-pocket {
+  position: relative;
+  width: 100%;
+  height: 146px;
+  display: block;
 }
 
-.fp-p3-back {
+/* 信封背板 */
+.fp-env-back {
   position: absolute;
-  left: 1px;
-  right: 1px;
-  top: 30px;
-  bottom: 0;
-  border-radius: 18px;
+  left: 3px;
+  right: 3px;
+  top: 12px;
+  bottom: 4px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0%, rgba(245, 246, 249, 0.72) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 4px 12px -6px rgba(17, 24, 39, 0.08);
   z-index: 1;
 }
 
-.fp-p3-front {
+/* 探出袋口的三张扇形照片 */
+.fp-env-fan {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 56px;
-  bottom: 0;
-  border-radius: 20px;
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
-  border: 0.9px solid rgba(255, 255, 255, 0.88);
-  box-shadow:
-    0 8px 18px -4px rgba(96, 89, 100, 0.16),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.96);
-  z-index: 4;
-}
-
-.fp-p3-hero-front {
-  padding: 32px 22px 14px;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-}
-
-.fp-p3-hero-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.fp-p3-hero-dot {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #63c5a6;
-  color: #ffffff;
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-}
-
-.fp-p3-hero-title b {
-  font-size: 17px;
-  font-weight: 700;
-  color: #191b21;
-  letter-spacing: -0.02em;
-}
-
-.fp-p3-hero-sub {
-  font-size: 12px;
-  color: #7d7b84;
-  margin-top: 3px;
-  padding-left: 24px;
-}
-
-.fp-p3-card {
-  position: absolute;
+  inset: 0;
   z-index: 2;
-  border-radius: 8px;
-  overflow: hidden;
-  box-shadow: 0 3px 10px rgba(42, 38, 48, 0.1);
+  pointer-events: none;
 }
 
-.fp-p3-card img {
+.fp-env-photo {
+  position: absolute;
+  top: 22px;
+  width: 66px;
+  height: 76px;
+  border-radius: 10px;
+  border: 2.5px solid #ffffff;
+  overflow: hidden;
+  box-shadow: 0 6px 14px -4px rgba(17, 24, 39, 0.22);
+  transition: transform 0.42s cubic-bezier(0.22, 1.35, 0.36, 1);
+  will-change: transform;
+}
+
+.fp-env-photo img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
 }
 
-/* 2x2 Grid of 3-Layer Frosted Pockets */
-.fp-p3-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 16px;
-  row-gap: 16px;
-  flex: none;
+.fp-env-photo.p1 {
+  left: 10px;
+  transform: translate3d(0, 0, 0) rotate(-9deg);
+  z-index: 1;
 }
 
-.fp-p3-mini-btn {
+.fp-env-photo.p2 {
+  left: 50%;
+  margin-left: -33px;
+  top: 19px;
+  transform: translate3d(0, 0, 0) rotate(-1deg);
+  z-index: 2;
+}
+
+.fp-env-photo.p3 {
+  right: 10px;
+  transform: translate3d(0, 0, 0) rotate(9deg);
+  z-index: 3;
+}
+
+/* 悬停或按压时：3 张照片弹性上浮并扇形展开（1:1 复刻参考图左上角状态） */
+@media (hover: hover) {
+  .fp-env-item:hover .fp-env-photo.p1 {
+    transform: translate3d(-6px, -16px, 0) rotate(-16deg);
+  }
+  .fp-env-item:hover .fp-env-photo.p2 {
+    transform: translate3d(0, -20px, 0) rotate(-2deg);
+  }
+  .fp-env-item:hover .fp-env-photo.p3 {
+    transform: translate3d(6px, -15px, 0) rotate(16deg);
+  }
+  .fp-env-item:hover .fp-env-stamp {
+    transform: rotate(-4deg) translateY(-2px) !important;
+  }
+}
+
+.fp-env-item:active .fp-env-photo.p1 {
+  transform: translate3d(-6px, -18px, 0) rotate(-16deg);
+}
+
+.fp-env-item:active .fp-env-photo.p2 {
+  transform: translate3d(0, -22px, 0) rotate(-2deg);
+}
+
+.fp-env-item:active .fp-env-photo.p3 {
+  transform: translate3d(6px, -16px, 0) rotate(16deg);
+}
+
+/* 纯白触感信封前袋面 */
+.fp-env-front {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 42px;
+  bottom: 0;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #ffffff 0%, #f4f5f8 100%);
+  border: 1px solid rgba(255, 255, 255, 0.98);
+  box-shadow:
+    0 14px 26px -14px rgba(17, 24, 39, 0.18),
+    0 3px 8px -2px rgba(17, 24, 39, 0.05),
+    inset 0 1.5px 0 rgba(255, 255, 255, 1);
+  padding: 16px 14px 14px 16px;
   display: flex;
   flex-direction: column;
-  padding: 0;
-  border: 0;
-  background: transparent;
+  justify-content: space-between;
+  align-items: flex-start;
   text-align: left;
-  font-family: inherit;
-  cursor: pointer;
-  transition: transform 0.18s cubic-bezier(0.32, 0.72, 0, 1);
+  z-index: 4;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.fp-p3-mini {
-  position: relative;
-  height: 132px;
-  width: 100%;
+.fp-env-item:active .fp-env-front {
+  transform: scale(0.98);
 }
 
-.fp-p3-mini .fp-p3-back {
-  top: 32px;
-}
-
-.fp-p3-mini .fp-p3-front {
-  top: 58px;
-}
-
-.fp-p3-label {
-  display: flex;
+.fp-env-code {
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #16181d;
+  line-height: 1;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 9px;
-  padding-left: 6px;
-  font-size: 15px;
-  font-weight: 700;
-  color: #191b21;
-  letter-spacing: -0.015em;
 }
 
-.fp-p3-cnt {
-  min-width: 21px;
-  height: 18px;
-  padding: 0 6px;
-  border-radius: 9px;
-  background: #f1eff1;
-  border: 0.5px solid #dddadf;
-  font-size: 11px;
-  font-weight: 600;
-  color: #191b21;
-  display: inline-grid;
-  place-items: center;
+.fp-env-script {
+  font-family: 'Bradley Hand', 'Segoe Print', 'Snell Roundhand', 'Kaiti SC', Georgia, serif;
+  font-style: italic;
+  font-size: 13px;
+  font-weight: 500;
+  color: #7b808e;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
 }
 
-/* Die-cut White-border Sticker */
-.fp-p3-stk {
+/* 锯齿边邮票贴纸（1:1 复刻右侧倾斜邮票） */
+.fp-env-stamp {
   position: absolute;
   right: 11px;
-  bottom: 9px;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  border: 2.5px solid #ffffff;
-  box-shadow: 0 4px 10px -2px rgba(20, 24, 34, 0.18);
-  display: grid;
-  place-items: center;
+  top: 48px;
+  width: 50px;
+  height: 58px;
+  padding: 4.5px;
+  background: #ffffff;
   z-index: 6;
+  filter: drop-shadow(0 4px 8px rgba(17, 24, 39, 0.15));
+  transition: transform 0.36s cubic-bezier(0.22, 1.35, 0.36, 1);
+  /* 邮票齿孔裁切 */
+  --r: 2.5px;
+  -webkit-mask:
+    radial-gradient(var(--r) at 0 50%, #0000 95%, #000) 0 0 / 100% 9px repeat-y,
+    radial-gradient(var(--r) at 100% 50%, #0000 95%, #000) 100% 0 / 100% 9px repeat-y,
+    radial-gradient(var(--r) at 50% 0, #0000 95%, #000) 0 0 / 9px 100% repeat-x,
+    radial-gradient(var(--r) at 50% 100%, #0000 95%, #000) 0 100% / 9px 100% repeat-x;
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(var(--r) at 0 50%, #0000 95%, #000) 0 0 / 100% 9px repeat-y,
+    radial-gradient(var(--r) at 100% 50%, #0000 95%, #000) 100% 0 / 100% 9px repeat-y,
+    radial-gradient(var(--r) at 50% 0, #0000 95%, #000) 0 0 / 9px 100% repeat-x,
+    radial-gradient(var(--r) at 50% 100%, #0000 95%, #000) 0 100% / 9px 100% repeat-x;
+  mask-composite: intersect;
 }
 
-/* White Surface Card (常用 / 搜索 / 全部平铺态) */
-.fp-card {
-  background: #ffffff;
-  border-radius: 20px;
-  border: 1px solid rgba(24, 28, 36, 0.06);
-  box-shadow: 0 6px 18px -10px rgba(20, 24, 34, 0.08);
-  padding: 14px;
+.fp-env-stamp-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 2px;
+  overflow: hidden;
+  background: #e5e7eb;
+}
+
+.fp-env-stamp-inner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* 信封下方居中标题与计数 */
+.fp-env-caption {
+  margin-top: 12px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  align-items: center;
+  gap: 2px;
+}
+
+.fp-env-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #14161b;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.fp-env-count {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #8a8f9c;
+  line-height: 1.25;
+}
+
+/* ============ White Surface Card (Popular / Flat / Search) ============ */
+.fp-card {
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 22px;
+  border: 1px solid rgba(24, 28, 36, 0.06);
+  box-shadow: 0 8px 22px -12px rgba(20, 24, 34, 0.08);
+  padding: 16px;
 }
 
 .fp-card-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding: 0 2px;
+  margin-bottom: 12px;
 }
 
 .fp-card-head h3 {
@@ -360,87 +416,88 @@
 
 .fp-sv-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 8px;
 }
 
 .fp-sv-item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
-  padding: 12px 6px;
-  border-radius: 16px;
+  gap: 6px;
+  padding: 6px 2px;
   border: 0;
-  background: #f6f6f8;
-  color: var(--fp-ink);
+  background: transparent;
   font-family: inherit;
   cursor: pointer;
-  transition:
-    transform 0.14s ease,
-    background-color 0.14s ease;
 }
 
-.fp-sv-item:active {
-  transform: scale(0.95);
-  background: #eceef2;
+.fp-sv-item span:last-child {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fp-ink);
+  text-align: center;
+  line-height: 1.2;
 }
 
 .fp-sv-ic {
-  width: 40px;
-  height: 40px;
-  border-radius: 13px;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
   display: grid;
   place-items: center;
+  transition: transform 0.16s ease;
 }
 
-.fp-sv-item span {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--fp-ink);
+.fp-sv-item:active .fp-sv-ic {
+  transform: scale(0.92);
+}
+
+.fp-empty-search {
+  padding: 48px 16px;
   text-align: center;
-  line-height: 1.25;
+  color: var(--fp-muted);
+  font-size: 14px;
 }
 
+/* ============ IosSheet 内部服务宫格 ============ */
 .fp-sheet-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-  padding-bottom: 8px;
+  padding: 4px 0 8px;
 }
 
 .fp-sheet-tile {
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 13px 12px;
-  border-radius: 18px;
+  padding: 11px 12px;
+  border-radius: 16px;
+  background: #f7f8fa;
   border: 1px solid rgba(24, 28, 36, 0.05);
-  background: #f7f7f9;
-  color: var(--fp-ink);
   font-family: inherit;
   text-align: left;
   cursor: pointer;
   transition:
     transform 0.14s ease,
-    background-color 0.14s ease;
+    background-color 0.16s ease;
 }
 
 .fp-sheet-tile:active {
-  transform: scale(0.96);
-  background: #eceef2;
+  transform: scale(0.97);
+  background: #eef0f4;
+}
+
+.fp-sheet-tile .fp-sv-ic {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  flex: none;
 }
 
 .fp-sheet-tile b {
   font-size: 14px;
   font-weight: 600;
   color: var(--fp-ink);
-  line-height: 1.3;
-}
-
-.fp-empty-search {
-  text-align: center;
-  padding: 36px 16px;
-  color: var(--fp-muted);
-  font-size: 14px;
 }
