@@ -116,8 +116,50 @@ export default function CommunityHome() {
   const { rows: events, error: eventErr } = eventPage;
   const { rows: talents, error: talentErr } = talentPage;
   const [mine] = useLoad<MyItems>(useCallback(() => myItems(), []));
-  const [me, reloadMe] = useLoad<Talent | null>(useCallback(() => myTalent(), []));
-  const [orders, reloadOrders] = useLoad(useCallback(() => talentOrders(), []));
+  const [me, reloadMe, profileError] = useLoad(myTalent, [tab]);
+  const [orders, reloadOrders, orderError] = useLoad(talentOrders, [tab, me?.status]);
+  const [submitting, setSubmitting] = useState(false);
+  const status = me?.status;
+  const workbench = status === 'active' || status === 'paused';
+  const incoming = orders?.as_talent.filter((o) => o.status === 'requested').length ?? 0;
+  const doing = orders?.as_talent.filter((o) => o.status === 'accepted').length ?? 0;
+
+  useEffect(() => {
+    if (tab !== 'talent') return;
+    function refresh() {
+      if (document.hidden) return;
+      reloadMe();
+      if (workbench) reloadOrders();
+    }
+    const timer = window.setInterval(refresh, status === 'pending' ? 10000 : 30000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [tab, status, workbench, reloadMe, reloadOrders]);
+
+  function talentEntry() {
+    if (profileError) return { title: '达人状态加载失败', hint: '点击重试', open: reloadMe };
+    if (me === undefined || submitting) return { title: '正在查询入驻状态…', hint: '', open: undefined };
+    if (workbench)
+      return {
+        title: '我的接单',
+        hint:
+          (status === 'paused' ? '暂停接单 · ' : '') +
+          (orderError
+            ? '点击查看接单记录'
+            : orders
+              ? `待接单 ${incoming} · 进行中 ${doing} · 管理档期`
+              : '正在加载接单信息…'),
+        open: () => nav('/s/community/talents/orders'),
+      };
+    if (status === 'pending') return { title: '入驻审核中', hint: '等待物业审核，点击刷新进度', open: reloadMe };
+    if (status === 'off')
+      return { title: '重新申请入驻', hint: '当前未上架，点击重新提交资料', open: () => setBecome(true) };
+    return { title: '我是达人 · 申请入驻', hint: '展示生活技能，接单赚取邻里外快', open: () => setBecome(true) };
+  }
+  const entry = talentEntry();
   const myBookings = useMemo(() => {
     const map = new Map<number, TalentOrder>();
     for (const o of orders?.as_buyer || []) {
@@ -556,20 +598,19 @@ export default function CommunityHome() {
 
           {tab === 'talent' && (
             <div className="page active">
-              {/* 达人入驻 / 我的接单（D-275/D-276，照 sq 的入口条） */}
-              <div
-                className={me ? 'become-entry active' : 'become-entry'}
-                onClick={() => (me ? nav('/s/community/talents/orders') : setBecome(true))}
+              <button
+                type="button"
+                className={workbench ? 'become-entry is-talent' : 'become-entry'}
+                disabled={!entry.open}
+                onClick={entry.open}
               >
-                <span className="b-ico">🙋</span>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="b-title">{`${me ? '我的接单' : '我是达人 · 申请入驻'}`}</div>
-                  <div className="b-sub">
-                    {me ? `状态：${me.status_name} · 看别人约你的需求` : '展示生活技能，接单赚取邻里外快'}
-                  </div>
-                </div>
-                <span className="b-arrow">›</span>
-              </div>
+                <span aria-hidden="true">{workbench ? '📋' : status === 'pending' ? '⏳' : '🙋'}</span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <strong style={{ display: 'block', fontSize: 15 }}>{entry.title}</strong>
+                  <span className="b-sub">{entry.hint}</span>
+                </span>
+                <span aria-hidden="true">›</span>
+              </button>
               {talentErr && <div className="empty">加载失败：{talentErr}</div>}
               {!talents && !talentErr && <div className="empty">正在加载…</div>}
               {talents?.length === 0 && <div className="empty">还没有达人入驻</div>}
@@ -744,12 +785,13 @@ export default function CommunityHome() {
             <button
               type="button"
               className="sheet-confirm"
-              disabled={!canApply}
+              disabled={!canApply || submitting}
               onClick={async () => {
                 if (!bName.trim()) return setMsg('先写个服务名称');
                 try {
+                  setSubmitting(true);
                   await applyTalent({
-                    skills: [bSkill as 'tutor'],
+                    skills: [bSkill],
                     intro: [bName.trim(), bIntro.trim()].filter(Boolean).join(' · '),
                     price_fen: Math.round(Number(bPrice || 0) * 100),
                     price_unit: '次',
@@ -757,14 +799,18 @@ export default function CommunityHome() {
                     accepts_home: true,
                   });
                   setBecome(false);
-                  setMsg('申请成功！物业审核通过后就能接单');
+                  setToastOk(true);
+                  setMsg('申请已提交，物业审核通过后即可接单');
                   reloadMe();
                 } catch (e) {
+                  setToastOk(false);
                   setMsg(e instanceof Error ? e.message : String(e));
+                } finally {
+                  setSubmitting(false);
                 }
               }}
             >
-              提交入驻申请
+              {submitting ? '正在提交…' : '提交入驻申请'}
             </button>
           </div>
         </div>

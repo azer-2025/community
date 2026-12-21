@@ -50,7 +50,7 @@ export default function TalentOrders() {
   const load = useCallback(() => talentOrders(), []);
   const [data, reload, error] = useLoad(load);
   const loadTalent = useCallback(() => myTalent(), []);
-  const [talent] = useLoad<Talent | null>(loadTalent);
+  const [talent, , profileError] = useLoad<Talent | null>(loadTalent);
   useEffect(() => {
     const timer = window.setInterval(() => reload(), 5000);
     return () => window.clearInterval(timer);
@@ -93,7 +93,7 @@ export default function TalentOrders() {
         <button type="button" className="circle-icon-btn dark" onClick={() => nav(-1)}>
           ‹
         </button>
-        <div className="detail-tab-single">接单工作台</div>
+        <div className="detail-tab-single">我的接单</div>
         <button type="button" className="circle-icon-btn dark" onClick={() => nav('/demo/community')}>
           ⌂
         </button>
@@ -116,7 +116,7 @@ export default function TalentOrders() {
             )}
           </div>
           <div className="talent-hero-tags">
-            <span className="talent-pill">✅ 已完成实名认证</span>
+            {profileError && <span className="talent-pill">达人资料加载失败</span>}
             <span className="talent-pill">⭐ {talent?.status_name || '待审核'}</span>
             <span className="talent-pill">🏠 {talent?.service_area || '本小区服务'}</span>
           </div>
@@ -133,7 +133,7 @@ export default function TalentOrders() {
           </div>
           <div className="talent-stat">
             <div className="num accent">{yuan(stats.settled)}</div>
-            <div className="lab">已结算</div>
+            <div className="lab">已完成订单金额</div>
           </div>
         </div>
 

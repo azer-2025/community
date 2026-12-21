@@ -4628,3 +4628,14 @@ body:has(.sheet-mask) .dm-tabs {
   font-size: 10px;
   line-height: 1.4;
 }
+.sqx button.become-entry {
+  width: 100%;
+  gap: 10px;
+  text-align: left;
+  font-family: inherit;
+}
+.sqx button.become-entry.is-talent {
+  background: linear-gradient(110deg, #e5f1ff, #fff);
+  border: 1px solid #c1dbff;
+  color: #164ea4;
+}
