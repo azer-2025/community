@@ -4612,7 +4612,7 @@ body:has(.sheet-mask) .dm-tabs {
 .sq-nav .dm-tab-pill {
   display: none;
 }
-.sqx:has(.module-cards) {
+.sqx:has(.nh-categories) {
   padding-bottom: calc(120px + env(safe-area-inset-bottom));
 }
 .sqx:has(.fab) {
