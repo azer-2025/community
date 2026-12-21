@@ -1,6 +1,7 @@
 import { BookOpen, CalendarCheck2, Mic, PenLine } from 'lucide-react';
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { type CSSProperties } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { useKidsToken } from '../api/client';
 import { SERVICES } from '../services';
 import './kids-profile.css';
 
@@ -16,41 +17,25 @@ const SERVICE_META: Record<string, { label: string; icon: typeof BookOpen }> = {
   essay: { label: '作文批改', icon: PenLine },
 };
 
-// 跨路由持久化上一次选中的 Tab 索引，让每次切换都能从上一格丝滑弹簧滑到当前格
-let lastTabIndex = -1;
+const ROOT_TAB_RE = /^\/s\/(study|learning-plan|speaking|essay)\/?$/;
 
-/** 儿童模式 1:1 苹果底部 4-Tab 固定导航栏（带跨页持久化液态玻璃滑块 + 图标弹性回弹 + 方向感页面入场） */
-export function KidsSwitch({ current }: { current: string }) {
+/**
+ * 常驻挂载在 App 顶层的儿童模式 iOS 26 底部 4-Tab 液态玻璃导航栏：
+ * 切页永不卸载重绘，零闪烁，液态玻璃滑块纯 GPU 弹簧直滑。
+ */
+export function KidsBottomTabBar() {
+  const kidsToken = useKidsToken();
+  const { pathname } = useLocation();
+  if (!kidsToken || KIDS_SERVICES.length < 2) return null;
+
+  const match = ROOT_TAB_RE.exec(pathname);
+  if (!match) return null;
+
+  const current = match[1];
   const activeIdx = Math.max(
     0,
     KIDS_SERVICES.findIndex((s) => s.dir === current),
   );
-  const fromIdxRef = useRef(lastTabIndex >= 0 && lastTabIndex < KIDS_SERVICES.length ? lastTabIndex : activeIdx);
-  const [visualIdx, setVisualIdx] = useState(fromIdxRef.current);
-  const [settled, setSettled] = useState(fromIdxRef.current === activeIdx);
-
-  useEffect(() => {
-    const prev = fromIdxRef.current;
-    lastTabIndex = activeIdx;
-    if (prev === activeIdx) {
-      setVisualIdx(activeIdx);
-      setSettled(true);
-      return;
-    }
-    // 下一帧启动真实弹簧滑行（从上一格滑到当前格）
-    setVisualIdx(prev);
-    setSettled(false);
-    const raf1 = requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        setVisualIdx(activeIdx);
-        setSettled(true);
-        fromIdxRef.current = activeIdx;
-      });
-    });
-    return () => cancelAnimationFrame(raf1);
-  }, [activeIdx]);
-
-  if (KIDS_SERVICES.length < 2) return null;
 
   return (
     <nav
@@ -60,12 +45,11 @@ export function KidsSwitch({ current }: { current: string }) {
       style={{ '--kw-count': KIDS_SERVICES.length } as CSSProperties}
     >
       <div className="kw-tabbar-track">
-        {/* iOS 26 液态玻璃滑动胶囊指示器 */}
         <span
-          className={`kw-tabbar-pill${settled ? ' is-anim' : ''}`}
+          className="kw-tabbar-pill is-anim"
           aria-hidden="true"
           style={{
-            transform: `translate3d(${visualIdx * 100}%, 0, 0)`,
+            transform: `translate3d(${activeIdx * 100}%, 0, 0)`,
           }}
         />
         {KIDS_SERVICES.map((s, idx) => {
@@ -90,4 +74,9 @@ export function KidsSwitch({ current }: { current: string }) {
       </div>
     </nav>
   );
+}
+
+/** 保留导出占位：底栏已提升至 App 顶层常驻，避免各子页重复挂载导致切换闪烁 */
+export function KidsSwitch(_props: { current: string }) {
+  return null;
 }

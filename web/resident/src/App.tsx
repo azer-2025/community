@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-
 import { onUnauthorized, useKidsToken, useResidentToken } from './api/client';
 import { ToastHost } from './components';
 import DemoSkeleton from './demo/Skeleton';
+import { KidsBottomTabBar } from './kids/KidsSwitch';
 import { SERVICES } from './services';
 import { LOGIN_PATH } from './services/bind/flow';
 import CommunityPing from './services/community/CommunityPing';
@@ -129,6 +130,7 @@ export default function App() {
       <ToastHost>
         <DrawerProvider>
           <AppRoutes />
+          <KidsBottomTabBar />
           <CommunityPing />
         </DrawerProvider>
       </ToastHost>
