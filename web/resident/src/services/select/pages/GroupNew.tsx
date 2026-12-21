@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Emoji, useLoad, useToast } from '../../../components';
+import { AppleDateTimePicker } from '../../../components/ApplePickers';
 import { BillsHeader } from '../../bills/BillsUi';
 import { BASE, createGroup, getMeta } from '../api';
 import { Stepper } from '../parts';
@@ -110,13 +111,13 @@ export default function GroupNew() {
             </div>
           </div>
 
-          <label className="sl-field">
+          <div className="sl-field">
             <span className="sl-label">截止时间</span>
-            <input type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+            <AppleDateTimePicker value={deadline} onChange={setDeadline} ariaLabel="截止时间" />
             <small>
               最早 {lim?.hours_min ?? 1} 小时后，最晚 {lim?.days_max ?? 7} 天内
             </small>
-          </label>
+          </div>
 
           <label className="sl-field">
             <span className="sl-label">说明（选填）</span>

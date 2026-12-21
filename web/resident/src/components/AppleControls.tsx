@@ -515,3 +515,35 @@ export function ApRow({
   }
   return <div className={cls}>{content}</div>;
 }
+
+/** Apple 实心蓝圆 (i) Learn more... 信息展开链接 */
+export function AppleInfoLink({
+  label = '了解更多…',
+  note,
+  onClick,
+}: {
+  label?: ReactNode;
+  note?: ReactNode;
+  onClick?: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <button
+        type="button"
+        className="ap-info-link"
+        aria-expanded={note ? open : undefined}
+        onClick={() => {
+          if (note) setOpen((v) => !v);
+          onClick?.();
+        }}
+      >
+        <i className="ap-info-dot" aria-hidden="true">
+          i
+        </i>
+        <span>{label}</span>
+      </button>
+      {note && open && <p className="ap-info-note">{note}</p>}
+    </div>
+  );
+}

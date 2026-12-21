@@ -41,11 +41,11 @@
 }
 
 .ha-stage.is-forward {
-  animation: ha-slide-fwd 0.34s var(--ha-spring) both;
+  animation: ha-slide-fwd 0.34s var(--ha-spring) backwards;
 }
 
 .ha-stage.is-back {
-  animation: ha-slide-back 0.34s var(--ha-spring) both;
+  animation: ha-slide-back 0.34s var(--ha-spring) backwards;
 }
 
 @keyframes ha-slide-fwd {
@@ -71,7 +71,7 @@
 }
 
 .ha-in {
-  animation: ha-rise 0.38s var(--ha-spring) both;
+  animation: ha-rise 0.38s var(--ha-spring) backwards;
   animation-delay: calc(var(--i, 0) * 34ms);
 }
 
@@ -93,11 +93,9 @@
   align-items: center;
   gap: 8px;
   padding: calc(var(--top, env(safe-area-inset-top, 0px)) + 10px) 16px 8px;
-  background: rgba(255, 255, 255, 0.92);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  backdrop-filter: blur(18px) saturate(180%);
+  background: #ffffff;
   position: relative;
-  z-index: 30;
+  z-index: 80;
   flex: none;
 }
 
@@ -105,7 +103,7 @@
   margin: 0;
   text-align: center;
   font-size: calc(17px * var(--s, 1));
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--ha-ink);
   white-space: nowrap;
@@ -355,7 +353,7 @@
   background: #f2f2f7;
   color: var(--ha-ink);
   font-size: 12px;
-  font-weight: 620;
+  font-weight: 600;
   white-space: nowrap;
   flex: none;
 }
@@ -388,21 +386,21 @@
 
 .ha-stat b {
   font-size: calc(17px * var(--s, 1));
-  font-weight: 720;
+  font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--ha-ink);
   white-space: nowrap;
 }
 
 .ha-stat b small {
-  font-size: 11px;
-  font-weight: 560;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--ha-muted);
   margin-left: 1px;
 }
 
 .ha-stat span {
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--ha-faint);
 }
 
@@ -433,13 +431,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ha-muted);
 }
 
 .ha-bmi-badge {
-  font-size: 11.5px;
-  font-weight: 640;
+  font-size: 13px;
+  font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
 }
@@ -488,7 +486,7 @@
 .ha-bmi-ticks {
   display: flex;
   justify-content: space-between;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ha-faint);
 }
 
@@ -526,14 +524,14 @@
 }
 
 .ha-allergy-tx small {
-  font-size: 11.5px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
   color: #e11d48;
 }
 
 .ha-allergy-tx b {
   font-size: calc(15px * var(--s, 1));
-  font-weight: 640;
+  font-weight: 600;
   color: var(--ha-ink);
   line-height: 1.45;
   white-space: pre-wrap;
@@ -557,13 +555,13 @@
 
 .ha-sec-head h3 {
   font-size: calc(15px * var(--s, 1));
-  font-weight: 680;
+  font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--ha-ink);
 }
 
 .ha-sec-head span {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ha-faint);
 }
 
@@ -609,7 +607,7 @@
   align-items: center;
   gap: 6px;
   font-size: calc(13.5px * var(--s, 1));
-  font-weight: 620;
+  font-weight: 600;
   color: var(--ha-ink);
   min-width: 0;
 }
@@ -624,14 +622,14 @@
 }
 
 .ha-tile-empty-tag {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ha-faint);
   white-space: nowrap;
 }
 
 .ha-tile-val {
   font-size: calc(22px * var(--s, 1));
-  font-weight: 740;
+  font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.15;
   color: var(--ha-ink);
@@ -640,14 +638,14 @@
 
 .ha-tile-val.is-empty {
   font-size: calc(15px * var(--s, 1));
-  font-weight: 520;
+  font-weight: 500;
   color: var(--ha-faint);
   letter-spacing: 0;
 }
 
 .ha-tile-val small {
-  font-size: 11.5px;
-  font-weight: 540;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--ha-muted);
   margin-left: 3px;
   letter-spacing: 0;
@@ -658,7 +656,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--ha-faint);
 }
 
@@ -730,12 +728,12 @@
 
 .ha-visit b {
   font-size: calc(15px * var(--s, 1));
-  font-weight: 620;
+  font-weight: 600;
   color: var(--ha-ink);
 }
 
 .ha-visit small {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ha-muted);
 }
 
@@ -807,7 +805,7 @@
 }
 
 .ha-blank b {
-  font-size: 15.5px;
+  font-size: 16px;
   color: var(--ha-ink);
 }
 
@@ -824,11 +822,13 @@
   height: 40px;
   padding: 0 22px;
   border-radius: 999px;
-  background: #111111;
-  color: #ffffff;
+  background: var(--btn-glass-bg);
+  color: var(--btn-glass-fg);
+  border: var(--btn-glass-bd);
   font-size: 14px;
-  font-weight: 620;
+  font-weight: 600;
   text-decoration: none;
+  box-shadow: var(--btn-glass-shadow);
 }
 
 .ha-blank-btn:active {
@@ -850,8 +850,8 @@
   border-radius: 999px;
   background: #f2f2f7;
   color: var(--ha-ink);
-  font-size: 14.5px;
-  font-weight: 620;
+  font-size: 15px;
+  font-weight: 600;
   text-decoration: none;
   transition: transform 0.14s ease;
 }
@@ -895,4 +895,551 @@
   .ha-pop-inner {
     transition: none;
   }
+}
+
+/* ---------- 苹果健康护照风 · 多成员切换与双列 Bento ---------- */
+.ha-p-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  position: relative;
+  z-index: 20;
+}
+
+.ha-p-bar .fgp-active-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111114;
+  margin-left: 6px;
+  max-width: 84px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ha-p-pop {
+  min-width: 268px;
+}
+
+.ha-p-pop-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: var(--btn-glass-bd);
+  background: var(--btn-glass-bg);
+  color: var(--btn-glass-fg);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--btn-glass-shadow);
+}
+
+.ha-p-pop-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 14px;
+  transition: background 0.14s ease;
+}
+
+.ha-p-pop-item.is-on {
+  background: rgba(242, 243, 247, 0.88);
+}
+
+.ha-p-pop-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ha-p-pop-main .fgp-row-av {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  flex: none;
+}
+
+.ha-p-pop-main .fgp-row-tx {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ha-p-pop-main .fgp-row-tx b {
+  display: flex;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #111114;
+}
+
+.ha-p-pop-main .fgp-row-tx small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: #8e8e93;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ha-p-rel-tag {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+  color: #71717a;
+  background: rgba(120, 120, 128, 0.1);
+  padding: 1px 6px;
+  border-radius: 999px;
+  margin-left: 6px;
+}
+
+.ha-p-check {
+  color: #111114;
+  margin-left: auto;
+  flex: none;
+}
+
+.ha-p-pop-del {
+  width: 30px;
+  height: 30px;
+  margin-right: 6px;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  color: #a1a1aa;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex: none;
+}
+
+.ha-p-pop-del:active {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.ha-p-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(17, 24, 39, 0.06);
+  background: #f2f3f7;
+  color: #1d1d1f;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  flex: none;
+  transition:
+    background 0.15s ease,
+    transform 0.14s ease;
+}
+
+.ha-p-add-btn:active {
+  background: #e5e7eb;
+  transform: scale(0.96);
+}
+
+.ha-p-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ha-p-card {
+  background: #ffffff;
+  border-radius: 24px;
+  box-shadow:
+    0 2px 14px rgba(17, 24, 39, 0.032),
+    0 0 0 0.5px rgba(17, 24, 39, 0.075);
+}
+
+.ha-p-passport {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ha-p-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ha-p-av {
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  font-weight: 700;
+  flex: none;
+}
+
+.ha-p-av.big {
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  font-size: 26px;
+  margin-bottom: 4px;
+}
+
+.ha-p-id {
+  flex: 1;
+  min-width: 0;
+}
+
+.ha-p-id h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #111114;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ha-p-id p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: #71717a;
+}
+
+.ha-p-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 0;
+  background: #f2f3f7;
+  color: #1d1d1f;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  flex: none;
+}
+
+.ha-p-edit-btn:active {
+  background: #e5e7eb;
+}
+
+.ha-p-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ha-p-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 11px 12px;
+  border-radius: 16px;
+  background: #f6f6f6;
+}
+
+.ha-p-kpi span {
+  font-size: 13px;
+  font-weight: 500;
+  color: #71717a;
+}
+
+.ha-p-kpi b {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #111114;
+  font-variant-numeric: tabular-nums;
+}
+
+.ha-p-kpi small {
+  font-size: 12px;
+  font-weight: 600;
+  color: #71717a;
+  margin-left: 2px;
+}
+
+/* 双列 Bento：基础病 / 长期用药 */
+.ha-p-bento2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.ha-p-mini {
+  padding: 14px;
+  border-radius: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ha-p-mini-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ha-p-mini-ic {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.ha-p-mini-ic.is-rose {
+  background: #fce8ee;
+  color: #be123c;
+}
+
+.ha-p-mini-ic.is-indigo {
+  background: #e9e8fc;
+  color: #4338ca;
+}
+
+.ha-p-mini-head h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #111114;
+}
+
+.ha-p-mini p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #3f3f46;
+  word-break: break-word;
+}
+
+.ha-p-mini p.is-empty {
+  color: #a1a1aa;
+}
+
+/* 快捷联动三胶囊 */
+.ha-p-links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ha-p-link-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 42px;
+  border-radius: 16px;
+  background: #f6f6f6;
+  color: #1d1d1f;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background 0.15s ease,
+    transform 0.14s ease;
+}
+
+.ha-p-link-pill:active {
+  background: #ebebef;
+  transform: scale(0.97);
+}
+
+.ha-p-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 36px 22px;
+  border-radius: 24px;
+  background: #f6f6f6;
+}
+
+.ha-p-empty b {
+  font-size: 16px;
+  color: #111114;
+}
+
+.ha-p-empty p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: #71717a;
+  line-height: 1.5;
+}
+
+.ha-p-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: var(--btn-glass-bd);
+  background: var(--btn-glass-bg);
+  color: var(--btn-glass-fg);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--btn-glass-shadow);
+}
+
+.ha-p-primary-btn:disabled {
+  background: #f3f4f6;
+  border-color: transparent;
+  color: #9ca3af;
+  cursor: not-allowed;
+}
+
+.ha-p-ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 0;
+  background: #f2f3f7;
+  color: #1d1d1f;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ha-p-del-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  width: 100%;
+  border-radius: 999px;
+  border: 0;
+  background: #fff1f2;
+  color: #be123c;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ha-p-del-btn:active {
+  background: #ffe4e6;
+}
+
+/* 表单弹窗 */
+.ha-f-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 6px;
+}
+
+.ha-f-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ha-f-field > span {
+  font-size: 13px;
+  font-weight: 600;
+  color: #52525b;
+}
+
+.ha-f-field input,
+.ha-f-field select,
+.ha-f-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 14px;
+  background: #f2f3f7;
+  color: #111114;
+  padding: 11px 13px;
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+}
+
+.ha-f-field input:focus,
+.ha-f-field select:focus,
+.ha-f-field textarea:focus {
+  box-shadow: 0 0 0 2px rgba(34, 181, 103, 0.25);
+  background: #f8f9fb;
+}
+
+.ha-f-grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.ha-f-grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ha-f-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ha-f-chip {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: #f2f3f7;
+  color: #52525b;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ha-f-chip.is-on {
+  background: var(--btn-glass-bg);
+  border: var(--btn-glass-bd);
+  color: var(--btn-glass-fg);
+  box-shadow: var(--btn-glass-shadow);
+}
+
+.ha-f-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 10px;
+  margin-top: 6px;
 }

@@ -28,7 +28,17 @@ function pastelOf(name: string) {
 }
 
 /** 1:1 复刻生活记账的叠放粉彩头像玻璃胶囊 + 弹出液态玻璃切换浮层。 */
-export function Who({ people, current, path }: { people: Person[]; current: number | undefined; path: string }) {
+export function Who({
+  people,
+  current,
+  path,
+  avatarOnly = false,
+}: {
+  people: Person[];
+  current: number | undefined;
+  path: string;
+  avatarOnly?: boolean;
+}) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -57,40 +67,56 @@ export function Who({ people, current, path }: { people: Person[]; current: numb
     navigate(p.me ? path : `${path}?p=${p.id}`, { replace: true });
   };
 
+  const activeTone = pastelOf(active.name);
+
   return (
-    <div className="cr-who-anchor" ref={wrapRef} data-no-drawer>
-      <button
-        type="button"
-        className={`cr-who-well${open ? ' is-open' : ''}`}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-label={`当前查看 ${active.me ? '我' : active.name}，点击切换家人`}
-        onClick={() => setOpen((v) => !v)}
-      >
-        <span className="cr-who-stack" aria-hidden="true">
-          {people.map((p, idx) => {
-            const on = p.id === active.id;
-            const tone = pastelOf(p.name);
-            return (
-              <span
-                key={p.id}
-                className={`cr-who-dot${on ? ' is-on' : ''}`}
-                style={{
-                  background: tone.bg,
-                  color: tone.fg,
-                  zIndex: on ? people.length + 2 : people.length - idx,
-                }}
-              >
-                {Array.from(p.name)[0] || '我'}
-              </span>
-            );
-          })}
-        </span>
-        <span className="cr-who-cur">{active.me ? '我' : active.name}</span>
-        <span className="cr-who-toggle" aria-hidden="true">
-          {open ? <X size={14} strokeWidth={2.4} /> : <ChevronDown size={14} strokeWidth={2.4} />}
-        </span>
-      </button>
+    <div className={`cr-who-anchor${avatarOnly ? ' is-avatar-only' : ''}`} ref={wrapRef} data-no-drawer>
+      {avatarOnly ? (
+        <button
+          type="button"
+          className={`cr-who-av-btn${open ? ' is-open' : ''}`}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-label={`当前查看 ${active.me ? '我' : active.name}，点击切换家人`}
+          style={{ background: activeTone.bg, color: activeTone.fg }}
+          onClick={() => setOpen((v) => !v)}
+        >
+          <span>{Array.from(active.name)[0] || '我'}</span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          className={`cr-who-well${open ? ' is-open' : ''}`}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-label={`当前查看 ${active.me ? '我' : active.name}，点击切换家人`}
+          onClick={() => setOpen((v) => !v)}
+        >
+          <span className="cr-who-stack" aria-hidden="true">
+            {people.map((p, idx) => {
+              const on = p.id === active.id;
+              const tone = pastelOf(p.name);
+              return (
+                <span
+                  key={p.id}
+                  className={`cr-who-dot${on ? ' is-on' : ''}`}
+                  style={{
+                    background: tone.bg,
+                    color: tone.fg,
+                    zIndex: on ? people.length + 2 : people.length - idx,
+                  }}
+                >
+                  {Array.from(p.name)[0] || '我'}
+                </span>
+              );
+            })}
+          </span>
+          <span className="cr-who-cur">{active.me ? '我' : active.name}</span>
+          <span className="cr-who-toggle" aria-hidden="true">
+            {open ? <X size={14} strokeWidth={2.4} /> : <ChevronDown size={14} strokeWidth={2.4} />}
+          </span>
+        </button>
+      )}
 
       {open && (
         <div className="cr-who-pop" role="listbox" aria-label="切换查看家人">

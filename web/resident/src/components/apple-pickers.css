@@ -1,0 +1,509 @@
+/* Apple 液态玻璃下拉框与日期选择器（替代丑陋的原生 <select> 与 <input type="date">） */
+
+.ap-pk-wrap {
+  position: relative;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.ap-pk-trigger {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(17, 24, 39, 0.06);
+  background: #f4f4f6;
+  color: #111114;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    transform 0.12s ease;
+}
+
+.ap-pk-trigger:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.ap-pk-trigger.is-open {
+  background: #ffffff;
+  border-color: rgba(17, 24, 39, 0.28);
+  box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.08);
+}
+
+.ap-pk-trigger.is-placeholder .ap-pk-val {
+  color: #8e8e93;
+  font-weight: 400;
+}
+
+.ap-pk-trigger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ap-pk-val {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ap-pk-cal-ic {
+  color: #6e6e73;
+  flex: none;
+}
+
+.ap-pk-chev {
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  color: #6e6e73;
+  box-shadow: 0 1px 3px rgba(17, 24, 39, 0.06);
+  flex: none;
+  transition:
+    transform 0.32s cubic-bezier(0.32, 0.72, 0, 1),
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.ap-pk-trigger.is-open .ap-pk-chev {
+  transform: rotate(180deg);
+  background: #f2f2f7;
+  color: #111114;
+}
+
+/* 液态玻璃浮层 */
+.ap-pk-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 120;
+  padding: 6px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  box-shadow:
+    0 18px 42px rgba(17, 24, 39, 0.14),
+    0 2px 10px rgba(17, 24, 39, 0.05),
+    0 0 0 0.5px rgba(17, 24, 39, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 260px;
+  overflow-y: auto;
+  transform-origin: top center;
+  animation: ap-pk-in 0.22s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+.ap-pk-pop.is-portal {
+  position: fixed;
+  z-index: 9500;
+  box-sizing: border-box;
+  min-width: 0;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+@keyframes ap-pk-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ap-pk-opt {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 13px;
+  background: transparent;
+  color: #111114;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.14s ease;
+}
+
+.ap-pk-opt:hover,
+.ap-pk-opt:active {
+  background: #f4f4f6;
+}
+
+.ap-pk-opt.is-on {
+  background: var(--btn-glass-bg);
+  color: var(--btn-glass-fg);
+  font-weight: 600;
+  border: var(--btn-glass-bd);
+  box-shadow: var(--btn-glass-shadow);
+}
+
+/* 日历浮层 */
+.ap-pk-cal {
+  min-width: 280px;
+  max-height: none;
+  overflow: visible;
+  padding: 12px;
+  gap: 10px;
+}
+
+.ap-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ap-cal-ym {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #f4f4f6;
+  color: #111114;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ap-cal-ym svg {
+  transition: transform 0.2s ease;
+}
+
+.ap-cal-ym svg.is-up {
+  transform: rotate(180deg);
+}
+
+.ap-cal-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+button.ap-cal-nav,
+.ap-cal-nav button {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: var(--btn-glass-bd, 1px solid rgba(17, 24, 39, 0.08));
+  border-radius: 50%;
+  background: var(--btn-glass-bg, rgba(255, 255, 255, 0.92));
+  box-shadow:
+    0 2px 8px rgba(17, 24, 39, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  color: #111114;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  cursor: pointer;
+  transition:
+    background 0.16s ease,
+    box-shadow 0.16s ease,
+    transform 0.14s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+button.ap-cal-nav:active,
+.ap-cal-nav button:active {
+  background: #ebebf0;
+  transform: scale(0.9);
+}
+
+.ap-cal-weeks {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  color: #8e8e93;
+}
+
+.ap-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.ap-cal-day {
+  aspect-ratio: 1;
+  width: 100%;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #111114;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition:
+    background 0.14s ease,
+    color 0.14s ease,
+    transform 0.12s ease;
+}
+
+.ap-cal-day:hover:not(:disabled) {
+  background: #f4f4f6;
+}
+
+.ap-cal-day:active:not(:disabled) {
+  transform: scale(0.9);
+}
+
+.ap-cal-day.is-out {
+  color: #c4c4c8;
+}
+
+.ap-cal-day.is-today {
+  box-shadow: inset 0 0 0 1.5px rgba(17, 24, 39, 0.28);
+  color: #111114;
+  font-weight: 700;
+}
+
+.ap-cal-day.is-sel {
+  background: var(--btn-glass-bg);
+  color: var(--btn-glass-fg);
+  font-weight: 700;
+  box-shadow: var(--btn-glass-shadow);
+  border: var(--btn-glass-bd);
+}
+
+.ap-cal-day:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.ap-cal-years {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  max-height: 204px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.ap-cal-years button {
+  height: 36px;
+  border: 0;
+  border-radius: 12px;
+  background: #f4f4f6;
+  color: #111114;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ap-cal-years button.is-on {
+  background: var(--btn-glass-bg);
+  color: var(--btn-glass-fg);
+  font-weight: 700;
+  border: var(--btn-glass-bd);
+  box-shadow: var(--btn-glass-shadow);
+}
+
+.ap-cal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 0.5px solid rgba(17, 24, 39, 0.08);
+}
+
+.ap-cal-clear,
+.ap-cal-today {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ap-cal-clear {
+  background: #f4f4f6;
+  color: #6e6e73;
+}
+
+.ap-cal-today {
+  background: var(--btn-glass-bg);
+  color: var(--btn-glass-fg);
+  border: var(--btn-glass-bd);
+  box-shadow: var(--btn-glass-shadow);
+}
+
+.ap-cal-today:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* 时间选择浮层 */
+.ap-pk-time {
+  min-width: 210px;
+  max-height: none;
+  overflow: visible;
+  padding: 10px;
+  gap: 8px;
+}
+
+.ap-time-heads {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: #8e8e93;
+}
+
+.ap-time-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.ap-time-col {
+  height: 196px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 2px;
+  scrollbar-width: none;
+}
+
+.ap-time-col::-webkit-scrollbar {
+  display: none;
+}
+
+.ap-time-col button {
+  height: 36px;
+  flex: none;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: #3a3a3c;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background 0.14s ease,
+    color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+.ap-time-col button:hover {
+  background: #f4f4f6;
+}
+
+.ap-time-col button.is-on {
+  background: var(--btn-glass-bg);
+  color: var(--btn-glass-fg);
+  border: var(--btn-glass-bd);
+  box-shadow: var(--btn-glass-shadow);
+  font-weight: 700;
+}
+
+.ap-time-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 0.5px solid rgba(17, 24, 39, 0.08);
+}
+
+.ap-time-preview {
+  font-size: 15px;
+  font-weight: 700;
+  color: #111114;
+  padding-left: 6px;
+}
+
+.ap-time-done {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #111111;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* 组合日期时间弹窗（AppleDateTimePicker） */
+.ap-pk-dt {
+  padding: 12px !important;
+  min-width: 280px;
+}
+
+.ap-dt-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 10px;
+  border-radius: 999px;
+  background: rgba(118, 118, 128, 0.09);
+}
+
+.ap-dt-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: #6e6e73;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.ap-dt-tabs button.is-on {
+  background: var(--btn-glass-bg);
+  color: var(--btn-glass-fg);
+  border: var(--btn-glass-bd);
+  box-shadow: var(--btn-glass-shadow);
+}

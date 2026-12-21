@@ -2,6 +2,7 @@ import { Plus, X } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Button, Emoji, ErrorState, Pill, Sk, Skeleton, SourceBadge, useLoad, useToast } from '../../../components';
+import { AppleDatePicker } from '../../../components/ApplePickers';
 import { consumeLedgerDraft, type SourceMeta } from '../../../lib/link-bus';
 import {
   addEntry,
@@ -377,17 +378,8 @@ function Form({
               </div>
             )}
           </div>
-          <label className="lg-label" htmlFor="lg-day">
-            日期
-          </label>
-          <input
-            id="lg-day"
-            className="lg-input"
-            type="date"
-            max={today()}
-            value={d.spent_on}
-            onChange={(e) => set({ spent_on: e.target.value })}
-          />
+          <span className="lg-label">日期</span>
+          <AppleDatePicker max={today()} value={d.spent_on} onChange={(v) => set({ spent_on: v })} ariaLabel="日期" />
           {receipt && (!d.spent_on || d.spent_on > today()) && (
             <p role="alert" className="lg-capture-error">
               请选择今天或之前的日期

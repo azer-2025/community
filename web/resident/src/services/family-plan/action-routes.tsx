@@ -16,6 +16,8 @@ import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { Link, Navigate, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useResidentToken } from '../../api/client';
 import { ErrorState, NavBar, useLoad } from '../../components';
+import { BillsSlidingSeg } from '../bills/BillsUi';
+import '../bills/bills.css';
 import { LOGIN_PATH } from '../bind/flow';
 import { type Context, context, memberName, type Plan, showTime, statusName } from './action-api';
 import {
@@ -168,24 +170,27 @@ function useBoardAt(path: string) {
 
 function PlanList({ data, plans }: { data: Context; plans: Plan[] }) {
   return (
-    <div className="fa-card fa-list">
+    <div className="fa-arch-list">
       {plans.map((plan) => {
         const meta = resolvePlanMeta(plan);
         const def = SCENARIO_MAP[meta.category];
         const Icon = def.icon;
+        const doneCount = plan.tasks.filter((t) => t.status === 'done').length;
         return (
-          <Link key={plan.id} className="fa-row" to={href(plan)}>
-            <span className={`fps-tile is-${def.tone}`} aria-hidden="true">
+          <Link key={plan.id} className="fa-arch-row" to={href(plan)}>
+            <span className={`fps-tile is-${def.tone} fa-arch-ic`} aria-hidden="true">
               <Icon size={19} strokeWidth={2.1} />
             </span>
-            <span className="fa-row-copy">
+            <span className="fa-arch-copy">
               <b>{plan.title}</b>
               <small>
-                {showTime(plan.at)} · {memberName(data, plan.owner_id)}发起
+                {showTime(plan.at)} · {memberName(data, plan.owner_id)}发起 · 分工 {doneCount}/{plan.tasks.length}
               </small>
             </span>
-            <span className={`fa-tag ${plan.status === 'closed' ? 'done' : ''}`}>{statusName[plan.status]}</span>
-            <ChevronRight size={15} aria-hidden />
+            <span className={`fa-arch-tag${plan.status === 'closed' ? ' is-done' : ''}`}>
+              {statusName[plan.status]}
+            </span>
+            <ChevronRight size={15} className="fa-arch-chev" aria-hidden />
           </Link>
         );
       })}
@@ -353,6 +358,7 @@ function Dashboard() {
 function Week() {
   const [data, reload, error] = useBoardAt(allPath);
   const [search, setSearch] = useSearchParams();
+  const [scope, setScope] = useState<'day' | 'week'>('day');
   const focusDate = useRef('');
   const focused = useRef<HTMLButtonElement>(null);
   const today = cnDay();
@@ -396,9 +402,14 @@ function Week() {
     const key = planDate(plan.at);
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
+  const weekSet = new Set(dates);
+  const weekEntries = data.plans
+    .filter((p) => weekSet.has(planDate(p.at)))
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const entries = data.plans
     .filter((p) => planDate(p.at) === selected)
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const shown = scope === 'day' ? entries : weekEntries;
   const earlier = shiftDay(selected, -7);
   const later = shiftDay(selected, 7);
   const canStart = !!prefillDay(selected);
@@ -409,33 +420,47 @@ function Week() {
         title="全部安排"
         compact
         right={
-          <button className="fa-plain" type="button" onClick={() => pick(today)}>
+          <button className="fa-arch-today" type="button" onClick={() => pick(today)}>
             今天
           </button>
         }
       />
       <main className="r-scroll fa-wrap">
-        <section aria-label="周视图">
-          <div className="fa-week-nav">
-            <button type="button" aria-label="上一周" disabled={!validDay(earlier)} onClick={() => pick(earlier)}>
-              <ChevronLeft size={20} aria-hidden />
+        <section className="fa-cal-card" aria-label="周视图">
+          <div className="fa-cal-head">
+            <button
+              type="button"
+              className="fa-cal-nav-btn"
+              aria-label="上一周"
+              disabled={!validDay(earlier)}
+              onClick={() => pick(earlier)}
+            >
+              <ChevronLeft size={18} strokeWidth={2.2} aria-hidden />
             </button>
-            <div className="fa-section-title">
-              <h2>
+            <div className="fa-cal-range">
+              <strong>
                 {shortDate(start)} – {shortDate(dates[6])}
-              </h2>
+              </strong>
+              <small>本周 {weekEntries.length} 项安排</small>
             </div>
-            <button type="button" aria-label="下一周" disabled={!validDay(later)} onClick={() => pick(later)}>
-              <ChevronRight size={20} aria-hidden />
+            <button
+              type="button"
+              className="fa-cal-nav-btn"
+              aria-label="下一周"
+              disabled={!validDay(later)}
+              onClick={() => pick(later)}
+            >
+              <ChevronRight size={18} strokeWidth={2.2} aria-hidden />
             </button>
           </div>
-          <section aria-label="本周日期" className="fa-week-dates">
+          <section aria-label="本周日期" className="fa-cal-strip">
             {dates.map((day, i) => {
               const count = counts.get(day) || 0;
               return (
                 <button
                   key={day}
                   type="button"
+                  className="fa-cal-day"
                   data-date={day}
                   data-plans={count ? count : undefined}
                   ref={day === selected ? focused : null}
@@ -443,49 +468,65 @@ function Week() {
                   aria-pressed={day === selected}
                   aria-current={day === today ? 'date' : undefined}
                   aria-label={`${fullDate(day)} · ${count} 条安排`}
-                  onClick={() => pick(day)}
+                  onClick={() => {
+                    pick(day);
+                    setScope('day');
+                  }}
                   onKeyDown={keyNav}
                 >
                   <small>{weekNames[i]}</small>
                   <b>{Number(day.slice(8, 10))}</b>
-                  <span className="fa-week-dot" aria-hidden />
+                  <span className="fa-cal-dot" aria-hidden="true" />
                 </button>
               );
             })}
           </section>
         </section>
-        <section key={selected} className="fa-week-detail fps-stage-in" aria-label="当天安排">
-          <div className="fa-section-title">
-            <h2>{dayLabel}</h2>
+
+        <BillsSlidingSeg
+          ariaLabel="查看范围"
+          value={scope}
+          onChange={setScope}
+          options={[
+            { value: 'day', label: `当天 ${entries.length}` },
+            { value: 'week', label: `本周全部 ${weekEntries.length}` },
+          ]}
+        />
+
+        <section key={`${scope}:${selected}`} className="fa-arch-section fps-stage-in" aria-label="安排列表">
+          <div className="fa-arch-sec-head">
+            <h2>{scope === 'day' ? dayLabel : `${shortDate(start)} – ${shortDate(dates[6])} 全部`}</h2>
+            <small>{shown.length ? `${shown.length} 项` : '空闲'}</small>
           </div>
-          {entries.length ? (
-            <PlanList data={data} plans={entries} />
+
+          {shown.length ? (
+            <PlanList data={data} plans={shown} />
           ) : (
-            <div className="fa-empty">
-              <span className="fa-icon">
-                <CalendarClock size={19} aria-hidden />
+            <div className="fa-arch-empty">
+              <span className="fa-arch-empty-ic" aria-hidden="true">
+                <CalendarClock size={22} strokeWidth={1.9} />
               </span>
-              <span>
-                <strong>这一天还没有安排</strong>
-                <small>{canStart ? '选中的日期会带入新草稿。' : '过去的日期只供查看。'}</small>
-              </span>
+              <strong>{scope === 'day' ? '这一天还没有安排' : '这一周还没有安排'}</strong>
+              <small>{canStart ? '点击下方按钮，把选中的日期直接带入新草稿' : '过去的日期仅作回顾查看'}</small>
             </div>
           )}
-          {canStart && (
-            <Link className="fa-primary fa-week-add" to={`${BASE}/new?on=${selected}`}>
-              <Plus size={16} aria-hidden /> 在这一天新建
-            </Link>
-          )}
         </section>
-        <div className="fa-home-tail">
-          <Link className="fa-text-link" to={`${BASE}/`}>
+      </main>
+
+      <div className="fa-bottom fa-arch-bottom">
+        <button className="r-btn ghost" type="button" onClick={reload}>
+          <RefreshCcw size={16} aria-hidden /> 刷新
+        </button>
+        {canStart ? (
+          <Link className="r-btn primary" to={`${BASE}/new?on=${selected}`}>
+            <Plus size={17} aria-hidden /> 在这一天新建
+          </Link>
+        ) : (
+          <Link className="r-btn primary" to={`${BASE}/`}>
             返回家庭规划
           </Link>
-          <button className="fa-plain" type="button" onClick={reload}>
-            <RefreshCcw size={14} aria-hidden /> 刷新
-          </button>
-        </div>
-      </main>
+        )}
+      </div>
     </div>
   );
 }

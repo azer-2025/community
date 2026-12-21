@@ -863,3 +863,850 @@
     transition: none;
   }
 }
+
+/* ==================== 报事报修 · 1:1 Vesper Workspace 苹果双视图 ==================== */
+.tk-v-page {
+  background: #f5f5f7 !important;
+}
+
+.tk-v-top {
+  position: relative;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: calc(10px + var(--safe-t, 0px)) 16px 6px;
+  background: #f5f5f7;
+  flex: none;
+}
+
+.tk-v-top-r {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tk-v-circle {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 0;
+  background: #ffffff;
+  color: #111114;
+  box-shadow: 0 2px 10px rgba(17, 24, 39, 0.045);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.tk-v-circle:active {
+  transform: scale(0.92);
+}
+
+.tk-v-new-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: var(--btn-glass-bg);
+  color: var(--btn-glass-fg);
+  border: var(--btn-glass-bd);
+  box-shadow: var(--btn-glass-shadow);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.tk-v-new-pill:active {
+  transform: scale(0.95);
+}
+
+.tk-v-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 2px;
+  border: 0;
+  background: transparent;
+  color: #007aff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tk-v-scroll {
+  padding: 4px 16px calc(92px + var(--safe-b, 0px)) !important;
+  background: #f5f5f7;
+}
+
+.tk-v-body,
+.tk-v-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tk-v-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 2px 0;
+}
+
+.tk-v-head small {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #8e8e93;
+  text-transform: uppercase;
+}
+
+.tk-v-head h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: #111114;
+  line-height: 1.18;
+}
+
+/* 搜索 + 状态下拉行 */
+.tk-v-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tk-v-search {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 13px;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #8e8e93;
+  box-shadow: 0 2px 10px rgba(17, 24, 39, 0.035);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: box-shadow 0.2s ease;
+}
+
+.tk-v-search:focus-within {
+  box-shadow:
+    0 0 0 3px rgba(17, 24, 39, 0.06),
+    0 6px 18px rgba(17, 24, 39, 0.07);
+}
+
+.tk-v-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  padding: 0 !important;
+  font-family: inherit;
+  font-size: 14px;
+  color: #111114;
+}
+
+.tk-v-clear {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 0;
+  background: #f2f2f7;
+  color: #6e6e73;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.tk-v-status-sel {
+  width: 112px;
+  flex: none;
+}
+
+.tk-v-status-sel .ap-pk-trigger {
+  background: #ffffff;
+  border: 0;
+  box-shadow: 0 2px 10px rgba(17, 24, 39, 0.035);
+  font-size: 13px;
+  padding: 0 10px 0 12px;
+}
+
+/* 快捷分类横向胶囊 */
+.tk-v-quick-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0;
+}
+
+.tk-v-quick-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.tk-v-qchip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 0;
+  background: #ffffff;
+  color: #3f3f46;
+  box-shadow: 0 1px 6px rgba(17, 24, 39, 0.04);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.tk-v-qchip:active {
+  transform: scale(0.95);
+}
+
+/* 分组列表（进行中 / 已完成） */
+.tk-v-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tk-v-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+
+.tk-v-group-head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #111114;
+}
+
+.tk-v-group-head span {
+  font-size: 13px;
+  font-weight: 600;
+  color: #8e8e93;
+}
+
+.tk-v-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tk-v-row-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 20px;
+  border: 0;
+  background: #ffffff;
+  box-shadow: 0 2px 12px rgba(17, 24, 39, 0.036);
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    transform 0.14s cubic-bezier(0.32, 0.72, 0, 1),
+    box-shadow 0.18s ease;
+}
+
+.tk-v-row-card:active {
+  transform: scale(0.98);
+}
+
+.tk-v-squircle {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.tk-v-row-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tk-v-row-tx b {
+  font-size: 15px;
+  font-weight: 600;
+  color: #111114;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tk-v-row-tx small {
+  font-size: 12px;
+  color: #6e6e73;
+}
+
+.tk-v-row-tx em {
+  font-style: normal;
+  font-size: 12px;
+  color: #8e8e93;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tk-v-av {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  flex: none;
+}
+
+.tk-v-chev {
+  color: #c7c7cc;
+  flex: none;
+}
+
+.tk-v-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 36px 20px;
+  border-radius: 22px;
+  background: #ffffff;
+  text-align: center;
+}
+
+.tk-v-empty b {
+  font-size: 15px;
+  color: #111114;
+}
+
+.tk-v-empty small {
+  font-size: 13px;
+  color: #8e8e93;
+}
+
+/* ==================== 详情视图（柔彩 Hero + 里程碑） ==================== */
+.tk-v-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border-radius: 26px;
+  box-shadow: 0 4px 18px rgba(17, 24, 39, 0.04);
+}
+
+.tk-v-hero-ic {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 4px 12px rgba(17, 24, 39, 0.08);
+  display: grid;
+  place-items: center;
+}
+
+.tk-v-hero-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #52525b;
+}
+
+.tk-v-hero h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #111114;
+  line-height: 1.25;
+}
+
+.tk-v-hero p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #52525b;
+}
+
+.tk-v-hero-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 6px;
+}
+
+.tk-v-hero-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #3f3f46;
+}
+
+.tk-v-hero-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.86);
+  color: #111114;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tk-v-ms {
+  padding: 18px;
+  border-radius: 24px;
+  background: #ffffff;
+  box-shadow: 0 2px 12px rgba(17, 24, 39, 0.036);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tk-v-ms h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #111114;
+}
+
+.tk-v-ms-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tk-v-ms-item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  opacity: 0.45;
+}
+
+.tk-v-ms-item.is-done,
+.tk-v-ms-item.is-cur {
+  opacity: 1;
+}
+
+.tk-v-ms-ic {
+  margin-top: 2px;
+  color: #c7c7cc;
+  flex: none;
+}
+
+.tk-v-ms-item.is-done .tk-v-ms-ic {
+  color: #22c55e;
+}
+
+.tk-v-ms-item.is-cur .tk-v-ms-ic {
+  color: #007aff;
+}
+
+.tk-v-ms-tx {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tk-v-ms-tx small {
+  font-size: 11px;
+  font-weight: 700;
+  color: #8e8e93;
+}
+
+.tk-v-ms-item.is-done .tk-v-ms-tx small {
+  color: #16a34a;
+}
+
+.tk-v-ms-item.is-cur .tk-v-ms-tx small {
+  color: #007aff;
+}
+
+.tk-v-ms-tx b {
+  font-size: 15px;
+  font-weight: 600;
+  color: #111114;
+}
+
+.tk-v-ms-tx p {
+  margin: 0;
+  font-size: 13px;
+  color: #6e6e73;
+  line-height: 1.45;
+}
+
+.tk-v-outcome-link {
+  align-self: flex-start;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: #007aff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tk-v-detail-acts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tk-v-act-glass {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--btn-glass-bg);
+  color: var(--btn-glass-fg);
+  border: var(--btn-glass-bd);
+  box-shadow: var(--btn-glass-shadow);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.tk-v-act-glass:active {
+  transform: scale(0.96);
+}
+
+/* ==================== 视图 2：工单总览（1:1 Sprint Review） ==================== */
+.tk-v-rev-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 26px;
+  background: linear-gradient(135deg, #dff2c8 0%, #ebf6dc 100%);
+  box-shadow: 0 4px 18px rgba(34, 197, 94, 0.08);
+  transition: background 0.3s ease;
+}
+
+.tk-v-rev-hero.is-prev {
+  background: linear-gradient(135deg, #dceeff 0%, #edf6ff 100%);
+  box-shadow: 0 4px 18px rgba(0, 122, 255, 0.08);
+}
+
+.tk-v-rev-l {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tk-v-rev-l small {
+  font-size: 11px;
+  font-weight: 700;
+  color: #3f6212;
+}
+
+.tk-v-rev-hero.is-prev .tk-v-rev-l small {
+  color: #1d4ed8;
+}
+
+.tk-v-rev-l h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #111114;
+}
+
+.tk-v-rev-l span {
+  font-size: 13px;
+  color: #52525b;
+}
+
+.tk-v-rev-ring {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  flex: none;
+}
+
+.tk-v-rev-ring svg {
+  transform: rotate(-90deg);
+}
+
+.tk-v-ring-bg {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.72);
+  stroke-width: 6;
+}
+
+.tk-v-ring-fg {
+  fill: none;
+  stroke: #4d7c0f;
+  stroke-width: 6;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.55s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.tk-v-rev-hero.is-prev .tk-v-ring-fg {
+  stroke: #007aff;
+}
+
+.tk-v-rev-ring b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: #111114;
+}
+
+.tk-v-sec-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: 0 2px 12px rgba(17, 24, 39, 0.036);
+}
+
+.tk-v-sec-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.tk-v-sec-top h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #111114;
+}
+
+.tk-v-sec-top span {
+  font-size: 12px;
+  color: #8e8e93;
+}
+
+.tk-v-hist-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.16s ease;
+}
+
+.tk-v-hist-row.is-on {
+  background: #f5f5f7;
+}
+
+.tk-v-hist-name {
+  width: 44px;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  color: #111114;
+}
+
+.tk-v-dots {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tk-v-dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid #cbd5e1;
+  background: transparent;
+}
+
+.tk-v-dots i.is-done {
+  border-color: #4d7c0f;
+  background: #65a30d;
+}
+
+.tk-v-hist-row small {
+  font-size: 13px;
+  font-weight: 600;
+  color: #6e6e73;
+  font-variant-numeric: tabular-nums;
+}
+
+.tk-v-legend {
+  display: flex;
+  gap: 14px;
+  padding: 2px 12px 0;
+  font-size: 12px;
+  color: #8e8e93;
+}
+
+.tk-v-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tk-v-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid #cbd5e1;
+}
+
+.tk-v-legend i.is-done {
+  border-color: #4d7c0f;
+  background: #65a30d;
+}
+
+.tk-v-open-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.tk-v-open-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 4px;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tk-v-open-row + .tk-v-open-row {
+  border-top: 1px solid rgba(17, 24, 39, 0.06);
+}
+
+.tk-v-open-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid #007aff;
+  flex: none;
+}
+
+.tk-v-done-chk {
+  color: #22c55e;
+  flex: none;
+}
+
+.tk-v-open-row b {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: #111114;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tk-v-open-row small {
+  font-size: 12px;
+  color: #8e8e93;
+  flex: none;
+}
+
+.tk-v-open-empty {
+  margin: 0;
+  padding: 8px 0;
+  font-size: 13px;
+  color: #8e8e93;
+  text-align: center;
+}
+
+/* 底部双 Tab 悬浮胶囊栏（1:1 复刻 Projects | Sprint Review） */
+.tk-v-dock {
+  position: fixed;
+  left: 50%;
+  bottom: calc(12px + var(--safe-b, 0px));
+  transform: translateX(-50%);
+  width: min(calc(100% - 28px), 420px);
+  z-index: 80;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  backdrop-filter: blur(24px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 12px 32px rgba(17, 24, 39, 0.1),
+    0 2px 8px rgba(17, 24, 39, 0.04);
+}
+
+.tk-v-dock-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 44px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: #52525b;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.18s ease,
+    box-shadow 0.2s ease,
+    transform 0.12s ease;
+}
+
+.tk-v-dock-btn:active {
+  transform: scale(0.96);
+}
+
+.tk-v-dock-btn.is-on {
+  background: #e8f2ff;
+  color: #007aff;
+  border-color: rgba(0, 122, 255, 0.14);
+}

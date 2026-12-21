@@ -1,7 +1,7 @@
 import { CalendarPlus, Copy, Flame, Play, RefreshCw, Store } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, IosCheck, IosSheet, useToast } from '../../../components';
+import { AppleDisclosure, Button, IosCheck, IosSheet, useToast } from '../../../components';
 import { sendToFamilyPlan, sendToSelect } from '../../../lib/link-bus';
 import type { MealKey } from '../api';
 import { type Dish, type Food, foods, type Nutrition } from '../cookbook';
@@ -31,12 +31,16 @@ export function DayMenu({
   dateLabel,
   menu,
   allowPlanning,
+  swappingSlot,
+  swappedSlot,
   onRefreshDish,
 }: {
   day: MenuDay;
   dateLabel?: string;
   menu?: MenuVersion;
   allowPlanning?: boolean;
+  swappingSlot?: string | null;
+  swappedSlot?: string | null;
   onRefreshDish: (meal: MealKey, index: number) => void;
 }) {
   const [dishView, setDishView] = useState<{ mode: 'detail' | 'method'; dish: Dish }>();
@@ -64,51 +68,63 @@ export function DayMenu({
         )}
         <div className="rc-flat-dishes">
           {mealKeys.flatMap((key) =>
-            day[key].map((recipe, index) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: preserve focus on the same slot when swapping a dish
-              <div className="rc-dish-row" key={key + '-' + index}>
-                <div className="rc-dish-body">
-                  <span className="rc-dish-info">
-                    <span className="rc-dish-title">
-                      <button
-                        type="button"
-                        className="rc-dish-open"
-                        aria-haspopup="dialog"
-                        onClick={() => setDishView({ mode: 'detail', dish: recipe })}
-                      >
-                        <strong>{recipe.name}</strong>
-                      </button>
-                      <button
-                        type="button"
-                        className="rc-dish-play"
-                        title="查看做法"
-                        aria-label={'查看' + recipe.name + '做法'}
-                        aria-haspopup="dialog"
-                        onClick={() => setDishView({ mode: 'method', dish: recipe })}
-                      >
-                        <Play size={12} fill="currentColor" aria-hidden="true" />
-                      </button>
-                    </span>
-                    <span className="rc-dish-energy">
-                      <Flame size={15} aria-hidden="true" />
-                      {recipe.nutrition.kcal} <small>kcal</small>
-                    </span>
-                  </span>
-                  <Macros data={recipe.nutrition} />
-                </div>
-                <button
-                  type="button"
-                  className="rc-dish-swap"
-                  aria-label={'更换' + recipe.name}
-                  onClick={() => onRefreshDish(key, index)}
+            day[key].map((recipe, index) => {
+              const slotKey = `${day.date}:${key}:${index}`;
+              const isSwapping = swappingSlot === slotKey;
+              const isSwapped = swappedSlot === slotKey;
+              return (
+                // biome-ignore lint/suspicious/noArrayIndexKey: preserve focus on the same slot when swapping a dish
+                <div
+                  className={`rc-dish-row${isSwapping ? ' is-swapping' : ''}${isSwapped ? ' is-swapped' : ''}`}
+                  key={key + '-' + index}
                 >
-                  <span>
-                    <RefreshCw size={14} aria-hidden="true" />
-                    换菜
-                  </span>
-                </button>
-              </div>
-            )),
+                  <div className="rc-dish-body">
+                    <span className="rc-dish-info">
+                      <span className="rc-dish-title">
+                        <button
+                          type="button"
+                          className="rc-dish-open"
+                          aria-haspopup="dialog"
+                          disabled={isSwapping}
+                          onClick={() => setDishView({ mode: 'detail', dish: recipe })}
+                        >
+                          <strong>{recipe.name}</strong>
+                        </button>
+                        <button
+                          type="button"
+                          className="rc-dish-play"
+                          title="查看做法"
+                          aria-label={'查看' + recipe.name + '做法'}
+                          aria-haspopup="dialog"
+                          disabled={isSwapping}
+                          onClick={() => setDishView({ mode: 'method', dish: recipe })}
+                        >
+                          <Play size={12} fill="currentColor" aria-hidden="true" />
+                        </button>
+                      </span>
+                      <span className="rc-dish-energy">
+                        <Flame size={15} aria-hidden="true" />
+                        {recipe.nutrition.kcal} <small>kcal</small>
+                      </span>
+                    </span>
+                    <Macros data={recipe.nutrition} />
+                  </div>
+                  <button
+                    type="button"
+                    className="rc-dish-swap"
+                    aria-label={'更换' + recipe.name}
+                    aria-busy={isSwapping || undefined}
+                    disabled={isSwapping}
+                    onClick={() => onRefreshDish(key, index)}
+                  >
+                    <span>
+                      <RefreshCw size={14} className={isSwapping ? 'rc-swap-spin' : undefined} aria-hidden="true" />
+                      {isSwapping ? '换菜中' : '换菜'}
+                    </span>
+                  </button>
+                </div>
+              );
+            }),
           )}
         </div>
       </section>
@@ -242,8 +258,7 @@ export function DayShopping({
         ))}
       </div>
       {isWeek && (
-        <details className="rc-caption">
-          <summary>查看每日用量</summary>
+        <AppleDisclosure title="查看每日用量" compact className="rc-caption">
           {days.map((day) => (
             <p key={day.date}>
               <time dateTime={day.date}>{day.date}</time>：
@@ -252,7 +267,7 @@ export function DayShopping({
                 .join('、')}
             </p>
           ))}
-        </details>
+        </AppleDisclosure>
       )}
     </IosSheet>
   );

@@ -8,6 +8,7 @@ import { demoApi, LIFE_ACTIVE } from './api';
 import { cloudServiceUrl, compactServiceGroups, workAssistant } from './compact-services';
 import { useHome } from './DemoApp';
 import { LargeTitle } from './Layout';
+import { ServicesPocketView } from './ServicesPocket';
 import { prepareServiceRoute, reduceServiceMotion } from './serviceNavigation';
 import { type DemoService, initial, menuShows, TONE, useToast } from './ui';
 
@@ -71,8 +72,8 @@ export function Services() {
       pending.current = null;
     }
   }, []);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: 路由切换时重置预加载状态
   useLayoutEffect(() => {
+    void routeKey;
     setPreparing(null);
     return clearPending;
   }, [routeKey, clearPending]);
@@ -165,105 +166,28 @@ export function Services() {
   }, [cur]);
 
   return (
-    <div className="dm-page dm-tabpage dm-services-page">
+    <div className="dm-page dm-tabpage dm-services-page fp-screen">
       {preparing && (
         <span className="dm-service-status" role="status">
           正在打开服务
         </span>
       )}
       <div className="dm-pscroll" ref={scroller} onScroll={onScroll}>
-        <LargeTitle title="服务" />
         {menu && 'error' in menu && (
           <>
+            <LargeTitle title="服务" />
             <ErrorState message={`服务菜单暂时没连上：${menu.error}`} onRetry={reloadMenu} />
-            <section className="dm-svs" aria-label="基础常驻入口">
-              <div className="dm-svs-h">
-                <div>
-                  <b>本小区基础服务</b>
-                  <small>菜单恢复前可先办理常用事项</small>
-                </div>
-              </div>
-              <div className="dm-svg">
-                <button
-                  className="dm-sv"
-                  aria-busy={preparing === '/demo/tickets' || undefined}
-                  onClick={() => enter('/demo/tickets')}
-                >
-                  <Emoji e="🔧" size={26} tile={52} color={TONE.orange} className="dm-sv-i" />
-                  报事报修
-                </button>
-                <button
-                  className="dm-sv"
-                  aria-busy={preparing === '/demo/elder/family' || undefined}
-                  onClick={() => enter('/demo/elder/family')}
-                >
-                  <Emoji e="👵" size={26} tile={52} color={TONE.red} className="dm-sv-i" />
-                  家庭守护
-                </button>
-                <button
-                  className="dm-sv"
-                  aria-busy={preparing === '/demo/account/family' || undefined}
-                  onClick={() => enter('/demo/account/family')}
-                >
-                  <Emoji e="👨‍👩‍👧" size={26} tile={52} color={TONE.blue} className="dm-sv-i" />
-                  我的家人
-                </button>
-                <button
-                  className="dm-sv"
-                  aria-busy={preparing === '/demo/parcels' || undefined}
-                  onClick={() => enter('/demo/parcels')}
-                >
-                  <Emoji e="📦" size={26} tile={52} color={TONE.brown} className="dm-sv-i" />
-                  快递驿站
-                </button>
-              </div>
-            </section>
           </>
         )}
         {!menu && <ServicesSkeleton />}
         {groups.length > 0 && (
-          <div className={`dm-cats${stuck ? ' stuck' : ''}`} ref={bar}>
-            <div>
-              {groups.map((g, i) => (
-                <button key={g.name} className={i === cur ? 'on' : ''} onClick={() => jump(i)}>
-                  {g.name}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        {groups.map((group) => (
-          <section key={group.name} data-cat={group.name} className="dm-svs" aria-label={group.name}>
-            <div className="dm-svs-h">
-              <h2 className="dm-compact-service-title">{group.name}</h2>
-            </div>
-            <div className="dm-svg">
-              {group.items.map((service) => (
-                <button
-                  key={service.key}
-                  type="button"
-                  className="dm-sv"
-                  aria-busy={service.live && preparing === service.to ? true : undefined}
-                  onClick={() => open(service)}
-                >
-                  <Emoji e={service.emoji} size={26} tile={52} color={service.color} className="dm-sv-i" />
-                  <span>{service.name}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-        ))}
-        {showWork && (
-          <section className="dm-svs dm-work-assistant" aria-label={workAssistant.name}>
-            <Row
-              emoji={workAssistant.emoji}
-              color={workAssistant.color}
-              title={workAssistant.name}
-              value=""
-              busy={preparing === workAssistant.to}
-              onClick={() => enter(workAssistant.to)}
-            />
-          </section>
+          <ServicesPocketView
+            groups={groups}
+            workItem={showWork ? { ...workAssistant, live: true } : undefined}
+            preparing={preparing}
+            onOpen={open}
+            onOpenWork={() => enter(workAssistant.to)}
+          />
         )}
         {menu && 'off' in menu && groups.length === 0 && !showWork && (
           <div className="dm-empty">物业还没给这个小区开通服务</div>

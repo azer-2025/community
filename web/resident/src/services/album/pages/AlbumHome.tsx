@@ -58,9 +58,11 @@ function AlbumTools({ summary, onClose }: { summary: Summary; onClose: () => voi
       <nav aria-label="相册工具" className="album-manage-list">
         {TOOLS.map(({ page, label, icon: Icon }) => (
           <Link key={page} to={`/s/album/${page}`} onClick={onClose}>
-            <Icon size={19} strokeWidth={1.8} aria-hidden="true" />
-            <span>{label}</span>
-            <ChevronRight size={16} aria-hidden="true" />
+            <span className={`album-manage-ic is-${page}`} aria-hidden="true">
+              <Icon size={17} strokeWidth={2} />
+            </span>
+            <span className="album-manage-lbl">{label}</span>
+            <ChevronRight size={17} strokeWidth={2.1} className="album-manage-chev" aria-hidden="true" />
           </Link>
         ))}
       </nav>
@@ -354,12 +356,6 @@ function Library() {
               <div ref={sentinel} />
               {timeline.error && <ErrorState message={timeline.error} onRetry={timeline.retry} />}
               {!timeline.error && !noPhotos && !timeline.done && <p className="album-end">正在加载更早的照片…</p>}
-
-              {!noPhotos && (
-                <Picker limits={upload} className="pa-coral-fab" label="上传照片">
-                  <Plus size={26} strokeWidth={2.4} aria-hidden="true" />
-                </Picker>
-              )}
             </div>
           )}
 
@@ -375,6 +371,12 @@ function Library() {
             </div>
           )}
         </div>
+
+        {tab === 'timeline' && !noPhotos && (
+          <Picker limits={upload} className="pa-coral-fab" label="上传照片">
+            <Plus size={25} strokeWidth={2.4} aria-hidden="true" />
+          </Picker>
+        )}
 
         <AlbumVoiceBox
           upload={upload}

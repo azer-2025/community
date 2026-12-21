@@ -1,4 +1,4 @@
-import { ChevronRight, ListChecks, Plus, RefreshCw } from 'lucide-react';
+import { AlertCircle, ChevronRight, ListChecks, Plus, RefreshCw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useResidentToken } from '../../../api/client';
@@ -107,21 +107,42 @@ function Planner({ members, initialPeriod }: { members: Member[]; initialPeriod:
   const shoppingScope = `${period}:${date}`;
   const bought = boughtByPeriod[shoppingScope] ?? {};
   const menu = useMenuReference({ days, people, avoid: [...prefs.blocked].sort(), bought }, generation);
+  const [swappingSlot, setSwappingSlot] = useState<string | null>(null);
+  const [swappedSlot, setSwappedSlot] = useState<string | null>(null);
+  const swapTimer = useRef<number | null>(null);
+  const swappedTimer = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (swapTimer.current) window.clearTimeout(swapTimer.current);
+      if (swappedTimer.current) window.clearTimeout(swappedTimer.current);
+    },
+    [],
+  );
   const swapDish = (target: (typeof days)[number], meal: MealKey, index: number) => {
+    const slotKey = `${target.date}:${meal}:${index}`;
+    if (swappingSlot === slotKey) return;
     const next = replaceDish(target, meal, index, prefs);
     if (!next) {
       toast('没有另一道符合本次忌口的同类菜，保留原菜。');
       return;
     }
-    const dayKey = target.date;
-    setChoices((current) => ({
-      ...current,
-      [dayKey]: {
-        ...current[dayKey],
-        [meal]: { ...current[dayKey]?.[meal], [index]: next },
-      },
-    }));
-    toast(`已换成「${next.name}」`);
+    setSwappingSlot(slotKey);
+    if (swapTimer.current) window.clearTimeout(swapTimer.current);
+    swapTimer.current = window.setTimeout(() => {
+      const dayKey = target.date;
+      setChoices((current) => ({
+        ...current,
+        [dayKey]: {
+          ...current[dayKey],
+          [meal]: { ...current[dayKey]?.[meal], [index]: next },
+        },
+      }));
+      setSwappingSlot(null);
+      setSwappedSlot(slotKey);
+      if (swappedTimer.current) window.clearTimeout(swappedTimer.current);
+      swappedTimer.current = window.setTimeout(() => setSwappedSlot(null), 420);
+      toast(`已换成「${next.name}」`);
+    }, 420);
   };
   const include = (id: number, state?: Participation) => setExcluded((current) => ({ ...current, [id]: state }));
   const regenerate = (nextPeriod: PlanPeriod) => {
@@ -253,9 +274,12 @@ function Planner({ members, initialPeriod }: { members: Member[]; initialPeriod:
         </section>
         <section aria-label="菜谱计划" ref={schedule}>
           {error ? (
-            <p className="rc-alert" role="alert">
-              {error}
-            </p>
+            <div className="rc-alert" role="alert">
+              <span className="rc-alert-ic" aria-hidden="true">
+                <AlertCircle size={16} strokeWidth={2.2} />
+              </span>
+              <span className="rc-alert-tx">{error}</span>
+            </div>
           ) : (
             day && (
               <>
@@ -280,6 +304,8 @@ function Planner({ members, initialPeriod }: { members: Member[]; initialPeriod:
                         dateLabel={period === 'week' ? `${label.w} · ${label.md}` : undefined}
                         allowPlanning={menu.enabled}
                         menu={menu.ref}
+                        swappingSlot={swappingSlot}
+                        swappedSlot={swappedSlot}
                         onRefreshDish={(meal, index) => swapDish(item, meal, index)}
                       />
                     );

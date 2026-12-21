@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SourceBadge, useLoad, useToast } from '../../../components';
+import { AppleDatePicker } from '../../../components/ApplePickers';
 import { consumePlanDraft, setEntitySource } from '../../../lib/link-bus';
 import { BASE, createPlan, type FamilyPlan, getPlan, isFamilyPlanDemo, requestKey, today, updatePlan } from '../api';
 
@@ -76,17 +77,8 @@ function PlanForm({ source }: { source: FamilyPlan | null }) {
           </span>
         </div>
         <div className="r-card fp-form">
-          <label htmlFor="fp-date">计划日期</label>
-          <input
-            id="fp-date"
-            className="fp-input"
-            type="date"
-            min="1900-01-01"
-            max="2100-12-31"
-            required
-            value={planOn}
-            onChange={(event) => setPlanOn(event.target.value)}
-          />
+          <span>计划日期</span>
+          <AppleDatePicker min="1900-01-01" max="2100-12-31" value={planOn} onChange={setPlanOn} ariaLabel="计划日期" />
           <label htmlFor="fp-title">标题</label>
           <input
             id="fp-title"

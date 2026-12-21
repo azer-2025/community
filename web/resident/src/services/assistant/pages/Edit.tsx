@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { AppleDatePicker, AppleTimePicker } from '../../../components/ApplePickers';
 import {
   BASE,
   cnToday,
@@ -144,35 +145,29 @@ function Form({ meta, item }: { meta: Meta; item: Item | null }) {
             />
           </label>
           <div className="as-row2">
-            <label className="as-field">
+            <div className="as-field">
               <span>哪天{f.kind === 'todo' && '（可不选）'}</span>
-              <input
-                type="date"
-                value={f.day ?? ''}
-                className={draft?.missing.includes('day') && !f.day ? 'miss' : ''}
-                onChange={(e) => set({ day: e.target.value || null })}
-              />
-            </label>
-            <label className="as-field">
+              <AppleDatePicker value={f.day ?? ''} onChange={(v) => set({ day: v || null })} ariaLabel="哪天" />
+            </div>
+            <div className="as-field">
               <span>几点{f.kind !== 'reminder' && '（可不选）'}</span>
-              <input
-                type="time"
+              <AppleTimePicker
                 value={f.time}
-                className={draft?.missing.includes('time') && !f.time ? 'miss' : ''}
-                onChange={(e) =>
+                onChange={(v) =>
                   set({
-                    time: e.target.value,
+                    time: v,
                     remind_before: f.remind_before ?? meta.default_remind_before[f.kind],
                   })
                 }
+                ariaLabel="几点"
               />
-            </label>
+            </div>
           </div>
           {f.kind === 'event' && f.time && (
-            <label className="as-field">
+            <div className="as-field">
               <span>到几点结束（可不选）</span>
-              <input type="time" value={f.end_time} onChange={(e) => set({ end_time: e.target.value })} />
-            </label>
+              <AppleTimePicker value={f.end_time} onChange={(v) => set({ end_time: v })} ariaLabel="结束时间" />
+            </div>
           )}
           {f.time && (
             <div className="as-field">

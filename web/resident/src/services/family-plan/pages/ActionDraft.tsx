@@ -1,11 +1,25 @@
-import { ChevronRight, ClipboardList, Plus, Sparkles, Trash2, Utensils } from 'lucide-react';
+import {
+  Calendar,
+  Check,
+  ChevronRight,
+  ChevronsUpDown,
+  ClipboardList,
+  Plus,
+  Sparkles,
+  Trash2,
+  UserCheck,
+  UserRound,
+  Utensils,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useResidentToken } from '../../../api/client';
-import { Button, NavBar, useLoad } from '../../../components';
+import { AppleDisclosure, Button, ErrorState, NavBar, useLoad } from '../../../components';
+import { BillsSlidingSeg } from '../../bills/BillsUi';
+import '../../bills/bills.css';
 import { getMeal, type MealSnapshot } from '../../recipes/meal-api';
 import { meals } from '../../recipes/planner';
-import { type DateField, DateFieldButton, DateTimeEditor, MemberField, PeopleField } from '../ActionControls';
+import { type DateField, DateFieldButton, DateTimeEditor, PeopleField } from '../ActionControls';
 import ActionSheet from '../ActionSheet';
 import {
   type Context,
@@ -25,6 +39,7 @@ import { MealPicker } from '../MealPanel';
 import { type MealChoice, slotFor } from '../meal-model';
 import {
   buildScenarioTasks,
+  inferCategory,
   LinkedServicesCard,
   PLAN_SCENARIOS,
   type PlanCategory,
@@ -49,6 +64,39 @@ const lines = (text: string) => [
       .filter(Boolean),
   ),
 ];
+
+const SCENARIO_IDEAS: Record<PlanCategory, readonly { label: string; text: string }[]> = {
+  meal: [
+    { label: '周末家庭聚餐', text: '周六晚上六点，四个人在家聚餐，提前安排买菜和备菜。' },
+    { label: '老人清淡家常菜', text: '明天中午在家做三菜一汤，口味清淡少油，适合老人吃。' },
+    { label: '朋友来做客', text: '周日晚上五个人在家吃火锅，提前备好食材和饮料。' },
+  ],
+  health: [
+    { label: '陪家人医院复查', text: '明天上午九点陪家人去医院复查，提醒带好医保卡、病历和常用药。' },
+    { label: '年度体检安排', text: '周六早上去体检中心体检，前一天晚上十点后提醒空腹。' },
+    { label: '配药与量血压', text: '下午顺路去社区卫生站配降压药，晚上给父母测一次血压。' },
+  ],
+  trip: [
+    { label: '周末近郊踏青', text: '周日上午九点一家人去公园踏青，提前准备防晒、水杯和零食。' },
+    { label: '车站接送家人', text: '明天下午三点去高铁站接父母回家，提前确认车次和停车位置。' },
+    { label: '周边短途自驾', text: '周六早上出发短途自驾游，提前检查证件、充电宝和路线。' },
+  ],
+  home: [
+    { label: '周末大采买', text: '周六上午十点去超市采买本周食材和日用品，顺便核对家里库存。' },
+    { label: '补充日用品', text: '家里纸巾、洗衣液和垃圾袋快用完了，今晚顺路补齐日用品。' },
+    { label: '大扫除与顺路取件', text: '周日下午全家一起整理客厅厨房，顺路把驿站的快递都取回来。' },
+  ],
+  kids: [
+    { label: '晚间作业与错题', text: '今晚七点陪孩子完成数学和语文作业，复习本周错题并练口语。' },
+    { label: '周末阅读与兴趣班', text: '周六上午送孩子上兴趣班，下午在家安排一小时亲子阅读。' },
+    { label: '考前复习计划', text: '这周末帮孩子梳理单元知识点，做一套模拟练习并查漏补缺。' },
+  ],
+  life: [
+    { label: '家人生日庆祝', text: '周六晚上七点给家人过生日，提前预订蛋糕、准备礼物并拍照留念。' },
+    { label: '结婚纪念日晚餐', text: '周五晚上安排纪念日家庭聚餐，提前准备鲜花和手写贺卡。' },
+    { label: '节日家庭合影', text: '周末一家人穿亲子装拍家庭合影，顺便整理相册做成回忆录。' },
+  ],
+};
 
 export default function Draft({ data }: { data: Context }) {
   const [search] = useSearchParams();
@@ -87,18 +135,31 @@ function LoadDraft({ data }: { data: Context }) {
   const [source, reload, error] = useLoad(async () => (from ? detail(from) : null), [from]);
   if (source === undefined || error || pin === undefined || pinError)
     return (
-      <div className="r-page fa-page">
+      <div className="r-page fa-page fa-maple">
         <NavBar title="新建行动单" />
-        <p role="status" className="fa-hint">
-          {error || pinError || '正在读取安排…'}
-        </p>
-        {error && <Button onClick={reload}>重试</Button>}
-        {pinError && (
-          <>
-            <Button onClick={refreshPin}>重试</Button>
-            <Link to="/s/recipes/">返回智能菜谱</Link>
-          </>
-        )}
+        <div className="r-scroll">
+          {error || pinError ? (
+            <ErrorState
+              title="这份安排暂时打不开"
+              message={error || pinError || ''}
+              onRetry={pinError ? refreshPin : reload}
+              secondary={
+                pinError ? (
+                  <Link to="/s/recipes/" className="r-state-secondary">
+                    返回智能菜谱
+                  </Link>
+                ) : undefined
+              }
+            />
+          ) : (
+            <div className="r-state-wrap">
+              <div className="r-state">
+                <span className="r-spinner" />
+                <p className="r-state-desc">正在读取安排…</p>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     );
   const copied: DraftState | undefined = source
@@ -146,14 +207,59 @@ function Editor({
   manual: boolean;
 }) {
   const navigate = useNavigate();
-  const [category, setCategory] = useState<PlanCategory>(() =>
-    pin ? 'meal' : (copiedMeta?.category ?? intent?.category ?? initialCat ?? 'home'),
-  );
+  const inferredIntentCat = intent ? inferCategory(`${intent.title ?? ''} ${intent.prompt ?? ''}`) : undefined;
+  const resolvedInitCat: PlanCategory = pin
+    ? 'meal'
+    : (copiedMeta?.category ??
+      (intent?.category && intent.category !== 'meal' ? intent.category : undefined) ??
+      inferredIntentCat ??
+      initialCat ??
+      'home');
+  const [category, setCategory] = useState<PlanCategory>(resolvedInitCat);
   const [serviceIds, setServiceIds] = useState<string[]>(() =>
-    copiedMeta?.serviceIds
-      ? [...copiedMeta.serviceIds]
-      : [...SCENARIO_MAP[pin ? 'meal' : (intent?.category ?? initialCat ?? 'home')].defaultServices],
+    copiedMeta?.serviceIds ? [...copiedMeta.serviceIds] : [...SCENARIO_MAP[resolvedInitCat].defaultServices],
   );
+  const [editTab, setEditTab] = useState<'basic' | 'tasks' | 'links'>('basic');
+  const [paneDir, setPaneDir] = useState<'' | 'is-fwd' | 'is-back'>('');
+  const [sceneMenuOpen, setSceneMenuOpen] = useState(false);
+  const sceneMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!sceneMenuOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (sceneMenuRef.current && !sceneMenuRef.current.contains(e.target as Node)) {
+        setSceneMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSceneMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [sceneMenuOpen]);
+
+  const selectScenario = (next: PlanCategory) => {
+    const sc = SCENARIO_MAP[next];
+    setCategory(next);
+    setServiceIds([...sc.defaultServices]);
+    setSceneMenuOpen(false);
+    if (next !== 'meal') {
+      setLinked(undefined);
+      setMatched(false);
+      setConfirmedMeal(undefined);
+      setRecipeConfirmed(false);
+    }
+  };
+  const switchEditTab = (next: 'basic' | 'tasks' | 'links') => {
+    if (next === editTab) return;
+    const order = ['basic', 'tasks', 'links'] as const;
+    setPaneDir(order.indexOf(next) > order.indexOf(editTab) ? 'is-fwd' : 'is-back');
+    setEditTab(next);
+  };
   const isMeal = category === 'meal';
   const scenarioDef = SCENARIO_MAP[category];
   const HeroIcon = scenarioDef.icon;
@@ -193,6 +299,7 @@ function Editor({
   });
   const [prompt, setPrompt] = useState(intent?.prompt ?? '');
   const [dateField, setDateField] = useState<DateField>();
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const closeDate = () => setDateField(undefined);
   const [linked, setLinked] = useState<MealChoice>();
   const [confirmedMeal, setConfirmedMeal] = useState(pin);
@@ -205,8 +312,8 @@ function Editor({
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const menuRef = useRef<HTMLDetailsElement>(null);
-  const tasksRef = useRef<HTMLDetailsElement>(null);
+  const [menuOpen, setMenuOpen] = useState(() => Boolean(d.shopping || copied));
+  const tasksRef = useRef<HTMLElement>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (error) errorRef.current?.focus();
@@ -284,8 +391,14 @@ function Editor({
       setStage('review');
     } catch (e) {
       const message = (e as Error).message;
-      if (/菜单|菜谱|采购|忌口|菜名|食材/u.test(message) && menuRef.current) menuRef.current.open = true;
-      if (/任务|分工|负责人/u.test(message) && tasksRef.current) tasksRef.current.open = true;
+      if (/菜单|菜谱|采购|忌口|菜名|食材/u.test(message)) {
+        setEditTab('basic');
+        setMenuOpen(true);
+      }
+      if (/任务|分工|负责人/u.test(message)) {
+        setEditTab('tasks');
+        tasksRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
       setError(message);
     }
   };
@@ -313,324 +426,428 @@ function Editor({
         <main className="r-scroll fa-wrap">
           {stage !== 'review' && (
             <>
-              <section className="fa-maple-hero">
-                <span
-                  key={category}
-                  className={`fps-tile is-${scenarioDef.tone} fps-pop-in`}
-                  style={{ width: 64, height: 64, borderRadius: 20 }}
-                  aria-hidden="true"
-                >
-                  <HeroIcon size={30} strokeWidth={2} />
-                </span>
-                {stage === 'edit' ? (
-                  <label className="fa-maple-title">
-                    <span className="fa-maple-sr">安排名称</span>
-                    <input
-                      value={d.title}
-                      onChange={(e) => patch({ title: e.target.value })}
-                      maxLength={80}
-                      placeholder="给这次安排起个名字"
-                    />
-                  </label>
-                ) : (
-                  <h2>{scenarioDef.name}</h2>
-                )}
-                <p className="fa-hint">
-                  {stage === 'prompt'
-                    ? '选择场景并填写时间，可一键生成默认分工或手动安排。'
-                    : intent
-                      ? '已按场景预填可编辑的草案，发布前不会通知家人。'
-                      : '发布前只有你能看到草案。'}
-                </p>
-              </section>
-              <section className="fps-cat-strip" aria-label="选择安排类型">
-                {PLAN_SCENARIOS.map((sc) => {
-                  const on = category === sc.id;
-                  const Icon = sc.icon;
-                  return (
-                    <button
-                      key={sc.id}
-                      type="button"
-                      aria-pressed={on}
-                      className={`fps-cat-pill${on ? ' is-on' : ''}`}
-                      onClick={() => {
-                        setCategory(sc.id);
-                        setServiceIds([...sc.defaultServices]);
-                        if (sc.id !== 'meal') {
-                          setLinked(undefined);
-                          setMatched(false);
-                          setConfirmedMeal(undefined);
-                          setRecipeConfirmed(false);
-                        }
-                      }}
+              {/* 顶部场景头 + iOS 26 液态玻璃下拉选单（无横向截断滑槽） */}
+              <div className="fa-scene-anchor" ref={sceneMenuRef}>
+                {stage === 'prompt' ? (
+                  <button
+                    type="button"
+                    className={`fa-scene-trigger${sceneMenuOpen ? ' is-open' : ''}`}
+                    aria-expanded={sceneMenuOpen}
+                    aria-haspopup="menu"
+                    onClick={() => setSceneMenuOpen((v) => !v)}
+                  >
+                    <span
+                      key={category}
+                      className={`fps-tile is-${scenarioDef.tone} fps-pop-in fa-compact-ic`}
+                      aria-hidden="true"
                     >
-                      <Icon size={14} strokeWidth={2.2} aria-hidden />
-                      {sc.name}
+                      <HeroIcon size={22} strokeWidth={2.1} />
+                    </span>
+                    <span className="fa-compact-tx">
+                      <span className="fa-scene-name-row">
+                        <strong>{scenarioDef.name}</strong>
+                      </span>
+                      <small>{scenarioDef.subtitle}</small>
+                    </span>
+                    <span className="fa-scene-switch-pill" aria-hidden="true">
+                      <span>切换场景</span>
+                      <ChevronsUpDown size={14} strokeWidth={2.2} />
+                    </span>
+                  </button>
+                ) : (
+                  <section className="fa-compact-head">
+                    <button
+                      type="button"
+                      className="fa-compact-ic-btn"
+                      aria-label="切换场景类型"
+                      aria-expanded={sceneMenuOpen}
+                      aria-haspopup="menu"
+                      onClick={() => setSceneMenuOpen((v) => !v)}
+                    >
+                      <span
+                        key={category}
+                        className={`fps-tile is-${scenarioDef.tone} fps-pop-in fa-compact-ic`}
+                        aria-hidden="true"
+                      >
+                        <HeroIcon size={22} strokeWidth={2.1} />
+                      </span>
                     </button>
-                  );
-                })}
-              </section>
-              <div className="fa-form">
-                {stage === 'prompt' && (
-                  <label>
-                    一句话说需求
+                    <div className="fa-compact-tx">
+                      <input
+                        className="fa-compact-title-in"
+                        aria-label="安排名称"
+                        value={d.title}
+                        onChange={(e) => patch({ title: e.target.value })}
+                        maxLength={80}
+                        placeholder="给这次安排起个名字"
+                      />
+                      <small>发布前仅自己可见 · 可随时调整</small>
+                    </div>
+                    <button
+                      type="button"
+                      className={`fa-scene-switch-pill${sceneMenuOpen ? ' is-open' : ''}`}
+                      aria-expanded={sceneMenuOpen}
+                      aria-haspopup="menu"
+                      onClick={() => setSceneMenuOpen((v) => !v)}
+                    >
+                      <span>{scenarioDef.name}</span>
+                      <ChevronsUpDown size={14} strokeWidth={2.2} aria-hidden="true" />
+                    </button>
+                  </section>
+                )}
+
+                {sceneMenuOpen && (
+                  <div className="fa-scene-menu" role="menu" aria-label="选择安排场景">
+                    {PLAN_SCENARIOS.map((sc) => {
+                      const Icon = sc.icon;
+                      const active = sc.id === category;
+                      return (
+                        <button
+                          key={sc.id}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={active}
+                          className={`fa-scene-menu-item${active ? ' is-on' : ''}`}
+                          onClick={() => selectScenario(sc.id)}
+                        >
+                          <span className={`fps-tile is-${sc.tone} fa-scene-menu-ic`} aria-hidden="true">
+                            <Icon size={17} strokeWidth={2.1} />
+                          </span>
+                          <span className="fa-scene-menu-tx">
+                            <strong>{sc.name}</strong>
+                            <small>{sc.subtitle}</small>
+                          </span>
+                          {active && <Check size={16} strokeWidth={2.5} className="fa-scene-menu-chk" aria-hidden />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {stage === 'prompt' && (
+                <div className="fa-prompt-stack">
+                  <section className="fa-card-compose" aria-label="需求输入">
+                    <div className="fa-compose-head">
+                      <label htmlFor="fa-prompt-input">一句话说需求</label>
+                      {prompt.trim() && (
+                        <button type="button" className="fa-compose-clear" onClick={() => setPrompt('')}>
+                          清空
+                        </button>
+                      )}
+                    </div>
                     <textarea
+                      id="fa-prompt-input"
                       value={prompt}
                       onChange={(e) => setPrompt(e.target.value)}
                       maxLength={240}
-                      placeholder="比如：周六家庭聚餐，想早点买菜，给备菜留够时间"
+                      rows={3}
+                      placeholder={`比如：${scenarioDef.phrase}`}
                     />
-                  </label>
-                )}
-                <div className="fa-form-pair">
-                  <DateFieldButton
-                    label={isMeal ? '聚餐时间（北京时间）' : '安排时间（北京时间）'}
-                    displayLabel={isMeal ? '聚餐时间' : '安排时间'}
-                    value={d.at}
-                    onOpen={setDateField}
-                    select={changeWhen}
-                  />
-                  <PeopleField
-                    value={d.people}
-                    change={(count) => {
-                      if (linked) {
-                        setLinked(undefined);
-                        patch({ dishes: '', shopping: '' });
-                      }
-                      patch({ people: count });
-                      setRecipeConfirmed(false);
-                    }}
-                  />
-                </div>
-                {stage === 'prompt' && (
-                  <p className="fa-hint">
-                    点 AI 才会提交这句话、时间和人数给配置的 AI 服务。请勿输入姓名、地址和健康资料。
-                  </p>
-                )}
-                {stage === 'edit' && intent && isMeal && (
-                  <details className="fa-maple-fold">
-                    <summary>
-                      <Sparkles size={17} aria-hidden /> <span>查看并修改原句</span>
-                      <small>AI 草案</small>
-                      <ChevronRight size={14} aria-hidden />
-                    </summary>
-                    <div className="fa-form">
-                      <label>
-                        原始一句话
-                        <textarea value={prompt} maxLength={240} onChange={(event) => setPrompt(event.target.value)} />
-                      </label>
-                      <p className="fa-hint">
-                        这份草案只做了规则预填。点 AI 才会发送原句、时间和人数，并替换草案标题和任务；请勿输入隐私。
-                      </p>
-                      <Button kind="ghost" loading={busy === 'ai'} onClick={() => void ai()}>
-                        <Sparkles size={16} aria-hidden /> AI 拟草案
-                      </Button>
+                    <div key={category} className="fa-idea-bar fps-pop-in">
+                      {SCENARIO_IDEAS[category].map((idea) => (
+                        <button
+                          key={idea.label}
+                          type="button"
+                          className={`fa-idea-pill${prompt.trim() === idea.text ? ' is-on' : ''}`}
+                          onClick={() => setPrompt(idea.text)}
+                        >
+                          {idea.label}
+                        </button>
+                      ))}
                     </div>
-                  </details>
-                )}
-                {stage === 'edit' && intent && !intent.at && (
-                  <p className="fa-hint">原句没有明确的未来时间，请选择聚餐时间。</p>
-                )}
-                {stage === 'edit' && intent && !intent.people && (
-                  <p className="fa-hint">原句未明确人数，请核对当前人数。</p>
-                )}
-                {stage === 'edit' && intent?.defaultTime && (
-                  <p className="fa-hint">时间不完整时已按默认时段预填，请核对后再确认。</p>
-                )}
-              </div>
+                  </section>
+
+                  <section className="fa-card-group" aria-label="时间与人数">
+                    <div className="fa-form-pair">
+                      <DateFieldButton
+                        label={isMeal ? '聚餐时间（北京时间）' : '安排时间（北京时间）'}
+                        displayLabel={isMeal ? '聚餐时间' : '安排时间'}
+                        value={d.at}
+                        onOpen={setDateField}
+                        select={changeWhen}
+                      />
+                      <PeopleField
+                        value={d.people}
+                        change={(count) => {
+                          if (linked) {
+                            setLinked(undefined);
+                            patch({ dishes: '', shopping: '' });
+                          }
+                          patch({ people: count });
+                          setRecipeConfirmed(false);
+                        }}
+                      />
+                    </div>
+                  </section>
+
+                  <p className="fa-privacy-note">点 AI 才会发送需求、时间与人数，请勿输入姓名、住址等隐私信息</p>
+                </div>
+              )}
             </>
           )}
           {stage === 'edit' && (
             <>
-              {isMeal &&
-                !manualMenu &&
-                (linked ? (
-                  <section className="fm-meal">
-                    <strong>已确认本餐 · {linked.people} 人</strong>
-                    <p>{linked.dishes.join('、')}</p>
-                    <button
-                      type="button"
-                      className="fa-plain"
-                      onClick={() => {
-                        setLinked(undefined);
-                        setRecipeConfirmed(false);
-                        patch({ dishes: '', shopping: '' });
-                      }}
-                    >
-                      重新核对
-                    </button>
-                  </section>
-                ) : (
-                  <MealPicker
-                    key={[d.at, d.people].join(':')}
-                    source={confirmedMeal}
-                    onMatched={setMatched}
-                    at={d.at}
-                    people={d.people}
-                    onApply={({ choice, shopping, snapshot }) => {
-                      setConfirmedMeal(snapshot);
-                      setLinked(choice);
-                      setRecipeConfirmed(true);
-                      setError('');
-                      patch({ dishes: choice.dishes.join('\n'), shopping: shopping.join('\n') });
-                    }}
-                    onManual={() => setManualMenu(true)}
-                  />
-                ))}
-              {isMeal && manualMenu && (
-                <details className="fa-maple-fold" ref={menuRef} open>
-                  <summary>
-                    <Utensils size={17} aria-hidden />
-                    <span>菜单与采购</span>
-                    <small>手填</small>
-                    <ChevronRight size={14} aria-hidden />
-                  </summary>
-                  <div className="fa-form">
-                    <label>
-                      菜单（每行一项）
-                      <textarea
-                        value={d.dishes}
-                        onChange={(e) => {
-                          patch({ dishes: e.target.value });
-                          setRecipeConfirmed(false);
-                        }}
-                        maxLength={1200}
-                      />
-                    </label>
-                    <label>
-                      采购清单（每行一项）
-                      <textarea
-                        value={d.shopping}
-                        onChange={(e) => {
-                          patch({ shopping: e.target.value });
-                          setRecipeConfirmed(false);
-                        }}
-                        maxLength={1500}
-                      />
-                    </label>
-                    <label className="fa-check">
-                      <input
-                        type="checkbox"
-                        checked={recipeConfirmed}
-                        onChange={(e) => setRecipeConfirmed(e.target.checked)}
-                      />{' '}
-                      已确认这份菜单及忌口
-                    </label>
-                    <Link className="fa-text-link" to="/s/recipes/">
-                      打开智能菜谱
-                    </Link>
-                  </div>
-                </details>
-              )}
-              {!isMeal && (
-                <details className="fa-maple-fold" ref={menuRef} open={Boolean(d.shopping)}>
-                  <summary>
-                    <ClipboardList size={17} aria-hidden />
-                    <span>准备清单</span>
-                    <small>{lines(d.shopping).length ? `${lines(d.shopping).length} 项` : '选填'}</small>
-                    <ChevronRight size={14} aria-hidden />
-                  </summary>
-                  <div className="fa-form">
-                    <label>
-                      需要提前准备的物品或事项（每行一项）
-                      <textarea
-                        value={d.shopping}
-                        onChange={(e) => patch({ shopping: e.target.value })}
-                        maxLength={1500}
-                        placeholder={scenarioDef.defaultChecklist.join('\n') || '例如：医保卡、身份证'}
-                      />
-                    </label>
-                  </div>
-                </details>
-              )}
-              <details className="fa-maple-fold" ref={tasksRef} open>
-                <summary>
-                  <ClipboardList size={17} aria-hidden />
-                  <span>分工</span>
-                  <small>{d.tasks.length ? `${d.tasks.length} 项任务` : '至少 1 项'}</small>
-                  <ChevronRight size={14} aria-hidden />
-                </summary>
-                <div className="fa-form">
-                  <p className="fa-hint">
-                    第一项任务负责人可勾选{isMeal ? '采购清单' : '准备清单'}。自己负责的任务无需邀请。
-                  </p>
-                  {!d.tasks.length && (
-                    <Button
-                      kind="ghost"
-                      onClick={() => {
-                        setError('');
-                        try {
-                          const list = isMeal
-                            ? deterministicTasks(data.me_id, chosen().at)
-                            : buildScenarioTasks(category, data.me_id, chosen().at);
-                          patch({
-                            tasks: list.map((t) => ({
-                              ...t,
-                              localId: requestId(),
-                            })),
-                          });
-                        } catch (e) {
-                          setError((e as Error).message);
-                        }
-                      }}
-                    >
-                      填入{scenarioDef.name}常用分工
-                    </Button>
-                  )}
-                  {d.tasks.map((t, i) => (
-                    <fieldset className="fa-task-editor" key={t.localId}>
-                      <legend>任务 {i + 1}</legend>
-                      <label>
-                        做什么
-                        <input
-                          value={t.title}
-                          onChange={(e) => updateTask(i, { title: e.target.value })}
-                          maxLength={80}
+              {/* 三段式液态玻璃分页滑块：基础 / 分工 / 联动 */}
+              <div className="fa-edit-seg">
+                <BillsSlidingSeg
+                  ariaLabel="编辑分页"
+                  value={editTab}
+                  onChange={switchEditTab}
+                  options={[
+                    { value: 'basic', label: '基础信息' },
+                    { value: 'tasks', label: `分工 ${d.tasks.length}` },
+                    { value: 'links', label: `联动 ${serviceIds.length}` },
+                  ]}
+                />
+              </div>
+
+              <div key={editTab} className={`fa-edit-pane${paneDir ? ` ${paneDir}` : ''}`}>
+                {editTab === 'basic' && (
+                  <>
+                    <section className="fa-card-group" aria-label="时间与人数">
+                      <div className="fa-form-pair">
+                        <DateFieldButton
+                          label={isMeal ? '聚餐时间（北京时间）' : '安排时间（北京时间）'}
+                          displayLabel={isMeal ? '聚餐时间' : '安排时间'}
+                          value={d.at}
+                          onOpen={setDateField}
+                          select={changeWhen}
                         />
-                      </label>
-                      <MemberField
-                        label="谁来做"
-                        value={t.assignee_id}
-                        change={(id) => updateTask(i, { assignee_id: id })}
-                        data={data}
-                      />
-                      <DateFieldButton
-                        label="什么时候前完成"
-                        value={inputTime(t.due)}
-                        max={d.at || undefined}
-                        onOpen={setDateField}
-                        select={(value) => updateTask(i, { due: wireTime(value) })}
-                      />
-                      <Button
-                        kind="ghost"
-                        onClick={() => patch({ tasks: d.tasks.filter((_, idx) => i !== idx) })}
-                        aria-label={`删除任务 ${i + 1}`}
+                        <PeopleField
+                          value={d.people}
+                          change={(count) => {
+                            if (linked) {
+                              setLinked(undefined);
+                              patch({ dishes: '', shopping: '' });
+                            }
+                            patch({ people: count });
+                            setRecipeConfirmed(false);
+                          }}
+                        />
+                      </div>
+                    </section>
+                    {intent && (
+                      <AppleDisclosure
+                        title="修改原句重新生成"
+                        badge="AI 草案"
+                        icon={<Sparkles size={16} strokeWidth={2} aria-hidden="true" />}
                       >
-                        <Trash2 size={17} aria-hidden /> 删除
-                      </Button>
-                    </fieldset>
-                  ))}
-                  {d.tasks.length < 12 && (
-                    <Button
-                      kind="ghost"
-                      onClick={() =>
-                        patch({
-                          tasks: [...d.tasks, { title: '', assignee_id: data.me_id, due: '', localId: requestId() }],
-                        })
-                      }
-                    >
-                      <Plus size={17} aria-hidden /> 添加任务
-                    </Button>
-                  )}
-                </div>
-              </details>
-              <LinkedServicesCard
-                editable
-                title="联动服务（发布后可一键直达）"
-                serviceIds={serviceIds}
-                onChange={setServiceIds}
-                ctx={{ title: d.title || scenarioDef.name, at: d.at, people: d.people, category }}
-              />
+                        <div className="fa-form">
+                          <textarea
+                            value={prompt}
+                            maxLength={240}
+                            rows={3}
+                            aria-label="原始一句话"
+                            onChange={(event) => setPrompt(event.target.value)}
+                          />
+                          <Button kind="ghost" loading={busy === 'ai'} onClick={() => void ai()}>
+                            <Sparkles size={16} aria-hidden /> AI 重新生成
+                          </Button>
+                        </div>
+                      </AppleDisclosure>
+                    )}
+
+                    {isMeal &&
+                      !manualMenu &&
+                      (linked ? (
+                        <section className="fm-meal">
+                          <strong>已确认本餐 · {linked.people} 人</strong>
+                          <p>{linked.dishes.join('、')}</p>
+                          <button
+                            type="button"
+                            className="fa-plain"
+                            onClick={() => {
+                              setLinked(undefined);
+                              setRecipeConfirmed(false);
+                              patch({ dishes: '', shopping: '' });
+                            }}
+                          >
+                            重新核对
+                          </button>
+                        </section>
+                      ) : (
+                        <MealPicker
+                          key={[d.at, d.people].join(':')}
+                          source={confirmedMeal}
+                          onMatched={setMatched}
+                          at={d.at}
+                          people={d.people}
+                          onApply={({ choice, shopping, snapshot }) => {
+                            setConfirmedMeal(snapshot);
+                            setLinked(choice);
+                            setRecipeConfirmed(true);
+                            setError('');
+                            patch({ dishes: choice.dishes.join('\n'), shopping: shopping.join('\n') });
+                          }}
+                          onManual={() => setManualMenu(true)}
+                        />
+                      ))}
+
+                    {isMeal && manualMenu && (
+                      <AppleDisclosure
+                        title="菜单与采购"
+                        badge="手填"
+                        icon={<Utensils size={16} strokeWidth={2} aria-hidden="true" />}
+                        open={menuOpen}
+                        onOpenChange={setMenuOpen}
+                      >
+                        <div className="fa-form">
+                          <label>
+                            菜单（每行一项）
+                            <textarea
+                              value={d.dishes}
+                              onChange={(e) => {
+                                patch({ dishes: e.target.value });
+                                setRecipeConfirmed(false);
+                              }}
+                              maxLength={1200}
+                            />
+                          </label>
+                          <label>
+                            采购清单（每行一项）
+                            <textarea
+                              value={d.shopping}
+                              onChange={(e) => {
+                                patch({ shopping: e.target.value });
+                                setRecipeConfirmed(false);
+                              }}
+                              maxLength={1500}
+                            />
+                          </label>
+                          <label className="fa-check">
+                            <input
+                              type="checkbox"
+                              checked={recipeConfirmed}
+                              onChange={(e) => setRecipeConfirmed(e.target.checked)}
+                            />{' '}
+                            已确认这份菜单及忌口
+                          </label>
+                          <Link className="fa-text-link" to="/s/recipes/">
+                            打开智能菜谱
+                          </Link>
+                        </div>
+                      </AppleDisclosure>
+                    )}
+
+                    {!isMeal && (
+                      <AppleDisclosure
+                        title="准备清单"
+                        badge={lines(d.shopping).length ? `${lines(d.shopping).length} 项` : '选填'}
+                        icon={<ClipboardList size={16} strokeWidth={2} aria-hidden="true" />}
+                        open={menuOpen}
+                        onOpenChange={setMenuOpen}
+                      >
+                        <div className="fa-form">
+                          <label>
+                            需要提前准备的物品或事项（每行一项）
+                            <textarea
+                              value={d.shopping}
+                              onChange={(e) => patch({ shopping: e.target.value })}
+                              maxLength={1500}
+                              placeholder={scenarioDef.defaultChecklist.join('\n') || '例如：医保卡、身份证'}
+                            />
+                          </label>
+                        </div>
+                      </AppleDisclosure>
+                    )}
+                  </>
+                )}
+
+                {editTab === 'tasks' && (
+                  <section className="fa-rem-card" ref={tasksRef} aria-label="分工">
+                    <div className="fa-rem-head">
+                      <div className="fa-rem-title">
+                        <ClipboardList size={17} strokeWidth={2.1} aria-hidden />
+                        <span>分工</span>
+                      </div>
+                      <small>{d.tasks.length ? `${d.tasks.length} 项任务` : '至少 1 项'}</small>
+                    </div>
+
+                    {d.tasks.length === 0 ? (
+                      <div className="fa-rem-empty">
+                        <p>暂未分配任务，可一键填入常用分工或手动添加。</p>
+                        <button
+                          type="button"
+                          className="fa-rem-add"
+                          onClick={() => {
+                            setError('');
+                            try {
+                              const list = isMeal
+                                ? deterministicTasks(data.me_id, chosen().at)
+                                : buildScenarioTasks(category, data.me_id, chosen().at);
+                              patch({
+                                tasks: list.map((t) => ({
+                                  ...t,
+                                  localId: requestId(),
+                                })),
+                              });
+                            } catch (e) {
+                              setError((e as Error).message);
+                            }
+                          }}
+                        >
+                          填入{scenarioDef.name}常用分工
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="fa-rem-list">
+                        {d.tasks.map((t, i) => {
+                          const dueStr = inputTime(t.due);
+                          const shortDue = dueStr ? `${dueStr.slice(5).replace('T', ' ')} 前` : '未设截止时间';
+                          return (
+                            <button
+                              key={t.localId}
+                              type="button"
+                              className="fa-rem-row"
+                              onClick={() => setEditingTaskId(t.localId)}
+                            >
+                              <span className="fa-rem-num">{i + 1}</span>
+                              <span className="fa-rem-main">
+                                <b>{t.title.trim() || '未命名任务'}</b>
+                                <small>
+                                  {memberName(data, t.assignee_id)} · {shortDue}
+                                </small>
+                              </span>
+                              <ChevronRight size={16} strokeWidth={2} className="fa-rem-chev" aria-hidden />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    <div className="fa-rem-foot">
+                      {d.tasks.length < 12 && (
+                        <button
+                          type="button"
+                          className="fa-rem-add"
+                          onClick={() => {
+                            const localId = requestId();
+                            patch({
+                              tasks: [...d.tasks, { title: '', assignee_id: data.me_id, due: '', localId }],
+                            });
+                            setEditingTaskId(localId);
+                          }}
+                        >
+                          <Plus size={15} strokeWidth={2.3} aria-hidden />
+                          添加分工
+                        </button>
+                      )}
+                      <span className="fa-rem-note">点击任意任务编辑 · 自己负责无需邀请</span>
+                    </div>
+                  </section>
+                )}
+
+                {editTab === 'links' && (
+                  <LinkedServicesCard
+                    editable
+                    title="联动服务（发布后可一键直达）"
+                    serviceIds={serviceIds}
+                    onChange={setServiceIds}
+                    ctx={{ title: d.title || scenarioDef.name, at: d.at, people: d.people, category }}
+                  />
+                )}
+              </div>
             </>
           )}
           {stage === 'review' && (
@@ -698,6 +915,128 @@ function Editor({
           )}
         </div>
       </div>
+      {(() => {
+        const idx = editingTaskId ? d.tasks.findIndex((x) => x.localId === editingTaskId) : -1;
+        const task = idx >= 0 ? d.tasks[idx] : null;
+        if (!task) return null;
+        const dueVal = inputTime(task.due);
+        const duePretty = dueVal
+          ? `${dueVal.slice(5, 7).replace(/^0/, '')}月${dueVal.slice(8, 10).replace(/^0/, '')}日 ${dueVal.slice(11, 16)}`
+          : '选择时间';
+        const QUICK_TASKS = isMeal
+          ? ['采购食材', '洗菜备菜', '做饭开饭', '餐后收拾']
+          : ['提前准备资料', '出发接送', '核对清单', '收尾整理'];
+        return (
+          <ActionSheet
+            title={`编辑任务 ${idx + 1}`}
+            maple
+            returnFocus={() => tasksRef.current}
+            onClose={() => setEditingTaskId(null)}
+          >
+            <div className="fa-task-sheet">
+              {/* ① 顶部大号图标标题卡 + 快捷词胶囊 */}
+              <div className="fa-ts-hero">
+                <span className="fa-ts-hero-ic" aria-hidden="true">
+                  <ClipboardList size={20} strokeWidth={2} />
+                </span>
+                <input
+                  className="fa-ts-hero-in"
+                  value={task.title}
+                  maxLength={80}
+                  aria-label="任务内容"
+                  placeholder="输入要做的事…"
+                  onChange={(e) => updateTask(idx, { title: e.target.value })}
+                />
+              </div>
+              <div className="fa-ts-quick">
+                {QUICK_TASKS.map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    className={`fa-ts-qchip${task.title === q ? ' is-on' : ''}`}
+                    onClick={() => updateTask(idx, { title: q })}
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>
+
+              {/* ② iOS 全宽单行「负责人」（与下方截止时间 1:1 对称，去孤立小方卡与重复字） */}
+              <div className="fa-ts-who-row">
+                <span className="fa-ts-time-ic" aria-hidden="true">
+                  <UserRound size={17} strokeWidth={2} />
+                </span>
+                <span className="fa-ts-time-lbl">负责人</span>
+                <div className="fa-ts-who-pills">
+                  {data.members.map((m) => {
+                    const name = memberName(data, m.id);
+                    const isMe = m.id === data.me_id;
+                    const on = m.id === task.assignee_id;
+                    const single = data.members.length === 1;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        aria-pressed={on}
+                        className={`fa-ts-who-pill${on ? ' is-on' : ''}`}
+                        onClick={() => updateTask(idx, { assignee_id: m.id })}
+                      >
+                        {isMe ? (
+                          <UserCheck size={14} strokeWidth={2.2} aria-hidden="true" />
+                        ) : (
+                          on && <Check size={13} strokeWidth={2.5} aria-hidden="true" />
+                        )}
+                        <span>{isMe && single ? '我自己' : name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* ③ iOS 单行分组截止时间条 */}
+              <button
+                type="button"
+                className="fa-ts-time-row"
+                onClick={(e) =>
+                  setDateField({
+                    label: '什么时候前完成',
+                    value: dueVal,
+                    max: d.at || undefined,
+                    trigger: e.currentTarget,
+                    select: (value) => updateTask(idx, { due: wireTime(value) }),
+                  })
+                }
+              >
+                <span className="fa-ts-time-ic" aria-hidden="true">
+                  <Calendar size={18} strokeWidth={2} />
+                </span>
+                <span className="fa-ts-time-lbl">截止时间</span>
+                <span className="fa-ts-time-pill">
+                  {duePretty}
+                  <ChevronRight size={14} strokeWidth={2.2} aria-hidden="true" />
+                </span>
+              </button>
+
+              <div className="fa-ts-actions">
+                <button
+                  type="button"
+                  className="fa-ts-del"
+                  onClick={() => {
+                    patch({ tasks: d.tasks.filter((_, i) => i !== idx) });
+                    setEditingTaskId(null);
+                  }}
+                >
+                  <Trash2 size={15} aria-hidden />
+                  删除任务
+                </button>
+                <button type="button" className="fa-ts-done" onClick={() => setEditingTaskId(null)}>
+                  完成
+                </button>
+              </div>
+            </div>
+          </ActionSheet>
+        );
+      })()}
       {dateField && (
         <ActionSheet title={dateField.label} maple returnFocus={() => dateField.trigger} onClose={closeDate}>
           <DateTimeEditor field={dateField} onBack={closeDate} />

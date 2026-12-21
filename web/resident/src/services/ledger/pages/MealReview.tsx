@@ -2,6 +2,7 @@ import { Plus, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, NavBar, useToast } from '../../../components';
+import { AppleDatePicker } from '../../../components/ApplePickers';
 import { today, yuan } from '../api';
 import { confirmAllocation, type MealContext, type MealDraft } from '../meal-api';
 import '../meal-review.css';
@@ -102,10 +103,10 @@ export default function MealReview({
               整单实付（元）
               <input inputMode="decimal" placeholder="0.00" value={total} onChange={(e) => setTotal(e.target.value)} />
             </label>
-            <label>
-              消费日期
-              <input type="date" max={today()} value={day} onChange={(e) => setDay(e.target.value)} />
-            </label>
+            <div className="lg-allocation-field">
+              <span>消费日期</span>
+              <AppleDatePicker max={today()} value={day} onChange={setDay} ariaLabel="消费日期" />
+            </div>
             <label>
               商家
               <input maxLength={40} placeholder="选填" value={merchant} onChange={(e) => setMerchant(e.target.value)} />

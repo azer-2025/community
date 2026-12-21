@@ -1,7 +1,19 @@
 import { CalendarPlus, Check, ExternalLink, FileText, NotebookPen, Phone, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import {
+  AppleDisclosure,
+  Button,
+  Emoji,
+  ErrorState,
+  Pill,
+  Sk,
+  Skeleton,
+  SkText,
+  useLoad,
+  useToast,
+} from '../../../components';
+import { AppleDatePicker } from '../../../components/ApplePickers';
 import { askButler, sendToFamilyPlan } from '../../../lib/link-bus';
 import { BillsGlassMenu, BillsHeader } from '../../bills/BillsUi';
 import {
@@ -216,10 +228,9 @@ function Body({
             补上「{p.match.missing.join('」「')}」再看看
           </Link>
         )}
-        <details className="po-orig">
-          <summary>原文写的申请条件</summary>
+        <AppleDisclosure title="原文写的申请条件" compact className="po-orig">
           <p>{p.eligibility}</p>
-        </details>
+        </AppleDisclosure>
         {r === '符合' && (
           <p className="po-warn">
             <Emoji e="⚠️" size={17} />
@@ -411,10 +422,17 @@ function ApplySheet({ p, onClose, onSaved }: { p: D; onClose: () => void; onSave
             </button>
           ))}
         </div>
-        <label className="po-input">
+        <div className="po-input">
           <span>提醒我</span>
-          <input type="date" disabled={busy} min={today} value={remind} onChange={(e) => setRemind(e.target.value)} />
-        </label>
+          <AppleDatePicker
+            disabled={busy}
+            min={today}
+            value={remind}
+            onChange={setRemind}
+            placeholder="选择提醒日期"
+            ariaLabel="提醒我"
+          />
+        </div>
         <label className="po-input">
           <span>备注</span>
           <input

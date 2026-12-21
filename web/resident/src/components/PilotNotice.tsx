@@ -1,9 +1,8 @@
-import { Clock, Phone } from 'lucide-react';
+import { Building2, Clock, Phone } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
 import { Button } from './Button';
-import { Emoji } from './Emoji';
 
 export interface PilotMeta {
   pilot_enabled?: boolean;
@@ -74,7 +73,9 @@ export function PilotNotice({
   return (
     <section className="r-card r-pilot" aria-label="试点开放说明">
       <div className="r-pilot-head">
-        <Emoji e="🏘️" size={26} tile={48} color="#a85a00" />
+        <span className="ap-sf-ic is-orange" aria-hidden="true">
+          <Building2 size={18} strokeWidth={2.1} />
+        </span>
         <div>
           <h2>本楼栋暂未开放试点</h2>
           <p>{info.message}</p>
