@@ -33,6 +33,7 @@ const TALENT_STATUS: Record<string, string> = {
   accepted: '已确认',
   done: '已完成',
   declined: '已拒绝',
+  expired: '已过期',
   cancelled: '已取消',
 };
 
@@ -41,7 +42,7 @@ const when = (at: string | null) => (at ? at.slice(5, 16).replace('T', ' ') : ''
 /** 我的社区（P0-5）：我报名的活动、我买到的闲置、我挂的、我的约 */
 export default function MyCommunity() {
   const nav = useNavigate();
-  const loadActivities = useCallback(() => listActivities(), []);
+  const loadActivities = useCallback(() => listActivities({ kind: 'activity', mine: true }), []);
   const loadItems = useCallback(() => myItems(), []);
   const loadOrders = useCallback(() => talentOrders(), []);
   const [busyOff, setBusyOff] = useState(0);
@@ -76,6 +77,7 @@ export default function MyCommunity() {
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 16, fontWeight: 600 }}>{a.title}</div>
                 <div className="v5-muted">
+                  {a.waitlisted ? '候补中 · ' : ''}
                   {when(a.starts_at)} {a.place}
                 </div>
               </div>

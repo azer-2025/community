@@ -38,6 +38,7 @@ export interface Item {
 }
 
 export interface Talent {
+  photos?: string[];
   id: number;
   skills: string[];
   skill_names: string[];
@@ -117,6 +118,7 @@ export interface Activity {
   joined: number;
   full: boolean;
   signed: boolean;
+  signup_open: boolean;
   waitlisted?: boolean;
   ticket?: string | null;
   checked_in?: boolean;
@@ -124,17 +126,27 @@ export interface Activity {
   kind_name?: string;
 }
 
-export const listActivities = async (): Promise<Activity[]> => {
-  const [acts, notices] = await Promise.all([
-    api<Activity[]>(`${C}/notices?kind=activity`),
-    api<Activity[]>(`${C}/notices?kind=notice`),
-  ]);
-  const all = [
-    ...acts.map((a) => ({ ...a, kind: 'activity' as const })),
-    ...notices.map((n) => ({ ...n, kind: 'notice' as const })),
-  ];
-  return all.sort((a, b) => String(a.starts_at || '').localeCompare(String(b.starts_at || '')));
-};
+export function listActivities({
+  kind = '',
+  cursor,
+  limit,
+  q,
+  mine,
+}: {
+  kind?: string;
+  cursor?: number;
+  limit?: number;
+  q?: string;
+  mine?: boolean;
+} = {}) {
+  const params = new URLSearchParams({ kind });
+  if (cursor) params.set('cursor', String(cursor));
+  if (limit) params.set('limit', String(limit));
+  if (q) params.set('q', q);
+  if (mine) params.set('mine', 'true');
+  return api<Activity[]>(`${C}/notices?${params}`);
+}
+export const getActivity = (id: number) => api<Activity>(`${C}/notices/${id}`);
 export const signupActivity = (id: number, waitlist = false) =>
   api<{ ok: boolean; waitlisted?: boolean; ahead?: number; already?: boolean }>(
     `${C}/notices/${id}/signup${waitlist ? '?waitlist=true' : ''}`,

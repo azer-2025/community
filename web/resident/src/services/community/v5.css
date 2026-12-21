@@ -15,11 +15,13 @@
   color: var(--label3);
 }
 .v5-card {
+  border: 1px solid #e3ecf7;
+  overflow-wrap: anywhere;
   background: #fff;
   border-radius: 16px;
   padding: 14px;
   margin-bottom: 10px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 3px 12px #254a7b0a;
 }
 .v5-row {
   display: flex;
@@ -50,7 +52,7 @@
   color: var(--orange);
 }
 .v5-btn {
-  height: 36px;
+  min-height: 40px;
   padding: 0 14px;
   border: 0;
   border-radius: 11px;
@@ -68,8 +70,8 @@
   color: var(--label3);
 }
 .v5-muted {
-  color: var(--label3);
-  font-size: 12px;
+  color: #526680;
+  font-size: 13px;
   line-height: 1.5;
 }
 .v5-date {
@@ -112,6 +114,10 @@
   font-size: 15px;
   font-family: inherit;
   color: var(--label);
+}
+.v5-input:focus {
+  border-color: #3876db;
+  outline: 3px solid #e5efff;
 }
 textarea.v5-input {
   padding: 10px 12px;

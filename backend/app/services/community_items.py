@@ -90,14 +90,20 @@ def list_items(
     if q:
         like = f"%{q.strip()[:40]}%"
         stmt = stmt.where(or_(CommunityItem.title.like(like), CommunityItem.description.like(like)))
-    if cursor:
-        stmt = stmt.where(CommunityItem.id < cursor)
-    if sort == "cheap":
-        stmt = stmt.order_by(CommunityItem.price_fen.asc(), CommunityItem.id.desc())
-    elif sort == "expensive":
-        stmt = stmt.order_by(CommunityItem.price_fen.desc(), CommunityItem.id.desc())
-    else:
+    # 仍传末条 ID，在服务端恢复排序键，同值按 ID 降序续取。
+    key = CommunityItem.price_fen if sort in ("cheap", "expensive") else None
+    if key is None:
+        if cursor:
+            stmt = stmt.where(CommunityItem.id < cursor)
         stmt = stmt.order_by(CommunityItem.id.desc())
+    else:
+        if cursor:
+            value = db.scalar(select(key).where(CommunityItem.id == cursor))
+            if value is None:
+                raise HTTPException(400, "分页位置失效，请刷新列表")
+            later = key > value if sort == "cheap" else key < value
+            stmt = stmt.where(later | ((key == value) & (CommunityItem.id < cursor)))
+        stmt = stmt.order_by(key.asc() if sort == "cheap" else key.desc(), CommunityItem.id.desc())
     return list(db.scalars(stmt.limit(limit)))
 
 

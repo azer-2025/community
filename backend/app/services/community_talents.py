@@ -104,7 +104,7 @@ def my_orders(db: Session, me: Resident) -> dict:
             "created_at": iso(o.created_at) if getattr(o, "created_at", None) else None,
             "buyer_name": buyer.name if buyer is not None else "邻居",
             "buyer_house": house.label if house is not None else "",
-            "price_fen": o.price_fen or (t.price_fen if t is not None else 0),
+            "price_fen": o.price_fen,
             "unit": t.price_unit if t is not None else "次",
             "service": o.service or ((t.intro if t is not None else "") or ""),
         }
@@ -130,16 +130,22 @@ def list_active(
     if q:
         like = f"%{q.strip()[:40]}%"
         stmt = stmt.where(CommunityTalent.intro.like(like))
-    if cursor:
-        stmt = stmt.where(CommunityTalent.id < cursor)
-    if sort == "cheap":
-        stmt = stmt.order_by(CommunityTalent.price_fen.asc(), CommunityTalent.id.desc())
-    elif sort == "expensive":
-        stmt = stmt.order_by(CommunityTalent.price_fen.desc(), CommunityTalent.id.desc())
-    elif sort == "rating":
-        stmt = stmt.order_by(CommunityTalent.rating_sum.desc(), CommunityTalent.id.desc())
-    else:
+    # 仍传末条 ID，在服务端恢复排序键，同值按 ID 降序续取。
+    key = CommunityTalent.price_fen if sort in ("cheap", "expensive") else None
+    if sort == "rating":
+        key = CommunityTalent.rating_sum
+    if key is None:
+        if cursor:
+            stmt = stmt.where(CommunityTalent.id < cursor)
         stmt = stmt.order_by(CommunityTalent.id.desc())
+    else:
+        if cursor:
+            value = db.scalar(select(key).where(CommunityTalent.id == cursor))
+            if value is None:
+                raise HTTPException(400, "分页位置失效，请刷新列表")
+            later = key > value if sort == "cheap" else key < value
+            stmt = stmt.where(later | ((key == value) & (CommunityTalent.id < cursor)))
+        stmt = stmt.order_by(key.asc() if sort == "cheap" else key.desc(), CommunityTalent.id.desc())
     return list(db.scalars(stmt.limit(limit)))
 
 
@@ -201,7 +207,11 @@ def book(db: Session, me: Resident, talent_id: int, slot_id: int, *, note: str =
         raise HTTPException(409, "不能约自己")
     hit = db.execute(
         update(CommunityTalentSlot)
-        .where(CommunityTalentSlot.id == slot_id, CommunityTalentSlot.state == "free")
+        .where(
+            CommunityTalentSlot.id == slot_id,
+            CommunityTalentSlot.talent_id == talent_id,
+            CommunityTalentSlot.state == "free",
+        )
         .values(state="held", held_at=utcnow())
     ).rowcount
     if hit == 0:
@@ -236,7 +246,7 @@ def book(db: Session, me: Resident, talent_id: int, slot_id: int, *, note: str =
 
 def cancel(db: Session, me: Resident, order_id: int) -> CommunityTalentOrder:
     """买家取消预约：档期放回可约，达人不用再处理。"""
-    order = db.get(CommunityTalentOrder, order_id)
+    order = db.get(CommunityTalentOrder, order_id, with_for_update=True)
     if order is None or order.resident_id != me.id:
         raise HTTPException(404, "这条预约不存在")
     if order.status not in ("requested", "accepted"):
@@ -278,12 +288,14 @@ def accept(db: Session, me: Resident, order_id: int) -> CommunityTalentOrder:
 
 
 def decline(db: Session, me: Resident, order_id: int) -> CommunityTalentOrder:
-    order = db.get(CommunityTalentOrder, order_id)
+    order = db.get(CommunityTalentOrder, order_id, with_for_update=True)
     if order is None:
         raise HTTPException(404, "预约不存在")
     talent = db.get(CommunityTalent, order.talent_id)
     if talent is None or talent.resident_id != me.id:
         raise HTTPException(403, "只有达人本人能拒绝")
+    if order.status != "requested":
+        raise HTTPException(409, "这条预约已处理")
     order.status = "declined"
     db.execute(
         update(CommunityTalentSlot).where(CommunityTalentSlot.id == order.slot_id).values(state="free", held_at=None)
@@ -320,24 +332,35 @@ def finish(db: Session, me: Resident, order_id: int) -> CommunityTalentOrder:
 
 
 def release_stale(db: Session, now: datetime | None = None) -> int:
-    """held 超过 SLOT_HOLD_MINUTES 没确认的：档期放回 free，预约置 cancelled。"""
+    """held 超过 SLOT_HOLD_MINUTES 没确认的：档期放回 free，预约置 expired 并通知双方。"""
     now = now or utcnow()
     deadline = now - timedelta(minutes=rules.SLOT_HOLD_MINUTES)
     stale = list(
         db.scalars(
-            select(CommunityTalentOrder).where(
-                CommunityTalentOrder.status == "requested", CommunityTalentOrder.created_at <= deadline
-            )
+            select(CommunityTalentOrder)
+            .with_for_update(skip_locked=True)
+            .where(CommunityTalentOrder.status == "requested", CommunityTalentOrder.created_at <= deadline)
         )
     )
     n = 0
     for order in stale:
-        order.status = "cancelled"
+        order.status = "expired"
         db.execute(
             update(CommunityTalentSlot)
             .where(CommunityTalentSlot.id == order.slot_id, CommunityTalentSlot.state == "held")
             .values(state="free", held_at=None)
         )
+        talent = db.get(CommunityTalent, order.talent_id)
+        _notify_buyer(db, order, "预约已过期", f"预约 #{order.id} 未及时确认，档期已释放，可重新预约。")
+        owner = db.get(Resident, talent.resident_id) if talent else None
+        if owner:
+            notify.send(
+                db,
+                biz="community",
+                title="预约已过期",
+                body=f"预约 #{order.id} 超时未接单，档期已恢复可约。",
+                resident=owner,
+            )
         n += 1
     if n:
         db.commit()

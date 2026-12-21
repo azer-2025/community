@@ -1,13 +1,16 @@
 // biome-ignore-all lint/a11y/noStaticElementInteractions: 整块卡片/筛选条承载点击，与 sq.html 原型的交互一致
 // biome-ignore-all lint/a11y/useKeyWithClickEvents: 同上；触屏场景无键盘导航
+import { CalendarDays, CircleUserRound, Megaphone, Package, Search, Wrench } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLoad } from '../../../components/useLoad';
+import { CardCover } from '../CardCover';
+import { useCommunityPages } from '../useCommunityPages';
 import {
   type Activity,
   applyTalent,
   bookTalent,
-  createItem,
+  getActivity,
   type Item,
   listActivities,
   listItems,
@@ -27,7 +30,14 @@ import '../sq-home.css';
 
 type Tab = 'idle' | 'event' | 'talent';
 
-const PAGE = 10;
+function moreButton(page: { more: boolean; pending: boolean; error: string; next: () => void }) {
+  if (!page.more && !page.error) return null;
+  return (
+    <button type="button" className="load-more" disabled={page.pending} onClick={page.next}>
+      {page.pending ? '加载中…' : page.error ? '重试' : '加载更多'}
+    </button>
+  );
+}
 
 const IDLE_FILTERS = [
   ['all', '全部'],
@@ -60,9 +70,11 @@ export default function CommunityHome() {
   const [eventFilter, setEventFilter] = useState('all');
   const [kw, setKw] = useState('');
   const [sort, setSort] = useState('latest');
-  const [searchItems, setSearchItems] = useState<Item[] | null>(null);
-  const [searchTalents, setSearchTalents] = useState<Talent[] | null>(null);
-  const [sortedItems, setSortedItems] = useState<Item[] | null>(null);
+  const [query, setQuery] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(kw.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [kw]);
   const [msg, setMsg] = useState('');
   const [toastOk, setToastOk] = useState(true);
   const [slide, setSlide] = useState(0);
@@ -74,10 +86,6 @@ export default function CommunityHome() {
   const [expect, setExpect] = useState('本周六上午');
   const [addr, setAddr] = useState('');
   const [pickSlot, setPickSlot] = useState(0);
-  const [publish, setPublish] = useState(false);
-  const [pTitle, setPTitle] = useState('');
-  const [pDesc, setPDesc] = useState('');
-  const [pPrice, setPPrice] = useState('');
   const [chooseKind, setChooseKind] = useState(false);
   const [become, setBecome] = useState(false);
   const [bSkill, setBSkill] = useState('tutor');
@@ -87,20 +95,71 @@ export default function CommunityHome() {
   const [bPrice, setBPrice] = useState('');
   const canApply = Boolean(bName.trim() && bIntro.trim() && Number(bPrice) > 0);
 
-  const [firstItems, , itemErr] = useLoad<Item[]>(useCallback(() => listItems({ limit: PAGE }), []));
-  const [extraItems, setExtraItems] = useState<Item[]>([]);
-  const [itemEnd, setItemEnd] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [eventShown, setEventShown] = useState(PAGE);
-  const [events, reloadEvents, eventErr] = useLoad<Activity[]>(useCallback(() => listActivities(), []));
-  const items = useMemo(() => [...(firstItems || []), ...extraItems], [firstItems, extraItems]);
+  const kind = idleFilter === 'goods' || idleFilter === 'house' ? idleFilter : undefined;
+  const eventKind = eventFilter === '社区' ? 'activity' : eventFilter === '物业' ? 'notice' : '';
+  const itemPage = useCommunityPages<Item>(
+    useCallback(
+      (cursor, limit) => listItems({ cursor, limit, sort, kind: query ? undefined : kind, q: query }),
+      [sort, kind, query],
+    ),
+  );
+  const eventPage = useCommunityPages<Activity>(
+    useCallback(
+      (cursor, limit) => listActivities({ cursor, limit, kind: query ? '' : eventKind, q: query }),
+      [eventKind, query],
+    ),
+  );
+  const talentPage = useCommunityPages<Talent>(
+    useCallback((cursor, limit) => listTalents({ cursor, limit, q: query }), [query]),
+  );
+  const { rows: items, error: itemErr } = itemPage;
+  const { rows: events, error: eventErr } = eventPage;
+  const { rows: talents, error: talentErr } = talentPage;
   const [mine] = useLoad<MyItems>(useCallback(() => myItems(), []));
-  const [firstTalents, , talentErr] = useLoad<Talent[]>(useCallback(() => listTalents({ limit: PAGE }), []));
-  const [extraTalents, setExtraTalents] = useState<Talent[]>([]);
-  const [talentEnd, setTalentEnd] = useState(false);
-  const talents = useMemo(() => [...(firstTalents || []), ...extraTalents], [firstTalents, extraTalents]);
-  const [me, reloadMe] = useLoad<Talent | null>(useCallback(() => myTalent(), []));
-  const [orders, reloadOrders] = useLoad(useCallback(() => talentOrders(), []));
+  const [me, reloadMe, profileError] = useLoad(myTalent, [tab]);
+  const [orders, reloadOrders, orderError] = useLoad(talentOrders, [tab, me?.status]);
+  const [submitting, setSubmitting] = useState(false);
+  const status = me?.status;
+  const workbench = status === 'active' || status === 'paused';
+  const incoming = orders?.as_talent.filter((o) => o.status === 'requested').length ?? 0;
+  const doing = orders?.as_talent.filter((o) => o.status === 'accepted').length ?? 0;
+
+  useEffect(() => {
+    if (tab !== 'talent') return;
+    function refresh() {
+      if (document.hidden) return;
+      reloadMe();
+      if (workbench) reloadOrders();
+    }
+    const timer = window.setInterval(refresh, status === 'pending' ? 10000 : 30000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [tab, status, workbench, reloadMe, reloadOrders]);
+
+  function talentEntry() {
+    if (profileError) return { title: '达人状态加载失败', hint: '点击重试', open: reloadMe };
+    if (me === undefined || submitting) return { title: '正在查询入驻状态…', hint: '', open: undefined };
+    if (workbench)
+      return {
+        title: '我的接单',
+        hint:
+          (status === 'paused' ? '暂停接单 · ' : '') +
+          (orderError
+            ? '点击查看接单记录'
+            : orders
+              ? `待接单 ${incoming} · 进行中 ${doing} · 管理档期`
+              : '正在加载接单信息…'),
+        open: () => nav('/s/community/talents/orders'),
+      };
+    if (status === 'pending') return { title: '入驻审核中', hint: '等待物业审核，点击刷新进度', open: reloadMe };
+    if (status === 'off')
+      return { title: '重新申请入驻', hint: '当前未上架，点击重新提交资料', open: () => setBecome(true) };
+    return { title: '我是达人 · 申请入驻', hint: '展示生活技能，接单赚取邻里外快', open: () => setBecome(true) };
+  }
+  const entry = talentEntry();
   const myBookings = useMemo(() => {
     const map = new Map<number, TalentOrder>();
     for (const o of orders?.as_buyer || []) {
@@ -110,11 +169,6 @@ export default function CommunityHome() {
   }, [orders]);
 
   const idleList = useMemo<Item[]>(() => {
-    if (sortedItems && idleFilter !== 'mine') {
-      if (idleFilter === 'house') return sortedItems.filter((i) => (i.kind || 'goods') === 'house');
-      if (idleFilter === 'goods') return sortedItems.filter((i) => (i.kind || 'goods') === 'goods');
-      return sortedItems;
-    }
     if (idleFilter === 'mine') {
       return (mine?.mine || []).map(
         (m) =>
@@ -131,70 +185,10 @@ export default function CommunityHome() {
           }) as unknown as Item,
       );
     }
-    const all = items || [];
-    if (idleFilter === 'house') return all.filter((i) => (i.kind || 'goods') === 'house');
-    if (idleFilter === 'goods') return all.filter((i) => (i.kind || 'goods') === 'goods');
-    return all;
-  }, [items, mine, idleFilter, sortedItems]);
-
-  const eventList = useMemo(() => {
-    const all = events || [];
-    if (eventFilter === '社区') return all.filter((e) => (e.kind || 'activity') === 'activity');
-    if (eventFilter === '物业') return all.filter((e) => (e.kind || 'activity') === 'notice');
-    return all;
-  }, [events, eventFilter]);
-
-  const searched = useMemo(() => {
-    const k = kw.trim();
-    if (!k) return null;
-    return {
-      items: searchItems ?? (items || []).filter((i) => `${i.title}${i.description}`.includes(k)),
-      events: (events || []).filter((e) => e.title.includes(k)),
-      talents: searchTalents ?? (talents || []).filter((t) => `${t.skill_names.join('')}${t.intro}`.includes(k)),
-    };
-  }, [kw, items, events, talents, searchItems, searchTalents]);
-
-  useEffect(() => {
-    const k = kw.trim();
-    if (!k) {
-      setSearchItems(null);
-      setSearchTalents(null);
-      return;
-    }
-    let alive = true;
-    const t = setTimeout(() => {
-      Promise.all([listItems({ q: k, limit: 20 }), listTalents({ q: k, limit: 20 })])
-        .then(([a, b]) => {
-          if (!alive) return;
-          setSearchItems(a);
-          setSearchTalents(b);
-        })
-        .catch(() => {
-          if (alive) {
-            setSearchItems([]);
-            setSearchTalents([]);
-          }
-        });
-    }, 250);
-    return () => {
-      alive = false;
-      clearTimeout(t);
-    };
-  }, [kw]);
-
-  useEffect(() => {
-    if (sort === 'latest') {
-      setSortedItems(null);
-      return;
-    }
-    let alive = true;
-    listItems({ sort, limit: 30 })
-      .then((rows) => alive && setSortedItems(rows))
-      .catch(() => alive && setSortedItems([]));
-    return () => {
-      alive = false;
-    };
-  }, [sort]);
+    return items ?? [];
+  }, [items, mine, idleFilter]);
+  const eventList = events ?? [];
+  const searched = query ? { items: items ?? [], events: eventList, talents: talents ?? [] } : null;
 
   async function want(id: number) {
     setBusy(id);
@@ -209,14 +203,17 @@ export default function CommunityHome() {
     }
   }
 
-  async function signup(id: number) {
+  async function signup(id: number, full: boolean) {
     setBusy(id);
     setMsg('');
     try {
-      await signupActivity(id);
-      setMsg('报名成功');
-      reloadEvents();
+      const result = await signupActivity(id, full);
+      setToastOk(true);
+      setMsg(result.waitlisted ? '已加入候补' : result.already ? '报名状态已更新' : '报名成功');
+      const updated = await getActivity(id);
+      eventPage.setRows((rows) => rows?.map((row) => (row.id === id ? updated : row)));
     } catch (e) {
+      setToastOk(false);
       setMsg(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(0);
@@ -234,27 +231,6 @@ export default function CommunityHome() {
     } catch {
       setSheetSlots([]);
     }
-  }
-
-  async function loadMoreItems() {
-    const last = items[items.length - 1];
-    if (!last || loadingMore) return;
-    setLoadingMore(true);
-    try {
-      const next = await listItems({ limit: PAGE, cursor: last.id });
-      setExtraItems((prev) => [...prev, ...next]);
-      if (next.length < PAGE) setItemEnd(true);
-    } finally {
-      setLoadingMore(false);
-    }
-  }
-
-  async function loadMoreTalents() {
-    const last = talents[talents.length - 1];
-    if (!last) return;
-    const next = await listTalents({ limit: PAGE, cursor: last.id });
-    setExtraTalents((prev) => [...prev, ...next]);
-    if (next.length < PAGE) setTalentEnd(true);
   }
 
   async function book(talentId: number, slotId: number) {
@@ -275,10 +251,12 @@ export default function CommunityHome() {
   }
 
   useEffect(() => {
-    if (tab !== 'event') return;
-    const timer = window.setInterval(() => setSlide((i) => (i + 1) % 3), 4000);
+    const count = Math.min(3, events?.length || 3);
+    setSlide(0);
+    if (tab !== 'event' || count < 2) return;
+    const timer = window.setInterval(() => setSlide((i) => (i + 1) % count), 4000);
     return () => window.clearInterval(timer);
-  }, [tab]);
+  }, [tab, events?.length]);
 
   const noticeCount = events?.length || 0;
 
@@ -288,18 +266,23 @@ export default function CommunityHome() {
         <div className="header-title-row">
           <div className="header-brand">
             <h2>社区</h2>
-            <span>附近的人和事</span>
+            <span>邻里生活</span>
           </div>
           <div className="header-actions">
-            <button type="button" className="circle-icon-btn" onClick={() => nav('/s/community/mine')}>
-              👤
+            <button
+              type="button"
+              aria-label="我的社区"
+              className="circle-icon-btn"
+              onClick={() => nav('/s/community/mine')}
+            >
+              <CircleUserRound size={22} />
             </button>
           </div>
         </div>
         <div className="search-bar">
-          <span>🔍</span>
+          <Search size={18} aria-hidden="true" />
           <input
-            placeholder="搜闲置、找活动、找达人..."
+            placeholder="搜索活动、闲置或达人"
             value={kw}
             onChange={(e) => setKw(e.target.value)}
             onKeyDown={(e) => {
@@ -307,7 +290,7 @@ export default function CommunityHome() {
             }}
           />
           <span className="ai-chip" onClick={() => setKw(kw.trim())}>
-            AI 搜
+            搜索
           </span>
         </div>
       </div>
@@ -315,14 +298,16 @@ export default function CommunityHome() {
       <div className="module-cards">
         {(
           [
-            ['event', '📢', '社区活动', '邻里聚会 · 物业通知'],
-            ['idle', '📦', '闲置出租', '好物转让 · 房屋直租'],
-            ['talent', '🛠️', '邻居达人', '技能互助 · 上门服务'],
+            ['event', CalendarDays, '社区活动', '活动与通知'],
+            ['idle', Package, '闲置出租', '好物与房源'],
+            ['talent', Wrench, '邻居达人', '技能与服务'],
           ] as const
-        ).map(([k, ico, title, sub]) => (
-          <div key={k} className={tab === k ? 'mod-card active' : 'mod-card'} onClick={() => setTab(k)}>
+        ).map(([k, Icon, title, sub]) => (
+          <div key={k} data-tab={k} className={tab === k ? 'mod-card active' : 'mod-card'} onClick={() => setTab(k)}>
             <div className="m-top">
-              <span className="m-ico">{ico}</span>
+              <span className="m-ico">
+                <Icon size={19} />
+              </span>
               <span className="m-title">{title}</span>
             </div>
             <span className="m-sub">{sub}</span>
@@ -332,14 +317,16 @@ export default function CommunityHome() {
 
       <div className="notice-strip" onClick={() => setTab('event')}>
         <div className="notice-left">
-          <span className="notice-tag">📢 通知</span>
+          <span className="notice-tag">
+            <Megaphone size={15} /> 动态
+          </span>
           <span className="notice-txt">
             {events?.[0] ? `${when(events[0].starts_at)} ${events[0].title}` : '暂时没有新通知'}
           </span>
         </div>
         <span className="notice-right">
           <i className="notice-dot" />
-          {noticeCount} 场活动 ›
+          {eventPage.more ? '已加载' : '共'} {noticeCount} 条 ›
         </span>
       </div>
 
@@ -350,18 +337,20 @@ export default function CommunityHome() {
           <div className="filters">
             <div className="chip on">搜索结果</div>
           </div>
-          {searched.items.length + searched.events.length + searched.talents.length === 0 && (
-            <div className="empty">没找到相关的内容</div>
-          )}
+          {!itemErr &&
+            !eventErr &&
+            !talentErr &&
+            items &&
+            events &&
+            talents &&
+            searched.items.length + searched.events.length + searched.talents.length === 0 && (
+              <div className="empty">没有匹配的内容，试试更短的关键词</div>
+            )}
           {searched.items.map((i) => (
             <div className="card" key={`si${i.id}`} onClick={() => nav(`/s/community/items/${i.id}`)}>
               <div className="thumb">
                 <span className="badge-corner">闲置</span>
-                {i.photos?.[0] ? (
-                  <img src={i.photos[0]} alt="" />
-                ) : (
-                  <span style={{ fontSize: 30, display: 'grid', placeItems: 'center', height: '100%' }}>📦</span>
-                )}
+                <CardCover type="item" text={i.kind === 'house' ? '房屋' : i.title} photos={i.photos} />
               </div>
               <div className="body">
                 <div className="title">{i.title}</div>
@@ -380,15 +369,13 @@ export default function CommunityHome() {
               </div>
             </div>
           ))}
+          {itemErr && <div className="empty">{itemErr}</div>}
+          {moreButton(itemPage)}
           {searched.events.map((e) => (
             <div className="card" key={`se${e.id}`} onClick={() => nav(`/s/community/events/${e.id}`)}>
               <div className="thumb">
-                <span className="badge-corner">活动</span>
-                {e.photos?.[0] ? (
-                  <img src={e.photos[0]} alt="" />
-                ) : (
-                  <span style={{ fontSize: 30, display: 'grid', placeItems: 'center', height: '100%' }}>🎪</span>
-                )}
+                <span className="badge-corner">{e.kind === 'notice' ? '通知' : '活动'}</span>
+                <CardCover type="event" text={e.title} photos={e.photos} />
               </div>
               <div className="body">
                 <div className="title">{e.title}</div>
@@ -398,11 +385,13 @@ export default function CommunityHome() {
               </div>
             </div>
           ))}
+          {eventErr && <div className="empty">{eventErr}</div>}
+          {moreButton(eventPage)}
           {searched.talents.map((t) => (
             <div className="card" key={`st${t.id}`}>
               <div className="thumb">
                 <span className="badge-corner">达人</span>
-                <span style={{ fontSize: 30, display: 'grid', placeItems: 'center', height: '100%' }}>🛠️</span>
+                <CardCover type="talent" text={[...t.skill_names, t.intro].join(' ')} photos={t.photos} />
               </div>
               <div className="body">
                 <div className="title">{t.skill_names.join(' / ')}</div>
@@ -410,6 +399,8 @@ export default function CommunityHome() {
               </div>
             </div>
           ))}
+          {talentErr && <div className="empty">{talentErr}</div>}
+          {moreButton(talentPage)}
         </div>
       ) : (
         <>
@@ -434,7 +425,7 @@ export default function CommunityHome() {
               <div className="reco" onClick={() => nav('/s/community/item-orders')} style={{ cursor: 'pointer' }}>
                 🧾 我的交易 · 我卖出的 / 我买到的 ›
               </div>
-              {itemErr && <div className="empty">没取到：{itemErr}</div>}
+              {itemErr && <div className="empty">加载失败：{itemErr}</div>}
               {!items && !itemErr && <div className="empty">正在加载…</div>}
               <div className="sort-row" style={{ display: 'flex', gap: 8, margin: '0 0 10px' }}>
                 {[
@@ -452,11 +443,7 @@ export default function CommunityHome() {
                 <div className="card card-goods" key={i.id} onClick={() => nav(`/s/community/items/${i.id}`)}>
                   <div className="thumb">
                     <span className="badge-corner">闲置</span>
-                    {i.photos?.[0] ? (
-                      <img src={i.photos[0]} alt="" />
-                    ) : (
-                      <span style={{ fontSize: 34, display: 'grid', placeItems: 'center', height: '100%' }}>📦</span>
-                    )}
+                    <CardCover type="item" text={i.kind === 'house' ? '房屋' : i.title} photos={i.photos} />
                   </div>
                   <div className="body">
                     <div className="title">{i.title}</div>
@@ -496,11 +483,7 @@ export default function CommunityHome() {
                   </div>
                 </div>
               ))}
-              {!itemEnd && idleList.length >= PAGE && (
-                <button type="button" className="load-more" disabled={loadingMore} onClick={() => void loadMoreItems()}>
-                  {loadingMore ? '加载中…' : '加载更多'}
-                </button>
-              )}
+              {idleFilter !== 'mine' && moreButton(itemPage)}
             </div>
           )}
 
@@ -509,19 +492,20 @@ export default function CommunityHome() {
               <div className="banner">
                 {(events && events.length > 0
                   ? events.slice(0, 3).map((e, i) => ({
-                      tag: i === 0 ? '物业通知' : i === 1 ? '社区公告' : '邻里活动',
+                      id: e.id,
+                      tag: e.kind === 'notice' ? '物业通知' : '社区活动',
                       title: e.title,
                       sub: `${when(e.starts_at)} · ${e.place || '小区内'}`,
                       emoji: ['📢', '🎪', '🤝'][i],
                     }))
                   : [
-                      { tag: '社区公告', title: '邻里跳蚤市场开市啦', sub: '把闲置变成邻居的宝藏', emoji: '🎪' },
-                      { tag: '物业通知', title: '本周六上午停水检修', sub: '9:00-15:00 · 2 单元', emoji: '📢' },
-                      { tag: '商户优惠', title: '鲜果优选 · 新店开业', sub: '全场水果 8 折 · 仅限本周', emoji: '🍊' },
+                      { tag: '社区活动', title: '发现身边的活动', sub: '在这里查看活动时间和地点', emoji: '🎪' },
+                      { tag: '物业通知', title: '关注小区新动态', sub: '选择物业分类查看通知', emoji: '📢' },
+                      { tag: '邻里互助', title: '找邻居帮个忙', sub: '在邻居达人中查找服务', emoji: '🤝' },
                     ]
                 ).map((s, i) => (
                   <div
-                    key={i}
+                    key={'id' in s ? s.id : s.tag}
                     className={`slide slide-${i + 1}${slide === i ? ' on' : ''}`}
                     onClick={() => setSlide(i)}
                   >
@@ -534,7 +518,7 @@ export default function CommunityHome() {
                   </div>
                 ))}
                 <div className="dots">
-                  {[0, 1, 2].map((i) => (
+                  {[0, 1, 2].slice(0, events?.length || 3).map((i) => (
                     <i
                       key={i}
                       className={slide === i ? 'on' : ''}
@@ -553,82 +537,88 @@ export default function CommunityHome() {
                   </div>
                 ))}
               </div>
-              {eventErr && <div className="empty">没取到：{eventErr}</div>}
+              {eventErr && <div className="empty">加载失败：{eventErr}</div>}
               {!events && !eventErr && <div className="empty">正在加载…</div>}
-              {eventList.length === 0 && events && <div className="empty">还没有活动，等社区发一场</div>}
-              {eventList.slice(0, eventShown).map((e) => (
+              {eventList.length === 0 && events && <div className="empty">当前分类暂无动态</div>}
+              {eventList.map((e) => (
                 <div className="card" key={e.id} onClick={() => nav(`/s/community/events/${e.id}`)}>
                   <div className="thumb">
-                    <span className="badge-corner">活动</span>
-                    {e.photos?.[0] ? (
-                      <img src={e.photos[0]} alt="" />
-                    ) : (
-                      <span style={{ fontSize: 34, display: 'grid', placeItems: 'center', height: '100%' }}>🎪</span>
-                    )}
+                    <span className="badge-corner">{e.kind === 'notice' ? '通知' : '活动'}</span>
+                    <CardCover type="event" text={e.title} photos={e.photos} />
                   </div>
                   <div className="body">
                     <div className="title">{e.title}</div>
                     <div className="desc">
                       📍 {e.place || '小区内'} · {when(e.starts_at)}
                     </div>
-                    <div className="tags">
-                      <span className="tag t-mint">已报 {e.joined}</span>
-                      <span className="tag">{e.capacity ? `限 ${e.capacity} 人` : '不限人数'}</span>
-                    </div>
+                    {e.kind === 'notice' ? (
+                      <div className="desc">{e.body}</div>
+                    ) : (
+                      <div className="tags">
+                        <span className="tag t-mint">已报 {e.joined}</span>
+                        <span className="tag">{e.capacity ? `限 ${e.capacity} 人` : '不限人数'}</span>
+                      </div>
+                    )}
                     <div className="bottom">
                       <div>
                         <div className="poster">
-                          <span className="avatar">物</span>社区活动 · 物业发布
+                          <span className="avatar">物</span>
+                          {e.kind === 'notice' ? '物业通知' : '社区活动'}
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        className={e.signed ? 'heart booked' : 'heart'}
-                        disabled={busy === e.id || (e.full && !e.signed)}
-                        onClick={(ev) => {
-                          ev.stopPropagation();
-                          if (e.signed) nav(`/s/community/events/${e.id}`);
-                          else void signup(e.id);
-                        }}
-                      >
-                        {e.signed ? '已报名' : e.full ? '名额已满' : '立即报名'}
-                      </button>
+                      {e.kind !== 'notice' && (
+                        <button
+                          type="button"
+                          className={e.signed ? 'heart pill booked' : 'heart pill'}
+                          disabled={busy === e.id || (e.signup_open === false && !e.signed)}
+                          onClick={(ev) => {
+                            ev.stopPropagation();
+                            if (e.signed) nav(`/s/community/events/${e.id}`);
+                            else void signup(e.id, e.full);
+                          }}
+                        >
+                          {e.waitlisted
+                            ? '候补中'
+                            : e.signed
+                              ? '已报名'
+                              : e.signup_open === false
+                                ? '报名已截止'
+                                : e.full
+                                  ? '排队候补'
+                                  : '立即报名'}
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
               ))}
-              {eventList.length > eventShown && (
-                <button type="button" className="load-more" onClick={() => setEventShown((n) => n + PAGE)}>
-                  加载更多
-                </button>
-              )}
+              {moreButton(eventPage)}
             </div>
           )}
 
           {tab === 'talent' && (
             <div className="page active">
-              {/* 达人入驻 / 我的接单（D-275/D-276，照 sq 的入口条） */}
-              <div
-                className={me ? 'become-entry active' : 'become-entry'}
-                onClick={() => (me ? nav('/s/community/talents/orders') : setBecome(true))}
+              <button
+                type="button"
+                className={workbench ? 'become-entry is-talent' : 'become-entry'}
+                disabled={!entry.open}
+                onClick={entry.open}
               >
-                <span className="b-ico">🙋</span>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="b-title">{`${me ? '我的接单' : '我是达人 · 申请入驻'}`}</div>
-                  <div className="b-sub">
-                    {me ? `状态：${me.status_name} · 看别人约你的需求` : '展示生活技能，接单赚取邻里外快'}
-                  </div>
-                </div>
-                <span className="b-arrow">›</span>
-              </div>
-              {talentErr && <div className="empty">没取到：{talentErr}</div>}
+                <span aria-hidden="true">{workbench ? '📋' : status === 'pending' ? '⏳' : '🙋'}</span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <strong style={{ display: 'block', fontSize: 15 }}>{entry.title}</strong>
+                  <span className="b-sub">{entry.hint}</span>
+                </span>
+                <span aria-hidden="true">›</span>
+              </button>
+              {talentErr && <div className="empty">加载失败：{talentErr}</div>}
               {!talents && !talentErr && <div className="empty">正在加载…</div>}
               {talents?.length === 0 && <div className="empty">还没有达人入驻</div>}
               {talents?.map((t) => (
                 <div className="card" key={t.id}>
                   <div className="thumb">
                     <span className="badge-corner">邻居</span>
-                    <span style={{ fontSize: 34, display: 'grid', placeItems: 'center', height: '100%' }}>🛠️</span>
+                    <CardCover type="talent" text={[...t.skill_names, t.intro].join(' ')} photos={t.photos} />
                   </div>
                   <div className="body">
                     <div className="title">{t.skill_names.join(' / ')}</div>
@@ -655,7 +645,7 @@ export default function CommunityHome() {
                       {myBookings.has(t.id) ? (
                         <button
                           type="button"
-                          className="heart booked"
+                          className="heart pill booked"
                           onClick={(e) => {
                             e.stopPropagation();
                             nav(`/s/community/talents/bookings/${myBookings.get(t.id)?.id}`);
@@ -666,7 +656,7 @@ export default function CommunityHome() {
                       ) : (
                         <button
                           type="button"
-                          className="heart"
+                          className="heart pill"
                           onClick={(e) => {
                             e.stopPropagation();
                             void openBooking(t);
@@ -679,11 +669,7 @@ export default function CommunityHome() {
                   </div>
                 </div>
               ))}
-              {!talentEnd && (talents?.length || 0) >= PAGE && (
-                <button type="button" className="load-more" onClick={() => void loadMoreTalents()}>
-                  加载更多
-                </button>
-              )}
+              {moreButton(talentPage)}
             </div>
           )}
         </>
@@ -799,12 +785,13 @@ export default function CommunityHome() {
             <button
               type="button"
               className="sheet-confirm"
-              disabled={!canApply}
+              disabled={!canApply || submitting}
               onClick={async () => {
                 if (!bName.trim()) return setMsg('先写个服务名称');
                 try {
+                  setSubmitting(true);
                   await applyTalent({
-                    skills: [bSkill as 'tutor'],
+                    skills: [bSkill],
                     intro: [bName.trim(), bIntro.trim()].filter(Boolean).join(' · '),
                     price_fen: Math.round(Number(bPrice || 0) * 100),
                     price_unit: '次',
@@ -812,14 +799,18 @@ export default function CommunityHome() {
                     accepts_home: true,
                   });
                   setBecome(false);
-                  setMsg('申请成功！物业审核通过后就能接单');
+                  setToastOk(true);
+                  setMsg('申请已提交，物业审核通过后即可接单');
                   reloadMe();
                 } catch (e) {
+                  setToastOk(false);
                   setMsg(e instanceof Error ? e.message : String(e));
+                } finally {
+                  setSubmitting(false);
                 }
               }}
             >
-              提交入驻申请
+              {submitting ? '正在提交…' : '提交入驻申请'}
             </button>
           </div>
         </div>
