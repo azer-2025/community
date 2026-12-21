@@ -156,15 +156,40 @@
 }
 :is(.fa-page, .fa-sheet) .r-btn.primary:not(:disabled),
 .fa-primary {
-  color: #fff;
-  background: var(--fa-blue);
+  color: #ffffff;
+  background: #111114;
+  border: 0;
+  border-radius: 999px;
+  min-height: 46px;
+  font-weight: 600;
+  transition:
+    transform 0.16s cubic-bezier(0.32, 0.72, 0, 1),
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+:is(.fa-page, .fa-sheet) .r-btn.primary:not(:disabled):active,
+.fa-primary:active {
+  transform: scale(0.96);
+  background: #27272a;
 }
 :is(.fa-page, .fa-sheet) .r-btn.ghost:not(:disabled) {
-  color: var(--fa-blue);
-  background: var(--fa-tint);
+  color: var(--btn-glass-fg);
+  background: var(--btn-glass-bg);
+  border: var(--btn-glass-bd);
+  box-shadow: var(--btn-glass-shadow);
+  border-radius: 999px;
+  min-height: 46px;
+  font-weight: 600;
+  transition:
+    transform 0.16s cubic-bezier(0.32, 0.72, 0, 1),
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+:is(.fa-page, .fa-sheet) .r-btn.ghost:not(:disabled):active {
+  transform: scale(0.96);
 }
 :is(.fa-page, .fa-sheet) .r-btn:disabled {
-  opacity: 0.55;
+  opacity: 0.45;
 }
 .fa-shortcuts .r-btn,
 .fa-shortcuts .fa-primary {
@@ -434,16 +459,32 @@ main > .fa-form + .fa-form {
 }
 .fa-diff {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  color: var(--fa-blue);
-  font-size: calc(var(--fs-small) * var(--s, 1));
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 15px;
+  border-radius: 18px;
+  background: #f5f5f7;
+  color: #111114;
+  font-size: calc(13.5px * var(--s, 1));
+  line-height: 1.45;
+}
+.fa-diff > svg {
+  display: none;
 }
 .fa-diff span {
-  background: var(--fa-fill);
-  padding: 4px 7px;
-  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  color: #6e6e73;
+  font-weight: 500;
+}
+.fa-diff span:last-child {
+  padding-top: 8px;
+  border-top: 0.5px solid rgba(17, 24, 39, 0.08);
+  color: #111114;
+  font-weight: 600;
 }
 .fa-utility {
   display: grid;
@@ -482,9 +523,9 @@ main > .fa-form + .fa-form {
   gap: 4px;
   margin-bottom: 8px;
 }
-:is(.fa-page, .fa-sheet) :is(a, button, input, textarea, select, summary):focus-visible {
-  outline: 2px solid var(--fa-blue);
-  outline-offset: 2px;
+:is(.fa-page, .fa-sheet) :is(a, button, summary):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.08);
 }
 .fa-page :is(.fa-next, .fa-row, .fa-plain):active {
   background: var(--fill);
@@ -495,21 +536,46 @@ main > .fa-form + .fa-form {
   bottom: auto;
 }
 .ap-sheet-portal:has(> .fa-sheet) > .ap-sheet-dim {
-  backdrop-filter: none;
-  background: rgb(19 26 33 / 34%);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  background: rgb(17 24 39 / 28%);
 }
 .ap-sheet.fa-sheet {
-  max-height: min(560px, 72%);
-  border-radius: 20px;
-  box-shadow: none;
+  max-height: min(600px, 78%);
+  border-radius: 28px;
+  box-shadow: 0 24px 60px rgba(17, 24, 39, 0.18);
 }
 .fa-sheet .ap-sheet-body {
   overflow-x: hidden;
   overscroll-behavior: contain;
-  padding: 10px clamp(14px, 4vw, 22px) 20px;
+  padding: 12px clamp(16px, 4vw, 22px) 20px;
+}
+.fa-sheet .ap-sheet-body > .fa-form,
+.fa-sheet .ap-sheet-body > .fa-dt-editor {
+  animation: fa-panel-in 0.28s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+@keyframes fa-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 .fa-sheet .ap-sheet-foot {
-  padding-inline: clamp(14px, 4vw, 22px);
+  padding: 12px clamp(16px, 4vw, 22px) calc(14px + var(--safe-b, 0px));
+  border-top: 0.5px solid rgba(17, 24, 39, 0.07);
+}
+.fa-sheet .ap-sheet-foot .fa-inline {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 10px;
+  width: 100%;
+}
+.fa-sheet .ap-sheet-foot .fa-inline .r-btn {
+  width: 100%;
 }
 @media (max-width: 359px) {
   .fa-wrap,

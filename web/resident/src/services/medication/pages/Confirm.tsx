@@ -2,6 +2,7 @@ import { Minus, Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Emoji, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { AppleDatePicker } from '../../../components/ApplePickers';
 import { BillsHeader } from '../../bills/BillsUi';
 import {
   addMed,
@@ -337,15 +338,15 @@ function ConfirmForm({ s }: { s?: Scan }) {
               </div>
               {d.course === 'box' && <p className="md-sub">按规格算一盒能吃几天，吃完就不再提醒。</p>}
               {d.course === 'date' && (
-                <label className="md-fr">
+                <div className="md-fr">
                   <span>吃到哪天</span>
-                  <input
-                    type="date"
+                  <AppleDatePicker
                     min={todayIso()}
                     value={d.endDate}
-                    onChange={(e) => set({ endDate: e.target.value })}
+                    onChange={(v) => set({ endDate: v })}
+                    ariaLabel="吃到哪天"
                   />
-                </label>
+                </div>
               )}
             </div>
           </>

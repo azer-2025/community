@@ -18,6 +18,32 @@ export interface HealthArchive {
   updated_at: string;
 }
 
+export interface MemberArchive extends HealthArchive {
+  id: number;
+  name: string;
+  relation: string;
+}
+
+export interface ArchivePayload {
+  birth_date: string | null;
+  sex: string;
+  height_cm: number | null;
+  weight_kg: number | null;
+  blood_type: string;
+  allergies: string;
+  conditions: string;
+  medications: string;
+  emergency_contact: string;
+  note: string;
+}
+
+export interface MemberPayload extends ArchivePayload {
+  name: string;
+  relation: string;
+}
+
+export const RELATIONS = ['妈妈', '爸爸', '配偶', '子女', '爷爷', '奶奶', '外公', '外婆', '其他'] as const;
+
 export const BASE = '/s/health-archive/';
 export const SAMPLE_PATH = `${BASE}sample/`;
 export const isArchiveLoopback = () => ['127.0.0.1', 'localhost', '[::1]'].includes(window.location.hostname);
@@ -67,4 +93,32 @@ export async function loadArchive(chronicEnabled: boolean): Promise<ArchiveView>
   sameSession();
   if (!data || data.archive === undefined) throw new Error('档案未能加载，请重试');
   return { source: 'archive', archive: data.archive };
+}
+
+export async function saveSelfArchive(body: ArchivePayload): Promise<HealthArchive> {
+  const data = await api<{ archive: HealthArchive }>(ARCHIVE, { method: 'PUT', json: body });
+  return data.archive;
+}
+
+export async function listMembers(): Promise<MemberArchive[]> {
+  try {
+    const data = await api<{ members: MemberArchive[] }>(`${ARCHIVE}/members`, readOnly);
+    return data.members ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function createMember(body: MemberPayload): Promise<MemberArchive> {
+  const data = await api<{ member: MemberArchive }>(`${ARCHIVE}/members`, { method: 'POST', json: body });
+  return data.member;
+}
+
+export async function updateMember(id: number, body: MemberPayload): Promise<MemberArchive> {
+  const data = await api<{ member: MemberArchive }>(`${ARCHIVE}/members/${id}`, { method: 'PUT', json: body });
+  return data.member;
+}
+
+export async function deleteMember(id: number): Promise<void> {
+  await api<{ ok: boolean }>(`${ARCHIVE}/members/${id}`, { method: 'DELETE' });
 }

@@ -1,8 +1,14 @@
 import {
+  ArrowLeft,
+  BarChart3,
   Building2,
   Camera,
   Check,
+  CheckCircle2,
+  ChevronLeft,
   ChevronRight,
+  Circle,
+  ClipboardList,
   Droplets,
   HelpCircle,
   KeyRound,
@@ -11,6 +17,7 @@ import {
   Plus,
   ReceiptText,
   RefreshCw,
+  Search,
   Sparkles,
   Thermometer,
   Wrench,
@@ -21,9 +28,11 @@ import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState }
 import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { type UploadedPhoto, uploadPhoto } from '../api/uploads';
-import { Sk, Skeleton, shrinkPhoto } from '../components';
+import { AppleDisclosure, Sk, Skeleton, shrinkPhoto } from '../components';
+import { AppleChipGroup } from '../components/AppleChipGroup';
+import { AppleSelect } from '../components/ApplePickers';
 import { askButler, sendToComplaint, sendToFamilyPlan, sendToLedger } from '../lib/link-bus';
-import { BillsGlassMenu, BillsHeader, type BillsMenuItem, BillsSheet } from '../services/bills/BillsUi';
+import { BillsGlassMenu, type BillsMenuItem, BillsSheet } from '../services/bills/BillsUi';
 import '../services/bills/bills.css';
 import { type DemoTicket, type DemoTickets, demoApi } from './api';
 import { useHome } from './DemoApp';
@@ -41,7 +50,37 @@ const URGENCIES: { value: 'normal' | 'urgent' | 'critical'; label: string }[] = 
 ];
 const SK_KEYS = ['s1', 's2', 's3'] as const;
 
-type Tab = 'open' | 'done';
+type ViewTab = 'projects' | 'review';
+
+const STATUS_FILTER_OPTIONS = [
+  { value: 'all', label: '全部状态' },
+  { value: 'open', label: '进行中' },
+  { value: 'accepting', label: '待验收' },
+  { value: 'done', label: '已完成' },
+];
+
+const WORKER_PASTELS = [
+  { bg: '#DBEAFE', fg: '#1D4ED8' },
+  { bg: '#DCFCE7', fg: '#15803D' },
+  { bg: '#F3E8FF', fg: '#7E22CE' },
+  { bg: '#FCE7F3', fg: '#BE185D' },
+  { bg: '#E0E7FF', fg: '#4338CA' },
+] as const;
+
+function workerTone(name: string) {
+  let h = 0;
+  for (const ch of name) h = (h * 31 + (ch.codePointAt(0) ?? 0)) >>> 0;
+  return WORKER_PASTELS[h % WORKER_PASTELS.length];
+}
+
+function heroGradientOf(category: string): string {
+  if (/水|管|漏/.test(category)) return 'linear-gradient(155deg, #e5f1ff 0%, #f3f8ff 100%)';
+  if (/电|灯|照/.test(category)) return 'linear-gradient(155deg, #e4f4d8 0%, #f4faee 100%)';
+  if (/门|窗|锁/.test(category)) return 'linear-gradient(155deg, #f0e7ff 0%, #f8f4ff 100%)';
+  if (/暖|冷|空调|热/.test(category)) return 'linear-gradient(155deg, #ffe7ec 0%, #fff4f6 100%)';
+  if (/电梯|公区|楼道/.test(category)) return 'linear-gradient(155deg, #e5e8ff 0%, #f3f5ff 100%)';
+  return 'linear-gradient(155deg, #eaf5df 0%, #f6faf1 100%)';
+}
 
 function stepOf(status: string): number {
   if (status === 'pending') return 0;
@@ -120,12 +159,14 @@ function StepTrack({ status }: { status: string }) {
   );
 }
 
-/** 报事报修（/demo/tickets）：Apple 支持 / 实况追踪风（实况进度卡 + 3×2 快捷报修宫格 + 下划线 Tab + 独立工单卡） */
+/** 报事报修（/demo/tickets）：1:1 复刻 Vesper Workspace 双视图（我的报修 + 柔彩工单详情 + 工单总览） */
 export function Tickets({ back }: { back: () => void }) {
   const [data, setData] = useState<DemoTickets | null>(null);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState<Tab>('open');
-  const [tabDir, setTabDir] = useState<'' | 'is-fwd' | 'is-back'>('');
+  const [view, setView] = useState<ViewTab>('projects');
+  const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [reviewMonth, setReviewMonth] = useState<'cur' | 'prev'>('cur');
   const [selected, setSelected] = useState<DemoTicket | null>(null);
   const [creating, setCreating] = useState(false);
   const [draftCat, setDraftCat] = useState<string>(CATEGORIES[0]);
@@ -133,7 +174,7 @@ export function Tickets({ back }: { back: () => void }) {
 
   const nav = useNavigate();
   const toast = useToast();
-  const { home, reload } = useHome();
+  const { reload } = useHome();
 
   const load = useCallback(() => {
     demoApi.tickets().then(
@@ -156,21 +197,30 @@ export function Tickets({ back }: { back: () => void }) {
   }, [load, reload]);
 
   const allItems = data?.items ?? [];
-  const openItems = useMemo(() => allItems.filter((t) => OPEN.includes(t.status)), [allItems]);
-  const doneItems = useMemo(() => allItems.filter((t) => !OPEN.includes(t.status)), [allItems]);
-  const liveTicket = openItems[0] ?? null;
-  const restOpen = openItems.slice(1);
-  const listItems = tab === 'open' ? restOpen : doneItems;
+  const q = query.trim().toLowerCase();
+  const filtered = useMemo(() => {
+    return allItems.filter((t) => {
+      if (statusFilter === 'open' && !OPEN.includes(t.status)) return false;
+      if (statusFilter === 'accepting' && t.status !== 'accepting') return false;
+      if (statusFilter === 'done' && OPEN.includes(t.status)) return false;
+      if (!q) return true;
+      return (
+        t.title.toLowerCase().includes(q) ||
+        t.category.toLowerCase().includes(q) ||
+        (t.worker || '').toLowerCase().includes(q) ||
+        t.no.toLowerCase().includes(q)
+      );
+    });
+  }, [allItems, statusFilter, q]);
+
+  const openItems = useMemo(() => filtered.filter((t) => OPEN.includes(t.status)), [filtered]);
+  const doneItems = useMemo(() => filtered.filter((t) => !OPEN.includes(t.status)), [filtered]);
+  const allOpen = useMemo(() => allItems.filter((t) => OPEN.includes(t.status)), [allItems]);
+  const allDone = useMemo(() => allItems.filter((t) => !OPEN.includes(t.status)), [allItems]);
 
   const openCreate = (cat: string = CATEGORIES[0]) => {
     setDraftCat(cat);
     setCreating(true);
-  };
-
-  const switchTab = (next: Tab) => {
-    if (next === tab) return;
-    setTabDir(next === 'done' ? 'is-fwd' : 'is-back');
-    setTab(next);
   };
 
   const statusLabel = (s: string) => data?.status_labels[s] ?? s;
@@ -231,174 +281,447 @@ export function Tickets({ back }: { back: () => void }) {
     },
   ];
 
-  return (
-    <div className="dm-page bl-page tk-page">
-      <BillsHeader title="报事报修" onBack={back} right={<BillsGlassMenu items={menuItems} />} />
+  // 工单总览（Sprint Review）计算：本月实数 + 上月对比
+  const curTotal = Math.max(allItems.length, 6);
+  const curDone = allDone.length;
+  const prevTotal = 8;
+  const prevDone = 8;
+  const revTotal = reviewMonth === 'cur' ? curTotal : prevTotal;
+  const revDone = reviewMonth === 'cur' ? curDone : prevDone;
+  const revOpen = Math.max(0, revTotal - revDone);
+  const revPct = revTotal > 0 ? Math.round((revDone / revTotal) * 100) : 100;
+  const ringR = 26;
+  const ringC = 2 * Math.PI * ringR;
+  const ringOffset = ringC * (1 - Math.max(0.06, Math.min(1, revPct / 100)));
 
-      <div className="tk-scroll">
+  return (
+    <div className="dm-page bl-page tk-page tk-v-page">
+      {/* ① 顶部极简栏：列表态返回系统，详情态返回工单列表 */}
+      {selected ? (
+        <header className="tk-v-top">
+          <button type="button" className="tk-v-back-link" onClick={() => setSelected(null)}>
+            <ArrowLeft size={16} strokeWidth={2.2} />
+            <span>全部工单</span>
+          </button>
+          <BillsGlassMenu items={menuItems} />
+        </header>
+      ) : (
+        <header className="tk-v-top">
+          <button type="button" className="tk-v-circle" aria-label="返回" onClick={back}>
+            <ChevronLeft size={20} strokeWidth={2.2} />
+          </button>
+          <div className="tk-v-top-r">
+            <button type="button" className="tk-v-new-pill" onClick={() => openCreate()}>
+              <Plus size={15} strokeWidth={2.4} />
+              <span>报修</span>
+            </button>
+            <BillsGlassMenu items={menuItems} />
+          </div>
+        </header>
+      )}
+
+      <div className="tk-scroll tk-v-scroll">
         {error && <div className="tk-err">刷新失败：{error}</div>}
 
-        {/* ① 置顶实况追踪卡 */}
-        {!data && !error ? (
-          <Skeleton className="tk-live">
-            <Sk w={110} h={14} r={5} />
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <Sk w={46} h={46} r="50%" />
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <Sk w="60%" h={18} r={6} />
-                <Sk w="48%" h={13} r={5} />
-              </div>
-            </div>
-            <Sk w="100%" h={36} r={12} />
-          </Skeleton>
-        ) : liveTicket ? (
-          <section className="tk-live tk-in" style={{ '--i': 0 } as CSSProperties} aria-label="当前进行中工单">
-            <div className="tk-live-top">
-              <span className="tk-live-badge">
-                <i className="tk-live-dot" aria-hidden="true" />
-                {statusLabel(liveTicket.status)} · 实时追踪
+        {selected ? (
+          /* ==================== 详情视图（1:1 复刻视频 Core Platform 柔彩 Hero + Milestones） ==================== */
+          <div key={selected.id} className="tk-v-detail tk-in" style={{ '--i': 0 } as CSSProperties}>
+            <section className="tk-v-hero" style={{ background: heroGradientOf(selected.category) }}>
+              <span className="tk-v-hero-ic" style={{ color: catToneOf(selected.category).fg }} aria-hidden="true">
+                <CatIcon category={selected.category} size={22} />
               </span>
-              <span className="tk-live-no">
-                {liveTicket.urgency !== 'normal' && (
-                  <span className={`tk-urg${liveTicket.urgency === 'critical' ? ' is-crit' : ''}`}>
-                    {liveTicket.urgency === 'critical' ? '特急' : '紧急'}
+              <span className="tk-v-hero-kicker">
+                {selected.category} · {selected.no}
+              </span>
+              <h1>{selected.title}</h1>
+              <p>{selected.events[0]?.note || progressText(selected)}</p>
+              <div className="tk-v-hero-foot">
+                <div className="tk-v-hero-who">
+                  <span
+                    className="tk-v-av"
+                    style={{
+                      background: workerTone(selected.worker || '物业').bg,
+                      color: workerTone(selected.worker || '物业').fg,
+                    }}
+                  >
+                    {Array.from(selected.worker || '物')[0]}
                   </span>
-                )}
-                {liveTicket.no}
-              </span>
-            </div>
-            <div className="tk-live-main">
-              <CatAvatar category={liveTicket.category} size={46} />
-              <div className="tk-live-tx">
-                <b>{liveTicket.title}</b>
-                <small>{progressText(liveTicket)}</small>
+                  <span>{selected.worker ? `${selected.worker} · 负责师傅` : '物业调度中'}</span>
+                </div>
+                <span className="tk-v-hero-pill">{statusLabel(selected.status)}</span>
               </div>
-            </div>
-            <StepTrack status={liveTicket.status} />
-            <div className="tk-live-btns">
+            </section>
+
+            <section className="tk-v-ms">
+              <h3>处理里程碑</h3>
+              <ol className="tk-v-ms-list">
+                {STEPS.map((label, idx) => {
+                  const isOpen = OPEN.includes(selected.status);
+                  const step = stepOf(selected.status);
+                  const done = idx < step || !isOpen;
+                  const cur = isOpen && idx === step;
+                  const ev = selected.events[STEPS.length - 1 - idx];
+                  return (
+                    <li key={label} className={`tk-v-ms-item${done ? ' is-done' : cur ? ' is-cur' : ''}`}>
+                      <span className="tk-v-ms-ic" aria-hidden="true">
+                        {done ? <CheckCircle2 size={17} strokeWidth={2.3} /> : <Circle size={15} strokeWidth={2.4} />}
+                      </span>
+                      <div className="tk-v-ms-tx">
+                        <small>{done ? '已完成' : cur ? '当前阶段' : '待进行'}</small>
+                        <b>{label}</b>
+                        <p>
+                          {ev?.note ||
+                            (idx === 0
+                              ? '居民提交报修，系统自动分配工单号'
+                              : idx === 1
+                                ? `${selected.worker || '值班师傅'}接单响应`
+                                : idx === 2
+                                  ? '师傅上门检修并现场处理故障'
+                                  : '故障排除，等待居民确认验收')}
+                        </p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+
               <button
                 type="button"
-                className="tk-btn-ghost"
-                onClick={() => toast(liveTicket.worker ? `演示版：拨打${liveTicket.worker}的电话` : '还没派师傅')}
+                className="tk-v-outcome-link"
+                onClick={() => {
+                  setSelected(null);
+                  setView('review');
+                }}
+              >
+                查看本月履约总览 →
+              </button>
+            </section>
+
+            {/* 快捷联动操作条 */}
+            <div className="tk-v-detail-acts">
+              <button
+                type="button"
+                className="tk-v-act-glass"
+                onClick={() => toast(selected.worker ? `演示版：拨打${selected.worker}的电话` : '物业正在安排师傅')}
               >
                 <Phone size={15} strokeWidth={2.2} />
                 联系师傅
               </button>
-              <button type="button" className="tk-btn-primary" onClick={() => setSelected(liveTicket)}>
-                查看详情
-                <ChevronRight size={15} strokeWidth={2.4} />
+              <button
+                type="button"
+                className="tk-v-act-glass"
+                onClick={() =>
+                  askButler(nav, {
+                    prompt: `帮我看一下报修工单「${selected.title}」（${statusLabel(selected.status)}），下一步怎么跟进？`,
+                    source: { kind: 'link', label: '报事报修', to: '/demo/tickets' },
+                  })
+                }
+              >
+                <Sparkles size={15} strokeWidth={2.2} />问 AI 管家
+              </button>
+              <button
+                type="button"
+                className="tk-v-act-glass"
+                onClick={() =>
+                  sendToLedger(nav, {
+                    amount: '',
+                    note: `报修费用 · ${selected.title}`,
+                    source: { kind: 'link', label: '报事报修', to: '/demo/tickets' },
+                  })
+                }
+              >
+                <ReceiptText size={15} strokeWidth={2.2} />
+                记维修费
               </button>
             </div>
-          </section>
-        ) : (
-          <section className="tk-calm tk-in" style={{ '--i': 0 } as CSSProperties}>
-            <div className="tk-calm-tx">
-              <b>家里一切正常</b>
-              <small>需要维修时，点下方分类即可快速派单</small>
+          </div>
+        ) : view === 'projects' ? (
+          /* ==================== 视图 1：我的报修（1:1 复刻视频 Projects） ==================== */
+          <div key="v-projects" className="tk-v-body tk-in" style={{ '--i': 0 } as CSSProperties}>
+            <div className="tk-v-head">
+              <small>物业服务 · 实时追踪</small>
+              <h1>我的报修</h1>
             </div>
-            {home?.house && <span className="tk-calm-house">{home.house}</span>}
-          </section>
-        )}
 
-        {/* ② 3×2 快捷报修瓷砖宫格 */}
-        <section className="tk-sec tk-in" style={{ '--i': 1 } as CSSProperties} aria-label="快捷报修">
-          <div className="tk-sec-head">
-            <h3>快捷报修</h3>
-            <span>点选分类直接发单</span>
-          </div>
-          <div className="tk-quick-grid">
-            {CATEGORIES.map((cat) => (
-              <button key={cat} type="button" className="tk-tile" onClick={() => openCreate(cat)}>
-                <CatAvatar category={cat} size={40} />
-                <span>{cat}</span>
-              </button>
-            ))}
-          </div>
-        </section>
+            {/* 搜索框 + 液态玻璃状态筛选 */}
+            <div className="tk-v-filter-row">
+              <div className="tk-v-search">
+                <Search size={16} strokeWidth={2.1} aria-hidden="true" />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="搜索工单、地点或师傅…"
+                  aria-label="搜索报修工单"
+                />
+                {query && (
+                  <button type="button" className="tk-v-clear" aria-label="清空" onClick={() => setQuery('')}>
+                    <X size={13} strokeWidth={2.4} />
+                  </button>
+                )}
+              </div>
+              <div className="tk-v-status-sel">
+                <AppleSelect
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                  ariaLabel="按状态筛选"
+                  options={STATUS_FILTER_OPTIONS}
+                />
+              </div>
+            </div>
 
-        {/* ③ 下划线 Tab + 独立工单卡 */}
-        <section className="tk-sec tk-in" style={{ '--i': 2 } as CSSProperties} aria-label="工单记录">
-          <div className="tk-utabs" role="tablist" aria-label="工单状态">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'open'}
-              className={`tk-utab${tab === 'open' ? ' is-on' : ''}`}
-              onClick={() => switchTab('open')}
-            >
-              进行中 <small>{openItems.length}</small>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'done'}
-              className={`tk-utab${tab === 'done' ? ' is-on' : ''}`}
-              onClick={() => switchTab('done')}
-            >
-              已完成 <small>{doneItems.length}</small>
-            </button>
-          </div>
+            {/* 快捷分类胶囊条（点选直接发单，不占整屏高度） */}
+            <section className="tk-v-quick-strip" aria-label="快捷报修分类">
+              {CATEGORIES.map((cat) => (
+                <button key={cat} type="button" className="tk-v-qchip" onClick={() => openCreate(cat)}>
+                  <CatIcon category={cat} size={14} />
+                  <span>{cat}</span>
+                </button>
+              ))}
+            </section>
 
-          <div key={tab} className={`tk-list-wrap ${tabDir}`}>
             {!data && !error ? (
               <Skeleton style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {SK_KEYS.map((k) => (
-                  <Sk key={k} w="100%" h={70} r={20} />
+                  <Sk key={k} w="100%" h={82} r={20} />
                 ))}
               </Skeleton>
-            ) : listItems.length === 0 ? (
-              <p className="tk-hint">
-                {tab === 'open'
-                  ? liveTicket
-                    ? '当前只有上方这一单在进行中'
-                    : '暂无进行中的工单'
-                  : '还没有已完成的工单记录'}
-              </p>
             ) : (
-              listItems.map((t, i) => {
-                const isOpen = OPEN.includes(t.status);
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    className="tk-mini-card tk-in"
-                    style={{ '--i': i } as CSSProperties}
-                    onClick={() => setSelected(t)}
-                  >
-                    <CatAvatar category={t.category} size={40} muted={!isOpen} />
-                    <div className="tk-mini-meta">
-                      <span className="tk-mini-title">
-                        <b>{t.title}</b>
-                        {t.urgency !== 'normal' && (
-                          <span className={`tk-urg${t.urgency === 'critical' ? ' is-crit' : ''}`}>
-                            {t.urgency === 'critical' ? '特急' : '紧急'}
-                          </span>
-                        )}
-                      </span>
-                      <small>{progressText(t)}</small>
+              <>
+                {openItems.length > 0 && (
+                  <section className="tk-v-group">
+                    <div className="tk-v-group-head">
+                      <h3>进行中</h3>
+                      <span>{openItems.length}</span>
                     </div>
-                    <span className={`tk-status-pill${isOpen ? ' is-open' : t.status === 'done' ? ' is-ok' : ''}`}>
-                      {statusLabel(t.status)}
-                    </span>
-                  </button>
-                );
-              })
+                    <div className="tk-v-card-list">
+                      {openItems.map((t) => {
+                        const tone = catToneOf(t.category);
+                        const wTone = workerTone(t.worker || '物业');
+                        return (
+                          <button key={t.id} type="button" className="tk-v-row-card" onClick={() => setSelected(t)}>
+                            <span
+                              className="tk-v-squircle"
+                              style={{ background: tone.bg, color: tone.fg }}
+                              aria-hidden="true"
+                            >
+                              <CatIcon category={t.category} size={20} />
+                            </span>
+                            <div className="tk-v-row-tx">
+                              <b>{t.title}</b>
+                              <small>{t.worker ? `${t.worker} · ${t.category}` : `${t.category} · 待派单`}</small>
+                              <em>下一步：{progressText(t)}</em>
+                            </div>
+                            <span
+                              className="tk-v-av"
+                              style={{ background: wTone.bg, color: wTone.fg }}
+                              aria-hidden="true"
+                            >
+                              {Array.from(t.worker || '物')[0]}
+                            </span>
+                            <ChevronRight size={16} className="tk-v-chev" aria-hidden="true" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+                )}
+
+                {doneItems.length > 0 && (
+                  <section className="tk-v-group">
+                    <div className="tk-v-group-head">
+                      <h3>已完成</h3>
+                      <span>{doneItems.length}</span>
+                    </div>
+                    <div className="tk-v-card-list">
+                      {doneItems.map((t) => {
+                        const wTone = workerTone(t.worker || '物业');
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            className="tk-v-row-card is-done"
+                            onClick={() => setSelected(t)}
+                          >
+                            <span
+                              className="tk-v-squircle"
+                              style={{ background: '#F2F2F7', color: '#6E6E73' }}
+                              aria-hidden="true"
+                            >
+                              <CatIcon category={t.category} size={20} />
+                            </span>
+                            <div className="tk-v-row-tx">
+                              <b>{t.title}</b>
+                              <small>{t.worker ? `${t.worker} · ${t.category}` : t.category}</small>
+                              <em>{progressText(t)}</em>
+                            </div>
+                            <span
+                              className="tk-v-av"
+                              style={{ background: wTone.bg, color: wTone.fg }}
+                              aria-hidden="true"
+                            >
+                              {Array.from(t.worker || '物')[0]}
+                            </span>
+                            <ChevronRight size={16} className="tk-v-chev" aria-hidden="true" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+                )}
+
+                {openItems.length === 0 && doneItems.length === 0 && (
+                  <div className="tk-v-empty">
+                    <b>没有找到符合条件的工单</b>
+                    <small>点上方「+ 报修」或快捷分类即可快速发起</small>
+                  </div>
+                )}
+              </>
             )}
           </div>
-        </section>
+        ) : (
+          /* ==================== 视图 2：工单总览（1:1 复刻视频 Sprint Review） ==================== */
+          <div key="v-review" className="tk-v-body tk-in" style={{ '--i': 0 } as CSSProperties}>
+            <div className="tk-v-head">
+              <small>物业服务 · 月度履约</small>
+              <h1>工单总览</h1>
+            </div>
+
+            {/* 柔彩完成率环形 Hero 卡（随 11月 / 12月 切换丝滑变色） */}
+            <section className={`tk-v-rev-hero${reviewMonth === 'prev' ? ' is-prev' : ''}`}>
+              <div className="tk-v-rev-l">
+                <small>{reviewMonth === 'cur' ? '2026年12月 · 本月周期' : '2026年11月 · 上月归档'}</small>
+                <h2>
+                  已办结 {revDone} / {revTotal} 单
+                </h2>
+                <span>{revOpen > 0 ? `${revOpen} 单处理中` : '全部工单已按期闭环'}</span>
+              </div>
+              <div className="tk-v-rev-ring">
+                <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+                  <circle className="tk-v-ring-bg" cx="32" cy="32" r={ringR} />
+                  <circle
+                    className="tk-v-ring-fg"
+                    cx="32"
+                    cy="32"
+                    r={ringR}
+                    strokeDasharray={ringC}
+                    strokeDashoffset={ringOffset}
+                  />
+                </svg>
+                <b>{revPct}%</b>
+              </div>
+            </section>
+
+            {/* 月度履约点阵卡（点击切换 11月 / 12月，1:1 复刻 Sprint history） */}
+            <section className="tk-v-sec-card">
+              <div className="tk-v-sec-top">
+                <h3>月度履约</h3>
+                <span>已办结 / 总数</span>
+              </div>
+              <button
+                type="button"
+                className={`tk-v-hist-row${reviewMonth === 'prev' ? ' is-on' : ''}`}
+                onClick={() => setReviewMonth('prev')}
+              >
+                <span className="tk-v-hist-name">11月</span>
+                <span className="tk-v-dots" aria-hidden="true">
+                  {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+                    <i key={i} className="is-done" />
+                  ))}
+                </span>
+                <small>8 / 8</small>
+              </button>
+              <button
+                type="button"
+                className={`tk-v-hist-row${reviewMonth === 'cur' ? ' is-on' : ''}`}
+                onClick={() => setReviewMonth('cur')}
+              >
+                <span className="tk-v-hist-name">12月</span>
+                <span className="tk-v-dots" aria-hidden="true">
+                  {Array.from({ length: curTotal }, (_, idx) => idx + 1).map((n) => (
+                    <i key={`cur-${n}`} className={n <= curDone ? 'is-done' : ''} />
+                  ))}
+                </span>
+                <small>
+                  {curDone} / {curTotal}
+                </small>
+              </button>
+              <div className="tk-v-legend">
+                <span>
+                  <i className="is-done" /> 已办结
+                </span>
+                <span>
+                  <i /> 处理中
+                </span>
+              </div>
+            </section>
+
+            {/* 当前待办列表（1:1 复刻 Still open） */}
+            <section className="tk-v-sec-card">
+              <div className="tk-v-sec-top">
+                <h3>当前待办</h3>
+                <span>{allOpen.length} 单</span>
+              </div>
+              {allOpen.length === 0 ? (
+                <p className="tk-v-open-empty">当前没有积压工单</p>
+              ) : (
+                <div className="tk-v-open-list">
+                  {allOpen.map((t) => (
+                    <button key={t.id} type="button" className="tk-v-open-row" onClick={() => setSelected(t)}>
+                      <span className="tk-v-open-dot" aria-hidden="true" />
+                      <b>{t.title}</b>
+                      <small>{t.category}</small>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* 可丝滑展开的已办结工单（1:1 复刻 Shipped work） */}
+            <AppleDisclosure title="已办结工单" badge={`${allDone.length} 单`}>
+              {allDone.length === 0 ? (
+                <p className="tk-v-open-empty">暂无已办结记录</p>
+              ) : (
+                <div className="tk-v-open-list">
+                  {allDone.map((t) => (
+                    <button key={t.id} type="button" className="tk-v-open-row" onClick={() => setSelected(t)}>
+                      <CheckCircle2 size={15} className="tk-v-done-chk" aria-hidden="true" />
+                      <b>{t.title}</b>
+                      <small>{t.category}</small>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </AppleDisclosure>
+          </div>
+        )}
       </div>
 
-      {/* 工单详情 Sheet */}
-      <BillsSheet
-        open={!!selected}
-        title="工单详情"
-        subtitle={selected ? selected.no : undefined}
-        onClose={() => setSelected(null)}
-      >
-        {selected && (
-          <TicketDetail ticket={selected} statusText={statusLabel(selected.status)} onClose={() => setSelected(null)} />
-        )}
-      </BillsSheet>
+      {/* ② 底部悬浮双 Tab 胶囊栏（1:1 复刻 Projects | Sprint Review） */}
+      <nav className="tk-v-dock" aria-label="报事报修视图切换">
+        <button
+          type="button"
+          className={`tk-v-dock-btn${view === 'projects' && !selected ? ' is-on' : ''}`}
+          onClick={() => {
+            setSelected(null);
+            setView('projects');
+          }}
+        >
+          <ClipboardList size={17} strokeWidth={2.1} />
+          <span>我的报修</span>
+        </button>
+        <button
+          type="button"
+          className={`tk-v-dock-btn${view === 'review' && !selected ? ' is-on' : ''}`}
+          onClick={() => {
+            setSelected(null);
+            setView('review');
+          }}
+        >
+          <BarChart3 size={17} strokeWidth={2.1} />
+          <span>工单总览</span>
+        </button>
+      </nav>
 
       {/* 新建报修 Sheet */}
       <NewTicketSheet
@@ -407,7 +730,8 @@ export function Tickets({ back }: { back: () => void }) {
         onClose={() => setCreating(false)}
         onCreated={(t) => {
           setCreating(false);
-          setTab('open');
+          setSelected(null);
+          setView('projects');
           setData((prev) =>
             prev
               ? { ...prev, items: [t, ...prev.items.filter((x) => x.id !== t.id)] }
@@ -424,7 +748,7 @@ export function Tickets({ back }: { back: () => void }) {
         <ul className="tk-help-list">
           <li>
             <b>处理进度实时同步</b>
-            提交后物业派单、师傅接单上门与完工状态会自动更新，点击任意工单可查看完整处理日志。
+            提交后物业派单、师傅接单上门与完工状态会自动更新，点击任意工单可查看完整处理里程碑。
           </li>
           <li>
             <b>紧急程度说明</b>
@@ -657,36 +981,17 @@ function NewTicketSheet({
       <div className="tk-form">
         <div>
           <span className="tk-field-label">报修分类</span>
-          <section className="tk-chips" aria-label="选择报修分类">
-            {CATEGORIES.map((c) => (
-              <button
-                key={c}
-                type="button"
-                className={`tk-chip${category === c ? ' is-on' : ''}`}
-                aria-pressed={category === c}
-                onClick={() => setCategory(c)}
-              >
-                {c}
-              </button>
-            ))}
-          </section>
+          <AppleChipGroup options={CATEGORIES} value={category} onChange={setCategory} ariaLabel="选择报修分类" />
         </div>
 
         <div>
           <span className="tk-field-label">紧急程度</span>
-          <section className="tk-chips" aria-label="选择紧急程度">
-            {URGENCIES.map((u) => (
-              <button
-                key={u.value}
-                type="button"
-                className={`tk-chip${urgency === u.value ? ' is-on' : ''}`}
-                aria-pressed={urgency === u.value}
-                onClick={() => setUrgency(u.value)}
-              >
-                {u.label}
-              </button>
-            ))}
-          </section>
+          <AppleChipGroup
+            options={URGENCIES.map((u) => ({ value: u.value, label: u.label }))}
+            value={urgency}
+            onChange={setUrgency}
+            ariaLabel="选择紧急程度"
+          />
         </div>
 
         <div>

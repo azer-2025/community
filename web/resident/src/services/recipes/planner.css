@@ -18,7 +18,7 @@
 .rc-recipe-detail h3 {
   font-size: calc(var(--fs-h2) * var(--s, 1));
   line-height: 1.4;
-  font-weight: 650;
+  font-weight: 600;
 }
 .rc-line {
   display: flex;
@@ -32,7 +32,7 @@
   flex: none;
   color: var(--rc-blue);
   font-size: calc(var(--fs-sub) * var(--s, 1));
-  font-weight: 550;
+  font-weight: 500;
   min-height: var(--tap);
 }
 .rc-caption,
@@ -198,7 +198,7 @@
 }
 .rc-avoid b {
   color: var(--label);
-  font-weight: 550;
+  font-weight: 500;
 }
 .rc-avoid .rc-link {
   justify-content: flex-end;
@@ -222,7 +222,7 @@
 }
 .rc-period .ap-seg-btn.on {
   color: var(--rc-blue);
-  font-weight: 650;
+  font-weight: 600;
 }
 .rc-dates {
   margin: 0 var(--sp-5);
@@ -234,7 +234,7 @@
   gap: 6px;
   font-size: calc(var(--fs-sub) * var(--s, 1));
   color: var(--label);
-  font-weight: 550;
+  font-weight: 500;
   min-height: var(--tap);
 }
 .rc-calendar input {
@@ -267,12 +267,32 @@
   background: var(--fill);
 }
 .rc-alert {
-  margin: 0 var(--sp-4);
-  color: var(--orange);
-  background: var(--orange-t);
-  border-radius: var(--r-m);
-  padding: var(--sp-4);
-  font-size: var(--fs-sub);
+  margin: 14px var(--sp-4) 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #111114;
+  background: #f5f5f7;
+  border-radius: 18px;
+  padding: 13px 15px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.rc-alert-ic {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #111114;
+  display: grid;
+  place-items: center;
+  flex: none;
+  box-shadow: 0 1px 4px rgba(17, 24, 39, 0.08);
+}
+.rc-alert-tx {
+  flex: 1;
+  min-width: 0;
 }
 .rc-total {
   margin-top: 0;
@@ -297,7 +317,7 @@
 }
 .rc-total strong {
   color: var(--label);
-  font-weight: 670;
+  font-weight: 600;
   letter-spacing: -0.035em;
   font-size: calc(var(--fs-title) * 1.52 * var(--s, 1));
   line-height: 1.12;
@@ -358,7 +378,7 @@
 .rc-total .rc-macros b {
   display: block;
   font-size: calc(var(--fs-h2) * var(--s, 1));
-  font-weight: 650;
+  font-weight: 600;
   color: var(--label);
 }
 .rc-course {
@@ -378,7 +398,7 @@
   border-top: 1px solid var(--sep);
 }
 .rc-recipe .rc-line b {
-  font-weight: 550;
+  font-weight: 500;
   font-size: calc(var(--fs-body) * var(--s, 1));
 }
 .rc-recipe .rc-line > span {
@@ -589,7 +609,7 @@
 }
 .rc-leftover-title b {
   font-size: 1.2em;
-  font-weight: 650;
+  font-weight: 600;
 }
 .rc-leftovers small {
   display: block;
@@ -647,7 +667,7 @@
 }
 .rc-leftover-times strong {
   font-size: 2.1em;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--label);
   line-height: 1.15;
 }
@@ -684,7 +704,7 @@
 .rc-leftover-body h3 {
   margin: 20px 0 8px;
   font-size: 1.1em;
-  font-weight: 640;
+  font-weight: 600;
 }
 .rc-leftover-body .rc-choice-trigger {
   min-height: 46px;
@@ -703,7 +723,7 @@
 }
 .rc-leftover-videos a b {
   font-size: 1.03em;
-  font-weight: 580;
+  font-weight: 500;
 }
 .rc-leftover-videos a + a,
 .rc-leftover-sources {

@@ -868,21 +868,29 @@
 }
 
 .lp-chip {
-  height: 33px;
-  padding: 0 13px;
-  border: 0;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid rgba(17, 24, 39, 0.04);
   border-radius: 999px;
-  background: #f2f2f7;
-  color: #111111;
-  font-size: 13px;
-  font-weight: 580;
+  background: rgba(242, 243, 247, 0.78);
+  color: #52525b;
+  font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
+  transition:
+    background 0.24s cubic-bezier(0.32, 0.72, 0, 1),
+    color 0.2s ease,
+    box-shadow 0.24s cubic-bezier(0.32, 0.72, 0, 1),
+    transform 0.16s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.lp-chip:active {
+  transform: scale(0.95);
 }
 
 .lp-chip.is-on {
-  background: #111111;
-  color: #ffffff;
-  font-weight: 640;
+  color: #111114;
+  font-weight: 600;
 }
 
 .lp-swatches {

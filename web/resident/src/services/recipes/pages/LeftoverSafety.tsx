@@ -1,16 +1,6 @@
-import {
-  BookOpen,
-  Check,
-  ChevronDown,
-  ChevronsUpDown,
-  Clock3,
-  ExternalLink,
-  Play,
-  Snowflake,
-  TriangleAlert,
-} from 'lucide-react';
+import { BookOpen, Check, ChevronsUpDown, Clock3, ExternalLink, Play, Snowflake, TriangleAlert } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { IosSegmented, IosSheet } from '../../../components';
+import { AppleDisclosure, IosSegmented, IosSheet } from '../../../components';
 
 const rules = {
   rice: {
@@ -64,17 +54,12 @@ export default function LeftoverSafety() {
     unknown: '不清楚在室温放了多久，或冷藏条件无法确认时，建议丢弃，不要尝一口来判断。',
   }[scenario];
   return (
-    <details className="rc-leftovers">
-      <summary>
-        <span className="rc-leftover-icon" aria-hidden="true">
-          <Snowflake size={22} strokeWidth={1.75} />
-        </span>
-        <span className="rc-leftover-title">
-          <b>剩菜剩饭提醒</b>
-          <small>存放时间与食用建议</small>
-        </span>
-        <ChevronDown className="rc-leftover-chevron" size={18} aria-hidden="true" />
-      </summary>
+    <AppleDisclosure
+      title="剩菜剩饭提醒"
+      subtitle="存放时间与食用建议"
+      icon={<Snowflake size={18} strokeWidth={1.9} aria-hidden="true" />}
+      className="rc-leftovers"
+    >
       <div className="rc-leftover-body">
         <IosSegmented<keyof typeof rules>
           ariaLabel="剩菜种类"
@@ -179,12 +164,12 @@ export default function LeftoverSafety() {
             </a>
           ))}
         </div>
-        <details className="rc-leftover-sources">
-          <summary>
-            <BookOpen size={17} />
-            参考资料
-            <ChevronDown size={16} />
-          </summary>
+        <AppleDisclosure
+          title="参考资料"
+          icon={<BookOpen size={15} strokeWidth={2} aria-hidden="true" />}
+          compact
+          className="rc-leftover-sources"
+        >
           <a href={rule.source} target="_blank" rel="noopener noreferrer">
             英国食品标准局保存建议
           </a>
@@ -202,8 +187,8 @@ export default function LeftoverSafety() {
           >
             冷藏与高温天气建议
           </a>
-        </details>
+        </AppleDisclosure>
       </div>
-    </details>
+    </AppleDisclosure>
   );
 }

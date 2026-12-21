@@ -2,6 +2,7 @@ import { Camera, Phone } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Emoji, ErrorState, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { AppleDateTimePicker } from '../../../components/ApplePickers';
 import { BillsHeader } from '../../bills/BillsUi';
 import {
   addReading,
@@ -214,10 +215,10 @@ export default function Add() {
               {kind === 'hr' && field('心率', v1, setV1, range('hr'))}
               {kind === 'weight' && field('体重', v1, setV1, range('weight'), true)}
               <p className="cr-unit">单位：{KIND_UNITS[kind]}</p>
-              <label className="cr-field">
+              <div className="cr-field">
                 <span>测量时间</span>
-                <input type="datetime-local" value={when} max={localNow()} onChange={(e) => setWhen(e.target.value)} />
-              </label>
+                <AppleDateTimePicker value={when} max={localNow()} onChange={setWhen} ariaLabel="测量时间" />
+              </div>
               <label className="cr-field">
                 <span>备注（可不填）</span>
                 <input

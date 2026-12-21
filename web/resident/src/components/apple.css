@@ -17,6 +17,34 @@
   --ap-red: #ff3b30;
   --ap-orange: #ff9500;
   --ap-blue: #007aff;
+
+  /* 全站统一 Apple HIG 整数 6 级字阶与 4 档字重（对齐生活记账 / 家庭规划 / 学习规划） */
+  --t-badge: 12px;
+  --t-caption: 13px;
+  --t-control: 14px;
+  --t-body: 15px;
+  --t-card: 16px;
+  --t-nav: 17px;
+  --t-section: 18px;
+  --t-display: 24px;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  /* 全站统一「黑 + 白灰 + 液态玻璃」三档按钮变量 */
+  --btn-black-bg: #111111;
+  --btn-black-fg: #ffffff;
+  --btn-ghost-bg: #f2f2f7;
+  --btn-ghost-fg: #111114;
+  --btn-glass-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(244, 245, 249, 0.84) 100%);
+  --btn-glass-fg: #111114;
+  --btn-glass-bd: 1px solid rgba(17, 24, 39, 0.09);
+  --btn-glass-shadow:
+    0 6px 18px rgba(17, 24, 39, 0.08), 0 1px 4px rgba(17, 24, 39, 0.04), inset 0 1.5px 1px rgba(255, 255, 255, 0.98);
+
+  text-rendering: optimizeLegibility;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 /* ---------- 页面底色与顶栏（iOS 半透明圆形返回键 + 大标题） ---------- */
@@ -213,13 +241,21 @@
 }
 .ap-group {
   margin: 0 16px;
-  background: var(--ap-group);
+  background: #f5f5f7;
   border-radius: 22px;
   padding: 0 16px;
   overflow: hidden;
 }
-.r-page.ap-gray .ap-group {
-  background: #fff;
+.r-page.ap-gray .ap-group,
+.bl-page .ap-group {
+  background: #ffffff;
+  box-shadow: 0 2px 12px rgba(17, 24, 39, 0.036);
+}
+.ap-sheet .ap-group,
+.bl-sheet .ap-group {
+  margin: 0;
+  background: #f5f5f7;
+  box-shadow: none;
 }
 .ap-group-foot {
   margin: 8px 24px 0;
@@ -232,20 +268,21 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 58px;
+  min-height: 54px;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ap-l1);
+  color: #111114;
   position: relative;
   text-align: left;
   transition:
-    transform 0.1s ease-out,
+    transform 0.12s ease-out,
     opacity 0.12s ease;
 }
-button.ap-row:not(:disabled):active {
-  transform: scale(0.985);
-  opacity: 0.72;
+button.ap-row:not(:disabled):active,
+a.ap-row:active {
+  transform: scale(0.99);
+  opacity: 0.68;
 }
 .ap-row.is-disabled,
 button.ap-row:disabled {
@@ -262,7 +299,7 @@ button.ap-row:disabled {
   left: 46px;
   right: 0;
   height: 0.5px;
-  background: var(--ap-line);
+  background: rgba(17, 24, 39, 0.08);
 }
 .ap-row.no-lead + .ap-row.no-lead::before,
 .ap-opt-row + .ap-opt-row::before {
@@ -275,17 +312,18 @@ button.ap-row:disabled {
 }
 .ap-tx b {
   display: block;
-  font-size: calc(16px * var(--s, 1));
+  font-size: calc(15px * var(--s, 1));
   font-weight: 500;
+  letter-spacing: -0.01em;
   line-height: 1.35;
-  color: var(--ap-l1);
+  color: #111114;
 }
 .ap-tx small {
   display: block;
   margin-top: 2px;
   font-size: calc(13px * var(--s, 1));
   line-height: 1.42;
-  color: var(--ap-l2);
+  color: #8e8e93;
 }
 .ap-rv {
   flex: none;
@@ -293,18 +331,18 @@ button.ap-row:disabled {
   align-items: center;
   gap: 5px;
   font-size: calc(15px * var(--s, 1));
-  color: var(--ap-l2);
+  color: #8e8e93;
   white-space: nowrap;
 }
 .ap-chev {
-  color: var(--ap-l3);
+  color: #c7c7cc;
 }
 
-/* ---------- iOS 51×31px 胶囊拨杆开关（UISwitch） ---------- */
+/* ---------- iOS 26 60×28px 长胶囊拨杆开关（1:1 对齐 Apple Health UISwitch） ---------- */
 .ap-sw {
-  width: 51px;
-  height: 31px;
-  border-radius: 16px;
+  width: 60px;
+  height: 28px;
+  border-radius: 999px;
   border: 0;
   padding: 0;
   background: #e9e9eb;
@@ -312,39 +350,40 @@ button.ap-row:disabled {
   flex: none;
   display: inline-block;
   vertical-align: middle;
+  cursor: pointer;
   transition:
-    background-color 0.25s ease,
+    background-color 0.26s ease,
     opacity 0.2s ease;
 }
 .ap-sw::after {
   content: '';
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 27px;
-  height: 27px;
-  border-radius: 14px;
-  background: #fff;
+  top: 3px;
+  left: 3px;
+  width: 36px;
+  height: 22px;
+  border-radius: 999px;
+  background: #ffffff;
   box-shadow:
-    0 3px 8px rgba(0, 0, 0, 0.15),
-    0 1px 1px rgba(0, 0, 0, 0.06);
+    0 2px 6px rgba(0, 0, 0, 0.16),
+    0 0.5px 1px rgba(0, 0, 0, 0.06);
   transition:
-    transform 0.35s var(--ap-spring),
+    transform 0.34s var(--ap-spring),
     width 0.2s var(--ap-spring);
 }
 .ap-sw.on {
-  background: var(--ap-green);
+  background: #34c759;
 }
 .ap-sw.on::after {
-  transform: translateX(20px);
+  transform: translateX(18px);
 }
 button.ap-sw:active:not(:disabled)::after,
 .ap-sw-row:active:not(:disabled) .ap-sw::after {
-  width: 31px;
+  width: 40px;
 }
 button.ap-sw.on:active:not(:disabled)::after,
 .ap-sw-row:active:not(:disabled) .ap-sw.on::after {
-  transform: translateX(16px);
+  transform: translateX(14px);
 }
 button.ap-sw:disabled {
   opacity: 0.45;
@@ -452,9 +491,7 @@ button.ap-sw:disabled {
   height: 100%;
   border: 0;
   padding: 0;
-  background: rgba(0, 0, 0, 0.28);
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
+  background: rgba(19, 26, 33, 0.34);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.32s ease;
@@ -613,15 +650,22 @@ button.ap-sw:disabled {
   color: var(--ap-l1);
 }
 
-/* ---------- iOS 分段滑块（IosSegmented） ---------- */
+/* ---------- iOS 26 液态玻璃分段滑块（IosSegmented） ---------- */
 .ap-seg {
+  flex: none;
   position: relative;
   display: flex;
   align-items: center;
-  height: 40px;
+  height: 44px;
+  min-height: 44px;
   padding: 3px;
-  border-radius: 20px;
-  background: var(--ap-fill);
+  border-radius: 999px;
+  background: rgba(242, 243, 247, 0.86);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  box-shadow:
+    inset 0 0 0 0.5px rgba(17, 24, 39, 0.06),
+    inset 0 1px 2px rgba(17, 24, 39, 0.03);
   margin: 12px 16px 0;
   user-select: none;
 }
@@ -629,24 +673,23 @@ button.ap-sw:disabled {
   position: absolute;
   top: 3px;
   left: 3px;
-  height: 34px;
-  border-radius: 17px;
-  background: #fff;
-  box-shadow:
-    0 2px 8px rgba(0, 0, 0, 0.08),
-    0 0 0 0.5px rgba(0, 0, 0, 0.05);
-  transition: transform 0.38s var(--ap-spring);
+  height: 38px;
+  border-radius: 999px;
+  background: var(--btn-glass-bg);
+  border: var(--btn-glass-bd);
+  box-shadow: var(--btn-glass-shadow);
+  transition: transform 0.36s var(--ap-spring);
   pointer-events: none;
 }
 .ap-seg-btn {
   position: relative;
   z-index: 1;
   flex: 1;
-  height: 34px;
+  height: 38px;
   border: 0;
-  border-radius: 17px;
+  border-radius: 999px;
   background: none;
-  color: var(--ap-l2);
+  color: #6e6e73;
   font-size: calc(14px * var(--s, 1));
   font-weight: 500;
   white-space: nowrap;
@@ -706,4 +749,1348 @@ button.ap-sw:disabled {
   .ap-seg-pill {
     transition-duration: 0.01s !important;
   }
+}
+
+/* 全站搜索框统一升级为 iOS 26 苹果液态玻璃圆角胶囊 */
+.album-search,
+.st-search,
+.sb-pop-search {
+  flex: none;
+  min-height: 44px;
+  border-radius: 999px !important;
+  background: rgba(244, 245, 249, 0.84) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid rgba(17, 24, 39, 0.06) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.2s ease;
+}
+
+.album-search:focus-within,
+.st-search:focus-within,
+.sb-pop-search:focus-within {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border-color: rgba(17, 24, 39, 0.14) !important;
+  box-shadow:
+    0 6px 20px rgba(17, 24, 39, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+}
+
+/* ==================== 全站统一苹果风失败页 / 空状态卡（ErrorState / Empty / ComingSoon） ==================== */
+.r-state-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  width: 100%;
+  flex: 1;
+}
+
+.r-state {
+  width: 100%;
+  max-width: 340px;
+  padding: 28px 22px 22px;
+  border-radius: 26px;
+  background: #f6f6f6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  color: #111114;
+}
+
+.r-state-ic {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: var(--btn-glass-bg);
+  border: var(--btn-glass-bd);
+  box-shadow: var(--btn-glass-shadow);
+  color: #111114;
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+}
+
+.r-state-ic.is-err {
+  color: #e11d48;
+}
+
+.r-state-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: #111114;
+}
+
+.r-state-desc,
+.r-state-msg {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #6e6e73;
+  word-break: break-word;
+}
+
+.r-state-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.r-state-primary,
+.r-state-secondary {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.14s ease;
+}
+
+.r-state-primary {
+  border: 0;
+  background: #111111;
+  color: #ffffff;
+}
+
+.r-state-secondary {
+  background: var(--btn-glass-bg);
+  color: var(--btn-glass-fg);
+  border: var(--btn-glass-bd);
+  box-shadow: var(--btn-glass-shadow);
+}
+
+.r-state-primary:active,
+.r-state-secondary:active {
+  transform: scale(0.96);
+}
+
+/* ==================== 全站统一 iOS 26 棱镜高光液态玻璃浮层（1:1 复刻生活缴费 .bl-glass-menu + 水滴形变） ==================== */
+@keyframes ap-glass-drop {
+  0% {
+    opacity: 0;
+    transform: scale(0.36, 0.22) translateY(-14px);
+    border-radius: 34px;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1, 1) translateY(0);
+    border-radius: 26px;
+  }
+}
+
+:is(
+  .ap-pk-pop,
+  .fgp-pop,
+  .cr-who-pop,
+  .md-t-who-pop,
+  .sb-people-popover,
+  .sb-cat-popover,
+  .dm-pop,
+  .pa-glass-menu,
+  .gn-glass-menu,
+  .ha-glass-menu,
+  .mm-glass-menu,
+  .sb-glass-menu,
+  .bl-glass-menu,
+  .fa-scene-menu
+) {
+  border: 1px solid rgba(255, 255, 255, 0.82) !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.46) 0%, rgba(246, 246, 250, 0.34) 100%) !important;
+  -webkit-backdrop-filter: blur(11px) saturate(220%) brightness(1.06) !important;
+  backdrop-filter: blur(11px) saturate(220%) brightness(1.06) !important;
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.13),
+    0 4px 14px rgba(0, 0, 0, 0.05),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    inset 0 -2px 8px rgba(255, 255, 255, 0.6),
+    inset 0 0 22px rgba(255, 255, 255, 0.28) !important;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+:is(.ap-pk-pop, .fgp-pop, .cr-who-pop, .md-t-who-pop, .fa-scene-menu) {
+  animation: ap-glass-drop 0.34s cubic-bezier(0.32, 0.72, 0, 1) backwards !important;
+}
+
+:is(.ap-pk-pop, .fgp-pop, .cr-who-pop, .md-t-who-pop, .sb-people-popover, .sb-cat-popover, .dm-pop, .fa-scene-menu) {
+  border-radius: 26px !important;
+}
+
+:is(
+  .ap-pk-pop,
+  .fgp-pop,
+  .cr-who-pop,
+  .md-t-who-pop,
+  .sb-people-popover,
+  .sb-cat-popover,
+  .dm-pop,
+  .fa-scene-menu
+)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(165, 216, 255, 0.55) 18%,
+    rgba(255, 255, 255, 0.22) 44%,
+    rgba(255, 196, 158, 0.48) 72%,
+    rgba(196, 181, 253, 0.5) 88%,
+    rgba(255, 255, 255, 0.9) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+
+:is(
+  .ap-pk-pop,
+  .fgp-pop,
+  .cr-who-pop,
+  .md-t-who-pop,
+  .sb-people-popover,
+  .sb-cat-popover,
+  .dm-pop,
+  .fa-scene-menu
+)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(120% 55% at 50% 0%, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0) 60%),
+    radial-gradient(90% 45% at 50% 100%, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0) 70%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+:is(.ap-pk-pop, .fgp-pop, .cr-who-pop, .md-t-who-pop, .sb-people-popover, .sb-cat-popover, .dm-pop, .fa-scene-menu)
+  > * {
+  position: relative;
+  z-index: 3;
+}
+
+/* ==================== iOS 26 液态玻璃磁吸滑块标签组（AppleChipGroup） ==================== */
+.ap-chip-group {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  isolation: isolate;
+}
+
+.ap-chip-group.is-scroll {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 2px 1px 6px;
+  scrollbar-width: none;
+}
+
+.ap-chip-group.is-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.ap-chip-group.is-track {
+  padding: 4px;
+  gap: 4px;
+  border-radius: 999px;
+  background: rgba(242, 243, 247, 0.88);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  box-shadow:
+    inset 0 0 0 0.5px rgba(17, 24, 39, 0.06),
+    inset 0 1px 2px rgba(17, 24, 39, 0.03);
+}
+
+.ap-chip-group.is-track .ap-chip-item {
+  height: 36px;
+  background: transparent;
+  border-color: transparent;
+  color: #6e6e73;
+}
+
+.ap-chip-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(244, 245, 249, 0.84) 100%);
+  -webkit-backdrop-filter: blur(14px) saturate(210%) brightness(1.04);
+  backdrop-filter: blur(14px) saturate(210%) brightness(1.04);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 6px 18px rgba(17, 24, 39, 0.1),
+    0 2px 6px rgba(17, 24, 39, 0.04),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    inset 0 -1.5px 4px rgba(17, 24, 39, 0.03);
+  pointer-events: none;
+  will-change: transform, width, height;
+}
+
+.ap-chip-thumb::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(165, 216, 255, 0.5) 24%,
+    rgba(255, 255, 255, 0.24) 50%,
+    rgba(255, 196, 158, 0.42) 76%,
+    rgba(196, 181, 253, 0.48) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.ap-chip-thumb.is-anim {
+  transition:
+    transform 0.42s cubic-bezier(0.34, 1.28, 0.64, 1),
+    width 0.34s cubic-bezier(0.32, 0.72, 0, 1),
+    height 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.ap-chip-item {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(17, 24, 39, 0.04);
+  background: rgba(242, 243, 247, 0.72);
+  color: #52525b;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+  flex: none;
+  transition:
+    color 0.22s ease,
+    background 0.22s ease,
+    border-color 0.22s ease,
+    transform 0.16s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.ap-chip-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  transition: transform 0.28s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.ap-chip-item.is-on .ap-chip-ic {
+  transform: scale(1.08);
+}
+
+.ap-chip-item:active {
+  transform: scale(0.94);
+}
+
+.ap-chip-item.is-on {
+  background: transparent;
+  border-color: transparent;
+  color: #111114;
+  font-weight: 600;
+}
+
+/* ==================== 全站「内外分离」苹果液态玻璃聚焦规范（一级 + 所有二级子页统一丝滑动效） ==================== */
+input[type='text'],
+input[type='search'],
+input[type='number'],
+input[type='tel'],
+input[type='email'],
+input[type='password'],
+input[type='url'],
+input:not([type]),
+textarea {
+  caret-color: #111114;
+  transition:
+    background-color 0.26s cubic-bezier(0.32, 0.72, 0, 1),
+    border-color 0.26s cubic-bezier(0.32, 0.72, 0, 1),
+    box-shadow 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+input[type='text']:focus,
+input[type='search']:focus,
+input[type='number']:focus,
+input[type='tel']:focus,
+input[type='email']:focus,
+input[type='password']:focus,
+input[type='url']:focus,
+input:not([type]):focus,
+textarea:focus {
+  outline: none !important;
+  outline-offset: 0 !important;
+  background-color: #ffffff !important;
+  border-color: rgba(17, 24, 39, 0.16) !important;
+  box-shadow:
+    0 0 0 4px rgba(17, 24, 39, 0.06),
+    0 8px 24px rgba(17, 24, 39, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
+}
+
+/* ① 复合输入容器内层 input/textarea 永久保持纯透明无框无影，杜绝卡片上下割裂 */
+.fa-notepad textarea,
+.fa-notepad textarea:focus,
+.fa-notepad input,
+.fa-notepad input:focus,
+.gnl-search input:focus,
+.po-search input:focus,
+.album-search input:focus,
+.st-search input:focus,
+.sb-pop-search input:focus,
+.bd-search input:focus,
+.cm-search input:focus,
+.jb-search input:focus,
+.sw-search input:focus,
+.gn-search-pill input:focus,
+.lg-a-input-bar textarea:focus,
+.hl-a-bar textarea:focus,
+.hl-a-input-bar textarea:focus,
+.fa-ts-hero-in:focus,
+.fa-maple-title input:focus,
+.dm-bar input:focus,
+.dm-bar textarea:focus,
+.dm-input input:focus,
+.dm-input textarea:focus {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+/* ② 复合输入容器整体在聚焦时平滑提亮纯白 + 浮起柔和液态玻璃光环（绝无黑粗框） */
+.fa-notepad,
+.fa-ts-hero,
+.lg-a-input-bar,
+.hl-a-bar,
+.gnl-search,
+.po-search,
+.album-search,
+.st-search,
+.sb-pop-search {
+  transition:
+    background-color 0.26s cubic-bezier(0.32, 0.72, 0, 1),
+    border-color 0.26s cubic-bezier(0.32, 0.72, 0, 1),
+    box-shadow 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.fa-notepad:focus-within,
+.fa-ts-hero:focus-within,
+.lg-a-input-bar:focus-within,
+.hl-a-bar:focus-within,
+.gnl-search:focus-within,
+.po-search:focus-within,
+.album-search:focus-within,
+.st-search:focus-within,
+.sb-pop-search:focus-within {
+  outline: none !important;
+  background-color: #ffffff !important;
+  border-color: rgba(17, 24, 39, 0.16) !important;
+  box-shadow:
+    0 0 0 4px rgba(17, 24, 39, 0.06),
+    0 8px 24px rgba(17, 24, 39, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
+}
+
+/* ==================== 全站统一 iOS 26 单层丝滑手风琴展开卡（AppleDisclosure） ==================== */
+.ap-disc {
+  border-radius: 22px;
+  background: #ffffff;
+  border: 0;
+  box-shadow: 0 2px 12px rgba(17, 24, 39, 0.038);
+  overflow: hidden;
+  transition: box-shadow 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.ap-disc.is-open {
+  box-shadow: 0 8px 24px rgba(17, 24, 39, 0.06);
+}
+
+.ap-disc-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 12px 14px 12px 16px;
+  border: 0;
+  background: transparent;
+  color: #111114;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.16s ease;
+}
+
+.ap-disc-head:active {
+  background-color: rgba(17, 24, 39, 0.03);
+}
+
+.ap-disc-ic {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: #f2f2f7;
+  color: #111114;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.ap-disc-ic-raw {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ap-disc-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ap-disc-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #111114;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.ap-disc-sub {
+  font-size: 12px;
+  font-weight: 400;
+  color: #8e8e93;
+  line-height: 1.35;
+}
+
+.ap-disc-badge {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #f2f2f7;
+  color: #6e6e73;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.ap-disc-chev {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #f2f2f7;
+  color: #6e6e73;
+  display: grid;
+  place-items: center;
+  flex: none;
+  transition:
+    transform 0.34s cubic-bezier(0.32, 0.72, 0, 1),
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.ap-disc.is-open > .ap-disc-head > .ap-disc-chev {
+  transform: rotate(180deg);
+  background: #e5e5ea;
+  color: #111114;
+}
+
+.ap-disc-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.34s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.24s ease;
+}
+
+.ap-disc.is-open > .ap-disc-collapse {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.ap-disc-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.ap-disc-body {
+  padding: 14px 16px 16px;
+  border-top: 1px solid rgba(17, 24, 39, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transform: translateY(-5px);
+  transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.ap-disc.is-open > .ap-disc-collapse > .ap-disc-inner > .ap-disc-body {
+  transform: translateY(0);
+}
+
+/* 彻底消除展开内容内部的套娃边框与重影 */
+.ap-disc-body > .fa-form {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ap-disc-body textarea {
+  resize: none !important;
+  border-radius: 16px !important;
+  background: #f5f5f7 !important;
+  border: 1px solid rgba(17, 24, 39, 0.04) !important;
+  padding: 12px 14px !important;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #111114;
+}
+
+.ap-disc-body textarea:focus {
+  background: #ffffff !important;
+  border-color: rgba(17, 24, 39, 0.14) !important;
+  box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.05) !important;
+}
+
+.ap-disc-body .r-btn.ghost:not(:disabled) {
+  background: var(--btn-glass-bg) !important;
+  color: var(--btn-glass-fg) !important;
+  border: var(--btn-glass-bd) !important;
+  box-shadow: var(--btn-glass-shadow) !important;
+  border-radius: 999px !important;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+/* 嵌套轻量紧凑态（卡片内部次级折叠：纯平浅灰、零边框零阴影） */
+.ap-disc.is-compact {
+  border-radius: 16px;
+  background: #f5f5f7;
+  border: 0;
+  box-shadow: none;
+}
+
+.ap-disc.is-compact.is-open {
+  background: #f5f5f7;
+  box-shadow: none;
+  border: 0;
+}
+
+.ap-disc.is-compact > .ap-disc-head {
+  min-height: 44px;
+  padding: 9px 12px 9px 14px;
+  gap: 10px;
+}
+
+.ap-disc.is-compact .ap-disc-title {
+  font-size: 14px;
+}
+
+.ap-disc.is-compact .ap-disc-chev {
+  width: 24px;
+  height: 24px;
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.ap-disc.is-compact > .ap-disc-collapse > .ap-disc-inner > .ap-disc-body {
+  padding: 10px 14px 12px;
+}
+
+/* ==================== 全站苹果三级平面层级：彻底杜绝「卡片套卡片 / 边框叠边框」 ==================== */
+:is(.r-card, .ap-disc, .fa-card, .fa-card-group, .fa-card-compose, .fm-meal, .ap-sheet)
+  :is(.r-card, .ap-disc, .fa-card, .fa-empty) {
+  background: #f5f5f7 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 16px;
+  margin-inline: 0;
+}
+
+:is(.r-card, .ap-disc, .fa-card, .fa-card-group, .fa-card-compose, .fm-meal, .ap-sheet) .fa-form {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+:is(.r-card, .ap-disc, .fa-card, .fa-card-group, .fa-card-compose, .fm-meal) .fa-task {
+  background: #f5f5f7 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 16px;
+}
+
+/* ==================== 全站统一苹果圆形柔灰旋转箭头（彻底告别绿色/裸露尖箭头） ==================== */
+:is(.po-chev, .po-more svg, .rp-item-chev, .dm-cm-chev, .st-qcard-arrow) {
+  width: 26px !important;
+  height: 26px !important;
+  padding: 5px;
+  border-radius: 50%;
+  background: #f2f2f7;
+  color: #6e6e73 !important;
+  box-sizing: border-box;
+  flex: none;
+  transition:
+    transform 0.32s cubic-bezier(0.32, 0.72, 0, 1),
+    background-color 0.2s ease,
+    color 0.2s ease !important;
+}
+
+:is(
+  .po-field.open .po-chev,
+  .po-more svg.up,
+  .rp-item-chev.on,
+  .dm-cm-notice.open .dm-cm-chev,
+  .st-qcard.open .st-qcard-arrow
+) {
+  transform: rotate(180deg);
+  background: #e5e5ea;
+  color: #111114 !important;
+}
+
+/* ==================== Apple Health 风格分组表单 + SF 圆形语义图标 + (i) 了解更多链接 ==================== */
+.ap-form-group {
+  border-radius: 22px;
+  background: #f5f5f7;
+  overflow: visible;
+}
+
+.r-page.ap-gray .ap-form-group,
+.bl-page .ap-form-group {
+  background: #ffffff;
+  box-shadow: 0 2px 12px rgba(17, 24, 39, 0.036);
+}
+
+.ap-sheet .ap-form-group,
+.bl-sheet .ap-form-group {
+  background: #f5f5f7;
+  box-shadow: none;
+}
+
+.ap-form-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(86px, 102px) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 6px 16px;
+}
+
+.ap-form-row.is-multiline {
+  align-items: start;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.ap-form-row + .ap-form-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 0;
+  height: 1px;
+  background: rgba(17, 24, 39, 0.06);
+}
+
+.ap-form-lbl {
+  font-size: 15px;
+  font-weight: 600;
+  color: #111114;
+  line-height: 1.35;
+}
+
+.ap-form-row.is-multiline .ap-form-lbl {
+  padding-top: 2px;
+}
+
+.ap-form-row :is(input:not([type='checkbox']):not([type='radio']), textarea) {
+  width: 100%;
+  min-width: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  padding: 6px 0 !important;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 400;
+  color: #111114;
+  line-height: 1.45;
+  resize: none !important;
+}
+
+.ap-form-row :is(input, textarea)::placeholder {
+  color: #aeaeb2;
+}
+
+.ap-form-row .ap-pk-trigger {
+  min-height: 38px;
+  padding: 0;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0;
+}
+
+.ap-form-row .ap-pk-trigger.is-placeholder .ap-pk-val {
+  color: #aeaeb2;
+}
+
+.ap-form-unit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ap-form-unit small {
+  font-size: 13px;
+  color: #8e8e93;
+  flex: none;
+}
+
+/* Apple SF 圆形实心语义图标（对齐 Apple Health 橙/蓝/粉/绿圆标） */
+.ap-sf-ic {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  color: #ffffff;
+  flex: none;
+  box-shadow: 0 2px 8px rgba(17, 24, 39, 0.08);
+}
+
+.ap-sf-ic.sm {
+  width: 30px;
+  height: 30px;
+}
+
+.ap-sf-ic.is-orange {
+  background: linear-gradient(180deg, #ffa01a 0%, #ff8a00 100%);
+}
+
+.ap-sf-ic.is-blue {
+  background: linear-gradient(180deg, #1a8cff 0%, #007aff 100%);
+}
+
+.ap-sf-ic.is-pink {
+  background: linear-gradient(180deg, #ff476c 0%, #ff2d55 100%);
+}
+
+.ap-sf-ic.is-green {
+  background: linear-gradient(180deg, #3cd364 0%, #34c759 100%);
+}
+
+.ap-sf-ic.is-indigo {
+  background: linear-gradient(180deg, #6b69e6 0%, #5856d6 100%);
+}
+
+.ap-sf-ic.is-ink {
+  background: #111114;
+}
+
+/* Apple 实心蓝圆 (i) Learn more... 信息链接 */
+.ap-info-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 2px;
+  border: 0;
+  background: transparent;
+  color: #007aff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+  transition: opacity 0.14s ease;
+}
+
+.ap-info-link:active {
+  opacity: 0.55;
+}
+
+.ap-info-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #007aff;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  font-style: normal;
+  font-family: Georgia, 'Times New Roman', serif;
+  display: inline-grid;
+  place-items: center;
+  line-height: 1;
+  flex: none;
+}
+
+.ap-info-note {
+  margin: 6px 0 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #f5f5f7;
+  color: #6e6e73;
+  font-size: 13px;
+  line-height: 1.55;
+  animation: ap-info-in 0.22s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+@keyframes ap-info-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==================== 全站统一：切换胶囊 / 筛选标签 → iOS 26 苹果虹彩液态玻璃弹簧动效 ==================== */
+@keyframes ap-glass-pop {
+  0% {
+    transform: scale(0.94);
+  }
+  52% {
+    transform: scale(1.032);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes ap-rim-bloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* 基础未选中态：赋予可平滑插值的背景色与双向弹簧过渡，避免取消选中时生硬跳变 */
+:is(
+  .lp-chip,
+  .fp-chip,
+  .tk-chip,
+  .dm-seg button,
+  .cp-mini-seg,
+  .fps-cat-pill,
+  .fpb-cal-grid button,
+  .lg-chips button,
+  .lg-chip-custom-wrap,
+  .st-chip,
+  .st-chip-btn,
+  .album-acts button,
+  .album-chips button,
+  .album-campaign-chips button,
+  .as-chips button,
+  .bd-opt,
+  .cr-chips button,
+  .cm-chips button,
+  .op-kinds button,
+  .op-sticky button,
+  .cp-chips button,
+  .dr-tabs button,
+  .eg-elder-tab,
+  .eg-quick-chip,
+  .ft-tabs button,
+  .gv-chips button,
+  .jb-chips button,
+  .kd-chip,
+  .legal-chips button,
+  .lf-cats button,
+  .lf-days button,
+  .lf-hours button,
+  .md-chips button,
+  .md-chip-s,
+  .mm-book-chips button,
+  .pt-chips button,
+  .pb-tools button,
+  .po-chips button,
+  .po-mini-seg button,
+  .rc-chips button,
+  .rc-days button,
+  .rc-date-grid button,
+  .rc-month-grid button,
+  .rc-range-grid button,
+  .rh-pains button,
+  .rp-who button,
+  .sc-filter button,
+  .sh-bk-days button,
+  .sh-bk-slots button,
+  .sw-chips button,
+  .sw-price button,
+  .vault-member-tab,
+  .vault-blood-btn,
+  .vault-tag-chip,
+  .vault-cat-tile,
+  .fa-dt-grid button,
+  .fa-week-dates button
+) {
+  position: relative;
+  will-change: transform, box-shadow;
+  transition:
+    transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.28s cubic-bezier(0.32, 0.72, 0, 1),
+    border-color 0.28s cubic-bezier(0.32, 0.72, 0, 1),
+    box-shadow 0.32s cubic-bezier(0.32, 0.72, 0, 1),
+    color 0.24s ease;
+}
+
+:is(
+  .lp-chip,
+  .fp-chip,
+  .tk-chip,
+  .dm-seg button,
+  .cp-mini-seg,
+  .fps-cat-pill,
+  .fpb-cal-grid button,
+  .lg-chips button,
+  .st-chip,
+  .st-chip-btn,
+  .album-acts button,
+  .album-chips button,
+  .album-campaign-chips button,
+  .as-chips button,
+  .bd-opt,
+  .cr-chips button,
+  .cm-chips button,
+  .op-kinds button,
+  .op-sticky button,
+  .cp-chips button,
+  .dr-tabs button,
+  .eg-elder-tab,
+  .eg-quick-chip,
+  .ft-tabs button,
+  .gv-chips button,
+  .jb-chips button,
+  .kd-chip,
+  .legal-chips button,
+  .lf-cats button,
+  .lf-days button,
+  .lf-hours button,
+  .md-chips button,
+  .md-chip-s,
+  .mm-book-chips button,
+  .pt-chips button,
+  .pb-tools button,
+  .po-chips button,
+  .po-mini-seg button,
+  .rc-chips button,
+  .rc-days button,
+  .rc-date-grid button,
+  .rc-month-grid button,
+  .rc-range-grid button,
+  .rh-pains button,
+  .rp-who button,
+  .sc-filter button,
+  .sh-bk-days button,
+  .sh-bk-slots button,
+  .sw-chips button,
+  .sw-price button,
+  .vault-member-tab,
+  .vault-blood-btn,
+  .vault-tag-chip,
+  .vault-cat-tile,
+  .fa-dt-grid button,
+  .fa-week-dates button
+):active {
+  transform: scale(0.93);
+  transition-duration: 0.1s;
+}
+
+:is(
+  .lp-chip.is-on,
+  .fp-chip.is-on,
+  .tk-chip.is-on,
+  .dm-seg button.on,
+  .cp-mini-seg.is-on,
+  .fps-cat-pill.is-on,
+  .fpb-cal-grid button[aria-pressed='true'],
+  .lg-chips button[aria-pressed='true'],
+  .lg-chip-custom-wrap.on,
+  .st-chip.on,
+  .st-chip-btn.on,
+  .album-acts button.on,
+  .album-chips button.on,
+  .album-campaign-chips button[aria-pressed='true'],
+  .as-chips button[aria-pressed='true'],
+  .bd-opt.on,
+  .cr-chips button.on,
+  .cm-chips button.on,
+  .op-kinds button.on,
+  .op-sticky button.on,
+  .cp-chips button.on,
+  .dr-tabs button.on,
+  .eg-elder-tab.on,
+  .eg-quick-chip.on,
+  .ft-tabs button.on,
+  .gv-chips button[aria-pressed='true'],
+  .jb-chips button[aria-pressed='true'],
+  .kd-chip.on,
+  .legal-chips button.on,
+  .lf-cats button.on,
+  .lf-days button.on,
+  .lf-hours button.on,
+  .md-chips button.on,
+  .md-chip-s.on,
+  .mm-book-chips button[aria-pressed='true'],
+  .pt-chips button[aria-pressed='true'],
+  .pb-tools button.on,
+  .po-chips button.on,
+  .po-mini-seg button[aria-pressed='true'],
+  .rc-chips button[aria-pressed='true'],
+  .rc-days button[aria-pressed='true'],
+  .rc-date-grid button[aria-pressed='true'],
+  .rc-month-grid button[aria-pressed='true'],
+  .rc-range-grid button[aria-pressed='true'],
+  .rh-pains button.on,
+  .rp-who button.on,
+  .sc-filter button.on,
+  .sh-bk-days button.on,
+  .sh-bk-slots button.on,
+  .sw-chips button[aria-pressed='true'],
+  .sw-price button.on,
+  .vault-member-tab.on,
+  .vault-blood-btn.on,
+  .vault-tag-chip.on,
+  .vault-cat-tile.on,
+  .fa-dt-grid button[aria-pressed='true'],
+  .fa-week-dates button[aria-pressed='true']
+) {
+  position: relative;
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: blur(14px) saturate(210%) brightness(1.04);
+  backdrop-filter: blur(14px) saturate(210%) brightness(1.04);
+  border: 1px solid rgba(255, 255, 255, 0.92) !important;
+  color: #111114 !important;
+  font-weight: 600 !important;
+  box-shadow:
+    0 6px 18px rgba(17, 24, 39, 0.1),
+    0 2px 6px rgba(17, 24, 39, 0.04),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    inset 0 -1.5px 4px rgba(17, 24, 39, 0.03) !important;
+  animation: ap-glass-pop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+:is(
+  .lp-chip.is-on,
+  .fp-chip.is-on,
+  .tk-chip.is-on,
+  .dm-seg button.on,
+  .cp-mini-seg.is-on,
+  .fps-cat-pill.is-on,
+  .fpb-cal-grid button[aria-pressed='true'],
+  .lg-chips button[aria-pressed='true'],
+  .lg-chip-custom-wrap.on,
+  .st-chip.on,
+  .st-chip-btn.on,
+  .album-acts button.on,
+  .album-chips button.on,
+  .album-campaign-chips button[aria-pressed='true'],
+  .as-chips button[aria-pressed='true'],
+  .bd-opt.on,
+  .cr-chips button.on,
+  .cm-chips button.on,
+  .op-kinds button.on,
+  .op-sticky button.on,
+  .cp-chips button.on,
+  .dr-tabs button.on,
+  .eg-elder-tab.on,
+  .eg-quick-chip.on,
+  .ft-tabs button.on,
+  .gv-chips button[aria-pressed='true'],
+  .jb-chips button[aria-pressed='true'],
+  .kd-chip.on,
+  .legal-chips button.on,
+  .lf-cats button.on,
+  .lf-days button.on,
+  .lf-hours button.on,
+  .md-chips button.on,
+  .md-chip-s.on,
+  .mm-book-chips button[aria-pressed='true'],
+  .pt-chips button[aria-pressed='true'],
+  .pb-tools button.on,
+  .po-chips button.on,
+  .po-mini-seg button[aria-pressed='true'],
+  .rc-chips button[aria-pressed='true'],
+  .rc-days button[aria-pressed='true'],
+  .rc-date-grid button[aria-pressed='true'],
+  .rc-month-grid button[aria-pressed='true'],
+  .rc-range-grid button[aria-pressed='true'],
+  .rh-pains button.on,
+  .rp-who button.on,
+  .sc-filter button.on,
+  .sh-bk-days button.on,
+  .sh-bk-slots button.on,
+  .sw-chips button[aria-pressed='true'],
+  .sw-price button.on,
+  .vault-member-tab.on,
+  .vault-blood-btn.on,
+  .vault-tag-chip.on,
+  .vault-cat-tile.on,
+  .fa-dt-grid button[aria-pressed='true'],
+  .fa-week-dates button[aria-pressed='true']
+)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(165, 216, 255, 0.52) 24%,
+    rgba(255, 255, 255, 0.24) 50%,
+    rgba(255, 196, 158, 0.44) 76%,
+    rgba(196, 181, 253, 0.5) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: ap-rim-bloom 0.3s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+/* 防止内部子元素（如小字、输入框、日期数字）仍继承旧版黑底白字导致白底白字不可见 */
+:is(
+  .rc-days button[aria-pressed='true'] b,
+  .rc-range-grid button[aria-pressed='true'] small,
+  .fa-week-dates button[aria-pressed='true'] small,
+  .lg-chip-custom-wrap.on .lg-chip-custom
+) {
+  color: #111114 !important;
+}
+
+.lg-chip-custom-wrap.on .lg-chip-custom::placeholder {
+  color: #8e8e93 !important;
+}
+
+/* ==================== 全站顶栏与液态玻璃浮层菜单层级保护（防止被下方按钮/卡片遮挡） ==================== */
+:is(
+  .ha-header,
+  .bl-header,
+  .cr-top,
+  .md-header,
+  .rp-header,
+  .mm-header,
+  .pa-header,
+  .sl-header,
+  .gn-header,
+  .sb-header,
+  .fa-maple-hd,
+  .tk-top,
+  .po-header,
+  .lg-header
+) {
+  z-index: 80 !important;
+}
+
+:is(.ha-glass-menu, .bl-glass-menu, .gn-glass-menu, .sb-glass-menu, .mm-glass-menu, .pa-glass-menu, .fa-scene-menu) {
+  z-index: 120 !important;
+}
+
+/* ==================== 全站统一：日历/月份/周切换左右箭头 → 苹果圆形液态玻璃按钮 ==================== */
+:is(button.ap-cal-nav, .ap-cal-nav button, .fa-dt-nav button, .fa-week-nav > button, .cr-w-cal-nav button) {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  border: var(--btn-glass-bd) !important;
+  background: var(--btn-glass-bg) !important;
+  box-shadow:
+    0 2px 8px rgba(17, 24, 39, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
+  color: #111114 !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  flex: none;
+  cursor: pointer;
+  transition:
+    transform 0.14s cubic-bezier(0.32, 0.72, 0, 1),
+    background-color 0.16s ease,
+    box-shadow 0.16s ease !important;
+}
+
+:is(button.ap-cal-nav, .ap-cal-nav button, .fa-dt-nav button, .fa-week-nav > button, .cr-w-cal-nav button):active:not(
+  :disabled
+) {
+  transform: scale(0.9) !important;
+  background: #ebebf0 !important;
 }

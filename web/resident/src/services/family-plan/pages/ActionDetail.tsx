@@ -2,7 +2,7 @@ import { ArrowRight, CalendarClock, Check, ChevronRight, ListChecks, RefreshCcw,
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../../api/client';
-import { Button, ErrorState, NavBar, useLoad } from '../../../components';
+import { AppleDisclosure, Button, ErrorState, NavBar, useLoad } from '../../../components';
 import { type DateField, DateFieldButton, DateTimeEditor, MemberField } from '../ActionControls';
 import ActionSheet from '../ActionSheet';
 import {
@@ -360,6 +360,14 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
                   {overdue && <p className="fa-hint">已过截止时间，尚未完成。还没接单的任务可以提议改时间。</p>}
                   {t.available === false && <p className="fa-hint">原负责人已不可用，请重新分工。</p>}
                   {t.note && <p className="fa-hint">{t.note}</p>}
+                  {open && t.status === 'accepted' && mine && waitingForCook && (
+                    <p className="fa-hint">请在本餐菜单逐道勾选做好，查看做法不算完成。</p>
+                  )}
+                  {open && t.status === 'accepted' && mine && i === 0 && plan.bought.length < plan.shopping.length && (
+                    <p className="fa-hint">
+                      先在下方{listNoun}勾完{boughtWord}。
+                    </p>
+                  )}
                   {open && t.status !== 'done' && (
                     <div className="fa-inline">
                       {mine && t.status === 'pending' && !overdue && (
@@ -386,22 +394,12 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
                         </>
                       )}
                       {mine && t.status === 'accepted' && (
-                        <>
-                          <Button
-                            disabled={
-                              !!busy || waitingForCook || (i === 0 && plan.bought.length < plan.shopping.length)
-                            }
-                            onClick={() => void perform({ type: 'done', task_id: t.id })}
-                          >
-                            标记完成
-                          </Button>
-                          {waitingForCook && <p className="fa-hint">请在本餐菜单逐道勾选做好，查看做法不算完成。</p>}
-                          {i === 0 && plan.bought.length < plan.shopping.length && (
-                            <p className="fa-hint">
-                              先在下方{listNoun}勾完{boughtWord}。
-                            </p>
-                          )}
-                        </>
+                        <Button
+                          disabled={!!busy || waitingForCook || (i === 0 && plan.bought.length < plan.shopping.length)}
+                          onClick={() => void perform({ type: 'done', task_id: t.id })}
+                        >
+                          标记完成
+                        </Button>
                       )}
                       {owner && (
                         <Button kind="ghost" disabled={!!busy} onClick={() => openPanel({ kind: 'adjust', task: t })}>
@@ -452,8 +450,7 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
                 <ChevronRight size={15} aria-hidden />
               </button>
             )}
-            <details className="fa-card fa-collapse">
-              <summary>站内回应记录</summary>
+            <AppleDisclosure title="站内回应记录" badge={`${plan.events.length} 条`}>
               <p className="fa-hint">只有家人主动回应后才算接受或拒绝。改期和拒绝的留言仅本人及发起人可见。</p>
               {plan.events.map((event) => (
                 <p
@@ -469,7 +466,7 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
                   </small>
                 </p>
               ))}
-            </details>
+            </AppleDisclosure>
           </section>
           {!open && owner && (
             <Link className="fa-text-link" to={`${BASE}/new?from=${encodeURIComponent(plan.id)}`}>

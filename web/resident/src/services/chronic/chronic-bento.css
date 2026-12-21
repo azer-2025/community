@@ -1,0 +1,763 @@
+/* 慢病管理 1:1 拼接复刻：上半部分渐变花瓣评分头卡 + 下半部分 7天极简周历与 2×2 指标可视化 Bento 卡 */
+
+.cr-w-page.cr-bento-page {
+  background: #ffffff;
+}
+
+.cr-bento-page .cr-w-top {
+  background: transparent;
+  padding-bottom: 4px;
+}
+
+.cr-bento-page .cr-w-scroll {
+  padding: 0 16px calc(92px + var(--safe-b, 0px));
+}
+
+.cr-b-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* ==================== 上半部分：1:1 渐变花瓣评分徽章 Hero ==================== */
+.cr-b-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 16px 8px 14px;
+  border-radius: 28px;
+  background:
+    radial-gradient(
+      68% 58% at 50% 24%,
+      rgba(255, 118, 148, 0.08) 0%,
+      rgba(74, 155, 255, 0.06) 48%,
+      rgba(255, 255, 255, 0) 80%
+    ),
+    linear-gradient(180deg, #fafafa 0%, #ffffff 100%);
+  overflow: hidden;
+}
+
+.cr-b-hero-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+.cr-b-seal-wrap {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.cr-b-seal-wrap:active {
+  transform: scale(0.94);
+}
+
+.cr-b-seal {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 12px 22px rgba(124, 118, 255, 0.24));
+}
+
+.cr-b-seal svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.cr-b-seal-val {
+  position: relative;
+  z-index: 2;
+  font-size: 31px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-shadow: 0 1px 4px rgba(17, 24, 39, 0.14);
+}
+
+.cr-b-seal-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #111114;
+}
+
+.cr-b-hero-name {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: #111114;
+  line-height: 1.18;
+}
+
+.cr-b-hero-sub {
+  position: relative;
+  z-index: 1;
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #6e6e73;
+  line-height: 1.4;
+}
+
+.cr-b-hero-status {
+  position: relative;
+  z-index: 1;
+  margin: 5px 0 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #6e6e73;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.cr-b-hero-status b {
+  color: #15803d;
+  font-weight: 600;
+}
+
+.cr-b-hero-status b.is-warn {
+  color: #dc2626;
+}
+
+.cr-b-hero-pills {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.cr-b-hpill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(17, 24, 39, 0.1);
+  background: #ffffff;
+  color: #111114;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 0.14s cubic-bezier(0.32, 0.72, 0, 1),
+    background-color 0.16s ease;
+}
+
+.cr-b-hpill.is-filled {
+  background: #f2f2f7;
+  border-color: transparent;
+}
+
+.cr-b-hpill:active {
+  transform: scale(0.95);
+  background: #e8e8ed;
+}
+
+/* ==================== 下半部分 ①：1:1 极简 7 天周日历条 ==================== */
+.cr-b-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  padding: 2px 2px 0;
+}
+
+.cr-b-wday {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.14s ease;
+}
+
+.cr-b-wday:active {
+  transform: scale(0.92);
+}
+
+.cr-b-wday small {
+  font-size: 12px;
+  font-weight: 500;
+  color: #8e8e93;
+}
+
+.cr-b-wday.is-on small {
+  color: #111114;
+  font-weight: 600;
+}
+
+.cr-b-wday-num {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: #111114;
+  font-variant-numeric: tabular-nums;
+  border: 1.2px solid transparent;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.cr-b-wday.is-future .cr-b-wday-num,
+.cr-b-wday.is-future small {
+  color: #c7c7cc;
+}
+
+.cr-b-wday.is-on .cr-b-wday-num {
+  background: #f5f5f7;
+  border-style: dashed;
+  border-color: rgba(17, 24, 39, 0.22);
+  color: #111114;
+}
+
+/* ==================== 下半部分 ②：1:1 2×2 可视化慢病指标 Bento 网格 ==================== */
+.cr-b-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cr-b-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 214px;
+  padding: 15px 15px 14px;
+  border-radius: 26px;
+  background: #f6f6f8;
+  color: #111114;
+  text-decoration: none;
+  overflow: hidden;
+  transition: transform 0.16s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.cr-b-card:active {
+  transform: scale(0.975);
+}
+
+.cr-b-card-head {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cr-b-card-head span {
+  font-size: 15px;
+  font-weight: 600;
+  color: #111114;
+  letter-spacing: -0.01em;
+}
+
+.cr-b-card-head svg {
+  color: #8e8e93;
+  flex: none;
+}
+
+.cr-b-card-metric {
+  position: relative;
+  z-index: 2;
+  margin-top: 8px;
+}
+
+.cr-b-card-metric b {
+  display: block;
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: #111114;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.cr-b-card-metric small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #8e8e93;
+}
+
+/* Card 1: 血压液态水波纹 + 纯白圆形 + 按钮（1:1 Water Card） */
+.cr-b-card.is-wave {
+  padding-bottom: 16px;
+}
+
+.cr-b-wave-box {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 112px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.cr-b-wave-box svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.cr-b-wave-plus {
+  position: relative;
+  z-index: 3;
+  align-self: center;
+  margin-top: auto;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 0;
+  background: #ffffff;
+  color: #2596f3;
+  box-shadow: 0 8px 18px rgba(17, 74, 138, 0.22);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.14s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.cr-b-wave-plus:active {
+  transform: scale(0.9);
+}
+
+/* Card 2: 本周达标粗弧形半圆仪表盘（1:1 Nutrition Card） */
+.cr-b-arc-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.cr-b-arc-wrap svg {
+  width: 138px;
+  height: 82px;
+  overflow: visible;
+}
+
+.cr-b-arc-tx {
+  position: absolute;
+  bottom: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.cr-b-arc-tx b {
+  font-size: 25px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: #111114;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+
+.cr-b-arc-tx small {
+  font-size: 11.5px;
+  color: #8e8e93;
+  margin-top: 2px;
+}
+
+.cr-b-arc-foot {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 0.5px solid rgba(17, 24, 39, 0.08);
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  color: #6e6e73;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Card 3: 空腹血糖错落竖条波形图（1:1 Wellness Card，苹果蓝紫青色系） */
+.cr-b-bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 3.5px;
+  height: 58px;
+  margin-top: 14px;
+  padding-inline: 2px;
+}
+
+.cr-b-bar {
+  flex: 1;
+  border-radius: 999px;
+  min-width: 4px;
+}
+
+.cr-b-bars-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #8e8e93;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Card 4: 体重管理山峦路径剪影 + 白色胶囊浮标（1:1 Fitness Card） */
+.cr-b-scenic {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 92px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.cr-b-scenic svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.cr-b-scenic-pill {
+  position: relative;
+  z-index: 2;
+  align-self: flex-end;
+  margin-top: auto;
+  margin-bottom: 20px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #111114;
+  font-size: 11.5px;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(17, 24, 39, 0.08);
+}
+
+/* ==================== 下半部分 ③：1:1 监测计划三列卡（Meal Plans Style） ==================== */
+.cr-b-plans {
+  padding: 15px 14px 14px;
+  border-radius: 26px;
+  background: #f6f6f8;
+}
+
+.cr-b-plans-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.cr-b-plan-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 6px 11px;
+  border-radius: 18px;
+  background: #ffffff;
+  color: #111114;
+  text-decoration: none;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(17, 24, 39, 0.03);
+  transition: transform 0.14s ease;
+}
+
+.cr-b-plan-tile:active {
+  transform: scale(0.95);
+}
+
+.cr-b-plan-tile b {
+  font-size: 13px;
+  font-weight: 600;
+  color: #111114;
+}
+
+.cr-b-plan-tile small {
+  font-size: 11px;
+  color: #8e8e93;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.cr-b-plan-ic {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin-top: 2px;
+}
+
+.cr-b-plan-ic.is-blue {
+  background: #e8f3ff;
+  color: #007aff;
+}
+
+.cr-b-plan-ic.is-indigo {
+  background: #efedff;
+  color: #5856d6;
+}
+
+.cr-b-plan-ic.is-mint {
+  background: #e6f7ee;
+  color: #15803d;
+}
+
+/* ==================== 1:1 参考视频全套活体物理动画 ==================== */
+
+/* 0. 顶部花瓣徽章轻盈浮动 + 弹性入场 */
+.cr-b-seal {
+  animation:
+    cr-seal-pop 0.65s cubic-bezier(0.34, 1.48, 0.64, 1) backwards,
+    cr-seal-float 4.6s ease-in-out 0.65s infinite;
+}
+
+@keyframes cr-seal-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.72) rotate(-14deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes cr-seal-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+/* 1. Card 1 液态水波纹：水位回弹上升 + 双层波浪反相连续涌动 + 上浮气泡 */
+.cr-b-wave-box {
+  overflow: hidden;
+  animation: cr-water-rise 0.95s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.cr-b-wave-svg {
+  width: 200% !important;
+  height: 100%;
+  display: block;
+}
+
+.cr-b-wave-back {
+  animation: cr-wave-drift-back 5.6s linear infinite;
+}
+
+.cr-b-wave-front {
+  animation: cr-wave-drift-front 3.8s linear infinite;
+}
+
+@keyframes cr-water-rise {
+  0% {
+    transform: translateY(34px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes cr-wave-drift-front {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes cr-wave-drift-back {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.cr-b-bubble {
+  position: absolute;
+  bottom: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+}
+
+.cr-b-bubble.is-b1 {
+  left: 20%;
+  width: 6px;
+  height: 6px;
+  animation: cr-bubble-up 3.2s ease-in infinite;
+}
+
+.cr-b-bubble.is-b2 {
+  left: 74%;
+  width: 5px;
+  height: 5px;
+  animation: cr-bubble-up 2.8s ease-in 0.9s infinite;
+}
+
+.cr-b-bubble.is-b3 {
+  left: 84%;
+  width: 7px;
+  height: 7px;
+  animation: cr-bubble-up 3.6s ease-in 1.7s infinite;
+}
+
+@keyframes cr-bubble-up {
+  0% {
+    transform: translateY(0) scale(0.7);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(-64px) scale(1.15);
+    opacity: 0;
+  }
+}
+
+/* 2. Card 2 本周达标：粗半圆弧从 0 顺滑扫至目标百分比 */
+.cr-b-arc-fg {
+  stroke-dashoffset: var(--arc-end, 24);
+  animation: cr-arc-sweep 1.05s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes cr-arc-sweep {
+  from {
+    stroke-dashoffset: var(--arc-len, 176);
+  }
+  to {
+    stroke-dashoffset: var(--arc-end, 24);
+  }
+}
+
+/* 3. Card 3 空腹血糖：14 根竖条从左到右阶梯弹跳生长 */
+.cr-b-bar {
+  transform-origin: center bottom;
+  animation: cr-bar-grow 0.58s cubic-bezier(0.34, 1.46, 0.64, 1) backwards;
+  animation-delay: calc(var(--bar-i, 0) * 42ms + 80ms);
+}
+
+@keyframes cr-bar-grow {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.12);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+/* 4. Card 4 体重管理：山峦轨迹绘制 + 终点黑圆点与白色浮标同步推进 */
+.cr-b-trail {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 0;
+  animation: cr-trail-draw 1.05s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes cr-trail-draw {
+  from {
+    stroke-dashoffset: 120;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.cr-b-trail-dot {
+  transform-origin: 122px 72px;
+  animation: cr-dot-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.78s backwards;
+}
+
+@keyframes cr-dot-pop {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.cr-b-scenic-pill {
+  animation: cr-pill-glide 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.15s backwards;
+}
+
+@keyframes cr-pill-glide {
+  from {
+    opacity: 0;
+    transform: translate(-34px, 10px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cr-b-seal,
+  .cr-b-wave-box,
+  .cr-b-wave-back,
+  .cr-b-wave-front,
+  .cr-b-bubble,
+  .cr-b-arc-fg,
+  .cr-b-bar,
+  .cr-b-trail,
+  .cr-b-trail-dot,
+  .cr-b-scenic-pill {
+    animation: none !important;
+  }
+}
