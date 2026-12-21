@@ -78,6 +78,7 @@ export default function Chat() {
   const scroller = useRef<HTMLDivElement>(null);
   const stickBottom = useRef(true);
   const prevCount = useRef(0);
+  const convIdRef = useRef<number | null>(null);
   const toast = useToast();
   const { home, reload } = useHome();
   const [unread, setUnread] = useState(0);
@@ -150,12 +151,58 @@ export default function Chat() {
     }, THINK_MS);
   };
 
+  const askRealAi = async (words: string) => {
+    const id = nextId();
+    setMsgs((list) => [...list, { id, role: 'ai', reply: { text: '' }, shown: 0, done: false }]);
+    try {
+      let cid = convIdRef.current;
+      if (!cid) {
+        const created = await api<{ id: number }>('/api/ai/conversations', {
+          method: 'POST',
+          json: { title: words.slice(0, 20) || '新会话' },
+        });
+        cid = created.id;
+        convIdRef.current = cid;
+      }
+      const res = await api<{ assistant: { content: string } }>(`/api/ai/conversations/${cid}/messages`, {
+        method: 'POST',
+        json: { text: words },
+        signal: AbortSignal.timeout(100_000),
+      });
+      const content = res.assistant?.content?.trim() || '我收到啦，可以再多跟我说说你的需求。';
+      patch(id, (m) => (m.role === 'ai' ? { ...m, reply: { text: content }, shown: 0, done: false } : m));
+      const timer = window.setInterval(() => {
+        setMsgs((list) =>
+          list.map((m) => {
+            if (m.id !== id || m.role !== 'ai') return m;
+            const shown = Math.min(m.shown + CHARS_PER_TICK + 1, m.reply.text.length);
+            if (shown >= m.reply.text.length) window.clearInterval(timer);
+            return { ...m, shown, done: shown >= m.reply.text.length };
+          }),
+        );
+      }, 16);
+    } catch (e) {
+      const msg =
+        e instanceof ApiError && e.status === 401
+          ? '请先登录居民账号，我就能陪你随时聊天办事啦。'
+          : e instanceof Error && e.message
+            ? e.message
+            : 'AI 管家暂时有点忙，请稍后再试一下。';
+      patch(id, (m) => (m.role === 'ai' ? { ...m, reply: { text: msg }, shown: msg.length, done: true } : m));
+    }
+  };
+
   const send = (text: string, photo?: Attached) => {
     const words = text.trim() || (photo ? '卫生间吊顶在滴水，怎么办' : '');
     if (!words) return;
     setMsgs((list) => [...list, { id: nextId(), role: 'me', text: words, photo: photo?.url }]);
     if (photo) repairPhotos.add([photo.file]).catch((e) => toast(e instanceof Error ? e.message : String(e)));
-    speak(replyFor(words, !!photo));
+    const preset = replyFor(words, !!photo);
+    if (photo || preset.cards?.length) {
+      speak(preset);
+    } else {
+      void askRealAi(words);
+    }
   };
 
   const onCard = (card: OptionCard) => {
