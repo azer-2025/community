@@ -55,16 +55,17 @@ def _ticket(signup: Signup) -> str:
 
 
 def _out(db: Session, notice: Notice, me: Resident) -> dict:
-    data = notice_out(notice, detail=True)
-    joined = _joined(db, notice.id)
+    data = notice_out(notice)
+    joined = data["signup_count"]
+    row = _row(db, notice.id, me.id)
     data.update(
         {
             "joined": joined,
             "capacity": notice.capacity,
             "full": bool(notice.capacity) and joined >= notice.capacity,
-            "signed": _mine(db, notice.id, me.id),
-            "signup_open": _signup_open(notice),
-            "waitlisted": bool(row.waitlisted) if (row := _row(db, notice.id, me.id)) else False,
+            "signed": row is not None,
+            "signup_open": notice.kind == "activity" and _signup_open(notice),
+            "waitlisted": bool(row and row.waitlisted),
             "ticket": _ticket(row) if row and not row.waitlisted else None,
             "checked_in": bool(row.checked_in_at) if row else False,
             "kind": notice.kind,
@@ -86,6 +87,8 @@ def _published(db: Session, notice_id: int) -> Notice:
 @router.get("")
 def list_activities(
     kind: str = "activity",
+    q: str = Query(default="", max_length=120),
+    mine: bool = False,
     cursor: int | None = Query(default=None, description="上一页最后一条的 id，向后翻"),
     limit: int = Query(default=0, ge=0, le=100, description="0 = 不分页，全给（老前端）"),
     me: Resident = Depends(current_resident),
@@ -95,11 +98,23 @@ def list_activities(
     stmt = select(Notice).where(Notice.published.is_(True))
     if kind:
         stmt = stmt.where(Notice.kind == kind)
+    if q.strip():
+        stmt = stmt.where(Notice.title.contains(q.strip(), autoescape=True))
+    if mine:
+        stmt = stmt.where(Notice.signups.any(Signup.resident_id == me.id))
+    if cursor:
+        anchor = _published(db, cursor)
+        if anchor.start_at is None:
+            stmt = stmt.where(Notice.start_at.is_(None), Notice.id > cursor)
+        else:
+            stmt = stmt.where(
+                Notice.start_at.is_(None)
+                | (Notice.start_at > anchor.start_at)
+                | ((Notice.start_at == anchor.start_at) & (Notice.id > cursor))
+            )
+    stmt = stmt.order_by(Notice.start_at.is_(None), Notice.start_at, Notice.id)
     if limit:
-        # 分页时按 (start_at, id) 稳定倒序，游标用 id
-        stmt = stmt.order_by(Notice.start_at.is_(None), Notice.start_at, Notice.id).offset(cursor or 0).limit(limit)
-    else:
-        stmt = stmt.order_by(Notice.start_at.is_(None), Notice.start_at, Notice.id.desc())
+        stmt = stmt.limit(limit)
     return [_out(db, n, me) for n in db.scalars(stmt).all()]
 
 
@@ -162,21 +177,20 @@ def _notify_signup(db: Session, notice: Notice, me: Resident) -> None:
 
 @router.delete("/{notice_id}/signup")
 def cancel(notice_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    notice = db.get(Notice, notice_id, with_for_update=True)
     row = db.scalar(select(Signup).where(Signup.notice_id == notice_id, Signup.resident_id == me.id))
     if row is None:
         raise HTTPException(404, "没有报名记录")
     was_confirmed = not row.waitlisted
     db.delete(row)
-    db.commit()
+    db.flush()
     if was_confirmed:
         # 腾出一个名额：按排队先后把第一个候补转正（D-319）
         first = db.scalar(
             select(Signup).where(Signup.notice_id == notice_id, Signup.waitlisted.is_(True)).order_by(Signup.id)
         )
         if first is not None:
-            notice = db.get(Notice, notice_id)
             first.waitlisted = False
-            db.commit()
             if notice is not None:
                 with suppress(Exception):
                     person = db.get(Resident, first.resident_id)
@@ -188,5 +202,5 @@ def cancel(notice_id: int, me: Resident = Depends(current_resident), db: Session
                             body=f"「{notice.title}」有空位了，已为你报名成功，记得按时到场。",
                             resident=person,
                         )
-                        db.commit()
+    db.commit()
     return {"ok": True, "joined": _joined(db, notice_id)}

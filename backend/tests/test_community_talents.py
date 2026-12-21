@@ -272,3 +272,62 @@ def test_order_price_snapshot(neighbors):
     rows = c.get("/api/community/talents/my", headers=auth(buyer)).json()["as_buyer"]
     mine = next(r for r in rows if r["id"] == booked["id"])
     assert mine["price_fen"] == 5000
+
+
+def test_expiry_free_snapshot_and_notifications(neighbors):
+    from app.models.community import CommunityTalent, CommunityTalentOrder, CommunityTalentSlot
+    from app.services.community_talents import release_stale
+
+    owner, buyer, _ = neighbors
+    tid = make_talent(owner)
+    with SessionLocal() as db:
+        t = db.get(CommunityTalent, tid)
+        t.price_fen = 0
+        start = utcnow() + timedelta(days=1)
+        slot = CommunityTalentSlot(talent_id=tid, start_at=start, end_at=start + timedelta(hours=1))
+        db.add(slot)
+        db.commit()
+        sid = slot.id
+    url = "/api/community/talents"
+    oid = c.post(f"{url}/{tid}/book", headers=auth(buyer), json={"slot_id": sid}).json()["id"]
+    with SessionLocal() as db:
+        db.get(CommunityTalent, tid).price_fen = 900
+        db.get(CommunityTalentOrder, oid).created_at = utcnow() - timedelta(hours=1)
+        db.commit()
+        assert release_stale(db) >= 1
+        assert release_stale(db) == 0
+        assert db.get(CommunityTalentSlot, sid).state == "free"
+    for person, role in [(owner, "as_talent"), (buyer, "as_buyer")]:
+        order = c.get(f"{url}/my", headers=auth(person)).json()[role][0]
+        assert order["status"] == "expired" and order["price_fen"] == 0
+        inbox = c.get("/api/community/messages", headers=auth(person)).json()["items"]
+        assert sum(m["title"] == "预约已过期" for m in inbox) == 1
+    assert c.post(f"{url}/orders/{oid}/decline", headers=auth(owner)).status_code == 409
+
+
+@pytest.mark.parametrize("sort", ["cheap", "expensive", "rating"])
+def test_sorted_pages(neighbors, sort):
+    from app.models.community import CommunityItem, CommunityTalent
+    from app.services import community_items, community_talents
+
+    key = uuid4().hex
+    with SessionLocal() as db:
+        for person, price in zip(neighbors, [20, 10, 20], strict=True):
+            db.add(
+                CommunityTalent(
+                    resident_id=person.id, price_fen=price, rating_sum=30 - price, intro=key, status="active"
+                )
+            )
+            db.add(CommunityItem(owner_id=person.id, title=key, price_fen=price))
+        db.flush()
+        for load in [community_talents.list_active, community_items.list_items]:
+            if sort == "rating" and load == community_items.list_items:
+                continue
+            rows = load(db, q=key, sort=sort, limit=10)
+            assert len(rows) == 3
+            cursor = None
+            for row in rows:
+                page = load(db, q=key, sort=sort, limit=1, cursor=cursor)
+                assert page == [row]
+                cursor = row.id
+            assert not load(db, q=key, sort=sort, limit=1, cursor=cursor)

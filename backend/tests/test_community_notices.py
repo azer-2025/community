@@ -120,23 +120,41 @@ def test_waitlist_promotes_on_cancel(neighbors):
     assert joined.status_code == 200, joined.text
     assert joined.json()["waitlisted"] is True and joined.json()["ahead"] == 1
     before = c.get(f"/api/community/notices/{nid}", headers=auth(b)).json()
+    assert "signups" not in before
+    mine = c.get("/api/community/notices?mine=true", headers=auth(b)).json()
+    assert [(r["id"], r["waitlisted"]) for r in mine] == [(nid, True)]
     assert before["waitlisted"] is True and before["ticket"] is None
     c.delete(f"/api/community/notices/{nid}/signup", headers=auth(a))
     after = c.get(f"/api/community/notices/{nid}", headers=auth(b)).json()
+    messages = c.get("/api/community/messages", headers=auth(b)).json()["items"]
+    assert sum(m["title"] == "候补转正了" for m in messages) == 1
+    assert c.get("/api/community/notices?mine=true", headers=auth(a)).json() == []
     assert after["waitlisted"] is False
     assert after["ticket"] is not None and len(after["ticket"]) == 6
 
 
 def test_notices_pagination(neighbors):
-    """活动列表支持 offset 游标分页（D-319）。"""
+    """时间乱序、同时间及无时间的通知，用上一页末条 ID 翻页。"""
     a, _ = neighbors
-    make_activity(capacity=5, title="分页活动 A")
-    make_activity(capacity=5, title="分页活动 B")
-    first = c.get("/api/community/notices?limit=1", headers=auth(a)).json()
-    assert len(first) == 1
-    second = c.get("/api/community/notices?limit=1&cursor=1", headers=auth(a)).json()
-    assert len(second) == 1
-    assert first[0]["id"] != second[0]["id"]
+    key = uuid4().hex
+    ids = [make_activity(5, key) for _ in range(4)]
+    with SessionLocal() as db:
+        start = utcnow() + timedelta(days=2)
+        for i, at in zip(ids, [None, start, start, start - timedelta(hours=1)], strict=True):
+            n = db.get(Notice, i)
+            n.start_at = at
+            if at is None:
+                n.kind = "notice"
+        db.commit()
+    url = f"/api/community/notices?kind=&q={key}&limit=2"
+    first = c.get(url, headers=auth(a)).json()
+    assert [x["id"] for x in first] == [ids[3], ids[1]]
+    second = c.get(f"{url}&cursor={ids[1]}", headers=auth(a)).json()
+    assert [x["id"] for x in second] == [ids[2], ids[0]]
+    assert second[-1]["signup_open"] is False
+    assert "signups" not in second[-1]
+    assert c.get(f"{url}&cursor={ids[0]}", headers=auth(a)).json() == []
+    assert c.post(f"/api/community/notices/{ids[0]}/signup?waitlist=true", headers=auth(a)).status_code == 400
 
 
 def test_signup_lands_in_message_center(neighbors):

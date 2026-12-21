@@ -13,6 +13,7 @@ const LABEL: Record<string, string> = {
   done: '已完成',
   declined: '达人拒绝了这个时间',
   cancelled: '已取消',
+  expired: '已过期',
 };
 
 const when = (s: string | null, e: string | null) => {
@@ -136,7 +137,7 @@ export default function TalentBooking() {
                 <div>
                   <div className="t-order-lab">费用</div>
                   <div className="t-order-val">
-                    ¥{Math.round((talent?.price_fen || 0) / 100)}/{talent?.price_unit || '次'}
+                    ¥{((order.price_fen ?? 0) / 100).toFixed(2)}/{order.unit || talent?.price_unit || '次'}
                   </div>
                 </div>
               </div>

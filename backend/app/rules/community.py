@@ -149,6 +149,7 @@ TALENT_ORDER_STATUS = {
     "done": "已完成",
     "declined": "已拒绝",
     "cancelled": "已取消",
+    "expired": "已过期",
 }
 # 预约挂多久没确认就自动放档期（分钟）
 SLOT_HOLD_MINUTES = 30

@@ -21,6 +21,7 @@ const LABEL: Record<string, string> = {
   accepted: '待上门',
   done: '已完成',
   declined: '已拒绝',
+  expired: '已过期',
   cancelled: '已取消',
 };
 
@@ -33,7 +34,7 @@ const when = (s: string | null, e: string | null) => {
   return end ? `${start} – ${end}` : start;
 };
 
-const yuan = (fen?: number) => `¥${Math.round((fen || 0) / 100)}`;
+const yuan = (fen?: number) => `¥${((fen ?? 0) / 100).toFixed(2)}`;
 
 const addrOf = (o: TalentOrder) => {
   const m = /地址：([^；;]+)/.exec(o.note || '');
@@ -60,7 +61,7 @@ export default function TalentOrders() {
     return {
       incoming: t.filter((o) => o.status === 'requested'),
       doing: t.filter((o) => o.status === 'accepted'),
-      done: t.filter((o) => o.status === 'done' || o.status === 'declined'),
+      done: t.filter((o) => ['done', 'declined', 'expired', 'cancelled'].includes(o.status)),
       mine: data?.as_buyer || [],
     };
   }, [data]);
@@ -72,7 +73,7 @@ export default function TalentOrders() {
     return { doing, done: done.length, settled: sum };
   }, [data, groups.doing.length]);
 
-  async function act(id: number, fn: () => Promise<unknown>, text: string) {
+  async function act(fn: () => Promise<unknown>, text: string) {
     setMsg('');
     try {
       await fn();
@@ -146,7 +147,7 @@ export default function TalentOrders() {
             [
               ['incoming', `待接单 ${groups.incoming.length}`],
               ['doing', `进行中 ${groups.doing.length}`],
-              ['done', `已完成 ${groups.done.length}`],
+              ['done', `已结束 ${groups.done.length}`],
               ['mine', `我约的 ${groups.mine.length}`],
             ] as const
           ).map(([k, label]) => (
@@ -216,14 +217,14 @@ export default function TalentOrders() {
                     <button
                       type="button"
                       className="t-btn ghost"
-                      onClick={() => act(o.id, () => declineTalentOrder(o.id), '已拒绝')}
+                      onClick={() => act(() => declineTalentOrder(o.id), '已拒绝')}
                     >
                       拒绝
                     </button>
                     <button
                       type="button"
                       className="t-btn solid"
-                      onClick={() => act(o.id, () => acceptTalentOrder(o.id), '已接单')}
+                      onClick={() => act(() => acceptTalentOrder(o.id), '已接单')}
                     >
                       接单
                     </button>
@@ -233,17 +234,17 @@ export default function TalentOrders() {
                   <button
                     type="button"
                     className="t-btn solid"
-                    onClick={() => act(o.id, () => finishTalentOrder(o.id), '已完成')}
+                    onClick={() => act(() => finishTalentOrder(o.id), '已完成')}
                   >
                     完成接单
                   </button>
                 )}
-                {tab === 'done' && <span className="t-order-done">服务已完成</span>}
+                {tab === 'done' && o.status === 'done' && <span className="t-order-done">服务已完成</span>}
                 {tab === 'mine' && (o.status === 'requested' || o.status === 'accepted') && (
                   <button
                     type="button"
                     className="t-btn ghost"
-                    onClick={() => act(o.id, () => cancelTalentOrder(o.id), '已取消预约')}
+                    onClick={() => act(() => cancelTalentOrder(o.id), '已取消预约')}
                   >
                     取消预约
                   </button>
@@ -252,7 +253,7 @@ export default function TalentOrders() {
                   <button
                     type="button"
                     className="t-btn solid"
-                    onClick={() => nav('/s/community/review?type=talent&id=' + o.id)}
+                    onClick={() => nav(`/s/community/review?type=talent&id=${o.id}`)}
                   >
                     去评价
                   </button>
