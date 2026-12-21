@@ -300,7 +300,7 @@ export function Tickets({ back }: { back: () => void }) {
       {selected ? (
         <header className="tk-v-top">
           <button type="button" className="tk-v-back-link" onClick={() => setSelected(null)}>
-            <ArrowLeft size={16} strokeWidth={2.2} />
+            <ChevronLeft size={18} strokeWidth={2.3} />
             <span>全部工单</span>
           </button>
           <BillsGlassMenu items={menuItems} />
