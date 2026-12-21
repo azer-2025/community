@@ -1,6 +1,6 @@
 // biome-ignore-all lint/a11y/noStaticElementInteractions: 整块卡片/筛选条承载点击，与 sq.html 原型的交互一致
 // biome-ignore-all lint/a11y/useKeyWithClickEvents: 同上；触屏场景无键盘导航
-import { CalendarDays, CircleUserRound, Megaphone, Package, Search, Wrench } from 'lucide-react';
+import { ArrowUpRight, MapPin, Megaphone, Search, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLoad } from '../../../components/useLoad';
@@ -27,6 +27,11 @@ import {
 } from '../v5api';
 import '../v5.css';
 import '../sq-home.css';
+import star from '../covers/announce.webp';
+import box from '../covers/box.webp';
+import kit from '../covers/kit.webp';
+import people from '../covers/neighbors.webp';
+import '../community-header.css';
 
 type Tab = 'idle' | 'event' | 'talent';
 
@@ -253,67 +258,104 @@ export default function CommunityHome() {
   useEffect(() => {
     const count = Math.min(3, events?.length || 3);
     setSlide(0);
-    if (tab !== 'event' || count < 2) return;
+    if (count < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const timer = window.setInterval(() => setSlide((i) => (i + 1) % count), 4000);
     return () => window.clearInterval(timer);
-  }, [tab, events?.length]);
+  }, [events?.length]);
 
   const noticeCount = events?.length || 0;
+  const stories = events?.length
+    ? events.slice(0, 3).map((e) => ({
+        id: e.id,
+        tag: e.kind === 'notice' ? '物业通知' : '社区活动',
+        title: e.title,
+        sub: `${when(e.starts_at)} · ${e.place || '小区内'}`,
+      }))
+    : [
+        { id: 1, tag: '社区活动', title: '发现身边的活动', sub: '查看活动时间和地点' },
+        { id: 2, tag: '物业通知', title: '关注小区新动态', sub: '选择物业分类查看通知' },
+        { id: 3, tag: '邻里互助', title: '找邻居帮个忙', sub: '在邻居达人中查找服务' },
+      ];
+  const current = slide % stories.length;
+  const story = stories[current];
 
   return (
     <div className="sqx">
-      <div className="top-header">
-        <div className="header-title-row">
-          <div className="header-brand">
-            <h2>社区</h2>
-            <span>邻里生活</span>
+      <header className="neighborhood">
+        <div className="nh-greeting">
+          <div>
+            <h2>
+              <em>Hi~</em> 邻居你好
+            </h2>
+            <span>
+              <MapPin size={14} aria-hidden="true" />
+              汉阳澍社区
+            </span>
           </div>
-          <div className="header-actions">
-            <button
-              type="button"
-              aria-label="我的社区"
-              className="circle-icon-btn"
-              onClick={() => nav('/s/community/mine')}
-            >
-              <CircleUserRound size={22} />
-            </button>
-          </div>
+          <img src={`${import.meta.env.BASE_URL}demo/butler.webp`} alt="" />
         </div>
-        <div className="search-bar">
-          <Search size={18} aria-hidden="true" />
+        <form
+          aria-label="社区搜索"
+          className="nh-search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setKw(kw.trim());
+          }}
+        >
+          <Search size={19} aria-hidden="true" />
           <input
+            aria-label="搜索社区"
             placeholder="搜索活动、闲置或达人"
             value={kw}
             onChange={(e) => setKw(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') setKw(e.currentTarget.value.trim());
-            }}
           />
-          <span className="ai-chip" onClick={() => setKw(kw.trim())}>
-            搜索
-          </span>
-        </div>
-      </div>
-
-      <div className="module-cards">
-        {(
-          [
-            ['event', CalendarDays, '社区活动', '活动与通知'],
-            ['idle', Package, '闲置出租', '好物与房源'],
-            ['talent', Wrench, '邻居达人', '技能与服务'],
-          ] as const
-        ).map(([k, Icon, title, sub]) => (
-          <div key={k} data-tab={k} className={tab === k ? 'mod-card active' : 'mod-card'} onClick={() => setTab(k)}>
-            <div className="m-top">
-              <span className="m-ico">
-                <Icon size={19} />
-              </span>
-              <span className="m-title">{title}</span>
+          <button type="submit">搜索</button>
+        </form>
+        <div className="nh-features">
+          <button type="button" className="nh-mine" aria-label="我的社区" onClick={() => nav('/s/community/mine')}>
+            <span>
+              <Sparkles size={12} aria-hidden="true" /> 邻里生活
+            </span>
+            <strong>我的社区</strong>
+            <img src={people} alt="" />
+            <ArrowUpRight size={22} aria-hidden="true" />
+          </button>
+          <div className="nh-news">
+            <img src={star} alt="" />
+            <div className="nh-story">
+              <small>{story.tag}</small>
+              <strong>{story.title}</strong>
+              <span>{story.sub}</span>
             </div>
-            <span className="m-sub">{sub}</span>
+            <div className="nh-pager">
+              {stories.map((item, i) => (
+                <button
+                  type="button"
+                  aria-label={`查看：${item.title}`}
+                  key={item.id}
+                  aria-pressed={i === current}
+                  onClick={() => setSlide(i)}
+                />
+              ))}
+            </div>
           </div>
-        ))}
-      </div>
+        </div>
+        <div className="nh-categories">
+          {(
+            [
+              ['event', star, '社区活动', '活动与通知'],
+              ['idle', box, '闲置出租', '好物与房源'],
+              ['talent', kit, '邻居达人', '技能与服务'],
+            ] as const
+          ).map(([k, icon, title, sub]) => (
+            <button type="button" key={k} data-tab={k} aria-pressed={tab === k} onClick={() => setTab(k)}>
+              <img src={icon} alt="" />
+              <strong>{title}</strong>
+              <span>{sub}</span>
+            </button>
+          ))}
+        </div>
+      </header>
 
       <div className="notice-strip" onClick={() => setTab('event')}>
         <div className="notice-left">
@@ -489,47 +531,6 @@ export default function CommunityHome() {
 
           {tab === 'event' && (
             <div className="page active">
-              <div className="banner">
-                {(events && events.length > 0
-                  ? events.slice(0, 3).map((e, i) => ({
-                      id: e.id,
-                      tag: e.kind === 'notice' ? '物业通知' : '社区活动',
-                      title: e.title,
-                      sub: `${when(e.starts_at)} · ${e.place || '小区内'}`,
-                      emoji: ['📢', '🎪', '🤝'][i],
-                    }))
-                  : [
-                      { tag: '社区活动', title: '发现身边的活动', sub: '在这里查看活动时间和地点', emoji: '🎪' },
-                      { tag: '物业通知', title: '关注小区新动态', sub: '选择物业分类查看通知', emoji: '📢' },
-                      { tag: '邻里互助', title: '找邻居帮个忙', sub: '在邻居达人中查找服务', emoji: '🤝' },
-                    ]
-                ).map((s, i) => (
-                  <div
-                    key={'id' in s ? s.id : s.tag}
-                    className={`slide slide-${i + 1}${slide === i ? ' on' : ''}`}
-                    onClick={() => setSlide(i)}
-                  >
-                    <div className="slide-txt">
-                      <small>{s.tag}</small>
-                      <h3>{s.title}</h3>
-                      <p>{s.sub}</p>
-                    </div>
-                    <span style={{ fontSize: 40 }}>{s.emoji}</span>
-                  </div>
-                ))}
-                <div className="dots">
-                  {[0, 1, 2].slice(0, events?.length || 3).map((i) => (
-                    <i
-                      key={i}
-                      className={slide === i ? 'on' : ''}
-                      onClick={(ev) => {
-                        ev.stopPropagation();
-                        setSlide(i);
-                      }}
-                    />
-                  ))}
-                </div>
-              </div>
               <div className="filters">
                 {EVENT_FILTERS.map(([k, label]) => (
                   <div key={k} className={eventFilter === k ? 'chip on' : 'chip'} onClick={() => setEventFilter(k)}>
