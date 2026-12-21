@@ -350,7 +350,17 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
             </button>
           </div>
         ) : (
-          <div className="album-ask-stack">
+          <div className="album-ask-inline">
+            <button
+              type="button"
+              className={`album-ask-icon album-ask-plus${menu ? ' is-open' : ''}`}
+              aria-label="更多操作"
+              aria-expanded={menu}
+              disabled={busy}
+              onClick={() => setMenu(!menu)}
+            >
+              <Plus size={21} strokeWidth={2.1} />
+            </button>
             <input
               ref={composer}
               type="text"
@@ -374,50 +384,38 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
                 setExpanded(true);
               }}
             />
-            <div className="album-ask-toolbar">
-              <button
-                type="button"
-                className="album-ask-icon"
-                aria-label="更多操作"
-                aria-expanded={menu}
-                disabled={busy}
-                onClick={() => setMenu(!menu)}
-              >
-                {menu ? <X size={20} strokeWidth={2} /> : <Plus size={22} strokeWidth={1.9} />}
-              </button>
-              <div className="album-ask-right">
-                {draft.trim() ? (
-                  <button type="submit" className="album-send" aria-label="发送" disabled={busy || !resident}>
-                    <ArrowUp size={18} strokeWidth={2.5} />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="album-ask-icon"
-                    aria-label={mic ? '开始录音' : '选择语音录音'}
-                    onClick={async () => {
-                      setMenu(false);
-                      setExpanded(true);
-                      if (!mic) {
-                        fileInput.current?.click();
-                        return;
-                      }
-                      setTip('');
-                      setStatus('正在打开麦克风…');
-                      try {
-                        await recorder.start();
-                      } catch {
-                        setTip('无法录音，可以选择本机录音。');
-                      } finally {
-                        if (alive.current) setStatus('');
-                      }
-                    }}
-                    disabled={!resident || !voiceReady || !!status}
-                  >
-                    <Mic size={20} strokeWidth={1.9} />
-                  </button>
-                )}
-              </div>
+            <div className="album-ask-right">
+              {draft.trim() ? (
+                <button type="submit" className="album-send" aria-label="发送" disabled={busy || !resident}>
+                  <ArrowUp size={18} strokeWidth={2.5} />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="album-ask-icon"
+                  aria-label={mic ? '开始录音' : '选择语音录音'}
+                  onClick={async () => {
+                    setMenu(false);
+                    setExpanded(true);
+                    if (!mic) {
+                      fileInput.current?.click();
+                      return;
+                    }
+                    setTip('');
+                    setStatus('正在打开麦克风…');
+                    try {
+                      await recorder.start();
+                    } catch {
+                      setTip('无法录音，可以选择本机录音。');
+                    } finally {
+                      if (alive.current) setStatus('');
+                    }
+                  }}
+                  disabled={!resident || !voiceReady || !!status}
+                >
+                  <Mic size={20} strokeWidth={1.9} />
+                </button>
+              )}
             </div>
           </div>
         )}

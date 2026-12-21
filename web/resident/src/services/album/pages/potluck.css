@@ -385,7 +385,7 @@
 .pa-coral-fab {
   position: absolute;
   right: 18px;
-  bottom: calc(82px + var(--safe-b, 0px));
+  bottom: calc(92px + var(--safe-b, 0px));
   width: 52px;
   height: 52px;
   border-radius: 50%;
