@@ -304,7 +304,7 @@ export function BillsSheet({
   );
 }
 
-/** 滑动胶囊分段控制器（默认 2 段） */
+/** iOS 26 液态玻璃滑动胶囊分段控制器（支持点击弹簧滑动 + 按住拖拽跟手切换 + 动态隐现分割线） */
 export function BillsSlidingSeg<T extends string>({
   options,
   value,
@@ -316,35 +316,99 @@ export function BillsSlidingSeg<T extends string>({
   onChange: (next: T) => void;
   ariaLabel: string;
 }) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{ startX: number; dragging: boolean; pointerId: number } | null>(null);
+  const [pressing, setPressing] = useState(false);
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+
   const count = Math.max(options.length, 1);
-  const idx = Math.max(
+  const valueIdx = Math.max(
     0,
     options.findIndex((o) => o.value === value),
   );
-  const pillStyle: CSSProperties = {
-    width: `calc((100% - 8px) / ${count})`,
-    transform: `translateX(${idx * 100}%)`,
+  const visualIdx = dragIdx ?? valueIdx;
+  const activeRounded = Math.min(count - 1, Math.max(0, Math.round(visualIdx)));
+
+  const ratioFromClientX = (clientX: number) => {
+    const rect = trackRef.current?.getBoundingClientRect();
+    if (!rect || rect.width <= 6) return valueIdx;
+    const innerW = rect.width - 6;
+    const segW = innerW / count;
+    const x = clientX - rect.left - 3 - segW / 2;
+    return Math.min(count - 1, Math.max(0, x / segW));
   };
+
+  const pillStyle: CSSProperties = {
+    width: `calc((100% - 6px) / ${count})`,
+    transform: `translate3d(${visualIdx * 100}%, 0, 0)${pressing ? ' scale(1.015, 1.05)' : ''}`,
+  };
+
   return (
     <div
-      className="bl-seg"
+      ref={trackRef}
+      className={`bl-seg${pressing ? ' is-pressing' : ''}${dragIdx !== null ? ' is-dragging' : ''}`}
       role="tablist"
       aria-label={ariaLabel}
       style={{ gridTemplateColumns: `repeat(${count}, 1fr)` }}
+      onPointerDown={(e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        dragRef.current = { startX: e.clientX, dragging: false, pointerId: e.pointerId };
+        setPressing(true);
+      }}
+      onPointerMove={(e) => {
+        const d = dragRef.current;
+        if (!d) return;
+        if (!d.dragging && Math.abs(e.clientX - d.startX) > 6) {
+          d.dragging = true;
+          try {
+            trackRef.current?.setPointerCapture(e.pointerId);
+          } catch {
+            // ignore capture errors on synthetic events
+          }
+        }
+        if (d.dragging) {
+          setDragIdx(ratioFromClientX(e.clientX));
+        }
+      }}
+      onPointerUp={(e) => {
+        const d = dragRef.current;
+        dragRef.current = null;
+        setPressing(false);
+        if (d?.dragging) {
+          const target = Math.min(count - 1, Math.max(0, Math.round(ratioFromClientX(e.clientX))));
+          setDragIdx(null);
+          const nextOpt = options[target];
+          if (nextOpt && nextOpt.value !== value) onChange(nextOpt.value);
+        } else {
+          setDragIdx(null);
+        }
+      }}
+      onPointerCancel={() => {
+        dragRef.current = null;
+        setPressing(false);
+        setDragIdx(null);
+      }}
     >
       <span className="bl-seg-pill" style={pillStyle} aria-hidden="true" />
-      {options.map((opt) => (
-        <button
-          key={opt.value}
-          type="button"
-          role="tab"
-          aria-selected={opt.value === value}
-          className={`bl-seg-btn${opt.value === value ? ' on' : ''}`}
-          onClick={() => onChange(opt.value)}
-        >
-          {opt.label}
-        </button>
-      ))}
+      {options.map((opt, i) => {
+        const isSelected = i === activeRounded;
+        const showSep = i > 0 && i !== activeRounded && i - 1 !== activeRounded;
+        return (
+          <button
+            key={opt.value}
+            type="button"
+            role="tab"
+            aria-selected={opt.value === value}
+            className={`bl-seg-btn${isSelected ? ' on' : ''}`}
+            onClick={() => {
+              if (opt.value !== value) onChange(opt.value);
+            }}
+          >
+            {i > 0 && <span className={`bl-seg-sep${showSep ? ' show' : ''}`} aria-hidden="true" />}
+            <span>{opt.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
