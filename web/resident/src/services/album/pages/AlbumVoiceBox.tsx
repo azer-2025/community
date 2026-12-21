@@ -272,7 +272,7 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
         </div>
       )}
       <form
-        className="album-voice-controls"
+        className={`album-voice-controls${recorder.recording ? ' is-rec-bar' : ''}`}
         onSubmit={(event) => {
           event.preventDefault();
           setMenu(false);
@@ -300,26 +300,57 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
           }}
         />
         {clip ? (
-          <>
-            <button type="button" aria-label="取消录音" disabled={busy} onClick={() => setClip(null)}>
-              <X size={22} />
+          <div className="album-rec-row">
+            <button type="button" className="album-rec-circle" aria-label="取消录音" disabled={busy} onClick={() => setClip(null)}>
+              <X size={18} strokeWidth={2.2} />
             </button>
-            <span>已选择录音</span>
-            <button type="submit" className="album-asr" disabled={busy || !resident}>
-              转写录音
+            <span className="album-rec-label">已录好语音，点右侧转写查找</span>
+            <button type="submit" className="album-send" aria-label="转写录音" disabled={busy || !resident}>
+              <ArrowUp size={18} strokeWidth={2.5} />
             </button>
-          </>
-        ) : (
-          <>
+          </div>
+        ) : recorder.recording ? (
+          <div className="album-rec-row">
             <button
               type="button"
-              aria-label="更多操作"
-              aria-expanded={menu}
-              disabled={busy}
-              onClick={() => setMenu(!menu)}
+              className="album-rec-circle"
+              aria-label="取消录音"
+              onClick={() => {
+                recorder.stop();
+                setClip(null);
+              }}
             >
-              {menu ? <X size={23} /> : <Plus size={26} />}
+              <X size={18} strokeWidth={2.2} />
             </button>
+            <div className="album-rec-wave" aria-hidden="true">
+              <span className="album-rec-dots" />
+              <span className="album-rec-bars">
+                <i />
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
+            </div>
+            <button
+              type="button"
+              className="album-rec-circle"
+              aria-label="停止录音"
+              onClick={() => recorder.stop()}
+            >
+              <Square size={12} fill="currentColor" />
+            </button>
+            <button
+              type="button"
+              className="album-send"
+              aria-label="完成并转写"
+              onClick={() => recorder.stop()}
+            >
+              <ArrowUp size={18} strokeWidth={2.5} />
+            </button>
+          </div>
+        ) : (
+          <div className="album-ask-stack">
             <input
               ref={composer}
               type="text"
@@ -343,41 +374,52 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
                 setExpanded(true);
               }}
             />
-            <button
-              type="button"
-              aria-label={recorder.recording ? '结束录音' : mic ? '开始录音' : '选择语音录音'}
-              className={recorder.recording ? 'is-recording' : undefined}
-              onClick={async () => {
-                setMenu(false);
-                setExpanded(true);
-                if (recorder.recording) {
-                  recorder.stop();
-                  return;
-                }
-                if (!mic) {
-                  fileInput.current?.click();
-                  return;
-                }
-                setTip('');
-                setStatus('正在打开麦克风…');
-                try {
-                  await recorder.start();
-                } catch {
-                  setTip('无法录音，可以选择本机录音。');
-                } finally {
-                  if (alive.current) setStatus('');
-                }
-              }}
-              disabled={!resident || !voiceReady || (!!status && !recorder.recording)}
-            >
-              {recorder.recording ? <Square size={18} fill="currentColor" /> : <Mic size={22} />}
-            </button>
-            {draft.trim() && (
-              <button type="submit" className="album-send" aria-label="发送" disabled={busy || !resident}>
-                <ArrowUp size={23} strokeWidth={2.5} />
+            <div className="album-ask-toolbar">
+              <button
+                type="button"
+                className="album-ask-icon"
+                aria-label="更多操作"
+                aria-expanded={menu}
+                disabled={busy}
+                onClick={() => setMenu(!menu)}
+              >
+                {menu ? <X size={20} strokeWidth={2} /> : <Plus size={22} strokeWidth={1.9} />}
               </button>
-            )}
-          </>
+              <div className="album-ask-right">
+                {draft.trim() ? (
+                  <button type="submit" className="album-send" aria-label="发送" disabled={busy || !resident}>
+                    <ArrowUp size={18} strokeWidth={2.5} />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="album-ask-icon"
+                    aria-label={mic ? '开始录音' : '选择语音录音'}
+                    onClick={async () => {
+                      setMenu(false);
+                      setExpanded(true);
+                      if (!mic) {
+                        fileInput.current?.click();
+                        return;
+                      }
+                      setTip('');
+                      setStatus('正在打开麦克风…');
+                      try {
+                        await recorder.start();
+                      } catch {
+                        setTip('无法录音，可以选择本机录音。');
+                      } finally {
+                        if (alive.current) setStatus('');
+                      }
+                    }}
+                    disabled={!resident || !voiceReady || !!status}
+                  >
+                    <Mic size={20} strokeWidth={1.9} />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
         )}
       </form>
       {!resident && <small>需要验证居民身份，才能开始语音会话。</small>}
