@@ -24,7 +24,7 @@ from ..services import family_action as service
 from ..services.recipes import ModelError, parse_json
 from ..timeutil import CN
 
-DEV_ONLY = True
+DEV_ONLY = False
 
 
 def private(response: Response):
@@ -166,7 +166,7 @@ def act(plan_id: str, body: service.Action, current: service.Board = Depends(boa
 
 # 安全回退：只切换路由注册，既不触碰主库，也不清除已有协作数据。
 def for_development() -> APIRouter:
-    if config.DEV_MODE and os.getenv("FAMILY_ACTION_ENABLED") == "1":
+    if os.getenv("FAMILY_ACTION_ENABLED", "1") == "1":
         return action_router
     return APIRouter()
 
