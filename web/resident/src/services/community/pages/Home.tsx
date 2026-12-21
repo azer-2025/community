@@ -4,6 +4,7 @@ import { CalendarDays, CircleUserRound, Megaphone, Package, Search, Wrench } fro
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLoad } from '../../../components/useLoad';
+import { CardCover } from '../CardCover';
 import { useCommunityPages } from '../useCommunityPages';
 import {
   type Activity,
@@ -307,11 +308,7 @@ export default function CommunityHome() {
             <div className="card" key={`si${i.id}`} onClick={() => nav(`/s/community/items/${i.id}`)}>
               <div className="thumb">
                 <span className="badge-corner">闲置</span>
-                {i.photos?.[0] ? (
-                  <img src={i.photos[0]} alt="" />
-                ) : (
-                  <span style={{ fontSize: 30, display: 'grid', placeItems: 'center', height: '100%' }}>📦</span>
-                )}
+                <CardCover type="item" text={i.kind === 'house' ? '房屋' : i.title} photos={i.photos} />
               </div>
               <div className="body">
                 <div className="title">{i.title}</div>
@@ -336,11 +333,7 @@ export default function CommunityHome() {
             <div className="card" key={`se${e.id}`} onClick={() => nav(`/s/community/events/${e.id}`)}>
               <div className="thumb">
                 <span className="badge-corner">{e.kind === 'notice' ? '通知' : '活动'}</span>
-                {e.photos?.[0] ? (
-                  <img src={e.photos[0]} alt="" />
-                ) : (
-                  <span style={{ fontSize: 30, display: 'grid', placeItems: 'center', height: '100%' }}>🎪</span>
-                )}
+                <CardCover type="event" text={e.title} photos={e.photos} />
               </div>
               <div className="body">
                 <div className="title">{e.title}</div>
@@ -356,7 +349,7 @@ export default function CommunityHome() {
             <div className="card" key={`st${t.id}`}>
               <div className="thumb">
                 <span className="badge-corner">达人</span>
-                <span style={{ fontSize: 30, display: 'grid', placeItems: 'center', height: '100%' }}>🛠️</span>
+                <CardCover type="talent" text={[...t.skill_names, t.intro].join(' ')} photos={t.photos} />
               </div>
               <div className="body">
                 <div className="title">{t.skill_names.join(' / ')}</div>
@@ -408,11 +401,7 @@ export default function CommunityHome() {
                 <div className="card card-goods" key={i.id} onClick={() => nav(`/s/community/items/${i.id}`)}>
                   <div className="thumb">
                     <span className="badge-corner">闲置</span>
-                    {i.photos?.[0] ? (
-                      <img src={i.photos[0]} alt="" />
-                    ) : (
-                      <span style={{ fontSize: 34, display: 'grid', placeItems: 'center', height: '100%' }}>📦</span>
-                    )}
+                    <CardCover type="item" text={i.kind === 'house' ? '房屋' : i.title} photos={i.photos} />
                   </div>
                   <div className="body">
                     <div className="title">{i.title}</div>
@@ -513,11 +502,7 @@ export default function CommunityHome() {
                 <div className="card" key={e.id} onClick={() => nav(`/s/community/events/${e.id}`)}>
                   <div className="thumb">
                     <span className="badge-corner">{e.kind === 'notice' ? '通知' : '活动'}</span>
-                    {e.photos?.[0] ? (
-                      <img src={e.photos[0]} alt="" />
-                    ) : (
-                      <span style={{ fontSize: 34, display: 'grid', placeItems: 'center', height: '100%' }}>🎪</span>
-                    )}
+                    <CardCover type="event" text={e.title} photos={e.photos} />
                   </div>
                   <div className="body">
                     <div className="title">{e.title}</div>
@@ -592,7 +577,7 @@ export default function CommunityHome() {
                 <div className="card" key={t.id}>
                   <div className="thumb">
                     <span className="badge-corner">邻居</span>
-                    <span style={{ fontSize: 34, display: 'grid', placeItems: 'center', height: '100%' }}>🛠️</span>
+                    <CardCover type="talent" text={[...t.skill_names, t.intro].join(' ')} photos={t.photos} />
                   </div>
                   <div className="body">
                     <div className="title">{t.skill_names.join(' / ')}</div>

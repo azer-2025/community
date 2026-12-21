@@ -4541,3 +4541,90 @@ body:has(.sheet-mask) .dm-tabs {
     padding-inline: 2px;
   }
 }
+
+/* 独立社区路由没有演示导航栈，复用同一份五栏导航。 */
+.sq-nav .dm-tabs {
+  position: fixed;
+  inset: auto 12px calc(10px + env(safe-area-inset-bottom)) 12px;
+  max-width: 480px;
+  margin: auto;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  padding: 0 5px;
+  border-radius: 34px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 4px 25px #163f7626;
+  border: 1px solid #e1ebf8;
+  z-index: 45;
+  backdrop-filter: blur(18px);
+  --l1: #34465e;
+}
+.sq-nav .dm-tab {
+  position: relative;
+  flex: 1;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--l1);
+  text-decoration: none;
+}
+.sq-nav .dm-tab.on {
+  --l1: #155acb;
+  background: #e7f1ff;
+  border-radius: 26px;
+  font-weight: 600;
+}
+.sq-nav .dm-tab-bot {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  margin-left: -26px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: linear-gradient(#71bbff, #1863ed);
+  box-shadow:
+    0 0 0 3px white,
+    0 5px 12px #2465ac44;
+  overflow: hidden;
+}
+.sq-nav .dm-tab-bot img {
+  position: absolute;
+  top: 4px;
+  left: 3px;
+  width: 46px;
+  height: 46px;
+}
+.sq-nav .dm-tab-ai {
+  box-sizing: border-box;
+  padding-top: 32px;
+}
+.sq-nav .dm-tabfade,
+.sq-nav .dm-tab-pill {
+  display: none;
+}
+.sqx:has(.module-cards) {
+  padding-bottom: calc(120px + env(safe-area-inset-bottom));
+}
+.sqx:has(.fab) {
+  padding-bottom: calc(166px + env(safe-area-inset-bottom));
+}
+.sqx .fab {
+  bottom: calc(96px + env(safe-area-inset-bottom));
+}
+.sqx .thumb .cover-sample {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  color: white;
+  background: rgba(10, 20, 33, 0.58);
+  border-radius: 5px;
+  padding: 1px 4px;
+  font-size: 10px;
+  line-height: 1.4;
+}

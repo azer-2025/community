@@ -1,5 +1,6 @@
 import { lazy } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { TabBar } from '../../demo/TabBar';
 import Course from './opc/Course';
 import Join from './opc/Join';
 import Studio from './opc/Studio';
@@ -48,6 +49,9 @@ export default function CommunityRoutes() {
           element={
             <div className="r-page">
               <CommunityHome />
+              <div className="sq-nav">
+                <TabBar active={1} home={false} standalone />
+              </div>
             </div>
           }
         />

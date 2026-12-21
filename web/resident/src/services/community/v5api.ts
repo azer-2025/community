@@ -38,6 +38,7 @@ export interface Item {
 }
 
 export interface Talent {
+  photos?: string[];
   id: number;
   skills: string[];
   skill_names: string[];
