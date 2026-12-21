@@ -64,11 +64,10 @@ export type Action = {
 };
 const read = { mode: 'same-origin', redirect: 'error', cache: 'no-store' } as const;
 export async function hasFamilyAction() {
-  if (!['127.0.0.1', 'localhost', '[::1]'].includes(window.location.hostname)) return false;
   const res = await fetch('/openapi.json', { ...read, credentials: 'omit', signal: AbortSignal.timeout(3000) });
-  if (!res.ok) throw new Error('暂时无法检查本机家庭协作服务');
+  if (!res.ok) return false;
   const data = await res.json();
-  if (!data.paths || typeof data.paths !== 'object') throw new Error('本机返回了无效的服务状态');
+  if (!data.paths || typeof data.paths !== 'object') return false;
   return !!data.paths[ACTION_API]?.get;
 }
 export const context = () => api<Context>(ACTION_API, read);

@@ -13,42 +13,29 @@ export interface Meta {
   expense_categories: Record<string, string>;
   income_categories: Record<string, string>;
   sources: Record<string, string>;
-  limits: { amount_max_fen: number; merchant: number; note: number; advice_min: number };
+  limits: { amount_max_fen: number; merchant: number; note: number; import_kb: number; advice_min: number };
 }
-
-interface PaymentAmounts {
-  paid_fen: number;
-  refunded_fen: number;
-  net_fen: number;
-}
-
-type LedgerPayment = PaymentAmounts &
-  (
-    | { bill_payment_id: number }
-    | { biz: string; biz_name: string; biz_id: number; pay_no: string; order_path: string | null }
-  );
 
 export interface Entry {
-  category_name?: string;
   id: number;
   kind: Kind;
   amount_fen: number;
+  category: string;
+  category_name: string;
   merchant: string;
   note: string;
   spent_on: string;
-  source: 'manual' | 'receipt' | 'import' | 'payment';
+  source: 'manual' | 'receipt' | 'import';
   source_name: string;
-  payment?: LedgerPayment | null;
+  meal_linked?: boolean;
   /** 谁记的（同户成员的名字） */
   by: string;
 }
 
-export const netAmount = (entry: Entry) => entry.payment?.net_fen ?? entry.amount_fen;
-
 export interface EntryIn {
-  category?: string;
   kind: Kind;
   amount_fen: number;
+  category: string;
   spent_on: string;
   merchant: string;
   note: string;
@@ -66,6 +53,7 @@ export interface Month {
   last_expense_fen: number;
   /** 支出比上月多百分之几（负数是少了）；上月没记是 null */
   change_percent: number | null;
+  categories: { category: string; name: string; fen: number; percent: number; last_fen: number }[];
 }
 
 export interface Advice {
@@ -83,12 +71,21 @@ export interface Receipt {
     merchant: string;
     amount_fen: number | null;
     spent_on: string | null;
-    category?: string;
+    category: string;
     items: string[];
   };
   entry_id: number | null;
   label: string;
   tip: string;
+}
+
+export interface ImportResult {
+  source: 'wechat' | 'alipay' | 'csv';
+  total: number;
+  added: number;
+  skipped: number;
+  failed: number;
+  problems: { line: number; reason: string }[];
 }
 
 const m = (month?: string) => (month ? `?month=${month}` : '');
@@ -104,7 +101,6 @@ export const deleteEntry = (id: string) => api<void>(`/api/ledger/entries/${id}`
 export const getAdvice = (month: string) => api<{ advice: Advice | null }>(`/api/ledger/advice${m(month)}`);
 export const makeAdvice = (month: string) =>
   api<{ advice: Advice }>(`/api/ledger/advice${m(month)}`, { method: 'POST', signal: SLOW() });
-export const getReceipt = (id: string) => api<Receipt>(`/api/ledger/receipts/${encodeURIComponent(id)}`);
 export const scanReceipt = (fileId: number, signal?: AbortSignal) =>
   api<Receipt>('/api/ledger/receipts', { method: 'POST', json: { file_id: fileId }, signal: signal ?? SLOW() });
 
@@ -127,8 +123,15 @@ export async function uploadPhoto(blob: Blob, signal?: AbortSignal): Promise<num
   const sent = await fetch(form.url, { method: 'POST', body, signal }).catch(() => {
     throw new ApiError(0, '网络断了，照片没传上去');
   });
-  if (!sent.ok) throw new ApiError(sent.status, '照片没传上去，请重拍');
+  if (!sent.ok) throw new ApiError(sent.status, '照片上传失败，请重试或手动记一笔');
   return form.id;
+}
+
+/** 导入账单 CSV：文件直接交给中台（几百 KB），api() 只发 JSON，这里用 FormData。 */
+export async function importCsv(file: File): Promise<ImportResult> {
+  const body = new FormData();
+  body.append('file', file, file.name);
+  return api<ImportResult>('/api/ledger/import', { method: 'POST', body, signal: SLOW() });
 }
 
 /** 分 → 「1,234.5」 */

@@ -813,8 +813,14 @@
 }
 
 .fpb-detail-target:focus {
-  outline: 2px solid #111111;
-  outline-offset: 2px;
+  outline: 0;
+}
+
+.fpb-detail-target:focus-visible {
+  outline: 0;
+  box-shadow:
+    0 0 0 2px rgba(34, 181, 103, 0.28),
+    0 8px 24px rgba(17, 24, 39, 0.06);
 }
 
 .fpb-preview-note {

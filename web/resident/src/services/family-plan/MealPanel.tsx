@@ -1,7 +1,7 @@
-import { Check, ChevronRight, CookingPot, ReceiptText, RefreshCw } from 'lucide-react';
+import { Check, CookingPot, ReceiptText, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button } from '../../components';
+import { AppleDisclosure, Button } from '../../components';
 import { type Dish, foods } from '../recipes/cookbook';
 import { getMeal, listMeals, type MealSnapshot, saveMenu } from '../recipes/meal-api';
 import { arrange, meals } from '../recipes/planner';
@@ -26,16 +26,10 @@ type PickerProps = {
 
 function Instructions({ dish, count }: { dish: Dish; count: number }) {
   return (
-    <details className="fm-method">
-      <summary>
-        {dish.name}
-        <span>
-          做法 <ChevronRight size={14} aria-hidden />
-        </span>
-      </summary>
+    <AppleDisclosure title={dish.name} badge="做法" compact className="fm-method">
       <p>{dish.ingredients.map(([key, grams]) => `${foods[key][0]} ${grams * count} 克`).join(' · ')}</p>
       <p>{dish.method}</p>
-    </details>
+    </AppleDisclosure>
   );
 }
 
@@ -248,10 +242,17 @@ export function MealPicker({ at, people, source, plan, pending, onApply, onManua
               撤销换菜
             </button>
           )}
-          <label className="fa-check">
-            <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
-            {selected ? '已核对人数、忌口和本餐变化' : '已核对用餐人数和忌口'}
-          </label>
+          <button
+            type="button"
+            aria-pressed={checked}
+            className={`fa-ios-check${checked ? ' is-on' : ''}`}
+            onClick={() => setChecked((v) => !v)}
+          >
+            <span className="fa-ios-check-dot" aria-hidden="true">
+              {checked && <Check size={13} strokeWidth={3} />}
+            </span>
+            <span>{selected ? '已核对人数、忌口和本餐变化' : '已核对用餐人数和忌口'}</span>
+          </button>
           {preview && selected ? (
             <Button
               disabled={!checked || !!preview.error || !!pending}
@@ -272,14 +273,16 @@ export function MealPicker({ at, people, source, plan, pending, onApply, onManua
               {plan?.meal ? '确认本次调整' : '确认使用这顿饭'}
             </Button>
           ) : (
-            <Button kind="ghost" loading={busy} disabled={!checked || busy} onClick={() => void generate()}>
-              用智能菜谱生成{meals[slot]}
-            </Button>
-          )}
-          {!preview && onManual && (
-            <Button kind="ghost" disabled={busy} onClick={onManual}>
-              手填菜单
-            </Button>
+            <div className="fa-meal-btns">
+              {!preview && onManual && (
+                <Button kind="ghost" disabled={busy} onClick={onManual}>
+                  手填菜单
+                </Button>
+              )}
+              <Button loading={busy} disabled={!checked || busy} onClick={() => void generate()}>
+                AI 生成{meals[slot]}
+              </Button>
+            </div>
           )}
         </div>
       )}
@@ -321,24 +324,33 @@ function ManualMeal({ onApply, cancel, busy }: { onApply: (a: Action) => void; c
           }}
         />
       </label>
-      <label className="fa-check">
-        <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
-        已核对本次菜单及忌口
-      </label>
-      <Button
-        disabled={!checked || !lines(dishes).length || busy}
-        onClick={() =>
-          onApply({
-            type: 'manual_meal',
-            manual_meal: { dishes: lines(dishes), shopping: lines(shopping), confirmed: true },
-          })
-        }
+      <button
+        type="button"
+        aria-pressed={checked}
+        className={`fa-ios-check${checked ? ' is-on' : ''}`}
+        onClick={() => setChecked((v) => !v)}
       >
-        确认手填菜单
-      </Button>
-      <Button kind="ghost" onClick={cancel}>
-        返回
-      </Button>
+        <span className="fa-ios-check-dot" aria-hidden="true">
+          {checked && <Check size={13} strokeWidth={3} />}
+        </span>
+        <span>已核对本次菜单及忌口</span>
+      </button>
+      <div className="fa-meal-btns">
+        <Button kind="ghost" onClick={cancel}>
+          返回
+        </Button>
+        <Button
+          disabled={!checked || !lines(dishes).length || busy}
+          onClick={() =>
+            onApply({
+              type: 'manual_meal',
+              manual_meal: { dishes: lines(dishes), shopping: lines(shopping), confirmed: true },
+            })
+          }
+        >
+          确认手填菜单
+        </Button>
+      </div>
     </section>
   );
 }

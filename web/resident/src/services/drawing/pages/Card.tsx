@@ -43,6 +43,14 @@ export default function Card() {
     setText(template.greetings[(i + 1) % template.greetings.length]);
   };
 
+  if (meta && !meta.kinds.card.ready) {
+    return (
+      <Shell>
+        <p className="dr-tip" role="status">暂未配置此生成能力，不会上传照片。历史作品仍可查看。</p>
+      </Shell>
+    );
+  }
+
   const submit = async () => {
     if (!photo) return;
     setBusy(true);

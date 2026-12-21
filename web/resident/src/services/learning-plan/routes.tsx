@@ -20,28 +20,29 @@ import {
   useState,
 } from 'react';
 import { Route, Routes, useNavigate } from 'react-router-dom';
-import { Button, SourceBadge, useToast } from '../../components';
+import { Button, SourceBadge, useLoad, useToast } from '../../components';
+import { AppleChipGroup } from '../../components/AppleChipGroup';
+import { AppleTimePicker } from '../../components/ApplePickers';
+import { kidsMe } from '../../kids/api';
+import { KidsClock } from '../../kids/KidsClock';
+import { KidsSwitch } from '../../kids/KidsSwitch';
+import { KidsWorkspaceHeader } from '../../kids/KidsWorkspace';
+import {
+  type DayBucket,
+  loadPlans,
+  type PlanItem,
+  SEED_PLANS,
+  SUBJECT_NAMES,
+  type Subject,
+  savePlans,
+} from '../../kids/plan-store';
 import { askButler, consumeLearningPlanDraft, type SourceMeta, sendToFamilyPlan } from '../../lib/link-bus';
+import { useSession } from '../../shell/session';
 import { BillsGlassMenu, BillsHeader, type BillsMenuItem, BillsSheet, BillsSlidingSeg } from '../bills/BillsUi';
 import '../bills/bills.css';
 import './learning-plan.css';
 
-type Subject = 'chinese' | 'math' | 'english';
 type Filter = 'all' | Subject;
-type DayBucket = 'today' | 'tomorrow';
-
-interface PlanItem {
-  id: string;
-  subject: Subject;
-  title: string;
-  focus: string;
-  day: DayBucket;
-  time: string;
-  minutes: number;
-  color: number;
-  done: boolean;
-  link?: { label: string; to: string };
-}
 
 interface NoteColor {
   name: string;
@@ -60,12 +61,6 @@ const NOTE_COLORS: readonly NoteColor[] = [
   { name: '薄荷', top: '#D5F8EA', body: '#AEF0D6', line: '#0D9488' },
 ];
 
-const SUBJECT_NAMES: Record<Subject, string> = {
-  chinese: '语文',
-  math: '数学',
-  english: '英语',
-};
-
 const FILTER_ORDER: Filter[] = ['all', 'chinese', 'math', 'english'];
 const FILTER_OPTIONS = [
   { value: 'all', label: '全部' },
@@ -75,99 +70,6 @@ const FILTER_OPTIONS = [
 ] as const;
 
 const DURATIONS = [15, 25, 30, 45, 60] as const;
-const LEARNING_PLAN_STORE = 'hys.learning-plan.v1';
-
-const SEED_PLANS: PlanItem[] = [
-  {
-    id: 'p1',
-    subject: 'math',
-    title: '分数应用题',
-    focus: '10 道专项练习',
-    day: 'today',
-    time: '19:00',
-    minutes: 30,
-    color: 0,
-    done: false,
-    link: { label: '去错题回顾', to: '/s/study/wrong' },
-  },
-  {
-    id: 'p2',
-    subject: 'english',
-    title: '英语口语跟读',
-    focus: 'Unit 4 对话跟读',
-    day: 'today',
-    time: '19:40',
-    minutes: 20,
-    color: 1,
-    done: false,
-    link: { label: '去口语练习', to: '/s/speaking/' },
-  },
-  {
-    id: 'p3',
-    subject: 'chinese',
-    title: '古诗词背诵',
-    focus: '《山居秋暝》默写',
-    day: 'today',
-    time: '20:10',
-    minutes: 15,
-    color: 2,
-    done: false,
-    link: { label: '去作业批改', to: '/s/essay/' },
-  },
-  {
-    id: 'p4',
-    subject: 'math',
-    title: '口算速算打卡',
-    focus: '两页混合运算',
-    day: 'today',
-    time: '20:30',
-    minutes: 15,
-    color: 6,
-    done: true,
-  },
-  {
-    id: 'p5',
-    subject: 'english',
-    title: '高频词听写',
-    focus: '20 个核心单词',
-    day: 'tomorrow',
-    time: '07:40',
-    minutes: 15,
-    color: 3,
-    done: false,
-  },
-  {
-    id: 'p6',
-    subject: 'chinese',
-    title: '周记提纲构思',
-    focus: '写一段周末见闻',
-    day: 'tomorrow',
-    time: '18:50',
-    minutes: 30,
-    color: 4,
-    done: false,
-    link: { label: '去作业批改', to: '/s/essay/' },
-  },
-];
-
-function loadPlans(): PlanItem[] {
-  try {
-    const raw = localStorage.getItem(LEARNING_PLAN_STORE);
-    if (!raw) return SEED_PLANS;
-    const parsed = JSON.parse(raw) as PlanItem[];
-    return Array.isArray(parsed) ? parsed : SEED_PLANS;
-  } catch {
-    return SEED_PLANS;
-  }
-}
-
-function savePlans(items: PlanItem[]) {
-  try {
-    localStorage.setItem(LEARNING_PLAN_STORE, JSON.stringify(items));
-  } catch {
-    // 忽略隐私模式配额限制
-  }
-}
 
 function noteStyle(colorIdx: number): CSSProperties {
   const c = NOTE_COLORS[((colorIdx % NOTE_COLORS.length) + NOTE_COLORS.length) % NOTE_COLORS.length];
@@ -303,6 +205,8 @@ function StickyNoteCard({
 function LearningPlanPage() {
   const navigate = useNavigate();
   const toast = useToast();
+  const { kids } = useSession();
+  const [me] = useLoad(() => (kids ? kidsMe() : Promise.resolve(null)), [kids]);
   const [items, setItems] = useState<PlanItem[]>(loadPlans);
   const [filter, setFilter] = useState<Filter>('all');
   const [paneDir, setPaneDir] = useState<'none' | 'fwd' | 'back'>('none');
@@ -523,21 +427,25 @@ function LearningPlanPage() {
   };
 
   const menuItems: BillsMenuItem[] = [
-    {
-      key: 'ai',
-      label: '问 AI 管家排计划',
-      icon: <Sparkles size={17} strokeWidth={2} />,
-      onClick: () => {
-        const todo = items.filter((i) => i.day === 'today' && !i.done);
-        askButler(navigate, {
-          prompt:
-            todo.length > 0
-              ? `今天还有 ${todo.length} 项学习计划待完成：${todo.map((i) => `${SUBJECT_NAMES[i.subject]}《${i.title}》（${i.minutes}分钟）`).join('、')}。帮我优化一下今晚的先后顺序和休息间隔。`
-              : '今天的学习计划已经全部完成了！帮我规划明天晚上 1.5 小时的语数英复习安排。',
-          source: { kind: 'link', label: '学习规划', to: '/s/learning-plan/' },
-        });
-      },
-    },
+    ...(!kids
+      ? [
+          {
+            key: 'ai',
+            label: '问 AI 管家排计划',
+            icon: <Sparkles size={17} strokeWidth={2} />,
+            onClick: () => {
+              const todo = items.filter((i) => i.day === 'today' && !i.done);
+              askButler(navigate, {
+                prompt:
+                  todo.length > 0
+                    ? `今天还有 ${todo.length} 项学习计划待完成：${todo.map((i) => `${SUBJECT_NAMES[i.subject]}《${i.title}》（${i.minutes}分钟）`).join('、')}。帮我优化一下今晚的先后顺序和休息间隔。`
+                    : '今天的学习计划已经全部完成了！帮我规划明天晚上 1.5 小时的语数英复习安排。',
+                source: { kind: 'link', label: '学习规划', to: '/s/learning-plan/' },
+              });
+            },
+          } satisfies BillsMenuItem,
+        ]
+      : []),
     {
       key: 'new',
       label: '新建便签计划',
@@ -601,18 +509,34 @@ function LearningPlanPage() {
     : undefined;
 
   return (
-    <div className="r-page lp-page bl-page">
-      <BillsHeader
-        title="学习规划"
-        right={
-          <div className="lp-head-actions">
-            <button type="button" className="bl-circle-btn" aria-label="新建计划" onClick={openNew}>
-              <Plus size={20} strokeWidth={2.2} />
-            </button>
-            <BillsGlassMenu items={menuItems} ariaLabel="更多操作" />
-          </div>
-        }
-      />
+    <div className={`r-page lp-page bl-page${kids ? ' kw-page' : ''}`}>
+      {kids ? (
+        <div className="lp-kids-shell">
+          <KidsWorkspaceHeader
+            avatar={me?.nickname ?? '学'}
+            title={`${me?.nickname ? `${me.nickname}的` : ''}学习规划`}
+            subtitle={todayTodoCount > 0 ? `今日还有 ${todayTodoCount} 张便签待完成` : '今日便签已全部完成'}
+            rightExtra={
+              <button type="button" className="kw-lock-btn" aria-label="新建计划" onClick={openNew}>
+                <Plus size={18} strokeWidth={2.2} />
+              </button>
+            }
+          />
+          <KidsSwitch current="learning-plan" />
+        </div>
+      ) : (
+        <BillsHeader
+          title="学习规划"
+          right={
+            <div className="lp-head-actions">
+              <button type="button" className="bl-circle-btn" aria-label="新建计划" onClick={openNew}>
+                <Plus size={20} strokeWidth={2.2} />
+              </button>
+              <BillsGlassMenu items={menuItems} ariaLabel="更多操作" />
+            </div>
+          }
+        />
+      )}
 
       <div className="r-scroll lp-scroll">
         {/* ① 计数与翻页箭头行 */}
@@ -814,38 +738,29 @@ function LearningPlanPage() {
           <div className="lp-two">
             <div className="lp-field">
               <span>日期</span>
-              <div className="lp-chips">
-                {(['today', 'tomorrow'] as const).map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    className={`lp-chip${fDay === d ? ' is-on' : ''}`}
-                    onClick={() => setFDay(d)}
-                  >
-                    {d === 'today' ? '今天' : '明天'}
-                  </button>
-                ))}
-              </div>
+              <AppleChipGroup
+                ariaLabel="选择日期"
+                options={[
+                  { value: 'today', label: '今天' },
+                  { value: 'tomorrow', label: '明天' },
+                ]}
+                value={fDay}
+                onChange={setFDay}
+              />
             </div>
-            <label className="lp-field">
+            <div className="lp-field">
               <span>开始时间</span>
-              <input type="time" value={fTime} onChange={(e) => setFTime(e.target.value)} />
-            </label>
+              <AppleTimePicker value={fTime} onChange={setFTime} ariaLabel="开始时间" />
+            </div>
           </div>
           <div className="lp-field">
             <span>预计时长</span>
-            <div className="lp-chips">
-              {DURATIONS.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  className={`lp-chip${fMinutes === m ? ' is-on' : ''}`}
-                  onClick={() => setFMinutes(m)}
-                >
-                  {m} 分钟
-                </button>
-              ))}
-            </div>
+            <AppleChipGroup
+              ariaLabel="预计时长"
+              options={DURATIONS.map((m) => ({ value: String(m), label: `${m} 分钟` }))}
+              value={String(fMinutes)}
+              onChange={(v) => setFMinutes(Number(v))}
+            />
           </div>
           <div className="lp-field">
             <span>便签纸颜色</span>
@@ -881,7 +796,7 @@ function LearningPlanPage() {
               {editing ? '保存修改' : '贴到看板'}
             </Button>
           </div>
-          {editing && (
+          {editing && !kids && (
             <Button
               kind="ghost"
               block
@@ -964,9 +879,11 @@ function PlanGroup({
 }
 
 export default function LearningPlanRoutes() {
-  return (
+  const { kids } = useSession();
+  const routes = (
     <Routes>
       <Route index element={<LearningPlanPage />} />
     </Routes>
   );
+  return kids ? <KidsClock>{routes}</KidsClock> : routes;
 }

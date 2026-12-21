@@ -894,9 +894,7 @@
   position: absolute;
   inset: 0;
   z-index: 50;
-  background: rgba(255, 255, 255, 0.3);
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
+  background: rgba(19, 26, 33, 0.14);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.25s ease;
@@ -3642,37 +3640,8 @@ button.dm-lf-card:active {
 .dm-cats.stuck {
   box-shadow: 0 0.5px 0 rgba(0, 0, 0, 0.1);
 }
-.dm-cats > div {
-  display: flex;
-  gap: 8px;
-  padding: 0 16px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  touch-action: pan-x pan-y;
-}
-.dm-cats > div::-webkit-scrollbar {
-  display: none;
-}
-.dm-cats button {
-  flex: none;
-  height: 34px;
-  padding: 0 15px;
-  border-radius: 17px;
-  background: var(--fill2) !important;
-  font-size: calc(15px * var(--s));
-  font-weight: 500;
-  color: var(--l2) !important;
-  transition:
-    background 0.25s ease,
-    color 0.25s ease,
-    transform 0.1s ease-out;
-}
-.dm-cats button.on {
-  background: var(--l1) !important;
-  color: #fff !important;
-}
-.dm-cats button:active {
-  transform: scale(0.95);
+.dm-cats .ap-chip-group {
+  margin: 0 16px;
 }
 .dm-svs {
   margin: 14px 16px 0;

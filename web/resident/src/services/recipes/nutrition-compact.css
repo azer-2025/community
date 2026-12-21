@@ -30,7 +30,7 @@
 .rc-health-compact .rc-health-total strong {
   font-size: calc(34px * var(--s, 1));
   letter-spacing: -0.045em;
-  font-weight: 680;
+  font-weight: 600;
 }
 .rc-health-more {
   display: flex;
@@ -80,7 +80,7 @@
 .rc-health-compact .rc-health-breakdown li > b {
   margin-top: 4px;
   font-size: calc(17px * var(--s, 1));
-  font-weight: 620;
+  font-weight: 600;
 }
 .rc-health-compact .rc-health-breakdown small {
   font-size: calc(11px * var(--s, 1));

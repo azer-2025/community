@@ -1,18 +1,6 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import {
-  Button,
-  Empty,
-  ErrorState,
-  IosSheet,
-  NavBar,
-  Pill,
-  Sk,
-  Skeleton,
-  SkText,
-  useLoad,
-  useToast,
-} from '../../../components';
+import { Button, Empty, ErrorState, IosSheet, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { addMember, deleteMember, getMembers, getMeta, type Member, type Meta, updateMember } from '../api';
 
 interface Draft {
@@ -36,17 +24,14 @@ export default function Family() {
   const remove = () => {
     if (!pendingRemoval || removing) return;
     setRemoving(true);
-    deleteMember(pendingRemoval.id).then(
-      () => {
-        setRemoving(false);
-        setPendingRemoval(null);
-        reload();
-      },
-      (e: Error) => {
-        setRemoving(false);
-        toast(e.message, 'err');
-      },
-    );
+    deleteMember(pendingRemoval.id).then(() => {
+      setRemoving(false);
+      setPendingRemoval(null);
+      reload();
+    }, (e: Error) => {
+      setRemoving(false);
+      toast(e.message, 'err');
+    });
   };
   return (
     <div className="r-page rc-page">
@@ -105,12 +90,7 @@ export default function Family() {
                     >
                       <Pencil size={18} />
                     </button>
-                    <button
-                      type="button"
-                      className="rc-x"
-                      aria-label={`删除${m.name}`}
-                      onClick={() => setPendingRemoval(m)}
-                    >
+                    <button type="button" className="rc-x" aria-label={`删除${m.name}`} onClick={() => setPendingRemoval(m)}>
                       <Trash2 size={18} />
                     </button>
                   </div>
@@ -121,20 +101,11 @@ export default function Family() {
         )}
       </div>
       {pendingRemoval && (
-        <IosSheet
-          title={`删除「${pendingRemoval.name}」的档案？`}
-          className="rc-recipe-sheet"
-          onClose={closeRemove}
-          busy={removing}
-        >
+        <IosSheet title={`删除「${pendingRemoval.name}」的档案？`} className="rc-recipe-sheet" onClose={closeRemove} busy={removing}>
           <p className="rc-text">同户家人也会失去这条饮食档案。仅本次不参加，请回到菜谱取消勾选。</p>
           <div className="rc-form-actions">
-            <Button kind="ghost" onClick={closeRemove} disabled={removing}>
-              取消
-            </Button>
-            <Button kind="danger" onClick={remove} loading={removing}>
-              删除档案
-            </Button>
+            <Button kind="ghost" onClick={closeRemove} disabled={removing}>取消</Button>
+            <Button kind="danger" onClick={remove} loading={removing}>删除档案</Button>
           </div>
         </IosSheet>
       )}

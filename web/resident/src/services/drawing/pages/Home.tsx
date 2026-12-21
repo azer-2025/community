@@ -26,21 +26,24 @@ export default function Home() {
         ) : (
           <>
             {meta ? <QuotaCard quota={meta.quota} /> : <QuotaSkeleton />}
+            {meta && !Object.values(meta.kinds).some((kind) => kind.ready) && (
+              <p className="dr-tip" role="status">生成服务暂未配置，仍可查看已完成的作品。</p>
+            )}
             <div className="dr-feats">
               <Link to="avatar" className="dr-feat">
                 <Emoji e="😊" size={26} tile={48} color="#3370ff" />
                 <b>卡通头像</b>
-                <small>一张照片变卡通</small>
+                <small>{meta?.kinds.avatar.ready === false ? '生成未开通' : '一张照片变卡通'}</small>
               </Link>
               <Link to="card" className="dr-feat">
                 <Emoji e="🎁" size={26} tile={48} color="#ff9500" />
                 <b>节日贺卡</b>
-                <small>照片 + 祝福语</small>
+                <small>{meta?.kinds.card.ready === false ? '生成未开通' : '照片 + 祝福语'}</small>
               </Link>
               <Link to="animate" className="dr-feat">
                 <Emoji e="🎬" size={26} tile={48} color="#6e45d8" />
                 <b>画作变动画</b>
-                <small>孩子的画动起来</small>
+                <small>{meta?.kinds.animate.ready === false ? '生成未开通' : '孩子的画动起来'}</small>
               </Link>
               <Link to="prints" className="dr-feat">
                 <Emoji e="🖨️" size={26} tile={48} color="#34c759" />
@@ -66,7 +69,9 @@ export default function Home() {
                 ))}
               </div>
             ) : (
-              <p className="dr-empty">还没有作品，先做一张卡通头像试试</p>
+              <p className="dr-empty">
+                {meta?.kinds.avatar.ready ? '还没有作品，先做一张卡通头像试试' : '还没有作品'}
+              </p>
             )}
             <p className="dr-note">
               照片只用来生成这次的作品，不用来训练模型；原照片 30 天后自动删除，作品保存 1 年。作品上都带「AI

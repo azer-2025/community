@@ -1,6 +1,6 @@
 import { Camera, ImagePlus, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useMatch } from 'react-router-dom';
 import { Button, useToast } from '../../components';
 import type { DrawingMeta, Quota, Work } from './api';
 import { type Photo, preparePhoto } from './photo';
@@ -114,6 +114,18 @@ export function SubmitBar({
   label: string;
   onSubmit: () => void;
 }) {
+  const kind = useMatch('/s/drawing/:kind')?.params.kind;
+  const open = kind === 'avatar' || kind === 'card' || kind === 'animate' ? meta.kinds[kind].open : false;
+  if (!open) {
+    return (
+      <div className="dr-bar">
+        <div className="dr-bar-sum" role="status">
+          暂时无法生成<small>照片不会上传，请稍后再试。</small>
+        </div>
+        <Button disabled>{label}</Button>
+      </div>
+    );
+  }
   const enough = meta.quota.left >= cost;
   return (
     <div className="dr-bar">
@@ -124,7 +136,7 @@ export function SubmitBar({
           </>
         ) : (
           <>
-            本月次数用完了<small>{resetText(meta.quota)}</small>
+            本月次数不足<small>{resetText(meta.quota)}</small>
           </>
         )}
       </div>

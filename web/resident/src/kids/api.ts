@@ -27,6 +27,10 @@ export interface KidChild {
 
 export const kidsStatus = () => api<KidsStatus>('/api/study/kids/status');
 export const kidsBeat = () => api<KidsStatus>('/api/study/kids/beat', { method: 'POST' });
+export const kidsMe = () => api<KidChild & { photo_max_mb: number }>('/api/study/kids/me');
+export const exitCode = () =>
+  api<{ phone: string; dev_code?: string }>('/api/study/kids/exit-code', { method: 'POST' });
+export const exitKidsMode = (code: string) => api('/api/study/kids/exit', { method: 'POST', json: { code } });
 export const myChildren = () => api<{ children: KidChild[] }>('/api/study/children');
 export const startKidsMode = (id: number) =>
   api<{ token: string }>(`/api/study/children/${id}/kids-mode`, { method: 'POST' });

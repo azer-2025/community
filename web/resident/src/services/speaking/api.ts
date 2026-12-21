@@ -1,5 +1,4 @@
 import { api } from '../../api/client';
-import { directUpload } from '../../kids/api';
 
 const BASE = '/api/speaking';
 
@@ -42,6 +41,7 @@ export interface Practice {
   score: number | null;
   band: string;
   said: number;
+  voice_available?: boolean;
   created_at: string;
   finished_at: string | null;
   turns?: Turn[];
@@ -56,6 +56,7 @@ export interface Home {
   recent: Practice[];
   limits: { audio_seconds: number; audio_mb: number; text_max: number };
   bands: Record<string, number>;
+  voice_available?: boolean;
 }
 
 // 孩子（儿童令牌）
@@ -65,15 +66,16 @@ export const startPractice = (sceneId: number) =>
 export const getPractice = (id: number) => api<Practice>(`${BASE}/kids/practices/${id}`);
 export const finishPractice = (id: number) => api<Practice>(`${BASE}/kids/practices/${id}/finish`, { method: 'POST' });
 
-export const uploadSpeech = (audio: Blob) => directUpload(`${BASE}/kids/uploads`, audio, 'say.wav');
-
-/** 说一句：提交已直传的录音，或者直接提交文字。 */
-export function say(id: number, input: { file_id: number } | { text: string }) {
-  return api<{ turns: Turn[]; praise: string }>(`${BASE}/kids/practices/${id}/say`, {
-    method: 'POST',
-    json: input,
-    signal: AbortSignal.timeout(120_000),
-  });
+// Single request: no recording is saved to the resident upload bucket.
+export function say(id: number, input: { audio: Blob } | { text: string }) {
+  const path = `${BASE}/kids/practices/${id}/say`;
+  const signal = AbortSignal.timeout(120_000);
+  if ('audio' in input) {
+    const body = new FormData();
+    body.append('audio', input.audio, 'say.wav');
+    return api<{ turns: Turn[]; praise: string }>(`${path}-audio`, { method: 'POST', body, signal });
+  }
+  return api<{ turns: Turn[]; praise: string }>(path, { method: 'POST', json: input, signal });
 }
 
 // 家长（居民令牌）

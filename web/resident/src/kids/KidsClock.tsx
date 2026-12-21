@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
-import { Button, Emoji } from '../components';
+import { Emoji } from '../components';
 import { type KidsStatus, kidsBeat, kidsStatus } from './api';
 
 interface Clock {
@@ -48,16 +48,16 @@ export function KidsClock({ children }: { children: ReactNode }) {
       {error && !status && <p className="kd-clock-err">时间没同步上：{error}</p>}
       {status?.locked && <LockScreen status={status} />}
       {rest && !status?.locked && (
-        <div className="kd-mask" role="dialog" aria-modal="true" aria-label="休息一下">
-          <div className="kd-sheet kd-rest">
-            <span className="kd-big-icon">
-              <Emoji e="☕" size={44} />
+        <div className="kw-mask" role="dialog" aria-modal="true" aria-label="休息一下">
+          <div className="kw-modal">
+            <span className="kw-modal-icon">
+              <Emoji e="☕" size={36} />
             </span>
             <h3>学了 30 分钟啦，休息一下吧</h3>
             <p>站起来走一走，看看窗外远处的东西，眼睛会舒服很多。</p>
-            <Button block onClick={() => setRest(false)}>
+            <button type="button" className="kd-a-btn-primary kw-modal-btn" onClick={() => setRest(false)}>
               休息好了
-            </Button>
+            </button>
           </div>
         </div>
       )}
@@ -68,19 +68,21 @@ export function KidsClock({ children }: { children: ReactNode }) {
 function LockScreen({ status }: { status: KidsStatus }) {
   const night = status.reason === 'quiet';
   return (
-    <div className={`kd-lock ${night ? 'night' : ''}`} role="alertdialog" aria-label="锁定了">
-      <span className="kd-big-icon">
-        <Emoji e={night ? '🌙' : '⏰'} size={48} />
-      </span>
-      <h2>{status.message}</h2>
-      <p>
-        {status.reason === 'time_up'
-          ? `今天学了 ${Math.round(status.used_seconds / 60)} 分钟，做到一半的已经存好，明天接着来。`
-          : status.reason === 'window'
-            ? `学习时段是 ${status.window[0]} 到 ${status.window[1]}。`
-            : '早点睡，明天学得更快。'}
-      </p>
-      <small>要多用一会儿，请爸爸妈妈在他们的手机上加时间</small>
+    <div className={`kw-lock${night ? ' is-night' : ''}`} role="alertdialog" aria-label="锁定了">
+      <div className="kw-lock-card">
+        <span className="kw-modal-icon">
+          <Emoji e={night ? '🌙' : '⏰'} size={40} />
+        </span>
+        <h2>{status.message}</h2>
+        <p>
+          {status.reason === 'time_up'
+            ? `今天学了 ${Math.round(status.used_seconds / 60)} 分钟，做到一半的已经存好，明天接着来。`
+            : status.reason === 'window'
+              ? `学习时段是 ${status.window[0]} 到 ${status.window[1]}。`
+              : '早点睡，明天学得更快。'}
+        </p>
+        <small>要多用一会儿，请爸爸妈妈在他们的手机上加时间</small>
+      </div>
     </div>
   );
 }

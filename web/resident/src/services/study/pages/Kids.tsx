@@ -1,32 +1,26 @@
 import {
+  ArrowUpRight,
+  BookMarked,
+  CalendarCheck2,
   Camera,
+  Check,
   ChevronRight,
   CircleAlert,
   ImageUp,
   Keyboard,
-  LogOut,
+  Lightbulb,
   MessageCircleMore,
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  Button,
-  Emoji,
-  ErrorState,
-  type Photo,
-  Sk,
-  Skeleton,
-  shrinkPhoto,
-  useLoad,
-  useTitle,
-  useToast,
-} from '../../../components';
+import { ErrorState, type Photo, Sk, Skeleton, shrinkPhoto, useLoad, useTitle, useToast } from '../../../components';
 import { KidsSwitch } from '../../../kids/KidsSwitch';
-import { useSession } from '../../../shell/session';
-import { askText, exitCode, exitKidsMode, kidsMe, myQuestions, type Question, recognize } from '../api';
-import { isLocked, TimeLeft, useClock } from '../clock';
+import { KidsWorkspaceHeader } from '../../../kids/KidsWorkspace';
+import { loadPlans, type PlanItem, SUBJECT_NAMES, togglePlanItem } from '../../../kids/plan-store';
+import { askText, kidsMe, myQuestions, type Question, recognize } from '../api';
+import { isLocked, useClock } from '../clock';
 
 type Step =
   | { s: 'pick' }
@@ -35,7 +29,7 @@ type Step =
   | { s: 'done'; photo: Photo; q: Question }
   | { s: 'failed'; photo: Photo; error: string };
 
-/** 儿童模式下的成长伙伴首页（B3-49）：拍一道题或打字问 → 核对认出的题 → 进讲题对话；错题本、知识点讲解、接着讲。 */
+/** 儿童模式下的成长伙伴首页：苹果学习工作台 + 今日任务闭环 + 拍题/打字双模 + 错题本/知识点 + 接着讲 */
 export default function Kids() {
   useTitle('成长伙伴');
   const toast = useToast();
@@ -43,11 +37,13 @@ export default function Kids() {
   const { refresh } = useClock();
   const [me, reload, error] = useLoad(kidsMe);
   const [recent] = useLoad(myQuestions);
+  const [plans, setPlans] = useState<PlanItem[]>(loadPlans);
   const [step, setStep] = useState<Step>({ s: 'pick' });
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const photo = step.s === 'reading' || step.s === 'done' || step.s === 'failed' ? step.photo : null;
+
   useEffect(
     () => () => {
       if (photo) URL.revokeObjectURL(photo.url);
@@ -56,6 +52,7 @@ export default function Kids() {
   );
 
   if (error) return <ErrorState message={error} onRetry={reload} />;
+
   const pick = async (file: File) => {
     let p: Photo;
     try {
@@ -76,7 +73,9 @@ export default function Kids() {
       setStep({ s: 'failed', photo: p, error: (e as Error).message });
     }
   };
+
   const again = () => input.current?.click();
+
   const sendText = async () => {
     setBusy(true);
     try {
@@ -88,143 +87,205 @@ export default function Kids() {
       setBusy(false);
     }
   };
+
+  const onToggleTask = (id: string) => {
+    setPlans(togglePlanItem(id));
+  };
+
+  const todayTodos = plans.filter((p) => p.day === 'today' && !p.done).slice(0, 2);
   const going = (recent ?? []).filter((q) => !q.solved && q.turn_count > 0).slice(0, 3);
 
   return (
-    <div className="r-page st-kids">
+    <div className="r-page kw-page">
       <div className="r-scroll">
-        {me ? (
-          <div className="st-kids-head">
-            <span className="st-avatar big st-pop">{me.nickname.slice(0, 1)}</span>
-            <h2>{me.nickname}，今天哪道题想一起看看？</h2>
-            <p>{me.grade}</p>
-            <TimeLeft />
-          </div>
-        ) : (
-          <KidsHeadSkeleton />
-        )}
-        <KidsSwitch current="study" />
-
-        {step.s === 'pick' && (
-          <div className="st-ask st-rise">
-            <button type="button" className="st-shoot" onClick={again}>
-              <span className="st-shoot-icon">
-                <Camera size={38} strokeWidth={1.6} />
-              </span>
-              <strong>拍一道题</strong>
-              <small>把一道题拍清楚，别的题尽量不拍进来</small>
-            </button>
-            <button type="button" className="st-type" onClick={() => setStep({ s: 'typing' })}>
-              <Keyboard size={20} />
-              不方便拍？打字问
-            </button>
-          </div>
-        )}
-
-        {step.s === 'typing' && (
-          <div className="r-card st-result st-rise">
-            <h3>
-              <Keyboard size={18} />
-              把题目写下来
-            </h3>
-            <textarea
-              className="st-textarea"
-              rows={4}
-              maxLength={300}
-              placeholder="比如：一个数的3倍是42，这个数是多少？"
-              aria-label="题目"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
+        <div className="kw-wrap">
+          {me ? (
+            <KidsWorkspaceHeader
+              avatar={me.nickname}
+              title={`你好，${me.nickname}`}
+              subtitle={`${me.grade} · 成长伙伴`}
             />
-            <div className="st-confirm-btns">
-              <Button kind="ghost" onClick={() => setStep({ s: 'pick' })} disabled={busy}>
-                算了
-              </Button>
-              <Button onClick={sendText} loading={busy} disabled={!text.trim()}>
-                开始讲
-              </Button>
-            </div>
-          </div>
-        )}
+          ) : (
+            <KidsHeadSkeleton />
+          )}
 
-        {photo && (
-          <figure className="st-photo st-rise">
-            <img src={photo.url} alt="拍的题" />
-            {step.s === 'reading' && (
-              <figcaption>
-                <span className="st-scan" />
-                <span className="r-spinner" />
-                正在认题，等几秒…
-              </figcaption>
-            )}
-          </figure>
-        )}
+          <KidsSwitch current="study" />
 
-        {step.s === 'done' && (
-          <div className="r-card st-result st-rise">
-            <h3>
-              <Sparkles size={18} />
-              我认出来的题目
-            </h3>
-            {step.q.figure && <p className="st-figure">图上有：{step.q.figure}</p>}
-            <p className="st-question">{step.q.question}</p>
-            <Button block onClick={() => navigate(`/s/study/q/${step.q.id}`)}>
-              <MessageCircleMore size={18} />
-              对，就讲这道
-            </Button>
-            <Button kind="ghost" block onClick={again}>
-              <ImageUp size={18} />
-              认错了，重拍
-            </Button>
-          </div>
-        )}
-
-        {step.s === 'failed' && (
-          <div className="r-card st-result err st-rise">
-            <h3>
-              <CircleAlert size={18} />
-              {step.error}
-            </h3>
-            <Button block onClick={again}>
-              <RotateCcw size={18} />
-              重拍
-            </Button>
-          </div>
-        )}
-
-        <div className="st-tiles">
-          <Link to="/s/study/wrong" className="st-tile wrong">
-            <Emoji e="📕" size={26} />
-            <strong>错题本</strong>
-            <small>不会的题都在这</small>
-          </Link>
-          <Link to="/s/study/explain" className="st-tile idea">
-            <Emoji e="💡" size={26} />
-            <strong>讲讲知识点</strong>
-            <small>弄懂一个概念</small>
-          </Link>
-        </div>
-
-        {!recent && <GoingSkeleton />}
-        {going.length > 0 && (
-          <>
-            <h3 className="r-sec-title">接着讲</h3>
-            <div className="st-list">
-              {going.map((q) => (
-                <Link key={q.id} to={`/s/study/q/${q.id}`} className="r-card st-row">
-                  <span className="st-row-text">
-                    <strong>{q.question}</strong>
-                    <small>{q.knowledge || q.subject || '还没讲完'}</small>
-                  </span>
-                  <ChevronRight size={18} />
+          {todayTodos.length > 0 && (
+            <section className="kw-today-card kw-in" style={{ '--i': 1 } as CSSProperties} aria-label="今日学习任务">
+              <div className="kw-today-head">
+                <strong>
+                  <CalendarCheck2 size={15} strokeWidth={2.2} />
+                  今日学习任务（{todayTodos.length}）
+                </strong>
+                <Link to="/s/learning-plan/">
+                  全部计划
+                  <ChevronRight size={14} />
                 </Link>
-              ))}
-            </div>
-          </>
-        )}
+              </div>
+              <div className="kw-today-list">
+                {todayTodos.map((item) => (
+                  <div key={item.id} className="kw-today-row">
+                    <button
+                      type="button"
+                      className={`kw-today-check${item.done ? ' is-done' : ''}`}
+                      aria-label={`完成 ${item.title}`}
+                      onClick={() => onToggleTask(item.id)}
+                    >
+                      <Check size={13} strokeWidth={3} />
+                    </button>
+                    <Link to={item.link?.to ?? '/s/learning-plan/'} className="kw-today-main">
+                      <b>{item.title}</b>
+                      <small>
+                        {SUBJECT_NAMES[item.subject]} · {item.time} · {item.minutes} 分钟
+                      </small>
+                    </Link>
+                    {item.link && (
+                      <Link to={item.link.to} className="kw-today-go">
+                        去练
+                        <ArrowUpRight size={12} strokeWidth={2.4} />
+                      </Link>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
-        <ExitKids />
+          {step.s === 'pick' && (
+            <section className="kw-hero-card kw-in" style={{ '--i': 2 } as CSSProperties}>
+              <div className="kw-hero-top">
+                <span className="kw-hero-icon" aria-hidden="true">
+                  <Camera size={28} strokeWidth={1.9} />
+                </span>
+                <div className="kw-hero-copy">
+                  <strong>今天哪道题想一起看看？</strong>
+                  <p>拍一道题或打字问，一步步讲思路不直接给答案</p>
+                </div>
+              </div>
+              <div className="kw-hero-btns">
+                <button type="button" className="kd-a-btn-primary" onClick={again}>
+                  <Camera size={16} strokeWidth={2.1} />
+                  拍一道题
+                </button>
+                <button type="button" className="kd-a-btn-ghost" onClick={() => setStep({ s: 'typing' })}>
+                  <Keyboard size={16} strokeWidth={2} />
+                  打字问
+                </button>
+              </div>
+            </section>
+          )}
+
+          {step.s === 'typing' && (
+            <section className="kw-panel-card kw-in">
+              <h3>
+                <Keyboard size={18} />
+                把题目写下来
+              </h3>
+              <textarea
+                className="kw-textarea"
+                rows={4}
+                maxLength={300}
+                placeholder="比如：一个数的3倍是42，这个数是多少？"
+                aria-label="题目"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+              />
+              <div className="kd-a-btns">
+                <button type="button" className="kd-a-btn-ghost" onClick={() => setStep({ s: 'pick' })} disabled={busy}>
+                  取消
+                </button>
+                <button type="button" className="kd-a-btn-primary" onClick={sendText} disabled={busy || !text.trim()}>
+                  {busy ? '思考中…' : '开始讲'}
+                </button>
+              </div>
+            </section>
+          )}
+
+          {photo && (
+            <figure className="st-photo st-rise">
+              <img src={photo.url} alt="拍的题" />
+              {step.s === 'reading' && (
+                <figcaption>
+                  <span className="st-scan" />
+                  <span className="r-spinner" />
+                  正在认题，等几秒…
+                </figcaption>
+              )}
+            </figure>
+          )}
+
+          {step.s === 'done' && (
+            <section className="kw-panel-card kw-in">
+              <h3>
+                <Sparkles size={18} />
+                我认出来的题目
+              </h3>
+              {step.q.figure && <p className="st-figure">图上有：{step.q.figure}</p>}
+              <p className="st-question">{step.q.question}</p>
+              <div className="kd-a-btns">
+                <button type="button" className="kd-a-btn-ghost" onClick={again}>
+                  <ImageUp size={16} />
+                  认错了重拍
+                </button>
+                <button type="button" className="kd-a-btn-primary" onClick={() => navigate(`/s/study/q/${step.q.id}`)}>
+                  <MessageCircleMore size={16} />
+                  就讲这道
+                </button>
+              </div>
+            </section>
+          )}
+
+          {step.s === 'failed' && (
+            <section className="kw-panel-card is-err kw-in">
+              <h3>
+                <CircleAlert size={18} />
+                {step.error}
+              </h3>
+              <button type="button" className="kd-a-btn-primary" onClick={again}>
+                <RotateCcw size={16} />
+                重拍一道
+              </button>
+            </section>
+          )}
+
+          <div className="kw-bento-grid kw-in" style={{ '--i': 3 } as CSSProperties}>
+            <Link to="/s/study/wrong" className="kw-bento-tile">
+              <span className="kw-bento-ico rose" aria-hidden="true">
+                <BookMarked size={20} strokeWidth={2} />
+              </span>
+              <strong>错题本</strong>
+              <small>不会的题自动收在这</small>
+            </Link>
+            <Link to="/s/study/explain" className="kw-bento-tile">
+              <span className="kw-bento-ico emerald" aria-hidden="true">
+                <Lightbulb size={20} strokeWidth={2} />
+              </span>
+              <strong>讲讲知识点</strong>
+              <small>把一个概念彻底弄懂</small>
+            </Link>
+          </div>
+
+          {!recent && <GoingSkeleton />}
+          {going.length > 0 && (
+            <section className="kw-in" style={{ '--i': 4 } as CSSProperties}>
+              <h3 className="kw-sec-title">接着讲</h3>
+              <div className="kw-list" style={{ marginTop: 8 }}>
+                {going.map((q) => (
+                  <Link key={q.id} to={`/s/study/q/${q.id}`} className="kw-row">
+                    <span className="kw-row-main">
+                      <strong>{q.question}</strong>
+                      <small>{q.knowledge || q.subject || '还没讲完'}</small>
+                    </span>
+                    <ChevronRight size={18} className="kw-chev" />
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
       </div>
+
       <input
         ref={input}
         type="file"
@@ -241,101 +302,36 @@ export default function Kids() {
   );
 }
 
-/** 孩子的称呼、年级还没回来时：大头像圆、问候语一行、年级一小行，时间条照常（自己加载） */
 function KidsHeadSkeleton() {
   return (
-    <Skeleton className="st-kids-head st-sk-head">
-      <Sk w={64} h={64} className="st-sk-blue" />
-      <Sk w={250} h={21} style={{ margin: '14px 0 6px' }} />
-      <Sk w={52} h={15} />
-      <Sk w={164} h={28} className="st-sk-blue" style={{ marginTop: 12 }} />
+    <Skeleton className="kw-header">
+      <div className="kw-head-left">
+        <Sk w={42} h={42} r={14} />
+        <div className="kw-head-tx" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <Sk w={110} h={18} r={6} />
+          <Sk w={84} h={12} r={5} />
+        </div>
+      </div>
+      <Sk w={86} h={36} r={999} />
     </Skeleton>
   );
 }
 
-/** 「接着讲」还没回来：标题照常，两行没讲完的题（题目一行、知识点一小行） */
 function GoingSkeleton() {
   return (
     <Skeleton>
-      <h3 className="r-sec-title">接着讲</h3>
-      <div className="st-list">
+      <h3 className="kw-sec-title">接着讲</h3>
+      <div className="kw-list" style={{ marginTop: 8 }}>
         {['78%', '84%'].map((w) => (
-          <div key={w} className="r-card st-row">
-            <span className="st-row-text st-sk-gap">
-              <Sk w={w} h={17} />
-              <Sk w={52} h={13} />
+          <div key={w} className="kw-row">
+            <span className="kw-row-main" style={{ gap: 6 }}>
+              <Sk w={w} h={16} />
+              <Sk w={64} h={12} />
             </span>
-            <Sk w={18} h={18} r={4} />
+            <Sk w={16} h={16} r={4} />
           </div>
         ))}
       </div>
     </Skeleton>
-  );
-}
-
-/** 页面最下面给家长的退出入口：验证码发到开启儿童模式的家长手机上（D-207）。退出后家长要重新登录。 */
-function ExitKids() {
-  const toast = useToast();
-  const navigate = useNavigate();
-  const { leaveKids } = useSession();
-  const [sent, setSent] = useState<{ phone: string; dev_code?: string } | null>(null);
-  const [code, setCode] = useState('');
-  const [busy, setBusy] = useState(false);
-  const send = async () => {
-    setBusy(true);
-    try {
-      setSent(await exitCode());
-    } catch (e) {
-      toast((e as Error).message, 'err');
-    } finally {
-      setBusy(false);
-    }
-  };
-  const exit = async () => {
-    setBusy(true);
-    try {
-      await exitKidsMode(code);
-      leaveKids();
-      toast('已退出儿童模式，请家长重新登录');
-      navigate('/', { replace: true });
-    } catch (e) {
-      toast((e as Error).message, 'err');
-      setBusy(false);
-    }
-  };
-  if (!sent)
-    return (
-      <div className="st-exit">
-        <button type="button" className="st-exit-link" onClick={send} disabled={busy}>
-          <LogOut size={15} />
-          家长：退出儿童模式
-        </button>
-      </div>
-    );
-  return (
-    <div className="st-exit r-card">
-      <p>
-        验证码已发到家长手机 {sent.phone}
-        {sent.dev_code && <small>开发模式不发短信，验证码是 {sent.dev_code}</small>}
-      </p>
-      <input
-        className="st-input st-code"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        maxLength={6}
-        placeholder="6 位验证码"
-        aria-label="验证码"
-        value={code}
-        onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-      />
-      <div className="st-confirm-btns">
-        <Button kind="ghost" onClick={() => setSent(null)} disabled={busy}>
-          不退出
-        </Button>
-        <Button kind="danger" onClick={exit} loading={busy} disabled={code.length !== 6}>
-          退出儿童模式
-        </Button>
-      </div>
-    </div>
   );
 }

@@ -25,9 +25,7 @@ const groups = [
     items: [
       local('album', 'AI相册', '🖼️', TONE.pink, '/s/album/'),
       local('drawing', 'AI绘画', '🎨', TONE.purple, '/s/drawing/'),
-      isFamilyPlanDemo()
-        ? local('family-plan', '家庭规划', '📅', TONE.indigo, '/s/family-plan/')
-        : cloudOnly('family-plan', '家庭规划', '📅', TONE.indigo),
+      local('family-plan', '家庭规划', '📅', TONE.indigo, '/s/family-plan/'),
       local('memoir', '家族回忆录', '📜', TONE.red, '/s/memoir/'),
       local('idphoto', '证件照', '📷', TONE.blue, '/s/idphoto/'),
     ],

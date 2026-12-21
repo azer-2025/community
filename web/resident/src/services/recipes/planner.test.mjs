@@ -16,15 +16,8 @@ test('周清单汇总全部七天并按实际人数折算，包含仅后几天�
   const first = new Set(groceries(days[0], 3).map(([key]) => key));
   assert.ok(list.some(({ key }) => !first.has(key)));
   assert.deepEqual(new Map(list.map(({ key, grams }) => [key, grams])), expected);
-  for (const { grams, dates } of list)
-    assert.equal(
-      dates.reduce((sum, [, g]) => sum + g, 0),
-      grams,
-    );
-  assert.deepEqual(
-    shoppingList([days[0]], 3).map(({ key, grams }) => [key, grams]),
-    groceries(days[0], 3),
-  );
+  for (const { grams, dates } of list) assert.equal(dates.reduce((sum, [, g]) => sum + g, 0), grams);
+  assert.deepEqual(shoppingList([days[0]], 3).map(({ key, grams }) => [key, grams]), groceries(days[0], 3));
 });
 
 test('只换一道菜后，未改变需求的选项保留，增长只提示差额', () => {
@@ -32,14 +25,10 @@ test('只换一道菜后，未改变需求的选项保留，增长只提示差�
   const day = days[2];
   const nextDish = replaceDish(day, 'lunch', 1, prefs);
   assert.ok(nextDish);
-  const changed = { ...day, lunch: day.lunch.map((dish, i) => (i === 1 ? nextDish : dish)) };
+  const changed = { ...day, lunch: day.lunch.map((dish, i) => i === 1 ? nextDish : dish) };
   const before = shoppingList(days, 2);
   const bought = Object.fromEntries(before.map(({ key, grams }) => [key, grams]));
-  const after = shoppingList(
-    days.map((d) => (d === day ? changed : d)),
-    2,
-    bought,
-  );
+  const after = shoppingList(days.map((d) => d === day ? changed : d), 2, bought);
   assert.ok(after.some(({ key, remaining }) => remaining > 0 && bought[key] > 0));
   assert.ok(after.some(({ remaining }) => remaining === 0));
   for (const { key, grams, remaining } of after) {

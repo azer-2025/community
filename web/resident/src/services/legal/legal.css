@@ -37,7 +37,7 @@
 .lg-h3 {
   margin: var(--sp-6) var(--sp-5) var(--sp-2);
   font-size: var(--fs-sub);
-  font-weight: 650;
+  font-weight: 600;
   color: var(--label2);
 }
 .lg-scenes {
@@ -422,7 +422,7 @@
   opacity: 0.6;
 }
 .lg-slots small {
-  font-size: 11px;
+  font-size: 12px;
 }
 .lg-booked-big {
   display: flex;

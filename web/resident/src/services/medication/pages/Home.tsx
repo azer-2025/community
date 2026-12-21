@@ -4,7 +4,7 @@ import {
   Camera,
   Check,
   ChevronRight,
-  Clock,
+  Moon,
   Package,
   PencilLine,
   PhoneCall,
@@ -12,20 +12,19 @@ import {
   Shield,
   Sparkles,
   Stethoscope,
+  Sun,
+  Sunrise,
+  Sunset,
+  UserRound,
   Users,
+  X,
 } from 'lucide-react';
-import { type CSSProperties, useMemo, useState } from 'react';
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, Emoji, ErrorState, FamilyGlassPicker, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import '../../../components/family-glass.css';
 import { askButler, sendToHealthAsk } from '../../../lib/link-bus';
-import {
-  type BillBarSegment,
-  BillsGlassMenu,
-  BillsHeader,
-  type BillsMenuItem,
-  BillsProportionBar,
-  BillsSlidingSeg,
-} from '../../bills/BillsUi';
+import { BillsGlassMenu, BillsHeader, type BillsMenuItem, BillsSlidingSeg } from '../../bills/BillsUi';
 import '../../bills/bills.css';
 import {
   agree,
@@ -43,10 +42,59 @@ import {
   type Today,
   take,
 } from '../api';
-import { hueOf, initial, MedIcon, stagger } from '../look';
+import { hueOf, MedIcon, stagger } from '../look';
 import { usePatient } from '../patient';
 
 export const BASE = '/s/medication';
+const WEEK_LABELS = ['一', '二', '三', '四', '五', '六', '日'] as const;
+const WEEK_FULL = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'] as const;
+const CONFETTI_COLORS = ['#22B567', '#F59E0B', '#8B5CF6', '#EC4899', '#3B82F6', '#FB923C'] as const;
+
+function buildWeekStrip(isoDate?: string) {
+  const base = isoDate ? new Date(`${isoDate}T12:00:00+08:00`) : new Date();
+  const dow = base.getDay(); // 0=Sun
+  const mondayOffset = dow === 0 ? -6 : 1 - dow;
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(base);
+    d.setDate(base.getDate() + mondayOffset + i);
+    const isToday =
+      d.getFullYear() === base.getFullYear() && d.getMonth() === base.getMonth() && d.getDate() === base.getDate();
+    return {
+      key: `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`,
+      label: WEEK_LABELS[i],
+      num: d.getDate(),
+      isToday,
+    };
+  });
+}
+
+function greetingOf(hm: string) {
+  const h = Number(hm.slice(0, 2));
+  if (h < 11) return '早上好';
+  if (h < 14) return '中午好';
+  if (h < 18) return '下午好';
+  return '晚上好';
+}
+
+function periodOf(hm: string) {
+  const h = Number(hm.slice(0, 2));
+  if (h < 6) return '凌晨';
+  if (h < 12) return '上午';
+  if (h < 14) return '中午';
+  if (h < 18) return '下午';
+  return '晚上';
+}
+
+function slotVisual(hm: string, taken: boolean, missed: boolean) {
+  if (taken) return { bg: '#E6F6EC', fg: '#15803D', Icon: Check };
+  if (missed) return { bg: '#FEE2E2', fg: '#DC2626', Icon: AlertTriangle };
+  const h = Number(hm.slice(0, 2));
+  if (h < 10) return { bg: '#FEF3C7', fg: '#D97706', Icon: Sunrise };
+  if (h < 14) return { bg: '#D1FAE5', fg: '#059669', Icon: Sun };
+  if (h < 19) return { bg: '#FFEDD5', fg: '#EA580C', Icon: Sunset };
+  return { bg: '#EDE9FE', fg: '#7C3AED', Icon: Moon };
+}
+
 type Tab = 'today' | 'meds';
 const SK_KEYS = ['s1', 's2', 's3'] as const;
 
@@ -140,32 +188,110 @@ function Agree({ consent, onAgreed }: { consent: Consent; onAgreed: () => void }
   );
 }
 
-/** 家人切换器：复用共享 Apple 液态玻璃叠放粉彩头像弹窗 */
+const WHO_PASTELS = [
+  { bg: '#DCEBFA', fg: '#1D4ED8' },
+  { bg: '#E8DCE0', fg: '#623B46' },
+  { bg: '#E7E0F6', fg: '#5B3A9E' },
+  { bg: '#D6F3E7', fg: '#0F6B46' },
+  { bg: '#FBEFC8', fg: '#8A5A00' },
+  { bg: '#FCE4D4', fg: '#A83F0E' },
+] as const;
+
+function whoTone(name: string) {
+  let v = 0;
+  for (const c of name) v = (v * 31 + (c.codePointAt(0) ?? 0)) >>> 0;
+  return WHO_PASTELS[v % WHO_PASTELS.length];
+}
+
+/** 家人切换器：暖橙渐变细环圆形头像钮 + 右对齐液态玻璃浮层（点击切换家人） */
 function Who({ people, current }: { people: Person[]; current: number | undefined }) {
   const navigate = useNavigate();
   const toast = useToast();
-  const items = people.map((p) => ({
-    id: p.id,
-    name: p.name,
-    label: p.me ? '我' : p.name,
-    subtitle: p.me ? '本人用药' : p.agreed ? '已授权查看' : '需本人先点同意',
-    active: p.me ? current === undefined : current === p.id,
-    muted: !p.agreed && !p.me,
-  }));
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  if (people.length === 0) return null;
+  const active = people.find((p) => (p.me ? current === undefined : current === p.id)) ?? people[0];
+
+  const pick = (p: Person) => {
+    setOpen(false);
+    if (!p.agreed && !p.me) {
+      toast(`${p.name}还没同意使用用药提醒，要本人在自己手机上打开点一次同意`, 'err');
+      return;
+    }
+    navigate(p.me ? BASE : `${BASE}?p=${p.id}`, { replace: true });
+  };
+
   return (
-    <div style={{ display: 'flex', justifyContent: 'center' }}>
-      <FamilyGlassPicker
-        items={items}
-        onSelect={(pid) => {
-          const p = people.find((x) => x.id === pid);
-          if (!p) return;
-          if (!p.agreed && !p.me) {
-            toast(`${p.name}还没同意使用用药提醒，要本人在自己手机上打开点一次同意`, 'err');
-            return;
-          }
-          navigate(p.me ? BASE : `${BASE}?p=${p.id}`, { replace: true });
-        }}
-      />
+    <div className="md-t-who" ref={wrapRef} data-no-drawer>
+      <button
+        type="button"
+        className={`md-t-av-btn${open ? ' is-open' : ''}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`当前查看 ${active.me ? '我' : active.name}，点击切换家人`}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span className="md-t-av-inner">
+          {open ? (
+            <X size={18} strokeWidth={2.2} />
+          ) : active.me ? (
+            <UserRound size={20} strokeWidth={1.9} />
+          ) : (
+            <b>{active.name.slice(0, 1)}</b>
+          )}
+        </span>
+      </button>
+
+      {open && (
+        <div className="fgp-pop is-open md-t-who-pop" role="listbox" aria-label="切换家人">
+          <div className="fgp-pop-head">
+            <span>切换家人</span>
+          </div>
+          <div className="fgp-pop-list">
+            {people.map((p) => {
+              const on = p.me ? current === undefined : current === p.id;
+              const muted = !p.agreed && !p.me;
+              const tone = whoTone(p.name);
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="option"
+                  aria-selected={on}
+                  className={`md-t-who-row${on ? ' is-on' : ''}${muted ? ' is-muted' : ''}`}
+                  onClick={() => pick(p)}
+                >
+                  <span className="fgp-row-av" style={{ background: tone.bg, color: tone.fg }}>
+                    {p.name.slice(0, 1)}
+                  </span>
+                  <span className="fgp-row-tx">
+                    <b>{p.me ? '我' : p.name}</b>
+                    <small>{p.me ? '本人用药' : p.agreed ? '已授权查看' : '需本人先点同意'}</small>
+                  </span>
+                  {on && <Check size={16} strokeWidth={2.6} className="md-t-who-check" aria-hidden="true" />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -235,6 +361,8 @@ function Board({
   const [tab, setTab] = useState<Tab>('today');
   const [tabDir, setTabDir] = useState<'' | 'is-fwd' | 'is-back'>('');
   const [busyAt, setBusyAt] = useState('');
+  const [burstAt, setBurstAt] = useState('');
+  const [celebrate, setCelebrate] = useState<string | null>(null);
 
   const [loaded, reloadToday, todayErr] = useLoad(() => getToday(id), [id, refreshTick]);
   const [fresh, setFresh] = useState<Today>();
@@ -251,17 +379,15 @@ function Board({
   const nextSlot = nextIdx >= 0 ? slots[nextIdx] : undefined;
   const leftSlots = slots.filter((s) => s.state !== 'taken').length;
 
-  const segments = useMemo<BillBarSegment[]>(() => {
-    if (slots.length === 0) return [];
-    const taken = slots.filter((s) => s.state === 'taken').length;
-    const missed = slots.filter((s) => s.state === 'missed').length;
-    const pending = slots.length - taken - missed;
-    const out: BillBarSegment[] = [];
-    if (taken > 0) out.push({ key: 'taken', label: '已服', pct: (taken / slots.length) * 100, color: '#34D399' });
-    if (pending > 0) out.push({ key: 'pending', label: '待吃', pct: (pending / slots.length) * 100, color: '#FB923C' });
-    if (missed > 0) out.push({ key: 'missed', label: '未记录', pct: (missed / slots.length) * 100, color: '#F43F5E' });
-    return out;
-  }, [slots]);
+  const weekStrip = useMemo(() => buildWeekStrip(today?.date), [today?.date]);
+  const weekdayName = useMemo(() => {
+    const d = today?.date ? new Date(`${today.date}T12:00:00+08:00`) : new Date();
+    return WEEK_FULL[d.getDay()];
+  }, [today?.date]);
+  const pct = totalCount > 0 ? Math.min(100, Math.round((doneCount / totalCount) * 100)) : 0;
+  const ringR = 26;
+  const ringC = 2 * Math.PI * ringR;
+  const ringOffset = ringC * (1 - pct / 100);
 
   const mark = (at: string) => {
     setBusyAt(at);
@@ -269,7 +395,16 @@ function Board({
       (r) => {
         setBusyAt('');
         setFresh(r.today);
-        toast(id ? '帮着记上了，会告诉本人' : '记上了，按时吃药真棒');
+        setBurstAt(at);
+        window.setTimeout(() => setBurstAt((cur) => (cur === at ? '' : cur)), 720);
+        const rem = r.today.slots.filter((s) => s.state !== 'taken').length;
+        setCelebrate(
+          id
+            ? `已帮${viewing?.name ?? '家人'}记下本次服药`
+            : rem === 0
+              ? '今天的药已全部按时吃完，真棒！'
+              : `已记下本次服药，今日还剩 ${rem} 个时段`,
+        );
       },
       (e: Error) => {
         setBusyAt('');
@@ -292,7 +427,48 @@ function Board({
   return (
     <>
       <div className="r-scroll md-scroll is-home">
-        {people && <Who people={people} current={id} />}
+        {/* ① 问候标题 + 右侧圆形头像家人切换 */}
+        <div className="md-t-top">
+          <div className="md-t-greet">
+            <small>
+              {viewing ? `${viewing.name} · ` : `${greetingOf(now)} · `}
+              {today ? dayText(today.date) : '今天'}
+            </small>
+            <h1>
+              {weekdayName}
+              <i className="md-t-dot" aria-hidden="true" />
+            </h1>
+          </div>
+          {people && <Who people={people} current={id} />}
+        </div>
+
+        {/* ② 7 天圆形日历条（今日翡翠绿玻璃 + 进度弧） */}
+        <div className="md-t-week md-a-in" style={{ '--i': 0 } as CSSProperties}>
+          {weekStrip.map((d) => (
+            <div key={d.key} className={`md-t-day${d.isToday ? ' is-today' : ''}`}>
+              <span>{d.label}</span>
+              <b aria-current={d.isToday ? 'date' : undefined}>
+                {d.num}
+                {d.isToday && pct > 0 && (
+                  <svg className="md-t-day-arc" viewBox="0 0 40 40" aria-hidden="true">
+                    <circle
+                      cx="20"
+                      cy="20"
+                      r="18"
+                      fill="none"
+                      stroke="#22B567"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                      strokeDasharray={2 * Math.PI * 18}
+                      strokeDashoffset={2 * Math.PI * 18 * (1 - pct / 100)}
+                      transform="rotate(-90 20 20)"
+                    />
+                  </svg>
+                )}
+              </b>
+            </div>
+          ))}
+        </div>
 
         {viewing && (
           <p className="md-for md-a-in" style={{ '--i': 0 } as CSSProperties}>
@@ -314,45 +490,62 @@ function Board({
           />
         ) : !today || !meds ? (
           <>
-            <div className="md-a-hero">
-              <Sk w={96} h={14} r={5} />
-              <Sk w={128} h={42} r={10} style={{ marginTop: 4 }} />
-              <Sk w={160} h={14} r={5} style={{ marginTop: 6 }} />
+            <div className="md-t-ring-card">
+              <Sk w={64} h={64} r={999} />
+              <div style={{ flex: 1, display: 'grid', gap: 8 }}>
+                <Sk w={110} h={18} r={6} />
+                <Sk w="78%" h={13} r={5} />
+              </div>
+              <Sk w={46} h={42} r={12} />
             </div>
             <ListSkeleton />
           </>
         ) : (
           <>
-            {/* 居中纯白大数字概览 */}
-            <section className="md-a-hero md-a-in" style={{ '--i': 0 } as CSSProperties}>
-              <div className="md-a-eyebrow">
-                {viewing && <span className="md-a-eyebrow-pill">{viewing.name}</span>}
-                <span>今天 · {dayText(today.date)}</span>
+            {/* ③ 环形进度 + 连续打卡白卡 */}
+            <section className="md-t-ring-card md-a-in" style={{ '--i': 1 } as CSSProperties}>
+              <div className="md-t-ring" role="img" aria-label={`已完成 ${doneCount} / ${totalCount}`}>
+                <svg viewBox="0 0 64 64" aria-hidden="true">
+                  <circle cx="32" cy="32" r={ringR} fill="none" stroke="#F0F1F4" strokeWidth="6" />
+                  <circle
+                    cx="32"
+                    cy="32"
+                    r={ringR}
+                    fill="none"
+                    stroke={pct === 100 ? '#22B567' : '#EA580C'}
+                    strokeWidth="6"
+                    strokeLinecap="round"
+                    strokeDasharray={ringC}
+                    strokeDashoffset={ringOffset}
+                    transform="rotate(-90 32 32)"
+                    className="md-t-ring-bar"
+                  />
+                </svg>
+                <b>{totalCount > 0 ? `${doneCount}/${totalCount}` : medList.length}</b>
               </div>
-              <div className="md-a-num">
-                <b>{totalCount > 0 ? doneCount : medList.length}</b>
-                <span>{totalCount > 0 ? `/ ${totalCount} 次` : '种药'}</span>
-              </div>
-              <p className="md-a-sub">
-                {totalCount === 0
-                  ? '今天没有要定时吃的药'
-                  : nextSlot
-                    ? `下一次 ${nextSlot.at} · ${untilText(nextSlot.at, now)}`
+              <div className="md-t-ring-tx">
+                <h2>
+                  {totalCount === 0
+                    ? '今日无定时药'
                     : leftSlots === 0
-                      ? '今天的药都吃完了'
-                      : `今天有 ${leftSlots} 次没记上`}
-              </p>
+                      ? '今日已全部完成'
+                      : `已服 ${doneCount} / ${totalCount} 次`}
+                </h2>
+                <p>
+                  {totalCount === 0
+                    ? '可在下方拍药盒或手动添加'
+                    : nextSlot
+                      ? `下一次 ${nextSlot.at} · ${untilText(nextSlot.at, now)}`
+                      : leftSlots === 0
+                        ? '坚持按时服药，状态很稳！'
+                        : `还有 ${leftSlots} 个时段待确认`}
+                </p>
+              </div>
+              <div className="md-t-streak">
+                <b>{slots.length}</b>
+                <small>今日时段</small>
+              </div>
             </section>
-
-            {/* 彩色状态比例条 */}
-            <div className="md-a-in" style={{ '--i': 1 } as CSSProperties}>
-              <BillsProportionBar
-                title="今日进度"
-                valueText={slots.length ? `${slots.length} 个时段` : '0 个时段'}
-                segments={segments}
-                emptyText="暂无定时服药安排"
-              />
-            </div>
 
             {/* 滑动双胶囊 */}
             <div className="md-a-in" style={{ '--i': 2 } as CSSProperties}>
@@ -416,75 +609,99 @@ function Board({
                       <p>点下方「拍药盒加药」，管家帮您认药名和吃法</p>
                     </div>
                   ) : (
-                    <ul className="md-a-card">
+                    <ol className="md-t-timeline">
                       {slots.map((s, i) => {
                         const taken = s.state === 'taken';
                         const missed = s.state === 'missed';
                         const isNext = i === nextIdx && s.state === 'pending';
-                        const due = s.at <= now;
                         const note = slotNote(s);
                         const names = s.items.map((x) => x.name).join('、');
                         const detail = s.items
                           .map((x) => `${doseText(x.dose, x.dose_unit)}${x.timing ? `·${TIMINGS[x.timing]}` : ''}`)
                           .join('，');
-                        const avCls = taken
-                          ? 'is-taken'
-                          : missed
-                            ? 'is-missed'
-                            : isNext || s.state === 'reminded' || s.state === 'called'
-                              ? 'is-next'
-                              : 'is-pending';
-                        const Icon = taken
-                          ? Check
-                          : missed
-                            ? AlertTriangle
-                            : s.state === 'called'
-                              ? PhoneCall
-                              : s.state === 'reminded' || isNext
-                                ? BellRing
-                                : Clock;
+                        const vis = slotVisual(s.at, taken, missed);
+                        const SlotIcon =
+                          s.state === 'called' && !taken
+                            ? PhoneCall
+                            : s.state === 'reminded' && !taken
+                              ? BellRing
+                              : vis.Icon;
+                        const firstMedId = s.items[0]?.medication_id;
+                        const isBurst = burstAt === s.at;
                         return (
-                          <li key={s.at} className="md-a-item md-a-in" style={{ '--i': i } as CSSProperties}>
-                            <div className={`md-a-row${taken ? ' is-taken' : ''}${isNext ? ' is-next' : ''}`}>
-                              <span className={`md-a-av ${avCls}`} aria-hidden="true">
-                                <Icon size={19} strokeWidth={taken ? 2.6 : 2} />
+                          <li
+                            key={s.at}
+                            className={`md-t-slot md-a-in${taken ? ' is-taken' : ''}${isNext ? ' is-next' : ''}${missed ? ' is-missed' : ''}`}
+                            style={{ '--i': i } as CSSProperties}
+                          >
+                            <div className="md-t-axis">
+                              <div className="md-t-time">
+                                <b>{s.at}</b>
+                                <small>{periodOf(s.at)}</small>
+                              </div>
+                              <div className="md-t-rail" aria-hidden="true">
+                                <span className="md-t-node" />
+                                {i < slots.length - 1 && <span className="md-t-line" />}
+                              </div>
+                            </div>
+                            <div className="md-t-card">
+                              <span
+                                className="md-t-ic"
+                                style={{ background: vis.bg, color: vis.fg }}
+                                aria-hidden="true"
+                              >
+                                <SlotIcon size={20} strokeWidth={taken ? 2.6 : 2} />
                               </span>
-                              <div className="md-a-meta">
-                                <span className="md-a-title-line">
-                                  <b>{names}</b>
-                                  {(isNext || missed || s.state === 'reminded' || s.state === 'called') && (
-                                    <span className={`md-a-tag${missed ? ' is-missed' : ' is-next'}`}>
-                                      {isNext ? '下一次' : STATE[s.state]}
-                                    </span>
+                              <div className="md-t-info">
+                                {firstMedId ? (
+                                  <Link to={`${BASE}/med/${firstMedId}${qs}`} className="md-t-name">
+                                    {names}
+                                  </Link>
+                                ) : (
+                                  <b className="md-t-name">{names}</b>
+                                )}
+                                <span className="md-t-sub">
+                                  {detail}
+                                  {isNext && <em className="md-t-pill-next">下一次</em>}
+                                  {missed && <em className="md-t-pill-miss">{STATE[s.state]}</em>}
+                                  {(s.state === 'reminded' || s.state === 'called') && !isNext && (
+                                    <em className="md-t-pill-next">{STATE[s.state]}</em>
                                   )}
                                 </span>
-                                <span className="md-a-desc">{due || taken ? `${s.at} · ${detail}` : detail}</span>
                                 {note && <span className="md-a-note">{note}</span>}
                               </div>
-                              <div className="md-a-right">
-                                {taken ? (
-                                  <span className="md-a-done-pill">
-                                    <Check size={13} strokeWidth={2.8} />
-                                    已吃
+                              <div className="md-t-act">
+                                <button
+                                  type="button"
+                                  className={`md-t-check${taken ? ' is-done' : ''}${missed ? ' is-late' : ''}`}
+                                  aria-label={taken ? `${s.at} 已服药` : `标记 ${s.at} 已服药`}
+                                  aria-pressed={taken}
+                                  disabled={taken || busyAt === s.at}
+                                  onClick={() => mark(s.at)}
+                                >
+                                  {taken && <Check size={17} strokeWidth={3} />}
+                                </button>
+                                {isBurst && (
+                                  <span className="md-t-burst" aria-hidden="true">
+                                    {CONFETTI_COLORS.map((c, ci) => (
+                                      <i
+                                        key={c}
+                                        style={
+                                          {
+                                            background: c,
+                                            '--ang': `${ci * 60 + 18}deg`,
+                                          } as CSSProperties
+                                        }
+                                      />
+                                    ))}
                                   </span>
-                                ) : due ? (
-                                  <button
-                                    type="button"
-                                    className={`md-a-take${missed ? ' is-late' : ''}`}
-                                    disabled={busyAt === s.at}
-                                    onClick={() => mark(s.at)}
-                                  >
-                                    {busyAt === s.at ? '记录中' : missed ? '其实吃了' : '已吃'}
-                                  </button>
-                                ) : (
-                                  <span className="md-a-time">{s.at}</span>
                                 )}
                               </div>
                             </div>
                           </li>
                         );
                       })}
-                    </ul>
+                    </ol>
                   )}
 
                   <ul className="md-a-card">
@@ -546,6 +763,21 @@ function Board({
           </>
         )}
       </div>
+
+      {celebrate && (
+        <div className="md-t-toast" role="status">
+          <span className="md-t-toast-ic" aria-hidden="true">
+            <Check size={18} strokeWidth={2.5} />
+          </span>
+          <div className="md-t-toast-tx">
+            <b>已记录服药</b>
+            <small>{celebrate}</small>
+          </div>
+          <button type="button" className="md-t-toast-btn" onClick={() => setCelebrate(null)}>
+            太棒了
+          </button>
+        </div>
+      )}
 
       {!error && (
         <div className="md-a-dock">

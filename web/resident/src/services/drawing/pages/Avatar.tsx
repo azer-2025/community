@@ -23,6 +23,14 @@ export default function Avatar() {
     );
   const style = meta ? (meta.styles.some((s) => s.key === chosen) ? chosen : meta.styles[0].key) : '';
 
+  if (meta && !meta.kinds.avatar.ready) {
+    return (
+      <Shell>
+        <p className="dr-tip" role="status">暂未配置此生成能力，不会上传照片。历史作品仍可查看。</p>
+      </Shell>
+    );
+  }
+
   const submit = async () => {
     if (!photo) return;
     setBusy(true);

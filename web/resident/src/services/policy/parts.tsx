@@ -1,8 +1,7 @@
 import { Check, ChevronRight, HelpCircle, X } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Pill } from '../../components';
-import { BASE, type Brief, type MatchRow, moneyText, RESULT_TONE } from './api';
+import { BASE, type Brief, type MatchRow, moneyText } from './api';
 
 /** 进场一条条往上浮：style={rise(i)} */
 export const rise = (i: number) => ({ '--i': Math.min(i, 12) }) as CSSProperties;
@@ -16,28 +15,35 @@ export const RESULT_WORD: Record<string, string> = {
   请自己确认: '自己对照',
 };
 
-/** 一条政策的 Apple Wallet 福利凭证卡：左金额 / 右详情与匹配理由 */
-export function PolicyCard({ p, i }: { p: Brief; i: number }) {
+/** 极简苹果编辑风政策卡：去优惠券左存根，顶行主题+权益值，中行标题，底行摘要与地区 */
+export function PolicyCard({ p, i, showStatus = false }: { p: Brief; i: number; showStatus?: boolean }) {
   const r = p.match.result;
   const mt = moneyText(p);
-  const stubCls = r === '符合' ? 'is-fit' : r === '可能符合' ? 'is-maybe' : '';
+  const statusCls = r === '符合' ? 'is-fit' : r === '可能符合' ? 'is-maybe' : r === '不符合' ? 'is-no' : 'is-neutral';
+
   return (
-    <Link to={`${BASE}/p/${p.code}`} className="po-voucher po-in" style={rise(i)}>
-      <span className={`po-stub ${stubCls}`}>
-        <b className="po-stub-val">{mt || '补贴'}</b>
-        <span className="po-stub-sub">{p.topic || '惠民政策'}</span>
-      </span>
-      <span className="po-vbody">
-        <span className="po-vtop">
-          <b>{p.name}</b>
-          <Pill tone={RESULT_TONE[r]}>{RESULT_WORD[r]}</Pill>
-        </span>
-        <span className={`po-vwhy ${r === '符合' ? 'ok' : ''}`}>{r === '请自己确认' ? p.summary : p.match.reason}</span>
-        <span className="po-vfoot">
-          <span>{p.region}</span>
-          <ChevronRight size={15} aria-hidden="true" />
-        </span>
-      </span>
+    <Link to={`${BASE}/p/${p.code}`} className="po-item po-in" style={rise(i)}>
+      <div className="po-item-top">
+        <div className="po-item-tags">
+          <span className="po-topic-tag">{p.topic || '惠民政策'}</span>
+          {showStatus && (
+            <span className={`po-status-dot ${statusCls}`}>
+              <i aria-hidden="true" />
+              {RESULT_WORD[r]}
+            </span>
+          )}
+        </div>
+        {mt && <span className={`po-benefit${r === '符合' ? ' is-fit' : ''}`}>{mt}</span>}
+      </div>
+
+      <strong className="po-item-title">{p.name}</strong>
+
+      <p className="po-item-desc">{r === '请自己确认' ? p.summary : p.match.reason || p.summary}</p>
+
+      <div className="po-item-foot">
+        <span>{p.region}</span>
+        <ChevronRight size={16} strokeWidth={2} className="po-item-chev" aria-hidden="true" />
+      </div>
     </Link>
   );
 }
@@ -75,18 +81,18 @@ function Mark({ result }: { result: MatchRow['result'] }) {
   if (result === '满足')
     return (
       <i className="po-mk ok" role="img" aria-label="满足">
-        <Check size={14} strokeWidth={3} />
+        <Check size={14} strokeWidth={2.8} />
       </i>
     );
   if (result === '不满足')
     return (
       <i className="po-mk no" role="img" aria-label="不满足">
-        <X size={14} strokeWidth={3} />
+        <X size={14} strokeWidth={2.8} />
       </i>
     );
   return (
     <i className="po-mk q" role="img" aria-label="缺信息">
-      <HelpCircle size={15} strokeWidth={2.4} />
+      <HelpCircle size={15} strokeWidth={2.2} />
     </i>
   );
 }

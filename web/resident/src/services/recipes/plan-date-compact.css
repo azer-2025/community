@@ -13,7 +13,7 @@
 }
 .rc-plan-controls .rc-period .ap-seg-btn.on {
   color: #17181d;
-  font-weight: 650;
+  font-weight: 600;
 }
 .rc-date-stepper {
   display: grid;
@@ -40,7 +40,7 @@
 .rc-date-stepper .rc-calendar-launch {
   gap: 7px;
   font-size: calc(15px * var(--s, 1));
-  font-weight: 620;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .rc-calendar-launch time {

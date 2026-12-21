@@ -88,14 +88,14 @@
   border-radius: 50%;
   color: #fff;
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .cr-who button.on,
 .cr-tabs button.on,
 .cr-seg button.on {
   background: var(--card);
   color: var(--label);
-  font-weight: 650;
+  font-weight: 600;
   box-shadow:
     0 1px 2px rgb(15 23 42 / 6%),
     0 4px 12px rgb(15 23 42 / 8%);
@@ -198,7 +198,7 @@
   align-items: center;
   gap: var(--sp-2);
   font-size: var(--fs-sub);
-  font-weight: 650;
+  font-weight: 600;
 }
 .cr-cell-head .cr-row-go {
   margin-left: auto;
@@ -312,7 +312,7 @@
   background: var(--card);
   color: var(--brand-h);
   font-size: var(--fs-sub);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 /* 列表行 */
@@ -494,7 +494,7 @@
   min-width: 0;
   pointer-events: auto;
   font-size: var(--fs-body);
-  font-weight: 650;
+  font-weight: 600;
 }
 .cr-actions .r-btn.ghost {
   flex: none;
@@ -662,7 +662,7 @@
   opacity: 0.5;
 }
 .cr-axis {
-  font-size: 10px;
+  font-size: 12px;
   fill: var(--label3);
 }
 .cr-line {

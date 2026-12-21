@@ -5,7 +5,7 @@ import { ParentHome } from '../../../kids/ParentHome';
 export default function ParentPage() {
   return (
     <ParentHome
-      title="口语练习"
+      title="口语陪练"
       home="/s/speaking/"
       icon={<Emoji e="🎤" size={32} />}
       headline="在情景里开口说英语"
@@ -13,7 +13,7 @@ export default function ParentPage() {
       points={[
         {
           icon: <Emoji e="👂" size={19} />,
-          text: '孩子按住说话，说完逐词对照，没读出来的词标红',
+          text: '可打字练习；录音可用时，用转写文字做对照，不评估发音',
         },
         {
           icon: <Emoji e="✏️" size={19} />,

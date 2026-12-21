@@ -3,15 +3,15 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, api } from '../../../api/client';
 import { canRecord, useRecorder } from '../../companion/voice';
-import { type SearchResult, type Summary, searchPhotos } from '../api';
+import { Picker } from './Picker';
+import { searchPhotos, type SearchResult, type Summary } from '../api';
 import {
   readVoiceSessions,
   saveVoiceSession,
+  type VoiceMessage,
   useVoiceResidentId,
   VOICE_SESSION_DELETED,
-  type VoiceMessage,
 } from '../voiceHistory';
-import { Picker } from './Picker';
 
 const formats: Record<string, string> = {
   wav: 'audio/wav',
@@ -31,7 +31,6 @@ type VoiceProps = { sessionId: string; onNew: () => void; upload: Summary['uploa
 export function AlbumVoiceBox({ sessionId, onNew, upload, voiceReady }: VoiceProps) {
   const resident = useVoiceResidentId();
   const [revision, setRevision] = useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: 内容变化时自动滚到底部
   useEffect(() => {
     const reset = (event: Event) => {
       const detail = (event as CustomEvent<{ residentId: number; sessionId: string }>).detail;
@@ -66,20 +65,19 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
   const [menu, setMenu] = useState(false);
   const root = useRef<HTMLElement>(null);
   const composer = useRef<HTMLInputElement>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: 内容变化时自动滚到底部
   useEffect(() => {
     if (!menu) return;
     const away = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) setMenu(false);
     };
-    const onEscape = (event: KeyboardEvent) => {
+    const escape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setMenu(false);
     };
     document.addEventListener('pointerdown', away);
-    document.addEventListener('keydown', onEscape);
+    document.addEventListener('keydown', escape);
     return () => {
       document.removeEventListener('pointerdown', away);
-      document.removeEventListener('keydown', onEscape);
+      document.removeEventListener('keydown', escape);
     };
   }, [menu]);
   const [mic] = useState(() => window.isSecureContext && canRecord());
@@ -110,7 +108,6 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
   );
   const busy = !!status || recorder.recording;
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: 内容变化时自动滚到底部
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -118,7 +115,6 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
       asr.current?.abort();
     };
   }, []);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: 内容变化时自动滚到底部
   useEffect(() => {
     if (thread.current) thread.current.scrollTop = thread.current.scrollHeight;
   }, [messages, result, draft, expanded, clip, tip]);
@@ -185,11 +181,7 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
             ? '这批照片里没有符合的，可以换个条件，或重新搜全相册。'
             : '没有找到照片，可以换个时间、人物或场景再试。';
         const next = (
-          [
-            ...messages,
-            { role: 'user', text: query, ...(within ? { within } : {}) },
-            { role: 'assistant', text: reply },
-          ] satisfies VoiceMessage[]
+          [...messages, { role: 'user', text: query, ...(within ? { within } : {}) }, { role: 'assistant', text: reply }] satisfies VoiceMessage[]
         ).slice(-40);
         setMessages(next);
         setDraft('');

@@ -6,7 +6,6 @@ import { getMenu, offKeys } from '../../api/menu';
 import { Emoji } from '../../components';
 import { type DemoHome, demoApi, LIFE_ACTIVE, type LifeOrder } from '../../demo/api';
 import { initial, type MenuState, pinnedServices, TONE } from '../../demo/ui';
-import { communityUnread, type Unread } from '../../services/community/v5api';
 import { getInbox, type InboxPage } from '../../services/inbox/api';
 
 /** 抽屉「通知」里的一行：要办的事放上面，点了直接去办；左边一个裸 emoji 表示是哪类事 */
@@ -33,7 +32,6 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
   const [menu, setMenu] = useState<MenuState>(null);
   const [life, setLife] = useState<Loaded<{ active: LifeOrder[] }>>(null);
   const [inbox, setInbox] = useState<Loaded<InboxPage>>(null);
-  const [community, setCommunity] = useState<Unread | null>(null);
 
   const load = useCallback(() => {
     setHome(null);
@@ -50,7 +48,6 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
       (e: unknown) => setLife(errOf(e)),
     );
     getInbox().then(setInbox, (e: unknown) => setInbox(errOf(e)));
-    communityUnread().then(setCommunity, () => setCommunity(null));
   }, []);
 
   const reloadMenuOnly = useCallback(() => {
@@ -73,29 +70,6 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
   const me = home && 'name' in home ? home : null;
 
   const notices: Notice[] = [];
-  if (community && (community.item_messages > 0 || community.notices > 0)) {
-    notices.push({
-      key: 'community-item',
-      emoji: '🛍️',
-      title: '社区消息',
-      sub: community.latest_item ? `${community.latest_item.from_name}：${community.latest_item.body}` : '有人联系你',
-      dot: true,
-      go: () =>
-        go(
-          community.latest_item ? `/s/community/items/${community.latest_item.item_id}/chat` : '/s/community/messages',
-        ),
-    });
-  }
-  for (const up of community?.upcoming ?? []) {
-    notices.push({
-      key: `upcoming-${up.id}`,
-      emoji: '📢',
-      title: `${up.minutes} 分钟后开始：${up.title}`,
-      sub: '活动即将开始 · 点开看详情',
-      dot: true,
-      go: () => go(`/s/community/events/${up.id}`),
-    });
-  }
   if (inbox && 'items' in inbox && inbox.unread > 0)
     notices.push({
       key: 'inbox',

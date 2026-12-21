@@ -29,9 +29,8 @@ export interface Shot {
 
 let seq = 0;
 
-export function usePhotoPicker(max = 6, { upload = true } = {}) {
+export function usePhotoPicker(max = 6) {
   const [shots, setShots] = useState<Shot[]>([]);
-  const [preparing, setPreparing] = useState(false);
   const alive = useRef(true);
   const urls = useRef(new Set<string>());
 
@@ -58,30 +57,19 @@ export function usePhotoPicker(max = 6, { upload = true } = {}) {
   const reserved = useRef(0);
   const add = async (files: File[]): Promise<number> => {
     const taken = files.slice(0, Math.max(max - shots.length - reserved.current, 0));
-    let pending = taken.length;
-    if (!pending) return files.length;
-    reserved.current += pending;
-    setPreparing(true);
+    reserved.current += taken.length;
     try {
       for (const file of taken) {
         const { blob, url } = await shrinkPhoto(file);
         reserved.current -= 1;
-        pending -= 1;
-        if (!alive.current) {
-          URL.revokeObjectURL(url);
-          return 0;
-        }
+        if (!alive.current) return 0;
         urls.current.add(url);
         const key = ++seq;
-        setShots((list) => [
-          ...list,
-          { key, preview: url, blob, state: upload ? 'uploading' : 'done', percent: upload ? 0 : 100 },
-        ]);
-        if (upload) send(key, blob);
+        setShots((list) => [...list, { key, preview: url, blob, state: 'uploading', percent: 0 }]);
+        send(key, blob);
       }
     } finally {
-      reserved.current -= pending;
-      if (alive.current) setPreparing(reserved.current > 0);
+      reserved.current = 0;
     }
     return files.length - taken.length;
   };
@@ -97,11 +85,11 @@ export function usePhotoPicker(max = 6, { upload = true } = {}) {
 
   const retry = (key: number) => {
     const shot = shots.find((s) => s.key === key);
-    if (upload && shot?.blob) send(key, shot.blob);
+    if (shot?.blob) send(key, shot.blob);
   };
 
   const clear = () => {
-    for (const url of urls.current) URL.revokeObjectURL(url);
+    for (const s of shots) URL.revokeObjectURL(s.preview);
     urls.current.clear();
     setShots([]);
   };
@@ -113,8 +101,8 @@ export function usePhotoPicker(max = 6, { upload = true } = {}) {
     remove,
     retry,
     clear,
-    /** 还有正在压缩或未传完的照片 */
-    busy: preparing || shots.some((s) => s.state === 'uploading'),
+    /** 还有没传完的 */
+    busy: shots.some((s) => s.state === 'uploading'),
     /** 有传失败的 */
     failed: shots.some((s) => s.state === 'error'),
     ids: shots.flatMap((s) => (s.fileId ? [s.fileId] : [])),
