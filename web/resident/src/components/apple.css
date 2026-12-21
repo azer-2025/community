@@ -2094,3 +2094,83 @@ textarea:focus {
   transform: scale(0.9) !important;
   background: #ebebf0 !important;
 }
+
+/* ==================== 全站统一：1:1 iOS 26 高透液态玻璃悬浮弹窗卡与弹簧切换动效 ==================== */
+:is(
+  .ha-glass-menu,
+  .bl-glass-menu,
+  .gn-glass-menu,
+  .sb-glass-menu,
+  .mm-glass-menu,
+  .pa-glass-menu:not(.is-dark),
+  .fa-scene-menu,
+  .album-more,
+  .ap-picker-panel
+) {
+  border-radius: 26px !important;
+  background: rgba(255, 255, 255, 0.56) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(220%) brightness(1.06) !important;
+  backdrop-filter: blur(28px) saturate(220%) brightness(1.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.86) !important;
+  box-shadow:
+    0 18px 42px -12px rgba(17, 24, 39, 0.2),
+    0 2px 8px rgba(17, 24, 39, 0.06),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.96) !important;
+  transition:
+    opacity 0.22s ease,
+    transform 0.34s cubic-bezier(0.22, 1.36, 0.36, 1) !important;
+}
+
+:is(
+  .ha-glass-menu,
+  .bl-glass-menu,
+  .gn-glass-menu,
+  .sb-glass-menu,
+  .mm-glass-menu,
+  .pa-glass-menu:not(.is-dark)
+):not(.is-open) {
+  opacity: 0 !important;
+  transform: translateY(-6px) scale(0.82) !important;
+  pointer-events: none !important;
+}
+
+:is(
+  .ha-glass-menu,
+  .bl-glass-menu,
+  .gn-glass-menu,
+  .sb-glass-menu,
+  .mm-glass-menu,
+  .pa-glass-menu:not(.is-dark)
+).is-open {
+  opacity: 1 !important;
+  transform: translateY(0) scale(1) !important;
+  pointer-events: auto !important;
+}
+
+:is(
+  .ha-glass-menu,
+  .bl-glass-menu,
+  .gn-glass-menu,
+  .sb-glass-menu,
+  .mm-glass-menu,
+  .pa-glass-menu:not(.is-dark),
+  .fa-scene-menu
+) button {
+  border-radius: 16px !important;
+  transition:
+    background-color 0.15s ease,
+    transform 0.18s cubic-bezier(0.22, 1.32, 0.36, 1) !important;
+}
+
+:is(
+  .ha-glass-menu,
+  .bl-glass-menu,
+  .gn-glass-menu,
+  .sb-glass-menu,
+  .mm-glass-menu,
+  .pa-glass-menu:not(.is-dark),
+  .fa-scene-menu
+) button:active {
+  background: rgba(0, 0, 0, 0.065) !important;
+  transform: scale(0.96) !important;
+}
