@@ -1997,9 +1997,7 @@
   height: 100%;
   border: 0;
   padding: 0;
-  background: rgba(0, 0, 0, 0.28);
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
+  background: rgba(19, 26, 33, 0.34);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.28s ease;

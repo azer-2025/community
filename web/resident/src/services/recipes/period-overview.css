@@ -148,7 +148,7 @@
   min-height: 44px;
   color: var(--rc-blue);
   font-size: calc(14px * var(--s, 1));
-  font-weight: 550;
+  font-weight: 500;
   touch-action: manipulation;
 }
 .rc-month-heading .rc-pick-month {
@@ -156,7 +156,7 @@
   gap: 5px;
   color: var(--label);
   font-size: calc(20px * var(--s, 1));
-  font-weight: 650;
+  font-weight: 600;
 }
 .rc-pick-month svg {
   color: var(--rc-blue);
@@ -192,12 +192,12 @@
 .rc-range-month button[aria-current] b {
   color: #0864d9;
   background: var(--rc-tint);
-  font-weight: 650;
+  font-weight: 600;
 }
 .rc-range-month button[aria-pressed='true'] b {
   color: white;
   background: var(--rc-blue);
-  font-weight: 650;
+  font-weight: 600;
 }
 .rc-range-grid[hidden] {
   display: none;
@@ -221,7 +221,7 @@
   gap: 3px;
   color: var(--rc-blue);
   white-space: nowrap;
-  font-weight: 550;
+  font-weight: 500;
 }
 .rc-range-toggle[aria-expanded='true'] svg {
   transform: rotate(180deg);

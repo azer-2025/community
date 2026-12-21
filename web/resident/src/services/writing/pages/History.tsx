@@ -1,17 +1,17 @@
-import { Camera, ChevronRight } from 'lucide-react';
+import { Archive, Camera, ChevronRight, Languages, PenLine, SpellCheck2 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { ErrorState, IosSegmented, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { BASE, getRecords, timeText } from '../api';
 import { rise } from '../parts';
 
-const TABS: [string, string][] = [
-  ['', '全部'],
-  ['write', '写作'],
-  ['translate', '翻译'],
-  ['polish', '润色校对'],
+const TABS = [
+  { value: '', label: '全部' },
+  { value: 'write', label: '写作' },
+  { value: 'translate', label: '翻译' },
+  { value: 'polish', label: '润色校对' },
 ];
+const ICON = { write: PenLine, translate: Languages, polish: SpellCheck2 };
 
-/** 历史记录：按模式筛，点进去看结果、复制、删除。 */
 export default function History() {
   const [params, setParams] = useSearchParams();
   const mode = params.get('m') ?? '';
@@ -19,69 +19,58 @@ export default function History() {
   return (
     <div className="r-page wr-page">
       <NavBar title="历史记录" />
-      <div className="r-scroll wr-scroll flat">
-        <div className="wr-chips scroll">
-          {TABS.map(([k, name]) => (
-            <button
-              key={k}
-              type="button"
-              aria-pressed={mode === k}
-              onClick={() => setParams(k ? { m: k } : {}, { replace: true })}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
+      <div className="r-scroll wr-scroll">
+        <IosSegmented
+          className="wr-seg wr-filters"
+          ariaLabel="按类型筛选"
+          options={TABS}
+          value={mode}
+          onChange={(m) => setParams(m ? { m } : {}, { replace: true })}
+        />
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
-          <HistorySkeleton />
+          <Skeleton className="wr-list">
+            {['46%', '38%', '52%', '30%'].map((w) => (
+              <div key={w} className="wr-row">
+                <Sk w={w} h={19} />
+                <SkText widths={['96%', '64%']} size={14} gap={9} style={{ marginTop: 10 }} />
+              </div>
+            ))}
+          </Skeleton>
         ) : data.items.length === 0 ? (
           <div className="wr-empty wr-in">
-            <Emoji e="🗂️" size={32} tile={60} color="#fff" />
+            <Archive size={34} strokeWidth={1.6} aria-hidden="true" />
             <b>还没有记录</b>
-            <p>写过的、翻译过的、润色过的都会留在这里，换手机登录也能看到。</p>
-            <Link to={BASE} className="r-btn">
+            <p>写作、翻译和润色的结果会保存在这里。</p>
+            <Link to={`${BASE}/work${mode ? `?m=${mode}` : ''}`} className="r-btn primary">
               去试试
             </Link>
           </div>
         ) : (
-          <div className="wr-list wr-top" key={mode}>
-            {data.items.map((r, k) => (
-              <Link key={r.id} to={`${BASE}/r/${r.id}`} className="wr-card wr-in" style={rise(k)}>
-                <span className="wr-card-top">
-                  <b>{r.title}</b>
-                  <span className="wr-tag gray">{r.mode_name}</span>
-                </span>
-                <p className="wr-clip">{r.preview}</p>
-                <span className="wr-meta">
-                  {r.from_photo && <Camera size={13} />}
-                  {timeText(r.created_at)} · 约 {r.tokens} Token
-                  <ChevronRight size={17} className="wr-go" />
-                </span>
-              </Link>
-            ))}
+          <div className="wr-list" key={mode}>
+            {data.items.map((r, k) => {
+              const Icon = ICON[r.mode];
+              return (
+                <Link key={r.id} to={`${BASE}/r/${r.id}`} className="wr-row wr-in" style={rise(k)}>
+                  <div className="wr-row-head">
+                    <Icon size={18} aria-label={r.mode_name} />
+                    <b>{r.title}</b>
+                    {!r.tokens && <span className="wr-done">定稿</span>}
+                    <ChevronRight size={17} aria-hidden="true" />
+                  </div>
+                  <p>{r.preview}</p>
+                  <span className="wr-meta">
+                    {r.from_photo && <Camera size={15} aria-label="拍照" />}
+                    {timeText(r.created_at)}
+                    {r.tokens > 0 && ` · 约 ${r.tokens} Token`}
+                  </span>
+                </Link>
+              );
+            })}
           </div>
         )}
       </div>
     </div>
-  );
-}
-
-/** 历史记录的骨架：筛选胶囊照常，四张记录卡（标题 + 灰色模式标签、两行预览、时间用量一行） */
-function HistorySkeleton() {
-  return (
-    <Skeleton className="wr-list wr-top">
-      {['46%', '38%', '52%', '30%'].map((w) => (
-        <div key={w} className="wr-card">
-          <span className="wr-card-top">
-            <Sk w={w} h={17} style={{ marginTop: 3 }} />
-            <Sk w={40} h={22} r={11} />
-          </span>
-          <SkText widths={['96%', '64%']} size={14} gap={9} style={{ marginTop: 10 }} />
-          <Sk w={150} h={13} style={{ marginTop: 12 }} />
-        </div>
-      ))}
-    </Skeleton>
   );
 }

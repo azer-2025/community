@@ -2,7 +2,16 @@ import { ChevronRight, ListChecks, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
-import { BASE, getLatest, getMembers, getMeta, type MealKey, type Plan, todayCn, weekday } from '../api';
+import {
+  BASE,
+  getLatest,
+  getMembers,
+  getMeta,
+  type MealKey,
+  type Plan,
+  todayCn,
+  weekday,
+} from '../api';
 
 /** 家人 emoji 方块的底色 */
 const GREEN = '#1f7a36';
@@ -49,7 +58,9 @@ export default function Shared() {
             ) : (
               <div className="r-card">
                 <div className="rc-title">还没排过菜谱</div>
-                <p className="rc-text">可回到智能菜谱按家庭成员和忌口生成一周计划。</p>
+                <p className="rc-text">
+                  可回到智能菜谱按家庭成员和忌口生成一周计划。
+                </p>
               </div>
             )}
             <p className="rc-note">{meta?.disclaimer ?? '菜谱仅供参考，不替代医生和营养师的饮食建议'}</p>

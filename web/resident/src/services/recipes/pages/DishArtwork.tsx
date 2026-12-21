@@ -43,15 +43,7 @@ function piece(food: Food, size: number) {
     return <path d="M-12-4C-4-9 6-9 12-3L10 6C3 10-6 10-12 5Z" fill={fill} stroke={edge} strokeWidth=".8" />;
   }
   if (food === 'shrimp') {
-    return (
-      <path
-        d="M-9 3C-5-8 10-6 9 2c-1 5-7 7-13 3M-8 3l-5 2"
-        fill="none"
-        stroke={fill}
-        strokeWidth="4"
-        strokeLinecap="round"
-      />
-    );
+    return <path d="M-9 3C-5-8 10-6 9 2c-1 5-7 7-13 3M-8 3l-5 2" fill="none" stroke={fill} strokeWidth="4" strokeLinecap="round" />;
   }
   if (food === 'tomato') {
     return <path d="M-8 3C-7-5 2-8 8-3L5 5Q0 8-8 3Z" fill={fill} stroke={edge} strokeWidth=".6" />;
@@ -68,18 +60,7 @@ function piece(food: Food, size: number) {
     );
   }
   if (grains.has(food)) return <ellipse rx={size * 0.6} ry={size * 0.31} fill={fill} stroke={edge} strokeWidth=".75" />;
-  return (
-    <rect
-      x={-size}
-      y={-size * 0.55}
-      width={size * 2}
-      height={size * 1.1}
-      rx={food === 'tofu' ? 1.5 : 3}
-      fill={fill}
-      stroke={edge}
-      strokeWidth=".55"
-    />
-  );
+  return <rect x={-size} y={-size * 0.55} width={size * 2} height={size * 1.1} rx={food === 'tofu' ? 1.5 : 3} fill={fill} stroke={edge} strokeWidth=".55" />;
 }
 
 /** Local original ingredient artwork. Illustrative only; text remains the ingredient source of truth. */
@@ -91,13 +72,7 @@ export default function DishArtwork({ recipe }: { recipe: Dish }) {
   const ink = tones[mix[0]][0];
   const slow = seed(recipe.name);
   return (
-    <svg
-      className="rc-dish-artwork"
-      viewBox="0 0 94 76"
-      aria-hidden="true"
-      focusable="false"
-      data-dish-art={recipe.name}
-    >
+    <svg className="rc-dish-artwork" viewBox="0 0 94 76" aria-hidden="true" focusable="false" data-dish-art={recipe.name}>
       <rect width="94" height="76" rx="12" fill={isBowl ? '#f3eee5' : '#f0f1e9'} />
       <ellipse cx="48" cy="45" rx="36" ry="26" fill="#c9c4ae" opacity=".56" />
       <ellipse cx="47" cy="38" rx="36" ry="28" fill="#fffaf0" stroke="#d4cdbb" strokeWidth="1" />
@@ -110,11 +85,11 @@ export default function DishArtwork({ recipe }: { recipe: Dish }) {
         const x = 47 + Math.cos(angle) * radius * 24;
         const y = 38 + Math.sin(angle) * radius * 17;
         const food = (solids.length && i % 4 === 0 ? solids[(n + i) % solids.length] : mix[i % mix.length]) ?? 'rice';
-        const size = 2.2 + (n % 4);
+        const size = 2.2 + n % 4;
         const scale = food === 'salmon' ? 0.58 : food === 'shrimp' || leaves.has(food) ? 0.66 : 1;
         return (
           // biome-ignore lint/suspicious/noArrayIndexKey: rendering a fixed set of deterministic marks without reordering
-          <g key={i} transform={`translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${(n % 150) - 75}) scale(${scale})`}>
+          <g key={i} transform={`translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${n % 150 - 75}) scale(${scale})`}>
             {piece(food, size)}
           </g>
         );

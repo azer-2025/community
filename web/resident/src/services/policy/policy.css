@@ -137,7 +137,7 @@
 }
 .po-hero-n b {
   font-size: 46px;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: -1px;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
@@ -239,7 +239,7 @@
 }
 .po-card-top b {
   font-size: 17px;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.35;
   color: var(--po-ink);
 }
@@ -523,14 +523,14 @@
 .po-head h2 {
   margin: 10px 0 0;
   font-size: 23px;
-  font-weight: 750;
+  font-weight: 700;
   line-height: 1.32;
   color: var(--po-ink);
 }
 .po-head-m {
   margin-top: 6px;
   font-size: 17px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--orange);
 }
 .po-head p {
@@ -946,7 +946,7 @@
 .po-doc small {
   display: block;
   margin-top: 10px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--label3);
 }

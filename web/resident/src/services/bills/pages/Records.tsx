@@ -2,6 +2,7 @@ import { Download, HelpCircle, Home as HomeIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Empty, ErrorState, Sk, Skeleton, useLoad } from '../../../components';
+import { AppleDatePicker } from '../../../components/ApplePickers';
 import { BASE, downloadPayments, getPayments, money } from '../api';
 import { BillsGlassMenu, BillsHeader, BillsHelpSheet, FeeAvatar } from '../BillsUi';
 
@@ -232,14 +233,14 @@ function RecordFilters({
       }}
     >
       <div className="bl-filter-dates">
-        <label className="bl-date-field">
+        <div className="bl-date-field">
           <span>开始日期</span>
-          <input type="date" aria-label="开始日期" value={from} onChange={(e) => setFrom(e.target.value)} />
-        </label>
-        <label className="bl-date-field">
+          <AppleDatePicker ariaLabel="开始日期" value={from} onChange={setFrom} placeholder="开始日期" />
+        </div>
+        <div className="bl-date-field">
           <span>结束日期</span>
-          <input type="date" aria-label="结束日期" value={to} onChange={(e) => setTo(e.target.value)} />
-        </label>
+          <AppleDatePicker ariaLabel="结束日期" value={to} onChange={setTo} placeholder="结束日期" />
+        </div>
       </div>
       {invalid && (
         <p role="alert" className="bl-filter-err">

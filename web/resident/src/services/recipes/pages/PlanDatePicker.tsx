@@ -39,14 +39,9 @@ export default function PlanDatePicker({
   return (
     <section className="rc-plan-days is-week" ref={panel} aria-label="七天选日">
       <div className="rc-plan-days-head">
-        <h3>
-          <CalendarDays size={18} aria-hidden="true" />
-          七天安排
-        </h3>
+        <h3><CalendarDays size={18} aria-hidden="true" />七天安排</h3>
         <span>
-          {Number(first.slice(5, 7))}月{Number(first.slice(-2))}日 –{' '}
-          {first.slice(0, 7) !== last.slice(0, 7) && `${Number(last.slice(5, 7))}月`}
-          {Number(last.slice(-2))}日
+          {Number(first.slice(5, 7))}月{Number(first.slice(-2))}日 – {first.slice(0, 7) !== last.slice(0, 7) && `${Number(last.slice(5, 7))}月`}{Number(last.slice(-2))}日
         </span>
       </div>
       <div className="rc-plan-day-grid">

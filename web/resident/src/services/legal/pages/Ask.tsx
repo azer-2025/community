@@ -15,9 +15,10 @@ import {
   UserRound,
 } from 'lucide-react';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, ErrorState, Sk, Skeleton, SkText, SourceBadge, useLoad, useToast } from '../../../components';
-import { consumeLegalDraft, type SourceMeta } from '../../../lib/link-bus';
+import { AppleChipGroup } from '../../../components/AppleChipGroup';
+import { consumeLegalDraft, type LegalDraft, type SourceMeta } from '../../../lib/link-bus';
 import { BillsGlassMenu, BillsHeader, type BillsMenuItem, BillsSheet } from '../../bills/BillsUi';
 import {
   ask,
@@ -47,6 +48,7 @@ const EXAMPLES: Record<string, string[]> = {
 /** 私人卷宗工作台：入口即对话框，但以「私密立案 + 法律意见书 + 卷宗/文书/约律师工具条」与通用管家彻底区隔。 */
 export default function Ask() {
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
   const navigate = useNavigate();
   const toast = useToast();
   const caseParam = Number(params.get('case')) || null;
@@ -69,14 +71,21 @@ export default function Ask() {
   const [draftSource, setDraftSource] = useState<SourceMeta | null>(null);
   const [sending, setSending] = useState(false);
 
+  const appliedDraftKey = useRef<string>('');
   useEffect(() => {
     if (caseParam) return;
-    const draft = consumeLegalDraft();
+    if (appliedDraftKey.current === location.key) return;
+    const stateDraft = (location.state as { legalDraft?: LegalDraft } | null)?.legalDraft ?? null;
+    const draft = stateDraft ?? consumeLegalDraft();
     if (!draft) return;
+    appliedDraftKey.current = location.key;
+    consumeLegalDraft();
+    setCaseId(null);
+    setTurns([]);
     setText(draft.text);
     if (draft.scene) setScene(draft.scene);
     setDraftSource(draft.source);
-  }, [caseParam]);
+  }, [caseParam, location.key, location.state]);
   const [sheetOpen, setSheetOpen] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -357,21 +366,15 @@ export default function Ask() {
           </div>
         )}
         {!caseId && (
-          <div className="lg-a-scenes" role="tablist" aria-label="选择案由">
-            {meta.scenes.map((s) => (
-              <button
-                key={s.key}
-                type="button"
-                role="tab"
-                aria-selected={scene === s.key}
-                disabled={sending}
-                className={`lg-a-scene-pill${scene === s.key ? ' is-on' : ''}`}
-                onClick={() => setScene(s.key)}
-              >
-                {s.name}
-              </button>
-            ))}
-          </div>
+          <AppleChipGroup
+            layout="scroll"
+            ariaLabel="选择案由"
+            options={meta.scenes.map((s) => ({ value: s.key, label: s.name }))}
+            value={scene}
+            onChange={(next) => {
+              if (!sending) setScene(next);
+            }}
+          />
         )}
         <div className="lg-a-input-bar">
           {caseId && sceneName && <span className="lg-a-input-tag">{sceneName}</span>}

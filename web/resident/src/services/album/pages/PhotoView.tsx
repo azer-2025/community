@@ -34,8 +34,14 @@ export default function PhotoView() {
   const toast = useToast();
   const locState = location.state as { strip?: StripItem[]; dir?: 'next' | 'prev' } | null;
 
-  const [photo, reload, error] = useLoad(() => getPhoto(id), [id]);
+  const [loadedPhoto, reload, error] = useLoad(() => getPhoto(id), [id]);
   const [strip, setStrip] = useState<StripItem[]>(() => locState?.strip ?? []);
+  const [cachedPhoto, setCachedPhoto] = useState<typeof loadedPhoto>(undefined);
+  useEffect(() => {
+    if (loadedPhoto) setCachedPhoto(loadedPhoto);
+  }, [loadedPhoto]);
+  const photo = loadedPhoto ?? cachedPhoto;
+  const activeStripItem = strip.find((s) => String(s.id) === String(id));
   const [dir, setDir] = useState<'next' | 'prev' | ''>(() => locState?.dir ?? '');
   const [full, setFull] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
@@ -49,7 +55,9 @@ export default function PhotoView() {
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const touchX = useRef<number | null>(null);
+  const stripRef = useRef<HTMLElement | null>(null);
   const activeThumb = useRef<HTMLButtonElement | null>(null);
+  const stripReady = useRef(false);
   useTitle('照片');
 
   // 若直接通过链接进入，拉取一页照片作为底部胶片条
@@ -83,11 +91,15 @@ export default function PhotoView() {
     setSaved(false);
   }, [id]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: center active thumb without layout reflow jitter
   useEffect(() => {
-    if (photo?.id) {
-      activeThumb.current?.scrollIntoView({ inline: 'center', behavior: 'smooth', block: 'nearest' });
-    }
-  }, [photo?.id]);
+    const scroller = stripRef.current;
+    const btn = activeThumb.current;
+    if (!scroller || !btn) return;
+    const target = btn.offsetLeft + btn.offsetWidth / 2 - scroller.clientWidth / 2;
+    scroller.scrollTo({ left: Math.max(0, target), behavior: stripReady.current ? 'smooth' : 'auto' });
+    stripReady.current = true;
+  }, [id, strip.length]);
 
   useEffect(() => {
     if (!comparing || !peer) return;
@@ -176,10 +188,14 @@ export default function PhotoView() {
     }
   };
 
+  const isCurrentLoaded = !!loadedPhoto && String(loadedPhoto.id) === String(id);
+  const displayThumb = activeStripItem?.thumb ?? (isCurrentLoaded ? loadedPhoto.thumb : (photo?.thumb ?? ''));
   const photoSrc =
-    photo && retryKey > 0 && !photo.url.startsWith('blob:')
-      ? `${photo.url}${photo.url.includes('?') ? '&' : '?'}retry=${retryKey}`
-      : (photo?.url ?? '');
+    isCurrentLoaded && retryKey > 0 && !loadedPhoto.url.startsWith('blob:')
+      ? `${loadedPhoto.url}${loadedPhoto.url.includes('?') ? '&' : '?'}retry=${retryKey}`
+      : isCurrentLoaded
+        ? loadedPhoto.url
+        : '';
 
   const menuItems: AlbumMenuItem[] = photo
     ? [
@@ -248,15 +264,15 @@ export default function PhotoView() {
         </div>
       )}
 
-      {photo && (
+      {(photo || activeStripItem) && (
         <>
-          <div className="pa-v-stage" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-            <div key={photo.id} className={`pa-v-frame${dir ? ` is-${dir}` : ''}`}>
-              {photo.fix_kind && <span className="pa-v-aigc">AI 生成 · 原图已保留</span>}
-              {comparing && peer ? (
+          <div className="pa-v-stage" data-no-drawer onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+            <div key={id} className={`pa-v-frame${dir ? ` is-${dir}` : ''}`}>
+              {isCurrentLoaded && loadedPhoto.fix_kind && <span className="pa-v-aigc">AI 生成 · 原图已保留</span>}
+              {comparing && peer && isCurrentLoaded ? (
                 <Compare
-                  before={peer.mode === 'is-derived' ? peerUrl || peer.thumb : photo.url}
-                  after={peer.mode === 'is-derived' ? photo.url : peerUrl || peer.thumb}
+                  before={peer.mode === 'is-derived' ? peerUrl || peer.thumb : loadedPhoto.url}
+                  after={peer.mode === 'is-derived' ? loadedPhoto.url : peerUrl || peer.thumb}
                 />
               ) : imgFailed ? (
                 <div className="album-retry-box dark" role="alert">
@@ -274,24 +290,26 @@ export default function PhotoView() {
                 </div>
               ) : (
                 <>
-                  {!full && <img src={photo.thumb} alt="" />}
-                  <img
-                    key={`${photo.id}-${retryKey}`}
-                    src={photoSrc}
-                    alt="照片"
-                    onLoad={() => setFull(true)}
-                    onError={() => setImgFailed(true)}
-                    hidden={!full}
-                  />
+                  {displayThumb && <img className="pa-v-img is-thumb" src={displayThumb} alt="" />}
+                  {photoSrc && (
+                    <img
+                      key={`${id}-${retryKey}`}
+                      className={`pa-v-img is-full${full ? ' is-ready' : ''}`}
+                      src={photoSrc}
+                      alt="照片"
+                      onLoad={() => setFull(true)}
+                      onError={() => setImgFailed(true)}
+                    />
+                  )}
                 </>
               )}
             </div>
           </div>
 
           {strip.length > 1 && (
-            <section className="pa-strip" aria-label="照片胶片条">
+            <section className="pa-strip" ref={stripRef} data-no-drawer aria-label="照片胶片条">
               {strip.map((item, idx) => {
-                const active = String(item.id) === String(photo.id);
+                const active = String(item.id) === String(id);
                 return (
                   <button
                     key={item.id}
@@ -330,7 +348,7 @@ export default function PhotoView() {
                 </>
               )}
             </button>
-            {photo.can_delete ? (
+            {photo?.can_delete ? (
               <button type="button" className="pa-v-act is-del" aria-label="删除照片" onClick={() => setAsking(true)}>
                 <Trash2 size={20} strokeWidth={2} />
               </button>
@@ -339,7 +357,7 @@ export default function PhotoView() {
             )}
           </div>
 
-          {infoOpen && (
+          {photo && infoOpen && (
             <Sheet title="照片详情" onClose={() => setInfoOpen(false)}>
               <dl className="pa-info-dl">
                 <div>
@@ -398,12 +416,12 @@ export default function PhotoView() {
             </Sheet>
           )}
 
-          {sharingSheet && (
+          {photo && sharingSheet && (
             <Sheet title="加入家庭共享相册" onClose={() => setSharingSheet(false)}>
               <AddExistingPhoto key={photo.id} photo={photo.id} onAdded={() => setSharingSheet(false)} />
             </Sheet>
           )}
-          {fixing && <FixSheet photo={photo} kind={fixing} onClose={() => setFixing(null)} />}
+          {photo && fixing && <FixSheet photo={photo} kind={fixing} onClose={() => setFixing(null)} />}
           {asking && (
             <Sheet title="删除这张照片？" onClose={() => setAsking(false)} busy={busy}>
               <p className="album-sheet-p">先放进回收站，30 天内可以恢复，之后自动彻底删除。</p>

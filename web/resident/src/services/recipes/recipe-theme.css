@@ -1,24 +1,35 @@
-/* Smart Recipes and its portalled sheets share one local palette. */
+/* Smart Recipes and its portalled sheets share one local palette (unified Apple Monochrome + Liquid Glass). */
 .rc-page,
 .rc-recipe-sheet,
 .rc-guest-sheet {
-  --rc-blue: #1168d8;
-  --rc-tint: #eaf3ff;
-  --rc-fill: #eff1f6;
-  --brand: var(--rc-blue);
-  --brand-h: #0854b6;
-  --brand-t: var(--rc-tint);
-  --meal-breakfast: #549ff1;
-  --meal-lunch: var(--rc-blue);
-  --meal-dinner: #354f99;
+  --rc-blue: #111114;
+  --rc-tint: #f2f2f7;
+  --rc-fill: #f4f4f6;
+  --brand: #111111;
+  --brand-h: #27272a;
+  --brand-t: #f2f2f7;
+  --meal-breakfast: #71717a;
+  --meal-lunch: #111114;
+  --meal-dinner: #3f3f46;
 }
 .rc-planner .rc-plan-actions .r-btn.ghost {
-  color: var(--rc-blue);
-  background: var(--rc-tint);
+  color: #111114;
+  background: #f2f2f7;
 }
 .rc-planner .rc-plan-actions .r-btn:active:not(:disabled) {
-  background: var(--brand-h);
+  background: #27272a;
   color: white;
+}
+.rc-planner .rc-plan-actions .r-btn.ghost:active:not(:disabled) {
+  background: #e5e5ea;
+  color: #111114;
+}
+.rc-page .rc-dish-swap span {
+  background: var(--btn-glass-bg);
+  color: var(--btn-glass-fg);
+  border: var(--btn-glass-bd);
+  box-shadow: var(--btn-glass-shadow);
+  padding: 6px 11px;
 }
 .rc-planner .rc-participants h2 span {
   color: var(--label2);
@@ -134,7 +145,7 @@
 }
 .rc-sheet-options button[aria-pressed='true'] {
   color: var(--rc-blue);
-  font-weight: 650;
+  font-weight: 600;
 }
 .rc-sheet-options button:active {
   background: #dceaff;
@@ -213,7 +224,7 @@
 .rc-month-grid button[aria-pressed='true'] {
   background: var(--rc-blue);
   color: #fff;
-  font-weight: 680;
+  font-weight: 600;
 }
 .rc-date-grid button:disabled {
   opacity: 0.35;
@@ -249,7 +260,7 @@
 .rc-flat-day h3 {
   margin: 0 0 8px;
   font-size: calc(14px * var(--s, 1));
-  font-weight: 650;
+  font-weight: 600;
   color: var(--label2);
 }
 .rc-flat-dishes {
@@ -282,7 +293,7 @@
   display: flex;
   align-items: center;
   font-size: calc(17px * var(--s, 1));
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.35;
 }
 @media (max-width: 360px) {
@@ -304,7 +315,7 @@
   fill: #dceaff;
 }
 .rc-dish-energy small {
-  font-weight: 450;
+  font-weight: 400;
 }
 .rc-dish-body .rc-macros {
   grid-column: 1 / -1;
@@ -390,7 +401,7 @@
   margin: 0;
   color: var(--label);
   font-size: calc(var(--fs-small) * var(--s, 1));
-  font-weight: 640;
+  font-weight: 600;
 }
 .rc-plan-scroll .rc-health h2 {
   margin: 3px 0 0;
@@ -400,7 +411,7 @@
 }
 .rc-health h2 span {
   font-size: calc(10px * var(--s, 1));
-  font-weight: 550;
+  font-weight: 500;
   display: inline-block;
   margin-left: 4px;
   padding: 2px 5px;
@@ -418,7 +429,7 @@
   gap: 0 5px;
 }
 .rc-health-total strong {
-  font-weight: 735;
+  font-weight: 700;
   font-size: clamp(32px, calc(42px * var(--s, 1)), 53px);
   letter-spacing: -0.055em;
   line-height: 1.03;
@@ -495,7 +506,7 @@
 .rc-health-breakdown li > b {
   display: block;
   font-size: calc(14px * var(--s, 1));
-  font-weight: 675;
+  font-weight: 600;
   margin-top: 1px;
   overflow-wrap: normal;
 }
@@ -559,7 +570,7 @@
   margin: 0;
   color: var(--label);
   font-size: calc(17px * var(--s, 1));
-  font-weight: 650;
+  font-weight: 600;
 }
 .rc-plan-days-head h3 svg {
   color: var(--rc-blue);
@@ -616,7 +627,7 @@
 }
 .rc-plan-day-grid [aria-current='date'] .rc-plan-day-name {
   color: var(--rc-blue);
-  font-weight: 650;
+  font-weight: 600;
 }
 .rc-plan-day-grid [aria-pressed='true'],
 .rc-plan-day-grid [aria-pressed='true'] .rc-plan-day-name {
@@ -680,7 +691,7 @@
 .rc-people-summary-text b {
   font-size: calc(var(--fs-sub) * var(--s, 1));
   color: #1f4230;
-  font-weight: 680;
+  font-weight: 600;
 }
 .rc-people-summary-text small {
   font-size: calc(var(--fs-small) * var(--s, 1));
@@ -763,7 +774,7 @@
   height: 44px;
   margin-block: -10px;
   border-radius: 50%;
-  color: var(--rc-blue, #007aff);
+  color: var(--rc-blue, #111114);
 }
 .rc-dish-play svg {
   box-sizing: border-box;
@@ -777,7 +788,7 @@
   background: color-mix(in srgb, currentColor 25%, transparent);
 }
 .rc-dish-title > button:focus-visible {
-  outline: 2px solid var(--rc-blue, #007aff);
+  outline: 2px solid var(--rc-blue, #111114);
   outline-offset: 1px;
 }
 .rc-dish-row > .rc-dish-swap {
@@ -785,4 +796,41 @@
 }
 .rc-method-sheet .rc-recipe-detail p {
   white-space: pre-line;
+}
+
+/* 单菜 AI 换菜丝滑加载与替换动效 */
+.rc-dish-row .rc-dish-body {
+  transition:
+    opacity 0.22s ease,
+    transform 0.26s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.rc-dish-row.is-swapping .rc-dish-body {
+  opacity: 0.45;
+  transform: scale(0.985);
+}
+
+.rc-dish-row.is-swapped .rc-dish-body {
+  animation: rc-dish-pop 0.34s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+@keyframes rc-dish-pop {
+  from {
+    opacity: 0.35;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rc-swap-spin {
+  animation: rc-spin 0.75s linear infinite;
+}
+
+@keyframes rc-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }

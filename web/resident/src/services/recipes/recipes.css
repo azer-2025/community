@@ -30,7 +30,7 @@
 }
 .rc-tile b {
   font-size: var(--fs-h2);
-  font-weight: 650;
+  font-weight: 600;
 }
 .rc-tile small {
   font-size: var(--fs-small);
@@ -45,7 +45,7 @@
   justify-content: space-between;
   gap: var(--sp-2);
   font-size: var(--fs-h2);
-  font-weight: 650;
+  font-weight: 600;
   margin-bottom: var(--sp-2);
 }
 .rc-text {

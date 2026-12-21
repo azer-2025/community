@@ -1,5 +1,5 @@
 import {
-  ChevronLeft,
+  Check,
   ChevronRight,
   Gift,
   Plus,
@@ -10,13 +10,14 @@ import {
   Sprout,
   X,
 } from 'lucide-react';
-import { type CSSProperties, useMemo, useState } from 'react';
+import { type CSSProperties, type MouseEvent, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Emoji, ErrorState, Sk, Skeleton, SourceBadge, useLoad } from '../../../components';
+import { Emoji, ErrorState, Sk, Skeleton, SourceBadge, useLoad, useToast } from '../../../components';
 import { askButler, clearSelectHandoff, peekSelectHandoff } from '../../../lib/link-bus';
-import { BillsGlassMenu, type BillsMenuItem } from '../../bills/BillsUi';
+import { BillsGlassMenu, BillsHeader, type BillsMenuItem } from '../../bills/BillsUi';
 import { BASE, getMeta, listGroups, listProducts, type Product } from '../api';
 import { GroupCard, GroupCardSk } from '../cards';
+import { cart, useCart } from '../cart';
 import { cutoffText, dayShort, yuan } from '../parts';
 
 type Tab = 'all' | 'daily' | 'group' | 'origin';
@@ -27,14 +28,17 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'origin', label: '产地溯源' },
 ];
 
-const PASTEL_TILE = ['#FBEFC8', '#E6F4E1', '#FCE4D4', '#DCEBFA', '#E7E0F6', '#D6F3E7', '#FADCEB'];
-function tileBg(id: number) {
-  return PASTEL_TILE[id % PASTEL_TILE.length];
-}
+const NEIGHBOR_STACK = [
+  { label: '李', bg: '#E6F4E1', fg: '#1F5E34' },
+  { label: '王', bg: '#EFE7FA', fg: '#5B3E8C' },
+  { label: '周', bg: '#FCE8D8', fg: '#8A4B24' },
+];
 
-/** 社区优选首页：复刻参考图「每一口都是当季味道」画报头 + 主推内容 3 卡 + 浅草绿液态玻璃丝滑筛选 + 好物与接龙流。 */
+/** 社区优选首页：纯白 Apple 画布 + 双格柔灰 Bento 摘要卡 + 今日主推大横卡 + 白色滑动玻璃分段 + 统一柔灰 2 列好物网格。 */
 export default function Home() {
   const navigate = useNavigate();
+  const toast = useToast();
+  const bag = useCart();
   const [tab, setTab] = useState<Tab>('all');
   const [handoff, setHandoff] = useState(peekSelectHandoff);
   const [meta] = useLoad(getMeta);
@@ -42,14 +46,18 @@ export default function Home() {
   const [groups, reloadGroups, groupsError] = useLoad(listGroups);
 
   const products = daily?.items ?? [];
-  const featured = useMemo(() => products.slice(0, 5), [products]);
+  const spotlight = products[0] ?? null;
+  const gridAll = useMemo(() => (spotlight ? products.slice(1, 7) : products.slice(0, 6)), [products, spotlight]);
   const liveGroups = useMemo(() => groups?.items.filter((g) => !g.closed) ?? [], [groups]);
   const origins = useMemo(() => products.filter((p) => p.has_origin), [products]);
+  const totalBooked = useMemo(() => products.reduce((sum, p) => sum + (p.booked || 0), 0), [products]);
 
-  const handleBack = () => {
-    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
-    if (idx > 0) navigate(-1);
-    else navigate('/', { replace: true });
+  const quickAdd = (e: MouseEvent, p: Product) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (p.left < 1) return;
+    cart.add(p.id);
+    toast(`已加入「${p.name}」`);
   };
 
   const menuItems: BillsMenuItem[] = [
@@ -115,35 +123,17 @@ export default function Home() {
     TABS.findIndex((t) => t.key === tab),
   );
 
+  const pickupShort = meta ? meta.pickup_point.replace(/（.*）/, '') : '社区服务站';
+  const spotSave = spotlight ? Math.round((spotlight.orig_price - spotlight.price) * 100) / 100 : 0;
+  const spotPct =
+    spotlight && spotlight.stock > 0 ? Math.min(100, Math.round((spotlight.booked / spotlight.stock) * 100)) : 0;
+
   return (
     <div className="r-page sl-page bl-page">
-      <div className="sl-a-float-nav">
-        <button type="button" className="bl-circle-btn" aria-label="返回" onClick={handleBack}>
-          <ChevronLeft size={21} strokeWidth={2.2} />
-        </button>
-        <BillsGlassMenu items={menuItems} ariaLabel="更多操作" />
-      </div>
+      <BillsHeader title="社区优选" right={<BillsGlassMenu items={menuItems} ariaLabel="更多操作" />} />
 
       <div className="r-scroll sl-scroll">
-        {/* ① 顶部浅草绿晨光画报头 */}
-        <header className="sl-a-banner">
-          <div className="sl-a-plate" aria-hidden="true">
-            <Emoji e="🍊" size={44} />
-            <Emoji e="🍓" size={46} />
-            <Emoji e="🍒" size={42} />
-          </div>
-          <div className="sl-a-banner-tx sl-a-in" style={{ '--i': 0 } as CSSProperties}>
-            <h1>每一口都是当季味道</h1>
-            <p>
-              {meta
-                ? `${cutoffText(meta.batch.cutoff_at)}截单 · ${dayShort(meta.batch.pickup_on)} ${meta.pickup_hours} 到${meta.pickup_point.replace(/（.*）/, '')}取`
-                : '物业每日优选 · 今日订明日自提 · 取货时付款'}
-            </p>
-          </div>
-        </header>
-
-        {/* ② 浅灰白圆角承接层 */}
-        <div className="sl-a-sheet">
+        <div className="sl-b-wrap">
           {handoff && (
             <div className="src-handoff-bar sl-a-in" style={{ marginBottom: 0 }}>
               <div className="src-handoff-left">
@@ -165,50 +155,88 @@ export default function Home() {
               </button>
             </div>
           )}
-          {/* 主推内容（参考图 1 横向 3 卡） */}
+
+          {/* ① 双格轻柔灰 Bento 摘要卡 */}
+          <section className="sl-b-bento sl-a-in" style={{ '--i': 0 } as CSSProperties}>
+            <Link to={`${BASE}/daily`} className="sl-b-kpi">
+              <div className="sl-b-kpi-top">
+                <span className="sl-b-dot" aria-hidden="true" />
+                <span>今日截单</span>
+              </div>
+              <strong>{meta ? cutoffText(meta.batch.cutoff_at) : '今晚 22:00'}</strong>
+              <small>{meta ? `${dayShort(meta.batch.pickup_on)}取 · ${pickupShort}` : '明日自提 · 货到付款'}</small>
+            </Link>
+
+            <Link to={`${BASE}/group`} className="sl-b-kpi">
+              <div className="sl-b-kpi-top">
+                <span>邻里接龙</span>
+                <div className="sl-b-avatars" aria-hidden="true">
+                  {NEIGHBOR_STACK.map((n) => (
+                    <span key={n.label} style={{ background: n.bg, color: n.fg }}>
+                      {n.label}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <strong>{liveGroups.length} 个进行中</strong>
+              <small>本批已订 {totalBooked} 份好物</small>
+            </Link>
+          </section>
+
+          {/* ② 今日主推大横卡 */}
           <section className="sl-a-in" style={{ '--i': 1 } as CSSProperties}>
-            <div className="sl-a-h2-row" style={{ marginBottom: 10 }}>
-              <h2>主推内容</h2>
-              <Link to={`${BASE}/daily`}>
-                全部
-                <ChevronRight size={14} strokeWidth={2.2} aria-hidden="true" />
-              </Link>
-            </div>
             {dailyError ? (
               <ErrorState message={dailyError} onRetry={reloadDaily} />
             ) : !daily ? (
               <Skeleton>
-                <div className="sl-a-rail">
-                  {[0, 1, 2].map((k) => (
-                    <div key={k} className="sl-a-feat">
-                      <Sk w={72} h={15} r={5} />
-                      <Sk w={48} h={16} r={5} />
-                      <Sk w="100%" h={76} r={14} />
-                    </div>
-                  ))}
+                <div className="sl-b-spot">
+                  <Sk w={88} h={88} r={20} />
+                  <div style={{ flex: 1, display: 'grid', gap: 8 }}>
+                    <Sk w={64} h={16} r={999} />
+                    <Sk w="72%" h={18} r={6} />
+                    <Sk w="100%" h={5} r={999} />
+                    <Sk w={96} h={20} r={6} />
+                  </div>
                 </div>
               </Skeleton>
-            ) : (
-              <div className="sl-a-rail" data-no-drawer>
-                {featured.map((p) => (
-                  <Link key={p.id} to={`${BASE}/product/${p.id}`} className="sl-a-feat">
-                    <div>
-                      <b>{p.name}</b>
-                      <div className="sl-a-feat-price">
-                        <span>{yuan(p.price)}</span>
-                        <small>起</small>
-                      </div>
+            ) : spotlight ? (
+              <Link to={`${BASE}/product/${spotlight.id}`} className="sl-b-spot">
+                <div className="sl-b-spot-art">
+                  <Emoji e={spotlight.emoji} size={52} />
+                </div>
+                <div className="sl-b-spot-body">
+                  <div className="sl-b-spot-tags">
+                    <span className="sl-b-tag-main">今日主推</span>
+                    {spotSave > 0 && (
+                      <span className="sl-b-tag-save">省 ¥{spotSave.toFixed(2).replace(/\.00$/, '')}</span>
+                    )}
+                  </div>
+                  <h2>{spotlight.name}</h2>
+                  <p className="sl-b-spot-spec">{spotlight.spec}</p>
+                  <div className="sl-b-meter" aria-hidden="true">
+                    <span style={{ width: `${spotPct}%` }} />
+                  </div>
+                  <div className="sl-b-spot-foot">
+                    <div className="sl-b-price">
+                      <b>{yuan(spotlight.price)}</b>
+                      {spotlight.orig_price > spotlight.price && <s>{yuan(spotlight.orig_price)}</s>}
                     </div>
-                    <div className="sl-a-feat-art" style={{ background: tileBg(p.id) }}>
-                      <Emoji e={p.emoji} size={44} />
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            )}
+                    <button
+                      type="button"
+                      className={`sl-b-add-pill${bag[spotlight.id] ? ' is-in' : ''}`}
+                      disabled={spotlight.left < 1}
+                      onClick={(e) => quickAdd(e, spotlight)}
+                    >
+                      {bag[spotlight.id] ? <Check size={14} strokeWidth={2.6} /> : <Plus size={14} strokeWidth={2.6} />}
+                      {spotlight.left < 1 ? '已售罄' : bag[spotlight.id] ? `已加 ${bag[spotlight.id]}` : '加购'}
+                    </button>
+                  </div>
+                </div>
+              </Link>
+            ) : null}
           </section>
 
-          {/* 浅草绿液态玻璃丝滑筛选胶囊 */}
+          {/* ③ 纯白滑动液态玻璃分段条（对齐生活记账 / 学习规划） */}
           <div className="sl-a-tabs sl-a-in" style={{ '--i': 2 } as CSSProperties} role="tablist" aria-label="筛选分类">
             <span
               className="sl-a-tabs-thumb"
@@ -229,11 +257,11 @@ export default function Home() {
             ))}
           </div>
 
-          {/* 筛选内容区 */}
-          <div key={tab} className="sl-a-pane" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {/* ④ 筛选内容区 */}
+          <div key={tab} className="sl-a-pane sl-b-pane">
             {(tab === 'all' || tab === 'group') && (
               <section>
-                <div className="sl-a-h2-row" style={{ marginBottom: 10 }}>
+                <div className="sl-a-h2-row">
                   <h2>邻居实时接龙</h2>
                   <Link to={`${BASE}/group`}>
                     发起 / 全部
@@ -260,20 +288,20 @@ export default function Home() {
 
             {(tab === 'all' || tab === 'daily') && (
               <section>
-                <div className="sl-a-h2-row" style={{ marginBottom: 10 }}>
+                <div className="sl-a-h2-row">
                   <h2>每日优选好物</h2>
                   <Link to={`${BASE}/daily`}>
                     全部 {products.length} 样
                     <ChevronRight size={14} strokeWidth={2.2} aria-hidden="true" />
                   </Link>
                 </div>
-                <ProductGrid list={tab === 'all' ? products.slice(0, 6) : products} />
+                <ProductGrid list={tab === 'all' ? gridAll : products} bag={bag} onAdd={quickAdd} />
               </section>
             )}
 
             {tab === 'origin' && (
               <section>
-                <div className="sl-a-h2-row" style={{ marginBottom: 10 }}>
+                <div className="sl-a-h2-row">
                   <h2>产地直发溯源</h2>
                   <Link to={`${BASE}/origin`}>
                     溯源馆
@@ -283,7 +311,7 @@ export default function Home() {
                 {origins.length === 0 ? (
                   <p className="sl-empty">暂无带溯源档案的商品</p>
                 ) : (
-                  <ProductGrid list={origins} />
+                  <ProductGrid list={origins} bag={bag} onAdd={quickAdd} />
                 )}
               </section>
             )}
@@ -298,23 +326,48 @@ export default function Home() {
   );
 }
 
-function ProductGrid({ list }: { list: Product[] }) {
+function ProductGrid({
+  list,
+  bag,
+  onAdd,
+}: {
+  list: Product[];
+  bag: Record<number, number>;
+  onAdd: (e: MouseEvent, p: Product) => void;
+}) {
   if (list.length === 0) return <p className="sl-empty">今天的优选还没上架</p>;
   return (
     <div className="sl-a-grid">
-      {list.map((p) => (
-        <Link key={p.id} to={`${BASE}/product/${p.id}`} className="sl-a-tile">
-          <div className="sl-a-tile-art" style={{ background: tileBg(p.id) }}>
-            <Emoji e={p.emoji} size={52} />
-          </div>
-          <h3>{p.name}</h3>
-          <p>{p.spec}</p>
-          <div className="sl-a-tile-foot">
-            <b>{yuan(p.price)}</b>
-            <small>已订 {p.booked} 份</small>
-          </div>
-        </Link>
-      ))}
+      {list.map((p) => {
+        const save = Math.round((p.orig_price - p.price) * 100) / 100;
+        const count = bag[p.id] ?? 0;
+        return (
+          <Link key={p.id} to={`${BASE}/product/${p.id}`} className="sl-a-tile">
+            <div className="sl-a-tile-art">
+              {save > 0 && <span className="sl-b-chip-save">省 ¥{save.toFixed(2).replace(/\.00$/, '')}</span>}
+              {p.has_origin && !save && <span className="sl-b-chip-origin">溯源</span>}
+              <Emoji e={p.emoji} size={48} />
+            </div>
+            <h3>{p.name}</h3>
+            <p>{p.spec}</p>
+            <div className="sl-a-tile-foot">
+              <div>
+                <b>{yuan(p.price)}</b>
+                <small>已订 {p.booked}</small>
+              </div>
+              <button
+                type="button"
+                className={`sl-b-add-dot${count > 0 ? ' is-in' : ''}`}
+                aria-label={`加入 ${p.name}`}
+                disabled={p.left < 1}
+                onClick={(e) => onAdd(e, p)}
+              >
+                {count > 0 ? <span>{count}</span> : <Plus size={15} strokeWidth={2.5} />}
+              </button>
+            </div>
+          </Link>
+        );
+      })}
     </div>
   );
 }

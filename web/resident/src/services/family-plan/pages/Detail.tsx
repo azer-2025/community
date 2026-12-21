@@ -77,17 +77,9 @@ export default function Detail() {
                 <p className="fp-detail-meta">仅本机演示。按换行和分号拆分，可确认后逐条勾选。</p>
                 {preview ? (
                   <>
-                    <ol>
-                      {preview.map((task) => (
-                        <li key={task.title}>{task.title}</li>
-                      ))}
-                    </ol>
-                    <Button kind="ghost" onClick={() => setPreview(undefined)}>
-                      取消
-                    </Button>
-                    <Button disabled={!preview.length} onClick={() => saveTasks(preview)}>
-                      确认待办
-                    </Button>
+                    <ol>{preview.map((task) => <li key={task.title}>{task.title}</li>)}</ol>
+                    <Button kind="ghost" onClick={() => setPreview(undefined)}>取消</Button>
+                    <Button disabled={!preview.length} onClick={() => saveTasks(preview)}>确认待办</Button>
                   </>
                 ) : (
                   <>
@@ -96,9 +88,7 @@ export default function Detail() {
                         key={task.title}
                         checked={task.done}
                         tone="blue"
-                        onChange={(checked) =>
-                          saveTasks(tasks.map((row) => (row.title === task.title ? { ...row, done: checked } : row)))
-                        }
+                        onChange={(checked) => saveTasks(tasks.map((row) => row.title === task.title ? { ...row, done: checked } : row))}
                       >
                         {task.title}
                       </IosCheck>

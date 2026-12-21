@@ -64,7 +64,7 @@
 /* 时间线 */
 .album-month {
   font-size: var(--fs-h1);
-  font-weight: 650;
+  font-weight: 600;
   margin: var(--sp-6) var(--sp-5) var(--sp-2);
 }
 .album-grid {
@@ -306,7 +306,7 @@
 }
 .album-tabs button[aria-selected='true'] {
   color: var(--label);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 /* 人物识别没开 */
@@ -553,7 +553,7 @@
   place-items: center;
   font-style: normal;
   font-size: var(--fs-small);
-  font-weight: 650;
+  font-weight: 600;
   color: #db2777;
   background: #fce7f3;
 }
@@ -644,7 +644,7 @@
 .album-ph h2 {
   margin: var(--sp-3) 0 0;
   font-size: 23px;
-  font-weight: 750;
+  font-weight: 700;
 }
 .album-ph > small {
   color: var(--label3);
@@ -854,7 +854,7 @@
 .album-found > p {
   margin: var(--sp-2) 0 0;
   font-size: var(--fs-h2);
-  font-weight: 650;
+  font-weight: 600;
 }
 .album-found > p small {
   font-size: var(--fs-sub);
@@ -955,7 +955,7 @@
 .album-sheet h3 {
   margin: 0 0 var(--sp-3);
   font-size: var(--fs-h2);
-  font-weight: 650;
+  font-weight: 600;
 }
 .album-sheet-x {
   position: absolute;
@@ -1265,7 +1265,7 @@
 .album-sec {
   margin: var(--sp-5) var(--sp-5) var(--sp-2);
   font-size: var(--fs-body);
-  font-weight: 650;
+  font-weight: 600;
 }
 .album-sec small {
   margin-left: var(--sp-2);
@@ -1291,7 +1291,7 @@
   background: var(--card);
   color: var(--label);
   font-size: var(--fs-body);
-  font-weight: 650;
+  font-weight: 600;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
   transition:
     background 0.2s,
@@ -1646,7 +1646,7 @@
 }
 .album-book-entry {
   margin-block: var(--sp-3);
-  font-weight: 650;
+  font-weight: 600;
 }
 .album-books {
   display: grid;
@@ -2122,7 +2122,7 @@
   border-color: var(--brand);
   background: var(--brand-t);
   color: var(--brand);
-  font-weight: 650;
+  font-weight: 600;
 }
 .album-photos-head {
   display: flex;

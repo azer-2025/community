@@ -40,7 +40,7 @@
 .hl-h3 {
   margin: var(--sp-6) var(--sp-5) var(--sp-1);
   font-size: var(--fs-sub);
-  font-weight: 650;
+  font-weight: 600;
   color: var(--label2);
 }
 
@@ -127,7 +127,7 @@
   background: #fff;
   color: var(--brand);
   font-size: var(--fs-body);
-  font-weight: 650;
+  font-weight: 600;
   text-decoration: none;
   transition: transform 0.15s var(--hl-spring);
 }
@@ -357,7 +357,7 @@
   gap: 6px;
   margin: var(--sp-2) var(--sp-4) 0;
   color: var(--label3);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .hl-ai-row,
 .hl-user-row {
@@ -515,7 +515,7 @@
   background: var(--hl-bad);
   color: #fff;
   font: inherit;
-  font-weight: 650;
+  font-weight: 600;
 }
 .hl-handoff {
   margin: var(--sp-3) var(--sp-4) 0;
@@ -629,7 +629,7 @@
 .hl-sos h2 {
   margin: var(--sp-5) 0 var(--sp-2);
   font-size: 26px;
-  font-weight: 750;
+  font-weight: 700;
 }
 .hl-sos p {
   opacity: 0.95;
@@ -648,7 +648,7 @@
   background: #fff;
   color: #c62a31;
   font-size: 22px;
-  font-weight: 750;
+  font-weight: 700;
   text-decoration: none;
   transition: transform 0.15s var(--hl-spring);
 }
@@ -706,7 +706,7 @@
 .hl-sec h3 {
   margin: var(--sp-4) 0 var(--sp-2);
   font-size: var(--fs-sub);
-  font-weight: 650;
+  font-weight: 600;
   color: var(--label2);
 }
 .hl-sec h3:first-child {
@@ -744,7 +744,7 @@
 }
 .hl-pills button small {
   color: var(--label3);
-  font-size: 11px;
+  font-size: 12px;
 }
 .hl-pills button.on,
 .hl-days button.on,
@@ -794,7 +794,7 @@
 }
 .hl-slots button small {
   color: var(--label3);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
 }
 .hl-docs {
@@ -855,7 +855,7 @@
   border-radius: 6px;
   background: var(--hl-ok-t);
   color: var(--hl-ok);
-  font-size: 11px;
+  font-size: 12px;
   font-style: normal;
   font-weight: 600;
 }

@@ -70,14 +70,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 11.5px;
+  font-size: 13px;
   color: #8e8e93;
   font-weight: 600;
 }
 
 .hl-a-meter-head b {
   color: #111111;
-  font-weight: 680;
+  font-weight: 600;
 }
 
 .hl-a-meter-grid {
@@ -95,8 +95,8 @@
   border-radius: 8px;
   background: #f5f5f7;
   color: #8e8e93;
-  font-size: 11px;
-  font-weight: 620;
+  font-size: 12px;
+  font-weight: 600;
   white-space: nowrap;
   transition:
     background-color 0.24s var(--hl-spring),
@@ -147,7 +147,7 @@
   border-radius: 12px;
   background: #f5f5f7;
   color: #6e6e73;
-  font-size: 11.5px;
+  font-size: 13px;
   line-height: 1.45;
   text-align: center;
 }
@@ -178,7 +178,7 @@
 .hl-a-welcome h2 {
   margin: 0;
   font-size: calc(22px * var(--s, 1));
-  font-weight: 760;
+  font-weight: 700;
   letter-spacing: -0.025em;
   color: #111111;
 }
@@ -212,7 +212,7 @@
 
 .hl-a-group-label {
   font-size: 12px;
-  font-weight: 660;
+  font-weight: 600;
   color: #6e6e73;
 }
 
@@ -230,7 +230,7 @@
   background: #f2f2f7;
   color: #111111;
   font-size: 13px;
-  font-weight: 560;
+  font-weight: 500;
   cursor: pointer;
   transition:
     background-color 0.18s ease,
@@ -239,9 +239,11 @@
 }
 
 .hl-a-pick.is-on {
-  background: #111111;
-  color: #ffffff;
-  font-weight: 620;
+  background: var(--btn-glass-bg);
+  color: var(--btn-glass-fg);
+  border: var(--btn-glass-bd);
+  font-weight: 600;
+  box-shadow: var(--btn-glass-shadow);
 }
 
 .hl-a-pick.is-dur.is-on {
@@ -276,13 +278,14 @@
   flex: none;
   height: 32px;
   padding: 0 13px;
-  border: 0;
   border-radius: 999px;
-  background: #111111;
-  color: #ffffff;
-  font-size: 12.5px;
-  font-weight: 640;
+  background: var(--btn-glass-bg);
+  color: var(--btn-glass-fg);
+  border: var(--btn-glass-bd);
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
+  box-shadow: var(--btn-glass-shadow);
 }
 
 .hl-a-sos-line {
@@ -296,7 +299,7 @@
   background: #fff5f7;
   border: 0.5px solid rgba(225, 29, 72, 0.22);
   color: #be123c;
-  font-size: 12.5px;
+  font-size: 13px;
   text-decoration: none;
 }
 
@@ -311,12 +314,14 @@
   max-width: 86%;
   padding: 11px 15px;
   border-radius: 20px 20px 6px 20px;
-  background: #111111;
-  color: #ffffff;
+  background: var(--btn-glass-bg);
+  color: var(--btn-glass-fg);
+  border: var(--btn-glass-bd);
   font-size: 15px;
   line-height: 1.56;
   white-space: pre-wrap;
   word-break: break-word;
+  box-shadow: var(--btn-glass-shadow);
 }
 
 .hl-a-reply {
@@ -381,7 +386,7 @@
   background: var(--hl-teal);
   color: #ffffff;
   font-size: 12px;
-  font-weight: 680;
+  font-weight: 600;
 }
 
 .hl-a-triage.is-home .hl-a-triage-badge {
@@ -398,13 +403,13 @@
 
 .hl-a-triage-dept {
   font-size: 12px;
-  font-weight: 620;
+  font-weight: 600;
   color: #3a3a3c;
 }
 
 .hl-a-triage p {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.55;
   color: #111111;
 }
@@ -434,7 +439,7 @@
   color: #111111;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
   font-size: 13px;
-  font-weight: 640;
+  font-weight: 600;
   cursor: pointer;
   align-self: flex-start;
   transition: transform 0.14s var(--hl-spring);
@@ -456,12 +461,12 @@
   background: var(--hl-bad);
   color: #ffffff;
   font-size: 14px;
-  font-weight: 680;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .hl-a-disc {
-  font-size: 11.5px;
+  font-size: 13px;
   color: #8e8e93;
   line-height: 1.45;
 }
@@ -587,13 +592,14 @@
 }
 
 .hl-a-send {
+  background: #111111;
+  color: #ffffff;
+  border: 0;
   flex: none;
   width: 38px;
   height: 38px;
-  border: 0;
   border-radius: 50%;
-  background: #111111;
-  color: #ffffff;
+
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -611,9 +617,11 @@
 
 /* ---------- 通用按钮与弹窗 ---------- */
 .hl-page.bl-page .r-btn:not(.danger, .ghost, :disabled, [aria-busy]) {
-  background: #111111;
-  color: #ffffff;
+  background: var(--btn-glass-bg);
+  color: var(--btn-glass-fg);
+  border: var(--btn-glass-bd);
   border-radius: 999px;
+  box-shadow: var(--btn-glass-shadow);
 }
 
 .hl-page.bl-page .r-btn.ghost {

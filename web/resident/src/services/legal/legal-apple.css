@@ -9,7 +9,7 @@
   --lg-bronze-line: rgba(154, 107, 47, 0.28);
   --lg-shadow: 0 4px 18px rgba(0, 0, 0, 0.032), 0 0 0 0.5px rgba(0, 0, 0, 0.075);
   --lg-brief-shadow: 0 8px 26px rgba(0, 0, 0, 0.042), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
-  --brand: #111111;
+  --brand: #15803d;
   --brand-tint: rgba(17, 17, 17, 0.08);
   --brand-t: rgba(17, 17, 17, 0.08);
   background: #ffffff !important;
@@ -80,7 +80,7 @@
   border-radius: 999px;
   background: #ffffff;
   color: #111111;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
@@ -116,7 +116,7 @@
   border-radius: 999px;
   background: #f2f2f7;
   color: #3a3a3c;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -169,14 +169,14 @@
   border-radius: 999px;
   background: #f5f5f7;
   color: #6e6e73;
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 600;
 }
 
 .lg-a-welcome h2 {
   margin: 2px 0 0;
   font-size: calc(22px * var(--s, 1));
-  font-weight: 760;
+  font-weight: 700;
   letter-spacing: -0.025em;
   color: #111111;
 }
@@ -184,7 +184,7 @@
 .lg-a-welcome p {
   margin: 0;
   max-width: 290px;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.55;
   color: #6e6e73;
 }
@@ -210,7 +210,7 @@
   box-shadow: var(--lg-shadow);
   color: #111111;
   font-size: 14px;
-  font-weight: 560;
+  font-weight: 500;
   text-align: left;
   cursor: pointer;
   transition: transform 0.14s var(--lg-spring);
@@ -236,7 +236,7 @@
   border-radius: 999px;
   background: #f5f5f7;
   color: #6e6e73;
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -246,12 +246,14 @@
   max-width: 86%;
   padding: 11px 15px;
   border-radius: 20px 20px 6px 20px;
-  background: #111111;
-  color: #ffffff;
+  border: var(--btn-glass-bd);
+  background: var(--btn-glass-bg);
+  color: var(--btn-glass-fg);
   font-size: 15px;
   line-height: 1.58;
   white-space: pre-wrap;
   word-break: break-word;
+  box-shadow: var(--btn-glass-shadow);
 }
 
 /* 正式「法律意见书」卡片（与普通聊天泡泡彻底区隔） */
@@ -278,8 +280,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
-  font-weight: 720;
+  font-size: 13px;
+  font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--lg-bronze);
 }
@@ -292,8 +294,8 @@
   border-radius: 6px;
   background: var(--lg-bronze-bg);
   color: var(--lg-bronze);
-  font-size: 11px;
-  font-weight: 640;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .lg-a-brief-text {
@@ -316,7 +318,7 @@
   border: 1px solid rgba(225, 29, 72, 0.28);
   color: #be123c;
   font-size: 14px;
-  font-weight: 680;
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -348,7 +350,7 @@
 .lg-a-laws ul {
   margin: 0;
   padding-left: 16px;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.55;
   color: #3a3a3c;
 }
@@ -383,7 +385,7 @@
   border-radius: 13px;
   background: #f5f5f7;
   color: #111111;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.5;
   text-align: left;
   cursor: pointer;
@@ -403,7 +405,7 @@
   background: #ffffff;
   border: 1px solid rgba(0, 0, 0, 0.14);
   color: #111111;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   display: grid;
   place-items: center;
@@ -416,9 +418,10 @@
 }
 
 .lg-a-step-btn.is-done .lg-a-step-num {
-  background: #111111;
-  border-color: #111111;
-  color: #ffffff;
+  background: var(--btn-glass-bg);
+  border: var(--btn-glass-bd);
+  color: var(--btn-glass-fg);
+  box-shadow: var(--btn-glass-shadow);
 }
 
 /* 意见书底栏动作 */
@@ -441,14 +444,16 @@
   background: #f2f2f7;
   color: #111111;
   font-size: 13px;
-  font-weight: 620;
+  font-weight: 600;
   text-decoration: none;
   transition: transform 0.14s var(--lg-spring);
 }
 
 .lg-a-brief-foot a.is-primary {
-  background: #111111;
-  color: #ffffff;
+  border: var(--btn-glass-bd);
+  background: var(--btn-glass-bg);
+  color: var(--btn-glass-fg);
+  box-shadow: var(--btn-glass-shadow);
 }
 
 .lg-a-brief-foot a:active {
@@ -456,7 +461,7 @@
 }
 
 .lg-a-brief-disc {
-  font-size: 11.5px;
+  font-size: 13px;
   color: #8e8e93;
   line-height: 1.45;
   margin: -4px 0 0;
@@ -472,7 +477,7 @@
   background: var(--lg-bronze-bg);
   border: 0.5px solid var(--lg-bronze-line);
   color: var(--lg-bronze);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -533,8 +538,10 @@
 }
 
 .lg-a-scene-pill.is-on {
-  background: #111111;
-  color: #ffffff;
+  border: var(--btn-glass-bd);
+  background: var(--btn-glass-bg);
+  color: var(--btn-glass-fg);
+  box-shadow: var(--btn-glass-shadow);
 }
 
 .lg-a-scene-pill:active {
@@ -555,7 +562,7 @@
 
 .lg-a-input-bar:focus-within {
   background: #ffffff;
-  box-shadow: 0 0 0 2px #111111;
+  box-shadow: 0 0 0 1.5px rgba(17, 24, 39, 0.28);
 }
 
 .lg-a-input-tag {
@@ -566,8 +573,8 @@
   border-radius: 999px;
   background: var(--lg-bronze-bg);
   color: var(--lg-bronze);
-  font-size: 11.5px;
-  font-weight: 640;
+  font-size: 13px;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
 }
@@ -593,13 +600,15 @@
 }
 
 .lg-a-send {
+  background: #111111;
+  color: #ffffff;
+  border: 0;
   flex: none;
   width: 38px;
   height: 38px;
-  border: 0;
+
   border-radius: 50%;
-  background: #111111;
-  color: #ffffff;
+
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -653,8 +662,8 @@
 
 .lg-a-case-row-tx b {
   display: block;
-  font-size: 14.5px;
-  font-weight: 640;
+  font-size: 15px;
+  font-weight: 600;
   color: #111111;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -684,7 +693,7 @@
 }
 
 .legal-page.bl-page .lg-h3 {
-  font-size: 15.5px;
+  font-size: 16px;
   font-weight: 700;
   color: #111111;
   margin: 20px 18px 10px;
@@ -712,7 +721,7 @@
 .legal-page.bl-page .lg-form textarea:focus {
   outline: none;
   background: #ffffff;
-  box-shadow: 0 0 0 2px #111111;
+  box-shadow: 0 0 0 1.5px rgba(17, 24, 39, 0.28);
 }
 
 .legal-page.bl-page .lg-doc-meta em {
@@ -735,8 +744,10 @@
 }
 
 .legal-page.bl-page .legal-chips button.on {
-  background: #111111 !important;
-  color: #ffffff;
+  border: var(--btn-glass-bd);
+  background: var(--btn-glass-bg);
+  color: var(--btn-glass-fg);
+  box-shadow: var(--btn-glass-shadow);
 }
 
 .legal-page.bl-page .lg-slots button {
@@ -747,15 +758,18 @@
 }
 
 .legal-page.bl-page .lg-slots button.on {
-  background: #111111;
-  color: #ffffff;
+  border: var(--btn-glass-bd);
+  background: var(--btn-glass-bg);
+  color: var(--btn-glass-fg);
+  box-shadow: var(--btn-glass-shadow);
 }
 
 .legal-page.bl-page .r-btn:not(.danger, .ghost, :disabled, [aria-busy]) {
-  background: #111111;
-  color: #ffffff;
+  border: var(--btn-glass-bd);
+  background: var(--btn-glass-bg);
+  color: var(--btn-glass-fg);
   border-radius: 999px;
-  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.32);
+  box-shadow: var(--btn-glass-shadow);
 }
 
 .legal-page.bl-page .r-btn.ghost {
