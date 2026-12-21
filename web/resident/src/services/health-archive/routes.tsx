@@ -127,10 +127,12 @@ export default function HealthArchiveRoutes() {
   const navigate = useNavigate();
   const toast = useToast();
 
-  const allowArchive = menuShows(menu, 'health-records') && menuShows(menu, 'health-archive');
+  // 独立路由 /r/s/health-archive/ 位于 DemoApp 之外时，HomeContext 的 menu 为 undefined；默认直接放行并由后端鉴权
+  const hasMenu = !!menu && !('error' in menu);
+  const allowArchive = hasMenu ? menuShows(menu, 'health-records') && menuShows(menu, 'health-archive') : true;
   const allowSample = allowArchive && isArchiveLoopback();
   const isSample = allowSample && `${pathname.replace(/\/$/, '')}/` === SAMPLE_PATH;
-  const enabled = menuShows(menu, 'chronic');
+  const enabled = hasMenu ? menuShows(menu, 'chronic') : true;
 
   const [refreshTick, setRefreshTick] = useState(0);
   const summaryRef = useRef('');
@@ -247,9 +249,7 @@ export default function HealthArchiveRoutes() {
         right={allowArchive ? <ArchiveGlassMenu items={menuItems} /> : undefined}
       />
       <div className="r-scroll ha-scroll">
-        {!menu ? (
-          <Loading />
-        ) : 'error' in menu ? (
+        {menu && 'error' in menu ? (
           <ErrorState message={menu.error} onRetry={reloadMenu} />
         ) : !allowArchive ? (
           <ErrorState message="健康档案服务未开放" />
