@@ -24,10 +24,11 @@ async def lifespan(_: FastAPI):
             community_demo,  # noqa: F401  登记定时任务：演示活动/达人保鲜（D-264、D-314）
             shop_demo,  # noqa: F401  登记定时任务：演示商户的数据跟着日期补到今天（D-227）
         )
+        from .timeutil import utcnow
 
         with SessionLocal() as db:
             seed_if_empty(db)
-            community_demo._ensure_talents(db)  # 演示环境补齐不同技能的达人，已存在就跳过
+            community_demo.ensure_listings(db, utcnow())
     # 办公助手的会议录音（转码、转写）、企业知识库的文档（解析）在后台线程里做，上次没做完的接着做
     office.resume_unfinished()
     enterprise_kb.resume_unfinished()
