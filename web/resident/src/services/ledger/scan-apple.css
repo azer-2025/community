@@ -1,0 +1,409 @@
+/* 苹果风极简拍小票扫描页（1:1 复刻暗色取景框 + 四角取景括号 + 激光扫描线 + 居中黑环快门） */
+
+.lg-scan-page {
+  background: #ffffff;
+  color: #141416;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 100dvh;
+  position: relative;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', sans-serif;
+}
+
+/* 顶部极简导航栏 */
+.lg-scan-topbar {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 18px 10px;
+  flex: none;
+}
+
+.lg-scan-close {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: #f2f2f5;
+  color: #1c1c1e;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+}
+
+.lg-scan-close:active {
+  transform: scale(0.92);
+  background: #e5e5ea;
+}
+
+.lg-scan-title {
+  margin: 0;
+  text-align: center;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #141416;
+}
+
+/* 主体布局：取景框 + 居中说明 + 底部快门区 */
+.lg-scan-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 20px calc(env(safe-area-inset-bottom, 0px) + 28px);
+}
+
+.lg-scan-meal-pill {
+  align-self: center;
+  margin: 0 0 10px;
+  padding: 5px 12px;
+  border-radius: 99px;
+  background: #f4f4f6;
+  color: #52525b;
+  font-size: 12px;
+  font-weight: 500;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 暗色圆角取景框 */
+.lg-scan-frame {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  min-height: 360px;
+  max-height: 520px;
+  border-radius: 30px;
+  background: #1a1a1c;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 18px 40px -24px rgba(0, 0, 0, 0.38),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+/* 四角白色 L 形取景括号 */
+.lg-scan-corner {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border-color: rgba(255, 255, 255, 0.92);
+  border-style: solid;
+  border-width: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.lg-scan-corner.tl {
+  top: 18px;
+  left: 18px;
+  border-top-width: 3px;
+  border-left-width: 3px;
+  border-top-left-radius: 14px;
+}
+
+.lg-scan-corner.tr {
+  top: 18px;
+  right: 18px;
+  border-top-width: 3px;
+  border-right-width: 3px;
+  border-top-right-radius: 14px;
+}
+
+.lg-scan-corner.bl {
+  bottom: 18px;
+  left: 18px;
+  border-bottom-width: 3px;
+  border-left-width: 3px;
+  border-bottom-left-radius: 14px;
+}
+
+.lg-scan-corner.br {
+  bottom: 18px;
+  right: 18px;
+  border-bottom-width: 3px;
+  border-right-width: 3px;
+  border-bottom-right-radius: 14px;
+}
+
+/* 珊瑚橙激光扫描线 */
+.lg-scan-laser {
+  position: absolute;
+  left: 11%;
+  right: 11%;
+  top: 22%;
+  height: 2.5px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, rgba(255, 84, 33, 0.2) 0%, #ff5421 15%, #ff6b3d 50%, #ff5421 85%, rgba(255, 84, 33, 0.2) 100%);
+  box-shadow:
+    0 0 10px rgba(255, 84, 33, 0.75),
+    0 0 24px rgba(255, 84, 33, 0.35);
+  pointer-events: none;
+  z-index: 8;
+  animation: lg-laser-sweep 3.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.lg-scan-laser.is-busy {
+  animation-duration: 1.5s;
+  box-shadow:
+    0 0 14px rgba(255, 84, 33, 0.95),
+    0 0 32px rgba(255, 84, 33, 0.55);
+}
+
+@keyframes lg-laser-sweep {
+  0%,
+  100% {
+    top: 22%;
+  }
+  50% {
+    top: 74%;
+  }
+}
+
+/* 拟真白色纸质小票示意卡片（未拍照前的取景引导） */
+.lg-scan-mock-receipt {
+  width: 62%;
+  max-width: 224px;
+  background: #ffffff;
+  border-radius: 3px;
+  padding: 20px 16px 18px;
+  color: #18181b;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+  z-index: 3;
+  user-select: none;
+}
+
+.lg-mock-store {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #18181b;
+}
+
+.lg-mock-date {
+  text-align: center;
+  font-size: 10px;
+  color: #8e8e93;
+  margin-top: 3px;
+  margin-bottom: 14px;
+}
+
+.lg-mock-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lg-mock-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  color: #27272a;
+}
+
+.lg-mock-divider {
+  height: 1px;
+  background: #ececef;
+  margin: 10px 0 8px;
+}
+
+.lg-mock-row.muted {
+  color: #71717a;
+  font-size: 10.5px;
+}
+
+.lg-mock-row.total {
+  margin-top: 4px;
+  font-weight: 700;
+  font-size: 11.5px;
+  color: #141416;
+}
+
+/* 已拍照片预览 */
+.lg-scan-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  z-index: 3;
+}
+
+.lg-scan-clear {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(24, 24, 27, 0.68);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  z-index: 10;
+}
+
+/* 居中引导文案 */
+.lg-scan-copy {
+  text-align: center;
+  padding: 22px 8px 18px;
+  flex: none;
+}
+
+.lg-scan-headline {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: #141416;
+  line-height: 1.35;
+}
+
+.lg-scan-sub {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #8e8e93;
+  line-height: 1.4;
+}
+
+.lg-scan-err {
+  margin: 8px auto 0;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: rgba(255, 59, 48, 0.08);
+  color: #d92d20;
+  font-size: 12.5px;
+  font-weight: 500;
+  max-width: 320px;
+}
+
+/* 底部苹果相机快门区 */
+.lg-scan-dock {
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 6px 6px;
+  flex: none;
+}
+
+.lg-scan-side {
+  display: flex;
+  justify-content: center;
+}
+
+.lg-scan-side-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  border: none;
+  color: #3a3a3c;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 4px 10px;
+  position: relative;
+}
+
+.lg-scan-side-btn input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.lg-scan-side-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #f2f2f5;
+  color: #1c1c1e;
+  display: grid;
+  place-items: center;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+}
+
+.lg-scan-side-btn:active .lg-scan-side-circle {
+  transform: scale(0.92);
+  background: #e5e5ea;
+}
+
+/* 居中双环黑底苹果快门按钮 */
+.lg-scan-shutter {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  border: 3px solid #141416;
+  background: #ffffff;
+  padding: 4px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+.lg-scan-shutter input {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lg-scan-shutter-core {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #141416;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+}
+
+.lg-scan-shutter:active {
+  transform: scale(0.94);
+}
+
+.lg-scan-shutter:active .lg-scan-shutter-core {
+  transform: scale(0.92);
+}
+
+.lg-scan-shutter[aria-disabled='true'],
+.lg-scan-shutter:disabled {
+  opacity: 0.62;
+  cursor: default;
+}
+
+.lg-scan-spin {
+  animation: lg-scan-rot 0.9s linear infinite;
+}
+
+@keyframes lg-scan-rot {
+  to {
+    transform: rotate(360deg);
+  }
+}
