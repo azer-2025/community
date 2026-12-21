@@ -1,7 +1,7 @@
 import { ChevronDown, SendHorizontal, Shapes, ThumbsUp } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useToast } from '../../../components';
+import { ApplePromptComposer, Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useToast } from '../../../components';
 import { chat, getQuestion, markMastered, type StudyQ, similar, type Turn } from '../api';
 import { isLocked, TimeLeft, useClock } from '../clock';
 
@@ -181,28 +181,18 @@ export default function Chat() {
             </button>
           ))}
         </div>
-        <div className="st-compose">
-          <input
-            className="st-input"
-            placeholder="说说你是怎么想的…"
-            aria-label="说点什么"
-            maxLength={200}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && text.trim() && !thinking) send(text.trim());
-            }}
-          />
-          <button
-            type="button"
-            className="st-send"
-            aria-label="发送"
-            disabled={!text.trim() || thinking}
-            onClick={() => send(text.trim())}
-          >
-            <SendHorizontal size={20} />
-          </button>
-        </div>
+        <ApplePromptComposer
+          value={text}
+          onChange={setText}
+          onSubmit={() => {
+            if (text.trim() && !thinking) send(text.trim());
+          }}
+          maxLength={200}
+          loading={thinking}
+          disabled={thinking}
+          placeholder="说说你是怎么想的…"
+          ariaLabel="说点什么"
+        />
       </div>
     </div>
   );

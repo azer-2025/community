@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   AppleDisclosure,
+  ApplePromptComposer,
   Button,
   ErrorState,
   NavBar,
@@ -175,24 +176,23 @@ function DraftEditor({ rec, onClose }: { rec: Rec; onClose: () => void }) {
               ? `已选 ${selected.length} 字，AI 只会收到这段文字和修改要求。`
               : '直接编辑，或选中一段文字让 AI 改写。'}
         </p>
-        <label htmlFor="wr-goal">怎么改</label>
-        <input
-          id="wr-goal"
+        <ApplePromptComposer
           value={goal}
+          onChange={setGoal}
+          onSubmit={rewrite}
           maxLength={160}
-          disabled={Boolean(busy || preview)}
-          placeholder="例如：更简洁，保留日期和数字"
-          onChange={(e) => setGoal(e.target.value)}
-        />
-        <Button
-          kind="ghost"
-          onClick={rewrite}
-          disabled={!selected.trim() || selected.length > 3000 || !goal.trim() || Boolean(busy || preview)}
           loading={busy === 'rewrite'}
-        >
-          <Sparkles size={17} aria-hidden="true" />
-          预览局部改写
-        </Button>
+          disabled={!selected.trim() || selected.length > 3000 || Boolean(busy || preview)}
+          placeholder="例如：更简洁，保留日期和数字（先在上方选中片段）"
+          ariaLabel="怎么改"
+          submitLabel="预览局部改写"
+          leftActions={
+            <span className="ap-composer-count">
+              <Sparkles size={12} style={{ verticalAlign: -1, marginRight: 4 }} aria-hidden="true" />
+              {selected.trim() ? `已选 ${selected.length} 字` : '局部改写'}
+            </span>
+          }
+        />
         {preview && (
           <section ref={previewRef} aria-label="改写对照" className="wr-rewrite-preview">
             <strong>原片段</strong>

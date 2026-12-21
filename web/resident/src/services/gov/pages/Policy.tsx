@@ -1,7 +1,7 @@
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { ApplePromptComposer, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { type Answer, askPolicy, getMeta, getQuestions, type PolicyCard } from '../api';
 import { agoText } from '../parts';
 
@@ -43,13 +43,17 @@ export default function Policy() {
               <small>从社区政策库里找，说清楚给谁、给多少、怎么办</small>
             </span>
           </div>
-          <textarea
-            className="gv-input"
-            rows={3}
-            maxLength={meta?.limits.question ?? 200}
-            placeholder="如：我家老人 70 岁能领什么补贴？"
+          <ApplePromptComposer
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={setText}
+            onSubmit={() => send(text)}
+            rows={2}
+            maxLength={meta?.limits.question ?? 200}
+            loading={busy}
+            disabled={busy}
+            placeholder="如：我家老人 70 岁能领什么补贴？"
+            ariaLabel="输入政策问题"
+            submitLabel="问一问"
           />
           <div className="gv-chips gv-quick">
             {(meta?.quick_questions ?? []).map((q) => (
@@ -58,9 +62,6 @@ export default function Policy() {
               </button>
             ))}
           </div>
-          <Button block loading={busy} disabled={!text.trim()} onClick={() => send(text)}>
-            {busy ? '正在查政策…' : '问一问'}
-          </Button>
         </section>
 
         {busy && <AnswerSkeleton />}

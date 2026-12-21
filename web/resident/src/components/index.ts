@@ -11,6 +11,7 @@ export {
   IosSwitch,
 } from './AppleControls';
 export { AppleDisclosure, type AppleDisclosureProps } from './AppleDisclosure';
+export { ApplePromptComposer, type ApplePromptComposerProps } from './ApplePromptComposer';
 export { Button } from './Button';
 export * from './DateField';
 export { Emoji } from './Emoji';

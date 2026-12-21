@@ -1,7 +1,7 @@
-import { Keyboard, Mic, Pin, RotateCcw, Send } from 'lucide-react';
+import { Keyboard, Mic, Pin, RotateCcw } from 'lucide-react';
 import { type PointerEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { ApplePromptComposer, Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { isLocked, speak, stopSpeaking } from '../../../kids/api';
 import { useKidsClock } from '../../../kids/KidsClock';
 import { sendToLearningPlan } from '../../../lib/link-bus';
@@ -275,36 +275,35 @@ export default function Practice() {
             </>
           ) : (
             <>
-              {p.voice_available === true && secureAudio && (
-                <button
-                  type="button"
-                  className="sp-mode"
-                  onClick={() => {
-                    setAudioProblem(false);
-                    setMode('voice');
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <ApplePromptComposer
+                  value={text}
+                  onChange={setText}
+                  onSubmit={() => {
+                    if (text.trim() && rec === 'idle') send({ text });
                   }}
-                  aria-label="切换录音"
-                >
-                  <Mic size={22} />
-                </button>
-              )}
-              <input
-                className="kd-input sp-text"
-                placeholder="用英语打一句"
-                aria-label="打字说一句"
-                maxLength={200}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && text.trim() && rec === 'idle' && send({ text })}
-              />
-              <Button
-                onClick={() => send({ text })}
-                loading={rec === 'sending'}
-                disabled={!text.trim()}
-                aria-label="发送"
-              >
-                <Send size={18} />
-              </Button>
+                  maxLength={200}
+                  loading={rec === 'sending'}
+                  disabled={rec !== 'idle'}
+                  placeholder="用英语打一句"
+                  ariaLabel="打字说一句"
+                  leftActions={
+                    p.voice_available === true && secureAudio ? (
+                      <button
+                        type="button"
+                        className="ap-composer-tool is-icon-only"
+                        onClick={() => {
+                          setAudioProblem(false);
+                          setMode('voice');
+                        }}
+                        aria-label="切换录音"
+                      >
+                        <Mic size={17} />
+                      </button>
+                    ) : undefined
+                  }
+                />
+              </div>
             </>
           )}
         </div>
