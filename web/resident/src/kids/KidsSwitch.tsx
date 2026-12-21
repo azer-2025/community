@@ -1,6 +1,7 @@
 import { BookOpen, CalendarCheck2, Mic, PenLine } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { SERVICES } from '../services';
+import './kids-profile.css';
 
 const VISIBLE_KIDS_ORDER = ['study', 'learning-plan', 'speaking', 'essay'] as const;
 const KIDS_SERVICES = VISIBLE_KIDS_ORDER.map((dir) => SERVICES.find((s) => s.dir === dir && s.kids)).filter(
@@ -14,11 +15,11 @@ const SERVICE_META: Record<string, { label: string; icon: typeof BookOpen }> = {
   essay: { label: '作文批改', icon: PenLine },
 };
 
-/** 儿童模式 4 格均分液态玻璃分段切换条：一屏完整显示，无右侧裁切 */
+/** 儿童模式 1:1 苹果底部 4-Tab 固定导航栏（全局作用于成长伙伴 / 学习规划 / 口语陪练 / 作文批改） */
 export function KidsSwitch({ current }: { current: string }) {
   if (KIDS_SERVICES.length < 2) return null;
   return (
-    <nav className="kw-switch" aria-label="切换学习服务" data-no-drawer>
+    <nav className="kw-tabbar" aria-label="切换学习服务" data-no-drawer>
       {KIDS_SERVICES.map((s) => {
         const active = s.dir === current;
         const meta = SERVICE_META[s.dir];
@@ -27,11 +28,13 @@ export function KidsSwitch({ current }: { current: string }) {
           <Link
             key={s.dir}
             to={s.path}
-            className={`kw-switch-item${active ? ' is-active' : ''}`}
+            className={`kw-tabbar-item${active ? ' is-active' : ''}`}
             aria-current={active ? 'page' : undefined}
           >
-            <Icon size={15} strokeWidth={active ? 2.3 : 1.9} aria-hidden="true" />
-            <span>{meta?.label ?? s.name}</span>
+            <span className="kw-tabbar-ico" aria-hidden="true">
+              <Icon size={21} strokeWidth={active ? 2.35 : 1.75} />
+            </span>
+            <span className="kw-tabbar-label">{meta?.label ?? s.name}</span>
           </Link>
         );
       })}

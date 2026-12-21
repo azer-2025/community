@@ -1,5 +1,4 @@
 import {
-  ArrowUpRight,
   BookMarked,
   CalendarCheck2,
   Camera,
@@ -9,6 +8,7 @@ import {
   ImageUp,
   Keyboard,
   Lightbulb,
+  Lock,
   MessageCircleMore,
   RotateCcw,
   Sparkles,
@@ -16,8 +16,10 @@ import {
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ErrorState, type Photo, Sk, Skeleton, shrinkPhoto, useLoad, useTitle, useToast } from '../../../components';
+import kidsAvatar from '../../../kids/kids-avatar.jpg';
+import { useKidsClock } from '../../../kids/KidsClock';
 import { KidsSwitch } from '../../../kids/KidsSwitch';
-import { KidsWorkspaceHeader } from '../../../kids/KidsWorkspace';
+import { KidsExitSheet } from '../../../kids/KidsWorkspace';
 import { loadPlans, type PlanItem, SUBJECT_NAMES, togglePlanItem } from '../../../kids/plan-store';
 import { askText, kidsMe, myQuestions, type Question, recognize } from '../api';
 import { isLocked, useClock } from '../clock';
@@ -29,18 +31,20 @@ type Step =
   | { s: 'done'; photo: Photo; q: Question }
   | { s: 'failed'; photo: Photo; error: string };
 
-/** 儿童模式下的成长伙伴首页：苹果学习工作台 + 今日任务闭环 + 拍题/打字双模 + 错题本/知识点 + 接着讲 */
+/** 儿童模式 1:1 苹果极简档案风首页：居中 3D 头像 + 双胶囊拍题/打字 + 三列指标栏 + 统一分组列表 + 底部 4-Tab 栏 */
 export default function Kids() {
   useTitle('成长伙伴');
   const toast = useToast();
   const navigate = useNavigate();
   const { refresh } = useClock();
+  const { status } = useKidsClock();
   const [me, reload, error] = useLoad(kidsMe);
   const [recent] = useLoad(myQuestions);
   const [plans, setPlans] = useState<PlanItem[]>(loadPlans);
   const [step, setStep] = useState<Step>({ s: 'pick' });
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [exitOpen, setExitOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const photo = step.s === 'reading' || step.s === 'done' || step.s === 'failed' ? step.photo : null;
 
@@ -92,92 +96,70 @@ export default function Kids() {
     setPlans(togglePlanItem(id));
   };
 
-  const todayTodos = plans.filter((p) => p.day === 'today' && !p.done).slice(0, 2);
+  const leftMin = status ? Math.max(0, Math.ceil(status.left_seconds / 60)) : 60;
+  const lowTime = status ? leftMin <= 5 : false;
+  const todayTodos = plans.filter((p) => p.day === 'today' && !p.done);
   const going = (recent ?? []).filter((q) => !q.solved && q.turn_count > 0).slice(0, 3);
 
   return (
-    <div className="r-page kw-page">
+    <div className="r-page kw-page kw-profile-page">
       <div className="r-scroll">
-        <div className="kw-wrap">
+        <div className="kw-prof-wrap">
+          {/* 顶部极简栏：右上角圆形家长锁设置按钮 */}
+          <header className="kw-prof-topbar">
+            <button
+              type="button"
+              className="kw-prof-gear"
+              aria-label="家长退出儿童模式"
+              title="家长退出儿童模式"
+              onClick={() => setExitOpen(true)}
+            >
+              <Lock size={18} strokeWidth={2} />
+            </button>
+          </header>
+
+          {/* 居中 Hero：3D Memoji 头像 + 名字 + 副标题 + 双胶囊快捷操作 */}
           {me ? (
-            <KidsWorkspaceHeader
-              avatar={me.nickname}
-              title={`你好，${me.nickname}`}
-              subtitle={`${me.grade} · 成长伙伴`}
-            />
-          ) : (
-            <KidsHeadSkeleton />
-          )}
-
-          <KidsSwitch current="study" />
-
-          {todayTodos.length > 0 && (
-            <section className="kw-today-card kw-in" style={{ '--i': 1 } as CSSProperties} aria-label="今日学习任务">
-              <div className="kw-today-head">
-                <strong>
-                  <CalendarCheck2 size={15} strokeWidth={2.2} />
-                  今日学习任务（{todayTodos.length}）
-                </strong>
-                <Link to="/s/learning-plan/">
-                  全部计划
-                  <ChevronRight size={14} />
-                </Link>
+            <section className="kw-prof-hero kw-prof-in" style={{ '--i': 0 } as CSSProperties}>
+              <div className="kw-prof-avatar">
+                <img src={kidsAvatar} alt={me.nickname} />
               </div>
-              <div className="kw-today-list">
-                {todayTodos.map((item) => (
-                  <div key={item.id} className="kw-today-row">
-                    <button
-                      type="button"
-                      className={`kw-today-check${item.done ? ' is-done' : ''}`}
-                      aria-label={`完成 ${item.title}`}
-                      onClick={() => onToggleTask(item.id)}
-                    >
-                      <Check size={13} strokeWidth={3} />
-                    </button>
-                    <Link to={item.link?.to ?? '/s/learning-plan/'} className="kw-today-main">
-                      <b>{item.title}</b>
-                      <small>
-                        {SUBJECT_NAMES[item.subject]} · {item.time} · {item.minutes} 分钟
-                      </small>
-                    </Link>
-                    {item.link && (
-                      <Link to={item.link.to} className="kw-today-go">
-                        去练
-                        <ArrowUpRight size={12} strokeWidth={2.4} />
-                      </Link>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {step.s === 'pick' && (
-            <section className="kw-hero-card kw-in" style={{ '--i': 2 } as CSSProperties}>
-              <div className="kw-hero-top">
-                <span className="kw-hero-icon" aria-hidden="true">
-                  <Camera size={28} strokeWidth={1.9} />
-                </span>
-                <div className="kw-hero-copy">
-                  <strong>今天哪道题想一起看看？</strong>
-                  <p>拍一道题或打字问，一步步讲思路不直接给答案</p>
-                </div>
-              </div>
-              <div className="kw-hero-btns">
-                <button type="button" className="kd-a-btn-primary" onClick={again}>
-                  <Camera size={16} strokeWidth={2.1} />
+              <h1 className="kw-prof-name">{me.nickname}</h1>
+              <p className="kw-prof-sub">{me.grade} · 成长伙伴</p>
+              <div className="kw-prof-pills">
+                <button type="button" className="kw-prof-pill is-primary" onClick={again}>
+                  <Camera size={15} strokeWidth={2.1} />
                   拍一道题
                 </button>
-                <button type="button" className="kd-a-btn-ghost" onClick={() => setStep({ s: 'typing' })}>
-                  <Keyboard size={16} strokeWidth={2} />
+                <button type="button" className="kw-prof-pill" onClick={() => setStep({ s: 'typing' })}>
+                  <Keyboard size={15} strokeWidth={2} />
                   打字问
                 </button>
               </div>
             </section>
+          ) : (
+            <KidsHeroSkeleton />
           )}
 
+          {/* 三列指标栏（1:1 复刻 Sent | Received | Rewards） */}
+          <section className="kw-prof-stats kw-prof-in" style={{ '--i': 1 } as CSSProperties} aria-label="今日学习概览">
+            <div className={`kw-prof-stat${lowTime ? ' is-low' : ''}`}>
+              <small>剩余时长</small>
+              <strong>{leftMin} 分钟</strong>
+            </div>
+            <Link to="/s/learning-plan/" className="kw-prof-stat">
+              <small>今日任务</small>
+              <strong>{todayTodos.length} 项</strong>
+            </Link>
+            <Link to="/s/study/wrong" className="kw-prof-stat">
+              <small>进行中</small>
+              <strong>{going.length} 题</strong>
+            </Link>
+          </section>
+
+          {/* 打字提问 / 识题交互面板（仅在触发时优雅展开） */}
           {step.s === 'typing' && (
-            <section className="kw-panel-card kw-in">
+            <section className="kw-panel-card kw-prof-in">
               <h3>
                 <Keyboard size={18} />
                 把题目写下来
@@ -216,7 +198,7 @@ export default function Kids() {
           )}
 
           {step.s === 'done' && (
-            <section className="kw-panel-card kw-in">
+            <section className="kw-panel-card kw-prof-in">
               <h3>
                 <Sparkles size={18} />
                 我认出来的题目
@@ -237,7 +219,7 @@ export default function Kids() {
           )}
 
           {step.s === 'failed' && (
-            <section className="kw-panel-card is-err kw-in">
+            <section className="kw-panel-card is-err kw-prof-in">
               <h3>
                 <CircleAlert size={18} />
                 {step.error}
@@ -249,42 +231,73 @@ export default function Kids() {
             </section>
           )}
 
-          <div className="kw-bento-grid kw-in" style={{ '--i': 3 } as CSSProperties}>
-            <Link to="/s/study/wrong" className="kw-bento-tile">
-              <span className="kw-bento-ico rose" aria-hidden="true">
-                <BookMarked size={20} strokeWidth={2} />
-              </span>
-              <strong>错题本</strong>
-              <small>不会的题自动收在这</small>
-            </Link>
-            <Link to="/s/study/explain" className="kw-bento-tile">
-              <span className="kw-bento-ico emerald" aria-hidden="true">
-                <Lightbulb size={20} strokeWidth={2} />
-              </span>
-              <strong>讲讲知识点</strong>
-              <small>把一个概念彻底弄懂</small>
-            </Link>
-          </div>
-
-          {!recent && <GoingSkeleton />}
-          {going.length > 0 && (
-            <section className="kw-in" style={{ '--i': 4 } as CSSProperties}>
-              <h3 className="kw-sec-title">接着讲</h3>
-              <div className="kw-list" style={{ marginTop: 8 }}>
-                {going.map((q) => (
-                  <Link key={q.id} to={`/s/study/q/${q.id}`} className="kw-row">
-                    <span className="kw-row-main">
-                      <strong>{q.question}</strong>
-                      <small>{q.knowledge || q.subject || '还没讲完'}</small>
-                    </span>
-                    <ChevronRight size={18} className="kw-chev" />
-                  </Link>
-                ))}
+          {/* 统一柔灰大圆角分组列表卡（1:1 复刻参考图下方菜单列表） */}
+          <section className="kw-prof-group kw-prof-in" style={{ '--i': 2 } as CSSProperties} aria-label="学习工具与任务">
+            {todayTodos.slice(0, 2).map((item) => (
+              <div key={item.id} className="kw-prof-row">
+                <button
+                  type="button"
+                  className={`kw-prof-row-ico is-check${item.done ? ' is-done' : ''}`}
+                  aria-label={`完成 ${item.title}`}
+                  onClick={() => onToggleTask(item.id)}
+                >
+                  {item.done ? <Check size={18} strokeWidth={2.5} /> : <CalendarCheck2 size={19} strokeWidth={1.9} />}
+                </button>
+                <Link to={item.link?.to ?? '/s/learning-plan/'} className="kw-prof-row-link">
+                  <span className="kw-prof-row-body">
+                    <b>{item.title}</b>
+                    <small>
+                      {SUBJECT_NAMES[item.subject]} · {item.time} · {item.minutes} 分钟
+                    </small>
+                  </span>
+                  <ChevronRight size={17} className="kw-prof-row-chev" />
+                </Link>
               </div>
-            </section>
-          )}
+            ))}
+
+            <Link to="/s/study/wrong" className="kw-prof-row">
+              <span className="kw-prof-row-ico" aria-hidden="true">
+                <BookMarked size={19} strokeWidth={1.9} />
+              </span>
+              <span className="kw-prof-row-body">
+                <b>错题本</b>
+                <small>不会的题自动收在这</small>
+              </span>
+              <ChevronRight size={17} className="kw-prof-row-chev" />
+            </Link>
+
+            <Link to="/s/study/explain" className="kw-prof-row">
+              <span className="kw-prof-row-ico" aria-hidden="true">
+                <Lightbulb size={19} strokeWidth={1.9} />
+              </span>
+              <span className="kw-prof-row-body">
+                <b>讲讲知识点</b>
+                <small>把一个概念彻底弄懂</small>
+              </span>
+              <ChevronRight size={17} className="kw-prof-row-chev" />
+            </Link>
+
+            {going.map((q) => (
+              <Link key={q.id} to={`/s/study/q/${q.id}`} className="kw-prof-row">
+                <span className="kw-prof-row-ico" aria-hidden="true">
+                  <MessageCircleMore size={19} strokeWidth={1.9} />
+                </span>
+                <span className="kw-prof-row-body">
+                  <b>{q.question}</b>
+                  <small>接着讲 · {q.knowledge || q.subject || '还没讲完'}</small>
+                </span>
+                <ChevronRight size={17} className="kw-prof-row-chev" />
+              </Link>
+            ))}
+          </section>
         </div>
       </div>
+
+      {/* 固定底部 iOS 4-Tab 导航栏 */}
+      <KidsSwitch current="study" />
+
+      {/* 家长验证码退出儿童模式弹窗 */}
+      <KidsExitSheet open={exitOpen} onClose={() => setExitOpen(false)} />
 
       <input
         ref={input}
@@ -302,35 +315,15 @@ export default function Kids() {
   );
 }
 
-function KidsHeadSkeleton() {
+function KidsHeroSkeleton() {
   return (
-    <Skeleton className="kw-header">
-      <div className="kw-head-left">
-        <Sk w={42} h={42} r={14} />
-        <div className="kw-head-tx" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <Sk w={110} h={18} r={6} />
-          <Sk w={84} h={12} r={5} />
-        </div>
+    <Skeleton className="kw-prof-hero">
+      <Sk w={92} h={92} r={999} />
+      <div style={{ marginTop: 14 }}>
+        <Sk w={96} h={26} r={8} />
       </div>
-      <Sk w={86} h={36} r={999} />
-    </Skeleton>
-  );
-}
-
-function GoingSkeleton() {
-  return (
-    <Skeleton>
-      <h3 className="kw-sec-title">接着讲</h3>
-      <div className="kw-list" style={{ marginTop: 8 }}>
-        {['78%', '84%'].map((w) => (
-          <div key={w} className="kw-row">
-            <span className="kw-row-main" style={{ gap: 6 }}>
-              <Sk w={w} h={16} />
-              <Sk w={64} h={12} />
-            </span>
-            <Sk w={16} h={16} r={4} />
-          </div>
-        ))}
+      <div style={{ marginTop: 8 }}>
+        <Sk w={132} h={14} r={6} />
       </div>
     </Skeleton>
   );
