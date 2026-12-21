@@ -15,7 +15,7 @@ defaults:
     working-directory: web/resident
 
 env:
-  VITE_NATIVE_API_ORIGIN: https://resident.example.com
+  VITE_NATIVE_API_ORIGIN: https://app.aiszjt.com
 
 jobs:
   android:
