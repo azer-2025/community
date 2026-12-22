@@ -1,10 +1,20 @@
-import { Check, ChevronDown } from 'lucide-react';
+import { Calendar, Check, ChevronDown, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, IosSelectSheet, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BillsHeader } from '../../bills/BillsUi';
 import { type FieldDef, getMeta, getProfile, type Profile, putField, revokeField } from '../api';
 import { rise } from '../parts';
+
+const NOW_YEAR = new Date().getFullYear();
+const BIRTH_YEARS = Array.from({ length: 100 }, (_, i) => {
+  const y = String(NOW_YEAR - i);
+  return { value: y, label: `${y} 年` };
+});
+const BIRTH_MONTHS = Array.from({ length: 12 }, (_, i) => {
+  const m = String(i + 1).padStart(2, '0');
+  return { value: m, label: `${i + 1} 月` };
+});
 
 /** 每项的说明：用来比对哪类政策，让居民知道为什么要这一项 */
 const WHY: Record<string, string> = {
@@ -47,8 +57,8 @@ export default function Consent() {
   return (
     <Shell>
       <div className="po-intro po-in" style={rise(0)}>
-        <span className="po-intro-ic">
-          <Emoji e="🔒" size={22} />
+        <span className="po-intro-ic" aria-hidden="true">
+          <ShieldCheck size={20} strokeWidth={2.2} />
         </span>
         <div>
           <b>{granted ? `已授权 ${granted} 项` : '您来决定用哪些信息'}</b>
@@ -87,8 +97,8 @@ function ConsentSkeleton() {
   return (
     <Skeleton>
       <div className="po-intro">
-        <span className="po-intro-ic">
-          <Emoji e="🔒" size={22} />
+        <span className="po-intro-ic" aria-hidden="true">
+          <ShieldCheck size={20} strokeWidth={2.2} />
         </span>
         <div>
           <Sk w={110} h={17} r={6} style={{ margin: '3px 0 7px' }} />
@@ -225,18 +235,35 @@ function Editor({
   onChange: (v: string) => void;
 }) {
   if (f.kind === '档案') return <p className="po-sub">取绑定的居民档案，不用另外填。</p>;
-  if (f.kind === '生日')
+  if (f.kind === '生日') {
+    const [curYear = '', curMonth = ''] = value ? value.split('-') : [];
     return (
-      <label className="po-input">
-        <span>出生年月</span>
-        <input
-          type="month"
-          value={value}
-          max={new Date().toISOString().slice(0, 7)}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      </label>
+      <div className="po-ym-row" aria-label="选择出生年月">
+        <span className="po-ym-label">
+          <Calendar size={15} strokeWidth={2} aria-hidden="true" />
+          出生年月
+        </span>
+        <div className="po-ym-pickers">
+          <IosSelectSheet
+            title="选择出生年份"
+            placeholder="年份"
+            value={curYear}
+            options={BIRTH_YEARS}
+            onChange={(y) => onChange(`${y}-${curMonth || '01'}`)}
+            className="po-ym-sel"
+          />
+          <IosSelectSheet
+            title="选择出生月份"
+            placeholder="月份"
+            value={curMonth}
+            options={BIRTH_MONTHS}
+            onChange={(m) => onChange(`${curYear || String(NOW_YEAR - 35)}-${m}`)}
+            className="po-ym-sel"
+          />
+        </div>
+      </div>
     );
+  }
   if (f.kind === '单选')
     return (
       <div className="po-opts">
