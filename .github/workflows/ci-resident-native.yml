@@ -48,7 +48,6 @@ jobs:
           path: web/resident/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Build signed release APK
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
         working-directory: web/resident/android
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -58,15 +57,18 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           WECHAT_OPEN_APP_ID: ${{ secrets.WECHAT_OPEN_APP_ID }}
         run: |
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_PATH"
-          bash ./gradlew :app:assembleRelease
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_PATH"
+            bash ./gradlew :app:assembleRelease
+          else
+            echo "No ANDROID_KEYSTORE_BASE64 secret configured; skipping release APK."
+          fi
       - name: Upload signed release APK
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: resident-android-release
           path: web/resident/android/app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error
+          if-no-files-found: ignore
 
   ios:
     runs-on: macos-latest
