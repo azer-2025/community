@@ -409,15 +409,31 @@
   flex: none;
 }
 
-.ac-search-pill input {
+.ac-search-pill input,
+.ac-search-pill input:focus,
+.ac-search-pill input:focus-visible {
   flex: 1;
   min-width: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
+  height: 100%;
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
   font-family: inherit;
   font-size: 14px;
   color: #141416;
+  caret-color: #007aff;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.ac-search-pill input::-webkit-search-decoration,
+.ac-search-pill input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  display: none;
 }
 
 .ac-search-pill input::placeholder {
