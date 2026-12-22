@@ -661,14 +661,15 @@ function Board({
                                   <b className="md-t-name">{names}</b>
                                 )}
                                 <span className="md-t-sub">
-                                  {detail}
+                                  <span className="md-t-sub-txt">
+                                    {taken && note ? `${detail} · ${note}` : detail}
+                                  </span>
                                   {isNext && <em className="md-t-pill-next">下一次</em>}
                                   {missed && <em className="md-t-pill-miss">{STATE[s.state]}</em>}
                                   {(s.state === 'reminded' || s.state === 'called') && !isNext && (
                                     <em className="md-t-pill-next">{STATE[s.state]}</em>
                                   )}
                                 </span>
-                                {note && <span className="md-a-note">{note}</span>}
                               </div>
                               <div className="md-t-act">
                                 <button

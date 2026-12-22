@@ -1297,14 +1297,24 @@ a.md-a-row:active {
 .md-t-sub {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
+  min-width: 0;
   font-size: 13px;
+  line-height: 1.35;
   color: #71717a;
+}
+
+.md-t-sub-txt {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .md-t-pill-next,
 .md-t-pill-miss {
+  flex: none;
   font-style: normal;
   font-size: 12px;
   font-weight: 600;
