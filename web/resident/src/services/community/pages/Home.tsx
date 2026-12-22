@@ -144,7 +144,7 @@ export default function CommunityHome() {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', refresh);
     };
-  }, [tab, status, workbench, reloadMe, reloadOrders]);
+  }, [tab, workbench, reloadMe, reloadOrders]);
 
   function talentEntry() {
     if (profileError) return { title: '达人状态加载失败', hint: '点击重试', open: reloadMe };
