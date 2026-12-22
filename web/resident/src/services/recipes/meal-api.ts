@@ -15,7 +15,7 @@ export type MealSnapshot = MealRef & {
 export type MenuInput = { days: MenuDay[]; people: number; avoid: Food[]; bought: BoughtAmounts };
 
 const URL_BASE = '/api/family-action/menus';
-const privateRequest = { mode: 'same-origin', redirect: 'error', cache: 'no-store' } as const;
+const privateRequest = { redirect: 'error', cache: 'no-store' } as const;
 
 export const getMeal = ({ recipeId, version, date, slot }: MealRef) =>
   api<MealSnapshot>(

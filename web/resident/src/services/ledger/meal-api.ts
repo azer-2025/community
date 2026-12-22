@@ -22,7 +22,7 @@ export type Allocation = {
   lines: Line[];
 };
 const endpoint = (id: string) => `/api/family-action/${encodeURIComponent(id)}/receipt-`;
-const privateRequest = { mode: 'same-origin', redirect: 'error', cache: 'no-store' } as const;
+const privateRequest = { redirect: 'error', cache: 'no-store' } as const;
 export async function getMealContext(id: string) {
   if (!['127.0.0.1', 'localhost', '[::1]'].includes(window.location.hostname) || !/^[a-f0-9]{32}$/.test(id))
     throw new Error('本餐安排不可用，请返回家庭规划。');

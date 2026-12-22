@@ -49,7 +49,7 @@ export const SAMPLE_PATH = `${BASE}sample/`;
 export const isArchiveLoopback = () => ['127.0.0.1', 'localhost', '[::1]'].includes(window.location.hostname);
 const ARCHIVE = '/api/health-archive';
 const OVERVIEW = '/api/chronic/overview';
-const readOnly = { cache: 'no-store', redirect: 'error', mode: 'same-origin' } as const;
+const readOnly = { cache: 'no-store', redirect: 'error' } as const;
 
 export type ArchiveView =
   | { source: 'archive'; archive: HealthArchive | null }

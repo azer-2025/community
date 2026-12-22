@@ -24,9 +24,15 @@ export function installNativeNetwork() {
   window.fetch = (input, init) => {
     if (input instanceof Request) {
       const url = withApiOrigin(input.url);
-      return fetch(url === input.url ? input : new Request(url, input), init);
+      if (url === input.url) return fetch(input, init);
+      const nextInit: RequestInit = init?.mode === 'same-origin' ? { ...init, mode: 'cors' } : { ...init };
+      if (input.mode === 'same-origin' && !nextInit.mode) nextInit.mode = 'cors';
+      return fetch(new Request(url, input), nextInit);
     }
-    return fetch(withApiOrigin(input), init);
+    const nextUrl = withApiOrigin(input);
+    const nextInit =
+      nextUrl !== input && init?.mode === 'same-origin' ? { ...init, mode: 'cors' as const } : init;
+    return fetch(nextUrl, nextInit);
   };
 
   const open = XMLHttpRequest.prototype.open;

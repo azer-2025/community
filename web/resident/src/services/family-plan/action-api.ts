@@ -62,7 +62,7 @@ export type Action = {
   item?: string;
   at?: string;
 };
-const read = { mode: 'same-origin', redirect: 'error', cache: 'no-store' } as const;
+const read = { redirect: 'error', cache: 'no-store' } as const;
 export async function hasFamilyAction() {
   const res = await fetch('/openapi.json', { ...read, credentials: 'omit', signal: AbortSignal.timeout(3000) });
   if (!res.ok) return false;
