@@ -150,7 +150,7 @@ export default function Home({ title = '政务大厅' }: { title?: string }) {
       setSheetPhase('closed');
       setActiveBook(null);
       closeTimerRef.current = 0;
-    }, 440);
+    }, 390);
   }, [activeBook, measureCard, reducedMotion]);
 
   useEffect(() => () => {
@@ -177,7 +177,7 @@ export default function Home({ title = '政务大厅' }: { title?: string }) {
       return {
         transform: `translate3d(${originRect.left}px, ${originRect.top}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`,
         borderRadius: `${Math.round(26 / Math.max(sx, 0.2))}px`,
-        opacity: sheetPhase === 'closing' ? 0.92 : 1,
+        opacity: sheetPhase === 'closing' ? 0 : 1,
       };
     }
     return {
@@ -222,7 +222,7 @@ export default function Home({ title = '政务大厅' }: { title?: string }) {
           <button
             ref={blueRef}
             type="button"
-            className={`po-pb-card is-blue${activeBook === 'eligible' && sheetPhase !== 'closed' ? ' is-hidden-source' : ''}`}
+            className={`po-pb-card is-blue${activeBook === 'eligible' && (sheetPhase === 'open' || sheetPhase === 'from') ? ' is-hidden-source' : ''}`}
             onClick={() => openPlaybook('eligible')}
           >
             <div className="po-pb-top">
@@ -238,7 +238,7 @@ export default function Home({ title = '政务大厅' }: { title?: string }) {
           <button
             ref={orangeRef}
             type="button"
-            className={`po-pb-card is-orange${activeBook === 'missing' && sheetPhase !== 'closed' ? ' is-hidden-source' : ''}`}
+            className={`po-pb-card is-orange${activeBook === 'missing' && (sheetPhase === 'open' || sheetPhase === 'from') ? ' is-hidden-source' : ''}`}
             onClick={() => openPlaybook('missing')}
           >
             <div className="po-pb-top">
@@ -327,7 +327,7 @@ export default function Home({ title = '政务大厅' }: { title?: string }) {
             role="dialog"
             aria-modal="true"
             aria-label={activeBook === 'eligible' ? '可领补贴' : '待补信息'}
-            className={`po-sheet ${activeBook === 'eligible' ? 'is-blue' : 'is-orange'}${dragY === 0 && sheetPhase !== 'from' ? ' is-animating' : ''}`}
+            className={`po-sheet ${activeBook === 'eligible' ? 'is-blue' : 'is-orange'}${dragY === 0 && sheetPhase !== 'from' ? ' is-animating' : ''}${sheetPhase === 'closing' ? ' is-closing' : ''}${sheetPhase === 'from' ? ' is-from' : ''}`}
             style={sheetStyle}
             onPointerDown={(e) => {
               if ((sheetScrollRef.current?.scrollTop ?? 0) <= 0) {
@@ -359,22 +359,23 @@ export default function Home({ title = '政务大厅' }: { title?: string }) {
               setDragY(0);
             }}
           >
-            <header className="po-sheet-top">
-              <button
-                type="button"
-                className="po-sheet-glass-btn"
-                aria-label="收起返回"
-                onClick={closePlaybook}
-              >
-                <ChevronLeft size={20} strokeWidth={2.2} />
-              </button>
-              <span className="po-sheet-badge">政策手册</span>
-              <BillsGlassMenu items={menuItems} />
-            </header>
+            <div className="po-sheet-inner">
+              <header className="po-sheet-top">
+                <button
+                  type="button"
+                  className="po-sheet-glass-btn"
+                  aria-label="收起返回"
+                  onClick={closePlaybook}
+                >
+                  <ChevronLeft size={20} strokeWidth={2.2} />
+                </button>
+                <span className="po-sheet-badge">政策手册</span>
+                <BillsGlassMenu items={menuItems} />
+              </header>
 
-            <div className="po-sheet-grab" aria-hidden="true" />
+              <div className="po-sheet-grab" aria-hidden="true" />
 
-            <div ref={sheetScrollRef} className="po-sheet-scroll">
+              <div ref={sheetScrollRef} className="po-sheet-scroll">
               <div className="po-sheet-hero">
                 <h1>{activeBook === 'eligible' ? '可领补贴' : '待补信息'}</h1>
                 <div className="po-sheet-hero-sub">
@@ -422,6 +423,7 @@ export default function Home({ title = '政务大厅' }: { title?: string }) {
                   ))}
                 </div>
               )}
+              </div>
             </div>
           </section>
         </>
