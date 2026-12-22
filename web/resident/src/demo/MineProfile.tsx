@@ -20,14 +20,13 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { IosSheet, IosSwitch } from '../components';
+import { useBalance } from '../points/balance';
 import { getInbox } from '../services/inbox/api';
 import { demoApi, LIFE_ACTIVE } from './api';
 import { useHome } from './DemoApp';
-import { useToast } from './ui';
 import './mine-profile.css';
 
-const PORTRAIT_URL =
-  'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=800&q=85';
+const PORTRAIT_URL = 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=800&q=85';
 
 function ProfileRow({
   icon,
@@ -61,7 +60,7 @@ function ProfileRow({
 export default function MineProfile() {
   const { home, big, setBig, openSettings } = useHome();
   const nav = useNavigate();
-  const toast = useToast();
+  const balance = useBalance();
   const [orders, setOrders] = useState<number | null>(null);
   const [ordersError, setOrdersError] = useState('');
   const [unread, setUnread] = useState<number | null>(null);
@@ -93,12 +92,7 @@ export default function MineProfile() {
       {/* 顶部悬浮液态玻璃操作栏（左二维码圆钮 + 中滚动标题 + 右编辑胶囊） */}
       <header className={`mp-topbar${scrolled ? ' is-scrolled' : ''}${expanded ? ' is-expanded' : ''}`}>
         <div className="mp-top-l">
-          <button
-            type="button"
-            className="mp-glass-circle"
-            aria-label="我的住户码"
-            onClick={() => setQrOpen(true)}
-          >
+          <button type="button" className="mp-glass-circle" aria-label="我的住户码" onClick={() => setQrOpen(true)}>
             <QrCode size={18} strokeWidth={2} />
           </button>
         </div>
@@ -158,7 +152,11 @@ export default function MineProfile() {
 
           <div
             className="mp-hero-meta"
-            style={!expanded && collapseProgress > 0.65 ? { opacity: Math.max(0, 1 - (collapseProgress - 0.65) * 3) } : undefined}
+            style={
+              !expanded && collapseProgress > 0.65
+                ? { opacity: Math.max(0, 1 - (collapseProgress - 0.65) * 3) }
+                : undefined
+            }
           >
             {home ? (
               <>
@@ -228,11 +226,7 @@ export default function MineProfile() {
               title="家庭守护"
               onClick={() => nav('/demo/elder/family')}
             />
-            <ProfileRow
-              icon={<Lock size={17} strokeWidth={2} />}
-              title="家庭私档"
-              onClick={() => nav('/s/vault/')}
-            />
+            <ProfileRow icon={<Lock size={17} strokeWidth={2} />} title="家庭私档" onClick={() => nav('/s/vault/')} />
             <ProfileRow
               icon={<Pill size={17} strokeWidth={2} />}
               title="用药提醒"
@@ -243,9 +237,9 @@ export default function MineProfile() {
           <div className="mp-group">
             <ProfileRow
               icon={<Award size={17} strokeWidth={2} />}
-              title="社区积分"
-              value="1,280 分"
-              onClick={() => toast('当前可用 1,280 积分，可抵物业费 ¥12.80')}
+              title="我的积分"
+              value={balance === null ? '查看明细' : balance + ' 分'}
+              onClick={() => nav('/points')}
             />
             <ProfileRow
               icon={<Smartphone size={17} strokeWidth={2} />}
@@ -258,18 +252,18 @@ export default function MineProfile() {
               right={<IosSwitch checked={big} onChange={setBig} label="大字模式" />}
               onClick={() => setBig(!big)}
             />
-            <ProfileRow
-              icon={<Settings size={17} strokeWidth={2} />}
-              title="设置与反馈"
-              onClick={openSettings}
-            />
+            <ProfileRow icon={<Settings size={17} strokeWidth={2} />} title="设置与反馈" onClick={openSettings} />
           </div>
         </div>
       </div>
 
       {/* 我的住户码弹窗 */}
       {qrOpen && (
-        <IosSheet title="我的住户通行码" subtitle={home ? `${home.house} · 已认证` : '汉阳澍社区'} onClose={() => setQrOpen(false)}>
+        <IosSheet
+          title="我的住户通行码"
+          subtitle={home ? `${home.house} · 已认证` : '汉阳澍社区'}
+          onClose={() => setQrOpen(false)}
+        >
           <div className="mp-qr-body">
             <div className="mp-qr-box" aria-hidden="true">
               <QrCode size={112} strokeWidth={1.5} />

@@ -40,6 +40,8 @@ class Meter:
     request_id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
 
 
+resident_usage: ContextVar[list[int] | None] = ContextVar("resident_usage", default=None)
+
 _current: ContextVar[Meter | None] = ContextVar("ai_meter", default=None)
 
 
@@ -76,6 +78,10 @@ def record(
     error: str | None = None,
 ) -> None:
     """写一条 ai_call。没有计量上下文、或写库出错，都只是不记这笔账，不影响业务。"""
+    counts = resident_usage.get()
+    if counts is not None and ok:
+        counts[0] += input_tokens
+        counts[1] += output_tokens
     m = current()
     if m is None:
         return

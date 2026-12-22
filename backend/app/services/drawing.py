@@ -77,6 +77,7 @@ from ..storage.buckets import BUCKETS
 from ..storage.kinds import KINDS as FILE_KINDS
 from ..timeutil import cn_day_start, cn_today, utcnow
 from . import household, notify, payments
+from .resident_points import finish_job
 
 STYLES_FILE = AGENTS_DIR / "drawing" / "avatar-styles.toml"
 TEMPLATES_FILE = AGENTS_DIR / "drawing" / "card-templates.toml"
@@ -421,7 +422,9 @@ def compose_card(art: Image.Image, template: Template, text: str) -> Image.Image
     return card
 
 
-def submit(db: Session, resident: Resident, kind: str, style: str, photo: StoredFile, text: str = "") -> DrawingWork:
+def submit(
+    db: Session, resident: Resident, kind: str, style: str, photo: StoredFile, text: str = "", hold=None
+) -> DrawingWork:
     """建一件排队中的作品。调用方先查过次数、风格，照片是确认传完的（services/storage.finish_upload）。"""
     work = DrawingWork(
         house_id=resident.house_id,
@@ -430,10 +433,13 @@ def submit(db: Session, resident: Resident, kind: str, style: str, photo: Stored
         style=style,
         source_file_id=photo.id,
         text=text,
-        cost=cost_of(kind),
+        cost=0 if hold else cost_of(kind),
         status="queued",
     )
     db.add(work)
+    if hold:
+        db.flush()
+        hold.job = f"drawing:{work.id}"
     db.commit()
     return work
 
@@ -582,6 +588,7 @@ def draw(db: Session, work: DrawingWork) -> None:
         raise
     finally:
         work.done_at = utcnow()
+        finish_job(db, f"drawing:{work.id}", work.status == "done")
         db.commit()
 
 
@@ -591,6 +598,7 @@ def draw_all() -> int:
     with SessionLocal() as db:
         for work in db.scalars(select(DrawingWork).where(DrawingWork.status == "running")):
             work.status, work.error, work.done_at = "failed", "生成中途服务重启或出错，没画完", utcnow()
+            finish_job(db, f"drawing:{work.id}", False)
         db.commit()
     count = 0
     while True:

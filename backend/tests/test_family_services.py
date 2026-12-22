@@ -2,7 +2,7 @@ import json
 from datetime import timedelta
 
 import pytest
-from fastapi.testclient import TestClient
+from points_kit import ConfirmingClient as TestClient
 from sqlalchemy import select
 
 from app.db import SessionLocal

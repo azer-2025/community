@@ -1,8 +1,8 @@
 """写作翻译（D-136）：写作、翻译、润色（标出改动）、拍照取字、历史记录、用量；别人的看不到。模型和文字识别换成假的。"""
 
 import pytest
-from fastapi.testclient import TestClient
 from g6_kit import FakeModel, auth, new_resident
+from points_kit import ConfirmingClient as TestClient
 from sqlalchemy import select
 
 from app import config
@@ -56,7 +56,7 @@ def test_three_modes_history_and_usage(c, model):
     assert [i["id"] for i in c.get("/api/writing/records?mode=write", headers=h).json()["items"]] == [w["id"]]
     usage = c.get("/api/writing/usage", headers=h).json()
     assert usage["month_calls"] == 3 and usage["month_tokens"] == w["tokens"] + t["tokens"] + p["tokens"]
-    assert usage["free"] and usage["price_per_call"] == 0
+    assert not usage["free"]
     with SessionLocal() as db:
         assert db.scalars(select(AiCall).where(AiCall.caller == "writing", AiCall.capability == "text")).first()
     # 别人看不到、删不了

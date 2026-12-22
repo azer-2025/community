@@ -3,8 +3,8 @@
 
 import pytest
 from community_fixtures import FILES, fake_storage, jpeg
-from fastapi.testclient import TestClient
 from g2_kit import auth, new_house, upload
+from points_kit import ConfirmingClient as TestClient
 
 from app import config
 from app.db import SessionLocal

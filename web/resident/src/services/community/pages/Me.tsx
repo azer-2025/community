@@ -83,7 +83,7 @@ function Profile({ me, onEdit }: { me: MeT; onEdit: () => void }) {
       <div className="cm-points">
         <Emoji e="🏅" size={20} />
         <b>{me.points}</b>
-        <small>社区积分</small>
+        <small>邻里互助积分</small>
       </div>
     </section>
   );

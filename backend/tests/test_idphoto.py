@@ -5,9 +5,9 @@ import io
 
 import pytest
 from community_fixtures import FILES, fake_storage, jpeg
-from fastapi.testclient import TestClient
 from g2_kit import auth, new_house, upload
 from PIL import Image
+from points_kit import ConfirmingClient as TestClient
 
 from app.ai import client, label
 from app.db import SessionLocal

@@ -3,7 +3,7 @@
 选场景问答（初步意见、依据的法律、下一步，注明仅供参考）、按模板起草文书。只有本人看得到。
 """
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -15,6 +15,7 @@ from ..models.legal import LegalBooking, LegalCase, LegalDoc
 from ..rules import legal as rules
 from ..serial.legal import booking_out, case_out, doc_out
 from ..services import legal as service
+from ..services.resident_points import charge
 
 router = APIRouter(prefix="/api/legal", tags=["法律咨询"])
 
@@ -83,14 +84,21 @@ class DocIn(BaseModel):
 
 
 @router.post("/docs")
-async def draft(body: DocIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+async def draft(
+    request: Request,
+    response: Response,
+    body: DocIn,
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
+):
     """按模板起草文书（十几秒）。"""
     _, fields = service.check_fields(body.template, body.fields)
-    text = await service.draft(body.template, fields)
-    row = LegalDoc(resident_id=me.id, template=body.template, fields=fields, text=text)
-    db.add(row)
-    db.commit()
-    return doc_out(row)
+    with charge(request, response, me, "legal"):
+        text = await service.draft(body.template, fields)
+        row = LegalDoc(resident_id=me.id, template=body.template, fields=fields, text=text)
+        db.add(row)
+        db.commit()
+        return doc_out(row)
 
 
 @router.get("/docs")

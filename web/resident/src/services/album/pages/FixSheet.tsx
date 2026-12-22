@@ -20,11 +20,11 @@ export function FixSheet({ photo, kind, onClose }: { photo: Photo; kind: FixKind
   const [paying, setPaying] = useState<{ fixId: number; pay: Payment } | null>(null);
   const go = (fixId: number) => navigate(`/s/album/fix/${fixId}`);
 
-  const start = async () => {
+  const start = async (points = false) => {
     setBusy(true);
     setError('');
     try {
-      const fix = await startFix(photo.id, kind);
+      const fix = await startFix(photo.id, kind, points);
       if (fix.status === 'unpaid' && fix.pay) setPaying({ fixId: fix.id, pay: fix.pay });
       else go(fix.id);
     } catch (e) {
@@ -65,7 +65,12 @@ export function FixSheet({ photo, kind, onClose }: { photo: Photo; kind: FixKind
           {error}
         </p>
       )}
-      <Button block loading={busy} disabled={!quota} onClick={start}>
+      {quota && !free && (
+        <Button block disabled={busy} onClick={() => start(true)}>
+          使用 100 积分
+        </Button>
+      )}
+      <Button block loading={busy} disabled={!quota} onClick={() => start()}>
         {free || !quota ? '开始' : `付 ¥${yuan(quota.price_fen)} 开始`}
       </Button>
     </Sheet>

@@ -857,3 +857,20 @@ def test_judge_parses_answer(c, people, bailian):
         assert drawing.judge(http, db, img, drawing.PHOTO_PROMPT) == ""
         bailian[VISION] = seen("不能用")
         assert drawing.judge(http, db, img, drawing.PHOTO_PROMPT) == "内容不合适"
+
+
+def test_paid_avatar_after_free_quota(c, people):
+    me = people["owner"]
+    file_id = upload(c, me)
+    add_works(me, MONTHLY_FREE)
+    data = {"kind": "avatar", "style": "cartoon3d", "file_id": file_id, "points": True}
+    url = "/api/drawing/works"
+    quote = c.post(url, json=data, headers=auth(me))
+    assert quote.status_code == 428
+    headers = {**auth(me), "X-Points-Quote": "avatar:50", "X-Points-Key": "draw" * 8}
+    result = c.post(url, json=data, headers=headers)
+    assert result.status_code == 200
+    assert drawing.draw_all() == 1
+    account = c.get("/api/resident/points", headers=auth(me)).json()
+    assert account["balance"] == 50 and account["entries"][0]["kind"] == "consume"
+    assert result.json()["quota"]["used"] == MONTHLY_FREE

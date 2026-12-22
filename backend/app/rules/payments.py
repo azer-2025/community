@@ -27,4 +27,5 @@ BIZ = {
     "life": "生活服务",
     "bills": "物业缴费",
     "shop": "周边好店订单",
+    "resident_points": "居民积分与会员",
 }

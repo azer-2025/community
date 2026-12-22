@@ -8,7 +8,7 @@ import logging
 from datetime import date, timedelta
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -22,6 +22,7 @@ from ..models.study import ChildGuardian, ChildProfile
 from ..models.weekly import WeeklyReport
 from ..serial.weekly import report_out
 from ..services import study, weekly
+from ..services.resident_points import charge
 from ..timeutil import cn_date, utcnow
 
 router = APIRouter(prefix="/api/weekly", tags=["学情周报"])
@@ -95,7 +96,12 @@ class MakeIn(BaseModel):
 
 @router.post("/children/{child_id}/reports")
 async def make_report(
-    child_id: int, body: MakeIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)
+    request: Request,
+    response: Response,
+    child_id: int,
+    body: MakeIn,
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
 ):
     """生成（或重新生成）一周的周报。要几秒到十几秒。"""
     child = study.child_of(db, me, child_id)
@@ -104,23 +110,24 @@ async def make_report(
     if not config.DEEPSEEK_API_KEY:
         raise HTTPException(503, "学情周报暂时不能用，请稍后再试")
     data = weekly.summary(db, child, body.week_start)
-    try:
-        words, advice = await weekly.comment(_complete, child, data)
-    except (httpx.HTTPError, weekly.ModelError) as e:
-        logger.error("学情周报点评失败：%s %s", type(e).__name__, str(e)[:300])
-        raise HTTPException(502, "周报的点评没写出来，再试一次吧") from e
-    orgs = weekly.pick_orgs(db, child, data)
-    row = db.scalar(
-        select(WeeklyReport).where(WeeklyReport.child_id == child.id, WeeklyReport.week_start == body.week_start)
-    )
-    if row is None:
-        row = WeeklyReport(child_id=child.id, week_start=body.week_start)
-        db.add(row)
-    row.data, row.comment, row.advice = data, words, advice
-    row.org_ids = [o.id for o in orgs]
-    row.created_by, row.created_at = me.id, utcnow()
-    db.commit()
-    return report_out(db, row, full=True)
+    with charge(request, response, me, "weekly"):
+        try:
+            words, advice = await weekly.comment(_complete, child, data)
+        except (httpx.HTTPError, weekly.ModelError) as e:
+            logger.error("学情周报点评失败：%s %s", type(e).__name__, str(e)[:300])
+            raise HTTPException(502, "周报的点评没写出来，再试一次吧") from e
+        orgs = weekly.pick_orgs(db, child, data)
+        row = db.scalar(
+            select(WeeklyReport).where(WeeklyReport.child_id == child.id, WeeklyReport.week_start == body.week_start)
+        )
+        if row is None:
+            row = WeeklyReport(child_id=child.id, week_start=body.week_start)
+            db.add(row)
+        row.data, row.comment, row.advice = data, words, advice
+        row.org_ids = [o.id for o in orgs]
+        row.created_by, row.created_at = me.id, utcnow()
+        db.commit()
+        return report_out(db, row, full=True)
 
 
 @router.get("/children/{child_id}/reports/{report_id}")

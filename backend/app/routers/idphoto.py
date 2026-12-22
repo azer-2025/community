@@ -4,7 +4,7 @@
 `GET /api/idphoto/works/{id}` 等好了 → 看单张、冲印版，下载。职业形象照同一个接口，kind=pro。
 """
 
-from fastapi import APIRouter, BackgroundTasks, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -62,13 +62,14 @@ class WorkIn(BaseModel):
 
 @router.post("/works")
 def create_work(
+    request: Request,
     body: WorkIn,
     tasks: BackgroundTasks,
     me: Resident = Depends(current_resident),
     db: Session = Depends(get_db),
 ):
     """建一件作品，后台生成（半分钟到一分钟），居民端轮询作品详情。"""
-    work = svc.start(db, me, body.file_id, body.kind, body.spec, body.background, body.outfit)
+    work = svc.start(request, db, me, body.file_id, body.kind, body.spec, body.background, body.outfit)
     tasks.add_task(svc.generate, work.id)
     return _out(db, [work])[0]
 

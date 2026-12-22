@@ -3,8 +3,8 @@
 模型、文字识别、语音识别都换成假的。"""
 
 import pytest
-from fastapi.testclient import TestClient
 from g6_kit import FakeModel, auth, new_resident
+from points_kit import ConfirmingClient as TestClient
 from sqlalchemy import select
 
 from app import config

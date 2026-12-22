@@ -4,8 +4,8 @@ import json
 
 import pytest
 from community_fixtures import fake_storage, upload
-from fastapi.testclient import TestClient
 from health4_kit import auth, family
+from points_kit import ConfirmingClient as TestClient
 
 from app import config
 from app.ai import vision

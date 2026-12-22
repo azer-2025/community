@@ -3,12 +3,13 @@
 import time
 
 import httpx
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 
 from ..deps import current_resident
 from ..models.houses import Resident
 from ..services import community_draft as svc
+from ..services.resident_points import charge
 
 router = APIRouter(prefix="/api/community/draft", tags=["社区草稿"])
 
@@ -51,14 +52,20 @@ async def model_status(_: Resident = Depends(current_resident)):
 
 
 @router.post("/polish")
-async def polish(body: PolishIn, _: Resident = Depends(current_resident)):
+async def polish(request: Request, response: Response, body: PolishIn, me: Resident = Depends(current_resident)):
     """把标题/描述润色得更好读（D-302）。"""
-    async with httpx.AsyncClient(timeout=45) as http:
-        return await svc.polish(http, body.kind, body.title, body.description, body.text)
+    with charge(request, response, me, "item_polish", bool(svc.DEEPSEEK_API_KEY)) as state:
+        async with httpx.AsyncClient(timeout=45) as http:
+            result = await svc.polish(http, body.kind, body.title, body.description, body.text)
+        state["skip"] = result.get("source") != "ai"
+        return result
 
 
 @router.post("")
-async def draft(body: DraftIn, _: Resident = Depends(current_resident)):
+async def draft(request: Request, response: Response, body: DraftIn, me: Resident = Depends(current_resident)):
     """把一句话变成表单字段；居民改完自己发布，接口不落库。"""
-    async with httpx.AsyncClient(timeout=8) as http:
-        return await svc.parse(http, body.kind, body.text, use_ai=body.ai)
+    with charge(request, response, me, "draft", svc.needs_model(body.kind, body.text, body.ai)) as state:
+        async with httpx.AsyncClient(timeout=8) as http:
+            result = await svc.parse(http, body.kind, body.text, use_ai=body.ai)
+        state["skip"] = result.get("source") != "ai"
+        return result

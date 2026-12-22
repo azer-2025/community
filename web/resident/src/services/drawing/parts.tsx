@@ -136,11 +136,11 @@ export function SubmitBar({
           </>
         ) : (
           <>
-            本月次数不足<small>{resetText(meta.quota)}</small>
+            可用积分生成<small>{resetText(meta.quota)}</small>
           </>
         )}
       </div>
-      <Button onClick={onSubmit} disabled={!ready || !enough} loading={busy}>
+      <Button onClick={onSubmit} disabled={!ready} loading={busy}>
         {busy ? '正在提交' : label}
       </Button>
     </div>

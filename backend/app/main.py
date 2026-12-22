@@ -47,7 +47,7 @@ if RESIDENT_NATIVE_WEB_ENABLED:
         allow_origins=["https://hys-resident.localhost", "capacitor://hys-resident.localhost"],
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["*"],
-        expose_headers=["Content-Disposition", "Retry-After"],
+        expose_headers=["Content-Disposition", "Retry-After", "X-Points-Spent", "X-Points-Balance"],
     )
 
 # 接口按功能域一个文件（routers/<域>.py），新增域只加文件，不改这里。模块里可以有两个路由：

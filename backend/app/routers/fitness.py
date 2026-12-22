@@ -2,7 +2,7 @@
 社区健身房、球馆。只看自己的。规则见 docs/rules/fitness.md。
 """
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -14,6 +14,7 @@ from ..rules import fitness as rules
 from ..serial.fitness import DISCLAIMER, checkin_out, form_out, plan_out, profile_out, venue_out
 from ..services import fitness as svc
 from ..services import scan_photos
+from ..services.resident_points import charge
 from ..services.storage import start_upload
 
 router = APIRouter(prefix="/api/fitness", tags=["健身教练"])
@@ -69,10 +70,13 @@ def save_profile(body: ProfileIn, me: Resident = Depends(current_resident), db: 
 
 
 @router.post("/plan", status_code=201)
-def make_plan(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+def make_plan(
+    request: Request, response: Response, me: Resident = Depends(current_resident), db: Session = Depends(get_db)
+):
     """按问卷排 4 周计划（十几秒到几十秒），旧计划停用。"""
-    plan = svc.make_plan(db, me)
-    return plan_out(plan, svc.plan_end(plan).isoformat())
+    with charge(request, response, me, "fitness"):
+        plan = svc.make_plan(db, me)
+        return plan_out(plan, svc.plan_end(plan).isoformat())
 
 
 class CheckinIn(BaseModel):

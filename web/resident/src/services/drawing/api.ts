@@ -112,7 +112,7 @@ interface UploadForm {
 export async function createWork(kind: WorkKind, style: string, photo: Blob, text = '') {
   const form = await api<UploadForm>(`${BASE}/uploads`, {
     method: 'POST',
-    json: { filename: 'photo.jpg', content_type: photo.type, size: photo.size, kind },
+    json: { filename: 'photo.jpg', content_type: photo.type, size: photo.size, kind, points: true },
   });
   const body = new FormData();
   for (const [k, v] of Object.entries(form.fields)) body.append(k, v);
@@ -126,7 +126,7 @@ export async function createWork(kind: WorkKind, style: string, photo: Blob, tex
   if (!res.ok) throw new ApiError(res.status, '照片没传上去，请再试一次');
   return api<Work & { quota: Quota }>(`${BASE}/works`, {
     method: 'POST',
-    json: { kind, style, text, file_id: form.id },
+    json: { kind, style, text, file_id: form.id, points: true },
   });
 }
 

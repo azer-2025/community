@@ -6,7 +6,7 @@
 """
 
 import httpx
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -30,6 +30,7 @@ from ..models.staff import Staff
 from ..rules import career as rules
 from ..serial.career import application_out, intent_out, interview_out, job_out, resume_out, review_out
 from ..services import career as svc
+from ..services.resident_points import charge
 from ..services.writing import chat, ocr_photo
 from ..timeutil import iso, utcnow
 
@@ -115,20 +116,27 @@ class ReviewIn(BaseModel):
 
 
 @router.post("/resume/review")
-async def review(body: ReviewIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+async def review(
+    request: Request,
+    response: Response,
+    body: ReviewIn,
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
+):
     r = _resume(db, me)
     if not r or not r.content:
         raise HTTPException(400, "先填好简历再优化")
     _need_llm()
-    reply, _ = await chat(db, _complete, CALLER, svc.review_messages(r.content, body.target.strip()))
-    try:
-        got = svc.parse_review(reply)
-    except ValueError as e:
-        raise HTTPException(502, "这次没分析出来，请再试一次") from e
-    rv = CareerReview(resident_id=me.id, target=body.target.strip(), original=r.content, **got)
-    db.add(rv)
-    db.commit()
-    return review_out(rv)
+    with charge(request, response, me, "resume"):
+        reply, _ = await chat(db, _complete, CALLER, svc.review_messages(r.content, body.target.strip()))
+        try:
+            got = svc.parse_review(reply)
+        except ValueError as e:
+            raise HTTPException(502, "这次没分析出来，请再试一次") from e
+        rv = CareerReview(resident_id=me.id, target=body.target.strip(), original=r.content, **got)
+        db.add(rv)
+        db.commit()
+        return review_out(rv)
 
 
 @router.get("/reviews")

@@ -12,6 +12,7 @@ import { DrawerProvider } from './shell/drawer/Drawer';
 import ServiceHost from './shell/ServiceHost';
 import { NotForKids, SessionProvider, useSession } from './shell/session';
 
+const Points = lazy(() => import('./points/Wallet'));
 const FamilyWeekPreview = lazy(() => import('./services/family-plan/FamilyWeekPreview'));
 // 组件样例页只在本地开发时有（npm run dev 后打开 /r/ui），不打进正式包
 const UiKit = import.meta.env.DEV ? lazy(() => import('./shell/UiKit')) : null;
@@ -89,6 +90,16 @@ function AppRoutes() {
           <NotForKids>
             <Suspense fallback={<DemoSkeleton />}>
               <Demo />
+            </Suspense>
+          </NotForKids>
+        }
+      />
+      <Route
+        path="points"
+        element={
+          <NotForKids>
+            <Suspense fallback={<DemoSkeleton />}>
+              <Points />
             </Suspense>
           </NotForKids>
         }

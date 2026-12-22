@@ -3,7 +3,7 @@
 from uuid import uuid4
 
 import pytest
-from fastapi.testclient import TestClient
+from points_kit import ConfirmingClient as TestClient
 from sqlalchemy import func, select
 
 from app.db import SessionLocal
