@@ -10,7 +10,7 @@ def item_out(r: AssistantItem) -> dict:
     return {
         "id": r.id,
         "kind": r.kind,
-        "kind_name": rules.KINDS[r.kind],
+        "kind_name": rules.KINDS.get(r.kind, r.kind),
         "title": r.title,
         "note": r.note,
         "day": r.day.isoformat() if r.day else None,
@@ -32,9 +32,9 @@ def draft_out(d: AssistantDraft) -> dict:
     return {
         "id": d.id,
         "kind": d.kind,
-        "kind_name": rules.DRAFT_KINDS[d.kind],
+        "kind_name": rules.DRAFT_KINDS.get(d.kind, "通知" if d.kind == "notice" else d.kind),
         "scene": d.scene,
-        "scene_name": rules.DRAFT_SCENES[d.scene],
+        "scene_name": rules.DRAFT_SCENES.get(d.scene, d.scene),
         "tone": d.tone,
         "to": d.to,
         "points": d.points,

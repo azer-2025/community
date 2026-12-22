@@ -14,7 +14,7 @@ def record_out(r: WritingRecord, full: bool = True) -> dict:
     out = {
         "id": r.id,
         "mode": r.mode,
-        "mode_name": rules.MODES[r.mode],
+        "mode_name": rules.MODES.get(r.mode, r.mode),
         "title": title,
         "scene": r.scene,
         "tone": r.tone,

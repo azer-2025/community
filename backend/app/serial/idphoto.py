@@ -11,8 +11,11 @@ FAILED_HINT = "没生成出来，不扣次数。换一张正脸、光线均匀�
 
 def title_of(work: IdPhotoWork) -> str:
     if work.kind == "id":
-        return f"{rules.SPECS[work.spec][0]} · {rules.BACKGROUNDS[work.background][0]}底"
-    return f"形象照 · {rules.OUTFITS[work.outfit]}"
+        spec_name = (rules.SPECS.get(work.spec) or (work.spec or "证件照",))[0]
+        bg_name = (rules.BACKGROUNDS.get(work.background) or (work.background or "标准",))[0]
+        return f"{spec_name} · {bg_name}底"
+    outfit_name = rules.OUTFITS.get(work.outfit, "原装" if work.outfit == "none" else (work.outfit or "标准"))
+    return f"形象照 · {outfit_name}"
 
 
 def work_out(work: IdPhotoWork, links: dict[int, str]) -> dict:
@@ -26,7 +29,7 @@ def work_out(work: IdPhotoWork, links: dict[int, str]) -> dict:
         "background": work.background,
         "outfit": work.outfit,
         "status": work.status,
-        "status_text": STATUS_TEXT[work.status],
+        "status_text": STATUS_TEXT.get(work.status, work.status),
         "error": FAILED_HINT if work.status == "failed" else "",
         "source": links.get(work.source_id),
         "result": links.get(work.result_id) if work.result_id else None,

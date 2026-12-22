@@ -22,11 +22,11 @@ def test_out(t: MindTest) -> dict:
     return {
         "id": t.id,
         "scale": t.scale,
-        "scale_name": rules.SCALES[t.scale],
+        "scale_name": rules.SCALES.get(t.scale, t.scale),
         "score": t.score,
         "max": len(questions) * (len(rules.OPTIONS) - 1),
         "level": t.level,
-        "advice": rules.ADVICE[t.level],
+        "advice": rules.ADVICE.get(t.level, ""),
         "high_risk": t.high_risk,
         "refer": t.high_risk or t.score >= rules.REFER_FROM,
         "answers": t.answers,
@@ -38,11 +38,11 @@ def referral_out(r: MindReferral) -> dict:
     return {
         "id": r.id,
         "source": r.source,
-        "source_name": rules.REFERRAL_FROM[r.source],
+        "source_name": rules.REFERRAL_FROM.get(r.source, r.source),
         "phone": r.phone,
         "prefer": r.prefer,
         "note": r.note,
         "status": r.status,
-        "status_name": rules.REFERRAL_STATUS[r.status],
+        "status_name": rules.REFERRAL_STATUS.get(r.status, r.status),
         "created_at": cn_iso(r.created_at),
     }

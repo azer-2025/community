@@ -36,7 +36,7 @@ def checkin_out(row: FitnessCheckin) -> dict:
         "day": row.day,
         "on_date": row.on_date.isoformat(),
         "feel": row.feel,
-        "feel_name": rules.FEELS[row.feel],
+        "feel_name": rules.FEELS.get(row.feel, row.feel),
         "minutes": row.minutes,
     }
 
@@ -58,7 +58,7 @@ def venue_out(row: FitnessVenue) -> dict:
         "id": row.id,
         "name": row.name,
         "kind": row.kind,
-        "kind_name": rules.VENUE_KINDS[row.kind],
+        "kind_name": rules.VENUE_KINDS.get(row.kind, row.kind),
         "address": row.address,
         "hours": row.hours,
         "price": row.price,

@@ -24,7 +24,7 @@ def parcel_out(p: Parcel, house: House | None) -> dict:
         "house": house.label if house else "",
         "pickup_code": p.pickup_code,
         "status": p.status,
-        "status_name": STATUS[p.status],
+        "status_name": STATUS.get(p.status, p.status),
         "source": p.source,
         "in_at": iso(p.in_at),
         "out_at": iso(p.out_at),

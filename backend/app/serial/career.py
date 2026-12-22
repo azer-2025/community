@@ -66,7 +66,7 @@ def job_out(
 
 
 def application_brief(a: CareerApplication) -> dict:
-    return {"id": a.id, "status": a.status, "status_name": rules.APPLICATION_STATUS[a.status], "at": iso(a.created_at)}
+    return {"id": a.id, "status": a.status, "status_name": rules.APPLICATION_STATUS.get(a.status, a.status), "at": iso(a.created_at)}
 
 
 def application_out(a: CareerApplication, job: CareerJob, staff_view: bool = False) -> dict:
@@ -75,14 +75,14 @@ def application_out(a: CareerApplication, job: CareerJob, staff_view: bool = Fal
         "steps": [
             {
                 "status": s["status"],
-                "status_name": rules.APPLICATION_STATUS[s["status"]],
+                "status_name": rules.APPLICATION_STATUS.get(s.get("status", ""), s.get("status", "")),
                 "at": s["at"],
                 "note": s["note"],
             }
             for s in a.steps or []
         ],
         "updated_at": iso(a.updated_at),
-        "next": list(rules.APPLICATION_NEXT[a.status]),
+        "next": list(rules.APPLICATION_NEXT.get(a.status, ())),
         "job": {
             "id": job.id,
             "title": job.title,

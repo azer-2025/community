@@ -41,7 +41,7 @@ def doc_out(d: LegalDoc, full: bool = True) -> dict:
     out = {
         "id": d.id,
         "template": d.template,
-        "name": rules.TEMPLATES[d.template][0],
+        "name": (rules.TEMPLATES.get(d.template) or ("律师函/通知书" if d.template == "notice" else d.template,))[0],
         "label": LABEL_TEXT,
         "disclaimer": rules.DISCLAIMER,
         "created_at": cn_iso(d.created_at),
@@ -52,7 +52,7 @@ def doc_out(d: LegalDoc, full: bool = True) -> dict:
     return out
 
 
-def booking_out(b: LegalBooking) -> dict:
+def booking_out(b: LegalBooking, *, active: bool) -> dict:
     return {
         "id": b.id,
         "scene": b.scene,
@@ -65,6 +65,11 @@ def booking_out(b: LegalBooking) -> dict:
         "summary": b.summary,
         "case_id": b.case_id,
         "status": b.status,
-        "status_name": rules.BOOKING_STATUS[b.status],
+        "active": active,
+        "status_name": (
+            "时段已过 · 未确认"
+            if b.status == "booked" and not active
+            else rules.BOOKING_STATUS.get(b.status, "已确认" if b.status == "confirmed" else b.status)
+        ),
         "created_at": cn_iso(b.created_at),
     }

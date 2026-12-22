@@ -8,11 +8,12 @@ SCAN_LABEL = "AI 识别"
 
 
 def reading_out(row: ChronicReading) -> dict:
+    kind_info = rules.KINDS.get(row.kind, (row.kind, ""))
     return {
         "id": row.id,
         "kind": row.kind,
-        "kind_name": rules.KINDS[row.kind][0],
-        "unit": rules.KINDS[row.kind][1],
+        "kind_name": kind_info[0],
+        "unit": kind_info[1],
         "value": row.value,
         "value2": row.value2,
         "pulse": row.pulse,
@@ -21,11 +22,11 @@ def reading_out(row: ChronicReading) -> dict:
         "text": value_text(row),
         "measured_at": cn_iso(row.measured_at),
         "source": row.source,
-        "source_name": rules.SOURCES[row.source],
+        "source_name": rules.SOURCES.get(row.source, row.source),
         "level": row.level,
-        "level_text": rules.LEVELS[row.level],
+        "level_text": rules.LEVELS.get(row.level, row.level),
         "level_name": row.level_name,
-        "advice": rules.LEVEL_ADVICE[row.level],
+        "advice": rules.LEVEL_ADVICE.get(row.level, ""),
         "note": row.note,
         "notified": row.notified,
         "recorded_by": row.recorded_by,
@@ -40,7 +41,7 @@ def device_out(row: ChronicDevice) -> dict:
     return {
         "id": row.id,
         "kind": row.kind,
-        "kind_name": rules.DEVICE_KINDS[row.kind],
+        "kind_name": rules.DEVICE_KINDS.get(row.kind, row.kind),
         "sn": row.sn,
         "name": row.name,
         "bound_at": cn_iso(row.bound_at),
@@ -54,7 +55,7 @@ def followup_out(row: ChronicFollowup, full: bool = False) -> dict:
         "doctor": row.doctor,
         "team": row.team,
         "way": row.way,
-        "way_name": rules.FOLLOWUP_WAYS[row.way],
+        "way_name": rules.FOLLOWUP_WAYS.get(row.way, "上门随访" if row.way == "home" else row.way),
         "visited_on": row.visited_on.isoformat(),
         "next_on": row.next_on.isoformat() if row.next_on else None,
         "brief": row.findings[:40],

@@ -44,7 +44,7 @@ def mine_out(b: Bill, receipt_id: int | None = None) -> dict:
     """居民端看一笔账单：比后台多「怎么缴的」名字和电子收据（线上缴的）。"""
     return {
         **bill_out(b),
-        "status_name": BILL_STATUS[b.status],
+        "status_name": BILL_STATUS.get(b.status, b.status),
         "paid_via_name": PAID_VIA.get(b.paid_via or "", ""),
         "receipt_id": receipt_id,
     }
@@ -58,7 +58,7 @@ def payment_out(p: BillPayment) -> dict:
         "payer": p.payer,
         "amount_fen": p.amount_fen,
         "status": p.status,
-        "status_name": PAYMENT_STATUS[p.status],
+        "status_name": PAYMENT_STATUS.get(p.status, p.status),
         "pay_no": p.pay_no,
         "receipt_no": p.receipt_no,
         "receipt_title": RECEIPT_TITLE,

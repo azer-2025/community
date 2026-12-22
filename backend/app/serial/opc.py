@@ -64,7 +64,7 @@ def studios_out(db: Session, rows: list[OpcStudio], now: datetime, *, full: bool
         if full:
             item |= {
                 "status": s.status,
-                "status_name": STUDIO_STATUS[s.status],
+                "status_name": STUDIO_STATUS.get(s.status, s.status),
                 "reject_reason": s.reject_reason,
                 "updated_at": iso(s.updated_at),
                 "certs": [photo_out(p, links) for p in certs],
@@ -93,7 +93,7 @@ def courses_out(db: Session, rows: list[OpcCourse], me: Resident, now: datetime,
             "enrolled": enrolled,
             "left": max(c.seats - enrolled, 0),
             "mode": c.mode,
-            "mode_name": COURSE_MODES[c.mode],
+            "mode_name": COURSE_MODES.get(c.mode, c.mode),
             "place": c.place,
             "lesson_count": len(c.lessons),
             "starts_at": iso(c.starts_at),

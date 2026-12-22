@@ -47,16 +47,20 @@ def chapter_out(c: MemoirChapter, book: MemoirBook, photos: list[dict]) -> dict:
     }
 
 
+_PRINT_STATUS_FALLBACK = {"pending": "已提交", "shipped": "已寄出"}
+
+
 def print_out(p: MemoirPrint) -> dict:
+    size_key = (p.size or "").lower()
     return {
         "id": p.id,
-        "size": p.size,
-        "size_text": rules.PRINT_SIZES[p.size],
+        "size": size_key or p.size,
+        "size_text": rules.PRINT_SIZES.get(p.size) or rules.PRINT_SIZES.get(size_key) or p.size,
         "copies": p.copies,
         "contact": p.contact,
         "phone": p.phone,
         "note": p.note,
         "status": p.status,
-        "status_text": rules.PRINT_STATUSES[p.status],
+        "status_text": rules.PRINT_STATUSES.get(p.status) or _PRINT_STATUS_FALLBACK.get(p.status, p.status),
         "created_at": cn_iso(p.created_at),
     }

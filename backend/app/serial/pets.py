@@ -18,7 +18,7 @@ def pet_out(pet: Pet, links: dict[int, str], due: list[dict] | None = None) -> d
         "id": pet.id,
         "name": pet.name,
         "species": pet.species,
-        "species_name": rules.SPECIES[pet.species],
+        "species_name": rules.SPECIES.get(pet.species, pet.species),
         "breed": pet.breed,
         "gender": pet.gender,
         "birthday": pet.birthday.isoformat() if pet.birthday else None,
@@ -42,7 +42,7 @@ def care_out(c: PetCare, today: date | None = None) -> dict:
     return {
         "id": c.id,
         "kind": c.kind,
-        "kind_name": rules.CARE_KINDS[c.kind],
+        "kind_name": rules.CARE_KINDS.get(c.kind, c.kind),
         "name": c.name,
         "done_on": c.done_on.isoformat(),
         "next_on": c.next_on.isoformat() if c.next_on else None,

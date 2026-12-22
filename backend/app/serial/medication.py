@@ -34,7 +34,7 @@ def medication_out(med: Medication, plans: list[MedicationPlan], supply: dict | 
         "dose_unit": med.dose_unit,
         "times_per_day": med.times_per_day,
         "timing": med.timing,
-        "timing_text": TIMINGS[med.timing],
+        "timing_text": TIMINGS.get(med.timing, med.timing),
         "as_needed": med.as_needed,
         "note": med.note,
         "from_scan": med.scan_id is not None,

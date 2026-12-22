@@ -35,15 +35,15 @@ def _base(o: ShopOrder) -> dict:
         "id": o.id,
         "no": f"{o.day_no} 号",
         "status": o.status,
-        "status_name": ORDER_STATUS[o.status],
+        "status_name": ORDER_STATUS.get(o.status, o.status),
         "mode": o.mode,
-        "mode_name": ORDER_MODES[o.mode],
+        "mode_name": ORDER_MODES.get(o.mode, o.mode),
         "items": _items(o),
         "total_fen": o.total_fen,
         "discount_fen": o.discount_fen,
         "pay_fen": o.pay_fen,
         "pay_status": o.pay_status,
-        "pay_status_name": ORDER_PAY_STATUS[o.pay_status],
+        "pay_status_name": ORDER_PAY_STATUS.get(o.pay_status, o.pay_status),
         "pay_no": o.pay_no,
         "refunded_fen": o.refunded_fen,
         "paid_at": iso(o.paid_at),
@@ -122,7 +122,7 @@ def review_for_merchant(r: Review, links: dict[int, str] | None = None) -> dict:
     return {
         "id": r.id,
         "source": source,
-        "source_name": REVIEW_SOURCES[source],
+        "source_name": REVIEW_SOURCES.get(source, source),
         "store_id": store.id,
         "store": store.name,
         "stars": stars,
@@ -147,7 +147,7 @@ def review_for_resident(r: Review, links: dict[int, str] | None = None) -> dict:
     return {
         "id": r.id,
         "source": source,
-        "source_name": REVIEW_SOURCES[source],
+        "source_name": REVIEW_SOURCES.get(source, source),
         "stars": r.stars if isinstance(r, ShopReview) else r.rating,
         "text": r.text if isinstance(r, ShopReview) else r.body,
         "items": [x.name for x in r.order.items] if isinstance(r, ShopReview) else [],
@@ -256,7 +256,7 @@ def queue_for_merchant(t: ShopQueue) -> dict:
         "id": t.id,
         "no": t.no,
         "status": t.status,
-        "status_name": QUEUE_STATUS[t.status],
+        "status_name": QUEUE_STATUS.get(t.status, t.status),
         "who": _tail(t.resident),
         "created_at": iso(t.created_at),
         "called_at": iso(t.called_at),
@@ -264,7 +264,7 @@ def queue_for_merchant(t: ShopQueue) -> dict:
 
 
 def queue_for_resident(t: ShopQueue, ahead: int) -> dict:
-    return {"id": t.id, "no": t.no, "status": t.status, "status_name": QUEUE_STATUS[t.status], "ahead": ahead}
+    return {"id": t.id, "no": t.no, "status": t.status, "status_name": QUEUE_STATUS.get(t.status, t.status), "ahead": ahead}
 
 
 def ticket_for_resident(t: ShopQueue, ahead: int) -> dict:
@@ -279,7 +279,7 @@ def _booking_base(b: ShopBooking) -> dict:
         "slot": b.slot,
         "note": b.note,
         "status": b.status,
-        "status_name": BOOKING_STATUS[b.status],
+        "status_name": BOOKING_STATUS.get(b.status, b.status),
         "cancelled_by": b.cancelled_by,
         "cancel_reason": b.cancel_reason,
         "created_at": iso(b.created_at),
