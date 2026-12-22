@@ -92,8 +92,8 @@ function AnswerCard({ a, compact }: { a: Answer; compact?: boolean }) {
         <span>{a.question}</span>
         {compact && <small>{agoText(a.created_at)}</small>}
       </button>
-      {open && (
-        <>
+      <div className={`ap-acc${open ? ' is-open' : ''}`} inert={!open}>
+        <div className="ap-acc-in">
           {a.ai ? (
             <p className="gv-a">{a.answer}</p>
           ) : (
@@ -120,8 +120,8 @@ function AnswerCard({ a, compact }: { a: Answer; compact?: boolean }) {
               <span>{a.disclaimer}</span>
             </div>
           )}
-        </>
-      )}
+        </div>
+      </div>
     </div>
   );
 }

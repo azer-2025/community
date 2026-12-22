@@ -1130,6 +1130,40 @@ button.ap-sw:disabled {
   border-radius: 14px;
 }
 
+/* 全站通用 Apple 丝滑弹簧手风琴展开/收起（0fr ↔ 1fr 高度推拉 + 内部柔焦滑入） */
+.ap-acc {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.38s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.24s ease;
+}
+
+.ap-acc.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.ap-acc-in {
+  overflow: hidden;
+  min-height: 0;
+  transform: translate3d(0, -6px, 0);
+  transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1);
+  will-change: transform;
+}
+
+.ap-acc.is-open > .ap-acc-in {
+  transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-acc,
+  .ap-acc-in {
+    transition-duration: 0.01s !important;
+  }
+}
+
 .ap-chip-thumb::before {
   content: '';
   position: absolute;

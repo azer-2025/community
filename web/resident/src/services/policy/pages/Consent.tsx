@@ -191,26 +191,28 @@ function FieldRow({
         </span>
         <ChevronDown size={18} className="po-chev" />
       </button>
-      {open && (
-        <div className="po-field-b">
-          {hint && <p className="po-hint">{f.kind === '档案' ? `会填：${hint}` : hint}</p>}
-          <Editor f={f} none={none} value={value} onChange={setValue} />
-          <div className="po-field-act">
-            {granted && (
-              <Button kind="ghost" disabled={busy} onClick={() => run(revokeField(f.name), `已撤回「${f.name}」`)}>
-                撤回
+      <div className={`ap-acc${open ? ' is-open' : ''}`} inert={!open}>
+        <div className="ap-acc-in">
+          <div className="po-field-b">
+            {hint && <p className="po-hint">{f.kind === '档案' ? `会填：${hint}` : hint}</p>}
+            <Editor f={f} none={none} value={value} onChange={setValue} />
+            <div className="po-field-act">
+              {granted && (
+                <Button kind="ghost" disabled={busy} onClick={() => run(revokeField(f.name), `已撤回「${f.name}」`)}>
+                  撤回
+                </Button>
+              )}
+              <Button
+                loading={busy}
+                disabled={f.kind !== '档案' && !value}
+                onClick={() => run(putField(f.name, value), granted ? '改好了' : `已授权「${f.name}」`)}
+              >
+                {granted ? '保存' : '同意使用'}
               </Button>
-            )}
-            <Button
-              loading={busy}
-              disabled={f.kind !== '档案' && !value}
-              onClick={() => run(putField(f.name, value), granted ? '改好了' : `已授权「${f.name}」`)}
-            >
-              {granted ? '保存' : '同意使用'}
-            </Button>
+            </div>
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

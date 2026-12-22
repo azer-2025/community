@@ -67,28 +67,30 @@ function Simulator({ devices, onDone }: { devices: Device[]; onDone: (e: SecEven
         </span>
         <ChevronRight size={16} className={open ? 'sc-rot' : ''} />
       </button>
-      {open && (
-        <div className="sc-sim-list">
-          {devices.map((d) => (
-            <div key={d.id} className="sc-sim-dev">
-              <span>{d.name || d.kind_name}</span>
-              <div>
-                {d.events.map((k) => (
-                  <Button
-                    key={k.kind}
-                    kind="ghost"
-                    loading={busy === `${d.id}:${k.kind}`}
-                    disabled={!!busy}
-                    onClick={() => fire(d, k.kind)}
-                  >
-                    {k.name}
-                  </Button>
-                ))}
+      <div className={`ap-acc${open ? ' is-open' : ''}`} inert={!open}>
+        <div className="ap-acc-in">
+          <div className="sc-sim-list">
+            {devices.map((d) => (
+              <div key={d.id} className="sc-sim-dev">
+                <span>{d.name || d.kind_name}</span>
+                <div>
+                  {d.events.map((k) => (
+                    <Button
+                      key={k.kind}
+                      kind="ghost"
+                      loading={busy === `${d.id}:${k.kind}`}
+                      disabled={!!busy}
+                      onClick={() => fire(d, k.kind)}
+                    >
+                      {k.name}
+                    </Button>
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
-      )}
+      </div>
     </section>
   );
 }

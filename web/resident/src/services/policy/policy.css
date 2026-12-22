@@ -436,8 +436,7 @@
   transform: rotate(180deg);
 }
 .po-field-b {
-  padding: 2px 16px 16px 52px;
-  animation: po-up 0.4s var(--po-spring) both;
+  padding: 2px 16px 16px 50px;
 }
 .po-field-act {
   display: flex;
