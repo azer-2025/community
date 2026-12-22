@@ -1092,10 +1092,10 @@ button.ap-sw:disabled {
   left: 0;
   z-index: 1;
   border-radius: 999px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(244, 245, 249, 0.84) 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(244, 245, 249, 0.88) 100%);
   -webkit-backdrop-filter: blur(14px) saturate(210%) brightness(1.04);
   backdrop-filter: blur(14px) saturate(210%) brightness(1.04);
-  border: 1px solid rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.92);
   box-shadow:
     0 6px 18px rgba(17, 24, 39, 0.1),
     0 2px 6px rgba(17, 24, 39, 0.04),
@@ -1103,6 +1103,31 @@ button.ap-sw:disabled {
     inset 0 -1.5px 4px rgba(17, 24, 39, 0.03);
   pointer-events: none;
   will-change: transform, width, height;
+}
+
+.st-grades-grid.ap-chip-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.st-grades-grid.ap-chip-group .ap-chip-item {
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  border-radius: 14px;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.72);
+  border: 0.5px solid rgba(0, 0, 0, 0.06);
+}
+
+.st-grades-grid.ap-chip-group .ap-chip-item.is-on {
+  background: transparent;
+  border-color: transparent;
+}
+
+.st-grades-grid.ap-chip-group .ap-chip-thumb {
+  border-radius: 14px;
 }
 
 .ap-chip-thumb::before {

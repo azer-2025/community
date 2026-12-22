@@ -12,6 +12,7 @@ import {
   useLoad,
   useToast,
 } from '../../../components';
+import { AppleChipGroup } from '../../../components/AppleChipGroup';
 import { isLocked } from '../../../kids/api';
 import { useKidsClock } from '../../../kids/KidsClock';
 import { kidsHome, readPages, submitEssay } from '../api';
@@ -149,18 +150,13 @@ export default function Write() {
             </label>
             <div className="kd-field">
               <span>年级</span>
-              <div className="kd-chips">
-                {home.grades.map((g) => (
-                  <button
-                    key={g}
-                    type="button"
-                    className={`kd-chip ${g === grade ? 'on' : ''}`}
-                    onClick={() => setGrade(g)}
-                  >
-                    {g}
-                  </button>
-                ))}
-              </div>
+              <AppleChipGroup
+                className="st-grades-grid"
+                ariaLabel="选择年级"
+                options={home.grades}
+                value={grade}
+                onChange={setGrade}
+              />
             </div>
             <label className="kd-field">
               <span>作文正文{byPhoto && '（认出来的字，认错的地方改一改）'}</span>

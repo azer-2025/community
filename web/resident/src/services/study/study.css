@@ -131,10 +131,27 @@
   font-size: var(--fs-small);
   line-height: 1.5;
 }
-.st-grades {
+.st-grades,
+.st-grades-grid.ap-chip-group {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--sp-2);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.st-grades-grid.ap-chip-group .ap-chip-item {
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  border-radius: 14px;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.72);
+  border: 0.5px solid rgba(0, 0, 0, 0.06);
+}
+.st-grades-grid.ap-chip-group .ap-chip-item.is-on {
+  background: transparent;
+  border-color: transparent;
+}
+.st-grades-grid.ap-chip-group .ap-chip-thumb {
+  border-radius: 14px;
 }
 .st-chip {
   height: var(--tap);

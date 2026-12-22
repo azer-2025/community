@@ -2,6 +2,7 @@ import { Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, ErrorState, IosCheck, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { AppleChipGroup } from '../../../components/AppleChipGroup';
 import { createChild, getChildren } from '../api';
 
 /** 给孩子建档案（B2-51、B2-52）：只记称呼、年级、每天时长，家长单独同意儿童个人信息处理规则。 */
@@ -57,18 +58,13 @@ export default function ChildForm() {
         <p className="st-hint">成长伙伴会这样叫孩子。不用填真名。</p>
 
         <span className="st-label">年级</span>
-        <div className="st-grades">
-          {data.grades.map((g) => (
-            <button
-              key={g}
-              className={`st-chip${g === grade ? ' on' : ''}`}
-              aria-pressed={g === grade}
-              onClick={() => setGrade(g)}
-            >
-              {g}
-            </button>
-          ))}
-        </div>
+        <AppleChipGroup
+          className="st-grades-grid"
+          ariaLabel="选择年级"
+          options={data.grades}
+          value={grade}
+          onChange={setGrade}
+        />
 
         <span className="st-label">每天最多用多久</span>
         <div className="st-stepper">
