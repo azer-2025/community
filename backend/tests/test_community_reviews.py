@@ -6,6 +6,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
+from workflow_helpers import approve_item
 
 from app.db import SessionLocal
 from app.main import app
@@ -67,6 +68,7 @@ def sell_one(seller, buyer) -> int:
         headers=auth(seller),
         json={"title": "落地灯", "category": "appliance", "description": "", "price_fen": 6000},
     ).json()["id"]
+    approve_item(c, item_id)
     order_id = c.post(f"/api/community/items/{item_id}/request", headers=auth(buyer), json={}).json()["id"]
     c.post(f"/api/community/items/orders/{order_id}/agree", headers=auth(seller))
     c.post(f"/api/community/items/orders/{order_id}/complete", headers=auth(seller))
@@ -113,6 +115,7 @@ def test_review_needs_finished_deal(pair):
     item_id = c.post(
         "/api/community/items", headers=auth(seller), json={"title": "椅子", "category": "other", "price_fen": 1000}
     ).json()["id"]
+    approve_item(c, item_id)
     order_id = c.post(f"/api/community/items/{item_id}/request", headers=auth(buyer), json={}).json()["id"]
     r = c.post(
         "/api/community/reviews",

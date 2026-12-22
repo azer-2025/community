@@ -25,7 +25,7 @@ export interface Parcel {
   /** 关联的住户，没对上为空串 */
   house: string;
   pickup_code: string;
-  status: 'waiting' | 'picked' | 'returned';
+  status: 'waiting' | 'picked' | 'returned' | 'exception';
   status_name: string;
   source: 'manual' | 'import';
   in_at: string;

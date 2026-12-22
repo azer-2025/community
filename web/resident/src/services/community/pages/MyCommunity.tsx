@@ -15,6 +15,8 @@ import {
 import '../v5.css';
 
 const ITEM_STATUS: Record<string, string> = {
+  pending: '待物业审核',
+  rejected: '审核未通过',
   available: '在售',
   requested: '有人想要',
   agreed: '已谈好',
@@ -47,7 +49,7 @@ export default function MyCommunity() {
   const loadOrders = useCallback(() => talentOrders(), []);
   const [busyOff, setBusyOff] = useState(0);
   const [acts, reloadActs, actsError] = useLoad<Activity[]>(loadActivities, [], true);
-  const [items, , itemsError] = useLoad<MyItems>(loadItems);
+  const [items, , itemsError] = useLoad<MyItems>(loadItems, [], true);
   const [orders, , ordersError] = useLoad<{ as_buyer: TalentOrder[]; as_talent: TalentOrder[] }>(loadOrders, [], true);
 
   async function leave(id: number) {
@@ -123,7 +125,7 @@ export default function MyCommunity() {
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 16, fontWeight: 600 }}>{i.title}</div>
                 <div className="v5-muted">
-                  {ITEM_STATUS[i.status] || i.status} · ¥{(i.price_fen / 100).toFixed(0)}
+                  {ITEM_STATUS[i.status] || i.status} {i.review_note} · ¥{(i.price_fen / 100).toFixed(0)}
                 </div>
               </div>
               <button type="button" className="v5-btn ghost" onClick={() => nav(`/s/community/items/${i.id}/chat`)}>

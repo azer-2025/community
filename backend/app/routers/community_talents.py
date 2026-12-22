@@ -110,9 +110,9 @@ def pending(db: Session = Depends(get_db), _: Staff = Depends(managers)):
 
 
 @router.post("/{talent_id}/review")
-def review(talent_id: int, body: ReviewIn, db: Session = Depends(get_db), _: Staff = Depends(managers)):
+def review(talent_id: int, body: ReviewIn, db: Session = Depends(get_db), staff: Staff = Depends(managers)):
     """后台：通过 / 驳回。只有物业主管能操作。"""
-    return talent_out(svc.review(db, talent_id, ok=body.ok))
+    return talent_out(svc.review(db, talent_id, ok=body.ok, reviewer=staff.id))
 
 
 @router.get("/my")

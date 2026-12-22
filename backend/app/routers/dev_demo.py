@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .. import config
 from ..db import get_db
 from ..deps import current_resident
 from ..models.houses import Building, House, Resident
@@ -50,6 +51,8 @@ class DemoTicketIn(BaseModel):
 
 @router.get("/demo-login", response_class=HTMLResponse)
 def demo_login(db: Session = Depends(get_db)):
+    if not config.SEED_DEMO_DATA:
+        raise HTTPException(404, "未启用演示登录")
     resident = db.scalars(
         select(Resident)
         .join(House, Resident.house_id == House.id)
@@ -72,7 +75,11 @@ def demo_parcels(me: Resident = Depends(current_resident), db: Session = Depends
     since = utcnow() - timedelta(days=PICKED_DAYS)
     rows = db.scalars(
         select(Parcel)
-        .where(Parcel.house_id == me.house_id, (Parcel.status == "waiting") | (Parcel.out_at >= since))
+        .where(
+            Parcel.house_id == me.house_id,
+            Parcel.phone_tail == me.phone[-4:],
+            (Parcel.status == "waiting") | (Parcel.out_at >= since),
+        )
         .order_by(Parcel.in_at.desc())
     ).all()
     return {

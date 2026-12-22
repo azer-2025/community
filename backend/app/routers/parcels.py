@@ -12,8 +12,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..deps import require
-from ..models.houses import House
+from ..deps import current_resident, require
+from ..models.houses import House, Resident
 from ..models.parcels import Parcel
 from ..models.staff import Staff
 from ..rules.parcels import (
@@ -103,7 +103,9 @@ def _house_for(db: Session, body: ParcelIn) -> int | None:
 def create(body: ParcelIn, me: Staff = Depends(station), db: Session = Depends(get_db)):
     if old := db.scalar(select(Parcel).where(Parcel.tracking_no == body.tracking_no)):
         raise HTTPException(409, f"运单号 {body.tracking_no} 已经入库过了（取件码 {old.pickup_code}）")
-    clash = db.scalar(select(Parcel).where(Parcel.pickup_code == body.pickup_code, Parcel.status == WAITING))
+    clash = db.scalar(
+        select(Parcel).where(Parcel.pickup_code == body.pickup_code, Parcel.status.in_((WAITING, "exception")))
+    )
     if clash:
         raise HTTPException(
             409, f"取件码 {body.pickup_code} 已经有一件待取的包裹（运单尾号 {clash.tracking_no[-4:]}），请核对"
@@ -147,3 +149,90 @@ def list_parcels(
         .limit(size)
     ).all()
     return {"day": day.isoformat(), "total": total, "waiting": waiting, "items": [parcel_out(*row) for row in rows]}
+
+
+def _info(p, house=None):
+    return dict(
+        parcel_out(p, house),
+        tracking_tail=p.tracking_no[-4:],
+        proxy_name=p.proxy_name,
+        proxy_tail=p.proxy_tail,
+        note=p.handling_note,
+        aged=p.status in ("waiting", "exception") and utcnow() - p.in_at >= timedelta(hours=72),
+    )
+
+
+def _mine(me):
+    return (Parcel.house_id == me.house_id, Parcel.phone_tail == me.phone[-4:])
+
+
+@router.get("/mine")
+def mine(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    rows = db.scalars(
+        select(Parcel)
+        .where(*_mine(me), (Parcel.out_at.is_(None)) | (Parcel.out_at >= utcnow() - timedelta(days=7)))
+        .order_by(Parcel.id.desc())
+    )
+    return {"items": [_info(p) for p in rows]}
+
+
+class Proxy(BaseModel):
+    name: str = Field("", max_length=40)
+    tail: str = Field("", pattern="^([0-9]{4})?$")
+
+
+@router.post("/{key}/proxy")
+def proxy(key: int, body: Proxy, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    p = db.scalar(select(Parcel).where(Parcel.id == key, *_mine(me)).with_for_update())
+    if not p:
+        raise HTTPException(404, "未找到包裹")
+    if p.status != "waiting":
+        raise HTTPException(409, "仅待取件可以申请代取")
+    if bool(body.name.strip()) != bool(body.tail):
+        raise HTTPException(400, "请填写代取人和手机尾号")
+    p.proxy_name = body.name.strip() or None
+    p.proxy_tail = body.tail or None
+    db.commit()
+    return _info(p)
+
+
+@router.get("/board")
+def board(_: Staff = Depends(station), db: Session = Depends(get_db)):
+    rows = db.execute(
+        select(Parcel, House)
+        .outerjoin(House, House.id == Parcel.house_id)
+        .where((Parcel.out_at.is_(None)) | (Parcel.out_at >= utcnow() - timedelta(days=7)))
+        .order_by(Parcel.id.desc())
+    )
+    return [_info(p, h) for p, h in rows]
+
+
+class Action(BaseModel):
+    action: str = Field(pattern="^(pick|return|exception|resolve|follow)$")
+    code: str = Field("", max_length=20)
+    tail: str = Field("", max_length=4)
+    note: str = Field("", max_length=200)
+
+
+@router.post("/{key}/handle")
+def handle(key: int, body: Action, staff: Staff = Depends(station), db: Session = Depends(get_db)):
+    p = db.get(Parcel, key, with_for_update=True)
+    if not p or p.status not in ("waiting", "exception"):
+        raise HTTPException(409, "包裹不存在或已出库")
+    act = body.action
+    if act == "pick":
+        if p.status != "waiting" or body.code.strip() != p.pickup_code or body.tail != (p.proxy_tail or p.phone_tail):
+            raise HTTPException(409, "请核实状态、取件码和取件人手机尾号")
+        p.status = "picked"
+    else:
+        if not body.note.strip():
+            raise HTTPException(400, "请填写处理说明")
+        if act == "resolve" and p.status != "exception":
+            raise HTTPException(409, "该件无异常")
+        p.handling_note = body.note.strip()
+        p.status = {"return": "returned", "resolve": "waiting", "exception": "exception", "follow": p.status}[act]
+    if p.status in ("picked", "returned"):
+        p.out_at = utcnow()
+    p.handled_by = staff.id
+    db.commit()
+    return _info(p)

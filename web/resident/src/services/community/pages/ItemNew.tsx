@@ -117,10 +117,10 @@ export default function ItemNew() {
       };
       if (editing) {
         await updateItem(Number(editParam), { ...payload, ...(ids.length ? { photos: ids } : {}) } as never);
-        nav('/s/community/items/orders', { replace: true });
+        nav('/s/community/items/orders?tab=mine', { replace: true });
       } else {
         await createItem({ ...payload, photos: ids } as never);
-        nav('/demo/community', { replace: true });
+        nav('/s/community/items/orders?tab=mine', { replace: true });
       }
     } catch (e) {
       setMsg(e instanceof Error ? e.message : String(e));
@@ -137,7 +137,7 @@ export default function ItemNew() {
         </button>
         <div className="post-title">{editing ? '编辑发布' : kind === 'house' ? '出租房屋' : '发闲置'}</div>
         <button type="button" className="post-publish" disabled={busy} onClick={publish}>
-          {busy ? '发布中…' : '发布'}
+          {busy ? '提交中…' : '提交审核'}
         </button>
       </div>
 

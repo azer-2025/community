@@ -1,5 +1,6 @@
-import { ComingSoon } from '../../components';
-
+import { useNavigate } from 'react-router-dom';
+import { Parcels } from '../../demo/More';
 export default function ParcelsRoutes() {
-  return <ComingSoon title="我的快递" />;
+  const go = useNavigate();
+  return <Parcels back={() => go(-1)} />;
 }

@@ -1,34 +1,58 @@
 import { Check, Copy, Maximize2 } from 'lucide-react';
 import { type CSSProperties, useEffect, useState } from 'react';
-import { ApiError } from '../api/client';
+import { api } from '../api/client';
+import { useLoad } from '../components/useLoad';
 import { type DemoParcel, demoApi } from './api';
 import { SubPage } from './Layout';
 import Sheet from './Sheet';
 import { shortTime, TONE, tone, useToast } from './ui';
 
-/**
- * 二级页：正式页面还没做的服务，先在首页里放一页（快递 B3-60，数据走 dev_demo，正式居民接口还没有）。
- * 惠民政策、生活助手的正式页面已上线（/s/policy/、/s/life/），这里的旧页已删；快递正式页面上线后这个文件删掉。
- */
-
-type Load<T> = { data: T | null; error: string };
-
-/** 读一次接口；fetcher 变了（筛选、排序变了）重新读。fetcher 要稳定：模块里的函数，或用 useCallback 包好 */
-function useLoad<T>(fetcher: () => Promise<T>): Load<T> {
-  const [state, setState] = useState<Load<T>>({ data: null, error: '' });
-  useEffect(() => {
-    let alive = true;
-    fetcher().then(
-      (data) => alive && setState({ data, error: '' }),
-      (e: unknown) => alive && setState((s) => ({ ...s, error: e instanceof ApiError ? e.message : String(e) })),
-    );
-    return () => {
-      alive = false;
-    };
-  }, [fetcher]);
-  return state;
+function Delegate({ p, reload }: { p: DemoParcel; reload: () => void }) {
+  const toast = useToast();
+  const [name, setName] = useState('');
+  const [tail, setTail] = useState('');
+  const [open, setOpen] = useState(false);
+  async function submit() {
+    try {
+      await api('/api/parcels/' + p.id + '/proxy', { method: 'POST', json: p.proxy_name ? {} : { name, tail } });
+      setOpen(false);
+      reload();
+      toast(p.proxy_name ? '已撤销' : '代取已登记，请将取件码告知代取人');
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  }
+  return (
+    <div style={{ background: 'white', borderRadius: 16, padding: 14, marginBottom: 12, color: '#1753a7' }}>
+      {p.aged && <p>已滞留超过 72 小时，请尽快领取</p>}
+      {p.note && <p>{p.note}</p>}
+      {p.proxy_name ? (
+        <button onClick={submit}>
+          {p.proxy_name} · 尾号 {p.proxy_tail} 代取　撤销授权
+        </button>
+      ) : (
+        <>
+          <button onClick={() => setOpen(!open)}>{open ? '取消' : '申请代取'}</button>
+          {open && (
+            <div style={{ display: 'grid', gap: 12, paddingTop: 12 }}>
+              <input placeholder="代取人姓名" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
+              <input
+                placeholder="代取人手机后四位"
+                maxLength={4}
+                inputMode="numeric"
+                value={tail}
+                onChange={(e) => setTail(e.target.value)}
+              />
+              <button disabled={!name.trim() || tail.length !== 4} onClick={submit}>
+                确认授权
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
 }
-
 const SKELETON_KEYS = ['a', 'b', 'c', 'd'];
 
 function ListSkeleton({ rows = 4 }: { rows?: number }) {
@@ -87,17 +111,22 @@ function copyText(text: string): boolean {
 }
 
 export function Parcels({ back }: { back: () => void }) {
-  const { data, error } = useLoad(demoApi.parcels);
+  const [data, reload, error] = useLoad(demoApi.parcels, [], true);
   const [show, setShow] = useState<DemoParcel | null>(null);
   const waiting = (data?.items ?? []).filter((p) => p.status === 'waiting');
   const picked = (data?.items ?? []).filter((p) => p.status !== 'waiting');
   const oldest = waiting.at(-1);
   return (
-    <SubPage title="快递驿站" back={back} gray overlay={show && <ShowCode p={show} onClose={() => setShow(null)} />}>
+    <SubPage
+      title="快递驿站"
+      back={back}
+      gray
+      overlay={show && waiting.some((p) => p.id === show.id) && <ShowCode p={show} onClose={() => setShow(null)} />}
+    >
       {error && <div className="dm-banner">没读到快递：{error}</div>}
       <div className={`dm-pk-hero${data && waiting.length === 0 ? ' done' : ''}`}>
         <div className="dm-pk-hero-t">
-          <small>{data && waiting.length === 0 ? '全部取完了' : '等你去取'}</small>
+          <small>{data && waiting.length === 0 ? '暂无待取' : '等你去取'}</small>
           <div className="dm-pk-n">
             {data ? (
               <b key={waiting.length}>{waiting.length}</b>
@@ -126,14 +155,17 @@ export function Parcels({ back }: { back: () => void }) {
       )}
       <div className="dm-pk-list">
         {waiting.map((p, i) => (
-          <Ticket key={p.id} p={p} i={i} onShow={() => setShow(p)} />
+          <div key={p.id}>
+            <Ticket p={p} i={i} onShow={() => setShow(p)} />
+            <Delegate p={p} reload={reload} />
+          </div>
         ))}
       </div>
 
       {picked.length > 0 && (
         <>
           <div className="dm-lf-bar">
-            <b>最近取走的</b>
+            <b>异常及出库记录</b>
             <span className="dm-pk-hint">近 7 天</span>
           </div>
           <div className="dm-pk-done">
@@ -146,11 +178,13 @@ export function Parcels({ back }: { back: () => void }) {
                   <b>
                     {p.carrier} · 尾号 {p.tracking_tail}
                   </b>
-                  <small>{shortTime(p.out_at)} 取走</small>
+                  <small>
+                    {shortTime(p.out_at || p.in_at)} {p.note}
+                  </small>
                 </span>
                 <span className="dm-pk-ok">
                   <Check size={14} strokeWidth={3} />
-                  已取
+                  {p.status_name}
                 </span>
               </div>
             ))}

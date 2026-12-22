@@ -17,6 +17,7 @@ from ..models.community import (
     CommunityTalentSlot,
 )
 from ..models.houses import Resident
+from ..models.opc import OpcStudio
 from ..rules import community as rules
 from ..timeutil import iso, utcnow
 from . import community_reports, jobs, notify
@@ -49,18 +50,48 @@ def apply(
     talent.price_unit = price_unit[:8]
     talent.service_area = service_area[:40]
     talent.accepts_home = accepts_home
+    studio = db.scalar(
+        select(OpcStudio)
+        .where(OpcStudio.resident_id == talent.resident_id, OpcStudio.source_talent.is_not(None))
+        .with_for_update()
+    )
+    if studio:
+        studio.status = "pending"
     talent.status = "pending"  # 一期人工审核，先待审核
     db.commit()
     return talent
 
 
-def review(db: Session, talent_id: int, *, ok: bool) -> CommunityTalent:
+def review(db: Session, talent_id: int, *, ok: bool, reviewer: int | None = None) -> CommunityTalent:
     talent = db.get(CommunityTalent, talent_id, with_for_update=True)
     if talent is None:
         raise HTTPException(404, "达人不存在")
     if talent.status != "pending":
         raise HTTPException(409, "申请已处理，请刷新列表")
     talent.status = "active" if ok else "off"
+    studio = db.scalar(select(OpcStudio).where(OpcStudio.resident_id == talent.resident_id).with_for_update())
+    if not studio and ok:
+        studio = OpcStudio(
+            resident_id=talent.resident_id,
+            source_talent=talent.id,
+            field="other",
+            name=db.get(Resident, talent.resident_id).name[:16],
+        )
+        db.add(studio)
+    if studio and studio.source_talent == talent.id:
+        studio.status = "approved" if ok else "rejected"
+        studio.reviewed_by = reviewer
+        studio.reviewed_at = studio.updated_at = utcnow()
+        if ok:
+            studio.approved_at = studio.approved_at or utcnow()
+            studio.intro = talent.intro
+            studio.services = [
+                {
+                    "name": rules.TALENT_SKILLS.get(skill, rules.LEGACY_TALENT_SKILLS.get(skill, skill)),
+                    "price": f"{talent.price_fen / 100:g}元/{talent.price_unit}",
+                }
+                for skill in talent.skills
+            ]
     db.commit()
     return talent
 

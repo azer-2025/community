@@ -122,7 +122,7 @@ function RepairFields({
 }
 
 export function RepairProgress({ no, back }: { no: string; back: () => void }) {
-  const [data, reload, error] = useLoad(() => getRepair(no), [no]);
+  const [data, reload, error] = useLoad(() => getRepair(no), [no], true);
   return (
     <SubPage title="报修进度" back={back} gray>
       {error ? (

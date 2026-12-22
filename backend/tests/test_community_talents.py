@@ -85,6 +85,11 @@ def make_talent(owner) -> int:
         c.post(f"/api/community/talents/{tid}/review", json={"ok": True}, headers=auth_staff).json()["status"]
         == "active"
     )
+    from app.models.opc import OpcStudio
+
+    with SessionLocal() as db:
+        studio = db.scalar(select(OpcStudio).where(OpcStudio.resident_id == owner.id))
+        assert studio.status == "approved" and studio.source_talent == tid
     return tid
 
 

@@ -19,6 +19,7 @@ class OpcStudio(Base):
     """手艺人主页。一位居民一个；改了主页回到审核中（rules.STUDIO_FLOW）。"""
 
     __tablename__ = "opc_studio"
+    source_talent: Mapped[int | None] = mapped_column(Integer)
     id: Mapped[int] = mapped_column(primary_key=True)
     resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), unique=True)
     name: Mapped[str] = mapped_column(String(16))  # 招牌名

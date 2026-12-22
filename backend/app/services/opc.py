@@ -239,6 +239,7 @@ def save_studio(
     studio.name, studio.field, studio.intro, studio.available = name, field, intro, available
     studio.services, studio.tags, studio.years, studio.scopes = services, tags, years, scopes
     if not keep_online:
+        studio.source_talent = None
         studio.status, studio.reject_reason, studio.updated_at = "pending", "", utcnow()
     db.flush()
     if chosen is not None:

@@ -140,12 +140,17 @@ def handle(db: Session, *, target_type: str, target_id: int, hide: bool) -> dict
         row = db.get(CommunityItem, target_id)
         if row is None:
             raise HTTPException(404, "这件东西不在了")
-        row.status = "off" if hide else "available"
+        row.status = "off" if hide else "pending"
     elif target_type == "talent":
         row = db.get(CommunityTalent, target_id)
         if row is None:
             raise HTTPException(404, "这个达人不在了")
-        row.status = "off" if hide else "active"
+        from ..models.opc import OpcStudio
+
+        row.status = "off" if hide else "pending"
+        studio = db.scalar(select(OpcStudio).where(OpcStudio.source_talent == row.id))
+        if studio:
+            studio.status = "rejected" if hide else "pending"
     else:
         raise HTTPException(400, "对象不对")
     db.commit()

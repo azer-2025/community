@@ -5,6 +5,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
+from workflow_helpers import approve_item
 
 from app.db import SessionLocal
 from app.main import app
@@ -52,6 +53,7 @@ def publish(owner, title="旧风扇") -> int:
         json={"title": title, "category": "appliance", "description": "", "price_fen": 2000},
     )
     assert r.status_code == 200, r.text
+    approve_item(c, r.json()["id"])
     return r.json()["id"]
 
 

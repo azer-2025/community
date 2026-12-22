@@ -1,0 +1,40 @@
+.pw article {
+  padding: 18px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.pw article b {
+  color: #165abe;
+  background: #eaf3ff;
+  border-radius: 14px;
+  padding: 4px 10px;
+}
+.pw article strong {
+  font-size: 16px;
+}
+.pw article p {
+  margin: 10px 0;
+  white-space: pre-wrap;
+}
+.pw-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 10px 0;
+}
+.pw-line input,
+.pw-line select {
+  background: white;
+  border: 1px solid #cbd8eb;
+  border-radius: 8px;
+  padding: 9px;
+  color: #21334a;
+}
+.pw article img {
+  width: 92px;
+  height: 92px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-right: 8px;
+}

@@ -66,6 +66,13 @@ export default function Bind() {
         house_id: Number(picked.room.id),
         ...(adding ? {} : { phone, code }),
       });
+      if ('pending' in r) {
+        sessionStorage.removeItem(DRAFT_KEY);
+        sessionStorage.removeItem(BIND_SENT_KEY);
+        window.alert('房屋认证已提交物业审核。审核通过后，请使用手机号登录。');
+        navigate(adding ? '/demo/' : '/demo/account/login' + query, { replace: true });
+        return;
+      }
       tokenStore.set(r.token);
       sessionStorage.removeItem(DRAFT_KEY);
       sessionStorage.removeItem(BIND_SENT_KEY);
@@ -168,7 +175,7 @@ export default function Bind() {
       </div>
       <div className="bd-bar">
         <Button block loading={busy} disabled={!ready} onClick={submit}>
-          {adding ? '添加' : '绑定'}
+          提交物业审核
         </Button>
       </div>
       <HousePicker

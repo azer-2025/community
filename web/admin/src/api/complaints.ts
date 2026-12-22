@@ -25,6 +25,7 @@ export interface Complaint {
   status: ComplaintStatus;
   status_name: string;
   reply: string;
+  assignee_id?: number;
   reply_by: string;
   house: string;
   resident: string;
@@ -48,8 +49,8 @@ export const getComplaints = (status = '') =>
 
 export const getComplaint = (id: number) => api<Complaint>(`/api/complaints/staff/${id}`);
 
-export const updateComplaint = (id: number, status: ComplaintStatus, note: string) =>
+export const updateComplaint = (id: number, status: ComplaintStatus, note: string, assignee_id?: number) =>
   api<Complaint>(`/api/complaints/staff/${id}/reply`, {
     method: 'POST',
-    json: { status, note },
+    json: { status, note, assignee_id },
   });

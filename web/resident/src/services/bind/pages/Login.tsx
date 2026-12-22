@@ -26,8 +26,8 @@ export default function Login() {
       return;
     }
     const controller = new AbortController();
-    void api<{ dev_mode: boolean }>('/api/health', { signal: controller.signal, cache: 'no-store' })
-      .then(({ dev_mode }) => setDemoAvailable(dev_mode))
+    void api<{ demo_data: boolean }>('/api/health', { signal: controller.signal, cache: 'no-store' })
+      .then(({ demo_data }) => setDemoAvailable(demo_data))
       .catch(() => setDemoAvailable(false));
     return () => controller.abort();
   }, [canEnterDemo]);
@@ -44,6 +44,7 @@ export default function Login() {
       navigate(loginDestination(params), { replace: true });
     } catch (err) {
       if (err instanceof ApiError && err.code === 'not_bound') {
+        if (err.message.includes('未通过')) window.alert(err.message);
         navigate(`${BIND_PATH}${query}`, { state: { phone } });
       } else {
         const retryable = err instanceof ApiError && (err.code === 'network' || err.status >= 500);

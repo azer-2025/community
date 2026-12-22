@@ -1,6 +1,6 @@
 """快递驿站规则（docs/rules/parcels.md）：包裹状态、入库方式、快递公司、录入格式。"""
 
-STATUS = {"waiting": "待取", "picked": "已取", "returned": "已退回"}
+STATUS = {"exception": "异常件", "waiting": "待取", "picked": "已取", "returned": "已退回"}
 WAITING = "waiting"
 
 SOURCES = {"manual": "驿站员入库", "import": "导入"}

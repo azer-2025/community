@@ -69,4 +69,5 @@ export interface BindIn {
   code?: string;
 }
 
-export const bind = (body: BindIn) => api<Bound>('/api/resident/bind', { method: 'POST', json: body });
+export const bind = (body: BindIn) =>
+  api<Bound | { pending: true }>('/api/resident/bind', { method: 'POST', json: { ...body, request_review: true } });
