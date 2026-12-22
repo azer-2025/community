@@ -1,14 +1,15 @@
+import { PhoneCall, Volume2 } from 'lucide-react';
 import { useState } from 'react';
-import { Button, Emoji, ErrorState, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, IosSegmented, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { BillsHeader } from '../../bills/BillsUi';
 import { getVoice, setVoice, type Voice } from '../api';
 import { stagger } from '../look';
 import { usePatient } from '../patient';
 
-const GENDERS: [Voice['gender'], string][] = [
-  ['female', '女'],
-  ['male', '男'],
-  ['', '不说'],
+const GENDERS: { value: Voice['gender']; label: string }[] = [
+  { value: 'female', label: '女' },
+  { value: 'male', label: '男' },
+  { value: '', label: '不说' },
 ];
 
 function Form({ v, id, onSaved }: { v: Voice; id?: number; onSaved: (v: Voice) => void }) {
@@ -34,7 +35,9 @@ function Form({ v, id, onSaved }: { v: Voice; id?: number; onSaved: (v: Voice) =
   return (
     <>
       <section className="md-voice-hero md-in" style={stagger(0)}>
-        <Emoji e="📞" size={28} tile={52} color="#fff" />
+        <span className="md-voice-badge" aria-hidden="true">
+          <PhoneCall size={24} strokeWidth={2} />
+        </span>
         <small>电话里会这样叫{id ? '' : '您'}</small>
         <h2>{v.call_name}</h2>
         <p>
@@ -47,19 +50,7 @@ function Form({ v, id, onSaved }: { v: Voice; id?: number; onSaved: (v: Voice) =
           <h3>怎么称呼</h3>
           <span>{v.age ? `按 ${v.age} 岁叫` : '老人档案里没有年龄'}</span>
         </div>
-        <fieldset className="md-seg" aria-label="性别">
-          {GENDERS.map(([key, label]) => (
-            <button
-              key={label}
-              type="button"
-              aria-pressed={gender === key}
-              className={gender === key ? 'on' : ''}
-              onClick={() => setGender(key)}
-            >
-              {label}
-            </button>
-          ))}
-        </fieldset>
+        <IosSegmented options={GENDERS} value={gender} onChange={setGender} ariaLabel="性别" />
         <label className="md-fr col md-voice-fr">
           <span>自己定个称呼</span>
           <input
@@ -78,8 +69,9 @@ function Form({ v, id, onSaved }: { v: Voice; id?: number; onSaved: (v: Voice) =
       <section className="md-card md-in" style={stagger(2)}>
         <div className="md-card-h">
           <h3>电话里会这么说</h3>
-          <span>
-            <Emoji e="🔊" size={15} /> 慢一点，念 {v.play_count} 遍
+          <span className="md-voice-pill">
+            <Volume2 size={13} strokeWidth={2.1} aria-hidden="true" />
+            慢一点，念 {v.play_count} 遍
           </span>
         </div>
         <p className="md-voice-say">{v.sample}</p>
