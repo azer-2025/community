@@ -565,9 +565,13 @@
 .po-ym-pickers {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  flex: none;
 }
 .po-ym-sel {
+  width: auto !important;
+  flex: none !important;
+  white-space: nowrap !important;
   min-height: 34px !important;
   padding: 0 11px !important;
   border-radius: 999px !important;

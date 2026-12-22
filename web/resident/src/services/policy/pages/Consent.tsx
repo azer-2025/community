@@ -9,11 +9,11 @@ import { rise } from '../parts';
 const NOW_YEAR = new Date().getFullYear();
 const BIRTH_YEARS = Array.from({ length: 100 }, (_, i) => {
   const y = String(NOW_YEAR - i);
-  return { value: y, label: `${y} 年` };
+  return { value: y, label: `${y}年` };
 });
 const BIRTH_MONTHS = Array.from({ length: 12 }, (_, i) => {
   const m = String(i + 1).padStart(2, '0');
-  return { value: m, label: `${i + 1} 月` };
+  return { value: m, label: `${i + 1}月` };
 });
 
 /** 每项的说明：用来比对哪类政策，让居民知道为什么要这一项 */
