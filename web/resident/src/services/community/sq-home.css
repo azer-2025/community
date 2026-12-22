@@ -4151,16 +4151,7 @@
   font-weight: 800;
 }
 
-/* 社区页显示时给底栏「社区」加冰蓝光晕 + 蓝字（仅社区页生效，其它 Tab 不受影响） */
-body:has(.dm-cm) .dm-tabs .dm-tab.on {
-  color: #1677ff;
-}
-body:has(.dm-cm) .dm-tabs .dm-tab-pill {
-  background: linear-gradient(180deg, #eaf3ff, #dcebff);
-  box-shadow:
-    0 0 0 4px rgba(22, 119, 255, 0.08),
-    0 8px 18px rgba(22, 119, 255, 0.2);
-}
+/* 底栏选中胶囊统一使用原生苹果柔灰滑块，不再覆写为蓝色 */
 
 /* 商品详情蓝色调（D-292）：价格带等改高饱和蓝 */
 .sqx .price-band {
