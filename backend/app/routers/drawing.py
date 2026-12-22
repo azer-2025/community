@@ -75,7 +75,7 @@ def meta(me: Resident = Depends(current_resident), db: Session = Depends(get_db)
         "motions": [{"key": m.key, "name": m.name, "hint": m.hint} for m in drawing.load_motions().values()],
         "print_sizes": [{"key": k, "name": name, "unit_fen": fen} for k, (name, fen) in PRINT_SIZES.items()],
         "print_qty_max": PRINT_QTY_MAX,
-        "kinds": {k: {"name": name, "cost": cost, "open": k in OPEN_KINDS} for k, (name, cost) in KINDS.items()},
+        "kinds": {k: {"name": name, "cost": cost, "open": k in OPEN_KINDS, "ready": bool(DASHSCOPE_API_KEY)} for k, (name, cost) in KINDS.items()},
         "quota": _quota_out(db, me),
         "photo_max_mb": PHOTO_MAX_MB,
         "greeting_max": GREETING_MAX,
