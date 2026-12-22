@@ -324,47 +324,160 @@
   color: #8e8e93;
 }
 
-/* Card 1: 血压液态水波纹 + 纯白圆形 + 按钮（1:1 Water Card） */
-.cr-b-card.is-wave {
-  padding-bottom: 16px;
+/* Card 1: Apple Health 脉搏心电波纹 + 高低压双色区间条 + 轻量玻璃「+」圆钮 */
+.cr-b-card.is-bp {
+  padding: 16px 14px 14px;
+  background: linear-gradient(180deg, #ffffff 0%, #fffafb 100%);
 }
 
-.cr-b-wave-box {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 112px;
+.cr-b-bp-link {
+  text-decoration: none;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+}
+
+.cr-b-bp-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cr-b-bp-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff3b5c;
+  box-shadow: 0 0 0 3px rgba(255, 59, 92, 0.14);
+  animation: cr-bp-heartbeat 2.4s ease-in-out infinite;
+}
+
+.cr-b-bp-dot.is-warn {
+  background: #ff3b30;
+  box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.2);
+}
+
+.cr-b-bp-st-ok {
+  color: #248a3d;
+  font-weight: 600;
+}
+
+.cr-b-bp-st-warn {
+  color: #ff3b30;
+  font-weight: 600;
+}
+
+.cr-b-ecg-wrap {
+  margin: 10px -2px 6px;
+  height: 44px;
   pointer-events: none;
-  z-index: 1;
 }
 
-.cr-b-wave-box svg {
+.cr-b-ecg-svg {
   width: 100%;
   height: 100%;
   display: block;
+  overflow: visible;
 }
 
-.cr-b-wave-plus {
-  position: relative;
-  z-index: 3;
-  align-self: center;
+.cr-b-ecg-pulse {
+  stroke-dasharray: 86 220;
+  stroke-dashoffset: 306;
+  animation: cr-ecg-sweep 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.cr-b-bp-foot {
   margin-top: auto;
-  width: 46px;
-  height: 46px;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.cr-b-bp-ranges {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  text-decoration: none;
+}
+
+.cr-b-bp-rrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cr-b-bp-rrow > span {
+  flex: none;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #8e8e93;
+  letter-spacing: -0.01em;
+}
+
+.cr-b-bp-track {
+  position: relative;
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(118, 118, 128, 0.12);
+}
+
+.cr-b-bp-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: rgba(52, 199, 89, 0.28);
+}
+
+.cr-b-bp-pin {
+  position: absolute;
+  top: 50%;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
-  border: 0;
-  background: #ffffff;
-  color: #2596f3;
-  box-shadow: 0 8px 18px rgba(17, 74, 138, 0.22);
+  transform: translate(-50%, -50%);
+  border: 1.5px solid #ffffff;
+  transition: left 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cr-b-bp-pin.is-sys {
+  background: #ff3b5c;
+  box-shadow: 0 1px 4px rgba(255, 59, 92, 0.45);
+}
+
+.cr-b-bp-pin.is-dia {
+  background: #ff7a90;
+  box-shadow: 0 1px 4px rgba(255, 122, 144, 0.42);
+}
+
+.cr-b-bp-plus {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 59, 92, 0.14);
+  background: rgba(255, 255, 255, 0.88);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  backdrop-filter: blur(14px) saturate(180%);
+  color: #ff3b5c;
+  box-shadow:
+    0 4px 12px -4px rgba(255, 59, 92, 0.22),
+    0 1px 2px rgba(0, 0, 0, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
   display: grid;
   place-items: center;
   cursor: pointer;
-  transition: transform 0.14s cubic-bezier(0.32, 0.72, 0, 1);
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1.16, 0.36, 1),
+    background-color 0.18s ease;
 }
 
-.cr-b-wave-plus:active {
-  transform: scale(0.9);
+.cr-b-bp-plus:active {
+  transform: scale(0.88);
+  background: rgba(255, 59, 92, 0.08);
 }
 
 /* Card 2: 本周达标粗弧形半圆仪表盘（1:1 Nutrition Card） */
@@ -577,93 +690,41 @@
   }
 }
 
-/* 1. Card 1 液态水波纹：水位回弹上升 + 双层波浪反相连续涌动 + 上浮气泡 */
-.cr-b-wave-box {
-  overflow: hidden;
-  animation: cr-water-rise 0.95s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-
-.cr-b-wave-svg {
-  width: 200% !important;
-  height: 100%;
-  display: block;
-}
-
-.cr-b-wave-back {
-  animation: cr-wave-drift-back 5.6s linear infinite;
-}
-
-.cr-b-wave-front {
-  animation: cr-wave-drift-front 3.8s linear infinite;
-}
-
-@keyframes cr-water-rise {
+/* 1. Card 1 Apple Health 心电脉冲律动 + 心跳微光 */
+@keyframes cr-ecg-sweep {
   0% {
-    transform: translateY(34px);
+    stroke-dashoffset: 306;
+    opacity: 0.75;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
   }
   100% {
-    transform: translateY(0);
+    stroke-dashoffset: 0;
+    opacity: 0.55;
   }
 }
 
-@keyframes cr-wave-drift-front {
-  0% {
-    transform: translateX(0);
-  }
+@keyframes cr-bp-heartbeat {
+  0%,
   100% {
-    transform: translateX(-50%);
+    transform: scale(1);
+    box-shadow: 0 0 0 3px rgba(255, 59, 92, 0.14);
   }
-}
-
-@keyframes cr-wave-drift-back {
-  0% {
-    transform: translateX(-50%);
+  18% {
+    transform: scale(1.22);
+    box-shadow: 0 0 0 5px rgba(255, 59, 92, 0.22);
   }
-  100% {
-    transform: translateX(0);
+  36% {
+    transform: scale(1);
+    box-shadow: 0 0 0 3px rgba(255, 59, 92, 0.14);
   }
-}
-
-.cr-b-bubble {
-  position: absolute;
-  bottom: 8px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.55);
-  pointer-events: none;
-}
-
-.cr-b-bubble.is-b1 {
-  left: 20%;
-  width: 6px;
-  height: 6px;
-  animation: cr-bubble-up 3.2s ease-in infinite;
-}
-
-.cr-b-bubble.is-b2 {
-  left: 74%;
-  width: 5px;
-  height: 5px;
-  animation: cr-bubble-up 2.8s ease-in 0.9s infinite;
-}
-
-.cr-b-bubble.is-b3 {
-  left: 84%;
-  width: 7px;
-  height: 7px;
-  animation: cr-bubble-up 3.6s ease-in 1.7s infinite;
-}
-
-@keyframes cr-bubble-up {
-  0% {
-    transform: translateY(0) scale(0.7);
-    opacity: 0;
-  }
-  25% {
-    opacity: 0.7;
-  }
-  100% {
-    transform: translateY(-64px) scale(1.15);
-    opacity: 0;
+  52% {
+    transform: scale(1.14);
+    box-shadow: 0 0 0 4px rgba(255, 59, 92, 0.18);
   }
 }
 
@@ -749,10 +810,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cr-b-seal,
-  .cr-b-wave-box,
-  .cr-b-wave-back,
-  .cr-b-wave-front,
-  .cr-b-bubble,
+  .cr-b-bp-dot,
+  .cr-b-ecg-pulse,
   .cr-b-arc-fg,
   .cr-b-bar,
   .cr-b-trail,

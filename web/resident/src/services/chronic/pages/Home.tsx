@@ -180,6 +180,9 @@ export default function Home() {
   }, [bgRows]);
 
   const bpWarn = bp && bp.level !== 'normal';
+  // 高压（80–160 mmHg）与低压（50–110 mmHg）区间条百分比位置
+  const sysPct = Math.max(6, Math.min(94, Math.round(((targetSys - 80) / 80) * 100)));
+  const diaPct = Math.max(6, Math.min(94, Math.round(((targetDia - 50) / 60) * 100)));
 
   return (
     <div className="r-page cr-page bl-page cr-w-page cr-bento-page">
@@ -308,49 +311,98 @@ export default function Home() {
               style={{ '--i': 2 } as CSSProperties}
               aria-label="慢病核心指标"
             >
-              {/* Card 1: 血压液态水波纹卡（1:1 Water Card 动态流动水波 + 气泡） */}
-              <div className="cr-b-card is-wave">
+              {/* Card 1: Apple Health 脉搏心电波纹 + 高低压双色区间条 + 轻量玻璃「+」圆钮 */}
+              <div className="cr-b-card is-bp">
                 <Link
                   to={`${BASE}/trend?kind=bp&days=7${amp}`}
-                  style={{ textDecoration: 'none', color: 'inherit', position: 'relative', zIndex: 2 }}
+                  className="cr-b-bp-link"
                 >
                   <div className="cr-b-card-head">
-                    <span>最新血压</span>
+                    <span className="cr-b-bp-title">
+                      <i className={`cr-b-bp-dot${bpWarn ? ' is-warn' : ''}`} aria-hidden="true" />
+                      最新血压
+                    </span>
                     <ArrowUpRight size={17} strokeWidth={2.1} />
                   </div>
                   <div className="cr-b-card-metric">
                     <b>
                       {animSys}/{animDia}
                     </b>
-                    <small>{bp ? `${KIND_UNITS.bp} · ${bp.level_name || '正常'}` : 'mmHg · 正常范围'}</small>
+                    <small>
+                      {KIND_UNITS.bp} ·{' '}
+                      <span className={bpWarn ? 'cr-b-bp-st-warn' : 'cr-b-bp-st-ok'}>
+                        {bp ? bp.level_name || '正常' : '正常范围'}
+                      </span>
+                    </small>
+                  </div>
+
+                  {/* Apple Health 柔红脉搏心电波形（柔和底辉 + 光带律动扫过） */}
+                  <div className="cr-b-ecg-wrap" aria-hidden="true">
+                    <svg className="cr-b-ecg-svg" viewBox="0 0 180 44" preserveAspectRatio="none">
+                      <defs>
+                        <linearGradient id="crBpArea" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#FF3B5C" stopOpacity="0.18" />
+                          <stop offset="100%" stopColor="#FF3B5C" stopOpacity="0" />
+                        </linearGradient>
+                        <linearGradient id="crBpStroke" x1="0%" y1="0%" x2="100%" y2="0%">
+                          <stop offset="0%" stopColor="#FF8FA3" />
+                          <stop offset="55%" stopColor="#FF3B5C" />
+                          <stop offset="100%" stopColor="#FF5E7E" />
+                        </linearGradient>
+                      </defs>
+                      <path
+                        d="M0 28 L26 28 Q32 28 35 23 L40 28 L47 28 L52 33 L58 8 L65 37 L70 25 Q74 20 80 28 L108 28 Q114 28 117 23 L122 28 L129 28 L134 33 L140 10 L147 36 L152 25 Q156 21 162 28 L180 28 L180 44 L0 44 Z"
+                        fill="url(#crBpArea)"
+                      />
+                      <path
+                        className="cr-b-ecg-base"
+                        d="M0 28 L26 28 Q32 28 35 23 L40 28 L47 28 L52 33 L58 8 L65 37 L70 25 Q74 20 80 28 L108 28 Q114 28 117 23 L122 28 L129 28 L134 33 L140 10 L147 36 L152 25 Q156 21 162 28 L180 28"
+                        fill="none"
+                        stroke="rgba(255, 59, 92, 0.2)"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        className="cr-b-ecg-pulse"
+                        d="M0 28 L26 28 Q32 28 35 23 L40 28 L47 28 L52 33 L58 8 L65 37 L70 25 Q74 20 80 28 L108 28 Q114 28 117 23 L122 28 L129 28 L134 33 L140 10 L147 36 L152 25 Q156 21 162 28 L180 28"
+                        fill="none"
+                        stroke="url(#crBpStroke)"
+                        strokeWidth="2.3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
                   </div>
                 </Link>
-                <div className="cr-b-wave-box" aria-hidden="true">
-                  <svg className="cr-b-wave-svg" viewBox="0 0 400 112" preserveAspectRatio="none">
-                    <path
-                      className="cr-b-wave-back"
-                      d="M0 32 Q50 14 100 28 T200 24 T300 28 T400 24 L400 112 L0 112 Z"
-                      fill="#7CC7FF"
-                      opacity="0.52"
-                    />
-                    <path
-                      className="cr-b-wave-front"
-                      d="M0 40 Q50 56 100 36 T200 40 T300 36 T400 40 L400 112 L0 112 Z"
-                      fill="#38A5FF"
-                    />
-                  </svg>
-                  <span className="cr-b-bubble is-b1" />
-                  <span className="cr-b-bubble is-b2" />
-                  <span className="cr-b-bubble is-b3" />
+
+                {/* 底部：左侧高低压双色区间条 + 右下角轻量玻璃「+」圆钮 */}
+                <div className="cr-b-bp-foot">
+                  <Link to={`${BASE}/trend?kind=bp&days=7${amp}`} className="cr-b-bp-ranges" aria-label="查看血压高低压区间">
+                    <div className="cr-b-bp-rrow">
+                      <span>高压</span>
+                      <div className="cr-b-bp-track">
+                        <span className="cr-b-bp-zone" style={{ left: '12.5%', width: '62.5%' }} />
+                        <i className="cr-b-bp-pin is-sys" style={{ left: `${sysPct}%` }} />
+                      </div>
+                    </div>
+                    <div className="cr-b-bp-rrow">
+                      <span>低压</span>
+                      <div className="cr-b-bp-track">
+                        <span className="cr-b-bp-zone" style={{ left: '16.7%', width: '50%' }} />
+                        <i className="cr-b-bp-pin is-dia" style={{ left: `${diaPct}%` }} />
+                      </div>
+                    </div>
+                  </Link>
+                  <button
+                    type="button"
+                    className="cr-b-bp-plus"
+                    aria-label="快速记录血压"
+                    onClick={() => navigate(`${BASE}/add?kind=bp${amp}`)}
+                  >
+                    <Plus size={17} strokeWidth={2.5} />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  className="cr-b-wave-plus"
-                  aria-label="快速记录血压"
-                  onClick={() => navigate(`${BASE}/add?kind=bp${amp}`)}
-                >
-                  <Plus size={22} strokeWidth={2.4} />
-                </button>
               </div>
 
               {/* Card 2: 本周达标半圆弧仪表盘卡（1:1 Nutrition Card 扫弧 + 数字递增） */}

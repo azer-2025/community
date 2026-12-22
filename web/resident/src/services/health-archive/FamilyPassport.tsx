@@ -22,7 +22,8 @@ import { AppleDatePicker, AppleSelect } from '../../components/ApplePickers';
 import '../../components/family-glass.css';
 import { BillsSheet } from '../bills/BillsUi';
 import '../bills/bills.css';
-import { BmiGauge, stagger } from './ArchiveUi';
+import { stagger } from './ArchiveUi';
+import './archive-paper.css';
 import { type ArchivePayload, type HealthArchive, type MemberPayload, RELATIONS } from './api';
 
 const PASTELS = [
@@ -258,119 +259,140 @@ export function PassportArchive({
     });
   };
 
+  const bmiStatus =
+    archive.bmi == null
+      ? '待测'
+      : archive.bmi < 18.5
+        ? '偏轻'
+        : archive.bmi < 24
+          ? '正常'
+          : archive.bmi < 28
+            ? '偏重'
+            : '偏胖';
+
   return (
     <div key={person.id} className="ha-p-body">
-      {/* ① 宽幅苹果健康护照概览卡 */}
-      <section className="ha-p-card ha-p-passport ha-in" style={stagger(1)}>
-        <div className="ha-p-head">
-          <span className="ha-p-av" style={{ background: tone.bg, color: tone.fg }}>
-            {person.name.slice(0, 1)}
-          </span>
-          <div className="ha-p-id">
-            <h2>{person.name}</h2>
-            <p>{metaBits.join(' · ') || '基础信息待完善'}</p>
-          </div>
-          <button type="button" className="ha-p-edit-btn" onClick={onEdit}>
-            <PenLine size={13} strokeWidth={2.3} />
-            编辑
-          </button>
-        </div>
+      {/* ① 1:1 折角齿边纸质健康档案单 */}
+      <div className="ha-paper-wrap ha-in" style={stagger(1)}>
+        <article className="ha-paper-card" aria-label="个人健康档案单">
+          <span className="ha-paper-fold" aria-hidden="true" />
 
-        <div className="ha-p-kpis">
-          <div className="ha-p-kpi">
-            <span>身高</span>
-            <b>
-              {archive.height_cm == null ? '—' : archive.height_cm}
-              {archive.height_cm != null && <small>cm</small>}
-            </b>
-          </div>
-          <div className="ha-p-kpi">
-            <span>体重</span>
-            <b>
-              {archive.weight_kg == null ? '—' : archive.weight_kg}
-              {archive.weight_kg != null && <small>kg</small>}
-            </b>
-          </div>
-          <div className="ha-p-kpi">
-            <span>BMI</span>
-            <b>{archive.bmi == null ? '—' : archive.bmi.toFixed(1)}</b>
-          </div>
-        </div>
-
-        {archive.bmi != null && <BmiGauge bmi={archive.bmi} />}
-      </section>
-
-      {/* ② 过敏史柔红警示条 */}
-      {hasAllergy && (
-        <section className="ha-allergy ha-in" style={stagger(2)} aria-label="过敏史">
-          <span className="ha-allergy-ic" aria-hidden="true">
-            <ShieldAlert size={17} strokeWidth={2.2} />
-          </span>
-          <div className="ha-allergy-tx">
-            <small>过敏史</small>
-            <b>{archive.allergies}</b>
-          </div>
-        </section>
-      )}
-
-      {/* ③ 双列 Bento：基础病 / 长期用药（Apple Health SF 圆形图标） */}
-      <section className="ha-p-bento2 ha-in" style={stagger(3)}>
-        <div className="ha-p-card ha-p-mini">
-          <div className="ha-p-mini-head">
-            <span className="ap-sf-ic sm is-pink" aria-hidden="true">
-              <HeartPulse size={15} strokeWidth={2.2} />
+          {/* 顶部身份行 */}
+          <header className="ha-paper-head">
+            <span className="ha-paper-av" aria-hidden="true">
+              {person.name.slice(0, 1)}
             </span>
-            <h3>基础病</h3>
-          </div>
-          <p className={archive.conditions?.trim() ? '' : 'is-empty'}>{archive.conditions?.trim() || '暂无记录'}</p>
-        </div>
+            <div className="ha-paper-id">
+              <h2>{person.name}</h2>
+              <p>{metaBits.join(' · ') || '基础信息待完善'}</p>
+            </div>
+            <button type="button" className="ha-paper-edit" onClick={onEdit}>
+              <PenLine size={12} strokeWidth={2.3} />
+              编辑
+            </button>
+          </header>
 
-        <div className="ha-p-card ha-p-mini">
-          <div className="ha-p-mini-head">
-            <span className="ap-sf-ic sm is-indigo" aria-hidden="true">
-              <Pill size={15} strokeWidth={2.2} />
+          {/* 三列关键体征条 */}
+          <div className="ha-paper-meta3">
+            <div className="ha-paper-meta-cell">
+              <span>HEIGHT · 身高</span>
+              <strong>{archive.height_cm == null ? '—' : `${archive.height_cm} cm`}</strong>
+            </div>
+            <div className="ha-paper-meta-cell">
+              <span>WEIGHT · 体重</span>
+              <strong>{archive.weight_kg == null ? '—' : `${archive.weight_kg} kg`}</strong>
+            </div>
+            <div className="ha-paper-meta-cell">
+              <span>BLOOD · 血型</span>
+              <strong>
+                {archive.blood_type_name && archive.blood_type_name !== '不清楚'
+                  ? `${archive.blood_type_name} 型`
+                  : ageText(archive.birth_date) || '—'}
+              </strong>
+            </div>
+          </div>
+
+          {/* 档案明细行 */}
+          <div className="ha-paper-table-head">
+            <span>档案项目</span>
+            <span>记录详情</span>
+          </div>
+          <div className="ha-paper-rows">
+            <div className="ha-paper-row">
+              <span className="ha-paper-row-k">
+                {hasAllergy && <i className="ha-paper-dot" aria-hidden="true" />}
+                过敏史
+              </span>
+              <span className={`ha-paper-row-v${hasAllergy ? '' : ' is-empty'}`}>
+                {hasAllergy ? archive.allergies : '暂无过敏记录'}
+              </span>
+            </div>
+            <div className="ha-paper-row">
+              <span className="ha-paper-row-k">基础病</span>
+              <span className={`ha-paper-row-v${archive.conditions?.trim() ? '' : ' is-empty'}`}>
+                {archive.conditions?.trim() || '暂无记录'}
+              </span>
+            </div>
+            <div className="ha-paper-row">
+              <span className="ha-paper-row-k">长期用药</span>
+              <span className={`ha-paper-row-v${archive.medications?.trim() ? '' : ' is-empty'}`}>
+                {archive.medications?.trim() || '暂无记录'}
+              </span>
+            </div>
+            <div className="ha-paper-row">
+              <span className="ha-paper-row-k">出生日期</span>
+              <span className={`ha-paper-row-v${archive.birth_date ? '' : ' is-empty'}`}>
+                {archive.birth_date || '未填写'}
+              </span>
+            </div>
+            <div className="ha-paper-row">
+              <span className="ha-paper-row-k">紧急联系</span>
+              <span className={`ha-paper-row-v${archive.emergency_contact ? '' : ' is-empty'}`}>
+                {archive.emergency_contact ? (
+                  <button
+                    type="button"
+                    className={`ha-paper-copy-btn${copied ? ' is-copied' : ''}`}
+                    aria-label="复制紧急联系人"
+                    onClick={handleCopy}
+                  >
+                    <span>{archive.emergency_contact}</span>
+                    {copied ? <Check size={13} strokeWidth={2.6} /> : <Copy size={13} strokeWidth={2} />}
+                  </button>
+                ) : (
+                  '未填写'
+                )}
+              </span>
+            </div>
+            <div className="ha-paper-row">
+              <span className="ha-paper-row-k">健康备注</span>
+              <span className={`ha-paper-row-v${archive.note?.trim() ? '' : ' is-empty'}`}>
+                {archive.note?.trim() || '未填写'}
+              </span>
+            </div>
+          </div>
+
+          {/* 底部汇总与 BMI 大字（1:1 复刻 SUBTOTAL / Total） */}
+          <div className="ha-paper-subtotals">
+            <div className="ha-paper-subrow">
+              <span>档案更新</span>
+              <span>{archive.updated_at ? archive.updated_at.slice(0, 10) : '今日'}</span>
+            </div>
+            <div className="ha-paper-subrow">
+              <span>BMI 参考</span>
+              <span>正常 18.5–23.9</span>
+            </div>
+          </div>
+
+          <div className="ha-paper-total">
+            <span className="ha-paper-total-k">BMI 指数</span>
+            <span className="ha-paper-total-v">
+              {archive.bmi == null ? '—' : archive.bmi.toFixed(1)}
+              <small>.{bmiStatus}</small>
             </span>
-            <h3>长期用药</h3>
           </div>
-          <p className={archive.medications?.trim() ? '' : 'is-empty'}>{archive.medications?.trim() || '暂无记录'}</p>
-        </div>
-      </section>
-
-      {/* ④ 紧急联系与备注白卡 */}
-      <section className="ha-section ha-in" style={stagger(4)}>
-        <div className="ha-sec-head">
-          <h3>紧急联系与备注</h3>
-          {archive.updated_at && <span>更新于 {archive.updated_at.slice(0, 10)}</span>}
-        </div>
-        <dl className="ha-panel">
-          <div className="ha-row">
-            <dt>出生日期</dt>
-            <dd className={archive.birth_date ? '' : 'is-empty'}>{archive.birth_date || '未填写'}</dd>
-          </div>
-          <div className="ha-row">
-            <dt>紧急联系人</dt>
-            <dd className={archive.emergency_contact ? '' : 'is-empty'}>
-              {archive.emergency_contact ? (
-                <button
-                  type="button"
-                  className={`ha-row-copy${copied ? ' is-copied' : ''}`}
-                  aria-label="复制紧急联系人"
-                  onClick={handleCopy}
-                >
-                  <span>{archive.emergency_contact}</span>
-                  {copied ? <Check size={14} strokeWidth={2.6} /> : <Copy size={14} strokeWidth={2} />}
-                </button>
-              ) : (
-                '未填写'
-              )}
-            </dd>
-          </div>
-          <div className="ha-row">
-            <dt>备注</dt>
-            <dd className={archive.note?.trim() ? '' : 'is-empty'}>{archive.note?.trim() || '未填写'}</dd>
-          </div>
-        </dl>
-      </section>
+        </article>
+        <div className="ha-paper-teeth" aria-hidden="true" />
+      </div>
 
       {/* ⑤ 养老五件套快捷联动胶囊 */}
       <section className="ha-section ha-in" style={stagger(5)}>

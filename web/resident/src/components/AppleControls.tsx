@@ -388,7 +388,8 @@ export function IosSelectSheet({
 }
 
 /**
- * Apple 分段滑块（iOS Segmented Control）：白色滑块底板带弹簧位移动画。
+ * iOS 26 液态玻璃分段滑块（Apple UISegmentedControl）：
+ * 弹簧位移动画 + 按住拖拽跟手切换 + 动态隐现细分割线。
  */
 export function IosSegmented<T extends string>({
   value,
@@ -403,31 +404,93 @@ export function IosSegmented<T extends string>({
   ariaLabel?: string;
   className?: string;
 }) {
-  const idx = Math.max(
+  const trackRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{ startX: number; dragging: boolean } | null>(null);
+  const [pressing, setPressing] = useState(false);
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+
+  const count = Math.max(1, options.length);
+  const valueIdx = Math.max(
     0,
     options.findIndex((o) => o.value === value),
   );
-  const count = Math.max(1, options.length);
+  const visualIdx = dragIdx ?? valueIdx;
+  const activeRounded = Math.min(count - 1, Math.max(0, Math.round(visualIdx)));
+
+  const ratioFromClientX = (clientX: number) => {
+    const rect = trackRef.current?.getBoundingClientRect();
+    if (!rect || rect.width <= 6) return valueIdx;
+    const innerW = rect.width - 6;
+    const segW = innerW / count;
+    const x = clientX - rect.left - 3 - segW / 2;
+    return Math.min(count - 1, Math.max(0, x / segW));
+  };
+
   const pillStyle = {
     width: `calc((100% - 6px) / ${count})`,
-    transform: `translateX(${idx * 100}%)`,
+    transform: `translate3d(${visualIdx * 100}%, 0, 0)${pressing ? ' scale(1.015, 1.05)' : ''}`,
   } as CSSProperties;
 
   return (
-    <div role="tablist" aria-label={ariaLabel} className={`ap-seg${className ? ` ${className}` : ''}`}>
+    <div
+      ref={trackRef}
+      role="tablist"
+      aria-label={ariaLabel}
+      className={`ap-seg${pressing ? ' is-pressing' : ''}${dragIdx !== null ? ' is-dragging' : ''}${className ? ` ${className}` : ''}`}
+      onPointerDown={(e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        dragRef.current = { startX: e.clientX, dragging: false };
+        setPressing(true);
+      }}
+      onPointerMove={(e) => {
+        const d = dragRef.current;
+        if (!d) return;
+        if (!d.dragging && Math.abs(e.clientX - d.startX) > 6) {
+          d.dragging = true;
+          try {
+            trackRef.current?.setPointerCapture(e.pointerId);
+          } catch {
+            // ignore capture errors
+          }
+        }
+        if (d.dragging) setDragIdx(ratioFromClientX(e.clientX));
+      }}
+      onPointerUp={(e) => {
+        const d = dragRef.current;
+        dragRef.current = null;
+        setPressing(false);
+        if (d?.dragging) {
+          const target = Math.min(count - 1, Math.max(0, Math.round(ratioFromClientX(e.clientX))));
+          setDragIdx(null);
+          const nextOpt = options[target];
+          if (nextOpt && nextOpt.value !== value) onChange(nextOpt.value);
+        } else {
+          setDragIdx(null);
+        }
+      }}
+      onPointerCancel={() => {
+        dragRef.current = null;
+        setPressing(false);
+        setDragIdx(null);
+      }}
+    >
       <span className="ap-seg-pill" style={pillStyle} aria-hidden="true" />
-      {options.map((opt) => {
-        const active = opt.value === value;
+      {options.map((opt, i) => {
+        const active = i === activeRounded;
+        const showSep = i > 0 && i !== activeRounded && i - 1 !== activeRounded;
         return (
           <button
             key={opt.value}
             type="button"
             role="tab"
-            aria-selected={active}
+            aria-selected={opt.value === value}
             className={`ap-seg-btn${active ? ' on' : ''}`}
-            onClick={() => onChange(opt.value)}
+            onClick={() => {
+              if (opt.value !== value) onChange(opt.value);
+            }}
           >
-            {opt.label}
+            {i > 0 && <span className={`ap-seg-sep${showSep ? ' show' : ''}`} aria-hidden="true" />}
+            <span>{opt.label}</span>
           </button>
         );
       })}

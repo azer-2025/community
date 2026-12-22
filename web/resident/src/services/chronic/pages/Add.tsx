@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Emoji, ErrorState, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { AppleDateTimePicker } from '../../../components/ApplePickers';
-import { BillsHeader } from '../../bills/BillsUi';
+import { BillsHeader, BillsSlidingSeg } from '../../bills/BillsUi';
 import {
   addReading,
   BASE,
@@ -158,20 +158,12 @@ export default function Add() {
     <div className="r-page cr-page bl-page">
       <BillsHeader title="记一笔" />
       <div className="r-scroll cr-scroll">
-        <div className="cr-tabs" role="tablist">
-          {KINDS.map((k) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={k === kind}
-              className={k === kind ? 'on' : ''}
-              onClick={() => switchKind(k)}
-            >
-              {KIND_NAMES[k]}
-            </button>
-          ))}
-        </div>
+        <BillsSlidingSeg
+          options={KINDS.map((k) => ({ value: k, label: KIND_NAMES[k] }))}
+          value={kind}
+          onChange={(next) => switchKind(next as Kind)}
+          ariaLabel="选择监测指标"
+        />
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !rules ? (

@@ -1,11 +1,13 @@
 import {
   ArrowUpRight,
+  CalendarCheck2,
   CalendarPlus,
   Check,
   ChevronLeft,
   ChevronRight,
   Eye,
   EyeOff,
+  Lock,
   Plus,
   RotateCcw,
   Sparkles,
@@ -20,13 +22,12 @@ import {
   useState,
 } from 'react';
 import { Route, Routes, useNavigate } from 'react-router-dom';
-import { Button, SourceBadge, useLoad, useToast } from '../../components';
+import { Button, SourceBadge, useToast } from '../../components';
 import { AppleChipGroup } from '../../components/AppleChipGroup';
 import { AppleTimePicker } from '../../components/ApplePickers';
-import { kidsMe } from '../../kids/api';
-import { KidsClock } from '../../kids/KidsClock';
-import { KidsSwitch } from '../../kids/KidsSwitch';
-import { KidsWorkspaceHeader } from '../../kids/KidsWorkspace';
+import { KidsClock, useKidsClock } from '../../kids/KidsClock';
+import { KidsExitSheet } from '../../kids/KidsWorkspace';
+import '../../kids/kids-profile.css';
 import {
   type DayBucket,
   loadPlans,
@@ -94,6 +95,77 @@ interface LeavingCard {
   fx: number;
   fy: number;
   fr: number;
+}
+
+function KidsPlanHero({
+  todayTodoCount,
+  totalCount,
+  hideDone,
+  onToggleHideDone,
+  onNew,
+  onOpenExit,
+}: {
+  todayTodoCount: number;
+  totalCount: number;
+  hideDone: boolean;
+  onToggleHideDone: () => void;
+  onNew: () => void;
+  onOpenExit: () => void;
+}) {
+  const { status } = useKidsClock();
+  const leftMin = status ? Math.max(0, Math.ceil(status.left_seconds / 60)) : 60;
+  const lowTime = status ? leftMin <= 5 : false;
+
+  return (
+    <div className="kw-prof-wrap">
+      <header className="kw-prof-topbar">
+        <button
+          type="button"
+          className="kw-prof-gear"
+          aria-label="家长退出儿童模式"
+          title="家长退出儿童模式"
+          onClick={onOpenExit}
+        >
+          <Lock size={18} strokeWidth={2} />
+        </button>
+      </header>
+
+      <section className="kw-prof-hero kw-prof-in" style={{ '--i': 0 } as CSSProperties}>
+        <div className="kw-hub-badge is-mint" aria-hidden="true">
+          <CalendarCheck2 size={33} strokeWidth={1.85} />
+        </div>
+        <h1 className="kw-prof-name">学习规划</h1>
+        <p className="kw-prof-sub">
+          {todayTodoCount > 0 ? `今日还有 ${todayTodoCount} 张便签待完成` : '今日便签已全部完成'}
+        </p>
+        <div className="kw-prof-pills">
+          <button type="button" className="kw-prof-pill is-primary" onClick={onNew}>
+            <Plus size={15} strokeWidth={2.2} />
+            新建便签
+          </button>
+          <button type="button" className="kw-prof-pill" onClick={onToggleHideDone}>
+            {hideDone ? <Eye size={14} strokeWidth={2} /> : <EyeOff size={14} strokeWidth={2} />}
+            {hideDone ? '显示已完成' : '隐藏已完成'}
+          </button>
+        </div>
+      </section>
+
+      <section className="kw-prof-stats kw-prof-in" style={{ '--i': 1 } as CSSProperties} aria-label="学习规划概览">
+        <div className={`kw-prof-stat${lowTime ? ' is-low' : ''}`}>
+          <small>剩余时长</small>
+          <strong>{leftMin} 分钟</strong>
+        </div>
+        <div className="kw-prof-stat">
+          <small>今日待办</small>
+          <strong>{todayTodoCount} 项</strong>
+        </div>
+        <div className="kw-prof-stat">
+          <small>全部便签</small>
+          <strong>{totalCount} 张</strong>
+        </div>
+      </section>
+    </div>
+  );
 }
 
 function PushPin({ style, bounceKey }: { style?: CSSProperties; bounceKey?: number }) {
@@ -206,7 +278,6 @@ function LearningPlanPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const { kids } = useSession();
-  const [me] = useLoad(() => (kids ? kidsMe() : Promise.resolve(null)), [kids]);
   const [items, setItems] = useState<PlanItem[]>(loadPlans);
   const [filter, setFilter] = useState<Filter>('all');
   const [paneDir, setPaneDir] = useState<'none' | 'fwd' | 'back'>('none');
@@ -508,23 +579,11 @@ function LearningPlanPage() {
       }
     : undefined;
 
+  const [exitOpen, setExitOpen] = useState(false);
+
   return (
-    <div className={`r-page lp-page bl-page${kids ? ' kw-page' : ''}`}>
-      {kids ? (
-        <div className="lp-kids-shell">
-          <KidsWorkspaceHeader
-            avatar={me?.nickname ?? '学'}
-            title={`${me?.nickname ? `${me.nickname}的` : ''}学习规划`}
-            subtitle={todayTodoCount > 0 ? `今日还有 ${todayTodoCount} 张便签待完成` : '今日便签已全部完成'}
-            rightExtra={
-              <button type="button" className="kw-lock-btn" aria-label="新建计划" onClick={openNew}>
-                <Plus size={18} strokeWidth={2.2} />
-              </button>
-            }
-          />
-          <KidsSwitch current="learning-plan" />
-        </div>
-      ) : (
+    <div className={`r-page lp-page bl-page${kids ? ' kw-page kw-profile-page' : ''}`}>
+      {!kids && (
         <BillsHeader
           title="学习规划"
           right={
@@ -539,6 +598,16 @@ function LearningPlanPage() {
       )}
 
       <div className="r-scroll lp-scroll">
+        {kids && (
+          <KidsPlanHero
+            todayTodoCount={todayTodoCount}
+            totalCount={items.length}
+            hideDone={hideDone}
+            onToggleHideDone={() => setHideDone((v) => !v)}
+            onNew={openNew}
+            onOpenExit={() => setExitOpen(true)}
+          />
+        )}
         {/* ① 计数与翻页箭头行 */}
         <div className="lp-top-row lp-in" style={{ '--i': 0 } as CSSProperties}>
           <div className="lp-top-title">
@@ -825,6 +894,7 @@ function LearningPlanPage() {
           )}
         </div>
       </BillsSheet>
+      {kids && <KidsExitSheet open={exitOpen} onClose={() => setExitOpen(false)} />}
     </div>
   );
 }

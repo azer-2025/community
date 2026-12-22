@@ -21,6 +21,7 @@ import { formatTime, getSummary, type Photo, type Summary } from '../api';
 import { useQueue } from '../queue';
 import { SkMonth, useSentinel, useTimeline } from '../timeline';
 import { newVoiceSessionId } from '../voiceHistory';
+import { AlbumGatherIntro } from './AlbumGatherIntro';
 import { AlbumVoiceBox } from './AlbumVoiceBox';
 import { PeopleTab } from './People';
 import { Picker } from './Picker';
@@ -122,7 +123,13 @@ function MasonryWall({ photos }: { photos: Photo[] }) {
   );
 }
 
-function Library() {
+function Library({
+  showIntro = false,
+  onIntroDone,
+}: {
+  showIntro?: boolean;
+  onIntroDone?: () => void;
+}) {
   const navigate = useNavigate();
   const { version } = useQueue();
   const [params, setParams] = useSearchParams();
@@ -257,7 +264,16 @@ function Library() {
 
   return (
     <>
-      <div className="album-home-body" inert={toolsOpen}>
+      {showIntro && !noPhotos && onIntroDone && (
+        <AlbumGatherIntro
+          photos={timeline.photos}
+          total={space.photos || timeline.photos.length}
+          memberCount={members.length}
+          onEnter={onIntroDone}
+          onBack={handleBack}
+        />
+      )}
+      <div className="album-home-body" inert={toolsOpen || (showIntro && !noPhotos)}>
         <header className="pa-header">
           <div className="pa-header-left">
             <button type="button" className="pa-glass-btn" aria-label="返回" onClick={handleBack}>
@@ -391,14 +407,20 @@ function Library() {
   );
 }
 
-export default function AlbumHome() {
+export default function AlbumHome({
+  showIntro = false,
+  onIntroDone,
+}: {
+  showIntro?: boolean;
+  onIntroDone?: () => void;
+}) {
   const token = useResidentToken();
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   return (
     <div className="r-page album-home pa-page">
       {token ? (
-        <Library key={token} />
+        <Library key={token} showIntro={showIntro} onIntroDone={onIntroDone} />
       ) : (
         <>
           <header className="pa-header">
