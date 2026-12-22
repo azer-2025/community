@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from ..db import get_db
 from ..deps import require
@@ -47,7 +47,7 @@ def _apply(notice: Notice, body: NoticeIn) -> None:
 
 @router.get("")
 def list_notices(kind: str = "", db: Session = Depends(get_db), _: Staff = Depends(managers)):
-    stmt = select(Notice).order_by(Notice.id.desc())
+    stmt = select(Notice).options(selectinload(Notice.signups)).order_by(Notice.id.desc())
     if kind:
         stmt = stmt.where(Notice.kind == kind)
     return [notice_out(n) for n in db.scalars(stmt).all()]
@@ -78,9 +78,15 @@ def list_signups(notice_id: int, db: Session = Depends(get_db), _: Staff = Depen
     notice = db.get(Notice, notice_id)
     if not notice:
         raise HTTPException(404, "不存在")
-    rows = db.scalars(select(Signup).where(Signup.notice_id == notice_id).order_by(Signup.created_at)).all()
+    rows = db.scalars(
+        select(Signup)
+        .options(selectinload(Signup.resident))
+        .where(Signup.notice_id == notice_id)
+        .order_by(Signup.created_at, Signup.id)
+    ).all()
     return [
         {
+            "waitlisted": r.waitlisted,
             "resident_id": r.resident_id,
             "name": r.resident.name if r.resident else "",
             "phone_tail": (r.resident.phone or "")[-4:] if r.resident else "",
@@ -89,6 +95,12 @@ def list_signups(notice_id: int, db: Session = Depends(get_db), _: Staff = Depen
         }
         for r in rows
     ]
+
+
+def _checkin_activity(db: Session, notice_id: int) -> None:
+    activity = db.get(Notice, notice_id, with_for_update=True)
+    if not activity or activity.kind != "activity" or not activity.published:
+        raise HTTPException(409, "仅已发布的活动可核销")
 
 
 @router.post("/{notice_id}/checkin_code")
@@ -102,7 +114,8 @@ def checkin_code(
     code = str(body.get("code") or "").strip()
     if not code.isdigit():
         raise HTTPException(400, "签到码是 6 位数字")
-    row = db.get(Signup, int(code))
+    _checkin_activity(db, notice_id)
+    row = db.get(Signup, int(code), with_for_update=True)
     if row is None or row.notice_id != notice_id:
         raise HTTPException(404, "这个签到码不存在")
     if row.waitlisted:
@@ -116,9 +129,14 @@ def checkin_code(
 @router.post("/{notice_id}/signups/{resident_id}/checkin")
 def checkin(notice_id: int, resident_id: int, db: Session = Depends(get_db), _: Staff = Depends(managers)):
     """现场核销：把某个居民的报名标成已签到（重复点不改时间）。"""
-    row = db.scalar(select(Signup).where(Signup.notice_id == notice_id, Signup.resident_id == resident_id))
+    _checkin_activity(db, notice_id)
+    row = db.scalar(
+        select(Signup).where(Signup.notice_id == notice_id, Signup.resident_id == resident_id).with_for_update()
+    )
     if row is None:
         raise HTTPException(404, "这个人没报名")
+    if row.waitlisted:
+        raise HTTPException(409, "候补还没有转正")
     if row.checked_in_at is None:
         row.checked_in_at = utcnow()
         db.commit()

@@ -55,9 +55,11 @@ def apply(
 
 
 def review(db: Session, talent_id: int, *, ok: bool) -> CommunityTalent:
-    talent = db.get(CommunityTalent, talent_id)
+    talent = db.get(CommunityTalent, talent_id, with_for_update=True)
     if talent is None:
         raise HTTPException(404, "达人不存在")
+    if talent.status != "pending":
+        raise HTTPException(409, "申请已处理，请刷新列表")
     talent.status = "active" if ok else "off"
     db.commit()
     return talent
@@ -80,7 +82,7 @@ def my_orders(db: Session, me: Resident) -> dict:
         )
     )
     as_talent: list[CommunityTalentOrder] = []
-    if mine is not None:
+    if mine is not None and mine.status in ("active", "paused"):
         as_talent = list(
             db.scalars(
                 select(CommunityTalentOrder)
@@ -158,6 +160,8 @@ def remove_slot(db: Session, me: Resident, slot_id: int) -> None:
     talent = my_talent(db, me)
     if talent is None:
         raise HTTPException(404, "还没申请成为达人")
+    if talent.status not in ("active", "paused"):
+        raise HTTPException(403, "请等待物业审核通过")
     slot = db.get(CommunityTalentSlot, slot_id)
     if slot is None or slot.talent_id != talent.id:
         raise HTTPException(404, "这个时段不存在")
@@ -171,6 +175,8 @@ def add_slots(db: Session, me: Resident, slots: list[tuple[datetime, datetime]])
     talent = db.scalar(select(CommunityTalent).where(CommunityTalent.resident_id == me.id))
     if talent is None:
         raise HTTPException(404, "先申请成为达人")
+    if talent.status != "active":
+        raise HTTPException(403, "物业审核通过后才能排班")
     n = 0
     for start, end in slots:
         if end <= start:
@@ -189,6 +195,9 @@ def add_slots(db: Session, me: Resident, slots: list[tuple[datetime, datetime]])
 
 
 def slots_of(db: Session, talent_id: int) -> list[CommunityTalentSlot]:
+    talent = db.get(CommunityTalent, talent_id)
+    if not talent or talent.status not in ("active", "paused"):
+        return []
     return list(
         db.scalars(
             select(CommunityTalentSlot)
@@ -270,7 +279,7 @@ def accept(db: Session, me: Resident, order_id: int) -> CommunityTalentOrder:
     if order is None:
         raise HTTPException(404, "预约不存在")
     talent = db.get(CommunityTalent, order.talent_id)
-    if talent is None or talent.resident_id != me.id:
+    if talent is None or talent.resident_id != me.id or talent.status not in ("active", "paused"):
         raise HTTPException(403, "只有达人本人能确认")
     hit = db.execute(
         update(CommunityTalentOrder)
@@ -292,7 +301,7 @@ def decline(db: Session, me: Resident, order_id: int) -> CommunityTalentOrder:
     if order is None:
         raise HTTPException(404, "预约不存在")
     talent = db.get(CommunityTalent, order.talent_id)
-    if talent is None or talent.resident_id != me.id:
+    if talent is None or talent.resident_id != me.id or talent.status not in ("active", "paused"):
         raise HTTPException(403, "只有达人本人能拒绝")
     if order.status != "requested":
         raise HTTPException(409, "这条预约已处理")
@@ -313,6 +322,8 @@ def finish(db: Session, me: Resident, order_id: int) -> CommunityTalentOrder:
     talent = db.get(CommunityTalent, order.talent_id)
     if talent is None:
         raise HTTPException(404, "达人不存在")
+    if me.id == talent.resident_id and talent.status not in ("active", "paused"):
+        raise HTTPException(403, "请等待物业审核通过")
     if me.id not in (talent.resident_id, order.resident_id):
         raise HTTPException(403, "跟你没关系")
     hit = db.execute(
@@ -383,6 +394,8 @@ def _order_for(db: Session, me: Resident, order_id: int) -> tuple[CommunityTalen
     talent = db.get(CommunityTalent, order.talent_id)
     if talent is None:
         raise HTTPException(404, "达人不存在")
+    if me.id == talent.resident_id and talent.status not in ("active", "paused"):
+        raise HTTPException(403, "请等待物业审核通过")
     if me.id not in (order.resident_id, talent.resident_id):
         raise HTTPException(403, "这条预约不关你的事")
     return order, talent

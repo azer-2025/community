@@ -162,12 +162,16 @@ export default function Notices() {
   const [newOnly, setNewOnly] = useState(false);
   const [userPins, setUserPins] = useState<number[]>(readPinnedIds);
 
-  const [rows, reload, error] = useLoad(async () => {
-    const [notices, activities] = await Promise.all([getNotices('notice'), getNotices('activity')]);
-    const map = new Map<number, Notice>();
-    for (const item of [...notices, ...activities]) map.set(item.id, item);
-    return [...map.values()];
-  }, []);
+  const [rows, reload, error] = useLoad(
+    async () => {
+      const [notices, activities] = await Promise.all([getNotices('notice'), getNotices('activity')]);
+      const map = new Map<number, Notice>();
+      for (const item of [...notices, ...activities]) map.set(item.id, item);
+      return [...map.values()];
+    },
+    [],
+    true,
+  );
 
   const togglePin = (id: number) => {
     setUserPins((prev) => {

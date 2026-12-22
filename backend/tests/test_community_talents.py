@@ -17,6 +17,13 @@ from app.timeutil import utcnow
 c = TestClient(app)
 
 
+@pytest.fixture(scope="module", autouse=True)
+def started_app():
+    # 在建立测试审核员之前启动独立测试库，避免阻止其他用例初始化账号。
+    with c:
+        yield
+
+
 def _family(db, name: str) -> Resident:
     building = db.scalar(select(Building).where(Building.name == "达人测试楼"))
     if building is None:
@@ -124,7 +131,9 @@ def test_book_accept_done(neighbors):
     )
     done = c.post(f"/api/community/talents/orders/{order_id}/done", headers=auth(owner))
     assert done.json()["status"] == "done"
-    assert c.get("/api/community/talents?skill=housekeeping").json()[0]["service_count"] == 1
+    listed = c.get("/api/community/talents?skill=housekeeping")
+    assert listed.status_code == 200, listed.text
+    assert listed.json()[0]["service_count"] == 1
 
 
 def test_two_people_race_one_slot(neighbors):
@@ -331,3 +340,56 @@ def test_sorted_pages(neighbors, sort):
                 assert page == [row]
                 cursor = row.id
             assert not load(db, q=key, sort=sort, limit=1, cursor=cursor)
+
+
+def test_reapply_hides_orders_until_approved(neighbors):
+    owner, buyer, _ = neighbors
+    tid = make_talent(owner)
+    base = "/api/community/talents"
+    start = utcnow() + timedelta(days=1)
+    slot = {"slots": [{"start_at": start.isoformat(), "end_at": (start + timedelta(hours=1)).isoformat()}]}
+    assert c.post(base + "/me/slots", headers=auth(owner), json=slot).is_success
+    sid = c.get(f"{base}/{tid}/slots").json()[0]["id"]
+    oid = c.post(f"{base}/{tid}/book", headers=auth(buyer), json={"slot_id": sid}).json()["id"]
+    assert (
+        c.post(base + "/apply", headers=auth(owner), json={"skills": ["housekeeping"], "intro": "重新提交"}).json()[
+            "status"
+        ]
+        == "pending"
+    )
+    assert not c.get(base + "/my", headers=auth(owner)).json()["as_talent"]
+    assert c.get(base + "/my", headers=auth(buyer)).json()["as_buyer"]
+    assert c.post(base + "/me/slots", headers=auth(owner), json=slot).status_code == 403
+    assert c.get(f"{base}/orders/{oid}/messages", headers=auth(owner)).status_code == 403
+    assert not c.post(f"{base}/orders/{oid}/accept", headers=auth(owner)).is_success
+    with SessionLocal() as db:
+        staff = staff_auth(db)
+    assert any(x["id"] == tid for x in c.get(base + "/pending", headers=staff).json())
+    assert c.post(f"{base}/{tid}/review", headers=staff, json={"ok": True}).is_success
+    assert c.get(base + "/my", headers=auth(owner)).json()["as_talent"][0]["id"] == oid
+
+
+def test_property_publication_and_checkin(neighbors):
+    a, b, _ = neighbors
+    with SessionLocal() as db:
+        staff = staff_auth(db)
+    for kind in ("notice", "activity"):
+        form = {
+            "kind": kind,
+            "title": "物业联动验收",
+            "capacity": 1,
+            "published": True,
+            "start_at": (utcnow() + timedelta(days=2)).isoformat(),
+        }
+        nid = c.post("/api/notices", headers=staff, json=form).json()["id"]
+        url = f"/api/community/notices/{nid}"
+        assert c.get("/api/community/notices?latest=true&kind=&limit=1", headers=auth(a)).json()[0]["id"] == nid
+    assert c.post(url + "/signup", headers=auth(a)).is_success
+    assert c.post(url + "/signup?waitlist=true", headers=auth(b)).is_success
+    admin = f"/api/notices/{nid}/signups"
+    assert [x["waitlisted"] for x in c.get(admin, headers=staff).json()] == [False, True]
+    assert c.post(f"{admin}/{b.id}/checkin", headers=staff).status_code == 409
+    assert c.delete(url + "/signup", headers=auth(a)).is_success
+    assert c.post(f"{admin}/{b.id}/checkin", headers=staff).is_success
+    assert c.get(url, headers=auth(b)).json()["checked_in"]
+    assert c.delete(url + "/signup", headers=auth(b)).status_code == 409

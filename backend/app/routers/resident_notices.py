@@ -10,7 +10,7 @@ from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from ..db import get_db
 from ..deps import current_resident
@@ -57,7 +57,7 @@ def _ticket(signup: Signup) -> str:
 def _out(db: Session, notice: Notice, me: Resident) -> dict:
     data = notice_out(notice)
     joined = data["signup_count"]
-    row = _row(db, notice.id, me.id)
+    row = next((s for s in notice.signups if s.resident_id == me.id), None)
     data.update(
         {
             "joined": joined,
@@ -87,6 +87,7 @@ def _published(db: Session, notice_id: int) -> Notice:
 @router.get("")
 def list_activities(
     kind: str = "activity",
+    latest: bool = False,
     q: str = Query(default="", max_length=120),
     mine: bool = False,
     cursor: int | None = Query(default=None, description="上一页最后一条的 id，向后翻"),
@@ -95,14 +96,18 @@ def list_activities(
     db: Session = Depends(get_db),
 ):
     """居民能看到的活动（只列已发布，按开始时间排；可选游标分页，D-319）。"""
-    stmt = select(Notice).where(Notice.published.is_(True))
+    stmt = select(Notice).where(Notice.published.is_(True)).options(selectinload(Notice.signups))
     if kind:
         stmt = stmt.where(Notice.kind == kind)
     if q.strip():
         stmt = stmt.where(Notice.title.contains(q.strip(), autoescape=True))
     if mine:
         stmt = stmt.where(Notice.signups.any(Signup.resident_id == me.id))
-    if cursor:
+    if latest:
+        if cursor:
+            stmt = stmt.where(Notice.id < cursor)
+        stmt = stmt.order_by(Notice.id.desc())
+    elif cursor:
         anchor = _published(db, cursor)
         if anchor.start_at is None:
             stmt = stmt.where(Notice.start_at.is_(None), Notice.id > cursor)
@@ -181,6 +186,8 @@ def cancel(notice_id: int, me: Resident = Depends(current_resident), db: Session
     row = db.scalar(select(Signup).where(Signup.notice_id == notice_id, Signup.resident_id == me.id))
     if row is None:
         raise HTTPException(404, "没有报名记录")
+    if row.checked_in_at:
+        raise HTTPException(409, "已签到，不能取消报名")
     was_confirmed = not row.waitlisted
     db.delete(row)
     db.flush()

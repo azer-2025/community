@@ -4,6 +4,8 @@ import { Empty, Loading, PageHead, useLoad, useToast } from '../../components';
 
 interface Talent {
   id: number;
+  resident_id: number;
+  applicant: string;
   skills: string[];
   skill_names: string[];
   intro: string;
@@ -21,7 +23,7 @@ const BASE = '/api/community/talents';
 /** 达人审核（D-255）：物业管家看申请、通过或驳回 */
 export default function Talents() {
   const load = useCallback(() => api<Talent[]>(`${BASE}/pending`), []);
-  const [data, reload, error] = useLoad<Talent[]>(load);
+  const [data, reload, error] = useLoad<Talent[]>(load, [], true);
   const [busy, setBusy] = useState(0);
   const toast = useToast();
 
@@ -48,6 +50,7 @@ export default function Talents() {
         <table className="table">
           <thead>
             <tr>
+              <th>申请人</th>
               <th>技能</th>
               <th>介绍</th>
               <th>价格</th>
@@ -59,6 +62,7 @@ export default function Talents() {
           <tbody>
             {data.map((t) => (
               <tr key={t.id}>
+                <td>{t.applicant || `居民 #${t.resident_id}`}</td>
                 <td>{t.skill_names.join(' / ')}</td>
                 <td>{t.intro || '—'}</td>
                 <td>

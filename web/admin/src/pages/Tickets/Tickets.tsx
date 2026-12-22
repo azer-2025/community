@@ -82,7 +82,7 @@ export default function Tickets() {
   if (scope === 'warning') params.set('only', 'warning');
   if (urgency) params.set('urgency', urgency);
   if (query) params.set('q', query);
-  const [list, reload] = useLoad(() => api<Ticket[]>(`/api/tickets?${params}`), [scope, urgency, query]);
+  const [list, reload] = useLoad(() => api<Ticket[]>(`/api/tickets?${params}`), [scope, urgency, query], true);
   // 批量操作只针对未结束的单；换筛选或刷新后，已不在列表里的勾选自动去掉
   const selectable = useMemo(() => (list ?? []).filter((t) => !isFinished(t)), [list]);
   const selected = selectable.filter((t) => picked.has(t.id));

@@ -29,7 +29,7 @@ export default function NoticeDetail() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
-  const [n, reload, error] = useLoad(() => getNotice(id), [id]);
+  const [n, reload, error] = useLoad(() => getNotice(id), [id], true);
   const [userPins, setUserPins] = useState<number[]>(readPinnedIds);
 
   const activity = n?.kind === 'activity';

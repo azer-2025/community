@@ -15,7 +15,7 @@ const ENTRIES = [
 
 /** 社区治理首页：暖色头卡（我报的事、志愿时长）、四个入口、最新两条公告、正在招募的志愿活动。 */
 export default function Home() {
-  const [home, reload, error] = useLoad(getHome);
+  const [home, reload, error] = useLoad(getHome, [], true);
   return (
     <div className="r-page gv-page">
       <NavBar title="社区治理" />

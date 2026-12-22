@@ -33,8 +33,8 @@ export default function Login({ onLogin }: { onLogin: (me: Me, token: string) =>
 
   useEffect(() => {
     // 只在开发模式下展示演示账号
-    api<{ dev_mode: boolean }>('/api/health').then(
-      (h) => setDev(h.dev_mode),
+    api<{ demo_data: boolean }>('/api/health').then(
+      (h) => setDev(h.demo_data),
       () => setDev(false),
     );
   }, []);

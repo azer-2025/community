@@ -23,6 +23,7 @@ export default function EventDetail() {
   const [ev, reload, error] = useLoad(
     useCallback(() => getActivity(Number(id)), [id]),
     [id],
+    true,
   );
 
   if (error)
@@ -101,7 +102,7 @@ export default function EventDetail() {
           <button
             type="button"
             className="bar-main wide"
-            disabled={busy || (!ev.signed && ev.signup_open === false)}
+            disabled={busy || ev.checked_in || (!ev.signed && ev.signup_open === false)}
             onClick={async () => {
               setBusy(true);
               try {
@@ -122,13 +123,15 @@ export default function EventDetail() {
           >
             {ev.waitlisted
               ? '退出候补'
-              : ev.signed
-                ? '取消报名'
-                : ev.signup_open === false
-                  ? '报名已截止'
-                  : ev.full
-                    ? '排队候补'
-                    : '立即报名'}
+              : ev.checked_in
+                ? '已签到'
+                : ev.signed
+                  ? '取消报名'
+                  : ev.signup_open === false
+                    ? '报名已截止'
+                    : ev.full
+                      ? '排队候补'
+                      : '立即报名'}
           </button>
         </div>
       )}

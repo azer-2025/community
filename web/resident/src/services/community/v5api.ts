@@ -139,7 +139,7 @@ export function listActivities({
   q?: string;
   mine?: boolean;
 } = {}) {
-  const params = new URLSearchParams({ kind });
+  const params = new URLSearchParams({ kind, latest: 'true' });
   if (cursor) params.set('cursor', String(cursor));
   if (limit) params.set('limit', String(limit));
   if (q) params.set('q', q);

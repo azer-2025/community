@@ -330,6 +330,8 @@ def test_publish_pushes_to_matching_authorized_residents_once(c, mgr):
     r = c.post(f"/api/policies/{p.id}/status", json={"status": "上架"}, headers=mgr)
     assert r.status_code == 200, r.text
     assert r.json()["pushed"] >= 2
+    hall = c.get("/api/policy/all", headers=auth(silent)).json()["items"]
+    assert hall[0]["code"] == p.code
     with SessionLocal() as db:
         got = {x.resident_id: x.result for x in db.scalars(select(PolicyPush).where(PolicyPush.policy_id == p.id))}
         assert got[fit.id] == "符合" and got[maybe.id] == "可能符合"

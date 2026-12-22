@@ -46,9 +46,9 @@ export default function MyCommunity() {
   const loadItems = useCallback(() => myItems(), []);
   const loadOrders = useCallback(() => talentOrders(), []);
   const [busyOff, setBusyOff] = useState(0);
-  const [acts, reloadActs, actsError] = useLoad<Activity[]>(loadActivities);
+  const [acts, reloadActs, actsError] = useLoad<Activity[]>(loadActivities, [], true);
   const [items, , itemsError] = useLoad<MyItems>(loadItems);
-  const [orders, , ordersError] = useLoad<{ as_buyer: TalentOrder[]; as_talent: TalentOrder[] }>(loadOrders);
+  const [orders, , ordersError] = useLoad<{ as_buyer: TalentOrder[]; as_talent: TalentOrder[] }>(loadOrders, [], true);
 
   async function leave(id: number) {
     try {
@@ -81,8 +81,8 @@ export default function MyCommunity() {
                   {when(a.starts_at)} {a.place}
                 </div>
               </div>
-              <button type="button" className="v5-btn ghost" onClick={() => leave(a.id)}>
-                取消
+              <button type="button" className="v5-btn ghost" disabled={a.checked_in} onClick={() => leave(a.id)}>
+                {a.checked_in ? '已签到' : '取消'}
               </button>
             </div>
           </div>

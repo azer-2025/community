@@ -24,6 +24,8 @@ def notice_out(n: Notice, detail: bool = False) -> dict:
     if detail:
         data["signups"] = [
             {
+                "waitlisted": s.waitlisted,
+                "checked_in": bool(s.checked_in_at),
                 "name": s.resident.name,
                 "phone": s.resident.phone,
                 "house": s.resident.house.label,
