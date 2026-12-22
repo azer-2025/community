@@ -37,6 +37,8 @@ CODES: dict[int, tuple[str, str, str]] = {
 }
 # 按业务另给的码（状态码 → 能用的码）
 EXTRA_CODES: dict[str, tuple[int, str, str]] = {
+    "points_confirm": (428, "使用 AI 前须确认价格", "请确认积分费用"),
+    "points_low": (402, "居民积分不足", "可用积分不足"),
     "not_bound": (403, "居民还没绑定房屋，要先去绑定", "请先绑定房屋"),
     "pilot_not_open": (403, "家庭守护或家庭私档在当前楼栋未开放", "本楼栋暂未开放家庭守护试点"),
     "vault_passcode_incorrect": (403, "机密证件箱二次口令不正确", "二次口令不正确"),

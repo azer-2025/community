@@ -205,11 +205,11 @@ function Main({ open, close }: { open: (p: Pane) => void; close: () => void }) {
 
       <div className="dm-set-promo">
         <div>
-          <b>社区积分 1,280</b>
-          <small>在社区商户消费返积分，可抵物业费（演示数据）</small>
+          <b>我的积分</b>
+          <small>查看 AI 用量、扣分明细和会员额度</small>
         </div>
-        <button className="dm-btn dm-btn-s" onClick={() => toast('演示版：积分抵扣还没接入')}>
-          去抵扣
+        <button className="dm-btn dm-btn-s" onClick={() => go('/points')}>
+          查明细
         </button>
       </div>
 

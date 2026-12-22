@@ -1,7 +1,7 @@
 """居民 AI 会话。"""
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -15,6 +15,7 @@ from ..models.ai_conversation import AiConversation, AiConversationMessage
 from ..models.houses import Resident
 from ..rules import ai_conversation as rules
 from ..services import ai_conversation as service
+from ..services.resident_points import charge
 from ..timeutil import iso, utcnow
 
 router = APIRouter(prefix="/api/ai/conversations", tags=["AI 会话"])
@@ -93,6 +94,8 @@ class MessageIn(BaseModel):
 
 @router.post("/{conversation_id}/messages")
 async def send_message(
+    request: Request,
+    response: Response,
     conversation_id: int,
     body: MessageIn,
     me: Resident = Depends(current_resident),
@@ -107,64 +110,66 @@ async def send_message(
         for message in conversation.messages[-rules.HISTORY_MESSAGES :]
     ]
     messages = [*history, {"role": "user", "content": text}]
-    try:
-        reply = await _complete(messages)
-    except service.UpstreamError as exc:
-        db.add(
-            AiCall(
-                capability="text",
-                model=ICTREK_MODEL,
-                caller="ai_conversation",
-                ok=False,
-                error=f"{type(exc).__name__}: {exc}"[:300],
-                elapsed_ms=0,
+    with charge(request, response, me, "chat") as bill:
+        try:
+            reply = await _complete(messages)
+        except service.UpstreamError as exc:
+            db.add(
+                AiCall(
+                    capability="text",
+                    model=ICTREK_MODEL,
+                    caller="ai_conversation",
+                    ok=False,
+                    error=f"{type(exc).__name__}: {exc}"[:300],
+                    elapsed_ms=0,
+                )
             )
-        )
-        db.commit()
-        raise HTTPException(exc.status, str(exc)) from exc
-    except (httpx.HTTPError, RuntimeError, ValueError, KeyError) as exc:
-        db.add(
-            AiCall(
-                capability="text",
-                model=ICTREK_MODEL,
-                caller="ai_conversation",
-                ok=False,
-                error=f"{type(exc).__name__}: {exc}"[:300],
-                elapsed_ms=0,
+            db.commit()
+            raise HTTPException(exc.status, str(exc)) from exc
+        except (httpx.HTTPError, RuntimeError, ValueError, KeyError) as exc:
+            db.add(
+                AiCall(
+                    capability="text",
+                    model=ICTREK_MODEL,
+                    caller="ai_conversation",
+                    ok=False,
+                    error=f"{type(exc).__name__}: {exc}"[:300],
+                    elapsed_ms=0,
+                )
             )
-        )
-        db.commit()
-        raise HTTPException(502, "AI 服务暂时不可用，请重试") from exc
+            db.commit()
+            raise HTTPException(502, "AI 服务暂时不可用，请重试") from exc
 
-    content = str(reply.get("content") or "").strip()
-    if not content:
-        raise HTTPException(502, "AI 没有返回内容，请重试")
-    usage = reply.get("usage") or {}
-    model = str(reply.get("model") or ICTREK_MODEL)
-    db.add(
-        AiCall(
-            capability="text",
-            model=model,
-            caller="ai_conversation",
-            ok=True,
-            elapsed_ms=int(reply.get("elapsed_ms") or 0),
-            input_tokens=int(usage.get("input_tokens") or 0),
-            output_tokens=int(usage.get("output_tokens") or 0),
-            cost_yuan=round(
-                pricing.text_cost(int(usage.get("input_tokens") or 0), int(usage.get("output_tokens") or 0)),
-                6,
-            ),
+        content = str(reply.get("content") or "").strip()
+        if not content:
+            raise HTTPException(502, "AI 没有返回内容，请重试")
+        usage = reply.get("usage") or {}
+        bill["counts"] = [int(usage.get("input_tokens") or 0), int(usage.get("output_tokens") or 0)]
+        model = str(reply.get("model") or ICTREK_MODEL)
+        db.add(
+            AiCall(
+                capability="text",
+                model=model,
+                caller="ai_conversation",
+                ok=True,
+                elapsed_ms=int(reply.get("elapsed_ms") or 0),
+                input_tokens=int(usage.get("input_tokens") or 0),
+                output_tokens=int(usage.get("output_tokens") or 0),
+                cost_yuan=round(
+                    pricing.text_cost(int(usage.get("input_tokens") or 0), int(usage.get("output_tokens") or 0)),
+                    6,
+                ),
+            )
         )
-    )
-    user_message = AiConversationMessage(conversation_id=conversation.id, role="user", content=text)
-    assistant_message = AiConversationMessage(conversation_id=conversation.id, role="assistant", content=content)
-    db.add_all([user_message, assistant_message])
-    if conversation.title == rules.DEFAULT_TITLE:
-        conversation.title = text[: rules.TITLE_MAX]
-    conversation.updated_at = utcnow()
-    db.commit()
-    return {
-        "conversation": conversation_out(conversation),
-        "user": message_out(user_message),
-        "assistant": message_out(assistant_message),
-    }
+        user_message = AiConversationMessage(conversation_id=conversation.id, role="user", content=text)
+        assistant_message = AiConversationMessage(conversation_id=conversation.id, role="assistant", content=content)
+        db.add_all([user_message, assistant_message])
+        if conversation.title == rules.DEFAULT_TITLE:
+            conversation.title = text[: rules.TITLE_MAX]
+        conversation.updated_at = utcnow()
+        db.commit()
+        return {
+            "conversation": conversation_out(conversation),
+            "user": message_out(user_message),
+            "assistant": message_out(assistant_message),
+        }

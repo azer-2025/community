@@ -7,7 +7,7 @@ import json
 from datetime import timedelta
 
 import pytest
-from fastapi.testclient import TestClient
+from points_kit import ConfirmingClient as TestClient
 
 from app import config
 from app.ai import vision

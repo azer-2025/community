@@ -4,6 +4,7 @@
  */
 
 import { useSyncExternalStore } from 'react';
+import { confirmCost, showReceipt } from '../points/confirm';
 
 const TOKEN_KEY = 'hys-resident-token';
 const SESSION_EVENT = 'hys-resident-session';
@@ -157,8 +158,19 @@ export async function apiResponse(
     if ((res.status === 403 || res.status === 404) && data.code !== 'pilot_not_open') {
       clearSensitiveCache(false);
     }
+    if (res.status === 428 && data.code === 'points_confirm' && !headers.has('X-Points-Key') && !kidsTokenStore.get()) {
+      const quote = await confirmCost(data.detail);
+      if (!quote) throw new ApiError(428, '已取消，本次不扣积分', 'points_cancel');
+      if (tokenStore.get() !== residentToken || kidsTokenStore.get()) throw new ApiError(401, '账号已切换，请重新操作');
+      headers.set('X-Points-Key', quote.key);
+      headers.set('X-Points-Quote', quote.quote);
+      return apiResponse(path, { ...init, headers });
+    }
     const fallback = res.status >= 500 ? '服务暂时出了点问题，请稍后再试' : '请求没有成功';
     throw new ApiError(res.status, data.message || fallback, data.code ?? '', data.detail);
+  }
+  if (res.headers.has('X-Points-Spent') && residentToken === tokenStore.get()) {
+    showReceipt(Number(res.headers.get('X-Points-Spent')), Number(res.headers.get('X-Points-Balance')));
   }
   return res;
 }

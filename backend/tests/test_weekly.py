@@ -4,10 +4,12 @@
 from datetime import timedelta
 
 import pytest
-from kids_kit import DAY, FakeModel, auth, c, daytime, keys, make_people, new_child  # noqa: F401
+from kids_kit import DAY, FakeModel, auth, daytime, keys, make_people, new_child  # noqa: F401
+from points_kit import ConfirmingClient
 from sqlalchemy import select
 
 from app.db import SessionLocal
+from app.main import app
 from app.models.essay import EssayReview
 from app.models.speaking import SpeakingPractice, SpeakingScene, SpeakingTurn
 from app.models.study import ChildProfile, StudyQuestion, StudyUsage
@@ -18,7 +20,13 @@ from app.services import weekly
 from app.timeutil import cn_date
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
+def c():
+    with ConfirmingClient(app) as client:
+        yield client
+
+
+@pytest.fixture
 def people():
     return make_people("周报")
 

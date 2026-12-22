@@ -6,7 +6,7 @@
 """
 
 import httpx
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -20,6 +20,7 @@ from ..models.memoir import MemoirPrint
 from ..rules import memoir as rules
 from ..serial.memoir import book_out, chapter_brief, chapter_out, print_out
 from ..services import memoir as svc
+from ..services.resident_points import charge
 from ..timeutil import utcnow
 
 router = APIRouter(prefix="/api/memoir", tags=["家族回忆录"])
@@ -190,19 +191,26 @@ def add_note(chapter_id: int, body: NoteIn, me: Resident = Depends(current_resid
 
 
 @router.post("/chapters/{chapter_id}/write")
-async def write_chapter(chapter_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+async def write_chapter(
+    request: Request,
+    response: Response,
+    chapter_id: int,
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
+):
     """大模型把口述整理成第一人称正文（覆盖原正文），末尾带 AI 生成标识。"""
     if not config.DEEPSEEK_API_KEY:
         raise HTTPException(503, "AI 整理暂时不能用，可以先自己写")
     chapter, book = svc.chapter_of(db, me, chapter_id)
-    try:
-        text = await svc.write(_complete, chapter, book)
-    except httpx.HTTPError as e:
-        raise HTTPException(502, "AI 整理暂时连不上，请稍后再试") from e
-    chapter.text, chapter.ai_written, chapter.updated_at = text, True, utcnow()
-    svc.touch(book)
-    db.commit()
-    return _chapter(db, chapter, book)
+    with charge(request, response, me, "memoir"):
+        try:
+            text = await svc.write(_complete, chapter, book)
+        except httpx.HTTPError as e:
+            raise HTTPException(502, "AI 整理暂时连不上，请稍后再试") from e
+        chapter.text, chapter.ai_written, chapter.updated_at = text, True, utcnow()
+        svc.touch(book)
+        db.commit()
+        return _chapter(db, chapter, book)
 
 
 class PhotoIn(BaseModel):

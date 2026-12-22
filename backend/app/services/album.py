@@ -58,6 +58,7 @@ from ..services.storage import reject
 from ..storage import client
 from ..storage.buckets import BUCKETS
 from ..timeutil import CN, cn_date, cn_day_start, cn_today, utcnow
+from .resident_points import finish_job, reserve_in_db
 
 BUCKET = BUCKETS["album"]
 EARLIEST = datetime(1900, 1, 1, tzinfo=UTC).replace(tzinfo=None)  # 比这还早的拍摄时间是相机没设时间
@@ -739,7 +740,7 @@ def fix_quota(db: Session, album: Album, today: date | None = None) -> FixQuota:
 
 
 def start_fix(
-    db: Session, me: Resident, album: Album, photo: AlbumPhoto, kind: str
+    db: Session, me: Resident, album: Album, photo: AlbumPhoto, kind: str, points_request=None
 ) -> tuple[AlbumFix, PayOrder | None]:
     """要修复或上色一张照片：还有免费次数就直接排队；用完了先下一张支付单，付了再排队（D-120）。"""
     if kind not in rules.FIX_KINDS:
@@ -753,18 +754,21 @@ def start_fix(
         raise HTTPException(409, f"这张照片正在{rules.FIX_KINDS[kind]}，做好了会发消息告诉您")
     check_room(db, album, photo.size)
     free = fix_quota(db, album).left > 0
+    hold = reserve_in_db(db, points_request, me.id, kind) if not free and points_request else None
     fix = AlbumFix(
         album_id=album.id,
         photo_id=photo.id,
         kind=kind,
         resident_id=me.id,
-        status="queued" if free else "unpaid",
+        status="queued" if free or hold else "unpaid",
         free=free,
     )
     db.add(fix)
     db.flush()
     pay = None
-    if not free:
+    if hold:
+        hold.job = f"album:{fix.id}"
+    elif not free:
         pay = payments.create(
             db,
             biz="album_fix",
@@ -775,7 +779,7 @@ def start_fix(
         )
         fix.pay_no = pay.no
     db.commit()
-    if free:
+    if free or hold:
         kick_media()
     return fix, pay
 
@@ -906,6 +910,7 @@ def store_fixed(db: Session, fix: AlbumFix, source: AlbumPhoto, img: Image.Image
 def _fix_failed(db: Session, fix: AlbumFix, why: str) -> None:
     """没做成：免费的不算次数（状态是 failed 就不计），付了钱的原路退回，发消息说一声。"""
     fix.status, fix.error, fix.done_at = "failed", why[:300], utcnow()
+    finish_job(db, f"album:{fix.id}", fix.status == "done")
     db.commit()
     refunded = ""
     if fix.pay_no:
@@ -955,6 +960,7 @@ def run_fix(db: Session, fix: AlbumFix) -> None:
         _fix_failed(db, fix, f"{type(e).__name__}: {e}")
         return
     fix.status, fix.result_photo_id, fix.done_at = "done", photo.id, utcnow()
+    finish_job(db, f"album:{fix.id}", fix.status == "done")
     resident = db.get(Resident, fix.resident_id)
     if resident is not None:
         notify.send(

@@ -7,7 +7,7 @@
 from typing import Annotated, Literal
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 from sqlalchemy.orm import Session
 
@@ -23,6 +23,7 @@ from ..rules.ai_label import LABEL_TEXT
 from ..serial.recipes import custom_recipe_card, custom_recipe_out, fridge_out, member_out, plan_out
 from ..services import recipes as recipes_service
 from ..services.recipe_nutrition import REFERENCE_FOODS, generated_dish_nutrition
+from ..services.resident_points import charge
 from ..services.storage import start_upload
 
 router = APIRouter(prefix="/api/recipes", tags=["智能菜谱"])
@@ -157,15 +158,18 @@ def scan_fridge(body: ScanIn, me: Resident = Depends(current_resident), db: Sess
 
 
 @router.post("/plans")
-async def make_plan(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+async def make_plan(
+    request: Request, response: Response, me: Resident = Depends(current_resident), db: Session = Depends(get_db)
+):
     """按家人情况和冰箱食材排一周菜谱和采购清单（二三十秒）。"""
     _need_llm()
     prompt, avoid = recipes_service.plan_prompt(db, me)
-    try:
-        days, shopping, note = await recipes_service.make_plan(_complete, prompt, avoid)
-    except (recipes_service.ModelError, httpx.HTTPError) as e:
-        raise HTTPException(502, "这次没排出来，请稍后再试") from e
-    return plan_out(recipes_service.save_plan(db, me, days, shopping, note))
+    with charge(request, response, me, "recipe"):
+        try:
+            days, shopping, note = await recipes_service.make_plan(_complete, prompt, avoid)
+        except (recipes_service.ModelError, httpx.HTTPError) as e:
+            raise HTTPException(502, "这次没排出来，请稍后再试") from e
+        return plan_out(recipes_service.save_plan(db, me, days, shopping, note))
 
 
 @router.get("/plans/latest")
@@ -194,22 +198,30 @@ class DishIn(BaseModel):
 
 
 @router.post("/plans/{plan_id}/dish")
-async def dish(plan_id: int, body: DishIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+async def dish(
+    request: Request,
+    response: Response,
+    plan_id: int,
+    body: DishIn,
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
+):
     """单道菜的做法：看过的直接给，第一次看由大模型写（十几秒）并存起来。"""
     plan = recipes_service.plan_of(db, me, plan_id)
     if body.name not in (plan.dishes or {}):
         _need_llm()
-    try:
-        detail = await recipes_service.dish_detail(_complete, db, me, plan, body.name)
-    except (recipes_service.ModelError, httpx.HTTPError) as e:
-        raise HTTPException(502, "做法这次没写出来，请稍后再试") from e
-    return {
-        "name": body.name,
-        **detail,
-        "label": LABEL_TEXT,
-        "disclaimer": rules.DISCLAIMER,
-        "nutrition": generated_dish_nutrition(detail),
-    }
+    with charge(request, response, me, "dish", body.name not in (plan.dishes or {})):
+        try:
+            detail = await recipes_service.dish_detail(_complete, db, me, plan, body.name)
+        except (recipes_service.ModelError, httpx.HTTPError) as e:
+            raise HTTPException(502, "做法这次没写出来，请稍后再试") from e
+        return {
+            "name": body.name,
+            **detail,
+            "label": LABEL_TEXT,
+            "disclaimer": rules.DISCLAIMER,
+            "nutrition": generated_dish_nutrition(detail),
+        }
 
 
 # ---- 我的菜谱 ----

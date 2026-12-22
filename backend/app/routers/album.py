@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Annotated
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, func, or_, select
@@ -382,14 +382,23 @@ def _fix_detail(db: Session, fix: AlbumFix) -> dict:
 
 
 class FixIn(BaseModel):
+    points: bool = False
     kind: str = Field(description="restore 老照片修复 / colorize 黑白上色")
 
 
 @router.post("/photos/{photo_id}/fix")
-def start_fix(photo_id: int, body: FixIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+def start_fix(
+    request: Request,
+    photo_id: int,
+    body: FixIn,
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
+):
     """修复或上色一张照片。有免费次数直接排队；用完了返回 pay（待支付），付了再排队（D-120）。"""
     album = album_of(db, me)
-    fix, _ = svc.start_fix(db, me, album, svc.photo_of(db, album, photo_id), body.kind)
+    fix, _ = svc.start_fix(
+        db, me, album, svc.photo_of(db, album, photo_id), body.kind, request if body.points else None
+    )
     return _fix_detail(db, fix)
 
 

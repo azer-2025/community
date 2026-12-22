@@ -31,6 +31,7 @@ from ..rules import idphoto as rules
 from ..storage import client as storage
 from ..storage.buckets import BUCKETS
 from ..timeutil import cn_day_start, cn_today, utcnow
+from .resident_points import finish_job, reserve_in_db
 from .storage import finish_upload
 
 SERVICE = "idphoto"
@@ -111,7 +112,9 @@ def check_choice(kind: str, spec: str, background: str, outfit: str) -> None:
         raise HTTPException(400, "选证件照还是形象照")
 
 
-def start(db: Session, me: Resident, file_id: int, kind: str, spec: str, background: str, outfit: str) -> IdPhotoWork:
+def start(
+    request, db: Session, me: Resident, file_id: int, kind: str, spec: str, background: str, outfit: str
+) -> IdPhotoWork:
     """建一件作品（排队中）：查规格、每天次数，转存自拍。"""
     check_choice(kind, spec, background, outfit)
     if not DASHSCOPE_API_KEY:
@@ -127,6 +130,7 @@ def start(db: Session, me: Resident, file_id: int, kind: str, spec: str, backgro
     if min(img.size) < rules.PHOTO_MIN_SIDE:
         raise HTTPException(400, "照片太小了，请离近一点重拍一张")
     img.thumbnail((SOURCE_SIDE, SOURCE_SIDE), Image.Resampling.LANCZOS)
+    hold = reserve_in_db(db, request, me.id, "idphoto")
     source = store(db, jpeg(img), "image/jpeg", "selfie.jpg", uploader_of(me))
     work = IdPhotoWork(
         resident_id=me.id,
@@ -137,6 +141,8 @@ def start(db: Session, me: Resident, file_id: int, kind: str, spec: str, backgro
         source_id=source.id,
     )
     db.add(work)
+    db.flush()
+    hold.job = f"idphoto:{work.id}"
     db.commit()
     return work
 
@@ -154,6 +160,7 @@ def expire_stale(db: Session, me: Resident) -> None:
     changed = False
     for w in rows:
         w.status, w.error, w.done_at = "failed", "生成中途服务重启，没做完，请重新生成", utcnow()
+        finish_job(db, f"idphoto:{w.id}", False)
         changed = True
     if changed:
         db.commit()
@@ -331,6 +338,7 @@ def generate(work_id: int) -> None:
             raise
         finally:
             work.done_at = utcnow()
+            finish_job(db, f"idphoto:{work.id}", work.status == "done")
             db.commit()
 
 
@@ -343,6 +351,8 @@ def own(db: Session, me: Resident, work_id: int) -> IdPhotoWork:
 
 def delete(db: Session, work: IdPhotoWork) -> None:
     """删作品连同自拍和结果文件。"""
+    if work.status in ("queued", "running"):
+        raise HTTPException(409, "生成中，请稍后再删除")
     files = [db.get(StoredFile, fid) for fid in (work.source_id, work.result_id, work.sheet_id) if fid]
     db.delete(work)
     db.flush()

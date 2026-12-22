@@ -3,7 +3,7 @@
 报告按敏感数据处理：只有本人和授权家属（D-208）能看，看老人的带 resident_id。
 """
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -15,6 +15,7 @@ from ..rules import report as rules
 from ..serial.report import DISCLAIMER, report_brief, report_out
 from ..services import report as svc
 from ..services import scan_photos
+from ..services.resident_points import charge
 from ..services.storage import start_upload
 
 router = APIRouter(prefix="/api/report", tags=["报告解读"])
@@ -61,12 +62,19 @@ class ReportIn(BaseModel):
 
 
 @router.post("/reports", status_code=201)
-def create_report(body: ReportIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+def create_report(
+    request: Request,
+    response: Response,
+    body: ReportIn,
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
+):
     """识别并解读（几十秒），存成一份报告；照片认完就删。"""
     patient = svc.patient_of(db, me, body.resident_id)
-    with new_http() as http:
-        row = svc.create(http, db, me, patient, body.file_ids, body.note)
-    return report_out(row, me.id)
+    with charge(request, response, me, "report"):
+        with new_http() as http:
+            row = svc.create(http, db, me, patient, body.file_ids, body.note)
+        return report_out(row, me.id)
 
 
 @router.get("/reports/{report_id}")

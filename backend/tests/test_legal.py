@@ -4,7 +4,7 @@
 import json
 
 import pytest
-from fastapi.testclient import TestClient
+from points_kit import ConfirmingClient as TestClient
 
 from app.db import SessionLocal
 from app.main import app

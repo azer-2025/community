@@ -1,0 +1,226 @@
+.pt-page,
+.pt-confirm,
+.pt-notice {
+  font-family: system-ui, 'Microsoft YaHei', sans-serif;
+  color: #172f52;
+}
+.pt-page {
+  height: 100dvh;
+  overflow-y: auto;
+  background: linear-gradient(160deg, #dceeff, #f4f7fc 380px);
+  padding: 0 16px calc(40px + env(safe-area-inset-bottom));
+  font-size: 15px;
+}
+.pt-page header,
+.pt-line,
+.pt-paper summary,
+.pt-page nav,
+.pt-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pt-page header {
+  padding: calc(14px + env(safe-area-inset-top)) 0 16px;
+}
+.pt-page h1,
+.pt-page h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.pt-page button,
+.pt-confirm button {
+  border: none;
+  padding: 10px;
+  background: transparent;
+  color: #184f9e;
+  font-size: 14px;
+  border-radius: 14px;
+  cursor: pointer;
+}
+.pt-page header button {
+  width: 52px;
+  padding: 7px;
+}
+.pt-card {
+  background: radial-gradient(circle at 90% 10%, #73b7ff, transparent 54%), linear-gradient(110deg, #1045b9, #3370eb);
+  padding: 22px;
+  color: white;
+  border-radius: 24px;
+  box-shadow: 0 12px 24px #2053aa26;
+}
+.pt-card svg {
+  float: right;
+  color: #fbdf9e;
+  transform: rotate(-14deg);
+}
+.pt-card strong {
+  display: block;
+  font-size: 36px;
+  margin: 6px 0;
+  letter-spacing: -1px;
+  overflow-wrap: anywhere;
+}
+.pt-card details {
+  border-top: 1px solid #ffffff59;
+  margin-top: 16px;
+  padding-top: 12px;
+  font-size: 13px;
+}
+.pt-page summary {
+  cursor: pointer;
+}
+.pt-page nav {
+  margin: 18px 0 14px;
+  padding: 5px;
+  background: white;
+  border-radius: 17px;
+  box-shadow: 0 4px 16px #28487509;
+}
+.pt-page nav button {
+  flex: 1;
+  padding: 10px 0;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  font-size: 13px;
+}
+.pt-page button[aria-pressed='true'] {
+  background: #e6f0ff;
+  color: #0856ce;
+  font-weight: 700;
+}
+.pt-options {
+  justify-content: flex-start;
+  margin-bottom: 10px;
+}
+.pt-options button {
+  padding: 6px 14px;
+}
+.pt-paper,
+.pt-packs button,
+.pt-error,
+.pt-info {
+  background: white;
+  border-radius: 18px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.pt-line,
+.pt-page button.pt-line,
+.pt-paper summary {
+  width: 100%;
+  padding: 13px 0;
+  text-align: left;
+  font-size: 15px;
+  color: #162f51;
+}
+.pt-paper details + details,
+.pt-line + .pt-line {
+  border-top: 1px solid #edf1f7;
+}
+.pt-page small,
+.pt-page p,
+.pt-confirm p {
+  display: block;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #526983;
+  margin: 5px 0;
+}
+.pt-line b,
+.pt-paper b {
+  flex: none;
+  color: #155bca;
+}
+.pt-paper b.pt-plus {
+  color: #087763;
+}
+.pt-page .pt-card p {
+  color: white;
+}
+.pt-page .pt-error {
+  color: #ae3327;
+}
+.pt-page .pt-info {
+  background: #fff3dd;
+  color: #83460d;
+  margin-bottom: 15px;
+}
+.pt-packs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 12px 0;
+}
+.pt-page .pt-packs button {
+  background: white;
+  margin: 0;
+  padding: 14px 5px;
+}
+.pt-page button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.pt-page input,
+.pt-page select {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #dce5f3;
+  border-radius: 12px;
+  margin: 5px 0;
+}
+.pt-page .pt-more {
+  width: 100%;
+}
+.pt-confirm {
+  border: none;
+  width: min(88vw, 360px);
+  border-radius: 22px;
+  padding: 24px;
+  background: linear-gradient(#eef6ff, #fff 65%);
+  margin: auto;
+  box-shadow: 0 14px 60px #142e5640;
+}
+.pt-confirm::backdrop {
+  background: #0d244b70;
+}
+.pt-confirm strong {
+  color: #1658b7;
+}
+.pt-confirm h2 {
+  font-size: 21px;
+  margin: 12px 0;
+}
+.pt-confirm button {
+  margin-top: 14px;
+  width: 46%;
+  background: #edf4fe;
+}
+.pt-confirm .pt-primary,
+.pt-page .pt-primary {
+  background: #115ddd;
+  color: white;
+  float: right;
+}
+.pt-page .pt-primary {
+  float: none;
+  width: 100%;
+}
+.pt-notice {
+  position: fixed;
+  z-index: 99999;
+  bottom: calc(90px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  background: #162f51;
+  color: white;
+  padding: 12px 18px;
+  box-shadow: 0 4px 12px #11224424;
+  width: max-content;
+  max-width: 92vw;
+  border-radius: 16px;
+  font-size: 14px;
+  pointer-events: none;
+}

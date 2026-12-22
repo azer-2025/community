@@ -212,8 +212,8 @@ export interface Fix {
   created_at: string;
   done_at: string | null;
 }
-export const startFix = (photoId: number, kind: FixKind) =>
-  api<Fix>(`/api/album/photos/${photoId}/fix`, { method: 'POST', json: { kind } });
+export const startFix = (photoId: number, kind: FixKind, points = false) =>
+  api<Fix>(`/api/album/photos/${photoId}/fix`, { method: 'POST', json: { kind, points } });
 export const getFix = (id: string | number) => api<Fix>(`/api/album/fixes/${id}`);
 
 export interface SearchResult {

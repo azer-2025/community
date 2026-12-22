@@ -1,6 +1,6 @@
 import httpx
 import pytest
-from fastapi.testclient import TestClient
+from points_kit import ConfirmingClient as TestClient
 
 from app import config
 from app.db import SessionLocal

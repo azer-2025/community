@@ -4,7 +4,7 @@
 """
 
 import httpx
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -19,6 +19,7 @@ from ..models.writing import WritingRecord
 from ..rules import writing as rules
 from ..serial.writing import record_out
 from ..services import writing as svc
+from ..services.resident_points import charge
 from ..timeutil import cn_day_start, cn_today
 
 router = APIRouter(prefix="/api/writing", tags=["写作翻译"])
@@ -94,46 +95,69 @@ def _save(db: Session, me: Resident, tokens: int, **fields) -> dict:
 
 
 @router.post("/write")
-async def write(body: WriteIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+async def write(
+    request: Request,
+    response: Response,
+    body: WriteIn,
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
+):
     if body.scene not in rules.SCENES or body.tone not in rules.TONES or body.length not in rules.LENGTHS:
         raise HTTPException(400, "场景、语气或长度选得不对")
     points = _text(body.points, rules.POINTS_MAX, "写几句要点吧，比如为什么、什么时候、给谁")
     _need_llm()
     messages = svc.write_messages(body.scene, body.tone, body.length, body.to.strip(), points)
-    text, tokens = await svc.chat(db, _complete, CALLER, messages)
-    source = (f"写给：{body.to.strip()}\n" if body.to.strip() else "") + points
-    return _save(db, me, tokens, mode="write", scene=body.scene, tone=body.tone, source=source, result=text)
+    with charge(request, response, me, "write"):
+        text, tokens = await svc.chat(db, _complete, CALLER, messages)
+        source = (f"写给：{body.to.strip()}\n" if body.to.strip() else "") + points
+        return _save(db, me, tokens, mode="write", scene=body.scene, tone=body.tone, source=source, result=text)
 
 
 @router.post("/translate")
-async def translate(body: TranslateIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+async def translate(
+    request: Request,
+    response: Response,
+    body: TranslateIn,
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
+):
     if body.target not in rules.LANGUAGES or (body.source != "auto" and body.source not in rules.LANGUAGES):
         raise HTTPException(400, "没有这种语言")
     if body.source == body.target:
         raise HTTPException(400, "原文和译文选了同一种语言")
     text = _text(body.text, rules.TEXT_MAX, "先输入或拍下要翻译的文字")
     _need_llm()
-    out, tokens = await svc.chat(db, _complete, CALLER, svc.translate_messages(text, body.source, body.target))
-    return _save(
-        db,
-        me,
-        tokens,
-        mode="translate",
-        source_lang=body.source,
-        target_lang=body.target,
-        source=text,
-        result=out,
-        from_photo=body.from_photo,
-    )
+    with charge(request, response, me, "translate"):
+        out, tokens = await svc.chat(db, _complete, CALLER, svc.translate_messages(text, body.source, body.target))
+        return _save(
+            db,
+            me,
+            tokens,
+            mode="translate",
+            source_lang=body.source,
+            target_lang=body.target,
+            source=text,
+            result=out,
+            from_photo=body.from_photo,
+        )
 
 
 @router.post("/polish")
-async def polish(body: PolishIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+async def polish(
+    request: Request,
+    response: Response,
+    body: PolishIn,
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
+):
     text = _text(body.text, rules.TEXT_MAX, "先输入要润色的文字")
     _need_llm()
-    reply, tokens = await svc.chat(db, _complete, CALLER, svc.polish_messages(text))
-    out, changes = svc.parse_polish(reply, text)
-    return _save(db, me, tokens, mode="polish", source=text, result=out, changes=changes, from_photo=body.from_photo)
+    with charge(request, response, me, "polish"):
+        reply, tokens = await svc.chat(db, _complete, CALLER, svc.polish_messages(text))
+        out, changes = svc.parse_polish(reply, text)
+        return _save(
+            db, me, tokens, mode="polish", source=text, result=out, changes=changes, from_photo=body.from_photo
+        )
 
 
 @router.post("/ocr")
@@ -173,7 +197,12 @@ class FinalizeIn(BaseModel):
 
 @router.post("/records/{record_id}/rewrite")
 async def rewrite(
-    record_id: int, body: RewriteIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)
+    request: Request,
+    response: Response,
+    record_id: int,
+    body: RewriteIn,
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
 ):
     """Only the fragment the user explicitly selected is sent to the model. Preview is never saved."""
     _mine(db, me, record_id)
@@ -190,10 +219,11 @@ async def rewrite(
         },
         {"role": "user", "content": f"修改目标：{goal}\n\n选中的内容：{part}"},
     ]
-    text, _ = await svc.chat(db, _complete, CALLER, messages)
-    if len(text) > rules.TEXT_MAX:
-        raise HTTPException(502, "修改建议太长了，请缩小选中的范围")
-    return {"text": text}
+    with charge(request, response, me, "rewrite"):
+        text, _ = await svc.chat(db, _complete, CALLER, messages)
+        if len(text) > rules.TEXT_MAX:
+            raise HTTPException(502, "修改建议太长了，请缩小选中的范围")
+        return {"text": text}
 
 
 @router.post("/records/{record_id}/finalize")
@@ -233,4 +263,4 @@ def usage(me: Resident = Depends(current_resident), db: Session = Depends(get_db
             WritingRecord.resident_id == me.id, WritingRecord.created_at >= month_start, WritingRecord.tokens > 0
         )
     ).one()
-    return {"month_calls": calls, "month_tokens": int(tokens), "price_per_call": rules.PRICE_PER_CALL, "free": True}
+    return {"month_calls": calls, "month_tokens": int(tokens), "price_per_call": rules.PRICE_PER_CALL, "free": False}

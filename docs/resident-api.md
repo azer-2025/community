@@ -52,6 +52,8 @@
 
 | 错误码 | 状态码 | 什么时候用 | 默认提示 |
 |---|---|---|---|
+| points_confirm | 428 | 使用 AI 前须确认价格 | 请确认积分费用 |
+| points_low | 402 | 居民积分不足 | 可用积分不足 |
 | not_bound | 403 | 居民还没绑定房屋，要先去绑定 | 请先绑定房屋 |
 | pilot_not_open | 403 | 家庭守护或家庭私档在当前楼栋未开放 | 本楼栋暂未开放家庭守护试点 |
 | vault_passcode_incorrect | 403 | 机密证件箱二次口令不正确 | 二次口令不正确 |
@@ -120,6 +122,8 @@
 | 服务 | 地址前缀 | 负责 | 接口文件 |
 |---|---|---|---|
 | AI 相册 | `/api/album` | A | `backend/app/routers/album.py` |
+| 居民积分、计费与会员 | `/api/resident/points` | B | `backend/app/routers/resident_points.py` |
+| 家庭行动 | `/api/family-action` | B | `backend/app/routers/family_action.py` |
 | AI 会话（ICTrek Responses；会话和消息按居民隔离，只有模型成功返回才成对保存） | `/api/ai/conversations` | A | `backend/app/routers/ai_conversation.py` |
 | 家庭规划（同房屋同住户组共享；新建请求带 `request_key` 保证重试幂等） | `/api/family-plans` | A | `backend/app/routers/family_plan.py` |
 | 投诉建议（居民提交与时间线；`/staff` 子路由供物业管家、主管、客服、值班处理） | `/api/complaints` | A | `backend/app/routers/complaints.py` |

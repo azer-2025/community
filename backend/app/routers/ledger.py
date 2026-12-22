@@ -7,7 +7,7 @@
 from datetime import date
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -22,6 +22,7 @@ from ..rules import ledger as rules
 from ..serial.ledger import advice_out, entry_out, names_of, receipt_out
 from ..services import household
 from ..services import ledger as ledger_service
+from ..services.resident_points import charge
 from ..services.storage import start_upload
 
 router = APIRouter(prefix="/api/ledger", tags=["家庭账本"])
@@ -181,15 +182,20 @@ def get_advice(
 
 @router.post("/advice")
 async def make_advice(
-    month: str | None = Query(None), me: Resident = Depends(current_resident), db: Session = Depends(get_db)
+    request: Request,
+    response: Response,
+    month: str | None = Query(None),
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
 ):
     """大模型按本月账目给 3 条节省建议（十几秒），存起来；再点就重新生成。"""
     month, _, _ = ledger_service.month_range(month)
     prompt, count = ledger_service.advice_prompt(db, me, month)
     if not config.DEEPSEEK_API_KEY:
         raise HTTPException(503, "节省建议暂时不能用，请稍后再试")
-    try:
-        tips = await ledger_service.make_advice(_complete, prompt)
-    except (ledger_service.ModelError, httpx.HTTPError) as e:
-        raise HTTPException(502, "这次没生成出来，请稍后再试") from e
-    return {"advice": advice_out(ledger_service.save_advice(db, me, month, tips, count))}
+    with charge(request, response, me, "advice"):
+        try:
+            tips = await ledger_service.make_advice(_complete, prompt)
+        except (ledger_service.ModelError, httpx.HTTPError) as e:
+            raise HTTPException(502, "这次没生成出来，请稍后再试") from e
+        return {"advice": advice_out(ledger_service.save_advice(db, me, month, tips, count))}

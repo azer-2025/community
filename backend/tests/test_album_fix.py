@@ -246,3 +246,21 @@ def test_unpaid_closes_after_30_minutes(c, home, photo):
         db.commit()
     data = c.get(f"/api/album/fixes/{out['id']}", headers=auth(owner)).json()
     assert data["status"] == "closed" and data["pay"]["status"] == "closed"
+
+
+@pytest.mark.parametrize("failed", [False, True])
+def test_points_after_free_used(c, home, photo, bailian, failed):
+    owner = home["family" if failed else "owner"]
+    fill_quota(album_of(owner), photo, rules.FIX_MONTHLY_FREE)
+    h = auth(owner)
+    body = {"kind": "restore", "points": True}
+    path = f"/api/album/photos/{photo}/fix"
+    assert c.post(path, json=body, headers=h).status_code == 428
+    result = c.post(path, json=body, headers={**h, "X-Points-Quote": "restore:100", "X-Points-Key": "a" * 32}).json()
+    assert not result["pay"] and result["status"] == "queued"
+    assert c.get("/api/resident/points", headers=h).json()["entries"][0]["kind"] == "hold"
+    bailian.fail = failed
+    assert svc.media_pending() == 1
+    wallet = c.get("/api/resident/points", headers=h).json()
+    assert wallet["balance"] == (100 if failed else 0)
+    assert wallet["entries"][0]["kind"] == ("released" if failed else "consume")

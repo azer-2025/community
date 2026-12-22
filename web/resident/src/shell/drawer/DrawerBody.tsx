@@ -1,4 +1,15 @@
-import { ChevronDown, ChevronRight, ChevronUp, LayoutGrid, MessageSquare, RotateCcw, Search, Settings, SquarePen, X } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  LayoutGrid,
+  MessageSquare,
+  RotateCcw,
+  Search,
+  Settings,
+  SquarePen,
+  X,
+} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../../api/client';
@@ -270,11 +281,7 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
               );
             })}
             {convs.length > 5 && (
-              <button
-                type="button"
-                className="gd-conv-more"
-                onClick={() => setShowAllConvs((v) => !v)}
-              >
+              <button type="button" className="gd-conv-more" onClick={() => setShowAllConvs((v) => !v)}>
                 {showAllConvs ? (
                   <>
                     收起 <ChevronUp size={14} />
@@ -356,7 +363,7 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
           {me ? <span className="gd-av">{initial(me.name)}</span> : <i className="sk gd-av" />}
           <span>
             {me ? <b>{me.name}</b> : <i className="sk" style={{ width: 56, height: 16, marginBottom: 4 }} />}
-            <small>积分 1,280 · 我的</small>
+            <small>我的账户与积分</small>
           </span>
         </button>
         <button className="gd-set" aria-label="设置" onClick={() => go('/demo/mine', { settings: true })}>

@@ -3,7 +3,7 @@
 from datetime import date
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -14,6 +14,7 @@ from ..models.houses import Resident
 from ..models.learning_plan import LearningPlan
 from ..rules import learning_plan as rules
 from ..services import learning_plan as svc
+from ..services.resident_points import charge
 from ..services.writing import chat
 from ..timeutil import cn_today, iso
 
@@ -63,6 +64,8 @@ class GenerateIn(BaseModel):
 
 @router.post("/generate", status_code=201)
 async def generate_plan(
+    request: Request,
+    response: Response,
     body: GenerateIn,
     me: Resident = Depends(current_resident),
     db: Session = Depends(get_db),
@@ -73,23 +76,26 @@ async def generate_plan(
     goal = body.goal.strip()
     if not goal:
         raise HTTPException(400, "请填写学习目标")
-    reply, _ = await chat(db, _complete, "learning_plan", svc.prompt(child, goal, body.deadline, body.daily_minutes))
-    try:
-        title, content = svc.parse_plan(reply)
-    except ValueError as exc:
-        raise HTTPException(502, "这份计划没有生成完整，请重试") from exc
-    return plan_out(
-        svc.save_generated(
-            db,
-            me,
-            child_id=child.id,
-            goal=goal,
-            deadline=body.deadline,
-            daily_minutes=body.daily_minutes,
-            title=title,
-            content=content,
+    with charge(request, response, me, "plan"):
+        reply, _ = await chat(
+            db, _complete, "learning_plan", svc.prompt(child, goal, body.deadline, body.daily_minutes)
         )
-    )
+        try:
+            title, content = svc.parse_plan(reply)
+        except ValueError as exc:
+            raise HTTPException(502, "这份计划没有生成完整，请重试") from exc
+        return plan_out(
+            svc.save_generated(
+                db,
+                me,
+                child_id=child.id,
+                goal=goal,
+                deadline=body.deadline,
+                daily_minutes=body.daily_minutes,
+                title=title,
+                content=content,
+            )
+        )
 
 
 @router.get("/{plan_id}")

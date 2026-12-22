@@ -10,7 +10,7 @@
 from html import escape
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
@@ -27,6 +27,7 @@ from ..rules.drawing import GREETING_MAX, KINDS, MONTHLY_FREE, PHOTO_MAX_MB, PRI
 from ..serial.drawing import print_out, work_out
 from ..serial.payments import order_out
 from ..services import drawing, payments
+from ..services.resident_points import reserve_in_db
 from ..services.storage import finish_upload, start_upload
 
 router = APIRouter(prefix="/api/drawing", tags=["AI 绘画"])
@@ -82,6 +83,7 @@ def meta(me: Resident = Depends(current_resident), db: Session = Depends(get_db)
 
 
 class UploadIn(BaseModel):
+    points: bool = False
     filename: str = Field(min_length=1, max_length=200)
     content_type: str
     size: int = Field(description="文件字节数，浏览器 File.size")
@@ -91,11 +93,13 @@ class UploadIn(BaseModel):
 @router.post("/uploads")
 def create_upload(body: UploadIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     """申请直传一张照片。格式不对、超过大小、本月次数用完了都在这一步拒绝，不白传。"""
-    _check_quota(db, me, body.kind if body.kind in OPEN_KINDS else "avatar")
+    if not body.points:
+        _check_quota(db, me, body.kind if body.kind in OPEN_KINDS else "avatar")
     return start_upload(db, "drawing", body.filename, body.content_type, body.size, drawing.uploader_of(me))
 
 
 class WorkIn(BaseModel):
+    points: bool = False
     kind: str = Field(description="avatar 卡通头像 / card 节日贺卡 / animate 画作变动画")
     style: str = Field(
         description="头像：风格编号（avatar-styles.toml）；贺卡：模板编号（card-templates.toml）；动画：动法（animate-motions.toml）"
@@ -105,7 +109,9 @@ class WorkIn(BaseModel):
 
 
 @router.post("/works")
-def create_work(body: WorkIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+def create_work(
+    request: Request, body: WorkIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)
+):
     """选好风格或模板，建一件排队中的作品，马上返回。"""
     kind, style, text = body.kind, body.style, body.text.strip()
     if kind not in OPEN_KINDS:
@@ -129,11 +135,15 @@ def create_work(body: WorkIn, me: Resident = Depends(current_resident), db: Sess
             drawing.check_greeting(text)  # 内容安全（B4-65）：违禁词不让提交
         except ValueError as e:
             raise HTTPException(400, str(e)) from e
-    _check_quota(db, me, kind)
+    if not body.points:
+        _check_quota(db, me, kind)
     if not DASHSCOPE_API_KEY:
         raise HTTPException(503, "AI 绘画暂时不能用，请稍后再试")
     photo = finish_upload(db, body.file_id, drawing.uploader_of(me), "drawing")
-    work = drawing.submit(db, me, kind, style, photo, text)
+    hold = None
+    if body.points and drawing.quota(db, me).left < KINDS[kind][1]:
+        hold = reserve_in_db(db, request, me.id, kind)
+    work = drawing.submit(db, me, kind, style, photo, text, hold)
     return {**_one(db, work), "quota": _quota_out(db, me)}
 
 

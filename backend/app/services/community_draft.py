@@ -164,12 +164,16 @@ ITEM_KEYS = ("title", "category", "description", "price_fen")
 ACTIVITY_KEYS = ("title", "place", "body", "start", "capacity")
 
 
+def needs_model(kind, text, use_ai):
+    fallback = rule_item(text) if kind == "item" else rule_activity(text)
+    return bool(DEEPSEEK_API_KEY and (use_ai or _unsure(kind, fallback, text)))
+
+
 async def parse(http, kind: str, text: str, *, use_ai: bool = False) -> dict:
     """默认只跑规则（毫秒级返回）；use_ai=True 或规则明显缺字段时才问模型（D-311）。"""
     community_reports.check_text(text)
     fallback = rule_item(text) if kind == "item" else rule_activity(text)
-    need_ai = use_ai or _unsure(kind, fallback, text)
-    if DEEPSEEK_API_KEY and need_ai:
+    if needs_model(kind, text, use_ai):
         try:
             from ..agent import llm
 
