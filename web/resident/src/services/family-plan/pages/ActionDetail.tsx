@@ -22,6 +22,7 @@ import {
   wireTime,
 } from '../action-api';
 import { BASE } from '../api';
+import { FamilyPlanSkeleton } from '../FamilyPlanSkeleton';
 import { LinkedMeal } from '../MealPanel';
 import { LinkedServicesCard, resolvePlanMeta, SCENARIO_MAP, savePlanMeta } from '../scenarios';
 
@@ -123,9 +124,7 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
               }}
             />
           ) : (
-            <p className="fa-hint" role="status">
-              正在读取行动单…
-            </p>
+            <FamilyPlanSkeleton variant="detail" />
           )}
         </main>
       </div>

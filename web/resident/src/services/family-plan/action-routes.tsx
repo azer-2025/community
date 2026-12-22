@@ -36,6 +36,7 @@ import {
 import { sampleContext, samples } from './action-samples';
 import { BASE } from './api';
 import DailyBoard from './DailyBoard';
+import { FamilyPlanSkeleton } from './FamilyPlanSkeleton';
 import PlanDetail from './pages/ActionDetail';
 import Draft from './pages/ActionDraft';
 import { PLAN_SCENARIOS, type PlanCategory, resolvePlanMeta, SCENARIO_MAP } from './scenarios';
@@ -125,22 +126,24 @@ function SampleDetail() {
 function Entry({ kind }: { kind: 'draft' | 'detail' }) {
   const { id } = useParams();
   const [data, reload, error] = useLoad(context);
-  if (!data || error) return <Wait error={error} retry={reload} />;
+  if (!data || error) return <Wait error={error} retry={reload} variant={kind} />;
   return kind === 'draft' ? <Draft data={data} /> : <PlanDetail key={id} id={id ?? ''} data={data} />;
 }
 
-function Wait({ error, retry }: { error: string; retry: () => void }) {
+function Wait({
+  error,
+  retry,
+  variant = 'board',
+}: {
+  error: string;
+  retry: () => void;
+  variant?: 'board' | 'detail' | 'draft';
+}) {
   return (
     <div className="r-page fa-page">
       <NavBar title="家庭规划" />
       <div className="r-scroll fa-wrap">
-        {error ? (
-          <ErrorState message={error} onRetry={retry} />
-        ) : (
-          <p className="fa-hint" role="status">
-            正在读取家庭行动单…
-          </p>
-        )}
+        {error ? <ErrorState message={error} onRetry={retry} /> : <FamilyPlanSkeleton variant={variant} />}
       </div>
     </div>
   );

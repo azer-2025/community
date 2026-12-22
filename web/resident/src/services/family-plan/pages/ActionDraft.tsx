@@ -21,6 +21,7 @@ import { getMeal, type MealSnapshot } from '../../recipes/meal-api';
 import { meals } from '../../recipes/planner';
 import { type DateField, DateFieldButton, DateTimeEditor, PeopleField } from '../ActionControls';
 import ActionSheet from '../ActionSheet';
+import { FamilyPlanSkeleton } from '../FamilyPlanSkeleton';
 import {
   type Context,
   detail,
@@ -152,12 +153,7 @@ function LoadDraft({ data }: { data: Context }) {
               }
             />
           ) : (
-            <div className="r-state-wrap">
-              <div className="r-state">
-                <span className="r-spinner" />
-                <p className="r-state-desc">正在读取安排…</p>
-              </div>
-            </div>
+            <FamilyPlanSkeleton variant="draft" />
           )}
         </div>
       </div>

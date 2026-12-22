@@ -3,6 +3,7 @@ import { ErrorState, NavBar, useLoad } from '../../components';
 import './family-plan.css';
 import { hasFamilyAction } from './action-api';
 import ActionRoutes from './action-routes';
+import { FamilyPlanSkeleton } from './FamilyPlanSkeleton';
 import Detail from './pages/Detail';
 import Form from './pages/Form';
 import Home from './pages/Home';
@@ -17,9 +18,7 @@ export default function FamilyPlanRoutes() {
           {error ? (
             <ErrorState message={error} onRetry={retry} />
           ) : (
-            <p className="fp-demo-note" role="status">
-              正在检查家庭协作服务…
-            </p>
+            <FamilyPlanSkeleton variant="board" />
           )}
         </div>
       </div>

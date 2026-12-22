@@ -88,3 +88,47 @@ export function Spinner() {
     </div>
   );
 }
+
+/** 路由懒加载通用苹果风骨架屏（用于 Stack Suspense fallback，避免切页白屏） */
+export function ServiceLazySkeleton() {
+  return (
+    <div className="r-page r-sk-lazy r-sk" role="status" aria-label="加载中">
+      <div className="r-sk-nav" aria-hidden>
+        <Sk w={36} h={36} r="50%" />
+        <Sk w={84} h={16} />
+        <Sk w={36} h={36} r="50%" style={{ opacity: 0.45 }} />
+      </div>
+      <div className="r-sk-body" aria-hidden>
+        <div style={{ padding: '4px 4px 2px' }}>
+          <Sk w={132} h={28} r={10} />
+        </div>
+        <div className="r-sk-card">
+          <div className="r-sk-row">
+            <Sk w={44} h={44} r={14} />
+            <SkText widths={['52%', '76%']} size={13} gap={8} style={{ flex: 1 }} />
+          </div>
+          <Sk w="100%" h={42} r={14} />
+        </div>
+        <div className="r-sk-bento">
+          <div className="r-sk-card">
+            <Sk w={32} h={32} r={10} />
+            <SkText widths={['64%', '42%']} size={13} gap={7} />
+          </div>
+          <div className="r-sk-card">
+            <Sk w={32} h={32} r={10} />
+            <SkText widths={['58%', '46%']} size={13} gap={7} />
+          </div>
+        </div>
+        <div className="r-sk-card">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="r-sk-row">
+              <Sk w={36} h={36} r={12} />
+              <SkText widths={[i === 1 ? '46%' : '58%', '74%']} size={12} gap={7} style={{ flex: 1 }} />
+              <Sk w={18} h={18} r="50%" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

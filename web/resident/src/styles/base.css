@@ -286,10 +286,65 @@ p {
 }
 /* 每页自己的骨架（components/Skeleton.tsx）：慢于 300ms 才淡入；灰块 .sk 本身在 index.html */
 .r-sk {
-  animation: r-fade-in 0.2s 0.3s both;
+  animation: r-fade-in 0.22s 0.16s both;
 }
 .r-sk.now {
-  animation: none;
+  animation: r-fade-in 0.18s ease-out both;
+}
+/* 苹果风通用懒加载骨架容器与卡片 */
+.r-sk-lazy {
+  background: #f5f5f7;
+}
+.r-sk-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 16px 8px;
+  min-height: calc(env(safe-area-inset-top, 0px) + 52px);
+}
+.r-sk-body {
+  padding: 8px 16px calc(env(safe-area-inset-bottom, 0px) + 28px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.r-sk-card {
+  background: rgba(255, 255, 255, 0.94);
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 0 0 0.5px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.r-sk-bento {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.r-sk-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.r-sk-row + .r-sk-row {
+  padding-top: 12px;
+  border-top: 0.5px solid rgba(60, 60, 67, 0.08);
+}
+.r-sk-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  padding: 12px 10px;
+  background: rgba(255, 255, 255, 0.94);
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 0 0 0.5px rgba(0, 0, 0, 0.05);
+}
+.r-sk-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
 }
 .r-state.err svg {
   color: var(--red);

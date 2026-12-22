@@ -13,7 +13,6 @@ export {
 export { AppleDisclosure, type AppleDisclosureProps } from './AppleDisclosure';
 export { ApplePromptComposer, type ApplePromptComposerProps } from './ApplePromptComposer';
 export { Button } from './Button';
-export * from './DateField';
 export { Emoji } from './Emoji';
 export { ErrorBoundary } from './ErrorBoundary';
 export { FamilyGlassPicker, type FamilyOption } from './FamilyGlassPicker';
@@ -23,8 +22,7 @@ export { PhotoPicker, type PhotoPickerState, type Shot, usePhotoPicker } from '.
 export { Pill } from './Pill';
 export { extractPilotInfo, type PilotInfo, type PilotMeta, PilotNotice } from './PilotNotice';
 export { type Photo, shrinkPhoto } from './photo';
-export * from './SegmentedControl';
-export { Sk, Skeleton, SkText, Spinner } from './Skeleton';
+export { ServiceLazySkeleton, Sk, Skeleton, SkText, Spinner } from './Skeleton';
 export { SourceBadge } from './SourceBadge';
 export { ToastHost, useToast } from './Toast';
 export { useLoad } from './useLoad';
