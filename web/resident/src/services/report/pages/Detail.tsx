@@ -209,15 +209,22 @@ export default function Detail() {
           <>
             <h3 className="r-sec-title">要复查、要看医生的</h3>
             <ul className="rp-rechecks">
-              {r.rechecks.map((c) => (
-                <li key={c.item} className="r-card">
-                  <div className="rp-recheck-top">
-                    <b>{c.item}</b>
-                    <Pill tone="blue">{c.department}</Pill>
-                  </div>
-                  <p>{c.why}</p>
-                </li>
-              ))}
+              {r.rechecks.map((raw, idx) => {
+                const c =
+                  typeof raw === 'string'
+                    ? { item: raw, department: '', why: '' }
+                    : { item: raw?.item || '', department: raw?.department || '', why: raw?.why || '' };
+                if (!c.item && !c.why) return null;
+                return (
+                  <li key={c.item || idx} className="r-card">
+                    <div className="rp-recheck-top">
+                      <b>{c.item || c.why}</b>
+                      {c.department && <Pill tone="blue">{c.department}</Pill>}
+                    </div>
+                    {c.item && c.why && <p>{c.why}</p>}
+                  </li>
+                );
+              })}
             </ul>
             <Link className="r-btn ghost block rp-ask" to="/s/health/">
               <Stethoscope size={18} />

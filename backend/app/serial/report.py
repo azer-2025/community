@@ -25,13 +25,28 @@ def report_brief(row: Report) -> dict:
     }
 
 
+def _recheck_out(entry) -> dict | None:
+    if isinstance(entry, str):
+        text = entry.strip()
+        return {"item": text, "department": "", "why": ""} if text else None
+    if isinstance(entry, dict):
+        item = str(entry.get("item") or entry.get("title") or "").strip()
+        dept = str(entry.get("department") or entry.get("dept") or "").strip()
+        why = str(entry.get("why") or entry.get("reason") or entry.get("advice") or "").strip()
+        if not item and not why:
+            return None
+        return {"item": item or why, "department": dept, "why": why if item else ""}
+    return None
+
+
 def report_out(row: Report, me_id: int) -> dict:
+    rechecks = [rc for entry in (row.rechecks or []) if (rc := _recheck_out(entry)) is not None]
     return {
         **report_brief(row),
         "pages": row.pages,
         "summary": row.summary,
         "items": [{**i, "flag_name": rules.FLAGS.get(i.get("flag", ""), i.get("flag", ""))} for i in row.items],
-        "rechecks": row.rechecks,
+        "rechecks": rechecks,
         "note": row.note,
         "can_delete": me_id in (row.resident_id, row.uploaded_by),
         "label": LABEL_TEXT,
