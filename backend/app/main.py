@@ -7,7 +7,15 @@ from fastapi.staticfiles import StaticFiles
 
 from . import errors, routers
 from .autoload import submodules
-from .config import ADMIN_DIST, DEV_MODE, JOBS_ENABLED, MERCHANT_DIST, RESIDENT_DIST, RESIDENT_NATIVE_WEB_ENABLED
+from .config import (
+    ADMIN_DIST,
+    DEV_MODE,
+    JOBS_ENABLED,
+    MERCHANT_DIST,
+    RESIDENT_DIST,
+    RESIDENT_NATIVE_WEB_ENABLED,
+    SEED_DEMO_DATA,
+)
 from .db import SessionLocal
 from .deps import service_caller
 from .schema import ensure_up_to_date
@@ -18,7 +26,7 @@ from .services import album, enterprise_kb, jobs, office
 async def lifespan(_: FastAPI):
     # 表结构由迁移建（python -m alembic upgrade head），这里只检查版本，不一致就拒绝启动
     ensure_up_to_date()
-    if DEV_MODE:
+    if DEV_MODE and SEED_DEMO_DATA:
         from .seed import seed_if_empty
         from .services import (
             community_demo,  # noqa: F401  登记定时任务：演示活动/达人保鲜（D-264、D-314）
@@ -69,7 +77,7 @@ for module in submodules(routers.__name__, routers.__path__):
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "dev_mode": DEV_MODE}
+    return {"ok": True, "dev_mode": DEV_MODE, "demo_data": DEV_MODE and SEED_DEMO_DATA}
 
 
 # 前端托管的缓存策略（D-249 部署踩过）：index.html 必须每次回源校验，

@@ -18,14 +18,14 @@ const TAB_OPTIONS = [
 export default function Home({ title = '惠民政策' }: { title?: string }) {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const tab: 'mine' | 'all' = params.get('tab') === 'all' ? 'all' : 'mine';
+  const tab: 'mine' | 'all' = (params.get('tab') ?? (title === '政务大厅' ? 'all' : 'mine')) === 'all' ? 'all' : 'mine';
   const [tabDir, setTabDir] = useState<'' | 'is-fwd' | 'is-back'>('');
   const [refreshTick, setRefreshTick] = useState(0);
 
   const switchTab = (next: 'mine' | 'all') => {
     if (next === tab) return;
     setTabDir(next === 'all' ? 'is-fwd' : 'is-back');
-    setParams(next === 'all' ? { tab: 'all' } : {}, { replace: true });
+    setParams({ tab: next }, { replace: true });
   };
 
   const menuItems: BillsMenuItem[] = [
@@ -69,7 +69,7 @@ export default function Home({ title = '惠民政策' }: { title?: string }) {
 }
 
 function TopSummary({ refreshTick }: { refreshTick: number }) {
-  const [data] = useLoad(getRecommend, [refreshTick]);
+  const [data] = useLoad(getRecommend, [refreshTick], true);
   const fit = data?.groups.符合.length ?? 0;
   const maybe = (data?.groups.可能符合.length ?? 0) + (data?.groups.缺信息.length ?? 0);
   const auth = data?.authorized ?? 0;
@@ -132,7 +132,7 @@ function ListSkeleton() {
 }
 
 function Mine({ refreshTick }: { refreshTick: number }) {
-  const [data, reload, error] = useLoad(getRecommend, [refreshTick]);
+  const [data, reload, error] = useLoad(getRecommend, [refreshTick], true);
   const [more, setMore] = useState(false);
   if (error) return <ErrorState message={error} onRetry={reload} />;
   if (!data) return <ListSkeleton />;
@@ -199,7 +199,7 @@ function List({ items, start, showStatus = false }: { items: Brief[]; start: num
 }
 
 function AllPolicies({ refreshTick }: { refreshTick: number }) {
-  const [data, reload, error] = useLoad(getAll, [refreshTick]);
+  const [data, reload, error] = useLoad(getAll, [refreshTick], true);
   const [topic, setTopic] = useState(ALL);
   const [query, setQuery] = useState('');
   const topics = useMemo(() => {

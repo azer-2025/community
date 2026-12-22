@@ -29,7 +29,7 @@ interface Dash {
 
 export default function Dashboard() {
   const { me, meta } = useSession();
-  const [d] = useLoad(() => api<Dash>('/api/dashboard'));
+  const [d] = useLoad(() => api<Dash>('/api/dashboard'), [], true);
   if (!d) return <Loading />;
   const max = Math.max(1, ...d.daily.map((x) => x.ai + x.other));
   const catMax = Math.max(1, ...d.by_category.map((c) => c.count));

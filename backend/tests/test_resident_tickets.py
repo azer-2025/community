@@ -60,6 +60,11 @@ def test_submit_and_follow_repair_as_current_household(c, people):  # noqa: F811
     login = c.post("/api/auth/login", json={"username": "zhuguan", "password": "Hys@2026"})
     assert login.status_code == 200
     staff = {"Authorization": "Bearer " + login.json()["token"]}
+    manager = c.post("/api/auth/login", json={"username": "guanjia", "password": "Hys@2026"}).json()
+    board = c.get(
+        "/api/tickets", params={"status": "open", "q": no}, headers={"Authorization": "Bearer " + manager["token"]}
+    )
+    assert board.json()[0]["no"] == no and board.json()[0]["title"] == request["title"]
     with SessionLocal() as db:
         ticket = db.scalar(select(Ticket).where(Ticket.no == no))
         assert ticket.source == "manual"

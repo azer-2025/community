@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from ..db import get_db
 from ..deps import require
@@ -132,7 +132,13 @@ def list_tickets(
     db: Session = Depends(get_db),
     _: Staff = Depends(readers),
 ):
-    stmt = select(Ticket).where(Ticket.source != DEMO_TICKET_SOURCE)
+    stmt = (
+        select(Ticket)
+        .where(Ticket.source != DEMO_TICKET_SOURCE)
+        .options(
+            joinedload(Ticket.house).joinedload(House.building), joinedload(Ticket.resident), joinedload(Ticket.worker)
+        )
+    )
     if status == "open":
         stmt = stmt.where(Ticket.status.in_(OPEN_STATUSES))
     elif status:

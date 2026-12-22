@@ -9,9 +9,9 @@ import '../v5.css';
 export default function TalentSlots() {
   const nav = useNavigate();
   const loadTalent = useCallback(() => myTalent(), []);
-  const [talent, reloadTalent, talentError] = useLoad<Talent | null>(loadTalent);
+  const [talent, reloadTalent, talentError] = useLoad<Talent | null>(loadTalent, [], true);
   const loadSlots = useCallback(() => (talent ? talentSlots(talent.id) : Promise.resolve([])), [talent]);
-  const [slots, reloadSlots, slotsError] = useLoad<Slot[]>(loadSlots);
+  const [slots, reloadSlots, slotsError] = useLoad<Slot[]>(loadSlots, [talent?.id, talent?.status]);
 
   const [day, setDay] = useState('');
   const [from, setFrom] = useState('18:00');
@@ -68,7 +68,14 @@ export default function TalentSlots() {
     );
   }
 
-  if (talent === null) {
+  if (talent?.status === 'pending')
+    return (
+      <>
+        <NavBar title="我的档期" />
+        <div className="v5-page">物业审核中，通过后才能排班。</div>
+      </>
+    );
+  if (talent === null || talent.status === 'off') {
     return (
       <>
         <NavBar title="我的档期" />
@@ -95,10 +102,7 @@ export default function TalentSlots() {
           <div className="v5-row">
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 16, fontWeight: 700 }}>{talent.skill_names.join(' / ') || '我的服务'}</div>
-              <div className="v5-muted">
-                状态：{talent.status_name}
-                {talent.status === 'pending' && '（等物业审核，通过后档期才会出现在列表里）'}
-              </div>
+              <div className="v5-muted">状态：{talent.status_name}</div>
             </div>
           </div>
         </div>

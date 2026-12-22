@@ -9,9 +9,13 @@ interface Notice {
   start_at: string | null;
   capacity: number;
   published: boolean;
+  signup_count: number;
+  waitlist_count: number;
+  checked_count: number;
 }
 
 interface Signup {
+  waitlisted: boolean;
   resident_id: number;
   name: string;
   phone_tail: string;
@@ -24,26 +28,27 @@ const BASE = '/api/notices';
 /** 活动核销（D-256）：选一场活动，按名单点核销 */
 export default function Checkin() {
   const load = useCallback(() => api<Notice[]>(`${BASE}?kind=activity`), []);
-  const [list, , error] = useLoad<Notice[]>(load);
-  const [current, setCurrent] = useState<Notice | null>(null);
-  const [rows, setRows] = useState<Signup[]>([]);
+  const [list, reloadList, error] = useLoad<Notice[]>(load, [], true);
+  const [id, select] = useState<number>();
+  const current = list?.find((n) => n.id === id && n.published);
+  const [result, refresh, failed] = useLoad(
+    async () => {
+      if (!current) return;
+      return { id: current.id, rows: await api<Signup[]>(`${BASE}/${current.id}/signups`) };
+    },
+    [current?.id],
+    true,
+  );
+  const rows = result && result.id === current?.id && !failed ? result.rows : [];
   const [busy, setBusy] = useState(0);
   const toast = useToast();
-
-  async function open(n: Notice) {
-    setCurrent(n);
-    try {
-      setRows(await api<Signup[]>(`${BASE}/${n.id}/signups`));
-    } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'err');
-    }
-  }
 
   async function checkin(n: Notice, residentId: number) {
     setBusy(residentId);
     try {
       await api(`${BASE}/${n.id}/signups/${residentId}/checkin`, { method: 'POST', json: {} });
-      setRows(await api<Signup[]>(`${BASE}/${n.id}/signups`));
+      refresh();
+      reloadList();
       toast('已核销');
     } catch (e) {
       toast(e instanceof Error ? e.message : String(e), 'err');
@@ -66,7 +71,9 @@ export default function Checkin() {
               <th>活动</th>
               <th>地点</th>
               <th>开始</th>
-              <th>名额</th>
+              <th>已报名 / 名额</th>
+              <th>候补</th>
+              <th>已签到</th>
               <th>操作</th>
             </tr>
           </thead>
@@ -76,10 +83,14 @@ export default function Checkin() {
                 <td>{n.title}</td>
                 <td>{n.place || '—'}</td>
                 <td>{n.start_at ? n.start_at.slice(5, 16).replace('T', ' ') : '—'}</td>
-                <td>{n.capacity || '不限'}</td>
                 <td>
-                  <button type="button" className="btn" onClick={() => open(n)}>
-                    看名单
+                  {n.signup_count} / {n.capacity || '不限'}
+                </td>
+                <td>{n.waitlist_count}</td>
+                <td>{n.checked_count}</td>
+                <td>
+                  <button type="button" className="btn" disabled={!n.published || !!busy} onClick={() => select(n.id)}>
+                    {n.published ? '看名单' : '未发布'}
                   </button>
                 </td>
               </tr>
@@ -90,8 +101,17 @@ export default function Checkin() {
 
       {current && (
         <>
-          <PageHead title={`${current.title} · 报名名单`} sub={`共 ${rows.length} 人`} />
-          {rows.length === 0 && <Empty>还没有人报名</Empty>}
+          <PageHead
+            title={`${current.title} · 报名名单`}
+            sub={`正式 ${rows.filter((s) => !s.waitlisted).length} 人 · 候补 ${rows.filter((s) => s.waitlisted).length} 人`}
+          />
+          {failed ? (
+            <Empty>{failed}</Empty>
+          ) : result?.id !== current.id ? (
+            <Loading />
+          ) : (
+            rows.length === 0 && <Empty>还没有人报名</Empty>
+          )}
           {rows.length > 0 && (
             <table className="table">
               <thead>
@@ -109,15 +129,15 @@ export default function Checkin() {
                     <td>{s.name}</td>
                     <td>{s.phone_tail}</td>
                     <td>{s.at.slice(5, 16).replace('T', ' ')}</td>
-                    <td>{s.checked_in_at ? s.checked_in_at.slice(11, 16) : '未签到'}</td>
+                    <td>{s.waitlisted ? '候补中' : s.checked_in_at ? s.checked_in_at.slice(11, 16) : '未签到'}</td>
                     <td>
                       <button
                         type="button"
                         className="btn"
-                        disabled={busy === s.resident_id || Boolean(s.checked_in_at)}
+                        disabled={!!busy || s.waitlisted || Boolean(s.checked_in_at)}
                         onClick={() => checkin(current, s.resident_id)}
                       >
-                        {s.checked_in_at ? '已核销' : '核销'}
+                        {s.waitlisted ? '候补中' : s.checked_in_at ? '已核销' : '核销'}
                       </button>
                     </td>
                   </tr>

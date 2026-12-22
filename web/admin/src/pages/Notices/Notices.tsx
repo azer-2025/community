@@ -23,7 +23,7 @@ import './notices.css';
 export default function Notices() {
   const toast = useToast();
   const [kind, setKind] = useState<'notice' | 'activity'>('activity');
-  const [list, reload] = useLoad(() => api<Notice[]>(`/api/notices?kind=${kind}`), [kind]);
+  const [list, reload] = useLoad(() => api<Notice[]>(`/api/notices?kind=${kind}`), [kind], true);
   const [editing, setEditing] = useState<Notice | 'new' | null>(null);
   const [signups, setSignups] = useState<number | null>(null);
 
@@ -364,7 +364,7 @@ function NoticeDialog({
 }
 
 function SignupDialog({ id, onClose }: { id: number; onClose: () => void }) {
-  const [n] = useLoad(() => api<Notice>(`/api/notices/${id}`));
+  const [n] = useLoad(() => api<Notice>(`/api/notices/${id}`), [id], true);
   return (
     <Modal title={n ? `报名名单 · ${n.title}` : '报名名单'} onClose={onClose} width={560}>
       {!n ? (
@@ -379,6 +379,7 @@ function SignupDialog({ id, onClose }: { id: number; onClose: () => void }) {
               <th>房屋</th>
               <th>手机号</th>
               <th>报名时间</th>
+              <th>状态</th>
             </tr>
           </thead>
           <tbody>
@@ -388,6 +389,7 @@ function SignupDialog({ id, onClose }: { id: number; onClose: () => void }) {
                 <td>{s.house}</td>
                 <td className="mono">{s.phone}</td>
                 <td className="nowrap">{fmtTime(s.at)}</td>
+                <td>{s.waitlisted ? '候补' : s.checked_in ? '已签到' : '已报名'}</td>
               </tr>
             ))}
           </tbody>

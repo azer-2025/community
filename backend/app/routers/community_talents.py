@@ -85,7 +85,7 @@ def order_out(o) -> dict:
 
 @router.post("/apply")
 def apply(body: ApplyIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    """申请成为达人：提交后是 pending，需要人工审核（一期没有后台，用 /review 先放行）。"""
+    """申请成为达人：提交后是 pending，需要人工审核（物业在达人审核中处理）。"""
     return talent_out(
         svc.apply(
             db,
@@ -103,7 +103,10 @@ def apply(body: ApplyIn, me: Resident = Depends(current_resident), db: Session =
 @router.get("/pending")
 def pending(db: Session = Depends(get_db), _: Staff = Depends(managers)):
     """后台：待审核的达人（运营端/管理后台用）。"""
-    return [talent_out(x) for x in svc.list_status(db, "pending")]
+    return [
+        {**talent_out(x), "applicant": r.name if (r := db.get(Resident, x.resident_id)) else ""}
+        for x in svc.list_status(db, "pending")
+    ]
 
 
 @router.post("/{talent_id}/review")
@@ -122,7 +125,7 @@ def my_orders(me: Resident = Depends(current_resident), db: Session = Depends(ge
 def list_talents(
     skill: str = "",
     q: str = Query(default="", max_length=40),
-    sort: str = Query(default="", pattern="^(latest|cheap|expensive|rating)$"),
+    sort: str = Query(default="latest", pattern="^(latest|cheap|expensive|rating)$"),
     cursor: int | None = None,
     limit: int = Query(default=10, ge=1, le=50),
     db: Session = Depends(get_db),

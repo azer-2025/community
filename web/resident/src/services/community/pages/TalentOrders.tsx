@@ -1,6 +1,6 @@
 // biome-ignore-all lint/a11y/noStaticElementInteractions: 整块卡片/筛选条承载点击，与 sq.html 原型一致
 // biome-ignore-all lint/a11y/useKeyWithClickEvents: 同上；触屏场景无键盘导航
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLoad } from '../../../components/useLoad';
 import {
@@ -45,16 +45,14 @@ const addrOf = (o: TalentOrder) => {
 /** 接单工作台（D-286）：橙色上岗卡 + 数据条 + 接单卡片，照参考图排版 */
 export default function TalentOrders() {
   const nav = useNavigate();
-  const [tab, setTab] = useState<'incoming' | 'doing' | 'done' | 'mine'>('incoming');
+  const [selected, setTab] = useState<'incoming' | 'doing' | 'done' | 'mine'>('incoming');
   const [msg, setMsg] = useState('');
   const load = useCallback(() => talentOrders(), []);
-  const [data, reload, error] = useLoad(load);
+  const [data, reload, error] = useLoad(load, [], true);
   const loadTalent = useCallback(() => myTalent(), []);
-  const [talent, , profileError] = useLoad<Talent | null>(loadTalent);
-  useEffect(() => {
-    const timer = window.setInterval(() => reload(), 5000);
-    return () => window.clearInterval(timer);
-  }, [reload]);
+  const [talent, , profileError] = useLoad<Talent | null>(loadTalent, [], true);
+  const approved = talent?.status === 'active' || talent?.status === 'paused';
+  const tab = approved ? selected : 'mine';
 
   const groups = useMemo(() => {
     const t = data?.as_talent || [];
@@ -93,55 +91,63 @@ export default function TalentOrders() {
         <button type="button" className="circle-icon-btn dark" onClick={() => nav(-1)}>
           ‹
         </button>
-        <div className="detail-tab-single">我的接单</div>
+        <div className="detail-tab-single">{approved ? '我的接单' : '我的预约'}</div>
         <button type="button" className="circle-icon-btn dark" onClick={() => nav('/demo/community')}>
           ⌂
         </button>
       </div>
 
       <div style={{ padding: '0 14px' }}>
-        <div className="talent-hero">
-          <div className="talent-hero-top">
-            <div className="talent-avatar">{name.slice(0, 1)}</div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div className="talent-hero-name">{name}</div>
-              <div className="talent-hero-sub">
-                {talent ? `${talent.service_area || '本小区'} · 已服务 ${talent.service_count} 次` : '入驻后可接单'}
+        {approved ? (
+          <>
+            <div className="talent-hero">
+              <div className="talent-hero-top">
+                <div className="talent-avatar">{name.slice(0, 1)}</div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="talent-hero-name">{name}</div>
+                  <div className="talent-hero-sub">
+                    {talent ? `${talent.service_area || '本小区'} · 已服务 ${talent.service_count} 次` : '入驻后可接单'}
+                  </div>
+                </div>
+                {talent && (
+                  <button type="button" className="talent-hero-btn" onClick={() => nav('/s/community/talents/slots')}>
+                    我的档期
+                  </button>
+                )}
+              </div>
+              <div className="talent-hero-tags">
+                {profileError && <span className="talent-pill">达人资料加载失败</span>}
+                <span className="talent-pill">⭐ {talent?.status_name || '待审核'}</span>
+                <span className="talent-pill">🏠 {talent?.service_area || '本小区服务'}</span>
               </div>
             </div>
-            {talent && (
-              <button type="button" className="talent-hero-btn" onClick={() => nav('/s/community/talents/slots')}>
-                我的档期
-              </button>
-            )}
-          </div>
-          <div className="talent-hero-tags">
-            {profileError && <span className="talent-pill">达人资料加载失败</span>}
-            <span className="talent-pill">⭐ {talent?.status_name || '待审核'}</span>
-            <span className="talent-pill">🏠 {talent?.service_area || '本小区服务'}</span>
-          </div>
-        </div>
 
-        <div className="talent-stats">
-          <div className="talent-stat">
-            <div className="num">{stats.doing}</div>
-            <div className="lab">待上门</div>
-          </div>
-          <div className="talent-stat">
-            <div className="num">{stats.done}</div>
-            <div className="lab">已完成</div>
-          </div>
-          <div className="talent-stat">
-            <div className="num accent">{yuan(stats.settled)}</div>
-            <div className="lab">已完成订单金额</div>
-          </div>
-        </div>
+            <div className="talent-stats">
+              <div className="talent-stat">
+                <div className="num">{stats.doing}</div>
+                <div className="lab">待上门</div>
+              </div>
+              <div className="talent-stat">
+                <div className="num">{stats.done}</div>
+                <div className="lab">已完成</div>
+              </div>
+              <div className="talent-stat">
+                <div className="num accent">{yuan(stats.settled)}</div>
+                <div className="lab">已完成订单金额</div>
+              </div>
+            </div>
 
-        <div className="talent-sec">
-          <span>接单信息（{list.length}）</span>
-          <span className="talent-sec-right">按时间倒序</span>
-        </div>
-
+            <div className="talent-sec">
+              <span>接单信息（{list.length}）</span>
+              <span className="talent-sec-right">按时间倒序</span>
+            </div>
+          </>
+        ) : (
+          <p role="status">
+            {profileError ||
+              (talent?.status === 'pending' ? '物业审核中，通过后可查看接单信息。' : '达人入驻审核通过后才可接单。')}
+          </p>
+        )}
         <div className="filters" style={{ margin: '0 0 10px' }}>
           {(
             [
@@ -150,11 +156,13 @@ export default function TalentOrders() {
               ['done', `已结束 ${groups.done.length}`],
               ['mine', `我约的 ${groups.mine.length}`],
             ] as const
-          ).map(([k, label]) => (
-            <div key={k} className={tab === k ? 'chip on' : 'chip'} onClick={() => setTab(k)}>
-              {label}
-            </div>
-          ))}
+          )
+            .filter(([k]) => approved || k === 'mine')
+            .map(([k, label]) => (
+              <div key={k} className={tab === k ? 'chip on' : 'chip'} onClick={() => setTab(k)}>
+                {label}
+              </div>
+            ))}
         </div>
 
         {msg && <div className="toast">{msg}</div>}

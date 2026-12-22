@@ -33,7 +33,7 @@ npm run build --prefix web/admin
 cd backend
 python -m alembic upgrade head
 
-# 4. 启动（默认开发模式，首次启动自动灌演示数据）
+# 4. 启动（默认不灌入演示数据。仅独立演示库可设置 SEED_DEMO_DATA=1 后启动）
 python -m uvicorn app.main:app --port 8100
 ```
 

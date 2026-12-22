@@ -113,9 +113,11 @@ export default function CommunityHome() {
       (cursor, limit) => listActivities({ cursor, limit, kind: query ? '' : eventKind, q: query }),
       [eventKind, query],
     ),
+    tab === 'event',
   );
   const talentPage = useCommunityPages<Talent>(
     useCallback((cursor, limit) => listTalents({ cursor, limit, q: query }), [query]),
+    tab === 'talent',
   );
   const { rows: items, error: itemErr } = itemPage;
   const { rows: events, error: eventErr } = eventPage;
@@ -136,13 +138,13 @@ export default function CommunityHome() {
       reloadMe();
       if (workbench) reloadOrders();
     }
-    const timer = window.setInterval(refresh, status === 'pending' ? 10000 : 30000);
+    const timer = window.setInterval(refresh, 3000);
     document.addEventListener('visibilitychange', refresh);
     return () => {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', refresh);
     };
-  }, [tab, status, workbench, reloadMe, reloadOrders]);
+  }, [tab, workbench, reloadMe, reloadOrders]);
 
   function talentEntry() {
     if (profileError) return { title: '达人状态加载失败', hint: '点击重试', open: reloadMe };

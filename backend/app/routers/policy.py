@@ -545,6 +545,7 @@ def recommend(me: Resident = Depends(current_resident), db: Session = Depends(ge
 def all_policies(topic: str = "", me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     """全部上架的居民政策，带匹配结果（不符合的也在）。"""
     rows = [(p, m) for p, m in match_all(db, me) if not topic or p.topic == topic]
+    rows.sort(key=lambda pair: (pair[0].updated_at, pair[0].id), reverse=True)
     return {"items": [resident_brief(p, m.out()) for p, m in rows], "topics": list(TOPICS["居民"])}
 
 

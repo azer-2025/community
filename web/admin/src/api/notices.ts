@@ -14,5 +14,5 @@ export interface Notice {
   published: boolean;
   created_at: string;
   signup_count: number;
-  signups?: { name: string; phone: string; house: string; at: string }[];
+  signups?: { waitlisted: boolean; checked_in: boolean; name: string; phone: string; house: string; at: string }[];
 }
