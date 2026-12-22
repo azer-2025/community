@@ -1131,26 +1131,30 @@
   position: relative;
   width: 214px;
   height: 266px;
-  padding: 20px 18px;
-  border-radius: 14px;
-  background: linear-gradient(180deg, #fafafa 0%, #ffffff 74%, rgba(255, 255, 255, 0) 100%);
+  padding: 15px 16px 14px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 0.5px solid rgba(17, 24, 39, 0.05);
   box-shadow:
     0 12px 32px rgba(17, 24, 39, 0.06),
     0 1px 4px rgba(17, 24, 39, 0.04);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  justify-content: center;
+  gap: 6px;
   text-align: center;
+  overflow: hidden;
   z-index: 1;
 }
 
 .rp-v-paper-title {
   font-family: Georgia, 'Songti SC', serif;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
   color: #1c1c1e;
   letter-spacing: 0.04em;
-  padding-bottom: 4px;
+  padding-bottom: 2px;
+  line-height: 1.25;
 }
 
 .rp-v-paper-sec {
@@ -1158,14 +1162,16 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   color: #a1a1aa;
-  margin-top: 4px;
+  margin-top: 2px;
+  line-height: 1.2;
 }
 
 .rp-v-paper-row {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   font-size: 12px;
+  line-height: 1.25;
   color: #3f3f46;
 }
 
@@ -1180,7 +1186,7 @@
 }
 
 .rp-v-paper-row.is-fade {
-  opacity: 0.35;
+  opacity: 0.55;
 }
 
 /* 上层：扫描线经过后无缝变形呈现的 iPhone 灵动岛数字化解读界面 */
@@ -1198,6 +1204,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  overflow: hidden;
   z-index: 2;
   will-change: clip-path, opacity;
   animation: rp-v-reveal 6.8s cubic-bezier(0.32, 0.72, 0, 1) infinite;
