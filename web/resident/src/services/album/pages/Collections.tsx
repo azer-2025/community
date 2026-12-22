@@ -1,6 +1,7 @@
 import {
   Archive,
   BookOpen,
+  ChevronLeft,
   ChevronRight,
   Copy,
   ExternalLink,
@@ -11,17 +12,29 @@ import {
   Search,
   UserRoundPlus,
   UsersRound,
+  X,
 } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, tokenStore } from '../../../api/client';
-import { Button, ErrorState, IosSelectSheet, IosSwitch, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import {
+  Button,
+  ErrorState,
+  IosSegmented,
+  IosSelectSheet,
+  IosSwitch,
+  Sk,
+  Skeleton,
+  useLoad,
+  useToast,
+} from '../../../components';
 import { uploadPhoto } from '../api';
 import { Sheet } from '../sheet';
 import CampaignCard, { type Campaign } from './CampaignCard';
 import { copyText, OfflinePackSheet } from './OfflinePackSheet';
 import PhotoStories, { StoryAudio } from './PhotoStories';
-import { AlbumHeader } from './PotluckUi';
+import { AlbumGlassMenu, AlbumHeader, type AlbumMenuItem } from './PotluckUi';
+import './collections-apple.css';
 
 const BASE = '/s/album/collections';
 const API = '/api/album/collections';
@@ -632,27 +645,45 @@ function CollectionSearch({ book, filter }: { book: number; filter: (ids: number
     }
   };
   return (
-    <div className="album-book-search">
+    <div className="ac-search-wrap">
       <form
-        className="album-search"
+        className="ac-search-pill"
         onSubmit={(event) => {
           event.preventDefault();
-          void search({ query: query.trim() });
+          if (query.trim()) void search({ query: query.trim() });
         }}
       >
-        <Search size={19} aria-hidden />
+        <Search size={16} strokeWidth={2.2} aria-hidden />
         <input
           type="search"
           aria-label="搜这本相册"
           value={query}
           maxLength={100}
-          required
-          placeholder="搜这本相册（如：去年春节爸妈合照）"
-          onChange={(e) => setQuery(e.target.value)}
+          placeholder="搜索照片（如：去年春节、蛋糕）"
+          onChange={(e) => {
+            const next = e.target.value;
+            setQuery(next);
+            if (!next.trim() && result) {
+              setResult(null);
+              filter(null);
+            }
+          }}
         />
-        <button type="submit" disabled={busy}>
-          {busy ? '搜索中' : '搜索'}
-        </button>
+        {(query || result) && (
+          <button
+            type="button"
+            className="ac-search-clear"
+            aria-label="清空搜索"
+            disabled={busy}
+            onClick={() => {
+              setQuery('');
+              setResult(null);
+              filter(null);
+            }}
+          >
+            <X size={13} strokeWidth={2.6} />
+          </button>
+        )}
       </form>
       {result && (
         <form
@@ -789,62 +820,135 @@ export function AlbumCollectionPage() {
     if (view !== null) detail.current?.scrollIntoView({ block: 'start' });
   }, [view]);
 
+  const navigate = useNavigate();
+  const [scrolled, setScrolled] = useState(false);
+  const memberNames = Object.values(book?.members ?? {});
+  const coverPhoto = book?.photos[0];
+  const moreMenu: AlbumMenuItem[] = [
+    ...(book?.owner
+      ? [
+          {
+            key: 'invite',
+            label: '邀请家人与成员管理',
+            icon: <UserRoundPlus size={16} />,
+            onClick: () => setPanel('invite'),
+          },
+        ]
+      : []),
+    {
+      key: 'memory',
+      label: '节日回忆册',
+      icon: <BookOpen size={16} />,
+      onClick: () => memorySection.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+    },
+    ...(book?.photos.length
+      ? [
+          {
+            key: 'pack',
+            label: '离线打包下载',
+            icon: <Archive size={16} />,
+            onClick: () => setOfflinePackOpen(true),
+          },
+        ]
+      : []),
+    {
+      key: 'all',
+      label: '全部共享相册',
+      icon: <Images size={16} />,
+      dividerBefore: true,
+      onClick: () => navigate(BASE),
+    },
+  ];
+
   return (
-    <div className="r-page pa-page">
-      <AlbumHeader title="共享相册" />
-      <div className="r-scroll album-books">
-        {error && <ErrorState message={error} onRetry={reload} />}
+    <div className="r-page pa-page ac-page">
+      <header className={`ac-topbar${scrolled ? ' is-scrolled' : ''}`}>
+        <div className="ac-topbar-l">
+          <button type="button" className="ac-glass-circle" aria-label="返回" onClick={() => navigate(-1)}>
+            <ChevronLeft size={20} strokeWidth={2.2} />
+          </button>
+        </div>
+        <h2 className="ac-topbar-title">{book?.title ?? '共享相册'}</h2>
+        <div className="ac-topbar-r">
+          {book && <AlbumGlassMenu items={moreMenu} ariaLabel="相册更多操作" />}
+        </div>
+      </header>
+
+      <div
+        className="r-scroll ac-scroll"
+        onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 120)}
+      >
+        {error && (
+          <div style={{ padding: '80px 16px 0' }}>
+            <ErrorState message={error} onRetry={reload} />
+          </div>
+        )}
         {!book && !error && (
-          <Skeleton>
-            <section className="r-card album-book-hero">
-              <Sk w={44} h={44} r={12} />
-              <Sk w={168} h={26} r={6} />
-              <Sk w={128} h={15} r={5} />
-              <div className="album-book-actions">
-                <Sk w={120} h={44} r={12} />
+          <div style={{ padding: '78px 16px 0' }}>
+            <Skeleton>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, marginBottom: 24 }}>
+                <Sk w={88} h={88} r={24} />
+                <Sk w={180} h={24} r={8} />
+                <Sk w={120} h={14} r={6} />
               </div>
-            </section>
-            <section className="album-book-photos">
-              <Sk w={96} h={22} r={5} />
-              <div className="album-book-grid">
+              <div className="ac-grid">
                 {[0, 1, 2, 3, 4, 5].map((i) => (
-                  <div key={i}>
-                    <Sk w="100%" h={112} r={8} />
-                  </div>
+                  <Sk key={i} w="100%" h={118} r={12} />
                 ))}
               </div>
-            </section>
-          </Skeleton>
+            </Skeleton>
+          </div>
         )}
         {book && (
           <>
-            <section className="r-card album-book-hero">
-              <span className="album-book-icon">
-                <Images size={24} />
-              </span>
-              <h1>{book.title}</h1>
-              <p>
-                {book.photos.length} 张照片 · {Object.keys(book.members).length + 1} 位成员
-              </p>
-              <div className="album-book-actions">
-                <Button
+            {/* Apple Photos iOS 26 沉浸式柔焦封面 Hero */}
+            <section className="ac-hero">
+              <div className="ac-hero-bg" aria-hidden="true">
+                {coverPhoto ? <AlbumImage book={book.id} photo={coverPhoto.id} /> : <div className="ac-hero-fallback-bg" />}
+              </div>
+              <div className="ac-hero-cover" aria-hidden="true">
+                {coverPhoto ? <AlbumImage book={book.id} photo={coverPhoto.id} /> : <Images size={32} strokeWidth={1.7} />}
+              </div>
+              <h1 className="ac-hero-title">{book.title}</h1>
+              <div className="ac-hero-meta">
+                {memberNames.length > 0 && (
+                  <span className="ac-avatars" aria-hidden="true">
+                    {memberNames.slice(0, 4).map((name, i) => (
+                      <span key={`${name}-${i}`} className="ac-avatar-dot">
+                        {name.slice(0, 1)}
+                      </span>
+                    ))}
+                  </span>
+                )}
+                <span>
+                  {book.photos.length} 张照片 · {memberNames.length + 1} 位成员
+                </span>
+              </div>
+              <div className="ac-hero-acts">
+                <button
+                  type="button"
+                  className="ac-pill-btn is-primary"
                   onClick={() => {
                     setCampaignUpload(undefined);
                     setPendingDupIds([]);
                     setPanel('upload');
                   }}
                 >
-                  <ImagePlus size={18} /> 上传照片
-                </Button>
+                  <ImagePlus size={16} strokeWidth={2.2} />
+                  上传照片
+                </button>
                 {book.owner && (
-                  <Button kind="ghost" onClick={() => setPanel('invite')}>
-                    <UserRoundPlus size={18} /> 邀请家人
-                  </Button>
+                  <button type="button" className="ac-pill-btn" onClick={() => setPanel('invite')}>
+                    <UserRoundPlus size={16} strokeWidth={2.1} />
+                    邀请家人
+                  </button>
                 )}
               </div>
             </section>
             {requestedEvent && (!book.campaign?.open || book.campaign.id !== requestedEvent) && (
-              <p className="r-card album-book-box">这次征集已结束或链接已过期。</p>
+              <p className="r-card album-book-box" style={{ margin: '0 16px 12px' }}>
+                这次征集已结束或链接已过期。
+              </p>
             )}
             <CampaignCard
               campaign={book.campaign}
@@ -1070,54 +1174,21 @@ export function AlbumCollectionPage() {
                 </div>
               </Sheet>
             )}
-            <section className="album-book-photos" aria-label="相册照片" ref={photosSection}>
-              <div className="album-photos-head">
-                <h2>相册照片</h2>
-                {recentPhotos.length > 0 && !recentOnly && (
-                  <button
-                    type="button"
-                    className="album-recent-badge"
-                    onClick={() => {
-                      setRecentOnly(true);
-                      setView(null);
-                    }}
-                  >
-                    家人新传 {recentPhotos.length} 张 →
-                  </button>
-                )}
-              </div>
-              <div className="album-book-tabs">
-                <Button
-                  kind="ghost"
-                  aria-pressed={!recentOnly}
-                  onClick={() => {
-                    setRecentOnly(false);
+            <section className="ac-photos-sec" aria-label="相册照片" ref={photosSection}>
+              <div className="ac-seg-wrap">
+                <IosSegmented
+                  ariaLabel="照片筛选"
+                  value={recentOnly ? 'recent' : 'all'}
+                  options={[
+                    { value: 'all', label: `全部照片 (${book.photos.length})` },
+                    { value: 'recent', label: `家人最近上传 (${recentPhotos.length})` },
+                  ]}
+                  onChange={(next) => {
+                    setRecentOnly(next === 'recent');
                     setView(null);
                   }}
-                >
-                  全部照片 ({book.photos.length})
-                </Button>
-                <Button
-                  kind="ghost"
-                  aria-pressed={recentOnly}
-                  disabled={!recentPhotos.length}
-                  onClick={() => {
-                    setRecentOnly(true);
-                    setView(null);
-                  }}
-                >
-                  家人最近上传 ({recentPhotos.length})
-                </Button>
+                />
               </div>
-              {!book.photos.length && (
-                <div className="r-card album-book-empty">
-                  <span className="album-book-icon">
-                    <ImagePlus size={24} />
-                  </span>
-                  <strong>还没有照片</strong>
-                  <p>上传第一张，和家人一起看大图、录故事。</p>
-                </div>
-              )}
               {!!book.photos.length && (
                 <CollectionSearch
                   book={book.id}
@@ -1128,7 +1199,7 @@ export function AlbumCollectionPage() {
                 />
               )}
               {contribution && (
-                <div className="album-active-filter">
+                <div className="album-active-filter" style={{ margin: '0 16px' }}>
                   <span>当前只看：{activeContributor ?? '选定贡献者'}上传的照片</span>
                   <Button
                     kind="ghost"
@@ -1141,20 +1212,33 @@ export function AlbumCollectionPage() {
                   </Button>
                 </div>
               )}
-              <div className="album-book-grid">
-                {visible.map((photo) => (
-                  <div key={photo.id} className={view === photo.id ? 'on' : undefined}>
+              {!book.photos.length ? (
+                <div className="ac-empty">
+                  <Images size={26} strokeWidth={1.7} style={{ color: '#8e8e93' }} />
+                  <strong>还没有照片</strong>
+                  <p>点上方「上传照片」，和家人一起看大图、录故事。</p>
+                </div>
+              ) : !visible.length ? (
+                <div className="ac-empty">
+                  <strong>{recentOnly ? '家人暂未上传新照片' : '没有匹配的照片'}</strong>
+                  <p>{recentOnly ? '切回「全部照片」可查看本册全部内容' : '换个关键词试试'}</p>
+                </div>
+              ) : (
+                <div className="ac-grid">
+                  {visible.map((photo) => (
                     <button
+                      key={photo.id}
                       type="button"
+                      className={`ac-tile${view === photo.id ? ' is-on' : ''}`}
                       onClick={() => setView(photo.id)}
                       aria-label={photo.caption || `查看照片 ${photo.id}`}
                     >
                       <AlbumImage book={book.id} photo={photo.id} />
+                      {photo.caption && <span className="ac-tile-tag">{photo.caption}</span>}
                     </button>
-                    <small>{photo.caption || `${photo.uploader}上传`}</small>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </section>
             {current && (
               <section
