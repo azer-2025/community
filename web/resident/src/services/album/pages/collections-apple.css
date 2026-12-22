@@ -1,0 +1,540 @@
+/* Apple Photos iOS 26 共享相册详情页（全幅柔焦封面 + 悬浮玻璃操作栏 + 轻量征集横幅 + 满屏 3 列照片网格） */
+
+.ac-page {
+  --ac-spring: cubic-bezier(0.22, 1.16, 0.36, 1);
+  background: #ffffff !important;
+  color: #141416;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', sans-serif;
+  position: relative;
+}
+
+/* 顶部悬浮液态玻璃导航栏 */
+.ac-topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 35;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 10px;
+  pointer-events: none;
+  transition:
+    background-color 0.25s ease,
+    backdrop-filter 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.ac-topbar.is-scrolled {
+  background: rgba(255, 255, 255, 0.9);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  backdrop-filter: blur(24px) saturate(190%);
+  border-bottom: 0.5px solid rgba(0, 0, 0, 0.06);
+}
+
+.ac-topbar-l,
+.ac-topbar-r {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+}
+
+.ac-topbar-r {
+  justify-content: flex-end;
+}
+
+.ac-topbar-title {
+  margin: 0;
+  text-align: center;
+  font-size: 16.5px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #141416;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 0.22s ease,
+    transform 0.28s var(--ac-spring);
+}
+
+.ac-topbar.is-scrolled .ac-topbar-title {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.ac-glass-circle {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 0.5px solid rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.84);
+  -webkit-backdrop-filter: blur(20px) saturate(200%);
+  backdrop-filter: blur(20px) saturate(200%);
+  box-shadow:
+    0 4px 16px -4px rgba(17, 24, 39, 0.14),
+    0 1px 3px rgba(17, 24, 39, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  color: #141416;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.18s var(--ac-spring);
+}
+
+.ac-glass-circle:active {
+  transform: scale(0.9);
+}
+
+/* 主滚动区 */
+.ac-scroll {
+  position: relative;
+  background: #ffffff;
+  padding: 0 0 calc(48px + var(--safe-b, 0px)) !important;
+}
+
+/* Apple Photos 沉浸式模糊封面 Hero */
+.ac-hero {
+  position: relative;
+  overflow: hidden;
+  padding: calc(env(safe-area-inset-top, 0px) + 64px) 20px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.ac-hero-bg {
+  position: absolute;
+  inset: -24px -24px 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.ac-hero-bg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.22);
+  filter: blur(34px) saturate(1.55) brightness(0.98);
+  opacity: 0.42;
+}
+
+.ac-hero-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.68) 62%,
+    #ffffff 100%
+  );
+}
+
+.ac-hero-fallback-bg {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 18%, rgba(235, 240, 252, 0.9) 0%, #ffffff 72%);
+}
+
+.ac-hero-cover {
+  position: relative;
+  z-index: 2;
+  width: 88px;
+  height: 88px;
+  border-radius: 24px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.85);
+  border: 2px solid rgba(255, 255, 255, 0.96);
+  box-shadow:
+    0 16px 34px -12px rgba(17, 24, 39, 0.24),
+    0 2px 6px rgba(17, 24, 39, 0.08);
+  display: grid;
+  place-items: center;
+  color: #141416;
+  margin-bottom: 14px;
+}
+
+.ac-hero-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ac-hero-title {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  color: #141416;
+  max-width: 92%;
+}
+
+.ac-hero-meta {
+  position: relative;
+  z-index: 2;
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: rgba(28, 28, 30, 0.62);
+}
+
+.ac-avatars {
+  display: inline-flex;
+  align-items: center;
+}
+
+.ac-avatar-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #f2f2f7 0%, #e5e5ea 100%);
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+  color: #141416;
+  font-size: 10.5px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.ac-avatar-dot + .ac-avatar-dot {
+  margin-left: -6px;
+}
+
+.ac-hero-acts {
+  position: relative;
+  z-index: 2;
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.ac-pill-btn {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(0, 0, 0, 0.06);
+  background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  box-shadow:
+    0 6px 18px -6px rgba(17, 24, 39, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  color: #141416;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition:
+    transform 0.18s var(--ac-spring),
+    background-color 0.18s ease;
+}
+
+.ac-pill-btn.is-primary {
+  background: #141416;
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 8px 20px -6px rgba(20, 20, 22, 0.34);
+}
+
+.ac-pill-btn:active {
+  transform: scale(0.94);
+}
+
+/* 轻量单行活动照片征集玻璃条（不占首屏） */
+.ac-campaign-strip {
+  margin: 0 16px 14px;
+  padding: 11px 14px;
+  border-radius: 18px;
+  background: rgba(242, 242, 247, 0.72);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border: 0.5px solid rgba(0, 0, 0, 0.04);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: calc(100% - 32px);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.18s var(--ac-spring),
+    background-color 0.16s ease;
+}
+
+.ac-campaign-strip:active {
+  transform: scale(0.985);
+  background: rgba(235, 235, 240, 0.9);
+}
+
+.ac-campaign-strip-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: #ffffff;
+  color: #141416;
+  box-shadow: 0 2px 8px -3px rgba(0, 0, 0, 0.1);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.ac-campaign-strip-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ac-campaign-strip-tx b {
+  font-size: 14px;
+  font-weight: 650;
+  color: #141416;
+}
+
+.ac-campaign-strip-tx small {
+  font-size: 12px;
+  color: #8e8e93;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ac-campaign-strip-cta {
+  flex: none;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #141416;
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: 0 2px 6px -2px rgba(0, 0, 0, 0.08);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* 活动征集进行中时的轻盈玻璃卡片 */
+.ac-campaign-active {
+  margin: 0 16px 14px;
+  padding: 14px 16px;
+  border-radius: 22px;
+  background: rgba(242, 242, 247, 0.72);
+  border: 0.5px solid rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ac-campaign-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ac-campaign-head b {
+  font-size: 15px;
+  font-weight: 700;
+  color: #141416;
+}
+
+.ac-campaign-head small {
+  display: block;
+  font-size: 12.5px;
+  color: #8e8e93;
+}
+
+/* 照片主区域：iOS 26 滑动分段 + 极简胶囊搜索 + 满屏无字 3 列圆角网格 */
+.ac-photos-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ac-seg-wrap {
+  padding: 0 16px;
+}
+
+.ac-seg-wrap .ap-seg {
+  margin: 0;
+}
+
+.ac-search-wrap {
+  padding: 0 16px;
+}
+
+.ac-search-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px 0 14px;
+  border-radius: 999px;
+  background: rgba(118, 118, 128, 0.1);
+  border: 0.5px solid rgba(0, 0, 0, 0.04);
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.ac-search-pill:focus-within {
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow:
+    0 0 0 1.5px rgba(0, 122, 255, 0.24),
+    0 4px 14px -6px rgba(0, 0, 0, 0.08);
+}
+
+.ac-search-pill svg {
+  color: #8e8e93;
+  flex: none;
+}
+
+.ac-search-pill input,
+.ac-search-pill input:focus,
+.ac-search-pill input:focus-visible {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  font-family: inherit;
+  font-size: 14px;
+  color: #141416;
+  caret-color: #007aff;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.ac-search-pill input::-webkit-search-decoration,
+.ac-search-pill input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  display: none;
+}
+
+.ac-search-pill input::placeholder {
+  color: #8e8e93;
+}
+
+.ac-search-clear {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(118, 118, 128, 0.22);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex: none;
+}
+
+/* Apple Photos 3 列圆角照片网格（去杂字、高质感） */
+.ac-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 0 12px;
+}
+
+.ac-tile {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 0;
+  padding: 0;
+  background: #f2f2f7;
+  cursor: pointer;
+  transition:
+    transform 0.18s var(--ac-spring),
+    box-shadow 0.18s ease;
+}
+
+.ac-tile:active {
+  transform: scale(0.95);
+}
+
+.ac-tile.is-on {
+  box-shadow: 0 0 0 2.5px #141416;
+}
+
+.ac-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ac-tile-tag {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(20, 20, 22, 0.52);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.ac-empty {
+  margin: 8px 16px;
+  padding: 36px 20px;
+  border-radius: 24px;
+  background: #f5f5f7;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.ac-empty strong {
+  font-size: 16px;
+  color: #141416;
+}
+
+.ac-empty p {
+  margin: 0;
+  font-size: 13.5px;
+  color: #8e8e93;
+}
+
+.ac-lower-sections {
+  padding: 16px 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}

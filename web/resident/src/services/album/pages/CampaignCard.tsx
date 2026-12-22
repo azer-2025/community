@@ -1,4 +1,4 @@
-import { Camera, Copy, UsersRound } from 'lucide-react';
+import { Camera, ChevronRight, Copy, UsersRound } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../../../api/client';
 import { Button, useToast } from '../../../components';
@@ -55,19 +55,20 @@ export default function CampaignCard({
 
   if (!campaign && !owner) return null;
   return (
-    <section className="r-card album-book-box album-book-campaign">
-      <div className="album-book-heading">
-        <span className="album-book-icon">
-          <Camera size={21} />
-        </span>
-        <h2>活动照片征集</h2>
-      </div>
+    <>
       {campaign ? (
-        <>
-          <strong>{campaign.title}</strong>
-          <p className="album-sheet-p">
-            {campaign.open ? '征集中' : '已结束'} · {count} 张照片 · {campaign.contributors.length} 位家人已上传
-          </p>
+        <section className="ac-campaign-active">
+          <div className="ac-campaign-head">
+            <span className="ac-campaign-strip-ico" aria-hidden="true">
+              <Camera size={17} strokeWidth={2} />
+            </span>
+            <div>
+              <b>{campaign.title}</b>
+              <small>
+                {campaign.open ? '征集中' : '已结束'} · {count} 张照片 · {campaign.contributors.length} 位家人已上传
+              </small>
+            </div>
+          </div>
           <div className="album-book-actions">
             {campaign.open && <Button onClick={() => upload(campaign.id)}>参加征集</Button>}
             {campaign.open && (
@@ -83,6 +84,16 @@ export default function CampaignCard({
             {owner && count > 0 && (
               <Button kind="ghost" onClick={() => suggest(campaign.id)}>
                 从征集生成草稿
+              </Button>
+            )}
+            {owner && campaign.open && (
+              <Button kind="ghost" disabled={busy} onClick={() => setConfirmEnd(true)}>
+                结束征集
+              </Button>
+            )}
+            {owner && !campaign.open && (
+              <Button kind="ghost" onClick={() => setCreating(true)}>
+                发起新征集
               </Button>
             )}
           </div>
@@ -107,16 +118,22 @@ export default function CampaignCard({
               })}
             </fieldset>
           )}
-          {owner && campaign.open && (
-            <Button kind="ghost" disabled={busy} onClick={() => setConfirmEnd(true)}>
-              结束征集
-            </Button>
-          )}
-        </>
+        </section>
       ) : (
-        <p className="album-sheet-p">发起一次征集，让家人把同一次聚会或节日的照片传到一起。</p>
+        <button type="button" className="ac-campaign-strip" onClick={() => setCreating(true)}>
+          <span className="ac-campaign-strip-ico" aria-hidden="true">
+            <Camera size={17} strokeWidth={2} />
+          </span>
+          <span className="ac-campaign-strip-tx">
+            <b>活动照片征集</b>
+            <small>把同一次聚会或节日的照片汇集到一起</small>
+          </span>
+          <span className="ac-campaign-strip-cta">
+            发起
+            <ChevronRight size={13} strokeWidth={2.4} />
+          </span>
+        </button>
       )}
-      {owner && !campaign?.open && <Button onClick={() => setCreating(true)}>发起征集</Button>}
       {confirmEnd && campaign?.open && (
         <Sheet title="结束这次照片征集？" busy={busy} onClose={() => setConfirmEnd(false)}>
           <div className="album-book-box album-book-form">
@@ -190,6 +207,6 @@ export default function CampaignCard({
           </form>
         </Sheet>
       )}
-    </section>
+    </>
   );
 }
