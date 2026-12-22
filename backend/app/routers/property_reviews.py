@@ -102,7 +102,7 @@ def review_item(key: int, body: Review, staff: Staff = Depends(manager), db: Ses
     i = db.get(CommunityItem, key, with_for_update=True)
     if not i or i.status != "pending" or (i.review_version or 0) != body.version:
         raise HTTPException(409, "商品已变化，请刷新重审")
-    i.reviewed_by=staff.id
+    i.reviewed_by = staff.id
     i.review_note = reason(body)
     i.status = "available" if body.ok else "rejected"
     notify.send(
