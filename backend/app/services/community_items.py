@@ -26,6 +26,19 @@ from . import community_reports, notify, photos
 log = logging.getLogger(__name__)
 
 
+def _uploaded(db, me, photos_in):
+    ids: list[int] = []
+    for fid in (photos_in or [])[: rules.ITEM_PHOTOS_MAX]:
+        try:
+            photo = photos.from_upload(db, "community", int(fid), community_svc.uploader_of(me))
+            ids.append(photo.large.id)
+        except HTTPException:
+            raise
+        except Exception as e:  # noqa: BLE001 - 图片存不上就明确报错，不静默丢图
+            raise HTTPException(400, f"照片没存上：{type(e).__name__}: {e}") from e
+    return ids
+
+
 def create(
     db: Session,
     me: Resident,
@@ -42,15 +55,7 @@ def create(
     if category not in rules.ITEM_CATEGORIES:
         raise HTTPException(400, "分类不对")
     community_reports.check_text(title, description)
-    ids: list[int] = []
-    for fid in (photos_in or [])[: rules.ITEM_PHOTOS_MAX]:
-        try:
-            photo = photos.from_upload(db, "community", int(fid), community_svc.uploader_of(me))
-            ids.append(photo.large.id)
-        except HTTPException:
-            raise
-        except Exception as e:  # noqa: BLE001 - 图片存不上就明确报错，不静默丢图
-            raise HTTPException(400, f"照片没存上：{type(e).__name__}: {e}") from e
+    ids = _uploaded(db, me, photos_in)
     item = CommunityItem(
         owner_id=me.id,
         title=title.strip()[:40],
@@ -62,7 +67,8 @@ def create(
         delivery=delivery if delivery in ("自提", "包邮") else "自提",
         kind=kind if kind in ("goods", "house") else "goods",
         unit=unit[:6] or "次",
-        status="available",
+        status="pending",
+        review_version=1,
     )
     db.add(item)
     db.commit()
@@ -80,7 +86,7 @@ def list_items(
     limit: int = 10,
 ) -> list[CommunityItem]:
     """列表（D-321）：分类/类型/关键词，排序 latest/cheap/expensive，游标为 id。"""
-    stmt = select(CommunityItem).where(CommunityItem.status != "off")
+    stmt = select(CommunityItem).where(CommunityItem.status.in_(("available", "requested", "agreed", "sold")))
     if category:
         if category not in rules.ITEM_CATEGORIES:
             raise HTTPException(400, "分类不对")
@@ -115,6 +121,7 @@ def remove_photo(db: Session, me: Resident, item_id: int, index: int) -> Communi
     photos = list(item.photos or [])
     if index < 0 or index >= len(photos):
         raise HTTPException(404, "没有这张图")
+    _submit(item)
     photos.pop(index)
     item.photos = photos
     db.commit()
@@ -122,8 +129,17 @@ def remove_photo(db: Session, me: Resident, item_id: int, index: int) -> Communi
     return item
 
 
+def _submit(item):
+    if item.status in ("requested", "agreed", "sold"):
+        raise HTTPException(409, "交易商品不能修改")
+    item.status = "pending"
+    item.review_version = (item.review_version or 0) + 1
+    item.reviewed_by = None
+    item.review_note = None
+
+
 def _item(db: Session, item_id: int) -> CommunityItem:
-    item = db.get(CommunityItem, item_id)
+    item = db.get(CommunityItem, item_id, with_for_update=True)
     if item is None:
         raise HTTPException(404, "这件东西不在了")
     return item
@@ -250,6 +266,8 @@ def take_off(db: Session, me: Resident, item_id: int) -> CommunityItem:
     item = _item(db, item_id)
     if item.owner_id != me.id:
         raise HTTPException(403, "只有卖家能下架")
+    if item.status in ("requested", "agreed", "sold"):
+        raise HTTPException(409, "交易中的商品不能下架")
     item.status = "off"
     db.commit()
     return item
@@ -260,6 +278,8 @@ def take_off(db: Session, me: Resident, item_id: int) -> CommunityItem:
 
 def send_message(db: Session, me: Resident, item_id: int, body: str) -> CommunityItemMessage:
     item = _item(db, item_id)
+    if item.owner_id != me.id and item.status in ("pending", "rejected", "off"):
+        raise HTTPException(404, "该商品暂不可见")
     text = body.strip()
     if not text:
         raise HTTPException(400, "说点什么吧")
@@ -291,6 +311,8 @@ def send_message(db: Session, me: Resident, item_id: int, body: str) -> Communit
 def messages_of(db: Session, me: Resident, item_id: int) -> list[CommunityItemMessage]:
     """这件东西下我参与的所有消息；顺手把发给我的标成已读。"""
     item = _item(db, item_id)
+    if item.owner_id != me.id and item.status in ("pending", "rejected", "off"):
+        raise HTTPException(404, "该商品暂不可见")
     if me.id != item.owner_id:
         order = order_of(db, item_id, me.id)
         any_msg = db.scalar(
@@ -351,7 +373,7 @@ def threads(db: Session, me: Resident) -> list[dict]:
         partner = db.get(Resident, row.to_id if row.from_id == me.id else row.from_id)
         seen[row.item_id] = {
             "item_id": row.item_id,
-            "item_title": item.title if item else "",
+            "item_title": item.title if item and item.status not in ("pending", "rejected", "off") else "暂不可见",
             "partner_name": partner.name if partner else "邻居",
             "last": row.body,
             "at": iso(row.created_at),
@@ -387,7 +409,10 @@ def orders_of(db: Session, me: Resident) -> dict:
             )
         )
     return {
-        "mine": [{"id": i.id, "title": i.title, "status": i.status, "price_fen": i.price_fen} for i in mine],
+        "mine": [
+            {"id": i.id, "title": i.title, "status": i.status, "review_note": i.review_note, "price_fen": i.price_fen}
+            for i in mine
+        ],
         "bought": [{"id": o.id, "item_id": o.item_id, "status": o.status, "at": iso(o.created_at)} for o in bought],
         "incoming": [
             {"id": o.id, "item_id": o.item_id, "buyer_id": o.borrower_id, "status": o.status, "at": iso(o.created_at)}
@@ -398,7 +423,9 @@ def orders_of(db: Session, me: Resident) -> dict:
 
 def toggle_favorite(db: Session, me: Resident, item_id: int) -> dict:
     """收藏 / 取消收藏（D-297）。"""
-    _item(db, item_id)
+    item = _item(db, item_id)
+    if item.owner_id != me.id and item.status in ("pending", "rejected", "off"):
+        raise HTTPException(404, "该商品暂不可见")
     row = db.scalar(
         select(CommunityFavorite).where(
             CommunityFavorite.resident_id == me.id,
@@ -425,7 +452,13 @@ def list_favorites(db: Session, me: Resident, limit: int = 60) -> list[Community
     ids = [r.item_id for r in rows]
     if not ids:
         return []
-    items = list(db.scalars(select(CommunityItem).where(CommunityItem.id.in_(ids))))
+    items = list(
+        db.scalars(
+            select(CommunityItem).where(
+                CommunityItem.id.in_(ids), CommunityItem.status.not_in(("pending", "rejected", "off"))
+            )
+        )
+    )
     order = {iid: idx for idx, iid in enumerate(ids)}
     return sorted(items, key=lambda x: order.get(x.id, 999))
 
@@ -433,6 +466,8 @@ def list_favorites(db: Session, me: Resident, limit: int = 60) -> list[Community
 def detail(db: Session, me: Resident, item_id: int) -> dict:
     """单品详情（D-316）：顺手把浏览数 +1。"""
     item = _item(db, item_id)
+    if item.owner_id != me.id and item.status in ("pending", "rejected", "off"):
+        raise HTTPException(404, "该商品暂不可见")
     item.view_count = (item.view_count or 0) + 1
     db.commit()
     db.refresh(item)
@@ -453,27 +488,30 @@ def edit_item(db: Session, me: Resident, item_id: int, data: dict) -> CommunityI
     item = _item(db, item_id)
     if item.owner_id != me.id:
         raise HTTPException(403, "只能改自己发布的")
-    if item.status == "requested":
+    if item.status in ("requested", "agreed", "sold"):
         raise HTTPException(409, "已经有人想要了，先处理订单")
-    for key in ("title", "category", "description", "price_fen", "photos", "place", "delivery", "kind", "unit"):
+    community_reports.check_text(data.get("title") or "", data.get("description") or "")
+    if data.get("photos") is not None:
+        item.photos = _uploaded(db, me, data["photos"])
+    for key in ("title", "category", "description", "price_fen", "delivery", "kind", "unit"):
         if key in data and data[key] is not None:
             setattr(item, key, data[key])
     if item.kind not in ("goods", "house"):
         item.kind = "goods"
-    item.status = "available"
+    _submit(item)
     db.commit()
     db.refresh(item)
     return item
 
 
 def relist(db: Session, me: Resident, item_id: int) -> CommunityItem:
-    """重新上架（D-318）：已下架 → 在售。"""
+    """重新上架（D-318）：已下架 → 待审核。"""
     item = _item(db, item_id)
     if item.owner_id != me.id:
         raise HTTPException(403, "只能上架自己发布的")
-    if item.status == "requested":
+    if item.status in ("requested", "agreed", "sold"):
         raise HTTPException(409, "已经有人想要了，先处理订单")
-    item.status = "available"
+    _submit(item)
     db.commit()
     db.refresh(item)
     return item

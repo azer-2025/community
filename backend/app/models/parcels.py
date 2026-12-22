@@ -6,7 +6,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, String
+from sqlalchemy import DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ..db import Base
@@ -15,6 +15,10 @@ from ..timeutil import utcnow
 
 class Parcel(Base):
     __tablename__ = "parcel"
+    proxy_name: Mapped[str | None] = mapped_column(String(40))
+    proxy_tail: Mapped[str | None] = mapped_column(String(4))
+    handling_note: Mapped[str | None] = mapped_column(String(200))
+    handled_by: Mapped[int | None] = mapped_column(Integer)
     id: Mapped[int] = mapped_column(primary_key=True)
     tracking_no: Mapped[str] = mapped_column(String(40), unique=True)  # 运单号
     carrier: Mapped[str] = mapped_column(String(20), default="")  # 快递公司

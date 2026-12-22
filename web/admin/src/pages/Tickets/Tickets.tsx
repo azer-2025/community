@@ -367,17 +367,14 @@ function TicketDrawer({
 }) {
   const { meta } = useSession();
   const toast = useToast();
-  const [t, setT] = useState<Ticket>();
+  const [current, refresh] = useLoad(() => api<Ticket>(`/api/tickets/${id}`), [id], true);
+  const t = current?.id === id ? current : undefined;
   const [assigning, setAssigning] = useState(false);
   const [closing, setClosing] = useState(false);
   const [viewing, setViewing] = useState<{ photos: TicketPhoto[]; index: number } | null>(null);
 
-  useEffect(() => {
-    api<Ticket>(`/api/tickets/${id}`).then(setT);
-  }, [id]);
-
-  const update = (next: Ticket) => {
-    setT(next);
+  const update = (_next: Ticket) => {
+    refresh();
     onChanged();
   };
   const move = async (status: string) => {

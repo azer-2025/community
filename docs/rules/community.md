@@ -140,6 +140,8 @@
 
 | 值 | 名称 |
 |---|---|
+| `pending` | 待审核 |
+| `rejected` | 未通过 |
 | `available` | 在售 |
 | `requested` | 有人想要 |
 | `agreed` | 已谈好 |

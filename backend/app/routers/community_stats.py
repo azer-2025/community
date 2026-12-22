@@ -31,7 +31,7 @@ def _count(db: Session, model, *where) -> int:
 def stats(db: Session = Depends(get_db), _: Staff = Depends(managers)):
     """总数清单（D-323）：闲置/达人/活动/订单/举报/收藏。"""
     return {
-        "items": _count(db, CommunityItem, CommunityItem.status != "off"),
+        "items": _count(db, CommunityItem, CommunityItem.status.in_(("available", "requested", "agreed", "sold"))),
         "items_total": _count(db, CommunityItem),
         "talents": _count(db, CommunityTalent, CommunityTalent.status == "active"),
         "talents_total": _count(db, CommunityTalent),

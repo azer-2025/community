@@ -21,7 +21,7 @@ import { canScan, startScan } from './scanner';
 import './station.css';
 
 const PAGE_SIZE = 20;
-const TONE: Record<Parcel['status'], Tone> = { waiting: 'blue', picked: 'gray', returned: 'orange' };
+const TONE: Record<Parcel['status'], Tone> = { waiting: 'blue', picked: 'gray', returned: 'orange', exception: 'red' };
 
 /** 扫码枪、手输的运单号统一成一个样子（和后端 services/parcels.normalize_tracking 一致） */
 const normalize = (v: string) => v.replace(/[\s-]/g, '').toUpperCase();
@@ -34,6 +34,7 @@ function guessCarrier(meta: ParcelMeta, no: string): string {
 }
 
 /** 驿站入库（B2-61）：驿站员扫运单、输手机尾号对上住户，抄驿站系统的取件码入库 */
+import { Board } from '../../components/PropertyBoard';
 export default function Station() {
   const [meta, , metaError] = useLoad(() => api<ParcelMeta>('/api/parcels/meta'));
   // 入库成功后换一个 key 重建表单：清空内容和校验状态，光标回到运单号
@@ -61,6 +62,7 @@ export default function Station() {
         </div>
         <TodayList fresh={fresh} />
       </div>
+      <Board kind="board" />
     </div>
   );
 }
@@ -365,7 +367,11 @@ function ScanDialog({ onClose, onCode }: { onClose: () => void; onCode: (code: s
 
 function TodayList({ fresh }: { fresh: number | null }) {
   const [page, setPage] = useState(1);
-  const [data, , error] = useLoad(() => api<ParcelDay>(`/api/parcels?page=${page}&size=${PAGE_SIZE}`), [page, fresh]);
+  const [data, , error] = useLoad(
+    () => api<ParcelDay>(`/api/parcels?page=${page}&size=${PAGE_SIZE}`),
+    [page, fresh],
+    true,
+  );
   return (
     <div className="card st-list-card">
       <div className="card-head">

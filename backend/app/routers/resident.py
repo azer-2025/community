@@ -17,7 +17,7 @@ from .. import config, errors
 from ..db import get_db
 from ..deps import current_resident
 from ..models.album import Album, AlbumPhoto
-from ..models.houses import Resident
+from ..models.houses import House, HouseApplication, Resident
 from ..models.notices import Notice
 from ..models.parcels import Parcel
 from ..models.tickets import Ticket
@@ -95,6 +95,14 @@ def login(body: LoginIn, db: Session = Depends(get_db)):
     rows = db.scalars(select(Resident).where(Resident.phone == phone, Resident.activated).order_by(Resident.id)).all()
     phone_code.use(db, code)
     db.commit()
+    if not rows:
+        app = db.scalar(
+            select(HouseApplication).where(HouseApplication.phone == phone).order_by(HouseApplication.id.desc())
+        )
+        if app and app.status == "pending":
+            raise HTTPException(403, "房屋认证待物业审核，通过后请重新登录")
+        if app and app.status == "rejected":
+            raise errors.Fail(403, "认证未通过：" + app.reason + "，请重新申请", code=rules.NOT_BOUND_CODE)
     if not rows or len({row.name.strip() for row in rows}) != 1:
         raise errors.Fail(403, "请先选房并核对登记姓名，完成住户绑定", code=rules.NOT_BOUND_CODE)
     return _session(rows[0])
@@ -115,7 +123,9 @@ def resident_me(me: Resident = Depends(current_resident)):
 def resident_home(response: Response, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     response.headers["Cache-Control"] = "private, no-store"
     parcels = db.scalars(
-        select(Parcel).where(Parcel.house_id == me.house_id, Parcel.status == "waiting").order_by(Parcel.in_at)
+        select(Parcel)
+        .where(Parcel.house_id == me.house_id, Parcel.phone_tail == me.phone[-4:], Parcel.status == "waiting")
+        .order_by(Parcel.in_at)
     ).all()
     notices = db.scalars(
         select(Notice).where(Notice.published).order_by(Notice.created_at.desc()).limit(NOTICES_ON_HOME)
@@ -160,6 +170,7 @@ def house_options(
 
 
 class BindIn(BaseModel):
+    request_review: bool = False
     name: str = Field(min_length=1, max_length=40, description="和物业登记的一致")
     phone: str | None = Field(None, max_length=20, description="首次绑定填；再添一套房不填，用已绑定的手机号")
     code: str | None = Field(None, min_length=4, max_length=10, description="首次绑定填验证码；再添一套房不填")
@@ -168,7 +179,7 @@ class BindIn(BaseModel):
 
 @router.post("/bind")
 def bind(body: BindIn, authorization: str = Header(default=""), db: Session = Depends(get_db)):
-    """和台账核对（A3-14）：姓名 + 手机号 + 房屋对上了就记为已绑定、发居民令牌（当前房屋就是这套）。
+    """和台账核对（A3-14）：姓名 + 手机号 + 房屋首次申请需物业审核，已认证才发令牌（当前房屋就是这套）。
     首次绑定要带手机号和验证码；已绑定的居民再添一套房不带验证码，带着居民令牌，用已绑定的手机号核对。"""
     row = None
     if body.code:
@@ -181,10 +192,26 @@ def bind(body: BindIn, authorization: str = Header(default=""), db: Session = De
         raise HTTPException(400, "请填验证码")
     else:
         phone = current_resident(authorization, db).phone
-    me = svc.match(db, body.name, phone, body.house_id)
+    house = db.get(House, body.house_id, with_for_update=True)
+    if not house or not body.name.strip():
+        raise HTTPException(400, "请核对房屋和姓名")
+    roster = db.scalar(select(Resident).where(Resident.phone == phone, Resident.house_id == house.id))
+    me = svc.match(db, body.name, phone, body.house_id) if roster or not body.request_review else None
     if row is not None:
         phone_code.use(db, row)
-    me.activated = True
+    if not me or not me.activated:
+        app = db.scalar(
+            select(HouseApplication).where(
+                HouseApplication.phone == phone,
+                HouseApplication.house_id == house.id,
+                HouseApplication.status == "pending",
+            )
+        )
+        if not app:
+            db.add(HouseApplication(phone=phone, name=body.name.strip(), house_id=house.id))
+        db.commit()
+        return {"pending": True}
+
     db.commit()
     return _session(me)
 

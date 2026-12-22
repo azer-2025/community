@@ -178,8 +178,8 @@ function ComplaintsHome() {
   const toast = useToast();
   const navigate = useNavigate();
   const [meta, reloadMeta, metaErr] = useLoad(getMeta, []);
-  const [mine, reloadMine, mineErr] = useLoad(myReports, []);
-  const [pub, reloadPub, pubErr] = useLoad(() => publicReports(), []);
+  const [mine, reloadMine, mineErr] = useLoad(myReports, [], true);
+  const [pub, reloadPub, pubErr] = useLoad(() => publicReports(), [], true);
 
   const [tab, setTab] = useState<Tab>('open');
   const [catFilter, setCatFilter] = useState<string>('全部');
@@ -566,7 +566,7 @@ function ComplaintsHome() {
 function DetailBody({ id, onMetooChanged, onClose }: { id: number; onMetooChanged: () => void; onClose: () => void }) {
   const toast = useToast();
   const navigate = useNavigate();
-  const [data, reload, error] = useLoad(() => getReport(id), [id]);
+  const [data, reload, error] = useLoad(() => getReport(id), [id], true);
   const [detail, setDetail] = useState<ReportDetail | null>(null);
   useEffect(() => {
     if (data) setDetail(data);

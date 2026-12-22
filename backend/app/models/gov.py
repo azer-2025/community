@@ -20,6 +20,7 @@ from ..timeutil import utcnow
 
 class GovReport(Base):
     __tablename__ = "gov_report"
+    assignee_id: Mapped[int | None] = mapped_column(Integer)
     id: Mapped[int] = mapped_column(primary_key=True)
     resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
     building: Mapped[str] = mapped_column(String(20))  # 报事人住几栋（报事时的快照）

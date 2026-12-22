@@ -61,6 +61,7 @@ def out(item, urls: list[str] | None = None) -> dict:
         "photos": urls or [],
         "view_count": getattr(item, "view_count", 0) or 0,
         "status": item.status,
+        "review_note": item.review_note,
         "status_name": rules.ITEM_STATUS.get(item.status, item.status),
         "owner_id": item.owner_id,
         "created_at": iso(item.created_at),
@@ -81,7 +82,7 @@ def order_out(order) -> dict:
 @router.get("")
 def list_items(
     q: str = Query(default="", max_length=40),
-    sort: str = Query(default="", pattern="^(latest|cheap|expensive)$"),
+    sort: str = Query(default="latest", pattern="^(latest|cheap|expensive)$"),
     category: str = "",
     kind: str = "",
     cursor: int | None = None,
@@ -206,7 +207,7 @@ def item_detail(item_id: int, me: Resident = Depends(current_resident), db: Sess
 
 @router.put("/{item_id}")
 def edit_item(item_id: int, body: ItemEditIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    """编辑自己的闲置，改完自动重新上架（D-318）。"""
+    """编辑自己的闲置，改完重新提交审核（D-318）。"""
     item = svc.edit_item(db, me, item_id, body.model_dump(exclude_none=True))
     urls = photo_svc.link_map(db, "community", [int(x) for x in (item.photos or [])])
     return out(item, [urls[int(x)] for x in (item.photos or []) if int(x) in urls])

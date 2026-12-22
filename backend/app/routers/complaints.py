@@ -1,6 +1,6 @@
 """居民投诉建议与物业处理。"""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -49,6 +49,7 @@ def complaint_out(row: Complaint, detail: bool = False, with_people: bool = Fals
     if with_people:
         out.update(
             {
+                "assignee_id": row.assignee_id,
                 "house": row.house.label,
                 "resident": row.resident.name,
                 "resident_phone": row.resident.phone,
@@ -69,6 +70,7 @@ class ComplaintIn(BaseModel):
 
 
 class ReplyIn(BaseModel):
+    assignee_id: int | None = None
     status: str
     note: str = Field(default="", max_length=rules.REPLY_MAX)
 
@@ -124,7 +126,19 @@ def staff_reply(
     db: Session = Depends(get_db),
     staff: Staff = Depends(property_staff),
 ):
-    row = svc.handle(db, svc.case_of(db, complaint_id), staff, status=body.status, note=body.note)
+    row = svc.case_of(db, complaint_id)
+    if body.assignee_id is not None:
+        target = db.get(Staff, body.assignee_id)
+        if (
+            not target
+            or not target.active
+            or target.role not in ("manager", "supervisor", "cs", "duty")
+            or body.status != "processing"
+        ):
+            raise HTTPException(400, "请选择有效的物业处理人")
+        row.assignee_id = target.id
+        body.note = "物业已分派处理 " + body.note
+    row = svc.handle(db, row, staff, status=body.status, note=body.note)
     db.commit()
     return complaint_out(row, detail=True, with_people=True)
 

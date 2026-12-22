@@ -13,6 +13,7 @@ from .staff import Staff
 
 class Complaint(Base):
     __tablename__ = "complaint"
+    assignee_id: Mapped[int | None] = mapped_column()
     __table_args__ = (
         Index("ix_complaint_status_updated", "status", "updated_at", "id"),
         UniqueConstraint("resident_id", "request_key", name="uq_complaint_request_key"),

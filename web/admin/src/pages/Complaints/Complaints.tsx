@@ -45,12 +45,30 @@ const TONE: Record<ComplaintStatus, Tone> = {
 
 type Scope = 'active' | 'submitted' | 'processing' | 'replied' | 'closed' | 'all';
 
+import { api } from '../../api/client';
+import { Board } from '../../components/PropertyBoard';
 export default function Complaints() {
+  const [old, show] = useState(false);
+  return (
+    <>
+      <div className="pw-line">
+        <button className={'btn ' + (!old ? 'primary' : '')} onClick={() => show(false)}>
+          居民报事与举报
+        </button>
+        <button className={'btn ' + (old ? 'primary' : '')} onClick={() => show(true)}>
+          其他投诉记录
+        </button>
+      </div>
+      {old ? <Legacy /> : <Board kind="reports" />}
+    </>
+  );
+}
+function Legacy() {
   const [scope, setScope] = useState<Scope>('active');
   const [q, setQ] = useState('');
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<number | null>(null);
-  const [data, reload, error] = useLoad(() => getComplaints(), []);
+  const [data, reload, error] = useLoad(() => getComplaints(), [], true);
 
   const items = useMemo(() => {
     const rows = data?.items ?? [];
@@ -223,6 +241,8 @@ function ComplaintDetail({ id, onClose, onChanged }: { id: number; onClose: () =
   const [meta, setMeta] = useState<ComplaintList | null>(null);
   const [target, setTarget] = useState<ComplaintStatus | ''>('');
   const [note, setNote] = useState('');
+  const [person, setPerson] = useState('');
+  const [staff] = useLoad(() => api<{ id: number; name: string; role: string }[]>('/api/gov/staff/handlers'), []);
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
@@ -242,7 +262,12 @@ function ComplaintDetail({ id, onClose, onChanged }: { id: number; onClose: () =
     }
     setBusy(true);
     try {
-      const next = await updateComplaint(id, target, note.trim());
+      const next = await updateComplaint(
+        id,
+        target,
+        note.trim(),
+        target === 'processing' && person ? Number(person) : undefined,
+      );
       setDetail(next);
       setTarget(meta?.transitions[next.status][0] ?? '');
       setNote('');
@@ -327,6 +352,7 @@ function ComplaintDetail({ id, onClose, onChanged }: { id: number; onClose: () =
             <p>{detail.content}</p>
           </section>
 
+          {detail.assignee_id && <p>负责人 {staff?.find((s) => s.id === detail.assignee_id)?.name}</p>}
           {detail.reply && (
             <section className="cmp-reply">
               <header>
@@ -373,6 +399,18 @@ function ComplaintDetail({ id, onClose, onChanged }: { id: number; onClose: () =
                   label: meta.statuses[status],
                 }))}
               />
+              {target === 'processing' && (
+                <select value={person} onChange={(e) => setPerson(e.target.value)}>
+                  <option value="">受理并选择分派人（选填）</option>
+                  {staff
+                    ?.filter((s) => s.role !== 'grid')
+                    .map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                </select>
+              )}
               <label className="cmp-note">
                 <span>{target === 'processing' ? '备注（选填）' : target === 'replied' ? '回复内容' : '办结说明'}</span>
                 <textarea

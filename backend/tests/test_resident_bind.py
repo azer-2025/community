@@ -9,6 +9,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
+from workflow_helpers import manager
 
 from app import config
 from app.db import SessionLocal
@@ -74,12 +75,27 @@ def code_for(c, phone: str) -> str:
     return body["dev_code"]
 
 
+def approve(c, phone, house):
+    headers = manager()
+    apps = c.get("/api/property/houses", headers=headers).json()
+    key = next(a["id"] for a in apps if a["phone"] == phone and a["status"] == "pending")
+    assert c.post(f"/api/property/houses/{key}", headers=headers, json={"ok": True}).status_code == 200
+
+
 def bind(c, ledger, name="钱绑定", phone=None, room=("1", "0101"), code=None):
     phone = phone or ledger["owner"]
     code = code or code_for(c, phone)
-    return c.post(
-        "/api/resident/bind", json={"name": name, "phone": phone, "code": code, "house_id": ledger["houses"][room]}
-    )
+    data = {"name": name, "phone": phone, "code": code, "house_id": ledger["houses"][room]}
+    r = c.post("/api/resident/bind", json=data)
+    if r.json().get("pending"):
+        assert "token" not in r.json()
+        approve(c, phone, data["house_id"])
+        with SessionLocal() as db:
+            for old in db.scalars(select(PhoneCode).where(PhoneCode.phone == phone, PhoneCode.used_at.is_not(None))):
+                old.created_at -= timedelta(minutes=2)
+            db.commit()
+        return c.post("/api/resident/bind", json={**data, "code": code_for(c, phone)})
+    return r
 
 
 def test_options_level_by_level(c, ledger):
@@ -182,6 +198,9 @@ def test_add_second_house_without_code(c, ledger):
     house2 = ledger["houses"][("2", "0301")]
     r = c.post("/api/resident/bind", json={"name": "钱绑定", "house_id": house2}, headers=auth)
     assert r.status_code == 200, r.text
+    assert r.json() == {"pending": True}
+    approve(c, ledger["owner"], house2)
+    r = c.post("/api/resident/bind", json={"name": "钱绑定", "house_id": house2}, headers=auth)
     assert r.json()["resident"]["house"]["id"] == house2
     # 别人的房：用的是自己已绑定的手机号核对，对不上
     r = c.post("/api/resident/bind", json={"name": "钱绑定", "house_id": ledger["houses"][("1", "0201")]}, headers=auth)
@@ -210,6 +229,7 @@ def test_internal_me_and_houses(c, ledger):
     c.post(
         "/api/resident/bind", json={"name": "钱绑定", "house_id": house2}, headers={"Authorization": f"Bearer {token}"}
     )
+    approve(c, ledger["owner"], house2)
     assert c.get("/api/internal/resident/me", params=q, headers=SERVICE).json()["house_count"] == 2
     houses = c.get("/api/internal/resident/houses", params=q, headers=SERVICE).json()["houses"]
     assert [(h["id"], h["current"], h["relation"]) for h in houses] == [
@@ -555,3 +575,122 @@ def test_family_checkin_reminder_requires_opt_in_and_delivers_once_per_beijing_d
     assert c.post(f"{path}/reminder", headers=family_auth).json() == {"status": "already_reported"}
     assert len(inbox(owner_auth)) == 2
     assert len(calls) == 2 * bool(external_channel)
+
+
+def test_new_account_requires_manager(c, ledger, monkeypatch):
+    phone = next(PHONES)
+    monkeypatch.setattr(config, "RESIDENT_LOGIN_DEMO_PHONES", {phone})
+    house = ledger["houses"][("1", "0201")]
+    body = dict(phone=phone, name="新住户", house_id=house, request_review=True, code=code_for(c, phone))
+    assert c.post("/api/resident/bind", json=body).json() == {"pending": True}
+    assert c.post("/api/resident/login", json=dict(phone=phone, code=login_code(c, phone))).status_code == 403
+    with SessionLocal() as db:
+        assert not db.scalar(select(Resident).where(Resident.phone == phone))
+    approve(c, phone, house)
+    with SessionLocal() as db:
+        person = db.scalar(select(Resident).where(Resident.phone == phone))
+        assert person.activated and person.house_id == house and person.relation == "家属"
+
+
+@pytest.fixture
+def parcel_house(ledger):
+    from app.models.parcels import Parcel
+
+    yield
+    with SessionLocal() as db:
+        for row in db.scalars(select(Parcel).where(Parcel.house_id == ledger["houses"][("1", "0101")])):
+            db.delete(row)
+        db.commit()
+
+
+@pytest.mark.usefixtures("parcel_house")
+def test_station_proxy_and_exception(c, ledger):
+    from app.models.parcels import Parcel
+
+    owner = auth_for(bind(c, ledger).json())
+    other = auth_for(bind(c, ledger, name="孙绑定", phone=ledger["family"]).json())
+    staff = manager()
+    data = dict(
+        tracking_no="YT" + ledger["owner"],
+        carrier="圆通",
+        phone_tail=ledger["owner"][-4:],
+        house_id=ledger["houses"][("1", "0101")],
+        pickup_code="A1-9001",
+    )
+    res = c.post("/api/parcels", json=data, headers=staff)
+    assert res.status_code == 200, res.text
+    key = res.json()["id"]
+    with SessionLocal() as db:
+        db.get(Parcel, key).in_at -= timedelta(hours=73)
+        db.commit()
+    assert c.get("/api/parcels/mine", headers=owner).json()["items"][0]["aged"]
+    assert not c.get("/api/parcels/mine", headers=other).json()["items"]
+    url = f"/api/parcels/{key}"
+    proxy = dict(name="张三", tail="8866")
+    assert c.post(url + "/proxy", headers=other, json=proxy).status_code == 404
+    assert c.post(url + "/proxy", headers=owner, json=proxy).status_code == 200
+    assert any(x["id"] == key and x["proxy_tail"] == "8866" for x in c.get("/api/parcels/board", headers=staff).json())
+
+    def act(action, tail="8866"):
+        return c.post(
+            url + "/handle", headers=staff, json=dict(action=action, code="A1-9001", tail=tail, note="联系收件人")
+        )
+
+    assert act("follow").status_code == 200
+    assert act("exception").json()["status"] == "exception"
+    assert act("pick").status_code == 409
+    assert act("resolve").status_code == 200
+    assert act("pick", "9999").status_code == 409
+    assert act("pick").json()["status"] == "picked"
+    assert act("pick").status_code == 409
+    assert c.get("/api/parcels/mine", headers=owner).json()["items"][0]["status"] == "picked"
+
+
+def test_rejected_application_can_resubmit(c, ledger):
+    phone = next(PHONES)
+    house = ledger["houses"][("1", "0201")]
+    data = dict(name="申请人", phone=phone, code=code_for(c, phone), house_id=house, request_review=True)
+    assert c.post("/api/resident/bind", json=data).json() == {"pending": True}
+    headers = manager()
+    apps = c.get("/api/property/houses", headers=headers).json()
+    key = next(a["id"] for a in apps if a["phone"] == phone)
+    url = f"/api/property/houses/{key}"
+    assert c.post(url, headers=headers, json={"ok": False}).status_code == 400
+    assert c.post(url, headers=headers, json={"ok": False, "note": "请核对门牌"}).status_code == 200
+    assert c.post(url, headers=headers, json={"ok": True}).status_code == 409
+    with SessionLocal() as db:
+        assert not db.scalar(select(Resident).where(Resident.phone == phone))
+        row = db.scalar(select(PhoneCode).where(PhoneCode.phone == phone))
+        row.created_at -= timedelta(minutes=2)
+        db.commit()
+    data.update(code=code_for(c, phone), house_id=ledger["houses"][("1", "1001")])
+    assert c.post("/api/resident/bind", json=data).json() == {"pending": True}
+    approve(c, phone, data["house_id"])
+    with SessionLocal() as db:
+        assert db.scalar(select(Resident).where(Resident.phone == phone)).house_id == data["house_id"]
+
+
+@pytest.mark.usefixtures("parcel_house")
+def test_withdraw_proxy_and_return(c, ledger):
+    owner = auth_for(bind(c, ledger).json())
+    staff = manager()
+    body = dict(
+        tracking_no="SF" + ledger["owner"],
+        carrier="顺丰",
+        phone_tail=ledger["owner"][-4:],
+        house_id=ledger["houses"][("1", "0101")],
+        pickup_code="A2-9010",
+    )
+    key = c.post("/api/parcels", json=body, headers=staff).json()["id"]
+    base = f"/api/parcels/{key}"
+    assert c.post(base + "/proxy", headers=owner, json=dict(name="邻居", tail="4433")).status_code == 200
+    assert c.post(base + "/proxy", headers=owner, json={}).json()["proxy_name"] is None
+    assert (
+        c.post(base + "/handle", headers=staff, json=dict(action="pick", code="A2-9010", tail="4433")).status_code
+        == 409
+    )
+    assert (
+        c.post(base + "/handle", headers=staff, json=dict(action="return", note="按收件人要求退回")).status_code == 200
+    )
+    assert c.get("/api/parcels/mine", headers=owner).json()["items"][0]["status"] == "returned"
+    assert c.post(base + "/proxy", headers=owner, json=dict(name="邻居", tail="4433")).status_code == 409

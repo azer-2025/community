@@ -338,3 +338,26 @@ def test_seed_and_backfill(c):
         assert seed.backfill(db).startswith(("都有了", "补了"))
         assert seed.backfill(db) == "都有了，没补"
     assert set(rules.FLOW) == set(rules.STATUSES)
+
+
+def test_property_dispatch_and_reply(c, people):
+    from workflow_helpers import manager
+
+    headers = manager()
+    key = report(c, people, public=False)["id"]
+    url = f"/api/gov/staff/reports/{key}"
+    target = c.get("/api/gov/staff/handlers", headers=headers).json()[0]["id"]
+
+    def step(action, **data):
+        return c.post(url + "/" + action, headers=headers, json=data)
+
+    assert step("accept").status_code == 200
+    assert step("process", assignee_id=target).status_code == 200
+    assert any(
+        r["id"] == key and r["assignee_id"] == target for r in c.get("/api/gov/staff/reports", headers=headers).json()
+    )
+    assert step("process", note="明天维修").status_code == 200
+    assert step("finish", note="已修复").status_code == 200
+    row = c.get(f"/api/gov/reports/{key}", headers=auth(people, "me")).json()
+    assert row["status"] == "done" and any(e["note"] == "明天维修" for e in row["events"])
+    assert "assignee_id" not in row

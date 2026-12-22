@@ -266,12 +266,29 @@ def staff_reports(db: Session, status: str = "") -> list[GovReport]:
 
 
 def advance(
-    db: Session, staff: Staff, report_id: int, to: str, note: str, photo_file_ids: list[int] | None = None
+    db: Session,
+    staff: Staff,
+    report_id: int,
+    to: str,
+    note: str,
+    photo_file_ids: list[int] | None = None,
+    assignee_id: int | None = None,
 ) -> GovReport:
-    report = db.get(GovReport, report_id)
+    report = db.get(GovReport, report_id, with_for_update=True)
     if report is None:
         raise HTTPException(404, "没有这条报事")
-    if to not in rules.FLOW[report.status]:
+    if assignee_id is not None:
+        target = db.get(Staff, assignee_id)
+        if (
+            to != "processing"
+            or not target
+            or not target.active
+            or target.role not in (*rules.HANDLER_ROLES, "duty", "supervisor")
+        ):
+            raise HTTPException(400, "请选有效处理人")
+        report.assignee_id = target.id
+        note = "物业已分派处理 " + note
+    if to not in rules.FLOW[report.status] and not (to == report.status == "processing" and note.strip()):
         now_name, to_name = rules.STATUSES[report.status], rules.STATUSES[to]
         raise HTTPException(409, f"这条报事现在是「{now_name}」，不能改成「{to_name}」")
     note = note.strip()

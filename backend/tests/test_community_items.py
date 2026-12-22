@@ -5,6 +5,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
+from workflow_helpers import approve_item
 
 from app.db import SessionLocal
 from app.main import app
@@ -51,6 +52,7 @@ def publish(owner, title="博世家用电钻", price_fen=8000) -> int:
         json={"title": title, "category": "tool", "description": "8 成新，附钻头", "price_fen": price_fen},
     )
     assert r.status_code == 200, r.text
+    approve_item(c, r.json()["id"])
     return r.json()["id"]
 
 
@@ -150,6 +152,7 @@ def test_item_detail_counts_views(three):
         headers=auth(owner),
         json={"title": "详情测试", "category": "tool", "price_fen": 100, "kind": "goods"},
     ).json()
+    approve_item(c, created["id"])
     first = c.get(f"/api/community/items/{created['id']}", headers=auth(a)).json()
     assert first["title"] == "详情测试"
     assert first["view_count"] == 1
@@ -174,7 +177,8 @@ def test_edit_and_relist(three):
     assert c.post(f"/api/community/items/{item_id}/off", headers=auth(seller)).json()["status"] == "off"
     back = c.post(f"/api/community/items/{item_id}/on", headers=auth(seller))
     assert back.status_code == 200, back.text
-    assert back.json()["status"] == "available"
+    assert back.json()["status"] == "pending"
+    approve_item(c, item_id, 3)
     assert any(i["id"] == item_id for i in c.get("/api/community/items").json())
 
 
@@ -188,3 +192,25 @@ def test_search_and_sort(three):
     assert cheap in ids and pricey in ids
     sorted_ids = [x["id"] for x in c.get("/api/community/items?q=台灯&sort=cheap", headers=auth(seller)).json()]
     assert sorted_ids.index(cheap) < sorted_ids.index(pricey)
+
+
+def test_property_review_before_sale(three):
+    from workflow_helpers import manager
+
+    owner, buyer, _ = three
+    data = c.post("/api/community/items", headers=auth(owner), json={"title": "儿童车", "category": "other"}).json()
+    assert data["status"] == "pending"
+    key = data["id"]
+    url = f"/api/community/items/{key}"
+    review = f"/api/property/items/{key}"
+    assert c.get(url, headers=auth(buyer)).status_code == 404
+    assert c.post(url + "/request", headers=auth(buyer), json={}).status_code == 409
+    assert c.post(review, headers=auth(owner), json={"ok": True, "version": 1}).status_code in (401, 403)
+    rows = c.get("/api/property/items", headers=manager()).json()
+    assert any(x["id"] == key and x["version"] == 1 for x in rows)
+    assert c.post(review, headers=manager(), json={"ok": False, "note": "补充说明", "version": 1}).status_code == 200
+    assert c.get(url, headers=auth(owner)).json()["review_note"] == "补充说明"
+    assert c.put(url, headers=auth(owner), json={"title": "儿童自行车"}).json()["status"] == "pending"
+    assert c.post(review, headers=manager(), json={"ok": True, "version": 1}).status_code == 409
+    approve_item(c, key, 2)
+    assert c.get(url, headers=auth(buyer)).status_code == 200

@@ -47,6 +47,11 @@ export interface NewTicket {
 
 /** 本户快递：待取的和近 7 天取走的 */
 export interface DemoParcel {
+  proxy_name?: string;
+  proxy_tail?: string;
+  note?: string;
+  status_name: string;
+  aged: boolean;
   id: number;
   carrier: string;
   tracking_tail: string;
@@ -102,10 +107,14 @@ export interface NewFeedback {
 
 export const demoApi = {
   home: () => api<DemoHome>('/api/resident/home', { cache: 'no-store' }),
-  tickets: () => api<DemoTickets>('/api/dev/demo/tickets'),
-  parcels: () => api<{ items: DemoParcel[] }>('/api/dev/demo/parcels'),
+  tickets: () => api<DemoTickets>('/api/resident/tickets/board'),
+  parcels: () => api<{ items: DemoParcel[] }>('/api/parcels/mine'),
   lifeOrders: () => api<{ items: LifeOrder[] }>('/api/life/orders'),
   feedbackMeta: () => api<{ tags: Record<string, string>; content_max: number }>('/api/feedback/meta'),
   feedback: (body: NewFeedback) => api<{ id: number }>('/api/feedback', { method: 'POST', json: body }),
-  newTicket: (body: NewTicket) => api<DemoTicket>('/api/dev/demo/tickets', { method: 'POST', json: body }),
+  newTicket: (body: NewTicket) =>
+    api<DemoTicket>('/api/resident/tickets', {
+      method: 'POST',
+      json: { ...body, photo_ids: body.photos, idempotency_key: crypto.randomUUID?.() ?? String(Date.now()) },
+    }),
 };

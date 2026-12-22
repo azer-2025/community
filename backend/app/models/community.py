@@ -176,6 +176,9 @@ class CommunityItem(Base):
     """闲置物品短借（D-249 第二档）：一期不收押金，价格只是参考。"""
 
     __tablename__ = "community_item"
+    reviewed_by: Mapped[int | None] = mapped_column()
+    review_note: Mapped[str | None] = mapped_column(String(200))
+    review_version: Mapped[int | None] = mapped_column(Integer)
     id: Mapped[int] = mapped_column(primary_key=True)
     owner_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)
     title: Mapped[str] = mapped_column(String(40))

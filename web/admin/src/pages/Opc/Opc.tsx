@@ -60,7 +60,11 @@ export default function Opc() {
 
 function Studios() {
   const toast = useToast();
-  const [data, reload, error] = useLoad(() => api<{ items: AdminStudio[]; pinned_max: number }>(`${BASE}/studios`), []);
+  const [data, reload, error] = useLoad(
+    () => api<{ items: AdminStudio[]; pinned_max: number }>(`${BASE}/studios`),
+    [],
+    true,
+  );
   const [filter, setFilter] = useState<Filter>('all');
   const [rejecting, setRejecting] = useState<AdminStudio | null>(null);
   const [reason, setReason] = useState('');

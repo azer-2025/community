@@ -4,7 +4,7 @@ import Station from './Station';
 
 export const page: PageDef = {
   path: '/station',
-  label: '驿站入库',
+  label: '快递驿站',
   icon: PackageOpen,
   roles: ['station', 'manager'],
   group: '居民服务',

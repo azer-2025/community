@@ -44,7 +44,14 @@ def _resident_out(ticket: Ticket, *, detail: bool = False) -> dict:
     )
     if detail:
         events = [{**event, "at": cn_iso(row.at)} for row, event in zip(ticket.events, data["events"], strict=True)]
-        result.update(address=data["house"], description=data["description"], events=events)
+        result.update(
+            id=ticket.id,
+            assigned_at=cn_iso(ticket.assigned_at),
+            rating=ticket.rating,
+            address=data["house"],
+            description=data["description"],
+            events=events,
+        )
     return result
 
 
@@ -84,6 +91,12 @@ def list_repairs(
         total = db.scalar(select(func.count()).select_from(query.order_by(None).subquery()))
         rows = db.scalars(query.offset((page - 1) * size).limit(size)).all()
     return {"items": [_resident_out(row) for row in rows], "total": total}
+
+
+@router.get("/board")
+def board(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    rows = db.scalars(_scoped(db, me).order_by(Ticket.id.desc()))
+    return {"status_labels": TICKET_STATUS, "items": [_resident_out(row, detail=True) for row in rows]}
 
 
 @router.get("/{no}")

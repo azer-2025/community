@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 import httpx
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import config
@@ -312,19 +313,33 @@ def staff_upload(body: StaffUploadIn, staff: Staff = Depends(handlers), db: Sess
     return start_upload(db, svc.SERVICE, body.filename, body.content_type, body.size, svc.staff_uploader(staff))
 
 
+report_handlers = require(*rules.HANDLER_ROLES, "duty", "supervisor")
+
+
+@router.get("/staff/handlers")
+def candidates(_: Staff = Depends(report_handlers), db: Session = Depends(get_db)):
+    return [
+        dict(id=x.id, name=x.name, role=x.role)
+        for x in db.scalars(
+            select(Staff).where(Staff.active, Staff.role.in_((*rules.HANDLER_ROLES, "duty", "supervisor")))
+        )
+    ]
+
+
 @router.get("/staff/reports")
-def staff_reports(status: str = "", staff: Staff = Depends(handlers), db: Session = Depends(get_db)):
+def staff_reports(status: str = "", staff: Staff = Depends(report_handlers), db: Session = Depends(get_db)):
     """全部报事（带报事人名字、门牌、手机号），可按状态筛。"""
     rows = svc.staff_reports(db, status)
     out = reports_out(db, rows, -1)
     for item, r in zip(out, rows, strict=True):
         who = db.get(Resident, r.resident_id)
+        item["assignee_id"] = r.assignee_id
         item["reporter"] = {"name": who.name, "phone": who.phone, "house": svc.house_label(db, who)} if who else None
     return out
 
 
 @router.get("/staff/reports/{report_id}")
-def staff_report(report_id: int, staff: Staff = Depends(handlers), db: Session = Depends(get_db)):
+def staff_report(report_id: int, staff: Staff = Depends(report_handlers), db: Session = Depends(get_db)):
     report = db.get(GovReport, report_id)
     if report is None:
         raise HTTPException(404, "没有这条报事")
@@ -332,13 +347,14 @@ def staff_report(report_id: int, staff: Staff = Depends(handlers), db: Session =
 
 
 class StepIn(BaseModel):
+    assignee_id: int | None = None
     note: str = Field("", max_length=400)
     photo_file_ids: list[int] = Field(default_factory=list, description="办结照片（/staff/uploads 传好的 id）")
 
 
 def _step(to: str):
-    def handler(report_id: int, body: StepIn, staff: Staff = Depends(handlers), db: Session = Depends(get_db)):
-        report = svc.advance(db, staff, report_id, to, body.note, body.photo_file_ids)
+    def handler(report_id: int, body: StepIn, staff: Staff = Depends(report_handlers), db: Session = Depends(get_db)):
+        report = svc.advance(db, staff, report_id, to, body.note, body.photo_file_ids, body.assignee_id)
         return report_detail(db, report, -1, False)
 
     return handler

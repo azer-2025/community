@@ -224,7 +224,7 @@ export const finishTalentOrder = (id: number) => api(`${C}/talents/orders/${id}/
 export const cancelTalentOrder = (id: number) => api(`${C}/talents/orders/${id}/cancel`, { method: 'POST', json: {} });
 
 export interface MyItems {
-  mine: { id: number; title: string; status: string; price_fen: number }[];
+  mine: { id: number; title: string; status: string; review_note?: string; price_fen: number }[];
   bought: { id: number; item_id: number; status: string; at: string }[];
   incoming: { id: number; item_id: number; buyer_id: number; status: string; at: string }[];
 }

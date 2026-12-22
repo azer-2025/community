@@ -1,7 +1,7 @@
 // biome-ignore-all lint/a11y/noStaticElementInteractions: 整块卡片承载点击，与 sq.html 原型一致
 // biome-ignore-all lint/a11y/useKeyWithClickEvents: 同上；触屏场景无键盘导航
 import { useCallback, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useLoad } from '../../../components/useLoad';
 import {
   agreeItemOrder,
@@ -16,26 +16,35 @@ import '../v5.css';
 import '../sq-home.css';
 
 const LABEL: Record<string, string> = {
+  pending: '待物业审核',
+  rejected: '审核未通过',
+  available: '在售',
   requested: '待我确认',
   agreed: '已同意',
   sold: '已成交',
-  rejected: '已拒绝',
+  declined: '已拒绝',
   cancelled: '已取消',
 };
 
 /** 我的交易（D-273）：我卖出的（同意/拒绝/完成）+ 我买到的（评价） */
 export default function ItemOrders() {
   const nav = useNavigate();
-  const [tab, setTab] = useState<'incoming' | 'bought' | 'mine'>('incoming');
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState<'incoming' | 'bought' | 'mine'>(params.get('tab') === 'mine' ? 'mine' : 'incoming');
   const [msg, setMsg] = useState('');
   const load = useCallback(() => myItems(), []);
-  const [data, reload, error] = useLoad<MyItems>(load);
+  const [data, reload, error] = useLoad<MyItems>(load, [], true);
 
   const list = useMemo<{ id: number; item_id: number; status: string; at?: string; title?: string }[]>(() => {
     if (!data) return [];
     if (tab === 'incoming') return data.incoming;
     if (tab === 'bought') return data.bought;
-    return data.mine.map((m) => ({ id: m.id, item_id: m.id, status: m.status, title: m.title }));
+    return data.mine.map((m) => ({
+      id: m.id,
+      item_id: m.id,
+      status: m.status,
+      title: m.title + (m.review_note ? ' · ' + m.review_note : ''),
+    }));
   }, [data, tab]);
 
   async function act(id: number, fn: () => Promise<unknown>, text: string) {
@@ -150,7 +159,7 @@ export default function ItemOrders() {
                     <button
                       type="button"
                       className="chip on"
-                      onClick={() => act(o.id, () => relistItem(o.item_id), '已重新上架')}
+                      onClick={() => act(o.id, () => relistItem(o.item_id), '已提交审核')}
                     >
                       重新上架
                     </button>
