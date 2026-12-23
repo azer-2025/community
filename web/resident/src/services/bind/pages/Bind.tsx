@@ -1,9 +1,9 @@
-import { ChevronRight, Home, ShieldCheck } from 'lucide-react';
+import { ChevronRight, Eye, EyeOff, Home, ShieldCheck } from 'lucide-react';
 import { type CSSProperties, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, tokenStore } from '../../../api/client';
 import { Button, NavBar, useToast } from '../../../components';
-import { bind } from '../api';
+import { type Bound, bind, setResidentPassword } from '../api';
 import { authQuery, LOGIN_PATH } from '../flow';
 import { BIND_SENT_KEY, CodeField } from './CodeField';
 import { HousePicker, type Picked } from './HousePicker';
@@ -44,6 +44,13 @@ export default function Bind() {
   const [codeError, setCodeError] = useState('');
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [pendingBound, setPendingBound] = useState<Bound | null>(null);
+  const [pw, setPw] = useState('');
+  const [pwConfirm, setPwConfirm] = useState('');
+  const [showPw, setShowPw] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [pwError, setPwError] = useState('');
+  const [pwBusy, setPwBusy] = useState(false);
   const { name, phone, picked, code = '' } = draft;
   const setCode = (v: string) => setDraft((d) => ({ ...d, code: v }));
 
@@ -53,6 +60,14 @@ export default function Bind() {
 
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
   const ready = !!picked && name.trim() !== '' && (adding || (/^1\d{10}$/.test(phone) && code.length === 6));
+
+  const completeBind = (r: Bound) => {
+    tokenStore.set(r.token);
+    sessionStorage.removeItem(DRAFT_KEY);
+    sessionStorage.removeItem(BIND_SENT_KEY);
+    const state: ResultState = { ok: true, resident: r.resident };
+    navigate(`/demo/account/result${query}`, { replace: true, state });
+  };
 
   const submit = async () => {
     if (!picked || !ready || busy) return;
@@ -64,11 +79,16 @@ export default function Bind() {
         house_id: Number(picked.room.id),
         ...(adding ? {} : { phone, code }),
       });
-      tokenStore.set(r.token);
-      sessionStorage.removeItem(DRAFT_KEY);
-      sessionStorage.removeItem(BIND_SENT_KEY);
-      const state: ResultState = { ok: true, resident: r.resident };
-      navigate(`/demo/account/result${query}`, { replace: true, state });
+      if (!adding && r.needs_password) {
+        sessionStorage.removeItem(DRAFT_KEY);
+        sessionStorage.removeItem(BIND_SENT_KEY);
+        setPendingBound(r);
+        setPw('');
+        setPwConfirm('');
+        setPwError('');
+      } else {
+        completeBind(r);
+      }
     } catch (err) {
       const e = err instanceof ApiError ? err : new ApiError(0, '没有提交成功，请稍后再试');
       if (e.status === 409 || e.status === 429) {
@@ -84,6 +104,127 @@ export default function Bind() {
       setBusy(false);
     }
   };
+
+  const submitPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pendingBound || pwBusy) return;
+    const clean = pw.trim();
+    if (clean.length < 6 || clean.length > 20) {
+      setPwError('密码长度需为 6～20 位');
+      return;
+    }
+    if (clean !== pwConfirm.trim()) {
+      setPwError('两次输入的密码不一致');
+      return;
+    }
+    setPwBusy(true);
+    setPwError('');
+    try {
+      await setResidentPassword(clean, pendingBound.token);
+      toast('初始密码已设置');
+      completeBind(pendingBound);
+    } catch (err) {
+      setPwError(err instanceof ApiError ? err.message : '设置密码失败，请稍后再试');
+    } finally {
+      setPwBusy(false);
+    }
+  };
+
+  if (pendingBound) {
+    return (
+      <div className="r-page bd-apple-page">
+        <header className="bd-apple-topbar">
+          <span />
+          <button type="button" className="bd-apple-skip" onClick={() => completeBind(pendingBound)}>
+            先跳过
+          </button>
+        </header>
+        <div className="r-scroll bd-apple-scroll">
+          <div className="bd-apple-inner">
+            <div className="bd-apple-hero">
+              <div className="bd-apple-logo" aria-hidden="true">
+                <ShieldCheck size={28} strokeWidth={1.9} />
+              </div>
+              <h1>设置初始密码</h1>
+              <p>房屋已绑定成功，设置密码后下次可直接用手机号和密码登录</p>
+            </div>
+            <form className="bd-apple-card bd-pane-in" onSubmit={submitPassword} noValidate>
+              <div className="bd-apple-field">
+                <label className="bd-apple-label" htmlFor="bd-init-pw">
+                  登录密码
+                </label>
+                <div className="bd-apple-input-box">
+                  <input
+                    id="bd-init-pw"
+                    type={showPw ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    maxLength={20}
+                    placeholder="请设置 6～20 位密码"
+                    value={pw}
+                    disabled={pwBusy}
+                    onChange={(e) => {
+                      setPw(e.target.value);
+                      setPwError('');
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="bd-apple-eye"
+                    aria-label={showPw ? '隐藏密码' : '显示密码'}
+                    onClick={() => setShowPw((v) => !v)}
+                  >
+                    {showPw ? <EyeOff size={18} strokeWidth={1.8} /> : <Eye size={18} strokeWidth={1.8} />}
+                  </button>
+                </div>
+              </div>
+              <div className="bd-apple-field">
+                <label className="bd-apple-label" htmlFor="bd-init-pw2">
+                  确认密码
+                </label>
+                <div className="bd-apple-input-box">
+                  <input
+                    id="bd-init-pw2"
+                    type={showConfirm ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    maxLength={20}
+                    placeholder="请再次输入密码"
+                    value={pwConfirm}
+                    disabled={pwBusy}
+                    onChange={(e) => {
+                      setPwConfirm(e.target.value);
+                      setPwError('');
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="bd-apple-eye"
+                    aria-label={showConfirm ? '隐藏密码' : '显示密码'}
+                    onClick={() => setShowConfirm((v) => !v)}
+                  >
+                    {showConfirm ? <EyeOff size={18} strokeWidth={1.8} /> : <Eye size={18} strokeWidth={1.8} />}
+                  </button>
+                </div>
+              </div>
+              {pwError && (
+                <p className="bd-apple-err" role="alert">
+                  {pwError}
+                </p>
+              )}
+              <Button
+                type="submit"
+                block
+                className="bd-apple-cta"
+                loading={pwBusy}
+                disabled={pw.trim().length < 6 || pwConfirm.trim().length < 6}
+              >
+                保存密码并完成绑定
+              </Button>
+            </form>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="r-page bd-page">
