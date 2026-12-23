@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useLoad } from '../../../components/useLoad';
+import { sampleCover } from '../CardCover';
 import {
   getItem,
   type Item,
@@ -66,7 +67,10 @@ export default function ItemDetail() {
       </div>
     );
 
-  const photo = item.photos?.[0];
+  // 没有上传图片时，用列表卡片同款封面（D-327）
+  const heroPhotos = item.photos?.length
+    ? item.photos
+    : [sampleCover('item', item.kind === 'house' ? '房屋' : item.title)];
 
   return (
     <div className="sqx detail">
@@ -144,15 +148,9 @@ export default function ItemDetail() {
                 if (idx !== slide) setSlide(idx);
               }}
             >
-              {(item.photos?.length ? item.photos : ['']).map((src, i) =>
-                src ? (
-                  <img key={`${item.id}-${i}`} className="hero-slide" src={src} alt={item.title} />
-                ) : (
-                  <div key={`${item.id}-ph-${i}`} className="hero-slide hero-ph">
-                    📦
-                  </div>
-                ),
-              )}
+              {heroPhotos.map((src, i) => (
+                <img key={`${item.id}-${i}`} className="hero-slide" src={src} alt={item.title} />
+              ))}
             </div>
             <span className="detail-count">
               {slide + 1} / {Math.max(1, item.photos?.length || 1)}

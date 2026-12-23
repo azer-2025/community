@@ -42,10 +42,14 @@ const examples: Record<CoverType, [RegExp, string][]> = {
     [/志愿|陪伴/, volunteer],
   ],
 };
+export function sampleCover(type: CoverType, text: string): string {
+  return examples[type].find(([pattern]) => pattern.test(text))?.[1] ?? defaults[type];
+}
+
 export function CardCover({ type, text, photos }: { type: CoverType; text: string; photos?: string[] }) {
   const [failed, setFailed] = useState<string[]>([]);
   const real = photos?.find((url) => url && !failed.includes(url));
-  const sample = examples[type].find(([pattern]) => pattern.test(text))?.[1] ?? defaults[type];
+  const sample = sampleCover(type, text);
   return (
     <>
       <img
