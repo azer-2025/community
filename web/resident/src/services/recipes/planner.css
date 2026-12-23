@@ -68,10 +68,16 @@
   gap: 5px;
   width: 100%;
   min-height: 79px;
-  padding: 2px 0 1px;
+  padding: 4px 0 2px;
+  border: 0;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  box-shadow: none;
   text-align: center;
   color: var(--label);
   border-radius: var(--r-m);
+  cursor: pointer;
 }
 .rc-diner-toggle:focus-visible,
 .rc-diner-remove:focus-visible {
@@ -88,11 +94,11 @@
 }
 .rc-diner-photo {
   display: block;
-  border: 2px solid transparent;
+  border: 1.5px solid transparent;
   padding: 2px;
 }
 .rc-diner-toggle[aria-pressed='true'] .rc-diner-photo {
-  border-color: var(--rc-blue);
+  border-color: rgba(17, 17, 20, 0.22);
 }
 .rc-diner-image {
   width: 100%;
@@ -153,15 +159,16 @@
 .rc-diner-plus {
   display: grid;
   place-items: center;
-  border: 1px dashed var(--rc-blue);
-  background: var(--rc-tint);
-  color: var(--rc-blue);
+  border: 1px dashed rgba(60, 60, 67, 0.22);
+  background: #f2f2f7;
+  color: #3c3c43;
 }
 .rc-diner-add[aria-disabled='true'] {
   opacity: 0.55;
 }
 .rc-diner-add .rc-diner-name {
-  color: var(--rc-blue);
+  color: #6e6e73;
+  font-weight: 500;
 }
 .rc-shopping .ap-check-dot.tone-blue.on {
   background: var(--rc-blue);
@@ -773,7 +780,7 @@
   content: '';
   inset: -2px;
   border-radius: inherit;
-  border: 2px solid var(--rc-blue);
+  border: 1.5px solid rgba(17, 17, 20, 0.22);
   opacity: 0;
   transform: scale(0.94);
   transition:
