@@ -1,0 +1,16 @@
+.staff-users {
+  margin-top: 16px;
+}
+.staff-tip {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--fill2);
+  color: var(--label2);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.staff-tip.warn {
+  background: rgba(212, 120, 10, 0.08);
+  color: var(--orange);
+}

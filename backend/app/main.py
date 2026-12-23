@@ -11,6 +11,7 @@ from .config import (
     ADMIN_DIST,
     DEV_MODE,
     JOBS_ENABLED,
+    MERCHANT_ADMIN_DIST,
     MERCHANT_DIST,
     RESIDENT_DIST,
     RESIDENT_NATIVE_WEB_ENABLED,
@@ -125,6 +126,25 @@ if MERCHANT_DIST.is_dir():
         if path and file.is_file() and MERCHANT_DIST in file.resolve().parents:
             return FileResponse(file, headers=cache_headers(path))
         return FileResponse(MERCHANT_DIST / "index.html", headers=INDEX_HEADERS)
+
+
+# 构建好的商户端后台（web/merchant-admin/dist）挂在 /ma/ 下，PC 浏览器用；前端路由回落到它自己的 index.html
+if MERCHANT_ADMIN_DIST.is_dir():
+
+    @app.get("/ma", include_in_schema=False)
+    def merchant_admin_root():
+        return RedirectResponse("/ma/")
+
+    @app.get("/ma/{path:path}", include_in_schema=False)
+    def merchant_admin_spa(path: str):
+        file = MERCHANT_ADMIN_DIST / path
+        if path and file.is_file() and MERCHANT_ADMIN_DIST in file.resolve().parents:
+            return FileResponse(
+                file,
+                media_type="text/javascript" if file.suffix == ".js" else None,
+                headers=cache_headers(path),
+            )
+        return FileResponse(MERCHANT_ADMIN_DIST / "index.html", headers=INDEX_HEADERS)
 
 
 # 构建好的管理后台（web/admin/dist）由这里直接托管，前端路由统一回落到 index.html

@@ -1,5 +1,5 @@
 import { ImageOff, Search } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
 import type { MerchantDetail, MerchantMeta, MerchantPage, MerchantStatus, ReviewAction } from '../../api/merchants';
 import {
@@ -49,12 +49,27 @@ export default function Merchants() {
       ),
     [status, query, page],
   );
+  // 商户端提交申请后不用手动刷新：页面在前台、没开详情时每 10 秒拉一次待审核列表
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible' && open === null) reload();
+    }, 10_000);
+    return () => clearInterval(timer);
+  }, [open, reload]);
   if (!meta) return <Loading />;
   const statuses = Object.keys(meta.status) as MerchantStatus[];
   const all = data ? statuses.reduce((n, s) => n + data.counts[s], 0) : '';
   return (
     <div className="page">
-      <PageHead title="商户审核" sub="社区周边商户在商户端申请入驻，审核通过后才能用经营日报、营销内容这些功能" />
+      <PageHead
+        title="商户审核"
+        sub="社区周边商户在商户端申请入驻，审核通过后才能用经营日报、营销内容这些功能；页面每 10 秒自动刷新待审核列表。"
+        actions={
+          <button className="btn" onClick={reload}>
+            刷新
+          </button>
+        }
+      />
       <div className="toolbar">
         <Segmented
           value={status}

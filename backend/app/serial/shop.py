@@ -264,7 +264,13 @@ def queue_for_merchant(t: ShopQueue) -> dict:
 
 
 def queue_for_resident(t: ShopQueue, ahead: int) -> dict:
-    return {"id": t.id, "no": t.no, "status": t.status, "status_name": QUEUE_STATUS.get(t.status, t.status), "ahead": ahead}
+    return {
+        "id": t.id,
+        "no": t.no,
+        "status": t.status,
+        "status_name": QUEUE_STATUS.get(t.status, t.status),
+        "ahead": ahead,
+    }
 
 
 def ticket_for_resident(t: ShopQueue, ahead: int) -> dict:

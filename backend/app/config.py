@@ -63,6 +63,9 @@ if not DEV_MODE and SECRET_KEY in PLACEHOLDER_SECRET_KEYS:
 ADMIN_DIST = Path(os.getenv("ADMIN_DIST", str(REPO_DIR / "web" / "admin" / "dist")))
 RESIDENT_DIST = Path(os.getenv("RESIDENT_DIST", str(REPO_DIR / "web" / "resident" / "dist")))  # 居民端构建产物（A3-01）
 MERCHANT_DIST = Path(os.getenv("MERCHANT_DIST", str(REPO_DIR / "web" / "merchant" / "dist")))  # 商户端构建产物（D-215）
+MERCHANT_ADMIN_DIST = Path(
+    os.getenv("MERCHANT_ADMIN_DIST", str(REPO_DIR / "web" / "merchant-admin" / "dist"))
+)  # 商户端后台构建产物（三端后台 V2.0）
 
 # 智能体运行时（D-013）。密钥只放环境变量，不进仓库（A1-28）。
 # 所有文本生成、规划和工具调用统一走 ICTrek；DEEPSEEK_* 是现有业务代码沿用的兼容名。

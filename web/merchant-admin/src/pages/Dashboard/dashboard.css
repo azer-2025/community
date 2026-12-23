@@ -1,0 +1,27 @@
+.dash-order-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  white-space: nowrap;
+}
+.dash-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+.dash-links a {
+  display: block;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--head);
+  color: var(--label);
+  font-size: 13.5px;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.dash-links a:hover {
+  background: var(--brand-t);
+  color: var(--brand);
+}

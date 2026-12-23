@@ -27,6 +27,14 @@ RUN npm ci --registry="${NPM_REGISTRY}"
 COPY web/merchant/ ./
 RUN npm run build
 
+FROM ${NODE_IMAGE} AS merchant-admin
+ARG NPM_REGISTRY=https://registry.npmjs.org/
+WORKDIR /src
+COPY web/merchant-admin/package.json web/merchant-admin/package-lock.json ./
+RUN npm ci --registry="${NPM_REGISTRY}"
+COPY web/merchant-admin/ ./
+RUN npm run build
+
 FROM ${PYTHON_IMAGE}
 ARG PIP_INDEX_URL=https://pypi.org/simple
 # Debian 包源，国内服务器填阿里云等镜像（如 http://mirrors.aliyun.com），不填用官方源
@@ -46,7 +54,9 @@ COPY docs/policy-data/ /app/docs/policy-data/
 COPY --from=admin /src/dist /app/web/admin/dist
 COPY --from=resident /src/dist /app/web/resident/dist
 COPY --from=merchant /src/dist /app/web/merchant/dist
-ENV ADMIN_DIST=/app/web/admin/dist RESIDENT_DIST=/app/web/resident/dist MERCHANT_DIST=/app/web/merchant/dist
+COPY --from=merchant-admin /src/dist /app/web/merchant-admin/dist
+ENV ADMIN_DIST=/app/web/admin/dist RESIDENT_DIST=/app/web/resident/dist MERCHANT_DIST=/app/web/merchant/dist \
+    MERCHANT_ADMIN_DIST=/app/web/merchant-admin/dist
 EXPOSE 8100
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=3 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/api/health', timeout=2)"

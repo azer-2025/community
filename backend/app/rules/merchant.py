@@ -67,6 +67,11 @@ LOG_ACTIONS = {
     "post_delete": ("删社区动态", "内容与社区"),
     "post_reply": ("社区里回复", "内容与社区"),
     "reply_delete": ("删社区回复", "内容与社区"),
+    # 商家活动（docs/rules/shop_activity.md）：拟稿、发布、取消
+    "activity_add": ("加活动", "内容与社区"),
+    "activity_edit": ("改活动", "内容与社区"),
+    "activity_publish": ("发布活动", "内容与社区"),
+    "activity_cancel": ("取消活动", "内容与社区"),
     # 钱（D-235）：线上收款的开关、佣金、结算周期、确认结算
     "pay_mode": ("改收银方式", "钱"),
     "commission_edit": ("改佣金", "钱"),
