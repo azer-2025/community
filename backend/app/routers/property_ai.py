@@ -18,13 +18,14 @@ from ..models.staff import Staff
 from ..services import community_talents, complaints, gov
 from ..services import property_ai as svc
 from ..services import property_model as model
+from ..services import property_operations as ops
 from ..services.staff import log_operation
 from ..services.tickets import recommend_workers
 from ..timeutil import utcnow
 from . import notices, property_reviews, tickets
 
 router = APIRouter(prefix="/api/property-ai", tags=["物业 AI"])
-read = require(*svc.READERS)
+read = require(*svc.OPS_ROLES["brief"])
 
 
 class Ask(BaseModel):
@@ -53,6 +54,10 @@ def ask(body: Ask, request: Request, staff: Staff = Depends(read), db: Session =
         raise HTTPException(400, "请填写问题")
     prior = svc.event_for(db, staff, body.previous, "result").payload if body.previous else {}
     topic = svc.route(q, body.page, prior.get("topic"))
+    if topic == "moderation" and staff.role == "cs" and ("帖子" in q or "社区内容" in q):
+        topic = "posts"
+    if topic == "general" and staff.role in ("finance", "station"):
+        topic = "brief"
     if topic != "general":
         svc.authorize(staff, topic)
     title, path, _ = svc.TOPICS.get(topic, ("物业助手", "", ""))
@@ -77,7 +82,12 @@ def ask(body: Ask, request: Request, staff: Staff = Depends(read), db: Session =
     )
     if recent >= 20:
         raise HTTPException(429, "请求过于频繁，请稍后重试")
-    total, cards = svc.query(db, staff, topic, q, body.offset)
+    report = None
+    if topic in svc.OPS_ROLES:
+        total, cards, scope, report = ops.query(db, staff, topic, q, body.offset)
+    else:
+        total, cards = svc.query(db, staff, topic, q, body.offset)
+        scope = svc.scope(topic, q)
     envelope = model.envelope(topic, q, cards, total, previous)
     request_id = svc.emit(db, staff, "request", envelope)
     log_operation(db, request, staff, "property_ai", title, "查询或生成草稿 · 匹配 " + str(total) + " 条")
@@ -104,7 +114,7 @@ def ask(body: Ask, request: Request, staff: Staff = Depends(read), db: Session =
     for n, c in enumerate(cards, 1):
         c.pop("facts")
         c["analysis"] = advice[n].analysis if n in advice else ""
-        c["reply"] = advice[n].reply if n in advice else ""
+        c["reply"] = (advice[n].reply if n in advice else "") or c.get("reply", "")
         if topic == "notices":
             c["notice"] = kind
         proposals = []
@@ -119,6 +129,7 @@ def ask(body: Ask, request: Request, staff: Staff = Depends(read), db: Session =
         "result",
         dict(
             request=request_id,
+            report=report,
             topic=topic,
             filter=model.clean(q) if topic == "policy" else "",
             activity=bool(cards and cards[0].get("notice") == "activity"),
@@ -135,7 +146,8 @@ def ask(body: Ask, request: Request, staff: Staff = Depends(read), db: Session =
         text = "当前条件下没有匹配记录，请调整时间、状态或关键词。"
     return dict(
         id=result,
-        scope=svc.scope(topic, q),
+        scope=scope,
+        exportable=bool(report),
         topic=topic,
         path=path,
         title=title,
@@ -167,9 +179,12 @@ def execute(db, request, staff, p, b):
             published=kind == "publish",
         )
         return notices.add_notice(data, db, staff)["id"]
-    row = db.get(svc.MODELS[p.get("source", topic)], key, with_for_update=True)
+    models = ops.MODELS if topic in svc.OPS_ROLES else svc.MODELS
+    row = db.get(models[p.get("source", topic)], key, with_for_update=True)
     if not row or svc.stamp(row) != p["stamp"]:
         raise HTTPException(409, "记录已变化，请重新查询确认")
+    if topic in svc.OPS_ROLES:
+        return ops.execute(db, staff, p, note, row)
     if kind == "reject" and not note:
         raise HTTPException(400, "请填写驳回原因")
     if topic in ("items", "houses"):
@@ -242,3 +257,32 @@ def confirm(key: int, body: Confirm, request: Request, staff: Staff = Depends(re
     )
     db.commit()
     return {"ok": True, "target": target, "message": p["label"] + "已完成"}
+
+
+@router.get("/reports/{key}/{fmt}")
+def download_report(
+    key: int,
+    fmt: Literal["docx", "xlsx", "pdf"],
+    request: Request,
+    staff: Staff = Depends(require("manager")),
+    db: Session = Depends(get_db),
+):
+    from fastapi.responses import Response
+
+    from ..services.property_exports import render
+
+    event = svc.event_for(db, staff, key, "result")
+    snapshot = event.payload.get("report")
+    if not snapshot or snapshot["role"] != staff.role or event.payload["topic"] != "brief":
+        raise HTTPException(403, "当前账号无权导出此简报")
+    data, mime = render(snapshot, fmt)
+    log_operation(db, request, staff, "export", f"工作简报 #{key}", fmt)
+    db.commit()
+    return Response(
+        data,
+        media_type=mime,
+        headers={
+            "Content-Disposition": f'attachment; filename=property-{key}.{fmt}',
+            "Cache-Control": "private, no-store",
+        },
+    )

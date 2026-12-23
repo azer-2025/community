@@ -27,7 +27,25 @@ from .policy import published_for_residents
 from .tickets import recommend_workers
 
 READERS = ("manager", "supervisor", "duty", "cs")
+OPS_ROLES = {
+    "brief": (*READERS, "station", "finance"),
+    "station": ("station", "manager"),
+    "moderation": ("manager",),
+    "posts": ("cs",),
+    "billing": ("finance",),
+    "care": ("manager", "duty"),
+    "alerts": ("manager", "duty"),
+    "support": ("cs",),
+}
 TOPICS = {
+    "brief": ("工作简报", "", "简报|日报|周报|月报|工作报告|报表|早报|导出.*(?:word|excel|pdf)"),
+    "station": ("快递驿站", "/station", "快递|驿站|包裹|滞留|异常件|代取|待取|入库|出库"),
+    "moderation": ("社区举报", "/community-reports", "举报"),
+    "posts": ("社区内容", "/community-review", "帖子|社区内容|邻里圈"),
+    "billing": ("账单分析", "/bills", "物业费|物业服务费|账单|欠费|收缴|水电费"),
+    "care": ("老人关怀", "/elders", "老人关怀|未报平安|报平安|独居|老人关爱"),
+    "alerts": ("守护告警", "/alerts", "告警|呼救|跌倒|SOS"),
+    "support": ("人工客服", "/handoffs", "客服|转人工|会话|坐席"),
     "policy": ("政策库", "/policies", r"政策|补贴|补助|低保|医保|申报|养老津贴|办事指南|[RE]\d{4}"),
     "tickets": ("报修工单", "/tickets", "工单|派单|报修|BX[0-9]+"),
     "complaints": ("投诉建议", "/complaints", "投诉|举报|报事|民意|居民建议|居民反馈"),
@@ -50,7 +68,7 @@ LIMIT = 8
 def authorize(staff, topic, write=False):
     if topic not in TOPICS:
         raise HTTPException(400, "请选择支持的业务")
-    roles = ("manager",)
+    roles = OPS_ROLES.get(topic, ("manager",))
     if topic == "complaints":
         roles = READERS
     if topic == "tickets":
@@ -61,8 +79,15 @@ def authorize(staff, topic, write=False):
 def route(q, page, previous):
     if re.search(r"(写|发|生成|起草|拟|策划).{0,15}(通知|公告|活动|文案)", q):
         return "notices"
+    if re.search("报事举报|居民举报报事|投诉举报", q):
+        return "complaints"
     if re.search("报修投诉|投诉报修|投诉建议", q):
         return "complaints"
+    if "帖子" in q and "举报" in q and page == "/community-review":
+        return "posts"
+    for key in ("brief", "support", "moderation", "alerts"):
+        if re.search(TOPICS[key][2], q, re.I):
+            return key
     hits = [(m.start(), key) for key, (_, _, pattern) in TOPICS.items() if (m := re.search(pattern, q))]
     if hits:
         return min(hits)[1]

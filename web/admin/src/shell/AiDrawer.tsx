@@ -3,8 +3,34 @@ import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 
 import './ai.css';
 
 import { Link, useLocation } from 'react-router-dom';
+import { download } from '../api/client';
 import { type Answer, ask, confirmProposal, type Proposal, type RecordCard } from '../api/propertyAi';
 
+function ReportButtons({ id }: { id: number }) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  async function save(fmt: string) {
+    setPending(true);
+    setError('');
+    try {
+      await download('/api/property-ai/reports/' + id + '/' + fmt);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <div className="pai-actions">
+      {Object.entries({ docx: 'Word', xlsx: 'Excel', pdf: 'PDF' }).map(([fmt, label]) => (
+        <button key={fmt} type="button" className="ai-chip" disabled={pending} onClick={() => save(fmt)}>
+          导出 {label}
+        </button>
+      ))}
+      {error && <span role="alert">{error}</span>}
+    </div>
+  );
+}
 interface Message {
   id: number;
   from: 'ai' | 'me';
@@ -63,7 +89,9 @@ function WorkCard({ card, topic }: { card: RecordCard; topic: string }) {
         </a>
       )}
       {card.analysis && <div className="pai-advice">{card.analysis}</div>}
-      {card.reply && topic === 'complaints' && !chosen && !done && <div>回复草稿 · {card.reply}</div>}
+      {card.reply && ['complaints', 'support'].includes(topic) && !chosen && !done && (
+        <div>回复草稿 · {card.reply}</div>
+      )}
       {done ? (
         <b role="status">{done}</b>
       ) : chosen ? (
@@ -114,19 +142,21 @@ function WorkCard({ card, topic }: { card: RecordCard; topic: string }) {
                   </select>
                 </label>
               )}
-              {['reject', 'finish', 'reply', 'assign'].includes(chosen.kind) && (
+              {['exception', 'resolve', 'follow', 'reject', 'finish', 'reply', 'assign'].includes(chosen.kind) && (
                 <label>
-                  {chosen.kind === 'finish'
-                    ? '实际办结说明（必填）'
-                    : chosen.kind === 'reject'
-                      ? '驳回原因（必填）'
-                      : chosen.kind === 'assign'
-                        ? '派单备注'
-                        : '发送前请核实回复内容'}
+                  {topic === 'station'
+                    ? '实际处理说明（必填）'
+                    : chosen.kind === 'finish'
+                      ? '实际办结说明（必填）'
+                      : chosen.kind === 'reject'
+                        ? '驳回原因（必填）'
+                        : chosen.kind === 'assign'
+                          ? '派单备注'
+                          : '发送前请核实回复内容'}
                   <textarea
                     rows={4}
                     value={note}
-                    maxLength={chosen.kind === 'reject' ? 200 : 400}
+                    maxLength={chosen.kind === 'reject' || topic === 'station' ? 200 : 400}
                     onChange={(e) => setNote(e.target.value)}
                   />
                 </label>
@@ -141,7 +171,10 @@ function WorkCard({ card, topic }: { card: RecordCard; topic: string }) {
             <button
               type="button"
               className="btn primary"
-              disabled={busy || (['reject', 'finish', 'reply'].includes(chosen.kind) && !note.trim())}
+              disabled={
+                busy ||
+                (['exception', 'resolve', 'follow', 'reject', 'finish', 'reply'].includes(chosen.kind) && !note.trim())
+              }
               onClick={run}
             >
               {busy ? '处理中…' : '确认' + chosen.label}
@@ -237,7 +270,9 @@ export default function AiDrawer({
             <Sparkles size={14} />
           </span>
           <strong>AI 助手</strong>
-          <span className="ai-tag">物业工作台</span>
+          <button className="ai-chip" type="button" disabled={busy} onClick={() => send('今日工作简报')}>
+            今日简报
+          </button>
           <span className="grow" />
           <button
             className="icon-btn"
@@ -269,7 +304,7 @@ export default function AiDrawer({
                         {m.result.title}
                         {m.result.model ? ' · DeepSeek' : ' · 本地查询'}{' '}
                         {m.result.topic !== 'notices' &&
-                          m.result.topic !== 'general' &&
+                          !['general', 'brief', 'billing'].includes(m.result.topic) &&
                           ' · 匹配 ' + m.result.total + ' 条'}{' '}
                         {m.result.path && (
                           <Link to={m.result.path} onClick={onClose}>
@@ -283,6 +318,7 @@ export default function AiDrawer({
                     {m.result?.cards.map((c) => (
                       <WorkCard key={c.actions[0]?.id ?? c.title} card={c} topic={m.result?.topic ?? ''} />
                     ))}
+                    {m.result?.exportable && <ReportButtons id={m.result.id} />}
                     {m.result && m.result.next_offset !== null && (
                       <button
                         className="ai-chip"
