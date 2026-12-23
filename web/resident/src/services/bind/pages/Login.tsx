@@ -1,55 +1,120 @@
+import { ChevronLeft, Eye, EyeOff, KeyRound, ShieldCheck, Smartphone, Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, api, tokenStore } from '../../../api/client';
-import { Button, Emoji, NavBar, Sk, Skeleton } from '../../../components';
-import { loginResident } from '../api';
+import { Button, IosSegmented, useToast } from '../../../components';
+import {
+  loginResident,
+  loginWithPassword,
+  resetResidentPassword,
+  sendCode,
+  setResidentPassword,
+} from '../api';
 import { authQuery, BIND_PATH, familyQuery, loginDestination, safeNext } from '../flow';
-import { CodeField, LOGIN_SENT_KEY } from './CodeField';
+import { LOGIN_SENT_KEY } from './CodeField';
+
+type AuthTab = 'sms' | 'password';
+type ScreenMode = 'auth' | 'set_password' | 'reset_password';
+
+const AUTH_TABS: { value: AuthTab; label: string }[] = [
+  { value: 'sms', label: '验证码登录' },
+  { value: 'password', label: '密码登录' },
+];
 
 export default function Login() {
   const navigate = useNavigate();
+  const toast = useToast();
   const [params] = useSearchParams();
   const inviteOnly = familyQuery(params.get('invite'));
   const query = authQuery(params);
   const nextTarget = safeNext(params.get('next'));
+  const destination = loginDestination(params);
+
+  const [screen, setScreen] = useState<ScreenMode>('auth');
+  const [tab, setTab] = useState<AuthTab>('sms');
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
-  const [error, setError] = useState('');
-  const [canRetry, setCanRetry] = useState(false);
+  const [password, setPassword] = useState('');
+  const [confirmPw, setConfirmPw] = useState('');
+  const [showPw, setShowPw] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+
+  const [devCode, setDevCode] = useState('');
+  const [cooldown, setCooldown] = useState(0);
+  const [sending, setSending] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [demoAvailable, setDemoAvailable] = useState<boolean | null>(null);
-  const canEnterDemo = !inviteOnly && !tokenStore.get() && loginDestination(params) === '/demo/';
+  const [error, setError] = useState('');
+  const [demoAvailable, setDemoAvailable] = useState(false);
+
+  const canEnterDemo = !inviteOnly && !tokenStore.get() && destination === '/demo/';
+  const phoneValid = /^1\d{10}$/.test(phone);
 
   useEffect(() => {
-    if (!canEnterDemo) {
-      setDemoAvailable(false);
-      return;
-    }
+    if (!canEnterDemo) return;
     const controller = new AbortController();
-    void api<{ demo_data: boolean }>('/api/health', { signal: controller.signal, cache: 'no-store' })
-      .then(({ demo_data }) => setDemoAvailable(demo_data))
+    void api<{ dev_mode: boolean }>('/api/health', { signal: controller.signal, cache: 'no-store' })
+      .then(({ dev_mode }) => setDemoAvailable(dev_mode))
       .catch(() => setDemoAvailable(false));
     return () => controller.abort();
   }, [canEnterDemo]);
 
-  async function submit() {
-    if (busy || !/^1\d{10}$/.test(phone) || code.length !== 6) return;
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldown((c) => (c <= 1 ? 0 : c - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldown]);
+
+  const finishLogin = () => {
+    navigate(destination, { replace: true });
+  };
+
+  async function handleSendCode() {
+    if (sending || cooldown > 0) return;
+    if (!phoneValid) {
+      setError('请输入 11 位有效手机号');
+      return;
+    }
+    setSending(true);
+    setError('');
+    try {
+      const res = await sendCode(phone, true);
+      setCooldown(res.cooldown_seconds || 60);
+      if (res.dev_code) {
+        setDevCode(res.dev_code);
+        toast(`测试验证码：${res.dev_code}`);
+      } else {
+        setDevCode('');
+        toast('验证码已发送至手机，请注意查收');
+      }
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : '验证码发送失败，请稍后重试');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function handleSmsSubmit() {
+    if (busy || !phoneValid || code.length !== 6) return;
     setBusy(true);
     setError('');
-    setCanRetry(false);
     try {
       const result = await loginResident(phone, code);
       tokenStore.set(result.token);
       sessionStorage.removeItem(LOGIN_SENT_KEY);
-      navigate(loginDestination(params), { replace: true });
+      if (result.needs_password) {
+        setPassword('');
+        setConfirmPw('');
+        setShowPw(false);
+        setScreen('set_password');
+      } else {
+        finishLogin();
+      }
     } catch (err) {
       if (err instanceof ApiError && err.code === 'not_bound') {
-        if (err.message.includes('未通过')) window.alert(err.message);
         navigate(`${BIND_PATH}${query}`, { state: { phone } });
       } else {
-        const retryable = err instanceof ApiError && (err.code === 'network' || err.status >= 500);
-        setCanRetry(retryable);
-        if (!retryable) setCode('');
         setError(err instanceof ApiError ? err.message : '登录失败，请稍后再试');
       }
     } finally {
@@ -57,67 +122,365 @@ export default function Login() {
     }
   }
 
+  async function handlePasswordSubmit() {
+    if (busy || !phoneValid || !password.trim()) return;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await loginWithPassword(phone, password);
+      tokenStore.set(result.token);
+      finishLogin();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : '登录失败，请检查账号或密码');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleSetPasswordSubmit() {
+    if (busy) return;
+    const pw = password.trim();
+    if (pw.length < 6 || pw.length > 20) {
+      setError('密码长度需为 6～20 位');
+      return;
+    }
+    if (pw !== confirmPw.trim()) {
+      setError('两次输入的密码不一致');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      await setResidentPassword(pw);
+      toast('登录密码已设置');
+      finishLogin();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : '保存密码失败，请稍后重试');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleResetPasswordSubmit() {
+    if (busy || !phoneValid || code.length !== 6) return;
+    const pw = password.trim();
+    if (pw.length < 6 || pw.length > 20) {
+      setError('新密码长度需为 6～20 位');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const result = await resetResidentPassword(phone, code, pw);
+      tokenStore.set(result.token);
+      toast('密码已重置并登录');
+      finishLogin();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : '重置密码失败，请稍后再试');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const onFormSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (screen === 'set_password') {
+      void handleSetPasswordSubmit();
+    } else if (screen === 'reset_password') {
+      void handleResetPasswordSubmit();
+    } else if (tab === 'sms') {
+      void handleSmsSubmit();
+    } else {
+      void handlePasswordSubmit();
+    }
+  };
+
   return (
-    <div className="r-page bd-page">
-      <NavBar title="居民登录" />
-      <form
-        className="r-scroll bd-scroll"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submit();
-        }}
-      >
-        <header className="bd-hero">
-          <Emoji e="🏠" size={28} tile={52} color="#3370ff" />
-          <h2>欢迎回家</h2>
-          <p>
-            {inviteOnly
-              ? '用受邀手机号登录，再确认家人邀请。'
-              : nextTarget && nextTarget !== '/demo/'
-                ? '用已绑定手机号登录，完成后直接回到刚才的页面。'
-                : '用已绑定的手机号登录。'}
-          </p>
-        </header>
-        <div className="bd-card bd-form">
-          <CodeField
-            login
-            disabled={busy}
-            phone={phone}
-            code={code}
-            onPhone={(value) => {
-              setPhone(value);
+    <div className="r-page bd-apple-page">
+      <header className="bd-apple-topbar">
+        {screen === 'reset_password' ? (
+          <button
+            type="button"
+            className="bd-apple-navbtn"
+            onClick={() => {
+              setScreen('auth');
+              setTab('password');
               setError('');
-              setCanRetry(false);
+              setPassword('');
             }}
-            onCode={(value) => {
-              setCode(value);
-              setError('');
-              setCanRetry(false);
-            }}
-            error={error}
-          />
-        </div>
-        <div className="bd-account-actions">
-          <Button type="submit" block loading={busy} disabled={!/^1\d{10}$/.test(phone) || code.length !== 6}>
-            {canRetry ? '重试登录' : '登录'}
-          </Button>
-          <Link className="bd-account-link" to={`${BIND_PATH}${query}`}>
-            首次使用，核验住户身份
-          </Link>
-          {canEnterDemo && demoAvailable === null && (
-            <Skeleton>
-              <div className="bd-sk-center">
-                <Sk w={88} h={20} r={6} />
+          >
+            <ChevronLeft size={20} strokeWidth={2.2} />
+            <span>返回</span>
+          </button>
+        ) : screen === 'auth' ? (
+          <button
+            type="button"
+            className="bd-apple-back"
+            aria-label="返回"
+            onClick={() => navigate(-1)}
+          >
+            <ChevronLeft size={20} strokeWidth={2.2} />
+          </button>
+        ) : (
+          <span />
+        )}
+
+        {screen === 'set_password' && (
+          <button type="button" className="bd-apple-skip" onClick={finishLogin}>
+            先跳过
+          </button>
+        )}
+      </header>
+
+      <div className="r-scroll bd-apple-scroll">
+        <div className="bd-apple-inner">
+          {/* 顶部极简 Apple ID 风格品牌头 */}
+          <div className="bd-apple-hero">
+            <div className="bd-apple-logo" aria-hidden="true">
+              {screen === 'set_password' ? (
+                <ShieldCheck size={28} strokeWidth={1.9} />
+              ) : screen === 'reset_password' ? (
+                <KeyRound size={26} strokeWidth={1.9} />
+              ) : (
+                <Sparkles size={26} strokeWidth={1.9} />
+              )}
+            </div>
+            <h1>
+              {screen === 'set_password'
+                ? '设置登录密码'
+                : screen === 'reset_password'
+                  ? '重置登录密码'
+                  : '登录灵邻'}
+            </h1>
+            <p>
+              {screen === 'set_password'
+                ? '设置后下次可直接用手机号和密码登录'
+                : screen === 'reset_password'
+                  ? '通过手机短信验证码验证后设置新密码'
+                  : inviteOnly
+                    ? '用受邀手机号登录，完成后确认家人邀请'
+                    : nextTarget && nextTarget !== '/demo/'
+                      ? '登录后将自动回到刚才访问的页面'
+                      : '未注册手机号验证后将自动开通账号'}
+            </p>
+          </div>
+
+          {/* 居中纯白圆角卡片 */}
+          <form className="bd-apple-card" onSubmit={onFormSubmit} noValidate>
+            {screen === 'auth' && (
+              <div className="bd-apple-seg-wrap">
+                <IosSegmented
+                  options={AUTH_TABS}
+                  value={tab}
+                  onChange={(next) => {
+                    setTab(next);
+                    setError('');
+                  }}
+                  ariaLabel="选择登录方式"
+                />
               </div>
-            </Skeleton>
+            )}
+
+            {/* 手机号输入（登录 & 重置密码共用） */}
+            {screen !== 'set_password' && (
+              <div className="bd-apple-field">
+                <label className="bd-apple-label" htmlFor="bd-phone">
+                  手机号
+                </label>
+                <div className="bd-apple-input-box">
+                  <span className="bd-apple-prefix">
+                    <Smartphone size={16} strokeWidth={1.9} aria-hidden="true" />
+                    +86
+                  </span>
+                  <input
+                    id="bd-phone"
+                    type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel"
+                    maxLength={11}
+                    placeholder="请输入 11 位手机号"
+                    value={phone}
+                    disabled={busy}
+                    onChange={(e) => {
+                      setPhone(e.target.value.replace(/\D/g, '').slice(0, 11));
+                      setError('');
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* 验证码输入（验证码登录 & 重置密码共用） */}
+            {(screen === 'reset_password' || (screen === 'auth' && tab === 'sms')) && (
+              <div className="bd-apple-field bd-pane-in" key={`code-${screen}-${tab}`}>
+                <label className="bd-apple-label" htmlFor="bd-code">
+                  短信验证码
+                </label>
+                <div className="bd-apple-input-box">
+                  <input
+                    id="bd-code"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    placeholder="6 位数字验证码"
+                    value={code}
+                    disabled={busy}
+                    onChange={(e) => {
+                      setCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                      setError('');
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="bd-apple-codebtn"
+                    disabled={sending || cooldown > 0 || !phoneValid}
+                    onClick={() => void handleSendCode()}
+                  >
+                    {sending ? '发送中…' : cooldown > 0 ? `${cooldown}s` : '获取验证码'}
+                  </button>
+                </div>
+                {devCode && (
+                  <p className="bd-apple-devhint">
+                    本地测试验证码：<b>{devCode}</b>
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* 密码输入（密码登录 / 首次设置密码 / 重置密码） */}
+            {(screen === 'set_password' || screen === 'reset_password' || (screen === 'auth' && tab === 'password')) && (
+              <div className="bd-apple-field bd-pane-in" key={`pw-${screen}-${tab}`}>
+                <div className="bd-apple-label-row">
+                  <label className="bd-apple-label" htmlFor="bd-pw">
+                    {screen === 'reset_password' ? '新密码' : screen === 'set_password' ? '登录密码' : '密码'}
+                  </label>
+                  {screen === 'auth' && tab === 'password' && (
+                    <button
+                      type="button"
+                      className="bd-apple-forgot"
+                      onClick={() => {
+                        setScreen('reset_password');
+                        setCode('');
+                        setPassword('');
+                        setError('');
+                      }}
+                    >
+                      忘记密码？
+                    </button>
+                  )}
+                </div>
+                <div className="bd-apple-input-box">
+                  <input
+                    id="bd-pw"
+                    type={showPw ? 'text' : 'password'}
+                    autoComplete={screen === 'auth' ? 'current-password' : 'new-password'}
+                    maxLength={20}
+                    placeholder={screen === 'auth' ? '请输入登录密码' : '请设置 6～20 位密码'}
+                    value={password}
+                    disabled={busy}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      setError('');
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="bd-apple-eye"
+                    aria-label={showPw ? '隐藏密码' : '显示密码'}
+                    onClick={() => setShowPw((v) => !v)}
+                  >
+                    {showPw ? <EyeOff size={18} strokeWidth={1.8} /> : <Eye size={18} strokeWidth={1.8} />}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* 确认密码（仅首次设置密码页） */}
+            {screen === 'set_password' && (
+              <div className="bd-apple-field bd-pane-in">
+                <label className="bd-apple-label" htmlFor="bd-pw2">
+                  确认密码
+                </label>
+                <div className="bd-apple-input-box">
+                  <input
+                    id="bd-pw2"
+                    type={showConfirm ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    maxLength={20}
+                    placeholder="请再次输入密码"
+                    value={confirmPw}
+                    disabled={busy}
+                    onChange={(e) => {
+                      setConfirmPw(e.target.value);
+                      setError('');
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="bd-apple-eye"
+                    aria-label={showConfirm ? '隐藏密码' : '显示密码'}
+                    onClick={() => setShowConfirm((v) => !v)}
+                  >
+                    {showConfirm ? <EyeOff size={18} strokeWidth={1.8} /> : <Eye size={18} strokeWidth={1.8} />}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {error && (
+              <p className="bd-apple-err" role="alert">
+                {error}
+              </p>
+            )}
+
+            <Button
+              type="submit"
+              block
+              className="bd-apple-cta"
+              loading={busy}
+              disabled={
+                screen === 'set_password'
+                  ? password.trim().length < 6 || confirmPw.trim().length < 6
+                  : screen === 'reset_password'
+                    ? !phoneValid || code.length !== 6 || password.trim().length < 6
+                    : tab === 'sms'
+                      ? !phoneValid || code.length !== 6
+                      : !phoneValid || !password.trim()
+              }
+            >
+              {screen === 'set_password'
+                ? '保存密码并进入'
+                : screen === 'reset_password'
+                  ? '重置密码并登录'
+                  : tab === 'sms'
+                    ? '登录 / 注册'
+                    : '登录'}
+            </Button>
+          </form>
+
+          {screen === 'auth' && (
+            <div className="bd-apple-links">
+              <Link className="bd-apple-sublink" to={`${BIND_PATH}${query}`}>
+                绑定真实房号 / 核验住户身份
+              </Link>
+              {canEnterDemo && demoAvailable && (
+                <a className="bd-apple-sublink is-muted" href="/api/dev/demo-login">
+                  使用演示账号快速体验
+                </a>
+              )}
+            </div>
           )}
-          {canEnterDemo && demoAvailable === true && (
-            <a className="bd-account-link" href="/api/dev/demo-login">
-              进入演示
+
+          {/* 底部企业与 ICP 备案合规页脚 */}
+          <footer className="bd-apple-footer">
+            <span>武汉灵思芯创科技有限公司</span>
+            <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer">
+              鄂ICP备2026052651号-2
             </a>
-          )}
+          </footer>
         </div>
-      </form>
+      </div>
     </div>
   );
 }

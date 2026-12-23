@@ -17,7 +17,7 @@ from .. import config, errors
 from ..db import get_db
 from ..deps import current_resident
 from ..models.album import Album, AlbumPhoto
-from ..models.houses import Resident
+from ..models.houses import House, Resident
 from ..models.notices import Notice
 from ..models.parcels import Parcel
 from ..models.tickets import Ticket
@@ -25,7 +25,7 @@ from ..rules import phone_code as code_rules
 from ..rules import resident as rules
 from ..rules.family_care import DEMO_TICKET_SOURCE
 from ..rules.tickets import OPEN_STATUSES
-from ..security import create_resident_token
+from ..security import create_resident_token, hash_password, verify_password
 from ..serial.album import photo_out
 from ..services import household, phone_code, ticket_photos
 from ..services import resident as svc
@@ -86,18 +86,108 @@ class LoginIn(CodeIn):
     code: str = Field(min_length=6, max_length=6)
 
 
+class PasswordLoginIn(CodeIn):
+    password: str = Field(min_length=1, max_length=64)
+
+
+class SetPasswordIn(BaseModel):
+    password: str = Field(min_length=6, max_length=20)
+
+
+class ResetPasswordIn(CodeIn):
+    code: str = Field(min_length=6, max_length=6)
+    password: str = Field(min_length=6, max_length=20)
+
+
+def _check_password_format(password: str) -> str:
+    pw = password.strip()
+    if len(pw) < 6 or len(pw) > 20:
+        raise HTTPException(400, "密码长度需为 6～20 位")
+    return pw
+
+
+def _get_or_register_resident(db: Session, phone: str) -> tuple[Resident, bool]:
+    """按手机号查找住户；若尚未登记则自动注册开通，方便首次手机号验证码直接进入并设置密码。"""
+    rows = db.scalars(select(Resident).where(Resident.phone == phone, Resident.activated).order_by(Resident.id)).all()
+    if rows:
+        return rows[0], False
+    inactive = db.scalars(select(Resident).where(Resident.phone == phone).order_by(Resident.id)).first()
+    if inactive is not None:
+        inactive.activated = True
+        db.flush()
+        return inactive, True
+    house = db.scalar(select(House).order_by(House.id))
+    if house is None:
+        raise HTTPException(503, "社区基础房屋尚未初始化，请联系物业")
+    resident = Resident(
+        house_id=house.id,
+        name=f"住户{phone[-4:]}",
+        phone=phone,
+        relation="业主",
+        activated=True,
+        password_hash="",
+    )
+    db.add(resident)
+    db.flush()
+    return resident, True
+
+
 @router.post("/auth/login")
 @router.post("/login")
 def login(body: LoginIn, db: Session = Depends(get_db)):
-    """已核验的居民换设备后重新登录。台账每套房仍保留独立居民记录。"""
+    """手机号验证码登录；新手机号首次通过验证码自动注册开通并返回 needs_password 引导设置密码。"""
     phone = login_phone(body.phone)
     code = phone_code.check(db, phone, LOGIN_PURPOSE, body.code)
-    rows = db.scalars(select(Resident).where(Resident.phone == phone, Resident.activated).order_by(Resident.id)).all()
+    resident, is_new = _get_or_register_resident(db, phone)
     phone_code.use(db, code)
     db.commit()
-    if not rows or len({row.name.strip() for row in rows}) != 1:
-        raise errors.Fail(403, "请先选房并核对登记姓名，完成住户绑定", code=rules.NOT_BOUND_CODE)
+    return _session(resident, is_new=is_new)
+
+
+@router.post("/auth/login-password")
+@router.post("/login-password")
+def login_with_password(body: PasswordLoginIn, db: Session = Depends(get_db)):
+    """手机号 + 密码登录。"""
+    phone = phone_ok(body.phone)
+    rows = db.scalars(select(Resident).where(Resident.phone == phone, Resident.activated).order_by(Resident.id)).all()
+    if not rows:
+        raise HTTPException(400, "该手机号尚未注册，请先用验证码登录")
+    hashed = next((r.password_hash for r in rows if r.password_hash), "")
+    if not hashed:
+        raise HTTPException(400, "该账号还未设置密码，请先用验证码登录并设置密码")
+    if not verify_password(body.password.strip(), hashed):
+        raise HTTPException(400, "密码不正确，请重试或改用验证码登录")
     return _session(rows[0])
+
+
+@router.post("/auth/set-password")
+@router.post("/set-password")
+def set_password(body: SetPasswordIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """登录后首次设置或修改登录密码（同步写入同一手机号下的全部住户记录）。"""
+    pw = _check_password_format(body.password)
+    hashed = hash_password(pw)
+    rows = db.scalars(select(Resident).where(Resident.phone == me.phone)).all()
+    for r in rows:
+        r.password_hash = hashed
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/auth/reset-password")
+@router.post("/reset-password")
+def reset_password(body: ResetPasswordIn, db: Session = Depends(get_db)):
+    """忘记密码：通过手机短信验证码重置密码并直接登录。"""
+    phone = login_phone(body.phone)
+    pw = _check_password_format(body.password)
+    code = phone_code.check(db, phone, LOGIN_PURPOSE, body.code)
+    resident, is_new = _get_or_register_resident(db, phone)
+    hashed = hash_password(pw)
+    rows = db.scalars(select(Resident).where(Resident.phone == phone)).all()
+    for r in rows:
+        r.password_hash = hashed
+    phone_code.use(db, code)
+    db.commit()
+    return _session(resident, is_new=is_new)
 
 
 @router.post("/auth/renew")
@@ -189,12 +279,14 @@ def bind(body: BindIn, authorization: str = Header(default=""), db: Session = De
     return _session(me)
 
 
-def _session(me: Resident) -> dict:
+def _session(me: Resident, *, is_new: bool = False) -> dict:
     now = utcnow()
     return {
         "token": create_resident_token(me.id, me.house_id),
         "expires_at": cn_iso(now + timedelta(hours=config.RESIDENT_TOKEN_TTL_HOURS)),
         "resident": svc.resident_out(me),
+        "needs_password": not bool(me.password_hash),
+        "is_new": is_new,
     }
 
 

@@ -1,12 +1,9 @@
 """房屋与居民档案（B）。"""
 
-from datetime import datetime
-
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, UniqueConstraint
+from sqlalchemy import Boolean, ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..db import Base
-from ..timeutil import utcnow
 
 
 class Building(Base):
@@ -39,17 +36,5 @@ class Resident(Base):
     phone: Mapped[str] = mapped_column(String(20), index=True)
     relation: Mapped[str] = mapped_column(String(10), default="业主")  # 业主 / 家属 / 租户
     activated: Mapped[bool] = mapped_column(Boolean, default=False)  # 是否已在居民端登录绑定
+    password_hash: Mapped[str] = mapped_column(String(200), default="", server_default="")
     house: Mapped[House] = relationship(back_populates="residents")
-
-
-class HouseApplication(Base):
-    __tablename__ = "house_application"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    house_id: Mapped[int] = mapped_column(ForeignKey("house.id"))
-    name: Mapped[str] = mapped_column(String(40))
-    phone: Mapped[str] = mapped_column(String(20), index=True)
-    status: Mapped[str] = mapped_column(String(12), default="pending")
-    reason: Mapped[str] = mapped_column(String(200), default="")
-    reviewed_by: Mapped[int | None] = mapped_column(ForeignKey("staff.id"))
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
-    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime)

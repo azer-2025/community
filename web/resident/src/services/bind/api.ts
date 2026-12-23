@@ -18,6 +18,15 @@ export const sendCode = (phone: string, login = false) =>
 export const loginResident = (phone: string, code: string) =>
   api<Bound>('/api/resident/login', { method: 'POST', json: { phone, code } });
 
+export const loginWithPassword = (phone: string, password: string) =>
+  api<Bound>('/api/resident/login-password', { method: 'POST', json: { phone, password } });
+
+export const setResidentPassword = (password: string) =>
+  api<{ ok: boolean }>('/api/resident/set-password', { method: 'POST', json: { password } });
+
+export const resetResidentPassword = (phone: string, code: string, password: string) =>
+  api<Bound>('/api/resident/reset-password', { method: 'POST', json: { phone, code, password } });
+
 export const getResident = (signal: AbortSignal) => api<ResidentOut>('/api/resident/me', { signal, cache: 'no-store' });
 
 export type Level = 'building' | 'unit' | 'room';
@@ -59,6 +68,8 @@ export interface Bound {
   token: string;
   expires_at: string;
   resident: ResidentOut;
+  needs_password?: boolean;
+  is_new?: boolean;
 }
 
 export interface BindIn {
@@ -69,5 +80,4 @@ export interface BindIn {
   code?: string;
 }
 
-export const bind = (body: BindIn) =>
-  api<Bound | { pending: true }>('/api/resident/bind', { method: 'POST', json: { ...body, request_review: true } });
+export const bind = (body: BindIn) => api<Bound>('/api/resident/bind', { method: 'POST', json: body });
