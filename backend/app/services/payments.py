@@ -224,9 +224,14 @@ def wechat_checkout(
         order = _checkout_order(db, no, trade_type)
 
     if mode == "h5":
-        url = channel.h5_checkout(order, payer_ip)
-        db.commit()
-        return {"kind": "h5", "url": url}
+        try:
+            url = channel.h5_checkout(order, payer_ip)
+            db.commit()
+            return {"kind": "h5", "url": url}
+        except HTTPException:
+            code_url, qr_svg = channel.native_checkout(order)
+            db.commit()
+            return {"kind": "native", "code_url": code_url, "qr_svg": qr_svg}
     if not order.wechat_prepay_id:
         order.wechat_prepay_id = channel.jsapi_prepay_id(order, openid)
     params = channel.jsapi_params(order.wechat_prepay_id)

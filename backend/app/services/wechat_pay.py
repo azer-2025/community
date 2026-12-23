@@ -192,7 +192,22 @@ class WechatPay:
         )
 
     def _return_url(self, order: PayOrder) -> str:
+        if order.biz == "bills":
+            return f"{self.site}/r/s/bills/"
         return f"{self.site}/r/s/drawing/prints/{order.biz_id}"
+
+    def native_checkout(self, order: PayOrder) -> tuple[str, str]:
+        response = self._order_request("native", order, {})
+        code_url = response.get("code_url")
+        if not isinstance(code_url, str) or not code_url:
+            raise WechatError()
+        qr_svg = ""
+        try:
+            import segno
+            qr_svg = segno.make(code_url, error="m").svg_data_uri(scale=6, border=2, dark="#111114", light="#ffffff")
+        except Exception:
+            pass
+        return code_url, qr_svg
 
     def h5_checkout(self, order: PayOrder, payer_ip: str) -> str:
         response = self._order_request(

@@ -47,6 +47,7 @@ export function PaySheet({
   const [jsapi, setJsapi] = useState<WechatJsapiParams>();
   const [confirming, setConfirming] = useState(false);
   const [checkingNative, setCheckingNative] = useState(false);
+  const [qrSvg, setQrSvg] = useState('');
   const leftApp = useRef(false);
   useEffect(() => {
     const t = requestAnimationFrame(() => setShown(true));
@@ -86,6 +87,25 @@ export function PaySheet({
       setBusy(false);
     }
   }, [onClose, onPaid, payment.no]);
+
+  useEffect(() => {
+    if (!qrSvg) return;
+    let alive = true;
+    const timer = window.setInterval(async () => {
+      try {
+        const checked = await refreshPayment(payment.no);
+        if (!alive) return;
+        if (checked.status === 'paid') onPaid(checked);
+        else if (checked.status !== 'unpaid') onClose();
+      } catch {
+        // ignore transient poll error
+      }
+    }, 2200);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [qrSvg, onClose, onPaid, payment.no]);
 
   useEffect(() => {
     if (!checkingNative) return;
@@ -132,6 +152,11 @@ export function PaySheet({
             window.location.assign(checkout.url);
             return;
           }
+          if (checkout.kind === 'native') {
+            setQrSvg(checkout.qr_svg);
+            setCheckingNative(true);
+            return;
+          }
           params = checkout.params;
           setJsapi(params);
         }
@@ -176,6 +201,12 @@ export function PaySheet({
           <span>{payment.channel_name}</span>
           {payment.channel === 'mock' && <em>测试环境，不会真扣钱</em>}
         </div>
+        {qrSvg && (
+          <div className="pay-qr-box">
+            <img src={qrSvg} alt="微信支付二维码" className="pay-qr-img" />
+            <p className="pay-qr-tip">请用微信「扫一扫」完成付款</p>
+          </div>
+        )}
         {error && (
           <p className="pay-err" role="alert">
             {error}

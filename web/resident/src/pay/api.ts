@@ -42,6 +42,7 @@ export type WechatOAuth = { code: string; state: string };
 type WechatCheckout =
   | { kind: 'authorize'; url: string; state: string }
   | { kind: 'h5'; url: string }
+  | { kind: 'native'; code_url: string; qr_svg: string }
   | { kind: 'jsapi'; params: WechatJsapiParams };
 
 const OAUTH_KEY = 'hys-wechat-pay-state';
