@@ -2,6 +2,7 @@ import { CalendarClock, ChevronRight, Ticket } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { useShopLive } from '../../../lib/shop-live';
 import { cancelBooking, dayWord, getMyVisits, type MyBooking, type VisitTicket } from '../api';
 import { BASE } from './Home';
 
@@ -96,6 +97,7 @@ function VisitsSkeleton() {
  */
 export default function Bookings() {
   const [v, reload, error] = useLoad(getMyVisits);
+  useShopLive(reload);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const cancel = (b: MyBooking) => {

@@ -14,7 +14,9 @@ import { type CSSProperties, type MouseEvent, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Emoji, ErrorState, Sk, Skeleton, SourceBadge, useLoad, useToast } from '../../../components';
 import { askButler, clearSelectHandoff, peekSelectHandoff } from '../../../lib/link-bus';
+import { useShopLive } from '../../../lib/shop-live';
 import { BillsGlassMenu, BillsHeader, type BillsMenuItem } from '../../bills/BillsUi';
+import { getShopGoods, type ShopGood } from '../../shops/api';
 import { BASE, getMeta, listGroups, listProducts, type Product } from '../api';
 import { GroupCard, GroupCardSk } from '../cards';
 import { cart, useCart } from '../cart';
@@ -44,6 +46,8 @@ export default function Home() {
   const [meta] = useLoad(getMeta);
   const [daily, reloadDaily, dailyError] = useLoad(() => listProducts('daily'));
   const [groups, reloadGroups, groupsError] = useLoad(listGroups);
+  const [shopGoods, reloadShopGoods, shopGoodsError] = useLoad(() => getShopGoods(12));
+  useShopLive(reloadShopGoods);
 
   const products = daily?.items ?? [];
   const spotlight = products[0] ?? null;
@@ -236,6 +240,42 @@ export default function Home() {
             ) : null}
           </section>
 
+          {/* ②.5 社区商家好物：商户端上架后实时出现在这里，点进去回周边好店下单 */}
+          <section className="sl-a-in" style={{ '--i': 2 } as CSSProperties}>
+            <div className="sl-a-h2-row">
+              <h2>社区商家好物</h2>
+              <Link to="/s/shops">
+                去周边好店
+                <ChevronRight size={14} strokeWidth={2.2} aria-hidden="true" />
+              </Link>
+            </div>
+            {shopGoodsError ? (
+              <ErrorState message={shopGoodsError} onRetry={reloadShopGoods} />
+            ) : !shopGoods ? (
+              <Skeleton>
+                <div className="sl-a-grid">
+                  {[0, 1, 2, 3].map((n) => (
+                    <div className="sl-a-tile" key={n}>
+                      <div className="sl-a-tile-art">
+                        <Sk w={48} h={48} r={16} />
+                      </div>
+                      <Sk w="76%" h={15} r={6} />
+                      <Sk w="52%" h={12} r={6} />
+                    </div>
+                  ))}
+                </div>
+              </Skeleton>
+            ) : shopGoods.length === 0 ? (
+              <p className="sl-empty">附近商户还没有上架商品</p>
+            ) : (
+              <div className="sl-a-grid">
+                {shopGoods.map((g) => (
+                  <ShopGoodTile key={g.id} good={g} />
+                ))}
+              </div>
+            )}
+          </section>
+
           {/* ③ 纯白滑动液态玻璃分段条（对齐生活记账 / 学习规划） */}
           <div className="sl-a-tabs sl-a-in" style={{ '--i': 2 } as CSSProperties} role="tablist" aria-label="筛选分类">
             <span
@@ -323,6 +363,28 @@ export default function Home() {
         </div>
       </div>
     </div>
+  );
+}
+
+function ShopGoodTile({ good }: { good: ShopGood }) {
+  return (
+    <Link to={`/s/shops/store/${good.store.id}`} className="sl-a-tile sl-shop-good">
+      <div className="sl-a-tile-art sl-shop-good-art">
+        {good.thumb ? (
+          <img src={good.thumb} alt="" loading="lazy" />
+        ) : (
+          <ShoppingBag size={34} strokeWidth={1.7} aria-hidden="true" />
+        )}
+      </div>
+      <h3>{good.name}</h3>
+      <p>{good.store.name}</p>
+      <div className="sl-a-tile-foot">
+        <div>
+          <b>{yuan(good.price_fen / 100)}</b>
+          <small>{good.store.open_now ? '到店下单' : '休息中'}</small>
+        </div>
+      </div>
+    </Link>
   );
 }
 

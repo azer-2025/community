@@ -1,6 +1,7 @@
 import { ChevronRight, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { type Board, getBoard, getReviews, type ReviewSummary } from '../../api/shop';
+import { useShopLive } from '../../api/shopLive';
 import { Badge, Card, Empty, Loading, PageHead, Stat, useLoad } from '../../components';
 import { fmtClock } from '../../format';
 import { money, shortDay, yuan } from '../../money';
@@ -18,6 +19,7 @@ export default function Dashboard() {
     const [board, reviews] = await Promise.all([getBoard(), getReviews({ unreplied: true })]);
     return { board, reviews: reviews.summary };
   }, []);
+  useShopLive(reload);
 
   if (!d) return error ? <LoadError message={error} onRetry={reload} /> : <Loading />;
   const { board, reviews } = d;

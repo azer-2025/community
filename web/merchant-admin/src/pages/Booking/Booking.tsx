@@ -11,6 +11,7 @@ import {
   queueAct,
   saveBookingSetting,
 } from '../../api/shop';
+import { useShopLive } from '../../api/shopLive';
 import { Badge, Card, Empty, Field, Loading, Modal, PageHead, Presence, useToast } from '../../components';
 import { fmtTime } from '../../format';
 import { useSession } from '../../session';
@@ -40,6 +41,10 @@ export default function Booking() {
   useEffect(() => {
     getBooking().then(setPage, (e: unknown) => setError(errorText(e)));
   }, []);
+  const reload = () => {
+    getBooking(page?.store_id, page?.day).then(setPage, (e: unknown) => setError(errorText(e)));
+  };
+  useShopLive(reload);
 
   const run = (p: Promise<BookingPage>, done?: string) => {
     setBusy(true);
@@ -79,7 +84,7 @@ export default function Booking() {
     <div className="page">
       <PageHead
         title="到店排队"
-        sub="居民在周边好店店铺页取号或预约；这里叫号、标到店、处理过号。"
+        sub="居民在周边好店店铺页取号或预约，取号、退号和商户叫号会实时同步；这里叫号、标到店、处理过号。"
         actions={
           page.stores.length > 1 ? (
             <select className="input sm" value={page.store_id} onChange={(e) => load(Number(e.target.value))}>

@@ -162,6 +162,13 @@ def test_booking():
     assert f"不超过 {rules.BOOK_NOTE_MAX} 字" in text
 
 
+def test_live():
+    assert set(rules.LIVE_KINDS) == {row[0] for row in DOC.table("实时同步")}
+    text = DOC.section("实时同步")
+    assert f"每 {rules.LIVE_FALLBACK_SECONDS} 秒" in text
+    assert "5 秒内" in text
+
+
 def test_ledgers():
     assert {row[0]: row[1] for row in DOC.table("收款流水")} == rules.LEDGERS
     order = list(rules.LEDGERS)

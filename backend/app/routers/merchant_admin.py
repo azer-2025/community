@@ -13,6 +13,7 @@ from ..models.storage import StoredFile
 from ..rules.merchant import CATEGORIES, REASON_MAX, REVIEW, ROLES, STATUS
 from ..serial.merchant import merchant_brief, merchant_detail
 from ..services import merchant as svc
+from ..services import shop_live
 from ..storage import client as storage
 from ..storage.buckets import BUCKETS
 
@@ -100,4 +101,6 @@ def review_merchant(
     m = _get(db, merchant_id)
     svc.review(db, request, staff, m, body.action, body.reason)
     db.commit()
+    for store in m.stores:
+        shop_live.publish("store", store.id)
     return _detail(db, m)

@@ -65,6 +65,8 @@ npm run build    # tsc --noEmit + vite build
 统一用 `src/api/client.ts` 的 `api()`，接口类型写在服务自己的 `api.ts`。失败时抛 `ApiError`，`message` 是可以直接给居民看的一句话：后端返回的中文提示；断网、超时（20 秒）、服务出错各有一句。
 居民令牌和 401 后重新走公众号授权由 A 在 A3-06 接上（`onUnauthorized`）。
 
+周边好店和社区优选首页还用 `src/lib/shop-live.ts` 的 `useShopLive` 订阅 SSE（`/api/resident/shops/events`）：商品、订单、评价、排队、预约、门店变化后自动重新拉当前页数据；连接断了每 30 秒兜底拉一次，回到前台或网络恢复立刻同步。
+
 ## 微信里打开（B2-19）
 
 - **全面屏**：`viewport-fit=cover`，底部导航和页面底部留出 `env(safe-area-inset-bottom)`。不禁止缩放，老人要能放大看。

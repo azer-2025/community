@@ -2,6 +2,7 @@ import { ChevronRight, ClipboardList, Clock, MapPin } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { useShopLive } from '../../../lib/shop-live';
 import {
   dayWord,
   getInbox,
@@ -26,12 +27,18 @@ export const BASE = '/s/shops';
  * 社区周边能下单的店（能下单的排前面）；最下面是「接收周边商户消息」开关（默认关，B4-54）。
  */
 export default function Home() {
-  const [shops, reload, error] = useLoad(getShops);
-  const [orders] = useLoad(getOrders);
+  const [shops, reloadShops, error] = useLoad(getShops);
+  const [orders, reloadOrders] = useLoad(getOrders);
   const [posts, , postsError] = useLoad(() => getPosts());
   const [inbox] = useLoad(getInbox);
-  const [coupons] = useLoad(getMyCoupons);
-  const [visits] = useLoad(getMyVisits);
+  const [coupons, reloadCoupons] = useLoad(getMyCoupons);
+  const [visits, reloadVisits] = useLoad(getMyVisits);
+  useShopLive(() => {
+    reloadShops();
+    reloadOrders();
+    reloadCoupons();
+    reloadVisits();
+  });
   const tickets = visits?.tickets.filter(ticketOpen) ?? [];
   const next = visits?.upcoming.find((b) => b.status === 'booked');
   const usable = coupons?.filter((c) => c.state === 'usable').length ?? 0;
@@ -129,7 +136,7 @@ export default function Home() {
         )}
         {postsError && <p className="sh-foot">店铺动态没读出来：{postsError}</p>}
         <h2 className="r-sec-title">社区周边的店</h2>
-        {error && <ErrorState message={error} onRetry={reload} />}
+        {error && <ErrorState message={error} onRetry={reloadShops} />}
         {!shops && !error && <ShopsSkeleton />}
         {shops?.length === 0 && <div className="r-state">周边还没有商户入驻</div>}
         <div className="sh-list">

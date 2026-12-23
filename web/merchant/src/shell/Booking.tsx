@@ -11,6 +11,7 @@ import {
   queueAct,
   saveBookingSetting,
 } from '../api/shop';
+import { useShopLive } from '../api/shopLive';
 import { useHome } from './home';
 import { SubPage } from './Layout';
 import { StorePicker } from './StorePicker';
@@ -40,6 +41,9 @@ export function Booking({ back }: { back: () => void }) {
   useEffect(() => {
     getBooking().then(setPage, (e: unknown) => setError(errorText(e)));
   }, []);
+  useShopLive(() => {
+    getBooking(page?.store_id, page?.day).then(setPage, (e: unknown) => setError(errorText(e)));
+  });
   const run = (p: Promise<BookingPage>, done?: string) => {
     setBusy(true);
     p.then(

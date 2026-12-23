@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError } from '../api/client';
 import { getMenu, type MenuState, offKeys } from '../api/menu';
 import { actOrder, type Board, getBoard, type OrderAction, type ShopOrder } from '../api/shop';
+import { useShopLive } from '../api/shopLive';
 import { useSession } from '../session';
 import { useGlassPress } from './glass';
 import { HomeCtx, type HomeState } from './home';
@@ -15,8 +16,6 @@ import './app.css';
  * 底部四个标签（首页、经营、社区、我的），二级页从右边推进来。居民端的相册、绘画、报修、快递这些换成
  * 商户用的 AI 营销、接单、接单分析、经营报告、销售数据。pages/ 目录登记的页面（nav.ts）放进二级页。
  */
-
-const POLL_MS = 15_000;
 
 /** 叮一声：用 Web Audio 现做，不带音频文件；浏览器没开声音权限（还没点过页面）时静默失败 */
 function ding() {
@@ -145,7 +144,7 @@ export default function Shell() {
   }, []);
   useEffect(reloadMenu, [reloadMenu]);
 
-  // 今天的订单：打开时读一次，之后每 15 秒、切回这个页面时再读，居民新下的单不用刷新就能看到；读不出来在页面上显示原因
+  // 今天的订单：打开时读一次，之后实时订阅商品、订单、评价、排队变化；读不出来在页面上显示原因
   const load = useCallback(
     () =>
       getBoard().then(
@@ -159,14 +158,8 @@ export default function Shell() {
   );
   useEffect(() => {
     load();
-    const onShow = () => document.visibilityState === 'visible' && load();
-    const timer = window.setInterval(onShow, POLL_MS);
-    document.addEventListener('visibilitychange', onShow);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', onShow);
-    };
   }, [load]);
+  useShopLive(load);
 
   const act = useCallback(
     async (order: ShopOrder, action: OrderAction, reason = '') => {

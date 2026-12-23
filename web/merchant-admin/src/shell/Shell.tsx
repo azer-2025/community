@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { matchPath, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { type Board, getBoard } from '../api/shop';
+import { useShopLive } from '../api/shopLive';
 import { beep } from '../beep';
 import { useToast } from '../components';
 import { allowed, NAV, type NavGroup } from '../nav';
@@ -10,7 +11,7 @@ import './shell.css';
 
 /**
  * 登录后的外壳：左侧菜单、顶栏、页面路由，布局仿物业管理后台（web/admin）。
- * 新订单每 15 秒查一次：来了新的待接单，菜单角标更新、轻提示并响一声。
+ * 新订单实时订阅：来了新的待接单，菜单角标更新、轻提示并响一声。
  */
 export default function Shell() {
   const { me, logout } = useSession();
@@ -95,20 +96,21 @@ function crumbsOf(groups: NavGroup[], pathname: string): string[] {
   return [];
 }
 
-/** 每 15 秒查一次今天的订单；新来的待接单弹一句、响一声。 */
+/** 订阅今天的订单；新来的待接单弹一句、响一声。 */
 function usePulse() {
   const { me } = useSession();
   const toast = useToast();
   const [board, setBoard] = useState<Board | null>(null);
   const [offline, setOffline] = useState(false);
   const seen = useRef<Set<number> | null>(null);
+  const alive = useRef(true);
 
-  useEffect(() => {
-    let alive = true;
-    const tick = async () => {
+  const tick = useCallback(async () => {
+    try {
       const b = await getBoard();
-      if (!alive) return;
+      if (!alive.current) return;
       setBoard(b);
+      setOffline(false);
       const fresh = b.orders.filter((o) => o.status === 'new');
       if (seen.current) {
         const added = fresh.filter((o) => !seen.current?.has(o.id));
@@ -118,19 +120,21 @@ function usePulse() {
         }
       }
       seen.current = new Set(fresh.map((o) => o.id));
-    };
-    const run = () =>
-      tick().then(
-        () => alive && setOffline(false),
-        () => alive && setOffline(true),
-      );
-    run();
-    const timer = setInterval(run, 15_000);
-    return () => {
-      alive = false;
-      clearInterval(timer);
-    };
+    } catch {
+      if (alive.current) setOffline(true);
+    }
   }, [me.user.notify.orders, toast]);
+
+  useEffect(() => {
+    alive.current = true;
+    void tick();
+    return () => {
+      alive.current = false;
+    };
+  }, [tick]);
+  useShopLive(() => {
+    void tick();
+  });
 
   return { board, offline };
 }

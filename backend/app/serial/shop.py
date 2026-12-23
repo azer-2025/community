@@ -30,6 +30,21 @@ def _items(o: ShopOrder) -> list[dict]:
     return [{"name": x.name, "qty": x.quantity, "price_fen": x.price_fen} for x in o.items]
 
 
+def product_for_catalog(
+    p: ShopProduct, store: MerchantStore, open_now: bool, links: dict[int, str] | None = None
+) -> dict:
+    """社区优选里的社区商家商品：和周边好店同一个商品，多带门店信息，点击回店铺下单。"""
+    return {
+        **product_for_resident(p, links),
+        "store": {
+            "id": store.id,
+            "name": store.name,
+            "address": store.address,
+            "open_now": open_now,
+        },
+    }
+
+
 def _base(o: ShopOrder) -> dict:
     return {
         "id": o.id,

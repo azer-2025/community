@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight, Copy, Flame, Lightbulb, Send } from 'lucide-
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '../api/client';
 import { getPushed, getReport, type Pushed, type Report as ReportData, type ReportKind, readPushed } from '../api/shop';
+import { useShopLive } from '../api/shopLive';
 import { fen } from './board';
 import { useHome } from './home';
 import { SubPage } from './Layout';
@@ -61,6 +62,11 @@ export function Report({ back }: { back: () => void }) {
       live = false;
     };
   }, [kind, day, storeId]);
+  useShopLive(() => {
+    getReport(kind, day, storeId).then(setData, (e: unknown) =>
+      setError(e instanceof ApiError ? e.message : String(e)),
+    );
+  });
 
   const today = cnToday();
   const go = (dir: -1 | 1) => {

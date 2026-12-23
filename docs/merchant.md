@@ -181,4 +181,5 @@ web/merchant/src/
 - 页面：经营概览、订单履约、售后评价、商品库存、服务档期、到店排队、活动管理、优惠券、门店与员工、经营报告、结算、操作日志、AI 积分、通知与账号；店长看全部，店员只看登记了 `clerk` 的页面。
 - 入驻审核：商户端后台的「申请入驻」和手机端走同一套 `POST /api/merchant/auth/apply`；物业后台商户审核每 10 秒刷新待审核列表。商户端待审核 / 被驳回时每 5 秒查一次 `/api/merchant/me`，审核通过 / 驳回后自动弹结果（驳回带原因）；最近 7 天的审核结果登录后也提示一次。
 - 新增后端商家活动：`shop_activity` 表（迁移 `0109_shop_activity`）、`routers/shop_activity.py`、`rules/shop_activity.py`、`serial/shop_activity.py`，规则见 `docs/rules/shop_activity.md`。店员可拟稿、换海报，店长发布 / 改已发布 / 取消；按门店隔离，操作记商户日志（`activity_add` 等四个动作）。
+- 居民端联动：商户上架 / 改价 / 下架的商品会通过 `GET /api/resident/shops/products` 出现在社区优选「社区商家好物」，点进现有周边好店下单；周边好店的评分评价、订单、排号、预约本来就是同一套数据。双端打开的页面用 SSE（`/api/merchant/shop/events`、`/api/resident/shops/events`）订阅商品、订单、评价、排队、预约、门店变化；连接断了每 30 秒兜底，回到前台或网络恢复立即同步（`docs/rules/shop.md「实时同步」`）。
 - 本期只做商家后台侧；居民端商家活动的入口、报名 / 预约 / 领券和实时展示另行接入，页面上的「已报名」读 `joined` 字段，等居民端接上后由报名逻辑写入。

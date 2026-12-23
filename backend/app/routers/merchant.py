@@ -28,7 +28,7 @@ from ..rules.merchant import (
 from ..security import create_merchant_token
 from ..serial.merchant import me_out
 from ..services import merchant_log as log
-from ..services import phone_code
+from ..services import phone_code, shop_live
 from ..services.merchant import current_merchant_user, require_merchant, set_notify
 from ..services.shop import HOURS
 from ..services.storage import finish_upload, start_upload
@@ -368,6 +368,8 @@ def edit_store(store_id: int, body: StoreEdit, user: MerchantUser = Depends(owne
     if changed:
         log.add(db, user, "store_edit", store.name, "，".join(changed), store.id)
     db.commit()
+    if changed:
+        shop_live.publish("store", store.id)
     return _store_out(store)
 
 

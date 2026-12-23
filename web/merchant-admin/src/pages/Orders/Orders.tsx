@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ApiError } from '../../api/client';
 import { actOrder, type Board, getBoard, type OrderAction, type ShopOrder } from '../../api/shop';
+import { useShopLive } from '../../api/shopLive';
 import { Badge, Card, Empty, Loading, Modal, PageHead, Presence, Segmented, useLoad, useToast } from '../../components';
 import { fmtClock } from '../../format';
 import { money } from '../../money';
@@ -21,6 +22,7 @@ function nextOf(o: ShopOrder): { action: OrderAction; label: string } | null {
 export default function Orders() {
   const toast = useToast();
   const [board, reload, error] = useLoad<Board>(getBoard, []);
+  useShopLive(reload);
   const [tab, setTab] = useState<'open' | 'done'>('open');
   const [busy, setBusy] = useState<number | null>(null);
   const [cancelling, setCancelling] = useState<ShopOrder | null>(null);
@@ -72,7 +74,7 @@ export default function Orders() {
     <div className="page">
       <PageHead
         title="订单履约"
-        sub={`今天的订单 ${orders.length} 单，进行中 ${openCount} 单；每 15 秒自动刷新，居民下单后会提醒。`}
+        sub={`今天的订单 ${orders.length} 单，进行中 ${openCount} 单；居民下单、取消和商户操作会实时同步。`}
         actions={
           <button className="btn" onClick={reload}>
             刷新

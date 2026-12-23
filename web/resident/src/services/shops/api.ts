@@ -94,7 +94,18 @@ export interface Rating {
   avg: number | null;
 }
 
+export interface ShopGood {
+  id: number;
+  name: string;
+  category: string;
+  price_fen: number;
+  thumb: string | null;
+  store: { id: number; name: string; address: string; open_now: boolean };
+}
+
 export const getShops = () => api<Shop[]>('/api/resident/shops');
+/** 社区优选里的「社区商家」货架：周边好店在售商品，新的在前；点击进门店下单。 */
+export const getShopGoods = (limit = 24) => api<ShopGood[]>(`/api/resident/shops/products?limit=${limit}`);
 export const getShop = (id: number) =>
   api<
     Shop & {
