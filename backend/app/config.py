@@ -209,13 +209,3 @@ DEMO_PHOTOS_DIR = Path(os.getenv("DEMO_PHOTOS_DIR", str(BASE_DIR / "data" / "dem
 def has_demo_photos(folder: Path) -> bool:
     """演示照片放好了没有：目录里有 .jpg 才算。compose 挂载时目录总在，没放照片就是个空目录。"""
     return any(folder.glob("*.jpg"))
-
-# 微信支付 v3 真实通道凭据（通过 .env 与挂载目录注入）
-WECHAT_PAY_APP_ID = os.getenv("WECHAT_PAY_APP_ID", "").strip()
-WECHAT_PAY_MCH_ID = os.getenv("WECHAT_PAY_MCH_ID", "").strip()
-WECHAT_PAY_MCH_SERIAL_NO = os.getenv("WECHAT_PAY_MCH_SERIAL_NO", "").strip()
-WECHAT_PAY_APIV3_KEY = os.getenv("WECHAT_PAY_APIV3_KEY", "").strip()
-WECHAT_PAY_PRIVATE_KEY_PATH = os.getenv("WECHAT_PAY_PRIVATE_KEY_PATH", "").strip()
-WECHAT_PAY_PUBLIC_KEY_ID = os.getenv("WECHAT_PAY_PUBLIC_KEY_ID", "").strip()
-WECHAT_PAY_PUBLIC_KEY_PATH = os.getenv("WECHAT_PAY_PUBLIC_KEY_PATH", "").strip()
-WECHAT_PAY_NOTIFY_URL = os.getenv("WECHAT_PAY_NOTIFY_URL", "https://app.aiszjt.com/api/payments/notify/wechat").strip()
