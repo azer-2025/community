@@ -25,11 +25,8 @@ logger = logging.getLogger(__name__)
 _KEY = hmac.new(config.SECRET_KEY.encode(), b"hys/phone-code", hashlib.sha256).digest()
 
 
-def _digest(phone: str, purpose: str, code: str, binding: str = "") -> str:
-    value = f"{phone}|{purpose}|{code}"
-    if binding:
-        value = f"{value}|{binding}"
-    return hmac.new(_KEY, value.encode(), hashlib.sha256).hexdigest()
+def _digest(phone: str, purpose: str, code: str) -> str:
+    return hmac.new(_KEY, f"{phone}|{purpose}|{code}".encode(), hashlib.sha256).hexdigest()
 
 
 def _latest(db: Session, phone: str, purpose: str) -> PhoneCode | None:
@@ -49,13 +46,23 @@ def _lock_send(db: Session, phone: str, purpose: str) -> None:
         db.execute(update(PhoneCode).where(PhoneCode.id == 0).values(id=PhoneCode.id))
 
 
+def real_sms_enabled(purpose: str | None = None) -> bool:
+    """已配置阿里云短信与居民验证码模板时，启用真实短信发送（即使 DEV_MODE=1 也走真发）。"""
+    if purpose is not None and purpose not in rules.RESIDENT_SMS_PURPOSES:
+        return False
+    return bool(config.RESIDENT_CODE_SMS_TEMPLATE) and notify_providers.enabled()
+
+
 def _send_resident_sms(db: Session, phone: str, code: str, row: PhoneCode) -> None:
     try:
         outcome = notify_providers.send_sms(
             phone, config.RESIDENT_CODE_SMS_TEMPLATE, {rules.RESIDENT_SMS_CODE_PARAM: code}
         )
         sent = outcome.ok
-    except httpx.HTTPError:
+        if not sent:
+            logger.warning("阿里云验证码短信发送失败：%s %s", outcome.code, outcome.message)
+    except httpx.HTTPError as exc:
+        logger.warning("阿里云验证码短信网络异常：%s", exc)
         sent = False
     if not sent:
         # 服务商可能已经受理但连接超时。计入本次发送，验证码作废，不自动重发。
@@ -64,18 +71,14 @@ def _send_resident_sms(db: Session, phone: str, code: str, row: PhoneCode) -> No
         raise HTTPException(502, "验证码短信暂未发送成功，请稍后再试")
 
 
-def send(db: Session, phone: str, purpose: str, *, binding: str = "", require_sms: bool = False) -> str:
-    """获取一条验证码，返回明文（开发模式下由调用方交给页面）。之前没用的那条作废。"""
+def send(db: Session, phone: str, purpose: str) -> str:
+    """获取一条验证码，返回明文（仅未开通真发通道且开发模式时由调用方交给页面）。之前没用的那条作废。"""
     if purpose not in rules.PURPOSES:
         raise ValueError(f"没有这个验证码用途：{purpose}")
-    send_sms = require_sms or not config.DEV_MODE
-    if send_sms:
-        if (
-            purpose not in rules.RESIDENT_SMS_PURPOSES
-            or not config.RESIDENT_CODE_SMS_TEMPLATE
-            or not notify_providers.enabled()
-        ):
-            raise HTTPException(503, "短信通道还没开通，暂时发不了验证码，请联系运营方")
+    use_real_sms = real_sms_enabled(purpose)
+    if not config.DEV_MODE and not use_real_sms:
+        raise HTTPException(503, "短信通道还没开通，暂时发不了验证码，请联系运营方")
+    if use_real_sms:
         _lock_send(db, phone, purpose)
     now = utcnow()
     last = _latest(db, phone, purpose)
@@ -96,25 +99,25 @@ def send(db: Session, phone: str, purpose: str, *, binding: str = "", require_sm
     row = PhoneCode(
         phone=phone,
         purpose=purpose,
-        digest=_digest(phone, purpose, code, binding),
+        digest=_digest(phone, purpose, code),
         created_at=now,
         expires_at=now + timedelta(minutes=rules.VALID_MINUTES),
     )
     db.add(row)
     db.flush()
-    if send_sms:
+    if use_real_sms:
         _send_resident_sms(db, phone, code, row)
     db.commit()
     logger.info("验证码已签发：%s %s", rules.PURPOSES[purpose], phone[:3] + "****" + phone[-4:])
     return code
 
 
-def check(db: Session, phone: str, purpose: str, code: str, *, binding: str = "") -> PhoneCode:
+def check(db: Session, phone: str, purpose: str, code: str) -> PhoneCode:
     """验证码对了返回这条记录（还没作废，调用方办完事再 `use()`）；不对、过期、作废都报 400。"""
     row = _latest(db, phone, purpose)
     if not row or row.used_at or row.expires_at < utcnow():
         raise HTTPException(400, "验证码已失效，请重新获取")
-    if hmac.compare_digest(row.digest, _digest(phone, purpose, code.strip(), binding)):
+    if hmac.compare_digest(row.digest, _digest(phone, purpose, code.strip())):
         return row
     row.wrong += 1
     left = rules.WRONG_MAX - row.wrong
