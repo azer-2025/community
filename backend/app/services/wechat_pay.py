@@ -80,7 +80,7 @@ class WechatPay:
         appid = config.WECHAT_PAY_APPID
         app_appid = config.WECHAT_PAY_APP_APPID
         if (
-            config.DEV_MODE
+            (config.DEV_MODE and config.PAYMENT_CHANNEL != "wechat")
             or not (appid or app_appid)
             or (appid and not re.fullmatch(r"wx[0-9a-fA-F]{16}", appid))
             or (app_appid and not re.fullmatch(r"wx[0-9a-fA-F]{16}", app_appid))
