@@ -94,9 +94,13 @@ export default function Shell() {
             </div>
           </main>
           <AiDrawer
+            key={me.id}
             open={!careDuty && aiOpen}
             onClose={() => setAiOpen(false)}
-            suggestions={suggestionsFor(groups.flatMap((g) => g.items))}
+            suggestions={suggestionsFor(
+              groups.flatMap((g) => g.items),
+              pathname,
+            )}
           />
         </div>
       </div>

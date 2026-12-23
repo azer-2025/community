@@ -2,15 +2,164 @@ import { ArrowUp, Sparkles, SquarePen, X } from 'lucide-react';
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import './ai.css';
 
+import { Link, useLocation } from 'react-router-dom';
+import { type Answer, ask, confirmProposal, type Proposal, type RecordCard } from '../api/propertyAi';
+
 interface Message {
   id: number;
-  from: 'me' | 'ai';
+  from: 'ai' | 'me';
   text: string;
+  result?: Answer;
+  question?: string;
 }
-
-/** 后端接好之前的固定回复（D-209）：先把对话框做出来，模型和能查的数据定了再接接口 */
-const NOT_READY = 'AI 助手还在接入中，暂时回答不了。接好后可以在这里直接问工单、告警、住户这些后台数据。';
-
+function WorkCard({ card, topic }: { card: RecordCard; topic: string }) {
+  const [chosen, choose] = useState<Proposal>();
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState('');
+  const [error, setError] = useState('');
+  const [note, setNote] = useState('');
+  const [relation, setRelation] = useState('家属');
+  const [title, setTitle] = useState(card.title);
+  const [body, setBody] = useState(card.detail);
+  const [place, setPlace] = useState('');
+  const [time, setTime] = useState('');
+  const [capacity, setCapacity] = useState(0);
+  const select = (a: Proposal) => {
+    choose(a);
+    setError('');
+    setNote(a.kind === 'reply' ? card.reply : a.kind === 'reject' ? card.reply.slice(0, 200) : '');
+  };
+  async function run() {
+    if (!chosen || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const response = await confirmProposal(
+        chosen.id,
+        card.notice
+          ? { title, body, place, capacity, start_at: time ? new Date(time).toISOString() : null }
+          : { note, relation },
+      );
+      setDone(response.message + ' · #' + response.target);
+      choose(undefined);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <article className="pai-card">
+      <strong>{done && card.notice ? title : card.title}</strong>
+      <div>{done && card.notice ? body : card.detail}</div>
+      {card.images.map((src) => (
+        <a key={src} href={src} target="_blank" rel="noreferrer">
+          <img src={src} alt="商品原图" />
+        </a>
+      ))}
+      {card.url && (
+        <a href={card.url} target="_blank" rel="noreferrer">
+          查看政策原文 ↗
+        </a>
+      )}
+      {card.analysis && <div className="pai-advice">{card.analysis}</div>}
+      {card.reply && topic === 'complaints' && !chosen && !done && <div>回复草稿 · {card.reply}</div>}
+      {done ? (
+        <b role="status">{done}</b>
+      ) : chosen ? (
+        <div className="pai-edit">
+          <b>确认操作 · {chosen.label}</b>
+          {card.notice ? (
+            <>
+              <label>
+                标题
+                <input value={title} maxLength={100} onChange={(e) => setTitle(e.target.value)} />
+              </label>
+              <label>
+                正文
+                <textarea rows={6} value={body} maxLength={3000} onChange={(e) => setBody(e.target.value)} />
+              </label>
+              {card.notice === 'activity' && (
+                <>
+                  <label>
+                    活动地点
+                    <input value={place} maxLength={60} onChange={(e) => setPlace(e.target.value)} />
+                  </label>
+                  <label>
+                    开始时间（本地时间）
+                    <input type="datetime-local" value={time} onChange={(e) => setTime(e.target.value)} />
+                  </label>
+                  <label>
+                    名额，0 表示不限
+                    <input
+                      type="number"
+                      min="0"
+                      value={capacity}
+                      onChange={(e) => setCapacity(Number(e.target.value))}
+                    />
+                  </label>
+                </>
+              )}
+              {chosen.kind === 'publish' && <strong>确认后立即对全体居民可见</strong>}
+            </>
+          ) : (
+            <>
+              {topic === 'houses' && chosen.kind === 'approve' && (
+                <label>
+                  新增住户身份，已有台账沿用原身份
+                  <select value={relation} onChange={(e) => setRelation(e.target.value)}>
+                    {['业主', '家属', '租户'].map((v) => (
+                      <option key={v}>{v}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {['reject', 'finish', 'reply', 'assign'].includes(chosen.kind) && (
+                <label>
+                  {chosen.kind === 'finish'
+                    ? '实际办结说明（必填）'
+                    : chosen.kind === 'reject'
+                      ? '驳回原因（必填）'
+                      : chosen.kind === 'assign'
+                        ? '派单备注'
+                        : '发送前请核实回复内容'}
+                  <textarea
+                    rows={4}
+                    value={note}
+                    maxLength={chosen.kind === 'reject' ? 200 : 400}
+                    onChange={(e) => setNote(e.target.value)}
+                  />
+                </label>
+              )}
+            </>
+          )}
+          {error && <div role="alert">{error}</div>}
+          <div className="pai-actions">
+            <button type="button" className="btn" disabled={busy} onClick={() => choose(undefined)}>
+              取消
+            </button>
+            <button
+              type="button"
+              className="btn primary"
+              disabled={busy || (['reject', 'finish', 'reply'].includes(chosen.kind) && !note.trim())}
+              onClick={run}
+            >
+              {busy ? '处理中…' : '确认' + chosen.label}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="pai-actions">
+          {card.actions.map((a) => (
+            <button className="ai-chip" type="button" key={a.id} onClick={() => select(a)}>
+              {a.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </article>
+  );
+}
 /**
  * 右侧 AI 对话框：推送式抽屉，打开时占屏幕一半宽，页面跟着变窄（页面样式按内容区宽度自适应，见 shell.css）。
  * 一直挂着不卸载，关掉再打开对话还在；「新对话」清空。
@@ -36,18 +185,31 @@ export default function AiDrawer({
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: 有新消息时滚到底，依赖就是消息列表
   useEffect(() => {
-    list.current?.scrollTo({ top: list.current.scrollHeight, behavior: 'smooth' });
+    const box = list.current;
+    const last = box?.querySelector('.ai-msg:last-child');
+    if (box && last) box.scrollTop += last.getBoundingClientRect().top - box.getBoundingClientRect().top - 12;
   }, [messages]);
 
-  const send = (raw: string) => {
-    const q = raw.trim();
-    if (!q) return;
-    const id = nextId.current;
-    nextId.current += 2;
-    setMessages((m) => [...m, { id, from: 'me', text: q }, { id: id + 1, from: 'ai', text: NOT_READY }]);
-    setText('');
+  const [busy, setBusy] = useState(false);
+  const { pathname } = useLocation();
+  const send = async (raw: string, offset = 0, prior?: number) => {
+    const question = raw.trim();
+    if (!question || busy) return;
+    const previous = prior ?? messages.at(-1)?.result?.id;
+    const id = nextId.current++;
+    setBusy(true);
+    setMessages((m) => [...m, { id, from: 'me', text: offset ? '查看下一页' : question }]);
+    if (!offset) setText('');
+    const answerId = nextId.current++;
+    try {
+      const result = await ask(question, pathname, previous, offset);
+      setMessages((m) => [...m, { id: answerId, from: 'ai', text: result.answer, result, question }]);
+    } catch (e) {
+      setMessages((m) => [...m, { id: answerId, from: 'ai', text: (e as Error).message }]);
+    } finally {
+      setBusy(false);
+    }
   };
-
   const submit = (e: FormEvent) => {
     e.preventDefault();
     send(text);
@@ -75,13 +237,13 @@ export default function AiDrawer({
             <Sparkles size={14} />
           </span>
           <strong>AI 助手</strong>
-          <span className="ai-tag">接入中</span>
+          <span className="ai-tag">物业工作台</span>
           <span className="grow" />
           <button
             className="icon-btn"
             title="新对话"
             aria-label="新对话"
-            disabled={!messages.length}
+            disabled={!messages.length || busy}
             onClick={() => setMessages([])}
           >
             <SquarePen size={16} />
@@ -101,9 +263,44 @@ export default function AiDrawer({
                       <Sparkles size={13} />
                     </span>
                   )}
-                  <p>{m.text}</p>
+                  <div className="pai-response">
+                    {m.result && (
+                      <div className="pai-meta">
+                        {m.result.title}
+                        {m.result.model ? ' · DeepSeek' : ' · 本地查询'}{' '}
+                        {m.result.topic !== 'notices' &&
+                          m.result.topic !== 'general' &&
+                          ' · 匹配 ' + m.result.total + ' 条'}{' '}
+                        {m.result.path && (
+                          <Link to={m.result.path} onClick={onClose}>
+                            打开业务页 ↗
+                          </Link>
+                        )}
+                      </div>
+                    )}
+                    {m.result && <small className="pai-scope">{m.result.scope}</small>}
+                    <p>{m.text}</p>
+                    {m.result?.cards.map((c) => (
+                      <WorkCard key={c.actions[0]?.id ?? c.title} card={c} topic={m.result?.topic ?? ''} />
+                    ))}
+                    {m.result && m.result.next_offset !== null && (
+                      <button
+                        className="ai-chip"
+                        type="button"
+                        disabled={busy}
+                        onClick={() => send(m.question ?? '', m.result?.next_offset ?? 0, m.result?.id)}
+                      >
+                        下一页
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))}
+              {busy && (
+                <div role="status" className="pai-meta">
+                  正在查询业务记录并整理建议…
+                </div>
+              )}
             </div>
           ) : (
             <div className="ai-welcome">
@@ -129,15 +326,16 @@ export default function AiDrawer({
           <textarea
             ref={input}
             rows={1}
+            maxLength={800}
             value={text}
-            placeholder="问点什么，Enter 发送，Shift + Enter 换行"
+            placeholder="输入问题，可用 #编号 指定记录，Enter 发送"
             aria-label="给 AI 助手发消息"
             onChange={(e) => setText(e.target.value)}
             onKeyDown={onKey}
           />
           <div className="ai-compose-bar">
-            <span>AI 的回答仅供参考，办事以系统记录为准</span>
-            <button type="submit" className="ai-send" disabled={!text.trim()} aria-label="发送">
+            <span>勿输入个人信息或密钥 · 操作需确认</span>
+            <button type="submit" className="ai-send" disabled={!text.trim() || busy} aria-label="发送">
               <ArrowUp size={16} strokeWidth={2.4} />
             </button>
           </div>

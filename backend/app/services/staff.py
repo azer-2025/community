@@ -14,6 +14,7 @@ from ..timeutil import utcnow
 
 # 操作日志的动作（B2-08）：代码 → 后台显示的名字
 OPERATIONS = {
+    "property_ai": "物业 AI 助手",
     PILOT_OPERATION: "设置家庭守护试点",
     ROSTER_OPERATION: "设置家庭守护值班排班",
     "ticket_assign": "派单",
