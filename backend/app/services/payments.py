@@ -194,7 +194,7 @@ def _public_payer_ip(client_ip: str) -> str:
 def wechat_checkout(
     db: Session, order: PayOrder, *, mode: str, code: str | None, state: str | None, client_ip: str
 ) -> dict:
-    if order.channel != "wechat" or order.biz != "print":
+    if order.channel != "wechat":
         raise HTTPException(400, "这张单不能使用微信支付")
     if not config.WECHAT_PAY_PRINT_ENABLED:
         raise HTTPException(503, "冲印微信支付暂未开放")
@@ -235,7 +235,7 @@ def wechat_checkout(
 
 
 def app_prepay(db: Session, order: PayOrder) -> dict:
-    if order.channel != "wechat" or order.biz != "print":
+    if order.channel != "wechat":
         raise HTTPException(400, "这张单不能使用微信 App 支付")
     if not config.WECHAT_PAY_PRINT_ENABLED:
         raise HTTPException(503, "冲印微信支付暂未开放")
