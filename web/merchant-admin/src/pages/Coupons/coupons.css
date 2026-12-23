@@ -1,0 +1,15 @@
+.coupon-card {
+  margin-top: 16px;
+}
+.coupon-preview {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--fill2);
+  color: var(--label2);
+  font-size: 13px;
+}
+.coupon-preview.bad {
+  background: color-mix(in srgb, var(--red) 8%, transparent);
+  color: var(--red);
+}

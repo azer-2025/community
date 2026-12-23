@@ -89,6 +89,7 @@
   | `mcp/`、`docs/mcp-tools/` | `mcp-test` |
   | `web/resident/` | `resident-build` |
   | `web/merchant/` | `merchant-build` |
+  | `web/merchant-admin/` | `merchant-admin-build` |
   | `web/enterprise/` | `enterprise-build` |
   | `operator/` | `operator-test`、`operator-build`（运营端，D-211） |
   | `web/admin/`、`web/resident/`、`web/merchant/`、`backend/`、`operator/backend/` | `ui-check`（逐页截图 + 白屏、报错、接口 5xx、溢出、滚动条、贴边，见 `.github/ui-check/README.md`，D-127） |

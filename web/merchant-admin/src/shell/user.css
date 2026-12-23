@@ -1,0 +1,17 @@
+.user-pop-link {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--label);
+  font-size: 13.5px;
+  text-align: left;
+}
+.user-pop-link:hover {
+  background: var(--fill2);
+}
+.user-pop-link svg {
+  color: var(--label3);
+}

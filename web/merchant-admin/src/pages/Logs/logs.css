@@ -1,0 +1,18 @@
+.logs-toolbar {
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.logs-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--label2);
+  font-size: 13px;
+}
+.logs-card {
+  margin-top: 16px;
+}
+.logs-more {
+  padding: 14px 20px 18px;
+  text-align: center;
+}

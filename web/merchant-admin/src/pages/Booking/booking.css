@@ -1,0 +1,15 @@
+.booking-actions {
+  white-space: nowrap;
+}
+.booking-actions .btn + .btn {
+  margin-left: 6px;
+}
+.booking-days {
+  padding: 14px 20px 0;
+}
+.booking-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 560px;
+}
