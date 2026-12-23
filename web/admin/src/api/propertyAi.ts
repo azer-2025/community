@@ -19,6 +19,7 @@ export interface Answer {
   id: number;
   topic: string;
   scope: string;
+  exportable: boolean;
   title: string;
   path: string;
   answer: string;

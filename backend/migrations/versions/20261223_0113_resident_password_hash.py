@@ -16,6 +16,19 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
+    # 部分测试库已提前补列。保留已有密码，仅在结构相符时跳过建列。
+    if not op.get_context().as_sql:
+        for col in sa.inspect(op.get_bind()).get_columns("resident"):
+            if col["name"] != "password_hash":
+                continue
+            if (
+                not isinstance(col["type"], sa.String)
+                or col["type"].length != 200
+                or col["nullable"]
+                or col["default"] not in ("''", "''::character varying")
+            ):
+                raise RuntimeError("resident.password_hash 列结构不符，请核对后再迁移")
+            return
     with op.batch_alter_table("resident", schema=None) as batch_op:
         batch_op.add_column(sa.Column("password_hash", sa.String(length=200), nullable=False, server_default=""))
 

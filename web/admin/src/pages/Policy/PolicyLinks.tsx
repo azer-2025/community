@@ -32,7 +32,7 @@ export default function PolicyLinks({ onBack, onOpen }: { onBack: () => void; on
     }
   };
   return (
-    <div className="page">
+    <div className="page pol-page">
       <PageHead
         title="原文链接巡检"
         sub="上架政策的原文链接每 7 天自动查一次；打不开的不会自动下架，请对照原文确认后在政策里改链接或下架"
@@ -65,7 +65,7 @@ export default function PolicyLinks({ onBack, onOpen }: { onBack: () => void; on
             {data.items.length === 0 ? (
               <Empty>还没有上架的政策</Empty>
             ) : (
-              <table className="table pol-table">
+              <table className="table pol-table pol-links">
                 <thead>
                   <tr>
                     <th>编号</th>
