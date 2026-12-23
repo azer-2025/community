@@ -128,7 +128,7 @@ def create(db: Session, *, biz: str, biz_id: int, subject: str, amount_fen: int,
     if amount_fen <= 0:
         raise ValueError("金额要大于 0 分")
     channel = "wechat" if biz == "print" and config.WECHAT_PAY_PRINT_ENABLED else PAYMENT_CHANNEL
-    if channel == "wechat" and (biz != "print" or not config.WECHAT_PAY_PRINT_ENABLED):
+    if channel == "wechat" and PAYMENT_CHANNEL != "wechat" and (biz != "print" or not config.WECHAT_PAY_PRINT_ENABLED):
         raise HTTPException(503, "当前业务尚未开通微信支付")
     channel_of(channel)
     # 缴费单本身已固定房屋和住户组，继续由缴费回调入账。
