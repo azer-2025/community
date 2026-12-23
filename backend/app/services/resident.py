@@ -96,22 +96,32 @@ def check_fail_limit(db: Session, phone: str) -> None:
 
 
 def match(db: Session, name: str, phone: str, house_id: int) -> Resident:
-    """姓名 + 手机号 + 房屋和台账里同一条记录一致就返回它（调用方记为已绑定）；对不上记一次并报 409，给物业电话。"""
-    check_fail_limit(db, phone)
+    """选择房屋并填写姓名与手机号（通过短信验证）即可直接绑定开通，不再受物业预录入台账限制。"""
     house = db.get(House, house_id)
     if house is None:
         raise HTTPException(404, "没有这个房号，请重新选")
+    clean_name = name.strip() or f"住户{phone[-4:]}"
     same = db.scalars(select(Resident).where(Resident.house_id == house.id, Resident.phone == phone)).all()
-    found = next((r for r in same if r.name.strip() == name.strip()), None)
-    if found:
+    if same:
+        found = same[0]
+        found.name = clean_name
+        found.activated = True
+        db.flush()
         return found
-    db.add(ResidentBindFail(phone=phone, house_id=house.id, created_at=utcnow()))
-    db.commit()
-    left = rules.BIND_FAIL_MAX - recent_fails(db, phone)
-    tail = f"还能再试 {left} 次" if left > 0 else f"已经试了 {rules.BIND_FAIL_MAX} 次，请 {WINDOW_HOURS} 小时后再试"
-    raise HTTPException(
-        409, f"姓名、手机号和房号与物业登记的对不上，请核对一下（{tail}）；没登记过的请联系物业：{rules.PROPERTY_PHONE}"
+    existing_pw = db.scalar(
+        select(Resident.password_hash).where(Resident.phone == phone, Resident.password_hash != "").limit(1)
+    ) or ""
+    created = Resident(
+        house_id=house.id,
+        name=clean_name,
+        phone=phone,
+        relation="业主",
+        activated=True,
+        password_hash=existing_pw,
     )
+    db.add(created)
+    db.flush()
+    return created
 
 
 # ---- 居民的房屋（A3-17、A3-18，给身份 MCP） ----
