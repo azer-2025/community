@@ -290,9 +290,19 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
       >
         <input
           ref={fileInput}
-          hidden
           type="file"
-          accept="audio/*,.webm,.ogg,.m4a,.mp3,.wav"
+          tabIndex={-1}
+          aria-hidden="true"
+          accept="audio/mp4,audio/mpeg,audio/wav,audio/aac,audio/ogg,.m4a,.mp3,.wav,.aac,.ogg"
+          style={{
+            position: 'absolute',
+            left: 10,
+            bottom: 8,
+            width: 38,
+            height: 38,
+            opacity: 0,
+            pointerEvents: 'none',
+          }}
           onChange={(event) => {
             const file = event.currentTarget.files?.[0];
             event.currentTarget.value = '';
