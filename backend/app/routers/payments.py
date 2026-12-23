@@ -80,7 +80,11 @@ def wechat_checkout(
         mode=body.mode,
         code=body.code,
         state=body.state,
-        client_ip=request.client.host if request.client else "",
+        client_ip=(
+            request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+            or request.headers.get("x-real-ip", "").strip()
+            or (request.client.host if request.client else "")
+        ),
     )
 
 
