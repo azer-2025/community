@@ -2,38 +2,43 @@
 
 业务怎么接：
 1. 业务在服务端算好金额，调 `create()` 建支付单（挂在自己的业务单上：biz + biz_id），把 `prepay()` 的结果给前端；
-2. 模拟支付直接确认；居民网页通过微信 JSAPI 或 H5 收银台付款；
+2. 前端按渠道去付钱（模拟支付：调 `POST /api/payments/{no}/mock-pay`；微信：JSAPI 调起，A2-48）；
 3. 渠道回调 `POST /api/payments/notify/<渠道>` → `notify()` 验签、记流水、改状态，再调业务登记的 `on_paid` 处理函数
    （和记账在同一个事务里：业务没处理成功，这笔钱也不算记上，渠道会重试回调）；
 4. 前端轮询 `GET /api/payments/{no}` 看付好没有。
 
-模拟支付只在开发模式启用。微信支付目前只接平台自营的实物冲印。
+一个渠道一个类，都有 `prepay`（给前端的付款参数）、`verify`（回调验签，取出订单号、渠道交易号、金额）、
+`refund`（原路退款）。一期只有模拟支付 MockChannel，只在 DEV_MODE=1 时能用；微信支付商户号下来后加 WechatChannel（A2-48）。
 """
 
 import hashlib
 import hmac
-import ipaddress
 import json
-import logging
 import secrets
-from collections.abc import Callable, Mapping
-from datetime import datetime, timedelta
+from collections.abc import Callable
+from dataclasses import dataclass
 
 from fastapi import HTTPException
-from sqlalchemy import select, update
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import config
 from ..config import DEV_MODE, PAYMENT_CHANNEL, SECRET_KEY
-from ..models.houses import Resident
 from ..models.payments import PayOrder, PayRefund, PayTxn
 from ..rules.payments import BIZ, CHANNELS, PAY_WITHIN
 from ..timeutil import cn_today, utcnow
-from . import household, jobs, ledger
-from .wechat_pay import BadNotice, Notice, WechatPay
+from . import wechat_pay
 
-log = logging.getLogger(__name__)
+
+class BadNotice(ValueError):
+    """回调验签不过、内容不对：不记账，返回 400。"""
+
+
+@dataclass(frozen=True)
+class Notice:
+    order_no: str
+    txn_id: str
+    amount_fen: int
+    raw: dict
 
 
 class MockChannel:
@@ -58,7 +63,7 @@ class MockChannel:
         ).encode()
         return body, {"x-mock-signature": self.sign(body)}
 
-    def verify(self, body: bytes, headers: Mapping[str, str]) -> Notice:
+    def verify(self, body: bytes, headers: dict[str, str]) -> Notice:
         if not hmac.compare_digest(headers.get("x-mock-signature", ""), self.sign(body)):
             raise BadNotice("签名不对")
         try:
@@ -71,16 +76,14 @@ class MockChannel:
         return f"MOCKR{secrets.token_hex(8).upper()}"
 
 
-CHANNEL_IMPLS = {"mock": MockChannel()}
+CHANNEL_IMPLS = {"mock": MockChannel(), "wechat": wechat_pay.WechatChannel()}
 
 
-def channel_of(name: str) -> MockChannel | WechatPay:
+def channel_of(name: str):
     if name not in CHANNELS:
         raise HTTPException(404, "没有这个支付渠道")
-    if name == "wechat":
-        return WechatPay.configured()
     impl = CHANNEL_IMPLS.get(name)
-    if impl is None or (name == "mock" and not DEV_MODE):
+    if impl is None or (name == "mock" and not DEV_MODE) or (name == "wechat" and not wechat_pay.is_configured()):
         raise HTTPException(503, f"「{CHANNELS[name]}」还没开通")
     return impl
 
@@ -127,12 +130,7 @@ def create(db: Session, *, biz: str, biz_id: int, subject: str, amount_fen: int,
         raise ValueError(f"业务类型 {biz} 没写进 rules/payments.py 的 BIZ")
     if amount_fen <= 0:
         raise ValueError("金额要大于 0 分")
-    channel = "wechat" if biz == "print" and config.WECHAT_PAY_PRINT_ENABLED else PAYMENT_CHANNEL
-    if channel == "wechat" and (biz != "print" or not config.WECHAT_PAY_PRINT_ENABLED):
-        raise HTTPException(503, "当前业务尚未开通微信支付")
-    channel_of(channel)
-    # 缴费单本身已固定房屋和住户组，继续由缴费回调入账。
-    payer = db.get(Resident, resident_id) if biz != "bills" else None
+    channel_of(PAYMENT_CHANNEL)  # 渠道没开通就别建单
     now = utcnow()
     order = PayOrder(
         no=_new_no("P"),
@@ -140,10 +138,8 @@ def create(db: Session, *, biz: str, biz_id: int, subject: str, amount_fen: int,
         biz_id=biz_id,
         subject=subject[:60],
         amount_fen=amount_fen,
-        channel=channel,
+        channel=PAYMENT_CHANNEL,
         resident_id=resident_id,
-        ledger_house_id=payer.house_id if payer else None,
-        ledger_house_group=household.group_of(payer) if payer else None,
         created_at=now,
         expires_at=now + PAY_WITHIN,
     )
@@ -153,9 +149,7 @@ def create(db: Session, *, biz: str, biz_id: int, subject: str, amount_fen: int,
 
 
 def prepay(order: PayOrder) -> dict:
-    """下单和查询返回渠道信息；只有实际点击付款才向微信预下单。"""
-    if order.channel == "wechat":
-        return {"channel": "wechat"}
+    """给前端的付款参数：模拟支付是确认地址，微信是 JSAPI 调起参数（A2-48）。"""
     return channel_of(order.channel).prepay(order)
 
 
@@ -163,278 +157,79 @@ def by_no(db: Session, no: str) -> PayOrder | None:
     return db.scalars(select(PayOrder).where(PayOrder.no == no)).first()
 
 
-def _lock_order(db: Session, no: str) -> PayOrder | None:
-    return db.scalar(
-        select(PayOrder).where(PayOrder.no == no).with_for_update().execution_options(populate_existing=True)
-    )
-
-
-def _checkout_order(db: Session, no: str, trade_type: str) -> PayOrder:
-    order = _lock_order(db, no)
-    if order is None or order.status != "unpaid" or utcnow() + timedelta(minutes=1) >= order.expires_at:
-        raise HTTPException(409, "订单已支付或即将超时，请查看订单状态")
-    if order.wechat_trade_type not in (None, trade_type):
-        entry = {"JSAPI": "微信内", "MWEB": "手机浏览器", "APP": "居民 App"}.get(order.wechat_trade_type, "其他入口")
-        raise HTTPException(409, f"这笔订单已从{entry}发起支付，请回到原入口继续付款")
-    return order
-
-
-def _public_payer_ip(client_ip: str) -> str:
-    try:
-        address = ipaddress.ip_address(client_ip)
-    except ValueError:
-        raise HTTPException(400, "无法识别付款设备的公网 IP") from None
-    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
-        address = address.ipv4_mapped
-    if not address.is_global or address.is_multicast or "%" in client_ip:
-        raise HTTPException(400, "无法识别付款设备的公网 IP")
-    return str(address)
-
-
-def wechat_checkout(
-    db: Session, order: PayOrder, *, mode: str, code: str | None, state: str | None, client_ip: str
-) -> dict:
-    if order.channel != "wechat" or order.biz != "print":
-        raise HTTPException(400, "这张单不能使用微信支付")
-    if not config.WECHAT_PAY_PRINT_ENABLED:
-        raise HTTPException(503, "冲印微信支付暂未开放")
-    channel = WechatPay.configured()
-    if not channel.appid:
-        raise HTTPException(503, "公众号网页支付尚未配置")
-    no = order.no
-    trade_type = "JSAPI" if mode == "jsapi" else "MWEB"
-    order = _checkout_order(db, no, trade_type)
-    if mode == "jsapi" and code is None:
-        url, challenge = channel.authorize(order)
-        return {"kind": "authorize", "url": url, "state": challenge}
-
-    openid = payer_hash = payer_ip = None
-    if mode == "jsapi":
-        openid, payer_hash = channel.payer(order, state, code)
-        if order.wechat_payer_hash not in (None, payer_hash):
-            raise HTTPException(409, "请使用首次发起支付的微信账号")
-    else:
-        payer_ip = _public_payer_ip(client_ip)
-
-    if order.wechat_trade_type is None:
-        # Persist the channel and payer before the provider can accept an order.
-        order.wechat_trade_type = trade_type
-        order.wechat_payer_hash = payer_hash
-        db.commit()
-        order = _checkout_order(db, no, trade_type)
-
-    if mode == "h5":
-        url = channel.h5_checkout(order, payer_ip)
-        db.commit()
-        return {"kind": "h5", "url": url}
-    if not order.wechat_prepay_id:
-        order.wechat_prepay_id = channel.jsapi_prepay_id(order, openid)
-    params = channel.jsapi_params(order.wechat_prepay_id)
-    db.commit()
-    return {"kind": "jsapi", "params": params}
-
-
-def app_prepay(db: Session, order: PayOrder) -> dict:
-    if order.channel != "wechat" or order.biz != "print":
-        raise HTTPException(400, "这张单不能使用微信 App 支付")
-    if not config.WECHAT_PAY_PRINT_ENABLED:
-        raise HTTPException(503, "冲印微信支付暂未开放")
-    channel = WechatPay.configured()
-    order = _checkout_order(db, order.no, "APP")
-    if order.wechat_trade_type is None:
-        order.wechat_trade_type = "APP"
-        db.commit()
-        order = _checkout_order(db, order.no, "APP")
-    if not order.wechat_prepay_id:
-        order.wechat_prepay_id = channel.app_prepay_id(order)
-    params = channel.app_params(order.wechat_prepay_id)
-    db.commit()
-    return params
-
-
-def refresh_wechat_payment(db: Session, order: PayOrder) -> PayOrder:
-    if order.channel != "wechat" or order.status != "unpaid":
-        return expire(db, order)
-    order = _lock_order(db, order.no)
-    if order.status == "unpaid":
-        channel = channel_of(order.channel)
-        state, notice = channel.query(order.no, order.wechat_trade_type or "")
-        if notice:
-            _record_payment(db, order, notice)
-        elif state == "CLOSED":
-            _mark_closed(db, order)
-        elif utcnow() >= order.expires_at:
-            _close_wechat(db, order, channel)
-    db.commit()
-    return order
-
-
-def _mark_closed(db: Session, order: PayOrder) -> bool:
-    if not _claim_closed(db, order):
-        return False
-    handler = _on_closed.get(order.biz)
-    if handler:
-        handler(db, order)
-    return True
-
-
-def _close_wechat(db: Session, order: PayOrder, channel: WechatPay) -> None:
-    if channel.close(order.no):
-        _mark_closed(db, order)
-    else:
-        # A customer may pay while the close request is in flight.
-        _, notice = channel.query(order.no, order.wechat_trade_type or "")
-        if notice:
-            _record_payment(db, order, notice)
-
-
 def expire(db: Session, order: PayOrder) -> PayOrder:
-    """过期支付单关闭后，取消对应的业务单。"""
+    """过了付款期限还没付的关掉，业务单跟着取消。查询、付款前都先调一次（一期没有定时任务，A4-25 后改成定时扫）。"""
     if order.status == "unpaid" and utcnow() >= order.expires_at:
-        if order.channel == "wechat":
-            locked = _lock_order(db, order.no)
-            if locked is not None and locked.status == "unpaid":
-                order = locked
-                _close_wechat(db, order, channel_of(order.channel))
-        elif close(db, order):
-            handler = _on_closed.get(order.biz)
-            if handler:
-                handler(db, order)
+        order.status, order.closed_at = "closed", utcnow()
+        handler = _on_closed.get(order.biz)
+        if handler:
+            handler(db, order)
         db.commit()
     return order
 
 
-@jobs.every("payments.wechat_expire", minutes=5)
-def expire_wechat_orders(db: Session, now: datetime) -> int:
-    """定时处理超时的微信冲印支付单，已付款的按微信查单结果记账。"""
-    numbers = list(
-        db.scalars(
-            select(PayOrder.no)
-            .where(PayOrder.channel == "wechat", PayOrder.status == "unpaid", PayOrder.expires_at <= now)
-            .order_by(PayOrder.expires_at)
-            .limit(30)
-        )
-    )
-    done = 0
-    for no in numbers:
-        order = _lock_order(db, no)
-        if order is None or order.status != "unpaid":
-            db.rollback()
-            continue
-        try:
-            _close_wechat(db, order, channel_of("wechat"))
-            done += order.status != "unpaid"
-            db.commit()
-        except (HTTPException, BadNotice):
-            db.rollback()
-            log.warning("Could not reconcile an expired WeChat order: order=%s", no)
-    return done
-
-
-def _claim_closed(db: Session, order: PayOrder) -> bool:
-    """只关闭仍待付的支付单，避免查询或取消覆盖同时到达的支付确认。"""
-    if order.status != "unpaid":
-        return False
-    claimed = db.scalar(
-        update(PayOrder)
-        .where(PayOrder.id == order.id, PayOrder.status == "unpaid")
-        .values(status="closed", closed_at=utcnow())
-        .returning(PayOrder.id)
-    )
-    db.refresh(order)
-    return claimed is not None
-
-
-def close(db: Session, order: PayOrder) -> bool:
-    """业务取消未支付单；微信冲印单必须先通过渠道查单和关单。"""
-    if order.channel == "wechat" and order.status == "unpaid":
-        raise HTTPException(409, "微信冲印订单请通过支付流程关闭")
-    return _claim_closed(db, order)
+def close(db: Session, order: PayOrder) -> None:
+    """业务取消了还没付的单（不提交）。"""
+    if order.status == "unpaid":
+        order.status, order.closed_at = "closed", utcnow()
 
 
 # ---- 回调：验签、幂等、记账 ----
 
 
-def _seen_txn(db: Session, order: PayOrder, notice: Notice) -> bool:
-    seen = db.scalar(select(PayTxn).where(PayTxn.channel == order.channel, PayTxn.channel_txn_id == notice.txn_id))
-    if seen is not None and seen.order_id != order.id:
-        raise BadNotice("这笔渠道交易已经关联到另一张支付单")
-    return seen is not None
-
-
-def notify(db: Session, channel: str, body: bytes, headers: Mapping[str, str]) -> PayOrder:
-    """渠道回调。验签不过、订单不存在、金额对不上抛 BadNotice；同一笔交易重复来只记一次。"""
-    notice = channel_of(channel).verify(body, headers)
-    order = _lock_order(db, notice.order_no)
+def apply_notice(db: Session, channel: str, notice: Notice) -> PayOrder:
+    order = by_no(db, notice.order_no)
     if order is None or order.channel != channel:
         raise BadNotice("没有这张支付单")
-    _record_payment(db, order, notice)
-    db.commit()
-    return order
-
-
-def _record_payment(db: Session, order: PayOrder, notice: Notice) -> None:
-    if notice.order_no != order.no:
-        raise BadNotice("渠道返回的订单号不匹配")
+    seen = db.scalars(select(PayTxn).where(PayTxn.channel == channel, PayTxn.channel_txn_id == notice.txn_id)).first()
+    if seen is not None:
+        return order  # 重放、渠道重试：已经记过了
     if notice.amount_fen != order.amount_fen:
-        raise BadNotice("金额对不上，请人工核对")
-    if order.channel == "wechat" and (
-        order.wechat_trade_type is None or notice.raw.get("trade_type") != order.wechat_trade_type
-    ):
-        raise BadNotice("微信支付入口不匹配")
-    if _seen_txn(db, order, notice):
-        db.refresh(order)
-        return
-    late = order.channel == "wechat" and order.status == "closed"
-    statuses = ("closed",) if late else ("unpaid", "closed")
-    target = (
-        {"status": "review", "paid_at": utcnow()}
-        if late
-        else {"status": "paid", "paid_at": utcnow(), "closed_at": None}
-    )
-    # 先争取唯一的状态流转，再写渠道流水、账本和业务数据。
-    claimed = db.scalar(
-        update(PayOrder)
-        .where(PayOrder.id == order.id, PayOrder.status.in_(statuses))
-        .values(**target)
-        .returning(PayOrder.id)
-    )
-    if claimed is None:
-        if _seen_txn(db, order, notice):
-            db.refresh(order)
-            return
+        raise BadNotice(f"金额对不上：回调 {notice.amount_fen} 分，支付单 {order.amount_fen} 分")
+    if order.status == "paid":
         raise BadNotice("这张支付单已经用另一笔交易付过了")
     db.add(
         PayTxn(
             order_id=order.id,
-            channel=order.channel,
+            channel=channel,
             channel_txn_id=notice.txn_id,
             amount_fen=notice.amount_fen,
-            raw={**notice.raw, "review_required": True} if late else notice.raw,
+            raw=notice.raw,
         )
     )
-    try:
-        db.flush()
-    except IntegrityError:
-        db.rollback()
-        if _seen_txn(db, order, notice):
-            return
-        raise
-    db.refresh(order)
-    if late:
-        log.error("Payment received after closure, manual reconciliation required: order=%s", order.no)
-        return
-    ledger.record_purchase(db, order)
-    db.flush()
+    was_closed = order.status == "closed"
+    order.status, order.paid_at, order.closed_at = "paid", utcnow(), None
     handler = _on_paid.get(order.biz)
     if handler:
         handler(db, order)
+    db.commit()
+    if was_closed:
+        db.refresh(order)
+    return order
+
+
+def notify(db: Session, channel: str, body: bytes, headers: dict[str, str]) -> PayOrder:
+    """渠道回调。验签不过、订单不存在、金额对不上抛 BadNotice；同一笔交易重复来只记一次。"""
+    notice = channel_of(channel).verify(body, headers)
+    return apply_notice(db, channel, notice)
+
+
+def sync_status(db: Session, order: PayOrder) -> PayOrder:
+    """查询订单时顺带主动向微信支付查一次单，避免回调偶发延迟导致前端一直等。"""
+    expire(db, order)
+    if order.status == "unpaid" and order.channel == "wechat" and wechat_pay.is_configured():
+        wx = channel_of("wechat")
+        notice = wx.query_order(order.no)
+        if notice is not None:
+            try:
+                return apply_notice(db, "wechat", notice)
+            except BadNotice:
+                db.rollback()
+    return order
 
 
 def mock_pay(db: Session, order: PayOrder) -> PayOrder:
     """模拟收银台点了「确认支付」：模拟渠道签一条回调，交给 notify()，和真实回调同一条路。"""
-    if order.channel != "mock":
-        raise HTTPException(400, "这张单不是模拟支付")
     expire(db, order)
     if order.status != "unpaid":
         raise HTTPException(409, "这笔已经付过了" if order.status == "paid" else "订单已关闭，请重新下单")
@@ -450,26 +245,6 @@ def mock_pay(db: Session, order: PayOrder) -> PayOrder:
 
 def refund(db: Session, order: PayOrder, amount_fen: int, reason: str, by: str) -> PayRefund:
     """原路退款，支持部分退款；退款合计不超过实付金额。"""
-    _lock_refund(db, order)
-    return _refund_locked(db, order, amount_fen, reason, by)
-
-
-def refund_to(db: Session, order: PayOrder, total_fen: int, reason: str, by: str) -> PayRefund | None:
-    """补退到业务确认的累计金额，重试时仅处理剩余差额。"""
-    _lock_refund(db, order)
-    remaining = total_fen - order.refunded_fen
-    return _refund_locked(db, order, remaining, reason, by) if remaining > 0 else None
-
-
-def _lock_refund(db: Session, order: PayOrder) -> None:
-    # 先锁定支付单，再按数据库里最新的累计金额计算差额。
-    db.execute(update(PayOrder).where(PayOrder.id == order.id).values(refunded_fen=PayOrder.refunded_fen))
-    db.refresh(order)
-
-
-def _refund_locked(db: Session, order: PayOrder, amount_fen: int, reason: str, by: str) -> PayRefund:
-    if order.channel == "wechat":
-        raise HTTPException(409, "微信冲印单退款请由运营人员在商户平台处理并核对")
     if order.status not in ("paid", "refunded"):
         raise HTTPException(409, "这张单没付款，不能退")
     left = order.amount_fen - order.refunded_fen
