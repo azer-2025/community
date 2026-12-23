@@ -66,7 +66,12 @@ def job_out(
 
 
 def application_brief(a: CareerApplication) -> dict:
-    return {"id": a.id, "status": a.status, "status_name": rules.APPLICATION_STATUS.get(a.status, a.status), "at": iso(a.created_at)}
+    return {
+        "id": a.id,
+        "status": a.status,
+        "status_name": rules.APPLICATION_STATUS.get(a.status, a.status),
+        "at": iso(a.created_at),
+    }
 
 
 def application_out(a: CareerApplication, job: CareerJob, staff_view: bool = False) -> dict:

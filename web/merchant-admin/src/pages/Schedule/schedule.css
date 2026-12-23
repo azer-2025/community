@@ -1,0 +1,35 @@
+.schedule-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.schedule-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  font-size: 13px;
+  color: var(--label2);
+}
+.schedule-meta b {
+  color: var(--label);
+}
+.schedule-text {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--fill2);
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+.schedule-segments {
+  margin-top: 16px;
+}
+.schedule-seg h3 {
+  font-size: 13.5px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.schedule-seg .table {
+  margin-top: 8px;
+  box-shadow: none;
+}

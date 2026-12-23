@@ -27,6 +27,7 @@ export interface Me {
     license_url: string | null;
     store_list: Store[];
     created_at: string;
+    reviewed_at: string | null;
   };
 }
 

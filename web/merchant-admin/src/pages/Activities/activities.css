@@ -1,0 +1,78 @@
+.activity-card {
+  margin-top: 16px;
+}
+.activity-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.activity-title img {
+  width: 52px;
+  height: 40px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex: none;
+}
+.activity-noimg {
+  width: 52px;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--fill2);
+  color: var(--label3);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.activity-actions {
+  white-space: nowrap;
+}
+.activity-actions .btn + .btn {
+  margin-left: 6px;
+}
+.activity-role {
+  font-size: 20px;
+}
+.activity-body {
+  width: 100%;
+  min-height: 100px;
+  resize: vertical;
+  margin-top: 12px;
+}
+.activity-poster {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.activity-poster-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 150px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background: var(--head);
+  color: var(--label2);
+  cursor: pointer;
+}
+.activity-poster-add:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+.activity-poster-add small {
+  color: var(--label3);
+}
+.activity-poster-preview {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+.activity-poster-preview img {
+  max-width: 260px;
+  max-height: 260px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--fill2);
+}

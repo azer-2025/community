@@ -1,0 +1,35 @@
+# 商户端后台（web/merchant-admin/）：biome + 类型检查 + 构建
+# 只按 web/merchant-admin/ 触发；商户手机端是 web/merchant/，有它自己的 workflow。
+name: merchant-admin
+
+on:
+  pull_request:
+    paths:
+      - web/merchant-admin/**
+  push:
+    branches: [main]
+    paths:
+      - web/merchant-admin/**
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  merchant-admin-build:
+    name: merchant-admin-build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web/merchant-admin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/merchant-admin/package-lock.json
+      - run: npm ci
+      - name: biome（代码检查 + 格式）
+        run: npm run lint
+      - run: npm run build

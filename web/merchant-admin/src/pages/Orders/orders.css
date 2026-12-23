@@ -1,0 +1,20 @@
+.table-wrap {
+  overflow-x: auto;
+}
+.order-table {
+  min-width: 880px;
+}
+.order-actions {
+  white-space: nowrap;
+}
+.order-actions .btn + .btn {
+  margin-left: 6px;
+}
+.order-reasons {
+  margin: 12px 0;
+}
+.order-reason-input {
+  min-height: 80px;
+  width: 100%;
+  resize: vertical;
+}

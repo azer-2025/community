@@ -44,6 +44,7 @@ export default function Login() {
   const [sending, setSending] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [pendingToken, setPendingToken] = useState('');
   const [demoAvailable, setDemoAvailable] = useState(false);
 
   const canEnterDemo = !inviteOnly && !tokenStore.get() && destination === '/demo/';
@@ -66,7 +67,9 @@ export default function Login() {
     return () => window.clearInterval(timer);
   }, [cooldown]);
 
-  const finishLogin = () => {
+  const finishLogin = (tok?: string) => {
+    const finalTok = tok || pendingToken;
+    if (finalTok) tokenStore.set(finalTok);
     navigate(destination, { replace: true });
   };
 
@@ -101,15 +104,15 @@ export default function Login() {
     setError('');
     try {
       const result = await loginResident(phone, code);
-      tokenStore.set(result.token);
       sessionStorage.removeItem(LOGIN_SENT_KEY);
       if (result.needs_password) {
+        setPendingToken(result.token);
         setPassword('');
         setConfirmPw('');
         setShowPw(false);
         setScreen('set_password');
       } else {
-        finishLogin();
+        finishLogin(result.token);
       }
     } catch (err) {
       if (err instanceof ApiError && err.code === 'not_bound') {
@@ -151,7 +154,7 @@ export default function Login() {
     setBusy(true);
     setError('');
     try {
-      await setResidentPassword(pw);
+      await setResidentPassword(pw, pendingToken || undefined);
       toast('登录密码已设置');
       finishLogin();
     } catch (err) {
@@ -226,7 +229,7 @@ export default function Login() {
         )}
 
         {screen === 'set_password' && (
-          <button type="button" className="bd-apple-skip" onClick={finishLogin}>
+          <button type="button" className="bd-apple-skip" onClick={() => finishLogin()}>
             先跳过
           </button>
         )}

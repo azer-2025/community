@@ -6,7 +6,7 @@
 
 | 位置 | 内容 |
 |---|---|
-| `src/App.tsx` | 没登录进登录页；商户待审核、被驳回进审核状态页；通过了进外壳 |
+| `src/App.tsx` | 没登录进登录页；商户待审核、被驳回进审核状态页；通过了进外壳；待审核 / 被驳回时每 5 秒查一次账号状态，审核通过或驳回都弹端内提示（通过 / 驳回原因都有） |
 | `src/shell/` | 登录与申请入驻（`Login.tsx`、`ApplicationForm.tsx`、`PhoneCode.tsx`）、审核状态页（`Pending.tsx`）、外壳（照居民端，D-213）：`Shell.tsx` 入口，`Stack.tsx` 页面栈与转场，`Chat.tsx` 首页 AI 店长对话和抽屉，`Tabs.tsx` 底部标签、经营、我的，`Community.tsx` 社区，`Analysis.tsx` 接单分析（经营页顶上的「今天」也在这里），`Skills.tsx`、`Orders.tsx`、`Settings.tsx`；D-216 加的二级页：`Report.tsx` 经营报告（日报 / 周报 / 月报、多门店、8 点推送），`Marketing.tsx` 营销内容，`Goods.tsx` 商品与补货，`Staffing.tsx` 排班建议，`Manual.tsx` 手工录销售，`StorePicker.tsx` 选门店；样式在 `biz.css` |
 | `src/shell/app.css`、`glass.ts`、`Layout.tsx` | 从居民端 `web/resident/src/demo/` 复制的样式、按压效果、大标题和二级页；商户端自己加的样式在 `app.css` 末尾（`mc-` 开头） |
 | `src/shell/board.ts`、`communityData.ts`、`script.ts`、`skillset.ts` | 订单汇总的写法（金额、涨跌、时段）、社区演示内容、AI 店长的快捷回复（其余的话交给店长智能体），技能清单和开关 |

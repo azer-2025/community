@@ -100,6 +100,10 @@
 | post_delete | 删社区动态 | 内容与社区 |
 | post_reply | 社区里回复 | 内容与社区 |
 | reply_delete | 删社区回复 | 内容与社区 |
+| activity_add | 加活动 | 内容与社区 |
+| activity_edit | 改活动 | 内容与社区 |
+| activity_publish | 发布活动 | 内容与社区 |
+| activity_cancel | 取消活动 | 内容与社区 |
 
 ## 服务开关
 

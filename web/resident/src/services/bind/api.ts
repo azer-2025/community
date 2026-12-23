@@ -21,8 +21,12 @@ export const loginResident = (phone: string, code: string) =>
 export const loginWithPassword = (phone: string, password: string) =>
   api<Bound>('/api/resident/login-password', { method: 'POST', json: { phone, password } });
 
-export const setResidentPassword = (password: string) =>
-  api<{ ok: boolean }>('/api/resident/set-password', { method: 'POST', json: { password } });
+export const setResidentPassword = (password: string, token?: string) =>
+  api<{ ok: boolean }>('/api/resident/set-password', {
+    method: 'POST',
+    json: { password },
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+  });
 
 export const resetResidentPassword = (phone: string, code: string, password: string) =>
   api<Bound>('/api/resident/reset-password', { method: 'POST', json: { phone, code, password } });
