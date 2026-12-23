@@ -71,7 +71,11 @@ def _send_code(db: Session, phone: str, purpose: str) -> dict:
 
 def login_phone(phone: str) -> str:
     phone = phone_ok(phone)
-    if config.DEV_MODE and not phone_code.real_sms_enabled(LOGIN_PURPOSE) and phone not in config.RESIDENT_LOGIN_DEMO_PHONES:
+    if (
+        config.DEV_MODE
+        and not phone_code.real_sms_enabled(LOGIN_PURPOSE)
+        and phone not in config.RESIDENT_LOGIN_DEMO_PHONES
+    ):
         raise HTTPException(503, "当前环境仅支持已配置的演示号码登录")
     return phone
 

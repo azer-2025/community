@@ -53,7 +53,8 @@ def event_out(db: Session, e: SecurityEvent, *, snapshot: bool = True) -> dict:
         "snapshot_purged": e.snapshot_purged,
         "armed": e.armed,
         "notified": e.notified,
-        "ticket": ticket and {"id": ticket.id, "no": ticket.no, "status_name": TICKET_STATUS.get(ticket.status, ticket.status)},
+        "ticket": ticket
+        and {"id": ticket.id, "no": ticket.no, "status_name": TICKET_STATUS.get(ticket.status, ticket.status)},
         "status": e.status,
         "status_name": EVENT_STATUS.get(e.status, e.status),
         "handled_by": e.handled_by,

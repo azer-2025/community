@@ -150,7 +150,12 @@ def thread_out(
     other = line.helper if me.id == asker.id else asker
     return {
         "id": line.id,
-        "post": {"id": post.id, "title": post.title, "status": post.status, "status_name": HELP_STATUS.get(post.status, post.status)},
+        "post": {
+            "id": post.id,
+            "title": post.title,
+            "status": post.status,
+            "status_name": HELP_STATUS.get(post.status, post.status),
+        },
         "me_is_asker": me.id == asker.id,
         "other": person(other, community.profile_of(db, other)),
         "chosen": post.helper_id == line.resident_id,
