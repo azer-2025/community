@@ -22,6 +22,7 @@ from ..rules.eldercare import ALERT_KIND
 from ..rules.tickets import OPEN_STATUSES
 from ..timeutil import cn_day_start, cn_iso, cn_today, utcnow
 from . import eldercare
+from . import property_dates as dates
 from .property_ai import LIMIT, READERS, action, card, flags
 from .property_model import clean
 
@@ -162,10 +163,15 @@ def billing(db, q, offset):
 def station(db, q):
     s = select(Parcel)
     label = "在库"
-    if "出库" in q or "退回" in q:
+    if "已取" in q:
+        s = s.where(Parcel.status == "picked")
+        label = "已取"
+    elif "出库" in q or "退回" in q:
         s = s.where(Parcel.status == "returned" if "退回" in q else Parcel.out_at.is_not(None))
         label = "已退回" if "退回" in q else "出库"
-    elif "入库" in q:
+    elif (
+        "入库" in q or "收件" in q or "到件" in q or (dates.period(q) and not re.search("滞留|待取|异常|代取|在库", q))
+    ):
         label = "入库"
     else:
         s = s.where(Parcel.status.in_(("waiting", "exception")))
@@ -181,11 +187,13 @@ def station(db, q):
     if "代取" in q:
         s = s.where(Parcel.proxy_tail.is_not(None))
         label += " · 代取"
-    if re.search("本周|本月|今天入库|今日入库|今天出库|今日出库", q) or (
-        re.search("今天|今日", q) and re.search("入库|出库|退回", q)
-    ):
-        s = s.where((Parcel.out_at if "出库" in q or "退回" in q else Parcel.in_at) >= cn_day_start(window(q)))
-        label += f" · {window(q)} 起"
+    span = dates.period(q)
+    outbound = "出库" in q or "退回" in q or "已取" in q
+    if span:
+        s = dates.restrict(s, Parcel.out_at if outbound else Parcel.in_at, span)
+        label = dates.label(span) + " " + label
+    elif re.search("某天|哪一天|几号", q):
+        raise HTTPException(400, "请提供具体日期，例如 12月23日入库多少快递？")
     return s.order_by(Parcel.in_at, Parcel.id), label
 
 
@@ -200,7 +208,7 @@ def parcel_card(p):
         ]
     return card(
         f"包裹 #{p.id} · {state}" + (" · 滞留" if hours >= 72 and acts else ""),
-        f"运单尾号 {p.tracking_no[-4:]} · 在库 {hours} 小时 · "
+        f"入库 {cn_iso(p.in_at)[:16].replace('T', ' ')} · {p.carrier} 运单尾号 {p.tracking_no[-4:]} · 在库 {hours} 小时 · "
         + ("核验代取人尾号和取件码" if p.proxy_tail else "本人领取")
         + "\n"
         + (p.handling_note or ""),
@@ -395,11 +403,9 @@ def query(db, staff, topic, q, offset):
             )
     else:
         raise HTTPException(400, "未知查询")
-    if topic in ("posts", "alerts", "support") and re.search("今天|今日|本周|本月|昨天", q):
-        stmt = stmt.where(cls.created_at >= cn_day_start(window(q)))
-        if "昨天" in q:
-            stmt = stmt.where(cls.created_at < cn_day_start(cn_today()))
-        label += f" · {window(q)}" + (" 当日" if "昨天" in q else " 起")
+    if topic in ("posts", "alerts", "support") and (span := dates.period(q)):
+        stmt = dates.restrict(stmt, cls.created_at, span)
+        label += " · " + dates.label(span)
     if key:
         stmt = stmt.where(cls.id == int(key[1]))
     return count(db, stmt), [render(r) for r in db.scalars(stmt.offset(offset).limit(LIMIT))], label, None

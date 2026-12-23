@@ -21,8 +21,9 @@ from ..models.tickets import Ticket
 from ..rules import community, complaints, gov, tickets
 from ..storage import client as storage
 from ..storage.buckets import BUCKETS
-from ..timeutil import cn_day_start, cn_iso, cn_today, utcnow
+from ..timeutil import cn_iso, cn_today, utcnow
 from . import photos
+from . import property_dates as dates
 from .policy import published_for_residents
 from .tickets import recommend_workers
 
@@ -39,7 +40,7 @@ OPS_ROLES = {
 }
 TOPICS = {
     "brief": ("工作简报", "", "简报|日报|周报|月报|工作报告|报表|早报|导出.*(?:word|excel|pdf)"),
-    "station": ("快递驿站", "/station", "快递|驿站|包裹|滞留|异常件|代取|待取|入库|出库"),
+    "station": ("快递驿站", "/station", "快递|驿站|包裹|滞留|异常件|代取|待取|入库|出库|到件|收件"),
     "moderation": ("社区举报", "/community-reports", "举报"),
     "posts": ("社区内容", "/community-review", "帖子|社区内容|邻里圈"),
     "billing": ("账单分析", "/bills", "物业费|物业服务费|账单|欠费|收缴|水电费"),
@@ -408,6 +409,8 @@ def scope(topic, q):
     if topic == "notices":
         return "仅生成文案，确认后才发布"
     filters = re.findall(r"#\s*\d{1,9}|\d{1,4}\s*(?:栋|号楼)|今天|今日|昨天|本周|这周|本月", q)
+    if span := dates.period(q):
+        filters.append(dates.label(span))
     if topic == "tickets":
         labels = re.findall(r"超时|逾期|紧急|待派|未派|已完成|全部|BX\d+", q, re.I)
         if not labels and "#" not in q:
@@ -444,27 +447,15 @@ def query(db, staff, topic, q, offset):
         rows = policies(db, q)
         return len(rows), [policy_card(r) for r in rows[offset : offset + LIMIT]]
     key = re.search(r"#\s*(\d{1,9})", q)
-    today = cn_today()
-    since = None
-    if "今天" in q or "今日" in q:
-        since = today
-    elif "昨天" in q:
-        since = today - timedelta(days=1)
-    elif "本周" in q or "这周" in q:
-        since = today - timedelta(days=today.weekday())
-    elif "本月" in q:
-        since = today.replace(day=1)
-
+    span = dates.period(q)
     building = re.search(r"(\d{1,4})\s*(?:号楼|栋)", q)
 
     def base(cls):
         stmt = select(cls)
         if key:
             stmt = stmt.where(cls.id == int(key[1]))
-        if since:
-            stmt = stmt.where(cls.created_at >= cn_day_start(since))
-            if "昨天" in q:
-                stmt = stmt.where(cls.created_at < cn_day_start(today))
+        if span:
+            stmt = dates.restrict(stmt, cls.created_at, span)
         if building:
             number = building[1]
             names = [number, number + "栋", number + "号楼"]

@@ -28,7 +28,7 @@ export default function PolicyImport({ onBack, onImported }: { onBack: () => voi
   const toast = useToast();
   const flow = useImportFlow<PolicyImportPreview, PolicyImportResult>('/api/policies/import', onImported);
   return (
-    <div className="page">
+    <div className="page pol-page">
       <PageHead
         title="导入政策"
         sub="按 docs/policy.md 第 6 节的格式：一个文件 4 个工作表（政策、条件、材料、渠道），先预览，确认后才写入"

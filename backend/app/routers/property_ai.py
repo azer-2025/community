@@ -1,5 +1,6 @@
 """物业 AI 只生成建议，写操作必须另行提交确认。"""
 
+import re
 from datetime import datetime, timedelta
 from typing import Literal
 
@@ -17,6 +18,7 @@ from ..models.property_ai import PropertyAIEvent
 from ..models.staff import Staff
 from ..services import community_talents, complaints, gov
 from ..services import property_ai as svc
+from ..services import property_dates as dates
 from ..services import property_model as model
 from ..services import property_operations as ops
 from ..services.staff import log_operation
@@ -61,6 +63,14 @@ def ask(body: Ask, request: Request, staff: Staff = Depends(read), db: Session =
     if topic != "general":
         svc.authorize(staff, topic)
     title, path, _ = svc.TOPICS.get(topic, ("物业助手", "", ""))
+    parcel_filter = ""
+    if topic == "station":
+        if prior.get("topic") == "station":
+            if not re.search("出库|退回|已取|收件|到件|入库|异常|滞留|待取|代取|在库", q) and dates.period(q):
+                q += " " + prior.get("parcel_filter", "")
+            if not dates.period(q) and re.search("其中|那天|同一天|当天的|那.*呢", q):
+                q += " " + prior.get("period", "")
+        parcel_filter = " ".join(re.findall("出库|退回|已取|收件|到件|入库|异常|滞留|待取|代取|在库", q))
     previous = ""
     if prior.get("topic") == topic and not body.offset:
         if topic == "notices":
@@ -93,7 +103,26 @@ def ask(body: Ask, request: Request, staff: Staff = Depends(read), db: Session =
     log_operation(db, request, staff, "property_ai", title, "查询或生成草稿 · 匹配 " + str(total) + " 条")
     db.commit()
     answer = None
-    if cards or topic in ("notices", "general"):
+    direct = (
+        topic
+        in (
+            "station",
+            "alerts",
+            "care",
+            "tickets",
+            "complaints",
+            "items",
+            "houses",
+            "talents",
+            "posts",
+            "moderation",
+            "support",
+            "billing",
+        )
+        and bool(re.search("多少|几件|几条|几单|几笔|数量|总数|几人|几起|几户|几份|几张", q))
+        and not re.search("分析|建议|草拟|原因", q)
+    )
+    if not direct and (cards or topic in ("notices", "general")):
         try:
             with meter.meter(db, caller="property_ai", staff=staff, action=topic):
                 answer = model.complete(db.get(PropertyAIEvent, request_id))
@@ -130,6 +159,9 @@ def ask(body: Ask, request: Request, staff: Staff = Depends(read), db: Session =
         dict(
             request=request_id,
             report=report,
+            scope=scope,
+            parcel_filter=parcel_filter,
+            period=dates.label(dates.period(q)) if topic == "station" and dates.period(q) else "",
             topic=topic,
             filter=model.clean(q) if topic == "policy" else "",
             activity=bool(cards and cards[0].get("notice") == "activity"),
@@ -144,6 +176,22 @@ def ask(body: Ask, request: Request, staff: Staff = Depends(read), db: Session =
         text = "暂时无法生成文案，请稍后重试或检查物业模型配置。没有保存或发布任何内容。"
     if not cards and topic not in ("general", "notices"):
         text = "当前条件下没有匹配记录，请调整时间、状态或关键词。"
+    if topic == "station" or direct or (not answer and topic in svc.OPS_ROLES and topic != "brief"):
+        if topic == "billing":
+            text = (
+                (cards[0]["title"] + "\n" + cards[0]["detail"])
+                if cards and not body.offset
+                else f"{scope}，共 {max(0, total - 1)} 笔。"
+            )
+        else:
+            unit = {"station": "件", "tickets": "单", "care": "人", "houses": "份", "support": "个会话"}.get(
+                topic, "条"
+            )
+            text = f"{scope if topic == 'station' else title + ' · ' + scope}，共 {total} {unit}。"
+            if total > len(cards) and cards:
+                text += f" 当前显示第 {body.offset + 1}–{body.offset + len(cards)} 条。"
+        if answer:
+            text += "\n" + answer.answer
     return dict(
         id=result,
         scope=scope,
@@ -282,7 +330,7 @@ def download_report(
         data,
         media_type=mime,
         headers={
-            "Content-Disposition": f'attachment; filename=property-{key}.{fmt}',
+            "Content-Disposition": f"attachment; filename=property-{key}.{fmt}",
             "Cache-Control": "private, no-store",
         },
     )

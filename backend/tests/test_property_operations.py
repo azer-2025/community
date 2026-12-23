@@ -186,3 +186,35 @@ def test_care(resident):
         e.away_from = e.away_to = cn_today()
         db.commit()
     assert not ask(h, q)["cards"]
+
+
+def test_parcel_calendar_and_pagination():
+    from datetime import date
+
+    from app.timeutil import cn_day_start
+
+    h = account("station")
+    start = cn_day_start(date(2024, 2, 29))
+    with SessionLocal() as db:
+        for n in range(-1, 11):
+            done = n in (0, 1)
+            db.add(
+                Parcel(
+                    tracking_no=uuid4().hex,
+                    phone_tail="5555",
+                    pickup_code="秘密取件码",
+                    in_at=start + timedelta(seconds=n if n < 9 else 86390 + n),
+                    status=("picked" if n == 0 else "returned") if done else "waiting",
+                    out_at=start + timedelta(days=1) if done else None,
+                )
+            )
+        db.commit()
+    q = "帮我查一下2024年2月29日入库了多少快递"
+    a = ask(h, q)
+    assert "共 10 件" in a["answer"] and a["total"] == 10 and a["next_offset"] == 8
+    b = ask(h, q, previous=a["id"], offset=8)
+    assert len({x["title"] for x in a["cards"] + b["cards"]}) == 10
+    assert ask(h, "那2024-03-01呢", previous=a["id"])["total"] == 1
+    assert ask(h, "2024/03/01出库多少快递")["total"] == 2
+    assert "共 0 件" in ask(h, "2024年2月26号入库多少件")["answer"]
+    assert c.post(BASE + "/ask", headers=h, json={"question": "2024年2月30日入库多少件"}).status_code == 400

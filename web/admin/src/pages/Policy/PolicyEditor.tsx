@@ -106,7 +106,7 @@ export default function PolicyEditor({
   );
   if (id && error)
     return (
-      <div className="page">
+      <div className="page pol-page">
         <PageHead title="政策" sub={`没找到这条政策：${error}`} actions={<BackButton onBack={onBack} />} />
       </div>
     );
@@ -244,7 +244,7 @@ function EditorForm({
     ];
 
   return (
-    <div className="page pol-edit">
+    <div className="page pol-page pol-edit">
       <PageHead
         title={detail ? `${detail.code} ${detail.name}` : '新建政策'}
         sub={

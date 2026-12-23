@@ -185,3 +185,201 @@
   color: var(--muted, #8a8f98);
   text-decoration: none;
 }
+
+/* 跟随主内容区宽度，兼容右侧工作助手。 */
+.pol-page .pol-name {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.pol-page .toolbar,
+.pol-page .card-head {
+  flex-wrap: wrap;
+}
+.pol-page .pol-stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+@container page (max-width: 1140px) {
+  .pol-page .table:is(.pol-table, .imp-table, .pol-cond),
+  .pol-page .table tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .pol-page .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .pol-page .table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 18px;
+    padding: 16px;
+    border-bottom: 1px solid var(--line);
+    align-items: start;
+  }
+  .pol-page .table tbody tr:last-child {
+    border-bottom: none;
+  }
+  .pol-page .table tbody tr td {
+    display: block;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    height: auto;
+  }
+  .pol-page .table td::before {
+    display: block;
+    color: var(--label3);
+    font-size: 12px;
+    margin-bottom: 3px;
+    font-weight: 400;
+  }
+  .pol-page :is(.pol-table, .imp-table) td:nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .pol-page .pol-name .sub {
+    font-weight: 400;
+    line-height: 1.5;
+  }
+  .pol-page .pol-url {
+    max-width: 100%;
+  }
+  .pol-page .pol-cond td:nth-child(4) {
+    grid-column: 1 / -1;
+  }
+  .pol-page .pol-cond-wrap {
+    margin-inline: 0;
+  }
+  .pol-page .pol-table td:nth-child(1)::before {
+    content: '编号';
+  }
+  .pol-page .pol-table td:nth-child(3)::before {
+    content: '主题';
+  }
+  .pol-page .pol-table td:nth-child(4)::before {
+    content: '区域';
+  }
+  .pol-page .pol-table td:nth-child(5)::before {
+    content: '金额';
+  }
+  .pol-page .pol-table td:nth-child(6)::before {
+    content: '条件 · 材料 · 渠道';
+  }
+  .pol-page .pol-table td:nth-child(7)::before {
+    content: '失效日期';
+  }
+  .pol-page .pol-table td:nth-child(8)::before {
+    content: '状态';
+  }
+  .pol-page .pol-links td:nth-child(1)::before {
+    content: '编号';
+  }
+  .pol-page .pol-links td:nth-child(3)::before {
+    content: '结果';
+  }
+  .pol-page .pol-links td:nth-child(4)::before {
+    content: '说明';
+  }
+  .pol-page .pol-links td:nth-child(5)::before {
+    content: '最近检查';
+  }
+  .pol-page .imp-table td:nth-child(1)::before {
+    content: '编号';
+  }
+  .pol-page .imp-table td:nth-child(3)::before {
+    content: '主题';
+  }
+  .pol-page .imp-table td:nth-child(4)::before {
+    content: '状态';
+  }
+  .pol-page .imp-table td:nth-child(5)::before {
+    content: '处理';
+  }
+  .pol-page .imp-table td:nth-child(6)::before {
+    content: '说明';
+  }
+  .pol-page .pol-cond td:nth-child(1)::before {
+    content: '组';
+  }
+  .pol-page .pol-cond td:nth-child(2)::before {
+    content: '字段';
+  }
+  .pol-page .pol-cond td:nth-child(3)::before {
+    content: '比较';
+  }
+  .pol-page .pol-cond td:nth-child(4)::before {
+    content: '值';
+  }
+  .pol-page .pol-cond td:nth-child(5)::before {
+    content: '说明';
+  }
+}
+@container page (max-width: 800px) {
+  .pol-page {
+    padding: 16px 14px 32px;
+  }
+  .pol-page .page-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .pol-page .form-grid,
+  .pol-page .form-grid.three,
+  .pol-page .pol-link-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pol-page .pol-row {
+    flex-wrap: wrap;
+  }
+  .pol-page .pol-row .input {
+    flex: 1 1 145px;
+  }
+  .pol-page .pol-status .seg,
+  .pol-page .toolbar .seg {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .pol-page .seg-thumb {
+    display: none;
+  }
+  .pol-page .seg button.on {
+    background: white;
+  }
+  .pol-page .toolbar .search {
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 200px;
+  }
+}
+@container page (max-width: 530px) {
+  .pol-page .form-grid,
+  .pol-page .form-grid.three {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pol-page .form-grid > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .pol-page .table tbody tr {
+    padding: 14px;
+    gap: 10px;
+  }
+  .pol-page .page-actions .btn {
+    padding-inline: 9px;
+  }
+  .pol-page .pol-range {
+    flex-wrap: wrap;
+  }
+  .pol-page .pol-cond td {
+    grid-column: 1 / -1;
+  }
+}

@@ -46,7 +46,7 @@ export default function Policy() {
   const topics = audience ? meta.topics[audience] : [...new Set(Object.values(meta.topics).flat())];
   const statuses = Object.keys(meta.status_flow) as PolicyStatus[];
   return (
-    <div className="page">
+    <div className="page pol-page">
       <PageHead
         title="政策库"
         sub="惠民政策和企业政策：录入、核对后上架；只有上架的政策在居民端显示、写进知识库"
