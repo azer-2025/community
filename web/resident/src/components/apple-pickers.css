@@ -166,8 +166,12 @@
 /* 日历浮层 */
 .ap-pk-cal {
   min-width: 280px;
-  max-height: none;
-  overflow: visible;
+  max-height: min(440px, calc(100dvh - 24px));
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  background: rgba(255, 255, 255, 0.97);
   padding: 12px;
   gap: 10px;
 }

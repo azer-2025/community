@@ -1,7 +1,7 @@
 import { Plus, X } from 'lucide-react';
-import { Fragment, useEffect, useState } from 'react';
+import { type CSSProperties, Fragment, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, Pill, Sk, Skeleton, SourceBadge, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, IosSegmented, Pill, Sk, Skeleton, SourceBadge, useLoad, useToast } from '../../../components';
 import { AppleDatePicker } from '../../../components/ApplePickers';
 import { consumeLedgerDraft, type SourceMeta } from '../../../lib/link-bus';
 import {
@@ -257,13 +257,12 @@ function Form({
             </button>
           </div>
         )}
-        <div className="lg-seg">
-          {(Object.keys(meta.kinds) as Kind[]).map((k) => (
-            <button key={k} type="button" aria-pressed={d.kind === k} onClick={() => set({ kind: k })}>
-              {meta.kinds[k]}
-            </button>
-          ))}
-        </div>
+        <IosSegmented
+          options={(Object.keys(meta.kinds) as Kind[]).map((k) => ({ value: k, label: meta.kinds[k] }))}
+          value={d.kind}
+          onChange={(k) => set({ kind: k })}
+          ariaLabel="收支类型"
+        />
         <div className="r-card">
           <label className="lg-label" htmlFor="lg-amount">
             金额（元）
@@ -285,46 +284,15 @@ function Form({
           )}
           <span className="lg-label">分类</span>
           <div className="sb-cat-anchor">
-            <div className="lg-chips">
-              {Object.entries(cats).map(([k, v]) => (
-                <button key={k} type="button" aria-pressed={d.category === k} onClick={() => set({ category: k })}>
-                  {v}
-                </button>
-              ))}
-              {customCats.map((c) => {
-                const active = d.category === c.id;
-                return (
-                  <span key={c.id} className={`lg-chip-custom-wrap${active ? ' on' : ''}`}>
-                    <button
-                      type="button"
-                      className="lg-chip-custom"
-                      aria-pressed={active}
-                      onClick={() => set({ category: c.id })}
-                    >
-                      <span aria-hidden="true">{c.emoji}</span>
-                      <span>{c.name}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="lg-chip-del"
-                      aria-label={`删除分类${c.name}`}
-                      onClick={() => handleRemoveCategory(c.id, c.name)}
-                    >
-                      <X size={13} strokeWidth={2.4} />
-                    </button>
-                  </span>
-                );
-              })}
-              <button
-                type="button"
-                className="lg-chip-add"
-                aria-expanded={addingCat}
-                onClick={() => setAddingCat((v) => !v)}
-              >
-                <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
-                自定义
-              </button>
-            </div>
+            <CategoryChips
+              cats={cats}
+              customCats={customCats}
+              active={d.category}
+              addingCat={addingCat}
+              onSelect={(category) => set({ category })}
+              onRemove={handleRemoveCategory}
+              onToggleAdd={() => setAddingCat((v) => !v)}
+            />
             {addingCat && (
               <div className="sb-cat-popover" role="dialog" aria-label="添加自定义分类">
                 <div className="sb-cat-pop-head">
@@ -338,20 +306,7 @@ function Form({
                     <X size={14} strokeWidth={2.4} />
                   </button>
                 </div>
-                <div className="sb-emoji-grid">
-                  {CUSTOM_CAT_EMOJIS.map((em) => (
-                    <button
-                      key={em}
-                      type="button"
-                      className={`sb-emoji-btn${newCatEmoji === em ? ' on' : ''}`}
-                      aria-label={`选择图标${em}`}
-                      aria-pressed={newCatEmoji === em}
-                      onClick={() => setNewCatEmoji(em)}
-                    >
-                      {em}
-                    </button>
-                  ))}
-                </div>
+                <EmojiGlideGrid value={newCatEmoji} onChange={setNewCatEmoji} />
                 <div className="sb-cat-input-row">
                   <input
                     type="text"
@@ -425,5 +380,135 @@ function Form({
         </Button>
       </div>
     </>
+  );
+}
+
+function useGlideRect(containerRef: RefObject<HTMLElement | null>, activeKey: string, depsCount: number) {
+  const [rect, setRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const [animated, setAnimated] = useState(false);
+
+  useLayoutEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const measure = () => {
+      const target = el.querySelector<HTMLElement>('[data-glide-active="true"]');
+      if (!target) {
+        setRect(null);
+        return;
+      }
+      setRect({
+        x: target.offsetLeft,
+        y: target.offsetTop,
+        w: target.offsetWidth,
+        h: target.offsetHeight,
+      });
+    };
+    measure();
+    const raf = requestAnimationFrame(() => setAnimated(true));
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [containerRef, activeKey, depsCount]);
+
+  if (!rect) return null;
+  const style: CSSProperties = {
+    transform: `translate3d(${rect.x}px, ${rect.y}px, 0)`,
+    width: rect.w,
+    height: rect.h,
+    transition: animated ? undefined : 'none',
+  };
+  return style;
+}
+
+function CategoryChips({
+  cats,
+  customCats,
+  active,
+  addingCat,
+  onSelect,
+  onRemove,
+  onToggleAdd,
+}: {
+  cats: Record<string, string>;
+  customCats: { id: string; name: string; emoji: string }[];
+  active: string;
+  addingCat: boolean;
+  onSelect: (id: string) => void;
+  onRemove: (id: string, name: string) => void;
+  onToggleAdd: () => void;
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const entries = Object.entries(cats);
+  const gliderStyle = useGlideRect(wrapRef, active, entries.length + customCats.length);
+
+  return (
+    <div ref={wrapRef} className="lg-chips">
+      {gliderStyle && <span className="lg-chips-glider" style={gliderStyle} aria-hidden="true" />}
+      {entries.map(([k, v]) => (
+        <button
+          key={k}
+          type="button"
+          data-glide-active={active === k ? 'true' : undefined}
+          aria-pressed={active === k}
+          onClick={() => onSelect(k)}
+        >
+          {v}
+        </button>
+      ))}
+      {customCats.map((c) => {
+        const isOn = active === c.id;
+        return (
+          <span
+            key={c.id}
+            data-glide-active={isOn ? 'true' : undefined}
+            className={`lg-chip-custom-wrap${isOn ? ' on' : ''}`}
+          >
+            <button type="button" className="lg-chip-custom" aria-pressed={isOn} onClick={() => onSelect(c.id)}>
+              <span aria-hidden="true">{c.emoji}</span>
+              <span>{c.name}</span>
+            </button>
+            <button
+              type="button"
+              className="lg-chip-del"
+              aria-label={`删除分类${c.name}`}
+              onClick={() => onRemove(c.id, c.name)}
+            >
+              <X size={13} strokeWidth={2.4} />
+            </button>
+          </span>
+        );
+      })}
+      <button type="button" className="lg-chip-add" aria-expanded={addingCat} onClick={onToggleAdd}>
+        <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
+        自定义
+      </button>
+    </div>
+  );
+}
+
+function EmojiGlideGrid({ value, onChange }: { value: string; onChange: (em: string) => void }) {
+  const gridRef = useRef<HTMLDivElement>(null);
+  const gliderStyle = useGlideRect(gridRef, value, CUSTOM_CAT_EMOJIS.length);
+
+  return (
+    <div ref={gridRef} className="sb-emoji-grid">
+      {gliderStyle && <span className="sb-emoji-glider" style={gliderStyle} aria-hidden="true" />}
+      {CUSTOM_CAT_EMOJIS.map((em) => (
+        <button
+          key={em}
+          type="button"
+          data-glide-active={value === em ? 'true' : undefined}
+          className={`sb-emoji-btn${value === em ? ' on' : ''}`}
+          aria-label={`选择图标${em}`}
+          aria-pressed={value === em}
+          onClick={() => onChange(em)}
+        >
+          {em}
+        </button>
+      ))}
+    </div>
   );
 }

@@ -51,13 +51,28 @@ function PickerPortal({
     const width = Math.min(Math.max(rect.width, minWidth), availW);
     const left = Math.max(minLeft, Math.min(rect.left, maxRight - width));
 
+    const vvH = window.visualViewport?.height ?? window.innerHeight;
     const minTop = Math.max(pad, (fb?.top ?? 0) + pad);
-    const maxBottom = Math.min(window.innerHeight - pad, (fb?.bottom ?? window.innerHeight) - pad);
+    const maxBottom = Math.min(vvH - pad, (fb?.bottom ?? vvH) - pad);
     const spaceBelow = maxBottom - rect.bottom - 6;
     const spaceAbove = rect.top - minTop - 6;
-    const flipUp = spaceBelow < Math.min(estimatedHeight, 240) && spaceAbove > spaceBelow;
+    const flipUp = spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
 
-    if (flipUp) {
+    if (role === 'dialog' && spaceBelow < estimatedHeight && spaceAbove < estimatedHeight) {
+      const availH = Math.max(200, maxBottom - minTop);
+      const targetH = Math.min(estimatedHeight, availH);
+      const top = Math.max(minTop, Math.min(rect.bottom + 6, maxBottom - targetH));
+      setStyle({
+        position: 'fixed',
+        left,
+        width,
+        top,
+        bottom: 'auto',
+        right: 'auto',
+        maxHeight: availH,
+        transformOrigin: 'center center',
+      });
+    } else if (flipUp) {
       setStyle({
         position: 'fixed',
         left,
@@ -65,7 +80,7 @@ function PickerPortal({
         bottom: window.innerHeight - rect.top + 6,
         top: 'auto',
         right: 'auto',
-        maxHeight: Math.max(160, Math.min(spaceAbove, 420)),
+        maxHeight: Math.max(160, Math.min(spaceAbove, 440)),
         transformOrigin: 'bottom center',
       });
     } else {
@@ -76,11 +91,11 @@ function PickerPortal({
         top: rect.bottom + 6,
         bottom: 'auto',
         right: 'auto',
-        maxHeight: Math.max(160, Math.min(spaceBelow, 420)),
+        maxHeight: Math.max(160, Math.min(spaceBelow, 440)),
         transformOrigin: 'top center',
       });
     }
-  }, [anchorRef, minWidth, estimatedHeight]);
+  }, [anchorRef, minWidth, estimatedHeight, role]);
 
   useLayoutEffect(() => {
     if (!open) {
