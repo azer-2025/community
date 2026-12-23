@@ -1,8 +1,8 @@
-import { ChevronRight, ShieldCheck } from 'lucide-react';
+import { ChevronRight, Home, ShieldCheck } from 'lucide-react';
 import { type CSSProperties, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, tokenStore } from '../../../api/client';
-import { Button, Emoji, NavBar, useToast } from '../../../components';
+import { Button, NavBar, useToast } from '../../../components';
 import { bind } from '../api';
 import { authQuery, LOGIN_PATH } from '../flow';
 import { BIND_SENT_KEY, CodeField } from './CodeField';
@@ -29,8 +29,6 @@ const delay = (i: number) => ({ '--i': i }) as CSSProperties;
 
 /**
  * 绑定房屋（A3-14～A3-16，D-128）：选房 + 姓名 + 手机号验证码，和物业台账核对。
- * 已绑定的居民从「我的」点「再添一套房」进来（?mode=add）：不再收验证码，用已绑定的手机号核对。
- * 对上了换成新的居民令牌，进结果页；对不上（409）、试太多次（429）也进结果页，给物业电话。
  */
 export default function Bind() {
   const navigate = useNavigate();
@@ -66,13 +64,6 @@ export default function Bind() {
         house_id: Number(picked.room.id),
         ...(adding ? {} : { phone, code }),
       });
-      if ('pending' in r) {
-        sessionStorage.removeItem(DRAFT_KEY);
-        sessionStorage.removeItem(BIND_SENT_KEY);
-        window.alert('房屋认证已提交物业审核。审核通过后，请使用手机号登录。');
-        navigate(adding ? '/demo/' : '/demo/account/login' + query, { replace: true });
-        return;
-      }
       tokenStore.set(r.token);
       sessionStorage.removeItem(DRAFT_KEY);
       sessionStorage.removeItem(BIND_SENT_KEY);
@@ -96,18 +87,14 @@ export default function Bind() {
 
   return (
     <div className="r-page bd-page">
-      <NavBar title={adding ? '再添一套房' : '绑定房屋'} />
+      <NavBar
+        title={adding ? '再添一套房' : '绑定房屋'}
+        right={!adding ? <Link to={`${LOGIN_PATH}${query}`}>手机号登录</Link> : undefined}
+      />
       <div className="r-scroll bd-scroll">
-        <header className="bd-hero bd-in" style={delay(0)}>
-          <Emoji e="🏠" size={28} tile={52} color="#3370ff" />
-          <h2>{adding ? '再添一套房' : '绑定您的房屋'}</h2>
-          <p>用姓名、手机号和房号核对住户身份。</p>
-          {!adding && (
-            <Link className="bd-account-link" to={`${LOGIN_PATH}${query}`}>
-              已绑定？手机号登录
-            </Link>
-          )}
-        </header>
+        <p className="bd-lead bd-in" style={delay(0)}>
+          与物业住户台账核对姓名、手机号和房号后自动开通居民权限。
+        </p>
 
         <h3 className="bd-sec bd-in" style={delay(1)}>
           房屋
@@ -119,6 +106,9 @@ export default function Bind() {
           disabled={busy}
           onClick={() => setPicking(true)}
         >
+          <span className="bd-house-ic" aria-hidden="true">
+            <Home size={18} strokeWidth={2} />
+          </span>
           {picked ? (
             <span className="bd-house-val">
               <b>
@@ -129,7 +119,7 @@ export default function Bind() {
           ) : (
             <span className="bd-house-ph">选择楼栋、单元、房号</span>
           )}
-          <ChevronRight size={20} className="bd-chev" />
+          <ChevronRight size={19} className="bd-chev" />
         </button>
 
         <h3 className="bd-sec bd-in" style={delay(3)}>
@@ -149,7 +139,7 @@ export default function Bind() {
             />
           </label>
           {adding ? (
-            <p className="bd-row bd-note">用您已绑定的手机号核对，不用再收验证码</p>
+            <p className="bd-row bd-note">沿用您已绑定的手机号核对，无需再次输入验证码</p>
           ) : (
             <CodeField
               disabled={busy}
@@ -170,12 +160,12 @@ export default function Bind() {
 
         <p className="bd-privacy bd-in" style={delay(5)}>
           <ShieldCheck size={15} />
-          姓名、手机号用于核验住户身份，手机号会脱敏显示
+          姓名与手机号仅用于住户身份核验，展示时全程脱敏
         </p>
       </div>
       <div className="bd-bar">
         <Button block loading={busy} disabled={!ready} onClick={submit}>
-          提交物业审核
+          {adding ? '确认添加' : '核验并绑定'}
         </Button>
       </div>
       <HousePicker
