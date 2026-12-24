@@ -193,7 +193,6 @@ export default function Dashboard() {
         <div className="dash-links">
           <Link to="/orders">接单管理</Link>
           <Link to="/activities">商家活动</Link>
-          <Link to="/coupons">优惠券</Link>
           <Link to="/products">商品库存</Link>
           <Link to="/booking">到店排队</Link>
           <Link to="/reports">经营报告</Link>

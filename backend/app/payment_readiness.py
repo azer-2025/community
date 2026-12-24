@@ -80,7 +80,11 @@ def _notify_url_ok(value: str) -> bool:
 def assess(settings=config) -> Report:
     checks = (
         Check("DEV_MODE", not settings.DEV_MODE, "require DEV_MODE=0"),
-        Check("WECHAT_PAY_PRINT_ENABLED", settings.WECHAT_PAY_PRINT_ENABLED, "require enabled"),
+        Check(
+            "WECHAT_PAY_ENABLED",
+            getattr(settings, "PAYMENT_CHANNEL", "mock") == "wechat" or settings.WECHAT_PAY_PRINT_ENABLED,
+            "require PAYMENT_CHANNEL=wechat for all businesses or WECHAT_PAY_PRINT_ENABLED=1 for print",
+        ),
         Check("WECHAT_PAY_MCHID", _match(settings.WECHAT_PAY_MCHID, MCHID), "merchant ID format"),
         Check(
             "WECHAT_PAY_CERT_SERIAL", _match(settings.WECHAT_PAY_CERT_SERIAL, CERT_SERIAL), "certificate serial format"

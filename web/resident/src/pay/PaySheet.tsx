@@ -7,6 +7,7 @@ import {
   mockPay,
   type Payment,
   refreshPayment,
+  startWechatH5,
   startWechatOAuth,
   type WechatJsapiParams,
   type WechatOAuth,
@@ -32,11 +33,14 @@ declare global {
 export function PaySheet({
   payment,
   oauth,
+  startChecking,
   onPaid,
   onClose,
 }: {
   payment: Payment;
   oauth?: WechatOAuth;
+  /** 从微信 H5 收银台回来、还没确认到账时，打开即查询。 */
+  startChecking?: boolean;
   onPaid: (p: Payment) => void;
   onClose: () => void;
 }) {
@@ -46,9 +50,10 @@ export function PaySheet({
   const [authorization, setAuthorization] = useState(oauth);
   const [jsapi, setJsapi] = useState<WechatJsapiParams>();
   const [confirming, setConfirming] = useState(false);
-  const [checkingNative, setCheckingNative] = useState(false);
+  const [checkingNative, setCheckingNative] = useState(Boolean(startChecking));
   const [qrSvg, setQrSvg] = useState('');
   const leftApp = useRef(false);
+  const autoChecked = useRef(false);
   useEffect(() => {
     const t = requestAnimationFrame(() => setShown(true));
     return () => cancelAnimationFrame(t);
@@ -108,6 +113,12 @@ export function PaySheet({
   }, [qrSvg, onClose, onPaid, payment.no]);
 
   useEffect(() => {
+    if (!startChecking || autoChecked.current) return;
+    autoChecked.current = true;
+    void checkNative();
+  }, [checkNative, startChecking]);
+
+  useEffect(() => {
     if (!checkingNative) return;
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') leftApp.current = true;
@@ -149,7 +160,7 @@ export function PaySheet({
             return;
           }
           if (checkout.kind === 'h5') {
-            window.location.assign(checkout.url);
+            startWechatH5(payment.no, checkout.url);
             return;
           }
           if (checkout.kind === 'native') {

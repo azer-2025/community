@@ -2,12 +2,13 @@
 
 业务怎么接：
 1. 业务在服务端算好金额，调 `create()` 建支付单（挂在自己的业务单上：biz + biz_id），把 `prepay()` 的结果给前端；
-2. 模拟支付直接确认；居民网页通过微信 JSAPI 或 H5 收银台付款；
+2. 模拟支付直接确认；居民网页通过微信 JSAPI/H5、居民 App 通过微信 App 支付；
 3. 渠道回调 `POST /api/payments/notify/<渠道>` → `notify()` 验签、记流水、改状态，再调业务登记的 `on_paid` 处理函数
    （和记账在同一个事务里：业务没处理成功，这笔钱也不算记上，渠道会重试回调）；
 4. 前端轮询 `GET /api/payments/{no}` 看付好没有。
 
-模拟支付只在开发模式启用。微信支付目前只接平台自营的实物冲印。
+模拟支付只在开发模式启用。`PAYMENT_CHANNEL=wechat` 时所有业务走微信支付；冲印还可以用独立的
+`WECHAT_PAY_PRINT_ENABLED` 开关（其他业务仍按 PAYMENT_CHANNEL 走）。
 """
 
 import hashlib
@@ -25,7 +26,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .. import config
-from ..config import DEV_MODE, PAYMENT_CHANNEL, SECRET_KEY
+from ..config import DEV_MODE, SECRET_KEY
 from ..models.houses import Resident
 from ..models.payments import PayOrder, PayRefund, PayTxn
 from ..rules.payments import BIZ, CHANNELS, PAY_WITHIN
@@ -85,6 +86,11 @@ def channel_of(name: str) -> MockChannel | WechatPay:
     return impl
 
 
+def wechat_enabled_for(biz: str) -> bool:
+    """微信支付对这个业务是否开放：全局 wechat，或冲印独立开关。"""
+    return config.PAYMENT_CHANNEL == "wechat" or (biz == "print" and config.WECHAT_PAY_PRINT_ENABLED)
+
+
 # ---- 业务登记：付好了以后做什么 ----
 
 PaidHandler = Callable[[Session, PayOrder], None]
@@ -127,8 +133,8 @@ def create(db: Session, *, biz: str, biz_id: int, subject: str, amount_fen: int,
         raise ValueError(f"业务类型 {biz} 没写进 rules/payments.py 的 BIZ")
     if amount_fen <= 0:
         raise ValueError("金额要大于 0 分")
-    channel = "wechat" if biz == "print" and config.WECHAT_PAY_PRINT_ENABLED else PAYMENT_CHANNEL
-    if channel == "wechat" and PAYMENT_CHANNEL != "wechat" and (biz != "print" or not config.WECHAT_PAY_PRINT_ENABLED):
+    channel = "wechat" if biz == "print" and config.WECHAT_PAY_PRINT_ENABLED else config.PAYMENT_CHANNEL
+    if channel == "wechat" and not wechat_enabled_for(biz):
         raise HTTPException(503, "当前业务尚未开通微信支付")
     channel_of(channel)
     # 缴费单本身已固定房屋和住户组，继续由缴费回调入账。
@@ -204,8 +210,8 @@ def wechat_checkout(
 ) -> dict:
     if order.channel != "wechat":
         raise HTTPException(400, "这张单不能使用微信支付")
-    if not config.WECHAT_PAY_PRINT_ENABLED:
-        raise HTTPException(503, "冲印微信支付暂未开放")
+    if not wechat_enabled_for(order.biz):
+        raise HTTPException(503, "微信支付暂未开放")
     channel = WechatPay.configured()
     if not channel.appid:
         raise HTTPException(503, "公众号网页支付尚未配置")
@@ -255,8 +261,8 @@ def wechat_checkout(
 def app_prepay(db: Session, order: PayOrder) -> dict:
     if order.channel != "wechat":
         raise HTTPException(400, "这张单不能使用微信 App 支付")
-    if not config.WECHAT_PAY_PRINT_ENABLED:
-        raise HTTPException(503, "冲印微信支付暂未开放")
+    if not wechat_enabled_for(order.biz):
+        raise HTTPException(503, "微信支付暂未开放")
     channel = WechatPay.configured()
     order = _checkout_order(db, order.no, "APP")
     if order.wechat_trade_type is None:

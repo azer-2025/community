@@ -26,6 +26,7 @@ def settings(tmp_path):
     )
     return SimpleNamespace(
         DEV_MODE=False,
+        PAYMENT_CHANNEL="mock",
         WECHAT_PAY_PRINT_ENABLED=True,
         WECHAT_PAY_MCHID="1900000001",
         WECHAT_PAY_CERT_SERIAL="ABC123",
@@ -68,9 +69,17 @@ def test_payment_readiness_reports_missing_and_invalid_config(tmp_path):
     assert not report.ready
     assert {
         "DEV_MODE",
-        "WECHAT_PAY_PRINT_ENABLED",
+        "WECHAT_PAY_ENABLED",
         "WECHAT_PAY_APIV3_KEY",
         "WECHAT_PAY_NOTIFY_URL",
         "WECHAT_PAY_PRIVATE_KEY_FILE",
     } <= failed
     assert values.WECHAT_PAY_APP_SECRET not in report.render()
+
+
+def test_payment_readiness_global_wechat_does_not_require_print_switch(tmp_path):
+    values = settings(tmp_path)
+    values.PAYMENT_CHANNEL = "wechat"
+    values.WECHAT_PAY_PRINT_ENABLED = False
+
+    assert assess(values).ready

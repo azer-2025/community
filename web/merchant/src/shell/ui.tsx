@@ -56,6 +56,8 @@ export interface BizItem {
   pin?: boolean;
   /** 只有店长能用（店员看不到入口） */
   owner?: boolean;
+  /** 入口暂不展示；服务目录里的 key 仍保留，方便以后重新开放 */
+  hidden?: boolean;
 }
 
 export interface BizGroup {
@@ -84,7 +86,15 @@ export const BIZ_GROUPS: BizGroup[] = [
         owner: true,
       },
       { key: 'credits', name: 'AI 积分', icon: Coins, color: TONE.orange, live: true, to: '/credits', owner: true },
-      { key: 'coupons', name: '优惠券', icon: TicketPercent, color: TONE.red, live: true, to: '/coupons' },
+      {
+        key: 'coupons',
+        name: '优惠券',
+        icon: TicketPercent,
+        color: TONE.red,
+        live: true,
+        to: '/coupons',
+        hidden: true,
+      },
       { key: 'poster', name: '海报设计', icon: ImageIcon, color: TONE.purple, live: true, to: '/poster' },
       {
         key: 'nearby',
@@ -164,7 +174,7 @@ export const bizFor = (role: Role, menu: MenuState): BizGroup[] =>
   BIZ_GROUPS.map((g) => ({
     ...g,
     items: g.items.filter(
-      (s) => (role === 'owner' || !s.owner) && (s.key ? menuShows(menu, s.key) : !!menu && 'off' in menu),
+      (s) => !s.hidden && (role === 'owner' || !s.owner) && (s.key ? menuShows(menu, s.key) : !!menu && 'off' in menu),
     ),
   })).filter((g) => g.items.length > 0);
 

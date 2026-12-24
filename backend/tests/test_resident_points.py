@@ -148,3 +148,13 @@ def test_real_payment_disabled(person, monkeypatch):
     monkeypatch.setattr(config, "DEV_MODE", False)
     result = c.post(BASE + "/orders", headers=auth(r), json={"sku": "top-1200", "key": uuid4().hex})
     assert result.status_code == 503
+
+
+def test_wallet_exposes_real_wechat_payment(person, monkeypatch):
+    from app import config
+
+    c, r = person
+    monkeypatch.setattr(config, "PAYMENT_CHANNEL", "wechat")
+    data = c.get(BASE, headers=auth(r)).json()
+    assert data["payable"] is True
+    assert data["mock"] is False

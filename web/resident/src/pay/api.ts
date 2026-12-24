@@ -46,6 +46,7 @@ type WechatCheckout =
   | { kind: 'jsapi'; params: WechatJsapiParams };
 
 const OAUTH_KEY = 'hys-wechat-pay-state';
+const H5_KEY = 'hys-wechat-h5-order';
 
 export const checkoutWechat = (no: string, mode: 'jsapi' | 'h5', oauth?: WechatOAuth) =>
   api<WechatCheckout>(`/api/payments/${no}/wechat`, { method: 'POST', json: { mode, ...oauth } });
@@ -60,7 +61,20 @@ export function startWechatOAuth(no: string, state: string, url: string) {
   window.location.assign(url);
 }
 
-export function takeWechatReturn() {
+/** 手机浏览器走微信 H5 收银台前记住支付单，回来时恢复查单。 */
+export function startWechatH5(no: string, url: string) {
+  sessionStorage.setItem(H5_KEY, no);
+  window.location.assign(url);
+}
+
+export type WechatReturn = {
+  h5: boolean;
+  /** H5 收银台对应的支付单号（存在本标签页，返回时用来查单）。 */
+  no?: string;
+  oauth?: { code: string; state: string; no: string };
+};
+
+export function takeWechatReturn(): WechatReturn | undefined {
   const url = new URL(window.location.href);
   const code = url.searchParams.get('code');
   const state = url.searchParams.get('state');
@@ -69,7 +83,11 @@ export function takeWechatReturn() {
   if (!h5 && !hasOAuth) return;
   for (const key of ['code', 'state', 'wechat_return']) url.searchParams.delete(key);
   window.history.replaceState(window.history.state, '', url);
-  if (!hasOAuth) return { h5 };
+  if (!hasOAuth) {
+    const no = h5 ? (sessionStorage.getItem(H5_KEY) ?? '') : '';
+    if (h5) sessionStorage.removeItem(H5_KEY);
+    return { h5, no: no || undefined };
+  }
 
   const expected = sessionStorage.getItem(OAUTH_KEY);
   sessionStorage.removeItem(OAUTH_KEY);
