@@ -16,6 +16,8 @@ class Notice(Base):
     __tablename__ = "notice"
     id: Mapped[int] = mapped_column(primary_key=True)
     kind: Mapped[str] = mapped_column(String(10))
+    # 商家活动（shop_activity）同步到居民活动列表时填；物业/居委自己发的通知和活动为空
+    shop_activity_id: Mapped[int | None] = mapped_column(ForeignKey("shop_activity.id"), unique=True, index=True)
     title: Mapped[str] = mapped_column(String(100))
     body: Mapped[str] = mapped_column(Text, default="")
     place: Mapped[str] = mapped_column(String(60), default="")

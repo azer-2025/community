@@ -333,7 +333,7 @@ def pinned_ids(db: Session) -> set[int]:
 def notices(db: Session, kind: str = "notice") -> list[Notice]:
     if kind not in ("notice", "activity"):
         raise HTTPException(400, "只有公告和活动两种")
-    stmt = select(Notice).where(Notice.published, Notice.kind == kind)
+    stmt = select(Notice).where(Notice.published, Notice.kind == kind, Notice.shop_activity_id.is_(None))
     rows = list(db.scalars(stmt.order_by(Notice.created_at.desc(), Notice.id.desc())))
     pins = pinned_ids(db)
     return sorted(rows, key=lambda n: n.id not in pins)  # 置顶的在前，其余保持时间倒序
@@ -341,7 +341,7 @@ def notices(db: Session, kind: str = "notice") -> list[Notice]:
 
 def notice_of(db: Session, notice_id: int) -> Notice:
     n = db.get(Notice, notice_id)
-    if n is None or not n.published:
+    if n is None or not n.published or n.shop_activity_id is not None:
         raise HTTPException(404, "没有这条公告")
     return n
 

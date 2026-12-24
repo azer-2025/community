@@ -17,6 +17,7 @@ from ..rules import shop_activity as rules
 from ..serial import shop_activity as out
 from ..services import merchant_log as log
 from ..services import photos, shop_media
+from ..services import shop_activity as activity_feed
 from ..services.merchant import require_merchant
 from ..timeutil import utcnow
 
@@ -192,6 +193,8 @@ def edit_activity(
         values.pop("poster_thumb_file_id")
     for key, value in values.items():
         setattr(row, key, value)
+    if row.status == "published":
+        activity_feed.sync_notice(db, row)
     log.add(db, user, "activity_edit", row.title, "改了活动内容", row.store_id)
     db.commit()
     db.refresh(row)
@@ -213,6 +216,7 @@ def publish_activity(activity_id: int, user: MerchantUser = Depends(owner), db: 
         raise HTTPException(400, "活动主题和地址都要填")
     row.status = "published"
     row.published_at = utcnow()
+    activity_feed.sync_notice(db, row)
     log.add(
         db,
         user,
@@ -236,6 +240,7 @@ def cancel_activity(
     row.status = "cancelled"
     row.cancel_reason = body.reason
     row.cancelled_at = utcnow()
+    activity_feed.sync_notice(db, row)
     log.add(db, user, "activity_cancel", row.title, f"原因：{body.reason}", row.store_id)
     db.commit()
     db.refresh(row)

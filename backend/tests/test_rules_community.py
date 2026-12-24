@@ -104,3 +104,11 @@ def test_talent_order_status():
 
 def test_slot_hold_minutes():
     assert f"{rules.SLOT_HOLD_MINUTES} 分钟" in DOC.text
+
+
+def test_activity_sources():
+    assert {row[0]: row[1] for row in DOC.table("活动来源")} == rules.ACTIVITY_SOURCES
+
+
+def test_order_pay_status():
+    assert {row[0]: row[1] for row in DOC.table("订单支付")} == rules.ORDER_PAY_STATUS

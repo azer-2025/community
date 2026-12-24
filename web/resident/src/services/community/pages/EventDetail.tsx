@@ -39,6 +39,7 @@ export default function EventDetail() {
       </div>
     );
   const notice = ev.kind === 'notice';
+  const merchant = ev.source === 'merchant';
   const left = ev.capacity ? Math.max(0, ev.capacity - ev.joined) : null;
   const heat = ev.capacity ? Math.min(100, Math.round((ev.joined / ev.capacity) * 100)) : 0;
 
@@ -48,17 +49,24 @@ export default function EventDetail() {
         <button type="button" className="circle-icon-btn dark" onClick={() => nav(-1)}>
           ‹
         </button>
-        <div className="detail-tab-single">{notice ? '物业通知' : '活动详情与报名'}</div>
+        <div className="detail-tab-single">{notice ? '物业通知' : merchant ? '商家活动' : '活动详情与报名'}</div>
         <button type="button" className="circle-icon-btn dark" onClick={() => nav('/demo/community')}>
           ↗
         </button>
       </div>
 
       <div className="event-hero">
-        <div className="event-emoji">{notice ? '📢' : '🎪'}</div>
+        <div className="event-emoji">{notice ? '📢' : merchant ? '🏪' : '🎪'}</div>
         <div className="chips-row">
           {notice ? (
             <span className="pill white">物业通知</span>
+          ) : merchant ? (
+            <>
+              <span className="pill white">商家活动</span>
+              {ev.store_name && <span className="pill white">{ev.store_name}</span>}
+              <span className="pill white">{ev.join_mode_name || '到店了解'}</span>
+              <span className="pill white">{ev.fee_fen ? `¥${ev.fee_fen / 100}` : '免费'}</span>
+            </>
           ) : (
             <>
               <span className="pill white">社区活动</span>
@@ -82,10 +90,20 @@ export default function EventDetail() {
           {!notice && (
             <>
               <div className="block-head">
-                活动基本信息 <span className="heat">热度 {heat}%</span>
+                {merchant ? '商家活动信息' : '活动基本信息'}
+                {!merchant && <span className="heat">热度 {heat}%</span>}
               </div>
               <p>时间 · {when(ev.starts_at)}</p>
               <p>地点 · {ev.place || '小区内'}</p>
+              {merchant && (
+                <>
+                  <p>门店 · {ev.store_name || '商家门店'}</p>
+                  <p>参与方式 · {ev.join_mode_name || '到店了解'}</p>
+                  <p>费用 · {ev.fee_fen ? `¥${ev.fee_fen / 100}` : '免费'}</p>
+                  {ev.cancel_rule && <p>取消规则 · {ev.cancel_rule}</p>}
+                  <p>报名 / 预约 / 领券请到门店了解</p>
+                </>
+              )}
             </>
           )}
           <div className="block-head">{notice ? '通知内容' : '活动简介'}</div>
@@ -93,7 +111,7 @@ export default function EventDetail() {
           {message && <p role="status">{message}</p>}
         </div>
       </div>
-      {!notice && (
+      {!notice && !merchant && (
         <div className="detail-bar">
           <div className="bar-price">
             <b>{ev.waitlisted ? '候补中' : ev.signed ? '已报名' : '免费参与'}</b>
@@ -133,6 +151,19 @@ export default function EventDetail() {
                       ? '排队候补'
                       : '立即报名'}
           </button>
+        </div>
+      )}
+      {merchant && (
+        <div className="detail-bar">
+          <div className="bar-price">
+            <b>{ev.store_name || '商家活动'}</b>
+            <small>{ev.join_mode_name || '到店了解'}</small>
+          </div>
+          {ev.store_id && (
+            <button type="button" className="bar-main wide" onClick={() => nav(`/s/shops/store/${ev.store_id}`)}>
+              查看门店
+            </button>
+          )}
         </div>
       )}
     </div>

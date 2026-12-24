@@ -3,8 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useLoad } from '../../../components/useLoad';
+import type { Payment } from '../../../pay/api';
+import { PaySheet } from '../../../pay/PaySheet';
 import {
   getItem,
+  getItemOrderPayment,
   type Item,
   type ItemMessage,
   itemMessages,
@@ -23,7 +26,9 @@ export default function ItemDetail() {
   const load = useCallback(() => getItem(itemId), [itemId]);
   const [item, , error] = useLoad<Item>(load);
   useEffect(() => {
-    if (item) setFav(Boolean((item as Item & { favorited?: boolean }).favorited));
+    if (!item) return;
+    setFav(Boolean((item as Item & { favorited?: boolean }).favorited));
+    if (item.my_order && !['cancelled', 'declined'].includes(item.my_order)) setDone(true);
   }, [item]);
   useEffect(() => {
     if (!itemId) return;
@@ -45,6 +50,7 @@ export default function ItemDetail() {
   const [take, setTake] = useState('当面自提');
   const [note, setNote] = useState('');
   const [done, setDone] = useState(false);
+  const [paying, setPaying] = useState<Payment | null>(null);
   const [tab, setTab] = useState<'goods' | 'msg'>('goods');
   const [msgs, setMsgs] = useState<ItemMessage[]>([]);
   const [draft, setDraft] = useState('');
@@ -86,6 +92,11 @@ export default function ItemDetail() {
           ⚑
         </button>
       </div>
+      {tab === 'goods' && err && (
+        <div className="msg-tip" role="status">
+          {err}
+        </div>
+      )}
 
       {tab === 'msg' ? (
         <div className="msg-panel">
@@ -299,11 +310,17 @@ export default function ItemDetail() {
                   className="sheet-confirm"
                   onClick={async () => {
                     try {
-                      await requestItem(item.id, `${take}｜${note}`);
+                      const order = await requestItem(item.id, `${take}｜${note}`);
                       setDone(true);
                       setBuying(false);
-                    } catch {
+                      if (order.need_pay) {
+                        const info = await getItemOrderPayment(order.id);
+                        if (info.payment) setPaying(info.payment);
+                        else setErr('订单已创建，请到我的交易里继续付款');
+                      }
+                    } catch (e) {
                       setBuying(false);
+                      setErr(e instanceof Error ? e.message : String(e));
                     }
                   }}
                 >
@@ -341,11 +358,28 @@ export default function ItemDetail() {
         <button type="button" className="bar-main" onClick={() => nav(`/s/community/items/${item.id}/chat`)}>
           分享物品
         </button>
-        <button type="button" className="bar-danger" onClick={() => setBuying(true)}>
-          {done ? '已下单' : '立即购买'}
-          <small>{done ? '等卖家确认' : '当面验货 · 先到先得'}</small>
+        <button
+          type="button"
+          className="bar-danger"
+          onClick={() => (done ? nav('/s/community/item-orders?tab=bought') : setBuying(true))}
+        >
+          {done ? '查看订单' : '立即购买'}
+          <small>{done ? '查看付款 / 确认进度' : '当面验货 · 先到先得'}</small>
         </button>
       </div>
+      {paying && (
+        <PaySheet
+          payment={paying}
+          onClose={() => {
+            setPaying(null);
+            setErr('订单已创建，待付款可在我的交易里继续付款');
+          }}
+          onPaid={() => {
+            setPaying(null);
+            setErr('付款成功，等卖家确认');
+          }}
+        />
+      )}
     </div>
   );
 }

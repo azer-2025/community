@@ -114,6 +114,14 @@ def make_talent_id(owner) -> int:
     return r.json()["id"]
 
 
+def pay_order(buyer, order_id: int) -> dict:
+    info = c.get(f"/api/community/talents/orders/{order_id}/payment", headers=auth(buyer)).json()
+    assert info["need_pay"] and info["payment"]["prepay"]["mock_pay"], info
+    paid = c.post(info["payment"]["prepay"]["mock_pay"], headers=auth(buyer))
+    assert paid.status_code == 200, paid.text
+    return c.get(f"/api/community/talents/orders/{order_id}/payment", headers=auth(buyer)).json()
+
+
 def test_book_accept_done(neighbors):
     owner, a, _ = neighbors
     tid = make_talent(owner)
@@ -130,6 +138,8 @@ def test_book_accept_done(neighbors):
     order_id = booked.json()["id"]
     # 档期被占住
     assert c.get(f"/api/community/talents/{tid}/slots").json()[0]["state"] == "held"
+    assert c.post(f"/api/community/talents/orders/{order_id}/accept", headers=auth(owner)).status_code == 409
+    pay_order(a, order_id)
 
     assert (
         c.post(f"/api/community/talents/orders/{order_id}/accept", headers=auth(owner)).json()["status"] == "accepted"
@@ -398,3 +408,80 @@ def test_property_publication_and_checkin(neighbors):
     assert c.post(f"{admin}/{b.id}/checkin", headers=staff).is_success
     assert c.get(url, headers=auth(b)).json()["checked_in"]
     assert c.delete(url + "/signup", headers=auth(b)).status_code == 409
+
+
+def test_talent_payment_gate_and_cancel_refund(neighbors):
+    owner, buyer, _ = neighbors
+    tid = make_talent(owner)
+    start = utcnow() + timedelta(days=2)
+    c.post(
+        "/api/community/talents/me/slots",
+        headers=auth(owner),
+        json={"slots": [{"start_at": start.isoformat(), "end_at": (start + timedelta(hours=2)).isoformat()}]},
+    )
+    slot_id = c.get(f"/api/community/talents/{tid}/slots").json()[0]["id"]
+    order = c.post(f"/api/community/talents/{tid}/book", headers=auth(buyer), json={"slot_id": slot_id}).json()
+    assert c.post(f"/api/community/talents/orders/{order['id']}/accept", headers=auth(owner)).status_code == 409
+    pay_order(buyer, order["id"])
+    assert (
+        c.post(f"/api/community/talents/orders/{order['id']}/accept", headers=auth(owner)).json()["status"]
+        == "accepted"
+    )
+    cancelled = c.post(f"/api/community/talents/orders/{order['id']}/cancel", headers=auth(buyer))
+    assert cancelled.status_code == 200, cancelled.text
+    assert cancelled.json()["status"] == "cancelled"
+    row = next(
+        row
+        for row in c.get("/api/community/talents/my", headers=auth(buyer)).json()["as_buyer"]
+        if row["id"] == order["id"]
+    )
+    assert row["pay_status"] == "refunded"
+    assert c.get(f"/api/community/talents/{tid}/slots").json()[0]["state"] == "free"
+
+
+def test_talent_decline_refunds(neighbors):
+    owner, buyer, _ = neighbors
+    tid = make_talent(owner)
+    start = utcnow() + timedelta(days=2)
+    c.post(
+        "/api/community/talents/me/slots",
+        headers=auth(owner),
+        json={"slots": [{"start_at": start.isoformat(), "end_at": (start + timedelta(hours=2)).isoformat()}]},
+    )
+    slot_id = c.get(f"/api/community/talents/{tid}/slots").json()[0]["id"]
+    order = c.post(f"/api/community/talents/{tid}/book", headers=auth(buyer), json={"slot_id": slot_id}).json()
+    pay_order(buyer, order["id"])
+    declined = c.post(f"/api/community/talents/orders/{order['id']}/decline", headers=auth(owner))
+    assert declined.status_code == 200, declined.text
+    assert declined.json()["pay_status"] == "refunded"
+    assert c.get(f"/api/community/talents/{tid}/slots").json()[0]["state"] == "free"
+
+
+def test_stale_paid_booking_refunds(neighbors):
+    owner, buyer, _ = neighbors
+    tid = make_talent(owner)
+    start = utcnow() + timedelta(days=2)
+    c.post(
+        "/api/community/talents/me/slots",
+        headers=auth(owner),
+        json={"slots": [{"start_at": start.isoformat(), "end_at": (start + timedelta(hours=2)).isoformat()}]},
+    )
+    slot_id = c.get(f"/api/community/talents/{tid}/slots").json()[0]["id"]
+    order = c.post(f"/api/community/talents/{tid}/book", headers=auth(buyer), json={"slot_id": slot_id}).json()
+    pay_order(buyer, order["id"])
+    from app.models.community import CommunityTalentOrder
+    from app.services import community_talents as svc
+
+    with SessionLocal() as db:
+        row = db.get(CommunityTalentOrder, order["id"])
+        row.created_at = utcnow() - timedelta(minutes=31)
+        db.commit()
+    with SessionLocal() as db:
+        assert svc.release_stale(db, utcnow()) >= 1
+    row = next(
+        row
+        for row in c.get("/api/community/talents/my", headers=auth(buyer)).json()["as_buyer"]
+        if row["id"] == order["id"]
+    )
+    assert row["status"] == "expired" and row["pay_status"] == "refunded"
+    assert c.get(f"/api/community/talents/{tid}/slots").json()[0]["state"] == "free"

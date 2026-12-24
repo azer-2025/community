@@ -12,6 +12,7 @@ from ..deps import current_resident, require
 from ..models.houses import Resident
 from ..models.staff import Staff
 from ..rules import community as rules
+from ..services import community_money
 from ..services import community_talents as svc
 from ..timeutil import iso
 
@@ -79,6 +80,13 @@ def order_out(o) -> dict:
         "price_fen": o.price_fen or 0,
         "service": o.service or "",
         "note": o.note,
+        "pay_status": o.pay_status,
+        "pay_status_name": rules.ORDER_PAY_STATUS.get(o.pay_status, o.pay_status),
+        "pay_no": o.pay_no,
+        "paid_fen": o.paid_fen,
+        "refunded_fen": o.refunded_fen,
+        "need_pay": o.pay_status == "unpaid",
+        "paid_at": iso(o.paid_at),
         "at": iso(o.created_at),
     }
 
@@ -170,6 +178,13 @@ def book(talent_id: int, body: BookIn, me: Resident = Depends(current_resident),
         if DEV_MODE:
             raise HTTPException(500, f"预约失败：{type(e).__name__}: {e}") from e
         raise
+
+
+@router.get("/orders/{order_id}/payment")
+def order_payment(order_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """买家取这单的收银台；免费 / 已经付过返回 need_pay=false。"""
+    order = svc.buyer_order(db, me, order_id)
+    return community_money.payment_info(db, order)
 
 
 @router.post("/orders/{order_id}/cancel")

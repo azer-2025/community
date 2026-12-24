@@ -1,5 +1,6 @@
 """闲置转让真跑通（D-251）：发布 → 我想要 → 卖家同意 → 成交；私信不暴露手机号。"""
 
+from datetime import timedelta
 from uuid import uuid4
 
 import pytest
@@ -11,6 +12,8 @@ from app.db import SessionLocal
 from app.main import app
 from app.models.houses import Building, House, Resident
 from app.security import create_resident_token
+from app.services import payments
+from app.timeutil import utcnow
 
 c = TestClient(app)
 
@@ -56,6 +59,14 @@ def publish(owner, title="博世家用电钻", price_fen=8000) -> int:
     return r.json()["id"]
 
 
+def pay_order(buyer, order_id: int) -> dict:
+    info = c.get(f"/api/community/items/orders/{order_id}/payment", headers=auth(buyer)).json()
+    assert info["need_pay"] and info["payment"]["prepay"]["mock_pay"], info
+    paid = c.post(info["payment"]["prepay"]["mock_pay"], headers=auth(buyer))
+    assert paid.status_code == 200, paid.text
+    return c.get(f"/api/community/items/orders/{order_id}/payment", headers=auth(buyer)).json()
+
+
 def test_sell_through_flow(three):
     seller, buyer, _ = three
     item_id = publish(seller)
@@ -65,6 +76,8 @@ def test_sell_through_flow(three):
     order_id = want.json()["id"]
     listed = {i["id"]: i for i in c.get("/api/community/items").json()}
     assert listed[item_id]["status"] == "requested"
+    assert c.post(f"/api/community/items/orders/{order_id}/agree", headers=auth(seller)).status_code == 409
+    pay_order(buyer, order_id)
 
     assert c.post(f"/api/community/items/orders/{order_id}/agree", headers=auth(seller)).json()["status"] == "agreed"
     done = c.post(f"/api/community/items/orders/{order_id}/complete", headers=auth(seller))
@@ -214,3 +227,61 @@ def test_property_review_before_sale(three):
     assert c.post(review, headers=manager(), json={"ok": True, "version": 1}).status_code == 409
     approve_item(c, key, 2)
     assert c.get(url, headers=auth(buyer)).status_code == 200
+
+
+def test_free_item_needs_no_payment(three):
+    seller, buyer, _ = three
+    item_id = publish(seller, "免费纸箱", price_fen=0)
+    want = c.post(f"/api/community/items/{item_id}/request", headers=auth(buyer), json={})
+    assert want.status_code == 200, want.text
+    order = want.json()
+    assert order["pay_status"] == "none" and order["need_pay"] is False
+    assert c.get(f"/api/community/items/orders/{order['id']}/payment", headers=auth(buyer)).json()["need_pay"] is False
+    assert c.post(f"/api/community/items/orders/{order['id']}/agree", headers=auth(seller)).json()["status"] == "agreed"
+
+
+def test_paid_item_cancel_refunds(three):
+    seller, buyer, _ = three
+    item_id = publish(seller, "落地扇")
+    order = c.post(f"/api/community/items/{item_id}/request", headers=auth(buyer), json={}).json()
+    paid = pay_order(buyer, order["id"])
+    assert paid["pay_status"] == "paid"
+    assert c.post(f"/api/community/items/orders/{order['id']}/agree", headers=auth(seller)).json()["status"] == "agreed"
+    cancelled = c.post(f"/api/community/items/orders/{order['id']}/cancel", headers=auth(buyer))
+    assert cancelled.status_code == 200, cancelled.text
+    assert cancelled.json()["status"] == "cancelled"
+    refunded = c.get(f"/api/community/items/orders/{order['id']}/payment", headers=auth(buyer)).json()
+    assert refunded["pay_status"] == "refunded" and refunded["need_pay"] is False
+    listed = {item["id"]: item for item in c.get("/api/community/items").json()}
+    assert listed[item_id]["status"] == "available"
+
+
+def test_seller_reject_refunds(three):
+    seller, buyer, _ = three
+    item_id = publish(seller, "折叠桌")
+    order = c.post(f"/api/community/items/{item_id}/request", headers=auth(buyer), json={}).json()
+    pay_order(buyer, order["id"])
+    rejected = c.post(f"/api/community/items/orders/{order['id']}/reject", headers=auth(seller))
+    assert rejected.status_code == 200, rejected.text
+    assert rejected.json()["pay_status"] == "refunded"
+    listed = {item["id"]: item for item in c.get("/api/community/items").json()}
+    assert listed[item_id]["status"] == "available"
+
+
+def test_unpaid_item_expires_and_releases(three):
+    seller, buyer, _ = three
+    item_id = publish(seller, "露营灯")
+    order = c.post(f"/api/community/items/{item_id}/request", headers=auth(buyer), json={}).json()
+    info = c.get(f"/api/community/items/orders/{order['id']}/payment", headers=auth(buyer)).json()
+    with SessionLocal() as db:
+        pay = payments.by_no(db, info["payment"]["no"])
+        pay.expires_at = utcnow() - timedelta(minutes=1)
+        db.commit()
+    expired = c.get(f"/api/community/items/orders/{order['id']}/payment", headers=auth(buyer))
+    assert expired.status_code == 200, expired.text
+    assert expired.json()["need_pay"] is False and expired.json()["pay_status"] == "none"
+    listed = {item["id"]: item for item in c.get("/api/community/items").json()}
+    assert listed[item_id]["status"] == "available"
+    bought = c.get("/api/community/items/mine", headers=auth(buyer)).json()["bought"]
+    row = next(row for row in bought if row["id"] == order["id"])
+    assert row["status"] == "cancelled" and row["pay_status"] == "none"

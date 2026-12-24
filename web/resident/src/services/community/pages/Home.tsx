@@ -4,6 +4,8 @@ import { ArrowUpRight, MapPin, Megaphone, Search, Sparkles } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLoad } from '../../../components/useLoad';
+import type { Payment } from '../../../pay/api';
+import { PaySheet } from '../../../pay/PaySheet';
 import { CardCover } from '../CardCover';
 import { useCommunityPages } from '../useCommunityPages';
 import {
@@ -11,6 +13,7 @@ import {
   applyTalent,
   bookTalent,
   getActivity,
+  getTalentOrderPayment,
   type Item,
   listActivities,
   listItems,
@@ -84,6 +87,7 @@ export default function CommunityHome() {
   const [toastOk, setToastOk] = useState(true);
   const [slide, setSlide] = useState(0);
   const [busy, setBusy] = useState(0);
+  const [payment, setPayment] = useState<Payment | null>(null);
   const [sheetTalent, setSheetTalent] = useState<Talent | null>(null);
   const [sheetSlots, setSheetSlots] = useState<
     { id: number; start_at: string; end_at: string; state: string; state_name: string }[]
@@ -244,13 +248,21 @@ export default function CommunityHome() {
     setMsg('');
     try {
       const note = [`地址：${addr || '本小区（面谈）'}`, `期望：${expect}`, '需求：按所选服务上门'].join('；');
-      await bookTalent(talentId, slotId, note);
+      const order = await bookTalent(talentId, slotId, note);
       setToastOk(true);
-      setMsg('预约成功！达人确认后会通知你');
+      setMsg(order.need_pay ? '预约已创建，请完成付款' : '预约成功！达人确认后会通知你');
       setSheetTalent(null);
       reloadOrders();
       setAddr('');
       setExpect('');
+      if (order.need_pay) {
+        try {
+          const info = await getTalentOrderPayment(order.id);
+          if (info.payment) setPayment(info.payment);
+        } catch {
+          setMsg('预约已创建，请到我的预约里继续付款');
+        }
+      }
     } catch (e) {
       setToastOk(false);
       setMsg(`预约失败：${e instanceof Error ? e.message : String(e)}`);
@@ -269,7 +281,7 @@ export default function CommunityHome() {
   const stories = events?.length
     ? events.slice(0, 3).map((e) => ({
         id: e.id,
-        tag: e.kind === 'notice' ? '物业通知' : '社区活动',
+        tag: e.kind === 'notice' ? '物业通知' : e.source === 'merchant' ? '商家活动' : '社区活动',
         title: e.title,
         sub: `${when(e.starts_at)} · ${e.place || '小区内'}`,
       }))
@@ -418,7 +430,9 @@ export default function CommunityHome() {
           {searched.events.map((e) => (
             <div className="card" key={`se${e.id}`} onClick={() => nav(`/s/community/events/${e.id}`)}>
               <div className="thumb">
-                <span className="badge-corner">{e.kind === 'notice' ? '通知' : '活动'}</span>
+                <span className="badge-corner">
+                  {e.kind === 'notice' ? '通知' : e.source === 'merchant' ? '商家' : '活动'}
+                </span>
                 <CardCover type="event" text={e.title} photos={e.photos} />
               </div>
               <div className="body">
@@ -546,7 +560,9 @@ export default function CommunityHome() {
               {eventList.map((e) => (
                 <div className="card" key={e.id} onClick={() => nav(`/s/community/events/${e.id}`)}>
                   <div className="thumb">
-                    <span className="badge-corner">{e.kind === 'notice' ? '通知' : '活动'}</span>
+                    <span className="badge-corner">
+                      {e.kind === 'notice' ? '通知' : e.source === 'merchant' ? '商家' : '活动'}
+                    </span>
                     <CardCover type="event" text={e.title} photos={e.photos} />
                   </div>
                   <div className="body">
@@ -554,7 +570,13 @@ export default function CommunityHome() {
                     <div className="desc">
                       📍 {e.place || '小区内'} · {when(e.starts_at)}
                     </div>
-                    {e.kind === 'notice' ? (
+                    {e.source === 'merchant' ? (
+                      <div className="tags">
+                        <span className="tag t-mint">商家活动</span>
+                        <span className="tag">{e.join_mode_name || '查看门店'}</span>
+                        <span className="tag">{e.fee_fen ? `¥${e.fee_fen / 100}` : '免费'}</span>
+                      </div>
+                    ) : e.kind === 'notice' ? (
                       <div className="desc">{e.body}</div>
                     ) : (
                       <div className="tags">
@@ -565,31 +587,50 @@ export default function CommunityHome() {
                     <div className="bottom">
                       <div>
                         <div className="poster">
-                          <span className="avatar">物</span>
-                          {e.kind === 'notice' ? '物业通知' : '社区活动'}
+                          <span className="avatar">{e.source === 'merchant' ? '商' : '物'}</span>
+                          {e.source === 'merchant'
+                            ? e.store_name || '商家活动'
+                            : e.kind === 'notice'
+                              ? '物业通知'
+                              : '社区活动'}
                         </div>
                       </div>
-                      {e.kind !== 'notice' && (
-                        <button
-                          type="button"
-                          className={e.signed ? 'heart pill booked' : 'heart pill'}
-                          disabled={busy === e.id || (e.signup_open === false && !e.signed)}
-                          onClick={(ev) => {
-                            ev.stopPropagation();
-                            if (e.signed) nav(`/s/community/events/${e.id}`);
-                            else void signup(e.id, e.full);
-                          }}
-                        >
-                          {e.waitlisted
-                            ? '候补中'
-                            : e.signed
-                              ? '已报名'
-                              : e.signup_open === false
-                                ? '报名已截止'
-                                : e.full
-                                  ? '排队候补'
-                                  : '立即报名'}
-                        </button>
+                      {e.source === 'merchant' ? (
+                        e.store_id ? (
+                          <button
+                            type="button"
+                            className="heart pill"
+                            onClick={(ev) => {
+                              ev.stopPropagation();
+                              nav(`/s/shops/store/${e.store_id}`);
+                            }}
+                          >
+                            看门店
+                          </button>
+                        ) : null
+                      ) : (
+                        e.kind !== 'notice' && (
+                          <button
+                            type="button"
+                            className={e.signed ? 'heart pill booked' : 'heart pill'}
+                            disabled={busy === e.id || (e.signup_open === false && !e.signed)}
+                            onClick={(ev) => {
+                              ev.stopPropagation();
+                              if (e.signed) nav(`/s/community/events/${e.id}`);
+                              else void signup(e.id, e.full);
+                            }}
+                          >
+                            {e.waitlisted
+                              ? '候补中'
+                              : e.signed
+                                ? '已报名'
+                                : e.signup_open === false
+                                  ? '报名已截止'
+                                  : e.full
+                                    ? '排队候补'
+                                    : '立即报名'}
+                          </button>
+                        )
                       )}
                     </div>
                   </div>
@@ -880,6 +921,22 @@ export default function CommunityHome() {
         <button type="button" className="fab" onClick={() => setChooseKind(true)}>
           ＋ 发帖
         </button>
+      )}
+
+      {payment && (
+        <PaySheet
+          payment={payment}
+          onClose={() => {
+            setPayment(null);
+            setMsg('预约待付款，可在我的预约里继续付款');
+          }}
+          onPaid={() => {
+            setPayment(null);
+            setToastOk(true);
+            setMsg('付款成功，等达人确认');
+            reloadOrders();
+          }}
+        />
       )}
     </div>
   );

@@ -1,9 +1,11 @@
 // biome-ignore-all lint/a11y/noStaticElementInteractions: 整块卡片承载点击，与 sq.html 原型一致
 // biome-ignore-all lint/a11y/useKeyWithClickEvents: 同上；触屏场景无键盘导航
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useLoad } from '../../../components/useLoad';
-import { cancelTalentOrder, listTalents, type Talent, talentOrders } from '../v5api';
+import type { Payment } from '../../../pay/api';
+import { PaySheet } from '../../../pay/PaySheet';
+import { cancelTalentOrder, getTalentOrderPayment, listTalents, type Talent, talentOrders } from '../v5api';
 import '../v5.css';
 import '../sq-home.css';
 
@@ -29,6 +31,8 @@ export default function TalentBooking() {
   const nav = useNavigate();
   const { id } = useParams();
   const orderId = Number(id);
+  const [paying, setPaying] = useState<Payment | null>(null);
+  const [msg, setMsg] = useState('');
   const load = useCallback(() => talentOrders(), []);
   const [data, reload, error] = useLoad(load);
   const loadTalents = useCallback(() => listTalents(), []);
@@ -53,6 +57,22 @@ export default function TalentBooking() {
       reload();
     } catch (e) {
       alert(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  async function pay() {
+    if (!order) return;
+    setMsg('');
+    try {
+      const info = await getTalentOrderPayment(order.id);
+      if (!info.payment) {
+        reload();
+        setMsg('这条预约现在不用付款了，看看最新状态');
+        return;
+      }
+      setPaying(info.payment);
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : String(e));
     }
   }
 
@@ -96,6 +116,7 @@ export default function TalentBooking() {
               </div>
               <div className="talent-hero-tags">
                 <span className="talent-pill">✅ {LABEL[order.status] || order.status}</span>
+                {order.need_pay ? <span className="talent-pill">💰 待付款</span> : null}
                 {talent?.rating ? <span className="talent-pill">⭐ {talent.rating}</span> : null}
                 <span className="talent-pill">🏠 本小区服务</span>
               </div>
@@ -143,6 +164,7 @@ export default function TalentBooking() {
               </div>
             </div>
 
+            {msg && <div className="empty">{msg}</div>}
             <div style={{ display: 'flex', gap: 10, marginTop: 14 }}>
               <button
                 type="button"
@@ -152,6 +174,11 @@ export default function TalentBooking() {
               >
                 和达人沟通
               </button>
+              {order.need_pay && (
+                <button type="button" className="t-btn solid" style={{ flex: 1, height: 44 }} onClick={pay}>
+                  去付款 ¥{((order.price_fen ?? 0) / 100).toFixed(2)}
+                </button>
+              )}
               {(order.status === 'requested' || order.status === 'accepted') && (
                 <button type="button" className="t-btn solid" style={{ flex: 1, height: 44 }} onClick={cancel}>
                   取消预约
@@ -161,6 +188,20 @@ export default function TalentBooking() {
           </>
         )}
       </div>
+      {paying && (
+        <PaySheet
+          payment={paying}
+          onClose={() => {
+            setPaying(null);
+            setMsg('预约待付款，可稍后在这里继续付款');
+          }}
+          onPaid={() => {
+            setPaying(null);
+            setMsg('付款成功，等达人确认');
+            reload();
+          }}
+        />
+      )}
     </div>
   );
 }

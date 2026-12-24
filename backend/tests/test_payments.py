@@ -344,6 +344,8 @@ class WechatStub:
         self.close_fails = False
         self.prepay_fails = False
         self.oauth_codes = {}
+        self.refunds = {}
+        self.refund_status = "SUCCESS"
         self.h5_url = "https://wx.tenpay.com/cgi-bin/mmpayweb-bin/checkmweb?prepay_id=short-lived"
 
     def sign(self, body, *, age=0):
@@ -418,6 +420,20 @@ class WechatStub:
                 status, content = 400, {"code": "ORDERPAID"}
             else:
                 status, content = 204, None
+        elif path == "/v3/refund/domestic/refunds":
+            payload = json.loads(body)
+            refund_no = payload["out_refund_no"]
+            self.refunds[refund_no] = payload
+            status, content = (
+                200,
+                {
+                    "refund_id": f"wx-refund-{len(self.refunds):03d}",
+                    "out_refund_no": refund_no,
+                    "out_trade_no": payload["out_trade_no"],
+                    "status": self.refund_status,
+                    "amount": payload["amount"],
+                },
+            )
         else:
             no = path.split("/")[-1]
             status, content = (200, self.paid[no]) if no in self.paid else (404, {"code": "ORDER_NOT_EXIST"})
@@ -747,3 +763,48 @@ def test_membership_real_wechat_app_prepay_and_grant(c, wechat, monkeypatch):
     assert c.post("/api/payments/notify/wechat", **wechat.notice(txn)).status_code == 200
     wallet = c.get("/api/resident/points", headers=h).json()
     assert wallet["plan"] is not None and "家庭会员" in wallet["plan"]["title"]
+
+
+def test_wechat_refund_goes_to_provider(c, people, wechat):
+    me = people["me"]
+    body = order(c, me, qty=1)
+    pay = body["pay"]
+    assert h5_checkout(pay, me).status_code == 200
+    notified = c.post(
+        "/api/payments/notify/wechat",
+        **wechat.notice(wechat.transaction(pay, "wx-refund-test-001")),
+    )
+    assert notified.status_code == 200, notified.text
+    with SessionLocal() as db:
+        saved = payments.by_no(db, pay["no"])
+        assert saved is not None and saved.status == "paid"
+        refund = payments.refund(db, saved, saved.amount_fen, "居民取消", "resident:test")
+        assert refund.channel_refund_id == "wx-refund-001"
+        assert saved.status == "refunded" and saved.refunded_fen == saved.amount_fen
+    calls = [payload for method, path, payload in wechat.requests if path == "/v3/refund/domestic/refunds"]
+    assert len(calls) == 1
+    assert calls[0]["out_trade_no"] == pay["no"]
+    assert calls[0]["out_refund_no"] == f"R{pay['no'][-18:]}{pay['amount_fen']:010d}"
+    assert calls[0]["amount"] == {"refund": pay["amount_fen"], "total": pay["amount_fen"], "currency": "CNY"}
+
+
+def test_wechat_return_urls_for_shop_and_community(c, people, wechat, monkeypatch):
+    monkeypatch.setattr(config, "PAYMENT_CHANNEL", "wechat")
+    me = people["me"]
+    cases = [
+        ("shop", 9_000_001, f"/r/s/shops/orders/{9_000_001}"),
+        ("community_item", 9_000_002, "/r/s/community/item-orders?tab=bought"),
+        ("community_talent", 9_000_003, f"/r/s/community/talents/bookings/{9_000_003}"),
+    ]
+    for biz, biz_id, expected in cases:
+        with SessionLocal() as db:
+            created = payments.create(
+                db, biz=biz, biz_id=biz_id, subject="返回页测试", amount_fen=100, resident_id=me.id
+            )
+            db.commit()
+            pay = {"no": created.no, "amount_fen": created.amount_fen}
+        reply = h5_checkout(pay, me)
+        assert reply.status_code == 200, reply.text
+        redirect = parse_qs(urlsplit(reply.json()["url"]).query)["redirect_url"][0]
+        separator = "&" if "?" in expected else "?"
+        assert redirect == f"https://example.test{expected}{separator}wechat_return=1"

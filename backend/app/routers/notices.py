@@ -45,9 +45,22 @@ def _apply(notice: Notice, body: NoticeIn) -> None:
         setattr(notice, key, value)
 
 
+def _property_notice(db: Session, notice_id: int) -> Notice:
+    """物业后台只管理自己发的通知 / 活动；商家活动由商户端维护，不能在这里改或删。"""
+    notice = db.get(Notice, notice_id)
+    if not notice or notice.shop_activity_id is not None:
+        raise HTTPException(404, "不存在")
+    return notice
+
+
 @router.get("")
 def list_notices(kind: str = "", db: Session = Depends(get_db), _: Staff = Depends(managers)):
-    stmt = select(Notice).options(selectinload(Notice.signups)).order_by(Notice.id.desc())
+    stmt = (
+        select(Notice)
+        .options(selectinload(Notice.signups))
+        .where(Notice.shop_activity_id.is_(None))
+        .order_by(Notice.id.desc())
+    )
     if kind:
         stmt = stmt.where(Notice.kind == kind)
     return [notice_out(n) for n in db.scalars(stmt).all()]
@@ -55,10 +68,7 @@ def list_notices(kind: str = "", db: Session = Depends(get_db), _: Staff = Depen
 
 @router.get("/{notice_id}")
 def get_notice(notice_id: int, db: Session = Depends(get_db), _: Staff = Depends(managers)):
-    notice = db.get(Notice, notice_id)
-    if not notice:
-        raise HTTPException(404, "不存在")
-    return notice_out(notice, detail=True)
+    return notice_out(_property_notice(db, notice_id), detail=True)
 
 
 @router.post("/uploads")
@@ -75,9 +85,7 @@ async def upload_cover(file: UploadFile = File(...), db: Session = Depends(get_d
 @router.get("/{notice_id}/signups")
 def list_signups(notice_id: int, db: Session = Depends(get_db), _: Staff = Depends(managers)):
     """物业看报名名单：谁、什么时候报的。手机号只给后四位。"""
-    notice = db.get(Notice, notice_id)
-    if not notice:
-        raise HTTPException(404, "不存在")
+    _property_notice(db, notice_id)
     rows = db.scalars(
         select(Signup)
         .options(selectinload(Signup.resident))
@@ -99,7 +107,7 @@ def list_signups(notice_id: int, db: Session = Depends(get_db), _: Staff = Depen
 
 def _checkin_activity(db: Session, notice_id: int) -> None:
     activity = db.get(Notice, notice_id, with_for_update=True)
-    if not activity or activity.kind != "activity" or not activity.published:
+    if not activity or activity.kind != "activity" or not activity.published or activity.shop_activity_id is not None:
         raise HTTPException(409, "仅已发布的活动可核销")
 
 
@@ -154,9 +162,7 @@ def add_notice(body: NoticeIn, db: Session = Depends(get_db), _: Staff = Depends
 
 @router.put("/{notice_id}")
 def update_notice(notice_id: int, body: NoticeIn, db: Session = Depends(get_db), _: Staff = Depends(managers)):
-    notice = db.get(Notice, notice_id)
-    if not notice:
-        raise HTTPException(404, "不存在")
+    notice = _property_notice(db, notice_id)
     _apply(notice, body)
     db.commit()
     return notice_out(notice, detail=True)
@@ -164,9 +170,7 @@ def update_notice(notice_id: int, body: NoticeIn, db: Session = Depends(get_db),
 
 @router.delete("/{notice_id}")
 def delete_notice(notice_id: int, db: Session = Depends(get_db), _: Staff = Depends(managers)):
-    notice = db.get(Notice, notice_id)
-    if not notice:
-        raise HTTPException(404, "不存在")
+    notice = _property_notice(db, notice_id)
     if notice.signups:
         raise HTTPException(400, "已有居民报名，不能删除；可改为不发布")
     db.delete(notice)

@@ -20,7 +20,7 @@ from ..models.houses import Resident
 from ..models.opc import OpcStudio
 from ..rules import community as rules
 from ..timeutil import iso, utcnow
-from . import community_reports, jobs, notify
+from . import community_money, community_reports, jobs, notify
 
 log = logging.getLogger(__name__)
 
@@ -140,6 +140,9 @@ def my_orders(db: Session, me: Resident) -> dict:
             "price_fen": o.price_fen,
             "unit": t.price_unit if t is not None else "次",
             "service": o.service or ((t.intro if t is not None else "") or ""),
+            "pay_status": o.pay_status,
+            "pay_status_name": rules.ORDER_PAY_STATUS.get(o.pay_status, o.pay_status),
+            "need_pay": o.pay_status == "unpaid",
         }
 
     return {"as_buyer": [row(o) for o in as_buyer], "as_talent": [row(o) for o in as_talent]}
@@ -266,6 +269,17 @@ def book(db: Session, me: Resident, talent_id: int, slot_id: int, *, note: str =
         note=note[:200],
     )
     db.add(order)
+    db.flush()
+    pay = community_money.open_payment(
+        db,
+        biz="community_talent",
+        order_id=order.id,
+        title=f"达人服务 · {order.service or '上门服务'}",
+        amount_fen=order.price_fen,
+        resident_id=me.id,
+    )
+    if pay is not None:
+        order.pay_status, order.pay_no = "unpaid", pay.no
     db.commit()
     try:
         who = db.get(Resident, talent.resident_id)
@@ -289,13 +303,22 @@ def cancel(db: Session, me: Resident, order_id: int) -> CommunityTalentOrder:
     order = db.get(CommunityTalentOrder, order_id, with_for_update=True)
     if order is None or order.resident_id != me.id:
         raise HTTPException(404, "这条预约不存在")
+    community_money.ensure_payable(db, order)
     if order.status not in ("requested", "accepted"):
         raise HTTPException(409, "这条预约已经不能取消了")
+    community_money.settle_for_cancel(db, order, reason="买家取消预约", by="buyer")
     order.status = "cancelled"
     slot = db.get(CommunityTalentSlot, order.slot_id)
     if slot is not None and slot.state in ("held", "booked"):
         slot.state = "free"
     db.commit()
+    return order
+
+
+def buyer_order(db: Session, me: Resident, order_id: int) -> CommunityTalentOrder:
+    order = db.get(CommunityTalentOrder, order_id)
+    if order is None or order.resident_id != me.id:
+        raise HTTPException(404, "预约不存在")
     return order
 
 
@@ -312,6 +335,11 @@ def accept(db: Session, me: Resident, order_id: int) -> CommunityTalentOrder:
     talent = db.get(CommunityTalent, order.talent_id)
     if talent is None or talent.resident_id != me.id or talent.status not in ("active", "paused"):
         raise HTTPException(403, "只有达人本人能确认")
+    community_money.ensure_payable(db, order)
+    if order.pay_status == "unpaid":
+        raise HTTPException(409, "买家还没付款，等付了再接单")
+    if order.pay_status == "refunded":
+        raise HTTPException(409, "这条预约已经退款了")
     hit = db.execute(
         update(CommunityTalentOrder)
         .where(CommunityTalentOrder.id == order_id, CommunityTalentOrder.status == "requested")
@@ -336,6 +364,10 @@ def decline(db: Session, me: Resident, order_id: int) -> CommunityTalentOrder:
         raise HTTPException(403, "只有达人本人能拒绝")
     if order.status != "requested":
         raise HTTPException(409, "这条预约已处理")
+    community_money.ensure_payable(db, order)
+    if order.status != "requested":
+        raise HTTPException(409, "这条预约已处理")
+    community_money.settle_for_cancel(db, order, reason="达人拒绝预约", by="talent")
     order.status = "declined"
     db.execute(
         update(CommunityTalentSlot).where(CommunityTalentSlot.id == order.slot_id).values(state="free", held_at=None)
@@ -357,6 +389,11 @@ def finish(db: Session, me: Resident, order_id: int) -> CommunityTalentOrder:
         raise HTTPException(403, "请等待物业审核通过")
     if me.id not in (talent.resident_id, order.resident_id):
         raise HTTPException(403, "跟你没关系")
+    community_money.ensure_payable(db, order)
+    if order.pay_status == "unpaid":
+        raise HTTPException(409, "买家还没付款，付了才能完成")
+    if order.pay_status == "refunded":
+        raise HTTPException(409, "这条预约已经退款了")
     hit = db.execute(
         update(CommunityTalentOrder)
         .where(CommunityTalentOrder.id == order_id, CommunityTalentOrder.status == "accepted")
@@ -386,26 +423,40 @@ def release_stale(db: Session, now: datetime | None = None) -> int:
     )
     n = 0
     for order in stale:
-        order.status = "expired"
-        db.execute(
-            update(CommunityTalentSlot)
-            .where(CommunityTalentSlot.id == order.slot_id, CommunityTalentSlot.state == "held")
-            .values(state="free", held_at=None)
-        )
-        talent = db.get(CommunityTalent, order.talent_id)
-        _notify_buyer(db, order, "预约已过期", f"预约 #{order.id} 未及时确认，档期已释放，可重新预约。")
-        owner = db.get(Resident, talent.resident_id) if talent else None
-        if owner:
-            notify.send(
-                db,
-                biz="community",
-                title="预约已过期",
-                body=f"预约 #{order.id} 超时未接单，档期已恢复可约。",
-                resident=owner,
+        try:
+            # 微信单过期由支付 job 处理；这里兜底处理 mock 和未到支付过期时间就已超过接单时限的情况。
+            community_money.ensure_payable(db, order)
+            if order.status != "requested":
+                continue
+            community_money.settle_for_cancel(db, order, reason="达人超时未接单", by="system")
+            order.status = "expired"
+            db.execute(
+                update(CommunityTalentSlot)
+                .where(CommunityTalentSlot.id == order.slot_id, CommunityTalentSlot.state == "held")
+                .values(state="free", held_at=None)
             )
+            db.commit()
+        except Exception:  # noqa: BLE001 - 一笔退款失败不拖累其它档期，下一轮还会再试
+            db.rollback()
+            log.warning("释放超时预约失败：order=%s", order.id)
+            continue
+        try:
+            talent = db.get(CommunityTalent, order.talent_id)
+            _notify_buyer(db, order, "预约已过期", f"预约 #{order.id} 未及时确认，档期已释放，可重新预约。")
+            owner = db.get(Resident, talent.resident_id) if talent else None
+            if owner:
+                notify.send(
+                    db,
+                    biz="community",
+                    title="预约已过期",
+                    body=f"预约 #{order.id} 超时未接单，档期已恢复可约。",
+                    resident=owner,
+                )
+            db.commit()
+        except Exception:  # noqa: BLE001 - 通知失败不影响已释放档期和退款
+            db.rollback()
+            log.warning("预约过期通知没发出去：order=%s", order.id)
         n += 1
-    if n:
-        db.commit()
     return n
 
 
