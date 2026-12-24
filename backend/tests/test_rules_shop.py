@@ -122,6 +122,20 @@ def test_products():
     text = DOC.section("商品管理")
     assert f"商品名 {rules.PRODUCT_NAME_MAX} 字以内，分类 {rules.PRODUCT_CATEGORY_MAX} 字以内" in text
     assert f"单价 0.01～{rules.PRICE_MAX_FEN // 100} 元" in text
+    assert f"详情描述 {rules.PRODUCT_DESCRIPTION_MAX} 字以内" in text
+    assert f"最多 {rules.PRODUCT_GALLERY_MAX} 张轮播图" in text
+
+
+def test_storefront():
+    text = DOC.section("社区商品详情")
+    assert "主推内容" in text and "全部商品" in text
+    assert "实时订单" in text and "邻居点评" in text and "详情描述" in text and "立即购买" in text
+    assert f"最近 {rules.STOREFRONT_RECENT_DAYS} 天" in text
+    assert f"最多列 {rules.STOREFRONT_RECENT_ORDERS} 条" in text
+    assert f"最近 {rules.STOREFRONT_REVIEW_DAYS} 天" in text
+    assert f"最多列 {rules.STOREFRONT_REVIEWS} 条" in text
+    assert "张*" in text and "金*飞" in text
+    assert "不显示手机号、单元门牌" in text
 
 
 def test_coupons():

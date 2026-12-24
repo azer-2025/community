@@ -13,7 +13,7 @@ from app.ai.client import AiError
 from app.ai.vision import VisionResult
 from app.db import SessionLocal
 from app.models.merchant import MerchantUser
-from app.models.shop import MerchantFeedback
+from app.models.shop import MerchantFeedback, ShopProduct
 
 
 @pytest.fixture
@@ -71,6 +71,93 @@ def test_snap_product(c, files, monkeypatch):  # noqa: F811
     # 打不开的图
     bad = c.post("/api/merchant/shop/products/photo", files={"file": ("a.jpg", b"xx")}, headers=h)
     assert bad.status_code == 400
+
+
+def test_product_detail_description_and_gallery(c, files):  # noqa: F811
+    h = merchant(OWNER)
+    store = stores(OWNER)[0]
+    first = c.post("/api/merchant/shop/products/photo", files={"file": ("cover.jpg", jpeg())}, headers=h).json()
+    second = c.post("/api/merchant/shop/products/photo", files={"file": ("banner.jpg", jpeg())}, headers=h).json()
+    cover = {k: first[k] for k in ("photo_id", "thumb_id")}
+    banner = {k: second[k] for k in ("photo_id", "thumb_id")}
+    made = c.post(
+        "/api/merchant/shop/products",
+        json={
+            "store_id": store,
+            "name": "详情图测试商品",
+            "category": "测试",
+            "price_fen": 800,
+            "photo": cover,
+            "description": "封面之外的轮播图和详情描述",
+            "gallery": [banner],
+        },
+        headers=h,
+    )
+    assert made.status_code == 201, made.text
+    p = made.json()
+    assert p["description"] == "封面之外的轮播图和详情描述"
+    assert len(p["gallery"]) == 1
+    try:
+        _, rh = done_order()
+        detail = c.get(f"/api/resident/shops/products/{p['id']}", headers=rh)
+        assert detail.status_code == 200, detail.text
+        data = detail.json()
+        assert data["description"] == "封面之外的轮播图和详情描述"
+        assert len(data["photos"]) == 2
+        assert data["store"]["id"] == store
+
+        # 改描述、清空轮播图，详情页跟着变
+        changed = c.put(
+            f"/api/merchant/shop/products/{p['id']}",
+            json={"description": "改过的详情", "gallery": []},
+            headers=h,
+        )
+        assert changed.status_code == 200, changed.text
+        assert changed.json()["description"] == "改过的详情" and changed.json()["gallery"] == []
+        data = c.get(f"/api/resident/shops/products/{p['id']}", headers=rh).json()
+        assert data["description"] == "改过的详情"
+        assert len(data["photos"]) == 1
+
+        # 轮播图超过上限不保存
+        too_many = c.put(
+            f"/api/merchant/shop/products/{p['id']}",
+            json={"gallery": [banner] * 7},
+            headers=h,
+        )
+        assert too_many.status_code == 400
+    finally:
+        with SessionLocal() as db:
+            product = db.get(ShopProduct, p["id"])
+            if product:
+                db.delete(product)
+                db.commit()
+
+
+def test_gallery_only_promotes_cover(c, files):  # noqa: F811
+    h = merchant(OWNER)
+    store = stores(OWNER)[0]
+    shot = c.post("/api/merchant/shop/products/photo", files={"file": ("only.jpg", jpeg())}, headers=h).json()
+    ref = {k: shot[k] for k in ("photo_id", "thumb_id")}
+    made = c.post(
+        "/api/merchant/shop/products",
+        json={
+            "store_id": store,
+            "name": "只传了轮播图的测试商品",
+            "category": "测试",
+            "price_fen": 900,
+            "gallery": [ref],
+        },
+        headers=h,
+    )
+    assert made.status_code == 201, made.text
+    p = made.json()
+    assert p["photo_id"] == ref["photo_id"] and p["thumb_id"] == ref["thumb_id"]
+    assert p["photo"] and p["thumb"] and p["gallery"] == []
+    with SessionLocal() as db:
+        product = db.get(ShopProduct, p["id"])
+        if product:
+            db.delete(product)
+            db.commit()
 
 
 def test_chat_image_store_and_feedback(c, files, monkeypatch, fake_chat):  # noqa: F811

@@ -458,6 +458,10 @@ export const chatFeedback = (
 ) => api(`/api/merchant/shop/chat/${chatId}/feedback`, { method: 'POST', json: body });
 
 /** 商品管理（D-218）：店长按门店管，不删除，不卖了就下架 */
+export interface ProductPhoto extends PhotoRef {
+  photo: string | null;
+  thumb: string | null;
+}
 export interface Product {
   id: number;
   store_id: number;
@@ -465,9 +469,14 @@ export interface Product {
   category: string;
   price_fen: number | null;
   active: boolean;
+  description: string;
   /** 商品照片（D-225）：店长拍过的才有，临时链接 */
+  photo_id: number | null;
+  thumb_id: number | null;
   photo: string | null;
   thumb: string | null;
+  /** 封面之外的轮播图 */
+  gallery: ProductPhoto[];
 }
 
 /** 拍商品存好的照片：加商品、改商品时带上 */
@@ -493,11 +502,21 @@ export const addProduct = (body: {
   name: string;
   category: string;
   price_fen: number | null;
+  description?: string;
   photo?: PhotoRef;
+  gallery?: PhotoRef[];
 }) => api<Product>('/api/merchant/shop/products', { method: 'POST', json: body });
 export const editProduct = (
   id: number,
-  body: { name?: string; category?: string; price_fen?: number; active?: boolean; photo?: PhotoRef },
+  body: {
+    name?: string;
+    category?: string;
+    price_fen?: number;
+    active?: boolean;
+    description?: string;
+    photo?: PhotoRef;
+    gallery?: PhotoRef[];
+  },
 ) => api<Product>(`/api/merchant/shop/products/${id}`, { method: 'PUT', json: body });
 
 /** 优惠券（D-219，docs/rules/shop.md「优惠券」）：店长发满减券、停发，店员只能看 */

@@ -1,6 +1,15 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ApiError } from '../../api/client';
-import { addProduct, editProduct, getProducts, getRestock, type Product, type Restock } from '../../api/shop';
+import {
+  addProduct,
+  editProduct,
+  getProducts,
+  getRestock,
+  type PhotoRef,
+  type Product,
+  productPhoto,
+  type Restock,
+} from '../../api/shop';
 import { useShopLive } from '../../api/shopLive';
 import {
   Badge,
@@ -21,13 +30,21 @@ import './products.css';
 
 type Tab = 'list' | 'restock';
 
+const GALLERY_MAX = 6;
+
 interface Form {
   name: string;
   category: string;
   price: string;
+  description: string;
 }
 
-const EMPTY: Form = { name: '', category: '', price: '' };
+interface DraftPhoto {
+  ref: PhotoRef;
+  preview: string;
+}
+
+const EMPTY: Form = { name: '', category: '', price: '', description: '' };
 
 export default function Products() {
   const { me } = useSession();
@@ -37,8 +54,13 @@ export default function Products() {
   const [editing, setEditing] = useState<Product | 'new' | null>(null);
   const [form, setForm] = useState<Form>(EMPTY);
   const [active, setActive] = useState(true);
+  const [cover, setCover] = useState<DraftPhoto | null>(null);
+  const [gallery, setGallery] = useState<DraftPhoto[]>([]);
+  const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
+  const coverInput = useRef<HTMLInputElement>(null);
+  const galleryInput = useRef<HTMLInputElement>(null);
 
   const [products, reloadProducts, productError] = useLoad(() => getProducts(storeId), [storeId]);
   const [restock, reloadRestock, restockError] = useLoad(() => getRestock(storeId), [storeId]);
@@ -51,31 +73,98 @@ export default function Products() {
     setEditing('new');
     setForm(EMPTY);
     setActive(true);
+    setCover(null);
+    setGallery([]);
     setProblem('');
   };
   const openEdit = (p: Product) => {
     setEditing(p);
-    setForm({ name: p.name, category: p.category, price: p.price_fen === null ? '' : String(p.price_fen / 100) });
+    setForm({
+      name: p.name,
+      category: p.category,
+      price: p.price_fen === null ? '' : String(p.price_fen / 100),
+      description: p.description,
+    });
     setActive(p.active);
+    setCover(
+      p.photo_id && p.thumb_id
+        ? { ref: { photo_id: p.photo_id, thumb_id: p.thumb_id }, preview: p.thumb ?? p.photo ?? '' }
+        : null,
+    );
+    setGallery(
+      p.gallery.flatMap((g) =>
+        g.photo_id && g.thumb_id
+          ? [{ ref: { photo_id: g.photo_id, thumb_id: g.thumb_id }, preview: g.thumb ?? g.photo ?? '' }]
+          : [],
+      ),
+    );
     setProblem('');
   };
 
+  const addPhotos = async (files: File[], target: 'cover' | 'gallery') => {
+    if (!files.length || uploading) return;
+    setUploading(true);
+    setProblem('');
+    try {
+      if (target === 'cover') {
+        const saved = await productPhoto(files[0]);
+        setCover({ ref: { photo_id: saved.photo_id, thumb_id: saved.thumb_id }, preview: saved.thumb });
+      } else {
+        const room = GALLERY_MAX - gallery.length;
+        if (room <= 0) {
+          setProblem(`轮播图最多 ${GALLERY_MAX} 张`);
+          return;
+        }
+        const chosen = files.slice(0, room);
+        if (files.length > room) setProblem(`轮播图最多 ${GALLERY_MAX} 张，多的没加`);
+        const added: DraftPhoto[] = [];
+        for (const file of chosen) {
+          const saved = await productPhoto(file);
+          added.push({
+            ref: { photo_id: saved.photo_id, thumb_id: saved.thumb_id },
+            preview: saved.thumb,
+          });
+        }
+        setGallery((items) => [...items, ...added]);
+      }
+    } catch (e: unknown) {
+      setProblem(e instanceof ApiError ? e.message : '照片没传上去');
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const save = () => {
+    if (uploading) return setProblem('照片还在上传，等一下再保存');
     const name = form.name.trim();
     const category = form.category.trim();
+    const description = form.description.trim();
     const priceFen = form.price !== '' ? Math.round(Number(form.price) * 100) : null;
     if (!name) return setProblem('商品名要填');
     if (priceFen !== null && (!Number.isFinite(priceFen) || priceFen < 0)) return setProblem('价格要填不小于 0 的数字');
     setBusy(true);
     setProblem('');
+    const photo = cover ? { photo: cover.ref } : {};
+    const galleryRefs = gallery.map((g) => g.ref);
     const request =
       editing === 'new'
-        ? addProduct({ store_id: storeId, name, category, price_fen: priceFen })
+        ? addProduct({
+            store_id: storeId,
+            name,
+            category,
+            price_fen: priceFen,
+            description,
+            ...photo,
+            gallery: galleryRefs,
+          })
         : editProduct((editing as Product).id, {
             name,
             category,
             ...(priceFen === null ? {} : { price_fen: priceFen }),
             active,
+            description,
+            ...photo,
+            gallery: galleryRefs,
           });
     request.then(
       () => {
@@ -128,7 +217,7 @@ export default function Products() {
     <div className="page">
       <PageHead
         title="商品库存"
-        sub="按门店维护商品、价格和上下架；标了价格并上架的商品，居民端社区商家与周边好店会实时看到。库存够不够、要不要补货在「补货建议」里看。"
+        sub="按门店维护商品、价格、上下架、封面、轮播图和详情描述；标了价格并上架的商品，居民端社区优选和周边好店会实时看到。库存够不够、要不要补货在「补货建议」里看。"
         actions={
           <>
             {me.merchant.store_list.length > 1 && (
@@ -161,7 +250,7 @@ export default function Products() {
       {tab === 'list' ? (
         <Card pad={false}>
           {products.length === 0 ? (
-            <Empty>这家门店还没加商品，加几个居民才能在周边好店看到。</Empty>
+            <Empty>这家门店还没加商品，加几个居民才能在社区优选和周边好店看到。</Empty>
           ) : (
             <div className="table-wrap">
               <table className="table">
@@ -217,7 +306,7 @@ export default function Products() {
                 <button className="btn" onClick={() => setEditing(null)}>
                   取消
                 </button>
-                <button className="btn primary" disabled={busy} onClick={save}>
+                <button className="btn primary" disabled={busy || uploading} onClick={save}>
                   {busy ? '保存中…' : '保存'}
                 </button>
               </>
@@ -250,7 +339,88 @@ export default function Products() {
                   onChange={(e) => setForm({ ...form, price: e.target.value.replace(/[^\d.]/g, '') })}
                 />
               </Field>
+              <Field label="详情描述" hint="社区优选详情页会显示，最多 1000 字" wide>
+                <textarea
+                  className="input"
+                  rows={4}
+                  maxLength={1000}
+                  value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                />
+              </Field>
             </div>
+            <div className="product-photo-editor">
+              <div className="product-photo-label">商品照片（封面和轮播图；居民在社区优选详情页看到）</div>
+              <div className="product-photo-grid">
+                <div className="product-photo-block">
+                  <div className="product-photo-preview">
+                    {cover ? <img src={cover.preview} alt="" /> : <span>还没有封面</span>}
+                  </div>
+                  <button
+                    type="button"
+                    className="btn sm"
+                    disabled={uploading || busy}
+                    onClick={() => coverInput.current?.click()}
+                  >
+                    {cover ? '换封面' : '上传封面'}
+                  </button>
+                </div>
+                <div className="product-gallery-block">
+                  <div className="product-gallery-list">
+                    {gallery.map((g, i) => (
+                      <div key={g.ref.photo_id} className="product-gallery-item">
+                        <img src={g.preview} alt="" />
+                        <button
+                          type="button"
+                          aria-label="删除这张轮播图"
+                          disabled={uploading || busy}
+                          onClick={() => setGallery((items) => items.filter((_, j) => j !== i))}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                    {gallery.length < GALLERY_MAX && (
+                      <button
+                        type="button"
+                        className="product-gallery-add"
+                        aria-label="加一张轮播图"
+                        disabled={uploading || busy}
+                        onClick={() => galleryInput.current?.click()}
+                      >
+                        +
+                      </button>
+                    )}
+                  </div>
+                  <div className="product-gallery-count">
+                    轮播图 {gallery.length}/{GALLERY_MAX} 张{uploading && ' · 上传中…'}
+                  </div>
+                </div>
+              </div>
+            </div>
+            <input
+              ref={coverInput}
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? []);
+                e.target.value = '';
+                void addPhotos(files, 'cover');
+              }}
+            />
+            <input
+              ref={galleryInput}
+              type="file"
+              accept="image/*"
+              multiple
+              hidden
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? []);
+                e.target.value = '';
+                void addPhotos(files, 'gallery');
+              }}
+            />
             {editing !== 'new' && (
               <label className="switch-row product-active">
                 <input
@@ -259,7 +429,7 @@ export default function Products() {
                   checked={active}
                   onChange={(e) => setActive(e.target.checked)}
                 />
-                在售（关掉后居民在周边好店看不到这个商品）
+                在售（关掉后居民在周边好店和社区优选看不到这个商品）
               </label>
             )}
           </Modal>

@@ -6,26 +6,33 @@
 预约排号（D-222）：门店开了排号，店铺页取号、看前面几位、不排了；开了预约，选哪天哪个时段约、取消。
 """
 
-from datetime import date
+from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import func, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy import distinct, func, or_, select
+from sqlalchemy.orm import Session, selectinload
 
 from ..db import get_db
 from ..deps import current_resident
-from ..models.houses import Resident
+from ..models.houses import House, Resident
 from ..models.marketing import MarketingContent, MarketingPush
 from ..models.merchant import Merchant, MerchantStore
-from ..models.shop import ShopBooking, ShopCoupon, ShopOrder, ShopProduct, ShopQueue
+from ..models.shop import ShopBooking, ShopCoupon, ShopOrder, ShopOrderItem, ShopProduct, ShopQueue, ShopReview
 from ..rules.marketing import EVENTS, SHOW_FROM
 from ..rules.merchant import STATUS as MERCHANT_STATUS
+from ..rules.shop import (
+    STOREFRONT_RECENT_DAYS,
+    STOREFRONT_RECENT_ORDERS,
+    STOREFRONT_REVIEW_DAYS,
+    STOREFRONT_REVIEWS,
+)
 from ..serial.marketing import post_for_resident
 from ..serial.shop import (
     booking_for_resident,
     coupon_for_resident,
     order_for_resident,
+    product_detail_for_resident,
     product_for_catalog,
     product_for_resident,
     queue_for_resident,
@@ -48,7 +55,7 @@ from ..services import (
     shop_money,
     shop_review,
 )
-from ..timeutil import cn_today, iso
+from ..timeutil import cn_today, iso, utcnow
 
 router = APIRouter(prefix="/api/resident/shops", tags=["周边好店"])
 MINE_LIMIT = 30
@@ -320,6 +327,14 @@ def my_bookings(me: Resident = Depends(current_resident), db: Session = Depends(
     }
 
 
+def _product_shot_ids(p: ShopProduct) -> list[int]:
+    ids = [i for i in (p.photo_id, p.thumb_id) if i]
+    for item in p.gallery or []:
+        if isinstance(item, dict):
+            ids.extend(i for i in (item.get("photo_id"), item.get("thumb_id")) if i)
+    return ids
+
+
 @router.get("/products")
 def catalog(
     limit: int = Query(24, ge=1, le=100), _: Resident = Depends(current_resident), db: Session = Depends(get_db)
@@ -332,8 +347,79 @@ def catalog(
         .order_by(ShopProduct.id.desc())
     ).all()
     picked = [(p, s) for p, s in rows if shop.usable_store(s)][:limit]
-    shots = photos.link_map(db, shop_media.SERVICE, [p.thumb_id for p, _ in picked if p.thumb_id])
+    shots = photos.link_map(db, shop_media.SERVICE, [i for p, _ in picked for i in _product_shot_ids(p)])
     return [product_for_catalog(p, s, shop.open_now(s), shots) for p, s in picked]
+
+
+@router.get("/products/{product_id}")
+def product_detail(product_id: int, _: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """社区优选商品详情：对应门店、最近订单（脱敏）、邻居点评和详情描述。"""
+    p = db.get(ShopProduct, product_id)
+    if not p or not p.active or p.price_fen is None:
+        raise HTTPException(404, "没有这个商品")
+    s = db.get(MerchantStore, p.store_id)
+    if not shop.usable_store(s):
+        raise HTTPException(404, "没有这个商品")
+
+    since = utcnow() - timedelta(days=STOREFRONT_RECENT_DAYS)
+    order_filters = (
+        ShopOrderItem.product_id == p.id,
+        ShopOrder.store_id == p.store_id,
+        ShopOrder.status != "cancelled",
+        ShopOrder.created_at >= since,
+    )
+    recent = db.execute(
+        select(ShopOrder, ShopOrderItem.quantity)
+        .join(ShopOrderItem, ShopOrderItem.order_id == ShopOrder.id)
+        .where(*order_filters)
+        .options(selectinload(ShopOrder.resident).selectinload(Resident.house).selectinload(House.building))
+        .order_by(ShopOrder.created_at.desc())
+        .limit(STOREFRONT_RECENT_ORDERS)
+    ).all()
+    order_count = db.scalar(
+        select(func.count(distinct(ShopOrder.resident_id)))
+        .select_from(ShopOrder)
+        .join(ShopOrderItem, ShopOrderItem.order_id == ShopOrder.id)
+        .where(*order_filters)
+    )
+    review_since = utcnow() - timedelta(days=STOREFRONT_REVIEW_DAYS)
+    review_where = (
+        ShopOrderItem.product_id == p.id,
+        ShopOrder.store_id == p.store_id,
+        ShopReview.created_at >= review_since,
+    )
+    reviews = list(
+        db.scalars(
+            select(ShopReview)
+            .join(ShopOrder, ShopOrder.id == ShopReview.order_id)
+            .join(ShopOrderItem, ShopOrderItem.order_id == ShopOrder.id)
+            .where(*review_where)
+            .options(selectinload(ShopReview.order).selectinload(ShopOrder.items))
+            .order_by(ShopReview.created_at.desc())
+            .limit(STOREFRONT_REVIEWS)
+        )
+    )
+    review_count, stars = db.execute(
+        select(func.count(ShopReview.id), func.coalesce(func.sum(ShopReview.stars), 0))
+        .join(ShopOrder, ShopOrder.id == ShopReview.order_id)
+        .join(ShopOrderItem, ShopOrderItem.order_id == ShopOrder.id)
+        .where(*review_where)
+    ).one()
+    links = photos.link_map(db, shop_media.SERVICE, _product_shot_ids(p))
+    rating = {
+        "count": int(review_count),
+        "avg": round(stars / review_count, 1) if review_count else None,
+    }
+    return product_detail_for_resident(
+        p,
+        s,
+        shop.open_now(s),
+        links,
+        [(o, qty) for o, qty in recent],
+        int(order_count or 0),
+        reviews,
+        rating,
+    )
 
 
 @router.get("/events")

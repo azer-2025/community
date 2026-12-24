@@ -68,6 +68,8 @@ from ..rules.shop import (
     ORDER_OPEN,
     PRICE_MAX_FEN,
     PRODUCT_CATEGORY_MAX,
+    PRODUCT_DESCRIPTION_MAX,
+    PRODUCT_GALLERY_MAX,
     PRODUCT_NAME_MAX,
     REPORT_KINDS,
     SLOT_CAPACITY_MAX,
@@ -473,13 +475,32 @@ def _product_out(p: ShopProduct, links: dict[int, str]) -> dict:
         "category": p.category,
         "price_fen": p.price_fen,
         "active": p.active,
+        "description": p.description,
+        "photo_id": p.photo_id,
+        "thumb_id": p.thumb_id,
         "photo": links.get(p.photo_id) if p.photo_id else None,
         "thumb": links.get(p.thumb_id) if p.thumb_id else None,
+        "gallery": [
+            {
+                "photo_id": item.get("photo_id"),
+                "thumb_id": item.get("thumb_id"),
+                "photo": links.get(item.get("photo_id")),
+                "thumb": links.get(item.get("thumb_id")),
+            }
+            for item in (p.gallery or [])
+            if isinstance(item, dict)
+        ],
     }
 
 
 def _product_links(db: Session, rows: list[ShopProduct]) -> dict[int, str]:
-    return photos.link_map(db, shop_media.SERVICE, [i for p in rows for i in (p.photo_id, p.thumb_id) if i])
+    ids: set[int] = set()
+    for p in rows:
+        ids.update(i for i in (p.photo_id, p.thumb_id) if i)
+        for item in p.gallery or []:
+            if isinstance(item, dict):
+                ids.update(i for i in (item.get("photo_id"), item.get("thumb_id")) if i)
+    return photos.link_map(db, shop_media.SERVICE, list(ids))
 
 
 @router.get("/products")
@@ -504,6 +525,17 @@ def _product_fields(p: ShopProduct, name: str | None, category: str | None, pric
         raise HTTPException(400, f"单价要在 0.01～{PRICE_MAX_FEN // 100} 元之间")
     if price_fen is not None:
         p.price_fen = price_fen
+
+
+def _set_description(p: ShopProduct, description: str | None) -> bool:
+    if description is None:
+        return False
+    description = description.strip()
+    if len(description) > PRODUCT_DESCRIPTION_MAX:
+        raise HTTPException(400, f"详情描述最多 {PRODUCT_DESCRIPTION_MAX} 个字")
+    changed = p.description != description
+    p.description = description
+    return changed
 
 
 def _no_same_name(db: Session, p: ShopProduct) -> None:
@@ -532,22 +564,59 @@ def _set_photo(db: Session, user: MerchantUser, p: ShopProduct, ref: PhotoRef | 
     return changed
 
 
+def _set_gallery(db: Session, user: MerchantUser, p: ShopProduct, refs: list[PhotoRef] | None) -> bool:
+    """封面之外的轮播图；传空列表是清空。每张必须是这个店长自己拍的。"""
+    if refs is None:
+        return False
+    if len(refs) > PRODUCT_GALLERY_MAX:
+        raise HTTPException(400, f"轮播图最多 {PRODUCT_GALLERY_MAX} 张")
+    shots = []
+    seen: set[int] = set()
+    for ref in refs:
+        if ref.photo_id in seen:
+            continue
+        large, thumb = shop_media.own_photo(db, user, ref.photo_id, ref.thumb_id)
+        if (large.id, thumb.id) == (p.photo_id, p.thumb_id):
+            continue
+        seen.add(large.id)
+        shots.append({"photo_id": large.id, "thumb_id": thumb.id})
+    changed = shots != (p.gallery or [])
+    p.gallery = shots
+    return changed
+
+
+def _promote_gallery_cover(p: ShopProduct) -> None:
+    """只传了轮播图、没有封面时，拿第一张当封面，列表和详情都看得到图。"""
+    if p.photo_id is None and p.gallery:
+        first = p.gallery.pop(0)
+        p.photo_id, p.thumb_id = first["photo_id"], first["thumb_id"]
+
+
 class ProductIn(BaseModel):
     store_id: int
     name: str
     category: str = ""
     price_fen: int | None = None
     photo: PhotoRef | None = None
+    description: str = ""
+    gallery: list[PhotoRef] = Field(default_factory=list)
 
 
 @router.post("/products", status_code=201)
 def add_product(body: ProductIn, user: MerchantUser = Depends(owner), db: Session = Depends(get_db)):
     p = ShopProduct(store_id=_store(user, body.store_id).id, name="", category="")
     _product_fields(p, body.name, body.category, body.price_fen)
+    _set_description(p, body.description)
     _no_same_name(db, p)
     _set_photo(db, user, p, body.photo)
+    _set_gallery(db, user, p, body.gallery)
+    _promote_gallery_cover(p)
     db.add(p)
-    detail = f"{p.category or '没分类'}，{_yuan(p.price_fen)}" + ("，带照片" if p.photo_id else "")
+    detail = f"{p.category or '没分类'}，{_yuan(p.price_fen)}"
+    if p.photo_id:
+        detail += "，带照片"
+    if p.gallery:
+        detail += f"，{len(p.gallery)} 张轮播图"
     log.add(db, user, "product_add", p.name, detail, p.store_id)
     db.commit()
     shop_live.publish("product", p.store_id)
@@ -596,6 +665,8 @@ class ProductEdit(BaseModel):
     price_fen: int | None = None
     active: bool | None = None
     photo: PhotoRef | None = None
+    description: str | None = None
+    gallery: list[PhotoRef] | None = None
 
 
 @router.put("/products/{product_id}")
@@ -610,9 +681,12 @@ def edit_product(
     with db.no_autoflush:
         _product_fields(p, body.name, body.category, body.price_fen)
         _no_same_name(db, p)
+    description_changed = _set_description(p, body.description)
     if body.active is not None:
         p.active = body.active
     new_photo = _set_photo(db, user, p, body.photo)
+    gallery_changed = _set_gallery(db, user, p, body.gallery)
+    _promote_gallery_cover(p)
     changed = [
         f"{label} {old} → {new}"
         for label, old, new in (
@@ -626,6 +700,10 @@ def edit_product(
         changed.append("上架" if p.active else "下架")
     if new_photo:
         changed.append("换了照片")
+    if description_changed:
+        changed.append("改了详情描述")
+    if gallery_changed:
+        changed.append("换了轮播图")
     if changed:
         log.add(db, user, "product_edit", p.name, "，".join(changed), p.store_id)
     db.commit()

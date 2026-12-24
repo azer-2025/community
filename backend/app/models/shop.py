@@ -33,6 +33,9 @@ class ShopProduct(Base):
     # 商品照片（D-225）：商户拍的，存在 hys-shop 桶，大图、缩略图；没拍过为空
     photo_id: Mapped[int | None] = mapped_column(ForeignKey("stored_file.id"))
     thumb_id: Mapped[int | None] = mapped_column(ForeignKey("stored_file.id"))
+    # 社区优选详情页：详情描述、轮播图（封面之外的照片，每张存大图和缩略图编号）
+    description: Mapped[str] = mapped_column(Text, default="", server_default="")
+    gallery: Mapped[list] = mapped_column(JSON, default=list, server_default="[]")
 
 
 class ShopSalesPeriod(Base):
