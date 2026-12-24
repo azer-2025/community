@@ -3,6 +3,7 @@
 import base64
 import hmac
 import json
+import logging
 import re
 import secrets
 import time
@@ -25,9 +26,10 @@ from ..models.payments import PayOrder, PayRefund
 ORIGIN = "https://api.mch.weixin.qq.com"
 OAUTH_ORIGIN = "https://open.weixin.qq.com/connect/oauth2/authorize"
 OAUTH_TOKEN_URL = "https://api.weixin.qq.com/sns/oauth2/access_token"
-WEB_TRADE_TYPES = frozenset({"JSAPI", "MWEB"})
+WEB_TRADE_TYPES = frozenset({"JSAPI", "MWEB", "NATIVE"})
 APP_TRADE_TYPES = frozenset({"APP"})
 TRADE_TYPES = WEB_TRADE_TYPES | APP_TRADE_TYPES
+log = logging.getLogger(__name__)
 
 
 class BadNotice(ValueError):
@@ -167,10 +169,27 @@ class WechatPay:
                 raise ValueError("invalid response")
             # The upstream's error responses are not required to be signed.
             if not response.is_success:
-                raise WechatError(str(data.get("code", "")))
-            self._verify_signature(response.content, response.headers)
+                code = str(data.get("code", ""))
+                log.warning(
+                    "WeChat Pay API error: method=%s path=%s status=%s code=%s message=%s",
+                    method,
+                    path,
+                    response.status_code,
+                    code,
+                    data.get("message", ""),
+                )
+                raise WechatError(code)
+            if response.status_code != 204 or "Wechatpay-Signature" in response.headers:
+                self._verify_signature(response.content, response.headers)
             return data
         except (httpx.RequestError, ValueError) as exc:
+            log.warning(
+                "WeChat Pay request failed: method=%s path=%s error=%s: %s",
+                method,
+                path,
+                type(exc).__name__,
+                exc,
+            )
             raise WechatError() from exc
 
     def _order_request(
@@ -214,8 +233,8 @@ class WechatPay:
             import segno
 
             qr_svg = segno.make(code_url, error="m").svg_data_uri(scale=6, border=2, dark="#111114", light="#ffffff")
-        except Exception:  # noqa: BLE001 - 二维码生成失败时仍把 code_url 交给收银台
-            pass
+        except Exception as exc:  # noqa: BLE001 - 二维码生成失败时仍把 code_url 交给收银台
+            log.warning("WeChat Native QR render failed: %s", exc)
         return code_url, qr_svg
 
     def h5_checkout(self, order: PayOrder, payer_ip: str) -> str:

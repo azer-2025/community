@@ -27,7 +27,7 @@ class PayOrder(Base):
     refunded_fen: Mapped[int] = mapped_column(Integer, default=0)
     channel: Mapped[str] = mapped_column(String(10))  # mock 模拟支付 / wechat 微信支付（A2-48）
     wechat_prepay_id: Mapped[str | None] = mapped_column(String(64))
-    wechat_trade_type: Mapped[str | None] = mapped_column(String(5))
+    wechat_trade_type: Mapped[str | None] = mapped_column(String(16))
     wechat_payer_hash: Mapped[str | None] = mapped_column(String(64))
     status: Mapped[str] = mapped_column(String(10), default="unpaid", index=True)
     resident_id: Mapped[int] = mapped_column(ForeignKey("resident.id"), index=True)  # 付款的居民
