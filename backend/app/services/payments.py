@@ -179,8 +179,16 @@ def _checkout_order(db: Session, no: str, trade_type: str) -> PayOrder:
     order = _lock_order(db, no)
     if order is None or order.status != "unpaid" or utcnow() + timedelta(minutes=1) >= order.expires_at:
         raise HTTPException(409, "订单已支付或即将超时，请查看订单状态")
-    if order.wechat_trade_type not in (None, trade_type):
-        entry = {"JSAPI": "微信内", "MWEB": "手机浏览器", "APP": "居民 App"}.get(order.wechat_trade_type, "其他入口")
+    allowed = {None, trade_type}
+    if trade_type == "MWEB":
+        allowed.add("NATIVE")
+    if order.wechat_trade_type not in allowed:
+        entry = {
+            "JSAPI": "微信内",
+            "MWEB": "手机浏览器",
+            "NATIVE": "扫码支付",
+            "APP": "居民 App",
+        }.get(order.wechat_trade_type, "其他入口")
         raise HTTPException(409, f"这笔订单已从{entry}发起支付，请回到原入口继续付款")
     return order
 
@@ -230,12 +238,17 @@ def wechat_checkout(
         order = _checkout_order(db, no, trade_type)
 
     if mode == "h5":
+        if order.wechat_trade_type == "NATIVE":
+            code_url, qr_svg = channel.native_checkout(order)
+            db.commit()
+            return {"kind": "native", "code_url": code_url, "qr_svg": qr_svg}
         try:
             url = channel.h5_checkout(order, payer_ip)
             db.commit()
             return {"kind": "h5", "url": url}
         except HTTPException:
             code_url, qr_svg = channel.native_checkout(order)
+            order.wechat_trade_type = "NATIVE"
             db.commit()
             return {"kind": "native", "code_url": code_url, "qr_svg": qr_svg}
     if not order.wechat_prepay_id:
@@ -389,8 +402,10 @@ def _record_payment(db: Session, order: PayOrder, notice: Notice) -> None:
         raise BadNotice("渠道返回的订单号不匹配")
     if notice.amount_fen != order.amount_fen:
         raise BadNotice("金额对不上，请人工核对")
+    expected = order.wechat_trade_type
+    actual = notice.raw.get("trade_type")
     if order.channel == "wechat" and (
-        order.wechat_trade_type is None or notice.raw.get("trade_type") != order.wechat_trade_type
+        expected is None or (actual != expected and not (expected == "MWEB" and actual == "NATIVE"))
     ):
         raise BadNotice("微信支付入口不匹配")
     if _seen_txn(db, order, notice):
