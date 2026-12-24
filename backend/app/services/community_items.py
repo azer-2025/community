@@ -1,4 +1,4 @@
-"""闲置转让（D-251）：直接卖断，不收押金、不走线上支付，钱线下一手交。
+"""闲置转让（D-251）：直接卖断，标价大于 0 的订单下单时走平台线上支付（暂不做自动打款）。
 
 - 物品：在售 → 有人想要 → 已谈好 → 已卖出
 - 私信：买家和卖家在「某件东西」下直接聊，**手机号互不可见**
@@ -21,7 +21,7 @@ from ..models.houses import Resident
 from ..rules import community as rules
 from ..timeutil import iso, utcnow
 from . import community as community_svc
-from . import community_reports, notify, photos
+from . import community_money, community_reports, notify, photos
 
 log = logging.getLogger(__name__)
 
@@ -174,6 +174,17 @@ def request(db: Session, me: Resident, item_id: int, *, note: str = "") -> Commu
         note=note[:200],
     )
     db.add(order)
+    db.flush()
+    pay = community_money.open_payment(
+        db,
+        biz="community_item",
+        order_id=order.id,
+        title=f"闲置 · {item.title}",
+        amount_fen=order.price_fen,
+        resident_id=me.id,
+    )
+    if pay is not None:
+        order.pay_status, order.pay_no = "unpaid", pay.no
     db.commit()
     try:
         owner = db.get(Resident, item.owner_id)
@@ -182,6 +193,13 @@ def request(db: Session, me: Resident, item_id: int, *, note: str = "") -> Commu
             db.commit()
     except Exception:  # noqa: BLE001 - 通知失败不影响下单
         log.warning("闲置通知没发出去：item=%s", item_id)
+    return order
+
+
+def buyer_order(db: Session, me: Resident, order_id: int) -> CommunityRentOrder:
+    order = db.get(CommunityRentOrder, order_id)
+    if order is None or order.borrower_id != me.id:
+        raise HTTPException(404, "订单不存在")
     return order
 
 
@@ -197,6 +215,11 @@ def _owner_order(db: Session, me: Resident, order_id: int) -> tuple[CommunityRen
 
 def agree(db: Session, me: Resident, order_id: int) -> CommunityRentOrder:
     order, item = _owner_order(db, me, order_id)
+    community_money.ensure_payable(db, order)
+    if order.pay_status == "unpaid":
+        raise HTTPException(409, "买家还没付款，等付了再同意")
+    if order.pay_status == "refunded":
+        raise HTTPException(409, "这单已经退款了")
     hit = db.execute(
         update(CommunityItem)
         .where(CommunityItem.id == item.id, CommunityItem.status == "requested")
@@ -211,6 +234,10 @@ def agree(db: Session, me: Resident, order_id: int) -> CommunityRentOrder:
 
 def reject(db: Session, me: Resident, order_id: int) -> CommunityRentOrder:
     order, item = _owner_order(db, me, order_id)
+    community_money.ensure_payable(db, order)
+    if order.status not in ("requested", "agreed"):
+        raise HTTPException(409, "这个订单状态变了")
+    community_money.settle_for_cancel(db, order, reason="卖家拒绝", by="owner")
     order.status = "declined"
     db.execute(
         update(CommunityItem)
@@ -229,6 +256,11 @@ def complete(db: Session, me: Resident, order_id: int) -> CommunityRentOrder:
     item = _item(db, order.item_id)
     if me.id not in (item.owner_id, order.borrower_id):
         raise HTTPException(403, "跟你没关系")
+    community_money.ensure_payable(db, order)
+    if order.pay_status == "unpaid":
+        raise HTTPException(409, "买家还没付款，付了才能成交")
+    if order.pay_status == "refunded":
+        raise HTTPException(409, "这单已经退款了")
     hit = db.execute(
         update(CommunityRentOrder)
         .where(CommunityRentOrder.id == order_id, CommunityRentOrder.status == "agreed")
@@ -249,8 +281,10 @@ def cancel(db: Session, me: Resident, order_id: int) -> CommunityRentOrder:
         raise HTTPException(404, "订单不存在")
     if order.borrower_id != me.id:
         raise HTTPException(403, "只有买家能取消")
+    community_money.ensure_payable(db, order)
     if order.status not in ("requested", "agreed"):
         raise HTTPException(409, "这个订单取消不了")
+    community_money.settle_for_cancel(db, order, reason="买家取消", by="buyer")
     order.status = "cancelled"
     db.execute(
         update(CommunityItem)
@@ -413,9 +447,32 @@ def orders_of(db: Session, me: Resident) -> dict:
             {"id": i.id, "title": i.title, "status": i.status, "review_note": i.review_note, "price_fen": i.price_fen}
             for i in mine
         ],
-        "bought": [{"id": o.id, "item_id": o.item_id, "status": o.status, "at": iso(o.created_at)} for o in bought],
+        "bought": [
+            {
+                "id": o.id,
+                "item_id": o.item_id,
+                "status": o.status,
+                "title": o.title,
+                "price_fen": o.price_fen,
+                "pay_status": o.pay_status,
+                "pay_status_name": rules.ORDER_PAY_STATUS.get(o.pay_status, o.pay_status),
+                "need_pay": o.pay_status == "unpaid",
+                "at": iso(o.created_at),
+            }
+            for o in bought
+        ],
         "incoming": [
-            {"id": o.id, "item_id": o.item_id, "buyer_id": o.borrower_id, "status": o.status, "at": iso(o.created_at)}
+            {
+                "id": o.id,
+                "item_id": o.item_id,
+                "buyer_id": o.borrower_id,
+                "status": o.status,
+                "title": o.title,
+                "price_fen": o.price_fen,
+                "pay_status": o.pay_status,
+                "pay_status_name": rules.ORDER_PAY_STATUS.get(o.pay_status, o.pay_status),
+                "at": iso(o.created_at),
+            }
             for o in incoming
         ],
     }

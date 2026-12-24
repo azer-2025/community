@@ -3,11 +3,14 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLoad } from '../../../components/useLoad';
+import type { Payment } from '../../../pay/api';
+import { PaySheet } from '../../../pay/PaySheet';
 import {
   acceptTalentOrder,
   cancelTalentOrder,
   declineTalentOrder,
   finishTalentOrder,
+  getTalentOrderPayment,
   myTalent,
   type Talent,
   type TalentOrder,
@@ -47,6 +50,7 @@ export default function TalentOrders() {
   const nav = useNavigate();
   const [selected, setTab] = useState<'incoming' | 'doing' | 'done' | 'mine'>('incoming');
   const [msg, setMsg] = useState('');
+  const [paying, setPaying] = useState<Payment | null>(null);
   const load = useCallback(() => talentOrders(), []);
   const [data, reload, error] = useLoad(load, [], true);
   const loadTalent = useCallback(() => myTalent(), []);
@@ -77,6 +81,21 @@ export default function TalentOrders() {
       await fn();
       setMsg(text);
       reload();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  async function pay(id: number) {
+    setMsg('');
+    try {
+      const info = await getTalentOrderPayment(id);
+      if (!info.payment) {
+        reload();
+        setMsg('这条预约现在不用付款了，看看最新状态');
+        return;
+      }
+      setPaying(info.payment);
     } catch (e) {
       setMsg(e instanceof Error ? e.message : String(e));
     }
@@ -182,7 +201,10 @@ export default function TalentOrders() {
                   {o.buyer_house || '本小区'} · 下单 {(o.created_at || '').slice(5, 16).replace('T', ' ')}
                 </div>
               </div>
-              <span className="t-order-status">{LABEL[o.status] || o.status}</span>
+              <span className="t-order-status">
+                {LABEL[o.status] || o.status}
+                {o.need_pay ? ' · 待付款' : ''}
+              </span>
             </div>
 
             <div className="t-order-row">
@@ -229,13 +251,17 @@ export default function TalentOrders() {
                     >
                       拒绝
                     </button>
-                    <button
-                      type="button"
-                      className="t-btn solid"
-                      onClick={() => act(() => acceptTalentOrder(o.id), '已接单')}
-                    >
-                      接单
-                    </button>
+                    {o.need_pay ? (
+                      <span className="t-order-done">等买家付款</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="t-btn solid"
+                        onClick={() => act(() => acceptTalentOrder(o.id), '已接单')}
+                      >
+                        接单
+                      </button>
+                    )}
                   </>
                 )}
                 {tab === 'doing' && (
@@ -248,6 +274,11 @@ export default function TalentOrders() {
                   </button>
                 )}
                 {tab === 'done' && o.status === 'done' && <span className="t-order-done">服务已完成</span>}
+                {tab === 'mine' && o.need_pay && (
+                  <button type="button" className="t-btn solid" onClick={() => pay(o.id)}>
+                    去付款
+                  </button>
+                )}
                 {tab === 'mine' && (o.status === 'requested' || o.status === 'accepted') && (
                   <button
                     type="button"
@@ -271,6 +302,17 @@ export default function TalentOrders() {
           </div>
         ))}
       </div>
+      {paying && (
+        <PaySheet
+          payment={paying}
+          onClose={() => setPaying(null)}
+          onPaid={() => {
+            setPaying(null);
+            setMsg('付款成功，等达人确认');
+            reload();
+          }}
+        />
+      )}
     </div>
   );
 }

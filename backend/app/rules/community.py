@@ -99,6 +99,11 @@ SIGNUP_STATUS = {
 }
 EVENT_TITLE_MAX = 40
 EVENT_PLACE_MAX = 60
+# 居民端活动来源：物业/居委发的通知活动 vs 商户后台发布的活动（只展示信息）
+ACTIVITY_SOURCES = {
+    "property": "社区活动",
+    "merchant": "商家活动",
+}
 
 # ---- 闲置物品短借（D-249 第二档；房屋车位不做）----
 ITEM_STATUS = {
@@ -155,6 +160,13 @@ TALENT_ORDER_STATUS = {
 }
 # 预约挂多久没确认就自动放档期（分钟）
 SLOT_HOLD_MINUTES = 30
+# 闲置/达人订单的线上收款状态（平台代收，暂不自动打款）
+ORDER_PAY_STATUS = {
+    "none": "不用线上付",
+    "unpaid": "待付款",
+    "paid": "已付款",
+    "refunded": "已退款",
+}
 
 # ---- 评价与核销（D-256）----
 # 能评价的三类对象：买到的闲置、做完的达人服务、参加过的活动

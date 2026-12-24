@@ -9,6 +9,7 @@ from ..deps import current_resident
 from ..models.houses import Resident
 from ..rules import community as rules
 from ..services import community_items as svc
+from ..services import community_money
 from ..services import photos as photo_svc
 from ..timeutil import iso
 
@@ -75,6 +76,15 @@ def order_out(order) -> dict:
         "buyer_id": order.borrower_id,
         "status": order.status,
         "note": order.note,
+        "title": order.title,
+        "price_fen": order.price_fen,
+        "pay_status": order.pay_status,
+        "pay_status_name": rules.ORDER_PAY_STATUS.get(order.pay_status, order.pay_status),
+        "pay_no": order.pay_no,
+        "paid_fen": order.paid_fen,
+        "refunded_fen": order.refunded_fen,
+        "need_pay": order.pay_status == "unpaid",
+        "paid_at": iso(order.paid_at),
         "at": iso(order.created_at),
     }
 
@@ -121,6 +131,13 @@ def request(
     return order_out(svc.request(db, me, item_id, note=(body or RequestIn()).note))
 
 
+@router.get("/orders/{order_id}/payment")
+def order_payment(order_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    """买家取这单的收银台；免费 / 已经付过返回 need_pay=false。"""
+    order = svc.buyer_order(db, me, order_id)
+    return community_money.payment_info(db, order)
+
+
 @router.post("/orders/{order_id}/agree")
 def agree(order_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     return order_out(svc.agree(db, me, order_id))
@@ -133,7 +150,7 @@ def reject(order_id: int, me: Resident = Depends(current_resident), db: Session 
 
 @router.post("/orders/{order_id}/complete")
 def complete(order_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    """成交：钱线下一手交，平台只记状态。"""
+    """成交：线上付的订单要付好了才能点；平台只记状态，不自动打款给卖家。"""
     return order_out(svc.complete(db, me, order_id))
 
 

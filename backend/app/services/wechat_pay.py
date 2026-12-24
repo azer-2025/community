@@ -21,7 +21,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from fastapi import HTTPException
 
 from .. import config
-from ..models.payments import PayOrder
+from ..models.payments import PayOrder, PayRefund
 
 ORIGIN = "https://api.mch.weixin.qq.com"
 OAUTH_ORIGIN = "https://open.weixin.qq.com/connect/oauth2/authorize"
@@ -215,6 +215,12 @@ class WechatPay:
             return f"{self.site}/r/s/bills/"
         if order.biz == "resident_points":
             return f"{self.site}/r/points"
+        if order.biz == "shop":
+            return f"{self.site}/r/s/shops/orders/{order.biz_id}"
+        if order.biz == "community_item":
+            return f"{self.site}/r/s/community/item-orders?tab=bought"
+        if order.biz == "community_talent":
+            return f"{self.site}/r/s/community/talents/bookings/{order.biz_id}"
         return f"{self.site}/r/s/drawing/prints/{order.biz_id}"
 
     def native_checkout(self, order: PayOrder) -> tuple[str, str]:
@@ -251,7 +257,7 @@ class WechatPay:
             or target.fragment
         ):
             raise WechatError()
-        back = self._return_url(order) + "?wechat_return=1"
+        back = self._return_url(order) + ("&" if "?" in self._return_url(order) else "?") + "wechat_return=1"
         query = f"{target.query}&" if target.query else ""
         query += urlencode({"redirect_url": back})
         return urlunsplit(target._replace(query=query))
@@ -437,3 +443,26 @@ class WechatPay:
                 return False
             raise
         return True
+
+    def refund(self, order: PayOrder, refund: PayRefund) -> str:
+        """原路退款（微信支付 v3 退款接口）。受理成功后由支付底座记退款流水。"""
+        data = self._request(
+            "POST",
+            "/v3/refund/domestic/refunds",
+            {
+                "out_trade_no": order.no,
+                "out_refund_no": refund.no,
+                "reason": refund.reason[:80] or "订单取消",
+                "amount": {"refund": refund.amount_fen, "total": order.amount_fen, "currency": "CNY"},
+            },
+        )
+        refund_id = data.get("refund_id")
+        if (
+            data.get("out_trade_no") != order.no
+            or data.get("out_refund_no") != refund.no
+            or not isinstance(refund_id, str)
+            or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", refund_id)
+            or data.get("status") not in ("PROCESSING", "SUCCESS")
+        ):
+            raise WechatError()
+        return refund_id

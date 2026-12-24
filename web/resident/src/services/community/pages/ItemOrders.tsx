@@ -3,10 +3,13 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useLoad } from '../../../components/useLoad';
+import type { Payment } from '../../../pay/api';
+import { PaySheet } from '../../../pay/PaySheet';
 import {
   agreeItemOrder,
   cancelItemOrder,
   completeItemOrder,
+  getItemOrderPayment,
   type MyItems,
   myItems,
   rejectItemOrder,
@@ -30,12 +33,26 @@ const LABEL: Record<string, string> = {
 export default function ItemOrders() {
   const nav = useNavigate();
   const [params] = useSearchParams();
-  const [tab, setTab] = useState<'incoming' | 'bought' | 'mine'>(params.get('tab') === 'mine' ? 'mine' : 'incoming');
+  const initialTab = params.get('tab');
+  const [tab, setTab] = useState<'incoming' | 'bought' | 'mine'>(
+    initialTab === 'mine' ? 'mine' : initialTab === 'bought' ? 'bought' : 'incoming',
+  );
   const [msg, setMsg] = useState('');
+  const [paying, setPaying] = useState<Payment | null>(null);
   const load = useCallback(() => myItems(), []);
   const [data, reload, error] = useLoad<MyItems>(load, [], true);
 
-  const list = useMemo<{ id: number; item_id: number; status: string; at?: string; title?: string }[]>(() => {
+  const list = useMemo<
+    {
+      id: number;
+      item_id: number;
+      status: string;
+      at?: string;
+      title?: string;
+      pay_status?: string;
+      need_pay?: boolean;
+    }[]
+  >(() => {
     if (!data) return [];
     if (tab === 'incoming') return data.incoming;
     if (tab === 'bought') return data.bought;
@@ -53,6 +70,21 @@ export default function ItemOrders() {
       await fn();
       setMsg(text);
       reload();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  async function pay(id: number) {
+    setMsg('');
+    try {
+      const info = await getItemOrderPayment(id);
+      if (!info.payment) {
+        reload();
+        setMsg('这单现在不用付款了，看看最新状态');
+        return;
+      }
+      setPaying(info.payment);
     } catch (e) {
       setMsg(e instanceof Error ? e.message : String(e));
     }
@@ -100,6 +132,8 @@ export default function ItemOrders() {
               <div className="title">{o.title || `闲置 #${o.item_id}`}</div>
               <div className="desc">
                 订单 #{o.id} · {LABEL[o.status] || o.status}
+                {o.pay_status &&
+                  ` · ${o.pay_status === 'unpaid' ? '待付款' : o.pay_status === 'paid' ? '已付款' : o.pay_status === 'refunded' ? '已退款' : ''}`}
               </div>
               <div className="tags">
                 <span className={o.status === 'requested' ? 'tag t-mint' : 'tag'}>{LABEL[o.status] || o.status}</span>
@@ -107,7 +141,11 @@ export default function ItemOrders() {
               <div className="bottom">
                 <div>
                   <div className="price" style={{ fontSize: 15 }}>
-                    {tab === 'incoming' && o.status === 'requested' ? '有人想买' : '—'}
+                    {o.pay_status === 'unpaid'
+                      ? '待付款'
+                      : tab === 'incoming' && o.status === 'requested'
+                        ? '有人想买'
+                        : '—'}
                   </div>
                   <div className="poster">
                     <span className="avatar">邻</span>邻里交易
@@ -116,13 +154,17 @@ export default function ItemOrders() {
                 <div style={{ display: 'flex', gap: 6 }}>
                   {tab === 'incoming' && o.status === 'requested' && (
                     <>
-                      <button
-                        type="button"
-                        className="chip on"
-                        onClick={() => act(o.id, () => agreeItemOrder(o.id), '已同意，等对方来拿')}
-                      >
-                        同意
-                      </button>
+                      {o.pay_status === 'unpaid' ? (
+                        <span className="tag">等买家付款</span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="chip on"
+                          onClick={() => act(o.id, () => agreeItemOrder(o.id), '已同意，等对方来拿')}
+                        >
+                          同意
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="chip"
@@ -131,6 +173,11 @@ export default function ItemOrders() {
                         拒绝
                       </button>
                     </>
+                  )}
+                  {tab === 'bought' && o.pay_status === 'unpaid' && (
+                    <button type="button" className="chip on" onClick={() => pay(o.id)}>
+                      去付款
+                    </button>
                   )}
                   {tab === 'incoming' && o.status === 'agreed' && (
                     <button
@@ -182,6 +229,17 @@ export default function ItemOrders() {
           </div>
         ))}
       </div>
+      {paying && (
+        <PaySheet
+          payment={paying}
+          onClose={() => setPaying(null)}
+          onPaid={() => {
+            setPaying(null);
+            setMsg('付款成功，等卖家确认');
+            reload();
+          }}
+        />
+      )}
     </div>
   );
 }

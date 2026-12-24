@@ -28,4 +28,6 @@ BIZ = {
     "bills": "物业缴费",
     "shop": "周边好店订单",
     "resident_points": "居民积分与会员",
+    "community_item": "社区闲置订单",
+    "community_talent": "邻居达人预约",
 }

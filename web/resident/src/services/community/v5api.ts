@@ -1,4 +1,5 @@
 import { api } from '../../api/client';
+import type { Payment } from '../../pay/api';
 
 /** 社区三模块（D-249）：活动、闲置短借、邻居达人 */
 const C = '/api/community';
@@ -35,6 +36,21 @@ export interface Item {
   favorited?: boolean;
   place?: string;
   delivery?: string;
+  my_order?: string | null;
+}
+
+export interface ItemOrder {
+  id: number;
+  item_id: number;
+  buyer_id?: number;
+  status: string;
+  title?: string;
+  price_fen?: number;
+  pay_status?: string;
+  pay_status_name?: string;
+  need_pay?: boolean;
+  note?: string;
+  at?: string;
 }
 
 export interface Talent {
@@ -87,7 +103,7 @@ export const listItems = (
 };
 export const createItem = (json: unknown) => api<Item>(`${C}/items`, { method: 'POST', json });
 export const requestItem = (id: number, note = '') =>
-  api(`${C}/items/${id}/request`, { method: 'POST', json: { note } });
+  api<ItemOrder>(`${C}/items/${id}/request`, { method: 'POST', json: { note } });
 
 export const listTalents = (
   opts: { skill?: string; q?: string; sort?: string; cursor?: number; limit?: number } = {},
@@ -103,7 +119,7 @@ export const listTalents = (
 export const applyTalent = (json: unknown) => api<Talent>(`${C}/talents/apply`, { method: 'POST', json });
 export const slotsOf = (id: number) => api<Slot[]>(`${C}/talents/${id}/slots`);
 export const bookTalent = (id: number, slotId: number, note = '') =>
-  api(`${C}/talents/${id}/book`, { method: 'POST', json: { slot_id: slotId, note } });
+  api<TalentOrder>(`${C}/talents/${id}/book`, { method: 'POST', json: { slot_id: slotId, note } });
 
 /** 活动（D-250）：后台发的 notice，居民侧 */
 export interface Activity {
@@ -124,6 +140,14 @@ export interface Activity {
   checked_in?: boolean;
   kind?: 'activity' | 'notice';
   kind_name?: string;
+  source?: 'merchant' | 'property';
+  source_name?: string;
+  store_id?: number;
+  store_name?: string;
+  join_mode?: string;
+  join_mode_name?: string;
+  fee_fen?: number;
+  cancel_rule?: string;
 }
 
 export function listActivities({
@@ -214,6 +238,12 @@ export interface TalentOrder {
   price_fen?: number;
   unit?: string;
   service?: string;
+  pay_status?: string;
+  pay_status_name?: string;
+  need_pay?: boolean;
+  pay_no?: string;
+  paid_fen?: number;
+  refunded_fen?: number;
 }
 
 export const talentOrders = () => api<{ as_buyer: TalentOrder[]; as_talent: TalentOrder[] }>(`${C}/talents/my`);
@@ -225,8 +255,28 @@ export const cancelTalentOrder = (id: number) => api(`${C}/talents/orders/${id}/
 
 export interface MyItems {
   mine: { id: number; title: string; status: string; review_note?: string; price_fen: number }[];
-  bought: { id: number; item_id: number; status: string; at: string }[];
-  incoming: { id: number; item_id: number; buyer_id: number; status: string; at: string }[];
+  bought: {
+    id: number;
+    item_id: number;
+    status: string;
+    title?: string;
+    price_fen?: number;
+    pay_status?: string;
+    pay_status_name?: string;
+    need_pay?: boolean;
+    at: string;
+  }[];
+  incoming: {
+    id: number;
+    item_id: number;
+    buyer_id: number;
+    status: string;
+    title?: string;
+    price_fen?: number;
+    pay_status?: string;
+    pay_status_name?: string;
+    at: string;
+  }[];
 }
 
 export const myItems = () => api<MyItems>(`${C}/items/mine`);
@@ -235,6 +285,16 @@ export const agreeItemOrder = (id: number) => api(`${C}/items/orders/${id}/agree
 export const rejectItemOrder = (id: number) => api(`${C}/items/orders/${id}/reject`, { method: 'POST', json: {} });
 export const completeItemOrder = (id: number) => api(`${C}/items/orders/${id}/complete`, { method: 'POST', json: {} });
 export const cancelItemOrder = (id: number) => api(`${C}/items/orders/${id}/cancel`, { method: 'POST', json: {} });
+
+export interface CommunityPaymentInfo {
+  need_pay: boolean;
+  pay_status: string;
+  payment: Payment | null;
+}
+
+export const getItemOrderPayment = (id: number) => api<CommunityPaymentInfo>(`${C}/items/orders/${id}/payment`);
+
+export const getTalentOrderPayment = (id: number) => api<CommunityPaymentInfo>(`${C}/talents/orders/${id}/payment`);
 
 export const submitReview = (targetType: string, targetId: number, rating: number, text: string) =>
   api('/api/community/reviews', {

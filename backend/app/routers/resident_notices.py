@@ -8,17 +8,21 @@ from contextlib import suppress
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from ..db import get_db
 from ..deps import current_resident
 from ..models.houses import Resident
+from ..models.merchant import Merchant
 from ..models.notices import Notice, Signup
+from ..models.shop_activity import ShopActivity
 from ..rules import community as rules
+from ..rules import shop_activity as shop_activity_rules
 from ..serial.notices import notice_out
-from ..services import notify
+from ..services import notify, shop_media
+from ..services import photos as photo_svc
 from ..timeutil import iso, utcnow
 
 router = APIRouter(prefix="/api/community/notices", tags=["社区居民活动"])
@@ -58,13 +62,18 @@ def _out(db: Session, notice: Notice, me: Resident) -> dict:
     data = notice_out(notice)
     joined = data["signup_count"]
     row = next((s for s in notice.signups if s.resident_id == me.id), None)
+    is_merchant = notice.shop_activity_id is not None
+    merchant = db.get(ShopActivity, notice.shop_activity_id) if is_merchant else None
+    source = "merchant" if is_merchant else "property"
     data.update(
         {
+            "source": source,
+            "source_name": rules.ACTIVITY_SOURCES[source],
             "joined": joined,
             "capacity": notice.capacity,
             "full": bool(notice.capacity) and joined >= notice.capacity,
             "signed": row is not None,
-            "signup_open": notice.kind == "activity" and _signup_open(notice),
+            "signup_open": notice.kind == "activity" and not is_merchant and _signup_open(notice),
             "waitlisted": bool(row and row.waitlisted),
             "ticket": _ticket(row) if row and not row.waitlisted else None,
             "checked_in": bool(row.checked_in_at) if row else False,
@@ -74,6 +83,31 @@ def _out(db: Session, notice: Notice, me: Resident) -> dict:
             "ends_at": iso(notice.end_at) if notice.end_at else None,
         }
     )
+    if merchant is not None:
+        poster_id = merchant.poster_file_id or merchant.poster_thumb_file_id
+        links = photo_svc.link_map(db, shop_media.SERVICE, [poster_id] if poster_id else [])
+        data.update(
+            {
+                "photos": [links[poster_id]] if poster_id in links else [],
+                "place": merchant.place,
+                "starts_at": iso(merchant.starts_at),
+                "ends_at": iso(merchant.ends_at),
+                "capacity": merchant.capacity,
+                "joined": merchant.joined,
+                "full": bool(merchant.capacity) and merchant.joined >= merchant.capacity,
+                "store_id": merchant.store_id,
+                "store_name": merchant.store.name if merchant.store is not None else "",
+                "join_mode": merchant.join_mode,
+                "join_mode_name": shop_activity_rules.EVENT_JOIN_MODES.get(merchant.join_mode, merchant.join_mode),
+                "fee_fen": merchant.fee_fen,
+                "cancel_rule": merchant.cancel_rule,
+                "signed": False,
+                "signup_open": False,
+                "waitlisted": False,
+                "ticket": None,
+                "checked_in": False,
+            }
+        )
     return data
 
 
@@ -81,6 +115,11 @@ def _published(db: Session, notice_id: int) -> Notice:
     notice = db.get(Notice, notice_id)
     if notice is None or not notice.published:
         raise HTTPException(404, "活动不存在或还没发布")
+    if notice.shop_activity_id is not None:
+        activity = db.get(ShopActivity, notice.shop_activity_id)
+        merchant = db.get(Merchant, activity.merchant_id) if activity is not None else None
+        if activity is None or activity.status != "published" or merchant is None or merchant.status != "approved":
+            raise HTTPException(404, "活动不存在或还没发布")
     return notice
 
 
@@ -96,7 +135,19 @@ def list_activities(
     db: Session = Depends(get_db),
 ):
     """居民能看到的活动（只列已发布，按开始时间排；可选游标分页，D-319）。"""
-    stmt = select(Notice).where(Notice.published.is_(True)).options(selectinload(Notice.signups))
+    active_shop_ids = (
+        select(ShopActivity.id)
+        .join(Merchant, Merchant.id == ShopActivity.merchant_id)
+        .where(ShopActivity.status == "published", Merchant.status == "approved")
+    )
+    stmt = (
+        select(Notice)
+        .where(
+            Notice.published.is_(True),
+            or_(Notice.shop_activity_id.is_(None), Notice.shop_activity_id.in_(active_shop_ids)),
+        )
+        .options(selectinload(Notice.signups))
+    )
     if kind:
         stmt = stmt.where(Notice.kind == kind)
     if q.strip():
@@ -142,6 +193,8 @@ def signup(
         raise HTTPException(404, "活动不存在或还没发布")
     if notice.kind != "activity":
         raise HTTPException(400, "这不是活动")
+    if notice.shop_activity_id is not None:
+        raise HTTPException(409, "商家活动只展示信息，请到门店了解报名 / 预约 / 领券")
     if notice.end_at is not None and notice.end_at < utcnow():
         raise HTTPException(409, "活动已经结束了")
     if notice.start_at is not None and utcnow() > notice.start_at - timedelta(hours=rules.SIGNUP_CUTOFF_HOURS):

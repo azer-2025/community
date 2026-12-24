@@ -70,6 +70,9 @@ def sell_one(seller, buyer) -> int:
     ).json()["id"]
     approve_item(c, item_id)
     order_id = c.post(f"/api/community/items/{item_id}/request", headers=auth(buyer), json={}).json()["id"]
+    info = c.get(f"/api/community/items/orders/{order_id}/payment", headers=auth(buyer)).json()
+    assert info["need_pay"] and info["payment"]["prepay"]["mock_pay"]
+    assert c.post(info["payment"]["prepay"]["mock_pay"], headers=auth(buyer)).status_code == 200
     c.post(f"/api/community/items/orders/{order_id}/agree", headers=auth(seller))
     c.post(f"/api/community/items/orders/{order_id}/complete", headers=auth(seller))
     return order_id

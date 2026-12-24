@@ -154,7 +154,7 @@ export const getOrderPayment = (id: number) =>
     pay_no?: string;
     amount_fen?: number;
     expires_at?: string;
-    /** 模拟支付给确认地址；微信给了也还不能直接调起（A2-48） */
+    /** 模拟支付给确认地址；微信支付由 PaySheet 走 JSAPI / H5 / App 收银台 */
     prepay: Payment['prepay'] | null;
   }>(`/api/resident/shops/orders/${id}/payment`);
 

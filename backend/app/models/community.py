@@ -209,6 +209,12 @@ class CommunityRentOrder(Base):
     price_fen: Mapped[int] = mapped_column(Integer, default=0)
     title: Mapped[str] = mapped_column(String(60), default="")
     note: Mapped[str] = mapped_column(String(200), default="")
+    # 平台代收的线上支付（无自动打款）：状态见 rules/community.py 的 ORDER_PAY_STATUS
+    pay_status: Mapped[str] = mapped_column(String(10), default="none", server_default="none", index=True)
+    pay_no: Mapped[str] = mapped_column(String(32), default="", server_default="")
+    paid_fen: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    refunded_fen: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
@@ -258,6 +264,12 @@ class CommunityTalentOrder(Base):
     price_fen: Mapped[int] = mapped_column(Integer, default=0)
     service: Mapped[str] = mapped_column(String(40), default="")
     note: Mapped[str] = mapped_column(String(200), default="")
+    # 平台代收的线上支付（无自动打款）：状态见 rules/community.py 的 ORDER_PAY_STATUS
+    pay_status: Mapped[str] = mapped_column(String(10), default="none", server_default="none", index=True)
+    pay_no: Mapped[str] = mapped_column(String(32), default="", server_default="")
+    paid_fen: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    refunded_fen: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 

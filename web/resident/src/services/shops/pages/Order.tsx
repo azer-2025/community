@@ -118,7 +118,8 @@ export default function OrderPage() {
           subject: `周边好店 · ${order?.store.name ?? ''}`,
           amount_fen: p.amount_fen ?? order?.pay_fen ?? 0,
           channel: p.prepay.channel,
-          channel_name: p.prepay.channel === 'mock' ? '模拟支付' : p.prepay.channel,
+          channel_name:
+            p.prepay.channel === 'mock' ? '模拟支付' : p.prepay.channel === 'wechat' ? '微信支付' : p.prepay.channel,
           status: 'unpaid',
           status_name: '待付款',
           expires_at: p.expires_at ?? '',

@@ -542,13 +542,19 @@ def resident_cancel(order: ShopOrder) -> None:
 
 def cancel_side_effects(db: Session, order: ShopOrder, by: str) -> None:
     """取消一单之后要办的事（D-235）：线上付过钱的原路全额退；还没付的支付单关掉，订单跟着不计钱。
+    微信单先查单 / 关单：如果钱刚好到了，就按已付退款，不能把已付的单当未付取消。
     券不用单独管：券算不算用掉看「有没有没取消的单挂着它」，取消了自然退回（docs/rules/shop.md「优惠券」）。"""
-    shop_money.refund_order(db, order, f"订单取消（{order.cancel_reason or by}）", by)
     if order.pay_status == "unpaid" and order.pay_no:
         pay = payments.by_no(db, order.pay_no)
         if pay is not None:
             payments.close(db, pay)
-        order.pay_status = "none"
+            db.refresh(pay)
+            db.refresh(order)
+            if order.pay_status == "unpaid" and pay.status == "paid":
+                order.pay_status, order.paid_fen, order.paid_at = "paid", pay.amount_fen, pay.paid_at
+        if order.pay_status == "unpaid":
+            order.pay_status = "none"
+    shop_money.refund_order(db, order, f"订单取消（{order.cancel_reason or by}）", by)
 
 
 def board(db: Session, store_ids: list[int]) -> dict:

@@ -9,10 +9,13 @@ from sqlalchemy import select
 
 from app.db import SessionLocal
 from app.main import app
-from app.models.merchant import MerchantUser
+from app.models.houses import Building, House, Resident
+from app.models.merchant import Merchant, MerchantUser
+from app.models.notices import Notice
 from app.models.shop_activity import ShopActivity
+from app.models.staff import Staff
 from app.models.storage import UPLOAD_DONE, StoredFile
-from app.security import create_merchant_token
+from app.security import create_merchant_token, create_resident_token, create_token
 from app.timeutil import utcnow
 
 
@@ -160,3 +163,120 @@ def test_validation(c):
     bad["capacity"] = 0
     r = c.post("/api/merchant/activities", json=bad, headers=bearer(owner))
     assert r.status_code == 422
+
+
+def _resident(name: str) -> Resident:
+    with SessionLocal() as db:
+        building = db.scalar(select(Building).where(Building.name == "商家活动楼"))
+        if building is None:
+            building = Building(name="商家活动楼")
+            db.add(building)
+            db.flush()
+        suffix = uuid4().hex[:6]
+        house = House(building_id=building.id, unit=1, room=f"{name}-{suffix}", area=88)
+        db.add(house)
+        db.flush()
+        resident = Resident(name=name, phone=f"198{suffix}6", house_id=house.id, relation="业主", activated=True)
+        db.add(resident)
+        db.commit()
+        db.refresh(resident)
+        return resident
+
+
+def _manager_auth() -> dict[str, str]:
+    with SessionLocal() as db:
+        staff = db.scalar(select(Staff).where(Staff.username == "activity-feed-manager"))
+        if staff is None:
+            staff = Staff(
+                username="activity-feed-manager", name="活动测试", role="manager", active=True, password_hash="x"
+            )
+            db.add(staff)
+            db.commit()
+            db.refresh(staff)
+        return bearer(create_token(staff.id, staff.token_version))
+
+
+def test_published_activity_shows_in_resident_feed_readonly(c):
+    owner = token_of("13900000101")
+    store = store_of("13900000101")
+    poster_ids = poster("13900000101")
+    title = f"商家活动-{uuid4().hex[:6]}"
+    payload = {**body(store, poster_ids), "title": title, "place": "东门店二楼靠窗的烘焙区"}
+    created = c.post("/api/merchant/activities", json=payload, headers=bearer(owner))
+    assert created.status_code == 201, created.text
+    activity_id = created.json()["id"]
+    assert c.post(f"/api/merchant/activities/{activity_id}/publish", headers=bearer(owner)).status_code == 200
+
+    resident = _resident("看活动的邻居")
+    headers = {"Authorization": f"Bearer {create_resident_token(resident.id, resident.house_id)}"}
+    listed = c.get(
+        "/api/community/notices",
+        params={"kind": "activity", "latest": "true", "q": title},
+        headers=headers,
+    )
+    assert listed.status_code == 200, listed.text
+    found = next(row for row in listed.json() if row["title"] == title)
+    assert found["source"] == "merchant"
+    assert found["source_name"] == "商家活动"
+    assert found["store_id"] == store
+    assert found["store_name"]
+    assert found["join_mode_name"] == "报名"
+    assert found["fee_fen"] == 0
+    assert found["signup_open"] is False and found["signed"] is False
+    assert found["place"] == "东门店二楼靠窗的烘焙区"
+
+    blocked = c.post(f"/api/community/notices/{found['id']}/signup", headers=headers)
+    assert blocked.status_code == 409
+    assert "商家活动只展示信息" in blocked.json()["detail"]
+
+    with SessionLocal() as db:
+        activity = db.get(ShopActivity, activity_id)
+        merchant = db.get(Merchant, activity.merchant_id)
+        merchant_id, previous_status = merchant.id, merchant.status
+        merchant.status = "disabled"
+        db.commit()
+    hidden = c.get(
+        "/api/community/notices",
+        params={"kind": "activity", "latest": "true", "q": title},
+        headers=headers,
+    ).json()
+    assert all(row["id"] != found["id"] for row in hidden)
+    assert c.get(f"/api/community/notices/{found['id']}", headers=headers).status_code == 404
+    with SessionLocal() as db:
+        db.get(Merchant, merchant_id).status = previous_status
+        db.commit()
+
+    # 物业后台只管理自己的通知 / 活动，不能看到或修改商家活动的投影。
+    staff = _manager_auth()
+    admin_ids = {row["id"] for row in c.get("/api/notices", headers=staff).json()}
+    assert found["id"] not in admin_ids
+
+    changed_title = f"商家活动改期-{uuid4().hex[:6]}"
+    changed = c.put(
+        f"/api/merchant/activities/{activity_id}",
+        json={**payload, "title": changed_title},
+        headers=bearer(owner),
+    )
+    assert changed.status_code == 200, changed.text
+    updated = c.get(
+        "/api/community/notices",
+        params={"kind": "activity", "latest": "true", "q": changed_title},
+        headers=headers,
+    ).json()
+    assert any(row["title"] == changed_title and row["source"] == "merchant" for row in updated)
+
+    cancelled = c.post(
+        f"/api/merchant/activities/{activity_id}/cancel",
+        json={"reason": "场地临时检修"},
+        headers=bearer(owner),
+    )
+    assert cancelled.status_code == 200, cancelled.text
+    gone = c.get(
+        "/api/community/notices",
+        params={"kind": "activity", "latest": "true", "q": changed_title},
+        headers=headers,
+    ).json()
+    assert all(row["title"] != changed_title for row in gone)
+    with SessionLocal() as db:
+        notice = db.scalar(select(Notice).where(Notice.shop_activity_id == activity_id))
+        assert notice is not None and notice.published is False

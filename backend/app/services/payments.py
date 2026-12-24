@@ -370,9 +370,15 @@ def _claim_closed(db: Session, order: PayOrder) -> bool:
 
 
 def close(db: Session, order: PayOrder) -> bool:
-    """业务取消未支付单；微信冲印单必须先通过渠道查单和关单。"""
+    """业务取消未支付单；微信单先向渠道查单 / 关单，钱已经到账就按支付成功处理。
+    返回 False 表示支付单已经不在待支付状态（可能刚好被居民付掉），业务方不要再取消。"""
     if order.channel == "wechat" and order.status == "unpaid":
-        raise HTTPException(409, "微信冲印订单请通过支付流程关闭")
+        locked = _lock_order(db, order.no)
+        if locked is None or locked.status != "unpaid":
+            return False
+        _close_wechat(db, locked, channel_of(locked.channel))
+        db.commit()
+        return locked.status != "unpaid"
     return _claim_closed(db, order)
 
 
@@ -494,14 +500,17 @@ def _lock_refund(db: Session, order: PayOrder) -> None:
 
 
 def _refund_locked(db: Session, order: PayOrder, amount_fen: int, reason: str, by: str) -> PayRefund:
-    if order.channel == "wechat":
-        raise HTTPException(409, "微信冲印单退款请由运营人员在商户平台处理并核对")
     if order.status not in ("paid", "refunded"):
         raise HTTPException(409, "这张单没付款，不能退")
     left = order.amount_fen - order.refunded_fen
     if not 0 < amount_fen <= left:
         raise HTTPException(400, f"退款金额要在 1～{left} 分之间")
-    item = PayRefund(order_id=order.id, no=_new_no("R"), amount_fen=amount_fen, reason=reason[:100], by=by)
+    # 微信退款用「订单 + 累计退款目标」生成稳定的 out_refund_no：网络超时重试时复用同一个号，
+    # 微信按同一退款单幂等处理，避免一次超时变成两笔退款。
+    refund_no = (
+        f"R{order.no[-18:]}{order.refunded_fen + amount_fen:010d}" if order.channel == "wechat" else _new_no("R")
+    )
+    item = PayRefund(order_id=order.id, no=refund_no, amount_fen=amount_fen, reason=reason[:100], by=by)
     item.channel_refund_id = channel_of(order.channel).refund(order, item)
     db.add(item)
     order.refunded_fen += amount_fen
