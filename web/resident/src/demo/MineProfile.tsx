@@ -20,6 +20,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { IosSheet, IosSwitch } from '../components';
+import { useBalance } from '../points/balance';
 import { getInbox } from '../services/inbox/api';
 import { demoApi, LIFE_ACTIVE } from './api';
 import { useHome } from './DemoApp';
@@ -61,6 +62,7 @@ function ProfileRow({
 export default function MineProfile() {
   const { home, big, setBig, openSettings } = useHome();
   const nav = useNavigate();
+  const balance = useBalance();
   const toast = useToast();
   const [orders, setOrders] = useState<number | null>(null);
   const [ordersError, setOrdersError] = useState('');
@@ -244,8 +246,8 @@ export default function MineProfile() {
             <ProfileRow
               icon={<Award size={17} strokeWidth={2} />}
               title="社区积分"
-              value="1,280 分"
-              onClick={() => toast('当前可用 1,280 积分，可抵物业费 ¥12.80')}
+              value={balance === null ? '查看余额' : balance.toLocaleString('zh-CN') + ' 分'}
+              onClick={() => nav('/points')}
             />
             <ProfileRow
               icon={<Smartphone size={17} strokeWidth={2} />}
