@@ -32,7 +32,7 @@ from ..rules.nearby import (
 )
 from ..timeutil import utcnow
 from . import merchant as merchant_svc
-from . import payments, photos
+from . import payments, photos, shop_live
 from .community import check_text, uploader_of
 
 SERVICE = "nearby"
@@ -196,6 +196,8 @@ def add_review(
     if shop.store is not None:  # 入驻门店：差评告诉商户（D-224 后商户端能回复到店买单的评价）
         merchant_svc.tell_low_review(db, shop.store, rating, body, "nearby")
     db.commit()
+    if shop.store_id is not None:
+        shop_live.publish("review", shop.store_id)
     db.refresh(review)
     return review
 

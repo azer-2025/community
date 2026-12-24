@@ -17,7 +17,7 @@ from datetime import date
 from typing import Any
 
 import httpx
-from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import StreamingResponse
 from openpyxl import Workbook
 from pydantic import BaseModel, Field
@@ -100,6 +100,7 @@ from ..services import (
     shop_booking,
     shop_community,
     shop_coupon,
+    shop_live,
     shop_media,
     shop_notify,
     shop_report,
@@ -275,6 +276,12 @@ def _store_ids(user: MerchantUser) -> list[int]:
     return [user.store_id] if user.store_id else [s.id for s in user.merchant.stores]
 
 
+@router.get("/events")
+def events(request: Request, user: MerchantUser = Depends(anyone)):
+    """本店商品、订单、评价、排号、预约的实时事件流（SSE，docs/rules/shop.md「实时同步」）。"""
+    return shop_live.stream_response(request, _store_ids(user))
+
+
 @router.get("/today")
 def today(user: MerchantUser = Depends(anyone), db: Session = Depends(get_db)):
     """今天的订单（新的在前）、近 7 天每天的单数和营业额、今天的汇总。商户端经营页、接单管理、接单分析、日报都用它，
@@ -302,6 +309,7 @@ def order_act(
     detail = f"原因：{order.cancel_reason}" if action == "cancel" else ""
     log.add(db, user, f"order_{action}", f"{order.store.name} {f'{order.day_no} 号'}", detail, order.store_id)
     db.commit()
+    shop_live.publish("order", order.store_id)
     return order_for_merchant(order)
 
 
@@ -542,6 +550,7 @@ def add_product(body: ProductIn, user: MerchantUser = Depends(owner), db: Sessio
     detail = f"{p.category or '没分类'}，{_yuan(p.price_fen)}" + ("，带照片" if p.photo_id else "")
     log.add(db, user, "product_add", p.name, detail, p.store_id)
     db.commit()
+    shop_live.publish("product", p.store_id)
     return _product_out(p, _product_links(db, [p]))
 
 
@@ -620,6 +629,7 @@ def edit_product(
     if changed:
         log.add(db, user, "product_edit", p.name, "，".join(changed), p.store_id)
     db.commit()
+    shop_live.publish("product", p.store_id)
     return _product_out(p, _product_links(db, [p]))
 
 
@@ -1024,6 +1034,8 @@ def booking_setting(
     ]
     log.add(db, user, "booking_setting", store.name, "，".join(parts), store.id)
     db.commit()
+    shop_live.publish("queue", store.id)
+    shop_live.publish("booking", store.id)
     return _booking_page(db, user, store, cn_today())
 
 
@@ -1033,6 +1045,7 @@ def queue_call(store_id: int, user: MerchantUser = Depends(anyone), db: Session 
     store = _stores(user, store_id)[0]
     shop_notify.queue_called(db, shop_booking.call_next(db, store))
     db.commit()
+    shop_live.publish("queue", store.id)
     return _booking_page(db, user, store, cn_today())
 
 
@@ -1048,6 +1061,7 @@ def queue_act(ticket_id: int, action: str, user: MerchantUser = Depends(anyone),
         raise HTTPException(404, "没有这个号")
     shop_booking.queue_act(t, action)
     db.commit()
+    shop_live.publish("queue", t.store_id)
     return _booking_page(db, user, t.store, cn_today())
 
 
@@ -1071,6 +1085,7 @@ def booking_act(
             b.store_id,
         )
     db.commit()
+    shop_live.publish("booking", b.store_id)
     return _booking_page(db, user, b.store, b.day)
 
 
@@ -1131,6 +1146,7 @@ def reply_review(
         out["store_id"],
     )
     db.commit()
+    shop_live.publish("review", out["store_id"])
     return out
 
 

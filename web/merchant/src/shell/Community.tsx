@@ -11,6 +11,7 @@ import {
   type Who,
 } from '../api/community';
 import { getReviews, LOW_STARS, type ReviewItem, type ReviewSummary, replyReview } from '../api/shop';
+import { useShopLive } from '../api/shopLive';
 import { Avatar, ago, shortStore } from './communityUi';
 import { useHome } from './home';
 import { LargeTitle } from './Layout';
@@ -56,11 +57,13 @@ export function Community() {
     posts: meta?.counts.waiting.store ?? 0,
   };
 
-  useEffect(() => {
+  const loadReviews = useCallback(() => {
     setError('');
     const q = filter === 'all' ? {} : { stars_max: LOW_STARS, unreplied: filter === 'open' };
     getReviews(q).then(setReviews, (e: unknown) => setError(e instanceof ApiError ? e.message : String(e)));
   }, [filter]);
+  useEffect(loadReviews, [loadReviews]);
+  useShopLive(loadReviews);
 
   const replied = (r: ReviewItem) =>
     setReviews((v) => v && { ...v, items: v.items.map((x) => (x.id === r.id && x.source === r.source ? r : x)) });

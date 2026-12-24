@@ -204,3 +204,14 @@ RECON_STATUS = {
     "diff": "有差异",
 }
 RECON_DIFF_FEN = 1  # 差 1 分就算对不上，要把差在哪说清楚
+
+# 实时同步（docs/rules/shop.md「实时同步」）：商户端和居民端订阅商品、订单、评价、排号、预约、门店的变化
+LIVE_KINDS = {
+    "product": "商品",
+    "order": "订单",
+    "review": "评价",
+    "queue": "排号",
+    "booking": "预约",
+    "store": "门店",
+}
+LIVE_FALLBACK_SECONDS = 30  # SSE 断开时每 30 秒重新拉一次核对

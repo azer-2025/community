@@ -1,6 +1,7 @@
 import { CalendarClock, ChevronRight, TicketPercent } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
+import { useShopLive } from '../../../lib/shop-live';
 import { getOrders, OPEN, type Order, yuan } from '../api';
 import { BASE } from './Home';
 
@@ -41,6 +42,7 @@ function OrdersSkeleton() {
 /** 我的订单：进行中的在前，最近 30 单 */
 export default function Orders() {
   const [orders, reload, error] = useLoad(getOrders);
+  useShopLive(reload);
   const sorted =
     orders && [...orders].sort((a, b) => Number(OPEN.includes(b.status)) - Number(OPEN.includes(a.status)));
   return (

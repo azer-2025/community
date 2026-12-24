@@ -2,6 +2,7 @@ import { Phone, Star } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { useShopLive } from '../../../lib/shop-live';
 import type { Payment } from '../../../pay/api';
 import { PaySheet } from '../../../pay/PaySheet';
 import {
@@ -19,8 +20,6 @@ import { toneOf, when } from './Orders';
 
 const STEPS = ['下单', '接单', '备好', '完成'];
 const stepOf: Record<Order['status'], number> = { new: 0, making: 1, ready: 2, done: 3, cancelled: 3 };
-/** 进行中的单开着页面时多久问一次商家那边到哪一步了 */
-const POLL_MS = 10_000;
 
 /** 订单还没回来：取货号卡（大号码、状态、一句话、四步进度）+ 店和明细卡（店名地址、几行商品、合计、取货方式与时间） */
 function OrderSkeleton() {
@@ -85,12 +84,7 @@ export default function OrderPage() {
   const [paying, setPaying] = useState<Payment | null>(null);
   const toast = useToast();
   useEffect(() => setOrder(loaded), [loaded]);
-  const live = !!order && OPEN.includes(order.status);
-  useEffect(() => {
-    if (!live) return;
-    const t = window.setInterval(() => document.visibilityState === 'visible' && reload(), POLL_MS);
-    return () => window.clearInterval(t);
-  }, [live, reload]);
+  useShopLive(reload);
 
   const cancel = () => {
     setBusy(true);

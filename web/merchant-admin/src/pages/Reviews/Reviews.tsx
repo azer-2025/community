@@ -2,6 +2,7 @@ import { Star } from 'lucide-react';
 import { useState } from 'react';
 import { ApiError } from '../../api/client';
 import { getReviews, type ReviewItem, replyReview } from '../../api/shop';
+import { useShopLive } from '../../api/shopLive';
 import { Badge, Card, Empty, Loading, Modal, PageHead, Presence, useLoad, useToast } from '../../components';
 import { fmtTime } from '../../format';
 import { useSession } from '../../session';
@@ -21,6 +22,7 @@ export default function Reviews() {
     () => getReviews({ stars_max: lowOnly ? 3 : undefined, unreplied, store_id: storeId }),
     [lowOnly, unreplied, storeId],
   );
+  useShopLive(reload);
 
   if (!data) {
     if (error)
@@ -65,7 +67,7 @@ export default function Reviews() {
     <div className="page">
       <PageHead
         title="售后评价"
-        sub="线上下单与到店买单的评价都在这里；3 星及以下是差评，回复后居民能看到。"
+        sub="线上下单与到店买单的真实评价都在这里，新评价会实时进来；3 星及以下是差评，回复后居民能看到。"
         actions={
           <button className="btn" onClick={reload}>
             刷新

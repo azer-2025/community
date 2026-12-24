@@ -13,8 +13,9 @@ from ..db import get_db
 from ..deps import current_resident
 from ..models.houses import Resident
 from ..models.payments import PayOrder
+from ..models.shop import ShopOrder
 from ..serial.payments import order_out
-from ..services import payments
+from ..services import payments, shop_live
 
 router = APIRouter(prefix="/api/payments", tags=["支付"])
 
@@ -40,15 +41,25 @@ def _mine(db: Session, no: str, me: Resident) -> PayOrder:
     return order
 
 
+def _publish_shop_order(db: Session, pay: PayOrder) -> None:
+    """周边好店的支付单付好后通知打开着的商户端 / 居民端。"""
+    if pay.biz != "shop":
+        return
+    order = db.get(ShopOrder, pay.biz_id)
+    if order:
+        shop_live.publish("order", order.store_id)
+
+
 @router.post("/notify/{channel}")
 async def notify(channel: str, request: Request, db: Session = Depends(get_db)):
     """支付渠道回调：验签 → 同一笔交易只记一次 → 改支付单状态、通知业务。验签不过、金额不对返回 400。"""
     body = await request.body()
     try:
-        payments.notify(db, channel, body, request.headers)
+        pay = payments.notify(db, channel, body, request.headers)
     except payments.BadNotice as e:
         db.rollback()
         raise HTTPException(400, str(e)) from e
+    _publish_shop_order(db, pay)
     return {"code": "SUCCESS"}
 
 
@@ -61,7 +72,9 @@ def get_order(no: str, me: Resident = Depends(current_resident), db: Session = D
 @router.post("/{no}/mock-pay")
 def mock_pay(no: str, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     """模拟收银台的「确认支付」（只在测试环境）：中台模拟渠道回调，走和真实回调一样的验签、记账。"""
-    return order_out(payments.mock_pay(db, _mine(db, no, me)))
+    pay = payments.mock_pay(db, _mine(db, no, me))
+    _publish_shop_order(db, pay)
+    return order_out(pay)
 
 
 @router.post("/{no}/wechat")

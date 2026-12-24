@@ -8,7 +8,7 @@
 
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
@@ -26,6 +26,7 @@ from ..serial.shop import (
     booking_for_resident,
     coupon_for_resident,
     order_for_resident,
+    product_for_catalog,
     product_for_resident,
     queue_for_resident,
     review_for_resident,
@@ -42,6 +43,7 @@ from ..services import (
     shop,
     shop_booking,
     shop_coupon,
+    shop_live,
     shop_media,
     shop_money,
     shop_review,
@@ -120,6 +122,7 @@ def review(order_id: int, body: ReviewIn, me: Resident = Depends(current_residen
     order = _mine(db, me, order_id)
     shop_review.add(db, me, order, body.stars, body.text)
     db.commit()
+    shop_live.publish("review", order.store_id)
     return _order(db, order)
 
 
@@ -129,6 +132,7 @@ def cancel(order_id: int, me: Resident = Depends(current_resident), db: Session 
     shop.resident_cancel(order)
     shop.cancel_side_effects(db, order, "resident")  # 线上付过的原路退（D-235）
     db.commit()
+    shop_live.publish("order", order.store_id)
     return _order(db, order)
 
 
@@ -316,6 +320,28 @@ def my_bookings(me: Resident = Depends(current_resident), db: Session = Depends(
     }
 
 
+@router.get("/products")
+def catalog(
+    limit: int = Query(24, ge=1, le=100), _: Resident = Depends(current_resident), db: Session = Depends(get_db)
+):
+    """社区优选里的「社区商家」商品：周边好店在售商品，新的在前；只带门店信息，不泄露居民信息。"""
+    rows = db.execute(
+        select(ShopProduct, MerchantStore)
+        .join(MerchantStore, ShopProduct.store_id == MerchantStore.id)
+        .where(ShopProduct.active, ShopProduct.price_fen.is_not(None))
+        .order_by(ShopProduct.id.desc())
+    ).all()
+    picked = [(p, s) for p, s in rows if shop.usable_store(s)][:limit]
+    shots = photos.link_map(db, shop_media.SERVICE, [p.thumb_id for p, _ in picked if p.thumb_id])
+    return [product_for_catalog(p, s, shop.open_now(s), shots) for p, s in picked]
+
+
+@router.get("/events")
+async def events(request: Request, _: Resident = Depends(current_resident)):
+    """周边好店 / 社区商家的实时事件流（SSE，docs/rules/shop.md「实时同步」）。"""
+    return shop_live.stream_response(request)
+
+
 @router.get("/{store_id}")
 def store(store_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     s = _store(db, store_id)
@@ -358,6 +384,7 @@ def take_number(store_id: int, me: Resident = Depends(current_resident), db: Ses
     s = _store(db, store_id)
     shop_booking.take(db, me, s)
     db.commit()
+    shop_live.publish("queue", s.id)
     return _booking_at(db, me, s)
 
 
@@ -368,6 +395,7 @@ def leave_queue(ticket_id: int, me: Resident = Depends(current_resident), db: Se
         raise HTTPException(404, "没有这个号")
     shop_booking.resident_leave(t)
     db.commit()
+    shop_live.publish("queue", t.store_id)
     return _booking_at(db, me, t.store)
 
 
@@ -391,6 +419,7 @@ def book(store_id: int, body: BookIn, me: Resident = Depends(current_resident), 
     s = _store(db, store_id)
     shop_booking.book(db, me, s, body.day, body.slot, body.note)
     db.commit()
+    shop_live.publish("booking", s.id)
     return _booking_at(db, me, s)
 
 
@@ -401,6 +430,7 @@ def cancel_booking(booking_id: int, me: Resident = Depends(current_resident), db
         raise HTTPException(404, "没有这个预约")
     shop_booking.resident_cancel(b)
     db.commit()
+    shop_live.publish("booking", b.store_id)
     return _booking_at(db, me, b.store)
 
 
@@ -421,6 +451,7 @@ def place(store_id: int, body: OrderIn, me: Resident = Depends(current_resident)
         db, me, _store(db, store_id), [(x.product_id, x.qty) for x in body.items], body.mode, body.note
     )
     db.commit()
+    shop_live.publish("order", order.store_id)
     return _order(db, order)
 
 

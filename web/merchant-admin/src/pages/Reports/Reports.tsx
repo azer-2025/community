@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { getReport, type Report, type ReportKind } from '../../api/shop';
+import { useShopLive } from '../../api/shopLive';
 import { Card, Empty, Loading, PageHead, Segmented, useLoad, useToast } from '../../components';
 import { money, shortDay, today } from '../../money';
 import { useSession } from '../../session';
@@ -13,6 +14,7 @@ export default function Reports() {
   const [storeId, setStoreId] = useState<number | undefined>();
 
   const [report, reload, error] = useLoad(() => getReport(kind, day, storeId), [kind, day, storeId]);
+  useShopLive(reload);
 
   if (!report) {
     if (error)
@@ -43,7 +45,7 @@ export default function Reports() {
     <div className="page">
       <PageHead
         title="经营报告"
-        sub={`${report.label} · 周边好店订单 ${report.shop.orders} 单，收银数据 ${report.pos.orders} 单（导入和手工录）。`}
+        sub={`${report.label} · 周边好店订单 ${report.shop.orders} 单，收银数据 ${report.pos.orders} 单（导入和手工录）；真实订单和收银数据变化会自动刷新。`}
         actions={
           <>
             {me.merchant.store_list.length > 1 && (

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ApiError } from '../../api/client';
 import { addProduct, editProduct, getProducts, getRestock, type Product, type Restock } from '../../api/shop';
+import { useShopLive } from '../../api/shopLive';
 import {
   Badge,
   Card,
@@ -41,6 +42,10 @@ export default function Products() {
 
   const [products, reloadProducts, productError] = useLoad(() => getProducts(storeId), [storeId]);
   const [restock, reloadRestock, restockError] = useLoad(() => getRestock(storeId), [storeId]);
+  useShopLive(() => {
+    reloadProducts();
+    reloadRestock();
+  });
 
   const openNew = () => {
     setEditing('new');
@@ -123,7 +128,7 @@ export default function Products() {
     <div className="page">
       <PageHead
         title="商品库存"
-        sub="按门店维护商品、价格和上下架；库存够不够、要不要补货在「补货建议」里看。"
+        sub="按门店维护商品、价格和上下架；标了价格并上架的商品，居民端社区商家与周边好店会实时看到。库存够不够、要不要补货在「补货建议」里看。"
         actions={
           <>
             {me.merchant.store_list.length > 1 && (

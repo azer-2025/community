@@ -2,6 +2,7 @@ import { Bike, ChevronRight, Clock, Heart, MapPin, Minus, Phone, Plus, Store as 
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { useShopLive } from '../../../lib/shop-live';
 import {
   bestCoupon,
   COMMUNITY_POST,
@@ -76,6 +77,7 @@ function StoreSkeleton() {
 export default function StorePage() {
   const id = Number(useParams().id);
   const [shop, reload, error] = useLoad(() => getShop(id), [id]);
+  useShopLive(reload);
   const [booking, setBooking] = useState<StoreBooking>();
   const [posts] = useLoad(() => getPosts(id), [id]);
   const [talk, , talkError] = useLoad(() => getStoreTalk(id), [id]);
