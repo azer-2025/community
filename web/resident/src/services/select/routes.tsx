@@ -3,8 +3,10 @@ import '../bills/bills.css';
 import './merchant-goods.css';
 import './select.css';
 import './select-apple.css';
+import './storefront.css';
 import Daily from './pages/Daily';
 import Gift from './pages/Gift';
+import GoodPage from './pages/Good';
 import GroupDetail from './pages/GroupDetail';
 import GroupNew from './pages/GroupNew';
 import Groups from './pages/Groups';
@@ -20,6 +22,7 @@ export default function SelectRoutes() {
     <Routes>
       <Route index element={<Home />} />
       <Route path="daily" element={<Daily />} />
+      <Route path="goods/:id" element={<GoodPage />} />
       <Route path="product/:id" element={<ProductPage />} />
       <Route path="origin" element={<Origins />} />
       <Route path="origin/:id" element={<OriginDetail />} />

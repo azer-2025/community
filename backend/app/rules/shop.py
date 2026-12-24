@@ -111,6 +111,8 @@ APP_FEEDBACK_MAX = 500
 # 商品管理（docs/rules/shop.md「商品管理」，D-218）
 PRODUCT_NAME_MAX = 40  # 商品名字数
 PRODUCT_CATEGORY_MAX = 20  # 分类字数
+PRODUCT_DESCRIPTION_MAX = 1000  # 社区优选详情页的详情描述字数
+PRODUCT_GALLERY_MAX = 6  # 封面之外最多再放几张轮播图
 PRICE_MAX_FEN = 999_900  # 单价最多 9999 元
 
 # 优惠券（docs/rules/shop.md「优惠券」，D-219）：商户自己出钱的满减券，居民在周边好店领、下单自动用
@@ -215,3 +217,8 @@ LIVE_KINDS = {
     "store": "门店",
 }
 LIVE_FALLBACK_SECONDS = 30  # SSE 断开时每 30 秒重新拉一次核对
+# 社区优选商品详情（docs/rules/shop.md「社区商品详情」）：实时订单、邻居点评只展示近期和有限条数
+STOREFRONT_RECENT_DAYS = 7  # 实时订单看最近 7 天
+STOREFRONT_RECENT_ORDERS = 10  # 最多列 10 条
+STOREFRONT_REVIEWS = 10  # 邻居点评最多列 10 条
+STOREFRONT_REVIEW_DAYS = 365  # 只看最近一年的评价（和店铺页的评价展示一样）

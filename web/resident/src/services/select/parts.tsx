@@ -7,6 +7,22 @@ import { Emoji } from '../../components';
 /** 价钱：整数不带小数，其余两位小数 */
 export const yuan = (n: number) => `¥${Number.isInteger(n) ? n : n.toFixed(2)}`;
 
+/** 商品没拍照片时，按分类放一个大头表情，卡片和详情页不至于空白。 */
+export function goodEmoji(category: string, name: string): string {
+  const text = `${category} ${name}`;
+  if (/水果|果|橙|苹果|梨|桃|葡萄|香蕉|西瓜|草莓|樱桃/.test(text)) return '🍎';
+  if (/豆干|豆腐|豆制品|香干/.test(text)) return '🥬';
+  if (/蔬菜|青菜|菜|藕|萝卜|番茄|黄瓜|土豆|菇|菌/.test(text)) return '🥬';
+  if (/鸡蛋|鸭蛋|卤蛋|茶叶蛋|皮蛋|咸蛋/.test(text)) return '🥚';
+  if (/面包|蛋糕|点心|烘焙/.test(text)) return '🥐';
+  if (/面|粉|包|饼|馒头|早餐|油条|豆皮/.test(text)) return '🍜';
+  if (/卤|熟食|肉|鸡|鸭|鱼|虾/.test(text)) return '🍗';
+  if (/饮料|茶|奶|咖啡|酒|水/.test(text)) return '🥤';
+  if (/零食|糖|坚果|薯片/.test(text)) return '🍪';
+  if (/日用|纸|洗衣|清洁/.test(text)) return '🧻';
+  return '🛍️';
+}
+
 const PARTS = new Intl.DateTimeFormat('zh-CN', {
   timeZone: 'Asia/Shanghai',
   year: 'numeric',

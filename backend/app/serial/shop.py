@@ -30,18 +30,82 @@ def _items(o: ShopOrder) -> list[dict]:
     return [{"name": x.name, "qty": x.quantity, "price_fen": x.price_fen} for x in o.items]
 
 
+def mask_resident_name(name: str) -> str:
+    """居民名字只露姓和最后一个字：张三 → 张*，金小飞 → 金*飞。"""
+    name = (name or "").strip()
+    if not name:
+        return "邻居"
+    if len(name) == 1:
+        return name + "*"
+    if len(name) == 2:
+        return name[0] + "*"
+    return name[0] + "*" * (len(name) - 2) + name[-1]
+
+
+def product_photos(p: ShopProduct, links: dict[int, str] | None = None) -> list[dict]:
+    """社区优选详情页的轮播图：封面 + 商户另加的照片；没有就空着，前端自己放占位图。"""
+    links = links or {}
+    shots: list[tuple[int | None, int | None]] = [(p.photo_id, p.thumb_id)]
+    for shot in p.gallery or []:
+        if isinstance(shot, dict):
+            shots.append((shot.get("photo_id"), shot.get("thumb_id")))
+    out = []
+    for photo_id, thumb_id in shots:
+        if photo_id and photo_id in links:
+            out.append(
+                {
+                    "photo": links[photo_id],
+                    "thumb": links.get(thumb_id) if thumb_id else None,
+                }
+            )
+    return out
+
+
 def product_for_catalog(
     p: ShopProduct, store: MerchantStore, open_now: bool, links: dict[int, str] | None = None
 ) -> dict:
-    """社区优选里的社区商家商品：和周边好店同一个商品，多带门店信息，点击回店铺下单。"""
+    """社区优选里的社区商家商品：和周边好店同一个商品，多带门店信息和详情页要用的封面。"""
     return {
         **product_for_resident(p, links),
+        "photo": (links or {}).get(p.photo_id) if p.photo_id else None,
+        "description": p.description,
         "store": {
             "id": store.id,
             "name": store.name,
             "address": store.address,
             "open_now": open_now,
         },
+    }
+
+
+def product_detail_for_resident(
+    p: ShopProduct,
+    store: MerchantStore,
+    open_now: bool,
+    links: dict[int, str],
+    recent_orders: list[tuple[ShopOrder, int]],
+    order_count: int,
+    reviews: list[ShopReview],
+    rating: dict,
+) -> dict:
+    """社区优选商品详情：商品、门店、实时订单（名字脱敏、只到楼栋）、邻居点评和详情描述。"""
+    return {
+        **product_for_catalog(p, store, open_now, links),
+        "description": p.description,
+        "photos": product_photos(p, links),
+        "order_count": order_count,
+        "recent_orders": [
+            {
+                "id": o.id,
+                "who": mask_resident_name(o.resident.name),
+                "place": o.resident.house.building.name,
+                "qty": qty,
+                "created_at": iso(o.created_at),
+            }
+            for o, qty in recent_orders
+        ],
+        "rating": rating,
+        "reviews": [review_for_resident(r) for r in reviews],
     }
 
 

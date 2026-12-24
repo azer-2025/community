@@ -25,7 +25,7 @@ const yuan = (fen: number | null) => (fen === null ? '' : String(fen / 100));
 /**
  * 商品管理（D-218，docs/rules/shop.md「商品管理」）：店长按门店加商品、改名字分类单价、上架下架。
  * 不删除，不卖了就下架：下架的不出现在周边好店、营销文案和补货建议里，以前的订单照常算。
- * 拍商品（D-225）：拍一张，看图模型认出商品名、分类、价签上的价格填进来，店长改了再存；照片居民在周边好店看得到。
+ * 拍商品（D-225）：拍一张，看图模型认出商品名、分类、价签上的价格填进来，店长改了再存；照片、轮播图和详情描述居民在社区优选商品详情页和周边好店看得到。
  * 从首页「+ → 拍商品」进来带 ?snap=1，直接打开相机。
  */
 
@@ -197,12 +197,41 @@ function ProductForm({
   const [name, setName] = useState(product?.name ?? shot?.name ?? '');
   const [category, setCategory] = useState(product?.category ?? shot?.category ?? '');
   const [price, setPrice] = useState(yuan(product?.price_fen ?? shot?.price_fen ?? null));
+  const [description, setDescription] = useState(product?.description ?? '');
   const [busy, setBusy] = useState(false);
   /** 这次要挂上的照片：拍商品带进来的，或编辑时「换照片」新拍的 */
   const [photo, setPhoto] = useState<{ ref: PhotoRef; thumb: string } | null>(
     shot ? { ref: shot.ref, thumb: shot.thumb } : null,
   );
+  const [gallery, setGallery] = useState<{ ref: PhotoRef; thumb: string }[]>(
+    (product?.gallery ?? []).flatMap((g) =>
+      g.photo_id && g.thumb_id
+        ? [{ ref: { photo_id: g.photo_id, thumb_id: g.thumb_id }, thumb: g.thumb ?? g.photo ?? '' }]
+        : [],
+    ),
+  );
   const picker = useRef<HTMLInputElement>(null);
+  const galleryPicker = useRef<HTMLInputElement>(null);
+  const addGallery = async (files: File[]) => {
+    if (!files.length) return;
+    const room = 6 - gallery.length;
+    if (room <= 0) return toast('轮播图最多 6 张');
+    const chosen = files.slice(0, room);
+    setBusy(true);
+    try {
+      const added: { ref: PhotoRef; thumb: string }[] = [];
+      for (const file of chosen) {
+        const saved = await productPhoto(file);
+        added.push({ ref: { photo_id: saved.photo_id, thumb_id: saved.thumb_id }, thumb: saved.thumb });
+      }
+      setGallery((items) => [...items, ...added]);
+      if (files.length > room) toast('轮播图最多 6 张，多的没加上');
+    } catch (e) {
+      toast(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
   const retake = async (file: File | undefined) => {
     if (!file) return;
     setBusy(true);
@@ -233,8 +262,23 @@ function ProductForm({
   };
   const save = () => {
     const pic = photo ? { photo: photo.ref } : {};
-    if (!product) return run(addProduct({ store_id: storeId, name, category, price_fen: fen, ...pic }), '已加上');
-    run(editProduct(product.id, { name, category, ...(fen !== null ? { price_fen: fen } : {}), ...pic }), '已保存');
+    const galleryRefs = gallery.map((g) => g.ref);
+    if (!product)
+      return run(
+        addProduct({ store_id: storeId, name, category, price_fen: fen, description, ...pic, gallery: galleryRefs }),
+        '已加上',
+      );
+    run(
+      editProduct(product.id, {
+        name,
+        category,
+        ...(fen !== null ? { price_fen: fen } : {}),
+        description,
+        ...pic,
+        gallery: galleryRefs,
+      }),
+      '已保存',
+    );
   };
   return (
     <div className={product ? 'mc-edit' : 'dm-group mk-form'}>
@@ -256,6 +300,51 @@ function ProductForm({
           }}
         />
       </div>
+      <div className="mc-pgallery">
+        <div className="mc-pgallery-h">
+          <span>轮播图（封面之外，最多 6 张）</span>
+          {gallery.length < 6 && (
+            <button
+              type="button"
+              className="dm-btn dm-btn-s dm-btn-l"
+              disabled={busy}
+              onClick={() => galleryPicker.current?.click()}
+            >
+              <Camera size={14} />
+              加一张
+            </button>
+          )}
+          <input
+            ref={galleryPicker}
+            type="file"
+            accept="image/*"
+            multiple
+            hidden
+            onChange={(e) => {
+              const files = Array.from(e.target.files ?? []);
+              e.target.value = '';
+              void addGallery(files);
+            }}
+          />
+        </div>
+        {gallery.length > 0 && (
+          <div className="mc-pgallery-list">
+            {gallery.map((g, i) => (
+              <div key={g.ref.photo_id} className="mc-pgallery-item">
+                <img src={g.thumb} alt="轮播图" />
+                <button
+                  type="button"
+                  aria-label="删除这张轮播图"
+                  disabled={busy}
+                  onClick={() => setGallery((items) => items.filter((_, j) => j !== i))}
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
       {shot?.reading && <p className="mc-pnote">AI 店长在认这是什么…</p>}
       {shot && !shot.reading && shot.name && <p className="mc-pnote">AI 店长认出来的，看看对不对，改好再存</p>}
       <label className="mk-f">
@@ -269,6 +358,16 @@ function ProductForm({
       <label className="mk-f">
         <span>单价（元）{fen === null && '，不填居民看不到'}</span>
         <input className="mk-edit" value={price} inputMode="decimal" onChange={(e) => setPrice(e.target.value)} />
+      </label>
+      <label className="mk-f">
+        <span>详情描述（社区优选详情页会显示）</span>
+        <textarea
+          className="mk-edit"
+          rows={3}
+          maxLength={1000}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+        />
       </label>
       <div className="dm-two">
         {product ? (

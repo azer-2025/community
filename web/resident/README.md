@@ -67,6 +67,8 @@ npm run build    # tsc --noEmit + vite build
 
 周边好店和社区优选首页还用 `src/lib/shop-live.ts` 的 `useShopLive` 订阅 SSE（`/api/resident/shops/events`）：商品、订单、评价、排队、预约、门店变化后自动重新拉当前页数据；连接断了每 30 秒兜底拉一次，回到前台或网络恢复立刻同步。
 
+社区优选首页现在是社区门店货架：顶部当季大图、主推内容、全部 / 商品 / 活动 / 知识四栏、全部商品。商品来自周边好店，点进 `/s/select/goods/:id` 看门店、轮播图、实时订单（名字脱敏、只到楼栋）、邻居点评、详情描述和立即购买；立即购买会打开周边好店门店的确认面板并选中这件商品。
+
 ## 微信里打开（B2-19）
 
 - **全面屏**：`viewport-fit=cover`，底部导航和页面底部留出 `env(safe-area-inset-bottom)`。不禁止缩放，老人要能放大看。

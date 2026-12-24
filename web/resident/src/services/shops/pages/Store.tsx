@@ -1,6 +1,6 @@
 import { Bike, ChevronRight, Clock, Heart, MapPin, Minus, Phone, Plus, Store as StoreIcon, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { useShopLive } from '../../../lib/shop-live';
 import {
@@ -76,6 +76,7 @@ function StoreSkeleton() {
  */
 export default function StorePage() {
   const id = Number(useParams().id);
+  const [params, setParams] = useSearchParams();
   const [shop, reload, error] = useLoad(() => getShop(id), [id]);
   useShopLive(reload);
   const [booking, setBooking] = useState<StoreBooking>();
@@ -84,6 +85,22 @@ export default function StorePage() {
   useSeen(posts);
   const [cart, setCart] = useState<Record<number, number>>({});
   const [confirm, setConfirm] = useState(false);
+  const requested = Number(params.get('product') ?? 0);
+  const wantBuy = params.get('buy') === '1';
+  const applied = useRef(0);
+
+  // 社区优选商品详情点「立即购买」带 product=..&buy=1 进来：选中这一件，并直接打开确认面板。
+  useEffect(() => {
+    if (!shop || !requested || applied.current === requested) return;
+    if (!shop.items.some((p) => p.id === requested)) return;
+    applied.current = requested;
+    setCart((c) => ({ ...c, [requested]: Math.max(1, c[requested] ?? 1) }));
+    if (wantBuy && shop.open_now) setConfirm(true);
+    const next = new URLSearchParams(params);
+    next.delete('product');
+    next.delete('buy');
+    if (next.toString() !== params.toString()) setParams(next, { replace: true });
+  }, [shop, requested, wantBuy, params, setParams]);
 
   const groups = useMemo(() => {
     const m = new Map<string, Product[]>();

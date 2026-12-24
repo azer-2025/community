@@ -99,13 +99,29 @@ export interface ShopGood {
   name: string;
   category: string;
   price_fen: number;
+  /** 商品封面大图、缩略图；店长没拍过为空 */
+  photo: string | null;
   thumb: string | null;
+  description: string;
   store: { id: number; name: string; address: string; open_now: boolean };
+}
+
+/** 社区优选商品详情：对应门店、轮播图、实时订单（名字已脱敏、位置只到楼栋）、邻居点评和详情描述。 */
+export interface ShopProductDetail extends ShopGood {
+  /** 封面 + 商户另加的轮播图，按顺序 */
+  photos: { photo: string; thumb: string | null }[];
+  /** 最近 7 天买过的人（去重人数），订单列表最多 10 条 */
+  order_count: number;
+  recent_orders: { id: number; who: string; place: string; qty: number; created_at: string }[];
+  rating: Rating;
+  /** 这个商品最近一年的评价，最多 10 条，不带居民姓名和楼栋 */
+  reviews: Review[];
 }
 
 export const getShops = () => api<Shop[]>('/api/resident/shops');
 /** 社区优选里的「社区商家」货架：周边好店在售商品，新的在前；点击进门店下单。 */
 export const getShopGoods = (limit = 24) => api<ShopGood[]>(`/api/resident/shops/products?limit=${limit}`);
+export const getShopGood = (id: number) => api<ShopProductDetail>(`/api/resident/shops/products/${id}`);
 export const getShop = (id: number) =>
   api<
     Shop & {
