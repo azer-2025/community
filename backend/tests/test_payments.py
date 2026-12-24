@@ -10,6 +10,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from urllib.parse import parse_qs, urlsplit
+from uuid import uuid4
 
 import httpx
 import pytest
@@ -17,6 +18,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from fastapi.testclient import TestClient
+from g6_kit import new_resident
 from ledger_kit import assert_purchase, purchase_entries
 from sqlalchemy import func, select
 
@@ -683,3 +685,65 @@ def test_wechat_print_switch_does_not_send_other_businesses_to_wechat(c, people,
         headers=auth(people["me"]),
     )
     assert reply.status_code == 503 and not wechat.requests
+
+
+def test_membership_real_wechat_h5_checkout_and_grant(c, people, wechat, monkeypatch):
+    monkeypatch.setattr(config, "PAYMENT_CHANNEL", "wechat")
+    monkeypatch.setattr(config, "WECHAT_PAY_PRINT_ENABLED", False)
+    me = people["me"]
+    h = auth(me)
+    wallet = c.get("/api/resident/points", headers=h).json()
+    assert wallet["payable"] is True and wallet["mock"] is False
+
+    reply = c.post("/api/resident/points/orders", headers=h, json={"sku": "plus-1", "key": uuid4().hex})
+    assert reply.status_code == 200, reply.text
+    pay = reply.json()
+    assert pay["channel"] == "wechat" and pay["prepay"] == {"channel": "wechat"}
+    assert pay["amount_fen"] == 990
+
+    checkout = h5_checkout(pay, me)
+    assert checkout.status_code == 200, checkout.text
+    target = urlsplit(checkout.json()["url"])
+    assert parse_qs(target.query)["redirect_url"] == ["https://example.test/r/points?wechat_return=1"]
+
+    txn = wechat.transaction(pay, "wx-membership-h5-001")
+    assert c.post("/api/payments/notify/wechat", **wechat.notice(txn)).status_code == 200
+    wallet = c.get("/api/resident/points", headers=h).json()
+    assert wallet["plan"] is not None and "悦享会员" in wallet["plan"]["title"]
+    assert any(batch["kind"] == "member" for batch in wallet["batches"])
+
+
+def test_membership_real_wechat_jsapi_return_url(c, people, wechat, monkeypatch):
+    monkeypatch.setattr(config, "PAYMENT_CHANNEL", "wechat")
+    monkeypatch.setattr(config, "WECHAT_PAY_PRINT_ENABLED", False)
+    other = people["other"]
+    h = auth(other)
+    reply = c.post("/api/resident/points/orders", headers=h, json={"sku": "family-1", "key": uuid4().hex})
+    assert reply.status_code == 200, reply.text
+    pay = reply.json()
+
+    authorize = c.post(f"/api/payments/{pay['no']}/wechat", headers=h, json={"mode": "jsapi"})
+    assert authorize.status_code == 200, authorize.text
+    data = authorize.json()
+    assert data["kind"] == "authorize"
+    assert parse_qs(urlsplit(data["url"]).query)["redirect_uri"] == ["https://example.test/r/points"]
+
+
+def test_membership_real_wechat_app_prepay_and_grant(c, wechat, monkeypatch):
+    monkeypatch.setattr(config, "PAYMENT_CHANNEL", "wechat")
+    monkeypatch.setattr(config, "WECHAT_PAY_PRINT_ENABLED", False)
+    me = new_resident("会员App")
+    h = auth(me)
+    reply = c.post("/api/resident/points/orders", headers=h, json={"sku": "family-1", "key": uuid4().hex})
+    assert reply.status_code == 200, reply.text
+    pay = reply.json()
+
+    prepay = c.post(f"/api/payments/{pay['no']}/app-prepay", headers=h)
+    assert prepay.status_code == 200, prepay.text
+    params = prepay.json()
+    assert params["appId"] == wechat.app_appid and params["prepayId"] == wechat.prepay_id
+
+    txn = wechat.transaction(pay, "wx-membership-app-001", appid=wechat.app_appid, trade_type="APP")
+    assert c.post("/api/payments/notify/wechat", **wechat.notice(txn)).status_code == 200
+    wallet = c.get("/api/resident/points", headers=h).json()
+    assert wallet["plan"] is not None and "家庭会员" in wallet["plan"]["title"]

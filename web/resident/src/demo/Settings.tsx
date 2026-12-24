@@ -205,8 +205,8 @@ function Main({ open, close }: { open: (p: Pane) => void; close: () => void }) {
 
       <div className="dm-set-promo">
         <div>
-          <b>我的积分</b>
-          <small>查看 AI 用量、扣分明细和会员额度</small>
+          <b>积分与会员</b>
+          <small>查看 AI 用量、会员额度和充值</small>
         </div>
         <button className="dm-btn dm-btn-s" onClick={() => go('/points')}>
           查明细

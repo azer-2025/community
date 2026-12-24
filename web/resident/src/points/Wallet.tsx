@@ -26,6 +26,7 @@ type Account = {
   prices: { title: string; code: string; price: number }[];
   packages: Pack[];
   mock: boolean;
+  payable: boolean;
   plan: { title: string; expires: string; seats: number } | null;
   members: { id: number; name: string }[];
 };
@@ -47,7 +48,7 @@ const labels: Record<string, string> = {
 const tabs = [
   ['收支明细', ReceiptText],
   ['计费标准', ScrollText],
-  ['会员充值', Crown],
+  ['会员与充值', Crown],
 ] as const;
 export default function Wallet() {
   const nav = useNavigate();
@@ -131,7 +132,7 @@ export default function Wallet() {
           >
             <ArrowLeft size={21} />
           </button>
-          <h1>我的积分</h1>
+          <h1>积分与会员</h1>
           <button type="button" onClick={() => void load()}>
             刷新
           </button>
@@ -261,7 +262,11 @@ export default function Wallet() {
             {tab === 2 && (
               <section>
                 <p className="pt-info">
-                  {data.mock ? '当前为模拟支付，不会扣除真实资金。' : '购买渠道暂未开通，可先使用已有额度。'}
+                  {data.mock
+                    ? '当前为模拟支付，不会扣除真实资金。'
+                    : data.payable
+                      ? '支持微信支付，付款成功后立即生效。'
+                      : '购买渠道暂未开通，可先使用已有额度。'}
                 </p>
                 {data.plan && data.plan.seats > 1 && (
                   <div className="pt-paper">
@@ -315,7 +320,7 @@ export default function Wallet() {
                         type="button"
                         className="pt-line"
                         key={x.sku}
-                        disabled={!data.mock || busy || !!data.plan}
+                        disabled={!data.payable || busy || !!data.plan}
                         onClick={() => order(x)}
                       >
                         <span>
@@ -334,7 +339,7 @@ export default function Wallet() {
                   {data.packages
                     .filter((x) => !x.months)
                     .map((x) => (
-                      <button type="button" key={x.sku} disabled={!data.mock || busy} onClick={() => order(x)}>
+                      <button type="button" key={x.sku} disabled={!data.payable || busy} onClick={() => order(x)}>
                         <b>¥{yuan(x.fen)}</b>
                         <small>
                           {x.points} 分{x.gift ? ' + 赠 ' + x.gift + ' 分' : ''}

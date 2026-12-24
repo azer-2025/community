@@ -86,7 +86,6 @@ const TOOL_LINKS: Record<string, LinkT> = {
   product_ranking: { to: '/goods', title: '商品与补货', sub: '爆品、滞销、补货建议', icon: 'data' },
   staffing_advice: { to: '/staffing', title: '排班建议', sub: '工作日、周末各时段几个人', icon: 'data' },
   list_reviews: { to: '/community', title: '社区 · 点评', sub: '居民的点评和你的回复', icon: 'reviews' },
-  list_coupons: { to: '/coupons', title: '优惠券', sub: '发券、停发，看领了几张用了几张', icon: 'marketing' },
   booking_today: { to: '/booking', title: '预约排号', sub: '叫号、标到店，改排号和预约的设置', icon: 'orders' },
 };
 

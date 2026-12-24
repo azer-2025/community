@@ -245,7 +245,7 @@ export default function MineProfile() {
           <div className="mp-group">
             <ProfileRow
               icon={<Award size={17} strokeWidth={2} />}
-              title="社区积分"
+              title="积分与会员"
               value={balance === null ? '查看余额' : balance.toLocaleString('zh-CN') + ' 分'}
               onClick={() => nav('/points')}
             />

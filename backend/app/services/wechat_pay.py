@@ -95,7 +95,7 @@ class WechatPay:
             or url.fragment
             or url.path != "/api/payments/notify/wechat"
         ):
-            raise HTTPException(503, "冲印微信支付尚未配置")
+            raise HTTPException(503, "微信支付尚未配置")
         try:
             merchant = serialization.load_pem_private_key(
                 Path(config.WECHAT_PAY_PRIVATE_KEY_FILE).read_bytes(), password=None
@@ -106,7 +106,7 @@ class WechatPay:
             if not isinstance(platform, rsa.RSAPublicKey) or platform.key_size < 2048:
                 raise ValueError("platform key")
         except (OSError, TypeError, ValueError) as exc:
-            raise HTTPException(503, "冲印微信支付密钥不可用") from exc
+            raise HTTPException(503, "微信支付密钥不可用") from exc
         return cls(
             appid=appid,
             app_appid=app_appid,
@@ -194,6 +194,8 @@ class WechatPay:
     def _return_url(self, order: PayOrder) -> str:
         if order.biz == "bills":
             return f"{self.site}/r/s/bills/"
+        if order.biz == "resident_points":
+            return f"{self.site}/r/points"
         return f"{self.site}/r/s/drawing/prints/{order.biz_id}"
 
     def native_checkout(self, order: PayOrder) -> tuple[str, str]:
@@ -204,8 +206,9 @@ class WechatPay:
         qr_svg = ""
         try:
             import segno
+
             qr_svg = segno.make(code_url, error="m").svg_data_uri(scale=6, border=2, dark="#111114", light="#ffffff")
-        except Exception:
+        except Exception:  # noqa: BLE001 - 二维码生成失败时仍把 code_url 交给收银台
             pass
         return code_url, qr_svg
 
