@@ -4,6 +4,7 @@ import { onUnauthorized, useKidsToken, useResidentToken } from './api/client';
 import { ToastHost } from './components';
 import DemoSkeleton from './demo/Skeleton';
 import { KidsBottomTabBar } from './kids/KidsSwitch';
+import { WechatPayReturn } from './pay/WechatPayReturn';
 import { SERVICES } from './services';
 import { LOGIN_PATH } from './services/bind/flow';
 import CommunityPing from './services/community/CommunityPing';
@@ -141,6 +142,7 @@ export default function App() {
       <ToastHost>
         <DrawerProvider>
           <AppRoutes />
+          <WechatPayReturn />
           <KidsBottomTabBar />
           <CommunityPing />
         </DrawerProvider>

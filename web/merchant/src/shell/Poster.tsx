@@ -3,7 +3,6 @@ import qrcode from 'qrcode-generator';
 import { useEffect, useRef, useState } from 'react';
 import { shrinkPhoto } from '../api/community';
 import type { Store } from '../api/merchant';
-import { type Coupon, getCoupons } from '../api/shop';
 import { useHome } from './home';
 import { SubPage } from './Layout';
 import { StorePicker } from './StorePicker';
@@ -243,17 +242,9 @@ export function Poster({ back }: { back: () => void }) {
   const [deal, setDeal] = useState('');
   const [withQr, setWithQr] = useState(true);
   const [photo, setPhoto] = useState<HTMLImageElement | null>(null);
-  const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [url, setUrl] = useState('');
   const file = useRef<HTMLInputElement>(null);
   const store = stores.find((s) => s.id === storeId) ?? stores[0];
-  useEffect(() => {
-    getCoupons().then(
-      (d) => setCoupons(d.items.filter((c) => c.state === 'active')),
-      () => setCoupons([]),
-    );
-  }, []);
-  const usable = coupons.filter((c) => c.store_id === null || c.store_id === storeId);
 
   useEffect(() => {
     if (!store) return;
@@ -327,24 +318,11 @@ export function Poster({ back }: { back: () => void }) {
         {kind === 'deal' && (
           <div className="mk-f">
             <span>优惠（大字）</span>
-            {usable.length > 0 && (
-              <div className="dm-chips mc-pt-chips">
-                {usable.map((c) => (
-                  <button
-                    key={c.id}
-                    className={`dm-chip${deal === c.rule ? ' on' : ''}`}
-                    onClick={() => setDeal(c.rule)}
-                  >
-                    {c.rule}
-                  </button>
-                ))}
-              </div>
-            )}
             <input
               className="mk-edit"
               value={deal}
               maxLength={DEAL_MAX}
-              placeholder={usable.length ? '选上面在发的券，或者自己写' : '比如「满 30 减 5」「第二份半价」'}
+              placeholder="比如「满 30 减 5」「第二份半价」"
               onChange={(e) => setDeal(e.target.value)}
             />
           </div>

@@ -13,6 +13,7 @@ from .config import (
     JOBS_ENABLED,
     MERCHANT_ADMIN_DIST,
     MERCHANT_DIST,
+    PAYMENT_CHANNEL,
     RESIDENT_DIST,
     RESIDENT_NATIVE_WEB_ENABLED,
     SEED_DEMO_DATA,
@@ -78,7 +79,12 @@ for module in submodules(routers.__name__, routers.__path__):
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "dev_mode": DEV_MODE, "demo_data": DEV_MODE and SEED_DEMO_DATA}
+    return {
+        "ok": True,
+        "dev_mode": DEV_MODE,
+        "demo_data": DEV_MODE and SEED_DEMO_DATA,
+        "payment_channel": PAYMENT_CHANNEL,
+    }
 
 
 # 前端托管的缓存策略（D-249 部署踩过）：index.html 必须每次回源校验，

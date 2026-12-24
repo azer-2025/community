@@ -1,4 +1,4 @@
-"""居民积分中心。开发环境使用原有模拟收银台，生产支付需另行开通。"""
+"""居民积分中心。微信支付开通后可真实购买会员和积分；开发环境仍可用模拟支付。"""
 
 from datetime import timedelta
 
@@ -51,8 +51,12 @@ def packages():
     return out
 
 
-def can_buy():
+def can_mock_buy() -> bool:
     return config.DEV_MODE and config.PAYMENT_CHANNEL == "mock"
+
+
+def can_buy() -> bool:
+    return can_mock_buy() or payments.wechat_enabled_for("resident_points")
 
 
 @router.get("")
@@ -75,7 +79,8 @@ def wallet(
         "next": rows[29].id if len(rows) > 30 else None,
         "prices": [{"code": k, "title": n, "price": v} for k, (n, v) in PRICES.items()],
         "packages": packages(),
-        "mock": can_buy(),
+        "mock": can_mock_buy(),
+        "payable": can_buy(),
         "members": members,
         "plan": {"title": plan.title, "expires": iso(plan.expires), "seats": plan.data["seats"]} if plan else None,
     }
