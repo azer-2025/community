@@ -7,6 +7,7 @@ import {
   ChevronRight,
   ClipboardList,
   Clock,
+  Copy,
   Droplets,
   HelpCircle,
   KeyRound,
@@ -72,12 +73,20 @@ function workerTone(name: string) {
   return WORKER_PASTELS[h % WORKER_PASTELS.length];
 }
 
-function stepIndexOf(status: string): number {
-  if (status === 'pending') return 0;
-  if (status === 'assigned') return 1;
-  if (status === 'processing') return 2;
+function activeStepIndexOf(status: string): number {
+  if (status === 'pending') return 1;
+  if (status === 'assigned' || status === 'processing') return 2;
   if (status === 'accepting') return 3;
   return 4;
+}
+
+function railRatioOf(status: string): number {
+  if (!OPEN.includes(status)) return 1;
+  if (status === 'pending') return 0.25;
+  if (status === 'assigned') return 0.5;
+  if (status === 'processing') return 0.6;
+  if (status === 'accepting') return 0.75;
+  return 1;
 }
 
 function progressText(t: DemoTicket): string {
@@ -144,16 +153,22 @@ function computeEta(t: DemoTicket, nowMs: number): { label: string; value: strin
 
   const diffMins = Math.round((dueMs - nowMs) / 60000);
   if (diffMins <= 0) {
-    const over = Math.max(1, Math.abs(diffMins));
-    if (over < 60) return { label: '已超预计时限', value: String(over), unit: '分钟', overdue: true };
-    const hrs = Math.round(over / 60);
-    return { label: '已超预计时限', value: String(hrs), unit: '小时', overdue: true };
+    const overMins = Math.max(1, Math.abs(diffMins));
+    if (overMins < 60) return { label: '已超预计时限', value: String(overMins), unit: '分钟', overdue: true };
+    const overHrs = Math.round(overMins / 60);
+    if (overHrs < 24) return { label: '已超预计时限', value: String(overHrs), unit: '小时', overdue: true };
+    const overDays = Math.round(overHrs / 24);
+    return { label: '已超预计时限', value: String(overDays), unit: '天', overdue: true };
   }
   if (diffMins < 90) {
     return { label: '预计完成时间', value: String(diffMins), unit: '分钟' };
   }
-  const hrs = (diffMins / 60).toFixed(1).replace(/\.0$/, '');
-  return { label: '预计完成时间', value: hrs, unit: '小时' };
+  const hrs = Math.round(diffMins / 60);
+  if (hrs < 24) {
+    return { label: '预计完成时间', value: String(hrs), unit: '小时' };
+  }
+  const days = (hrs / 24).toFixed(1).replace(/\.0$/, '');
+  return { label: '预计完成时间', value: days, unit: '天' };
 }
 
 interface TimelineStep {
@@ -166,7 +181,7 @@ interface TimelineStep {
 
 function buildSteps(t: DemoTicket): TimelineStep[] {
   const isOpen = OPEN.includes(t.status);
-  const idx = stepIndexOf(t.status);
+  const idx = activeStepIndexOf(t.status);
   const evTime = (kw: RegExp) => {
     const found = t.events.find((e) => kw.test(e.action) || kw.test(e.note));
     return formatClock(found?.at);
@@ -237,6 +252,7 @@ export function Tickets({ back }: { back: () => void }) {
   const [draftCat, setDraftCat] = useState<string>(CATEGORIES[0]);
   const [helpOpen, setHelpOpen] = useState(false);
   const [recordsOpen, setRecordsOpen] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const [acceptOpen, setAcceptOpen] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -395,56 +411,85 @@ export function Tickets({ back }: { back: () => void }) {
     const tone = catToneOf(selected.category);
     const urg = urgencyBadge(selected.urgency);
     const isOpen = OPEN.includes(selected.status);
-    const curStepIdx = stepIndexOf(selected.status);
-    const railRatio = !isOpen ? 1 : Math.min(1, curStepIdx / 4);
+    const railRatio = railRatioOf(selected.status);
     const wTone = workerTone(selected.worker || '物业');
     const ratingText =
       selected.worker_rating !== null && selected.worker_rating !== undefined
         ? selected.worker_rating.toFixed(2)
         : '5.00';
     const doneCount = selected.worker_done_count ?? 0;
+    const rawDesc = (selected.description || '').trim();
+    const sameAsTitle =
+      !rawDesc || rawDesc === selected.title.trim() || selected.title.trim().startsWith(rawDesc.slice(0, 12));
+    const summarySub = sameAsTitle
+      ? [selected.address, selected.category || '报事报修'].filter(Boolean).join(' · ')
+      : [selected.address, rawDesc].filter(Boolean).join(' · ');
+    const allPhotos = selected.events.flatMap((e) => e.photos);
+
+    const copyNo = () => {
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(selected.no).then(
+          () => toast(`已复制单号 ${selected.no}`),
+          () => toast(`工单号：${selected.no}`),
+        );
+      } else {
+        toast(`工单号：${selected.no}`);
+      }
+    };
 
     return (
       <div className="r-page tk-page tk-detail-page">
-        {/* 详情页顶部栏（1:1 参考图：左侧粗体单号 + 右侧玻璃关闭/更多） */}
-        <header className="tk-d-header">
-          <div className="tk-d-title-wrap">
-            <h1 className="tk-d-no">工单 #{selected.no}</h1>
-          </div>
-          <div className="tk-d-head-acts">
+        <div className="tk-d-ambient" aria-hidden="true" />
+
+        {/* 统一全站标准苹果三栏顶栏：左圆返回 + 居中标题 + 右圆液态玻璃菜单 */}
+        <header className="tk-header tk-header-glass">
+          <button type="button" className="tk-circle-btn" aria-label="返回工单列表" onClick={() => setSelected(null)}>
+            <ChevronLeft size={20} strokeWidth={2.2} />
+          </button>
+          <h1 className="tk-header-title">工单详情</h1>
+          <div className="tk-header-right">
             <BillsGlassMenu items={menuItems} />
-            <button type="button" className="tk-circle-btn" aria-label="返回工单列表" onClick={() => setSelected(null)}>
-              <X size={19} strokeWidth={2.2} />
-            </button>
           </div>
         </header>
 
         <div className="r-scroll tk-d-scroll">
           {error && <div className="tk-err">刷新失败：{error}</div>}
 
-          {/* 1. 大号预计完成倒计时 */}
+          {/* 1. 单号玻璃胶囊 + 大号预计完成时间 */}
           <section className="tk-eta-block tk-rise" style={{ '--i': 0 } as CSSProperties}>
-            <span className={`tk-eta-label${eta.overdue ? ' is-overdue' : ''}`}>{eta.label}</span>
+            <div className="tk-eta-top-row">
+              <button type="button" className="tk-no-pill" onClick={copyNo} aria-label="复制工单号">
+                <span>#{selected.no}</span>
+                <Copy size={12} strokeWidth={2.2} aria-hidden="true" />
+              </button>
+              {eta.overdue ? (
+                <span className="tk-overdue-pill">{eta.label}</span>
+              ) : (
+                <span className="tk-eta-label">{eta.label}</span>
+              )}
+            </div>
             <div className="tk-eta-row">
               <strong className={`tk-eta-num${eta.overdue ? ' is-overdue' : ''}`}>{eta.value}</strong>
               {eta.unit && <span className="tk-eta-unit">{eta.unit}</span>}
             </div>
           </section>
 
-          {/* 2. 报修摘要苹果玻璃卡片（对应参考图商家/订单卡） */}
-          <section className="tk-glass-card tk-summary-card tk-rise" style={{ '--i': 1 } as CSSProperties}>
+          {/* 2. 报修摘要苹果玻璃卡片（去重副标题，可点开看完整描述与照片） */}
+          <button
+            type="button"
+            className="tk-glass-card tk-summary-card tk-rise"
+            style={{ '--i': 1 } as CSSProperties}
+            onClick={() => setSummaryOpen(true)}
+          >
             <span className="tk-sum-badge" style={{ background: tone.bg, color: tone.fg }} aria-hidden="true">
               <CatIcon category={selected.category} size={22} />
             </span>
             <div className="tk-sum-meta">
               <b>{selected.title}</b>
-              <p>
-                {selected.address ? `${selected.address} · ` : ''}
-                {selected.description || selected.category}
-              </p>
+              <p>{summarySub}</p>
             </div>
             <span className={`tk-urg-chip ${urg.cls}`}>{isOpen ? urg.label : statusLabel(selected.status)}</span>
-          </section>
+          </button>
 
           {/* 3. 紫罗兰液态光晕竖向进度轴（5 步） */}
           <section className="tk-timeline-sec tk-rise" style={{ '--i': 2 } as CSSProperties} aria-label="工单进度">
@@ -541,6 +586,29 @@ export function Tickets({ back }: { back: () => void }) {
             </button>
           )}
         </footer>
+
+        {/* 报修详情摘要抽屉（完整描述与现场照片） */}
+        <BillsSheet
+          open={summaryOpen}
+          title="报修内容"
+          subtitle={`${selected.category} · #${selected.no}`}
+          onClose={() => setSummaryOpen(false)}
+        >
+          <div className="tk-rec-body">
+            <div className="tk-sum-sheet-box">
+              <b>{selected.title}</b>
+              {selected.address && <small>位置：{selected.address}</small>}
+              <p>{selected.description || '未填写补充说明'}</p>
+            </div>
+            {allPhotos.length > 0 && (
+              <div className="tk-ev-photos">
+                {allPhotos.map((p) => (
+                  <img key={p.id} src={p.thumb || p.url} alt="" loading="lazy" />
+                ))}
+              </div>
+            )}
+          </div>
+        </BillsSheet>
 
         {/* 处理记录与照片抽屉 */}
         <BillsSheet
@@ -768,7 +836,7 @@ export function Tickets({ back }: { back: () => void }) {
                       {openItems.map((t, idx) => {
                         const tone = catToneOf(t.category);
                         const eta = computeEta(t, nowMs);
-                        const pct = Math.round(((stepIndexOf(t.status) + 1) / 5) * 100);
+                        const pct = Math.round(railRatioOf(t.status) * 100);
                         return (
                           <button
                             key={t.id}

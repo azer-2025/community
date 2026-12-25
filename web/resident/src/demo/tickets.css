@@ -20,17 +20,23 @@
   -webkit-overflow-scrolling: touch;
 }
 
-/* ---------- 苹果玻璃基础卡片（对齐生活记账 sb-card 柔灰磨砂体系） ---------- */
+/* ---------- 苹果玻璃基础卡片（对齐生活记账 sb-card + 增强高光层次） ---------- */
 .tk-glass-card {
-  background: linear-gradient(180deg, rgba(247, 247, 250, 0.88) 0%, rgba(243, 243, 247, 0.76) 100%);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  backdrop-filter: blur(18px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.92);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(245, 245, 250, 0.68) 100%);
+  -webkit-backdrop-filter: blur(22px) saturate(190%);
+  backdrop-filter: blur(22px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.94);
   border-radius: 24px;
   box-shadow:
-    0 6px 24px rgba(17, 17, 20, 0.045),
-    0 1px 2px rgba(17, 17, 20, 0.03),
-    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+    0 10px 28px rgba(17, 17, 20, 0.055),
+    0 1px 3px rgba(17, 17, 20, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+}
+
+.tk-header-glass {
+  background: rgba(255, 255, 255, 0.62);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
 }
 
 /* ---------- 列表页顶栏（对齐生活记账 sb-header） ---------- */
@@ -497,74 +503,90 @@
   color: #8e8e93;
 }
 
-/* ==================== 详情页（1:1 参考图） ==================== */
+/* ==================== 详情页（统一苹果顶栏 + 漫反射光晕 + 1:1 实时追踪） ==================== */
 .tk-detail-page {
-  background: #ffffff;
+  background: #fafafe;
 }
 
-.tk-d-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: calc(var(--top, env(safe-area-inset-top, 0px)) + 12px) 20px 8px;
-  background: rgba(255, 255, 255, 0.9);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-  position: relative;
-  z-index: 30;
-  flex: none;
-}
-
-.tk-d-title-wrap {
-  min-width: 0;
-}
-
-.tk-d-no {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  color: #111114;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.tk-d-head-acts {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: none;
+.tk-d-ambient {
+  position: absolute;
+  top: -40px;
+  left: -10%;
+  right: -10%;
+  height: 360px;
+  background:
+    radial-gradient(65% 60% at 24% 26%, rgba(167, 139, 250, 0.22) 0%, rgba(167, 139, 250, 0) 72%),
+    radial-gradient(55% 55% at 84% 18%, rgba(196, 181, 253, 0.18) 0%, rgba(196, 181, 253, 0) 70%),
+    radial-gradient(50% 45% at 50% 80%, rgba(224, 231, 255, 0.14) 0%, rgba(255, 255, 255, 0) 75%);
+  pointer-events: none;
+  z-index: 0;
 }
 
 .tk-d-scroll {
+  position: relative;
+  z-index: 1;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 10px 20px calc(108px + var(--safe-b, 0px));
+  padding: 6px 20px calc(108px + var(--safe-b, 0px));
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
   -webkit-overflow-scrolling: touch;
 }
 
-/* 1. 大号预计完成时间 */
+/* 1. 单号胶囊 + 大号预计完成时间 */
 .tk-eta-block {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
+}
+
+.tk-eta-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tk-no-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 2px 8px rgba(17, 17, 20, 0.04);
+  color: #3a3a3c;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tk-no-pill:active {
+  transform: scale(0.95);
 }
 
 .tk-eta-label {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 500;
   color: #8e8e93;
 }
 
-.tk-eta-label.is-overdue {
-  color: #dc2626;
+.tk-overdue-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(225, 29, 72, 0.1);
+  color: #be123c;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .tk-eta-row {
@@ -583,7 +605,7 @@
 }
 
 .tk-eta-num.is-overdue {
-  color: #dc2626;
+  color: #9f1239;
 }
 
 .tk-eta-unit {
@@ -595,11 +617,44 @@
 
 /* 2. 报修摘要玻璃卡片 */
 .tk-summary-card {
+  width: 100%;
+  text-align: left;
   display: flex;
   align-items: center;
   gap: 14px;
   padding: 16px 16px;
   border-radius: 24px;
+  cursor: pointer;
+  transition:
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s ease;
+}
+
+.tk-summary-card:active {
+  transform: scale(0.985);
+}
+
+.tk-sum-sheet-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tk-sum-sheet-box b {
+  font-size: 16px;
+  color: #111114;
+}
+
+.tk-sum-sheet-box small {
+  font-size: 12.5px;
+  color: #8e8e93;
+}
+
+.tk-sum-sheet-box p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: #3a3a3c;
+  line-height: 1.6;
 }
 
 .tk-sum-badge {
@@ -717,9 +772,12 @@
   width: 2px;
   height: calc((100% - 36px) * var(--rail, 0));
   border-radius: 999px;
-  background: linear-gradient(180deg, #7c3aed 0%, #9333ea 65%, #c084fc 100%);
+  background: linear-gradient(180deg, #7c3aed 0%, #c084fc 48%, #7c3aed 100%);
+  background-size: 100% 220%;
   transform-origin: top center;
-  animation: tk-rail-grow 0.68s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+  animation:
+    tk-rail-grow 0.68s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both,
+    tk-rail-shimmer 2.8s ease-in-out 0.8s infinite;
   pointer-events: none;
 }
 
@@ -1516,6 +1574,16 @@
   50% {
     box-shadow: 0 0 0 8px rgba(147, 51, 234, 0.08);
     transform: scale(1.08);
+  }
+}
+
+@keyframes tk-rail-shimmer {
+  0%,
+  100% {
+    background-position: 0% 0%;
+  }
+  50% {
+    background-position: 0% 100%;
   }
 }
 
