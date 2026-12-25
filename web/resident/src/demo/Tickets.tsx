@@ -1,14 +1,12 @@
 import {
-  ArrowLeft,
-  BarChart3,
   Building2,
   Camera,
   Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Circle,
   ClipboardList,
+  Clock,
   Droplets,
   HelpCircle,
   KeyRound,
@@ -19,7 +17,9 @@ import {
   RefreshCw,
   Search,
   Sparkles,
+  Star,
   Thermometer,
+  User,
   Wrench,
   X,
   Zap,
@@ -40,7 +40,6 @@ import { shortTime, useToast } from './ui';
 import './tickets.css';
 
 const POLL_MS = 4000;
-const STEPS = ['提交', '派单', '上门', '完工'] as const;
 const OPEN = ['pending', 'assigned', 'processing', 'accepting'];
 const CATEGORIES = ['管道漏水', '电路照明', '门窗锁具', '空调暖通', '电梯公区', '其他报修'] as const;
 const URGENCIES: { value: 'normal' | 'urgent' | 'critical'; label: string }[] = [
@@ -50,7 +49,7 @@ const URGENCIES: { value: 'normal' | 'urgent' | 'critical'; label: string }[] = 
 ];
 const SK_KEYS = ['s1', 's2', 's3'] as const;
 
-type ViewTab = 'projects' | 'review';
+type ViewTab = 'list' | 'review';
 
 const STATUS_FILTER_OPTIONS = [
   { value: 'all', label: '全部状态' },
@@ -60,9 +59,9 @@ const STATUS_FILTER_OPTIONS = [
 ];
 
 const WORKER_PASTELS = [
+  { bg: '#EDE9FE', fg: '#6D28D9' },
   { bg: '#DBEAFE', fg: '#1D4ED8' },
   { bg: '#DCFCE7', fg: '#15803D' },
-  { bg: '#F3E8FF', fg: '#7E22CE' },
   { bg: '#FCE7F3', fg: '#BE185D' },
   { bg: '#E0E7FF', fg: '#4338CA' },
 ] as const;
@@ -73,28 +72,20 @@ function workerTone(name: string) {
   return WORKER_PASTELS[h % WORKER_PASTELS.length];
 }
 
-function heroGradientOf(category: string): string {
-  if (/水|管|漏/.test(category)) return 'linear-gradient(155deg, #e5f1ff 0%, #f3f8ff 100%)';
-  if (/电|灯|照/.test(category)) return 'linear-gradient(155deg, #e4f4d8 0%, #f4faee 100%)';
-  if (/门|窗|锁/.test(category)) return 'linear-gradient(155deg, #f0e7ff 0%, #f8f4ff 100%)';
-  if (/暖|冷|空调|热/.test(category)) return 'linear-gradient(155deg, #ffe7ec 0%, #fff4f6 100%)';
-  if (/电梯|公区|楼道/.test(category)) return 'linear-gradient(155deg, #e5e8ff 0%, #f3f5ff 100%)';
-  return 'linear-gradient(155deg, #eaf5df 0%, #f6faf1 100%)';
-}
-
-function stepOf(status: string): number {
+function stepIndexOf(status: string): number {
   if (status === 'pending') return 0;
   if (status === 'assigned') return 1;
   if (status === 'processing') return 2;
-  return 3;
+  if (status === 'accepting') return 3;
+  return 4;
 }
 
 function progressText(t: DemoTicket): string {
-  if (t.status === 'pending') return `物业正在安排师傅 · ${shortTime(t.due_at)}前`;
-  if (t.status === 'assigned') return `${t.worker || '师傅'}已接单 · ${shortTime(t.due_at)}前`;
-  if (t.status === 'processing') return `${t.worker || '师傅'}正在处理`;
-  if (t.status === 'accepting') return `${t.worker || '师傅'}已完工，待确认`;
-  if (t.status === 'done') return `${shortTime(t.finished_at)}完工${t.worker ? ` · ${t.worker}` : ''}`;
+  if (t.status === 'pending') return `物业正在派单 · ${shortTime(t.due_at)}前`;
+  if (t.status === 'assigned') return `${t.worker || '师傅'}已接单 · 准备上门`;
+  if (t.status === 'processing') return `${t.worker || '师傅'}正在上门处理`;
+  if (t.status === 'accepting') return `${t.worker || '师傅'}已完工 · 待您验收`;
+  if (t.status === 'done') return `${shortTime(t.finished_at)}已完成${t.worker ? ` · ${t.worker}` : ''}`;
   return '已关闭';
 }
 
@@ -119,51 +110,125 @@ function CatIcon({ category, size = 19 }: { category: string; size?: number }) {
   return <Wrench {...p} />;
 }
 
-function CatAvatar({ category, size = 42, muted = false }: { category: string; size?: number; muted?: boolean }) {
-  const tone = catToneOf(category);
-  return (
-    <span
-      className="tk-cat-av"
-      style={{
-        width: size,
-        height: size,
-        background: muted ? '#F4F4F5' : tone.bg,
-        color: muted ? '#71717A' : tone.fg,
-      }}
-      aria-hidden="true"
-    >
-      <CatIcon category={category} size={Math.round(size * 0.45)} />
-    </span>
-  );
+function formatClock(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${hh}:${mm}`;
 }
 
-function StepTrack({ status }: { status: string }) {
-  const isOpen = OPEN.includes(status);
-  const step = stepOf(status);
-  return (
-    <section className="tk-track" aria-label="处理阶段">
-      {STEPS.map((s, k) => {
-        const done = k < step || !isOpen;
-        const cur = isOpen && k === step;
-        return (
-          <div key={s} className={`tk-track-step${done ? ' is-done' : ''}${cur ? ' is-cur' : ''}`}>
-            {k > 0 && <i className={`tk-track-line${k <= step || !isOpen ? ' is-on' : ''}`} aria-hidden="true" />}
-            <i className="tk-track-node" aria-hidden="true">
-              {done ? <Check size={11} strokeWidth={3} /> : k + 1}
-            </i>
-            <span>{s}</span>
-          </div>
-        );
-      })}
-    </section>
-  );
+function computeEta(t: DemoTicket, nowMs: number): { label: string; value: string; unit: string; overdue?: boolean } {
+  const createdMs = new Date(t.created_at).getTime();
+  const dueMs = new Date(t.due_at).getTime();
+  const finishedMs = t.finished_at ? new Date(t.finished_at).getTime() : Number.NaN;
+
+  if (!OPEN.includes(t.status)) {
+    if (!Number.isNaN(createdMs) && !Number.isNaN(finishedMs) && finishedMs >= createdMs) {
+      const mins = Math.max(1, Math.round((finishedMs - createdMs) / 60000));
+      if (mins < 60) return { label: '本次维修耗时', value: String(mins), unit: '分钟' };
+      const hrs = (mins / 60).toFixed(1).replace(/\.0$/, '');
+      return { label: '本次维修耗时', value: hrs, unit: '小时' };
+    }
+    return { label: '工单状态', value: t.status === 'done' ? '已完工' : '已关闭', unit: '' };
+  }
+
+  if (t.status === 'accepting') {
+    return { label: '维修已完工', value: '待验收', unit: '' };
+  }
+
+  if (Number.isNaN(dueMs)) {
+    return { label: '预计响应', value: '30', unit: '分钟' };
+  }
+
+  const diffMins = Math.round((dueMs - nowMs) / 60000);
+  if (diffMins <= 0) {
+    const over = Math.max(1, Math.abs(diffMins));
+    if (over < 60) return { label: '已超预计时限', value: String(over), unit: '分钟', overdue: true };
+    const hrs = Math.round(over / 60);
+    return { label: '已超预计时限', value: String(hrs), unit: '小时', overdue: true };
+  }
+  if (diffMins < 90) {
+    return { label: '预计完成时间', value: String(diffMins), unit: '分钟' };
+  }
+  const hrs = (diffMins / 60).toFixed(1).replace(/\.0$/, '');
+  return { label: '预计完成时间', value: hrs, unit: '小时' };
 }
 
-/** 报事报修（/demo/tickets）：1:1 复刻 Vesper Workspace 双视图（我的报修 + 柔彩工单详情 + 工单总览） */
+interface TimelineStep {
+  stepNo: number;
+  title: string;
+  state: 'done' | 'active' | 'pending';
+  rightText: string;
+  isEstimated?: boolean;
+}
+
+function buildSteps(t: DemoTicket): TimelineStep[] {
+  const isOpen = OPEN.includes(t.status);
+  const idx = stepIndexOf(t.status);
+  const evTime = (kw: RegExp) => {
+    const found = t.events.find((e) => kw.test(e.action) || kw.test(e.note));
+    return formatClock(found?.at);
+  };
+
+  const defs = [
+    {
+      title: '提交报修',
+      doneTime: formatClock(t.created_at) || evTime(/提交|报修|建单/),
+      estTime: '',
+    },
+    {
+      title: '物业派单',
+      doneTime: formatClock(t.assigned_at) || evTime(/派单|指派|接单/),
+      estTime: '',
+    },
+    {
+      title: '师傅上门',
+      doneTime: evTime(/上门|处理|到场|开始/),
+      estTime: '',
+    },
+    {
+      title: '维修验收',
+      doneTime: evTime(/完工|验收/),
+      estTime: '',
+    },
+    {
+      title: '已完成',
+      doneTime: formatClock(t.finished_at) || evTime(/完成|确认验收/),
+      estTime: formatClock(t.due_at) ? `~${formatClock(t.due_at)}` : '',
+    },
+  ];
+
+  return defs.map((d, k) => {
+    const isDone = !isOpen ? true : k < idx;
+    const isActive = isOpen && k === idx;
+    const state: 'done' | 'active' | 'pending' = isDone ? 'done' : isActive ? 'active' : 'pending';
+    let rightText = '';
+    let isEstimated = false;
+    if (isDone) {
+      rightText = d.doneTime || '已完成';
+    } else if (isActive) {
+      rightText = '进行中…';
+    } else if (k === 4 && d.estTime) {
+      rightText = d.estTime;
+      isEstimated = true;
+    }
+    return { stepNo: k + 1, title: d.title, state, rightText, isEstimated };
+  });
+}
+
+function urgencyBadge(u: string): { label: string; cls: string } {
+  if (u === 'critical') return { label: '特急', cls: 'is-crit' };
+  if (u === 'urgent') return { label: '紧急', cls: 'is-urg' };
+  return { label: '一般', cls: 'is-norm' };
+}
+
+/** 报事报修（/demo/tickets）：苹果液态玻璃卡片 + 1:1 实时追踪详情页（紫罗兰液态光晕时间轴） */
 export function Tickets({ back }: { back: () => void }) {
   const [data, setData] = useState<DemoTickets | null>(null);
   const [error, setError] = useState('');
-  const [view, setView] = useState<ViewTab>('projects');
+  const [view, setView] = useState<ViewTab>('list');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [reviewMonth, setReviewMonth] = useState<'cur' | 'prev'>('cur');
@@ -171,6 +236,9 @@ export function Tickets({ back }: { back: () => void }) {
   const [creating, setCreating] = useState(false);
   const [draftCat, setDraftCat] = useState<string>(CATEGORIES[0]);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [recordsOpen, setRecordsOpen] = useState(false);
+  const [acceptOpen, setAcceptOpen] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const nav = useNavigate();
   const toast = useToast();
@@ -190,8 +258,10 @@ export function Tickets({ back }: { back: () => void }) {
   useEffect(() => {
     load();
     const timer = window.setInterval(load, POLL_MS);
+    const clockTimer = window.setInterval(() => setNowMs(Date.now()), 30000);
     return () => {
       window.clearInterval(timer);
+      window.clearInterval(clockTimer);
       reload();
     };
   }, [load, reload]);
@@ -247,26 +317,43 @@ export function Tickets({ back }: { back: () => void }) {
       icon: <MessageCircle size={16} strokeWidth={2} />,
       dividerBefore: true,
       onClick: () => {
-        const latest = data?.items[0];
+        const target = selected ?? data?.items[0];
         askButler(nav, {
-          prompt: latest
-            ? `我有一条报修工单「${latest.title}」（当前状态：${statusLabel(latest.status)}），帮我看看接下来怎么跟进或先怎么应急处理。`
+          prompt: target
+            ? `我有一条报修工单「${target.title}」（当前状态：${statusLabel(target.status)}），帮我看看接下来怎么跟进或先怎么应急处理。`
             : '家里遇到水电或门窗小故障，报修前我需要注意哪些安全事项？',
           source: { kind: 'link', label: '报事报修', to: '/demo/tickets' },
         });
       },
     },
-    ...(data?.items[0]
+    ...(selected || data?.items[0]
       ? [
           {
             key: 'plan',
-            label: '最新工单进家庭规划',
+            label: '工单加入家庭规划',
             icon: <Sparkles size={16} strokeWidth={2} />,
             onClick: () => {
-              const latest = data.items[0];
+              const target = selected ?? data?.items[0];
+              if (!target) return;
               sendToFamilyPlan(nav, {
-                title: `跟进报修 · ${latest.title}`,
-                content: `工单 ${latest.no}，当前状态：${statusLabel(latest.status)}${latest.worker ? `，负责师傅：${latest.worker}` : ''}。${latest.events[0]?.note || '请留意物业师傅上门联系。'}`,
+                title: `跟进报修 · ${target.title}`,
+                content: `工单 ${target.no}，当前状态：${statusLabel(target.status)}${target.worker ? `，负责师傅：${target.worker}` : ''}。${target.events[0]?.note || '请留意物业师傅上门联系。'}`,
+                source: { kind: 'link', label: '报事报修', to: '/demo/tickets' },
+              });
+            },
+          },
+          {
+            key: 'ledger',
+            label: '记一笔维修费',
+            icon: <ReceiptText size={16} strokeWidth={2} />,
+            onClick: () => {
+              const target = selected ?? data?.items[0];
+              if (!target) return;
+              sendToLedger(nav, {
+                amount: '',
+                category: 'housing',
+                merchant: target.worker ? `维修 · ${target.worker}` : '报事维修',
+                note: `工单 ${target.no}「${target.title}」`,
                 source: { kind: 'link', label: '报事报修', to: '/demo/tickets' },
               });
             },
@@ -281,7 +368,7 @@ export function Tickets({ back }: { back: () => void }) {
     },
   ];
 
-  // 工单总览（Sprint Review）计算：本月实数 + 上月对比
+  // 月度履约总览
   const curTotal = Math.max(allItems.length, 6);
   const curDone = allDone.length;
   const prevTotal = 8;
@@ -294,158 +381,351 @@ export function Tickets({ back }: { back: () => void }) {
   const ringC = 2 * Math.PI * ringR;
   const ringOffset = ringC * (1 - Math.max(0.06, Math.min(1, revPct / 100)));
 
-  return (
-    <div className="dm-page bl-page tk-page tk-v-page">
-      {/* ① 顶部极简栏：列表态返回系统，详情态返回工单列表 */}
-      {selected ? (
-        <header className="tk-v-top">
-          <button type="button" className="tk-v-back-link" onClick={() => setSelected(null)}>
-            <ChevronLeft size={18} strokeWidth={2.3} />
-            <span>全部工单</span>
-          </button>
-          <BillsGlassMenu items={menuItems} />
-        </header>
-      ) : (
-        <header className="tk-v-top">
-          <button type="button" className="tk-v-circle" aria-label="返回" onClick={back}>
-            <ChevronLeft size={20} strokeWidth={2.2} />
-          </button>
-          <div className="tk-v-top-r">
-            <button type="button" className="tk-v-new-pill" onClick={() => openCreate()}>
-              <Plus size={15} strokeWidth={2.4} />
-              <span>报修</span>
-            </button>
+  const handleCallWorker = (t: DemoTicket) => {
+    if (t.worker_phone) {
+      window.location.href = `tel:${t.worker_phone}`;
+      return;
+    }
+    toast(t.worker ? `${t.worker}暂未登记直拨电话，可点右侧联系管家` : '物业正在调度值班师傅');
+  };
+
+  if (selected) {
+    const eta = computeEta(selected, nowMs);
+    const steps = buildSteps(selected);
+    const tone = catToneOf(selected.category);
+    const urg = urgencyBadge(selected.urgency);
+    const isOpen = OPEN.includes(selected.status);
+    const curStepIdx = stepIndexOf(selected.status);
+    const railRatio = !isOpen ? 1 : Math.min(1, curStepIdx / 4);
+    const wTone = workerTone(selected.worker || '物业');
+    const ratingText =
+      selected.worker_rating !== null && selected.worker_rating !== undefined
+        ? selected.worker_rating.toFixed(2)
+        : '5.00';
+    const doneCount = selected.worker_done_count ?? 0;
+
+    return (
+      <div className="r-page tk-page tk-detail-page">
+        {/* 详情页顶部栏（1:1 参考图：左侧粗体单号 + 右侧玻璃关闭/更多） */}
+        <header className="tk-d-header">
+          <div className="tk-d-title-wrap">
+            <h1 className="tk-d-no">工单 #{selected.no}</h1>
+          </div>
+          <div className="tk-d-head-acts">
             <BillsGlassMenu items={menuItems} />
+            <button type="button" className="tk-circle-btn" aria-label="返回工单列表" onClick={() => setSelected(null)}>
+              <X size={19} strokeWidth={2.2} />
+            </button>
           </div>
         </header>
-      )}
 
-      <div className="tk-scroll tk-v-scroll">
-        {error && <div className="tk-err">刷新失败：{error}</div>}
+        <div className="r-scroll tk-d-scroll">
+          {error && <div className="tk-err">刷新失败：{error}</div>}
 
-        {selected ? (
-          /* ==================== 详情视图（1:1 复刻视频 Core Platform 柔彩 Hero + Milestones） ==================== */
-          <div key={selected.id} className="tk-v-detail tk-in" style={{ '--i': 0 } as CSSProperties}>
-            <section className="tk-v-hero" style={{ background: heroGradientOf(selected.category) }}>
-              <span className="tk-v-hero-ic" style={{ color: catToneOf(selected.category).fg }} aria-hidden="true">
-                <CatIcon category={selected.category} size={22} />
-              </span>
-              <span className="tk-v-hero-kicker">
-                {selected.category} · {selected.no}
-              </span>
-              <h1>{selected.title}</h1>
-              <p>{selected.events[0]?.note || progressText(selected)}</p>
-              <div className="tk-v-hero-foot">
-                <div className="tk-v-hero-who">
-                  <span
-                    className="tk-v-av"
-                    style={{
-                      background: workerTone(selected.worker || '物业').bg,
-                      color: workerTone(selected.worker || '物业').fg,
-                    }}
+          {/* 1. 大号预计完成倒计时 */}
+          <section className="tk-eta-block tk-rise" style={{ '--i': 0 } as CSSProperties}>
+            <span className={`tk-eta-label${eta.overdue ? ' is-overdue' : ''}`}>{eta.label}</span>
+            <div className="tk-eta-row">
+              <strong className={`tk-eta-num${eta.overdue ? ' is-overdue' : ''}`}>{eta.value}</strong>
+              {eta.unit && <span className="tk-eta-unit">{eta.unit}</span>}
+            </div>
+          </section>
+
+          {/* 2. 报修摘要苹果玻璃卡片（对应参考图商家/订单卡） */}
+          <section className="tk-glass-card tk-summary-card tk-rise" style={{ '--i': 1 } as CSSProperties}>
+            <span className="tk-sum-badge" style={{ background: tone.bg, color: tone.fg }} aria-hidden="true">
+              <CatIcon category={selected.category} size={22} />
+            </span>
+            <div className="tk-sum-meta">
+              <b>{selected.title}</b>
+              <p>
+                {selected.address ? `${selected.address} · ` : ''}
+                {selected.description || selected.category}
+              </p>
+            </div>
+            <span className={`tk-urg-chip ${urg.cls}`}>{isOpen ? urg.label : statusLabel(selected.status)}</span>
+          </section>
+
+          {/* 3. 紫罗兰液态光晕竖向进度轴（5 步） */}
+          <section className="tk-timeline-sec tk-rise" style={{ '--i': 2 } as CSSProperties} aria-label="工单进度">
+            <h2 className="tk-sec-kicker">处理进度</h2>
+            <div className="tk-tl-wrap" style={{ '--rail': railRatio } as CSSProperties}>
+              {/* 底层灰线 + 紫罗兰液态光晕生长条 */}
+              <div className="tk-tl-rail-bg" aria-hidden="true" />
+              <div className="tk-tl-rail-glow" aria-hidden="true" />
+              <div className="tk-tl-rail-core" aria-hidden="true" />
+
+              <ol className="tk-tl-list">
+                {steps.map((st, idx) => (
+                  <li
+                    key={st.stepNo}
+                    className={`tk-tl-item is-${st.state}`}
+                    style={{ '--step-i': idx } as CSSProperties}
                   >
-                    {Array.from(selected.worker || '物')[0]}
-                  </span>
-                  <span>{selected.worker ? `${selected.worker} · 负责师傅` : '物业调度中'}</span>
-                </div>
-                <span className="tk-v-hero-pill">{statusLabel(selected.status)}</span>
-              </div>
-            </section>
-
-            <section className="tk-v-ms">
-              <h3>处理里程碑</h3>
-              <ol className="tk-v-ms-list">
-                {STEPS.map((label, idx) => {
-                  const isOpen = OPEN.includes(selected.status);
-                  const step = stepOf(selected.status);
-                  const done = idx < step || !isOpen;
-                  const cur = isOpen && idx === step;
-                  const ev = selected.events[STEPS.length - 1 - idx];
-                  return (
-                    <li key={label} className={`tk-v-ms-item${done ? ' is-done' : cur ? ' is-cur' : ''}`}>
-                      <span className="tk-v-ms-ic" aria-hidden="true">
-                        {done ? <CheckCircle2 size={17} strokeWidth={2.3} /> : <Circle size={15} strokeWidth={2.4} />}
-                      </span>
-                      <div className="tk-v-ms-tx">
-                        <small>{done ? '已完成' : cur ? '当前阶段' : '待进行'}</small>
-                        <b>{label}</b>
-                        <p>
-                          {ev?.note ||
-                            (idx === 0
-                              ? '居民提交报修，系统自动分配工单号'
-                              : idx === 1
-                                ? `${selected.worker || '值班师傅'}接单响应`
-                                : idx === 2
-                                  ? '师傅上门检修并现场处理故障'
-                                  : '故障排除，等待居民确认验收')}
-                        </p>
-                      </div>
-                    </li>
-                  );
-                })}
+                    <span className="tk-tl-node" aria-hidden="true">
+                      <i className="tk-tl-dot" />
+                    </span>
+                    <div className="tk-tl-text">
+                      <small>第 {st.stepNo} 步</small>
+                      <b>{st.title}</b>
+                    </div>
+                    <span
+                      className={`tk-tl-time${st.state === 'active' ? ' is-live' : ''}${st.isEstimated ? ' is-est' : ''}`}
+                    >
+                      {st.rightText}
+                    </span>
+                  </li>
+                ))}
               </ol>
+            </div>
+          </section>
 
+          {/* 4. 负责师傅苹果玻璃卡片（头像 + 姓名 + 真实评分/完工单数 + 查看记录胶囊） */}
+          <section className="tk-glass-card tk-worker-card tk-rise" style={{ '--i': 3 } as CSSProperties}>
+            <div className="tk-worker-left">
+              <div className="tk-worker-top">
+                <span className="tk-worker-av" style={{ background: wTone.bg, color: wTone.fg }} aria-hidden="true">
+                  {selected.worker ? Array.from(selected.worker)[0] : <User size={16} strokeWidth={2.2} />}
+                </span>
+                <b className="tk-worker-name">{selected.worker || '物业调度中'}</b>
+              </div>
+              <div className="tk-worker-sub">
+                {selected.worker ? (
+                  <>
+                    <Star size={14} className="tk-star-ic" fill="currentColor" aria-hidden="true" />
+                    <span className="tk-worker-score">{ratingText}</span>
+                    <span className="tk-worker-cnt">({doneCount} 单已完工)</span>
+                  </>
+                ) : (
+                  <span className="tk-worker-cnt">正在为您指派最近的值班师傅</span>
+                )}
+              </div>
+            </div>
+            <button type="button" className="tk-track-pill" onClick={() => setRecordsOpen(true)}>
+              查看记录
+            </button>
+          </section>
+        </div>
+
+        {/* 5. 底部固定操作栏（圆形电话按钮 + 全宽黑色胶囊主按钮） */}
+        <footer className="tk-d-footer">
+          <button
+            type="button"
+            className="tk-call-btn"
+            aria-label={selected.worker ? `致电${selected.worker}` : '联系物业'}
+            onClick={() => handleCallWorker(selected)}
+          >
+            <Phone size={20} strokeWidth={2.2} />
+          </button>
+
+          {selected.status === 'accepting' ? (
+            <button type="button" className="tk-primary-pill" onClick={() => setAcceptOpen(true)}>
+              确认验收并评价
+            </button>
+          ) : isOpen ? (
+            <button
+              type="button"
+              className="tk-primary-pill"
+              onClick={() =>
+                askButler(nav, {
+                  prompt: `帮我跟进报修工单 ${selected.no}「${selected.title}」（当前状态：${statusLabel(selected.status)}，负责师傅：${selected.worker || '待派单'}）。`,
+                  source: { kind: 'link', label: '报事报修', to: '/demo/tickets' },
+                })
+              }
+            >
+              联系管家跟进
+            </button>
+          ) : (
+            <button type="button" className="tk-primary-pill" onClick={() => openCreate(selected.category)}>
+              再次发起报修
+            </button>
+          )}
+        </footer>
+
+        {/* 处理记录与照片抽屉 */}
+        <BillsSheet
+          open={recordsOpen}
+          title="处理记录"
+          subtitle={`${selected.no} · ${selected.category}`}
+          onClose={() => setRecordsOpen(false)}
+        >
+          <div className="tk-rec-body">
+            {selected.events.length === 0 ? (
+              <p className="tk-rec-empty">暂无详细处理日志，物业更新后会自动同步</p>
+            ) : (
+              <ul className="tk-events">
+                {selected.events.map((ev) => (
+                  <li key={`${ev.at}-${ev.action}`} className="tk-ev">
+                    <i className="tk-ev-dot" aria-hidden="true" />
+                    <div className="tk-ev-body">
+                      <div className="tk-ev-head">
+                        <b>
+                          {ev.action}
+                          {ev.actor ? ` · ${ev.actor}` : ''}
+                        </b>
+                        <small>{shortTime(ev.at)}</small>
+                      </div>
+                      {ev.note && <p>{ev.note}</p>}
+                      {ev.photos.length > 0 && (
+                        <div className="tk-ev-photos">
+                          {ev.photos.map((p) => (
+                            <img key={p.id} src={p.thumb || p.url} alt="" loading="lazy" />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <div className="tk-rec-links">
               <button
                 type="button"
-                className="tk-v-outcome-link"
+                className="tk-btn-ghost"
                 onClick={() => {
-                  setSelected(null);
-                  setView('review');
-                }}
-              >
-                查看本月履约总览 →
-              </button>
-            </section>
-
-            {/* 快捷联动操作条 */}
-            <div className="tk-v-detail-acts">
-              <button
-                type="button"
-                className="tk-v-act-glass"
-                onClick={() => toast(selected.worker ? `演示版：拨打${selected.worker}的电话` : '物业正在安排师傅')}
-              >
-                <Phone size={15} strokeWidth={2.2} />
-                联系师傅
-              </button>
-              <button
-                type="button"
-                className="tk-v-act-glass"
-                onClick={() =>
-                  askButler(nav, {
-                    prompt: `帮我看一下报修工单「${selected.title}」（${statusLabel(selected.status)}），下一步怎么跟进？`,
-                    source: { kind: 'link', label: '报事报修', to: '/demo/tickets' },
-                  })
-                }
-              >
-                <Sparkles size={15} strokeWidth={2.2} />问 AI 管家
-              </button>
-              <button
-                type="button"
-                className="tk-v-act-glass"
-                onClick={() =>
+                  setRecordsOpen(false);
                   sendToLedger(nav, {
                     amount: '',
-                    note: `报修费用 · ${selected.title}`,
+                    category: 'housing',
+                    merchant: selected.worker ? `维修 · ${selected.worker}` : '报事维修',
+                    note: `工单 ${selected.no}「${selected.title}」`,
                     source: { kind: 'link', label: '报事报修', to: '/demo/tickets' },
-                  })
-                }
+                  });
+                }}
               >
                 <ReceiptText size={15} strokeWidth={2.2} />
                 记维修费
               </button>
+              <button
+                type="button"
+                className="tk-btn-ghost"
+                onClick={() => {
+                  setRecordsOpen(false);
+                  sendToComplaint(nav, {
+                    body: `关于报修工单 ${selected.no}「${selected.title}」（当前状态：${statusLabel(selected.status)}）：`,
+                    source: { kind: 'link', label: '报事报修', to: '/demo/tickets' },
+                  });
+                }}
+              >
+                升级投诉
+              </button>
             </div>
           </div>
-        ) : view === 'projects' ? (
-          /* ==================== 视图 1：我的报修（1:1 复刻视频 Projects） ==================== */
-          <div key="v-projects" className="tk-v-body tk-in" style={{ '--i': 0 } as CSSProperties}>
-            <div className="tk-v-head">
-              <small>物业服务 · 实时追踪</small>
-              <h1>我的报修</h1>
-            </div>
+        </BillsSheet>
 
-            {/* 搜索框 + 液态玻璃状态筛选 */}
-            <div className="tk-v-filter-row">
-              <div className="tk-v-search">
+        {/* 验收并评价抽屉 */}
+        <AcceptTicketSheet
+          open={acceptOpen}
+          ticket={selected}
+          onClose={() => setAcceptOpen(false)}
+          onAccepted={(updated) => {
+            setAcceptOpen(false);
+            setSelected(updated);
+            setData((prev) =>
+              prev ? { ...prev, items: prev.items.map((x) => (x.id === updated.id ? updated : x)) } : prev,
+            );
+            toast('验收成功，感谢您的评价');
+            load();
+          }}
+        />
+
+        <NewTicketSheet
+          open={creating}
+          initialCategory={draftCat}
+          onClose={() => setCreating(false)}
+          onCreated={(t) => {
+            setCreating(false);
+            setSelected(t);
+            setData((prev) =>
+              prev
+                ? { ...prev, items: [t, ...prev.items.filter((x) => x.id !== t.id)] }
+                : { status_labels: { pending: '待派单' }, items: [t] },
+            );
+            toast('报修已提交，物业正在安排师傅');
+            load();
+            reload();
+          }}
+        />
+
+        <HelpSheet open={helpOpen} onClose={() => setHelpOpen(false)} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="r-page tk-page">
+      {/* 顶栏对齐「生活记账」极简苹果三栏结构 */}
+      <header className="tk-header">
+        <button type="button" className="tk-circle-btn" aria-label="返回" onClick={back}>
+          <ChevronLeft size={20} strokeWidth={2.2} />
+        </button>
+        <h1 className="tk-header-title">报事报修</h1>
+        <div className="tk-header-right">
+          <BillsGlassMenu items={menuItems} />
+        </div>
+      </header>
+
+      <div className="r-scroll tk-scroll">
+        {error && <div className="tk-err">刷新失败：{error}</div>}
+
+        {/* 顶部苹果分段胶囊切换 */}
+        <div className="tk-seg-wrap tk-rise" style={{ '--i': 0 } as CSSProperties}>
+          <div className="tk-seg" role="tablist" aria-label="报事报修视图">
+            <span className={`tk-seg-thumb${view === 'review' ? ' is-right' : ''}`} aria-hidden="true" />
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === 'list'}
+              className={`tk-seg-btn${view === 'list' ? ' is-on' : ''}`}
+              onClick={() => setView('list')}
+            >
+              我的报修
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === 'review'}
+              className={`tk-seg-btn${view === 'review' ? ' is-on' : ''}`}
+              onClick={() => setView('review')}
+            >
+              履约总览
+            </button>
+          </div>
+        </div>
+
+        {view === 'list' ? (
+          <div key="v-list" className="tk-body">
+            {/* 顶部玻璃概览卡（对齐「生活记账」sb-total-card） */}
+            <section className="tk-glass-card tk-hero-card tk-rise" style={{ '--i': 1 } as CSSProperties}>
+              <div className="tk-hero-top">
+                <div>
+                  <span className="tk-muted">物业服务 · 实时追踪</span>
+                  <div className="tk-hero-stat">
+                    <strong>{allOpen.length}</strong>
+                    <span>单进行中</span>
+                    <em className="tk-hero-sub">共 {allItems.length} 单</em>
+                  </div>
+                </div>
+                <button type="button" className="tk-hero-cta" onClick={() => openCreate()}>
+                  <Plus size={16} strokeWidth={2.4} />
+                  <span>发起报修</span>
+                </button>
+              </div>
+
+              <section className="tk-quick-strip" aria-label="快捷报修分类">
+                {CATEGORIES.map((cat) => (
+                  <button key={cat} type="button" className="tk-qchip" onClick={() => openCreate(cat)}>
+                    <CatIcon category={cat} size={14} />
+                    <span>{cat}</span>
+                  </button>
+                ))}
+              </section>
+            </section>
+
+            {/* 搜索 + 液态玻璃状态筛选 */}
+            <div className="tk-filter-row tk-rise" style={{ '--i': 2 } as CSSProperties}>
+              <div className="tk-search">
                 <Search size={16} strokeWidth={2.1} aria-hidden="true" />
                 <input
                   type="search"
@@ -455,12 +735,12 @@ export function Tickets({ back }: { back: () => void }) {
                   aria-label="搜索报修工单"
                 />
                 {query && (
-                  <button type="button" className="tk-v-clear" aria-label="清空" onClick={() => setQuery('')}>
+                  <button type="button" className="tk-clear" aria-label="清空" onClick={() => setQuery('')}>
                     <X size={13} strokeWidth={2.4} />
                   </button>
                 )}
               </div>
-              <div className="tk-v-status-sel">
+              <div className="tk-status-sel">
                 <AppleSelect
                   value={statusFilter}
                   onChange={setStatusFilter}
@@ -470,56 +750,59 @@ export function Tickets({ back }: { back: () => void }) {
               </div>
             </div>
 
-            {/* 快捷分类胶囊条（点选直接发单，不占整屏高度） */}
-            <section className="tk-v-quick-strip" aria-label="快捷报修分类">
-              {CATEGORIES.map((cat) => (
-                <button key={cat} type="button" className="tk-v-qchip" onClick={() => openCreate(cat)}>
-                  <CatIcon category={cat} size={14} />
-                  <span>{cat}</span>
-                </button>
-              ))}
-            </section>
-
             {!data && !error ? (
               <Skeleton style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {SK_KEYS.map((k) => (
-                  <Sk key={k} w="100%" h={82} r={20} />
+                  <Sk key={k} w="100%" h={92} r={22} />
                 ))}
               </Skeleton>
             ) : (
               <>
                 {openItems.length > 0 && (
-                  <section className="tk-v-group">
-                    <div className="tk-v-group-head">
+                  <section className="tk-group">
+                    <div className="tk-group-head">
                       <h3>进行中</h3>
                       <span>{openItems.length}</span>
                     </div>
-                    <div className="tk-v-card-list">
-                      {openItems.map((t) => {
+                    <div className="tk-card-list">
+                      {openItems.map((t, idx) => {
                         const tone = catToneOf(t.category);
-                        const wTone = workerTone(t.worker || '物业');
+                        const eta = computeEta(t, nowMs);
+                        const pct = Math.round(((stepIndexOf(t.status) + 1) / 5) * 100);
                         return (
-                          <button key={t.id} type="button" className="tk-v-row-card" onClick={() => setSelected(t)}>
-                            <span
-                              className="tk-v-squircle"
-                              style={{ background: tone.bg, color: tone.fg }}
-                              aria-hidden="true"
-                            >
-                              <CatIcon category={t.category} size={20} />
-                            </span>
-                            <div className="tk-v-row-tx">
-                              <b>{t.title}</b>
-                              <small>{t.worker ? `${t.worker} · ${t.category}` : `${t.category} · 待派单`}</small>
-                              <em>下一步：{progressText(t)}</em>
+                          <button
+                            key={t.id}
+                            type="button"
+                            className="tk-glass-card tk-row-card tk-rise"
+                            style={{ '--i': Math.min(idx + 3, 8) } as CSSProperties}
+                            onClick={() => setSelected(t)}
+                          >
+                            <div className="tk-row-main">
+                              <span
+                                className="tk-squircle"
+                                style={{ background: tone.bg, color: tone.fg }}
+                                aria-hidden="true"
+                              >
+                                <CatIcon category={t.category} size={20} />
+                              </span>
+                              <div className="tk-row-tx">
+                                <div className="tk-row-title-line">
+                                  <b>{t.title}</b>
+                                  <span className="tk-row-status">{statusLabel(t.status)}</span>
+                                </div>
+                                <small>{t.worker ? `${t.worker} · ${t.category}` : `${t.category} · 待派单`}</small>
+                                <div className="tk-row-foot">
+                                  <span className="tk-row-eta">
+                                    <Clock size={12} strokeWidth={2.2} aria-hidden="true" />
+                                    {eta.unit ? `约 ${eta.value} ${eta.unit}` : eta.value}
+                                  </span>
+                                  <div className="tk-mini-bar" aria-hidden="true">
+                                    <i style={{ width: `${pct}%` }} />
+                                  </div>
+                                </div>
+                              </div>
+                              <ChevronRight size={16} className="tk-chev" aria-hidden="true" />
                             </div>
-                            <span
-                              className="tk-v-av"
-                              style={{ background: wTone.bg, color: wTone.fg }}
-                              aria-hidden="true"
-                            >
-                              {Array.from(t.worker || '物')[0]}
-                            </span>
-                            <ChevronRight size={16} className="tk-v-chev" aria-hidden="true" />
                           </button>
                         );
                       })}
@@ -528,41 +811,46 @@ export function Tickets({ back }: { back: () => void }) {
                 )}
 
                 {doneItems.length > 0 && (
-                  <section className="tk-v-group">
-                    <div className="tk-v-group-head">
+                  <section className="tk-group">
+                    <div className="tk-group-head">
                       <h3>已完成</h3>
                       <span>{doneItems.length}</span>
                     </div>
-                    <div className="tk-v-card-list">
-                      {doneItems.map((t) => {
+                    <div className="tk-card-list">
+                      {doneItems.map((t, idx) => {
                         const wTone = workerTone(t.worker || '物业');
                         return (
                           <button
                             key={t.id}
                             type="button"
-                            className="tk-v-row-card is-done"
+                            className="tk-glass-card tk-row-card is-done tk-rise"
+                            style={{ '--i': Math.min(idx + 3, 8) } as CSSProperties}
                             onClick={() => setSelected(t)}
                           >
-                            <span
-                              className="tk-v-squircle"
-                              style={{ background: '#F2F2F7', color: '#6E6E73' }}
-                              aria-hidden="true"
-                            >
-                              <CatIcon category={t.category} size={20} />
-                            </span>
-                            <div className="tk-v-row-tx">
-                              <b>{t.title}</b>
-                              <small>{t.worker ? `${t.worker} · ${t.category}` : t.category}</small>
-                              <em>{progressText(t)}</em>
+                            <div className="tk-row-main">
+                              <span
+                                className="tk-squircle"
+                                style={{ background: '#F2F2F7', color: '#6E6E73' }}
+                                aria-hidden="true"
+                              >
+                                <CatIcon category={t.category} size={20} />
+                              </span>
+                              <div className="tk-row-tx">
+                                <div className="tk-row-title-line">
+                                  <b>{t.title}</b>
+                                  <span className="tk-row-done-tag">已完成</span>
+                                </div>
+                                <small>{progressText(t)}</small>
+                              </div>
+                              <span
+                                className="tk-av-mini"
+                                style={{ background: wTone.bg, color: wTone.fg }}
+                                aria-hidden="true"
+                              >
+                                {Array.from(t.worker || '物')[0]}
+                              </span>
+                              <ChevronRight size={16} className="tk-chev" aria-hidden="true" />
                             </div>
-                            <span
-                              className="tk-v-av"
-                              style={{ background: wTone.bg, color: wTone.fg }}
-                              aria-hidden="true"
-                            >
-                              {Array.from(t.worker || '物')[0]}
-                            </span>
-                            <ChevronRight size={16} className="tk-v-chev" aria-hidden="true" />
                           </button>
                         );
                       })}
@@ -571,36 +859,34 @@ export function Tickets({ back }: { back: () => void }) {
                 )}
 
                 {openItems.length === 0 && doneItems.length === 0 && (
-                  <div className="tk-v-empty">
-                    <b>没有找到符合条件的工单</b>
-                    <small>点上方「+ 报修」或快捷分类即可快速发起</small>
+                  <div className="tk-glass-card tk-empty tk-rise" style={{ '--i': 3 } as CSSProperties}>
+                    <ClipboardList size={28} strokeWidth={1.7} className="tk-empty-ic" aria-hidden="true" />
+                    <b>还没有报修记录</b>
+                    <small>点上方「发起报修」或快捷分类，物业师傅即时响应</small>
                   </div>
                 )}
               </>
             )}
           </div>
         ) : (
-          /* ==================== 视图 2：工单总览（1:1 复刻视频 Sprint Review） ==================== */
-          <div key="v-review" className="tk-v-body tk-in" style={{ '--i': 0 } as CSSProperties}>
-            <div className="tk-v-head">
-              <small>物业服务 · 月度履约</small>
-              <h1>工单总览</h1>
-            </div>
-
-            {/* 柔彩完成率环形 Hero 卡（随 11月 / 12月 切换丝滑变色） */}
-            <section className={`tk-v-rev-hero${reviewMonth === 'prev' ? ' is-prev' : ''}`}>
-              <div className="tk-v-rev-l">
+          <div key="v-review" className="tk-body">
+            {/* 月度履约玻璃概览卡 */}
+            <section
+              className={`tk-glass-card tk-rev-hero tk-rise${reviewMonth === 'prev' ? ' is-prev' : ''}`}
+              style={{ '--i': 1 } as CSSProperties}
+            >
+              <div className="tk-rev-l">
                 <small>{reviewMonth === 'cur' ? '2026年12月 · 本月周期' : '2026年11月 · 上月归档'}</small>
                 <h2>
                   已办结 {revDone} / {revTotal} 单
                 </h2>
                 <span>{revOpen > 0 ? `${revOpen} 单处理中` : '全部工单已按期闭环'}</span>
               </div>
-              <div className="tk-v-rev-ring">
+              <div className="tk-rev-ring">
                 <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
-                  <circle className="tk-v-ring-bg" cx="32" cy="32" r={ringR} />
+                  <circle className="tk-ring-bg" cx="32" cy="32" r={ringR} />
                   <circle
-                    className="tk-v-ring-fg"
+                    className="tk-ring-fg"
                     cx="32"
                     cy="32"
                     r={ringR}
@@ -612,19 +898,19 @@ export function Tickets({ back }: { back: () => void }) {
               </div>
             </section>
 
-            {/* 月度履约点阵卡（点击切换 11月 / 12月，1:1 复刻 Sprint history） */}
-            <section className="tk-v-sec-card">
-              <div className="tk-v-sec-top">
+            {/* 月度点阵卡 */}
+            <section className="tk-glass-card tk-sec-card tk-rise" style={{ '--i': 2 } as CSSProperties}>
+              <div className="tk-sec-top">
                 <h3>月度履约</h3>
                 <span>已办结 / 总数</span>
               </div>
               <button
                 type="button"
-                className={`tk-v-hist-row${reviewMonth === 'prev' ? ' is-on' : ''}`}
+                className={`tk-hist-row${reviewMonth === 'prev' ? ' is-on' : ''}`}
                 onClick={() => setReviewMonth('prev')}
               >
-                <span className="tk-v-hist-name">11月</span>
-                <span className="tk-v-dots" aria-hidden="true">
+                <span className="tk-hist-name">11月</span>
+                <span className="tk-dots" aria-hidden="true">
                   {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
                     <i key={i} className="is-done" />
                   ))}
@@ -633,11 +919,11 @@ export function Tickets({ back }: { back: () => void }) {
               </button>
               <button
                 type="button"
-                className={`tk-v-hist-row${reviewMonth === 'cur' ? ' is-on' : ''}`}
+                className={`tk-hist-row${reviewMonth === 'cur' ? ' is-on' : ''}`}
                 onClick={() => setReviewMonth('cur')}
               >
-                <span className="tk-v-hist-name">12月</span>
-                <span className="tk-v-dots" aria-hidden="true">
+                <span className="tk-hist-name">12月</span>
+                <span className="tk-dots" aria-hidden="true">
                   {Array.from({ length: curTotal }, (_, idx) => idx + 1).map((n) => (
                     <i key={`cur-${n}`} className={n <= curDone ? 'is-done' : ''} />
                   ))}
@@ -646,7 +932,7 @@ export function Tickets({ back }: { back: () => void }) {
                   {curDone} / {curTotal}
                 </small>
               </button>
-              <div className="tk-v-legend">
+              <div className="tk-legend">
                 <span>
                   <i className="is-done" /> 已办结
                 </span>
@@ -656,19 +942,19 @@ export function Tickets({ back }: { back: () => void }) {
               </div>
             </section>
 
-            {/* 当前待办列表（1:1 复刻 Still open） */}
-            <section className="tk-v-sec-card">
-              <div className="tk-v-sec-top">
+            {/* 当前待办 */}
+            <section className="tk-glass-card tk-sec-card tk-rise" style={{ '--i': 3 } as CSSProperties}>
+              <div className="tk-sec-top">
                 <h3>当前待办</h3>
                 <span>{allOpen.length} 单</span>
               </div>
               {allOpen.length === 0 ? (
-                <p className="tk-v-open-empty">当前没有积压工单</p>
+                <p className="tk-open-empty">当前没有积压工单</p>
               ) : (
-                <div className="tk-v-open-list">
+                <div className="tk-open-list">
                   {allOpen.map((t) => (
-                    <button key={t.id} type="button" className="tk-v-open-row" onClick={() => setSelected(t)}>
-                      <span className="tk-v-open-dot" aria-hidden="true" />
+                    <button key={t.id} type="button" className="tk-open-row" onClick={() => setSelected(t)}>
+                      <span className="tk-open-dot" aria-hidden="true" />
                       <b>{t.title}</b>
                       <small>{t.category}</small>
                     </button>
@@ -677,61 +963,36 @@ export function Tickets({ back }: { back: () => void }) {
               )}
             </section>
 
-            {/* 可丝滑展开的已办结工单（1:1 复刻 Shipped work） */}
-            <AppleDisclosure title="已办结工单" badge={`${allDone.length} 单`}>
-              {allDone.length === 0 ? (
-                <p className="tk-v-open-empty">暂无已办结记录</p>
-              ) : (
-                <div className="tk-v-open-list">
-                  {allDone.map((t) => (
-                    <button key={t.id} type="button" className="tk-v-open-row" onClick={() => setSelected(t)}>
-                      <CheckCircle2 size={15} className="tk-v-done-chk" aria-hidden="true" />
-                      <b>{t.title}</b>
-                      <small>{t.category}</small>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </AppleDisclosure>
+            {/* 已办结工单折叠卡 */}
+            <div className="tk-rise" style={{ '--i': 4 } as CSSProperties}>
+              <AppleDisclosure title="已办结工单" badge={`${allDone.length} 单`}>
+                {allDone.length === 0 ? (
+                  <p className="tk-open-empty">暂无已办结记录</p>
+                ) : (
+                  <div className="tk-open-list">
+                    {allDone.map((t) => (
+                      <button key={t.id} type="button" className="tk-open-row" onClick={() => setSelected(t)}>
+                        <CheckCircle2 size={15} className="tk-done-chk" aria-hidden="true" />
+                        <b>{t.title}</b>
+                        <small>{t.category}</small>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </AppleDisclosure>
+            </div>
           </div>
         )}
       </div>
 
-      {/* ② 底部悬浮双 Tab 胶囊栏（1:1 复刻 Projects | Sprint Review） */}
-      <nav className="tk-v-dock" aria-label="报事报修视图切换">
-        <button
-          type="button"
-          className={`tk-v-dock-btn${view === 'projects' && !selected ? ' is-on' : ''}`}
-          onClick={() => {
-            setSelected(null);
-            setView('projects');
-          }}
-        >
-          <ClipboardList size={17} strokeWidth={2.1} />
-          <span>我的报修</span>
-        </button>
-        <button
-          type="button"
-          className={`tk-v-dock-btn${view === 'review' && !selected ? ' is-on' : ''}`}
-          onClick={() => {
-            setSelected(null);
-            setView('review');
-          }}
-        >
-          <BarChart3 size={17} strokeWidth={2.1} />
-          <span>工单总览</span>
-        </button>
-      </nav>
-
-      {/* 新建报修 Sheet */}
+      {/* 新建报修苹果玻璃抽屉 */}
       <NewTicketSheet
         open={creating}
         initialCategory={draftCat}
         onClose={() => setCreating(false)}
         onCreated={(t) => {
           setCreating(false);
-          setSelected(null);
-          setView('projects');
+          setSelected(t);
           setData((prev) =>
             prev
               ? { ...prev, items: [t, ...prev.items.filter((x) => x.id !== t.id)] }
@@ -743,165 +1004,118 @@ export function Tickets({ back }: { back: () => void }) {
         }}
       />
 
-      {/* 报修说明 Sheet */}
-      <BillsSheet open={helpOpen} title="报修说明" onClose={() => setHelpOpen(false)}>
-        <ul className="tk-help-list">
-          <li>
-            <b>处理进度实时同步</b>
-            提交后物业派单、师傅接单上门与完工状态会自动更新，点击任意工单可查看完整处理里程碑。
-          </li>
-          <li>
-            <b>紧急程度说明</b>
-            一般问题按正常排班处理；紧急/特急（如管道漏水、停电）将优先通知值班师傅联系。
-          </li>
-          <li>
-            <b>公共区域问题</b>
-            楼道、电梯等公区设施故障同样可在此提交，或前往「投诉建议」反馈。
-          </li>
-        </ul>
-      </BillsSheet>
+      <HelpSheet open={helpOpen} onClose={() => setHelpOpen(false)} />
     </div>
   );
 }
 
-function TicketDetail({
+function HelpSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return (
+    <BillsSheet open={open} title="报修说明" onClose={onClose}>
+      <ul className="tk-help-list">
+        <li>
+          <b>处理进度实时同步</b>
+          提交后物业派单、师傅接单上门与完工验收会实时同步，点击任意工单可查看 5 步动态时间轴。
+        </li>
+        <li>
+          <b>紧急程度说明</b>
+          一般问题 24 小时内处理；紧急问题 2 小时内响应；特急问题（如漏水、停电）30 分钟内优先响应。
+        </li>
+        <li>
+          <b>公共区域问题</b>
+          楼道、电梯等公区设施故障同样可在此提交，或前往「投诉建议」反馈。
+        </li>
+      </ul>
+    </BillsSheet>
+  );
+}
+
+function AcceptTicketSheet({
+  open,
   ticket,
-  statusText,
   onClose,
+  onAccepted,
 }: {
+  open: boolean;
   ticket: DemoTicket;
-  statusText: string;
   onClose: () => void;
+  onAccepted: (t: DemoTicket) => void;
 }) {
-  const nav = useNavigate();
   const toast = useToast();
-  const isOpen = OPEN.includes(ticket.status);
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setRating(5);
+      setComment('');
+      setBusy(false);
+    }
+  }, [open]);
+
+  const submit = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const updated = await demoApi.acceptTicket(ticket.no, { rating, comment: comment.trim() });
+      onAccepted(updated);
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : '验收失败，请重试');
+      setBusy(false);
+    }
+  };
 
   return (
-    <div>
-      <div className="tk-detail-hero">
-        <CatAvatar category={ticket.category} size={56} muted={!isOpen} />
-        <h4>{ticket.title}</h4>
-        <div className="tk-detail-badges">
-          <span className={`tk-status-pill${isOpen ? ' is-open' : ticket.status === 'done' ? ' is-ok' : ''}`}>
-            {statusText}
-          </span>
-          {ticket.urgency !== 'normal' && (
-            <span className={`tk-urg${ticket.urgency === 'critical' ? ' is-crit' : ''}`}>
-              {ticket.urgency === 'critical' ? '特急' : '紧急'}
-            </span>
-          )}
+    <BillsSheet
+      open={open}
+      title="确认验收"
+      subtitle={`请为${ticket.worker || '本次维修'}的服务打分`}
+      busy={busy}
+      onClose={onClose}
+    >
+      <div className="tk-form">
+        <fieldset className="tk-stars-row" aria-label="服务评分">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button
+              key={n}
+              type="button"
+              aria-pressed={n <= rating}
+              aria-label={`${n}星`}
+              className={`tk-star-btn${n <= rating ? ' is-on' : ''}`}
+              onClick={() => setRating(n)}
+            >
+              <Star size={28} fill={n <= rating ? 'currentColor' : 'none'} strokeWidth={1.8} />
+            </button>
+          ))}
+        </fieldset>
+
+        <div>
+          <label className="tk-field-label" htmlFor="tk-accept-note">
+            服务评价（选填）
+          </label>
+          <textarea
+            id="tk-accept-note"
+            className="tk-textarea"
+            rows={3}
+            maxLength={200}
+            placeholder="师傅响应及时、维修细致…"
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+          />
         </div>
-        <span className="tk-detail-no">{ticket.no}</span>
+
+        <div className="tk-sheet-actions">
+          <button type="button" className="tk-btn-ghost" disabled={busy} onClick={onClose}>
+            取消
+          </button>
+          <button type="button" className="tk-btn-primary" disabled={busy} onClick={submit}>
+            <Check size={16} strokeWidth={2.5} />
+            {busy ? '提交中…' : '确认验收'}
+          </button>
+        </div>
       </div>
-
-      <div className="tk-steps-box">
-        <StepTrack status={ticket.status} />
-      </div>
-
-      <dl className="tk-kv">
-        <div>
-          <dt>报修分类</dt>
-          <dd>{ticket.category || '其他报修'}</dd>
-        </div>
-        <div>
-          <dt>负责师傅</dt>
-          <dd>{ticket.worker || '待物业分配'}</dd>
-        </div>
-        <div>
-          <dt>提交时间</dt>
-          <dd>{shortTime(ticket.created_at)}</dd>
-        </div>
-        <div>
-          <dt>{isOpen ? '预计处理' : '完工时间'}</dt>
-          <dd>{isOpen ? `${shortTime(ticket.due_at)}前` : shortTime(ticket.finished_at) || '—'}</dd>
-        </div>
-      </dl>
-
-      {ticket.events.length > 0 && (
-        <>
-          <h5 className="tk-events-title">处理记录</h5>
-          <ul className="tk-events">
-            {ticket.events.map((ev) => (
-              <li key={`${ev.at}-${ev.action}`} className="tk-ev">
-                <i className="tk-ev-dot" aria-hidden="true" />
-                <div className="tk-ev-body">
-                  <div className="tk-ev-head">
-                    <b>
-                      {ev.action}
-                      {ev.actor ? ` · ${ev.actor}` : ''}
-                    </b>
-                    <small>{shortTime(ev.at)}</small>
-                  </div>
-                  {ev.note && <p>{ev.note}</p>}
-                  {ev.photos.length > 0 && (
-                    <div className="tk-ev-photos">
-                      {ev.photos.map((p) => (
-                        <img key={p.id} src={p.thumb || p.url} alt="" loading="lazy" />
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-
-      <div className="tk-sheet-actions">
-        <button
-          type="button"
-          className="tk-btn-ghost"
-          onClick={() => toast(ticket.worker ? `演示版：拨打${ticket.worker}的电话` : '还没派师傅')}
-        >
-          <Phone size={16} strokeWidth={2.2} />
-          联系师傅
-        </button>
-        <button
-          type="button"
-          className="tk-btn-ghost"
-          onClick={() => {
-            onClose();
-            sendToComplaint(nav, {
-              body: `关于报修工单 ${ticket.no}「${ticket.title}」（当前状态：${statusText}）：`,
-              source: { kind: 'link', label: '报事报修', to: '/demo/tickets' },
-            });
-          }}
-        >
-          升级投诉
-        </button>
-        <button
-          type="button"
-          className="tk-btn-ghost"
-          onClick={() => {
-            onClose();
-            sendToLedger(nav, {
-              amount: '',
-              category: 'housing',
-              merchant: ticket.worker ? `维修 · ${ticket.worker}` : '报事维修',
-              note: `工单 ${ticket.no}「${ticket.title}」`,
-              source: { kind: 'link', label: '报事报修', to: '/demo/tickets' },
-            });
-          }}
-        >
-          <ReceiptText size={16} strokeWidth={2.2} />
-          记一笔维修费
-        </button>
-        <button
-          type="button"
-          className="tk-btn-primary"
-          onClick={() => {
-            onClose();
-            askButler(nav, {
-              prompt: `我的报修工单 ${ticket.no}「${ticket.title}」目前状态是「${statusText}」，帮我看看怎么跟进。`,
-              source: { kind: 'link', label: '报事报修', to: '/demo/tickets' },
-            });
-          }}
-        >
-          <MessageCircle size={16} strokeWidth={2.2} />问 AI 管家
-        </button>
-      </div>
-    </div>
+    </BillsSheet>
   );
 }
 

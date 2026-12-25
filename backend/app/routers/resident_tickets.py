@@ -12,12 +12,12 @@ from ..db import get_db
 from ..deps import current_resident
 from ..models.audit import IdempotencyRecord
 from ..models.houses import Resident
-from ..models.tickets import Ticket
+from ..models.tickets import Ticket, TicketEvent
 from ..rules.family_care import DEMO_TICKET_SOURCE
 from ..rules.tickets import CATEGORIES, DEFAULT_URGENCY, OPEN_STATUSES, REPAIR_PHOTOS_MAX, TICKET_STATUS, URGENCY
 from ..serial.tickets import ticket_out
 from ..services import household, tickets
-from ..timeutil import cn_iso
+from ..timeutil import cn_iso, utcnow
 
 router = APIRouter(prefix="/api/resident/tickets", tags=["居民报修"])
 
@@ -32,24 +32,46 @@ SUMMARY_FIELDS = (
 )
 
 
-def _resident_out(ticket: Ticket, *, detail: bool = False) -> dict:
+def _worker_stats(db: Session, worker_ids: set[int]) -> dict[int, tuple[float | None, int]]:
+    if not worker_ids:
+        return {}
+    rows = db.execute(
+        select(Ticket.worker_id, func.count(Ticket.id), func.avg(Ticket.rating))
+        .where(Ticket.worker_id.in_(worker_ids), Ticket.status == "done")
+        .group_by(Ticket.worker_id)
+    ).all()
+    return {
+        wid: (round(float(avg), 2) if avg is not None else None, int(cnt)) for wid, cnt, avg in rows if wid is not None
+    }
+
+
+def _resident_out(
+    ticket: Ticket,
+    *,
+    detail: bool = False,
+    worker_stats: dict[int, tuple[float | None, int]] | None = None,
+) -> dict:
     data = ticket_out(ticket, detail=detail)
     result = {key: data[key] for key in SUMMARY_FIELDS}
     result.update(
-        status_name=TICKET_STATUS[ticket.status],
-        urgency_name=URGENCY[ticket.urgency],
+        status_name=TICKET_STATUS.get(ticket.status, ticket.status),
+        urgency_name=URGENCY.get(ticket.urgency, ticket.urgency),
         created_at=cn_iso(ticket.created_at),
         due_at=cn_iso(ticket.due_at),
         finished_at=cn_iso(ticket.finished_at),
     )
     if detail:
         events = [{**event, "at": cn_iso(row.at)} for row, event in zip(ticket.events, data["events"], strict=True)]
+        avg_rating, done_count = (worker_stats or {}).get(ticket.worker_id or -1, (None, 0))
         result.update(
             id=ticket.id,
             assigned_at=cn_iso(ticket.assigned_at),
             rating=ticket.rating,
             address=data["house"],
             description=data["description"],
+            worker_phone=ticket.worker.phone if ticket.worker else "",
+            worker_rating=avg_rating,
+            worker_done_count=done_count,
             events=events,
         )
     return result
@@ -95,8 +117,12 @@ def list_repairs(
 
 @router.get("/board")
 def board(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    rows = db.scalars(_scoped(db, me).order_by(Ticket.id.desc()))
-    return {"status_labels": TICKET_STATUS, "items": [_resident_out(row, detail=True) for row in rows]}
+    rows = db.scalars(_scoped(db, me).order_by(Ticket.id.desc())).all()
+    stats = _worker_stats(db, {row.worker_id for row in rows if row.worker_id is not None})
+    return {
+        "status_labels": TICKET_STATUS,
+        "items": [_resident_out(row, detail=True, worker_stats=stats) for row in rows],
+    }
 
 
 @router.get("/{no}")
@@ -104,7 +130,42 @@ def get_repair(no: str, me: Resident = Depends(current_resident), db: Session = 
     ticket = db.scalar(_scoped(db, me).where(Ticket.no == no))
     if ticket is None:
         raise HTTPException(404, "没有这张工单")
-    return _resident_out(ticket, detail=True)
+    stats = _worker_stats(db, {ticket.worker_id} if ticket.worker_id is not None else set())
+    return _resident_out(ticket, detail=True, worker_stats=stats)
+
+
+class AcceptIn(BaseModel):
+    rating: int | None = Field(default=None, ge=1, le=5)
+    comment: str = Field(default="", max_length=200)
+
+
+@router.post("/{no}/accept")
+def accept_repair(no: str, body: AcceptIn, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    ticket = db.scalar(_scoped(db, me).where(Ticket.no == no))
+    if ticket is None:
+        raise HTTPException(404, "没有这张工单")
+    if ticket.status != "accepting":
+        raise HTTPException(409, "当前工单还不能验收")
+    now = utcnow()
+    ticket.status = "done"
+    ticket.finished_at = ticket.finished_at or now
+    if body.rating is not None:
+        ticket.rating = body.rating
+    note = body.comment.strip()
+    if note:
+        ticket.comment = note
+    ticket.events.append(
+        TicketEvent(
+            at=now,
+            actor=me.name,
+            action="居民确认验收",
+            note=note or (f"已验收并给出 {body.rating} 星好评" if body.rating else "居民已确认维修完工"),
+        )
+    )
+    db.commit()
+    db.refresh(ticket)
+    stats = _worker_stats(db, {ticket.worker_id} if ticket.worker_id is not None else set())
+    return _resident_out(ticket, detail=True, worker_stats=stats)
 
 
 class RepairIn(BaseModel):
