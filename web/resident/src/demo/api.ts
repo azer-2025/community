@@ -21,8 +21,16 @@ export interface DemoTicket {
   title: string;
   category: string;
   urgency: string;
+  urgency_name?: string;
   status: string;
+  status_name?: string;
   worker: string;
+  worker_phone?: string;
+  worker_rating?: number | null;
+  worker_done_count?: number;
+  address?: string;
+  description?: string;
+  overdue?: boolean;
   created_at: string;
   assigned_at: string | null;
   due_at: string;
@@ -116,5 +124,10 @@ export const demoApi = {
     api<DemoTicket>('/api/resident/tickets', {
       method: 'POST',
       json: { ...body, photo_ids: body.photos, idempotency_key: crypto.randomUUID?.() ?? String(Date.now()) },
+    }),
+  acceptTicket: (no: string, body: { rating?: number; comment?: string } = {}) =>
+    api<DemoTicket>(`/api/resident/tickets/${encodeURIComponent(no)}/accept`, {
+      method: 'POST',
+      json: body,
     }),
 };

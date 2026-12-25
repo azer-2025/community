@@ -1,19 +1,14 @@
-/* 报事报修：Apple 支持 / 实况追踪风（纯白实况进度卡 + 3×2 快捷报修瓷砖 + 下划线 Tab + 独立工单卡） */
+/* 报事报修（/demo/tickets）：苹果液态玻璃卡片（对齐生活记账）+ 1:1 实时追踪详情页（紫罗兰液态光晕竖向进度轴） */
 
 .tk-page {
-  --tk-spring: cubic-bezier(0.32, 0.72, 0, 1);
-  background: #ffffff !important;
-  color: #111111;
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
-  min-height: 0;
-  position: relative;
+  background: #ffffff;
+  color: #111114;
   font-variant-numeric: tabular-nums;
-}
-
-.tk-page .bl-header {
-  z-index: 40;
+  overflow: hidden;
 }
 
 .tk-scroll {
@@ -21,577 +16,1204 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  padding: 4px 16px calc(32px + var(--safe-b, 0px));
   -webkit-overflow-scrolling: touch;
-  background: #ffffff;
-  padding: 8px 16px calc(44px + var(--safe-b, 0px));
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
 }
 
-/* ---------- 动效 ---------- */
-.tk-in {
-  animation: tk-rise 0.36s var(--tk-spring) both;
-  animation-delay: calc(var(--i, 0) * 30ms);
-}
-
-@keyframes tk-rise {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.tk-list-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.tk-list-wrap.is-fwd {
-  animation: tk-fwd 0.28s var(--tk-spring) both;
-}
-
-.tk-list-wrap.is-back {
-  animation: tk-back 0.28s var(--tk-spring) both;
-}
-
-@keyframes tk-fwd {
-  from {
-    opacity: 0;
-    transform: translateX(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes tk-back {
-  from {
-    opacity: 0;
-    transform: translateX(-12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-/* ---------- ① 置顶实况追踪卡（Live Activity） ---------- */
-.tk-live {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 18px;
-  border-radius: 26px;
-  background: #ffffff;
-  box-shadow:
-    0 10px 30px rgba(0, 0, 0, 0.05),
-    0 0 0 0.5px rgba(0, 0, 0, 0.085);
-}
-
-.tk-live-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.tk-live-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 660;
-  color: #ea580c;
-}
-
-.tk-live-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #ea580c;
-  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.18);
-  animation: tk-pulse 1.8s ease-in-out infinite;
-}
-
-@keyframes tk-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.18);
-  }
-  50% {
-    box-shadow: 0 0 0 7px rgba(234, 88, 12, 0.04);
-  }
-}
-
-.tk-live-no {
-  font-size: 11.5px;
-  color: #8e8e93;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.tk-live-main {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.tk-live-tx {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.tk-live-tx b {
-  font-size: calc(17px * var(--s, 1));
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: #111111;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.tk-live-tx small {
-  font-size: 13px;
-  color: #6e6e73;
-}
-
-/* 横轴连接 4 步进度 */
-.tk-track {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  position: relative;
-  padding: 6px 0 2px;
-}
-
-.tk-track-step {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  position: relative;
-}
-
-.tk-track-line {
-  position: absolute;
-  top: 10px;
-  right: 50%;
-  width: 100%;
-  height: 2px;
-  background: #ececf1;
-  z-index: 0;
-}
-
-.tk-track-line.is-on {
-  background: #111111;
-}
-
-.tk-track-node {
-  position: relative;
-  z-index: 1;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: #ececf1;
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.tk-track-step.is-done .tk-track-node {
-  background: #111111;
-}
-
-.tk-track-step.is-cur .tk-track-node {
-  background: #ea580c;
-  box-shadow: 0 0 0 4px rgba(234, 88, 12, 0.16);
-}
-
-.tk-track-step span {
-  font-size: 11.5px;
-  color: #8e8e93;
-  font-weight: 540;
-}
-
-.tk-track-step.is-done span,
-.tk-track-step.is-cur span {
-  color: #111111;
-  font-weight: 640;
-}
-
-.tk-live-btns {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  padding-top: 2px;
-}
-
-/* 无进行中工单时的柔和欢迎条 */
-.tk-calm {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 18px;
+/* ---------- 苹果玻璃基础卡片（对齐生活记账 sb-card 柔灰磨砂体系） ---------- */
+.tk-glass-card {
+  background: linear-gradient(180deg, rgba(247, 247, 250, 0.88) 0%, rgba(243, 243, 247, 0.76) 100%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
   border-radius: 24px;
-  background: #f8f8fa;
-}
-
-.tk-calm-tx {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.tk-calm-tx b {
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: #111111;
-}
-
-.tk-calm-tx small {
-  font-size: 12.5px;
-  color: #6e6e73;
-}
-
-.tk-calm-house {
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: #ffffff;
-  color: #111111;
-  font-size: 12px;
-  font-weight: 620;
-  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08);
-  white-space: nowrap;
-}
-
-/* ---------- ② 3×2 快捷报修瓷砖宫格 ---------- */
-.tk-sec {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.tk-sec-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  padding: 0 2px;
-}
-
-.tk-sec-head h3 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  color: #111111;
-}
-
-.tk-sec-head span {
-  font-size: 12px;
-  color: #8e8e93;
-}
-
-.tk-quick-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.tk-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 15px 8px 13px;
-  border-radius: 20px;
-  border: 0;
-  background: #ffffff;
   box-shadow:
-    0 3px 12px rgba(0, 0, 0, 0.028),
-    0 0 0 0.5px rgba(0, 0, 0, 0.075);
-  color: #111111;
-  cursor: pointer;
-  min-width: 0;
-  transition:
-    transform 0.14s var(--tk-spring),
-    background-color 0.14s ease;
+    0 6px 24px rgba(17, 17, 20, 0.045),
+    0 1px 2px rgba(17, 17, 20, 0.03),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
 }
 
-.tk-tile:active {
-  transform: scale(0.94);
-  background: #f8f8fa;
+/* ---------- 列表页顶栏（对齐生活记账 sb-header） ---------- */
+.tk-header {
+  display: grid;
+  grid-template-columns: 42px 1fr 42px;
+  align-items: center;
+  gap: 8px;
+  padding: calc(var(--top, env(safe-area-inset-top, 0px)) + 10px) 16px 10px;
+  background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  position: relative;
+  z-index: 30;
+  flex: none;
 }
 
-.tk-tile span {
-  font-size: 13px;
-  font-weight: 580;
-  color: #111111;
+.tk-header-title {
+  margin: 0;
+  text-align: center;
+  font-size: calc(17px * var(--s, 1));
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #111114;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.tk-cat-av {
+.tk-header-right {
+  display: flex;
+  justify-content: flex-end;
+  position: relative;
+}
+
+.tk-circle-btn {
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
+  border: 0;
+  padding: 0;
+  background: #f4f4f6;
+  color: #111114;
   display: grid;
   place-items: center;
-  flex: none;
-}
-
-/* ---------- ③ 极简左对齐下划线 Tab + 独立工单卡 ---------- */
-.tk-utabs {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 0 2px;
-  border-bottom: 0.5px solid rgba(0, 0, 0, 0.075);
-}
-
-.tk-utab {
-  position: relative;
-  border: 0;
-  background: transparent;
-  padding: 0 0 10px;
-  font-size: 15px;
-  font-weight: 560;
-  color: #8e8e93;
   cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  transition: color 0.16s ease;
+  transition:
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.16s ease;
 }
 
-.tk-utab.is-on {
-  color: #111111;
-  font-weight: 700;
-}
-
-.tk-utab.is-on::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -0.5px;
-  height: 2.5px;
-  border-radius: 999px;
-  background: #111111;
-}
-
-.tk-utab small {
-  font-size: 12px;
-  font-weight: 620;
-  color: inherit;
-  opacity: 0.72;
-}
-
-.tk-mini-card {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 15px;
-  border-radius: 20px;
-  border: 0;
-  background: #ffffff;
-  box-shadow:
-    0 3px 12px rgba(0, 0, 0, 0.025),
-    0 0 0 0.5px rgba(0, 0, 0, 0.075);
-  text-align: left;
-  color: inherit;
-  cursor: pointer;
-  min-width: 0;
-  transition: transform 0.14s var(--tk-spring);
-}
-
-.tk-mini-card:active {
-  transform: scale(0.98);
-}
-
-.tk-mini-meta {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.tk-mini-title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.tk-mini-title b {
-  font-size: 15px;
-  font-weight: 640;
-  color: #111111;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.tk-mini-meta small {
-  font-size: 12.5px;
-  color: #6e6e73;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.tk-urg {
-  font-size: 10.5px;
-  font-weight: 680;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: rgba(234, 88, 12, 0.12);
-  color: #ea580c;
-  white-space: nowrap;
-  flex: none;
-}
-
-.tk-urg.is-crit {
-  background: rgba(225, 29, 72, 0.12);
-  color: #e11d48;
-}
-
-.tk-status-pill {
-  padding: 4px 9px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 620;
-  white-space: nowrap;
-  flex: none;
-  background: #f2f2f7;
-  color: #6e6e73;
-}
-
-.tk-status-pill.is-open {
-  background: rgba(234, 88, 12, 0.1);
-  color: #ea580c;
-}
-
-.tk-status-pill.is-ok {
-  background: rgba(5, 150, 105, 0.1);
-  color: #059669;
-}
-
-.tk-hint {
-  text-align: center;
-  padding: 20px 12px;
-  font-size: 13px;
-  color: #8e8e93;
-  margin: 0;
+.tk-circle-btn:active {
+  transform: scale(0.92);
+  background: #e8e8ee;
 }
 
 .tk-err {
+  margin: 0 0 12px;
   padding: 10px 14px;
   border-radius: 14px;
-  background: rgba(225, 29, 72, 0.08);
-  color: #e11d48;
+  background: #fef2f2;
+  color: #dc2626;
   font-size: 13px;
-  text-align: center;
+  font-weight: 500;
 }
 
-/* ---------- 详情与表单 Sheet ---------- */
-.tk-detail-hero {
+/* ---------- 苹果分段胶囊 ---------- */
+.tk-seg-wrap {
+  margin: 4px 0 14px;
+}
+
+.tk-seg {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border-radius: 999px;
+  background: #f2f2f6;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.tk-seg-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow:
+    0 2px 8px rgba(17, 17, 20, 0.08),
+    0 1px 2px rgba(17, 17, 20, 0.04);
+  transition: transform 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.tk-seg-thumb.is-right {
+  transform: translateX(100%);
+}
+
+.tk-seg-btn {
+  position: relative;
+  z-index: 1;
+  border: 0;
+  background: transparent;
+  padding: 9px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #6e6e73;
+  cursor: pointer;
+  transition: color 0.22s ease;
+}
+
+.tk-seg-btn.is-on {
+  color: #111114;
+}
+
+/* ---------- 列表页内容 ---------- */
+.tk-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tk-hero-card {
+  padding: 18px 18px 16px;
+}
+
+.tk-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.tk-muted {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #8e8e93;
+}
+
+.tk-hero-stat {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.tk-hero-stat strong {
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: #111114;
+}
+
+.tk-hero-stat span {
+  font-size: 14px;
+  font-weight: 600;
+  color: #3a3a3c;
+}
+
+.tk-hero-sub {
+  font-style: normal;
+  font-size: 12px;
+  color: #8e8e93;
+  margin-left: 4px;
+}
+
+.tk-hero-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 15px;
+  border: 0;
+  border-radius: 999px;
+  background: #111114;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(17, 17, 20, 0.16);
+  transition:
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.16s ease;
+}
+
+.tk-hero-cta:active {
+  transform: scale(0.95);
+  opacity: 0.9;
+}
+
+.tk-quick-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.tk-quick-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.tk-qchip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(17, 17, 20, 0.06);
+  background: rgba(255, 255, 255, 0.85);
+  color: #1c1c1e;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.tk-qchip:active {
+  transform: scale(0.94);
+  background: #ececf2;
+}
+
+/* 搜索 + 筛选 */
+.tk-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tk-search {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: #f4f4f6;
+  color: #8e8e93;
+}
+
+.tk-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font-size: 14px;
+  color: #111114;
+  outline: none;
+}
+
+.tk-clear {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 0;
+  background: #d8d8df;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.tk-status-sel {
+  flex: none;
+  width: 110px;
+}
+
+/* 工单分组列表 */
+.tk-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tk-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+
+.tk-group-head h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #111114;
+}
+
+.tk-group-head span {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #8e8e93;
+}
+
+.tk-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tk-row-card {
+  width: 100%;
+  text-align: left;
+  padding: 14px 14px;
+  cursor: pointer;
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s ease;
+}
+
+.tk-row-card:active {
+  transform: scale(0.98);
+}
+
+.tk-row-card.is-done {
+  opacity: 0.86;
+}
+
+.tk-row-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tk-squircle {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+}
+
+.tk-row-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.tk-row-title-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tk-row-tx b {
+  font-size: 15px;
+  font-weight: 700;
+  color: #111114;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tk-row-tx small {
+  font-size: 12.5px;
+  color: #8e8e93;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tk-row-status {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(124, 58, 237, 0.1);
+  color: #6d28d9;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.tk-row-done-tag {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(22, 163, 74, 0.1);
+  color: #15803d;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.tk-row-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.tk-row-eta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #6d28d9;
+}
+
+.tk-mini-bar {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(124, 58, 237, 0.14);
+  overflow: hidden;
+}
+
+.tk-mini-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7c3aed 0%, #a855f7 100%);
+  transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tk-av-mini {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tk-chev {
+  flex: none;
+  color: #c7c7cc;
+}
+
+.tk-empty {
+  padding: 36px 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 6px;
   text-align: center;
-  gap: 8px;
-  padding: 6px 0 16px;
 }
 
-.tk-detail-hero h4 {
-  margin: 4px 0 0;
-  font-size: 19px;
-  font-weight: 720;
-  letter-spacing: -0.02em;
-  color: #111111;
+.tk-empty-ic {
+  color: #a1a1aa;
+  margin-bottom: 4px;
 }
 
-.tk-detail-badges {
+.tk-empty b {
+  font-size: 15px;
+  color: #111114;
+}
+
+.tk-empty small {
+  font-size: 13px;
+  color: #8e8e93;
+}
+
+/* ==================== 详情页（1:1 参考图） ==================== */
+.tk-detail-page {
+  background: #ffffff;
+}
+
+.tk-d-header {
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 6px;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(var(--top, env(safe-area-inset-top, 0px)) + 12px) 20px 8px;
+  background: rgba(255, 255, 255, 0.9);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  position: relative;
+  z-index: 30;
+  flex: none;
 }
 
-.tk-detail-no {
+.tk-d-title-wrap {
+  min-width: 0;
+}
+
+.tk-d-no {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #111114;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tk-d-head-acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.tk-d-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 10px 20px calc(108px + var(--safe-b, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* 1. 大号预计完成时间 */
+.tk-eta-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tk-eta-label {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #8e8e93;
+}
+
+.tk-eta-label.is-overdue {
+  color: #dc2626;
+}
+
+.tk-eta-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.tk-eta-num {
+  font-size: 52px;
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  color: #111114;
+  animation: tk-pop-num 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tk-eta-num.is-overdue {
+  color: #dc2626;
+}
+
+.tk-eta-unit {
+  font-size: 22px;
+  font-weight: 600;
+  color: #8e8e93;
+  letter-spacing: -0.02em;
+}
+
+/* 2. 报修摘要玻璃卡片 */
+.tk-summary-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 16px;
+  border-radius: 24px;
+}
+
+.tk-sum-badge {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.tk-sum-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.tk-sum-meta b {
+  font-size: 16px;
+  font-weight: 700;
+  color: #111114;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tk-sum-meta p {
+  margin: 0;
+  font-size: 13px;
+  color: #8e8e93;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tk-urg-chip {
+  flex: none;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.tk-urg-chip.is-crit {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.tk-urg-chip.is-urg {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.tk-urg-chip.is-norm {
+  background: rgba(17, 17, 20, 0.06);
+  color: #111114;
+}
+
+/* 3. 紫罗兰液态光晕竖向进度轴（1:1 参考图核心视觉） */
+.tk-timeline-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tk-sec-kicker {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #8e8e93;
+}
+
+.tk-tl-wrap {
+  position: relative;
+  padding-left: 2px;
+}
+
+.tk-tl-rail-bg {
+  position: absolute;
+  top: 16px;
+  bottom: 20px;
+  left: 11px;
+  width: 2px;
+  border-radius: 999px;
+  background: #ececf2;
+}
+
+.tk-tl-rail-glow {
+  position: absolute;
+  top: 4px;
+  left: 1px;
+  width: 22px;
+  height: calc((100% - 28px) * var(--rail, 0) + 18px);
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    rgba(139, 92, 246, 0.34) 0%,
+    rgba(168, 85, 247, 0.24) 72%,
+    rgba(192, 132, 252, 0.08) 100%
+  );
+  filter: blur(1px);
+  transform-origin: top center;
+  animation: tk-rail-grow 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+  pointer-events: none;
+}
+
+.tk-tl-rail-core {
+  position: absolute;
+  top: 16px;
+  left: 11px;
+  width: 2px;
+  height: calc((100% - 36px) * var(--rail, 0));
+  border-radius: 999px;
+  background: linear-gradient(180deg, #7c3aed 0%, #9333ea 65%, #c084fc 100%);
+  transform-origin: top center;
+  animation: tk-rail-grow 0.68s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+  pointer-events: none;
+}
+
+.tk-tl-list {
+  position: relative;
+  z-index: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.tk-tl-item {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  align-items: center;
+  gap: 14px;
+  animation: tk-step-in 0.44s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--step-i, 0) * 65ms + 90ms) both;
+}
+
+.tk-tl-node {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+}
+
+.tk-tl-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid #e5e5ea;
+  box-sizing: border-box;
+  transition:
+    border-color 0.3s ease,
+    box-shadow 0.3s ease,
+    transform 0.3s ease;
+}
+
+.tk-tl-item.is-done .tk-tl-dot {
+  border-color: #7c3aed;
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.14);
+}
+
+.tk-tl-item.is-active .tk-tl-dot {
+  border-color: #9333ea;
+  animation: tk-pulse-halo 2s ease-in-out infinite;
+}
+
+.tk-tl-item.is-pending .tk-tl-dot {
+  border-color: #e8e8ee;
+  background: #f5f5f7;
+}
+
+.tk-tl-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tk-tl-text small {
+  font-size: 12px;
+  font-weight: 500;
+  color: #8e8e93;
+}
+
+.tk-tl-text b {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #111114;
+  letter-spacing: -0.015em;
+}
+
+.tk-tl-item.is-pending .tk-tl-text b {
+  color: #6e6e73;
+  font-weight: 600;
+}
+
+.tk-tl-time {
+  font-size: 14px;
+  font-weight: 700;
+  color: #111114;
+  white-space: nowrap;
+}
+
+.tk-tl-time.is-live {
+  color: #111114;
+  animation: tk-live-fade 1.8s ease-in-out infinite;
+}
+
+.tk-tl-time.is-est {
+  color: #8e8e93;
+  font-weight: 600;
+}
+
+/* 4. 负责师傅玻璃卡片 */
+.tk-worker-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 16px;
+  border-radius: 24px;
+}
+
+.tk-worker-left {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tk-worker-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tk-worker-av {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12.5px;
+  font-weight: 700;
+  flex: none;
+}
+
+.tk-worker-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: #111114;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tk-worker-sub {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-left: 2px;
+}
+
+.tk-star-ic {
+  color: #8b5cf6;
+  flex: none;
+}
+
+.tk-worker-score {
+  font-size: 14px;
+  font-weight: 700;
+  color: #111114;
+}
+
+.tk-worker-cnt {
+  font-size: 13px;
+  color: #8e8e93;
+}
+
+.tk-track-pill {
+  flex: none;
+  border: 0;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: #e9e9ef;
+  color: #111114;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 0.15s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.15s ease;
+}
+
+.tk-track-pill:active {
+  transform: scale(0.94);
+  background: #dcdce5;
+}
+
+/* 5. 详情页底部固定操作栏 */
+.tk-d-footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px calc(16px + var(--safe-b, 0px));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.94) 28%, #ffffff 100%);
+}
+
+.tk-call-btn {
+  flex: none;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 1px solid rgba(17, 17, 20, 0.06);
+  background: #f2f2f6;
+  color: #111114;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition:
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.16s ease;
+}
+
+.tk-call-btn:active {
+  transform: scale(0.92);
+  background: #e5e5ec;
+}
+
+.tk-primary-pill {
+  flex: 1;
+  height: 54px;
+  border: 0;
+  border-radius: 999px;
+  background: #0b0b0e;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(11, 11, 14, 0.18);
+  transition:
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.16s ease;
+}
+
+.tk-primary-pill:active {
+  transform: scale(0.97);
+  opacity: 0.92;
+}
+
+/* ==================== 履约总览视图 ==================== */
+.tk-rev-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 18px;
+  background: linear-gradient(145deg, rgba(237, 233, 254, 0.72) 0%, rgba(246, 246, 250, 0.9) 100%);
+  transition: background 0.35s ease;
+}
+
+.tk-rev-hero.is-prev {
+  background: linear-gradient(145deg, rgba(220, 252, 231, 0.65) 0%, rgba(246, 246, 250, 0.9) 100%);
+}
+
+.tk-rev-l small {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #6e6e73;
+}
+
+.tk-rev-l h2 {
+  margin: 4px 0 4px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #111114;
+}
+
+.tk-rev-l span {
+  font-size: 13px;
+  color: #6e6e73;
+}
+
+.tk-rev-ring {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+
+.tk-rev-ring svg {
+  transform: rotate(-90deg);
+}
+
+.tk-ring-bg {
+  fill: none;
+  stroke: rgba(17, 17, 20, 0.08);
+  stroke-width: 6;
+}
+
+.tk-ring-fg {
+  fill: none;
+  stroke: #7c3aed;
+  stroke-width: 6;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tk-rev-ring b {
+  position: absolute;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #111114;
+}
+
+.tk-sec-card {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tk-sec-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tk-sec-top h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #111114;
+}
+
+.tk-sec-top span {
+  font-size: 12.5px;
+  color: #8e8e93;
+}
+
+.tk-hist-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.65);
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.tk-hist-row.is-on {
+  background: #ffffff;
+  border-color: rgba(124, 58, 237, 0.28);
+  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.08);
+}
+
+.tk-hist-name {
+  width: 38px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #111114;
+  text-align: left;
+}
+
+.tk-dots {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.tk-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e4e4ec;
+}
+
+.tk-dots i.is-done {
+  background: #7c3aed;
+}
+
+.tk-hist-row small {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #6e6e73;
+}
+
+.tk-legend {
+  display: flex;
+  gap: 14px;
+  padding-top: 2px;
   font-size: 12px;
   color: #8e8e93;
 }
 
-.tk-steps-box {
-  padding: 12px 8px;
-  border-radius: 18px;
-  background: #f8f8fa;
-  margin-bottom: 14px;
+.tk-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
-.tk-kv {
-  margin: 0 0 14px;
-  padding: 2px 14px;
-  border-radius: 18px;
-  background: #f8f8fa;
+.tk-legend i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e4e4ec;
+  display: inline-block;
 }
 
-.tk-kv > div {
+.tk-legend i.is-done {
+  background: #7c3aed;
+}
+
+.tk-open-empty {
+  margin: 4px 0;
+  font-size: 13px;
+  color: #8e8e93;
+}
+
+.tk-open-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tk-open-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
-  padding: 10px 0;
-  font-size: 13.5px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.72);
+  text-align: left;
+  cursor: pointer;
 }
 
-.tk-kv > div + div {
-  border-top: 0.5px solid rgba(0, 0, 0, 0.06);
+.tk-open-row:active {
+  background: #ececf4;
 }
 
-.tk-kv dt {
-  color: #6e6e73;
+.tk-open-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #8b5cf6;
+  flex: none;
 }
 
-.tk-kv dd {
-  margin: 0;
+.tk-done-chk {
+  color: #16a34a;
+  flex: none;
+}
+
+.tk-open-row b {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
   font-weight: 600;
-  color: #111111;
-  text-align: right;
+  color: #111114;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.tk-events-title {
-  margin: 0 0 8px 2px;
+.tk-open-row small {
+  font-size: 12px;
+  color: #8e8e93;
+  flex: none;
+}
+
+/* ==================== 抽屉：处理记录 / 验收评价 / 发起报修 ==================== */
+.tk-rec-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tk-rec-empty {
+  margin: 8px 0;
   font-size: 13.5px;
-  font-weight: 660;
-  color: #6e6e73;
+  color: #8e8e93;
+  text-align: center;
 }
 
 .tk-events {
   list-style: none;
-  margin: 0 0 16px;
+  margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
 }
 
 .tk-ev {
@@ -604,103 +1226,82 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #d1d1d6;
+  background: #7c3aed;
   margin-top: 6px;
   flex: none;
-}
-
-.tk-ev:first-child .tk-ev-dot {
-  background: #ea580c;
 }
 
 .tk-ev-body {
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
 }
 
 .tk-ev-head {
   display: flex;
-  align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-}
-
-.tk-ev-head b {
   font-size: 13.5px;
-  font-weight: 640;
-  color: #111111;
 }
 
 .tk-ev-head small {
-  font-size: 11.5px;
   color: #8e8e93;
-  white-space: nowrap;
+  flex: none;
 }
 
 .tk-ev-body p {
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: #6e6e73;
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #52525b;
+  line-height: 1.5;
 }
 
 .tk-ev-photos {
   display: flex;
+  gap: 8px;
+  margin-top: 8px;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 5px;
 }
 
 .tk-ev-photos img {
-  width: 58px;
-  height: 58px;
+  width: 64px;
+  height: 64px;
   border-radius: 10px;
   object-fit: cover;
-  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08);
 }
 
-.tk-sheet-actions {
+.tk-rec-links {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
+  padding-top: 4px;
 }
 
-.tk-btn-ghost,
-.tk-btn-primary {
-  height: 42px;
-  border-radius: 999px;
-  border: 0;
-  font-size: 14px;
-  font-weight: 640;
-  display: inline-flex;
-  align-items: center;
+.tk-stars-row {
+  display: flex;
   justify-content: center;
-  gap: 6px;
+  gap: 10px;
+  padding: 8px 0 4px;
+  margin: 0;
+  border: 0;
+}
+
+.tk-star-btn {
+  border: 0;
+  background: transparent;
+  color: #d4d4d8;
+  padding: 4px;
   cursor: pointer;
-  transition: transform 0.14s var(--tk-spring);
+  transition:
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.16s ease;
 }
 
-.tk-btn-ghost {
-  background: #f2f2f7;
-  color: #111111;
+.tk-star-btn.is-on {
+  color: #8b5cf6;
 }
 
-.tk-btn-primary {
-  background: #111111;
-  color: #ffffff;
-}
-
-.tk-btn-primary:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.tk-btn-ghost:active,
-.tk-btn-primary:not(:disabled):active {
-  transform: scale(0.96);
+.tk-star-btn:active {
+  transform: scale(1.18);
 }
 
 .tk-form {
@@ -711,81 +1312,47 @@
 
 .tk-field-label {
   display: block;
+  margin-bottom: 6px;
   font-size: 13px;
-  font-weight: 640;
-  color: #6e6e73;
-  margin-bottom: 7px;
-}
-
-.tk-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-
-.tk-chip {
-  height: 34px;
-  padding: 0 13px;
-  border-radius: 999px;
-  border: 0;
-  background: #f2f2f7;
-  color: #111111;
-  font-size: 13px;
-  font-weight: 560;
-  cursor: pointer;
-  white-space: nowrap;
-  transition:
-    background-color 0.16s ease,
-    color 0.16s ease,
-    transform 0.14s ease;
-}
-
-.tk-chip.is-on {
-  background: #111111;
-  color: #ffffff;
-}
-
-.tk-chip:active {
-  transform: scale(0.95);
+  font-weight: 600;
+  color: #3a3a3c;
 }
 
 .tk-input,
 .tk-textarea {
   width: 100%;
-  border-radius: 14px;
-  border: 1.5px solid transparent;
-  background: #f5f5f7;
-  padding: 11px 13px;
-  font-size: 15px;
-  color: #111111;
-  font-family: inherit;
-  outline: 0;
-  resize: none;
   box-sizing: border-box;
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 1px solid #e5e5ea;
+  background: #f7f7fa;
+  font-size: 14.5px;
+  color: #111114;
+  outline: none;
+  font-family: inherit;
   transition:
-    background-color 0.16s ease,
-    border-color 0.16s ease;
+    border-color 0.16s ease,
+    background-color 0.16s ease;
 }
 
 .tk-input:focus,
 .tk-textarea:focus {
+  border-color: #7c3aed;
   background: #ffffff;
-  border-color: #111111;
 }
 
 .tk-photo-row {
   display: flex;
+  gap: 10px;
   flex-wrap: wrap;
-  gap: 8px;
 }
 
 .tk-photo-box {
   position: relative;
-  width: 68px;
-  height: 68px;
+  width: 72px;
+  height: 72px;
   border-radius: 14px;
   overflow: hidden;
-  background: #f5f5f7;
 }
 
 .tk-photo-box img {
@@ -802,7 +1369,7 @@
   height: 20px;
   border-radius: 50%;
   border: 0;
-  background: rgba(17, 17, 17, 0.72);
+  background: rgba(17, 17, 20, 0.68);
   color: #ffffff;
   display: grid;
   place-items: center;
@@ -810,947 +1377,166 @@
 }
 
 .tk-photo-add {
-  width: 68px;
-  height: 68px;
+  width: 72px;
+  height: 72px;
   border-radius: 14px;
-  border: 1.5px dashed rgba(0, 0, 0, 0.18);
-  background: #fafafa;
+  border: 1.5px dashed #d4d4dc;
+  background: #f7f7fa;
   color: #6e6e73;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 4px;
   font-size: 11px;
+  font-weight: 600;
   cursor: pointer;
 }
 
+.tk-sheet-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.tk-btn-ghost {
+  flex: 1;
+  height: 46px;
+  border-radius: 999px;
+  border: 1px solid #e5e5ea;
+  background: #f4f4f6;
+  color: #111114;
+  font-size: 14.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.tk-btn-primary {
+  flex: 1.3;
+  height: 46px;
+  border-radius: 999px;
+  border: 0;
+  background: #111114;
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.tk-btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .tk-help-list {
+  list-style: none;
   margin: 0;
   padding: 0;
-  list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  font-size: 14px;
-  line-height: 1.55;
-  color: #3a3a3c;
+  gap: 14px;
 }
 
 .tk-help-list li {
-  padding: 12px 14px;
-  border-radius: 16px;
-  background: #f8f8fa;
+  font-size: 13.5px;
+  color: #52525b;
+  line-height: 1.55;
 }
 
 .tk-help-list b {
   display: block;
-  color: #111111;
-  margin-bottom: 2px;
+  margin-bottom: 3px;
+  color: #111114;
+  font-size: 14px;
+}
+
+/* ==================== 苹果弹簧动效 ==================== */
+.tk-rise {
+  animation: tk-rise 0.46s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 55ms) both;
+}
+
+@keyframes tk-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tk-pop-num {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tk-rail-grow {
+  from {
+    transform: scaleY(0);
+    opacity: 0.3;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes tk-step-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes tk-pulse-halo {
+  0%,
+  100% {
+    box-shadow: 0 0 0 3px rgba(147, 51, 234, 0.24);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(147, 51, 234, 0.08);
+    transform: scale(1.08);
+  }
+}
+
+@keyframes tk-live-fade {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tk-in,
-  .tk-list-wrap.is-fwd,
-  .tk-list-wrap.is-back,
-  .tk-live-dot {
-    animation: none;
+  .tk-rise,
+  .tk-eta-num,
+  .tk-tl-rail-glow,
+  .tk-tl-rail-core,
+  .tk-tl-item,
+  .tk-tl-item.is-active .tk-tl-dot,
+  .tk-tl-time.is-live {
+    animation: none !important;
   }
-  .tk-tile,
-  .tk-mini-card,
-  .tk-btn-ghost,
-  .tk-btn-primary {
-    transition: none;
-  }
-}
-
-/* ==================== 报事报修 · 1:1 Vesper Workspace 苹果双视图 ==================== */
-.tk-v-page {
-  background: #f5f5f7 !important;
-}
-
-.tk-v-top {
-  position: relative;
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: calc(10px + var(--safe-t, 0px)) 16px 6px;
-  background: #f5f5f7;
-  flex: none;
-}
-
-.tk-v-top-r {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.tk-v-circle {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 0;
-  background: #ffffff;
-  color: #111114;
-  box-shadow: 0 2px 10px rgba(17, 24, 39, 0.045);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition: transform 0.12s ease;
-}
-
-.tk-v-circle:active {
-  transform: scale(0.92);
-}
-
-.tk-v-new-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 36px;
-  padding: 0 13px;
-  border-radius: 999px;
-  background: var(--btn-glass-bg);
-  color: var(--btn-glass-fg);
-  border: var(--btn-glass-bd);
-  box-shadow: var(--btn-glass-shadow);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 0.12s ease;
-}
-
-.tk-v-new-pill:active {
-  transform: scale(0.95);
-}
-
-.tk-v-back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  height: 36px;
-  padding: 0 14px 0 9px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.94);
-  background: rgba(255, 255, 255, 0.88);
-  -webkit-backdrop-filter: blur(18px) saturate(200%);
-  backdrop-filter: blur(18px) saturate(200%);
-  box-shadow:
-    0 4px 14px -4px rgba(17, 24, 39, 0.1),
-    0 1px 3px rgba(17, 24, 39, 0.04),
-    inset 0 1px 0 rgba(255, 255, 255, 0.98);
-  color: #141416;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  cursor: pointer;
-  transition:
-    transform 0.18s cubic-bezier(0.22, 1.3, 0.36, 1),
-    background-color 0.16s ease,
-    box-shadow 0.18s ease;
-}
-
-.tk-v-back-link:active {
-  transform: scale(0.94);
-  background: rgba(242, 242, 247, 0.95);
-}
-
-.tk-v-top .bl-circle-btn {
-  width: 36px !important;
-  height: 36px !important;
-  border-radius: 50% !important;
-  border: 1px solid rgba(255, 255, 255, 0.94) !important;
-  background: rgba(255, 255, 255, 0.88) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(200%) !important;
-  backdrop-filter: blur(18px) saturate(200%) !important;
-  box-shadow:
-    0 4px 14px -4px rgba(17, 24, 39, 0.1),
-    0 1px 3px rgba(17, 24, 39, 0.04),
-    inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
-  color: #141416 !important;
-}
-
-.tk-v-scroll {
-  padding: 4px 16px calc(92px + var(--safe-b, 0px)) !important;
-  background: #f5f5f7;
-}
-
-.tk-v-body,
-.tk-v-detail {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.tk-v-head {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 2px 2px 0;
-}
-
-.tk-v-head small {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: #8e8e93;
-  text-transform: uppercase;
-}
-
-.tk-v-head h1 {
-  margin: 0;
-  font-size: 28px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  color: #111114;
-  line-height: 1.18;
-}
-
-/* 搜索 + 状态下拉行 */
-.tk-v-filter-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.tk-v-search {
-  flex: 1;
-  min-width: 0;
-  height: 44px;
-  padding: 0 13px;
-  border-radius: 14px;
-  background: #ffffff;
-  color: #8e8e93;
-  box-shadow: 0 2px 10px rgba(17, 24, 39, 0.035);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  transition: box-shadow 0.2s ease;
-}
-
-.tk-v-search:focus-within {
-  box-shadow:
-    0 0 0 3px rgba(17, 24, 39, 0.06),
-    0 6px 18px rgba(17, 24, 39, 0.07);
-}
-
-.tk-v-search input {
-  flex: 1;
-  min-width: 0;
-  border: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  outline: none !important;
-  padding: 0 !important;
-  font-family: inherit;
-  font-size: 14px;
-  color: #111114;
-}
-
-.tk-v-clear {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 0;
-  background: #f2f2f7;
-  color: #6e6e73;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-
-.tk-v-status-sel {
-  width: 112px;
-  flex: none;
-}
-
-.tk-v-status-sel .ap-pk-trigger {
-  background: #ffffff;
-  border: 0;
-  box-shadow: 0 2px 10px rgba(17, 24, 39, 0.035);
-  font-size: 13px;
-  padding: 0 10px 0 12px;
-}
-
-/* 快捷分类横向胶囊 */
-.tk-v-quick-strip {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding: 2px 0;
-}
-
-.tk-v-quick-strip::-webkit-scrollbar {
-  display: none;
-}
-
-.tk-v-qchip {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 0;
-  background: #ffffff;
-  color: #3f3f46;
-  box-shadow: 0 1px 6px rgba(17, 24, 39, 0.04);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: transform 0.12s ease;
-}
-
-.tk-v-qchip:active {
-  transform: scale(0.95);
-}
-
-/* 分组列表（进行中 / 已完成） */
-.tk-v-group {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.tk-v-group-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 4px;
-}
-
-.tk-v-group-head h3 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 700;
-  color: #111114;
-}
-
-.tk-v-group-head span {
-  font-size: 13px;
-  font-weight: 600;
-  color: #8e8e93;
-}
-
-.tk-v-card-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.tk-v-row-card {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px;
-  border-radius: 20px;
-  border: 0;
-  background: #ffffff;
-  box-shadow: 0 2px 12px rgba(17, 24, 39, 0.036);
-  text-align: left;
-  font-family: inherit;
-  cursor: pointer;
-  transition:
-    transform 0.14s cubic-bezier(0.32, 0.72, 0, 1),
-    box-shadow 0.18s ease;
-}
-
-.tk-v-row-card:active {
-  transform: scale(0.98);
-}
-
-.tk-v-squircle {
-  width: 44px;
-  height: 44px;
-  border-radius: 13px;
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-
-.tk-v-row-tx {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.tk-v-row-tx b {
-  font-size: 15px;
-  font-weight: 600;
-  color: #111114;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.tk-v-row-tx small {
-  font-size: 12px;
-  color: #6e6e73;
-}
-
-.tk-v-row-tx em {
-  font-style: normal;
-  font-size: 12px;
-  color: #8e8e93;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.tk-v-av {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 12px;
-  font-weight: 700;
-  flex: none;
-}
-
-.tk-v-chev {
-  color: #c7c7cc;
-  flex: none;
-}
-
-.tk-v-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 36px 20px;
-  border-radius: 22px;
-  background: #ffffff;
-  text-align: center;
-}
-
-.tk-v-empty b {
-  font-size: 15px;
-  color: #111114;
-}
-
-.tk-v-empty small {
-  font-size: 13px;
-  color: #8e8e93;
-}
-
-/* ==================== 详情视图（柔彩 Hero + 里程碑） ==================== */
-.tk-v-hero {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 20px;
-  border-radius: 26px;
-  box-shadow: 0 4px 18px rgba(17, 24, 39, 0.04);
-}
-
-.tk-v-hero-ic {
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  background: #ffffff;
-  box-shadow: 0 4px 12px rgba(17, 24, 39, 0.08);
-  display: grid;
-  place-items: center;
-}
-
-.tk-v-hero-kicker {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: #52525b;
-}
-
-.tk-v-hero h1 {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  color: #111114;
-  line-height: 1.25;
-}
-
-.tk-v-hero p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.5;
-  color: #52525b;
-}
-
-.tk-v-hero-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding-top: 6px;
-}
-
-.tk-v-hero-who {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #3f3f46;
-}
-
-.tk-v-hero-pill {
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.86);
-  color: #111114;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.tk-v-ms {
-  padding: 18px;
-  border-radius: 24px;
-  background: #ffffff;
-  box-shadow: 0 2px 12px rgba(17, 24, 39, 0.036);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.tk-v-ms h3 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  color: #111114;
-}
-
-.tk-v-ms-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.tk-v-ms-item {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  opacity: 0.45;
-}
-
-.tk-v-ms-item.is-done,
-.tk-v-ms-item.is-cur {
-  opacity: 1;
-}
-
-.tk-v-ms-ic {
-  margin-top: 2px;
-  color: #c7c7cc;
-  flex: none;
-}
-
-.tk-v-ms-item.is-done .tk-v-ms-ic {
-  color: #22c55e;
-}
-
-.tk-v-ms-item.is-cur .tk-v-ms-ic {
-  color: #007aff;
-}
-
-.tk-v-ms-tx {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.tk-v-ms-tx small {
-  font-size: 11px;
-  font-weight: 700;
-  color: #8e8e93;
-}
-
-.tk-v-ms-item.is-done .tk-v-ms-tx small {
-  color: #16a34a;
-}
-
-.tk-v-ms-item.is-cur .tk-v-ms-tx small {
-  color: #007aff;
-}
-
-.tk-v-ms-tx b {
-  font-size: 15px;
-  font-weight: 600;
-  color: #111114;
-}
-
-.tk-v-ms-tx p {
-  margin: 0;
-  font-size: 13px;
-  color: #6e6e73;
-  line-height: 1.45;
-}
-
-.tk-v-outcome-link {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 34px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 0;
-  background: #f2f2f5;
-  color: #141416;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 0.18s cubic-bezier(0.22, 1.3, 0.36, 1), background-color 0.16s ease;
-}
-
-.tk-v-outcome-link:active {
-  transform: scale(0.95);
-  background: #e5e5ea;
-}
-
-.tk-v-detail-acts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.tk-v-act-glass {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  height: 44px;
-  border-radius: 999px;
-  background: var(--btn-glass-bg);
-  color: var(--btn-glass-fg);
-  border: var(--btn-glass-bd);
-  box-shadow: var(--btn-glass-shadow);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 0.12s ease;
-}
-
-.tk-v-act-glass:active {
-  transform: scale(0.96);
-}
-
-/* ==================== 视图 2：工单总览（1:1 Sprint Review） ==================== */
-.tk-v-rev-hero {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 20px;
-  border-radius: 26px;
-  background: linear-gradient(135deg, #dff2c8 0%, #ebf6dc 100%);
-  box-shadow: 0 4px 18px rgba(34, 197, 94, 0.08);
-  transition: background 0.3s ease;
-}
-
-.tk-v-rev-hero.is-prev {
-  background: linear-gradient(135deg, #dceeff 0%, #edf6ff 100%);
-  box-shadow: 0 4px 18px rgba(0, 122, 255, 0.08);
-}
-
-.tk-v-rev-l {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.tk-v-rev-l small {
-  font-size: 11px;
-  font-weight: 700;
-  color: #3f6212;
-}
-
-.tk-v-rev-hero.is-prev .tk-v-rev-l small {
-  color: #1d4ed8;
-}
-
-.tk-v-rev-l h2 {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  color: #111114;
-}
-
-.tk-v-rev-l span {
-  font-size: 13px;
-  color: #52525b;
-}
-
-.tk-v-rev-ring {
-  position: relative;
-  width: 64px;
-  height: 64px;
-  flex: none;
-}
-
-.tk-v-rev-ring svg {
-  transform: rotate(-90deg);
-}
-
-.tk-v-ring-bg {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.72);
-  stroke-width: 6;
-}
-
-.tk-v-ring-fg {
-  fill: none;
-  stroke: #4d7c0f;
-  stroke-width: 6;
-  stroke-linecap: round;
-  transition: stroke-dashoffset 0.55s cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.tk-v-rev-hero.is-prev .tk-v-ring-fg {
-  stroke: #007aff;
-}
-
-.tk-v-rev-ring b {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: 14px;
-  font-weight: 700;
-  color: #111114;
-}
-
-.tk-v-sec-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 16px;
-  border-radius: 22px;
-  background: #ffffff;
-  box-shadow: 0 2px 12px rgba(17, 24, 39, 0.036);
-}
-
-.tk-v-sec-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-}
-
-.tk-v-sec-top h3 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 700;
-  color: #111114;
-}
-
-.tk-v-sec-top span {
-  font-size: 12px;
-  color: #8e8e93;
-}
-
-.tk-v-hist-row {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 14px;
-  border: 0;
-  background: transparent;
-  font-family: inherit;
-  cursor: pointer;
-  transition: background-color 0.16s ease;
-}
-
-.tk-v-hist-row.is-on {
-  background: #f5f5f7;
-}
-
-.tk-v-hist-name {
-  width: 44px;
-  text-align: left;
-  font-size: 14px;
-  font-weight: 600;
-  color: #111114;
-}
-
-.tk-v-dots {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.tk-v-dots i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  border: 1.5px solid #cbd5e1;
-  background: transparent;
-}
-
-.tk-v-dots i.is-done {
-  border-color: #4d7c0f;
-  background: #65a30d;
-}
-
-.tk-v-hist-row small {
-  font-size: 13px;
-  font-weight: 600;
-  color: #6e6e73;
-  font-variant-numeric: tabular-nums;
-}
-
-.tk-v-legend {
-  display: flex;
-  gap: 14px;
-  padding: 2px 12px 0;
-  font-size: 12px;
-  color: #8e8e93;
-}
-
-.tk-v-legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.tk-v-legend i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  border: 1.5px solid #cbd5e1;
-}
-
-.tk-v-legend i.is-done {
-  border-color: #4d7c0f;
-  background: #65a30d;
-}
-
-.tk-v-open-list {
-  display: flex;
-  flex-direction: column;
-}
-
-.tk-v-open-row {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 11px 4px;
-  border: 0;
-  background: transparent;
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.tk-v-open-row + .tk-v-open-row {
-  border-top: 1px solid rgba(17, 24, 39, 0.06);
-}
-
-.tk-v-open-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  border: 2px solid #007aff;
-  flex: none;
-}
-
-.tk-v-done-chk {
-  color: #22c55e;
-  flex: none;
-}
-
-.tk-v-open-row b {
-  flex: 1;
-  min-width: 0;
-  font-size: 14px;
-  font-weight: 500;
-  color: #111114;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.tk-v-open-row small {
-  font-size: 12px;
-  color: #8e8e93;
-  flex: none;
-}
-
-.tk-v-open-empty {
-  margin: 0;
-  padding: 8px 0;
-  font-size: 13px;
-  color: #8e8e93;
-  text-align: center;
-}
-
-/* 底部双 Tab 悬浮胶囊栏（1:1 复刻 Projects | Sprint Review） */
-.tk-v-dock {
-  position: fixed;
-  left: 50%;
-  bottom: calc(12px + var(--safe-b, 0px));
-  transform: translateX(-50%);
-  width: min(calc(100% - 28px), 420px);
-  z-index: 80;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  padding: 5px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.88);
-  -webkit-backdrop-filter: blur(24px) saturate(185%);
-  backdrop-filter: blur(24px) saturate(185%);
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  box-shadow:
-    0 12px 32px rgba(17, 24, 39, 0.1),
-    0 2px 8px rgba(17, 24, 39, 0.04);
-}
-
-.tk-v-dock-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  height: 44px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: transparent;
-  color: #52525b;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background 0.2s ease,
-    color 0.18s ease,
-    box-shadow 0.2s ease,
-    transform 0.12s ease;
-}
-
-.tk-v-dock-btn:active {
-  transform: scale(0.96);
-}
-
-.tk-v-dock-btn.is-on {
-  background: #e8f2ff;
-  color: #007aff;
-  border-color: rgba(0, 122, 255, 0.14);
 }
