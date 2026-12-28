@@ -16,17 +16,19 @@ import './drawing.css';
  */
 export default function DrawingRoutes() {
   return (
-    <Routes>
-      <Route index element={<Home />} />
-      <Route path="avatar" element={<Avatar />} />
-      <Route path="card" element={<Card />} />
-      <Route path="animate" element={<Animate />} />
-      <Route path="works" element={<Works />} />
-      <Route path="works/:id" element={<Work />} />
-      <Route path="print/:id" element={<Print />} />
-      <Route path="prints" element={<Prints />} />
-      <Route path="prints/:id" element={<PrintDetail />} />
-      <Route path="*" element={<Navigate to="/s/drawing/" replace />} />
-    </Routes>
+    <div className="dr-scope">
+      <Routes>
+        <Route index element={<Home />} />
+        <Route path="avatar" element={<Avatar />} />
+        <Route path="card" element={<Card />} />
+        <Route path="animate" element={<Animate />} />
+        <Route path="works" element={<Works />} />
+        <Route path="works/:id" element={<Work />} />
+        <Route path="print/:id" element={<Print />} />
+        <Route path="prints" element={<Prints />} />
+        <Route path="prints/:id" element={<PrintDetail />} />
+        <Route path="*" element={<Navigate to="/s/drawing/" replace />} />
+      </Routes>
+    </div>
   );
 }

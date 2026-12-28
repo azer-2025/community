@@ -1,20 +1,70 @@
-import { ChevronRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
+import { ChevronRight, Clapperboard, Gift, Images, Printer, RefreshCw, Smile } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Emoji, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { BillsGlassMenu, BillsHeader, type BillsMenuItem } from '../../bills/BillsUi';
+import '../../bills/bills.css';
 import { getMeta, listWorks } from '../api';
 import { QuotaCard, WorkThumb } from '../parts';
 
 const RECENT = 6;
 
-/** 绘画首页：本月次数、功能入口、最近的作品。 */
+/** 绘画首页：苹果液态玻璃卡片体系（本月次数、功能入口、最近的作品）。 */
 export default function Home() {
+  const navigate = useNavigate();
+  const toast = useToast();
   const [meta, reloadMeta, metaError] = useLoad(getMeta);
   const [works, reloadWorks, worksError] = useLoad(() => listWorks('', 1, RECENT));
   const error = metaError || worksError;
+
+  const menuItems: BillsMenuItem[] = [
+    {
+      key: 'avatar',
+      label: '卡通头像',
+      icon: <Smile size={16} strokeWidth={2} />,
+      onClick: () => navigate('avatar'),
+    },
+    {
+      key: 'card',
+      label: '节日贺卡',
+      icon: <Gift size={16} strokeWidth={2} />,
+      onClick: () => navigate('card'),
+    },
+    {
+      key: 'animate',
+      label: '画作变动画',
+      icon: <Clapperboard size={16} strokeWidth={2} />,
+      onClick: () => navigate('animate'),
+    },
+    {
+      key: 'works',
+      label: '我的作品',
+      icon: <Images size={16} strokeWidth={2} />,
+      dividerBefore: true,
+      onClick: () => navigate('works'),
+    },
+    {
+      key: 'prints',
+      label: '我的冲印',
+      icon: <Printer size={16} strokeWidth={2} />,
+      onClick: () => navigate('prints'),
+    },
+    {
+      key: 'refresh',
+      label: '刷新作品',
+      icon: <RefreshCw size={16} strokeWidth={2} />,
+      dividerBefore: true,
+      onClick: () => {
+        reloadMeta();
+        reloadWorks();
+        toast('已刷新 AI 绘画');
+      },
+    },
+  ];
+
   return (
-    <div className="r-page">
-      <NavBar title="AI 绘画" />
-      <div className="r-scroll">
+    <div className="r-page bl-page dr-home-page">
+      <BillsHeader title="AI 绘画" right={<BillsGlassMenu items={menuItems} />} />
+      <div className="r-scroll dr-scroll">
         {error ? (
           <ErrorState
             message={error}
@@ -27,7 +77,9 @@ export default function Home() {
           <>
             {meta ? <QuotaCard quota={meta.quota} /> : <QuotaSkeleton />}
             {meta && !Object.values(meta.kinds).some((kind) => kind.ready) && (
-              <p className="dr-tip" role="status">生成服务暂未配置，仍可查看已完成的作品。</p>
+              <p className="dr-tip" role="status">
+                生成服务暂未配置，仍可查看已完成的作品。
+              </p>
             )}
             <div className="dr-feats">
               <Link to="avatar" className="dr-feat">
@@ -56,7 +108,7 @@ export default function Home() {
               {!!works?.total && (
                 <Link to="works" className="dr-more">
                   全部 {works.total}
-                  <ChevronRight size={18} />
+                  <ChevronRight size={16} />
                 </Link>
               )}
             </div>
@@ -69,9 +121,11 @@ export default function Home() {
                 ))}
               </div>
             ) : (
-              <p className="dr-empty">
-                {meta?.kinds.avatar.ready ? '还没有作品，先做一张卡通头像试试' : '还没有作品'}
-              </p>
+              <div className="dr-empty-card">
+                <p className="dr-empty">
+                  {meta?.kinds.avatar.ready ? '还没有作品，先做一张卡通头像试试' : '还没有作品'}
+                </p>
+              </div>
             )}
             <p className="dr-note">
               照片只用来生成这次的作品，不用来训练模型；原照片 30 天后自动删除，作品保存 1 年。作品上都带「AI
@@ -99,7 +153,7 @@ function RecentSkeleton() {
   return (
     <Skeleton className="dr-grid">
       {[...'123456'].map((k) => (
-        <Sk key={k} w="100%" r={12} className="dr-sk-square" />
+        <Sk key={k} w="100%" r={18} className="dr-sk-square" />
       ))}
     </Skeleton>
   );
