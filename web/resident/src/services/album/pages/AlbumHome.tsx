@@ -25,14 +25,15 @@ import { AlbumGatherIntro } from './AlbumGatherIntro';
 import { AlbumVoiceBox } from './AlbumVoiceBox';
 import { PeopleTab } from './People';
 import { Picker } from './Picker';
-import { AlbumGlassMenu, type AlbumMenuItem, FannedStack, MemberAvatarStack } from './PotluckUi';
+import { AlbumGlassMenu, type AlbumMenuItem, MemberAvatarStack } from './PotluckUi';
 import { ScenesTab } from './Scenes';
+import { SharedRollHome } from './SharedRollStudio';
 import { SpaceBar } from './SpaceBar';
 import './album-home.css';
 import './album-glass.css';
 
 const TABS = [
-  { key: 'deck', label: '相册集' },
+  { key: 'deck', label: '共享胶卷' },
   { key: 'timeline', label: '照片墙' },
   { key: 'people', label: '人物' },
   { key: 'scenes', label: '场景' },
@@ -250,7 +251,6 @@ function Library({ showIntro = false, onIntroDone }: { showIntro?: boolean; onIn
 
   const { upload, space, members } = summary;
   const noPhotos = !timeline.photos.length;
-  const topThumbs = timeline.photos.slice(0, 3).map((p) => p.thumb);
 
   return (
     <>
@@ -292,35 +292,14 @@ function Library({ showIntro = false, onIntroDone }: { showIntro?: boolean; onIn
           </div>
 
           {tab === 'deck' && (
-            <div key="deck" className="pa-deck ap-pane-enter">
-              <button type="button" className="pa-deck-item" onClick={() => onTab('timeline')}>
-                <div className="pa-deck-stage">
-                  <FannedStack thumbs={topThumbs} />
-                </div>
-                <h2 className="pa-deck-name">家庭全部回忆</h2>
-                <p className="pa-deck-count">{space.photos} 张回忆</p>
-                <MemberAvatarStack members={members} />
-              </button>
-
-              {(collections ?? []).map((book, i) => {
-                const start = ((i + 1) * 3) % Math.max(1, timeline.photos.length);
-                const slice = timeline.photos.slice(start, start + 3).map((p) => p.thumb);
-                return (
-                  <Link key={book.id} to={`/s/album/collections/${book.id}`} className="pa-deck-item">
-                    <div className="pa-deck-stage">
-                      <FannedStack thumbs={slice.length ? slice : topThumbs} />
-                    </div>
-                    <h2 className="pa-deck-name">{book.title}</h2>
-                    <p className="pa-deck-count">{book.owner ? '我创建的共享相册' : '家人共享相册'}</p>
-                    <MemberAvatarStack members={members} />
-                  </Link>
-                );
-              })}
-
-              <Link to="/s/album/collections" className="pa-deck-new">
-                <Plus size={16} strokeWidth={2.3} aria-hidden="true" />
-                新建或管理共享相册
-              </Link>
+            <div key="deck" className="ap-pane-enter">
+              <SharedRollHome
+                photos={timeline.photos}
+                totalCount={space.photos || timeline.photos.length}
+                members={members}
+                house={summary.house}
+                onOpenWall={() => onTab('timeline')}
+              />
             </div>
           )}
 
