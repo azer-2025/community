@@ -19,8 +19,8 @@
     rgba(255, 196, 158, 0.48) 76%,
     rgba(196, 181, 253, 0.52) 100%
   );
-  --lg-card-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(246, 247, 251, 0.66) 100%);
-  --lg-pop-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.46) 0%, rgba(246, 246, 250, 0.34) 100%);
+  --lg-card-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.58) 0%, rgba(246, 247, 251, 0.44) 100%);
+  --lg-pop-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.44) 0%, rgba(246, 246, 250, 0.32) 100%);
 
   --lg-card-shadow:
     0 12px 32px rgba(15, 23, 42, 0.06),
@@ -36,10 +36,11 @@
     inset 0 0 26px rgba(255, 255, 255, 0.26);
 }
 
-/* ==================== 1. 全站柔灰微光画布（让乳白虹彩玻璃卡片立体浮起） ==================== */
+/* ==================== 1. 全站柔彩极光微光画布（让通透虹彩玻璃卡片一眼呈现立体折射感） ==================== */
 #root
   :is(
     .r-page,
+    .mp-page,
     .ai-page,
     .as-page,
     .bl-page,
@@ -65,16 +66,26 @@
     .jb-page,
     .legal-page
   ):not(.mc-page):not(.tk-page):not(.sb-page):not(.dr-page):not(.dr-home-page):not(.kd-page):not(.lg-scan-page) {
-  background: radial-gradient(120% 55% at 50% 0%, rgba(236, 242, 255, 0.52) 0%, rgba(244, 245, 248, 0) 64%), #f4f5f8;
+  background:
+    radial-gradient(85% 42% at 14% 4%, rgba(186, 224, 255, 0.36) 0%, rgba(244, 245, 248, 0) 62%),
+    radial-gradient(75% 40% at 88% 12%, rgba(255, 214, 188, 0.32) 0%, rgba(244, 245, 248, 0) 60%),
+    radial-gradient(90% 45% at 50% 82%, rgba(216, 204, 255, 0.28) 0%, rgba(244, 245, 248, 0) 65%), #f2f3f7;
 }
 
-/* ==================== 2. 全局与各服务常规内容卡片（温润乳白虹彩液态玻璃） ==================== */
+/* ==================== 2. 全局与各服务常规内容卡片（0.58 → 0.44 通透虹彩液态玻璃） ==================== */
 #root
   :is(
     .r-card,
     .ap-group,
     .r-pilot,
     .fp-card,
+    .mp-group,
+    .dm-group,
+    .dm-card,
+    .dm-lf-card,
+    .dm-po-card,
+    .lp-group,
+    [class$='-card'],
     .bl-card,
     .bl-total-card,
     .bl-bar-card,
@@ -149,14 +160,16 @@
     .album-similar-panel
   ):not(.danger):not(.dark):not(.is-blue):not(.is-orange):not(.green):not(.red):not(.armed):not(.safe):not(
     .no_answer
-  ):not(.referred) {
+  ):not(.referred):not(.pa-fan-card):not(.sb-card):not(.sb-members-card):not(.sb-total-card):not(.sb-bar-card):not(
+    .sb-kv-card
+  ):not(.dr-card):not(.kd-card):not(.mc-card) {
   border-radius: var(--lg-card-radius);
   border: 1px solid transparent;
   background:
     var(--lg-card-fill) padding-box,
     var(--lg-rim) border-box;
-  -webkit-backdrop-filter: blur(14px) saturate(210%) brightness(1.04);
-  backdrop-filter: blur(14px) saturate(210%) brightness(1.04);
+  -webkit-backdrop-filter: blur(18px) saturate(215%) brightness(1.05);
+  backdrop-filter: blur(18px) saturate(215%) brightness(1.05);
   box-shadow: var(--lg-card-shadow);
   animation: ap-lg-card-in 0.36s var(--lg-spring) both;
 }
@@ -276,6 +289,9 @@ body
   :is(
     .ap-sheet,
     .bl-sheet,
+    .pay-sheet,
+    .dm-sheet,
+    .sb-sheet,
     .cm-sheet,
     .ai-sessions-sheet,
     .mi-sheet-box,
@@ -285,15 +301,18 @@ body
     .sh-sheet,
     .st-sheet,
     .album-sheet,
+    .album-manage-sheet,
     .ip-sheet,
     .jb-sheet,
     .fa-sheet,
+    .fa-maple-sheet,
     .rc-recipe-sheet,
     .rc-guest-sheet,
     .rc-dish-sheet,
     .rc-people-sheet,
     .rc-method-sheet,
-    .rc-nutrition-sheet
+    .rc-nutrition-sheet,
+    [class$='-sheet']:not(.mc-sheet-base):not(.mc-sheet-peel):not(.is-blue):not(.is-orange)
   ) {
   border-radius: var(--lg-sheet-radius);
   border: 1px solid transparent;
@@ -313,7 +332,17 @@ body :is(.ap-sheet-foot) {
 }
 
 /* 独立浮层菜单/弹窗（1:1 严格对齐生活记账「添加成员」与右上角菜单的透明度、强雾化折射与虹彩边） */
-body :is(.bl-glass-menu, .pa-glass-menu:not(.is-dark), .gn-glass-menu, .ha-glass-menu, .mm-glass-menu, .sb-glass-menu) {
+body
+  :is(
+    .bl-glass-menu,
+    .pa-glass-menu:not(.is-dark),
+    .gn-glass-menu,
+    .ha-glass-menu,
+    .mm-glass-menu,
+    .sb-glass-menu,
+    .dm-menu,
+    .rc-flat-menu
+  ) {
   border: 1px solid transparent;
   background:
     var(--lg-pop-fill) padding-box,
@@ -330,12 +359,14 @@ body
     .gn-glass-menu,
     .ha-glass-menu,
     .mm-glass-menu,
-    .sb-glass-menu
+    .sb-glass-menu,
+    .dm-menu,
+    .rc-flat-menu
   ).is-open {
   border-radius: 26px;
 }
 
-body :is(.hl-pop, .cr-who-pop, .cp-top-pop, .ha-p-pop, .st-pop) {
+body :is(.hl-pop, .cr-who-pop, .cp-top-pop, .ha-p-pop, .st-pop, .dm-pop, [class$='-pop']) {
   border-radius: var(--lg-pop-radius);
   border: 1px solid transparent;
   background:
