@@ -401,3 +401,17 @@ body :is(.ap-sheet.on, .bl-sheet.on) :is(.ap-sheet-body, .bl-sheet-body) {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* 防止 iOS Safari / 微信内置浏览器点击常规输入框时自动放大整页（排除大字号金额输入框） */
+@supports (-webkit-touch-callout: none) {
+  body
+    :is(
+      input:not([type='checkbox']):not([type='radio']):not([type='range']):not([class*='amt']):not(
+        [class*='price']
+      ):not([class*='num']),
+      textarea,
+      select
+    ) {
+    font-size: 16px;
+  }
+}

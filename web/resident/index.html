@@ -2,8 +2,8 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <!-- viewport-fit=cover：全面屏底部留出安全区（styles/base.css 用 env(safe-area-inset-*)）；不禁止缩放，老人要能放大看 -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- viewport-fit=cover：全面屏底部留出安全区；maximum-scale=1.0 防止 iOS Safari 点击输入框强制放大整页（iOS 10+ 仍支持双指手动缩放） -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
     <meta name="format-detection" content="telephone=no" />
     <meta name="theme-color" content="#f5f5f7" />
     <!-- iPhone「添加到主屏幕」后全屏打开、不显示 Safari 地址栏（演示页 /r/demo/ 用；对其它页面只影响加到主屏幕后的样子） -->
