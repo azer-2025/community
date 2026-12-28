@@ -1391,6 +1391,48 @@ button.ap-sw:disabled {
   }
 }
 
+/* 语言切换（设置页行内 + 登录页右上角液态玻璃胶囊） */
+.dm-si.dm-si-lang {
+  cursor: default;
+  justify-content: space-between;
+}
+.dm-si.dm-si-lang .ap-chip-group.is-track {
+  padding: 3px;
+}
+.dm-si.dm-si-lang .ap-chip-group.is-track .ap-chip-item {
+  height: 30px;
+  padding: 0 11px;
+  font-size: 13px;
+}
+.bd-apple-top-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.bd-lang-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.84) 0%, rgba(244, 245, 249, 0.72) 100%);
+  -webkit-backdrop-filter: blur(16px) saturate(190%);
+  backdrop-filter: blur(16px) saturate(190%);
+  box-shadow:
+    0 6px 16px rgba(15, 23, 42, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  color: #111114;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.14s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.bd-lang-btn:active {
+  transform: scale(0.94);
+}
+
 /* ==================== 全站「内外分离」苹果液态玻璃聚焦规范（一级 + 所有二级子页统一丝滑动效） ==================== */
 input[type='text'],
 input[type='search'],

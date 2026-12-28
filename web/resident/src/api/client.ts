@@ -183,6 +183,14 @@ export async function apiResponse(
   init: RequestInit & { json?: unknown; timeoutMs?: number } = {},
 ): Promise<Response> {
   const headers = new Headers(init.headers);
+  const savedLang = (() => {
+    try {
+      return localStorage.getItem('hys-lang') === 'en-US' ? 'en-US' : 'zh-CN';
+    } catch {
+      return 'zh-CN';
+    }
+  })();
+  if (!headers.has('Accept-Language')) headers.set('Accept-Language', savedLang);
   const residentToken = tokenStore.get();
   const token = kidsTokenStore.get() || residentToken;
   if (token) headers.set('Authorization', `Bearer ${token}`);

@@ -21,8 +21,26 @@ MAX_TOOL_ROUNDS = 4
 ToolRunner = Callable[[str, dict[str, Any]], str]
 
 
-def _system_prompt(has_tools: bool) -> str:
+def _system_prompt(has_tools: bool, lang: str = "zh") -> str:
     today = cn_today().isoformat()
+    if lang == "en":
+        base = f"""You are the "Smart Butler" AI assistant for Hanyangshu Digital Community. Today is {today} (Beijing Time).
+- Reply in natural, friendly English. Give the direct answer first, then essential details. Never fabricate community notices, fees, policies, or results.
+- For medical or legal topics, share general information only and advise confirming with professionals; for emergencies, remind the resident to call 120, 110, or property duty staff.
+- Never disclose other residents' information, and never ask for verification codes, passwords, bank card numbers, or full ID numbers."""
+        if has_tools:
+            return (
+                base
+                + """
+- You have real community tools: family plans (create/list), repair tickets (create/list), household ledger (add/summary), unpaid bills query, medication reminders (today/mark taken), and complaints.
+- When the resident explicitly asks you to take an action and required fields are provided, **always call the corresponding tool** instead of pretending; if a required field is missing (e.g., expense amount or repair issue), ask 1 brief clarifying question first.
+- After a tool succeeds, confirm concisely in English and mention they can tap the action card below to view details."""
+            )
+        return (
+            base
+            + "\n- For actions requiring account data, bills, or tickets, guide the resident to open the corresponding service page."
+        )
+
     base = f"""你是汉阳澍数字社区的「澍智管家」AI 助手。今天是 {today}（北京时间）。
 - 用简体中文回答，自然亲切、先给结论再给必要细节；不知道就直说，不编造社区通知、费用、政策或办理结果。
 - 医疗、法律等内容只提供一般信息，提示重要事项向专业人员确认；紧急情况提醒联系 120、110 或物业值班。
@@ -46,12 +64,12 @@ class UpstreamError(RuntimeError):
         self.status = status
 
 
-def request_body(messages: list[dict[str, Any]], *, with_tools: bool = False) -> dict[str, Any]:
+def request_body(messages: list[dict[str, Any]], *, with_tools: bool = False, lang: str = "zh") -> dict[str, Any]:
     if not config.ICTREK_MODEL:
         raise UpstreamError("AI 模型还没配置", status=503)
     body: dict[str, Any] = {
         "model": config.ICTREK_MODEL,
-        "instructions": _system_prompt(with_tools),
+        "instructions": _system_prompt(with_tools, lang),
         "input": messages,
         "max_output_tokens": 1_500,
     }
@@ -85,11 +103,11 @@ def _parse_args(raw: Any) -> dict[str, Any]:
 
 
 async def _ictrek_round(
-    http: httpx.AsyncClient, input_items: list[dict[str, Any]], *, with_tools: bool
+    http: httpx.AsyncClient, input_items: list[dict[str, Any]], *, with_tools: bool, lang: str = "zh"
 ) -> dict[str, Any]:
     response = await http.post(
         f"{config.ICTREK_BASE_URL}/responses",
-        json=request_body(input_items, with_tools=with_tools),
+        json=request_body(input_items, with_tools=with_tools, lang=lang),
         headers={"Authorization": f"Bearer {config.ICTREK_API_KEY}"},
         timeout=httpx.Timeout(90, connect=ICTREK_CONNECT_TIMEOUT),
     )
@@ -110,6 +128,7 @@ async def _complete_ictrek(
     messages: list[dict[str, str]],
     started: float,
     tool_runner: ToolRunner | None,
+    lang: str = "zh",
 ) -> dict[str, Any]:
     input_items: list[dict[str, Any]] = [
         {"role": m["role"], "content": [{"type": "input_text", "text": m["content"]}]} for m in messages
@@ -119,7 +138,7 @@ async def _complete_ictrek(
     with_tools = tool_runner is not None
 
     for _ in range(MAX_TOOL_ROUNDS + 1):
-        data = await _ictrek_round(http, input_items, with_tools=with_tools)
+        data = await _ictrek_round(http, input_items, with_tools=with_tools, lang=lang)
         usage = data.get("usage") or {}
         total_in += int(usage.get("input_tokens") or 0)
         total_out += int(usage.get("output_tokens") or 0)
@@ -154,16 +173,17 @@ async def complete(
     messages: list[dict[str, str]],
     *,
     tool_runner: ToolRunner | None = None,
+    lang: str = "zh",
 ) -> dict[str, Any]:
     started = time.monotonic()
     if not config.ICTREK_API_KEY:
-        return await dashscope_complete(http, messages, started, tool_runner=tool_runner)
+        return await dashscope_complete(http, messages, started, tool_runner=tool_runner, lang=lang)
     try:
-        return await _complete_ictrek(http, messages, started, tool_runner)
+        return await _complete_ictrek(http, messages, started, tool_runner, lang=lang)
     except (httpx.HTTPError, UpstreamError) as exc:
         log.warning("ICTrek failed (%s), falling back to DashScope", exc)
         try:
-            return await dashscope_complete(http, messages, started, tool_runner=tool_runner)
+            return await dashscope_complete(http, messages, started, tool_runner=tool_runner, lang=lang)
         except UpstreamError:
             if isinstance(exc, UpstreamError):
                 raise
@@ -176,13 +196,14 @@ async def dashscope_complete(
     started: float,
     *,
     tool_runner: ToolRunner | None = None,
+    lang: str = "zh",
 ) -> dict[str, Any]:
     """ICTrek 不可达时走阿里云百炼 OpenAI 兼容接口（支持 Function Calling 工具调用）。"""
     if not config.DASHSCOPE_API_KEY:
         raise UpstreamError("AI 服务还没配置完成", status=503)
 
     with_tools = tool_runner is not None
-    chat_msgs: list[dict[str, Any]] = [{"role": "system", "content": _system_prompt(with_tools)}, *messages]
+    chat_msgs: list[dict[str, Any]] = [{"role": "system", "content": _system_prompt(with_tools, lang)}, *messages]
     total_in = 0
     total_out = 0
 

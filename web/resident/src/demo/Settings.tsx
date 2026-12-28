@@ -6,6 +6,7 @@ import {
   ChevronsUpDown,
   Database,
   Flag,
+  Globe,
   Home,
   Inbox,
   Info,
@@ -23,6 +24,8 @@ import {
 import { type ReactNode, type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { tokenStore } from '../api/client';
+import { AppleChipGroup } from '../components';
+import { type AppLang, useAppLanguage } from '../i18n';
 import { useHome } from './DemoApp';
 import { FeedbackForm } from './Feedback';
 import { initial, useToast } from './ui';
@@ -179,6 +182,7 @@ function Group({ title, children }: { title?: string; children: ReactNode }) {
 
 function Main({ open, close }: { open: (p: Pane) => void; close: () => void }) {
   const { home, big, setBig } = useHome();
+  const { lang, setLang } = useAppLanguage();
   const toast = useToast();
   const nav = useNavigate();
   const members = home?.album.members.length ?? 0;
@@ -238,6 +242,26 @@ function Main({ open, close }: { open: (p: Pane) => void; close: () => void }) {
           onClick={() => setBig(!big)}
           right={<span className={`dm-sw${big ? ' on' : ''}`} />}
         />
+        <div className="dm-si dm-si-lang">
+          <span className="dm-si-ic">
+            <Globe size={20} />
+          </span>
+          <span className="dm-si-l">语言</span>
+          <div data-i18n-skip>
+            <AppleChipGroup<AppLang>
+              variant="track"
+              ariaLabel="选择语言 / Language"
+              value={lang}
+              onChange={(next) => {
+                void setLang(next);
+              }}
+              options={[
+                { value: 'zh-CN', label: '中文' },
+                { value: 'en-US', label: 'English' },
+              ]}
+            />
+          </div>
+        </div>
       </Group>
 
       <Group title="应用设置">

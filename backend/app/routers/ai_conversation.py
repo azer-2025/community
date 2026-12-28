@@ -27,9 +27,10 @@ async def _complete(
     messages: list[dict[str, str]],
     *,
     tool_runner: service.ToolRunner | None = None,
+    lang: str = "zh",
 ) -> dict:
     async with httpx.AsyncClient(timeout=LLM_TIMEOUT) as http:
-        return await service.complete(http, messages, tool_runner=tool_runner)
+        return await service.complete(http, messages, tool_runner=tool_runner, lang=lang)
 
 
 def conversation_out(row: AiConversation) -> dict:
@@ -117,12 +118,15 @@ async def send_message(
     messages = [*history, {"role": "user", "content": text}]
     actions: list[dict] = []
 
+    accept_lang = (request.headers.get("accept-language") or "").lower()
+    lang = "en" if accept_lang.startswith("en") else "zh"
+
     def _run_tool(name: str, args: dict) -> str:
         return butler_tools.execute_tool(db, me, name, args, actions)
 
     with charge(request, response, me, "chat") as bill:
         try:
-            reply = await _complete(messages, tool_runner=_run_tool)
+            reply = await _complete(messages, tool_runner=_run_tool, lang=lang)
         except service.UpstreamError as exc:
             db.add(
                 AiCall(

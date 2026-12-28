@@ -1,8 +1,9 @@
-import { ChevronLeft, Eye, EyeOff, KeyRound, ShieldCheck, Smartphone, Sparkles } from 'lucide-react';
+import { ChevronLeft, Eye, EyeOff, Globe, KeyRound, ShieldCheck, Smartphone, Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, api, tokenStore } from '../../../api/client';
 import { AppleChipGroup, Button, useToast } from '../../../components';
+import { useAppLanguage } from '../../../i18n';
 import { loginResident, loginWithPassword, resetResidentPassword, sendCode, setResidentPassword } from '../api';
 import { authQuery, BIND_PATH, familyQuery, loginDestination, safeNext } from '../flow';
 import { LOGIN_SENT_KEY } from './CodeField';
@@ -18,6 +19,7 @@ const AUTH_TABS: { value: AuthTab; label: string }[] = [
 export default function Login() {
   const navigate = useNavigate();
   const toast = useToast();
+  const { lang, setLang } = useAppLanguage();
   const [params] = useSearchParams();
   const inviteOnly = familyQuery(params.get('invite'));
   const query = authQuery(params);
@@ -217,11 +219,23 @@ export default function Login() {
           <span />
         )}
 
-        {screen === 'set_password' && (
-          <button type="button" className="bd-apple-skip" onClick={() => finishLogin()}>
-            先跳过
+        <div className="bd-apple-top-actions">
+          {screen === 'set_password' && (
+            <button type="button" className="bd-apple-skip" onClick={() => finishLogin()}>
+              先跳过
+            </button>
+          )}
+          <button
+            type="button"
+            className="bd-lang-btn"
+            data-i18n-skip
+            aria-label="Switch Language"
+            onClick={() => void setLang(lang === 'zh-CN' ? 'en-US' : 'zh-CN')}
+          >
+            <Globe size={14} strokeWidth={2.1} aria-hidden="true" />
+            <span>{lang === 'zh-CN' ? 'EN' : '中文'}</span>
           </button>
-        )}
+        </div>
       </header>
 
       <div className="r-scroll bd-apple-scroll">

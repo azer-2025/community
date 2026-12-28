@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-
 import { onUnauthorized, useKidsToken, useResidentToken } from './api/client';
 import { ToastHost } from './components';
 import DemoSkeleton from './demo/Skeleton';
+import { I18nAutoTranslate } from './i18n/I18nAutoTranslate';
 import { KidsBottomTabBar } from './kids/KidsSwitch';
 import { WechatPayReturn } from './pay/WechatPayReturn';
 import { SERVICES } from './services';
@@ -142,6 +143,7 @@ export default function App() {
       <ToastHost>
         <DrawerProvider>
           <AppRoutes />
+          <I18nAutoTranslate />
           <WechatPayReturn />
           <KidsBottomTabBar />
           <CommunityPing />
