@@ -1,6 +1,7 @@
 import { Phone, X } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Button, Emoji, useToast } from '../../../components';
 import { agree, type Consent, consentAsked, type Sos, SUMMARY_FIELDS, type Summary } from '../api';
 
@@ -35,7 +36,7 @@ export function ConsentSheet({ consent, onDone }: { consent: Consent; onDone: (a
     consentAsked.set();
     onDone(false);
   };
-  return (
+  const modal = (
     <div className="hl-mask" role="dialog" aria-modal="true" aria-labelledby="hl-consent-title">
       <div className="hl-sheet">
         <Emoji e="🔒" size={28} tile={52} color="var(--brand)" />
@@ -59,6 +60,7 @@ export function ConsentSheet({ consent, onDone }: { consent: Consent; onDone: (a
       </div>
     </div>
   );
+  return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;
 }
 
 /** 危急：整屏提示拨打 120（A4-41）；told 是这次通知了几位家人（A3-48） */
