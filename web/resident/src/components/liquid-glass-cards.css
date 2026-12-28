@@ -162,7 +162,9 @@
     .no_answer
   ):not(.referred):not(.pa-fan-card):not(.sb-card):not(.sb-members-card):not(.sb-total-card):not(.sb-bar-card):not(
     .sb-kv-card
-  ):not(.dr-card):not(.kd-card):not(.mc-card) {
+  ):not(.dr-card):not(.kd-card):not(.mc-card):not(.sr-wheel-card):not(.sr-env-card):not(.sr-pc-card):not(
+    .sr-strip-card
+  ) {
   border-radius: var(--lg-card-radius);
   border: 1px solid transparent;
   background:

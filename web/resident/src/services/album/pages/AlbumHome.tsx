@@ -259,6 +259,8 @@ function Library({ showIntro = false, onIntroDone }: { showIntro?: boolean; onIn
           photos={timeline.photos}
           total={space.photos || timeline.photos.length}
           memberCount={members.length}
+          members={members}
+          house={summary.house}
           onEnter={onIntroDone}
           onBack={handleBack}
         />
