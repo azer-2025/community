@@ -1,6 +1,6 @@
 import { Phone } from 'lucide-react';
 import { useState } from 'react';
-import { Emoji, Empty, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { AppleChipGroup, Emoji, Empty, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { distanceText, getOptions, getVenues } from '../api';
 
 /** 社区健身房、球馆：按种类筛选，近的在前。 */
@@ -54,30 +54,26 @@ export default function Venues() {
     <div className="r-page ft-page">
       <NavBar title="社区场馆" />
       <div className="r-scroll ft-scroll">
-        <div className="ft-tabs scroll" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={!kind}
-            className={!kind ? 'on' : ''}
-            onClick={() => setKind('')}
-          >
-            全部
-          </button>
-          {!opt && [64, 70, 80, 70].map((w) => <Sk key={w} w={w} h={36} r={18} style={{ flex: 'none' }} />)}
-          {Object.entries(opt?.venue_kinds ?? {}).map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={kind === k}
-              className={kind === k ? 'on' : ''}
-              onClick={() => setKind(k)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        {!opt ? (
+          <div className="ft-tabs scroll">
+            {[56, 64, 70, 80, 70].map((w, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位块
+              <Sk key={i} w={w} h={36} r={18} style={{ flex: 'none' }} />
+            ))}
+          </div>
+        ) : (
+          <AppleChipGroup
+            options={[
+              { value: '', label: '全部' },
+              ...Object.entries(opt.venue_kinds).map(([k, label]) => ({ value: k, label })),
+            ]}
+            value={kind}
+            onChange={setKind}
+            ariaLabel="按场馆类型筛选"
+            variant="chips"
+            layout="scroll"
+          />
+        )}
         {body}
         <p className="ft-note">场馆信息是社区整理的，去之前最好先打电话问一下开放时间。</p>
       </div>

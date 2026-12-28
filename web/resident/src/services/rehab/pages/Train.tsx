@@ -1,7 +1,18 @@
 import { Check, CircleCheck, SkipForward, Timer } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import {
+  AppleChipGroup,
+  Button,
+  Emoji,
+  ErrorState,
+  NavBar,
+  Sk,
+  Skeleton,
+  SkText,
+  useLoad,
+  useToast,
+} from '../../../components';
 import { amountText, BASE, type Exercise, getPlan, type Logged, logSession } from '../api';
 import { Figure } from '../Figure';
 
@@ -212,19 +223,14 @@ export default function Train() {
               <>
                 <h3>练完疼几分？</h3>
                 <p className="rh-sub">0 是不疼，10 是疼得受不了</p>
-                <div className="rh-pains">
-                  {PAINS.map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      aria-pressed={pain === n}
-                      className={`${pain === n ? 'on' : ''}${n >= (info.pain_stop ?? 7) ? ' hi' : ''}`}
-                      onClick={() => setPain(n)}
-                    >
-                      {n}
-                    </button>
-                  ))}
-                </div>
+                <AppleChipGroup
+                  options={PAINS.map((n) => ({ value: String(n), label: String(n) }))}
+                  value={pain == null ? '' : String(pain)}
+                  onChange={(v) => setPain(Number(v))}
+                  ariaLabel="疼痛评分"
+                  variant="chips"
+                  layout="wrap"
+                />
                 <textarea
                   className="rh-text"
                   value={note}

@@ -1,7 +1,17 @@
 import { Calendar, Check, ChevronDown, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, IosSelectSheet, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import {
+  AppleChipGroup,
+  AppleMultiChipGroup,
+  Button,
+  ErrorState,
+  IosSelectSheet,
+  Sk,
+  Skeleton,
+  useLoad,
+  useToast,
+} from '../../../components';
 import { BillsHeader } from '../../bills/BillsUi';
 import { type FieldDef, getMeta, getProfile, type Profile, putField, revokeField } from '../api';
 import { rise } from '../parts';
@@ -268,31 +278,34 @@ function Editor({
   }
   if (f.kind === '单选')
     return (
-      <div className="po-opts">
-        {f.options.map((o) => (
-          <button type="button" key={o} className={value === o ? 'on' : ''} onClick={() => onChange(o)}>
-            {o}
-          </button>
-        ))}
-      </div>
+      <AppleChipGroup
+        ariaLabel={f.name}
+        variant="chips"
+        layout="wrap"
+        options={f.options}
+        value={value}
+        onChange={onChange}
+      />
     );
   if (f.kind === '多选') {
     const picked = value && value !== none ? value.split('、') : [];
+    const values = value === none ? [none] : picked;
     const toggle = (o: string) => {
+      if (o === none) {
+        onChange(none);
+        return;
+      }
       const next = picked.includes(o) ? picked.filter((x) => x !== o) : [...picked, o];
       onChange(next.length ? next.join('、') : '');
     };
     return (
-      <div className="po-opts">
-        {f.options.map((o) => (
-          <button type="button" key={o} className={picked.includes(o) ? 'on' : ''} onClick={() => toggle(o)}>
-            {o}
-          </button>
-        ))}
-        <button type="button" className={value === none ? 'on' : ''} onClick={() => onChange(none)}>
-          都没有
-        </button>
-      </div>
+      <AppleMultiChipGroup
+        ariaLabel={f.name}
+        layout="wrap"
+        options={[...f.options.map((o) => ({ value: o, label: o })), { value: none, label: '都没有' }]}
+        values={values}
+        onToggle={toggle}
+      />
     );
   }
   // 数字：家里有老人（最大年龄）、家里有孩子（几个年龄）

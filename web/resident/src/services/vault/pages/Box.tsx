@@ -15,6 +15,7 @@ import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 
 import { Link } from 'react-router-dom';
 import { ApiError, api, tokenStore } from '../../../api/client';
 import {
+  AppleChipGroup,
   Button,
   Empty,
   ErrorState,
@@ -642,22 +643,14 @@ function BoxWorkspace() {
           busy={uploadPct !== null}
         >
           <form className="vault-sheet-stack" onSubmit={submitUpload}>
-            <div className="vault-chip-row" role="radiogroup" aria-label="选择证件类别">
-              {DOC_CATEGORIES.map((c) => {
-                const on = uploadCat === c.key;
-                return (
-                  <button
-                    key={c.key}
-                    type="button"
-                    className={`vault-tag-chip${on ? ' on' : ''}`}
-                    aria-pressed={on}
-                    onClick={() => setUploadCat(c.key)}
-                  >
-                    {c.name}
-                  </button>
-                );
-              })}
-            </div>
+            <AppleChipGroup
+              ariaLabel="选择证件类别"
+              variant="chips"
+              layout="wrap"
+              options={DOC_CATEGORIES.map((c) => ({ value: c.key, label: c.name }))}
+              value={uploadCat}
+              onChange={setUploadCat}
+            />
 
             <label htmlFor={titleInputId} className="vault-field">
               <span>证件名称（必填）</span>

@@ -1,7 +1,7 @@
 import { Camera, Search, UserRound, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Empty, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
+import { AppleMultiChipGroup, Button, Empty, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
 import { BASE, type Brief, getMeta, listItems } from '../api';
 import { Masonry } from '../parts';
 
@@ -91,41 +91,38 @@ export default function Home() {
         </form>
         {metaError ? (
           <ErrorState message={metaError} onRetry={reloadMeta} />
+        ) : !meta ? (
+          <Skeleton className="sw-sk-chips">
+            {[42, 42, 42, 56].map((w, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位
+              <Sk key={i} w={w + 28} h={32} r={16} />
+            ))}
+          </Skeleton>
         ) : (
-          <div className="sw-chips" role="tablist">
-            <button
-              type="button"
-              aria-pressed={!category && !free}
-              onClick={() => {
+          <AppleMultiChipGroup
+            ariaLabel="按分类或免费送筛选闲置"
+            layout="scroll"
+            options={[
+              { value: '__all', label: '全部' },
+              { value: '__free', label: '免费送' },
+              ...Object.entries(meta.categories).map(([k, v]) => ({ value: k, label: v })),
+            ]}
+            values={[
+              ...(!category && !free ? ['__all'] : []),
+              ...(free ? ['__free'] : []),
+              ...(category ? [category] : []),
+            ]}
+            onToggle={(val) => {
+              if (val === '__all') {
                 setCategory('');
                 setFree(false);
-              }}
-            >
-              全部
-            </button>
-            <button type="button" aria-pressed={free} className="free" onClick={() => setFree((f) => !f)}>
-              免费送
-            </button>
-            {!meta && (
-              <Skeleton className="sw-sk-chips">
-                {[42, 42, 42, 56].map((w, i) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位
-                  <Sk key={i} w={w + 28} h={32} r={16} />
-                ))}
-              </Skeleton>
-            )}
-            {meta &&
-              Object.entries(meta.categories).map(([k, v]) => (
-                <button
-                  key={k}
-                  type="button"
-                  aria-pressed={category === k}
-                  onClick={() => setCategory((c) => (c === k ? '' : k))}
-                >
-                  {v}
-                </button>
-              ))}
-          </div>
+              } else if (val === '__free') {
+                setFree((f) => !f);
+              } else {
+                setCategory((c) => (c === val ? '' : val));
+              }
+            }}
+          />
         )}
         <p className="sw-note">只有本小区绑定了房屋的邻居看得到 · 面交自提，当面付款</p>
         {error ? (

@@ -1,7 +1,17 @@
 import { Bike, ChevronRight, Clock, Heart, MapPin, Minus, Phone, Plus, Store as StoreIcon, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import {
+  AppleChipGroup,
+  Button,
+  Emoji,
+  ErrorState,
+  NavBar,
+  Sk,
+  Skeleton,
+  useLoad,
+  useToast,
+} from '../../../components';
 import { useShopLive } from '../../../lib/shop-live';
 import {
   bestCoupon,
@@ -324,16 +334,17 @@ function Confirm({
             <X size={20} />
           </button>
         </div>
-        <div className="sh-seg" role="tablist">
-          <button className={mode === 'pickup' ? 'on' : ''} onClick={() => setMode('pickup')}>
-            <StoreIcon size={17} />
-            到店自提
-          </button>
-          <button className={mode === 'delivery' ? 'on' : ''} onClick={() => setMode('delivery')}>
-            <Bike size={17} />
-            送货上门
-          </button>
-        </div>
+        <AppleChipGroup<Mode>
+          ariaLabel="履约方式"
+          variant="track"
+          fullWidth
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: 'pickup', label: '到店自提', icon: <StoreIcon size={16} /> },
+            { value: 'delivery', label: '送货上门', icon: <Bike size={16} /> },
+          ]}
+        />
         <p className="sh-tip">
           {online
             ? '这家店下单就要付钱：付了商家才接单；取消会原路全额退回。'

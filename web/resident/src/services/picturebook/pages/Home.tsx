@@ -1,7 +1,17 @@
 import { Minus, Plus, Wand2 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Emoji, ErrorState, Sk, Skeleton, useLoad, useTitle, useToast } from '../../../components';
+import {
+  AppleChipGroup,
+  Button,
+  Emoji,
+  ErrorState,
+  Sk,
+  Skeleton,
+  useLoad,
+  useTitle,
+  useToast,
+} from '../../../components';
 import { isLocked } from '../../../kids/api';
 import { TimeLeft, useKidsClock } from '../../../kids/KidsClock';
 import { KidsSwitch } from '../../../kids/KidsSwitch';
@@ -50,33 +60,25 @@ export default function Home() {
         <div className="r-card pb-make kd-rise">
           <div className="kd-field">
             <span>故事主题</span>
-            <div className="kd-chips">
-              {data.themes.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  className={`kd-chip ${t === theme ? 'on' : ''}`}
-                  onClick={() => setTheme(t)}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
+            <AppleChipGroup
+              options={data.themes}
+              value={theme}
+              onChange={setTheme}
+              ariaLabel="故事主题"
+              variant="chips"
+              layout="wrap"
+            />
           </div>
           <div className="kd-field">
             <span>主角</span>
-            <div className="kd-chips">
-              {data.heroes.map((h) => (
-                <button
-                  key={h}
-                  type="button"
-                  className={`kd-chip ${h === hero ? 'on' : ''}`}
-                  onClick={() => setHero(h)}
-                >
-                  {h}
-                </button>
-              ))}
-            </div>
+            <AppleChipGroup
+              options={data.heroes}
+              value={hero}
+              onChange={setHero}
+              ariaLabel="主角"
+              variant="chips"
+              layout="wrap"
+            />
             <input
               className="kd-input"
               maxLength={data.hero_max}

@@ -1,7 +1,7 @@
 import { BellRing, CircleCheck, CreditCard, MessageSquareWarning, Star, Undo2, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Pill, Sk, Skeleton, useToast } from '../../../components';
+import { AppleChipGroup, Button, ErrorState, NavBar, Pill, Sk, Skeleton, useToast } from '../../../components';
 import type { Payment } from '../../../pay/api';
 import { PaySheet } from '../../../pay/PaySheet';
 import { ACTIVE, type Act, act, getOrder, getOrderPay, type LifeOrder, rmb, short, when } from '../api';
@@ -283,13 +283,14 @@ export default function Order() {
         {mode === 'cancel' && (
           <div className="r-card lf-form">
             <b className="lf-form-t">为什么取消？</b>
-            <div className="lf-reasons">
-              {CANCEL_REASONS.map((r) => (
-                <button key={r} className={text === r ? 'on' : ''} onClick={() => setText(r)}>
-                  {r}
-                </button>
-              ))}
-            </div>
+            <AppleChipGroup
+              ariaLabel="取消原因"
+              variant="chips"
+              layout="wrap"
+              options={CANCEL_REASONS}
+              value={text}
+              onChange={setText}
+            />
             {p?.cancel_refund && (
               <p className="lf-tip">
                 现在取消{p.cancel_refund.amount ? `退 ¥${rmb(p.cancel_refund.amount)}` : '不扣钱'}：

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { NavBar } from '../../../components';
+import { AppleChipGroup, NavBar } from '../../../components';
 import { createItem, type DraftResult, draftFromText } from '../v5api';
 import '../v5.css';
 
@@ -92,18 +92,14 @@ export default function AiDraft() {
               {draft.note}（{draft.source === 'ai' ? 'AI 解析' : '按关键词填'}）
             </div>
             <input className="v5-input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="标题" />
-            <div className="v5-row" style={{ gap: 6, flexWrap: 'wrap' }}>
-              {CATEGORIES.map(([k, label]) => (
-                <button
-                  key={k}
-                  type="button"
-                  className={'v5-btn' + (category === k ? '' : ' ghost')}
-                  onClick={() => setCategory(k)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <AppleChipGroup
+              ariaLabel="物品分类"
+              variant="chips"
+              layout="wrap"
+              options={CATEGORIES.map(([k, label]) => ({ value: k, label }))}
+              value={category}
+              onChange={setCategory}
+            />
             <textarea
               className="v5-input"
               rows={2}

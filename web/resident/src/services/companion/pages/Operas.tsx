@@ -1,6 +1,6 @@
 import { ExternalLink } from 'lucide-react';
 import { useState } from 'react';
-import { Emoji, Empty, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { AppleChipGroup, Emoji, Empty, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { getOperas } from '../api';
 
 /** 听戏：按剧种挑一段，点开到外部网站收听（平台上不放有版权的音频）。 */
@@ -21,13 +21,14 @@ export default function Operas() {
           <Empty>还没有曲目，过几天再来看看</Empty>
         ) : (
           <>
-            <div className="cp-chips">
-              {['', ...genres].map((g) => (
-                <button key={g || 'all'} type="button" className={genre === g ? 'on' : ''} onClick={() => setGenre(g)}>
-                  {g || '全部'}
-                </button>
-              ))}
-            </div>
+            <AppleChipGroup
+              options={[{ value: '', label: '全部' }, ...genres.map((g) => ({ value: g, label: g }))]}
+              value={genre}
+              onChange={setGenre}
+              ariaLabel="按剧种筛选"
+              variant="chips"
+              layout="scroll"
+            />
             <div className="cp-list">
               {list.map((o) => (
                 <a key={o.id} className="cp-opera" href={o.link} target="_blank" rel="noreferrer">

@@ -13,6 +13,7 @@ import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ApiError, api, clearSensitiveCache } from '../../../api/client';
 import {
+  AppleChipGroup,
   Button,
   Empty,
   ErrorState,
@@ -454,19 +455,14 @@ export default function CareHome() {
               {data.guarded.length > 1 && (
                 <section className="eg-care-card">
                   <h2>切换守护的长辈</h2>
-                  <div className="eg-care-people" role="tablist" aria-label="我守护的长辈">
-                    {data.guarded.map((person) => (
-                      <Button
-                        key={person.id}
-                        kind={person.id === elder.id ? 'primary' : 'ghost'}
-                        role="tab"
-                        aria-selected={person.id === elder.id}
-                        onClick={() => setSelected(person.id)}
-                      >
-                        {person.name}
-                      </Button>
-                    ))}
-                  </div>
+                  <AppleChipGroup
+                    options={data.guarded.map((person) => ({ value: String(person.id), label: person.name }))}
+                    value={String(elder.id)}
+                    onChange={(v) => setSelected(Number(v))}
+                    ariaLabel="我守护的长辈"
+                    variant="chips"
+                    layout="scroll"
+                  />
                 </section>
               )}
               <GuardedCare

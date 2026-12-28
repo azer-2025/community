@@ -1,7 +1,7 @@
 import { Plus } from 'lucide-react';
 import { type CSSProperties, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Emoji, Empty, ErrorState, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { AppleChipGroup, Emoji, Empty, ErrorState, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { BillsHeader } from '../../bills/BillsUi';
 import { BASE, getMeta, listProducts, type Product } from '../api';
 import { CartBar } from '../book';
@@ -50,24 +50,21 @@ export default function Daily() {
           )}
         </section>
 
-        <nav className="sl-cats">
-          <button type="button" className={cat ? '' : 'on'} onClick={() => setCat('')}>
-            <Emoji e="🧺" size={22} tile={44} color="#ff8a3d" />
-            <span>全部</span>
-          </button>
-          {Object.entries(meta?.categories ?? {}).map(([k, name]) => (
-            <button
-              key={k}
-              type="button"
-              className={cat === k ? 'on' : ''}
-              style={{ '--c': CAT_LOOK[k]?.color } as CSSProperties}
-              onClick={() => setCat(k)}
-            >
-              <Emoji e={CAT_LOOK[k]?.emoji ?? '🛒'} size={22} tile={44} color={CAT_LOOK[k]?.color} />
-              <span>{name}</span>
-            </button>
-          ))}
-        </nav>
+        <AppleChipGroup
+          ariaLabel="按分类筛选每日优选"
+          variant="chips"
+          layout="scroll"
+          value={cat}
+          onChange={setCat}
+          options={[
+            { value: '', label: '全部', icon: <Emoji e="🧺" size={16} /> },
+            ...Object.entries(meta?.categories ?? {}).map(([k, name]) => ({
+              value: k,
+              label: name,
+              icon: <Emoji e={CAT_LOOK[k]?.emoji ?? '🛒'} size={16} />,
+            })),
+          ]}
+        />
 
         {error ? (
           <ErrorState message={error} onRetry={reload} />

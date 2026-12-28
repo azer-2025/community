@@ -1,6 +1,6 @@
 import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Emoji, useToast } from '../../../components';
+import { AppleChipGroup, Emoji, useToast } from '../../../components';
 import {
   BOOK_NOTE_MAX,
   bookSlot,
@@ -175,13 +175,14 @@ function BookSheet({
             <X size={20} />
           </button>
         </div>
-        <div className="sh-bk-days">
-          {days.map((d) => (
-            <button key={d} className={d === day ? 'on' : ''} onClick={() => setDay(d)}>
-              {dayName(d, days)}
-            </button>
-          ))}
-        </div>
+        <AppleChipGroup
+          ariaLabel="选择预约日期"
+          variant="chips"
+          layout="scroll"
+          value={day}
+          onChange={setDay}
+          options={days.map((d) => ({ value: d, label: dayName(d, days) }))}
+        />
         {error && <div className="r-state">{error}</div>}
         {!slots && !error && <div className="r-state">正在看哪些时段能约…</div>}
         {slots && open.length === 0 && <div className="r-state">这天没有能约的时段了，换一天吧</div>}

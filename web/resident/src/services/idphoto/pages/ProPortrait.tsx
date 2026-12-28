@@ -2,7 +2,7 @@ import { Camera, ImagePlus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { uploadPhoto } from '../../../api/uploads';
-import { Button } from '../../../components';
+import { AppleChipGroup, Button } from '../../../components';
 import { type Photo, shrinkPhoto } from '../../../components/photo';
 import { BASE, createWork, type Meta } from '../api';
 
@@ -102,20 +102,16 @@ export default function ProPortrait({ meta }: { meta: Meta }) {
     <>
       <div className="r-scroll ip-scroll">
         <h2 className="ip-h2">服装</h2>
-        <div className="ip-bgs" role="group" aria-label="服装">
-          {Object.entries(meta.outfits).map(([key, name]) => (
-            <button
-              key={key}
-              type="button"
-              className="text"
-              aria-pressed={outfit === key}
-              disabled={!!phase}
-              onClick={() => setOutfit(key)}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
+        <AppleChipGroup
+          ariaLabel="服装"
+          variant="track"
+          fullWidth
+          options={Object.entries(meta.outfits).map(([key, name]) => ({ value: key, label: name }))}
+          value={outfit}
+          onChange={(key) => {
+            if (!phase) setOutfit(key);
+          }}
+        />
         <p className="ip-note left">浅灰背景、柔和打光，生成 3:4 职业头像。</p>
         <h2 className="ip-h2">自拍</h2>
         <div className="ip-card ip-pro-photo">

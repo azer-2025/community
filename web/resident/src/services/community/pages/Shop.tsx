@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight, Clock, MapPin, PenLine, Phone, ShoppingBag } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, Sk, Skeleton, SkText, useToast } from '../../../components';
+import { AppleChipGroup, Button, Emoji, ErrorState, Sk, Skeleton, SkText, useToast } from '../../../components';
 import { yuan } from '../../../pay/api';
 import { ago, distance, getShop, getSummary, listReviews, type Review, SHOPS, type Shop as ShopT } from '../api';
 import { ROOT } from '../Hub';
@@ -182,14 +182,16 @@ function Body({ shop, onScrolled }: { shop: ShopT; onScrolled: (past: boolean) =
         <section className="cm-reviews">
           <header>
             <h2>评价</h2>
-            <div className="cm-seg">
-              <button className={!onlyPics ? 'on' : ''} onClick={() => setOnlyPics(false)}>
-                全部 {shop.reviews - shop.online_reviews}
-              </button>
-              <button className={onlyPics ? 'on' : ''} onClick={() => setOnlyPics(true)}>
-                有图 {shop.photo_reviews}
-              </button>
-            </div>
+            <AppleChipGroup
+              ariaLabel="评价筛选"
+              variant="track"
+              options={[
+                { value: 'all', label: `全部 ${shop.reviews - shop.online_reviews}` },
+                { value: 'pics', label: `有图 ${shop.photo_reviews}` },
+              ]}
+              value={onlyPics ? 'pics' : 'all'}
+              onChange={(v) => setOnlyPics(v === 'pics')}
+            />
           </header>
           <p className="cm-tip small">都是在店里用平台买过单的邻居写的。</p>
           {shop.store_id && shop.online_reviews > 0 && (

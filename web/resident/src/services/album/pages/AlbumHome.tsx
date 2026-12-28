@@ -15,7 +15,7 @@ import {
 import { useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, useResidentToken } from '../../../api/client';
-import { ErrorState, IosSheet, Sk, Skeleton, useLoad, useTitle } from '../../../components';
+import { AppleChipGroup, ErrorState, IosSheet, Sk, Skeleton, useLoad, useTitle } from '../../../components';
 import { askButler, sendToFamilyPlan } from '../../../lib/link-bus';
 import { formatTime, getSummary, type Photo, type Summary } from '../api';
 import { useQueue } from '../queue';
@@ -123,13 +123,7 @@ function MasonryWall({ photos }: { photos: Photo[] }) {
   );
 }
 
-function Library({
-  showIntro = false,
-  onIntroDone,
-}: {
-  showIntro?: boolean;
-  onIntroDone?: () => void;
-}) {
+function Library({ showIntro = false, onIntroDone }: { showIntro?: boolean; onIntroDone?: () => void }) {
   const navigate = useNavigate();
   const { version } = useQueue();
   const [params, setParams] = useSearchParams();
@@ -256,10 +250,6 @@ function Library({
 
   const { upload, space, members } = summary;
   const noPhotos = !timeline.photos.length;
-  const tabIdx = Math.max(
-    0,
-    TABS.findIndex((t) => t.key === tab),
-  );
   const topThumbs = timeline.photos.slice(0, 3).map((p) => p.thumb);
 
   return (
@@ -290,24 +280,19 @@ function Library({
         </header>
 
         <div className="r-scroll pa-scroll">
-          <div className="pa-seg" role="tablist" aria-label="浏览相册">
-            <span className="pa-seg-pill" style={{ transform: `translateX(${tabIdx * 100}%)` }} aria-hidden="true" />
-            {TABS.map((t) => (
-              <button
-                key={t.key}
-                type="button"
-                role="tab"
-                aria-selected={tab === t.key}
-                className={`pa-seg-btn${tab === t.key ? ' on' : ''}`}
-                onClick={() => onTab(t.key)}
-              >
-                {t.label}
-              </button>
-            ))}
+          <div style={{ padding: '0 16px', marginBottom: 12 }}>
+            <AppleChipGroup
+              options={TABS.map((t) => ({ value: t.key, label: t.label }))}
+              value={tab}
+              onChange={onTab}
+              ariaLabel="浏览相册"
+              variant="track"
+              fullWidth
+            />
           </div>
 
           {tab === 'deck' && (
-            <div className="pa-deck">
+            <div key="deck" className="pa-deck ap-pane-enter">
               <button type="button" className="pa-deck-item" onClick={() => onTab('timeline')}>
                 <div className="pa-deck-stage">
                   <FannedStack thumbs={topThumbs} />
@@ -340,7 +325,7 @@ function Library({
           )}
 
           {tab === 'timeline' && (
-            <div className="pa-tab-pane">
+            <div key="timeline" className="pa-tab-pane ap-pane-enter">
               <div className="pa-album-head">
                 <div>
                   <h2>家庭全部回忆</h2>
@@ -376,13 +361,13 @@ function Library({
           )}
 
           {tab === 'people' && (
-            <div className="pa-tab-pane" style={{ paddingInline: 4 }}>
+            <div key="people" className="pa-tab-pane ap-pane-enter" style={{ paddingInline: 4 }}>
               <PeopleTab />
             </div>
           )}
 
           {tab === 'scenes' && (
-            <div className="pa-tab-pane" style={{ paddingInline: 4 }}>
+            <div key="scenes" className="pa-tab-pane ap-pane-enter" style={{ paddingInline: 4 }}>
               <ScenesTab />
             </div>
           )}

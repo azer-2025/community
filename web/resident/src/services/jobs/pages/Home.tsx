@@ -1,7 +1,7 @@
 import { ChevronRight, ClipboardList, FileText, MessagesSquare, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
+import { AppleChipGroup, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
 import {
   BASE,
   getIntent,
@@ -146,13 +146,15 @@ export default function Home() {
           <Search size={18} />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜岗位，或谁家、哪家店" maxLength={20} />
         </label>
-        <div className="jb-chips scroll">
-          {TYPES.map(([t, name]) => (
-            <button key={t || 'all'} type="button" aria-pressed={type === t} onClick={() => set({ t })}>
-              {name}
-            </button>
-          ))}
-        </div>
+        <AppleChipGroup
+          className="jb-pad"
+          options={TYPES.map(([t, name]) => ({ value: t, label: name }))}
+          value={type}
+          onChange={(t) => set({ t })}
+          ariaLabel="工作类型筛选"
+          variant="chips"
+          layout="scroll"
+        />
 
         {error ? (
           <ErrorState message={error} onRetry={reload} />

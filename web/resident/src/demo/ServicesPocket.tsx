@@ -28,7 +28,7 @@ import {
   X,
 } from 'lucide-react';
 import { type ComponentType, useMemo, useState } from 'react';
-import { IosSheet } from '../components';
+import { AppleChipGroup, IosSheet } from '../components';
 import type { DemoService } from './ui';
 import './services-pocket.css';
 
@@ -280,35 +280,19 @@ export function ServicesPocketView({
       )}
 
       {/* Filter Chips */}
-      <div className="fp-pill-row" role="tablist" aria-label="服务视图">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={filter === 'all'}
-          className={`fp-chip${filter === 'all' ? ' is-on' : ''}`}
-          onClick={() => setFilter('all')}
-        >
-          全部 {totalCount}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={filter === 'popular'}
-          className={`fp-chip${filter === 'popular' ? ' is-on' : ''}`}
-          onClick={() => setFilter('popular')}
-        >
-          常用
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={filter === 'flat'}
-          className={`fp-chip${filter === 'flat' ? ' is-on' : ''}`}
-          onClick={() => setFilter('flat')}
-        >
-          平铺一览
-        </button>
-      </div>
+      <AppleChipGroup
+        className="fp-pill-row"
+        variant="chips"
+        layout="scroll"
+        ariaLabel="服务视图"
+        value={filter}
+        onChange={setFilter}
+        options={[
+          { value: 'all', label: '全部', badge: totalCount },
+          { value: 'popular', label: '常用' },
+          { value: 'flat', label: '平铺一览' },
+        ]}
+      />
 
       {q ? (
         matched.length === 0 ? (
@@ -430,11 +414,7 @@ export function ServicesPocketView({
                 {/* 纯白触感信封前袋面 */}
                 <div className="fp-env-front">
                   <div className="fp-env-code">
-                    {card.theme.heart ? (
-                      <Heart size={16} strokeWidth={2.2} aria-hidden="true" />
-                    ) : (
-                      card.theme.code
-                    )}
+                    {card.theme.heart ? <Heart size={16} strokeWidth={2.2} aria-hidden="true" /> : card.theme.code}
                   </div>
                   <div className="fp-env-script">{card.theme.script}</div>
                 </div>

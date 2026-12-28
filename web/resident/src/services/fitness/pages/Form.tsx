@@ -2,6 +2,7 @@ import { Camera, ChevronRight, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  AppleChipGroup,
   Button,
   ErrorState,
   NavBar,
@@ -75,19 +76,14 @@ export default function Form() {
         </p>
         <div className="r-card ft-q">
           <h3>练的是哪个动作</h3>
-          <div className="ft-chips">
-            {opt.form_exercises.map((x) => (
-              <button
-                key={x}
-                type="button"
-                aria-pressed={exercise === x}
-                className={exercise === x ? 'on' : ''}
-                onClick={() => setExercise(x)}
-              >
-                {x}
-              </button>
-            ))}
-          </div>
+          <AppleChipGroup
+            options={opt.form_exercises}
+            value={exercise}
+            onChange={setExercise}
+            ariaLabel="选择动作"
+            variant="chips"
+            layout="wrap"
+          />
           <h3>
             拍照 <small>1～{max} 张</small>
           </h3>

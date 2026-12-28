@@ -1,7 +1,7 @@
 import { Camera, Phone } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { AppleChipGroup, Button, Emoji, ErrorState, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { AppleDateTimePicker } from '../../../components/ApplePickers';
 import { BillsHeader, BillsSlidingSeg } from '../../bills/BillsUi';
 import {
@@ -189,18 +189,14 @@ export default function Add() {
                   {field('血糖', v1, setV1, range('glucose'), true)}
                   <div className="cr-field">
                     <span>什么时候测的</span>
-                    <div className="cr-chips">
-                      {Object.entries(rules.contexts).map(([k, name]) => (
-                        <button
-                          key={k}
-                          type="button"
-                          className={k === context ? 'on' : ''}
-                          onClick={() => setContext(k)}
-                        >
-                          {name}
-                        </button>
-                      ))}
-                    </div>
+                    <AppleChipGroup
+                      options={Object.entries(rules.contexts).map(([k, label]) => ({ value: k, label }))}
+                      value={context}
+                      onChange={setContext}
+                      ariaLabel="测量时机"
+                      variant="chips"
+                      layout="wrap"
+                    />
                   </div>
                 </>
               )}

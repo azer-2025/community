@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { AppleChipGroup } from '../../components';
 import type { Status } from './api';
 
 /** 社区治理（D-147）各页共用：分类的 emoji 和颜色、时间写法、分段切换、浅色方块。 */
@@ -105,7 +106,7 @@ export function Emo({ e, className = '' }: { e: string; className?: string }) {
   );
 }
 
-/** 分段切换 */
+/** 分段切换（iOS 26 液态玻璃滑动胶囊） */
 export function Seg<T extends string>({
   value,
   items,
@@ -116,12 +117,12 @@ export function Seg<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="gv-seg" role="tablist">
-      {items.map(([k, label]) => (
-        <button key={k} type="button" role="tab" aria-selected={value === k} onClick={() => onChange(k)}>
-          {label}
-        </button>
-      ))}
-    </div>
+    <AppleChipGroup<T>
+      options={items.map(([k, label]) => ({ value: k, label }))}
+      value={value}
+      onChange={onChange}
+      variant="track"
+      fullWidth
+    />
   );
 }

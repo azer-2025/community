@@ -1,7 +1,7 @@
 import { Check } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Emoji, ErrorState, Sk, Skeleton, useLoad } from '../../../components';
+import { AppleChipGroup, Button, Emoji, ErrorState, Sk, Skeleton, useLoad } from '../../../components';
 import { createVideo, getVideoOptions, type Photo, pickVideoPhotos } from '../api';
 import { AlbumHeader } from './PotluckUi';
 
@@ -149,19 +149,19 @@ export default function VideoNew() {
         ) : (
           <>
             <h3 className="album-sec">哪一年</h3>
-            <div className="album-chips">
-              {opts.years.map((y) => (
-                <button
-                  key={y.year}
-                  type="button"
-                  aria-pressed={y.year === year}
-                  className={y.year === year ? 'on' : ''}
-                  onClick={() => setYear(y.year)}
-                >
-                  {y.year}
-                  <small>{y.photos} 张</small>
-                </button>
-              ))}
+            <div style={{ paddingInline: 16 }}>
+              <AppleChipGroup
+                options={opts.years.map((y) => ({
+                  value: String(y.year),
+                  label: `${y.year}`,
+                  badge: `${y.photos}张`,
+                }))}
+                value={year ? String(year) : ''}
+                onChange={(v) => setYear(Number(v))}
+                ariaLabel="选择回忆视频年份"
+                variant="chips"
+                layout="scroll"
+              />
             </div>
 
             <h3 className="album-sec">

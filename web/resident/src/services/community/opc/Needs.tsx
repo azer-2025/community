@@ -1,7 +1,7 @@
 import { ChevronRight, MessageCircle, ShieldCheck } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Emoji, ErrorState, Sk, Skeleton, SkText } from '../../../components';
+import { AppleChipGroup, Emoji, ErrorState, Sk, Skeleton, SkText } from '../../../components';
 import { ago, type Card, listPosts, type Meta } from '../api';
 import { getOpcMeta, listStudios, type MyStudio, type Studio } from '../opc-api';
 import { Avatar, coverRatio, useEndReached, usePaged } from '../ui';
@@ -193,31 +193,30 @@ function Needs({ meta }: { meta: Meta }) {
   return (
     <>
       <NeedsTitle>
-        <div className="op-seg" role="tablist" style={{ '--at': status === 'open' ? 0 : 1 } as CSSProperties}>
-          <i className="op-seg-thumb" aria-hidden />
-          {[
-            ['open', '待接单'],
-            ['', '全部'],
-          ].map(([k, label]) => (
-            <button
-              key={k}
-              role="tab"
-              aria-selected={status === k}
-              className={status === k ? 'on' : ''}
-              onClick={() => setStatus(k)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <AppleChipGroup
+          ariaLabel="需求状态"
+          variant="track"
+          options={[
+            { value: 'open', label: '待接单' },
+            { value: '', label: '全部' },
+          ]}
+          value={status}
+          onChange={setStatus}
+        />
       </NeedsTitle>
       <div className="op-kinds">
-        {kinds.map(([k, label]) => (
-          <button key={k} className={kind === k ? 'on' : ''} aria-pressed={kind === k} onClick={() => setKind(k)}>
-            {k && <Emoji e={kindLook(k).emoji} size={15} />}
-            {label}
-          </button>
-        ))}
+        <AppleChipGroup
+          ariaLabel="需求类型"
+          variant="chips"
+          layout="scroll"
+          options={kinds.map(([k, label]) => ({
+            value: k,
+            icon: k ? <Emoji e={kindLook(k).emoji} size={15} /> : undefined,
+            label,
+          }))}
+          value={kind}
+          onChange={setKind}
+        />
       </div>
 
       {error && !items && <ErrorState message={error} onRetry={first} />}

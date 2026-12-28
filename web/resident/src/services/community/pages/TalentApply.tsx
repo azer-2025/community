@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { NavBar } from '../../../components';
+import { AppleMultiChipGroup, NavBar } from '../../../components';
 import { applyTalent } from '../v5api';
 import '../v5.css';
-
-const cls = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(' ');
 
 const SKILLS: [string, string][] = [
   ['repair', '水电维修'],
@@ -61,18 +59,13 @@ export default function TalentApply() {
           <div className="v5-muted" style={{ marginBottom: 8 }}>
             会什么（可多选）
           </div>
-          <div className="v5-row" style={{ gap: 6, flexWrap: 'wrap' }}>
-            {SKILLS.map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                className={cls('v5-btn', !picked.includes(k) && 'ghost')}
-                onClick={() => toggle(k)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <AppleMultiChipGroup
+            ariaLabel="擅长技能"
+            layout="wrap"
+            options={SKILLS.map(([k, label]) => ({ value: k, label }))}
+            values={picked}
+            onToggle={toggle}
+          />
           <textarea
             className="v5-input"
             rows={3}

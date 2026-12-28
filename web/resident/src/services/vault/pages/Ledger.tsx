@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { tokenStore } from '../../../api/client';
 import {
+  AppleChipGroup,
   Button,
   Empty,
   ErrorState,
@@ -131,26 +132,17 @@ function LedgerContent() {
       </section>
 
       {/* FE-30：筛选胶囊 */}
-      <div className="vault-chip-row" role="tablist" aria-label="按访问角色筛选账本">
-        {LEDGER_FILTERS.map((f) => {
-          const active = category === f.key;
-          return (
-            <button
-              key={f.key}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              className={`vault-tag-chip${active ? ' on' : ''}`}
-              onClick={() => {
-                setCategory(f.key);
-                setCursor(null);
-              }}
-            >
-              {f.label}
-            </button>
-          );
-        })}
-      </div>
+      <AppleChipGroup<LedgerCategory>
+        ariaLabel="按访问角色筛选账本"
+        variant="chips"
+        layout="scroll"
+        options={LEDGER_FILTERS.map((f) => ({ value: f.key, label: f.label }))}
+        value={category}
+        onChange={(next) => {
+          setCategory(next);
+          setCursor(null);
+        }}
+      />
 
       {/* 大白话时间线列表 */}
       {data.items.length === 0 ? (

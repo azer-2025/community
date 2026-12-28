@@ -1,7 +1,7 @@
 import { Camera, ChevronRight, Copy, UsersRound } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../../../api/client';
-import { Button, useToast } from '../../../components';
+import { AppleChipGroup, Button, useToast } from '../../../components';
 import { Sheet } from '../sheet';
 import { copyText } from './OfflinePackSheet';
 
@@ -98,25 +98,31 @@ export default function CampaignCard({
             )}
           </div>
           {campaign.contributors.length > 0 && (
-            <fieldset className="album-campaign-chips">
-              <legend>按家人筛选本次征集照片</legend>
-              <button type="button" aria-pressed={activeContributor === null} onClick={() => filter(null, null)}>
-                全部 ({count})
-              </button>
-              {campaign.contributors.map((member) => {
-                const isOn = activeContributor === member.name;
-                return (
-                  <button
-                    type="button"
-                    key={`${member.name}-${member.photos[0]}`}
-                    aria-pressed={isOn}
-                    onClick={() => filter(isOn ? null : member.name, isOn ? null : member.photos)}
-                  >
-                    <UsersRound size={15} /> {member.name} ({member.photos.length})
-                  </button>
-                );
-              })}
-            </fieldset>
+            <div style={{ marginTop: 10 }}>
+              <AppleChipGroup
+                options={[
+                  { value: '__all__', label: '全部', badge: count },
+                  ...campaign.contributors.map((member) => ({
+                    value: member.name,
+                    label: member.name,
+                    icon: <UsersRound size={14} />,
+                    badge: member.photos.length,
+                  })),
+                ]}
+                value={activeContributor ?? '__all__'}
+                onChange={(val) => {
+                  if (val === '__all__' || val === activeContributor) {
+                    filter(null, null);
+                  } else {
+                    const member = campaign.contributors.find((c) => c.name === val);
+                    if (member) filter(member.name, member.photos);
+                  }
+                }}
+                ariaLabel="按家人筛选本次征集照片"
+                variant="chips"
+                layout="wrap"
+              />
+            </div>
           )}
         </section>
       ) : (

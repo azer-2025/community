@@ -12,7 +12,19 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ApplePromptComposer, Button, ErrorState, Sk, Skeleton, SkText, SourceBadge, useLoad, useToast } from '../../../components';
+import {
+  AppleChipGroup,
+  AppleMultiChipGroup,
+  ApplePromptComposer,
+  Button,
+  ErrorState,
+  Sk,
+  Skeleton,
+  SkText,
+  SourceBadge,
+  useLoad,
+  useToast,
+} from '../../../components';
 import { consumeHealthSource, sendToFamilyPlan } from '../../../lib/link-bus';
 import { BillsGlassMenu, BillsHeader, type BillsMenuItem, BillsSheet } from '../../bills/BillsUi';
 import {
@@ -307,42 +319,25 @@ export default function Ask() {
             <div className="hl-a-guide">
               <div className="hl-a-group">
                 <span className="hl-a-group-label">常见症状（可多选）</span>
-                <div className="hl-a-picks">
-                  {SYMPTOMS.map((s) => {
-                    const on = picked.includes(s);
-                    return (
-                      <button
-                        key={s}
-                        type="button"
-                        aria-pressed={on}
-                        className={`hl-a-pick${on ? ' is-on' : ''}`}
-                        onClick={() => toggleSymptom(s)}
-                      >
-                        {s}
-                      </button>
-                    );
-                  })}
-                </div>
+                <AppleMultiChipGroup
+                  options={SYMPTOMS}
+                  values={picked}
+                  onToggle={toggleSymptom}
+                  ariaLabel="常见症状"
+                  layout="wrap"
+                />
               </div>
 
               <div className="hl-a-group">
                 <span className="hl-a-group-label">持续多久（选填）</span>
-                <div className="hl-a-picks">
-                  {DURATIONS.map((d) => {
-                    const on = duration === d;
-                    return (
-                      <button
-                        key={d}
-                        type="button"
-                        aria-pressed={on}
-                        className={`hl-a-pick is-dur${on ? ' is-on' : ''}`}
-                        onClick={() => setDuration(on ? '' : d)}
-                      >
-                        {d}
-                      </button>
-                    );
-                  })}
-                </div>
+                <AppleChipGroup
+                  options={DURATIONS}
+                  value={duration}
+                  onChange={(d) => setDuration(duration === d ? '' : d)}
+                  ariaLabel="持续多久"
+                  variant="chips"
+                  layout="wrap"
+                />
               </div>
 
               {composed && (

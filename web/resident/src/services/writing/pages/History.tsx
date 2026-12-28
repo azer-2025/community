@@ -1,6 +1,6 @@
 import { Archive, Camera, ChevronRight, Languages, PenLine, SpellCheck2 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ErrorState, IosSegmented, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { AppleChipGroup, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { BASE, getRecords, timeText } from '../api';
 import { rise } from '../parts';
 
@@ -20,9 +20,11 @@ export default function History() {
     <div className="r-page wr-page">
       <NavBar title="历史记录" />
       <div className="r-scroll wr-scroll">
-        <IosSegmented
+        <AppleChipGroup
           className="wr-seg wr-filters"
           ariaLabel="按类型筛选"
+          variant="track"
+          fullWidth
           options={TABS}
           value={mode}
           onChange={(m) => setParams(m ? { m } : {}, { replace: true })}
@@ -48,7 +50,7 @@ export default function History() {
             </Link>
           </div>
         ) : (
-          <div className="wr-list" key={mode}>
+          <div className="wr-list ap-pane-enter" key={mode}>
             {data.items.map((r, k) => {
               const Icon = ICON[r.mode];
               return (

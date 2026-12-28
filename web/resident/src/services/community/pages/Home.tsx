@@ -3,6 +3,7 @@
 import { ArrowUpRight, MapPin, Megaphone, Search, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AppleChipGroup } from '../../../components';
 import { useLoad } from '../../../components/useLoad';
 import type { Payment } from '../../../pay/api';
 import { PaySheet } from '../../../pay/PaySheet';
@@ -474,27 +475,33 @@ export default function CommunityHome() {
                 </button>
               </div>
               <div className="filters">
-                {IDLE_FILTERS.map(([k, label]) => (
-                  <div key={k} className={idleFilter === k ? 'chip on' : 'chip'} onClick={() => setIdleFilter(k)}>
-                    {label}
-                  </div>
-                ))}
+                <AppleChipGroup
+                  ariaLabel="闲置分类筛选"
+                  variant="chips"
+                  layout="scroll"
+                  options={IDLE_FILTERS.map(([k, label]) => ({ value: k, label }))}
+                  value={idleFilter}
+                  onChange={setIdleFilter}
+                />
               </div>
               <div className="reco" onClick={() => nav('/s/community/item-orders')} style={{ cursor: 'pointer' }}>
                 🧾 我的交易 · 我卖出的 / 我买到的 ›
               </div>
               {itemErr && <div className="empty">加载失败：{itemErr}</div>}
               {!items && !itemErr && <div className="empty">正在加载…</div>}
-              <div className="sort-row" style={{ display: 'flex', gap: 8, margin: '0 0 10px' }}>
-                {[
-                  ['latest', '最新'],
-                  ['cheap', '最便宜'],
-                  ['expensive', '最贵'],
-                ].map(([k, label]) => (
-                  <button key={k} type="button" className={sort === k ? 'chip on' : 'chip'} onClick={() => setSort(k)}>
-                    {label}
-                  </button>
-                ))}
+              <div className="sort-row" style={{ margin: '0 0 10px' }}>
+                <AppleChipGroup
+                  ariaLabel="排序方式"
+                  variant="chips"
+                  layout="wrap"
+                  options={[
+                    { value: 'latest', label: '最新' },
+                    { value: 'cheap', label: '最便宜' },
+                    { value: 'expensive', label: '最贵' },
+                  ]}
+                  value={sort}
+                  onChange={setSort}
+                />
               </div>
               {idleList.length === 0 && items && <div className="empty">这里还空着，点右下角发一件</div>}
               {idleList.map((i) => (
@@ -546,13 +553,16 @@ export default function CommunityHome() {
           )}
 
           {tab === 'event' && (
-            <div className="page active">
+            <div className="page active ap-pane-enter">
               <div className="filters">
-                {EVENT_FILTERS.map(([k, label]) => (
-                  <div key={k} className={eventFilter === k ? 'chip on' : 'chip'} onClick={() => setEventFilter(k)}>
-                    {label}
-                  </div>
-                ))}
+                <AppleChipGroup
+                  ariaLabel="活动分类筛选"
+                  variant="chips"
+                  layout="scroll"
+                  options={EVENT_FILTERS.map(([k, label]) => ({ value: k, label }))}
+                  value={eventFilter}
+                  onChange={setEventFilter}
+                />
               </div>
               {eventErr && <div className="empty">加载失败：{eventErr}</div>}
               {!events && !eventErr && <div className="empty">正在加载…</div>}
@@ -783,24 +793,20 @@ export default function CommunityHome() {
               />
 
               <div className="sheet-label">擅长技能类目</div>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {[
-                  ['tutor', '家庭辅导'],
-                  ['editing', '剪辑培训'],
-                  ['housekeeping', '保洁收纳'],
-                  ['hair', '理发'],
-                  ['cooking', '上门做饭'],
-                ].map(([k, label]) => (
-                  <button
-                    key={k}
-                    type="button"
-                    className={bSkill === k ? 'chip on' : 'chip'}
-                    onClick={() => setBSkill(k)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <AppleChipGroup
+                ariaLabel="擅长技能类目"
+                variant="chips"
+                layout="wrap"
+                options={[
+                  { value: 'tutor', label: '家庭辅导' },
+                  { value: 'editing', label: '剪辑培训' },
+                  { value: 'housekeeping', label: '保洁收纳' },
+                  { value: 'hair', label: '理发' },
+                  { value: 'cooking', label: '上门做饭' },
+                ]}
+                value={bSkill}
+                onChange={setBSkill}
+              />
 
               <div className="sheet-label">服务范围（楼栋，可不填）</div>
               <input

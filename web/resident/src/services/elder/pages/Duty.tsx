@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { type FormEvent, useCallback, useEffect, useId, useState } from 'react';
 import { ApiError } from '../../../api/client';
-import { Button, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useToast } from '../../../components';
+import { AppleChipGroup, Button, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useToast } from '../../../components';
 import { when } from '../api';
 import type { CareOutcomeCode, CareVisit } from '../careApi';
 import {
@@ -600,26 +600,17 @@ export default function DutyPage() {
                 </div>
               </div>
 
-              <div className="eg-duty-tabs" role="tablist" aria-label="工单状态筛选">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === 'todo'}
-                  className={tab === 'todo' ? 'on' : ''}
-                  onClick={() => setTab('todo')}
-                >
-                  待处置（{todoItems.length}）
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === 'done'}
-                  className={tab === 'done' ? 'on' : ''}
-                  onClick={() => setTab('done')}
-                >
-                  已办结（{doneItems.length}）
-                </button>
-              </div>
+              <AppleChipGroup
+                options={[
+                  { value: 'todo', label: '待处置', badge: todoItems.length },
+                  { value: 'done', label: '已办结', badge: doneItems.length },
+                ]}
+                value={tab}
+                onChange={setTab}
+                ariaLabel="工单状态筛选"
+                variant="track"
+                fullWidth
+              />
 
               {queueError ? (
                 <ErrorState message={queueError} onRetry={() => void loadQueue()} />
@@ -631,7 +622,7 @@ export default function DutyPage() {
                   <p>{tab === 'todo' ? '有新的敲门核实请求时会在此显示。' : '完成回执的工单会归档在此。'}</p>
                 </Empty>
               ) : (
-                <div className="eg-duty-list">
+                <div key={tab} className="eg-duty-list ap-pane-enter">
                   {activeList.map((item) => (
                     <button
                       key={item.id}

@@ -1,7 +1,7 @@
 import { CircleCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Empty, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
+import { AppleChipGroup, Empty, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
 import { BASE, dayText, getHome } from '../api';
 import { AiTag } from './Home';
 
@@ -31,55 +31,51 @@ export default function Plan() {
         <p className="ft-tip">
           {dayText(plan.start_date)} 到 {dayText(plan.end_date)} <AiTag />
         </p>
-        <div className="ft-tabs" role="tablist">
-          {plan.weeks.map((w) => (
-            <button
-              key={w.week}
-              type="button"
-              role="tab"
-              aria-selected={w.week === current.week}
-              className={w.week === current.week ? 'on' : ''}
-              onClick={() => setWeek(w.week)}
-            >
-              第 {w.week} 周
-            </button>
-          ))}
-        </div>
-        {current.focus && <p className="ft-tip">这周重点：{current.focus}</p>}
-        {current.days.map((d) => {
-          const ok = done.has(`${current.week}-${d.day}`);
-          return (
-            <section key={d.day} className="r-card ft-dayc">
-              <header>
-                <b>
-                  第 {d.day} 天 · {d.title}
-                </b>
-                <small>{d.minutes} 分钟</small>
-                {ok && (
-                  <span className="ft-done">
-                    <CircleCheck size={16} /> 练过了
-                  </span>
+        <AppleChipGroup
+          options={plan.weeks.map((w) => ({ value: String(w.week), label: `第 ${w.week} 周` }))}
+          value={String(current.week)}
+          onChange={(v) => setWeek(Number(v))}
+          ariaLabel="选择训练周"
+          variant="track"
+          fullWidth={plan.weeks.length <= 4}
+        />
+        <div key={current.week} className="ap-pane-enter">
+          {current.focus && <p className="ft-tip">这周重点：{current.focus}</p>}
+          {current.days.map((d) => {
+            const ok = done.has(`${current.week}-${d.day}`);
+            return (
+              <section key={d.day} className="r-card ft-dayc">
+                <header>
+                  <b>
+                    第 {d.day} 天 · {d.title}
+                  </b>
+                  <small>{d.minutes} 分钟</small>
+                  {ok && (
+                    <span className="ft-done">
+                      <CircleCheck size={16} /> 练过了
+                    </span>
+                  )}
+                </header>
+                <ol className="ft-items">
+                  {d.items.map((it) => (
+                    <li key={it.name}>
+                      <div>
+                        <b>{it.name}</b>
+                        <span>{it.amount}</span>
+                      </div>
+                      {it.tip && <small>{it.tip}</small>}
+                    </li>
+                  ))}
+                </ol>
+                {!ok && home.stats && current.week <= home.stats.week && (
+                  <Link className="ft-go" to={`${BASE}/day?week=${current.week}&day=${d.day}`}>
+                    练这一天
+                  </Link>
                 )}
-              </header>
-              <ol className="ft-items">
-                {d.items.map((it) => (
-                  <li key={it.name}>
-                    <div>
-                      <b>{it.name}</b>
-                      <span>{it.amount}</span>
-                    </div>
-                    {it.tip && <small>{it.tip}</small>}
-                  </li>
-                ))}
-              </ol>
-              {!ok && home.stats && current.week <= home.stats.week && (
-                <Link className="ft-go" to={`${BASE}/day?week=${current.week}&day=${d.day}`}>
-                  练这一天
-                </Link>
-              )}
-            </section>
-          );
-        })}
+              </section>
+            );
+          })}
+        </div>
         <p className="ft-note">{home.disclaimer}</p>
       </>
     );

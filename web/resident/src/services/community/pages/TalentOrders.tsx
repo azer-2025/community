@@ -2,6 +2,7 @@
 // biome-ignore-all lint/a11y/useKeyWithClickEvents: 同上；触屏场景无键盘导航
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AppleChipGroup } from '../../../components';
 import { useLoad } from '../../../components/useLoad';
 import type { Payment } from '../../../pay/api';
 import { PaySheet } from '../../../pay/PaySheet';
@@ -167,21 +168,22 @@ export default function TalentOrders() {
               (talent?.status === 'pending' ? '物业审核中，通过后可查看接单信息。' : '达人入驻审核通过后才可接单。')}
           </p>
         )}
-        <div className="filters" style={{ margin: '0 0 10px' }}>
-          {(
-            [
-              ['incoming', `待接单 ${groups.incoming.length}`],
-              ['doing', `进行中 ${groups.doing.length}`],
-              ['done', `已结束 ${groups.done.length}`],
-              ['mine', `我约的 ${groups.mine.length}`],
-            ] as const
-          )
-            .filter(([k]) => approved || k === 'mine')
-            .map(([k, label]) => (
-              <div key={k} className={tab === k ? 'chip on' : 'chip'} onClick={() => setTab(k)}>
-                {label}
-              </div>
-            ))}
+        <div style={{ margin: '0 0 10px' }}>
+          <AppleChipGroup
+            ariaLabel="接单状态"
+            variant="chips"
+            layout="scroll"
+            options={(
+              [
+                { value: 'incoming', label: '待接单', badge: groups.incoming.length },
+                { value: 'doing', label: '进行中', badge: groups.doing.length },
+                { value: 'done', label: '已结束', badge: groups.done.length },
+                { value: 'mine', label: '我约的', badge: groups.mine.length },
+              ] as const
+            ).filter((opt) => approved || opt.value === 'mine')}
+            value={tab}
+            onChange={setTab}
+          />
         </div>
 
         {msg && <div className="toast">{msg}</div>}

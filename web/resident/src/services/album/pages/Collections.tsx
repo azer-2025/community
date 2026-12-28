@@ -18,9 +18,9 @@ import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, tokenStore } from '../../../api/client';
 import {
+  AppleChipGroup,
   Button,
   ErrorState,
-  IosSegmented,
   IosSelectSheet,
   IosSwitch,
   Sk,
@@ -869,15 +869,10 @@ export function AlbumCollectionPage() {
           </button>
         </div>
         <h2 className="ac-topbar-title">{book?.title ?? '共享相册'}</h2>
-        <div className="ac-topbar-r">
-          {book && <AlbumGlassMenu items={moreMenu} ariaLabel="相册更多操作" />}
-        </div>
+        <div className="ac-topbar-r">{book && <AlbumGlassMenu items={moreMenu} ariaLabel="相册更多操作" />}</div>
       </header>
 
-      <div
-        className="r-scroll ac-scroll"
-        onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 120)}
-      >
+      <div className="r-scroll ac-scroll" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 120)}>
         {error && (
           <div style={{ padding: '80px 16px 0' }}>
             <ErrorState message={error} onRetry={reload} />
@@ -886,7 +881,9 @@ export function AlbumCollectionPage() {
         {!book && !error && (
           <div style={{ padding: '78px 16px 0' }}>
             <Skeleton>
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, marginBottom: 24 }}>
+              <div
+                style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, marginBottom: 24 }}
+              >
                 <Sk w={88} h={88} r={24} />
                 <Sk w={180} h={24} r={8} />
                 <Sk w={120} h={14} r={6} />
@@ -904,10 +901,18 @@ export function AlbumCollectionPage() {
             {/* Apple Photos iOS 26 沉浸式柔焦封面 Hero */}
             <section className="ac-hero">
               <div className="ac-hero-bg" aria-hidden="true">
-                {coverPhoto ? <AlbumImage book={book.id} photo={coverPhoto.id} /> : <div className="ac-hero-fallback-bg" />}
+                {coverPhoto ? (
+                  <AlbumImage book={book.id} photo={coverPhoto.id} />
+                ) : (
+                  <div className="ac-hero-fallback-bg" />
+                )}
               </div>
               <div className="ac-hero-cover" aria-hidden="true">
-                {coverPhoto ? <AlbumImage book={book.id} photo={coverPhoto.id} /> : <Images size={32} strokeWidth={1.7} />}
+                {coverPhoto ? (
+                  <AlbumImage book={book.id} photo={coverPhoto.id} />
+                ) : (
+                  <Images size={32} strokeWidth={1.7} />
+                )}
               </div>
               <h1 className="ac-hero-title">{book.title}</h1>
               <div className="ac-hero-meta">
@@ -1176,12 +1181,14 @@ export function AlbumCollectionPage() {
             )}
             <section className="ac-photos-sec" aria-label="相册照片" ref={photosSection}>
               <div className="ac-seg-wrap">
-                <IosSegmented
+                <AppleChipGroup
                   ariaLabel="照片筛选"
                   value={recentOnly ? 'recent' : 'all'}
+                  variant="track"
+                  fullWidth
                   options={[
-                    { value: 'all', label: `全部照片 (${book.photos.length})` },
-                    { value: 'recent', label: `家人最近上传 (${recentPhotos.length})` },
+                    { value: 'all', label: '全部照片', badge: book.photos.length },
+                    { value: 'recent', label: '家人最近上传', badge: recentPhotos.length },
                   ]}
                   onChange={(next) => {
                     setRecentOnly(next === 'recent');

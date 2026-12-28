@@ -2,7 +2,7 @@ import { CheckCircle2, LockKeyhole, Scale, ShieldCheck } from 'lucide-react';
 import { type FormEvent, useCallback, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { tokenStore } from '../../../api/client';
-import { Button, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useToast } from '../../../components';
+import { AppleChipGroup, Button, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useToast } from '../../../components';
 import {
   formatVaultTime,
   getVaultRightsRequests,
@@ -149,22 +149,14 @@ function RightsWorkspace() {
         </div>
         <p>除页面内可直接自助开关、导出与粉碎外，您也可针对线下台账或特殊档案提交人工协查单。</p>
 
-        <div className="vault-chip-row" role="radiogroup" aria-label="选择权利请求类型">
-          {RIGHTS_KINDS.map((k) => {
-            const on = kind === k.key;
-            return (
-              <button
-                key={k.key}
-                type="button"
-                className={`vault-tag-chip${on ? ' on' : ''}`}
-                aria-pressed={on}
-                onClick={() => setKind(k.key)}
-              >
-                {k.label}
-              </button>
-            );
-          })}
-        </div>
+        <AppleChipGroup<RightsRequestKind>
+          ariaLabel="选择权利请求类型"
+          variant="chips"
+          layout="wrap"
+          options={RIGHTS_KINDS.map((k) => ({ value: k.key, label: k.label }))}
+          value={kind}
+          onChange={setKind}
+        />
         <small className="vault-meta-note">{currentMeta.hint}</small>
 
         <label htmlFor={scopeId} className="vault-field">

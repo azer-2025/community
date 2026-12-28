@@ -1,6 +1,16 @@
 import { useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import {
+  AppleChipGroup,
+  Button,
+  Emoji,
+  ErrorState,
+  NavBar,
+  Sk,
+  Skeleton,
+  useLoad,
+  useToast,
+} from '../../../components';
 import { AppleDatePicker, AppleTimePicker } from '../../../components/ApplePickers';
 import {
   BASE,
@@ -126,12 +136,15 @@ function Form({ meta, item }: { meta: Meta; item: Item | null }) {
             。
           </div>
         )}
-        <div className="as-seg as-in" style={rise(1)} role="tablist">
-          {KINDS.map((k) => (
-            <button key={k} type="button" role="tab" aria-selected={f.kind === k} onClick={() => pickKind(k)}>
-              {meta.kinds[k]}
-            </button>
-          ))}
+        <div className="as-in" style={rise(1)}>
+          <AppleChipGroup
+            options={KINDS.map((k) => ({ value: k, label: meta.kinds[k] }))}
+            value={f.kind}
+            onChange={pickKind}
+            ariaLabel="选择事项类型"
+            variant="track"
+            fullWidth
+          />
         </div>
         <p className="as-note as-kind-hint">{HINT[f.kind]}</p>
         <div className="as-form as-in" style={rise(2)}>
@@ -172,25 +185,17 @@ function Form({ meta, item }: { meta: Meta; item: Item | null }) {
           {f.time && (
             <div className="as-field">
               <span>什么时候提醒</span>
-              <div className="as-chips">
-                {Object.entries(meta.remind_before).map(([k, name]) => (
-                  <button
-                    key={k}
-                    type="button"
-                    aria-pressed={f.remind_before === Number(k)}
-                    onClick={() => set({ remind_before: Number(k) })}
-                  >
-                    {name}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  aria-pressed={f.remind_before === null}
-                  onClick={() => set({ remind_before: null })}
-                >
-                  不提醒
-                </button>
-              </div>
+              <AppleChipGroup
+                options={[
+                  ...Object.entries(meta.remind_before).map(([k, name]) => ({ value: k, label: name })),
+                  { value: 'none', label: '不提醒' },
+                ]}
+                value={f.remind_before === null ? 'none' : String(f.remind_before)}
+                onChange={(v) => set({ remind_before: v === 'none' ? null : Number(v) })}
+                ariaLabel="选择提醒时间"
+                variant="chips"
+                layout="wrap"
+              />
               <small>到点在居民端「消息」里提醒您</small>
             </div>
           )}

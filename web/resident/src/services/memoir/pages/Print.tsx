@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { AppleChipGroup, Button, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, getBook, getMeta, requestPrint } from '../api';
 import { Cover } from './Cover';
 import { MemoirHeader, useMemoirDir } from './MemoirUi';
@@ -81,13 +81,14 @@ export default function Print() {
             <div className="mm-form">
               <div>
                 <span>开本</span>
-                <div className="mm-seg">
-                  {Object.entries(meta.print_sizes).map(([k, v]) => (
-                    <button key={k} type="button" aria-pressed={size === k} onClick={() => setSize(k)}>
-                      {v}
-                    </button>
-                  ))}
-                </div>
+                <AppleChipGroup
+                  options={Object.entries(meta.print_sizes).map(([k, v]) => ({ value: k, label: v }))}
+                  value={size}
+                  onChange={setSize}
+                  ariaLabel="选择印制开本"
+                  variant="track"
+                  fullWidth
+                />
               </div>
               <div className="mm-quantity">
                 <span>印几本</span>

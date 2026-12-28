@@ -1,6 +1,6 @@
 import { Heart, ImagePlus, Star, X } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { type Photo, shrinkPhoto } from '../../components';
+import { AppleChipGroup, type Photo, shrinkPhoto } from '../../components';
 import { type Card, count, type Person } from './api';
 
 /** 头像底色：同一个人一直同一个颜色 */
@@ -37,7 +37,7 @@ export function Stars({ value, size = 13 }: { value: number; size?: number }) {
   );
 }
 
-/** 横向一排可选的小标签（话题、分类、排序）。滑动，不显示滚动条。 */
+/** 横向一排可选的小标签（话题、分类、排序）。使用统一 iOS 26 液态玻璃滑块胶囊。 */
 export function Chips<K extends string>({
   items,
   value,
@@ -49,19 +49,15 @@ export function Chips<K extends string>({
   onChange: (k: K) => void;
   className?: string;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const on = ref.current?.querySelector<HTMLElement>('.on');
-    on?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
-  }, []);
   return (
-    <div className={`cm-chips ${className}`} ref={ref}>
-      {items.map(([k, label]) => (
-        <button key={k} className={k === value ? 'on' : ''} aria-pressed={k === value} onClick={() => onChange(k)}>
-          {label}
-        </button>
-      ))}
-    </div>
+    <AppleChipGroup
+      className={className}
+      options={items.map(([k, label]) => ({ value: k, label }))}
+      value={value}
+      onChange={onChange}
+      variant="chips"
+      layout={className.includes('cm-pick-chips') ? 'wrap' : 'scroll'}
+    />
   );
 }
 

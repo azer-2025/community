@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { AppleChipGroup, Button, Emoji, ErrorState, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BillsHeader } from '../../bills/BillsUi';
 import {
   type Booking,
@@ -153,18 +153,14 @@ export default function Lawyer() {
         ) : (
           <section className="lg-card">
             <h3 className="lg-card-t">1. 什么方面的事</h3>
-            <div className="legal-chips">
-              {meta.scenes.map((s) => (
-                <button
-                  key={s.key}
-                  type="button"
-                  className={scene === s.key ? 'on' : ''}
-                  onClick={() => setScene(s.key)}
-                >
-                  {s.name}
-                </button>
-              ))}
-            </div>
+            <AppleChipGroup
+              ariaLabel="选择咨询事项类型"
+              variant="chips"
+              layout="wrap"
+              options={meta.scenes.map((s) => ({ value: s.key, label: s.name }))}
+              value={scene}
+              onChange={setScene}
+            />
             <h3 className="lg-card-t">2. 选时间</h3>
             {days.length === 0 ? (
               <p className="legal-muted">最近两周律师没有坐班时间，过几天再来看看。</p>

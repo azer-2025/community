@@ -1,7 +1,7 @@
 import { Pencil } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useToast } from '../../../components';
+import { AppleChipGroup, Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useToast } from '../../../components';
 import { yuan } from '../../../pay/api';
 import {
   type BillOrder,
@@ -100,13 +100,14 @@ function EditSheet({ meta, onClose, onSaved }: { meta: Meta; onClose: () => void
         <input value={nickname} maxLength={meta.limits.nickname} onChange={(e) => setNickname(e.target.value)} />
         <small>{meta.limits.nickname - nickname.length}</small>
       </label>
-      <div className="cm-seg wide">
-        {Object.entries(meta.me.name_shows).map(([k, label]) => (
-          <button key={k} className={show === k ? 'on' : ''} onClick={() => setShow(k as MeT['name_show'])}>
-            {label}
-          </button>
-        ))}
-      </div>
+      <AppleChipGroup
+        ariaLabel="展示方式"
+        variant="track"
+        fullWidth
+        options={Object.entries(meta.me.name_shows).map(([k, label]) => ({ value: k as MeT['name_show'], label }))}
+        value={show}
+        onChange={setShow}
+      />
       <p className="cm-tip small">
         「楼栋单元」显示成「1栋 2 单元」，邻居更信任；「只显示邻居」连楼栋都不显示。门牌号和手机号一直不显示。
       </p>

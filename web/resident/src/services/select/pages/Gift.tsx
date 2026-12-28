@@ -1,6 +1,6 @@
 import { type CSSProperties, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Emoji, Empty, ErrorState, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { AppleChipGroup, Emoji, Empty, ErrorState, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { BillsHeader } from '../../bills/BillsUi';
 import { BASE, listProducts, type Product } from '../api';
 import { FEST_LOOK } from '../look';
@@ -31,24 +31,21 @@ export default function Gift() {
         />
 
         {fests.length > 1 && (
-          <nav className="sl-cats">
-            <button type="button" className={fest ? '' : 'on'} onClick={() => setFest('')}>
-              <Emoji e="🎁" size={22} tile={44} color="#e5484d" />
-              <span>全部</span>
-            </button>
-            {fests.map(([k, name]) => (
-              <button
-                key={k}
-                type="button"
-                className={fest === k ? 'on' : ''}
-                style={{ '--c': FEST_LOOK[k]?.color } as CSSProperties}
-                onClick={() => setFest(k)}
-              >
-                <Emoji e={FEST_LOOK[k]?.emoji ?? '🎁'} size={22} tile={44} color={FEST_LOOK[k]?.color} />
-                <span>{name}</span>
-              </button>
-            ))}
-          </nav>
+          <AppleChipGroup
+            ariaLabel="按节日筛选礼盒"
+            variant="chips"
+            layout="scroll"
+            value={fest}
+            onChange={setFest}
+            options={[
+              { value: '', label: '全部', icon: <Emoji e="🎁" size={16} /> },
+              ...fests.map(([k, name]) => ({
+                value: k,
+                label: name,
+                icon: <Emoji e={FEST_LOOK[k]?.emoji ?? '🎁'} size={16} />,
+              })),
+            ]}
+          />
         )}
 
         {error ? (

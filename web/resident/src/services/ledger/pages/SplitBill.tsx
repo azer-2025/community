@@ -1,7 +1,7 @@
 import { Bell, CheckCircle2, Lock, Minus, Plus, ReceiptText, RotateCcw, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Button } from '../../../components';
+import { AppleChipGroup, Button } from '../../../components';
 import { BASE, type Entry, today } from '../api';
 import { getEntryCategoryName, getEntryNetFen } from '../custom-categories';
 import {
@@ -12,7 +12,6 @@ import {
   LedgerHeader,
   LedgerSheet,
   ProportionBarCard,
-  SlidingSeg,
   SplitRequestCard,
   TopBannerToast,
 } from '../SplitUi';
@@ -218,7 +217,14 @@ export function SplitBillEditor({
           </section>
         ))}
 
-      <SlidingSeg options={MODE_OPTIONS} value={record.mode} onChange={setMode} ariaLabel="分摊方式" />
+      <AppleChipGroup
+        options={MODE_OPTIONS}
+        value={record.mode}
+        onChange={setMode}
+        ariaLabel="分摊方式"
+        variant="track"
+        fullWidth
+      />
 
       <ProportionBarCard
         leftLabel={barLeft}

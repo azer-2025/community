@@ -1,7 +1,17 @@
 import { Check } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, Empty, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import {
+  AppleChipGroup,
+  Button,
+  Empty,
+  ErrorState,
+  NavBar,
+  Sk,
+  Skeleton,
+  useLoad,
+  useToast,
+} from '../../../components';
 import { BASE, checkin, getHome, getOptions } from '../api';
 
 /** 今天练的这一天：逐个勾选动作，练完选感觉打卡。页面开着时计时，打卡时带上练了几分钟。 */
@@ -105,19 +115,14 @@ export default function Day() {
       ) : (
         <div className="r-card ft-q">
           <h3>练完感觉怎么样</h3>
-          <div className="ft-chips">
-            {Object.entries(opt.feels).map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={feel === k}
-                className={feel === k ? 'on' : ''}
-                onClick={() => setFeel(k)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <AppleChipGroup
+            options={Object.entries(opt.feels).map(([k, label]) => ({ value: k, label }))}
+            value={feel}
+            onChange={setFeel}
+            ariaLabel="练完感觉"
+            variant="chips"
+            layout="wrap"
+          />
         </div>
       )}
       <p className="ft-note">练的时候胸闷、头晕、关节疼，马上停下休息；不舒服一直不好，请去看医生。</p>

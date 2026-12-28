@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
+import { AppleChipGroup, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
 import { BASE, getMine, getMyWants, priceText } from '../api';
 import { CategoryArt, Masonry } from '../parts';
 
@@ -11,15 +11,20 @@ export default function Mine() {
     <div className="r-page sw-page">
       <NavBar title="我的闲置" />
       <div className="r-scroll sw-scroll">
-        <div className="sw-seg" role="tablist">
-          <button type="button" role="tab" aria-selected={tab === 'items'} onClick={() => setTab('items')}>
-            我发布的
-          </button>
-          <button type="button" role="tab" aria-selected={tab === 'wants'} onClick={() => setTab('wants')}>
-            我想要的
-          </button>
+        <AppleChipGroup<'items' | 'wants'>
+          ariaLabel="我的闲置切换"
+          variant="track"
+          fullWidth
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: 'items', label: '我发布的' },
+            { value: 'wants', label: '我想要的' },
+          ]}
+        />
+        <div key={tab} className="ap-pane-enter">
+          {tab === 'items' ? <Items /> : <Wants />}
         </div>
-        {tab === 'items' ? <Items /> : <Wants />}
       </div>
     </div>
   );

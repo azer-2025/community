@@ -2,6 +2,7 @@
 // biome-ignore-all lint/a11y/useKeyWithClickEvents: 同上；触屏场景无键盘导航
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { AppleChipGroup } from '../../../components';
 import { COMMUNITY, uploadPhoto } from '../api';
 import { PhotoPicker, type PickedPhoto } from '../ui';
 import { createItem, draftFromText, getItem, polishText, updateItem } from '../v5api';
@@ -182,18 +183,14 @@ export default function ItemNew() {
         </div>
         <div className="post-row">
           <span>分类</span>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            {CATEGORIES.map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                className={category === k ? 'chip on' : 'chip'}
-                onClick={() => setCategory(k)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <AppleChipGroup
+            ariaLabel="物品分类"
+            variant="chips"
+            layout="wrap"
+            options={CATEGORIES.map(([k, label]) => ({ value: k, label }))}
+            value={category}
+            onChange={setCategory}
+          />
         </div>
       </div>
 

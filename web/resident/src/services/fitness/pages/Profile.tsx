@@ -1,6 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import {
+  AppleChipGroup,
+  AppleMultiChipGroup,
+  Button,
+  ErrorState,
+  NavBar,
+  Sk,
+  Skeleton,
+  useLoad,
+  useToast,
+} from '../../../components';
 import { BASE, getHome, getOptions, type Profile as ProfileT, saveProfile } from '../api';
 import { usePlanMaker } from './Home';
 
@@ -8,25 +18,25 @@ function Choice<T extends string | number>({
   options,
   value,
   onChange,
+  ariaLabel,
 }: {
   options: [T, string][];
   value: T | undefined;
   onChange: (v: T) => void;
+  ariaLabel?: string;
 }) {
   return (
-    <div className="ft-chips">
-      {options.map(([k, label]) => (
-        <button
-          key={k}
-          type="button"
-          aria-pressed={value === k}
-          className={value === k ? 'on' : ''}
-          onClick={() => onChange(k)}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
+    <AppleChipGroup
+      options={options.map(([k, label]) => ({ value: String(k), label }))}
+      value={value === undefined ? '' : String(value)}
+      onChange={(v) => {
+        const hit = options.find(([k]) => String(k) === v);
+        if (hit) onChange(hit[0]);
+      }}
+      ariaLabel={ariaLabel}
+      variant="chips"
+      layout="wrap"
+    />
   );
 }
 
@@ -103,17 +113,29 @@ export default function Profile() {
       <div className="r-scroll ft-scroll">
         <div className="r-card ft-q">
           <h3>想练成什么样</h3>
-          <Choice options={Object.entries(opt.goals)} value={form.goal} onChange={(goal) => set({ goal })} />
+          <Choice
+            ariaLabel="训练目标"
+            options={Object.entries(opt.goals)}
+            value={form.goal}
+            onChange={(goal) => set({ goal })}
+          />
           <h3>现在的运动基础</h3>
-          <Choice options={Object.entries(opt.levels)} value={form.level} onChange={(level) => set({ level })} />
+          <Choice
+            ariaLabel="运动基础"
+            options={Object.entries(opt.levels)}
+            value={form.level}
+            onChange={(level) => set({ level })}
+          />
           <h3>每次能练多久</h3>
           <Choice
+            ariaLabel="每次时长"
             options={opt.minutes.map((m): [number, string] => [m, `${m} 分钟`])}
             value={form.minutes}
             onChange={(minutes) => set({ minutes })}
           />
           <h3>每周练几天</h3>
           <Choice
+            ariaLabel="每周天数"
             options={opt.days_per_week.map((d): [number, string] => [d, `${d} 天`])}
             value={form.days_per_week}
             onChange={(days_per_week) => set({ days_per_week })}
@@ -121,19 +143,13 @@ export default function Profile() {
           <h3>
             手边有什么器械 <small>可多选，不选就是徒手</small>
           </h3>
-          <div className="ft-chips">
-            {Object.entries(opt.equipment).map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={gear.includes(k)}
-                className={gear.includes(k) ? 'on' : ''}
-                onClick={() => toggle(k)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <AppleMultiChipGroup
+            options={Object.entries(opt.equipment).map(([k, label]) => ({ value: k, label }))}
+            values={gear}
+            onToggle={toggle}
+            ariaLabel="手边器械"
+            layout="wrap"
+          />
           <h3>
             伤病和要注意的 <small>选填</small>
           </h3>

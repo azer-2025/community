@@ -1,7 +1,17 @@
 import { ChevronRight, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import {
+  AppleChipGroup,
+  Button,
+  Emoji,
+  ErrorState,
+  NavBar,
+  Sk,
+  Skeleton,
+  useLoad,
+  useToast,
+} from '../../../components';
 import { BASE, createDraft, getDrafts, getMeta } from '../api';
 import { rise } from '../parts';
 
@@ -43,33 +53,42 @@ export default function Draft() {
           <DraftSkeleton />
         ) : (
           <>
-            <div className="as-seg as-in" style={rise(0)} role="tablist">
-              {Object.entries(meta.draft_kinds).map(([k, name]) => (
-                <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => setKind(k)}>
-                  <Emoji e={k === 'email' ? '✉️' : '💬'} size={17} /> {name}
-                </button>
-              ))}
+            <div className="as-in" style={rise(0)}>
+              <AppleChipGroup
+                options={Object.entries(meta.draft_kinds).map(([k, name]) => ({
+                  value: k,
+                  label: name,
+                  icon: <Emoji e={k === 'email' ? '✉️' : '💬'} size={17} />,
+                }))}
+                value={kind}
+                onChange={setKind}
+                ariaLabel="选择起草类型"
+                variant="track"
+                fullWidth
+              />
             </div>
             <div className="as-form as-in" style={rise(1)}>
               <div className="as-field">
                 <span>用来做什么</span>
-                <div className="as-chips">
-                  {Object.entries(meta.draft_scenes).map(([k, name]) => (
-                    <button key={k} type="button" aria-pressed={scene === k} onClick={() => setScene(k)}>
-                      {name}
-                    </button>
-                  ))}
-                </div>
+                <AppleChipGroup
+                  options={Object.entries(meta.draft_scenes).map(([k, name]) => ({ value: k, label: name }))}
+                  value={scene}
+                  onChange={setScene}
+                  ariaLabel="选择使用场景"
+                  variant="chips"
+                  layout="wrap"
+                />
               </div>
               <div className="as-field">
                 <span>语气</span>
-                <div className="as-chips">
-                  {Object.entries(meta.draft_tones).map(([k, name]) => (
-                    <button key={k} type="button" aria-pressed={tone === k} onClick={() => setTone(k)}>
-                      {name}
-                    </button>
-                  ))}
-                </div>
+                <AppleChipGroup
+                  options={Object.entries(meta.draft_tones).map(([k, name]) => ({ value: k, label: name }))}
+                  value={tone}
+                  onChange={setTone}
+                  ariaLabel="选择语气"
+                  variant="chips"
+                  layout="wrap"
+                />
               </div>
               <label className="as-field">
                 <span>发给谁（可不填）</span>

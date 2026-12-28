@@ -2,14 +2,8 @@ import { ChevronLeft, Eye, EyeOff, KeyRound, ShieldCheck, Smartphone, Sparkles }
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, api, tokenStore } from '../../../api/client';
-import { Button, IosSegmented, useToast } from '../../../components';
-import {
-  loginResident,
-  loginWithPassword,
-  resetResidentPassword,
-  sendCode,
-  setResidentPassword,
-} from '../api';
+import { AppleChipGroup, Button, useToast } from '../../../components';
+import { loginResident, loginWithPassword, resetResidentPassword, sendCode, setResidentPassword } from '../api';
 import { authQuery, BIND_PATH, familyQuery, loginDestination, safeNext } from '../flow';
 import { LOGIN_SENT_KEY } from './CodeField';
 
@@ -216,12 +210,7 @@ export default function Login() {
             <span>返回</span>
           </button>
         ) : screen === 'auth' ? (
-          <button
-            type="button"
-            className="bd-apple-back"
-            aria-label="返回"
-            onClick={() => navigate(-1)}
-          >
+          <button type="button" className="bd-apple-back" aria-label="返回" onClick={() => navigate(-1)}>
             <ChevronLeft size={20} strokeWidth={2.2} />
           </button>
         ) : (
@@ -249,11 +238,7 @@ export default function Login() {
               )}
             </div>
             <h1>
-              {screen === 'set_password'
-                ? '设置登录密码'
-                : screen === 'reset_password'
-                  ? '重置登录密码'
-                  : '登录灵邻'}
+              {screen === 'set_password' ? '设置登录密码' : screen === 'reset_password' ? '重置登录密码' : '登录灵邻'}
             </h1>
             <p>
               {screen === 'set_password'
@@ -272,7 +257,7 @@ export default function Login() {
           <form className="bd-apple-card" onSubmit={onFormSubmit} noValidate>
             {screen === 'auth' && (
               <div className="bd-apple-seg-wrap">
-                <IosSegmented
+                <AppleChipGroup
                   options={AUTH_TABS}
                   value={tab}
                   onChange={(next) => {
@@ -280,6 +265,8 @@ export default function Login() {
                     setError('');
                   }}
                   ariaLabel="选择登录方式"
+                  variant="track"
+                  fullWidth
                 />
               </div>
             )}
@@ -352,7 +339,9 @@ export default function Login() {
             )}
 
             {/* 密码输入（密码登录 / 首次设置密码 / 重置密码） */}
-            {(screen === 'set_password' || screen === 'reset_password' || (screen === 'auth' && tab === 'password')) && (
+            {(screen === 'set_password' ||
+              screen === 'reset_password' ||
+              (screen === 'auth' && tab === 'password')) && (
               <div className="bd-apple-field bd-pane-in" key={`pw-${screen}-${tab}`}>
                 <div className="bd-apple-label-row">
                   <label className="bd-apple-label" htmlFor="bd-pw">

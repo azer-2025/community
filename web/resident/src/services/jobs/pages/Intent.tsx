@@ -1,5 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import {
+  AppleChipGroup,
+  AppleMultiChipGroup,
+  Button,
+  Emoji,
+  ErrorState,
+  NavBar,
+  Sk,
+  Skeleton,
+  SkText,
+  useLoad,
+  useToast,
+} from '../../../components';
 import {
   closeIntent,
   dateText,
@@ -134,57 +146,48 @@ function IntentForm({
             placeholder="比如：离家近的半天班，保洁、做饭都行"
           />
         </label>
-        <div className="jb-chips wrap jb-in" style={rise(2)}>
-          {IDEAS.map((w) => (
-            <button key={w} type="button" aria-pressed={f.wish.includes(w)} onClick={() => addIdea(w)}>
-              {w}
-            </button>
-          ))}
+        <div className="jb-in" style={rise(2)}>
+          <AppleMultiChipGroup
+            options={IDEAS}
+            values={IDEAS.filter((w) => f.wish.includes(w))}
+            onToggle={addIdea}
+            ariaLabel="常见岗位建议"
+            layout="wrap"
+          />
         </div>
         <div className="jb-field jb-in" style={rise(3)}>
           <span>想要哪种（可多选）</span>
-          <div className="jb-chips wrap">
-            {(Object.entries(meta.work_types) as [WorkType, string][]).map(([k, name]) => (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={f.work_types.includes(k)}
-                onClick={() => setF({ ...f, work_types: toggle(f.work_types, k) })}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
+          <AppleMultiChipGroup
+            options={(Object.entries(meta.work_types) as [WorkType, string][]).map(([k, name]) => ({
+              value: k,
+              label: name,
+            }))}
+            values={f.work_types}
+            onToggle={(k) => setF({ ...f, work_types: toggle(f.work_types, k) })}
+            ariaLabel="想要哪种"
+            layout="wrap"
+          />
         </div>
         <div className="jb-field jb-in" style={rise(4)}>
           <span>什么时间有空（可多选）</span>
-          <div className="jb-chips wrap">
-            {meta.intent_times.map((t) => (
-              <button
-                key={t}
-                type="button"
-                aria-pressed={f.times.includes(t)}
-                onClick={() => setF({ ...f, times: toggle(f.times, t) })}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
+          <AppleMultiChipGroup
+            options={meta.intent_times}
+            values={f.times}
+            onToggle={(t) => setF({ ...f, times: toggle(f.times, t) })}
+            ariaLabel="什么时间有空"
+            layout="wrap"
+          />
         </div>
         <div className="jb-field jb-in" style={rise(5)}>
           <span>离家多远能接受</span>
-          <div className="jb-chips wrap">
-            {meta.intent_ranges.map((r) => (
-              <button
-                key={r}
-                type="button"
-                aria-pressed={f.reach === r}
-                onClick={() => setF({ ...f, reach: f.reach === r ? '' : r })}
-              >
-                {r}
-              </button>
-            ))}
-          </div>
+          <AppleChipGroup
+            options={meta.intent_ranges}
+            value={f.reach}
+            onChange={(r) => setF({ ...f, reach: f.reach === r ? '' : r })}
+            ariaLabel="离家多远能接受"
+            variant="chips"
+            layout="wrap"
+          />
         </div>
         <label className="jb-field jb-in" style={rise(6)}>
           <span>还想跟社区说的（可不填）</span>

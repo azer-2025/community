@@ -15,7 +15,7 @@ import {
 import { type FormEvent, useEffect, useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError } from '../../api/client';
-import { Button, IosSheet, Pill, useToast } from '../../components';
+import { AppleMultiChipGroup, Button, IosSheet, Pill, useToast } from '../../components';
 import { type FamilyCheckin, sendCheckinReminder } from '../bind/familyApi';
 import { when } from './api';
 import {
@@ -520,23 +520,15 @@ export function RequestVisitPanel({
             <span>请勿填写病历、具体药名或门锁密码。只写联络情况，方便值班员敲门核实。</span>
           </div>
 
-          <fieldset className="eg-quick-chips" aria-label="快捷原因词条">
-            {QUICK_REASONS.map((phrase) => {
-              const active = note.includes(phrase);
-              return (
-                <button
-                  key={phrase}
-                  type="button"
-                  className={`eg-quick-chip${active ? ' on' : ''}`}
-                  aria-pressed={active}
-                  onClick={() => toggleChip(phrase)}
-                  disabled={busy}
-                >
-                  {phrase}
-                </button>
-              );
-            })}
-          </fieldset>
+          <AppleMultiChipGroup
+            options={QUICK_REASONS}
+            values={QUICK_REASONS.filter((phrase) => note.includes(phrase))}
+            onToggle={(phrase) => {
+              if (!busy) toggleChip(phrase);
+            }}
+            ariaLabel="快捷原因词条"
+            layout="wrap"
+          />
 
           <form className="eg-sheet-form" onSubmit={submit}>
             <label htmlFor={noteId}>核实说明（必填，最多 {NOTE_MAX} 字）</label>

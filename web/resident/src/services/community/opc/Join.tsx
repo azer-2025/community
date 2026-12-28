@@ -14,7 +14,18 @@ import {
 } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, shrinkPhoto, useToast } from '../../../components';
+import {
+  AppleChipGroup,
+  AppleMultiChipGroup,
+  Button,
+  Emoji,
+  ErrorState,
+  NavBar,
+  Sk,
+  Skeleton,
+  shrinkPhoto,
+  useToast,
+} from '../../../components';
 import {
   addStudioPhoto,
   dropStudioPhoto,
@@ -308,24 +319,18 @@ function Form({ meta }: { meta: OpcMeta }) {
 
           <div className="op-field-in">
             <span>手艺分类</span>
-            <div className="op-fields">
-              {Object.entries(meta.fields).map(([k, label]) => {
-                const look = lookOf(k);
-                return (
-                  <button
-                    key={k}
-                    type="button"
-                    className={field === k ? 'on' : ''}
-                    style={tint(look.color)}
-                    aria-pressed={field === k}
-                    onClick={() => setField(k)}
-                  >
-                    <Emoji e={look.emoji} size={21} />
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
+            <AppleChipGroup
+              ariaLabel="手艺分类"
+              variant="chips"
+              layout="wrap"
+              options={Object.entries(meta.fields).map(([k, label]) => ({
+                value: k,
+                icon: <Emoji e={lookOf(k).emoji} size={17} />,
+                label,
+              }))}
+              value={field}
+              onChange={setField}
+            />
           </div>
 
           <label className="op-field-in">
@@ -361,20 +366,17 @@ function Form({ meta }: { meta: OpcMeta }) {
           <Step n={2} title="怎么找我" sub="在哪做、什么时候有空、收多少" />
           <div className="op-field-in">
             <span>服务方式（可多选）</span>
-            <div className="op-scope-pick">
-              {Object.entries(meta.scopes).map(([k, label]) => (
-                <button
-                  key={k}
-                  type="button"
-                  className={scopes.includes(k) ? 'on' : ''}
-                  aria-pressed={scopes.includes(k)}
-                  onClick={() => toggleScope(k)}
-                >
-                  <Emoji e={SCOPE_EMOJI[k] ?? '✨'} size={18} />
-                  {label}
-                </button>
-              ))}
-            </div>
+            <AppleMultiChipGroup
+              ariaLabel="服务方式"
+              layout="wrap"
+              options={Object.entries(meta.scopes).map(([k, label]) => ({
+                value: k,
+                icon: <Emoji e={SCOPE_EMOJI[k] ?? '✨'} size={16} />,
+                label,
+              }))}
+              values={scopes}
+              onToggle={toggleScope}
+            />
           </div>
 
           <label className="op-field-in">

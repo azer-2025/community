@@ -2,6 +2,7 @@ import { Camera, ChevronRight, Filter, ImagePlus, RefreshCw, ScanLine } from 'lu
 import { type CSSProperties, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  AppleChipGroup,
   AppleInfoLink,
   Emoji,
   Empty,
@@ -249,31 +250,16 @@ export default function Home() {
                 {data && <small>共 {reports.length} 份</small>}
               </div>
               {reports.length > 0 && (
-                <div className="rp-a-pills" role="tablist" aria-label="筛选报告">
-                  <span
-                    className="rp-a-pills-thumb"
-                    aria-hidden="true"
-                    style={{ transform: `translate3d(${filter === 'bad' ? 100 : 0}%, 0, 0)` }}
-                  />
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={filter === 'all'}
-                    className={`rp-a-pill${filter === 'all' ? ' is-on' : ''}`}
-                    onClick={() => switchFilter('all')}
-                  >
-                    全部
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={filter === 'bad'}
-                    className={`rp-a-pill${filter === 'bad' ? ' is-on' : ''}`}
-                    onClick={() => switchFilter('bad')}
-                  >
-                    有异常{badCount > 0 ? ` ${badCount}` : ''}
-                  </button>
-                </div>
+                <AppleChipGroup
+                  options={[
+                    { value: 'all', label: '全部' },
+                    { value: 'bad', label: '有异常', badge: badCount > 0 ? badCount : undefined },
+                  ]}
+                  value={filter}
+                  onChange={switchFilter}
+                  ariaLabel="筛选报告"
+                  variant="track"
+                />
               )}
             </div>
 

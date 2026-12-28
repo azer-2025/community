@@ -2,6 +2,7 @@ import { CalendarPlus, Check, ExternalLink, FileText, NotebookPen, Phone, Sparkl
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
+  AppleChipGroup,
   AppleDisclosure,
   Button,
   Emoji,
@@ -27,7 +28,6 @@ import {
   moneyText,
   putApplication,
   RESULT_TONE,
-  STATUS_TONE,
 } from '../api';
 import { Block, Conditions, RESULT_WORD, rise } from '../parts';
 
@@ -325,14 +325,19 @@ function Materials({
       }
     >
       {hasProxy && (
-        <div className="po-mini-seg">
-          <button type="button" disabled={saving} aria-pressed={!proxy} onClick={() => setProxy(false)}>
-            本人去办
-          </button>
-          <button type="button" disabled={saving} aria-pressed={proxy} onClick={() => setProxy(true)}>
-            请人代办
-          </button>
-        </div>
+        <AppleChipGroup<'self' | 'proxy'>
+          ariaLabel="办理方式"
+          variant="track"
+          fullWidth
+          value={proxy ? 'proxy' : 'self'}
+          onChange={(v) => {
+            if (!saving) setProxy(v === 'proxy');
+          }}
+          options={[
+            { value: 'self', label: '本人去办' },
+            { value: 'proxy', label: '请人代办' },
+          ]}
+        />
       )}
       {sorted.map((m) => {
         const on = m.need !== '不要' && ready.includes(m.name);
@@ -409,19 +414,16 @@ function ApplySheet({ p, onClose, onSaved }: { p: D; onClose: () => void; onSave
         {status !== '准备材料' && (
           <p className="po-sub">请按办理方的回执或答复更新。备注可写收到回执的日期，请不要填写证件号码。</p>
         )}
-        <div className="po-opts po-status">
-          {(meta?.application_status ?? ['准备材料', '已提交', '审核中', '已通过', '未通过']).map((s) => (
-            <button
-              type="button"
-              key={s}
-              className={`${status === s ? 'on' : ''} t-${STATUS_TONE[s]}`}
-              disabled={busy}
-              onClick={() => setStatus(s)}
-            >
-              {s}
-            </button>
-          ))}
-        </div>
+        <AppleChipGroup
+          ariaLabel="申请进度状态"
+          variant="chips"
+          layout="wrap"
+          options={meta?.application_status ?? ['准备材料', '已提交', '审核中', '已通过', '未通过']}
+          value={status}
+          onChange={(s) => {
+            if (!busy) setStatus(s);
+          }}
+        />
         <div className="po-input">
           <span>提醒我</span>
           <AppleDatePicker

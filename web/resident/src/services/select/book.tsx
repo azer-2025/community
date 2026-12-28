@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Emoji, useToast } from '../../components';
+import { AppleChipGroup, Button, Emoji, useToast } from '../../components';
 import { BASE, type Meta, type Product, placeOrders, type Way } from './api';
 import { cart, useCart } from './cart';
 import { Art, cutoffText, dayText, Sheet, Stepper, yuan } from './parts';
@@ -62,20 +62,18 @@ export function BookSheet({ p, meta, onClose }: { p: Product; meta?: Meta; onClo
         <Stepper value={qty} max={Math.max(1, max)} onChange={setQty} />
       </div>
       {p.ways.length > 1 && (
-        <div className="sl-ways">
-          {p.ways.map((w) => (
-            <button
-              key={w.key}
-              type="button"
-              aria-pressed={way === w.key}
-              className={way === w.key ? 'on' : ''}
-              onClick={() => setWay(w.key)}
-            >
-              <Emoji e={w.key === 'delivery' ? '🚚' : '🏪'} size={20} />
-              {w.text}
-            </button>
-          ))}
-        </div>
+        <AppleChipGroup<Way>
+          ariaLabel="取货方式"
+          variant="track"
+          fullWidth
+          value={way}
+          onChange={setWay}
+          options={p.ways.map((w) => ({
+            value: w.key,
+            label: w.text,
+            icon: <Emoji e={w.key === 'delivery' ? '🚚' : '🏪'} size={17} />,
+          }))}
+        />
       )}
       <PickupNote meta={meta} day={p.pickup_on} way={way} cutoff={p.cutoff_at} />
       <div className="sl-sheet-foot">

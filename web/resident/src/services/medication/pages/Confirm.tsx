@@ -1,7 +1,7 @@
 import { Minus, Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { AppleChipGroup, Button, Emoji, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { AppleDatePicker } from '../../../components/ApplePickers';
 import { BillsHeader } from '../../bills/BillsUi';
 import {
@@ -229,21 +229,21 @@ function ConfirmForm({ s }: { s?: Scan }) {
           {usages.length > 1 && (
             <div className="md-fr col">
               <span>药盒上写了 {usages.length} 种用法，选一种</span>
-              <div className="md-chips">
-                {usages.map((u, i) => (
-                  <button
-                    key={JSON.stringify(u)}
-                    className={usage === i ? 'on' : ''}
-                    onClick={() => {
-                      setUsage(i);
-                      setD((x) => fromUsage(u, x));
-                    }}
-                  >
-                    {u.who || `用法 ${i + 1}`}：一次{range(u.dose_min, u.dose_max, u.unit)}，一日
-                    {range(u.times_min, u.times_max, '次')}
-                  </button>
-                ))}
-              </div>
+              <AppleChipGroup
+                options={usages.map((u, i) => ({
+                  value: String(i),
+                  label: `${u.who || `用法 ${i + 1}`}：一次${range(u.dose_min, u.dose_max, u.unit)}，一日${range(u.times_min, u.times_max, '次')}`,
+                }))}
+                value={String(usage)}
+                onChange={(v) => {
+                  const i = Number(v);
+                  setUsage(i);
+                  setD((x) => fromUsage(usages[i], x));
+                }}
+                ariaLabel="选择用法"
+                variant="chips"
+                layout="wrap"
+              />
             </div>
           )}
           <div className="md-fr col">
@@ -285,30 +285,31 @@ function ConfirmForm({ s }: { s?: Scan }) {
           </div>
           <div className="md-fr col">
             <span>每天几次</span>
-            <div className="md-chips">
-              {[...new Set([1, 2, 3, 4, d.n])].map((n) => (
-                <button
-                  key={n}
-                  className={!d.asNeeded && d.n === n ? 'on' : ''}
-                  onClick={() => set({ n, asNeeded: false, times: null })}
-                >
-                  {n} 次
-                </button>
-              ))}
-              <button className={d.asNeeded ? 'on' : ''} onClick={() => set({ asNeeded: true })}>
-                必要时吃
-              </button>
-            </div>
+            <AppleChipGroup
+              options={[
+                ...[...new Set([1, 2, 3, 4, d.n])].map((n) => ({ value: String(n), label: `${n} 次` })),
+                { value: 'prn', label: '必要时吃' },
+              ]}
+              value={d.asNeeded ? 'prn' : String(d.n)}
+              onChange={(v) => {
+                if (v === 'prn') set({ asNeeded: true });
+                else set({ n: Number(v), asNeeded: false, times: null });
+              }}
+              ariaLabel="每天几次"
+              variant="chips"
+              layout="wrap"
+            />
           </div>
           <div className="md-fr col">
             <span>什么时候吃</span>
-            <div className="md-chips">
-              {Object.entries(TIMINGS).map(([k, v]) => (
-                <button key={k} className={d.timing === k ? 'on' : ''} onClick={() => set({ timing: k, times: null })}>
-                  {v}
-                </button>
-              ))}
-            </div>
+            <AppleChipGroup
+              options={Object.entries(TIMINGS).map(([k, v]) => ({ value: k, label: v }))}
+              value={d.timing}
+              onChange={(timing) => set({ timing, times: null })}
+              ariaLabel="什么时候吃"
+              variant="chips"
+              layout="wrap"
+            />
           </div>
         </div>
 
@@ -329,13 +330,14 @@ function ConfirmForm({ s }: { s?: Scan }) {
             </div>
             <h3 className="r-sec-title">吃多久</h3>
             <div className="r-card md-form">
-              <div className="md-chips">
-                {(Object.keys(COURSES) as Course[]).map((k) => (
-                  <button key={k} className={d.course === k ? 'on' : ''} onClick={() => set({ course: k })}>
-                    {COURSES[k]}
-                  </button>
-                ))}
-              </div>
+              <AppleChipGroup
+                options={(Object.keys(COURSES) as Course[]).map((k) => ({ value: k, label: COURSES[k] }))}
+                value={d.course}
+                onChange={(course) => set({ course })}
+                ariaLabel="吃多久"
+                variant="chips"
+                layout="wrap"
+              />
               {d.course === 'box' && <p className="md-sub">按规格算一盒能吃几天，吃完就不再提醒。</p>}
               {d.course === 'date' && (
                 <div className="md-fr">

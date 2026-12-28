@@ -1,6 +1,6 @@
 import { Unlink } from 'lucide-react';
 import { useState } from 'react';
-import { Button, Emoji, Empty, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { AppleChipGroup, Button, Emoji, Empty, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BillsHeader } from '../../bills/BillsUi';
 import { bindDevice, getDevices, getRules, timeText, unbindDevice } from '../api';
 import { usePatient } from '../patient';
@@ -79,13 +79,17 @@ export default function Devices() {
         <section className="r-card cr-form">
           <div className="cr-field">
             <span>设备</span>
-            <div className="cr-chips">
-              {Object.entries(rules?.device_kinds ?? { bp: '血压计', glucose: '血糖仪' }).map(([k, n]) => (
-                <button key={k} type="button" className={k === kind ? 'on' : ''} onClick={() => setKind(k)}>
-                  {n}
-                </button>
-              ))}
-            </div>
+            <AppleChipGroup
+              options={Object.entries(rules?.device_kinds ?? { bp: '血压计', glucose: '血糖仪' }).map(([k, label]) => ({
+                value: k,
+                label,
+              }))}
+              value={kind}
+              onChange={setKind}
+              ariaLabel="设备类型"
+              variant="chips"
+              layout="wrap"
+            />
           </div>
           <label className="cr-field">
             <span>序列号</span>

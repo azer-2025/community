@@ -2,6 +2,7 @@ import { Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  AppleChipGroup,
   Button,
   Emoji,
   ErrorState,
@@ -179,23 +180,25 @@ function Form({ meta, result }: { meta: Meta; result: Recognized }) {
         </label>
         <div className="sw-field">
           <span>分类</span>
-          <div className="sw-chips wrap">
-            {Object.entries(meta.categories).map(([k, v]) => (
-              <button key={k} type="button" aria-pressed={category === k} onClick={() => setCategory(k)}>
-                {v}
-              </button>
-            ))}
-          </div>
+          <AppleChipGroup
+            ariaLabel="选择闲置分类"
+            variant="chips"
+            layout="wrap"
+            value={category}
+            onChange={setCategory}
+            options={Object.entries(meta.categories).map(([k, v]) => ({ value: k, label: v }))}
+          />
         </div>
         <div className="sw-field">
           <span>成色</span>
-          <div className="sw-chips wrap">
-            {Object.entries(meta.conditions).map(([k, v]) => (
-              <button key={k} type="button" aria-pressed={condition === k} onClick={() => setCondition(k)}>
-                {v}
-              </button>
-            ))}
-          </div>
+          <AppleChipGroup
+            ariaLabel="选择成色"
+            variant="chips"
+            layout="wrap"
+            value={condition}
+            onChange={setCondition}
+            options={Object.entries(meta.conditions).map(([k, v]) => ({ value: k, label: v }))}
+          />
         </div>
         <label className="sw-field inline">
           <span>标价</span>

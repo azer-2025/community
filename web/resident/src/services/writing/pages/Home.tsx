@@ -12,10 +12,10 @@ import {
 import { type ReactNode, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  AppleChipGroup,
   AppleDisclosure,
   Button,
   ErrorState,
-  IosSegmented,
   IosSelectSheet,
   NavBar,
   Sk,
@@ -55,22 +55,18 @@ export default function Home({ title = '写作翻译' }: { title?: string }) {
         }
       />
       <div className="r-scroll wr-scroll">
-        <IosSegmented
+        <AppleChipGroup
           className="wr-seg"
           ariaLabel="工作模式"
+          variant="track"
+          fullWidth
           value={mode}
           options={MODES.map((m) => {
             const Icon = ICON[m];
             return {
               value: m,
-              label: meta ? (
-                <>
-                  <Icon size={17} aria-hidden="true" />
-                  {meta.modes[m]}
-                </>
-              ) : (
-                <Sk w={m === 'polish' ? 58 : 32} h={15} />
-              ),
+              icon: meta ? <Icon size={17} aria-hidden="true" /> : undefined,
+              label: meta ? meta.modes[m] : <Sk w={m === 'polish' ? 58 : 32} h={15} />,
             };
           })}
           onChange={(m) => setParams({ m }, { replace: true })}
@@ -133,8 +129,10 @@ function Choices({
         {icon}
         {title}
       </span>
-      <IosSegmented
+      <AppleChipGroup
         ariaLabel={title}
+        variant="track"
+        fullWidth
         options={Object.entries(options).map(([key, label]) => ({ value: key, label }))}
         value={value}
         onChange={onPick}

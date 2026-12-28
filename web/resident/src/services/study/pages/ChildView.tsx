@@ -2,6 +2,7 @@ import { CalendarClock, ChevronRight, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
+  AppleChipGroup,
   Button,
   Emoji,
   ErrorState,
@@ -330,19 +331,21 @@ function Today({ o, onDone }: { o: Overview; onDone: () => void }) {
   return (
     <div className="r-card st-panel st-rise">
       <p className="st-hint">今天还能加 {left} 分钟。</p>
-      <div className="st-chips">
-        {o.settings.extra_choices.map((m) => (
-          <button
-            type="button"
-            key={m}
-            className={`st-chip-btn ${extra === m ? 'on' : ''}`}
-            disabled={m > left}
-            onClick={() => setExtra(extra === m ? 0 : m)}
-          >
-            加 {m} 分钟
-          </button>
-        ))}
-      </div>
+      {o.settings.extra_choices.some((m) => m <= left) && (
+        <AppleChipGroup
+          ariaLabel="临时加时"
+          variant="chips"
+          layout="wrap"
+          options={o.settings.extra_choices
+            .filter((m) => m <= left)
+            .map((m) => ({ value: String(m), label: `加 ${m} 分钟` }))}
+          value={extra ? String(extra) : ''}
+          onChange={(v) => {
+            const m = Number(v);
+            setExtra(extra === m ? 0 : m);
+          }}
+        />
+      )}
       <IosSwitch checked={night} label="今天放开一次" sub="夜里和时段外也能用，只看时长" onChange={setNight} />
       {field}
       <Button block onClick={save} loading={busy} disabled={!ready || (!extra && !night)}>

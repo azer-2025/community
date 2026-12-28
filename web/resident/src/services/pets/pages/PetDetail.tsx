@@ -1,7 +1,18 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import {
+  AppleChipGroup,
+  Button,
+  Empty,
+  ErrorState,
+  NavBar,
+  Pill,
+  Sk,
+  Skeleton,
+  useLoad,
+  useToast,
+} from '../../../components';
 import {
   addCare,
   BASE,
@@ -191,13 +202,17 @@ function CareForm({
   return (
     <div className="r-card">
       <span className="pt-label">做了什么</span>
-      <div className="pt-chips">
-        {(Object.keys(meta.care_kinds) as CareKind[]).map((k) => (
-          <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>
-            {meta.care_kinds[k]}
-          </button>
-        ))}
-      </div>
+      <AppleChipGroup
+        options={(Object.keys(meta.care_kinds) as CareKind[]).map((k) => ({
+          value: k,
+          label: meta.care_kinds[k],
+        }))}
+        value={kind}
+        onChange={setKind}
+        ariaLabel="选择护理项目类型"
+        variant="chips"
+        layout="wrap"
+      />
       <label className="pt-label" htmlFor="pt-care-name">
         名称（选填）
       </label>

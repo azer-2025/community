@@ -1,7 +1,7 @@
 import { Phone } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Emoji, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
+import { AppleChipGroup, Emoji, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, useLoad } from '../../../components';
 import { distanceText, getPlaces } from '../api';
 
 const TABS = [
@@ -19,12 +19,15 @@ export default function Places() {
     <div className="r-page pt-page">
       <NavBar title="附近宠物店" />
       <div className="r-scroll pt-scroll">
-        <div className="pt-chips" style={{ margin: '12px 16px 0' }}>
-          {TABS.map(([k, v]) => (
-            <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>
-              {v}
-            </button>
-          ))}
+        <div style={{ margin: '12px 16px 0' }}>
+          <AppleChipGroup
+            options={TABS.map(([k, v]) => ({ value: k, label: v }))}
+            value={tab}
+            onChange={setTab}
+            ariaLabel="筛选附近宠物店"
+            variant="track"
+            fullWidth
+          />
         </div>
         {error ? (
           <ErrorState message={error} onRetry={reload} />
@@ -33,7 +36,7 @@ export default function Places() {
         ) : shown.length === 0 ? (
           <Empty>附近还没有登记这类店</Empty>
         ) : (
-          <div className="pt-list">
+          <div key={tab} className="pt-list ap-pane-enter">
             {shown.map((p) => (
               <div key={p.id} className="pt-row">
                 <Link to={`/s/community/shop/${p.id}`} className="pt-row" style={{ padding: 0, flex: 1, minWidth: 0 }}>

@@ -1,7 +1,7 @@
 import { Check, FileText } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { AppleChipGroup, Button, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import {
   BASE,
   book,
@@ -210,46 +210,43 @@ export default function Book() {
         {people.length > 1 && (
           <section className="hl-sec hl-in" style={stagger(0)}>
             <h3>给谁约</h3>
-            <div className="hl-pills">
-              {people.map((p) => (
-                <button
-                  type="button"
-                  key={p.id}
-                  className={(patient?.id === p.id ? 'on' : '') || undefined}
-                  disabled={summing || busy}
-                  onClick={() => {
-                    setWho(p.id);
-                    if (!p.me) {
-                      setSummary(null);
-                      setShareSummary(false);
-                    }
-                  }}
-                >
-                  {p.me ? '我自己' : p.name}
-                  {p.kind === 'authorized' && <small>授权家属</small>}
-                </button>
-              ))}
-            </div>
+            <AppleChipGroup
+              options={people.map((p) => ({
+                value: String(p.id),
+                label: p.me ? '我自己' : p.name,
+                badge: p.kind === 'authorized' ? '授权家属' : undefined,
+              }))}
+              value={String(patient?.id ?? '')}
+              onChange={(v) => {
+                if (summing || busy) return;
+                const nextId = Number(v);
+                const p = people.find((x) => x.id === nextId);
+                setWho(nextId);
+                if (p && !p.me) {
+                  setSummary(null);
+                  setShareSummary(false);
+                }
+              }}
+              ariaLabel="选择就诊人"
+              variant="chips"
+              layout="wrap"
+            />
           </section>
         )}
 
         <section className="hl-sec hl-in" style={stagger(1)}>
           <h3>科室</h3>
-          <div className="hl-pills">
-            {meta.depts.map((d) => (
-              <button
-                type="button"
-                key={d}
-                className={(d === dept ? 'on' : '') || undefined}
-                onClick={() => {
-                  setDept(d);
-                  setDoctorId(null);
-                }}
-              >
-                {d}
-              </button>
-            ))}
-          </div>
+          <AppleChipGroup
+            options={meta.depts}
+            value={dept}
+            onChange={(d) => {
+              setDept(d);
+              setDoctorId(null);
+            }}
+            ariaLabel="选择科室"
+            variant="chips"
+            layout="wrap"
+          />
         </section>
 
         <section className="hl-sec hl-in" style={stagger(2)}>

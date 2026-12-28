@@ -12,14 +12,13 @@ import {
 } from 'lucide-react';
 import { type CSSProperties, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ErrorState, Sk, Skeleton, useLoad } from '../../../components';
+import { AppleChipGroup, ErrorState, Sk, Skeleton, useLoad } from '../../../components';
 import {
   type BillBarSegment,
   BillsGlassMenu,
   BillsHeader,
   type BillsMenuItem,
   BillsProportionBar,
-  BillsSlidingSeg,
   billColorAt,
 } from '../../bills/BillsUi';
 import '../../bills/bills.css';
@@ -288,14 +287,16 @@ export default function Notices() {
 
         {/* 3 段滑动胶囊 */}
         <div className="gnl-in" style={{ '--i': 2 } as CSSProperties}>
-          <BillsSlidingSeg<Tab>
+          <AppleChipGroup<Tab>
             ariaLabel="公告分类"
+            variant="track"
+            fullWidth
             value={tab}
             onChange={onTab}
             options={[
-              { value: 'all', label: allRows.length ? `全部 ${allRows.length}` : '全部' },
-              { value: 'notice', label: noticeCount ? `公告 ${noticeCount}` : '公告' },
-              { value: 'activity', label: actCount ? `活动 ${actCount}` : '活动' },
+              { value: 'all', label: '全部', badge: allRows.length || undefined },
+              { value: 'notice', label: '公告', badge: noticeCount || undefined },
+              { value: 'activity', label: '活动', badge: actCount || undefined },
             ]}
           />
         </div>

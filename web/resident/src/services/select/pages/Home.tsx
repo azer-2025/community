@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ErrorState, Sk, Skeleton, SourceBadge, useLoad } from '../../../components';
+import { AppleChipGroup, ErrorState, Sk, Skeleton, SourceBadge, useLoad } from '../../../components';
 import { askButler, clearSelectHandoff, peekSelectHandoff } from '../../../lib/link-bus';
 import { useShopLive } from '../../../lib/shop-live';
 import { BillsGlassMenu, BillsHeader, type BillsMenuItem } from '../../bills/BillsUi';
@@ -52,10 +52,6 @@ export default function Home() {
   }, [allGoods]);
   const hero = featured[0];
   const liveGroups = useMemo(() => groups?.items.filter((g) => !g.closed) ?? [], [groups]);
-  const activeIdx = Math.max(
-    0,
-    TABS.findIndex((t) => t.key === tab),
-  );
 
   const menuItems: BillsMenuItem[] = [
     {
@@ -208,27 +204,16 @@ export default function Home() {
               )}
             </section>
 
-            <div className="sl-a-tabs sf-tabs" role="tablist" aria-label="社区优选分类">
-              <span
-                className="sl-a-tabs-thumb"
-                aria-hidden="true"
-                style={{ transform: `translate3d(${activeIdx * 100}%, 0, 0)` }}
-              />
-              {TABS.map((t) => (
-                <button
-                  key={t.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === t.key}
-                  className={`sl-a-tab${tab === t.key ? ' is-on' : ''}`}
-                  onClick={() => setTab(t.key)}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
+            <AppleChipGroup<Tab>
+              ariaLabel="社区优选分类"
+              variant="track"
+              fullWidth
+              options={TABS.map((t) => ({ value: t.key, label: t.label }))}
+              value={tab}
+              onChange={setTab}
+            />
 
-            <div key={tab} className="sl-a-pane">
+            <div key={tab} className="sl-a-pane ap-pane-enter">
               {(tab === 'all' || tab === 'goods') && (
                 <section>
                   <div className="sl-a-h2-row">

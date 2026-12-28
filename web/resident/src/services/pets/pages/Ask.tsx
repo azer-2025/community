@@ -1,6 +1,18 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import {
+  AppleChipGroup,
+  Button,
+  Emoji,
+  ErrorState,
+  NavBar,
+  Pill,
+  Sk,
+  Skeleton,
+  SkText,
+  useLoad,
+  useToast,
+} from '../../../components';
 import { type Answer, ask, distanceText, getPets, getQuestions, type Place } from '../api';
 
 const SAMPLES = ['猫咪换粮要注意什么？', '狗狗多久洗一次澡？', '打完疫苗能洗澡吗？'];
@@ -36,18 +48,17 @@ export default function Ask() {
           {pets && pets.length > 0 && (
             <>
               <span className="pt-label">问的是哪只</span>
-              <div className="pt-chips">
-                {pets.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    aria-pressed={petId === p.id}
-                    onClick={() => setPetId(petId === p.id ? undefined : p.id)}
-                  >
-                    {p.name}
-                  </button>
-                ))}
-              </div>
+              <AppleChipGroup
+                options={pets.map((p) => ({ value: String(p.id), label: p.name }))}
+                value={petId === undefined ? '' : String(petId)}
+                onChange={(v) => {
+                  const nextId = Number(v);
+                  setPetId(petId === nextId ? undefined : nextId);
+                }}
+                ariaLabel="选择提问的宠物"
+                variant="chips"
+                layout="wrap"
+              />
             </>
           )}
           <label className="pt-label" htmlFor="pt-q" style={pets?.length ? undefined : { marginTop: 0 }}>
@@ -61,12 +72,15 @@ export default function Ask() {
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
-          <div className="pt-chips" style={{ marginTop: 8 }}>
-            {SAMPLES.map((s) => (
-              <button key={s} type="button" onClick={() => setText(s)}>
-                {s}
-              </button>
-            ))}
+          <div style={{ marginTop: 8 }}>
+            <AppleChipGroup
+              options={SAMPLES}
+              value={SAMPLES.includes(text) ? text : ''}
+              onChange={(s) => setText(s)}
+              ariaLabel="常见问题示例"
+              variant="chips"
+              layout="wrap"
+            />
           </div>
           <div className="pt-form-actions">
             <Button loading={busy} disabled={!text.trim()} onClick={send}>

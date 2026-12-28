@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button, Empty, ErrorState, NavBar, Sk, Skeleton } from '../../../components';
+import { AppleChipGroup, Button, Empty, ErrorState, NavBar, Sk, Skeleton } from '../../../components';
 import { getEvents, type SecEvent } from '../api';
 import { EventRow } from './Home';
 
@@ -50,20 +50,17 @@ export default function Events() {
   return (
     <div className="r-page sc">
       <NavBar title="安防事件" />
-      <div className="sc-filter" role="tablist">
-        {TABS.map(([k, label]) => (
-          <button
-            key={k}
-            role="tab"
-            aria-selected={status === k}
-            className={status === k ? 'on' : ''}
-            onClick={() => setStatus(k)}
-          >
-            {label}
-          </button>
-        ))}
+      <div style={{ padding: '10px 16px 6px' }}>
+        <AppleChipGroup
+          options={TABS.map(([k, label]) => ({ value: k, label }))}
+          value={status}
+          onChange={setStatus}
+          ariaLabel="筛选安防事件"
+          variant="track"
+          fullWidth
+        />
       </div>
-      <div className="r-scroll sc-scroll">
+      <div key={status} className="r-scroll sc-scroll ap-pane-enter">
         {error && !items && <ErrorState message={error} onRetry={() => load()} />}
         {!items && !error && <EventsSkeleton />}
         {items && !items.length && <Empty>{status ? '这一类没有事件' : '还没有事件，设备报了什么会排在这里'}</Empty>}

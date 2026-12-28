@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ApiError, clearSensitiveCache, tokenStore } from '../../../api/client';
 import {
   ApGroup,
+  AppleChipGroup,
   ApRow,
   Button,
   Empty,
@@ -203,27 +204,23 @@ function AuthedFamilyHome() {
             </Empty>
           ) : (
             <>
-              <div className="eg-elder-switcher" role="tablist" aria-label="切换查看的长辈">
-                {entries.map((entry) => {
-                  const selected = entry.key === active?.key;
+              <AppleChipGroup
+                options={entries.map((entry) => {
                   const isAway = Boolean(entry.familyCheckin?.away || entry.familyCheckin?.reminder_status === 'away');
                   const isReported = Boolean(entry.familyCheckin?.reported_today);
                   const dotClass = isAway ? 'away' : isReported ? 'ok' : 'wait';
-                  return (
-                    <button
-                      key={entry.key}
-                      type="button"
-                      role="tab"
-                      aria-selected={selected}
-                      className={`eg-elder-tab${selected ? ' on' : ''}`}
-                      onClick={() => setSelectedKey(entry.key)}
-                    >
-                      <span className={`eg-elder-dot ${dotClass}`} aria-hidden="true" />
-                      <span>{entry.name}</span>
-                    </button>
-                  );
+                  return {
+                    value: entry.key,
+                    label: entry.name,
+                    icon: <span className={`eg-elder-dot ${dotClass}`} aria-hidden="true" />,
+                  };
                 })}
-              </div>
+                value={active?.key ?? ''}
+                onChange={setSelectedKey}
+                ariaLabel="切换查看的长辈"
+                variant="chips"
+                layout="scroll"
+              />
 
               {active && <FocusedElderSheet key={active.key} entry={active} onReloadOverview={reload} />}
             </>

@@ -2,6 +2,7 @@
 // biome-ignore-all lint/a11y/useKeyWithClickEvents: 同上；触屏场景无键盘导航
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { AppleChipGroup } from '../../../components';
 import { useLoad } from '../../../components/useLoad';
 import type { Payment } from '../../../pay/api';
 import { PaySheet } from '../../../pay/PaySheet';
@@ -103,18 +104,19 @@ export default function ItemOrders() {
       </div>
 
       <div style={{ padding: '0 14px' }}>
-        <div className="filters" style={{ margin: '0 0 10px' }}>
-          {(
-            [
-              ['incoming', `我卖出的 ${data?.incoming.length ?? 0}`],
-              ['bought', `我买到的 ${data?.bought.length ?? 0}`],
-              ['mine', `我发布的 ${data?.mine.length ?? 0}`],
-            ] as const
-          ).map(([k, label]) => (
-            <div key={k} className={tab === k ? 'chip on' : 'chip'} onClick={() => setTab(k)}>
-              {label}
-            </div>
-          ))}
+        <div style={{ margin: '0 0 10px' }}>
+          <AppleChipGroup
+            ariaLabel="交易分类"
+            variant="track"
+            fullWidth
+            options={[
+              { value: 'incoming', label: '我卖出的', badge: data?.incoming.length ?? 0 },
+              { value: 'bought', label: '我买到的', badge: data?.bought.length ?? 0 },
+              { value: 'mine', label: '我发布的', badge: data?.mine.length ?? 0 },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
         </div>
 
         {msg && <div className="empty">{msg}</div>}

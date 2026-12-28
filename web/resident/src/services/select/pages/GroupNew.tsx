@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Emoji, useLoad, useToast } from '../../../components';
+import { AppleChipGroup, Button, Emoji, useLoad, useToast } from '../../../components';
 import { AppleDateTimePicker } from '../../../components/ApplePickers';
 import { BillsHeader } from '../../bills/BillsUi';
 import { BASE, createGroup, getMeta } from '../api';
@@ -54,19 +54,14 @@ export default function GroupNew() {
       <div className="r-scroll sl-scroll with-bar">
         <section className="sl-card sl-form">
           <span className="sl-label">选个图标</span>
-          <div className="sl-emojis">
-            {EMOJIS.map((e) => (
-              <button
-                key={e}
-                type="button"
-                aria-pressed={emoji === e}
-                className={emoji === e ? 'on' : ''}
-                onClick={() => setEmoji(e)}
-              >
-                <Emoji e={e} size={24} />
-              </button>
-            ))}
-          </div>
+          <AppleChipGroup
+            ariaLabel="选个图标"
+            variant="chips"
+            layout="wrap"
+            value={emoji}
+            onChange={setEmoji}
+            options={EMOJIS.map((e) => ({ value: e, label: <Emoji e={e} size={22} /> }))}
+          />
 
           <label className="sl-field">
             <span className="sl-label">团什么</span>
@@ -90,13 +85,14 @@ export default function GroupNew() {
             </label>
             <div className="sl-field">
               <span className="sl-label">单位</span>
-              <div className="sl-units">
-                {UNITS.map((u) => (
-                  <button key={u} type="button" className={unit === u ? 'on' : ''} onClick={() => setUnit(u)}>
-                    {u}
-                  </button>
-                ))}
-              </div>
+              <AppleChipGroup
+                ariaLabel="选择单位"
+                variant="chips"
+                layout="wrap"
+                value={unit}
+                onChange={setUnit}
+                options={UNITS}
+              />
             </div>
           </div>
 

@@ -1,14 +1,7 @@
-import {
-  ChevronLeft,
-  ChevronRight,
-  ClipboardList,
-  RefreshCw,
-  ShieldCheck,
-  Sparkles,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, ClipboardList, RefreshCw, ShieldCheck, Sparkles } from 'lucide-react';
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ErrorState, Sk, Skeleton, useLoad } from '../../../components';
+import { AppleChipGroup, ErrorState, Sk, Skeleton, useLoad } from '../../../components';
 import { BillsGlassMenu, type BillsMenuItem } from '../../bills/BillsUi';
 import { BASE, type Brief, getAll, getRecommend } from '../api';
 import { PolicyCard, rise } from '../parts';
@@ -96,8 +89,7 @@ export default function Home({ title = '政务大厅' }: { title?: string }) {
     },
   ];
 
-  const reducedMotion =
-    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reducedMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const measureCard = useCallback((id: PlaybookId): SheetRect | null => {
     const el = id === 'eligible' ? blueRef.current : orangeRef.current;
@@ -153,9 +145,12 @@ export default function Home({ title = '政务大厅' }: { title?: string }) {
     }, 390);
   }, [activeBook, measureCard, reducedMotion]);
 
-  useEffect(() => () => {
-    if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+    },
+    [],
+  );
 
   // 计算 FLIP transform（仅动画 transform / opacity / border-radius，严格 60fps）
   const sheetStyle = useMemo<CSSProperties>(() => {
@@ -280,20 +275,14 @@ export default function Home({ title = '政务大厅' }: { title?: string }) {
         </div>
 
         {topics.length > 1 && (
-          <div className="po-chip-row" role="tablist" aria-label="按主题筛选政策">
-            {topics.map((t) => (
-              <button
-                key={t}
-                type="button"
-                role="tab"
-                aria-selected={topic === t}
-                className={`po-chip${topic === t ? ' is-on' : ''}`}
-                onClick={() => setTopic(t)}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
+          <AppleChipGroup
+            options={topics}
+            value={topic}
+            onChange={setTopic}
+            ariaLabel="按主题筛选政策"
+            variant="chips"
+            layout="scroll"
+          />
         )}
 
         {allError || recError ? (
@@ -361,12 +350,7 @@ export default function Home({ title = '政务大厅' }: { title?: string }) {
           >
             <div className="po-sheet-inner">
               <header className="po-sheet-top">
-                <button
-                  type="button"
-                  className="po-sheet-glass-btn"
-                  aria-label="收起返回"
-                  onClick={closePlaybook}
-                >
+                <button type="button" className="po-sheet-glass-btn" aria-label="收起返回" onClick={closePlaybook}>
                   <ChevronLeft size={20} strokeWidth={2.2} />
                 </button>
                 <span className="po-sheet-badge">政策手册</span>
@@ -376,53 +360,47 @@ export default function Home({ title = '政务大厅' }: { title?: string }) {
               <div className="po-sheet-grab" aria-hidden="true" />
 
               <div ref={sheetScrollRef} className="po-sheet-scroll">
-              <div className="po-sheet-hero">
-                <h1>{activeBook === 'eligible' ? '可领补贴' : '待补信息'}</h1>
-                <div className="po-sheet-hero-sub">
-                  <Sparkles size={14} strokeWidth={2.3} />
-                  <span>{activeItems.length} 项政策</span>
+                <div className="po-sheet-hero">
+                  <h1>{activeBook === 'eligible' ? '可领补贴' : '待补信息'}</h1>
+                  <div className="po-sheet-hero-sub">
+                    <Sparkles size={14} strokeWidth={2.3} />
+                    <span>{activeItems.length} 项政策</span>
+                  </div>
+                  {activeBook === 'missing' && (
+                    <Link to={`${BASE}/consent`} className="po-sheet-hero-cta">
+                      <ShieldCheck size={15} strokeWidth={2.2} />
+                      去授权补充信息
+                      <ChevronRight size={14} strokeWidth={2.4} />
+                    </Link>
+                  )}
                 </div>
-                {activeBook === 'missing' && (
-                  <Link to={`${BASE}/consent`} className="po-sheet-hero-cta">
-                    <ShieldCheck size={15} strokeWidth={2.2} />
-                    去授权补充信息
-                    <ChevronRight size={14} strokeWidth={2.4} />
-                  </Link>
+
+                {sheetTopics.length > 1 && (
+                  <AppleChipGroup
+                    options={sheetTopics}
+                    value={sheetTopic}
+                    onChange={setSheetTopic}
+                    ariaLabel="按主题筛选"
+                    variant="chips"
+                    layout="scroll"
+                  />
                 )}
-              </div>
 
-              {sheetTopics.length > 1 && (
-                <div className="po-sheet-chips" role="tablist" aria-label="按主题筛选">
-                  {sheetTopics.map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      role="tab"
-                      aria-selected={sheetTopic === t}
-                      className={`po-sheet-chip${sheetTopic === t ? ' is-on' : ''}`}
-                      onClick={() => setSheetTopic(t)}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {filteredSheetItems.length === 0 ? (
-                <div className="po-sheet-empty">
-                  {activeBook === 'eligible'
-                    ? '先授权几项基础信息，系统就能帮你找出可直接申领的补贴啦'
-                    : '太棒了，当前没有缺信息的政策'}
-                </div>
-              ) : (
-                <div className="po-sheet-list">
-                  {filteredSheetItems.map((p, i) => (
-                    <div key={p.code} className="po-sheet-item-wrap" style={rise(i)}>
-                      <PolicyCard p={p} i={i} showStatus />
-                    </div>
-                  ))}
-                </div>
-              )}
+                {filteredSheetItems.length === 0 ? (
+                  <div className="po-sheet-empty">
+                    {activeBook === 'eligible'
+                      ? '先授权几项基础信息，系统就能帮你找出可直接申领的补贴啦'
+                      : '太棒了，当前没有缺信息的政策'}
+                  </div>
+                ) : (
+                  <div className="po-sheet-list">
+                    {filteredSheetItems.map((p, i) => (
+                      <div key={p.code} className="po-sheet-item-wrap" style={rise(i)}>
+                        <PolicyCard p={p} i={i} showStatus />
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </section>

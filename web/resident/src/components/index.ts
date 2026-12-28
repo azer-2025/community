@@ -1,4 +1,5 @@
 // 居民端公共组件（B2-20 设计规范，用法见 web/resident/README.md）。各服务只从这里引用，不引用别的服务目录
+export { AppleChipGroup, AppleMultiChipGroup, type ChipOption } from './AppleChipGroup';
 export {
   ApGroup,
   AppleInfoLink,

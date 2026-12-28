@@ -1,6 +1,17 @@
 import { type CSSProperties, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, Emoji, Empty, ErrorState, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import {
+  AppleChipGroup,
+  Button,
+  Emoji,
+  Empty,
+  ErrorState,
+  Sk,
+  Skeleton,
+  SkText,
+  useLoad,
+  useToast,
+} from '../../../components';
 import { sendToLedger } from '../../../lib/link-bus';
 import { BillsHeader } from '../../bills/BillsUi';
 import { BASE, cancelOrder, getMine, type Order } from '../api';
@@ -20,14 +31,25 @@ export default function Orders() {
     <div className="r-page sl-page bl-page">
       <BillsHeader title="我的订单" />
       <div className="r-scroll sl-scroll">
-        <div className="sl-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected={tab === 'orders'} onClick={() => setTab('orders')}>
-            预订{list ? ` ${list.filter((o) => o.status !== 'cancelled').length}` : ''}
-          </button>
-          <button type="button" role="tab" aria-selected={tab === 'groups'} onClick={() => setTab('groups')}>
-            接龙{data ? ` ${data.groups.length}` : ''}
-          </button>
-        </div>
+        <AppleChipGroup<'orders' | 'groups'>
+          ariaLabel="订单与接龙切换"
+          variant="track"
+          fullWidth
+          value={tab}
+          onChange={setTab}
+          options={[
+            {
+              value: 'orders',
+              label: '预订',
+              badge: list ? list.filter((o) => o.status !== 'cancelled').length : undefined,
+            },
+            {
+              value: 'groups',
+              label: '接龙',
+              badge: data ? data.groups.length : undefined,
+            },
+          ]}
+        />
 
         {toCollect.length > 0 && tab === 'orders' && (
           <section className="sl-collect">

@@ -2,7 +2,7 @@ import './sq-ui.css';
 import { HandHeart, MapPin, Plus, Search, UserRound } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Emoji, ErrorState, Sk, Skeleton, SkText } from '../../components';
+import { AppleChipGroup, Emoji, ErrorState, Sk, Skeleton, SkText } from '../../components';
 import { yuan } from '../../pay/api';
 import {
   type Card,
@@ -147,20 +147,15 @@ export function Hub({
           立即发布
         </button>
       </div>
-      <div className="sq-chips" role="tablist">
-        {shown.map(([k, label]) => (
-          <button
-            key={k}
-            type="button"
-            role="tab"
-            aria-selected={k === tab}
-            className={k === tab ? 'sq-chip on' : 'sq-chip'}
-            onClick={() => go(k)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <AppleChipGroup
+        className="sq-chips"
+        ariaLabel="社区栏目"
+        variant="chips"
+        layout="scroll"
+        options={shown.map(([k, label]) => ({ value: k, label }))}
+        value={tab}
+        onChange={go}
+      />
       {error ? (
         <ErrorState message={error} onRetry={load} />
       ) : (

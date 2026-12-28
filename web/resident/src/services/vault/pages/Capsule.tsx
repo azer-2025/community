@@ -13,6 +13,8 @@ import { type FormEvent, useCallback, useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { tokenStore } from '../../../api/client';
 import {
+  AppleChipGroup,
+  AppleMultiChipGroup,
   Button,
   Empty,
   ErrorState,
@@ -319,23 +321,20 @@ function CapsuleEditor({
   return (
     <>
       {view.members.length > 1 && (
-        <div className="vault-member-tabs" role="tablist" aria-label="切换同户家庭成员">
-          {view.members.map((m) => {
-            const active = (selectedMember ?? view.member_id) === m.id;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                className={`vault-member-tab${active ? ' on' : ''}`}
-                onClick={() => onSelectMember(m.id)}
-              >
-                {m.name}（{m.relation}）
-              </button>
-            );
-          })}
-        </div>
+        <AppleChipGroup
+          ariaLabel="切换同户家庭成员"
+          variant="track"
+          layout="scroll"
+          options={view.members.map((m) => ({
+            value: String(m.id),
+            label: `${m.name}（${m.relation}）`,
+          }))}
+          value={String(selectedMember ?? view.member_id)}
+          onChange={(v) => {
+            const hit = view.members.find((m) => String(m.id) === v);
+            if (hit) onSelectMember(hit.id);
+          }}
+        />
       )}
 
       <section className="vault-card vault-ocr-entry">
@@ -359,22 +358,14 @@ function CapsuleEditor({
         {/* 1. 血型大按钮单选 */}
         <section className="vault-card">
           <h3>1. 血型（大按钮单选）</h3>
-          <div className="vault-blood-grid" role="radiogroup" aria-label="选择血型">
-            {BLOOD_TYPES.map((bt) => {
-              const on = form.blood_type === bt;
-              return (
-                <button
-                  key={bt}
-                  type="button"
-                  className={`vault-blood-btn${on ? ' on' : ''}`}
-                  aria-pressed={on}
-                  onClick={() => setForm((cur) => ({ ...cur, blood_type: bt }))}
-                >
-                  {bt}
-                </button>
-              );
-            })}
-          </div>
+          <AppleChipGroup
+            ariaLabel="选择血型"
+            variant="chips"
+            layout="wrap"
+            options={BLOOD_TYPES}
+            value={form.blood_type}
+            onChange={(bt) => setForm((cur) => ({ ...cur, blood_type: bt }))}
+          />
         </section>
 
         {/* 2. 严重过敏原醒目红签 */}
@@ -404,22 +395,13 @@ function CapsuleEditor({
 
           {!form.no_known_allergy && (
             <>
-              <div className="vault-chip-row">
-                {COMMON_ALLERGIES.map((al) => {
-                  const on = form.allergies.includes(al);
-                  return (
-                    <button
-                      key={al}
-                      type="button"
-                      className={`vault-red-chip${on ? ' on' : ''}`}
-                      aria-pressed={on}
-                      onClick={() => setForm((cur) => ({ ...cur, allergies: toggleItem(cur.allergies, al) }))}
-                    >
-                      {al}
-                    </button>
-                  );
-                })}
-              </div>
+              <AppleMultiChipGroup
+                ariaLabel="常见严重过敏原"
+                layout="wrap"
+                options={COMMON_ALLERGIES}
+                values={form.allergies}
+                onToggle={(al) => setForm((cur) => ({ ...cur, allergies: toggleItem(cur.allergies, al) }))}
+              />
 
               {form.allergies.length > 0 && (
                 <div className="vault-selected-red-tags">
@@ -469,40 +451,22 @@ function CapsuleEditor({
           <p>如装有心脏起搏器，请务必点选，提示医护避免强磁场检查。</p>
 
           <small className="vault-sub-label">体内植入物快捷标签</small>
-          <div className="vault-chip-row">
-            {COMMON_IMPLANTS.map((imp) => {
-              const on = form.implants.includes(imp);
-              return (
-                <button
-                  key={imp}
-                  type="button"
-                  className={`vault-tag-chip${on ? ' on' : ''}`}
-                  aria-pressed={on}
-                  onClick={() => setForm((cur) => ({ ...cur, implants: toggleItem(cur.implants, imp) }))}
-                >
-                  {imp}
-                </button>
-              );
-            })}
-          </div>
+          <AppleMultiChipGroup
+            ariaLabel="体内植入物快捷标签"
+            layout="wrap"
+            options={COMMON_IMPLANTS}
+            values={form.implants}
+            onToggle={(imp) => setForm((cur) => ({ ...cur, implants: toggleItem(cur.implants, imp) }))}
+          />
 
           <small className="vault-sub-label">重要基础病快捷标签</small>
-          <div className="vault-chip-row">
-            {COMMON_CONDITIONS.map((cond) => {
-              const on = form.conditions.includes(cond);
-              return (
-                <button
-                  key={cond}
-                  type="button"
-                  className={`vault-tag-chip${on ? ' on' : ''}`}
-                  aria-pressed={on}
-                  onClick={() => setForm((cur) => ({ ...cur, conditions: toggleItem(cur.conditions, cond) }))}
-                >
-                  {cond}
-                </button>
-              );
-            })}
-          </div>
+          <AppleMultiChipGroup
+            ariaLabel="重要基础病快捷标签"
+            layout="wrap"
+            options={COMMON_CONDITIONS}
+            values={form.conditions}
+            onToggle={(cond) => setForm((cur) => ({ ...cur, conditions: toggleItem(cur.conditions, cond) }))}
+          />
 
           <div className="vault-inline-add">
             <label htmlFor={customConditionId} className="vault-sr-only">

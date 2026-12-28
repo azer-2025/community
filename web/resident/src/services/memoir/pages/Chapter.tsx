@@ -4,9 +4,9 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '../../../api/client';
 import { uploadPhoto } from '../../../api/uploads';
 import {
+  AppleChipGroup,
   Button,
   ErrorState,
-  IosSegmented,
   IosSheet,
   IosSwitch,
   Sk,
@@ -279,14 +279,16 @@ function Body({ c, onChange }: { c: ChapterT; onChange: (c: ChapterT) => void })
           </div>
         </IosSheet>
       )}
-      <IosSegmented
+      <AppleChipGroup
         value={panel}
         ariaLabel="章节内容"
         className="mm-tabs"
+        variant="track"
+        fullWidth
         options={[
           { value: 'voice', label: '口述' },
           { value: 'text', label: dirty ? '正文 ·' : '正文' },
-          { value: 'photos', label: c.photo_list.length ? `配图 ${c.photo_list.length}` : '配图' },
+          { value: 'photos', label: '配图', badge: c.photo_list.length || undefined },
         ]}
         onChange={(next) => {
           if (locked) return toast(recording ? '请先结束录音' : '操作还在进行，请稍等');
@@ -839,10 +841,12 @@ function AlbumSheet({
 
   return (
     <IosSheet className="mm-sheet" title="挑选老照片" onClose={onClose}>
-      <IosSegmented
+      <AppleChipGroup
         value={tab}
         ariaLabel="切换选图相册"
         className="mm-sheet-seg"
+        variant="track"
+        fullWidth
         options={[
           { value: 'shared', label: '家庭共享相册' },
           { value: 'personal', label: '本户 AI 相册' },
@@ -959,17 +963,15 @@ function AlbumSheet({
           </div>
         ) : (
           <>
-            <div className="mm-book-chips">
-              {books.map((b) => (
-                <button
-                  key={b.id}
-                  type="button"
-                  aria-pressed={b.id === activeBookId}
-                  onClick={() => setSelectedBookId(b.id)}
-                >
-                  {b.title}
-                </button>
-              ))}
+            <div style={{ marginBottom: 10 }}>
+              <AppleChipGroup
+                options={books.map((b) => ({ value: String(b.id), label: b.title }))}
+                value={activeBookId ? String(activeBookId) : ''}
+                onChange={(v) => setSelectedBookId(Number(v))}
+                ariaLabel="选择家庭共享相册"
+                variant="chips"
+                layout="scroll"
+              />
             </div>
             {errorSharedBook ? (
               <ErrorState message={errorSharedBook} onRetry={reloadSharedBook} />

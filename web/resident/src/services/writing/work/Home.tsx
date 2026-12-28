@@ -12,10 +12,10 @@ import {
 } from 'lucide-react';
 import { type ReactNode, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, Sk, Skeleton, shrinkPhoto, useLoad, useToast } from '../../../components';
+import { AppleChipGroup, Button, ErrorState, Sk, Skeleton, shrinkPhoto, useLoad, useToast } from '../../../components';
 import { getMeta, getUsage, type Meta, type Mode, ocr, polish, translate, write } from '../api';
 import { WORK_BASE as BASE } from './paths';
-import { IosSegmented, IosSelectSheet } from './WorkControls';
+import { IosSelectSheet } from './WorkControls';
 import { NavBar } from './WorkNavBar';
 
 const MODES: Mode[] = ['write', 'translate', 'polish'];
@@ -47,22 +47,18 @@ export default function Home() {
         }
       />
       <div className="r-scroll wk-scroll">
-        <IosSegmented
+        <AppleChipGroup
           className="wk-seg"
           ariaLabel="工作模式"
+          variant="track"
+          fullWidth
           value={mode}
           options={MODES.map((m) => {
             const Icon = ICON[m];
             return {
               value: m,
-              label: meta ? (
-                <>
-                  <Icon size={17} aria-hidden="true" />
-                  {meta.modes[m]}
-                </>
-              ) : (
-                <Sk w={m === 'polish' ? 58 : 32} h={15} />
-              ),
+              icon: meta ? <Icon size={17} aria-hidden="true" /> : undefined,
+              label: meta ? meta.modes[m] : <Sk w={m === 'polish' ? 58 : 32} h={15} />,
             };
           })}
           onChange={(m) => setParams({ m }, { replace: true })}
@@ -128,8 +124,10 @@ function Choices({
         {icon}
         {title}
       </span>
-      <IosSegmented
+      <AppleChipGroup
         ariaLabel={title}
+        variant="track"
+        fullWidth
         options={Object.entries(options).map(([key, label]) => ({ value: key, label }))}
         value={value}
         onChange={onPick}

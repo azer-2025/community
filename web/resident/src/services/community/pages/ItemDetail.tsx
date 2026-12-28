@@ -2,6 +2,7 @@
 // biome-ignore-all lint/a11y/useKeyWithClickEvents: 同上；触屏场景无键盘导航
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { AppleChipGroup } from '../../../components';
 import { useLoad } from '../../../components/useLoad';
 import type { Payment } from '../../../pay/api';
 import { PaySheet } from '../../../pay/PaySheet';
@@ -80,14 +81,16 @@ export default function ItemDetail() {
         <button type="button" className="circle-icon-btn dark" onClick={() => nav(-1)}>
           ‹
         </button>
-        <div className="detail-tabs">
-          <span className={tab === 'goods' ? 'on' : ''} onClick={() => setTab('goods')}>
-            商品
-          </span>
-          <span className={tab === 'msg' ? 'on' : ''} onClick={() => setTab('msg')}>
-            留言{msgs.length > 0 ? ` ${msgs.length}` : ''}
-          </span>
-        </div>
+        <AppleChipGroup
+          ariaLabel="商品与留言切换"
+          variant="track"
+          options={[
+            { value: 'goods', label: '商品' },
+            { value: 'msg', label: '留言', badge: msgs.length > 0 ? msgs.length : undefined },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
         <button type="button" className="circle-icon-btn dark" onClick={() => nav('/s/community/report')}>
           ⚑
         </button>
@@ -281,18 +284,14 @@ export default function ItemDetail() {
                 </button>
                 <h3 className="sheet-title">确认购买 · {item.title}</h3>
                 <div className="sheet-label">成交方式</div>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  {['当面自提', '楼栋自提', '送货上门'].map((k) => (
-                    <button
-                      key={k}
-                      type="button"
-                      className={take === k ? 'chip on' : 'chip'}
-                      onClick={() => setTake(k)}
-                    >
-                      {k}
-                    </button>
-                  ))}
-                </div>
+                <AppleChipGroup
+                  ariaLabel="成交方式"
+                  variant="chips"
+                  layout="wrap"
+                  options={['当面自提', '楼栋自提', '送货上门']}
+                  value={take}
+                  onChange={setTake}
+                />
                 <div className="sheet-label">给卖家留言</div>
                 <input
                   className="sheet-field"

@@ -1,6 +1,17 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import {
+  AppleChipGroup,
+  Button,
+  Emoji,
+  ErrorState,
+  NavBar,
+  Sk,
+  Skeleton,
+  SkText,
+  useLoad,
+  useToast,
+} from '../../../components';
 import { clearAway, dayText, getElder, getHome, setAway, todayStr } from '../api';
 
 const addDays = (d: string, n: number) => {
@@ -101,20 +112,18 @@ export default function Away() {
                 </Button>
               </div>
             )}
-            <div className="eg-chips">
-              {quick.map((q) => (
-                <button
-                  key={q.days}
-                  type="button"
-                  onClick={() => {
-                    setStart(today);
-                    setEnd(addDays(today, q.days - 1));
-                  }}
-                >
-                  {q.label}
-                </button>
-              ))}
-            </div>
+            <AppleChipGroup
+              options={quick.map((q) => ({ value: String(q.days), label: q.label }))}
+              value={String(quick.find((q) => start === today && end === addDays(today, q.days - 1))?.days ?? '')}
+              onChange={(v) => {
+                const days = Number(v);
+                setStart(today);
+                setEnd(addDays(today, days - 1));
+              }}
+              ariaLabel="快捷暂停天数"
+              variant="chips"
+              layout="wrap"
+            />
             <div className="r-card eg-form">
               <label>
                 <span>哪天出门</span>

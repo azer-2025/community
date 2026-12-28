@@ -2,6 +2,7 @@ import { ChevronRight, Sparkles, ThumbsUp } from 'lucide-react';
 import { type CSSProperties, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  AppleChipGroup,
   Button,
   Emoji,
   ErrorState,
@@ -50,9 +51,11 @@ export default function Report() {
             ]}
           />
         </div>
-        {tab === 'new' && <NewReport />}
-        {tab === 'mine' && <ReportList load={myReports} empty="还没报过事。看到小区里有问题，随手拍一下" />}
-        {tab === 'all' && <ReportList load={() => publicReports()} empty="最近没有邻居报事" />}
+        <div key={tab} className="ap-pane-enter">
+          {tab === 'new' && <NewReport />}
+          {tab === 'mine' && <ReportList load={myReports} empty="还没报过事。看到小区里有问题，随手拍一下" />}
+          {tab === 'all' && <ReportList load={() => publicReports()} empty="最近没有邻居报事" />}
+        </div>
       </div>
     </div>
   );
@@ -162,23 +165,18 @@ function ReportForm({ meta }: { meta: Meta }) {
           </button>
         </div>
         {aiMsg && <p className={`gv-ai-msg${by === 'ai' && category ? '' : ' err'}`}>{aiMsg}</p>}
-        <div className="gv-cats">
-          {Object.entries(meta.categories).map(([k, name]) => {
-            const look = lookOf(CATEGORY_LOOK, k);
-            return (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={category === k}
-                style={tint(look.color)}
-                onClick={() => pick(k)}
-              >
-                <Emoji e={look.emoji} size={20} />
-                <span>{name}</span>
-              </button>
-            );
-          })}
-        </div>
+        <AppleChipGroup
+          ariaLabel="选择报事分类"
+          variant="chips"
+          layout="wrap"
+          value={category}
+          onChange={pick}
+          options={Object.entries(meta.categories).map(([k, name]) => ({
+            value: k,
+            label: name,
+            icon: <Emoji e={lookOf(CATEGORY_LOOK, k).emoji} size={18} />,
+          }))}
+        />
 
         <div className="gv-label-row">
           <span className="gv-label">在哪</span>
@@ -191,13 +189,14 @@ function ReportForm({ meta }: { meta: Meta }) {
             ]}
           />
         </div>
-        <div className="gv-chips">
-          {where.map((w) => (
-            <button key={w} type="button" aria-pressed={near === w} onClick={() => setNear(w)}>
-              {w}
-            </button>
-          ))}
-        </div>
+        <AppleChipGroup
+          ariaLabel="选择所在位置"
+          variant="chips"
+          layout="wrap"
+          value={near}
+          onChange={setNear}
+          options={where}
+        />
         <input
           className="gv-input gv-line"
           maxLength={meta.limits.place}

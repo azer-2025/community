@@ -1,7 +1,7 @@
 import { ArrowDownUp, ChevronRight, ClipboardList, Gift } from 'lucide-react';
 import { type CSSProperties, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { AppleChipGroup, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import {
   ACTIVE,
   type Benefits,
@@ -84,22 +84,26 @@ export default function Home() {
           <CatalogSkeleton />
         ) : catalog ? (
           <>
-            <div className="lf-cats">
-              {categories.map((c) => (
-                <button key={c} className={c === category ? 'on' : ''} onClick={() => setCategory(c)}>
-                  {c}
-                </button>
-              ))}
-            </div>
+            <AppleChipGroup
+              ariaLabel="按服务分类筛选"
+              variant="chips"
+              layout="scroll"
+              options={categories}
+              value={category}
+              onChange={setCategory}
+            />
             <div className="lf-bar">
               <b>{shown.length} 项服务</b>
               <span className="lf-sorts">
                 <ArrowDownUp size={14} />
-                {SORTS.map((s) => (
-                  <button key={s.key} className={s.key === sort ? 'on' : ''} onClick={() => setSort(s.key)}>
-                    {s.label}
-                  </button>
-                ))}
+                <AppleChipGroup<Sort>
+                  ariaLabel="排序方式"
+                  variant="chips"
+                  layout="scroll"
+                  options={SORTS.map((s) => ({ value: s.key, label: s.label }))}
+                  value={sort}
+                  onChange={setSort}
+                />
               </span>
             </div>
             {category !== ALL && (

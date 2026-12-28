@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ErrorState, NavBar, Skeleton, useLoad } from '../../../components';
+import { AppleChipGroup, ErrorState, NavBar, Skeleton, useLoad } from '../../../components';
 import { addDays, BASE, byTime, cnToday, dayLabel, getRange, type Item, weekday } from '../api';
 import { ItemRow, ItemRowSk, rise } from '../parts';
 
@@ -58,14 +58,17 @@ export default function Calendar() {
         }
       />
       <div className="r-scroll as-scroll flat">
-        <div className="as-seg" role="tablist">
-          <button type="button" role="tab" aria-selected={view === 'week'} onClick={() => go({ v: 'week' })}>
-            周
-          </button>
-          <button type="button" role="tab" aria-selected={view === 'month'} onClick={() => go({ v: 'month' })}>
-            月
-          </button>
-        </div>
+        <AppleChipGroup
+          options={[
+            { value: 'week', label: '周' },
+            { value: 'month', label: '月' },
+          ]}
+          value={view}
+          onChange={(v) => go({ v })}
+          ariaLabel="切换周月视图"
+          variant="track"
+          fullWidth
+        />
         <div className="as-cal-head">
           <button type="button" className="as-icon" onClick={() => shift(-1)} aria-label="往前">
             <ChevronLeft size={22} />

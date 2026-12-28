@@ -1,7 +1,19 @@
 import { Check, Mic, Send, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Emoji, Empty, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import {
+  AppleChipGroup,
+  Button,
+  Emoji,
+  Empty,
+  ErrorState,
+  NavBar,
+  Sk,
+  Skeleton,
+  SkText,
+  useLoad,
+  useToast,
+} from '../../../components';
 import { getHome, getReport, getSent, leaveMessage, MOOD_TONE, type Mood, timeText } from '../api';
 import { type Clip, canRecord, useRecorder } from '../voice';
 
@@ -38,18 +50,14 @@ export default function Family() {
         ) : (
           <>
             {elders.length > 1 && (
-              <div className="cp-chips">
-                {elders.map((e) => (
-                  <button
-                    key={e.id}
-                    type="button"
-                    className={e.id === elder.id ? 'on' : ''}
-                    onClick={() => setParams({ e: String(e.id) }, { replace: true })}
-                  >
-                    {e.name}
-                  </button>
-                ))}
-              </div>
+              <AppleChipGroup
+                options={elders.map((e) => ({ value: String(e.id), label: e.name }))}
+                value={String(elder.id)}
+                onChange={(v) => setParams({ e: v }, { replace: true })}
+                ariaLabel="选择长辈"
+                variant="chips"
+                layout="scroll"
+              />
             )}
             <ReportCard elderId={elder.id} />
             <Leave elderId={elder.id} name={elder.name} max={home.voice_seconds_max} />

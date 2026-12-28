@@ -1,7 +1,7 @@
 import { Download } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { AppleChipGroup, Button, Emoji, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BillsHeader } from '../../bills/BillsUi';
 import { BASE, downloadForm, type FormCell, getForm } from '../api';
 import { rise } from '../parts';
@@ -130,13 +130,14 @@ export default function FormPage() {
             </div>
             <div className="po-blk po-in" style={rise(2)}>
               <h3>生成前可以先补上</h3>
-              <div className="po-opts">
-                {['男', '女'].map((g) => (
-                  <button type="button" key={g} className={extra.性别 === g ? 'on' : ''} onClick={() => set('性别', g)}>
-                    {g}
-                  </button>
-                ))}
-              </div>
+              <AppleChipGroup
+                ariaLabel="选择性别"
+                variant="chips"
+                layout="wrap"
+                options={['男', '女']}
+                value={extra.性别 ?? ''}
+                onChange={(g) => set('性别', g)}
+              />
               {EXTRA.map((k) => (
                 <label key={k} className="po-input">
                   <span>{k}</span>

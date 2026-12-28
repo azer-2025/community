@@ -14,14 +14,12 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useResidentToken } from '../../../api/client';
-import { AppleDisclosure, Button, ErrorState, NavBar, useLoad } from '../../../components';
-import { BillsSlidingSeg } from '../../bills/BillsUi';
+import { AppleChipGroup, AppleDisclosure, Button, ErrorState, NavBar, useLoad } from '../../../components';
 import '../../bills/bills.css';
 import { getMeal, type MealSnapshot } from '../../recipes/meal-api';
 import { meals } from '../../recipes/planner';
 import { type DateField, DateFieldButton, DateTimeEditor, PeopleField } from '../ActionControls';
 import ActionSheet from '../ActionSheet';
-import { FamilyPlanSkeleton } from '../FamilyPlanSkeleton';
 import {
   type Context,
   detail,
@@ -36,6 +34,7 @@ import {
 } from '../action-api';
 import { cnNow, getIntent, type Intent, prefillDay, shiftDay, validDay } from '../action-intent';
 import { BASE } from '../api';
+import { FamilyPlanSkeleton } from '../FamilyPlanSkeleton';
 import { MealPicker } from '../MealPanel';
 import { type MealChoice, slotFor } from '../meal-model';
 import {
@@ -541,16 +540,16 @@ function Editor({
                       placeholder={`比如：${scenarioDef.phrase}`}
                     />
                     <div key={category} className="fa-idea-bar fps-pop-in">
-                      {SCENARIO_IDEAS[category].map((idea) => (
-                        <button
-                          key={idea.label}
-                          type="button"
-                          className={`fa-idea-pill${prompt.trim() === idea.text ? ' is-on' : ''}`}
-                          onClick={() => setPrompt(idea.text)}
-                        >
-                          {idea.label}
-                        </button>
-                      ))}
+                      <AppleChipGroup
+                        options={SCENARIO_IDEAS[category].map((idea) => ({ value: idea.text, label: idea.label }))}
+                        value={
+                          SCENARIO_IDEAS[category].some((idea) => idea.text === prompt.trim()) ? prompt.trim() : ''
+                        }
+                        onChange={setPrompt}
+                        ariaLabel="场景快捷填充"
+                        variant="chips"
+                        layout="wrap"
+                      />
                     </div>
                   </section>
 
@@ -586,14 +585,16 @@ function Editor({
             <>
               {/* 三段式液态玻璃分页滑块：基础 / 分工 / 联动 */}
               <div className="fa-edit-seg">
-                <BillsSlidingSeg
+                <AppleChipGroup
                   ariaLabel="编辑分页"
                   value={editTab}
                   onChange={switchEditTab}
+                  variant="track"
+                  fullWidth
                   options={[
                     { value: 'basic', label: '基础信息' },
-                    { value: 'tasks', label: `分工 ${d.tasks.length}` },
-                    { value: 'links', label: `联动 ${serviceIds.length}` },
+                    { value: 'tasks', label: '分工', badge: d.tasks.length },
+                    { value: 'links', label: '联动', badge: serviceIds.length },
                   ]}
                 />
               </div>
@@ -945,16 +946,14 @@ function Editor({
                 />
               </div>
               <div className="fa-ts-quick">
-                {QUICK_TASKS.map((q) => (
-                  <button
-                    key={q}
-                    type="button"
-                    className={`fa-ts-qchip${task.title === q ? ' is-on' : ''}`}
-                    onClick={() => updateTask(idx, { title: q })}
-                  >
-                    {q}
-                  </button>
-                ))}
+                <AppleChipGroup
+                  options={QUICK_TASKS}
+                  value={QUICK_TASKS.includes(task.title) ? task.title : ''}
+                  onChange={(q) => updateTask(idx, { title: q })}
+                  ariaLabel="快捷任务"
+                  variant="chips"
+                  layout="wrap"
+                />
               </div>
 
               {/* ② iOS 全宽单行「负责人」（与下方截止时间 1:1 对称，去孤立小方卡与重复字） */}
@@ -964,28 +963,23 @@ function Editor({
                 </span>
                 <span className="fa-ts-time-lbl">负责人</span>
                 <div className="fa-ts-who-pills">
-                  {data.members.map((m) => {
-                    const name = memberName(data, m.id);
-                    const isMe = m.id === data.me_id;
-                    const on = m.id === task.assignee_id;
-                    const single = data.members.length === 1;
-                    return (
-                      <button
-                        key={m.id}
-                        type="button"
-                        aria-pressed={on}
-                        className={`fa-ts-who-pill${on ? ' is-on' : ''}`}
-                        onClick={() => updateTask(idx, { assignee_id: m.id })}
-                      >
-                        {isMe ? (
-                          <UserCheck size={14} strokeWidth={2.2} aria-hidden="true" />
-                        ) : (
-                          on && <Check size={13} strokeWidth={2.5} aria-hidden="true" />
-                        )}
-                        <span>{isMe && single ? '我自己' : name}</span>
-                      </button>
-                    );
-                  })}
+                  <AppleChipGroup
+                    options={data.members.map((m) => {
+                      const name = memberName(data, m.id);
+                      const isMe = m.id === data.me_id;
+                      const single = data.members.length === 1;
+                      return {
+                        value: String(m.id),
+                        label: isMe && single ? '我自己' : name,
+                        icon: isMe ? <UserCheck size={14} strokeWidth={2.2} /> : undefined,
+                      };
+                    })}
+                    value={task.assignee_id ? String(task.assignee_id) : ''}
+                    onChange={(v) => updateTask(idx, { assignee_id: Number(v) })}
+                    ariaLabel="选择负责人"
+                    variant="chips"
+                    layout="scroll"
+                  />
                 </div>
               </div>
 

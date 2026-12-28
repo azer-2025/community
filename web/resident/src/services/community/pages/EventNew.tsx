@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { NavBar } from '../../../components';
+import { AppleChipGroup, NavBar } from '../../../components';
 import { createEvent } from '../v5api';
 import '../v5.css';
-
-const cls = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(' ');
 
 /** 发一场社区活动（D-249）：主办方三类，名额 0 = 不限 */
 export default function EventNew() {
@@ -90,18 +88,14 @@ export default function EventNew() {
             />
             <span className="v5-muted">0 = 不限</span>
           </div>
-          <div className="v5-row" style={{ gap: 8, flexWrap: 'wrap' }}>
-            {orgs.map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                className={cls('v5-btn', organizer !== k && 'ghost')}
-                onClick={() => setOrganizer(k)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <AppleChipGroup
+            ariaLabel="主办方类型"
+            variant="chips"
+            layout="wrap"
+            options={orgs.map(([k, label]) => ({ value: k, label }))}
+            value={organizer}
+            onChange={setOrganizer}
+          />
         </div>
         {err && <div className="v5-card v5-muted">{err}</div>}
         <button type="button" className="v5-btn" style={{ width: '100%', height: 46 }} disabled={busy} onClick={submit}>

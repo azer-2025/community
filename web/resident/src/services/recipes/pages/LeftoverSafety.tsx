@@ -1,6 +1,6 @@
 import { BookOpen, Check, ChevronsUpDown, Clock3, ExternalLink, Play, Snowflake, TriangleAlert } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { AppleDisclosure, IosSegmented, IosSheet } from '../../../components';
+import { AppleChipGroup, AppleDisclosure, IosSheet } from '../../../components';
 
 const rules = {
   rice: {
@@ -61,9 +61,11 @@ export default function LeftoverSafety() {
       className="rc-leftovers"
     >
       <div className="rc-leftover-body">
-        <IosSegmented<keyof typeof rules>
+        <AppleChipGroup<keyof typeof rules>
           ariaLabel="剩菜种类"
           value={food}
+          variant="track"
+          fullWidth
           options={(['rice', 'cooked'] as const).map((value) => ({ value, label: rules[value].name }))}
           onChange={(value) => {
             if (value === food) return;

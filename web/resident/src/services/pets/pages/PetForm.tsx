@@ -1,7 +1,17 @@
 import { Camera } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, shrinkPhoto, useLoad, useToast } from '../../../components';
+import {
+  AppleChipGroup,
+  Button,
+  ErrorState,
+  NavBar,
+  Sk,
+  Skeleton,
+  shrinkPhoto,
+  useLoad,
+  useToast,
+} from '../../../components';
 import {
   addPet,
   BASE,
@@ -132,18 +142,14 @@ function Form({ meta, id, old }: { meta: Meta; id?: string; old: PetDetail | nul
             onChange={(e) => set({ name: e.target.value })}
           />
           <span className="pt-label">是什么</span>
-          <div className="pt-chips">
-            {Object.entries(meta.species).map(([k, v]) => (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={d.species === k}
-                onClick={() => set({ species: k as PetIn['species'] })}
-              >
-                {v}
-              </button>
-            ))}
-          </div>
+          <AppleChipGroup
+            options={Object.entries(meta.species).map(([k, v]) => ({ value: k, label: v }))}
+            value={d.species}
+            onChange={(k) => set({ species: k as PetIn['species'] })}
+            ariaLabel="选择宠物种类"
+            variant="chips"
+            layout="wrap"
+          />
           <label className="pt-label" htmlFor="pt-breed">
             品种（选填）
           </label>
@@ -156,13 +162,14 @@ function Form({ meta, id, old }: { meta: Meta; id?: string; old: PetDetail | nul
             onChange={(e) => set({ breed: e.target.value })}
           />
           <span className="pt-label">性别</span>
-          <div className="pt-chips">
-            {Object.entries(meta.genders).map(([k, v]) => (
-              <button key={k} type="button" aria-pressed={d.gender === k} onClick={() => set({ gender: k })}>
-                {v}
-              </button>
-            ))}
-          </div>
+          <AppleChipGroup
+            options={Object.entries(meta.genders).map(([k, v]) => ({ value: k, label: v }))}
+            value={d.gender}
+            onChange={(k) => set({ gender: k })}
+            ariaLabel="选择宠物性别"
+            variant="chips"
+            layout="wrap"
+          />
           <div className="pt-two">
             <div>
               <label className="pt-label" htmlFor="pt-bday">

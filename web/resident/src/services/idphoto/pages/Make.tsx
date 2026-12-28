@@ -1,7 +1,7 @@
-import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  AppleChipGroup,
   Button,
   ErrorState,
   NavBar,
@@ -82,14 +82,29 @@ function Form({ meta, initialSpec }: { meta: Meta; initialSpec: string }) {
           ))}
         </div>
         <h2 className="ip-h2">底色</h2>
-        <div className="ip-bgs">
-          {current.backgrounds.map((b) => (
-            <button key={b} type="button" aria-pressed={background === b} onClick={() => setBg(b)}>
-              <i style={{ background: meta.backgrounds[b].color }}>{background === b && <Check size={16} />}</i>
-              {meta.backgrounds[b].name}
-            </button>
-          ))}
-        </div>
+        <AppleChipGroup
+          ariaLabel="底色"
+          variant="chips"
+          layout="wrap"
+          options={current.backgrounds.map((b) => ({
+            value: b,
+            icon: (
+              <span
+                style={{
+                  display: 'inline-block',
+                  width: 14,
+                  height: 14,
+                  borderRadius: '50%',
+                  background: meta.backgrounds[b].color,
+                  border: '1px solid rgba(0, 0, 0, 0.14)',
+                }}
+              />
+            ),
+            label: meta.backgrounds[b].name,
+          }))}
+          value={background}
+          onChange={setBg}
+        />
         <p className="ip-note left">
           {current.name}：{current.width}×{current.height} 像素，{current.mm} 毫米，生成后还会排一张 6 寸冲印版。
         </p>

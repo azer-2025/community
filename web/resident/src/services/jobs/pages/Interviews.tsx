@@ -1,7 +1,17 @@
 import { ChevronRight, Play } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import {
+  AppleChipGroup,
+  Button,
+  Emoji,
+  ErrorState,
+  NavBar,
+  Sk,
+  Skeleton,
+  useLoad,
+  useToast,
+} from '../../../components';
 import { BASE, dateText, getInterviews, getJobs, startInterview } from '../api';
 import { rise } from '../parts';
 
@@ -38,21 +48,23 @@ export default function Interviews() {
         <div className="jb-sec">
           <h3>面哪个岗位</h3>
         </div>
-        <div className="jb-chips jb-pad">
-          {!jobs && <JobChipsSkeleton />}
-          {jobs?.items.map((j) => (
-            <button
-              key={j.id}
-              type="button"
-              aria-pressed={pick === j.id}
-              onClick={() => {
-                setPick(pick === j.id ? null : j.id);
+        <div className="jb-pad">
+          {!jobs ? (
+            <JobChipsSkeleton />
+          ) : (
+            <AppleChipGroup
+              options={jobs.items.map((j) => ({ value: String(j.id), label: j.title }))}
+              value={pick ? String(pick) : ''}
+              onChange={(v) => {
+                const id = Number(v);
+                setPick(pick === id ? null : id);
                 setTitle('');
               }}
-            >
-              {j.title}
-            </button>
-          ))}
+              ariaLabel="选择面试岗位"
+              variant="chips"
+              layout="wrap"
+            />
+          )}
         </div>
         <div className="jb-form">
           <label className="jb-field">
