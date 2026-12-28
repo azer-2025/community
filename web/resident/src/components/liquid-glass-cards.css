@@ -1,0 +1,381 @@
+/*
+ * 全站服务页 iOS 26 虹彩液态玻璃卡片与浮层系统（1:1 对齐「生活记账 · 添加成员」液态玻璃质感）
+ * - 使用双层 background (padding-box + border-box) 实现 1px 虹彩折射高光边，零 ::before/::after 冲突。
+ * - 分层通透度：页面常规卡片用温润乳白液态玻璃（文字清晰耐看）；弹窗/浮层/底部 Sheet 用高透折射毛玻璃 + 去模糊弹簧展开。
+ * - 保护已 1:1 精修的定制页面（用药提醒台历 mc、报事报修 tk、生活记账 sb、AI 绘画 dr/kd）。
+ */
+
+:root {
+  --lg-card-radius: 24px;
+  --lg-pop-radius: 28px;
+  --lg-sheet-radius: 32px;
+  --lg-spring: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --lg-rim: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(165, 216, 255, 0.56) 24%,
+    rgba(255, 255, 255, 0.36) 50%,
+    rgba(255, 196, 158, 0.48) 76%,
+    rgba(196, 181, 253, 0.52) 100%
+  );
+  --lg-card-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(246, 247, 251, 0.76) 100%);
+  --lg-pop-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.68) 0%, rgba(246, 246, 250, 0.52) 100%);
+
+  --lg-card-shadow:
+    0 12px 32px rgba(15, 23, 42, 0.06),
+    0 3px 10px rgba(15, 23, 42, 0.03),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    inset 0 -3px 10px rgba(255, 255, 255, 0.62),
+    inset 0 0 22px rgba(255, 255, 255, 0.24);
+  --lg-pop-shadow:
+    0 24px 56px rgba(0, 0, 0, 0.14),
+    0 6px 18px rgba(0, 0, 0, 0.05),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    inset 0 -3px 10px rgba(255, 255, 255, 0.62),
+    inset 0 0 26px rgba(255, 255, 255, 0.26);
+}
+
+/* ==================== 1. 全站柔灰微光画布（让乳白虹彩玻璃卡片立体浮起） ==================== */
+#root
+  :is(
+    .r-page,
+    .ai-page,
+    .as-page,
+    .bl-page,
+    .bd-page,
+    .bd-apple-page,
+    .cr-page,
+    .cr-w-page,
+    .cr-tc-page,
+    .sq-page,
+    .v5-page,
+    .cp-page,
+    .eg-page,
+    .es-page,
+    .fa-page,
+    .fpb-page,
+    .fp-page,
+    .gv-page,
+    .gnl-page,
+    .gn-page,
+    .hl-page,
+    .ha-page,
+    .ip-page,
+    .jb-page,
+    .legal-page
+  ):not(.mc-page):not(.tk-page):not(.sb-page):not(.dr-page):not(.dr-home-page):not(.kd-page):not(.lg-scan-page) {
+  background: radial-gradient(120% 55% at 50% 0%, rgba(236, 242, 255, 0.52) 0%, rgba(244, 245, 248, 0) 64%), #f4f5f8;
+}
+
+/* ==================== 2. 全局与各服务常规内容卡片（温润乳白虹彩液态玻璃） ==================== */
+#root
+  :is(
+    .r-card,
+    .ap-group,
+    .r-pilot,
+    .fp-card,
+    .bl-card,
+    .bl-total-card,
+    .bl-bar-card,
+    .bl-kv-card,
+    .bl-filter-card,
+    .bl-report-card,
+    .as-card,
+    .bd-card,
+    .bd-family-card,
+    .bd-apple-card,
+    .cr-b-card,
+    .cr-scan-card,
+    .cr-w-kpi-card,
+    .cr-w-slot-card,
+    .cr-i-chart-card,
+    .cr-chart-card,
+    .cm-card,
+    .sq-card,
+    .v5-card,
+    .op-card,
+    .svc-talent-card,
+    .post-card,
+    .cp-card,
+    .cp-log-card,
+    .eg-care-card,
+    .eg-brief-card,
+    .eg-care-grant-card,
+    .eg-card,
+    .fa-card,
+    .fa-task-card,
+    .fa-rem-card,
+    .fa-cal-card,
+    .fp-detail-card,
+    .fps-card,
+    .fps-scene-card,
+    .ft-box,
+    .gv-card,
+    .gn-card,
+    .gnl-card,
+    .gn-kv-card,
+    .gn-article-card,
+    .ha-panel,
+    .ha-p-card,
+    .ip-card,
+    .jb-card,
+    .jb-score-card,
+    .jb-intent-card,
+    .lg-card,
+    .lf-card,
+    .mm-card,
+    .mm-print-card,
+    .mm-panel,
+    .mi-card,
+    .po-card,
+    .po-summary,
+    .rp-fu-card,
+    .sl-card,
+    .sf-feature-card,
+    .sf-knowledge-card,
+    .sf-detail-card,
+    .sf-main-card,
+    .st-panel,
+    .sw-card,
+    .vault-card,
+    .vault-allergy-card,
+    .vault-ledger-card,
+    .vault-draft-card,
+    .wk-card,
+    .album-box,
+    .album-story-card,
+    .album-switch-card,
+    .album-similar-panel
+  ):not(.danger):not(.dark):not(.is-blue):not(.is-orange):not(.green):not(.red):not(.armed):not(.safe):not(
+    .no_answer
+  ):not(.referred) {
+  border-radius: var(--lg-card-radius);
+  border: 1px solid transparent;
+  background:
+    var(--lg-card-fill) padding-box,
+    var(--lg-rim) border-box;
+  -webkit-backdrop-filter: blur(14px) saturate(210%) brightness(1.04);
+  backdrop-filter: blur(14px) saturate(210%) brightness(1.04);
+  box-shadow: var(--lg-card-shadow);
+  animation: ap-lg-card-in 0.36s var(--lg-spring) both;
+}
+
+/* 弹窗/Sheet 内部嵌套的分组卡保持轻量柔灰，避免双层重阴影 */
+body :is(.ap-sheet, .bl-sheet, .cm-sheet, .po-sheet, .fa-sheet) :is(.ap-group, .r-card) {
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  background: rgba(242, 243, 247, 0.68);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  animation: none;
+}
+
+/* 可点击卡片统一苹果微缩按压反馈 */
+#root
+  :is(button, a, [role='button']):is(
+    .r-card,
+    .fp-card,
+    .bl-card,
+    .as-card,
+    .bd-card,
+    .cr-b-card,
+    .cm-card,
+    .sq-card,
+    .v5-card,
+    .op-card,
+    .svc-talent-card,
+    .post-card,
+    .cp-card,
+    .eg-card,
+    .eg-care-card,
+    .fa-card,
+    .fa-task-card,
+    .fps-card,
+    .fps-scene-card,
+    .gv-card,
+    .gn-card,
+    .gnl-card,
+    .ha-p-card,
+    .ip-card,
+    .jb-card,
+    .lg-card,
+    .lf-card,
+    .mm-card,
+    .mi-card,
+    .po-card,
+    .rp-fu-card,
+    .sl-card,
+    .sf-feature-card,
+    .sf-knowledge-card,
+    .sw-card,
+    .vault-card,
+    .wk-card,
+    .album-story-card,
+    .album-switch-card
+  ) {
+  transition:
+    transform 0.16s var(--lg-spring),
+    box-shadow 0.22s ease;
+}
+
+#root
+  :is(button, a, [role='button']):is(
+    .r-card,
+    .fp-card,
+    .bl-card,
+    .as-card,
+    .bd-card,
+    .cr-b-card,
+    .cm-card,
+    .sq-card,
+    .v5-card,
+    .op-card,
+    .svc-talent-card,
+    .post-card,
+    .cp-card,
+    .eg-card,
+    .eg-care-card,
+    .fa-card,
+    .fa-task-card,
+    .fps-card,
+    .fps-scene-card,
+    .gv-card,
+    .gn-card,
+    .gnl-card,
+    .ha-p-card,
+    .ip-card,
+    .jb-card,
+    .lg-card,
+    .lf-card,
+    .mm-card,
+    .mi-card,
+    .po-card,
+    .rp-fu-card,
+    .sl-card,
+    .sf-feature-card,
+    .sf-knowledge-card,
+    .sw-card,
+    .vault-card,
+    .wk-card,
+    .album-story-card,
+    .album-switch-card
+  ):active {
+  transform: scale(0.985);
+}
+
+/* ==================== 3. 全局底部 Sheet & 浮层弹窗（高透折射毛玻璃 + 去模糊弹簧展开） ==================== */
+body :is(.ap-sheet-dim, .bl-sheet-dim) {
+  background: rgba(15, 23, 42, 0.28);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+body
+  :is(
+    .ap-sheet,
+    .bl-sheet,
+    .cm-sheet,
+    .ai-sessions-sheet,
+    .mi-sheet-box,
+    .po-sheet:not(.is-blue):not(.is-orange),
+    .sl-sheet,
+    .sf-sheet,
+    .sh-sheet,
+    .st-sheet,
+    .album-sheet,
+    .ip-sheet,
+    .jb-sheet,
+    .fa-sheet,
+    .rc-recipe-sheet,
+    .rc-guest-sheet,
+    .rc-dish-sheet,
+    .rc-people-sheet,
+    .rc-method-sheet,
+    .rc-nutrition-sheet
+  ) {
+  border-radius: var(--lg-sheet-radius);
+  border: 1px solid transparent;
+  background:
+    var(--lg-pop-fill) padding-box,
+    var(--lg-rim) border-box;
+  -webkit-backdrop-filter: blur(22px) saturate(220%) brightness(1.06);
+  backdrop-filter: blur(22px) saturate(220%) brightness(1.06);
+  box-shadow: var(--lg-pop-shadow);
+}
+
+body :is(.ap-sheet-foot) {
+  background: rgba(255, 255, 255, 0.56);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  backdrop-filter: blur(14px) saturate(180%);
+  border-top: 0.5px solid rgba(17, 24, 39, 0.08);
+}
+
+/* 独立浮层菜单/弹窗（1:1 对齐「添加成员」浮层质感） */
+body :is(.hl-pop, .cr-who-pop, .cp-top-pop, .ha-p-pop, .st-pop) {
+  border-radius: var(--lg-pop-radius);
+  border: 1px solid transparent;
+  background:
+    var(--lg-pop-fill) padding-box,
+    var(--lg-rim) border-box;
+  -webkit-backdrop-filter: blur(18px) saturate(220%) brightness(1.06);
+  backdrop-filter: blur(18px) saturate(220%) brightness(1.06);
+  box-shadow: var(--lg-pop-shadow);
+  animation: ap-lg-pop-in 0.34s var(--lg-spring) both;
+}
+
+/* IosSheet / BillsSheet 内部内容去模糊弹簧显影（对齐 .sb-pop-inner） */
+body :is(.ap-sheet, .bl-sheet) :is(.ap-sheet-body, .bl-sheet-body) {
+  opacity: 0;
+  filter: blur(5px);
+  transform: scale(0.975);
+  transition:
+    opacity 0.22s ease,
+    filter 0.24s ease,
+    transform 0.32s var(--lg-spring);
+}
+
+body :is(.ap-sheet.on, .bl-sheet.on) :is(.ap-sheet-body, .bl-sheet-body) {
+  opacity: 1;
+  filter: blur(0);
+  transform: scale(1);
+  transition-delay: 0.06s;
+}
+
+/* ==================== 4. 关键帧与无障碍降级 ==================== */
+@keyframes ap-lg-card-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ap-lg-pop-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translate3d(0, -10px, 0) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #root *,
+  body * {
+    animation-duration: 0.01ms !important;
+  }
+  body :is(.ap-sheet, .bl-sheet) :is(.ap-sheet-body, .bl-sheet-body) {
+    filter: none !important;
+    transform: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
