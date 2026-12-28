@@ -1,5 +1,4 @@
 import {
-  AlertTriangle,
   Camera,
   Check,
   ChevronDown,
@@ -41,7 +40,9 @@ import { usePatient } from '../patient';
 
 export const BASE = '/s/medication';
 const WEEK_LABELS = ['一', '二', '三', '四', '五', '六', '日'] as const;
-const RING_SLOTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
+const RING_SLOTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as const;
+const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
+const FLIP_MS = 690;
 
 type SortMode = 'date' | 'med' | 'box';
 
@@ -57,6 +58,25 @@ export function courseOf(m: Med) {
   const total = day(m.end_date) - day(m.start_date) + 1;
   const left = Math.max(0, day(m.end_date) - today + 1);
   return { total, left, ratio: Math.min(1, Math.max(0, (total - left) / total)) };
+}
+
+/** 1:1 复刻视频数字滚轮跳动（Odometer） */
+function RollingNumber({ value }: { value: number }) {
+  const text = String(Math.max(0, Math.round(value)));
+  const slots = Array.from(text, (ch, pos) => ({ key: `p-${text.length - pos}`, digit: Number(ch) }));
+  return (
+    <span className="mc-odometer">
+      {slots.map((s) => (
+        <span key={s.key} className="mc-digit-slot">
+          <span className="mc-digit-reel" style={{ transform: `translateY(-${s.digit * 1.08}em)` }}>
+            {DIGITS.map((n) => (
+              <span key={n}>{n}</span>
+            ))}
+          </span>
+        </span>
+      ))}
+    </span>
+  );
 }
 
 function Agree({ consent, onAgreed }: { consent: Consent; onAgreed: () => void }) {
@@ -185,18 +205,16 @@ function buildMonthGrid(year: number, month: number, todayIso: string, days: Mon
   const first = new Date(year, month - 1, 1);
   const daysInMonth = new Date(year, month, 0).getDate();
   const prevMonthDays = new Date(year, month - 1, 0).getDate();
-  const startDow = first.getDay() === 0 ? 6 : first.getDay() - 1; // Mon=0..Sun=6
+  const startDow = first.getDay() === 0 ? 6 : first.getDay() - 1;
   const totalCells = startDow + daysInMonth > 35 ? 42 : 35;
 
   const cells: GridCell[] = [];
   for (let i = 0; i < totalCells; i++) {
     const dayNum = i - startDow + 1;
     if (dayNum < 1) {
-      const d = prevMonthDays + dayNum;
-      cells.push({ key: `p-${i}`, date: '', day: d, inMonth: false, isToday: false });
+      cells.push({ key: `p-${i}`, date: '', day: prevMonthDays + dayNum, inMonth: false, isToday: false });
     } else if (dayNum > daysInMonth) {
-      const d = dayNum - daysInMonth;
-      cells.push({ key: `n-${i}`, date: '', day: d, inMonth: false, isToday: false });
+      cells.push({ key: `n-${i}`, date: '', day: dayNum - daysInMonth, inMonth: false, isToday: false });
     } else {
       const iso = `${year}-${String(month).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
       cells.push({
@@ -212,15 +230,115 @@ function buildMonthGrid(year: number, month: number, todayIso: string, days: Mon
   return cells;
 }
 
+function CalendarSheetContent({
+  year,
+  month,
+  cells,
+  medById,
+  pickedDate,
+  interactive,
+  onPrev,
+  onNext,
+  onPick,
+}: {
+  year: number;
+  month: number;
+  cells: GridCell[];
+  medById: Map<number, Med>;
+  pickedDate: string | null;
+  interactive: boolean;
+  onPrev?: () => void;
+  onNext?: () => void;
+  onPick?: (iso: string) => void;
+}) {
+  return (
+    <>
+      <div className="mc-cal-head">
+        <h2 className="mc-cal-title">
+          <span>{month}月</span>
+          <span className="mc-cal-year">{year}</span>
+        </h2>
+        <div className="mc-cal-nav">
+          <button type="button" className="mc-nav-btn" aria-label="上个月" disabled={!interactive} onClick={onPrev}>
+            <ChevronLeft size={18} strokeWidth={2.2} />
+          </button>
+          <button type="button" className="mc-nav-btn" aria-label="下个月" disabled={!interactive} onClick={onNext}>
+            <ChevronRight size={18} strokeWidth={2.2} />
+          </button>
+        </div>
+      </div>
+
+      <div className="mc-weekdays" aria-hidden="true">
+        {WEEK_LABELS.map((w) => (
+          <span key={w}>{w}</span>
+        ))}
+      </div>
+
+      <div className="mc-grid">
+        {cells.map((cell) => {
+          const info = cell.info;
+          const showTile = Boolean(cell.inMonth && info?.marker && info.meds.length > 0);
+          const leadMed = info?.meds[0];
+          const isPicked = Boolean(interactive && cell.inMonth && pickedDate === cell.date);
+          const tilt = cell.day % 2 === 0 ? '-5deg' : '5deg';
+
+          return (
+            <button
+              key={cell.key}
+              type="button"
+              disabled={!interactive || !cell.inMonth}
+              className={`mc-cell${cell.inMonth ? '' : ' is-out'}${cell.isToday ? ' is-today' : ''}${isPicked ? ' is-picked' : ''}`}
+              aria-label={cell.inMonth ? `${month}月${cell.day}日` : undefined}
+              onClick={() => {
+                if (interactive && cell.inMonth && onPick) onPick(cell.date);
+              }}
+            >
+              {showTile && leadMed ? (
+                <span
+                  className={`mc-day-tile${cell.isToday ? ' is-today-ring' : ''}`}
+                  style={{ background: hueOf(leadMed.name), '--tilt': tilt } as CSSProperties}
+                >
+                  <span className="mc-day-tile-emoji" aria-hidden="true">
+                    {iconOf(medById.get(leadMed.id)?.dose_unit ?? '', leadMed.route)}
+                  </span>
+                  <span className="mc-day-badge">
+                    {info?.marker === 'taken' && <Check size={9} strokeWidth={3.2} className="mc-badge-chk" />}
+                    {info?.marker === 'refill' && <i className="mc-badge-dot is-refill" aria-hidden="true" />}
+                    {info?.marker === 'missed' && <i className="mc-badge-dot is-missed" aria-hidden="true" />}
+                    <span>{cell.day}</span>
+                  </span>
+                </span>
+              ) : (
+                <>
+                  <span className="mc-day-num">{cell.day}</span>
+                  {cell.inMonth && info && info.total > 0 && <i className="mc-tiny-dot" aria-hidden="true" />}
+                </>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
 function ListSkeleton() {
   return (
     <Skeleton style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 12 }}>
       <Sk w={140} h={46} r={14} style={{ margin: '0 auto' }} />
       <Sk w="100%" h={320} r={26} />
-      <Sk w="100%" h={64} r={18} />
-      <Sk w="100%" h={64} r={18} />
+      <Sk w="100%" h={56} r={16} />
+      <Sk w="100%" h={56} r={16} />
     </Skeleton>
   );
+}
+
+interface FlipSnapshot {
+  id: number;
+  dir: 'next' | 'prev';
+  year: number;
+  month: number;
+  cells: GridCell[];
 }
 
 function Board({
@@ -243,16 +361,21 @@ function Board({
   }, []);
 
   const [ym, setYm] = useState(() => ({ year: nowCn.y, month: nowCn.m }));
-  const [flipDir, setFlipDir] = useState<'none' | 'next' | 'prev'>('none');
+  const [flip, setFlip] = useState<FlipSnapshot | null>(null);
   const [pickedDate, setPickedDate] = useState<string | null>(null);
   const [sortMode, setSortMode] = useState<SortMode>('date');
   const [sortOpen, setSortOpen] = useState(false);
   const [takingAt, setTakingAt] = useState<string | null>(null);
   const sortRef = useRef<HTMLDivElement>(null);
+  const flipTimer = useRef<number>(0);
 
   const [today, reloadToday, todayErr] = useLoad(() => getToday(id), [id, refreshTick]);
   const [meds, reloadMeds, medsErr] = useLoad(() => getMeds(id), [id, refreshTick]);
   const [cal, reloadCal] = useLoad(() => getMonth(ym.year, ym.month, id), [ym.year, ym.month, id, refreshTick]);
+
+  useEffect(() => {
+    return () => window.clearTimeout(flipTimer.current);
+  }, []);
 
   useEffect(() => {
     if (!sortOpen) return;
@@ -263,28 +386,40 @@ function Board({
     return () => document.removeEventListener('pointerdown', onDown);
   }, [sortOpen]);
 
-  const shiftMonth = (delta: number) => {
-    setFlipDir(delta > 0 ? 'next' : 'prev');
-    setPickedDate(null);
-    setYm((cur) => {
-      let m = cur.month + delta;
-      let y = cur.year;
-      if (m > 12) {
-        m = 1;
-        y += 1;
-      } else if (m < 1) {
-        m = 12;
-        y -= 1;
-      }
-      return { year: y, month: m };
-    });
-  };
-
   const todayIso = cal?.today ?? today?.date ?? nowCn.iso;
   const cells = useMemo(
     () => buildMonthGrid(ym.year, ym.month, todayIso, cal?.days ?? []),
     [ym.year, ym.month, todayIso, cal?.days],
   );
+
+  const shiftMonth = (delta: number) => {
+    window.clearTimeout(flipTimer.current);
+    const nextM = ym.month + delta;
+    const target =
+      nextM > 12
+        ? { year: ym.year + 1, month: 1 }
+        : nextM < 1
+          ? { year: ym.year - 1, month: 12 }
+          : { year: ym.year, month: nextM };
+
+    const dir: 'next' | 'prev' = delta > 0 ? 'next' : 'prev';
+    // 向后翻：当前页作为顶层纸向上掀翻露出底层新页；向前翻：新页从线圈上方落下盖住当前页
+    const leafSnap: FlipSnapshot =
+      dir === 'next'
+        ? { id: Date.now(), dir, year: ym.year, month: ym.month, cells }
+        : {
+            id: Date.now(),
+            dir,
+            year: target.year,
+            month: target.month,
+            cells: buildMonthGrid(target.year, target.month, todayIso, []),
+          };
+
+    setFlip(leafSnap);
+    setPickedDate(null);
+    setYm(target);
+    flipTimer.current = window.setTimeout(() => setFlip(null), FLIP_MS);
+  };
 
   const todayTotal = today?.slots.length ?? 0;
   const todayTaken = today?.slots.filter((s) => s.state === 'taken').length ?? 0;
@@ -325,9 +460,7 @@ function Board({
   );
 
   const medById = useMemo(() => new Map((meds ?? []).map((m) => [m.id, m])), [meds]);
-
   const sortLabel = sortMode === 'date' ? '按时间' : sortMode === 'med' ? '按药品' : '我的药箱';
-
   const error = todayErr || medsErr;
 
   return (
@@ -348,29 +481,18 @@ function Board({
           <ListSkeleton />
         ) : (
           <>
-            {/* 1. 顶部居中超大号数字（1:1 视频视觉重心） */}
-            <section className="mc-hero" key={`${ym.year}-${ym.month}-${heroNum}`}>
+            {/* 1. 顶部居中超大号滚动数字 */}
+            <section className="mc-hero">
               <div className="mc-hero-num">
-                <span>{heroNum}</span>
+                <RollingNumber value={heroNum} />
                 <span className="mc-hero-unit">次</span>
               </div>
-              <p className="mc-hero-sub">{heroSub}</p>
-              <div className="mc-hero-pills">
-                {todayTotal > 0 && (
-                  <span className={`mc-stat-pill${todayTaken === todayTotal ? ' is-ok' : ''}`}>
-                    今日 {todayTaken}/{todayTotal} 次
-                  </span>
-                )}
-                {today && today.refills.length > 0 && (
-                  <span className="mc-stat-pill is-warn">
-                    <AlertTriangle size={12} strokeWidth={2.2} />
-                    {today.refills.length} 种药需续药
-                  </span>
-                )}
-              </div>
+              <p key={heroSub} className="mc-hero-sub">
+                {heroSub}
+              </p>
             </section>
 
-            {/* 2. 3D 金属线圈活页台历卡片 */}
+            {/* 2. 真实 3D 金属线圈双面翻页活页台历 */}
             <section className="mc-desk-stage" aria-label="用药月历">
               <div className="mc-rings" aria-hidden="true">
                 {RING_SLOTS.map((r) => (
@@ -379,89 +501,44 @@ function Board({
               </div>
 
               <div className="mc-desk-stack">
-                <div
-                  key={`${ym.year}-${ym.month}`}
-                  className={`mc-cal-card${flipDir === 'next' ? ' flip-next' : flipDir === 'prev' ? ' flip-prev' : ''}`}
-                >
-                  <div className="mc-cal-head">
-                    <h2 className="mc-cal-title">
-                      <span>{ym.month}月</span>
-                      <span className="mc-cal-year">{ym.year}</span>
-                    </h2>
-                    <div className="mc-cal-nav">
-                      <button type="button" className="mc-nav-btn" aria-label="上个月" onClick={() => shiftMonth(-1)}>
-                        <ChevronLeft size={18} strokeWidth={2.2} />
-                      </button>
-                      <button type="button" className="mc-nav-btn" aria-label="下个月" onClick={() => shiftMonth(1)}>
-                        <ChevronRight size={18} strokeWidth={2.2} />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="mc-weekdays" aria-hidden="true">
-                    {WEEK_LABELS.map((w) => (
-                      <span key={w}>{w}</span>
-                    ))}
-                  </div>
-
-                  <div className="mc-grid">
-                    {cells.map((cell) => {
-                      const info = cell.info;
-                      const showTile = Boolean(cell.inMonth && info?.marker && info.meds.length > 0);
-                      const leadMed = info?.meds[0];
-                      const isPicked = Boolean(cell.inMonth && pickedDate === cell.date);
-
-                      return (
-                        <button
-                          key={cell.key}
-                          type="button"
-                          disabled={!cell.inMonth}
-                          className={`mc-cell${cell.inMonth ? '' : ' is-out'}${cell.isToday ? ' is-today' : ''}${isPicked ? ' is-picked' : ''}`}
-                          aria-label={cell.inMonth ? `${ym.month}月${cell.day}日` : undefined}
-                          onClick={() => {
-                            if (!cell.inMonth) return;
-                            setPickedDate((cur) => (cur === cell.date ? null : cell.date));
-                          }}
-                        >
-                          {showTile && leadMed ? (
-                            <span
-                              className={`mc-day-tile${cell.isToday ? ' is-today-ring' : ''}`}
-                              style={{ background: hueOf(leadMed.name) }}
-                            >
-                              <span className="mc-day-tile-emoji" aria-hidden="true">
-                                {iconOf(medById.get(leadMed.id)?.dose_unit ?? '', leadMed.route)}
-                              </span>
-                              <span
-                                className={`mc-day-corner${
-                                  info?.marker === 'taken'
-                                    ? ' is-taken'
-                                    : info?.marker === 'refill'
-                                      ? ' is-refill'
-                                      : info?.marker === 'missed'
-                                        ? ' is-missed'
-                                        : ''
-                                }`}
-                              >
-                                {info?.marker === 'taken' ? <Check size={9} strokeWidth={3.2} /> : cell.day}
-                              </span>
-                            </span>
-                          ) : (
-                            <>
-                              <span className="mc-day-num">{cell.day}</span>
-                              {cell.inMonth && info && info.total > 0 && (
-                                <i className="mc-tiny-dot" aria-hidden="true" />
-                              )}
-                            </>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
+                {/* 底层页面 */}
+                <div className="mc-sheet-base">
+                  <CalendarSheetContent
+                    year={ym.year}
+                    month={ym.month}
+                    cells={cells}
+                    medById={medById}
+                    pickedDate={pickedDate}
+                    interactive={!flip}
+                    onPrev={() => shiftMonth(-1)}
+                    onNext={() => shiftMonth(1)}
+                    onPick={(iso) => setPickedDate((cur) => (cur === iso ? null : iso))}
+                  />
+                  {flip && (
+                    <div key={`sh-${flip.id}`} className={`mc-sheet-shadow is-${flip.dir}`} aria-hidden="true" />
+                  )}
                 </div>
+
+                {/* 3D 翻转纸页（带正反双面，绕顶部金属线圈 180° 掀起/落下） */}
+                {flip && (
+                  <div key={flip.id} className={`mc-flip-leaf is-${flip.dir}`} aria-hidden="true">
+                    <div className="mc-leaf-face mc-leaf-front">
+                      <CalendarSheetContent
+                        year={flip.year}
+                        month={flip.month}
+                        cells={flip.cells}
+                        medById={medById}
+                        pickedDate={null}
+                        interactive={false}
+                      />
+                    </div>
+                    <div className="mc-leaf-face mc-leaf-back" />
+                  </div>
+                )}
               </div>
             </section>
 
-            {/* 3. 底部待服清单（1:1 复刻 Upcoming + 排序下拉） */}
+            {/* 3. 底部清爽无边框待服清单（1:1 复刻 Upcoming + 排序下拉） */}
             <section aria-label="待服清单">
               <div className="mc-list-head">
                 <div className="mc-list-title-wrap">
@@ -513,19 +590,18 @@ function Board({
               </div>
 
               {pickedDate && pickedDate !== todayIso ? (
-                /* 选中非今日日期时，展示该日用药明细 */
                 <div className="mc-rows">
                   {pickedDayInfo && pickedDayInfo.meds.length > 0 ? (
                     pickedDayInfo.meds.map((mb, i) => {
                       const full = medById.get(mb.id);
                       const tag =
                         pickedDayInfo.marker === 'refill'
-                          ? '预计需续药'
+                          ? '预计续药'
                           : pickedDayInfo.marker === 'taken'
-                            ? '当日已服完'
+                            ? '已服完'
                             : pickedDayInfo.marker === 'missed'
-                              ? '当日有漏服'
-                              : `计划 ${pickedDayInfo.total} 次`;
+                              ? '有漏服'
+                              : `${pickedDayInfo.total} 次`;
                       return (
                         <Link
                           key={mb.id}
@@ -533,7 +609,7 @@ function Board({
                           className="mc-row"
                           style={{ '--i': i } as CSSProperties}
                         >
-                          <MedIcon name={mb.name} unit={full?.dose_unit ?? ''} route={mb.route} size={42} />
+                          <MedIcon name={mb.name} unit={full?.dose_unit ?? ''} route={mb.route} size={40} />
                           <div className="mc-row-meta">
                             <b>{mb.name}</b>
                             <small>{full ? medLine(full) : tag}</small>
@@ -547,12 +623,11 @@ function Board({
                   ) : (
                     <div className="mc-empty">
                       <b>当日无用药安排</b>
-                      <small>点击其他带图标日期或点「看全部」返回今日清单</small>
+                      <small>点击带图标日期或点「看全部」返回清单</small>
                     </div>
                   )}
                 </div>
               ) : sortMode === 'box' || sortMode === 'med' ? (
-                /* 按药品 / 我的药箱视图 */
                 <div className="mc-rows">
                   {meds && meds.length > 0 ? (
                     meds.map((m, i) => (
@@ -562,7 +637,7 @@ function Board({
                         className="mc-row"
                         style={{ '--i': i } as CSSProperties}
                       >
-                        <MedIcon name={m.name} unit={m.dose_unit} route={m.route} size={42} />
+                        <MedIcon name={m.name} unit={m.dose_unit} route={m.route} size={40} />
                         <div className="mc-row-meta">
                           <b>{m.name}</b>
                           <small>{medLine(m)}</small>
@@ -582,7 +657,6 @@ function Board({
                   )}
                 </div>
               ) : (
-                /* 默认：按时间展示今日服药时段（支持一键打卡已服） */
                 <div className="mc-rows">
                   {today && today.slots.length > 0 ? (
                     today.slots.map((slot: Today['slots'][number], i) => {
@@ -598,7 +672,7 @@ function Board({
                             name={first.name}
                             unit={first.dose_unit}
                             route={medById.get(first.medication_id)?.route ?? ''}
-                            size={42}
+                            size={40}
                           />
                           <div className="mc-row-meta">
                             <b>{title}</b>
@@ -662,7 +736,7 @@ function Board({
   );
 }
 
-/** 用药提醒首页：1:1 复刻视频 3D 活页台历 + 全站统一苹果三栏顶栏 */
+/** 用药提醒首页：1:1 复刻视频真实 3D 翻页活页台历 + 全站统一苹果三栏顶栏 */
 export default function Home() {
   const { id, qs } = usePatient();
   const navigate = useNavigate();
