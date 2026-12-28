@@ -1,18 +1,7 @@
 import { Plus, X } from 'lucide-react';
 import { type CSSProperties, Fragment, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import {
-  AppleChipGroup,
-  Button,
-  Emoji,
-  ErrorState,
-  Pill,
-  Sk,
-  Skeleton,
-  SourceBadge,
-  useLoad,
-  useToast,
-} from '../../../components';
+import { Button, Emoji, ErrorState, IosSegmented, Pill, Sk, Skeleton, SourceBadge, useLoad, useToast } from '../../../components';
 import { AppleDatePicker } from '../../../components/ApplePickers';
 import { consumeLedgerDraft, type SourceMeta } from '../../../lib/link-bus';
 import {
@@ -268,13 +257,11 @@ function Form({
             </button>
           </div>
         )}
-        <AppleChipGroup<Kind>
+        <IosSegmented
           options={(Object.keys(meta.kinds) as Kind[]).map((k) => ({ value: k, label: meta.kinds[k] }))}
           value={d.kind}
           onChange={(k) => set({ kind: k })}
           ariaLabel="收支类型"
-          variant="track"
-          fullWidth
         />
         <div className="r-card">
           <label className="lg-label" htmlFor="lg-amount">

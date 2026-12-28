@@ -1,7 +1,7 @@
 import { Camera, ChevronLeft, ChevronRight, List, PencilLine, ReceiptText, Sparkles, Users } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AppleChipGroup, Button, Empty, ErrorState, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Empty, ErrorState, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import {
   type Advice,
   BASE,
@@ -27,6 +27,7 @@ import {
   LedgerHeader,
   LedgerSheet,
   ProportionBarCard,
+  SlidingSeg,
 } from '../SplitUi';
 import {
   computeEqualFen,
@@ -245,137 +246,128 @@ export default function Home() {
         )}
 
         {/* 三段滑动胶囊：明细 | 分类 | 分账 */}
-        <AppleChipGroup<HomeTab>
-          options={HOME_TABS}
-          value={tab}
-          onChange={setTab}
-          ariaLabel="记账视图切换"
-          variant="track"
-          fullWidth
-        />
+        <SlidingSeg options={HOME_TABS} value={tab} onChange={setTab} ariaLabel="记账视图切换" />
 
-        <div key={tab} className="ap-pane-enter">
-          {/* 视图 A：明细 */}
-          {tab === 'entries' && (
-            <>
-              {sum && categorySegments.length > 0 && (
+        {/* 视图 A：明细 */}
+        {tab === 'entries' && (
+          <>
+            {sum && categorySegments.length > 0 && (
+              <ProportionBarCard
+                leftLabel={
+                  sum.change_percent === null
+                    ? '支出分布'
+                    : `较上月${sum.change_percent >= 0 ? '多花' : '少花'} ${Math.abs(sum.change_percent)}%`
+                }
+                rightValue={`共 ${sum.count} 笔`}
+                rightTone={sum.change_percent && sum.change_percent > 10 ? 'accent' : 'default'}
+                segments={categorySegments}
+                total={sum.expense_fen}
+              />
+            )}
+
+            {listErr ? (
+              <ErrorState message={listErr} onRetry={reloadList} />
+            ) : !list ? (
+              <EntriesSkeleton />
+            ) : list.length === 0 ? (
+              <div className="sb-empty-wrap">
+                <Empty>
+                  这个月还没有记账
+                  <br />
+                  点击右上角「记一笔」或底部拍小票开始
+                </Empty>
+              </div>
+            ) : (
+              <section className="sb-people-list" aria-label="本月账目">
+                {list.slice(0, 8).map((e) => (
+                  <EntryRow key={e.id} e={e} showDate />
+                ))}
+                {list.length > 8 && (
+                  <button type="button" className="sb-more-pill" onClick={() => setSheet('entries')}>
+                    查看全部 {list.length} 笔账目
+                  </button>
+                )}
+              </section>
+            )}
+          </>
+        )}
+
+        {/* 视图 B：分类 */}
+        {tab === 'categories' && (
+          <>
+            {sum && mergedCategories.length > 0 ? (
+              <>
                 <ProportionBarCard
-                  leftLabel={
-                    sum.change_percent === null
-                      ? '支出分布'
-                      : `较上月${sum.change_percent >= 0 ? '多花' : '少花'} ${Math.abs(sum.change_percent)}%`
-                  }
-                  rightValue={`共 ${sum.count} 笔`}
-                  rightTone={sum.change_percent && sum.change_percent > 10 ? 'accent' : 'default'}
+                  leftLabel="本月分类支出"
+                  rightValue={`¥${formatFenFixed(sum.expense_fen)}`}
                   segments={categorySegments}
                   total={sum.expense_fen}
                 />
-              )}
-
-              {listErr ? (
-                <ErrorState message={listErr} onRetry={reloadList} />
-              ) : !list ? (
-                <EntriesSkeleton />
-              ) : list.length === 0 ? (
-                <div className="sb-empty-wrap">
-                  <Empty>
-                    这个月还没有记账
-                    <br />
-                    点击右上角「记一笔」或底部拍小票开始
-                  </Empty>
-                </div>
-              ) : (
-                <section className="sb-people-list" aria-label="本月账目">
-                  {list.slice(0, 8).map((e) => (
-                    <EntryRow key={e.id} e={e} showDate />
-                  ))}
-                  {list.length > 8 && (
-                    <button type="button" className="sb-more-pill" onClick={() => setSheet('entries')}>
-                      查看全部 {list.length} 笔账目
-                    </button>
-                  )}
-                </section>
-              )}
-            </>
-          )}
-
-          {/* 视图 B：分类 */}
-          {tab === 'categories' && (
-            <>
-              {sum && mergedCategories.length > 0 ? (
-                <>
-                  <ProportionBarCard
-                    leftLabel="本月分类支出"
-                    rightValue={`¥${formatFenFixed(sum.expense_fen)}`}
-                    segments={categorySegments}
-                    total={sum.expense_fen}
-                  />
-                  <section className="sb-people-list" aria-label="分类明细">
-                    {mergedCategories.map((c, idx) => {
-                      const diff = c.fen - c.last_fen;
-                      const diffText =
-                        sum.change_percent !== null && diff !== 0
-                          ? ` · 较上月${diff > 0 ? '多' : '少'} ¥${yuan(Math.abs(diff))}`
-                          : '';
-                      return (
-                        <div key={c.category} className="sb-person-row">
-                          <AvatarCircle name={c.name} emoji={iconOf(c.category)} toneIdx={idx} size={42} />
-                          <div className="sb-person-meta">
-                            <b>{c.name}</b>
-                            <small>
-                              占支出 {c.percent}%{diffText}
-                            </small>
-                          </div>
-                          <span className="sb-amt-pill">
-                            <i>¥</i>
-                            {formatFenFixed(c.fen)}
-                          </span>
+                <section className="sb-people-list" aria-label="分类明细">
+                  {mergedCategories.map((c, idx) => {
+                    const diff = c.fen - c.last_fen;
+                    const diffText =
+                      sum.change_percent !== null && diff !== 0
+                        ? ` · 较上月${diff > 0 ? '多' : '少'} ¥${yuan(Math.abs(diff))}`
+                        : '';
+                    return (
+                      <div key={c.category} className="sb-person-row">
+                        <AvatarCircle name={c.name} emoji={iconOf(c.category)} toneIdx={idx} size={42} />
+                        <div className="sb-person-meta">
+                          <b>{c.name}</b>
+                          <small>
+                            占支出 {c.percent}%{diffText}
+                          </small>
                         </div>
-                      );
-                    })}
-                  </section>
-                </>
-              ) : (
-                <div className="sb-empty-wrap">
-                  <Empty>这个月还没有支出分类数据</Empty>
-                </div>
-              )}
-              <button type="button" className="sb-more-pill" onClick={() => setSheet('tips')}>
-                <Sparkles size={15} aria-hidden="true" />
-                查看 AI 省钱建议
-              </button>
-            </>
-          )}
-
-          {/* 视图 C：分账（1:1 复刻截图 3/4 与视频交互） */}
-          {tab === 'split' && (
-            <div className="sb-inline-split">
-              <SplitBillEditor
-                record={quickSplit}
-                people={people}
-                onChange={handleQuickSplitChange}
-                onAddCustom={addCustom}
-                showMembersCard={false}
-                showTotalCard
-                compactTotal={false}
-                onEditBill={() => navigate(`${BASE}/split/${quickSplit.id}`)}
-              />
-              <div className="sb-split-inline-acts">
-                <Button
-                  kind="ghost"
-                  onClick={() => navigate(`${BASE}/split/${quickSplit.id}`, { state: { view: 'request' } })}
-                >
-                  <ReceiptText size={17} />
-                  查看收款单
-                </Button>
-                <Button onClick={() => navigate(`${BASE}/split`)}>
-                  <Users size={17} />
-                  新建分账
-                </Button>
+                        <span className="sb-amt-pill">
+                          <i>¥</i>
+                          {formatFenFixed(c.fen)}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </section>
+              </>
+            ) : (
+              <div className="sb-empty-wrap">
+                <Empty>这个月还没有支出分类数据</Empty>
               </div>
+            )}
+            <button type="button" className="sb-more-pill" onClick={() => setSheet('tips')}>
+              <Sparkles size={15} aria-hidden="true" />
+              查看 AI 省钱建议
+            </button>
+          </>
+        )}
+
+        {/* 视图 C：分账（1:1 复刻截图 3/4 与视频交互） */}
+        {tab === 'split' && (
+          <div className="sb-inline-split">
+            <SplitBillEditor
+              record={quickSplit}
+              people={people}
+              onChange={handleQuickSplitChange}
+              onAddCustom={addCustom}
+              showMembersCard={false}
+              showTotalCard
+              compactTotal={false}
+              onEditBill={() => navigate(`${BASE}/split/${quickSplit.id}`)}
+            />
+            <div className="sb-split-inline-acts">
+              <Button
+                kind="ghost"
+                onClick={() => navigate(`${BASE}/split/${quickSplit.id}`, { state: { view: 'request' } })}
+              >
+                <ReceiptText size={17} />
+                查看收款单
+              </Button>
+              <Button onClick={() => navigate(`${BASE}/split`)}>
+                <Users size={17} />
+                新建分账
+              </Button>
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* 底部轻盈操作胶囊（仅明细与分类页展示） */}
