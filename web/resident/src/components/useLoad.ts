@@ -1,17 +1,57 @@
 import { useCallback, useEffect, useState } from 'react';
+import { currentAuthKey, onCacheClear } from '../api/client';
 
-/** 拉数据的小钩子：返回 [data, reload, error]。失败时 error 是给居民看的一句话，页面要显示出来（ErrorState）。 */
+const LOAD_CACHE_MAX = 200;
+const loadCache = new Map<string, unknown>();
+
+onCacheClear(() => {
+  loadCache.clear();
+});
+
+function buildLoadKey(loader: () => Promise<unknown>, deps: unknown[]): string | null {
+  try {
+    const loc = typeof window !== 'undefined' ? window.location.pathname + window.location.search : '';
+    if (loc.includes('/vault')) return null;
+    return `${currentAuthKey()}::${loc}::${loader.toString()}::${JSON.stringify(deps)}`;
+  } catch {
+    return null;
+  }
+}
+
+function readLoadCache<T>(key: string | null): T | undefined {
+  if (!key || !loadCache.has(key)) return undefined;
+  return loadCache.get(key) as T;
+}
+
+function writeLoadCache(key: string | null, value: unknown) {
+  if (!key) return;
+  if (loadCache.size >= LOAD_CACHE_MAX) {
+    const oldest = loadCache.keys().next().value;
+    if (oldest) loadCache.delete(oldest);
+  }
+  loadCache.delete(key);
+  loadCache.set(key, value);
+}
+
+/**
+ * 拉数据的小钩子（带内存 SWR 秒开缓存）：返回 [data, reload, error]。
+ * 再次进入已访问页面时直接用上次缓存 0ms 渲染（不闪骨架屏），同时后台静默刷新最新数据。
+ */
 export function useLoad<T>(
   loader: () => Promise<T>,
   deps: unknown[] = [],
   live = false,
 ): [T | undefined, () => void, string] {
-  const [data, setData] = useState<T>();
+  const cacheKey = buildLoadKey(loader, deps);
+  const [data, setData] = useState<T | undefined>(() => readLoadCache<T>(cacheKey));
   const [error, setError] = useState('');
   const [tick, setTick] = useState(0);
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: 由调用方传入 deps 决定何时重新加载
   useEffect(() => {
     let alive = true;
+    const cached = readLoadCache<T>(cacheKey);
+    if (cached !== undefined) setData(cached);
     setError('');
     let timer: number | undefined;
     let running = false;
@@ -22,6 +62,7 @@ export function useLoad<T>(
       try {
         const next = await loader();
         if (alive) {
+          writeLoadCache(cacheKey, next);
           setData(next);
           setError('');
         }

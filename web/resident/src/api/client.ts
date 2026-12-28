@@ -9,9 +9,63 @@ import { confirmCost, showReceipt } from '../points/confirm';
 const TOKEN_KEY = 'hys-resident-token';
 const SESSION_EVENT = 'hys-resident-session';
 const TIMEOUT_MS = 20_000;
+const GET_CACHE_MAX = 240;
+
+/** 内存级 GET 响应缓存（切账号/退出/401/敏感操作时自动清空，写操作自动失效同模块前缀） */
+const getCache = new Map<string, { data: unknown; at: number }>();
+const inFlightGets = new Map<string, Promise<unknown>>();
+const cacheClearListeners = new Set<() => void>();
+
+export function currentAuthKey(): string {
+  return kidsTokenStore.get() || tokenStore.get() || 'anon';
+}
+
+export function onCacheClear(fn: () => void) {
+  cacheClearListeners.add(fn);
+  return () => {
+    cacheClearListeners.delete(fn);
+  };
+}
+
+export function clearApiCache() {
+  getCache.clear();
+  inFlightGets.clear();
+  for (const fn of cacheClearListeners) fn();
+}
+
+export function peekApiCache<T>(path: string): T | undefined {
+  const hit = getCache.get(`${currentAuthKey()}::${path}`);
+  return hit ? (hit.data as T) : undefined;
+}
+
+function apiPrefixOf(path: string): string {
+  const clean = path.split('?')[0];
+  const parts = clean.split('/').filter(Boolean);
+  if (parts.length >= 2 && parts[0] === 'api') {
+    if (parts[1] === 'resident' && parts.length >= 3) return `/api/resident/${parts[2]}`;
+    return `/api/${parts[1]}`;
+  }
+  return clean;
+}
+
+function invalidateApiPrefix(path: string) {
+  const prefix = apiPrefixOf(path);
+  const authPrefix = `${currentAuthKey()}::`;
+  for (const key of Array.from(getCache.keys())) {
+    if (!key.startsWith(authPrefix)) continue;
+    const url = key.slice(authPrefix.length);
+    if (
+      url.startsWith(prefix) ||
+      (prefix === '/api/payments' && (url.startsWith('/api/bills') || url.startsWith('/api/points')))
+    ) {
+      getCache.delete(key);
+    }
+  }
+}
 
 /** 权限收回、退租或退出登录时，立即清空本地缓存的家庭守护、家庭私档与绑房敏感草稿状态 */
 export function clearSensitiveCache(includeBindDraft = false) {
+  clearApiCache();
   try {
     const keys: string[] = [];
     for (let i = 0; i < sessionStorage.length; i += 1) {
@@ -35,6 +89,7 @@ export function clearSensitiveCache(includeBindDraft = false) {
 export const tokenStore = {
   get: () => localStorage.getItem(TOKEN_KEY) ?? '',
   set: (t: string) => {
+    clearApiCache();
     localStorage.setItem(TOKEN_KEY, t);
     window.dispatchEvent(new Event(SESSION_EVENT));
   },
@@ -73,6 +128,7 @@ export const kidsTokenStore = {
     window.dispatchEvent(new Event(SESSION_EVENT));
   },
   leave: () => {
+    clearApiCache();
     localStorage.removeItem(KIDS_TOKEN_KEY);
     window.dispatchEvent(new Event(SESSION_EVENT));
   },
@@ -179,8 +235,38 @@ export async function api<T = unknown>(
   path: string,
   init: RequestInit & { json?: unknown; timeoutMs?: number } = {},
 ): Promise<T> {
-  const res = await apiResponse(path, init);
-  // 204（删除、标已读这类）没有正文
-  if (res.status === 204) return undefined as T;
-  return res.json() as Promise<T>;
+  const method = (init.method ?? 'GET').toUpperCase();
+  const cacheable = method === 'GET' && init.cache !== 'no-store' && !path.includes('/vault');
+  const cacheKey = cacheable ? `${currentAuthKey()}::${path}` : '';
+
+  if (cacheable && !init.signal) {
+    const running = inFlightGets.get(cacheKey);
+    if (running) return running as Promise<T>;
+  }
+
+  const run = async (): Promise<T> => {
+    const res = await apiResponse(path, init);
+    if (method !== 'GET') invalidateApiPrefix(path);
+    // 204（删除、标已读这类）没有正文
+    if (res.status === 204) return undefined as T;
+    const data = (await res.json()) as T;
+    if (cacheable) {
+      if (getCache.size >= GET_CACHE_MAX) {
+        const oldest = getCache.keys().next().value;
+        if (oldest) getCache.delete(oldest);
+      }
+      getCache.delete(cacheKey);
+      getCache.set(cacheKey, { data, at: Date.now() });
+    }
+    return data;
+  };
+
+  if (cacheable && !init.signal) {
+    const promise = run().finally(() => {
+      inFlightGets.delete(cacheKey);
+    });
+    inFlightGets.set(cacheKey, promise);
+    return promise;
+  }
+  return run();
 }

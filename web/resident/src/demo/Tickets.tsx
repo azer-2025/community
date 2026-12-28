@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ApiError } from '../api/client';
+import { ApiError, peekApiCache } from '../api/client';
 import { type UploadedPhoto, uploadPhoto } from '../api/uploads';
 import { AppleDisclosure, Sk, Skeleton, shrinkPhoto } from '../components';
 import { AppleChipGroup } from '../components/AppleChipGroup';
@@ -241,7 +241,9 @@ function urgencyBadge(u: string): { label: string; cls: string } {
 
 /** 报事报修（/demo/tickets）：苹果液态玻璃卡片 + 1:1 实时追踪详情页（紫罗兰液态光晕时间轴） */
 export function Tickets({ back }: { back: () => void }) {
-  const [data, setData] = useState<DemoTickets | null>(null);
+  const [data, setData] = useState<DemoTickets | null>(
+    () => peekApiCache<DemoTickets>('/api/resident/tickets/board') ?? null,
+  );
   const [error, setError] = useState('');
   const [view, setView] = useState<ViewTab>('list');
   const [query, setQuery] = useState('');
