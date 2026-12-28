@@ -1,7 +1,7 @@
 import { CalendarPlus, Check, CheckCircle2, CheckSquare, HelpCircle, History, Sparkles, Square } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AppleChipGroup, Empty, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Empty, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { askButler, sendToFamilyPlan } from '../../../lib/link-bus';
 import type { Payment } from '../../../pay/api';
 import { PaySheet } from '../../../pay/PaySheet';
@@ -13,6 +13,7 @@ import {
   BillsHelpSheet,
   type BillsMenuItem,
   BillsProportionBar,
+  BillsSlidingSeg,
   billColorAt,
   FeeAvatar,
 } from '../BillsUi';
@@ -322,72 +323,68 @@ export default function Home() {
           </div>
         </section>
 
-        <AppleChipGroup<Tab>
+        <BillsSlidingSeg
           ariaLabel="账单状态切换"
-          variant="track"
-          fullWidth
           value={tab}
           onChange={setTab}
           options={[
-            { value: 'unpaid', label: '待缴', badge: unpaid.length },
-            { value: 'paid', label: '已缴', badge: paid.length > 0 ? paid.length : undefined },
+            { value: 'unpaid', label: `待缴 ${unpaid.length}` },
+            { value: 'paid', label: paid.length > 0 ? `已缴 ${paid.length}` : '已缴' },
           ]}
         />
 
-        <div key={tab} className="ap-pane-enter">
-          {tab === 'unpaid' &&
-            (unpaid.length > 0 ? (
-              <>
-                <BillsProportionBar
-                  title={pickedBills.length > 0 ? `费用构成 · 已选 ${pickedBills.length} 笔` : '费用构成 · 全部待缴'}
-                  valueText={`¥${money(unpaidBar.totalFen)}`}
-                  segments={unpaidBar.segments}
-                />
-                <div className="bl-pickall">
-                  <button
-                    type="button"
-                    className={`bl-check bl-check-label${allOn ? ' is-on' : ''}`}
-                    aria-pressed={allOn}
-                    onClick={toggleAll}
-                  >
-                    <i>{allOn && <Check size={14} strokeWidth={3} />}</i>
-                    <span>全选</span>
-                  </button>
-                  <small>勾几笔一起缴，金额按物业账单算</small>
-                </div>
-                <ul className="bl-list bl-in">
-                  {unpaid.map((b) => (
-                    <UnpaidRow key={b.id} bill={b} on={picked.has(b.id)} onToggle={() => toggle(b.id)} />
-                  ))}
-                </ul>
-              </>
-            ) : (
-              <Empty>
-                <p>没有待缴的账单</p>
-                <small>有新账单时会第一时间提醒你</small>
-              </Empty>
-            ))}
+        {tab === 'unpaid' &&
+          (unpaid.length > 0 ? (
+            <>
+              <BillsProportionBar
+                title={pickedBills.length > 0 ? `费用构成 · 已选 ${pickedBills.length} 笔` : '费用构成 · 全部待缴'}
+                valueText={`¥${money(unpaidBar.totalFen)}`}
+                segments={unpaidBar.segments}
+              />
+              <div className="bl-pickall">
+                <button
+                  type="button"
+                  className={`bl-check bl-check-label${allOn ? ' is-on' : ''}`}
+                  aria-pressed={allOn}
+                  onClick={toggleAll}
+                >
+                  <i>{allOn && <Check size={14} strokeWidth={3} />}</i>
+                  <span>全选</span>
+                </button>
+                <small>勾几笔一起缴，金额按物业账单算</small>
+              </div>
+              <ul className="bl-list bl-in">
+                {unpaid.map((b) => (
+                  <UnpaidRow key={b.id} bill={b} on={picked.has(b.id)} onToggle={() => toggle(b.id)} />
+                ))}
+              </ul>
+            </>
+          ) : (
+            <Empty>
+              <p>没有待缴的账单</p>
+              <small>有新账单时会第一时间提醒你</small>
+            </Empty>
+          ))}
 
-          {tab === 'paid' &&
-            (paid.length > 0 ? (
-              <>
-                <BillsProportionBar
-                  title={`已缴构成 · 共 ${paid.length} 笔`}
-                  valueText={`¥${money(paidBar.totalFen)}`}
-                  segments={paidBar.segments}
-                />
-                <ul className="bl-list bl-in">
-                  {paid.map((b) => (
-                    <PaidRow key={b.id} bill={b} />
-                  ))}
-                </ul>
-              </>
-            ) : (
-              <Empty>
-                <p>还没有缴过的账单</p>
-              </Empty>
-            ))}
-        </div>
+        {tab === 'paid' &&
+          (paid.length > 0 ? (
+            <>
+              <BillsProportionBar
+                title={`已缴构成 · 共 ${paid.length} 笔`}
+                valueText={`¥${money(paidBar.totalFen)}`}
+                segments={paidBar.segments}
+              />
+              <ul className="bl-list bl-in">
+                {paid.map((b) => (
+                  <PaidRow key={b.id} bill={b} />
+                ))}
+              </ul>
+            </>
+          ) : (
+            <Empty>
+              <p>还没有缴过的账单</p>
+            </Empty>
+          ))}
 
         <p className="bl-foot">账单由物业每月导入，对金额有疑问请找物业前台。在前台交的钱请保存纸质收据。</p>
       </div>
