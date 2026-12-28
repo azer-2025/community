@@ -1,5 +1,6 @@
 import { ChevronLeft, Images, MoreHorizontal } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useTitle } from '../../../components';
 import './potluck.css';
@@ -149,7 +150,7 @@ function usePresence(open: boolean, exitMs = 240) {
   return { mounted, shown };
 }
 
-/** 液态玻璃右上角悬浮菜单（支持浅色/暗黑 OLED 两种主题） */
+/** 液态玻璃右上角悬浮菜单（Portal 顶层渲染对齐生活记账高透虹彩毛玻璃，支持浅色/暗黑 OLED 两种主题） */
 export function AlbumGlassMenu({
   items,
   dark = false,
@@ -161,61 +162,88 @@ export function AlbumGlassMenu({
 }) {
   const [open, setOpen] = useState(false);
   const { mounted, shown } = usePresence(open, 240);
-  const ref = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ top: number; right: number }>({ top: 64, right: 16 });
+
+  const updatePos = useCallback(() => {
+    const r = btnRef.current?.getBoundingClientRect();
+    if (!r) return;
+    setPos({
+      top: Math.round(r.bottom + 10),
+      right: Math.max(12, Math.round(window.innerWidth - r.right)),
+    });
+  }, []);
 
   useEffect(() => {
     if (!open) return;
+    updatePos();
     const onDown = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      if (!btnRef.current?.contains(target) && !menuRef.current?.contains(target)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false);
     };
     document.addEventListener('pointerdown', onDown);
     window.addEventListener('keydown', onKey);
+    window.addEventListener('resize', updatePos);
     return () => {
       document.removeEventListener('pointerdown', onDown);
       window.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', updatePos);
     };
-  }, [open]);
+  }, [open, updatePos]);
 
   return (
-    <div className="pa-menu-wrap" ref={ref}>
+    <div className="pa-menu-wrap">
       <button
+        ref={btnRef}
         type="button"
         className={`${dark ? 'pa-dark-btn' : 'pa-glass-btn'}${open ? ' is-open' : ''}`}
         aria-label={ariaLabel}
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          updatePos();
+          setOpen((v) => !v);
+        }}
       >
         <MoreHorizontal size={20} strokeWidth={2.2} />
       </button>
-      {mounted && (
-        <div className={`pa-glass-menu${dark ? ' is-dark' : ''}${shown ? ' is-open' : ''}`} role="menu">
-          <div className="pa-menu-inner">
-            {items.map((item) => (
-              <div key={item.key}>
-                {item.dividerBefore && <hr className="pa-menu-div" />}
-                <button
-                  type="button"
-                  role="menuitem"
-                  className={`pa-menu-item${item.danger ? ' is-danger' : ''}`}
-                  onClick={() => {
-                    setOpen(false);
-                    item.onClick();
-                  }}
-                >
-                  <span className="pa-menu-ic" aria-hidden="true">
-                    {item.icon}
-                  </span>
-                  <span>{item.label}</span>
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      {mounted &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={menuRef}
+            className={`pa-glass-menu${dark ? ' is-dark' : ''}${shown ? ' is-open' : ''}`}
+            role="menu"
+            style={{ position: 'fixed', top: pos.top, right: pos.right, zIndex: 260 }}
+          >
+            <div className="pa-menu-inner">
+              {items.map((item) => (
+                <div key={item.key}>
+                  {item.dividerBefore && <hr className="pa-menu-div" />}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={`pa-menu-item${item.danger ? ' is-danger' : ''}`}
+                    onClick={() => {
+                      setOpen(false);
+                      item.onClick();
+                    }}
+                  >
+                    <span className="pa-menu-ic" aria-hidden="true">
+                      {item.icon}
+                    </span>
+                    <span>{item.label}</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

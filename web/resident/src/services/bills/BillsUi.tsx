@@ -174,67 +174,94 @@ function usePresence(open: boolean, exitMs = 280) {
   return { mounted, shown };
 }
 
-/** iOS 26 液态玻璃右上角悬浮菜单（水滴形变展开 + 80ms 内层去模糊渐显） */
+/** iOS 26 液态玻璃右上角悬浮菜单（Portal 顶层渲染避免 iOS 嵌套毛玻璃失效 + 水滴形变展开 + 内层去模糊渐显） */
 export function BillsGlassMenu({ items, ariaLabel = '更多操作' }: { items: BillsMenuItem[]; ariaLabel?: string }) {
   const [open, setOpen] = useState(false);
   const { mounted, shown } = usePresence(open, 240);
-  const wrapRef = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ top: number; right: number }>({ top: 64, right: 16 });
+
+  const updatePos = useCallback(() => {
+    const r = btnRef.current?.getBoundingClientRect();
+    if (!r) return;
+    setPos({
+      top: Math.round(r.bottom + 10),
+      right: Math.max(12, Math.round(window.innerWidth - r.right)),
+    });
+  }, []);
 
   useEffect(() => {
     if (!open) return;
+    updatePos();
     const onDown = (e: PointerEvent) => {
-      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      if (!btnRef.current?.contains(target) && !menuRef.current?.contains(target)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false);
     };
     document.addEventListener('pointerdown', onDown);
     window.addEventListener('keydown', onKey);
+    window.addEventListener('resize', updatePos);
     return () => {
       document.removeEventListener('pointerdown', onDown);
       window.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', updatePos);
     };
-  }, [open]);
+  }, [open, updatePos]);
 
   return (
-    <div className="bl-menu-wrap" ref={wrapRef}>
+    <div className="bl-menu-wrap">
       <button
+        ref={btnRef}
         type="button"
         className={`bl-circle-btn${open ? ' is-open' : ''}`}
         aria-label={ariaLabel}
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          updatePos();
+          setOpen((v) => !v);
+        }}
       >
         <MoreHorizontal size={20} strokeWidth={2.2} />
       </button>
-      {mounted && (
-        <div className={`bl-glass-menu${shown ? ' is-open' : ''}`} role="menu">
-          <div className="bl-pop-inner">
-            {items.map((item) => (
-              <div key={item.key}>
-                {item.dividerBefore && <hr className="bl-menu-div" />}
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled={item.disabled}
-                  className={`bl-menu-item${item.danger ? ' is-danger' : ''}`}
-                  onClick={() => {
-                    if (item.disabled) return;
-                    setOpen(false);
-                    item.onClick();
-                  }}
-                >
-                  <span className="bl-menu-ic" aria-hidden="true">
-                    {item.icon}
-                  </span>
-                  <span>{item.label}</span>
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      {mounted &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={menuRef}
+            className={`bl-glass-menu${shown ? ' is-open' : ''}`}
+            role="menu"
+            style={{ position: 'fixed', top: pos.top, right: pos.right, zIndex: 260 }}
+          >
+            <div className="bl-pop-inner">
+              {items.map((item) => (
+                <div key={item.key}>
+                  {item.dividerBefore && <hr className="bl-menu-div" />}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={item.disabled}
+                    className={`bl-menu-item${item.danger ? ' is-danger' : ''}`}
+                    onClick={() => {
+                      if (item.disabled) return;
+                      setOpen(false);
+                      item.onClick();
+                    }}
+                  >
+                    <span className="bl-menu-ic" aria-hidden="true">
+                      {item.icon}
+                    </span>
+                    <span>{item.label}</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

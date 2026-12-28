@@ -19,8 +19,8 @@
     rgba(255, 196, 158, 0.48) 76%,
     rgba(196, 181, 253, 0.52) 100%
   );
-  --lg-card-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(246, 247, 251, 0.76) 100%);
-  --lg-pop-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.68) 0%, rgba(246, 246, 250, 0.52) 100%);
+  --lg-card-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(246, 247, 251, 0.66) 100%);
+  --lg-pop-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.46) 0%, rgba(246, 246, 250, 0.34) 100%);
 
   --lg-card-shadow:
     0 12px 32px rgba(15, 23, 42, 0.06),
@@ -312,7 +312,29 @@ body :is(.ap-sheet-foot) {
   border-top: 0.5px solid rgba(17, 24, 39, 0.08);
 }
 
-/* 独立浮层菜单/弹窗（1:1 对齐「添加成员」浮层质感） */
+/* 独立浮层菜单/弹窗（1:1 严格对齐生活记账「添加成员」与右上角菜单的透明度、强雾化折射与虹彩边） */
+body :is(.bl-glass-menu, .pa-glass-menu:not(.is-dark), .gn-glass-menu, .ha-glass-menu, .mm-glass-menu, .sb-glass-menu) {
+  border: 1px solid transparent;
+  background:
+    var(--lg-pop-fill) padding-box,
+    var(--lg-rim) border-box;
+  -webkit-backdrop-filter: blur(18px) saturate(220%) brightness(1.06);
+  backdrop-filter: blur(18px) saturate(220%) brightness(1.06);
+  box-shadow: var(--lg-pop-shadow);
+}
+
+body
+  :is(
+    .bl-glass-menu,
+    .pa-glass-menu:not(.is-dark),
+    .gn-glass-menu,
+    .ha-glass-menu,
+    .mm-glass-menu,
+    .sb-glass-menu
+  ).is-open {
+  border-radius: 26px;
+}
+
 body :is(.hl-pop, .cr-who-pop, .cp-top-pop, .ha-p-pop, .st-pop) {
   border-radius: var(--lg-pop-radius);
   border: 1px solid transparent;
