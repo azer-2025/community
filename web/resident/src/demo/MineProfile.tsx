@@ -4,6 +4,7 @@ import {
   Bell,
   ChevronRight,
   ClipboardList,
+  Globe,
   HeartHandshake,
   Image as ImageIcon,
   Lock,
@@ -19,7 +20,8 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
-import { IosSheet, IosSwitch } from '../components';
+import { AppleChipGroup, IosSheet, IosSwitch } from '../components';
+import { type AppLang, useAppLanguage } from '../i18n';
 import { useBalance } from '../points/balance';
 import { getInbox } from '../services/inbox/api';
 import { demoApi, LIFE_ACTIVE } from './api';
@@ -27,8 +29,7 @@ import { useHome } from './DemoApp';
 import { useToast } from './ui';
 import './mine-profile.css';
 
-const PORTRAIT_URL =
-  'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=800&q=85';
+const PORTRAIT_URL = 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=800&q=85';
 
 function ProfileRow({
   icon,
@@ -61,6 +62,7 @@ function ProfileRow({
 /** 1:1 复刻视频的苹果风个人中心：居中圆头像 ↔ 滚动收起进顶栏 ↔ 点击/下拉全幅展开 + 极简分组列表 */
 export default function MineProfile() {
   const { home, big, setBig, openSettings } = useHome();
+  const { lang, setLang } = useAppLanguage();
   const nav = useNavigate();
   const balance = useBalance();
   const toast = useToast();
@@ -95,12 +97,7 @@ export default function MineProfile() {
       {/* 顶部悬浮液态玻璃操作栏（左二维码圆钮 + 中滚动标题 + 右编辑胶囊） */}
       <header className={`mp-topbar${scrolled ? ' is-scrolled' : ''}${expanded ? ' is-expanded' : ''}`}>
         <div className="mp-top-l">
-          <button
-            type="button"
-            className="mp-glass-circle"
-            aria-label="我的住户码"
-            onClick={() => setQrOpen(true)}
-          >
+          <button type="button" className="mp-glass-circle" aria-label="我的住户码" onClick={() => setQrOpen(true)}>
             <QrCode size={18} strokeWidth={2} />
           </button>
         </div>
@@ -160,7 +157,11 @@ export default function MineProfile() {
 
           <div
             className="mp-hero-meta"
-            style={!expanded && collapseProgress > 0.65 ? { opacity: Math.max(0, 1 - (collapseProgress - 0.65) * 3) } : undefined}
+            style={
+              !expanded && collapseProgress > 0.65
+                ? { opacity: Math.max(0, 1 - (collapseProgress - 0.65) * 3) }
+                : undefined
+            }
           >
             {home ? (
               <>
@@ -230,11 +231,7 @@ export default function MineProfile() {
               title="家庭守护"
               onClick={() => nav('/demo/elder/family')}
             />
-            <ProfileRow
-              icon={<Lock size={17} strokeWidth={2} />}
-              title="家庭私档"
-              onClick={() => nav('/s/vault/')}
-            />
+            <ProfileRow icon={<Lock size={17} strokeWidth={2} />} title="家庭私档" onClick={() => nav('/s/vault/')} />
             <ProfileRow
               icon={<Pill size={17} strokeWidth={2} />}
               title="用药提醒"
@@ -254,11 +251,7 @@ export default function MineProfile() {
               title="切换账号"
               onClick={() => nav('/demo/account/login?next=%2Fdemo%2Fmine')}
             />
-            <div
-              className="mp-row mp-row-switch"
-              onClick={() => setBig(!big)}
-              role="presentation"
-            >
+            <div className="mp-row mp-row-switch" onClick={() => setBig(!big)} role="presentation">
               <span className="mp-row-ico" aria-hidden="true">
                 <Type size={17} strokeWidth={2} />
               </span>
@@ -267,18 +260,38 @@ export default function MineProfile() {
                 <IosSwitch checked={big} onChange={setBig} ariaLabel="大字模式" />
               </span>
             </div>
-            <ProfileRow
-              icon={<Settings size={17} strokeWidth={2} />}
-              title="设置与反馈"
-              onClick={openSettings}
-            />
+            <div className="mp-row mp-row-switch">
+              <span className="mp-row-ico" aria-hidden="true">
+                <Globe size={17} strokeWidth={2} />
+              </span>
+              <span className="mp-row-title">语言</span>
+              <div data-i18n-skip>
+                <AppleChipGroup<AppLang>
+                  variant="track"
+                  ariaLabel="选择语言 / Language"
+                  value={lang}
+                  onChange={(next) => {
+                    void setLang(next);
+                  }}
+                  options={[
+                    { value: 'zh-CN', label: '中文' },
+                    { value: 'en-US', label: 'English' },
+                  ]}
+                />
+              </div>
+            </div>
+            <ProfileRow icon={<Settings size={17} strokeWidth={2} />} title="设置与反馈" onClick={openSettings} />
           </div>
         </div>
       </div>
 
       {/* 我的住户码弹窗 */}
       {qrOpen && (
-        <IosSheet title="我的住户通行码" subtitle={home ? `${home.house} · 已认证` : '汉阳澍社区'} onClose={() => setQrOpen(false)}>
+        <IosSheet
+          title="我的住户通行码"
+          subtitle={home ? `${home.house} · 已认证` : '汉阳澍社区'}
+          onClose={() => setQrOpen(false)}
+        >
           <div className="mp-qr-body">
             <div className="mp-qr-box" aria-hidden="true">
               <QrCode size={112} strokeWidth={1.5} />
