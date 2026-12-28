@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import errors, routers
@@ -100,6 +100,12 @@ def cache_headers(path: str) -> dict[str, str]:
 
 # 构建好的居民端（web/resident/dist，A3-01）挂在 /r/ 下，手机直接打开；要写在后台的兜底路由之前。
 # 构建时 base 是 /r/，静态文件在 /r/assets/；其余地址是居民端的前端路由，回落到居民端的 index.html
+@app.get("/MP_verify_AvNoSlhWmJSq9aA1.txt", include_in_schema=False)
+@app.get("/r/MP_verify_AvNoSlhWmJSq9aA1.txt", include_in_schema=False)
+def wechat_mp_verify():
+    return PlainTextResponse("AvNoSlhWmJSq9aA1")
+
+
 if RESIDENT_DIST.is_dir():
 
     @app.get("/r", include_in_schema=False)
