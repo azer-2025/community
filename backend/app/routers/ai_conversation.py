@@ -15,6 +15,7 @@ from ..models.ai_conversation import AiConversation, AiConversationMessage
 from ..models.houses import Resident
 from ..rules import ai_conversation as rules
 from ..services import ai_conversation as service
+from ..services import butler_tools
 from ..services.resident_points import charge
 from ..timeutil import iso, utcnow
 
@@ -22,9 +23,13 @@ router = APIRouter(prefix="/api/ai/conversations", tags=["AI 会话"])
 LLM_TIMEOUT = 90
 
 
-async def _complete(messages: list[dict[str, str]]) -> dict:
+async def _complete(
+    messages: list[dict[str, str]],
+    *,
+    tool_runner: service.ToolRunner | None = None,
+) -> dict:
     async with httpx.AsyncClient(timeout=LLM_TIMEOUT) as http:
-        return await service.complete(http, messages)
+        return await service.complete(http, messages, tool_runner=tool_runner)
 
 
 def conversation_out(row: AiConversation) -> dict:
@@ -110,9 +115,14 @@ async def send_message(
         for message in conversation.messages[-rules.HISTORY_MESSAGES :]
     ]
     messages = [*history, {"role": "user", "content": text}]
+    actions: list[dict] = []
+
+    def _run_tool(name: str, args: dict) -> str:
+        return butler_tools.execute_tool(db, me, name, args, actions)
+
     with charge(request, response, me, "chat") as bill:
         try:
-            reply = await _complete(messages)
+            reply = await _complete(messages, tool_runner=_run_tool)
         except service.UpstreamError as exc:
             db.add(
                 AiCall(
@@ -172,4 +182,5 @@ async def send_message(
             "conversation": conversation_out(conversation),
             "user": message_out(user_message),
             "assistant": message_out(assistant_message),
+            "actions": actions,
         }

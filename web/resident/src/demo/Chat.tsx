@@ -24,7 +24,7 @@ import {
 import { type ReactNode, type RefObject, type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { ApiError, api } from '../api/client';
+import { ApiError, api, clearApiCache } from '../api/client';
 import { Emoji, PhotoPicker, type PhotoPickerState, SourceBadge, usePhotoPicker } from '../components';
 import {
   BUTLER_HANDOFF_EVENT,
@@ -45,7 +45,6 @@ import {
   type Order,
   ticketOpen,
 } from '../services/shops/api';
-import { useDrawer } from '../shell/drawer/Drawer';
 import {
   BUTLER_SESSION_EVENT,
   type ButlerSessionAction,
@@ -53,15 +52,25 @@ import {
   getButlerSession,
   setActiveButlerSessionId,
 } from '../shell/drawer/butler-sessions';
+import { useDrawer } from '../shell/drawer/Drawer';
 import { type DemoTicket, demoApi } from './api';
 import { useHome } from './DemoApp';
 import { FeedbackSheet } from './Feedback';
 import { GREET, type OptionCard, REPAIR_DRAFT, type Reply, replyFor, SUGGESTIONS } from './script';
 import { BUTLER, greeting, menuShows, shortTime, TONE, useToast } from './ui';
 
+interface ButlerActionCard {
+  kind: string;
+  badge: string;
+  title: string;
+  subtitle: string;
+  to: string;
+  cta: string;
+}
+
 type Msg =
   | { id: number; role: 'me'; text: string; photo?: string }
-  | { id: number; role: 'ai'; reply: Reply; shown: number; done: boolean }
+  | { id: number; role: 'ai'; reply: Reply; shown: number; done: boolean; actions?: ButlerActionCard[] }
   | { id: number; role: 'confirm'; state: 'ask' | 'sending' | 'sent' | 'cancelled' }
   | { id: number; role: 'ticket'; ticket: DemoTicket }
   | { id: number; role: 'error'; text: string };
@@ -221,13 +230,18 @@ export default function Chat() {
         convIdRef.current = cid;
         setActiveButlerSessionId(cid);
       }
-      const res = await api<{ assistant: { content: string } }>(`/api/ai/conversations/${cid}/messages`, {
-        method: 'POST',
-        json: { text: words },
-        signal: AbortSignal.timeout(100_000),
-      });
+      const res = await api<{ assistant: { content: string }; actions?: ButlerActionCard[] }>(
+        `/api/ai/conversations/${cid}/messages`,
+        {
+          method: 'POST',
+          json: { text: words },
+          signal: AbortSignal.timeout(100_000),
+        },
+      );
+      const actions = Array.isArray(res.actions) ? res.actions : [];
+      if (actions.length > 0) clearApiCache();
       const content = res.assistant?.content?.trim() || '我收到啦，可以再多跟我说说你的需求。';
-      patch(id, (m) => (m.role === 'ai' ? { ...m, reply: { text: content }, shown: 0, done: false } : m));
+      patch(id, (m) => (m.role === 'ai' ? { ...m, reply: { text: content }, actions, shown: 0, done: false } : m));
       const timer = window.setInterval(() => {
         setMsgs((list) =>
           list.map((m) => {
@@ -589,6 +603,26 @@ function Message({
       {done && reply.shops && <ShopsCard />}
       {done && reply.elder && <ElderCareCard />}
       {done && reply.link && <LinkCard link={reply.link} />}
+      {done && m.actions && m.actions.length > 0 && (
+        <div className="dm-act-cards">
+          {m.actions.map((act) => (
+            <button key={`${act.kind}-${act.title}`} type="button" className="dm-act-card" onClick={() => nav(act.to)}>
+              <span className="dm-act-ic" aria-hidden="true">
+                <Check size={15} strokeWidth={3} />
+              </span>
+              <span className="dm-act-body">
+                <small>{act.badge}</small>
+                <b>{act.title}</b>
+                <em>{act.subtitle}</em>
+              </span>
+              <span className="dm-act-cta">
+                {act.cta}
+                <ChevronRight size={14} strokeWidth={2.4} />
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
       {done && reply.cards && (
         <div className="dm-opts">
           {reply.cards.map((c) => (
