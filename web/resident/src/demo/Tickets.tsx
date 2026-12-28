@@ -53,7 +53,7 @@ const SK_KEYS = ['s1', 's2', 's3'] as const;
 type ViewTab = 'list' | 'review';
 
 const STATUS_FILTER_OPTIONS = [
-  { value: 'all', label: '全部状态' },
+  { value: 'all', label: '全部' },
   { value: 'open', label: '进行中' },
   { value: 'accepting', label: '待验收' },
   { value: 'done', label: '已完成' },
