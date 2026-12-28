@@ -48,7 +48,7 @@ export function AlbumGatherIntro({
           进入相册库 ›
         </button>
       </header>
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ flex: 1, display: 'flex', alignItems: 'stretch', justifyContent: 'center' }}>
         <SharedRollHome photos={photos} totalCount={total} members={members} house={house} onOpenWall={onEnter} />
       </div>
     </section>
