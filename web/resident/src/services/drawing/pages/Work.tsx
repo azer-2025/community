@@ -1,8 +1,9 @@
 import { BookHeart, CircleAlert, Download, Images, Printer, RotateCcw, Share2, WifiOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ErrorState, NavBar, Sk, Skeleton, SkText, useToast } from '../../../components';
+import { ErrorState, Sk, Skeleton, SkText, useToast } from '../../../components';
 import { inWechat } from '../../../shell/wechat';
+import { BillsHeader } from '../../bills/BillsUi';
 import { getWork, type Work } from '../api';
 import { ShareSheet } from '../share';
 
@@ -42,7 +43,7 @@ export default function WorkPage() {
   const title = work ? work.kind_name : '作品';
   return (
     <div className="r-page">
-      <NavBar title={title} />
+      <BillsHeader title={title} />
       <div className="r-scroll">
         {!work ? (
           error ? (

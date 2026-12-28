@@ -1,9 +1,10 @@
 import { Check, Minus, Plus } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { type Payment, yuan } from '../../../pay/api';
 import { PaySheet } from '../../../pay/PaySheet';
+import { BillsHeader } from '../../bills/BillsUi';
 import { createPrint, getMeta, getWork } from '../api';
 
 /** 每种尺寸下面的一句说明 */
@@ -139,7 +140,7 @@ export default function Print() {
 function Shell({ children, bar }: { children: ReactNode; bar?: ReactNode }) {
   return (
     <div className="r-page">
-      <NavBar title="冲印" />
+      <BillsHeader title="冲印" />
       <div className="r-scroll dr-form">{children}</div>
       {bar}
     </div>
@@ -153,7 +154,7 @@ function Shell({ children, bar }: { children: ReactNode; bar?: ReactNode }) {
 function PrintSkeleton() {
   return (
     <div className="r-page">
-      <NavBar title="冲印" />
+      <BillsHeader title="冲印" />
       <Skeleton className="r-scroll dr-form">
         <div className="dr-print-work">
           <Sk w={64} h={64} r={12} />

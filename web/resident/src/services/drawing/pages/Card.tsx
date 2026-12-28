@@ -1,7 +1,8 @@
 import { RefreshCw } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { type CardTemplate, createWork, getMeta } from '../api';
 import { AiMark, PhotoPick, previewOf, SubmitBar, usePhoto } from '../parts';
 
@@ -46,7 +47,9 @@ export default function Card() {
   if (meta && !meta.kinds.card.ready) {
     return (
       <Shell>
-        <p className="dr-tip" role="status">暂未配置此生成能力，不会上传照片。历史作品仍可查看。</p>
+        <p className="dr-tip" role="status">
+          暂未配置此生成能力，不会上传照片。历史作品仍可查看。
+        </p>
       </Shell>
     );
   }
@@ -203,7 +206,7 @@ function CardBarSkeleton() {
 function Shell({ children, bar }: { children: ReactNode; bar?: ReactNode }) {
   return (
     <div className="r-page">
-      <NavBar title="节日贺卡" />
+      <BillsHeader title="节日贺卡" />
       <div className="r-scroll dr-form">{children}</div>
       {bar}
     </div>

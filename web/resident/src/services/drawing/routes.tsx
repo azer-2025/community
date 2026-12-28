@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import '../bills/bills.css';
 import Animate from './pages/Animate';
 import Avatar from './pages/Avatar';
 import Card from './pages/Card';

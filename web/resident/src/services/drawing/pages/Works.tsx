@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Empty, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
+import { Empty, ErrorState, Sk, Skeleton, useLoad } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { listWorks, type WorkKind } from '../api';
 import { WorkThumb } from '../parts';
 
@@ -21,7 +22,7 @@ export default function Works() {
   const pages = data ? Math.ceil(data.total / PAGE_SIZE) : 1;
   return (
     <div className="r-page">
-      <NavBar title="我的作品" />
+      <BillsHeader title="我的作品" />
       <div className="dr-tabs" role="tablist">
         {TABS.map((t) => (
           <button

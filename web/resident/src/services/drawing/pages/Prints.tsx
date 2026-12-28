@@ -1,8 +1,9 @@
 import { ChevronRight, Printer } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { Empty, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
+import { Empty, ErrorState, Sk, Skeleton, useLoad } from '../../../components';
 import { yuan } from '../../../pay/api';
+import { BillsHeader } from '../../bills/BillsUi';
 import { listPrints, type PrintOrder } from '../api';
 
 /** 我的冲印（B3-35）：新的在前；到驿站的单直接显示取件码。 */
@@ -10,7 +11,7 @@ export default function Prints() {
   const [data, reload, error] = useLoad(listPrints);
   return (
     <div className="r-page">
-      <NavBar title="我的冲印" />
+      <BillsHeader title="我的冲印" />
       <div className="r-scroll">
         {error ? (
           <ErrorState message={error} onRetry={reload} />

@@ -1,9 +1,10 @@
 import { Check, CircleAlert, Printer, Store, Truck, Wallet } from 'lucide-react';
 import { type CSSProperties, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useLoad } from '../../../components';
+import { Button, ErrorState, Sk, Skeleton, useLoad } from '../../../components';
 import { yuan } from '../../../pay/api';
 import { PaySheet } from '../../../pay/PaySheet';
+import { BillsHeader } from '../../bills/BillsUi';
 import { getPrint, type PrintOrder, type PrintStatus } from '../api';
 
 const POLL_MS = 15_000;
@@ -37,7 +38,7 @@ export default function PrintDetail() {
 
   return (
     <div className="r-page">
-      <NavBar title="冲印单" />
+      <BillsHeader title="冲印单" />
       <div className="r-scroll">
         {error && !order ? (
           <ErrorState message={error} onRetry={reload} />

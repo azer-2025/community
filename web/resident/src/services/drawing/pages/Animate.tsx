@@ -1,7 +1,8 @@
 import { Check } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, Emoji, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { createWork, getMeta } from '../api';
 import { PhotoPick, SubmitBar, usePhoto } from '../parts';
 
@@ -32,7 +33,9 @@ export default function Animate() {
   if (meta && !meta.kinds.animate.ready) {
     return (
       <Shell>
-        <p className="dr-tip" role="status">暂未配置此生成能力，不会上传照片。历史作品仍可查看。</p>
+        <p className="dr-tip" role="status">
+          暂未配置此生成能力，不会上传照片。历史作品仍可查看。
+        </p>
       </Shell>
     );
   }
@@ -108,7 +111,7 @@ export default function Animate() {
 function Shell({ children, bar }: { children: ReactNode; bar?: ReactNode }) {
   return (
     <div className="r-page">
-      <NavBar title="画作变动画" />
+      <BillsHeader title="画作变动画" />
       <div className="r-scroll dr-form">{children}</div>
       {bar}
     </div>
