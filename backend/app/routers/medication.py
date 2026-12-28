@@ -159,6 +159,18 @@ def today(
     return medication_service.today(db, medication_service.patient_of(db, me, resident_id))
 
 
+@router.get("/month")
+def month(
+    year: int = Query(..., ge=2020, le=2100),
+    month: int = Query(..., ge=1, le=12),
+    resident_id: int | None = Query(None),
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
+):
+    """按月汇总每日服药进度与关键节点（用于活页台历视图）。"""
+    return medication_service.month_calendar(db, medication_service.patient_of(db, me, resident_id), year, month)
+
+
 @router.get("/meds/{med_id}")
 def medication_detail(med_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     """一种药的用法、提醒时间和最近 7 天的服药记录。"""

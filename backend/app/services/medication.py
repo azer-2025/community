@@ -19,6 +19,7 @@
 """
 
 import argparse
+import calendar
 import json
 import math
 import re
@@ -563,6 +564,124 @@ def today(db: Session, patient: Resident, now: datetime | None = None) -> dict:
         if left is not None:
             refills.append({"medication_id": med.id, "name": med.name, "days_left": left})
     return {"date": day.isoformat(), "slots": out, "missed_streak": missed_streak(db, patient.id), "refills": refills}
+
+
+def month_calendar(db: Session, patient: Resident, year: int, month: int, now: datetime | None = None) -> dict:
+    """按自然月汇总每日服药记录、计划与关键节点（用于 3D 活页台历视图）。"""
+    now = now or utcnow()
+    today_date = cn_date(now)
+    days_in_month = calendar.monthrange(year, month)[1]
+    first_day = date(year, month, 1)
+    next_month = date(year + (month == 12), 1 if month == 12 else month + 1, 1)
+
+    doses = db.scalars(
+        select(MedicationDose).where(
+            MedicationDose.resident_id == patient.id,
+            MedicationDose.due_at >= cn_day_start(first_day),
+            MedicationDose.due_at < cn_day_start(next_month),
+        )
+    ).all()
+    by_day: dict[date, list[MedicationDose]] = {}
+    for d in doses:
+        by_day.setdefault(cn_date(d.due_at), []).append(d)
+
+    all_meds = list(
+        db.scalars(
+            select(Medication)
+            .where(Medication.resident_id == patient.id, Medication.stopped_at.is_(None))
+            .order_by(Medication.id)
+        )
+    )
+    med_plans = [(m, plans_of(db, m)) for m in all_meds]
+    med_by_id = {m.id: m for m in all_meds}
+
+    refill_dates: dict[date, list[Medication]] = {}
+    for m, _ in med_plans:
+        sup = supply(m, today_date)
+        if sup is not None:
+            _, days_left = sup
+            if days_left >= 0:
+                refill_day = today_date + timedelta(days=days_left)
+                if first_day <= refill_day < next_month:
+                    refill_dates.setdefault(refill_day, []).append(m)
+
+    day_items: list[dict] = []
+    remaining_doses = 0
+    taken_doses = 0
+    planned_doses = 0
+
+    for offset in range(days_in_month):
+        d = first_day + timedelta(days=offset)
+        day_doses = by_day.get(d, [])
+        active_today = [
+            (m, ps) for m, ps in med_plans if ps and m.start_date <= d and (m.end_date is None or m.end_date >= d)
+        ]
+        scheduled_total = sum(len(ps) for _, ps in active_today)
+        taken_cnt = sum(1 for row in day_doses if row.status == TAKEN)
+        missed_cnt = sum(1 for row in day_doses if row.status == MISSED)
+        total_cnt = max(len(day_doses), scheduled_total) if d >= today_date else len(day_doses)
+
+        taken_doses += taken_cnt
+        planned_doses += total_cnt
+        if d >= today_date:
+            remaining_doses += max(0, total_cnt - taken_cnt)
+
+        refills_on_day = refill_dates.get(d, [])
+        ends_on_day = [m for m, _ in med_plans if m.end_date == d]
+        starts_on_day = [m for m, _ in med_plans if m.start_date == d]
+
+        marker = ""
+        if refills_on_day:
+            marker = "refill"
+        elif ends_on_day:
+            marker = "course_end"
+        elif starts_on_day:
+            marker = "course_start"
+        elif total_cnt > 0 and taken_cnt >= total_cnt:
+            marker = "taken"
+        elif missed_cnt > 0:
+            marker = "missed"
+        elif total_cnt > 0 and today_date <= d <= today_date + timedelta(days=6):
+            marker = "due"
+
+        if total_cnt > 0 or marker:
+            seen_ids: list[int] = []
+            for m in refills_on_day + ends_on_day + starts_on_day:
+                if m.id not in seen_ids:
+                    seen_ids.append(m.id)
+            for row in day_doses:
+                if row.medication_id not in seen_ids:
+                    seen_ids.append(row.medication_id)
+            for m, _ in active_today:
+                if m.id not in seen_ids:
+                    seen_ids.append(m.id)
+            med_briefs = []
+            for mid in seen_ids[:3]:
+                m = med_by_id.get(mid)
+                if m is not None:
+                    med_briefs.append({"id": m.id, "name": m.name, "route": m.route})
+            day_items.append(
+                {
+                    "date": d.isoformat(),
+                    "day": d.day,
+                    "taken": taken_cnt,
+                    "missed": missed_cnt,
+                    "total": total_cnt,
+                    "marker": marker,
+                    "meds": med_briefs,
+                }
+            )
+
+    return {
+        "year": year,
+        "month": month,
+        "today": today_date.isoformat(),
+        "is_current_month": year == today_date.year and month == today_date.month,
+        "remaining_doses": remaining_doses,
+        "taken_doses": taken_doses,
+        "planned_doses": planned_doses,
+        "days": day_items,
+    }
 
 
 def history(db: Session, med: Medication, days: int = 7) -> list[MedicationDose]:

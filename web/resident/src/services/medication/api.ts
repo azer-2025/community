@@ -120,6 +120,27 @@ export interface Today {
   }[];
 }
 
+export interface MonthDay {
+  date: string;
+  day: number;
+  taken: number;
+  missed: number;
+  total: number;
+  marker: 'refill' | 'course_end' | 'course_start' | 'taken' | 'missed' | 'due' | '';
+  meds: { id: number; name: string; route: string }[];
+}
+
+export interface MonthCalendar {
+  year: number;
+  month: number;
+  today: string;
+  is_current_month: boolean;
+  remaining_doses: number;
+  taken_doses: number;
+  planned_doses: number;
+  days: MonthDay[];
+}
+
 export interface Clashes {
   items: { pair: string; with_name: string; risk: string }[];
   advice: string;
@@ -176,6 +197,10 @@ export const getPeople = () => api<Person[]>('/api/medication/people');
 export const getViewers = (resident?: number) => api<Viewer[]>(`/api/medication/viewers${q(resident)}`);
 export const getMeds = (resident?: number) => api<Med[]>(`/api/medication/meds${q(resident)}`);
 export const getToday = (resident?: number) => api<Today>(`/api/medication/today${q(resident)}`);
+export const getMonth = (year: number, month: number, resident?: number) => {
+  const extra = resident ? `&resident_id=${resident}` : '';
+  return api<MonthCalendar>(`/api/medication/month?year=${year}&month=${month}${extra}`);
+};
 export const getMed = (id: string) => api<MedDetail>(`/api/medication/meds/${id}`);
 export const addMed = (body: MedIn) => api<Med>('/api/medication/meds', { method: 'POST', json: body });
 export const setTimes = (id: number, times: string[]) =>
