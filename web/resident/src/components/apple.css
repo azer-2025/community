@@ -569,10 +569,44 @@ button.ap-sw:disabled {
   overflow: hidden;
   pointer-events: auto;
   transform: translateY(112%);
-  transition: transform 0.46s var(--ap-spring);
+  transition:
+    transform 0.46s var(--ap-spring),
+    max-height 0.36s var(--ap-spring),
+    bottom 0.36s var(--ap-spring),
+    top 0.36s var(--ap-spring),
+    border-radius 0.34s var(--ap-spring);
 }
 .ap-sheet.on {
   transform: translateY(0);
+}
+/* 苹果输入框渐入聚焦态：弹出键盘时弹窗平滑上移至屏幕上半区，非聚焦项柔和退暗，输入完弹簧缩放回原位 */
+.ap-sheet.on.is-input-focus {
+  top: max(12px, env(safe-area-inset-top, 0px));
+  bottom: auto;
+  max-height: min(44svh, 360px);
+  border-radius: 28px;
+}
+.ap-sheet.is-input-focus .ap-sheet-body {
+  padding-bottom: 96px;
+}
+.ap-sheet.is-input-focus .ap-sheet-body > * > * {
+  transition:
+    opacity 0.28s ease,
+    filter 0.28s ease,
+    transform 0.32s var(--ap-spring);
+}
+.ap-sheet.is-input-focus .ap-sheet-body > * > *:not(:focus-within) {
+  opacity: 0.26;
+  filter: blur(1.2px);
+  transform: scale(0.985);
+}
+.ap-sheet.is-input-focus .ap-sheet-body > * > *:focus-within {
+  opacity: 1;
+  filter: none;
+  transform: scale(1.015);
+}
+.ap-sheet.is-input-focus .ap-sheet-foot {
+  display: none;
 }
 .ap-sheet.drag {
   transition: none;

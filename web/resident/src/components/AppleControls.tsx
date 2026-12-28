@@ -165,7 +165,7 @@ export function IosSheet({
   const [shown, setShown] = useState(false);
   const [dy, setDy] = useState(0);
   const [dragging, setDragging] = useState(false);
-  const [kbInset, setKbInset] = useState<{ bottom: number; maxH: number } | null>(null);
+  const [inputFocused, setInputFocused] = useState(false);
   const dragRef = useRef<{ y: number; t: number; v: number; last: number; active: boolean } | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const closingRef = useRef(false);
@@ -221,41 +221,46 @@ export function IosSheet({
 
   useEffect(() => {
     if (!mounted) {
-      setKbInset(null);
+      setInputFocused(false);
       return;
     }
-    const vv = window.visualViewport;
-    const syncKb = () => {
-      if (!vv) return;
-      const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
-      if (kb > 60) {
-        setKbInset({ bottom: kb + 8, maxH: Math.max(220, Math.round(vv.height) - 20) });
-      } else {
-        setKbInset(null);
-      }
-    };
-    syncKb();
-    vv?.addEventListener('resize', syncKb);
-    vv?.addEventListener('scroll', syncKb);
-
     const body = bodyRef.current;
+    if (!body) return;
+    let blurTimer = 0;
     let scrollTimer = 0;
+
+    const isField = (el: EventTarget | null): el is HTMLElement =>
+      el instanceof HTMLElement &&
+      (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable) &&
+      !(el instanceof HTMLInputElement && ['checkbox', 'radio', 'file', 'range', 'button', 'submit'].includes(el.type));
+
     const onFocusIn = (e: FocusEvent) => {
+      if (!isField(e.target)) return;
+      window.clearTimeout(blurTimer);
+      setInputFocused(true);
       const target = e.target;
-      if (!(target instanceof HTMLElement)) return;
-      if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
       window.clearTimeout(scrollTimer);
       scrollTimer = window.setTimeout(() => {
-        syncKb();
         target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 220);
+      }, 180);
     };
-    body?.addEventListener('focusin', onFocusIn);
+
+    const onFocusOut = () => {
+      window.clearTimeout(blurTimer);
+      blurTimer = window.setTimeout(() => {
+        if (!isField(document.activeElement) || !body.contains(document.activeElement)) {
+          setInputFocused(false);
+        }
+      }, 120);
+    };
+
+    body.addEventListener('focusin', onFocusIn);
+    body.addEventListener('focusout', onFocusOut);
     return () => {
+      window.clearTimeout(blurTimer);
       window.clearTimeout(scrollTimer);
-      vv?.removeEventListener('resize', syncKb);
-      vv?.removeEventListener('scroll', syncKb);
-      body?.removeEventListener('focusin', onFocusIn);
+      body.removeEventListener('focusin', onFocusIn);
+      body.removeEventListener('focusout', onFocusOut);
     };
   }, [mounted]);
 
@@ -311,11 +316,8 @@ export function IosSheet({
         role="dialog"
         aria-modal="true"
         aria-label={ariaTitle}
-        className={`ap-sheet${shown ? ' on' : ''}${dragging ? ' drag' : ''}${className ? ` ${className}` : ''}`}
-        style={{
-          ...(shown && dy !== 0 ? { transform: `translateY(${dy}px)` } : {}),
-          ...(kbInset ? { bottom: kbInset.bottom, maxHeight: kbInset.maxH } : {}),
-        }}
+        className={`ap-sheet${shown ? ' on' : ''}${dragging ? ' drag' : ''}${inputFocused ? ' is-input-focus' : ''}${className ? ` ${className}` : ''}`}
+        style={shown && dy !== 0 ? { transform: `translateY(${dy}px)` } : undefined}
       >
         <div
           className="ap-grab-area"
