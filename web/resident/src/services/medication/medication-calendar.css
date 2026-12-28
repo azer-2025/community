@@ -1,4 +1,4 @@
-/* 用药提醒（/s/medication/）：1:1 复刻 Subscriptions 真实 3D 金属线圈翻页台历 + 滚动数字表盘 */
+/* 用药提醒（/s/medication/）：1:1 像素级复刻 Subscriptions 真实纸张卷曲翻页台历 */
 
 .mc-page {
   position: relative;
@@ -16,7 +16,7 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 2px 20px calc(98px + var(--safe-b, 0px));
+  padding: 0 20px calc(96px + var(--safe-b, 0px));
   -webkit-overflow-scrolling: touch;
 }
 
@@ -24,7 +24,7 @@
 .mc-who-bar {
   display: flex;
   justify-content: center;
-  margin: 0 0 4px;
+  margin: 0 0 2px;
 }
 
 .mc-who-wrap {
@@ -34,13 +34,11 @@
 .mc-who-pill {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   padding: 4px 11px 4px 5px;
   border-radius: 999px;
   border: 1px solid rgba(17, 17, 20, 0.06);
-  background: rgba(255, 255, 255, 0.88);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  background: rgba(255, 255, 255, 0.9);
   font-size: 12.5px;
   font-weight: 600;
   color: #111114;
@@ -66,7 +64,7 @@
   padding: 6px;
   border-radius: 20px;
   border: 1px solid rgba(255, 255, 255, 0.92);
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.9);
   -webkit-backdrop-filter: blur(22px) saturate(200%);
   backdrop-filter: blur(22px) saturate(200%);
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.12);
@@ -104,21 +102,23 @@
   background: rgba(17, 17, 20, 0.06);
 }
 
-/* ---------- 1. 顶部居中超大号滚动数字（1:1 复刻视频 $58.97 → $73.96 滚轮动效） ---------- */
+/* ---------- 1. 顶部居中超大号滚动数字（1:1 复刻视频 $58.97 → $73.96） ---------- */
 .mc-hero {
   text-align: center;
-  padding: 14px 8px 24px;
+  padding: 10px 8px 26px;
+  position: relative;
+  z-index: 1;
 }
 
 .mc-hero-num {
   display: inline-flex;
   align-items: baseline;
   justify-content: center;
-  gap: 3px;
-  font-size: 46px;
+  gap: 2px;
+  font-size: 48px;
   font-weight: 800;
   line-height: 1.08;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.045em;
   color: #0b0b0e;
 }
 
@@ -138,7 +138,7 @@
 .mc-digit-reel {
   display: flex;
   flex-direction: column;
-  transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
@@ -154,37 +154,36 @@
   font-weight: 700;
   letter-spacing: -0.02em;
   color: #2c2c2e;
-  margin-left: 2px;
+  margin-left: 3px;
 }
 
 .mc-hero-sub {
-  margin: 6px 0 0;
+  margin: 5px 0 0;
   font-size: 13.5px;
   font-weight: 500;
   color: #8e8e93;
-  animation: mc-sub-fade 0.35s ease both;
+  animation: mc-sub-fade 0.32s ease both;
 }
 
-/* ---------- 2. 真实 3D 金属线圈翻页活页台历（1:1 复刻视频 00:02.8–00:03.5） ---------- */
+/* ---------- 2. 1:1 复刻视频 12 枚金属线圈 + 3 层叠纸 + 60fps 真实纸张卷曲翻页 ---------- */
 .mc-desk-stage {
   position: relative;
   padding-top: 13px;
   margin-bottom: 28px;
-  perspective: 1150px;
-  perspective-origin: 50% 25%;
+  z-index: 10;
 }
 
-/* 顶部 12 枚 3D 金属线圈（始终悬浮在翻页纸张的装订轴上） */
+/* 顶部 12 枚金属螺旋环 + 凹陷打孔 */
 .mc-rings {
   position: absolute;
   top: 0;
-  left: 14px;
-  right: 14px;
+  left: 16px;
+  right: 16px;
   height: 28px;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  z-index: 20;
+  z-index: 30;
   pointer-events: none;
 }
 
@@ -197,152 +196,131 @@
   align-items: center;
 }
 
-/* 纸页圆孔阴影 */
+/* 纸页圆孔凹槽 */
 .mc-ring::after {
   content: '';
   position: absolute;
-  bottom: 1px;
-  width: 10px;
-  height: 7px;
+  bottom: 0;
+  width: 9px;
+  height: 8px;
   border-radius: 50%;
   background: radial-gradient(
-    ellipse at center,
-    rgba(17, 17, 20, 0.38) 0%,
-    rgba(17, 17, 20, 0.1) 68%,
-    transparent 100%
+    ellipse at 50% 35%,
+    rgba(17, 17, 20, 0.34) 0%,
+    rgba(17, 17, 20, 0.14) 55%,
+    rgba(235, 235, 240, 0.6) 100%
   );
 }
 
-/* 金属线圈环 */
+/* 3D 金属螺旋环（高光圆柱） */
 .mc-ring::before {
   content: '';
   position: relative;
   z-index: 2;
-  width: 6.5px;
+  width: 6px;
   height: 23px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #9898a0 0%, #e4e4e8 28%, #ffffff 52%, #cfcfd6 76%, #888890 100%);
+  background: linear-gradient(90deg, #8e8e96 0%, #dedee4 26%, #ffffff 50%, #c8c8d0 76%, #82828a 100%);
   box-shadow:
-    0 2px 4px rgba(0, 0, 0, 0.2),
+    0 2px 3px rgba(0, 0, 0, 0.22),
     inset 0 1px 1px rgba(255, 255, 255, 0.96);
 }
 
-/* 3 层真实台历底纸叠边 */
+/* 3 层紧致台历纸张叠边（1:1 还原视频底部细微叠层） */
 .mc-desk-stack {
   position: relative;
-  border-radius: 26px;
-  transform-style: preserve-3d;
+  border-radius: 24px;
 }
 
 .mc-desk-stack::before,
 .mc-desk-stack::after {
   content: '';
   position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: -5px;
-  height: 22px;
+  left: 6px;
+  right: 6px;
+  bottom: -4px;
+  height: 20px;
   border-radius: 0 0 22px 22px;
-  background: #f5f5f7;
+  background: #f8f8fa;
   border: 1px solid rgba(17, 17, 20, 0.055);
+  box-shadow: 0 4px 12px rgba(17, 17, 20, 0.045);
   z-index: 0;
   pointer-events: none;
 }
 
 .mc-desk-stack::after {
-  left: 16px;
-  right: 16px;
-  bottom: -10px;
-  background: #ededf1;
-  box-shadow: 0 10px 24px rgba(17, 17, 20, 0.08);
+  left: 12px;
+  right: 12px;
+  bottom: -8px;
+  background: #f2f2f5;
+  box-shadow: 0 10px 24px rgba(17, 17, 20, 0.075);
   z-index: -1;
 }
 
-/* 底层静止页 */
+/* 底层静止页（翻页时新页在下，旧页在上逐行卷走） */
 .mc-sheet-base {
   position: relative;
   z-index: 2;
   background: #ffffff;
-  border-radius: 26px;
-  padding: 26px 14px 18px;
+  border-radius: 24px;
+  padding: 25px 14px 16px;
+  border: 1px solid rgba(17, 17, 20, 0.045);
+  box-shadow:
+    0 12px 30px rgba(17, 17, 20, 0.06),
+    0 2px 6px rgba(17, 17, 20, 0.025);
+}
+
+/* 被卷起的旧页层（通过 clip-path 逐帧从下往上揭开） */
+.mc-sheet-peel {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: #ffffff;
+  border-radius: 24px;
+  padding: 25px 14px 16px;
+  border: 1px solid rgba(17, 17, 20, 0.045);
+  pointer-events: none;
+  will-change: clip-path;
+}
+
+/* 真实卷曲白纸背面圆柱（1:1 复刻视频 00:02.833 → 00:03.333 的白纸卷筒与投射阴影） */
+.mc-curl-cylinder {
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  z-index: 16;
+  border-radius: 14px 14px 18px 18px;
+  background: linear-gradient(180deg, #e2e2e8 0%, #f6f6f9 18%, #ffffff 46%, #f3f3f7 76%, #dcdce3 100%);
   border: 1px solid rgba(17, 17, 20, 0.05);
   box-shadow:
-    0 12px 32px rgba(17, 17, 20, 0.065),
-    0 2px 6px rgba(17, 17, 20, 0.03);
-}
-
-/* 翻页时投射在底层新页上的动态纸张阴影 */
-.mc-sheet-shadow {
-  position: absolute;
-  inset: 0;
-  border-radius: 26px;
+    0 14px 28px rgba(0, 0, 0, 0.14),
+    0 4px 10px rgba(0, 0, 0, 0.08),
+    inset 0 2px 6px rgba(255, 255, 255, 0.92);
   pointer-events: none;
-  z-index: 5;
-  opacity: 0;
+  transform-origin: center bottom;
+  will-change: bottom, height, transform, opacity;
 }
 
-.mc-sheet-shadow.is-next {
-  animation: mc-cast-next 0.68s cubic-bezier(0.32, 0.06, 0.22, 1) forwards;
-}
-
-.mc-sheet-shadow.is-prev {
-  animation: mc-cast-prev 0.68s cubic-bezier(0.32, 0.06, 0.22, 1) forwards;
-}
-
-/* 顶层 3D 真实翻页纸张（绕顶部金属线圈轴 0deg <-> 176deg 翻转，带正反双面） */
-.mc-flip-leaf {
+/* 翻过顶部线圈的折叠白纸背页（1:1 复刻视频 00:03.167 → 00:03.333） */
+.mc-curl-over {
   position: absolute;
-  inset: 0;
-  z-index: 12;
-  transform-origin: 50% 4px;
-  transform-style: preserve-3d;
-  pointer-events: none;
-}
-
-.mc-flip-leaf.is-next {
-  animation: mc-leaf-peel-up 0.68s cubic-bezier(0.34, 0.06, 0.22, 1) forwards;
-}
-
-.mc-flip-leaf.is-prev {
-  animation: mc-leaf-drop-down 0.68s cubic-bezier(0.24, 0.82, 0.32, 1) forwards;
-}
-
-.mc-leaf-face {
-  position: absolute;
-  inset: 0;
-  border-radius: 26px;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  overflow: hidden;
-}
-
-/* 纸页正面（原月份内容 + 弯曲折痕阴影） */
-.mc-leaf-front {
-  background: #ffffff;
-  padding: 26px 14px 18px;
-  border: 1px solid rgba(17, 17, 20, 0.06);
-  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.14);
-}
-
-.mc-leaf-front::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.09) 100%);
-  pointer-events: none;
-}
-
-/* 纸页背面（真实白纸卷曲渐变高光，1:1 复刻视频 00:03.167 翻过顶部的白纸背面） */
-.mc-leaf-back {
-  transform: rotateX(180deg);
-  background: linear-gradient(180deg, #e6e6eb 0%, #f7f7f9 22%, #ffffff 55%, #f1f1f5 84%, #dcdce2 100%);
-  border: 1px solid rgba(17, 17, 20, 0.07);
+  left: -2px;
+  right: -2px;
+  bottom: calc(100% - 14px);
+  z-index: 22;
+  border-radius: 20px 20px 12px 12px;
+  background: linear-gradient(180deg, #ececf1 0%, #ffffff 36%, #f7f7fa 74%, #e4e4eb 100%);
+  border: 1px solid rgba(17, 17, 20, 0.055);
   box-shadow:
-    0 -14px 32px rgba(0, 0, 0, 0.11),
-    inset 0 12px 24px rgba(255, 255, 255, 0.85);
+    0 -10px 26px rgba(0, 0, 0, 0.07),
+    0 10px 22px rgba(0, 0, 0, 0.09),
+    inset 0 2px 8px rgba(255, 255, 255, 0.95);
+  pointer-events: none;
+  transform-origin: center bottom;
+  will-change: height, transform, opacity;
 }
 
-/* 台历内部排版 */
+/* 台历内部排版（1:1 对齐视频间距与字号） */
 .mc-cal-head {
   display: flex;
   align-items: center;
@@ -355,15 +333,15 @@
   align-items: baseline;
   gap: 6px;
   margin: 0;
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   color: #111114;
 }
 
 .mc-cal-year {
   font-weight: 500;
-  color: #a1a1aa;
+  color: #aeaeb2;
 }
 
 .mc-cal-nav {
@@ -373,12 +351,12 @@
 }
 
 .mc-nav-btn {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   border: 0;
   background: transparent;
-  color: #52525b;
+  color: #636366;
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -388,7 +366,7 @@
 }
 
 .mc-nav-btn:active {
-  background: #f2f2f6;
+  background: #efeff4;
   transform: scale(0.88);
 }
 
@@ -403,23 +381,23 @@
   font-size: 12px;
   font-weight: 500;
   color: #9a9aa2;
-  padding: 4px 0;
+  padding: 3px 0;
 }
 
 .mc-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  row-gap: 6px;
+  row-gap: 7px;
   column-gap: 2px;
 }
 
 .mc-cell {
   position: relative;
-  height: 44px;
+  height: 41px;
   border: 0;
   background: transparent;
   padding: 0;
-  border-radius: 14px;
+  border-radius: 12px;
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -440,14 +418,14 @@
 }
 
 .mc-day-num {
-  width: 32px;
-  height: 32px;
+  width: 33px;
+  height: 33px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
-  color: #1c1c1e;
+  color: #111114;
 }
 
 .mc-cell.is-out .mc-day-num {
@@ -460,19 +438,20 @@
   background: #111114;
   color: #ffffff;
   font-weight: 700;
-  box-shadow: 0 4px 12px rgba(17, 17, 20, 0.22);
+  box-shadow: 0 4px 10px rgba(17, 17, 20, 0.22);
 }
 
-/* 关键用药日：俏皮微倾角彩色圆角图标 + 白色小胶囊角标（1:1 复刻视频 Notion/Spotify/Figma 图标） */
+/* 关键用药日：微倾角彩色圆角方块 + 白色描边 + 右下角白胶囊（✓ 2 / 18） */
 .mc-day-tile {
   position: relative;
-  width: 33px;
-  height: 33px;
+  width: 34px;
+  height: 34px;
   border-radius: 10px;
+  border: 1.5px solid #ffffff;
   display: grid;
   place-items: center;
   box-shadow: 0 4px 10px rgba(17, 17, 20, 0.12);
-  transform: rotate(var(--tilt, -4deg));
+  transform: rotate(var(--tilt, -5deg));
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -491,12 +470,11 @@
   line-height: 1;
 }
 
-/* 右下角白色药丸角标：已服显示「绿勾 + 日期」，未服显示「日期」（1:1 复刻视频 ✓ 2 / ✓ 6 / 18 / 21） */
 .mc-day-badge {
   position: absolute;
   right: -7px;
   bottom: -5px;
-  height: 15px;
+  height: 16px;
   padding: 0 4px;
   border-radius: 999px;
   background: #ffffff;
@@ -510,7 +488,7 @@
   box-shadow:
     0 2px 5px rgba(0, 0, 0, 0.14),
     0 0 0 1px rgba(17, 17, 20, 0.04);
-  transform: rotate(calc(var(--tilt, -4deg) * -1));
+  transform: rotate(calc(var(--tilt, -5deg) * -1));
 }
 
 .mc-badge-chk {
@@ -535,7 +513,7 @@
 
 .mc-tiny-dot {
   position: absolute;
-  bottom: 3px;
+  bottom: 2px;
   width: 4px;
   height: 4px;
   border-radius: 50%;
@@ -546,7 +524,7 @@
   background: #ffffff;
 }
 
-/* ---------- 3. 底部待服清单（1:1 复刻视频极简无边框 Upcoming 列表） ---------- */
+/* ---------- 3. 底部清爽无边框待服清单（1:1 复刻 Upcoming） ---------- */
 .mc-list-head {
   display: flex;
   align-items: center;
@@ -636,7 +614,6 @@
   color: #111114;
 }
 
-/* 1:1 复刻视频清爽无外框列表行（仅图标 + 标题副标题 + 右侧粗体数值/按钮） */
 .mc-rows {
   display: flex;
   flex-direction: column;
@@ -651,7 +628,7 @@
   border-radius: 16px;
   text-decoration: none;
   color: inherit;
-  animation: mc-row-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 45ms) both;
+  animation: mc-row-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 40ms) both;
   transition: background-color 0.14s ease;
 }
 
@@ -801,80 +778,6 @@
   transform: scale(0.96);
 }
 
-/* ---------- 真实 3D 活页翻页 Keyframes（1:1 复刻视频向上掀页过线圈） ---------- */
-@keyframes mc-leaf-peel-up {
-  0% {
-    transform: rotateX(0deg);
-    opacity: 1;
-  }
-  22% {
-    transform: rotateX(42deg);
-    opacity: 1;
-  }
-  52% {
-    transform: rotateX(118deg);
-    opacity: 1;
-  }
-  82% {
-    transform: rotateX(168deg);
-    opacity: 0.96;
-  }
-  100% {
-    transform: rotateX(182deg);
-    opacity: 0;
-  }
-}
-
-@keyframes mc-leaf-drop-down {
-  0% {
-    transform: rotateX(182deg);
-    opacity: 0;
-  }
-  18% {
-    transform: rotateX(162deg);
-    opacity: 0.96;
-  }
-  55% {
-    transform: rotateX(82deg);
-    opacity: 1;
-  }
-  88% {
-    transform: rotateX(6deg);
-    opacity: 1;
-  }
-  100% {
-    transform: rotateX(0deg);
-    opacity: 1;
-  }
-}
-
-@keyframes mc-cast-next {
-  0% {
-    opacity: 0.24;
-    background: linear-gradient(180deg, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0.04) 75%, transparent 100%);
-  }
-  55% {
-    opacity: 0.16;
-    background: linear-gradient(180deg, rgba(0, 0, 0, 0.22) 0%, transparent 45%);
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes mc-cast-prev {
-  0% {
-    opacity: 0;
-  }
-  45% {
-    opacity: 0.2;
-    background: linear-gradient(180deg, rgba(0, 0, 0, 0.2) 0%, transparent 55%);
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
 @keyframes mc-sub-fade {
   from {
     opacity: 0;
@@ -898,8 +801,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mc-flip-leaf,
-  .mc-sheet-shadow,
   .mc-hero-sub,
   .mc-row {
     animation: none !important;

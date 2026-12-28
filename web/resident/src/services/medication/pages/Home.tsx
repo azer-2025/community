@@ -42,7 +42,10 @@ export const BASE = '/s/medication';
 const WEEK_LABELS = ['一', '二', '三', '四', '五', '六', '日'] as const;
 const RING_SLOTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as const;
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
-const FLIP_MS = 690;
+const PEEL_MS = 640;
+
+const easeInOutCubic = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
+const easeOutCubic = (x: number) => 1 - (1 - x) ** 3;
 
 type SortMode = 'date' | 'med' | 'box';
 
@@ -339,6 +342,7 @@ interface FlipSnapshot {
   year: number;
   month: number;
   cells: GridCell[];
+  progress: number;
 }
 
 function Board({
@@ -367,14 +371,14 @@ function Board({
   const [sortOpen, setSortOpen] = useState(false);
   const [takingAt, setTakingAt] = useState<string | null>(null);
   const sortRef = useRef<HTMLDivElement>(null);
-  const flipTimer = useRef<number>(0);
+  const rafRef = useRef<number>(0);
 
   const [today, reloadToday, todayErr] = useLoad(() => getToday(id), [id, refreshTick]);
   const [meds, reloadMeds, medsErr] = useLoad(() => getMeds(id), [id, refreshTick]);
   const [cal, reloadCal] = useLoad(() => getMonth(ym.year, ym.month, id), [ym.year, ym.month, id, refreshTick]);
 
   useEffect(() => {
-    return () => window.clearTimeout(flipTimer.current);
+    return () => cancelAnimationFrame(rafRef.current);
   }, []);
 
   useEffect(() => {
@@ -393,7 +397,7 @@ function Board({
   );
 
   const shiftMonth = (delta: number) => {
-    window.clearTimeout(flipTimer.current);
+    cancelAnimationFrame(rafRef.current);
     const nextM = ym.month + delta;
     const target =
       nextM > 12
@@ -403,8 +407,7 @@ function Board({
           : { year: ym.year, month: nextM };
 
     const dir: 'next' | 'prev' = delta > 0 ? 'next' : 'prev';
-    // 向后翻：当前页作为顶层纸向上掀翻露出底层新页；向前翻：新页从线圈上方落下盖住当前页
-    const leafSnap: FlipSnapshot =
+    const snapBase =
       dir === 'next'
         ? { id: Date.now(), dir, year: ym.year, month: ym.month, cells }
         : {
@@ -415,10 +418,26 @@ function Board({
             cells: buildMonthGrid(target.year, target.month, todayIso, []),
           };
 
-    setFlip(leafSnap);
     setPickedDate(null);
     setYm(target);
-    flipTimer.current = window.setTimeout(() => setFlip(null), FLIP_MS);
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setFlip(null);
+      return;
+    }
+
+    const startAt = performance.now();
+    const tick = (now: number) => {
+      const raw = Math.min(1, (now - startAt) / PEEL_MS);
+      if (raw >= 1) {
+        setFlip(null);
+        return;
+      }
+      setFlip({ ...snapBase, progress: raw });
+      rafRef.current = requestAnimationFrame(tick);
+    };
+    setFlip({ ...snapBase, progress: 0 });
+    rafRef.current = requestAnimationFrame(tick);
   };
 
   const todayTotal = today?.slots.length ?? 0;
@@ -492,7 +511,7 @@ function Board({
               </p>
             </section>
 
-            {/* 2. 真实 3D 金属线圈双面翻页活页台历 */}
+            {/* 2. 60fps 真实纸张卷曲翻页活页台历（1:1 复刻视频 00:02.833–00:03.500） */}
             <section className="mc-desk-stage" aria-label="用药月历">
               <div className="mc-rings" aria-hidden="true">
                 {RING_SLOTS.map((r) => (
@@ -514,27 +533,63 @@ function Board({
                     onNext={() => shiftMonth(1)}
                     onPick={(iso) => setPickedDate((cur) => (cur === iso ? null : iso))}
                   />
-                  {flip && (
-                    <div key={`sh-${flip.id}`} className={`mc-sheet-shadow is-${flip.dir}`} aria-hidden="true" />
-                  )}
                 </div>
 
-                {/* 3D 翻转纸页（带正反双面，绕顶部金属线圈 180° 掀起/落下） */}
-                {flip && (
-                  <div key={flip.id} className={`mc-flip-leaf is-${flip.dir}`} aria-hidden="true">
-                    <div className="mc-leaf-face mc-leaf-front">
-                      <CalendarSheetContent
-                        year={flip.year}
-                        month={flip.month}
-                        cells={flip.cells}
-                        medById={medById}
-                        pickedDate={null}
-                        interactive={false}
-                      />
-                    </div>
-                    <div className="mc-leaf-face mc-leaf-back" />
-                  </div>
-                )}
+                {/* 60fps 纸张从底部卷起 → 翻过顶部线圈折叠消失 */}
+                {flip &&
+                  (() => {
+                    const t = flip.dir === 'next' ? flip.progress : 1 - flip.progress;
+                    const split = 0.58;
+                    const inPeel = t <= split;
+                    const peelP = inPeel ? easeInOutCubic(t / split) : 1;
+                    const overQ = inPeel ? 0 : easeOutCubic((t - split) / (1 - split));
+                    const curlH = Math.round(18 + Math.sin(peelP * Math.PI) * 92 + peelP * 44);
+                    const overH = Math.round(154 * (1 - overQ * 0.86));
+                    const overOpacity = overQ < 0.62 ? 1 : Math.max(0, 1 - (overQ - 0.62) / 0.38);
+
+                    return (
+                      <>
+                        {inPeel && (
+                          <div
+                            className="mc-sheet-peel"
+                            aria-hidden="true"
+                            style={{ clipPath: `inset(0 0 ${(peelP * 100).toFixed(2)}% 0 round 24px)` }}
+                          >
+                            <CalendarSheetContent
+                              year={flip.year}
+                              month={flip.month}
+                              cells={flip.cells}
+                              medById={medById}
+                              pickedDate={null}
+                              interactive={false}
+                            />
+                          </div>
+                        )}
+                        {inPeel && peelP > 0.01 && (
+                          <div
+                            className="mc-curl-cylinder"
+                            aria-hidden="true"
+                            style={{
+                              bottom: `${(peelP * 100).toFixed(2)}%`,
+                              height: `${curlH}px`,
+                              transform: `translateY(${Math.round(curlH * 0.22)}px) scaleX(${(1 + Math.sin(peelP * Math.PI) * 0.018).toFixed(4)})`,
+                            }}
+                          />
+                        )}
+                        {!inPeel && overOpacity > 0.01 && (
+                          <div
+                            className="mc-curl-over"
+                            aria-hidden="true"
+                            style={{
+                              height: `${overH}px`,
+                              opacity: overOpacity,
+                              transform: `perspective(880px) rotateX(${(overQ * 74).toFixed(1)}deg) scaleX(${(1 - overQ * 0.03).toFixed(4)})`,
+                            }}
+                          />
+                        )}
+                      </>
+                    );
+                  })()}
               </div>
             </section>
 
