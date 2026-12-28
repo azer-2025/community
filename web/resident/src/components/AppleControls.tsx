@@ -165,6 +165,7 @@ export function IosSheet({
   const [shown, setShown] = useState(false);
   const [dy, setDy] = useState(0);
   const [dragging, setDragging] = useState(false);
+  const [kbInset, setKbInset] = useState<{ bottom: number; maxH: number } | null>(null);
   const dragRef = useRef<{ y: number; t: number; v: number; last: number; active: boolean } | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const closingRef = useRef(false);
@@ -217,6 +218,46 @@ export function IosSheet({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [mounted, requestClose]);
+
+  useEffect(() => {
+    if (!mounted) {
+      setKbInset(null);
+      return;
+    }
+    const vv = window.visualViewport;
+    const syncKb = () => {
+      if (!vv) return;
+      const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      if (kb > 60) {
+        setKbInset({ bottom: kb + 8, maxH: Math.max(220, Math.round(vv.height) - 20) });
+      } else {
+        setKbInset(null);
+      }
+    };
+    syncKb();
+    vv?.addEventListener('resize', syncKb);
+    vv?.addEventListener('scroll', syncKb);
+
+    const body = bodyRef.current;
+    let scrollTimer = 0;
+    const onFocusIn = (e: FocusEvent) => {
+      const target = e.target;
+      if (!(target instanceof HTMLElement)) return;
+      if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+      window.clearTimeout(scrollTimer);
+      scrollTimer = window.setTimeout(() => {
+        syncKb();
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 220);
+    };
+    body?.addEventListener('focusin', onFocusIn);
+    return () => {
+      window.clearTimeout(scrollTimer);
+      vv?.removeEventListener('resize', syncKb);
+      vv?.removeEventListener('scroll', syncKb);
+      body?.removeEventListener('focusin', onFocusIn);
+    };
+  }, [mounted]);
 
   const onDown = (e: RPointerEvent, fromHeader: boolean) => {
     if (busy) return;
@@ -271,7 +312,10 @@ export function IosSheet({
         aria-modal="true"
         aria-label={ariaTitle}
         className={`ap-sheet${shown ? ' on' : ''}${dragging ? ' drag' : ''}${className ? ` ${className}` : ''}`}
-        style={shown && dy !== 0 ? { transform: `translateY(${dy}px)` } : undefined}
+        style={{
+          ...(shown && dy !== 0 ? { transform: `translateY(${dy}px)` } : {}),
+          ...(kbInset ? { bottom: kbInset.bottom, maxHeight: kbInset.maxH } : {}),
+        }}
       >
         <div
           className="ap-grab-area"
