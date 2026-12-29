@@ -2493,3 +2493,79 @@ textarea:focus {
   background: rgba(0, 0, 0, 0.065) !important;
   transform: scale(0.96) !important;
 }
+
+/* ==================== 全站长列表下拉浮层：限高 + 内部顺滑滚动条（防止撑破屏幕） ==================== */
+:is(
+  .cr-who-pop,
+  .mc-who-menu,
+  .md-t-who-pop,
+  .hl-pop,
+  .ha-p-pop,
+  .cp-top-pop,
+  .st-pop,
+  .dm-pop,
+  .sb-people-popover,
+  [class$='-who-pop'],
+  [class$='-who-menu']
+) {
+  max-height: min(48svh, 336px) !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(17, 24, 39, 0.22) transparent;
+}
+
+:is(
+  .cr-who-pop,
+  .mc-who-menu,
+  .md-t-who-pop,
+  .hl-pop,
+  .ha-p-pop,
+  .cp-top-pop,
+  .st-pop,
+  .dm-pop,
+  .sb-people-popover,
+  [class$='-who-pop'],
+  [class$='-who-menu']
+)::-webkit-scrollbar {
+  width: 4px;
+}
+
+:is(
+  .cr-who-pop,
+  .mc-who-menu,
+  .md-t-who-pop,
+  .hl-pop,
+  .ha-p-pop,
+  .cp-top-pop,
+  .st-pop,
+  .dm-pop,
+  .sb-people-popover,
+  [class$='-who-pop'],
+  [class$='-who-menu']
+)::-webkit-scrollbar-thumb {
+  background: rgba(17, 24, 39, 0.22);
+  border-radius: 999px;
+}
+
+.cr-who-pop {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden !important;
+}
+
+.cr-who-pop-head {
+  flex: none;
+}
+
+.cr-who-pop-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(17, 24, 39, 0.22) transparent;
+}
