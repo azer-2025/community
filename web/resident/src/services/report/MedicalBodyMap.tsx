@@ -104,115 +104,258 @@ export function analyzeBodyZones(report: Report): BodyMapResult {
 }
 
 function zoneFill(state: ZoneState): string {
-  if (state === 'warn') return '#eab308';
-  if (state === 'normal') return '#22a055';
-  return '#dad7cf';
+  if (state === 'warn') return '#E89B15';
+  if (state === 'normal') return '#1FA84E';
+  return 'url(#rp-anat-grid)';
 }
 
 function zoneOpacity(state: ZoneState): number {
-  if (state === 'warn') return 0.92;
-  if (state === 'normal') return 0.84;
-  return 0.55;
+  if (state === 'warn') return 0.96;
+  if (state === 'normal') return 0.92;
+  return 1;
 }
 
-/** 正面 + 背面极简医学人体部位示意图（1:1 复刻纸质病历图谱风） */
+/**
+ * 1:1 高精度医学解剖正/背面人体图谱（含三角肌、胸大肌、腹肌、斜方肌菱形、背阔肌、股四头肌、腘绳肌、腓肠肌、五指手掌与双足），
+ * 叠加细密解剖网纹与柔和墨线轮廓，根据报告异常/正常部位智能映射高亮（琥珀黄 #E89B15 / 医学绿 #1FA84E）。
+ */
 export function MedicalBodyMap({ zones }: { zones: Record<BodyZone, ZoneState> }) {
+  const headFill = zoneFill(zones.head);
+  const neckFill = zoneFill(zones.neck);
+  const chestFill = zoneFill(zones.chest);
+  const abdFill = zoneFill(zones.abdomen);
+  const spineFill = zoneFill(zones.spine !== 'idle' ? zones.spine : zones.neck);
+  const limbsFill = zoneFill(zones.limbs);
+
+  const ink = '#7d7a72';
+  const subInk = '#9a968d';
+
   return (
     <div className="rp-bodymap" aria-hidden="true">
-      {/* 正面 Front */}
-      <svg viewBox="0 0 120 198" className="rp-body-svg">
-        {/* 基础轮廓 */}
-        <g fill="#e4e1d9" stroke="#b9b5aa" strokeWidth="1.2" strokeLinejoin="round">
-          <ellipse cx="60" cy="21" rx="12.5" ry="15" />
-          <path d="M53 35 L67 35 L69 44 L51 44 Z" />
-          <path d="M34 49 Q60 40 86 49 L97 86 L90 90 L81 60 L78 106 L42 106 L39 60 L30 90 L23 86 Z" />
-          <path d="M42 106 L58 106 L56 188 L46 188 Z" />
-          <path d="M62 106 L78 106 L74 188 L64 188 Z" />
-        </g>
-        {/* 头面 */}
-        <ellipse cx="60" cy="21" rx="11" ry="13.5" fill={zoneFill(zones.head)} opacity={zoneOpacity(zones.head)} />
-        {/* 颈部 / 甲状腺 */}
-        <path
-          d="M52.5 36 Q60 39 67.5 36 L68.5 45 Q60 48 51.5 45 Z"
-          fill={zoneFill(zones.neck)}
-          opacity={zoneOpacity(zones.neck)}
-          className={zones.neck === 'warn' ? 'is-pulse' : undefined}
-        />
-        {/* 胸腔 / 心肺血管 */}
-        <path
-          d="M42 50 Q60 45 78 50 L76 74 Q60 77 44 74 Z"
-          fill={zoneFill(zones.chest)}
-          opacity={zoneOpacity(zones.chest)}
-          className={zones.chest === 'warn' ? 'is-pulse' : undefined}
-        />
-        {/* 腹部 / 肝肾代谢 */}
-        <path
-          d="M44 76 Q60 79 76 76 L75 103 Q60 106 45 103 Z"
-          fill={zoneFill(zones.abdomen)}
-          opacity={zoneOpacity(zones.abdomen)}
-          className={zones.abdomen === 'warn' ? 'is-pulse' : undefined}
-        />
-        {/* 下肢循环 / 骨骼维生素D */}
-        <path
-          d="M44 112 L57 112 L55 162 L46 162 Z M63 112 L76 112 L74 162 L65 162 Z"
-          fill={zoneFill(zones.limbs)}
-          opacity={zoneOpacity(zones.limbs)}
-          className={zones.limbs === 'warn' ? 'is-pulse' : undefined}
-        />
-        {/* 细解剖参考线 */}
-        <g stroke="#9f9b90" strokeWidth="0.7" fill="none" opacity="0.6">
-          <line x1="60" y1="45" x2="60" y2="104" strokeDasharray="2 2" />
-          <path d="M46 62 Q60 66 74 62" />
-        </g>
-        <text x="60" y="196" textAnchor="middle" fontSize="8" fill="#8b877c" letterSpacing="1.4" fontWeight="600">
-          FRONT
-        </text>
-      </svg>
+      <svg viewBox="0 0 360 326" className="rp-body-atlas-svg">
+        <defs>
+          {/* 细密解剖纸张网纹（1:1 复刻图 2 肌群微格纹理） */}
+          <pattern id="rp-anat-grid" width="3.5" height="3.5" patternUnits="userSpaceOnUse">
+            <rect width="3.5" height="3.5" fill="#e5e3dc" />
+            <path d="M3.5 0H0V3.5" fill="none" stroke="#d0cdc4" strokeWidth="0.45" />
+          </pattern>
+        </defs>
 
-      {/* 背面 Back */}
-      <svg viewBox="0 0 120 198" className="rp-body-svg">
-        <g fill="#e4e1d9" stroke="#b9b5aa" strokeWidth="1.2" strokeLinejoin="round">
-          <ellipse cx="60" cy="21" rx="12.5" ry="15" />
-          <path d="M53 35 L67 35 L69 44 L51 44 Z" />
-          <path d="M34 49 Q60 40 86 49 L97 86 L90 90 L81 60 L78 106 L42 106 L39 60 L30 90 L23 86 Z" />
-          <path d="M42 106 L58 106 L56 188 L46 188 Z" />
-          <path d="M62 106 L78 106 L74 188 L64 188 Z" />
+        {/* ==================== 左侧：正面解剖图 (center x = 92) ==================== */}
+        <g transform="translate(92, 8)">
+          {/* 对称左右半身宏（先画左半侧再镜像右半侧，确保肌肉比例 100% 精准对称） */}
+          {[1, -1].map((sx) => (
+            <g
+              key={`f-${sx}`}
+              transform={`scale(${sx}, 1)`}
+              stroke={ink}
+              strokeWidth="0.82"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            >
+              {/* 耳朵 */}
+              <path d="M-13.5,24 C-16.2,24 -16.8,31 -14.2,33.5 L-12.5,33" fill="url(#rp-anat-grid)" />
+              {/* 颈侧与斜方肌上缘 */}
+              <path
+                d="M0,45 L-10.5,43 C-12,50 -16,54 -25,57 L-20,62 L0,59 Z"
+                fill={neckFill}
+                opacity={zoneOpacity(zones.neck)}
+                className={zones.neck === 'warn' ? 'is-pulse' : undefined}
+              />
+              {/* 三角肌（肩部） */}
+              <path
+                d="M-25,57 C-35,59 -42,67 -44,79 C-41,85 -35,88 -30,86 C-28,76 -26,67 -20,62 Z"
+                fill="url(#rp-anat-grid)"
+              />
+              {/* 肱二头肌 / 上臂 */}
+              <path
+                d="M-44,79 C-47,91 -50,104 -53,115 C-47,118 -40,117 -37,113 C-34,102 -31,94 -30,86 C-35,88 -41,85 -44,79 Z"
+                fill="url(#rp-anat-grid)"
+              />
+              {/* 前臂 */}
+              <path
+                d="M-53,115 C-59,129 -64,142 -68,154 L-59,158 C-53,146 -46,133 -37,113 C-40,117 -47,118 -53,115 Z"
+                fill="url(#rp-anat-grid)"
+              />
+              {/* 五指手掌（自然外展） */}
+              <path
+                d="M-68,154 L-75,162 C-77,164 -75.5,166 -73.5,164.5 L-69,161 L-76,174 C-77,176 -75,177.5 -73.5,175.5 L-68,167 L-73.5,180 C-74.2,182 -72,183.2 -70.6,181 L-65.5,170 L-69.5,181.5 C-70,183.5 -67.8,184.2 -66.6,182 L-62.5,170.5 L-64.2,178.5 C-64.6,180.5 -62.4,181 -61.4,179 L-58.5,165 C-57.8,162 -58,159.5 -59,158 Z"
+                fill="url(#rp-anat-grid)"
+              />
+
+              {/* 胸大肌（左右对称分叶） */}
+              <path
+                d="M-1,59 C-10,59 -20,61 -27,65 C-31,72 -30,84 -24,90 C-16,93 -6,92 -1,88 Z"
+                fill={chestFill}
+                opacity={zoneOpacity(zones.chest)}
+                className={zones.chest === 'warn' ? 'is-pulse' : undefined}
+              />
+              {/* 腹外斜肌 & 前锯肌 */}
+              <path
+                d="M-24,90 C-27,99 -27,112 -24,124 C-22,130 -23,137 -25,143 L-14,143 C-13,128 -13,108 -14,91 Z"
+                fill={abdFill}
+                opacity={zoneOpacity(zones.abdomen)}
+                className={zones.abdomen === 'warn' ? 'is-pulse' : undefined}
+              />
+              {/* 腹直肌 4 格分段 */}
+              <path d="M-1,89 L-14,91 L-14,104 L-1,104 Z" fill={abdFill} opacity={zoneOpacity(zones.abdomen)} />
+              <path d="M-1,105 L-14,105 L-13.5,118 L-1,118 Z" fill={abdFill} opacity={zoneOpacity(zones.abdomen)} />
+              <path d="M-1,119 L-13.5,119 L-13,132 L-1,132 Z" fill={abdFill} opacity={zoneOpacity(zones.abdomen)} />
+              <path d="M-1,133 L-13,133 L-11,148 L-1,152 Z" fill={abdFill} opacity={zoneOpacity(zones.abdomen)} />
+              {/* 骨盆 / 腹股沟 */}
+              <path d="M-25,143 C-21,154 -11,164 -1,168 L-1,152 L-11,148 Z" fill="url(#rp-anat-grid)" />
+
+              {/* 大腿股四头肌（外侧肌 + 股直肌 + 内侧肌） */}
+              <path
+                d="M-25,143 C-32,158 -33,182 -29,206 C-26,216 -23,222 -20,224 L-15,220 C-16,204 -18,176 -15,158 Z"
+                fill={limbsFill}
+                opacity={zoneOpacity(zones.limbs)}
+                className={zones.limbs === 'warn' ? 'is-pulse' : undefined}
+              />
+              <path
+                d="M-15,158 C-18,176 -16,204 -15,220 L-7,220 C-5,204 -4,180 -6,164 Z"
+                fill={limbsFill}
+                opacity={zoneOpacity(zones.limbs)}
+                className={zones.limbs === 'warn' ? 'is-pulse' : undefined}
+              />
+              <path d="M-6,164 C-4,180 -5,204 -7,220 L-4,218 C-2,200 -2,182 -3,168 Z" fill="url(#rp-anat-grid)" />
+              {/* 膝盖骨 */}
+              <path
+                d="M-20,221 C-18,217 -10,217 -8,221 C-7,227 -9,233 -14,234 C-19,233 -21,227 -20,221 Z"
+                fill="url(#rp-anat-grid)"
+              />
+              {/* 小腿（胫骨前肌 + 腓肠肌外侧） */}
+              <path
+                d="M-20,231 C-26,246 -27,264 -23,280 L-19,296 L-12,296 L-14,264 L-14,234 Z"
+                fill={limbsFill}
+                opacity={zoneOpacity(zones.limbs)}
+                className={zones.limbs === 'warn' ? 'is-pulse' : undefined}
+              />
+              <path d="M-14,234 L-14,264 L-12,296 L-8,295 C-6,277 -5,256 -7,237 Z" fill="url(#rp-anat-grid)" />
+              {/* 脚踝与脚掌 */}
+              <path
+                d="M-19,296 C-22,302 -25,307 -25,311 C-24,315 -14,316 -9,313 C-6,310 -6,304 -8,295 Z"
+                fill="url(#rp-anat-grid)"
+              />
+
+              {/* 内部解剖线条（锁骨/臂肌/腿肌分隔线） */}
+              <g stroke={subInk} strokeWidth="0.55" fill="none">
+                <path d="M-3,57 C-11,55 -20,56 -26,58" />
+                <path d="M-39,84 C-41,94 -43,104 -45,112" />
+                <path d="M-49,122 C-54,132 -59,144 -63,154" />
+                <path d="M-23,164 C-25,182 -24,200 -21,214" />
+                <path d="M-19,246 C-21,260 -20,274 -18,288" />
+              </g>
+            </g>
+          ))}
+          {/* 头部（正面居中单轮廓） */}
+          <path
+            d="M0,4 C10,4 14.5,12 14,23 C13.5,33 9,44 0,45.5 C-9,44 -13.5,33 -14,23 C-14.5,12 -10,4 0,4 Z"
+            fill={headFill}
+            opacity={zoneOpacity(zones.head)}
+            stroke={ink}
+            strokeWidth="0.85"
+          />
+          <text x="0" y="322" textAnchor="middle" fontSize="8.5" fill="#8b877c" letterSpacing="1.6" fontWeight="700">
+            FRONT
+          </text>
         </g>
-        {/* 颈椎 + 脊柱肩背（图 1 右经典倒三角高亮） */}
-        <path
-          d="M54 35 L66 35 L77 52 L60 72 L43 52 Z"
-          fill={zoneFill(zones.spine !== 'idle' ? zones.spine : zones.neck)}
-          opacity={zoneOpacity(zones.spine !== 'idle' ? zones.spine : zones.neck)}
-          className={zones.spine === 'warn' || zones.neck === 'warn' ? 'is-pulse' : undefined}
-        />
-        {/* 脊柱中轴 */}
-        <rect
-          x="57.5"
-          y="36"
-          width="5"
-          height="64"
-          rx="2.5"
-          fill={zoneFill(zones.spine)}
-          opacity={zones.spine === 'idle' ? 0.45 : 0.92}
-        />
-        {/* 肾区 / 后腰 */}
-        <path
-          d="M45 78 Q52 75 56 80 L56 97 Q50 100 45 96 Z M75 78 Q68 75 64 80 L64 97 Q70 100 75 96 Z"
-          fill={zoneFill(zones.abdomen)}
-          opacity={zoneOpacity(zones.abdomen)}
-        />
-        {/* 后侧下肢 */}
-        <path
-          d="M44 114 L57 114 L55 162 L46 162 Z M63 114 L76 114 L74 162 L65 162 Z"
-          fill={zoneFill(zones.limbs)}
-          opacity={zoneOpacity(zones.limbs)}
-        />
-        <g stroke="#9f9b90" strokeWidth="0.7" fill="none" opacity="0.6">
-          <line x1="60" y1="36" x2="60" y2="102" strokeDasharray="2 2" />
+
+        {/* ==================== 右侧：背面解剖图 (center x = 266) ==================== */}
+        <g transform="translate(266, 8)">
+          {[1, -1].map((sx) => (
+            <g
+              key={`b-${sx}`}
+              transform={`scale(${sx}, 1)`}
+              stroke={ink}
+              strokeWidth="0.82"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            >
+              {/* 耳朵 */}
+              <path d="M-13.5,24 C-16.2,24 -16.8,31 -14.2,33.5 L-12.5,33" fill="url(#rp-anat-grid)" />
+              {/* 斜方肌（上/中/下完整钻石形态，1:1 复刻图 2 橙色倒三角） */}
+              <path
+                d="M0,34 L-9.5,34 C-11,44 -15,51 -28,56 L-24,62 L-16,66 L-12,86 L0,104 Z"
+                fill={spineFill}
+                opacity={zoneOpacity(zones.spine !== 'idle' ? zones.spine : zones.neck)}
+                className={zones.spine === 'warn' || zones.neck === 'warn' ? 'is-pulse' : undefined}
+              />
+              {/* 后三角肌 */}
+              <path
+                d="M-28,56 C-37,59 -43,67 -45,79 C-41,85 -35,88 -30,86 C-28,76 -26,66 -24,62 Z"
+                fill="url(#rp-anat-grid)"
+              />
+              {/* 肱三头肌 / 上臂后侧 */}
+              <path
+                d="M-45,79 C-48,91 -51,104 -54,115 C-47,118 -40,117 -37,113 C-34,102 -31,94 -30,86 C-35,88 -41,85 -45,79 Z"
+                fill="url(#rp-anat-grid)"
+              />
+              {/* 前臂后侧 */}
+              <path
+                d="M-54,115 C-60,129 -65,142 -69,154 L-60,158 C-54,146 -46,133 -37,113 C-40,117 -47,118 -54,115 Z"
+                fill="url(#rp-anat-grid)"
+              />
+              {/* 五指手背 */}
+              <path
+                d="M-69,154 L-76,162 C-78,164 -76.5,166 -74.5,164.5 L-70,161 L-77,174 C-78,176 -76,177.5 -74.5,175.5 L-69,167 L-74.5,180 C-75.2,182 -73,183.2 -71.6,181 L-66.5,170 L-70.5,181.5 C-71,183.5 -68.8,184.2 -67.6,182 L-63.5,170.5 L-65.2,178.5 C-65.6,180.5 -63.4,181 -62.4,179 L-59.5,165 C-58.8,162 -59,159.5 -60,158 Z"
+                fill="url(#rp-anat-grid)"
+              />
+
+              {/* 冈下肌 / 小圆肌 */}
+              <path d="M-24,62 L-30,86 L-12,86 L-16,66 Z" fill="url(#rp-anat-grid)" />
+              {/* 背阔肌（V字展背，1:1 复刻图 2 绿色背阔肌区域） */}
+              <path
+                d="M-30,86 C-30,100 -26,118 -21,132 L-11,126 L-1,106 L-12,86 Z"
+                fill={abdFill}
+                opacity={zoneOpacity(zones.abdomen)}
+                className={zones.abdomen === 'warn' ? 'is-pulse' : undefined}
+              />
+              {/* 竖脊肌 / 下背腰部 */}
+              <path d="M-1,106 L-11,126 L-21,132 L-23,144 L-1,148 Z" fill="url(#rp-anat-grid)" />
+              {/* 臀大肌 */}
+              <path d="M-23,144 C-29,154 -30,168 -26,179 C-18,184 -7,182 -1,174 L-1,148 Z" fill="url(#rp-anat-grid)" />
+
+              {/* 腘绳肌（大腿后侧，1:1 复刻图 2 绿色后腿肌） */}
+              <path
+                d="M-26,179 C-29,195 -27,212 -22,226 L-15,229 L-6,225 C-4,209 -4,191 -5,178 C-11,182 -20,183 -26,179 Z"
+                fill={limbsFill}
+                opacity={zoneOpacity(zones.limbs)}
+                className={zones.limbs === 'warn' ? 'is-pulse' : undefined}
+              />
+              {/* 腓肠肌（双头小腿肚，1:1 复刻图 2 橙色小腿） */}
+              <path
+                d="M-22,226 C-28,242 -28,262 -22,276 C-18,278 -15,274 -14,268 C-13,274 -10,278 -7,275 C-4,261 -5,241 -7,225 L-15,229 Z"
+                fill={limbsFill}
+                opacity={zoneOpacity(zones.limbs)}
+                className={zones.limbs === 'warn' ? 'is-pulse' : undefined}
+              />
+              {/* 跟腱与脚后跟 */}
+              <path
+                d="M-22,276 L-19,298 C-22,304 -25,309 -24,312 C-22,315 -12,316 -8,313 C-6,309 -6,302 -8,296 L-7,275 C-10,278 -13,274 -14,268 C-15,274 -18,278 -22,276 Z"
+                fill="url(#rp-anat-grid)"
+              />
+
+              {/* 背面肌群解剖线条 */}
+              <g stroke={subInk} strokeWidth="0.55" fill="none">
+                <path d="M-14,228 L-14,268" />
+                <path d="M-15,184 L-15,224" />
+                <path d="M-40,86 C-42,96 -44,105 -46,112" />
+              </g>
+            </g>
+          ))}
+          {/* 后脑勺轮廓 */}
+          <path
+            d="M0,4 C10.5,4 14.5,12.5 14,24 C13.5,31 11.5,35.5 9.5,36 L-9.5,36 C-11.5,35.5 -13.5,31 -14,24 C-14.5,12.5 -10.5,4 0,4 Z"
+            fill={headFill}
+            opacity={zoneOpacity(zones.head)}
+            stroke={ink}
+            strokeWidth="0.85"
+          />
+          <text x="0" y="322" textAnchor="middle" fontSize="8.5" fill="#8b877c" letterSpacing="1.6" fontWeight="700">
+            BACK
+          </text>
         </g>
-        <text x="60" y="196" textAnchor="middle" fontSize="8" fill="#8b877c" letterSpacing="1.4" fontWeight="600">
-          BACK
-        </text>
       </svg>
     </div>
   );

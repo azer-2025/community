@@ -148,16 +148,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 18px;
 }
 
-.rp-body-svg {
-  width: 118px;
-  height: 188px;
+.rp-body-atlas-svg {
+  width: min(100%, 312px);
+  height: auto;
   display: block;
 }
 
-.rp-body-svg .is-pulse {
+.rp-body-atlas-svg .is-pulse {
   animation: rp-zone-pulse 2.4s ease-in-out infinite;
 }
 
@@ -199,11 +198,11 @@
 }
 
 .rp-legend-chip.is-warn i {
-  background: #eab308;
+  background: #e89b15;
 }
 
 .rp-legend-chip.is-normal i {
-  background: #22a055;
+  background: #1fa84e;
 }
 
 /* 指标筛选栏 */
@@ -294,7 +293,7 @@
 }
 
 .rp-paper-val-wrap.is-bad {
-  color: #1d4ed8;
+  color: #1a5cff;
 }
 
 .rp-paper-val-wrap .rp-val-mark {
@@ -321,7 +320,7 @@
 }
 
 .rp-ink-circle path {
-  stroke: #1d4ed8;
+  stroke: #1a5cff;
   stroke-dasharray: 340;
   stroke-dashoffset: 340;
   animation: rp-ink-draw 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards;
@@ -390,13 +389,13 @@
   color: #18181b;
 }
 
-/* 荧光笔黄高亮块（融合图 1 左荧光笔视觉点睛） */
+/* 荧光笔黄高亮块（1:1 复刻 PUSH 荧光黄 #E4FF29） */
 .rp-hi-yellow {
   display: inline-block;
   padding: 1px 7px;
   border-radius: 3px;
-  background: #fef08a;
-  color: #b91c1c !important;
+  background: #e4ff29;
+  color: #18181b !important;
   font-weight: 800;
 }
 
