@@ -1,7 +1,18 @@
 import { Plus, X } from 'lucide-react';
 import { type CSSProperties, Fragment, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Button, Emoji, ErrorState, IosSegmented, Pill, Sk, Skeleton, SourceBadge, useLoad, useToast } from '../../../components';
+import {
+  AppleChipGroup,
+  Button,
+  Emoji,
+  ErrorState,
+  Pill,
+  Sk,
+  Skeleton,
+  SourceBadge,
+  useLoad,
+  useToast,
+} from '../../../components';
 import { AppleDatePicker } from '../../../components/ApplePickers';
 import { consumeLedgerDraft, type SourceMeta } from '../../../lib/link-bus';
 import {
@@ -257,12 +268,16 @@ function Form({
             </button>
           </div>
         )}
-        <IosSegmented
-          options={(Object.keys(meta.kinds) as Kind[]).map((k) => ({ value: k, label: meta.kinds[k] }))}
-          value={d.kind}
-          onChange={(k) => set({ kind: k })}
-          ariaLabel="收支类型"
-        />
+        <div style={{ margin: '10px 16px 12px' }}>
+          <AppleChipGroup
+            options={(Object.keys(meta.kinds) as Kind[]).map((k) => ({ value: k, label: meta.kinds[k] }))}
+            value={d.kind}
+            onChange={(k) => set({ kind: k })}
+            ariaLabel="收支类型"
+            variant="track"
+            fullWidth
+          />
+        </div>
         <div className="r-card">
           <label className="lg-label" htmlFor="lg-amount">
             金额（元）
@@ -388,6 +403,8 @@ function useGlideRect(containerRef: RefObject<HTMLElement | null>, activeKey: st
   const [animated, setAnimated] = useState(false);
 
   useLayoutEffect(() => {
+    void activeKey;
+    void depsCount;
     const el = containerRef.current;
     if (!el) return;
     const measure = () => {
@@ -445,26 +462,31 @@ function CategoryChips({
   const gliderStyle = useGlideRect(wrapRef, active, entries.length + customCats.length);
 
   return (
-    <div ref={wrapRef} className="lg-chips">
-      {gliderStyle && <span className="lg-chips-glider" style={gliderStyle} aria-hidden="true" />}
-      {entries.map(([k, v]) => (
-        <button
-          key={k}
-          type="button"
-          data-glide-active={active === k ? 'true' : undefined}
-          aria-pressed={active === k}
-          onClick={() => onSelect(k)}
-        >
-          {v}
-        </button>
-      ))}
+    <div ref={wrapRef} className="ap-chip-group">
+      {gliderStyle && <span className="ap-chip-glider" style={gliderStyle} aria-hidden="true" />}
+      {entries.map(([k, v]) => {
+        const isOn = active === k;
+        return (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={isOn}
+            data-glide-active={isOn ? 'true' : undefined}
+            className={`ap-chip${isOn ? ' is-on' : ''}`}
+            onClick={() => onSelect(k)}
+          >
+            {v}
+          </button>
+        );
+      })}
       {customCats.map((c) => {
         const isOn = active === c.id;
         return (
           <span
             key={c.id}
             data-glide-active={isOn ? 'true' : undefined}
-            className={`lg-chip-custom-wrap${isOn ? ' on' : ''}`}
+            className={`ap-chip lg-chip-custom-wrap${isOn ? ' is-on on' : ''}`}
+            style={{ padding: '0 8px 0 12px' }}
           >
             <button type="button" className="lg-chip-custom" aria-pressed={isOn} onClick={() => onSelect(c.id)}>
               <span aria-hidden="true">{c.emoji}</span>
@@ -481,7 +503,7 @@ function CategoryChips({
           </span>
         );
       })}
-      <button type="button" className="lg-chip-add" aria-expanded={addingCat} onClick={onToggleAdd}>
+      <button type="button" className="ap-chip lg-chip-add" aria-expanded={addingCat} onClick={onToggleAdd}>
         <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
         自定义
       </button>
