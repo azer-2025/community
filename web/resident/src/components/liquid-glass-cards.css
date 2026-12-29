@@ -377,7 +377,6 @@ body :is(.hl-pop, .cr-who-pop, .cp-top-pop, .ha-p-pop, .st-pop, .dm-pop, [class$
   -webkit-backdrop-filter: blur(18px) saturate(220%) brightness(1.06);
   backdrop-filter: blur(18px) saturate(220%) brightness(1.06);
   box-shadow: var(--lg-pop-shadow);
-  animation: ap-lg-pop-in 0.34s var(--lg-spring) both;
 }
 
 /* IosSheet / BillsSheet 内部内容去模糊弹簧显影（对齐 .sb-pop-inner） */
