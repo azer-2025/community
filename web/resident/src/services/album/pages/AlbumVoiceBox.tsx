@@ -1,17 +1,28 @@
-import { ArrowUp, AudioLines, ChevronDown, ImagePlus, MessageSquarePlus, Mic, Plus, Square, X } from 'lucide-react';
+import {
+  ArrowUp,
+  AudioLines,
+  Check,
+  ChevronDown,
+  ImagePlus,
+  Loader2,
+  MessageSquarePlus,
+  Mic,
+  Plus,
+  X,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, api } from '../../../api/client';
 import { canRecord, useRecorder } from '../../companion/voice';
-import { Picker } from './Picker';
-import { searchPhotos, type SearchResult, type Summary } from '../api';
+import { type SearchResult, type Summary, searchPhotos } from '../api';
 import {
   readVoiceSessions,
   saveVoiceSession,
-  type VoiceMessage,
   useVoiceResidentId,
   VOICE_SESSION_DELETED,
+  type VoiceMessage,
 } from '../voiceHistory';
+import { Picker } from './Picker';
 
 const formats: Record<string, string> = {
   wav: 'audio/wav',
@@ -55,9 +66,9 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
   const [messages, setMessages] = useState<VoiceMessage[]>(
     () => readVoiceSessions(resident).find((entry) => entry.id === sessionId)?.messages ?? [],
   );
-  const [clip, setClip] = useState<(Blob & { name?: string }) | null>(null);
   const [draft, setDraft] = useState('');
   const [status, setStatus] = useState('');
+  const [transcribing, setTranscribing] = useState(false);
   const [tip, setTip] = useState('');
   const [result, setResult] = useState<SearchResult>();
   const [refine, setRefine] = useState(false);
@@ -65,19 +76,20 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
   const [menu, setMenu] = useState(false);
   const root = useRef<HTMLElement>(null);
   const composer = useRef<HTMLInputElement>(null);
+  const cancelledRef = useRef(false);
   useEffect(() => {
     if (!menu) return;
     const away = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) setMenu(false);
     };
-    const escape = (event: KeyboardEvent) => {
+    const onEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setMenu(false);
     };
     document.addEventListener('pointerdown', away);
-    document.addEventListener('keydown', escape);
+    document.addEventListener('keydown', onEscape);
     return () => {
       document.removeEventListener('pointerdown', away);
-      document.removeEventListener('keydown', escape);
+      document.removeEventListener('keydown', onEscape);
     };
   }, [menu]);
   const [mic] = useState(() => window.isSecureContext && canRecord());
@@ -86,50 +98,21 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
   const fileInput = useRef<HTMLInputElement>(null);
   const thread = useRef<HTMLDivElement>(null);
 
-  const selectAudio = (file: Blob & { name?: string }) => {
-    if (!alive.current) return;
-    setExpanded(true);
-    setStatus('');
+  const transcribeBlob = async (file: Blob & { name?: string }) => {
+    if (!alive.current || !resident) return;
     if (!file.size || file.size > 5 * 1024 * 1024 || !mime(file)) {
       setTip('请选择 5 MB 以内的 WAV、MP3、M4A、WebM 或 OGG 录音。');
       return;
     }
-    setTip('');
-    setClip(file);
-  };
-  const recorder = useRecorder(
-    35,
-    ({ blob }) => selectAudio(blob),
-    () => {
-      if (!alive.current) return;
-      setStatus('');
-      setTip('没有录到声音。请确认麦克风权限，或从设备选择录音。');
-    },
-  );
-  const busy = !!status || recorder.recording;
-
-  useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-      asr.current?.abort();
-    };
-  }, []);
-  useEffect(() => {
-    if (thread.current) thread.current.scrollTop = thread.current.scrollHeight;
-  }, [messages, result, draft, expanded, clip, tip]);
-
-  const transcribe = async () => {
-    if (!clip || !resident || busy) return;
-    const type = mime(clip);
+    const type = mime(file);
     const ext = Object.keys(formats).find((key) => formats[key] === type) ?? 'wav';
     const data = new FormData();
-    data.append('file', new Blob([clip], { type }), `album-voice.${ext}`);
+    data.append('file', new Blob([file], { type }), `album-voice.${ext}`);
     const controller = new AbortController();
     asr.current = controller;
     const timer = window.setTimeout(() => controller.abort(), 60000);
     setTip('');
-    setStatus('正在识别…');
+    setTranscribing(true);
     try {
       const response = await api<{ text: string }>('/api/companion/asr', {
         method: 'POST',
@@ -142,23 +125,53 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
           ? Array.from(response.text.trim().replace(/\s+/g, ' ')).slice(0, 40).join('')
           : '';
       if (!text) {
-        setTip('没有识别到内容，请再录一段。');
+        setTip('没有识别到内容，请再说一次。');
         return;
       }
       setDraft((previous) => [previous.trim(), text].filter(Boolean).join(' '));
-      setClip(null);
+      window.setTimeout(() => composer.current?.focus(), 40);
     } catch (error) {
       if (alive.current)
         setTip(
           error instanceof ApiError && error.status === 503
             ? '语音识别服务暂不可用，请稍后再试。'
-            : '这段录音未能转写，请重试或换一段。',
+            : '这段语音未能转写，请重试。',
         );
     } finally {
       window.clearTimeout(timer);
-      if (alive.current) setStatus('');
+      if (alive.current) setTranscribing(false);
     }
   };
+
+  const recorder = useRecorder(
+    35,
+    ({ blob }) => {
+      if (cancelledRef.current) {
+        cancelledRef.current = false;
+        return;
+      }
+      void transcribeBlob(blob);
+    },
+    () => {
+      if (!alive.current) return;
+      setStatus('');
+      setTip('没有录到声音，请确认麦克风权限。');
+    },
+  );
+  const busy = !!status || transcribing || recorder.recording;
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      asr.current?.abort();
+    };
+  }, []);
+  useEffect(() => {
+    if (expanded && thread.current && (messages.length >= 0 || result || tip)) {
+      thread.current.scrollTop = thread.current.scrollHeight;
+    }
+  }, [messages.length, result, expanded, tip]);
 
   const find = async (query: string, save: boolean, within?: number[]) => {
     if (!resident || busy || !query) return;
@@ -181,7 +194,11 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
             ? '这批照片里没有符合的，可以换个条件，或重新搜全相册。'
             : '没有找到照片，可以换个时间、人物或场景再试。';
         const next = (
-          [...messages, { role: 'user', text: query, ...(within ? { within } : {}) }, { role: 'assistant', text: reply }] satisfies VoiceMessage[]
+          [
+            ...messages,
+            { role: 'user', text: query, ...(within ? { within } : {}) },
+            { role: 'assistant', text: reply },
+          ] satisfies VoiceMessage[]
         ).slice(-40);
         setMessages(next);
         setDraft('');
@@ -197,11 +214,11 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
   const last = [...messages].reverse().find((message) => message.role === 'user');
   return (
     <section className="album-voice" aria-label="相册 AI 对话" ref={root}>
-      {expanded && (messages.length > 0 || result || busy || tip || clip) && (
+      {expanded && (messages.length > 0 || result || status) && (
         <>
           <div className="album-voice-header">
             <strong>相册助手</strong>
-            <button type="button" aria-label="收起对话" disabled={busy || !!clip} onClick={() => setExpanded(false)}>
+            <button type="button" aria-label="收起对话" disabled={busy} onClick={() => setExpanded(false)}>
               <ChevronDown size={20} />
             </button>
           </div>
@@ -211,7 +228,7 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
                 {message.text}
               </p>
             ))}
-            {!result && last && !draft && !clip && (
+            {!result && last && !draft && (
               <button
                 type="button"
                 className="album-voice-plain"
@@ -241,12 +258,17 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
                 {refine ? '正在限定这批照片 · 取消' : `在这 ${result.items.length} 张里继续找`}
               </button>
             )}
-            {clip && <p>确认后会把录音发送给语音识别服务。</p>}
-            {tip && <p role="status">{tip}</p>}
             {status && <p role="status">{status}</p>}
-            {recorder.recording && <p role="status">正在录音，点停止结束</p>}
           </div>
         </>
+      )}
+      {tip && (
+        <div className="album-voice-toast" role="status">
+          <span>{tip}</span>
+          <button type="button" aria-label="关闭提示" onClick={() => setTip('')}>
+            <X size={13} />
+          </button>
+        </div>
       )}
       {menu && (
         <div className="album-more">
@@ -272,14 +294,10 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
         </div>
       )}
       <form
-        className={`album-voice-controls${recorder.recording ? ' is-rec-bar' : ''}`}
+        className={`album-voice-controls${recorder.recording ? ' is-rec-bar' : ''}${transcribing ? ' is-transcribing' : ''}`}
         onSubmit={(event) => {
           event.preventDefault();
           setMenu(false);
-          if (clip) {
-            void transcribe();
-            return;
-          }
           if (draft.trim()) {
             composer.current?.blur();
             const within = refine ? result?.items.map((photo) => photo.id) : undefined;
@@ -306,17 +324,25 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
           onChange={(event) => {
             const file = event.currentTarget.files?.[0];
             event.currentTarget.value = '';
-            if (file) selectAudio(file);
+            if (file) void transcribeBlob(file);
           }}
         />
-        {clip ? (
+        {transcribing ? (
           <div className="album-rec-row">
-            <button type="button" className="album-rec-circle" aria-label="取消录音" disabled={busy} onClick={() => setClip(null)}>
-              <X size={18} strokeWidth={2.2} />
-            </button>
-            <span className="album-rec-label">已录好语音，点右侧转写查找</span>
-            <button type="submit" className="album-send" aria-label="转写录音" disabled={busy || !resident}>
-              <ArrowUp size={18} strokeWidth={2.5} />
+            <span className="album-rec-status">
+              <Loader2 size={17} strokeWidth={2.2} className="album-rec-spin" aria-hidden="true" />
+              <span>正在转写语音…</span>
+            </span>
+            <button
+              type="button"
+              className="album-rec-circle"
+              aria-label="取消转写"
+              onClick={() => {
+                asr.current?.abort();
+                setTranscribing(false);
+              }}
+            >
+              <X size={16} strokeWidth={2.2} />
             </button>
           </div>
         ) : recorder.recording ? (
@@ -326,15 +352,15 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
               className="album-rec-circle"
               aria-label="取消录音"
               onClick={() => {
+                cancelledRef.current = true;
                 recorder.stop();
-                setClip(null);
               }}
             >
-              <X size={18} strokeWidth={2.2} />
+              <X size={16} strokeWidth={2.2} />
             </button>
             <div className="album-rec-wave" aria-hidden="true">
-              <span className="album-rec-dots" />
               <span className="album-rec-bars">
+                <i />
                 <i />
                 <i />
                 <i />
@@ -344,19 +370,14 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
             </div>
             <button
               type="button"
-              className="album-rec-circle"
-              aria-label="停止录音"
-              onClick={() => recorder.stop()}
+              className="album-rec-confirm"
+              aria-label="完成录音并转文字"
+              onClick={() => {
+                cancelledRef.current = false;
+                recorder.stop();
+              }}
             >
-              <Square size={12} fill="currentColor" />
-            </button>
-            <button
-              type="button"
-              className="album-send"
-              aria-label="完成并转写"
-              onClick={() => recorder.stop()}
-            >
-              <ArrowUp size={18} strokeWidth={2.5} />
+              <Check size={17} strokeWidth={2.6} />
             </button>
           </div>
         ) : (
@@ -406,19 +427,16 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
                   aria-label={mic ? '开始录音' : '选择语音录音'}
                   onClick={async () => {
                     setMenu(false);
-                    setExpanded(true);
                     if (!mic) {
                       fileInput.current?.click();
                       return;
                     }
                     setTip('');
-                    setStatus('正在打开麦克风…');
+                    cancelledRef.current = false;
                     try {
                       await recorder.start();
                     } catch {
-                      setTip('无法录音，可以选择本机录音。');
-                    } finally {
-                      if (alive.current) setStatus('');
+                      setTip('无法打开麦克风，请检查权限。');
                     }
                   }}
                   disabled={!resident || !voiceReady || !!status}
