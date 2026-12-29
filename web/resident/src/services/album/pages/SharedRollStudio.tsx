@@ -233,6 +233,8 @@ export function SharedRollHome({
   const [note, setNote] = useState('数到三一起笑，风吹过来的时候，这一刻刚刚好。\n\n留给未来的我们');
   const [stripLayout, setStripLayout] = useState<StripLayout>('ring');
   const [activeStrip, setActiveStrip] = useState(0);
+  const [stripAngle, setStripAngle] = useState(0);
+  const [stripDragging, setStripDragging] = useState(false);
   const [likes, setLikes] = useState<number[]>(() => {
     try {
       return JSON.parse(localStorage.getItem(LIKES_KEY) || '[]') as number[];
@@ -243,6 +245,21 @@ export function SharedRollHome({
 
   const wheelRef = useRef<HTMLDivElement>(null);
   const carouselRef = useRef<HTMLDivElement>(null);
+  const arcRailRef = useRef<HTMLElement>(null);
+  const scrollLockUntilRef = useRef(0);
+  const arcScrubbingRef = useRef(false);
+  const stripStageRef = useRef<HTMLDivElement>(null);
+  const suppressStripClickRef = useRef(false);
+  const stripDragRef = useRef<{
+    startX: number;
+    startY: number;
+    lastAngle: number;
+    cx: number;
+    cy: number;
+    moved: boolean;
+  } | null>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
+  const dockScrubRef = useRef<{ startX: number; moved: boolean } | null>(null);
 
   useEffect(() => {
     const t = window.setTimeout(() => setBloomed(true), 60);
@@ -322,11 +339,111 @@ export function SharedRollHome({
     });
   };
 
-  const jumpSlide = (idx: number) => {
-    setSlideIdx(idx);
+  const jumpSlide = (idx: number, instant = false) => {
+    const clamped = Math.max(0, Math.min(rollPhotos.length - 1, idx));
+    scrollLockUntilRef.current = Date.now() + (instant ? 120 : 420);
+    setSlideIdx(clamped);
     const el = carouselRef.current;
-    const child = el?.children[idx] as HTMLElement | undefined;
-    if (child) child.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    const child = el?.children[clamped] as HTMLElement | undefined;
+    if (child) {
+      child.scrollIntoView({ behavior: instant ? 'auto' : 'smooth', inline: 'center', block: 'nearest' });
+    }
+  };
+
+  const scrubArcAt = (clientX: number, instant: boolean) => {
+    const rail = arcRailRef.current;
+    if (!rail || !rollPhotos.length) return;
+    const buttons = rail.querySelectorAll<HTMLButtonElement>('.sr-arc-thumb');
+    if (!buttons.length) return;
+    let bestIdx = 0;
+    let bestDist = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < buttons.length; i += 1) {
+      const r = buttons[i].getBoundingClientRect();
+      const dist = Math.abs(clientX - (r.left + r.width / 2));
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = i;
+      }
+    }
+    if (bestIdx !== slideIdx) {
+      jumpSlide(bestIdx, instant);
+    }
+  };
+
+  const onStripStageDown = (e: RPointerEvent) => {
+    suppressStripClickRef.current = false;
+    const el = stripStageRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    stripDragRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      lastAngle: (Math.atan2(e.clientY - cy, e.clientX - cx) * 180) / Math.PI,
+      cx,
+      cy,
+      moved: false,
+    };
+  };
+
+  const onStripStageMove = (e: RPointerEvent) => {
+    const d = stripDragRef.current;
+    if (!d) return;
+    const dx = e.clientX - d.startX;
+    const dy = e.clientY - d.startY;
+    if (!d.moved && Math.hypot(dx, dy) > 8) {
+      d.moved = true;
+      if (stripLayout === 'ring') setStripDragging(true);
+    }
+    if (stripLayout === 'ring' && d.moved) {
+      const cur = (Math.atan2(e.clientY - d.cy, e.clientX - d.cx) * 180) / Math.PI;
+      let delta = cur - d.lastAngle;
+      if (delta > 180) delta -= 360;
+      if (delta < -180) delta += 360;
+      d.lastAngle = cur;
+      setStripAngle((a) => {
+        const next = a + delta;
+        if (strips.length > 0) {
+          const step = 360 / strips.length;
+          const norm = (((-next % 360) + 360) % 360) / step;
+          setActiveStrip(Math.round(norm) % strips.length);
+        }
+        return next;
+      });
+    }
+  };
+
+  const onStripStageUp = (e: RPointerEvent) => {
+    const d = stripDragRef.current;
+    stripDragRef.current = null;
+    setStripDragging(false);
+    if (!d || !d.moved || !strips.length) return;
+    suppressStripClickRef.current = true;
+    const dx = e.clientX - d.startX;
+    if (stripLayout === 'carousel' || stripLayout === 'stack') {
+      if (dx < -34) {
+        setActiveStrip((s) => (s + 1) % strips.length);
+      } else if (dx > 34) {
+        setActiveStrip((s) => (s - 1 + strips.length) % strips.length);
+      }
+    }
+  };
+
+  const scrubDockAt = (clientX: number) => {
+    const dock = dockRef.current;
+    if (!dock || !strips.length) return;
+    const r = dock.getBoundingClientRect();
+    const pad = 6;
+    const innerW = Math.max(1, r.width - pad * 2);
+    const ratio = Math.max(0, Math.min(0.9999, (clientX - r.left - pad) / innerW));
+    const idx = Math.floor(ratio * strips.length);
+    if (idx !== activeStrip) {
+      setActiveStrip(idx);
+      if (stripLayout === 'ring') {
+        setStripAngle(-(idx / Math.max(1, strips.length)) * 360);
+      }
+    }
   };
 
   const meta = formatPhotoMeta(activePhoto);
@@ -527,6 +644,7 @@ export function SharedRollHome({
                     ref={carouselRef}
                     className="sr-carousel"
                     onScroll={(e) => {
+                      if (Date.now() < scrollLockUntilRef.current) return;
                       const el = e.currentTarget;
                       const step = Math.max(1, el.clientWidth - 38);
                       const idx = Math.round(el.scrollLeft / step);
@@ -549,11 +667,30 @@ export function SharedRollHome({
                     </p>
                   </div>
 
-                  <nav className="sr-arc-rail" aria-label="照片缩略图">
+                  <nav
+                    ref={arcRailRef}
+                    className="sr-arc-rail"
+                    aria-label="照片缩略图"
+                    onPointerDown={(e) => {
+                      arcScrubbingRef.current = true;
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      scrubArcAt(e.clientX, false);
+                    }}
+                    onPointerMove={(e) => {
+                      if (!arcScrubbingRef.current) return;
+                      scrubArcAt(e.clientX, true);
+                    }}
+                    onPointerUp={() => {
+                      arcScrubbingRef.current = false;
+                    }}
+                    onPointerCancel={() => {
+                      arcScrubbingRef.current = false;
+                    }}
+                  >
                     {rollPhotos.map((p, i) => {
                       const diff = i - slideIdx;
-                      const arcY = Math.min(18, Math.abs(diff) * Math.abs(diff) * 3.5);
-                      const arcR = Math.max(-16, Math.min(16, diff * 6));
+                      const arcY = Math.min(14, Math.abs(diff) * Math.abs(diff) * 2.4);
+                      const arcR = Math.max(-12, Math.min(12, diff * 4.5));
                       return (
                         <button
                           key={p.id}
@@ -562,7 +699,7 @@ export function SharedRollHome({
                           style={{ '--arc-y': `${arcY}px`, '--arc-r': `${arcR}deg` } as CSSProperties}
                           onClick={() => jumpSlide(i)}
                         >
-                          <img src={p.thumb} alt="" />
+                          <img src={p.thumb} alt="" draggable={false} />
                         </button>
                       );
                     })}
@@ -625,49 +762,51 @@ export function SharedRollHome({
 
                 <div className="sr-postcard-body">
                   <div className="sr-printer-slot" aria-hidden="true" />
-                  <div className="sr-pc-scene">
-                    <div className={`sr-pc-card${flipped ? ' is-flipped' : ''}`}>
-                      <div className="sr-pc-face">
-                        <div className="sr-pc-front-img">
-                          <img src={activePhoto.thumb} alt="" />
-                          <div className="sr-pc-front-overlay">
-                            <small>Greetings from</small>
-                            <b>{house || '汉阳澍'}</b>
+                  <div className="sr-pc-slot-mask">
+                    <div key={`pc-${activePhoto.id}`} className="sr-pc-scene">
+                      <div className={`sr-pc-card${flipped ? ' is-flipped' : ''}`}>
+                        <div className="sr-pc-face">
+                          <div className="sr-pc-front-img">
+                            <img src={activePhoto.thumb} alt="" />
+                            <div className="sr-pc-front-overlay">
+                              <small>Greetings from</small>
+                              <b>{house || '汉阳澍'}</b>
+                            </div>
+                          </div>
+                          <div className="sr-pc-front-foot">
+                            <span>{meta.title}</span>
+                            <span>
+                              {meta.date} · {meta.time}
+                            </span>
                           </div>
                         </div>
-                        <div className="sr-pc-front-foot">
-                          <span>{meta.title}</span>
-                          <span>
-                            {meta.date} · {meta.time}
-                          </span>
-                        </div>
-                      </div>
 
-                      <div className="sr-pc-face sr-pc-back">
-                        <div className="sr-pc-back-top">
-                          <div className="sr-pc-posta">
-                            POSTA
-                            <small>FAMILY MAIL</small>
+                        <div className="sr-pc-face sr-pc-back">
+                          <div className="sr-pc-back-top">
+                            <div className="sr-pc-posta">
+                              POSTA
+                              <small>FAMILY MAIL</small>
+                            </div>
+                            <div className="sr-pc-stamp-area">
+                              <span className="sr-pc-postmark">HYS</span>
+                              <StampSvg id={stamp} size={48} />
+                            </div>
                           </div>
-                          <div className="sr-pc-stamp-area">
-                            <span className="sr-pc-postmark">HYS</span>
-                            <StampSvg id={stamp} size={48} />
+                          <div className="sr-pc-date-tag">
+                            {meta.title} · {meta.date}
                           </div>
-                        </div>
-                        <div className="sr-pc-date-tag">
-                          {meta.title} · {meta.date}
-                        </div>
-                        <textarea
-                          className="sr-pc-note"
-                          value={note}
-                          onChange={(e) => setNote(e.target.value)}
-                          aria-label="明信片寄语"
-                        />
-                        <div className="sr-pc-back-foot">
-                          <img src={activePhoto.thumb} alt="" />
-                          <div>
-                            <b>家庭全部回忆</b>
-                            NO. {String(slideIdx + 1).padStart(2, '0')} / {String(totalCount).padStart(2, '0')}
+                          <textarea
+                            className="sr-pc-note"
+                            value={note}
+                            onChange={(e) => setNote(e.target.value)}
+                            aria-label="明信片寄语"
+                          />
+                          <div className="sr-pc-back-foot">
+                            <img src={activePhoto.thumb} alt="" />
+                            <div>
+                              <b>家庭全部回忆</b>
+                              NO. {String(slideIdx + 1).padStart(2, '0')} / {String(totalCount).padStart(2, '0')}
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -748,17 +887,26 @@ export function SharedRollHome({
                 </header>
 
                 <div className="sr-strips-body">
-                  <div className="sr-strips-stage">
+                  <div
+                    ref={stripStageRef}
+                    className={`sr-strips-stage${stripDragging ? ' is-dragging' : ''}`}
+                    onPointerDown={onStripStageDown}
+                    onPointerMove={onStripStageMove}
+                    onPointerUp={onStripStageUp}
+                    onPointerCancel={onStripStageUp}
+                  >
                     {strips.map((group, idx) => {
                       let transform = '';
                       let opacity = 1;
                       let zIndex = 10;
                       if (stripLayout === 'ring') {
-                        const rad = ((idx / Math.max(1, strips.length)) * 360 - 90) * (Math.PI / 180);
+                        const deg = (idx / Math.max(1, strips.length)) * 360 + stripAngle - 90;
+                        const rad = deg * (Math.PI / 180);
                         const rx = Math.round(Math.cos(rad) * 116);
                         const ry = Math.round(Math.sin(rad) * 144);
-                        transform = `translate3d(${rx}px, ${ry}px, 0) scale(0.36)`;
-                        zIndex = idx === activeStrip ? 20 : 10;
+                        const tilt = Math.sin(((deg + 90) * Math.PI) / 180) * 6;
+                        transform = `translate3d(${rx}px, ${ry}px, 0) rotate(${tilt.toFixed(1)}deg) scale(${idx === activeStrip ? 0.39 : 0.35})`;
+                        zIndex = idx === activeStrip ? 22 : 10;
                       } else if (stripLayout === 'carousel') {
                         const diff = idx - activeStrip;
                         transform = `translate3d(${diff * 238}px, 0, 0) scale(${diff === 0 ? 1 : 0.86})`;
@@ -779,14 +927,22 @@ export function SharedRollHome({
                           className="sr-strip-card"
                           style={{ transform, opacity, zIndex, border: 0, textAlign: 'left' }}
                           onClick={() => {
+                            if (suppressStripClickRef.current) {
+                              suppressStripClickRef.current = false;
+                              return;
+                            }
                             setActiveStrip(idx);
-                            if (stripLayout === 'ring') setStripLayout('carousel');
-                            else if (stripLayout === 'stack') setActiveStrip((idx + 1) % strips.length);
+                            if (stripLayout === 'ring') {
+                              setStripAngle(-(idx / Math.max(1, strips.length)) * 360);
+                              setStripLayout('carousel');
+                            } else if (stripLayout === 'stack') {
+                              setActiveStrip((idx + 1) % strips.length);
+                            }
                           }}
                         >
                           {(['a', 'b', 'c'] as const).map((slot, pi) => {
                             const p = group[pi];
-                            return p ? <img key={`${p.id}-${slot}`} src={p.thumb} alt="" /> : null;
+                            return p ? <img key={`${p.id}-${slot}`} src={p.thumb} alt="" draggable={false} /> : null;
                           })}
                           <div className="sr-strip-foot">
                             <span>{house || 'HYS'}</span>
@@ -799,15 +955,35 @@ export function SharedRollHome({
                     })}
                   </div>
 
-                  <div>
+                  <div className="sr-strips-dock-wrap">
                     <p className="sr-strips-title">
                       {stripLayout === 'ring'
                         ? '全部回忆胶片'
                         : stripLayout === 'stack'
-                          ? '点击翻阅胶片叠'
+                          ? '滑动或点按翻阅胶片叠'
                           : formatPhotoMeta(strips[activeStrip]?.[0]).title}
                     </p>
-                    <div className="sr-strips-dock">
+                    <div
+                      ref={dockRef}
+                      className="sr-strips-dock"
+                      onPointerDown={(e) => {
+                        dockScrubRef.current = { startX: e.clientX, moved: false };
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                        scrubDockAt(e.clientX);
+                      }}
+                      onPointerMove={(e) => {
+                        const d = dockScrubRef.current;
+                        if (!d) return;
+                        if (Math.abs(e.clientX - d.startX) > 6) d.moved = true;
+                        scrubDockAt(e.clientX);
+                      }}
+                      onPointerUp={() => {
+                        dockScrubRef.current = null;
+                      }}
+                      onPointerCancel={() => {
+                        dockScrubRef.current = null;
+                      }}
+                    >
                       {strips.map((group, idx) => (
                         <button
                           key={`dock-${group[0]?.id ?? idx}`}
@@ -815,10 +991,12 @@ export function SharedRollHome({
                           className={`sr-dock-thumb${idx === activeStrip ? ' is-on' : ''}`}
                           onClick={() => {
                             setActiveStrip(idx);
-                            if (stripLayout === 'ring') setStripLayout('carousel');
+                            if (stripLayout === 'ring') {
+                              setStripAngle(-(idx / Math.max(1, strips.length)) * 360);
+                            }
                           }}
                         >
-                          <img src={group[0]?.thumb} alt="" />
+                          <img src={group[0]?.thumb} alt="" draggable={false} />
                         </button>
                       ))}
                     </div>

@@ -42,7 +42,7 @@ import './tickets.css';
 
 const POLL_MS = 4000;
 const OPEN = ['pending', 'assigned', 'processing', 'accepting'];
-const CATEGORIES = ['管道漏水', '电路照明', '门窗锁具', '空调暖通', '电梯公区', '其他报修'] as const;
+const CATEGORIES = ['水电', '管道漏水', '门窗门锁', '电梯', '燃气', '公共设施', '其他'] as const;
 const URGENCIES: { value: 'normal' | 'urgent' | 'critical'; label: string }[] = [
   { value: 'normal', label: '一般' },
   { value: 'urgent', label: '紧急' },

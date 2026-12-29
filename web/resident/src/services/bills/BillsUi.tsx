@@ -283,6 +283,8 @@ export function BillsSheet({
   children: ReactNode;
 }) {
   const { mounted, shown } = usePresence(open, 280);
+  const [inputFocused, setInputFocused] = useState(false);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const close = useCallback(() => {
     if (!busy) onClose();
   }, [busy, onClose]);
@@ -295,6 +297,51 @@ export function BillsSheet({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [mounted, close]);
+
+  useEffect(() => {
+    if (!mounted) {
+      setInputFocused(false);
+      return;
+    }
+    const body = bodyRef.current;
+    if (!body) return;
+    let blurTimer = 0;
+    let scrollTimer = 0;
+
+    const isField = (el: EventTarget | null): el is HTMLElement =>
+      el instanceof HTMLElement &&
+      (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable) &&
+      !(el instanceof HTMLInputElement && ['checkbox', 'radio', 'file', 'range', 'button', 'submit'].includes(el.type));
+
+    const onFocusIn = (e: FocusEvent) => {
+      if (!isField(e.target)) return;
+      window.clearTimeout(blurTimer);
+      setInputFocused(true);
+      const target = e.target;
+      window.clearTimeout(scrollTimer);
+      scrollTimer = window.setTimeout(() => {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 180);
+    };
+
+    const onFocusOut = () => {
+      window.clearTimeout(blurTimer);
+      blurTimer = window.setTimeout(() => {
+        if (!isField(document.activeElement) || !body.contains(document.activeElement)) {
+          setInputFocused(false);
+        }
+      }, 120);
+    };
+
+    body.addEventListener('focusin', onFocusIn);
+    body.addEventListener('focusout', onFocusOut);
+    return () => {
+      window.clearTimeout(blurTimer);
+      window.clearTimeout(scrollTimer);
+      body.removeEventListener('focusin', onFocusIn);
+      body.removeEventListener('focusout', onFocusOut);
+    };
+  }, [mounted]);
 
   if (!mounted || typeof document === 'undefined') return null;
   return createPortal(
@@ -310,7 +357,7 @@ export function BillsSheet({
         role="dialog"
         aria-modal="true"
         aria-label={typeof title === 'string' ? title : '操作面板'}
-        className={`bl-sheet${shown ? ' on' : ''}`}
+        className={`bl-sheet${shown ? ' on' : ''}${inputFocused ? ' is-input-focus' : ''}`}
       >
         <div className="bl-sheet-grab" aria-hidden="true" />
         {(title || subtitle) && (
@@ -324,7 +371,9 @@ export function BillsSheet({
             </button>
           </div>
         )}
-        <div className="bl-sheet-body">{children}</div>
+        <div className="bl-sheet-body" ref={bodyRef}>
+          {children}
+        </div>
       </div>
     </div>,
     document.body,
