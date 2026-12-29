@@ -5,7 +5,13 @@ import { Emoji, ErrorState, Pill, Sk, Skeleton, SkText, useLoad, useToast } from
 import { askButler, sendToHealthAsk } from '../../../lib/link-bus';
 import { BillsGlassMenu, BillsHeader, type BillsMenuItem, BillsSlidingSeg } from '../../bills/BillsUi';
 import { BASE, dayText, deleteReport, type Flag, getReport, type Item } from '../api';
-import { analyzeBodyZones, exportReportPaperPng, HandDrawnCircle, MedicalBodyMap } from '../MedicalBodyMap';
+import {
+  analyzeBodyZones,
+  type BodyZone,
+  exportReportPaperPng,
+  HandDrawnCircle,
+  MedicalBodyMap,
+} from '../MedicalBodyMap';
 import { usePatient } from '../patient';
 import { ReportFollowUp } from '../ReportFollowUp';
 import '../report-paper.css';
@@ -56,6 +62,7 @@ export default function Detail() {
   const [busy, setBusy] = useState(false);
   const [onlyBad, setOnlyBad] = useState(false);
   const [paneDir, setPaneDir] = useState<'none' | 'fwd' | 'back'>('none');
+  const [activeZone, setActiveZone] = useState<BodyZone | null>(null);
 
   const bodyMap = useMemo(() => (r ? analyzeBodyZones(r) : null), [r]);
 
@@ -202,17 +209,25 @@ export default function Detail() {
             {r.hospital && <p className="rp-paper-hosp">{r.hospital}</p>}
           </div>
 
-          {/* 正面 + 背面人体部位智能高亮图谱 */}
+          {/* 正面 + 背面人体部位智能高亮图谱（与下方胶囊颜色 1:1 严格对应，点击胶囊可聚焦对应部位） */}
           <div className="rp-bodymap-wrap">
-            <MedicalBodyMap zones={bodyMap.zones} />
+            <MedicalBodyMap zones={bodyMap.zones} zoneColors={bodyMap.zoneColors} activeZone={activeZone} />
             {bodyMap.legend.length > 0 && (
               <div className="rp-bodymap-legend">
-                {bodyMap.legend.map((lg) => (
-                  <span key={lg.label} className={`rp-legend-chip is-${lg.tone}`}>
-                    <i />
-                    {lg.label}
-                  </span>
-                ))}
+                {bodyMap.legend.map((lg) => {
+                  const isOn = activeZone === lg.zone;
+                  return (
+                    <button
+                      key={lg.label}
+                      type="button"
+                      className={`rp-legend-chip${isOn ? ' is-active' : ''}`}
+                      onClick={() => setActiveZone((prev) => (prev === lg.zone ? null : lg.zone))}
+                    >
+                      <i style={{ background: lg.color }} />
+                      {lg.label}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>

@@ -7,7 +7,8 @@ export interface BodyMapResult {
   bannerEn: string;
   bannerZh: string;
   zones: Record<BodyZone, ZoneState>;
-  legend: { label: string; tone: 'warn' | 'normal' }[];
+  zoneColors: Record<BodyZone, string>;
+  legend: { zone: BodyZone; label: string; tone: 'warn' | 'normal'; color: string }[];
 }
 
 export function analyzeBodyZones(report: Report): BodyMapResult {
@@ -94,22 +95,36 @@ export function analyzeBodyZones(report: Report): BodyMapResult {
     limbs: '循环 / 骨骼',
   };
 
-  const legend: { label: string; tone: 'warn' | 'normal' }[] = [];
-  for (const z of ['neck', 'spine', 'chest', 'abdomen', 'limbs', 'head'] as BodyZone[]) {
-    if (zones[z] === 'warn') legend.push({ label: `${zoneNames[z]} · 需关注`, tone: 'warn' });
-    else if (zones[z] === 'normal') legend.push({ label: `${zoneNames[z]} · 正常`, tone: 'normal' });
+  const zonePalette: Record<BodyZone, { warn: string; normal: string }> = {
+    neck: { warn: '#E89B15', normal: '#22C55E' },
+    spine: { warn: '#F59E0B', normal: '#16A34A' },
+    chest: { warn: '#EF4444', normal: '#1FA84E' },
+    abdomen: { warn: '#D97706', normal: '#0EA5A4' },
+    limbs: { warn: '#F97316', normal: '#34D399' },
+    head: { warn: '#EC4899', normal: '#14B8A6' },
+  };
+
+  const zoneColors = {} as Record<BodyZone, string>;
+  for (const z of ['head', 'neck', 'chest', 'abdomen', 'spine', 'limbs'] as BodyZone[]) {
+    const st = zones[z];
+    zoneColors[z] =
+      st === 'warn' ? zonePalette[z].warn : st === 'normal' ? zonePalette[z].normal : 'url(#rp-anat-grid)';
   }
 
-  return { bannerEn, bannerZh, zones, legend: legend.slice(0, 4) };
+  const legend: { zone: BodyZone; label: string; tone: 'warn' | 'normal'; color: string }[] = [];
+  for (const z of ['neck', 'spine', 'chest', 'abdomen', 'limbs', 'head'] as BodyZone[]) {
+    if (zones[z] === 'warn') {
+      legend.push({ zone: z, label: `${zoneNames[z]} · 需关注`, tone: 'warn', color: zonePalette[z].warn });
+    } else if (zones[z] === 'normal') {
+      legend.push({ zone: z, label: `${zoneNames[z]} · 正常`, tone: 'normal', color: zonePalette[z].normal });
+    }
+  }
+
+  return { bannerEn, bannerZh, zones, zoneColors, legend: legend.slice(0, 4) };
 }
 
-function zoneFill(state: ZoneState): string {
-  if (state === 'warn') return '#E89B15';
-  if (state === 'normal') return '#1FA84E';
-  return 'url(#rp-anat-grid)';
-}
-
-function zoneOpacity(state: ZoneState): number {
+function zoneOpacity(state: ZoneState, activeZone: BodyZone | null, z: BodyZone): number {
+  if (activeZone && activeZone !== z) return state === 'idle' ? 0.55 : 0.28;
   if (state === 'warn') return 0.96;
   if (state === 'normal') return 0.92;
   return 1;
@@ -117,22 +132,31 @@ function zoneOpacity(state: ZoneState): number {
 
 /**
  * 1:1 高精度医学解剖正/背面人体图谱（含三角肌、胸大肌、腹肌、斜方肌菱形、背阔肌、股四头肌、腘绳肌、腓肠肌、五指手掌与双足），
- * 叠加细密解剖网纹与柔和墨线轮廓，根据报告异常/正常部位智能映射高亮（琥珀黄 #E89B15 / 医学绿 #1FA84E）。
+ * 叠加细密解剖网纹与柔和墨线轮廓，身体各部位颜色与下方图例胶囊 1:1 精准对应，并支持点击图例聚焦部位。
  */
-export function MedicalBodyMap({ zones }: { zones: Record<BodyZone, ZoneState> }) {
-  const headFill = zoneFill(zones.head);
-  const neckFill = zoneFill(zones.neck);
-  const chestFill = zoneFill(zones.chest);
-  const abdFill = zoneFill(zones.abdomen);
-  const spineFill = zoneFill(zones.spine !== 'idle' ? zones.spine : zones.neck);
-  const limbsFill = zoneFill(zones.limbs);
+export function MedicalBodyMap({
+  zones,
+  zoneColors,
+  activeZone = null,
+}: {
+  zones: Record<BodyZone, ZoneState>;
+  zoneColors: Record<BodyZone, string>;
+  activeZone?: BodyZone | null;
+}) {
+  const headFill = zoneColors.head;
+  const neckFill = zoneColors.neck;
+  const chestFill = zoneColors.chest;
+  const abdFill = zoneColors.abdomen;
+  const spineZone: BodyZone = zones.spine !== 'idle' ? 'spine' : 'neck';
+  const spineFill = zoneColors[spineZone];
+  const limbsFill = zoneColors.limbs;
 
   const ink = '#7d7a72';
   const subInk = '#9a968d';
 
   return (
     <div className="rp-bodymap" aria-hidden="true">
-      <svg viewBox="0 0 360 326" className="rp-body-atlas-svg">
+      <svg viewBox="0 0 360 348" className="rp-body-atlas-svg">
         <defs>
           {/* 细密解剖纸张网纹（1:1 复刻图 2 肌群微格纹理） */}
           <pattern id="rp-anat-grid" width="3.5" height="3.5" patternUnits="userSpaceOnUse">
@@ -143,7 +167,6 @@ export function MedicalBodyMap({ zones }: { zones: Record<BodyZone, ZoneState> }
 
         {/* ==================== 左侧：正面解剖图 (center x = 92) ==================== */}
         <g transform="translate(92, 8)">
-          {/* 对称左右半身宏（先画左半侧再镜像右半侧，确保肌肉比例 100% 精准对称） */}
           {[1, -1].map((sx) => (
             <g
               key={`f-${sx}`}
@@ -159,7 +182,7 @@ export function MedicalBodyMap({ zones }: { zones: Record<BodyZone, ZoneState> }
               <path
                 d="M0,45 L-10.5,43 C-12,50 -16,54 -25,57 L-20,62 L0,59 Z"
                 fill={neckFill}
-                opacity={zoneOpacity(zones.neck)}
+                opacity={zoneOpacity(zones.neck, activeZone, 'neck')}
                 className={zones.neck === 'warn' ? 'is-pulse' : undefined}
               />
               {/* 三角肌（肩部） */}
@@ -183,39 +206,55 @@ export function MedicalBodyMap({ zones }: { zones: Record<BodyZone, ZoneState> }
                 fill="url(#rp-anat-grid)"
               />
 
-              {/* 胸大肌（左右对称分叶） */}
+              {/* 胸大肌（心肺/血管） */}
               <path
                 d="M-1,59 C-10,59 -20,61 -27,65 C-31,72 -30,84 -24,90 C-16,93 -6,92 -1,88 Z"
                 fill={chestFill}
-                opacity={zoneOpacity(zones.chest)}
+                opacity={zoneOpacity(zones.chest, activeZone, 'chest')}
                 className={zones.chest === 'warn' ? 'is-pulse' : undefined}
               />
-              {/* 腹外斜肌 & 前锯肌 */}
+              {/* 腹外斜肌 & 前锯肌（肝肾/代谢） */}
               <path
                 d="M-24,90 C-27,99 -27,112 -24,124 C-22,130 -23,137 -25,143 L-14,143 C-13,128 -13,108 -14,91 Z"
                 fill={abdFill}
-                opacity={zoneOpacity(zones.abdomen)}
+                opacity={zoneOpacity(zones.abdomen, activeZone, 'abdomen')}
                 className={zones.abdomen === 'warn' ? 'is-pulse' : undefined}
               />
               {/* 腹直肌 4 格分段 */}
-              <path d="M-1,89 L-14,91 L-14,104 L-1,104 Z" fill={abdFill} opacity={zoneOpacity(zones.abdomen)} />
-              <path d="M-1,105 L-14,105 L-13.5,118 L-1,118 Z" fill={abdFill} opacity={zoneOpacity(zones.abdomen)} />
-              <path d="M-1,119 L-13.5,119 L-13,132 L-1,132 Z" fill={abdFill} opacity={zoneOpacity(zones.abdomen)} />
-              <path d="M-1,133 L-13,133 L-11,148 L-1,152 Z" fill={abdFill} opacity={zoneOpacity(zones.abdomen)} />
+              <path
+                d="M-1,89 L-14,91 L-14,104 L-1,104 Z"
+                fill={abdFill}
+                opacity={zoneOpacity(zones.abdomen, activeZone, 'abdomen')}
+              />
+              <path
+                d="M-1,105 L-14,105 L-13.5,118 L-1,118 Z"
+                fill={abdFill}
+                opacity={zoneOpacity(zones.abdomen, activeZone, 'abdomen')}
+              />
+              <path
+                d="M-1,119 L-13.5,119 L-13,132 L-1,132 Z"
+                fill={abdFill}
+                opacity={zoneOpacity(zones.abdomen, activeZone, 'abdomen')}
+              />
+              <path
+                d="M-1,133 L-13,133 L-11,148 L-1,152 Z"
+                fill={abdFill}
+                opacity={zoneOpacity(zones.abdomen, activeZone, 'abdomen')}
+              />
               {/* 骨盆 / 腹股沟 */}
               <path d="M-25,143 C-21,154 -11,164 -1,168 L-1,152 L-11,148 Z" fill="url(#rp-anat-grid)" />
 
-              {/* 大腿股四头肌（外侧肌 + 股直肌 + 内侧肌） */}
+              {/* 大腿股四头肌（循环/骨骼） */}
               <path
                 d="M-25,143 C-32,158 -33,182 -29,206 C-26,216 -23,222 -20,224 L-15,220 C-16,204 -18,176 -15,158 Z"
                 fill={limbsFill}
-                opacity={zoneOpacity(zones.limbs)}
+                opacity={zoneOpacity(zones.limbs, activeZone, 'limbs')}
                 className={zones.limbs === 'warn' ? 'is-pulse' : undefined}
               />
               <path
                 d="M-15,158 C-18,176 -16,204 -15,220 L-7,220 C-5,204 -4,180 -6,164 Z"
                 fill={limbsFill}
-                opacity={zoneOpacity(zones.limbs)}
+                opacity={zoneOpacity(zones.limbs, activeZone, 'limbs')}
                 className={zones.limbs === 'warn' ? 'is-pulse' : undefined}
               />
               <path d="M-6,164 C-4,180 -5,204 -7,220 L-4,218 C-2,200 -2,182 -3,168 Z" fill="url(#rp-anat-grid)" />
@@ -228,7 +267,7 @@ export function MedicalBodyMap({ zones }: { zones: Record<BodyZone, ZoneState> }
               <path
                 d="M-20,231 C-26,246 -27,264 -23,280 L-19,296 L-12,296 L-14,264 L-14,234 Z"
                 fill={limbsFill}
-                opacity={zoneOpacity(zones.limbs)}
+                opacity={zoneOpacity(zones.limbs, activeZone, 'limbs')}
                 className={zones.limbs === 'warn' ? 'is-pulse' : undefined}
               />
               <path d="M-14,234 L-14,264 L-12,296 L-8,295 C-6,277 -5,256 -7,237 Z" fill="url(#rp-anat-grid)" />
@@ -238,7 +277,7 @@ export function MedicalBodyMap({ zones }: { zones: Record<BodyZone, ZoneState> }
                 fill="url(#rp-anat-grid)"
               />
 
-              {/* 内部解剖线条（锁骨/臂肌/腿肌分隔线） */}
+              {/* 内部解剖线条 */}
               <g stroke={subInk} strokeWidth="0.55" fill="none">
                 <path d="M-3,57 C-11,55 -20,56 -26,58" />
                 <path d="M-39,84 C-41,94 -43,104 -45,112" />
@@ -248,15 +287,15 @@ export function MedicalBodyMap({ zones }: { zones: Record<BodyZone, ZoneState> }
               </g>
             </g>
           ))}
-          {/* 头部（正面居中单轮廓） */}
+          {/* 头部 */}
           <path
             d="M0,4 C10,4 14.5,12 14,23 C13.5,33 9,44 0,45.5 C-9,44 -13.5,33 -14,23 C-14.5,12 -10,4 0,4 Z"
             fill={headFill}
-            opacity={zoneOpacity(zones.head)}
+            opacity={zoneOpacity(zones.head, activeZone, 'head')}
             stroke={ink}
             strokeWidth="0.85"
           />
-          <text x="0" y="322" textAnchor="middle" fontSize="8.5" fill="#8b877c" letterSpacing="1.6" fontWeight="700">
+          <text x="0" y="334" textAnchor="middle" fontSize="9" fill="#8b877c" letterSpacing="1.6" fontWeight="700">
             FRONT
           </text>
         </g>
@@ -274,19 +313,19 @@ export function MedicalBodyMap({ zones }: { zones: Record<BodyZone, ZoneState> }
             >
               {/* 耳朵 */}
               <path d="M-13.5,24 C-16.2,24 -16.8,31 -14.2,33.5 L-12.5,33" fill="url(#rp-anat-grid)" />
-              {/* 斜方肌（上/中/下完整钻石形态，1:1 复刻图 2 橙色倒三角） */}
+              {/* 斜方肌（颈椎/颈部） */}
               <path
                 d="M0,34 L-9.5,34 C-11,44 -15,51 -28,56 L-24,62 L-16,66 L-12,86 L0,104 Z"
                 fill={spineFill}
-                opacity={zoneOpacity(zones.spine !== 'idle' ? zones.spine : zones.neck)}
-                className={zones.spine === 'warn' || zones.neck === 'warn' ? 'is-pulse' : undefined}
+                opacity={zoneOpacity(zones[spineZone], activeZone, spineZone)}
+                className={zones[spineZone] === 'warn' ? 'is-pulse' : undefined}
               />
               {/* 后三角肌 */}
               <path
                 d="M-28,56 C-37,59 -43,67 -45,79 C-41,85 -35,88 -30,86 C-28,76 -26,66 -24,62 Z"
                 fill="url(#rp-anat-grid)"
               />
-              {/* 肱三头肌 / 上臂后侧 */}
+              {/* 肱三头肌 */}
               <path
                 d="M-45,79 C-48,91 -51,104 -54,115 C-47,118 -40,117 -37,113 C-34,102 -31,94 -30,86 C-35,88 -41,85 -45,79 Z"
                 fill="url(#rp-anat-grid)"
@@ -304,11 +343,11 @@ export function MedicalBodyMap({ zones }: { zones: Record<BodyZone, ZoneState> }
 
               {/* 冈下肌 / 小圆肌 */}
               <path d="M-24,62 L-30,86 L-12,86 L-16,66 Z" fill="url(#rp-anat-grid)" />
-              {/* 背阔肌（V字展背，1:1 复刻图 2 绿色背阔肌区域） */}
+              {/* 背阔肌（肝肾/代谢对应色） */}
               <path
                 d="M-30,86 C-30,100 -26,118 -21,132 L-11,126 L-1,106 L-12,86 Z"
                 fill={abdFill}
-                opacity={zoneOpacity(zones.abdomen)}
+                opacity={zoneOpacity(zones.abdomen, activeZone, 'abdomen')}
                 className={zones.abdomen === 'warn' ? 'is-pulse' : undefined}
               />
               {/* 竖脊肌 / 下背腰部 */}
@@ -316,18 +355,18 @@ export function MedicalBodyMap({ zones }: { zones: Record<BodyZone, ZoneState> }
               {/* 臀大肌 */}
               <path d="M-23,144 C-29,154 -30,168 -26,179 C-18,184 -7,182 -1,174 L-1,148 Z" fill="url(#rp-anat-grid)" />
 
-              {/* 腘绳肌（大腿后侧，1:1 复刻图 2 绿色后腿肌） */}
+              {/* 腘绳肌（循环/骨骼对应色） */}
               <path
                 d="M-26,179 C-29,195 -27,212 -22,226 L-15,229 L-6,225 C-4,209 -4,191 -5,178 C-11,182 -20,183 -26,179 Z"
                 fill={limbsFill}
-                opacity={zoneOpacity(zones.limbs)}
+                opacity={zoneOpacity(zones.limbs, activeZone, 'limbs')}
                 className={zones.limbs === 'warn' ? 'is-pulse' : undefined}
               />
-              {/* 腓肠肌（双头小腿肚，1:1 复刻图 2 橙色小腿） */}
+              {/* 腓肠肌（双头小腿肚） */}
               <path
                 d="M-22,226 C-28,242 -28,262 -22,276 C-18,278 -15,274 -14,268 C-13,274 -10,278 -7,275 C-4,261 -5,241 -7,225 L-15,229 Z"
                 fill={limbsFill}
-                opacity={zoneOpacity(zones.limbs)}
+                opacity={zoneOpacity(zones.limbs, activeZone, 'limbs')}
                 className={zones.limbs === 'warn' ? 'is-pulse' : undefined}
               />
               {/* 跟腱与脚后跟 */}
@@ -336,7 +375,6 @@ export function MedicalBodyMap({ zones }: { zones: Record<BodyZone, ZoneState> }
                 fill="url(#rp-anat-grid)"
               />
 
-              {/* 背面肌群解剖线条 */}
               <g stroke={subInk} strokeWidth="0.55" fill="none">
                 <path d="M-14,228 L-14,268" />
                 <path d="M-15,184 L-15,224" />
@@ -348,11 +386,11 @@ export function MedicalBodyMap({ zones }: { zones: Record<BodyZone, ZoneState> }
           <path
             d="M0,4 C10.5,4 14.5,12.5 14,24 C13.5,31 11.5,35.5 9.5,36 L-9.5,36 C-11.5,35.5 -13.5,31 -14,24 C-14.5,12.5 -10.5,4 0,4 Z"
             fill={headFill}
-            opacity={zoneOpacity(zones.head)}
+            opacity={zoneOpacity(zones.head, activeZone, 'head')}
             stroke={ink}
             strokeWidth="0.85"
           />
-          <text x="0" y="322" textAnchor="middle" fontSize="8.5" fill="#8b877c" letterSpacing="1.6" fontWeight="700">
+          <text x="0" y="334" textAnchor="middle" fontSize="9" fill="#8b877c" letterSpacing="1.6" fontWeight="700">
             BACK
           </text>
         </g>

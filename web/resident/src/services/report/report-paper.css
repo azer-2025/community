@@ -182,27 +182,37 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 8px;
+  padding: 4px 10px;
   border-radius: 999px;
+  border: 1px solid transparent;
   font-size: 11px;
   font-weight: 600;
   background: rgba(28, 25, 23, 0.05);
   color: #44403c;
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.16s ease;
+}
+
+.rp-legend-chip:active {
+  transform: scale(0.95);
+}
+
+.rp-legend-chip.is-active {
+  background: #ffffff;
+  border-color: rgba(28, 25, 23, 0.22);
+  color: #18181b;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
 }
 
 .rp-legend-chip i {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   display: inline-block;
-}
-
-.rp-legend-chip.is-warn i {
-  background: #e89b15;
-}
-
-.rp-legend-chip.is-normal i {
-  background: #1fa84e;
+  flex: none;
 }
 
 /* 指标筛选栏 */
