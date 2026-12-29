@@ -472,8 +472,8 @@ export function SharedRollHome({
               const deg = (360 / Math.max(1, wheelPhotos.length)) * idx;
               const rad = compact
                 ? wheelPhotos.length <= 6
-                  ? '76px'
-                  : '88px'
+                  ? '84px'
+                  : '98px'
                 : wheelPhotos.length <= 6
                   ? '96px'
                   : '112px';

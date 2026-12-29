@@ -38,7 +38,7 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
 }
 
 .sr-deck-pane {
@@ -49,71 +49,71 @@
 }
 
 .sr-home.is-compact {
-  padding: 4px 16px 8px;
-  justify-content: space-evenly;
+  padding: 14px 18px 20px;
+  justify-content: space-between;
 }
 
 .sr-home.is-compact .sr-eyebrow {
-  font-size: 10.5px;
-  margin-bottom: 4px;
+  font-size: 11px;
+  margin-bottom: 6px;
 }
 
 .sr-home.is-compact .sr-title {
-  font-size: 27px;
+  font-size: 30px;
 }
 
 .sr-home.is-compact .sr-sub {
-  margin-top: 4px;
-  font-size: 12.5px;
+  margin-top: 6px;
+  font-size: 13px;
 }
 
 .sr-home.is-compact .sr-wheel-stage {
-  width: min(272px, 34svh, calc(100vw - 44px));
-  height: min(272px, 34svh, calc(100vw - 44px));
-  margin: 4px auto;
+  width: min(304px, 37svh, calc(100vw - 36px));
+  height: min(304px, 37svh, calc(100vw - 36px));
+  margin: 0 auto;
 }
 
 .sr-home.is-compact .sr-wheel-card {
-  width: 68px;
-  height: 84px;
-  margin-left: -34px;
-  margin-top: -42px;
-  border-radius: 11px;
+  width: 74px;
+  height: 92px;
+  margin-left: -37px;
+  margin-top: -46px;
+  border-radius: 12px;
 }
 
 .sr-home.is-compact .sr-wheel-center {
-  width: 94px;
-  height: 94px;
+  width: 102px;
+  height: 102px;
 }
 
 .sr-home.is-compact .sr-wheel-num {
-  font-size: 32px;
+  font-size: 34px;
 }
 
 .sr-home.is-compact .sr-members-bar {
   margin-top: 0;
-  margin-bottom: 12px;
+  margin-bottom: 18px;
 }
 
 .sr-home.is-compact .sr-members-names {
-  font-size: 13px;
+  font-size: 13.5px;
 }
 
 .sr-home.is-compact .sr-cta-btn {
-  min-width: 196px;
-  height: 46px;
-  font-size: 15px;
+  min-width: 206px;
+  height: 50px;
+  font-size: 15.5px;
 }
 
 .sr-home.is-compact .sr-quick-links {
-  margin-top: 12px;
-  gap: 8px;
+  margin-top: 18px;
+  gap: 10px;
 }
 
 .sr-home.is-compact .sr-quick-pill {
-  height: 33px;
-  padding: 0 12px;
-  font-size: 12.5px;
+  height: 35px;
+  padding: 0 13px;
+  font-size: 13px;
 }
 
 .sr-eyebrow {
