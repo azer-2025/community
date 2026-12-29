@@ -1,46 +1,45 @@
-import { Camera, ChevronDown, Sparkles, Stethoscope, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { Camera, ChevronDown, Download, Sparkles, Stethoscope, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Emoji, ErrorState, Pill, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
 import { askButler, sendToHealthAsk } from '../../../lib/link-bus';
 import { BillsGlassMenu, BillsHeader, type BillsMenuItem, BillsSlidingSeg } from '../../bills/BillsUi';
 import { BASE, dayText, deleteReport, type Flag, getReport, type Item } from '../api';
+import { analyzeBodyZones, exportReportPaperPng, HandDrawnCircle, MedicalBodyMap } from '../MedicalBodyMap';
 import { usePatient } from '../patient';
 import { ReportFollowUp } from '../ReportFollowUp';
+import '../report-paper.css';
 
-const TONE: Record<Flag, 'red' | 'orange' | 'green' | 'gray'> = {
-  high: 'red',
-  low: 'orange',
-  abnormal: 'red',
-  normal: 'gray',
-};
 const ARROW: Record<Flag, string> = { high: '↑', low: '↓', abnormal: '!', normal: '' };
 
-/** 一项指标：名称、结果、参考范围，点开看大白话 */
-function ItemRow({ item }: { item: Item }) {
-  const [open, setOpen] = useState(item.flag !== 'normal');
+/** 纸质病历单指标行：右侧等宽数值，异常项带手绘蓝笔动态画圈，点按展开大白话解读 */
+function PaperItemRow({ item }: { item: Item }) {
+  const isBad = item.flag !== 'normal';
+  const [open, setOpen] = useState(isBad);
   return (
-    <li className={`rp-item${item.flag !== 'normal' ? ' bad' : ''}`}>
-      <button type="button" className="rp-item-head" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-        <div className="rp-item-name">
+    <li className="rp-paper-row">
+      <button type="button" className="rp-paper-row-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        <div className="rp-paper-row-left">
           <b>{item.name}</b>
           <small>参考 {item.range || '—'}</small>
         </div>
-        <div className="rp-item-val">
-          <span>
-            {item.value}
-            {ARROW[item.flag]} <small>{item.unit}</small>
+        <div className="rp-paper-row-right">
+          <span className={`rp-paper-val-wrap${isBad ? ' is-bad' : ''}`}>
+            {isBad && <span className="rp-val-mark">*</span>}
+            <span>
+              {item.value}
+              {ARROW[item.flag]}
+            </span>
+            {item.unit && <small>{item.unit}</small>}
+            {isBad && <HandDrawnCircle tone={item.flag === 'high' ? 'blue' : 'red'} />}
           </span>
-          <Pill tone={TONE[item.flag]}>
-            {item.flag !== 'normal' ? item.flag_name : item.range ? '未标异常' : '无参考范围'}
-          </Pill>
+          <ChevronDown size={15} className={`rp-item-chev${open ? ' on' : ''}`} />
         </div>
-        <ChevronDown size={16} className={`rp-item-chev${open ? ' on' : ''}`} />
       </button>
       {item.plain && (
-        <div className={`rp-item-body${open ? ' is-open' : ''}`}>
-          <div className="rp-item-body-in">
-            <p className="rp-item-plain">{item.plain}</p>
+        <div className={`rp-paper-plain-wrap${open ? ' is-open' : ''}`}>
+          <div className="rp-paper-plain-in">
+            <p className="rp-paper-plain">{item.plain}</p>
           </div>
         </div>
       )}
@@ -58,17 +57,19 @@ export default function Detail() {
   const [onlyBad, setOnlyBad] = useState(false);
   const [paneDir, setPaneDir] = useState<'none' | 'fwd' | 'back'>('none');
 
+  const bodyMap = useMemo(() => (r ? analyzeBodyZones(r) : null), [r]);
+
   if (error) {
     return (
-      <div className="r-page rp-page bl-page">
+      <div className="r-page rp-page bl-page rp-paper-page">
         <BillsHeader title="报告解读" />
         <ErrorState message={error} onRetry={reload} />
       </div>
     );
   }
-  if (!r) {
+  if (!r || !bodyMap) {
     return (
-      <div className="r-page rp-page bl-page">
+      <div className="r-page rp-page bl-page rp-paper-page">
         <BillsHeader title="报告解读" />
         <DetailSkeleton />
       </div>
@@ -89,11 +90,21 @@ export default function Detail() {
       },
     );
   };
+
+  const askAiDoctor = () =>
+    sendToHealthAsk(navigate, {
+      prompt:
+        r.abnormal_names.length > 0
+          ? `我的「${r.title}」标出了异常项：${r.abnormal_names.slice(0, 6).join('、')}，帮我结合症状评估一下。`
+          : `我想咨询一下「${r.title}」的体检结果。`,
+      source: { kind: 'link', label: '报告解读', to: `${BASE}/r/${r.id}${qs}` },
+    });
+
   const badCount = r.items.filter((i) => i.flag !== 'normal').length;
   const items = onlyBad ? r.items.filter((i) => i.flag !== 'normal') : r.items;
   const segOptions = [
-    { value: 'all', label: `全部（${r.items.length}）` },
-    { value: 'bad', label: `仅异常（${badCount}）` },
+    { value: 'all', label: `全部 ${r.items.length}` },
+    { value: 'bad', label: `异常 ${badCount}` },
   ] as const;
 
   const menuItems: BillsMenuItem[] = [
@@ -101,14 +112,7 @@ export default function Detail() {
       key: 'ai-health',
       label: '带异常项问 AI 问诊',
       icon: <Stethoscope size={17} strokeWidth={2} />,
-      onClick: () =>
-        sendToHealthAsk(navigate, {
-          prompt:
-            r.abnormal_names.length > 0
-              ? `我的「${r.title}」标出了异常项：${r.abnormal_names.slice(0, 6).join('、')}，帮我结合症状评估一下。`
-              : `我想咨询一下「${r.title}」的体检结果。`,
-          source: { kind: 'link', label: '报告解读', to: `${BASE}/r/${r.id}${qs}` },
-        }),
+      onClick: askAiDoctor,
     },
     {
       key: 'ai-butler',
@@ -162,34 +166,11 @@ export default function Detail() {
   ];
 
   return (
-    <div className="r-page rp-page bl-page">
-      <BillsHeader title={r.title} right={<BillsGlassMenu items={menuItems} ariaLabel="更多操作" />} />
-      <div className="r-scroll rp-scroll is-detail">
-        <section className="rp-head">
-          <div className="rp-head-top">
-            <span className="rp-ai">{r.label}</span>
-            <small>
-              {r.kind_name}
-              {r.report_date ? ` · ${dayText(r.report_date)}` : ''}
-            </small>
-          </div>
-          <h2>{r.title}</h2>
-          {r.hospital && <p className="rp-sub">{r.hospital}</p>}
-          <div className="rp-count">
-            <span>
-              <b>{r.items.length}</b>项指标
-            </span>
-            <span className={r.abnormal ? 'bad' : ''}>
-              <b>{r.abnormal}</b>项异常
-            </span>
-            <span>
-              <b>{r.rechecks.length}</b>项要复查
-            </span>
-          </div>
-        </section>
-
+    <div className="r-page rp-page bl-page rp-paper-page">
+      <BillsHeader title="报告单" right={<BillsGlassMenu items={menuItems} ariaLabel="更多操作" />} />
+      <div className="r-scroll rp-scroll rp-paper-scroll is-detail">
         {r.urgent && (
-          <div className="rp-urgent" role="alert">
+          <div className="rp-urgent" role="alert" style={{ marginBottom: 12 }}>
             <Emoji e="🚨" size={24} />
             <div>
               <b>有明显异常，建议尽快到医院就诊</b>
@@ -198,136 +179,178 @@ export default function Detail() {
           </div>
         )}
 
-        {r.summary && (
-          <div className="r-card rp-summary">
-            <h3>总的来说</h3>
-            <p>{r.summary}</p>
-          </div>
-        )}
+        {/* 实体暖纸医学报告单 */}
+        <article className="rp-paper" aria-label={r.title}>
+          <header className="rp-paper-head">
+            <div className="rp-paper-brand">
+              <strong>MEDICAL</strong>
+              <span>{r.label || 'AI 解读单'}</span>
+            </div>
+            <div className="rp-paper-meta">
+              <b>{r.report_date ? dayText(r.report_date) : '近期检查'}</b>
+              <span>{r.kind_name}</span>
+            </div>
+          </header>
 
-        {r.rechecks.length > 0 && (
-          <>
-            <h3 className="r-sec-title">要复查、要看医生的</h3>
-            <ul className="rp-rechecks">
-              {r.rechecks.map((raw, idx) => {
-                const c =
-                  typeof raw === 'string'
-                    ? { item: raw, department: '', why: '' }
-                    : { item: raw?.item || '', department: raw?.department || '', why: raw?.why || '' };
-                if (!c.item && !c.why) return null;
-                return (
-                  <li key={c.item || idx} className="r-card">
-                    <div className="rp-recheck-top">
-                      <b>{c.item || c.why}</b>
-                      {c.department && <Pill tone="blue">{c.department}</Pill>}
-                    </div>
-                    {c.item && c.why && <p>{c.why}</p>}
-                  </li>
-                );
-              })}
+          <div className="rp-paper-bar">
+            <span>{bodyMap.bannerEn}</span>
+            <small>{bodyMap.bannerZh}</small>
+          </div>
+
+          <div className="rp-paper-title-wrap">
+            <h2>{r.title}</h2>
+            {r.hospital && <p className="rp-paper-hosp">{r.hospital}</p>}
+          </div>
+
+          {/* 正面 + 背面人体部位智能高亮图谱 */}
+          <div className="rp-bodymap-wrap">
+            <MedicalBodyMap zones={bodyMap.zones} />
+            {bodyMap.legend.length > 0 && (
+              <div className="rp-bodymap-legend">
+                {bodyMap.legend.map((lg) => (
+                  <span key={lg.label} className={`rp-legend-chip is-${lg.tone}`}>
+                    <i />
+                    {lg.label}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* 指标明细（异常项手绘蓝笔圈出 + 点击展开大白话） */}
+          <div className="rp-paper-filter">
+            <span className="rp-paper-sec-lbl">*INDICATORS · 指标明细</span>
+            <BillsSlidingSeg
+              options={segOptions}
+              value={onlyBad ? 'bad' : 'all'}
+              onChange={(next) => {
+                const isBad = next === 'bad';
+                if (isBad === onlyBad) return;
+                setPaneDir(isBad ? 'fwd' : 'back');
+                setOnlyBad(isBad);
+              }}
+              ariaLabel="筛选指标"
+            />
+          </div>
+
+          {items.length === 0 ? (
+            <p className="rp-tip">未筛选到标为异常的项目，请以原报告为准。</p>
+          ) : (
+            <ul
+              key={onlyBad ? 'bad' : 'all'}
+              className={`rp-paper-items rp-a-pane${paneDir === 'fwd' ? ' is-fwd' : paneDir === 'back' ? ' is-back' : ''}`}
+            >
+              {items.map((i) => (
+                <PaperItemRow key={`${i.name}-${i.value}`} item={i} />
+              ))}
             </ul>
-            <Link className="r-btn ghost block rp-ask" to="/s/health/">
+          )}
+
+          {/* *STATS 汇总与复查建议 */}
+          <div className="rp-paper-stats">
+            <div className="rp-paper-bar">
+              <span>*STATS &amp; RECHECK</span>
+              <small>汇总与复查建议</small>
+            </div>
+            <div className="rp-stat-rows">
+              <div className="rp-stat-row">
+                <span>本次解析指标</span>
+                <b>{r.items.length} 项</b>
+              </div>
+              <div className="rp-stat-row">
+                <span>标出异常关注</span>
+                <b className={r.abnormal > 0 ? 'rp-hi-yellow' : undefined}>
+                  {r.abnormal > 0 ? `${r.abnormal} 项异常` : '全部正常'}
+                </b>
+              </div>
+              <div className="rp-stat-row">
+                <span>建议随访复查</span>
+                <b>{r.rechecks.length} 项</b>
+              </div>
+            </div>
+
+            {r.rechecks.length > 0 && (
+              <ul className="rp-paper-rechecks">
+                {r.rechecks.map((raw, idx) => {
+                  const c =
+                    typeof raw === 'string'
+                      ? { item: raw, department: '', why: '' }
+                      : { item: raw?.item || '', department: raw?.department || '', why: raw?.why || '' };
+                  if (!c.item && !c.why) return null;
+                  return (
+                    <li key={c.item || `rc-${idx}`} className="rp-paper-recheck">
+                      <div className="rp-paper-recheck-top">
+                        <b>{c.item || c.why}</b>
+                        {c.department && <Pill tone="blue">{c.department}</Pill>}
+                      </div>
+                      {c.item && c.why && <p>{c.why}</p>}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+
+          {/* 纸单底部手写体 AI 医生总结寄语 */}
+          {r.summary && (
+            <div className="rp-handnote">
+              <div className="rp-handnote-label">DOCTOR NOTE · 医生白话总结</div>
+              <p>{r.summary}</p>
+            </div>
+          )}
+        </article>
+
+        {/* 原有健康联动（去预约/复查提醒） */}
+        <div style={{ marginTop: 14 }}>
+          <ReportFollowUp key={r.id} report={r} />
+          {r.rechecks.length > 0 && (
+            <Link className="r-btn ghost block rp-ask" to="/s/health/" style={{ marginTop: 10 }}>
               <Stethoscope size={18} />
               查看问诊和预约
             </Link>
-          </>
-        )}
-
-        <ReportFollowUp key={r.id} report={r} />
-
-        <div className="rp-items-head">
-          <h3 className="r-sec-title">指标明细</h3>
-          <BillsSlidingSeg
-            options={segOptions}
-            value={onlyBad ? 'bad' : 'all'}
-            onChange={(next) => {
-              const isBad = next === 'bad';
-              if (isBad === onlyBad) return;
-              setPaneDir(isBad ? 'fwd' : 'back');
-              setOnlyBad(isBad);
-            }}
-            ariaLabel="筛选指标"
-          />
+          )}
         </div>
-        {items.length === 0 ? (
-          <p className="rp-tip">未筛选到标为异常的项目，请以原报告为准。</p>
-        ) : (
-          <ul
-            key={onlyBad ? 'bad' : 'all'}
-            className={`rp-items rp-a-pane${paneDir === 'fwd' ? ' is-fwd' : paneDir === 'back' ? ' is-back' : ''}`}
-          >
-            {items.map((i) => (
-              <ItemRow key={`${i.name}-${i.value}`} item={i} />
-            ))}
-          </ul>
-        )}
 
         <p className="rp-note">
           <Emoji e="⚠️" size={17} className="rp-note-ic" />
           {r.disclaimer}
         </p>
       </div>
+
+      {/* 底部悬浮苹果双胶囊操作栏 */}
+      <div className="rp-paper-dock">
+        <button type="button" className="rp-dock-btn is-ghost" onClick={askAiDoctor}>
+          <Stethoscope size={16} strokeWidth={2.2} />
+          <span>问 AI 医生</span>
+        </button>
+        <button
+          type="button"
+          className="rp-dock-btn is-solid"
+          onClick={() => {
+            void exportReportPaperPng(r, bodyMap.bannerEn, bodyMap.bannerZh).then(() => toast('报告单已保存'));
+          }}
+        >
+          <Download size={16} strokeWidth={2.2} />
+          <span>保存报告单</span>
+        </button>
+      </div>
     </div>
   );
 }
 
-/** 报告详情骨架：头卡（AI 标签、类型·日期、大标题、医院、三格计数）、「总的来说」卡、要复查两张卡、「全部指标」列表 5 行（名称+参考范围 / 结果+标签 / 箭头） */
 function DetailSkeleton() {
   return (
-    <Skeleton className="r-scroll rp-scroll">
-      <section className="rp-head">
-        <div className="rp-head-top">
-          <Sk w={64} h={22} />
-          <Sk w={120} h={13} />
+    <Skeleton className="r-scroll rp-scroll rp-paper-scroll">
+      <div className="rp-paper">
+        <div className="rp-paper-head">
+          <Sk w={96} h={24} r={4} />
+          <Sk w={84} h={16} r={4} />
         </div>
-        <Sk w="58%" h={30} r={8} style={{ margin: '13px 0 4px' }} />
-        <Sk w="42%" h={15} style={{ marginTop: 9 }} />
-        <div className="rp-count">
-          {[0, 1, 2].map((i) => (
-            <span key={i} className="rp-sk-count">
-              <Sk w={24} h={20} r={6} />
-              <Sk w={52} h={13} />
-            </span>
-          ))}
-        </div>
-      </section>
-      <div className="r-card rp-summary">
-        <h3>总的来说</h3>
-        <SkText widths={['100%', '96%', '100%', '98%', '52%']} size={16} gap={13} style={{ marginTop: 12 }} />
+        <Sk w="100%" h={26} r={2} style={{ marginBottom: 14 }} />
+        <Sk w="62%" h={22} r={4} style={{ marginBottom: 14 }} />
+        <Sk w="100%" h={180} r={8} style={{ marginBottom: 16 }} />
+        <SkText widths={['100%', '92%', '96%', '88%']} size={15} gap={14} />
       </div>
-      <h3 className="r-sec-title">要复查、要看医生的</h3>
-      <ul className="rp-rechecks">
-        {['34%', '28%'].map((w) => (
-          <li key={w} className="r-card">
-            <div className="rp-recheck-top">
-              <Sk w={w} h={17} />
-              <Sk w={56} h={22} />
-            </div>
-            <SkText widths={['100%', '62%']} size={14} gap={10} style={{ marginTop: 12 }} />
-          </li>
-        ))}
-      </ul>
-      <div className="rp-items-head">
-        <h3 className="r-sec-title">全部指标</h3>
-        <Sk w={72} h={32} r={16} style={{ marginTop: 16 }} />
-      </div>
-      <ul className="rp-items">
-        {['36%', '48%', '30%', '42%', '38%'].map((w, i) => (
-          <li key={w} className="rp-item">
-            <div className="rp-item-head">
-              <div className="rp-item-name">
-                <Sk w={w} h={17} style={{ margin: '2px 0' }} />
-                <Sk w="50%" h={13} style={{ marginTop: 6 }} />
-              </div>
-              <div className="rp-item-val">
-                <Sk w={i % 2 ? 72 : 92} h={17} style={{ margin: '2px 0' }} />
-                <Sk w={40} h={22} />
-              </div>
-              <Sk w={16} h={16} r={4} />
-            </div>
-          </li>
-        ))}
-      </ul>
     </Skeleton>
   );
 }

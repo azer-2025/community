@@ -1,0 +1,532 @@
+/*
+ * 报告解读详情页：纸质病历图谱单（1:1 复刻暖纸质感 + 人体部位高亮 + 手绘蓝笔动态画圈 + 手写医生总结）
+ * 适配全站苹果亮色浅灰背景，同时保持极高辨识度与实体纸张质感。
+ */
+
+.rp-paper-page {
+  background: #f2f2f5 !important;
+}
+
+.rp-paper-scroll {
+  padding: 6px 14px calc(108px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* 实体暖纸病历单卡片 */
+.rp-paper {
+  position: relative;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.55) 0%, rgba(244, 242, 236, 0) 58%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(28, 25, 23, 0.012) 0px,
+      rgba(28, 25, 23, 0.012) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    #f5f3ed;
+  border-radius: 6px;
+  border: 1px solid rgba(28, 25, 23, 0.09);
+  padding: 18px 16px 22px;
+  color: #1c1917;
+  box-shadow:
+    0 20px 44px -18px rgba(15, 23, 42, 0.2),
+    0 4px 12px rgba(15, 23, 42, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78);
+  animation: rp-paper-in 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes rp-paper-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* 纸单顶部：粗体标识 + 等宽日期医院 */
+.rp-paper-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.rp-paper-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rp-paper-brand strong {
+  font-size: 21px;
+  font-weight: 850;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: #18181b;
+}
+
+.rp-paper-brand span {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #78716c;
+  text-transform: uppercase;
+}
+
+.rp-paper-meta {
+  text-align: right;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #57534e;
+}
+
+.rp-paper-meta b {
+  display: block;
+  font-weight: 700;
+  color: #1c1917;
+}
+
+/* 深炭黑医学分类横幅条 */
+.rp-paper-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px;
+  background: #232326;
+  color: #f5f4ef;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-radius: 2px;
+}
+
+.rp-paper-bar small {
+  font-family: -apple-system, 'PingFang SC', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  opacity: 0.86;
+}
+
+/* 报告主标题 + 荧光笔高亮异常计数 */
+.rp-paper-title-wrap {
+  margin: 14px 0 6px;
+}
+
+.rp-paper-title-wrap h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 780;
+  letter-spacing: -0.025em;
+  color: #18181b;
+  line-height: 1.25;
+}
+
+.rp-paper-hosp {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: #78716c;
+}
+
+/* 正面 + 背面人体图谱容器 */
+.rp-bodymap-wrap {
+  margin: 10px 0 8px;
+  padding: 10px 6px 6px;
+  border-top: 1px dashed rgba(28, 25, 23, 0.14);
+  border-bottom: 1px dashed rgba(28, 25, 23, 0.14);
+}
+
+.rp-bodymap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+.rp-body-svg {
+  width: 118px;
+  height: 188px;
+  display: block;
+}
+
+.rp-body-svg .is-pulse {
+  animation: rp-zone-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes rp-zone-pulse {
+  0%,
+  100% {
+    opacity: 0.94;
+  }
+  50% {
+    opacity: 0.68;
+  }
+}
+
+.rp-bodymap-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.rp-legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(28, 25, 23, 0.05);
+  color: #44403c;
+}
+
+.rp-legend-chip i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.rp-legend-chip.is-warn i {
+  background: #eab308;
+}
+
+.rp-legend-chip.is-normal i {
+  background: #22a055;
+}
+
+/* 指标筛选栏 */
+.rp-paper-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 14px 0 8px;
+}
+
+.rp-paper-sec-lbl {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #57534e;
+  text-transform: uppercase;
+}
+
+/* 纸单风格指标行 */
+.rp-paper-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rp-paper-row {
+  border-bottom: 1px solid rgba(28, 25, 23, 0.1);
+}
+
+.rp-paper-row:last-child {
+  border-bottom: 0;
+}
+
+.rp-paper-row-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 2px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: #1c1917;
+}
+
+.rp-paper-row-left {
+  flex: 1;
+  min-width: 0;
+}
+
+.rp-paper-row-left b {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 650;
+  color: #1c1917;
+  line-height: 1.3;
+}
+
+.rp-paper-row-left small {
+  display: block;
+  margin-top: 2px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: #78716c;
+}
+
+.rp-paper-row-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.rp-paper-val-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  padding: 4px 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 14px;
+  font-weight: 700;
+  color: #27272a;
+}
+
+.rp-paper-val-wrap.is-bad {
+  color: #1d4ed8;
+}
+
+.rp-paper-val-wrap .rp-val-mark {
+  font-size: 12px;
+  font-weight: 800;
+  color: #dc2626;
+  margin-right: 1px;
+}
+
+.rp-paper-val-wrap small {
+  font-size: 11px;
+  font-weight: 500;
+  color: #78716c;
+}
+
+/* 手绘蓝墨水动态椭圆圈（1:1 复刻图 1 右） */
+.rp-ink-circle {
+  position: absolute;
+  inset: -4px -5px;
+  width: calc(100% + 10px);
+  height: calc(100% + 8px);
+  pointer-events: none;
+  overflow: visible;
+}
+
+.rp-ink-circle path {
+  stroke: #1d4ed8;
+  stroke-dasharray: 340;
+  stroke-dashoffset: 340;
+  animation: rp-ink-draw 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards;
+}
+
+.rp-ink-circle.is-red path {
+  stroke: #dc2626;
+}
+
+@keyframes rp-ink-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.rp-paper-plain-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.rp-paper-plain-wrap.is-open {
+  grid-template-rows: 1fr;
+}
+
+.rp-paper-plain-in {
+  overflow: hidden;
+}
+
+.rp-paper-plain {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(28, 25, 23, 0.045);
+  font-size: 13px;
+  line-height: 1.55;
+  color: #44403c;
+}
+
+/* *STATS 统计与复查区 */
+.rp-paper-stats {
+  margin-top: 14px;
+}
+
+.rp-stat-rows {
+  margin-top: 8px;
+}
+
+.rp-stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 2px;
+  border-bottom: 1px solid rgba(28, 25, 23, 0.08);
+  font-size: 13.5px;
+  color: #44403c;
+}
+
+.rp-stat-row:last-child {
+  border-bottom: 0;
+}
+
+.rp-stat-row b {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 14px;
+  color: #18181b;
+}
+
+/* 荧光笔黄高亮块（融合图 1 左荧光笔视觉点睛） */
+.rp-hi-yellow {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 3px;
+  background: #fef08a;
+  color: #b91c1c !important;
+  font-weight: 800;
+}
+
+/* 复查清单 */
+.rp-paper-rechecks {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rp-paper-recheck {
+  padding: 10px 11px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.64);
+  border: 1px solid rgba(28, 25, 23, 0.08);
+}
+
+.rp-paper-recheck-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rp-paper-recheck-top b {
+  font-size: 13.5px;
+  color: #18181b;
+}
+
+.rp-paper-recheck p {
+  margin: 5px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #57534e;
+}
+
+/* 纸单底部手写体 AI 医生寄语（1:1 复刻图 1 右底部手写字） */
+.rp-handnote {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(28, 25, 23, 0.16);
+}
+
+.rp-handnote-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #78716c;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.rp-handnote p {
+  margin: 0;
+  font-family: 'Kaiti SC', 'STKaiti', Georgia, 'Songti SC', serif;
+  font-style: italic;
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: #292524;
+}
+
+/* 底部悬浮苹果双胶囊操作栏 */
+.rp-paper-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 26;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 18px calc(14px + env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+}
+
+.rp-paper-dock::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    rgba(242, 242, 245, 0) 0%,
+    rgba(242, 242, 245, 0.82) 48%,
+    rgba(242, 242, 245, 0.96) 100%
+  );
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 36%, #000 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 36%, #000 100%);
+}
+
+.rp-dock-btn {
+  pointer-events: auto;
+  height: 48px;
+  padding: 0 20px;
+  border-radius: 999px;
+  font-size: 14.5px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  border: 0;
+  transition: transform 0.16s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.rp-dock-btn:active {
+  transform: scale(0.95);
+}
+
+.rp-dock-btn.is-ghost {
+  flex: 1;
+  max-width: 170px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #18181b;
+  border: 1px solid rgba(24, 24, 27, 0.08);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+}
+
+.rp-dock-btn.is-solid {
+  flex: 1.25;
+  max-width: 210px;
+  background: #14181f;
+  color: #ffffff;
+  box-shadow: 0 12px 26px rgba(20, 24, 31, 0.24);
+}
