@@ -579,33 +579,28 @@ button.ap-sw:disabled {
 .ap-sheet.on {
   transform: translateY(0);
 }
-/* 苹果输入框渐入聚焦态：弹出键盘时弹窗平滑上移至屏幕上半区，非聚焦项柔和退暗，输入完弹簧缩放回原位 */
+/* 苹果输入框丝滑聚焦态：保持 bottom 锚点不变，纯 GPU translate3d 平滑上移避开键盘，零瞬移零晃眼 */
 body :is(.ap-sheet, .bl-sheet).on.is-input-focus {
-  top: max(12px, env(safe-area-inset-top, 0px));
-  bottom: auto;
-  max-height: min(44svh, 360px);
+  transform: translate3d(0, -40svh, 0);
+  max-height: min(46svh, 390px);
   border-radius: 28px;
+  will-change: transform, max-height;
   transition:
-    transform 0.4s var(--ap-spring),
-    max-height 0.36s var(--ap-spring),
-    top 0.36s var(--ap-spring),
-    bottom 0.36s var(--ap-spring),
-    border-radius 0.34s var(--ap-spring);
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    max-height 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 body :is(.ap-sheet, .bl-sheet).is-input-focus :is(.ap-sheet-body, .bl-sheet-body) {
-  padding-bottom: 110px;
+  padding-bottom: 56px;
 }
 body :is(.ap-sheet, .bl-sheet).is-input-focus :is(.ap-sheet-body, .bl-sheet-body) > * > * {
-  transition: opacity 0.24s ease;
+  transition: opacity 0.28s ease;
 }
 body :is(.ap-sheet, .bl-sheet).is-input-focus :is(.ap-sheet-body, .bl-sheet-body) > * > *:not(:focus-within) {
-  opacity: 0.34;
+  opacity: 0.56;
 }
 body :is(.ap-sheet, .bl-sheet).is-input-focus :is(.ap-sheet-body, .bl-sheet-body) > * > *:focus-within {
   opacity: 1;
-}
-body :is(.ap-sheet, .bl-sheet).is-input-focus :is(.ap-sheet-foot, .tk-sheet-actions) {
-  display: none;
 }
 .ap-sheet.drag {
   transition: none;

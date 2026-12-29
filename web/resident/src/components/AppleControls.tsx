@@ -241,8 +241,13 @@ export function IosSheet({
       const target = e.target;
       window.clearTimeout(scrollTimer);
       scrollTimer = window.setTimeout(() => {
-        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 180);
+        const br = body.getBoundingClientRect();
+        const tr = target.getBoundingClientRect();
+        if (tr.top < br.top + 14 || tr.bottom > br.bottom - 14) {
+          const nextTop = body.scrollTop + (tr.top - br.top) - Math.max(16, (br.height - tr.height) / 2);
+          body.scrollTo({ top: Math.max(0, nextTop), behavior: 'smooth' });
+        }
+      }, 220);
     };
 
     const onFocusOut = () => {
