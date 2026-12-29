@@ -654,7 +654,10 @@ export function SharedRollHome({
                     }}
                   >
                     {rollPhotos.map((p, i) => (
-                      <div key={p.id} className={`sr-slide${i === slideIdx ? '' : ' is-side'}`}>
+                      <div
+                        key={p.id}
+                        className={`sr-slide${i < slideIdx ? ' is-left' : i > slideIdx ? ' is-right' : ''}`}
+                      >
                         <img src={p.thumb} alt="" />
                       </div>
                     ))}
@@ -903,6 +906,7 @@ export function SharedRollHome({
                       let transform = '';
                       let opacity = 1;
                       let zIndex = 10;
+                      let filter = 'none';
                       if (stripLayout === 'ring') {
                         const deg = (idx / Math.max(1, strips.length)) * 360 + stripAngle - 90;
                         const rad = deg * (Math.PI / 180);
@@ -913,8 +917,9 @@ export function SharedRollHome({
                         zIndex = idx === activeStrip ? 22 : 10;
                       } else if (stripLayout === 'carousel') {
                         const diff = idx - activeStrip;
-                        transform = `translate3d(${diff * 238}px, 0, 0) scale(${diff === 0 ? 1 : 0.86})`;
-                        opacity = Math.abs(diff) > 1 ? 0 : diff === 0 ? 1 : 0.55;
+                        transform = `translate3d(${diff * 252}px, ${diff === 0 ? 0 : 18}px, 0) scale(${diff === 0 ? 1 : 0.84})`;
+                        opacity = Math.abs(diff) > 1 ? 0 : diff === 0 ? 1 : 0.82;
+                        filter = diff === 0 ? 'none' : 'blur(5.5px)';
                         zIndex = diff === 0 ? 30 : 10;
                       } else {
                         const offset = (idx - activeStrip + strips.length) % strips.length;
@@ -929,7 +934,7 @@ export function SharedRollHome({
                           key={`strip-${group[0]?.id ?? idx}`}
                           type="button"
                           className="sr-strip-card"
-                          style={{ transform, opacity, zIndex, border: 0, textAlign: 'left' }}
+                          style={{ transform, opacity, zIndex, filter, border: 0, textAlign: 'left' }}
                           onClick={() => {
                             if (suppressStripClickRef.current) {
                               suppressStripClickRef.current = false;
