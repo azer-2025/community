@@ -761,51 +761,53 @@ export function SharedRollHome({
                 </header>
 
                 <div className="sr-postcard-body">
-                  <div className="sr-printer-slot" aria-hidden="true" />
-                  <div className="sr-pc-slot-mask">
-                    <div key={`pc-${activePhoto.id}`} className="sr-pc-scene">
-                      <div className={`sr-pc-card${flipped ? ' is-flipped' : ''}`}>
-                        <div className="sr-pc-face">
-                          <div className="sr-pc-front-img">
-                            <img src={activePhoto.thumb} alt="" />
-                            <div className="sr-pc-front-overlay">
-                              <small>Greetings from</small>
-                              <b>{house || '汉阳澍'}</b>
+                  <div className="sr-pc-main">
+                    <div className="sr-printer-slot" aria-hidden="true" />
+                    <div className="sr-pc-slot-mask">
+                      <div key={`pc-${activePhoto.id}`} className="sr-pc-scene">
+                        <div className={`sr-pc-card${flipped ? ' is-flipped' : ''}`}>
+                          <div className="sr-pc-face">
+                            <div className="sr-pc-front-img">
+                              <img src={activePhoto.thumb} alt="" />
+                              <div className="sr-pc-front-overlay">
+                                <small>Greetings from</small>
+                                <b>{house || '汉阳澍'}</b>
+                              </div>
+                            </div>
+                            <div className="sr-pc-front-foot">
+                              <span>{meta.title}</span>
+                              <span>
+                                {meta.date} · {meta.time}
+                              </span>
                             </div>
                           </div>
-                          <div className="sr-pc-front-foot">
-                            <span>{meta.title}</span>
-                            <span>
-                              {meta.date} · {meta.time}
-                            </span>
-                          </div>
-                        </div>
 
-                        <div className="sr-pc-face sr-pc-back">
-                          <div className="sr-pc-back-top">
-                            <div className="sr-pc-posta">
-                              POSTA
-                              <small>FAMILY MAIL</small>
+                          <div className="sr-pc-face sr-pc-back">
+                            <div className="sr-pc-back-top">
+                              <div className="sr-pc-posta">
+                                POSTA
+                                <small>FAMILY MAIL</small>
+                              </div>
+                              <div className="sr-pc-stamp-area">
+                                <span className="sr-pc-postmark">HYS</span>
+                                <StampSvg id={stamp} size={48} />
+                              </div>
                             </div>
-                            <div className="sr-pc-stamp-area">
-                              <span className="sr-pc-postmark">HYS</span>
-                              <StampSvg id={stamp} size={48} />
+                            <div className="sr-pc-date-tag">
+                              {meta.title} · {meta.date}
                             </div>
-                          </div>
-                          <div className="sr-pc-date-tag">
-                            {meta.title} · {meta.date}
-                          </div>
-                          <textarea
-                            className="sr-pc-note"
-                            value={note}
-                            onChange={(e) => setNote(e.target.value)}
-                            aria-label="明信片寄语"
-                          />
-                          <div className="sr-pc-back-foot">
-                            <img src={activePhoto.thumb} alt="" />
-                            <div>
-                              <b>家庭全部回忆</b>
-                              NO. {String(slideIdx + 1).padStart(2, '0')} / {String(totalCount).padStart(2, '0')}
+                            <textarea
+                              className="sr-pc-note"
+                              value={note}
+                              onChange={(e) => setNote(e.target.value)}
+                              aria-label="明信片寄语"
+                            />
+                            <div className="sr-pc-back-foot">
+                              <img src={activePhoto.thumb} alt="" />
+                              <div>
+                                <b>家庭全部回忆</b>
+                                NO. {String(slideIdx + 1).padStart(2, '0')} / {String(totalCount).padStart(2, '0')}
+                              </div>
                             </div>
                           </div>
                         </div>
@@ -813,42 +815,44 @@ export function SharedRollHome({
                     </div>
                   </div>
 
-                  <div className="sr-stamp-bar" role="radiogroup" aria-label="选择邮票">
-                    {STAMPS.map((s) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        className={`sr-stamp-pick${stamp === s.id ? ' is-on' : ''}`}
-                        aria-label={s.label}
-                        onClick={() => setStamp(s.id)}
-                      >
-                        <StampSvg id={s.id} size={28} />
-                      </button>
-                    ))}
-                  </div>
-                  <p className="sr-stamp-hint">选择邮票 · 翻到背面可编辑寄语</p>
+                  <div className="sr-pc-foot">
+                    <div className="sr-stamp-bar" role="radiogroup" aria-label="选择邮票">
+                      {STAMPS.map((s) => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          className={`sr-stamp-pick${stamp === s.id ? ' is-on' : ''}`}
+                          aria-label={s.label}
+                          onClick={() => setStamp(s.id)}
+                        >
+                          <StampSvg id={s.id} size={28} />
+                        </button>
+                      ))}
+                    </div>
+                    <p className="sr-stamp-hint">选择邮票 · 翻到背面可编辑寄语</p>
 
-                  <div className="sr-pc-actions">
-                    <button type="button" className="sr-btn-outline" onClick={() => setFlipped((f) => !f)}>
-                      <RotateCcw size={15} strokeWidth={2.2} />
-                      <span>{flipped ? '看正面' : '翻转明信片'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="sr-btn-solid"
-                      onClick={() => {
-                        void exportPostcardPng(
-                          activePhoto,
-                          house || '汉阳澍',
-                          `${meta.title} · ${meta.date}`,
-                          note,
-                          flipped,
-                        ).then(() => toast('明信片已保存到相册'));
-                      }}
-                    >
-                      <span>保存明信片</span>
-                      <Download size={15} strokeWidth={2.3} />
-                    </button>
+                    <div className="sr-pc-actions">
+                      <button type="button" className="sr-btn-outline" onClick={() => setFlipped((f) => !f)}>
+                        <RotateCcw size={15} strokeWidth={2.2} />
+                        <span>{flipped ? '看正面' : '翻转明信片'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="sr-btn-solid"
+                        onClick={() => {
+                          void exportPostcardPng(
+                            activePhoto,
+                            house || '汉阳澍',
+                            `${meta.title} · ${meta.date}`,
+                            note,
+                            flipped,
+                          ).then(() => toast('明信片已保存到相册'));
+                        }}
+                      >
+                        <span>保存明信片</span>
+                        <Download size={15} strokeWidth={2.3} />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </>

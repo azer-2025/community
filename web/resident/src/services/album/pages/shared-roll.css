@@ -658,14 +658,34 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 6px 20px calc(22px + env(safe-area-inset-bottom, 0px));
+  justify-content: space-between;
+  padding: 8px 20px calc(24px + env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
+}
+
+.sr-pc-main {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.sr-pc-foot {
+  flex: none;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 6px;
 }
 
 .sr-printer-slot {
   position: relative;
   z-index: 2;
-  width: min(326px, calc(100vw - 40px));
+  width: min(344px, calc(100vw - 36px));
   height: 9px;
   border-radius: 999px;
   background: linear-gradient(180deg, #12151b 0%, #343a45 100%);
@@ -682,12 +702,12 @@
   display: flex;
   justify-content: center;
   overflow: hidden;
-  padding: 14px 20px 26px;
+  padding: 16px 20px 28px;
   margin-top: -3px;
 }
 
 .sr-pc-scene {
-  width: min(300px, calc(100vw - 56px));
+  width: min(326px, calc(100vw - 48px), calc(46svh));
   aspect-ratio: 3 / 3.85;
   perspective: 1200px;
   animation: sr-print-out 0.88s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -904,13 +924,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  margin-top: 18px;
+  gap: 14px;
+  margin-top: 4px;
 }
 
 .sr-stamp-pick {
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   padding: 3px;
   border: 2px solid transparent;
@@ -929,16 +949,16 @@
 }
 
 .sr-stamp-hint {
-  margin: 8px 0 14px;
-  font-size: 12px;
+  margin: 10px 0 18px;
+  font-size: 12.5px;
   color: #71717a;
 }
 
 .sr-pc-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
-  width: min(320px, 100%);
+  gap: 12px;
+  width: min(344px, 100%);
 }
 
 .sr-btn-outline {
