@@ -596,20 +596,13 @@ body :is(.ap-sheet, .bl-sheet).is-input-focus :is(.ap-sheet-body, .bl-sheet-body
   padding-bottom: 110px;
 }
 body :is(.ap-sheet, .bl-sheet).is-input-focus :is(.ap-sheet-body, .bl-sheet-body) > * > * {
-  transition:
-    opacity 0.28s ease,
-    filter 0.28s ease,
-    transform 0.32s var(--ap-spring);
+  transition: opacity 0.24s ease;
 }
 body :is(.ap-sheet, .bl-sheet).is-input-focus :is(.ap-sheet-body, .bl-sheet-body) > * > *:not(:focus-within) {
-  opacity: 0.24;
-  filter: blur(1.2px);
-  transform: scale(0.985);
+  opacity: 0.34;
 }
 body :is(.ap-sheet, .bl-sheet).is-input-focus :is(.ap-sheet-body, .bl-sheet-body) > * > *:focus-within {
   opacity: 1;
-  filter: none;
-  transform: scale(1.015);
 }
 body :is(.ap-sheet, .bl-sheet).is-input-focus :is(.ap-sheet-foot, .tk-sheet-actions) {
   display: none;
