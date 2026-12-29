@@ -57,13 +57,12 @@
     .fp-page,
     .gv-page,
     .hl-page,
-    .ha-page,
     .ip-page,
     .jb-page,
     .legal-page
   ):not(.mc-page):not(.tk-page):not(.sb-page):not(.dr-page):not(.dr-home-page):not(.kd-page):not(.lg-scan-page):not(
     .rc-page
-  ):not(.gn-page):not(.gnl-page) {
+  ):not(.gn-page):not(.gnl-page):not(.ha-page) {
   background: var(--bg, #f5f5f7);
 }
 
@@ -118,8 +117,6 @@
     .fps-scene-card,
     .ft-box,
     .gv-card,
-    .ha-panel,
-    .ha-p-card,
     .ip-card,
     .jb-card,
     .jb-score-card,
@@ -155,7 +152,7 @@
     .sb-kv-card
   ):not(.dr-card):not(.kd-card):not(.mc-card):not(.sr-wheel-card):not(.sr-env-card):not(.sr-pc-card):not(
     .sr-strip-card
-  ):not([class^='rc-']):not([class^='gn-']):not([class^='gnl-']) {
+  ):not([class^='rc-']):not([class^='gn-']):not([class^='gnl-']):not([class^='ha-']) {
   border-radius: var(--lg-card-radius);
   border: 1px solid transparent;
   background:
@@ -319,7 +316,7 @@ body :is(.ap-sheet-foot) {
 }
 
 /* 独立浮层菜单/弹窗（1:1 严格对齐生活记账「添加成员」与右上角菜单的透明度、强雾化折射与虹彩边） */
-body :is(.bl-glass-menu, .pa-glass-menu:not(.is-dark), .ha-glass-menu, .mm-glass-menu, .sb-glass-menu, .dm-menu) {
+body :is(.bl-glass-menu, .pa-glass-menu:not(.is-dark), .mm-glass-menu, .sb-glass-menu, .dm-menu) {
   border: 1px solid transparent;
   background:
     var(--lg-pop-fill) padding-box,
@@ -329,12 +326,11 @@ body :is(.bl-glass-menu, .pa-glass-menu:not(.is-dark), .ha-glass-menu, .mm-glass
   box-shadow: var(--lg-pop-shadow);
 }
 
-body
-  :is(.bl-glass-menu, .pa-glass-menu:not(.is-dark), .ha-glass-menu, .mm-glass-menu, .sb-glass-menu, .dm-menu).is-open {
+body :is(.bl-glass-menu, .pa-glass-menu:not(.is-dark), .mm-glass-menu, .sb-glass-menu, .dm-menu).is-open {
   border-radius: 26px;
 }
 
-body :is(.hl-pop, .cr-who-pop, .cp-top-pop, .ha-p-pop, .st-pop, .dm-pop, [class$='-pop']) {
+body :is(.hl-pop, .cr-who-pop, .cp-top-pop, .st-pop, .dm-pop, [class$='-pop']:not(.ha-p-pop)) {
   border-radius: var(--lg-pop-radius);
   border: 1px solid transparent;
   background:
