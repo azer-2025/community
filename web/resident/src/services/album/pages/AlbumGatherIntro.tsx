@@ -26,8 +26,8 @@ export function AlbumGatherIntro({
 }) {
   return (
     <section
-      className="sr-overlay"
-      style={{ zIndex: 120, background: '#f7f6f2', overflowY: 'auto' }}
+      className="sr-overlay is-intro"
+      style={{ zIndex: 120, background: 'var(--card, #ffffff)', overflow: 'hidden' }}
       aria-label="共享胶卷开屏"
     >
       <header className="sr-topbar">
@@ -48,7 +48,7 @@ export function AlbumGatherIntro({
           进入相册库 ›
         </button>
       </header>
-      <div style={{ flex: 1, display: 'flex', alignItems: 'stretch', justifyContent: 'center' }}>
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'stretch', justifyContent: 'center' }}>
         <SharedRollHome photos={photos} totalCount={total} members={members} house={house} onOpenWall={onEnter} />
       </div>
     </section>

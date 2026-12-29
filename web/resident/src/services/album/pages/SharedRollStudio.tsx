@@ -211,12 +211,14 @@ export function SharedRollHome({
   totalCount,
   members,
   house,
+  compact = false,
   onOpenWall,
 }: {
   photos: Photo[];
   totalCount: number;
   members: string[];
   house: string;
+  compact?: boolean;
   onOpenWall: () => void;
 }) {
   const toast = useToast();
@@ -450,10 +452,12 @@ export function SharedRollHome({
 
   return (
     <>
-      <section className="sr-home" aria-label="共享胶卷首页">
-        <span className="sr-eyebrow">SHARED ROLL · 共享胶卷</span>
-        <h2 className="sr-title">家庭全部回忆</h2>
-        <p className="sr-sub">{dateSpan}</p>
+      <section className={`sr-home${compact ? ' is-compact' : ''}`} aria-label="共享胶卷首页">
+        <div className="sr-head-group">
+          <span className="sr-eyebrow">SHARED ROLL · 共享胶卷</span>
+          <h2 className="sr-title">家庭全部回忆</h2>
+          <p className="sr-sub">{dateSpan}</p>
+        </div>
 
         <div
           ref={wheelRef}
@@ -466,6 +470,13 @@ export function SharedRollHome({
           <div className="sr-wheel-rotor" style={{ transform: `rotate(${angle}deg)` }}>
             {wheelPhotos.map((p, idx) => {
               const deg = (360 / Math.max(1, wheelPhotos.length)) * idx;
+              const rad = compact
+                ? wheelPhotos.length <= 6
+                  ? '76px'
+                  : '88px'
+                : wheelPhotos.length <= 6
+                  ? '96px'
+                  : '112px';
               return (
                 <button
                   key={p.id}
@@ -475,7 +486,7 @@ export function SharedRollHome({
                     {
                       '--idx': idx,
                       '--ang': `${deg}deg`,
-                      '--rad': wheelPhotos.length <= 6 ? '96px' : '112px',
+                      '--rad': rad,
                     } as CSSProperties
                   }
                   onClick={() => {
@@ -495,47 +506,49 @@ export function SharedRollHome({
           </div>
         </div>
 
-        <div className="sr-members-bar">
-          <MemberAvatarStack members={members} size={30} />
-          <span className="sr-members-names">{memberLabel}</span>
-        </div>
+        <div className="sr-foot-group">
+          <div className="sr-members-bar">
+            <MemberAvatarStack members={members} size={compact ? 26 : 30} />
+            <span className="sr-members-names">{memberLabel}</span>
+          </div>
 
-        <button
-          type="button"
-          className="sr-cta-btn"
-          onClick={() => {
-            if (!photos.length) {
-              toast('先上传几张照片就能开启共享胶卷啦');
-              return;
-            }
-            setStage('perspectives');
-          }}
-        >
-          <span>打开胶卷</span>
-          <ArrowRight size={17} strokeWidth={2.3} />
-        </button>
-
-        <div className="sr-quick-links">
-          <button type="button" className="sr-quick-pill" onClick={onOpenWall}>
-            <Images size={14} strokeWidth={2.2} />
-            <span>照片墙</span>
-          </button>
           <button
             type="button"
-            className="sr-quick-pill"
+            className="sr-cta-btn"
             onClick={() => {
-              if (!photos.length) return;
-              setStripLayout('ring');
-              setStage('strips');
+              if (!photos.length) {
+                toast('先上传几张照片就能开启共享胶卷啦');
+                return;
+              }
+              setStage('perspectives');
             }}
           >
-            <Layers size={14} strokeWidth={2.2} />
-            <span>胶片条</span>
+            <span>打开胶卷</span>
+            <ArrowRight size={17} strokeWidth={2.3} />
           </button>
-          <Link to="/s/album/collections" className="sr-quick-pill">
-            <Sparkles size={14} strokeWidth={2.2} />
-            <span>共享相册集</span>
-          </Link>
+
+          <div className="sr-quick-links">
+            <button type="button" className="sr-quick-pill" onClick={onOpenWall}>
+              <Images size={14} strokeWidth={2.2} />
+              <span>照片墙</span>
+            </button>
+            <button
+              type="button"
+              className="sr-quick-pill"
+              onClick={() => {
+                if (!photos.length) return;
+                setStripLayout('ring');
+                setStage('strips');
+              }}
+            >
+              <Layers size={14} strokeWidth={2.2} />
+              <span>胶片条</span>
+            </button>
+            <Link to="/s/album/collections" className="sr-quick-pill">
+              <Sparkles size={14} strokeWidth={2.2} />
+              <span>共享相册集</span>
+            </Link>
+          </div>
         </div>
       </section>
 

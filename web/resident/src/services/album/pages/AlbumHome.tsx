@@ -281,8 +281,8 @@ function Library({ showIntro = false, onIntroDone }: { showIntro?: boolean; onIn
           </div>
         </header>
 
-        <div className="r-scroll pa-scroll">
-          <div style={{ padding: '0 16px', marginBottom: 12 }}>
+        <div className={`r-scroll pa-scroll${tab === 'deck' ? ' is-deck-locked' : ''}`}>
+          <div style={{ padding: '0 16px', marginBottom: tab === 'deck' ? 6 : 12, flex: 'none' }}>
             <AppleChipGroup
               options={TABS.map((t) => ({ value: t.key, label: t.label }))}
               value={tab}
@@ -294,12 +294,13 @@ function Library({ showIntro = false, onIntroDone }: { showIntro?: boolean; onIn
           </div>
 
           {tab === 'deck' && (
-            <div key="deck" className="ap-pane-enter">
+            <div key="deck" className="ap-pane-enter sr-deck-pane">
               <SharedRollHome
                 photos={timeline.photos}
                 totalCount={space.photos || timeline.photos.length}
                 members={members}
                 house={summary.house}
+                compact
                 onOpenWall={() => onTab('timeline')}
               />
             </div>
