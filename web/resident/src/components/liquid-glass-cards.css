@@ -58,8 +58,6 @@
     .fpb-page,
     .fp-page,
     .gv-page,
-    .gnl-page,
-    .gn-page,
     .hl-page,
     .ha-page,
     .ip-page,
@@ -67,7 +65,7 @@
     .legal-page
   ):not(.mc-page):not(.tk-page):not(.sb-page):not(.dr-page):not(.dr-home-page):not(.kd-page):not(.lg-scan-page):not(
     .rc-page
-  ) {
+  ):not(.gn-page):not(.gnl-page) {
   background:
     radial-gradient(85% 42% at 14% 4%, rgba(186, 224, 255, 0.36) 0%, rgba(244, 245, 248, 0) 62%),
     radial-gradient(75% 40% at 88% 12%, rgba(255, 214, 188, 0.32) 0%, rgba(244, 245, 248, 0) 60%),
@@ -125,10 +123,6 @@
     .fps-scene-card,
     .ft-box,
     .gv-card,
-    .gn-card,
-    .gnl-card,
-    .gn-kv-card,
-    .gn-article-card,
     .ha-panel,
     .ha-p-card,
     .ip-card,
@@ -166,7 +160,7 @@
     .sb-kv-card
   ):not(.dr-card):not(.kd-card):not(.mc-card):not(.sr-wheel-card):not(.sr-env-card):not(.sr-pc-card):not(
     .sr-strip-card
-  ):not([class^='rc-']) {
+  ):not([class^='rc-']):not([class^='gn-']):not([class^='gnl-']) {
   border-radius: var(--lg-card-radius);
   border: 1px solid transparent;
   background:
@@ -330,16 +324,7 @@ body :is(.ap-sheet-foot) {
 }
 
 /* 独立浮层菜单/弹窗（1:1 严格对齐生活记账「添加成员」与右上角菜单的透明度、强雾化折射与虹彩边） */
-body
-  :is(
-    .bl-glass-menu,
-    .pa-glass-menu:not(.is-dark),
-    .gn-glass-menu,
-    .ha-glass-menu,
-    .mm-glass-menu,
-    .sb-glass-menu,
-    .dm-menu
-  ) {
+body :is(.bl-glass-menu, .pa-glass-menu:not(.is-dark), .ha-glass-menu, .mm-glass-menu, .sb-glass-menu, .dm-menu) {
   border: 1px solid transparent;
   background:
     var(--lg-pop-fill) padding-box,
@@ -350,15 +335,7 @@ body
 }
 
 body
-  :is(
-    .bl-glass-menu,
-    .pa-glass-menu:not(.is-dark),
-    .gn-glass-menu,
-    .ha-glass-menu,
-    .mm-glass-menu,
-    .sb-glass-menu,
-    .dm-menu
-  ).is-open {
+  :is(.bl-glass-menu, .pa-glass-menu:not(.is-dark), .ha-glass-menu, .mm-glass-menu, .sb-glass-menu, .dm-menu).is-open {
   border-radius: 26px;
 }
 
