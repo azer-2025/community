@@ -65,7 +65,9 @@
     .ip-page,
     .jb-page,
     .legal-page
-  ):not(.mc-page):not(.tk-page):not(.sb-page):not(.dr-page):not(.dr-home-page):not(.kd-page):not(.lg-scan-page) {
+  ):not(.mc-page):not(.tk-page):not(.sb-page):not(.dr-page):not(.dr-home-page):not(.kd-page):not(.lg-scan-page):not(
+    .rc-page
+  ) {
   background:
     radial-gradient(85% 42% at 14% 4%, rgba(186, 224, 255, 0.36) 0%, rgba(244, 245, 248, 0) 62%),
     radial-gradient(75% 40% at 88% 12%, rgba(255, 214, 188, 0.32) 0%, rgba(244, 245, 248, 0) 60%),
@@ -164,7 +166,7 @@
     .sb-kv-card
   ):not(.dr-card):not(.kd-card):not(.mc-card):not(.sr-wheel-card):not(.sr-env-card):not(.sr-pc-card):not(
     .sr-strip-card
-  ) {
+  ):not([class^='rc-']) {
   border-radius: var(--lg-card-radius);
   border: 1px solid transparent;
   background:
@@ -308,13 +310,7 @@ body
     .jb-sheet,
     .fa-sheet,
     .fa-maple-sheet,
-    .rc-recipe-sheet,
-    .rc-guest-sheet,
-    .rc-dish-sheet,
-    .rc-people-sheet,
-    .rc-method-sheet,
-    .rc-nutrition-sheet,
-    [class$='-sheet']:not(.mc-sheet-base):not(.mc-sheet-peel):not(.is-blue):not(.is-orange)
+    [class$='-sheet']:not(.mc-sheet-base):not(.mc-sheet-peel):not(.is-blue):not(.is-orange):not([class^='rc-'])
   ) {
   border-radius: var(--lg-sheet-radius);
   border: 1px solid transparent;
@@ -342,8 +338,7 @@ body
     .ha-glass-menu,
     .mm-glass-menu,
     .sb-glass-menu,
-    .dm-menu,
-    .rc-flat-menu
+    .dm-menu
   ) {
   border: 1px solid transparent;
   background:
@@ -362,8 +357,7 @@ body
     .ha-glass-menu,
     .mm-glass-menu,
     .sb-glass-menu,
-    .dm-menu,
-    .rc-flat-menu
+    .dm-menu
   ).is-open {
   border-radius: 26px;
 }

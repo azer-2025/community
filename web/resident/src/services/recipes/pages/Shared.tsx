@@ -1,18 +1,7 @@
 import { ChevronRight, ListChecks, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  AppleChipGroup,
-  Button,
-  Emoji,
-  ErrorState,
-  NavBar,
-  Pill,
-  Sk,
-  Skeleton,
-  SkText,
-  useLoad,
-} from '../../../components';
+import { Button, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
 import { BASE, getLatest, getMembers, getMeta, type MealKey, type Plan, todayCn, weekday } from '../api';
 
 /** 家人 emoji 方块的底色 */
@@ -100,20 +89,18 @@ function PlanView({ plan }: { plan: Plan }) {
         </div>
         <p className="rc-text">{plan.note || '按家人的情况排的家常菜。'}</p>
       </div>
-      <div style={{ margin: '12px 0' }}>
-        <AppleChipGroup
-          options={plan.days.map((d, n) => {
-            const { w, md } = weekday(d.date);
-            return { value: String(n), label: `${d.date === today ? '今天' : w} ${md}` };
-          })}
-          value={String(i)}
-          onChange={(v) => setI(Number(v))}
-          ariaLabel="选择日期"
-          variant="chips"
-          layout="scroll"
-        />
+      <div className="rc-days">
+        {plan.days.map((d, n) => {
+          const { w, md } = weekday(d.date);
+          return (
+            <button key={d.date} type="button" aria-pressed={n === i} onClick={() => setI(n)}>
+              <b>{d.date === today ? '今天' : w}</b>
+              {md}
+            </button>
+          );
+        })}
       </div>
-      <div key={day.date} className="r-card ap-pane-enter">
+      <div className="r-card">
         {MEALS.map((meal) => (
           <div key={meal} className="rc-meal">
             <h3>{MEAL_NAMES[meal]}</h3>

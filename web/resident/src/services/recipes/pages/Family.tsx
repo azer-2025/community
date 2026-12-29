@@ -1,7 +1,6 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import {
-  AppleMultiChipGroup,
   Button,
   Empty,
   ErrorState,
@@ -195,13 +194,13 @@ function MemberForm({
         onChange={(e) => setD({ ...d, name: e.target.value })}
       />
       <span className="rc-label">饮食情况（仅用于全家 AI 周菜谱）</span>
-      <AppleMultiChipGroup
-        options={Object.entries(meta.conditions).map(([k, v]) => ({ value: k, label: v }))}
-        values={d.conditions}
-        onToggle={toggle}
-        ariaLabel="选择饮食情况"
-        layout="wrap"
-      />
+      <div className="rc-chips">
+        {Object.entries(meta.conditions).map(([k, v]) => (
+          <button key={k} type="button" aria-pressed={d.conditions.includes(k)} onClick={() => toggle(k)}>
+            {v}
+          </button>
+        ))}
+      </div>
       {d.conditions.length > 0 && (
         <p className="rc-hint">
           {d.conditions.map((c) => `${meta.conditions[c]}：${meta.condition_rules[c]}`).join('；')}
