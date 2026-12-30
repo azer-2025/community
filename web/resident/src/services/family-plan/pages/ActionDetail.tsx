@@ -2,7 +2,9 @@ import { ArrowRight, CalendarClock, Check, ChevronRight, ListChecks, RefreshCcw,
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../../api/client';
-import { AppleDisclosure, Button, ErrorState, NavBar, useLoad } from '../../../components';
+import { AppleDisclosure, Button, ErrorState, useLoad } from '../../../components';
+import '../../bills/bills.css';
+import { BillsHeader } from '../../bills/BillsUi';
 import { type DateField, DateFieldButton, DateTimeEditor, MemberField } from '../ActionControls';
 import ActionSheet from '../ActionSheet';
 import {
@@ -112,8 +114,8 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
 
   if (failed || noLongerAccessible || !plan)
     return (
-      <div className="r-page fa-page">
-        <NavBar title="家庭行动单" />
+      <div className="r-page bl-page fa-page fa-maple-page">
+        <BillsHeader title="安排详情" />
         <main className="r-scroll fa-wrap">
           {failed || noLongerAccessible ? (
             <ErrorState
@@ -270,8 +272,8 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
               : '暂不能接这项任务？';
   return (
     <>
-      <div className="r-page fa-page fa-maple-page" inert={!!panel || shopping}>
-        <NavBar title="安排详情" compact />
+      <div className="r-page bl-page fa-page fa-maple-page" inert={!!panel || shopping}>
+        <BillsHeader title="安排详情" />
         <main className="r-scroll fa-wrap">
           {sample && (
             <div>
@@ -354,7 +356,10 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
                         {i === 0 && plan.shopping.length ? (isMeal ? ' · 采购负责人' : ' · 清单负责人') : ''}
                       </small>
                     </div>
-                    <span className={`fa-tag ${t.status === 'done' ? 'done' : ''}`}>{taskStatus[t.status]}</span>
+                    <span className={`fa-tag ${t.status === 'done' ? 'done' : ''}`}>
+                      {t.status === 'done' && <Check size={12} strokeWidth={2.6} aria-hidden />}
+                      {taskStatus[t.status]}
+                    </span>
                   </div>
                   {overdue && <p className="fa-hint">已过截止时间，尚未完成。还没接单的任务可以提议改时间。</p>}
                   {t.available === false && <p className="fa-hint">原负责人已不可用，请重新分工。</p>}
@@ -620,9 +625,14 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
                   <Check size={14} aria-hidden /> {boughtWord}
                 </span>
               ) : canPurchase ? (
-                <Button kind="ghost" onClick={() => void perform({ type: 'purchase', item })} disabled={!!busy}>
+                <button
+                  type="button"
+                  className="fa-buy-btn"
+                  onClick={() => void perform({ type: 'purchase', item })}
+                  disabled={!!busy}
+                >
                   标记{boughtWord}
-                </Button>
+                </button>
               ) : (
                 <span className="fa-tag">{isMeal ? '待买' : '待备'}</span>
               )}

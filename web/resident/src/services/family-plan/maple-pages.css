@@ -276,42 +276,50 @@
   line-height: 1.35;
 }
 .fa-maple-sheet :is(.fpb-cal-toolbar, .fa-dt-nav) {
-  min-height: 46px;
-  padding: 0 3px;
+  min-height: 44px;
+  padding: 4px 6px;
   border-radius: 999px;
-  background: var(--fm-fill);
+  background: rgba(242, 243, 247, 0.86);
+  border: 1px solid rgba(15, 23, 42, 0.04);
   margin-bottom: 10px;
 }
 .fa-maple-sheet :is(.fpb-cal-toolbar, .fa-dt-nav) button {
-  color: var(--fm-accent);
-  min-width: 44px;
+  color: #111114;
+  min-width: 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
 }
 .fa-maple-sheet :is(.fpb-cal-grid, .fa-dt-grid) {
-  padding: 2px 0;
+  padding: 4px 0;
   background: transparent;
   justify-items: center;
+  row-gap: 6px;
 }
 .fa-maple-sheet .fa-dt-week {
   background: transparent;
 }
 .fa-maple-sheet :is(.fpb-cal-grid, .fa-dt-grid) button {
+  position: relative;
   display: grid;
   place-items: center;
-  width: min(100%, 44px);
-  min-height: 44px;
-  border: 0;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  border: 1px solid transparent;
   border-radius: 50%;
   font-weight: 540;
   background: transparent;
 }
 .fa-maple-sheet :is(.fpb-cal-grid, .fa-dt-grid) button[aria-current='date'] {
-  color: var(--fm-accent);
-  background: var(--fm-soft);
+  color: #0a84ff;
+  background: rgba(10, 132, 255, 0.09);
+  box-shadow: none;
 }
 .fa-maple-sheet :is(.fpb-cal-grid, .fa-dt-grid) button[aria-pressed='true'] {
-  color: var(--fm-accent);
-  background: var(--fm-soft);
-  box-shadow: inset 0 0 0 1px #111111;
+  border-radius: 50%;
+  color: #111114;
+  font-weight: 650;
 }
 .fa-maple-sheet .fpb-today {
   color: var(--fm-accent);
@@ -746,6 +754,10 @@
   border-radius: var(--fm-r);
 }
 .fa-maple-page .fa-text-link,
+.fa-maple-sheet .fa-text-link {
+  color: #0a84ff;
+  font-weight: 560;
+}
 .fa-maple-page .fa-plain {
   color: var(--fm-accent);
 }
@@ -788,12 +800,16 @@
 }
 
 .fa-page.fa-maple-page :is(.fa-card, .fa-task, .fa-empty, .fa-utility > .fa-row) {
-  background: #ffffff;
+  background: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  backdrop-filter: blur(18px) saturate(165%);
   border-radius: 22px;
-  border: 0;
-  box-shadow: 0 2px 12px rgba(17, 24, 39, 0.036);
+  border: 1px solid rgba(15, 23, 42, 0.05);
+  box-shadow:
+    0 2px 10px rgba(15, 23, 42, 0.03),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
   transition:
-    transform 0.18s cubic-bezier(0.32, 0.72, 0, 1),
+    transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
     box-shadow 0.2s ease;
 }
 
@@ -872,20 +888,66 @@
 
 .fa-page.fa-maple-page .fa-tag,
 .ap-sheet.fa-maple-sheet .fa-tag {
-  background: #f2f3f7;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(118, 118, 128, 0.1);
   color: #52525b;
   padding: 5px 11px;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   border-radius: 999px;
+  border: 0;
+  box-shadow: none;
 }
 
 .fa-page.fa-maple-page .fa-tag.done,
 .ap-sheet.fa-maple-sheet .fa-tag.done {
-  background: var(--btn-glass-bg);
-  color: var(--btn-glass-fg);
-  border: var(--btn-glass-bd);
-  box-shadow: var(--btn-glass-shadow);
+  background: rgba(52, 199, 89, 0.13);
+  color: #16803d;
+  border: 1px solid rgba(52, 199, 89, 0.16);
+  box-shadow: none;
+}
+
+.fa-purchase {
+  padding: 11px 2px;
+  gap: 12px;
+}
+
+.fa-purchase > span:first-child {
+  font-size: 15px;
+  font-weight: 520;
+  color: #111114;
+}
+
+.fa-buy-btn {
+  appearance: none;
+  flex: none;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #111114;
+  color: #ffffff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.16s ease;
+}
+
+.fa-buy-btn:active:not(:disabled) {
+  transform: scale(0.93);
+}
+
+.fa-buy-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 /* 零纯黑主按钮：对齐首页翡翠绿完成态粉彩玻璃胶囊 */
@@ -1023,10 +1085,8 @@
 
 .fa-page.fa-maple-page .fa-week-dates button[aria-pressed='true'],
 .ap-sheet.fa-maple-sheet :is(.fpb-cal-grid, .fa-dt-grid) button[aria-pressed='true'] {
-  background: var(--btn-glass-bg);
-  color: var(--btn-glass-fg);
-  border: var(--btn-glass-bd);
-  box-shadow: none;
+  border-radius: 50%;
+  color: #111114;
 }
 
 .ap-sheet.fa-maple-sheet .fa-manual {
