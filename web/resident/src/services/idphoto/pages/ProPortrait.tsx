@@ -103,6 +103,7 @@ export default function ProPortrait({ meta }: { meta: Meta }) {
       <div className="r-scroll ip-scroll">
         <h2 className="ip-h2">服装</h2>
         <AppleChipGroup
+          className="ip-bg-chips"
           ariaLabel="服装"
           variant="track"
           fullWidth

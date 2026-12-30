@@ -1,7 +1,9 @@
 import { Download, Images, Landmark, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Sk, Skeleton, useToast } from '../../../components';
+import { Button, ErrorState, Sk, Skeleton, useToast } from '../../../components';
+import '../../bills/bills.css';
+import { BillsHeader } from '../../bills/BillsUi';
 import { BASE, busy, deleteWork, getWork, type Work as WorkT } from '../api';
 
 const POLL_MS = 3000;
@@ -53,15 +55,14 @@ export default function Work() {
   };
 
   return (
-    <div className="r-page ip-page">
-      <NavBar
+    <div className="r-page bl-page ip-page">
+      <BillsHeader
         title={w?.title ?? '照片'}
-        compact
         right={
           w &&
           !busy(w) && (
-            <button type="button" className="ip-icon" aria-label="删掉" onClick={remove} disabled={removing}>
-              <Trash2 size={20} />
+            <button type="button" className="bl-icon-btn" aria-label="删掉" onClick={remove} disabled={removing}>
+              <Trash2 size={18} />
             </button>
           )
         }
@@ -119,18 +120,21 @@ export default function Work() {
             )}
             <div className="ip-actions">
               {w.result && (
-                <a className="r-btn ghost" href={w.result} target="_blank" rel="noreferrer">
-                  <Download size={18} />
-                  看原图 / 保存
+                <a className="ip-action-primary" href={w.result} target="_blank" rel="noreferrer">
+                  <Download size={17} />
+                  保存原图
                 </a>
               )}
-              <Link className="r-btn ghost" to="/s/policy/hall">
-                <Landmark size={18} />
-                回政务大厅办事
-              </Link>
-              <Link className="r-btn ghost" to="/s/album/">
-                <Images size={18} />去 AI 相册
-              </Link>
+              <div className="ip-action-sub">
+                <Link className="ip-action-glass" to="/s/policy/hall">
+                  <Landmark size={16} />
+                  政务大厅
+                </Link>
+                <Link className="ip-action-glass" to="/s/album/">
+                  <Images size={16} />
+                  AI 相册
+                </Link>
+              </div>
             </div>
             {w.sheet && (
               <>

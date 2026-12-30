@@ -130,6 +130,7 @@ function Form({ meta, initialSpec }: { meta: Meta; initialSpec: string }) {
         </div>
         <h2 className="ip-h2">底色</h2>
         <AppleChipGroup
+          className="ip-bg-chips"
           ariaLabel="底色"
           variant="chips"
           layout="wrap"
