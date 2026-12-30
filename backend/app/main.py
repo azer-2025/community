@@ -101,6 +101,7 @@ def cache_headers(path: str) -> dict[str, str]:
 # 构建好的居民端（web/resident/dist，A3-01）挂在 /r/ 下，手机直接打开；要写在后台的兜底路由之前。
 # 构建时 base 是 /r/，静态文件在 /r/assets/；其余地址是居民端的前端路由，回落到居民端的 index.html
 @app.get("/MP_verify_AvNoSlhWmJSq9aA1.txt", include_in_schema=False)
+@app.get("/MP_verify_AvNoSlhWmJSq9aA1.txt", include_in_schema=False)
 @app.get("/r/MP_verify_AvNoSlhWmJSq9aA1.txt", include_in_schema=False)
 def wechat_mp_verify():
     return PlainTextResponse("AvNoSlhWmJSq9aA1")
@@ -159,15 +160,25 @@ if MERCHANT_ADMIN_DIST.is_dir():
         return FileResponse(MERCHANT_ADMIN_DIST / "index.html", headers=INDEX_HEADERS)
 
 
-# 构建好的管理后台（web/admin/dist）由这里直接托管，前端路由统一回落到 index.html
+# 构建好的管理后台（web/admin/dist）挂在 /admin/ 下；主域名根路径 / 直接进入居民端 App（/r/demo/）
 if ADMIN_DIST.is_dir():
-    app.mount("/assets", StaticFiles(directory=ADMIN_DIST / "assets"), name="assets")
 
-    @app.get("/{path:path}", include_in_schema=False)
-    def spa(path: str):
-        if path.startswith("api/"):
-            raise HTTPException(404, "接口不存在")
+    @app.get("/admin", include_in_schema=False)
+    def admin_root():
+        return RedirectResponse("/admin/")
+
+    @app.get("/admin/{path:path}", include_in_schema=False)
+    def admin_spa(path: str):
         file = ADMIN_DIST / path
         if path and file.is_file() and ADMIN_DIST in file.resolve().parents:
-            return FileResponse(file, headers=cache_headers(path))
+            return FileResponse(
+                file,
+                media_type="text/javascript" if file.suffix == ".js" else None,
+                headers=cache_headers(path),
+            )
         return FileResponse(ADMIN_DIST / "index.html", headers=INDEX_HEADERS)
+
+
+@app.get("/", include_in_schema=False)
+def app_root():
+    return RedirectResponse("/r/demo/")
