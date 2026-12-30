@@ -253,10 +253,14 @@
 }
 .fa-dt-week,
 .fa-dt-grid {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
   justify-items: center;
+}
+.fa-dt-thumb {
+  border-radius: 50%;
 }
 .fa-dt-week {
   text-align: center;
@@ -267,6 +271,7 @@
 }
 .fa-dt-grid button {
   position: relative;
+  z-index: 2;
   appearance: none;
   border: 1px solid transparent;
   width: 40px;
@@ -281,10 +286,9 @@
   place-items: center;
   padding: 0;
   transition:
-    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
     background-color 0.22s ease,
-    color 0.2s ease,
-    box-shadow 0.24s ease;
+    color 0.2s ease;
 }
 .fa-dt-grid button[data-other='true'] {
   color: #b4b4bc;
@@ -294,6 +298,9 @@
   background: rgba(10, 132, 255, 0.09);
   font-weight: 650;
   box-shadow: none;
+}
+.fa-dt-grid button[aria-current='date'][aria-pressed='true'] {
+  background: transparent;
 }
 .fa-dt-grid button[aria-current='date']:not([aria-pressed='true'])::after {
   content: '';
@@ -306,6 +313,8 @@
 }
 .fa-dt-grid button[aria-pressed='true'] {
   border-radius: 50%;
+  background: transparent;
+  border-color: transparent;
   color: #111114;
   font-weight: 650;
 }

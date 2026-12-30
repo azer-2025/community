@@ -2243,7 +2243,6 @@ textarea:focus {
   .vault-blood-btn.on,
   .vault-tag-chip.on,
   .vault-cat-tile.on,
-  .fa-dt-grid button[aria-pressed='true'],
   .fa-week-dates button[aria-pressed='true']
 ) {
   position: relative;
@@ -2317,7 +2316,6 @@ textarea:focus {
   .vault-blood-btn.on,
   .vault-tag-chip.on,
   .vault-cat-tile.on,
-  .fa-dt-grid button[aria-pressed='true'],
   .fa-week-dates button[aria-pressed='true']
 )::before {
   content: '';

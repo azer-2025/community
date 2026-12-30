@@ -1,6 +1,6 @@
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3, Minus, Plus } from 'lucide-react';
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
-import { Button } from '../../components';
+import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { AppleChipGroup, Button } from '../../components';
 import { type Context, inputTime, memberName } from './action-api';
 import './action-controls.css';
 
@@ -121,6 +121,11 @@ export function DateTimeEditor({ field, onBack }: { field: DateField; onBack: ()
       changeCursor(addMonths(cursor, event.key === 'PageUp' ? -1 : 1), true);
     }
   };
+  const gridRef = useRef<HTMLElement>(null);
+  const btnMap = useRef(new Map<string, HTMLButtonElement>());
+  const [thumb, setThumb] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const thumbReady = useRef(false);
+  const [thumbAnim, setThumbAnim] = useState(false);
   const source = utc(cursor);
   const year = source.getUTCFullYear();
   const month = source.getUTCMonth();
@@ -129,6 +134,30 @@ export function DateTimeEditor({ field, onBack }: { field: DateField; onBack: ()
   const previous = addMonths(cursor, -1);
   const next = addMonths(cursor, 1);
   const cells = Array.from({ length: 42 }, (_, i) => new Date(Date.UTC(year, month, i - offset + 1)));
+
+  const monthKey = `${year}-${month}`;
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const btn = monthKey ? btnMap.current.get(day) : undefined;
+      if (!btn) {
+        setThumb(null);
+        return;
+      }
+      setThumb({ x: btn.offsetLeft, y: btn.offsetTop, w: btn.offsetWidth, h: btn.offsetHeight });
+      if (!thumbReady.current) {
+        thumbReady.current = true;
+        requestAnimationFrame(() => setThumbAnim(true));
+      }
+    };
+    measure();
+    const el = gridRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [day, monthKey]);
+
   return (
     <div className="fa-dt-editor">
       <div className="fa-dt-nav">
@@ -157,7 +186,18 @@ export function DateTimeEditor({ field, onBack }: { field: DateField; onBack: ()
           <span key={text}>{text}</span>
         ))}
       </div>
-      <section className="fa-dt-grid" aria-label="日历日期">
+      <section ref={gridRef} className="fa-dt-grid" aria-label="日历日期">
+        {thumb && (
+          <span
+            className={`ap-chip-thumb fa-dt-thumb${thumbAnim ? ' is-anim' : ''}`}
+            aria-hidden="true"
+            style={{
+              width: thumb.w,
+              height: thumb.h,
+              transform: `translate3d(${thumb.x}px, ${thumb.y}px, 0)`,
+            }}
+          />
+        )}
         {cells.map((cell) => {
           const key = enc(cell);
           return (
@@ -165,7 +205,11 @@ export function DateTimeEditor({ field, onBack }: { field: DateField; onBack: ()
               key={key}
               type="button"
               data-date={key}
-              ref={key === cursor ? calendarRef : null}
+              ref={(node) => {
+                if (node) btnMap.current.set(key, node);
+                else btnMap.current.delete(key);
+                if (key === cursor) calendarRef.current = node;
+              }}
               aria-label={prettyDay(key)}
               aria-pressed={key === day}
               aria-current={key === firstDay ? 'date' : undefined}
@@ -300,18 +344,20 @@ export function MemberField({
   change: (id: number) => void;
   data: Context;
 }) {
-  const name = useId();
   return (
     <fieldset className="fa-members">
       <legend>{label}</legend>
-      <div>
-        {data.members.map((member) => (
-          <label key={member.id}>
-            <input type="radio" name={name} checked={member.id === value} onChange={() => change(member.id)} />
-            <span>{memberName(data, member.id)}</span>
-          </label>
-        ))}
-      </div>
+      <AppleChipGroup
+        ariaLabel={label}
+        variant="chips"
+        layout="wrap"
+        options={data.members.map((member) => ({
+          value: String(member.id),
+          label: memberName(data, member.id),
+        }))}
+        value={String(value)}
+        onChange={(next) => change(Number(next))}
+      />
     </fieldset>
   );
 }

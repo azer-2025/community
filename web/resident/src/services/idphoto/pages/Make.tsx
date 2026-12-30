@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AppleChipGroup,
@@ -52,6 +52,32 @@ function Form({ meta, initialSpec }: { meta: Meta; initialSpec: string }) {
   const [bg, setBg] = useState(current.backgrounds[0]);
   const background = current.backgrounds.includes(bg) ? bg : current.backgrounds[0];
   const [busy, setBusy] = useState(false);
+  const specGridRef = useRef<HTMLDivElement>(null);
+  const specBtnMap = useRef(new Map<string, HTMLButtonElement>());
+  const [specThumb, setSpecThumb] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const specReady = useRef(false);
+  const [specAnim, setSpecAnim] = useState(false);
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const btn = specBtnMap.current.get(spec);
+      if (!btn) {
+        setSpecThumb(null);
+        return;
+      }
+      setSpecThumb({ x: btn.offsetLeft, y: btn.offsetTop, w: btn.offsetWidth, h: btn.offsetHeight });
+      if (!specReady.current) {
+        specReady.current = true;
+        requestAnimationFrame(() => setSpecAnim(true));
+      }
+    };
+    measure();
+    const el = specGridRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [spec]);
 
   // 选图后会立即直传自拍。服务或额度不可用时，不挂载拍照、选图入口。
   const unavailable = !meta.ready ? '服务还没开通' : meta.left_today > 0 ? '' : '今天的次数用完了';
@@ -73,9 +99,29 @@ function Form({ meta, initialSpec }: { meta: Meta; initialSpec: string }) {
     <>
       <div className="r-scroll ip-scroll">
         <h2 className="ip-h2">规格</h2>
-        <div className="ip-spec-grid">
+        <div ref={specGridRef} className="ip-spec-grid">
+          {specThumb && (
+            <span
+              className={`ap-chip-thumb ip-spec-thumb${specAnim ? ' is-anim' : ''}`}
+              aria-hidden="true"
+              style={{
+                width: specThumb.w,
+                height: specThumb.h,
+                transform: `translate3d(${specThumb.x}px, ${specThumb.y}px, 0)`,
+              }}
+            />
+          )}
           {meta.specs.map((s) => (
-            <button key={s.key} type="button" aria-pressed={spec === s.key} onClick={() => setSpec(s.key)}>
+            <button
+              key={s.key}
+              ref={(node) => {
+                if (node) specBtnMap.current.set(s.key, node);
+                else specBtnMap.current.delete(s.key);
+              }}
+              type="button"
+              aria-pressed={spec === s.key}
+              onClick={() => setSpec(s.key)}
+            >
               <span className="ip-shape" style={{ aspectRatio: `${s.width} / ${s.height}` }} />
               <b>{s.name}</b>
               <small>{s.mm} mm</small>
