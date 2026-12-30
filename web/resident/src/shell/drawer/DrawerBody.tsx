@@ -2,6 +2,7 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronUp,
+  Folder,
   Home,
   LayoutGrid,
   Pin,
@@ -13,13 +14,21 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { getMenu, offKeys } from '../../api/menu';
 import { Emoji } from '../../components';
 import { type DemoHome, demoApi, LIFE_ACTIVE, type LifeOrder } from '../../demo/api';
 import { initial, type MenuState, pinnedServices, TONE } from '../../demo/ui';
+import {
+  newVoiceSessionId,
+  readVoiceSessions,
+  useVoiceResidentId,
+  type VoiceSession,
+} from '../../services/album/voiceHistory';
+import { getTurns as getCompanionTurns } from '../../services/companion/api';
+import { getChats as getHealthChats, type Chat as HealthChat } from '../../services/health/api';
 import { getInbox, type InboxPage } from '../../services/inbox/api';
 import {
   type ButlerConversation,
@@ -30,6 +39,20 @@ import {
   listButlerSessions,
   togglePinnedButlerId,
 } from './butler-sessions';
+
+interface ProjectSessionItem {
+  id: string;
+  title: string;
+  to: string;
+}
+
+interface ProjectFolder {
+  key: string;
+  name: string;
+  active: boolean;
+  newTo: string;
+  items: ProjectSessionItem[];
+}
 
 /** 抽屉「通知」里的一行：要办的事放上面，点了直接去办；左边一个裸 emoji 表示是哪类事 */
 interface Notice {
@@ -56,6 +79,11 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
   const [life, setLife] = useState<Loaded<{ active: LifeOrder[] }>>(null);
   const [inbox, setInbox] = useState<Loaded<InboxPage>>(null);
   const [convs, setConvs] = useState<Loaded<ButlerConversation[]>>(null);
+  const [albumSessions, setAlbumSessions] = useState<VoiceSession[]>([]);
+  const [healthChats, setHealthChats] = useState<HealthChat[]>([]);
+  const [companionTopics, setCompanionTopics] = useState<ProjectSessionItem[]>([]);
+  const [collapsedProjects, setCollapsedProjects] = useState<Record<string, boolean>>({});
+  const [expandedProjects, setExpandedProjects] = useState<Record<string, boolean>>({});
   const [showAllConvs, setShowAllConvs] = useState(false);
   const [deletingConv, setDeletingConv] = useState<number | null>(null);
   const [pinnedIds, setPinnedIds] = useState<number[]>(() => getPinnedButlerIds());
@@ -66,6 +94,7 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
   const holdTimerRef = useRef<number | null>(null);
   const holdTriggeredRef = useRef(false);
   const activeConvId = getActiveButlerSessionId();
+  const voiceResidentId = useVoiceResidentId();
 
   const load = useCallback(() => {
     setHome(null);
@@ -87,7 +116,29 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
       (r) => setConvs(r.items ?? []),
       (e: unknown) => setConvs(errOf(e)),
     );
+    getHealthChats()
+      .then((list) => setHealthChats(Array.isArray(list) ? list : []))
+      .catch(() => setHealthChats([]));
+    getCompanionTurns()
+      .then((msgs) => {
+        const userMsgs = (Array.isArray(msgs) ? msgs : [])
+          .filter((m) => m.role === 'elder' && m.text?.trim())
+          .slice(-3)
+          .reverse();
+        setCompanionTopics(
+          userMsgs.map((m) => ({
+            id: `cp-${m.id}`,
+            title: m.text.trim(),
+            to: '/s/companion/',
+          })),
+        );
+      })
+      .catch(() => setCompanionTopics([]));
   }, []);
+
+  useEffect(() => {
+    if (open) setAlbumSessions(readVoiceSessions(voiceResidentId));
+  }, [open, voiceResidentId]);
 
   const openNewConv = () => {
     emitButlerSession({ type: 'new' });
@@ -230,6 +281,65 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
   }
 
   const q = searchQuery.trim().toLowerCase();
+
+  const projectFolders = useMemo(() => {
+    const folders: ProjectFolder[] = [];
+    const inAlbum = pathname.startsWith('/s/album');
+    const inHealth = pathname.startsWith('/s/health');
+    const inCompanion = pathname.startsWith('/s/companion');
+
+    const albumItems: ProjectSessionItem[] = albumSessions.map((s) => ({
+      id: `album-${s.id}`,
+      title: s.messages.find((m) => m.role === 'user')?.text || '相册语音对话',
+      to: `/s/album/?voice=${s.id}`,
+    }));
+    if (inAlbum || albumItems.length > 0) {
+      folders.push({
+        key: 'album',
+        name: 'AI 相册',
+        active: inAlbum,
+        newTo: `/s/album/?voice=${newVoiceSessionId()}`,
+        items: albumItems,
+      });
+    }
+
+    const healthItems: ProjectSessionItem[] = healthChats.map((c) => ({
+      id: `health-${c.id}`,
+      title: c.title || '健康问诊',
+      to: '/s/health/records',
+    }));
+    if (inHealth || healthItems.length > 0) {
+      folders.push({
+        key: 'health',
+        name: 'AI 问诊',
+        active: inHealth,
+        newTo: '/s/health/ask',
+        items: healthItems,
+      });
+    }
+
+    if (inCompanion || companionTopics.length > 0) {
+      folders.push({
+        key: 'companion',
+        name: 'AI 伴侣',
+        active: inCompanion,
+        newTo: '/s/companion/',
+        items: companionTopics,
+      });
+    }
+
+    // 当前所在服务的项目文件夹自动置顶
+    folders.sort((a, b) => Number(b.active) - Number(a.active));
+
+    if (!q) return folders;
+    return folders
+      .map((f) => ({
+        ...f,
+        items: f.name.toLowerCase().includes(q) ? f.items : f.items.filter((it) => it.title.toLowerCase().includes(q)),
+      }))
+      .filter((f) => f.name.toLowerCase().includes(q) || f.items.length > 0);
+  }, [pathname, albumSessions, healthChats, companionTopics, q]);
+
   const filteredConvs = Array.isArray(convs)
     ? q
       ? convs.filter((c) => (c.title || '新会话').toLowerCase().includes(q))
@@ -333,10 +443,83 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
           </button>
         </nav>
 
-        {/* 置顶 + 聊天记录（1:1 极简纯文字右渐隐列表，长按可置顶/删除） */}
+        {/* 自动按 AI 服务聚合的项目文件夹（1:1 复刻 Codex 文件夹 + 缩进历史会话 + 右侧新建键） */}
+        {projectFolders.length > 0 && (
+          <section className="gd-proj-sec" aria-label="AI 服务项目">
+            {projectFolders.map((folder) => {
+              const isCollapsed = Boolean(collapsedProjects[folder.key]) && !q;
+              const isExpanded = Boolean(expandedProjects[folder.key]) || Boolean(q);
+              const visibleItems = isExpanded ? folder.items : folder.items.slice(0, 3);
+              return (
+                <div key={folder.key} className={`gd-proj-group${folder.active ? ' is-current' : ''}`}>
+                  <div className="gd-proj-head">
+                    <button
+                      type="button"
+                      className="gd-proj-toggle"
+                      aria-expanded={!isCollapsed}
+                      onClick={() => setCollapsedProjects((prev) => ({ ...prev, [folder.key]: !prev[folder.key] }))}
+                    >
+                      <Folder size={18} strokeWidth={1.9} />
+                      <span>{folder.name}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="gd-proj-new"
+                      aria-label={`在${folder.name}新建会话`}
+                      onClick={() => go(folder.newTo)}
+                    >
+                      <SquarePen size={16} strokeWidth={1.9} />
+                    </button>
+                  </div>
+                  {!isCollapsed && (
+                    <div className="gd-proj-items">
+                      {visibleItems.length > 0 ? (
+                        <>
+                          {visibleItems.map((it) => (
+                            <button
+                              key={it.id}
+                              type="button"
+                              className="gd-chat-item gd-proj-item"
+                              onClick={() => go(it.to)}
+                            >
+                              <span className="gd-chat-title">{it.title}</span>
+                            </button>
+                          ))}
+                          {!q && folder.items.length > 3 && (
+                            <button
+                              type="button"
+                              className="gd-chat-more gd-proj-more"
+                              onClick={() =>
+                                setExpandedProjects((prev) => ({ ...prev, [folder.key]: !prev[folder.key] }))
+                              }
+                            >
+                              {isExpanded ? (
+                                <>
+                                  收起 <ChevronUp size={13} />
+                                </>
+                              ) : (
+                                <>
+                                  更多 ({folder.items.length - 3}) <ChevronDown size={13} />
+                                </>
+                              )}
+                            </button>
+                          )}
+                        </>
+                      ) : (
+                        <p className="gd-proj-empty">点右侧新建开始{folder.name}对话</p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </section>
+        )}
+
+        {/* 置顶 + 最近（澍智管家主聊天记录，长按可置顶/删除） */}
         {convs && !Array.isArray(convs) ? (
           <div className="gd-chat-sec">
-            <div className="gd-chat-label">聊天</div>
+            <div className="gd-chat-label">最近</div>
             <button className="gd-dn" onClick={load}>
               <span className="gd-dn-i">
                 <RotateCcw size={18} strokeWidth={1.7} />
@@ -355,8 +538,8 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
                 <div className="gd-chat-list">{pinnedConvs.map((c) => renderConvRow(c, true))}</div>
               </section>
             )}
-            <section className="gd-chat-sec" aria-label="聊天记录">
-              <div className="gd-chat-label">聊天</div>
+            <section className="gd-chat-sec" aria-label="最近对话">
+              <div className="gd-chat-label">最近</div>
               {visibleNormalConvs.length > 0 ? (
                 <div className="gd-chat-list">
                   {visibleNormalConvs.map((c) => renderConvRow(c, false))}

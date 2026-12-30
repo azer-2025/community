@@ -281,8 +281,89 @@
 }
 
 .gd-chat-sec {
-  margin-top: 22px;
+  margin-top: 20px;
   padding: 0 14px;
+}
+
+/* Codex 风格项目文件夹（📁 项目名 + 右侧新建图标 + 缩进会话列表） */
+.gd-proj-sec {
+  margin-top: 18px;
+  padding: 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.gd-proj-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.gd-proj-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.gd-proj-toggle {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 10px !important;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 16px;
+  font-weight: 550;
+  color: #111114;
+  text-align: left;
+  transition: background-color 0.14s ease;
+}
+.gd-proj-toggle:active {
+  background: rgba(0, 0, 0, 0.045) !important;
+}
+.gd-proj-toggle svg {
+  flex: none;
+  color: #27272a;
+}
+.gd-proj-group.is-current .gd-proj-toggle svg {
+  color: #0a84ff;
+}
+.gd-proj-new {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: rgba(60, 60, 67, 0.56);
+  display: grid;
+  place-items: center;
+  flex: none;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease,
+    transform 0.14s ease;
+}
+.gd-proj-new:active {
+  background: rgba(0, 0, 0, 0.06) !important;
+  color: #111114;
+  transform: scale(0.92);
+}
+.gd-proj-items {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-left: 28px;
+}
+.gd-proj-item {
+  min-height: 40px;
+  padding: 8px 10px !important;
+}
+.gd-proj-more {
+  padding-left: 10px !important;
+}
+.gd-proj-empty {
+  margin: 4px 10px 2px;
+  font-size: 13.5px;
+  color: rgba(60, 60, 67, 0.45);
 }
 .gd-chat-label {
   padding: 0 10px 8px;
