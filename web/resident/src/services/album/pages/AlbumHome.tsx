@@ -301,6 +301,7 @@ function Library({ showIntro = false, onIntroDone }: { showIntro?: boolean; onIn
                 members={members}
                 house={summary.house}
                 compact
+                variant="perspectives"
                 onOpenWall={() => onTab('timeline')}
               />
             </div>

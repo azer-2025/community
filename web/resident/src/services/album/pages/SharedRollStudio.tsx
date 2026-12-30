@@ -212,6 +212,7 @@ export function SharedRollHome({
   members,
   house,
   compact = false,
+  variant = 'wheel',
   onOpenWall,
 }: {
   photos: Photo[];
@@ -219,6 +220,7 @@ export function SharedRollHome({
   members: string[];
   house: string;
   compact?: boolean;
+  variant?: 'wheel' | 'perspectives';
   onOpenWall: () => void;
 }) {
   const toast = useToast();
@@ -452,99 +454,201 @@ export function SharedRollHome({
 
   return (
     <>
-      <section className={`sr-home sr-home-persp${compact ? ' is-compact' : ''}`} aria-label="家庭视角共享胶卷">
-        <div className="sr-persp-inline-head">
-          <div className="sr-persp-inline-top">
-            <div>
-              <h2 className="sr-persp-inline-title">{perspectives.length || 0} 个家庭视角</h2>
-              <p className="sr-persp-inline-sub">{totalCount} 张照片 · 点按信封展开胶卷</p>
+      {variant === 'perspectives' ? (
+        <section className={`sr-home sr-home-persp${compact ? ' is-compact' : ''}`} aria-label="家庭视角共享胶卷">
+          <div className="sr-persp-inline-head">
+            <div className="sr-persp-inline-top">
+              <div>
+                <h2 className="sr-persp-inline-title">{perspectives.length || 0} 个家庭视角</h2>
+                <p className="sr-persp-inline-sub">{totalCount} 张照片 · 点按信封展开胶卷</p>
+              </div>
+              <button
+                type="button"
+                className="sr-top-pill"
+                onClick={() => {
+                  if (!photos.length) {
+                    toast('先上传几张照片就能开启胶片条啦');
+                    return;
+                  }
+                  setStripLayout('ring');
+                  setStage('strips');
+                }}
+              >
+                <span>胶片条 ›</span>
+              </button>
             </div>
+          </div>
+
+          {perspectives.length > 0 ? (
+            <div className="sr-env-grid sr-env-grid-inline">
+              {perspectives.map((roll, idx) => {
+                const tone = avatarTone(roll.name);
+                const top3 = roll.photos.slice(0, 3);
+                return (
+                  <button
+                    key={roll.id}
+                    type="button"
+                    className={`sr-env-card${peekId === roll.id ? ' is-peek' : ''}`}
+                    onPointerEnter={() => setPeekId(roll.id)}
+                    onPointerLeave={() => setPeekId(null)}
+                    onClick={() => {
+                      setActiveRollIdx(idx);
+                      setSlideIdx(0);
+                      setStamp(roll.stamp);
+                      setStage('viewer');
+                    }}
+                  >
+                    <div className="sr-env-stage">
+                      <div className="sr-env-photos">
+                        {top3.map((p, pi) => (
+                          <img key={p.id} src={p.thumb} alt="" className={`sr-env-photo p${pi}`} />
+                        ))}
+                      </div>
+                      <div className="sr-env-pocket">
+                        <span className="sr-env-av" style={{ background: tone.bg, color: tone.fg }} aria-hidden="true">
+                          {roll.avatarText}
+                        </span>
+                        <span className="sr-env-stamp">
+                          <StampSvg id={roll.stamp} size={34} />
+                        </span>
+                      </div>
+                    </div>
+                    <span className="sr-env-name">{roll.name}</span>
+                    <span className="sr-env-count">{roll.photos.length} 张照片</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="sr-persp-empty">
+              <p>先上传几张家庭照片，自动为你生成家人视角信封胶卷</p>
+            </div>
+          )}
+
+          <div className="sr-quick-links sr-quick-links-inline">
+            <button type="button" className="sr-quick-pill" onClick={onOpenWall}>
+              <Images size={14} strokeWidth={2.2} />
+              <span>照片墙</span>
+            </button>
             <button
               type="button"
-              className="sr-top-pill"
+              className="sr-quick-pill"
               onClick={() => {
-                if (!photos.length) {
-                  toast('先上传几张照片就能开启胶片条啦');
-                  return;
-                }
+                if (!photos.length) return;
                 setStripLayout('ring');
                 setStage('strips');
               }}
             >
-              <span>胶片条 ›</span>
+              <Layers size={14} strokeWidth={2.2} />
+              <span>胶片条</span>
             </button>
+            <Link to="/s/album/collections" className="sr-quick-pill">
+              <Sparkles size={14} strokeWidth={2.2} />
+              <span>共享相册集</span>
+            </Link>
           </div>
-        </div>
+        </section>
+      ) : (
+        <section className={`sr-home${compact ? ' is-compact' : ''}`} aria-label="共享胶卷首页">
+          <div className="sr-head-group">
+            <span className="sr-eyebrow">SHARED ROLL · 共享胶卷</span>
+            <h2 className="sr-title">家庭全部回忆</h2>
+            <p className="sr-sub">{dateSpan}</p>
+          </div>
 
-        {perspectives.length > 0 ? (
-          <div className="sr-env-grid sr-env-grid-inline">
-            {perspectives.map((roll, idx) => {
-              const tone = avatarTone(roll.name);
-              const top3 = roll.photos.slice(0, 3);
-              return (
-                <button
-                  key={roll.id}
-                  type="button"
-                  className={`sr-env-card${peekId === roll.id ? ' is-peek' : ''}`}
-                  onPointerEnter={() => setPeekId(roll.id)}
-                  onPointerLeave={() => setPeekId(null)}
-                  onClick={() => {
-                    setActiveRollIdx(idx);
-                    setSlideIdx(0);
-                    setStamp(roll.stamp);
-                    setStage('viewer');
-                  }}
-                >
-                  <div className="sr-env-stage">
-                    <div className="sr-env-photos">
-                      {top3.map((p, pi) => (
-                        <img key={p.id} src={p.thumb} alt="" className={`sr-env-photo p${pi}`} />
-                      ))}
-                    </div>
-                    <div className="sr-env-pocket">
-                      <span className="sr-env-av" style={{ background: tone.bg, color: tone.fg }} aria-hidden="true">
-                        {roll.avatarText}
-                      </span>
-                      <span className="sr-env-stamp">
-                        <StampSvg id={roll.stamp} size={34} />
-                      </span>
-                    </div>
-                  </div>
-                  <span className="sr-env-name">{roll.name}</span>
-                  <span className="sr-env-count">{roll.photos.length} 张照片</span>
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="sr-persp-empty">
-            <p>先上传几张家庭照片，自动为你生成家人视角信封胶卷</p>
-          </div>
-        )}
-
-        <div className="sr-quick-links sr-quick-links-inline">
-          <button type="button" className="sr-quick-pill" onClick={onOpenWall}>
-            <Images size={14} strokeWidth={2.2} />
-            <span>照片墙</span>
-          </button>
-          <button
-            type="button"
-            className="sr-quick-pill"
-            onClick={() => {
-              if (!photos.length) return;
-              setStripLayout('ring');
-              setStage('strips');
-            }}
+          <div
+            ref={wheelRef}
+            className={`sr-wheel-stage${bloomed ? ' is-bloomed' : ''}`}
+            onPointerDown={onWheelDown}
+            onPointerMove={onWheelMove}
+            onPointerUp={onWheelUp}
+            onPointerCancel={onWheelUp}
           >
-            <Layers size={14} strokeWidth={2.2} />
-            <span>胶片条</span>
-          </button>
-          <Link to="/s/album/collections" className="sr-quick-pill">
-            <Sparkles size={14} strokeWidth={2.2} />
-            <span>共享相册集</span>
-          </Link>
-        </div>
-      </section>
+            <div className="sr-wheel-rotor" style={{ transform: `rotate(${angle}deg)` }}>
+              {wheelPhotos.map((p, idx) => {
+                const deg = (360 / Math.max(1, wheelPhotos.length)) * idx;
+                const rad = compact
+                  ? wheelPhotos.length <= 6
+                    ? '84px'
+                    : '98px'
+                  : wheelPhotos.length <= 6
+                    ? '96px'
+                    : '112px';
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className="sr-wheel-card"
+                    style={
+                      {
+                        '--idx': idx,
+                        '--ang': `${deg}deg`,
+                        '--rad': rad,
+                      } as CSSProperties
+                    }
+                    onClick={() => {
+                      setActiveRollIdx(0);
+                      setSlideIdx(idx % Math.max(1, rollPhotos.length));
+                      setStage('viewer');
+                    }}
+                  >
+                    <img src={p.thumb} alt="" loading="lazy" />
+                  </button>
+                );
+              })}
+            </div>
+            <div className="sr-wheel-center">
+              <span className="sr-wheel-num">{totalCount}</span>
+              <span className="sr-wheel-unit">张照片</span>
+            </div>
+          </div>
+
+          <div className="sr-foot-group">
+            <div className="sr-members-bar">
+              <MemberAvatarStack members={members} size={compact ? 26 : 30} />
+              <span className="sr-members-names">{memberLabel}</span>
+            </div>
+
+            <button
+              type="button"
+              className="sr-cta-btn"
+              onClick={() => {
+                if (!photos.length) {
+                  toast('先上传几张照片就能开启共享胶卷啦');
+                  return;
+                }
+                setStage('perspectives');
+              }}
+            >
+              <span>打开胶卷</span>
+              <ArrowRight size={17} strokeWidth={2.3} />
+            </button>
+
+            <div className="sr-quick-links">
+              <button type="button" className="sr-quick-pill" onClick={onOpenWall}>
+                <Images size={14} strokeWidth={2.2} />
+                <span>照片墙</span>
+              </button>
+              <button
+                type="button"
+                className="sr-quick-pill"
+                onClick={() => {
+                  if (!photos.length) return;
+                  setStripLayout('ring');
+                  setStage('strips');
+                }}
+              >
+                <Layers size={14} strokeWidth={2.2} />
+                <span>胶片条</span>
+              </button>
+              <Link to="/s/album/collections" className="sr-quick-pill">
+                <Sparkles size={14} strokeWidth={2.2} />
+                <span>共享相册集</span>
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
 
       {stage !== 'closed' &&
         typeof document !== 'undefined' &&
@@ -554,7 +658,12 @@ export function SharedRollHome({
             {stage === 'perspectives' && (
               <>
                 <header className="sr-topbar">
-                  <button type="button" className="sr-icon-btn" aria-label="返回" onClick={() => setStage('closed')}>
+                  <button
+                    type="button"
+                    className="sr-icon-btn"
+                    aria-label="返回"
+                    onClick={() => setStage(variant === 'wheel' ? 'perspectives' : 'closed')}
+                  >
                     <ChevronLeft size={21} strokeWidth={2.2} />
                   </button>
                   <div className="sr-top-meta">
@@ -620,7 +729,12 @@ export function SharedRollHome({
             {stage === 'viewer' && activePhoto && (
               <>
                 <header className="sr-topbar">
-                  <button type="button" className="sr-icon-btn" aria-label="返回" onClick={() => setStage('closed')}>
+                  <button
+                    type="button"
+                    className="sr-icon-btn"
+                    aria-label="返回"
+                    onClick={() => setStage(variant === 'wheel' ? 'perspectives' : 'closed')}
+                  >
                     <ChevronLeft size={21} strokeWidth={2.2} />
                   </button>
                   <div className="sr-top-meta">
