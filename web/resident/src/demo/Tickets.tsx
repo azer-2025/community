@@ -552,42 +552,42 @@ export function Tickets({ back }: { back: () => void }) {
               查看记录
             </button>
           </section>
-        </div>
 
-        {/* 5. 底部固定操作栏（圆形电话按钮 + 全宽黑色胶囊主按钮） */}
-        <footer className="tk-d-footer">
-          <button
-            type="button"
-            className="tk-call-btn"
-            aria-label={selected.worker ? `致电${selected.worker}` : '联系物业'}
-            onClick={() => handleCallWorker(selected)}
-          >
-            <Phone size={20} strokeWidth={2.2} />
-          </button>
-
-          {selected.status === 'accepting' ? (
-            <button type="button" className="tk-primary-pill" onClick={() => setAcceptOpen(true)}>
-              确认验收并评价
-            </button>
-          ) : isOpen ? (
+          {/* 5. 流式操作栏（随内容滚到底部出现，绝不与全局 AI 框重叠） */}
+          <footer className="tk-d-footer">
             <button
               type="button"
-              className="tk-primary-pill"
-              onClick={() =>
-                askButler(nav, {
-                  prompt: `帮我跟进报修工单 ${selected.no}「${selected.title}」（当前状态：${statusLabel(selected.status)}，负责师傅：${selected.worker || '待派单'}）。`,
-                  source: { kind: 'link', label: '报事报修', to: '/demo/tickets' },
-                })
-              }
+              className="tk-call-btn"
+              aria-label={selected.worker ? `致电${selected.worker}` : '联系物业'}
+              onClick={() => handleCallWorker(selected)}
             >
-              联系管家跟进
+              <Phone size={20} strokeWidth={2.2} />
             </button>
-          ) : (
-            <button type="button" className="tk-primary-pill" onClick={() => openCreate(selected.category)}>
-              再次发起报修
-            </button>
-          )}
-        </footer>
+
+            {selected.status === 'accepting' ? (
+              <button type="button" className="tk-primary-pill" onClick={() => setAcceptOpen(true)}>
+                确认验收并评价
+              </button>
+            ) : isOpen ? (
+              <button
+                type="button"
+                className="tk-primary-pill"
+                onClick={() =>
+                  askButler(nav, {
+                    prompt: `帮我跟进报修工单 ${selected.no}「${selected.title}」（当前状态：${statusLabel(selected.status)}，负责师傅：${selected.worker || '待派单'}）。`,
+                    source: { kind: 'link', label: '报事报修', to: '/demo/tickets' },
+                  })
+                }
+              >
+                联系管家跟进
+              </button>
+            ) : (
+              <button type="button" className="tk-primary-pill" onClick={() => openCreate(selected.category)}>
+                再次发起报修
+              </button>
+            )}
+          </footer>
+        </div>
 
         {/* 报修详情摘要抽屉（完整描述与现场照片） */}
         <BillsSheet
