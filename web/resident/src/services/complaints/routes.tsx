@@ -76,6 +76,24 @@ function stepOf(status: Status): number {
   );
 }
 
+const CAT_ZH: Record<string, string> = {
+  sanitation: '环境卫生',
+  lighting: '照明设施',
+  facility: '公共设施',
+  security: '安保门禁',
+  parking: '停车秩序',
+  noise: '噪音扰民',
+  elevator: '电梯维保',
+  green: '绿化养护',
+  greenery: '绿化养护',
+  service: '物业服务',
+  other: '其他建议',
+};
+
+function catLabel(name: string) {
+  return CAT_ZH[name.trim().toLowerCase()] ?? name;
+}
+
 function catToneOf(name: string): { bg: string; fg: string } {
   if (/车|停|占道/.test(name)) return { bg: '#E0E7FF', fg: '#4338CA' };
   if (/卫生|保洁|垃圾|环境/.test(name)) return { bg: '#DCFCE7', fg: '#15803D' };
@@ -349,41 +367,89 @@ function ComplaintsHome() {
         right={<BillsGlassMenu items={menuItems} />}
       />
       <div ref={feed} className="cp-scroll">
-        {!selected && catChoices.length > 2 && (
-          <div className="cp-top-filter" ref={catMenuRef}>
-            <button
-              type="button"
-              className={`cp-top-trigger${catMenuOpen ? ' is-open' : ''}`}
-              aria-haspopup="listbox"
-              aria-expanded={catMenuOpen}
-              onClick={() => setCatMenuOpen((v) => !v)}
-            >
-              <span>{catFilter === '全部' ? '全部分类' : catFilter}</span>
-              <ChevronsUpDown size={13} strokeWidth={2.2} aria-hidden="true" />
-            </button>
-            {catMenuOpen && (
-              <div className="ap-pk-pop cp-top-pop" role="listbox" aria-label="按分类筛选">
-                {catChoices.map((c) => {
-                  const on = c === catFilter;
-                  return (
-                    <button
-                      key={c}
-                      type="button"
-                      role="option"
-                      aria-selected={on}
-                      className={`ap-pk-opt${on ? ' is-on' : ''}`}
-                      onClick={() => {
-                        setCatFilter(c);
-                        setCatMenuOpen(false);
-                      }}
-                    >
-                      <span>{c === '全部' ? '全部分类' : c}</span>
-                      {on && <Check size={14} strokeWidth={2.5} aria-hidden="true" />}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+        {!selected && (
+          <div className="cp-top-controls">
+            {/* 第一行：全宽苹果液态玻璃弹簧分段滑块 */}
+            <section className="cp-seg" aria-label="投诉建议筛选">
+              <span
+                className="cp-seg-thumb"
+                aria-hidden="true"
+                style={{
+                  width: 'calc((100% - 8px) / 3)',
+                  transform: `translate3d(${TAB_ORDER.indexOf(tab) * 100}%, 0, 0)`,
+                }}
+              />
+              {(
+                [
+                  { value: 'open', label: '处理中', count: openItems.length, icon: Clock3 },
+                  { value: 'done', label: '已办结', count: doneItems.length, icon: CircleCheck },
+                  { value: 'public', label: '邻里广场', count: pubList.length, icon: Users },
+                ] as const
+              ).map((f) => {
+                const active = tab === f.value;
+                return (
+                  <button
+                    key={f.value}
+                    type="button"
+                    aria-pressed={active}
+                    className={`cp-seg-btn${active ? ' is-on' : ''}`}
+                    onClick={() => switchTab(f.value)}
+                  >
+                    <f.icon size={15} strokeWidth={active ? 2.2 : 1.85} aria-hidden="true" />
+                    <span>{f.label}</span>
+                    {f.count > 0 && <em className="cp-seg-cnt">{f.count}</em>}
+                  </button>
+                );
+              })}
+            </section>
+
+            {/* 第二行：左「全部分类 ⌄」毛玻璃胶囊 + 右深色「✎ 发声」主按钮 */}
+            <div className="cp-toolbar-row">
+              {catChoices.length > 2 ? (
+                <div className="cp-top-filter" ref={catMenuRef}>
+                  <button
+                    type="button"
+                    className={`cp-cat-pill${catMenuOpen ? ' is-open' : ''}${catFilter !== '全部' ? ' is-filtered' : ''}`}
+                    aria-haspopup="listbox"
+                    aria-expanded={catMenuOpen}
+                    onClick={() => setCatMenuOpen((v) => !v)}
+                  >
+                    <span>{catFilter === '全部' ? '全部分类' : catLabel(catFilter)}</span>
+                    <ChevronsUpDown size={13} strokeWidth={2.2} aria-hidden="true" />
+                  </button>
+                  {catMenuOpen && (
+                    <div className="ap-pk-pop cp-top-pop" role="listbox" aria-label="按分类筛选">
+                      {catChoices.map((c) => {
+                        const on = c === catFilter;
+                        return (
+                          <button
+                            key={c}
+                            type="button"
+                            role="option"
+                            aria-selected={on}
+                            className={`ap-pk-opt${on ? ' is-on' : ''}`}
+                            onClick={() => {
+                              setCatFilter(c);
+                              setCatMenuOpen(false);
+                            }}
+                          >
+                            <span>{c === '全部' ? '全部分类' : catLabel(c)}</span>
+                            {on && <Check size={14} strokeWidth={2.5} aria-hidden="true" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <span className="cp-toolbar-hint">共 {items.length} 条记录</span>
+              )}
+
+              <button className="cp-top-write" type="button" aria-label="发起投诉建议" onClick={() => openCreate()}>
+                <PenLine size={15} strokeWidth={2.2} aria-hidden="true" />
+                <span>发声</span>
+              </button>
+            </div>
           </div>
         )}
         <div key={`${tab}-${catFilter}`} className={`cp-list-wrap ${selected ? '' : tabDir}`}>
@@ -422,13 +488,13 @@ function ComplaintsHome() {
                   >
                     <span className="cp-post-head">
                       <CatAvatar
-                        name={r.category_name}
+                        name={catLabel(r.category_name)}
                         size={38}
                         badge={r.status === 'done' ? 'done' : r.public ? 'public' : 'open'}
                       />
                       <span className="cp-post-author">
                         <b>
-                          {tab === 'public' ? r.who || '小区邻居' : '我提交的'} · {r.category_name}
+                          {tab === 'public' ? r.who || '小区邻居' : '我提交的'} · {catLabel(r.category_name)}
                         </b>
                         <span className="cp-post-text">{r.text}</span>
                       </span>
@@ -477,46 +543,6 @@ function ComplaintsHome() {
                   {selected && <DetailBody id={r.id} onMetooChanged={refreshAll} onClose={() => focusReport(null)} />}
                 </article>
               ))}
-            </div>
-          )}
-
-          {!selected && (
-            <div className="cp-dock">
-              <section className="cp-filter-row" aria-label="投诉建议筛选">
-                <span
-                  className="cp-dock-thumb"
-                  aria-hidden="true"
-                  style={{
-                    width: `calc((100% - 8px) / 3)`,
-                    transform: `translate3d(${TAB_ORDER.indexOf(tab) * 100}%, 0, 0)`,
-                  }}
-                />
-                {(
-                  [
-                    { value: 'open', label: '处理中', count: openItems.length, icon: Clock3 },
-                    { value: 'done', label: '已办结', count: doneItems.length, icon: CircleCheck },
-                    { value: 'public', label: '邻里广场', count: pubList.length, icon: Users },
-                  ] as const
-                ).map((f) => (
-                  <button
-                    key={f.value}
-                    type="button"
-                    aria-pressed={tab === f.value}
-                    className="cp-filter-pill"
-                    onClick={() => switchTab(f.value)}
-                  >
-                    <f.icon size={19} strokeWidth={tab === f.value ? 2.2 : 1.8} />
-                    <span>
-                      {f.label}
-                      {f.count ? ` ${f.count}` : ''}
-                    </span>
-                  </button>
-                ))}
-              </section>
-              <button className="cp-write" type="button" aria-label="发起投诉建议" onClick={() => openCreate()}>
-                <PenLine size={19} strokeWidth={2.1} />
-                发声
-              </button>
             </div>
           )}
         </div>
