@@ -114,14 +114,24 @@ export async function confirmCost(detail: unknown) {
   return null;
 }
 
-export function showReceipt(spent: number, balance: number) {
+export function showReceipt(_spent: number, _balance: number) {
   window.dispatchEvent(new Event('points-change'));
-  if (!spent) return;
+  for (const el of document.querySelectorAll('.pt-notice')) el.remove();
+
   const notice = document.createElement('div');
   notice.className = 'pt-notice';
   notice.setAttribute('role', 'status');
-  notice.textContent = `本次消耗 ${spent} 积分 · 剩余 ${balance} 分`;
+
+  const dot = document.createElement('span');
+  dot.className = 'pt-notice-ic';
+  dot.setAttribute('aria-hidden', 'true');
+  dot.textContent = '✓';
+
+  const text = document.createElement('span');
+  text.textContent = 'AI 回复已完成';
+
+  notice.append(dot, text);
   document.body.append(notice);
-  window.setTimeout(() => notice.classList.add('is-leaving'), 2300);
-  window.setTimeout(() => notice.remove(), 2650);
+  window.setTimeout(() => notice.classList.add('is-leaving'), 2100);
+  window.setTimeout(() => notice.remove(), 2450);
 }
