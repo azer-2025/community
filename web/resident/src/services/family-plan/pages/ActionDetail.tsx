@@ -472,25 +472,25 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
               复用这份行动单 <ChevronRight size={15} aria-hidden />
             </Link>
           )}
-        </main>
-        {owner && open && (
-          <div className="fa-bottom">
-            <Button kind="ghost" disabled={!!busy} onClick={() => openPanel({ kind: 'cancel' })}>
-              取消计划
-            </Button>
-            <Button kind="ghost" disabled={!!busy} onClick={() => openPanel({ kind: 'move' })}>
-              改期
-            </Button>
-            {plan.status === 'ready' && (
-              <Button
-                disabled={!!busy || (!!plan.meal && !!plan.missing?.length)}
-                onClick={() => openPanel({ kind: 'close' })}
-              >
-                确认结果
+          {owner && open && (
+            <div className="fa-bottom">
+              <Button kind="ghost" disabled={!!busy} onClick={() => openPanel({ kind: 'cancel' })}>
+                取消计划
               </Button>
-            )}
-          </div>
-        )}
+              <Button kind="ghost" disabled={!!busy} onClick={() => openPanel({ kind: 'move' })}>
+                改期
+              </Button>
+              {plan.status === 'ready' && (
+                <Button
+                  disabled={!!busy || (!!plan.meal && !!plan.missing?.length)}
+                  onClick={() => openPanel({ kind: 'close' })}
+                >
+                  确认结果
+                </Button>
+              )}
+            </div>
+          )}
+        </main>
       </div>
       {panel && dateField && (
         <ActionSheet

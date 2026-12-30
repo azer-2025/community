@@ -514,22 +514,22 @@ function Week() {
             </div>
           )}
         </section>
-      </main>
 
-      <div className="fa-bottom fa-arch-bottom">
-        <button className="r-btn ghost" type="button" onClick={reload}>
-          <RefreshCcw size={16} aria-hidden /> 刷新
-        </button>
-        {canStart ? (
-          <Link className="r-btn primary" to={`${BASE}/new?on=${selected}`}>
-            <Plus size={17} aria-hidden /> 在这一天新建
-          </Link>
-        ) : (
-          <Link className="r-btn primary" to={`${BASE}/`}>
-            返回家庭规划
-          </Link>
-        )}
-      </div>
+        <div className="fa-bottom fa-arch-bottom">
+          <button className="r-btn ghost" type="button" onClick={reload}>
+            <RefreshCcw size={16} aria-hidden /> 刷新
+          </button>
+          {canStart ? (
+            <Link className="r-btn primary" to={`${BASE}/new?on=${selected}`}>
+              <Plus size={17} aria-hidden /> 在这一天新建
+            </Link>
+          ) : (
+            <Link className="r-btn primary" to={`${BASE}/`}>
+              返回家庭规划
+            </Link>
+          )}
+        </div>
+      </main>
     </div>
   );
 }

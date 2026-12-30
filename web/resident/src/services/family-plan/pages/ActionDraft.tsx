@@ -881,36 +881,36 @@ function Editor({
               {notice}
             </p>
           )}
+          <div className="fa-bottom">
+            {stage === 'prompt' && (
+              <>
+                <Button
+                  kind="ghost"
+                  onClick={() => {
+                    setError('');
+                    setStage('edit');
+                  }}
+                  disabled={!!busy}
+                >
+                  手动规划
+                </Button>
+                <Button loading={busy === 'ai'} onClick={() => void ai()}>
+                  <Sparkles size={18} aria-hidden /> AI 拟草案
+                </Button>
+              </>
+            )}
+            {stage === 'edit' && (
+              <Button block onClick={check} disabled={!!busy}>
+                核对并确认
+              </Button>
+            )}
+            {stage === 'review' && (
+              <Button block loading={busy === 'publish'} onClick={() => void send()}>
+                发布安排
+              </Button>
+            )}
+          </div>
         </main>
-        <div className="fa-bottom">
-          {stage === 'prompt' && (
-            <>
-              <Button
-                kind="ghost"
-                onClick={() => {
-                  setError('');
-                  setStage('edit');
-                }}
-                disabled={!!busy}
-              >
-                手动规划
-              </Button>
-              <Button loading={busy === 'ai'} onClick={() => void ai()}>
-                <Sparkles size={18} aria-hidden /> AI 拟草案
-              </Button>
-            </>
-          )}
-          {stage === 'edit' && (
-            <Button block onClick={check} disabled={!!busy}>
-              核对并确认
-            </Button>
-          )}
-          {stage === 'review' && (
-            <Button block loading={busy === 'publish'} onClick={() => void send()}>
-              发布安排
-            </Button>
-          )}
-        </div>
       </div>
       {(() => {
         const idx = editingTaskId ? d.tasks.findIndex((x) => x.localId === editingTaskId) : -1;
