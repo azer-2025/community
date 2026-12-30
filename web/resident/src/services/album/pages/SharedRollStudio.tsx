@@ -664,12 +664,7 @@ export function SharedRollHome({
             {stage === 'perspectives' && (
               <>
                 <header className="sr-topbar">
-                  <button
-                    type="button"
-                    className="sr-icon-btn"
-                    aria-label="返回"
-                    onClick={() => setStage(variant === 'wheel' ? 'perspectives' : 'closed')}
-                  >
+                  <button type="button" className="sr-icon-btn" aria-label="返回" onClick={() => setStage('closed')}>
                     <ChevronLeft size={21} strokeWidth={2.2} />
                   </button>
                   <div className="sr-top-meta">
@@ -991,7 +986,7 @@ export function SharedRollHome({
                     type="button"
                     className="sr-icon-btn"
                     aria-label="返回"
-                    onClick={() => setStage('perspectives')}
+                    onClick={() => setStage(variant === 'wheel' ? 'perspectives' : 'closed')}
                   >
                     <ChevronLeft size={21} strokeWidth={2.2} />
                   </button>
