@@ -215,6 +215,16 @@ def _dispatch(
 
     if name == "list_family_plans":
         rows = family_plan.list_plans(db, me)[:10]
+        actions_out.append(
+            {
+                "kind": "family_plan",
+                "badge": "家庭规划查询",
+                "title": f"共 {len(rows)} 条家庭规划" if rows else "暂无家庭规划",
+                "subtitle": f"最近一条：{rows[0].plan_on.isoformat()} · {rows[0].title}" if rows else "可以随时让我帮你新建日程规划",
+                "to": "/s/family-plan/",
+                "cta": "查看规划",
+            }
+        )
         return {
             "total": len(rows),
             "items": [
@@ -271,6 +281,21 @@ def _dispatch(
             .order_by(Ticket.id.desc())
             .limit(8)
         ).all()
+        open_rows = [t for t in rows if t.status not in ("done", "closed", "cancelled")]
+        actions_out.append(
+            {
+                "kind": "repair",
+                "badge": "报事报修查询",
+                "title": f"共 {len(rows)} 条报修 · {len(open_rows)} 条未完结" if rows else "暂无报修工单",
+                "subtitle": (
+                    f"最新进展：{open_rows[0].title}（{ticket_rules.TICKET_STATUS.get(open_rows[0].status, open_rows[0].status)}）"
+                    if open_rows
+                    else "所有历史工单均已完结"
+                ),
+                "to": "/demo/tickets",
+                "cta": "查看全部工单",
+            }
+        )
         return {
             "total": len(rows),
             "items": [
@@ -345,6 +370,16 @@ def _dispatch(
         ).all()
         expense_fen = sum(r.amount_fen for r in rows if r.kind == "expense")
         income_fen = sum(r.amount_fen for r in rows if r.kind == "income")
+        actions_out.append(
+            {
+                "kind": "ledger",
+                "badge": "生活记账查询",
+                "title": f"{month_str} 支出 ¥{expense_fen / 100:.2f} · 收入 ¥{income_fen / 100:.2f}",
+                "subtitle": f"共 {len(rows)} 笔收支记录，点击查看分类统计",
+                "to": "/s/ledger/",
+                "cta": "查看账本",
+            }
+        )
         return {
             "month": month_str,
             "expense_yuan": round(expense_fen / 100, 2),
@@ -391,6 +426,18 @@ def _dispatch(
 
     if name == "get_today_medications":
         data = medication.today(db, me)
+        slots = data["slots"]
+        pending_cnt = sum(1 for s in slots if s["state"] != "taken")
+        actions_out.append(
+            {
+                "kind": "medication",
+                "badge": "今日用药查询",
+                "title": f"今日 {len(slots)} 个服药时段 · {pending_cnt} 个待服" if slots else "今日暂无用药计划",
+                "subtitle": "前往用药提醒查看药盒明细或一键打卡",
+                "to": "/s/medication/",
+                "cta": "看用药提醒",
+            }
+        )
         return {
             "date": data["date"],
             "slots": [

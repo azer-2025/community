@@ -51,6 +51,7 @@ import {
 import { useDrawer } from '../shell/drawer/Drawer';
 import {
   AiConfirmationCard,
+  AiMarkdown,
   AiMessageActions,
   AiModelSelector,
   AiReasoning,
@@ -500,38 +501,6 @@ function QuickChips({ onSend }: { onSend: (text: string) => void }) {
 
 /* ---------------- 消息 ---------------- */
 
-/** **加粗**、空行分段、「1. 」开头的行排成编号列表 */
-function RichText({ text }: { text: string }) {
-  const blocks = text.split('\n\n');
-  const inline = (s: string) =>
-    s.split(/(\*\*[^*]+\*\*)/).map((part, i) =>
-      part.startsWith('**') && part.endsWith('**') ? (
-        // biome-ignore lint/suspicious/noArrayIndexKey: 固定文本拆出来的片段，顺序不变
-        <b key={i}>{part.slice(2, -2)}</b>
-      ) : (
-        part
-      ),
-    );
-  return (
-    <>
-      {blocks.map((b, i) => {
-        const lines = b.split('\n');
-        if (lines.every((l) => l.startsWith('1. ')))
-          return (
-            // biome-ignore lint/suspicious/noArrayIndexKey: 同上
-            <ol key={i}>
-              {lines.map((l) => (
-                <li key={l}>{inline(l.slice(3))}</li>
-              ))}
-            </ol>
-          );
-        // biome-ignore lint/suspicious/noArrayIndexKey: 同上
-        return <p key={i}>{inline(b)}</p>;
-      })}
-    </>
-  );
-}
-
 function Message({
   m,
   onCard,
@@ -646,7 +615,7 @@ function Message({
           steps={m.reasoningSteps ?? ['理解居民诉求并检索家庭上下文', '整理社区管家回复…']}
         />
       )}
-      {!thinking && <RichText text={reply.text.slice(0, shown)} />}
+      {!thinking && <AiMarkdown text={reply.text.slice(0, shown)} />}
       {done && reply.album && <AlbumCard />}
       {done && reply.parcels && <ParcelsCard />}
       {done && reply.shops && <ShopsCard />}

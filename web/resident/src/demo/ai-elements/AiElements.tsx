@@ -272,6 +272,273 @@ export function AiSources({
   );
 }
 
+/** 解析单元格里的状态词为语义胶囊 */
+function detectStatusTone(raw: string): 'ok' | 'info' | 'warn' | 'bad' | null {
+  const clean = raw.replace(/[^\u4e00-\u9fa5a-zA-Z0-9]/g, '').trim();
+  if (!clean || clean.length > 8) return null;
+  if (/^(已完成|已完结|已办结|已缴|已付款|已服|正常|通过)$/.test(clean)) return 'ok';
+  if (/^(处理中|已派单|进行中|派单中|已受理|跟进中)$/.test(clean)) return 'info';
+  if (/^(待派单|待处理|待安排|待缴|待付款|待服|未完结|待审核)$/.test(clean)) return 'warn';
+  if (/^(异常|逾期|特急|紧急|偏高|偏低|已取消|失败)$/.test(clean)) return 'bad';
+  return null;
+}
+
+function renderInline(text: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  const re = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g;
+  let last = 0;
+  let m: RegExpExecArray | null = re.exec(text);
+  let k = 0;
+  while (m !== null) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    const tok = m[0];
+    k += 1;
+    if (tok.startsWith('**') && tok.endsWith('**')) {
+      out.push(<strong key={k}>{tok.slice(2, -2)}</strong>);
+    } else if (tok.startsWith('`') && tok.endsWith('`')) {
+      out.push(
+        <code key={k} className="aie-inline-code">
+          {tok.slice(1, -1)}
+        </code>,
+      );
+    } else if (tok.startsWith('[')) {
+      const lm = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(tok);
+      if (lm && /^(https?:\/\/|\/)/.test(lm[2])) {
+        out.push(
+          <a
+            key={k}
+            className="aie-link"
+            href={lm[2]}
+            target={lm[2].startsWith('http') ? '_blank' : undefined}
+            rel="noreferrer"
+          >
+            {lm[1]}
+          </a>,
+        );
+      } else {
+        out.push(tok);
+      }
+    }
+    last = m.index + tok.length;
+    m = re.exec(text);
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
+function splitTableRow(line: string): string[] {
+  const trimmed = line.trim().replace(/^\|/, '').replace(/\|$/, '');
+  return trimmed.split('|').map((c) => c.trim());
+}
+
+const TABLE_SEP_RE = /^\|?[\s:-]+\|[\s|:-]+$/;
+
+/** shadcn/ui AI Elements · MessageResponse（完整 GFM Markdown：精装圆角表格 + 状态胶囊 + 标题/列表/引用/代码块） */
+export function AiMarkdown({ text }: { text: string }) {
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  const nodes: ReactNode[] = [];
+  let i = 0;
+  let key = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+    const trimmed = line.trim();
+
+    if (!trimmed) {
+      i += 1;
+      continue;
+    }
+
+    // 1. 围栏代码块 ```
+    if (trimmed.startsWith('```')) {
+      const lang = trimmed.slice(3).trim();
+      const codeLines: string[] = [];
+      i += 1;
+      while (i < lines.length && !lines[i].trim().startsWith('```')) {
+        codeLines.push(lines[i]);
+        i += 1;
+      }
+      if (i < lines.length) i += 1;
+      key += 1;
+      nodes.push(
+        <div key={key} className="aie-code-block">
+          {lang && <div className="aie-code-head">{lang}</div>}
+          <pre>
+            <code>{codeLines.join('\n')}</code>
+          </pre>
+        </div>,
+      );
+      continue;
+    }
+
+    // 2. GFM 表格（表头行 + 分隔行 + 数据行）
+    if (trimmed.includes('|') && i + 1 < lines.length && TABLE_SEP_RE.test(lines[i + 1].trim())) {
+      const headers = splitTableRow(trimmed);
+      i += 2;
+      const bodyRows: string[][] = [];
+      while (i < lines.length) {
+        const rowTrim = lines[i].trim();
+        if (!rowTrim?.includes('|')) break;
+        if (TABLE_SEP_RE.test(rowTrim)) {
+          i += 1;
+          continue;
+        }
+        bodyRows.push(splitTableRow(rowTrim));
+        i += 1;
+      }
+      key += 1;
+      nodes.push(
+        <div key={key} className="aie-table-card">
+          <div className="aie-table-scroll">
+            <table className="aie-table">
+              <thead>
+                <tr>
+                  {headers.map((h, hi) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: 表格列头按顺序渲染
+                    <th key={hi}>{renderInline(h)}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {bodyRows.map((row, ri) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: 表格数据行按顺序渲染
+                  <tr key={ri}>
+                    {headers.map((_, ci) => {
+                      const cell = row[ci] ?? '';
+                      const tone = detectStatusTone(cell);
+                      return (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: 表格单元格按列序渲染
+                        <td key={ci}>
+                          {tone ? <span className={`aie-pill is-${tone}`}>{cell}</span> : renderInline(cell)}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>,
+      );
+      continue;
+    }
+
+    // 3. 分割线
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
+      key += 1;
+      nodes.push(<hr key={key} className="aie-hr" />);
+      i += 1;
+      continue;
+    }
+
+    // 4. 标题 # ~ ####
+    const headingMatch = /^(#{1,4})\s+(.+)$/.exec(trimmed);
+    if (headingMatch) {
+      const level = headingMatch[1].length;
+      key += 1;
+      nodes.push(
+        <div key={key} className={`aie-h aie-h${level}`}>
+          {renderInline(headingMatch[2])}
+        </div>,
+      );
+      i += 1;
+      continue;
+    }
+
+    // 5. 引用块 >
+    if (trimmed.startsWith('>')) {
+      const quoteLines: string[] = [];
+      while (i < lines.length && lines[i].trim().startsWith('>')) {
+        quoteLines.push(lines[i].trim().replace(/^>\s?/, ''));
+        i += 1;
+      }
+      key += 1;
+      nodes.push(
+        <blockquote key={key} className="aie-quote">
+          {quoteLines.map((ql, qi) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 引用块按行渲染
+            <p key={qi}>{renderInline(ql)}</p>
+          ))}
+        </blockquote>,
+      );
+      continue;
+    }
+
+    // 6. 有序列表 1. / 2. / 3.
+    if (/^\d+\.\s+/.test(trimmed)) {
+      const listItems: string[] = [];
+      while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
+        listItems.push(lines[i].trim().replace(/^\d+\.\s+/, ''));
+        i += 1;
+      }
+      key += 1;
+      nodes.push(
+        <ol key={key} className="aie-ol">
+          {listItems.map((it, li) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 列表项按顺序渲染
+            <li key={li}>{renderInline(it)}</li>
+          ))}
+        </ol>,
+      );
+      continue;
+    }
+
+    // 7. 无序列表 - / * / •
+    if (/^[-*•]\s+/.test(trimmed)) {
+      const listItems: string[] = [];
+      while (i < lines.length && /^[-*•]\s+/.test(lines[i].trim())) {
+        listItems.push(lines[i].trim().replace(/^[-*•]\s+/, ''));
+        i += 1;
+      }
+      key += 1;
+      nodes.push(
+        <ul key={key} className="aie-ul">
+          {listItems.map((it, li) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 列表项按顺序渲染
+            <li key={li}>{renderInline(it)}</li>
+          ))}
+        </ul>,
+      );
+      continue;
+    }
+
+    // 8. 普通段落（合并相邻普通行，遇到表格/列表/标题立即断开）
+    const paraLines: string[] = [trimmed];
+    i += 1;
+    while (i < lines.length) {
+      const nextTrim = lines[i].trim();
+      if (
+        !nextTrim ||
+        nextTrim.startsWith('```') ||
+        nextTrim.startsWith('#') ||
+        nextTrim.startsWith('>') ||
+        /^[-*•]\s+/.test(nextTrim) ||
+        /^\d+\.\s+/.test(nextTrim) ||
+        /^(-{3,}|\*{3,}|_{3,})$/.test(nextTrim) ||
+        (nextTrim.includes('|') && i + 1 < lines.length && TABLE_SEP_RE.test(lines[i + 1].trim()))
+      ) {
+        break;
+      }
+      paraLines.push(nextTrim);
+      i += 1;
+    }
+    key += 1;
+    nodes.push(
+      <p key={key} className="aie-p">
+        {paraLines.map((pl, pi) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 段落换行按顺序渲染
+          <span key={pi}>
+            {pi > 0 && <br />}
+            {renderInline(pl)}
+          </span>
+        ))}
+      </p>,
+    );
+  }
+
+  return <div className="aie-md">{nodes}</div>;
+}
+
 /** shadcn/ui AI Elements · MessageActions */
 export function AiMessageActions({
   text,

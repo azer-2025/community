@@ -642,3 +642,212 @@
   color: #ffffff !important;
   box-shadow: 0 2px 6px rgba(9, 9, 11, 0.18) !important;
 }
+
+/* ==================== 8. GFM Markdown 富文本与精装表格卡片 ==================== */
+.aie-md {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: #09090b;
+  font-size: 15px;
+  line-height: 1.68;
+}
+
+.aie-md .aie-p {
+  margin: 0;
+}
+
+.aie-md strong {
+  font-weight: 650;
+  color: #09090b;
+}
+
+.aie-h {
+  font-weight: 650;
+  color: #09090b;
+  line-height: 1.38;
+  margin-top: 4px;
+}
+
+.aie-h1 {
+  font-size: 18px;
+}
+
+.aie-h2 {
+  font-size: 16.5px;
+}
+
+.aie-h3,
+.aie-h4 {
+  font-size: 15px;
+}
+
+.aie-ul,
+.aie-ol {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.aie-ul li::marker,
+.aie-ol li::marker {
+  color: #71717a;
+}
+
+.aie-quote {
+  margin: 0;
+  padding: 9px 12px;
+  border-left: 2.5px solid #18181b;
+  border-radius: 0 10px 10px 0;
+  background: #fafafa;
+  color: #3f3f46;
+  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.aie-quote p {
+  margin: 0;
+}
+
+.aie-hr {
+  border: 0;
+  border-top: 1px solid #e4e4e7;
+  margin: 4px 0;
+}
+
+.aie-inline-code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1px solid #e4e4e7;
+  background: #f4f4f5;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  color: #18181b;
+}
+
+.aie-code-block {
+  border-radius: 12px;
+  border: 1px solid #e4e4e7;
+  background: #fafafa;
+  overflow: hidden;
+}
+
+.aie-code-head {
+  padding: 6px 12px;
+  border-bottom: 1px solid #e4e4e7;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  color: #71717a;
+  background: #f4f4f5;
+}
+
+.aie-code-block pre {
+  margin: 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #18181b;
+}
+
+.aie-link {
+  color: #09090b;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: #a1a1aa;
+}
+
+/* shadcn 精装圆角表格卡片 */
+.aie-table-card {
+  width: 100%;
+  border-radius: 13px;
+  border: 1px solid #e4e4e7;
+  background: #ffffff;
+  box-shadow:
+    0 2px 8px -2px rgba(9, 9, 11, 0.06),
+    0 1px 2px rgba(9, 9, 11, 0.03);
+  overflow: hidden;
+  margin: 2px 0;
+}
+
+.aie-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.aie-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.aie-table thead th {
+  padding: 9px 12px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: #52525b;
+  background: #fafafa;
+  border-bottom: 1px solid #e4e4e7;
+  white-space: nowrap;
+}
+
+.aie-table tbody td {
+  padding: 9px 12px;
+  color: #18181b;
+  border-bottom: 1px solid #f4f4f5;
+  vertical-align: middle;
+  min-width: 72px;
+}
+
+.aie-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.aie-table tbody tr:nth-child(even) td {
+  background: rgba(250, 250, 250, 0.65);
+}
+
+/* 表格内语义状态胶囊标签 */
+.aie-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.aie-pill.is-ok {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #15803d;
+}
+
+.aie-pill.is-info {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+
+.aie-pill.is-warn {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #b45309;
+}
+
+.aie-pill.is-bad {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
