@@ -35,7 +35,7 @@ from ..rules.kids_learning import (
     SPEAKING_TURNS_MAX,
 )
 from ..serial.speaking import practice_out, scene_out, turn_out
-from ..services import speaking, study
+from ..services import education_demo, speaking, study
 from ..services.storage import finish_upload, start_upload
 from ..storage import client as storage
 from ..storage.buckets import BUCKETS
@@ -260,6 +260,7 @@ def finish(practice_id: int, session: KidsSession = Depends(study.current_kids),
 
 @router.get("/children/{child_id}/practices")
 def parent_practices(child_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    education_demo.ensure_education_demo(db, me)
     child = study.child_of(db, me, child_id)
     rows = _practices(db, child.id, 50)
     scores = [p.score for p in rows if p.score is not None]

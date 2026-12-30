@@ -51,7 +51,7 @@ from ..rules.children import (
     WINDOW_STEP,
 )
 from ..serial.study import child_out, explain_out, question_out, report_out, turn_out
-from ..services import notify, phone_code, study
+from ..services import education_demo, notify, phone_code, study
 from ..services.storage import finish_upload, start_upload
 from ..storage import client as storage
 from ..storage.buckets import BUCKETS
@@ -74,12 +74,7 @@ _child_out = child_out
 @router.get("/children")
 def my_children(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     """我登记为家长的儿童档案，以及建档要用的取值。"""
-    children = db.scalars(
-        select(ChildProfile)
-        .join(ChildGuardian)
-        .where(ChildGuardian.resident_id == me.id, ChildProfile.house_id == me.house_id)
-        .order_by(ChildProfile.id)
-    ).all()
+    children = education_demo.ensure_education_demo(db, me)
     return {
         "children": [_child_out(c) for c in children],
         "grades": GRADES,

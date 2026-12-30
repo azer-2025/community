@@ -13,6 +13,7 @@ from ..deps import current_resident
 from ..models.houses import Resident
 from ..models.learning_plan import LearningPlan
 from ..rules import learning_plan as rules
+from ..services import education_demo
 from ..services import learning_plan as svc
 from ..services.resident_points import charge
 from ..services.writing import chat
@@ -45,6 +46,7 @@ def plan_out(row: LearningPlan) -> dict:
 
 @router.get("/children")
 def children(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    education_demo.ensure_education_demo(db, me)
     return [
         {"id": child.id, "nickname": child.nickname, "grade": child.grade} for child in svc.accessible_children(db, me)
     ]
@@ -52,6 +54,7 @@ def children(me: Resident = Depends(current_resident), db: Session = Depends(get
 
 @router.get("")
 def list_plans(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
+    education_demo.ensure_education_demo(db, me)
     return {"items": [plan_out(row) for row in svc.list_plans(db, me)]}
 
 
