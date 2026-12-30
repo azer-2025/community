@@ -17,7 +17,7 @@
   top: 0;
   bottom: 0;
   left: 0;
-  background: #fff;
+  background: linear-gradient(180deg, #f8f9fb 0%, #ffffff 36%, #f8f9fb 100%);
   will-change: transform;
   color: var(--gd-l1);
   font-family:
@@ -54,11 +54,18 @@
 }
 
 /* ---------- 抽屉内容 ---------- */
-.gd-body {
+.gd-shell {
+  position: relative;
   height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.gd-body {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
+  padding-top: calc(env(safe-area-inset-top, 0px) + 18px);
   position: relative;
   scrollbar-width: none;
 }
@@ -221,209 +228,244 @@
   height: 24px;
 }
 
-/* ==================== 苹果风多会话区块（位于通知与常用应用之间） ==================== */
-.gd-conv-head {
-  align-items: center;
-}
-.gd-new-conv-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 11px;
+/* ==================== 1:1 极简侧边栏导航 + 置顶/聊天列表 + 底部悬浮胶囊 ==================== */
+.gd-srch-box {
+  margin: 0 20px 12px;
+  height: 40px;
   border-radius: 999px;
+  background: rgba(120, 120, 128, 0.1);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  color: var(--gd-l2);
+}
+.gd-srch-box input {
+  flex: 1;
+  min-width: 0;
   border: 0;
-  background: #f2f2f5;
-  color: #141416;
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 0.18s cubic-bezier(0.22, 1.3, 0.36, 1), background-color 0.16s ease;
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  color: #1c1c1e;
+  outline: none;
 }
-.gd-new-conv-pill:active {
-  transform: scale(0.93);
-  background: #e5e5ea;
+.gd-top-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 12px;
 }
-.gd-conv-card {
-  margin: 2px 12px 6px;
-  padding: 5px;
-  border-radius: 20px;
-  background: #f5f5f7;
+.gd-nav-row {
+  width: 100%;
+  height: 46px;
+  padding: 0 12px !important;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 17.5px;
+  font-weight: 500;
+  color: #111114;
+  text-align: left;
+  transition:
+    background-color 0.15s ease,
+    transform 0.12s ease;
+}
+.gd-nav-row.on {
+  background: rgba(0, 0, 0, 0.045) !important;
+}
+.gd-nav-row:active {
+  background: rgba(0, 0, 0, 0.06) !important;
+  transform: scale(0.985);
+}
+
+.gd-chat-sec {
+  margin-top: 22px;
+  padding: 0 14px;
+}
+.gd-chat-label {
+  padding: 0 10px 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: rgba(60, 60, 67, 0.56);
+  letter-spacing: 0.01em;
+}
+.gd-chat-list {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
-.gd-conv-item {
+.gd-chat-row {
+  border-radius: 12px;
+  transition: background-color 0.15s ease;
+}
+.gd-chat-row.is-on {
+  background: rgba(0, 0, 0, 0.045);
+}
+.gd-chat-item {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px !important;
+  border-radius: 12px;
   display: flex;
   align-items: center;
-  gap: 4px;
-  border-radius: 14px;
-  transition: background-color 0.16s ease, box-shadow 0.2s ease;
-}
-.gd-conv-item.is-on {
-  background: #ffffff;
-  box-shadow: 0 3px 10px -4px rgba(17, 24, 39, 0.14);
-}
-.gd-conv-main {
-  flex: 1;
-  min-width: 0;
-  height: 40px;
-  padding: 0 6px 0 9px;
-  border: 0;
-  background: transparent;
-  display: flex;
-  align-items: center;
-  gap: 9px;
   text-align: left;
-  font-family: inherit;
-  cursor: pointer;
+  transition: background-color 0.14s ease;
 }
-.gd-conv-ico {
-  width: 26px;
-  height: 26px;
-  border-radius: 9px;
-  background: rgba(255, 255, 255, 0.9);
-  color: #3a3a3c;
-  display: grid;
-  place-items: center;
-  flex: none;
+.gd-chat-item:active {
+  background: rgba(0, 0, 0, 0.05) !important;
 }
-.gd-conv-item.is-on .gd-conv-ico {
-  background: #141416;
-  color: #ffffff;
-}
-.gd-conv-title {
-  flex: 1;
-  min-width: 0;
-  font-size: 14px;
-  font-weight: 500;
-  color: #141416;
+.gd-chat-title {
+  display: block;
+  width: 100%;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: #1c1c1e;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  -webkit-mask-image: linear-gradient(to right, #000 84%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 84%, transparent 100%);
 }
-.gd-conv-item.is-on .gd-conv-title {
-  font-weight: 600;
+.gd-chat-row.is-on .gd-chat-title {
+  font-weight: 550;
+  color: #000;
 }
-.gd-conv-del {
-  width: 28px;
-  height: 28px;
-  margin-right: 4px;
-  border-radius: 50%;
-  border: 0;
-  background: transparent;
-  color: #a1a1aa;
-  display: grid;
-  place-items: center;
-  flex: none;
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, transform 0.16s ease;
-}
-.gd-conv-del:active {
-  background: rgba(0, 0, 0, 0.07);
-  color: #141416;
-  transform: scale(0.9);
-}
-.gd-conv-more {
-  height: 34px;
-  margin-top: 2px;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  color: #71717a;
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 500;
+.gd-chat-actions {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 6px;
+  padding: 2px 10px 10px;
+}
+.gd-chat-actions button {
+  height: 28px;
+  padding: 0 10px !important;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.06) !important;
+  color: #1c1c1e !important;
+  font-size: 12.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
   gap: 4px;
-  cursor: pointer;
 }
-.gd-conv-more:active {
-  background: rgba(0, 0, 0, 0.04);
+.gd-chat-actions button.is-del {
+  background: rgba(255, 59, 48, 0.1) !important;
+  color: #d92d20 !important;
 }
-.gd-conv-empty {
-  margin: 2px 12px 6px;
-  padding: 12px 14px;
-  border-radius: 18px;
-  background: #f5f5f7;
+.gd-chat-more {
+  height: 36px;
+  padding: 0 10px !important;
+  color: rgba(60, 60, 67, 0.56) !important;
+  font-size: 13.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.gd-chat-empty {
+  margin: 4px 10px 0;
+  font-size: 14px;
+  color: rgba(60, 60, 67, 0.45);
+}
+.gd-chat-sk {
+  padding: 12px 10px;
+}
+.gd-av-mini {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #e5e5ea;
+  color: #1c1c1e;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.gd-pad-dock {
+  height: calc(88px + env(safe-area-inset-bottom, 0px));
+}
+
+/* 底部悬浮操作栏（蓝胶囊「新建」+ 白毛玻璃双图标胶囊） */
+.gd-dock-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 12;
+  padding: 28px 20px calc(env(safe-area-inset-bottom, 0px) + 16px);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 13px;
-  color: #8e8e93;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(248, 249, 251, 0.96) 38%,
+    rgba(248, 249, 251, 0.72) 68%,
+    rgba(248, 249, 251, 0) 100%
+  );
 }
-.gd-conv-empty button {
-  border: 0;
-  background: #ffffff;
-  color: #141416;
-  height: 28px;
-  padding: 0 11px;
+.gd-dock-new {
+  pointer-events: auto;
+  height: 46px;
+  padding: 0 22px !important;
   border-radius: 999px;
-  font-size: 12.5px;
+  border: 0;
+  background: linear-gradient(180deg, #2ca3ff 0%, #0a84ff 100%) !important;
+  color: #ffffff !important;
+  font-size: 16px;
   font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 2px 6px rgba(17, 24, 39, 0.06);
-}
-.gd-foot {
-  position: sticky;
-  bottom: 0;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 14px 16px calc(env(safe-area-inset-bottom, 0px) + 14px);
-  background: #fff;
-  border-top: 0.5px solid rgba(0, 0, 0, 0.06);
+  gap: 7px;
+  box-shadow:
+    0 10px 24px -6px rgba(10, 132, 255, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition:
+    transform 0.16s cubic-bezier(0.22, 1.2, 0.36, 1),
+    filter 0.15s ease;
 }
-.gd-who {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  text-align: left;
-  min-width: 0;
+.gd-dock-new:active {
+  transform: scale(0.94);
+  filter: brightness(0.96);
 }
-.gd-who b {
-  display: block;
-  font-size: 15px;
-  font-weight: 600;
-}
-.gd-who small {
-  display: block;
-  font-size: 12px;
-  color: var(--gd-l2);
-}
-.gd-av {
-  width: 38px;
-  height: 38px;
-  border-radius: 19px;
-  background: #e5e5ea;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 600;
-  font-size: 15px;
-  flex: none;
-}
-.gd-set {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.7) !important;
+.gd-dock-glass {
+  pointer-events: auto;
+  height: 46px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.84);
   -webkit-backdrop-filter: blur(22px) saturate(180%);
   backdrop-filter: blur(22px) saturate(180%);
+  border: 0.5px solid rgba(0, 0, 0, 0.08);
   box-shadow:
-    0 0 0 0.5px rgba(0, 0, 0, 0.08),
-    0 6px 20px rgba(0, 0, 0, 0.07);
+    0 8px 24px rgba(0, 0, 0, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
-.gd-set:active {
-  transform: scale(0.94);
+.gd-dock-glass button {
+  width: 42px;
+  height: 38px;
+  border-radius: 999px;
+  color: #1c1c1e;
+  display: grid;
+  place-items: center;
+  transition:
+    background-color 0.15s ease,
+    transform 0.14s ease,
+    color 0.15s ease;
+}
+.gd-dock-glass button.is-on {
+  color: #0a84ff;
+  background: rgba(10, 132, 255, 0.1) !important;
+}
+.gd-dock-glass button:active {
+  transform: scale(0.9);
+  background: rgba(0, 0, 0, 0.06) !important;
 }
 .gd-err {
   color: var(--gd-link);

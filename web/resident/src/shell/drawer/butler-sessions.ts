@@ -19,10 +19,7 @@ export interface ButlerConversationDetail {
   messages: ButlerMessage[];
 }
 
-export type ButlerSessionAction =
-  | { type: 'new' }
-  | { type: 'open'; id: number }
-  | { type: 'deleted'; id: number };
+export type ButlerSessionAction = { type: 'new' } | { type: 'open'; id: number } | { type: 'deleted'; id: number };
 
 export const BUTLER_SESSION_EVENT = 'hys:butler-session';
 
@@ -46,7 +43,30 @@ export function consumePendingButlerSession(): ButlerSessionAction | null {
 }
 
 const API = '/api/ai/conversations';
+const PIN_KEY = 'hys_butler_pinned_ids_v1';
 
 export const listButlerSessions = () => api<{ items: ButlerConversation[] }>(API);
 export const getButlerSession = (id: number) => api<ButlerConversationDetail>(`${API}/${id}`);
 export const deleteButlerSession = (id: number) => api<void>(`${API}/${id}`, { method: 'DELETE' });
+
+export function getPinnedButlerIds(): number[] {
+  try {
+    const raw = localStorage.getItem(PIN_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr.filter((x): x is number => typeof x === 'number') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function togglePinnedButlerId(id: number): number[] {
+  const cur = getPinnedButlerIds();
+  const next = cur.includes(id) ? cur.filter((x) => x !== id) : [id, ...cur];
+  try {
+    localStorage.setItem(PIN_KEY, JSON.stringify(next));
+  } catch {
+    // 忽略隐私模式存储异常
+  }
+  return next;
+}

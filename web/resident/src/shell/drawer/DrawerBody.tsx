@@ -2,15 +2,18 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronUp,
+  Home,
   LayoutGrid,
-  MessageSquare,
+  Pin,
   RotateCcw,
   Search,
   Settings,
+  Sparkles,
   SquarePen,
+  Trash2,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { getMenu, offKeys } from '../../api/menu';
@@ -23,7 +26,9 @@ import {
   deleteButlerSession,
   emitButlerSession,
   getActiveButlerSessionId,
+  getPinnedButlerIds,
   listButlerSessions,
+  togglePinnedButlerId,
 } from './butler-sessions';
 
 /** 抽屉「通知」里的一行：要办的事放上面，点了直接去办；左边一个裸 emoji 表示是哪类事 */
@@ -53,6 +58,13 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
   const [convs, setConvs] = useState<Loaded<ButlerConversation[]>>(null);
   const [showAllConvs, setShowAllConvs] = useState(false);
   const [deletingConv, setDeletingConv] = useState<number | null>(null);
+  const [pinnedIds, setPinnedIds] = useState<number[]>(() => getPinnedButlerIds());
+  const [menuConvId, setMenuConvId] = useState<number | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const holdTimerRef = useRef<number | null>(null);
+  const holdTriggeredRef = useRef(false);
   const activeConvId = getActiveButlerSessionId();
 
   const load = useCallback(() => {
@@ -95,12 +107,44 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
     try {
       await deleteButlerSession(id);
       setConvs((prev) => (Array.isArray(prev) ? prev.filter((c) => c.id !== id) : prev));
+      setPinnedIds((prev) => prev.filter((x) => x !== id));
+      setMenuConvId((cur) => (cur === id ? null : cur));
       emitButlerSession({ type: 'deleted', id });
     } catch {
       // 忽略删除失败
     } finally {
       setDeletingConv(null);
     }
+  };
+
+  const togglePin = (id: number) => {
+    setPinnedIds(togglePinnedButlerId(id));
+    setMenuConvId(null);
+  };
+
+  const startHold = (id: number) => {
+    holdTriggeredRef.current = false;
+    if (holdTimerRef.current) window.clearTimeout(holdTimerRef.current);
+    holdTimerRef.current = window.setTimeout(() => {
+      holdTriggeredRef.current = true;
+      setMenuConvId((cur) => (cur === id ? null : id));
+    }, 380);
+  };
+
+  const cancelHold = () => {
+    if (holdTimerRef.current) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+  };
+
+  const toggleSearch = () => {
+    setSearchOpen((v) => {
+      const next = !v;
+      if (!next) setSearchQuery('');
+      else window.setTimeout(() => searchInputRef.current?.focus(), 60);
+      return next;
+    });
   };
 
   const reloadMenuOnly = useCallback(() => {
@@ -185,190 +229,263 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
       });
   }
 
-  return (
-    <div className="gd-body">
-      <div className="gd-srch">
-        <Search size={17} />
-        搜索服务、聊天记录
-      </div>
-      <button className={`gd-nv${atHome ? ' on' : ''}`} onClick={() => (atHome ? close() : go('/demo/'))}>
-        <span className="gd-nv-i">✦</span>
-        澍智管家
-      </button>
+  const q = searchQuery.trim().toLowerCase();
+  const filteredConvs = Array.isArray(convs)
+    ? q
+      ? convs.filter((c) => (c.title || '新会话').toLowerCase().includes(q))
+      : convs
+    : null;
+  const pinnedConvs = filteredConvs ? filteredConvs.filter((c) => pinnedIds.includes(c.id)) : [];
+  const normalConvs = filteredConvs ? filteredConvs.filter((c) => !pinnedIds.includes(c.id)) : [];
+  const visibleNormalConvs = showAllConvs || q ? normalConvs : normalConvs.slice(0, 8);
 
-      <div className="gd-dg">
-        <b>通知</b>
-        {me && <span>{notices.length} 条</span>}
-      </div>
-      {home && 'error' in home ? (
-        <button className="gd-dn" onClick={load}>
-          <span className="gd-dn-i">
-            <RotateCcw size={20} strokeWidth={1.7} />
-          </span>
-          <span className="gd-dn-t">
-            <b>通知没读出来，点一下重试</b>
-            <small>{home.error}</small>
-          </span>
+  const renderConvRow = (c: ButlerConversation, pinned: boolean) => {
+    const isOn = atHome && activeConvId === c.id;
+    const menuOpen = menuConvId === c.id;
+    return (
+      <div key={c.id} className={`gd-chat-row${isOn ? ' is-on' : ''}`}>
+        <button
+          type="button"
+          className="gd-chat-item"
+          onPointerDown={() => startHold(c.id)}
+          onPointerUp={cancelHold}
+          onPointerLeave={cancelHold}
+          onPointerCancel={cancelHold}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            setMenuConvId((cur) => (cur === c.id ? null : c.id));
+          }}
+          onClick={() => {
+            if (holdTriggeredRef.current) {
+              holdTriggeredRef.current = false;
+              return;
+            }
+            if (menuOpen) {
+              setMenuConvId(null);
+              return;
+            }
+            openConv(c.id);
+          }}
+        >
+          <span className="gd-chat-title">{c.title || '新会话'}</span>
         </button>
-      ) : me ? (
-        notices.length > 0 ? (
-          notices.map((n) => (
-            <button key={n.key} className="gd-dn" onClick={n.go} disabled={!n.go}>
-              <Emoji e={n.emoji} size={21} />
-              <span className="gd-dn-t">
-                <b>{n.title}</b>
-                <small>{n.sub}</small>
-              </span>
-              {n.dot && <span className="gd-dot" />}
+        {menuOpen && (
+          <div className="gd-chat-actions">
+            <button type="button" onClick={() => togglePin(c.id)}>
+              <Pin size={13} strokeWidth={2.1} />
+              {pinned ? '取消置顶' : '置顶'}
             </button>
-          ))
-        ) : (
-          <p className="gd-empty">没有新通知</p>
-        )
-      ) : (
-        // 通知还没读回来：和通知行同样的图标位、两行字
-        [0, 1, 2].map((i) => (
-          <div key={i} className="gd-dn" role="status" aria-label="加载中">
-            <i className="sk" style={{ width: 21, height: 21, borderRadius: 6, flex: 'none' }} />
-            <span className="gd-dn-t">
-              <i className="sk" style={{ width: '64%', height: 14 }} />
-              <i className="sk" style={{ width: '40%', height: 11, marginTop: 7 }} />
-            </span>
+            <button
+              type="button"
+              className="is-del"
+              disabled={deletingConv === c.id}
+              onClick={() => void removeConv(c.id)}
+            >
+              <Trash2 size={13} strokeWidth={2.1} />
+              删除
+            </button>
+            <button type="button" aria-label="收起操作" onClick={() => setMenuConvId(null)}>
+              <X size={13} strokeWidth={2.1} />
+            </button>
           </div>
-        ))
-      )}
-
-      <div className="gd-dg gd-conv-head">
-        <b>最近对话</b>
-        <button type="button" className="gd-new-conv-pill" onClick={openNewConv}>
-          <SquarePen size={13} strokeWidth={2.2} />
-          新对话
-        </button>
+        )}
       </div>
-      {convs && !Array.isArray(convs) ? (
-        <button className="gd-dn" onClick={load}>
-          <span className="gd-dn-i">
-            <RotateCcw size={18} strokeWidth={1.7} />
-          </span>
-          <span className="gd-dn-t">
-            <b>对话记录加载失败，点一下重试</b>
-            <small>{convs.error}</small>
-          </span>
-        </button>
-      ) : Array.isArray(convs) ? (
-        convs.length > 0 ? (
-          <div className="gd-conv-card">
-            {(showAllConvs ? convs : convs.slice(0, 5)).map((c) => {
-              const isOn = atHome && activeConvId === c.id;
-              return (
-                <div key={c.id} className={`gd-conv-item${isOn ? ' is-on' : ''}`}>
-                  <button type="button" className="gd-conv-main" onClick={() => openConv(c.id)}>
-                    <span className="gd-conv-ico" aria-hidden="true">
-                      <MessageSquare size={14} strokeWidth={2} />
-                    </span>
-                    <span className="gd-conv-title">{c.title || '新会话'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="gd-conv-del"
-                    aria-label={`删除对话 ${c.title || '新会话'}`}
-                    disabled={deletingConv === c.id}
-                    onClick={() => void removeConv(c.id)}
-                  >
-                    <X size={13} strokeWidth={2.2} />
-                  </button>
-                </div>
-              );
-            })}
-            {convs.length > 5 && (
-              <button type="button" className="gd-conv-more" onClick={() => setShowAllConvs((v) => !v)}>
-                {showAllConvs ? (
-                  <>
-                    收起 <ChevronUp size={14} />
-                  </>
-                ) : (
-                  <>
-                    展开全部 ({convs.length}) <ChevronDown size={14} />
-                  </>
-                )}
+    );
+  };
+
+  return (
+    <div className="gd-shell">
+      <div className="gd-body">
+        {searchOpen && (
+          <div className="gd-srch-box">
+            <Search size={16} strokeWidth={2} />
+            <input
+              ref={searchInputRef}
+              type="search"
+              value={searchQuery}
+              placeholder="搜索聊天记录"
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            {searchQuery && (
+              <button type="button" aria-label="清空搜索" onClick={() => setSearchQuery('')}>
+                <X size={15} />
               </button>
             )}
           </div>
-        ) : (
-          <div className="gd-conv-empty">
-            <span>还没有历史对话</span>
-            <button type="button" onClick={openNewConv}>
-              去聊一句
+        )}
+
+        <nav className="gd-top-nav" aria-label="快捷入口">
+          <button
+            type="button"
+            className={`gd-nav-row${atHome ? ' on' : ''}`}
+            onClick={() => (atHome ? close() : go('/demo/'))}
+          >
+            <Home size={20} strokeWidth={1.9} />
+            <span>首页</span>
+          </button>
+          <button type="button" className="gd-nav-row" onClick={openNewConv}>
+            <Sparkles size={20} strokeWidth={1.9} />
+            <span>澍智管家</span>
+          </button>
+          <button type="button" className="gd-nav-row" onClick={() => go('/demo/svc')}>
+            <LayoutGrid size={20} strokeWidth={1.9} />
+            <span>更多</span>
+          </button>
+        </nav>
+
+        {/* 置顶 + 聊天记录（1:1 极简纯文字右渐隐列表，长按可置顶/删除） */}
+        {convs && !Array.isArray(convs) ? (
+          <div className="gd-chat-sec">
+            <div className="gd-chat-label">聊天</div>
+            <button className="gd-dn" onClick={load}>
+              <span className="gd-dn-i">
+                <RotateCcw size={18} strokeWidth={1.7} />
+              </span>
+              <span className="gd-dn-t">
+                <b>对话记录加载失败，点一下重试</b>
+                <small>{convs.error}</small>
+              </span>
             </button>
           </div>
-        )
-      ) : (
-        <div className="gd-conv-card">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="gd-conv-item" role="status" aria-label="加载中">
-              <div className="gd-conv-main">
-                <i className="sk" style={{ width: 26, height: 26, borderRadius: 9, flex: 'none' }} />
-                <i className="sk" style={{ width: i === 1 ? '56%' : '72%', height: 14 }} />
-              </div>
+        ) : filteredConvs ? (
+          <>
+            {pinnedConvs.length > 0 && (
+              <section className="gd-chat-sec" aria-label="置顶对话">
+                <div className="gd-chat-label">置顶</div>
+                <div className="gd-chat-list">{pinnedConvs.map((c) => renderConvRow(c, true))}</div>
+              </section>
+            )}
+            <section className="gd-chat-sec" aria-label="聊天记录">
+              <div className="gd-chat-label">聊天</div>
+              {visibleNormalConvs.length > 0 ? (
+                <div className="gd-chat-list">
+                  {visibleNormalConvs.map((c) => renderConvRow(c, false))}
+                  {!q && normalConvs.length > 8 && (
+                    <button type="button" className="gd-chat-more" onClick={() => setShowAllConvs((v) => !v)}>
+                      {showAllConvs ? (
+                        <>
+                          收起 <ChevronUp size={14} />
+                        </>
+                      ) : (
+                        <>
+                          展开更多 ({normalConvs.length - 8}) <ChevronDown size={14} />
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+              ) : pinnedConvs.length === 0 ? (
+                <p className="gd-chat-empty">{q ? '没有匹配的聊天记录' : '还没有历史聊天，点下方「新建」开始'}</p>
+              ) : null}
+            </section>
+          </>
+        ) : (
+          <section className="gd-chat-sec" aria-label="加载对话">
+            <div className="gd-chat-label">聊天</div>
+            <div className="gd-chat-list">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="gd-chat-sk" role="status" aria-label="加载中">
+                  <i className="sk" style={{ width: `${78 - i * 9}%`, height: 15 }} />
+                </div>
+              ))}
             </div>
-          ))}
+          </section>
+        )}
+
+        {notices.length > 0 && (
+          <>
+            <div className="gd-dg">
+              <b>通知</b>
+              {me && <span>{notices.length} 条</span>}
+            </div>
+            {home && 'error' in home ? (
+              <button className="gd-dn" onClick={load}>
+                <span className="gd-dn-i">
+                  <RotateCcw size={20} strokeWidth={1.7} />
+                </span>
+                <span className="gd-dn-t">
+                  <b>通知没读出来，点一下重试</b>
+                  <small>{home.error}</small>
+                </span>
+              </button>
+            ) : (
+              notices.map((n) => (
+                <button key={n.key} className="gd-dn" onClick={n.go} disabled={!n.go}>
+                  <Emoji e={n.emoji} size={21} />
+                  <span className="gd-dn-t">
+                    <b>{n.title}</b>
+                    <small>{n.sub}</small>
+                  </span>
+                  {n.dot && <span className="gd-dot" />}
+                </button>
+              ))
+            )}
+          </>
+        )}
+
+        <div className="gd-dg">
+          <b>常用应用</b>
         </div>
-      )}
-
-      <div className="gd-dg">
-        <b>常用应用</b>
-      </div>
-      {menu && 'error' in menu ? (
-        <button className="gd-dn" onClick={reloadMenuOnly}>
-          <span className="gd-dn-i">
-            <RotateCcw size={20} strokeWidth={1.7} />
-          </span>
-          <span className="gd-dn-t">
-            <b>服务菜单没读出来，点一下重试</b>
-            <small>{menu.error}</small>
-          </span>
-        </button>
-      ) : menu ? (
-        pinnedServices(menu).map((s) => (
-          <button key={s.key} className="gd-da" onClick={() => go(s.to)}>
-            <Emoji e={s.emoji} size={17} tile={30} color={s.color} />
-            {s.name}
+        {menu && 'error' in menu ? (
+          <button className="gd-dn" onClick={reloadMenuOnly}>
+            <span className="gd-dn-i">
+              <RotateCcw size={20} strokeWidth={1.7} />
+            </span>
+            <span className="gd-dn-t">
+              <b>服务菜单没读出来，点一下重试</b>
+              <small>{menu.error}</small>
+            </span>
           </button>
-        ))
-      ) : (
-        // 菜单还没读回来：和应用行同样的图标、一行名字
-        [0, 1, 2, 3].map((i) => (
-          <div key={i} className="gd-da" role="status" aria-label="加载中">
-            <i className="sk" style={{ width: 21, height: 21, borderRadius: 6, flex: 'none' }} />
-            <i className="sk" style={{ width: 72, height: 15 }} />
-          </div>
-        ))
-      )}
-      <button className="gd-da" onClick={() => go('/s/vault/ledger')}>
-        <Emoji e="🔐" size={17} tile={30} color={TONE.indigo} />
-        隐私透明账本
-        <ChevronRight size={16} className="gd-chev" />
-      </button>
-      <button className="gd-da" onClick={() => go('/demo/svc')}>
-        <span>
-          <LayoutGrid size={21} strokeWidth={1.7} />
-        </span>
-        全部服务
-        <ChevronRight size={16} className="gd-chev" />
-      </button>
+        ) : menu ? (
+          pinnedServices(menu).map((s) => (
+            <button key={s.key} className="gd-da" onClick={() => go(s.to)}>
+              <Emoji e={s.emoji} size={17} tile={30} color={s.color} />
+              {s.name}
+            </button>
+          ))
+        ) : (
+          [0, 1, 2, 3].map((i) => (
+            <div key={i} className="gd-da" role="status" aria-label="加载中">
+              <i className="sk" style={{ width: 21, height: 21, borderRadius: 6, flex: 'none' }} />
+              <i className="sk" style={{ width: 72, height: 15 }} />
+            </div>
+          ))
+        )}
+        <button className="gd-da" onClick={() => go('/s/vault/ledger')}>
+          <Emoji e="🔐" size={17} tile={30} color={TONE.indigo} />
+          隐私透明账本
+          <ChevronRight size={16} className="gd-chev" />
+        </button>
+        {me && (
+          <button className="gd-da" onClick={() => go('/demo/mine')}>
+            <span className="gd-av-mini">{initial(me.name)}</span>
+            {me.name} · 我的账户
+            <ChevronRight size={16} className="gd-chev" />
+          </button>
+        )}
 
-      <div className="gd-pad" />
-      <div className="gd-foot">
-        <button className="gd-who" onClick={() => go('/demo/mine')}>
-          {me ? <span className="gd-av">{initial(me.name)}</span> : <i className="sk gd-av" />}
-          <span>
-            {me ? <b>{me.name}</b> : <i className="sk" style={{ width: 56, height: 16, marginBottom: 4 }} />}
-            <small>我的账户与积分</small>
-          </span>
+        <div className="gd-pad-dock" />
+      </div>
+
+      {/* 底部悬浮操作胶囊：左蓝色「新建」 + 右毛玻璃「搜索 | 设置」 */}
+      <div className="gd-dock-fade" aria-hidden="false">
+        <button type="button" className="gd-dock-new" onClick={openNewConv}>
+          <SquarePen size={17} strokeWidth={2.2} />
+          <span>新建</span>
         </button>
-        <button className="gd-set" aria-label="设置" onClick={() => go('/demo/mine', { settings: true })}>
-          <Settings size={18} />
-        </button>
+        <div className="gd-dock-glass">
+          <button
+            type="button"
+            className={searchOpen ? 'is-on' : undefined}
+            aria-label="搜索聊天记录"
+            onClick={toggleSearch}
+          >
+            <Search size={19} strokeWidth={2} />
+          </button>
+          <button type="button" aria-label="设置" onClick={() => go('/demo/mine', { settings: true })}>
+            <Settings size={19} strokeWidth={2} />
+          </button>
+        </div>
       </div>
     </div>
   );
