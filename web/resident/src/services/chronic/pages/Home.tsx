@@ -313,10 +313,7 @@ export default function Home() {
             >
               {/* Card 1: Apple Health 脉搏心电波纹 + 高低压双色区间条 + 轻量玻璃「+」圆钮 */}
               <div className="cr-b-card is-bp">
-                <Link
-                  to={`${BASE}/trend?kind=bp&days=7${amp}`}
-                  className="cr-b-bp-link"
-                >
+                <Link to={`${BASE}/trend?kind=bp&days=7${amp}`} className="cr-b-bp-link">
                   <div className="cr-b-card-head">
                     <span className="cr-b-bp-title">
                       <i className={`cr-b-bp-dot${bpWarn ? ' is-warn' : ''}`} aria-hidden="true" />
@@ -378,7 +375,11 @@ export default function Home() {
 
                 {/* 底部：左侧高低压双色区间条 + 右下角轻量玻璃「+」圆钮 */}
                 <div className="cr-b-bp-foot">
-                  <Link to={`${BASE}/trend?kind=bp&days=7${amp}`} className="cr-b-bp-ranges" aria-label="查看血压高低压区间">
+                  <Link
+                    to={`${BASE}/trend?kind=bp&days=7${amp}`}
+                    className="cr-b-bp-ranges"
+                    aria-label="查看血压高低压区间"
+                  >
                     <div className="cr-b-bp-rrow">
                       <span>高压</span>
                       <div className="cr-b-bp-track">
@@ -560,21 +561,21 @@ export default function Home() {
             </div>
           </div>
         )}
-      </div>
 
-      {/* 底部轻盈液态玻璃双钮 */}
-      {data && !error && (
-        <div className="cr-w-bottom">
-          <Link className="cr-w-glass-btn" to={`${BASE}/add?kind=bp${amp}`}>
-            <PencilLine size={17} strokeWidth={2.1} />
-            记一笔
-          </Link>
-          <Link className="cr-w-glass-btn is-accent" to={`${BASE}/scan${qs}`}>
-            <Camera size={17} strokeWidth={2.1} />
-            拍血压计
-          </Link>
-        </div>
-      )}
+        {/* 底部轻盈液态玻璃双钮（随内容滚到底部出现） */}
+        {data && !error && (
+          <div className="cr-w-bottom">
+            <Link className="cr-w-glass-btn" to={`${BASE}/add?kind=bp${amp}`}>
+              <PencilLine size={17} strokeWidth={2.1} />
+              记一笔
+            </Link>
+            <Link className="cr-w-glass-btn is-accent" to={`${BASE}/scan${qs}`}>
+              <Camera size={17} strokeWidth={2.1} />
+              拍血压计
+            </Link>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

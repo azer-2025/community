@@ -483,297 +483,295 @@ function Board({
   const error = todayErr || medsErr;
 
   return (
-    <>
-      <div className="r-scroll mc-scroll">
-        {people && <WhoSwitcher people={people} current={id} />}
+    <div className="r-scroll mc-scroll">
+      {people && <WhoSwitcher people={people} current={id} />}
 
-        {error ? (
-          <ErrorState
-            message={error}
-            onRetry={() => {
-              reloadToday();
-              reloadMeds();
-              reloadCal();
-            }}
-          />
-        ) : !today && !meds ? (
-          <ListSkeleton />
-        ) : (
-          <>
-            {/* 1. 顶部居中超大号滚动数字 */}
-            <section className="mc-hero">
-              <div className="mc-hero-num">
-                <RollingNumber value={heroNum} />
-                <span className="mc-hero-unit">次</span>
+      {error ? (
+        <ErrorState
+          message={error}
+          onRetry={() => {
+            reloadToday();
+            reloadMeds();
+            reloadCal();
+          }}
+        />
+      ) : !today && !meds ? (
+        <ListSkeleton />
+      ) : (
+        <>
+          {/* 1. 顶部居中超大号滚动数字 */}
+          <section className="mc-hero">
+            <div className="mc-hero-num">
+              <RollingNumber value={heroNum} />
+              <span className="mc-hero-unit">次</span>
+            </div>
+            <p key={heroSub} className="mc-hero-sub">
+              {heroSub}
+            </p>
+          </section>
+
+          {/* 2. 60fps 真实纸张卷曲翻页活页台历（1:1 复刻视频 00:02.833–00:03.500） */}
+          <section className="mc-desk-stage" aria-label="用药月历">
+            <div className="mc-rings" aria-hidden="true">
+              {RING_SLOTS.map((r) => (
+                <span key={r} className="mc-ring" />
+              ))}
+            </div>
+
+            <div className="mc-desk-stack">
+              {/* 底层页面 */}
+              <div className="mc-sheet-base">
+                <CalendarSheetContent
+                  year={ym.year}
+                  month={ym.month}
+                  cells={cells}
+                  medById={medById}
+                  pickedDate={pickedDate}
+                  interactive={!flip}
+                  onPrev={() => shiftMonth(-1)}
+                  onNext={() => shiftMonth(1)}
+                  onPick={(iso) => setPickedDate((cur) => (cur === iso ? null : iso))}
+                />
               </div>
-              <p key={heroSub} className="mc-hero-sub">
-                {heroSub}
-              </p>
-            </section>
 
-            {/* 2. 60fps 真实纸张卷曲翻页活页台历（1:1 复刻视频 00:02.833–00:03.500） */}
-            <section className="mc-desk-stage" aria-label="用药月历">
-              <div className="mc-rings" aria-hidden="true">
-                {RING_SLOTS.map((r) => (
-                  <span key={r} className="mc-ring" />
-                ))}
-              </div>
+              {/* 60fps 纸张从底部卷起 → 翻过顶部线圈折叠消失 */}
+              {flip &&
+                (() => {
+                  const t = flip.dir === 'next' ? flip.progress : 1 - flip.progress;
+                  const split = 0.58;
+                  const inPeel = t <= split;
+                  const peelP = inPeel ? easeInOutCubic(t / split) : 1;
+                  const overQ = inPeel ? 0 : easeOutCubic((t - split) / (1 - split));
+                  const curlH = Math.round(18 + Math.sin(peelP * Math.PI) * 92 + peelP * 44);
+                  const overH = Math.round(154 * (1 - overQ * 0.86));
+                  const overOpacity = overQ < 0.62 ? 1 : Math.max(0, 1 - (overQ - 0.62) / 0.38);
 
-              <div className="mc-desk-stack">
-                {/* 底层页面 */}
-                <div className="mc-sheet-base">
-                  <CalendarSheetContent
-                    year={ym.year}
-                    month={ym.month}
-                    cells={cells}
-                    medById={medById}
-                    pickedDate={pickedDate}
-                    interactive={!flip}
-                    onPrev={() => shiftMonth(-1)}
-                    onNext={() => shiftMonth(1)}
-                    onPick={(iso) => setPickedDate((cur) => (cur === iso ? null : iso))}
-                  />
-                </div>
-
-                {/* 60fps 纸张从底部卷起 → 翻过顶部线圈折叠消失 */}
-                {flip &&
-                  (() => {
-                    const t = flip.dir === 'next' ? flip.progress : 1 - flip.progress;
-                    const split = 0.58;
-                    const inPeel = t <= split;
-                    const peelP = inPeel ? easeInOutCubic(t / split) : 1;
-                    const overQ = inPeel ? 0 : easeOutCubic((t - split) / (1 - split));
-                    const curlH = Math.round(18 + Math.sin(peelP * Math.PI) * 92 + peelP * 44);
-                    const overH = Math.round(154 * (1 - overQ * 0.86));
-                    const overOpacity = overQ < 0.62 ? 1 : Math.max(0, 1 - (overQ - 0.62) / 0.38);
-
-                    return (
-                      <>
-                        {inPeel && (
-                          <div
-                            className="mc-sheet-peel"
-                            aria-hidden="true"
-                            style={{ clipPath: `inset(0 0 ${(peelP * 100).toFixed(2)}% 0 round 24px)` }}
-                          >
-                            <CalendarSheetContent
-                              year={flip.year}
-                              month={flip.month}
-                              cells={flip.cells}
-                              medById={medById}
-                              pickedDate={null}
-                              interactive={false}
-                            />
-                          </div>
-                        )}
-                        {inPeel && peelP > 0.01 && (
-                          <div
-                            className="mc-curl-cylinder"
-                            aria-hidden="true"
-                            style={{
-                              bottom: `${(peelP * 100).toFixed(2)}%`,
-                              height: `${curlH}px`,
-                              transform: `translateY(${Math.round(curlH * 0.22)}px) scaleX(${(1 + Math.sin(peelP * Math.PI) * 0.018).toFixed(4)})`,
-                            }}
+                  return (
+                    <>
+                      {inPeel && (
+                        <div
+                          className="mc-sheet-peel"
+                          aria-hidden="true"
+                          style={{ clipPath: `inset(0 0 ${(peelP * 100).toFixed(2)}% 0 round 24px)` }}
+                        >
+                          <CalendarSheetContent
+                            year={flip.year}
+                            month={flip.month}
+                            cells={flip.cells}
+                            medById={medById}
+                            pickedDate={null}
+                            interactive={false}
                           />
-                        )}
-                        {!inPeel && overOpacity > 0.01 && (
-                          <div
-                            className="mc-curl-over"
-                            aria-hidden="true"
-                            style={{
-                              height: `${overH}px`,
-                              opacity: overOpacity,
-                              transform: `perspective(880px) rotateX(${(overQ * 74).toFixed(1)}deg) scaleX(${(1 - overQ * 0.03).toFixed(4)})`,
-                            }}
-                          />
-                        )}
-                      </>
-                    );
-                  })()}
-              </div>
-            </section>
-
-            {/* 3. 底部清爽无边框待服清单（1:1 复刻 Upcoming + 排序下拉） */}
-            <section aria-label="待服清单">
-              <div className="mc-list-head">
-                <div className="mc-list-title-wrap">
-                  <h3 className="mc-list-title">
-                    {pickedDate
-                      ? `${Number(pickedDate.slice(5, 7))}月${Number(pickedDate.slice(8, 10))}日安排`
-                      : sortMode === 'box'
-                        ? '我的药箱'
-                        : '待服清单'}
-                  </h3>
-                  {pickedDate && (
-                    <button type="button" className="mc-reset-chip" onClick={() => setPickedDate(null)}>
-                      看全部
-                    </button>
-                  )}
-                </div>
-
-                <div className="mc-sort-wrap" ref={sortRef}>
-                  <button type="button" className="mc-sort-pill" onClick={() => setSortOpen((o) => !o)}>
-                    <span>{sortLabel}</span>
-                    <ChevronDown size={13} strokeWidth={2.4} />
-                  </button>
-                  {sortOpen && (
-                    <div className="mc-sort-menu">
-                      {(
-                        [
-                          { k: 'date', label: '按时间' },
-                          { k: 'med', label: '按药品' },
-                          { k: 'box', label: '我的药箱' },
-                        ] as const
-                      ).map((opt) => (
-                        <button
-                          key={opt.k}
-                          type="button"
-                          className={`mc-sort-opt${sortMode === opt.k ? ' is-on' : ''}`}
-                          onClick={() => {
-                            setSortMode(opt.k);
-                            setPickedDate(null);
-                            setSortOpen(false);
+                        </div>
+                      )}
+                      {inPeel && peelP > 0.01 && (
+                        <div
+                          className="mc-curl-cylinder"
+                          aria-hidden="true"
+                          style={{
+                            bottom: `${(peelP * 100).toFixed(2)}%`,
+                            height: `${curlH}px`,
+                            transform: `translateY(${Math.round(curlH * 0.22)}px) scaleX(${(1 + Math.sin(peelP * Math.PI) * 0.018).toFixed(4)})`,
                           }}
-                        >
-                          <span>{opt.label}</span>
-                          {sortMode === opt.k && <Check size={13} strokeWidth={2.5} />}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                        />
+                      )}
+                      {!inPeel && overOpacity > 0.01 && (
+                        <div
+                          className="mc-curl-over"
+                          aria-hidden="true"
+                          style={{
+                            height: `${overH}px`,
+                            opacity: overOpacity,
+                            transform: `perspective(880px) rotateX(${(overQ * 74).toFixed(1)}deg) scaleX(${(1 - overQ * 0.03).toFixed(4)})`,
+                          }}
+                        />
+                      )}
+                    </>
+                  );
+                })()}
+            </div>
+          </section>
+
+          {/* 3. 底部清爽无边框待服清单（1:1 复刻 Upcoming + 排序下拉） */}
+          <section aria-label="待服清单">
+            <div className="mc-list-head">
+              <div className="mc-list-title-wrap">
+                <h3 className="mc-list-title">
+                  {pickedDate
+                    ? `${Number(pickedDate.slice(5, 7))}月${Number(pickedDate.slice(8, 10))}日安排`
+                    : sortMode === 'box'
+                      ? '我的药箱'
+                      : '待服清单'}
+                </h3>
+                {pickedDate && (
+                  <button type="button" className="mc-reset-chip" onClick={() => setPickedDate(null)}>
+                    看全部
+                  </button>
+                )}
               </div>
 
-              {pickedDate && pickedDate !== todayIso ? (
-                <div className="mc-rows">
-                  {pickedDayInfo && pickedDayInfo.meds.length > 0 ? (
-                    pickedDayInfo.meds.map((mb, i) => {
-                      const full = medById.get(mb.id);
-                      const tag =
-                        pickedDayInfo.marker === 'refill'
-                          ? '预计续药'
-                          : pickedDayInfo.marker === 'taken'
-                            ? '已服完'
-                            : pickedDayInfo.marker === 'missed'
-                              ? '有漏服'
-                              : `${pickedDayInfo.total} 次`;
-                      return (
-                        <Link
-                          key={mb.id}
-                          to={`${BASE}/meds/${mb.id}${qs}`}
-                          className="mc-row"
-                          style={{ '--i': i } as CSSProperties}
-                        >
-                          <MedIcon name={mb.name} unit={full?.dose_unit ?? ''} route={mb.route} size={40} />
-                          <div className="mc-row-meta">
-                            <b>{mb.name}</b>
-                            <small>{full ? medLine(full) : tag}</small>
-                          </div>
-                          <div className="mc-row-right">
-                            <span className="mc-row-val">{tag}</span>
-                          </div>
-                        </Link>
-                      );
-                    })
-                  ) : (
-                    <div className="mc-empty">
-                      <b>当日无用药安排</b>
-                      <small>点击带图标日期或点「看全部」返回清单</small>
-                    </div>
-                  )}
-                </div>
-              ) : sortMode === 'box' || sortMode === 'med' ? (
-                <div className="mc-rows">
-                  {meds && meds.length > 0 ? (
-                    meds.map((m, i) => (
+              <div className="mc-sort-wrap" ref={sortRef}>
+                <button type="button" className="mc-sort-pill" onClick={() => setSortOpen((o) => !o)}>
+                  <span>{sortLabel}</span>
+                  <ChevronDown size={13} strokeWidth={2.4} />
+                </button>
+                {sortOpen && (
+                  <div className="mc-sort-menu">
+                    {(
+                      [
+                        { k: 'date', label: '按时间' },
+                        { k: 'med', label: '按药品' },
+                        { k: 'box', label: '我的药箱' },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.k}
+                        type="button"
+                        className={`mc-sort-opt${sortMode === opt.k ? ' is-on' : ''}`}
+                        onClick={() => {
+                          setSortMode(opt.k);
+                          setPickedDate(null);
+                          setSortOpen(false);
+                        }}
+                      >
+                        <span>{opt.label}</span>
+                        {sortMode === opt.k && <Check size={13} strokeWidth={2.5} />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {pickedDate && pickedDate !== todayIso ? (
+              <div className="mc-rows">
+                {pickedDayInfo && pickedDayInfo.meds.length > 0 ? (
+                  pickedDayInfo.meds.map((mb, i) => {
+                    const full = medById.get(mb.id);
+                    const tag =
+                      pickedDayInfo.marker === 'refill'
+                        ? '预计续药'
+                        : pickedDayInfo.marker === 'taken'
+                          ? '已服完'
+                          : pickedDayInfo.marker === 'missed'
+                            ? '有漏服'
+                            : `${pickedDayInfo.total} 次`;
+                    return (
                       <Link
-                        key={m.id}
-                        to={`${BASE}/meds/${m.id}${qs}`}
+                        key={mb.id}
+                        to={`${BASE}/meds/${mb.id}${qs}`}
                         className="mc-row"
                         style={{ '--i': i } as CSSProperties}
                       >
-                        <MedIcon name={m.name} unit={m.dose_unit} route={m.route} size={40} />
+                        <MedIcon name={mb.name} unit={full?.dose_unit ?? ''} route={mb.route} size={40} />
                         <div className="mc-row-meta">
-                          <b>{m.name}</b>
-                          <small>{medLine(m)}</small>
+                          <b>{mb.name}</b>
+                          <small>{full ? medLine(full) : tag}</small>
                         </div>
                         <div className="mc-row-right">
-                          <span className="mc-row-val">
-                            {m.supply ? `剩 ${m.supply.days_left} 天` : m.times[0] || '按需'}
-                          </span>
+                          <span className="mc-row-val">{tag}</span>
                         </div>
                       </Link>
-                    ))
-                  ) : (
-                    <div className="mc-empty">
-                      <b>药箱还是空的</b>
-                      <small>点下方「拍药盒加药」自动识别药品与服药时间</small>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="mc-rows">
-                  {today && today.slots.length > 0 ? (
-                    today.slots.map((slot: Today['slots'][number], i) => {
-                      const first = slot.items[0];
-                      const title = slot.items.length === 1 ? first.name : `${first.name} 等 ${slot.items.length} 种`;
-                      const sub = `${slot.at} · ${TIMINGS[first.timing] || '按时服药'} · ${doseText(first.dose, first.dose_unit)}`;
-                      const isTaken = slot.state === 'taken';
-                      const isMissed = slot.state === 'missed';
+                    );
+                  })
+                ) : (
+                  <div className="mc-empty">
+                    <b>当日无用药安排</b>
+                    <small>点击带图标日期或点「看全部」返回清单</small>
+                  </div>
+                )}
+              </div>
+            ) : sortMode === 'box' || sortMode === 'med' ? (
+              <div className="mc-rows">
+                {meds && meds.length > 0 ? (
+                  meds.map((m, i) => (
+                    <Link
+                      key={m.id}
+                      to={`${BASE}/meds/${m.id}${qs}`}
+                      className="mc-row"
+                      style={{ '--i': i } as CSSProperties}
+                    >
+                      <MedIcon name={m.name} unit={m.dose_unit} route={m.route} size={40} />
+                      <div className="mc-row-meta">
+                        <b>{m.name}</b>
+                        <small>{medLine(m)}</small>
+                      </div>
+                      <div className="mc-row-right">
+                        <span className="mc-row-val">
+                          {m.supply ? `剩 ${m.supply.days_left} 天` : m.times[0] || '按需'}
+                        </span>
+                      </div>
+                    </Link>
+                  ))
+                ) : (
+                  <div className="mc-empty">
+                    <b>药箱还是空的</b>
+                    <small>点下方「拍药盒加药」自动识别药品与服药时间</small>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="mc-rows">
+                {today && today.slots.length > 0 ? (
+                  today.slots.map((slot: Today['slots'][number], i) => {
+                    const first = slot.items[0];
+                    const title = slot.items.length === 1 ? first.name : `${first.name} 等 ${slot.items.length} 种`;
+                    const sub = `${slot.at} · ${TIMINGS[first.timing] || '按时服药'} · ${doseText(first.dose, first.dose_unit)}`;
+                    const isTaken = slot.state === 'taken';
+                    const isMissed = slot.state === 'missed';
 
-                      return (
-                        <div key={slot.at} className="mc-row" style={{ '--i': i } as CSSProperties}>
-                          <MedIcon
-                            name={first.name}
-                            unit={first.dose_unit}
-                            route={medById.get(first.medication_id)?.route ?? ''}
-                            size={40}
-                          />
-                          <div className="mc-row-meta">
-                            <b>{title}</b>
-                            <small>{sub}</small>
-                          </div>
-                          <div className="mc-row-right">
-                            {isTaken ? (
-                              <span className="mc-done-pill">
-                                <Check size={13} strokeWidth={2.8} />
-                                已服
-                              </span>
-                            ) : isMissed ? (
-                              <button
-                                type="button"
-                                className="mc-take-btn"
-                                disabled={takingAt === slot.at}
-                                onClick={() => handleTake(slot.at)}
-                              >
-                                补记
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                className="mc-take-btn"
-                                disabled={takingAt === slot.at}
-                                onClick={() => handleTake(slot.at)}
-                              >
-                                {takingAt === slot.at ? '记录中…' : '打卡已服'}
-                              </button>
-                            )}
-                          </div>
+                    return (
+                      <div key={slot.at} className="mc-row" style={{ '--i': i } as CSSProperties}>
+                        <MedIcon
+                          name={first.name}
+                          unit={first.dose_unit}
+                          route={medById.get(first.medication_id)?.route ?? ''}
+                          size={40}
+                        />
+                        <div className="mc-row-meta">
+                          <b>{title}</b>
+                          <small>{sub}</small>
                         </div>
-                      );
-                    })
-                  ) : (
-                    <div className="mc-empty">
-                      <b>今天暂无待服药计划</b>
-                      <small>点击下方「拍药盒加药」或「手动填」建立按时服药提醒</small>
-                    </div>
-                  )}
-                </div>
-              )}
-            </section>
-          </>
-        )}
-      </div>
+                        <div className="mc-row-right">
+                          {isTaken ? (
+                            <span className="mc-done-pill">
+                              <Check size={13} strokeWidth={2.8} />
+                              已服
+                            </span>
+                          ) : isMissed ? (
+                            <button
+                              type="button"
+                              className="mc-take-btn"
+                              disabled={takingAt === slot.at}
+                              onClick={() => handleTake(slot.at)}
+                            >
+                              补记
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="mc-take-btn"
+                              disabled={takingAt === slot.at}
+                              onClick={() => handleTake(slot.at)}
+                            >
+                              {takingAt === slot.at ? '记录中…' : '打卡已服'}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="mc-empty">
+                    <b>今天暂无待服药计划</b>
+                    <small>点击下方「拍药盒加药」或「手动填」建立按时服药提醒</small>
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+        </>
+      )}
 
       {!error && (
         <div className="mc-dock">
@@ -787,7 +785,7 @@ function Board({
           </button>
         </div>
       )}
-    </>
+    </div>
   );
 }
 

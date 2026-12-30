@@ -491,36 +491,19 @@
   color: #292524;
 }
 
-/* 底部悬浮苹果双胶囊操作栏 */
+/* 流式苹果双胶囊操作栏（紧跟报告内容末尾，随页面滚到底部出现） */
 .rp-paper-dock {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 26;
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  padding: 14px 18px calc(14px + env(safe-area-inset-bottom, 0px));
-  pointer-events: none;
+  margin-top: 20px;
+  padding: 0 4px 8px;
 }
 
 .rp-paper-dock::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(
-    180deg,
-    rgba(242, 242, 245, 0) 0%,
-    rgba(242, 242, 245, 0.82) 48%,
-    rgba(242, 242, 245, 0.96) 100%
-  );
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 36%, #000 100%);
-  mask-image: linear-gradient(180deg, transparent 0%, #000 36%, #000 100%);
+  display: none;
 }
 
 .rp-dock-btn {

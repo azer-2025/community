@@ -758,19 +758,19 @@ export default function DailyBoard({
                 查看原测试样例 <ChevronRight size={15} aria-hidden />
               </Link>
             )}
-          </main>
-        </div>
 
-        <div className="fpb-fab-wrap">
-          <button
-            className="fpb-new"
-            type="button"
-            aria-label="添加安排"
-            aria-haspopup="dialog"
-            onClick={(e) => open('compose', e.currentTarget)}
-          >
-            <Plus size={26} strokeWidth={2.3} aria-hidden />
-          </button>
+            <div className="fpb-fab-wrap">
+              <button
+                className="fpb-new"
+                type="button"
+                aria-label="添加安排"
+                aria-haspopup="dialog"
+                onClick={(e) => open('compose', e.currentTarget)}
+              >
+                <Plus size={26} strokeWidth={2.3} aria-hidden />
+              </button>
+            </div>
+          </main>
         </div>
       </div>
 

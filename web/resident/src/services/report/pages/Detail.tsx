@@ -332,24 +332,24 @@ export default function Detail() {
           <Emoji e="⚠️" size={17} className="rp-note-ic" />
           {r.disclaimer}
         </p>
-      </div>
 
-      {/* 底部悬浮苹果双胶囊操作栏 */}
-      <div className="rp-paper-dock">
-        <button type="button" className="rp-dock-btn is-ghost" onClick={askAiDoctor}>
-          <Stethoscope size={16} strokeWidth={2.2} />
-          <span>问 AI 医生</span>
-        </button>
-        <button
-          type="button"
-          className="rp-dock-btn is-solid"
-          onClick={() => {
-            void exportReportPaperPng(r, bodyMap.bannerEn, bodyMap.bannerZh).then(() => toast('报告单已保存'));
-          }}
-        >
-          <Download size={16} strokeWidth={2.2} />
-          <span>保存报告单</span>
-        </button>
+        {/* 底部苹果双胶囊操作栏（随页面滚到底部出现） */}
+        <div className="rp-paper-dock">
+          <button type="button" className="rp-dock-btn is-ghost" onClick={askAiDoctor}>
+            <Stethoscope size={16} strokeWidth={2.2} />
+            <span>问 AI 医生</span>
+          </button>
+          <button
+            type="button"
+            className="rp-dock-btn is-solid"
+            onClick={() => {
+              void exportReportPaperPng(r, bodyMap.bannerEn, bodyMap.bannerZh).then(() => toast('报告单已保存'));
+            }}
+          >
+            <Download size={16} strokeWidth={2.2} />
+            <span>保存报告单</span>
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -5,8 +5,6 @@ export interface ServiceAiMeta {
   name: string;
   basePath: string;
   placeholder: string;
-  /** 页面底部已有固定双按钮/缴费栏，悬浮 AI 框自动抬高避让 */
-  liftAboveDock?: boolean;
 }
 
 export interface ServiceAiMsg {
@@ -59,7 +57,6 @@ const SERVICES: { prefix: string; meta: ServiceAiMeta }[] = [
       name: '生活缴费',
       basePath: '/s/bills/',
       placeholder: '问生活缴费助手…',
-      liftAboveDock: true,
     },
   },
   {
@@ -93,7 +90,6 @@ const SERVICES: { prefix: string; meta: ServiceAiMeta }[] = [
       name: '用药提醒',
       basePath: '/s/medication/',
       placeholder: '问用药提醒或打卡…',
-      liftAboveDock: true,
     },
   },
   {
@@ -103,7 +99,6 @@ const SERVICES: { prefix: string; meta: ServiceAiMeta }[] = [
       name: '报告解读',
       basePath: '/s/report/',
       placeholder: '问这份体检报告…',
-      liftAboveDock: true,
     },
   },
   {
@@ -113,7 +108,6 @@ const SERVICES: { prefix: string; meta: ServiceAiMeta }[] = [
       name: '慢病管理',
       basePath: '/s/chronic/',
       placeholder: '问血压血糖记录…',
-      liftAboveDock: true,
     },
   },
   {
@@ -204,10 +198,6 @@ export function resolveServiceAiMeta(pathname: string): ServiceAiMeta | null {
 
   for (const item of SERVICES) {
     if (pathname.startsWith(item.prefix)) {
-      // 报告详情页底部有固定「问 AI 医生 | 保存报告单」双按钮，抬高避让；列表页不需要抬高
-      if (item.meta.key === 'report' && !/^\/s\/report\/r\//.test(p)) {
-        return { ...item.meta, liftAboveDock: false };
-      }
       return item.meta;
     }
   }

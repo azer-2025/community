@@ -378,7 +378,7 @@ export function GlobalAiDock() {
         />
       )}
       <section
-        className={`gai-dock aie-root${meta.liftAboveDock && !sheetMounted ? ' is-lifted' : ''}${sheetMounted ? ' is-sheet' : ''}${sheetOpen ? ' is-open' : ''}${dragging ? ' is-dragging' : ''}`}
+        className={`gai-dock aie-root${sheetMounted ? ' is-sheet' : ''}${sheetOpen ? ' is-open' : ''}${dragging ? ' is-dragging' : ''}`}
         style={sheetMounted && sheetDy > 0 ? { transform: `translate3d(0, ${sheetDy}px, 0)` } : undefined}
         aria-label={`${meta.name} AI 助手`}
       >

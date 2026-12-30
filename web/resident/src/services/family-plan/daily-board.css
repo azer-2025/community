@@ -17,7 +17,7 @@
 
 .fpb-scroll {
   background: var(--fpb-bg);
-  padding-bottom: calc(156px + var(--safe-b, 0px));
+  padding-bottom: calc(96px + var(--safe-b, 0px));
   overflow-x: hidden;
 }
 
@@ -610,18 +610,14 @@
   text-decoration: none;
 }
 
-/* ---------- 右下角独立悬浮黑色圆形 + 钮（自动避让全局底部 AI 语音框） ---------- */
+/* ---------- 底部流式圆形 + 钮（紧跟日程内容末尾，随页面滚到底部出现） ---------- */
 .fpb-fab-wrap {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(78px + var(--safe-b, 0px));
+  position: relative;
   display: flex;
   justify-content: flex-end;
-  padding: 0 18px;
+  margin-top: 20px;
+  padding: 0 2px 8px;
   background: transparent;
-  pointer-events: none;
-  z-index: 30;
 }
 
 .fpb-new {

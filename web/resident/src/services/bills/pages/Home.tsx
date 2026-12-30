@@ -387,21 +387,21 @@ export default function Home() {
           ))}
 
         <p className="bl-foot">账单由物业每月导入，对金额有疑问请找物业前台。在前台交的钱请保存纸质收据。</p>
-      </div>
 
-      {tab === 'unpaid' && unpaid.length > 0 && (
-        <div className="bl-bottom-bar">
-          <div className="bl-dock">
-            <div className="bl-dock-sum">
-              <small>已选 {picked.size} 笔</small>
-              <b>¥{money(total)}</b>
+        {tab === 'unpaid' && unpaid.length > 0 && (
+          <div className="bl-bottom-bar">
+            <div className="bl-dock">
+              <div className="bl-dock-sum">
+                <small>已选 {picked.size} 笔</small>
+                <b>¥{money(total)}</b>
+              </div>
+              <button type="button" className="bl-btn-black bl-dock-cta" disabled={!picked.size || busy} onClick={pay}>
+                {busy ? '处理中…' : picked.size > 1 ? '合并缴费' : '去缴费'}
+              </button>
             </div>
-            <button type="button" className="bl-btn-black bl-dock-cta" disabled={!picked.size || busy} onClick={pay}>
-              {busy ? '处理中…' : picked.size > 1 ? '合并缴费' : '去缴费'}
-            </button>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {paying && (
         <PaySheet

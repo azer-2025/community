@@ -2265,22 +2265,16 @@
   padding: 2px 4px;
 }
 
-/* 底部轻盈液态玻璃双钮（绝无黑色大块） */
+/* 流式轻盈双钮（随内容滚到底部出现） */
 .cr-w-bottom {
-  position: fixed;
-  left: 50%;
-  bottom: 0;
-  transform: translateX(-50%);
-  width: min(100%, 560px);
-  z-index: 60;
+  position: relative;
+  width: 100%;
+  margin-top: 20px;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
-  padding: 10px 16px calc(12px + var(--safe-b, 0px));
-  background: rgba(245, 245, 247, 0.88);
-  -webkit-backdrop-filter: blur(22px) saturate(170%);
-  backdrop-filter: blur(22px) saturate(170%);
-  border-top: 1px solid rgba(17, 24, 39, 0.05);
+  padding: 0 16px 8px;
+  background: transparent;
 }
 
 .cr-w-glass-btn {

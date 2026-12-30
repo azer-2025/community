@@ -13,16 +13,11 @@
   background: transparent;
 }
 
-.gai-dock.is-lifted {
-  bottom: calc(66px + env(safe-area-inset-bottom, 0px));
-  padding-bottom: 8px;
-}
-
 .gai-dock > * {
   pointer-events: auto;
 }
 
-.gai-dock:not(.is-lifted):not(.is-sheet)::before {
+.gai-dock:not(.is-sheet)::before {
   content: '';
   position: absolute;
   left: 0;
@@ -41,6 +36,38 @@
   backdrop-filter: blur(16px) saturate(160%);
   -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 38%, #000 100%);
   mask-image: linear-gradient(180deg, transparent 0%, #000 38%, #000 100%);
+}
+
+/* 所有挂载全局 AI 框的服务页：滚动区底部统一留出 96px 安全区，页面级底部按钮栏全部转为流式跟随滚到底部出现 */
+.gd-main:has(.gai-dock) .r-scroll {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+.gd-main:has(.gai-dock)
+  :is(
+    .as-bar,
+    .po-bar,
+    .st-bar,
+    .sh-bar,
+    .sl-actbar,
+    .sl-cartbar,
+    .sl-fab,
+    .mm-float-bar,
+    .cr-tc-dock,
+    .fa-page .fa-bottom
+  ) {
+  position: relative !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  z-index: 1 !important;
+  margin: 20px auto 0 !important;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-top: 0 !important;
+  box-shadow: none !important;
 }
 
 /* 1:1 同款毛玻璃长胶囊输入框 */
