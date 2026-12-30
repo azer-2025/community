@@ -24,6 +24,217 @@
 
 .hl-page.bl-page .bl-header {
   z-index: 40;
+  background: #ffffff;
+}
+
+.hl-page.bl-page .bl-header .bl-circle-btn {
+  background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.08),
+    0 5px 16px rgba(0, 0, 0, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94);
+}
+
+.hl-page.bl-page .bl-header .bl-circle-btn:active,
+.hl-page.bl-page .bl-header .bl-circle-btn.is-open {
+  background: #f2f2f7;
+}
+
+/* ---------- 顶部常驻苹果快捷工具条（1:1 复刻法律咨询 lg-a-dock） ---------- */
+.hl-d-dock {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 16px 10px;
+  background: #ffffff;
+  border-bottom: 0.5px solid rgba(0, 0, 0, 0.06);
+}
+
+.hl-d-dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 31px;
+  padding: 0 11px;
+  border: 0.5px solid rgba(0, 0, 0, 0.09);
+  border-radius: 999px;
+  background: #ffffff;
+  color: #111111;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    transform 0.14s var(--hl-spring),
+    background-color 0.16s ease;
+}
+
+.hl-d-dock-btn:active {
+  transform: scale(0.95);
+  background: #f2f2f7;
+}
+
+.hl-d-dock-btn.is-soft {
+  border-color: transparent;
+  background: #f2f2f7;
+}
+
+.hl-d-dock-cnt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #f2f2f7;
+  color: #3a3a3c;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ---------- 空态：极简苹果会客台（1:1 复刻法律咨询 lg-a-welcome） ---------- */
+.hl-d-welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 20px 8px 8px;
+  margin-top: auto;
+  margin-bottom: auto;
+}
+
+.hl-d-seal {
+  width: 52px;
+  height: 52px;
+  border-radius: 17px;
+  background: var(--hl-teal-bg);
+  border: 1px solid var(--hl-teal-line);
+  color: var(--hl-teal);
+  display: grid;
+  place-items: center;
+}
+
+.hl-d-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #f5f5f7;
+  color: #6e6e73;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.hl-d-welcome h2 {
+  margin: 2px 0 0;
+  font-size: calc(22px * var(--s, 1));
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #111111;
+}
+
+.hl-d-welcome > p {
+  margin: 0;
+  max-width: 296px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #6e6e73;
+}
+
+.hl-d-prompts {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.hl-d-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 13px 14px;
+  border: 0;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: var(--hl-shadow);
+  color: #111111;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s var(--hl-spring);
+}
+
+.hl-d-prompt:active {
+  transform: scale(0.985);
+}
+
+.hl-d-prompt-ic {
+  color: var(--hl-teal);
+  flex: none;
+}
+
+.hl-d-case-tag {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #f5f5f7;
+  color: #6e6e73;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.hl-d-triage-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.hl-d-triage-acts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.hl-d-book-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0.5px solid rgba(15, 23, 42, 0.1);
+  border-radius: 999px;
+  background: #ffffff;
+  color: #111114;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.14s var(--hl-spring);
+}
+
+.hl-d-book-btn:active {
+  transform: scale(0.96);
 }
 
 .hl-page.bl-page .r-scroll {

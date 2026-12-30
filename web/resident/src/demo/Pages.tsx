@@ -181,15 +181,7 @@ export function Services() {
           </>
         )}
         {!menu && <ServicesSkeleton />}
-        {groups.length > 0 && (
-          <ServicesPocketView
-            groups={groups}
-            workItem={showWork ? { ...workAssistant, live: true } : undefined}
-            preparing={preparing}
-            onOpen={open}
-            onOpenWork={() => enter(workAssistant.to)}
-          />
-        )}
+        {groups.length > 0 && <ServicesPocketView groups={groups} preparing={preparing} onOpen={open} />}
         {menu && 'off' in menu && groups.length === 0 && !showWork && (
           <div className="dm-empty">物业还没给这个小区开通服务</div>
         )}

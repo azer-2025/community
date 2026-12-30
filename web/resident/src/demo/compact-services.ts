@@ -68,6 +68,15 @@ const groups = [
       local('speaking', '口语练习', '🗣️', TONE.teal, '/s/speaking/'),
     ],
   },
+  {
+    name: '工作助手',
+    items: [
+      local('work-schedule', '个人日程待办', '📅', TONE.indigo, '/s/writing/work/schedule'),
+      local('writing', '职场写作翻译', '✍️', TONE.green, '/s/writing/work'),
+      local('work-notes', '会议纪要速记', '🗒️', TONE.blue, '/s/writing/work/notes'),
+      local('work-vault', '个人资料库', '🗂️', TONE.orange, '/s/writing/work/vault'),
+    ],
+  },
 ];
 
 // 这个可选链接只用于本机预览，由启动时显式给定；不会发送本地居民令牌、查询或表单。
@@ -105,6 +114,7 @@ export const compactServiceGroups = (menu: MenuState) =>
       items: items.filter(
         (item) =>
           menuShows(menu, item.key) ||
+          (item.key.startsWith('work-') && menuShows(menu, 'writing')) ||
           (item.key === 'family-plan' && isFamilyPlanDemo() && Boolean(menu && 'error' in menu)),
       ),
     }))

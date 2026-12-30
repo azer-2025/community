@@ -1,5 +1,6 @@
 import {
-  ArrowUp,
+  ArrowRight,
+  CalendarDays,
   CalendarPlus,
   ClipboardList,
   Copy,
@@ -7,14 +8,14 @@ import {
   History,
   LockKeyhole,
   Phone,
+  Plus,
   RotateCcw,
   Stethoscope,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AppleChipGroup,
-  AppleMultiChipGroup,
   ApplePromptComposer,
   Button,
   ErrorState,
@@ -33,9 +34,9 @@ import {
   BASE,
   consentAsked,
   getChat,
+  getChats,
   getConsent,
   getMeta,
-  type Level,
   type Msg,
   makeSummary,
   type Sos,
@@ -44,14 +45,37 @@ import {
 } from '../api';
 import { ConsentSheet, SosScreen, SummaryView } from './parts';
 
-const SYMPTOMS = ['头晕', '咳嗽发烧', '胃不舒服', '腰腿疼', '睡不好', '牙疼'] as const;
-const DURATIONS = ['刚出现', '两三天了', '超过一周'] as const;
-const METER: { level: Level; label: string }[] = [
-  { level: 'home', label: '居家观察' },
-  { level: 'clinic', label: '建议就诊' },
-  { level: 'hospital', label: '尽快就医' },
-  { level: 'emergency', label: '紧急120' },
+type TopicKey = 'common' | 'chronic' | 'family' | 'report';
+
+const TOPICS: { value: TopicKey; label: string }[] = [
+  { value: 'common', label: '常见不适' },
+  { value: 'chronic', label: '慢病用药' },
+  { value: 'family', label: '老人儿童' },
+  { value: 'report', label: '体检复查' },
 ];
+
+const EXAMPLES: Record<TopicKey, string[]> = {
+  common: [
+    '最近两天有点头晕乏力，早上起床时更明显，需要注意什么？',
+    '昨晚开始喉咙痛伴低烧 37.8℃，居家怎么观察和护理？',
+    '饭后胃胀反酸持续三天了，需要去医院做检查吗？',
+  ],
+  chronic: [
+    '平时在吃降压药，今天测血压 148/92 mmHg 需要加药吗？',
+    '空腹血糖 6.6 mmol/L，日常饮食和复查应该怎么安排？',
+    '感冒药和日常补充的维生素 D 可以一起吃吗？',
+  ],
+  family: [
+    '家里老人最近上下楼膝盖酸痛，居家怎么安全缓解？',
+    '孩子晚上咳嗽比较频繁但没发烧，什么情况需要去医院？',
+    '最近睡眠比较浅、半夜容易醒，有什么调理建议？',
+  ],
+  report: [
+    '体检提示甲状腺结节 3 类，多久复查一次比较合适？',
+    '血常规显示白细胞略偏高，需要马上吃抗生素吗？',
+    '帮我把最近的症状整理成一份清晰的就医自述卡。',
+  ],
+};
 
 function formatSummaryText(summary: Summary): string {
   return Object.entries(SUMMARY_FIELDS)
@@ -59,7 +83,7 @@ function formatSummaryText(summary: Summary): string {
     .join('\n');
 }
 
-/** 纯 AI 症状自查与分诊台：不接入真实医院挂号；提供 4 级分诊灯、症状速选、危急 120 提示与可复制「就医自述卡」。 */
+/** AI 问诊（1:1 复刻法律咨询纯白苹果会客台：快捷工具条 + 极简欢迎卡 + 场景滑块提问台 + 分层分诊意见卡） */
 export default function Ask() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -70,6 +94,8 @@ export default function Ask() {
     () => Promise.all([getMeta(), getConsent(), chatParam ? getChat(chatParam) : Promise.resolve(null)]),
     [chatParam],
   );
+  const [chats] = useLoad(getChats);
+  const [topic, setTopic] = useState<TopicKey>('common');
   const [messages, setMessages] = useState<Msg[]>([]);
   const [chatId, setChatId] = useState<number | null>(null);
   const [text, setText] = useState('');
@@ -79,10 +105,6 @@ export default function Ask() {
   const [handoffText, setHandoffText] = useState<string | null>(null);
   const [askingConsent, setAskingConsent] = useState(true);
   const [fromSource] = useState(consumeHealthSource);
-
-  // 空态症状 + 持续时间速选
-  const [picked, setPicked] = useState<string[]>([]);
-  const [duration, setDuration] = useState('');
 
   // 就医自述卡弹窗
   const [sumOpen, setSumOpen] = useState(false);
@@ -118,8 +140,6 @@ export default function Ask() {
     const history = data?.[1].agreed ? [] : messages.map((m) => ({ role: m.role, text: m.text }));
     setMessages((m) => [...m, { role: 'user', text: said }]);
     setText('');
-    setPicked([]);
-    setDuration('');
     setSending(true);
     setHandoffText(null);
     try {
@@ -151,24 +171,6 @@ export default function Ask() {
     }
   }, [data]);
 
-  const activeLevel: Level | null = useMemo(() => {
-    for (let i = messages.length - 1; i >= 0; i -= 1) {
-      const m = messages[i];
-      if (m.role !== 'ai') continue;
-      if (m.emergency) return 'emergency';
-      if (m.triage?.level) return m.triage.level;
-    }
-    return null;
-  }, [messages]);
-
-  const composed = useMemo(() => {
-    if (picked.length === 0) return '';
-    const base = picked.join('、');
-    return duration ? `${base}，持续${duration}` : base;
-  }, [picked, duration]);
-
-  const toggleSymptom = (s: string) => setPicked((cur) => (cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s]));
-
   if (error) {
     return (
       <div className="r-page hl-page bl-page">
@@ -189,6 +191,7 @@ export default function Ask() {
 
   const [meta, consent] = data;
   const plain = messages.map((m) => ({ role: m.role, text: m.text }));
+  const recordCount = chats?.length ?? 0;
 
   const restart = () => {
     if (sending) return;
@@ -197,8 +200,6 @@ export default function Ask() {
     setChatId(null);
     setHandoffText(null);
     setSummary(null);
-    setPicked([]);
-    setDuration('');
     if (chatParam) navigate(BASE, { replace: true });
   };
 
@@ -230,8 +231,8 @@ export default function Ask() {
   const menuItems: BillsMenuItem[] = [
     {
       key: 'new',
-      label: '新建自查',
-      icon: <RotateCcw size={17} strokeWidth={2} />,
+      label: '新建问诊',
+      icon: <Plus size={17} strokeWidth={2} />,
       disabled: sending,
       onClick: restart,
     },
@@ -243,6 +244,12 @@ export default function Ask() {
       onClick: () => void openSummary(),
     },
     {
+      key: 'book',
+      label: '预约社区医生',
+      icon: <CalendarDays size={17} strokeWidth={2} />,
+      onClick: () => navigate(`${BASE}/book`),
+    },
+    {
       key: 'archive',
       label: '查看健康档案',
       icon: <FolderHeart size={17} strokeWidth={2} />,
@@ -250,7 +257,7 @@ export default function Ask() {
     },
     {
       key: 'records',
-      label: '记录与隐私设置',
+      label: '问诊记录与隐私',
       icon: <History size={17} strokeWidth={2} />,
       onClick: () => navigate(`${BASE}/records`),
     },
@@ -266,39 +273,37 @@ export default function Ask() {
     },
   ];
 
-  const activeLabel = METER.find((x) => x.level === activeLevel)?.label;
+  const examples = EXAMPLES[topic];
 
   return (
     <div className="r-page hl-page bl-page hl-chat-page">
       <BillsHeader title="AI 问诊" right={<BillsGlassMenu items={menuItems} ariaLabel="更多操作" />} />
 
-      {/* 顶部常驻「4 级分诊灯」 */}
-      <section className="hl-a-meter" aria-label="实时分诊等级">
-        <div className="hl-a-meter-head">
-          <span>
-            当前分诊：<b>{activeLabel ?? '待描述症状'}</b>
-          </span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            <LockKeyhole size={11} strokeWidth={2} aria-hidden="true" />
-            {consent.agreed ? '记录保存 30 天' : '仅本次不保存'}
-          </span>
-        </div>
-        <div className="hl-a-meter-grid">
-          {METER.map((m) => {
-            const on = activeLevel === m.level;
-            return (
-              <div key={m.level} className={`hl-a-seg is-${m.level}${on ? ' is-on' : ''}`}>
-                {on && <span className="hl-a-seg-dot" aria-hidden="true" />}
-                <span>{m.label}</span>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+      {/* 顶部常驻苹果快捷工具条（1:1 复刻法律咨询 lg-a-dock） */}
+      <nav className="hl-d-dock" aria-label="问诊工具栏">
+        <Link className="hl-d-dock-btn" to={`${BASE}/records`}>
+          <History size={14} strokeWidth={2} aria-hidden="true" />
+          问诊记录
+          {recordCount > 0 && <span className="hl-d-dock-cnt">{recordCount}</span>}
+        </Link>
+        <Link className="hl-d-dock-btn" to="/s/health-archive/">
+          <FolderHeart size={14} strokeWidth={2} aria-hidden="true" />
+          健康档案
+        </Link>
+        <Link className="hl-d-dock-btn" to={`${BASE}/book`}>
+          <CalendarDays size={14} strokeWidth={2} aria-hidden="true" />
+          约社医
+        </Link>
+        {messages.length > 0 && (
+          <button type="button" className="hl-d-dock-btn is-soft" disabled={sending} onClick={restart}>
+            <Plus size={14} strokeWidth={2.2} aria-hidden="true" />
+            新建
+          </button>
+        )}
+      </nav>
 
-      {/* 主滚动区 */}
+      {/* 主滚动区：极简苹果会客台 或 分层分诊意见流 */}
       <div className="r-scroll hl-chat">
-        <p className="hl-a-note">AI 仅作健康咨询与分诊参考，不开药、不代替医生诊断，不接入医院挂号。</p>
         {fromSource && (
           <div className="src-handoff-bar hl-a-fade" style={{ marginBottom: 0 }}>
             <div className="src-handoff-left">
@@ -309,54 +314,31 @@ export default function Ask() {
         )}
 
         {messages.length === 0 ? (
-          <section className="hl-a-welcome hl-a-fade">
-            <span className="hl-a-emblem" aria-hidden="true">
+          <section className="hl-d-welcome hl-a-fade" style={{ '--i': 0 } as CSSProperties}>
+            <span className="hl-d-seal" aria-hidden="true">
               <Stethoscope size={24} strokeWidth={1.9} />
             </span>
+            <span className="hl-d-lock">
+              <LockKeyhole size={12} strokeWidth={2} aria-hidden="true" />
+              {consent.agreed ? '仅本人可见 · 记录保存 30 天' : '仅本人可见 · 私密自查'}
+            </span>
             <h2>哪里不舒服？</h2>
-            <p>点选常见症状与持续时间，或直接在下方输入，为你评估分诊建议并生成可带去看的就医自述卡。</p>
-
-            <div className="hl-a-guide">
-              <div className="hl-a-group">
-                <span className="hl-a-group-label">常见症状（可多选）</span>
-                <AppleMultiChipGroup
-                  options={SYMPTOMS}
-                  values={picked}
-                  onToggle={toggleSymptom}
-                  ariaLabel="常见症状"
-                  layout="wrap"
-                />
-              </div>
-
-              <div className="hl-a-group">
-                <span className="hl-a-group-label">持续多久（选填）</span>
-                <AppleChipGroup
-                  options={DURATIONS}
-                  value={duration}
-                  onChange={(d) => setDuration(duration === d ? '' : d)}
-                  ariaLabel="持续多久"
-                  variant="chips"
-                  layout="wrap"
-                />
-              </div>
-
-              {composed && (
-                <div className="hl-a-preview hl-a-fade">
-                  <span>{composed}</span>
-                  <button type="button" onClick={() => void send(composed)}>
-                    开始自查
-                  </button>
-                </div>
-              )}
+            <p>说说症状、持续时间与伴随表现，为你整理分诊建议与可带给医生看的就医自述卡。</p>
+            <div key={topic} className="hl-d-prompts hl-a-fade">
+              {examples.map((q) => (
+                <button key={q} type="button" className="hl-d-prompt" disabled={sending} onClick={() => void send(q)}>
+                  <span>{q}</span>
+                  <ArrowRight size={16} className="hl-d-prompt-ic" aria-hidden="true" />
+                </button>
+              ))}
             </div>
-
-            <a className="hl-a-sos-line" href={`tel:${meta.phone}`}>
-              <span>胸口剧痛、说话不清、喘不上气？</span>
-              <b>拨打 {meta.phone}</b>
-            </a>
           </section>
         ) : (
           <>
+            <span className="hl-d-case-tag">
+              <LockKeyhole size={11} strokeWidth={2} aria-hidden="true" />
+              {consent.agreed ? '私密问诊 · 仅本人可见' : '本次对话不保存'}
+            </span>
             {messages.map((m, i) =>
               m.role === 'user' ? (
                 // biome-ignore lint/suspicious/noArrayIndexKey: 消息只往后追加
@@ -365,13 +347,19 @@ export default function Ask() {
                 </div>
               ) : (
                 // biome-ignore lint/suspicious/noArrayIndexKey: 消息只往后追加
-                <AiCard key={`a-${i}`} m={m} onSos={reopenSos} onSummary={() => void openSummary()} />
+                <AiCard
+                  key={`a-${i}`}
+                  m={m}
+                  onSos={reopenSos}
+                  onSummary={() => void openSummary()}
+                  onBook={() => navigate(`${BASE}/book`)}
+                />
               ),
             )}
             {sending && (
               <div className="hl-a-thinking hl-a-fade" role="status" aria-label="正在分析">
                 <span className="hl-a-pulse" aria-hidden="true" />
-                正在分析症状与分诊等级…
+                正在分析症状与分诊建议…
               </div>
             )}
             {handoffText && !sending && (
@@ -388,7 +376,7 @@ export default function Ask() {
         <div ref={endRef} />
       </div>
 
-      {/* 底部输入台 */}
+      {/* 底部带场景滑块的苹果提问台（1:1 复刻法律咨询 lg-a-composer） */}
       <form
         className="hl-a-composer"
         onSubmit={(e) => {
@@ -396,15 +384,30 @@ export default function Ask() {
           void send(text);
         }}
       >
-        {messages.length > 0 && (
+        {messages.length === 0 ? (
+          <AppleChipGroup<TopicKey>
+            layout="scroll"
+            variant="chips"
+            ariaLabel="选择问诊方向"
+            options={TOPICS}
+            value={topic}
+            onChange={(next) => {
+              if (!sending) setTopic(next);
+            }}
+          />
+        ) : (
           <div className="hl-a-quick">
             <button type="button" className="is-teal" disabled={sending} onClick={() => void openSummary()}>
               <ClipboardList size={13} strokeWidth={2.2} aria-hidden="true" />
               就医自述卡
             </button>
+            <button type="button" disabled={sending} onClick={() => navigate(`${BASE}/book`)}>
+              <CalendarDays size={13} strokeWidth={2.2} aria-hidden="true" />
+              约社医
+            </button>
             <button type="button" disabled={sending} onClick={restart}>
               <RotateCcw size={13} strokeWidth={2.2} aria-hidden="true" />
-              新建自查
+              新建
             </button>
           </div>
         )}
@@ -420,7 +423,7 @@ export default function Ask() {
         />
       </form>
 
-      {/* 就医自述卡弹窗（复用 makeSummary，一键复制给医生看） */}
+      {/* 就医自述卡弹窗 */}
       <BillsSheet
         open={sumOpen}
         title="就医自述卡"
@@ -465,7 +468,6 @@ export default function Ask() {
                 <FolderHeart size={16} />
                 去健康档案核对病史
               </Button>
-              <p className="hl-a-sheet-note">以上由 AI 整理自本次对话，仅供参考，就诊前请核对真实情况。</p>
             </>
           )}
         </div>
@@ -485,23 +487,36 @@ export default function Ask() {
   );
 }
 
-function AiCard({ m, onSos, onSummary }: { m: AiMsg; onSos: (s: AiMsg['emergency']) => void; onSummary: () => void }) {
+/** 分层分诊意见卡（1:1 复刻法律意见书卡片层次） */
+function AiCard({
+  m,
+  onSos,
+  onSummary,
+  onBook,
+}: {
+  m: AiMsg;
+  onSos: (s: AiMsg['emergency']) => void;
+  onSummary: () => void;
+  onBook: () => void;
+}) {
   const t = m.triage;
   return (
     <article className="hl-a-reply hl-a-fade">
+      {t && !m.emergency && (
+        <div className={`hl-d-triage-head is-${t.level}`}>
+          <span className="hl-a-triage-badge">{t.level_name}</span>
+          {t.dept && <span className="hl-a-triage-dept">参考科室 · {t.dept}</span>}
+        </div>
+      )}
       <p className="hl-a-reply-text">{m.text}</p>
       {m.emergency && (
         <button type="button" className="hl-a-call" onClick={() => onSos(m.emergency)}>
           <Phone size={16} />
-          拨打 {m.emergency.phone}
+          紧急拨打 {m.emergency.phone}
         </button>
       )}
       {t && !m.emergency && (
         <div className={`hl-a-triage is-${t.level}`}>
-          <div className="hl-a-triage-top">
-            <span className="hl-a-triage-badge">{t.level_name}</span>
-            {t.dept && <span className="hl-a-triage-dept">参考科室：{t.dept}</span>}
-          </div>
           {t.reason && <p>{t.reason}</p>}
           {t.tips.length > 0 && (
             <ul>
@@ -510,13 +525,18 @@ function AiCard({ m, onSos, onSummary }: { m: AiMsg; onSos: (s: AiMsg['emergency
               ))}
             </ul>
           )}
-          <button type="button" className="hl-a-sum-btn" onClick={onSummary}>
-            <ClipboardList size={14} strokeWidth={2} aria-hidden="true" />
-            生成就医自述卡
-          </button>
+          <div className="hl-d-triage-acts">
+            <button type="button" className="hl-a-sum-btn" onClick={onSummary}>
+              <ClipboardList size={14} strokeWidth={2} aria-hidden="true" />
+              就医自述卡
+            </button>
+            <button type="button" className="hl-d-book-btn" onClick={onBook}>
+              <CalendarDays size={14} strokeWidth={2} aria-hidden="true" />
+              去约社医
+            </button>
+          </div>
         </div>
       )}
-      <span className="hl-a-disc">AI 生成 · {m.disclaimer}</span>
     </article>
   );
 }
@@ -524,7 +544,6 @@ function AiCard({ m, onSos, onSummary }: { m: AiMsg; onSos: (s: AiMsg['emergency
 function AskSkeleton({ withChat }: { withChat: boolean }) {
   return (
     <Skeleton className="r-scroll hl-chat">
-      <Sk w="100%" h={48} r={12} />
       {withChat ? (
         <>
           <div className="hl-a-me" style={{ width: '62%', background: '#f2f2f7' }}>
@@ -536,11 +555,16 @@ function AskSkeleton({ withChat }: { withChat: boolean }) {
           </div>
         </>
       ) : (
-        <div className="hl-a-welcome">
-          <Sk w={50} h={50} r={16} />
-          <Sk w={140} h={24} r={8} />
+        <div className="hl-d-welcome">
+          <Sk w={52} h={52} r={17} />
+          <Sk w={160} h={24} r={12} />
+          <Sk w={132} h={26} r={8} />
           <Sk w="82%" h={14} r={6} />
-          <Sk w="100%" h={186} r={22} />
+          <div className="hl-d-prompts">
+            <Sk w="100%" h={52} r={18} />
+            <Sk w="100%" h={52} r={18} />
+            <Sk w="100%" h={52} r={18} />
+          </div>
         </div>
       )}
     </Skeleton>

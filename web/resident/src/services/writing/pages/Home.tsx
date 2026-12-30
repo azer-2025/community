@@ -1,7 +1,10 @@
 import {
   AlignLeft,
   ArrowLeftRight,
+  Briefcase,
+  CalendarCheck2,
   Camera,
+  FileText,
   History,
   Languages,
   PenLine,
@@ -10,50 +13,71 @@ import {
   SwatchBook,
 } from 'lucide-react';
 import { type ReactNode, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AppleChipGroup,
   AppleDisclosure,
   Button,
   ErrorState,
   IosSelectSheet,
-  NavBar,
   Sk,
   Skeleton,
   shrinkPhoto,
   useLoad,
   useToast,
 } from '../../../components';
+import { BillsGlassMenu, BillsHeader, type BillsMenuItem } from '../../bills/BillsUi';
 import { BASE, getMeta, getUsage, type Meta, type Mode, ocr, polish, translate, write } from '../api';
 
 const MODES: Mode[] = ['write', 'translate', 'polish'];
 const ICON = { write: PenLine, translate: Languages, polish: SpellCheck2 };
 const HINTS: Record<string, string> = {
-  leave: '孩子发烧，明天请一天假，想请同学帮忙带回作业。',
-  thanks: '物业王师傅半夜赶来修好水管，想向他道谢。',
-  notice: '本周六上午九点，欢迎大家到小区广场参加旧书交换会。',
-  moments: '周末带爸妈去东湖赏樱，天气很好。',
-  speech: '在社区重阳节活动上代表居民发言，感谢志愿者。',
-  apology: '装修噪音影响了楼下邻居，想向他们道歉。',
-  application: '申请周三晚上借用小区活动室排练合唱。',
-  greeting: '给孩子的班主任送上教师节祝福，孩子上三年级。',
+  leave: '明天上午需处理个人重要事务，申请调休半天，工作已提前与同事交接完毕。',
+  thanks: '感谢技术团队加班完成核心接口联调，保障了本季度项目如期交付。',
+  notice: '本周四下午 14:30 在 3 号会议室召开 Q2 产品评审会，请各负责人提前同步进展。',
+  moments: '历时两个月的项目顺利上线，感谢并肩作战的每一位伙伴。',
+  speech: '在季度复盘会上作个人项目总结，重点分享交付成果与下阶段提效规划。',
+  apology: '因第三方接口变更导致交付顺延半天，已制定补救方案并同步最新排期。',
+  application: '申请开通线上协作工具与云端测试环境权限，用于新版本自动化回归测试。',
+  greeting: '给长期合作的客户发送节日问候与季度服务回顾，表达持续合作诚意。',
 };
 
-export default function Home({ title = '写作翻译' }: { title?: string }) {
+export default function Home({ title = '职场写作翻译' }: { title?: string }) {
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const mode = (MODES.includes(params.get('m') as Mode) ? params.get('m') : 'write') as Mode;
   const [meta, reload, error] = useLoad(getMeta);
   const [usage] = useLoad(getUsage);
+  const menuItems: BillsMenuItem[] = [
+    {
+      key: 'history',
+      label: '历史文稿',
+      icon: <History size={17} strokeWidth={2} />,
+      onClick: () => navigate(`${BASE}/history`),
+    },
+    {
+      key: 'schedule',
+      label: '个人日程待办',
+      icon: <CalendarCheck2 size={17} strokeWidth={2} />,
+      dividerBefore: true,
+      onClick: () => navigate(`${BASE}/work/schedule`),
+    },
+    {
+      key: 'notes',
+      label: '会议纪要速记',
+      icon: <FileText size={17} strokeWidth={2} />,
+      onClick: () => navigate(`${BASE}/work/notes`),
+    },
+    {
+      key: 'vault',
+      label: '个人资料库',
+      icon: <Briefcase size={17} strokeWidth={2} />,
+      onClick: () => navigate(`${BASE}/work/vault`),
+    },
+  ];
   return (
-    <div className="r-page wr-page">
-      <NavBar
-        title={title}
-        right={
-          <Link to={`${BASE}/history`} aria-label="历史记录" className="wr-history">
-            <History size={17} strokeWidth={1.9} /> 历史
-          </Link>
-        }
-      />
+    <div className="r-page wr-page bl-page">
+      <BillsHeader title={title} right={<BillsGlassMenu items={menuItems} ariaLabel="更多工作助手" />} />
       <div className="r-scroll wr-scroll">
         <AppleChipGroup
           className="wr-seg"

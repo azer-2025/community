@@ -61,7 +61,10 @@ const SERVICE_ICON_MAP: Record<string, { icon: IconComp; bg: string; fg: string 
   study: { icon: BookOpen, bg: '#DBEAFE', fg: '#1D4ED8' },
   essay: { icon: PenLine, bg: '#FEF3C7', fg: '#B45309' },
   speaking: { icon: Mic, bg: '#DCFCE7', fg: '#15803D' },
-  writing: { icon: Briefcase, bg: '#DCFCE7', fg: '#285844' },
+  writing: { icon: PenLine, bg: '#DCFCE7', fg: '#15803D' },
+  'work-schedule': { icon: CalendarCheck2, bg: '#E0E7FF', fg: '#4338CA' },
+  'work-notes': { icon: FileText, bg: '#DBEAFE', fg: '#1D4ED8' },
+  'work-vault': { icon: Briefcase, bg: '#FEF3C7', fg: '#B45309' },
   assistant: { icon: Briefcase, bg: '#DCFCE7', fg: '#285844' },
 };
 
@@ -159,7 +162,7 @@ const ENVELOPE_THEMES: Record<string, EnvelopeTheme> = {
   },
   工作助手: {
     code: 'WORK',
-    script: '写作 · 纪要',
+    script: '日程 · 写作 · 纪要',
     titleSuffix: '',
     photos: [
       'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=320&q=80',
