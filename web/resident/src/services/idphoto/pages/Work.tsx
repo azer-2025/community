@@ -142,7 +142,6 @@ export default function Work() {
                 <a className="ip-sheet" href={w.sheet} target="_blank" rel="noreferrer">
                   <img src={w.sheet} alt="6 寸冲印版" />
                 </a>
-                <p className="ip-note left">保存到手机后，拿到照相馆或自助冲印机按 6 寸冲印，沿浅灰线剪开就行。</p>
               </>
             )}
           </>
