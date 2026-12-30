@@ -211,27 +211,92 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
     }
   };
 
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetDy, setSheetDy] = useState(0);
+  const dragRef = useRef<{ y: number; t: number; v: number } | null>(null);
   const last = [...messages].reverse().find((message) => message.role === 'user');
-  const showSheet = expanded && (messages.length > 0 || Boolean(result) || Boolean(status));
+  const wantSheet = expanded && (messages.length > 0 || Boolean(result) || Boolean(status));
+  const [sheetMounted, setSheetMounted] = useState(wantSheet);
+
+  useEffect(() => {
+    if (wantSheet) {
+      setSheetMounted(true);
+      setSheetDy(0);
+      const raf = requestAnimationFrame(() => requestAnimationFrame(() => setSheetOpen(true)));
+      return () => cancelAnimationFrame(raf);
+    }
+    setSheetOpen(false);
+    setSheetDy(0);
+    const timer = window.setTimeout(() => setSheetMounted(false), 380);
+    return () => window.clearTimeout(timer);
+  }, [wantSheet]);
+
+  const dismissSheet = () => {
+    if (busy) return;
+    setExpanded(false);
+  };
+
+  const onGrabDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    dragRef.current = { y: e.clientY, t: e.timeStamp, v: 0 };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onGrabMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = dragRef.current;
+    if (!d) return;
+    const next = Math.max(0, e.clientY - d.y);
+    d.v = (next - sheetDy) / Math.max(1, e.timeStamp - d.t);
+    d.t = e.timeStamp;
+    setSheetDy(next);
+  };
+  const onGrabUp = () => {
+    const d = dragRef.current;
+    dragRef.current = null;
+    if (!d) return;
+    if (sheetDy > 90 || d.v > 0.55) dismissSheet();
+    else setSheetDy(0);
+  };
+
+  const dragging = dragRef.current !== null;
+
   return (
     <>
-      {showSheet && (
+      {sheetMounted && (
         <button
           type="button"
-          className="album-voice-scrim"
+          className={`album-voice-scrim${sheetOpen ? ' is-open' : ''}`}
           aria-label="收起相册助手"
-          onClick={() => !busy && setExpanded(false)}
+          onClick={dismissSheet}
         />
       )}
-      <section className={`album-voice${showSheet ? ' is-sheet' : ''}`} aria-label="相册 AI 对话" ref={root}>
-        {showSheet && (
+      <section
+        className={`album-voice${sheetMounted ? ' is-sheet' : ''}${sheetOpen ? ' is-open' : ''}${dragging ? ' is-dragging' : ''}`}
+        style={sheetMounted && sheetDy > 0 ? { transform: `translate3d(0, ${sheetDy}px, 0)` } : undefined}
+        aria-label="相册 AI 对话"
+        ref={root}
+      >
+        {sheetMounted && (
           <>
-            <div className="album-voice-grab" aria-hidden="true" />
-            <div className="album-voice-header">
-              <strong>相册助手</strong>
-              <button type="button" aria-label="收起对话" disabled={busy} onClick={() => setExpanded(false)}>
-                <ChevronDown size={20} />
-              </button>
+            <div
+              className="album-voice-grab-zone"
+              onPointerDown={onGrabDown}
+              onPointerMove={onGrabMove}
+              onPointerUp={onGrabUp}
+              onPointerCancel={onGrabUp}
+            >
+              <div className="album-voice-grab" aria-hidden="true" />
+              <div className="album-voice-header">
+                <strong>相册助手</strong>
+                <button
+                  type="button"
+                  className="album-voice-close"
+                  aria-label="收起对话"
+                  disabled={busy}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={dismissSheet}
+                >
+                  <ChevronDown size={18} strokeWidth={2.2} />
+                </button>
+              </div>
             </div>
             <div className="album-voice-thread" ref={thread} aria-live="polite">
               {messages.map((message, i) => (
@@ -253,7 +318,12 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
               {!!result?.items.length && (
                 <div className="album-voice-results">
                   {result.items.slice(0, 4).map((photo, index) => (
-                    <Link key={photo.id} to={`/s/album/photo/${photo.id}`} aria-label={`打开第 ${index + 1} 张照片`}>
+                    <Link
+                      key={photo.id}
+                      to={`/s/album/photo/${photo.id}`}
+                      style={{ animationDelay: `${index * 45}ms` }}
+                      aria-label={`打开第 ${index + 1} 张照片`}
+                    >
                       <img src={photo.thumb} alt="" loading="lazy" />
                     </Link>
                   ))}
@@ -262,15 +332,19 @@ function VoiceBox({ resident, sessionId, onNew, upload, voiceReady }: VoiceProps
               {!!result?.items.length && (
                 <button
                   type="button"
-                  className="album-voice-plain"
+                  className={`album-voice-plain${refine ? ' is-active' : ''}`}
                   aria-pressed={refine}
                   disabled={busy}
                   onClick={() => setRefine((current) => !current)}
                 >
-                  {refine ? '正在限定这批照片 · 取消' : `在这 ${result.items.length} 张里继续找`}
+                  {refine ? '正在限定这批照片 · 点此取消' : `在这 ${result.items.length} 张里继续找`}
                 </button>
               )}
-              {status && <p role="status">{status}</p>}
+              {status && (
+                <p className="album-voice-status" role="status">
+                  {status}
+                </p>
+              )}
             </div>
           </>
         )}
