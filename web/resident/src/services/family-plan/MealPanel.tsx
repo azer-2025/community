@@ -61,7 +61,14 @@ export function MealPicker({ at, people, source, plan, pending, onApply, onManua
         if (items.length === 1) setSelected(items[0]);
       },
       (err) => {
-        if (alive) setIssue(err.message || '菜谱读取失败');
+        if (!alive) return;
+        const status = (err as { status?: number })?.status;
+        if (status === 404 || /找不到这份行动单/.test(String(err?.message || ''))) {
+          setRows([]);
+          onMatched?.(false);
+          return;
+        }
+        setIssue(err.message || '菜谱读取失败');
       },
     );
     return () => {

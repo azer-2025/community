@@ -16,6 +16,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useResidentToken } from '../../../api/client';
 import { AppleChipGroup, AppleDisclosure, Button, ErrorState, NavBar, useLoad } from '../../../components';
 import '../../bills/bills.css';
+import { BillsHeader } from '../../bills/BillsUi';
 import { getMeal, type MealSnapshot } from '../../recipes/meal-api';
 import { meals } from '../../recipes/planner';
 import { type DateField, DateFieldButton, DateTimeEditor, PeopleField } from '../ActionControls';
@@ -416,8 +417,8 @@ function Editor({
   };
   return (
     <>
-      <div className="r-page fa-page fa-maple-page fa-maple-draft" inert={!!dateField}>
-        <NavBar title={stage === 'review' ? '确认安排' : '新建安排'} compact />
+      <div className="r-page bl-page fa-page fa-maple-page fa-maple-draft" inert={!!dateField}>
+        <BillsHeader title={stage === 'review' ? '确认安排' : '新建安排'} />
         <main className="r-scroll fa-wrap">
           {stage !== 'review' && (
             <>
