@@ -28,7 +28,6 @@ import { isAlertNotice, readPinnedIds, writePinnedIds } from '../notices-pin';
 import { agoText, timeParts } from '../parts';
 
 type Tab = 'all' | 'notice' | 'activity';
-const TAB_ORDER: Tab[] = ['all', 'notice', 'activity'];
 const METER_SLOTS = ['m0', 'm1', 'm2', 'm3', 'm4'] as const;
 const SK_KEYS = ['s1', 's2', 's3', 's4'] as const;
 
@@ -94,7 +93,7 @@ function NoticeRow({
   const filled = ratio >= 1 ? 5 : ratio > 0 ? Math.max(1, Math.round(ratio * 5)) : 0;
 
   return (
-    <li className="gnl-item gnl-in" style={{ '--i': index } as CSSProperties}>
+    <li className="gnl-item">
       <div className={`gnl-row${past ? ' is-past' : ''}`}>
         <div className="gnl-row-main">
           <Link to={`${BASE}/notices/${n.id}`} className="gnl-link">
@@ -155,7 +154,6 @@ export default function Notices() {
   const [params, setParams] = useSearchParams();
   const tabParam = params.get('tab');
   const tab: Tab = tabParam === 'notice' || tabParam === 'activity' ? tabParam : 'all';
-  const [tabDir, setTabDir] = useState<'' | 'is-fwd' | 'is-back'>('');
   const [query, setQuery] = useState('');
   const [pinnedOnly, setPinnedOnly] = useState(false);
   const [newOnly, setNewOnly] = useState(false);
@@ -183,7 +181,6 @@ export default function Notices() {
 
   const onTab = (next: Tab) => {
     if (next === tab) return;
-    setTabDir(TAB_ORDER.indexOf(next) > TAB_ORDER.indexOf(tab) ? 'is-fwd' : 'is-back');
     setParams(next === 'all' ? {} : { tab: next }, { replace: true });
   };
 
@@ -335,7 +332,7 @@ export default function Notices() {
         )}
 
         {/* 单列横条列表 */}
-        <div key={tab} className={`gnl-body ${tabDir}`}>
+        <div className="gnl-body">
           {error ? (
             <ErrorState message={error} onRetry={reload} />
           ) : !rows ? (
