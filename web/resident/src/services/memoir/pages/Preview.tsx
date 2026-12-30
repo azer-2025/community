@@ -159,7 +159,7 @@ function PlateImage({ src, alt }: { src: string; alt: string }) {
       </button>
     );
   }
-  return <img src={url} alt={alt} loading="lazy" draggable={false} onError={() => setFailed(true)} />;
+  return <img src={url} alt={alt} decoding="sync" draggable={false} onError={() => setFailed(true)} />;
 }
 
 /** 将回忆录自动排布为沉浸式古典单页书本（每页约 230-280 字，完整适配一屏无需上下滚动） */
@@ -381,9 +381,18 @@ export default function Preview() {
     (startProgress = 0.99, startLift = 0.2) => {
       if (safeIdx <= 0) return;
       setChromeOpen(false);
-      animateCurl('prev', startProgress, 0, startLift, 0.26, Math.round(400 * Math.max(0.35, startProgress)), () => {
-        setPageIdx((i) => Math.max(0, i - 1));
-      });
+      // 终点精准对齐静息态右下角微卷（progress=0.042, lift=0.34），落地交接零跳动
+      animateCurl(
+        'prev',
+        startProgress,
+        0.042,
+        startLift,
+        0.34,
+        Math.round(400 * Math.max(0.35, startProgress)),
+        () => {
+          setPageIdx((i) => Math.max(0, i - 1));
+        },
+      );
     },
     [safeIdx, animateCurl],
   );
@@ -576,6 +585,8 @@ export default function Preview() {
     : canRestCorner
       ? computeCurlGeometry(stageSize.w, stageSize.h, 0.042, 0.34)
       : null;
+  // 当翻页进度接近 1.0 且多边形已被完全掀离时，隐藏顶层页防止 iOS Safari 丢弃 clip-path 闪现整页
+  const topPeeledAway = Boolean(curl && !geom && curl.progress > 0.5);
 
   const stageStyle = { '--mr-fs': `${fontSize}px` } as CSSProperties;
 
@@ -609,8 +620,8 @@ export default function Preview() {
         </div>
       )}
 
-      {/* 顶层当前页（沿折痕精准裁剪，左侧保留书页，右下剥离卷起） */}
-      {pages[topIdx] && (
+      {/* 顶层当前页（沿折痕精准裁剪，左侧保留书页，右下剥离卷起；已完全掀离时不渲染以防闪现） */}
+      {pages[topIdx] && !topPeeledAway && (
         <article className="mr-sheet is-top" style={geom ? { clipPath: geom.frontClip } : undefined}>
           {renderSheet(pages[topIdx], book, topIdx, totalPages)}
           {geom && (
