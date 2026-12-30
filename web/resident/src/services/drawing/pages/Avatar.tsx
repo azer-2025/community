@@ -1,7 +1,8 @@
 import { Check } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import '../../bills/bills.css';
 import { BillsHeader } from '../../bills/BillsUi';
 import { createWork, getMeta } from '../api';
 import { PhotoPick, previewOf, SubmitBar, usePhoto } from '../parts';
@@ -15,6 +16,34 @@ export default function Avatar() {
   const [photo, setPhoto] = usePhoto();
   const [chosen, setStyle] = useState(params.get('style') ?? '');
   const [busy, setBusy] = useState(false);
+  const styleGridRef = useRef<HTMLDivElement>(null);
+  const styleBtnMap = useRef(new Map<string, HTMLButtonElement>());
+  const [styleThumb, setStyleThumb] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const styleReady = useRef(false);
+  const [styleAnim, setStyleAnim] = useState(false);
+
+  const style = meta ? (meta.styles.some((s) => s.key === chosen) ? chosen : meta.styles[0].key) : '';
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const btn = style ? styleBtnMap.current.get(style) : undefined;
+      if (!btn) {
+        setStyleThumb(null);
+        return;
+      }
+      setStyleThumb({ x: btn.offsetLeft, y: btn.offsetTop, w: btn.offsetWidth, h: btn.offsetHeight });
+      if (!styleReady.current) {
+        styleReady.current = true;
+        requestAnimationFrame(() => setStyleAnim(true));
+      }
+    };
+    measure();
+    const el = styleGridRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [style]);
 
   if (error)
     return (
@@ -22,7 +51,6 @@ export default function Avatar() {
         <ErrorState message={error} onRetry={reload} />
       </Shell>
     );
-  const style = meta ? (meta.styles.some((s) => s.key === chosen) ? chosen : meta.styles[0].key) : '';
 
   if (meta && !meta.kinds.avatar.ready) {
     return (
@@ -71,10 +99,26 @@ export default function Avatar() {
       {!meta ? (
         <StylesSkeleton />
       ) : (
-        <div className="dr-styles">
+        <div ref={styleGridRef} className="dr-styles">
+          {styleThumb && (
+            <span
+              className={`ap-chip-thumb dr-style-thumb${styleAnim ? ' is-anim' : ''}`}
+              aria-hidden="true"
+              style={{
+                width: styleThumb.w,
+                height: styleThumb.h,
+                transform: `translate3d(${styleThumb.x}px, ${styleThumb.y}px, 0)`,
+              }}
+            />
+          )}
           {meta.styles.map((s) => (
             <button
               key={s.key}
+              ref={(node) => {
+                if (node) styleBtnMap.current.set(s.key, node);
+                else styleBtnMap.current.delete(s.key);
+              }}
+              type="button"
               aria-pressed={s.key === style}
               className={`dr-style${s.key === style ? ' on' : ''}`}
               onClick={() => setStyle(s.key)}
@@ -83,7 +127,7 @@ export default function Avatar() {
                 <img src={previewOf(s.key)} alt="" />
                 {s.key === style && (
                   <i>
-                    <Check size={14} strokeWidth={3} />
+                    <Check size={13} strokeWidth={3} />
                   </i>
                 )}
               </span>
@@ -99,7 +143,7 @@ export default function Avatar() {
 
 function Shell({ children, bar }: { children: ReactNode; bar?: ReactNode }) {
   return (
-    <div className="r-page">
+    <div className="r-page bl-page">
       <BillsHeader title="卡通头像" />
       <div className="r-scroll dr-form">{children}</div>
       {bar}

@@ -1,7 +1,8 @@
 import { RefreshCw } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, ErrorState, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import '../../bills/bills.css';
 import { BillsHeader } from '../../bills/BillsUi';
 import { type CardTemplate, createWork, getMeta } from '../api';
 import { AiMark, PhotoPick, previewOf, SubmitBar, usePhoto } from '../parts';
@@ -19,6 +20,33 @@ export default function Card() {
   const [chosen, setChosen] = useState(params.get('style') ?? '');
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const tplGridRef = useRef<HTMLDivElement>(null);
+  const tplBtnMap = useRef(new Map<string, HTMLButtonElement>());
+  const [tplThumb, setTplThumb] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const tplReady = useRef(false);
+  const [tplAnim, setTplAnim] = useState(false);
+  const activeKey = meta ? (meta.templates.find((t) => t.key === chosen)?.key ?? meta.templates[0]?.key ?? '') : '';
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const btn = activeKey ? tplBtnMap.current.get(activeKey) : undefined;
+      if (!btn) {
+        setTplThumb(null);
+        return;
+      }
+      setTplThumb({ x: btn.offsetLeft, y: btn.offsetTop, w: btn.offsetWidth, h: btn.offsetHeight });
+      if (!tplReady.current) {
+        tplReady.current = true;
+        requestAnimationFrame(() => setTplAnim(true));
+      }
+    };
+    measure();
+    const el = tplGridRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [activeKey]);
 
   if (error)
     return (
@@ -81,10 +109,26 @@ export default function Card() {
       }
     >
       <h2 className="dr-step">1 · 选模板</h2>
-      <div className="dr-tpls">
+      <div ref={tplGridRef} className="dr-tpls">
+        {tplThumb && (
+          <span
+            className={`ap-chip-thumb dr-tpl-thumb${tplAnim ? ' is-anim' : ''}`}
+            aria-hidden="true"
+            style={{
+              width: tplThumb.w,
+              height: tplThumb.h,
+              transform: `translate3d(${tplThumb.x}px, ${tplThumb.y}px, 0)`,
+            }}
+          />
+        )}
         {meta.templates.map((t) => (
           <button
             key={t.key}
+            ref={(node) => {
+              if (node) tplBtnMap.current.set(t.key, node);
+              else tplBtnMap.current.delete(t.key);
+            }}
+            type="button"
             aria-pressed={t.key === template.key}
             className={`dr-tpl${t.key === template.key ? ' on' : ''}`}
             onClick={() => setChosen(t.key)}
@@ -205,7 +249,7 @@ function CardBarSkeleton() {
 
 function Shell({ children, bar }: { children: ReactNode; bar?: ReactNode }) {
   return (
-    <div className="r-page">
+    <div className="r-page bl-page">
       <BillsHeader title="节日贺卡" />
       <div className="r-scroll dr-form">{children}</div>
       {bar}

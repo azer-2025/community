@@ -159,6 +159,7 @@ def list_works(
     db: Session = Depends(get_db),
 ):
     """我的作品，新的在前；counts 是各类作品数（不受 kind 筛选影响）。"""
+    drawing.ensure_demo_data(db, me)
     mine = select(DrawingWork).where(DrawingWork.resident_id == me.id)
     counts = dict(
         db.execute(
@@ -288,6 +289,7 @@ def _my_print(db: Session, print_id: int, me: Resident) -> PrintOrder:
 @router.get("/prints")
 def list_prints(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     """我的冲印单，新的在前。"""
+    drawing.ensure_demo_data(db, me)
     orders = db.scalars(
         select(PrintOrder).where(PrintOrder.resident_id == me.id).order_by(PrintOrder.id.desc()).limit(50)
     ).all()

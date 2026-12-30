@@ -1326,28 +1326,82 @@
   font-weight: 600;
 }
 
-/* 风格与模板选中态（改为苹果黑描边 + 黑色对勾） */
+/* 统一纯白画布 + 无缝磨砂顶栏（对齐报事报修 #ffffff） */
+.dr-scope,
+.dr-scope .r-page,
+.dr-scope .r-scroll {
+  background: #ffffff;
+}
+
+.dr-scope .bl-head {
+  background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  border-bottom: 0;
+}
+
+/* 消除卡片聚焦内白框异常 */
+.dr-scope .dr-feat,
+.dr-scope .dr-feat:focus,
+.dr-scope .dr-feat:focus-visible {
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  overflow: hidden;
+}
+
+/* 风格与模板选中态：报事报修同款 2D 弹性飞移液态玻璃滑块（去黑框） */
+.dr-scope .dr-styles,
+.dr-scope .dr-tpls {
+  position: relative;
+}
+
+.dr-scope .dr-style,
+.dr-scope .dr-tpl {
+  position: relative;
+  z-index: 2;
+  padding: 6px 6px 8px;
+  border-radius: 20px;
+  background: rgba(242, 243, 247, 0.56);
+  border: 1px solid rgba(15, 23, 42, 0.04);
+  transition:
+    transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.dr-scope .dr-style:active,
+.dr-scope .dr-tpl:active {
+  transform: scale(0.95);
+}
+
 .dr-scope .dr-style.on,
 .dr-scope .dr-tpl.on {
+  background: transparent;
+  border-color: transparent;
   color: #111114;
   font-weight: 700;
 }
 
+.dr-scope .dr-style-thumb,
+.dr-scope .dr-tpl-thumb {
+  border-radius: 20px;
+}
+
 .dr-scope .dr-style-img,
 .dr-scope .dr-tpl-paper {
-  border-radius: 18px;
-  box-shadow: 0 4px 12px rgba(17, 17, 20, 0.06);
+  border-radius: 15px;
+  outline: none;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
 }
 
 .dr-scope .dr-style.on .dr-style-img,
 .dr-scope .dr-tpl.on .dr-tpl-paper {
-  outline: 2.5px solid #111114;
-  outline-offset: 2px;
+  outline: none;
 }
 
 .dr-scope .dr-style-img i {
-  background: #111114;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
+  background: #22b567;
+  box-shadow: 0 2px 8px rgba(34, 181, 103, 0.32);
 }
 
 /* 全站苹果胶囊按钮体系（主按钮黑底白字胶囊 / 次按钮毛玻璃胶囊） */
@@ -1439,35 +1493,180 @@
   padding-top: 10px;
 }
 
-/* 选动法 / 选冲印尺寸 苹果玻璃选项卡 */
+/* 选动法 / 选冲印尺寸 苹果玻璃 2D 弹性飞移滑块（去黑框） */
+.dr-scope .dr-motions {
+  position: relative;
+}
+
+.dr-scope .dr-motion-thumb {
+  border-radius: 22px;
+}
+
 .dr-scope .dr-motion,
 .dr-scope .dr-size {
+  position: relative;
+  z-index: 2;
   border-radius: 22px;
-  border: 1px solid rgba(255, 255, 255, 0.96);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(246, 246, 250, 0.82) 100%);
-  -webkit-backdrop-filter: blur(18px) saturate(185%);
-  backdrop-filter: blur(18px) saturate(185%);
-  box-shadow:
-    0 6px 20px rgba(17, 17, 20, 0.045),
-    0 1px 2px rgba(17, 17, 20, 0.03),
-    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  border: 1px solid rgba(15, 23, 42, 0.045);
+  background: rgba(242, 243, 247, 0.78);
+  box-shadow: none;
   transition:
-    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 0.22s ease;
+    transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.22s ease,
+    border-color 0.22s ease;
 }
 
 .dr-scope .dr-motion:active,
 .dr-scope .dr-size:active {
+  transform: scale(0.97);
+}
+
+.dr-scope .dr-motion.on {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.dr-scope .dr-size.on {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(15, 23, 42, 0.06);
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.045),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+}
+
+.dr-scope .dr-motion.on .dr-motion-check {
+  background: #22b567;
+  border-color: #22b567;
+  color: #ffffff;
+}
+
+/* 我的冲印重做：清晰分组卡片 + 空态垂直排版 */
+.dr-prints-scroll {
+  padding: 8px 0 calc(120px + var(--safe-b, 0px));
+}
+
+.dr-prints-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 28px 24px 0;
+}
+
+.dr-prints-empty .r-empty {
+  margin: 0;
+  padding: 24px 16px 8px;
+}
+
+.dr-prints-empty p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(60, 60, 67, 0.62);
+  text-align: center;
+}
+
+.dr-prints-foot {
+  padding: 20px 16px 8px;
+}
+
+.dr-empty-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  max-width: 280px;
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: #111114;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
+  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.dr-prints-foot .dr-empty-cta {
+  max-width: none;
+}
+
+.dr-empty-cta:active {
+  transform: scale(0.96);
+}
+
+.dr-scope .dr-prints {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 16px 0;
+}
+
+.dr-scope .dr-print-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(15, 23, 42, 0.055);
+  box-shadow:
+    0 2px 10px rgba(15, 23, 42, 0.032),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.dr-scope .dr-print-row:active {
   transform: scale(0.975);
 }
 
-.dr-scope .dr-motion.on,
-.dr-scope .dr-size.on {
-  background: #ffffff;
-  box-shadow:
-    inset 0 0 0 1.8px #111114,
-    0 10px 26px rgba(17, 17, 20, 0.085);
+.dr-scope .dr-print-row img {
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+  object-fit: cover;
+  flex: none;
+}
+
+.dr-scope .dr-code-mini {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(10, 132, 255, 0.1);
+  color: #0a84ff;
+  font-size: 11.5px;
+  font-weight: 650;
+  width: fit-content;
+}
+
+.dr-scope .dr-pstatus {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+  flex: none;
+}
+
+.dr-scope .dr-pstatus.arrived {
+  background: rgba(52, 199, 89, 0.13);
+  color: #16803d;
+}
+
+.dr-scope .dr-pstatus.accepted,
+.dr-scope .dr-pstatus.printed {
+  background: rgba(10, 132, 255, 0.1);
+  color: #0a84ff;
+}
+
+.dr-scope .dr-pstatus.picked,
+.dr-scope .dr-pstatus.closed {
+  background: rgba(118, 118, 128, 0.1);
+  color: #6e6e73;
 }
 
 /* 选中对勾圆点苹果弹簧弹出动效 */

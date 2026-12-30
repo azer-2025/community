@@ -1,7 +1,8 @@
 import { Check } from 'lucide-react';
-import { type CSSProperties, type ReactNode, useState } from 'react';
+import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Emoji, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import '../../bills/bills.css';
 import { BillsHeader } from '../../bills/BillsUi';
 import { createWork, getMeta } from '../api';
 import { PhotoPick, SubmitBar, usePhoto } from '../parts';
@@ -21,6 +22,35 @@ export default function Animate() {
   const [photo, setPhoto] = usePhoto();
   const [chosen, setChosen] = useState(params.get('style') ?? '');
   const [busy, setBusy] = useState(false);
+  const motionRef = useRef<HTMLDivElement>(null);
+  const motionMap = useRef(new Map<string, HTMLButtonElement>());
+  const [motionThumb, setMotionThumb] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const motionReady = useRef(false);
+  const [motionAnim, setMotionAnim] = useState(false);
+
+  const motion = meta ? (meta.motions.find((m) => m.key === chosen) ?? meta.motions[0]) : null;
+  const motionKey = motion?.key ?? '';
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const btn = motionKey ? motionMap.current.get(motionKey) : undefined;
+      if (!btn) {
+        setMotionThumb(null);
+        return;
+      }
+      setMotionThumb({ x: btn.offsetLeft, y: btn.offsetTop, w: btn.offsetWidth, h: btn.offsetHeight });
+      if (!motionReady.current) {
+        motionReady.current = true;
+        requestAnimationFrame(() => setMotionAnim(true));
+      }
+    };
+    measure();
+    const el = motionRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [motionKey]);
 
   if (error)
     return (
@@ -28,7 +58,6 @@ export default function Animate() {
         <ErrorState message={error} onRetry={reload} />
       </Shell>
     );
-  const motion = meta ? (meta.motions.find((m) => m.key === chosen) ?? meta.motions[0]) : null;
 
   if (meta && !meta.kinds.animate.ready) {
     return (
@@ -77,12 +106,28 @@ export default function Animate() {
       {!meta || !motion ? (
         <MotionsSkeleton />
       ) : (
-        <div className="dr-motions">
+        <div ref={motionRef} className="dr-motions">
+          {motionThumb && (
+            <span
+              className={`ap-chip-thumb dr-motion-thumb${motionAnim ? ' is-anim' : ''}`}
+              aria-hidden="true"
+              style={{
+                width: motionThumb.w,
+                height: motionThumb.h,
+                transform: `translate3d(${motionThumb.x}px, ${motionThumb.y}px, 0)`,
+              }}
+            />
+          )}
           {meta.motions.map((m, i) => {
             const on = m.key === motion.key;
             return (
               <button
                 key={m.key}
+                ref={(node) => {
+                  if (node) motionMap.current.set(m.key, node);
+                  else motionMap.current.delete(m.key);
+                }}
+                type="button"
                 aria-pressed={on}
                 className={`dr-motion${on ? ' on' : ''}`}
                 style={{ '--i': i } as CSSProperties}
@@ -110,7 +155,7 @@ export default function Animate() {
 
 function Shell({ children, bar }: { children: ReactNode; bar?: ReactNode }) {
   return (
-    <div className="r-page">
+    <div className="r-page bl-page">
       <BillsHeader title="画作变动画" />
       <div className="r-scroll dr-form">{children}</div>
       {bar}

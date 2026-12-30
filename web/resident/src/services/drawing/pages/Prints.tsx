@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { Empty, ErrorState, Sk, Skeleton, useLoad } from '../../../components';
 import { yuan } from '../../../pay/api';
+import '../../bills/bills.css';
 import { BillsHeader } from '../../bills/BillsUi';
 import { listPrints, type PrintOrder } from '../api';
 
@@ -10,27 +11,37 @@ import { listPrints, type PrintOrder } from '../api';
 export default function Prints() {
   const [data, reload, error] = useLoad(listPrints);
   return (
-    <div className="r-page">
+    <div className="r-page bl-page dr-prints-page">
       <BillsHeader title="我的冲印" />
-      <div className="r-scroll">
+      <div className="r-scroll dr-prints-scroll">
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
           <PrintsSkeleton />
         ) : data.items.length === 0 ? (
-          <Empty>
-            还没有冲印过。打开一件作品，点「冲印」就能印成照片或贺卡
-            <Link className="r-btn ghost dr-empty-btn" to="/s/drawing/works">
-              <Printer size={18} />
-              挑一件作品
+          <div className="dr-prints-empty">
+            <Empty>
+              <p>还没有冲印过。打开一件作品，点「冲印」就能印成照片或贺卡。</p>
+            </Empty>
+            <Link className="dr-empty-cta" to="/s/drawing/works">
+              <Printer size={17} />
+              挑一件作品去冲印
             </Link>
-          </Empty>
-        ) : (
-          <div className="dr-prints">
-            {data.items.map((o, i) => (
-              <PrintRow key={o.id} order={o} index={i} />
-            ))}
           </div>
+        ) : (
+          <>
+            <div className="dr-prints">
+              {data.items.map((o, i) => (
+                <PrintRow key={o.id} order={o} index={i} />
+              ))}
+            </div>
+            <div className="dr-prints-foot">
+              <Link className="dr-empty-cta" to="/s/drawing/works">
+                <Printer size={17} />
+                再冲印一件作品
+              </Link>
+            </div>
+          </>
         )}
       </div>
     </div>

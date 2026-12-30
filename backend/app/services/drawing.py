@@ -35,7 +35,7 @@ import tempfile
 import threading
 import tomllib
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import httpx
@@ -829,6 +829,103 @@ def advance(db: Session, order: PrintOrder, staff: Staff) -> PrintOrder:
     _notify(db, order, resident)
     db.commit()
     return order
+
+
+_DEMO_DRAWING_DIR = Path(__file__).resolve().parent.parent / "seed" / "demo_drawing"
+_DEMO_DRAWING_WORKS = (
+    ("avatar", "cartoon3d", "", "cartoon3d.webp"),
+    ("card", "newyear", "新的一年，愿你万事顺意，平安喜乐。", "newyear.webp"),
+    ("avatar", "watercolor", "", "watercolor.webp"),
+    ("card", "spring", "岁岁平安，阖家欢乐，万事胜意。", "spring.webp"),
+)
+
+
+def _store_demo_webp(db: Session, uploader: str, path: Path, now: datetime) -> StoredFile:
+    data = path.read_bytes()
+    bucket = BUCKETS["drawing"]
+    key = storage.new_key("image/webp")
+    storage.put_bytes(bucket, key, data, "image/webp")
+    row = StoredFile(
+        service=bucket.domain,
+        key=key,
+        filename=path.name,
+        content_type="image/webp",
+        size=len(data),
+        uploader=uploader,
+        status=UPLOAD_DONE,
+        done_at=now,
+    )
+    db.add(row)
+    db.flush()
+    return row
+
+
+def ensure_demo_data(db: Session, me: Resident) -> None:
+    """当前居民尚无 AI 绘画作品时，幂等补齐 4 份演示作品 + 3 笔冲印单（放在上月，不占本月免费次数）。"""
+    if db.scalar(select(DrawingWork.id).where(DrawingWork.resident_id == me.id).limit(1)) is not None:
+        return
+    if not _DEMO_DRAWING_DIR.is_dir():
+        return
+    now = utcnow()
+    # 放到上月，避免占用本月 10 次免费额度
+    base_time = now - timedelta(days=35)
+    uploader = uploader_of(me)
+    created_works: list[DrawingWork] = []
+    for index, (kind, style, text, filename) in enumerate(_DEMO_DRAWING_WORKS, 1):
+        path = _DEMO_DRAWING_DIR / filename
+        if not path.is_file():
+            continue
+        created = base_time + timedelta(days=index * 2, hours=index)
+        stored = _store_demo_webp(db, uploader, path, created)
+        work = DrawingWork(
+            house_id=me.house_id,
+            resident_id=me.id,
+            kind=kind,
+            style=style,
+            source_file_id=stored.id,
+            result_file_ids=[stored.id],
+            thumb_file_ids=[stored.id],
+            text=text,
+            cost=cost_of(kind),
+            status="done",
+            created_at=created,
+            done_at=created + timedelta(seconds=28),
+            labeled=True,
+        )
+        db.add(work)
+        db.flush()
+        created_works.append(work)
+    if not created_works:
+        return
+    if db.scalar(select(PrintOrder.id).where(PrintOrder.resident_id == me.id).limit(1)) is None:
+        demo_prints = (
+            (created_works[0], "6in", 4, "arrived", "829401", 2),
+            (created_works[min(1, len(created_works) - 1)], "card", 2, "accepted", "", 1),
+            (created_works[min(2, len(created_works) - 1)], "8in-frame", 1, "picked", "613048", 5),
+        )
+        for idx, (work, size_key, qty, status, code, days_ago) in enumerate(demo_prints, 1):
+            _, unit_fen = PRINT_SIZES[size_key]
+            created = now - timedelta(days=days_ago, hours=idx)
+            order = PrintOrder(
+                house_id=me.house_id,
+                resident_id=me.id,
+                work_id=work.id,
+                size=size_key,
+                qty=qty,
+                unit_fen=unit_fen,
+                amount_fen=unit_fen * qty,
+                status=status,
+                pay_no=f"DEMO{me.id}{idx:02d}",
+                pickup_code=code,
+                created_at=created,
+                paid_at=created + timedelta(minutes=2),
+                accepted_at=created + timedelta(minutes=15),
+                printed_at=created + timedelta(hours=3) if status in ("arrived", "picked") else None,
+                arrived_at=created + timedelta(hours=6) if status in ("arrived", "picked") else None,
+                picked_at=created + timedelta(hours=12) if status == "picked" else None,
+            )
+            db.add(order)
+    db.commit()
 
 
 # ---- 样图（B1-53） ----
