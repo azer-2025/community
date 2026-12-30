@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ErrorState, Sk, Skeleton, SkText, useToast } from '../../../components';
 import { inWechat } from '../../../shell/wechat';
+import '../../bills/bills.css';
 import { BillsHeader } from '../../bills/BillsUi';
 import { getWork, type Work } from '../api';
 import { ShareSheet } from '../share';
@@ -42,7 +43,7 @@ export default function WorkPage() {
 
   const title = work ? work.kind_name : '作品';
   return (
-    <div className="r-page">
+    <div className="r-page bl-page">
       <BillsHeader title={title} />
       <div className="r-scroll">
         {!work ? (
@@ -109,24 +110,42 @@ function Done({ work, onChange }: { work: Work; onChange: (w: Work) => void }) {
   const [saving, setSaving] = useState(false);
   const video = work.media === 'video';
 
-  /** 存到手机：微信里不让网页直接下载，长按图片保存；其他浏览器下载文件 */
+  /** 存到手机：优先调用 iOS/移动端原生文件分享面板（可直接点「存储图像」），不支持则下载文件 */
   const save = async () => {
+    const src = work.images[0];
+    if (!src) return;
     if (inWechat) {
-      toast(video ? '微信里不能直接存视频：点「分享」发给自己，再在聊天里保存' : '长按上面的图片，选「保存到手机」');
+      toast(video ? '微信里请点「分享」发给自己后再保存视频' : '长按上面的图片，选「保存到手机」');
       return;
     }
     setSaving(true);
     try {
-      const res = await fetch(work.images[0]);
+      const res = await fetch(src);
       if (!res.ok) throw new Error();
-      const url = URL.createObjectURL(await res.blob());
+      const blob = await res.blob();
+      const ext = video ? 'mp4' : blob.type.includes('png') ? 'png' : blob.type.includes('jpeg') ? 'jpg' : 'webp';
+      const filename = `${work.kind_name}-${work.id}.${ext}`;
+      const file = new File([blob], filename, { type: blob.type || (video ? 'video/mp4' : 'image/webp') });
+      if (navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: `${work.kind_name} · ${work.style_name}` });
+          return;
+        } catch (e) {
+          if ((e as DOMException)?.name === 'AbortError') return;
+        }
+      }
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${work.kind_name}-${work.id}.${video ? 'mp4' : 'webp'}`;
+      a.download = filename;
+      document.body.appendChild(a);
       a.click();
+      document.body.removeChild(a);
+      toast('已开始保存，如未自动下载可长按图片保存');
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     } catch {
-      toast('没下载下来，网络不好，请再试一次', 'err');
+      window.open(src, '_blank', 'noopener,noreferrer');
+      toast('已打开原图，长按即可保存到相册');
     } finally {
       setSaving(false);
     }
@@ -155,48 +174,47 @@ function Done({ work, onChange }: { work: Work; onChange: (w: Work) => void }) {
         <span className="dr-ai-tag">AI 生成</span>
       </p>
       <div className="dr-acts">
-        <button className="dr-act" onClick={save} disabled={saving}>
-          <span>{saving ? <span className="r-spinner" /> : <Download size={22} />}</span>
+        <button type="button" className="dr-act" onClick={save} disabled={saving}>
+          <span>{saving ? <span className="r-spinner" /> : <Download size={20} />}</span>
           保存
         </button>
-        <button className="dr-act" onClick={() => setSharing(true)}>
+        <button
+          type="button"
+          className={`dr-act${work.share_token ? ' is-shared' : ''}`}
+          onClick={() => setSharing(true)}
+        >
           <span>
-            <Share2 size={22} />
+            <Share2 size={20} />
           </span>
           {work.share_token ? '已分享' : '分享'}
         </button>
         {work.print_sizes.length > 0 && (
           <Link className="dr-act" to={`/s/drawing/print/${work.id}`}>
             <span>
-              <Printer size={22} />
+              <Printer size={20} />
             </span>
             冲印
           </Link>
         )}
         <Link className="dr-act" to={againOf(work)}>
           <span>
-            <RotateCcw size={22} />
+            <RotateCcw size={20} />
           </span>
           再做一次
         </Link>
-        <Link className="dr-act" to="/s/album/">
+        <Link className="dr-act" to={`/s/album/?from=drawing&work=${work.id}`}>
           <span>
-            <Images size={22} />
+            <Images size={20} />
           </span>
           去相册
         </Link>
-        <Link className="dr-act" to="/s/memoir/">
+        <Link className="dr-act" to={`/s/memoir/?from=drawing&work=${work.id}`}>
           <span>
-            <BookHeart size={22} />
+            <BookHeart size={20} />
           </span>
           回忆录
         </Link>
       </div>
-      <p className="dr-tip center">
-        {video
-          ? '视频右下角带「AI 生成」标识，保存、分享出去也一直带着。'
-          : '图片右下角带「AI 生成」标识，保存、分享、冲印出来都带着。'}
-      </p>
       {sharing && (
         <ShareSheet
           work={work}

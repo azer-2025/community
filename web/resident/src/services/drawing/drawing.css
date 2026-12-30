@@ -1669,6 +1669,215 @@
   color: #6e6e73;
 }
 
+/* ---------- 作品页底部 6 项快捷功能 + 贴底全屏分享抽屉 ---------- */
+.dr-scope .dr-done {
+  padding-bottom: calc(116px + var(--safe-b, 0px));
+}
+
+.dr-scope .dr-acts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 10px;
+  margin: 18px 16px 0;
+}
+
+.dr-scope .dr-act {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 12px 6px;
+  border-radius: 18px;
+  border: 1px solid rgba(15, 23, 42, 0.05);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(244, 245, 249, 0.86) 100%);
+  box-shadow:
+    0 2px 8px rgba(15, 23, 42, 0.03),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1d1d1f;
+  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.dr-scope .dr-act:active {
+  transform: scale(0.94);
+}
+
+.dr-scope .dr-act > span {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.045);
+  color: #111114;
+  display: grid;
+  place-items: center;
+}
+
+.dr-scope .dr-act.is-shared > span {
+  background: rgba(52, 199, 89, 0.13);
+  color: #16803d;
+}
+
+.dr-share-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.dr-share-mask.on {
+  opacity: 1;
+}
+
+.dr-share-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: rgba(15, 23, 42, 0.32);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.dr-share-sheet {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 560px;
+  border-radius: 28px 28px 0 0;
+  background: rgba(255, 255, 255, 0.96);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  backdrop-filter: blur(26px) saturate(190%);
+  border-top: 1px solid rgba(255, 255, 255, 0.98);
+  padding: 10px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -10px 36px rgba(15, 23, 42, 0.14);
+  transform: translateY(36px);
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dr-share-mask.on .dr-share-sheet {
+  transform: translateY(0);
+}
+
+.dr-share-grab {
+  display: block;
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.16);
+  margin: 0 auto 12px;
+}
+
+.dr-share-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.dr-share-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #111114;
+  letter-spacing: -0.015em;
+}
+
+.dr-share-x {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(15, 23, 42, 0.06);
+  color: #52525b;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.dr-share-sheet .dr-share-sub {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: rgba(60, 60, 67, 0.62);
+}
+
+.dr-share-sheet .dr-share-url {
+  width: 100%;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 14px;
+  background: rgba(242, 243, 247, 0.86);
+  padding: 12px 14px;
+  margin: 0 0 16px;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #1d1d1f;
+  word-break: break-all;
+  cursor: pointer;
+}
+
+.dr-share-sheet .dr-share-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dr-share-sheet .dr-share-btns .r-btn {
+  border-radius: 999px;
+  min-height: 48px;
+  font-weight: 600;
+  gap: 7px;
+}
+
+.dr-share-sheet .dr-share-btns > .r-btn {
+  background: #111114;
+  color: #ffffff;
+  border: 0;
+}
+
+.dr-share-sub-btns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dr-share-sub-btns .r-btn.ghost,
+.dr-share-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 999px;
+  background: rgba(242, 243, 247, 0.9);
+  color: #111114;
+  border: 1px solid rgba(15, 23, 42, 0.055);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  gap: 6px;
+}
+
+.dr-share-sheet .dr-share-off {
+  margin: 12px auto 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  height: 38px;
+  border: 0;
+  background: transparent;
+  color: #dc2626;
+  font-size: 13.5px;
+  font-weight: 560;
+  cursor: pointer;
+}
+
 /* 选中对勾圆点苹果弹簧弹出动效 */
 .dr-scope .dr-motion.on .dr-motion-check,
 .dr-scope .dr-motion.on > span:last-child,
