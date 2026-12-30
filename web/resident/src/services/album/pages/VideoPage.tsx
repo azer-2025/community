@@ -132,6 +132,30 @@ export default function VideoPage() {
             {video.status === 'done' && video.url ? (
               // biome-ignore lint/a11y/useMediaCaption: 视频里的字幕是画面上的，配乐没有说话
               <video className="album-player" src={video.url} poster={video.cover ?? undefined} controls playsInline />
+            ) : video.status === 'done' && video.cover ? (
+              <div className="album-player wait" style={{ position: 'relative', overflow: 'hidden', padding: 0 }}>
+                <img
+                  src={video.cover}
+                  alt={video.title}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                />
+                <span
+                  style={{
+                    position: 'absolute',
+                    left: 12,
+                    bottom: 12,
+                    padding: '5px 11px',
+                    borderRadius: 999,
+                    background: 'rgba(17, 17, 20, 0.58)',
+                    backdropFilter: 'blur(12px)',
+                    color: '#fff',
+                    fontSize: 12,
+                    fontWeight: 600,
+                  }}
+                >
+                  回忆影集 · {video.photo_count} 张 · {video.music_name}配乐
+                </span>
+              </div>
             ) : (
               <div className="album-player wait">
                 <Emoji e="🎞️" size={42} />
