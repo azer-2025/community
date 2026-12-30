@@ -282,7 +282,6 @@ function Body({
           {p.review.startsWith('〔演示〕') ? '。本条是演示数据，尚未经街道核对' : ''}
         </p>
       </Block>
-      <p className="po-foot-note">以上由社区按原文整理，可能有遗漏，办理前请以原文和窗口说法为准。</p>
     </>
   );
 }
