@@ -19,36 +19,44 @@ import '../report-paper.css';
 const ARROW: Record<Flag, string> = { high: '↑', low: '↓', abnormal: '!', normal: '' };
 
 /** 纸质病历单指标行：右侧等宽数值，异常项带手绘蓝笔动态画圈，点按展开大白话解读 */
-function PaperItemRow({ item }: { item: Item }) {
+function PaperItemRow({ item, hidden = false }: { item: Item; hidden?: boolean }) {
   const isBad = item.flag !== 'normal';
   const [open, setOpen] = useState(isBad);
   return (
-    <li className="rp-paper-row">
-      <button type="button" className="rp-paper-row-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-        <div className="rp-paper-row-left">
-          <b>{item.name}</b>
-          <small>参考 {item.range || '—'}</small>
-        </div>
-        <div className="rp-paper-row-right">
-          <span className={`rp-paper-val-wrap${isBad ? ' is-bad' : ''}`}>
-            {isBad && <span className="rp-val-mark">*</span>}
-            <span>
-              {item.value}
-              {ARROW[item.flag]}
-            </span>
-            {item.unit && <small>{item.unit}</small>}
-            {isBad && <HandDrawnCircle tone={item.flag === 'high' ? 'blue' : 'red'} />}
-          </span>
-          <ChevronDown size={15} className={`rp-item-chev${open ? ' on' : ''}`} />
-        </div>
-      </button>
-      {item.plain && (
-        <div className={`rp-paper-plain-wrap${open ? ' is-open' : ''}`}>
-          <div className="rp-paper-plain-in">
-            <p className="rp-paper-plain">{item.plain}</p>
+    <li className={`rp-paper-row${hidden ? ' is-hidden' : ''}`} aria-hidden={hidden || undefined}>
+      <div className="rp-paper-row-in">
+        <button
+          type="button"
+          className="rp-paper-row-btn"
+          tabIndex={hidden ? -1 : 0}
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+        >
+          <div className="rp-paper-row-left">
+            <b>{item.name}</b>
+            <small>参考 {item.range || '—'}</small>
           </div>
-        </div>
-      )}
+          <div className="rp-paper-row-right">
+            <span className={`rp-paper-val-wrap${isBad ? ' is-bad' : ''}`}>
+              {isBad && <span className="rp-val-mark">*</span>}
+              <span>
+                {item.value}
+                {ARROW[item.flag]}
+              </span>
+              {item.unit && <small>{item.unit}</small>}
+              {isBad && <HandDrawnCircle tone={item.flag === 'high' ? 'blue' : 'red'} />}
+            </span>
+            <ChevronDown size={15} className={`rp-item-chev${open ? ' on' : ''}`} />
+          </div>
+        </button>
+        {item.plain && (
+          <div className={`rp-paper-plain-wrap${open ? ' is-open' : ''}`}>
+            <div className="rp-paper-plain-in">
+              <p className="rp-paper-plain">{item.plain}</p>
+            </div>
+          </div>
+        )}
+      </div>
     </li>
   );
 }
@@ -61,7 +69,6 @@ export default function Detail() {
   const [r, reload, error] = useLoad(() => getReport(Number(rid)), [rid]);
   const [busy, setBusy] = useState(false);
   const [onlyBad, setOnlyBad] = useState(false);
-  const [paneDir, setPaneDir] = useState<'none' | 'fwd' | 'back'>('none');
   const [activeZone, setActiveZone] = useState<BodyZone | null>(null);
 
   const bodyMap = useMemo(() => (r ? analyzeBodyZones(r) : null), [r]);
@@ -108,7 +115,7 @@ export default function Detail() {
     });
 
   const badCount = r.items.filter((i) => i.flag !== 'normal').length;
-  const items = onlyBad ? r.items.filter((i) => i.flag !== 'normal') : r.items;
+  const visibleCount = onlyBad ? badCount : r.items.length;
   const segOptions = [
     { value: 'all', label: `全部 ${r.items.length}` },
     { value: 'bad', label: `异常 ${badCount}` },
@@ -241,25 +248,20 @@ export default function Detail() {
               onChange={(next) => {
                 const isBad = next === 'bad';
                 if (isBad === onlyBad) return;
-                setPaneDir(isBad ? 'fwd' : 'back');
                 setOnlyBad(isBad);
               }}
               ariaLabel="筛选指标"
             />
           </div>
 
-          {items.length === 0 ? (
-            <p className="rp-tip">未筛选到标为异常的项目，请以原报告为准。</p>
-          ) : (
-            <ul
-              key={onlyBad ? 'bad' : 'all'}
-              className={`rp-paper-items rp-a-pane${paneDir === 'fwd' ? ' is-fwd' : paneDir === 'back' ? ' is-back' : ''}`}
-            >
-              {items.map((i) => (
-                <PaperItemRow key={`${i.name}-${i.value}`} item={i} />
+          {r.items.length > 0 && (
+            <ul className="rp-paper-items">
+              {r.items.map((i) => (
+                <PaperItemRow key={`${i.name}-${i.value}`} item={i} hidden={onlyBad && i.flag === 'normal'} />
               ))}
             </ul>
           )}
+          {visibleCount === 0 && <p className="rp-tip">未筛选到标为异常的项目，请以原报告为准。</p>}
 
           {/* *STATS 汇总与复查建议 */}
           <div className="rp-paper-stats">

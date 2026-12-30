@@ -9,6 +9,7 @@
 
 .rp-paper-scroll {
   padding: 6px 14px calc(108px + env(safe-area-inset-bottom, 0px)) !important;
+  overflow-anchor: none;
 }
 
 /* 实体暖纸病历单卡片 */
@@ -241,7 +242,26 @@
 }
 
 .rp-paper-row {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
   border-bottom: 1px solid rgba(28, 25, 23, 0.1);
+  transition:
+    grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.rp-paper-row.is-hidden {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  border-bottom-color: transparent;
+  pointer-events: none;
+}
+
+.rp-paper-row-in {
+  overflow: hidden;
+  min-height: 0;
 }
 
 .rp-paper-row:last-child {
