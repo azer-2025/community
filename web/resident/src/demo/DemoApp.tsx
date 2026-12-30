@@ -196,12 +196,7 @@ function ResidentSession({ token }: { token: string }) {
   const skipResidentAuth =
     location.pathname.startsWith('/demo/account') || location.pathname.startsWith('/demo/elder/duty');
   if (!skipResidentAuth && (!token || error?.status === 401)) {
-    return (
-      <Navigate
-        to={`${LOGIN_PATH}?next=${encodeURIComponent(location.pathname + location.search + location.hash)}`}
-        replace
-      />
-    );
+    return <Navigate to={LOGIN_PATH} replace />;
   }
   if (!skipResidentAuth && error && !home) return <Failed message={error.message} retry={reload} />;
 

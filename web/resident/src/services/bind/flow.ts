@@ -32,5 +32,5 @@ export function authQuery(params: URLSearchParams) {
 export function loginDestination(params: URLSearchParams) {
   const invitation = familyQuery(params.get('invite'));
   if (invitation) return `${FAMILY_PATH}${invitation}`;
-  return safeNext(params.get('next')) || '/demo/';
+  return '/demo/';
 }
