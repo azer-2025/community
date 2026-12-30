@@ -20,7 +20,7 @@ import {
 import { type ReactNode, type RefObject, type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { ApiError, api, clearApiCache } from '../api/client';
+import { ApiError, api, clearApiCache, tokenStore } from '../api/client';
 import { Emoji, PhotoPicker, type PhotoPickerState, SourceBadge, usePhotoPicker } from '../components';
 import {
   BUTLER_HANDOFF_EVENT,
@@ -76,7 +76,9 @@ type Msg =
       done: boolean;
       actions?: AiToolAction[];
       thinkingSec?: number;
-      reasoningSteps?: string[];
+      reasoningText?: string;
+      reasoningSteps?: { label: string; done: boolean }[];
+      reasoningStreaming?: boolean;
       showReasoning?: boolean;
     }
   | { id: number; role: 'confirm'; state: 'ask' | 'sending' | 'sent' | 'cancelled' }
@@ -230,7 +232,7 @@ export default function Chat() {
 
   const askRealAi = async (words: string) => {
     const id = nextId();
-    const showReasoning = modelMode === 'think';
+    const wantThink = modelMode === 'think';
     const t0 = performance.now();
     setMsgs((list) => [
       ...list,
@@ -240,9 +242,11 @@ export default function Chat() {
         reply: { text: '' },
         shown: 0,
         done: false,
-        showReasoning,
+        showReasoning: wantThink,
+        reasoningStreaming: true,
         thinkingSec: 0,
-        reasoningSteps: ['理解居民诉求并检索家庭上下文', '匹配社区服务与管家工具能力…'],
+        reasoningText: '',
+        reasoningSteps: [],
       },
     ]);
     try {
@@ -256,40 +260,151 @@ export default function Chat() {
         convIdRef.current = cid;
         setActiveButlerSessionId(cid);
       }
-      const res = await api<{ assistant: { content: string }; actions?: AiToolAction[] }>(
-        `/api/ai/conversations/${cid}/messages`,
-        {
-          method: 'POST',
-          json: { text: words },
-          signal: AbortSignal.timeout(100_000),
+
+      const token = tokenStore.get();
+      const resp = await fetch(`/api/ai/conversations/${cid}/messages/stream`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-      );
-      const actions = Array.isArray(res.actions) ? res.actions : [];
-      if (actions.length > 0) clearApiCache();
-      const content = res.assistant?.content?.trim() || '我收到啦，可以再多跟我说说你的需求。';
-      const sec = Math.max(1, Math.round((performance.now() - t0) / 1000));
-      const steps = [
-        '理解居民诉求并检索家庭上下文',
-        ...(actions.length > 0
-          ? actions.map((a) => `已调用管家工具：${a.badge}（${a.title}）`)
-          : ['检索社区服务与知识库信息']),
-        '生成清晰结论与后续建议',
-      ];
+        body: JSON.stringify({ text: words, mode: modelMode }),
+        signal: AbortSignal.timeout(100_000),
+      });
+
+      if (!resp.ok || !resp.body) {
+        const detail = await resp.text().catch(() => '');
+        throw new ApiError(resp.status, detail || 'AI 服务暂时不可用，请稍后再试');
+      }
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = '';
+      let accContent = '';
+      let accReasoning = '';
+      let thinkEndedAt = 0;
+
+      const handleEvent = (raw: string) => {
+        if (!raw.startsWith('data:')) return;
+        const payloadStr = raw.slice(5).trim();
+        if (!payloadStr || payloadStr === '[DONE]') return;
+        let evt: {
+          type?: string;
+          text?: string;
+          label?: string;
+          name?: string;
+          message?: string;
+          actions?: AiToolAction[];
+          reasoning?: string;
+          elapsed_ms?: number;
+        };
+        try {
+          evt = JSON.parse(payloadStr);
+        } catch {
+          return;
+        }
+
+        if (evt.type === 'reasoning_delta' && evt.text) {
+          accReasoning += evt.text;
+          patch(id, (m) =>
+            m.role === 'ai' ? { ...m, showReasoning: true, reasoningStreaming: true, reasoningText: accReasoning } : m,
+          );
+        } else if (evt.type === 'tool_start' && evt.label) {
+          const lbl = evt.label;
+          patch(id, (m) =>
+            m.role === 'ai'
+              ? {
+                  ...m,
+                  showReasoning: true,
+                  reasoningStreaming: true,
+                  reasoningSteps: [...(m.reasoningSteps ?? []), { label: lbl, done: false }],
+                }
+              : m,
+          );
+        } else if (evt.type === 'tool_done' && evt.label) {
+          const lbl = evt.label;
+          patch(id, (m) => {
+            if (m.role !== 'ai') return m;
+            const prev = [...(m.reasoningSteps ?? [])];
+            const lastIdx = prev.length - 1;
+            if (lastIdx >= 0 && !prev[lastIdx].done) {
+              prev[lastIdx] = { label: lbl, done: true };
+            } else {
+              prev.push({ label: lbl, done: true });
+            }
+            return { ...m, showReasoning: true, reasoningSteps: prev };
+          });
+        } else if (evt.type === 'content_delta' && evt.text) {
+          if (!thinkEndedAt) thinkEndedAt = performance.now();
+          accContent += evt.text;
+          const thinkSec = Math.max(1, Math.round((thinkEndedAt - t0) / 1000));
+          patch(id, (m) =>
+            m.role === 'ai'
+              ? {
+                  ...m,
+                  reply: { text: accContent },
+                  shown: accContent.length,
+                  reasoningStreaming: false,
+                  thinkingSec: thinkSec,
+                }
+              : m,
+          );
+        } else if (evt.type === 'done') {
+          const actions = Array.isArray(evt.actions) ? evt.actions : [];
+          if (actions.length > 0) clearApiCache();
+          const finalSec = Math.max(1, Math.round(((thinkEndedAt || performance.now()) - t0) / 1000));
+          const finalReasoning = evt.reasoning || accReasoning;
+          const finalContent = accContent.trim() || '我收到啦，可以再多跟我说说你的需求。';
+          patch(id, (m) =>
+            m.role === 'ai'
+              ? {
+                  ...m,
+                  reply: { text: finalContent },
+                  shown: finalContent.length,
+                  done: true,
+                  actions,
+                  reasoningStreaming: false,
+                  reasoningText: finalReasoning,
+                  thinkingSec: finalSec,
+                  showReasoning: wantThink || Boolean(finalReasoning) || Boolean(m.reasoningSteps?.length),
+                }
+              : m,
+          );
+        } else if (evt.type === 'error') {
+          throw new Error(evt.message || 'AI 服务暂时不可用，请重试');
+        }
+      };
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        const parts = buf.split('\n\n');
+        buf = parts.pop() ?? '';
+        for (const chunk of parts) {
+          for (const line of chunk.split('\n')) {
+            handleEvent(line.trim());
+          }
+        }
+      }
+      if (buf.trim()) {
+        for (const line of buf.split('\n')) {
+          handleEvent(line.trim());
+        }
+      }
+      // 兜底确保流结束时 done = true
       patch(id, (m) =>
-        m.role === 'ai'
-          ? { ...m, reply: { text: content }, actions, thinkingSec: sec, reasoningSteps: steps, shown: 0, done: false }
+        m.role === 'ai' && !m.done
+          ? {
+              ...m,
+              reply: { text: accContent.trim() || '我收到啦，可以再多跟我说说你的需求。' },
+              shown: (accContent.trim() || '我收到啦，可以再多跟我说说你的需求。').length,
+              done: true,
+              reasoningStreaming: false,
+              thinkingSec: Math.max(1, Math.round((performance.now() - t0) / 1000)),
+            }
           : m,
       );
-      const timer = window.setInterval(() => {
-        setMsgs((list) =>
-          list.map((m) => {
-            if (m.id !== id || m.role !== 'ai') return m;
-            const shown = Math.min(m.shown + CHARS_PER_TICK + 1, m.reply.text.length);
-            if (shown >= m.reply.text.length) window.clearInterval(timer);
-            return { ...m, shown, done: shown >= m.reply.text.length };
-          }),
-        );
-      }, 16);
     } catch (e) {
       const msg =
         e instanceof ApiError && e.status === 401
@@ -299,7 +414,16 @@ export default function Chat() {
             : 'AI 管家暂时有点忙，请稍后再试一下。';
       const sec = Math.max(1, Math.round((performance.now() - t0) / 1000));
       patch(id, (m) =>
-        m.role === 'ai' ? { ...m, reply: { text: msg }, thinkingSec: sec, shown: msg.length, done: true } : m,
+        m.role === 'ai'
+          ? {
+              ...m,
+              reply: { text: msg },
+              thinkingSec: sec,
+              reasoningStreaming: false,
+              shown: msg.length,
+              done: true,
+            }
+          : m,
       );
     }
   };
@@ -596,6 +720,8 @@ function Message({
 
   const { reply, shown, done } = m;
   const thinking = shown === 0 && !done;
+  const isReasoningLive = Boolean(m.reasoningStreaming) || thinking;
+  const showReasoningBlock = Boolean(m.showReasoning) || isReasoningLive;
   const sources = [
     ...(m.actions?.map((a) => ({ label: a.title, tag: a.badge, to: a.to })) ?? []),
     ...(reply.link ? [{ label: reply.link.title, tag: '服务直达', to: reply.link.to }] : []),
@@ -608,11 +734,12 @@ function Message({
   ];
   return (
     <div className="dm-ai">
-      {(m.showReasoning || thinking) && (
+      {showReasoningBlock && (
         <AiReasoning
-          streaming={thinking}
+          streaming={isReasoningLive}
           seconds={m.thinkingSec ?? 1}
-          steps={m.reasoningSteps ?? ['理解居民诉求并检索家庭上下文', '整理社区管家回复…']}
+          reasoningText={m.reasoningText}
+          steps={m.reasoningSteps}
         />
       )}
       {!thinking && <AiMarkdown text={reply.text.slice(0, shown)} />}

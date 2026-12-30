@@ -84,17 +84,37 @@ export function AiModelSelector({ mode, onChange }: { mode: ButlerModelMode; onC
   );
 }
 
-/** shadcn/ui AI Elements · Reasoning + ChainOfThought */
-export function AiReasoning({ streaming, seconds, steps }: { streaming: boolean; seconds: number; steps: string[] }) {
+/** shadcn/ui AI Elements · Reasoning + ChainOfThought（真实流式思考内容 + 实时计时 + 真实工具步骤） */
+export function AiReasoning({
+  streaming,
+  seconds,
+  reasoningText,
+  steps,
+}: {
+  streaming: boolean;
+  seconds: number;
+  reasoningText?: string;
+  steps?: { label: string; done: boolean }[];
+}) {
   const [open, setOpen] = useState(streaming);
+  const [liveSec, setLiveSec] = useState(seconds);
 
   useEffect(() => {
-    if (streaming) setOpen(true);
-    else {
-      const t = window.setTimeout(() => setOpen(false), 320);
+    if (!streaming) {
+      setLiveSec(seconds);
+      const t = window.setTimeout(() => setOpen(false), 360);
       return () => window.clearTimeout(t);
     }
-  }, [streaming]);
+    setOpen(true);
+    const t0 = performance.now();
+    const timer = window.setInterval(() => {
+      setLiveSec(Math.max(1, Math.floor((performance.now() - t0) / 1000)));
+    }, 500);
+    return () => window.clearInterval(timer);
+  }, [streaming, seconds]);
+
+  const hasDetails = Boolean(reasoningText?.trim()) || Boolean(steps?.length);
+  const displaySec = streaming ? liveSec : Math.max(1, seconds);
 
   return (
     <div className="aie-reasoning">
@@ -102,28 +122,40 @@ export function AiReasoning({ streaming, seconds, steps }: { streaming: boolean;
         type="button"
         className={`aie-reasoning-trigger${streaming ? ' is-streaming' : ''}`}
         aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
+        disabled={!hasDetails && !streaming}
+        onClick={() => hasDetails && setOpen((v) => !v)}
       >
         <Brain size={14} strokeWidth={2} />
-        <span>{streaming ? '正在思考…' : `已思考 ${Math.max(1, seconds)} 秒`}</span>
-        <ChevronDown size={13} strokeWidth={2} className={`aie-reasoning-chev${open ? ' is-open' : ''}`} />
+        <span>
+          {streaming ? (displaySec > 0 ? `正在思考 ${displaySec}s…` : '正在思考…') : `已思考 ${displaySec} 秒`}
+        </span>
+        {hasDetails && (
+          <ChevronDown size={13} strokeWidth={2} className={`aie-reasoning-chev${open ? ' is-open' : ''}`} />
+        )}
       </button>
-      <div className={`aie-collapse${open ? ' is-open' : ''}`}>
-        <div className="aie-collapse-in">
-          <div className="aie-reasoning-body">
-            {steps.map((step, idx) => {
-              const isLast = idx === steps.length - 1;
-              const cls = streaming && isLast ? 'is-active' : 'is-done';
-              return (
-                <div key={step} className={`aie-cot-step ${cls}`}>
-                  <i className="aie-cot-dot" aria-hidden="true" />
-                  <span>{step}</span>
+      {hasDetails && (
+        <div className={`aie-collapse${open ? ' is-open' : ''}`}>
+          <div className="aie-collapse-in">
+            <div className="aie-reasoning-body">
+              {reasoningText?.trim() && <div className="aie-reasoning-stream">{reasoningText}</div>}
+              {steps && steps.length > 0 && (
+                <div className="aie-cot-list">
+                  {steps.map((step, idx) => (
+                    <div
+                      // biome-ignore lint/suspicious/noArrayIndexKey: 实时工具步骤按执行顺序追加
+                      key={`${idx}-${step.label}`}
+                      className={`aie-cot-step ${step.done ? 'is-done' : 'is-active'}`}
+                    >
+                      <i className="aie-cot-dot" aria-hidden="true" />
+                      <span>{step.label}</span>
+                    </div>
+                  ))}
                 </div>
-              );
-            })}
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

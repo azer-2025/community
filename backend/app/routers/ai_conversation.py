@@ -1,7 +1,11 @@
 """居民 AI 会话。"""
 
+import json
+from typing import Literal
+
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -96,6 +100,7 @@ def delete_conversation(conversation_id: int, me: Resident = Depends(current_res
 
 class MessageIn(BaseModel):
     text: str = Field(min_length=1, max_length=rules.MESSAGE_MAX)
+    mode: Literal["think", "fast"] = "think"
 
 
 @router.post("/{conversation_id}/messages")
@@ -188,3 +193,124 @@ async def send_message(
             "assistant": message_out(assistant_message),
             "actions": actions,
         }
+
+
+@router.post("/{conversation_id}/messages/stream")
+async def send_message_stream(
+    request: Request,
+    response: Response,
+    conversation_id: int,
+    body: MessageIn,
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
+):
+    """SSE 实时流式对话：推送真实 LLM 思考 token、工具调用进度与正文流。"""
+    text = body.text.strip()
+    if not text:
+        raise HTTPException(400, "请输入要问的内容")
+    conversation = owned(db, me, conversation_id)
+    history = [
+        {"role": message.role, "content": message.content}
+        for message in conversation.messages[-rules.HISTORY_MESSAGES :]
+    ]
+    messages = [*history, {"role": "user", "content": text}]
+    accept_lang = (request.headers.get("accept-language") or "").lower()
+    lang = "en" if accept_lang.startswith("en") else "zh"
+
+    async def event_gen():
+        actions: list[dict] = []
+
+        def _run_tool(name: str, args: dict) -> str:
+            return butler_tools.execute_tool(db, me, name, args, actions)
+
+        def _sse(obj: dict) -> str:
+            return f"data: {json.dumps(obj, ensure_ascii=False)}\n\n"
+
+        with charge(request, response, me, "chat") as bill:
+            final_res: dict | None = None
+            try:
+                async with httpx.AsyncClient(timeout=LLM_TIMEOUT) as http:
+                    async for evt in service.complete_stream(
+                        http, messages, tool_runner=_run_tool, lang=lang, mode=body.mode
+                    ):
+                        if evt.get("type") == "result":
+                            final_res = evt
+                        else:
+                            yield _sse(evt)
+            except service.UpstreamError as exc:
+                db.add(
+                    AiCall(
+                        capability="text",
+                        model=ICTREK_MODEL,
+                        caller="ai_conversation",
+                        ok=False,
+                        error=f"{type(exc).__name__}: {exc}"[:300],
+                        elapsed_ms=0,
+                    )
+                )
+                db.commit()
+                yield _sse({"type": "error", "message": str(exc)})
+                return
+            except (httpx.HTTPError, RuntimeError, ValueError, KeyError) as exc:
+                db.add(
+                    AiCall(
+                        capability="text",
+                        model=ICTREK_MODEL,
+                        caller="ai_conversation",
+                        ok=False,
+                        error=f"{type(exc).__name__}: {exc}"[:300],
+                        elapsed_ms=0,
+                    )
+                )
+                db.commit()
+                yield _sse({"type": "error", "message": "AI 服务暂时不可用，请重试"})
+                return
+
+            if not final_res or not str(final_res.get("content") or "").strip():
+                yield _sse({"type": "error", "message": "AI 没有返回内容，请重试"})
+                return
+
+            content = str(final_res["content"]).strip()
+            usage = final_res.get("usage") or {}
+            bill["counts"] = [int(usage.get("input_tokens") or 0), int(usage.get("output_tokens") or 0)]
+            model = str(final_res.get("model") or ICTREK_MODEL)
+            db.add(
+                AiCall(
+                    capability="text",
+                    model=model,
+                    caller="ai_conversation",
+                    ok=True,
+                    elapsed_ms=int(final_res.get("elapsed_ms") or 0),
+                    input_tokens=int(usage.get("input_tokens") or 0),
+                    output_tokens=int(usage.get("output_tokens") or 0),
+                    cost_yuan=round(
+                        pricing.text_cost(int(usage.get("input_tokens") or 0), int(usage.get("output_tokens") or 0)),
+                        6,
+                    ),
+                )
+            )
+            user_message = AiConversationMessage(conversation_id=conversation.id, role="user", content=text)
+            assistant_message = AiConversationMessage(conversation_id=conversation.id, role="assistant", content=content)
+            db.add_all([user_message, assistant_message])
+            if conversation.title == rules.DEFAULT_TITLE:
+                conversation.title = text[: rules.TITLE_MAX]
+            conversation.updated_at = utcnow()
+            db.commit()
+            yield _sse(
+                {
+                    "type": "done",
+                    "actions": actions,
+                    "reasoning": final_res.get("reasoning") or "",
+                    "elapsed_ms": final_res.get("elapsed_ms") or 0,
+                }
+            )
+
+    return StreamingResponse(
+        event_gen(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
