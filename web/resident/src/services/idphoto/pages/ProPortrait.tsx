@@ -156,25 +156,23 @@ export default function ProPortrait({ meta }: { meta: Meta }) {
             </p>
           )}
         </div>
-        <p className="ip-note left" role={blocked ? 'status' : undefined}>
-          {!meta.ready
-            ? '图像服务未配置。目前只能在本机预览，不能上传或生成。'
-            : meta.left_today <= 0
-              ? '本日次数已用完，仍可预览，不会上传。'
-              : '点击开始生成后才会上传，并交由阿里云百炼处理。成片带「AI 生成」标识。今天还可生成 ' +
-                meta.left_today +
-                ' 张。'}
-        </p>
-      </div>
-      <div className="ip-bar">
-        <Button
-          block
-          loading={phase === 'uploading' || phase === 'sending'}
-          disabled={!!blocked || !photo || !outfit || !!phase}
-          onClick={() => void submit()}
-        >
-          {blocked || '开始生成'}
-        </Button>
+        {blocked && (
+          <p className="ip-note left" role="status">
+            {!meta.ready
+              ? '图像服务未配置。目前只能在本机预览，不能上传或生成。'
+              : '本日次数已用完，仍可预览，不会上传。'}
+          </p>
+        )}
+        <div className="ip-bar">
+          <Button
+            block
+            loading={phase === 'uploading' || phase === 'sending'}
+            disabled={!!blocked || !photo || !outfit || !!phase}
+            onClick={() => void submit()}
+          >
+            {blocked || '开始生成'}
+          </Button>
+        </div>
       </div>
     </>
   );

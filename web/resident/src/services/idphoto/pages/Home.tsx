@@ -1,6 +1,8 @@
-import { ChevronRight } from 'lucide-react';
+import { Briefcase, Camera, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Emoji, Empty, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { Empty, ErrorState, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import '../../bills/bills.css';
+import { BillsHeader } from '../../bills/BillsUi';
 import { BASE, busy, getMeta, getWorks, type Meta, type Work } from '../api';
 
 /** 证件照首页：两个入口（证件照、职业形象照）、我的作品、规格表。 */
@@ -8,36 +10,31 @@ export default function Home() {
   const [meta, reloadMeta, metaError] = useLoad(getMeta);
   const [works, reloadWorks, worksError] = useLoad(getWorks);
   return (
-    <div className="r-page ip-page">
-      <NavBar title="证件照" />
+    <div className="r-page bl-page ip-page">
+      <BillsHeader title="证件照" />
       <div className="r-scroll ip-scroll">
         <div className="ip-entries">
           <Link to={`${BASE}/new?kind=id`} className="ip-entry">
-            <Emoji e="🤳" size={24} tile={44} color="var(--brand)" className="ip-entry-ic" />
+            <span className="ip-entry-ic is-blue" aria-hidden="true">
+              <Camera size={22} strokeWidth={2} />
+            </span>
             <b>证件照</b>
             <small>一寸、二寸、护照、签证…</small>
           </Link>
           <Link to={`${BASE}/new?kind=pro`} className="ip-entry">
-            <Emoji e="👔" size={24} tile={44} color="#7a4fd6" className="ip-entry-ic" />
+            <span className="ip-entry-ic is-indigo" aria-hidden="true">
+              <Briefcase size={22} strokeWidth={2} />
+            </span>
             <b>职业形象照</b>
             <small>简历、职场头像</small>
           </Link>
         </div>
         {!meta && !metaError && (
           <Skeleton className="ip-note ip-sk-note">
-            <SkText
-              widths={['92%', '48%']}
-              size={12}
-              gap={8}
-              style={{ alignItems: 'center', paddingTop: 2, width: '100%' }}
-            />
+            <SkText widths={['86%']} size={12} gap={8} style={{ alignItems: 'center', paddingTop: 2, width: '100%' }} />
           </Skeleton>
         )}
-        {meta && (
-          <p className="ip-note">
-            自拍就行，AI 帮你换底色、裁成规格，还能排成 6 寸冲印版。今天还能生成 {meta.left_today} 张。
-          </p>
-        )}
+        {meta && <p className="ip-note">自拍就行，AI 帮你换底色、裁成规格，还能排成 6 寸冲印版。</p>}
 
         <h2 className="ip-h2">我的照片</h2>
         {worksError ? (
@@ -46,7 +43,6 @@ export default function Home() {
           <WorksSkeleton />
         ) : works.items.length === 0 ? (
           <Empty>
-            <Emoji e="📷" size={34} />
             <p>还没有照片，拍张自拍试试</p>
           </Empty>
         ) : (

@@ -361,3 +361,67 @@ def delete(db: Session, work: IdPhotoWork) -> None:
             storage.delete(BUCKET, f.key)
             db.delete(f)
     db.commit()
+
+
+_DEMO_DIR = Path(__file__).resolve().parent.parent / "seed" / "demo_idphoto"
+_DEMO_WORKS = (
+    ("id", "one_inch", "blue", "", "f-girl.jpg"),
+    ("id", "two_inch", "white", "", "f-grandma.jpg"),
+    ("id", "visa_jp", "white", "", "f-grandpa.jpg"),
+    ("pro", "", "", "suit", "f-dad.jpg"),
+)
+
+
+def ensure_demo_works(db: Session, me: Resident) -> None:
+    """当前居民尚无证件照作品时，幂等补齐 4 份带 6 寸冲印版的演示案例（不占当日生成额度）。"""
+    if db.scalar(select(IdPhotoWork.id).where(IdPhotoWork.resident_id == me.id).limit(1)) is not None:
+        return
+    if not _DEMO_DIR.is_dir():
+        return
+    now = utcnow()
+    uploader = uploader_of(me)
+    created_any = False
+    for index, (kind, spec, background, outfit, filename) in enumerate(_DEMO_WORKS, 1):
+        path = _DEMO_DIR / filename
+        if not path.is_file():
+            continue
+        try:
+            with Image.open(path) as raw:
+                src_img = ImageOps.exif_transpose(raw).convert("RGB")
+        except (UnidentifiedImageError, OSError):
+            continue
+        if kind == "id":
+            _, pw, ph, _, _, _ = rules.SPECS[spec]
+            size = (pw, ph)
+        else:
+            size = rules.PRO_SIZE_PX
+        result_img = ImageOps.fit(src_img, size, Image.Resampling.LANCZOS, centering=(0.5, 0.35))
+        created = now - timedelta(days=index * 2 + 1, hours=index)
+        src_file = store(db, jpeg(src_img), "image/jpeg", filename, uploader)
+        res_file = store(db, jpeg(result_img), "image/jpeg", f"demo-{index}.jpg", uploader)
+        sheet_id = None
+        sheet_count = 0
+        if kind == "id":
+            page, count = sheet(result_img)
+            sheet_file = store(db, jpeg(page), "image/jpeg", f"demo-{index}-6inch.jpg", uploader)
+            sheet_id = sheet_file.id
+            sheet_count = count
+        db.add(
+            IdPhotoWork(
+                resident_id=me.id,
+                kind=kind,
+                spec=spec,
+                background=background,
+                outfit=outfit,
+                status="done",
+                source_id=src_file.id,
+                result_id=res_file.id,
+                sheet_id=sheet_id,
+                sheet_count=sheet_count,
+                created_at=created,
+                done_at=created + timedelta(seconds=35),
+            )
+        )
+        created_any = True
+    if created_any:
+        db.commit()

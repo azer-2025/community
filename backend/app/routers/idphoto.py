@@ -78,6 +78,7 @@ def create_work(
 def list_works(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     """我的作品，新的在前。"""
     svc.expire_stale(db, me)
+    svc.ensure_demo_works(db, me)
     works = list(
         db.scalars(select(IdPhotoWork).where(IdPhotoWork.resident_id == me.id).order_by(IdPhotoWork.id.desc()))
     )

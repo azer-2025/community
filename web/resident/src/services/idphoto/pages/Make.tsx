@@ -4,7 +4,6 @@ import {
   AppleChipGroup,
   Button,
   ErrorState,
-  NavBar,
   PhotoPicker,
   Sk,
   Skeleton,
@@ -12,6 +11,8 @@ import {
   usePhotoPicker,
   useToast,
 } from '../../../components';
+import '../../bills/bills.css';
+import { BillsHeader } from '../../bills/BillsUi';
 import { BASE, createWork, getMeta, type Kind, type Meta } from '../api';
 
 import ProPortrait from './ProPortrait';
@@ -25,8 +26,8 @@ export default function Make() {
   const [meta, reload, error] = useLoad(getMeta);
   const title = kind === 'id' ? '拍证件照' : '职业形象照';
   return (
-    <div className="r-page ip-page">
-      <NavBar title={title} />
+    <div className="r-page bl-page ip-page">
+      <BillsHeader title={title} />
       {error ? (
         <div className="r-scroll">
           <ErrorState message={error} onRetry={reload} />
@@ -114,26 +115,23 @@ function Form({ meta, initialSpec }: { meta: Meta; initialSpec: string }) {
           {unavailable ? (
             <p role="status">{meta.ready ? '今天的次数已用完，请明天再来。' : '服务尚未开通，暂时不能上传自拍。'}</p>
           ) : (
-            <>
-              <PhotoPicker picker={picker} hint="拍照或选图后将立即上传自拍" />
+            <div className="ip-selfie-row">
+              <div className="ip-selfie-pick">
+                <PhotoPicker picker={picker} hint="点击拍照或选图" />
+              </div>
               <ul className="ip-tips">
                 {TIPS.map((t) => (
                   <li key={t}>{t}</li>
                 ))}
               </ul>
-            </>
+            </div>
           )}
         </div>
-        {!unavailable && (
-          <p className="ip-note left">
-            生成的照片带「AI 生成」标识。今天还能生成 {meta.left_today} 张，没生成出来的不算。
-          </p>
-        )}
-      </div>
-      <div className="ip-bar">
-        <Button block loading={busy} disabled={!!unavailable} onClick={go}>
-          {unavailable || '开始生成'}
-        </Button>
+        <div className="ip-bar">
+          <Button block loading={busy} disabled={!!unavailable} onClick={go}>
+            {unavailable || '开始生成'}
+          </Button>
+        </div>
       </div>
     </>
   );
@@ -188,11 +186,10 @@ function MakeSkeleton({ kind }: { kind: Kind }) {
             ))}
           </ul>
         </div>
-        <Sk w="80%" h={12} style={{ margin: '16px 16px 0' }} />
+        <div className="ip-bar">
+          <Sk w="100%" h={48} r={999} />
+        </div>
       </Skeleton>
-      <div className="ip-bar">
-        <Sk w="100%" h={44} r={12} />
-      </div>
     </>
   );
 }

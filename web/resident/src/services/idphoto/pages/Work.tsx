@@ -56,6 +56,7 @@ export default function Work() {
     <div className="r-page ip-page">
       <NavBar
         title={w?.title ?? '照片'}
+        compact
         right={
           w &&
           !busy(w) && (
@@ -92,7 +93,7 @@ export default function Work() {
           </div>
         ) : (
           <>
-            <div className={`ip-result {w.kind}`}>
+            <div className={`ip-result ${w.kind}`}>
               {w.result && (
                 <img
                   src={w.result}
@@ -106,15 +107,11 @@ export default function Work() {
               )}
             </div>
             <p className="ip-note">
-              {w.size_text || '900×1200 像素'} · 带「{w.ai_label}」标识
+              {w.size_text || '900×1200 像素'}
+              {actual && w.result && actual.src === new URL(w.result, location.href).href && w.result_bytes != null
+                ? ` · ${Math.ceil(w.result_bytes / 1024)} KB`
+                : ''}
             </p>
-            {actual && w.result && actual.src === new URL(w.result, location.href).href && (
-              <p className="ip-note" role="status">
-                实际 {actual.width}×{actual.height} 像素
-                {w.result_bytes != null && ` · ${Math.ceil(w.result_bytes / 1024)} KB`}
-                {' · 请对照提交方的尺寸、体积和 AI 标识要求'}
-              </p>
-            )}
             {imageError && w.result && imageError === new URL(w.result, location.href).href && (
               <p className="ip-note" role="status">
                 成片预览读取失败，可刷新后重试。
