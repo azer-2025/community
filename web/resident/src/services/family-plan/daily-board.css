@@ -162,9 +162,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 24px;
+  width: 24px;
   height: 20px;
-  padding: 0 6px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 500;
@@ -289,42 +288,19 @@
   background: #e1e1e5;
 }
 
-/* ---------- 任务卡片列表（纯白浮感圆角卡 + FLIP 滑动） ---------- */
+/* ---------- 任务卡片列表（纯白浮感圆角卡 + 零抖动切日） ---------- */
 .fpb-list {
   display: flex;
   flex-direction: column;
   gap: 11px;
   padding: 0 16px;
+  min-height: 220px;
+  overflow-anchor: none;
 }
 
-.fpb-list.is-slide-next {
-  animation: fpb-day-next 0.34s var(--fpb-spring);
-}
-
-.fpb-list.is-slide-prev {
-  animation: fpb-day-prev 0.34s var(--fpb-spring);
-}
-
-@keyframes fpb-day-next {
-  from {
-    opacity: 0;
-    transform: translate3d(18px, 0, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes fpb-day-prev {
-  from {
-    opacity: 0;
-    transform: translate3d(-18px, 0, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
+.fpb-list .fpb-item,
+.fpb-list .fpb-card {
+  animation: none !important;
 }
 
 .fpb-feedback {

@@ -713,7 +713,7 @@ export default function DailyBoard({
             </button>
           </div>
 
-          <main key={selected} className={`fpb-list${slideDir ? ` is-slide-${slideDir}` : ''}`} aria-label="当天安排">
+          <main className="fpb-list" aria-label="当天安排">
             {feedback && (
               <p className={`fpb-feedback${feedback.error ? ' error' : ''}`} role={feedback.error ? 'alert' : 'status'}>
                 {feedback.text}

@@ -296,7 +296,9 @@ body
     .jb-sheet,
     .fa-sheet,
     .fa-maple-sheet,
-    [class$='-sheet']:not(.mc-sheet-base):not(.mc-sheet-peel):not(.is-blue):not(.is-orange):not([class^='rc-'])
+    [class$='-sheet']:not(.fpb-compose-sheet):not(.mc-sheet-base):not(.mc-sheet-peel):not(.is-blue):not(.is-orange):not(
+      [class^='rc-']
+    )
   ) {
   border-radius: var(--lg-sheet-radius);
   border: 1px solid transparent;
