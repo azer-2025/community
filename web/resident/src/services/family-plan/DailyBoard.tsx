@@ -33,6 +33,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { Button } from '../../components';
 import { useStackBack, useTitle } from '../../components/NavBar';
+import '../bills/bills.css';
+import { BillsGlassMenu, BillsHeader, type BillsMenuItem } from '../bills/BillsUi';
 import ActionSheet from './ActionSheet';
 import { action, type Context, memberName, type Plan, requestId } from './action-api';
 import {
@@ -613,75 +615,67 @@ export default function DailyBoard({
     else nav('/demo/svc', { replace: true });
   };
 
+  const menuItems: BillsMenuItem[] = [
+    {
+      key: 'members',
+      label: '家庭成员',
+      icon: <UsersRound size={17} strokeWidth={2} />,
+      onClick: () => setPanel('members'),
+    },
+    {
+      key: 'all',
+      label: preview ? '样例全部日期' : '全部安排',
+      icon: <CalendarDays size={17} strokeWidth={2} />,
+      onClick: () => {
+        if (preview) setPanel('calendar');
+        else nav(`${BASE}/all?day=${selected}`);
+      },
+    },
+    {
+      key: 'compose',
+      label: '添加安排',
+      icon: <Plus size={17} strokeWidth={2.2} />,
+      onClick: () => setPanel('compose'),
+    },
+  ];
+
   return (
     <>
-      <div className="r-page fa-page fpb-page" data-preview={preview ? true : undefined} inert={!!panel}>
+      <div className="r-page bl-page fa-page fpb-page" data-preview={preview ? true : undefined} inert={!!panel}>
+        <BillsHeader title="家庭规划" onBack={back} right={<BillsGlassMenu items={menuItems} />} />
         <div className="r-scroll fpb-scroll">
-          <header className="fpb-header">
-            <div className="fpb-topbar">
-              <button className="fpb-back" type="button" aria-label="返回" onClick={back}>
-                <ChevronLeft size={21} strokeWidth={2.2} aria-hidden />
+          <div className="fpb-subbar">
+            <button
+              className="fpb-date-pill"
+              type="button"
+              aria-label="选择日期"
+              aria-haspopup="dialog"
+              onClick={(e) => open('calendar', e.currentTarget)}
+            >
+              <CalendarDays size={14} strokeWidth={2.1} aria-hidden />
+              <span>{short(selected)}</span>
+              <ChevronDown size={14} strokeWidth={2.4} aria-hidden />
+            </button>
+            {waiting.length > 0 && (
+              <button
+                type="button"
+                className="fpb-waiting-pill"
+                aria-haspopup="dialog"
+                data-waiting={waiting.length}
+                onClick={(e) => open('waiting', e.currentTarget)}
+              >
+                {waiting.length} 项{replyOnly ? '待回应' : '待处理'}
               </button>
-              <div className="fpb-top-actions">
-                <button
-                  className="fpb-date-pill"
-                  type="button"
-                  aria-label="选择日期"
-                  aria-haspopup="dialog"
-                  onClick={(e) => open('calendar', e.currentTarget)}
-                >
-                  <span>{short(selected)}</span>
-                  <ChevronDown size={14} strokeWidth={2.4} aria-hidden />
-                </button>
-                <button
-                  className="fpb-back"
-                  type="button"
-                  aria-label="家庭成员"
-                  aria-haspopup="dialog"
-                  onClick={(e) => open('members', e.currentTarget)}
-                >
-                  <UsersRound size={18} strokeWidth={2.1} aria-hidden />
-                </button>
-                {preview ? (
-                  <button
-                    className="fpb-back"
-                    type="button"
-                    aria-label="样例全部日期"
-                    aria-haspopup="dialog"
-                    onClick={(e) => open('calendar', e.currentTarget)}
-                  >
-                    <CalendarDays size={18} strokeWidth={2.1} aria-hidden />
-                  </button>
-                ) : (
-                  <Link className="fpb-back" to={`${BASE}/all?day=${selected}`} aria-label="全部安排">
-                    <CalendarDays size={18} strokeWidth={2.1} aria-hidden />
-                  </Link>
-                )}
-              </div>
-            </div>
-            <div className="fpb-title-row">
-              <h1>家庭规划</h1>
-              {waiting.length > 0 && (
-                <button
-                  type="button"
-                  className="fpb-waiting-pill"
-                  aria-haspopup="dialog"
-                  data-waiting={waiting.length}
-                  onClick={(e) => open('waiting', e.currentTarget)}
-                >
-                  {waiting.length} 项{replyOnly ? '待回应' : '待处理'}
-                </button>
-              )}
-            </div>
-            {preview && (
-              <aside className="fpb-preview-note" aria-label="测试数据说明">
-                <span>
-                  <b>测试数据 · 只读</b>（可点击圆圈体验动效）
-                </span>
-                <Link to={`${BASE}/`}>返回真实规划</Link>
-              </aside>
             )}
-          </header>
+          </div>
+          {preview && (
+            <aside className="fpb-preview-note" aria-label="测试数据说明" style={{ margin: '8px 18px 0' }}>
+              <span>
+                <b>测试数据 · 只读</b>（可点击圆圈体验动效）
+              </span>
+              <Link to={`${BASE}/`}>返回真实规划</Link>
+            </aside>
+          )}
 
           <fieldset className="fpb-week" aria-label="本周日期">
             {dates.map((day, i) => {

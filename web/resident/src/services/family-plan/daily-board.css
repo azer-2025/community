@@ -21,7 +21,15 @@
   overflow-x: hidden;
 }
 
-/* ---------- 顶部栏与标题 ---------- */
+/* ---------- 顶栏下方精简工具条（日期选择 + 待处理胶囊） ---------- */
+.fpb-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 18px 2px;
+}
+
 .fpb-header {
   padding: calc(var(--top, env(safe-area-inset-top, 0px)) + 10px) 18px 8px;
 }
