@@ -1,7 +1,8 @@
 import { ChevronRight, ListChecks, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, Emoji, ErrorState, NavBar, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { Button, Emoji, ErrorState, Pill, Sk, Skeleton, SkText, useLoad } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { BASE, getLatest, getMembers, getMeta, type MealKey, type Plan, todayCn, weekday } from '../api';
 
 /** 家人 emoji 方块的底色 */
@@ -21,8 +22,8 @@ export default function Shared() {
 
   const needs = [...new Set((members ?? []).flatMap((m) => m.condition_names))];
   return (
-    <div className="r-page rc-page">
-      <NavBar title="全家周菜谱" />
+    <div className="r-page rc-page bl-page">
+      <BillsHeader title="全家周菜谱" />
       {error ? (
         <ErrorState
           message={error}

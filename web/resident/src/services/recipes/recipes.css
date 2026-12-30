@@ -2,6 +2,24 @@
 
 .rc-page {
   position: relative;
+  background: #ffffff;
+}
+.rc-page .bl-header {
+  background: #ffffff;
+  z-index: 40;
+}
+.rc-page .bl-header .bl-circle-btn {
+  background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.08),
+    0 5px 16px rgba(0, 0, 0, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94);
+}
+.rc-page .bl-header .bl-circle-btn:active,
+.rc-page .bl-header .bl-circle-btn.is-open {
+  background: #f2f2f7;
 }
 .rc-scroll {
   padding-bottom: calc(96px + var(--safe-b));

@@ -1,8 +1,18 @@
-import { AlertCircle, ChevronRight, ListChecks, Plus, RefreshCw } from 'lucide-react';
+import {
+  AlertCircle,
+  CalendarDays,
+  ChevronRight,
+  ListChecks,
+  Plus,
+  RefreshCw,
+  Refrigerator,
+  Users,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useResidentToken } from '../../../api/client';
-import { Button, ErrorState, IosSheet, NavBar, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { Button, ErrorState, IosSheet, Sk, Skeleton, useLoad, useToast } from '../../../components';
+import { BillsGlassMenu, BillsHeader, type BillsMenuItem } from '../../bills/BillsUi';
 import { BASE, getMembers, kitchenChanged, type MealKey, type Member, todayCn, weekday } from '../api';
 import type { Dish } from '../cookbook';
 import { arrange, type BoughtAmounts, datesFor, periods, replaceDish } from '../planner';
@@ -21,6 +31,7 @@ export default function Home({ initialPeriod = 'day' }: { initialPeriod?: PlanPe
 }
 
 function SessionHome({ initialPeriod }: { initialPeriod: PlanPeriod }) {
+  const navigate = useNavigate();
   const [members, reloadMembers, memberError] = useLoad(getMembers);
   useEffect(() => {
     const refresh = () => {
@@ -29,9 +40,29 @@ function SessionHome({ initialPeriod }: { initialPeriod: PlanPeriod }) {
     kitchenChanged.addEventListener('change', refresh);
     return () => kitchenChanged.removeEventListener('change', refresh);
   }, [reloadMembers]);
+  const menuItems: BillsMenuItem[] = [
+    {
+      key: 'family',
+      label: '家人饮食情况',
+      icon: <Users size={17} strokeWidth={2} />,
+      onClick: () => navigate(`${BASE}/family`),
+    },
+    {
+      key: 'fridge',
+      label: '冰箱里有什么',
+      icon: <Refrigerator size={17} strokeWidth={2} />,
+      onClick: () => navigate(`${BASE}/fridge`),
+    },
+    {
+      key: 'shared',
+      label: '全家周菜谱',
+      icon: <CalendarDays size={17} strokeWidth={2} />,
+      onClick: () => navigate(`${BASE}/shared`),
+    },
+  ];
   return (
-    <div className="r-page rc-page rc-planner">
-      <NavBar title="智能菜谱" />
+    <div className="r-page rc-page rc-planner bl-page">
+      <BillsHeader title="智能菜谱" right={<BillsGlassMenu items={menuItems} ariaLabel="更多菜谱功能" />} />
       {memberError ? (
         <ErrorState message={memberError} onRetry={reloadMembers} />
       ) : !members ? (

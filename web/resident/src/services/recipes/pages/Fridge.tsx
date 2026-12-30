@@ -4,7 +4,6 @@ import {
   Button,
   Empty,
   ErrorState,
-  NavBar,
   type Photo,
   Pill,
   Sk,
@@ -13,6 +12,7 @@ import {
   useLoad,
   useToast,
 } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { addFridge, deleteFridge, type FridgeItem, getFridge, type Seen, scanFridge, uploadPhoto } from '../api';
 
 /** 冰箱里有什么：手动加，或拍一张冰箱照片让 AI 认，勾选后加进来。排菜谱时先用这些。 */
@@ -43,8 +43,8 @@ export default function Fridge() {
     );
 
   return (
-    <div className="r-page rc-page">
-      <NavBar title="冰箱里有什么" />
+    <div className="r-page rc-page bl-page">
+      <BillsHeader title="冰箱里有什么" />
       <div className="r-scroll rc-scroll">
         <ScanCard onAdded={setItems} />
         <div className="r-card">

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { Button, ErrorState, NavBar, Pill, useLoad } from '../../../components';
+import { Button, ErrorState, Pill, useLoad } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { getDish, getPlan } from '../api';
 
 /** 单道菜做法：第一次看由 AI 写（十几秒），存起来下次直接看。 */
@@ -15,8 +16,8 @@ export default function Dish() {
   }, [key, confirmed]);
   const dish = result?.key === key ? result.dish : undefined;
   return (
-    <div className="r-page rc-page">
-      <NavBar title={name || '做法'} />
+    <div className="r-page rc-page bl-page">
+      <BillsHeader title={name || '做法'} />
       <div className="r-scroll rc-scroll">
         {error ? (
           <ErrorState message={error} onRetry={reload} />

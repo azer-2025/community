@@ -5,7 +5,6 @@ import {
   Empty,
   ErrorState,
   IosSheet,
-  NavBar,
   Pill,
   Sk,
   Skeleton,
@@ -13,6 +12,7 @@ import {
   useLoad,
   useToast,
 } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { addMember, deleteMember, getMembers, getMeta, type Member, type Meta, updateMember } from '../api';
 
 interface Draft {
@@ -49,8 +49,8 @@ export default function Family() {
     );
   };
   return (
-    <div className="r-page rc-page">
-      <NavBar title="家人饮食情况" />
+    <div className="r-page rc-page bl-page">
+      <BillsHeader title="家人饮食情况" />
       <div className="r-scroll rc-scroll">
         {metaErr || error ? (
           <ErrorState
