@@ -901,12 +901,59 @@
 .pa-page .album-welcome,
 .pa-page .album-off,
 .pa-page .album-empty {
-  background: #ffffff;
+  background: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
   border: 0;
-  border-radius: 22px;
+  border-radius: 26px;
   box-shadow:
-    0 4px 18px rgba(0, 0, 0, 0.032),
-    0 0 0 0.5px rgba(0, 0, 0, 0.075);
+    0 6px 24px -6px rgba(15, 23, 42, 0.06),
+    0 0 0 0.5px rgba(15, 23, 42, 0.06);
+}
+
+.pa-page .album-empty {
+  margin: 40px 16px 24px;
+  padding: 36px 24px 32px;
+  gap: 12px;
+}
+
+.pa-page .album-empty.small {
+  margin: 20px 16px 16px;
+  padding: 28px 20px;
+}
+
+.pa-page .album-empty > .r-emoji {
+  width: 68px;
+  height: 68px;
+  border-radius: 20px;
+  background: #f5f5f7;
+  display: inline-grid;
+  place-items: center;
+  margin-bottom: 4px;
+}
+
+.pa-page .album-empty p {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.38;
+  letter-spacing: -0.015em;
+  color: #111114;
+}
+
+.pa-page .album-empty small {
+  margin: 0;
+  max-width: 268px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #71717a;
+}
+
+.pa-page .album-empty .r-btn {
+  margin-top: 8px;
+  min-width: 132px;
+  height: 44px;
+  padding: 0 26px;
 }
 
 .pa-page .album-empty-mark {
