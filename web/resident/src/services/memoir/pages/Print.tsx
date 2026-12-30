@@ -53,9 +53,9 @@ export default function Print() {
   };
 
   return (
-    <div className="r-page mm-page">
+    <div className="r-page mm-page mm-print-page">
       <MemoirHeader title="印制成书" fallback={`${BASE}/book/${id}`} />
-      <div className={`r-scroll mm-scroll ${dir}`}>
+      <div className={`r-scroll mm-scroll mm-print-scroll ${dir}`}>
         {error ? (
           <ErrorState
             message={error}
@@ -68,7 +68,7 @@ export default function Print() {
           <PrintSkeleton />
         ) : (
           <>
-            <div className="mm-book mm-print mm-in">
+            <div className="mm-print-hero mm-in">
               <Cover book={book} />
               <div className="mm-book-info">
                 <h2>{book.title}</h2>
@@ -78,9 +78,10 @@ export default function Print() {
               </div>
             </div>
             {book.written === 0 ? <p className="mm-sub warn">还没有写好的章节，请先完成一章再申请。</p> : null}
-            <div className="mm-form">
-              <div>
-                <span>开本</span>
+
+            <section className="mm-print-group" aria-label="印制规格">
+              <div className="mm-print-field">
+                <span className="mm-print-label">开本</span>
                 <AppleChipGroup
                   options={Object.entries(meta.print_sizes).map(([k, v]) => ({ value: k, label: v }))}
                   value={size}
@@ -90,8 +91,9 @@ export default function Print() {
                   fullWidth
                 />
               </div>
+              <div className="mm-print-divider" />
               <div className="mm-quantity">
-                <span>印几本</span>
+                <span className="mm-print-label">印几本</span>
                 <div className="mm-stepper">
                   <button
                     type="button"
@@ -112,23 +114,32 @@ export default function Print() {
                   </button>
                 </div>
               </div>
-              <label>
-                <span>联系人</span>
-                <input value={contact} maxLength={20} onChange={(e) => setContact(e.target.value)} />
+            </section>
+
+            <section className="mm-print-group" aria-label="收件联系">
+              <label className="mm-print-field">
+                <span className="mm-print-label">联系人</span>
+                <input
+                  value={contact}
+                  maxLength={20}
+                  placeholder="请输入收件人姓名"
+                  onChange={(e) => setContact(e.target.value)}
+                />
               </label>
-              <label>
-                <span>电话</span>
+              <label className="mm-print-field">
+                <span className="mm-print-label">电话</span>
                 <input
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel"
                   value={phone}
                   maxLength={20}
+                  placeholder="请输入联系电话"
                   onChange={(e) => setPhone(e.target.value)}
                 />
               </label>
-              <label>
-                <span>备注（选填）</span>
+              <label className="mm-print-field">
+                <span className="mm-print-label">备注（选填）</span>
                 <textarea
                   rows={3}
                   value={note}
@@ -137,18 +148,22 @@ export default function Print() {
                   onChange={(e) => setNote(e.target.value)}
                 />
               </label>
+            </section>
+
+            <p className="mm-print-note">这里只提交申请，不会扣款。社区工作人员会来电确认排版、纸张和费用。</p>
+            <div className="mm-print-submit">
+              <Button
+                block
+                loading={busy}
+                disabled={!book.written || !contact.trim() || !phone.trim()}
+                onClick={submit}
+              >
+                提交印制申请
+              </Button>
             </div>
-            <p className="mm-sub">这里只提交申请，不会扣款。社区工作人员会来电确认排版、纸张和费用。</p>
           </>
         )}
       </div>
-      {!error && book && meta && (
-        <div className="mm-bar">
-          <Button block loading={busy} disabled={!book.written || !contact.trim() || !phone.trim()} onClick={submit}>
-            提交印制申请
-          </Button>
-        </div>
-      )}
     </div>
   );
 }

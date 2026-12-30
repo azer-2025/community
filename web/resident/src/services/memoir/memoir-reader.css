@@ -383,78 +383,146 @@
   flex-wrap: wrap;
 }
 
-/* 目录抽屉 */
+/* 目录抽屉 · 苹果磨砂液态玻璃底部抽屉 */
 .mr-toc-mask {
   position: fixed;
   inset: 0;
   z-index: 30;
-  background: rgba(0, 0, 0, 0.28);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
+  background: rgba(15, 23, 42, 0.24);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   display: flex;
   align-items: flex-end;
+  animation: mr-toc-fade 0.22s ease both;
 }
 
 .mr-toc-sheet {
   width: 100%;
-  max-height: 68svh;
-  border-radius: 26px 26px 0 0;
-  background: #f7f7f7;
-  padding: 18px 20px calc(22px + env(safe-area-inset-bottom, 0px));
+  max-height: 70svh;
+  border-radius: 28px 28px 0 0;
+  background: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  backdrop-filter: blur(26px) saturate(190%);
+  border-top: 1px solid rgba(255, 255, 255, 0.95);
+  padding: 10px 18px calc(24px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
-  box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 -10px 34px rgba(15, 23, 42, 0.12);
+  animation: mr-toc-rise 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mr-toc-grab {
+  display: block;
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.16);
+  margin: 0 auto 12px;
+  flex: none;
 }
 
 .mr-toc-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
+  padding: 0 2px;
 }
 
 .mr-toc-head h3 {
   margin: 0;
-  font-size: 16px;
-  color: #de6b74;
-  letter-spacing: 0.08em;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', system-ui, sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: #111114;
+  letter-spacing: -0.015em;
 }
 
 .mr-toc-list {
+  position: relative;
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 2px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+}
+
+.mr-toc-thumb {
+  border-radius: 16px;
+}
+
+.mr-toc-list li {
+  position: relative;
+  z-index: 2;
 }
 
 .mr-toc-list button {
+  position: relative;
+  z-index: 2;
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 12px 10px;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  color: #2b2b2b;
-  font-family: inherit;
+  padding: 13px 14px;
+  border: 1px solid rgba(15, 23, 42, 0.04);
+  border-radius: 16px;
+  background: rgba(242, 243, 247, 0.65);
+  color: #52525b;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', system-ui, sans-serif;
   font-size: 15px;
+  font-weight: 520;
   text-align: left;
   cursor: pointer;
+  transition:
+    transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.mr-toc-list button:active {
+  transform: scale(0.975);
 }
 
 .mr-toc-list button.is-on {
-  background: rgba(222, 107, 116, 0.1);
-  color: #de6b74;
-  font-weight: 600;
+  background: transparent;
+  border-color: transparent;
+  color: #111114;
+  font-weight: 650;
 }
 
 .mr-toc-list small {
   font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-  font-size: 12px;
-  color: #8c867c;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #8e8e93;
+  font-variant-numeric: tabular-nums;
+}
+
+.mr-toc-list button.is-on small {
+  color: #0a84ff;
+  font-weight: 600;
+}
+
+@keyframes mr-toc-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mr-toc-rise {
+  from {
+    transform: translateY(32px);
+    opacity: 0.4;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }

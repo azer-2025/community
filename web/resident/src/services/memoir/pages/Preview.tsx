@@ -4,6 +4,7 @@ import {
   type PointerEvent as RPointerEvent,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -746,64 +747,138 @@ export default function Preview() {
 
       {/* 目录抽屉 */}
       {tocOpen && (
-        <div className="mr-toc-mask">
-          <button
-            type="button"
-            aria-label="关闭目录"
-            style={{ position: 'absolute', inset: 0, border: 0, background: 'transparent', padding: 0 }}
-            onClick={() => setTocOpen(false)}
-          />
-          <div className="mr-toc-sheet" role="dialog" aria-label="目录" style={{ position: 'relative', zIndex: 1 }}>
-            <div className="mr-toc-head">
-              <h3>目录 · {book.title}</h3>
-              <button
-                type="button"
-                className="mr-pill-btn is-icon"
-                aria-label="关闭目录"
-                onClick={() => setTocOpen(false)}
-              >
-                <X size={17} strokeWidth={2.2} />
-              </button>
-            </div>
-            <ul className="mr-toc-list">
-              <li>
+        <TocSheet
+          title={book.title}
+          safeIdx={safeIdx}
+          activeChapterIdx={pages[safeIdx]?.chapterIdx}
+          chapters={book.pages}
+          chapterStarts={paginated?.chapterStarts}
+          onSelect={(targetPage) => {
+            setPageIdx(targetPage);
+            setTocOpen(false);
+          }}
+          onClose={() => setTocOpen(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+function TocSheet({
+  title,
+  safeIdx,
+  activeChapterIdx,
+  chapters,
+  chapterStarts,
+  onSelect,
+  onClose,
+}: {
+  title: string;
+  safeIdx: number;
+  activeChapterIdx: number | undefined;
+  chapters: PreviewT['pages'];
+  chapterStarts: number[] | undefined;
+  onSelect: (page: number) => void;
+  onClose: () => void;
+}) {
+  const listRef = useRef<HTMLUListElement>(null);
+  const btnMap = useRef(new Map<string, HTMLButtonElement>());
+  const activeKey = safeIdx === 0 ? 'cover' : `ch-${activeChapterIdx ?? -1}`;
+  const [thumb, setThumb] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const readyRef = useRef(false);
+  const [anim, setAnim] = useState(false);
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const btn = btnMap.current.get(activeKey);
+      if (!btn) {
+        setThumb(null);
+        return;
+      }
+      const li = btn.parentElement;
+      const x = (li?.offsetLeft ?? 0) + btn.offsetLeft;
+      const y = (li?.offsetTop ?? 0) + btn.offsetTop;
+      setThumb({ x, y, w: btn.offsetWidth, h: btn.offsetHeight });
+      if (!readyRef.current) {
+        readyRef.current = true;
+        requestAnimationFrame(() => setAnim(true));
+      }
+    };
+    measure();
+    const el = listRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [activeKey]);
+
+  return (
+    <div className="mr-toc-mask">
+      <button
+        type="button"
+        aria-label="关闭目录"
+        style={{ position: 'absolute', inset: 0, border: 0, background: 'transparent', padding: 0 }}
+        onClick={onClose}
+      />
+      <div className="mr-toc-sheet" role="dialog" aria-label="目录" style={{ position: 'relative', zIndex: 1 }}>
+        <span className="mr-toc-grab" aria-hidden="true" />
+        <div className="mr-toc-head">
+          <h3>目录 · {title}</h3>
+          <button type="button" className="mr-pill-btn is-icon" aria-label="关闭目录" onClick={onClose}>
+            <X size={17} strokeWidth={2.2} />
+          </button>
+        </div>
+        <ul ref={listRef} className="mr-toc-list">
+          {thumb && (
+            <span
+              className={`ap-chip-thumb mr-toc-thumb${anim ? ' is-anim' : ''}`}
+              aria-hidden="true"
+              style={{
+                width: thumb.w,
+                height: thumb.h,
+                transform: `translate3d(${thumb.x}px, ${thumb.y}px, 0)`,
+              }}
+            />
+          )}
+          <li>
+            <button
+              ref={(node) => {
+                if (node) btnMap.current.set('cover', node);
+                else btnMap.current.delete('cover');
+              }}
+              type="button"
+              className={safeIdx === 0 ? 'is-on' : undefined}
+              onClick={() => onSelect(0)}
+            >
+              <span>扉页</span>
+              <small>第 1 页</small>
+            </button>
+          </li>
+          {chapters.map((c, ci) => {
+            const targetPage = chapterStarts?.[ci] ?? 1;
+            const key = `ch-${ci}`;
+            const isOn = activeChapterIdx === ci;
+            return (
+              <li key={c.id}>
                 <button
-                  type="button"
-                  className={safeIdx === 0 ? 'is-on' : undefined}
-                  onClick={() => {
-                    setPageIdx(0);
-                    setTocOpen(false);
+                  ref={(node) => {
+                    if (node) btnMap.current.set(key, node);
+                    else btnMap.current.delete(key);
                   }}
+                  type="button"
+                  className={isOn ? 'is-on' : undefined}
+                  onClick={() => onSelect(targetPage)}
                 >
-                  <span>扉页</span>
-                  <small>第 1 页</small>
+                  <span>
+                    第 {ci + 1} 章 · {c.title}
+                  </span>
+                  <small>第 {targetPage + 1} 页</small>
                 </button>
               </li>
-              {book.pages.map((c, ci) => {
-                const targetPage = paginated?.chapterStarts[ci] ?? 1;
-                const isOn = pages[safeIdx]?.chapterIdx === ci;
-                return (
-                  <li key={c.id}>
-                    <button
-                      type="button"
-                      className={isOn ? 'is-on' : undefined}
-                      onClick={() => {
-                        setPageIdx(targetPage);
-                        setTocOpen(false);
-                      }}
-                    >
-                      <span>
-                        第 {ci + 1} 章 · {c.title}
-                      </span>
-                      <small>第 {targetPage + 1} 页</small>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </div>
-      )}
+            );
+          })}
+        </ul>
+      </div>
     </div>
   );
 }
