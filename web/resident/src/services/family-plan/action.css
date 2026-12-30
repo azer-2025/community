@@ -536,14 +536,23 @@ main > .fa-form + .fa-form {
   bottom: auto;
 }
 .ap-sheet-portal:has(> .fa-sheet) > .ap-sheet-dim {
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  background: rgb(17 24 39 / 28%);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  background: rgba(15, 23, 42, 0.22);
 }
 .ap-sheet.fa-sheet {
-  max-height: min(600px, 78%);
+  max-height: min(680px, 88%);
   border-radius: 28px;
   box-shadow: 0 24px 60px rgba(17, 24, 39, 0.18);
+}
+.fa-dt-hint {
+  min-height: 20px;
+  margin: 0;
+  transition: opacity 0.18s ease;
+}
+.fa-dt-hint.is-hidden {
+  opacity: 0;
+  visibility: hidden;
 }
 .fa-sheet .ap-sheet-body {
   overflow-x: hidden;

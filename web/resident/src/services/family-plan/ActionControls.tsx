@@ -243,11 +243,9 @@ export function DateTimeEditor({ field, onBack }: { field: DateField; onBack: ()
         allowRange
         stepMinutes={30}
       />
-      {!selectedValid && (
-        <p className="fa-hint" role="status">
-          {!within ? '请选择未来的时间，任务截止不能晚于聚餐。' : '小时填 0–23，分钟填 0–59。'}
-        </p>
-      )}
+      <p className={`fa-hint fa-dt-hint${selectedValid ? ' is-hidden' : ''}`} role="status" aria-hidden={selectedValid}>
+        {!within ? '请选择未来的时间，任务截止不能晚于聚餐。' : '小时填 0–23，分钟填 0–59。'}
+      </p>
       <div className="fa-inline fa-shortcuts fa-dt-submit">
         <Button kind="ghost" onClick={onBack}>
           取消选时间

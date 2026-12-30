@@ -98,8 +98,8 @@ function TimeWheel({
   ariaLabel: string;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
-  const scrollTimer = useRef(0);
-  const programmatic = useRef(false);
+  const mountedRef = useRef(false);
+  const lastEmittedRef = useRef<number | null>(null);
   const activeIdx = useMemo(() => {
     let best = 0;
     let bestDist = Infinity;
@@ -113,32 +113,60 @@ function TimeWheel({
     return best;
   }, [slots, selectedMinutes]);
 
+  // 仅在首次挂载或外部受控值变化时定位滚动条，绝不在用户拖拽期间反向拉扯
   useEffect(() => {
     const el = listRef.current;
     if (!el) return;
-    const targetTop = activeIdx * ROW_H;
-    if (Math.abs(el.scrollTop - targetTop) > 2) {
-      programmatic.current = true;
-      el.scrollTo({ top: targetTop, behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
-      window.setTimeout(() => {
-        programmatic.current = false;
-      }, 260);
+    if (lastEmittedRef.current === selectedMinutes) {
+      lastEmittedRef.current = null;
+      return;
     }
-  }, [activeIdx]);
+    const targetTop = activeIdx * ROW_H;
+    if (!mountedRef.current) {
+      mountedRef.current = true;
+      el.scrollTop = targetTop;
+      return;
+    }
+    if (Math.abs(el.scrollTop - targetTop) > 2) {
+      el.scrollTo({ top: targetTop, behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
+    }
+  }, [activeIdx, selectedMinutes]);
+
+  // iOS Safari 触摸边界隔离：滑到顶/底或拖动滚轮时彻底阻止事件冒泡和外层弹窗跟随滚动
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    let startY = 0;
+    const onTouchStart = (e: TouchEvent) => {
+      startY = e.touches[0]?.clientY ?? 0;
+      e.stopPropagation();
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      const curY = e.touches[0]?.clientY ?? startY;
+      const dy = curY - startY;
+      const atTop = el.scrollTop <= 0 && dy > 0;
+      const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 1 && dy < 0;
+      e.stopPropagation();
+      if (atTop || atBottom) {
+        e.preventDefault();
+      }
+    };
+    el.addEventListener('touchstart', onTouchStart, { passive: true });
+    el.addEventListener('touchmove', onTouchMove, { passive: false });
+    return () => {
+      el.removeEventListener('touchstart', onTouchStart);
+      el.removeEventListener('touchmove', onTouchMove);
+    };
+  }, []);
 
   const handleScroll = useCallback(() => {
     const el = listRef.current;
-    if (!el || programmatic.current) return;
-    window.clearTimeout(scrollTimer.current);
+    if (!el) return;
     const idx = Math.max(0, Math.min(slots.length - 1, Math.round(el.scrollTop / ROW_H)));
     if (slots[idx] !== selectedMinutes) {
+      lastEmittedRef.current = slots[idx];
       onSelect(slots[idx]);
     }
-    scrollTimer.current = window.setTimeout(() => {
-      if (!listRef.current) return;
-      const snapIdx = Math.max(0, Math.min(slots.length - 1, Math.round(listRef.current.scrollTop / ROW_H)));
-      listRef.current.scrollTo({ top: snapIdx * ROW_H, behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
-    }, 90);
   }, [onSelect, selectedMinutes, slots]);
 
   return (
@@ -157,6 +185,7 @@ function TimeWheel({
               aria-selected={isOn}
               className={`ap-clk-opt${isOn ? ' is-on' : dist === 1 ? ' is-near' : ' is-far'}`}
               onClick={() => {
+                lastEmittedRef.current = null;
                 onSelect(mins);
                 listRef.current?.scrollTo({
                   top: i * ROW_H,
