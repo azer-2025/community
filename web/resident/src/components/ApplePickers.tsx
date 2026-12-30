@@ -11,7 +11,10 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { AppleClockTimePicker } from './AppleClockTimePicker';
 import './apple-pickers.css';
+
+export { AppleClockTimePicker };
 
 /** 将液态玻璃浮层挂载到 document.body，按视口/手机壳边界自动对齐并上下翻转，彻底避免被 overflow:hidden 或窄列裁剪 */
 function PickerPortal({
@@ -530,32 +533,13 @@ export function AppleTimePicker({
         anchorRef={wrapRef}
         open={open}
         onClose={close}
-        minWidth={220}
-        estimatedHeight={280}
+        minWidth={268}
+        estimatedHeight={250}
         className="ap-pk-pop ap-pk-time"
         role="dialog"
         ariaLabel={ariaLabel ?? '选择时间'}
       >
-        <div className="ap-time-heads" aria-hidden="true">
-          <span>时</span>
-          <span>分</span>
-        </div>
-        <div className="ap-time-cols">
-          <div className="ap-time-col" ref={hColRef}>
-            {HOURS.map((h) => (
-              <button key={h} type="button" className={h === hh ? 'is-on' : ''} onClick={() => onChange(`${h}:${mm}`)}>
-                {h}
-              </button>
-            ))}
-          </div>
-          <div className="ap-time-col" ref={mColRef}>
-            {MINUTES.map((m) => (
-              <button key={m} type="button" className={m === mm ? 'is-on' : ''} onClick={() => onChange(`${hh}:${m}`)}>
-                {m}
-              </button>
-            ))}
-          </div>
-        </div>
+        <AppleClockTimePicker value={`${hh}:${mm}`} onChange={onChange} stepMinutes={15} compact />
         <div className="ap-time-foot">
           <span className="ap-time-preview">
             {hh}:{mm}
@@ -766,38 +750,12 @@ export function AppleDateTimePicker({
             </div>
           </>
         ) : (
-          <>
-            <div className="ap-time-heads" aria-hidden="true">
-              <span>时</span>
-              <span>分</span>
-            </div>
-            <div className="ap-time-cols">
-              <div className="ap-time-col" ref={hColRef}>
-                {HOURS.map((h) => (
-                  <button
-                    key={h}
-                    type="button"
-                    className={h === hh ? 'is-on' : ''}
-                    onClick={() => onChange(`${datePart}T${h}:${mm}`)}
-                  >
-                    {h}
-                  </button>
-                ))}
-              </div>
-              <div className="ap-time-col" ref={mColRef}>
-                {MINUTES.map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    className={m === mm ? 'is-on' : ''}
-                    onClick={() => onChange(`${datePart}T${hh}:${m}`)}
-                  >
-                    {m}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </>
+          <AppleClockTimePicker
+            value={`${hh}:${mm}`}
+            onChange={(next) => onChange(`${datePart}T${next}`)}
+            stepMinutes={15}
+            compact
+          />
         )}
 
         <div className="ap-time-foot">

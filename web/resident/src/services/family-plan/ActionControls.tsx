@@ -1,6 +1,7 @@
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3, Minus, Plus } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AppleChipGroup, Button } from '../../components';
+import { AppleClockTimePicker } from '../../components/AppleClockTimePicker';
 import { type Context, inputTime, memberName } from './action-api';
 import './action-controls.css';
 
@@ -232,11 +233,16 @@ export function DateTimeEditor({ field, onBack }: { field: DateField; onBack: ()
         <strong>时间</strong>
         <span>北京时间 · 24 小时制</span>
       </div>
-      <div className="fa-dt-time">
-        <Unit label="小时" value={hours} maximum={23} change={setHours} />
-        <span aria-hidden>:</span>
-        <Unit label="分钟" value={minutes} maximum={59} change={setMinutes} />
-      </div>
+      <AppleClockTimePicker
+        value={`${pct(Number(hours))}:${pct(Number(minutes))}`}
+        onChange={(hhmm) => {
+          const [h, m] = hhmm.split(':');
+          if (h !== undefined) setHours(h);
+          if (m !== undefined) setMinutes(m);
+        }}
+        allowRange
+        stepMinutes={30}
+      />
       {!selectedValid && (
         <p className="fa-hint" role="status">
           {!within ? '请选择未来的时间，任务截止不能晚于聚餐。' : '小时填 0–23，分钟填 0–59。'}
