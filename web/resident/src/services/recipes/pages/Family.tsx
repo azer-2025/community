@@ -117,6 +117,17 @@ export default function Family() {
                 ))}
               </div>
             )}
+            {!draft && (
+              <div className="rc-actions">
+                <Button
+                  disabled={list.length >= meta.limits.members}
+                  onClick={() => setDraft({ name: '', conditions: [], allergies: '' })}
+                >
+                  <Plus size={20} />
+                  加一位家人
+                </Button>
+              </div>
+            )}
           </>
         )}
       </div>
@@ -137,17 +148,6 @@ export default function Family() {
             </Button>
           </div>
         </IosSheet>
-      )}
-      {!draft && meta && list && (
-        <div className="rc-actions">
-          <Button
-            disabled={list.length >= meta.limits.members}
-            onClick={() => setDraft({ name: '', conditions: [], allergies: '' })}
-          >
-            <Plus size={20} />
-            加一位家人
-          </Button>
-        </div>
       )}
     </div>
   );

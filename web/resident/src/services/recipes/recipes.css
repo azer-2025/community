@@ -271,21 +271,19 @@
   flex: 1;
 }
 
-/* 底部操作 */
+/* 底部操作（随内容滚到底部出现，位于全局 AI 输入框上方） */
 .rc-actions {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  position: relative;
   display: flex;
   gap: 10px;
-  padding: var(--sp-3) var(--sp-4) calc(12px + var(--safe-b));
-  background: rgba(245, 245, 247, 0.96);
-  border-top: 1px solid var(--sep);
+  margin: 20px var(--sp-4) 0;
+  padding: 0;
+  background: transparent;
+  border-top: 0;
 }
 .rc-actions .r-btn {
   flex: 1;
-  min-height: 50px;
+  min-height: 48px;
 }
 
 /* 做法 */

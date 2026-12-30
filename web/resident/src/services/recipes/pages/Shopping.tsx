@@ -1,7 +1,18 @@
 import { Store } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Empty, ErrorState, IosCheck, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import {
+  Button,
+  Empty,
+  ErrorState,
+  IosCheck,
+  NavBar,
+  Sk,
+  Skeleton,
+  SkText,
+  useLoad,
+  useToast,
+} from '../../../components';
 import { getPlan, type Plan, setBought } from '../api';
 
 /** 采购清单：这周还要买的，买了就勾上；「去周边好店买」跳到周边好店，在那里选店下单。 */
@@ -59,26 +70,20 @@ export default function Shopping() {
                 </div>
               ))}
             </div>
+            {p.shopping.length > 0 && (
+              <div className="rc-actions">
+                <Button kind="ghost" disabled={!left.length} onClick={copy}>
+                  复制清单
+                </Button>
+                <Button onClick={() => navigate(p.shop_link)}>
+                  <Store size={18} />
+                  去周边好店买
+                </Button>
+              </div>
+            )}
           </>
         )}
       </div>
-      {!p && !error && (
-        <div className="rc-actions">
-          <Sk h={50} r={12} style={{ flex: 1 }} />
-          <Sk h={50} r={12} style={{ flex: 1 }} />
-        </div>
-      )}
-      {p && p.shopping.length > 0 && (
-        <div className="rc-actions">
-          <Button kind="ghost" disabled={!left.length} onClick={copy}>
-            复制清单
-          </Button>
-          <Button onClick={() => navigate(p.shop_link)}>
-            <Store size={18} />
-            去周边好店买
-          </Button>
-        </div>
-      )}
     </div>
   );
 }

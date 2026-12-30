@@ -53,18 +53,18 @@ export default function Shared() {
               </div>
             )}
             <p className="rc-note">{meta?.disclaimer ?? '菜谱仅供参考，不替代医生和营养师的饮食建议'}</p>
-          </div>
-          <div className="rc-actions">
-            {plan && (
-              <Button kind="ghost" onClick={() => navigate(`${BASE}/shopping/${plan.id}`)}>
-                <ListChecks size={20} />
-                采购清单
+            <div className="rc-actions">
+              {plan && (
+                <Button kind="ghost" onClick={() => navigate(`${BASE}/shopping/${plan.id}`)}>
+                  <ListChecks size={20} />
+                  采购清单
+                </Button>
+              )}
+              <Button onClick={() => navigate(`${BASE}/week`)}>
+                <Sparkles size={18} />
+                去生成一周菜谱
               </Button>
-            )}
-            <Button onClick={() => navigate(`${BASE}/week`)}>
-              <Sparkles size={18} />
-              去生成一周菜谱
-            </Button>
+            </div>
           </div>
         </>
       )}
