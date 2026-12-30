@@ -2,12 +2,14 @@ import {
   ArrowUp,
   AudioLines,
   Camera,
+  Check,
   ChevronRight,
   Copy,
   Ellipsis,
   ExternalLink,
   Image as ImageIcon,
   Link,
+  Loader2,
   Menu,
   MessageCircle,
   Paperclip,
@@ -29,6 +31,7 @@ import {
   peekButlerHandoff,
   type SourceMeta,
 } from '../lib/link-bus';
+import { canRecord, useRecorder } from '../services/companion/voice';
 import { getInbox } from '../services/inbox/api';
 import {
   dayWord,
@@ -992,6 +995,22 @@ interface Attached {
   url: string;
 }
 
+const VOICE_FORMATS: Record<string, string> = {
+  wav: 'audio/wav',
+  mp3: 'audio/mpeg',
+  m4a: 'audio/mp4',
+  mp4: 'audio/mp4',
+  webm: 'audio/webm',
+  ogg: 'audio/ogg',
+};
+
+function voiceMime(file: Blob & { name?: string }) {
+  const type = file.type.split(';')[0].toLowerCase();
+  return Object.values(VOICE_FORMATS).includes(type)
+    ? type
+    : VOICE_FORMATS[file.name?.split('.').pop()?.toLowerCase() ?? ''];
+}
+
 function Composer({
   plus,
   setPlus,
@@ -1006,9 +1025,75 @@ function Composer({
   const [text, setText] = useState('');
   const [photo, setPhoto] = useState<Attached>();
   const [handoffSource, setHandoffSource] = useState<SourceMeta | null>(null);
+  const [transcribing, setTranscribing] = useState(false);
+  const [mic] = useState(() => window.isSecureContext && canRecord());
   const camera = useRef<HTMLInputElement>(null);
   const album = useRef<HTMLInputElement>(null);
+  const audioInput = useRef<HTMLInputElement>(null);
+  const asrRef = useRef<AbortController | null>(null);
+  const cancelledRef = useRef(false);
+  const aliveRef = useRef(true);
   const toast = useToast();
+
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+      asrRef.current?.abort();
+    };
+  }, []);
+
+  const transcribeBlob = async (file: Blob & { name?: string }) => {
+    if (!aliveRef.current) return;
+    const type = voiceMime(file);
+    if (!file.size || file.size > 5 * 1024 * 1024 || !type) {
+      toast('请录制或选择 5 MB 以内的语音');
+      return;
+    }
+    const ext = Object.keys(VOICE_FORMATS).find((k) => VOICE_FORMATS[k] === type) ?? 'wav';
+    const data = new FormData();
+    data.append('file', new Blob([file], { type }), `butler-voice.${ext}`);
+    const ctrl = new AbortController();
+    asrRef.current = ctrl;
+    const timer = window.setTimeout(() => ctrl.abort(), 60_000);
+    setTranscribing(true);
+    try {
+      const res = await api<{ text: string }>('/api/companion/asr', {
+        method: 'POST',
+        body: data,
+        signal: ctrl.signal,
+      });
+      if (!aliveRef.current) return;
+      const heard = typeof res.text === 'string' ? res.text.trim().replace(/\s+/g, ' ') : '';
+      if (!heard) {
+        toast('没有识别到说话内容，请再试一次');
+        return;
+      }
+      setText((prev) => [prev.trim(), heard].filter(Boolean).join(' '));
+      window.setTimeout(() => inputRef.current?.focus(), 40);
+    } catch (e) {
+      if (aliveRef.current) {
+        toast(e instanceof ApiError && e.status === 503 ? '语音识别服务暂不可用' : '语音转写失败，请重试');
+      }
+    } finally {
+      window.clearTimeout(timer);
+      if (aliveRef.current) setTranscribing(false);
+    }
+  };
+
+  const recorder = useRecorder(
+    60,
+    ({ blob }) => {
+      if (cancelledRef.current) {
+        cancelledRef.current = false;
+        return;
+      }
+      void transcribeBlob(blob);
+    },
+    (msg) => {
+      if (aliveRef.current) toast(msg || '无法打开麦克风，请检查权限');
+    },
+  );
 
   useEffect(() => {
     const apply = (payload: ButlerHandoff | null) => {
@@ -1069,6 +1154,17 @@ function Composer({
         onChange={(e) => pick(e.target.files)}
       />
       <input ref={album} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files)} />
+      <input
+        ref={audioInput}
+        type="file"
+        accept="audio/mp4,audio/mpeg,audio/wav,audio/aac,audio/ogg,.m4a,.mp3,.wav,.aac,.ogg"
+        hidden
+        onChange={(e) => {
+          const f = e.currentTarget.files?.[0];
+          e.currentTarget.value = '';
+          if (f) void transcribeBlob(f);
+        }}
+      />
 
       <div className="dm-dock">
         {handoffSource && (
@@ -1096,30 +1192,107 @@ function Composer({
             </button>
           </div>
         )}
-        <div className="dm-inp">
-          <button className="dm-ib" aria-label="拍照" onClick={() => camera.current?.click()}>
-            <Camera size={24} strokeWidth={1.8} />
-          </button>
-          <input
-            ref={inputRef}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && submit()}
-            placeholder={photo ? '说说照片里的问题' : '发消息或按住说话…'}
-            enterKeyHint="send"
-          />
-          {text.trim() || photo ? (
-            <button className="dm-voice" aria-label="发送" onClick={submit}>
-              <ArrowUp size={20} strokeWidth={2.2} />
-            </button>
+        <div className={`dm-inp${recorder.recording ? ' is-rec' : ''}${transcribing ? ' is-transcribing' : ''}`}>
+          {transcribing ? (
+            <div className="aie-rec-row">
+              <span className="aie-rec-status">
+                <Loader2 size={17} strokeWidth={2.2} className="aie-rec-spin" aria-hidden="true" />
+                <span>正在转写语音…</span>
+              </span>
+              <button
+                type="button"
+                className="aie-rec-circle"
+                aria-label="取消转写"
+                onClick={() => {
+                  asrRef.current?.abort();
+                  setTranscribing(false);
+                }}
+              >
+                <X size={16} strokeWidth={2.2} />
+              </button>
+            </div>
+          ) : recorder.recording ? (
+            <div className="aie-rec-row">
+              <button
+                type="button"
+                className="aie-rec-circle"
+                aria-label="取消录音"
+                onClick={() => {
+                  cancelledRef.current = true;
+                  recorder.stop();
+                }}
+              >
+                <X size={16} strokeWidth={2.2} />
+              </button>
+              <div className="aie-rec-wave" aria-hidden="true">
+                <span className="aie-rec-bars">
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                </span>
+              </div>
+              <button
+                type="button"
+                className="aie-rec-confirm"
+                aria-label="完成录音并转文字"
+                onClick={() => {
+                  cancelledRef.current = false;
+                  recorder.stop();
+                }}
+              >
+                <Check size={17} strokeWidth={2.6} />
+              </button>
+            </div>
           ) : (
             <>
-              <button className="dm-ib dm-ring" aria-label="语音对话" onClick={() => toast('演示版：语音对话还没接入')}>
-                <AudioLines size={17} strokeWidth={2.2} />
+              <button className="dm-ib" aria-label="拍照" onClick={() => camera.current?.click()}>
+                <Camera size={24} strokeWidth={1.8} />
               </button>
-              <button className={`dm-ib dm-ring${plus ? ' x' : ''}`} aria-label="添加" onClick={() => setPlus(!plus)}>
-                <Plus size={19} strokeWidth={2.2} />
-              </button>
+              <input
+                ref={inputRef}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && submit()}
+                placeholder={photo ? '说说照片里的问题' : '发消息或按住说话…'}
+                enterKeyHint="send"
+              />
+              {text.trim() || photo ? (
+                <button className="dm-voice" aria-label="发送" onClick={submit}>
+                  <ArrowUp size={20} strokeWidth={2.2} />
+                </button>
+              ) : (
+                <>
+                  <button
+                    className="dm-ib dm-ring"
+                    aria-label={mic ? '语音输入' : '选择语音录音'}
+                    onClick={async () => {
+                      setPlus(false);
+                      if (!mic) {
+                        audioInput.current?.click();
+                        return;
+                      }
+                      cancelledRef.current = false;
+                      try {
+                        await recorder.start();
+                      } catch {
+                        toast('无法打开麦克风，请检查权限');
+                      }
+                    }}
+                  >
+                    <AudioLines size={17} strokeWidth={2.2} />
+                  </button>
+                  <button
+                    className={`dm-ib dm-ring${plus ? ' x' : ''}`}
+                    aria-label="添加"
+                    onClick={() => setPlus(!plus)}
+                  >
+                    <Plus size={19} strokeWidth={2.2} />
+                  </button>
+                </>
+              )}
             </>
           )}
         </div>
