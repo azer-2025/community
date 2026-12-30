@@ -517,6 +517,172 @@
     transform: translateY(0) scale(1);
   }
 }
+
+/* ---------- 确认安排（review 阶段苹果卡片与错峰弹簧动效） ---------- */
+.fa-rv-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 4px;
+}
+.fa-rv-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 6px 12px 10px;
+}
+.fa-rv-ic {
+  width: 64px !important;
+  height: 64px !important;
+  border-radius: 20px !important;
+  margin-bottom: 4px;
+}
+.fa-rv-hero h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #111114;
+  line-height: 1.25;
+}
+.fa-rv-meta {
+  margin: 0;
+  font-size: 13px;
+  color: #8e8e93;
+  font-variant-numeric: tabular-nums;
+}
+.fa-rv-card {
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.88);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 0.5px solid rgba(15, 23, 42, 0.06);
+  box-shadow:
+    0 4px 18px -6px rgba(15, 23, 42, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: ap-fa-msg-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.fa-rv-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fa-rv-card-head strong {
+  font-size: 15px;
+  font-weight: 660;
+  color: #111114;
+}
+.fa-rv-cnt {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.06);
+  color: #6e6e73;
+  font-variant-numeric: tabular-nums;
+}
+.fa-rv-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.fa-rv-tag {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #f4f5f8;
+  color: #1c1c1e;
+  font-size: 13px;
+  font-weight: 540;
+}
+.fa-rv-sub {
+  margin: 0;
+  font-size: 13px;
+  color: #6e6e73;
+  line-height: 1.5;
+}
+.fa-rv-tasks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.fa-rv-task {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 0.5px solid rgba(15, 23, 42, 0.06);
+  animation: ap-fa-msg-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 45ms + 40ms) both;
+}
+.fa-rv-task:first-child {
+  border-top: 0;
+  padding-top: 2px;
+}
+.fa-rv-task:last-child {
+  padding-bottom: 2px;
+}
+.fa-rv-av {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: #fef3c7;
+  color: #b45309;
+  font-size: 14px;
+  font-weight: 680;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.fa-rv-av.is-me {
+  background: rgba(10, 132, 255, 0.12);
+  color: #0a84ff;
+}
+.fa-rv-task-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fa-rv-task-tx b {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #111114;
+  line-height: 1.35;
+}
+.fa-rv-task-tx small {
+  font-size: 12.5px;
+  color: #8e8e93;
+  font-variant-numeric: tabular-nums;
+}
+.fa-rv-pill {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 149, 0, 0.12);
+  color: #c25e00;
+  font-size: 12px;
+  font-weight: 600;
+}
+.fa-rv-pill.is-me {
+  background: rgba(15, 23, 42, 0.06);
+  color: #52525b;
+}
+.fa-rv-note {
+  margin: 2px 8px 0;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgba(60, 60, 67, 0.56);
+}
 .fa-maple-archive .fa-week-nav {
   padding-inline: 3px;
   border-radius: 999px;

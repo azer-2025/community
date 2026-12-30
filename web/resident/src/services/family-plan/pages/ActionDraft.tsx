@@ -11,7 +11,7 @@ import {
   UserRound,
   Utensils,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useResidentToken } from '../../../api/client';
 import { AppleChipGroup, AppleDisclosure, Button, ErrorState, NavBar, useLoad } from '../../../components';
@@ -849,28 +849,75 @@ function Editor({
             </>
           )}
           {stage === 'review' && (
-            <section className="fa-form fps-stage-in">
-              <h2>{d.title}</h2>
-              <p>
-                {d.at.replace('T', ' ')} · {d.people} 人（北京时间）
-              </p>
-              {isMeal && d.dishes && (
-                <>
-                  <p>{lines(d.dishes).join('、')}</p>
-                  <p className="fa-hint">采购：{lines(d.shopping).join('、') || '暂无'}</p>
-                </>
-              )}
-              {!isMeal && d.shopping && <p className="fa-hint">准备清单：{lines(d.shopping).join('、')}</p>}
-              {d.tasks.map((t) => (
-                <p key={t.localId}>
-                  {memberName(data, t.assignee_id)} · {t.title} · {inputTime(t.due).replace('T', ' ')} 前
+            <div className="fa-rv-wrap fps-stage-in">
+              {/* 居中苹果风 Hero：场景图标 + 标题 + 时间人数 + 场景标签 */}
+              <section className="fa-rv-hero">
+                <span className={`fps-tile is-${scenarioDef.tone} fa-rv-ic fps-pop-in`} aria-hidden="true">
+                  <HeroIcon size={28} strokeWidth={2} />
+                </span>
+                <h2>{d.title || scenarioDef.name}</h2>
+                <p className="fa-rv-meta">
+                  {d.at.replace('T', ' ')} · {d.people} 人 · 北京时间
                 </p>
-              ))}
-              <p className="fa-hint">发布后，被分工的家人可在家庭规划中看到并回应。不会发短信，也不会替家人接单。</p>
-              <Button kind="ghost" disabled={!!busy} onClick={() => setStage('edit')}>
-                返回修改
-              </Button>
-            </section>
+                <span className="fps-cat-chip">{scenarioDef.name}</span>
+              </section>
+
+              {/* 菜品或准备清单卡片（仅填写时展示） */}
+              {((isMeal && d.dishes.trim()) || d.shopping.trim()) && (
+                <section className="fa-rv-card" aria-label={isMeal ? '本餐菜单与采购' : '准备清单'}>
+                  <div className="fa-rv-card-head">
+                    <strong>{isMeal ? '本餐菜单与采购' : '准备清单'}</strong>
+                  </div>
+                  {isMeal && d.dishes.trim() && (
+                    <div className="fa-rv-tags">
+                      {lines(d.dishes).map((dish) => (
+                        <span key={dish} className="fa-rv-tag">
+                          {dish}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {d.shopping.trim() && (
+                    <p className="fa-rv-sub">
+                      {isMeal ? '采购清单：' : '准备物品：'}
+                      {lines(d.shopping).join('、')}
+                    </p>
+                  )}
+                </section>
+              )}
+
+              {/* 分工清单苹果分组卡 */}
+              <section className="fa-rv-card" aria-label="分工清单">
+                <div className="fa-rv-card-head">
+                  <strong>分工安排</strong>
+                  <span className="fa-rv-cnt">{d.tasks.length} 项</span>
+                </div>
+                <ul className="fa-rv-tasks">
+                  {d.tasks.map((t, idx) => {
+                    const who = memberName(data, t.assignee_id);
+                    const isMe = t.assignee_id === data.me_id;
+                    const dueStr = inputTime(t.due).replace('T', ' ');
+                    const shortDue = dueStr.length >= 16 ? dueStr.slice(5, 16) : dueStr;
+                    return (
+                      <li key={t.localId} className="fa-rv-task" style={{ '--i': idx } as CSSProperties}>
+                        <span className={`fa-rv-av${isMe ? ' is-me' : ''}`} aria-hidden="true">
+                          {who.slice(0, 1)}
+                        </span>
+                        <div className="fa-rv-task-tx">
+                          <b>{t.title}</b>
+                          <small>
+                            {who} · {shortDue} 前
+                          </small>
+                        </div>
+                        <span className={`fa-rv-pill${isMe ? ' is-me' : ''}`}>{isMe ? '我负责' : '待回应'}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+
+              <p className="fa-rv-note">发布后，被分工的家人可在家庭规划中看到并回应。不会发短信，也不会替家人接单。</p>
+            </div>
           )}
           {error && (
             <p ref={errorRef} tabIndex={-1} role="alert" className="fa-message fa-error">
@@ -906,9 +953,14 @@ function Editor({
               </Button>
             )}
             {stage === 'review' && (
-              <Button block loading={busy === 'publish'} onClick={() => void send()}>
-                发布安排
-              </Button>
+              <>
+                <Button kind="ghost" disabled={!!busy} onClick={() => setStage('edit')}>
+                  返回修改
+                </Button>
+                <Button loading={busy === 'publish'} onClick={() => void send()}>
+                  发布安排
+                </Button>
+              </>
             )}
           </div>
         </main>
