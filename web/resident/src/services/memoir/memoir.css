@@ -669,7 +669,10 @@ a.mm-book:active,
   font-weight: 450;
   color: #1d1d1f;
   text-align: center;
-  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 .mm-page .mm-photo input::placeholder {
   color: rgba(60, 60, 67, 0.45);
@@ -916,9 +919,176 @@ a.mm-book:active,
   opacity: 0.7;
 }
 .mm-panel .mm-text {
-  min-height: 8em;
-  max-height: 44vh;
-  field-sizing: content;
+  min-height: 220px;
+  max-height: none;
+  flex: 1 1 auto;
+  resize: none;
+}
+
+/* ==================== 章节编辑页三 Tab 全屏自适应卡片布局 ==================== */
+.mm-chapter-scroll {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(20px + var(--safe-b));
+}
+
+.mm-chapter-scroll > .mm-chapter-head,
+.mm-chapter-scroll > .mm-tabs {
+  flex: none;
+}
+
+.mm-chapter-scroll .mm-panel-slot {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.mm-chapter-scroll .mm-panel-slot[hidden] {
+  display: none;
+}
+
+.mm-chapter-scroll .mm-panel {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 20px 18px 18px;
+  box-sizing: border-box;
+}
+
+.mm-panel-foot {
+  margin-top: auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(43, 43, 43, 0.06);
+}
+
+.mm-panel-foot .mm-row,
+.mm-panel-foot .mm-sub,
+.mm-panel-foot .mm-ai {
+  margin-top: 0;
+}
+
+/* 口述 Tab：录音与打字入口在主区垂直居中 */
+.mm-voice-main {
+  flex: 1 0 auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px 0;
+}
+
+.mm-voice-main .mm-rec {
+  padding: 8px 0 4px;
+}
+
+.mm-voice-main .mm-type {
+  margin: 4px auto 0;
+}
+
+.mm-voice-main .mm-note {
+  width: 100%;
+  margin: 6px 0 0;
+}
+
+/* 正文 Tab：标题计数栏 + 撑满整卡的编辑区 */
+.mm-text-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(43, 43, 43, 0.06);
+}
+
+.mm-text-label {
+  font-size: calc(15px * var(--s, 1));
+  font-weight: 600;
+  color: var(--mm-ink);
+}
+
+.mm-text-head .mm-word-count {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.mm-panel-text .mm-blank {
+  flex: 1;
+  justify-content: center;
+}
+
+/* 配图 Tab：标题计数 + 2 列网格含虚线添加格 + 底部双按钮 */
+.mm-panel-photos .mm-card-title {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(43, 43, 43, 0.06);
+}
+
+.mm-panel-photos .mm-card-title h2 {
+  margin: 0;
+  font-size: calc(17px * var(--s, 1));
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.mm-panel-photos .mm-card-title small {
+  font-size: calc(13px * var(--s, 1));
+  font-variant-numeric: tabular-nums;
+  color: var(--mm-muted);
+}
+
+.mm-panel-photos .mm-photos {
+  flex: 1 0 auto;
+  align-content: start;
+  margin-top: 2px;
+  gap: 14px;
+}
+
+.mm-photo-add {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  cursor: pointer;
+}
+
+.mm-photo-add-box {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 16px;
+  border: 1.5px dashed rgba(32, 52, 47, 0.18);
+  background: rgba(246, 247, 245, 0.72);
+  color: var(--mm-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: calc(13.5px * var(--s, 1));
+  font-weight: 500;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.15s ease;
+}
+
+.mm-photo-add:active .mm-photo-add-box {
+  transform: scale(0.97);
+  background: rgba(234, 242, 239, 0.8);
+  border-color: rgba(31, 104, 90, 0.35);
 }
 
 @media (min-width: 720px) {

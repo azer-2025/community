@@ -1,4 +1,17 @@
-import { Camera, ChevronDown, Images, Keyboard, Mic, Pencil, Play, RotateCcw, Sparkles, Trash2, X } from 'lucide-react';
+import {
+  Camera,
+  ChevronDown,
+  Images,
+  Keyboard,
+  Mic,
+  Pencil,
+  Play,
+  Plus,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '../../../api/client';
@@ -57,7 +70,7 @@ export default function Chapter() {
   return (
     <div className="r-page mm-page">
       <MemoirHeader title={c?.title || '编辑章节'} fallback={c ? `${BASE}/book/${c.book_id}` : BASE} />
-      <div className={`r-scroll mm-scroll ${dir}`}>
+      <div className={`r-scroll mm-scroll mm-chapter-scroll ${dir}`}>
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !c ? (
@@ -297,150 +310,162 @@ function Body({ c, onChange }: { c: ChapterT; onChange: (c: ChapterT) => void })
         }}
       />
       {panel === 'voice' && (
-        <section className="mm-panel mm-in" aria-label="口述">
-          <Recorder
-            busy={busy === 'voice'}
-            disabled={locked || rawDraft !== null}
-            onActive={setRecording}
-            onDone={onVoice}
-          />
-          {typing ? (
-            <div className="mm-note">
-              <textarea
-                rows={4}
-                value={note}
-                aria-label="打字记录"
-                disabled={locked}
-                maxLength={2000}
-                placeholder="比如，小时候我家门口有一棵树……"
-                onChange={(e) => setNote(e.target.value)}
-              />
-              <div className="mm-row">
-                <Button kind="ghost" onClick={() => setTyping(false)}>
-                  收起
-                </Button>
-                <Button
-                  loading={busy === 'note'}
-                  disabled={locked || !note.trim() || rawDraft !== null}
-                  onClick={async () => {
-                    if (await run('note', () => addNote(c.id, note.trim()), '记下了')) {
-                      setNote('');
-                      setTyping(false);
-                      setShowRaw(true);
-                    }
-                  }}
-                >
-                  记下这段
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <button
-              type="button"
-              className="mm-link mm-type"
+        <section className="mm-panel mm-panel-voice mm-in" aria-label="口述">
+          <div className="mm-voice-main">
+            <Recorder
+              busy={busy === 'voice'}
               disabled={locked || rawDraft !== null}
-              onClick={() => setTyping(true)}
-            >
-              <Keyboard size={18} />
-              {note ? '继续打字' : '打字记一段'}
-            </button>
-          )}
-          {c.raw && (
-            <div className="mm-raw">
+              onActive={setRecording}
+              onDone={onVoice}
+            />
+            {typing ? (
+              <div className="mm-note">
+                <textarea
+                  rows={4}
+                  value={note}
+                  aria-label="打字记录"
+                  disabled={locked}
+                  maxLength={2000}
+                  placeholder="比如，小时候我家门口有一棵树……"
+                  onChange={(e) => setNote(e.target.value)}
+                />
+                <div className="mm-row">
+                  <Button kind="ghost" onClick={() => setTyping(false)}>
+                    收起
+                  </Button>
+                  <Button
+                    loading={busy === 'note'}
+                    disabled={locked || !note.trim() || rawDraft !== null}
+                    onClick={async () => {
+                      if (await run('note', () => addNote(c.id, note.trim()), '记下了')) {
+                        setNote('');
+                        setTyping(false);
+                        setShowRaw(true);
+                      }
+                    }}
+                  >
+                    记下这段
+                  </Button>
+                </div>
+              </div>
+            ) : (
               <button
                 type="button"
-                className="mm-raw-toggle"
-                aria-expanded={showRaw}
-                onClick={() => setShowRaw((s) => !s)}
+                className="mm-link mm-type"
+                disabled={locked || rawDraft !== null}
+                onClick={() => setTyping(true)}
               >
-                口述记录 · {Array.from(c.raw).length} 字
-                <ChevronDown size={17} className={showRaw ? 'up' : ''} />
+                <Keyboard size={18} />
+                {note ? '继续打字' : '打字记一段'}
               </button>
-              {showRaw &&
-                (rawDraft === null ? (
-                  <>
-                    <p>{c.raw}</p>
-                    <button
-                      type="button"
-                      className="mm-link"
-                      disabled={locked || Boolean(note.trim())}
-                      onClick={() => setRawDraft(c.raw)}
-                    >
-                      修改记录
-                    </button>
-                  </>
-                ) : (
-                  <div className="mm-note">
-                    <textarea
-                      rows={7}
-                      aria-label="修改口述"
-                      disabled={locked}
-                      value={rawDraft}
-                      onChange={(e) => setRawDraft(e.target.value)}
-                    />
-                    <div className="mm-row">
-                      <Button kind="ghost" disabled={locked} onClick={() => setRawDraft(null)}>
-                        取消
-                      </Button>
-                      <Button
-                        loading={busy === 'raw'}
-                        disabled={locked}
-                        onClick={async () =>
-                          (await run('raw', () => editChapter(c.id, { raw: rawDraft }), '改好了')) && setRawDraft(null)
-                        }
+            )}
+          </div>
+          <div className="mm-panel-foot">
+            {c.raw && (
+              <div className="mm-raw">
+                <button
+                  type="button"
+                  className="mm-raw-toggle"
+                  aria-expanded={showRaw}
+                  onClick={() => setShowRaw((s) => !s)}
+                >
+                  口述记录 · {Array.from(c.raw).length} 字
+                  <ChevronDown size={17} className={showRaw ? 'up' : ''} />
+                </button>
+                {showRaw &&
+                  (rawDraft === null ? (
+                    <>
+                      <p>{c.raw}</p>
+                      <button
+                        type="button"
+                        className="mm-link"
+                        disabled={locked || Boolean(note.trim())}
+                        onClick={() => setRawDraft(c.raw)}
                       >
-                        保存
-                      </Button>
+                        修改记录
+                      </button>
+                    </>
+                  ) : (
+                    <div className="mm-note">
+                      <textarea
+                        rows={7}
+                        aria-label="修改口述"
+                        disabled={locked}
+                        value={rawDraft}
+                        onChange={(e) => setRawDraft(e.target.value)}
+                      />
+                      <div className="mm-row">
+                        <Button kind="ghost" disabled={locked} onClick={() => setRawDraft(null)}>
+                          取消
+                        </Button>
+                        <Button
+                          loading={busy === 'raw'}
+                          disabled={locked}
+                          onClick={async () =>
+                            (await run('raw', () => editChapter(c.id, { raw: rawDraft }), '改好了')) &&
+                            setRawDraft(null)
+                          }
+                        >
+                          保存
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                ))}
-            </div>
-          )}
-          {canWrite ? writeAction : <p className="mm-sub center">记满 {WRITE_MIN} 字后，可以用 AI 整理成文</p>}
-          {canWrite && dirty && <p className="mm-sub">请先保存或撤销正文修改。</p>}
-          {draftOpen && <p className="mm-sub">有未保存的口述，请先保存或取消修改。</p>}
+                  ))}
+              </div>
+            )}
+            {canWrite ? writeAction : <p className="mm-sub center">记满 {WRITE_MIN} 字后，可以用 AI 整理成文</p>}
+            {canWrite && dirty && <p className="mm-sub center">请先保存或撤销正文修改。</p>}
+            {draftOpen && <p className="mm-sub center">有未保存的口述，请先保存或取消修改。</p>}
+          </div>
         </section>
       )}
 
       {panel === 'text' && (
-        <section className="mm-panel mm-in" aria-label="正文">
+        <section className="mm-panel mm-panel-text mm-in" aria-label="正文">
           {c.text || dirty || manual ? (
             <>
-              <div className="mm-word-count">
-                {Array.from(text).length} 字{dirty && ' · 未保存'}
+              <div className="mm-text-head">
+                <span className="mm-text-label">章节正文</span>
+                <span className="mm-word-count">
+                  {Array.from(text).length} 字{dirty && ' · 未保存'}
+                </span>
               </div>
               <textarea
                 className="mm-text"
                 aria-label="章节正文"
                 placeholder="从这里写下第一段往事……"
-                rows={10}
                 disabled={locked}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
               />
-              {c.ai_footer && <p className="mm-ai">{c.ai_footer}</p>}
-              {dirty || manual ? (
-                <div className="mm-row">
-                  <Button
-                    kind="ghost"
-                    disabled={locked}
-                    onClick={() => {
-                      setText(c.text);
-                      setManual(false);
-                    }}
-                  >
-                    不改了
-                  </Button>
-                  <Button
-                    loading={busy === 'text'}
-                    disabled={locked || !dirty || (!c.text && !text.trim())}
-                    onClick={saveText}
-                  >
-                    保存正文
-                  </Button>
+              {(c.ai_footer || dirty || manual || canWrite) && (
+                <div className="mm-panel-foot">
+                  {c.ai_footer && <p className="mm-ai">{c.ai_footer}</p>}
+                  {dirty || manual ? (
+                    <div className="mm-row">
+                      <Button
+                        kind="ghost"
+                        disabled={locked}
+                        onClick={() => {
+                          setText(c.text);
+                          setManual(false);
+                        }}
+                      >
+                        不改了
+                      </Button>
+                      <Button
+                        loading={busy === 'text'}
+                        disabled={locked || !dirty || (!c.text && !text.trim())}
+                        onClick={saveText}
+                      >
+                        保存正文
+                      </Button>
+                    </div>
+                  ) : (
+                    canWrite && writeAction
+                  )}
+                  {canWrite && draftOpen && <p className="mm-sub center">请先处理未保存的口述，再整理正文。</p>}
                 </div>
-              ) : (
-                canWrite && writeAction
               )}
             </>
           ) : (
@@ -459,10 +484,9 @@ function Body({ c, onChange }: { c: ChapterT; onChange: (c: ChapterT) => void })
               </button>
             </div>
           )}
-          {canWrite && draftOpen && <p className="mm-sub">请先处理未保存的口述，再整理正文。</p>}
         </section>
       )}
-      <div hidden={panel !== 'photos'}>
+      <div className="mm-panel-slot" hidden={panel !== 'photos'}>
         <Photos c={c} onChange={onChange} onBusy={setPhotoBusy} allowStory={!draftOpen} />
       </div>
     </>
@@ -568,30 +592,38 @@ function Photos({
   };
 
   return (
-    <section className="mm-panel mm-in">
-      <h2 className="mm-card-title">
-        本章照片{' '}
+    <section className="mm-panel mm-panel-photos mm-in">
+      <div className="mm-card-title">
+        <h2>本章照片</h2>
         <small>
           {c.photo_list.length}/{PHOTOS_MAX}
         </small>
-      </h2>
-      {c.photo_list.length > 0 && (
-        <div className="mm-photos">
-          {c.photo_list.map((p) => (
-            <PhotoTile key={p.id} p={p} onChange={onChange} />
-          ))}
-        </div>
-      )}
+      </div>
+      <div className="mm-photos">
+        {c.photo_list.map((p) => (
+          <PhotoTile key={p.id} p={p} onChange={onChange} />
+        ))}
+        {!full && (
+          <button type="button" className="mm-photo-add" disabled={!!busy} onClick={() => input.current?.click()}>
+            <span className="mm-photo-add-box">
+              <Plus size={26} strokeWidth={1.8} />
+              <span>添加照片</span>
+            </span>
+          </button>
+        )}
+      </div>
       {!full && (
-        <div className="mm-row">
-          <Button kind="ghost" loading={!!busy && !album} onClick={() => input.current?.click()}>
-            <Camera size={18} />
-            {busy || '拍照或上传'}
-          </Button>
-          <Button kind="ghost" disabled={!!busy} onClick={() => setAlbum(true)}>
-            <Images size={18} />
-            家庭相册
-          </Button>
+        <div className="mm-panel-foot">
+          <div className="mm-row">
+            <Button kind="ghost" loading={!!busy && !album} onClick={() => input.current?.click()}>
+              <Camera size={18} />
+              {busy || '拍照或上传'}
+            </Button>
+            <Button kind="ghost" disabled={!!busy} onClick={() => setAlbum(true)}>
+              <Images size={18} />
+              家庭相册
+            </Button>
+          </div>
         </div>
       )}
       <input
