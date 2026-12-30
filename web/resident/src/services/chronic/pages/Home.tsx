@@ -2,7 +2,6 @@ import {
   ArrowUpRight,
   BarChart3,
   Camera,
-  ChevronLeft,
   Droplet,
   HeartPulse,
   PencilLine,
@@ -14,9 +13,9 @@ import {
 } from 'lucide-react';
 import { type CSSProperties, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AppleInfoLink, ErrorState, Sk, Skeleton, useLoad } from '../../../components';
+import { ErrorState, Sk, Skeleton, useLoad } from '../../../components';
 import { askButler } from '../../../lib/link-bus';
-import { BillsGlassMenu, type BillsMenuItem } from '../../bills/BillsUi';
+import { BillsGlassMenu, BillsHeader, type BillsMenuItem } from '../../bills/BillsUi';
 import { BASE, getOverview, getPeople, getReadings, KIND_UNITS, shortValue } from '../api';
 import { usePatient } from '../patient';
 import { Who } from './Who';
@@ -40,14 +39,6 @@ function getWeekDates(anchorIso: string) {
     const cur = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
     return toIsoDate(cur);
   });
-}
-
-function greetWord() {
-  const h = new Date().getHours();
-  if (h < 11) return '早上好！';
-  if (h < 14) return '中午好！';
-  if (h < 18) return '下午好！';
-  return '晚上好！';
 }
 
 /** 苹果 easeOutCubic 平滑数字递增动画（支持切日期/切家人重播，尊重减弱动效设置） */
@@ -186,38 +177,10 @@ export default function Home() {
 
   return (
     <div className="r-page cr-page bl-page cr-w-page cr-bento-page">
-      {/* 顶栏保留选人、返回、趋势与玻璃菜单 */}
-      <header className="cr-w-top">
-        <div className="cr-w-top-l">
-          <button type="button" className="cr-w-circle-btn" aria-label="返回" onClick={() => navigate(-1)}>
-            <ChevronLeft size={20} strokeWidth={2.2} />
-          </button>
-          {people && people.length > 1 ? (
-            <Who people={people} current={id} path={BASE} avatarOnly />
-          ) : (
-            <span className="cr-w-av-static" aria-hidden="true">
-              {Array.from(data?.person.name || '我')[0]}
-            </span>
-          )}
-          <div className="cr-w-greet">
-            <small>{greetWord()}</small>
-            <strong>{data?.person.name || '慢病管理'}</strong>
-          </div>
-        </div>
-        <div className="cr-w-top-r">
-          <button
-            type="button"
-            className="cr-w-circle-btn"
-            aria-label="趋势洞察"
-            onClick={() => navigate(`${BASE}/trend?kind=bp&days=7${amp}`)}
-          >
-            <BarChart3 size={18} strokeWidth={2.1} />
-          </button>
-          <BillsGlassMenu items={menuItems} ariaLabel="更多慢病功能" />
-        </div>
-      </header>
+      <BillsHeader title="慢病管理" right={<BillsGlassMenu items={menuItems} ariaLabel="更多慢病功能" />} />
 
       <div className="r-scroll cr-w-scroll">
+        {people && people.length > 1 && <Who people={people} current={id} path={BASE} />}
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !data ? (
@@ -552,13 +515,6 @@ export default function Home() {
                 </Link>
               </div>
             </section>
-
-            <div className="cr-w-info-wrap">
-              <AppleInfoLink
-                label="隐私与分级说明…"
-                note={`只有本人、同住家人和老人档案里授权的家属能查看。${data.disclaimer}`}
-              />
-            </div>
           </div>
         )}
 

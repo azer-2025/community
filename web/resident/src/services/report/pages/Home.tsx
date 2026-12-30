@@ -3,7 +3,6 @@ import { type CSSProperties, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AppleChipGroup,
-  AppleInfoLink,
   Emoji,
   Empty,
   ErrorState,
@@ -210,13 +209,6 @@ export default function Home() {
                 从相册选
               </Link>
             </div>
-
-            <div className="rp-v-foot">
-              <AppleInfoLink
-                label="隐私与免责说明…"
-                note="报告仅本人和授权家属可见，照片识别完成后自动删除不保存；AI 解读仅供参考，不替代医生诊断。"
-              />
-            </div>
           </section>
         ) : (
           <>
@@ -334,13 +326,6 @@ export default function Home() {
                 ))}
               </div>
             )}
-
-            <div className="rp-a-notes rp-a-in" style={{ '--i': 2 } as CSSProperties}>
-              <AppleInfoLink
-                label="隐私与免责说明…"
-                note="报告仅本人和授权家属可见，照片识别完成后自动删除不保存；AI 解读仅供参考，不替代医生诊断。"
-              />
-            </div>
           </>
         )}
       </div>

@@ -783,9 +783,6 @@ function Archive({
 
       {!sample && chronicEnabled && (
         <section className="ha-section ha-in" style={stagger(5)}>
-          <div className="ha-sec-head">
-            <h3>快捷联动</h3>
-          </div>
           <div className="ha-panel">
             <Link className="ha-link" to="/s/chronic/add">
               <span className="ha-link-ic is-accent" aria-hidden="true">
@@ -811,12 +808,10 @@ function Archive({
         </section>
       )}
 
-      {sample ? (
+      {sample && (
         <Link className="ha-sample-exit ha-in" style={stagger(5)} to={BASE} replace>
           返回健康档案
         </Link>
-      ) : (
-        <p className="ha-note">健康档案用于个人查看，不替代医生诊断。</p>
       )}
     </div>
   );

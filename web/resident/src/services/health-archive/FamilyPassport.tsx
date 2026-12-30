@@ -396,9 +396,6 @@ export function PassportArchive({
 
       {/* ⑤ 养老五件套快捷联动胶囊 */}
       <section className="ha-section ha-in" style={stagger(5)}>
-        <div className="ha-sec-head">
-          <h3>快捷联动</h3>
-        </div>
         <div className="ha-p-links">
           <Link to="/s/report/new" className="ha-p-link-pill">
             <FileScan size={15} strokeWidth={2.1} />
@@ -445,8 +442,6 @@ export function PassportArchive({
           删除「{person.name}」的档案
         </button>
       )}
-
-      <p className="ha-note">健康档案用于家庭查看与同步，不替代医生诊断。</p>
     </div>
   );
 }

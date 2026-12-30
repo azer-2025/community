@@ -23,18 +23,33 @@
     0 1.5px 4px rgba(0, 0, 0, 0.035),
     inset 0 1px 0.5px rgba(255, 255, 255, 1),
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.92);
-  background: #f4f5f7 !important;
+  background: #ffffff !important;
   color: #111111;
   font-variant-numeric: tabular-nums;
 }
 
 .cr-page.bl-page .bl-header {
   z-index: 40;
-  background: rgba(244, 245, 247, 0.82);
+  background: #ffffff;
+}
+
+.cr-page.bl-page .bl-header .bl-circle-btn {
+  background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.08),
+    0 5px 16px rgba(0, 0, 0, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94);
+}
+
+.cr-page.bl-page .bl-header .bl-circle-btn:active,
+.cr-page.bl-page .bl-header .bl-circle-btn.is-open {
+  background: #f2f2f7;
 }
 
 .cr-page.bl-page .cr-scroll {
-  background: #f4f5f7;
+  background: #ffffff;
   overflow-x: hidden;
   padding-bottom: calc(112px + var(--safe-b, 0px));
 }

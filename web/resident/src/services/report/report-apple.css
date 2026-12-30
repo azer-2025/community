@@ -957,18 +957,33 @@
   }
 }
 
-/* ---------- Apple 液态玻璃去黑覆盖层（同步慢病管理试点） ---------- */
+/* ---------- Apple 液态玻璃去黑覆盖层（对齐健康档案纯白画布与顶栏） ---------- */
 .rp-page.bl-page {
   --brand: #1d4ed8;
-  background: #f4f5f7 !important;
+  background: #ffffff !important;
 }
 
 .rp-page.bl-page .bl-header {
-  background: rgba(244, 245, 247, 0.84);
+  background: #ffffff;
+}
+
+.rp-page.bl-page .bl-header .bl-circle-btn {
+  background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.08),
+    0 5px 16px rgba(0, 0, 0, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94);
+}
+
+.rp-page.bl-page .bl-header .bl-circle-btn:active,
+.rp-page.bl-page .bl-header .bl-circle-btn.is-open {
+  background: #f2f2f7;
 }
 
 .rp-page.bl-page .rp-scroll {
-  background: #f4f5f7;
+  background: #ffffff;
 }
 
 .rp-a-scanner {
