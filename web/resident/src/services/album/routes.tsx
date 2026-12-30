@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import './album.css';
 import AlbumHome from './pages/AlbumHome';
@@ -22,10 +21,9 @@ import './pages/potluck.css';
  *  修复与上色、搜索、回忆视频、回收站、打包下载（A4-31～A4-34、A5-31～A5-35，D-120）。 */
 export default function AlbumRoutes() {
   const { pathname } = useLocation();
-  const [introDone, setIntroDone] = useState(false);
   return (
     <Routes>
-      <Route index element={<AlbumHome showIntro={!introDone} onIntroDone={() => setIntroDone(true)} />} />
+      <Route index element={<AlbumHome />} />
       <Route path="voice-history" element={<VoiceHistory />} />
       <Route path="collections" element={<AlbumCollections />} />
       <Route path="collections/join" element={<AlbumInvitation />} />
