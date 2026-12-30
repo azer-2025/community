@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useResidentToken } from '../../api/client';
+import { GlobalAiDock } from '../ai-dock/GlobalAiDock';
 import { useSession } from '../session';
 import './drawer.css';
 
@@ -234,6 +235,7 @@ function DrawerFrame({ enabled, children }: { enabled: boolean; children: ReactN
           inert={open}
         >
           {children}
+          <GlobalAiDock />
         </div>
         {p > 0 && (
           // 遮罩：盖在右边露出的页面上，点一下合上；拖动时跟着变深浅

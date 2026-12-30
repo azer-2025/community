@@ -1,0 +1,324 @@
+/*
+ * 全局服务页底部 AI 语音/文字悬浮胶囊 + 苹果毛玻璃抽屉（1:1 复刻 AI 相册底部 AI 框）
+ */
+
+.gai-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 95;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+  background: transparent;
+}
+
+.gai-dock.is-lifted {
+  bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: 8px;
+}
+
+.gai-dock > * {
+  pointer-events: auto;
+}
+
+.gai-dock:not(.is-lifted):not(.is-sheet)::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(84px + env(safe-area-inset-bottom, 0px));
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.65) 48%,
+    rgba(255, 255, 255, 0.92) 100%
+  );
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 38%, #000 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 38%, #000 100%);
+}
+
+/* 1:1 同款毛玻璃长胶囊输入框 */
+.gai-pill {
+  max-width: 680px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 7px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  box-shadow:
+    0 8px 26px -6px rgba(0, 0, 0, 0.09),
+    0 1px 3px rgba(0, 0, 0, 0.03),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.26s cubic-bezier(0.22, 1.28, 0.36, 1);
+}
+
+.gai-pill:focus-within {
+  border-color: rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 12px 32px -8px rgba(0, 0, 0, 0.11),
+    0 2px 6px rgba(0, 0, 0, 0.04);
+}
+
+.gai-pill input[type='text'] {
+  flex: 1;
+  min-width: 0;
+  min-height: 34px;
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0 2px !important;
+  margin: 0 !important;
+  font-size: 16px;
+  line-height: 1.4;
+  color: #1c1c1e;
+  caret-color: #007aff;
+  -webkit-appearance: none;
+}
+
+.gai-pill input::placeholder {
+  color: #9ca3af;
+}
+
+.gai-icon-btn {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #1c1c1e;
+  display: grid;
+  place-items: center;
+  flex: none;
+  cursor: pointer;
+  transition:
+    transform 0.15s cubic-bezier(0.22, 1.3, 0.36, 1),
+    background-color 0.15s ease;
+}
+
+.gai-icon-btn:active {
+  transform: scale(0.9);
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.gai-icon-btn.is-open {
+  transform: rotate(45deg);
+}
+
+.gai-send {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #09090b;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  flex: none;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.22, 1.3, 0.36, 1);
+}
+
+.gai-send:active {
+  transform: scale(0.9);
+}
+
+/* 左侧 + 号迷你菜单 */
+.gai-menu {
+  max-width: 680px;
+  margin: 0 auto 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  animation: gai-pop 0.18s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+}
+
+@keyframes gai-pop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.96);
+  }
+}
+
+.gai-menu button {
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(15, 23, 42, 0.08);
+  background: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+  color: #18181b;
+  font-size: 13px;
+  font-weight: 550;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+/* 柔暗毛玻璃遮罩 + 苹果原生弹簧抽屉 */
+.gai-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  border: 0;
+  padding: 0;
+  background: rgba(15, 23, 42, 0.28);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.36s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.gai-scrim.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.gai-dock.is-sheet {
+  bottom: 0;
+  z-index: 131;
+  pointer-events: auto;
+  padding: 8px 18px calc(16px + env(safe-area-inset-bottom, 0px));
+  border-radius: 32px 32px 0 0;
+  background: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(36px) saturate(190%);
+  backdrop-filter: blur(36px) saturate(190%);
+  border-top: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 -18px 50px -12px rgba(15, 23, 42, 0.22),
+    0 -2px 12px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  max-height: min(78svh, 640px);
+  transform: translate3d(0, 100%, 0);
+  opacity: 0.6;
+  will-change: transform, opacity;
+  transition:
+    transform 0.42s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.28s ease;
+}
+
+.gai-dock.is-sheet.is-open {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+}
+
+.gai-dock.is-sheet.is-dragging {
+  transition: none;
+}
+
+.gai-grab-zone {
+  flex: none;
+  touch-action: none;
+  cursor: grab;
+}
+
+.gai-grab {
+  width: 38px;
+  height: 4.5px;
+  border-radius: 999px;
+  background: rgba(60, 60, 67, 0.2);
+  margin: 2px auto 10px;
+}
+
+.gai-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px 12px;
+  border-bottom: 0.5px solid rgba(60, 60, 67, 0.12);
+}
+
+.gai-head-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 16.5px;
+  font-weight: 650;
+  color: #111114;
+}
+
+.gai-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gai-head-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(118, 118, 128, 0.12);
+  color: #3a3a3c;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.gai-head-btn:active {
+  transform: scale(0.88);
+}
+
+.gai-thread {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 52svh;
+  overflow-y: auto;
+  padding: 12px 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overscroll-behavior: contain;
+}
+
+.gai-msg-user {
+  align-self: flex-end;
+  max-width: 82%;
+  padding: 10px 14px;
+  border-radius: 20px 20px 6px 20px;
+  background: #f4f4f5;
+  border: 1px solid #e4e4e7;
+  color: #09090b;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.gai-msg-ai {
+  align-self: stretch;
+}
+
+.gai-dock.is-sheet .gai-pill {
+  width: 100%;
+  margin-top: 8px;
+  flex: none;
+  background: rgba(118, 118, 128, 0.1);
+  border-color: rgba(60, 60, 67, 0.08);
+  box-shadow: none;
+}

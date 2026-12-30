@@ -31,6 +31,13 @@ import { getTurns as getCompanionTurns } from '../../services/companion/api';
 import { getChats as getHealthChats, type Chat as HealthChat } from '../../services/health/api';
 import { getInbox, type InboxPage } from '../../services/inbox/api';
 import {
+  emitServiceAiAction,
+  listAllServiceAiSessions,
+  resolveServiceAiMeta,
+  SERVICE_AI_EVENT,
+  type ServiceAiSession,
+} from '../ai-dock/service-ai-store';
+import {
   type ButlerConversation,
   deleteButlerSession,
   emitButlerSession,
@@ -44,6 +51,7 @@ interface ProjectSessionItem {
   id: string;
   title: string;
   to: string;
+  serviceSessionId?: string;
 }
 
 interface ProjectFolder {
@@ -51,6 +59,7 @@ interface ProjectFolder {
   name: string;
   active: boolean;
   newTo: string;
+  newServiceKey?: string;
   items: ProjectSessionItem[];
 }
 
@@ -80,6 +89,7 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
   const [inbox, setInbox] = useState<Loaded<InboxPage>>(null);
   const [convs, setConvs] = useState<Loaded<ButlerConversation[]>>(null);
   const [albumSessions, setAlbumSessions] = useState<VoiceSession[]>([]);
+  const [serviceAiSessions, setServiceAiSessions] = useState<ServiceAiSession[]>(() => listAllServiceAiSessions());
   const [healthChats, setHealthChats] = useState<HealthChat[]>([]);
   const [companionTopics, setCompanionTopics] = useState<ProjectSessionItem[]>([]);
   const [collapsedProjects, setCollapsedProjects] = useState<Record<string, boolean>>({});
@@ -137,8 +147,17 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
   }, []);
 
   useEffect(() => {
-    if (open) setAlbumSessions(readVoiceSessions(voiceResidentId));
+    if (open) {
+      setAlbumSessions(readVoiceSessions(voiceResidentId));
+      setServiceAiSessions(listAllServiceAiSessions());
+    }
   }, [open, voiceResidentId]);
+
+  useEffect(() => {
+    const onUpdated = () => setServiceAiSessions(listAllServiceAiSessions());
+    window.addEventListener(SERVICE_AI_EVENT, onUpdated);
+    return () => window.removeEventListener(SERVICE_AI_EVENT, onUpdated);
+  }, []);
 
   const openNewConv = () => {
     emitButlerSession({ type: 'new' });
@@ -283,10 +302,11 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
   const q = searchQuery.trim().toLowerCase();
 
   const projectFolders = useMemo(() => {
-    const folders: ProjectFolder[] = [];
+    const map = new Map<string, ProjectFolder>();
     const inAlbum = pathname.startsWith('/s/album');
-    const inHealth = pathname.startsWith('/s/health');
+    const inHealth = pathname.startsWith('/s/health') && !pathname.startsWith('/s/health-archive');
     const inCompanion = pathname.startsWith('/s/companion');
+    const curMeta = resolveServiceAiMeta(pathname);
 
     const albumItems: ProjectSessionItem[] = albumSessions.map((s) => ({
       id: `album-${s.id}`,
@@ -294,7 +314,7 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
       to: `/s/album/?voice=${s.id}`,
     }));
     if (inAlbum || albumItems.length > 0) {
-      folders.push({
+      map.set('album', {
         key: 'album',
         name: 'AI 相册',
         active: inAlbum,
@@ -309,7 +329,7 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
       to: '/s/health/records',
     }));
     if (inHealth || healthItems.length > 0) {
-      folders.push({
+      map.set('health', {
         key: 'health',
         name: 'AI 问诊',
         active: inHealth,
@@ -319,7 +339,7 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
     }
 
     if (inCompanion || companionTopics.length > 0) {
-      folders.push({
+      map.set('companion', {
         key: 'companion',
         name: 'AI 伴侣',
         active: inCompanion,
@@ -328,6 +348,42 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
       });
     }
 
+    // 合并所有服务页底部 AI 框产生的项目会话（按服务名自动归类为项目文件夹）
+    for (const s of serviceAiSessions) {
+      const existing = map.get(s.serviceKey);
+      const item: ProjectSessionItem = {
+        id: s.id,
+        title: s.title,
+        to: s.path,
+        serviceSessionId: s.id,
+      };
+      if (existing) {
+        if (!existing.items.some((x) => x.id === item.id)) existing.items.push(item);
+      } else {
+        map.set(s.serviceKey, {
+          key: s.serviceKey,
+          name: s.serviceName,
+          active: curMeta?.key === s.serviceKey,
+          newTo: s.path,
+          newServiceKey: s.serviceKey,
+          items: [item],
+        });
+      }
+    }
+
+    // 如果当前正处于某个支持全局 AI 框的服务页且尚未有历史会话，也自动置顶展示该项目文件夹
+    if (curMeta && !map.has(curMeta.key)) {
+      map.set(curMeta.key, {
+        key: curMeta.key,
+        name: curMeta.name,
+        active: true,
+        newTo: pathname,
+        newServiceKey: curMeta.key,
+        items: [],
+      });
+    }
+
+    const folders = Array.from(map.values());
     // 当前所在服务的项目文件夹自动置顶
     folders.sort((a, b) => Number(b.active) - Number(a.active));
 
@@ -338,7 +394,7 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
         items: f.name.toLowerCase().includes(q) ? f.items : f.items.filter((it) => it.title.toLowerCase().includes(q)),
       }))
       .filter((f) => f.name.toLowerCase().includes(q) || f.items.length > 0);
-  }, [pathname, albumSessions, healthChats, companionTopics, q]);
+  }, [pathname, albumSessions, serviceAiSessions, healthChats, companionTopics, q]);
 
   const filteredConvs = Array.isArray(convs)
     ? q
@@ -466,7 +522,11 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
                       type="button"
                       className="gd-proj-new"
                       aria-label={`在${folder.name}新建会话`}
-                      onClick={() => go(folder.newTo)}
+                      onClick={() => {
+                        if (folder.newServiceKey)
+                          emitServiceAiAction({ type: 'new', serviceKey: folder.newServiceKey });
+                        go(folder.newTo);
+                      }}
                     >
                       <SquarePen size={16} strokeWidth={1.9} />
                     </button>
@@ -480,7 +540,12 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
                               key={it.id}
                               type="button"
                               className="gd-chat-item gd-proj-item"
-                              onClick={() => go(it.to)}
+                              onClick={() => {
+                                if (it.serviceSessionId) {
+                                  emitServiceAiAction({ type: 'open', sessionId: it.serviceSessionId });
+                                }
+                                go(it.to);
+                              }}
                             >
                               <span className="gd-chat-title">{it.title}</span>
                             </button>
