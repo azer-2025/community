@@ -272,6 +272,16 @@ export function SharedRollHome({
     return () => window.clearTimeout(t);
   }, []);
 
+  useEffect(() => {
+    if (stage !== 'viewer' || activeRollIdx < 0) return;
+    scrollLockUntilRef.current = Date.now() + 280;
+    const el = carouselRef.current;
+    if (el) {
+      el.scrollTo({ left: 0, behavior: 'auto' });
+    }
+    setSlideIdx(0);
+  }, [stage, activeRollIdx]);
+
   const wheelPhotos = useMemo(() => photos.slice(0, 12), [photos]);
   const perspectives = useMemo(() => buildPerspectives(photos, members), [photos, members]);
   const activeRoll = perspectives[activeRollIdx] ?? perspectives[0];
@@ -763,10 +773,20 @@ export function SharedRollHome({
                     onScroll={(e) => {
                       if (Date.now() < scrollLockUntilRef.current) return;
                       const el = e.currentTarget;
-                      const step = Math.max(1, el.clientWidth - 38);
-                      const idx = Math.round(el.scrollLeft / step);
-                      if (idx >= 0 && idx < rollPhotos.length && idx !== slideIdx) {
-                        setSlideIdx(idx);
+                      const center = el.scrollLeft + el.clientWidth / 2;
+                      let bestIdx = slideIdx;
+                      let bestDist = Number.POSITIVE_INFINITY;
+                      const children = el.children;
+                      for (let i = 0; i < children.length; i += 1) {
+                        const child = children[i] as HTMLElement;
+                        const dist = Math.abs(child.offsetLeft + child.offsetWidth / 2 - center);
+                        if (dist < bestDist) {
+                          bestDist = dist;
+                          bestIdx = i;
+                        }
+                      }
+                      if (bestIdx >= 0 && bestIdx < rollPhotos.length && bestIdx !== slideIdx) {
+                        setSlideIdx(bestIdx);
                       }
                     }}
                   >
