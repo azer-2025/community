@@ -1,4 +1,14 @@
-import { ArrowRight, CalendarClock, Check, ChevronRight, ListChecks, RefreshCcw, Sparkles } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowRight,
+  CalendarClock,
+  Check,
+  ChevronRight,
+  Clock3,
+  ListChecks,
+  RefreshCcw,
+  Sparkles,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../../api/client';
@@ -335,80 +345,140 @@ export default function PlanDetail({ id, data, sample }: { id: string; data: Con
           <section className="fa-task-stack">
             {plan.tasks.map((t, i) => {
               const mine = t.assignee_id === data.me_id;
+              const isDone = t.status === 'done';
               const waitingForCook =
                 plan.meal && t.id === plan.cook_task_id && (plan.cooked?.length ?? 0) < plan.dishes.length;
-              const overdue = open && t.status !== 'done' && Date.parse(t.due) < Date.now();
+              const overdue = open && !isDone && Date.parse(t.due) < Date.now();
+              const canQuickDone =
+                open &&
+                mine &&
+                t.status === 'accepted' &&
+                !waitingForCook &&
+                !(i === 0 && plan.bought.length < plan.shopping.length);
+              const statusTone = isDone
+                ? 'is-done'
+                : overdue
+                  ? 'is-overdue'
+                  : t.status === 'accepted'
+                    ? 'is-active'
+                    : 'is-pending';
               return (
                 <article
-                  className={t.id === focusTask ? 'fa-task fpb-detail-target' : 'fa-task'}
+                  className={`fa-task fa-task-v2${isDone ? ' is-done' : ''}${overdue ? ' is-overdue' : ''}${t.id === focusTask ? ' fpb-detail-target' : ''}`}
                   key={t.id}
                   ref={t.id === focusTask ? taskTarget : undefined}
                   tabIndex={t.id === focusTask ? -1 : undefined}
+                  style={{ animationDelay: `${i * 55}ms` }}
                 >
-                  <div className="fa-task-title">
-                    <span className="fa-avatar" data-tone={1 + (t.assignee_id % 5)} aria-hidden>
-                      {memberName(data, t.assignee_id).slice(0, 1)}
-                    </span>
-                    <div>
-                      <b>{t.title}</b>
-                      <small>
-                        {memberName(data, t.assignee_id)} · {showTime(t.due)} 前
-                        {i === 0 && plan.shopping.length ? (isMeal ? ' · 采购负责人' : ' · 清单负责人') : ''}
-                      </small>
+                  <div className="fa-tv2-top">
+                    <button
+                      type="button"
+                      className={`fa-tv2-orb ${statusTone}`}
+                      aria-label={isDone ? '已完成' : canQuickDone ? '标记完成' : taskStatus[t.status]}
+                      disabled={!!busy || !canQuickDone}
+                      onClick={() => canQuickDone && void perform({ type: 'done', task_id: t.id })}
+                    >
+                      {isDone ? <Check size={14} strokeWidth={3} aria-hidden /> : <span className="fa-tv2-dot" />}
+                    </button>
+                    <div className="fa-tv2-main">
+                      <div className="fa-tv2-head">
+                        <b>{t.title}</b>
+                        <span className={`fa-tv2-pill ${statusTone}`}>
+                          {isDone && <Check size={11} strokeWidth={2.8} aria-hidden />}
+                          {overdue ? '已超时' : taskStatus[t.status]}
+                        </span>
+                      </div>
+                      <div className="fa-tv2-meta">
+                        <span className="fa-tv2-who">
+                          <i className="fa-tv2-av" data-tone={1 + (t.assignee_id % 5)} aria-hidden>
+                            {memberName(data, t.assignee_id).slice(0, 1)}
+                          </i>
+                          {memberName(data, t.assignee_id)}
+                        </span>
+                        <span className={`fa-tv2-due${overdue ? ' is-overdue' : ''}`}>
+                          <Clock3 size={12} strokeWidth={2.2} aria-hidden />
+                          {showTime(t.due)} 前
+                        </span>
+                        {i === 0 && plan.shopping.length > 0 && (
+                          <span className="fa-tv2-role">{isMeal ? '采购负责人' : '清单负责人'}</span>
+                        )}
+                      </div>
                     </div>
-                    <span className={`fa-tag ${t.status === 'done' ? 'done' : ''}`}>
-                      {t.status === 'done' && <Check size={12} strokeWidth={2.6} aria-hidden />}
-                      {taskStatus[t.status]}
-                    </span>
                   </div>
-                  {overdue && <p className="fa-hint">已过截止时间，尚未完成。还没接单的任务可以提议改时间。</p>}
-                  {t.available === false && <p className="fa-hint">原负责人已不可用，请重新分工。</p>}
-                  {t.note && <p className="fa-hint">{t.note}</p>}
+                  {overdue && (
+                    <p className="fa-tv2-alert is-danger">
+                      <AlertCircle size={13} strokeWidth={2.2} aria-hidden />
+                      <span>已过截止时间，尚未完成。未接单任务可提议改时间。</span>
+                    </p>
+                  )}
+                  {t.available === false && (
+                    <p className="fa-tv2-alert is-warn">
+                      <AlertCircle size={13} strokeWidth={2.2} aria-hidden />
+                      <span>原负责人已不可用，请重新分工。</span>
+                    </p>
+                  )}
+                  {t.note && <p className="fa-tv2-alert">{t.note}</p>}
                   {open && t.status === 'accepted' && mine && waitingForCook && (
-                    <p className="fa-hint">请在本餐菜单逐道勾选做好，查看做法不算完成。</p>
+                    <p className="fa-tv2-alert is-warn">请在本餐菜单逐道勾选做好，查看做法不算完成。</p>
                   )}
                   {open && t.status === 'accepted' && mine && i === 0 && plan.bought.length < plan.shopping.length && (
-                    <p className="fa-hint">
+                    <p className="fa-tv2-alert is-warn">
                       先在下方{listNoun}勾完{boughtWord}。
                     </p>
                   )}
-                  {open && t.status !== 'done' && (
-                    <div className="fa-inline">
+                  {open && !isDone && (
+                    <div className="fa-tv2-actions">
                       {mine && t.status === 'pending' && !overdue && (
-                        <Button disabled={!!busy} onClick={() => void perform({ type: 'accept', task_id: t.id })}>
+                        <button
+                          type="button"
+                          className="fa-tv2-btn is-primary"
+                          disabled={!!busy}
+                          onClick={() => void perform({ type: 'accept', task_id: t.id })}
+                        >
+                          <Check size={15} strokeWidth={2.4} aria-hidden />
                           接受任务
-                        </Button>
+                        </button>
+                      )}
+                      {mine && t.status === 'accepted' && (
+                        <button
+                          type="button"
+                          className="fa-tv2-btn is-primary"
+                          disabled={!!busy || waitingForCook || (i === 0 && plan.bought.length < plan.shopping.length)}
+                          onClick={() => void perform({ type: 'done', task_id: t.id })}
+                        >
+                          <Check size={15} strokeWidth={2.4} aria-hidden />
+                          标记完成
+                        </button>
                       )}
                       {mine && (t.status === 'pending' || t.status === 'accepted') && !owner && (
                         <>
-                          <Button
-                            kind="ghost"
+                          <button
+                            type="button"
+                            className="fa-tv2-btn is-glass"
                             disabled={!!busy}
                             onClick={() => openPanel({ kind: 'decline', task: t })}
                           >
                             暂不能接
-                          </Button>
-                          <Button
-                            kind="ghost"
+                          </button>
+                          <button
+                            type="button"
+                            className="fa-tv2-btn is-glass"
                             disabled={!!busy}
                             onClick={() => openPanel({ kind: 'reschedule', task: t })}
                           >
                             提议改时间
-                          </Button>
+                          </button>
                         </>
                       )}
-                      {mine && t.status === 'accepted' && (
-                        <Button
-                          disabled={!!busy || waitingForCook || (i === 0 && plan.bought.length < plan.shopping.length)}
-                          onClick={() => void perform({ type: 'done', task_id: t.id })}
-                        >
-                          标记完成
-                        </Button>
-                      )}
                       {owner && (
-                        <Button kind="ghost" disabled={!!busy} onClick={() => openPanel({ kind: 'adjust', task: t })}>
+                        <button
+                          type="button"
+                          className="fa-tv2-btn is-glass"
+                          disabled={!!busy}
+                          onClick={() => openPanel({ kind: 'adjust', task: t })}
+                        >
                           查看调整
-                        </Button>
+                        </button>
                       )}
                     </div>
                   )}

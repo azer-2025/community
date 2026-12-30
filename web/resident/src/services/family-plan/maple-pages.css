@@ -825,6 +825,315 @@
   padding: 16px 18px;
 }
 
+/* ==================== 安排详情 · Apple Reminders 26 液态玻璃分工卡重绘 ==================== */
+.fa-page.fa-maple-page .fa-task.fa-task-v2 {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 16px 15px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(247, 248, 251, 0.92) 100%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow:
+    0 2px 10px rgba(15, 23, 42, 0.032),
+    0 0.5px 1px rgba(15, 23, 42, 0.02),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  animation: fa-tv2-rise 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fa-page.fa-maple-page .fa-task.fa-task-v2.is-done {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(244, 251, 246, 0.65) 100%);
+  border-color: rgba(34, 181, 103, 0.14);
+}
+
+.fa-tv2-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.fa-tv2-orb {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin-top: 1px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.8px solid rgba(15, 23, 42, 0.2);
+  background: rgba(255, 255, 255, 0.9);
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  cursor: pointer;
+  transition:
+    transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.fa-tv2-orb:active:not(:disabled) {
+  transform: scale(0.86);
+}
+
+.fa-tv2-orb:disabled {
+  cursor: default;
+}
+
+.fa-tv2-orb.is-done {
+  background: #22b567;
+  border-color: #22b567;
+  box-shadow: 0 2px 8px rgba(34, 181, 103, 0.28);
+}
+
+.fa-tv2-orb.is-active {
+  border-color: #0a84ff;
+  background: rgba(10, 132, 255, 0.08);
+}
+
+.fa-tv2-orb.is-overdue {
+  border-color: #ff3b30;
+  background: rgba(255, 59, 48, 0.08);
+}
+
+.fa-tv2-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0;
+}
+
+.fa-tv2-orb.is-active .fa-tv2-dot {
+  background: #0a84ff;
+  opacity: 1;
+}
+
+.fa-tv2-orb.is-overdue .fa-tv2-dot {
+  background: #ff3b30;
+  opacity: 1;
+}
+
+.fa-tv2-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.fa-tv2-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fa-tv2-head b {
+  font-size: 16px;
+  font-weight: 660;
+  line-height: 1.38;
+  color: #111114;
+  letter-spacing: -0.015em;
+  word-break: break-word;
+}
+
+.fa-task-v2.is-done .fa-tv2-head b {
+  color: #3f3f46;
+}
+
+.fa-tv2-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.fa-tv2-pill.is-done {
+  background: rgba(52, 199, 89, 0.13);
+  color: #16803d;
+}
+
+.fa-tv2-pill.is-active {
+  background: rgba(10, 132, 255, 0.1);
+  color: #0a84ff;
+}
+
+.fa-tv2-pill.is-overdue {
+  background: rgba(255, 59, 48, 0.1);
+  color: #d70015;
+}
+
+.fa-tv2-pill.is-pending {
+  background: rgba(118, 118, 128, 0.11);
+  color: #52525b;
+}
+
+.fa-tv2-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  font-size: 12.5px;
+  color: rgba(60, 60, 67, 0.64);
+  font-variant-numeric: tabular-nums;
+}
+
+.fa-tv2-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 560;
+  color: #3f3f46;
+}
+
+.fa-tv2-av {
+  width: 19px;
+  height: 19px;
+  border-radius: 6px;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  background: rgba(10, 132, 255, 0.12);
+  color: #0a84ff;
+}
+
+.fa-tv2-av[data-tone='2'] {
+  background: rgba(175, 82, 222, 0.13);
+  color: #8944ab;
+}
+
+.fa-tv2-av[data-tone='3'] {
+  background: rgba(52, 199, 89, 0.14);
+  color: #16803d;
+}
+
+.fa-tv2-av[data-tone='4'] {
+  background: rgba(255, 149, 0, 0.14);
+  color: #b25000;
+}
+
+.fa-tv2-due {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.fa-tv2-due.is-overdue {
+  color: #d70015;
+  font-weight: 600;
+}
+
+.fa-tv2-role {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.05);
+  color: #52525b;
+  font-size: 11px;
+  font-weight: 560;
+}
+
+.fa-tv2-alert {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: rgba(118, 118, 128, 0.08);
+  color: #52525b;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.fa-tv2-alert svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.fa-tv2-alert.is-danger {
+  background: rgba(255, 59, 48, 0.075);
+  color: #c41e1e;
+}
+
+.fa-tv2-alert.is-warn {
+  background: rgba(255, 149, 0, 0.09);
+  color: #9a5700;
+}
+
+.fa-tv2-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 11px;
+  border-top: 0.5px solid rgba(15, 23, 42, 0.065);
+}
+
+.fa-tv2-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 0;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 620;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.16s ease,
+    background-color 0.18s ease;
+}
+
+.fa-tv2-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.fa-tv2-btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.fa-tv2-btn.is-primary {
+  flex: 1.25 1 0;
+  background: #111114;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+}
+
+.fa-tv2-btn.is-glass {
+  background: rgba(242, 243, 247, 0.9);
+  color: #1d1d1f;
+  border: 1px solid rgba(15, 23, 42, 0.055);
+}
+
+@keyframes fa-tv2-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .fa-page.fa-maple-page .fa-task-title {
   gap: 12px;
   align-items: center;
