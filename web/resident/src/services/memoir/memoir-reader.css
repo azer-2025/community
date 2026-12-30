@@ -43,59 +43,82 @@
   z-index: 1;
 }
 
-.mr-sheet.is-top {
-  z-index: 2;
-  will-change: clip-path;
-}
-
-/* 翻页时底层书页接收的真实 3D 定向投影 */
-.mr-under-shadow {
+/* 底层页定向 3D 落影（精准裁剪在已揭开的下一页区域内） */
+.mr-under-shadow-clip {
   position: absolute;
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  background: linear-gradient(to left, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.06) 45%, rgba(0, 0, 0, 0.22) 100%);
-  transition: opacity 0.12s linear;
+  overflow: hidden;
 }
 
-/* 卷起的纸页背面（3D 纸卷光影与立体折痕） */
-.mr-curl-flap {
+.mr-under-shadow-band {
   position: absolute;
+  width: 96px;
+  height: 240vmax;
+  transform-origin: 0 50%;
+  background: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0.22) 0%,
+    rgba(0, 0, 0, 0.11) 24%,
+    rgba(0, 0, 0, 0.035) 58%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+.mr-sheet.is-top {
+  z-index: 3;
+  will-change: clip-path;
+}
+
+/* 顶层纸页靠近折痕处的微妙起翘弯折阴影 */
+.mr-front-crease {
+  position: absolute;
+  width: 24px;
+  height: 240vmax;
+  pointer-events: none;
+  transform-origin: 100% 50%;
+  background: linear-gradient(to left, rgba(0, 0, 0, 0.065) 0%, rgba(0, 0, 0, 0.018) 52%, rgba(0, 0, 0, 0) 100%);
+}
+
+/* 3D 卷起纸页背面外层轮廓投影 */
+.mr-curl-back-wrap {
+  position: absolute;
+  inset: 0;
   z-index: 4;
   pointer-events: none;
-  transform-origin: bottom right;
-  background: linear-gradient(135deg, #ffffff 0%, #f1efe9 36%, #e2dfd7 68%, #f8f7f4 100%);
-  box-shadow:
-    -12px -8px 28px rgba(0, 0, 0, 0.18),
-    -4px -2px 10px rgba(0, 0, 0, 0.12),
-    inset 1px 1px 0 rgba(255, 255, 255, 0.92);
-  border-top-left-radius: 6px;
 }
 
-/* 静息态右下角微卷折角提示（引导手指轻划或点按翻页） */
-.mr-corner-hint {
+/* 精确对称反射后的卷起纸背（哑光象牙纸背 + 淡透镜像字迹 + 圆柱高光） */
+.mr-curl-back {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  z-index: 5;
-  width: 44px;
-  height: 44px;
+  inset: 0;
+  background: #f2f0ea;
+  overflow: hidden;
+  will-change: clip-path;
+}
+
+.mr-curl-ghost {
+  opacity: 0.12;
+  background: transparent;
   pointer-events: none;
+}
+
+.mr-curl-sheen {
+  position: absolute;
+  width: 160px;
+  height: 240vmax;
+  pointer-events: none;
+  transform-origin: 100% 50%;
   background: linear-gradient(
-    315deg,
-    #e5e3dc 0%,
-    #e5e3dc 46%,
-    rgba(0, 0, 0, 0.14) 48%,
-    #ffffff 51%,
-    #f2f0ea 72%,
-    #fbfaf7 100%
+    to left,
+    rgba(0, 0, 0, 0.11) 0%,
+    rgba(255, 255, 255, 0.72) 11%,
+    rgba(255, 255, 255, 0.94) 24%,
+    rgba(244, 242, 236, 0.45) 52%,
+    rgba(230, 227, 219, 0.18) 82%,
+    rgba(0, 0, 0, 0.04) 100%
   );
-  box-shadow: -5px -5px 14px rgba(0, 0, 0, 0.1);
-  border-top-left-radius: 8px;
-  opacity: 0.92;
-  transition:
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.24s ease;
 }
 
 /* 书页内容排版 */
@@ -258,6 +281,11 @@
   color: #a39e95;
   font-family: -apple-system, BlinkMacSystemFont, sans-serif;
   font-variant-numeric: tabular-nums;
+  transition: opacity 0.2s ease;
+}
+
+.mr-stage.is-chrome-open .mr-folio {
+  opacity: 0;
 }
 
 /* ==================== 隐藏式轻触浮现阅读工具栏（阅读时 0 干扰） ==================== */

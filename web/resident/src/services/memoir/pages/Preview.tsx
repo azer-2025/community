@@ -1,11 +1,117 @@
 import { ChevronLeft, Download, List, Printer, RotateCcw, X } from 'lucide-react';
-import { type CSSProperties, type PointerEvent as RPointerEvent, useCallback, useMemo, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  type PointerEvent as RPointerEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { tokenStore } from '../../../api/client';
 import { ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, getPreview, type Preview as PreviewT } from '../api';
 import { Cover } from './Cover';
 import '../memoir-reader.css';
+
+type Pt = [number, number];
+
+function clipHalfPlane(pts: Pt[], mx: number, my: number, nx: number, ny: number, keepPositive: boolean): Pt[] {
+  const out: Pt[] = [];
+  const sign = keepPositive ? 1 : -1;
+  const dist = (p: Pt) => sign * ((p[0] - mx) * nx + (p[1] - my) * ny);
+  for (let i = 0; i < pts.length; i += 1) {
+    const cur = pts[i];
+    const prev = pts[(i + pts.length - 1) % pts.length];
+    const dc = dist(cur);
+    const dp = dist(prev);
+    const curIn = dc >= 0;
+    const prevIn = dp >= 0;
+    if (curIn !== prevIn) {
+      const denom = dp - dc;
+      const t = Math.abs(denom) > 1e-6 ? dp / denom : 0.5;
+      out.push([prev[0] + t * (cur[0] - prev[0]), prev[1] + t * (cur[1] - prev[1])]);
+    }
+    if (curIn) out.push(cur);
+  }
+  return out;
+}
+
+function toPolyCss(pts: Pt[]): string {
+  return `polygon(${pts.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(', ')})`;
+}
+
+interface CurlGeom {
+  frontClip: string;
+  foldedClip: string;
+  reflectedClip: string;
+  reflectMatrix: string;
+  creaseMidX: number;
+  creaseMidY: number;
+  normalDeg: number;
+  shadowStrength: number;
+  backShadowOpacity: number;
+}
+
+/** 精确物理折页几何：根据页面尺寸 (w, h)、翻页进度 progress ∈ (0,1) 与抬角 lift 计算真实纸页折痕、对称背面与投影 */
+function computeCurlGeometry(w: number, h: number, progress: number, lift: number): CurlGeom | null {
+  if (w < 10 || h < 10 || progress <= 0.002 || progress >= 0.998) return null;
+  const p = Math.max(0.004, Math.min(0.996, progress));
+  // 纸角从右下角 (w, h) 平滑拉向左书脊外 (-w, h)，使折痕线正好从 x=w 扫过全页到 x=0
+  const px = w - p * w * 2.02;
+  const arc = Math.sin(Math.max(0.06, Math.min(0.995, p)) * Math.PI);
+  const py = h - Math.max(0.03, Math.min(0.55, lift)) * arc * h * 0.62;
+
+  const mx = (w + px) * 0.5;
+  const my = (h + py) * 0.5;
+  const vx = w - px;
+  const vy = h - py;
+  const len = Math.hypot(vx, vy);
+  if (len < 1) return null;
+  const nx = vx / len;
+  const ny = vy / len;
+
+  const rect: Pt[] = [
+    [0, 0],
+    [w, 0],
+    [w, h],
+    [0, h],
+  ];
+  const frontPoly = clipHalfPlane(rect, mx, my, nx, ny, false);
+  const foldedPoly = clipHalfPlane(rect, mx, my, nx, ny, true);
+  if (frontPoly.length < 3 || foldedPoly.length < 3) return null;
+
+  const reflectedPoly: Pt[] = foldedPoly.map(([x, y]) => {
+    const d = 2 * ((x - mx) * nx + (y - my) * ny);
+    return [x - d * nx, y - d * ny];
+  });
+
+  // 取折痕线两端点中点，使光影渐变带始终精准贴合折痕
+  const onCrease = foldedPoly.filter(([x, y]) => Math.abs((x - mx) * nx + (y - my) * ny) < 1.5);
+  const creaseMidX = onCrease.length >= 2 ? (onCrease[0][0] + onCrease[onCrease.length - 1][0]) * 0.5 : mx;
+  const creaseMidY = onCrease.length >= 2 ? (onCrease[0][1] + onCrease[onCrease.length - 1][1]) * 0.5 : my;
+
+  const a = 1 - 2 * nx * nx;
+  const b = -2 * nx * ny;
+  const c = b;
+  const d = 1 - 2 * ny * ny;
+  const k = 2 * (mx * nx + my * ny);
+  const e = k * nx;
+  const f = k * ny;
+
+  return {
+    frontClip: toPolyCss(frontPoly),
+    foldedClip: toPolyCss(foldedPoly),
+    reflectedClip: toPolyCss(reflectedPoly),
+    reflectMatrix: `matrix(${a.toFixed(5)}, ${b.toFixed(5)}, ${c.toFixed(5)}, ${d.toFixed(5)}, ${e.toFixed(2)}, ${f.toFixed(2)})`,
+    creaseMidX,
+    creaseMidY,
+    normalDeg: (Math.atan2(ny, nx) * 180) / Math.PI,
+    shadowStrength: Math.min(1, Math.sin(p * Math.PI) * 1.15 + 0.15),
+    backShadowOpacity: Math.min(1, p * 4.5) * Math.min(1, (1 - p) * 4.5),
+  };
+}
 
 interface BookPage {
   id: string;
@@ -193,7 +299,11 @@ export default function Preview() {
   const [tocOpen, setTocOpen] = useState(false);
 
   // 实时 3D 卷页状态：dir='next' 表示正向揭开当前页；dir='prev' 表示从左向右翻回上一页
-  const [curl, setCurl] = useState<{ dir: 'next' | 'prev'; progress: number } | null>(null);
+  const [curl, setCurl] = useState<{ dir: 'next' | 'prev'; progress: number; lift: number } | null>(null);
+  const [stageSize, setStageSize] = useState(() => ({
+    w: typeof window !== 'undefined' ? window.innerWidth : 390,
+    h: typeof window !== 'undefined' ? window.innerHeight : 844,
+  }));
   const animRef = useRef<number>(0);
   const stageRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{
@@ -205,20 +315,45 @@ export default function Preview() {
   } | null>(null);
   const toast = useToast();
 
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const sync = () => {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) setStageSize({ w: r.width, h: r.height });
+    };
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      cancelAnimationFrame(animRef.current);
+    };
+  }, []);
+
   const paginated = useMemo(() => (book ? paginateBook(book, fontSize) : null), [book, fontSize]);
   const pages = paginated?.pages ?? [];
   const totalPages = pages.length;
   const safeIdx = Math.max(0, Math.min(pageIdx, Math.max(0, totalPages - 1)));
 
   const animateCurl = useCallback(
-    (dir: 'next' | 'prev', from: number, to: number, durationMs: number, onFinish: () => void) => {
+    (
+      dir: 'next' | 'prev',
+      from: number,
+      to: number,
+      fromLift: number,
+      toLift: number,
+      durationMs: number,
+      onFinish: () => void,
+    ) => {
       cancelAnimationFrame(animRef.current);
       const t0 = performance.now();
       const step = (now: number) => {
         const raw = Math.min(1, (now - t0) / Math.max(1, durationMs));
         const eased = 1 - (1 - raw) ** 3;
         const p = from + (to - from) * eased;
-        setCurl({ dir, progress: p });
+        const lift = fromLift + (toLift - fromLift) * eased;
+        setCurl({ dir, progress: p, lift });
         if (raw < 1) {
           animRef.current = requestAnimationFrame(step);
         } else {
@@ -232,10 +367,10 @@ export default function Preview() {
   );
 
   const flipNext = useCallback(
-    (startProgress = 0) => {
+    (startProgress = 0.045, startLift = 0.24) => {
       if (safeIdx >= totalPages - 1) return;
       setChromeOpen(false);
-      animateCurl('next', startProgress, 1, Math.round(390 * (1 - startProgress * 0.6)), () => {
+      animateCurl('next', startProgress, 1, startLift, 0.16, Math.round(440 * (1 - startProgress * 0.55)), () => {
         setPageIdx((i) => Math.min(totalPages - 1, i + 1));
       });
     },
@@ -243,10 +378,10 @@ export default function Preview() {
   );
 
   const flipPrev = useCallback(
-    (startProgress = 1) => {
+    (startProgress = 0.99, startLift = 0.2) => {
       if (safeIdx <= 0) return;
       setChromeOpen(false);
-      animateCurl('prev', startProgress, 0, Math.round(360 * Math.max(0.35, startProgress)), () => {
+      animateCurl('prev', startProgress, 0, startLift, 0.26, Math.round(400 * Math.max(0.35, startProgress)), () => {
         setPageIdx((i) => Math.max(0, i - 1));
       });
     },
@@ -272,20 +407,25 @@ export default function Preview() {
     if (!d || !stage) return;
     const dx = e.clientX - d.startX;
     const dy = e.clientY - d.startY;
-    if (!d.moved && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 0.8) {
+    if (!d.moved && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 0.7) {
       d.moved = true;
       setChromeOpen(false);
       if (dx < 0 && safeIdx < totalPages - 1) d.dir = 'next';
       else if (dx > 0 && safeIdx > 0) d.dir = 'prev';
     }
     if (!d.moved || !d.dir) return;
-    const w = Math.max(1, stage.clientWidth);
+    const r = stage.getBoundingClientRect();
+    const w = Math.max(1, r.width);
+    const h = Math.max(1, r.height);
+    // 手指垂直位置映射到纸页自然抬角（手指越靠上，斜角越明显）
+    const relFromBottom = (r.bottom - e.clientY) / h;
+    const lift = Math.max(0.1, Math.min(0.46, 0.12 + relFromBottom * 0.42));
     if (d.dir === 'next') {
-      const p = Math.max(0.01, Math.min(0.99, (-dx * 1.15) / w));
-      setCurl({ dir: 'next', progress: p });
+      const p = Math.max(0.02, Math.min(0.992, 0.045 + (-dx * 1.05) / w));
+      setCurl({ dir: 'next', progress: p, lift });
     } else {
-      const p = Math.max(0.01, Math.min(0.99, 1 - (dx * 1.15) / w));
-      setCurl({ dir: 'prev', progress: p });
+      const p = Math.max(0.008, Math.min(0.992, 1 - (dx * 1.05) / w));
+      setCurl({ dir: 'prev', progress: p, lift });
     }
   };
 
@@ -299,9 +439,9 @@ export default function Preview() {
       const r = stage.getBoundingClientRect();
       const relX = (e.clientX - r.left) / Math.max(1, r.width);
       if (relX > 0.72 && safeIdx < totalPages - 1) {
-        flipNext(0);
+        flipNext(0.045, 0.24);
       } else if (relX < 0.28 && safeIdx > 0) {
-        flipPrev(1);
+        flipPrev(0.99, 0.2);
       } else {
         setChromeOpen((v) => !v);
       }
@@ -312,18 +452,19 @@ export default function Preview() {
     const dtMs = Math.max(1, performance.now() - d.startTime);
     const dx = e.clientX - d.startX;
     const vel = Math.abs(dx) / dtMs;
-    const curP = curl?.progress ?? (d.dir === 'next' ? 0 : 1);
+    const curP = curl?.progress ?? (d.dir === 'next' ? 0.045 : 0.99);
+    const curLift = curl?.lift ?? 0.24;
 
     if (d.dir === 'next') {
-      if (curP > 0.24 || vel > 0.45) {
-        flipNext(curP);
+      if (curP > 0.26 || vel > 0.45) {
+        flipNext(curP, curLift);
       } else {
-        animateCurl('next', curP, 0, 220, () => {});
+        animateCurl('next', curP, 0.045, curLift, 0.34, 240, () => {});
       }
-    } else if (curP < 0.76 || vel > 0.45) {
-      flipPrev(curP);
+    } else if (curP < 0.74 || vel > 0.45) {
+      flipPrev(curP, curLift);
     } else {
-      animateCurl('prev', curP, 1, 220, () => {});
+      animateCurl('prev', curP, 1, curLift, 0.16, 240, () => {});
     }
   };
 
@@ -426,67 +567,97 @@ export default function Preview() {
     );
   }
 
-  // 计算当前翻页时的顶层页、底层页与 3D 卷页几何参数
+  // 计算当前翻页（或静息态右下角微卷）的顶层页、底层页与精确物理折页几何
   const topIdx = curl?.dir === 'prev' ? Math.max(0, safeIdx - 1) : safeIdx;
   const underIdx = curl?.dir === 'prev' ? safeIdx : Math.min(totalPages - 1, safeIdx + 1);
-  const p = curl ? curl.progress : 0;
-
-  // 剥离斜线裁剪：右下角向左上方自然卷起
-  const bottomCutX = 100 - p * 124;
-  const topCutX = 100 - Math.max(0, p - 0.14) * 124;
-  const topClip = curl
-    ? `polygon(0% 0%, ${Math.max(0, topCutX)}% 0%, ${Math.max(0, bottomCutX)}% 100%, 0% 100%)`
-    : undefined;
-
-  // 卷起纸背三角折叶尺寸与位置
-  const flapW = Math.min(54, Math.max(12, p * 44));
-  const flapH = Math.min(96, Math.max(18, 22 + p * 84));
-  const flapLeft = Math.max(-8, bottomCutX - flapW * 0.25);
+  const canRestCorner = !curl && safeIdx < totalPages - 1;
+  const geom = curl
+    ? computeCurlGeometry(stageSize.w, stageSize.h, curl.progress, curl.lift)
+    : canRestCorner
+      ? computeCurlGeometry(stageSize.w, stageSize.h, 0.042, 0.34)
+      : null;
 
   const stageStyle = { '--mr-fs': `${fontSize}px` } as CSSProperties;
 
   return (
     <div
       ref={stageRef}
-      className="mr-stage"
+      className={`mr-stage${chromeOpen ? ' is-chrome-open' : ''}`}
       style={stageStyle}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
     >
-      {/* 底层下一页（翻页时自然显露） */}
+      {/* 底层下一页（翻页或右下角微卷时自然显露） */}
       {pages[underIdx] && underIdx !== topIdx && (
-        <article className="mr-sheet is-under">
-          {renderSheet(pages[underIdx], book, underIdx, totalPages)}
-          {curl && <div className="mr-under-shadow" style={{ opacity: Math.min(1, (1 - p) * 1.15) }} />}
-        </article>
+        <article className="mr-sheet is-under">{renderSheet(pages[underIdx], book, underIdx, totalPages)}</article>
       )}
 
-      {/* 顶层当前页（随手指实时 3D 卷起剥离） */}
+      {/* 底层页定向 3D 落影（精准裁剪在已揭开区域内，沿折痕垂直向外衰减） */}
+      {geom && underIdx !== topIdx && (
+        <div className="mr-under-shadow-clip" style={{ clipPath: geom.foldedClip }} aria-hidden="true">
+          <div
+            className="mr-under-shadow-band"
+            style={{
+              left: `${geom.creaseMidX.toFixed(1)}px`,
+              top: `${geom.creaseMidY.toFixed(1)}px`,
+              transform: `translate(0, -50%) rotate(${geom.normalDeg.toFixed(2)}deg)`,
+              opacity: geom.shadowStrength,
+            }}
+          />
+        </div>
+      )}
+
+      {/* 顶层当前页（沿折痕精准裁剪，左侧保留书页，右下剥离卷起） */}
       {pages[topIdx] && (
-        <article className="mr-sheet is-top" style={topClip ? { clipPath: topClip } : undefined}>
+        <article className="mr-sheet is-top" style={geom ? { clipPath: geom.frontClip } : undefined}>
           {renderSheet(pages[topIdx], book, topIdx, totalPages)}
+          {geom && (
+            <div
+              className="mr-front-crease"
+              style={{
+                left: `${geom.creaseMidX.toFixed(1)}px`,
+                top: `${geom.creaseMidY.toFixed(1)}px`,
+                transform: `translate(-100%, -50%) rotate(${geom.normalDeg.toFixed(2)}deg)`,
+                opacity: geom.shadowStrength,
+              }}
+              aria-hidden="true"
+            />
+          )}
         </article>
       )}
 
-      {/* 3D 卷起纸页背面折叶 */}
-      {curl && p > 0.01 && p < 0.99 && (
+      {/* 真实对称映射的 3D 卷起纸背（精准三角形/梯形折叶 + 淡透镜像字迹 + 圆柱高光 + 轮廓投影） */}
+      {geom && pages[topIdx] && (
         <div
-          className="mr-curl-flap"
+          className="mr-curl-back-wrap"
           style={{
-            left: `${flapLeft}%`,
-            bottom: 0,
-            width: `${flapW}%`,
-            height: `${flapH}%`,
-            transform: `skewX(${(-10 * (1 - p)).toFixed(1)}deg) rotate(${(-6 * (1 - p)).toFixed(1)}deg)`,
+            filter: `drop-shadow(${(-6 * geom.shadowStrength).toFixed(1)}px ${(4 * geom.shadowStrength).toFixed(1)}px ${(14 * geom.shadowStrength).toFixed(1)}px rgba(0, 0, 0, ${(0.2 * geom.shadowStrength).toFixed(2)}))`,
           }}
           aria-hidden="true"
-        />
+        >
+          <div className="mr-curl-back" style={{ clipPath: geom.reflectedClip }}>
+            <div
+              className="mr-curl-ghost mr-sheet"
+              style={{
+                transformOrigin: '0 0',
+                transform: geom.reflectMatrix,
+              }}
+            >
+              {renderSheet(pages[topIdx], book, topIdx, totalPages)}
+            </div>
+            <div
+              className="mr-curl-sheen"
+              style={{
+                left: `${geom.creaseMidX.toFixed(1)}px`,
+                top: `${geom.creaseMidY.toFixed(1)}px`,
+                transform: `translate(-100%, -50%) rotate(${geom.normalDeg.toFixed(2)}deg)`,
+              }}
+            />
+          </div>
+        </div>
       )}
-
-      {/* 静息态右下角微卷折角提示 */}
-      {!curl && safeIdx < totalPages - 1 && <div className="mr-corner-hint" aria-hidden="true" />}
 
       {/* 隐藏式轻触浮现顶部栏 */}
       <header className={`mr-chrome-top${chromeOpen ? ' is-on' : ''}`}>
