@@ -3,7 +3,7 @@ import { Sk, Skeleton, SkText } from '../../components';
 export function FamilyPlanSkeleton({ variant = 'board' }: { variant?: 'board' | 'detail' | 'draft' }) {
   if (variant === 'detail') {
     return (
-      <Skeleton now style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 6 }}>
+      <Skeleton now style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: '8px 16px 24px' }}>
         <div className="r-sk-card">
           <div className="r-sk-row">
             <Sk w={46} h={46} r={15} />
@@ -60,7 +60,7 @@ export function FamilyPlanSkeleton({ variant = 'board' }: { variant?: 'board' | 
   }
 
   return (
-    <Skeleton now style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 4 }}>
+    <Skeleton now style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: '8px 16px 24px' }}>
       {/* 顶部 7 天圆环周历条骨架（与 DailyBoard 一一对应） */}
       <div className="r-sk-week">
         {[0, 1, 2, 3, 4, 5, 6].map((d) => (

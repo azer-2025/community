@@ -16,7 +16,7 @@ import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { Link, Navigate, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useResidentToken } from '../../api/client';
 import { ErrorState, NavBar, useLoad } from '../../components';
-import { BillsSlidingSeg } from '../bills/BillsUi';
+import { BillsHeader, BillsSlidingSeg } from '../bills/BillsUi';
 import '../bills/bills.css';
 import { LOGIN_PATH } from '../bind/flow';
 import { type Context, context, memberName, type Plan, showTime, statusName } from './action-api';
@@ -141,9 +141,9 @@ function Wait({
 }) {
   const title = variant === 'detail' ? '安排详情' : variant === 'draft' ? '新建安排' : '家庭规划';
   return (
-    <div className="r-page fa-page fa-maple-page">
-      <NavBar title={title} compact={variant !== 'board'} />
-      <div className="r-scroll fa-wrap">
+    <div className="r-page bl-page fa-page fa-maple-page">
+      <BillsHeader title={title} />
+      <div className="r-scroll">
         {error ? <ErrorState message={error} onRetry={retry} /> : <FamilyPlanSkeleton variant={variant} />}
       </div>
     </div>
