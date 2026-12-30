@@ -3,6 +3,7 @@ import {
   ChevronRight,
   ChevronUp,
   Folder,
+  FolderOpen,
   Home,
   LayoutGrid,
   Pin,
@@ -14,7 +15,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { getMenu, offKeys } from '../../api/menu';
@@ -499,24 +500,34 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
           </button>
         </nav>
 
-        {/* 自动按 AI 服务聚合的项目文件夹（1:1 复刻 Codex 文件夹 + 缩进历史会话 + 右侧新建键） */}
+        {/* 自动按 AI 服务聚合的项目文件夹（苹果 DisclosureGroup 弹簧展开/收起 + 图标/行态联动） */}
         {projectFolders.length > 0 && (
           <section className="gd-proj-sec" aria-label="AI 服务项目">
             {projectFolders.map((folder) => {
               const isCollapsed = Boolean(collapsedProjects[folder.key]) && !q;
+              const isOpen = !isCollapsed;
               const isExpanded = Boolean(expandedProjects[folder.key]) || Boolean(q);
-              const visibleItems = isExpanded ? folder.items : folder.items.slice(0, 3);
+              const primaryItems = folder.items.slice(0, 3);
+              const extraItems = folder.items.slice(3);
               return (
-                <div key={folder.key} className={`gd-proj-group${folder.active ? ' is-current' : ''}`}>
+                <div
+                  key={folder.key}
+                  className={`gd-proj-group${folder.active ? ' is-current' : ''}${isOpen ? ' is-open' : ' is-closed'}`}
+                >
                   <div className="gd-proj-head">
                     <button
                       type="button"
                       className="gd-proj-toggle"
-                      aria-expanded={!isCollapsed}
+                      aria-expanded={isOpen}
                       onClick={() => setCollapsedProjects((prev) => ({ ...prev, [folder.key]: !prev[folder.key] }))}
                     >
-                      <Folder size={18} strokeWidth={1.9} />
-                      <span>{folder.name}</span>
+                      <span className="gd-proj-ico" aria-hidden="true">
+                        <Folder className="gd-proj-ico-closed" size={17} strokeWidth={1.9} />
+                        <FolderOpen className="gd-proj-ico-open" size={17} strokeWidth={1.95} />
+                      </span>
+                      <span className="gd-proj-name">{folder.name}</span>
+                      {folder.items.length > 0 && <span className="gd-proj-count">{folder.items.length}</span>}
+                      <ChevronRight className="gd-proj-chev" size={14} strokeWidth={2.2} aria-hidden="true" />
                     </button>
                     <button
                       type="button"
@@ -531,50 +542,83 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
                       <SquarePen size={16} strokeWidth={1.9} />
                     </button>
                   </div>
-                  {!isCollapsed && (
-                    <div className="gd-proj-items">
-                      {visibleItems.length > 0 ? (
-                        <>
-                          {visibleItems.map((it) => (
-                            <button
-                              key={it.id}
-                              type="button"
-                              className="gd-chat-item gd-proj-item"
-                              onClick={() => {
-                                if (it.serviceSessionId) {
-                                  emitServiceAiAction({ type: 'open', sessionId: it.serviceSessionId });
-                                }
-                                go(it.to);
-                              }}
-                            >
-                              <span className="gd-chat-title">{it.title}</span>
-                            </button>
-                          ))}
-                          {!q && folder.items.length > 3 && (
-                            <button
-                              type="button"
-                              className="gd-chat-more gd-proj-more"
-                              onClick={() =>
-                                setExpandedProjects((prev) => ({ ...prev, [folder.key]: !prev[folder.key] }))
-                              }
-                            >
-                              {isExpanded ? (
-                                <>
-                                  收起 <ChevronUp size={13} />
-                                </>
-                              ) : (
-                                <>
-                                  更多 ({folder.items.length - 3}) <ChevronDown size={13} />
-                                </>
-                              )}
-                            </button>
-                          )}
-                        </>
-                      ) : (
-                        <p className="gd-proj-empty">点右侧新建开始{folder.name}对话</p>
-                      )}
+                  <div className="gd-proj-collapse" aria-hidden={!isOpen}>
+                    <div className="gd-proj-collapse-inner">
+                      <div className="gd-proj-items">
+                        {primaryItems.length > 0 ? (
+                          <>
+                            {primaryItems.map((it, idx) => (
+                              <button
+                                key={it.id}
+                                type="button"
+                                tabIndex={isOpen ? 0 : -1}
+                                style={{ '--i': idx } as CSSProperties}
+                                className="gd-chat-item gd-proj-item"
+                                onClick={() => {
+                                  if (it.serviceSessionId) {
+                                    emitServiceAiAction({ type: 'open', sessionId: it.serviceSessionId });
+                                  }
+                                  go(it.to);
+                                }}
+                              >
+                                <span className="gd-chat-title">{it.title}</span>
+                              </button>
+                            ))}
+                            {extraItems.length > 0 && (
+                              <>
+                                <div
+                                  className={`gd-proj-extra${isExpanded ? ' is-more' : ''}`}
+                                  aria-hidden={!isExpanded}
+                                >
+                                  <div className="gd-proj-extra-inner">
+                                    {extraItems.map((it, idx) => (
+                                      <button
+                                        key={it.id}
+                                        type="button"
+                                        tabIndex={isOpen && isExpanded ? 0 : -1}
+                                        style={{ '--i': idx } as CSSProperties}
+                                        className="gd-chat-item gd-proj-item"
+                                        onClick={() => {
+                                          if (it.serviceSessionId) {
+                                            emitServiceAiAction({ type: 'open', sessionId: it.serviceSessionId });
+                                          }
+                                          go(it.to);
+                                        }}
+                                      >
+                                        <span className="gd-chat-title">{it.title}</span>
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+                                {!q && (
+                                  <button
+                                    type="button"
+                                    tabIndex={isOpen ? 0 : -1}
+                                    className="gd-chat-more gd-proj-more"
+                                    onClick={() =>
+                                      setExpandedProjects((prev) => ({ ...prev, [folder.key]: !prev[folder.key] }))
+                                    }
+                                  >
+                                    {isExpanded ? (
+                                      <>
+                                        收起 <ChevronUp size={13} />
+                                      </>
+                                    ) : (
+                                      <>
+                                        更多 ({extraItems.length}) <ChevronDown size={13} />
+                                      </>
+                                    )}
+                                  </button>
+                                )}
+                              </>
+                            )}
+                          </>
+                        ) : (
+                          <p className="gd-proj-empty">点右侧新建开始{folder.name}对话</p>
+                        )}
+                      </div>
                     </div>
-                  )}
+                  </div>
                 </div>
               );
             })}
