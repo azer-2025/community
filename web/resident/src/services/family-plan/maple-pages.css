@@ -389,17 +389,19 @@
   border: 0;
   background: transparent;
   color: var(--fm-muted);
-  padding: 0 1px;
-  gap: 5px;
-  font-size: calc(13px * var(--s, 1));
-  display: flex;
+  padding: 0 2px;
+  gap: 6px;
+  font-size: calc(14px * var(--s, 1));
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
 }
 .fa-maple-draft .fa-form-pair .fa-field-trigger span {
-  flex: 1;
+  flex: none;
   text-align: end;
 }
 .fa-maple-draft .fa-form-pair :is(.fa-field-trigger, .fa-stepper) svg {
-  color: var(--fm-accent);
+  color: #8e8e93;
 }
 .fa-maple-draft .fa-form-pair .fa-stepper {
   margin-inline-start: auto;
@@ -461,8 +463,59 @@
   color: var(--fm-accent);
   background: var(--fm-soft);
 }
-.fa-maple-draft .fa-message {
-  margin-block-start: 13px;
+.fa-maple-draft .fa-message,
+.fa-maple-page .fa-message {
+  margin-block-start: 14px;
+  padding: 13px 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.88);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 0.5px solid rgba(15, 23, 42, 0.07);
+  box-shadow:
+    0 6px 20px -6px rgba(15, 23, 42, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  color: #1c1c1e;
+  font-size: 13.5px;
+  font-weight: 520;
+  line-height: 1.5;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  animation: ap-fa-msg-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.fa-maple-draft .fa-message.fa-error,
+.fa-maple-page .fa-message.fa-error {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(255, 59, 48, 0.22);
+  color: #c62828;
+  box-shadow:
+    0 6px 20px -6px rgba(255, 59, 48, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+.fa-maple-draft .fa-message.fa-error::before,
+.fa-maple-page .fa-message.fa-error::before {
+  content: '!';
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(255, 59, 48, 0.12);
+  color: #ff3b30;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-grid;
+  place-items: center;
+}
+@keyframes ap-fa-msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 .fa-maple-archive .fa-week-nav {
   padding-inline: 3px;

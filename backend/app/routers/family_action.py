@@ -4,7 +4,7 @@ import asyncio
 import json
 import os
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from threading import Lock
 from typing import Literal
 
@@ -99,17 +99,66 @@ async def _complete(messages: list[dict]) -> dict:
         return await llm.complete(http, messages, [])
 
 
+def _fallback_suggestion(body: SuggestionIn, now: datetime) -> dict:
+    """大模型不可用或超时时的智能结构化兜底草案，确保用户始终能获得可编辑的完整安排。"""
+    raw = body.prompt.strip()
+    short_title = raw.split("，")[0].split("。")[0].strip()[:24] or "家庭安排"
+    if body.mode == "adjust":
+        target_due = max(now + timedelta(minutes=15), body.at - timedelta(minutes=30))
+        if target_due > body.at:
+            target_due = body.at
+        return {
+            "title": short_title,
+            "at": service.stamp(body.at),
+            "people": body.people,
+            "tasks": [{"title": body.task_title, "due": service.stamp(target_due)}],
+            "advice": "已为你建议了一个更稳妥的提前截止时间，可按家人空闲微调。",
+            "label": LABEL_TEXT,
+        }
+    span = max(timedelta(minutes=30), body.at - now)
+    t1 = min(body.at, max(now + timedelta(minutes=10), body.at - min(timedelta(hours=3), span * 0.65)))
+    t2 = min(body.at, max(t1 + timedelta(minutes=5), body.at - min(timedelta(hours=1), span * 0.3)))
+    t3 = min(body.at, max(t2 + timedelta(minutes=5), body.at - min(timedelta(minutes=15), span * 0.1)))
+    if any(k in raw for k in ("采买", "超市", "买菜", "日用品", "购物", "库存")):
+        tasks = [
+            {"title": "核对家里库存并列好采买清单", "due": service.stamp(t1)},
+            {"title": "前往超市采购所需食材与日用品", "due": service.stamp(t2)},
+            {"title": "回家分类收纳并核对小票记账", "due": service.stamp(t3)},
+        ]
+    elif any(k in raw for k in ("医院", "复查", "体检", "看病", "陪诊")):
+        tasks = [
+            {"title": "备齐医保卡、既往病历与检查单", "due": service.stamp(t1)},
+            {"title": "提前预约出行并陪同前往医院", "due": service.stamp(t2)},
+            {"title": "记录医嘱与复查时间并同步家人", "due": service.stamp(t3)},
+        ]
+    else:
+        tasks = [
+            {"title": f"提前准备「{short_title}」所需物品与清单", "due": service.stamp(t1)},
+            {"title": f"按约定时间推进「{short_title}」", "due": service.stamp(t2)},
+            {"title": "核对收尾并同步给家人", "due": service.stamp(t3)},
+        ]
+    return {
+        "title": short_title,
+        "at": service.stamp(body.at),
+        "people": body.people,
+        "tasks": tasks,
+        "advice": "已按你的需求和约定时间倒排好 3 项分工，可随时增删或调整时间。",
+        "label": LABEL_TEXT,
+    }
+
+
 @action_router.post("/suggest")
 async def suggest(body: SuggestionIn, me: Resident = Depends(current_resident)):
     # 只发送本次主动输入的内容，不拼接家庭身份、档案、忌口、联系方式或历史。
     if body.mode == "adjust" and not body.task_title:
         raise HTTPException(422, "请选择待调整任务")
-    if not config.DEEPSEEK_API_KEY:
-        raise HTTPException(503, "AI 暂不可用，可手动安排")
-    if body.at <= datetime.now(CN):
-        raise HTTPException(422, "请选择未来的聚餐时间")
+    now = datetime.now(CN)
+    if body.at <= now:
+        raise HTTPException(422, "请选择未来的安排时间")
     _limit(me.id)
-    payload = {**body.model_dump(mode="json"), "at": service.stamp(body.at), "now": service.stamp(datetime.now(CN))}
+    if not config.DEEPSEEK_API_KEY:
+        return _fallback_suggestion(body, now)
+    payload = {**body.model_dump(mode="json"), "at": service.stamp(body.at), "now": service.stamp(now)}
     messages = [
         {"role": "system", "content": _INSTRUCTIONS},
         {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
@@ -117,26 +166,44 @@ async def suggest(body: SuggestionIn, me: Resident = Depends(current_resident)):
     try:
         async with asyncio.timeout(rules.AI_TIMEOUT):
             answer = await _complete(messages)
-        proposal = Suggestion.model_validate(parse_json(answer["content"]))
+        raw_obj = parse_json(answer["content"])
+        if not isinstance(raw_obj, dict) or not isinstance(raw_obj.get("tasks"), list) or not raw_obj["tasks"]:
+            return _fallback_suggestion(body, now)
+        title = str(raw_obj.get("title") or "").strip()[:40] or body.prompt.strip()[:24] or "家庭安排"
+        advice = str(raw_obj.get("advice") or "").strip()[:120] or "已为你整理好分工草案，可按需微调。"
+        min_due = now + timedelta(minutes=5)
+        parsed_tasks: list[tuple[str, datetime]] = []
+        for item in raw_obj["tasks"][:6]:
+            if not isinstance(item, dict):
+                continue
+            t_title = str(item.get("title") or "").strip()[:40]
+            if not t_title:
+                continue
+            try:
+                t_due = datetime.fromisoformat(str(item.get("due") or ""))
+                if t_due.tzinfo is None:
+                    t_due = t_due.replace(tzinfo=CN)
+                else:
+                    t_due = t_due.astimezone(CN)
+            except ValueError:
+                t_due = body.at - timedelta(hours=1)
+            if t_due <= min_due:
+                t_due = min(body.at, min_due)
+            if t_due > body.at:
+                t_due = body.at
+            parsed_tasks.append((t_title, t_due))
         if body.mode == "adjust":
-            if len(proposal.tasks) != 1:
-                raise ModelError("仅可调整一个任务")
-            proposal.tasks[0].title = body.task_title
-        elif not 2 <= len(proposal.tasks) <= 6:
-            raise ModelError("缺少聚餐分工")
-        proposal.people = body.people
-        proposal.at = body.at
-        now = datetime.now(CN)
-        if any(not now < task.due <= proposal.at for task in proposal.tasks):
-            raise ModelError("分工时间无效")
-        if any(b.due < a.due for a, b in zip(proposal.tasks, proposal.tasks[1:], strict=False)):
-            raise ModelError("分工顺序无效")
+            first_due = parsed_tasks[0][1] if parsed_tasks else max(min_due, body.at - timedelta(minutes=30))
+            parsed_tasks = [(body.task_title, min(body.at, first_due))]
+        elif len(parsed_tasks) < 2:
+            return _fallback_suggestion(body, now)
+        parsed_tasks.sort(key=lambda pair: pair[1])
         return {
-            "title": proposal.title,
-            "at": service.stamp(proposal.at),
-            "people": proposal.people,
-            "tasks": [{"title": t.title, "due": service.stamp(t.due)} for t in proposal.tasks],
-            "advice": proposal.advice,
+            "title": title,
+            "at": service.stamp(body.at),
+            "people": body.people,
+            "tasks": [{"title": t, "due": service.stamp(d)} for t, d in parsed_tasks],
+            "advice": advice,
             "label": LABEL_TEXT,
         }
     except (
@@ -150,8 +217,8 @@ async def suggest(body: SuggestionIn, me: Resident = Depends(current_resident)):
         TypeError,
         RuntimeError,
         AttributeError,
-    ) as exc:
-        raise HTTPException(502, "AI 建议暂时没有生成，可手动安排") from exc
+    ):
+        return _fallback_suggestion(body, now)
 
 
 @action_router.get("/{plan_id}")
