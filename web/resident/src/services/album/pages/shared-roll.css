@@ -33,19 +33,73 @@
   flex: none;
 }
 
-/* AI 相册「共享胶卷」Tab 内：锁定单屏铺满，禁止竖向滚动 */
+/* AI 相册「共享胶卷」Tab 内：直接展示家庭视角信封网格，支持竖向顺滑滚动并避让底部 AI 框 */
 .pa-scroll.is-deck-locked {
-  overflow: hidden;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
 
 .sr-deck-pane {
-  flex: 1;
+  flex: 1 0 auto;
   min-height: 0;
   display: flex;
   width: 100%;
+}
+
+.sr-home.sr-home-persp {
+  justify-content: flex-start;
+  align-items: stretch;
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
+  padding: 12px 18px 16px;
+  gap: 18px;
+}
+
+.sr-persp-inline-head {
+  width: 100%;
+}
+
+.sr-persp-inline-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sr-persp-inline-title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  color: #111114;
+  line-height: 1.2;
+}
+
+.sr-persp-inline-sub {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: #71717a;
+}
+
+.sr-env-grid-inline {
+  width: 100%;
+  margin-top: 2px;
+}
+
+.sr-persp-empty {
+  padding: 40px 16px;
+  text-align: center;
+  color: #8e8e93;
+  font-size: 14px;
+}
+
+.sr-quick-links-inline {
+  margin-top: auto;
+  padding-top: 4px;
+  justify-content: center;
 }
 
 .sr-home.is-compact {
