@@ -6,7 +6,7 @@ import json
 import os
 import sqlite3
 from contextlib import closing, contextmanager
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Annotated, Literal
 from uuid import uuid4
@@ -171,6 +171,136 @@ class Board:
             "events": [view(event, "by", event["type"] in rules.REPLIES) for event in row["events"]],
         }
 
+    def _seed_demo_plans(self) -> list[dict]:
+        now = _now()
+        member_ids = list(self.members.keys())
+        other_id = next((mid for mid in member_ids if mid != self.uid), self.uid)
+
+        def at_day(offset_days: int, hour: int, minute: int = 0) -> str:
+            dt = now.replace(hour=hour, minute=minute, second=0, microsecond=0) + timedelta(days=offset_days)
+            return stamp(dt)
+
+        def mk_task(title: str, assignee_id: int, due: str, status: str) -> dict:
+            return {
+                "id": uuid4().hex,
+                "title": title,
+                "due": due,
+                "assignee_id": assignee_id,
+                "_binding": self.signatures[assignee_id],
+                "status": status,
+                "note": "",
+            }
+
+        demo_rows = [
+            {
+                "id": uuid4().hex,
+                "owner_id": self.uid,
+                "_owner": self.actor,
+                "revision": 1,
+                "title": "全家公园慢跑与采买",
+                "at": at_day(-1, 10, 30),
+                "people": 3,
+                "dishes": ["清炒荷兰豆", "玉米排骨汤"],
+                "shopping": ["鲜排骨 1斤", "甜玉米 2根", "荷兰豆"],
+                "bought": ["鲜排骨 1斤", "甜玉米 2根", "荷兰豆"],
+                "status": "ready",
+                "tasks": [
+                    mk_task("早起公园慢跑 30 分钟", self.uid, at_day(-1, 8, 30), "done"),
+                    mk_task("顺路买新鲜排骨与蔬菜", other_id, at_day(-1, 10, 0), "done"),
+                ],
+                "events": [],
+            },
+            {
+                "id": uuid4().hex,
+                "owner_id": self.uid,
+                "_owner": self.actor,
+                "revision": 1,
+                "title": "今日家宴 · 番茄炖牛腩与时蔬",
+                "at": at_day(0, 18, 30),
+                "people": 4,
+                "dishes": ["番茄炖牛腩", "蒜蓉西蓝花", "冬瓜排骨汤"],
+                "shopping": ["新鲜牛腩 500g", "熟透番茄 4个", "西蓝花 1颗", "冬瓜 1块"],
+                "bought": ["新鲜牛腩 500g", "熟透番茄 4个"],
+                "status": "active",
+                "tasks": [
+                    mk_task("按清单采买牛腩与时蔬", self.uid, at_day(0, 16, 30), "accepted"),
+                    mk_task("17:20 焯水慢炖番茄牛腩", self.uid, at_day(0, 17, 20), "accepted"),
+                    mk_task("摆好碗筷并通知爸妈开饭", other_id, at_day(0, 18, 15), "pending"),
+                ],
+                "events": [],
+            },
+            {
+                "id": uuid4().hex,
+                "owner_id": self.uid,
+                "_owner": self.actor,
+                "revision": 1,
+                "title": "下午陪爸妈社区医院复查血压",
+                "at": at_day(0, 15, 0),
+                "people": 2,
+                "dishes": [],
+                "shopping": [],
+                "bought": [],
+                "status": "active",
+                "tasks": [
+                    mk_task("备齐医保卡与近期血压记录", self.uid, at_day(0, 14, 0), "done"),
+                    mk_task("14:30 下楼打车前往社区医院", self.uid, at_day(0, 14, 30), "accepted"),
+                ],
+                "events": [],
+            },
+            {
+                "id": uuid4().hex,
+                "owner_id": self.uid,
+                "_owner": self.actor,
+                "revision": 1,
+                "title": "跨年夜家庭火锅小聚",
+                "at": at_day(1, 18, 0),
+                "people": 5,
+                "dishes": ["菌汤鸳鸯锅", "手切肥牛卷", "鲜虾滑", "娃娃菜"],
+                "shopping": ["菌汤锅底", "手切肥牛卷 2盒", "手打虾滑", "娃娃菜与金针菇"],
+                "bought": [],
+                "status": "active",
+                "tasks": [
+                    mk_task("上午采购火锅食材与饮品", self.uid, at_day(1, 11, 30), "accepted"),
+                    mk_task("17:00 洗菜摆盘并熬好锅底", other_id, at_day(1, 17, 0), "pending"),
+                ],
+                "events": [],
+            },
+            {
+                "id": uuid4().hex,
+                "owner_id": self.uid,
+                "_owner": self.actor,
+                "revision": 1,
+                "title": "元旦带孩子逛科技馆与午餐",
+                "at": at_day(2, 10, 0),
+                "people": 4,
+                "dishes": [],
+                "shopping": [],
+                "bought": [],
+                "status": "active",
+                "tasks": [
+                    mk_task("核对科技馆预约码与身份证", self.uid, at_day(2, 9, 0), "accepted"),
+                    mk_task("准备保温杯、湿巾与小零食", other_id, at_day(2, 9, 30), "pending"),
+                ],
+                "events": [],
+            },
+        ]
+
+        with _store(write=True) as store:
+            count = store.execute("SELECT COUNT(*) FROM dinner WHERE home=?", (self.home,)).fetchone()[0]
+            if count == 0:
+                for row in demo_rows:
+                    store.execute(
+                        "INSERT INTO dinner(id, home, body) VALUES (?, ?, ?)",
+                        (row["id"], self.home, json.dumps(row, ensure_ascii=False)),
+                    )
+                store.commit()
+            rows = []
+            for (raw,) in store.execute("SELECT body FROM dinner WHERE home=? ORDER BY rowid DESC", (self.home,)):
+                row = json.loads(raw)
+                if self._visible(row):
+                    rows.append(self._public(row))
+            return rows
+
     def home_view(self) -> dict:
         rows = []
         with _store(write=False) as store:
@@ -179,6 +309,8 @@ class Board:
                     row = json.loads(raw)
                     if self._visible(row):
                         rows.append(self._public(row))
+        if not rows:
+            rows = self._seed_demo_plans()
         return {
             "me_id": self.uid,
             "members": [{"id": r.id, "name": r.name} for r in self.members.values()],

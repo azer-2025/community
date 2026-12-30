@@ -17,7 +17,7 @@
 
 .fpb-scroll {
   background: var(--fpb-bg);
-  padding-bottom: calc(108px + var(--safe-b, 0px));
+  padding-bottom: calc(156px + var(--safe-b, 0px));
   overflow-x: hidden;
 }
 
@@ -610,37 +610,40 @@
   text-decoration: none;
 }
 
-/* ---------- 右下角独立悬浮黑色圆形 + 钮（无重复底部导航栏） ---------- */
+/* ---------- 右下角独立悬浮黑色圆形 + 钮（自动避让全局底部 AI 语音框） ---------- */
 .fpb-fab-wrap {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: calc(78px + var(--safe-b, 0px));
   display: flex;
   justify-content: flex-end;
-  padding: 20px 18px calc(18px + var(--safe-b, 0px));
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.9) 55%, #ffffff 100%);
+  padding: 0 18px;
+  background: transparent;
   pointer-events: none;
   z-index: 30;
 }
 
 .fpb-new {
-  width: 56px;
-  height: 56px;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
-  border: 0;
+  border: 0.5px solid rgba(255, 255, 255, 0.16);
   padding: 0;
-  background: #111111;
+  background: #111114;
   color: #ffffff;
   display: grid;
   place-items: center;
   flex: none;
   cursor: pointer;
   pointer-events: auto;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+  box-shadow:
+    0 10px 26px -4px rgba(0, 0, 0, 0.24),
+    0 2px 6px rgba(0, 0, 0, 0.1);
   transition:
-    transform 0.16s cubic-bezier(0.32, 0.72, 0, 1),
-    background-color 0.16s ease;
+    transform 0.2s cubic-bezier(0.32, 0.72, 0, 1),
+    background-color 0.16s ease,
+    box-shadow 0.2s ease;
 }
 
 .fpb-new:active {

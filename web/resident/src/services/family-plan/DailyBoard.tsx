@@ -800,7 +800,7 @@ export default function DailyBoard({
           maple
           footer={
             preview ? undefined : (
-              <Button form={composeForm} type="submit" block>
+              <Button form={composeForm} type="submit" kind="primary" block>
                 生成安排草稿
               </Button>
             )

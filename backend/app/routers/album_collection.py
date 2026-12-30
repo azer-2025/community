@@ -144,13 +144,70 @@ def _book_out(db: Session, book: AlbumCollection, me: Resident) -> dict:
     }
 
 
+def _seed_demo_collections(db: Session, me: Resident, existing: list[AlbumCollection]) -> list[AlbumCollection]:
+    existing_titles = {b.title for b in existing}
+    album_row = album.album_of(db, me)
+    photos = list(
+        db.scalars(
+            select(AlbumPhoto)
+            .where(AlbumPhoto.album_id == album_row.id, album.LIVE)
+            .order_by(AlbumPhoto.sort_at.desc(), AlbumPhoto.id.desc())
+            .limit(16)
+        )
+    )
+    specs = [
+        ("2026 春节团圆饭", "家里客厅", "全家合影", "年夜饭热热闹闹，大家一起举杯迎接新年。", 0, 5),
+        ("周末公园踏青", "社区银杏大道", "爸妈、孩子", "秋日暖阳正好，在公园散步拍下最轻松的笑容。", 3, 7),
+        ("宝宝成长日记", "家里餐厅", "宝宝、妈妈", "生日蜡烛点亮的一刻，记下每一年长大的模样。", 5, 9),
+        ("爷爷奶奶的日常", "小院石桌", "爷爷、奶奶", "午后泡一壶热茶，阳光洒在院子里很惬意。", 7, 12),
+    ]
+    added: list[AlbumCollection] = []
+    for title, place, people, caption, start, end in specs:
+        if title in existing_titles:
+            continue
+        chosen = photos[start:end] if len(photos) > start else photos[:4]
+        photo_map = {
+            str(p.id): {
+                "year": cn_date(p.taken_at or p.sort_at).year,
+                "place": place,
+                "people": people,
+                "caption": caption,
+                "allow_publish": False,
+            }
+            for p in chosen
+        }
+        book = AlbumCollection(
+            title=title,
+            owner_id=me.id,
+            members={},
+            photos=photo_map,
+        )
+        db.add(book)
+        added.append(book)
+    if added:
+        db.commit()
+        for b in added:
+            db.refresh(b)
+    return list(
+        db.scalars(
+            select(AlbumCollection)
+            .where(or_(AlbumCollection.owner_id == me.id, AlbumCollection.members[str(me.id)].as_string().is_not(None)))
+            .order_by(AlbumCollection.id.desc())
+        )
+    )
+
+
 @router.get("")
 def list_books(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    books = db.scalars(
-        select(AlbumCollection)
-        .where(or_(AlbumCollection.owner_id == me.id, AlbumCollection.members[str(me.id)].as_string().is_not(None)))
-        .order_by(AlbumCollection.id.desc())
+    books = list(
+        db.scalars(
+            select(AlbumCollection)
+            .where(or_(AlbumCollection.owner_id == me.id, AlbumCollection.members[str(me.id)].as_string().is_not(None)))
+            .order_by(AlbumCollection.id.desc())
+        )
     )
+    if len(books) <= 1:
+        books = _seed_demo_collections(db, me, books)
     return [_summary(book, me) for book in books]
 
 

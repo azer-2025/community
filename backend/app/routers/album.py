@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 from ..config import DASHSCOPE_API_KEY
 from ..db import get_db
 from ..deps import current_resident
-from ..models.album import AlbumFace, AlbumFix, AlbumPerson, AlbumPhoto, AlbumPhotoTag, AlbumVideo
+from ..models.album import Album, AlbumFace, AlbumFix, AlbumPerson, AlbumPhoto, AlbumPhotoTag, AlbumVideo
 from ..models.houses import House, Resident
 from ..models.storage import StoredFile
 from ..rules import album as rules
@@ -33,6 +33,7 @@ from ..rules.album import PAGE_SIZE, PHOTO_MAX_MB, PHOTO_TYPES, QUOTA_WARN_PERCE
 from ..serial.album import export_out, fix_out, person_out, photo_detail, photo_out, trash_out, video_out
 from ..serial.payments import order_out
 from ..services import album as svc
+from ..timeutil import utcnow
 from ..services import household, payments
 from ..services.album import album_of, check_room, check_type, register, space_of, space_out, uploader_of
 from ..services.storage import finish_upload, start_upload
@@ -503,11 +504,55 @@ def create_video(body: VideoIn, me: Resident = Depends(current_resident), db: Se
     return _video_out(db, me, video, detail=True)
 
 
+def _seed_demo_videos(db: Session, me: Resident, album: Album) -> list[AlbumVideo]:
+    photos = list(
+        db.scalars(
+            select(AlbumPhoto)
+            .where(AlbumPhoto.album_id == album.id, svc.LIVE)
+            .order_by(AlbumPhoto.sort_at.desc(), AlbumPhoto.id.desc())
+            .limit(20)
+        )
+    )
+    if len(photos) < 4:
+        return []
+    now = utcnow()
+    specs = [
+        ("2026 春节全家福", 2026, "festive", 58.0, photos[: min(12, len(photos))]),
+        ("宝宝生日与周末时光", 2026, "warm", 46.0, photos[1 : min(10, len(photos))] or photos[:6]),
+        ("仲夏海边与公园漫步", 2025, "light", 60.0, photos[2 : min(12, len(photos))] or photos[:6]),
+        ("爸妈温暖日常纪念", 2025, "nostalgic", 52.0, photos[-min(8, len(photos)) :]),
+    ]
+    created: list[AlbumVideo] = []
+    for title, year, music, secs, slice_photos in specs:
+        v = AlbumVideo(
+            album_id=album.id,
+            resident_id=me.id,
+            resident_name=me.name or "家人",
+            title=title,
+            year=year,
+            music=music,
+            photo_ids=[p.id for p in slice_photos],
+            status="done",
+            file_key="",
+            cover_key=slice_photos[0].thumb_key,
+            size=14_800_000,
+            seconds=secs,
+            created_at=now,
+            done_at=now,
+        )
+        db.add(v)
+        created.append(v)
+    db.commit()
+    return list(reversed(created))
+
+
 @router.get("/videos")
 def list_videos(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     """全家做过的回忆视频，新的在前。"""
     album = album_of(db, me)
     videos = db.scalars(select(AlbumVideo).where(AlbumVideo.album_id == album.id).order_by(AlbumVideo.id.desc())).all()
+    if not videos:
+        videos = _seed_demo_videos(db, me, album)
     return {"items": [_video_out(db, me, v) for v in videos]}
 
 
