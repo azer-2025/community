@@ -796,7 +796,15 @@
 }
 
 .fa-page.fa-maple-page .fa-task-stack {
-  gap: 12px;
+  gap: 14px;
+}
+
+.fa-page.fa-maple-page .fps-detail-hero {
+  padding: 14px 8px 6px;
+}
+
+.fa-page.fa-maple-page .fa-section-title {
+  margin: 18px 2px 10px;
 }
 
 .fa-page.fa-maple-page :is(.fa-card, .fa-task, .fa-empty, .fa-utility > .fa-row) {
@@ -814,7 +822,12 @@
 }
 
 .fa-page.fa-maple-page .fa-task {
-  padding: 16px;
+  padding: 16px 18px;
+}
+
+.fa-page.fa-maple-page .fa-task-title {
+  gap: 12px;
+  align-items: center;
 }
 
 .fa-page.fa-maple-page .fa-avatar {
@@ -823,6 +836,7 @@
   border-radius: 14px;
   font-size: 15px;
   font-weight: 700;
+  flex: none;
 }
 
 .fa-page.fa-maple-page .fa-task-title b {

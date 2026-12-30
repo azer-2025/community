@@ -62,6 +62,39 @@ export function GlobalAiDock() {
   const cancelledRef = useRef(false);
   const lastServiceKeyRef = useRef<string | null>(null);
 
+  // 全站监听手机输入法（visualViewport）：软键盘弹起时让底部 AI 输入框与对话抽屉紧贴键盘上方，绝不被遮挡
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const root = document.documentElement;
+    const sync = () => {
+      const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      const open = kb > 60;
+      root.style.setProperty('--gai-kb', `${open ? kb : 0}px`);
+      root.style.setProperty('--gai-vv-h', `${Math.round(vv.height)}px`);
+      root.classList.toggle('gai-kb-open', open);
+    };
+    const delayed = () => {
+      sync();
+      window.setTimeout(sync, 120);
+      window.setTimeout(sync, 280);
+    };
+    sync();
+    vv.addEventListener('resize', sync);
+    vv.addEventListener('scroll', sync);
+    window.addEventListener('focusin', delayed);
+    window.addEventListener('focusout', delayed);
+    return () => {
+      vv.removeEventListener('resize', sync);
+      vv.removeEventListener('scroll', sync);
+      window.removeEventListener('focusin', delayed);
+      window.removeEventListener('focusout', delayed);
+      root.style.removeProperty('--gai-kb');
+      root.style.removeProperty('--gai-vv-h');
+      root.classList.remove('gai-kb-open');
+    };
+  }, []);
+
   // 切换不同服务页面时重置为该服务的全新会话（除非正在响应侧边栏的打开历史指令）
   useEffect(() => {
     if (!metaKey) {
@@ -235,23 +268,6 @@ export function GlobalAiDock() {
       }
 
       const promptToSend = isFirstTurn ? `【当前所在服务：${meta.name}】${text}` : text;
-      const resp = await fetch(`/api/ai/conversations/${cid}/messages/stream`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${tokenStore.get()}`,
-        },
-        body: JSON.stringify({ text: promptToSend, mode: 'think' }),
-        signal: AbortSignal.timeout(100_000),
-      });
-
-      if (!resp.ok || !resp.body) {
-        throw new ApiError(resp.status, 'AI 助手暂时不可用，请稍后重试');
-      }
-
-      const reader = resp.body.getReader();
-      const decoder = new TextDecoder();
-      let buf = '';
       let accContent = '';
       let accReasoning = '';
       let accSteps: { label: string; done: boolean }[] = [];
@@ -262,64 +278,106 @@ export function GlobalAiDock() {
         setMessages((cur) => cur.map((m) => (m.id === aiId ? { ...m, ...patchObj } : m)));
       };
 
-      const handleLine = (raw: string) => {
-        if (!raw.startsWith('data:')) return;
-        const str = raw.slice(5).trim();
-        if (!str || str === '[DONE]') return;
-        let evt: {
-          type?: string;
-          text?: string;
-          label?: string;
-          message?: string;
-          actions?: AiToolAction[];
-          reasoning?: string;
-        };
-        try {
-          evt = JSON.parse(str);
-        } catch {
-          return;
+      const runStream = async () => {
+        const resp = await fetch(`/api/ai/conversations/${cid}/messages/stream`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${tokenStore.get()}`,
+          },
+          body: JSON.stringify({ text: promptToSend, mode: 'think' }),
+          signal: AbortSignal.timeout(90_000),
+        });
+
+        if (!resp.ok || !resp.body) {
+          throw new ApiError(resp.status, 'AI 助手暂时不可用，请稍后重试');
         }
-        if (evt.type === 'reasoning_delta' && evt.text) {
-          accReasoning += evt.text;
-          patchAi({ reasoning: accReasoning });
-        } else if (evt.type === 'tool_start' && evt.label) {
-          accSteps = [...accSteps, { label: evt.label, done: false }];
-          patchAi({ steps: accSteps });
-        } else if (evt.type === 'tool_done' && evt.label) {
-          const idx = accSteps.length - 1;
-          accSteps =
-            idx >= 0 && !accSteps[idx].done
-              ? [...accSteps.slice(0, idx), { label: evt.label, done: true }]
-              : [...accSteps, { label: evt.label, done: true }];
-          patchAi({ steps: accSteps });
-        } else if (evt.type === 'content_delta' && evt.text) {
-          if (!thinkEnd) thinkEnd = performance.now();
-          accContent += evt.text;
-          patchAi({
-            text: accContent,
-            thinkingSec: Math.max(1, Math.round((thinkEnd - t0) / 1000)),
-          });
-        } else if (evt.type === 'done') {
-          accActions = Array.isArray(evt.actions) ? evt.actions : [];
-          if (accActions.length > 0) clearApiCache();
-          if (evt.reasoning) accReasoning = evt.reasoning;
-        } else if (evt.type === 'error') {
-          throw new Error(evt.message || 'AI 助手暂时不可用');
+
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder();
+        let buf = '';
+
+        const handleLine = (raw: string) => {
+          if (!raw.startsWith('data:')) return;
+          const str = raw.slice(5).trim();
+          if (!str || str === '[DONE]') return;
+          let evt: {
+            type?: string;
+            text?: string;
+            label?: string;
+            message?: string;
+            actions?: AiToolAction[];
+            reasoning?: string;
+          };
+          try {
+            evt = JSON.parse(str);
+          } catch {
+            return;
+          }
+          if (evt.type === 'reasoning_delta' && evt.text) {
+            accReasoning += evt.text;
+            patchAi({ reasoning: accReasoning });
+          } else if (evt.type === 'tool_start' && evt.label) {
+            accSteps = [...accSteps, { label: evt.label, done: false }];
+            patchAi({ steps: accSteps });
+          } else if (evt.type === 'tool_done' && evt.label) {
+            const idx = accSteps.length - 1;
+            accSteps =
+              idx >= 0 && !accSteps[idx].done
+                ? [...accSteps.slice(0, idx), { label: evt.label, done: true }]
+                : [...accSteps, { label: evt.label, done: true }];
+            patchAi({ steps: accSteps });
+          } else if (evt.type === 'content_delta' && evt.text) {
+            if (!thinkEnd) thinkEnd = performance.now();
+            accContent += evt.text;
+            patchAi({
+              text: accContent,
+              thinkingSec: Math.max(1, Math.round((thinkEnd - t0) / 1000)),
+            });
+          } else if (evt.type === 'done') {
+            accActions = Array.isArray(evt.actions) ? evt.actions : [];
+            if (accActions.length > 0) clearApiCache();
+            if (evt.reasoning) accReasoning = evt.reasoning;
+          } else if (evt.type === 'error') {
+            throw new Error(evt.message || 'AI 助手暂时不可用');
+          }
+        };
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += decoder.decode(value, { stream: true });
+          const chunks = buf.split('\n\n');
+          buf = chunks.pop() ?? '';
+          for (const c of chunks) {
+            for (const ln of c.split('\n')) handleLine(ln.trim());
+          }
+        }
+        if (buf.trim()) {
+          for (const ln of buf.split('\n')) handleLine(ln.trim());
         }
       };
 
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buf += decoder.decode(value, { stream: true });
-        const chunks = buf.split('\n\n');
-        buf = chunks.pop() ?? '';
-        for (const c of chunks) {
-          for (const ln of c.split('\n')) handleLine(ln.trim());
+      try {
+        await runStream();
+      } catch (streamErr) {
+        // iOS Safari 下 HTTP/2 SSE 长连接偶尔出现 Load failed，若尚未输出正文则自动降级为稳定 JSON 接口
+        if (!accContent.trim()) {
+          const fallback = await api<{
+            reply?: string;
+            content?: string;
+            text?: string;
+            message?: { content?: string };
+            actions?: AiToolAction[];
+          }>(`/api/ai/conversations/${cid}/messages`, {
+            method: 'POST',
+            json: { text: promptToSend, mode: 'think' },
+          });
+          accContent = fallback.reply || fallback.content || fallback.text || fallback.message?.content || '';
+          accActions = Array.isArray(fallback.actions) ? fallback.actions : [];
+          if (accActions.length > 0) clearApiCache();
+          if (!accContent.trim()) throw streamErr;
         }
-      }
-      if (buf.trim()) {
-        for (const ln of buf.split('\n')) handleLine(ln.trim());
       }
 
       const finalSec = Math.max(1, Math.round(((thinkEnd || performance.now()) - t0) / 1000));
@@ -336,7 +394,11 @@ export function GlobalAiDock() {
       setMessages(finalMsgs);
       persist(finalMsgs, cid);
     } catch (e) {
-      const errMsg = e instanceof Error && e.message ? e.message : 'AI 助手暂时有点忙，请稍后重试。';
+      const raw = e instanceof Error ? e.message : '';
+      const errMsg =
+        !raw || /load failed|failed to fetch|network|abort|timeout/i.test(raw)
+          ? '网络波动或连接超时，请再试一次。'
+          : raw;
       const finalMsgs = [...messages, userMsg, { id: aiId, role: 'assistant' as const, text: errMsg, thinkingSec: 1 }];
       setMessages(finalMsgs);
     } finally {

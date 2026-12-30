@@ -6,14 +6,19 @@
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: var(--gai-kb, 0px);
   z-index: 95;
   padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
   pointer-events: none;
   background: transparent;
   transition:
+    bottom 0.18s cubic-bezier(0.32, 0.72, 0, 1),
     opacity 0.2s ease,
     transform 0.26s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html.gai-kb-open .gai-dock {
+  padding-bottom: 10px;
 }
 
 /* 全站任意弹窗 / 抽屉 / 收银台打开时，自动隐藏底部 AI 输入框，避免遮挡弹窗操作按钮 */
@@ -245,12 +250,12 @@ body:has(
   z-index: 130;
   border: 0;
   padding: 0;
-  background: rgba(15, 23, 42, 0.28);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: rgba(15, 23, 42, 0.22);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.36s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: opacity 0.28s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .gai-scrim.is-open {
@@ -259,27 +264,32 @@ body:has(
 }
 
 .gai-dock.is-sheet {
-  bottom: 0;
+  bottom: var(--gai-kb, 0px);
   z-index: 131;
   pointer-events: auto;
   padding: 8px 18px calc(16px + env(safe-area-inset-bottom, 0px));
   border-radius: 32px 32px 0 0;
-  background: rgba(255, 255, 255, 0.94);
-  -webkit-backdrop-filter: blur(36px) saturate(190%);
-  backdrop-filter: blur(36px) saturate(190%);
+  background: rgba(255, 255, 255, 0.96);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  backdrop-filter: blur(28px) saturate(190%);
   border-top: 1px solid rgba(255, 255, 255, 0.92);
   box-shadow:
-    0 -18px 50px -12px rgba(15, 23, 42, 0.22),
-    0 -2px 12px rgba(15, 23, 42, 0.06);
+    0 -14px 40px -10px rgba(15, 23, 42, 0.16),
+    0 -2px 10px rgba(15, 23, 42, 0.05);
   display: flex;
   flex-direction: column;
-  max-height: min(78svh, 640px);
+  max-height: min(78svh, calc(var(--gai-vv-h, 100svh) - 24px), 640px);
   transform: translate3d(0, 100%, 0);
   opacity: 0.6;
   will-change: transform, opacity;
   transition:
-    transform 0.42s cubic-bezier(0.32, 0.72, 0, 1),
-    opacity 0.28s ease;
+    bottom 0.18s cubic-bezier(0.32, 0.72, 0, 1),
+    transform 0.36s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.24s ease;
+}
+
+html.gai-kb-open .gai-dock.is-sheet {
+  padding-bottom: 10px;
 }
 
 .gai-dock.is-sheet.is-open {

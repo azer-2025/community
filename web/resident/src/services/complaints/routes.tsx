@@ -452,7 +452,7 @@ function ComplaintsHome() {
             </div>
           </div>
         )}
-        <div key={`${tab}-${catFilter}`} className={`cp-list-wrap ${selected ? '' : tabDir}`}>
+        <div className="cp-list-wrap">
           {error ? (
             <ErrorState message={error} onRetry={refreshAll} />
           ) : loading ? (
