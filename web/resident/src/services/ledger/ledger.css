@@ -753,7 +753,167 @@
 .sb-month-row {
   display: flex;
   align-items: center;
+  gap: 6px;
+}
+
+.sb-month-trigger {
+  display: inline-flex;
+  align-items: center;
   gap: 4px;
+  padding: 4px 10px 4px 4px;
+  margin-left: -4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #111114;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    transform 0.16s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.sb-month-trigger:active {
+  background: rgba(17, 17, 20, 0.06);
+  transform: scale(0.96);
+}
+
+.sb-month-trigger svg {
+  color: #71717a;
+}
+
+/* 苹果双列惯性滚轮年月选择器 */
+.sb-mpick {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 4px 2px 6px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sb-mpick-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  height: 190px;
+  padding: 0 8px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(247, 248, 250, 0.96) 0%, rgba(242, 243, 247, 0.9) 100%);
+  border: 0.5px solid rgba(15, 23, 42, 0.06);
+  overflow: hidden;
+}
+
+.sb-mpick-band {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 50%;
+  height: 38px;
+  transform: translateY(-50%);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 2px 10px rgba(15, 23, 42, 0.05),
+    0 0 0 0.5px rgba(15, 23, 42, 0.05);
+  pointer-events: none;
+}
+
+.sb-wheel-col {
+  position: relative;
+  z-index: 1;
+  height: 190px;
+  min-width: 0;
+}
+
+.sb-wheel-scroll {
+  height: 190px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scroll-snap-type: y mandatory;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 28%, #000 72%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 28%, #000 72%, transparent 100%);
+}
+
+.sb-wheel-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.sb-wheel-pad {
+  height: 76px;
+  flex: none;
+}
+
+.sb-wheel-opt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  scroll-snap-align: center;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  font-size: 17px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: #111114;
+  opacity: 0.28;
+  transform: scale(0.92);
+  cursor: pointer;
+  transition:
+    opacity 0.16s ease,
+    transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.sb-wheel-opt.is-near {
+  opacity: 0.56;
+  transform: scale(0.96);
+}
+
+.sb-wheel-opt.is-on {
+  opacity: 1;
+  font-weight: 700;
+  transform: scale(1.04);
+}
+
+.sb-mpick-foot {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 10px;
+}
+
+.sb-mpick-btn {
+  height: 48px;
+  border-radius: 999px;
+  border: 0;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform 0.18s cubic-bezier(0.32, 0.72, 0, 1),
+    background-color 0.18s ease;
+}
+
+.sb-mpick-btn:active {
+  transform: scale(0.96);
+}
+
+.sb-mpick-btn.is-ghost {
+  background: rgba(15, 23, 42, 0.06);
+  color: #111114;
+}
+
+.sb-mpick-btn.is-primary {
+  background: #111114;
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(17, 17, 20, 0.16);
 }
 
 .sb-month-btn {
@@ -1798,7 +1958,9 @@
   font-size: 14px;
   color: #111111;
   outline: none;
-  transition: background-color 0.18s ease, box-shadow 0.18s ease;
+  transition:
+    background-color 0.18s ease,
+    box-shadow 0.18s ease;
 }
 .sb-cat-input-row input:focus {
   background: rgba(255, 255, 255, 0.96);

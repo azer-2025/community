@@ -1,4 +1,14 @@
-import { Camera, ChevronLeft, ChevronRight, List, PencilLine, ReceiptText, Sparkles, Users } from 'lucide-react';
+import {
+  Camera,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  List,
+  PencilLine,
+  ReceiptText,
+  Sparkles,
+  Users,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Empty, ErrorState, Pill, Sk, Skeleton, useLoad, useToast } from '../../../components';
@@ -18,6 +28,7 @@ import {
   yuan,
 } from '../api';
 import { mergeMonthCategories, useCustomCategories } from '../custom-categories';
+import { MonthWheelPicker } from '../MonthWheelPicker';
 import { EntryRow, hueOf, iconOf } from '../parts';
 import {
   AvatarCircle,
@@ -75,7 +86,7 @@ export default function Home() {
     window.addEventListener('hys-ledger-entries-changed', refresh);
     return () => window.removeEventListener('hys-ledger-entries-changed', refresh);
   }, [reloadList, reloadSum]);
-  const [sheet, setSheet] = useState<'tips' | 'entries'>();
+  const [sheet, setSheet] = useState<'tips' | 'entries' | 'month'>();
 
   const { people, addCustom } = useSplitPeople();
   useCustomCategories();
@@ -91,6 +102,13 @@ export default function Home() {
     const next = new URLSearchParams(params);
     next.set('m', shiftMonth(month, step));
     setParams(next, { replace: true });
+  };
+
+  const selectMonth = (targetMonth: string) => {
+    const next = new URLSearchParams(params);
+    next.set('m', targetMonth);
+    setParams(next, { replace: true });
+    setSheet(undefined);
   };
 
   const setTab = (nextTab: HomeTab) => {
@@ -213,7 +231,15 @@ export default function Home() {
             <div className="sb-total-top">
               <div className="sb-total-info">
                 <div className="sb-month-row">
-                  <h2>{monthText(month)}</h2>
+                  <button
+                    type="button"
+                    className="sb-month-trigger"
+                    aria-label={`选择月份，当前 ${monthText(month)}`}
+                    onClick={() => setSheet('month')}
+                  >
+                    <h2>{monthText(month)}</h2>
+                    <ChevronDown size={15} strokeWidth={2.4} aria-hidden="true" />
+                  </button>
                   <button type="button" className="sb-month-btn" aria-label="上个月" onClick={() => goMonth(-1)}>
                     <ChevronLeft size={16} strokeWidth={2.2} />
                   </button>
@@ -397,6 +423,12 @@ export default function Home() {
       {sheet === 'tips' && sum && (
         <LedgerSheet title="省钱建议" subtitle={monthText(month)} onClose={() => setSheet(undefined)}>
           <AdviceCard s={sum} />
+        </LedgerSheet>
+      )}
+
+      {sheet === 'month' && (
+        <LedgerSheet title="选择月份" subtitle="拨动滚轮快速切换年月" onClose={() => setSheet(undefined)}>
+          <MonthWheelPicker month={month} maxMonth={thisMonth} onConfirm={selectMonth} />
         </LedgerSheet>
       )}
     </div>
