@@ -143,11 +143,12 @@ export default function Home() {
             )}
           </>
         )}
+
+        <Link to={`${BASE}/new`} className="sw-fab">
+          <Camera size={20} />
+          拍照发闲置
+        </Link>
       </div>
-      <Link to={`${BASE}/new`} className="sw-fab">
-        <Camera size={20} />
-        拍照发闲置
-      </Link>
     </div>
   );
 }

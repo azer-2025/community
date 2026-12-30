@@ -479,48 +479,48 @@ function ComplaintsHome() {
               ))}
             </div>
           )}
+
+          {!selected && (
+            <div className="cp-dock">
+              <section className="cp-filter-row" aria-label="投诉建议筛选">
+                <span
+                  className="cp-dock-thumb"
+                  aria-hidden="true"
+                  style={{
+                    width: `calc((100% - 8px) / 3)`,
+                    transform: `translate3d(${TAB_ORDER.indexOf(tab) * 100}%, 0, 0)`,
+                  }}
+                />
+                {(
+                  [
+                    { value: 'open', label: '处理中', count: openItems.length, icon: Clock3 },
+                    { value: 'done', label: '已办结', count: doneItems.length, icon: CircleCheck },
+                    { value: 'public', label: '邻里广场', count: pubList.length, icon: Users },
+                  ] as const
+                ).map((f) => (
+                  <button
+                    key={f.value}
+                    type="button"
+                    aria-pressed={tab === f.value}
+                    className="cp-filter-pill"
+                    onClick={() => switchTab(f.value)}
+                  >
+                    <f.icon size={19} strokeWidth={tab === f.value ? 2.2 : 1.8} />
+                    <span>
+                      {f.label}
+                      {f.count ? ` ${f.count}` : ''}
+                    </span>
+                  </button>
+                ))}
+              </section>
+              <button className="cp-write" type="button" aria-label="发起投诉建议" onClick={() => openCreate()}>
+                <PenLine size={19} strokeWidth={2.1} />
+                发声
+              </button>
+            </div>
+          )}
         </div>
       </div>
-
-      {!selected && (
-        <div className="cp-dock">
-          <section className="cp-filter-row" aria-label="投诉建议筛选">
-            <span
-              className="cp-dock-thumb"
-              aria-hidden="true"
-              style={{
-                width: `calc((100% - 8px) / 3)`,
-                transform: `translate3d(${TAB_ORDER.indexOf(tab) * 100}%, 0, 0)`,
-              }}
-            />
-            {(
-              [
-                { value: 'open', label: '处理中', count: openItems.length, icon: Clock3 },
-                { value: 'done', label: '已办结', count: doneItems.length, icon: CircleCheck },
-                { value: 'public', label: '邻里广场', count: pubList.length, icon: Users },
-              ] as const
-            ).map((f) => (
-              <button
-                key={f.value}
-                type="button"
-                aria-pressed={tab === f.value}
-                className="cp-filter-pill"
-                onClick={() => switchTab(f.value)}
-              >
-                <f.icon size={19} strokeWidth={tab === f.value ? 2.2 : 1.8} />
-                <span>
-                  {f.label}
-                  {f.count ? ` ${f.count}` : ''}
-                </span>
-              </button>
-            ))}
-          </section>
-          <button className="cp-write" type="button" aria-label="发起投诉建议" onClick={() => openCreate()}>
-            <PenLine size={19} strokeWidth={2.1} />
-            发声
-          </button>
-        </div>
-      )}
 
       {/* 新建 Sheet */}
       <NewComplaintSheet

@@ -368,21 +368,21 @@ export default function Home() {
             </div>
           </div>
         )}
-      </div>
 
-      {/* 底部轻盈操作胶囊（仅明细与分类页展示） */}
-      {tab !== 'split' && (
-        <div className="sb-bottom-bar sb-bottom-dual">
-          <Button kind="ghost" onClick={() => navigate(`${BASE}/scan`)}>
-            <Camera size={18} />
-            拍小票
-          </Button>
-          <Button onClick={() => navigate(`${BASE}/add`)}>
-            <PencilLine size={18} />
-            记一笔
-          </Button>
-        </div>
-      )}
+        {/* 流式操作胶囊（随内容滚到底部出现） */}
+        {tab !== 'split' && (
+          <div className="sb-bottom-bar sb-bottom-dual">
+            <Button kind="ghost" onClick={() => navigate(`${BASE}/scan`)}>
+              <Camera size={18} />
+              拍小票
+            </Button>
+            <Button onClick={() => navigate(`${BASE}/add`)}>
+              <PencilLine size={18} />
+              记一笔
+            </Button>
+          </div>
+        )}
+      </div>
 
       {sheet === 'entries' && list && (
         <LedgerSheet

@@ -504,21 +504,21 @@ export default function SplitBill() {
             onEditBill={openEditSheet}
           />
         )}
-      </div>
 
-      {view === 'edit' && (
-        <div className="sb-bottom-bar">
-          <Button
-            block
-            onClick={() => {
-              upsertSplit(record);
-              setView('request');
-            }}
-          >
-            生成分账收款单
-          </Button>
-        </div>
-      )}
+        {view === 'edit' && (
+          <div className="sb-bottom-bar">
+            <Button
+              block
+              onClick={() => {
+                upsertSplit(record);
+                setView('request');
+              }}
+            >
+              生成分账收款单
+            </Button>
+          </div>
+        )}
+      </div>
 
       {editOpen && (
         <LedgerSheet
