@@ -139,9 +139,10 @@ function Wait({
   retry: () => void;
   variant?: 'board' | 'detail' | 'draft';
 }) {
+  const title = variant === 'detail' ? '安排详情' : variant === 'draft' ? '新建安排' : '家庭规划';
   return (
-    <div className="r-page fa-page">
-      <NavBar title="家庭规划" />
+    <div className="r-page fa-page fa-maple-page">
+      <NavBar title={title} compact={variant !== 'board'} />
       <div className="r-scroll fa-wrap">
         {error ? <ErrorState message={error} onRetry={retry} /> : <FamilyPlanSkeleton variant={variant} />}
       </div>

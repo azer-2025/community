@@ -12,6 +12,10 @@ function buildLoadKey(loader: () => Promise<unknown>, deps: unknown[]): string |
   try {
     const loc = typeof window !== 'undefined' ? window.location.pathname + window.location.search : '';
     if (loc.includes('/vault')) return null;
+    // 无外部闭包依赖的命名 loader（如 context、getVideos 等）跨同服务子路由共享 SWR 缓存，避免列表→详情瞬闪骨架屏
+    if (deps.length === 0 && loader.name) {
+      return `${currentAuthKey()}::fn:${loader.name}::${loader.toString()}`;
+    }
     return `${currentAuthKey()}::${loc}::${loader.toString()}::${JSON.stringify(deps)}`;
   } catch {
     return null;

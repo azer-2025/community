@@ -1,6 +1,6 @@
 import { type ComponentType, type LazyExoticComponent, lazy, Suspense } from 'react';
 import { Navigate } from 'react-router-dom';
-import { ErrorBoundary } from '../components';
+import { ErrorBoundary, ServiceLazySkeleton } from '../components';
 import type { Service } from '../services';
 import { useSession } from './session';
 
@@ -37,21 +37,9 @@ export default function ServiceHost({ service }: { service: Service }) {
   const Page = pageOf(service);
   return (
     <ErrorBoundary key={service.dir}>
-      <Suspense fallback={<CodeLoading />}>
+      <Suspense fallback={<ServiceLazySkeleton />}>
         <Page />
       </Suspense>
     </ErrorBoundary>
-  );
-}
-
-/**
- * 本服务的代码还在下（通常一眨眼）：只画所有服务页都有的顶栏，内容区留底色（D-142）。
- * 不拿通用的列表骨架凑——每页的骨架由那一页自己画，代码一到就接上。
- */
-function CodeLoading() {
-  return (
-    <div className="r-page" role="status" aria-label="加载中">
-      <div className="r-nav" />
-    </div>
   );
 }
