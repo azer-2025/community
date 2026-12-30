@@ -1052,7 +1052,10 @@
 /* ---------- 自包含悬浮底部面板（BillsSheet） ---------- */
 .bl-sheet-portal {
   position: fixed;
-  inset: 0;
+  top: var(--ap-vv-top, var(--dm-vv-top, 0px));
+  left: 0;
+  right: 0;
+  height: var(--ap-vv-h, var(--dm-vh, 100dvh));
   z-index: 220;
   pointer-events: none;
 }
@@ -1064,7 +1067,7 @@
   height: 100%;
   border: 0;
   padding: 0;
-  background: rgba(19, 26, 33, 0.34);
+  background: rgba(15, 23, 42, 0.22);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.28s ease;
@@ -1081,7 +1084,7 @@
   right: 8px;
   bottom: max(8px, env(safe-area-inset-bottom, 0px));
   max-width: 544px;
-  max-height: min(86vh, 760px);
+  max-height: min(calc(100% - 16px), 760px);
   margin: 0 auto;
   background: #ffffff;
   border-radius: 36px;

@@ -70,8 +70,12 @@ export function GlobalAiDock() {
     const sync = () => {
       const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
       const open = kb > 60;
+      const vvTop = Math.max(0, Math.round(vv.offsetTop));
+      const vvH = Math.round(vv.height);
       root.style.setProperty('--gai-kb', `${open ? kb : 0}px`);
-      root.style.setProperty('--gai-vv-h', `${Math.round(vv.height)}px`);
+      root.style.setProperty('--gai-vv-h', `${vvH}px`);
+      root.style.setProperty('--ap-vv-top', `${vvTop}px`);
+      root.style.setProperty('--ap-vv-h', `${vvH}px`);
       root.classList.toggle('gai-kb-open', open);
     };
     const delayed = () => {
@@ -91,6 +95,8 @@ export function GlobalAiDock() {
       window.removeEventListener('focusout', delayed);
       root.style.removeProperty('--gai-kb');
       root.style.removeProperty('--gai-vv-h');
+      root.style.removeProperty('--ap-vv-top');
+      root.style.removeProperty('--ap-vv-h');
       root.classList.remove('gai-kb-open');
     };
   }, []);

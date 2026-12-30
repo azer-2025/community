@@ -531,7 +531,10 @@ button.ap-sw:disabled {
 /* ---------- 悬浮圆角底部面板（IosSheet） ---------- */
 .ap-sheet-portal {
   position: fixed;
-  inset: 0;
+  top: var(--ap-vv-top, var(--dm-vv-top, 0px));
+  left: 0;
+  right: 0;
+  height: var(--ap-vv-h, var(--dm-vh, 100dvh));
   z-index: 180;
   pointer-events: none;
 }
@@ -542,7 +545,7 @@ button.ap-sw:disabled {
   height: 100%;
   border: 0;
   padding: 0;
-  background: rgba(19, 26, 33, 0.34);
+  background: rgba(15, 23, 42, 0.22);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.32s ease;
@@ -557,7 +560,7 @@ button.ap-sw:disabled {
   right: 8px;
   bottom: max(8px, env(safe-area-inset-bottom, 0px));
   max-width: 544px;
-  max-height: min(86vh, 760px);
+  max-height: min(calc(100% - 16px), 760px);
   margin: 0 auto;
   background: #fff;
   border-radius: 36px;
@@ -571,27 +574,28 @@ button.ap-sw:disabled {
   transform: translateY(112%);
   transition:
     transform 0.46s var(--ap-spring),
-    max-height 0.36s var(--ap-spring),
-    bottom 0.36s var(--ap-spring),
-    top 0.36s var(--ap-spring),
-    border-radius 0.34s var(--ap-spring);
+    max-height 0.32s var(--ap-spring),
+    bottom 0.28s var(--ap-spring),
+    border-radius 0.32s var(--ap-spring);
 }
 .ap-sheet.on {
   transform: translateY(0);
 }
-/* 苹果输入框丝滑聚焦态：保持 bottom 锚点不变，纯 GPU translate3d 平滑上移避开键盘，零瞬移零晃眼 */
+/* 苹果输入框聚焦态：由 .ap-sheet-portal 紧贴真实 visualViewport（输入法正上方），严禁叠加固定 -40svh 偏移导致顶飞出屏 */
 body :is(.ap-sheet, .bl-sheet).on.is-input-focus {
-  transform: translate3d(0, -40svh, 0);
-  max-height: min(46svh, 390px);
+  bottom: 8px;
+  transform: translate3d(0, 0, 0);
+  max-height: calc(100% - 16px);
   border-radius: 28px;
   will-change: transform, max-height;
   transition:
-    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    max-height 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-    border-radius 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    max-height 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    bottom 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 body :is(.ap-sheet, .bl-sheet).is-input-focus :is(.ap-sheet-body, .bl-sheet-body) {
-  padding-bottom: 56px;
+  padding-bottom: 16px;
 }
 body :is(.ap-sheet, .bl-sheet).is-input-focus :is(.ap-sheet-body, .bl-sheet-body) > * > * {
   transition: opacity 0.28s ease;
