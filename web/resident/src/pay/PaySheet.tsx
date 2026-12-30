@@ -1,5 +1,6 @@
 import { ShieldCheck, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from '../components';
 import { inWechat } from '../shell/wechat';
 import {
@@ -189,7 +190,7 @@ export function PaySheet({
     }
   };
 
-  return (
+  const modal = (
     <div className={`pay-mask${shown ? ' on' : ''}`}>
       <button
         type="button"
@@ -199,7 +200,8 @@ export function PaySheet({
         onClick={busy ? undefined : onClose}
       />
       <div className="pay-sheet" role="dialog" aria-modal="true" aria-label="确认付款">
-        <button className="pay-x" onClick={onClose} disabled={busy} aria-label="不付了">
+        <span className="pay-grab" aria-hidden="true" />
+        <button type="button" className="pay-x" onClick={onClose} disabled={busy} aria-label="不付了">
           <X size={20} />
         </button>
         <p className="pay-subject">{payment.subject}</p>
@@ -229,4 +231,6 @@ export function PaySheet({
       </div>
     </div>
   );
+
+  return typeof document === 'undefined' ? modal : createPortal(modal, document.body);
 }

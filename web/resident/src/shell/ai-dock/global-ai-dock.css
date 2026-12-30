@@ -11,6 +11,29 @@
   padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
   pointer-events: none;
   background: transparent;
+  transition:
+    opacity 0.2s ease,
+    transform 0.26s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* 全站任意弹窗 / 抽屉 / 收银台打开时，自动隐藏底部 AI 输入框，避免遮挡弹窗操作按钮 */
+body:has(
+    :is(
+        [role='dialog']:not(.gai-sheet),
+        [role='alertdialog'],
+        [aria-modal='true']:not(.gai-sheet),
+        .pay-mask,
+        .ap-sheet-portal,
+        .bl-sheet-dim,
+        .mr-toc-mask,
+        .dr-share-mask
+      )
+  )
+  .gai-dock:not(.is-sheet) {
+  opacity: 0 !important;
+  transform: translateY(28px) !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
 }
 
 .gai-dock > * {
