@@ -109,7 +109,7 @@ def video_out(v: AlbumVideo, ahead: int, can_delete: bool) -> dict:
         "seconds": v.seconds,
         "size": v.size,
         "url": client.temp_link(BUCKET, v.file_key, THUMB_LINK_EXPIRES) if done and v.file_key else None,
-        "cover": client.temp_link(BUCKET, v.cover_key, THUMB_LINK_EXPIRES) if done and v.cover_key else None,
+        "cover": client.temp_link(BUCKET, v.cover_key, THUMB_LINK_EXPIRES) if v.cover_key else None,
         "created_at": cn_iso(v.created_at),
         "done_at": cn_iso(v.done_at),
         "share": share,

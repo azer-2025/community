@@ -2378,3 +2378,152 @@
 .album-book-preview figure {
   border: 0;
 }
+
+/* 苹果「回忆」电影式轮播预览播放器（Ken-Burns 缓推 + 顶部进度条 + 毛玻璃播控） */
+.album-mem-player {
+  position: relative;
+  overflow: hidden;
+  padding: 0 !important;
+  background: #0d0d10;
+}
+.album-mem-slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1);
+  transition: opacity 0.85s ease;
+  will-change: opacity, transform;
+}
+.album-mem-slide.is-active {
+  opacity: 1;
+  animation: album-ken-burns 4s ease-out forwards;
+}
+.album-mem-slide.is-active:not(.is-playing) {
+  animation-play-state: paused;
+}
+@keyframes album-ken-burns {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.1);
+  }
+}
+.album-mem-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.36) 0%,
+    rgba(0, 0, 0, 0) 34%,
+    rgba(0, 0, 0, 0.08) 62%,
+    rgba(0, 0, 0, 0.62) 100%
+  );
+}
+.album-mem-bars {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  gap: 4px;
+  z-index: 2;
+}
+.album-mem-bar {
+  flex: 1;
+  height: 2.5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.32);
+  overflow: hidden;
+}
+.album-mem-bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: #ffffff;
+  border-radius: inherit;
+}
+.album-mem-bar i.is-done {
+  width: 100%;
+}
+.album-mem-bar i.is-now {
+  animation: album-bar-fill 3.6s linear forwards;
+}
+.album-mem-bar i.is-paused {
+  width: 45%;
+}
+@keyframes album-bar-fill {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+.album-mem-status {
+  position: absolute;
+  top: 22px;
+  left: 12px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(17, 17, 20, 0.56);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.album-mem-foot {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 12px;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+}
+.album-mem-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: #ffffff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+}
+.album-mem-meta strong {
+  font-size: 15px;
+  font-weight: 680;
+  line-height: 1.25;
+}
+.album-mem-meta small {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.85);
+}
+.album-mem-toggle {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 0.5px solid rgba(255, 255, 255, 0.36);
+  background: rgba(255, 255, 255, 0.24);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  flex: none;
+  cursor: pointer;
+  transition: transform 0.16s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.album-mem-toggle:active {
+  transform: scale(0.9);
+}

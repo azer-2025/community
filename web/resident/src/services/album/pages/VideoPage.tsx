@@ -1,5 +1,5 @@
-import { Copy, Link2Off, LoaderCircle, Send, Share2, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { Copy, Link2Off, LoaderCircle, Pause, Play, Send, Share2, Trash2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, Emoji, ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { deleteVideo, getVideo, shareVideo, unshareVideo, type Video } from '../api';
@@ -98,6 +98,69 @@ function VideoSkeleton() {
   );
 }
 
+/** 苹果「回忆」电影式轮播预览（在高清 MP4 渲染中或无视频文件时提供 Ken-Burns 推拉镜头秒播预览） */
+function MemoryPreviewPlayer({ video, waiting }: { video: Video; waiting: boolean }) {
+  const slides =
+    video.photos && video.photos.length > 0 ? video.photos.map((p) => p.thumb) : video.cover ? [video.cover] : [];
+  const [idx, setIdx] = useState(0);
+  const [playing, setPlaying] = useState(true);
+
+  useEffect(() => {
+    if (!playing || slides.length <= 1) return;
+    const timer = window.setInterval(() => {
+      setIdx((cur) => (cur + 1) % slides.length);
+    }, 3600);
+    return () => window.clearInterval(timer);
+  }, [playing, slides.length]);
+
+  return (
+    <div className="album-player album-mem-player">
+      {slides.map((src, i) => (
+        <img
+          key={`${src}-${i}`}
+          src={src}
+          alt={video.title}
+          className={`album-mem-slide${i === idx ? ' is-active' : ''}${playing ? ' is-playing' : ''}`}
+        />
+      ))}
+      <div className="album-mem-scrim" aria-hidden="true" />
+      {slides.length > 1 && (
+        <div className="album-mem-bars" aria-hidden="true">
+          {slides.map((src, i) => (
+            <span key={`${src}-${i}`} className="album-mem-bar">
+              <i className={i < idx ? 'is-done' : i === idx ? (playing ? 'is-now' : 'is-paused') : ''} />
+            </span>
+          ))}
+        </div>
+      )}
+      {waiting && (
+        <span className="album-mem-status">
+          <LoaderCircle className="album-spin" size={13} />
+          高清 MP4 合成中…
+        </span>
+      )}
+      <div className="album-mem-foot">
+        <div className="album-mem-meta">
+          <strong>{video.title}</strong>
+          <small>
+            {video.year} 年 · {video.photo_count} 张 · {video.music_name}配乐
+          </small>
+        </div>
+        {slides.length > 1 && (
+          <button
+            type="button"
+            className="album-mem-toggle"
+            aria-label={playing ? '暂停预览' : '继续播放'}
+            onClick={() => setPlaying((p) => !p)}
+          >
+            {playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /** 一段回忆视频（A5-31～A5-33）：排队、在做的每 3 秒看一次；做好了播放、分享、删除。 */
 export default function VideoPage() {
   const { id = '' } = useParams();
@@ -132,30 +195,8 @@ export default function VideoPage() {
             {video.status === 'done' && video.url ? (
               // biome-ignore lint/a11y/useMediaCaption: 视频里的字幕是画面上的，配乐没有说话
               <video className="album-player" src={video.url} poster={video.cover ?? undefined} controls playsInline />
-            ) : video.status === 'done' && video.cover ? (
-              <div className="album-player wait" style={{ position: 'relative', overflow: 'hidden', padding: 0 }}>
-                <img
-                  src={video.cover}
-                  alt={video.title}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                />
-                <span
-                  style={{
-                    position: 'absolute',
-                    left: 12,
-                    bottom: 12,
-                    padding: '5px 11px',
-                    borderRadius: 999,
-                    background: 'rgba(17, 17, 20, 0.58)',
-                    backdropFilter: 'blur(12px)',
-                    color: '#fff',
-                    fontSize: 12,
-                    fontWeight: 600,
-                  }}
-                >
-                  回忆影集 · {video.photo_count} 张 · {video.music_name}配乐
-                </span>
-              </div>
+            ) : (video.photos && video.photos.length > 0) || video.cover ? (
+              <MemoryPreviewPlayer video={video} waiting={waiting} />
             ) : (
               <div className="album-player wait">
                 <Emoji e="🎞️" size={42} />

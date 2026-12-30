@@ -513,17 +513,19 @@ def _seed_demo_videos(db: Session, me: Resident, album: Album) -> list[AlbumVide
             .limit(20)
         )
     )
-    if len(photos) < 4:
+    if len(photos) < rules.VIDEO_PHOTOS_MIN:
         return []
     now = utcnow()
     specs = [
-        ("2026 春节全家福", 2026, "festive", 58.0, photos[: min(12, len(photos))]),
-        ("宝宝生日与周末时光", 2026, "warm", 46.0, photos[1 : min(10, len(photos))] or photos[:6]),
-        ("仲夏海边与公园漫步", 2025, "light", 60.0, photos[2 : min(12, len(photos))] or photos[:6]),
-        ("爸妈温暖日常纪念", 2025, "nostalgic", 52.0, photos[-min(8, len(photos)) :]),
+        ("2026 春节全家福", 2026, "festive", photos[: min(10, len(photos))]),
+        ("宝宝生日与周末时光", 2026, "warm", photos[1 : min(9, len(photos))] if len(photos) >= 7 else photos[:6]),
+        ("仲夏海边与公园漫步", 2025, "light", photos[2 : min(10, len(photos))] if len(photos) >= 8 else photos[:6]),
+        ("爸妈温暖日常纪念", 2025, "nostalgic", photos[-min(8, len(photos)) :]),
     ]
     created: list[AlbumVideo] = []
-    for title, year, music, secs, slice_photos in specs:
+    for title, year, music, slice_photos in specs:
+        if len(slice_photos) < rules.VIDEO_PHOTOS_MIN:
+            slice_photos = photos[: rules.VIDEO_PHOTOS_MIN]
         v = AlbumVideo(
             album_id=album.id,
             resident_id=me.id,
@@ -532,17 +534,15 @@ def _seed_demo_videos(db: Session, me: Resident, album: Album) -> list[AlbumVide
             year=year,
             music=music,
             photo_ids=[p.id for p in slice_photos],
-            status="done",
+            status="queued",
             file_key="",
             cover_key=slice_photos[0].thumb_key,
-            size=14_800_000,
-            seconds=secs,
             created_at=now,
-            done_at=now,
         )
         db.add(v)
         created.append(v)
     db.commit()
+    svc.kick_media()
     return list(reversed(created))
 
 
@@ -550,9 +550,21 @@ def _seed_demo_videos(db: Session, me: Resident, album: Album) -> list[AlbumVide
 def list_videos(me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
     """全家做过的回忆视频，新的在前。"""
     album = album_of(db, me)
-    videos = db.scalars(select(AlbumVideo).where(AlbumVideo.album_id == album.id).order_by(AlbumVideo.id.desc())).all()
+    videos = list(
+        db.scalars(select(AlbumVideo).where(AlbumVideo.album_id == album.id).order_by(AlbumVideo.id.desc())).all()
+    )
     if not videos:
         videos = _seed_demo_videos(db, me, album)
+    else:
+        upgraded = False
+        for v in videos:
+            if v.status == "done" and not v.file_key and len(v.photo_ids) >= rules.VIDEO_PHOTOS_MIN:
+                v.status = "queued"
+                v.done_at = None
+                upgraded = True
+        if upgraded:
+            db.commit()
+            svc.kick_media()
     return {"items": [_video_out(db, me, v) for v in videos]}
 
 
