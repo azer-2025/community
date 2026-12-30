@@ -2,7 +2,6 @@ import {
   ArrowUp,
   AudioLines,
   Camera,
-  Check,
   ChevronRight,
   Copy,
   Ellipsis,
@@ -14,10 +13,7 @@ import {
   Paperclip,
   Plus,
   RotateCcw,
-  Share,
   SquarePen,
-  ThumbsDown,
-  ThumbsUp,
   Users,
   X,
 } from 'lucide-react';
@@ -53,24 +49,35 @@ import {
   setActiveButlerSessionId,
 } from '../shell/drawer/butler-sessions';
 import { useDrawer } from '../shell/drawer/Drawer';
+import {
+  AiConfirmationCard,
+  AiMessageActions,
+  AiModelSelector,
+  AiReasoning,
+  AiSources,
+  type AiToolAction,
+  AiToolCard,
+  type ButlerModelMode,
+} from './ai-elements/AiElements';
 import { type DemoTicket, demoApi } from './api';
 import { useHome } from './DemoApp';
 import { FeedbackSheet } from './Feedback';
 import { GREET, type OptionCard, REPAIR_DRAFT, type Reply, replyFor, SUGGESTIONS } from './script';
 import { BUTLER, greeting, menuShows, shortTime, TONE, useToast } from './ui';
 
-interface ButlerActionCard {
-  kind: string;
-  badge: string;
-  title: string;
-  subtitle: string;
-  to: string;
-  cta: string;
-}
-
 type Msg =
   | { id: number; role: 'me'; text: string; photo?: string }
-  | { id: number; role: 'ai'; reply: Reply; shown: number; done: boolean; actions?: ButlerActionCard[] }
+  | {
+      id: number;
+      role: 'ai';
+      reply: Reply;
+      shown: number;
+      done: boolean;
+      actions?: AiToolAction[];
+      thinkingSec?: number;
+      reasoningSteps?: string[];
+      showReasoning?: boolean;
+    }
   | { id: number; role: 'confirm'; state: 'ask' | 'sending' | 'sent' | 'cancelled' }
   | { id: number; role: 'ticket'; ticket: DemoTicket }
   | { id: number; role: 'error'; text: string };
@@ -87,6 +94,7 @@ const THINK_MS = 650;
 
 export default function Chat() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [modelMode, setModelMode] = useState<ButlerModelMode>('think');
   const drawer = useDrawer();
   const [plus, setPlus] = useState(false);
   const [more, setMore] = useState(false);
@@ -192,15 +200,18 @@ export default function Chat() {
     }
   };
 
+  const sessionHandlersRef = useRef({ resetChat, loadConversation });
+  sessionHandlersRef.current = { resetChat, loadConversation };
+
   useEffect(() => {
     const handle = (action: ButlerSessionAction) => {
       if (action.type === 'new') {
-        resetChat();
+        sessionHandlersRef.current.resetChat();
         window.setTimeout(() => input.current?.focus(), 120);
       } else if (action.type === 'open') {
-        void loadConversation(action.id);
+        void sessionHandlersRef.current.loadConversation(action.id);
       } else if (action.type === 'deleted' && convIdRef.current === action.id) {
-        resetChat();
+        sessionHandlersRef.current.resetChat();
       }
     };
     const pending = consumePendingButlerSession();
@@ -218,7 +229,21 @@ export default function Chat() {
 
   const askRealAi = async (words: string) => {
     const id = nextId();
-    setMsgs((list) => [...list, { id, role: 'ai', reply: { text: '' }, shown: 0, done: false }]);
+    const showReasoning = modelMode === 'think';
+    const t0 = performance.now();
+    setMsgs((list) => [
+      ...list,
+      {
+        id,
+        role: 'ai',
+        reply: { text: '' },
+        shown: 0,
+        done: false,
+        showReasoning,
+        thinkingSec: 0,
+        reasoningSteps: ['理解居民诉求并检索家庭上下文', '匹配社区服务与管家工具能力…'],
+      },
+    ]);
     try {
       let cid = convIdRef.current;
       if (!cid) {
@@ -230,7 +255,7 @@ export default function Chat() {
         convIdRef.current = cid;
         setActiveButlerSessionId(cid);
       }
-      const res = await api<{ assistant: { content: string }; actions?: ButlerActionCard[] }>(
+      const res = await api<{ assistant: { content: string }; actions?: AiToolAction[] }>(
         `/api/ai/conversations/${cid}/messages`,
         {
           method: 'POST',
@@ -241,7 +266,19 @@ export default function Chat() {
       const actions = Array.isArray(res.actions) ? res.actions : [];
       if (actions.length > 0) clearApiCache();
       const content = res.assistant?.content?.trim() || '我收到啦，可以再多跟我说说你的需求。';
-      patch(id, (m) => (m.role === 'ai' ? { ...m, reply: { text: content }, actions, shown: 0, done: false } : m));
+      const sec = Math.max(1, Math.round((performance.now() - t0) / 1000));
+      const steps = [
+        '理解居民诉求并检索家庭上下文',
+        ...(actions.length > 0
+          ? actions.map((a) => `已调用管家工具：${a.badge}（${a.title}）`)
+          : ['检索社区服务与知识库信息']),
+        '生成清晰结论与后续建议',
+      ];
+      patch(id, (m) =>
+        m.role === 'ai'
+          ? { ...m, reply: { text: content }, actions, thinkingSec: sec, reasoningSteps: steps, shown: 0, done: false }
+          : m,
+      );
       const timer = window.setInterval(() => {
         setMsgs((list) =>
           list.map((m) => {
@@ -259,7 +296,10 @@ export default function Chat() {
           : e instanceof Error && e.message
             ? e.message
             : 'AI 管家暂时有点忙，请稍后再试一下。';
-      patch(id, (m) => (m.role === 'ai' ? { ...m, reply: { text: msg }, shown: msg.length, done: true } : m));
+      const sec = Math.max(1, Math.round((performance.now() - t0) / 1000));
+      patch(id, (m) =>
+        m.role === 'ai' ? { ...m, reply: { text: msg }, thinkingSec: sec, shown: msg.length, done: true } : m,
+      );
     }
   };
 
@@ -317,19 +357,21 @@ export default function Chat() {
   const cancel = (id: number) => patch(id, (m) => (m.role === 'confirm' ? { ...m, state: 'cancelled' } : m));
 
   return (
-    <div className="dm-page">
+    <div className="dm-page aie-root">
       <div className="dm-edge" />
       <div className="dm-top">
         <button className="dm-cb dm-glass" aria-label="菜单" onClick={drawer.open}>
           <Menu size={22} strokeWidth={1.7} />
           {todo && <span className="dm-cb-dot" />}
         </button>
-        {msgs.length === 0 && (
+        {msgs.length === 0 ? (
           // 首页顶上：哪个社区、哪一户
           <div className="dm-where">
             <b>汉阳澍社区</b>
             {home ? <small>{home.name}家</small> : <i className="sk" style={{ width: 56, height: 11, marginTop: 4 }} />}
           </div>
+        ) : (
+          <AiModelSelector mode={modelMode} onChange={setModelMode} />
         )}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
@@ -381,6 +423,14 @@ export default function Chat() {
                 onCancel={cancel}
                 onShare={(text) => setShare(text)}
                 onBad={(answer) => setBad({ question: questionBefore(msgs, m.id), answer })}
+                onRetry={
+                  m.role === 'ai'
+                    ? () => {
+                        const q = questionBefore(msgs, m.id);
+                        if (q) void askRealAi(q);
+                      }
+                    : undefined
+                }
               />
             ))}
           </div>
@@ -490,6 +540,7 @@ function Message({
   onCancel,
   onShare,
   onBad,
+  onRetry,
 }: {
   m: Msg;
   onCard: (c: OptionCard) => void;
@@ -499,6 +550,7 @@ function Message({
   onShare: (text: string) => void;
   /** 点「回答不对」：传这条回答，Chat 找出它回的是哪句话 */
   onBad: (answer: string) => void;
+  onRetry?: () => void;
 }) {
   const toast = useToast();
   const nav = useNavigate();
@@ -519,42 +571,30 @@ function Message({
     return (
       <div className="dm-ai">
         <p>我帮你把报修内容整理好了，你看一下对不对：</p>
-        <div className="dm-card dm-confirm">
-          <dl>
-            <dt>报修位置</dt>
-            <dd>{home?.house}</dd>
-            <dt>问题</dt>
-            <dd>{REPAIR_DRAFT.title}</dd>
-            <dt>分类</dt>
-            <dd>{REPAIR_DRAFT.category}</dd>
-            <dt>紧急程度</dt>
-            <dd>紧急 · 2 小时内处理</dd>
-            <dt>说明</dt>
-            <dd>{REPAIR_DRAFT.description}</dd>
-          </dl>
-          {(m.state === 'ask' || m.state === 'sending') && (
-            <div className="dm-confirm-photos">
-              <span>照片（选填）</span>
-              <PhotoPicker picker={photos} hint="拍清楚漏水的地方，师傅好带工具，最多 6 张" />
-            </div>
-          )}
-          {m.state === 'sent' ? (
-            <div className="dm-note">
-              <Check size={16} /> 已提交
-            </div>
-          ) : m.state === 'cancelled' ? (
-            <div className="dm-note">先不报了，需要随时跟我说</div>
-          ) : (
-            <div className="dm-two">
-              <button className="dm-btn dm-btn-l" onClick={() => onCancel(m.id)} disabled={m.state === 'sending'}>
-                先不报
-              </button>
-              <button className="dm-btn" onClick={() => onConfirm(m.id)} disabled={m.state === 'sending'}>
-                {m.state === 'sending' ? '提交中…' : '确认报修'}
-              </button>
-            </div>
-          )}
-        </div>
+        <AiConfirmationCard
+          title="报修工单确认"
+          statusLabel="需人工确认"
+          state={m.state}
+          approveText="确认报修"
+          rejectText="先不报"
+          onApprove={() => onConfirm(m.id)}
+          onReject={() => onCancel(m.id)}
+          rows={[
+            { label: '报修位置', value: home?.house || '当前住宅' },
+            { label: '问题', value: REPAIR_DRAFT.title },
+            { label: '分类', value: REPAIR_DRAFT.category },
+            { label: '紧急程度', value: '紧急 · 2 小时内处理' },
+            { label: '说明', value: REPAIR_DRAFT.description },
+          ]}
+          extra={
+            (m.state === 'ask' || m.state === 'sending') && (
+              <div className="dm-confirm-photos" style={{ marginTop: 12 }}>
+                <span>照片（选填）</span>
+                <PhotoPicker picker={photos} hint="拍清楚漏水的地方，师傅好带工具，最多 6 张" />
+              </div>
+            )
+          }
+        />
       </div>
     );
 
@@ -587,39 +627,35 @@ function Message({
 
   const { reply, shown, done } = m;
   const thinking = shown === 0 && !done;
+  const sources = [
+    ...(m.actions?.map((a) => ({ label: a.title, tag: a.badge, to: a.to })) ?? []),
+    ...(reply.link ? [{ label: reply.link.title, tag: '服务直达', to: reply.link.to }] : []),
+    ...(m.actions?.length || reply.link
+      ? []
+      : [
+          { label: '汉阳澍物业服务中心', tag: '物业', to: '/demo/tickets' },
+          { label: '社区生活服务目录', tag: '服务', to: '/demo/svc' },
+        ]),
+  ];
   return (
     <div className="dm-ai">
-      {thinking ? (
-        <div className="dm-typing">
-          <i />
-          <i />
-          <i />
-        </div>
-      ) : (
-        <RichText text={reply.text.slice(0, shown)} />
+      {(m.showReasoning || thinking) && (
+        <AiReasoning
+          streaming={thinking}
+          seconds={m.thinkingSec ?? 1}
+          steps={m.reasoningSteps ?? ['理解居民诉求并检索家庭上下文', '整理社区管家回复…']}
+        />
       )}
+      {!thinking && <RichText text={reply.text.slice(0, shown)} />}
       {done && reply.album && <AlbumCard />}
       {done && reply.parcels && <ParcelsCard />}
       {done && reply.shops && <ShopsCard />}
       {done && reply.elder && <ElderCareCard />}
       {done && reply.link && <LinkCard link={reply.link} />}
       {done && m.actions && m.actions.length > 0 && (
-        <div className="dm-act-cards">
+        <div className="aie-tools">
           {m.actions.map((act) => (
-            <button key={`${act.kind}-${act.title}`} type="button" className="dm-act-card" onClick={() => nav(act.to)}>
-              <span className="dm-act-ic" aria-hidden="true">
-                <Check size={15} strokeWidth={3} />
-              </span>
-              <span className="dm-act-body">
-                <small>{act.badge}</small>
-                <b>{act.title}</b>
-                <em>{act.subtitle}</em>
-              </span>
-              <span className="dm-act-cta">
-                {act.cta}
-                <ChevronRight size={14} strokeWidth={2.4} />
-              </span>
-            </button>
+            <AiToolCard key={`${act.kind}-${act.title}`} action={act} onNavigate={(to) => nav(to)} />
           ))}
         </div>
       )}
@@ -643,37 +679,17 @@ function Message({
           ))}
         </div>
       )}
+      {done && <AiSources sources={sources} onNavigate={(to) => nav(to)} />}
       {done && (
-        <div className="dm-acts">
-          <button
-            aria-label="复制"
-            onClick={() => {
-              navigator.clipboard?.writeText(reply.text.replaceAll('**', '')).then(
-                () => toast('已复制'),
-                () => toast('这个浏览器不让复制'),
-              );
-            }}
-          >
-            <Copy size={18} />
-          </button>
-          <button aria-label="有帮助" className={liked ? 'on' : ''} onClick={() => setLiked((v) => !v)}>
-            <ThumbsUp size={18} fill={liked ? 'currentColor' : 'none'} />
-          </button>
-          <button aria-label="回答不对" onClick={() => onBad(reply.text)}>
-            <ThumbsDown size={18} />
-          </button>
-          <button aria-label="分享" onClick={() => onShare(reply.text.replaceAll('**', ''))}>
-            <Share size={18} />
-          </button>
-          <button aria-label="更多" onClick={() => toast('演示版：更多操作还没接入')}>
-            <Ellipsis size={18} />
-          </button>
-          <span className="dm-src">
-            <i>物</i>
-            <i>修</i>
-            来源
-          </span>
-        </div>
+        <AiMessageActions
+          text={reply.text}
+          liked={liked}
+          onToggleLike={() => setLiked((v) => !v)}
+          onBad={() => onBad(reply.text)}
+          onShare={() => onShare(reply.text.replaceAll('**', ''))}
+          onRetry={onRetry}
+          onCopied={(ok) => toast(ok ? '已复制' : '这个浏览器不让复制')}
+        />
       )}
     </div>
   );
