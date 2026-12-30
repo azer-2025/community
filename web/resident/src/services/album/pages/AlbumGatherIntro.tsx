@@ -49,7 +49,14 @@ export function AlbumGatherIntro({
         </button>
       </header>
       <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'stretch', justifyContent: 'center' }}>
-        <SharedRollHome photos={photos} totalCount={total} members={members} house={house} onOpenWall={onEnter} />
+        <SharedRollHome
+          photos={photos}
+          totalCount={total}
+          members={members}
+          house={house}
+          onOpenRoll={onEnter}
+          onOpenWall={onEnter}
+        />
       </div>
     </section>
   );

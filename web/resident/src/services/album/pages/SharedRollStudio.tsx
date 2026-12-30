@@ -213,6 +213,7 @@ export function SharedRollHome({
   house,
   compact = false,
   variant = 'wheel',
+  onOpenRoll,
   onOpenWall,
 }: {
   photos: Photo[];
@@ -221,6 +222,7 @@ export function SharedRollHome({
   house: string;
   compact?: boolean;
   variant?: 'wheel' | 'perspectives';
+  onOpenRoll?: () => void;
   onOpenWall: () => void;
 }) {
   const toast = useToast();
@@ -613,6 +615,10 @@ export function SharedRollHome({
               type="button"
               className="sr-cta-btn"
               onClick={() => {
+                if (onOpenRoll) {
+                  onOpenRoll();
+                  return;
+                }
                 if (!photos.length) {
                   toast('先上传几张照片就能开启共享胶卷啦');
                   return;
