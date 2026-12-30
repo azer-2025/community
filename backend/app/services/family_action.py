@@ -51,7 +51,9 @@ class NewPlan(Input):
 class Action(Input):
     request_id: RequestId
     revision: int = Field(strict=True, ge=1)
-    type: Literal["accept", "decline", "reschedule", "reassign", "purchase", "done", "move", "close", "cancel"]
+    type: Literal[
+        "accept", "decline", "reschedule", "reassign", "purchase", "done", "undone", "move", "close", "cancel"
+    ]
     task_id: str | None = Field(default=None, max_length=64)
     assignee_id: MemberId | None = None
     due: AwareDatetime | None = None
@@ -376,7 +378,7 @@ class Board:
         if (kind in rules.REPLIES or kind == "reassign") and not task:
             raise HTTPException(422, "请选择对应分工")
         if kind in rules.REPLIES:
-            if task["_binding"] != self.actor:
+            if task["_binding"] != self.actor and not (kind == "undone" and row["owner_id"] == self.uid):
                 raise HTTPException(403, "只能回应自己的任务")
             if task["status"] not in rules.REPLIES[kind]:
                 raise HTTPException(409, "当前分工状态不允许这个操作")
@@ -386,10 +388,16 @@ class Board:
                 raise HTTPException(409, "请先核对并勾选全部采购项")
             if kind == "reschedule" and not body.note:
                 raise HTTPException(422, "请写下建议的时间或改期原因")
-            task["status"] = {"accept": "accepted", "decline": "declined", "reschedule": "declined", "done": "done"}[
-                kind
-            ]
+            task["status"] = {
+                "accept": "accepted",
+                "decline": "declined",
+                "reschedule": "declined",
+                "done": "done",
+                "undone": "accepted",
+            }[kind]
             task["note"] = body.note
+            if kind == "undone" and row["status"] == "ready":
+                row["status"] = "active"
         elif kind == "reassign":
             if task["status"] == "done":
                 raise HTTPException(409, "已完成的分工不再调整")

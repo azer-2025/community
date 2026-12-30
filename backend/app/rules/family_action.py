@@ -14,4 +14,5 @@ REPLIES = {
     "decline": ("pending", "accepted"),
     "reschedule": ("pending", "accepted"),
     "done": ("accepted",),
+    "undone": ("done",),
 }

@@ -44,6 +44,7 @@ export type Action = {
     | 'accept'
     | 'decline'
     | 'done'
+    | 'undone'
     | 'reassign'
     | 'close'
     | 'cancel'

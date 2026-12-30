@@ -514,6 +514,16 @@ export default function DailyBoard({
     );
   };
 
+  const canUndo = (row: BoardRow) => {
+    if (preview) return true;
+    const { plan, task } = row;
+    return (
+      task?.status === 'done' &&
+      (task.assignee_id === data.me_id || plan.owner_id === data.me_id) &&
+      (plan.status === 'active' || plan.status === 'ready')
+    );
+  };
+
   const scheduleReorder = (key: string, toDone: boolean) => {
     const delay = prefersReducedMotion() ? 0 : 170;
     const t1 = window.setTimeout(() => {
@@ -542,24 +552,26 @@ export default function DailyBoard({
       return;
     }
 
-    if (currentlyDone || !reload || savingGuard.current || !row.task || !canComplete(row)) return;
+    const nextDone = !currentlyDone;
+    if (!reload || savingGuard.current || !row.task) return;
+    if (nextDone ? !canComplete(row) : !canUndo(row)) return;
     const { task, plan } = row;
     const anchor = source.parentElement?.querySelector('a');
-    const version = String(plan.revision);
+    const version = `${plan.revision}:${nextDone ? 'done' : 'undone'}`;
     if (attempt.current.plan !== plan.id || attempt.current.task !== task.id || attempt.current.time !== version) {
       attempt.current = { plan: plan.id, task: task.id, time: version, key: requestId() };
     }
 
-    // 立即触发乐观视觉动效
-    setVisualDone((prev) => ({ ...prev, [row.key]: true }));
-    scheduleReorder(row.key, true);
+    // 立即触发乐观视觉动效（勾选滑落 / 取消勾选平滑弹回）
+    setVisualDone((prev) => ({ ...prev, [row.key]: nextDone }));
+    scheduleReorder(row.key, nextDone);
     navigator.vibrate?.(10);
 
     savingGuard.current = true;
     setSaving(true);
     setFeedback(undefined);
     try {
-      const result = await action(plan, { type: 'done', task_id: task.id }, attempt.current.key);
+      const result = await action(plan, { type: nextDone ? 'done' : 'undone', task_id: task.id }, attempt.current.key);
       setLocalPlans((old) => ({ ...old, [result.id]: result }));
       requestAnimationFrame(() => anchor?.focus({ preventScroll: true }));
     } catch (error) {
@@ -722,7 +734,7 @@ export default function DailyBoard({
             {orderedRows.length > 0 ? (
               orderedRows.map((row) => {
                 const isDone = isRowVisuallyDone(row);
-                const actionable = preview ? true : canComplete(row) && !isDone;
+                const actionable = preview ? true : isDone ? canUndo(row) : canComplete(row);
                 return (
                   <BoardItem
                     key={row.key}
