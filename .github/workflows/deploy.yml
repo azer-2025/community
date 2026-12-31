@@ -19,7 +19,7 @@ jobs:
   deploy-test:
     name: deploy-test
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 60
     steps:
       - name: 部署到测试服务器 39.103.58.134
         env:
