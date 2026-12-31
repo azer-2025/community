@@ -191,6 +191,7 @@ export function resolveServiceAiMeta(pathname: string): ServiceAiMeta | null {
     p.startsWith('/demo/account') ||
     p.startsWith('/demo/elder/duty') ||
     p.startsWith('/s/vault/emergency') ||
+    p === '/s/report/new' ||
     /^\/s\/memoir\/book\/[^/]+\/preview/.test(p)
   ) {
     return null;

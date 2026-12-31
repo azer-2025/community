@@ -86,13 +86,13 @@ export default function Home() {
   const menuItems: BillsMenuItem[] = [
     {
       key: 'shoot',
-      label: '拍新报告',
-      icon: <Camera size={17} strokeWidth={2} />,
+      label: '扫描 / 拍新报告',
+      icon: <ScanLine size={17} strokeWidth={2} />,
       onClick: () => navigate(`${BASE}/new${qs}`),
     },
     {
       key: 'album',
-      label: '从相册选',
+      label: '从相册选报告',
       icon: <ImagePlus size={17} strokeWidth={2} />,
       onClick: () => navigate(`${BASE}/new${albumQs}`),
     },
@@ -212,31 +212,8 @@ export default function Home() {
           </section>
         ) : (
           <>
-            {/* ① 四角取景框扫描卡（已有报告时展示紧凑入口） */}
-            <section className="rp-a-scanner rp-a-in" style={{ '--i': 0 } as CSSProperties}>
-              <span className="rp-a-corner is-tl" aria-hidden="true" />
-              <span className="rp-a-corner is-tr" aria-hidden="true" />
-              <span className="rp-a-corner is-bl" aria-hidden="true" />
-              <span className="rp-a-corner is-br" aria-hidden="true" />
-              <span className="rp-a-scan-ic" aria-hidden="true">
-                <ScanLine size={24} strokeWidth={2} />
-              </span>
-              <h2>拍一张，大白话讲清楚</h2>
-              <p>对准体检单、化验单，最多连拍 {pagesMax} 页；识别完成后自动删除原图。</p>
-              <div className="rp-a-scan-btns">
-                <Link className="r-btn" to={`${BASE}/new${qs}`}>
-                  <Camera size={18} />
-                  拍报告
-                </Link>
-                <Link className="r-btn ghost" to={`${BASE}/new${albumQs}`}>
-                  <ImagePlus size={18} />
-                  从相册选
-                </Link>
-              </div>
-            </section>
-
-            {/* ② 档案标题与极简筛选 */}
-            <div className="rp-a-bar rp-a-in" style={{ '--i': 1 } as CSSProperties}>
+            {/* ① 档案标题与极简筛选（扫描入口已收至右上角「…」与列表底部） */}
+            <div className="rp-a-bar rp-a-in" style={{ '--i': 0 } as CSSProperties}>
               <div className="rp-a-bar-title">
                 <h3>{whose}报告档案</h3>
                 {data && <small>共 {reports.length} 份</small>}
@@ -326,6 +303,14 @@ export default function Home() {
                 ))}
               </div>
             )}
+
+            {/* 底部扫描新报告轻量入口（随页面滚动出现，不固定遮挡） */}
+            <div className="rp-a-foot-scan">
+              <Link className="rp-a-foot-scan-btn" to={`${BASE}/new${qs}`}>
+                <ScanLine size={17} strokeWidth={2.1} aria-hidden="true" />
+                <span>扫描或上传新报告</span>
+              </Link>
+            </div>
           </>
         )}
       </div>
