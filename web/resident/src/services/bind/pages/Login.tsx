@@ -232,46 +232,46 @@ export default function Login() {
             </h1>
             <p>
               {inviteOnly
-                ? '使用受邀手机号登录，完成后即可确认家人关联。'
+                ? '使用受邀手机号登录，完成后即可确认家人关联'
                 : nextTarget && nextTarget !== '/demo/'
-                  ? '登录后将自动回到刚才访问的页面。'
-                  : '报事报修、生活缴费、家庭规划与健康档案，一句话交给灵邻 AI 管家。'}
+                  ? '登录后将自动回到刚才访问的页面，一切交给灵邻管家'
+                  : '报事报修、生活缴费、家庭规划与健康档案，开口说说，灵邻 AI 自动替你归类办好'}
             </p>
           </div>
 
           <div className="bd-welcome-actions">
-            <button type="button" className="bd-welcome-btn is-primary" onClick={() => openAuth('sms')}>
+            <button type="button" className="bd-welcome-btn" onClick={() => openAuth('sms')}>
               <Smartphone size={18} strokeWidth={2.1} aria-hidden="true" />
               <span>手机号验证码登录</span>
             </button>
 
-            <button type="button" className="bd-welcome-btn is-secondary" onClick={() => openAuth('password')}>
+            <button type="button" className="bd-welcome-btn" onClick={() => openAuth('password')}>
               <Lock size={17} strokeWidth={2.1} aria-hidden="true" />
               <span>账号密码登录</span>
             </button>
 
-            <div className="bd-welcome-links">
-              <Link className="bd-welcome-link" to={`${BIND_PATH}${query}`}>
-                绑定真实房号
-              </Link>
-              {canEnterDemo && demoAvailable && (
-                <>
-                  <span className="bd-welcome-sep" aria-hidden="true">
-                    ·
-                  </span>
-                  <a className="bd-welcome-link is-muted" href="/api/dev/demo-login">
-                    演示账号体验
-                  </a>
-                </>
-              )}
-            </div>
-
             <footer className="bd-welcome-footer">
-              <span>武汉灵思芯创科技有限公司</span>
-              <span aria-hidden="true">·</span>
-              <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer">
-                鄂ICP备2026052651号-2
-              </a>
+              <span>
+                继续即表示同意{' '}
+                <Link className="bd-welcome-inline-link" to={`${BIND_PATH}${query}`}>
+                  绑定真实房号
+                </Link>
+                {canEnterDemo && demoAvailable && (
+                  <>
+                    {' '}
+                    或{' '}
+                    <a className="bd-welcome-inline-link" href="/api/dev/demo-login">
+                      演示账号体验
+                    </a>
+                  </>
+                )}
+              </span>
+              <span className="bd-welcome-icp">
+                武汉灵思芯创科技有限公司 ·{' '}
+                <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer">
+                  鄂ICP备2026052651号-2
+                </a>
+              </span>
             </footer>
           </div>
         </div>

@@ -690,7 +690,7 @@
   }
 }
 
-/* ==================== 极简纯白语音波形欢迎页（1:1 复刻参考视频） ==================== */
+/* ==================== 极简纯白语音波形欢迎页（1:1 像素级复刻参考视频） ==================== */
 .bd-welcome-page {
   background: #ffffff;
   display: flex;
@@ -699,13 +699,20 @@
   overflow: hidden;
 }
 
+.bd-welcome-page .bd-lang-btn {
+  background: #f6f6f8;
+  border: 0;
+  box-shadow: none;
+  color: #3c3c43;
+}
+
 .bd-welcome-body {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  padding: 0 24px calc(18px + env(safe-area-inset-bottom, 0px));
+  justify-content: flex-end;
+  padding: 0 24px calc(20px + env(safe-area-inset-bottom, 0px));
   max-width: 440px;
   width: 100%;
   margin: 0 auto;
@@ -713,7 +720,7 @@
 
 .bd-welcome-hero {
   flex: 1;
-  min-height: 220px;
+  min-height: 250px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -723,115 +730,124 @@
 .bd-wave-stage {
   position: relative;
   width: 100%;
-  height: clamp(220px, 34svh, 290px);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+  height: 276px;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 9%, #000 91%, transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 9%, #000 91%, transparent 100%);
+}
+
+.bd-wave-tape {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  will-change: transform, opacity;
 }
 
 .bd-wave-lane {
   position: relative;
-  height: 76px;
+  height: 84px;
   width: 100%;
-  flex: none;
 }
 
-.bd-wave-track {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3.5px;
-  height: 68px;
-  padding: 0 18px;
-  flex: none;
+.bd-wave-bars {
+  position: relative;
+  height: 104px;
+  width: 100%;
 }
 
+/* 1:1 复刻视频粗壮鲜红竖条（6px 宽，96px 高，圆润两端） */
 .bd-wave-bar {
-  width: 3.2px;
-  height: 54px;
+  position: absolute;
+  top: 4px;
+  width: 6px;
+  height: 96px;
   border-radius: 999px;
-  background: #ef2315;
+  background: #f51a0f;
   transform-origin: center center;
   will-change: transform, opacity;
-  flex: none;
 }
 
-.bd-wave-chip {
+/* 锚定在波形带上的便签卡与纯白无框待办行 */
+.bd-tape-ann {
   position: absolute;
-  left: 50%;
+  will-change: transform, opacity;
+  opacity: 0;
+}
+
+.bd-wave-lane.is-top .bd-tape-ann {
+  bottom: 14px;
+}
+
+.bd-wave-lane.is-bottom .bd-tape-ann {
+  top: 14px;
+}
+
+/* 极浅灰无边框无阴影扁平便签卡（1:1 复刻 New app idea / Design Agency） */
+.bd-tape-ann.is-note {
+  width: 186px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: #f6f6f8;
+  border: 0;
+  box-shadow: none;
+}
+
+.bd-tape-ann.is-note strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1d1d1f;
+  line-height: 1.3;
+  margin-bottom: 3px;
+}
+
+.bd-tape-ann.is-note p {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 400;
+  color: #8e8e93;
+  line-height: 1.38;
+}
+
+/* 裸浮在纯白画布上的待办勾选行（无底色、无边框、无阴影，1:1 复刻 Finish app design / Design Portfolio） */
+.bd-tape-ann.is-todo,
+.bd-tape-ann.is-done {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  max-width: 248px;
-  padding: 9px 13px;
-  border-radius: 15px;
-  background: rgba(255, 255, 255, 0.96);
-  border: 0.5px solid rgba(17, 17, 20, 0.08);
-  box-shadow:
-    0 8px 24px rgba(17, 17, 20, 0.07),
-    0 1px 2px rgba(17, 17, 20, 0.04);
-  color: #111114;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.3;
   white-space: nowrap;
-  opacity: 0;
-  will-change: transform, opacity;
+  padding: 4px 2px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 
-.bd-wave-lane.is-top .bd-wave-chip {
-  bottom: 12px;
-}
-
-.bd-wave-lane.is-bottom .bd-wave-chip {
-  top: 12px;
-}
-
-.bd-wave-chip-body {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.bd-wave-chip-body small {
-  font-size: 10.5px;
-  font-weight: 600;
-  color: #8e8e93;
-  letter-spacing: 0.01em;
-  margin-bottom: 1px;
-}
-
-.bd-wave-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #ef2315;
-  flex: none;
-}
-
-.bd-wave-check {
-  width: 17px;
-  height: 17px;
+.bd-tape-check {
+  width: 18px;
+  height: 18px;
   border-radius: 6px;
-  border: 1.5px solid rgba(60, 60, 67, 0.28);
+  border: 1.5px solid #d1d1d6;
   background: #ffffff;
   display: grid;
   place-items: center;
   flex: none;
 }
 
-.bd-wave-check.is-done {
-  border-color: #ef2315;
-  background: #ef2315;
+.bd-tape-check.is-done {
+  border-color: #f51a0f;
+  background: #f51a0f;
   color: #ffffff;
+}
+
+.bd-tape-check-text {
+  font-size: 14px;
+  font-weight: 500;
+  color: #2c2c2e;
+  letter-spacing: -0.01em;
 }
 
 .bd-welcome-copy {
   text-align: center;
-  padding: 6px 4px 26px;
+  padding: 8px 4px 28px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -840,33 +856,36 @@
 
 .bd-welcome-copy h1 {
   margin: 0;
-  font-size: 28px;
-  font-weight: 760;
+  font-size: 29px;
+  font-weight: 700;
   letter-spacing: -0.03em;
-  line-height: 1.22;
+  line-height: 1.18;
   color: #111114;
 }
 
 .bd-welcome-copy p {
   margin: 0;
-  max-width: 296px;
-  font-size: 14.5px;
-  line-height: 1.52;
-  color: #8e8e93;
+  max-width: 284px;
+  font-size: 15px;
+  line-height: 1.48;
+  color: #9a9aa0;
 }
 
 .bd-welcome-actions {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding-bottom: 4px;
+  gap: 11px;
+  padding-bottom: 2px;
 }
 
+/* 1:1 复刻视频底部双按钮：极浅灰无边框无阴影圆角矩形（#f6f6f8 + 黑色图标与文字） */
 .bd-welcome-btn {
   width: 100%;
-  height: 52px;
+  height: 54px;
   border-radius: 14px;
   border: 0;
+  background: #f6f6f8;
+  color: #111114;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -875,68 +894,44 @@
   font-weight: 600;
   letter-spacing: -0.01em;
   cursor: pointer;
+  box-shadow: none;
   -webkit-appearance: none;
   appearance: none;
   transition:
     transform 0.16s cubic-bezier(0.32, 0.72, 0, 1),
-    background-color 0.16s ease,
-    opacity 0.16s ease;
+    background-color 0.16s ease;
 }
 
 .bd-welcome-btn:active {
-  transform: scale(0.97);
-}
-
-.bd-welcome-btn.is-primary {
-  background: #111114;
-  color: #ffffff;
-}
-
-.bd-welcome-btn.is-secondary {
-  background: #f5f5f7;
-  color: #111114;
-}
-
-.bd-welcome-btn.is-secondary:active {
-  background: #e9e9ee;
-}
-
-.bd-welcome-links {
-  margin-top: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  font-size: 13.5px;
-}
-
-.bd-welcome-link {
-  color: #3c3c43;
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.bd-welcome-link.is-muted {
-  color: #8e8e93;
-}
-
-.bd-welcome-sep {
-  color: rgba(60, 60, 67, 0.28);
+  transform: scale(0.98);
+  background: #ececf0;
 }
 
 .bd-welcome-footer {
-  margin-top: 10px;
+  margin-top: 14px;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
+  gap: 5px;
   font-size: 11.5px;
+  line-height: 1.45;
   color: #aeaeb2;
+  text-align: center;
 }
 
-.bd-welcome-footer a {
-  color: #aeaeb2;
+.bd-welcome-inline-link {
+  color: #8e8e93;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.bd-welcome-icp {
+  font-size: 11px;
+  color: #c7c7cc;
+}
+
+.bd-welcome-icp a {
+  color: #c7c7cc;
   text-decoration: none;
 }
 
