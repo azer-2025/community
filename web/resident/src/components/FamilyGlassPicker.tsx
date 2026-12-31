@@ -59,6 +59,11 @@ export function FamilyGlassPicker({
 
   if (items.length < 2) return null;
   const active = items.find((i) => i.active) ?? items[0];
+  // 胶囊内最多叠放 3 个头像（始终包含当前查看人），超出用紧凑 +N 徽标收拢，避免撑爆屏幕宽度
+  const MAX_STACK = 3;
+  const others = items.filter((i) => i.id !== active.id);
+  const visibleStack = [active, ...others].slice(0, MAX_STACK);
+  const extraCount = Math.max(0, items.length - MAX_STACK);
 
   return (
     <div className="fgp-anchor" ref={wrapRef} data-no-drawer>
@@ -71,7 +76,7 @@ export function FamilyGlassPicker({
         onClick={() => setOpen((v) => !v)}
       >
         <span className="fgp-stack" aria-hidden="true">
-          {items.map((p, idx) => {
+          {visibleStack.map((p, idx) => {
             const tone = pastelOf(p.name);
             return (
               <span
@@ -80,13 +85,14 @@ export function FamilyGlassPicker({
                 style={{
                   background: tone.bg,
                   color: tone.fg,
-                  zIndex: p.active ? items.length + 2 : items.length - idx,
+                  zIndex: p.active ? MAX_STACK + 2 : MAX_STACK - idx,
                 }}
               >
                 {Array.from(p.name)[0] || '我'}
               </span>
             );
           })}
+          {extraCount > 0 && <span className="fgp-dot is-more">+{extraCount}</span>}
         </span>
         <span className="fgp-cur">{active.label}</span>
         <span className="fgp-toggle" aria-hidden="true">
