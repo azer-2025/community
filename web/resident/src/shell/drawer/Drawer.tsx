@@ -69,31 +69,45 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
 function DrawerFrame({ enabled, children }: { enabled: boolean; children: ReactNode }) {
   const token = useResidentToken();
   const [open, setOpen] = useState(false);
+  const [searchExpanded, setSearchExpanded] = useState(false);
   const [drag, setDrag] = useState<number | null>(null); // 拖动中的打开程度 0～1
   /** 拉开过一次就一直挂着内容（合上时只是移到屏幕外），再拉开不用重画 */
   const [used, setUsed] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
-  const width = Math.min(window.innerWidth * 0.84, 330);
+  const baseWidth = Math.min(window.innerWidth * 0.84, 330);
+  const fullWidth = window.innerWidth;
+  const width = open && searchExpanded && drag === null ? fullWidth : baseWidth;
   const p = drag ?? (open ? 1 : 0);
   if ((open || drag !== null) && !used) setUsed(true);
 
-  const live = useRef({ open, width, enabled });
-  live.current = { open, width, enabled };
+  const live = useRef({ open, width: baseWidth, enabled, searchExpanded });
+  live.current = { open, width: baseWidth, enabled, searchExpanded };
 
-  const close = useCallback(() => setOpen(false), []);
+  const close = useCallback(() => {
+    setSearchExpanded(false);
+    setOpen(false);
+  }, []);
   const api = useRef<DrawerApi>({
     open: () => {
       if (live.current.enabled) setOpen(true);
     },
-    close: () => setOpen(false),
+    close: () => {
+      setSearchExpanded(false);
+      setOpen(false);
+    },
   }).current;
 
   useEffect(() => {
     if (!enabled) {
+      setSearchExpanded(false);
       setOpen(false);
       setDrag(null);
     }
   }, [enabled]);
+
+  useEffect(() => {
+    if (!open) setSearchExpanded(false);
+  }, [open]);
 
   useEffect(() => {
     const idle = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 1500));
@@ -109,6 +123,7 @@ function DrawerFrame({ enabled, children }: { enabled: boolean; children: ReactN
 
     const start = (x: number, y: number, target: EventTarget | null, t: number) => {
       const isOpen = live.current.open;
+      if (isOpen && live.current.searchExpanded) return;
       if (!isOpen && !live.current.enabled) return;
       if (!isOpen && x - el.getBoundingClientRect().left > el.clientWidth * LEFT_ZONE) return;
       g = { x, y, p0: isOpen ? 1 : 0, t, last: isOpen ? 1 : 0, v: 0, locked: null };
@@ -210,25 +225,32 @@ function DrawerFrame({ enabled, children }: { enabled: boolean; children: ReactN
   }, [pathname]);
 
   const moving = drag !== null;
+  const drawerSpring = `${SPRING}, width .38s cubic-bezier(.28,.84,.42,1)`;
+  const mainShift = open && searchExpanded && !moving ? fullWidth : p * baseWidth;
+  const mainScale = open && searchExpanded && !moving ? 0.94 : 1 - p * 0.06;
   return (
     <DrawerCtx.Provider value={api}>
-      <div className={`gd${moving ? ' dragging' : ''}`} ref={frame}>
+      <div className={`gd${moving ? ' dragging' : ''}${searchExpanded ? ' is-searching' : ''}`} ref={frame}>
         <aside
           className="gd-drawer"
           aria-hidden={p === 0}
           inert={p === 0}
-          style={{ width, transform: `translateX(${(p - 1) * 0.3 * width}px)`, transition: moving ? 'none' : SPRING }}
+          style={{
+            width,
+            transform: `translateX(${(p - 1) * 0.3 * baseWidth}px)`,
+            transition: moving ? 'none' : drawerSpring,
+          }}
         >
           {used && (
             <Suspense fallback={<DrawerSkeleton />}>
-              <DrawerBody key={token} open={p > 0} close={close} />
+              <DrawerBody key={token} open={p > 0} close={close} onSearchModeChange={setSearchExpanded} />
             </Suspense>
           )}
         </aside>
         <div
           className={`gd-main${p > 0 ? ' pushed' : ''}`}
           style={{
-            transform: p > 0 ? `translateX(${p * width}px) scale(${1 - p * 0.06})` : undefined,
+            transform: p > 0 ? `translateX(${mainShift}px) scale(${mainScale})` : undefined,
             borderRadius: `${p * 34}px`,
             transition: moving ? 'none' : `${SPRING}, border-radius .5s`,
           }}
@@ -237,7 +259,7 @@ function DrawerFrame({ enabled, children }: { enabled: boolean; children: ReactN
           {children}
           <GlobalAiDock />
         </div>
-        {p > 0 && (
+        {p > 0 && !searchExpanded && (
           // 遮罩：盖在右边露出的页面上，点一下合上；拖动时跟着变深浅
           <button
             type="button"
@@ -245,7 +267,7 @@ function DrawerFrame({ enabled, children }: { enabled: boolean; children: ReactN
             className="gd-cover"
             style={{
               opacity: p,
-              transform: `translateX(${p * width}px) scale(${1 - p * 0.06})`,
+              transform: `translateX(${mainShift}px) scale(${mainScale})`,
               borderRadius: `${p * 34}px`,
               transition: moving ? 'none' : `${SPRING}, border-radius .5s`,
             }}

@@ -81,7 +81,15 @@ const errOf = (e: unknown) => ({ error: e instanceof ApiError ? e.message : Stri
  * 全局侧边栏的内容（D-142）：搜索、澍智管家、通知（未读消息、报修、上门服务、快递、社区通知活动）、常用应用、我的。
  * 每次拉开（手指一开始拉就算）都重新读一遍（物业派单、快递到站、运营后台停发服务都会变），读的时候画本栏的骨架，读不出来说清楚、能重试。
  */
-export default function DrawerBody({ open, close }: { open: boolean; close: () => void }) {
+export default function DrawerBody({
+  open,
+  close,
+  onSearchModeChange,
+}: {
+  open: boolean;
+  close: () => void;
+  onSearchModeChange?: (active: boolean) => void;
+}) {
   const nav = useNavigate();
   const { pathname } = useLocation();
   const [home, setHome] = useState<Loaded<DemoHome>>(null);
@@ -101,7 +109,10 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
   const [menuConvId, setMenuConvId] = useState<number | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [pullY, setPullY] = useState(0);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const pullStartRef = useRef<{ y: number; active: boolean } | null>(null);
   const holdTimerRef = useRef<number | null>(null);
   const holdTriggeredRef = useRef(false);
   const activeConvId = getActiveButlerSessionId();
@@ -209,13 +220,63 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
     }
   };
 
+  const enterSearch = useCallback(() => {
+    setPullY(0);
+    setSearchOpen(true);
+    onSearchModeChange?.(true);
+    window.setTimeout(() => searchInputRef.current?.focus(), 90);
+  }, [onSearchModeChange]);
+
+  const exitSearch = useCallback(() => {
+    setSearchOpen(false);
+    setSearchQuery('');
+    setPullY(0);
+    onSearchModeChange?.(false);
+    searchInputRef.current?.blur();
+  }, [onSearchModeChange]);
+
   const toggleSearch = () => {
-    setSearchOpen((v) => {
-      const next = !v;
-      if (!next) setSearchQuery('');
-      else window.setTimeout(() => searchInputRef.current?.focus(), 60);
-      return next;
-    });
+    if (searchOpen) exitSearch();
+    else enterSearch();
+  };
+
+  useEffect(() => {
+    if (!open && searchOpen) {
+      setSearchOpen(false);
+      setSearchQuery('');
+      setPullY(0);
+      onSearchModeChange?.(false);
+    }
+  }, [open, searchOpen, onSearchModeChange]);
+
+  const handlePullStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (searchOpen || e.touches.length !== 1) return;
+    const scroller = bodyRef.current;
+    if (!scroller || scroller.scrollTop > 1) return;
+    pullStartRef.current = { y: e.touches[0].clientY, active: true };
+  };
+
+  const handlePullMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    const st = pullStartRef.current;
+    if (!st?.active || searchOpen || e.touches.length !== 1) return;
+    const dy = e.touches[0].clientY - st.y;
+    if (dy <= 0) {
+      if (pullY !== 0) setPullY(0);
+      return;
+    }
+    const damped = Math.min(72, dy * 0.48);
+    setPullY(damped);
+  };
+
+  const handlePullEnd = () => {
+    const st = pullStartRef.current;
+    pullStartRef.current = null;
+    if (!st?.active) return;
+    if (pullY >= 42) {
+      enterSearch();
+    } else {
+      setPullY(0);
+    }
   };
 
   const reloadMenuOnly = useCallback(() => {
@@ -460,45 +521,118 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
     );
   };
 
-  return (
-    <div className="gd-shell">
-      <div className="gd-body">
-        {searchOpen && (
-          <div className="gd-srch-box">
-            <Search size={16} strokeWidth={2} />
-            <input
-              ref={searchInputRef}
-              type="search"
-              value={searchQuery}
-              placeholder="搜索聊天记录"
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-            {searchQuery && (
-              <button type="button" aria-label="清空搜索" onClick={() => setSearchQuery('')}>
-                <X size={15} />
-              </button>
-            )}
-          </div>
-        )}
+  const pullProgress = Math.min(1, pullY / 44);
+  const chevronBend = 4 + pullProgress * 5.5;
 
-        <nav className="gd-top-nav" aria-label="快捷入口">
+  return (
+    <div className={`gd-shell${searchOpen ? ' is-search-open' : ''}`}>
+      {/* 顶部栏：常态左品牌 + 右圆形放大镜；进入搜索时放大镜向左形变展开为全宽搜索胶囊 */}
+      <header className="gd-head">
+        <span className="gd-brand" aria-hidden={searchOpen}>
+          <span className="gd-brand-mark" />
+          <span>灵邻</span>
+        </span>
+        <div className={`gd-morph-srch${searchOpen ? ' is-open' : ''}`}>
           <button
             type="button"
-            className={`gd-nav-row${atHome ? ' on' : ''}`}
-            onClick={() => (atHome ? close() : go('/demo/'))}
+            className="gd-morph-trigger"
+            aria-label={searchOpen ? '搜索图标' : '搜索聊天记录'}
+            tabIndex={searchOpen ? -1 : 0}
+            onClick={() => {
+              if (!searchOpen) enterSearch();
+              else searchInputRef.current?.focus();
+            }}
           >
-            <Home size={20} strokeWidth={1.9} />
-            <span>首页</span>
+            <Search size={17} strokeWidth={2.2} />
           </button>
-          <button type="button" className="gd-nav-row" onClick={openNewConv}>
-            <Sparkles size={20} strokeWidth={1.9} />
-            <span>澍智管家</span>
+          <input
+            ref={searchInputRef}
+            className="gd-morph-input"
+            type="search"
+            value={searchQuery}
+            placeholder="搜索"
+            tabIndex={searchOpen ? 0 : -1}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') exitSearch();
+            }}
+          />
+          <button
+            type="button"
+            className="gd-morph-close"
+            aria-label={searchQuery ? '清空搜索' : '退出搜索'}
+            tabIndex={searchOpen ? 0 : -1}
+            onClick={() => {
+              if (searchQuery) {
+                setSearchQuery('');
+                searchInputRef.current?.focus();
+              } else {
+                exitSearch();
+              }
+            }}
+          >
+            <X size={12} strokeWidth={2.8} />
           </button>
-          <button type="button" className="gd-nav-row" onClick={() => go('/demo/svc')}>
-            <LayoutGrid size={20} strokeWidth={1.9} />
-            <span>更多</span>
-          </button>
-        </nav>
+        </div>
+      </header>
+
+      <div
+        ref={bodyRef}
+        className="gd-body"
+        onTouchStart={handlePullStart}
+        onTouchMove={handlePullMove}
+        onTouchEnd={handlePullEnd}
+        onTouchCancel={handlePullEnd}
+      >
+        {/* 下拉搜索指示器（1:1 复刻视频下拉渐弯 V 形微指示条） */}
+        <div
+          className={`gd-pull-indicator${pullY > 2 ? ' is-pulling' : ''}`}
+          style={{
+            height: pullY > 2 ? `${Math.round(pullY * 0.65)}px` : '0px',
+            opacity: pullProgress,
+          }}
+          aria-hidden="true"
+        >
+          <svg width="36" height="14" viewBox="0 0 36 14" fill="none">
+            <path
+              d={`M 6 5 L 18 ${chevronBend.toFixed(1)} L 30 5`}
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </div>
+
+        {/* 快捷导航：进入搜索时丝滑向上折叠收起，让历史列表直接贴近搜索框 */}
+        <div className={`gd-search-fold${searchOpen ? ' is-folded' : ''}`} aria-hidden={searchOpen}>
+          <div className="gd-search-fold-inner">
+            <nav className="gd-top-nav" aria-label="快捷入口">
+              <button
+                type="button"
+                tabIndex={searchOpen ? -1 : 0}
+                className={`gd-nav-row${atHome ? ' on' : ''}`}
+                onClick={() => (atHome ? close() : go('/demo/'))}
+              >
+                <Home size={20} strokeWidth={1.9} />
+                <span>首页</span>
+              </button>
+              <button type="button" tabIndex={searchOpen ? -1 : 0} className="gd-nav-row" onClick={openNewConv}>
+                <Sparkles size={20} strokeWidth={1.9} />
+                <span>澍智管家</span>
+              </button>
+              <button
+                type="button"
+                tabIndex={searchOpen ? -1 : 0}
+                className="gd-nav-row"
+                onClick={() => go('/demo/svc')}
+              >
+                <LayoutGrid size={20} strokeWidth={1.9} />
+                <span>更多</span>
+              </button>
+            </nav>
+          </div>
+        </div>
 
         {/* 自动按 AI 服务聚合的项目文件夹（苹果 DisclosureGroup 弹簧展开/收起 + 图标/行态联动） */}
         {projectFolders.length > 0 && (
@@ -684,7 +818,7 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
           </section>
         )}
 
-        {notices.length > 0 && (
+        {!searchOpen && notices.length > 0 && (
           <>
             <div className="gd-dg">
               <b>通知</b>
@@ -715,52 +849,56 @@ export default function DrawerBody({ open, close }: { open: boolean; close: () =
           </>
         )}
 
-        <div className="gd-dg">
-          <b>常用应用</b>
-        </div>
-        {menu && 'error' in menu ? (
-          <button className="gd-dn" onClick={reloadMenuOnly}>
-            <span className="gd-dn-i">
-              <RotateCcw size={20} strokeWidth={1.7} />
-            </span>
-            <span className="gd-dn-t">
-              <b>服务菜单没读出来，点一下重试</b>
-              <small>{menu.error}</small>
-            </span>
-          </button>
-        ) : menu ? (
-          pinnedServices(menu).map((s) => (
-            <button key={s.key} className="gd-da" onClick={() => go(s.to)}>
-              <Emoji e={s.emoji} size={17} tile={30} color={s.color} />
-              {s.name}
-            </button>
-          ))
-        ) : (
-          [0, 1, 2, 3].map((i) => (
-            <div key={i} className="gd-da" role="status" aria-label="加载中">
-              <i className="sk" style={{ width: 21, height: 21, borderRadius: 6, flex: 'none' }} />
-              <i className="sk" style={{ width: 72, height: 15 }} />
+        {!searchOpen && (
+          <>
+            <div className="gd-dg">
+              <b>常用应用</b>
             </div>
-          ))
-        )}
-        <button className="gd-da" onClick={() => go('/s/vault/ledger')}>
-          <Emoji e="🔐" size={17} tile={30} color={TONE.indigo} />
-          隐私透明账本
-          <ChevronRight size={16} className="gd-chev" />
-        </button>
-        {me && (
-          <button className="gd-da" onClick={() => go('/demo/mine')}>
-            <span className="gd-av-mini">{initial(me.name)}</span>
-            {me.name} · 我的账户
-            <ChevronRight size={16} className="gd-chev" />
-          </button>
+            {menu && 'error' in menu ? (
+              <button className="gd-dn" onClick={reloadMenuOnly}>
+                <span className="gd-dn-i">
+                  <RotateCcw size={20} strokeWidth={1.7} />
+                </span>
+                <span className="gd-dn-t">
+                  <b>服务菜单没读出来，点一下重试</b>
+                  <small>{menu.error}</small>
+                </span>
+              </button>
+            ) : menu ? (
+              pinnedServices(menu).map((s) => (
+                <button key={s.key} className="gd-da" onClick={() => go(s.to)}>
+                  <Emoji e={s.emoji} size={17} tile={30} color={s.color} />
+                  {s.name}
+                </button>
+              ))
+            ) : (
+              [0, 1, 2, 3].map((i) => (
+                <div key={i} className="gd-da" role="status" aria-label="加载中">
+                  <i className="sk" style={{ width: 21, height: 21, borderRadius: 6, flex: 'none' }} />
+                  <i className="sk" style={{ width: 72, height: 15 }} />
+                </div>
+              ))
+            )}
+            <button className="gd-da" onClick={() => go('/s/vault/ledger')}>
+              <Emoji e="🔐" size={17} tile={30} color={TONE.indigo} />
+              隐私透明账本
+              <ChevronRight size={16} className="gd-chev" />
+            </button>
+            {me && (
+              <button className="gd-da" onClick={() => go('/demo/mine')}>
+                <span className="gd-av-mini">{initial(me.name)}</span>
+                {me.name} · 我的账户
+                <ChevronRight size={16} className="gd-chev" />
+              </button>
+            )}
+          </>
         )}
 
         <div className="gd-pad-dock" />
       </div>
 
-      {/* 底部悬浮操作胶囊：左蓝色「新建」 + 右毛玻璃「搜索 | 设置」 */}
-      <div className="gd-dock-fade" aria-hidden="false">
+      {/* 底部悬浮操作胶囊：进入搜索时丝滑淡出，给搜索结果与键盘留出空间 */}
+      <div className={`gd-dock-fade${searchOpen ? ' is-hidden' : ''}`} aria-hidden={searchOpen}>
         <button type="button" className="gd-dock-new" onClick={openNewConv}>
           <SquarePen size={17} strokeWidth={2.2} />
           <span>新建</span>

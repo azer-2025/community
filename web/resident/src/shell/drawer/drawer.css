@@ -65,9 +65,213 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-top: calc(env(safe-area-inset-top, 0px) + 18px);
+  padding-top: 6px;
   position: relative;
   scrollbar-width: none;
+}
+
+/* ==================== 1:1 复刻视频侧边栏形变搜索顶栏 + 下拉指示器 + 顶部菜单收起 ==================== */
+.gd-head {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: calc(env(safe-area-inset-top, 0px) + 56px);
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 8px;
+}
+
+.gd-brand {
+  position: absolute;
+  left: 20px;
+  bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  font-weight: 760;
+  letter-spacing: -0.03em;
+  color: #111114;
+  transform-origin: left center;
+  transition:
+    opacity 0.24s cubic-bezier(0.32, 0.72, 0, 1),
+    transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  pointer-events: none;
+}
+
+.gd-brand-mark {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ef2315;
+  box-shadow: 0 0 0 3px rgba(239, 35, 21, 0.14);
+}
+
+.gd-shell.is-search-open .gd-brand {
+  opacity: 0;
+  transform: scale(0.86) translateX(-8px);
+}
+
+/* 右上角圆形放大镜 ↔ 全宽圆角搜索胶囊丝滑形变 */
+.gd-morph-srch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  background: #f2f2f7;
+  overflow: hidden;
+  transition:
+    width 0.38s cubic-bezier(0.28, 0.84, 0.42, 1),
+    height 0.32s cubic-bezier(0.28, 0.84, 0.42, 1),
+    background-color 0.22s ease;
+}
+
+.gd-morph-srch.is-open {
+  width: 100%;
+  height: 40px;
+  background: #f2f2f7;
+}
+
+.gd-morph-trigger {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #3c3c43;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition:
+    color 0.2s ease,
+    transform 0.14s ease;
+}
+
+.gd-morph-srch:not(.is-open) .gd-morph-trigger:active {
+  transform: scale(0.9);
+}
+
+.gd-morph-srch.is-open .gd-morph-trigger {
+  color: rgba(60, 60, 67, 0.56);
+}
+
+.gd-morph-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  padding: 0 4px 0 0;
+  background: transparent;
+  font: inherit;
+  font-size: 16px;
+  color: #111114;
+  outline: none;
+  box-shadow: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+
+.gd-morph-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.gd-morph-input::placeholder {
+  color: rgba(60, 60, 67, 0.44);
+}
+
+.gd-morph-srch.is-open .gd-morph-input {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.24s ease 0.1s;
+}
+
+.gd-morph-close {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-right: 10px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(60, 60, 67, 0.24);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.6);
+  pointer-events: none;
+  -webkit-appearance: none;
+  appearance: none;
+  transition:
+    opacity 0.2s ease,
+    transform 0.26s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.gd-morph-srch.is-open .gd-morph-close {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+  transition:
+    opacity 0.22s ease 0.12s,
+    transform 0.3s cubic-bezier(0.28, 0.84, 0.42, 1) 0.1s;
+}
+
+.gd-morph-close:active {
+  transform: scale(0.86);
+  background: rgba(60, 60, 67, 0.38);
+}
+
+/* 下拉唤起搜索微指示条 */
+.gd-pull-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: rgba(60, 60, 67, 0.32);
+  transition:
+    height 0.26s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.2s ease;
+}
+
+.gd-pull-indicator.is-pulling {
+  transition: none;
+}
+
+/* 顶部快捷菜单在搜索展开时丝滑向上折叠 */
+.gd-search-fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    grid-template-rows 0.34s cubic-bezier(0.28, 0.84, 0.42, 1),
+    opacity 0.22s cubic-bezier(0.32, 0.72, 0, 1),
+    transform 0.32s cubic-bezier(0.28, 0.84, 0.42, 1);
+}
+
+.gd-search-fold.is-folded {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(-10px);
+  pointer-events: none;
+}
+
+.gd-search-fold-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.gd-dock-fade.is-hidden {
+  opacity: 0;
+  transform: translateY(18px);
+  pointer-events: none;
 }
 .gd-body::-webkit-scrollbar {
   display: none;
@@ -675,12 +879,18 @@
   align-items: center;
   justify-content: space-between;
   pointer-events: none;
+  transition:
+    opacity 0.24s ease,
+    transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
   background: linear-gradient(
     to top,
     rgba(248, 249, 251, 0.96) 38%,
     rgba(248, 249, 251, 0.72) 68%,
     rgba(248, 249, 251, 0) 100%
   );
+}
+.gd-dock-fade.is-hidden * {
+  pointer-events: none !important;
 }
 .gd-dock-new {
   pointer-events: auto;
