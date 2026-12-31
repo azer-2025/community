@@ -165,10 +165,10 @@ RESIDENT_NOTICES = {
 BOOKING_REMIND_AT = "08:00"  # 预约当天几点提醒（北京时间）
 
 # ---------- 线上支付、对账、结算（docs/rules/shop.md「钱」几节，D-235） ----------
-# 收银方式：门店自己在商户端开关。offline 到店自提时付、送到时付（一期做法，默认）；online 居民下单就线上付，
-# 付过了商户才接单。门店没开线上支付就一直走线下，不影响老单子。
+# 收银方式：门店自己在商户端开关。offline 到店自提时付、送到时付；online 居民下单就线上付，
+# 付过了商户才接单。新门店默认线上付；老门店已有的设置不迁移，商户可以自己切回线下。
 PAY_MODES = {"offline": "线下付（取货/送达时付）", "online": "线上付（下单即付）"}
-PAY_MODE_DEFAULT = "offline"
+PAY_MODE_DEFAULT = "online"
 
 # 订单的收取状态（只在线上支付的门店有意义；线下付一直是 none）
 # none 不用线上收 / unpaid 待付款 / paid 已收款 / refunded 已退款

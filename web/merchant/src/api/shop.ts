@@ -519,52 +519,6 @@ export const editProduct = (
   },
 ) => api<Product>(`/api/merchant/shop/products/${id}`, { method: 'PUT', json: body });
 
-/** 优惠券（D-219，docs/rules/shop.md「优惠券」）：店长发满减券、停发，店员只能看 */
-export type CouponState = 'active' | 'pending' | 'full' | 'ended' | 'stopped';
-export interface Coupon {
-  id: number;
-  /** 「满 30 减 5」「无门槛减 3」 */
-  rule: string;
-  threshold_fen: number;
-  cut_fen: number;
-  store_id: number | null;
-  /** 门店名，全部门店能用的是「全部门店」 */
-  store: string;
-  start_on: string;
-  end_on: string;
-  total: number;
-  status: 'active' | 'stopped';
-  state: CouponState;
-  state_name: string;
-  created_at: string;
-  stopped_at: string | null;
-  claimed: number;
-  /** 用了券、没取消的单 */
-  used: number;
-  /** 这些单的实付 */
-  gmv_fen: number;
-  /** 券一共减了多少（商户出的钱） */
-  cost_fen: number;
-}
-export interface CouponLimits {
-  cut_max_fen: number;
-  total_max: number;
-  days_max: number;
-  active_max: number;
-}
-export interface CouponIn {
-  store_id: number | null;
-  threshold_fen: number;
-  cut_fen: number;
-  total: number;
-  start_on: string;
-  end_on: string;
-}
-
-export const getCoupons = () => api<{ items: Coupon[]; limits: CouponLimits }>('/api/merchant/shop/coupons');
-export const addCoupon = (body: CouponIn) => api<Coupon>('/api/merchant/shop/coupons', { method: 'POST', json: body });
-export const stopCoupon = (id: number) => api<Coupon>(`/api/merchant/shop/coupons/${id}/stop`, { method: 'POST' });
-
 /** 预约排号（D-222，docs/rules/shop.md「预约排号」）：店长开排号、开预约，店长店员叫号、标到店 */
 export interface BookingSetting {
   queue_on: boolean;

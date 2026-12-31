@@ -32,7 +32,7 @@ const FEATURED = 3;
 
 /**
  * 社区优选首页：社区门店的当季货架。
- * 顶部大图 + 主推内容 → 全部/商品/活动/知识四栏 → 全部商品 / 邻居接龙 / 社区知识。
+ * 顶部大图 → 全部/商品/活动/知识四栏 → 全部商品 / 邻居接龙 / 社区知识。
  * 商品来自周边好店，点进商品详情看门店、实时订单、邻居点评和详情描述，再回到门店下单。
  */
 export default function Home() {
@@ -181,29 +181,6 @@ export default function Home() {
               </div>
             )}
 
-            <section>
-              <div className="sl-a-h2-row">
-                <h2>主推内容</h2>
-                <button type="button" className="sf-more" onClick={() => setTab('goods')}>
-                  全部商品
-                  <ChevronRight size={14} strokeWidth={2.2} aria-hidden="true" />
-                </button>
-              </div>
-              {goodsError ? (
-                <ErrorState message={goodsError} onRetry={reloadGoods} />
-              ) : !goods ? (
-                <FeatureSkeleton />
-              ) : featured.length === 0 ? (
-                <p className="sl-empty">附近商户还没有上架商品</p>
-              ) : (
-                <div className="sf-featured-row">
-                  {featured.map((good) => (
-                    <FeatureCard key={good.id} good={good} />
-                  ))}
-                </div>
-              )}
-            </section>
-
             <AppleChipGroup<Tab>
               ariaLabel="社区优选分类"
               variant="track"
@@ -307,26 +284,6 @@ export default function Home() {
   );
 }
 
-function FeatureCard({ good }: { good: ShopGood }) {
-  return (
-    <Link to={`${BASE}/goods/${good.id}`} className="sf-feature-card">
-      <div className="sf-feature-head">
-        <b>{good.name}</b>
-        <span>{yuan(good.price_fen / 100)}</span>
-      </div>
-      <div className="sf-feature-art">
-        {good.photo || good.thumb ? (
-          <img src={good.photo || good.thumb || ''} alt="" loading="lazy" />
-        ) : (
-          <span className="sf-feature-emoji" aria-hidden="true">
-            {goodEmoji(good.category, good.name)}
-          </span>
-        )}
-      </div>
-    </Link>
-  );
-}
-
 function GoodTile({ good }: { good: ShopGood }) {
   return (
     <Link to={`${BASE}/goods/${good.id}`} className="sl-a-tile sl-shop-good sf-good-tile">
@@ -369,22 +326,6 @@ function KnowledgeCard({ post }: { post: Post }) {
       <span className="sf-knowledge-kicker">— 知识 —</span>
       <h3>{post.title || postLines(post).split('\n')[0].slice(0, 28)}</h3>
     </Link>
-  );
-}
-
-function FeatureSkeleton() {
-  return (
-    <Skeleton>
-      <div className="sf-featured-row">
-        {[0, 1, 2].map((n) => (
-          <div key={n} className="sf-feature-card">
-            <Sk w="70%" h={14} r={5} />
-            <Sk w="46%" h={18} r={5} />
-            <Sk w="100%" h={96} r={16} />
-          </div>
-        ))}
-      </div>
-    </Skeleton>
   );
 }
 

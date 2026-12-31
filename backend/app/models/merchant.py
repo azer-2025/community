@@ -48,7 +48,7 @@ class MerchantStore(Base):
     is_open: Mapped[bool] = mapped_column(Boolean, default=True)  # 是否营业
     # 收钱的设置（D-235，docs/rules/shop.md「线上支付」「结算」）：收银方式、平台佣金、结算周期
     pay_mode: Mapped[str] = mapped_column(
-        String(10), default="offline", server_default="offline"
+        String(10), default="online", server_default="online"
     )  # offline 线下付 / online 线上付（rules/shop.py 的 PAY_MODES）
     commission_bp: Mapped[int | None] = mapped_column(Integer)  # 佣金万分之几；空 = 用默认 COMMISSION_BP_DEFAULT
     settle_cycle: Mapped[str] = mapped_column(

@@ -27,6 +27,13 @@ def test_models_match_migrations():
     )
 
 
+def test_shop_pay_mode_default_is_online():
+    """0117：新门店默认线上付；旧门店数据不在这条迁移里改。"""
+    with engine.connect() as conn:
+        columns = {c["name"]: c for c in inspect(conn).get_columns("merchant_store")}
+    assert "online" in str(columns["pay_mode"]["default"])
+
+
 def test_recovers_legacy_0080_vault_stamp_without_dropping_data(tmp_path, monkeypatch):
     legacy_engine = create_engine(f"sqlite:///{tmp_path / 'ambiguous.db'}")
     monkeypatch.setattr(db, "engine", legacy_engine)

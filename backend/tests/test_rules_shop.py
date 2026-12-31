@@ -128,7 +128,7 @@ def test_products():
 
 def test_storefront():
     text = DOC.section("社区商品详情")
-    assert "主推内容" in text and "全部商品" in text
+    assert "全部商品" in text
     assert "实时订单" in text and "邻居点评" in text and "详情描述" in text and "立即购买" in text
     assert f"最近 {rules.STOREFRONT_RECENT_DAYS} 天" in text
     assert f"最多列 {rules.STOREFRONT_RECENT_ORDERS} 条" in text

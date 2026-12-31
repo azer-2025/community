@@ -80,8 +80,8 @@ def mock_pay(c, pay_no: str, who: int = 0):
     return c.post(f"/api/payments/{pay_no}/mock-pay", headers=resident(who))
 
 
-def test_offline_default_unchanged(c):
-    """默认还是线下付：下单不建支付单，商户直接能接（老行为不变）。"""
+def test_seeded_offline_store_keeps_old_behavior(c):
+    """老演示门店显式保留线下付：下单不建支付单，商户直接能接（老行为不变）。"""
     sid = store_id(BREAKFAST)
     # 店铺页要告诉居民「下单就付还是取货时付」：确认框按 pay_mode 换说法
     assert c.get(f"/api/resident/shops/{sid}", headers=resident()).json()["pay_mode"] == "offline"
@@ -338,3 +338,27 @@ def test_commission_bounds():
         shop_money.set_commission(s, 2001)
     assert e.value.status_code == 400
     assert shop_money.commission_of(s, 1000) == 100
+
+
+def test_new_store_defaults_online(c):
+    """新门店不显式设置收银方式时默认线上付；老门店的线下设置不迁移。"""
+    with SessionLocal() as db:
+        source = db.scalar(select(MerchantStore).where(MerchantStore.name == BREAKFAST))
+        store = MerchantStore(
+            merchant_id=source.merchant_id,
+            name="默认线上测试门店",
+            address="测试地址",
+            hours="00:00–23:59",
+        )
+        db.add(store)
+        db.commit()
+        store_id_ = store.id
+    try:
+        with SessionLocal() as db:
+            assert db.get(MerchantStore, store_id_).pay_mode == "online"
+    finally:
+        with SessionLocal() as db:
+            store = db.get(MerchantStore, store_id_)
+            if store:
+                db.delete(store)
+                db.commit()
