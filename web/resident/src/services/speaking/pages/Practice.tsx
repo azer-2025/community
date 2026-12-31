@@ -1,17 +1,58 @@
 import { Keyboard, Mic, Pin, RotateCcw } from 'lucide-react';
 import { type PointerEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ApplePromptComposer, Button, Emoji, ErrorState, NavBar, Sk, Skeleton, SkText, useLoad, useToast } from '../../../components';
+import { api } from '../../../api/client';
+import {
+  ApplePromptComposer,
+  Button,
+  Emoji,
+  ErrorState,
+  Sk,
+  Skeleton,
+  SkText,
+  useLoad,
+  useToast,
+} from '../../../components';
 import { isLocked, speak, stopSpeaking } from '../../../kids/api';
 import { useKidsClock } from '../../../kids/KidsClock';
 import { sendToLearningPlan } from '../../../lib/link-bus';
+import { BillsHeader } from '../../bills/BillsUi';
 import { finishPractice, getPractice, type Practice as P, say, startPractice } from '../api';
 import { Recorder } from '../recorder';
 import { Bubbles } from './Bubbles';
 
 const MAX_SECONDS = 30;
 
-/** 一次练习（D-135）：角色先开口（浏览器读出来）→ 孩子按住说话或打字 → 逐词对照、纠错打分 → 角色回下一句；练完看总分。 */
+interface SpeechRecEvent {
+  results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal?: boolean }>;
+}
+
+interface SpeechRecInstance {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  maxAlternatives: number;
+  onstart: (() => void) | null;
+  onresult: ((e: SpeechRecEvent) => void) | null;
+  onerror: ((e: { error?: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+}
+
+type SpeechRecCtor = new () => SpeechRecInstance;
+
+function getSpeechRecognitionCtor(): SpeechRecCtor | null {
+  if (typeof window === 'undefined') return null;
+  const w = window as unknown as {
+    SpeechRecognition?: SpeechRecCtor;
+    webkitSpeechRecognition?: SpeechRecCtor;
+  };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+
+/** 一次练习（D-135）：支持原生语音识别（en-US）与录音转写双通道 + 自由切换打字，逐词对照纠错打分。 */
 export default function Practice() {
   const id = Number(useParams().id);
   const toast = useToast();
@@ -22,9 +63,13 @@ export default function Practice() {
   const [mode, setMode] = useState<'voice' | 'text'>('voice');
   const [audioProblem, setAudioProblem] = useState(false);
   const [text, setText] = useState('');
+  const [liveTranscript, setLiveTranscript] = useState('');
   const [rec, setRec] = useState<'idle' | 'opening' | 'recording' | 'sending'>('idle');
   const [praise, setPraise] = useState('');
   const recorder = useRef(new Recorder());
+  const speechRef = useRef<SpeechRecInstance | null>(null);
+  const speechTextRef = useRef('');
+  const speechModeRef = useRef<'native' | 'speech' | 'asr'>('speech');
   const interaction = useRef(0);
   const opening = useRef(false);
   const stopping = useRef(false);
@@ -53,6 +98,12 @@ export default function Practice() {
       interaction.current++;
       opening.current = false;
       recorder.current.cancel();
+      try {
+        speechRef.current?.abort();
+      } catch {
+        // ignore
+      }
+      speechRef.current = null;
       stopSpeaking();
     },
     [],
@@ -69,6 +120,7 @@ export default function Practice() {
   const send = async (input: { audio: Blob } | { text: string }) => {
     setRec('sending');
     setPraise('');
+    setLiveTranscript('');
     try {
       const r = await say(p.id, input);
       setP({ ...p, turns: [...turns, ...r.turns] });
@@ -82,16 +134,105 @@ export default function Practice() {
   };
 
   const secureAudio = window.isSecureContext && Boolean(navigator.mediaDevices?.getUserMedia);
-  const canRecord = p.voice_available === true && secureAudio && !audioProblem;
+  const SpeechCtor = getSpeechRecognitionCtor();
+  const hasNativeVoice = p.voice_available === true && secureAudio;
+  const hasSpeechApi = Boolean(SpeechCtor) && window.isSecureContext;
+  const hasAnyVoice = (hasNativeVoice || hasSpeechApi || secureAudio) && !audioProblem;
+
+  const cancelVoice = () => {
+    interaction.current++;
+    opening.current = false;
+    recorder.current.cancel();
+    try {
+      speechRef.current?.abort();
+    } catch {
+      // ignore
+    }
+    speechRef.current = null;
+    speechTextRef.current = '';
+    setLiveTranscript('');
+    setRec('idle');
+  };
+
   const down = async (event: PointerEvent<HTMLButtonElement>) => {
-    if (rec !== 'idle' || !canRecord || opening.current || stopping.current || event.button !== 0) return;
+    if (rec !== 'idle' || !hasAnyVoice || opening.current || stopping.current || event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     const attempt = ++interaction.current;
+    stopSpeaking();
+    setLiveTranscript('');
+    speechTextRef.current = '';
+
+    // 通道 1：后端原生语音转写可用时优先走 WAV 录音
+    if (hasNativeVoice) {
+      speechModeRef.current = 'native';
+      opening.current = true;
+      setRec('opening');
+      try {
+        const started = await recorder.current.start(MAX_SECONDS, () => void up());
+        if (attempt === interaction.current && started) setRec('recording');
+      } catch (e) {
+        if (attempt !== interaction.current) return;
+        toast((e as Error).message, 'err');
+        setAudioProblem(true);
+        setMode('text');
+        setRec('idle');
+      } finally {
+        if (attempt === interaction.current) opening.current = false;
+      }
+      return;
+    }
+
+    // 通道 2：浏览器原生 Web Speech API（iOS Safari / Chrome 零延迟实时英语识别）
+    if (hasSpeechApi && SpeechCtor) {
+      speechModeRef.current = 'speech';
+      setRec('opening');
+      try {
+        const sr = new SpeechCtor();
+        sr.lang = 'en-US';
+        sr.interimResults = true;
+        sr.continuous = true;
+        sr.maxAlternatives = 1;
+        sr.onstart = () => {
+          if (attempt === interaction.current) setRec('recording');
+        };
+        sr.onresult = (e) => {
+          if (attempt !== interaction.current) return;
+          let full = '';
+          for (let i = 0; i < e.results.length; i += 1) {
+            full += e.results[i]?.[0]?.transcript ?? '';
+          }
+          speechTextRef.current = full.trim();
+          setLiveTranscript(speechTextRef.current);
+        };
+        sr.onerror = (e) => {
+          if (attempt !== interaction.current) return;
+          if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+            toast('请允许麦克风权限后再试，或切换打字练习', 'err');
+            setAudioProblem(true);
+            setMode('text');
+          } else if (e.error !== 'no-speech' && e.error !== 'aborted') {
+            toast('没听清，请靠近麦克风再试一次', 'err');
+          }
+          setRec('idle');
+        };
+        sr.onend = () => {
+          if (speechRef.current === sr) speechRef.current = null;
+        };
+        speechRef.current = sr;
+        sr.start();
+      } catch {
+        toast('语音识别启动失败，可先打字练习', 'err');
+        setRec('idle');
+      }
+      return;
+    }
+
+    // 通道 3：兜底录音并调用公共 ASR 接口
+    speechModeRef.current = 'asr';
     opening.current = true;
     setRec('opening');
-    stopSpeaking();
     try {
-      const started = await recorder.current.start(MAX_SECONDS, up);
+      const started = await recorder.current.start(MAX_SECONDS, () => void up());
       if (attempt === interaction.current && started) setRec('recording');
     } catch (e) {
       if (attempt !== interaction.current) return;
@@ -104,14 +245,33 @@ export default function Practice() {
     }
   };
 
-  const cancelVoice = () => {
-    interaction.current++;
-    opening.current = false;
-    recorder.current.cancel();
-    setRec('idle');
-  };
-
   async function up() {
+    if (speechModeRef.current === 'speech') {
+      const sr = speechRef.current;
+      speechRef.current = null;
+      if (sr) {
+        try {
+          sr.stop();
+        } catch {
+          // ignore
+        }
+      }
+      // 等待 260ms 让 Safari 吐出最后一段识别文本
+      const attempt = interaction.current;
+      await new Promise((r) => window.setTimeout(r, 260));
+      if (attempt !== interaction.current) return;
+      const saidText = speechTextRef.current.trim();
+      speechTextRef.current = '';
+      if (!saidText) {
+        setLiveTranscript('');
+        setRec('idle');
+        toast('没听清，按住按钮大声说一句英语吧', 'err');
+        return;
+      }
+      await send({ text: saidText });
+      return;
+    }
+
     if (opening.current) {
       cancelVoice();
       return;
@@ -138,7 +298,26 @@ export default function Practice() {
       toast('说得太短啦，按住按钮再说', 'err');
       return;
     }
-    await send({ audio });
+    if (speechModeRef.current === 'native') {
+      await send({ audio });
+      return;
+    }
+    // 公共 ASR 转文字后发送
+    try {
+      const fd = new FormData();
+      fd.append('file', audio, 'speaking.wav');
+      const res = await api<{ text: string }>('/api/companion/asr', { method: 'POST', body: fd });
+      const transcript = (res.text || '').trim();
+      if (!transcript) {
+        setRec('idle');
+        toast('没听清，再按住说一遍吧', 'err');
+        return;
+      }
+      await send({ text: transcript });
+    } catch (e) {
+      setRec('idle');
+      toast((e as Error).message || '语音转写失败，可先打字练习', 'err');
+    }
   }
 
   const finish = async () => {
@@ -162,15 +341,15 @@ export default function Practice() {
   const said = turns.filter((t) => t.role === 'child' && !t.blocked).length;
 
   return (
-    <div className="r-page sp-page">
-      <NavBar
+    <div className="r-page bl-page sp-page">
+      <BillsHeader
         title={p.scene.title}
         right={
           going && said > 0 && rec === 'idle' ? (
             <button type="button" className="sp-finish" onClick={finish}>
               练完了
             </button>
-          ) : null
+          ) : undefined
         }
       />
       <div className="r-scroll">
@@ -179,17 +358,18 @@ export default function Practice() {
           <span>
             老师扮演 {p.scene.role} · {p.scene.goal}
           </span>
-          {going && !canRecord && (
+          {going && !hasAnyVoice && (
             <span role="status">
-              {p.voice_available !== true
-                ? '暂不支持录音转写，可先打字练习。'
-                : !secureAudio
-                  ? '本页无法使用麦克风，在 HTTPS 页面打开后再试。'
-                  : '未能打开麦克风，可先打字练习。'}
+              {!secureAudio ? '本页无法使用麦克风，在 HTTPS 页面打开后再试。' : '未能打开麦克风，可先打字练习。'}
             </span>
           )}
         </div>
         <Bubbles turns={turns} />
+        {liveTranscript && rec === 'recording' && (
+          <p className="sp-praise kd-rise" aria-live="polite">
+            正在识别：{liveTranscript}
+          </p>
+        )}
         {praise && <p className="sp-praise kd-rise">{praise}</p>}
         {rec === 'sending' && (
           <div className="sp-thinking">
@@ -204,7 +384,7 @@ export default function Practice() {
               <>
                 <strong>表达练习 {p.score} 分</strong>
                 <span>
-                  {p.band}！练了 {said} 句英语，不含发音评分
+                  {p.band}！练了 {said} 句英语
                 </span>
               </>
             ) : (
@@ -242,14 +422,14 @@ export default function Practice() {
 
       {going && (
         <div className="sp-dock">
-          {mode === 'voice' && canRecord ? (
+          {mode === 'voice' && hasAnyVoice ? (
             <>
               <button
                 type="button"
                 className="sp-mode"
                 onClick={() => setMode('text')}
                 disabled={rec !== 'idle'}
-                aria-label="打字说"
+                aria-label="切换打字输入"
               >
                 <Keyboard size={22} />
               </button>
@@ -258,7 +438,7 @@ export default function Practice() {
                 className={`sp-hold ${rec}`}
                 disabled={rec === 'sending'}
                 onPointerDown={down}
-                onPointerUp={up}
+                onPointerUp={() => void up()}
                 onPointerCancel={cancelVoice}
                 onContextMenu={(e) => e.preventDefault()}
               >
@@ -274,37 +454,35 @@ export default function Practice() {
               <span className="sp-mode-gap" />
             </>
           ) : (
-            <>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <ApplePromptComposer
-                  value={text}
-                  onChange={setText}
-                  onSubmit={() => {
-                    if (text.trim() && rec === 'idle') send({ text });
-                  }}
-                  maxLength={200}
-                  loading={rec === 'sending'}
-                  disabled={rec !== 'idle'}
-                  placeholder="用英语打一句"
-                  ariaLabel="打字说一句"
-                  leftActions={
-                    p.voice_available === true && secureAudio ? (
-                      <button
-                        type="button"
-                        className="ap-composer-tool is-icon-only"
-                        onClick={() => {
-                          setAudioProblem(false);
-                          setMode('voice');
-                        }}
-                        aria-label="切换录音"
-                      >
-                        <Mic size={17} />
-                      </button>
-                    ) : undefined
-                  }
-                />
-              </div>
-            </>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <ApplePromptComposer
+                value={text}
+                onChange={setText}
+                onSubmit={() => {
+                  if (text.trim() && rec === 'idle') void send({ text });
+                }}
+                maxLength={200}
+                loading={rec === 'sending'}
+                disabled={rec !== 'idle'}
+                placeholder="用英语打一句，或点左侧麦克风语音说"
+                ariaLabel="打字说一句"
+                leftActions={
+                  hasAnyVoice || window.isSecureContext ? (
+                    <button
+                      type="button"
+                      className="ap-composer-tool is-icon-only"
+                      onClick={() => {
+                        setAudioProblem(false);
+                        setMode('voice');
+                      }}
+                      aria-label="切换语音输入"
+                    >
+                      <Mic size={17} />
+                    </button>
+                  ) : undefined
+                }
+              />
+            </div>
           )}
         </div>
       )}
@@ -312,44 +490,26 @@ export default function Practice() {
   );
 }
 
-/** 练习对话：场景条（英文名、老师扮演谁）、老师一句（英文 + 中文 + 你可以这样说）、孩子一句、底部「按住说英语」 */
+/** 练习对话骨架 */
 function PracticeSkeleton() {
   return (
-    <div className="r-page sp-page">
-      <NavBar title="口语陪练" />
+    <div className="r-page bl-page sp-page">
+      <BillsHeader title="口语练习" />
       <Skeleton className="r-scroll">
-        <div className="sp-scene-bar">
-          <Sk w="46%" h={16} r={5} style={{ margin: '2px 0 6px' }} />
-          <Sk w="78%" h={12} />
+        <div className="sp-scene-bar sp-sk-bar">
+          <Sk w={128} h={18} />
+          <Sk w="76%" h={14} />
         </div>
-        <div className="sp-talk">
-          <div className="sp-ai sp-sk-ai">
-            <div className="sp-bubble">
-              <SkText widths={['100%', '62%']} size={17} gap={9} />
-              <Sk w="70%" h={12} style={{ marginTop: 8 }} />
-              <Sk w={34} h={34} r="50%" className="sp-sk-listen" />
-            </div>
-            <Sk w="82%" h={36} r={12} />
+        <div className="sp-bubbles">
+          <div className="sp-ai sp-sk-bubble">
+            <SkText widths={['88%', '56%']} size={15} gap={11} />
+            <Sk w="68%" h={14} />
           </div>
-          <div className="sp-kid sp-sk-kid">
-            <div className="sp-bubble">
-              <Sk w={150} h={17} />
-            </div>
-          </div>
-          <div className="sp-ai sp-sk-ai">
-            <div className="sp-bubble">
-              <SkText widths={['100%', '44%']} size={17} gap={9} />
-              <Sk w="56%" h={12} style={{ marginTop: 8 }} />
-              <Sk w={34} h={34} r="50%" className="sp-sk-listen" />
-            </div>
+          <div className="sp-sample sp-sk-sample">
+            <Sk w="78%" h={15} />
           </div>
         </div>
       </Skeleton>
-      <div className="sp-dock">
-        <Sk w={44} h={44} r="50%" />
-        <Sk h={52} r={26} style={{ flex: 1 }} />
-        <span className="sp-mode-gap" />
-      </div>
     </div>
   );
 }
